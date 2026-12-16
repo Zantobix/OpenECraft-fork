@@ -29,7 +29,7 @@ pub enum Target {
 /// The settings a rule can be put on for each kind of target.
 pub fn fields(t: &Target) -> &'static [&'static str] {
     match t {
-        Target::Body(_) => &[rules::VISIBLE, rules::COLOR, rules::AT, rules::SIZE, rules::RAISE, rules::REPEAT],
+        Target::Body(_) => &[rules::VISIBLE, rules::JOIN, rules::COLOR, rules::SIZE, rules::AXIS, rules::AT, rules::RAISE, rules::MODE, rules::REPEAT, rules::STEP],
         Target::Connection(_) => &[rules::VISIBLE, rules::LABEL, rules::AT],
         Target::Group(_) => &[rules::VISIBLE],
         Target::Element(..) => &[rules::VISIBLE, rules::SHIFT, rules::TEXT],
@@ -423,6 +423,10 @@ pub fn field_title(field: &str) -> String {
         rules::TEXT => openecraft_i18n::tr_const!("text"),
         rules::LABEL => openecraft_i18n::tr_const!("label"),
         rules::SHIFT => openecraft_i18n::tr_const!("moved by"),
+        rules::JOIN => openecraft_i18n::tr_const!("join"),
+        rules::AXIS => openecraft_i18n::tr_const!("axis"),
+        rules::MODE => openecraft_i18n::tr_const!("repeat"),
+        rules::STEP => openecraft_i18n::tr_const!("step"),
         _ => return field.to_string(),
     };
     openecraft_i18n::tr(t).to_string()
@@ -432,7 +436,7 @@ pub fn field_title(field: &str) -> String {
 /// values, in the words of the editor's language.
 pub fn condition_words(prj: &Project, key: &str, terms: &[String]) -> String {
     let names = names(prj, key);
-    let words = logic_words();
+    let words = logic_names();
     let count = super::count_of(prj, key).map_or_else(|| openecraft_i18n::tr("Number").to_string(), |(n, _)| n);
     terms
         .iter()

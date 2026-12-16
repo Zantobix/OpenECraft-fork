@@ -54,6 +54,25 @@ fn a_condition_is_made_of_blocks_and_written_again() {
 }
 
 #[test]
+fn groups_nest_as_deep_as_the_brackets_and_are_written_as_in_c() {
+    // Review R50.5, R50.8: and / or nested freely, written with &&, || and !.
+    let (prj, k) = socket();
+    let vars = variables(&prj, &k);
+    let when = "{Mounting style} = \"Surface-mounted\" && ({USB charger} || ({Number of outlets} >= 2 && !{Surge protection}))";
+    let (all, lines) = blocks_of(&vars, when).unwrap();
+    assert!(all);
+    let Line::Group(false, inner) = &lines[1] else { panic!("{lines:?}") };
+    assert!(matches!(&inner[1], Line::Group(true, deep) if deep.len() == 2), "{inner:?}");
+    let d = Draft { target: Target::Body(0), index: None, field: pr::COLOR.into(), all, lines: lines.clone(), when: String::new(), value: String::new(), title: String::new() };
+    let written = d.written(&vars);
+    assert!(written.contains("&&") && written.contains("||") && written.contains('!'), "{written}");
+    assert!(!written.contains(" and ") && !written.contains(" or "), "{written}");
+    assert_eq!(blocks_of(&vars, &written), Some((true, lines)));
+    // The words are still read.
+    assert!(blocks_of(&vars, "{USB charger} and not {Surge protection}").is_some());
+}
+
+#[test]
 fn a_condition_reads_as_a_sentence() {
     let (prj, k) = socket();
     let vars = variables(&prj, &k);
@@ -109,7 +128,10 @@ fn values_are_shown_by_the_kind_of_their_setting() {
     assert_eq!(value_text(Kind::Flag, "nein"), tr("No"));
     assert_eq!(first_value(Kind::Flag, "ja"), "nein");
     assert!(settings_of(&Target::Body(0), true).iter().any(|s| s.field == pr::REPEAT));
-    assert!(!settings_of(&Target::Body(0), false).iter().any(|s| s.field == pr::REPEAT));
+    // Review R50.7: every setting of a body a line with "when", also how it repeats.
+    let all: Vec<&str> = settings_of(&Target::Body(0), false).iter().map(|s| s.field).collect();
+    assert_eq!(all, [pr::VISIBLE, pr::JOIN, pr::COLOR, pr::SIZE, pr::AXIS, pr::AT, pr::RAISE, pr::MODE, pr::REPEAT, pr::STEP]);
+    assert_eq!(value_text(Kind::Choice(&MODES), "piece"), tr("Per piece"));
     assert_eq!(settings_of(&Target::Group("g".into()), false).len(), 1);
 }
 

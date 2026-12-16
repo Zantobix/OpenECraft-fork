@@ -1160,10 +1160,6 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                         None => bodies::kind_text(&b),
                     };
                     expert::properties(ui, prj, k, &t, (&families::translated(&b.name), &what), &values, None, &mut se.expert, edits);
-                    // What has no rules (name, kind, how it repeats, its group) folded below.
-                    egui::CollapsingHeader::new(tr("All settings of the body")).id_salt("symed_expert_body_all").show(ui, |ui| {
-                        bodies::body_settings(ui, prj, (k, &Row::Base), i, (look, shown), crate::app::symbol_editor::Level::Advanced, edits);
-                    });
                 } else {
                     ui.label(RichText::new(tr("Properties of the body")).strong());
                     bodies::body_settings(ui, prj, (k, &se.row), i, (look, shown), se.level, edits);

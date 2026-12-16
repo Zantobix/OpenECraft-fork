@@ -272,11 +272,66 @@ impl Body {
         if let Some(x) = r::applying(&self.rules, r::RAISE, None, values) {
             out.raise = x.value.clone();
         }
+        if let Some(x) = r::applying(&self.rules, r::JOIN, None, values) {
+            out.join = match x.value.trim() {
+                "difference" => Join::Difference,
+                "intersection" => Join::Intersection,
+                _ => Join::Union,
+            };
+        }
+        if let (Shape::Cylinder { axis, .. }, Some(x)) = (&mut out.shape, r::applying(&self.rules, r::AXIS, None, values)) {
+            *axis = crate::expr::number(&x.value, values).map_or(*axis, |n| (n.round().clamp(0.0, 2.0)) as usize);
+        }
+        for k in 0..3 {
+            if r::applying(&self.rules, r::STEP, Some(k), values).is_some() {
+                out.step[k] = r::number(&self.rules, r::STEP, Some(k), values, out.step[k]);
+                out.steps[k].clear();
+            }
+        }
+        // How it follows the number (review R50.7): its formula moves to the way chosen.
+        if let Some(x) = r::applying(&self.rules, r::MODE, None, values) {
+            out.set_mode(x.value.trim());
+        }
         if let Some(x) = r::applying(&self.rules, r::REPEAT, None, values) {
-            out.repeat = x.value.clone();
+            match out.mode() {
+                "grows" => out.grow = x.value.clone(),
+                "after" => out.shift = x.value.clone(),
+                _ => out.repeat = x.value.clone(),
+            }
         }
         out.rules = self.rules.clone();
         out
+    }
+
+    /// How it follows the number: `once`, `piece` (`repeat`), `grows` (`grow`) or `after`
+    /// (`shift`).
+    pub fn mode(&self) -> &'static str {
+        if !self.repeat.trim().is_empty() {
+            "piece"
+        } else if !self.grow.trim().is_empty() {
+            "grows"
+        } else if !self.shift.trim().is_empty() {
+            "after"
+        } else {
+            "once"
+        }
+    }
+
+    /// The way it follows the number set to `mode` (see [`Body::mode`]), its formula ("how
+    /// many times") kept, `count` where it had none.
+    pub fn set_mode(&mut self, mode: &str) {
+        if self.mode() == mode {
+            return;
+        }
+        let formula = [&self.repeat, &self.grow, &self.shift].into_iter().find(|f| !f.trim().is_empty()).cloned().unwrap_or_default();
+        let formula = |grows: bool| if formula.is_empty() { if grows { "count-1".to_string() } else { "count".to_string() } } else { formula.clone() };
+        let (repeat, grow, shift) = match mode {
+            "piece" => (formula(false), String::new(), String::new()),
+            "grows" => (String::new(), formula(true), String::new()),
+            "after" => (String::new(), String::new(), formula(false)),
+            _ => (String::new(), String::new(), String::new()),
+        };
+        (self.repeat, self.grow, self.shift) = (repeat, grow, shift);
     }
 
     /// The body with the change of value `key` alone applied (what it looks like while

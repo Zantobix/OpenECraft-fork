@@ -823,3 +823,14 @@ fn the_drawing_area_of_expert_shows_the_pieces_side_by_side_and_the_unseen_pale(
     let pale = model(&prj, k, ("1", &[]), (&Row::Base, None), Shown::Expert { faded: true }).unwrap();
     assert!(pale.triangles.len() > one.triangles.len());
 }
+
+#[test]
+fn a_body_cut_comes_back_from_the_text_on_the_clipboard() {
+    // Review R50.6: Ctrl + V after Ctrl + X did nothing in 3D (no text on the clipboard of
+    // the system, so it sent no paste).
+    let prj = Project::default();
+    let b = families::bodies_of(&prj, "socket.schuko")[3].clone();
+    let text = clip_text(&b);
+    assert_eq!(from_clip(&text), Some(b));
+    assert_eq!(from_clip("Frame"), None);
+}

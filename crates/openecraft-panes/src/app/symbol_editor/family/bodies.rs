@@ -70,6 +70,19 @@ pub enum BodyOp {
 /// Where the body copied in the 3D view is kept (review R48.19).
 pub const BODY_CLIP: &str = "symed_body_clip";
 
+/// Body `b` as the text put on the clipboard of the system (review R50.6: without text
+/// there the system sends no Ctrl + V at all).
+pub fn clip_text(b: &Body) -> String {
+    format!("{CLIP_HEAD}{}", serde_json::to_string(b).unwrap_or_default())
+}
+
+/// The body of a text of [`clip_text`].
+pub fn from_clip(text: &str) -> Option<Body> {
+    serde_json::from_str(text.strip_prefix(CLIP_HEAD)?).ok()
+}
+
+const CLIP_HEAD: &str = "OpenECraft body\n";
+
 /// The body `b` as pasted while `when` is edited: a value's alone, once (as a copy, R48.15).
 pub fn pasted(b: &Body, when: &[String]) -> Body {
     if when.is_empty() {
@@ -1080,12 +1093,16 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
                     let name = family_groups.iter().find(|(_, g)| &g.key == gk).map(|(_, g)| families::translated(&g.name)).unwrap_or_default();
                     let on = chosen_group.as_deref() == Some(gk.as_str());
                     let r = ui.horizontal(|ui| {
-                        let seen = super::expert::seen_with(prj, key, &t, values);
-                        let text = RichText::new(format!("⏷ {name}"));
-                        let r = ui.add(egui::Button::selectable(on, if seen { text } else { text.weak() }).truncate());
-                        ui.label(RichText::new(tr("Group")).weak());
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| super::expert::count_box(ui, super::expert::rule_count(prj, key, &t)));
-                        r
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            super::expert::count_box(ui, super::expert::rule_count(prj, key, &t));
+                            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                                let seen = super::expert::seen_with(prj, key, &t, values);
+                                let text = RichText::new(format!("⏷ {name}  ·  {}", tr("Group")));
+                                ui.add(egui::Button::selectable(on, if seen { text } else { text.weak() }).truncate())
+                            })
+                            .inner
+                        })
+                        .inner
                     });
                     if r.inner.clicked() {
                         **chosen_group = Some(gk.clone());
@@ -1117,28 +1134,36 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
                     Shape::Pyramid { .. } => Icon::Pyramid,
                 };
                 let on = chosen == Some(i);
+                // Reviews R50.4, R50.9: the right side first (the number of rules, the chain,
+                // the marks), the name truncated in what is left, so nothing lies over it.
                 let r = ui.horizontal(|ui| {
-                    let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-                    // Review R48.16: the shape in the colour of the text, not of the body.
-                    icons::paint(ui.painter(), rect, icon, if on { ui.visuals().selection.stroke.color } else { ui.visuals().text_color() });
-                    // Built-in names in the language shown (R32.2), names of the user as entered.
-                    let name = families::translated(&b.name);
-                    let seen = ex.as_ref().is_none_or(|(values, _)| super::expert::seen_with(prj, key, &openecraft_core::families::rules::Target::Body(i), values));
-                    let resp = ui.add(egui::Button::selectable(on, if seen { RichText::new(name) } else { RichText::new(name).weak() }).truncate());
-                    if ex.is_some() {
-                        ui.label(RichText::new(kind_text(b)).weak().small());
-                        let n = super::expert::rule_count(prj, key, &openecraft_core::families::rules::Target::Body(i));
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| super::expert::count_box(ui, n));
-                    }
-                    // Taken over from the base family: a blue chain (review R44.11).
-                    if inherited || taken_over(prj, key, b) {
-                        let from = families::get(prj, &f.parent).map_or_else(|| f.parent.clone(), |x| families::translated(&x.name));
-                        super::chain_mark(ui, &from);
-                    }
-                    for (text, tag) in row_marks(prj, key, b) {
-                        tag_chip(ui, &text, tag);
-                    }
-                    resp
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ex.is_some() {
+                            let n = super::expert::rule_count(prj, key, &openecraft_core::families::rules::Target::Body(i));
+                            super::expert::count_box(ui, n);
+                        }
+                        // In Expert the kind says it beside the name (Mock R48-1).
+                        for (text, tag) in row_marks(prj, key, b).into_iter().rev().filter(|_| ex.is_none()) {
+                            tag_chip(ui, &text, tag);
+                        }
+                        // Taken over from the base family: a blue chain (review R44.11).
+                        if inherited || taken_over(prj, key, b) {
+                            let from = families::get(prj, &f.parent).map_or_else(|| f.parent.clone(), |x| families::translated(&x.name));
+                            super::chain_mark(ui, &from);
+                        }
+                        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                            let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
+                            // Review R48.16: the shape in the colour of the text, not of the body.
+                            icons::paint(ui.painter(), rect, icon, if on { ui.visuals().selection.stroke.color } else { ui.visuals().text_color() });
+                            // Built-in names in the language shown (R32.2), names of the user as entered.
+                            let name = families::translated(&b.name);
+                            let seen = ex.as_ref().is_none_or(|(values, _)| super::expert::seen_with(prj, key, &openecraft_core::families::rules::Target::Body(i), values));
+                            let label = if ex.is_some() { format!("{name}  ·  {}", kind_text(b)) } else { name };
+                            ui.add(egui::Button::selectable(on, if seen { RichText::new(label) } else { RichText::new(label).weak() }).truncate())
+                        })
+                        .inner
+                    })
+                    .inner
                 });
                 let r = egui::InnerResponse { inner: r.inner.on_hover_text(kind_text(b)), response: r.response };
                 r.inner.context_menu(|ui| shared_body_menu(ui, prj, key, (i, b), expert));

@@ -386,3 +386,31 @@ fn a_pyramid_has_its_tip_above_the_middle_of_its_base() {
     let block = Body::new(Shape::Box { size: [30.0, 20.0, 4.0] });
     assert!(!mesh(&[block, cut], &Values::new()).vertices.is_empty());
 }
+
+#[test]
+fn rules_set_the_join_the_axis_the_way_it_repeats_and_its_step() {
+    // Review R50.7: every setting of a body with "when".
+    use crate::rules::{self as r, Rule};
+    let mut b = body(Shape::Cylinder { r: 2.0, len: 4.0, axis: 2 });
+    b.repeat = "count".into();
+    b.step = [10.0, 0.0, 0.0];
+    b.rules = vec![
+        Rule::new(r::JOIN, "usb", "difference"),
+        Rule::new(r::AXIS, "usb", "0"),
+        Rule::new(r::MODE, "usb", "grows"),
+        Rule::new(r::REPEAT, "usb", "count+1"),
+        Rule::new(r::STEP, "usb", "; 5;"),
+    ];
+    let off = b.applied(&Values::from([("usb".to_string(), 0.0)]));
+    assert_eq!((off.join, off.mode(), off.repeat.as_str(), off.step), (Join::Union, "piece", "count", [10.0, 0.0, 0.0]));
+    let on = b.applied(&Values::from([("usb".to_string(), 1.0)]));
+    assert_eq!(on.join, Join::Difference);
+    assert!(matches!(on.shape, Shape::Cylinder { axis: 0, .. }));
+    assert_eq!((on.mode(), on.grow.as_str(), on.repeat.as_str()), ("grows", "count+1", ""));
+    assert_eq!(on.step, [10.0, 5.0, 0.0]);
+    let mut once = b.clone();
+    once.set_mode("once");
+    assert_eq!(once.mode(), "once");
+    once.set_mode("after");
+    assert_eq!(once.shift, "count");
+}

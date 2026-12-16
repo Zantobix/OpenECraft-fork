@@ -1060,6 +1060,7 @@ impl App {
                                         )
                                     });
                                     if let Some(b) = se.body.and_then(|i| families::bodies_of(prj, k).get(i).cloned()).filter(|_| copy || cut) {
+                                        ui.ctx().copy_text(bodies::clip_text(&b));
                                         ui.ctx().data_mut(|d| d.insert_temp(clip, b));
                                         // Cut as Del: of its own list, or left out with the value edited.
                                         if let Some(own) = se.body.filter(|_| cut).and_then(|i| bodies::deleted(prj, k, &se.row, i)) {
@@ -1067,7 +1068,8 @@ impl App {
                                             se.body = None;
                                         }
                                     } else if paste {
-                                        if let Some(b) = ui.ctx().data(|d| d.get_temp::<openecraft_core::parts::bodies::Body>(clip)) {
+                                        let sent = ui.input(|i| i.events.iter().find_map(|e| if let egui::Event::Paste(t) = e { bodies::from_clip(t) } else { None }));
+                                        if let Some(b) = sent.or_else(|| ui.ctx().data(|d| d.get_temp::<openecraft_core::parts::bodies::Body>(clip))) {
                                             se.body_op = Some(bodies::BodyOp::Paste(Box::new(b)));
                                         }
                                     }
@@ -2049,11 +2051,9 @@ impl App {
         family::new_entry_dialog(ctx, prj, se, &mut edits);
         // The windows of the level Expert (review R49: Mock R48-3, 5, 8).
         if let Doc::Family(k) = se.doc.clone() {
-            family::expert::rule_window(ctx, prj, &k, &mut se.expert, &mut edits);
-            family::expert::overview_window(ctx, prj, &k, se);
-            family::expert::level_dialog(ctx, prj, &k, &mut se.expert, &mut edits);
             let values = family::rule_values(prj, &k, se, &look, &active_now);
-            family::expert::point_window(ctx, prj, &k, &values, &mut se.expert, &mut edits);
+            family::expert::rule_window(ctx, prj, &k, &values, &mut se.expert, &mut edits);
+            family::expert::overview_window(ctx, prj, &k, se);
         }
         if se.help {
             let mut open = true;

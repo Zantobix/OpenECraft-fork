@@ -83,6 +83,14 @@ pub const REPEAT: &str = "repeat";
 pub const TEXT: &str = "text";
 pub const LABEL: &str = "label";
 pub const SHIFT: &str = "shift";
+/// How a body is joined to those before it (`union`, `difference`, `intersection`).
+pub const JOIN: &str = "join";
+/// The axis of a cylinder (`0` x, `1` y, `2` z).
+pub const AXIS: &str = "axis";
+/// How a body follows the number (`once`, `piece`, `grows`, `after`, review R50.7).
+pub const MODE: &str = "mode";
+/// The step of the copies along x, y, z.
+pub const STEP: &str = "step";
 
 /// How exact a condition is: the parameters it restricts (an empty condition: none).
 pub fn exactness(when: &str, scope: &dyn Scope) -> usize {
