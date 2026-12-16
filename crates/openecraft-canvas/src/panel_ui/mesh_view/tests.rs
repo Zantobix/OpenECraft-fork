@@ -309,3 +309,17 @@ fn the_edges_of_a_model_are_marked_but_not_those_inside_a_face() {
     folded.vertices[3] = [0.0, 10.0, 10.0];
     assert!(feature_edges(&folded).len() > 4);
 }
+
+#[test]
+fn a_round_cut_shows_no_lines_inside_its_flat_faces() {
+    // Review R52.7 (picture 122): a cylinder cut out of a plate left lines like the blades
+    // of an aperture on the flat face round the hole.
+    use openecraft_parts::bodies::{self, Body, Join, Shape};
+    let plate = Body::new(Shape::Box { size: [80.0, 80.0, 10.0] });
+    let hole = Body { join: Join::Difference, at: [40.0, 40.0, -5.0], ..Body::new(Shape::Cylinder { r: 25.0, len: 30.0, axis: 2 }) };
+    let mesh = bodies::mesh(&[plate, hole], &Default::default());
+    let on_face = |p: [f32; 3]| (p[2] - 10.0).abs() < 0.01;
+    let on_border = |p: [f32; 3]| p[0].abs() < 0.01 || p[1].abs() < 0.01 || (p[0] - 80.0).abs() < 0.01 || (p[1] - 80.0).abs() < 0.01 || ((p[0] - 40.0).hypot(p[1] - 40.0) - 25.0).abs() < 0.3;
+    let inside: Vec<_> = feature_edges(&mesh).into_iter().filter(|(a, b)| on_face(*a) && on_face(*b) && !(on_border(*a) && on_border(*b))).collect();
+    assert!(inside.is_empty(), "{} lines inside the face: {:?}", inside.len(), &inside[..inside.len().min(5)]);
+}

@@ -36,6 +36,9 @@ pub struct ExpertState {
     pub switch_list: Vec<(String, Target, Rule, String)>,
     /// The group of bodies chosen in the structure: its rules are edited.
     pub group: Option<String>,
+    /// New rules not applied yet that were left for another rule of the window (review
+    /// R52.10): they stay in its list until applied or deleted.
+    pub kept: Vec<Draft>,
 }
 
 /// The colours of the mocks (R48, "Farben in den Mocks"), for a dark and a light theme.
@@ -271,7 +274,7 @@ pub fn condition(ui: &mut egui::Ui, vars: &[Var], when: &str) {
 
 fn op_text(op: Cmp) -> &'static str {
     match op {
-        Cmp::Eq => "=",
+        Cmp::Eq => "==",
         Cmp::Ne => "!=",
         Cmp::Lt => "<",
         Cmp::Le => "<=",
@@ -452,7 +455,7 @@ fn words_of(vars: &[Var], e: &Expr, level: u8) -> String {
             Expr::In(a, list) => format!("{} {} {}", side(a), tr("is none of"), list.iter().map(|y| plain_value(y).unwrap_or_default()).collect::<Vec<_>>().join(", ")),
             other => format!("{} ({})", said(2), words_of(vars, other, 0)),
         },
-        Expr::Cmp(a, op, b) => format!("{} {} {}", side(a), op_text(*op), side(b)),
+        Expr::Cmp(a, op, b) => format!("{} {} {}", side(a), if *op == Cmp::Eq { "=" } else { op_text(*op) }, side(b)),
         Expr::In(a, list) => format!("{} {} {}", side(a), tr("is one of"), list.iter().map(|y| plain_value(y).unwrap_or_default()).collect::<Vec<_>>().join(", ")),
         Expr::Op(a, op, b) => format!("{} {op} {}", side(a), side(b)),
         other => plain_value(other).unwrap_or_default(),
@@ -482,6 +485,8 @@ pub enum Kind {
 
 /// The ways a body is joined (review R50.7).
 pub const JOINS: [(&str, &str); 3] = [("union", tr_const!("Add")), ("difference", tr_const!("Cut away")), ("intersection", tr_const!("Keep common part"))];
+/// What a cut cuts (review R52.6), as Expert names it.
+pub const CUTS: [(&str, &str); 4] = [("all", tr_const!("all bodies")), ("group", tr_const!("only bodies of the same group")), ("chosen", tr_const!("only chosen bodies")), ("condition", tr_const!("bodies with the same condition"))];
 /// The axes of a cylinder.
 pub const AXES: [(&str, &str); 3] = [("0", "x"), ("1", "y"), ("2", "z")];
 /// The directions of a connection.
@@ -507,6 +512,8 @@ pub fn settings_of(t: &Target, repeated: bool) -> Vec<Setting> {
             vec![
                 s(pr::VISIBLE, tr_const!("Visible"), Kind::Flag),
                 s(pr::JOIN, tr_const!("Join"), Kind::Choice(&JOINS)),
+                s(pr::CUTS, tr_const!("Cuts"), Kind::Choice(&CUTS)),
+                s(pr::UNCUT, tr_const!("not cut away"), Kind::Flag),
                 s(pr::COLOR, tr_const!("Colour"), Kind::Colour),
                 s(pr::SIZE, tr_const!("Size (mm)"), Kind::Triple(["W", "H", "D"])),
                 s(pr::AXIS, tr_const!("Axis"), Kind::Choice(&AXES)),
@@ -597,6 +604,8 @@ pub fn base_value(prj: &Project, key: &str, t: &Target, field: &str, prim: Optio
                 pr::AXIS => match b.shape { openecraft_parts::bodies::Shape::Cylinder { axis, .. } => format!("{}", axis.min(2)), _ => String::new() },
                 pr::MODE => b.mode().to_string(),
                 pr::STEP => triple(b.step),
+                pr::CUTS => b.cuts.unwrap_or_default().key().to_string(),
+                pr::UNCUT => if b.uncut { "ja" } else { "nein" }.to_string(),
                 _ => String::new(),
             }
         }
@@ -747,6 +756,11 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
         if s.field == pr::AXIS && base_value(prj, key, t, pr::AXIS, None).is_empty() {
             continue;
         }
+        // Review R52.6: "Cuts" on a body that cuts, "not cut away" on one that is added.
+        let join = body.as_ref().map(|b| b.join);
+        if (s.field == pr::CUTS && join != Some(Join::Difference)) || (s.field == pr::UNCUT && join != Some(Join::Union)) {
+            continue;
+        }
         // An element without a colour of its own (a line) has no line Colour.
         if let (Target::Element(..), pr::COLOR) = (t, s.field) {
             if base_value(prj, key, t, pr::COLOR, prim).is_empty() {
@@ -792,6 +806,26 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
                 });
             });
         });
+        if let (pr::CUTS, Target::Body(i), Some(b)) = (s.field, t, &body) {
+            if b.cuts == Some(openecraft_parts::bodies::Cuts::Chosen) {
+                let mut b = b.clone();
+                let changed = ui.horizontal(|ui| {
+                    ui.add_space(100.0);
+                    ui.vertical(|ui| bodies::chosen_cuts(ui, prj, key, &mut b)).inner
+                }).inner;
+                if changed {
+                    if let Some(f) = families::get(prj, key) {
+                        let mut list = families::bodies_of(prj, key).to_vec();
+                        if let Some(x) = list.get_mut(*i) {
+                            *x = b;
+                            let mut own = families::editable(f);
+                            families::put_bodies(prj, &mut own, list);
+                            edits.push(Edit::Family(Box::new(own)));
+                        }
+                    }
+                }
+            }
+        }
         if s.field == pr::VISIBLE && editing {
             if let Some(turned) = turned(&rules) {
                 ui.horizontal_wrapped(|ui| {
@@ -965,7 +999,14 @@ fn set_base(prj: &Project, key: &str, t: &Target, field: &str, value: &str, edit
                     "after" => b.shift = value.to_string(),
                     _ => b.repeat = value.to_string(),
                 },
-                pr::JOIN => b.join = match value { "difference" => Join::Difference, "intersection" => Join::Intersection, _ => Join::Union },
+                pr::JOIN => {
+                    b.join = match value { "difference" => Join::Difference, "intersection" => Join::Intersection, _ => Join::Union };
+                    if b.join == Join::Difference && b.cuts.is_none() {
+                        b.cuts = Some(openecraft_parts::bodies::Cuts::All);
+                    }
+                }
+                pr::CUTS => b.cuts = Some(openecraft_parts::bodies::Cuts::of(value)),
+                pr::UNCUT => b.uncut = expr::holds(value, &Values::new()),
                 pr::AXIS => {
                     if let openecraft_parts::bodies::Shape::Cylinder { axis, .. } = &mut b.shape {
                         *axis = value.parse().unwrap_or(*axis).min(2);
@@ -1052,7 +1093,7 @@ pub enum Compare {
 impl Compare {
     pub fn title(self) -> String {
         match self {
-            Compare::Is => format!("= {}", tr("equal")),
+            Compare::Is => format!("== {}", tr("equal")),
             Compare::IsNot => format!("!= {}", tr("not equal")),
             Compare::Less => format!("< {}", tr("less")),
             Compare::AtMost => format!("<= {}", tr("at most")),
@@ -1067,7 +1108,7 @@ impl Compare {
 
     fn short(self) -> String {
         match self {
-            Compare::Is => "=".into(),
+            Compare::Is => "==".into(),
             Compare::IsNot => "!=".into(),
             Compare::Less => "<".into(),
             Compare::AtMost => "<=".into(),
@@ -1104,6 +1145,8 @@ pub struct Block {
 pub enum Line {
     One(Block),
     Group(bool, Vec<Line>),
+    /// A group that must not hold, `!( … )` (review R52.2: what the text says can be clicked).
+    Not(bool, Vec<Line>),
 }
 
 /// Lines `lines` joined by "and" (`all`) or "or", written as a condition (`None`: they say
@@ -1114,6 +1157,7 @@ pub fn lines_text(vars: &[Var], all: bool, lines: &[Line], inner: bool) -> Optio
         .filter_map(|l| match l {
             Line::One(b) => block_text(vars, b),
             Line::Group(a, ls) => lines_text(vars, *a, ls, true),
+            Line::Not(a, ls) => lines_text(vars, *a, ls, false).map(|t| format!("{}({t})", word(2))),
         })
         .collect();
     match parts.len() {
@@ -1184,7 +1228,7 @@ pub fn block_text(vars: &[Var], b: &Block) -> Option<String> {
         (VarKind::Choice { .. }, Compare::NotSet) => format!("{} {name}", word(2)),
         (VarKind::Choice { .. }, Compare::OneOf) if !b.values.is_empty() => format!("{name} in ({})", vals(&b.values)),
         (VarKind::Choice { .. }, Compare::NoneOf) if !b.values.is_empty() => format!("{} ({name} in ({}))", word(2), vals(&b.values)),
-        (VarKind::Choice { .. }, Compare::Is | Compare::IsNot) => format!("{name} {} {}", if b.cmp == Compare::Is { "=" } else { "!=" }, fr::written_text(b.values.first()?)),
+        (VarKind::Choice { .. }, Compare::Is | Compare::IsNot) => format!("{name} {} {}", if b.cmp == Compare::Is { "==" } else { "!=" }, fr::written_text(b.values.first()?)),
         (VarKind::Number { .. }, cmp) => {
             let n = b.number.trim();
             if n.is_empty() {
@@ -1217,6 +1261,12 @@ fn line_of(vars: &[Var], e: &Expr) -> Option<Line> {
     let all = match e {
         Expr::And(..) => true,
         Expr::Or(..) => false,
+        Expr::Not(x) => {
+            return Some(match line_of(vars, x)? {
+                Line::Group(all, lines) => Line::Not(all, lines),
+                one => Line::Not(true, vec![one]),
+            })
+        }
         _ => return None,
     };
     let mut parts = Vec::new();
@@ -1445,8 +1495,10 @@ fn lines_ui(ui: &mut egui::Ui, vars: &[Var], (all, lines): (&mut bool, &mut Vec<
     let mut switch: Option<usize> = None;
     let mut unwrap: Option<usize> = None;
     let mut wrap: Option<usize> = None;
+    let mut negate: Option<usize> = None;
     for (k, line) in lines.iter_mut().enumerate() {
         let id = id.with(k);
+        let neg = matches!(line, Line::Not(..));
         match line {
             Line::One(b) => {
                 ui.horizontal(|ui| {
@@ -1461,10 +1513,15 @@ fn lines_ui(ui: &mut egui::Ui, vars: &[Var], (all, lines): (&mut bool, &mut Vec<
                     }
                 });
             }
-            Line::Group(inner_all, inner) => {
+            Line::Group(inner_all, inner) | Line::Not(inner_all, inner) => {
                 ui.horizontal_top(|ui| {
                     if join_button(ui, joined, k) {
                         switch = Some(k);
+                    }
+                    // Review R52.2: a group may be negated, `!( … )`.
+                    let text = RichText::new(format!("{} {}", word(2), said(2))).color(if neg { c.when } else { ui.visuals().weak_text_color() });
+                    if ui.add(egui::Button::selectable(neg, text).small()).on_hover_text(tr("The brackets must not hold („not“, !)")).clicked() {
+                        negate = Some(k);
                     }
                     // The bracket: a frame with brackets of the colour of the words of rules.
                     egui::Frame::new().stroke(Stroke::new(1.0, ui.visuals().weak_text_color())).corner_radius(4.0).inner_margin(egui::Margin { left: 4, right: 6, top: 4, bottom: 4 }).show(ui, |ui| {
@@ -1474,7 +1531,7 @@ fn lines_ui(ui: &mut egui::Ui, vars: &[Var], (all, lines): (&mut bool, &mut Vec<
                                 lines_ui(ui, vars, (inner_all, inner), id);
                                 ui.horizontal(|ui| {
                                     ui.label(RichText::new(")").size(20.0).color(c.when));
-                                    if ui.small_button(tr("Remove brackets")).on_hover_text(tr("The lines of the brackets join the lines around them")).clicked() {
+                                    if !neg && ui.small_button(tr("Remove brackets")).on_hover_text(tr("The lines of the brackets join the lines around them")).clicked() {
                                         unwrap = Some(k);
                                     }
                                     if icons::button(ui, Icon::Close, tr("Take the group away")).clicked() {
@@ -1497,6 +1554,12 @@ fn lines_ui(ui: &mut egui::Ui, vars: &[Var], (all, lines): (&mut bool, &mut Vec<
         switch_join(all, lines, k);
     } else if let Some(k) = unwrap {
         unwrap_group(lines, k);
+    } else if let Some(k) = negate {
+        lines[k] = match lines[k].clone() {
+            Line::Group(a, ls) => Line::Not(a, ls),
+            Line::Not(a, ls) => Line::Group(a, ls),
+            one => one,
+        };
     } else if let Some(k) = wrap {
         let one = lines.remove(k);
         lines.insert(k, Line::Group(!joined, vec![one, Line::One(new_block(vars))]));
@@ -1689,8 +1752,32 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
                         d.index = Some(a);
                     }
                 }
+                // Review R52.10: new rules left for another one stay as drafts.
+                let mut n = mine.len();
+                let mut dropped: Option<usize> = None;
+                for (k, kept) in st.kept.iter().enumerate().filter(|(_, x)| x.target == d.target && x.field == d.field) {
+                    n += 1;
+                    ui.horizontal(|ui| {
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if icons::button(ui, Icon::Close, tr("Delete rule")).clicked() {
+                                dropped = Some(k);
+                            }
+                            value_chip(ui, kind, &kept.value);
+                            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                                let text = format!("{n} {} · {}", tr("new rule"), tr("not applied yet"));
+                                if ui.add(egui::Button::selectable(false, text).truncate()).on_hover_text(condition_words(&vars, &kept.when)).clicked() {
+                                    switch = Some(kept.clone());
+                                    dropped = Some(k);
+                                }
+                            });
+                        });
+                    });
+                }
+                if let Some(k) = dropped {
+                    st.kept.remove(k);
+                }
                 if d.index.is_none() {
-                    ui.add(egui::Button::selectable(true, format!("{} {}", mine.len() + 1, tr("new rule"))));
+                    ui.add(egui::Button::selectable(true, format!("{} {}", n + 1, tr("new rule"))));
                 }
                 ui.horizontal(|ui| {
                     rule_word(ui, tr("otherwise"));
@@ -1733,7 +1820,7 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
                             d.lines = lines;
                         }
                     }
-                    ui.label(RichText::new(tr("&& and · || or · ! not · brackets ( ) · comparisons = != < <= > >=")).weak());
+                    ui.label(RichText::new(tr("&& and · || or · ! not · brackets ( ) · comparisons == != < <= > >=")).weak());
                     ui.horizontal_wrapped(|ui| {
                         ui.label(RichText::new(tr("Names:")).weak());
                         for v in &vars {
@@ -1811,7 +1898,10 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
             if readable && changed(&d) && d.index.is_some() {
                 edits.push(Edit::Rule(d.target.clone(), d.index, Some(Rule::new(&d.field, d.when.trim(), &d.value))));
             }
-            d = next;
+            let left = std::mem::replace(&mut d, next);
+            if left.index.is_none() {
+                st.kept.push(left);
+            }
         }
     });
     if open && !done {
@@ -2500,8 +2590,8 @@ fn level_sketch(ui: &mut egui::Ui, l: Level) {
         Level::Expert => {
             let font = egui::FontId::monospace(12.0);
             let lines = [
-                vec![(tr("when").to_string(), c.when), ("Schutzart".to_string(), c.param), (" = IP55 → ".to_string(), ink), (tr("dark grey").to_string(), ink)],
-                vec![(tr("when").to_string(), c.when), ("USB".to_string(), c.param), (format!(" = {} → ", tr("No")), ink), (tr("hidden").to_string(), ink)],
+                vec![(tr("when").to_string(), c.when), ("Schutzart".to_string(), c.param), (" == IP55 → ".to_string(), ink), (tr("dark grey").to_string(), ink)],
+                vec![(tr("when").to_string(), c.when), ("USB".to_string(), c.param), (format!(" == {} → ", tr("No")), ink), (tr("hidden").to_string(), ink)],
                 vec![(tr("otherwise").to_string(), c.when), (" → ".to_string(), ink), (tr("white").to_string(), ink)],
             ];
             for (k, line) in lines.iter().enumerate() {

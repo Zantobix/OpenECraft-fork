@@ -131,7 +131,7 @@ fn values_are_shown_by_the_kind_of_their_setting() {
     assert!(settings_of(&Target::Body(0), true).iter().any(|s| s.field == pr::REPEAT));
     // Review R50.7: every setting of a body a line with "when", also how it repeats.
     let all: Vec<&str> = settings_of(&Target::Body(0), false).iter().map(|s| s.field).collect();
-    assert_eq!(all, [pr::VISIBLE, pr::JOIN, pr::COLOR, pr::SIZE, pr::AXIS, pr::AT, pr::RAISE, pr::MODE, pr::REPEAT, pr::STEP]);
+    assert_eq!(all, [pr::VISIBLE, pr::JOIN, pr::CUTS, pr::UNCUT, pr::COLOR, pr::SIZE, pr::AXIS, pr::AT, pr::RAISE, pr::MODE, pr::REPEAT, pr::STEP]);
     assert_eq!(value_text(Kind::Choice(&MODES), "piece"), tr("Per piece"));
     assert_eq!(settings_of(&Target::Group("g".into()), false).len(), 1);
 }
@@ -248,4 +248,35 @@ fn conditions_are_shown_and_written_in_ascii_with_count() {
     let names: Vec<String> = value_names(&vars, &Target::Body(0), pr::STEP).into_iter().map(|(n, _)| n).collect();
     assert!(["count", "width", "piece"].iter().all(|n| names.iter().any(|x| x == n)), "{names:?}");
     assert!(!value_names(&vars, &Target::Connection(0), pr::AT).iter().any(|(n, _)| n == "width"));
+}
+
+#[test]
+fn equal_is_written_with_two_signs_and_one_is_still_read() {
+    // Review R52.1: `==` as in C; a condition with `=` stays readable.
+    let (prj, k) = socket();
+    let vars = variables(&prj, &k);
+    let b = Block { var: vars.iter().find(|v| v.key == "count").unwrap().name.clone(), cmp: Compare::Is, values: Vec::new(), number: "2".into() };
+    assert_eq!(block_text(&vars, &b).unwrap(), "count == 2");
+    assert_eq!(blocks_of(&vars, "count = 2").unwrap().1, vec![Line::One(b.clone())]);
+    assert_eq!(blocks_of(&vars, "count == 2").unwrap().1, vec![Line::One(b)]);
+}
+
+#[test]
+fn a_negated_group_of_the_text_can_be_clicked() {
+    // Review R52.2 (picture 118): `!( … )` is a group that must not hold.
+    let (prj, k) = socket();
+    let vars = variables(&prj, &k);
+    let when = "!({Degree of protection} == \"IP44 with hinged lid\") && !({USB charger} || count > 1)";
+    let (all, lines) = blocks_of(&vars, when).expect("clickable");
+    assert!(all);
+    assert!(matches!(&lines[0], Line::Not(_, one) if one.len() == 1), "{lines:?}");
+    assert!(matches!(&lines[1], Line::Not(false, two) if two.len() == 2), "{lines:?}");
+    let d = Draft { target: Target::Body(0), index: None, field: pr::COLOR.into(), all, lines: lines.clone(), when: String::new(), value: String::new(), title: String::new(), text: false };
+    let written = d.written(&vars);
+    assert_eq!(blocks_of(&vars, &written), Some((true, lines)), "{written}");
+    let mut values = fr::domain(&prj, &k);
+    values.insert("USB charger".into(), 0.0);
+    assert!(expr::holds(&written, &values), "{written}");
+    values.insert("USB charger".into(), 1.0);
+    assert!(!expr::holds(&written, &values), "{written}");
 }

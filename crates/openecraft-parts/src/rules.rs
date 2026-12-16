@@ -99,6 +99,10 @@ pub const VOLTAGE: &str = "voltage";
 pub const SECTION: &str = "section";
 pub const TERMINALS: &str = "terminals";
 pub const PER_PIECE: &str = "per_piece";
+/// Which bodies a body that cuts cuts (review R52.6): `all`, `group`, `chosen`, `condition`.
+pub const CUTS: &str = "cuts";
+/// The body is never cut (review R52.6).
+pub const UNCUT: &str = "uncut";
 
 /// How exact a condition is: the parameters it restricts (an empty condition: none).
 pub fn exactness(when: &str, scope: &dyn Scope) -> usize {

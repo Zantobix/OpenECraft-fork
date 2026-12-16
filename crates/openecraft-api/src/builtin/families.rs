@@ -164,7 +164,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         help: tr_const!("Adds a body to the 3D model of a device family; answers its index"),
         params: &[
             param("family", Kind::Str, FAMILY),
-            param("body", Kind::Object, tr_const!("The body as JSON: name, shape (box with size [w, h, d], cylinder with r, len, axis, extrusion with outline, depth, or pyramid with size [w, h, d]), at [x, y, z], color [r, g, b], when (values it is there with, ! before one: without it), repeat (count: once per piece), step [x, y, z], steps, shift (steps it is moved by), grow, raise"))],
+            param("body", Kind::Object, tr_const!("The body as JSON: name, shape (box with size [w, h, d], cylinder with r, len, axis, extrusion with outline, depth, or pyramid with size [w, h, d]), at [x, y, z], color [r, g, b], when (values it is there with, ! before one: without it), repeat (count: once per piece), step [x, y, z], steps, shift (steps it is moved by), grow, raise, join (union, difference or intersection), cuts (with difference: all, group, chosen or condition), cut_list (names of the bodies with chosen), uncut (true: no body cuts it)"))],
         run: |c, a| c.edit(|p| add_family_body(p, a)),
     },
     CtxSpec {

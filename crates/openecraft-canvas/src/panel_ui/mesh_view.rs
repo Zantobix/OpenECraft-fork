@@ -99,8 +99,10 @@ pub fn feature_edges(mesh: &Mesh3d) -> Vec<([f32; 3], [f32; 3])> {
             faces.entry(k).or_insert(((a, b), Vec::new())).1.push(normal);
         }
     }
-    let (single, shared): (Vec<_>, Vec<_>) = faces.into_values().partition(|(_, ns)| ns.len() == 1);
-    let mut out: Vec<_> = shared.into_iter().filter(|(_, ns)| ns.iter().any(|n| ns.iter().any(|m| dot(*n, *m).abs() < 0.9))).map(|(e, _)| e).collect();
+    let (single, shared): (Vec<_>, Vec<_>) = faces.into_iter().partition(|(_, (_, ns))| ns.len() == 1);
+    let single: Vec<(Edge, Vec<[f32; 3]>)> = single.into_iter().map(|(_, x)| x).collect();
+    // Each edge with the normals of its faces (looked at again below, review R52.7).
+    let mut out: Vec<(Edge, Vec<[f32; 3]>)> = shared.into_iter().filter(|(_, (_, ns))| ns.iter().any(|n| ns.iter().any(|m| dot(*n, *m).abs() < 0.9))).map(|(_, x)| x).collect();
     // Review R51.27: an edge of one face only is the border of the model, unless a face
     // beside it meets it along the same line (a cut leaves faces split at other points):
     // then it is an edge only where those faces meet at an angle.
@@ -132,11 +134,175 @@ pub fn feature_edges(mesh: &Mesh3d) -> Vec<([f32; 3], [f32; 3])> {
     for (k, (e, ns)) in single.iter().enumerate() {
         let near: Vec<&[f32; 3]> = lines.get(&dir_key(*e)).into_iter().flatten().filter(|j| **j != k && overlap(*e, single[**j].0)).map(|j| &single[*j].1[0]).collect();
         if near.is_empty() || near.iter().any(|m| dot(ns[0], **m).abs() < 0.9) {
-            out.push(*e);
+            out.push((*e, ns.clone()));
         }
     }
+    // Review R52.7: a cut leaves its flat faces in long thin triangles that meet at other
+    // points than their neighbours (lines like the blades of an aperture). An edge with
+    // faces of its own plane on both sides lies inside a face: it is no edge.
+    // An edge running past a corner of other faces is split there, each piece on its own.
+    let planes = flat_faces(mesh);
+    let mut out: Vec<Edge> = out
+        .into_iter()
+        .flat_map(|(e, ns)| {
+            let mine: Vec<_> = ns.iter().filter_map(|n| planes.get(&plane_key(*n, e.0))).collect();
+            split_at_corners(&mine, e).into_iter().filter(|x| !inside_a_face(&mine, *x)).collect::<Vec<_>>()
+        })
+        .collect();
     out.sort_by(|x, y| x.partial_cmp(y).unwrap_or(std::cmp::Ordering::Equal));
     out
+}
+
+/// A flat face: its normal, its distance from zero, its triangles and where they lie (a
+/// grid of cells, so that an edge looks only at the triangles near it).
+struct Plane {
+    n: [f32; 3],
+    d: f32,
+    tris: Vec<[[f32; 3]; 3]>,
+    cell: f32,
+    cells: std::collections::HashMap<[i64; 3], Vec<usize>>,
+    /// Triangles over too many cells, looked at always.
+    large: Vec<usize>,
+}
+
+/// The triangles of `mesh` by the plane they lie in (its normal turned one way, its
+/// distance from the origin).
+type Planes = std::collections::HashMap<([i64; 3], i64), Plane>;
+
+fn turned_one_way(n: [f32; 3]) -> [f32; 3] {
+    if n.iter().find(|x| x.abs() > 1e-3).is_some_and(|x| *x < 0.0) { n.map(|x| -x) } else { n }
+}
+
+/// The key of the plane with normal `n` through `p` in [`Planes`].
+fn plane_key(n: [f32; 3], p: [f32; 3]) -> ([i64; 3], i64) {
+    let n = turned_one_way(n);
+    (n.map(|x| (x * 200.0).round() as i64), (dot(n, p) * 20.0).round() as i64)
+}
+
+/// The cells of the grid of size `cell` the box `(lo, hi)` grown a little touches, `None`
+/// above `max` cells.
+fn cells_of(lo: [f32; 3], hi: [f32; 3], cell: f32, max: usize) -> Option<Vec<[i64; 3]>> {
+    let a = lo.map(|x| ((x - 0.06) / cell).floor() as i64);
+    let b = hi.map(|x| ((x + 0.06) / cell).floor() as i64);
+    let n: i64 = (0..3).map(|k| b[k] - a[k] + 1).product();
+    if n > max as i64 {
+        return None;
+    }
+    let mut out = Vec::new();
+    for x in a[0]..=b[0] {
+        for y in a[1]..=b[1] {
+            for z in a[2]..=b[2] {
+                out.push([x, y, z]);
+            }
+        }
+    }
+    Some(out)
+}
+
+fn bounds_of(pts: &[[f32; 3]]) -> ([f32; 3], [f32; 3]) {
+    pts.iter().fold(([f32::MAX; 3], [f32::MIN; 3]), |(lo, hi), p| (std::array::from_fn(|k| lo[k].min(p[k])), std::array::from_fn(|k| hi[k].max(p[k]))))
+}
+
+fn flat_faces(mesh: &Mesh3d) -> Planes {
+    let mut planes = Planes::new();
+    for t in &mesh.triangles {
+        let v = t.map(|i| mesh.vertices[i as usize]);
+        let c = cross(sub(v[1], v[0]), sub(v[2], v[0]));
+        if dot(c, c).sqrt() < 1e-9 {
+            continue;
+        }
+        let n = norm(c);
+        let k = plane_key(n, v[0]);
+        let n = turned_one_way(n);
+        planes.entry(k).or_insert(Plane { n, d: dot(n, v[0]), tris: Vec::new(), cell: 1.0, cells: Default::default(), large: Vec::new() }).tris.push(v);
+    }
+    for p in planes.values_mut() {
+        let all: Vec<[f32; 3]> = p.tris.iter().flatten().copied().collect();
+        let (lo, hi) = bounds_of(&all);
+        let size = (0..3).map(|k| hi[k] - lo[k]).fold(0.0f32, f32::max);
+        p.cell = (size / (p.tris.len() as f32).sqrt().max(1.0)).max(0.5);
+        for (i, t) in p.tris.iter().enumerate() {
+            let (a, b) = bounds_of(t);
+            match cells_of(a, b, p.cell, 64) {
+                Some(cs) => cs.into_iter().for_each(|c| p.cells.entry(c).or_default().push(i)),
+                None => p.large.push(i),
+            }
+        }
+    }
+    planes
+}
+
+impl Plane {
+    /// The triangles near the box `(lo, hi)`.
+    fn near(&self, lo: [f32; 3], hi: [f32; 3]) -> Vec<usize> {
+        let Some(cs) = cells_of(lo, hi, self.cell, 256) else { return (0..self.tris.len()).collect() };
+        let mut out: Vec<usize> = cs.iter().filter_map(|c| self.cells.get(c)).flatten().copied().chain(self.large.iter().copied()).collect();
+        out.sort_unstable();
+        out.dedup();
+        out
+    }
+
+    fn holds(&self, a: [f32; 3], b: [f32; 3]) -> bool {
+        (dot(self.n, a) - self.d).abs() <= 0.01 && (dot(self.n, b) - self.d).abs() <= 0.01
+    }
+}
+
+/// Edge `(a, b)` in pieces at the corners of the faces of its planes that lie on it.
+fn split_at_corners(planes: &[&Plane], (a, b): ([f32; 3], [f32; 3])) -> Vec<([f32; 3], [f32; 3])> {
+    let ab = sub(b, a);
+    let len2 = dot(ab, ab);
+    if len2 < 1e-8 {
+        return vec![(a, b)];
+    }
+    let (lo, hi) = bounds_of(&[a, b]);
+    let mut cuts: Vec<f32> = Vec::new();
+    for pl in planes.iter().filter(|pl| pl.holds(a, b)) {
+        for p in pl.near(lo, hi).into_iter().flat_map(|i| pl.tris[i]) {
+            let t = dot(sub(p, a), ab) / len2;
+            if t <= 1e-3 || t >= 1.0 - 1e-3 {
+                continue;
+            }
+            let q: [f32; 3] = std::array::from_fn(|k| a[k] + ab[k] * t);
+            let off = sub(p, q);
+            if dot(off, off) < 1e-4 {
+                cuts.push(t);
+            }
+        }
+    }
+    if cuts.is_empty() {
+        return vec![(a, b)];
+    }
+    cuts.sort_by(f32::total_cmp);
+    cuts.dedup_by(|x, y| (*x - *y).abs() < 1e-4);
+    let at = |t: f32| -> [f32; 3] { std::array::from_fn(|k| a[k] + ab[k] * t) };
+    let mut ts = vec![0.0];
+    ts.extend(cuts);
+    ts.push(1.0);
+    ts.windows(2).map(|w| (at(w[0]), at(w[1]))).collect()
+}
+
+/// Whether edge `(a, b)` has faces of one plane on both sides.
+fn inside_a_face(planes: &[&Plane], (a, b): ([f32; 3], [f32; 3])) -> bool {
+    let ab = sub(b, a);
+    let len = dot(ab, ab).sqrt();
+    if len < 1e-4 {
+        return false;
+    }
+    let m = a.map(|x| x * 0.5);
+    let m: [f32; 3] = std::array::from_fn(|k| m[k] + b[k] * 0.5);
+    let step = (len * 0.01).clamp(0.005, 0.05);
+    let covered = |p: [f32; 3], pl: &Plane| {
+        pl.near(p, p).into_iter().any(|i| {
+            let t = pl.tris[i];
+            let side = |x: [f32; 3], y: [f32; 3]| dot(cross(sub(y, x), sub(p, x)), pl.n);
+            let s = [side(t[0], t[1]), side(t[1], t[2]), side(t[2], t[0])];
+            s.iter().all(|x| *x >= -1e-4) || s.iter().all(|x| *x <= 1e-4)
+        })
+    };
+    planes.iter().filter(|pl| pl.holds(a, b)).any(|pl| {
+        let u = norm(cross(pl.n, ab)).map(|x| x * step);
+        covered(std::array::from_fn(|k| m[k] + u[k]), pl) && covered(std::array::from_fn(|k| m[k] - u[k]), pl)
+    })
 }
 
 /// A camera turned by `yaw` and `pitch` round the middle of `mesh`, at a distance that

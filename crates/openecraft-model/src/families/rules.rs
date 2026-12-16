@@ -31,7 +31,7 @@ pub enum Target {
 /// The settings a rule can be put on for each kind of target.
 pub fn fields(t: &Target) -> &'static [&'static str] {
     match t {
-        Target::Body(_) => &[rules::VISIBLE, rules::JOIN, rules::COLOR, rules::SIZE, rules::AXIS, rules::AT, rules::RAISE, rules::MODE, rules::REPEAT, rules::STEP],
+        Target::Body(_) => &[rules::VISIBLE, rules::JOIN, rules::CUTS, rules::UNCUT, rules::COLOR, rules::SIZE, rules::AXIS, rules::AT, rules::RAISE, rules::MODE, rules::REPEAT, rules::STEP],
         Target::Connection(_) => &[rules::VISIBLE, rules::LABEL, rules::AT, rules::PER_PIECE, rules::STEP, rules::POTENTIAL, rules::DIRECTION, rules::VOLTAGE, rules::SECTION, rules::TERMINALS],
         Target::Group(_) => &[rules::VISIBLE],
         Target::Element(..) => &[rules::VISIBLE, rules::SHIFT, rules::SIZE, rules::COLOR, rules::TEXT],
@@ -315,7 +315,7 @@ pub fn layer_condition(prj: &Project, key: &str, terms: &[String]) -> String {
             let one = |x: &str| {
                 let x = x.trim();
                 let (not, k) = x.strip_prefix('!').map_or((false, x), |k| (true, k));
-                let n = names.get(k).map(|n| match n.split_once('=') { Some((p, v)) => format!("{} = {}", written_name(p), written_text(v)), None => written_name(n) }).unwrap_or_else(|| k.to_string());
+                let n = names.get(k).map(|n| match n.split_once('=') { Some((p, v)) => format!("{} == {}", written_name(p), written_text(v)), None => written_name(n) }).unwrap_or_else(|| k.to_string());
                 if not { format!("{} ({n})", words.2) } else { n }
             };
             let alts: Vec<String> = t.split('|').map(one).collect();
@@ -797,6 +797,8 @@ pub fn field_title(field: &str) -> String {
         rules::LABEL => openecraft_i18n::tr_const!("label"),
         rules::SHIFT => openecraft_i18n::tr_const!("moved by"),
         rules::JOIN => openecraft_i18n::tr_const!("join"),
+        rules::CUTS => openecraft_i18n::tr_const!("cuts"),
+        rules::UNCUT => openecraft_i18n::tr_const!("not cut away"),
         rules::AXIS => openecraft_i18n::tr_const!("axis"),
         rules::MODE => openecraft_i18n::tr_const!("repeat"),
         rules::STEP => openecraft_i18n::tr_const!("step"),

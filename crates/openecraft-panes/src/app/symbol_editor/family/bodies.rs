@@ -3,7 +3,7 @@
 //! modelling editor comes later; this one edits the data.
 
 use super::*;
-use openecraft_parts::bodies::{Body, Join, Shape};
+use openecraft_parts::bodies::{Body, Cuts, Join, Shape};
 use crate::app::symbol_editor::marks::{self, free_colour, Mark};
 
 /// A new body: its shape.
@@ -269,8 +269,9 @@ pub const SIZE_MAX: f32 = 10_000.0;
 /// smallest of 0.1, 0.2, 0.5, 1, 2, 5, 10 mm that is at least 4 pixels.
 pub fn drag_grid(mm_per_pixel: Option<f32>) -> (f32, f32) {
     let Some(px) = mm_per_pixel.filter(|p| p.is_finite() && *p > 0.0) else { return (1.0, 1.5) };
-    let grid = [0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0].into_iter().find(|g| *g >= 4.0 * px).unwrap_or(10.0);
-    (grid, (6.0 * px).clamp(0.2, 15.0))
+    // Review R52.9: coarser than R51.29, a step is at least 12 pixels.
+    let grid = [0.5, 1.0, 2.0, 5.0, 10.0, 20.0].into_iter().find(|g| *g >= 12.0 * px).unwrap_or(20.0);
+    (grid, (8.0 * px).clamp(0.5, 20.0))
 }
 
 pub fn snap_value(v: f32, targets: &[f32], grid: f32, reach: f32) -> f32 {
@@ -1799,6 +1800,49 @@ fn number_field(ui: &mut egui::Ui, prj: &Project, key: &str, text: &mut String, 
     changed
 }
 
+/// What a cut cuts, as Advanced names it (review R52.6).
+pub const CUTS: [(Cuts, &str); 4] = [(Cuts::All, tr_const!("all bodies")), (Cuts::Group, tr_const!("only bodies of the same group")), (Cuts::Chosen, tr_const!("only chosen bodies")), (Cuts::Condition, tr_const!("only this layer"))];
+
+/// "Cuts" of body `b` of family `key` (review R52.6): which bodies, with the list of the
+/// bodies to tick for "only chosen bodies"; whether it changed. Expert names the bodies
+/// of the same layer "bodies with the same condition".
+pub fn cut_settings(ui: &mut egui::Ui, prj: &Project, key: &str, b: &mut Body, level: crate::app::symbol_editor::Level) -> bool {
+    let mut changed = false;
+    let name = |c: Cuts| if c == Cuts::Condition && level == crate::app::symbol_editor::Level::Expert { tr("bodies with the same condition") } else { CUTS.iter().find(|(x, _)| *x == c).map_or("", |(_, t)| tr(t)) };
+    // A file written before: the bodies before it in the list.
+    let shown = b.cuts.map_or_else(|| tr("the bodies before it in the list").to_string(), |c| name(c).to_string());
+    ui.vertical(|ui| {
+        egui::ComboBox::from_id_salt(("symed_cuts", key)).selected_text(shown).show_ui(ui, |ui| {
+            for (c, _) in CUTS {
+                if ui.selectable_label(b.cuts == Some(c), name(c)).clicked() {
+                    b.cuts = Some(c);
+                    changed = true;
+                }
+            }
+        });
+        if b.cuts == Some(Cuts::Chosen) {
+            changed |= chosen_cuts(ui, prj, key, b);
+        }
+    });
+    changed
+}
+
+/// The bodies to tick that body `b` cuts with "only chosen bodies"; whether one changed.
+pub fn chosen_cuts(ui: &mut egui::Ui, prj: &Project, key: &str, b: &mut Body) -> bool {
+    let mut changed = false;
+    for other in families::bodies_of(prj, key).iter().filter(|o| o.join == Join::Union && !o.name.is_empty() && o.name != b.name) {
+        let mut on = b.cut_list.contains(&other.name);
+        if ui.checkbox(&mut on, families::translated(&other.name)).changed() {
+            b.cut_list.retain(|n| *n != other.name);
+            if on {
+                b.cut_list.push(other.name.clone());
+            }
+            changed = true;
+        }
+    }
+    changed
+}
+
 /// The settings of body `b` of family `key`; whether one changed. Places count from the
 /// zero point of the family (R34.12, where its axes are drawn); `values` are those of the
 /// model shown, to say where the body lies now.
@@ -1831,12 +1875,27 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
         ui.vertical(|ui| {
             ui.horizontal(|ui| {
                 for (j, name) in [(Join::Union, tr("Add")), (Join::Difference, tr("Cut away"))] {
-                    changed |= ui.selectable_value(&mut b.join, j, name).changed();
+                    if ui.selectable_value(&mut b.join, j, name).changed() {
+                        changed = true;
+                        if j == Join::Difference && b.cuts.is_none() {
+                            b.cuts = Some(Cuts::All);
+                        }
+                    }
                 }
             });
             changed |= ui.selectable_value(&mut b.join, Join::Intersection, tr("Keep the common part")).changed();
         });
         ui.end_row();
+        // Review R52.6: what a cut cuts, in any order; a body that is never cut.
+        if b.join == Join::Difference {
+            ui.label(tr("Cuts")).on_hover_text(tr("The bodies this body cuts away from, wherever they are in the list"));
+            changed |= cut_settings(ui, prj, key, b, level);
+            ui.end_row();
+        } else if b.join == Join::Union {
+            ui.label("");
+            changed |= ui.checkbox(&mut b.uncut, tr("not cut away")).on_hover_text(tr("No body cuts this body, e.g. the insert in an opening")).changed();
+            ui.end_row();
+        }
         if b.join == Join::Union {
             ui.label(tr("Colour"));
             ui.horizontal(|ui| {
@@ -2256,7 +2315,19 @@ pub fn model(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, c
     let drawn = match how {
         Shown::Canvas { context } => {
             // The context, in the order of the bodies (a cut still cuts), each body once.
-            let kept: Vec<usize> = (0..bodies.len()).filter(|i| context || Some(*i) == chosen || own_body(&bodies[*i], row) || changed_body(&bodies[*i], row)).collect();
+            let mine: Vec<usize> = (0..bodies.len()).filter(|i| context || Some(*i) == chosen || own_body(&bodies[*i], row) || changed_body(&bodies[*i], row)).collect();
+            // Review R52.6: a body of another layer that cuts the bodies shown cuts them here
+            // too, as in the preview.
+            let applied: Vec<Body> = bodies.iter().map(|b| b.applied(&values)).collect();
+            let cuts_mine = |i: usize| {
+                bodies[i].join == Join::Difference
+                    && openecraft_parts::bodies::present(&bodies[i], &values)
+                    && mine.iter().any(|k| match applied[i].cuts {
+                        Some(_) => openecraft_parts::bodies::cut_by(&applied[i], &applied[*k]),
+                        None => *k < i && !applied[*k].uncut,
+                    })
+            };
+            let kept: Vec<usize> = (0..bodies.len()).filter(|i| mine.contains(i) || cuts_mine(*i)).collect();
             let list: Vec<Body> = kept.iter().map(|i| bodies[*i].clone()).collect();
             let mut list = tinted(&list, row, chosen.and_then(|c| kept.iter().position(|i| *i == c)), true);
             for b in &mut list {
@@ -2272,7 +2343,8 @@ pub fn model(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, c
         Shown::Expert { faded } => {
             let back = [128u8, 128, 128];
             let mut list = tinted(bodies, row, chosen, true);
-            for b in list.iter_mut().filter(|_| faded) {
+            // A body that cuts and is not there cuts nothing, also when faded.
+            for b in list.iter_mut().filter(|b| faded && b.join == Join::Union) {
                 if !openecraft_parts::bodies::present(b, &values) {
                     b.when.clear();
                     b.rules.retain(|r| r.field != openecraft_parts::rules::VISIBLE);
