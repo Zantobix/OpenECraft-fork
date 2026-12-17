@@ -192,7 +192,6 @@ Air-termination rod	Opvangstaaf
 Air-termination rod placed on building {}; click for the next one · Esc: stop	Opvangstaaf op gebouw {} geplaatst; klik voor de volgende · Esc: stoppen
 Align	Uitlijnen
 Aligned	Uitgelijnd
-Alignment	Uitlijning
 All	Alle
 All connections take the values of their connection definition points	Alle verbindingen nemen de waarden van hun verbindingsdefinitiepunten over
 All devices are numbered already.	Alle apparaten zijn al genummerd.
@@ -235,7 +234,6 @@ Another gesture for the same function	Nog een gebaar voor dezelfde functie
 Another variant of an existing macro with this name (e.g. B), chosen when inserting	Een andere variant van een bestaande macro met deze naam (bijv. B), te kiezen bij het invoegen
 Answer the open question first, then drop the project again	Beantwoord eerst de openstaande vraag en zet het project daarna opnieuw neer
 Any project file: its settings, forms, structure, potentials and pages start the new project	Elk projectbestand: de instellingen, formulieren, structuur, potentialen en pagina's ervan vormen het begin van het nieuwe project
-Appearance	Weergave
 Applies to all wires of this connection; automatic numbering keeps manual numbers	Geldt voor alle draden van deze verbinding; automatische nummering behoudt handmatige nummers
 Applies to report pages, the PDF and the print export.	Geldt voor rapportpagina's, de PDF en de afdrukexport.
 Apply conditions	Voorwaarden toepassen
@@ -397,7 +395,6 @@ Cancel / select tool / clear selection	Annuleren / gereedschap kiezen / selectie
 Card	Kaart
 Cards without station: {}	Kaarten zonder station: {}
 Cell temperatures of the strings	Celtemperaturen van de strings
-Centre	Midden
 Chain: outgoing points to the next page, incoming points to the previous one	Keten: uitgaande punten naar de volgende pagina, inkomende naar de vorige
 Change project properties of the selected projects	Projecteigenschappen van de geselecteerde projecten wijzigen
 Change request	Wijzigingsverzoek
@@ -694,7 +691,6 @@ DXF import failed: {}	DXF importeren mislukt: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF geïmporteerd als pagina {}: {} tekenelementen, {} teksten
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF geïmporteerd als pagina {}: {} tekenelementen, {} teksten (niet geïmporteerd: {})
 Dash-dot	Streep-punt
-Dashed	Gestreept
 Day	Dag
 Daylight	Daglicht
 Daylight at the moment	Daglicht op het moment
@@ -947,7 +943,6 @@ Electrical devices	Elektrische apparaten
 Electrical devices that actuate or monitor a fluid device (solenoid coils, position and pressure switches); both schematics show cross references to each other.	Elektrische apparaten die een vloeistoftechnisch apparaat bedienen of bewaken (magneetspoelen, positie- en drukschakelaars); beide schema's tonen kruisverwijzingen naar elkaar.
 Electro-fluid	Elektro-fluïdum
 Elements	Elementen
-Ellipse	Ellips
 Embed as document page	Insluiten als documentpagina
 Embeds a file (PDF, Word, Excel, image …) as a page	Sluit een bestand (PDF, Word, Excel, afbeelding …) in als pagina
 Embeds the file in the project (replaces the current one)	Sluit het bestand in het project in (vervangt het huidige)
@@ -1042,7 +1037,6 @@ File {}	Bestand {}
 File › Start on every start: recent projects, the demo and example projects and the projects of the project server	Bestand › Begin bij elke start: recente projecten, de demo- en voorbeeldprojecten en de projecten van de projectserver
 File › Start: new, recent, demo and example projects and the tutorial	Bestand › Begin: nieuwe, recente, demo- en voorbeeldprojecten en de tutorial
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Bestanden van andere systemen (CSV, JSON, KiCad, FreeCAD)
-Fill	Vullen
 Filled	Gevuld
 Filter connections…	Verbindingen filteren…
 Filter…	Filter…
@@ -1395,7 +1389,6 @@ KiCad board imported as device {} on page {}: {} connection points	KiCad-printpl
 KiCad import failed: {}	KiCad importeren mislukt: {}
 KiCad netlist	KiCad-netlijst
 LM Studio (on this computer)	LM Studio (op deze computer)
-Label	Label
 Label (grey)	Label (grijs)
 Label field	Labelveld
 Labeling scheme	Markeringsschema
@@ -1458,7 +1451,6 @@ Like two fingers	Zoals twee vingers
 Limits in effect	Geldende grenswaarden
 Line to PE at the supply point; 0 = from the highest short-circuit current	Fase naar PE op het voedingspunt; 0 = uit de hoogste kortsluitstroom
 Line up on the rail	Op de rail uitlijnen
-Line width	Lijndikte
 Line-up	Koppeling
 Line-up and cable passages	Koppeling en kabeldoorvoeren
 Linked data	Gekoppelde gegevens
@@ -1937,7 +1929,6 @@ Outer walls	Buitenwanden
 Outgoing point	Uitgaand punt
 Outlets	Contactdozen
 Outlets, switches, heating	Dozen, schakelaars, verwarming
-Outline	Contour
 Outlines	Contouren
 Output bytes	Uitgangsbytes
 Output failed: {}	Uitvoer mislukt: {}
@@ -2206,7 +2197,6 @@ Puts the smallest regular field of this luminaire that reaches the required illu
 Quick guide	Snelgids
 Quit	Afsluiten
 R/X of the supply	R/X van de voeding
-Radius	Straal
 Rail raised on standoffs above the plate (devices on it move up)	Rail op afstandshouders boven de plaat verhoogd (apparaten erop gaan mee omhoog)
 Rails, ducts and busbars shorter than this are hard to cut	Rails, goten en stroomrails die korter zijn, zijn moeilijk op lengte te zagen
 Raised	Omhoog
@@ -2688,7 +2678,6 @@ Smallest cross-section of control circuits	Kleinste doorsnede van stuurstroomkri
 Smallest cross-section of power circuits	Kleinste doorsnede van hoofdstroomkringen
 Smallest room	Kleinste ruimte
 Socket outlets, data and antenna outlets	Wandcontactdozen, data- en antennedozen
-Solid	Doorgetrokken
 Some of your changes were not taken by the project server. Your version stays in the Project server pane, also after discarding.	Sommige van je wijzigingen zijn niet door de projectserver overgenomen. Je versie blijft in het deelvenster Projectserver, ook na verwerpen.
 Some wires have no length: place their devices in the panel layout or set the field length.	Sommige draden hebben geen lengte: plaats hun apparaten in de kastlay-out of stel de veldlengte in.
 Someone at a place who looks one way: the glare of the luminaires is rated there, and no longer at assumed seats	Iemand op een plaats die één kant op kijkt: de verblinding door de armaturen wordt daar beoordeeld, en niet meer op aangenomen zitplaatsen
@@ -2730,7 +2719,6 @@ Stations and racks	Stations en racks
 Stations for CPUs and bus couplers, bus systems, slots, start addresses, point addresses, IP addresses and a line topology	Stations voor CPU's en buskoppelaars, bussystemen, slots, startadressen, adressen van de punten, IP-adressen en een lijntopologie
 Stations, modules, addresses, subnets and tag comments from a PLC tool	Stations, modules, adressen, subnetten en variabelecommentaren uit een PLC-tool
 Stations, racks, modules, bus systems, AutomationML exchange with PLC tools	Stations, racks, modules, bussystemen, AutomationML-uitwisseling met PLC-tools
-Step	Stap
 Still reported	Wordt nog gemeld
 Stock length	Voorraadlengte
 Stop placing for this device	Plaatsen voor dit apparaat beëindigen
@@ -2844,7 +2832,6 @@ Test connection	Verbinding testen
 Test joints	Meetverbindingen
 Text contrast	Tekstcontrast
 Text offset	Tekstverschuiving
-Text size	Tekstgrootte
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	Het EPLAN Data Portal biedt alleen het zoeken en lezen van artikelen: open het venster Dataportaal om de artikelen ervan toe te voegen.
 The Insert center finds symbols, macros, devices and unplaced functions; favorites and recently used ones come first.	Het invoegcentrum vindt symbolen, macro's, apparaten en niet geplaatste functies; favorieten en recent gebruikte komen eerst.
 The PLC runs: {} cycles of {} ms	De PLC loopt: {} cycli van {} ms
@@ -3218,7 +3205,6 @@ View back	Vorige weergave
 View buttons	Weergaveknoppen
 View forward	Volgende weergave
 View {}	Aanzicht {}
-Visible	Zichtbaar
 Voltage (line to line)	Spanning (fase-fase)
 Voltage at maximum power	Spanning bij maximaal vermogen
 Voltage drop: {} V ({} %)	Spanningsval: {} V ({} %)

@@ -28,9 +28,11 @@ Add link	링크 추가
 Add to favorites	즐겨찾기에 추가
 Address	주소
 Administrator	관리자
+Alignment	정렬
 Aluminium	알루미늄
 Ambient temperature	주위 온도
 Angle	각도
+Appearance	모양
 Apply	적용
 Approve	승인
 Approvers	승인자
@@ -76,6 +78,7 @@ Catalog	카탈로그
 Catalog id	카탈로그 ID
 Category	범주
 Category; \" / \" separates its levels, e.g. Motors / Star-delta	범주. \" / \"로 수준을 구분합니다. 예: 모터 / 스타-델타
+Centre	중앙
 Centre point	중심
 Centred	가운데
 Certificates	인증서
@@ -155,6 +158,7 @@ DCavg (%)	DCavg (%)
 DWG drawing	DWG 도면
 DXF drawing	DXF 도면
 Dark	어둡게
+Dashed	파선
 Data portal	데이터 포털
 Data type	데이터 유형
 Datasheet	데이터시트
@@ -207,6 +211,7 @@ Electrical engineering	전기 공학
 Electrical separation	전기적 분리
 Electro-fluid cross reference	전기-유체 상호 참조
 Element	요소
+Ellipse	타원
 Email	이메일
 Emergency stop	비상 정지
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	비어 있음: 기본값. 설비를 검증하는 규격의 판이 다르면 다른 값을 설정하세요.
@@ -230,6 +235,7 @@ Favorites	즐겨찾기
 Field wiring	필드 배선
 File	파일
 Files	파일
+Fill	채우기
 Fill level	충전율
 Filter	필터
 Filter circuits…	회로 필터…
@@ -319,6 +325,7 @@ Junction box with terminals three-phase	단자가 있는 3상 정션 박스
 Key	키
 Key of the setting, e.g. project.warn_moved or warn_moved	설정의 키(예: project.warn_moved 또는 warn_moved)
 Kind	종류
+Label	레이블
 Language	언어
 Languages	언어
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	허용되는 최대 눈부심 등급(UGR), 10~40; 0: 용도의 값
@@ -346,6 +353,7 @@ Limit (%)	한계(%)
 Limit of the glare rating	눈부심 등급 한계
 Limits	한계값
 Line	선
+Line width	선 두께
 Linear motor	리니어 모터
 Lines	선
 Link	링크
@@ -509,6 +517,7 @@ Orientation	방향
 Other	기타
 Other aspect	기타 측면
 Outer diameter	외경
+Outline	외곽선
 Output	출력
 Output file; without it the content is returned	출력 파일. 지정하지 않으면 내용이 반환됩니다
 Output voltage (V)	출력 전압 (V)
@@ -629,6 +638,7 @@ RCD trip current (mA)	RCD 동작 전류 (mA)
 RCD trip time (ms)	RCD 동작 시간 (ms)
 RCD trip time at 5 × IΔn (ms)	5 × IΔn에서 RCD 동작 시간 (ms)
 Rack	랙
+Radius	반지름
 Rail	레일
 Range	범위
 Rated current	정격 전류
@@ -755,6 +765,7 @@ Smallest illuminance	최소 조도
 Socket outlet	콘센트
 Socket side	소켓 측
 Solenoid not linked	솔레노이드 연결되지 않음
+Solid	실선
 Sort by	정렬 기준
 Source	원본
 Stairs	계단
@@ -766,6 +777,7 @@ Start page	시작 페이지
 Started	시작됨
 State	상태
 Status	상태
+Step	간격
 Step {} of the batch ({}) failed, the batch was taken back: {}	배치의 단계 {} ({})이(가) 실패하여 배치 전체를 취소했습니다: {}
 Stop	정지
 String	스트링
@@ -805,6 +817,7 @@ Test instrument	측정기
 Test instruments (IEC 61557)	측정기 (IEC 61557)
 Tested by	시험자
 Text	텍스트
+Text size	텍스트 크기
 Text to find	찾을 텍스트
 Texts	텍스트
 The PLC plugin is switched off	PLC 플러그인이 꺼져 있습니다
@@ -891,6 +904,7 @@ Variant	변형
 Variant of the macro (default: its first)	매크로의 변형(기본값: 첫 번째)
 Version	버전
 Viewer	뷰어
+Visible	표시
 Visual inspection	외관 검사
 Voltage	전압
 Voltage (V)	전압(V)

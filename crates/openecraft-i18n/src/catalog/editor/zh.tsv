@@ -191,7 +191,6 @@ Air-termination rod	接闪杆
 Air-termination rod placed on building {}; click for the next one · Esc: stop	接闪杆已放置在建筑物 {} 上；单击放置下一个 · Esc：结束
 Align	对齐
 Aligned	对齐
-Alignment	对齐
 All	全部
 All connections take the values of their connection definition points	所有连接采用其连接定义点的值
 All devices are numbered already.	所有设备均已编号。
@@ -233,7 +232,6 @@ Another gesture for the same function	同一功能的另一个动作
 Another variant of an existing macro with this name (e.g. B), chosen when inserting	具有此名称的现有宏的另一个变体（例如 B），可在插入时选择
 Answer the open question first, then drop the project again	请先回答未决的问题，然后再次拖放项目
 Any project file: its settings, forms, structure, potentials and pages start the new project	任何项目文件：其设置、表格、结构、电位和页将作为新项目的起点
-Appearance	外观
 Applies to all wires of this connection; automatic numbering keeps manual numbers	适用于此连接的所有导线；自动编号会保留手动编号
 Applies to report pages, the PDF and the print export.	适用于报表页、PDF 和打印导出。
 Apply conditions	应用条件
@@ -393,7 +391,6 @@ Cancel / select tool / clear selection	取消 / 选择工具 / 清除所选内�
 Card	卡件
 Cards without station: {}	没有站的卡件：{}
 Cell temperatures of the strings	组串的电池温度
-Centre	中心
 Change project properties of the selected projects	更改所选项目的项目属性
 Change request	变更请求
 Change requests	变更请求
@@ -687,7 +684,6 @@ DXF import failed: {}	DXF 导入失败：{}
 DXF imported as page {}: {} drawing elements, {} texts	已将 DXF 导入为页 {}：{} 个图形元素，{} 个文本
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	已将 DXF 导入为页 {}：{} 个图形元素，{} 个文本（未导入：{}）
 Dash-dot	点划线
-Dashed	虚线
 Day	日
 Daylight	日光
 Daylight at the moment	当前时刻的日光
@@ -936,7 +932,6 @@ Electrical devices	电气设备
 Electrical devices that actuate or monitor a fluid device (solenoid coils, position and pressure switches); both schematics show cross references to each other.	驱动或监视流体设备的电气设备（电磁线圈、位置开关和压力开关）；两种原理图都显示相互之间的交叉引用。
 Electro-fluid	电气-流体
 Elements	元素
-Ellipse	椭圆
 Embed as document page	嵌入为文档页
 Embeds a file (PDF, Word, Excel, image …) as a page	将文件（PDF、Word、Excel、图像 …）作为页嵌入
 Embeds the file in the project (replaces the current one)	将文件嵌入项目中（替换当前文件）
@@ -1030,7 +1025,6 @@ File {}	文件 {}
 File › Start on every start: recent projects, the demo and example projects and the projects of the project server	每次启动时显示文件 › 开始：最近的项目、演示和示例项目以及项目服务器上的项目
 File › Start: new, recent, demo and example projects and the tutorial	文件 › 开始：新建、最近、演示和示例项目以及教程
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	其他系统的文件 (CSV, JSON, KiCad, FreeCAD)
-Fill	填充
 Filled	已填充
 Filter connections…	筛选连接…
 Filter…	筛选…
@@ -1375,7 +1369,6 @@ Keys and gestures	按键和动作
 Keys of the 3D view	3D 视图的按键
 Keywords: {}	关键字: {}
 LM Studio (on this computer)	LM Studio（在此计算机上）
-Label	标签
 Label (grey)	标签（灰色）
 Label field	标签字段
 Labeling scheme	标记方案
@@ -1436,7 +1429,6 @@ Like two fingers	与双指相同
 Limits in effect	生效的限值
 Line to PE at the supply point; 0 = from the highest short-circuit current	电源进线点的相对 PE 故障电流；0 = 根据最大短路电流计算
 Line up on the rail	在导轨上排列
-Line width	线宽
 Line-up	并柜排列
 Line-up and cable passages	并柜排列和电缆过孔
 Linked data	链接的数据
@@ -1909,7 +1901,6 @@ Outer walls	外墙
 Outgoing point	引出点
 Outlets	插座
 Outlets, switches, heating	插座、开关、供暖
-Outline	轮廓
 Outlines	轮廓
 Output bytes	输出字节
 Output failed: {}	输出失败：{}
@@ -2174,7 +2165,6 @@ Puts the smallest regular field of this luminaire that reaches the required illu
 Quick guide	快速指南
 Quit	退出
 R/X of the supply	电源 R/X
-Radius	半径
 Rail raised on standoffs above the plate (devices on it move up)	安装导轨通过支撑件抬高于安装板之上（其上的设备随之上移）
 Rails, ducts and busbars shorter than this are hard to cut	短于此长度的导轨、线槽和母线难以切割
 Raised	已升起
@@ -2646,7 +2636,6 @@ Smallest cross-section of control circuits	控制电路的最小截面积
 Smallest cross-section of power circuits	主电路的最小截面积
 Smallest room	最小房间
 Socket outlets, data and antenna outlets	电源插座、数据和天线插座
-Solid	实线
 Some of your changes were not taken by the project server. Your version stays in the Project server pane, also after discarding.	项目服务器未接受你的部分更改。即使丢弃后，你的版本仍保留在项目服务器窗格中。
 Some wires have no length: place their devices in the panel layout or set the field length.	部分导线没有长度：请在安装板布局中放置其设备或设置字段长度。
 Someone at a place who looks one way: the glare of the luminaires is rated there, and no longer at assumed seats	在某处朝一个方向看的人：在此评定灯具眩光，不再在假定座位处评定
@@ -2688,7 +2677,6 @@ Stations and racks	站和机架
 Stations for CPUs and bus couplers, bus systems, slots, start addresses, point addresses, IP addresses and a line topology	CPU 和总线耦合器的站、总线系统、插槽、起始地址、点地址、IP 地址和线形拓扑
 Stations, modules, addresses, subnets and tag comments from a PLC tool	来自 PLC 工具的站、模块、地址、子网和变量注释
 Stations, racks, modules, bus systems, AutomationML exchange with PLC tools	站、机架、模块、总线系统，与 PLC 工具进行 AutomationML 交换
-Step	步长
 Still reported	仍在报告
 Stock length	库存长度
 Stop placing for this device	停止为此设备放置
@@ -2801,7 +2789,6 @@ Test connection	测试连接
 Test joints	测试接头
 Text contrast	文字对比度
 Text offset	文本偏移
-Text size	文本大小
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal 仅支持搜索和读取部件：请打开“数据门户”窗口以添加其部件。
 The Insert center finds symbols, macros, devices and unplaced functions; favorites and recently used ones come first.	插入中心可查找符号、宏、设备和未放置的功能；收藏和最近使用的排在前面。
 The PLC runs: {} cycles of {} ms	PLC 正在运行：{} 个周期，每个 {} ms
@@ -3172,7 +3159,6 @@ View back	上一视图
 View buttons	视图按钮
 View forward	下一视图
 View {}	视图 {}
-Visible	可见
 Voltage (line to line)	电压（线电压）
 Voltage at maximum power	最大功率点电压
 Voltage drop: {} V ({} %)	电压降：{} V（{} %）

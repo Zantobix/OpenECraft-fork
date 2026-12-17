@@ -25,6 +25,7 @@
 3/2 directional valve	3/2-Wegeventil	Distributeur 3/2	Válvula distribuidora 3/2
 3/N/PE AC 400 V 50 Hz, TN-S	3/N/PE AC 400 V 50 Hz, TN-S	3/N/PE CA 400 V 50 Hz, TN-S	3/N/PE CA 400 V 50 Hz, TN-S
 3/N/PE AC 400 V 50 Hz, {}; service fuse {} A	3/N/PE AC 400 V 50 Hz, {}; Hausanschlusssicherung {} A	3/N/PE CA 400 V 50 Hz, {} ; fusible de branchement {} A	3/N/PE CA 400 V 50 Hz, {}; fusible de acometida {} A
+3D body	3D-Körper	Corps 3D	Cuerpo 3D
 4 · Conveyor with PLC and control cabinet	4 · Förderband mit SPS und Schaltschrank	4 · Convoyeur avec automate et armoire électrique	4 · Transportador con PLC y armario eléctrico
 4-pole	4-polig	tétrapolaire	tetrapolar
 4/2 directional valve	4/2-Wegeventil	Distributeur 4/2	Válvula direccional 4/2
@@ -40,7 +41,9 @@ A brace of the format is not closed	Eine Klammer des Formats ist nicht geschloss
 A bracket is not closed	Eine Klammer ist nicht geschlossen	Une parenthèse n'est pas fermée	Un paréntesis no está cerrado
 A building keeps at least one level	Ein Gebäude behält mindestens eine Ebene	Un bâtiment garde au moins un niveau	Un edificio conserva al menos un nivel
 A building needs a name	Ein Gebäude braucht einen Namen	Un bâtiment a besoin d'un nom	Un edificio necesita un nombre
+A colour, chosen with the colour picker	Eine Farbe, gewählt mit dem Farbwähler	Une couleur, choisie avec le sélecteur de couleur	Un color, elegido con el selector de color
 A compressed stream of the PDF file is damaged	Ein komprimierter Datenstrom der PDF-Datei ist beschädigt	Un flux compressé du fichier PDF est endommagé	Un flujo comprimido del archivo PDF está dañado
+A condition of the parameters, e.g. ip44 || count > 1	Eine Bedingung der Parameter, z. B. ip44 || count > 1	Une condition sur les paramètres, p. ex. ip44 || count > 1	Una condición de los parámetros, p. ej. ip44 || count > 1
 A corner of the region is no finite number	Eine Ecke der Region ist keine endliche Zahl	Un sommet de la région n'est pas un nombre fini	Una esquina de la región no es un número finito
 A corner of the region lies more than {} mm from the origin	Eine Ecke der Region liegt mehr als {} mm vom Ursprung entfernt	Un sommet de la région se trouve à plus de {} mm de l'origine	Una esquina de la región está a más de {} mm del origen
 A daylight factor lies between 0 and 100 %; 0 takes that of the use	Ein Tageslichtquotient liegt zwischen 0 und 100 %; 0 nimmt den der Nutzung	Un facteur de lumière du jour est compris entre 0 et 100 % ; 0 prend celui de l'usage	Un factor de luz diurna está entre 0 y 100 %; 0 toma el del uso
@@ -53,6 +56,7 @@ A family with variants of its own cannot have a number: delete its variants firs
 A fax image of the PDF file cannot be read	Ein Faxbild der PDF-Datei kann nicht gelesen werden	Une image fax du fichier PDF ne peut pas être lue	No se puede leer una imagen de fax del archivo PDF
 A function of {} is protected: remove its protection to change or delete it	Eine Funktion von {} ist geschützt: Heben Sie den Schutz auf, um sie zu ändern oder zu löschen	Une fonction de {} est protégée : retirez sa protection pour la modifier ou la supprimer	Una función de {} está protegida: quite su protección para cambiarla o borrarla
 A global replacement table has no next level to fall back to	Eine globale Ersetzungstabelle hat keine nächste Ebene, auf die sie zurückfallen könnte	Une table de remplacement globale n'a pas de niveau suivant vers lequel se replier	Una tabla de sustitución global no tiene un nivel siguiente al que recurrir
+A group of the family	Eine Gruppe der Familie	Un groupe de la famille	Un grupo de la familia
 A harness or a cable accessory shows a tag other than the name of its device	Ein Kabelbaum oder ein Kabelzubehör zeigt ein anderes Kennzeichen als der Name seines Betriebsmittels	Un faisceau ou un accessoire de câble affiche un repère autre que le nom de son appareil	Un mazo o un accesorio de cable muestra una designación distinta del nombre de su aparato
 A layer needs a name	Eine Ebene braucht einen Namen	Un calque doit avoir un nom	Una capa necesita un nombre
 A let line is a variable, not an element	Eine let-Zeile ist eine Variable, kein Element	Une ligne let est une variable, pas un élément	Una línea let es una variable, no un elemento
@@ -64,6 +68,9 @@ A link joins two building entries	Eine Verbindung verbindet zwei Gebäudeeinfüh
 A luminaire turns in steps of 90°	Eine Leuchte dreht sich in Schritten von 90°	Un luminaire tourne par pas de 90°	Una luminaria gira en pasos de 90°
 A name expected at the end of the program	Am Ende des Programms wird ein Name erwartet	Un nom est attendu à la fin du programme	Se espera un nombre al final del programa
 A name expected instead of {}	Statt {} wird ein Name erwartet	Un nom est attendu à la place de {}	Se espera un nombre en lugar de {}
+A number or a sum of the parameters, e.g. count - 1	Eine Zahl oder eine Summe der Parameter, z. B. count - 1	Un nombre ou une somme des paramètres, p. ex. count - 1	Un número o una suma de los parámetros, p. ej. count - 1
+A number per axis	Eine Zahl je Achse	Un nombre par axe	Un número por eje
+A number with a dot as decimal sign	Eine Zahl mit Punkt als Dezimalzeichen	Un nombre avec le point comme séparateur décimal	Un número con punto como separador decimal
 A pair the current passes through joins connection point {} to itself	Ein Paar, durch das der Strom fließt, verbindet den Anschlusspunkt {} mit sich selbst	Une paire que le courant traverse relie le point de connexion {} à lui-même	Un par que atraviesa la corriente une el punto de conexión {} consigo mismo
 A paper space layout per page (AutoCAD 2004) instead of the pages side by side in model space	Ein Papierbereichs-Layout je Seite (AutoCAD 2004) statt der Seiten nebeneinander im Modellbereich	Une présentation de l'espace papier par page (AutoCAD 2004) au lieu des pages côte à côte dans l'espace objet	Una presentación del espacio papel por página (AutoCAD 2004) en lugar de las páginas una junto a otra en el espacio modelo
 A parameter named {} is there already	Einen Parameter namens {} gibt es schon	Un paramètre nommé {} existe déjà	Ya existe un parámetro llamado {}
@@ -88,12 +95,14 @@ A structure identifier of a report block or of pre-planning names row {}, which 
 A symbol shows a tag other than the name of its device	Ein Symbol zeigt ein anderes Kennzeichen als der Name seines Betriebsmittels	Un symbole affiche un repère autre que le nom de son appareil	Un símbolo muestra una designación distinta del nombre de su aparato
 A task area is at least 100 mm wide and deep	Ein Bereich der Sehaufgabe ist mindestens 100 mm breit und tief	Une zone de travail a au moins 100 mm de largeur et de profondeur	Un área de tarea tiene al menos 100 mm de ancho y de profundidad
 A task area lies between the floor and the ceiling at {} mm	Ein Bereich der Sehaufgabe liegt zwischen dem Boden und der Decke in {} mm Höhe	Une zone de travail se trouve entre le sol et le plafond à {} mm	Un área de tarea está entre el suelo y el techo a {} mm
+A text	Ein Text	Un texte	Un texto
 A text in quotes is not closed	Ein Text in Anführungszeichen ist nicht geschlossen	Un texte entre guillemets n'est pas fermé	Un texto entre comillas no está cerrado
 A text of {} lies on a line at {}	Ein Text von {} liegt auf einer Linie bei {}	Un texte de {} se trouve sur une ligne en {}	Un texto de {} está sobre una línea en {}
 A text of {} lies on a wire at {}	Ein Text von {} liegt auf einer Verbindung bei {}	Un texte de {} se trouve sur un fil en {}	Un texto de {} está sobre un cable en {}
 A text of {} lies on the symbol {}	Ein Text von {} liegt auf dem Symbol {}	Un texte de {} se trouve sur le symbole {}	Un texto de {} está sobre el símbolo {}
 A text of {} lies on wire {}	Ein Text von {} liegt auf Verbindung {}	Un texte de {} se trouve sur le fil {}	Un texto de {} está sobre el cable {}
 A text of {} overlaps a text of {}	Ein Text von {} überdeckt einen Text von {}	Un texte de {} chevauche un texte de {}	Un texto de {} se superpone a un texto de {}
+A text; {count}, {n} and the names of the parameters are filled in	Ein Text; {count}, {n} und die Namen der Parameter werden eingesetzt	Un texte ; {count}, {n} et les noms des paramètres sont remplacés	Un texto; {count}, {n} y los nombres de los parámetros se sustituyen
 A three-phase motor in both directions with interlocked contactors: power and control circuit sized from the motor power, optional report pages	Ein Drehstrommotor in beiden Drehrichtungen mit verriegelten Schützen: Leistungs- und Steuerstromkreis aus der Motorleistung bemessen, wahlweise Auswertungsseiten	Un moteur triphasé dans les deux sens avec contacteurs verrouillés : circuits de puissance et de commande dimensionnés d'après la puissance du moteur, pages de rapport au choix	Un motor trifásico en ambos sentidos con contactores enclavados: circuito de potencia y de mando dimensionados a partir de la potencia del motor, páginas de informe opcionales
 A three-phase motor started in star and run in delta: power and control circuit sized from the motor power, optional report pages	Ein Drehstrommotor, der in Stern anläuft und in Dreieck läuft: Leistungs- und Steuerstromkreis aus der Motorleistung bemessen, wahlweise Auswertungsseiten	Un moteur triphasé démarré en étoile et fonctionnant en triangle : circuits de puissance et de commande dimensionnés d'après la puissance du moteur, pages de rapport au choix	Un motor trifásico que arranca en estrella y funciona en triángulo: circuito de potencia y de mando dimensionados a partir de la potencia del motor, páginas de informe opcionales
 A three-phase motor switched on directly: power and control circuit sized from the motor power, optional terminal diagram, connection list, device list and bill of materials	Ein direkt eingeschalteter Drehstrommotor: Leistungs- und Steuerstromkreis aus der Motorleistung bemessen, wahlweise Klemmenplan, Verbindungsliste, Betriebsmittelliste und Stückliste	Un moteur triphasé démarré en direct : circuits de puissance et de commande dimensionnés d'après la puissance du moteur, au choix plan de bornes, liste des connexions, liste des appareils et nomenclature	Un motor trifásico arrancado en directo: circuito de potencia y de mando dimensionados a partir de la potencia del motor, opcionalmente esquema de bornes, lista de conexiones, lista de equipos y lista de materiales
@@ -102,6 +111,7 @@ A value expected at the end of the program	Am Ende des Programms wird ein Wert e
 A value expected instead of {}	Statt {} wird ein Wert erwartet	Une valeur est attendue à la place de {}	Se espera un valor en lugar de {}
 A variable needs a name	Eine Variable braucht einen Namen	Une variable a besoin d'un nom	Una variable necesita un nombre
 A whole building in two rooms: the supply cable and the water main come in through building entries to the house connection box and the remote controlled valve; main distribution with busbars, Hager NH fuse switch disconnectors of three sizes and energy meters; cables and the water pipe pass a wall penetration into the technical room with PLC and pump cabinets, tanks and booster pumps, a compressor with air receiver and dryers and oilers at the outlets, a heat pump with buffer tank and hot water circulation, temperature, pressure and level sensors, a PV system with generator junction box, Victron MultiPlus-II and Inverter RS on the wall, Cerbo GX and Pylontech batteries in a 19-inch rack.	Ein ganzes Gebäude in zwei Räumen: Versorgungskabel und Wasserleitung kommen durch Hauseinführungen zum Hausanschlusskasten und zum fernbetätigten Ventil; Hauptverteilung mit Sammelschienen, Hager NH-Sicherungs-Lasttrennschaltern in drei Größen und Energiezählern; Kabel und Wasserleitung führen durch einen Wanddurchbruch in den Technikraum mit SPS- und Pumpenschrank, Tanks und Druckerhöhungspumpen, einem Kompressor mit Druckluftbehälter sowie Trocknern und Ölern an den Entnahmestellen, einer Wärmepumpe mit Pufferspeicher und Warmwasserzirkulation, Temperatur-, Druck- und Füllstandssensoren, einer PV-Anlage mit Generatoranschlusskasten, Victron MultiPlus-II und Inverter RS an der Wand, Cerbo GX und Pylontech-Batterien in einem 19-Zoll-Schrank.	Un bâtiment entier en deux salles : le câble d'alimentation et la conduite d'eau entrent par des entrées de bâtiment jusqu'au coffret de branchement et à la vanne télécommandée ; distribution principale avec jeux de barres, interrupteurs-sectionneurs à fusibles NH Hager de trois tailles et compteurs d'énergie ; câbles et conduite d'eau traversent un mur vers la salle technique avec armoires automate et pompes, réservoirs et surpresseurs, un compresseur avec réservoir d'air et sécheurs et lubrificateurs aux prises, une pompe à chaleur avec ballon tampon et bouclage d'eau chaude, des capteurs de température, de pression et de niveau, une installation PV avec boîte de jonction, Victron MultiPlus-II et Inverter RS au mur, Cerbo GX et batteries Pylontech dans une baie 19 pouces.	Un edificio entero en dos salas: el cable de acometida y la tubería de agua entran por entradas al edificio hasta la caja general de protección y la válvula telemandada; cuadro general con embarrados, interruptores-seccionadores con fusibles NH de Hager en tres tamaños y contadores de energía; cables y tubería pasan por un pasamuros a la sala técnica con armarios de PLC y bombas, depósitos y bombas de presión, un compresor con depósito de aire y secadores y lubricadores en las tomas, una bomba de calor con depósito de inercia y recirculación de agua caliente, sensores de temperatura, presión y nivel, una instalación FV con caja de conexión del generador, Victron MultiPlus-II e Inverter RS en la pared, Cerbo GX y baterías Pylontech en un rack de 19 pulgadas.
+A whole number	Eine Ganzzahl	Un nombre entier	Un número entero
 A whole number expected instead of {}	Statt {} wird eine ganze Zahl erwartet	Un nombre entier est attendu à la place de {}	Se espera un número entero en lugar de {}
 A wire, cable symbol, connection definition or cable definition shows a tag other than the name of its cable	Ein Draht, ein Kabelsymbol, eine Verbindungsdefinition oder eine Kabeldefinition zeigt ein anderes Kennzeichen als den Namen seines Kabels	Un fil, un symbole de câble, une définition de connexion ou une définition de câble affiche un repère autre que le nom de son câble	Un hilo, un símbolo de cable, una definición de conexión o una definición de cable muestra una designación distinta del nombre de su cable
 A0 landscape	A0 quer	A0 paysage	A0 horizontal
@@ -111,6 +121,7 @@ A3 landscape	A3 quer	A3 paysage	A3 horizontal
 A3 portrait	A3 hoch	A3 portrait	A3 vertical
 A4 landscape	A4 quer	A4 paysage	A4 horizontal
 A4 portrait	A4 hoch	A4 portrait	A4 vertical
+Above, at or below the position	Über, auf oder unter der Position	Au-dessus, sur ou au-dessous de la position	Encima, en o debajo de la posición
 Accessory {} refers to the unknown cable {}	Zubehör {} verweist auf das unbekannte Kabel {}	L'accessoire {} fait référence au câble inconnu {}	El accesorio {} hace referencia al cable desconocido {}
 Accumulator	Hydrospeicher	Accumulateur	Acumulador
 Accuracy	Genauigkeit	Précision	Precisión
@@ -121,6 +132,7 @@ Activate option {} in the target project first	Aktivieren Sie zuerst die Option 
 Actuated by	Betätigt durch	Actionné par	Accionado por
 Actuation	Betätigung	Actionnement	Accionamiento
 Actuator type	Betätigerart	Type d'actionneur	Tipo de actuador
+Add the body, cut it away from the bodies below it, or keep the common part	Körper hinzufügen, aus den Körpern darunter ausschneiden oder das Gemeinsame behalten	Ajouter le corps, le découper des corps situés dessous ou garder la partie commune	Añadir el cuerpo, recortarlo de los cuerpos de debajo o conservar la parte común
 Additional page description	Zusätzliche Seitenbeschreibung	Description de page supplémentaire	Descripción adicional de la página
 Additional protection by RCDs of at most 30 mA where required	Zusätzlicher Schutz durch RCDs mit höchstens 30 mA, wo gefordert	Protection complémentaire par DDR de 30 mA au plus là où elle est exigée	Protección adicional mediante diferenciales de 30 mA como máximo donde se exige
 Address ranges of {} and {} overlap	Adressbereiche von {} und {} überschneiden sich	Les plages d'adresses de {} et {} se chevauchent	Los rangos de direcciones de {} y {} se solapan
@@ -245,6 +257,7 @@ Bonding conductor {} – {} has no cross-section	Potentialausgleichsleiter {} �
 Bonding conductor {} – {} has {} mm², at least {} mm² are required	Potentialausgleichsleiter {} – {} hat {} mm², mindestens {} mm² sind erforderlich	Le conducteur d'équipotentialité {} – {} a {} mm², au moins {} mm² sont requis	El conductor equipotencial {} – {} tiene {} mm², se requieren al menos {} mm²
 Both ends	Beide Enden	Les deux extrémités	Ambos extremos
 Bounce time	Prellzeit	Temps de rebond	Tiempo de rebote
+Box, cylinder, profile or pyramid	Quader, Zylinder, Profil oder Pyramide	Pavé, cylindre, profil ou pyramide	Prisma, cilindro, perfil o pirámide
 Bracket	Halter	Support	Soporte
 Braided sleeve	Geflechtschlauch	Gaine tressée	Funda trenzada
 Brake (electromagnetic)	Bremse (elektromagnetisch)	Frein (électromagnétique)	Freno (electromagnético)
@@ -702,6 +715,7 @@ Double	Zweifach	Double	Doble
 Double socket outlet with PE	Doppelsteckdose mit Schutzkontakt	Prise double avec terre	Toma doble con tierra
 Downstream	Nachgeschaltet	Aval	Aguas abajo
 Drag chain	Energiekette	Chaîne porte-câbles	Cadena portacables
+Drawing element	Zeichenelement	Élément de dessin	Elemento de dibujo
 Drawing number	Zeichnungsnummer	Numéro de plan	Número de plano
 Drill	Bohrer	Foret	Broca
 Drilling	Bohren	Perçage	Taladrado
@@ -925,6 +939,7 @@ From end	Vom Ende	Depuis la fin	Desde el final
 From start	Vom Anfang	Depuis le début	Desde el inicio
 From the house connection box, service fuse {} A, {}	Vom Hausanschlusskasten, Hausanschlusssicherung {} A, {}	Depuis le coffret de branchement, fusible de branchement {} A, {}	Desde la caja general de protección, fusible de acometida {} A, {}
 From the supply (%)	Ab Einspeisung (%)	Depuis l'alimentation (%)	Desde la alimentación (%)
+From the zero point	Vom Nullpunkt aus	À partir du point zéro	Desde el punto cero
 Frozen route of {} is no longer possible and was routed again	Eingefrorene Verlegung von {} ist nicht mehr möglich und wurde neu verlegt	Le tracé figé de {} n'est plus possible et a été re-routé	El recorrido congelado de {} ya no es posible y se ha vuelto a tender
 Full page name (=A1+CAB1&EFS/3)	Vollständiger Seitenname (=A1+CAB1&EFS/3)	Nom complet de la page (=A1+CAB1&EFS/3)	Nombre completo de la página (=A1+CAB1&EFS/3)
 Full tag	Vollständige BMK	Repère complet	Identificador completo
@@ -1095,6 +1110,9 @@ House connection box	Hausanschlusskasten	Coffret de branchement	Caja general de 
 Housing colour	Gehäusefarbe	Couleur du boîtier	Color de la carcasa
 Housing front	Gehäusefront	Façade du boîtier	Frente de la caja
 Housing material	Gehäusematerial	Matériau du boîtier	Material de la carcasa
+How far each copy is moved, per view	Wie weit jede Kopie verschoben wird, je Ansicht	De combien chaque copie est déplacée, par vue	Cuánto se desplaza cada copia, por vista
+How many conductors the terminal takes	Wie viele Leiter die Klemme aufnimmt	Nombre de conducteurs que la borne accepte	Cuántos conductores admite el borne
+How the element follows the number of pieces	Wie das Element der Anzahl der Stücke folgt	Comment l'élément suit le nombre de pièces	Cómo sigue el elemento al número de piezas
 Hybrid inverter (PV, battery, AC)	Hybrid-Wechselrichter (PV, Batterie, AC)	Onduleur hybride (PV, batterie, CA)	Inversor híbrido (FV, batería, CA)
 Hydraulic motor	Hydromotor	Moteur hydraulique	Motor hidráulico
 Hydraulic oil	Hydrauliköl	Huile hydraulique	Aceite hidráulico
@@ -1260,6 +1278,7 @@ Leakage line	Leckölleitung	Conduite de fuite	Línea de fugas
 Left door leaf	Linker Türflügel	Vantail gauche de la porte	Hoja izquierda de la puerta
 Left door leaf (front view)	Linker Türflügel (Frontansicht)	Vantail gauche de la porte (vue de face)	Hoja izquierda de la puerta (vista frontal)
 Left side panel	Linke Seitenwand	Paroi latérale gauche	Panel lateral izquierdo
+Left, centred or right of the position	Links, mittig oder rechts der Position	À gauche, centré ou à droite de la position	A la izquierda, centrado o a la derecha de la posición
 Legend plate text	Schildtext	Texte de l'étiquette	Texto de la placa
 Length (m)	Länge (m)	Longueur (m)	Longitud (m)
 Length (mm)	Länge (mm)	Longueur (mm)	Longitud (mm)
@@ -1286,6 +1305,7 @@ Limit switch NC (NFPA)	Endschalter Öffner (NFPA)	Fin de course NF (NFPA)	Final 
 Limit switch NO (NFPA)	Endschalter Schließer (NFPA)	Fin de course NO (NFPA)	Final de carrera NA (NFPA)
 Line left open at {} after its device moved	Linie offen bei {}, nachdem ihr Gerät verschoben wurde	Ligne laissée ouverte en {} après le déplacement de son appareil	Línea abierta en {} tras mover su aparato
 Line reactor	Netzdrossel	Inductance de ligne	Reactancia de red
+Line, curve, rectangle, ellipse or text	Linie, Kurve, Rechteck, Ellipse oder Text	Ligne, courbe, rectangle, ellipse ou texte	Línea, curva, rectángulo, elipse o texto
 Linear motor 3-phase	Linearmotor 3-phasig	Moteur linéaire triphasé	Motor lineal trifásico
 Lines left by a move	Durch Verschieben zurückgelassene Linien	Lignes laissées par un déplacement	Líneas dejadas por un movimiento
 Lines of the type {} are drawn dashed.	Linien vom Typ {} werden gestrichelt gezeichnet.	Les lignes de type {} sont dessinées en tirets.	Las líneas del tipo {} se dibujan discontinuas.
@@ -1663,6 +1683,7 @@ On / off	Ausschalter	Simple allumage	Interruptor simple
 On the household meter	Am Haushaltszähler	Sur le compteur du logement	En el contador de la vivienda
 One number per connection (shared by its wires)	Eine Nummer je Verbindung (für alle ihre Leitungen)	Un numéro par liaison (commun à ses fils)	Un número por conexión (común a sus hilos)
 One number per wire (between two connection points)	Eine Nummer je Leitung (zwischen zwei Anschlüssen)	Un numéro par fil (entre deux points de raccordement)	Un número por hilo (entre dos puntos de conexión)
+One of the values offered	Einer der angebotenen Werte	Une des valeurs proposées	Uno de los valores ofrecidos
 One schematic page with +24V / 0V potentials, push buttons, a selector switch, lamps and a fuse; parts and the bill of materials.	Eine Schaltplanseite mit den Potentialen +24V / 0V, Tastern, einem Wahlschalter, Leuchten und einer Sicherung; Artikel und Stückliste.	Une page de schéma avec les potentiels +24V / 0V, des boutons-poussoirs, un commutateur, des voyants et un fusible ; articles et nomenclature.	Una página de esquema con los potenciales +24V / 0V, pulsadores, un selector, pilotos y un fusible; artículos y lista de materiales.
 One schematic page, the potentials of IEC 60204-1	Eine Schaltplanseite, die Potenziale nach IEC 60204-1	Une page de schéma, les potentiels de l'IEC 60204-1	Una página de esquema, los potenciales de IEC 60204-1
 One-way flow control valve	Drosselrückschlagventil	Réducteur de débit unidirectionnel	Válvula reguladora de caudal unidireccional
@@ -2377,6 +2398,7 @@ Solenoid valve coil	Magnetventilspule	Bobine d'électrovanne	Bobina de electrov�
 Solenoid valve coil SV (JIS)	Magnetventilspule SV (JIS)	Bobine d'électrovanne SV (JIS)	Bobina de electroválvula SV (JIS)
 Solenoid valve coil YA (GOST)	Magnetventilspule YA (GOST)	Bobine d'électrovanne YA (GOST)	Bobina de electroválvula YA (GOST)
 Solenoid valve coil YV (GB)	Magnetventilspule YV (GB)	Bobine d'électrovanne YV (GB)	Bobina de electroválvula YV (GB)
+Solid or dashed	Durchgezogen oder gestrichelt	Continu ou pointillé	Continuo o discontinuo
 Sort code	Sortierkennung	Code de tri	Código de orden
 Sound level	Schallpegel	Niveau sonore	Nivel sonoro
 Source {}	Quelle {}	Source {}	Fuente {}
@@ -2570,6 +2592,7 @@ The archive was written by a newer version (archive version {})	Das Archiv wurde
 The area needs two corners: x1,y1,x2,y2	Der Bereich braucht zwei Ecken: x1,y1,x2,y2	La zone a besoin de deux coins : x1,y1,x2,y2	El área necesita dos esquinas: x1,y1,x2,y2
 The area of the floor plan is empty	Der Bereich des Grundrisses ist leer	La zone du plan est vide	La zona del plano está vacía
 The assembly manufacturer must be named (IEC 61439-1, 6.1)	Der Hersteller der Schaltgerätekombination muss angegeben sein (IEC 61439-1, 6.1)	Le constructeur de l'ensemble doit être indiqué (IEC 61439-1, 6.1)	El fabricante del conjunto debe indicarse (IEC 61439-1, 6.1)
+The axis of the cylinder	Die Achse des Zylinders	L'axe du cylindre	El eje del cilindro
 The bit of {} is outside the bits {} to {}	Das Bit von {} liegt außerhalb der Bits {} bis {}	Le bit de {} est en dehors des bits {} à {}	El bit de {} está fuera de los bits {} a {}
 The bits of an address must start at 0 or above and be at least 1	Die Bits einer Adresse müssen bei 0 oder höher beginnen und mindestens 1 umfassen	Les bits d'une adresse doivent commencer à 0 ou plus et être au moins 1	Los bits de una dirección deben empezar en 0 o más y ser al menos 1
 The board has no outline on the layer Edge.Cuts	Die Platine hat keinen Umriss auf der Lage Edge.Cuts	La carte n'a pas de contour sur la couche Edge.Cuts	La placa no tiene contorno en la capa Edge.Cuts
@@ -2581,6 +2604,7 @@ The change would change what {} stands for in another element	Die Änderung wür
 The character {} cannot be read	Das Zeichen {} kann nicht gelesen werden	Le caractère {} ne peut pas être lu	El carácter {} no se puede leer
 The client table is full	Die Clienttabelle ist voll	La table des clients est pleine	La tabla de clientes está llena
 The codes set class by class for this project; a project template passes them on	Die für dieses Projekt Klasse für Klasse festgelegten Kennbuchstaben; eine Projektvorlage gibt sie weiter	Les codes définis classe par classe pour ce projet ; un modèle de projet les transmet	Los códigos definidos clase por clase para este proyecto; una plantilla de proyecto los transmite
+The colour of the element	Die Farbe des Elements	La couleur de l'élément	El color del elemento
 The comment does not end	Der Kommentar endet nicht	Le commentaire ne se termine pas	El comentario no termina
 The commit failed: {}	Die Übernahme ist fehlgeschlagen: {}	L'enregistrement a échoué : {}	La confirmación falló: {}
 The computer ID does not belong to project {}	Die Computer-ID gehört nicht zum Projekt {}	L'identifiant d'ordinateur n'appartient pas au projet {}	El ID del equipo no pertenece al proyecto {}
@@ -2590,6 +2614,8 @@ The conveyor after its first release: a released and locked revision, changes ma
 The coordinates of the reference point must be numbers	Die Koordinaten des Bezugspunkts müssen Zahlen sein	Les coordonnées du point de référence doivent être des nombres	Las coordenadas del punto de referencia deben ser números
 The coordinates of the reference point {} are not valid	Die Koordinaten des Bezugspunkts {} sind ungültig	Les coordonnées du point de référence {} ne sont pas valides	Las coordenadas del punto de referencia {} no son válidas
 The corners of the plot boundary must be numbers	Die Ecken der Grundstücksgrenze müssen Zahlen sein	Les sommets de la limite du terrain doivent être des nombres	Las esquinas del límite de la parcela deben ser números
+The cross-section of the conductor	Der Querschnitt des Leiters	La section du conducteur	La sección del conductor
+The cross-section of the profile	Der Querschnitt des Profils	La section du profil	La sección del perfil
 The date is outside the years 1 to 9999	Das Datum liegt außerhalb der Jahre 1 bis 9999	La date est en dehors des années 1 à 9999	La fecha está fuera de los años 1 a 9999
 The daylight of the plot is set to a moment, and its reference point has no latitude and longitude: the sun cannot be placed	Das Tageslicht des Grundstücks ist auf einen Zeitpunkt gestellt, und sein Bezugspunkt hat keine Breite und Länge: Die Sonne lässt sich nicht einordnen	La lumière du jour du terrain est réglée sur un moment, et son point de référence n'a ni latitude ni longitude : le soleil ne peut pas être situé	La luz diurna de la parcela está ajustada a un momento, y su punto de referencia no tiene latitud ni longitud: no se puede situar el sol
 The demo project: PLC inputs and outputs, panel layout of the enclosure with rails, ducts and door devices, door harness and motor cable.	Das Demoprojekt: SPS-Ein- und -Ausgänge, Aufbauplan des Gehäuses mit Tragschienen, Kabelkanälen und Türgeräten, Türkabelbaum und Motorkabel.	Le projet de démonstration : entrées et sorties d'automate, implantation de l'armoire avec rails, goulottes et appareils de porte, faisceau de porte et câble moteur.	El proyecto de demostración: entradas y salidas del PLC, disposición del armario con carriles, canaletas y equipos de puerta, mazo de puerta y cable del motor.
@@ -2642,7 +2668,9 @@ The function definition needs a key and a name	Die Funktionsdefinition braucht e
 The function test is OK or Not OK, not {}	Die Funktionsprüfung ist OK oder Nicht OK, nicht {}	L'essai de fonctionnement est OK ou Non conforme, pas {}	La prueba de funcionamiento es OK o No conforme, no {}
 The glare from the windows at the seat with the most: DGP {}, {}	Die Blendung durch die Fenster am Sitzplatz mit der stärksten: DGP {}, {}	L'éblouissement par les fenêtres à la place où il est le plus fort : DGP {}, {}	El deslumbramiento de las ventanas en el puesto donde es mayor: DGP {}, {}
 The grid operator does not allow {}: {} instead	Der Netzbetreiber lässt {} nicht zu: stattdessen {}	Le gestionnaire de réseau n'autorise pas {} : {} à la place	La distribuidora no permite {}: en su lugar {}
+The group the element belongs to	Die Gruppe, zu der das Element gehört	Le groupe auquel appartient l'élément	El grupo al que pertenece el elemento
 The harness tag {} cannot be built from its structure and name; it is kept as written	Das Kabelbaumkennzeichen {} lässt sich nicht aus Struktur und Name aufbauen; es bleibt wie geschrieben erhalten	Le repère de faisceau {} ne peut pas être construit à partir de sa structure et de son nom ; il est conservé tel quel	La designación de mazo {} no se puede construir con su estructura y nombre; se conserva tal como está escrita
+The height of the letters	Die Höhe der Buchstaben	La hauteur des lettres	La altura de las letras
 The illuminance outside is above 0	Die Beleuchtungsstärke im Freien liegt über 0	L'éclairement extérieur est supérieur à 0	La iluminancia exterior es superior a 0
 The image is too large ({} × {} pixels)	Das Bild ist zu groß ({} × {} Pixel)	L'image est trop grande ({} × {} pixels)	La imagen es demasiado grande ({} × {} píxeles)
 The index of the project names no file layout: it was not written by OpenECraft	Der Index des Projekts nennt kein Dateilayout: er wurde nicht von OpenECraft geschrieben	L'index du projet n'indique aucune structure de fichiers : il n'a pas été écrit par OpenECraft	El índice del proyecto no indica ninguna estructura de archivos: no fue escrito por OpenECraft
@@ -2653,6 +2681,8 @@ The key {} is no ID of the form client.counter	Der Schlüssel {} ist keine ID de
 The key {} is written more than once	Der Schlüssel {} ist mehrmals geschrieben	La clé {} est écrite plusieurs fois	La clave {} está escrita más de una vez
 The kind of the devices drawn as {} in floor plans: they stand in their rooms as device connection boxes	Die Art der in Grundrissen als {} gezeichneten Geräte: sie stehen in ihren Räumen als Geräteanschlussdosen	Le type des appareils dessinés comme {} dans les plans : ils figurent dans leurs salles comme boîtes de raccordement d'appareil	El tipo de los aparatos dibujados como {} en los planos: figuran en sus salas como cajas de conexión de aparato
 The last page cannot be deleted	Die letzte Seite kann nicht gelöscht werden	La dernière page ne peut pas être supprimée	La última página no se puede eliminar
+The length of the cylinder along its axis	Die Länge des Zylinders entlang seiner Achse	La longueur du cylindre le long de son axe	La longitud del cilindro a lo largo de su eje
+The length of the profile	Die Länge des Profils	La longueur du profil	La longitud del perfil
 The letter code scheme needs a name	Das Schema der Kennbuchstaben braucht einen Namen	Le schéma de codes lettres a besoin d'un nom	El esquema de códigos de letras necesita un nombre
 The level has no floor plan	Die Ebene hat keinen Grundriss	Le niveau n'a pas de plan	El nivel no tiene plano
 The level would overlap level {}	Die Ebene würde Ebene {} überlappen	Le niveau chevaucherait le niveau {}	El nivel se solaparía con el nivel {}
@@ -2672,6 +2702,8 @@ The meter cabinet has no field for control devices ({})	Der Zählerschrank hat k
 The middle of the furniture has to lie in the floor plan of {}	Die Mitte des Möbelstücks muss im Grundriss von {} liegen	Le centre du meuble doit se trouver dans le plan de {}	El centro del mueble debe estar en la planta de {}
 The middle of the task area has to lie in the floor plan of {}	Die Mitte des Bereichs der Sehaufgabe muss im Grundriss von {} liegen	Le centre de la zone de travail doit se trouver dans le plan de {}	El centro del área de tarea debe estar en la planta de {}
 The name of a replacement table must not be empty or start or end with a blank	Der Name einer Ersetzungstabelle darf nicht leer sein und nicht mit einem Leerzeichen beginnen oder enden	Le nom d'une table de remplacement ne doit pas être vide ni commencer ou finir par un espace	El nombre de una tabla de sustitución no debe estar vacío ni empezar o terminar con un espacio
+The name of the connection (L, N, PE, 1 …); {n} is the number of the piece	Der Name des Anschlusses (L, N, PE, 1 …); {n} ist die Nummer des Stücks	Le nom du raccordement (L, N, PE, 1 …) ; {n} est le numéro de la pièce	El nombre de la conexión (L, N, PE, 1 …); {n} es el número de la pieza
+The name of the element in the structure	Der Name des Elements in der Struktur	Le nom de l'élément dans la structure	El nombre del elemento en la estructura
 The netlist has no component {} with connected pins	Die Netzliste hat kein Bauteil {} mit angeschlossenen Pins	La liste d'équipotentielles n'a pas de composant {} avec des broches connectées	La lista de redes no tiene ningún componente {} con pines conectados
 The netlist has no connectors (references J, P, X, CN, TB): name the components whose pins are the connections of the board	Die Netzliste hat keine Steckverbinder (Referenzen J, P, X, CN, TB): die Bauteile angeben, deren Pins die Anschlüsse der Platine sind	La liste d'équipotentielles n'a pas de connecteurs (références J, P, X, CN, TB) : indiquez les composants dont les broches sont les connexions de la carte	La lista de redes no tiene conectores (referencias J, P, X, CN, TB): indique los componentes cuyos pines son las conexiones de la placa
 The next free id is already in use	Die nächste freie ID ist bereits vergeben	Le prochain ID libre est déjà utilisé	El siguiente ID libre ya está en uso
@@ -2702,6 +2734,8 @@ The plot boundary encloses no area	Die Grundstücksgrenze umschließt keine Flä
 The plot boundary is no polygon: it crosses itself or has fewer than three corners	Die Grundstücksgrenze ist kein Polygon: Sie kreuzt sich selbst oder hat weniger als drei Ecken	La limite du terrain n'est pas un polygone : elle se croise ou a moins de trois sommets	El límite de la parcela no es un polígono: se cruza consigo mismo o tiene menos de tres esquinas
 The plot frame {} comes from the standard {}: to change the project's own, remove it from the standard or take the standard out of the list	Der Plotrahmen {} kommt aus der Norm {}: Um den des Projekts zu ändern, entfernen Sie ihn aus der Norm oder nehmen Sie die Norm aus der Liste	Le cadre {} vient de la norme {} : pour modifier celui du projet, retirez-le de la norme ou retirez la norme de la liste	El marco {} viene de la norma {}: para cambiar el del proyecto, quítelo de la norma o quite la norma de la lista
 The plot style table comes from the standard {}: to change the project's own, remove it from the standard or take the standard out of the list	Die Plotstiltabelle kommt aus der Norm {}: Um die des Projekts zu ändern, entfernen Sie sie aus der Norm oder nehmen Sie die Norm aus der Liste	La table de styles de tracé vient de la norme {} : pour modifier celle du projet, retirez-la de la norme ou retirez la norme de la liste	La tabla de estilos de trazado viene de la norma {}: para cambiar la del proyecto, quítela de la norma o quite la norma de la lista
+The points of the outline	Die Punkte der Kontur	Les points du contour	Los puntos del contorno
+The potential of the connection	Das Potenzial des Anschlusses	Le potentiel du raccordement	El potencial de la conexión
 The profile {} has no id or no country	Das Profil {} hat keine ID oder kein Land	Le profil {} n'a pas d'identifiant ou pas de pays	El perfil {} no tiene id o no tiene país
 The project cannot be written as files: {}	Das Projekt kann nicht als Dateien geschrieben werden: {}	Le projet ne peut pas être écrit sous forme de fichiers : {}	El proyecto no se puede escribir como archivos: {}
 The project does not open: {}	Das Projekt lässt sich nicht öffnen: {}	Le projet ne s'ouvre pas : {}	El proyecto no se abre: {}
@@ -2724,6 +2758,8 @@ The protective measure is SELV, PELV, electrical separation or none, not {}	Die 
 The pump room in a plant of two buildings: the main building with the electrical room on its ground level and the control room above, joined by a shaft; the pump house with pump motor 2, linked by a cable trench between the building entries through which its motor cable is routed; façade lights on the outside walls and a weather station on the roof.	Der Pumpenraum in einer Anlage aus zwei Gebäuden: das Hauptgebäude mit dem Elektroraum im Erdgeschoss und der Leitwarte darüber, durch einen Schacht verbunden; das Pumpenhaus mit Pumpenmotor 2, über einen Kabelgraben zwischen den Gebäudeeinführungen angebunden, durch den sein Motorkabel verlegt wird; Fassadenleuchten an den Außenwänden und eine Wetterstation auf dem Dach.	La salle des pompes dans une installation de deux bâtiments : le bâtiment principal avec le local électrique au rez-de-chaussée et la salle de commande au-dessus, reliés par une gaine ; la station de pompage avec le moteur de pompe 2, reliée par une tranchée de câbles entre les entrées de bâtiment par laquelle passe son câble moteur ; des appliques sur les murs extérieurs et une station météo sur la toiture.	La sala de bombas en una instalación de dos edificios: el edificio principal con la sala eléctrica en planta baja y la sala de control encima, unidas por un patinillo; la caseta de bombas con el motor de la bomba 2, unida por una zanja de cables entre las entradas de edificio por la que se tiende su cable de motor; apliques en los muros exteriores y una estación meteorológica en la cubierta.
 The pump station built into two bayed floor-standing enclosures: busbar system, rails and ducts, door devices and handles, filter fan, light, PE bar, cable glands, a cable passage, climate calculation, duct fill and 3D routing.	Die Pumpstation in zwei angereihten Standschränken: Sammelschienensystem, Tragschienen und Kabelkanäle, Türgeräte und Griffe, Filterlüfter, Leuchte, PE-Schiene, Kabelverschraubungen, ein Kabeldurchgang, Klimatisierungsberechnung, Kanalfüllgrad und 3D-Routing.	La station de pompage montée dans deux armoires au sol juxtaposées : jeu de barres, rails et goulottes, appareils de porte et poignées, ventilateur à filtre, éclairage, barre de terre, presse-étoupes, un passage de câbles, calcul de climatisation, taux de remplissage des goulottes et routage 3D.	La estación de bombeo montada en dos armarios de pie en batería: sistema de embarrado, carriles y canaletas, equipos de puerta y manetas, ventilador con filtro, luminaria, barra de tierra, prensaestopas, un paso de cables, cálculo de climatización, ocupación de canaletas y enrutado 3D.
 The quote in the pattern {} is not closed	Das Anführungszeichen im Muster {} ist nicht geschlossen	Le guillemet dans le motif {} n'est pas fermé	Las comillas del patrón {} no están cerradas
+The radius of the cylinder	Der Radius des Zylinders	Le rayon du cylindre	El radio del cilindro
+The rated voltage	Die Bemessungsspannung	La tension assignée	La tensión asignada
 The record names no device tag	Der Datensatz nennt kein Betriebsmittelkennzeichen	L'enregistrement ne nomme aucun repère d'appareil	El registro no indica ninguna designación de dispositivo
 The record of the key {} has the ID {}	Der Datensatz des Schlüssels {} hat die ID {}	L'enregistrement de la clé {} a l'ID {}	El registro de la clave {} tiene el ID {}
 The record {} belongs in {}	Der Datensatz {} gehört in {}	L'enregistrement {} va dans {}	El registro {} va en {}
@@ -2745,6 +2781,8 @@ The rules ask for a surge arrester in the main supply: one is planned	Die Regeln
 The rules of {} have not been compared with their documents: check them there	Die Regeln von {} wurden nicht mit ihren Dokumenten abgeglichen: dort prüfen	Les règles de {} n'ont pas été comparées à leurs documents : vérifiez-les dans ceux-ci	Las reglas de {} no se han comparado con sus documentos: compruébelas en ellos
 The scale of the floor plan must be greater than 0	Der Maßstab des Grundrisses muss größer als 0 sein	L'échelle du plan doit être supérieure à 0	La escala del plano debe ser mayor que 0
 The separator of join stays its first argument	Das Trennzeichen von join bleibt sein erstes Argument	Le séparateur de join reste son premier argument	El separador de join sigue siendo su primer argumento
+The size along x and y	Die Größe entlang x und y	La taille selon x et y	El tamaño según x e y
+The size along x, y and z	Die Größe entlang x, y und z	La taille selon x, y et z	El tamaño según x, y y z
 The slanted walls of {} rooms: they got corners at right angles	Die schrägen Wände von {} Räumen: sie haben rechtwinklige Ecken bekommen	Les murs en biais de {} salles : ils ont reçu des angles droits	Las paredes oblicuas de {} salas: han recibido esquinas en ángulo recto
 The step must be 1 or more	Der Schritt muss 1 oder mehr sein	Le pas doit être d'au moins 1	El paso debe ser 1 o más
 The subproject needs a name	Das Teilprojekt braucht einen Namen	Le sous-projet doit avoir un nom	El subproyecto necesita un nombre
@@ -2756,6 +2794,7 @@ The symbol has no connection points.	Das Symbol hat keine Anschlusspunkte.	Le sy
 The symbol has no name.	Das Symbol hat keinen Namen.	Le symbole n'a pas de nom.	El símbolo no tiene nombre.
 The table must be a list of pairs	Die Tabelle muss eine Liste von Paaren sein	La table doit être une liste de paires	La tabla debe ser una lista de pares
 The table must be the name of a table or a list of pairs	Die Tabelle muss der Name einer Tabelle oder eine Liste von Paaren sein	La table doit être le nom d'une table ou une liste de paires	La tabla debe ser el nombre de una tabla o una lista de pares
+The text; {count}, {n} and the names of the parameters are filled in	Der Text; {count}, {n} und die Namen der Parameter werden eingesetzt	Le texte ; {count}, {n} et les noms des paramètres sont remplacés	El texto; {count}, {n} y los nombres de los parámetros se sustituyen
 The time of day is 0 to 24 hours	Die Uhrzeit ist 0 bis 24 Stunden	L'heure du jour va de 0 à 24 heures	La hora del día va de 0 a 24 horas
 The time zone is -12 to 14 hours from UTC	Die Zeitzone ist -12 bis 14 Stunden von der UTC	Le fuseau horaire va de -12 à 14 heures par rapport à l'UTC	El huso horario va de -12 a 14 horas respecto al UTC
 The value is longer than {} characters	Der Wert ist länger als {} Zeichen	La valeur est plus longue que {} caractères	El valor es más largo que {} caracteres
@@ -2764,6 +2803,7 @@ The variants of a device family with a number are numbered from 1: {}	Die Varian
 The wall zone and the distance of the points cannot be negative	Die Wandzone und der Abstand der Punkte können nicht negativ sein	La zone murale et la distance entre les points ne peuvent pas être négatives	La zona de pared y la distancia entre los puntos no pueden ser negativas
 The weather file has {} of the 8760 hours of a year	Die Wetterdatei hat {} der 8760 Stunden eines Jahres	Le fichier météo a {} des 8760 heures d'une année	El archivo meteorológico tiene {} de las 8760 horas de un año
 The weather file states no latitude and longitude	Die Wetterdatei nennt keine Breite und Länge	Le fichier météo n'indique ni latitude ni longitude	El archivo meteorológico no indica latitud ni longitud
+The width of the line	Die Breite der Linie	L'épaisseur de la ligne	El grosor de la línea
 The workbook has no sheet	Die Arbeitsmappe hat kein Blatt	Le classeur n'a pas de feuille	El libro no tiene ninguna hoja
 The working plane has to lie between the floor and the ceiling at {} mm	Die Nutzebene muss zwischen dem Boden und der Decke auf {} mm liegen	Le plan utile doit se trouver entre le sol et le plafond à {} mm	El plano de trabajo debe estar entre el suelo y el techo a {} mm
 The year of weather does not hold the 8760 hours of a year	Das Wetterjahr enthält nicht die 8760 Stunden eines Jahres	L'année météorologique ne contient pas les 8760 heures d'une année	El año meteorológico no contiene las 8760 horas de un año
@@ -2863,6 +2903,7 @@ Tubes	Schläuche	Tuyaux	Tubos
 Tubing / piping list	Rohr- / Schlauchmaterialliste	Liste des tubes / tuyauteries	Lista de tubos / tuberías
 Tumble dryer	Wäschetrockner	Sèche-linge	Secadora
 Turned once (quarter landing)	Einmal gewinkelt (Viertelpodest)	Tournant une fois (palier d'angle)	Girada una vez (descansillo de esquina)
+Turned round its position	Um seine Position gedreht	Tourné autour de sa position	Girado alrededor de su posición
 Turned twice (two quarter landings)	Zweimal gewinkelt (zwei Viertelpodeste)	Tournant deux fois (deux paliers d'angle)	Girada dos veces (dos descansillos de esquina)
 Twin ferrule	Zwillingsaderendhülse	Embout double	Puntera doble
 Twin ferrule at {} is not shared with a second wire	Zwillingsaderendhülse an {} wird nicht mit einer zweiten Leitung geteilt	L'embout double en {} n'est pas partagé avec un second fil	La puntera doble en {} no se comparte con un segundo cable
@@ -3006,6 +3047,9 @@ Wetted material	Werkstoff medienberührt	Matériau en contact avec le fluide	Mat
 What dirt leaves of the daylight on the glass is above 0 and at most 1	Was Schmutz auf dem Glas vom Tageslicht übrig lässt, liegt über 0 und bei höchstens 1	Ce que la salissure laisse de la lumière du jour sur le vitrage est supérieur à 0 et d'au plus 1	Lo que la suciedad deja de la luz diurna en el vidrio es superior a 0 y como máximo 1
 What the floor plan sheets draw beside their rooms, such as legends and notes	Was die Grundrissblätter neben ihren Räumen zeichnen, etwa Legenden und Hinweise	Ce que les feuilles de plan dessinent à côté de leurs salles, par exemple légendes et remarques	Lo que las hojas de plano dibujan junto a sus salas, como leyendas y notas
 Where {} wires that end on a reference continue: no reference of the other sheet points back	Wo {} Leitungen weitergehen, die an einem Verweis enden: kein Verweis des anderen Blatts zeigt zurück	Où continuent {} fils qui se terminent sur un renvoi : aucun renvoi de l'autre feuille ne pointe en retour	Dónde continúan {} cables que terminan en una referencia: ninguna referencia de la otra hoja apunta de vuelta
+Whether the connection is an input, an output or passes through	Ob der Anschluss ein Eingang, ein Ausgang oder ein Durchgang ist	Si le raccordement est une entrée, une sortie ou traversant	Si la conexión es una entrada, una salida o de paso
+Whether the element is there	Ob das Element vorhanden ist	Si l'élément est présent	Si el elemento está presente
+Whether the shape is filled	Ob die Form gefüllt ist	Si la forme est remplie	Si la forma está rellena
 Which reference continues a wire on the other sheet: {} pairs of references were joined in their order	Welcher Verweis eine Leitung auf dem anderen Blatt fortsetzt: {} Paare von Verweisen wurden in ihrer Reihenfolge verbunden	Quel renvoi continue un fil sur l'autre feuille : {} paires de renvois ont été reliées dans leur ordre	Qué referencia continúa un cable en la otra hoja: {} pares de referencias se unieron en su orden
 Who approved the last revision (review); {rev.2.approved_by}: the one before	Wer die letzte Revision freigegeben hat (Prüfung); {rev.2.approved_by}: die davor	Qui a approuvé la dernière révision (revue) ; {rev.2.approved_by} : la précédente	Quién aprobó la última revisión (revisión); {rev.2.approved_by}: la anterior
 Width (mm)	Breite (mm)	Largeur (mm)	Ancho (mm)

@@ -28,9 +28,11 @@ Add link	Link toevoegen
 Add to favorites	Toevoegen aan favorieten
 Address	Adres
 Administrator	Beheerder
+Alignment	Uitlijning
 Aluminium	Aluminium
 Ambient temperature	Omgevingstemperatuur
 Angle	Hoek
+Appearance	Weergave
 Apply	Toepassen
 Approve	Goedkeuren
 Approvers	Goedkeurders
@@ -78,6 +80,7 @@ Catalog	Catalogus
 Catalog id	Catalogus-ID
 Category	Categorie
 Category; \" / \" separates its levels, e.g. Motors / Star-delta	Categorie; \" / \" scheidt de niveaus, bijv. Motoren / Ster-driehoek
+Centre	Midden
 Centre point	Centrum
 Centred	Gecentreerd
 Certificates	Certificaten
@@ -158,6 +161,7 @@ DCavg (%)	DCavg (%)
 DWG drawing	DWG-tekening
 DXF drawing	DXF-tekening
 Dark	Donker
+Dashed	Gestreept
 Data portal	Dataportaal
 Data type	Gegevenstype
 Datasheet	Gegevensblad
@@ -211,6 +215,7 @@ Electrical engineering	Elektrotechniek
 Electrical separation	Elektrische scheiding
 Electro-fluid cross reference	Elektro-fluïdum-kruisverwijzingen
 Element	Element
+Ellipse	Ellips
 Email	E-mail
 Emergency stop	Noodstop
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Leeg: de standaard. Stel andere waarden in waar de editie van de norm waartegen de installatie wordt geverifieerd afwijkt.
@@ -234,6 +239,7 @@ Favorites	Favorieten
 Field wiring	Veldbedrading
 File	Bestand
 Files	Bestanden
+Fill	Vullen
 Fill level	Vullingsgraad
 Filter	Filter
 Filter circuits…	Stroomkringen filteren…
@@ -324,6 +330,7 @@ Junction box with terminals three-phase	Aftakdoos met klemmen driefasig
 Key	Sleutel
 Key of the setting, e.g. project.warn_moved or warn_moved	Sleutel van de instelling, bijv. project.warn_moved of warn_moved
 Kind	Soort
+Label	Label
 Language	Taal
 Languages	Talen
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Grootste toegestane verblindingswaarde (UGR), 10 tot 40; 0: die van het gebruik
@@ -351,6 +358,7 @@ Limit (%)	Grenswaarde (%)
 Limit of the glare rating	Limiet van de verblindingswaarde
 Limits	Grenswaarden
 Line	Lijn
+Line width	Lijndikte
 Linear motor	Lineaire motor
 Lines	Lijnen
 Link	Koppeling
@@ -514,6 +522,7 @@ Orientation	Oriëntatie
 Other	Overig
 Other aspect	Ander aspect
 Outer diameter	Buitendiameter
+Outline	Contour
 Output	Uitgang
 Output file; without it the content is returned	Uitvoerbestand; zonder dit bestand wordt de inhoud geretourneerd
 Output voltage (V)	Uitgangsspanning (V)
@@ -634,6 +643,7 @@ RCD trip current (mA)	Aanspreekstroom aardlekschakelaar (mA)
 RCD trip time (ms)	Aanspreektijd aardlekschakelaar (ms)
 RCD trip time at 5 × IΔn (ms)	Aanspreektijd aardlekschakelaar bij 5 × IΔn (ms)
 Rack	Rack
+Radius	Straal
 Rail	Rail
 Range	Bereik
 Rated current	Nominale stroom
@@ -761,6 +771,7 @@ Smallest illuminance	Kleinste verlichtingssterkte
 Socket outlet	Wandcontactdoos
 Socket side	Buszijde
 Solenoid not linked	Magneetspoel niet gekoppeld
+Solid	Doorgetrokken
 Sort by	Sorteren op
 Source	Bron
 Stairs	Trappen
@@ -772,6 +783,7 @@ Start page	Startpagina
 Started	Gestart
 State	Status
 Status	Status
+Step	Stap
 Step {} of the batch ({}) failed, the batch was taken back: {}	Stap {} van de batch ({}) is mislukt, de batch is teruggedraaid: {}
 Stop	Stop
 String	String
@@ -811,6 +823,7 @@ Test instrument	Meetinstrument
 Test instruments (IEC 61557)	Meetinstrumenten (IEC 61557)
 Tested by	Getest door
 Text	Tekst
+Text size	Tekstgrootte
 Text to find	Te zoeken tekst
 Texts	Teksten
 The PLC plugin is switched off	De PLC-plugin is uitgeschakeld
@@ -896,6 +909,7 @@ Variant	Variant
 Variant of the macro (default: its first)	Variant van de macro (standaard: de eerste)
 Version	Versie
 Viewer	Kijker
+Visible	Zichtbaar
 Visual inspection	Visuele inspectie
 Voltage	Spanning
 Voltage (V)	Spanning (V)

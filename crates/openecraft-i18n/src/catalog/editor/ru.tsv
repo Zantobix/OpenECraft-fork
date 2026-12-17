@@ -192,7 +192,6 @@ Air-termination rod	Молниеприёмный стержень
 Air-termination rod placed on building {}; click for the next one · Esc: stop	Молниеприёмный стержень установлен на здании {}; щёлкните для следующего · Esc: стоп
 Align	Выровнять
 Aligned	Параллельный
-Alignment	Выравнивание
 All	Все
 All connections take the values of their connection definition points	Все соединения получают значения своих точек определения соединения
 All devices are numbered already.	Все устройства уже пронумерованы.
@@ -235,7 +234,6 @@ Another gesture for the same function	Ещё один жест для той ж�
 Another variant of an existing macro with this name (e.g. B), chosen when inserting	Ещё один вариант существующего макроса с этим именем (например, B), выбирается при вставке
 Answer the open question first, then drop the project again	Сначала ответьте на открытый вопрос, затем снова перетащите проект
 Any project file: its settings, forms, structure, potentials and pages start the new project	Любой файл проекта: его настройки, формы, структура, потенциалы и листы становятся основой нового проекта
-Appearance	Оформление
 Applies to all wires of this connection; automatic numbering keeps manual numbers	Применяется ко всем проводам этого соединения; автоматическая нумерация сохраняет ручные номера
 Applies to report pages, the PDF and the print export.	Применяется к листам отчётов, PDF и экспорту для печати.
 Apply conditions	Применить условия
@@ -397,7 +395,6 @@ Cancel / select tool / clear selection	Отмена / выбрать инстр�
 Card	Плата
 Cards without station: {}	Платы без станции: {}
 Cell temperatures of the strings	Температуры элементов цепочек
-Centre	По центру
 Chain: outgoing points to the next page, incoming points to the previous one	Цепочка: исходящие точки на следующую страницу, входящие на предыдущую
 Change project properties of the selected projects	Изменить свойства выбранных проектов
 Change request	Запрос на изменение
@@ -693,7 +690,6 @@ DXF import failed: {}	Ошибка импорта DXF: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF импортирован как лист {}: элементов чертежа – {}, текстов – {}
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF импортирован как лист {}: элементов чертежа – {}, текстов – {} (не импортировано: {})
 Dash-dot	Штрихпунктирная
-Dashed	Штриховая
 Day	День
 Daylight	Дневной свет
 Daylight at the moment	Дневной свет в момент времени
@@ -946,7 +942,6 @@ Electrical devices	Электрические устройства
 Electrical devices that actuate or monitor a fluid device (solenoid coils, position and pressure switches); both schematics show cross references to each other.	Электрические устройства, которые приводят в действие или контролируют устройство гидропневматики (катушки электромагнитов, путевые выключатели и реле давления); обе схемы показывают перекрёстные ссылки друг на друга.
 Electro-fluid	Электрика – гидропневматика
 Elements	Элементы
-Ellipse	Эллипс
 Embed as document page	Внедрить как лист документа
 Embeds a file (PDF, Word, Excel, image …) as a page	Встраивает файл (PDF, Word, Excel, изображение …) как лист
 Embeds the file in the project (replaces the current one)	Встраивает файл в проект (заменяет текущий)
@@ -1041,7 +1036,6 @@ File {}	Файл {}
 File › Start on every start: recent projects, the demo and example projects and the projects of the project server	Файл › Начало при каждом запуске: последние проекты, демонстрационный проект и примеры и проекты сервера проектов
 File › Start: new, recent, demo and example projects and the tutorial	Файл › Начало: новые, последние, демонстрационные и примеры проектов и учебник
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Файлы других систем (CSV, JSON, KiCad, FreeCAD)
-Fill	Заполнить
 Filled	С заливкой
 Filter connections…	Фильтр соединений…
 Filter…	Фильтр…
@@ -1394,7 +1388,6 @@ KiCad board imported as device {} on page {}: {} connection points	Плата Ki
 KiCad import failed: {}	Ошибка импорта KiCad: {}
 KiCad netlist	Список цепей KiCad
 LM Studio (on this computer)	LM Studio (на этом компьютере)
-Label	Надпись
 Label (grey)	Надпись (серая)
 Label field	Поле надписи
 Labeling scheme	Схема маркировки
@@ -1457,7 +1450,6 @@ Like two fingers	Как два пальца
 Limits in effect	Действующие пределы
 Line to PE at the supply point; 0 = from the highest short-circuit current	Фаза – PE в точке питания; 0 = из наибольшего тока короткого замыкания
 Line up on the rail	Выстроить на рейке
-Line width	Толщина линии
 Line-up	Установка в ряд
 Line-up and cable passages	Установка в ряд и кабельные проходы
 Linked data	Связанные данные
@@ -1936,7 +1928,6 @@ Outer walls	Наружные стены
 Outgoing point	Исходящая точка
 Outlets	Розетки
 Outlets, switches, heating	Розетки, выключатели, отопление
-Outline	Контур
 Outlines	Контуры
 Output bytes	Байты выходов
 Output failed: {}	Ошибка вывода: {}
@@ -2205,7 +2196,6 @@ Puts the smallest regular field of this luminaire that reaches the required illu
 Quick guide	Краткое руководство
 Quit	Выход
 R/X of the supply	R/X питающей сети
-Radius	Радиус
 Rail raised on standoffs above the plate (devices on it move up)	Рейка, поднятая на стойках над панелью (устройства на ней поднимаются вместе с ней)
 Rails, ducts and busbars shorter than this are hard to cut	Рейки, каналы и сборные шины короче этого значения трудно отрезать
 Raised	Подняты
@@ -2687,7 +2677,6 @@ Smallest cross-section of control circuits	Наименьшее сечение �
 Smallest cross-section of power circuits	Наименьшее сечение силовых цепей
 Smallest room	Наименьшее помещение
 Socket outlets, data and antenna outlets	Розетки, информационные и антенные розетки
-Solid	Сплошная
 Some of your changes were not taken by the project server. Your version stays in the Project server pane, also after discarding.	Сервер проектов принял не все ваши изменения. Ваша версия остаётся на панели «Сервер проектов», даже после отказа.
 Some wires have no length: place their devices in the panel layout or set the field length.	У некоторых проводов нет длины: разместите их устройства в компоновке шкафа или задайте длину поля.
 Someone at a place who looks one way: the glare of the luminaires is rated there, and no longer at assumed seats	Кто-то в некотором месте смотрит в одну сторону: блескость светильников оценивается там, а не на предполагаемых местах
@@ -2729,7 +2718,6 @@ Stations and racks	Станции и стойки
 Stations for CPUs and bus couplers, bus systems, slots, start addresses, point addresses, IP addresses and a line topology	Станции для CPU и шинных соединителей, шинные системы, слоты, начальные адреса, адреса точек, IP-адреса и линейная топология
 Stations, modules, addresses, subnets and tag comments from a PLC tool	Станции, модули, адреса, подсети и комментарии тегов из средства ПЛК
 Stations, racks, modules, bus systems, AutomationML exchange with PLC tools	Станции, стойки, модули, шинные системы, обмен AutomationML со средствами ПЛК
-Step	Шаг
 Still reported	Всё ещё выдаётся
 Stock length	Складская длина
 Stop placing for this device	Завершить размещение для этого устройства
@@ -2843,7 +2831,6 @@ Test connection	Проверить подключение
 Test joints	Контрольные соединения
 Text contrast	Контраст текста
 Text offset	Смещение текста
-Text size	Размер текста
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal позволяет только искать и читать изделия: откройте окно портала данных, чтобы добавить его изделия.
 The Insert center finds symbols, macros, devices and unplaced functions; favorites and recently used ones come first.	Центр вставки находит символы, макросы, устройства и неразмещённые функции; избранные и недавно использованные идут первыми.
 The PLC runs: {} cycles of {} ms	ПЛК работает: {} циклов по {} ms
@@ -3217,7 +3204,6 @@ View back	Предыдущий вид
 View buttons	Кнопки вида
 View forward	Следующий вид
 View {}	Вид {}
-Visible	Видимый
 Voltage (line to line)	Напряжение (линейное)
 Voltage at maximum power	Напряжение при максимальной мощности
 Voltage drop: {} V ({} %)	Падение напряжения: {} V ({} %)

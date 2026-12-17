@@ -192,7 +192,6 @@ Air-termination rod	Spetsledare
 Air-termination rod placed on building {}; click for the next one · Esc: stop	Spetsledare placerad på byggnad {}; klicka för nästa · Esc: avsluta
 Align	Justera
 Aligned	Justerad
-Alignment	Justering
 All	Alla
 All connections take the values of their connection definition points	Alla förbindelser får värdena från sina förbindelsedefinitionspunkter
 All devices are numbered already.	Alla apparater är redan numrerade.
@@ -235,7 +234,6 @@ Another gesture for the same function	En till gest för samma funktion
 Another variant of an existing macro with this name (e.g. B), chosen when inserting	Ytterligare en variant av ett befintligt makro med det här namnet (t.ex. B), väljs vid infogning
 Answer the open question first, then drop the project again	Besvara den öppna frågan först och släpp sedan projektet igen
 Any project file: its settings, forms, structure, potentials and pages start the new project	Valfri projektfil: dess inställningar, formulär, struktur, potentialer och sidor blir början på det nya projektet
-Appearance	Utseende
 Applies to all wires of this connection; automatic numbering keeps manual numbers	Gäller alla ledningar i den här förbindelsen; automatisk numrering behåller manuella nummer
 Applies to report pages, the PDF and the print export.	Gäller rapportsidor, PDF:en och utskriftsexporten.
 Apply conditions	Tillämpa villkor
@@ -397,7 +395,6 @@ Cancel / select tool / clear selection	Avbryt / välj verktyg / rensa markering
 Card	Kort
 Cards without station: {}	Kort utan station: {}
 Cell temperatures of the strings	Celltemperaturer för strängarna
-Centre	Mitten
 Chain: outgoing points to the next page, incoming points to the previous one	Kedja: utgående punkter till nästa sida, inkommande till föregående
 Change project properties of the selected projects	Ändra projektegenskaper för de markerade projekten
 Change request	Ändringsbegäran
@@ -694,7 +691,6 @@ DXF import failed: {}	DXF-importen misslyckades: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF importerad som sida {}: {} ritelement, {} texter
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF importerad som sida {}: {} ritelement, {} texter (inte importerat: {})
 Dash-dot	Streckprickad
-Dashed	Streckad
 Day	Dag
 Daylight	Dagsljus
 Daylight at the moment	Dagsljus vid tidpunkten
@@ -947,7 +943,6 @@ Electrical devices	Elektriska apparater
 Electrical devices that actuate or monitor a fluid device (solenoid coils, position and pressure switches); both schematics show cross references to each other.	Elektriska apparater som manövrerar eller övervakar en fluidapparat (magnetspolar, gränslägesbrytare och tryckvakter); båda scheman visar korsreferenser till varandra.
 Electro-fluid	Elektro-fluid
 Elements	Element
-Ellipse	Ellips
 Embed as document page	Bädda in som dokumentsida
 Embeds a file (PDF, Word, Excel, image …) as a page	Bäddar in en fil (PDF, Word, Excel, bild …) som en sida
 Embeds the file in the project (replaces the current one)	Bäddar in filen i projektet (ersätter den aktuella)
@@ -1042,7 +1037,6 @@ File {}	Fil {}
 File › Start on every start: recent projects, the demo and example projects and the projects of the project server	Arkiv › Start vid varje start: senaste projekt, demo- och exempelprojekten och projektserverns projekt
 File › Start: new, recent, demo and example projects and the tutorial	Arkiv › Start: nya, senaste, demo- och exempelprojekt och självstudien
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Filer från andra system (CSV, JSON, KiCad, FreeCAD)
-Fill	Fyll
 Filled	Fylld
 Filter connections…	Filtrera förbindelser…
 Filter…	Filtrera…
@@ -1395,7 +1389,6 @@ KiCad board imported as device {} on page {}: {} connection points	KiCad-kretsko
 KiCad import failed: {}	KiCad-importen misslyckades: {}
 KiCad netlist	KiCad-nätlista
 LM Studio (on this computer)	LM Studio (på den här datorn)
-Label	Etikett
 Label (grey)	Etikett (grå)
 Label field	Etikettfält
 Labeling scheme	Märkningsschema
@@ -1458,7 +1451,6 @@ Like two fingers	Som två fingrar
 Limits in effect	Gällande gränsvärden
 Line to PE at the supply point; 0 = from the highest short-circuit current	Fas mot PE vid matningspunkten; 0 = från den högsta kortslutningsströmmen
 Line up on the rail	Rada upp på skenan
-Line width	Linjebredd
 Line-up	Skåprad
 Line-up and cable passages	Skåprad och kabelgenomföringar
 Linked data	Länkade data
@@ -1937,7 +1929,6 @@ Outer walls	Ytterväggar
 Outgoing point	Utgående punkt
 Outlets	Uttag
 Outlets, switches, heating	Uttag, brytare, värme
-Outline	Kontur
 Outlines	Konturer
 Output bytes	Utgångsbyte
 Output failed: {}	Utmatningen misslyckades: {}
@@ -2206,7 +2197,6 @@ Puts the smallest regular field of this luminaire that reaches the required illu
 Quick guide	Snabbguide
 Quit	Avsluta
 R/X of the supply	Matningens R/X
-Radius	Radie
 Rail raised on standoffs above the plate (devices on it move up)	Skena upphöjd på distanser ovanför plåten (apparater på den flyttas upp)
 Rails, ducts and busbars shorter than this are hard to cut	Skenor, kanaler och samlingsskenor som är kortare än så är svåra att kapa
 Raised	Uppdragen
@@ -2688,7 +2678,6 @@ Smallest cross-section of control circuits	Minsta tvärsnitt för styrkretsar
 Smallest cross-section of power circuits	Minsta tvärsnitt för kraftkretsar
 Smallest room	Minsta rum
 Socket outlets, data and antenna outlets	Vägguttag, data- och antennuttag
-Solid	Heldragen
 Some of your changes were not taken by the project server. Your version stays in the Project server pane, also after discarding.	Några av dina ändringar togs inte emot av projektservern. Din version finns kvar i fönstret Projektserver, även efter kassering.
 Some wires have no length: place their devices in the panel layout or set the field length.	Vissa ledningar saknar längd: placera deras apparater i skåplayouten eller ange fältlängden.
 Someone at a place who looks one way: the glare of the luminaires is rated there, and no longer at assumed seats	Någon på en plats som tittar åt ett håll: armaturernas bländning värderas där, och inte längre vid antagna sittplatser
@@ -2730,7 +2719,6 @@ Stations and racks	Stationer och rack
 Stations for CPUs and bus couplers, bus systems, slots, start addresses, point addresses, IP addresses and a line topology	Stationer för CPU:er och busskopplare, bussystem, kortplatser, startadresser, punktadresser, IP-adresser och en linjetopologi
 Stations, modules, addresses, subnets and tag comments from a PLC tool	Stationer, moduler, adresser, subnät och variabelkommentarer från ett PLC-verktyg
 Stations, racks, modules, bus systems, AutomationML exchange with PLC tools	Stationer, rack, moduler, bussystem, AutomationML-utbyte med PLC-verktyg
-Step	Steg
 Still reported	Rapporteras fortfarande
 Stock length	Lagerlängd
 Stop placing for this device	Sluta placera för den här apparaten
@@ -2844,7 +2832,6 @@ Test connection	Testa anslutning
 Test joints	Provklämmor
 Text contrast	Textkontrast
 Text offset	Textförskjutning
-Text size	Textstorlek
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal erbjuder endast sökning och läsning av artiklar: öppna dataportalfönstret för att lägga till dess artiklar.
 The Insert center finds symbols, macros, devices and unplaced functions; favorites and recently used ones come first.	Infogningscentret hittar symboler, makron, apparater och oplacerade funktioner; favoriter och senast använda kommer först.
 The PLC runs: {} cycles of {} ms	PLC:n kör: {} cykler på {} ms
@@ -3218,7 +3205,6 @@ View back	Föregående vy
 View buttons	Visningsknappar
 View forward	Nästa vy
 View {}	Vy {}
-Visible	Synligt
 Voltage (line to line)	Spänning (huvudspänning)
 Voltage at maximum power	Spänning vid maximal effekt
 Voltage drop: {} V ({} %)	Spänningsfall: {} V ({} %)

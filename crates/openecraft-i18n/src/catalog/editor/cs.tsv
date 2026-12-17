@@ -192,7 +192,6 @@ Air-termination rod	Jímací tyč
 Air-termination rod placed on building {}; click for the next one · Esc: stop	Jímací tyč umístěna na budově {}; klikněte pro další · Esc: konec
 Align	Zarovnat
 Aligned	Zarovnaná
-Alignment	Zarovnání
 All	Vše
 All connections take the values of their connection definition points	Všechna spojení převezmou hodnoty svých bodů definice spojení
 All devices are numbered already.	Všechny přístroje jsou již očíslovány.
@@ -235,7 +234,6 @@ Another gesture for the same function	Další gesto pro stejnou funkci
 Another variant of an existing macro with this name (e.g. B), chosen when inserting	Další varianta existujícího makra s tímto názvem (např. B), volitelná při vkládání
 Answer the open question first, then drop the project again	Nejprve odpovězte na otevřenou otázku, potom projekt přetáhněte znovu
 Any project file: its settings, forms, structure, potentials and pages start the new project	Libovolný projektový soubor: jeho nastavení, formuláře, struktura, potenciály a stránky tvoří základ nového projektu
-Appearance	Vzhled
 Applies to all wires of this connection; automatic numbering keeps manual numbers	Platí pro všechny vodiče tohoto spojení; automatické číslování zachová ruční čísla
 Applies to report pages, the PDF and the print export.	Platí pro stránky výkazů, PDF a export pro tisk.
 Apply conditions	Použít podmínky
@@ -397,7 +395,6 @@ Cancel / select tool / clear selection	Zrušit / vybrat nástroj / zrušit výb�
 Card	Karta
 Cards without station: {}	Karty bez stanice: {}
 Cell temperatures of the strings	Teploty článků stringů
-Centre	Střed
 Chain: outgoing points to the next page, incoming points to the previous one	Řetěz: odchozí body na další stránku, příchozí na předchozí
 Change project properties of the selected projects	Změnit vlastnosti vybraných projektů
 Change request	Požadavek na změnu
@@ -694,7 +691,6 @@ DXF import failed: {}	Import DXF se nezdařil: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF importováno jako stránka {}: prvky výkresu: {}, texty: {}
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF importováno jako stránka {}: prvky výkresu: {}, texty: {} (neimportováno: {})
 Dash-dot	Čerchovaná
-Dashed	Čárkovaná
 Day	Den
 Daylight	Denní světlo
 Daylight at the moment	Denní světlo v okamžiku
@@ -947,7 +943,6 @@ Electrical devices	Elektrické přístroje
 Electrical devices that actuate or monitor a fluid device (solenoid coils, position and pressure switches); both schematics show cross references to each other.	Elektrické přístroje, které ovládají nebo sledují tekutinový přístroj (cívky elektromagnetů, polohové a tlakové spínače); obě schémata zobrazují vzájemné křížové odkazy.
 Electro-fluid	Elektro-tekutinové
 Elements	Prvky
-Ellipse	Elipsa
 Embed as document page	Vložit jako stránku dokumentu
 Embeds a file (PDF, Word, Excel, image …) as a page	Vloží soubor (PDF, Word, Excel, obrázek …) jako stránku
 Embeds the file in the project (replaces the current one)	Vloží soubor do projektu (nahradí stávající)
@@ -1042,7 +1037,6 @@ File {}	Soubor {}
 File › Start on every start: recent projects, the demo and example projects and the projects of the project server	Soubor › Začátek při každém spuštění: poslední projekty, demonstrační a ukázkové projekty a projekty serveru projektů
 File › Start: new, recent, demo and example projects and the tutorial	Soubor › Začátek: nové, poslední, demonstrační a ukázkové projekty a výukový kurz
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Soubory jiných systémů (CSV, JSON, KiCad, FreeCAD)
-Fill	Vyplnit
 Filled	Vyplněné
 Filter connections…	Filtrovat spojení…
 Filter…	Filtr…
@@ -1395,7 +1389,6 @@ KiCad board imported as device {} on page {}: {} connection points	Deska KiCad i
 KiCad import failed: {}	Import KiCad se nezdařil: {}
 KiCad netlist	Seznam sítí KiCad
 LM Studio (on this computer)	LM Studio (na tomto počítači)
-Label	Popisek
 Label (grey)	Popisek (šedý)
 Label field	Pole popisku
 Labeling scheme	Schéma popisování
@@ -1458,7 +1451,6 @@ Like two fingers	Jako dva prsty
 Limits in effect	Platné mezní hodnoty
 Line to PE at the supply point; 0 = from the highest short-circuit current	Fáze proti PE v místě přívodu; 0 = z nejvyššího zkratového proudu
 Line up on the rail	Seřadit na liště
-Line width	Tloušťka čáry
 Line-up	Řazení do řady
 Line-up and cable passages	Řazení do řady a kabelové průchodky
 Linked data	Propojená data
@@ -1937,7 +1929,6 @@ Outer walls	Vnější stěny
 Outgoing point	Odchozí bod
 Outlets	Zásuvky
 Outlets, switches, heating	Zásuvky, spínače, topení
-Outline	Obrys
 Outlines	Obrysy
 Output bytes	Výstupní bajty
 Output failed: {}	Vydání se nezdařilo: {}
@@ -2206,7 +2197,6 @@ Puts the smallest regular field of this luminaire that reaches the required illu
 Quick guide	Stručný průvodce
 Quit	Ukončit
 R/X of the supply	R/X napájení
-Radius	Poloměr
 Rail raised on standoffs above the plate (devices on it move up)	Lišta zvednutá na distančních sloupcích nad deskou (přístroje na ní se posunou s ní)
 Rails, ducts and busbars shorter than this are hard to cut	Lišty, kanály a přípojnice kratší než tato hodnota se obtížně řežou
 Raised	Zvednuto
@@ -2688,7 +2678,6 @@ Smallest cross-section of control circuits	Nejmenší průřez řídicích obvod
 Smallest cross-section of power circuits	Nejmenší průřez silových obvodů
 Smallest room	Nejmenší místnost
 Socket outlets, data and antenna outlets	Zásuvky, datové a anténní zásuvky
-Solid	Plná
 Some of your changes were not taken by the project server. Your version stays in the Project server pane, also after discarding.	Některé vaše změny projektový server nepřevzal. Vaše verze zůstane v podokně Projektový server i po zahození.
 Some wires have no length: place their devices in the panel layout or set the field length.	Některé vodiče nemají délku: umístěte jejich přístroje v rozvržení rozváděče nebo nastavte délku pole.
 Someone at a place who looks one way: the glare of the luminaires is rated there, and no longer at assumed seats	Někdo na určitém místě, kdo se dívá jedním směrem: oslnění od svítidel se hodnotí tam, a už ne na předpokládaných místech k sezení
@@ -2730,7 +2719,6 @@ Stations and racks	Stanice a nosné rámy
 Stations for CPUs and bus couplers, bus systems, slots, start addresses, point addresses, IP addresses and a line topology	Stanice pro CPU a sběrnicové moduly, sběrnicové systémy, sloty, počáteční adresy, adresy bodů, adresy IP a liniová topologie
 Stations, modules, addresses, subnets and tag comments from a PLC tool	Stanice, moduly, adresy, podsítě a komentáře proměnných z nástroje PLC
 Stations, racks, modules, bus systems, AutomationML exchange with PLC tools	Stanice, nosné rámy, moduly, sběrnicové systémy, výměna AutomationML s nástroji PLC
-Step	Krok
 Still reported	Stále se hlásí
 Stock length	Skladová délka
 Stop placing for this device	Ukončit umísťování pro tento přístroj
@@ -2844,7 +2832,6 @@ Test connection	Otestovat připojení
 Test joints	Zkušební svorky
 Text contrast	Kontrast textu
 Text offset	Posun textu
-Text size	Velikost textu
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal nabízí pouze vyhledávání a čtení artiklů: chcete-li jeho artikly přidat, otevřete okno datového portálu.
 The Insert center finds symbols, macros, devices and unplaced functions; favorites and recently used ones come first.	Centrum vkládání najde symboly, makra, přístroje a neumístěné funkce; oblíbené a naposledy použité jsou první.
 The PLC runs: {} cycles of {} ms	PLC běží: počet cyklů {}, doba cyklu {} ms
@@ -3218,7 +3205,6 @@ View back	Předchozí pohled
 View buttons	Tlačítka zobrazení
 View forward	Další pohled
 View {}	Pohled {}
-Visible	Viditelná
 Voltage (line to line)	Napětí (sdružené)
 Voltage at maximum power	Napětí při maximálním výkonu
 Voltage drop: {} V ({} %)	Úbytek napětí: {} V ({} %)

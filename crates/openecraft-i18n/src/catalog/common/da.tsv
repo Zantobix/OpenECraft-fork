@@ -28,9 +28,11 @@ Add link	Tilføj link
 Add to favorites	Føj til favoritter
 Address	Adresse
 Administrator	Administrator
+Alignment	Justering
 Aluminium	Aluminium
 Ambient temperature	Omgivelsestemperatur
 Angle	Vinkel
+Appearance	Udseende
 Apply	Anvend
 Approve	Godkend
 Approvers	Godkendere
@@ -78,6 +80,7 @@ Catalog	Katalog
 Catalog id	Katalog-id
 Category	Kategori
 Category; \" / \" separates its levels, e.g. Motors / Star-delta	Kategori; \" / \" adskiller dens niveauer, f.eks. Motorer / Stjerne-trekant
+Centre	Midte
 Centre point	Centrum
 Centred	Centreret
 Certificates	Certifikater
@@ -158,6 +161,7 @@ DCavg (%)	DCavg (%)
 DWG drawing	DWG-tegning
 DXF drawing	DXF-tegning
 Dark	Mørk
+Dashed	Stiplet
 Data portal	Dataportal
 Data type	Datatype
 Datasheet	Datablad
@@ -211,6 +215,7 @@ Electrical engineering	Elektroteknik
 Electrical separation	Elektrisk adskillelse
 Electro-fluid cross reference	Elektro-fluid-krydsreference
 Element	Element
+Ellipse	Ellipse
 Email	E-mail
 Emergency stop	Nødstop
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Tom: standardværdien. Angiv andre værdier, hvor udgaven af standarden, som installationen kontrolleres efter, afviger.
@@ -234,6 +239,7 @@ Favorites	Favoritter
 Field wiring	Feltledningsføring
 File	Filer
 Files	Filer
+Fill	Udfyld
 Fill level	Fyldningsgrad
 Filter	Filter
 Filter circuits…	Filtrer kredse…
@@ -324,6 +330,7 @@ Junction box with terminals three-phase	Samledåse med klemmer trefaset
 Key	Nøgle
 Key of the setting, e.g. project.warn_moved or warn_moved	Indstillingens nøgle, f.eks. project.warn_moved eller warn_moved
 Kind	Type
+Label	Etiket
 Language	Sprog
 Languages	Sprog
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Største tilladte blændingsvurdering (UGR), 10 til 40; 0: den for anvendelsen
@@ -351,6 +358,7 @@ Limit (%)	Grænse (%)
 Limit of the glare rating	Grænse for blændingsvurderingen
 Limits	Grænser
 Line	Linje
+Line width	Linjebredde
 Linear motor	Lineærmotor
 Lines	Linjer
 Link	Link
@@ -514,6 +522,7 @@ Orientation	Retning
 Other	Andet
 Other aspect	Andet aspekt
 Outer diameter	Udvendig diameter
+Outline	Omrids
 Output	Udgang
 Output file; without it the content is returned	Outputfil; uden den returneres indholdet
 Output voltage (V)	Udgangsspænding (V)
@@ -634,6 +643,7 @@ RCD trip current (mA)	HPFI-udløsestrøm (mA)
 RCD trip time (ms)	HPFI-udløsetid (ms)
 RCD trip time at 5 × IΔn (ms)	HPFI-udløsetid ved 5 × IΔn (ms)
 Rack	Rack
+Radius	Radius
 Rail	Skinne
 Range	Område
 Rated current	Mærkestrøm
@@ -761,6 +771,7 @@ Smallest illuminance	Mindste belysningsstyrke
 Socket outlet	Stikkontakt
 Socket side	Bøsningsside
 Solenoid not linked	Magnetspole ikke tilknyttet
+Solid	Fuldt optrukket
 Sort by	Sortér efter
 Source	Kilde
 Stairs	Trapper
@@ -772,6 +783,7 @@ Start page	Startside
 Started	Startet
 State	Tilstand
 Status	Status
+Step	Trin
 Step {} of the batch ({}) failed, the batch was taken back: {}	Trin {} i batchen ({}) mislykkedes, batchen blev taget tilbage: {}
 Stop	Stop
 String	Streng
@@ -811,6 +823,7 @@ Test instrument	Måleinstrument
 Test instruments (IEC 61557)	Måleinstrumenter (IEC 61557)
 Tested by	Afprøvet af
 Text	Tekst
+Text size	Tekststørrelse
 Text to find	Tekst, der skal søges efter
 Texts	Tekster
 The PLC plugin is switched off	PLC-pluginet er slået fra
@@ -896,6 +909,7 @@ Variant	Variant
 Variant of the macro (default: its first)	Makroens variant (standard: den første)
 Version	Version
 Viewer	Fremviser
+Visible	Synlig
 Visual inspection	Visuel kontrol
 Voltage	Spænding
 Voltage (V)	Spænding (V)

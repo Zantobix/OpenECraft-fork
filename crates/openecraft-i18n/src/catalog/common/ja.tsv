@@ -28,9 +28,11 @@ Add link	リンクを追加
 Add to favorites	お気に入りに追加
 Address	アドレス
 Administrator	管理者
+Alignment	整列
 Aluminium	アルミニウム
 Ambient temperature	周囲温度
 Angle	角度
+Appearance	外観
 Apply	適用
 Approve	承認
 Approvers	承認者
@@ -76,6 +78,7 @@ Catalog	カタログ
 Catalog id	カタログ ID
 Category	カテゴリ
 Category; \" / \" separates its levels, e.g. Motors / Star-delta	カテゴリ。\" / \" でレベルを区切ります。例: モーター / スターデルタ
+Centre	中央
 Centre point	中心
 Centred	中央
 Certificates	証明書
@@ -155,6 +158,7 @@ DCavg (%)	DCavg (%)
 DWG drawing	DWG 図面
 DXF drawing	DXF 図面
 Dark	ダーク
+Dashed	破線
 Data portal	データポータル
 Data type	データ型
 Datasheet	データシート
@@ -207,6 +211,7 @@ Electrical engineering	電気工学
 Electrical separation	電気的分離
 Electro-fluid cross reference	電気-流体相互参照
 Element	要素
+Ellipse	楕円
 Email	メール
 Emergency stop	非常停止
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	空：既定値。設備の検証に用いる規格の版が異なる場合は、別の値を設定してください。
@@ -230,6 +235,7 @@ Favorites	お気に入り
 Field wiring	フィールド配線
 File	ファイル
 Files	ファイル
+Fill	入力
 Fill level	充填率
 Filter	フィルター
 Filter circuits…	回路を絞り込む…
@@ -319,6 +325,7 @@ Junction box with terminals three-phase	端子付き三相ジャンクション�
 Key	キー
 Key of the setting, e.g. project.warn_moved or warn_moved	設定のキー（例: project.warn_moved または warn_moved）
 Kind	種類
+Label	ラベル
 Language	言語
 Languages	言語
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	許容される最大のグレア評価(UGR)、10～40。0: 用途の値
@@ -346,6 +353,7 @@ Limit (%)	上限 (%)
 Limit of the glare rating	グレア評価の上限
 Limits	制限値
 Line	線
+Line width	線幅
 Linear motor	リニアモーター
 Lines	線
 Link	リンク
@@ -509,6 +517,7 @@ Orientation	向き
 Other	その他
 Other aspect	その他のアスペクト
 Outer diameter	外径
+Outline	輪郭
 Output	出力
 Output file; without it the content is returned	出力ファイル。指定しない場合は内容が返されます
 Output voltage (V)	出力電圧 (V)
@@ -629,6 +638,7 @@ RCD trip current (mA)	RCD 動作電流 (mA)
 RCD trip time (ms)	RCD 動作時間 (ms)
 RCD trip time at 5 × IΔn (ms)	5 × IΔn での RCD 動作時間 (ms)
 Rack	ラック
+Radius	半径
 Rail	レール
 Range	範囲
 Rated current	定格電流
@@ -755,6 +765,7 @@ Smallest illuminance	最小照度
 Socket outlet	コンセント
 Socket side	ソケット側
 Solenoid not linked	ソレノイド未リンク
+Solid	実線
 Sort by	並べ替え
 Source	ソース
 Stairs	階段
@@ -766,6 +777,7 @@ Start page	スタートページ
 Started	開始済み
 State	状態
 Status	ステータス
+Step	増分
 Step {} of the batch ({}) failed, the batch was taken back: {}	バッチの手順 {} ({}) が失敗したため、バッチ全体を取り消しました: {}
 Stop	停止
 String	ストリング
@@ -805,6 +817,7 @@ Test instrument	測定器
 Test instruments (IEC 61557)	測定器 (IEC 61557)
 Tested by	試験者
 Text	テキスト
+Text size	テキストサイズ
 Text to find	検索するテキスト
 Texts	テキスト
 The PLC plugin is switched off	PLCのプラグインがオフになっています
@@ -891,6 +904,7 @@ Variant	バリアント
 Variant of the macro (default: its first)	マクロのバリアント (既定: 最初のバリアント)
 Version	バージョン
 Viewer	ビューアー
+Visible	表示
 Visual inspection	目視点検
 Voltage	電圧
 Voltage (V)	電圧 (V)

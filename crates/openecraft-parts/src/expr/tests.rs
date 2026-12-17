@@ -114,3 +114,8 @@ fn old_conditions_read_as_expressions() {
         assert_eq!(holds(src, &v), on, "{src}");
     }
 }
+
+#[test]
+fn yes_and_no_are_read_in_the_languages_and_as_numbers() {
+    assert_eq!([truth("Ja"), truth(" yes "), truth("1"), truth("nein"), truth("0"), truth("FALSE"), truth("maybe")], [Some(true), Some(true), Some(true), Some(false), Some(false), Some(false), None]);
+}

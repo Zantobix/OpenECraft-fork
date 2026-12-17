@@ -32,9 +32,13 @@ Add link	Link hinzufügen	Ajouter un lien	Añadir enlace
 Add to favorites	Zu Favoriten hinzufügen	Ajouter aux favoris	Añadir a favoritos
 Address	Adresse	Adresse	Dirección
 Administrator	Administrator	Administrateur	Administrador
+Advanced	Fortgeschritten	Avancé	Avanzado
+After the pieces	Nach den Stücken	Après les pièces	Tras las piezas
+Alignment	Ausrichtung	Alignement	Alineación
 Aluminium	Aluminium	Aluminium	Aluminio
 Ambient temperature	Umgebungstemperatur	Température ambiante	Temperatura ambiente
 Angle	Winkel	Angle	Ángulo
+Appearance	Erscheinungsbild	Apparence	Apariencia
 Applies to	Gilt für	S'applique à	Se aplica a
 Apply	Übernehmen	Appliquer	Aplicar
 Approve	Genehmigen	Approuver	Aprobar
@@ -45,12 +49,16 @@ As with every website, the server that delivers this page receives the IP addres
 Aspect	Aspekt	Aspect	Aspecto
 Assembly ratings (IEC 61439)	Bemessungswerte der Schaltgerätekombination (IEC 61439)	Caractéristiques assignées de l'ensemble (IEC 61439)	Valores asignados del conjunto (IEC 61439)
 At rest	In Ruhe	Au repos	En reposo
+At the bottom	Unten	En bas	Abajo
+At the top	Oben	En haut	Arriba
 Attribute tags or texts with their placeholders: TAG={placeholder};… (attributes without one are left out)	Attributnamen oder Texte mit ihren Platzhaltern: TAG={placeholder};… (Attribute ohne einen werden ausgelassen)	Étiquettes d'attribut ou textes avec leurs espaces réservés : TAG={placeholder};… (les attributs sans espace réservé sont omis)	Etiquetas de atributo o textos con sus marcadores de posición: TAG={placeholder};… (los atributos sin uno se omiten)
 Automatic	Automatisch	Automatique	Automático
 Automation	Automatisierung	Automatisation	Automatización
 Aux	Hilfs	Aux	Aux
 Average illuminance	Mittlere Beleuchtungsstärke	Éclairement moyen	Iluminancia media
+Axis	Achse	Axe	Eje
 Barrier	Abdeckung	Barrière	Barrera
+Basic	Einfach	Simple	Básico
 Belongs to	Gehört zu	Appartient à	Pertenece a
 Below	Unterhalb	En dessous	Abajo
 Bill of materials	Stückliste	Nomenclature	Lista de materiales
@@ -59,6 +67,7 @@ Body {}	Körper {}	Corps {}	Cuerpo {}
 Bold	Fett	Gras	Negrita
 Bottom	Boden	Fond	Fondo
 Bottom with removable gland plate	Boden mit abnehmbarer Flanschplatte	Fond avec plaque passe-câbles amovible	Fondo con placa pasacables desmontable
+Box	Quader	Pavé	Prisma
 Brake	Bremse	Frein	Freno
 Breaking capacity	Schaltvermögen	Pouvoir de coupure	Poder de corte
 Breaking capacity of {} below the fault current at the origin	Schaltvermögen von {} unter dem Kurzschlussstrom am Speisepunkt	Pouvoir de coupure de {} inférieur au courant de défaut à l'origine	Poder de corte de {} inferior a la corriente de defecto en el origen
@@ -89,6 +98,7 @@ Catalog	Katalog	Catalogue	Catálogo
 Catalog id	Katalog-ID	Identifiant du catalogue	ID del catálogo
 Category	Kategorie	Catégorie	Categoría
 Category; \" / \" separates its levels, e.g. Motors / Star-delta	Kategorie; \" / \" trennt ihre Ebenen, z. B. Motoren / Stern-Dreieck	Catégorie ; \" / \" sépare ses niveaux, p. ex. Moteurs / Étoile-triangle	Categoría; \" / \" separa sus niveles, p. ej. Motores / Estrella-triángulo
+Centre	Mitte	Centre	Centro
 Centre point	Zentrum	Centre	Centro
 Centred	Zentriert	Centré	Centrado
 Certificates	Zertifikate	Certificats	Certificados
@@ -164,7 +174,9 @@ Crossing	Kreuzung	Croisement	Cruce
 Currency	Währung	Devise	Moneda
 Current	Strom	Courant	Corriente
 Current (A)	Strom (A)	Courant (A)	Corriente (A)
+Curve	Charakteristik	Courbe	Curva
 Custom	Benutzerdefiniert	Personnalisé	Personalizado
+Cut away	Abziehen	Soustraire	Restar
 Cutout	Ausschnitt	Découpe	Recorte
 Cutouts	Ausschnitte	Découpes	Recortes
 Cylinder	Zylinder	Vérin	Cilindro
@@ -172,6 +184,7 @@ DCavg (%)	DCavg (%)	DCavg (%)	DCavg (%)
 DWG drawing	DWG-Zeichnung	Dessin DWG	Dibujo DWG
 DXF drawing	DXF-Zeichnung	Dessin DXF	Dibujo DXF
 Dark	Dunkel	Sombre	Oscuro
+Dashed	Gestrichelt	Pointillé	Discontinuo
 Data	Daten	Données	Datos
 Data portal	Data Portal	Portail de données	Portal de datos
 Data type	Datentyp	Type de données	Tipo de datos
@@ -233,10 +246,12 @@ EPLAN, TIA Portal and other names are trademarks of their owners. OpenECraft is 
 Earth electrode resistance RA (Ω)	Erdungswiderstand RA (Ω)	Résistance de la prise de terre RA (Ω)	Resistencia del electrodo de tierra RA (Ω)
 Edit	Bearbeiten	Édition	Edición
 Editor	Bearbeiter	Éditeur	Editor
+Electrical	Elektrisch	Électrique	Eléctrico
 Electrical engineering	Elektrotechnik	Électrotechnique	Electrotecnia
 Electrical separation	Schutztrennung	Séparation électrique	Separación eléctrica
 Electro-fluid cross reference	Elektro-Fluid-Querverweise	Renvois électro-fluidiques	Referencias cruzadas electro-fluidos
 Element	Element	Élément	Elemento
+Ellipse	Ellipse	Ellipse	Elipse
 Email	E-Mail	E-mail	Correo electrónico
 Emergency stop	Not-Halt	Arrêt d'urgence	Parada de emergencia
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Leer: die Vorgabe. Andere Werte setzen, wo die Ausgabe der Norm, nach der die Anlage geprüft wird, abweicht.	Vide : la valeur par défaut. Indiquez d'autres valeurs là où l'édition de la norme selon laquelle l'installation est vérifiée diffère.	Vacío: el valor por defecto. Indique otros valores donde difiera la edición de la norma con la que se verifica la instalación.
@@ -250,6 +265,7 @@ Error	Fehler	Erreur	Error
 Errors	Fehler	Erreurs	Errores
 Escape route	Rettungsweg	Chemin d'évacuation	Ruta de evacuación
 Exclude from bill of materials	Von der Stückliste ausschließen	Exclure de la nomenclature	Excluir de la lista de materiales
+Expert	Experte	Expert	Experto
 Export as CSV…	Als CSV exportieren…	Exporter en CSV…	Exportar como CSV…
 Export as JSON…	Als JSON exportieren…	Exporter en JSON…	Exportar como JSON…
 Export failed: {}	Export fehlgeschlagen: {}	Échec de l'export : {}	Error al exportar: {}
@@ -264,6 +280,7 @@ Favorites	Favoriten	Favoris	Favoritos
 Field wiring	Feldverdrahtung	Câblage de terrain	Cableado de campo
 File	Datei	Fichier	Archivo
 Files	Dateien	Fichiers	Archivos
+Fill	Füllen	Remplir	Rellenar
 Fill level	Füllgrad	Taux de remplissage	Grado de llenado
 Filter	Filter	Filtre	Filtro
 Filter circuits…	Stromkreise filtern…	Filtrer les circuits…	Filtrar circuitos…
@@ -305,6 +322,7 @@ Group	Gruppe	Groupe	Grupo
 Group the pages by structure	Seiten nach Struktur gruppieren	Grouper les pages par structure	Agrupar las páginas por estructura
 Group {}	Gruppe {}	Groupe {}	Grupo {}
 Groups	Gruppen	Groupes	Grupos
+Grows with	Wächst mit	Croît avec	Crece con
 Harness	Kabelbaum	Faisceau	Mazo
 Harness data	Kabelbaumdaten	Données de faisceau	Datos de mazos
 Harness tag, e.g. -WH1	Kennzeichen des Kabelbaums, z. B. -WH1	Repère du faisceau, p. ex. -WH1	Identificador del mazo, p. ej. -WH1
@@ -320,6 +338,8 @@ Highest short-circuit current	Größter Kurzschlussstrom	Courant de court-circui
 History	Verlauf	Historique	Historial
 Hose no.	Schlauch-Nr.	N° flexible	N.º manguera
 How faint it is drawn, per cent towards the paper (0: in its own colours)	Wie blass sie gezeichnet wird, Prozent zum Papier hin (0: in ihren eigenen Farben)	Atténuation du dessin, en pour cent vers le papier (0 : dans ses propres couleurs)	Lo atenuado que se dibuja, en porcentaje hacia el papel (0: en sus propios colores)
+How many times	Wie oft	Combien de fois	Cuántas veces
+How many times, e.g. count: once per outlet, each moved by the step	Wie oft, z. B. count: einmal je Steckplatz, jeder um den Schritt verschoben	Combien de fois, p. ex. count : une fois par prise, chacun décalé du pas	Cuántas veces, p. ej. count: una vez por toma, cada una desplazada el paso
 IT system	IT-System	Schéma IT	Esquema IT
 Identifier	Kennung	Identifiant	Identificador
 Identifying letter	Kennbuchstabe	Lettre d'identification	Letra identificativa
@@ -329,6 +349,7 @@ Image	Bild	Image	Imagen
 Images	Bilder	Images	Imágenes
 Import	Import	Import	Importación
 Imports a PLC hardware configuration from AutomationML (e.g. exported from TIA Portal): stations, modules, addresses, subnets, port connections and tag comments	Importiert eine SPS-Hardwarekonfiguration aus AutomationML (z. B. aus dem TIA Portal exportiert): Stationen, Baugruppen, Adressen, Subnetze, Portverbindungen und Variablenkommentare	Importe une configuration matérielle automate depuis AutomationML (p. ex. exportée de TIA Portal) : stations, modules, adresses, sous-réseaux, liaisons de ports et commentaires de variables	Importa una configuración de hardware PLC desde AutomationML (p. ej. exportada de TIA Portal): estaciones, módulos, direcciones, subredes, conexiones de puertos y comentarios de variables
+In the middle	Mitte	Au milieu	En el centro
 Incomplete	Unvollständig	Incomplet	Incompleto
 Infer panel rotation from part dimensions	Drehung aus Artikelabmessungen ableiten	Déduire la rotation des dimensions de l’article	Deducir la rotación de las dimensiones del artículo
 Input	Eingang	Entrée	Entrada
@@ -336,6 +357,7 @@ Insert after this page (default: at the end)	Nach dieser Seite einfügen (Standa
 Inspection and test report	Prüfprotokoll	Rapport de vérification	Informe de inspección y ensayo
 Inspector	Prüfer	Vérificateur	Inspector
 Installation	Aufstellung	Installation	Instalación
+Installation plan symbol	Installationsplan-Symbol	Symbole du plan d'installation	Símbolo del plano de instalación
 Installation site	Aufstellungsort	Lieu d'installation	Lugar de instalación
 Installer	Errichter	Installateur	Instalador
 Insulating floors and walls (kΩ)	Isolierende Fußböden und Wände (kΩ)	Sols et parois isolants (kΩ)	Suelos y paredes aislantes (kΩ)
@@ -357,13 +379,16 @@ Italic	Kursiv	Italique	Cursiva
 Item ids (default: the whole page as a page macro)	Element-IDs (Standard: die ganze Seite als Seitenmakro)	ID des éléments (par défaut : la page entière comme macro de page)	ID de los elementos (por defecto: la página entera como macro de página)
 Its MPP tracker (input), from 1	Sein MPP-Tracker (Eingang), ab 1	Son tracker MPP (entrée), à partir de 1	Su seguidor MPP (entrada), desde 1
 Job	Auftrag	Ordre	Trabajo
+Join	Verknüpfung	Combinaison	Combinación
 Join the Discord server	Dem Discord-Server beitreten	Rejoindre le serveur Discord	Unirse al servidor de Discord
 Jumper	Brücke	Pont	Puente
 Junction box with terminals	Abzweigdose mit Klemmen	Boîte de dérivation avec bornes	Caja de derivación con bornes
 Junction box with terminals three-phase	Abzweigdose mit Klemmen dreiphasig	Boîte de dérivation avec bornes triphasée	Caja de derivación con bornes trifásica
+Keep the common part	Schnittmenge behalten	Garder la partie commune	Conservar la parte común
 Key	Schlüssel	Clé	Clave
 Key of the setting, e.g. project.warn_moved or warn_moved	Schlüssel der Einstellung, z. B. project.warn_moved oder warn_moved	Clé du réglage, p. ex. project.warn_moved ou warn_moved	Clave del ajuste, p. ej. project.warn_moved o warn_moved
 Kind	Art	Type	Tipo
+Label	Beschriftung	Libellé	Etiqueta
 Language	Sprache	Langue	Idioma
 Languages	Sprachen	Langues	Idiomas
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Größte zulässige Blendungsbewertung (UGR), 10 bis 40; 0: die der Nutzung	Indice d'éblouissement (UGR) maximal admis, 10 à 40 ; 0 : celui de l'usage	Índice de deslumbramiento (UGR) máximo admitido, de 10 a 40; 0: el del uso
@@ -393,6 +418,8 @@ Limit (%)	Grenzwert (%)	Limite (%)	Límite (%)
 Limit of the glare rating	Grenzwert der Blendungsbewertung	Limite de l'indice d'éblouissement	Límite del índice de deslumbramiento
 Limits	Grenzwerte	Limites	Límites
 Line	Linie	Ligne	Línea
+Line type	Linienart	Type de ligne	Tipo de línea
+Line width	Linienstärke	Épaisseur de ligne	Grosor de línea
 Linear motor	Linearmotor	Moteur linéaire	Motor lineal
 Lines	Linien	Lignes	Líneas
 Lines run in the zone	Leitungen verlaufen in der Zone	Les lignes passent dans la zone	Las líneas van por la zona
@@ -567,6 +594,7 @@ Numbers the device tags per structure and identifying letter in schematic order 
 OK	OK	OK	OK
 Off	Aus	Désactivé	Desactivado
 On	Ein	Activé	Activado
+Once	Einmal	Une fois	Una vez
 Only rows containing this text	Nur Zeilen mit diesem Text	Seulement les lignes contenant ce texte	Solo filas que contienen este texto
 Only web and e-mail addresses (http, https, mailto) are links	Nur Web- und E-Mail-Adressen (http, https, mailto) sind Links	Seules les adresses web et e-mail (http, https, mailto) sont des liens	Solo las direcciones web y de correo (http, https, mailto) son enlaces
 OpenECraft	OpenECraft	OpenECraft	OpenECraft
@@ -579,6 +607,7 @@ Orientation	Ausrichtung	Orientation	Orientación
 Other	Sonstiges	Autre	Otro
 Other aspect	Sonstiger Aspekt	Autre aspect	Otro aspecto
 Outer diameter	Außendurchmesser	Diamètre extérieur	Diámetro exterior
+Outline	Kontur	Contour	Contorno
 Output	Ausgang	Sortie	Salida
 Output file; without it the content is returned	Ausgabedatei; ohne sie wird der Inhalt zurückgegeben	Fichier de sortie ; sans lui, le contenu est renvoyé	Archivo de salida; sin él se devuelve el contenido
 Output voltage (V)	Ausgangsspannung (V)	Tension de sortie (V)	Tensión de salida (V)
@@ -628,6 +657,7 @@ Parts	Artikel	Articles	Artículos
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Artikel (CSV, JSON, BMEcat, EPLAN-XML, EDZ, ZIP)	Articles (CSV, JSON, BMEcat, XML EPLAN, EDZ, ZIP)	Artículos (CSV, JSON, BMEcat, XML de EPLAN, EDZ, ZIP)
 Passed	Bestanden	Conforme	Aprobado
 Password	Passwort	Mot de passe	Contraseña
+Per piece	Je Stück	Par pièce	Por pieza
 Perpendicular	Senkrecht	Perpendiculaire	Perpendicular
 Phase sequence	Drehfeld	Ordre des phases	Secuencia de fases
 Phases	Phasen	Phases	Fases
@@ -698,6 +728,7 @@ Protective measure	Schutzmaßnahme	Mesure de protection	Medida de protección
 Pump	Pumpe	Pompe	Bomba
 Push button	Taster	Bouton-poussoir	Pulsador
 Push button, switch	Taster, Schalter	Bouton-poussoir, interrupteur	Pulsador, interruptor
+Pyramid	Pyramide	Pyramide	Pirámide
 Quantity	Menge	Quantité	Cantidad
 Quantity unit	Mengeneinheit	Unité de quantité	Unidad de cantidad
 RCD	RCD	DDR	Diferencial
@@ -705,6 +736,7 @@ RCD trip current (mA)	RCD-Auslösestrom (mA)	Courant de déclenchement DDR (mA)	
 RCD trip time (ms)	RCD-Auslösezeit (ms)	Temps de déclenchement DDR (ms)	Tiempo de disparo del diferencial (ms)
 RCD trip time at 5 × IΔn (ms)	RCD-Auslösezeit bei 5 × IΔn (ms)	Temps de déclenchement DDR à 5 × IΔn (ms)	Tiempo de disparo del diferencial a 5 × IΔn (ms)
 Rack	Baugruppenträger	Châssis	Bastidor
+Radius	Radius	Rayon	Radio
 Rail	Schiene	Rail	Carril
 Range	Bereich	Plage	Rango
 Rated current	Bemessungsstrom	Courant assigné	Corriente nominal
@@ -743,6 +775,7 @@ Remove the reference point	Bezugspunkt entfernen	Supprimer le point de référen
 Removed {} history entries and {} files; the database has {} MB instead of {} MB	{} Historieneinträge und {} Dateien entfernt; die Datenbank hat {} MB statt {} MB	{} entrées d'historique et {} fichiers supprimés ; la base de données fait {} Mo au lieu de {} Mo	Se eliminaron {} entradas de historial y {} archivos; la base de datos ocupa {} MB en lugar de {} MB
 Rename the devices whose letters do not fit the scheme	Die Betriebsmittel umbenennen, deren Buchstaben nicht zum Schema passen	Renommer les appareils dont les lettres ne conviennent pas au schéma	Renombrar los dispositivos cuyas letras no encajan con el esquema
 Repair	Instandsetzung	Réparation	Reparación
+Repeat	Wiederholen	Répéter	Repetir
 Report	Bericht	Rapport	Informe
 Report blocks	Auswertungsblöcke	Blocs de rapports	Bloques de informes
 Report data and visual inspection	Protokolldaten und Besichtigung	Données du rapport et examen visuel	Datos del informe e inspección visual
@@ -789,6 +822,7 @@ Scale	Maßstab	Échelle	Escala
 Scale of the drawing: 100 for 1:100	Maßstab der Zeichnung: 100 für 1:100	Échelle du dessin : 100 pour 1:100	Escala del dibujo: 100 para 1:100
 Scenarios	Szenarien	Scénarios	Escenarios
 Schematic	Schaltplan	Schéma	Esquema
+Schematic symbol	Schaltplansymbol	Symbole de schéma	Símbolo de esquema
 Screw	Schraube	Vis	Tornillo
 Search	Suchen	Rechercher	Buscar
 Search parts	Artikel suchen	Rechercher des articles	Buscar artículos
@@ -838,6 +872,7 @@ Smallest illuminance	Kleinste Beleuchtungsstärke	Éclairement minimal	Iluminanc
 Socket outlet	Steckdose	Prise de courant	Toma de corriente
 Socket side	Buchsenseite	Côté douille	Lado hembra
 Solenoid not linked	Magnetspule nicht verknüpft	Bobine non liée	Bobina no vinculada
+Solid	Durchgezogen	Continu	Continuo
 Sort by	Sortieren nach	Trier par	Ordenar por
 Source	Quelle	Source	Origen
 Stairs	Treppen	Escaliers	Escaleras
@@ -850,6 +885,7 @@ Started	Begonnen	Commencé	Iniciado
 Starts the next revision when the change would edit released pages: they are unlocked and the revision keeps what they look like now	Startet die nächste Revision, wenn die Änderung freigegebene Seiten ändern würde: Sie werden entsperrt, und die Revision behält ihren jetzigen Stand	Démarre la révision suivante quand la modification changerait des pages libérées : elles sont déverrouillées et la révision garde leur état actuel	Inicia la revisión siguiente cuando el cambio modificaría páginas liberadas: se desbloquean y la revisión conserva su aspecto actual
 State	Zustand	État	Estado
 Status	Status	État	Estado
+Step	Schrittweite	Pas	Paso
 Step {} of the batch ({}) failed, the batch was taken back: {}	Schritt {} des Stapels ({}) ist fehlgeschlagen, der Stapel wurde zurückgenommen: {}	L'étape {} du lot ({}) a échoué, le lot a été annulé : {}	El paso {} del lote ({}) falló, se revirtió el lote: {}
 Stop	Aus	Arrêt	Paro
 String	String	Chaîne	String
@@ -891,6 +927,7 @@ Test instrument	Messgerät	Appareil de mesure	Instrumento de medida
 Test instruments (IEC 61557)	Messgeräte (IEC 61557)	Appareils de mesure (CEI 61557)	Instrumentos de medida (IEC 61557)
 Tested by	Geprüft von	Vérifié par	Verificado por
 Text	Text	Texte	Texto
+Text size	Textgröße	Taille du texte	Tamaño del texto
 Text to find	Zu suchender Text	Texte à rechercher	Texto a buscar
 Texts	Texte	Textes	Textos
 The PE terminals contact the mounting rail: connected with each other and with those of the other such strips of the board	Die PE-Klemmen kontaktieren die Tragschiene: untereinander und mit denen der anderen solchen Leisten des Verteilers verbunden	Les bornes PE touchent le rail de montage : reliées entre elles et à celles des autres borniers de ce type du tableau	Los bornes PE tocan el carril de montaje: unidos entre sí y con los de las demás regletas así del cuadro
@@ -924,6 +961,7 @@ The template has no parameter {}	Die Vorlage hat keinen Parameter {}	Le modèle 
 There is a connection symbol at this point already	An diesem Punkt gibt es schon ein Verbindungssymbol	Il y a déjà un symbole de liaison à ce point	Ya hay un símbolo de conexión en este punto
 Thermal	Thermik	Thermique	Térmica
 This page sets no cookies, uses no tracking and loads nothing from other servers.	Diese Seite setzt keine Cookies, verwendet kein Tracking und lädt nichts von anderen Servern.	Cette page ne dépose aucun cookie, n'utilise aucun traçage et ne charge rien depuis d'autres serveurs.	Esta página no usa cookies ni seguimiento y no carga nada de otros servidores.
+Through	Durchgang	Traversant	Paso
 Thyristor, triac, transistor	Thyristor, Triac, Transistor	Thyristor, triac, transistor	Tiristor, triac, transistor
 Time	Zeit	Temps	Tiempo
 Title block	Schriftfeld	Cartouche	Cajetín
@@ -987,7 +1025,9 @@ Variant of the macro (default: its first)	Variante des Makros (Standard: seine e
 Variant {}	Variante {}	Variante {}	Variante {}
 Verified	Nachgewiesen	Vérifié	Verificado
 Version	Version	Version	Versión
+Vertical alignment	Vertikale Ausrichtung	Alignement vertical	Alineación vertical
 Viewer	Betrachter	Lecteur	Lector
+Visible	Sichtbar	Visible	Visible
 Visual inspection	Besichtigung	Examen visuel	Inspección visual
 Voltage	Spannung	Tension	Tensión
 Voltage (V)	Spannung (V)	Tension (V)	Tensión (V)

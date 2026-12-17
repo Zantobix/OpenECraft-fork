@@ -28,9 +28,11 @@ Add link	Bağlantı ekle
 Add to favorites	Sık kullanılanlara ekle
 Address	Adres
 Administrator	Yönetici
+Alignment	Hizalama
 Aluminium	Alüminyum
 Ambient temperature	Ortam sıcaklığı
 Angle	Açı
+Appearance	Görünüş
 Apply	Uygula
 Approve	Onayla
 Approvers	Onaylayıcılar
@@ -78,6 +80,7 @@ Catalog	Katalog
 Catalog id	Katalog kimliği
 Category	Kategori
 Category; \" / \" separates its levels, e.g. Motors / Star-delta	Kategori; \" / \" düzeylerini ayırır, ör. Motorlar / Yıldız-üçgen
+Centre	Merkez
 Centre point	Merkez
 Centred	Ortalanmış
 Certificates	Sertifikalar
@@ -158,6 +161,7 @@ DCavg (%)	DCavg (%)
 DWG drawing	DWG çizimi
 DXF drawing	DXF çizimi
 Dark	Koyu
+Dashed	Kesik çizgili
 Data portal	Veri portalı
 Data type	Veri tipi
 Datasheet	Veri sayfası
@@ -211,6 +215,7 @@ Electrical engineering	Elektrik mühendisliği
 Electrical separation	Elektriksel ayırma
 Electro-fluid cross reference	Elektro-akışkan çapraz referansı
 Element	Öğe
+Ellipse	Elips
 Email	E-posta
 Emergency stop	Acil durdurma
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Boş: varsayılan değer. Tesisatın doğrulandığı standart baskısı farklıysa başka değerler girin.
@@ -234,6 +239,7 @@ Favorites	Sık kullanılanlar
 Field wiring	Saha kablolaması
 File	Dosya
 Files	Dosyalar
+Fill	Doldur
 Fill level	Doluluk oranı
 Filter	Filtre
 Filter circuits…	Devreleri filtrele…
@@ -324,6 +330,7 @@ Junction box with terminals three-phase	Üç fazlı klemensli buat
 Key	Anahtar
 Key of the setting, e.g. project.warn_moved or warn_moved	Ayarın anahtarı, ör. project.warn_moved veya warn_moved
 Kind	Tür
+Label	Yazı
 Language	Dil
 Languages	Diller
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	İzin verilen en büyük kamaşma değerlendirmesi (UGR), 10 ila 40; 0: kullanımınki
@@ -351,6 +358,7 @@ Limit (%)	Sınır (%)
 Limit of the glare rating	Kamaşma değerlendirmesinin sınırı
 Limits	Sınırlar
 Line	Çizgi
+Line width	Çizgi kalınlığı
 Linear motor	Lineer motor
 Lines	Çizgiler
 Link	Bağlantı
@@ -514,6 +522,7 @@ Orientation	Yön
 Other	Diğer
 Other aspect	Diğer yön
 Outer diameter	Dış çap
+Outline	Dış hat
 Output	Çıkış
 Output file; without it the content is returned	Çıktı dosyası; verilmezse içerik döndürülür
 Output voltage (V)	Çıkış gerilimi (V)
@@ -634,6 +643,7 @@ RCD trip current (mA)	Kaçak akım rölesi açma akımı (mA)
 RCD trip time (ms)	Kaçak akım rölesi açma süresi (ms)
 RCD trip time at 5 × IΔn (ms)	5 × IΔn'de kaçak akım rölesi açma süresi (ms)
 Rack	Modül rafı
+Radius	Yarıçap
 Rail	Ray
 Range	Aralık
 Rated current	Anma akımı
@@ -761,6 +771,7 @@ Smallest illuminance	En küçük aydınlık şiddeti
 Socket outlet	Priz
 Socket side	Soket tarafı
 Solenoid not linked	Solenoid ilişkilendirilmemiş
+Solid	Düz
 Sort by	Sıralama ölçütü
 Source	Kaynak
 Stairs	Merdivenler
@@ -772,6 +783,7 @@ Start page	Başlangıç sayfası
 Started	Başladı
 State	Durum
 Status	Durum
+Step	Adım
 Step {} of the batch ({}) failed, the batch was taken back: {}	Toplu işin {}. adımı ({}) başarısız oldu, toplu iş geri alındı: {}
 Stop	Dur
 String	Dizi
@@ -811,6 +823,7 @@ Test instrument	Ölçü aleti
 Test instruments (IEC 61557)	Ölçü aletleri (IEC 61557)
 Tested by	Test eden
 Text	Metin
+Text size	Metin boyutu
 Text to find	Aranacak metin
 Texts	Metinler
 The PLC plugin is switched off	PLC eklentisi kapalı
@@ -897,6 +910,7 @@ Variant	Varyant
 Variant of the macro (default: its first)	Makronun varyantı (varsayılan: ilki)
 Version	Sürüm
 Viewer	Görüntüleyici
+Visible	Görünür
 Visual inspection	Gözle muayene
 Voltage	Gerilim
 Voltage (V)	Gerilim (V)

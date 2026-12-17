@@ -192,7 +192,6 @@ Air-termination rod	Fangstang
 Air-termination rod placed on building {}; click for the next one · Esc: stop	Fangstang placeret på bygning {}; klik for den næste · Esc: stop
 Align	Justér
 Aligned	Justeret
-Alignment	Justering
 All	Alle
 All connections take the values of their connection definition points	Alle forbindelser overtager værdierne fra deres forbindelsesdefinitionspunkter
 All devices are numbered already.	Alle enheder er allerede nummereret.
@@ -235,7 +234,6 @@ Another gesture for the same function	En bevægelse mere til samme funktion
 Another variant of an existing macro with this name (e.g. B), chosen when inserting	En anden variant af en eksisterende makro med dette navn (f.eks. B), vælges ved indsættelse
 Answer the open question first, then drop the project again	Besvar først det åbne spørgsmål, og slip derefter projektet igen
 Any project file: its settings, forms, structure, potentials and pages start the new project	Enhver projektfil: dens indstillinger, formularer, struktur, potentialer og sider danner udgangspunkt for det nye projekt
-Appearance	Udseende
 Applies to all wires of this connection; automatic numbering keeps manual numbers	Gælder for alle ledninger i denne forbindelse; automatisk nummerering bevarer manuelle numre
 Applies to report pages, the PDF and the print export.	Gælder for rapportsider, PDF-filen og udskriftseksporten.
 Apply conditions	Anvend betingelser
@@ -397,7 +395,6 @@ Cancel / select tool / clear selection	Annuller / vælg værktøj / ryd markerin
 Card	Kort
 Cards without station: {}	Kort uden station: {}
 Cell temperatures of the strings	Celletemperaturer for strengene
-Centre	Midte
 Chain: outgoing points to the next page, incoming points to the previous one	Kæde: udgående punkter til næste side, indgående til forrige
 Change project properties of the selected projects	Ændr projektegenskaber for de valgte projekter
 Change request	Ændringsanmodning
@@ -694,7 +691,6 @@ DXF import failed: {}	DXF-importen mislykkedes: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF importeret som side {}: {} tegneelementer, {} tekster
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF importeret som side {}: {} tegneelementer, {} tekster (ikke importeret: {})
 Dash-dot	Streg-punkt
-Dashed	Stiplet
 Day	Dag
 Daylight	Dagslys
 Daylight at the moment	Dagslys på tidspunktet
@@ -947,7 +943,6 @@ Electrical devices	Elektriske enheder
 Electrical devices that actuate or monitor a fluid device (solenoid coils, position and pressure switches); both schematics show cross references to each other.	Elektriske enheder, der aktiverer eller overvåger en fluidenhed (magnetspoler, positions- og trykafbrydere); begge diagrammer viser krydsreferencer til hinanden.
 Electro-fluid	Elektro-fluid
 Elements	Elementer
-Ellipse	Ellipse
 Embed as document page	Indlejr som dokumentside
 Embeds a file (PDF, Word, Excel, image …) as a page	Integrerer en fil (PDF, Word, Excel, billede …) som en side
 Embeds the file in the project (replaces the current one)	Integrerer filen i projektet (erstatter den aktuelle)
@@ -1042,7 +1037,6 @@ File {}	Fil {}
 File › Start on every start: recent projects, the demo and example projects and the projects of the project server	Filer › Start ved hver start: seneste projekter, demo- og eksempelprojekterne og projektserverens projekter
 File › Start: new, recent, demo and example projects and the tutorial	Filer › Start: nye, seneste, demo- og eksempelprojekter og selvstudiet
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Filer fra andre systemer (CSV, JSON, KiCad, FreeCAD)
-Fill	Udfyld
 Filled	Udfyldt
 Filter connections…	Filtrer forbindelser…
 Filter…	Filtrer…
@@ -1395,7 +1389,6 @@ KiCad board imported as device {} on page {}: {} connection points	KiCad-printko
 KiCad import failed: {}	KiCad-importen mislykkedes: {}
 KiCad netlist	KiCad-netliste
 LM Studio (on this computer)	LM Studio (på denne computer)
-Label	Etiket
 Label (grey)	Etiket (grå)
 Label field	Etiketfelt
 Labeling scheme	Mærkningsskema
@@ -1458,7 +1451,6 @@ Like two fingers	Som to fingre
 Limits in effect	Gældende grænser
 Line to PE at the supply point; 0 = from the highest short-circuit current	Fase mod PE ved forsyningspunktet; 0 = fra den højeste kortslutningsstrøm
 Line up on the rail	Stil op på skinnen
-Line width	Linjebredde
 Line-up	Sammenbygning
 Line-up and cable passages	Sammenbygning og kabelgennemføringer
 Linked data	Tilknyttede data
@@ -1937,7 +1929,6 @@ Outer walls	Ydervægge
 Outgoing point	Udgående punkt
 Outlets	Stikkontakter
 Outlets, switches, heating	Udtag, afbrydere, varme
-Outline	Omrids
 Outlines	Omrids
 Output bytes	Udgangsbytes
 Output failed: {}	Udskrivningen mislykkedes: {}
@@ -2206,7 +2197,6 @@ Puts the smallest regular field of this luminaire that reaches the required illu
 Quick guide	Hurtigvejledning
 Quit	Afslut
 R/X of the supply	Forsyningens R/X
-Radius	Radius
 Rail raised on standoffs above the plate (devices on it move up)	Skinne hævet på afstandsstykker over pladen (enheder på den flytter med op)
 Rails, ducts and busbars shorter than this are hard to cut	Skinner, kanaler og samleskinner, der er kortere end dette, er svære at afkorte
 Raised	Hævet
@@ -2688,7 +2678,6 @@ Smallest cross-section of control circuits	Mindste tværsnit for styrekredse
 Smallest cross-section of power circuits	Mindste tværsnit for kraftkredse
 Smallest room	Mindste rum
 Socket outlets, data and antenna outlets	Stikkontakter, data- og antennestik
-Solid	Fuldt optrukket
 Some of your changes were not taken by the project server. Your version stays in the Project server pane, also after discarding.	Nogle af dine ændringer blev ikke overtaget af projektserveren. Din version bliver i ruden Projektserver, også efter kassering.
 Some wires have no length: place their devices in the panel layout or set the field length.	Nogle ledninger har ingen længde: Placer deres enheder i tavlelayoutet, eller angiv feltlængden.
 Someone at a place who looks one way: the glare of the luminaires is rated there, and no longer at assumed seats	En person på et sted, der ser i én retning: armaturernes blænding vurderes der og ikke længere på antagne siddepladser
@@ -2730,7 +2719,6 @@ Stations and racks	Stationer og racks
 Stations for CPUs and bus couplers, bus systems, slots, start addresses, point addresses, IP addresses and a line topology	Stationer for CPU'er og buskoblere, bussystemer, slots, startadresser, punktadresser, IP-adresser og en linjetopologi
 Stations, modules, addresses, subnets and tag comments from a PLC tool	Stationer, moduler, adresser, undernet og variabelkommentarer fra et PLC-værktøj
 Stations, racks, modules, bus systems, AutomationML exchange with PLC tools	Stationer, racks, moduler, bussystemer, AutomationML-udveksling med PLC-værktøjer
-Step	Trin
 Still reported	Rapporteres stadig
 Stock length	Lagerlængde
 Stop placing for this device	Stop placering for denne enhed
@@ -2844,7 +2832,6 @@ Test connection	Test forbindelse
 Test joints	Målesamlinger
 Text contrast	Tekstkontrast
 Text offset	Tekstforskydning
-Text size	Tekststørrelse
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal giver kun mulighed for at søge efter og læse artikler: åbn dataportalvinduet for at tilføje dets artikler.
 The Insert center finds symbols, macros, devices and unplaced functions; favorites and recently used ones come first.	Indsætningscentret finder symboler, makroer, enheder og ikke-placerede funktioner; favoritter og senest brugte kommer først.
 The PLC runs: {} cycles of {} ms	PLC'en kører: {} cyklusser på {} ms
@@ -3218,7 +3205,6 @@ View back	Forrige visning
 View buttons	Visningsknapper
 View forward	Næste visning
 View {}	Visning {}
-Visible	Synlig
 Voltage (line to line)	Spænding (mellem faser)
 Voltage at maximum power	Spænding ved maksimal effekt
 Voltage drop: {} V ({} %)	Spændingsfald: {} V ({} %)

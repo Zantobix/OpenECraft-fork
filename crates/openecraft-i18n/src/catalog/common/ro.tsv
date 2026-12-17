@@ -28,9 +28,11 @@ Add link	Adaugă link
 Add to favorites	Adăugare la favorite
 Address	Adresă
 Administrator	Administrator
+Alignment	Aliniere
 Aluminium	Aluminiu
 Ambient temperature	Temperatură ambiantă
 Angle	Unghi
+Appearance	Aspect
 Apply	Aplicare
 Approve	Avizare
 Approvers	Avizatori
@@ -78,6 +80,7 @@ Catalog	Catalog
 Catalog id	ID catalog
 Category	Categorie
 Category; \" / \" separates its levels, e.g. Motors / Star-delta	Categorie; \" / \" îi separă nivelurile, de ex. Motoare / Stea-triunghi
+Centre	Centru
 Centre point	Centru
 Centred	Centrat
 Certificates	Certificate
@@ -158,6 +161,7 @@ DCavg (%)	DCavg (%)
 DWG drawing	Desen DWG
 DXF drawing	Desen DXF
 Dark	Întunecat
+Dashed	Întrerupt
 Data portal	Portal de date
 Data type	Tip de date
 Datasheet	Fișă tehnică
@@ -211,6 +215,7 @@ Electrical engineering	Electrotehnică
 Electrical separation	Separare electrică
 Electro-fluid cross reference	Referințe încrucișate electro-fluid
 Element	Element
+Ellipse	Elipsă
 Email	E-mail
 Emergency stop	Oprire de urgență
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Gol: valoarea implicită. Setați alte valori unde ediția standardului după care se verifică instalația diferă.
@@ -234,6 +239,7 @@ Favorites	Favorite
 Field wiring	Cablare de câmp
 File	Fișier
 Files	Fișiere
+Fill	Completare
 Fill level	Grad de umplere
 Filter	Filtru
 Filter circuits…	Filtrează circuitele…
@@ -324,6 +330,7 @@ Junction box with terminals three-phase	Doză de derivație cu cleme trifazată
 Key	Cheie
 Key of the setting, e.g. project.warn_moved or warn_moved	Cheia setării, de ex. project.warn_moved sau warn_moved
 Kind	Tip
+Label	Etichetă
 Language	Limbă
 Languages	Limbi
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Cel mai mare indice de orbire (UGR) admis, de la 10 la 40; 0: cel al utilizării
@@ -351,6 +358,7 @@ Limit (%)	Limită (%)
 Limit of the glare rating	Limita indicelui de orbire
 Limits	Limite
 Line	Linie
+Line width	Grosime linie
 Linear motor	Motor liniar
 Lines	Linii
 Link	Legătură
@@ -514,6 +522,7 @@ Orientation	Orientare
 Other	Altele
 Other aspect	Alt aspect
 Outer diameter	Diametru exterior
+Outline	Contur
 Output	Ieșire
 Output file; without it the content is returned	Fișier de ieșire; fără el, conținutul este returnat
 Output voltage (V)	Tensiune de ieșire (V)
@@ -634,6 +643,7 @@ RCD trip current (mA)	Curent de declanșare DDR (mA)
 RCD trip time (ms)	Timp de declanșare DDR (ms)
 RCD trip time at 5 × IΔn (ms)	Timp de declanșare DDR la 5 × IΔn (ms)
 Rack	Rack
+Radius	Rază
 Rail	Șină
 Range	Domeniu
 Rated current	Curent nominal
@@ -761,6 +771,7 @@ Smallest illuminance	Cea mai mică iluminare
 Socket outlet	Priză
 Socket side	Partea mufei
 Solenoid not linked	Bobină nelegată
+Solid	Continuu
 Sort by	Sortare după
 Source	Sursă
 Stairs	Scări
@@ -772,6 +783,7 @@ Start page	Pagina de start
 Started	Început
 State	Stare
 Status	Stare
+Step	Pas
 Step {} of the batch ({}) failed, the batch was taken back: {}	Pasul {} al lotului ({}) a eșuat, lotul a fost anulat: {}
 Stop	Oprire
 String	Șir
@@ -811,6 +823,7 @@ Test instrument	Aparat de măsură
 Test instruments (IEC 61557)	Aparate de măsură (IEC 61557)
 Tested by	Verificat de
 Text	Text
+Text size	Dimensiune text
 Text to find	Text de căutat
 Texts	Texte
 The PLC plugin is switched off	Pluginul PLC este dezactivat
@@ -897,6 +910,7 @@ Variant	Variantă
 Variant of the macro (default: its first)	Varianta macro-ului (implicit: prima)
 Version	Versiune
 Viewer	Vizualizator
+Visible	Vizibil
 Visual inspection	Examinare vizuală
 Voltage	Tensiune
 Voltage (V)	Tensiune (V)

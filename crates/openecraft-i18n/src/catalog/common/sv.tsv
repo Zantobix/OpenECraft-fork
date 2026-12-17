@@ -28,9 +28,11 @@ Add link	Lägg till länk
 Add to favorites	Lägg till i favoriter
 Address	Adress
 Administrator	Administratör
+Alignment	Justering
 Aluminium	Aluminium
 Ambient temperature	Omgivningstemperatur
 Angle	Vinkel
+Appearance	Utseende
 Apply	Verkställ
 Approve	Godkänn
 Approvers	Godkännare
@@ -78,6 +80,7 @@ Catalog	Katalog
 Catalog id	Katalog-ID
 Category	Kategori
 Category; \" / \" separates its levels, e.g. Motors / Star-delta	Kategori; \" / \" skiljer dess nivåer åt, t.ex. Motorer / Stjärna-triangel
+Centre	Mitten
 Centre point	Centrum
 Centred	Centrerad
 Certificates	Certifikat
@@ -158,6 +161,7 @@ DCavg (%)	DCavg (%)
 DWG drawing	DWG-ritning
 DXF drawing	DXF-ritning
 Dark	Mörkt
+Dashed	Streckad
 Data portal	Dataportal
 Data type	Datatyp
 Datasheet	Datablad
@@ -211,6 +215,7 @@ Electrical engineering	Elektroteknik
 Electrical separation	Elektrisk separation
 Electro-fluid cross reference	Elektro-fluid-korsreferens
 Element	Element
+Ellipse	Ellips
 Email	E-post
 Emergency stop	Nödstopp
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Tom: standardvärdet. Ange andra värden där utgåvan av standarden som installationen kontrolleras mot avviker.
@@ -234,6 +239,7 @@ Favorites	Favoriter
 Field wiring	Fältkablage
 File	Arkiv
 Files	Filer
+Fill	Fyll
 Fill level	Fyllnadsgrad
 Filter	Filter
 Filter circuits…	Filtrera kretsar…
@@ -324,6 +330,7 @@ Junction box with terminals three-phase	Kopplingsdosa med plintar trefas
 Key	Nyckel
 Key of the setting, e.g. project.warn_moved or warn_moved	Inställningens nyckel, t.ex. project.warn_moved eller warn_moved
 Kind	Typ
+Label	Etikett
 Language	Språk
 Languages	Språk
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Största tillåtna bländningsvärdering (UGR), 10 till 40; 0: den för användningen
@@ -351,6 +358,7 @@ Limit (%)	Gräns (%)
 Limit of the glare rating	Gränsvärde för bländningsvärderingen
 Limits	Gränsvärden
 Line	Linje
+Line width	Linjebredd
 Linear motor	Linjärmotor
 Lines	Linjer
 Link	Länk
@@ -514,6 +522,7 @@ Orientation	Orientering
 Other	Övrigt
 Other aspect	Annan aspekt
 Outer diameter	Ytterdiameter
+Outline	Kontur
 Output	Utgång
 Output file; without it the content is returned	Utdatafil; utan den returneras innehållet
 Output voltage (V)	Utspänning (V)
@@ -634,6 +643,7 @@ RCD trip current (mA)	Jordfelsbrytarens utlösningsström (mA)
 RCD trip time (ms)	Jordfelsbrytarens utlösningstid (ms)
 RCD trip time at 5 × IΔn (ms)	Jordfelsbrytarens utlösningstid vid 5 × IΔn (ms)
 Rack	Rack
+Radius	Radie
 Rail	Skena
 Range	Område
 Rated current	Märkström
@@ -761,6 +771,7 @@ Smallest illuminance	Minsta belysningsstyrka
 Socket outlet	Vägguttag
 Socket side	Hylssida
 Solenoid not linked	Magnetspole inte länkad
+Solid	Heldragen
 Sort by	Sortera efter
 Source	Källa
 Stairs	Trappor
@@ -772,6 +783,7 @@ Start page	Startsida
 Started	Påbörjad
 State	Tillstånd
 Status	Status
+Step	Steg
 Step {} of the batch ({}) failed, the batch was taken back: {}	Steg {} i batchen ({}) misslyckades, batchen togs tillbaka: {}
 Stop	Stopp
 String	Sträng
@@ -811,6 +823,7 @@ Test instrument	Mätinstrument
 Test instruments (IEC 61557)	Mätinstrument (IEC 61557)
 Tested by	Provad av
 Text	Text
+Text size	Textstorlek
 Text to find	Text att söka efter
 Texts	Texter
 The PLC plugin is switched off	PLC-pluginet är avstängt
@@ -897,6 +910,7 @@ Variant	Variant
 Variant of the macro (default: its first)	Makrots variant (standard: den första)
 Version	Version
 Viewer	Visare
+Visible	Synligt
 Visual inspection	Okulär besiktning
 Voltage	Spänning
 Voltage (V)	Spänning (V)

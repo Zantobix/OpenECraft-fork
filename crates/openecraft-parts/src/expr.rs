@@ -309,6 +309,19 @@ const NOT: [&str; 3] = ["not", "nicht", "non"];
 const YES: [&str; 8] = ["yes", "ja", "true", "wahr", "oui", "vrai", "sí", "si"];
 const NO: [&str; 6] = ["no", "nein", "false", "falsch", "faux", "nada"];
 
+/// Text `text` as yes or no: the words of [`YES`] and [`NO`] in any case, `1` and `0`;
+/// `None`: neither.
+pub fn truth(text: &str) -> Option<bool> {
+    let t = text.trim().to_lowercase();
+    if t == "1" || YES.contains(&t.as_str()) {
+        Some(true)
+    } else if t == "0" || NO.contains(&t.as_str()) {
+        Some(false)
+    } else {
+        None
+    }
+}
+
 struct Parser {
     toks: Vec<(Tok, usize)>,
     i: usize,

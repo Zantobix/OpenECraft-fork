@@ -192,7 +192,6 @@ Air-termination rod	Iglica odgromowa
 Air-termination rod placed on building {}; click for the next one · Esc: stop	Iglica odgromowa umieszczona na budynku {}; kliknij dla następnej · Esc: zakończ
 Align	Wyrównaj
 Aligned	Wyrównany
-Alignment	Wyrównanie
 All	Wszystkie
 All connections take the values of their connection definition points	Wszystkie połączenia przejmują wartości swoich punktów definicji połączenia
 All devices are numbered already.	Wszystkie urządzenia są już ponumerowane.
@@ -235,7 +234,6 @@ Another gesture for the same function	Kolejny gest dla tej samej funkcji
 Another variant of an existing macro with this name (e.g. B), chosen when inserting	Kolejny wariant istniejącego makra o tej nazwie (np. B), do wyboru podczas wstawiania
 Answer the open question first, then drop the project again	Najpierw odpowiedz na otwarte pytanie, a następnie ponownie upuść projekt
 Any project file: its settings, forms, structure, potentials and pages start the new project	Dowolny plik projektu: jego ustawienia, formularze, struktura, potencjały i strony stanowią początek nowego projektu
-Appearance	Wygląd
 Applies to all wires of this connection; automatic numbering keeps manual numbers	Dotyczy wszystkich przewodów tego połączenia; automatyczna numeracja zachowuje numery ręczne
 Applies to report pages, the PDF and the print export.	Dotyczy stron raportów, pliku PDF i eksportu do druku.
 Apply conditions	Zastosuj warunki
@@ -397,7 +395,6 @@ Cancel / select tool / clear selection	Anuluj / wybierz narzędzie / wyczyść z
 Card	Karta
 Cards without station: {}	Karty bez stacji: {}
 Cell temperatures of the strings	Temperatury ogniw łańcuchów
-Centre	Środek
 Chain: outgoing points to the next page, incoming points to the previous one	Łańcuch: punkty wychodzące do następnej strony, wchodzące do poprzedniej
 Change project properties of the selected projects	Zmień właściwości projektu zaznaczonych projektów
 Change request	Wniosek o zmianę
@@ -694,7 +691,6 @@ DXF import failed: {}	Import DXF nie powiódł się: {}
 DXF imported as page {}: {} drawing elements, {} texts	Zaimportowano DXF jako stronę {}: elementy rysunku: {}, teksty: {}
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	Zaimportowano DXF jako stronę {}: elementy rysunku: {}, teksty: {} (nie zaimportowano: {})
 Dash-dot	Kreska-kropka
-Dashed	Kreskowana
 Day	Dzień
 Daylight	Światło dzienne
 Daylight at the moment	Światło dzienne w danym momencie
@@ -947,7 +943,6 @@ Electrical devices	Urządzenia elektryczne
 Electrical devices that actuate or monitor a fluid device (solenoid coils, position and pressure switches); both schematics show cross references to each other.	Urządzenia elektryczne, które uruchamiają lub monitorują urządzenie płynowe (cewki elektromagnetyczne, łączniki pozycyjne i presostaty); oba schematy pokazują wzajemne odsyłacze.
 Electro-fluid	Elektryczno-płynowe
 Elements	Elementy
-Ellipse	Elipsa
 Embed as document page	Osadź jako stronę dokumentu
 Embeds a file (PDF, Word, Excel, image …) as a page	Osadza plik (PDF, Word, Excel, obraz …) jako stronę
 Embeds the file in the project (replaces the current one)	Osadza plik w projekcie (zastępuje bieżący)
@@ -1042,7 +1037,6 @@ File {}	Plik {}
 File › Start on every start: recent projects, the demo and example projects and the projects of the project server	Plik › Początek przy każdym uruchomieniu: ostatnie projekty, projekty demonstracyjne i przykładowe oraz projekty serwera projektów
 File › Start: new, recent, demo and example projects and the tutorial	Plik › Początek: projekty nowe, ostatnie, demonstracyjne i przykładowe oraz samouczek
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Pliki innych systemów (CSV, JSON, KiCad, FreeCAD)
-Fill	Wypełnij
 Filled	Wypełniony
 Filter connections…	Filtruj połączenia…
 Filter…	Filtr…
@@ -1396,7 +1390,6 @@ KiCad board imported as device {} on page {}: {} connection points	Zaimportowano
 KiCad import failed: {}	Import KiCad nie powiódł się: {}
 KiCad netlist	Lista połączeń KiCad
 LM Studio (on this computer)	LM Studio (na tym komputerze)
-Label	Etykieta
 Label (grey)	Etykieta (szara)
 Label field	Pole etykiety
 Labeling scheme	Schemat oznaczania
@@ -1459,7 +1452,6 @@ Like two fingers	Jak dwa palce
 Limits in effect	Obowiązujące wartości graniczne
 Line to PE at the supply point; 0 = from the highest short-circuit current	Faza–PE w punkcie zasilania; 0 = z największego prądu zwarciowego
 Line up on the rail	Ustaw w rzędzie na szynie
-Line width	Grubość linii
 Line-up	Szeregowanie
 Line-up and cable passages	Szeregowanie i przepusty kablowe
 Linked data	Powiązane dane
@@ -1938,7 +1930,6 @@ Outer walls	Ściany zewnętrzne
 Outgoing point	Punkt wychodzący
 Outlets	Gniazda
 Outlets, switches, heating	Gniazda, łączniki, ogrzewanie
-Outline	Obrys
 Outlines	Obrysy
 Output bytes	Bajty wyjściowe
 Output failed: {}	Wyprowadzanie nie powiodło się: {}
@@ -2207,7 +2198,6 @@ Puts the smallest regular field of this luminaire that reaches the required illu
 Quick guide	Krótki przewodnik
 Quit	Zakończ
 R/X of the supply	R/X zasilania
-Radius	Promień
 Rail raised on standoffs above the plate (devices on it move up)	Szyna podniesiona na dystansach nad płytą (urządzenia na niej przesuwają się w górę)
 Rails, ducts and busbars shorter than this are hard to cut	Szyny, kanały i szyny zbiorcze krótsze niż ta wartość trudno przyciąć
 Raised	Podniesiona
@@ -2689,7 +2679,6 @@ Smallest cross-section of control circuits	Najmniejszy przekrój obwodów sterow
 Smallest cross-section of power circuits	Najmniejszy przekrój obwodów mocy
 Smallest room	Najmniejsze pomieszczenie
 Socket outlets, data and antenna outlets	Gniazda wtyczkowe, gniazda danych i antenowe
-Solid	Ciągła
 Some of your changes were not taken by the project server. Your version stays in the Project server pane, also after discarding.	Serwer projektów nie przyjął części Twoich zmian. Twoja wersja pozostaje w panelu Serwer projektów, także po odrzuceniu.
 Some wires have no length: place their devices in the panel layout or set the field length.	Niektóre przewody nie mają długości: umieść ich urządzenia w zabudowie szafy lub ustaw długość pola.
 Someone at a place who looks one way: the glare of the luminaires is rated there, and no longer at assumed seats	Osoba w danym miejscu, która patrzy w jedną stronę: olśnienie od opraw jest oceniane tam, a nie już na przyjętych miejscach siedzących
@@ -2731,7 +2720,6 @@ Stations and racks	Stacje i kasety
 Stations for CPUs and bus couplers, bus systems, slots, start addresses, point addresses, IP addresses and a line topology	Stacje dla CPU i sprzęgieł magistrali, systemy magistral, gniazda, adresy początkowe, adresy punktów, adresy IP i topologia liniowa
 Stations, modules, addresses, subnets and tag comments from a PLC tool	Stacje, moduły, adresy, podsieci i komentarze zmiennych z narzędzia PLC
 Stations, racks, modules, bus systems, AutomationML exchange with PLC tools	Stacje, kasety, moduły, systemy magistral, wymiana AutomationML z narzędziami PLC
-Step	Krok
 Still reported	Nadal zgłaszany
 Stock length	Długość handlowa
 Stop placing for this device	Zakończ umieszczanie dla tego urządzenia
@@ -2845,7 +2833,6 @@ Test connection	Testuj połączenie
 Test joints	Złącza kontrolne
 Text contrast	Kontrast tekstu
 Text offset	Przesunięcie tekstu
-Text size	Rozmiar tekstu
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal umożliwia tylko wyszukiwanie i odczyt artykułów: otwórz okno portalu danych, aby dodać jego artykuły.
 The Insert center finds symbols, macros, devices and unplaced functions; favorites and recently used ones come first.	Centrum wstawiania znajduje symbole, makra, urządzenia i nieumieszczone funkcje; ulubione i ostatnio używane są na początku.
 The PLC runs: {} cycles of {} ms	PLC pracuje: liczba cykli {}, czas cyklu {} ms
@@ -3220,7 +3207,6 @@ View back	Poprzedni widok
 View buttons	Przyciski widoku
 View forward	Następny widok
 View {}	Widok {}
-Visible	Widoczna
 Voltage (line to line)	Napięcie (międzyfazowe)
 Voltage at maximum power	Napięcie przy mocy maksymalnej
 Voltage drop: {} V ({} %)	Spadek napięcia: {} V ({} %)

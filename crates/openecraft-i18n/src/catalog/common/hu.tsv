@@ -29,9 +29,11 @@ Add link	Hivatkozás hozzáadása
 Add to favorites	Hozzáadás a kedvencekhez
 Address	Cím
 Administrator	Rendszergazda
+Alignment	Igazítás
 Aluminium	Alumínium
 Ambient temperature	Környezeti hőmérséklet
 Angle	Szög
+Appearance	Megjelenés
 Apply	Alkalmaz
 Approve	Jóváhagyás
 Approvers	Jóváhagyók
@@ -79,6 +81,7 @@ Catalog	Katalógus
 Catalog id	Katalógusazonosító
 Category	Kategória
 Category; \" / \" separates its levels, e.g. Motors / Star-delta	Kategória; a \" / \" választja el a szintjeit, pl. Motorok / Csillag-delta
+Centre	Közép
 Centre point	Középpont
 Centred	Középre igazítva
 Certificates	Tanúsítványok
@@ -159,6 +162,7 @@ DCavg (%)	DCavg (%)
 DWG drawing	DWG-rajz
 DXF drawing	DXF-rajz
 Dark	Sötét
+Dashed	Szaggatott
 Data portal	Adatportál
 Data type	Adattípus
 Datasheet	Adatlap
@@ -213,6 +217,7 @@ Electrical engineering	Villamosmérnöki terület
 Electrical separation	Villamos elválasztás
 Electro-fluid cross reference	Elektro-fluid kereszthivatkozások
 Element	Elem
+Ellipse	Ellipszis
 Email	E-mail
 Emergency stop	Vészleállítás
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Üres: az alapértelmezés. Adjon meg más értékeket, ahol a szabványnak az a kiadása, amely szerint a létesítményt ellenőrzik, eltér.
@@ -236,6 +241,7 @@ Favorites	Kedvencek
 Field wiring	Terepi huzalozás
 File	Fájl
 Files	Fájlok
+Fill	Kitöltés
 Fill level	Töltöttség
 Filter	Szűrő
 Filter circuits…	Áramkörök szűrése…
@@ -326,6 +332,7 @@ Junction box with terminals three-phase	Háromfázisú kötődoboz kapcsokkal
 Key	Kulcs
 Key of the setting, e.g. project.warn_moved or warn_moved	A beállítás kulcsa, pl. project.warn_moved vagy warn_moved
 Kind	Fajta
+Label	Felirat
 Language	Nyelv
 Languages	Nyelvek
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Legnagyobb megengedett káprázási érték (UGR), 10–40; 0: a használaté
@@ -353,6 +360,7 @@ Limit (%)	Határérték (%)
 Limit of the glare rating	A káprázási érték határa
 Limits	Határértékek
 Line	Vonal
+Line width	Vonalvastagság
 Linear motor	Lineáris motor
 Lines	Vonalak
 Link	Hivatkozás
@@ -516,6 +524,7 @@ Orientation	Tájolás
 Other	Egyéb
 Other aspect	Egyéb aspektus
 Outer diameter	Külső átmérő
+Outline	Körvonal
 Output	Kimenet
 Output file; without it the content is returned	Kimeneti fájl; nélküle a tartalom visszaadásra kerül
 Output voltage (V)	Kimeneti feszültség (V)
@@ -636,6 +645,7 @@ RCD trip current (mA)	Áram-védőkapcsoló kioldóárama (mA)
 RCD trip time (ms)	Áram-védőkapcsoló kioldási ideje (ms)
 RCD trip time at 5 × IΔn (ms)	Áram-védőkapcsoló kioldási ideje 5 × IΔn-nél (ms)
 Rack	Modultartó
+Radius	Sugár
 Rail	Sín
 Range	Tartomány
 Rated current	Névleges áram
@@ -764,6 +774,7 @@ Smallest illuminance	Legkisebb megvilágítás
 Socket outlet	Csatlakozóaljzat
 Socket side	Hüvelyoldal
 Solenoid not linked	A mágnestekercs nincs kapcsolva
+Solid	Folytonos
 Sort by	Rendezés
 Source	Forrás
 Stairs	Lépcsők
@@ -775,6 +786,7 @@ Start page	Kezdőlap
 Started	Elkezdve
 State	Állapot
 Status	Állapot
+Step	Lépésköz
 Step {} of the batch ({}) failed, the batch was taken back: {}	A köteg {}. lépése ({}) sikertelen, a köteg vissza lett vonva: {}
 Stop	Leállítás
 String	String
@@ -814,6 +826,7 @@ Test instrument	Mérőműszer
 Test instruments (IEC 61557)	Mérőműszerek (IEC 61557)
 Tested by	Vizsgálta
 Text	Szöveg
+Text size	Szövegméret
 Text to find	Keresendő szöveg
 Texts	Szövegek
 The PLC plugin is switched off	A PLC-bővítmény ki van kapcsolva
@@ -900,6 +913,7 @@ Variant	Változat
 Variant of the macro (default: its first)	A makró változata (alapértelmezés: az első)
 Version	Verzió
 Viewer	Megtekintő
+Visible	Látható
 Visual inspection	Szemrevételezés
 Voltage	Feszültség
 Voltage (V)	Feszültség (V)

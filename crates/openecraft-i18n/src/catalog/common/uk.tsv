@@ -28,9 +28,11 @@ Add link	Додати посилання
 Add to favorites	Додати до вибраного
 Address	Адреса
 Administrator	Адміністратор
+Alignment	Вирівнювання
 Aluminium	Алюміній
 Ambient temperature	Температура навколишнього середовища
 Angle	Кут
+Appearance	Вигляд інтерфейсу
 Apply	Застосувати
 Approve	Погодити
 Approvers	Погоджувачі
@@ -78,6 +80,7 @@ Catalog	Каталог
 Catalog id	Ідентифікатор каталогу
 Category	Категорія
 Category; \" / \" separates its levels, e.g. Motors / Star-delta	Категорія; \" / \" розділяє її рівні, напр. Двигуни / Зірка-трикутник
+Centre	Центр
 Centre point	Центр
 Centred	По центру
 Certificates	Сертифікати
@@ -158,6 +161,7 @@ DCavg (%)	DCavg (%)
 DWG drawing	Креслення DWG
 DXF drawing	Креслення DXF
 Dark	Темна
+Dashed	Штрихова
 Data portal	Портал даних
 Data type	Тип даних
 Datasheet	Технічний паспорт
@@ -211,6 +215,7 @@ Electrical engineering	Електротехніка
 Electrical separation	Електричне розділення
 Electro-fluid cross reference	Електро-гідропневматичні перехресні посилання
 Element	Елемент
+Ellipse	Еліпс
 Email	Ел. пошта
 Emergency stop	Аварійна зупинка
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Порожньо: типове значення. Задайте інші значення там, де видання стандарту, за яким перевіряють установку, відрізняється.
@@ -234,6 +239,7 @@ Favorites	Вибране
 Field wiring	Польовий монтаж
 File	Файл
 Files	Файли
+Fill	Заповнити
 Fill level	Ступінь заповнення
 Filter	Фільтр
 Filter circuits…	Фільтр кіл…
@@ -324,6 +330,7 @@ Junction box with terminals three-phase	Відгалужувальна коро�
 Key	Ключ
 Key of the setting, e.g. project.warn_moved or warn_moved	Ключ налаштування, наприклад project.warn_moved або warn_moved
 Kind	Вид
+Label	Мітка
 Language	Мова
 Languages	Мови
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Найбільша допустима оцінка засліплення (UGR), від 10 до 40; 0: значення призначення
@@ -351,6 +358,7 @@ Limit (%)	Межа (%)
 Limit of the glare rating	Межа оцінки засліплення
 Limits	Граничні значення
 Line	Лінія
+Line width	Товщина лінії
 Linear motor	Лінійний двигун
 Lines	Лінії
 Link	Зв’язок
@@ -514,6 +522,7 @@ Orientation	Орієнтація
 Other	Інше
 Other aspect	Інший аспект
 Outer diameter	Зовнішній діаметр
+Outline	Контур
 Output	Вихід
 Output file; without it the content is returned	Вихідний файл; без нього повертається вміст
 Output voltage (V)	Вихідна напруга (В)
@@ -634,6 +643,7 @@ RCD trip current (mA)	Струм спрацювання ПЗВ (мА)
 RCD trip time (ms)	Час спрацювання ПЗВ (мс)
 RCD trip time at 5 × IΔn (ms)	Час спрацювання ПЗВ при 5 × IΔn (мс)
 Rack	Монтажний каркас
+Radius	Радіус
 Rail	Рейка
 Range	Діапазон
 Rated current	Номінальний струм
@@ -761,6 +771,7 @@ Smallest illuminance	Найменша освітленість
 Socket outlet	Штепсельна розетка
 Socket side	Сторона гнізд
 Solenoid not linked	Котушку не пов’язано
+Solid	Суцільна
 Sort by	Сортувати за
 Source	Джерело
 Stairs	Сходи
@@ -772,6 +783,7 @@ Start page	Початкова сторінка
 Started	Розпочато
 State	Стан
 Status	Стан
+Step	Крок
 Step {} of the batch ({}) failed, the batch was taken back: {}	Крок {} пакета ({}) не виконано, пакет скасовано: {}
 Stop	Стоп
 String	Ланцюжок
@@ -811,6 +823,7 @@ Test instrument	Вимірювальний прилад
 Test instruments (IEC 61557)	Вимірювальні прилади (IEC 61557)
 Tested by	Перевірив
 Text	Текст
+Text size	Розмір тексту
 Text to find	Текст для пошуку
 Texts	Тексти
 The PLC plugin is switched off	Плагін ПЛК вимкнено
@@ -897,6 +910,7 @@ Variant	Варіант
 Variant of the macro (default: its first)	Варіант макросу (за замовчуванням: перший)
 Version	Версія
 Viewer	Переглядач
+Visible	Видимий
 Visual inspection	Візуальний огляд
 Voltage	Напруга
 Voltage (V)	Напруга (V)

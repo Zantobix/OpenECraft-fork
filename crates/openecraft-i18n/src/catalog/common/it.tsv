@@ -28,9 +28,11 @@ Add link	Aggiungi link
 Add to favorites	Aggiungi ai preferiti
 Address	Indirizzo
 Administrator	Amministratore
+Alignment	Allineamento
 Aluminium	Alluminio
 Ambient temperature	Temperatura ambiente
 Angle	Angolo
+Appearance	Aspetto
 Apply	Applica
 Approve	Approva
 Approvers	Approvatori
@@ -78,6 +80,7 @@ Catalog	Catalogo
 Catalog id	ID catalogo
 Category	Categoria
 Category; \" / \" separates its levels, e.g. Motors / Star-delta	Categoria; \" / \" separa i suoi livelli, ad es. Motori / Stella-triangolo
+Centre	Centro
 Centre point	Centro
 Centred	Centrato
 Certificates	Certificati
@@ -158,6 +161,7 @@ DCavg (%)	DCavg (%)
 DWG drawing	Disegno DWG
 DXF drawing	Disegno DXF
 Dark	Scuro
+Dashed	Tratteggiato
 Data portal	Data Portal
 Data type	Tipo di dati
 Datasheet	Scheda tecnica
@@ -211,6 +215,7 @@ Electrical engineering	Elettrotecnica
 Electrical separation	Separazione elettrica
 Electro-fluid cross reference	Riferimenti incrociati elettro-fluidici
 Element	Elemento
+Ellipse	Ellisse
 Email	E-mail
 Emergency stop	Arresto di emergenza
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Vuoto: il valore predefinito. Imposta altri valori dove l'edizione della norma secondo cui si verifica l'impianto è diversa.
@@ -234,6 +239,7 @@ Favorites	Preferiti
 Field wiring	Cablatura di campo
 File	File
 Files	File
+Fill	Compila
 Fill level	Livello di riempimento
 Filter	Filtro
 Filter circuits…	Filtra circuiti…
@@ -324,6 +330,7 @@ Junction box with terminals three-phase	Scatola di derivazione con morsetti trif
 Key	Chiave
 Key of the setting, e.g. project.warn_moved or warn_moved	Chiave dell'impostazione, ad es. project.warn_moved o warn_moved
 Kind	Tipo
+Label	Etichetta
 Language	Lingua
 Languages	Lingue
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Indice di abbagliamento (UGR) massimo ammesso, da 10 a 40; 0: quello dell'uso
@@ -351,6 +358,7 @@ Limit (%)	Limite (%)
 Limit of the glare rating	Limite dell'indice di abbagliamento
 Limits	Limiti
 Line	Linea
+Line width	Spessore linea
 Linear motor	Motore lineare
 Lines	Linee
 Link	Link
@@ -514,6 +522,7 @@ Orientation	Orientamento
 Other	Altro
 Other aspect	Altro aspetto
 Outer diameter	Diametro esterno
+Outline	Contorno
 Output	Uscita
 Output file; without it the content is returned	File di output; se omesso, viene restituito il contenuto
 Output voltage (V)	Tensione di uscita (V)
@@ -634,6 +643,7 @@ RCD trip current (mA)	Corrente di intervento del differenziale (mA)
 RCD trip time (ms)	Tempo di intervento del differenziale (ms)
 RCD trip time at 5 × IΔn (ms)	Tempo di intervento del differenziale a 5 × IΔn (ms)
 Rack	Rack
+Radius	Raggio
 Rail	Guida
 Range	Campo
 Rated current	Corrente nominale
@@ -761,6 +771,7 @@ Smallest illuminance	Illuminamento minimo
 Socket outlet	Presa
 Socket side	Lato femmina
 Solenoid not linked	Bobina non collegata
+Solid	Continuo
 Sort by	Ordina per
 Source	Fonte
 Stairs	Scale
@@ -772,6 +783,7 @@ Start page	Pagina iniziale
 Started	Avviato
 State	Stato
 Status	Stato
+Step	Passo
 Step {} of the batch ({}) failed, the batch was taken back: {}	Il passo {} del lotto ({}) non è riuscito, il lotto è stato annullato: {}
 Stop	Arresto
 String	Stringa
@@ -811,6 +823,7 @@ Test instrument	Strumento di misura
 Test instruments (IEC 61557)	Strumenti di misura (IEC 61557)
 Tested by	Verificato da
 Text	Testo
+Text size	Dimensione testo
 Text to find	Testo da trovare
 Texts	Testi
 The PLC plugin is switched off	Il plugin PLC è disattivato
@@ -897,6 +910,7 @@ Variant	Variante
 Variant of the macro (default: its first)	Variante della macro (predefinito: la prima)
 Version	Versione
 Viewer	Visualizzatore
+Visible	Visibile
 Visual inspection	Esame a vista
 Voltage	Tensione
 Voltage (V)	Tensione (V)

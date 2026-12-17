@@ -28,9 +28,11 @@ Add link	Lisää linkki
 Add to favorites	Lisää suosikkeihin
 Address	Osoite
 Administrator	Järjestelmänvalvoja
+Alignment	Tasaus
 Aluminium	Alumiini
 Ambient temperature	Ympäristön lämpötila
 Angle	Kulma
+Appearance	Ulkoasu
 Apply	Käytä
 Approve	Hyväksy
 Approvers	Hyväksyjät
@@ -78,6 +80,7 @@ Catalog	Luettelo
 Catalog id	Luettelon ID
 Category	Luokka
 Category; \" / \" separates its levels, e.g. Motors / Star-delta	Luokka; \" / \" erottaa sen tasot, esim. Moottorit / Tähti-kolmio
+Centre	Keskikohta
 Centre point	Keskipiste
 Centred	Keskitetty
 Certificates	Sertifikaatit
@@ -158,6 +161,7 @@ DCavg (%)	DCavg (%)
 DWG drawing	DWG-piirustus
 DXF drawing	DXF-piirustus
 Dark	Tumma
+Dashed	Katkoviiva
 Data portal	Dataportaali
 Data type	Tietotyyppi
 Datasheet	Tietolehti
@@ -211,6 +215,7 @@ Electrical engineering	Sähkötekniikka
 Electrical separation	Sähköinen erotus
 Electro-fluid cross reference	Sähkö-fluidi-ristiviittaukset
 Element	Elementti
+Ellipse	Ellipsi
 Email	Sähköposti
 Emergency stop	Hätäpysäytys
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Tyhjä: oletus. Anna muut arvot, jos standardin painos, jonka mukaan asennus tarkastetaan, poikkeaa.
@@ -234,6 +239,7 @@ Favorites	Suosikit
 Field wiring	Kenttäjohdotus
 File	Tiedosto
 Files	Tiedostot
+Fill	Täytä
 Fill level	Täyttöaste
 Filter	Suodatin
 Filter circuits…	Suodata virtapiirejä…
@@ -324,6 +330,7 @@ Junction box with terminals three-phase	Jakorasia liittimillä kolmivaiheinen
 Key	Avain
 Key of the setting, e.g. project.warn_moved or warn_moved	Asetuksen avain, esim. project.warn_moved tai warn_moved
 Kind	Laji
+Label	Merkintä
 Language	Kieli
 Languages	Kielet
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Suurin sallittu häikäisyluku (UGR), 10–40; 0: käyttötarkoituksen arvo
@@ -351,6 +358,7 @@ Limit (%)	Raja (%)
 Limit of the glare rating	Häikäisyluvun raja
 Limits	Raja-arvot
 Line	Viiva
+Line width	Viivan paksuus
 Linear motor	Lineaarimoottori
 Lines	Viivat
 Link	Linkki
@@ -514,6 +522,7 @@ Orientation	Suunta
 Other	Muu
 Other aspect	Muu aspekti
 Outer diameter	Ulkohalkaisija
+Outline	Ääriviiva
 Output	Lähtö
 Output file; without it the content is returned	Tulostiedosto; ilman sitä sisältö palautetaan
 Output voltage (V)	Lähtöjännite (V)
@@ -634,6 +643,7 @@ RCD trip current (mA)	Vikavirtasuojan laukaisuvirta (mA)
 RCD trip time (ms)	Vikavirtasuojan laukaisuaika (ms)
 RCD trip time at 5 × IΔn (ms)	Vikavirtasuojan laukaisuaika 5 × IΔn:llä (ms)
 Rack	Teline
+Radius	Säde
 Rail	Kisko
 Range	Alue
 Rated current	Mitoitusvirta
@@ -761,6 +771,7 @@ Smallest illuminance	Pienin valaistusvoimakkuus
 Socket outlet	Pistorasia
 Socket side	Holkkipuoli
 Solenoid not linked	Magneettikelaa ei linkitetty
+Solid	Yhtenäinen
 Sort by	Lajitteluperuste
 Source	Lähde
 Stairs	Portaat
@@ -772,6 +783,7 @@ Start page	Aloitussivu
 Started	Aloitettu
 State	Tila
 Status	Tila
+Step	Askel
 Step {} of the batch ({}) failed, the batch was taken back: {}	Erän vaihe {} ({}) epäonnistui, erä peruttiin: {}
 Stop	Seis
 String	Merkkijono
@@ -811,6 +823,7 @@ Test instrument	Mittalaite
 Test instruments (IEC 61557)	Mittalaitteet (IEC 61557)
 Tested by	Testaaja
 Text	Teksti
+Text size	Tekstin koko
 Text to find	Etsittävä teksti
 Texts	Tekstit
 The PLC plugin is switched off	PLC-laajennus on poistettu käytöstä
@@ -898,6 +911,7 @@ Variant	Muunnelma
 Variant of the macro (default: its first)	Makron muunnelma (oletus: ensimmäinen)
 Version	Versio
 Viewer	Katselija
+Visible	Näkyvä
 Visual inspection	Silmämääräinen tarkastus
 Voltage	Jännite
 Voltage (V)	Jännite (V)

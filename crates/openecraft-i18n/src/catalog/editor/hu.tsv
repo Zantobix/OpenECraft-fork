@@ -192,7 +192,6 @@ Air-termination rod	Felfogórúd
 Air-termination rod placed on building {}; click for the next one · Esc: stop	Felfogórúd elhelyezve a(z) {} épületen; kattintson a következőért · Esc: vége
 Align	Igazítás
 Aligned	Igazított
-Alignment	Igazítás
 All	Összes
 All connections take the values of their connection definition points	Minden összeköttetés átveszi az összeköttetés-definíciós pontjainak értékeit
 All devices are numbered already.	Minden készülék számozva van már.
@@ -235,7 +234,6 @@ Another gesture for the same function	Újabb kézmozdulat ugyanahhoz a funkcióh
 Another variant of an existing macro with this name (e.g. B), chosen when inserting	Egy meglévő, ilyen nevű makró további változata (pl. B), beszúráskor választható
 Answer the open question first, then drop the project again	Először válaszoljon a nyitott kérdésre, majd húzza ide újra a projektet
 Any project file: its settings, forms, structure, potentials and pages start the new project	Bármely projektfájl: a beállításai, űrlapjai, struktúrája, potenciáljai és oldalai képezik az új projekt kiindulópontját
-Appearance	Megjelenés
 Applies to all wires of this connection; automatic numbering keeps manual numbers	Az összeköttetés összes vezetékére vonatkozik; az automatikus számozás megtartja a kézi számokat
 Applies to report pages, the PDF and the print export.	A kimutatásoldalakra, a PDF-re és a nyomtatási exportra vonatkozik.
 Apply conditions	Feltételek alkalmazása
@@ -397,7 +395,6 @@ Cancel / select tool / clear selection	Mégse / eszköz kiválasztása / kijelö
 Card	Kártya
 Cards without station: {}	Állomás nélküli kártyák: {}
 Cell temperatures of the strings	A stringek cellahőmérsékletei
-Centre	Közép
 Chain: outgoing points to the next page, incoming points to the previous one	Lánc: kimenő pontok a következő oldalra, bejövők az előzőre
 Change project properties of the selected projects	A kijelölt projektek projekttulajdonságainak módosítása
 Change request	Módosítási kérelem
@@ -694,7 +691,6 @@ DXF import failed: {}	Sikertelen DXF-importálás: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF importálva {}. oldalként: {} rajzelem, {} szöveg
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF importálva {}. oldalként: {} rajzelem, {} szöveg (nem importált: {})
 Dash-dot	Pontvonalas
-Dashed	Szaggatott
 Day	Nap
 Daylight	Nappali fény
 Daylight at the moment	Nappali fény az időpontban
@@ -947,7 +943,6 @@ Electrical devices	Villamos készülékek
 Electrical devices that actuate or monitor a fluid device (solenoid coils, position and pressure switches); both schematics show cross references to each other.	Fluidkészüléket működtető vagy felügyelő villamos készülékek (mágnestekercsek, helyzet- és nyomáskapcsolók); mindkét kapcsolási rajz kereszthivatkozásokat mutat a másikra.
 Electro-fluid	Elektro-fluid
 Elements	Elemek
-Ellipse	Ellipszis
 Embed as document page	Beágyazás dokumentumlapként
 Embeds a file (PDF, Word, Excel, image …) as a page	Fájlt (PDF, Word, Excel, kép …) ágyaz be oldalként
 Embeds the file in the project (replaces the current one)	Beágyazza a fájlt a projektbe (lecseréli a jelenlegit)
@@ -1042,7 +1037,6 @@ File {}	{} fájl
 File › Start on every start: recent projects, the demo and example projects and the projects of the project server	Fájl › Kezdés minden indításkor: legutóbbi projektek, a bemutató- és mintaprojektek és a projektkiszolgáló projektjei
 File › Start: new, recent, demo and example projects and the tutorial	Fájl › Kezdés: új, legutóbbi, bemutató- és mintaprojektek és az oktatóanyag
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Más rendszerek fájljai (CSV, JSON, KiCad, FreeCAD)
-Fill	Kitöltés
 Filled	Kitöltött
 Filter connections…	Összeköttetések szűrése…
 Filter…	Szűrés…
@@ -1395,7 +1389,6 @@ KiCad board imported as device {} on page {}: {} connection points	KiCad NYÁK i
 KiCad import failed: {}	Sikertelen KiCad-importálás: {}
 KiCad netlist	KiCad hálózati lista
 LM Studio (on this computer)	LM Studio (ezen a számítógépen)
-Label	Felirat
 Label (grey)	Felirat (szürke)
 Label field	Feliratmező
 Labeling scheme	Feliratozási séma
@@ -1458,7 +1451,6 @@ Like two fingers	Mint két ujj
 Limits in effect	Érvényes határértékek
 Line to PE at the supply point; 0 = from the highest short-circuit current	Fázis–PE a betáplálási pontnál; 0 = a legnagyobb zárlati áramból
 Line up on the rail	Felsorakoztatás a sínen
-Line width	Vonalvastagság
 Line-up	Szekrénysor
 Line-up and cable passages	Szekrénysor és kábelátvezetések
 Linked data	Kapcsolt adatok
@@ -1937,7 +1929,6 @@ Outer walls	Külső falak
 Outgoing point	Kimenő pont
 Outlets	Aljzatok
 Outlets, switches, heating	Aljzatok, kapcsolók, fűtés
-Outline	Körvonal
 Outlines	Körvonalak
 Output bytes	Kimeneti bájtok
 Output failed: {}	Sikertelen kiadás: {}
@@ -2206,7 +2197,6 @@ Puts the smallest regular field of this luminaire that reaches the required illu
 Quick guide	Gyors útmutató
 Quit	Kilépés
 R/X of the supply	A betáplálás R/X aránya
-Radius	Sugár
 Rail raised on standoffs above the plate (devices on it move up)	Távtartókon a lap fölé emelt sín (a rajta lévő készülékek vele emelkednek)
 Rails, ducts and busbars shorter than this are hard to cut	Az ennél rövidebb sínek, csatornák és gyűjtősínek nehezen vághatók
 Raised	Felhúzva
@@ -2688,7 +2678,6 @@ Smallest cross-section of control circuits	Vezérlőáramkörök legkisebb keres
 Smallest cross-section of power circuits	Erősáramú áramkörök legkisebb keresztmetszete
 Smallest room	Legkisebb helyiség
 Socket outlets, data and antenna outlets	Dugaszolóaljzatok, adat- és antennaaljzatok
-Solid	Folytonos
 Some of your changes were not taken by the project server. Your version stays in the Project server pane, also after discarding.	A projektszerver nem vette át néhány módosítását. Az Ön változata a Projektszerver panelen marad, elvetés után is.
 Some wires have no length: place their devices in the panel layout or set the field length.	Egyes vezetékeknek nincs hossza: helyezze el a készülékeiket a szekrényelrendezésben, vagy adja meg a mezőhosszt.
 Someone at a place who looks one way: the glare of the luminaires is rated there, and no longer at assumed seats	Valaki egy helyen, aki egy irányba néz: a lámpatestek káprázását ott értékelik, és nem többé feltételezett üléseknél
@@ -2730,7 +2719,6 @@ Stations and racks	Állomások és modultartók
 Stations for CPUs and bus couplers, bus systems, slots, start addresses, point addresses, IP addresses and a line topology	Állomások a CPU-khoz és buszcsatolókhoz, buszrendszerek, slotok, kezdőcímek, pontcímek, IP-címek és vonali topológia
 Stations, modules, addresses, subnets and tag comments from a PLC tool	Állomások, modulok, címek, alhálózatok és változómegjegyzések egy PLC-eszközből
 Stations, racks, modules, bus systems, AutomationML exchange with PLC tools	Állomások, modultartók, modulok, buszrendszerek, AutomationML-csere PLC-eszközökkel
-Step	Lépésköz
 Still reported	Még jelentett
 Stock length	Szálhossz
 Stop placing for this device	Elhelyezés befejezése ennél a készüléknél
@@ -2844,7 +2832,6 @@ Test connection	Kapcsolat tesztelése
 Test joints	Mérési csatlakozók
 Text contrast	Szövegkontraszt
 Text offset	Szöveg eltolása
-Text size	Szövegméret
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	Az EPLAN Data Portal csak alkatrészek keresését és olvasását kínálja: alkatrészeinek hozzáadásához nyissa meg az adatportál ablakát.
 The Insert center finds symbols, macros, devices and unplaced functions; favorites and recently used ones come first.	A beszúrási központ szimbólumokat, makrókat, készülékeket és el nem helyezett funkciókat talál; a kedvencek és a legutóbb használtak kerülnek előre.
 The PLC runs: {} cycles of {} ms	A PLC fut: {} ciklus, egyenként {} ms
@@ -3217,7 +3204,6 @@ View back	Előző nézet
 View buttons	Nézetgombok
 View forward	Következő nézet
 View {}	{}. nézet
-Visible	Látható
 Voltage (line to line)	Feszültség (vonali)
 Voltage at maximum power	Feszültség maximális teljesítménynél
 Voltage drop: {} V ({} %)	Feszültségesés: {} V ({} %)

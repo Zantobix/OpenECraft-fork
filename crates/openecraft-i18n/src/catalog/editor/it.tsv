@@ -192,7 +192,6 @@ Air-termination rod	Asta di captazione
 Air-termination rod placed on building {}; click for the next one · Esc: stop	Asta di captazione posizionata sull'edificio {}; fare clic per la successiva · Esc: fine
 Align	Allinea
 Aligned	Allineata
-Alignment	Allineamento
 All	Tutti
 All connections take the values of their connection definition points	Tutti i collegamenti assumono i valori dei loro punti di definizione collegamento
 All devices are numbered already.	Tutti i dispositivi sono già numerati.
@@ -235,7 +234,6 @@ Another gesture for the same function	Un altro gesto per la stessa funzione
 Another variant of an existing macro with this name (e.g. B), chosen when inserting	Un'altra variante di una macro esistente con questo nome (ad es. B), selezionabile durante l'inserimento
 Answer the open question first, then drop the project again	Rispondere prima alla domanda aperta, poi rilasciare di nuovo il progetto
 Any project file: its settings, forms, structure, potentials and pages start the new project	Qualsiasi file di progetto: le sue impostazioni, moduli, struttura, potenziali e pagine costituiscono l'inizio del nuovo progetto
-Appearance	Aspetto
 Applies to all wires of this connection; automatic numbering keeps manual numbers	Si applica a tutti i conduttori di questo collegamento; la numerazione automatica mantiene i numeri manuali
 Applies to report pages, the PDF and the print export.	Si applica alle pagine di report, al PDF e all'esportazione di stampa.
 Apply conditions	Applica condizioni
@@ -397,7 +395,6 @@ Cancel / select tool / clear selection	Annulla / seleziona strumento / cancella 
 Card	Scheda
 Cards without station: {}	Schede senza stazione: {}
 Cell temperatures of the strings	Temperature di cella delle stringhe
-Centre	Centro
 Chain: outgoing points to the next page, incoming points to the previous one	Catena: punti uscenti alla pagina successiva, punti entranti alla precedente
 Change project properties of the selected projects	Modifica le proprietà di progetto dei progetti selezionati
 Change request	Richiesta di modifica
@@ -694,7 +691,6 @@ DXF import failed: {}	Importazione DXF non riuscita: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF importato come pagina {}: {} elementi di disegno, {} testi
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF importato come pagina {}: {} elementi di disegno, {} testi (non importati: {})
 Dash-dot	Tratto-punto
-Dashed	Tratteggiato
 Day	Giorno
 Daylight	Luce diurna
 Daylight at the moment	Luce diurna nel momento
@@ -947,7 +943,6 @@ Electrical devices	Dispositivi elettrici
 Electrical devices that actuate or monitor a fluid device (solenoid coils, position and pressure switches); both schematics show cross references to each other.	Dispositivi elettrici che azionano o monitorano un dispositivo fluidico (bobine, interruttori di posizione e pressostati); entrambi gli schemi mostrano riferimenti incrociati reciproci.
 Electro-fluid	Elettro-fluidico
 Elements	Elementi
-Ellipse	Ellisse
 Embed as document page	Incorpora come pagina di documento
 Embeds a file (PDF, Word, Excel, image …) as a page	Incorpora un file (PDF, Word, Excel, immagine …) come pagina
 Embeds the file in the project (replaces the current one)	Incorpora il file nel progetto (sostituisce quello attuale)
@@ -1042,7 +1037,6 @@ File {}	File {}
 File › Start on every start: recent projects, the demo and example projects and the projects of the project server	File › Inizio a ogni avvio: progetti recenti, i progetti dimostrativi e di esempio e i progetti del server dei progetti
 File › Start: new, recent, demo and example projects and the tutorial	File › Inizio: progetti nuovi, recenti, dimostrativi e di esempio e il tutorial
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	File di altri sistemi (CSV, JSON, KiCad, FreeCAD)
-Fill	Compila
 Filled	Pieno
 Filter connections…	Filtra collegamenti…
 Filter…	Filtro…
@@ -1395,7 +1389,6 @@ KiCad board imported as device {} on page {}: {} connection points	Scheda KiCad 
 KiCad import failed: {}	Importazione KiCad non riuscita: {}
 KiCad netlist	Netlist KiCad
 LM Studio (on this computer)	LM Studio (su questo computer)
-Label	Etichetta
 Label (grey)	Etichetta (grigia)
 Label field	Campo etichetta
 Labeling scheme	Schema di marcatura
@@ -1458,7 +1451,6 @@ Like two fingers	Come due dita
 Limits in effect	Limiti in vigore
 Line to PE at the supply point; 0 = from the highest short-circuit current	Fase-PE nel punto di alimentazione; 0 = dalla corrente di cortocircuito massima
 Line up on the rail	Allinea sulla guida
-Line width	Spessore linea
 Line-up	Affiancamento
 Line-up and cable passages	Affiancamento e passaggi cavi
 Linked data	Dati collegati
@@ -1937,7 +1929,6 @@ Outer walls	Pareti esterne
 Outgoing point	Punto uscente
 Outlets	Prese
 Outlets, switches, heating	Prese, interruttori, riscaldamento
-Outline	Contorno
 Outlines	Contorni
 Output bytes	Byte di uscita
 Output failed: {}	Emissione non riuscita: {}
@@ -2206,7 +2197,6 @@ Puts the smallest regular field of this luminaire that reaches the required illu
 Quick guide	Guida rapida
 Quit	Esci
 R/X of the supply	R/X dell'alimentazione
-Radius	Raggio
 Rail raised on standoffs above the plate (devices on it move up)	Guida rialzata su distanziali sopra la piastra (i dispositivi montati su di essa salgono)
 Rails, ducts and busbars shorter than this are hard to cut	Guide, canaline e sbarre più corte di questo sono difficili da tagliare
 Raised	Alzata
@@ -2688,7 +2678,6 @@ Smallest cross-section of control circuits	Sezione minima dei circuiti di comand
 Smallest cross-section of power circuits	Sezione minima dei circuiti di potenza
 Smallest room	Locale più piccolo
 Socket outlets, data and antenna outlets	Prese di corrente, dati e antenna
-Solid	Continuo
 Some of your changes were not taken by the project server. Your version stays in the Project server pane, also after discarding.	Alcune tue modifiche non sono state accettate dal server di progetto. La tua versione resta nel pannello Server di progetto, anche dopo averle scartate.
 Some wires have no length: place their devices in the panel layout or set the field length.	Alcuni conduttori non hanno una lunghezza: posiziona i relativi dispositivi nel layout quadro o imposta la lunghezza campo.
 Someone at a place who looks one way: the glare of the luminaires is rated there, and no longer at assumed seats	Una persona in un punto che guarda in una direzione: l'abbagliamento degli apparecchi di illuminazione viene valutato lì e non più in posti a sedere ipotizzati
@@ -2730,7 +2719,6 @@ Stations and racks	Stazioni e rack
 Stations for CPUs and bus couplers, bus systems, slots, start addresses, point addresses, IP addresses and a line topology	Stazioni per CPU e accoppiatori bus, sistemi bus, slot, indirizzi iniziali, indirizzi dei punti, indirizzi IP e una topologia in linea
 Stations, modules, addresses, subnets and tag comments from a PLC tool	Stazioni, moduli, indirizzi, sottoreti e commenti delle variabili da uno strumento PLC
 Stations, racks, modules, bus systems, AutomationML exchange with PLC tools	Stazioni, rack, moduli, sistemi bus, scambio AutomationML con strumenti PLC
-Step	Passo
 Still reported	Ancora segnalato
 Stock length	Lunghezza di magazzino
 Stop placing for this device	Termina il posizionamento per questo dispositivo
@@ -2844,7 +2832,6 @@ Test connection	Verifica connessione
 Test joints	Giunti di misura
 Text contrast	Contrasto del testo
 Text offset	Spostamento del testo
-Text size	Dimensione testo
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	L'EPLAN Data Portal offre solo la ricerca e la lettura di articoli: apri la finestra del Data Portal per aggiungerne gli articoli.
 The Insert center finds symbols, macros, devices and unplaced functions; favorites and recently used ones come first.	Il centro di inserimento trova simboli, macro, dispositivi e funzioni non posizionate; preferiti e usati di recente vengono prima.
 The PLC runs: {} cycles of {} ms	Il PLC è in esecuzione: {} cicli da {} ms
@@ -3218,7 +3205,6 @@ View back	Vista precedente
 View buttons	Pulsanti di visualizzazione
 View forward	Vista successiva
 View {}	Vista {}
-Visible	Visibile
 Voltage (line to line)	Tensione (concatenata)
 Voltage at maximum power	Tensione alla potenza massima
 Voltage drop: {} V ({} %)	Caduta di tensione: {} V ({} %)

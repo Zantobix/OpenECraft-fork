@@ -28,9 +28,11 @@ Add link	Добавить ссылку
 Add to favorites	Добавить в избранное
 Address	Адрес
 Administrator	Администратор
+Alignment	Выравнивание
 Aluminium	Алюминий
 Ambient temperature	Температура окружающей среды
 Angle	Угол
+Appearance	Оформление
 Apply	Применить
 Approve	Утвердить
 Approvers	Утверждающие
@@ -78,6 +80,7 @@ Catalog	Каталог
 Catalog id	ID каталога
 Category	Категория
 Category; \" / \" separates its levels, e.g. Motors / Star-delta	Категория; \" / \" разделяет её уровни, например, Двигатели / Звезда-треугольник
+Centre	По центру
 Centre point	Центр
 Centred	По центру
 Certificates	Сертификаты
@@ -158,6 +161,7 @@ DCavg (%)	DCavg (%)
 DWG drawing	Чертёж DWG
 DXF drawing	Чертёж DXF
 Dark	Тёмная
+Dashed	Штриховая
 Data portal	Портал данных
 Data type	Тип данных
 Datasheet	Техническое описание
@@ -211,6 +215,7 @@ Electrical engineering	Электротехника
 Electrical separation	Электрическое разделение
 Electro-fluid cross reference	Перекрёстные ссылки электрика – гидропневматика
 Element	Элемент
+Ellipse	Эллипс
 Email	Эл. почта
 Emergency stop	Аварийный останов
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Пусто: значение по умолчанию. Задайте другие значения там, где издание стандарта, по которому проверяется установка, отличается.
@@ -234,6 +239,7 @@ Favorites	Избранное
 Field wiring	Полевой монтаж
 File	Файл
 Files	Файлы
+Fill	Заполнить
 Fill level	Степень заполнения
 Filter	Фильтр
 Filter circuits…	Фильтр цепей…
@@ -324,6 +330,7 @@ Junction box with terminals three-phase	Распределительная ко�
 Key	Ключ
 Key of the setting, e.g. project.warn_moved or warn_moved	Ключ настройки, например project.warn_moved или warn_moved
 Kind	Вид
+Label	Надпись
 Language	Язык
 Languages	Языки
 Largest glare rating (UGR) allowed, 10 to 40; 0: that of the use	Наибольшая допустимая оценка блескости (UGR), от 10 до 40; 0: как у назначения
@@ -351,6 +358,7 @@ Limit (%)	Предел (%)
 Limit of the glare rating	Предел оценки блескости
 Limits	Пределы
 Line	Линия
+Line width	Толщина линии
 Linear motor	Линейный двигатель
 Lines	Линии
 Link	Связь
@@ -514,6 +522,7 @@ Orientation	Ориентация
 Other	Прочее
 Other aspect	Прочий аспект
 Outer diameter	Наружный диаметр
+Outline	Контур
 Output	Выход
 Output file; without it the content is returned	Выходной файл; без него возвращается содержимое
 Output voltage (V)	Выходное напряжение (В)
@@ -634,6 +643,7 @@ RCD trip current (mA)	Ток срабатывания УЗО (мА)
 RCD trip time (ms)	Время срабатывания УЗО (мс)
 RCD trip time at 5 × IΔn (ms)	Время срабатывания УЗО при 5 × IΔn (мс)
 Rack	Стойка
+Radius	Радиус
 Rail	Рейка
 Range	Диапазон
 Rated current	Номинальный ток
@@ -761,6 +771,7 @@ Smallest illuminance	Наименьшая освещённость
 Socket outlet	Розетка
 Socket side	Сторона гнёзд
 Solenoid not linked	Катушка не связана
+Solid	Сплошная
 Sort by	Сортировать по
 Source	Источник
 Stairs	Лестницы
@@ -772,6 +783,7 @@ Start page	Начальная страница
 Started	Начато
 State	Состояние
 Status	Состояние
+Step	Шаг
 Step {} of the batch ({}) failed, the batch was taken back: {}	Шаг {} пакета ({}) не выполнен, пакет отменён: {}
 Stop	Стоп
 String	Цепочка
@@ -811,6 +823,7 @@ Test instrument	Измерительный прибор
 Test instruments (IEC 61557)	Измерительные приборы (IEC 61557)
 Tested by	Проверил
 Text	Текст
+Text size	Размер текста
 Text to find	Искомый текст
 Texts	Тексты
 The PLC plugin is switched off	Плагин ПЛК отключён
@@ -897,6 +910,7 @@ Variant	Вариант
 Variant of the macro (default: its first)	Вариант макроса (по умолчанию: первый)
 Version	Версия
 Viewer	Наблюдатель
+Visible	Видимый
 Visual inspection	Визуальный осмотр
 Voltage	Напряжение
 Voltage (V)	Напряжение (V)

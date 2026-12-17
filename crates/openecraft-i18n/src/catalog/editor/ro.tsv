@@ -192,7 +192,6 @@ Air-termination rod	Tijă de captare
 Air-termination rod placed on building {}; click for the next one · Esc: stop	Tijă de captare plasată pe clădirea {}; clic pentru următoarea · Esc: oprire
 Align	Aliniere
 Aligned	Aliniat
-Alignment	Aliniere
 All	Toate
 All connections take the values of their connection definition points	Toate conexiunile preiau valorile punctelor lor de definire a conexiunii
 All devices are numbered already.	Toate dispozitivele sunt deja numerotate.
@@ -235,7 +234,6 @@ Another gesture for the same function	Încă un gest pentru aceeași funcție
 Another variant of an existing macro with this name (e.g. B), chosen when inserting	O altă variantă a unui macro existent cu acest nume (de ex. B), aleasă la inserare
 Answer the open question first, then drop the project again	Răspundeți mai întâi la întrebarea deschisă, apoi plasați din nou proiectul
 Any project file: its settings, forms, structure, potentials and pages start the new project	Orice fișier de proiect: setările, formularele, structura, potențialele și paginile sale stau la baza noului proiect
-Appearance	Aspect
 Applies to all wires of this connection; automatic numbering keeps manual numbers	Se aplică tuturor conductoarelor acestei conexiuni; numerotarea automată păstrează numerele manuale
 Applies to report pages, the PDF and the print export.	Se aplică paginilor de raport, PDF-ului și exportului de tipărire.
 Apply conditions	Aplicare condiții
@@ -397,7 +395,6 @@ Cancel / select tool / clear selection	Anulare / selectare instrument / golire s
 Card	Card
 Cards without station: {}	Carduri fără stație: {}
 Cell temperatures of the strings	Temperaturile celulelor șirurilor
-Centre	Centru
 Chain: outgoing points to the next page, incoming points to the previous one	Lanț: punctele de ieșire spre pagina următoare, cele de intrare spre cea anterioară
 Change project properties of the selected projects	Modificarea proprietăților de proiect ale proiectelor selectate
 Change request	Cerere de modificare
@@ -694,7 +691,6 @@ DXF import failed: {}	Importul DXF nu a reușit: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF importat ca pagina {}: {} elemente de desen, {} texte
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF importat ca pagina {}: {} elemente de desen, {} texte (neimportate: {})
 Dash-dot	Linie-punct
-Dashed	Întrerupt
 Day	Zi
 Daylight	Lumină naturală
 Daylight at the moment	Lumina naturală la momentul ales
@@ -947,7 +943,6 @@ Electrical devices	Dispozitive electrice
 Electrical devices that actuate or monitor a fluid device (solenoid coils, position and pressure switches); both schematics show cross references to each other.	Dispozitive electrice care acționează sau monitorizează un dispozitiv de fluid (bobine de electrovalvă, limitatoare de cursă și presostate); ambele scheme afișează referințe încrucișate între ele.
 Electro-fluid	Electro-fluid
 Elements	Elemente
-Ellipse	Elipsă
 Embed as document page	Încorporare ca pagină de document
 Embeds a file (PDF, Word, Excel, image …) as a page	Încorporează un fișier (PDF, Word, Excel, imagine …) ca pagină
 Embeds the file in the project (replaces the current one)	Încorporează fișierul în proiect (îl înlocuiește pe cel actual)
@@ -1042,7 +1037,6 @@ File {}	Fișierul {}
 File › Start on every start: recent projects, the demo and example projects and the projects of the project server	Fișier › Start la fiecare pornire: proiecte recente, proiectele demonstrative și exemplele și proiectele serverului de proiecte
 File › Start: new, recent, demo and example projects and the tutorial	Fișier › Start: proiecte noi, recente, demonstrative și exemple și tutorialul
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Fișiere ale altor sisteme (CSV, JSON, KiCad, FreeCAD)
-Fill	Completare
 Filled	Umplut
 Filter connections…	Filtrare conexiuni…
 Filter…	Filtru…
@@ -1395,7 +1389,6 @@ KiCad board imported as device {} on page {}: {} connection points	Placă KiCad 
 KiCad import failed: {}	Importul KiCad nu a reușit: {}
 KiCad netlist	Listă de conexiuni KiCad
 LM Studio (on this computer)	LM Studio (pe acest computer)
-Label	Etichetă
 Label (grey)	Etichetă (gri)
 Label field	Câmp de etichetă
 Labeling scheme	Schemă de marcare
@@ -1458,7 +1451,6 @@ Like two fingers	Ca două degete
 Limits in effect	Limite în vigoare
 Line to PE at the supply point; 0 = from the highest short-circuit current	Fază–PE în punctul de alimentare; 0 = din cel mai mare curent de scurtcircuit
 Line up on the rail	Aliniere pe șină
-Line width	Grosime linie
 Line-up	Rând de carcase
 Line-up and cable passages	Rând de carcase și treceri de cabluri
 Linked data	Date legate
@@ -1937,7 +1929,6 @@ Outer walls	Pereți exteriori
 Outgoing point	Punct de ieșire
 Outlets	Prize
 Outlets, switches, heating	Prize, întrerupătoare, încălzire
-Outline	Contur
 Outlines	Contururi
 Output bytes	Octeți de ieșire
 Output failed: {}	Transmiterea nu a reușit: {}
@@ -2206,7 +2197,6 @@ Puts the smallest regular field of this luminaire that reaches the required illu
 Quick guide	Ghid rapid
 Quit	Ieșire
 R/X of the supply	R/X al alimentării
-Radius	Rază
 Rail raised on standoffs above the plate (devices on it move up)	Șină ridicată pe distanțiere deasupra plăcii (dispozitivele de pe ea se ridică odată cu ea)
 Rails, ducts and busbars shorter than this are hard to cut	Șinele, canalele și barele colectoare mai scurte decât aceasta sunt greu de tăiat
 Raised	Ridicată
@@ -2688,7 +2678,6 @@ Smallest cross-section of control circuits	Cea mai mică secțiune a circuitelor
 Smallest cross-section of power circuits	Cea mai mică secțiune a circuitelor de putere
 Smallest room	Cea mai mică încăpere
 Socket outlets, data and antenna outlets	Prize, prize de date și de antenă
-Solid	Continuu
 Some of your changes were not taken by the project server. Your version stays in the Project server pane, also after discarding.	Unele modificări ale dvs. nu au fost preluate de serverul de proiecte. Versiunea dvs. rămâne în panoul Server de proiecte, și după eliminare.
 Some wires have no length: place their devices in the panel layout or set the field length.	Unele conductoare nu au lungime: plasați dispozitivele lor în amplasarea în tablou sau setați lungimea câmpului.
 Someone at a place who looks one way: the glare of the luminaires is rated there, and no longer at assumed seats	O persoană la un loc, care privește într-o direcție: orbirea provocată de corpurile de iluminat este evaluată acolo și nu mai este evaluată la locuri presupuse
@@ -2730,7 +2719,6 @@ Stations and racks	Stații și rack-uri
 Stations for CPUs and bus couplers, bus systems, slots, start addresses, point addresses, IP addresses and a line topology	Stații pentru CPU-uri și cuploare de magistrală, sisteme de magistrală, sloturi, adrese de start, adrese de puncte, adrese IP și o topologie liniară
 Stations, modules, addresses, subnets and tag comments from a PLC tool	Stații, module, adrese, subrețele și comentarii ale variabilelor dintr-un instrument PLC
 Stations, racks, modules, bus systems, AutomationML exchange with PLC tools	Stații, rack-uri, module, sisteme de magistrală, schimb AutomationML cu instrumente PLC
-Step	Pas
 Still reported	Încă raportat
 Stock length	Lungime de stoc
 Stop placing for this device	Oprire plasare pentru acest dispozitiv
@@ -2844,7 +2832,6 @@ Test connection	Testare conexiune
 Test joints	Piese de separație
 Text contrast	Contrastul textului
 Text offset	Decalaj text
-Text size	Dimensiune text
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal oferă numai căutarea și citirea articolelor: deschideți fereastra portalului de date pentru a adăuga articolele sale.
 The Insert center finds symbols, macros, devices and unplaced functions; favorites and recently used ones come first.	Centrul de inserare găsește simboluri, macro-uri, dispozitive și funcții neplasate; favoritele și cele folosite recent apar primele.
 The PLC runs: {} cycles of {} ms	PLC-ul rulează: {} cicluri de {} ms
@@ -3217,7 +3204,6 @@ View back	Vizualizarea anterioară
 View buttons	Butoane de vizualizare
 View forward	Vizualizarea următoare
 View {}	Vedere {}
-Visible	Vizibil
 Voltage (line to line)	Tensiune (între faze)
 Voltage at maximum power	Tensiune la putere maximă
 Voltage drop: {} V ({} %)	Cădere de tensiune: {} V ({} %)

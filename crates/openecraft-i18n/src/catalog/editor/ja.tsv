@@ -191,7 +191,6 @@ Air-termination rod	突針
 Air-termination rod placed on building {}; click for the next one · Esc: stop	建物 {} に突針を配置しました。次の突針はクリック · Esc：終了
 Align	整列
 Aligned	平行
-Alignment	整列
 All	すべて
 All connections take the values of their connection definition points	すべての接続が接続定義ポイントの値を引き継ぎます
 All devices are numbered already.	すべてのデバイスにはすでに番号が付いています。
@@ -233,7 +232,6 @@ Another gesture for the same function	同じ機能の別のジェスチャー
 Another variant of an existing macro with this name (e.g. B), chosen when inserting	この名前の既存マクロの別バリアント (例: B)。挿入時に選択します
 Answer the open question first, then drop the project again	先に未回答の質問に答えてから、プロジェクトをもう一度ドロップしてください
 Any project file: its settings, forms, structure, potentials and pages start the new project	任意のプロジェクトファイル: その設定、フォーム、構造、電位、ページが新しいプロジェクトの初期内容になります
-Appearance	外観
 Applies to all wires of this connection; automatic numbering keeps manual numbers	この接続のすべての電線に適用されます。自動番号付けでは手動の番号が保持されます
 Applies to report pages, the PDF and the print export.	レポートページ、PDF、印刷エクスポートに適用されます。
 Apply conditions	条件を適用
@@ -393,7 +391,6 @@ Cancel / select tool / clear selection	キャンセル / ツールの選択 / �
 Card	カード
 Cards without station: {}	ステーションのないカード: {}
 Cell temperatures of the strings	ストリングのセル温度
-Centre	中央
 Change project properties of the selected projects	選択したプロジェクトのプロジェクトプロパティを変更
 Change request	変更依頼
 Change requests	変更依頼
@@ -686,7 +683,6 @@ DWG imported as page {}: {} drawing elements, {} texts (not imported: {})	DWG �
 DXF import failed: {}	DXF のインポートに失敗しました: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF をページ {} としてインポートしました: 図形要素 {} 個、テキスト {} 個
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF をページ {} としてインポートしました: 図形要素 {} 個、テキスト {} 個 (インポートされなかったもの: {})
-Dashed	破線
 Day	日
 Daylight	昼光
 Daylight at the moment	その時刻の昼光
@@ -935,7 +931,6 @@ Electrical devices	電気デバイス
 Electrical devices that actuate or monitor a fluid device (solenoid coils, position and pressure switches); both schematics show cross references to each other.	流体デバイスを操作または監視する電気デバイス (ソレノイドコイル、位置スイッチ、圧力スイッチ)。両方の回路図に相互参照が表示されます。
 Electro-fluid	電気-流体
 Elements	要素
-Ellipse	楕円
 Embed as document page	ドキュメントページとして埋め込む
 Embeds a file (PDF, Word, Excel, image …) as a page	ファイル (PDF、Word、Excel、画像 …) をページとして埋め込みます
 Embeds the file in the project (replaces the current one)	ファイルをプロジェクトに埋め込みます (現在のファイルを置き換えます)
@@ -1029,7 +1024,6 @@ File {}	ファイル {}
 File › Start on every start: recent projects, the demo and example projects and the projects of the project server	起動のたびにファイル › 開始：最近のプロジェクト、デモとサンプルのプロジェクト、プロジェクトサーバーのプロジェクト
 File › Start: new, recent, demo and example projects and the tutorial	ファイル › 開始：新規、最近、デモ、サンプルのプロジェクトとチュートリアル
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	他のシステムのファイル (CSV、JSON, KiCad, FreeCAD)
-Fill	入力
 Filled	塗りつぶし
 Filter connections…	接続をフィルター…
 Filter…	フィルター…
@@ -1374,7 +1368,6 @@ Keys and gestures	キーとジェスチャー
 Keys of the 3D view	3D ビューのキー
 Keywords: {}	キーワード: {}
 LM Studio (on this computer)	LM Studio (このコンピューター上)
-Label	ラベル
 Label (grey)	ラベル (グレー)
 Label field	ラベルフィールド
 Labeling scheme	ラベリングスキーム
@@ -1435,7 +1428,6 @@ Like two fingers	2 本指と同じ
 Limits in effect	適用中の制限値
 Line to PE at the supply point; 0 = from the highest short-circuit current	電源供給点での線-PE 間。0 = 最大短絡電流から算出
 Line up on the rail	レール上に整列
-Line width	線幅
 Line-up	列盤
 Line-up and cable passages	列盤とケーブル貫通口
 Linked data	リンクされたデータ
@@ -1908,7 +1900,6 @@ Outer walls	外壁
 Outgoing point	出力点
 Outlets	コンセント
 Outlets, switches, heating	コンセント、スイッチ、暖房
-Outline	輪郭
 Outlines	輪郭
 Output bytes	出力バイト
 Output failed: {}	出力に失敗しました: {}
@@ -2173,7 +2164,6 @@ Puts the smallest regular field of this luminaire that reaches the required illu
 Quick guide	クイックガイド
 Quit	終了
 R/X of the supply	電源の R/X
-Radius	半径
 Rail raised on standoffs above the plate (devices on it move up)	スタンドオフで板から浮かせたレール (レール上のデバイスも上に移動します)
 Rails, ducts and busbars shorter than this are hard to cut	これより短いレール、ダクト、ブスバーは切断が困難です
 Raised	上げた
@@ -2646,7 +2636,6 @@ Smallest cross-section of control circuits	制御回路の最小断面積
 Smallest cross-section of power circuits	動力回路の最小断面積
 Smallest room	最小の部屋
 Socket outlets, data and antenna outlets	コンセント、データおよびアンテナコンセント
-Solid	実線
 Some of your changes were not taken by the project server. Your version stays in the Project server pane, also after discarding.	一部の変更はプロジェクトサーバーに取り込まれませんでした。破棄した後も、あなたの版はプロジェクトサーバーのペインに残ります。
 Some wires have no length: place their devices in the panel layout or set the field length.	一部の電線に長さがありません: 盤レイアウトでそのデバイスを配置するか、フィールド長を設定してください。
 Someone at a place who looks one way: the glare of the luminaires is rated there, and no longer at assumed seats	ある場所で一方向を見る人: 照明器具のグレアは、想定した席ではなくそこで評価されます
@@ -2688,7 +2677,6 @@ Stations and racks	ステーションとラック
 Stations for CPUs and bus couplers, bus systems, slots, start addresses, point addresses, IP addresses and a line topology	CPU とバスカプラーのステーション、バスシステム、スロット、開始アドレス、ポイントアドレス、IP アドレス、ライントポロジー
 Stations, modules, addresses, subnets and tag comments from a PLC tool	PLC ツールからのステーション、モジュール、アドレス、サブネット、タグコメント
 Stations, racks, modules, bus systems, AutomationML exchange with PLC tools	ステーション、ラック、モジュール、バスシステム、PLC ツールとの AutomationML 交換
-Step	増分
 Still reported	引き続き報告されています
 Stock length	定尺長
 Stop placing for this device	このデバイスの配置を終了
@@ -2801,7 +2789,6 @@ Test connection	接続をテスト
 Test joints	試験用接続端子
 Text contrast	文字のコントラスト
 Text offset	テキストのオフセット
-Text size	テキストサイズ
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal では部品の検索と読み取りのみ可能です。部品を追加するには、データポータルのウィンドウを開いてください。
 The Insert center finds symbols, macros, devices and unplaced functions; favorites and recently used ones come first.	挿入センターはシンボル、マクロ、デバイス、未配置の機能を検索します。お気に入りと最近使用したものが先頭に来ます。
 The PLC runs: {} cycles of {} ms	PLC は実行中です: {} サイクル (各 {} ms)
@@ -3172,7 +3159,6 @@ View back	前のビュー
 View buttons	表示ボタン
 View forward	次のビュー
 View {}	ビュー {}
-Visible	表示
 Voltage (line to line)	電圧 (線間)
 Voltage at maximum power	最大出力時の電圧
 Voltage drop: {} V ({} %)	電圧降下: {} V ({} %)

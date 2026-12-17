@@ -192,7 +192,6 @@ Air-termination rod	Ukkosenjohdatintanko
 Air-termination rod placed on building {}; click for the next one · Esc: stop	Ukkosenjohdatintanko sijoitettu rakennukseen {}; napsauta seuraavaa varten · Esc: lopeta
 Align	Tasaa
 Aligned	Kohdistettu
-Alignment	Tasaus
 All	Kaikki
 All connections take the values of their connection definition points	Kaikki yhteydet saavat yhteyden määrityspisteidensä arvot
 All devices are numbered already.	Kaikki laitteet on jo numeroitu.
@@ -235,7 +234,6 @@ Another gesture for the same function	Toinen ele samalle toiminnolle
 Another variant of an existing macro with this name (e.g. B), chosen when inserting	Toinen muunnelma olemassa olevasta samannimisestä makrosta (esim. B), valitaan lisättäessä
 Answer the open question first, then drop the project again	Vastaa ensin avoimeen kysymykseen ja pudota sitten projekti uudelleen
 Any project file: its settings, forms, structure, potentials and pages start the new project	Mikä tahansa projektitiedosto: sen asetukset, lomakkeet, rakenne, potentiaalit ja sivut aloittavat uuden projektin
-Appearance	Ulkoasu
 Applies to all wires of this connection; automatic numbering keeps manual numbers	Koskee kaikkia tämän yhteyden johtoja; automaattinen numerointi säilyttää manuaaliset numerot
 Applies to report pages, the PDF and the print export.	Koskee raporttisivuja, PDF:ää ja tulostusvientiä.
 Apply conditions	Käytä ehtoja
@@ -397,7 +395,6 @@ Cancel / select tool / clear selection	Peruuta / valitse työkalu / tyhjennä va
 Card	Kortti
 Cards without station: {}	Kortit ilman asemaa: {}
 Cell temperatures of the strings	Merkkijonojen kennolämpötilat
-Centre	Keskikohta
 Chain: outgoing points to the next page, incoming points to the previous one	Ketju: lähtevät pisteet seuraavalle sivulle, tulevat edelliselle
 Change project properties of the selected projects	Muuta valittujen projektien ominaisuuksia
 Change request	Muutospyyntö
@@ -703,7 +700,6 @@ DXF import failed: {}	DXF-tuonti epäonnistui: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF tuotu sivuksi {}: {} piirustuselementtiä, {} tekstiä
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF tuotu sivuksi {}: {} piirustuselementtiä, {} tekstiä (ei tuotu: {})
 Dash-dot	Pistekatkoviiva
-Dashed	Katkoviiva
 Day	Päivä
 Daylight	Päivänvalo
 Daylight at the moment	Päivänvalo hetkellä
@@ -956,7 +952,6 @@ Electrical devices	Sähkölaitteet
 Electrical devices that actuate or monitor a fluid device (solenoid coils, position and pressure switches); both schematics show cross references to each other.	Sähkölaitteet, jotka ohjaavat tai valvovat fluidilaitetta (magneettikelat, raja- ja painekytkimet); molemmat kaaviot näyttävät ristiviittaukset toisiinsa.
 Electro-fluid	Sähkö-fluidi
 Elements	Elementit
-Ellipse	Ellipsi
 Embed as document page	Upota asiakirjasivuksi
 Embeds a file (PDF, Word, Excel, image …) as a page	Upottaa tiedoston (PDF, Word, Excel, kuva …) sivuksi
 Embeds the file in the project (replaces the current one)	Upottaa tiedoston projektiin (korvaa nykyisen)
@@ -1053,7 +1048,6 @@ File {}	Tiedosto {}
 File › Start on every start: recent projects, the demo and example projects and the projects of the project server	Tiedosto › Aloitus joka käynnistyksessä: viimeisimmät projektit, esittely- ja esimerkkiprojektit sekä projektipalvelimen projektit
 File › Start: new, recent, demo and example projects and the tutorial	Tiedosto › Aloitus: uudet, viimeisimmät, esittely- ja esimerkkiprojektit sekä opetusohjelma
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Muiden järjestelmien tiedostot (CSV, JSON, KiCad, FreeCAD)
-Fill	Täytä
 Filled	Täytetty
 Filter connections…	Suodata yhteyksiä…
 Filter…	Suodatin…
@@ -1408,7 +1402,6 @@ KiCad board imported as device {} on page {}: {} connection points	KiCad-piirile
 KiCad import failed: {}	KiCad-tuonti epäonnistui: {}
 KiCad netlist	KiCad-netlista
 LM Studio (on this computer)	LM Studio (tällä tietokoneella)
-Label	Merkintä
 Label (grey)	Merkintä (harmaa)
 Label field	Merkintäkenttä
 Labeling scheme	Merkintäskeema
@@ -1471,7 +1464,6 @@ Like two fingers	Kuten kaksi sormea
 Limits in effect	Voimassa olevat raja-arvot
 Line to PE at the supply point; 0 = from the highest short-circuit current	Vaihe–PE syöttöpisteessä; 0 = suurimmasta oikosulkuvirrasta
 Line up on the rail	Rivitä kiskolle
-Line width	Viivan paksuus
 Line-up	Rivitys
 Line-up and cable passages	Rivitys ja kaapelin läpivientiaukot
 Linked data	Linkitetyt tiedot
@@ -1956,7 +1948,6 @@ Outer walls	Ulkoseinät
 Outgoing point	Lähtevä piste
 Outlets	Pistorasiat
 Outlets, switches, heating	Rasiat, kytkimet, lämmitys
-Outline	Ääriviiva
 Outlines	Ääriviivat
 Output bytes	Lähtötavut
 Output failed: {}	Tulostus epäonnistui: {}
@@ -2227,7 +2218,6 @@ Puts the smallest regular field of this luminaire that reaches the required illu
 Quick guide	Pikaopas
 Quit	Lopeta
 R/X of the supply	Syötön R/X
-Radius	Säde
 Rail raised on standoffs above the plate (devices on it move up)	Asennuskisko korotettu välikkeillä levyn yläpuolelle (sen päällä olevat laitteet nousevat mukana)
 Rails, ducts and busbars shorter than this are hard to cut	Tätä lyhyempiä kiskoja, kouruja ja kokoojakiskoja on vaikea katkaista
 Raised	Nostettu
@@ -2717,7 +2707,6 @@ Smallest cross-section of control circuits	Ohjauspiirien pienin poikkipinta-ala
 Smallest cross-section of power circuits	Tehopiirien pienin poikkipinta-ala
 Smallest room	Pienin tila
 Socket outlets, data and antenna outlets	Pistorasiat, data- ja antennirasiat
-Solid	Yhtenäinen
 Some of your changes were not taken by the project server. Your version stays in the Project server pane, also after discarding.	Projektipalvelin ei ottanut kaikkia muutoksiasi. Versiosi säilyy Projektipalvelin-ruudussa myös hylkäämisen jälkeen.
 Some wires have no length: place their devices in the panel layout or set the field length.	Joillakin johdoilla ei ole pituutta: sijoita niiden laitteet kaappiasennukseen tai aseta kentän pituus.
 Someone at a place who looks one way: the glare of the luminaires is rated there, and no longer at assumed seats	Joku paikalla, joka katsoo yhteen suuntaan: valaisimien häikäisy arvioidaan siellä, ei enää oletetuilla istumapaikoilla
@@ -2759,7 +2748,6 @@ Stations and racks	Asemat ja telineet
 Stations for CPUs and bus couplers, bus systems, slots, start addresses, point addresses, IP addresses and a line topology	Asemat CPU:ille ja väyläliittimille, väyläjärjestelmät, korttipaikat, aloitusosoitteet, pisteiden osoitteet, IP-osoitteet ja linjatopologia
 Stations, modules, addresses, subnets and tag comments from a PLC tool	Asemat, moduulit, osoitteet, aliverkot ja muuttujien kommentit PLC-työkalusta
 Stations, racks, modules, bus systems, AutomationML exchange with PLC tools	Asemat, telineet, moduulit, väyläjärjestelmät, AutomationML-tiedonsiirto PLC-työkalujen kanssa
-Step	Askel
 Still reported	Ilmoitetaan edelleen
 Stock length	Varastopituus
 Stop placing for this device	Lopeta tämän laitteen sijoittaminen
@@ -2874,7 +2862,6 @@ Test connection	Testaa yhteys
 Test joints	Mittausliitokset
 Text contrast	Tekstin kontrasti
 Text offset	Tekstin siirtymä
-Text size	Tekstin koko
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal tarjoaa vain osien haun ja lukemisen: avaa dataportaalin ikkuna lisätäksesi sen osia.
 The Insert center finds symbols, macros, devices and unplaced functions; favorites and recently used ones come first.	Lisäyskeskus löytää symbolit, makrot, laitteet ja sijoittamattomat toiminnot; suosikit ja viimeksi käytetyt tulevat ensin.
 The PLC runs: {} cycles of {} ms	PLC käy: {} kiertoa, kukin {} ms
@@ -3260,7 +3247,6 @@ View back	Edellinen näkymä
 View buttons	Näkymäpainikkeet
 View forward	Seuraava näkymä
 View {}	Näkymä {}
-Visible	Näkyvä
 Voltage (line to line)	Jännite (pääjännite)
 Voltage at maximum power	Jännite maksimiteholla
 Voltage drop: {} V ({} %)	Jännitteenalenema: {} V ({} %)

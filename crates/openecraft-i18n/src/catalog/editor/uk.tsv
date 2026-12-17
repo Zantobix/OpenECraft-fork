@@ -192,7 +192,6 @@ Air-termination rod	Блискавкоприймальний стрижень
 Air-termination rod placed on building {}; click for the next one · Esc: stop	Блискавкоприймальний стрижень встановлено на будівлі {}; клацніть для наступного · Esc: стоп
 Align	Вирівняти
 Aligned	Вирівняний
-Alignment	Вирівнювання
 All	Усі
 All connections take the values of their connection definition points	Усі з’єднання беруть значення своїх точок визначення з’єднання
 All devices are numbered already.	Усі пристрої вже пронумеровано.
@@ -235,7 +234,6 @@ Another gesture for the same function	Ще один жест для тієї ж 
 Another variant of an existing macro with this name (e.g. B), chosen when inserting	Інший варіант наявного макросу з цією назвою (напр. B), вибирається під час вставлення
 Answer the open question first, then drop the project again	Спочатку дайте відповідь на відкрите запитання, потім знову перетягніть проєкт
 Any project file: its settings, forms, structure, potentials and pages start the new project	Будь-який файл проєкту: його параметри, форми, структура, потенціали та сторінки стають основою нового проєкту
-Appearance	Вигляд інтерфейсу
 Applies to all wires of this connection; automatic numbering keeps manual numbers	Стосується всіх проводів цього з’єднання; автоматична нумерація зберігає ручні номери
 Applies to report pages, the PDF and the print export.	Стосується сторінок звітів, PDF і експорту для друку.
 Apply conditions	Застосувати умови
@@ -397,7 +395,6 @@ Cancel / select tool / clear selection	Скасувати / вибрати ін�
 Card	Плата
 Cards without station: {}	Плати без станції: {}
 Cell temperatures of the strings	Температури елементів ланцюжків
-Centre	Центр
 Chain: outgoing points to the next page, incoming points to the previous one	Ланцюжок: вихідні точки на наступну сторінку, вхідні на попередню
 Change project properties of the selected projects	Змінити властивості вибраних проєктів
 Change request	Запит на зміну
@@ -693,7 +690,6 @@ DXF import failed: {}	Помилка імпорту DXF: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF імпортовано як сторінку {}: елементів креслення – {}, текстів – {}
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF імпортовано як сторінку {}: елементів креслення – {}, текстів – {} (не імпортовано: {})
 Dash-dot	Штрихпунктирна
-Dashed	Штрихова
 Day	День
 Daylight	Денне світло
 Daylight at the moment	Денне світло в момент часу
@@ -946,7 +942,6 @@ Electrical devices	Електричні пристрої
 Electrical devices that actuate or monitor a fluid device (solenoid coils, position and pressure switches); both schematics show cross references to each other.	Електричні пристрої, які приводять у дію або контролюють гідропневматичний пристрій (котушки, кінцеві вимикачі та реле тиску); обидві схеми показують перехресні посилання одна на одну.
 Electro-fluid	Електро-гідропневматика
 Elements	Елементи
-Ellipse	Еліпс
 Embed as document page	Вбудувати як сторінку документа
 Embeds a file (PDF, Word, Excel, image …) as a page	Вбудовує файл (PDF, Word, Excel, зображення …) як сторінку
 Embeds the file in the project (replaces the current one)	Вбудовує файл у проєкт (замінює поточний)
@@ -1041,7 +1036,6 @@ File {}	Файл {}
 File › Start on every start: recent projects, the demo and example projects and the projects of the project server	Файл › Пуск під час кожного запуску: останні проєкти, демонстраційний проєкт і приклади та проєкти сервера проєктів
 File › Start: new, recent, demo and example projects and the tutorial	Файл › Пуск: нові, останні, демонстраційні та приклади проєктів і навчальний посібник
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Файли інших систем (CSV, JSON, KiCad, FreeCAD)
-Fill	Заповнити
 Filled	Заповнений
 Filter connections…	Фільтрувати з’єднання…
 Filter…	Фільтр…
@@ -1394,7 +1388,6 @@ KiCad board imported as device {} on page {}: {} connection points	Плату Ki
 KiCad import failed: {}	Помилка імпорту KiCad: {}
 KiCad netlist	Список з’єднань KiCad
 LM Studio (on this computer)	LM Studio (на цьому комп'ютері)
-Label	Мітка
 Label (grey)	Мітка (сіра)
 Label field	Поле мітки
 Labeling scheme	Схема маркування
@@ -1457,7 +1450,6 @@ Like two fingers	Як два пальці
 Limits in effect	Чинні граничні значення
 Line to PE at the supply point; 0 = from the highest short-circuit current	Фаза – PE у точці живлення; 0 = з найбільшого струму короткого замикання
 Line up on the rail	Вишикувати на рейці
-Line width	Товщина лінії
 Line-up	З’єднання в ряд
 Line-up and cable passages	З’єднання в ряд і кабельні проходи
 Linked data	Пов’язані дані
@@ -1936,7 +1928,6 @@ Outer walls	Зовнішні стіни
 Outgoing point	Вихідна точка
 Outlets	Розетки
 Outlets, switches, heating	Розетки, вимикачі, опалення
-Outline	Контур
 Outlines	Контури
 Output bytes	Байти виходів
 Output failed: {}	Помилка виведення: {}
@@ -2205,7 +2196,6 @@ Puts the smallest regular field of this luminaire that reaches the required illu
 Quick guide	Короткий посібник
 Quit	Вийти
 R/X of the supply	R/X живлення
-Radius	Радіус
 Rail raised on standoffs above the plate (devices on it move up)	Рейка, піднята на дистанційних стійках над панеллю (пристрої на ній піднімаються разом із нею)
 Rails, ducts and busbars shorter than this are hard to cut	Рейки, канали та збірні шини, коротші за це значення, важко відрізати
 Raised	Піднято
@@ -2687,7 +2677,6 @@ Smallest cross-section of control circuits	Найменший переріз к�
 Smallest cross-section of power circuits	Найменший переріз силових кіл
 Smallest room	Найменше приміщення
 Socket outlets, data and antenna outlets	Розетки, інформаційні та антенні розетки
-Solid	Суцільна
 Some of your changes were not taken by the project server. Your version stays in the Project server pane, also after discarding.	Сервер проєктів прийняв не всі ваші зміни. Ваша версія залишається на панелі «Сервер проєктів», навіть після відкидання.
 Some wires have no length: place their devices in the panel layout or set the field length.	Деякі проводи не мають довжини: розмістіть їхні пристрої в компонуванні шафи або задайте довжину поля.
 Someone at a place who looks one way: the glare of the luminaires is rated there, and no longer at assumed seats	Той, хто на місці дивиться в один бік: засліплення від світильників оцінюється там, а не на припущених місцях
@@ -2729,7 +2718,6 @@ Stations and racks	Станції та монтажні каркаси
 Stations for CPUs and bus couplers, bus systems, slots, start addresses, point addresses, IP addresses and a line topology	Станції для CPU і шинних з’єднувачів, шинні системи, слоти, початкові адреси, адреси точок, IP-адреси та лінійна топологія
 Stations, modules, addresses, subnets and tag comments from a PLC tool	Станції, модулі, адреси, підмережі та коментарі змінних із засобу ПЛК
 Stations, racks, modules, bus systems, AutomationML exchange with PLC tools	Станції, монтажні каркаси, модулі, шинні системи, обмін AutomationML із засобами ПЛК
-Step	Крок
 Still reported	Досі повідомляється
 Stock length	Складська довжина
 Stop placing for this device	Припинити розміщення для цього пристрою
@@ -2843,7 +2831,6 @@ Test connection	Перевірити підключення
 Test joints	Контрольні з'єднання
 Text contrast	Контраст тексту
 Text offset	Зміщення тексту
-Text size	Розмір тексту
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal пропонує лише пошук і читання виробів: відкрийте вікно порталу даних, щоб додати його вироби.
 The Insert center finds symbols, macros, devices and unplaced functions; favorites and recently used ones come first.	Центр вставлення знаходить символи, макроси, пристрої та нерозміщені функції; вибрані й нещодавні йдуть першими.
 The PLC runs: {} cycles of {} ms	ПЛК працює: {} циклів по {} ms
@@ -3217,7 +3204,6 @@ View back	Попередній вигляд
 View buttons	Кнопки вигляду
 View forward	Наступний вигляд
 View {}	Вигляд {}
-Visible	Видимий
 Voltage (line to line)	Напруга (лінійна)
 Voltage at maximum power	Напруга за максимальної потужності
 Voltage drop: {} V ({} %)	Спад напруги: {} V ({} %)
