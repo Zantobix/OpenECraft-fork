@@ -1,18 +1,12 @@
 # Uses of the parameters of a family in the form of variants and options per file (`<path> <part> <count>`, ratchet S11
 # of the unification, checked by openecraft/src/conventions/tests.rs): the list is the stored form (B4); the counts may only
 # fall, and at the end of the unification the list is empty.
-crates/openecraft-api/src/builtin/families.rs params::form( 4
-crates/openecraft-api/src/builtin/families.rs own_form( 9
+crates/openecraft-api/src/builtin/families.rs params::form( 3
+crates/openecraft-api/src/builtin/families.rs own_form( 3
 crates/openecraft-api/src/builtin/installation.rs params::form( 1
-crates/openecraft-design/src/family_checks.rs params::form( 3
-crates/openecraft-model/src/families.rs params::form( 17
+crates/openecraft-model/src/families.rs params::form( 10
 crates/openecraft-model/src/families.rs edit_form( 5
-crates/openecraft-model/src/families/drawings.rs own_form( 23
-crates/openecraft-model/src/families/legacy.rs params::form( 2
-crates/openecraft-panes/src/app/symbol_editor/family.rs .older_form() 1
-crates/openecraft-panes/src/app/symbol_editor/family.rs .older_form_mut() 3
-crates/openecraft-panes/src/app/symbol_editor/family.rs params::form( 5
-crates/openecraft-panes/src/app/symbol_editor/family.rs edit_form( 6
-crates/openecraft-panes/src/app/symbol_editor/family.rs FormMut::new( 4
-openecraft/src/app/symbol_editor.rs .older_form() 2
-openecraft/src/app/symbol_editor.rs .older_form_mut() 1
+crates/openecraft-model/src/families/drawings.rs own_form( 7
+crates/openecraft-panes/src/app/symbol_editor/family.rs params::form( 2
+crates/openecraft-panes/src/app/symbol_editor/family.rs edit_form( 1
+crates/openecraft-panes/src/app/symbol_editor/family.rs FormMut::new( 2

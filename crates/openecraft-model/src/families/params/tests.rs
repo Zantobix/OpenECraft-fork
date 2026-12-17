@@ -164,3 +164,118 @@ fn a_change_through_the_older_form_is_stored_in_the_list() {
     assert_eq!((&p.kind, p.name.as_str()), (&Kind::YesNo, "Night light"));
     assert!(crate::families::options(&prj, "socket.schuko").iter().any(|(_, o)| o.key == k));
 }
+
+#[test]
+fn a_change_on_the_list_gives_what_the_older_form_gave() {
+    // B21: the code changes the list itself. Every change on the list (fixed numbers, defaults,
+    // the number of pieces, renaming and taking away values) stores what the same change
+    // through the form of variants and options stored, for every family of the library in the
+    // older forms and every built-in family.
+    let raw: serde_json::Value = serde_json::from_str(include_str!("../baseline/legacy/library.json")).unwrap();
+    let older: Vec<DeviceFamily> = serde_json::from_value(raw["families"].clone()).unwrap();
+    let lists: Vec<Parameters> = older.iter().map(|f| from_form(&f.old)).chain(crate::families::builtin().iter().map(|f| f.parameters.clone())).collect();
+    let check = |list: &Parameters, what: &str, on_list: &dyn Fn(&mut Parameters), on_form: &dyn Fn(&mut OldForm)| {
+        let mut a = list.clone();
+        on_list(&mut a);
+        let mut o = to_form(list);
+        on_form(&mut o);
+        if !what.starts_with("no ") {
+            // Which choices are always chosen and which are folders is a set.
+            let sorted = |mut o: OldForm| {
+                o.required.sort();
+                o.together.sort();
+                o
+            };
+            assert_eq!(sorted(to_form(&a)), sorted(o.clone()), "{what}");
+        }
+        let b = from_form(&o);
+        if what.starts_with("no ") {
+            // The older form kept a value taken away in its presets (as a yes / no of its own);
+            // the list forgets it there.
+            assert_eq!(a.list, b.list, "{what}");
+        } else {
+            assert_eq!(a, b, "{what}");
+        }
+    };
+    let mut seen = [0; 7];
+    for list in &lists {
+        let o = to_form(list);
+        assert_eq!(list.constants(), o.constants);
+        assert_eq!(list.required(), o.required);
+        assert_eq!(list.defaults(), o.defaults);
+        assert_eq!(list.together(), o.together);
+        assert_eq!(list.count(), o.count);
+        check(list, "new constant", &|p| p.set_constant("zz", 2.5), &|o| {
+            o.constants.insert("zz".into(), 2.5);
+        });
+        for name in o.constants.keys() {
+            seen[0] += 1;
+            check(list, "constant", &|p| p.set_constant(name, 7.0), &|o| {
+                o.constants.insert(name.clone(), 7.0);
+            });
+            check(list, "no constant", &|p| assert!(p.remove_constant(name)), &|o| {
+                o.constants.remove(name);
+            });
+        }
+        let groups: Vec<String> = o.options.iter().map(|x| x.group.clone()).filter(|g| !g.is_empty() && !o.together.contains(g)).chain(o.required.iter().cloned()).collect();
+        for g in &groups {
+            seen[1] += 1;
+            let first = o.options.iter().find(|x| &x.group == g).map(|x| x.key.clone()).unwrap_or_default();
+            check(list, "default", &|p| p.set_default(g, &first), &|o| {
+                o.defaults.insert(g.clone(), first.clone());
+            });
+            check(list, "no default", &|p| p.set_default(g, ""), &|o| {
+                o.defaults.remove(g);
+            });
+        }
+        for key in o.variants.iter().map(|v| &v.key).chain(o.options.iter().map(|x| &x.key)) {
+            seen[2] += 1;
+            check(list, "rename", &|p| p.rename(key, "Other"), &|o| {
+                o.variants.iter_mut().filter(|v| &v.key == key).for_each(|v| v.name = "Other".into());
+                o.options.iter_mut().filter(|x| &x.key == key).for_each(|x| x.name = "Other".into());
+            });
+        }
+        let forgets = |key: &str| {
+            let mut p = list.clone();
+            p.remove_value(key);
+            p.sets.iter().map(|s| &s.values).chain(p.presets.iter().map(|p| &p.values)).all(|m| m.iter().all(|(k, v)| k != key && v != key))
+        };
+        for key in o.options.iter().map(|x| &x.key) {
+            seen[3] += 1;
+            assert!(forgets(key), "{key}");
+            check(list, "no option", &|p| p.remove_value(key), &|o| o.options.retain(|x| &x.key != key));
+        }
+        for key in o.variants.iter().map(|v| &v.key) {
+            seen[4] += 1;
+            assert!(forgets(key), "{key}");
+            check(list, "no variant", &|p| p.remove_value(key), &|o| o.variants.retain(|v| &v.key != key));
+        }
+        let folders: Vec<String> = groups.iter().chain(o.together.iter()).cloned().collect();
+        for g in &folders {
+            seen[6] += 1;
+            let first = o.options.iter().find(|x| &x.group == g).map(|x| x.key.clone()).unwrap_or_default();
+            for (now, d) in [(Some(true), first.clone()), (Some(false), String::new()), (Some(false), first.clone()), (None, String::new())] {
+                check(list, "kind", &|p| p.set_group_kind(g, now, &d), &|o| {
+                    o.required.retain(|x| x != g);
+                    o.together.retain(|x| x != g);
+                    match now {
+                        Some(true) => o.required.push(g.clone()),
+                        None => o.together.push(g.clone()),
+                        Some(false) => {}
+                    }
+                    o.defaults.remove(g);
+                    if !d.is_empty() && now.is_some() {
+                        o.defaults.insert(g.clone(), d.clone());
+                    }
+                });
+            }
+        }
+        let c = Count { name: "Pieces".into(), max: 3, min: 1, default: 2, ..Default::default() };
+        check(list, "count", &|p| p.set_count(&c), &|o| o.count = Some(c.clone()));
+        if o.count.is_some() {
+            seen[5] += 1;
+            check(list, "no count", &|p| p.remove_count(), &|o| o.count = None);
+        }
+    }
+    assert!(seen.iter().all(|n| *n > 0), "{seen:?}");
+}

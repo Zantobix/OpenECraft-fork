@@ -39,8 +39,9 @@ fn builtin_tables() -> &'static (Vec<DeviceFamily>, Vec<&'static str>) {
         let v = builtin_families();
         let mut texts: Vec<&'static str> = Vec::new();
         for f in &v {
-            let o = params::form(f);
-            let names = std::iter::once(&f.name).chain(&f.texts).chain(o.variants.iter().map(|x| &x.name)).chain(o.options.iter().map(|o| &o.name)).chain(o.options.iter().map(|o| &o.group).filter(|g| !g.is_empty())).chain(f.series.iter().map(|s| &s.name)).chain(o.presets.iter().map(|p| &p.name)).chain(o.count.iter().map(|c| &c.name)).chain(f.bodies.iter().flatten().map(|b| &b.name).filter(|n| !n.is_empty()));
+            let p = params::own(f);
+            let list = p.list.iter();
+            let names = std::iter::once(&f.name).chain(&f.texts).chain(list.clone().flat_map(|x| x.values.iter().map(|v| &v.name))).chain(list.clone().flat_map(|x| [&x.name, &x.group])).chain(f.series.iter().map(|s| &s.name)).chain(p.presets.iter().map(|p| &p.name)).chain(f.bodies.iter().flatten().map(|b| &b.name)).filter(|n| !n.is_empty());
             for n in names {
                 if !texts.iter().any(|t| t == n) {
                     texts.push(Box::leak(n.clone().into_boxed_str()));
@@ -232,7 +233,7 @@ pub fn variants<'a>(prj: &'a Project, key: &str) -> Vec<(&'a DeviceFamily, Varia
 
 /// The family of the lineage of `key` that has the number parameter, with it.
 pub(crate) fn count_def<'a>(prj: &'a Project, key: &str) -> Option<(&'a DeviceFamily, crate::model::families::Count)> {
-    lineage(prj, key).into_iter().find_map(|f| params::form(f).count.map(|c| (f, c)))
+    lineage(prj, key).into_iter().find_map(|f| params::own(f).count().map(|c| (f, c)))
 }
 
 /// The smallest and largest number of count `c`; a largest of 0 is the largest number
@@ -524,8 +525,9 @@ fn chosen_over(drawing: &str, symbol: &str) -> bool {
     let named = NAMED.get_or_init(|| {
         let list = builtin();
         let own = |f: &DeviceFamily| -> Vec<String> {
-            let o = params::form(f);
-            o.variants.iter().flat_map(|v| [v.plan_symbol.clone(), v.schematic_symbol.clone()]).chain(o.count.iter().flat_map(|c| [c.plan_symbol.clone(), c.schematic_symbol.clone()])).filter(|s| !s.is_empty()).collect()
+            let p = params::own(f);
+            let brings = p.list.iter().flat_map(|x| std::iter::once(&x.brings).chain(x.values.iter().map(|v| &v.brings)));
+            brings.flat_map(|b| [b.plan_symbol.clone(), b.schematic_symbol.clone()]).filter(|s| !s.is_empty()).collect()
         };
         list.iter()
             .map(|f| {
@@ -732,7 +734,7 @@ pub fn choice_kind(prj: &Project, key: &str, group: &str) -> ChoiceKind {
 /// group always chosen its first value, else none (empty).
 pub fn default_of(prj: &Project, key: &str, group: &str) -> String {
     let os = options(prj, key);
-    let set = lineage(prj, key).into_iter().find_map(|f| params::form(f).defaults.get(group).cloned()).filter(|v| os.iter().any(|(_, o)| &o.key == v && o.group == group));
+    let set = lineage(prj, key).into_iter().find_map(|f| params::own(f).defaults().remove(group)).filter(|v| os.iter().any(|(_, o)| &o.key == v && o.group == group));
     match (set, choice_kind(prj, key, group)) {
         (Some(v), ChoiceKind::Exactly | ChoiceKind::AtMost) => v.clone(),
         (_, ChoiceKind::Exactly) => os.iter().find(|(_, o)| o.group == group).map(|(_, o)| o.key.clone()).unwrap_or_default(),
@@ -908,7 +910,7 @@ pub fn zero_of(prj: &Project, key: &str) -> [f32; 3] {
 /// The groups of options of family `key` whose options do not exclude each other (a
 /// folder of the layers only).
 pub fn together_groups(prj: &Project, key: &str) -> Vec<String> {
-    lineage(prj, key).into_iter().flat_map(|f| params::form(f).together).collect()
+    lineage(prj, key).into_iter().flat_map(|f| params::own(f).together()).collect()
 }
 
 /// The group in which option `o` excludes the others (empty: none), with the groups
@@ -923,7 +925,7 @@ fn exclusive<'a>(o: &'a FamilyOption, together: &[String]) -> &'a str {
 
 /// The groups of options of family `key` of which one is always chosen.
 pub fn required_groups(prj: &Project, key: &str) -> Vec<String> {
-    lineage(prj, key).into_iter().flat_map(|f| params::form(f).required).collect()
+    lineage(prj, key).into_iter().flat_map(|f| params::own(f).required()).collect()
 }
 
 /// The parameters of family `key` in one line, as the insert center shows it under the
@@ -1442,7 +1444,7 @@ pub fn connection_point_with(prj: &Project, key: &str, i: usize, when: &[String]
 pub fn body_values(prj: &Project, choice: &FamilyChoice) -> openecraft_parts::bodies::Values {
     let mut out = openecraft_parts::bodies::Values::new();
     for f in lineage(prj, &choice.family).into_iter().rev() {
-        out.extend(params::form(f).constants);
+        out.extend(params::own(f).constants());
     }
     // The variant is the number only in a family with one (a CEE socket outlet of 16 A is
     // one piece).

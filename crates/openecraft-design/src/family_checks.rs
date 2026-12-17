@@ -34,7 +34,7 @@ pub fn problems_of(prj: &Project, key: &str) -> Vec<Issue> {
     let below: Vec<&str> = families::all(prj).into_iter().filter(|d| families::lineage(prj, &d.key).iter().any(|x| x.key == key)).map(|d| d.key.as_str()).collect();
     let keys: Vec<String> = below.iter().flat_map(|d| families::options(prj, d)).map(|(_, o)| o.key.clone()).collect();
     let variants: Vec<String> = below.iter().flat_map(|d| families::variants(prj, d)).map(|(_, v)| v.key.clone()).collect();
-    let constants: Vec<String> = families::lineage(prj, key).iter().flat_map(|x| families::params::form(x).constants.into_keys()).collect();
+    let constants: Vec<String> = families::lineage(prj, key).iter().flat_map(|x| families::params::own(x).constants().into_keys()).collect();
     let known = |n: &str| keys.iter().any(|k| k == n) || variants.iter().any(|v| v == n) || constants.iter().any(|c| c == n) || counted(n);
     let bodies = families::bodies_of(prj, key);
     let groups: Vec<_> = families::lineage(prj, key).into_iter().flat_map(|x| x.groups.iter()).collect();
@@ -83,8 +83,8 @@ pub fn problems_of(prj: &Project, key: &str) -> Vec<Issue> {
         }
     }
     // A choice of exactly one needs a value chosen when a device chose none.
-    let required: Vec<String> = families::lineage(prj, key).into_iter().flat_map(|x| families::params::form(x).required).collect();
-    let defaults: Vec<String> = families::lineage(prj, key).into_iter().flat_map(|x| families::params::form(x).defaults.into_keys()).collect();
+    let required: Vec<String> = families::lineage(prj, key).into_iter().flat_map(|x| families::params::own(x).required()).collect();
+    let defaults: Vec<String> = families::lineage(prj, key).into_iter().flat_map(|x| families::params::own(x).defaults().into_keys()).collect();
     for g in required.iter().filter(|g| !defaults.contains(g)) {
         if options.iter().any(|(_, o)| o.group == *g) {
             v.push(crate::issue!(Severity::Warning, None, "Family {}: the choice {} of exactly one value has no default", family, g));

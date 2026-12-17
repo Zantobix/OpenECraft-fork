@@ -444,20 +444,13 @@ pub fn set_side_by_side_2d(u: &mut UserSymbol) {
 /// one takes its first value then); the head of the parameter and its menu (O40) set them.
 pub fn with_kind(f: &DeviceFamily, os: &[Member], folder: &str, now: families::ChoiceKind, d: &str) -> DeviceFamily {
     let mut family = families::editable(f);
-    let mut f = families::params::FormMut::new(&mut family);
-    f.required.retain(|g| families::translated(g) != families::translated(folder));
-    f.together.retain(|g| families::translated(g) != families::translated(folder));
-    match now {
-        families::ChoiceKind::Exactly => f.required.push(folder.to_string()),
-        families::ChoiceKind::Together => f.together.push(folder.to_string()),
-        families::ChoiceKind::AtMost => {}
-    }
     let d = if now == families::ChoiceKind::Exactly && d.is_empty() { os.iter().find(|x| x.group == folder).map(|x| x.key.clone()).unwrap_or_default() } else { d.to_string() };
-    f.defaults.remove(folder);
-    if !d.is_empty() && now != families::ChoiceKind::Together {
-        f.defaults.insert(folder.to_string(), d);
-    }
-    drop(f);
+    let exactly_one = match now {
+        families::ChoiceKind::Exactly => Some(true),
+        families::ChoiceKind::AtMost => Some(false),
+        families::ChoiceKind::Together => None,
+    };
+    families::params::own_mut(&mut family).set_group_kind(folder, exactly_one, &d);
     family
 }
 
@@ -1639,7 +1632,7 @@ pub fn needed_level(prj: &Project, doc: &Doc) -> crate::app::symbol_editor::Leve
             _ => Level::Basic,
         },
         Doc::Family(k) => {
-            let constants: Vec<String> = families::lineage(prj, k).iter().flat_map(|f| families::params::form(f).constants.into_keys()).collect();
+            let constants: Vec<String> = families::lineage(prj, k).iter().flat_map(|f| families::params::own(f).constants().into_keys()).collect();
             let bodies = &families::bodies_of(prj, k);
             let drawings: Vec<UserSymbol> = [View::Plan, View::Schematic].into_iter().filter_map(|v| drawing(prj, doc, v).map(|(u, _)| u)).collect();
             let f = families::get(prj, k);
@@ -3574,11 +3567,12 @@ pub fn used_in(bodies: &[openecraft_parts::bodies::Body], name: &str) -> Vec<Str
 fn constants_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFamily) {
     section(ui);
     ui.label(RichText::new(tr("Constants")).strong()).on_hover_text(tr("Values the conditions and numbers of the bodies see beside the parameters, one per line: name = number"));
-    let mut f = families::params::FormMut::new(f);
+    let f = families::params::own_mut(f);
+    let own = f.constants();
     let mut taken: Vec<(String, f32, String)> = Vec::new();
     for b in families::lineage(prj, k).into_iter().skip(1) {
-        for (name, v) in &families::params::form(b).constants {
-            if !f.constants.contains_key(name) && !taken.iter().any(|(n, _, _)| n == name) {
+        for (name, v) in &families::params::own(b).constants() {
+            if !own.contains_key(name) && !taken.iter().any(|(n, _, _)| n == name) {
                 taken.push((name.clone(), *v, families::translated(&b.name)));
             }
         }
@@ -3596,13 +3590,16 @@ fn constants_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFa
             let r = if list.is_empty() { ui.weak("–") } else { ui.label(list.len().to_string()) };
             r.on_hover_text(if list.is_empty() { tr("No body uses it yet").to_string() } else { list.join(", ") });
         };
-        for (name, v) in f.constants.iter_mut() {
+        for (name, v) in &own {
             let mut n = name.clone();
             let r = ui.add(egui::TextEdit::singleline(&mut n).desired_width(120.0));
             if r.lost_focus() && n.trim() != name && !n.trim().is_empty() {
                 renamed = Some((name.clone(), n.trim().to_string()));
             }
-            ui.add(egui::DragValue::new(v).speed(0.1));
+            let mut x = *v;
+            if ui.add(egui::DragValue::new(&mut x).speed(0.1)).changed() {
+                f.set_constant(name, x);
+            }
             used(ui, name);
             if icons::button(ui, Icon::Close, tr("Remove the constant")).clicked() {
                 gone = Some(name.clone());
@@ -3616,26 +3613,26 @@ fn constants_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFa
             });
             let mut x = *v;
             if ui.add(egui::DragValue::new(&mut x).speed(0.1)).changed() {
-                f.constants.insert(name.clone(), x);
+                f.set_constant(name, x);
             }
             used(ui, name);
             ui.end_row();
         }
     });
     if let Some(name) = gone {
-        f.constants.remove(&name);
+        f.remove_constant(&name);
     }
     if let Some((from, to)) = renamed {
-        if let Some(v) = f.constants.remove(&from) {
-            f.constants.insert(to, v);
+        if let Some(v) = own.get(&from).filter(|_| f.remove_constant(&from)) {
+            f.set_constant(&to, *v);
         }
     }
     ui.horizontal(|ui| {
         let mut name = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_default();
         ui.add(egui::TextEdit::singleline(&mut name).desired_width(120.0).hint_text(tr("Name")));
-        let add = ui.add_enabled(!name.trim().is_empty() && !f.constants.contains_key(name.trim()), egui::Button::new(tr("Add constant"))).clicked();
+        let add = ui.add_enabled(!name.trim().is_empty() && !own.contains_key(name.trim()), egui::Button::new(tr("Add constant"))).clicked();
         if add {
-            f.constants.insert(name.trim().to_string(), 0.0);
+            f.set_constant(name.trim(), 0.0);
             name.clear();
         }
         ui.data_mut(|d| d.insert_temp(id, name));
@@ -3684,25 +3681,32 @@ pub fn differences(prj: &Project, key: &str) -> Vec<(String, Own)> {
     let base_options = families::options(prj, &f.parent);
     let base_variants = families::variants(prj, &f.parent);
     let base_connections = families::connections_of(prj, &f.parent);
-    let form = families::params::form(f);
+    let list = families::params::own(f);
+    let count = list.count();
     let mut out = Vec::new();
-    for o in &form.options {
-        let name = families::name_of(f, &o.name);
-        let text = if base_options.iter().any(|(_, b)| b.key == o.key) { tr_fmt!("Value {} changed", name) } else { tr_fmt!("Value {} added", name) };
-        out.push((text, Own::Option(o.key.clone())));
+    // The values of its choices and its yes / no, in the order of the list.
+    let values = list.list.iter().filter(|p| p.role == families::params::Role::Settable).flat_map(|p| match p.kind {
+        families::params::Kind::YesNo => p.values.first().map(|_| (false, &p.key, &p.name)).into_iter().collect::<Vec<_>>(),
+        families::params::Kind::Choice { .. } if p.key == families::params::TYPE && p.name.is_empty() => p.values.iter().map(|v| (true, &v.key, &v.name)).collect(),
+        families::params::Kind::Choice { .. } => p.values.iter().map(|v| (false, &v.key, &v.name)).collect(),
+        _ => Vec::new(),
+    });
+    let (variants, options): (Vec<_>, Vec<_>) = values.partition(|(variant, _, _)| *variant);
+    for (_, key, name) in options {
+        let name = families::name_of(f, name);
+        let text = if base_options.iter().any(|(_, b)| &b.key == key) { tr_fmt!("Value {} changed", name) } else { tr_fmt!("Value {} added", name) };
+        out.push((text, Own::Option(key.clone())));
     }
-    if form.count.is_none() {
-        for v in &form.variants {
-            let name = families::name_of(f, &v.name);
-            let text = if base_variants.iter().any(|(_, b)| b.key == v.key) { tr_fmt!("Variant {} changed", name) } else { tr_fmt!("Variant {} added", name) };
-            out.push((text, Own::Variant(v.key.clone())));
-        }
+    for (_, key, name) in variants {
+        let name = families::name_of(f, name);
+        let text = if base_variants.iter().any(|(_, b)| &b.key == key) { tr_fmt!("Variant {} changed", name) } else { tr_fmt!("Variant {} added", name) };
+        out.push((text, Own::Variant(key.clone())));
     }
-    for (group, value) in &form.defaults {
+    for (group, value) in &list.defaults() {
         let shown = families::options(prj, key).into_iter().find(|(_, o)| &o.key == value).map_or_else(|| value.clone(), |(of, o)| families::name_of(of, &o.name));
         out.push((tr_fmt!("Default of {}: {}", families::translated(group), shown), Own::Default(group.clone())));
     }
-    if form.count.is_some() {
+    if count.is_some() {
         let (lo, hi) = families::pieces(prj, key);
         out.push((tr_fmt!("Number of pieces {}–{}", lo, hi), Own::Count));
     }
@@ -3715,7 +3719,7 @@ pub fn differences(prj: &Project, key: &str) -> Vec<(String, Own)> {
         let text = if base_connections.iter().any(|b| b.name == c.name) { tr_fmt!("Connection {} changed", c.name) } else { tr_fmt!("Connection {} added", c.name) };
         out.push((text, Own::Connection(c.name.clone())));
     }
-    for (name, v) in &form.constants {
+    for (name, v) in &list.constants() {
         out.push((tr_fmt!("Constant {} = {}", name, v), Own::Constant(name.clone())));
     }
     for g in &f.groups {
@@ -3742,23 +3746,20 @@ pub fn differences(prj: &Project, key: &str) -> Vec<(String, Own)> {
 /// Family `f` with `own` taken back: what its base family holds applies again.
 pub fn take_back(f: &mut DeviceFamily, own: &Own) {
     match own {
-        Own::Option(k) => families::params::edit_form(f, |f| f.options.retain(|o| &o.key != k)),
-        Own::Variant(k) => families::params::edit_form(f, |f| f.variants.retain(|v| &v.key != k)),
-        Own::Default(g) => {
-            families::params::edit_form(f, |f| f.defaults.remove(g));
-        }
+        Own::Option(k) | Own::Variant(k) => families::params::own_mut(f).remove_value(k),
+        Own::Default(g) => families::params::own_mut(f).set_default(g, ""),
         Own::Bodies => {
             f.bodies = None;
             f.body_overrides.clear();
         }
         Own::Connection(n) => f.connections.retain(|c| &c.name != n),
         Own::Constant(n) => {
-            families::params::edit_form(f, |f| f.constants.remove(n));
+            families::params::own_mut(f).remove_constant(n);
         }
         Own::Mounting => f.mounting.clear(),
         Own::Zero => f.zero = [0.0; 3],
         Own::ZeroAt(w) => f.zero_at.retain(|z| &z.when != w),
-        Own::Count => families::params::edit_form(f, |f| f.count = None),
+        Own::Count => families::params::own_mut(f).remove_count(),
         Own::Group(k) => f.groups.retain(|g| &g.key != k),
         Own::Texts => f.texts.clear(),
         Own::Value(k) => {
@@ -3946,7 +3947,7 @@ pub fn family_page(ui: &mut egui::Ui, prj: &Project, project: &Project, k: &str,
             }
             ui.end_row();
         });
-        if f.older_form().count.is_some() {
+        if families::params::own(&f).count().is_some() {
             ui.weak(tr("The number (smallest, largest, default and the offset of each further piece) is set in the pane Parameters at the right."));
         }
         // The tables of the overview (reviews R39.11, R39.1, R44.10): constants, device
@@ -4628,8 +4629,7 @@ fn apply_family_edit(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit)
         Edit::Name(row, name) => {
             let f = drawings::own(prj, k)?;
             match row {
-                Row::Variant(v) => f.older_form_mut().variants.iter_mut().filter(|x| x.key == v).for_each(|x| x.name.clone_from(&name)),
-                Row::Option(o) => f.older_form_mut().options.iter_mut().filter(|x| x.key == o).for_each(|x| x.name.clone_from(&name)),
+                Row::Variant(v) | Row::Option(v) => families::params::own_mut(f).rename(&v, &name),
                 Row::Family | Row::Base => {}
             }
             drawings::sync(prj, k)?;
@@ -4793,7 +4793,7 @@ pub fn keep_bottom_default(prj: &mut Project, k: &str, o: &str, change: impl FnO
     if let Some((bottom, default)) = was {
         let now = families::bottom_of(prj, k, &group);
         if default == bottom && now != bottom && !default.is_empty() {
-            drawings::own(prj, k)?.older_form_mut().defaults.insert(group, now);
+            families::params::own_mut(drawings::own(prj, k)?).set_default(&group, &now);
         }
     }
     Ok(())

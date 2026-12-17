@@ -485,7 +485,7 @@ fn set_family_parameter(prj: &mut Project, a: &Args) -> Result<Value, String> {
         match (&p.kind, &group) {
             (families::params::Kind::Count { .. }, _) => own_count(prj, &key, |c| c.default = v.parse().unwrap_or(1))?,
             (families::params::Kind::Choice { .. }, Some(g)) => {
-                drawings::own_form(prj, &key)?.defaults.insert(g.clone(), v);
+                families::params::own_mut(drawings::own(prj, &key)?).set_default(g, &v);
             }
             _ => return Err(tr_fmt!("Parameter {} has no default to set", p.key)),
         }
@@ -495,12 +495,11 @@ fn set_family_parameter(prj: &mut Project, a: &Args) -> Result<Value, String> {
             (_, Some(g)) => drawings::rename_group(prj, &key, g, n)?,
             (families::params::Kind::Count { .. }, _) => own_count(prj, &key, |c| c.name = n.to_string())?,
             (families::params::Kind::YesNo, None) => {
-                let mut o = drawings::own_form(prj, &key)?;
-                if let Some(x) = o.options.iter_mut().find(|x| x.key == p.key) {
-                    x.name = n.to_string();
-                } else {
+                let own = families::params::own_mut(drawings::own(prj, &key)?);
+                if !own.list.iter().any(|x| x.kind == families::params::Kind::YesNo && x.key == p.key) {
                     return Err(tr_fmt!("Parameter {} has no name to set", p.key));
                 }
+                own.rename(&p.key, n);
             }
             _ => return Err(tr_fmt!("Parameter {} has no name to set", p.key)),
         }
@@ -512,8 +511,10 @@ fn set_family_parameter(prj: &mut Project, a: &Args) -> Result<Value, String> {
 
 /// The number of family `key` as its own, to be changed (taken from its base family first).
 fn own_count(prj: &mut Project, key: &str, edit: impl FnOnce(&mut openecraft_core::model::families::Count)) -> Result<(), String> {
-    let inherited = families::lineage(prj, key).into_iter().find_map(|f| families::params::form(f).count).unwrap_or_default();
-    edit(drawings::own_form(prj, key)?.count.get_or_insert(inherited));
+    drawings::own(prj, key)?;
+    let mut f = families::get(prj, key).cloned().ok_or_else(|| tr_fmt!("Unknown device family {}", key))?;
+    families::params::edit_count(prj, &mut f, edit);
+    *drawings::own(prj, key)? = f;
     Ok(())
 }
 
@@ -865,11 +866,12 @@ fn set_family_value(prj: &mut Project, a: &Args) -> Result<Value, String> {
 fn set_family_variant(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let key = known(prj, a)?;
     let mut variant = a.req("variant").trim().to_string();
-    if !drawings::own_form(prj, &key)?.variants.iter().any(|v| v.key == variant) {
+    let list = families::params::own_mut(drawings::own(prj, &key)?);
+    if !list.has_variant(&variant) {
         return Err(tr_fmt!("Device family {} has no variant {}", key, variant));
     }
     if let Some(n) = a.str("name").map(str::trim).filter(|s| !s.is_empty()) {
-        drawings::own_form(prj, &key)?.variants.iter_mut().filter(|v| v.key == variant).for_each(|v| v.name = n.to_string());
+        list.rename(&variant, n);
     }
     if let Some(k) = a.str("key").map(str::trim).filter(|s| !s.is_empty() && *s != variant) {
         drawings::rename_variant(prj, &key, &variant, k)?;
@@ -898,12 +900,13 @@ fn remove_family_parameter(prj: &mut Project, a: &Args) -> Result<Value, String>
     let key = known(prj, a)?;
     let what = a.req("parameter").trim().to_string();
     if what == families::COUNT_PARAMETER {
-        let mut f = drawings::own_form(prj, &key)?;
-        if f.count.take().is_none() {
+        let list = families::params::own_mut(drawings::own(prj, &key)?);
+        if list.count().is_none() {
             return Err(tr_fmt!("Device family {} has no parameter {}", key, what));
         }
-        if f.variants.is_empty() {
-            f.variants.push(Variant { key: "1".into(), name: tr_fmt!("Variant {}", 1), ..Default::default() });
+        list.remove_count();
+        if !list.list.iter().any(|p| p.key == families::params::TYPE && p.name.is_empty()) {
+            list.add_variant(families::params::Value { key: "1".into(), name: tr_fmt!("Variant {}", 1), ..Default::default() });
         }
     } else if families::options(prj, &key).iter().any(|(_, o)| o.group == what && !what.is_empty()) {
         drawings::remove_group(prj, &key, &what)?;

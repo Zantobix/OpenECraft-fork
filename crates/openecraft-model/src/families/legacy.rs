@@ -160,9 +160,9 @@ fn cuts_to_order(prj: &mut Project, i: usize) -> bool {
 fn count_names(prj: &Project, f: &DeviceFamily) -> Vec<String> {
     let mut out: Vec<String> = expr::COUNT_WORDS.iter().filter(|w| **w != "count").map(|w| w.to_string()).collect();
     let mut names: Vec<String> = vec!["Number of pieces".into()];
-    names.extend(super::params::form(f).count.map(|c| c.name));
+    names.extend(super::params::own(f).count().map(|c| c.name));
     if !f.parent.is_empty() {
-        names.extend(super::lineage(prj, &f.parent).into_iter().filter_map(|x| super::params::form(x).count.map(|c| c.name)));
+        names.extend(super::lineage(prj, &f.parent).into_iter().filter_map(|x| super::params::own(x).count().map(|c| c.name)));
     }
     for n in names.into_iter().filter(|n| !n.trim().is_empty()) {
         out.push(n.to_lowercase());

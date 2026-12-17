@@ -232,6 +232,415 @@ pub fn edit_form<R>(f: &mut DeviceFamily, edit: impl FnOnce(&mut OldForm) -> R) 
     out
 }
 
+/// The own parameter list of family `f` (B21: the code works on the list): of a family read
+/// with fields of an older form the list made from them.
+pub fn own(f: &DeviceFamily) -> std::borrow::Cow<'_, Parameters> {
+    if f.old.is_empty() {
+        std::borrow::Cow::Borrowed(&f.parameters)
+    } else {
+        std::borrow::Cow::Owned(from_form(&f.old))
+    }
+}
+
+/// The own parameter list of family `f` open for changes: fields of an older form are made
+/// into the list first, once.
+pub fn own_mut(f: &mut DeviceFamily) -> &mut Parameters {
+    if !f.old.is_empty() {
+        f.parameters = from_form(&f.old);
+        f.old = OldForm::default();
+    }
+    &mut f.parameters
+}
+
+/// Whether `p` is a choice among options (not the type).
+fn is_group(p: &Parameter) -> bool {
+    p.role == Role::Settable && matches!(p.kind, Kind::Choice { .. }) && !(p.key == TYPE && p.name.is_empty())
+}
+
+/// Changes the number of pieces of family `f` by `edit`: its own, else the one of its base
+/// families (taken as its own), else a new one.
+pub fn edit_count(prj: &Project, f: &mut DeviceFamily, edit: impl FnOnce(&mut Count)) {
+    let mut c = own(f).count().or_else(|| lineage(prj, &f.key).into_iter().find_map(|x| own(x).count())).unwrap_or_default();
+    edit(&mut c);
+    own_mut(f).set_count(&c);
+}
+
+impl Parameters {
+    /// The numbers the family fixes (formerly its constants), by name.
+    pub fn constants(&self) -> BTreeMap<String, f32> {
+        self.list.iter().filter(|p| p.role == Role::Fixed).map(|p| (p.key.clone(), p.default.parse().unwrap_or(0.0))).collect()
+    }
+
+    /// Fixes number `name` to `value`: a new one is placed among the fixed numbers by its name.
+    pub fn set_constant(&mut self, name: &str, value: f32) {
+        if let Some(p) = self.list.iter_mut().find(|p| p.role == Role::Fixed && p.key == name) {
+            p.default = format!("{value}");
+            return;
+        }
+        let at = self.list.iter().position(|p| p.role == Role::Fixed && p.key.as_str() > name).unwrap_or(self.list.len());
+        self.list.insert(at, Parameter { key: name.into(), kind: Kind::Number, role: Role::Fixed, default: format!("{value}"), ..Default::default() });
+    }
+
+    /// Takes the fixed number `name` away; answers whether there was one.
+    pub fn remove_constant(&mut self, name: &str) -> bool {
+        let n = self.list.len();
+        self.list.retain(|p| !(p.role == Role::Fixed && p.key == name));
+        n != self.list.len()
+    }
+
+    /// The choices among options (not the type) by name.
+    fn groups(&self) -> impl Iterator<Item = &Parameter> {
+        self.list.iter().filter(|p| is_group(p))
+    }
+
+    /// The names of the choices of which one value is always chosen.
+    pub fn required(&self) -> Vec<String> {
+        self.groups().filter(|p| p.kind == Kind::Choice { exactly_one: true }).map(|p| p.name.clone()).collect()
+    }
+
+    /// The value of a device that chose nothing, by the name of the choice.
+    pub fn defaults(&self) -> BTreeMap<String, String> {
+        self.groups().filter(|p| !p.default.is_empty()).map(|p| (p.name.clone(), p.default.clone())).collect()
+    }
+
+    /// Sets the value of a device that chose nothing of choice `group` (by its name) to `value`
+    /// (empty: none); a choice the family has no values of itself (that of a base family)
+    /// stays as a choice without values while it has one.
+    pub fn set_default(&mut self, group: &str, value: &str) {
+        match self.list.iter().position(|p| p.role == Role::Settable && matches!(p.kind, Kind::Choice { .. }) && p.key != TYPE && p.name == group) {
+            Some(i) => {
+                self.list[i].default = value.into();
+                let p = &self.list[i];
+                if p.values.is_empty() && p.default.is_empty() && p.kind == (Kind::Choice { exactly_one: false }) {
+                    self.list.remove(i);
+                }
+            }
+            None if !value.is_empty() => {
+                let at = self.list.iter().position(|p| p.role != Role::Settable || (p.kind == Kind::YesNo && p.values.is_empty())).unwrap_or(self.list.len());
+                self.list.insert(at, Parameter { key: key_of(group), name: group.into(), kind: Kind::Choice { exactly_one: false }, default: value.into(), ..Default::default() });
+            }
+            None => {}
+        }
+    }
+
+    /// The folders of yes / no parameters (groups of options that do not exclude each other).
+    pub fn together(&self) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        for p in self.list.iter().filter(|p| p.kind == Kind::YesNo && p.role == Role::Settable && !p.group.is_empty()) {
+            if !out.contains(&p.group) {
+                out.push(p.group.clone());
+            }
+        }
+        out
+    }
+
+    /// The number of pieces as a parameter.
+    pub fn count(&self) -> Option<Count> {
+        self.list.iter().find_map(|x| match x.kind {
+            Kind::Count { min, max } if x.role == Role::Settable => Some(Count { name: x.name.clone(), max, min, default: x.default.parse().unwrap_or(0), plan_symbol: x.brings.plan_symbol.clone(), schematic_symbol: x.brings.schematic_symbol.clone(), part: x.brings.part.clone() }),
+            _ => None,
+        })
+    }
+
+    /// Sets the number of pieces to `c`: the parameter with the values of the type (numbers
+    /// with values of their own) takes the place of the choice of the type.
+    pub fn set_count(&mut self, c: &Count) {
+        let default = if c.default == 0 { String::new() } else { c.default.to_string() };
+        let brings = Brings { part: c.part.clone(), plan_symbol: c.plan_symbol.clone(), schematic_symbol: c.schematic_symbol.clone(), ..Default::default() };
+        let at = self.list.iter().position(|p| p.role == Role::Settable && (matches!(p.kind, Kind::Count { .. }) || (p.key == TYPE && p.name.is_empty())));
+        let values = at.map(|i| std::mem::take(&mut self.list[i].values)).unwrap_or_default();
+        let p = Parameter { key: super::COUNT_PARAMETER.into(), name: c.name.clone(), kind: Kind::Count { min: c.min, max: c.max }, role: Role::Settable, values, default, brings, ..Default::default() };
+        match at {
+            Some(i) => self.list[i] = p,
+            None => self.list.insert(0, p),
+        }
+        self.retarget(TYPE, super::COUNT_PARAMETER);
+    }
+
+    /// Takes the number of pieces away: its values become those of the choice of the type.
+    pub fn remove_count(&mut self) {
+        let Some(i) = self.list.iter().position(|p| p.role == Role::Settable && matches!(p.kind, Kind::Count { .. })) else { return };
+        let values = std::mem::take(&mut self.list[i].values);
+        if values.is_empty() {
+            self.list.remove(i);
+        } else {
+            self.list[i] = Parameter { key: TYPE.into(), kind: Kind::Choice { exactly_one: true }, values, ..Default::default() };
+        }
+        self.retarget(super::COUNT_PARAMETER, TYPE);
+    }
+
+    /// "available for" of the values and the value sets and presets that name parameter `from`
+    /// name `to` (the type became the number or back).
+    fn retarget(&mut self, from: &str, to: &str) {
+        for v in self.list.iter_mut().flat_map(|p| p.values.iter_mut()) {
+            v.available_for = openecraft_parts::expr::rename(&v.available_for, from, to);
+        }
+        for m in self.sets.iter_mut().map(|s| &mut s.values).chain(self.presets.iter_mut().map(|p| &mut p.values)) {
+            if let Some(v) = m.remove(from) {
+                m.insert(to.into(), v);
+            }
+        }
+    }
+
+    /// The place of a new parameter set at the device: after those with values, before the
+    /// choices and folders of base families, the fixed and the computed ones.
+    fn settable_end(&self) -> usize {
+        self.list.iter().rposition(|p| p.role == Role::Settable && !p.values.is_empty()).map_or(0, |i| i + 1)
+    }
+
+    /// Adds a variant: a value of the number of pieces, else of the choice of the type (made
+    /// first when there is none).
+    pub fn add_variant(&mut self, v: Value) {
+        let at = self.list.iter().position(|p| p.role == Role::Settable && (matches!(p.kind, Kind::Count { .. }) || (p.key == TYPE && p.name.is_empty())));
+        match at {
+            Some(i) => self.list[i].values.push(v),
+            None => self.list.insert(0, Parameter { key: TYPE.into(), kind: Kind::Choice { exactly_one: true }, values: vec![v], ..Default::default() }),
+        }
+    }
+
+    /// Adds a yes / no `key` named `name` with no folder.
+    pub fn add_yes_no(&mut self, key: &str, name: &str) {
+        let at = self.settable_end();
+        self.list.insert(at, Parameter { key: key.into(), name: name.into(), kind: Kind::YesNo, values: vec![Value { key: YES.into(), ..Default::default() }], ..Default::default() });
+    }
+
+    /// Adds a choice named `group` with values `values` (keys and names): of exactly one or at
+    /// most one, with its default (empty: none).
+    pub fn add_choice(&mut self, group: &str, values: &[(String, String)], exactly_one: bool, default: &str) {
+        let at = self.settable_end();
+        let values = values.iter().map(|(k, n)| Value { key: k.clone(), name: n.clone(), ..Default::default() }).collect();
+        self.list.insert(at, Parameter { name: group.into(), kind: Kind::Choice { exactly_one }, values, default: default.into(), ..Default::default() });
+    }
+
+    /// Moves the yes / no `key` into the choice `group` as one of its values (made in its place
+    /// when there is none), or into the folder `group`.
+    pub fn move_into(&mut self, key: &str, group: &str) {
+        let Some(i) = self.list.iter().position(|p| p.kind == Kind::YesNo && p.role == Role::Settable && p.key == key) else { return };
+        if group.is_empty() || self.together().iter().any(|g| g == group) {
+            self.list[i].group = group.into();
+            self.list.retain(|p| !(p.kind == Kind::YesNo && p.key.is_empty() && p.values.is_empty() && p.group == group));
+            return;
+        }
+        let p = self.list.remove(i);
+        let mut v = p.values.into_iter().next().unwrap_or_default();
+        v.key = p.key;
+        v.name = p.name;
+        match self.list.iter().position(|x| is_group(x) && x.name == group) {
+            Some(j) => self.list[j].values.push(v),
+            None => self.list.insert(i, Parameter { name: group.into(), kind: Kind::Choice { exactly_one: false }, values: vec![v], ..Default::default() }),
+        }
+    }
+
+    /// The parameter of the variants: the number of pieces or the choice of the type.
+    fn variants_param(&self) -> &'static str {
+        if self.list.iter().any(|p| p.role == Role::Settable && matches!(p.kind, Kind::Count { .. })) {
+            super::COUNT_PARAMETER
+        } else {
+            TYPE
+        }
+    }
+
+    /// "available for" of every value with each variant it names mapped by `to` (`None`:
+    /// taken away).
+    fn map_fits(&mut self, to: impl Fn(&str) -> Option<String>) {
+        let param = self.variants_param();
+        for v in self.list.iter_mut().flat_map(|p| p.values.iter_mut()).filter(|v| !v.available_for.is_empty()) {
+            v.available_for = fits_of(&v.available_for).iter().filter_map(|x| to(x)).map(|x| format!("{param} == {x}")).collect::<Vec<_>>().join(" || ");
+        }
+    }
+
+    /// Whether `v` is one of its own variants (a value of the type or of the number).
+    pub fn has_variant(&self, v: &str) -> bool {
+        let param = self.variants_param();
+        self.list.iter().filter(|p| p.key == param && p.role == Role::Settable && !matches!(p.kind, Kind::YesNo)).any(|p| p.values.iter().any(|x| x.key == v))
+    }
+
+    /// Takes variant `v` away with the value sets of it and from the values fitting it;
+    /// answers whether there was one.
+    pub fn remove_variant(&mut self, v: &str) -> bool {
+        let param = self.variants_param();
+        let Some(p) = self.list.iter_mut().find(|p| p.key == param && p.role == Role::Settable && !matches!(p.kind, Kind::YesNo)) else { return false };
+        let n = p.values.len();
+        p.values.retain(|x| x.key != v);
+        if n == p.values.len() {
+            return false;
+        }
+        if p.values.is_empty() && p.kind == (Kind::Choice { exactly_one: true }) {
+            self.list.retain(|p| !(p.key == TYPE && p.name.is_empty() && p.role == Role::Settable));
+        }
+        self.sets.retain(|s| s.values.get(param).map(String::as_str) != Some(v));
+        self.map_fits(|x| (x != v).then(|| x.to_string()));
+        true
+    }
+
+    /// Gives variant `old` the key `new` (value sets and the values fitting it follow);
+    /// answers whether there was one.
+    pub fn rekey_variant(&mut self, old: &str, new: &str) -> bool {
+        let param = self.variants_param();
+        let Some(x) = self.list.iter_mut().filter(|p| p.key == param && p.role == Role::Settable).flat_map(|p| p.values.iter_mut()).find(|x| x.key == old) else { return false };
+        x.key = new.into();
+        for s in self.sets.iter_mut().filter_map(|s| s.values.get_mut(param)).filter(|x| *x == old) {
+            *s = new.into();
+        }
+        self.map_fits(|x| Some(if x == old { new.to_string() } else { x.to_string() }));
+        true
+    }
+
+    /// Gives the value or the yes / no `old` (not a variant) the key `new` (defaults, value sets
+    /// and presets follow); answers whether there was one.
+    pub fn rekey_value(&mut self, old: &str, new: &str) -> bool {
+        let mut found = false;
+        for p in self.list.iter_mut().filter(|p| p.role == Role::Settable) {
+            match p.kind {
+                Kind::YesNo if p.key == old => {
+                    p.key = new.into();
+                    found = true;
+                }
+                Kind::Choice { .. } if !(p.key == TYPE && p.name.is_empty()) => {
+                    for v in p.values.iter_mut().filter(|v| v.key == old) {
+                        v.key = new.into();
+                        found = true;
+                    }
+                    if p.default == old {
+                        p.default = new.into();
+                    }
+                }
+                _ => {}
+            }
+        }
+        for m in self.sets.iter_mut().map(|s| &mut s.values).chain(self.presets.iter_mut().map(|p| &mut p.values)) {
+            if let Some(v) = m.remove(old) {
+                m.insert(new.into(), v);
+            }
+            m.values_mut().filter(|v| *v == old).for_each(|v| *v = new.into());
+        }
+        found
+    }
+
+    /// Makes the choice or the folder `group` (names compared as shown) a choice of exactly one
+    /// (`Some(true)`), of at most one (`Some(false)`) or a folder of yes / no (`None`), with
+    /// default `default` (empty: none; a folder has none).
+    pub fn set_group_kind(&mut self, group: &str, exactly_one: Option<bool>, default: &str) {
+        let same = |g: &str| !g.is_empty() && super::translated(g) == super::translated(group);
+        let default = if exactly_one.is_some() { default } else { "" };
+        // Value sets and presets by their variant and options, named anew at the end.
+        let chosen: Vec<(String, Vec<String>)> = self.sets.iter().map(|s| &s.values).chain(self.presets.iter().map(|p| &p.values)).map(form_choice).collect();
+        match exactly_one {
+            None => {
+                // A choice becomes a yes / no for each of its values.
+                while let Some(i) = self.list.iter().position(|p| is_group(p) && same(&p.name)) {
+                    let p = self.list.remove(i);
+                    let members = p.values.into_iter().map(|v| Parameter {
+                        key: v.key,
+                        name: v.name,
+                        kind: Kind::YesNo,
+                        values: vec![Value { key: YES.into(), name: String::new(), brings: v.brings, available_for: v.available_for }],
+                        group: p.name.clone(),
+                        group_key: p.key.clone(),
+                        ..Default::default()
+                    });
+                    let members: Vec<Parameter> = members.collect();
+                    if members.is_empty() {
+                        self.list.insert(i, Parameter { kind: Kind::YesNo, group: p.name.clone(), ..Default::default() });
+                    } else {
+                        self.list.splice(i..i, members);
+                    }
+                }
+                // A folder of a base family: its place in this one.
+                if !self.list.iter().any(|p| p.kind == Kind::YesNo && same(&p.group)) {
+                    let at = self.list.iter().position(|p| p.role != Role::Settable).unwrap_or(self.list.len());
+                    self.list.insert(at, Parameter { kind: Kind::YesNo, group: group.into(), ..Default::default() });
+                }
+            }
+            Some(exactly_one) => {
+                // A folder becomes a choice at the place of its first value.
+                if let Some(i) = self.list.iter().position(|p| p.kind == Kind::YesNo && p.role == Role::Settable && same(&p.group)) {
+                    let name = self.list[i].group.clone();
+                    let key = self.list[i].group_key.clone();
+                    let mut values = Vec::new();
+                    self.list.retain(|p| {
+                        let member = p.kind == Kind::YesNo && p.role == Role::Settable && same(&p.group);
+                        if member && !p.key.is_empty() {
+                            let v = p.values.first().cloned().unwrap_or_default();
+                            values.push(Value { key: p.key.clone(), name: p.name.clone(), ..v });
+                        }
+                        !member
+                    });
+                    self.list.insert(i.min(self.list.len()), Parameter { key, name, kind: Kind::Choice { exactly_one }, values, ..Default::default() });
+                }
+                for p in self.list.iter_mut().filter(|p| is_group(p) && same(&p.name)) {
+                    p.kind = Kind::Choice { exactly_one };
+                    p.default = default.into();
+                }
+                if !self.list.iter().any(|p| is_group(p) && same(&p.name)) && (exactly_one || !default.is_empty()) {
+                    self.set_default(group, default);
+                    if let Some(p) = self.list.iter_mut().find(|p| is_group(p) && same(&p.name)) {
+                        p.kind = Kind::Choice { exactly_one };
+                    }
+                }
+            }
+        }
+        // A choice left without values, not always chosen and without default, is none.
+        self.list.retain(|p| !(is_group(p) && same(&p.name) && p.values.is_empty() && p.default.is_empty() && p.kind == Kind::Choice { exactly_one: false }));
+        let param = OldForm { count: (self.variants_param() != TYPE).then(Count::default), ..Default::default() };
+        let mut chosen = chosen.into_iter();
+        for m in self.sets.iter_mut().map(|s| &mut s.values).chain(self.presets.iter_mut().map(|p| &mut p.values)) {
+            if let Some((variant, options)) = chosen.next() {
+                *m = form_values(&param, &self.list, &variant, &options);
+            }
+        }
+    }
+
+    /// Takes the choice or the folder `group` (by name) away with all its values.
+    pub fn remove_group(&mut self, group: &str) {
+        let keys: Vec<String> = self.list.iter().filter(|p| (is_group(p) && p.name == group) || (p.kind == Kind::YesNo && p.group == group)).flat_map(|p| if p.kind == Kind::YesNo { vec![p.key.clone()] } else { p.values.iter().map(|v| v.key.clone()).collect() }).collect();
+        for k in keys.iter().filter(|k| !k.is_empty()) {
+            self.remove_value(k);
+        }
+        self.list.retain(|p| !((is_group(p) && p.name == group) || (p.kind == Kind::YesNo && p.group == group)));
+    }
+
+    /// Renames the value `key` (a variant, a value of a choice) or the yes / no `key`.
+    pub fn rename(&mut self, key: &str, name: &str) {
+        for p in &mut self.list {
+            if p.kind == Kind::YesNo && p.key == key {
+                p.name = name.into();
+            } else if matches!(p.kind, Kind::Choice { .. } | Kind::Count { .. }) {
+                p.values.iter_mut().filter(|v| v.key == key).for_each(|v| v.name = name.into());
+            }
+        }
+    }
+
+    /// Takes the value `key` of a choice, a variant or the yes / no `key` away; a choice left
+    /// without values goes too unless one of it is always chosen or it has a default (those of
+    /// a base family), a folder stays; the value sets with it go, presets forget it.
+    pub fn remove_value(&mut self, key: &str) {
+        let mut folders = Vec::new();
+        self.list.retain(|p| {
+            let gone = p.kind == Kind::YesNo && p.role == Role::Settable && p.key == key;
+            if gone && !p.group.is_empty() {
+                folders.push(p.group.clone());
+            }
+            !gone
+        });
+        for p in &mut self.list {
+            if matches!(p.kind, Kind::Choice { .. } | Kind::Count { .. }) {
+                p.values.retain(|v| v.key != key);
+            }
+        }
+        self.list.retain(|p| !(p.role == Role::Settable && matches!(p.kind, Kind::Choice { .. }) && p.values.is_empty() && p.default.is_empty() && (p.kind == Kind::Choice { exactly_one: false } || (p.key == TYPE && p.name.is_empty()))));
+        self.sets.retain(|s| !s.values.iter().any(|(k, v)| k == key || v == key));
+        for p in &mut self.presets {
+            p.values.retain(|k, v| k != key && v != key);
+        }
+        for g in folders {
+            if !self.list.iter().any(|p| p.kind == Kind::YesNo && p.group == g) {
+                self.list.push(Parameter { kind: Kind::YesNo, group: g, ..Default::default() });
+            }
+        }
+    }
+}
+
 impl DeviceFamily {
     /// Its own parameters in the form of variants and options ([`form`]).
     pub fn older_form(&self) -> OldForm {

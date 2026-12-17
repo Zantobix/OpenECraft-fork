@@ -1541,9 +1541,7 @@ impl App {
                                 if ui.add(egui::DragValue::new(&mut def).range(min..=max).clamp_existing_to_range(false)).changed() {
                                     if let Some(f) = families::get(prj, k) {
                                         let mut f = families::editable(f);
-                                        let mut c = f.older_form().count.clone().unwrap_or_else(|| families::lineage(prj, k).into_iter().find_map(|x| x.older_form().count.clone()).unwrap_or_default());
-                                        c.default = def.clamp(min, max);
-                                        f.older_form_mut().count = Some(c);
+                                        families::params::edit_count(prj, &mut f, |c| c.default = def.clamp(min, max));
                                         edits.push(Edit::Family(Box::new(f)));
                                     }
                                 }
