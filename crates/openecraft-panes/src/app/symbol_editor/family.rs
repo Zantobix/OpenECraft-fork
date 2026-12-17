@@ -2166,13 +2166,14 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
 /// The conditions element `k` of the layer edited can be put under (R34.8): always (the
 /// common graphics), from two pieces on (a family with a number), each value; with the
 /// layer each means (`None`: the common graphics; a layer `count>1` is made when chosen).
-pub fn element_conditions(prj: &Project, doc: &Doc, u: &UserSymbol) -> Vec<(String, ConditionTarget)> {
+pub fn element_conditions(prj: &Project, doc: &Doc, u: &UserSymbol, level: super::Level) -> Vec<(String, ConditionTarget)> {
     let mut out = vec![(tr("Base form").to_string(), ConditionTarget::Common)];
     let counted = match doc {
         Doc::Family(k) => families::count_range(prj, k).is_some(),
         _ => false,
     };
-    if counted || u.layers.iter().any(drawings::is_count_layer) {
+    // A condition on the number is a rule (B3.8, R53.14): not in Advanced.
+    if (counted || u.layers.iter().any(drawings::is_count_layer)) && level.offers(openecraft_core::families::schema::Context::Rule) {
         out.push((tr_fmt!("Number > {}", 1), ConditionTarget::Count(1)));
     }
     for (i, l) in u.layers.iter().enumerate().filter(|(_, l)| !drawings::is_count_layer(l) && !lay::base_like(l)) {
@@ -2464,7 +2465,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                 // When it is drawn (R34.8): always, from two pieces on, with a value – the
                 // condition of an element, as of a body in 3D.
                 if let (Hit::Prim(k), true) = (hit, !basic && se.more.is_empty() && k_in(u, layer, hit)) {
-                    let choices = element_conditions(prj, &se.doc, u);
+                    let choices = element_conditions(prj, &se.doc, u, se.level);
                     let now = match layer {
                         None => ConditionTarget::Common,
                         // Repeated without a condition: the base form (concept v2 0.4).

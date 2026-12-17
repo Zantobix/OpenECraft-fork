@@ -753,7 +753,7 @@ fn an_element_repeated_per_piece_stays_in_the_base_form_and_offers_no_layer_of_i
     let (at_layer, _) = lay::set_element_condition(&mut u.prims, &mut u.ids, &mut u.layers, (None, 0), &[], (lay::Repeat::PerPiece, P { x: 5.0, y: 0.0 })).unwrap();
     let i = at_layer.unwrap();
     assert!(lay::base_like(&u.layers[i]));
-    let choices = element_conditions(&prj, &doc, &u);
+    let choices = element_conditions(&prj, &doc, &u, Level::Expert);
     assert!(!choices.iter().any(|(_, t)| *t == ConditionTarget::Layer(i)), "{choices:?}");
 }
 
@@ -1424,4 +1424,16 @@ fn the_preview_shows_only_the_result_of_the_values_shown() {
     assert_eq!(own.len(), 1);
     let [_, own, _, _, _] = result_prims(&u, &Row::Base, ("", &[]), false);
     assert_eq!(own.len(), 2);
+}
+
+#[test]
+fn a_condition_on_the_number_is_offered_only_where_rules_are() {
+    // R53.14, B3.8: "from two pieces on" is a comparison of the number, a rule and no layer; Advanced
+    // does not offer it (it showed sometimes and sometimes not), Expert does.
+    let prj = Project::default();
+    let doc = Doc::Family("socket.schuko".into());
+    let u = UserSymbol::default();
+    let count = |level| element_conditions(&prj, &doc, &u, level).iter().any(|(_, t)| matches!(t, ConditionTarget::Count(_)));
+    assert!(count(Level::Expert));
+    assert!(!count(Level::Advanced) && !count(Level::Basic));
 }

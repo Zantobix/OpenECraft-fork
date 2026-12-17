@@ -272,8 +272,14 @@ pub enum Context {
     Always,
     /// A layer: one value of a parameter.
     Layer,
-    /// Any rule.
+    /// Any rule, also a comparison of a number (`count > 1`, B3.8: no layer, so only where
+    /// rules are offered).
     Rule,
+}
+
+/// Whether the level of key `level` offers context `c` (an unknown level: the first).
+pub fn offers(level: &str, c: Context) -> bool {
+    LEVELS.iter().find(|l| l.key == level).unwrap_or(&LEVELS[0]).contexts.contains(&c)
 }
 
 /// A level of the editor (a filter, part 5 of the concept).

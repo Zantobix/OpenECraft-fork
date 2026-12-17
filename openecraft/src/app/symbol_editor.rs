@@ -859,7 +859,7 @@ impl App {
                         // What the menu of the drawing area offers (Mock e29): the layers
                         // the element can go to, and on the base form the values to change
                         // or hide it with.
-                        se.conditions_offered = openecraft_panes::app::symbol_editor::family::element_conditions(prj, &se.doc, u);
+                        se.conditions_offered = openecraft_panes::app::symbol_editor::family::element_conditions(prj, &se.doc, u, se.level);
                         let plain_layer = layer.filter(|j| u.layers[*j].role == LayerRole::Variant);
                         se.values_offered = if layer.is_none() || plain_layer.is_some() {
                             u.layers.iter().filter(|l| l.role == LayerRole::Option && !drawings::is_count_layer(l)).map(|l| (l.key.clone(), os.iter().find(|o| o.key == l.key).map_or_else(|| l.name.clone(), |o| o.name.clone()))).collect()
@@ -1559,7 +1559,8 @@ impl App {
                         });
                         // Review R48 M7: what is drawn from two pieces on (the count mark) on a
                         // layer of its own, also in Advanced.
-                        if max > 1 && se.view.drawing().is_some() {
+                        // A condition on the number is a rule (B3.8, R53.14): Expert only.
+                        if max > 1 && se.view.drawing().is_some() && se.level.offers(openecraft_core::families::schema::Context::Rule) {
                             let key = format!("{}1", lay::COUNT_ABOVE);
                             let on = se.row == Row::Option(key.clone());
                             if ui.selectable_label(on, tr("From 2 pieces")).on_hover_text(tr("Draws what is shown from two pieces on, such as the count mark, on a layer of its own")).clicked() {

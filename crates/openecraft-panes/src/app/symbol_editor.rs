@@ -143,6 +143,12 @@ impl Level {
         Level::ALL.into_iter().find(|l| l.key() == key.trim())
     }
 
+    /// Whether it offers edit context `c` (the table of the levels, B3.4): a condition on the
+    /// number (`count > 1`) is a rule, offered only where rules are (B3.8, R53.14).
+    pub fn offers(self, c: openecraft_core::families::schema::Context) -> bool {
+        openecraft_core::families::schema::offers(self.key(), c)
+    }
+
     pub fn tip(self) -> &'static str {
         match self {
             Level::Basic => tr_const!("A simple symbol: the base form only, without parameters, layers and conditions"),
