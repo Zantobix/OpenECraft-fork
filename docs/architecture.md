@@ -233,7 +233,9 @@ Layers, bottom up (a module may use its own layer and the layers below):
    built-in importers of project files of other programs as `Importer` entries), `ext`
    (the registry kinds), `cross_select` (what a selection on a page is in the panel layout
    and back: cross-select mode, Show in schematic).
-7. Output and exchange formats: `render`, `svg`, `dxf`, `dxf_import`,
+7. Output and exchange formats: `render`, `svg`, `family_pictures` (every case of the device
+   families as plan, schematic and 3D pictures, and a page comparing two sets; example
+   `family_pictures`), `dxf`, `dxf_import`,
    `ref_drawing` (reference drawings: a DXF of another trade under a page or a level,
    its embedded copy, its decoded geometry cached per copy, its placement; drawn by
    `render::ref_drawing`, the DXF / DWG export in its coordinates by `dxf`),

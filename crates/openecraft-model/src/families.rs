@@ -26,6 +26,26 @@ pub mod values;
 #[cfg(test)]
 mod baseline;
 
+/// The combinations of family `key` compared: every variant (or number) with every
+/// subset of the options the family allows (at most 2^10 subsets per variant).
+pub fn cases(prj: &Project, key: &str) -> Vec<FamilyChoice> {
+    let variants: Vec<String> = match count_range(prj, key) {
+        Some((min, max, _)) => (min.max(1)..=max.max(min.max(1))).map(|n| n.to_string()).collect(),
+        None => variants(prj, key).into_iter().map(|(_, v)| v.key.clone()).collect(),
+    };
+    let options: Vec<String> = options(prj, key).into_iter().map(|(_, o)| o.key.clone()).take(10).collect();
+    let mut out = Vec::new();
+    for v in if variants.is_empty() { vec![String::new()] } else { variants } {
+        for mask in 0u32..(1 << options.len()) {
+            let chosen: Vec<String> = options.iter().enumerate().filter(|(i, _)| mask & (1 << i) != 0).map(|(_, o)| o.clone()).collect();
+            if resolve(prj, key, &v, &chosen).is_ok() {
+                out.push(choice(prj, key, &v, &chosen));
+            }
+        }
+    }
+    out
+}
+
 /// The built-in families.
 pub fn builtin() -> &'static [DeviceFamily] {
     builtin_tables().0.as_slice()

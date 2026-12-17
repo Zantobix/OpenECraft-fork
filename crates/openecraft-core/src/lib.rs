@@ -21,6 +21,7 @@ pub mod analysis;
 pub mod dxf;
 pub mod emc;
 pub mod ext;
+pub mod family_pictures;
 pub mod field;
 pub mod export3d;
 pub mod exporters;

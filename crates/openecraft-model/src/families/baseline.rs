@@ -10,26 +10,6 @@ use crate::model::families::FamilyChoice;
 use crate::model::Project;
 use crate::symbols::{layers, Prim};
 
-/// The combinations of family `key` compared: every variant (or number) with every
-/// subset of the options the family allows (at most 2^10 subsets per variant).
-pub fn cases(prj: &Project, key: &str) -> Vec<FamilyChoice> {
-    let variants: Vec<String> = match super::count_range(prj, key) {
-        Some((min, max, _)) => (min.max(1)..=max.max(min.max(1))).map(|n| n.to_string()).collect(),
-        None => super::variants(prj, key).into_iter().map(|(_, v)| v.key.clone()).collect(),
-    };
-    let options: Vec<String> = super::options(prj, key).into_iter().map(|(_, o)| o.key.clone()).take(10).collect();
-    let mut out = Vec::new();
-    for v in if variants.is_empty() { vec![String::new()] } else { variants } {
-        for mask in 0u32..(1 << options.len()) {
-            let chosen: Vec<String> = options.iter().enumerate().filter(|(i, _)| mask & (1 << i) != 0).map(|(_, o)| o.clone()).collect();
-            if super::resolve(prj, key, &v, &chosen).is_ok() {
-                out.push(super::choice(prj, key, &v, &chosen));
-            }
-        }
-    }
-    out
-}
-
 /// A number rounded to a hundredth, without a sign on zero.
 fn r(v: f32) -> String {
     let x = (v * 100.0).round() / 100.0;
@@ -123,7 +103,7 @@ pub fn line(prj: &Project, c: &FamilyChoice) -> String {
 pub fn report(prj: &Project, keys: &[String]) -> String {
     let mut out = String::new();
     for k in keys {
-        for c in cases(prj, k) {
+        for c in super::cases(prj, k) {
             out.push_str(&line(prj, &c));
             out.push('\n');
         }
