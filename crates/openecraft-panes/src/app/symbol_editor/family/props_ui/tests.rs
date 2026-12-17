@@ -98,7 +98,7 @@ fn the_window_of_a_body_reads_and_writes_through_the_values() {
     assert_eq!(e.shown(r::AT), "6; 15; 0", "from the zero point");
     assert_eq!(e.shown(values::RADIUS), "5");
     assert_eq!(origin_note(&values::origin(&prj, "t", &Target::Body(0), values::RADIUS, &values)), None, "the family's own value has no note");
-    let edits = [e.edit(r::AT, "1; 1; 1".into()), e.edit(values::RADIUS, "7.5".into())];
+    let edits = [e.change(r::AT, "1; 1; 1".into()), e.change(values::RADIUS, "7.5".into())];
     let mut se = crate::app::symbol_editor::SymbolEditor::default();
     for edit in edits {
         super::super::apply_family(&mut prj, &mut se, "t", edit).unwrap();

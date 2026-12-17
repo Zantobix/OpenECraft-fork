@@ -160,7 +160,7 @@ impl Element<'_> {
     }
 
     /// The edit that stores `value` typed in the window as the base value of property `field`.
-    pub fn edit(&self, field: &str, value: String) -> super::Edit {
+    pub fn change(&self, field: &str, value: String) -> super::Edit {
         let value = if self.from_zero(field) {
             let mut at = vector_of(&value, 3);
             at.iter_mut().zip(self.zero).for_each(|(a, z)| *a += f64::from(z));
@@ -179,7 +179,7 @@ pub fn element_rows(ui: &mut egui::Ui, e: &Element, (schema, level, view): (&Sch
     let get = |k: &str| e.shown(k);
     let note = |k: &str| origin_note(&values::origin(e.prj, e.key, &e.target, k, e.values));
     for (k, v) in rows(ui, (schema, e.kind, level, view), keys, &get, &note) {
-        edits.push(e.edit(k, v));
+        edits.push(e.change(k, v));
     }
 }
 
