@@ -2226,10 +2226,7 @@ impl App {
                         families::library::adopt(&mut self.library.prj, &self.session.prj, k);
                     }
                     Doc::Symbol(k) => {
-                        if let Some(u) = self.session.prj.symbols.iter().find(|u| &u.key == k).cloned() {
-                            self.library.prj.symbols.retain(|x| &x.key != k);
-                            self.library.prj.symbols.push(u);
-                        }
+                        self.symbol_from_project(k);
                     }
                     Doc::None => {}
                 }
@@ -2655,6 +2652,32 @@ impl App {
 }
 
 impl App {
+    /// The symbol `key` of the project into the library of the editor (replacing one of the same
+    /// key there); `false` when the project has none.
+    fn symbol_from_project(&mut self, key: &str) -> bool {
+        let Some(u) = self.session.prj.symbols.iter().find(|u| u.key == key).cloned() else { return false };
+        self.library.prj.symbols.retain(|x| x.key != key);
+        self.library.prj.symbols.push(u);
+        true
+    }
+
+    /// Edit symbol on a placed user symbol: the editor opens on that symbol, taken from the project
+    /// into the library, shown whole and with nothing selected.
+    pub(super) fn edit_placed_symbol(&mut self, key: &str) {
+        if !self.symbol_from_project(key) {
+            return;
+        }
+        self.symed.stop_drag();
+        self.symed.doc = Doc::Symbol(key.to_string());
+        self.symed.row = Row::Base;
+        self.symed.hit = None;
+        self.symed.start = None;
+        if let Some(u) = self.library.prj.symbols.iter().find(|u| u.key == key).cloned() {
+            self.symed.fit(&u);
+        }
+        self.show_pane(crate::dock::Pane::Tool(crate::dock::ToolPane::SymbolEditor));
+    }
+
     /// Adds a symbol showing the picture or SVG drawing `file` to the library, named after
     /// it, and opens it, shown whole; its connection points are added in the editor.
     pub(super) fn symbol_image_loaded(&mut self, ctx: &egui::Context, file: &str, bytes: &[u8]) {

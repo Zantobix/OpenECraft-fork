@@ -465,13 +465,13 @@ pub fn symbol_properties(ui: &mut egui::Ui, prj: &Project, u: &mut UserSymbol) {
     ui.label(RichText::new(tr("Symbol")).strong());
     egui::Grid::new("symprops_grid").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
         ui.label(tr("Name"));
-        ui.text_edit_singleline(&mut u.name);
+        openecraft_ui::fields::text(ui, &mut u.name);
         ui.end_row();
         ui.label(tr("Library"));
-        ui.text_edit_singleline(&mut u.library).on_hover_text(tr("Group in the symbol list, e.g. your company"));
+        openecraft_ui::fields::text(ui, &mut u.library).on_hover_text(tr("Group in the symbol list, e.g. your company"));
         ui.end_row();
         ui.label(tr("Function"));
-        egui::ComboBox::from_id_salt("symfunc").selected_text(u.func.title()).width(200.0).show_ui(ui, |ui| {
+        egui::ComboBox::from_id_salt("symfunc").selected_text(u.func.title()).width(180.0).show_ui(ui, |ui| {
             for f in Func::ALL {
                 ui.selectable_value(&mut u.func, f, f.title());
             }
@@ -480,7 +480,7 @@ pub fn symbol_properties(ui: &mut egui::Ui, prj: &Project, u: &mut UserSymbol) {
         if u.func == Func::Plc && u.plc_channel.is_none() && u.plc_channels.is_empty() {
             ui.label(tr("Signal type"));
             let shown = u.plc_point.unwrap_or(PlcPoint::DigitalInput);
-            egui::ComboBox::from_id_salt("symplcpoint").selected_text(shown.title()).width(200.0).show_ui(ui, |ui| {
+            egui::ComboBox::from_id_salt("symplcpoint").selected_text(shown.title()).width(180.0).show_ui(ui, |ui| {
                 for point in PlcPoint::ALL {
                     if ui.selectable_label(shown == point, point.title()).clicked() {
                         u.plc_point = Some(point);
@@ -496,7 +496,7 @@ pub fn symbol_properties(ui: &mut egui::Ui, prj: &Project, u: &mut UserSymbol) {
         let shown = if u.class.is_empty() { tr("None").to_string() } else { letter_codes::class_title_in(prj, &u.class) };
         egui::ComboBox::from_id_salt("symclass")
             .selected_text(shown)
-            .width(200.0)
+            .width(180.0)
             .show_ui(ui, |ui| {
                 ui.selectable_value(&mut u.class, String::new(), tr("None"));
                 for (key, title) in letter_codes::classes(prj) {
@@ -510,18 +510,18 @@ pub fn symbol_properties(ui: &mut egui::Ui, prj: &Project, u: &mut UserSymbol) {
         ui.add(egui::TextEdit::singleline(&mut u.default_label).desired_width(80.0)).on_hover_text(tr("Terminal number, PLC address, potential name …"));
         ui.end_row();
         ui.label(tr("Default function text"));
-        ui.text_edit_multiline(&mut u.default_function_text);
+        openecraft_ui::fields::text_lines(ui, &mut u.default_function_text);
         ui.end_row();
     });
     ui.checkbox(&mut u.show_tag, tr("Show device tag and cross references"));
     ui.collapsing(tr("Default properties"), |ui| {
         let mut changes = Vec::new();
         for (key, value) in &mut u.default_values {
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 let mut next_key = key.clone();
                 let title = properties::valid_key(prj, key).map(|d| d.title_of(key)).unwrap_or_else(|| key.clone());
                 if let Some(key) = super::properties_ui::key_picker(ui, prj, &[ObjectClass::Function, ObjectClass::Terminal, ObjectClass::PlcPoint], true, &title) { next_key = key; }
-                ui.text_edit_multiline(value);
+                openecraft_ui::fields::text_lines(ui, value);
                 if ui.small_button(tr("Delete")).clicked() { next_key.clear(); }
                 if next_key != *key { changes.push((key.clone(), next_key, value.clone())); }
             });
@@ -609,8 +609,11 @@ pub fn block_properties(ui: &mut egui::Ui, prj: &Project, block: &mut PropertyBl
                     if let Some(picked) = super::properties_ui::key_picker(ui, prj, &[ObjectClass::Function, ObjectClass::Terminal, ObjectClass::PlcPoint, ObjectClass::Part, ObjectClass::Cable, ObjectClass::Page, ObjectClass::Project], false, &title) { *key = picked; }
                     if super::format_ui::formattable(prj).any(|d| d.key == *key) && ui.small_button(tr("Format…")).on_hover_text(tr("Edits the format of a block property as text or as a list of elements")).clicked() { format = Some(key.clone()); }
                 }
-                BlockRow::Text(text) => { ui.text_edit_multiline(text); }
-                BlockRow::Field(kind) => { ui.push_id(i, |ui| { field_kind_edit(ui, kind); }); }
+                BlockRow::Text(text) => { openecraft_ui::fields::text_lines(ui, text); }
+                BlockRow::Field(kind) => {
+                    field_kind_combo(ui, ("block_field_kind", i), kind);
+                    field_kind_number(ui, kind);
+                }
             }
             if ui.small_button(tr("Delete")).clicked() { remove = Some(i); }
         });
@@ -647,7 +650,7 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
             ui.label(RichText::new(tr_fmt!("Connection point {}", i + 1)).strong());
             egui::Grid::new("pinprops").num_columns(2).show(ui, |ui| {
                 ui.label(tr("Designation"));
-                ui.text_edit_singleline(&mut u.pins[i].label);
+                openecraft_ui::fields::text(ui, &mut u.pins[i].label);
                 ui.end_row();
                 point_edit(ui, tr("Position"), &mut u.pins[i].pos, GRID);
             });
@@ -840,11 +843,12 @@ pub fn part_picture_properties(ui: &mut egui::Ui, source: &mut PictureSource, na
     }
     ui.label(tr("Without picture"));
     let mut choose = false;
-    ui.horizontal(|ui| {
+    ui.vertical(|ui| {
+        ui.set_max_width(160.0);
         if data.is_empty() {
             ui.weak(tr("None"));
         } else {
-            ui.label(name.as_str());
+            ui.add(egui::Label::new(name.as_str()).truncate());
         }
         choose = ui.button(tr("Choose image…")).on_hover_text(tr("Image drawn when the part has no picture")).clicked();
         if !data.is_empty() && ui.small_button(tr("Remove")).clicked() {
@@ -882,39 +886,50 @@ pub fn size_rows(ui: &mut egui::Ui, prim: &mut Prim) {
     }
 }
 
-pub fn field_kind_edit(ui: &mut egui::Ui, kind: &mut FieldKind) {
-    ui.label(tr("Shows"));
-    // B9.10: a choice is a list (one row high), not a row of buttons.
-    let product = if let FieldKind::Product(n) = *kind { n } else { 2 };
-    let pin = if let FieldKind::Pin(n) = *kind { n } else { 0 };
-    let list = [
+/// The kinds a field can show, as a list (B9.10: one row high, not a row of buttons).
+fn field_kind_list(kind: FieldKind) -> [(FieldKind, String); 6] {
+    let product = if let FieldKind::Product(n) = kind { n } else { 2 };
+    let pin = if let FieldKind::Pin(n) = kind { n } else { 0 };
+    [
         (FieldKind::Tag, tr("Device tag").to_string()),
         (FieldKind::TagName, tr("Device name only").to_string()),
         (FieldKind::Product(product), tr("Product designation levels").to_string()),
         (FieldKind::Label, tr("Label").to_string()),
         (FieldKind::FunctionText, tr("Function text").to_string()),
         (FieldKind::Pin(pin), tr("Connection point").to_string()),
-    ];
-    openecraft_ui::fields::choice(ui, "field_kind", kind, &list);
+    ]
+}
+
+fn field_kind_combo(ui: &mut egui::Ui, id: impl std::hash::Hash + std::fmt::Debug, kind: &mut FieldKind) {
+    let list = field_kind_list(*kind);
+    openecraft_ui::fields::choice(ui, id, kind, &list);
+}
+
+pub fn field_kind_edit(ui: &mut egui::Ui, kind: &mut FieldKind) {
+    ui.label(tr("Shows"));
+    field_kind_combo(ui, "field_kind", kind);
     ui.end_row();
-    match kind {
-        FieldKind::Product(levels) => {
-            ui.label(tr("Product designation levels"));
-            let mut n = *levels as i64;
-            if openecraft_ui::fields::integer(ui, &mut n, Some(1), None) {
-                *levels = n.max(1) as usize;
-            }
-            ui.end_row();
-        }
-        FieldKind::Pin(index) => {
-            ui.label(tr("Connection point"));
-            let mut n = *index as i64;
-            if openecraft_ui::fields::integer(ui, &mut n, Some(0), None) {
-                *index = n.max(0) as usize;
-            }
-            ui.end_row();
-        }
-        _ => {}
+    let title = match kind {
+        FieldKind::Product(_) => tr("Product designation levels"),
+        FieldKind::Pin(_) => tr("Connection point"),
+        _ => return,
+    };
+    ui.label(title);
+    field_kind_number(ui, kind);
+    ui.end_row();
+}
+
+/// The number of a field kind that has one: the levels of the product designation (at least
+/// one) or the index of the connection point, as a whole number (B9).
+fn field_kind_number(ui: &mut egui::Ui, kind: &mut FieldKind) {
+    let (n, min) = match kind {
+        FieldKind::Product(levels) => (levels, 1),
+        FieldKind::Pin(index) => (index, 0),
+        _ => return,
+    };
+    let mut v = *n as i64;
+    if openecraft_ui::fields::integer(ui, &mut v, Some(min), None) {
+        *n = v.max(min) as usize;
     }
 }
 

@@ -350,9 +350,19 @@ fn devices_are_placed_and_changed_by_their_family() {
     // Another number alone keeps the options that fit it: IP44 fits every number.
     let c = run(&mut s, "set_device_variant", json!({ "device": tag, "variant": "3" })).unwrap();
     assert_eq!((c["part"].as_str(), c["options"].clone()), (Some("GEN.SOCKET-F-IP44-LID-3X-UP"), json!(["ip44"])), "{c}");
+    // A further placement of the device (roadmap 2.19) holds no function text of its own.
+    let prj = s.project().unwrap();
+    let (f, sym) = prj.pages.iter().flat_map(|pg| &pg.symbols).find(|x| x.tag == tag && !x.is_placement()).map(|x| (x.id, x.sym.clone())).unwrap();
+    let prj = s.project_mut().unwrap();
+    let id = prj.new_id();
+    prj.pages.push(openecraft_core::model::Page::new(id, "90", "Overview", openecraft_core::model::PageKind::Overview));
+    run(&mut s, "place_function", json!({ "id": f, "page": "90", "symbol": sym, "x": 100.0, "y": 100.0 })).unwrap();
     // Only the text.
     let c = run(&mut s, "set_device_variant", json!({ "device": tag, "text": "Freezer" })).unwrap();
     assert_eq!((c["part"].as_str(), c["text"].as_str()), (Some("GEN.SOCKET-F-IP44-LID-3X-UP"), Some("Freezer")));
+    let prj = s.project().unwrap();
+    let placements: Vec<_> = prj.pages.iter().flat_map(|pg| &pg.symbols).filter(|x| x.tag == tag && x.is_placement()).collect();
+    assert!(!placements.is_empty() && placements.iter().all(|x| x.function_text.is_empty()), "the text goes to the function, not to its placements");
     // The family's parameters, and a device set by them.
     let ps = &fam["parameters"];
     assert_eq!((ps[0]["key"].as_str(), ps[0]["kind"].as_str(), ps[0]["max"].as_u64()), (Some("count"), Some("count"), Some(4)), "{ps}");

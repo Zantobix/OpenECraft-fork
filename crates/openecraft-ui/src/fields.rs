@@ -238,9 +238,15 @@ pub fn colour_text(c: [u8; 3]) -> String {
     format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2])
 }
 
-/// The field of a text.
-pub fn text(ui: &mut egui::Ui, value: &mut String) -> bool {
-    ui.add(egui::TextEdit::singleline(value).desired_width(f32::INFINITY)).changed()
+/// The field of a text: as wide as the room left in its row, never wider, so that it does not
+/// widen the panel it is in.
+pub fn text(ui: &mut egui::Ui, value: &mut String) -> egui::Response {
+    ui.add(egui::TextEdit::singleline(value).desired_width(f32::INFINITY))
+}
+
+/// The field of a text of several lines, as wide as [`text`].
+pub fn text_lines(ui: &mut egui::Ui, value: &mut String) -> egui::Response {
+    ui.add(egui::TextEdit::multiline(value).desired_width(f32::INFINITY))
 }
 
 /// The field of an expression with, beside it, the value it has for the values shown

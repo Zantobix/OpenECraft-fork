@@ -222,23 +222,27 @@ pub fn device_section(ui: &mut egui::Ui, prj: &Project, tag: &str) -> Option<(Ch
     if current.family.is_empty() || families::get(prj, &current.family).is_none() {
         return None;
     }
-    ui.separator();
-    ui.label(RichText::new(tr("Device family")).strong()).on_hover_text(tr("The variants of a device, each a part with its schematic symbol, plan symbol and 3D model, and the options it can be fitted with"));
-    ui.label(families::get(prj, &current.family).map_or_else(String::new, families::title));
-    let mut next = choice_buttons(ui, prj, &current);
-    if let Some((id, _)) = &item {
-        let key = egui::Id::unique(("family_text", *id));
-        let mut text: String = ui.data(|d| d.get_temp(key)).unwrap_or_else(|| current.text.clone());
-        if text_field(ui, prj, &current.family, &mut text) && text.trim() != current.text {
-            next = Some(FamilyChoice { text: text.clone(), ..current.clone() });
+    // A card of its own, as the other sections of the properties.
+    ui.add_space(6.0);
+    openecraft_ui::ui_kit::card(ui, |ui| {
+        openecraft_ui::ui_kit::card_header(ui, tr("Device family"));
+        ui.label(families::get(prj, &current.family).map_or_else(String::new, families::title))
+            .on_hover_text(tr("The variants of a device, each a part with its schematic symbol, plan symbol and 3D model, and the options it can be fitted with"));
+        let mut next = choice_buttons(ui, prj, &current);
+        if let Some((id, _)) = &item {
+            let key = egui::Id::unique(("family_text", *id));
+            let mut text: String = ui.data(|d| d.get_temp(key)).unwrap_or_else(|| current.text.clone());
+            if text_field(ui, prj, &current.family, &mut text) && text.trim() != current.text {
+                next = Some(FamilyChoice { text: text.clone(), ..current.clone() });
+            }
+            ui.data_mut(|d| d.insert_temp(key, text));
+            if next.is_some() {
+                ui.data_mut(|d| d.remove::<String>(key));
+            }
         }
-        ui.data_mut(|d| d.insert_temp(key, text));
-        if next.is_some() {
-            ui.data_mut(|d| d.remove::<String>(key));
-        }
-    }
-    let c = next?;
-    Some((item.map_or_else(|| ChoiceFor::Device(tag.to_string()), |(id, _)| ChoiceFor::Item(id)), c))
+        let c = next?;
+        Some((item.map_or_else(|| ChoiceFor::Device(tag.to_string()), |(id, _)| ChoiceFor::Item(id)), c))
+    })
 }
 
 /// Submenu *Device family* of a context menu for room item `id`: submenus with the

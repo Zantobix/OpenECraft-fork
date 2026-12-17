@@ -1888,7 +1888,7 @@ pub fn element_kind(q: &Prim) -> (Icon, &'static str) {
         }) => (Icon::Rect, tr("Rectangle")),
         Prim::Poly { closed: true, .. } => (Icon::Polygon, tr("Polygon")),
         Prim::Poly { .. } => (Icon::Polyline, tr("Polyline")),
-        Prim::Path { .. } => (Icon::Polyline, tr("Path")),
+        Prim::Path { .. } => (Icon::Polyline, tr("Drawing path")),
         Prim::Curve { pts, .. } if openecraft_core::symbols::curves::on_one_circle(pts) => (Icon::Arc, tr("Arc")),
         Prim::Curve { .. } => (Icon::Polyline, tr("Free curve")),
         Prim::Circle { .. } => (Icon::Circle, tr("Circle")),

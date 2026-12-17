@@ -852,7 +852,7 @@ pub fn program(prj: &Project, key: &str) -> Vec<ProgramLine> {
         let name = names.iter().find(|(x, _)| x == t).map(|(_, n)| n.clone()).unwrap_or_default();
         match t {
             Target::Body(_) => tr_fmt!("Body {}", name),
-            Target::Connection(_) => tr_fmt!("Connection {}", name),
+            Target::Connection(_) => tr_fmt!("Connection point {}", name),
             Target::Group(_) => tr_fmt!("Group {}", name),
             Target::Element(d, _) => element_heading(*d, &name),
             Target::Zero => name,
