@@ -322,3 +322,27 @@ fn every_property_is_read_and_set_by_two_general_commands() {
     assert_eq!(field(&p, "color")["origin"], "own", "{p}");
     assert!(run(&mut s, "set_family_property", with(json!({ "field": "color", "value": "#ff0000", "when": "Anzahl >" }))).is_err());
 }
+
+#[test]
+fn the_elements_of_a_family_are_listed_added_moved_grouped_and_removed_by_a_few_commands() {
+    // P3: a few general commands on the elements instead of one per kind and field.
+    let mut s = with_project(Project::default());
+    run(&mut s, "new_device_family", json!({ "name": "Box", "key": "user.box", "from": "socket.schuko" })).unwrap();
+    let e = run(&mut s, "family_elements", json!({ "family": "user.box", "drawing": "model" })).unwrap();
+    let bodies = e["elements"]["model"]["bodies"].as_array().unwrap().clone();
+    assert!(!bodies.is_empty() && bodies.iter().all(|b| !b["key"].as_str().unwrap_or_default().is_empty()), "{e}");
+    let added = run(&mut s, "add_family_element", json!({ "family": "user.box", "on": "body", "name": "Cover" })).unwrap();
+    assert_eq!(added["which"], json!(bodies.len()));
+    let e = run(&mut s, "move_family_element", json!({ "family": "user.box", "on": "body", "which": "Cover", "to": 0 })).unwrap();
+    assert_eq!(e["elements"]["model"]["bodies"][0]["name"], "Cover");
+    run(&mut s, "set_family_group", json!({ "family": "user.box", "drawing": "model", "group": "Top" })).unwrap();
+    let e = run(&mut s, "group_family_elements", json!({ "family": "user.box", "which": "Cover", "group": "Top" })).unwrap();
+    assert!(!e["elements"]["model"]["bodies"][0]["group"].as_str().unwrap_or_default().is_empty(), "{e}");
+    let e = run(&mut s, "remove_family_element", json!({ "family": "user.box", "on": "body", "which": "Cover" })).unwrap();
+    assert_eq!(e["elements"]["model"]["bodies"].as_array().map(Vec::len), Some(bodies.len()));
+    // A parameter renamed keeps its key; its default is set by value.
+    let p = run(&mut s, "set_family_parameter", json!({ "family": "user.box", "parameter": "mounting_style", "name": "Montage", "default": "surface" })).unwrap();
+    assert_eq!((p["parameter"]["key"].as_str(), p["parameter"]["name"].as_str(), p["parameter"]["default"].as_str()), (Some("mounting_style"), Some("Montage"), Some("surface")));
+    let problems = run(&mut s, "family_problems", json!({ "family": "user.box" })).unwrap();
+    assert_eq!(problems["problems"], json!([]));
+}

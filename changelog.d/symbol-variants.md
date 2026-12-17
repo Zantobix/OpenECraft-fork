@@ -298,3 +298,9 @@
   values of a device name every parameter, so a condition on a value not chosen no
   longer holds. Commands `family_properties` and `set_family_property` read and set
   every property of an element (always, in the layer of a value, under a condition).
+- Device families: a device remembers the value of each parameter of its family; the
+  parameters and bodies of a family keep their keys once made, also in a copy made in
+  another language. Commands `family_elements`, `add_family_element`,
+  `remove_family_element`, `move_family_element`, `group_family_elements`,
+  `set_family_parameter` and `family_problems` work on the elements and parameters of a
+  family.

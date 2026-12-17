@@ -292,14 +292,256 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         ],
         run: |c, a| c.edit(|p| set_family_property(p, a)),
     },
+    CtxSpec {
+        name: "family_elements",
+        help: tr_const!("Lists the elements of a device family by drawing: the bodies of the 3D model in their order (a body cuts what lies before it) with key, name and group, its connections, groups and zero point, and the elements of the plan and the schematic by layer; each with the on and which the other family commands take"),
+        params: &[param("family", Kind::Str, FAMILY), optional("drawing", Kind::Str, tr_const!("Only this drawing: model, plan or schematic"))],
+        run: |c, a| family_elements(c.project(), a),
+    },
+    CtxSpec {
+        name: "add_family_element",
+        help: tr_const!("Adds an element to a device family: a body at the end of the 3D model or a connection; answers its on and which"),
+        params: &[
+            param("family", Kind::Str, FAMILY),
+            param("on", Kind::Str, tr_const!("What is added: body or connection")),
+            optional("name", Kind::Str, tr_const!("Name of the element")),
+            optional("body", Kind::Object, tr_const!("A body: its fields as JSON, as add_family_body takes them")),
+        ],
+        run: |c, a| c.edit(|p| add_family_element(p, a)),
+    },
+    CtxSpec {
+        name: "remove_family_element",
+        help: tr_const!("Removes an element of a device family: a body, a connection or a group (what lies in a group stays)"),
+        params: &[param("family", Kind::Str, FAMILY), param("on", Kind::Str, tr_const!("What the element is: body, connection or group")), param("which", Kind::Str, tr_const!("Index, key or name of the body; index or name of the connection; key or name of the group"))],
+        run: |c, a| c.edit(|p| remove_family_element(p, a)),
+    },
+    CtxSpec {
+        name: "move_family_element",
+        help: tr_const!("Moves a body of a device family to another place of the 3D model (a body cuts what lies before it) or a connection to another place of its list"),
+        params: &[param("family", Kind::Str, FAMILY), param("on", Kind::Str, tr_const!("What the element is: body, connection or group")), param("which", Kind::Str, tr_const!("Index, key or name of the body; index or name of the connection; key or name of the group")), param("to", Kind::Int, tr_const!("The new place, 0 the first"))],
+        run: |c, a| c.edit(|p| move_family_element(p, a)),
+    },
+    CtxSpec {
+        name: "group_family_elements",
+        help: tr_const!("Puts bodies of a device family into a group of the 3D model, or takes them out of their group"),
+        params: &[
+            param("family", Kind::Str, FAMILY),
+            param("which", Kind::Str, tr_const!("Indices, keys or names of the bodies, separated by commas")),
+            param("group", Kind::Str, tr_const!("Key or name of the group; empty: none")),
+        ],
+        run: |c, a| c.edit(|p| group_family_elements(p, a)),
+    },
+    CtxSpec {
+        name: "set_family_parameter",
+        help: tr_const!("Renames a parameter of a device family or sets its default (the value a new device has); its key stays"),
+        params: &[
+            param("family", Kind::Str, FAMILY),
+            param("parameter", Kind::Str, tr_const!("Key or name of the parameter")),
+            optional("name", Kind::Str, tr_const!("New name of the parameter")),
+            optional("default", Kind::Str, tr_const!("The default by the key or name of the value")),
+        ],
+        run: |c, a| c.edit(|p| set_family_parameter(p, a)),
+    },
+    CtxSpec {
+        name: "family_problems",
+        help: tr_const!("Lists the problems of a device family: what keeps it from being defined and rules whose condition or value cannot be read"),
+        params: &[param("family", Kind::Str, FAMILY)],
+        run: |c, a| family_problems(c.project(), a),
+    },
 ];
+
+/// The place of body `which` (index, key or name) in `list`.
+fn body_at(list: &[openecraft_core::parts::bodies::Body], which: &str) -> Option<usize> {
+    which.parse::<usize>().ok().filter(|i| *i < list.len()).or_else(|| list.iter().position(|b| b.id == which)).or_else(|| list.iter().position(|b| b.name == which))
+}
+
+fn family_elements(prj: &Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    let only = a.str("drawing").map(str::trim).unwrap_or_default();
+    let mut out = serde_json::Map::new();
+    if only.is_empty() || only == "model" {
+        let bodies: Vec<Value> = families::bodies_of(prj, &key).iter().enumerate().map(|(i, b)| json!({ "on": "body", "which": i, "key": b.id, "name": b.name, "group": b.group, "join": b.join })).collect();
+        let connections: Vec<Value> = families::connections_of(prj, &key).iter().enumerate().map(|(i, c)| json!({ "on": "connection", "which": i, "name": c.name })).collect();
+        let groups: Vec<Value> = families::body_groups(prj, &key).into_iter().map(|(_, g)| json!({ "on": "group", "which": g.key, "name": g.name, "parent": g.parent })).collect();
+        out.insert("model".into(), json!({ "bodies": bodies, "connections": connections, "groups": groups, "zero": { "on": "zero", "which": "" } }));
+    }
+    for (name, d) in [("plan", Drawing::Plan), ("schematic", Drawing::Schematic)] {
+        if !only.is_empty() && only != name {
+            continue;
+        }
+        let Some(u) = drawings::stored(prj, &drawings::drawing_of(prj, &key, d)) else { continue };
+        let mut list: Vec<Value> = u.prims.iter().enumerate().map(|(i, p)| json!({ "on": name, "which": format!(":{i}"), "layer": "", "element": p })).collect();
+        for l in &u.layers {
+            list.extend(l.prims.iter().enumerate().map(|(i, p)| json!({ "on": name, "which": format!("{}:{i}", l.key), "layer": l.key, "element": p })));
+        }
+        out.insert(name.into(), Value::Array(list));
+    }
+    Ok(json!({ "family": key, "elements": out }))
+}
+
+fn add_family_element(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    let name = a.str("name").map(str::trim).unwrap_or_default().to_string();
+    match a.req("on").trim() {
+        "body" => {
+            let mut body: openecraft_core::parts::bodies::Body = match a.value("body") {
+                Some(v) => serde_json::from_value(v.clone()).map_err(|e| tr_fmt!("Not a valid body: {}", e))?,
+                None => openecraft_core::parts::bodies::Body::new(openecraft_core::parts::bodies::Shape::Box { size: [10.0; 3] }),
+            };
+            if !name.is_empty() {
+                body.name = name;
+            }
+            let mut list = families::bodies_of(prj, &key);
+            list.push(body);
+            families::set_bodies(prj, &key, list)?;
+            let list = families::bodies_of(prj, &key);
+            Ok(json!({ "on": "body", "which": list.len() - 1, "key": list.last().map(|b| b.id.clone()) }))
+        }
+        "connection" => {
+            let m = json!({ "family": key, "name": name }).as_object().cloned().unwrap_or_default();
+            set_family_connection(prj, &Args(&m))?;
+            let i = families::connections_of(prj, &key).iter().position(|c| c.name == name);
+            Ok(json!({ "on": "connection", "which": i }))
+        }
+        other => Err(tr_fmt!("Unknown kind {}", other)),
+    }
+}
+
+fn remove_family_element(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    let which = a.req("which").trim().to_string();
+    match a.req("on").trim() {
+        "body" => {
+            let mut list = families::bodies_of(prj, &key);
+            let i = body_at(&list, &which).ok_or_else(|| tr_fmt!("Device family {} has no body {}", key, which))?;
+            list.remove(i);
+            families::set_bodies(prj, &key, list)?;
+        }
+        "connection" => {
+            let list = families::connections_of(prj, &key);
+            let i = which.parse::<usize>().ok().filter(|i| *i < list.len()).or_else(|| list.iter().position(|c| c.name == which)).ok_or_else(|| tr_fmt!("Device family {} has no connection {}", key, which))?;
+            let m = json!({ "family": key, "name": list[i].name, "remove": true }).as_object().cloned().unwrap_or_default();
+            set_family_connection(prj, &Args(&m))?;
+        }
+        "group" => {
+            let m = json!({ "family": key, "drawing": "model", "group": which, "remove": true }).as_object().cloned().unwrap_or_default();
+            set_family_group(prj, &Args(&m))?;
+        }
+        other => return Err(tr_fmt!("Unknown kind {}", other)),
+    }
+    family_elements(prj, &Args(&json!({ "family": key, "drawing": "model" }).as_object().cloned().unwrap_or_default()))
+}
+
+fn move_family_element(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    let which = a.req("which").trim().to_string();
+    let to = usize::try_from(a.int("to").unwrap_or(0)).unwrap_or(0);
+    match a.req("on").trim() {
+        "body" => {
+            let mut list = families::bodies_of(prj, &key);
+            let i = body_at(&list, &which).ok_or_else(|| tr_fmt!("Device family {} has no body {}", key, which))?;
+            let b = list.remove(i);
+            list.insert(to.min(list.len()), b);
+            families::set_bodies(prj, &key, list)?;
+        }
+        "connection" => {
+            let list = families::connections_of(prj, &key);
+            let i = which.parse::<usize>().ok().filter(|i| *i < list.len()).or_else(|| list.iter().position(|c| c.name == which)).ok_or_else(|| tr_fmt!("Device family {} has no connection {}", key, which))?;
+            let own = families::own_connections(prj, &key)?;
+            let c = own.remove(i);
+            own.insert(to.min(own.len()), c);
+        }
+        other => return Err(tr_fmt!("Unknown kind {}", other)),
+    }
+    family_elements(prj, &Args(&json!({ "family": key, "drawing": "model" }).as_object().cloned().unwrap_or_default()))
+}
+
+fn group_family_elements(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    let group = a.req("group").trim().to_string();
+    let gkey = if group.is_empty() {
+        String::new()
+    } else {
+        families::body_groups(prj, &key).into_iter().find(|(_, g)| g.key == group || g.name == group).map(|(_, g)| g.key.clone()).ok_or_else(|| tr_fmt!("No group {}", group))?
+    };
+    let mut list = families::bodies_of(prj, &key);
+    for w in a.req("which").split(',').map(str::trim).filter(|w| !w.is_empty()) {
+        let i = body_at(&list, w).ok_or_else(|| tr_fmt!("Device family {} has no body {}", key, w))?;
+        list[i].group.clone_from(&gkey);
+    }
+    families::set_bodies(prj, &key, list)?;
+    family_elements(prj, &Args(&json!({ "family": key, "drawing": "model" }).as_object().cloned().unwrap_or_default()))
+}
+
+fn set_family_parameter(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    let want = a.req("parameter").trim().to_string();
+    let list = families::params::of_family(prj, &key);
+    let p = list.list.iter().find(|p| p.key == want).or_else(|| list.list.iter().find(|p| p.name.eq_ignore_ascii_case(&want))).cloned().ok_or_else(|| tr_fmt!("Unknown parameter: {}", want))?;
+    // The group of options the parameter is, if it is one.
+    let group = families::options(prj, &key).into_iter().find(|(_, o)| !o.group.is_empty() && families::parameter_key(o) == p.key).map(|(_, o)| o.group.clone());
+    if let Some(d) = a.str("default").map(str::trim) {
+        let v = p.value_of(d).ok_or_else(|| tr_fmt!("{} is not a value of parameter {}", d, p.key))?;
+        match (&p.kind, &group) {
+            (families::params::Kind::Count { .. }, _) => own_count(prj, &key)?.default = v.parse().unwrap_or(1),
+            (families::params::Kind::Choice { .. }, Some(g)) => {
+                drawings::own(prj, &key)?.defaults.insert(g.clone(), v);
+            }
+            _ => return Err(tr_fmt!("Parameter {} has no default to set", p.key)),
+        }
+    }
+    if let Some(n) = a.str("name").map(str::trim).filter(|n| !n.is_empty()) {
+        match (&p.kind, &group) {
+            (_, Some(g)) => drawings::rename_group(prj, &key, g, n)?,
+            (families::params::Kind::Count { .. }, _) => own_count(prj, &key)?.name = n.to_string(),
+            (families::params::Kind::YesNo, None) => {
+                let o = drawings::own(prj, &key)?;
+                if let Some(x) = o.options.iter_mut().find(|x| x.key == p.key) {
+                    x.name = n.to_string();
+                } else {
+                    return Err(tr_fmt!("Parameter {} has no name to set", p.key));
+                }
+            }
+            _ => return Err(tr_fmt!("Parameter {} has no name to set", p.key)),
+        }
+    }
+    drawings::sync(prj, &key)?;
+    let now = families::params::of_family(prj, &key);
+    Ok(json!({ "parameter": now.get(&p.key) }))
+}
+
+/// The number of family `key` as its own, to be changed (taken from its base family first).
+fn own_count<'a>(prj: &'a mut Project, key: &str) -> Result<&'a mut openecraft_core::model::families::Count, String> {
+    let inherited = families::lineage(prj, key).into_iter().find_map(|f| f.count.clone()).unwrap_or_default();
+    Ok(drawings::own(prj, key)?.count.get_or_insert(inherited))
+}
+
+fn family_problems(prj: &Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    let f = families::get(prj, &key).cloned().unwrap_or_default();
+    let mut problems: Vec<Value> = Vec::new();
+    if let Err(e) = families::validate(prj, &f) {
+        problems.push(json!({ "on": "family", "problem": e }));
+    }
+    for (t, name) in families::rules::targets(prj, &key) {
+        for r in families::rules::of(prj, &key, &t) {
+            for text in [&r.when, &r.value].into_iter().filter(|x| !x.trim().is_empty()) {
+                if let Err(e) = openecraft_core::parts::expr::parse(text) {
+                    problems.push(json!({ "on": name, "field": r.field, "problem": families::rules::message(&e) }));
+                }
+            }
+        }
+    }
+    Ok(json!({ "family": key, "problems": problems }))
+}
 
 fn rule_target(prj: &Project, key: &str, a: &Args) -> Result<families::rules::Target, String> {
     use families::rules::Target;
     let which = a.req("which").trim().to_string();
     let index = |names: Vec<String>| which.parse::<usize>().ok().filter(|i| *i < names.len()).or_else(|| names.iter().position(|n| *n == which));
     match a.req("on").trim() {
-        "body" => index(families::bodies_of(prj, key).into_iter().map(|b| b.name).collect()).map(Target::Body).ok_or_else(|| tr_fmt!("Device family {} has no body {}", key, which)),
+        "body" => body_at(&families::bodies_of(prj, key), &which).map(Target::Body).ok_or_else(|| tr_fmt!("Device family {} has no body {}", key, which)),
+        "zero" => Ok(Target::Zero),
         "connection" => index(families::connections_of(prj, key).into_iter().map(|c| c.name).collect()).map(Target::Connection).ok_or_else(|| tr_fmt!("Device family {} has no connection {}", key, which)),
         "group" => families::body_groups(prj, key).into_iter().find(|(_, g)| g.key == which || g.name == which).map(|(_, g)| Target::Group(g.key.clone())).ok_or_else(|| tr_fmt!("No group {}", which)),
         d @ ("plan" | "schematic") => {

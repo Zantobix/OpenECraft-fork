@@ -3366,7 +3366,6 @@ yellow	gelb	jaune	amarillo
 {} is not a property of {}	{} ist keine Eigenschaft von {}	{} n'est pas une propriété de {}	{} no es una propiedad de {}
 {} is not a time	{} ist keine Zeit	{} n'est pas une durée	{} no es un tiempo
 {} is not a unit of {}	{} ist keine Einheit von {}	{} n'est pas une unité de {}	{} no es una unidad de {}
-{} is not a value of parameter {}	{} ist kein Wert des Parameters {}	{} n’est pas une valeur du paramètre {}	{} no es un valor del parámetro {}
 {} is not a variable for whole numbers	{} ist keine Variable für ganze Zahlen	{} n'est pas une variable pour nombres entiers	{} no es una variable para números enteros
 {} is not a whole number	{} ist keine ganze Zahl	{} n'est pas un nombre entier	{} no es un número entero
 {} is not an address (byte.bit, e.g. 2.3)	{} ist keine Adresse (Byte.Bit, z. B. 2.3)	{} n'est pas une adresse (octet.bit, p. ex. 2.3)	{} no es una dirección (byte.bit, p. ej. 2.3)
