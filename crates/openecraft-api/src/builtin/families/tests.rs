@@ -294,3 +294,31 @@ fn a_body_that_cuts_gets_what_it_cuts_and_a_body_is_kept_whole_over_the_commands
     let f = run(&mut s, "set_family_body", json!({ "family": "user.cut_mcp", "body": "Box", "fields": { "uncut": true } })).unwrap();
     assert_eq!((f["bodies"][0]["cuts"].as_str(), f["bodies"][0]["cut_list"][0].as_str(), f["bodies"][1]["uncut"].as_bool()), (Some("chosen"), Some("Box"), Some(true)), "{f}");
 }
+
+#[test]
+fn every_property_is_read_and_set_by_two_general_commands() {
+    // B3 and appendix C test 5 (S6): a property of an element is read with family_properties
+    // and set with set_family_property, always, in a layer or under a condition.
+    let mut s = with_project(Project::default());
+    run(&mut s, "new_device_family", json!({ "name": "P", "key": "user.p" })).unwrap();
+    run(&mut s, "add_family_parameter", json!({ "family": "user.p", "kind": "at_most", "name": "Schutzart", "values": "IP44, IP55", "keys": "ip44,ip55" })).unwrap();
+    run(&mut s, "add_family_body", json!({ "family": "user.p", "body": { "name": "Frame", "shape": "box", "size": [80.0, 80.0, 10.0] } })).unwrap();
+    let at = json!({ "family": "user.p", "on": "body", "which": "Frame" });
+    let with = |extra: Value| {
+        let mut x = at.clone();
+        x.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+        x
+    };
+    run(&mut s, "set_family_property", with(json!({ "field": "at", "value": "1; 2; 3" }))).unwrap();
+    let param = families::params::of_family(s.project().unwrap(), "user.p").list.iter().find(|p| p.values.iter().any(|v| v.key == "ip55")).unwrap().key.clone();
+    run(&mut s, "set_family_property", with(json!({ "field": "color", "value": "#ff0000", "layer": format!("{param}=ip55") }))).unwrap();
+    let p = run(&mut s, "family_properties", with(json!({ "values": { "Schutzart": "ip55" } }))).unwrap();
+    let field = |p: &Value, f: &str| p["properties"].as_array().unwrap().iter().find(|x| x["field"] == f).cloned().unwrap();
+    assert_eq!(field(&p, "at")["base"], "1; 2; 3", "{p}");
+    assert_eq!(field(&p, "color")["value"], "#ff0000", "{p}");
+    assert_eq!(field(&p, "color")["origin"]["rule"], 0, "{p}");
+    run(&mut s, "set_family_property", with(json!({ "field": "color", "layer": format!("{param}=ip55"), "reset": true }))).unwrap();
+    let p = run(&mut s, "family_properties", with(json!({ "values": { "Schutzart": "ip55" } }))).unwrap();
+    assert_eq!(field(&p, "color")["origin"], "own", "{p}");
+    assert!(run(&mut s, "set_family_property", with(json!({ "field": "color", "value": "#ff0000", "when": "Anzahl >" }))).is_err());
+}

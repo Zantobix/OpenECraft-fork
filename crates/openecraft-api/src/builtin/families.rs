@@ -266,6 +266,32 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         params: &[param("family", Kind::Str, FAMILY), param("level", Kind::Str, tr_const!("basic, advanced, expert or empty"))],
         run: |c, a| c.edit(|p| set_family_level(p, a)),
     },
+    CtxSpec {
+        name: "family_properties",
+        help: tr_const!("Lists the properties of an element of a device family as the properties window shows them: each with its base value, the value for the values given, where the value comes from (inherited, own, a rule) and its rules"),
+        params: &[
+            param("family", Kind::Str, FAMILY),
+            param("on", Kind::Str, tr_const!("What the rule is on: body, connection, group, plan or schematic (an element of that drawing)")),
+            param("which", Kind::Str, tr_const!("Index or name of the body, connection or group; of an element its layer and index, layer:index (empty layer: the common graphics)")),
+            optional("values", Kind::Object, tr_const!("Values of the parameters by key, as set_device_family takes them; none: those a new device has")),
+        ],
+        run: |c, a| family_properties(c.project(), a),
+    },
+    CtxSpec {
+        name: "set_family_property",
+        help: tr_const!("Sets a property of an element of a device family in an edit context, as the properties window does: always (the base value), in the layer of one value of a parameter, or under a condition (a rule); reset takes back what the context sets"),
+        params: &[
+            param("family", Kind::Str, FAMILY),
+            param("on", Kind::Str, tr_const!("What the rule is on: body, connection, group, plan or schematic (an element of that drawing)")),
+            param("which", Kind::Str, tr_const!("Index or name of the body, connection or group; of an element its layer and index, layer:index (empty layer: the common graphics)")),
+            param("field", Kind::Str, tr_const!("The property, e.g. visible, color, at, size")),
+            optional("value", Kind::Str, tr_const!("The value: yes or no, a colour #rrggbb, a number or expression, of at, size and shift x; y; z (a part left empty keeps the value), a text with {Parameter}")),
+            optional("layer", Kind::Str, tr_const!("The layer edited, parameter=value by their keys (a yes / no parameter: parameter=yes or parameter=no); none: always")),
+            optional("when", Kind::Str, tr_const!("The condition, an expression; empty: always")),
+            optional("reset", Kind::Bool, tr_const!("Take back what the context sets instead of setting a value")),
+        ],
+        run: |c, a| c.edit(|p| set_family_property(p, a)),
+    },
 ];
 
 fn rule_target(prj: &Project, key: &str, a: &Args) -> Result<families::rules::Target, String> {
@@ -331,6 +357,53 @@ fn check_family_expression(prj: &Project, a: &Args) -> Result<Value, String> {
         }
         Err(e) => Ok(json!({ "ok": false, "error": families::rules::message(&e), "at": e.at })),
     }
+}
+
+fn family_properties(prj: &Project, a: &Args) -> Result<Value, String> {
+    use families::values::{self, Origin};
+    let key = known(prj, a)?;
+    let t = rule_target(prj, &key, a)?;
+    let v = rule_values(prj, &key, a)?;
+    let list = values::rules_of(prj, &key, &t);
+    let out: Vec<Value> = families::rules::fields(&t)
+        .iter()
+        .map(|field| {
+            let origin = match values::origin(prj, &key, &t, field, &v) {
+                Origin::Inherited(f) => json!({ "inherited": f }),
+                Origin::Own => json!("own"),
+                Origin::Rule(i) => json!({ "rule": i }),
+            };
+            let rules: Vec<Value> = list.iter().filter(|r| r.field == *field).map(|r| json!({ "when": r.when, "value": r.value })).collect();
+            json!({ "field": field, "base": values::base(prj, &key, &t, field), "value": values::get(prj, &key, &t, field, &v), "origin": origin, "rules": rules })
+        })
+        .collect();
+    Ok(json!({ "properties": out }))
+}
+
+fn set_family_property(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    use families::values::{self, Context};
+    let key = known(prj, a)?;
+    let t = rule_target(prj, &key, a)?;
+    let field = a.req("field").trim().to_string();
+    let ctx = match (a.str("layer").map(str::trim).filter(|l| !l.is_empty()), a.str("when").map(str::trim).filter(|w| !w.is_empty())) {
+        (Some(l), _) => {
+            let (param, value) = l.split_once('=').ok_or_else(|| tr_fmt!("Not a layer: {}", l))?;
+            Context::Layer { param: param.trim().into(), value: value.trim().into() }
+        }
+        (None, Some(w)) => Context::When(w.into()),
+        (None, None) => Context::Always,
+    };
+    if let Context::When(w) = &ctx {
+        if let Err(e) = openecraft_core::parts::expr::parse(w) {
+            return Err(families::rules::message(&e));
+        }
+    }
+    if a.flag("reset") {
+        values::reset(prj, &key, &t, &field, &ctx)?;
+    } else {
+        values::set(prj, &key, &t, &field, a.str("value").unwrap_or(""), &ctx)?;
+    }
+    family_value(prj, &key)
 }
 
 fn set_family_level(prj: &mut Project, a: &Args) -> Result<Value, String> {
