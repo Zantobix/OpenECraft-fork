@@ -191,22 +191,20 @@ pub struct Var {
 
 /// The parameters of family `key` as variables (the product series left out).
 pub fn variables(prj: &Project, key: &str) -> Vec<Var> {
-    families::parameters(prj, key)
-        .into_iter()
-        .filter(|p| p.key != families::PRODUCT_PARAMETER)
+    families::params::of_family(prj, key)
+        .settable()
+        .cloned()
         .map(|p| {
+            use families::params::Kind;
             let (kind, values, keys) = match &p.kind {
-                families::ParamKind::Choice { values } => {
-                    let at_most = values.iter().any(|(k, _)| k.is_empty()) || families::options(prj, key).iter().find(|(_, o)| values.iter().any(|(k, _)| *k == o.key)).is_some_and(|(_, o)| families::choice_kind(prj, key, &o.group) == families::ChoiceKind::AtMost);
-                    let real: Vec<&(String, String)> = values.iter().filter(|(k, _)| !k.is_empty()).collect();
-                    (VarKind::Choice { at_most }, real.iter().map(|(_, n)| n.clone()).collect(), real.iter().map(|(k, _)| k.clone()).collect())
-                }
-                families::ParamKind::Bool => (VarKind::Flag, Vec::new(), vec![p.key.clone()]),
-                families::ParamKind::Count { min, max } => (VarKind::Number { min: *min, max: *max }, Vec::new(), Vec::new()),
+                Kind::Choice { exactly_one } => (VarKind::Choice { at_most: !exactly_one }, p.values.iter().map(|v| v.name.clone()).collect(), p.values.iter().map(|v| v.key.clone()).collect()),
+                Kind::YesNo => (VarKind::Flag, Vec::new(), vec![p.key.clone()]),
+                Kind::Count { min, max } => (VarKind::Number { min: *min, max: *max }, Vec::new(), Vec::new()),
+                Kind::Number => (VarKind::Number { min: 0, max: 0 }, Vec::new(), Vec::new()),
             };
             let default = match &p.kind {
-                families::ParamKind::Choice { values } => values.iter().find(|(k, _)| *k == p.default && !k.is_empty()).map(|(_, n)| n.clone()).unwrap_or_default(),
-                families::ParamKind::Bool => if p.default.is_empty() || p.default == "false" { tr("No").to_string() } else { tr("Yes").to_string() },
+                Kind::Choice { .. } => p.values.iter().find(|v| v.key == p.default && !v.key.is_empty()).map(|v| v.name.clone()).unwrap_or_default(),
+                Kind::YesNo => if p.default == families::params::YES { tr("Yes").to_string() } else { tr("No").to_string() },
                 _ => p.default.clone(),
             };
             // Decision A-R52: the number is `count` in every expression and language.

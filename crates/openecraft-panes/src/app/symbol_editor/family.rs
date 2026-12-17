@@ -1429,10 +1429,10 @@ pub fn preview_values_bar(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Membe
 
 /// How parameter `p` is written in the conditions of rules (review R48 B: the parameters as
 /// variables): a value of a choice `Name = Value`, a yes / no and the number by its name.
-pub fn written(p: &families::Parameter) -> Vec<(String, String)> {
+pub fn written(p: &families::params::Parameter) -> Vec<(String, String)> {
     use openecraft_core::families::rules as fr;
     match &p.kind {
-        families::ParamKind::Choice { values } => values.iter().filter(|(k, _)| !k.is_empty()).map(|(k, n)| (k.clone(), format!("{} = {}", fr::written_name(&p.name), fr::written_text(n)))).collect(),
+        families::params::Kind::Choice { .. } => p.values.iter().filter(|v| !v.key.is_empty()).map(|v| (v.key.clone(), format!("{} = {}", fr::written_name(&p.name), fr::written_text(&v.name)))).collect(),
         _ => vec![(p.key.clone(), fr::written_name(&p.name))],
     }
 }
@@ -1447,18 +1447,19 @@ pub fn variables_list(ui: &mut egui::Ui, prj: &Project, k: &str, se: &mut Symbol
         ui.label(RichText::new(tr("Type")).weak());
         ui.label(RichText::new(tr("In conditions")).weak());
         ui.end_row();
-        for p in families::parameters(prj, k).iter().filter(|p| p.key != families::PRODUCT_PARAMETER) {
+        for p in families::params::of_family(prj, k).settable() {
             ui.label(families::translated(&p.name));
             let kind = match &p.kind {
-                families::ParamKind::Choice { .. } => tr("choice").to_string(),
-                families::ParamKind::Bool => tr("yes/no").to_string(),
-                families::ParamKind::Count { min, max } => tr_fmt!("number from {} to {}", min, max),
+                families::params::Kind::Choice { .. } => tr("choice").to_string(),
+                families::params::Kind::YesNo => tr("yes/no").to_string(),
+                families::params::Kind::Count { min, max } => tr_fmt!("number from {} to {}", min, max),
+                families::params::Kind::Number => String::new(),
             };
             ui.label(kind);
             ui.vertical(|ui| {
                 for (key, text) in written(p) {
                     let row = Row::Option(key.clone());
-                    let pick = matches!(p.kind, families::ParamKind::Count { .. });
+                    let pick = matches!(p.kind, families::params::Kind::Count { .. });
                     if ui.selectable_label(se.row == row, RichText::new(text).monospace()).clicked() && !pick {
                         se.row = row;
                     }

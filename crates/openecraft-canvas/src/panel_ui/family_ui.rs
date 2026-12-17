@@ -37,12 +37,12 @@ pub fn choice_buttons(ui: &mut egui::Ui, prj: &Project, c: &FamilyChoice) -> Opt
         });
     }
     let values = families::values_of(prj, c);
-    let variant = values.get(families::VARIANT_PARAMETER).or_else(|| values.get(families::COUNT_PARAMETER)).cloned().unwrap_or_default();
+    let variant = values.get(families::params::TYPE).or_else(|| values.get(families::COUNT_PARAMETER)).cloned().unwrap_or_default();
     egui::ScrollArea::vertical().id_salt(("family_parameters", &c.family)).max_height(260.0).auto_shrink([false, true]).show(ui, |ui| {
-        for p in families::parameters(prj, &c.family) {
+        for p in families::params::of_device(prj, &c.family) {
             let now = values.get(&p.key).cloned().unwrap_or_default();
             match &p.kind {
-                families::ParamKind::Count { min, max } => {
+                families::params::Kind::Count { min, max } => {
                     ui.horizontal(|ui| {
                         ui.add(egui::Label::new(&p.name).wrap());
                         let mut n: u32 = now.parse().unwrap_or(*min);
@@ -51,23 +51,25 @@ pub fn choice_buttons(ui: &mut egui::Ui, prj: &Project, c: &FamilyChoice) -> Opt
                         }
                     });
                 }
-                families::ParamKind::Bool => {
-                    let mut on = now == "true";
+                families::params::Kind::YesNo => {
+                    let mut on = now == families::params::YES;
                     let fits = families::options(prj, &c.family).iter().find(|(_, o)| o.key == p.key).is_none_or(|(_, o)| families::fits(o, &variant));
                     if ui.add_enabled(fits, egui::Checkbox::new(&mut on, &p.name)).changed() {
                         out = set(&p.key, on.to_string()).or(out.take());
                     }
                 }
-                families::ParamKind::Choice { values: list } => {
+                families::params::Kind::Choice { .. } => {
+                    let list = p.choices();
                     let shown = list.iter().find(|(k, _)| *k == now).map(|(_, n)| n.clone()).unwrap_or_default();
                     egui::CollapsingHeader::new(format!("{}: {}", p.name, shown)).id_salt(("family_parameter", &c.family, &p.key)).show(ui, |ui| {
-                        for (k, n) in list {
+                        for (k, n) in &list {
                             if ui.radio(*k == now, n).clicked() && *k != now {
                                 out = set(&p.key, k.clone()).or(out.take());
                             }
                         }
                     });
                 }
+                families::params::Kind::Number => {}
             }
         }
     });
@@ -290,19 +292,18 @@ fn choice_menu(ui: &mut egui::Ui, prj: &Project, current: &FamilyChoice, texts: 
             });
         }
         let values = families::values_of(prj, current);
-        for p in families::parameters(prj, &current.family) {
+        for p in families::params::of_device(prj, &current.family) {
             let now = values.get(&p.key).cloned().unwrap_or_default();
             let list: Vec<(String, String)> = match &p.kind {
-                families::ParamKind::Choice { values } => values.clone(),
-                families::ParamKind::Count { min, max } => (*min..=*max).map(|n| (n.to_string(), n.to_string())).collect(),
-                families::ParamKind::Bool => {
-                    let mut on = now == "true";
+                families::params::Kind::YesNo => {
+                    let mut on = now == families::params::YES;
                     if ui.checkbox(&mut on, &p.name).changed() {
                         next = set(&p.key, on.to_string());
                         ui.close();
                     }
                     continue;
                 }
+                _ => p.choices(),
             };
             let shown = list.iter().find(|(k, _)| *k == now).map(|(_, n)| n.clone()).unwrap_or_default();
             ui.menu_button(format!("{}: {}", p.name, shown), |ui| {

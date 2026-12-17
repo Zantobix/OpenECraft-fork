@@ -343,36 +343,26 @@ fn a_family_has_its_variant_and_options_as_typed_parameters() {
     f.options.push(FamilyOption { key: "white".into(), name: "White".into(), group: "colour".into(), ..Default::default() });
     f.options.push(FamilyOption { key: "black".into(), name: "Black".into(), group: "colour".into(), ..Default::default() });
     define(&mut prj, f).unwrap();
-    let ps = parameters(&prj, "user.socket");
+    let ps = params::of_device(&prj, "user.socket");
     let keys: Vec<&str> = ps.iter().map(|p| p.key.as_str()).collect();
     // The number of outlets first (a number, R31.1), the product series last (R31.3).
-    assert_eq!(keys, ["count", "Degree of protection", "usb", "spd", "Mounting style", "colour", "product"]);
-    assert_eq!((&ps[0].kind, ps[0].default.as_str()), (&ParamKind::Count { min: 1, max: 4 }, "1"));
-    assert_eq!((&ps[2].kind, ps[2].default.as_str()), (&ParamKind::Bool, "false"));
-    match &ps[1].kind {
-        ParamKind::Choice { values } => assert_eq!(values.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>(), ["", "ip44", "ip55"]),
-        k => panic!("{k:?}"),
-    }
+    assert_eq!(keys, ["count", "degree_of_protection", "usb", "spd", "mounting_style", "colour", "product"]);
+    assert_eq!((&ps[0].kind, ps[0].default.as_str()), (&params::Kind::Count { min: 1, max: 4 }, "1"));
+    assert_eq!((&ps[2].kind, ps[2].default.as_str()), (&params::Kind::YesNo, "no"));
+    let keys_of = |p: &params::Parameter| p.choices().into_iter().map(|(k, _)| k).collect::<Vec<_>>();
+    assert_eq!(keys_of(&ps[1]), ["", "ip44", "ip55"]);
     // A socket outlet is always flush- or surface-mounted: no "none".
-    match &ps[4].kind {
-        ParamKind::Choice { values } => assert_eq!(values.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>(), ["flush", "surface"]),
-        k => panic!("{k:?}"),
-    }
+    assert_eq!(keys_of(&ps[4]), ["flush", "surface"]);
     assert_eq!(ps[4].default, "flush");
-    match &ps[6].kind {
-        ParamKind::Choice { values } => assert_eq!(values[0].0, ""),
-        k => panic!("{k:?}"),
-    }
-    match &ps[5].kind {
-        ParamKind::Choice { values } => assert_eq!(values.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>(), ["", "white", "black"]),
-        k => panic!("{k:?}"),
-    }
+    assert_eq!(keys_of(&ps[6])[0], "");
+    assert_eq!(keys_of(&ps[5]), ["", "white", "black"]);
     // Values to a choice and back.
     let values = |pairs: &[(&str, &str)]| pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<std::collections::BTreeMap<_, _>>();
     let c = choice_from_values(&prj, "user.socket", &values(&[("variant", "1"), ("usb", "yes"), ("colour", "black")])).unwrap();
     assert_eq!((c.variant.as_str(), c.options.clone()), ("1", opts(&["usb", "black"])));
-    assert_eq!(values_of(&prj, &c), values(&[("count", "1"), ("Degree of protection", ""), ("usb", "true"), ("spd", "false"), ("Mounting style", "flush"), ("colour", "black"), ("product", "")]));
-    // The number and the mounting style by value; the first of a required group stays unnamed.
+    assert_eq!(values_of(&prj, &c), values(&[("count", "1"), ("degree_of_protection", ""), ("usb", "yes"), ("spd", "no"), ("mounting_style", "flush"), ("colour", "black"), ("product", "")]));
+    // The number and the mounting style by value (the parameter by its key or its name); the
+    // first of a required group stays unnamed.
     let two = with_values(&prj, &c, &values(&[("count", "2"), ("Mounting style", "surface")])).unwrap();
     assert_eq!((two.variant.as_str(), two.options.clone()), ("2", opts(&["usb", "surface", "black"])));
     let back = with_values(&prj, &two, &values(&[("Mounting style", "flush"), ("product", "generic")])).unwrap();
@@ -476,8 +466,8 @@ fn socket_outlets_are_flush_or_surface_mounted_and_the_outdoor_one_is_a_preset()
     // The degree of protection is an option group of its own: IP44 or IP55, not both.
     assert!(resolve(&prj, "socket.schuko", "1", &opts(&["ip44", "ip55"])).is_err());
     assert_eq!(switch_option(&prj, "socket.schuko", &opts(&["ip44"]), "ip55", true), opts(&["ip55"]));
-    let keys: Vec<String> = parameters(&prj, "socket.schuko").into_iter().map(|p| p.key).collect();
-    assert_eq!(keys, ["count", "Degree of protection", "usb", "spd", "Mounting style", "product"]);
+    let keys: Vec<String> = params::of_device(&prj, "socket.schuko").into_iter().map(|p| p.key).collect();
+    assert_eq!(keys, ["count", "degree_of_protection", "usb", "spd", "mounting_style", "product"]);
     // The outdoor socket outlet is a preset of type F: surface-mounted with a hinged lid,
     // IP55, grey.
     let c = apply_preset(&prj, "socket.schuko", "outdoor", &FamilyChoice { family: "socket.schuko".into(), variant: "2".into(), ..Default::default() }).unwrap();
@@ -541,7 +531,7 @@ fn a_preset_names_options_and_a_variant_of_the_family() {
 #[test]
 fn the_group_of_options_of_a_built_in_family_is_named_in_the_language_of_the_user() {
     let prj = Project::default();
-    let name = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || parameters(&prj, "socket.schuko").into_iter().find(|p| p.key == "Mounting style").unwrap().name);
+    let name = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || params::of_device(&prj, "socket.schuko").into_iter().find(|p| p.key == "mounting_style").unwrap().name);
     assert_eq!(name, "Montageart");
 }
 
@@ -610,8 +600,8 @@ fn a_group_of_options_that_is_a_folder_only_lets_its_options_be_chosen_together(
     assert_eq!(resolve(&prj, "user.socket", "1", &opts(&["usb", "spd"])).unwrap().part, "GEN.SOCKET-F-USB-SPD-UP");
     assert_eq!(switch_option(&prj, "user.socket", &opts(&["usb"]), "spd", true), opts(&["usb", "spd"]));
     // Each of them is yes or no.
-    let kinds: Vec<(String, ParamKind)> = parameters(&prj, "user.socket").into_iter().map(|p| (p.key, p.kind)).collect();
-    assert!(kinds.contains(&("usb".to_string(), ParamKind::Bool)) && kinds.contains(&("spd".to_string(), ParamKind::Bool)));
+    let kinds: Vec<(String, params::Kind)> = params::of_device(&prj, "user.socket").into_iter().map(|p| (p.key, p.kind)).collect();
+    assert!(kinds.contains(&("usb".to_string(), params::Kind::YesNo)) && kinds.contains(&("spd".to_string(), params::Kind::YesNo)));
     assert_eq!(of_part(&prj, "GEN.SOCKET-F-USB-SPD-UP").filter(|c| c.family == "user.socket").map(|c| c.options), Some(opts(&["usb", "spd"])));
 }
 
@@ -623,7 +613,7 @@ fn a_built_in_family_made_editable_keeps_its_required_group_in_the_language_show
     assert_eq!(&f.required, std::slice::from_ref(g));
     let mut prj = prj;
     define(&mut prj, f).unwrap();
-    assert_eq!(parameters(&prj, "socket.schuko").iter().find(|p| &p.key == g).map(|p| p.default.as_str()), Some("flush"));
+    assert_eq!(params::of_device(&prj, "socket.schuko").iter().find(|p| p.key == params::key_of(g)).map(|p| p.default.as_str()), Some("flush"));
 }
 
 #[test]
@@ -673,8 +663,8 @@ fn the_insert_center_shows_the_parameters_of_a_family_in_every_language() {
     let prj = Project::default();
     let line = |lang| openecraft_i18n::with_lang(lang, || summary(&prj, "socket.schuko"));
     let en = line(openecraft_i18n::Lang::En);
-    let params = parameters(&prj, "socket.schuko");
-    assert!(en.starts_with(&format!("{} 1–4 · ", params[0].name)), "{en}");
+    let list = params::of_device(&prj, "socket.schuko");
+    assert!(en.starts_with(&format!("{} 1–4 · ", list[0].name)), "{en}");
     assert!(en.contains("Degree of protection") && en.contains(" · "), "{en}");
     assert!(!en.contains("Product series"), "{en}");
     for lang in [openecraft_i18n::Lang::De, openecraft_i18n::Lang::Fr, openecraft_i18n::Lang::Es] {
@@ -765,8 +755,8 @@ fn a_choice_is_exactly_one_or_at_most_one_with_a_default() {
     assert!(resolve_choice(&prj, &new).unwrap().part.ends_with("-AP"));
     // A device that chose nothing stays what it was (flush, no protection).
     let none = FamilyChoice { family: k.into(), ..Default::default() };
-    assert_eq!(values_of(&prj, &none).get("Mounting style").map(String::as_str), Some("flush"));
-    assert_eq!(values_of(&prj, &none).get("Degree of protection").map(String::as_str), Some(""));
+    assert_eq!(values_of(&prj, &none).get("mounting_style").map(String::as_str), Some("flush"));
+    assert_eq!(values_of(&prj, &none).get("degree_of_protection").map(String::as_str), Some(""));
 }
 
 #[test]

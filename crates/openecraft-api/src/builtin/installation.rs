@@ -438,7 +438,7 @@ fn device_family(prj: &Project, a: &Args) -> Result<Value, String> {
     out["options"] = json!(options);
     out["combinations"] = json!(combinations);
     out["texts"] = json!(families::texts(prj, key));
-    out["parameters"] = json!(families::parameters(prj, key));
+    out["parameters"] = json!(families::params::of_device(prj, key));
     // The connections as the family has them, inherited field by field, and where each field
     // comes from (concept v2 0.6: what the symbol editor shows as "from …").
     out["connections"] = json!(families::connections_of(prj, key)

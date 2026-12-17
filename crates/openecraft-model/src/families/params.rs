@@ -127,6 +127,9 @@ pub const TYPE: &str = "type";
 pub const YES: &str = "yes";
 /// The value of a yes / no that is off.
 pub const NO: &str = "no";
+/// The key of the product series a device is made of: not a parameter of the family (the
+/// project chooses the series), but set at the device beside them and listed last.
+pub const PRODUCT: &str = "product";
 /// The computed parameters (B4.5): the same name in every language.
 pub const COMPUTED: [&str; 4] = ["piece", "width", "height", "depth"];
 
@@ -144,7 +147,49 @@ pub fn key_of(name: &str) -> String {
     out.trim_end_matches('_').to_string()
 }
 
+impl Parameter {
+    /// The values a device can take of it as (key, name), in the order of the family: of a
+    /// choice its values (at most one: none first, with an empty key), of a number every
+    /// whole number of its range, of a yes / no no and yes. A number of the family has none.
+    pub fn choices(&self) -> Vec<(String, String)> {
+        match &self.kind {
+            Kind::Choice { exactly_one } => {
+                let none = (!exactly_one).then(|| (String::new(), openecraft_i18n::tr("None").to_string()));
+                none.into_iter().chain(self.values.iter().map(|v| (v.key.clone(), v.name.clone()))).collect()
+            }
+            Kind::Count { min, max } => (*min..=*max).map(|n| (n.to_string(), n.to_string())).collect(),
+            Kind::YesNo => vec![(NO.into(), openecraft_i18n::tr("No").into()), (YES.into(), openecraft_i18n::tr("Yes").into())],
+            Kind::Number => Vec::new(),
+        }
+    }
+
+    /// `text` as a value of it (B2: one way to read a value typed or given by a command): a
+    /// key of a value or its name, a yes / no as `yes`, `no`, `true`, `false`, `1`, `0`, `on`,
+    /// `off`, a number of its range; `None` when it is none of them.
+    pub fn value_of(&self, text: &str) -> Option<String> {
+        let t = text.trim();
+        match &self.kind {
+            Kind::YesNo => match t.to_lowercase().as_str() {
+                "yes" | "true" | "1" | "on" => Some(YES.into()),
+                "no" | "false" | "0" | "off" | "" => Some(NO.into()),
+                _ => None,
+            },
+            Kind::Count { min, max } => t.parse::<u32>().ok().filter(|n| (*min..=*max).contains(n)).map(|n| n.to_string()),
+            Kind::Number => t.parse::<f32>().ok().map(|_| t.to_string()),
+            Kind::Choice { .. } => {
+                let list = self.choices();
+                list.iter().find(|(k, _)| k == t).or_else(|| list.iter().find(|(k, n)| !k.is_empty() && n.eq_ignore_ascii_case(t))).map(|(k, _)| k.clone())
+            }
+        }
+    }
+}
+
 impl Parameters {
+    /// The parameters set at a device (not fixed by the family, not computed).
+    pub fn settable(&self) -> impl Iterator<Item = &Parameter> {
+        self.list.iter().filter(|p| p.role == Role::Settable)
+    }
+
     /// The parameter `key`.
     pub fn get(&self, key: &str) -> Option<&Parameter> {
         self.list.iter().find(|p| p.key == key)
@@ -188,7 +233,7 @@ pub fn of_family(prj: &Project, key: &str) -> Parameters {
         out.list.push(Parameter { key: super::COUNT_PARAMETER.into(), name, kind: Kind::Count { min, max }, role: Role::Settable, values: Vec::new(), default: first.to_string() });
     } else if !vs.is_empty() {
         let values = vs.iter().map(|(of, v)| Value { key: v.key.clone(), name: name_of(of, &v.name), brings: Brings { part: v.part.clone(), properties: v.values.clone(), ..Default::default() }, available_for: String::new() }).collect();
-        out.list.push(Parameter { key: TYPE.into(), name: openecraft_i18n::tr("Type").into(), kind: Kind::Choice { exactly_one: true }, role: Role::Settable, values, default: vs[0].1.key.clone() });
+        out.list.push(Parameter { key: TYPE.into(), name: openecraft_i18n::tr("Variant").into(), kind: Kind::Choice { exactly_one: true }, role: Role::Settable, values, default: vs[0].1.key.clone() });
     }
     let value_of = |of: &DeviceFamily, o: &crate::model::families::FamilyOption| Value {
         key: o.key.clone(),
@@ -253,6 +298,20 @@ pub fn of_family(prj: &Project, key: &str) -> Parameters {
         out.sets.extend(f.combinations.iter().map(|c| ValueSet { values: values_of(&c.variant, &c.options), part: c.part.clone() }));
     }
     out.presets = presets(prj, key).into_iter().map(|(of, p)| Preset { key: p.key.clone(), name: name_of(of, &p.name), values: values_of(&p.variant, &p.options) }).collect();
+    out
+}
+
+/// What a device of family `key` is set by (the Insert center, the properties of a device,
+/// the command line): the parameters set at the device, then the product series as a choice
+/// [`PRODUCT`] when the family has series (none: as the project chose).
+pub fn of_device(prj: &Project, key: &str) -> Vec<Parameter> {
+    let mut out: Vec<Parameter> = of_family(prj, key).settable().cloned().collect();
+    let series = super::series_names(prj, key);
+    if !series.is_empty() {
+        let mut values = vec![Value { key: String::new(), name: openecraft_i18n::tr("As in the project").into(), ..Default::default() }];
+        values.extend(series.into_iter().map(|(k, name)| Value { key: k, name, ..Default::default() }));
+        out.push(Parameter { key: PRODUCT.into(), name: openecraft_i18n::tr("Product series").into(), kind: Kind::Choice { exactly_one: true }, role: Role::Settable, values, default: String::new() });
+    }
     out
 }
 

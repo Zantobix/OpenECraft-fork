@@ -694,19 +694,31 @@ pub fn from_terms(when: &[String]) -> String {
 /// quotes, not as a part of a longer name); the rest is kept as written. A name with spaces
 /// is written in braces.
 pub fn rename(src: &str, old: &str, new: &str) -> String {
+    rename_by(src, |n| (n == old).then(|| new.to_string()))
+}
+
+/// Expression `src` with every name that `to` gives another name for written that way (see
+/// [`rename`]); the rest is kept as written.
+pub fn rename_by(src: &str, to: impl Fn(&str) -> Option<String>) -> String {
     let Ok(toks) = tokens(src) else { return src.to_string() };
     let cs: Vec<char> = src.chars().collect();
-    let written = if new.chars().all(is_name_char) && new.chars().next().is_some_and(|c| c.is_alphabetic() || c == '_') { new.to_string() } else { format!("{{{new}}}") };
+    let written = |new: &str| if new.chars().all(is_name_char) && new.chars().next().is_some_and(|c| c.is_alphabetic() || c == '_') { new.to_string() } else { format!("{{{new}}}") };
     let mut out = String::new();
     let mut from = 0;
     for (t, at) in toks {
-        let len = match &t {
-            Tok::Name(n) if n == old => n.chars().count(),
-            Tok::Brace(n) if n == old => (at..cs.len()).find(|&j| cs[j] == '}').map_or(0, |j| j + 1 - at),
+        let (len, new) = match &t {
+            Tok::Name(n) => match to(n) {
+                Some(new) => (n.chars().count(), new),
+                None => continue,
+            },
+            Tok::Brace(n) => match to(n) {
+                Some(new) => ((at..cs.len()).find(|&j| cs[j] == '}').map_or(0, |j| j + 1 - at), new),
+                None => continue,
+            },
             _ => continue,
         };
         out.extend(&cs[from..at]);
-        out.push_str(&written);
+        out.push_str(&written(&new));
         from = at + len;
     }
     out.extend(&cs[from..]);

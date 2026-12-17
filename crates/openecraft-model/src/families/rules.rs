@@ -5,7 +5,7 @@
 //! Advanced are read as rules.
 
 use super::drawings::{self, Drawing};
-use super::{body_values, bodies_of, body_groups, connections_of, parameters, ParamKind, COUNT_PARAMETER, PRODUCT_PARAMETER, VARIANT_PARAMETER};
+use super::{body_values, bodies_of, body_groups, connections_of, params};
 use crate::model::families::FamilyChoice;
 use crate::model::Project;
 use crate::symbols::layers::{Element, ElementRule};
@@ -55,20 +55,19 @@ pub fn values(prj: &Project, choice: &FamilyChoice) -> Values {
 /// parameter.
 pub fn names(prj: &Project, key: &str) -> std::collections::BTreeMap<String, String> {
     let mut out = std::collections::BTreeMap::new();
-    for p in parameters(prj, key) {
+    for p in params::of_family(prj, key).list.into_iter().filter(|p| p.role == params::Role::Settable) {
         match &p.kind {
-            ParamKind::Choice { values } if p.key != PRODUCT_PARAMETER => {
-                for (k, n) in values.iter().filter(|(k, _)| !k.is_empty()) {
-                    out.insert(k.clone(), format!("{}={}", p.name, n));
+            params::Kind::Choice { .. } => {
+                for v in p.values.iter().filter(|v| !v.key.is_empty()) {
+                    out.insert(v.key.clone(), format!("{}={}", p.name, v.name));
                 }
             }
-            ParamKind::Bool => {
+            params::Kind::YesNo => {
                 out.insert(p.key.clone(), p.name.clone());
             }
             _ => {}
         }
     }
-    let _ = (COUNT_PARAMETER, VARIANT_PARAMETER);
     out
 }
 

@@ -2254,7 +2254,7 @@ pub fn text_with_variables(ui: &mut egui::Ui, text: &mut String, vars: &[(String
 pub fn text_variables(prj: &Project, doc: &family::Doc) -> Vec<(String, String)> {
     let mut out = vec![(symbols::layers::COUNT_TEXT.to_string(), tr("the number of pieces").to_string())];
     if let family::Doc::Family(k) = doc {
-        for p in openecraft_core::families::parameters(prj, k) {
+        for p in openecraft_core::families::params::of_device(prj, k) {
             let place = format!("{{{}}}", p.key);
             if !out.iter().any(|(x, _)| *x == place) {
                 out.push((place, openecraft_core::families::translated(&p.name)));

@@ -47,10 +47,10 @@ fn a_new_family_gets_a_number_a_choice_of_each_kind_and_a_yes_no() {
     for kind in [NewParameter::Count, NewParameter::Exactly, NewParameter::AtMost, NewParameter::YesNo] {
         apply(&mut prj, &mut se, Edit::AddParameter(kind)).unwrap();
     }
-    let kinds: Vec<_> = families::parameters(&prj, &k).into_iter().map(|p| (p.key.clone(), p.kind, p.default)).collect();
-    assert!(kinds.iter().any(|(key, kind, _)| key == families::COUNT_PARAMETER && matches!(kind, families::ParamKind::Count { min: 1, max: 4 })), "{kinds:?}");
-    assert_eq!(kinds.iter().filter(|(_, kind, _)| matches!(kind, families::ParamKind::Choice { .. })).count(), 2, "{kinds:?}");
-    assert_eq!(kinds.iter().filter(|(_, kind, _)| matches!(kind, families::ParamKind::Bool)).count(), 1, "{kinds:?}");
+    let kinds: Vec<_> = families::params::of_family(&prj, &k).settable().map(|p| (p.key.clone(), p.kind.clone(), p.default.clone())).collect();
+    assert!(kinds.iter().any(|(key, kind, _)| key == families::COUNT_PARAMETER && matches!(kind, families::params::Kind::Count { min: 1, max: 4 })), "{kinds:?}");
+    assert_eq!(kinds.iter().filter(|(_, kind, _)| matches!(kind, families::params::Kind::Choice { .. })).count(), 2, "{kinds:?}");
+    assert_eq!(kinds.iter().filter(|(_, kind, _)| matches!(kind, families::params::Kind::YesNo)).count(), 1, "{kinds:?}");
     // The choice of exactly one has a default, the one of at most one none.
     let groups: Vec<_> = families::options(&prj, &k).iter().map(|(_, o)| o.group.clone()).filter(|g| !g.is_empty()).collect::<std::collections::BTreeSet<_>>().into_iter().collect();
     let kinds_of: Vec<_> = groups.iter().map(|g| families::choice_kind(&prj, &k, g)).collect();

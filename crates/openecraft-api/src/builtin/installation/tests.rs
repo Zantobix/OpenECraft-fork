@@ -355,9 +355,9 @@ fn devices_are_placed_and_changed_by_their_family() {
     assert_eq!((c["part"].as_str(), c["text"].as_str()), (Some("GEN.SOCKET-F-IP44-LID-3X-UP"), Some("Freezer")));
     // The family's parameters, and a device set by them.
     let ps = &fam["parameters"];
-    assert_eq!((ps[0]["key"].as_str(), ps[0]["kind"]["type"].as_str(), ps[0]["kind"]["max"].as_u64()), (Some("count"), Some("count"), Some(4)), "{ps}");
+    assert_eq!((ps[0]["key"].as_str(), ps[0]["kind"].as_str(), ps[0]["max"].as_u64()), (Some("count"), Some("count"), Some(4)), "{ps}");
     assert_eq!(ps.as_array().unwrap().last().unwrap()["key"], "product");
-    assert!(ps.as_array().unwrap().iter().any(|p| p["key"] == "usb" && p["kind"]["type"] == "bool"), "{ps}");
+    assert!(ps.as_array().unwrap().iter().any(|p| p["key"] == "usb" && p["kind"] == "yes_no"), "{ps}");
     let c = run(&mut s, "set_device_variant", json!({ "device": tag, "values": { "count": "1", "usb": true } })).unwrap();
     assert_eq!((c["part"].as_str(), c["options"].clone(), c["text"].as_str()), (Some("GEN.SOCKET-F-IP44-LID-USB-UP"), json!(["ip44", "usb"]), Some("Freezer")), "{c}");
     // The name of before still sets the number.

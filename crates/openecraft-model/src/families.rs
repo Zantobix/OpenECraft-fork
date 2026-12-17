@@ -719,12 +719,10 @@ pub fn switch_option(prj: &Project, key: &str, chosen: &[String], option: &str, 
     out
 }
 
-/// The key of the parameter that chooses the variant of a family.
-pub const VARIANT_PARAMETER: &str = "variant";
 /// The key of the number parameter of a family with a count (its variants are the numbers).
 pub const COUNT_PARAMETER: &str = "count";
-/// The key of the parameter that chooses the product series of a device (shown last).
-pub const PRODUCT_PARAMETER: &str = "product";
+/// The key of the product series of a device beside its parameters (shown last).
+pub const PRODUCT_PARAMETER: &str = params::PRODUCT;
 
 /// The number parameter of family `key` (of it or a base family): its name and the
 /// largest number.
@@ -842,7 +840,7 @@ pub fn shown_options(prj: &Project, key: &str, shown: &[String]) -> Vec<String> 
 /// choices at their defaults.
 pub fn initial(prj: &Project, key: &str) -> FamilyChoice {
     let mut values = std::collections::BTreeMap::new();
-    for p in parameters(prj, key) {
+    for p in params::of_device(prj, key) {
         if !p.default.is_empty() && p.key != PRODUCT_PARAMETER {
             values.insert(p.key, p.default);
         }
@@ -957,99 +955,37 @@ pub fn required_groups(prj: &Project, key: &str) -> Vec<String> {
     lineage(prj, key).into_iter().flat_map(|f| f.required.iter().cloned()).collect()
 }
 
-/// A parameter of a family as a typed value (what a component class of the
-/// configuration layer will have): the variant is a choice, a group of options that
-/// exclude each other a choice (none or one of them), any other option yes or no.
-#[derive(Clone, Debug, PartialEq, serde::Serialize)]
-pub struct Parameter {
-    pub key: String,
-    pub name: String,
-    pub kind: ParamKind,
-    /// The value of a device that chose nothing: the first variant, no option.
-    pub default: String,
-}
-
-/// The type of a [`Parameter`] with the values it can take.
-#[derive(Clone, Debug, PartialEq, serde::Serialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
-pub enum ParamKind {
-    /// One of the values (key, name); an empty key: none.
-    Choice { values: Vec<(String, String)> },
-    /// `true` or `false`.
-    Bool,
-    /// A number from `min` to `max`.
-    Count { min: u32, max: u32 },
-}
-
-/// The parameters of family `key` (with its base families), in the order of the family:
-/// the number (or the variant), then the options (a group where its first option is),
-/// the product series last.
-pub fn parameters(prj: &Project, key: &str) -> Vec<Parameter> {
-    let mut out = Vec::new();
-    let vs = variants(prj, key);
-    if let (Some((name, max)), Some((min, _, first))) = (count_of(prj, key), count_range(prj, key)) {
-        out.push(Parameter { key: COUNT_PARAMETER.into(), name, kind: ParamKind::Count { min, max }, default: first.to_string() });
-    } else if let Some((_, first)) = vs.first() {
-        out.push(Parameter {
-            key: VARIANT_PARAMETER.into(),
-            name: tr("Variant").into(),
-            kind: ParamKind::Choice { values: vs.iter().map(|(of, v)| (v.key.clone(), name_of(of, &v.name))).collect() },
-            default: first.key.clone(),
-        });
-    }
-    let required = required_groups(prj, key);
-    let together = together_groups(prj, key);
-    let os = options(prj, key);
-    for (of, o) in &os {
-        if exclusive(o, &together).is_empty() {
-            out.push(Parameter { key: o.key.clone(), name: name_of(of, &o.name), kind: ParamKind::Bool, default: "false".into() });
-        } else if !out.iter().any(|p| p.key == o.group) {
-            let must = required.contains(&o.group);
-            let mut values = if must { Vec::new() } else { vec![(String::new(), tr("None").to_string())] };
-            values.extend(os.iter().filter(|(_, x)| x.group == o.group).map(|(of, x)| (x.key.clone(), name_of(of, &x.name))));
-            let default = default_of(prj, key, &o.group);
-            out.push(Parameter { key: o.group.clone(), name: name_of(of, &o.group), kind: ParamKind::Choice { values }, default });
-        }
-    }
-    let series = series_names(prj, key);
-    if !series.is_empty() {
-        let mut values = vec![(String::new(), tr("As in the project").to_string())];
-        values.extend(series);
-        out.push(Parameter { key: PRODUCT_PARAMETER.into(), name: tr("Product series").into(), kind: ParamKind::Choice { values }, default: String::new() });
-    }
-    out
-}
-
 /// The parameters of family `key` in one line, as the insert center shows it under the
 /// family (review R32.2): a number with its range, the names of the variants, the names
 /// of the options and groups (e.g. "Outlets 1–4 · Degree of protection · USB").
 pub fn summary(prj: &Project, key: &str) -> String {
-    parameters(prj, key)
+    params::of_device(prj, key)
         .into_iter()
-        .filter(|p| p.key != PRODUCT_PARAMETER)
+        .filter(|p| p.key != params::PRODUCT)
         .map(|p| match p.kind {
-            ParamKind::Count { min, max } if max > min => tr_fmt!("{} {}–{}", p.name, min, max),
-            ParamKind::Choice { values } if p.key == VARIANT_PARAMETER => values.into_iter().map(|(_, n)| n).collect::<Vec<_>>().join(", "),
+            params::Kind::Count { min, max } if max > min => tr_fmt!("{} {}–{}", p.name, min, max),
+            params::Kind::Choice { .. } if p.key == params::TYPE => p.values.into_iter().map(|v| v.name).collect::<Vec<_>>().join(", "),
             _ => p.name,
         })
         .collect::<Vec<_>>()
         .join(" · ")
 }
 
-/// The values of the parameters of `choice` (see [`parameters`]): every parameter of its
-/// family, the variant given or the default one.
+/// The values of the parameters of `choice` by the keys of [`params::of_device`]: every
+/// parameter of its family, the variant given or the default one, a yes / no as `yes` or
+/// `no`, the product series last.
 pub fn values_of(prj: &Project, choice: &FamilyChoice) -> std::collections::BTreeMap<String, String> {
-    parameters(prj, &choice.family)
+    params::of_device(prj, &choice.family)
         .into_iter()
         .map(|p| {
             let v = match &p.kind {
-                ParamKind::Choice { .. } | ParamKind::Count { .. } if p.key == VARIANT_PARAMETER || p.key == COUNT_PARAMETER => Some(choice.variant.clone()).filter(|v| !v.is_empty()).unwrap_or(p.default),
-                ParamKind::Choice { .. } if p.key == PRODUCT_PARAMETER => choice.series.clone(),
+                _ if p.key == params::TYPE || p.key == COUNT_PARAMETER => Some(choice.variant.clone()).filter(|v| !v.is_empty()).unwrap_or(p.default),
+                _ if p.key == params::PRODUCT => choice.series.clone(),
                 // None chosen: of a group always chosen its first value (a device keeps
                 // that one unnamed), else none; the default is for new devices.
-                ParamKind::Choice { values } => values.iter().find(|(k, _)| !k.is_empty() && choice.options.contains(k)).or_else(|| values.first().filter(|(k, _)| !k.is_empty())).map(|(k, _)| k.clone()).unwrap_or_default(),
-                ParamKind::Bool => choice.options.contains(&p.key).to_string(),
-                ParamKind::Count { .. } => p.default,
+                params::Kind::Choice { exactly_one } => p.values.iter().find(|v| choice.options.contains(&v.key)).or_else(|| p.values.first().filter(|_| *exactly_one)).map(|v| v.key.clone()).unwrap_or_default(),
+                params::Kind::YesNo => if choice.options.contains(&p.key) { params::YES } else { params::NO }.to_string(),
+                _ => p.default,
             };
             (p.key, v)
         })
@@ -1507,19 +1443,19 @@ pub fn body_values(prj: &Project, choice: &FamilyChoice) -> openecraft_parts::bo
 /// name.
 pub fn named_values(prj: &Project, choice: &FamilyChoice, values: &mut openecraft_parts::bodies::Values) {
     let now = values_of(prj, choice);
-    for p in parameters(prj, &choice.family) {
+    for p in params::of_device(prj, &choice.family) {
         let v = now.get(&p.key).cloned().unwrap_or_default();
         match &p.kind {
-            ParamKind::Choice { values: vs } if p.key != PRODUCT_PARAMETER => {
-                for (k, name) in vs.iter().filter(|(k, _)| !k.is_empty()) {
-                    let on = if *k == v { 1.0 } else { 0.0 };
-                    values.insert(format!("{}={}", p.name, name), on);
+            params::Kind::Choice { .. } if p.key != PRODUCT_PARAMETER => {
+                for x in p.values.iter().filter(|x| !x.key.is_empty()) {
+                    let on = if x.key == v { 1.0 } else { 0.0 };
+                    values.insert(format!("{}={}", p.name, x.name), on);
                 }
             }
-            ParamKind::Bool => {
-                values.entry(p.name.clone()).or_insert(if v == "true" { 1.0 } else { 0.0 });
+            params::Kind::YesNo => {
+                values.entry(p.name.clone()).or_insert(if v == params::YES { 1.0 } else { 0.0 });
             }
-            ParamKind::Count { .. } => {
+            params::Kind::Count { .. } => {
                 let n = values.get(COUNT_PARAMETER).copied().unwrap_or(1.0);
                 values.entry(p.name.clone()).or_insert(n);
             }
@@ -1583,12 +1519,12 @@ pub fn shift_to_zero(mesh: &mut openecraft_parts::Mesh3d, zero: [f32; 3]) {
 pub fn shown_values(prj: &Project, choice: &FamilyChoice) -> std::collections::BTreeMap<String, String> {
     let now = values_of(prj, choice);
     let mut out = std::collections::BTreeMap::new();
-    for p in parameters(prj, &choice.family) {
+    for p in params::of_device(prj, &choice.family) {
         let v = now.get(&p.key).cloned().unwrap_or_default();
         let shown = match &p.kind {
-            ParamKind::Count { .. } => v,
-            ParamKind::Bool => if v == "true" { p.name.clone() } else { String::new() },
-            ParamKind::Choice { values } => values.iter().find(|(k, _)| k == &v && !k.is_empty()).map(|(_, n)| n.clone()).unwrap_or_default(),
+            params::Kind::YesNo => if v == params::YES { p.name.clone() } else { String::new() },
+            params::Kind::Choice { .. } => p.values.iter().find(|x| x.key == v && !x.key.is_empty()).map(|x| x.name.clone()).unwrap_or_default(),
+            _ => v,
         };
         out.insert(p.name.clone(), shown.clone());
         out.insert(p.key, shown);
@@ -1596,33 +1532,27 @@ pub fn shown_values(prj: &Project, choice: &FamilyChoice) -> std::collections::B
     out
 }
 
-/// `choice` with the parameters `values` set (by key, see [`parameters`]); parameters not
-/// given keep their value. Unknown parameters and values are refused; whether the options
-/// fit the variant is [`resolve`]'s to check.
+/// `choice` with the parameters `values` set (by the keys of [`params::of_device`]);
+/// parameters not given keep their value. Unknown parameters and values are refused;
+/// whether the options fit the variant is [`resolve`]'s to check.
 pub fn with_values(prj: &Project, choice: &FamilyChoice, values: &std::collections::BTreeMap<String, String>) -> Result<FamilyChoice, String> {
-    let params = parameters(prj, &choice.family);
+    let list = params::of_device(prj, &choice.family);
     let mut now = values_of(prj, choice);
     for (k, v) in values {
-        // The variant of a family with a number is that number (names of before).
-        let k = if (k == VARIANT_PARAMETER || k == "variant") && params.iter().any(|p| p.key == COUNT_PARAMETER) { &COUNT_PARAMETER.to_string() } else { k };
-        let p = params.iter().find(|p| &p.key == k).ok_or_else(|| tr_fmt!("Unknown parameter: {}", k))?;
-        let v = v.trim();
-        let v = match &p.kind {
-            ParamKind::Choice { values } => values.iter().find(|(x, _)| x == v).map(|(x, _)| x.clone()).ok_or_else(|| tr_fmt!("{} is not a value of parameter {}", v, k))?,
-            ParamKind::Bool => match v.to_ascii_lowercase().as_str() {
-                "true" | "yes" | "1" | "on" => "true".into(),
-                "false" | "no" | "0" | "off" | "" => "false".into(),
-                _ => return Err(tr_fmt!("{} is not a value of parameter {}", v, k)),
-            },
-            ParamKind::Count { min, max } => match v.parse::<u32>() {
-                Ok(n) if (*min..=*max).contains(&n) && variants(prj, &choice.family).iter().any(|(_, x)| x.key == n.to_string()) => n.to_string(),
-                _ => return Err(tr_fmt!("{} is not a value of parameter {}", v, k)),
-            },
-        };
+        // The variant by its key of before (A-R52.2): the choice of the type or the number.
+        let k = if k == "variant" { list.iter().map(|p| &p.key).find(|x| *x == params::TYPE || *x == COUNT_PARAMETER).unwrap_or(k) } else { k };
+        // A parameter by its key or by its name.
+        let p = list.iter().find(|p| &p.key == k).or_else(|| list.iter().find(|p| p.name.eq_ignore_ascii_case(k.trim()) || translated(&p.name).eq_ignore_ascii_case(k.trim()))).ok_or_else(|| tr_fmt!("Unknown parameter: {}", k))?;
+        let k = &p.key;
+        let refused = || tr_fmt!("{} is not a value of parameter {}", v.trim(), k);
+        let v = p.value_of(v).ok_or_else(refused)?;
+        if p.key == COUNT_PARAMETER && !variants(prj, &choice.family).iter().any(|(_, x)| x.key == v) {
+            return Err(refused());
+        }
         now.insert(k.clone(), v);
     }
     let mut out = FamilyChoice { family: choice.family.clone(), text: choice.text.clone(), series: now.get(PRODUCT_PARAMETER).cloned().unwrap_or_default(), ..Default::default() };
-    out.variant = now.get(VARIANT_PARAMETER).or_else(|| now.get(COUNT_PARAMETER)).cloned().unwrap_or_default();
+    out.variant = now.get(params::TYPE).or_else(|| now.get(COUNT_PARAMETER)).cloned().unwrap_or_default();
     // The options in the order of the family; the first of a group that is always chosen
     // stays unnamed (it is what a device without one of them has).
     let required = required_groups(prj, &choice.family);
@@ -1633,7 +1563,7 @@ pub fn with_values(prj: &Project, choice: &FamilyChoice, values: &std::collectio
         if required.contains(&o.group) && first_of(&o.group) == Some(o.key.as_str()) {
             continue;
         }
-        let on = if exclusive(o, &together).is_empty() { now.get(&o.key).is_some_and(|v| v == "true") } else { now.get(&o.group) == Some(&o.key) };
+        let on = if exclusive(o, &together).is_empty() { now.get(&o.key).is_some_and(|v| v == params::YES) } else { now.get(&params::key_of(&o.group)) == Some(&o.key) };
         if on {
             out.options.push(o.key.clone());
         }
