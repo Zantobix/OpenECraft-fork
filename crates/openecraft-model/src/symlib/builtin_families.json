@@ -1,0 +1,1279 @@
+[
+  {
+    "key": "socket",
+    "name": "Socket outlet",
+    "texts": [
+      "Fridge",
+      "Freezer",
+      "Washing machine",
+      "Tumble dryer",
+      "Dishwasher",
+      "Microwave oven",
+      "Television",
+      "Outdoors"
+    ],
+    "bodies": [
+      {
+        "name": "Surface housing",
+        "shape": "box",
+        "size": [
+          80.0,
+          80.0,
+          26.0
+        ],
+        "at": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "color": [
+          234,
+          236,
+          238
+        ],
+        "when": [
+          "surface"
+        ],
+        "grow": "count+spd-1",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "changes": [
+          {
+            "when": [
+              "ip55"
+            ],
+            "color": [
+              142,
+              143,
+              144
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Housing front",
+        "shape": "box",
+        "size": [
+          77.0,
+          77.0,
+          2.0
+        ],
+        "at": [
+          1.5,
+          1.5,
+          26.0
+        ],
+        "color": [
+          234,
+          236,
+          238
+        ],
+        "when": [
+          "surface"
+        ],
+        "grow": "count+spd-1",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "changes": [
+          {
+            "when": [
+              "ip55"
+            ],
+            "color": [
+              142,
+              143,
+              144
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Frame",
+        "shape": "box",
+        "size": [
+          80.0,
+          80.0,
+          2.4
+        ],
+        "at": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "color": [
+          234,
+          236,
+          238
+        ],
+        "grow": "count+spd-1",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "raise": "28*surface",
+        "changes": [
+          {
+            "when": [
+              "ip55"
+            ],
+            "color": [
+              142,
+              143,
+              144
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Frame top",
+        "shape": "box",
+        "size": [
+          74.0,
+          74.0,
+          1.8
+        ],
+        "at": [
+          3.0,
+          3.0,
+          2.4
+        ],
+        "color": [
+          234,
+          236,
+          238
+        ],
+        "grow": "count+spd-1",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "raise": "28*surface",
+        "changes": [
+          {
+            "when": [
+              "ip55"
+            ],
+            "color": [
+              142,
+              143,
+              144
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Opening",
+        "shape": "box",
+        "size": [
+          57.0,
+          57.0,
+          0.7
+        ],
+        "at": [
+          11.5,
+          11.5,
+          3.6
+        ],
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "raise": "28*surface"
+      },
+      {
+        "name": "Socket insert",
+        "shape": "box",
+        "size": [
+          53.4,
+          53.4,
+          1.1
+        ],
+        "at": [
+          13.3,
+          13.3,
+          4.3
+        ],
+        "color": [
+          230,
+          232,
+          234
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "raise": "28*surface",
+        "changes": [
+          {
+            "when": [
+              "ip55"
+            ],
+            "color": [
+              142,
+              143,
+              144
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Well",
+        "shape": "cylinder",
+        "r": 19.2,
+        "len": 2.0,
+        "axis": 2,
+        "at": [
+          40.0,
+          40.0,
+          5.4
+        ],
+        "color": [
+          238,
+          240,
+          242
+        ],
+        "when": [
+          "ip44|ip55"
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "raise": "28*surface",
+        "changes": [
+          {
+            "when": [
+              "ip55"
+            ],
+            "color": [
+              142,
+              143,
+              144
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Well",
+        "shape": "cylinder",
+        "r": 19.2,
+        "len": 4.4,
+        "axis": 2,
+        "at": [
+          40.0,
+          40.0,
+          5.4
+        ],
+        "color": [
+          238,
+          240,
+          242
+        ],
+        "when": [
+          "!ip44",
+          "!ip55"
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "raise": "28*surface"
+      },
+      {
+        "name": "Well floor",
+        "shape": "cylinder",
+        "r": 16.5,
+        "len": 0.24,
+        "axis": 2,
+        "at": [
+          40.0,
+          40.0,
+          9.8
+        ],
+        "color": [
+          190,
+          193,
+          198
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "raise": "28*surface-2.4*ip44+2.4*ip55"
+      },
+      {
+        "name": "Contact",
+        "shape": "cylinder",
+        "r": 1.6,
+        "len": 0.36,
+        "axis": 2,
+        "at": [
+          32.3,
+          40.0,
+          9.8
+        ],
+        "color": [
+          20,
+          20,
+          22
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "raise": "28*surface-2.4*ip44+2.4*ip55"
+      },
+      {
+        "name": "Contact",
+        "shape": "cylinder",
+        "r": 1.6,
+        "len": 0.36,
+        "axis": 2,
+        "at": [
+          47.7,
+          40.0,
+          9.8
+        ],
+        "color": [
+          20,
+          20,
+          22
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "raise": "28*surface-2.4*ip44+2.4*ip55"
+      },
+      {
+        "name": "Earthing clip",
+        "shape": "box",
+        "size": [
+          9.0,
+          3.5,
+          1.6
+        ],
+        "at": [
+          35.5,
+          22.2,
+          9.8
+        ],
+        "color": [
+          176,
+          140,
+          60
+        ],
+        "when": [
+          "!pin"
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "raise": "28*surface-2.4*ip44+2.4*ip55"
+      },
+      {
+        "name": "Earthing clip",
+        "shape": "box",
+        "size": [
+          9.0,
+          3.5,
+          1.6
+        ],
+        "at": [
+          35.5,
+          54.3,
+          9.8
+        ],
+        "color": [
+          176,
+          140,
+          60
+        ],
+        "when": [
+          "!pin"
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "raise": "28*surface-2.4*ip44+2.4*ip55"
+      },
+      {
+        "name": "Earth pin",
+        "shape": "cylinder",
+        "r": 2.4,
+        "len": 7.0,
+        "axis": 2,
+        "at": [
+          40.0,
+          55.0,
+          9.8
+        ],
+        "color": [
+          176,
+          140,
+          60
+        ],
+        "when": [
+          "pin"
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "raise": "28*surface-2.4*ip44+2.4*ip55"
+      },
+      {
+        "name": "USB port",
+        "shape": "box",
+        "size": [
+          15.0,
+          3.2,
+          1.2
+        ],
+        "at": [
+          32.5,
+          14.9,
+          5.4
+        ],
+        "color": [
+          20,
+          20,
+          22
+        ],
+        "when": [
+          "usb"
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "raise": "28*surface"
+      },
+      {
+        "name": "Child protection",
+        "shape": "cylinder",
+        "r": 2.7,
+        "len": 2.2,
+        "axis": 2,
+        "at": [
+          40.0,
+          51.5,
+          9.8
+        ],
+        "color": [
+          210,
+          212,
+          215
+        ],
+        "when": [
+          "!ip44",
+          "!ip55"
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "raise": "28*surface"
+      },
+      {
+        "name": "Hinged lid",
+        "shape": "box",
+        "size": [
+          50.2,
+          50.2,
+          7.8
+        ],
+        "at": [
+          14.9,
+          14.9,
+          8.4
+        ],
+        "color": [
+          224,
+          226,
+          228
+        ],
+        "when": [
+          "ip44|ip55"
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "raise": "28*surface",
+        "changes": [
+          {
+            "when": [
+              "ip55"
+            ],
+            "color": [
+              142,
+              143,
+              144
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Lid grip",
+        "shape": "box",
+        "size": [
+          21.4,
+          3.7,
+          1.2
+        ],
+        "at": [
+          29.3,
+          14.9,
+          16.2
+        ],
+        "color": [
+          214,
+          216,
+          220
+        ],
+        "when": [
+          "ip44|ip55"
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "raise": "28*surface",
+        "changes": [
+          {
+            "when": [
+              "ip55"
+            ],
+            "color": [
+              142,
+              143,
+              144
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Surge protection",
+        "shape": "box",
+        "size": [
+          53.4,
+          53.4,
+          2.9
+        ],
+        "at": [
+          13.3,
+          13.3,
+          4.3
+        ],
+        "color": [
+          230,
+          232,
+          234
+        ],
+        "when": [
+          "spd"
+        ],
+        "shift": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "raise": "28*surface",
+        "changes": [
+          {
+            "when": [
+              "ip55"
+            ],
+            "color": [
+              142,
+              143,
+              144
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Indicator window",
+        "shape": "box",
+        "size": [
+          23.5,
+          11.7,
+          0.7
+        ],
+        "at": [
+          28.3,
+          44.3,
+          7.2
+        ],
+        "color": [
+          60,
+          64,
+          70
+        ],
+        "when": [
+          "spd"
+        ],
+        "shift": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "raise": "28*surface"
+      },
+      {
+        "name": "Indicator lamp",
+        "shape": "cylinder",
+        "r": 2.7,
+        "len": 0.5,
+        "axis": 2,
+        "at": [
+          40.0,
+          50.1,
+          7.9
+        ],
+        "color": [
+          40,
+          170,
+          70
+        ],
+        "when": [
+          "spd"
+        ],
+        "shift": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "raise": "28*surface"
+      },
+      {
+        "name": "Flush box",
+        "shape": "cylinder",
+        "r": 30.0,
+        "len": 45.0,
+        "axis": 2,
+        "at": [
+          40.0,
+          40.0,
+          -45.0
+        ],
+        "color": [
+          70,
+          110,
+          170
+        ],
+        "when": [
+          "!surface"
+        ],
+        "repeat": "count+spd",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ]
+      }
+    ],
+    "connections": [
+      {
+        "name": "L",
+        "at": [
+          32.3,
+          40.0,
+          -8.0
+        ],
+        "potential": "L",
+        "direction": "in",
+        "voltage": 230.0,
+        "section": 2.5
+      },
+      {
+        "name": "N",
+        "at": [
+          47.7,
+          40.0,
+          -8.0
+        ],
+        "potential": "N",
+        "direction": "in",
+        "voltage": 230.0,
+        "section": 2.5
+      },
+      {
+        "name": "PE",
+        "at": [
+          40.0,
+          55.0,
+          -8.0
+        ],
+        "potential": "PE",
+        "direction": "in",
+        "section": 2.5
+      }
+    ],
+    "constants": {
+      "pin": 0.0
+    },
+    "mounting": "wall"
+  },
+  {
+    "key": "socket.schuko",
+    "name": "Socket outlet type F",
+    "parent": "socket",
+    "options": [
+      {
+        "key": "ip44",
+        "name": "IP44 with hinged lid",
+        "values": {
+          "device.ip": "IP44"
+        },
+        "group": "Degree of protection"
+      },
+      {
+        "key": "ip55",
+        "name": "IP55 with hinged lid",
+        "values": {
+          "device.housing_colour": "Grey",
+          "device.ip": "IP55"
+        },
+        "group": "Degree of protection"
+      },
+      {
+        "key": "usb",
+        "name": "USB charger"
+      },
+      {
+        "key": "spd",
+        "name": "Surge protection"
+      },
+      {
+        "key": "flush",
+        "name": "Flush-mounted",
+        "group": "Mounting style"
+      },
+      {
+        "key": "surface",
+        "name": "Surface-mounted",
+        "group": "Mounting style"
+      }
+    ],
+    "presets": [
+      {
+        "key": "outdoor",
+        "name": "Outdoor socket outlet",
+        "options": [
+          "ip55",
+          "surface"
+        ]
+      }
+    ],
+    "plan": "user:builtin:socket.schuko:plan",
+    "pattern": "GEN.SOCKET-F-{ip44?=IP44-LID-}{ip55?=IP55-LID-}{usb?=USB-}{spd?=SPD-}{variant:1=,2=2X-,3=3X-,4=4X-}{surface?=AP|UP}",
+    "series": [
+      {
+        "key": "generic",
+        "name": "Generic range",
+        "pattern": "GEN.SOCKET-F-{ip44?=IP44-LID-}{ip55?=IP55-LID-}{usb?=USB-}{spd?=SPD-}{variant:1=,2=2X-,3=3X-,4=4X-}{surface?=AP|UP}"
+      }
+    ],
+    "count": {
+      "name": "Count",
+      "max": 4,
+      "plan_symbol": "inst_socket"
+    },
+    "required": [
+      "Mounting style"
+    ],
+    "defaults": {
+      "Mounting style": "flush"
+    }
+  },
+  {
+    "key": "socket.type_e",
+    "name": "Socket outlet type E (FR/BE)",
+    "parent": "socket",
+    "options": [
+      {
+        "key": "ip44",
+        "name": "IP44 with hinged lid",
+        "values": {
+          "device.ip": "IP44"
+        },
+        "group": "Degree of protection"
+      },
+      {
+        "key": "ip55",
+        "name": "IP55 with hinged lid",
+        "values": {
+          "device.housing_colour": "Grey",
+          "device.ip": "IP55"
+        },
+        "group": "Degree of protection"
+      },
+      {
+        "key": "flush",
+        "name": "Flush-mounted",
+        "group": "Mounting style"
+      },
+      {
+        "key": "surface",
+        "name": "Surface-mounted",
+        "group": "Mounting style"
+      }
+    ],
+    "presets": [
+      {
+        "key": "outdoor",
+        "name": "Outdoor socket outlet",
+        "options": [
+          "ip55",
+          "surface"
+        ]
+      }
+    ],
+    "plan": "user:builtin:socket.type_e:plan",
+    "pattern": "GEN.SOCKET-E-{ip44?=IP44-LID-}{ip55?=IP55-LID-}{variant:1=,2=2X-,3=3X-,4=4X-}{surface?=AP|UP}",
+    "series": [
+      {
+        "key": "generic",
+        "name": "Generic range",
+        "pattern": "GEN.SOCKET-E-{ip44?=IP44-LID-}{ip55?=IP55-LID-}{variant:1=,2=2X-,3=3X-,4=4X-}{surface?=AP|UP}"
+      }
+    ],
+    "count": {
+      "name": "Count",
+      "max": 4,
+      "plan_symbol": "inst_socket"
+    },
+    "required": [
+      "Mounting style"
+    ],
+    "constants": {
+      "pin": 1.0,
+      "spd": 0.0,
+      "usb": 0.0
+    },
+    "defaults": {
+      "Mounting style": "flush"
+    }
+  },
+  {
+    "key": "socket.cee",
+    "name": "CEE socket outlet, three-phase",
+    "parent": "socket",
+    "variants": [
+      {
+        "key": "16",
+        "name": "16 A",
+        "part": "GEN.SOCKET-CEE-16-5P"
+      },
+      {
+        "key": "32",
+        "name": "32 A",
+        "part": "GEN.SOCKET-CEE-32-5P"
+      }
+    ],
+    "plan": "user:builtin:socket.cee:plan",
+    "bodies": [
+      {
+        "name": "CEE housing",
+        "shape": "box",
+        "size": [
+          90.0,
+          110.0,
+          62.0
+        ],
+        "at": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "color": [
+          214,
+          216,
+          220
+        ]
+      },
+      {
+        "name": "Housing front",
+        "shape": "box",
+        "size": [
+          84.0,
+          104.0,
+          2.0
+        ],
+        "at": [
+          3.0,
+          3.0,
+          62.0
+        ],
+        "color": [
+          204,
+          206,
+          210
+        ]
+      },
+      {
+        "name": "Socket collar",
+        "shape": "cylinder",
+        "r": 27.0,
+        "len": 22.0,
+        "axis": 2,
+        "at": [
+          45.0,
+          48.0,
+          64.0
+        ],
+        "color": [
+          196,
+          40,
+          36
+        ]
+      },
+      {
+        "name": "Socket opening",
+        "shape": "cylinder",
+        "r": 21.0,
+        "len": 22.0,
+        "axis": 2,
+        "at": [
+          45.0,
+          48.0,
+          66.0
+        ],
+        "color": [
+          60,
+          62,
+          66
+        ],
+        "join": "difference",
+        "cuts": "all"
+      },
+      {
+        "name": "Hinged lid",
+        "shape": "cylinder",
+        "r": 28.5,
+        "len": 6.0,
+        "axis": 2,
+        "at": [
+          45.0,
+          48.0,
+          86.0
+        ],
+        "color": [
+          196,
+          40,
+          36
+        ],
+        "uncut": true
+      },
+      {
+        "name": "Lid hinge",
+        "shape": "box",
+        "size": [
+          30.0,
+          8.0,
+          8.0
+        ],
+        "at": [
+          30.0,
+          78.0,
+          80.0
+        ],
+        "color": [
+          180,
+          36,
+          32
+        ],
+        "uncut": true
+      }
+    ],
+    "connections": [
+      {
+        "name": "L1",
+        "at": [
+          33.0,
+          40.0,
+          4.0
+        ],
+        "potential": "L1",
+        "direction": "in",
+        "voltage": 400.0,
+        "section": 6.0
+      },
+      {
+        "name": "L2",
+        "at": [
+          41.0,
+          40.0,
+          4.0
+        ],
+        "potential": "L2",
+        "direction": "in",
+        "voltage": 400.0,
+        "section": 6.0
+      },
+      {
+        "name": "L3",
+        "at": [
+          49.0,
+          40.0,
+          4.0
+        ],
+        "potential": "L3",
+        "direction": "in",
+        "voltage": 400.0,
+        "section": 6.0
+      },
+      {
+        "name": "N",
+        "at": [
+          57.0,
+          40.0,
+          4.0
+        ],
+        "potential": "N",
+        "direction": "in",
+        "voltage": 230.0,
+        "section": 6.0
+      },
+      {
+        "name": "PE",
+        "at": [
+          45.0,
+          60.0,
+          4.0
+        ],
+        "potential": "PE",
+        "direction": "in",
+        "section": 6.0
+      }
+    ]
+  },
+  {
+    "key": "switch",
+    "name": "Installation switch",
+    "variants": [
+      {
+        "key": "on_off",
+        "name": "On / off",
+        "part": "GEN.SW-ONOFF-UP"
+      },
+      {
+        "key": "two_way",
+        "name": "Two-way",
+        "part": "GEN.SW-2WAY-UP"
+      },
+      {
+        "key": "intermediate",
+        "name": "Intermediate",
+        "part": "GEN.SW-INTER-UP"
+      },
+      {
+        "key": "series",
+        "name": "Series switch",
+        "part": "GEN.SW-SERIES-UP"
+      },
+      {
+        "key": "push",
+        "name": "Push button",
+        "part": "GEN.PB-NO-UP"
+      },
+      {
+        "key": "blind",
+        "name": "Blind",
+        "part": "GEN.SW-BLIND-UP"
+      },
+      {
+        "key": "dimmer",
+        "name": "Dimmer",
+        "part": "GEN.DIM-LED-UP"
+      }
+    ],
+    "plan": "user:builtin:switch:plan",
+    "series": [
+      {
+        "key": "generic",
+        "name": "Generic range",
+        "pattern": "GEN.{variant:on_off=SW-ONOFF,two_way=SW-2WAY,intermediate=SW-INTER,series=SW-SERIES,push=PB-NO,blind=SW-BLIND,dimmer=DIM-LED}-UP"
+      }
+    ],
+    "mounting": "wall"
+  },
+  {
+    "key": "light",
+    "name": "Luminaire",
+    "variants": [
+      {
+        "key": "ceiling",
+        "name": "Ceiling",
+        "part": "GEN.LAMP-CEILING-LED"
+      },
+      {
+        "key": "recessed",
+        "name": "Recessed",
+        "part": "GEN.LAMP-DOWNLIGHT-LED"
+      },
+      {
+        "key": "wall",
+        "name": "Wall",
+        "part": "GEN.LAMP-WALL-LED"
+      }
+    ],
+    "plan": "user:builtin:light:plan",
+    "mounting": "ceiling,wall"
+  },
+  {
+    "key": "connection_box",
+    "name": "Device connection box",
+    "variants": [
+      {
+        "key": "1",
+        "name": "230 V",
+        "part": "GEN.CONN-BOX-UP"
+      },
+      {
+        "key": "3",
+        "name": "400 V 3N",
+        "part": "GEN.CONN-BOX-COOKER-UP"
+      }
+    ],
+    "texts": [
+      "Cooker",
+      "Hob",
+      "Oven",
+      "Dishwasher",
+      "Washing machine",
+      "Tumble dryer",
+      "Water heater",
+      "Extractor hood"
+    ],
+    "plan": "user:builtin:connection_box:plan",
+    "mounting": "wall"
+  },
+  {
+    "key": "rcd",
+    "name": "Residual current device",
+    "variants": [
+      {
+        "key": "2p",
+        "name": "2-pole",
+        "part": "GEN.RCCB-2P-40A-30MA",
+        "schematic_symbol": "rcd2"
+      },
+      {
+        "key": "4p",
+        "name": "4-pole",
+        "part": "GEN.RCCB-4P-40A-30MA",
+        "schematic_symbol": "rcd4"
+      }
+    ],
+    "schematic": "user:builtin:rcd:schematic",
+    "mounting": "rail"
+  },
+  {
+    "key": "mcb",
+    "name": "Miniature circuit breaker",
+    "variants": [
+      {
+        "key": "1p",
+        "name": "1-pole",
+        "part": "GEN.MCB-1P-B16",
+        "schematic_symbol": "cb1"
+      },
+      {
+        "key": "2p",
+        "name": "2-pole",
+        "part": "GEN.MCB-2P-C16",
+        "schematic_symbol": "cb2"
+      },
+      {
+        "key": "3p",
+        "name": "3-pole",
+        "part": "GEN.MCB-3P-B16",
+        "schematic_symbol": "cb3"
+      },
+      {
+        "key": "4p",
+        "name": "4-pole",
+        "part": "GEN.MCB-4P-C32",
+        "schematic_symbol": "cb4"
+      }
+    ],
+    "options": [
+      {
+        "key": "aux",
+        "name": "Auxiliary switch",
+        "accessory": "GEN.MCB-AUX-1CO"
+      }
+    ],
+    "schematic": "user:builtin:mcb:schematic",
+    "mounting": "rail"
+  },
+  {
+    "key": "fuse",
+    "name": "Fuse",
+    "variants": [
+      {
+        "key": "1p",
+        "name": "1-pole",
+        "part": "GEN.FUSE-5X20-2A",
+        "schematic_symbol": "fuse"
+      },
+      {
+        "key": "3p",
+        "name": "3-pole",
+        "part": "GEN.FUSE-3P-10X38-32A",
+        "schematic_symbol": "fuse3"
+      }
+    ],
+    "schematic": "user:builtin:fuse:schematic",
+    "mounting": "rail"
+  }
+]

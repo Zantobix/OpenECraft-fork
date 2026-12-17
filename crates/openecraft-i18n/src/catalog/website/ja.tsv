@@ -243,6 +243,7 @@ Potentials with colours and cross-sections, cables with cores, automatic wire, d
 Power supply systems (RDS-PS)	電源系統 (RDS-PS)
 Project check	プロジェクトチェック
 Projects of other electrical CAD programs cannot be imported yet; a project is drawn anew in OpenECraft.	他の電気 CAD プログラムのプロジェクトはまだインポートできません。プロジェクトは OpenECraft で新たに描き直します。
+Push button	押しボタン
 QElectroTech is the name of an independent open source project. OpenECraft is not affiliated with it.	QElectroTech は独立したオープンソースプロジェクトの名称です。OpenECraft はそれとは関係ありません。
 Questions and answers about OpenECraft	OpenECraft についての質問と回答
 Read about the designations	参照指定について読む

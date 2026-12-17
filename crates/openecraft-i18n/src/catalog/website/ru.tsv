@@ -341,6 +341,7 @@ Project check	Проверка проекта
 Projects of other electrical CAD programs cannot be imported yet; a project is drawn anew in OpenECraft.	Проекты других электротехнических САПР пока импортировать нельзя; проект чертится в OpenECraft заново.
 Projects: projects of EPLAN Electric P8 and AutoCAD Electrical cannot be imported yet; a project is drawn anew in OpenECraft.	Проекты: проекты EPLAN Electric P8 и AutoCAD Electrical пока нельзя импортировать; проект рисуется в OpenECraft заново.
 Public	Открытый
+Push button	Кнопка
 QElectroTech is the name of an independent open source project. OpenECraft is not affiliated with it.	QElectroTech является названием независимого проекта с открытым исходным кодом. OpenECraft с ним не связан.
 Questions and answers about OpenECraft	Вопросы и ответы об OpenECraft
 Read about the designations	Читать об обозначениях

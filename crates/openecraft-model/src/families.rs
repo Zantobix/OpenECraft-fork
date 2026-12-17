@@ -13,7 +13,7 @@
 use crate::model::families::{DeviceFamily, FamilyChoice, FamilyOption, Preset, ProductSeries, Variant};
 use crate::model::panel::PanelItem;
 use crate::model::Project;
-use openecraft_i18n::{tr, tr_const, tr_fmt};
+use openecraft_i18n::{tr, tr_fmt};
 use std::sync::OnceLock;
 
 pub mod drawings;
@@ -24,23 +24,6 @@ pub mod schema;
 pub mod values;
 #[cfg(test)]
 mod baseline;
-
-fn variant(key: &str, name: &str, part: &str, plan_symbol: &str) -> Variant {
-    Variant { key: key.into(), name: name.into(), part: part.into(), plan_symbol: plan_symbol.into(), schematic_symbol: String::new(), values: Default::default() }
-}
-
-/// A variant drawn in the schematic only (a device of a distribution board).
-fn device_variant(key: &str, name: &str, part: &str, schematic_symbol: &str) -> Variant {
-    Variant { key: key.into(), name: name.into(), part: part.into(), plan_symbol: String::new(), schematic_symbol: schematic_symbol.into(), values: Default::default() }
-}
-
-fn option(key: &str, name: &str, mark: &str, variants: &[&str]) -> FamilyOption {
-    FamilyOption { key: key.into(), name: name.into(), mark: mark.into(), accessory: String::new(), change: false, variants: variants.iter().map(|v| v.to_string()).collect(), values: Default::default(), group: String::new() }
-}
-
-fn family(key: &str, name: &str, parent: &str) -> DeviceFamily {
-    DeviceFamily { key: key.into(), name: name.into(), parent: parent.into(), builtin: true, ..Default::default() }
-}
 
 /// The built-in families.
 pub fn builtin() -> &'static [DeviceFamily] {
@@ -75,45 +58,6 @@ pub fn translated(en: &str) -> String {
     }
 }
 
-fn product_series(key: &str, name: &str, pattern: &str) -> ProductSeries {
-    ProductSeries { key: key.into(), name: name.into(), manufacturer: String::new(), pattern: pattern.into() }
-}
-
-/// The options of a socket outlet: the degree of protection (none, IP44 or IP55 with
-/// hinged lids, excluding each other; IP55 housings are grey), a USB charger, surge
-/// protection and how it is mounted (flush unless surface-mounted). The plan symbol draws the marks of all of them itself, so none
-/// is written beside it.
-fn socket_options() -> Vec<FamilyOption> {
-    let grouped = |key: &str, name: &str, mark: &str, group: &str| FamilyOption { group: group.into(), ..option(key, name, mark, &[]) };
-    // The hinged lid is what makes a socket outlet splash-proof: it is part of the
-    // degree of protection (none, IP44 or IP55 with hinged lid), not an option of its own.
-    let mut ip44 = grouped("ip44", tr_const!("IP44 with hinged lid"), "", tr_const!("Degree of protection"));
-    ip44.values.insert("device.ip".into(), "IP44".into());
-    let mut ip55 = grouped("ip55", tr_const!("IP55 with hinged lid"), "", tr_const!("Degree of protection"));
-    ip55.values.insert("device.ip".into(), "IP55".into());
-    ip55.values.insert("device.housing_colour".into(), "Grey".into());
-    vec![
-        ip44,
-        ip55,
-        option("usb", tr_const!("USB charger"), "", &[]),
-        option("spd", tr_const!("Surge protection"), "", &[]),
-        grouped("flush", tr_const!("Flush-mounted"), "", tr_const!("Mounting style")),
-        grouped("surface", tr_const!("Surface-mounted"), "", tr_const!("Mounting style")),
-    ]
-}
-
-/// The number of outlets of a socket outlet type F or E: one to four (R33.2: the number
-/// makes the variants, each the part its order number pattern gives); one plan symbol for
-/// all, with a stroke and the number from two on.
-fn outlets() -> crate::model::families::Count {
-    crate::model::families::Count { name: tr_const!("Count").into(), max: 4, plan_symbol: "inst_socket".into(), ..Default::default() }
-}
-
-/// The preset of an outdoor socket outlet: surface-mounted, IP55 with hinged lid.
-fn outdoor_preset() -> Preset {
-    Preset { key: "outdoor".into(), name: tr_const!("Outdoor socket outlet").into(), variant: String::new(), options: ["ip55", "surface"].map(String::from).to_vec() }
-}
-
 pub use crate::symlib::builtin_drawings;
 
 /// A drawing of a built-in family by its key (see [`builtin_drawings`]).
@@ -122,18 +66,11 @@ pub fn builtin_drawing(key: &str) -> Option<&'static crate::model::symlib::UserS
 }
 
 fn builtin_families() -> Vec<DeviceFamily> {
-    let mut v = builtin_family_list();
-    // The families draw with their drawings (concept v2 step 7); in the schematic only those
-    // whose variants name a symbol: the others are drawn with the symbol of their part,
-    // whose connection points the wiring of the installation pages takes.
+    // B25: the built-in families are data, kept in English and translated through the
+    // catalog (`translated`); their drawings are linked in the file.
+    let mut v: Vec<DeviceFamily> = serde_json::from_str(include_str!("symlib/builtin_families.json")).unwrap_or_default();
     for f in &mut v {
-        let named = f.variants.iter().any(|x| !x.schematic_symbol.is_empty());
-        for (which, field) in [(drawings::Drawing::Plan, &mut f.plan), (drawings::Drawing::Schematic, &mut f.schematic)] {
-            let key = builtin_drawing_key(&f.key, which);
-            if builtin_drawing(&key).is_some() && (which == drawings::Drawing::Plan || named) {
-                *field = key;
-            }
-        }
+        f.builtin = true;
     }
     v
 }
@@ -141,149 +78,6 @@ fn builtin_families() -> Vec<DeviceFamily> {
 /// The key of the drawing `which` of built-in family `family` (concept v2 step 7).
 pub fn builtin_drawing_key(family: &str, which: drawings::Drawing) -> String {
     format!("{}{family}:{}", drawings::BUILTIN, which.suffix())
-}
-
-fn builtin_family_list() -> Vec<DeviceFamily> {
-    let mut v = Vec::new();
-    let mut socket = family("socket", tr_const!("Socket outlet"), "");
-    socket.texts = [
-        tr_const!("Fridge"),
-        tr_const!("Freezer"),
-        tr_const!("Washing machine"),
-        tr_const!("Tumble dryer"),
-        tr_const!("Dishwasher"),
-        tr_const!("Microwave oven"),
-        tr_const!("Television"),
-        tr_const!("Outdoors"),
-    ]
-    .map(String::from)
-    .to_vec();
-    // The 3D model of every socket outlet as data: frame, inserts, lids, housing.
-    socket.bodies = Some(openecraft_parts::bodies::socket_outlet().to_vec());
-    socket.mounting = Mounting::Wall.key().into();
-    // Without an earth pin unless a family says so (type E): the name `pin` of the bodies
-    // is known to every socket outlet.
-    socket.constants.insert("pin".into(), 0.0);
-    // The connections of the schematic symbol, one list with the 3D model (review R39.18).
-    // Their points on the 3D model (R39.18): the terminals behind the contacts and the
-    // earth (in the flush box, as the bodies count: the frame at z 0).
-    // Their electrical properties (concept v2 0.6): potential, an input, 230 V, 2.5 mm²;
-    // the families building on it take them over.
-    let at = |name: &str, at: [f32; 3]| crate::model::families::Connection { name: name.into(), at: Some(at), potential: name.into(), direction: "in".into(), voltage: (name != "PE").then_some(230.0), section: Some(2.5), ..Default::default() };
-    socket.connections = vec![at("L", [32.3, 40.0, -8.0]), at("N", [47.7, 40.0, -8.0]), at("PE", [40.0, 55.0, -8.0])];
-    v.push(socket);
-
-    // Type F (Schuko), the socket outlet of most of Europe; its key stays from the time it
-    // was the only one, so that projects of then keep their devices.
-    let mut schuko = family("socket.schuko", tr_const!("Socket outlet type F"), "socket");
-    schuko.count = Some(outlets());
-    schuko.required = vec![tr_const!("Mounting style").into()];
-    // Every option fits every variant: the hinged lids cover every outlet, the USB
-    // charger and the surge protection module (in a position of its own) come in one
-    // frame with them; the order number pattern names the part of each combination. A
-    // device is flush-mounted unless it is surface-mounted. Outdoors and in damp rooms:
-    // the preset of a surface-mounted one with a hinged lid, IP55.
-    schuko.options = socket_options();
-    schuko.presets = vec![outdoor_preset()];
-    schuko.defaults.insert(tr_const!("Mounting style").into(), "flush".into());
-    let pattern = "GEN.SOCKET-F-{ip44?=IP44-LID-}{ip55?=IP55-LID-}{usb?=USB-}{spd?=SPD-}{variant:1=,2=2X-,3=3X-,4=4X-}{surface?=AP|UP}";
-    schuko.pattern = pattern.into();
-    // A product series as example of an order number pattern: the generic catalog.
-    schuko.series = vec![product_series("generic", tr_const!("Generic range"), pattern)];
-    v.push(schuko);
-
-    // Type E (France, Belgium): an earth pin instead of earthing clips; drawn with the
-    // same installation plan symbols, which do not tell the types apart.
-    let mut type_e = family("socket.type_e", tr_const!("Socket outlet type E (FR/BE)"), "socket");
-    type_e.count = Some(outlets());
-    type_e.required = vec![tr_const!("Mounting style").into()];
-    type_e.options = socket_options().into_iter().filter(|o| o.key != "usb" && o.key != "spd").collect();
-    type_e.presets = vec![outdoor_preset()];
-    type_e.defaults.insert(tr_const!("Mounting style").into(), "flush".into());
-    type_e.constants.insert("pin".into(), 1.0);
-    // The bodies of the socket outlets name the values it does not offer (R35.7).
-    type_e.constants.insert("usb".into(), 0.0);
-    type_e.constants.insert("spd".into(), 0.0);
-    let pattern = "GEN.SOCKET-E-{ip44?=IP44-LID-}{ip55?=IP55-LID-}{variant:1=,2=2X-,3=3X-,4=4X-}{surface?=AP|UP}";
-    type_e.pattern = pattern.into();
-    type_e.series = vec![product_series("generic", tr_const!("Generic range"), pattern)];
-    v.push(type_e);
-
-    let mut cee = family("socket.cee", tr_const!("CEE socket outlet, three-phase"), "socket");
-    cee.variants = vec![variant("16", "16 A", "GEN.SOCKET-CEE-16-5P", ""), variant("32", "32 A", "GEN.SOCKET-CEE-32-5P", "")];
-    // A body of its own, not that of the socket outlets with earthing clips.
-    cee.bodies = Some(openecraft_parts::bodies::cee_outlet().to_vec());
-    // Three-phase: five terminals at the back of the housing (R39.18).
-    cee.connections = [("L1", 33.0), ("L2", 41.0), ("L3", 49.0), ("N", 57.0)]
-        .map(|(n, x)| crate::model::families::Connection { name: n.into(), at: Some([x, 40.0, 4.0]), potential: n.into(), direction: "in".into(), voltage: Some(if n == "N" { 230.0 } else { 400.0 }), section: Some(6.0), ..Default::default() })
-        .into_iter()
-        .chain(std::iter::once(crate::model::families::Connection { name: "PE".into(), at: Some([45.0, 60.0, 4.0]), potential: "PE".into(), direction: "in".into(), section: Some(6.0), ..Default::default() }))
-        .collect();
-    v.push(cee);
-
-    let mut switch = family("switch", tr_const!("Installation switch"), "");
-    switch.variants = vec![
-        variant("on_off", tr_const!("On / off"), "GEN.SW-ONOFF-UP", ""),
-        variant("two_way", tr_const!("Two-way"), "GEN.SW-2WAY-UP", ""),
-        variant("intermediate", tr_const!("Intermediate"), "GEN.SW-INTER-UP", ""),
-        variant("series", tr_const!("Series switch"), "GEN.SW-SERIES-UP", ""),
-        variant("push", tr_const!("Push button"), "GEN.PB-NO-UP", ""),
-        variant("blind", tr_const!("Blind"), "GEN.SW-BLIND-UP", ""),
-        variant("dimmer", tr_const!("Dimmer"), "GEN.DIM-LED-UP", ""),
-    ];
-    switch.series = vec![product_series("generic", tr_const!("Generic range"), "GEN.{variant:on_off=SW-ONOFF,two_way=SW-2WAY,intermediate=SW-INTER,series=SW-SERIES,push=PB-NO,blind=SW-BLIND,dimmer=DIM-LED}-UP")];
-    switch.mounting = Mounting::Wall.key().into();
-    v.push(switch);
-
-    let mut light = family("light", tr_const!("Luminaire"), "");
-    light.variants = vec![
-        variant("ceiling", tr_const!("Ceiling"), "GEN.LAMP-CEILING-LED", ""),
-        variant("recessed", tr_const!("Recessed"), "GEN.LAMP-DOWNLIGHT-LED", ""),
-        variant("wall", tr_const!("Wall"), "GEN.LAMP-WALL-LED", ""),
-    ];
-    // On the ceiling or the wall, drawn on the ceiling (review R39.21).
-    light.mounting = mounting_text(&[Mounting::Ceiling, Mounting::Wall]);
-    v.push(light);
-
-    let mut conn = family("connection_box", tr_const!("Device connection box"), "");
-    conn.variants = vec![variant("1", "230 V", "GEN.CONN-BOX-UP", ""), variant("3", "400 V 3N", "GEN.CONN-BOX-COOKER-UP", "")];
-    conn.texts = [
-        tr_const!("Cooker"),
-        tr_const!("Hob"),
-        tr_const!("Oven"),
-        tr_const!("Dishwasher"),
-        tr_const!("Washing machine"),
-        tr_const!("Tumble dryer"),
-        tr_const!("Water heater"),
-        tr_const!("Extractor hood"),
-    ]
-    .map(String::from)
-    .to_vec();
-    conn.mounting = Mounting::Wall.key().into();
-    v.push(conn);
-    // Protective devices of distribution boards: one family, the number of poles as its
-    // variants, drawn with the symbols there were before.
-    let mut rcd = family("rcd", tr_const!("Residual current device"), "");
-    rcd.variants = vec![device_variant("2p", tr_const!("2-pole"), "GEN.RCCB-2P-40A-30MA", "rcd2"), device_variant("4p", tr_const!("4-pole"), "GEN.RCCB-4P-40A-30MA", "rcd4")];
-    rcd.mounting = Mounting::Rail.key().into();
-    v.push(rcd);
-    let mut mcb = family("mcb", tr_const!("Miniature circuit breaker"), "");
-    mcb.variants = vec![
-        device_variant("1p", tr_const!("1-pole"), "GEN.MCB-1P-B16", "cb1"),
-        device_variant("2p", tr_const!("2-pole"), "GEN.MCB-2P-C16", "cb2"),
-        device_variant("3p", tr_const!("3-pole"), "GEN.MCB-3P-B16", "cb3"),
-        device_variant("4p", tr_const!("4-pole"), "GEN.MCB-4P-C32", "cb4"),
-    ];
-    let mut aux = option("aux", tr_const!("Auxiliary switch"), "", &[]);
-    aux.accessory = "GEN.MCB-AUX-1CO".into();
-    mcb.options = vec![aux];
-    mcb.mounting = Mounting::Rail.key().into();
-    v.push(mcb);
-    let mut fuse = family("fuse", tr_const!("Fuse"), "");
-    fuse.variants = vec![device_variant("1p", tr_const!("1-pole"), "GEN.FUSE-5X20-2A", "fuse"), device_variant("3p", tr_const!("3-pole"), "GEN.FUSE-3P-10X38-32A", "fuse3")];
-    fuse.mounting = Mounting::Rail.key().into();
-    v.push(fuse);
-    v
 }
 
 pub fn builtin_family(key: &str) -> Option<&'static DeviceFamily> {
@@ -760,7 +554,7 @@ fn chosen_over(drawing: &str, symbol: &str) -> bool {
         return false;
     }
     let named = NAMED.get_or_init(|| {
-        let list = builtin_family_list();
+        let list = builtin();
         let own = |f: &DeviceFamily| -> Vec<String> { f.variants.iter().flat_map(|v| [v.plan_symbol.clone(), v.schematic_symbol.clone()]).chain(f.count.iter().flat_map(|c| [c.plan_symbol.clone(), c.schematic_symbol.clone()])).filter(|s| !s.is_empty()).collect() };
         list.iter()
             .map(|f| {
