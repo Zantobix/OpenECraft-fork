@@ -1403,3 +1403,25 @@ fn the_help_says_what_differs_at_the_level_shown() {
     assert!(HelpTopic::Layers.at_level(Level::Basic).is_some() && HelpTopic::Layers.at_level(Level::Expert).is_some());
     assert!(HelpTopic::Keys.at_level(Level::Basic).is_none());
 }
+
+#[test]
+fn the_preview_shows_only_the_result_of_the_values_shown() {
+    // Review of 995a9b41: "IP44" and "IP55" lay on top of each other in the floating preview.
+    // The layer of the row edited is drawn only where the values shown draw it, and the rules
+    // of the elements hide what they hide.
+    let text = |t: &str| Prim::Text { pos: p(0.0, 5.0), text: t.into(), size: 1.6, anchor: openecraft_core::symbols::Anchor::Center, angle: None, color: None, valign: Default::default() };
+    let line = Prim::Line { a: p(0.0, 0.0), b: p(5.0, 0.0), dashed: false };
+    let option = |k: &str| SymbolLayer { key: k.into(), name: k.to_uppercase(), role: LayerRole::Option, prims: vec![text(&k.to_uppercase())], ..Default::default() };
+    let mut u = UserSymbol { prims: vec![line.clone(), line.clone()], layers: vec![option("ip44"), option("ip55")], ..Default::default() };
+    let [around, own, changed, _, _] = result_prims(&u, &Row::Option("ip55".into()), ("", &["ip44".to_string()]), false);
+    assert!(around.contains(&text("IP44")) && !around.contains(&text("IP55")), "{around:?}");
+    assert!(own.is_empty() && changed.is_empty(), "{own:?}");
+    let [_, own, _, _, _] = result_prims(&u, &Row::Option("ip55".into()), ("", &["ip55".to_string()]), false);
+    assert_eq!(own, [text("IP55")]);
+    u.rules.names.insert("ip44".into(), "ip44".into());
+    u.rules.list.push(lay::ElementRule { element: lay::Element { layer: String::new(), id: String::new(), index: 1 }, rule: openecraft_parts::rules::Rule::new("visible", "ip44", "no") });
+    let [_, own, _, _, _] = result_prims(&u, &Row::Base, ("", &["ip44".to_string()]), false);
+    assert_eq!(own.len(), 1);
+    let [_, own, _, _, _] = result_prims(&u, &Row::Base, ("", &[]), false);
+    assert_eq!(own.len(), 2);
+}

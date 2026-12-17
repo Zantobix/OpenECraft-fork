@@ -286,3 +286,7 @@
   overview of the conditions says what a value changes; hints for a condition never
   true (*Either of them*) and for a value without effect; the size of a piece comes from the
   base form only.
+- **Family symbol editor, preview shows the result only:** the preview draws the value
+  edited only where the values shown draw it, and the rules of the elements hide and change
+  there what they hide and change (two degrees of protection no longer lie on top of each
+  other).

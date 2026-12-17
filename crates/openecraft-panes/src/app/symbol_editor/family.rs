@@ -862,8 +862,13 @@ pub fn thumb_sized(ui: &mut egui::Ui, (ghost, own, changed): (&[Prim], &[Prim], 
 /// repeated per piece (marked as such, as on the drawing area, R39.8), for the variant or
 /// number `look` and the values `shown`; the variables filled in with `filled`. The device
 /// as it is, split by where its elements come from.
+///
+/// Only the result of the values shown (review of 995a9b41, rule of B15): the layer of the row
+/// is left out where it is not drawn for them, and the rules of the elements are applied.
 pub fn result_prims(u: &UserSymbol, row: &Row, (look, shown): (&str, &[String]), filled: bool) -> [Vec<Prim>; 5] {
     let layer = layer_of(u, row, look);
+    let drawn = lay::visible(&u.layers, look, shown);
+    let values = u.rules.values(&u.layers, look, shown);
     // Of the elements taken over those of layers repeated per piece: what is not there
     // without their elements (the elements of option layers have no name to tell them by).
     let mut plain: Vec<Prim> = {
@@ -877,8 +882,15 @@ pub fn result_prims(u: &UserSymbol, row: &Row, (look, shown): (&str, &[String]),
         lay::around_of(&u.prims, &layers, layer, &[look], shown).into_iter().map(|(_, q)| q).collect()
     };
     let (mut around, mut around_repeated): (Vec<Prim>, Vec<Prim>) = (Vec::new(), Vec::new());
-    for (_, q) in lay::around_of(&u.prims, &u.layers, layer, &[look], shown) {
-        match plain.iter().position(|x| *x == q) {
+    for (e, q) in lay::around_of(&u.prims, &u.layers, layer, &[look], shown) {
+        let at = plain.iter().position(|x| *x == q);
+        let Some((_, q)) = u.rules.applied_around(vec![(e, q)], &values).pop() else {
+            if let Some(i) = at {
+                plain.remove(i);
+            }
+            continue;
+        };
+        match at {
             Some(i) => {
                 plain.remove(i);
                 around.push(q);
@@ -887,8 +899,12 @@ pub fn result_prims(u: &UserSymbol, row: &Row, (look, shown): (&str, &[String]),
         }
     }
     let (mut own, mut changed) = match layer {
-        Some(i) => own_and_changed(u, i),
-        None => (u.prims.clone(), Vec::new()),
+        Some(i) if drawn.contains(&i) => own_and_changed(u, i),
+        Some(_) => (Vec::new(), Vec::new()),
+        None => {
+            let base = u.prims.iter().enumerate().map(|(index, q)| (Some(lay::Element { layer: String::new(), id: u.ids.get(index).cloned().unwrap_or_default(), index }), q.clone())).collect();
+            (u.rules.applied_around(base, &values).into_iter().map(|(_, q)| q).collect(), Vec::new())
+        }
     };
     let mut copies = lay::count(look).map(|n| copies_seen(&u.layers, layer, (&[look], shown), n)).unwrap_or_default();
     if filled {
