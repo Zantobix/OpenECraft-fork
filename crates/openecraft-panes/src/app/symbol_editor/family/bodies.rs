@@ -1418,10 +1418,10 @@ pub fn body_settings(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row),
             ui.add_space(4.0);
             ui.separator();
             ui.label(RichText::new(tr("For every value")).strong());
-            done |= settings(ui, prj, (key, &prefill), b, &values, level);
+            done |= settings(ui, prj, (key, &prefill), (i, b), &values, level, edits);
             done
         }
-        _ => settings(ui, prj, (key, &prefill), b, &values, level),
+        _ => settings(ui, prj, (key, &prefill), (i, b), &values, level, edits),
     };
     // The group of the body (review R43.13), once the family has one.
     let mut changed = changed;
@@ -1879,7 +1879,7 @@ pub fn chosen_cuts(ui: &mut egui::Ui, prj: &Project, key: &str, b: &mut Body) ->
 /// zero point of the family (R34.12, where its axes are drawn); `values` are those of the
 /// model shown, to say where the body lies now.
 #[allow(clippy::too_many_lines)]
-pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[String]), b: &mut Body, values: &openecraft_parts::bodies::Values, level: crate::app::symbol_editor::Level) -> bool {
+pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[String]), (i, b): (usize, &mut Body), values: &openecraft_parts::bodies::Values, level: crate::app::symbol_editor::Level, edits: &mut Vec<Edit>) -> bool {
     use crate::app::symbol_editor::Level;
     let (expert, basic) = (level == Level::Expert, level == Level::Basic);
     // In the order of what depends on what (concept v2 0.3): Name, Form, Join, Colour (only
@@ -1927,82 +1927,41 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
             changed |= ui.checkbox(&mut b.uncut, tr("not cut away")).on_hover_text(tr("No body cuts this body, e.g. the insert in an opening")).changed();
             ui.end_row();
         }
-        if b.join == Join::Union {
-            ui.label(tr("Colour"));
-            ui.horizontal(|ui| {
-                changed |= ui.color_edit_button_srgb(&mut b.color).changed();
-                field_marks(ui, prj, key, b, Field::Colour);
+    });
+    // B10: colour, measures and place from the description of the families, read and written
+    // the one way (`families::values`, the base value: for every value of the parameters).
+    let schema = openecraft_core::families::schema::Schema::builtin();
+    if let (Some(slevel), Some(view)) = (schema.level(level.key()), schema.view("model")) {
+        use openecraft_core::families::values::{DEPTH, LENGTH, RADIUS};
+        use openecraft_parts::rules as r;
+        let e = super::props_ui::Element { prj, key, target: openecraft_core::families::rules::body_target(i), kind: openecraft_core::families::schema::ElementKind::Body, values, zero };
+        super::props_ui::element_rows(ui, &e, (&schema, slevel, view), &[r::COLOR, r::SIZE, RADIUS, LENGTH, r::AXIS, DEPTH, r::AT], edits);
+    }
+    // What the layers change of colour, place and size, with the menu of the changes in Expert
+    // (Mock 13), then the conflicts.
+    let marked: Vec<Field> = [Field::Colour, Field::Place, Field::Size].into_iter().filter(|f| (*f != Field::Colour || b.join == Join::Union) && (expert || !field_changes(b, *f).is_empty())).collect();
+    if !marked.is_empty() {
+        ui.horizontal_wrapped(|ui| {
+            for f in marked {
+                field_marks(ui, prj, key, b, f);
                 if expert {
-                    changed |= with_menu(ui, prj, key, b, Field::Colour);
+                    changed |= with_menu(ui, prj, key, b, f);
                 }
-            });
-            ui.end_row();
-        }
-        match &mut b.shape {
-            Shape::Box { size } | Shape::Pyramid { size } => {
-                ui.label(tr("Size (mm)")).on_hover_text(tr("Width, height, depth; none below zero"));
-                ui.horizontal(|ui| changed |= triple(ui, size, true));
-            }
-            Shape::Cylinder { r, len, axis } => {
-                ui.label(tr("Radius, length (mm)"));
-                ui.horizontal(|ui| {
-                    changed |= ui.add(size_drag(r)).changed();
-                    changed |= ui.add(size_drag(len)).changed();
-                });
-                // A row of its own: wrapped beside the sizes it ran into the next row in
-                // the narrow pane Structure.
-                ui.end_row();
-                ui.label(tr("Axis"));
-                egui::ComboBox::from_id_salt(("symed_axis", key)).width(60.0).selected_text(["x", "y", "z"][(*axis).min(2)]).show_ui(ui, |ui| {
-                    for (k, name) in ["x", "y", "z"].into_iter().enumerate() {
-                        changed |= ui.selectable_value(axis, k, name).changed();
-                    }
-                });
-            }
-            Shape::Extrusion { depth, .. } => {
-                ui.label(tr("Depth (mm)"));
-                changed |= ui.add(size_drag(depth)).changed();
-            }
-        }
-        ui.end_row();
-        // From the zero point (R34.12): the axes drawn in the view are where 0 is.
-        ui.label(tr("Place (mm)")).on_hover_text(tr("From the zero point of the family (its axes in the view): x to the right, y up, z out of the wall; below zero to the left, down or into the wall"));
-        let mut at: [f32; 3] = std::array::from_fn(|k| b.at[k] - zero[k]);
-        ui.horizontal(|ui| {
-            if triple(ui, &mut at, false) {
-                b.at = std::array::from_fn(|k| at[k] + zero[k]);
-                changed = true;
-            }
-            field_marks(ui, prj, key, b, Field::Place);
-            if expert {
-                changed |= with_menu(ui, prj, key, b, Field::Place);
             }
         });
-        ui.end_row();
-        // Size marks of every form in a row of their own, then the conflicts (Mock 13).
-        if expert || !field_changes(b, Field::Size).is_empty() {
-            ui.label("");
-            ui.horizontal(|ui| {
-                field_marks(ui, prj, key, b, Field::Size);
-                if expert {
-                    changed |= with_menu(ui, prj, key, b, Field::Size);
+    }
+    for field in [Field::Colour, Field::Place, Field::Size] {
+        if let Some(t) = conflict_text(prj, key, b, field) {
+            egui::Frame::new().stroke(Stroke::new(1.0, ui.visuals().warn_fg_color)).corner_radius(4.0).inner_margin(4).show(ui, |ui| {
+                ui.add(egui::Label::new(RichText::new(t).small().color(ui.visuals().warn_fg_color)).wrap());
+                // Mock 13: the order decides; the link lets the other win.
+                if ui.link(tr("Change the order")).on_hover_text(tr("The second change comes first and wins")).clicked() {
+                    changed |= swap_first_changes(b, field);
                 }
             });
-            ui.end_row();
         }
-        for field in [Field::Colour, Field::Place, Field::Size] {
-            if let Some(t) = conflict_text(prj, key, b, field) {
-                ui.label("");
-                egui::Frame::new().stroke(Stroke::new(1.0, ui.visuals().warn_fg_color)).corner_radius(4.0).inner_margin(4).show(ui, |ui| {
-                    ui.add(egui::Label::new(RichText::new(t).small().color(ui.visuals().warn_fg_color)).wrap());
-                    // Mock 13: the order decides; the link lets the other win.
-                    if ui.link(tr("Change the order")).on_hover_text(tr("The second change comes first and wins")).clicked() {
-                        changed |= swap_first_changes(b, field);
-                    }
-                });
-                ui.end_row();
-            }
-        }
+    }
+    egui::Grid::new("symed_body_settings_more").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
         ui.label(tr("Moved out by")).on_hover_text(tr("A number of the values the body is moved out of the wall by, e.g. 28*surface: in front of the housing of a surface-mounted device"));
         changed |= number_field(ui, prj, key, &mut b.raise, &known);
         // Where it lies with the values shown: the place and what moves it out.
@@ -2266,11 +2225,6 @@ pub fn change_settings(ui: &mut egui::Ui, prj: &Project, (key, value): (&str, &s
         }
     });
     changed
-}
-
-/// The field of a size: none below zero (R34.14).
-fn size_drag(x: &mut f32) -> egui::DragValue<'_> {
-    egui::DragValue::new(x).speed(0.2).max_decimals(2).range(0.0..=SIZE_MAX).clamp_existing_to_range(false)
 }
 
 /// A length in mm, one decimal at most.

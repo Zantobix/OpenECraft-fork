@@ -12,7 +12,7 @@ fn shown(level: &str, view: &str, kind: ElementKind, values: &[(&str, &str)]) ->
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(360.0, 2000.0))), ..Default::default() };
         ctx.run_ui(input, |ui| {
             let before = ui.cursor().top();
-            let changed = rows(ui, (&schema, kind, &l, &v), &get);
+            let changed = rows(ui, (&schema, kind, &l, &v), &[], &get, &|_| None);
             assert!(changed.is_empty(), "nothing typed, nothing changed");
             rects = vec![egui::Rect::from_min_max(egui::pos2(0.0, before), ui.cursor().left_top())];
         })
@@ -76,4 +76,36 @@ fn an_expression_is_offered_from_its_level_only() {
     assert!(!as_expression(size, ADVANCED, "count * 10; 5; 5"));
     assert!(!as_expression(size, EXPERT, "10; 5; 5"));
     assert!(!as_expression(size, BASIC, ""));
+}
+
+/// B10 step 2: the window reads and writes an element through `families::values`; a position is
+/// shown from the zero point and stored as the family keeps it; a measure typed is stored by the
+/// edit the window gives.
+#[test]
+fn the_window_of_a_body_reads_and_writes_through_the_values() {
+    use openecraft_core::families;
+    use openecraft_core::model::families::DeviceFamily;
+    use openecraft_parts::bodies::{Body, Shape};
+    use openecraft_parts::rules as r;
+    let mut prj = Project::default();
+    families::define(&mut prj, DeviceFamily { key: "t".into(), name: "T".into(), ..Default::default() }).unwrap();
+    let mut b = Body::new(Shape::Cylinder { r: 5.0, len: 12.0, axis: 2 });
+    b.at = [10.0, 20.0, 0.0];
+    families::set_bodies(&mut prj, "t", vec![b]).unwrap();
+    let values = Values::new();
+    let zero = [4.0, 5.0, 0.0];
+    let e = Element { prj: &prj, key: "t", target: Target::Body(0), kind: ElementKind::Body, values: &values, zero };
+    assert_eq!(e.shown(r::AT), "6; 15; 0", "from the zero point");
+    assert_eq!(e.shown(values::RADIUS), "5");
+    assert_eq!(origin_note(&values::origin(&prj, "t", &Target::Body(0), values::RADIUS, &values)), None, "the family's own value has no note");
+    let edits = [e.edit(r::AT, "1; 1; 1".into()), e.edit(values::RADIUS, "7.5".into())];
+    let mut se = crate::app::symbol_editor::SymbolEditor::default();
+    for edit in edits {
+        super::super::apply_family(&mut prj, &mut se, "t", edit).unwrap();
+    }
+    let b = &families::bodies_of(&prj, "t")[0];
+    assert_eq!(b.at, [5.0, 6.0, 1.0], "stored as the family keeps it");
+    assert!(matches!(b.shape, Shape::Cylinder { r, .. } if r == 7.5));
+    // A value taken over from a base family says so.
+    assert_eq!(origin_note(&Origin::Inherited("Base".into())).as_deref(), Some(tr_fmt!("Taken over from {}", "Base").as_str()));
 }

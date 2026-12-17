@@ -4,8 +4,12 @@
 //! its field; the level gives which properties are shown and whether a value may be an
 //! expression; a property that depends on another shows only for its values.
 
+use openecraft_core::families::rules::Target;
 use openecraft_core::families::schema::{ElementKind, Level, Prop, Schema, Section, ValueType, View};
-use openecraft_i18n::tr;
+use openecraft_core::families::values::{self, Origin};
+use openecraft_core::model::Project;
+use openecraft_i18n::{tr, tr_fmt};
+use openecraft_parts::bodies::Values;
 use openecraft_ui::fields;
 
 /// The number field of a kind of value: its range, decimals and step.
@@ -92,25 +96,91 @@ pub fn field(ui: &mut egui::Ui, p: &Prop, axes: &[&str], rank: u8, value: &mut S
 }
 
 /// The rows of the properties of an element of kind `kind` at level `level` in view `view`,
-/// section by section, each with the value `get` gives; answers the properties changed with
-/// their new values.
-pub fn rows(ui: &mut egui::Ui, (schema, kind, level, view): (&Schema, ElementKind, &Level, &View), get: &dyn Fn(&str) -> String) -> Vec<(&'static str, String)> {
+/// section by section, each with the value `get` gives and, beside it, the note `note` gives
+/// (where the value comes from); only those of `keys` where it is not empty. Answers the
+/// properties changed with their new values.
+pub fn rows(ui: &mut egui::Ui, (schema, kind, level, view): (&Schema, ElementKind, &Level, &View), keys: &[&str], get: &dyn Fn(&str) -> String, note: &dyn Fn(&str) -> Option<String>) -> Vec<(&'static str, String)> {
     let mut out = Vec::new();
     let axes = schema.axes(view);
     let mut section: Option<Section> = None;
-    for p in schema.shown_for(kind, level, view, get) {
-        if section != Some(p.section) {
+    for p in schema.shown_for(kind, level, view, get).into_iter().filter(|p| keys.is_empty() || keys.contains(&p.key)) {
+        if keys.is_empty() && section != Some(p.section) {
             section = Some(p.section);
             ui.label(egui::RichText::new(tr(p.section.title())).strong());
         }
         let mut value = get(p.key);
         let changed = fields::row(ui, tr(p.title), tr(p.tip), |ui| field(ui, p, axes, level.rank, &mut value));
+        if let Some(n) = note(p.key) {
+            fields::row(ui, "", "", |ui| ui.add(egui::Label::new(egui::RichText::new(n).weak().small()).selectable(false)));
+        }
         // A value outside its kind is refused, not taken (B2.2).
         if changed && (p.value.accepts(&value) || as_expression(p, level.rank, &value)) {
             out.push((p.key, value));
         }
     }
     out
+}
+
+/// The note beside a field saying where its value comes from (B3.9); none for the family's own
+/// base value.
+pub fn origin_note(o: &Origin) -> Option<String> {
+    match o {
+        Origin::Own => None,
+        Origin::Inherited(from) => Some(tr_fmt!("Taken over from {}", from)),
+        Origin::Rule(i) => Some(tr_fmt!("Set by rule {}", i + 1)),
+    }
+}
+
+/// An element of a family as the window edits it (B10 step 2): the target of its rules, its
+/// kind, the values of the parameters shown and the zero point positions are shown from.
+pub struct Element<'a> {
+    pub prj: &'a Project,
+    pub key: &'a str,
+    pub target: Target,
+    pub kind: ElementKind,
+    pub values: &'a Values,
+    pub zero: [f32; 3],
+}
+
+impl Element<'_> {
+    /// Whether property `field` is a position shown from the zero point.
+    fn from_zero(&self, field: &str) -> bool {
+        field == openecraft_parts::rules::AT && self.target.placed_from_zero()
+    }
+
+    /// The base value of property `field` as the window shows it (a position from the zero point).
+    pub fn shown(&self, field: &str) -> String {
+        let v = values::base(self.prj, self.key, &self.target, field).unwrap_or_default();
+        if !self.from_zero(field) {
+            return v;
+        }
+        let mut at = vector_of(&v, 3);
+        at.iter_mut().zip(self.zero).for_each(|(a, z)| *a -= f64::from(z));
+        vector_text(&at)
+    }
+
+    /// The edit that stores `value` typed in the window as the base value of property `field`.
+    pub fn edit(&self, field: &str, value: String) -> super::Edit {
+        let value = if self.from_zero(field) {
+            let mut at = vector_of(&value, 3);
+            at.iter_mut().zip(self.zero).for_each(|(a, z)| *a += f64::from(z));
+            vector_text(&at)
+        } else {
+            value
+        };
+        super::Edit::Property(self.target.clone(), field.to_string(), value, values::Context::Always)
+    }
+}
+
+/// The rows of `keys` (every one shown when empty) of element `e` at `level` in `view`: the base
+/// values, for every value of the parameters (context Always), each with the origin of the value
+/// the preview shows beside it; a change goes to `edits`.
+pub fn element_rows(ui: &mut egui::Ui, e: &Element, (schema, level, view): (&Schema, &Level, &View), keys: &[&str], edits: &mut Vec<super::Edit>) {
+    let get = |k: &str| e.shown(k);
+    let note = |k: &str| origin_note(&values::origin(e.prj, e.key, &e.target, k, e.values));
+    for (k, v) in rows(ui, (schema, e.kind, level, view), keys, &get, &note) {
+        edits.push(e.edit(k, v));
+    }
 }
 
 #[cfg(test)]

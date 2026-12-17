@@ -121,6 +121,13 @@ fn read_three(v: &str) -> Option<[f32; 3]> {
     }
 }
 
+/// Keys of the description of a body (`schema`) that carry no rules.
+pub const NAME: &str = "name";
+pub const SHAPE: &str = "shape";
+pub const RADIUS: &str = "radius";
+pub const LENGTH: &str = "length";
+pub const DEPTH: &str = "depth";
+
 /// The base value of property `field` of target `t` of family `key`, as a rule writes it;
 /// `None` where the element has none (a property only rules set).
 pub fn base(prj: &Project, key: &str, t: &Target, field: &str) -> Option<String> {
@@ -143,6 +150,27 @@ pub fn base(prj: &Project, key: &str, t: &Target, field: &str) -> Option<String>
                 .into(),
                 r::AXIS => match b.shape {
                     Shape::Cylinder { axis, .. } => axis.to_string(),
+                    _ => return None,
+                },
+                // The properties without rules of the description of a body (B10): read the
+                // same way, so that one window shows every property.
+                r::MODE => match b.mode() {
+                    "piece" => "per_piece",
+                    m => m,
+                }
+                .into(),
+                NAME => b.name.clone(),
+                SHAPE => match b.shape {
+                    Shape::Box { .. } => "box",
+                    Shape::Cylinder { .. } => "cylinder",
+                    Shape::Extrusion { .. } => "extrusion",
+                    Shape::Pyramid { .. } => "pyramid",
+                }
+                .into(),
+                RADIUS | LENGTH | DEPTH => match (field, &b.shape) {
+                    (RADIUS, Shape::Cylinder { r, .. }) => r.to_string(),
+                    (LENGTH, Shape::Cylinder { len, .. }) => len.to_string(),
+                    (DEPTH, Shape::Extrusion { depth, .. }) => depth.to_string(),
                     _ => return None,
                 },
                 _ => return None,
@@ -249,6 +277,25 @@ fn put_base(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str) 
                     };
                     true
                 }
+                r::MODE => {
+                    b.set_mode(value.trim());
+                    true
+                }
+                NAME => {
+                    b.name = value.trim().to_string();
+                    true
+                }
+                r::AXIS | RADIUS | LENGTH | DEPTH => {
+                    let n = value.trim().replace(',', ".").parse::<f32>().ok();
+                    match (field, &mut b.shape, n) {
+                        (r::AXIS, Shape::Cylinder { axis, .. }, Some(n)) if (0.0..=2.0).contains(&n) => *axis = n as usize,
+                        (RADIUS, Shape::Cylinder { r, .. }, Some(n)) if n > 0.0 => *r = n,
+                        (LENGTH, Shape::Cylinder { len, .. }, Some(n)) if n > 0.0 => *len = n,
+                        (DEPTH, Shape::Extrusion { depth, .. }, Some(n)) if n > 0.0 => *depth = n,
+                        _ => return Err(openecraft_i18n::tr_fmt!("Not a value of {}: {}", field, value)),
+                    }
+                    true
+                }
                 _ => false,
             };
             if done {
@@ -302,6 +349,10 @@ fn put_base(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str) 
 /// a layer or under a condition the rule with that condition, made where there is none.
 pub fn set(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str, ctx: &Context) -> Result<(), String> {
     if !fr::fields(t).contains(&field) {
+        // A property without rules (name, the measures of a shape) has its base value only.
+        if *ctx == Context::Always && put_base(prj, key, t, field, value)? {
+            return Ok(());
+        }
         return Err(openecraft_i18n::tr_fmt!("No rule can be put on {}", field));
     }
     let when = ctx.condition(prj, key);

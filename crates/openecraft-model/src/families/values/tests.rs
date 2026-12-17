@@ -90,3 +90,59 @@ fn a_body_of_the_base_family_is_inherited() {
     let v = of_device(&prj, &super::super::choice(&prj, &child, "1", &[]));
     assert_eq!(origin(&prj, &child, &Target::Body(0), r::COLOR, &v), Origin::Inherited("T".into()));
 }
+
+/// B10: one window shows every property of the description: each one a body of each shape
+/// shows is read by `base` and written by `set` in the context Always, with or without rules.
+#[test]
+fn every_property_a_body_shows_is_read_and_written_the_one_way() {
+    use crate::families::schema::{ElementKind, Schema};
+    let schema = Schema::builtin();
+    let (expert, model) = (schema.level("expert").unwrap(), schema.view("model").unwrap());
+    let shapes = [
+        Shape::Box { size: [10.0, 20.0, 30.0] },
+        Shape::Pyramid { size: [10.0, 20.0, 30.0] },
+        Shape::Cylinder { r: 5.0, len: 12.0, axis: 2 },
+        Shape::Extrusion { outline: vec![[0.0, 0.0], [10.0, 0.0], [0.0, 10.0]], depth: 7.0 },
+    ];
+    for shape in shapes {
+        let (mut prj, _) = family();
+        let mut b = Body::new(shape);
+        b.name = "part".into();
+        super::super::set_bodies(&mut prj, "t", vec![b]).unwrap();
+        let t = Target::Body(0);
+        let get = |prj: &Project, k: &str| base(prj, "t", &t, k).unwrap_or_default();
+        for p in schema.shown_for(ElementKind::Body, expert, model, &|k| get(&prj, k)) {
+            // The outline is drawn, not typed; the group is chosen from the groups.
+            if matches!(p.key, "outline" | "group") {
+                continue;
+            }
+            let now = base(&prj, "t", &t, p.key);
+            assert!(now.is_some(), "{} of a {} body is not read", p.key, get(&prj, SHAPE));
+            if p.key == SHAPE || p.key == r::VISIBLE {
+                continue;
+            }
+            let new = match p.key {
+                NAME => "lid".to_string(),
+                r::MODE => "grows".into(),
+                r::AXIS => "0".into(),
+                r::JOIN => "difference".into(),
+                r::COLOR => "#102030".into(),
+                r::AT | r::SIZE | r::STEP => "1; 2; 3".into(),
+                r::REPEAT | r::RAISE => "count".into(),
+                _ => "4".into(),
+            };
+            set(&mut prj, "t", &t, p.key, &new, &Context::Always).unwrap_or_else(|e| panic!("{}: {e}", p.key));
+            let read = get(&prj, p.key);
+            let read = if p.key == r::COLOR { r::color(&read).map(r::color_text).unwrap_or(read) } else { read };
+            let want = if p.key == r::COLOR { r::color("#102030").map(r::color_text).unwrap() } else { new.clone() };
+            assert_eq!(read, want, "{} of a {} body", p.key, get(&prj, SHAPE));
+        }
+    }
+    // A measure that is no number, or not above zero, is refused and changes nothing.
+    let (mut prj, _) = family();
+    super::super::set_bodies(&mut prj, "t", vec![Body::new(Shape::Cylinder { r: 5.0, len: 12.0, axis: 2 })]).unwrap();
+    let before = prj.clone();
+    assert!(set(&mut prj, "t", &Target::Body(0), RADIUS, "-1", &Context::Always).is_err());
+    assert!(set(&mut prj, "t", &Target::Body(0), NAME, "x", &Context::When("USB".into())).is_err(), "a name has no rules");
+    assert!(prj == before);
+}

@@ -555,6 +555,9 @@ pub enum Edit {
     /// A new name of a variant or option (of a layer of a symbol).
     Name(Row, String),
     Family(Box<DeviceFamily>),
+    /// A property of an element set in a context (B10: the one way of `families::values`):
+    /// target, property, value.
+    Property(families::rules::Target, String, String, families::values::Context),
     OwnLayer(String, String),
     Bases(Drawing, String, Vec<String>),
     GeneralLayer(String, String),
@@ -4633,6 +4636,11 @@ fn apply_family_edit(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit)
                 Row::Family | Row::Base => {}
             }
             drawings::sync(prj, k)?;
+        }
+        Edit::Property(t, field, value, ctx) => {
+            let old = families::connections_of(prj, k);
+            families::values::set(prj, k, &t, &field, &value, &ctx)?;
+            drawings::follow_connections(prj, k, &old)?;
         }
         Edit::Family(f) => {
             // The points of the connections follow the list (review R41.15).

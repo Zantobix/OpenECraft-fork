@@ -28,6 +28,18 @@ pub enum Target {
     Zero,
 }
 
+/// The target of body `i` of the 3D model.
+pub fn body_target(i: usize) -> Target {
+    Target::Body(i)
+}
+
+impl Target {
+    /// Whether a position of this target is shown from the zero point (all but the zero point).
+    pub fn placed_from_zero(&self) -> bool {
+        !matches!(self, Target::Zero)
+    }
+}
+
 /// The settings a rule can be put on for each kind of target.
 pub fn fields(t: &Target) -> &'static [&'static str] {
     match t {
