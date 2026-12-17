@@ -144,14 +144,14 @@ pub struct Element<'a> {
 
 impl Element<'_> {
     /// Whether property `field` is a position shown from the zero point.
-    fn from_zero(&self, field: &str) -> bool {
+    fn shown_from_zero(&self, field: &str) -> bool {
         field == openecraft_parts::rules::AT && self.target.placed_from_zero()
     }
 
     /// The base value of property `field` as the window shows it (a position from the zero point).
     pub fn shown(&self, field: &str) -> String {
         let v = values::base(self.prj, self.key, &self.target, field).unwrap_or_default();
-        if !self.from_zero(field) {
+        if !self.shown_from_zero(field) {
             return v;
         }
         let mut at = vector_of(&v, 3);
@@ -161,7 +161,7 @@ impl Element<'_> {
 
     /// The edit that stores `value` typed in the window as the base value of property `field`.
     pub fn change(&self, field: &str, value: String) -> super::Edit {
-        let value = if self.from_zero(field) {
+        let value = if self.shown_from_zero(field) {
             let mut at = vector_of(&value, 3);
             at.iter_mut().zip(self.zero).for_each(|(a, z)| *a += f64::from(z));
             vector_text(&at)
