@@ -21,6 +21,7 @@ pub mod library;
 pub mod rules;
 pub mod params;
 pub mod schema;
+pub mod values;
 #[cfg(test)]
 mod baseline;
 
@@ -1702,6 +1703,7 @@ pub fn body_values(prj: &Project, choice: &FamilyChoice) -> openecraft_parts::bo
     }
     named_values(prj, choice, &mut out);
     group_values(prj, &choice.family, &mut out);
+    values::complete(prj, &choice.family, &mut out);
     out
 }
 

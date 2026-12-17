@@ -1,0 +1,92 @@
+use super::*;
+use crate::families::drawings::{self, add_named_parameter, NamedParameter, ParameterKind};
+use crate::model::families::DeviceFamily;
+use openecraft_parts::bodies::Body;
+
+/// A family with Schutzart (none, IP44, IP55), USB and 1 to 3 pieces, one box.
+fn family() -> (Project, Vec<String>) {
+    let mut prj = Project::default();
+    super::super::define(&mut prj, DeviceFamily { key: "t".into(), name: "T".into(), ..Default::default() }).unwrap();
+    let keys = add_named_parameter(&mut prj, "t", &NamedParameter { kind: Some(ParameterKind::AtMost), name: "Schutzart".into(), values: vec!["IP44".into(), "IP55".into()], ..Default::default() }).unwrap();
+    add_named_parameter(&mut prj, "t", &NamedParameter { kind: Some(ParameterKind::YesNo), name: "USB".into(), ..Default::default() }).unwrap();
+    drawings::set_pieces(&mut prj, "t", 1, 3).unwrap();
+    let mut b = Body::new(Shape::Box { size: [80.0, 80.0, 10.0] });
+    b.name = "frame".into();
+    super::super::set_bodies(&mut prj, "t", vec![b]).unwrap();
+    (prj, keys)
+}
+
+fn device(options: &[&str]) -> FamilyChoice {
+    FamilyChoice { family: "t".into(), variant: "1".into(), options: options.iter().map(|s| s.to_string()).collect(), ..Default::default() }
+}
+
+#[test]
+fn the_values_of_a_device_name_every_parameter() {
+    // Found in P1: a name the values do not know is its text, and a text holds.
+    let (prj, keys) = family();
+    let v = of_device(&prj, &device(&[]));
+    for k in &keys {
+        assert_eq!(v.get(k), Some(&0.0), "{k} in {v:?}");
+    }
+    assert!(!openecraft_parts::expr::holds(&keys[0], &v));
+    assert!(!openecraft_parts::expr::holds("USB", &v));
+    assert!(!openecraft_parts::expr::holds("Schutzart == IP44", &v));
+    let v = of_device(&prj, &device(&[&keys[0]]));
+    assert!(openecraft_parts::expr::holds(&keys[0], &v) && openecraft_parts::expr::holds("Schutzart == IP44", &v));
+    // The size of a body is still given by the body (not a 0 of the values).
+    assert!(!v.contains_key("width"));
+}
+
+#[test]
+fn one_way_to_read_and_write_a_property_in_every_context() {
+    let (mut prj, keys) = family();
+    let t = Target::Body(0);
+    let red = "#ff0000";
+    assert_eq!(origin(&prj, "t", &t, r::COLOR, &of_device(&prj, &device(&[]))), Origin::Own);
+    // Always: the base value itself, no rule.
+    set(&mut prj, "t", &t, r::AT, "1; 2; 3", &Context::Always).unwrap();
+    assert_eq!(base(&prj, "t", &t, r::AT).as_deref(), Some("1; 2; 3"));
+    assert!(fr::of(&prj, "t", &t).is_empty());
+    // A layer: a rule with the condition of that value; set again it is the same rule.
+    let param = params::of_family(&prj, "t").list.iter().find(|p| p.values.iter().any(|v| v.key == keys[1])).unwrap().key.clone();
+    let ip55 = Context::Layer { param, value: keys[1].clone() };
+    set(&mut prj, "t", &t, r::COLOR, red, &ip55).unwrap();
+    set(&mut prj, "t", &t, r::COLOR, red, &ip55).unwrap();
+    assert_eq!(fr::of(&prj, "t", &t).len(), 1);
+    let on = of_device(&prj, &device(&[&keys[1]]));
+    let off = of_device(&prj, &device(&[&keys[0]]));
+    assert_eq!(get(&prj, "t", &t, r::COLOR, &on).as_deref(), Some(red));
+    assert_eq!(get(&prj, "t", &t, r::COLOR, &off), base(&prj, "t", &t, r::COLOR));
+    assert_eq!(origin(&prj, "t", &t, r::COLOR, &on), Origin::Rule(0));
+    assert_eq!(origin(&prj, "t", &t, r::COLOR, &off), Origin::Own);
+    // The rule is the layer of IP55, the view says so.
+    assert_eq!(layers(&prj, "t").len(), 1);
+    assert!(only_expert(&prj, "t").is_empty());
+    // A comparison is a rule only Expert edits (B3.8).
+    set(&mut prj, "t", &t, r::RAISE, "5", &Context::When("Anzahl > 1".into())).unwrap();
+    assert_eq!(only_expert(&prj, "t").len(), 1);
+    // Reset takes the rule of the context away.
+    reset(&mut prj, "t", &t, r::COLOR, &ip55).unwrap();
+    assert_eq!(get(&prj, "t", &t, r::COLOR, &on), base(&prj, "t", &t, r::COLOR));
+    // A field no rule can be put on is refused.
+    assert!(set(&mut prj, "t", &t, r::LABEL, "x", &Context::Always).is_err());
+}
+
+#[test]
+fn an_older_layer_reads_as_a_rule() {
+    let (mut prj, keys) = family();
+    let mut list = super::super::bodies_of(&prj, "t");
+    list[0].changes.push(openecraft_parts::bodies::BodyChange { when: vec![keys[1].clone()], color: Some([255, 0, 0]), ..Default::default() });
+    super::super::set_bodies(&mut prj, "t", list).unwrap();
+    let on = of_device(&prj, &device(&[&keys[1]]));
+    assert_eq!(get(&prj, "t", &Target::Body(0), r::COLOR, &on).as_deref(), Some("#ff0000"));
+    assert_eq!(layers(&prj, "t").len(), 1);
+}
+
+#[test]
+fn a_body_of_the_base_family_is_inherited() {
+    let (mut prj, _) = family();
+    let child = super::super::new_from(&mut prj, "t", true).unwrap();
+    let v = of_device(&prj, &FamilyChoice { family: child.clone(), variant: "1".into(), ..Default::default() });
+    assert_eq!(origin(&prj, &child, &Target::Body(0), r::COLOR, &v), Origin::Inherited("T".into()));
+}

@@ -86,14 +86,18 @@ fn basic_shows_neither_repeat_nor_join_nor_groups() {
 
 #[test]
 fn the_views_have_their_kinds_of_elements_and_axes() {
-    // Part 5: in 3D bodies, in 2D drawing elements; connection, zero point and group in every
-    // view; positions with two axes in 2D, three in 3D (B2.4).
+    // Part 5: in 3D bodies, in 2D drawing elements; zero point and group in every view; the
+    // connection in the schematic and 3D, the line stub instead in the plan (B1.13); positions
+    // with two axes in 2D, three in 3D (B2.4).
     let s = Schema::builtin();
     let level = s.level("expert").unwrap();
     for v in &s.views {
-        for k in [ElementKind::Connection, ElementKind::Zero, ElementKind::Group] {
+        for k in [ElementKind::Zero, ElementKind::Group] {
             assert!(!s.shown(k, level, v).is_empty(), "{} {k:?}", v.key);
         }
+        let plan = v.key == "plan";
+        assert_eq!(s.shown(ElementKind::Connection, level, v).is_empty(), plan, "{}", v.key);
+        assert_eq!(s.shown(ElementKind::LineStub, level, v).is_empty(), !plan, "{}", v.key);
         assert_eq!(s.shown(ElementKind::Body, level, v).is_empty(), v.axes == 2, "{}", v.key);
         assert_eq!(s.shown(ElementKind::Drawn, level, v).is_empty(), v.axes == 3, "{}", v.key);
         assert_eq!(s.axes(v).len(), v.axes);

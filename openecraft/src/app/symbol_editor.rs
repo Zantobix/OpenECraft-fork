@@ -126,9 +126,14 @@ impl App {
                             // question (the layers become rules), down to view what the level
                             // below cannot edit.
                             if let (Level::Expert, Doc::Family(k)) = (se.level, &se.doc) {
-                                // Review R51.16: down from Expert the dialog of Mock R48-8.
+                                // Review R51.16: down from Expert the dialog of Mock R48-8;
+                                // R53.2 (B3.7): only when something is restricted there.
                                 se.expert.switch_list = family::expert::without_layer(prj, k);
-                                se.expert.switching = Some(*l);
+                                if se.expert.switch_list.is_empty() {
+                                    edits.push(Edit::Level(*l));
+                                } else {
+                                    se.expert.switching = Some(*l);
+                                }
                             } else {
                                 edits.push(Edit::Level(*l));
                             }

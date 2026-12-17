@@ -1,0 +1,394 @@
+//! The one way a property of an element of a family is read and written (building block B3
+//! of the unification of the family editor): a base value and rules "when condition → value"
+//! (B3.1); the rule that holds and is the most exact wins (B3.2); an edit goes to the context
+//! being edited (B3.4: always, one value of a parameter, a condition); where a value comes
+//! from is told the same way for every property (B3.9). A layer of Advanced is a view on the
+//! rules whose condition is one value of a parameter (B3.5), not a store of its own.
+//!
+//! The values of a device name every parameter (`complete`): a name the values do not know
+//! would be read as its text in a condition, and a text holds.
+
+use super::params::{self, Kind};
+use super::rules::{self as fr, Target};
+use crate::model::families::FamilyChoice;
+use crate::model::Project;
+use openecraft_parts::bodies::{Join, Shape, Values};
+use openecraft_parts::rules::{self as r, Rule};
+
+/// Where an edit goes (B3.4).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Context {
+    /// The base value: for every value of the parameters.
+    Always,
+    /// A layer: one value of a parameter (`value` is the key of a value of a choice, or yes
+    /// / no of a yes / no parameter).
+    Layer { param: String, value: String },
+    /// A rule with this condition.
+    When(String),
+}
+
+impl Context {
+    /// The condition an edit in this context writes (empty for [`Context::Always`]).
+    pub fn condition(&self, prj: &Project, key: &str) -> String {
+        match self {
+            Context::Always => String::new(),
+            Context::When(w) => w.trim().to_string(),
+            Context::Layer { param, value } => {
+                let list = params::of_family(prj, key);
+                let term = match list.get(param).map(|p| &p.kind) {
+                    Some(Kind::YesNo) if value == params::NO => format!("!{param}"),
+                    Some(Kind::YesNo) => param.clone(),
+                    _ => value.clone(),
+                };
+                let w = fr::layer_condition(prj, key, &[term]);
+                // A value the old names do not know (a number of pieces): compared by its
+                // parameter's name.
+                if w == *value && openecraft_parts::expr::parse(&w).is_ok_and(|e| matches!(e, openecraft_parts::expr::Expr::Num(_))) {
+                    let name = list.get(param).map_or(param.clone(), |p| fr::written_name(&p.name));
+                    format!("{name} == {value}")
+                } else {
+                    w
+                }
+            }
+        }
+    }
+}
+
+/// Where the value of a property comes from (B3.9).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Origin {
+    /// From the base family of this key: the element is not changed here.
+    Inherited(String),
+    /// The family's own base value.
+    Own,
+    /// Rule `i` (counted among the rules of the element on this property) holds and wins.
+    Rule(usize),
+}
+
+/// Puts into `values` every name the conditions of family `key` may read that the values do
+/// not set yet, as 0 (no, not chosen): a name a condition does not find is its text, and a
+/// text holds.
+pub fn complete(prj: &Project, key: &str, values: &mut Values) {
+    let list = params::of_family(prj, key);
+    // Not the key of a choice: a condition reads a choice by its name as the text of the
+    // value chosen, and a number under the same name would hide it.
+    for p in list.list.iter().filter(|p| p.role == params::Role::Settable) {
+        if p.kind == Kind::YesNo {
+            values.entry(p.key.clone()).or_insert(0.0);
+        }
+        if matches!(p.kind, Kind::Choice { .. }) {
+            for v in p.values.iter().filter(|v| !v.key.is_empty()) {
+                values.entry(v.key.clone()).or_insert(0.0);
+            }
+        }
+    }
+    for (k, name) in fr::names(prj, key) {
+        values.entry(k).or_insert(0.0);
+        // A yes / no parameter by its name; a value of a choice is told by its text.
+        if !name.contains('=') {
+            values.entry(name).or_insert(0.0);
+        }
+    }
+}
+
+/// The values the rules of a device of the family of `choice` see, naming every parameter.
+pub fn of_device(prj: &Project, choice: &FamilyChoice) -> Values {
+    super::body_values(prj, choice)
+}
+
+/// The rules on target `t` of family `key`: its rules and, read as rules, what an older form
+/// keeps as the condition of an element or as a change by a value (B3.1: one form).
+pub fn rules_of(prj: &Project, key: &str, t: &Target) -> Vec<Rule> {
+    let mut list = fr::of(prj, key, t);
+    list.extend(fr::from_layers(prj, key).into_iter().filter(|(x, _)| x == t).map(|(_, r)| r));
+    list
+}
+
+fn three(v: [f32; 3]) -> String {
+    format!("{}; {}; {}", v[0], v[1], v[2])
+}
+
+fn yes(b: bool) -> String {
+    if b { "ja".into() } else { "nein".into() }
+}
+
+fn read_three(v: &str) -> Option<[f32; 3]> {
+    let n: Vec<f32> = v.split(';').map(|x| x.trim().replace(',', ".").parse::<f32>()).collect::<Result<_, _>>().ok()?;
+    match n.as_slice() {
+        [x, y, z] => Some([*x, *y, *z]),
+        [x, y] => Some([*x, *y, 0.0]),
+        _ => None,
+    }
+}
+
+/// The base value of property `field` of target `t` of family `key`, as a rule writes it;
+/// `None` where the element has none (a property only rules set).
+pub fn base(prj: &Project, key: &str, t: &Target, field: &str) -> Option<String> {
+    match t {
+        Target::Body(i) => {
+            let b = super::bodies_of(prj, key).get(*i)?.clone();
+            Some(match field {
+                r::VISIBLE => yes(b.when.is_empty()),
+                r::COLOR => r::color_text(b.color),
+                r::AT => three(b.at),
+                r::SIZE => three(b.size()),
+                r::RAISE => b.raise.clone(),
+                r::REPEAT => b.repeat.clone(),
+                r::STEP => three(b.step),
+                r::JOIN => match b.join {
+                    Join::Union => "union",
+                    Join::Difference => "difference",
+                    Join::Intersection => "intersection",
+                }
+                .into(),
+                r::AXIS => match b.shape {
+                    Shape::Cylinder { axis, .. } => axis.to_string(),
+                    _ => return None,
+                },
+                _ => return None,
+            })
+        }
+        Target::Connection(i) => {
+            let c = super::connections_of(prj, key).get(*i)?.clone();
+            Some(match field {
+                r::VISIBLE => yes(c.when.is_empty()),
+                r::LABEL => c.name.clone(),
+                r::AT => three(c.at.unwrap_or_default()),
+                r::PER_PIECE => yes(c.per_piece),
+                r::STEP => three(c.step.unwrap_or_default()),
+                r::POTENTIAL => c.potential.clone(),
+                r::DIRECTION => c.direction.clone(),
+                r::VOLTAGE => c.voltage.map(|v| v.to_string()).unwrap_or_default(),
+                r::SECTION => c.section.map(|v| v.to_string()).unwrap_or_default(),
+                r::TERMINALS => c.terminals.map(|v| v.to_string()).unwrap_or_default(),
+                _ => return None,
+            })
+        }
+        Target::Group(_) | Target::Element(..) if field == r::VISIBLE => Some(yes(true)),
+        Target::Element(..) => match field {
+            r::SHIFT => Some("0; 0".into()),
+            r::SIZE => Some("1; 1".into()),
+            _ => None,
+        },
+        Target::Zero if field == r::AT => Some(three(super::zero_of(prj, key))),
+        _ => None,
+    }
+}
+
+/// The value of property `field` of target `t` of family `key` for `values`: of the rules
+/// that hold the most exact (B3.2), else the base value.
+pub fn get(prj: &Project, key: &str, t: &Target, field: &str, values: &Values) -> Option<String> {
+    let list = rules_of(prj, key, t);
+    match r::applying(&list, field, None, values) {
+        Some(x) => Some(x.value.clone()),
+        None => base(prj, key, t, field),
+    }
+}
+
+/// Where the value of property `field` of target `t` of family `key` comes from for `values`
+/// (B3.9).
+pub fn origin(prj: &Project, key: &str, t: &Target, field: &str, values: &Values) -> Origin {
+    let list = rules_of(prj, key, t);
+    if let Some(won) = r::applying(&list, field, None, values) {
+        let i = list.iter().filter(|x| x.field == field).position(|x| std::ptr::eq(x, won)).unwrap_or(0);
+        return Origin::Rule(i);
+    }
+    match inherited_from(prj, key, t) {
+        Some(from) => Origin::Inherited(from),
+        None => Origin::Own,
+    }
+}
+
+/// The family target `t` of family `key` comes from when it is not changed in `key` itself.
+fn inherited_from(prj: &Project, key: &str, t: &Target) -> Option<String> {
+    let line = super::lineage(prj, key);
+    let own = line.first()?;
+    let name = |k: &str| super::get(prj, k).map(|f| f.name.clone()).unwrap_or_else(|| k.to_string());
+    match t {
+        Target::Body(i) => {
+            if own.bodies.is_some() {
+                return None;
+            }
+            let b = super::bodies_of(prj, key).get(*i)?.clone();
+            if own.body_overrides.iter().any(|o| super::body_id(o) == super::body_id(&b)) {
+                return None;
+            }
+            line.iter().find(|f| f.bodies.is_some()).map(|f| name(&f.key))
+        }
+        Target::Connection(_) if own.connections.is_empty() => line.iter().find(|f| !f.connections.is_empty()).map(|f| name(&f.key)),
+        Target::Group(g) => super::body_groups(prj, key).into_iter().find(|(_, x)| &x.key == g).filter(|(f, _)| f.key != key).map(|(f, _)| name(&f.key)),
+        _ => None,
+    }
+}
+
+/// Writes `value` as the base value of property `field` of target `t` where the element
+/// has one; `false` where it has none (then an unconditioned rule stands for it).
+fn put_base(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str) -> Result<bool, String> {
+    match t {
+        Target::Body(i) => {
+            let mut list = super::bodies_of(prj, key);
+            let Some(b) = list.get_mut(*i) else { return Err(openecraft_i18n::tr_fmt!("There is no body {}", i + 1)) };
+            let done = match field {
+                r::COLOR => r::color(value).map(|c| b.color = c).is_some(),
+                r::AT => read_three(value).map(|v| b.at = v).is_some(),
+                r::SIZE => read_three(value).map(|v| b.set_size(v)).is_some(),
+                r::STEP => read_three(value).map(|v| b.step = v).is_some(),
+                r::RAISE => {
+                    b.raise = value.trim().to_string();
+                    true
+                }
+                r::REPEAT => {
+                    b.repeat = value.trim().to_string();
+                    true
+                }
+                r::JOIN => {
+                    b.join = match value.trim() {
+                        "difference" => Join::Difference,
+                        "intersection" => Join::Intersection,
+                        _ => Join::Union,
+                    };
+                    true
+                }
+                _ => false,
+            };
+            if done {
+                super::set_bodies(prj, key, list)?;
+            }
+            Ok(done)
+        }
+        Target::Connection(i) => {
+            let i = *i;
+            let field = field.to_string();
+            let value = value.trim().to_string();
+            let list = super::own_connections(prj, key)?;
+            let Some(c) = list.get_mut(i) else { return Err(openecraft_i18n::tr_fmt!("There is no connection {}", i + 1)) };
+            let number = || value.replace(',', ".").parse::<f32>().ok();
+            Ok(match field.as_str() {
+                r::AT => read_three(&value).map(|v| c.at = Some(v)).is_some(),
+                r::STEP => read_three(&value).map(|v| c.step = Some(v)).is_some(),
+                r::PER_PIECE => {
+                    c.per_piece = openecraft_parts::expr::truth(&value).unwrap_or(false);
+                    true
+                }
+                r::POTENTIAL => {
+                    c.potential = value;
+                    true
+                }
+                r::DIRECTION => {
+                    c.direction = value;
+                    true
+                }
+                r::VOLTAGE => {
+                    c.voltage = number();
+                    true
+                }
+                r::SECTION => {
+                    c.section = number();
+                    true
+                }
+                r::TERMINALS => {
+                    c.terminals = value.parse().ok();
+                    true
+                }
+                _ => false,
+            })
+        }
+        _ => Ok(false),
+    }
+}
+
+/// Sets property `field` of target `t` of family `key` to `value` in context `ctx` (B3.4):
+/// always the base value (or, where the element has none, the rule without condition); in
+/// a layer or under a condition the rule with that condition, made where there is none.
+pub fn set(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str, ctx: &Context) -> Result<(), String> {
+    if !fr::fields(t).contains(&field) {
+        return Err(openecraft_i18n::tr_fmt!("No rule can be put on {}", field));
+    }
+    let when = ctx.condition(prj, key);
+    if when.is_empty() && put_base(prj, key, t, field, value)? {
+        return Ok(());
+    }
+    let mut list = fr::of(prj, key, t);
+    match list.iter_mut().find(|x| x.field == field && same(&x.when, &when)) {
+        Some(x) => x.value = value.to_string(),
+        None => list.push(Rule::new(field, &when, value)),
+    }
+    fr::put(prj, key, t, list)
+}
+
+/// Takes back what context `ctx` sets on property `field` of target `t` of family `key`: the
+/// rule with its condition; always, the rule without condition.
+pub fn reset(prj: &mut Project, key: &str, t: &Target, field: &str, ctx: &Context) -> Result<(), String> {
+    let when = ctx.condition(prj, key);
+    let mut list = fr::of(prj, key, t);
+    let before = list.len();
+    list.retain(|x| !(x.field == field && same(&x.when, &when)));
+    if list.len() == before {
+        return Ok(());
+    }
+    fr::put(prj, key, t, list)
+}
+
+/// Whether two conditions are the same (spaces and case aside, as written).
+fn same(a: &str, b: &str) -> bool {
+    let norm = |s: &str| openecraft_parts::expr::parse(s.trim()).map(|e| format!("{e:?}").to_lowercase()).unwrap_or_else(|_| s.trim().to_lowercase());
+    a.trim().is_empty() && b.trim().is_empty() || norm(a) == norm(b)
+}
+
+/// The layer rule `rule` is in (B3.5): the parameter and value its condition is exactly; `None`
+/// for a rule only Expert edits (a comparison, two parameters, an expression as value).
+pub fn layer_of(prj: &Project, key: &str, rule: &Rule) -> Option<(String, String)> {
+    let terms = fr::layer_terms(prj, key, &rule.when)?;
+    let [term] = terms.as_slice() else { return None };
+    if term.contains('|') {
+        return None;
+    }
+    let list = params::of_family(prj, key);
+    if let Some(k) = term.strip_prefix('!') {
+        return list.get(k).filter(|p| p.kind == Kind::YesNo).map(|p| (p.key.clone(), params::NO.to_string()));
+    }
+    if let Some(p) = list.get(term).filter(|p| p.kind == Kind::YesNo) {
+        return Some((p.key.clone(), params::YES.to_string()));
+    }
+    list.list.iter().find(|p| matches!(p.kind, Kind::Choice { .. }) && p.values.iter().any(|v| &v.key == term)).map(|p| (p.key.clone(), term.clone()))
+}
+
+/// The layers of family `key` (B3.5): each parameter value some rule is in, once, in the
+/// order of the parameters.
+pub fn layers(prj: &Project, key: &str) -> Vec<(String, String)> {
+    let mut found: Vec<(String, String)> = Vec::new();
+    for (t, _) in fr::targets(prj, key) {
+        for rule in rules_of(prj, key, &t) {
+            if let Some(l) = layer_of(prj, key, &rule) {
+                if !found.contains(&l) {
+                    found.push(l);
+                }
+            }
+        }
+    }
+    let list = params::of_family(prj, key);
+    let rank = |(p, v): &(String, String)| {
+        let i = list.list.iter().position(|x| &x.key == p).unwrap_or(usize::MAX);
+        let j = list.get(p).and_then(|x| x.values.iter().position(|y| &y.key == v)).unwrap_or(0);
+        (i, j)
+    };
+    found.sort_by_key(rank);
+    found
+}
+
+/// The rules of family `key` that are no layer (B3.5, B3.7): shown with a lock in Advanced,
+/// named in the hint when the level goes down; empty when nothing is restricted there.
+pub fn only_expert(prj: &Project, key: &str) -> Vec<(Target, Rule)> {
+    let mut out = Vec::new();
+    for (t, _) in fr::targets(prj, key) {
+        for rule in fr::of(prj, key, &t) {
+            if !rule.when.trim().is_empty() && layer_of(prj, key, &rule).is_none() {
+                out.push((t.clone(), rule));
+            }
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests;

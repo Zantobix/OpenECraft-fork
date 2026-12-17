@@ -17,8 +17,12 @@ pub enum ElementKind {
     Body,
     /// An element of a 2D drawing: line, curve, rectangle, ellipse, text.
     Drawn,
-    /// A connection point (the same connection of the family in every drawing, by its name).
+    /// A connection point (the same connection of the family in the schematic and the 3D
+    /// model, by its name).
     Connection,
+    /// The line stub of the installation plan symbol (B1.13): where the dashed line of the
+    /// plan starts. It is no connection of the family; it refers to the connections.
+    LineStub,
     /// The zero point: where the device touches what it is mounted on.
     Zero,
     /// A named block of the structure.
@@ -26,7 +30,7 @@ pub enum ElementKind {
 }
 
 impl ElementKind {
-    pub const ALL: [ElementKind; 5] = [ElementKind::Body, ElementKind::Drawn, ElementKind::Connection, ElementKind::Zero, ElementKind::Group];
+    pub const ALL: [ElementKind; 6] = [ElementKind::Body, ElementKind::Drawn, ElementKind::Connection, ElementKind::LineStub, ElementKind::Zero, ElementKind::Group];
 
     /// The name of the kind (to translate where it is shown).
     pub fn title(self) -> &'static str {
@@ -34,6 +38,7 @@ impl ElementKind {
             ElementKind::Body => tr_const!("3D body"),
             ElementKind::Drawn => tr_const!("Drawing element"),
             ElementKind::Connection => tr_const!("Connection point"),
+            ElementKind::LineStub => tr_const!("Line stub"),
             ElementKind::Zero => tr_const!("Zero point"),
             ElementKind::Group => tr_const!("Group"),
         }
@@ -376,6 +381,13 @@ const CONNECTION: &[Prop] = &[
     Prop::new(r::TERMINALS, tr_const!("Terminals"), tr_const!("How many conductors the terminal takes"), ValueType::Integer { min: Some(1), max: None }, Section::Electrical),
 ];
 
+const LINE_STUB: &[Prop] = &[
+    Prop::new("connections", tr_const!("Connection points of the family"), tr_const!("The connections of the family the line of the plan stands for"), TEXT, Section::Identity),
+    GROUP,
+    VISIBLE,
+    POSITION.expression(EXPERT),
+];
+
 const ZERO: &[Prop] = &[POSITION.expression(EXPERT)];
 
 const GROUP_PROPS: &[Prop] = &[NAME, VISIBLE, MODE, HOW_OFTEN, STEP];
@@ -386,11 +398,14 @@ const LEVELS: &[Level] = &[
     Level { key: "expert", rank: EXPERT, title: tr_const!("Expert"), contexts: &[Context::Always, Context::Layer, Context::Rule] },
 ];
 
+// B1.13: the plan symbol has the line stub instead of connections; the place on the wall is
+// its zero point.
+const PLAN: &[ElementKind] = &[ElementKind::Drawn, ElementKind::LineStub, ElementKind::Zero, ElementKind::Group];
 const FLAT: &[ElementKind] = &[ElementKind::Drawn, ElementKind::Connection, ElementKind::Zero, ElementKind::Group];
 const SPATIAL: &[ElementKind] = &[ElementKind::Body, ElementKind::Connection, ElementKind::Zero, ElementKind::Group];
 
 const VIEWS: &[View] = &[
-    View { key: "plan", title: tr_const!("Installation plan symbol"), axes: 2, kinds: FLAT, grid: Grid::Mm },
+    View { key: "plan", title: tr_const!("Installation plan symbol"), axes: 2, kinds: PLAN, grid: Grid::Mm },
     View { key: "schematic", title: tr_const!("Schematic symbol"), axes: 2, kinds: FLAT, grid: Grid::Mm },
     View { key: "model", title: tr_const!("3D model"), axes: 3, kinds: SPATIAL, grid: Grid::Mm },
 ];
@@ -413,7 +428,7 @@ impl Default for Schema {
 impl Schema {
     /// The tables of the program.
     pub fn builtin() -> Schema {
-        let kinds = [(ElementKind::Body, BODY), (ElementKind::Drawn, DRAWN_PROPS), (ElementKind::Connection, CONNECTION), (ElementKind::Zero, ZERO), (ElementKind::Group, GROUP_PROPS)];
+        let kinds = [(ElementKind::Body, BODY), (ElementKind::Drawn, DRAWN_PROPS), (ElementKind::Connection, CONNECTION), (ElementKind::LineStub, LINE_STUB), (ElementKind::Zero, ZERO), (ElementKind::Group, GROUP_PROPS)];
         Schema { kinds: kinds.into_iter().map(|(k, p)| (k, p.to_vec())).collect(), levels: LEVELS.to_vec(), views: VIEWS.to_vec() }
     }
 
