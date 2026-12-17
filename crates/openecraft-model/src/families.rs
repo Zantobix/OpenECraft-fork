@@ -19,6 +19,8 @@ use std::sync::OnceLock;
 pub mod drawings;
 pub mod library;
 pub mod rules;
+#[cfg(test)]
+mod baseline;
 
 fn variant(key: &str, name: &str, part: &str, plan_symbol: &str) -> Variant {
     Variant { key: key.into(), name: name.into(), part: part.into(), plan_symbol: plan_symbol.into(), schematic_symbol: String::new(), values: Default::default() }

@@ -1,0 +1,1454 @@
+{
+ "families": [
+  {
+   "key": "legacy.box",
+   "name": "Legacy box",
+   "mounting": "wall",
+   "options": [
+    {
+     "key": "ip44",
+     "name": "IP44",
+     "values": {
+      "device.ip": "IP44"
+     },
+     "group": "Degree of protection"
+    },
+    {
+     "key": "ip55",
+     "name": "IP55",
+     "mark": "IP55",
+     "values": {
+      "device.ip": "IP55"
+     },
+     "group": "Degree of protection"
+    },
+    {
+     "key": "usb",
+     "name": "USB",
+     "accessory": "GEN.USB-INSERT"
+    },
+    {
+     "key": "flush",
+     "name": "Flush",
+     "group": "Mounting style"
+    },
+    {
+     "key": "surface",
+     "name": "Surface",
+     "group": "Mounting style"
+    },
+    {
+     "key": "led",
+     "name": "LED",
+     "group": "Extras"
+    },
+    {
+     "key": "label",
+     "name": "Label field",
+     "group": "Extras"
+    }
+   ],
+   "required": [
+    "Mounting style"
+   ],
+   "together": [
+    "Extras"
+   ],
+   "defaults": {
+    "Mounting style": "flush"
+   },
+   "presets": [
+    {
+     "key": "wet",
+     "name": "Wet room",
+     "options": [
+      "ip55",
+      "surface"
+     ]
+    }
+   ],
+   "count": {
+    "name": "Count",
+    "max": 3,
+    "min": 1,
+    "default": 1
+   },
+   "pattern": "LEG.BOX-{ip44?=IP44-}{ip55?=IP55-}{usb?=USB-}{variant:1=,2=2X-,3=3X-}{surface?=AP|UP}",
+   "series": [
+    {
+     "key": "a",
+     "name": "Range A",
+     "manufacturer": "Maker",
+     "pattern": "LEG.A-{variant}{surface?=-AP|-UP}"
+    }
+   ],
+   "plan": "user:legacy.box:plan",
+   "schematic": "user:legacy.box:schematic",
+   "constants": {
+    "pin": 1.0,
+    "deep": 0.0
+   },
+   "zero_at": [
+    {
+     "when": [
+      "surface"
+     ],
+     "zero": [
+      0.0,
+      0.0,
+      28.0
+     ]
+    }
+   ],
+   "groups": [
+    {
+     "key": "inner",
+     "name": "Inner",
+     "when": [
+      "!ip55"
+     ]
+    },
+    {
+     "key": "lid",
+     "name": "Lid",
+     "parent": "inner",
+     "rules": [
+      {
+       "field": "visible",
+       "when": "usb",
+       "value": "nein"
+      }
+     ]
+    }
+   ],
+   "bodies": [
+    {
+     "name": "Housing",
+     "shape": "box",
+     "size": [
+      80,
+      80,
+      26
+     ],
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "color": [
+      234,
+      236,
+      238
+     ],
+     "when": [
+      "surface"
+     ],
+     "grow": "count-1",
+     "step": [
+      71,
+      0,
+      0
+     ],
+     "changes": [
+      {
+       "when": [
+        "ip55"
+       ],
+       "color": [
+        142,
+        143,
+        144
+       ]
+      },
+      {
+       "when": [
+        "usb"
+       ],
+       "at": [
+        0,
+        0,
+        1
+       ],
+       "size": [
+        80,
+        82,
+        26
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Frame",
+     "shape": "box",
+     "size": [
+      80,
+      80,
+      2.4
+     ],
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "color": [
+      234,
+      236,
+      238
+     ],
+     "grow": "count-1",
+     "step": [
+      71,
+      0,
+      0
+     ],
+     "raise": "28*surface",
+     "group": "inner"
+    },
+    {
+     "name": "Insert",
+     "shape": "box",
+     "size": [
+      53,
+      53,
+      1
+     ],
+     "at": [
+      13,
+      13,
+      4
+     ],
+     "color": [
+      230,
+      232,
+      234
+     ],
+     "repeat": "count",
+     "step": [
+      71,
+      0,
+      0
+     ],
+     "raise": "28*surface",
+     "group": "lid"
+    },
+    {
+     "name": "Spacer",
+     "shape": "box",
+     "size": [
+      5,
+      5,
+      5
+     ],
+     "at": [
+      0,
+      0,
+      30
+     ],
+     "color": [
+      100,
+      100,
+      100
+     ],
+     "when": [
+      "led"
+     ],
+     "shift": "count",
+     "step": [
+      71,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "Stack",
+     "shape": "box",
+     "size": [
+      10,
+      10,
+      2
+     ],
+     "at": [
+      20,
+      20,
+      10
+     ],
+     "color": [
+      90,
+      90,
+      200
+     ],
+     "repeat": "count",
+     "steps": [
+      "71",
+      "0",
+      "2*usb"
+     ],
+     "group": "inner"
+    },
+    {
+     "name": "Hole",
+     "shape": "cylinder",
+     "r": 20,
+     "len": 30,
+     "axis": 2,
+     "at": [
+      40,
+      40,
+      -5
+     ],
+     "color": [
+      60,
+      62,
+      66
+     ],
+     "join": "difference",
+     "cuts": "chosen",
+     "cut_list": [
+      "Frame"
+     ],
+     "repeat": "count",
+     "step": [
+      71,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "Notch",
+     "shape": "cylinder",
+     "r": 3,
+     "len": 30,
+     "axis": 2,
+     "at": [
+      10,
+      10,
+      -5
+     ],
+     "color": [
+      60,
+      62,
+      66
+     ],
+     "join": "difference",
+     "cuts": "group",
+     "group": "inner"
+    },
+    {
+     "name": "Slot",
+     "shape": "cylinder",
+     "r": 2,
+     "len": 30,
+     "axis": 2,
+     "at": [
+      70,
+      70,
+      -5
+     ],
+     "color": [
+      60,
+      62,
+      66
+     ],
+     "join": "difference",
+     "cuts": "condition",
+     "when": [
+      "surface"
+     ]
+    },
+    {
+     "name": "Lid",
+     "shape": "box",
+     "size": [
+      50,
+      50,
+      7
+     ],
+     "at": [
+      15,
+      15,
+      8
+     ],
+     "color": [
+      224,
+      226,
+      228
+     ],
+     "when": [
+      "ip44|ip55"
+     ],
+     "uncut": true,
+     "repeat": "count",
+     "step": [
+      71,
+      0,
+      0
+     ],
+     "rules": [
+      {
+       "field": "color",
+       "when": "ip55",
+       "value": "142, 143, 144"
+      },
+      {
+       "field": "visible",
+       "when": "Schutzart=IP44",
+       "value": "ja"
+      }
+     ]
+    },
+    {
+     "name": "Pin",
+     "shape": "box",
+     "size": [
+      4,
+      4,
+      7
+     ],
+     "at": [
+      38,
+      55,
+      10
+     ],
+     "color": [
+      176,
+      140,
+      60
+     ],
+     "when": [
+      "pin"
+     ],
+     "repeat": "count",
+     "step": [
+      71,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "Floor",
+     "shape": "box",
+     "size": [
+      10,
+      10,
+      1
+     ],
+     "at": [
+      5,
+      5,
+      -1
+     ],
+     "color": [
+      10,
+      10,
+      10
+     ],
+     "when": [
+      "deep"
+     ]
+    },
+    {
+     "name": "Cap",
+     "shape": "pyramid",
+     "size": [
+      20,
+      20,
+      10
+     ],
+     "at": [
+      30,
+      30,
+      30
+     ],
+     "color": [
+      200,
+      0,
+      0
+     ],
+     "when": [
+      "label"
+     ]
+    },
+    {
+     "name": "Plate",
+     "shape": "extrusion",
+     "outline": [
+      [
+       0,
+       0
+      ],
+      [
+       20,
+       0
+      ],
+      [
+       10,
+       15
+      ]
+     ],
+     "depth": 2,
+     "at": [
+      5,
+      60,
+      30
+     ],
+     "color": [
+      0,
+      150,
+      0
+     ],
+     "when": [
+      "label"
+     ],
+     "hidden": false,
+     "id": "plate"
+    }
+   ],
+   "connections": [
+    {
+     "name": "L",
+     "at": [
+      32,
+      40,
+      -8
+     ],
+     "potential": "L",
+     "direction": "in",
+     "voltage": 230.0,
+     "section": 2.5,
+     "per_piece": true,
+     "step": [
+      71,
+      0,
+      0
+     ],
+     "step_2d": [
+      4,
+      0
+     ]
+    },
+    {
+     "name": "N",
+     "at": [
+      48,
+      40,
+      -8
+     ],
+     "potential": "N",
+     "direction": "in",
+     "section": 2.5,
+     "moved": [
+      {
+       "when": [
+        "surface"
+       ],
+       "at": [
+        48,
+        40,
+        20
+       ]
+      }
+     ]
+    },
+    {
+     "name": "PE",
+     "at": [
+      40,
+      55,
+      -8
+     ],
+     "potential": "PE",
+     "when": [
+      "pin"
+     ],
+     "terminals": 2
+    },
+    {
+     "name": "D",
+     "at": [
+      10,
+      10,
+      0
+     ],
+     "when": [
+      "usb"
+     ],
+     "rules": [
+      {
+       "field": "at",
+       "when": "surface",
+       "value": "10; 10; 28"
+      },
+      {
+       "field": "section",
+       "when": "",
+       "value": "1.5"
+      }
+     ]
+    }
+   ],
+   "zero_rules": [
+    {
+     "field": "at",
+     "when": "ip55",
+     "value": "0; 0; 2"
+    }
+   ],
+   "level": "expert"
+  },
+  {
+   "key": "legacy.socket",
+   "name": "Legacy socket",
+   "parent": "socket",
+   "variants": [
+    {
+     "key": "1",
+     "name": "single",
+     "part": "LEG.S1",
+     "values": {
+      "device.rated_current": "16 A"
+     }
+    },
+    {
+     "key": "2",
+     "name": "double",
+     "part": "LEG.S2",
+     "plan_symbol": "inst_socket"
+    }
+   ],
+   "options": [
+    {
+     "key": "usb",
+     "name": "USB",
+     "variants": [
+      "1"
+     ]
+    },
+    {
+     "key": "spd",
+     "name": "SPD",
+     "change": true,
+     "values": {
+      "device.spd": "yes"
+     }
+    },
+    {
+     "key": "surface",
+     "name": "Surface"
+    }
+   ],
+   "combinations": [
+    {
+     "variant": "2",
+     "options": [
+      "usb"
+     ],
+     "part": "LEG.S2-USB"
+    },
+    {
+     "variant": "1",
+     "options": [
+      "spd"
+     ],
+     "part": "LEG.S1-SPD"
+    }
+   ],
+   "body_overrides": [
+    {
+     "name": "Frame",
+     "shape": "box",
+     "size": [
+      80,
+      80,
+      3
+     ],
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "color": [
+      10,
+      120,
+      200
+     ]
+    }
+   ],
+   "constants": {
+    "pin": 1.0,
+    "usb": 0.0
+   },
+   "zero": [
+    0.0,
+    0.0,
+    5.0
+   ],
+   "texts": [
+    "Kitchen"
+   ],
+   "origin": "legacy"
+  },
+  {
+   "key": "legacy.bare",
+   "name": "Legacy bare",
+   "variants": [
+    {
+     "key": "a",
+     "name": "A",
+     "part": "LEG.BARE-A",
+     "schematic_symbol": "inst_socket"
+    },
+    {
+     "key": "b",
+     "name": "B",
+     "part": "LEG.BARE-B"
+    }
+   ],
+   "bodies": [],
+   "schematic": "inst_socket",
+   "values": {
+    "device.ip": "IP20"
+   }
+  }
+ ],
+ "symbols": [
+  {
+   "auto_number": false,
+   "bridges": [],
+   "default_label": "",
+   "domain": "Electrical",
+   "func": {
+    "Main": {
+     "mirror": false
+    }
+   },
+   "key": "user:legacy.box:plan",
+   "layers": [
+    {
+     "key": "ip44",
+     "name": "IP44 with hinged lid",
+     "prims": [
+      {
+       "Line": {
+        "a": {
+         "x": -2.0,
+         "y": 4.1
+        },
+        "b": {
+         "x": 2.0,
+         "y": 4.1
+        },
+        "dashed": false
+       }
+      },
+      {
+       "Text": {
+        "anchor": "Center",
+        "pos": {
+         "x": 0.0,
+         "y": 5.5
+        },
+        "size": 1.6,
+        "text": "IP44"
+       }
+      }
+     ],
+     "role": "option"
+    },
+    {
+     "key": "ip55",
+     "name": "IP55 with hinged lid",
+     "prims": [
+      {
+       "Line": {
+        "a": {
+         "x": -2.0,
+         "y": 4.1
+        },
+        "b": {
+         "x": 2.0,
+         "y": 4.1
+        },
+        "dashed": false
+       }
+      },
+      {
+       "Text": {
+        "anchor": "Center",
+        "pos": {
+         "x": 0.0,
+         "y": 5.5
+        },
+        "size": 1.6,
+        "text": "IP55"
+       }
+      }
+     ],
+     "role": "option"
+    },
+    {
+     "key": "usb",
+     "name": "USB charger",
+     "prims": [
+      {
+       "Poly": {
+        "closed": true,
+        "fill": false,
+        "pts": [
+         {
+          "x": 0.3,
+          "y": 6.9
+         },
+         {
+          "x": 4.5,
+          "y": 6.9
+         },
+         {
+          "x": 4.5,
+          "y": 8.9
+         },
+         {
+          "x": 0.3,
+          "y": 8.9
+         }
+        ]
+       }
+      },
+      {
+       "Text": {
+        "anchor": "Center",
+        "pos": {
+         "x": 2.4,
+         "y": 7.9
+        },
+        "size": 1.1,
+        "text": "USB"
+       }
+      }
+     ],
+     "role": "option"
+    },
+    {
+     "key": "spd",
+     "name": "Surge protection",
+     "prims": [
+      {
+       "Poly": {
+        "closed": true,
+        "fill": false,
+        "pts": [
+         {
+          "x": -4.5,
+          "y": 6.9
+         },
+         {
+          "x": -0.3,
+          "y": 6.9
+         },
+         {
+          "x": -0.3,
+          "y": 8.9
+         },
+         {
+          "x": -4.5,
+          "y": 8.9
+         }
+        ]
+       }
+      },
+      {
+       "Text": {
+        "anchor": "Center",
+        "pos": {
+         "x": -2.4,
+         "y": 7.9
+        },
+        "size": 1.1,
+        "text": "SPD"
+       }
+      }
+     ],
+     "role": "option"
+    },
+    {
+     "key": "flush",
+     "name": "Flush-mounted",
+     "prims": [],
+     "role": "option"
+    },
+    {
+     "key": "surface",
+     "name": "Surface-mounted",
+     "prims": [],
+     "role": "option"
+    },
+    {
+     "key": "count>1 mark",
+     "name": "count mark",
+     "prims": [
+      {
+       "Line": {
+        "a": {
+         "x": -0.9,
+         "y": 1.3
+        },
+        "b": {
+         "x": 0.9,
+         "y": 0.3
+        },
+        "dashed": false
+       }
+      },
+      {
+       "Text": {
+        "anchor": "Left",
+        "pos": {
+         "x": 1.3,
+         "y": 0.6
+        },
+        "size": 1.6,
+        "text": "{count}"
+       }
+      }
+     ],
+     "role": "option"
+    },
+    {
+     "key": "2",
+     "name": "2",
+     "role": "variant",
+     "prims": [
+      {
+       "Line": {
+        "a": {
+         "x": -2,
+         "y": 0
+        },
+        "b": {
+         "x": 2,
+         "y": 0
+        },
+        "dashed": false
+       }
+      }
+     ],
+     "repeat": {
+      "x": 4.0,
+      "y": 0.0
+     }
+    },
+    {
+     "key": "frame",
+     "name": "Frame",
+     "role": "option",
+     "prims": [
+      {
+       "Poly": {
+        "closed": true,
+        "fill": false,
+        "pts": [
+         {
+          "x": -3,
+          "y": -1
+         },
+         {
+          "x": 3,
+          "y": -1
+         },
+         {
+          "x": 3,
+          "y": 4
+         },
+         {
+          "x": -3,
+          "y": 4
+         }
+        ]
+       }
+      }
+     ],
+     "grow": {
+      "x": 4.0,
+      "y": 0.0
+     },
+     "when": [
+      "count>=2"
+     ],
+     "group": true
+    },
+    {
+     "key": "tail",
+     "name": "Tail",
+     "role": "option",
+     "prims": [
+      {
+       "Line": {
+        "a": {
+         "x": 3,
+         "y": 0
+        },
+        "b": {
+         "x": 5,
+         "y": 0
+        },
+        "dashed": false
+       }
+      }
+     ],
+     "after": {
+      "x": 4.0,
+      "y": 0.0
+     },
+     "when": [
+      "surface"
+     ]
+    },
+    {
+     "key": "hide",
+     "name": "Hide",
+     "role": "option",
+     "prims": [],
+     "hides": [
+      {
+       "layer": "",
+       "id": "e1",
+       "index": 0
+      }
+     ],
+     "changes": [
+      {
+       "element": {
+        "layer": "",
+        "id": "e2",
+        "index": 1
+       },
+       "matrix": [
+        1.0,
+        0.0,
+        0.0,
+        1.0
+       ],
+       "shift": {
+        "x": 0.5,
+        "y": 0.0
+       },
+       "fill": true
+      }
+     ],
+     "when": [
+      "ip55"
+     ]
+    },
+    {
+     "key": "lift",
+     "name": "Lift",
+     "role": "option",
+     "prims": [
+      {
+       "Text": {
+        "anchor": "Center",
+        "pos": {
+         "x": 0,
+         "y": 7
+        },
+        "size": 1.6,
+        "text": "{device.ip}"
+       }
+      }
+     ],
+     "origin": {
+      "x": 0.0,
+      "y": 2.0
+     },
+     "when": [
+      "surface"
+     ],
+     "pins": [
+      {
+       "label": "PE",
+       "pos": {
+        "x": 1.0,
+        "y": 0.0
+       },
+       "step": {
+        "x": 4.0,
+        "y": 0.0
+       }
+      }
+     ]
+    }
+   ],
+   "letter": "X",
+   "library": "Device family Legacy box",
+   "name": "Legacy box (plan)",
+   "pins": [
+    {
+     "label": "1",
+     "pos": {
+      "x": 0.0,
+      "y": 0.0
+     }
+    }
+   ],
+   "prims": [
+    {
+     "Line": {
+      "a": {
+       "x": -2.0,
+       "y": 1.5
+      },
+      "b": {
+       "x": 2.0,
+       "y": 1.5
+      },
+      "dashed": false
+     }
+    },
+    {
+     "Line": {
+      "a": {
+       "x": 0.0,
+       "y": 0.0
+      },
+      "b": {
+       "x": 0.0,
+       "y": 1.5
+      },
+      "dashed": false
+     }
+    },
+    {
+     "Curve": {
+      "closed": false,
+      "fill": false,
+      "handles": [
+       [
+        {
+         "x": -2.0,
+         "y": 1.5
+        },
+        {
+         "x": -2.0,
+         "y": 2.0102
+        }
+       ],
+       [
+        {
+         "x": -1.775,
+         "y": 2.5534
+        },
+        {
+         "x": -1.0534,
+         "y": 3.275
+        }
+       ],
+       [
+        {
+         "x": -0.5102,
+         "y": 3.5
+        },
+        {
+         "x": 0.5102,
+         "y": 3.5
+        }
+       ],
+       [
+        {
+         "x": 1.0534,
+         "y": 3.275
+        },
+        {
+         "x": 1.775,
+         "y": 2.5534
+        }
+       ],
+       [
+        {
+         "x": 2.0,
+         "y": 2.0102
+        },
+        {
+         "x": 2.0,
+         "y": 1.5
+        }
+       ]
+      ],
+      "pts": [
+       {
+        "x": -2.0,
+        "y": 1.5
+       },
+       {
+        "x": -1.4142,
+        "y": 2.9142
+       },
+       {
+        "x": 0.0,
+        "y": 3.5
+       },
+       {
+        "x": 1.4142,
+        "y": 2.9142
+       },
+       {
+        "x": 2.0,
+        "y": 1.5
+       }
+      ]
+     }
+    }
+   ],
+   "show_pin_labels": true,
+   "show_tag": true,
+   "wall_origin": true,
+   "ids": [
+    "e1",
+    "e2",
+    "e3"
+   ],
+   "rules": {
+    "names": {
+     "ip44": "Schutzart=IP44",
+     "ip55": "Schutzart=IP55",
+     "usb": "USB"
+    },
+    "list": [
+     {
+      "element": {
+       "layer": "",
+       "id": "e3",
+       "index": 2
+      },
+      "field": "visible",
+      "when": "Schutzart=IP44",
+      "value": "nein"
+     },
+     {
+      "element": {
+       "layer": "",
+       "id": "e2",
+       "index": 1
+      },
+      "field": "shift",
+      "when": "USB",
+      "value": "0; 1"
+     },
+     {
+      "element": {
+       "layer": "ip44",
+       "id": "",
+       "index": 1
+      },
+      "field": "text",
+      "when": "USB",
+      "value": "IP44 USB"
+     }
+    ]
+   }
+  },
+  {
+   "auto_number": false,
+   "bridges": [],
+   "default_label": "",
+   "domain": "Electrical",
+   "func": {
+    "Main": {
+     "mirror": false
+    }
+   },
+   "ids": [
+    "e1",
+    "e2",
+    "e3",
+    "e4"
+   ],
+   "key": "user:legacy.box:schematic",
+   "layers": [
+    {
+     "key": "ip44",
+     "name": "IP44 with hinged lid",
+     "prims": [],
+     "role": "option"
+    },
+    {
+     "key": "ip55",
+     "name": "IP55 with hinged lid",
+     "prims": [],
+     "role": "option"
+    },
+    {
+     "key": "usb",
+     "name": "USB charger",
+     "prims": [],
+     "role": "option"
+    },
+    {
+     "key": "spd",
+     "name": "Surge protection",
+     "prims": [],
+     "role": "option"
+    },
+    {
+     "key": "flush",
+     "name": "Flush-mounted",
+     "prims": [],
+     "role": "option"
+    },
+    {
+     "key": "surface",
+     "name": "Surface-mounted",
+     "prims": [],
+     "role": "option"
+    }
+   ],
+   "letter": "X",
+   "library": "Device family Legacy box",
+   "name": "Legacy box (schematic)",
+   "pins": [
+    {
+     "label": "L",
+     "pos": {
+      "x": 0.0,
+      "y": -4.0
+     }
+    },
+    {
+     "label": "N",
+     "pos": {
+      "x": 8.0,
+      "y": -4.0
+     }
+    },
+    {
+     "label": "PE",
+     "pos": {
+      "x": 16.0,
+      "y": -4.0
+     }
+    }
+   ],
+   "prims": [
+    {
+     "Line": {
+      "a": {
+       "x": 0.0,
+       "y": -4.0
+      },
+      "b": {
+       "x": 0.0,
+       "y": 0.0
+      },
+      "dashed": false
+     }
+    },
+    {
+     "Line": {
+      "a": {
+       "x": 8.0,
+       "y": -4.0
+      },
+      "b": {
+       "x": 8.0,
+       "y": 6.0
+      },
+      "dashed": false
+     }
+    },
+    {
+     "Line": {
+      "a": {
+       "x": 16.0,
+       "y": -4.0
+      },
+      "b": {
+       "x": 16.0,
+       "y": 0.0
+      },
+      "dashed": false
+     }
+    },
+    {
+     "Curve": {
+      "closed": false,
+      "fill": false,
+      "handles": [
+       [
+        {
+         "x": 0.0,
+         "y": 0.0
+        },
+        {
+         "x": 0.3921,
+         "y": 1.5959
+        }
+       ],
+       [
+        {
+         "x": 1.404,
+         "y": 3.1267
+        },
+        {
+         "x": 4.2143,
+         "y": 5.2344
+        }
+       ],
+       [
+        {
+         "x": 6.1305,
+         "y": 6.0
+        },
+        {
+         "x": 9.8695,
+         "y": 6.0
+        }
+       ],
+       [
+        {
+         "x": 11.7857,
+         "y": 5.2344
+        },
+        {
+         "x": 14.596,
+         "y": 3.1267
+        }
+       ],
+       [
+        {
+         "x": 15.6079,
+         "y": 1.5959
+        },
+        {
+         "x": 16.0,
+         "y": 0.0
+        }
+       ]
+      ],
+      "pts": [
+       {
+        "x": 0.0,
+        "y": 0.0
+       },
+       {
+        "x": 2.7187,
+        "y": 4.1128
+       },
+       {
+        "x": 8.0,
+        "y": 6.0
+       },
+       {
+        "x": 13.2813,
+        "y": 4.1128
+       },
+       {
+        "x": 16.0,
+        "y": 0.0
+       }
+      ]
+     }
+    }
+   ],
+   "show_pin_labels": true,
+   "show_tag": true
+  }
+ ]
+}

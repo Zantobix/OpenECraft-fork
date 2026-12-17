@@ -1609,3 +1609,51 @@ fn a_ratchet_list_names_its_file_and_takes_a_tab() {
     let message = panic.downcast_ref::<String>().unwrap();
     assert!(message.starts_with("graphics_fields.txt: "), "{message}");
 }
+
+/// What the ratchets S3 and S4 of the unification of the symbol editor count (concept of
+/// PR 02, part 10.2): loose widgets, fixed colours and keys of their own (S3), and branches by
+/// level, view and kind of element (S4). The building blocks (the field set, the windows built
+/// from the tables) are outside the files of the symbol editor.
+const LOOSE_PARTS: [&str; 11] = ["DragValue", "ComboBox", "TextEdit", "color_edit_button", "Color32::from_rgb", ".speed(", "ribbon_group(", "key_pressed(", "Level::", "View::", "Target::"];
+
+/// The allowed counts of [`LOOSE_PARTS`] per file of the symbol editor (`<path> <part> <count>`);
+/// they may only fall, and at the end of the unification they are none.
+const SYMBOL_EDITOR_PARTS: &str = include_str!("symbol_editor_parts.txt");
+
+/// The counts of [`LOOSE_PARTS`] in `text`, without comments and string literals, keyed `<path> <part>`.
+fn loose_parts(path: &str, text: &str) -> BTreeMap<String, usize> {
+    let code: Vec<String> = text.lines().map(code_of).collect();
+    LOOSE_PARTS.iter().map(|p| (format!("{path} {p}"), code.iter().map(|l| l.matches(p).count()).sum())).filter(|(_, n)| *n > 0).collect()
+}
+
+/// Ratchets S3 and S4: no file of the symbol editor gains a loose widget or a branch by level,
+/// view or kind of element; a count that fell is lowered in the list.
+#[test]
+fn the_symbol_editor_gains_no_loose_parts() {
+    let mut found = BTreeMap::new();
+    for p in all_rust_files().into_iter().filter(|p| !is_test_file(p) && display(p).contains("symbol_editor")) {
+        found.extend(loose_parts(&display(&p), &std::fs::read_to_string(&p).unwrap()));
+    }
+    let listed = listed_writes(SYMBOL_EDITOR_PARTS, "symbol_editor_parts.txt");
+    let mut problems = Vec::new();
+    for (site, &n) in &found {
+        match listed.get(site) {
+            Some(&l) if n == l => {}
+            Some(&l) if n < l => problems.push(format!("{site}: only {n}, {l} listed: lower the count in the list to {n}")),
+            l => problems.push(format!("{site}: {n}, {} listed: build fields, keys and colours from the building blocks (field set, tables of the windows), not in the symbol editor", l.copied().unwrap_or(0))),
+        }
+    }
+    problems.extend(listed.iter().filter(|(s, _)| !found.contains_key(*s)).map(|(s, l)| format!("{s}: none left, {l} listed: remove the line from the list")));
+    assert!(problems.is_empty(), "symbol editor ratchet (S3, S4):\n{}", problems.join("\n"));
+}
+
+#[test]
+fn the_symbol_editor_ratchet_counts_code_only() {
+    let text = "let a = egui::DragValue::new(&mut x).speed(0.1); // a DragValue\nui.label(\"ComboBox\");\nif lv == Level::Expert && view != View::Model {}\n";
+    let found = loose_parts("f.rs", text);
+    assert_eq!(found.get("f.rs DragValue"), Some(&1));
+    assert_eq!(found.get("f.rs .speed("), Some(&1));
+    assert_eq!(found.get("f.rs Level::"), Some(&1));
+    assert_eq!(found.get("f.rs View::"), Some(&1));
+    assert!(!found.contains_key("f.rs ComboBox"));
+}
