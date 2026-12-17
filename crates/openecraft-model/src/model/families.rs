@@ -15,20 +15,15 @@ pub struct DeviceFamily {
     /// Key of the base family; empty: none.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub parent: String,
-    /// The forms of the device: exactly one is chosen.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub variants: Vec<Variant>,
-    /// What a device can be fitted with: any of them, or none.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub options: Vec<FamilyOption>,
-    /// Named combinations of a variant and options (an outdoor socket outlet: surface-
-    /// mounted, with a hinged lid, IP55), offered for placing like a family of their own.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub presets: Vec<Preset>,
-    /// Parts of a variant with options that are a part of their own (a socket outlet
-    /// with a USB charger built in).
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub combinations: Vec<Combination>,
+    /// Its own parameters (building block B4): the stored form of what it is chosen by; those of
+    /// its base families come before them (`families::params`).
+    #[serde(default, skip_serializing_if = "Parameters::is_empty")]
+    pub parameters: Parameters,
+    /// The fields of the test versions before the parameter list: read once by the reader of
+    /// older forms (`families::legacy`) and written again only while not read, so that a
+    /// library handed on without being opened keeps them.
+    #[serde(flatten)]
+    pub old: OldForm,
     /// Suggested texts shown at a device of the family (what is connected to it).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub texts: Vec<String>,
@@ -53,20 +48,6 @@ pub struct DeviceFamily {
     /// chooses one (`Library::series`) and its devices get the parts of that series.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub series: Vec<ProductSeries>,
-    /// The number of the device as a parameter (the outlets of a socket outlet: one to
-    /// `max`): its variants are the numbers (keys `1`, `2`, …), each with its part;
-    /// `None`: the variants are a choice of their own.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub count: Option<Count>,
-    /// Groups of options (choices) of which one is always chosen: a device without one of
-    /// them has the first (mounted flush unless surface-mounted). The others may have
-    /// none.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub required: Vec<String>,
-    /// Groups of options that are only a folder of the layers (R31.4): their options do
-    /// not exclude each other, each is yes or no.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub together: Vec<String>,
     /// The 3D model of its devices as data (R31.2): bodies placed from the mounting
     /// reference, each with a condition on the parameters, repeated or growing with the
     /// number (`openecraft_parts::bodies`). `None`: those of the base family; an empty
@@ -84,20 +65,11 @@ pub struct DeviceFamily {
     /// symbol carry these names, the 3D model has a point for each here.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub connections: Vec<Connection>,
-    /// Values the conditions of its bodies see beside the parameters (`pin` = 1: the
-    /// earth pin of type E).
-    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
-    pub constants: std::collections::BTreeMap<String, f32>,
     /// Of the project's own version of a built-in family: the mark of the built-in
     /// family it was made from (`families::mark`); another mark than the built-in one's
     /// now means the built-in family changed since. Empty: made before marks were kept.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub origin: String,
-    /// The value a device has of a choice (a group of options, by its name) when it chose
-    /// none (R33.11): of a group always chosen the value shown as its default (else its
-    /// first), of another one a value a new device starts with (else none).
-    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
-    pub defaults: std::collections::BTreeMap<String, String>,
     /// What its devices are mounted on (R33.16, `families::Mounting`): `wall`, `ceiling`,
     /// `floor`, `ground`, `rail`, `plate`, several separated by commas where a device may be
     /// mounted on either (review R39.21: a luminaire for the wall and the ceiling, the
@@ -127,6 +99,195 @@ pub struct DeviceFamily {
     pub level: String,
     #[serde(skip)]
     pub builtin: bool,
+}
+
+/// The parameters of a family in the form of the test versions before the parameter list
+/// (B4): variants, options, a number, groups always chosen or only a folder, defaults,
+/// constants, presets and combinations. Only the reader of older forms reads it from a file;
+/// `families::params::form` gives a family's parameters in this form for the code that still
+/// works on it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct OldForm {
+    /// The forms of the device: exactly one is chosen.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub variants: Vec<Variant>,
+    /// What a device can be fitted with: any of them, or none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub options: Vec<FamilyOption>,
+    /// Named combinations of a variant and options (an outdoor socket outlet: surface-
+    /// mounted, with a hinged lid, IP55), offered for placing like a family of their own.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub presets: Vec<Preset>,
+    /// Parts of a variant with options that are a part of their own (a socket outlet
+    /// with a USB charger built in).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub combinations: Vec<Combination>,
+    /// The number of the device as a parameter (the outlets of a socket outlet: one to
+    /// `max`): its variants are the numbers (keys `1`, `2`, …), each with its part;
+    /// `None`: the variants are a choice of their own.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub count: Option<Count>,
+    /// Groups of options (choices) of which one is always chosen: a device without one of
+    /// them has the first (mounted flush unless surface-mounted). The others may have
+    /// none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub required: Vec<String>,
+    /// Groups of options that are only a folder of the layers (R31.4): their options do
+    /// not exclude each other, each is yes or no.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub together: Vec<String>,
+    /// Values the conditions of its bodies see beside the parameters (`pin` = 1: the
+    /// earth pin of type E).
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub constants: std::collections::BTreeMap<String, f32>,
+    /// The value a device has of a choice (a group of options, by its name) when it chose
+    /// none (R33.11): of a group always chosen the value shown as its default (else its
+    /// first), of another one a value a new device starts with (else none).
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub defaults: std::collections::BTreeMap<String, String>,
+}
+
+impl OldForm {
+    pub fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+/// The kind of a parameter (B4.1, B4.2).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Kind {
+    /// One of its values: exactly one (one value is the default and cannot be taken away) or
+    /// at most one (none or one).
+    Choice { exactly_one: bool },
+    /// Yes or no.
+    YesNo,
+    /// A whole number from `min` to `max` (the number of pieces, B4.4). Stored: 0 is the
+    /// smallest 1, a largest 0 as many as the numbers with values of their own.
+    Count { min: u32, max: u32 },
+    /// A number (a computed size, a fixed number of the family).
+    #[default]
+    Number,
+}
+
+/// Who gives a parameter its value (B4.6, B4.5).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Role {
+    /// Chosen at the device.
+    #[default]
+    Settable,
+    /// Set by the family (shown with a lock; a derived family sets it anew).
+    Fixed,
+    /// Computed from the drawing (`piece`, `width`, `height`, `depth`).
+    Computed,
+}
+
+/// What a value brings with it (B4.8).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Brings {
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub part: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub accessory: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub mark: String,
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub properties: std::collections::BTreeMap<String, String>,
+    /// Symbol on installation plans; empty: that of the part (or the family's drawing).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub plan_symbol: String,
+    /// Symbol in the schematic; empty: that of the part (or the family's drawing).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub schematic_symbol: String,
+    /// Its layer replaces the one of the variant instead of adding to it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub replaces: bool,
+}
+
+/// A value of a choice.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Value {
+    pub key: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub name: String,
+    #[serde(skip_serializing_if = "is_default")]
+    pub brings: Brings,
+    /// The condition under which it can be chosen (an expression of the other parameters;
+    /// empty: always).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub available_for: String,
+}
+
+fn is_default<T: Default + PartialEq>(v: &T) -> bool {
+    *v == T::default()
+}
+
+/// A parameter of a family.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Parameter {
+    pub key: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name: String,
+    #[serde(flatten)]
+    pub kind: Kind,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub role: Role,
+    /// The values of a choice (of a number: the numbers with values of their own); a yes /
+    /// no has the value it brings as its one value (key `yes`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub values: Vec<Value>,
+    /// The value of a device that chose nothing (a key of a value, `yes` / `no`, a number;
+    /// empty: none).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub default: String,
+    /// What every value brings (of a number: the part with `{count}`, the symbols).
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub brings: Brings,
+    /// The folder of a yes / no (a group of options that do not exclude each other), with
+    /// its key.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub group: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub group_key: String,
+}
+
+/// A combination of values with its part (B4.9).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ValueSet {
+    pub values: std::collections::BTreeMap<String, String>,
+    pub part: String,
+}
+
+/// A named set of values (B4.10).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ParameterPreset {
+    pub key: String,
+    pub name: String,
+    pub values: std::collections::BTreeMap<String, String>,
+}
+
+/// The parameters of a family with its value sets and presets.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Parameters {
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub list: Vec<Parameter>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub sets: Vec<ValueSet>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub presets: Vec<ParameterPreset>,
+}
+
+impl Parameters {
+    pub fn is_empty(&self) -> bool {
+        self.list.is_empty() && self.sets.is_empty() && self.presets.is_empty()
+    }
 }
 
 /// A connection of the devices of a family (reviews R39.1, R39.20): its name, as the

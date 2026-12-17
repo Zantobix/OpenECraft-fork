@@ -58,7 +58,7 @@ fn a_new_family_gets_a_number_a_choice_of_each_kind_and_a_yes_no() {
     let exactly = &groups[kinds_of.iter().position(|x| *x == families::ChoiceKind::Exactly).unwrap()];
     assert!(!families::default_of(&prj, &k, exactly).is_empty());
     // Numbers are made, none is stored.
-    assert!(families::get(&prj, &k).unwrap().variants.is_empty());
+    assert!(families::get(&prj, &k).unwrap().older_form().variants.is_empty());
     assert!(families::placeable(&prj, &k));
 }
 
@@ -781,7 +781,7 @@ fn the_zero_point_tool_sets_the_zero_point_of_the_value_edited() {
 fn a_family_lists_what_it_does_differently_from_its_base_and_takes_each_back() {
     // Concept v2 5, Mock 19: the overview names each thing of its own with an arrow back.
     let mut prj = Project::default();
-    let f = DeviceFamily { key: "my.socket".into(), name: "My socket".into(), parent: "socket.schuko".into(), constants: [("pin".to_string(), 1.0)].into_iter().collect(), zero: [0.0, 0.0, 5.0], ..Default::default() };
+    let f = DeviceFamily { key: "my.socket".into(), name: "My socket".into(), parent: "socket.schuko".into(), zero: [0.0, 0.0, 5.0], old: OldForm { constants: [("pin".to_string(), 1.0)].into_iter().collect(), ..Default::default() }, ..Default::default() };
     families::define(&mut prj, f).unwrap();
     let own = differences(&prj, "my.socket");
     assert!(own.iter().any(|(_, o)| *o == Own::Constant("pin".into())), "{own:?}");
@@ -1098,14 +1098,14 @@ fn the_menus_of_a_parameter_set_its_kind_and_its_default() {
         Member { key: "b".into(), group: "G".into(), ..Default::default() },
     ];
     let one = with_kind(&f, &os, "G", Exactly, "");
-    assert!(one.required.contains(&"G".to_string()));
-    assert_eq!(one.defaults.get("G").map(String::as_str), Some("a"), "exactly one takes its first value");
+    assert!(one.older_form().required.contains(&"G".to_string()));
+    assert_eq!(one.older_form().defaults.get("G").map(String::as_str), Some("a"), "exactly one takes its first value");
     let b = with_kind(&one, &os, "G", Exactly, "b");
-    assert_eq!(b.defaults.get("G").map(String::as_str), Some("b"));
+    assert_eq!(b.older_form().defaults.get("G").map(String::as_str), Some("b"));
     let free = with_kind(&b, &os, "G", Together, "b");
-    assert!(free.together.contains(&"G".to_string()) && free.required.is_empty() && free.defaults.is_empty());
+    assert!(free.older_form().together.contains(&"G".to_string()) && free.older_form().required.is_empty() && free.older_form().defaults.is_empty());
     let at_most = with_kind(&free, &os, "G", AtMost, "");
-    assert!(at_most.together.is_empty() && at_most.defaults.is_empty());
+    assert!(at_most.older_form().together.is_empty() && at_most.older_form().defaults.is_empty());
 }
 
 #[test]

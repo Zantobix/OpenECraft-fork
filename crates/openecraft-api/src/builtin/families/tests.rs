@@ -23,7 +23,7 @@ fn a_family_is_made_from_nothing_step_by_step_as_in_the_editor() {
     let f = run(&mut s, "device_family", json!({ "family": "user.socket_mcp" })).unwrap();
     assert!(f.to_string().contains("Mounting type"), "{f}");
     let prj = s.project().unwrap();
-    assert_eq!(families::get(prj, "user.socket_mcp").unwrap().defaults.get("Mounting type").map(String::as_str), Some("flush"));
+    assert_eq!(families::get(prj, "user.socket_mcp").unwrap().older_form().defaults.get("Mounting type").map(String::as_str), Some("flush"));
     // Drawings: common graphics with connection points, a layer per piece.
     let d = run(&mut s, "draw_family", json!({ "family": "user.socket_mcp", "drawing": "schematic", "add": { "prims": [{ "Circle": { "c": { "x": 0.0, "y": 0.0 }, "r": 3.0, "fill": false } }], "pins": [{ "pos": { "x": -4.0, "y": 0.0 }, "label": "L" }] } })).unwrap();
     assert_eq!(d["prims"].as_array().map(Vec::len), Some(1), "{d}");
@@ -231,8 +231,8 @@ fn values_are_kept_as_a_preset_and_a_preset_of_the_same_name_replaced() {
     assert_eq!(p["preset"], "outside");
     run(&mut s, "set_family_preset", json!({ "family": "user.socket", "name": "Outside", "values": "ip44" })).unwrap();
     let f = families::get(s.project().unwrap(), "user.socket").unwrap();
-    assert_eq!(f.presets.len(), 1);
-    assert_eq!(f.presets[0].options, vec!["ip44".to_string()]);
+    assert_eq!(f.older_form().presets.len(), 1);
+    assert_eq!(f.older_form().presets[0].options, vec!["ip44".to_string()]);
     assert!(run(&mut s, "set_family_preset", json!({ "family": "user.socket", "name": "Wrong", "values": "ip99" })).is_err());
     assert!(run(&mut s, "set_family_preset", json!({ "family": "user.socket", "name": " " })).is_err());
 }

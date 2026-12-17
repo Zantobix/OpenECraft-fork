@@ -32,8 +32,10 @@ use openecraft_parts::rules::Rule;
 
 /// The format of the families now: 1 the forms up to the unification, 2 with the
 /// number written `count` everywhere and what is cut decided by the order of the bodies,
-/// 3 with the key of the parameter of each group of options and of each body kept.
-pub const FORMAT: u32 = 3;
+/// 3 with the key of the parameter of each group of options and of each body kept, 4 with
+/// the parameters as one list (B4) instead of variants, options, number, groups, defaults,
+/// constants, presets and combinations.
+pub const FORMAT: u32 = 4;
 
 /// Whether body `b` is cut by an older setting of its own or of another body.
 fn cut_by_setting(b: &Body) -> bool {
@@ -158,9 +160,9 @@ fn cuts_to_order(prj: &mut Project, i: usize) -> bool {
 fn count_names(prj: &Project, f: &DeviceFamily) -> Vec<String> {
     let mut out: Vec<String> = expr::COUNT_WORDS.iter().filter(|w| **w != "count").map(|w| w.to_string()).collect();
     let mut names: Vec<String> = vec!["Number of pieces".into()];
-    names.extend(f.count.iter().map(|c| c.name.clone()));
+    names.extend(super::params::form(f).count.map(|c| c.name));
     if !f.parent.is_empty() {
-        names.extend(super::lineage(prj, &f.parent).into_iter().filter_map(|x| x.count.as_ref().map(|c| c.name.clone())));
+        names.extend(super::lineage(prj, &f.parent).into_iter().filter_map(|x| super::params::form(x).count.map(|c| c.name)));
     }
     for n in names.into_iter().filter(|n| !n.trim().is_empty()) {
         out.push(n.to_lowercase());
@@ -195,7 +197,8 @@ fn terms(list: &mut [String], names: &[String]) {
 /// builds on. True when something changed.
 pub fn upgrade_family(prj: &Project, f: &mut DeviceFamily) -> bool {
     let before = f.clone();
-    // B4.7: every group of options keeps the key of its parameter from now on.
+    // B4.7: every group of options keeps the key of its parameter from now on; B4: the
+    // parameters are stored as one list from now on (both by `keep_parameter_keys`).
     let inherited = super::inherited_parameter_keys(prj, f);
     super::keep_parameter_keys(f, &inherited);
     // B7: every body keeps a key of its own; overrides by name are resolved once.

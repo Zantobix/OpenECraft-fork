@@ -77,6 +77,12 @@ pub fn own<'a>(prj: &'a mut Project, key: &str) -> Result<&'a mut DeviceFamily, 
     prj.property_db.families.iter_mut().find(|f| f.key == key).ok_or_else(|| tr_fmt!("Unknown device family {}", key))
 }
 
+/// The parameters of the project's own version of family `key` in the form of variants and
+/// options, stored as the list again when dropped ([`own`], [`super::params::FormMut`]).
+pub fn own_form<'a>(prj: &'a mut Project, key: &str) -> Result<super::params::FormMut<'a>, String> {
+    own(prj, key).map(super::params::FormMut::new)
+}
+
 /// The drawing `which` of family `key` as it is or, when it has none of its own yet, as
 /// [`ensure`] would make it: the layers of its variants start as the symbols they have now
 /// (`current` gives the one of a variant), the connection points are those of the first
@@ -550,13 +556,13 @@ fn free_key(prj: &Project, key: &str, option: bool) -> String {
 pub fn add_variant(prj: &mut Project, key: &str, name: &str) -> Result<String, String> {
     // Of a family with a number: one number more (R33.2).
     if let Some((_, max, _)) = super::count_range(prj, key) {
-        let f = own(prj, key)?;
+        let mut f = own_form(prj, key)?;
         let c = f.count.get_or_insert_with(Default::default);
         c.max = max + 1;
         return Ok((max + 1).to_string());
     }
     let k = free_key(prj, key, false);
-    own(prj, key)?.variants.push(Variant { key: k.clone(), name: name.into(), ..Default::default() });
+    own_form(prj, key)?.variants.push(Variant { key: k.clone(), name: name.into(), ..Default::default() });
     sync(prj, key)?;
     Ok(k)
 }
@@ -564,7 +570,7 @@ pub fn add_variant(prj: &mut Project, key: &str, name: &str) -> Result<String, S
 /// Adds an option named `name` to family `key`; gives its key.
 pub fn add_option(prj: &mut Project, key: &str, name: &str) -> Result<String, String> {
     let k = free_key(prj, key, true);
-    own(prj, key)?.options.push(FamilyOption { key: k.clone(), name: name.into(), ..Default::default() });
+    own_form(prj, key)?.options.push(FamilyOption { key: k.clone(), name: name.into(), ..Default::default() });
     sync(prj, key)?;
     Ok(k)
 }
@@ -613,7 +619,7 @@ pub fn set_pieces(prj: &mut Project, key: &str, min: u32, max: u32) -> Result<()
         add_parameter(prj, key, ParameterKind::Count)?;
     }
     let c = super::count_def(prj, key).map(|(_, c)| c.clone()).ok_or_else(|| tr("The family has no number").to_string())?;
-    let f = own(prj, key)?;
+    let mut f = own_form(prj, key)?;
     let mut c = f.count.clone().unwrap_or(c);
     c.min = if min == 1 { 0 } else { min };
     c.max = max;
@@ -621,6 +627,7 @@ pub fn set_pieces(prj: &mut Project, key: &str, min: u32, max: u32) -> Result<()
         c.default = c.default.clamp(min, max);
     }
     f.count = Some(c);
+    drop(f);
     sync(prj, key)
 }
 
@@ -639,12 +646,13 @@ pub fn add_parameter(prj: &mut Project, key: &str, kind: ParameterKind) -> Resul
             return Err(tr("A family with variants of its own cannot have a number: delete its variants first").into());
         }
         let max = numbers.iter().copied().max().unwrap_or(0).max(4);
-        let f = own(prj, key)?;
+        let mut f = own_form(prj, key)?;
         // No name: shown as "Number of pieces" in the language of whoever looks (a name
         // stored here kept the language of the one who made it, e.g. an MCP server).
         f.count = Some(crate::model::families::Count { max, ..Default::default() });
         // Made from the number from now on; one with a part of its own stays.
         f.variants.retain(|v| !v.part.is_empty());
+        drop(f);
         sync(prj, key)?;
         return Ok(None);
     }
@@ -659,12 +667,13 @@ pub fn add_parameter(prj: &mut Project, key: &str, kind: ParameterKind) -> Resul
     for i in 1..=n {
         keys.push(add_option(prj, key, &tr_fmt!("Value {}", i))?);
     }
-    let f = own(prj, key)?;
+    let mut f = own_form(prj, key)?;
     f.options.iter_mut().filter(|o| keys.contains(&o.key)).for_each(|o| o.group.clone_from(&group));
     if kind == ParameterKind::Exactly {
         f.required.push(group.clone());
         f.defaults.insert(group, keys[0].clone());
     }
+    drop(f);
     sync(prj, key)?;
     Ok(keys.into_iter().next())
 }
@@ -696,7 +705,7 @@ pub fn add_named_parameter(prj: &mut Project, key: &str, p: &NamedParameter) -> 
     let mut keys: Vec<String> = Vec::new();
     match (kind, first) {
         (ParameterKind::Count, _) => {
-            let f = own(prj, key)?;
+            let mut f = own_form(prj, key)?;
             if let Some(c) = f.count.as_mut() {
                 c.name.clone_from(&name);
                 if let Some(n) = p.min {
@@ -712,7 +721,7 @@ pub fn add_named_parameter(prj: &mut Project, key: &str, p: &NamedParameter) -> 
         }
         (ParameterKind::YesNo, Some(o)) => {
             if !name.is_empty() {
-                own(prj, key)?.options.iter_mut().filter(|x| x.key == o).for_each(|x| x.name.clone_from(&name));
+                own_form(prj, key)?.options.iter_mut().filter(|x| x.key == o).for_each(|x| x.name.clone_from(&name));
             }
             keys.push(match wanted.first() {
                 Some(k) => rename_option(prj, key, &o, k).map(|()| k.clone())?,
@@ -727,7 +736,7 @@ pub fn add_named_parameter(prj: &mut Project, key: &str, p: &NamedParameter) -> 
             for (i, n) in names.iter().enumerate() {
                 let k = match made.get(i) {
                     Some(k) => {
-                        own(prj, key)?.options.iter_mut().filter(|x| &x.key == k).for_each(|x| x.name.clone_from(n));
+                        own_form(prj, key)?.options.iter_mut().filter(|x| &x.key == k).for_each(|x| x.name.clone_from(n));
                         k.clone()
                     }
                     None => add_value(prj, key, &name, n)?,
@@ -744,7 +753,7 @@ pub fn add_named_parameter(prj: &mut Project, key: &str, p: &NamedParameter) -> 
             if names.is_empty() {
                 keys = made.into_iter().take(1).collect();
             }
-            let f = own(prj, key)?;
+            let mut f = own_form(prj, key)?;
             if let (Some(d), Some(k)) = (f.defaults.get_mut(&name), keys.get(p.default_value).or(keys.first())) {
                 d.clone_from(k);
             }
@@ -759,7 +768,7 @@ pub fn add_named_parameter(prj: &mut Project, key: &str, p: &NamedParameter) -> 
 /// folder of the pane Parameters); gives its key.
 pub fn add_value(prj: &mut Project, key: &str, group: &str, name: &str) -> Result<String, String> {
     let o = add_option(prj, key, name)?;
-    own(prj, key)?.options.iter_mut().filter(|x| x.key == o).for_each(|x| x.group = group.to_string());
+    own_form(prj, key)?.options.iter_mut().filter(|x| x.key == o).for_each(|x| x.group = group.to_string());
     sync(prj, key)?;
     Ok(o)
 }
@@ -773,7 +782,7 @@ pub fn remove_group(prj: &mut Project, key: &str, group: &str) -> Result<(), Str
     for o in keys {
         remove_option(prj, key, &o)?;
     }
-    let f = own(prj, key)?;
+    let mut f = own_form(prj, key)?;
     f.required.retain(|g| g != group);
     f.together.retain(|g| g != group);
     f.defaults.remove(group);
@@ -788,7 +797,7 @@ pub fn rename_group(prj: &mut Project, key: &str, old: &str, new: &str) -> Resul
         return Err(tr_fmt!("A parameter named {} is there already", new));
     }
     let inherited: Vec<FamilyOption> = options(prj, key).into_iter().filter(|(of, o)| of.key != key && o.group == old).map(|(_, o)| o.clone()).collect();
-    let f = own(prj, key)?;
+    let mut f = own_form(prj, key)?;
     for o in inherited {
         if !f.options.iter().any(|x| x.key == o.key) {
             f.options.push(o);
@@ -799,7 +808,8 @@ pub fn rename_group(prj: &mut Project, key: &str, old: &str, new: &str) -> Resul
         o.parameter = super::parameter_key(o);
         o.group.clone_from(&new);
     });
-    for g in f.required.iter_mut().chain(f.together.iter_mut()) {
+    let o = &mut *f;
+    for g in o.required.iter_mut().chain(o.together.iter_mut()) {
         if g == old {
             g.clone_from(&new);
         }
@@ -807,13 +817,14 @@ pub fn rename_group(prj: &mut Project, key: &str, old: &str, new: &str) -> Resul
     if let Some(d) = f.defaults.remove(old) {
         f.defaults.insert(new, d);
     }
+    drop(f);
     sync(prj, key)
 }
 
 /// Removes variant `v` of family `key` with its layers; the variants drawn over it are
 /// drawn over what it was drawn over, the combinations with it go.
 pub fn remove_variant(prj: &mut Project, key: &str, v: &str) -> Result<(), String> {
-    let f = own(prj, key)?;
+    let mut f = own_form(prj, key)?;
     let n = f.variants.len();
     f.variants.retain(|x| x.key != v);
     if n == f.variants.len() {
@@ -823,6 +834,7 @@ pub fn remove_variant(prj: &mut Project, key: &str, v: &str) -> Result<(), Strin
     for o in &mut f.options {
         o.variants.retain(|x| x != v);
     }
+    drop(f);
     for sym in Drawing::ALL.map(|w| own_drawing(prj, key, w)) {
         if let Some(u) = prj.symbols.iter_mut().find(|u| !sym.is_empty() && u.key == sym) {
             if let Some(i) = u.layers.iter().position(|l| l.role == LayerRole::Variant && l.key == v) {
@@ -835,32 +847,34 @@ pub fn remove_variant(prj: &mut Project, key: &str, v: &str) -> Result<(), Strin
 
 /// Removes option `o` of family `key` with its layers and the combinations with it.
 pub fn remove_option(prj: &mut Project, key: &str, o: &str) -> Result<(), String> {
-    let f = own(prj, key)?;
+    let mut f = own_form(prj, key)?;
     let n = f.options.len();
     f.options.retain(|x| x.key != o);
     if n == f.options.len() {
         return Err(tr_fmt!("Device family {} has no option {}", key, o));
     }
     f.combinations.retain(|c| !c.options.iter().any(|x| x == o));
+    drop(f);
     sync(prj, key)
 }
 
 /// Moves variant `v` of family `key` one place up (towards the end of the list: drawn
 /// later) or down.
 pub fn move_variant(prj: &mut Project, key: &str, v: &str, up: bool) -> Result<(), String> {
-    let f = own(prj, key)?;
+    let mut f = own_form(prj, key)?;
     let i = f.variants.iter().position(|x| x.key == v).ok_or_else(|| tr_fmt!("Device family {} has no variant {}", key, v))?;
     let j = if up { i + 1 } else { i.wrapping_sub(1) };
     if j < f.variants.len() {
         f.variants.swap(i, j);
     }
+    drop(f);
     sync(prj, key)
 }
 
 /// Moves option `o` of family `key` one place up (later: drawn over the others, and
 /// winning where two options change the same property of an element) or down.
 pub fn move_option(prj: &mut Project, key: &str, o: &str, up: bool) -> Result<(), String> {
-    let f = own(prj, key)?;
+    let mut f = own_form(prj, key)?;
     let i = f.options.iter().position(|x| x.key == o).ok_or_else(|| tr_fmt!("Device family {} has no option {}", key, o))?;
     // Only inside its parameter (review R35.2): the next value of the same one above or
     // below; at the end of the parameter nothing moves.
@@ -870,17 +884,19 @@ pub fn move_option(prj: &mut Project, key: &str, o: &str, up: bool) -> Result<()
     if let Some(j) = j {
         f.options.swap(i, j);
     }
+    drop(f);
     sync(prj, key)
 }
 
 
 /// Moves option `o` of family `key` to place `to` of its list (dragged onto another).
 pub fn move_option_to(prj: &mut Project, key: &str, o: &str, to: usize) -> Result<(), String> {
-    let f = own(prj, key)?;
+    let mut f = own_form(prj, key)?;
     let i = f.options.iter().position(|x| x.key == o).ok_or_else(|| tr_fmt!("Device family {} has no option {}", key, o))?;
     let x = f.options.remove(i);
     let to = to.min(f.options.len());
     f.options.insert(to, x);
+    drop(f);
     sync(prj, key)
 }
 
@@ -906,13 +922,14 @@ pub fn parameter_blocks(groups: &[&str]) -> Vec<Vec<usize>> {
 /// The own options of family `key` reordered by `change` of their parameters
 /// ([`parameter_blocks`]); option `o` names the parameter moved.
 fn reorder_parameters(prj: &mut Project, key: &str, o: &str, change: impl FnOnce(&mut Vec<Vec<usize>>, usize)) -> Result<(), String> {
-    let f = own(prj, key)?;
+    let mut f = own_form(prj, key)?;
     let groups: Vec<&str> = f.options.iter().map(|x| x.group.as_str()).collect();
     let mut blocks = parameter_blocks(&groups);
     let at = blocks.iter().position(|b| b.iter().any(|i| f.options[*i].key == o)).ok_or_else(|| tr_fmt!("Device family {} has no option {}", key, o))?;
     change(&mut blocks, at);
     let options = std::mem::take(&mut f.options);
     f.options = blocks.into_iter().flatten().map(|i| options[i].clone()).collect();
+    drop(f);
     sync(prj, key)
 }
 
@@ -930,9 +947,10 @@ pub fn move_parameter(prj: &mut Project, key: &str, o: &str, up: bool) -> Result
 /// Moves the parameter of option `o` of family `key` with all its values to the place of
 /// the parameter of option `target` (dragged onto it, review R36.1).
 pub fn move_parameter_to(prj: &mut Project, key: &str, o: &str, target: &str) -> Result<(), String> {
-    let f = own(prj, key)?;
+    let f = own_form(prj, key)?;
     let groups: Vec<&str> = f.options.iter().map(|x| x.group.as_str()).collect();
     let to = parameter_blocks(&groups).iter().position(|b| b.iter().any(|i| f.options[*i].key == target)).ok_or_else(|| tr_fmt!("Device family {} has no option {}", key, target))?;
+    drop(f);
     reorder_parameters(prj, key, o, |blocks, at| {
         let b = blocks.remove(at);
         blocks.insert(to.min(blocks.len()), b);
@@ -941,11 +959,12 @@ pub fn move_parameter_to(prj: &mut Project, key: &str, o: &str, target: &str) ->
 
 /// Moves variant `v` of family `key` to place `to` of its list (dragged onto another).
 pub fn move_variant_to(prj: &mut Project, key: &str, v: &str, to: usize) -> Result<(), String> {
-    let f = own(prj, key)?;
+    let mut f = own_form(prj, key)?;
     let i = f.variants.iter().position(|x| x.key == v).ok_or_else(|| tr_fmt!("Device family {} has no variant {}", key, v))?;
     let x = f.variants.remove(i);
     let to = to.min(f.variants.len());
     f.variants.insert(to, x);
+    drop(f);
     sync(prj, key)
 }
 
@@ -956,7 +975,7 @@ pub fn rename_variant(prj: &mut Project, key: &str, old: &str, new: &str) -> Res
     if new.is_empty() || variants(prj, key).iter().any(|(_, v)| v.key == new) {
         return Err(tr_fmt!("Variant {} exists already", new));
     }
-    let f = own(prj, key)?;
+    let mut f = own_form(prj, key)?;
     let v = f.variants.iter_mut().find(|x| x.key == old).ok_or_else(|| tr_fmt!("Device family {} has no variant {}", key, old))?;
     v.key = new.into();
     for c in f.combinations.iter_mut().filter(|c| c.variant == old) {
@@ -967,6 +986,7 @@ pub fn rename_variant(prj: &mut Project, key: &str, old: &str, new: &str) -> Res
             *x = new.into();
         }
     }
+    drop(f);
     for sym in Drawing::ALL.map(|w| own_drawing(prj, key, w)) {
         if let Some(u) = prj.symbols.iter_mut().find(|u| !sym.is_empty() && u.key == sym) {
             crate::symbols::layers::rename_variant(&mut u.layers, old, new);
@@ -981,7 +1001,7 @@ pub fn rename_option(prj: &mut Project, key: &str, old: &str, new: &str) -> Resu
     if new.is_empty() || options(prj, key).iter().any(|(_, o)| o.key == new) {
         return Err(tr_fmt!("Option {} exists already", new));
     }
-    let f = own(prj, key)?;
+    let mut f = own_form(prj, key)?;
     let o = f.options.iter_mut().find(|x| x.key == old).ok_or_else(|| tr_fmt!("Device family {} has no option {}", key, old))?;
     o.key = new.into();
     for c in &mut f.combinations {
@@ -1000,15 +1020,16 @@ pub fn rename_option(prj: &mut Project, key: &str, old: &str, new: &str) -> Resu
         *d = new.into();
     }
     let w = |t: &mut String| *t = rename_word(t, old, new);
-    for b in f.bodies.iter_mut().flatten() {
+    for b in f.family().bodies.iter_mut().flatten() {
         b.when.iter_mut().for_each(w);
         b.changes.iter_mut().flat_map(|c| c.when.iter_mut()).for_each(w);
         [&mut b.repeat, &mut b.shift, &mut b.grow, &mut b.raise].into_iter().for_each(w);
         b.steps.iter_mut().for_each(w);
     }
-    for c in &mut f.connections {
+    for c in &mut f.family().connections {
         c.when.iter_mut().for_each(w);
     }
+    drop(f);
     for sym in Drawing::ALL.map(|w| own_drawing(prj, key, w)) {
         if let Some(u) = prj.symbols.iter_mut().find(|u| !sym.is_empty() && u.key == sym) {
             for l in u.layers.iter_mut().filter(|l| l.role == LayerRole::Option && l.key == old) {

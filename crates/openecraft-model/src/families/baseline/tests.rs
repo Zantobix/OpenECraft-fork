@@ -29,7 +29,12 @@ fn built_in_families_are_data_with_their_texts_in_the_catalog() {
     let file = include_str!("../../symlib/builtin_families.json");
     let list = super::super::builtin();
     assert!(!list.is_empty() && list.iter().all(|f| f.builtin));
-    assert_eq!(serde_json::to_string_pretty(list).unwrap() + "\n", file, "write the file again from the families");
+    let now = serde_json::to_string_pretty(list).unwrap() + "\n";
+    if std::env::var("OEC_BASELINE_WRITE").is_ok_and(|v| v == "1") {
+        std::fs::write(concat!(env!("CARGO_MANIFEST_DIR"), "/src/symlib/builtin_families.json"), &now).unwrap();
+        return;
+    }
+    assert_eq!(now, file, "write the file again from the families");
     let known: std::collections::BTreeSet<&str> = openecraft_i18n::catalog_entries().into_iter().map(|e| e[0]).collect();
     // Numbers with their units ("16 A", "400 V 3N") are not translated.
     let words = |t: &str| t.chars().any(|c| c.is_lowercase());

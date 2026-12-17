@@ -2,6 +2,16 @@
   {
     "key": "socket",
     "name": "Socket outlet",
+    "parameters": {
+      "list": [
+        {
+          "key": "pin",
+          "kind": "number",
+          "role": "fixed",
+          "default": "0"
+        }
+      ]
+    },
     "texts": [
       "Fridge",
       "Freezer",
@@ -779,66 +789,100 @@
         "section": 2.5
       }
     ],
-    "constants": {
-      "pin": 0.0
-    },
     "mounting": "wall"
   },
   {
     "key": "socket.schuko",
     "name": "Socket outlet type F",
     "parent": "socket",
-    "options": [
-      {
-        "key": "ip44",
-        "name": "IP44 with hinged lid",
-        "values": {
-          "device.ip": "IP44"
+    "parameters": {
+      "list": [
+        {
+          "key": "count",
+          "name": "Count",
+          "kind": "count",
+          "min": 0,
+          "max": 4,
+          "brings": {
+            "plan_symbol": "inst_socket"
+          }
         },
-        "group": "Degree of protection",
-        "parameter": "degree_of_protection"
-      },
-      {
-        "key": "ip55",
-        "name": "IP55 with hinged lid",
-        "values": {
-          "device.housing_colour": "Grey",
-          "device.ip": "IP55"
+        {
+          "key": "degree_of_protection",
+          "name": "Degree of protection",
+          "kind": "choice",
+          "exactly_one": false,
+          "values": [
+            {
+              "key": "ip44",
+              "name": "IP44 with hinged lid",
+              "brings": {
+                "properties": {
+                  "device.ip": "IP44"
+                }
+              }
+            },
+            {
+              "key": "ip55",
+              "name": "IP55 with hinged lid",
+              "brings": {
+                "properties": {
+                  "device.housing_colour": "Grey",
+                  "device.ip": "IP55"
+                }
+              }
+            }
+          ]
         },
-        "group": "Degree of protection",
-        "parameter": "degree_of_protection"
-      },
-      {
-        "key": "usb",
-        "name": "USB charger"
-      },
-      {
-        "key": "spd",
-        "name": "Surge protection"
-      },
-      {
-        "key": "flush",
-        "name": "Flush-mounted",
-        "group": "Mounting style",
-        "parameter": "mounting_style"
-      },
-      {
-        "key": "surface",
-        "name": "Surface-mounted",
-        "group": "Mounting style",
-        "parameter": "mounting_style"
-      }
-    ],
-    "presets": [
-      {
-        "key": "outdoor",
-        "name": "Outdoor socket outlet",
-        "options": [
-          "ip55",
-          "surface"
-        ]
-      }
-    ],
+        {
+          "key": "usb",
+          "name": "USB charger",
+          "kind": "yes_no",
+          "values": [
+            {
+              "key": "yes"
+            }
+          ]
+        },
+        {
+          "key": "spd",
+          "name": "Surge protection",
+          "kind": "yes_no",
+          "values": [
+            {
+              "key": "yes"
+            }
+          ]
+        },
+        {
+          "key": "mounting_style",
+          "name": "Mounting style",
+          "kind": "choice",
+          "exactly_one": true,
+          "values": [
+            {
+              "key": "flush",
+              "name": "Flush-mounted"
+            },
+            {
+              "key": "surface",
+              "name": "Surface-mounted"
+            }
+          ],
+          "default": "flush"
+        }
+      ],
+      "presets": [
+        {
+          "key": "outdoor",
+          "name": "Outdoor socket outlet",
+          "values": {
+            "degree_of_protection": "ip55",
+            "mounting_style": "surface"
+          }
+        }
+      ]
+    },
     "plan": "user:builtin:socket.schuko:plan",
     "pattern": "GEN.SOCKET-F-{ip44?=IP44-LID-}{ip55?=IP55-LID-}{usb?=USB-}{spd?=SPD-}{variant:1=,2=2X-,3=3X-,4=4X-}{surface?=AP|UP}",
     "series": [
@@ -847,66 +891,98 @@
         "name": "Generic range",
         "pattern": "GEN.SOCKET-F-{ip44?=IP44-LID-}{ip55?=IP55-LID-}{usb?=USB-}{spd?=SPD-}{variant:1=,2=2X-,3=3X-,4=4X-}{surface?=AP|UP}"
       }
-    ],
-    "count": {
-      "name": "Count",
-      "max": 4,
-      "plan_symbol": "inst_socket"
-    },
-    "required": [
-      "Mounting style"
-    ],
-    "defaults": {
-      "Mounting style": "flush"
-    }
+    ]
   },
   {
     "key": "socket.type_e",
     "name": "Socket outlet type E (FR/BE)",
     "parent": "socket",
-    "options": [
-      {
-        "key": "ip44",
-        "name": "IP44 with hinged lid",
-        "values": {
-          "device.ip": "IP44"
+    "parameters": {
+      "list": [
+        {
+          "key": "count",
+          "name": "Count",
+          "kind": "count",
+          "min": 0,
+          "max": 4,
+          "brings": {
+            "plan_symbol": "inst_socket"
+          }
         },
-        "group": "Degree of protection",
-        "parameter": "degree_of_protection"
-      },
-      {
-        "key": "ip55",
-        "name": "IP55 with hinged lid",
-        "values": {
-          "device.housing_colour": "Grey",
-          "device.ip": "IP55"
+        {
+          "key": "degree_of_protection",
+          "name": "Degree of protection",
+          "kind": "choice",
+          "exactly_one": false,
+          "values": [
+            {
+              "key": "ip44",
+              "name": "IP44 with hinged lid",
+              "brings": {
+                "properties": {
+                  "device.ip": "IP44"
+                }
+              }
+            },
+            {
+              "key": "ip55",
+              "name": "IP55 with hinged lid",
+              "brings": {
+                "properties": {
+                  "device.housing_colour": "Grey",
+                  "device.ip": "IP55"
+                }
+              }
+            }
+          ]
         },
-        "group": "Degree of protection",
-        "parameter": "degree_of_protection"
-      },
-      {
-        "key": "flush",
-        "name": "Flush-mounted",
-        "group": "Mounting style",
-        "parameter": "mounting_style"
-      },
-      {
-        "key": "surface",
-        "name": "Surface-mounted",
-        "group": "Mounting style",
-        "parameter": "mounting_style"
-      }
-    ],
-    "presets": [
-      {
-        "key": "outdoor",
-        "name": "Outdoor socket outlet",
-        "options": [
-          "ip55",
-          "surface"
-        ]
-      }
-    ],
+        {
+          "key": "mounting_style",
+          "name": "Mounting style",
+          "kind": "choice",
+          "exactly_one": true,
+          "values": [
+            {
+              "key": "flush",
+              "name": "Flush-mounted"
+            },
+            {
+              "key": "surface",
+              "name": "Surface-mounted"
+            }
+          ],
+          "default": "flush"
+        },
+        {
+          "key": "pin",
+          "kind": "number",
+          "role": "fixed",
+          "default": "1"
+        },
+        {
+          "key": "spd",
+          "kind": "number",
+          "role": "fixed",
+          "default": "0"
+        },
+        {
+          "key": "usb",
+          "kind": "number",
+          "role": "fixed",
+          "default": "0"
+        }
+      ],
+      "presets": [
+        {
+          "key": "outdoor",
+          "name": "Outdoor socket outlet",
+          "values": {
+            "degree_of_protection": "ip55",
+            "mounting_style": "surface"
+          }
+        }
+      ]
+    },
     "plan": "user:builtin:socket.type_e:plan",
     "pattern": "GEN.SOCKET-E-{ip44?=IP44-LID-}{ip55?=IP55-LID-}{variant:1=,2=2X-,3=3X-,4=4X-}{surface?=AP|UP}",
     "series": [
@@ -915,40 +991,37 @@
         "name": "Generic range",
         "pattern": "GEN.SOCKET-E-{ip44?=IP44-LID-}{ip55?=IP55-LID-}{variant:1=,2=2X-,3=3X-,4=4X-}{surface?=AP|UP}"
       }
-    ],
-    "count": {
-      "name": "Count",
-      "max": 4,
-      "plan_symbol": "inst_socket"
-    },
-    "required": [
-      "Mounting style"
-    ],
-    "constants": {
-      "pin": 1.0,
-      "spd": 0.0,
-      "usb": 0.0
-    },
-    "defaults": {
-      "Mounting style": "flush"
-    }
+    ]
   },
   {
     "key": "socket.cee",
     "name": "CEE socket outlet, three-phase",
     "parent": "socket",
-    "variants": [
-      {
-        "key": "16",
-        "name": "16 A",
-        "part": "GEN.SOCKET-CEE-16-5P"
-      },
-      {
-        "key": "32",
-        "name": "32 A",
-        "part": "GEN.SOCKET-CEE-32-5P"
-      }
-    ],
+    "parameters": {
+      "list": [
+        {
+          "key": "type",
+          "kind": "choice",
+          "exactly_one": true,
+          "values": [
+            {
+              "key": "16",
+              "name": "16 A",
+              "brings": {
+                "part": "GEN.SOCKET-CEE-16-5P"
+              }
+            },
+            {
+              "key": "32",
+              "name": "32 A",
+              "brings": {
+                "part": "GEN.SOCKET-CEE-32-5P"
+              }
+            }
+          ]
+        }
+      ]
+    },
     "plan": "user:builtin:socket.cee:plan",
     "bodies": [
       {
@@ -1132,43 +1205,66 @@
   {
     "key": "switch",
     "name": "Installation switch",
-    "variants": [
-      {
-        "key": "on_off",
-        "name": "On / off",
-        "part": "GEN.SW-ONOFF-UP"
-      },
-      {
-        "key": "two_way",
-        "name": "Two-way",
-        "part": "GEN.SW-2WAY-UP"
-      },
-      {
-        "key": "intermediate",
-        "name": "Intermediate",
-        "part": "GEN.SW-INTER-UP"
-      },
-      {
-        "key": "series",
-        "name": "Series switch",
-        "part": "GEN.SW-SERIES-UP"
-      },
-      {
-        "key": "push",
-        "name": "Push button",
-        "part": "GEN.PB-NO-UP"
-      },
-      {
-        "key": "blind",
-        "name": "Blind",
-        "part": "GEN.SW-BLIND-UP"
-      },
-      {
-        "key": "dimmer",
-        "name": "Dimmer",
-        "part": "GEN.DIM-LED-UP"
-      }
-    ],
+    "parameters": {
+      "list": [
+        {
+          "key": "type",
+          "kind": "choice",
+          "exactly_one": true,
+          "values": [
+            {
+              "key": "on_off",
+              "name": "On / off",
+              "brings": {
+                "part": "GEN.SW-ONOFF-UP"
+              }
+            },
+            {
+              "key": "two_way",
+              "name": "Two-way",
+              "brings": {
+                "part": "GEN.SW-2WAY-UP"
+              }
+            },
+            {
+              "key": "intermediate",
+              "name": "Intermediate",
+              "brings": {
+                "part": "GEN.SW-INTER-UP"
+              }
+            },
+            {
+              "key": "series",
+              "name": "Series switch",
+              "brings": {
+                "part": "GEN.SW-SERIES-UP"
+              }
+            },
+            {
+              "key": "push",
+              "name": "Push button",
+              "brings": {
+                "part": "GEN.PB-NO-UP"
+              }
+            },
+            {
+              "key": "blind",
+              "name": "Blind",
+              "brings": {
+                "part": "GEN.SW-BLIND-UP"
+              }
+            },
+            {
+              "key": "dimmer",
+              "name": "Dimmer",
+              "brings": {
+                "part": "GEN.DIM-LED-UP"
+              }
+            }
+          ]
+        }
+      ]
+    },
     "plan": "user:builtin:switch:plan",
     "series": [
       {
@@ -1182,41 +1278,69 @@
   {
     "key": "light",
     "name": "Luminaire",
-    "variants": [
-      {
-        "key": "ceiling",
-        "name": "Ceiling",
-        "part": "GEN.LAMP-CEILING-LED"
-      },
-      {
-        "key": "recessed",
-        "name": "Recessed",
-        "part": "GEN.LAMP-DOWNLIGHT-LED"
-      },
-      {
-        "key": "wall",
-        "name": "Wall",
-        "part": "GEN.LAMP-WALL-LED"
-      }
-    ],
+    "parameters": {
+      "list": [
+        {
+          "key": "type",
+          "kind": "choice",
+          "exactly_one": true,
+          "values": [
+            {
+              "key": "ceiling",
+              "name": "Ceiling",
+              "brings": {
+                "part": "GEN.LAMP-CEILING-LED"
+              }
+            },
+            {
+              "key": "recessed",
+              "name": "Recessed",
+              "brings": {
+                "part": "GEN.LAMP-DOWNLIGHT-LED"
+              }
+            },
+            {
+              "key": "wall",
+              "name": "Wall",
+              "brings": {
+                "part": "GEN.LAMP-WALL-LED"
+              }
+            }
+          ]
+        }
+      ]
+    },
     "plan": "user:builtin:light:plan",
     "mounting": "ceiling,wall"
   },
   {
     "key": "connection_box",
     "name": "Device connection box",
-    "variants": [
-      {
-        "key": "1",
-        "name": "230 V",
-        "part": "GEN.CONN-BOX-UP"
-      },
-      {
-        "key": "3",
-        "name": "400 V 3N",
-        "part": "GEN.CONN-BOX-COOKER-UP"
-      }
-    ],
+    "parameters": {
+      "list": [
+        {
+          "key": "type",
+          "kind": "choice",
+          "exactly_one": true,
+          "values": [
+            {
+              "key": "1",
+              "name": "230 V",
+              "brings": {
+                "part": "GEN.CONN-BOX-UP"
+              }
+            },
+            {
+              "key": "3",
+              "name": "400 V 3N",
+              "brings": {
+                "part": "GEN.CONN-BOX-COOKER-UP"
+              }
+            }
+          ]
+        }
+      ]
+    },
     "texts": [
       "Cooker",
       "Hob",
@@ -1233,79 +1357,128 @@
   {
     "key": "rcd",
     "name": "Residual current device",
-    "variants": [
-      {
-        "key": "2p",
-        "name": "2-pole",
-        "part": "GEN.RCCB-2P-40A-30MA",
-        "schematic_symbol": "rcd2"
-      },
-      {
-        "key": "4p",
-        "name": "4-pole",
-        "part": "GEN.RCCB-4P-40A-30MA",
-        "schematic_symbol": "rcd4"
-      }
-    ],
+    "parameters": {
+      "list": [
+        {
+          "key": "type",
+          "kind": "choice",
+          "exactly_one": true,
+          "values": [
+            {
+              "key": "2p",
+              "name": "2-pole",
+              "brings": {
+                "part": "GEN.RCCB-2P-40A-30MA",
+                "schematic_symbol": "rcd2"
+              }
+            },
+            {
+              "key": "4p",
+              "name": "4-pole",
+              "brings": {
+                "part": "GEN.RCCB-4P-40A-30MA",
+                "schematic_symbol": "rcd4"
+              }
+            }
+          ]
+        }
+      ]
+    },
     "schematic": "user:builtin:rcd:schematic",
     "mounting": "rail"
   },
   {
     "key": "mcb",
     "name": "Miniature circuit breaker",
-    "variants": [
-      {
-        "key": "1p",
-        "name": "1-pole",
-        "part": "GEN.MCB-1P-B16",
-        "schematic_symbol": "cb1"
-      },
-      {
-        "key": "2p",
-        "name": "2-pole",
-        "part": "GEN.MCB-2P-C16",
-        "schematic_symbol": "cb2"
-      },
-      {
-        "key": "3p",
-        "name": "3-pole",
-        "part": "GEN.MCB-3P-B16",
-        "schematic_symbol": "cb3"
-      },
-      {
-        "key": "4p",
-        "name": "4-pole",
-        "part": "GEN.MCB-4P-C32",
-        "schematic_symbol": "cb4"
-      }
-    ],
-    "options": [
-      {
-        "key": "aux",
-        "name": "Auxiliary switch",
-        "accessory": "GEN.MCB-AUX-1CO"
-      }
-    ],
+    "parameters": {
+      "list": [
+        {
+          "key": "type",
+          "kind": "choice",
+          "exactly_one": true,
+          "values": [
+            {
+              "key": "1p",
+              "name": "1-pole",
+              "brings": {
+                "part": "GEN.MCB-1P-B16",
+                "schematic_symbol": "cb1"
+              }
+            },
+            {
+              "key": "2p",
+              "name": "2-pole",
+              "brings": {
+                "part": "GEN.MCB-2P-C16",
+                "schematic_symbol": "cb2"
+              }
+            },
+            {
+              "key": "3p",
+              "name": "3-pole",
+              "brings": {
+                "part": "GEN.MCB-3P-B16",
+                "schematic_symbol": "cb3"
+              }
+            },
+            {
+              "key": "4p",
+              "name": "4-pole",
+              "brings": {
+                "part": "GEN.MCB-4P-C32",
+                "schematic_symbol": "cb4"
+              }
+            }
+          ]
+        },
+        {
+          "key": "aux",
+          "name": "Auxiliary switch",
+          "kind": "yes_no",
+          "values": [
+            {
+              "key": "yes",
+              "brings": {
+                "accessory": "GEN.MCB-AUX-1CO"
+              }
+            }
+          ]
+        }
+      ]
+    },
     "schematic": "user:builtin:mcb:schematic",
     "mounting": "rail"
   },
   {
     "key": "fuse",
     "name": "Fuse",
-    "variants": [
-      {
-        "key": "1p",
-        "name": "1-pole",
-        "part": "GEN.FUSE-5X20-2A",
-        "schematic_symbol": "fuse"
-      },
-      {
-        "key": "3p",
-        "name": "3-pole",
-        "part": "GEN.FUSE-3P-10X38-32A",
-        "schematic_symbol": "fuse3"
-      }
-    ],
+    "parameters": {
+      "list": [
+        {
+          "key": "type",
+          "kind": "choice",
+          "exactly_one": true,
+          "values": [
+            {
+              "key": "1p",
+              "name": "1-pole",
+              "brings": {
+                "part": "GEN.FUSE-5X20-2A",
+                "schematic_symbol": "fuse"
+              }
+            },
+            {
+              "key": "3p",
+              "name": "3-pole",
+              "brings": {
+                "part": "GEN.FUSE-3P-10X38-32A",
+                "schematic_symbol": "fuse3"
+              }
+            }
+          ]
+        }
+      ]
+    },
     "schematic": "user:builtin:fuse:schematic",
     "mounting": "rail"
   }

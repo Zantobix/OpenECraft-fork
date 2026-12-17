@@ -36,8 +36,7 @@ fn a_condition_that_names_no_value_or_two_values_of_one_choice_is_reported() {
 fn a_choice_of_exactly_one_without_default_and_a_value_without_effect_are_reported() {
     let mut prj = project();
     drawings::add_parameter(&mut prj, "my.socket", drawings::ParameterKind::Exactly).unwrap();
-    let f = drawings::own(&mut prj, "my.socket").unwrap();
-    f.defaults.clear();
+    drawings::own_form(&mut prj, "my.socket").unwrap().defaults.clear();
     let all = messages(&prj);
     assert!(all.iter().any(|m| m.contains("has no default")), "{all:?}");
     assert!(all.iter().any(|m| m.contains("no element and no change")), "{all:?}");

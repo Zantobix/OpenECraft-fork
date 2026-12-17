@@ -15,8 +15,7 @@ fn family(prj: &mut Project) {
     openecraft_core::families::define(prj, DeviceFamily {
         key: "user.box".into(),
         name: "Box".into(),
-        variants: vec![Variant { key: "1".into(), name: "Single".into(), ..Default::default() }, Variant { key: "2".into(), name: "Double".into(), ..Default::default() }],
-        options: vec![FamilyOption { key: "usb".into(), name: "USB".into(), ..Default::default() }],
+        old: OldForm { variants: vec![Variant { key: "1".into(), name: "Single".into(), ..Default::default() }, Variant { key: "2".into(), name: "Double".into(), ..Default::default() }], options: vec![FamilyOption { key: "usb".into(), name: "USB".into(), ..Default::default() }], ..Default::default() },
         ..Default::default()
     })
     .unwrap();
@@ -54,7 +53,7 @@ fn a_family_gets_drawings_whose_layers_follow_its_variants_and_options() {
     assert_eq!(layers(&prj, &sym)[1..3], [v("double", "1"), v("3", "double")]);
     assert!(rename_variant(&mut prj, "user.box", "3", "1").is_err());
     move_variant(&mut prj, "user.box", "1", true).unwrap();
-    assert_eq!(get(&prj, "user.box").unwrap().variants.iter().map(|v| v.key.as_str()).collect::<Vec<_>>(), ["double", "1", "3"]);
+    assert_eq!(get(&prj, "user.box").unwrap().older_form().variants.iter().map(|v| v.key.as_str()).collect::<Vec<_>>(), ["double", "1", "3"]);
     assert_eq!(layers(&prj, &sym)[0].0, "double");
     // Removing a variant: what was drawn over it is drawn over what it was drawn over.
     remove_variant(&mut prj, "user.box", "double").unwrap();
@@ -72,7 +71,7 @@ fn a_change_starts_from_the_drawing_of_its_variant() {
     let sym = ensure(&mut prj, "user.box", Drawing::Plan, &|_, _| None).unwrap();
     let line = Prim::Line { a: p(0.0, 0.0), b: p(1.0, 0.0), dashed: false };
     prj.symbols[0].layers[1].prims = vec![line.clone()];
-    own(&mut prj, "user.box").unwrap().options[0].change = true;
+    own(&mut prj, "user.box").unwrap().older_form_mut().options[0].change = true;
     sync(&mut prj, "user.box").unwrap();
     assert!(prj.symbols[0].layers[2].replaces);
     let i = own_option_layer(&mut prj, "user.box", Drawing::Plan, "usb", "2").unwrap();
@@ -208,7 +207,7 @@ fn options_are_moved_and_their_layers_follow() {
     ensure(&mut prj, "socket.schuko", Drawing::Plan, &|_, v| (!v.plan_symbol.is_empty()).then(|| v.plan_symbol.clone())).unwrap();
     move_option(&mut prj, "socket.schuko", "usb", true).unwrap();
     let f = get(&prj, "socket.schuko").unwrap();
-    assert_eq!(f.options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["ip44", "ip55", "spd", "usb", "flush", "surface"]);
+    assert_eq!(f.older_form().options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["ip44", "ip55", "spd", "usb", "flush", "surface"]);
     let u = prj.symbols.iter().find(|u| u.key == own_drawing(&prj, "socket.schuko", Drawing::Plan)).unwrap();
     // The layers of an option (for all variants and for each) stay together.
     let mut order: Vec<&str> = u.layers.iter().filter(|l| l.role == LayerRole::Option && !is_count_layer(l)).map(|l| l.key.as_str()).collect();
@@ -217,7 +216,7 @@ fn options_are_moved_and_their_layers_follow() {
     // Dragged onto the place of another, as in the list of the editor.
     move_option_to(&mut prj, "socket.schuko", "spd", 0).unwrap();
     let f = get(&prj, "socket.schuko").unwrap();
-    assert_eq!(f.options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["spd", "ip44", "ip55", "usb", "flush", "surface"]);
+    assert_eq!(f.older_form().options.iter().map(|o| o.key.as_str()).collect::<Vec<_>>(), ["spd", "ip44", "ip55", "usb", "flush", "surface"]);
     let u = prj.symbols.iter().find(|u| u.key == own_drawing(&prj, "socket.schuko", Drawing::Plan)).unwrap();
     // The layers of an option (for all variants and for each) stay together.
     let mut order: Vec<&str> = u.layers.iter().filter(|l| l.role == LayerRole::Option && !is_count_layer(l)).map(|l| l.key.as_str()).collect();
@@ -279,7 +278,7 @@ fn parameters_are_moved_as_a_whole_with_their_values() {
     // arrows or dragged onto another one; its values keep their order.
     let mut prj = Project::default();
     ensure(&mut prj, "socket.schuko", Drawing::Plan, &|_, v| (!v.plan_symbol.is_empty()).then(|| v.plan_symbol.clone())).unwrap();
-    let keys = |prj: &Project| get(prj, "socket.schuko").unwrap().options.iter().map(|o| o.key.clone()).collect::<Vec<_>>();
+    let keys = |prj: &Project| get(prj, "socket.schuko").unwrap().older_form().options.iter().map(|o| o.key.clone()).collect::<Vec<_>>();
     assert_eq!(keys(&prj), ["ip44", "ip55", "usb", "spd", "flush", "surface"]);
     let groups = ["a", "a", "", "", "b", "b"];
     assert_eq!(parameter_blocks(&groups), [vec![0, 1], vec![2], vec![3], vec![4, 5]]);

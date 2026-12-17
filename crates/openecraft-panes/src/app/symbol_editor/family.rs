@@ -8,7 +8,7 @@ use super::*;
 use openecraft_core::families::drawings::{self, Drawing};
 use openecraft_core::families;
 use openecraft_core::installation;
-use openecraft_core::model::families::{DeviceFamily, Variant};
+use openecraft_core::model::families::{DeviceFamily, OldForm, Variant};
 use openecraft_core::symbols::layers::{self as lay, LayerRole, SymbolLayer};
 use crate::app::symbol_editor::marks::{self, Mark};
 
@@ -443,7 +443,8 @@ pub fn set_side_by_side_2d(u: &mut UserSymbol) {
 /// Family `f` with parameter `folder` of kind `now` and default `d` (empty: none; exactly
 /// one takes its first value then); the head of the parameter and its menu (O40) set them.
 pub fn with_kind(f: &DeviceFamily, os: &[Member], folder: &str, now: families::ChoiceKind, d: &str) -> DeviceFamily {
-    let mut f = families::editable(f);
+    let mut family = families::editable(f);
+    let mut f = families::params::FormMut::new(&mut family);
     f.required.retain(|g| families::translated(g) != families::translated(folder));
     f.together.retain(|g| families::translated(g) != families::translated(folder));
     match now {
@@ -456,7 +457,8 @@ pub fn with_kind(f: &DeviceFamily, os: &[Member], folder: &str, now: families::C
     if !d.is_empty() && now != families::ChoiceKind::Together {
         f.defaults.insert(folder.to_string(), d);
     }
-    f
+    drop(f);
+    family
 }
 
 /// The kinds the menu of a parameter offers when it is of kind `kind` (review R35.3): a
@@ -1517,7 +1519,7 @@ pub fn preview_values_menu(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Memb
         // Save as preset and the presets (Mock 27, concept v2 3.8, review R44.15).
         ui.separator();
         ui.label(RichText::new(tr("Presets")).strong());
-        for p in families::get(prj, k).map(|f| f.presets.clone()).unwrap_or_default() {
+        for p in families::get(prj, k).map(|f| families::params::form(f).presets).unwrap_or_default() {
             if ui.button(families::translated(&p.name)).on_hover_text(tr("Shows the values of the preset")).clicked() {
                 set = Some(Some(p.options.clone()));
             }
@@ -1637,7 +1639,7 @@ pub fn needed_level(prj: &Project, doc: &Doc) -> crate::app::symbol_editor::Leve
             _ => Level::Basic,
         },
         Doc::Family(k) => {
-            let constants: Vec<String> = families::lineage(prj, k).iter().flat_map(|f| f.constants.keys().cloned()).collect();
+            let constants: Vec<String> = families::lineage(prj, k).iter().flat_map(|f| families::params::form(f).constants.into_keys()).collect();
             let bodies = &families::bodies_of(prj, k);
             let drawings: Vec<UserSymbol> = [View::Plan, View::Schematic].into_iter().filter_map(|v| drawing(prj, doc, v).map(|(u, _)| u)).collect();
             let f = families::get(prj, k);
@@ -2580,7 +2582,8 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
     match &se.doc.clone() {
         Doc::Family(k) => {
             let Some(f) = families::get(prj, k) else { return };
-            let before = families::editable(f);
+            let family = families::editable(f);
+            let before = families::params::form(&family);
             let mut f = before.clone();
             let row = se.row.clone();
             match &row {
@@ -2723,7 +2726,9 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                 Row::Family | Row::Base => {}
             }
             if f != before {
-                edits.push(Edit::Family(Box::new(f)));
+                let mut family = family;
+                families::params::edit_form(&mut family, |o| *o = f);
+                edits.push(Edit::Family(Box::new(family)));
             }
         }
         Doc::Symbol(_) => {
@@ -3568,9 +3573,10 @@ pub fn used_in(bodies: &[openecraft_parts::bodies::Body], name: &str) -> Vec<Str
 fn constants_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFamily) {
     section(ui);
     ui.label(RichText::new(tr("Constants")).strong()).on_hover_text(tr("Values the conditions and numbers of the bodies see beside the parameters, one per line: name = number"));
+    let mut f = families::params::FormMut::new(f);
     let mut taken: Vec<(String, f32, String)> = Vec::new();
     for b in families::lineage(prj, k).into_iter().skip(1) {
-        for (name, v) in &b.constants {
+        for (name, v) in &families::params::form(b).constants {
             if !f.constants.contains_key(name) && !taken.iter().any(|(n, _, _)| n == name) {
                 taken.push((name.clone(), *v, families::translated(&b.name)));
             }
@@ -3677,24 +3683,25 @@ pub fn differences(prj: &Project, key: &str) -> Vec<(String, Own)> {
     let base_options = families::options(prj, &f.parent);
     let base_variants = families::variants(prj, &f.parent);
     let base_connections = families::connections_of(prj, &f.parent);
+    let form = families::params::form(f);
     let mut out = Vec::new();
-    for o in &f.options {
+    for o in &form.options {
         let name = families::name_of(f, &o.name);
         let text = if base_options.iter().any(|(_, b)| b.key == o.key) { tr_fmt!("Value {} changed", name) } else { tr_fmt!("Value {} added", name) };
         out.push((text, Own::Option(o.key.clone())));
     }
-    if f.count.is_none() {
-        for v in &f.variants {
+    if form.count.is_none() {
+        for v in &form.variants {
             let name = families::name_of(f, &v.name);
             let text = if base_variants.iter().any(|(_, b)| b.key == v.key) { tr_fmt!("Variant {} changed", name) } else { tr_fmt!("Variant {} added", name) };
             out.push((text, Own::Variant(v.key.clone())));
         }
     }
-    for (group, value) in &f.defaults {
+    for (group, value) in &form.defaults {
         let shown = families::options(prj, key).into_iter().find(|(_, o)| &o.key == value).map_or_else(|| value.clone(), |(of, o)| families::name_of(of, &o.name));
         out.push((tr_fmt!("Default of {}: {}", families::translated(group), shown), Own::Default(group.clone())));
     }
-    if f.count.is_some() {
+    if form.count.is_some() {
         let (lo, hi) = families::pieces(prj, key);
         out.push((tr_fmt!("Number of pieces {}–{}", lo, hi), Own::Count));
     }
@@ -3707,7 +3714,7 @@ pub fn differences(prj: &Project, key: &str) -> Vec<(String, Own)> {
         let text = if base_connections.iter().any(|b| b.name == c.name) { tr_fmt!("Connection {} changed", c.name) } else { tr_fmt!("Connection {} added", c.name) };
         out.push((text, Own::Connection(c.name.clone())));
     }
-    for (name, v) in &f.constants {
+    for (name, v) in &form.constants {
         out.push((tr_fmt!("Constant {} = {}", name, v), Own::Constant(name.clone())));
     }
     for g in &f.groups {
@@ -3734,10 +3741,10 @@ pub fn differences(prj: &Project, key: &str) -> Vec<(String, Own)> {
 /// Family `f` with `own` taken back: what its base family holds applies again.
 pub fn take_back(f: &mut DeviceFamily, own: &Own) {
     match own {
-        Own::Option(k) => f.options.retain(|o| &o.key != k),
-        Own::Variant(k) => f.variants.retain(|v| &v.key != k),
+        Own::Option(k) => families::params::edit_form(f, |f| f.options.retain(|o| &o.key != k)),
+        Own::Variant(k) => families::params::edit_form(f, |f| f.variants.retain(|v| &v.key != k)),
         Own::Default(g) => {
-            f.defaults.remove(g);
+            families::params::edit_form(f, |f| f.defaults.remove(g));
         }
         Own::Bodies => {
             f.bodies = None;
@@ -3745,12 +3752,12 @@ pub fn take_back(f: &mut DeviceFamily, own: &Own) {
         }
         Own::Connection(n) => f.connections.retain(|c| &c.name != n),
         Own::Constant(n) => {
-            f.constants.remove(n);
+            families::params::edit_form(f, |f| f.constants.remove(n));
         }
         Own::Mounting => f.mounting.clear(),
         Own::Zero => f.zero = [0.0; 3],
         Own::ZeroAt(w) => f.zero_at.retain(|z| &z.when != w),
-        Own::Count => f.count = None,
+        Own::Count => families::params::edit_form(f, |f| f.count = None),
         Own::Group(k) => f.groups.retain(|g| &g.key != k),
         Own::Texts => f.texts.clear(),
         Own::Value(k) => {
@@ -3938,7 +3945,7 @@ pub fn family_page(ui: &mut egui::Ui, prj: &Project, project: &Project, k: &str,
             }
             ui.end_row();
         });
-        if f.count.is_some() {
+        if f.older_form().count.is_some() {
             ui.weak(tr("The number (smallest, largest, default and the offset of each further piece) is set in the pane Parameters at the right."));
         }
         // The tables of the overview (reviews R39.11, R39.1, R44.10): constants, device
@@ -4058,6 +4065,7 @@ pub fn presets_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, k
         let names: Vec<String> = p.options.iter().map(|o| os.iter().find(|x| &x.key == o).map_or(o.clone(), |x| x.name.clone())).collect();
         ui.weak(format!("{} ({}): {}", families::name_of(of, &p.name), families::title(of), names.join(", ")));
     }
+    let mut f = families::params::FormMut::new(f);
     let mut drop = None;
     for (n, p) in f.presets.iter_mut().enumerate() {
         egui::Frame::group(ui.style()).show(ui, |ui| {
@@ -4098,9 +4106,10 @@ pub fn presets_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, k
 
 pub fn products_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, key: &str, vs: &[Member], os: &[Member]) {
     ui.label(RichText::new(tr("Products")).strong()).on_hover_text(tr("What a device of the family is in the parts list: a part made for its combination, else one named by the order number pattern, else the part of its variant with the accessories of its options (generic)"));
+    let mut f = families::params::FormMut::new(f);
     egui::Grid::new("symed_products").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
         ui.label(tr("Order number pattern"));
-        ui.add(egui::TextEdit::singleline(&mut f.pattern).hint_text(PATTERN_EXAMPLE).desired_width(220.0))
+        ui.add(egui::TextEdit::singleline(&mut f.family().pattern).hint_text(PATTERN_EXAMPLE).desired_width(220.0))
             .on_hover_text(tr("Text with places: {variant} the key of the variant, {variant:1=03,2=10} a text per variant, {usb?=U} a text when option usb is chosen, {usb?=U|N} and another one when not"));
         ui.end_row();
         for v in vs {
@@ -4159,7 +4168,7 @@ pub fn products_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, 
     let mut drop = None;
     // Each series in a block of its own, so that the fields have the width of the panel
     // (names and patterns are long).
-    for (n, s) in f.series.iter_mut().enumerate() {
+    for (n, s) in f.family().series.iter_mut().enumerate() {
         egui::Frame::group(ui.style()).show(ui, |ui| {
             // The fields take what the widest label leaves of the panel.
             let label = [tr("Name"), tr("Manufacturer"), tr("Order number pattern")].iter().map(|t| ui.painter().layout_no_wrap(t.to_string(), egui::TextStyle::Body.resolve(ui.style()), egui::Color32::WHITE).size().x).fold(0.0, f32::max);
@@ -4184,11 +4193,11 @@ pub fn products_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, 
         });
     }
     if let Some(n) = drop {
-        f.series.remove(n);
+        f.family().series.remove(n);
     }
     if icons::text_button(ui, Icon::Plus, tr("Product series")).clicked() {
-        let n = (1..).find(|n| !f.series.iter().any(|s| s.key == format!("series{n}"))).unwrap_or(1);
-        f.series.push(openecraft_core::model::families::ProductSeries { key: format!("series{n}"), name: tr_fmt!("Series {}", n), ..Default::default() });
+        let n = (1..).find(|n| !f.family().series.iter().any(|s| s.key == format!("series{n}"))).unwrap_or(1);
+        f.family().series.push(openecraft_core::model::families::ProductSeries { key: format!("series{n}"), name: tr_fmt!("Series {}", n), ..Default::default() });
     }
     // What is made and what is missing: every variant alone and with each option.
     let rows = families::products(prj, key);
@@ -4395,7 +4404,7 @@ pub fn apply(prj: &mut Project, se: &mut SymbolEditor, e: Edit) -> Result<(), St
         (_, Edit::NewFamily) => {
             let key = (1..).map(|n| format!("user.family{n}")).find(|k| families::get(prj, k).is_none()).unwrap_or_default();
             let name = tr("New device family").to_string();
-            families::define(prj, DeviceFamily { key: key.clone(), name, variants: vec![Variant { key: "1".into(), name: tr_fmt!("Variant {}", 1), ..Default::default() }], level: se.level.key().into(), ..Default::default() })?;
+            families::define(prj, DeviceFamily { key: key.clone(), name, level: se.level.key().into(), old: OldForm { variants: vec![Variant { key: "1".into(), name: tr_fmt!("Variant {}", 1), ..Default::default() }], ..Default::default() }, ..Default::default() })?;
             se.doc = Doc::Family(key);
             // Review R48 M8: it opens on its base form; its one variant is no parameter.
             se.row = Row::Base;
@@ -4618,8 +4627,8 @@ fn apply_family_edit(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit)
         Edit::Name(row, name) => {
             let f = drawings::own(prj, k)?;
             match row {
-                Row::Variant(v) => f.variants.iter_mut().filter(|x| x.key == v).for_each(|x| x.name.clone_from(&name)),
-                Row::Option(o) => f.options.iter_mut().filter(|x| x.key == o).for_each(|x| x.name.clone_from(&name)),
+                Row::Variant(v) => f.older_form_mut().variants.iter_mut().filter(|x| x.key == v).for_each(|x| x.name.clone_from(&name)),
+                Row::Option(o) => f.older_form_mut().options.iter_mut().filter(|x| x.key == o).for_each(|x| x.name.clone_from(&name)),
                 Row::Family | Row::Base => {}
             }
             drawings::sync(prj, k)?;
@@ -4783,7 +4792,7 @@ pub fn keep_bottom_default(prj: &mut Project, k: &str, o: &str, change: impl FnO
     if let Some((bottom, default)) = was {
         let now = families::bottom_of(prj, k, &group);
         if default == bottom && now != bottom && !default.is_empty() {
-            drawings::own(prj, k)?.defaults.insert(group, now);
+            drawings::own(prj, k)?.older_form_mut().defaults.insert(group, now);
         }
     }
     Ok(())

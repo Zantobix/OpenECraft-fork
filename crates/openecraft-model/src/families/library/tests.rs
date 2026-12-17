@@ -125,7 +125,7 @@ fn the_built_in_families_are_drawn_with_drawings_of_the_symbol_editor() {
             let key = format!("user:builtin:{}:{}", f.key, which.suffix());
             if super::super::builtin_drawing(&key).is_some() {
                 // In the schematic only where the variants name a symbol (else the part's).
-                let named = which == Drawing::Plan || f.variants.iter().any(|v| !v.schematic_symbol.is_empty());
+                let named = which == Drawing::Plan || super::super::params::form(f).variants.iter().any(|v| !v.schematic_symbol.is_empty());
                 assert_eq!(field == &key, named, "{key}");
                 assert!(prj.symbol(&key).is_some(), "{key}");
             }

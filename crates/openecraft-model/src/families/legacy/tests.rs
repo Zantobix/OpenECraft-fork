@@ -1,5 +1,5 @@
 use super::*;
-use crate::model::families::{Count, DeviceFamily};
+use crate::model::families::{Count, DeviceFamily, OldForm};
 use openecraft_parts::bodies::Body;
 
 fn family() -> DeviceFamily {
@@ -14,7 +14,7 @@ fn family() -> DeviceFamily {
     DeviceFamily {
         key: "user.socket".into(),
         name: "Socket".into(),
-        count: Some(Count { name: "Anzahl der Steckdosen".into(), max: 4, ..Default::default() }),
+        old: OldForm { count: Some(Count { name: "Anzahl der Steckdosen".into(), max: 4, ..Default::default() }), ..Default::default() },
         bodies: Some(vec![body]),
         ..Default::default()
     }

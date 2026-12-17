@@ -6,120 +6,17 @@
 //! an accessory, a mark, values of properties, "available for"); value sets carry a part for a
 //! combination, presets name one. Conditions and expressions see only these names.
 //!
-//! [`of_family`] reads the list from the fields of a family as they are stored today (with its
-//! base families); it becomes the reader of older files once the list is the stored form.
+//! The list is the stored form of a family (`DeviceFamily::parameters`, its own parameters; those
+//! of its base families come first). [`of_family`] gives the list of a family with its base
+//! families. The code that still works on variants and options reads them through [`form`] and
+//! changes them through [`edit_form`]: both convert without loss ([`to_form`], [`from_form`]).
 
 use super::{count_range, lineage, name_of, options, presets, required_groups, together_groups, variants};
-use crate::model::families::DeviceFamily;
+use crate::model::families::{Combination, Count, DeviceFamily, FamilyOption, Variant};
 use crate::model::Project;
-use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-/// The kind of a parameter (B4.1, B4.2).
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
-pub enum Kind {
-    /// One of its values: exactly one (one value is the default and cannot be taken away) or
-    /// at most one (none or one).
-    Choice { exactly_one: bool },
-    /// Yes or no.
-    YesNo,
-    /// A whole number from `min` to `max` (the number of pieces, B4.4).
-    Count { min: u32, max: u32 },
-    /// A number (a computed size, a fixed number of the family).
-    Number,
-}
-
-/// Who gives a parameter its value (B4.6, B4.5).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Role {
-    /// Chosen at the device.
-    #[default]
-    Settable,
-    /// Set by the family (shown with a lock; a derived family sets it anew).
-    Fixed,
-    /// Computed from the drawing (`piece`, `width`, `height`, `depth`).
-    Computed,
-}
-
-/// What a value brings with it (B4.8).
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Brings {
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub part: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub accessory: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub mark: String,
-    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
-    pub properties: BTreeMap<String, String>,
-}
-
-/// A value of a choice.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Value {
-    pub key: String,
-    pub name: String,
-    #[serde(skip_serializing_if = "is_default")]
-    pub brings: Brings,
-    /// The condition under which it can be chosen (an expression of the other parameters;
-    /// empty: always).
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub available_for: String,
-}
-
-fn is_default<T: Default + PartialEq>(v: &T) -> bool {
-    *v == T::default()
-}
-
-/// A parameter of a family.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Parameter {
-    pub key: String,
-    pub name: String,
-    #[serde(flatten)]
-    pub kind: Kind,
-    #[serde(default, skip_serializing_if = "is_default")]
-    pub role: Role,
-    /// The values of a choice; a yes / no has the value it brings as its one value (key `yes`).
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub values: Vec<Value>,
-    /// The value of a device that chose nothing (a key of a value, `yes` / `no`, a number;
-    /// empty: none).
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub default: String,
-}
-
-/// A combination of values with its part (B4.9).
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct ValueSet {
-    pub values: BTreeMap<String, String>,
-    pub part: String,
-}
-
-/// A named set of values (B4.10).
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Preset {
-    pub key: String,
-    pub name: String,
-    pub values: BTreeMap<String, String>,
-}
-
-/// The parameters of a family with its value sets and presets.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Parameters {
-    pub list: Vec<Parameter>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub sets: Vec<ValueSet>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub presets: Vec<Preset>,
-}
+pub use crate::model::families::{Brings, Kind, OldForm, Parameter, ParameterPreset as Preset, Parameters, Role, Value, ValueSet};
 
 /// The key of the choice that took the place of the variants of a family.
 pub const TYPE: &str = "type";
@@ -222,7 +119,7 @@ pub fn of_family(prj: &Project, key: &str) -> Parameters {
     let os = options(prj, key);
     let together = together_groups(prj, key);
     let required = required_groups(prj, key);
-    let defaults: BTreeMap<String, String> = lineage(prj, key).into_iter().rev().flat_map(|f| f.defaults.clone()).collect();
+    let defaults: BTreeMap<String, String> = lineage(prj, key).into_iter().rev().flat_map(|f| form(f).defaults).collect();
     // "Available for" of an option offered for some variants only.
     let only_for = |variants: &[String]| -> String {
         let param = if counted.is_some() { super::COUNT_PARAMETER } else { TYPE };
@@ -230,22 +127,22 @@ pub fn of_family(prj: &Project, key: &str) -> Parameters {
     };
     if let Some((min, max, first)) = counted {
         let name = super::count_of(prj, key).map(|(n, _)| n).unwrap_or_default();
-        out.list.push(Parameter { key: super::COUNT_PARAMETER.into(), name, kind: Kind::Count { min, max }, role: Role::Settable, values: Vec::new(), default: first.to_string() });
+        out.list.push(Parameter { key: super::COUNT_PARAMETER.into(), name, kind: Kind::Count { min, max }, role: Role::Settable, values: Vec::new(), default: first.to_string(), ..Default::default() });
     } else if !vs.is_empty() {
         let values = vs.iter().map(|(of, v)| Value { key: v.key.clone(), name: name_of(of, &v.name), brings: Brings { part: v.part.clone(), properties: v.values.clone(), ..Default::default() }, available_for: String::new() }).collect();
-        out.list.push(Parameter { key: TYPE.into(), name: openecraft_i18n::tr("Variant").into(), kind: Kind::Choice { exactly_one: true }, role: Role::Settable, values, default: vs[0].1.key.clone() });
+        out.list.push(Parameter { key: TYPE.into(), name: openecraft_i18n::tr("Variant").into(), kind: Kind::Choice { exactly_one: true }, role: Role::Settable, values, default: vs[0].1.key.clone(), ..Default::default() });
     }
     let value_of = |of: &DeviceFamily, o: &crate::model::families::FamilyOption| Value {
         key: o.key.clone(),
         name: name_of(of, &o.name),
-        brings: Brings { part: String::new(), accessory: o.accessory.clone(), mark: o.mark.clone(), properties: o.values.clone() },
+        brings: Brings { accessory: o.accessory.clone(), mark: o.mark.clone(), properties: o.values.clone(), ..Default::default() },
         available_for: only_for(&o.variants),
     };
     for (of, o) in &os {
         if o.group.is_empty() || together.contains(&o.group) {
             let mut v = value_of(of, o);
             v.key = YES.into();
-            out.list.push(Parameter { key: o.key.clone(), name: name_of(of, &o.name), kind: Kind::YesNo, role: Role::Settable, values: vec![v], default: NO.into() });
+            out.list.push(Parameter { key: o.key.clone(), name: name_of(of, &o.name), kind: Kind::YesNo, role: Role::Settable, values: vec![v], default: NO.into(), ..Default::default() });
             continue;
         }
         let k = super::parameter_key(o);
@@ -255,14 +152,14 @@ pub fn of_family(prj: &Project, key: &str) -> Parameters {
         let exactly_one = required.contains(&o.group);
         let values: Vec<Value> = os.iter().filter(|(_, x)| x.group == o.group).map(|(of, x)| value_of(of, x)).collect();
         let default = defaults.get(&o.group).cloned().filter(|d| values.iter().any(|v| &v.key == d)).unwrap_or_else(|| if exactly_one { values[0].key.clone() } else { String::new() });
-        out.list.push(Parameter { key: k, name: name_of(of, &o.group), kind: Kind::Choice { exactly_one }, role: Role::Settable, values, default });
+        out.list.push(Parameter { key: k, name: name_of(of, &o.group), kind: Kind::Choice { exactly_one }, role: Role::Settable, values, default, ..Default::default() });
     }
     // Constants: fixed parameters, set anew by a derived family (the nearest wins).
     let mut fixed: Vec<(String, f32)> = Vec::new();
     for f in lineage(prj, key) {
-        for (k, v) in &f.constants {
-            if !fixed.iter().any(|(x, _)| x == k) {
-                fixed.push((k.clone(), *v));
+        for (k, v) in form(f).constants {
+            if !fixed.iter().any(|(x, _)| *x == k) {
+                fixed.push((k, v));
             }
         }
     }
@@ -273,10 +170,10 @@ pub fn of_family(prj: &Project, key: &str) -> Parameters {
         }
         let yes_no = v == 0.0 || v == 1.0;
         let default = if !yes_no { format!("{v}") } else if v == 1.0 { YES.into() } else { NO.into() };
-        out.list.push(Parameter { key: k.clone(), name: super::constant_title(&k), kind: if yes_no { Kind::YesNo } else { Kind::Number }, role: Role::Fixed, values: Vec::new(), default });
+        out.list.push(Parameter { key: k.clone(), name: super::constant_title(&k), kind: if yes_no { Kind::YesNo } else { Kind::Number }, role: Role::Fixed, values: Vec::new(), default, ..Default::default() });
     }
     for k in COMPUTED {
-        out.list.push(Parameter { key: k.into(), name: k.into(), kind: Kind::Number, role: Role::Computed, values: Vec::new(), default: String::new() });
+        out.list.push(Parameter { key: k.into(), name: k.into(), kind: Kind::Number, role: Role::Computed, values: Vec::new(), default: String::new(), ..Default::default() });
     }
     // The values of an old choice of options in the terms of the parameters.
     let values_of = |variant: &str, chosen: &[String]| -> BTreeMap<String, String> {
@@ -295,7 +192,7 @@ pub fn of_family(prj: &Project, key: &str) -> Parameters {
         m
     };
     for f in lineage(prj, key).into_iter().rev() {
-        out.sets.extend(f.combinations.iter().map(|c| ValueSet { values: values_of(&c.variant, &c.options), part: c.part.clone() }));
+        out.sets.extend(form(f).combinations.iter().map(|c| ValueSet { values: values_of(&c.variant, &c.options), part: c.part.clone() }));
     }
     out.presets = presets(prj, key).into_iter().map(|(of, p)| Preset { key: p.key.clone(), name: name_of(of, &p.name), values: values_of(&p.variant, &p.options) }).collect();
     out
@@ -310,9 +207,266 @@ pub fn of_device(prj: &Project, key: &str) -> Vec<Parameter> {
     if !series.is_empty() {
         let mut values = vec![Value { key: String::new(), name: openecraft_i18n::tr("As in the project").into(), ..Default::default() }];
         values.extend(series.into_iter().map(|(k, name)| Value { key: k, name, ..Default::default() }));
-        out.push(Parameter { key: PRODUCT.into(), name: openecraft_i18n::tr("Product series").into(), kind: Kind::Choice { exactly_one: true }, role: Role::Settable, values, default: String::new() });
+        out.push(Parameter { key: PRODUCT.into(), name: openecraft_i18n::tr("Product series").into(), kind: Kind::Choice { exactly_one: true }, role: Role::Settable, values, default: String::new(), ..Default::default() });
     }
     out
+}
+
+/// The parameters of family `f` in the form of variants and options (its own, not those of its
+/// base families): of a family not read yet the fields it was read with.
+pub fn form(f: &DeviceFamily) -> OldForm {
+    if f.old.is_empty() {
+        to_form(&f.parameters)
+    } else {
+        f.old.clone()
+    }
+}
+
+/// Changes the parameters of family `f` through their form of variants and options: what
+/// `edit` leaves is stored as the list again.
+pub fn edit_form<R>(f: &mut DeviceFamily, edit: impl FnOnce(&mut OldForm) -> R) -> R {
+    let mut o = form(f);
+    let out = edit(&mut o);
+    f.parameters = from_form(&o);
+    f.old = OldForm::default();
+    out
+}
+
+impl DeviceFamily {
+    /// Its own parameters in the form of variants and options ([`form`]).
+    pub fn older_form(&self) -> OldForm {
+        form(self)
+    }
+
+    /// Its own parameters in the form of variants and options, stored as the list again when
+    /// the result is dropped ([`FormMut`]).
+    pub fn older_form_mut(&mut self) -> FormMut<'_> {
+        FormMut::new(self)
+    }
+}
+
+/// A family's parameters in the form of variants and options, open for changes: stored as the
+/// list again when it is dropped ([`edit_form`] for code that changes them field by field).
+pub struct FormMut<'a> {
+    family: &'a mut DeviceFamily,
+    form: OldForm,
+}
+
+impl<'a> FormMut<'a> {
+    pub fn new(family: &'a mut DeviceFamily) -> Self {
+        let form = form(family);
+        Self { family, form }
+    }
+
+    /// The family itself (its fields beside the parameters).
+    pub fn family(&mut self) -> &mut DeviceFamily {
+        self.family
+    }
+}
+
+impl std::ops::Deref for FormMut<'_> {
+    type Target = OldForm;
+    fn deref(&self) -> &OldForm {
+        &self.form
+    }
+}
+
+impl std::ops::DerefMut for FormMut<'_> {
+    fn deref_mut(&mut self) -> &mut OldForm {
+        &mut self.form
+    }
+}
+
+impl Drop for FormMut<'_> {
+    fn drop(&mut self) {
+        let form = std::mem::take(&mut self.form);
+        edit_form(self.family, |o| *o = form);
+    }
+}
+
+/// The parameter a variant, a number or an option lies in, by the name of the variants or
+/// the number (`available_for` of an option for some variants).
+fn variant_param(o: &OldForm) -> &'static str {
+    if o.count.is_some() {
+        super::COUNT_PARAMETER
+    } else {
+        TYPE
+    }
+}
+
+fn variant_value(v: &Variant) -> Value {
+    let brings = Brings { part: v.part.clone(), plan_symbol: v.plan_symbol.clone(), schematic_symbol: v.schematic_symbol.clone(), properties: v.values.clone(), ..Default::default() };
+    Value { key: v.key.clone(), name: v.name.clone(), brings, available_for: String::new() }
+}
+
+fn option_value(o: &FamilyOption, key: &str, param: &str) -> Value {
+    let brings = Brings { accessory: o.accessory.clone(), mark: o.mark.clone(), properties: o.values.clone(), replaces: o.change, ..Default::default() };
+    let available_for = o.variants.iter().map(|v| format!("{param} == {v}")).collect::<Vec<_>>().join(" || ");
+    Value { key: key.into(), name: o.name.clone(), brings, available_for }
+}
+
+/// The variants an option fits, read from its `available_for` (`type == 1 || type == 2`).
+fn fits_of(available_for: &str) -> Vec<String> {
+    available_for.split("||").filter_map(|t| t.split_once("==").map(|(_, v)| v.trim().to_string())).filter(|v| !v.is_empty()).collect()
+}
+
+/// The values of a preset or a combination of `o` by the keys of the parameters: the variant
+/// as `type` (or `count`), an option of a group of `o` as the value of the group's
+/// parameter, any other as a yes.
+fn form_values(o: &OldForm, list: &[Parameter], variant: &str, options: &[String]) -> BTreeMap<String, String> {
+    let mut m = BTreeMap::new();
+    if !variant.is_empty() {
+        m.insert(variant_param(o).to_string(), variant.to_string());
+    }
+    for k in options {
+        match list.iter().find(|p| matches!(p.kind, Kind::Choice { .. }) && p.key != TYPE && !p.key.is_empty() && p.values.iter().any(|v| &v.key == k)) {
+            Some(p) if !m.contains_key(&p.key) => m.insert(p.key.clone(), k.clone()),
+            _ => m.insert(k.clone(), YES.into()),
+        };
+    }
+    m
+}
+
+/// The variant and options of values made by [`form_values`].
+fn form_choice(values: &BTreeMap<String, String>) -> (String, Vec<String>) {
+    let mut variant = String::new();
+    let mut options = Vec::new();
+    for (k, v) in values {
+        if v == YES {
+            options.push(k.clone());
+        } else if k == TYPE || k == super::COUNT_PARAMETER {
+            variant.clone_from(v);
+        } else if !v.is_empty() && v != NO {
+            options.push(v.clone());
+        }
+    }
+    (variant, options)
+}
+
+/// The parameter list of the form of variants and options `o`: the variants as the choice
+/// [`TYPE`] (or the values of the number `count`), a group of options that exclude each other
+/// as a choice, any other option as a yes / no (in its folder), the constants as fixed
+/// numbers. A group always chosen or with a default of which `o` has no option of its own
+/// (it lies in a base family) is a choice without values, likewise a folder.
+pub fn from_form(o: &OldForm) -> Parameters {
+    let mut list: Vec<Parameter> = Vec::new();
+    let param = variant_param(o);
+    let values: Vec<Value> = o.variants.iter().map(variant_value).collect();
+    if let Some(c) = &o.count {
+        let brings = Brings { part: c.part.clone(), plan_symbol: c.plan_symbol.clone(), schematic_symbol: c.schematic_symbol.clone(), ..Default::default() };
+        let default = if c.default == 0 { String::new() } else { c.default.to_string() };
+        list.push(Parameter { key: param.into(), name: c.name.clone(), kind: Kind::Count { min: c.min, max: c.max }, role: Role::Settable, values, default, brings, group: String::new(), group_key: String::new() });
+    } else if !values.is_empty() {
+        list.push(Parameter { key: TYPE.into(), name: String::new(), kind: Kind::Choice { exactly_one: true }, role: Role::Settable, values, default: String::new(), brings: Brings::default(), group: String::new(), group_key: String::new() });
+    }
+    let choice = |key: &str, group: &str| Parameter {
+        key: key.into(),
+        name: group.into(),
+        kind: Kind::Choice { exactly_one: o.required.iter().any(|g| g == group) },
+        role: Role::Settable,
+        values: Vec::new(),
+        default: o.defaults.get(group).cloned().unwrap_or_default(),
+        brings: Brings::default(),
+        group: String::new(),
+        group_key: String::new(),
+    };
+    for x in &o.options {
+        if x.group.is_empty() || o.together.contains(&x.group) {
+            let (group, group_key) = if x.group.is_empty() { (String::new(), String::new()) } else { (x.group.clone(), x.parameter.clone()) };
+            // Its one value has the name of the parameter.
+            let value = Value { name: String::new(), ..option_value(x, YES, param) };
+            list.push(Parameter { key: x.key.clone(), name: x.name.clone(), kind: Kind::YesNo, role: Role::Settable, values: vec![value], default: String::new(), brings: Brings::default(), group, group_key });
+            continue;
+        }
+        let at = match list.iter().position(|p| matches!(p.kind, Kind::Choice { .. }) && p.key != TYPE && p.name == x.group) {
+            Some(i) => i,
+            None => {
+                list.push(choice(&x.parameter, &x.group));
+                list.len() - 1
+            }
+        };
+        if list[at].key.is_empty() {
+            list[at].key.clone_from(&x.parameter);
+        }
+        list[at].values.push(option_value(x, &x.key, param));
+    }
+    // Groups of a base family always chosen, with a default, or a folder.
+    let choices: Vec<String> = o.required.iter().chain(o.defaults.keys()).filter(|g| !o.together.contains(g)).cloned().collect();
+    for g in choices {
+        if !list.iter().any(|p| matches!(p.kind, Kind::Choice { .. }) && p.key != TYPE && p.name == g) {
+            list.push(choice(&key_of(&g), &g));
+        }
+    }
+    for g in &o.together {
+        if !list.iter().any(|p| p.kind == Kind::YesNo && &p.group == g) {
+            list.push(Parameter { key: String::new(), name: String::new(), kind: Kind::YesNo, role: Role::Settable, values: Vec::new(), default: String::new(), brings: Brings::default(), group: g.clone(), group_key: String::new() });
+        }
+    }
+    for (k, v) in &o.constants {
+        list.push(Parameter { key: k.clone(), name: String::new(), kind: Kind::Number, role: Role::Fixed, values: Vec::new(), default: format!("{v}"), brings: Brings::default(), group: String::new(), group_key: String::new() });
+    }
+    let sets = o.combinations.iter().map(|c| ValueSet { values: form_values(o, &list, &c.variant, &c.options), part: c.part.clone() }).collect();
+    let presets = o.presets.iter().map(|p| Preset { key: p.key.clone(), name: p.name.clone(), values: form_values(o, &list, &p.variant, &p.options) }).collect();
+    Parameters { list, sets, presets }
+}
+
+/// The form of variants and options of parameter list `p` ([`from_form`] read back).
+pub fn to_form(p: &Parameters) -> OldForm {
+    let mut o = OldForm::default();
+    let variant = |v: &Value| Variant { key: v.key.clone(), name: v.name.clone(), part: v.brings.part.clone(), plan_symbol: v.brings.plan_symbol.clone(), schematic_symbol: v.brings.schematic_symbol.clone(), values: v.brings.properties.clone() };
+    let option = |key: &str, v: &Value, group: &str, parameter: &str| FamilyOption {
+        key: key.into(),
+        name: v.name.clone(),
+        mark: v.brings.mark.clone(),
+        accessory: v.brings.accessory.clone(),
+        variants: fits_of(&v.available_for),
+        change: v.brings.replaces,
+        values: v.brings.properties.clone(),
+        group: group.into(),
+        parameter: parameter.into(),
+    };
+    for x in &p.list {
+        match (&x.kind, x.role) {
+            (_, Role::Computed) => {}
+            (_, Role::Fixed) => {
+                o.constants.insert(x.key.clone(), x.default.parse().unwrap_or(0.0));
+            }
+            (Kind::Count { min, max }, _) => {
+                o.count = Some(Count { name: x.name.clone(), max: *max, min: *min, default: x.default.parse().unwrap_or(0), plan_symbol: x.brings.plan_symbol.clone(), schematic_symbol: x.brings.schematic_symbol.clone(), part: x.brings.part.clone() });
+                o.variants.extend(x.values.iter().map(variant));
+            }
+            (Kind::Choice { .. }, _) if x.key == TYPE && x.name.is_empty() => o.variants.extend(x.values.iter().map(variant)),
+            (Kind::Choice { exactly_one }, _) => {
+                if *exactly_one {
+                    o.required.push(x.name.clone());
+                }
+                if !x.default.is_empty() {
+                    o.defaults.insert(x.name.clone(), x.default.clone());
+                }
+                o.options.extend(x.values.iter().map(|v| option(&v.key, v, &x.name, &x.key)));
+            }
+            (Kind::YesNo, _) => {
+                if !x.group.is_empty() && !o.together.contains(&x.group) {
+                    o.together.push(x.group.clone());
+                }
+                if let Some(v) = x.values.first() {
+                    let mut opt = option(&x.key, v, &x.group, &x.group_key);
+                    opt.name.clone_from(&x.name);
+                    o.options.push(opt);
+                }
+            }
+            (Kind::Number, _) => {}
+        }
+    }
+    o.combinations = p.sets.iter().map(|s| {
+        let (variant, options) = form_choice(&s.values);
+        Combination { variant, options, part: s.part.clone() }
+    }).collect();
+    o.presets = p.presets.iter().map(|x| {
+        let (variant, options) = form_choice(&x.values);
+        crate::model::families::Preset { key: x.key.clone(), name: x.name.clone(), variant, options }
+    }).collect();
+    o
 }
 
 #[cfg(test)]

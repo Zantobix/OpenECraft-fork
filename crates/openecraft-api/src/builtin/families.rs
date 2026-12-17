@@ -10,7 +10,7 @@ use super::{add_ctx_commands, info, CtxSpec};
 use openecraft_core::families::{self, drawings};
 use openecraft_core::families::drawings::{Drawing, ParameterKind};
 use openecraft_core::installation;
-use openecraft_core::model::families::{Connection, DeviceFamily, Variant};
+use openecraft_core::model::families::{Connection, DeviceFamily, OldForm, Variant};
 use openecraft_core::model::Project;
 use openecraft_core::symbols::layers::{LayerPin, LayerRole};
 use openecraft_i18n::{tr, tr_const, tr_fmt};
@@ -483,9 +483,9 @@ fn set_family_parameter(prj: &mut Project, a: &Args) -> Result<Value, String> {
     if let Some(d) = a.str("default").map(str::trim) {
         let v = p.value_of(d).ok_or_else(|| tr_fmt!("{} is not a value of parameter {}", d, p.key))?;
         match (&p.kind, &group) {
-            (families::params::Kind::Count { .. }, _) => own_count(prj, &key)?.default = v.parse().unwrap_or(1),
+            (families::params::Kind::Count { .. }, _) => own_count(prj, &key, |c| c.default = v.parse().unwrap_or(1))?,
             (families::params::Kind::Choice { .. }, Some(g)) => {
-                drawings::own(prj, &key)?.defaults.insert(g.clone(), v);
+                drawings::own_form(prj, &key)?.defaults.insert(g.clone(), v);
             }
             _ => return Err(tr_fmt!("Parameter {} has no default to set", p.key)),
         }
@@ -493,9 +493,9 @@ fn set_family_parameter(prj: &mut Project, a: &Args) -> Result<Value, String> {
     if let Some(n) = a.str("name").map(str::trim).filter(|n| !n.is_empty()) {
         match (&p.kind, &group) {
             (_, Some(g)) => drawings::rename_group(prj, &key, g, n)?,
-            (families::params::Kind::Count { .. }, _) => own_count(prj, &key)?.name = n.to_string(),
+            (families::params::Kind::Count { .. }, _) => own_count(prj, &key, |c| c.name = n.to_string())?,
             (families::params::Kind::YesNo, None) => {
-                let o = drawings::own(prj, &key)?;
+                let mut o = drawings::own_form(prj, &key)?;
                 if let Some(x) = o.options.iter_mut().find(|x| x.key == p.key) {
                     x.name = n.to_string();
                 } else {
@@ -511,9 +511,10 @@ fn set_family_parameter(prj: &mut Project, a: &Args) -> Result<Value, String> {
 }
 
 /// The number of family `key` as its own, to be changed (taken from its base family first).
-fn own_count<'a>(prj: &'a mut Project, key: &str) -> Result<&'a mut openecraft_core::model::families::Count, String> {
-    let inherited = families::lineage(prj, key).into_iter().find_map(|f| f.count.clone()).unwrap_or_default();
-    Ok(drawings::own(prj, key)?.count.get_or_insert(inherited))
+fn own_count(prj: &mut Project, key: &str, edit: impl FnOnce(&mut openecraft_core::model::families::Count)) -> Result<(), String> {
+    let inherited = families::lineage(prj, key).into_iter().find_map(|f| families::params::form(f).count).unwrap_or_default();
+    edit(drawings::own_form(prj, key)?.count.get_or_insert(inherited));
+    Ok(())
 }
 
 fn family_problems(prj: &Project, a: &Args) -> Result<Value, String> {
@@ -661,10 +662,22 @@ fn set_family_level(prj: &mut Project, a: &Args) -> Result<Value, String> {
 /// The family `key` as JSON with every field (nothing hidden, review R39.5).
 fn family_value(prj: &Project, key: &str) -> Result<Value, String> {
     let f = families::get(prj, key).ok_or_else(|| tr_fmt!("Unknown device family {}", key))?;
-    let mut v = serde_json::to_value(f).map_err(|e| e.to_string())?;
+    // The parameters as stored (B4) and, for clients of before, in the form of variants and
+    // options.
+    let mut v = older_form_json(f)?;
+    v["parameters"] = serde_json::to_value(&f.parameters).map_err(|e| e.to_string())?;
     v["bodies_seen"] = serde_json::to_value(families::bodies_of(prj, key)).unwrap_or_default();
     v["connections_seen"] = serde_json::to_value(families::connections_of(prj, key)).unwrap_or_default();
     Ok(v)
+}
+
+/// Family `f` as JSON with its parameters in the form of variants and options (fields a
+/// command may set as before; the family stores them as its list again when defined).
+fn older_form_json(f: &DeviceFamily) -> Result<Value, String> {
+    let mut g = f.clone();
+    g.old = families::params::form(f);
+    g.parameters = Default::default();
+    serde_json::to_value(&g).map_err(|e| e.to_string())
 }
 
 fn known(prj: &Project, a: &Args) -> Result<String, String> {
@@ -691,7 +704,7 @@ fn new_device_family(prj: &mut Project, a: &Args) -> Result<Value, String> {
                 None => (1..).map(|n| format!("user.family{n}")).find(|k| families::get(prj, k).is_none()).unwrap_or_default(),
             };
             let variants = if a.flag("base") { Vec::new() } else { vec![Variant { key: "1".into(), name: tr_fmt!("Variant {}", 1), ..Default::default() }] };
-            families::define(prj, DeviceFamily { key: key.clone(), name, variants, ..Default::default() })?;
+            families::define(prj, DeviceFamily { key: key.clone(), name, old: OldForm { variants, ..Default::default() }, ..Default::default() })?;
             key
         }
     };
@@ -729,7 +742,8 @@ fn set_device_family(prj: &mut Project, a: &Args) -> Result<Value, String> {
         return Err(tr("The key of a family is not changed").into());
     }
     let own = drawings::own(prj, &key)?.clone();
-    let mut v = serde_json::to_value(&own).map_err(|e| e.to_string())?;
+    // The list itself, or the fields of the form of variants and options.
+    let mut v = if fields.contains_key("parameters") { serde_json::to_value(&own).map_err(|e| e.to_string())? } else { older_form_json(&own)? };
     for (k, x) in fields {
         v[k] = x;
     }
@@ -798,12 +812,12 @@ fn set_family_value(prj: &mut Project, a: &Args) -> Result<Value, String> {
     }
     let new_key = a.str("key").map(str::trim).filter(|s| !s.is_empty() && *s != value).map(str::to_string);
     let edits = name.is_some() || mark.is_some() || accessory.is_some() || properties.is_some() || group.is_some() || change.is_some() || fits.is_some() || new_key.is_some() || a.int("position").is_some() || a.int("parameter_position").is_some();
-    if edits && !drawings::own(prj, &key)?.options.iter().any(|o| o.key == value) {
+    if edits && !drawings::own_form(prj, &key)?.options.iter().any(|o| o.key == value) {
         // A value of a base family: the family's own version of it first.
         let o = families::options(prj, &key).into_iter().find(|(_, o)| o.key == value).map(|(_, o)| o.clone());
-        drawings::own(prj, &key)?.options.extend(o);
+        drawings::own_form(prj, &key)?.options.extend(o);
     }
-    for o in drawings::own(prj, &key)?.options.iter_mut().filter(|o| o.key == value) {
+    for o in drawings::own_form(prj, &key)?.options.iter_mut().filter(|o| o.key == value) {
         if let Some(n) = &name {
             o.name.clone_from(n);
         }
@@ -831,14 +845,14 @@ fn set_family_value(prj: &mut Project, a: &Args) -> Result<Value, String> {
         value = k;
     }
     if let Some(n) = a.int("position") {
-        let f = drawings::own(prj, &key)?;
+        let f = families::params::form(drawings::own(prj, &key)?);
         let group = f.options.iter().find(|o| o.key == value).map(|o| families::translated(&o.group)).unwrap_or_default();
         let same: Vec<usize> = f.options.iter().enumerate().filter(|(_, o)| (!group.is_empty() && families::translated(&o.group) == group) || o.key == value).map(|(i, _)| i).collect();
         let to = same[(n.max(0) as usize).min(same.len() - 1)];
         drawings::move_option_to(prj, &key, &value, to)?;
     }
     if let Some(n) = a.int("parameter_position") {
-        let f = drawings::own(prj, &key)?;
+        let f = families::params::form(drawings::own(prj, &key)?);
         let groups: Vec<&str> = f.options.iter().map(|x| x.group.as_str()).collect();
         let blocks = drawings::parameter_blocks(&groups);
         let target = f.options[blocks[(n.max(0) as usize).min(blocks.len() - 1)][0]].key.clone();
@@ -851,11 +865,11 @@ fn set_family_value(prj: &mut Project, a: &Args) -> Result<Value, String> {
 fn set_family_variant(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let key = known(prj, a)?;
     let mut variant = a.req("variant").trim().to_string();
-    if !drawings::own(prj, &key)?.variants.iter().any(|v| v.key == variant) {
+    if !drawings::own_form(prj, &key)?.variants.iter().any(|v| v.key == variant) {
         return Err(tr_fmt!("Device family {} has no variant {}", key, variant));
     }
     if let Some(n) = a.str("name").map(str::trim).filter(|s| !s.is_empty()) {
-        drawings::own(prj, &key)?.variants.iter_mut().filter(|v| v.key == variant).for_each(|v| v.name = n.to_string());
+        drawings::own_form(prj, &key)?.variants.iter_mut().filter(|v| v.key == variant).for_each(|v| v.name = n.to_string());
     }
     if let Some(k) = a.str("key").map(str::trim).filter(|s| !s.is_empty() && *s != variant) {
         drawings::rename_variant(prj, &key, &variant, k)?;
@@ -884,7 +898,7 @@ fn remove_family_parameter(prj: &mut Project, a: &Args) -> Result<Value, String>
     let key = known(prj, a)?;
     let what = a.req("parameter").trim().to_string();
     if what == families::COUNT_PARAMETER {
-        let f = drawings::own(prj, &key)?;
+        let mut f = drawings::own_form(prj, &key)?;
         if f.count.take().is_none() {
             return Err(tr_fmt!("Device family {} has no parameter {}", key, what));
         }

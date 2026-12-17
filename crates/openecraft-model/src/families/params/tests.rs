@@ -100,7 +100,7 @@ fn the_keys_of_a_copy_do_not_depend_on_the_language_it_was_copied_in() {
         openecraft_i18n::with_lang(lang, || super::super::drawings::own(&mut prj, "socket.schuko").map(|_| ())).unwrap();
         assert_eq!(keys(&prj, "socket.schuko"), builtin, "{lang:?}");
         // Renamed, the group keeps its key; a device keeps its value.
-        let group = prj.property_db.families[0].options.iter().find(|o| o.parameter == "mounting_style").map(|o| o.group.clone()).unwrap();
+        let group = form(&prj.property_db.families[0]).options.iter().find(|o| o.parameter == "mounting_style").map(|o| o.group.clone()).unwrap();
         super::super::drawings::rename_group(&mut prj, "socket.schuko", &group, "Montage").unwrap();
         assert_eq!(keys(&prj, "socket.schuko"), builtin, "{lang:?} renamed");
         let c = super::super::choice(&prj, "socket.schuko", "1", &["surface".into()]);
@@ -111,13 +111,56 @@ fn the_keys_of_a_copy_do_not_depend_on_the_language_it_was_copied_in() {
 #[test]
 fn a_new_group_gets_a_key_of_its_own_that_stays() {
     let mut prj = Project::default();
-    let f = super::super::drawings::own(&mut prj, "socket.schuko").unwrap();
+    let mut f = super::super::drawings::own_form(&mut prj, "socket.schuko").unwrap();
     for o in f.options.iter_mut().filter(|o| o.key == "usb" || o.key == "spd") {
         o.group = "Extras".into();
     }
+    drop(f);
     super::super::drawings::sync(&mut prj, "socket.schuko").unwrap();
     let ks = keys(&prj, "socket.schuko");
     assert!(ks.iter().any(|k| k == "extras"), "{ks:?}");
     super::super::drawings::rename_group(&mut prj, "socket.schuko", "Extras", "Zubehör").unwrap();
     assert_eq!(keys(&prj, "socket.schuko"), ks);
+}
+
+#[test]
+fn the_parameter_list_is_the_stored_form_and_reads_back_without_loss() {
+    // B4: a family stores its parameters as one list; variants, options, a number, groups,
+    // defaults, constants, presets and combinations of the older form become it once and read
+    // back as they were (the editor and the commands still work on that form).
+    let lib = crate::families::library::FamilyLibrary::from_json(include_str!("../baseline/legacy/library.json")).unwrap();
+    let raw: serde_json::Value = serde_json::from_str(include_str!("../baseline/legacy/library.json")).unwrap();
+    let older: Vec<DeviceFamily> = serde_json::from_value(raw["families"].clone()).unwrap();
+    assert!(older.iter().all(|f| f.parameters.is_empty()) && older.iter().any(|f| !f.old.is_empty()));
+    for f in &older {
+        let list = from_form(&f.old);
+        assert_eq!(to_form(&list), f.old, "{}", f.key);
+        assert_eq!(from_form(&to_form(&list)), list, "{}", f.key);
+    }
+    // Opened, a library keeps the list only, and written it has no field of the older form.
+    let prj = lib.to_project();
+    for f in &prj.property_db.families {
+        assert!(f.old.is_empty() && !f.parameters.is_empty(), "{}", f.key);
+        let text = serde_json::to_string(f).unwrap();
+        for old in ["\"variants\"", "\"options\"", "\"required\"", "\"together\"", "\"defaults\"", "\"constants\"", "\"combinations\"", "\"count\":{"] {
+            assert!(!text.contains(old), "{} {old}", f.key);
+        }
+    }
+    // The built-in families are stored as lists too and read back the same.
+    for f in crate::families::builtin() {
+        assert!(f.old.is_empty(), "{}", f.key);
+        assert_eq!(from_form(&to_form(&f.parameters)), f.parameters, "{}", f.key);
+    }
+}
+
+#[test]
+fn a_change_through_the_older_form_is_stored_in_the_list() {
+    // B4, step 3: the code that changes variants and options writes the list.
+    let mut prj = Project::default();
+    let k = crate::families::drawings::add_option(&mut prj, "socket.schuko", "Night light").unwrap();
+    let f = crate::families::get(&prj, "socket.schuko").unwrap();
+    assert!(f.old.is_empty());
+    let p = f.parameters.list.iter().find(|p| p.key == k).expect("a yes / no of its own");
+    assert_eq!((&p.kind, p.name.as_str()), (&Kind::YesNo, "Night light"));
+    assert!(crate::families::options(&prj, "socket.schuko").iter().any(|(_, o)| o.key == k));
 }

@@ -39,7 +39,8 @@ fn builtin_tables() -> &'static (Vec<DeviceFamily>, Vec<&'static str>) {
         let v = builtin_families();
         let mut texts: Vec<&'static str> = Vec::new();
         for f in &v {
-            let names = std::iter::once(&f.name).chain(&f.texts).chain(f.variants.iter().map(|x| &x.name)).chain(f.options.iter().map(|o| &o.name)).chain(f.options.iter().map(|o| &o.group).filter(|g| !g.is_empty())).chain(f.series.iter().map(|s| &s.name)).chain(f.presets.iter().map(|p| &p.name)).chain(f.count.iter().map(|c| &c.name)).chain(f.bodies.iter().flatten().map(|b| &b.name).filter(|n| !n.is_empty()));
+            let o = params::form(f);
+            let names = std::iter::once(&f.name).chain(&f.texts).chain(o.variants.iter().map(|x| &x.name)).chain(o.options.iter().map(|o| &o.name)).chain(o.options.iter().map(|o| &o.group).filter(|g| !g.is_empty())).chain(f.series.iter().map(|s| &s.name)).chain(o.presets.iter().map(|p| &p.name)).chain(o.count.iter().map(|c| &c.name)).chain(f.bodies.iter().flatten().map(|b| &b.name).filter(|n| !n.is_empty()));
             for n in names {
                 if !texts.iter().any(|t| t == n) {
                     texts.push(Box::leak(n.clone().into_boxed_str()));
@@ -72,6 +73,10 @@ fn builtin_families() -> Vec<DeviceFamily> {
     let mut v: Vec<DeviceFamily> = serde_json::from_str(include_str!("symlib/builtin_families.json")).unwrap_or_default();
     for f in &mut v {
         f.builtin = true;
+        // Stored in the form before the parameter list: read once.
+        if !f.old.is_empty() {
+            params::edit_form(f, |_| ());
+        }
     }
     v
 }
@@ -187,13 +192,14 @@ pub fn lineage<'a>(prj: &'a Project, key: &str) -> Vec<&'a DeviceFamily> {
     out
 }
 
-/// Items of family `key` and its base families taken by `items` (one of a key of the
-/// family replaces one of a base), the base's first; with the family holding each.
-fn inherited<'a, T>(prj: &'a Project, key: &str, items: impl Fn(&'a DeviceFamily) -> &'a [T], key_of: impl Fn(&T) -> &str) -> Vec<(&'a DeviceFamily, &'a T)> {
-    let mut out: Vec<(&DeviceFamily, &T)> = Vec::new();
+/// Items of family `key` and its base families taken by `items` from the form of their
+/// parameters (one of a key of the family replaces one of a base), the base's first; with the
+/// family holding each.
+fn inherited<'a, T>(prj: &'a Project, key: &str, items: impl Fn(&'a DeviceFamily) -> Vec<T>, key_of: impl Fn(&T) -> &str) -> Vec<(&'a DeviceFamily, T)> {
+    let mut out: Vec<(&DeviceFamily, T)> = Vec::new();
     for f in lineage(prj, key).into_iter().rev() {
         for x in items(f) {
-            match out.iter_mut().find(|(_, y)| key_of(y) == key_of(x)) {
+            match out.iter_mut().find(|(_, y)| key_of(y) == key_of(&x)) {
                 Some(y) => *y = (f, x),
                 None => out.push((f, x)),
             }
@@ -207,31 +213,31 @@ fn inherited<'a, T>(prj: &'a Project, key: &str, items: impl Fn(&'a DeviceFamily
 /// made from the number: the part its order number pattern gives, the symbols of the
 /// number; a variant of a number kept in the family (older ones had them) is taken
 /// where it names something else.
-pub fn variants<'a>(prj: &'a Project, key: &str) -> Vec<(&'a DeviceFamily, &'a Variant)> {
-    let stored = inherited(prj, key, |f| &f.variants, |v| &v.key);
+pub fn variants<'a>(prj: &'a Project, key: &str) -> Vec<(&'a DeviceFamily, Variant)> {
+    let stored = inherited(prj, key, |f| params::form(f).variants, |v| &v.key);
     let Some((of, c)) = count_def(prj, key) else { return stored };
-    let (min, max) = range_of(c, &stored);
+    let (min, max) = range_of(&c, &stored);
     // The generic parts are named by the built-in pattern (another one of the project
     // names products that may not be there yet, see `resolve`).
     let builtin = builtin_family(&of.key).map(|b| b.pattern.as_str()).filter(|p| !p.is_empty());
     let pattern = builtin.or_else(|| lineage(prj, key).into_iter().map(|f| f.pattern.as_str()).find(|p| !p.is_empty())).unwrap_or_default();
-    let made = made_variants(&of.key, c, pattern, (min, max));
+    let made = made_variants(&of.key, &c, pattern, (min, max));
     made.iter()
         .map(|m| match stored.iter().find(|(_, v)| v.key == m.key) {
-            Some((f, v)) if v.part != m.part || v.plan_symbol != m.plan_symbol || v.schematic_symbol != m.schematic_symbol || !v.values.is_empty() => (*f, *v),
-            _ => (of, m),
+            Some((f, v)) if v.part != m.part || v.plan_symbol != m.plan_symbol || v.schematic_symbol != m.schematic_symbol || !v.values.is_empty() => (*f, v.clone()),
+            _ => (of, m.clone()),
         })
         .collect()
 }
 
 /// The family of the lineage of `key` that has the number parameter, with it.
-pub(crate) fn count_def<'a>(prj: &'a Project, key: &str) -> Option<(&'a DeviceFamily, &'a crate::model::families::Count)> {
-    lineage(prj, key).into_iter().find_map(|f| f.count.as_ref().map(|c| (f, c)))
+pub(crate) fn count_def<'a>(prj: &'a Project, key: &str) -> Option<(&'a DeviceFamily, crate::model::families::Count)> {
+    lineage(prj, key).into_iter().find_map(|f| params::form(f).count.map(|c| (f, c)))
 }
 
 /// The smallest and largest number of count `c`; a largest of 0 is the largest number
 /// among the variants `stored` (families of before), at least the smallest.
-fn range_of(c: &crate::model::families::Count, stored: &[(&DeviceFamily, &Variant)]) -> (u32, u32) {
+fn range_of(c: &crate::model::families::Count, stored: &[(&DeviceFamily, Variant)]) -> (u32, u32) {
     let min = c.min.max(1);
     let max = if c.max == 0 { stored.iter().filter_map(|(_, v)| v.key.parse::<u32>().ok()).max().unwrap_or(min) } else { c.max };
     (min, max.max(min).min(min + 63))
@@ -264,17 +270,18 @@ fn made_variants(family: &str, c: &crate::model::families::Count, pattern: &str,
 /// becomes the largest variant's, the symbols of the variants of before the number's.
 fn drop_made_variants(prj: &Project, f: &mut DeviceFamily) {
     let numbered = |v: &Variant| v.key.parse::<u32>().is_ok();
-    let Some(c) = f.count.as_mut() else { return };
+    let mut o = params::form(f);
+    let Some(c) = o.count.as_mut() else { return };
     if c.max == 0 {
-        c.max = f.variants.iter().filter_map(|v| v.key.parse::<u32>().ok()).max().unwrap_or(1);
+        c.max = o.variants.iter().filter_map(|v| v.key.parse::<u32>().ok()).max().unwrap_or(1);
     }
     if c.plan_symbol.is_empty() {
-        if let Some(v) = f.variants.iter().find(|v| numbered(v) && !v.plan_symbol.is_empty()) {
+        if let Some(v) = o.variants.iter().find(|v| numbered(v) && !v.plan_symbol.is_empty()) {
             c.plan_symbol.clone_from(&v.plan_symbol);
         }
     }
     if c.schematic_symbol.is_empty() {
-        if let Some(v) = f.variants.iter().find(|v| numbered(v) && !v.schematic_symbol.is_empty()) {
+        if let Some(v) = o.variants.iter().find(|v| numbered(v) && !v.schematic_symbol.is_empty()) {
             c.schematic_symbol.clone_from(&v.schematic_symbol);
         }
     }
@@ -284,26 +291,27 @@ fn drop_made_variants(prj: &Project, f: &mut DeviceFamily) {
     let pattern = builtin.into_iter().chain(std::iter::once(f.pattern.clone())).chain(parent).find(|p| !p.is_empty()).unwrap_or_default();
     let made = made_variants(&f.key, &c, &pattern, range_of(&c, &[]));
     let same = |v: &Variant| v.values.is_empty() && (v.part.is_empty() || made.iter().any(|m| m.key == v.key && m.part == v.part && m.plan_symbol == v.plan_symbol && m.schematic_symbol == v.schematic_symbol));
-    f.variants.retain(|v| !(numbered(v) && same(v)));
+    o.variants.retain(|v| !(numbered(v) && same(v)));
+    params::edit_form(f, |x| *x = o);
 }
 
 /// The smallest and largest number of family `key` (with a number), and the number of a
 /// new device.
 pub fn count_range(prj: &Project, key: &str) -> Option<(u32, u32, u32)> {
     let (_, c) = count_def(prj, key)?;
-    let stored = inherited(prj, key, |f| &f.variants, |v| &v.key);
-    let (min, max) = range_of(c, &stored);
+    let stored = inherited(prj, key, |f| params::form(f).variants, |v| &v.key);
+    let (min, max) = range_of(&c, &stored);
     Some((min, max, c.default.clamp(min, max)))
 }
 
 /// The options of family `key` (those of its base families too).
-pub fn options<'a>(prj: &'a Project, key: &str) -> Vec<(&'a DeviceFamily, &'a FamilyOption)> {
-    inherited(prj, key, |f| &f.options, |o| &o.key)
+pub fn options<'a>(prj: &'a Project, key: &str) -> Vec<(&'a DeviceFamily, FamilyOption)> {
+    inherited(prj, key, |f| params::form(f).options, |o| &o.key)
 }
 
 /// The presets of family `key` (those of its base families too).
-pub fn presets<'a>(prj: &'a Project, key: &str) -> Vec<(&'a DeviceFamily, &'a Preset)> {
-    inherited(prj, key, |f| &f.presets, |p| &p.key)
+pub fn presets<'a>(prj: &'a Project, key: &str) -> Vec<(&'a DeviceFamily, Preset)> {
+    inherited(prj, key, |f| params::form(f).presets, |p| &p.key)
 }
 
 /// The variant and options preset `preset` of family `key` gives a device that has
@@ -318,7 +326,7 @@ pub fn apply_preset(prj: &Project, key: &str, preset: &str, from: &FamilyChoice)
 
 /// The preset of family `key` whose options (and variant, if it names one) are exactly
 /// those of `choice`.
-pub fn preset_of<'a>(prj: &'a Project, choice: &FamilyChoice) -> Option<(&'a DeviceFamily, &'a Preset)> {
+pub fn preset_of<'a>(prj: &'a Project, choice: &FamilyChoice) -> Option<(&'a DeviceFamily, Preset)> {
     let same = |a: &[String], b: &[String]| a.len() == b.len() && a.iter().all(|k| b.contains(k));
     presets(prj, &choice.family).into_iter().find(|(_, p)| same(&p.options, &choice.options()) && (p.variant.is_empty() || p.variant == choice.variant()))
 }
@@ -449,8 +457,8 @@ pub fn resolve_in(prj: &Project, key: &str, variant: &str, chosen: &[String], se
     }
     let vs = variants(prj, key);
     let v = match variant {
-        "" => vs.first().map(|(_, v)| *v).ok_or_else(|| tr_fmt!("Device family {} has no variants", key))?,
-        k => vs.iter().find(|(_, v)| v.key == k).map(|(_, v)| *v).ok_or_else(|| tr_fmt!("Device family {} has no variant {}", key, k))?,
+        "" => vs.first().map(|(_, v)| v).ok_or_else(|| tr_fmt!("Device family {} has no variants", key))?,
+        k => vs.iter().find(|(_, v)| v.key == k).map(|(_, v)| v).ok_or_else(|| tr_fmt!("Device family {} has no variant {}", key, k))?,
     };
     let opts = options(prj, key);
     let together = together_groups(prj, key);
@@ -465,9 +473,9 @@ pub fn resolve_in(prj: &Project, key: &str, variant: &str, chosen: &[String], se
             return Err(tr_fmt!("Options {} and {} exclude each other", o.key, other.key));
         }
     }
-    let on: Vec<&FamilyOption> = opts.iter().map(|(_, o)| *o).filter(|o| chosen.contains(&o.key)).collect();
+    let on: Vec<&FamilyOption> = opts.iter().map(|(_, o)| o).filter(|o| chosen.contains(&o.key)).collect();
     let keys: Vec<String> = on.iter().map(|o| o.key.clone()).collect();
-    let combo = lineage(prj, key).into_iter().flat_map(|f| f.combinations.iter()).find(|c| {
+    let combo = lineage(prj, key).into_iter().flat_map(|f| params::form(f).combinations).find(|c| {
         c.variant == v.key && c.options.len() == keys.len() && keys.iter().all(|k| c.options.contains(k))
     });
     // A part made for the combination, then one of the family's order number pattern, then
@@ -515,7 +523,10 @@ fn chosen_over(drawing: &str, symbol: &str) -> bool {
     }
     let named = NAMED.get_or_init(|| {
         let list = builtin();
-        let own = |f: &DeviceFamily| -> Vec<String> { f.variants.iter().flat_map(|v| [v.plan_symbol.clone(), v.schematic_symbol.clone()]).chain(f.count.iter().flat_map(|c| [c.plan_symbol.clone(), c.schematic_symbol.clone()])).filter(|s| !s.is_empty()).collect() };
+        let own = |f: &DeviceFamily| -> Vec<String> {
+            let o = params::form(f);
+            o.variants.iter().flat_map(|v| [v.plan_symbol.clone(), v.schematic_symbol.clone()]).chain(o.count.iter().flat_map(|c| [c.plan_symbol.clone(), c.schematic_symbol.clone()])).filter(|s| !s.is_empty()).collect()
+        };
         list.iter()
             .map(|f| {
                 // Its own and those of the built-in families it builds on.
@@ -620,7 +631,7 @@ pub fn products(prj: &Project, key: &str) -> Vec<ProductRow> {
             sets.push(opts.iter().map(|(_, o)| o.key.clone()).filter(|k| p.options.contains(k)).collect());
         }
         for chosen in sets {
-            let combo = lineage(prj, key).into_iter().flat_map(|f| f.combinations.iter()).find(|c| c.variant == v.key && c.options.len() == chosen.len() && chosen.iter().all(|k| c.options.contains(k)));
+            let combo = lineage(prj, key).into_iter().flat_map(|f| params::form(f).combinations).find(|c| c.variant == v.key && c.options.len() == chosen.len() && chosen.iter().all(|k| c.options.contains(k)));
             let generic = combo.map_or_else(|| v.part.clone(), |c| c.part.clone());
             let series = all.iter().map(|s| {
                 let n = product_number(&s.pattern, &v.key, &chosen);
@@ -721,7 +732,7 @@ pub fn choice_kind(prj: &Project, key: &str, group: &str) -> ChoiceKind {
 /// group always chosen its first value, else none (empty).
 pub fn default_of(prj: &Project, key: &str, group: &str) -> String {
     let os = options(prj, key);
-    let set = lineage(prj, key).into_iter().find_map(|f| f.defaults.get(group)).filter(|v| os.iter().any(|(_, o)| &o.key == *v && o.group == group));
+    let set = lineage(prj, key).into_iter().find_map(|f| params::form(f).defaults.get(group).cloned()).filter(|v| os.iter().any(|(_, o)| &o.key == v && o.group == group));
     match (set, choice_kind(prj, key, group)) {
         (Some(v), ChoiceKind::Exactly | ChoiceKind::AtMost) => v.clone(),
         (_, ChoiceKind::Exactly) => os.iter().find(|(_, o)| o.group == group).map(|(_, o)| o.key.clone()).unwrap_or_default(),
@@ -897,7 +908,7 @@ pub fn zero_of(prj: &Project, key: &str) -> [f32; 3] {
 /// The groups of options of family `key` whose options do not exclude each other (a
 /// folder of the layers only).
 pub fn together_groups(prj: &Project, key: &str) -> Vec<String> {
-    lineage(prj, key).into_iter().flat_map(|f| f.together.iter().cloned()).collect()
+    lineage(prj, key).into_iter().flat_map(|f| params::form(f).together).collect()
 }
 
 /// The group in which option `o` excludes the others (empty: none), with the groups
@@ -912,7 +923,7 @@ fn exclusive<'a>(o: &'a FamilyOption, together: &[String]) -> &'a str {
 
 /// The groups of options of family `key` of which one is always chosen.
 pub fn required_groups(prj: &Project, key: &str) -> Vec<String> {
-    lineage(prj, key).into_iter().flat_map(|f| f.required.iter().cloned()).collect()
+    lineage(prj, key).into_iter().flat_map(|f| params::form(f).required).collect()
 }
 
 /// The parameters of family `key` in one line, as the insert center shows it under the
@@ -1245,8 +1256,8 @@ pub fn zero_in(prj: &Project, key: &str, values: &openecraft_parts::bodies::Valu
 }
 
 /// The groups of bodies of family `key` (its own and its bases', concept v2 0.8).
-pub fn body_groups<'a>(prj: &'a Project, key: &str) -> Vec<(&'a DeviceFamily, &'a crate::model::families::BodyGroup)> {
-    inherited(prj, key, |f| &f.groups, |g| &g.key)
+pub fn body_groups<'a>(prj: &'a Project, key: &str) -> Vec<(&'a DeviceFamily, crate::model::families::BodyGroup)> {
+    inherited(prj, key, |f| f.groups.clone(), |g| &g.key)
 }
 
 /// The number of pieces of family `key` as a property of every family (concept v2 0.2):
@@ -1431,7 +1442,7 @@ pub fn connection_point_with(prj: &Project, key: &str, i: usize, when: &[String]
 pub fn body_values(prj: &Project, choice: &FamilyChoice) -> openecraft_parts::bodies::Values {
     let mut out = openecraft_parts::bodies::Values::new();
     for f in lineage(prj, &choice.family).into_iter().rev() {
-        out.extend(f.constants.iter().map(|(k, v)| (k.clone(), *v)));
+        out.extend(params::form(f).constants);
     }
     // The variant is the number only in a family with one (a CEE socket outlet of 16 A is
     // one piece).
@@ -1489,7 +1500,7 @@ pub fn group_values(prj: &Project, key: &str, values: &mut openecraft_parts::bod
                 return false;
             }
             seen += 1;
-            at = if x.parent.is_empty() { None } else { groups.iter().map(|(_, g)| *g).find(|p| p.key == x.parent) };
+            at = if x.parent.is_empty() { None } else { groups.iter().map(|(_, g)| g).find(|p| p.key == x.parent) };
         }
         true
     };
@@ -1598,6 +1609,10 @@ pub fn parameter_key(o: &FamilyOption) -> String {
 /// families with their keys come first), else one made from the name of the group; two groups
 /// never share a key.
 pub fn keep_parameter_keys(f: &mut DeviceFamily, inherited: &[(String, String)]) {
+    params::edit_form(f, |o| keep_form_keys(o, inherited));
+}
+
+fn keep_form_keys(f: &mut params::OldForm, inherited: &[(String, String)]) {
     let mut taken: Vec<(String, String)> = inherited.to_vec();
     let groups: Vec<String> = f.options.iter().map(|o| o.group.clone()).filter(|g| !g.is_empty()).collect();
     for g in groups {
@@ -1625,9 +1640,10 @@ pub fn inherited_parameter_keys(prj: &Project, f: &DeviceFamily) -> Vec<(String,
     }
     let mut out: Vec<(String, String)> = Vec::new();
     // Those it does not take as its own (a group renamed in it keeps its key).
-    for (_, o) in options(prj, &f.parent).into_iter().filter(|(_, o)| !f.options.iter().any(|x| x.key == o.key)) {
+    let own = params::form(f).options;
+    for (_, o) in options(prj, &f.parent).into_iter().filter(|(_, o)| !own.iter().any(|x| x.key == o.key)) {
         if !o.group.is_empty() && !out.iter().any(|(g, _)| *g == o.group) {
-            out.push((o.group.clone(), parameter_key(o)));
+            out.push((o.group.clone(), parameter_key(&o)));
         }
     }
     out
@@ -1684,7 +1700,7 @@ pub fn of_part(prj: &Project, part: &str) -> Option<FamilyChoice> {
     order.extend(fams.iter().copied().filter(|f| f.builtin));
     // Family by family (the project's first): a combination of it, else a variant of it.
     for f in &order {
-        if let Some(c) = f.combinations.iter().find(|c| c.part == part) {
+        if let Some(c) = params::form(f).combinations.iter().find(|c| c.part == part) {
             return Some(choice(prj, &f.key, &c.variant, &c.options));
         }
         if let Some((_, v)) = variants(prj, &f.key).into_iter().find(|(of, v)| of.key == f.key && (v.part == part || (v.part.is_empty() && generic_part(&f.key, &v.key) == part))) {
@@ -1703,12 +1719,13 @@ fn by_pattern(prj: &Project, f: &DeviceFamily, part: &str) -> Option<FamilyChoic
     if !part.starts_with(pattern.split('{').next().unwrap_or_default()) {
         return None;
     }
-    let opts: Vec<&FamilyOption> = options(prj, &f.key).into_iter().map(|(_, o)| o).collect();
+    let opts: Vec<FamilyOption> = options(prj, &f.key).into_iter().map(|(_, o)| o).collect();
+    let opts: Vec<&FamilyOption> = opts.iter().collect();
     if opts.len() > 12 {
         return None;
     }
     let vs = variants(prj, &f.key);
-    let (variant, options) = pattern_index(pattern, &vs.iter().map(|(_, v)| *v).collect::<Vec<_>>(), &opts, &together_groups(prj, &f.key)).get(part)?.clone();
+    let (variant, options) = pattern_index(pattern, &vs.iter().map(|(_, v)| v).collect::<Vec<_>>(), &opts, &together_groups(prj, &f.key)).get(part)?.clone();
     Some(choice(prj, &f.key, &variant, &options))
 }
 
@@ -1798,8 +1815,9 @@ pub fn validate(prj: &Project, f: &DeviceFamily) -> Result<(), String> {
             return Err(tr_fmt!("Device family {} cannot be its own base", f.key));
         }
     }
-    for (i, v) in f.variants.iter().enumerate() {
-        if v.key.trim().is_empty() || f.variants[..i].iter().any(|x| x.key == v.key) {
+    let o = params::form(f);
+    for (i, v) in o.variants.iter().enumerate() {
+        if v.key.trim().is_empty() || o.variants[..i].iter().any(|x| x.key == v.key) {
             return Err(tr("Every variant needs a key of its own").into());
         }
         for s in [&v.plan_symbol, &v.schematic_symbol] {
@@ -1808,31 +1826,31 @@ pub fn validate(prj: &Project, f: &DeviceFamily) -> Result<(), String> {
             }
         }
     }
-    for (i, o) in f.options.iter().enumerate() {
-        if o.key.trim().is_empty() || f.options[..i].iter().any(|x| x.key == o.key) {
+    for (i, x) in o.options.iter().enumerate() {
+        if x.key.trim().is_empty() || o.options[..i].iter().any(|y| y.key == x.key) {
             return Err(tr("Every option needs a key of its own").into());
         }
     }
     // The variants of a family with a number are the numbers.
-    if f.count.is_some() {
-        if let Some(v) = f.variants.iter().find(|v| v.key.parse::<u32>().map_or(true, |n| n == 0)) {
+    if o.count.is_some() {
+        if let Some(v) = o.variants.iter().find(|v| v.key.parse::<u32>().map_or(true, |n| n == 0)) {
             return Err(tr_fmt!("The variants of a device family with a number are numbered from 1: {}", v.key));
         }
     }
     // The variants and options of the bases as they are with this definition.
-    let base_variants: Vec<&Variant> = if f.parent.is_empty() { Vec::new() } else { variants(prj, &f.parent).into_iter().map(|(_, v)| v).collect() };
-    let base_options: Vec<&FamilyOption> = if f.parent.is_empty() { Vec::new() } else { options(prj, &f.parent).into_iter().map(|(_, o)| o).collect() };
+    let base_variants: Vec<Variant> = if f.parent.is_empty() { Vec::new() } else { variants(prj, &f.parent).into_iter().map(|(_, v)| v).collect() };
+    let base_options: Vec<FamilyOption> = if f.parent.is_empty() { Vec::new() } else { options(prj, &f.parent).into_iter().map(|(_, o)| o).collect() };
     // A family with a number has the numbers as variants.
-    let numbered = |k: &str| f.count.as_ref().is_some_and(|c| k.parse::<u32>().is_ok_and(|n| n >= c.min.max(1) && (c.max == 0 || n <= c.max)));
-    let has_variant = |k: &str| f.variants.iter().any(|v| v.key == k) || base_variants.iter().any(|v| v.key == k) || numbered(k);
-    let option = |k: &str| f.options.iter().find(|o| o.key == k).or_else(|| base_options.iter().copied().find(|o| o.key == k));
-    for o in &f.options {
+    let numbered = |k: &str| o.count.as_ref().is_some_and(|c| k.parse::<u32>().is_ok_and(|n| n >= c.min.max(1) && (c.max == 0 || n <= c.max)));
+    let has_variant = |k: &str| o.variants.iter().any(|v| v.key == k) || base_variants.iter().any(|v| v.key == k) || numbered(k);
+    let option = |k: &str| o.options.iter().find(|o| o.key == k).or_else(|| base_options.iter().find(|o| o.key == k));
+    for o in &o.options {
         if let Some(v) = o.variants.iter().find(|v| !has_variant(v)) {
             return Err(tr_fmt!("Device family {} has no variant {}", f.key, v));
         }
     }
-    for (i, p) in f.presets.iter().enumerate() {
-        if p.key.trim().is_empty() || f.presets[..i].iter().any(|x| x.key == p.key) {
+    for (i, p) in o.presets.iter().enumerate() {
+        if p.key.trim().is_empty() || o.presets[..i].iter().any(|x| x.key == p.key) {
             return Err(tr("Every preset needs a key of its own").into());
         }
         if !p.variant.is_empty() && !has_variant(&p.variant) {
@@ -1842,7 +1860,7 @@ pub fn validate(prj: &Project, f: &DeviceFamily) -> Result<(), String> {
             return Err(tr_fmt!("Device family {} has no option {}", f.key, k));
         }
     }
-    for c in &f.combinations {
+    for c in &o.combinations {
         if !has_variant(&c.variant) {
             return Err(tr_fmt!("Device family {} has no variant {}", f.key, c.variant));
         }
@@ -1896,6 +1914,7 @@ pub fn editable(f: &DeviceFamily) -> DeviceFamily {
     let mut out = f.clone();
     if f.builtin {
         out.name = title(f);
+        params::edit_form(&mut out, |out| {
         for v in &mut out.variants {
             v.name = translated(&v.name);
         }
@@ -1914,11 +1933,12 @@ pub fn editable(f: &DeviceFamily) -> DeviceFamily {
         if let Some(c) = &mut out.count {
             c.name = translated(&c.name);
         }
-        for s in &mut out.series {
-            s.name = translated(&s.name);
-        }
         for p in &mut out.presets {
             p.name = translated(&p.name);
+        }
+        });
+        for s in &mut out.series {
+            s.name = translated(&s.name);
         }
         out.texts = f.texts.iter().map(|t| translated(t)).collect();
         out.origin = mark(f);
@@ -2110,6 +2130,7 @@ pub fn set_device(prj: &mut Project, tag: &str, choice: FamilyChoice) -> Result<
 /// preset"): a preset of the same name is replaced, else a new one gets a free key made
 /// from the name. Answers its key.
 pub fn set_preset(f: &mut DeviceFamily, name: &str, variant: &str, options: &[String]) -> String {
+    params::edit_form(f, |f| {
     let base: String = name.trim().chars().map(|c| if c.is_alphanumeric() { c.to_ascii_lowercase() } else { '_' }).collect();
     let base = if base.trim_matches('_').is_empty() { "preset".to_string() } else { base };
     let key = f.presets.iter().find(|p| p.name == name).map(|p| p.key.clone()).unwrap_or_else(|| {
@@ -2127,4 +2148,5 @@ pub fn set_preset(f: &mut DeviceFamily, name: &str, variant: &str, options: &[St
         None => f.presets.push(preset),
     }
     key
+    })
 }

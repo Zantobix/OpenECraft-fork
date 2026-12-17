@@ -1647,6 +1647,43 @@ fn the_symbol_editor_gains_no_loose_parts() {
     assert!(problems.is_empty(), "symbol editor ratchet (S3, S4):\n{}", problems.join("\n"));
 }
 
+/// The ways code still works on the parameters of a family in the form of variants and options
+/// (building block B4: the list is the stored form, `families::params::form` and the guards
+/// around it are the transition).
+const OLDER_FORM_PARTS: [&str; 6] = [".older_form()", ".older_form_mut()", "params::form(", "own_form(", "edit_form(", "FormMut::new("];
+
+/// The allowed counts of [`OLDER_FORM_PARTS`] per file (`<path> <part> <count>`); they may only
+/// fall, and at the end of the unification they are none.
+const OLDER_FORM_USES: &str = include_str!("older_form_uses.txt");
+
+/// Ratchet S11: no file gains a use of the older form of the parameters; a count that fell is
+/// lowered in the list.
+#[test]
+fn the_older_form_of_the_parameters_is_not_used_more() {
+    let mut found = BTreeMap::new();
+    for p in all_rust_files().into_iter().filter(|p| !is_test_file(p) && !display(p).ends_with("families/params.rs")) {
+        let text = std::fs::read_to_string(&p).unwrap();
+        let code: Vec<String> = text.lines().map(code_of).collect();
+        for part in OLDER_FORM_PARTS {
+            let n: usize = code.iter().map(|l| l.matches(part).count()).sum();
+            if n > 0 {
+                found.insert(format!("{} {part}", display(&p)), n);
+            }
+        }
+    }
+    let listed = listed_writes(OLDER_FORM_USES, "older_form_uses.txt");
+    let mut problems = Vec::new();
+    for (site, &n) in &found {
+        match listed.get(site) {
+            Some(&l) if n == l => {}
+            Some(&l) if n < l => problems.push(format!("{site}: only {n}, {l} listed: lower the count in the list to {n}")),
+            l => problems.push(format!("{site}: {n}, {} listed: read and write the parameter list (`DeviceFamily::parameters`, `families::params`) instead of the older form", l.copied().unwrap_or(0))),
+        }
+    }
+    problems.extend(listed.iter().filter(|(s, _)| !found.contains_key(*s)).map(|(s, l)| format!("{s}: none left, {l} listed: remove the line from the list")));
+    assert!(problems.is_empty(), "older form ratchet (S11):\n{}", problems.join("\n"));
+}
+
 #[test]
 fn the_symbol_editor_ratchet_counts_code_only() {
     let text = "let a = egui::DragValue::new(&mut x).speed(0.1); // a DragValue\nui.label(\"ComboBox\");\nif lv == Level::Expert && view != View::Model {}\n";

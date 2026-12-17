@@ -575,9 +575,9 @@ fn devices_show_the_marks_of_their_options_and_their_text() {
     // so the symbol is the number's.
     let mut f = crate::families::derive(&prj, crate::families::builtin_family("socket.schuko").unwrap());
     f.key = "user.sockets".into();
-    let mut count = f.count.clone().or_else(|| crate::families::lineage(&prj, "socket.schuko").into_iter().find_map(|x| x.count.clone())).expect("a number");
+    let mut count = crate::families::params::form(&f).count.or_else(|| crate::families::lineage(&prj, "socket.schuko").into_iter().find_map(|x| crate::families::params::form(x).count)).expect("a number");
     count.plan_symbol = "inst_socket_cee".into();
-    f.count = Some(count);
+    crate::families::params::edit_form(&mut f, |o| o.count = Some(count));
     crate::families::define(&mut prj, f).unwrap();
     let choice = crate::model::families::FamilyChoice { family: "user.sockets".into(), ..Default::default() };
     installation::set_family(&mut prj, socket.item, choice).unwrap();
