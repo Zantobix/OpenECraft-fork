@@ -290,3 +290,11 @@
   edited only where the values shown draw it, and the rules of the elements hide and change
   there what they hide and change (two degrees of protection no longer lie on top of each
   other).
+- **Family symbol editor, one field for each kind of value:** rows of fields have one
+  height, a choice of several values is a list (the vertical alignment of a text no
+  longer lies over the row *Rotation*), numbers are shown as the language writes them
+  and typed with a comma or a point, a number of pieces is a whole number; down from
+  Expert the level changes without a dialog when nothing is restricted below. The
+  values of a device name every parameter, so a condition on a value not chosen no
+  longer holds. Commands `family_properties` and `set_family_property` read and set
+  every property of an element (always, in the layer of a value, under a condition).
