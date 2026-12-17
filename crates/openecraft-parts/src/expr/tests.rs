@@ -119,3 +119,45 @@ fn old_conditions_read_as_expressions() {
 fn yes_and_no_are_read_in_the_languages_and_as_numbers() {
     assert_eq!([truth("Ja"), truth(" yes "), truth("1"), truth("nein"), truth("0"), truth("FALSE"), truth("maybe")], [Some(true), Some(true), Some(true), Some(false), Some(false), Some(false), None]);
 }
+
+#[test]
+fn a_check_names_the_unknown_names_and_a_condition_where_a_number_is_wanted() {
+    // B5.3: a syntax error with its place, an unknown name with the names known, the wrong kind.
+    let known = ["ip44", "ip55", "usb", "protection"];
+    assert!(check("ip44 || count > 1 && piece * 2 > width", &known, false).is_empty());
+    assert!(check("protection == ip55", &known, false).is_empty());
+    assert!(matches!(&check("ip44 ||", &known, false)[..], [Problem::Syntax(Error { kind: ErrorKind::UnexpectedEnd, .. })]));
+    match &check("ip66 && usb", &known, false)[..] {
+        [Problem::Unknown { name, known }] => assert!(name == "ip66" && known.contains(&"count".to_string()) && known.contains(&"usb".to_string())),
+        other => panic!("{other:?}"),
+    }
+    assert_eq!(check("count > 1", &known, true), [Problem::NotANumber]);
+    assert!(check("5 * count - 1", &known, true).is_empty());
+    assert!(check("usb == yes", &known, false).is_empty());
+}
+
+#[test]
+fn a_rename_changes_the_name_and_keeps_the_rest_as_written() {
+    // B4.7: renaming a parameter keeps its rules valid.
+    assert_eq!(rename("ip44 || (usb && count>1)", "usb", "charger"), "ip44 || (charger && count>1)");
+    assert_eq!(rename("usb2 || usb || \"usb\"", "usb", "c"), "usb2 || c || \"usb\"");
+    assert_eq!(rename("{Number of outlets} > 1", "Number of outlets", "count"), "count > 1");
+    assert_eq!(rename("pin", "pin", "Earth pin"), "{Earth pin}");
+    assert_eq!(rename("ip44 ||", "ip44", "x"), "x ||");
+    assert_eq!(rename("\"ip44", "ip44", "x"), "\"ip44");
+}
+
+#[test]
+fn the_old_short_form_of_a_condition_becomes_an_expression_that_holds_alike() {
+    let when = |t: &[&str]| t.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    assert_eq!(from_terms(&when(&["ip44|ip55", "!surface", "count>=2"])), "(ip44 || ip55) && !surface && count >= 2");
+    assert_eq!(from_terms(&when(&["ip44|ip55"])), "ip44 || ip55");
+    assert_eq!(from_terms(&when(&["count=2"])), "count == 2");
+    assert_eq!(from_terms(&[]), "");
+    // The values name every parameter (an unknown name is its text, and a text is true).
+    for values in [[("ip44", 1.0), ("ip55", 0.0), ("surface", 0.0), ("count", 2.0)], [("ip44", 0.0), ("ip55", 0.0), ("surface", 0.0), ("count", 3.0)], [("ip44", 1.0), ("ip55", 0.0), ("surface", 1.0), ("count", 2.0)]] {
+        let v: Values = values.iter().map(|(k, n)| (k.to_string(), *n)).collect();
+        let w = when(&["ip44|ip55", "!surface", "count>=2"]);
+        assert_eq!(holds(&from_terms(&w), &v), crate::bodies::holds(&w, &v), "{values:?}");
+    }
+}

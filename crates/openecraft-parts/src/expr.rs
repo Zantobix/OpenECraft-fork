@@ -622,6 +622,97 @@ impl Expr {
     }
 }
 
+/// What is wrong with an expression (building block B5 of the unification: one reader and one
+/// check for conditions, numbers and placeholders).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Problem {
+    /// It cannot be read, at the place of the error.
+    Syntax(Error),
+    /// A name that is no parameter, value or computed size, with the names known.
+    Unknown { name: String, known: Vec<String> },
+    /// A condition where a number is wanted.
+    NotANumber,
+}
+
+/// The names that are always known: the computed parameters (`count`, `piece`, `width`,
+/// `height`, `depth`) and the number of the piece in a text (`n`).
+pub const COMPUTED: [&str; 6] = ["count", "piece", "width", "height", "depth", "n"];
+
+/// What is wrong with expression `src`: its names checked against `known` (the keys of the
+/// parameters and of their values) and [`COMPUTED`]; `number`: a number is wanted (a sum,
+/// not a condition). Empty when it is fine.
+pub fn check(src: &str, known: &[&str], number: bool) -> Vec<Problem> {
+    let e = match parse(src) {
+        Ok(e) => e,
+        Err(err) => return vec![Problem::Syntax(err)],
+    };
+    let mut out = Vec::new();
+    // Yes and no are no names.
+    let words = |n: &str| truth(n).is_some();
+    for name in e.names() {
+        if !known.contains(&name.as_str()) && !COMPUTED.contains(&name.as_str()) && !words(&name) {
+            let mut list: Vec<String> = known.iter().chain(COMPUTED.iter()).map(|k| k.to_string()).collect();
+            list.sort();
+            list.dedup();
+            out.push(Problem::Unknown { name, known: list });
+        }
+    }
+    if number && matches!(e, Expr::Not(_) | Expr::And(..) | Expr::Or(..) | Expr::Cmp(..) | Expr::In(..)) {
+        out.push(Problem::NotANumber);
+    }
+    out
+}
+
+/// The old short form of a condition (a list of terms that all hold, each `a|b`, `!a`,
+/// `count>=2`, `count=2`) as an expression (`a || b`, `!a`, `count >= 2`, `count == 2`, joined
+/// by `&&`); empty: always. For the reader of the older files only.
+pub fn from_terms(when: &[String]) -> String {
+    let term = |t: &str| {
+        let t = t.trim();
+        for op in [">=", "<=", "!=", ">", "<", "="] {
+            if let Some((k, n)) = t.split_once(op) {
+                return format!("{} {} {}", k.trim(), if op == "=" { "==" } else { op }, n.trim());
+            }
+        }
+        match t.strip_prefix('!') {
+            Some(k) => format!("!{}", k.trim()),
+            None => t.to_string(),
+        }
+    };
+    let parts: Vec<String> = when
+        .iter()
+        .filter(|t| !t.trim().is_empty())
+        .map(|t| {
+            let any: Vec<String> = t.split('|').map(term).collect();
+            if any.len() > 1 && when.len() > 1 { format!("({})", any.join(" || ")) } else { any.join(" || ") }
+        })
+        .collect();
+    parts.join(" && ")
+}
+
+/// Expression `src` with name `old` written `new` wherever it is a name (not in a text in
+/// quotes, not as a part of a longer name); the rest is kept as written. A name with spaces
+/// is written in braces.
+pub fn rename(src: &str, old: &str, new: &str) -> String {
+    let Ok(toks) = tokens(src) else { return src.to_string() };
+    let cs: Vec<char> = src.chars().collect();
+    let written = if new.chars().all(is_name_char) && new.chars().next().is_some_and(|c| c.is_alphabetic() || c == '_') { new.to_string() } else { format!("{{{new}}}") };
+    let mut out = String::new();
+    let mut from = 0;
+    for (t, at) in toks {
+        let len = match &t {
+            Tok::Name(n) if n == old => n.chars().count(),
+            Tok::Brace(n) if n == old => (at..cs.len()).find(|&j| cs[j] == '}').map_or(0, |j| j + 1 - at),
+            _ => continue,
+        };
+        out.extend(&cs[from..at]);
+        out.push_str(&written);
+        from = at + len;
+    }
+    out.extend(&cs[from..]);
+    out
+}
+
 /// The values of the two sides of a comparison: where one side is a text (the value of a
 /// choice), a name on the other side the values do not know as a text is its name.
 fn pair(a: &Expr, b: &Expr, scope: &dyn Scope) -> (Val, Val) {
