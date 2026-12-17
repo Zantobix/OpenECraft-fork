@@ -5221,6 +5221,7 @@ pub fn apply_symbol(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) 
 
 pub mod bodies;
 pub mod expert;
+pub mod props_ui;
 pub mod rules_ui;
 
 #[cfg(test)]
