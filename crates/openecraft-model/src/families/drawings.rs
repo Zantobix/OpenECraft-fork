@@ -325,6 +325,10 @@ fn members(prj: &Project, key: &str) -> (Vec<Variant>, Vec<FamilyOption>) {
 /// The layers of the drawings of family `key` follow its variants and options (see
 /// [`sync_layers`]).
 pub fn sync(prj: &mut Project, key: &str) -> Result<(), String> {
+    if let Some(i) = prj.property_db.families.iter().position(|f| f.key == key) {
+        let inherited = super::inherited_parameter_keys(prj, &prj.property_db.families[i]);
+        super::keep_parameter_keys(&mut prj.property_db.families[i], &inherited);
+    }
     let (mut vs, os) = members(prj, key);
     let counted = super::count_def(prj, key).is_some();
     if counted {
@@ -790,7 +794,11 @@ pub fn rename_group(prj: &mut Project, key: &str, old: &str, new: &str) -> Resul
             f.options.push(o);
         }
     }
-    f.options.iter_mut().filter(|o| o.group == old).for_each(|o| o.group.clone_from(&new));
+    // The key of the parameter stays (B4.7).
+    f.options.iter_mut().filter(|o| o.group == old).for_each(|o| {
+        o.parameter = super::parameter_key(o);
+        o.group.clone_from(&new);
+    });
     for g in f.required.iter_mut().chain(f.together.iter_mut()) {
         if g == old {
             g.clone_from(&new);

@@ -971,6 +971,55 @@ pub fn body_id(b: &openecraft_parts::bodies::Body) -> &str {
     if b.id.is_empty() { &b.name } else { &b.id }
 }
 
+/// Bodies `list` each with a key of its own (B7: rules, overrides and commands mean a body
+/// by it): a body without one is given its name, or its name with a number where that is
+/// taken (`Insert`, `Insert 2`); a key once given stays when the body is renamed.
+pub fn keep_body_ids(list: &mut [openecraft_parts::bodies::Body]) {
+    let mut taken: Vec<String> = list.iter().filter(|b| !b.id.is_empty()).map(|b| b.id.clone()).collect();
+    for b in list.iter_mut().filter(|b| b.id.is_empty()) {
+        let base = if b.name.trim().is_empty() { "body".to_string() } else { b.name.clone() };
+        let id = (1..).map(|n| if n == 1 { base.clone() } else { format!("{base} {n}") }).find(|k| !taken.contains(k)).unwrap_or_default();
+        taken.push(id.clone());
+        b.id = id;
+    }
+}
+
+/// The changes `overrides` of a family on the bodies `base` of its base family, each with the
+/// key of the body it changes (B7): one without a key means the first body of its name not
+/// changed yet (the form before keys were given), resolved once; one that changes no body
+/// is added with a key of its own.
+pub fn keep_override_ids(base: &[openecraft_parts::bodies::Body], overrides: &mut [openecraft_parts::bodies::Body]) {
+    let mut base = base.to_vec();
+    keep_body_ids(&mut base);
+    let mut used = vec![false; base.len()];
+    for o in overrides.iter_mut() {
+        let at = if o.id.is_empty() { (0..base.len()).find(|&i| !used[i] && base[i].name == o.name) } else { (0..base.len()).find(|&i| base[i].id == o.id) };
+        if let Some(i) = at {
+            used[i] = true;
+            o.id.clone_from(&base[i].id);
+        }
+    }
+    let mut taken: Vec<String> = base.iter().map(|b| b.id.clone()).chain(overrides.iter().map(|o| o.id.clone())).filter(|k| !k.is_empty()).collect();
+    for o in overrides.iter_mut().filter(|o| o.id.is_empty()) {
+        let name = if o.name.trim().is_empty() { "body".to_string() } else { o.name.clone() };
+        let id = (1..).map(|n| if n == 1 { name.clone() } else { format!("{name} {n}") }).find(|k| !taken.contains(k)).unwrap_or_default();
+        taken.push(id.clone());
+        o.id = id;
+    }
+}
+
+/// The keys of the bodies of family `f` given (see [`keep_body_ids`]); `prj` holds its base
+/// families.
+pub fn keep_family_body_ids(prj: &Project, f: &mut DeviceFamily) {
+    if let Some(list) = &mut f.bodies {
+        keep_body_ids(list);
+    }
+    if !f.body_overrides.is_empty() {
+        let base = if f.parent.is_empty() || f.parent == f.key { Vec::new() } else { bodies_of(prj, &f.parent) };
+        keep_override_ids(&base, &mut f.body_overrides);
+    }
+}
+
 /// The bodies `base` with the changes `overrides` of a family built on them: a body of
 /// the same id or name (the first not changed yet) replaces it or, hidden, takes it away;
 /// the others are added at the end.
@@ -1078,7 +1127,8 @@ pub fn set_bodies(prj: &mut Project, key: &str, list: Vec<openecraft_parts::bodi
 /// Gives family `f` the bodies `list`: as changes of the bodies of its base family where
 /// it has no list of its own and they can be said so (concept v2 3.6), else as a list of
 /// its own.
-pub fn put_bodies(prj: &Project, f: &mut DeviceFamily, list: Vec<openecraft_parts::bodies::Body>) {
+pub fn put_bodies(prj: &Project, f: &mut DeviceFamily, mut list: Vec<openecraft_parts::bodies::Body>) {
+    keep_body_ids(&mut list);
     let over = if f.bodies.is_some() || f.parent.is_empty() { None } else { body_overrides(&bodies_of(prj, &f.parent), &list) };
     match over {
         Some(o) => {
@@ -1523,13 +1573,64 @@ pub fn with_values(prj: &Project, choice: &FamilyChoice, values: &std::collectio
         if required.contains(&o.group) && first_of(&o.group) == Some(o.key.as_str()) {
             continue;
         }
-        let on = if exclusive(o, &together).is_empty() { now.get(&o.key).is_some_and(|v| v == params::YES) } else { now.get(&params::key_of(&o.group)) == Some(&o.key) };
+        let on = if exclusive(o, &together).is_empty() { now.get(&o.key).is_some_and(|v| v == params::YES) } else { now.get(&parameter_key(o)) == Some(&o.key) };
         if on {
             chosen.push(o.key.clone());
         }
     }
     let out = FamilyChoice { family: choice.family.clone(), text: choice.text.clone(), series: now.get(PRODUCT_PARAMETER).cloned().unwrap_or_default(), ..Default::default() };
     Ok(rechosen(prj, &out, &variant, &chosen))
+}
+
+/// The key of the parameter (a choice) option `o` is a value of: the one kept, else made
+/// from the name of its group.
+pub fn parameter_key(o: &FamilyOption) -> String {
+    if o.parameter.is_empty() {
+        params::key_of(&o.group)
+    } else {
+        o.parameter.clone()
+    }
+}
+
+/// Family `f` with a key kept for each of its groups of options (B4.7: keys are made once and
+/// stay when a group is renamed or the family is copied in another language): the options of
+/// a group take the key of the first of them that has one (`inherited`: the groups of its base
+/// families with their keys come first), else one made from the name of the group; two groups
+/// never share a key.
+pub fn keep_parameter_keys(f: &mut DeviceFamily, inherited: &[(String, String)]) {
+    let mut taken: Vec<(String, String)> = inherited.to_vec();
+    let groups: Vec<String> = f.options.iter().map(|o| o.group.clone()).filter(|g| !g.is_empty()).collect();
+    for g in groups {
+        if taken.iter().any(|(x, _)| *x == g) {
+            continue;
+        }
+        let free = |k: &String| !k.is_empty() && !taken.iter().any(|(_, t)| t == k);
+        let kept = f.options.iter().filter(|o| o.group == g).map(|o| o.parameter.clone()).find(|k| free(k));
+        let key = kept.unwrap_or_else(|| {
+            let base = params::key_of(&g);
+            let base = if base.is_empty() { "parameter".to_string() } else { base };
+            (1..).map(|n| if n == 1 { base.clone() } else { format!("{base}_{n}") }).find(|k| free(k)).unwrap_or_default()
+        });
+        taken.push((g, key));
+    }
+    for o in &mut f.options {
+        o.parameter = taken.iter().find(|(g, _)| !o.group.is_empty() && *g == o.group).map(|(_, k)| k.clone()).unwrap_or_default();
+    }
+}
+
+/// The groups of options of the base families of `f` with the keys of their parameters.
+pub fn inherited_parameter_keys(prj: &Project, f: &DeviceFamily) -> Vec<(String, String)> {
+    if f.parent.is_empty() || f.parent == f.key {
+        return Vec::new();
+    }
+    let mut out: Vec<(String, String)> = Vec::new();
+    // Those it does not take as its own (a group renamed in it keeps its key).
+    for (_, o) in options(prj, &f.parent).into_iter().filter(|(_, o)| !f.options.iter().any(|x| x.key == o.key)) {
+        if !o.group.is_empty() && !out.iter().any(|(g, _)| *g == o.group) {
+            out.push((o.group.clone(), parameter_key(o)));
+        }
+    }
+    out
 }
 
 /// The values of the parameters of family `key` that variant `variant` and options
@@ -1546,7 +1647,7 @@ pub fn values_for(prj: &Project, key: &str, variant: &str, chosen: &[String]) ->
     let together = together_groups(prj, key);
     for o in chosen {
         match os.iter().find(|(_, x)| &x.key == o).map(|(_, x)| exclusive(x, &together)) {
-            Some(group) if !group.is_empty() => out.insert(params::key_of(group), o.clone()),
+            Some(group) if !group.is_empty() => out.insert(os.iter().find(|(_, x)| &x.key == o).map(|(_, x)| parameter_key(x)).unwrap_or_else(|| params::key_of(group)), o.clone()),
             _ => out.insert(o.clone(), params::YES.into()),
         };
     }
@@ -1765,6 +1866,9 @@ pub fn define(prj: &mut Project, f: DeviceFamily) -> Result<(), String> {
     validate(prj, &f)?;
     let mut f = DeviceFamily { builtin: false, ..f };
     drop_made_variants(prj, &mut f);
+    let inherited = inherited_parameter_keys(prj, &f);
+    keep_parameter_keys(&mut f, &inherited);
+    keep_family_body_ids(prj, &mut f);
     match prj.property_db.families.iter_mut().find(|x| x.key == f.key) {
         Some(x) => *x = f,
         None => prj.property_db.families.push(f),
@@ -1798,6 +1902,8 @@ pub fn editable(f: &DeviceFamily) -> DeviceFamily {
         for o in &mut out.options {
             o.name = translated(&o.name);
             if !o.group.is_empty() {
+                // The key of its parameter stays the one of the built-in family (B4.7).
+                o.parameter = parameter_key(o);
                 o.group = translated(&o.group);
             }
         }

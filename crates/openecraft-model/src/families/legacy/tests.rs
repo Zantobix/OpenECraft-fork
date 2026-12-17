@@ -107,6 +107,9 @@ fn a_family_is_put_in_order_where_its_3d_model_stays_the_same() {
     let lib = super::super::library::FamilyLibrary::from_json(include_str!("../baseline/legacy/library.json")).unwrap();
     let ring = lib.families.iter().find(|f| f.key == "legacy.box").unwrap().bodies.clone();
     assert!(cut_in_order(ring.as_ref().unwrap()).is_none());
+    // Left in its order; only the keys of the bodies are given (B7).
+    let mut ring = ring;
+    super::super::keep_body_ids(ring.as_mut().unwrap());
     assert_eq!(lib.to_project().property_db.families.iter().find(|f| f.key == "legacy.box").unwrap().bodies, ring);
 }
 
@@ -134,4 +137,24 @@ fn a_device_remembers_the_value_of_each_parameter_once_its_project_is_opened() {
     assert_eq!(crate::families::resolve_choice(&prj, c).unwrap().part, crate::families::resolve(&prj, "socket.schuko", "2", &["surface".into(), "usb".into(), "ip44".into()]).unwrap().part);
     let written = serde_json::to_string(c).unwrap();
     assert!(written.contains("\"values\"") && !written.contains("\"variant\"") && !written.contains("\"options\""), "{written}");
+}
+
+#[test]
+fn every_body_has_a_key_and_an_override_by_name_is_resolved_once() {
+    // B7: two bodies of one name get keys of their own; a change of a derived family that
+    // named a body by its name of before means the first of that name, by its key.
+    let mut prj = Project::default();
+    let clip = |name: &str, x: f32| Body { name: name.into(), at: [x, 0.0, 0.0], ..Body::new(openecraft_parts::bodies::Shape::Box { size: [1.0; 3] }) };
+    let base = DeviceFamily { key: "user.base".into(), name: "Base".into(), bodies: Some(vec![clip("Clip", 0.0), clip("Clip", 5.0)]), ..Default::default() };
+    let child = DeviceFamily { key: "user.child".into(), name: "Child".into(), parent: "user.base".into(), body_overrides: vec![Body { hidden: true, ..clip("Clip", 0.0) }, clip("Extra", 9.0)], ..Default::default() };
+    prj.property_db.families = vec![child, base];
+    assert!(upgrade(&mut prj));
+    let ids = |k: &str| super::super::bodies_of(&prj, k).into_iter().map(|b| b.id).collect::<Vec<_>>();
+    assert_eq!(ids("user.base"), ["Clip", "Clip 2"]);
+    assert_eq!(ids("user.child"), ["Clip 2", "Extra"], "the first clip is the one hidden");
+    // Renamed in the base, the change still meets the same body.
+    prj.property_db.families[1].bodies.as_mut().unwrap()[0].name = "Upper clip".into();
+    assert_eq!(super::super::bodies_of(&prj, "user.child").into_iter().map(|b| b.name).collect::<Vec<_>>(), ["Clip", "Extra"]);
+    // Read again, nothing changes.
+    assert!(!upgrade(&mut prj));
 }

@@ -15,6 +15,7 @@
     "bodies": [
       {
         "name": "Surface housing",
+        "id": "Surface housing",
         "shape": "box",
         "size": [
           80.0,
@@ -55,6 +56,7 @@
       },
       {
         "name": "Housing front",
+        "id": "Housing front",
         "shape": "box",
         "size": [
           77.0,
@@ -95,6 +97,7 @@
       },
       {
         "name": "Frame",
+        "id": "Frame",
         "shape": "box",
         "size": [
           80.0,
@@ -133,6 +136,7 @@
       },
       {
         "name": "Frame top",
+        "id": "Frame top",
         "shape": "box",
         "size": [
           74.0,
@@ -171,6 +175,7 @@
       },
       {
         "name": "Opening",
+        "id": "Opening",
         "shape": "box",
         "size": [
           57.0,
@@ -197,6 +202,7 @@
       },
       {
         "name": "Socket insert",
+        "id": "Socket insert",
         "shape": "box",
         "size": [
           53.4,
@@ -235,6 +241,7 @@
       },
       {
         "name": "Well",
+        "id": "Well",
         "shape": "cylinder",
         "r": 19.2,
         "len": 2.0,
@@ -274,6 +281,7 @@
       },
       {
         "name": "Well",
+        "id": "Well 2",
         "shape": "cylinder",
         "r": 19.2,
         "len": 4.4,
@@ -302,6 +310,7 @@
       },
       {
         "name": "Well floor",
+        "id": "Well floor",
         "shape": "cylinder",
         "r": 16.5,
         "len": 0.24,
@@ -326,6 +335,7 @@
       },
       {
         "name": "Contact",
+        "id": "Contact",
         "shape": "cylinder",
         "r": 1.6,
         "len": 0.36,
@@ -350,6 +360,7 @@
       },
       {
         "name": "Contact",
+        "id": "Contact 2",
         "shape": "cylinder",
         "r": 1.6,
         "len": 0.36,
@@ -374,6 +385,7 @@
       },
       {
         "name": "Earthing clip",
+        "id": "Earthing clip",
         "shape": "box",
         "size": [
           9.0,
@@ -403,6 +415,7 @@
       },
       {
         "name": "Earthing clip",
+        "id": "Earthing clip 2",
         "shape": "box",
         "size": [
           9.0,
@@ -432,6 +445,7 @@
       },
       {
         "name": "Earth pin",
+        "id": "Earth pin",
         "shape": "cylinder",
         "r": 2.4,
         "len": 7.0,
@@ -459,6 +473,7 @@
       },
       {
         "name": "USB port",
+        "id": "USB port",
         "shape": "box",
         "size": [
           15.0,
@@ -488,6 +503,7 @@
       },
       {
         "name": "Child protection",
+        "id": "Child protection",
         "shape": "cylinder",
         "r": 2.7,
         "len": 2.2,
@@ -516,6 +532,7 @@
       },
       {
         "name": "Hinged lid",
+        "id": "Hinged lid",
         "shape": "box",
         "size": [
           50.2,
@@ -557,6 +574,7 @@
       },
       {
         "name": "Lid grip",
+        "id": "Lid grip",
         "shape": "box",
         "size": [
           21.4,
@@ -598,6 +616,7 @@
       },
       {
         "name": "Surge protection",
+        "id": "Surge protection",
         "shape": "box",
         "size": [
           53.4,
@@ -639,6 +658,7 @@
       },
       {
         "name": "Indicator window",
+        "id": "Indicator window",
         "shape": "box",
         "size": [
           23.5,
@@ -668,6 +688,7 @@
       },
       {
         "name": "Indicator lamp",
+        "id": "Indicator lamp",
         "shape": "cylinder",
         "r": 2.7,
         "len": 0.5,
@@ -695,6 +716,7 @@
       },
       {
         "name": "Flush box",
+        "id": "Flush box",
         "shape": "cylinder",
         "r": 30.0,
         "len": 45.0,
@@ -773,7 +795,8 @@
         "values": {
           "device.ip": "IP44"
         },
-        "group": "Degree of protection"
+        "group": "Degree of protection",
+        "parameter": "degree_of_protection"
       },
       {
         "key": "ip55",
@@ -782,7 +805,8 @@
           "device.housing_colour": "Grey",
           "device.ip": "IP55"
         },
-        "group": "Degree of protection"
+        "group": "Degree of protection",
+        "parameter": "degree_of_protection"
       },
       {
         "key": "usb",
@@ -795,12 +819,14 @@
       {
         "key": "flush",
         "name": "Flush-mounted",
-        "group": "Mounting style"
+        "group": "Mounting style",
+        "parameter": "mounting_style"
       },
       {
         "key": "surface",
         "name": "Surface-mounted",
-        "group": "Mounting style"
+        "group": "Mounting style",
+        "parameter": "mounting_style"
       }
     ],
     "presets": [
@@ -845,7 +871,8 @@
         "values": {
           "device.ip": "IP44"
         },
-        "group": "Degree of protection"
+        "group": "Degree of protection",
+        "parameter": "degree_of_protection"
       },
       {
         "key": "ip55",
@@ -854,17 +881,20 @@
           "device.housing_colour": "Grey",
           "device.ip": "IP55"
         },
-        "group": "Degree of protection"
+        "group": "Degree of protection",
+        "parameter": "degree_of_protection"
       },
       {
         "key": "flush",
         "name": "Flush-mounted",
-        "group": "Mounting style"
+        "group": "Mounting style",
+        "parameter": "mounting_style"
       },
       {
         "key": "surface",
         "name": "Surface-mounted",
-        "group": "Mounting style"
+        "group": "Mounting style",
+        "parameter": "mounting_style"
       }
     ],
     "presets": [
@@ -923,6 +953,7 @@
     "bodies": [
       {
         "name": "CEE housing",
+        "id": "CEE housing",
         "shape": "box",
         "size": [
           90.0,
@@ -942,6 +973,7 @@
       },
       {
         "name": "Housing front",
+        "id": "Housing front",
         "shape": "box",
         "size": [
           84.0,
@@ -961,6 +993,7 @@
       },
       {
         "name": "Socket collar",
+        "id": "Socket collar",
         "shape": "cylinder",
         "r": 27.0,
         "len": 22.0,
@@ -978,6 +1011,7 @@
       },
       {
         "name": "Socket opening",
+        "id": "Socket opening",
         "shape": "cylinder",
         "r": 21.0,
         "len": 22.0,
@@ -996,6 +1030,7 @@
       },
       {
         "name": "Hinged lid",
+        "id": "Hinged lid",
         "shape": "cylinder",
         "r": 28.5,
         "len": 6.0,
@@ -1013,6 +1048,7 @@
       },
       {
         "name": "Lid hinge",
+        "id": "Lid hinge",
         "shape": "box",
         "size": [
           30.0,

@@ -15,7 +15,7 @@ fn variant(key: &str, name: &str, part: &str, plan_symbol: &str) -> Variant {
 }
 
 fn option(key: &str, name: &str, mark: &str, variants: &[&str]) -> FamilyOption {
-    FamilyOption { key: key.into(), name: name.into(), mark: mark.into(), accessory: String::new(), change: false, variants: variants.iter().map(|v| v.to_string()).collect(), values: Default::default(), group: String::new() }
+    FamilyOption { key: key.into(), name: name.into(), mark: mark.into(), accessory: String::new(), change: false, variants: variants.iter().map(|v| v.to_string()).collect(), values: Default::default(), group: String::new(), parameter: String::new() }
 }
 
 fn combination(variant: &str, options: &[&str], part: &str) -> Combination {
@@ -115,7 +115,7 @@ fn a_variant_with_options_is_its_combination_or_its_part_with_accessories() {
     // An option without a combination: the variant's part and the option's accessory.
     let mut prj = Project::default();
     let mut f = derive(&prj, builtin_family("socket.schuko").unwrap());
-    f.options.push(FamilyOption { key: "box".into(), name: "Box".into(), mark: "BOX".into(), accessory: "GEN.JBOX-UP".into(), change: false, variants: Vec::new(), values: Default::default(), group: String::new() });
+    f.options.push(FamilyOption { key: "box".into(), name: "Box".into(), mark: "BOX".into(), accessory: "GEN.JBOX-UP".into(), change: false, variants: Vec::new(), values: Default::default(), group: String::new(), parameter: String::new() });
     let key = f.key.clone();
     define(&mut prj, f).unwrap();
     let r = resolve(&prj, &key, "2", &opts(&["box"])).unwrap();
@@ -623,7 +623,9 @@ fn a_built_in_family_made_editable_keeps_its_required_group_in_the_language_show
     assert_eq!(&f.required, std::slice::from_ref(g));
     let mut prj = prj;
     define(&mut prj, f).unwrap();
-    assert_eq!(params::of_device(&prj, "socket.schuko").iter().find(|p| p.key == params::key_of(g)).map(|p| p.default.as_str()), Some("flush"));
+    // Its key is that of the built-in family in every language (B4.7), its name the German one.
+    let p = params::of_device(&prj, "socket.schuko").into_iter().find(|p| p.key == "mounting_style").unwrap();
+    assert_eq!((p.default.as_str(), p.name.as_str()), ("flush", g.as_str()));
 }
 
 #[test]

@@ -82,3 +82,42 @@ fn a_key_of_a_name_is_stable_and_plain() {
     assert_eq!(key_of(" Degree of protection "), "degree_of_protection");
     assert_eq!(key_of("Montage-Art (UP/AP)"), "montage_art_up_ap");
 }
+
+/// The keys of the parameters of family `key`.
+fn keys(prj: &Project, key: &str) -> Vec<String> {
+    of_family(prj, key).list.into_iter().map(|p| p.key).collect()
+}
+
+#[test]
+fn the_keys_of_a_copy_do_not_depend_on_the_language_it_was_copied_in() {
+    // B4.7: a copy of a built-in family made in German named its group of the mounting style
+    // `montageart`; keys are made once, in no language, and kept.
+    use openecraft_i18n::Lang;
+    let builtin = keys(&Project::default(), "socket.schuko");
+    assert!(builtin.iter().any(|k| k == "mounting_style"), "{builtin:?}");
+    for lang in [Lang::De, Lang::En, Lang::Fr] {
+        let mut prj = Project::default();
+        openecraft_i18n::with_lang(lang, || super::super::drawings::own(&mut prj, "socket.schuko").map(|_| ())).unwrap();
+        assert_eq!(keys(&prj, "socket.schuko"), builtin, "{lang:?}");
+        // Renamed, the group keeps its key; a device keeps its value.
+        let group = prj.property_db.families[0].options.iter().find(|o| o.parameter == "mounting_style").map(|o| o.group.clone()).unwrap();
+        super::super::drawings::rename_group(&mut prj, "socket.schuko", &group, "Montage").unwrap();
+        assert_eq!(keys(&prj, "socket.schuko"), builtin, "{lang:?} renamed");
+        let c = super::super::choice(&prj, "socket.schuko", "1", &["surface".into()]);
+        assert_eq!(c.values.get("mounting_style").map(String::as_str), Some("surface"));
+    }
+}
+
+#[test]
+fn a_new_group_gets_a_key_of_its_own_that_stays() {
+    let mut prj = Project::default();
+    let f = super::super::drawings::own(&mut prj, "socket.schuko").unwrap();
+    for o in f.options.iter_mut().filter(|o| o.key == "usb" || o.key == "spd") {
+        o.group = "Extras".into();
+    }
+    super::super::drawings::sync(&mut prj, "socket.schuko").unwrap();
+    let ks = keys(&prj, "socket.schuko");
+    assert!(ks.iter().any(|k| k == "extras"), "{ks:?}");
+    super::super::drawings::rename_group(&mut prj, "socket.schuko", "Extras", "Zubehör").unwrap();
+    assert_eq!(keys(&prj, "socket.schuko"), ks);
+}

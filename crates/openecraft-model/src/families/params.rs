@@ -248,7 +248,7 @@ pub fn of_family(prj: &Project, key: &str) -> Parameters {
             out.list.push(Parameter { key: o.key.clone(), name: name_of(of, &o.name), kind: Kind::YesNo, role: Role::Settable, values: vec![v], default: NO.into() });
             continue;
         }
-        let k = key_of(&o.group);
+        let k = super::parameter_key(o);
         if out.list.iter().any(|p| p.key == k) {
             continue;
         }
@@ -289,7 +289,7 @@ pub fn of_family(prj: &Project, key: &str) -> Parameters {
             if opt.group.is_empty() || together.contains(&opt.group) {
                 m.insert(o.clone(), YES.into());
             } else {
-                m.insert(key_of(&opt.group), o.clone());
+                m.insert(super::parameter_key(opt), o.clone());
             }
         }
         m

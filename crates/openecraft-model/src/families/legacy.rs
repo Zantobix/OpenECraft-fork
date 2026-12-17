@@ -13,6 +13,15 @@
 //!   mark "not cut away" become an order: every body a cutter cut lies before it, every other
 //!   one after it. The new order is taken only where the 3D model stays the same for every
 //!   combination of the values; otherwise the family is left as it was.
+//! - B7: every body has a key of its own (`Body::id`, its name where that is free); a change
+//!   of a derived family that named a body of its base by its name means it by that key.
+//! - B4.7: every group of options keeps the key of its parameter (`FamilyOption::parameter`),
+//!   made once from its name; a copy of a built-in family keeps the keys of the built-in one
+//!   in whatever language it was made.
+//! - B26: a device remembers the value of each parameter (`FamilyChoice::values`) instead
+//!   of a variant and a list of options; on the way the choices of two older forms of the
+//!   built-in families are brought up to date (outdoor socket outlets as a family of their
+//!   own, the hinged lid as an option beside the degree of protection).
 
 use crate::model::families::{DeviceFamily, FamilyChoice};
 use crate::model::Project;
@@ -22,8 +31,9 @@ use openecraft_parts::expr;
 use openecraft_parts::rules::Rule;
 
 /// The format of the families now: 1 the forms up to the unification, 2 with the
-/// number written `count` everywhere and what is cut decided by the order of the bodies.
-pub const FORMAT: u32 = 2;
+/// number written `count` everywhere and what is cut decided by the order of the bodies,
+/// 3 with the key of the parameter of each group of options and of each body kept.
+pub const FORMAT: u32 = 3;
 
 /// Whether body `b` is cut by an older setting of its own or of another body.
 fn cut_by_setting(b: &Body) -> bool {
@@ -185,6 +195,11 @@ fn terms(list: &mut [String], names: &[String]) {
 /// builds on. True when something changed.
 pub fn upgrade_family(prj: &Project, f: &mut DeviceFamily) -> bool {
     let before = f.clone();
+    // B4.7: every group of options keeps the key of its parameter from now on.
+    let inherited = super::inherited_parameter_keys(prj, f);
+    super::keep_parameter_keys(f, &inherited);
+    // B7: every body keeps a key of its own; overrides by name are resolved once.
+    super::keep_family_body_ids(prj, f);
     let names = count_names(prj, f);
     for b in f.bodies.iter_mut().flatten().chain(f.body_overrides.iter_mut()) {
         terms(&mut b.when, &names);

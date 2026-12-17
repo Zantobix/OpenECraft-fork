@@ -313,6 +313,11 @@ pub struct FamilyOption {
     /// none.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub group: String,
+    /// The key of the parameter its group is (B4.7): made once, the same in every language,
+    /// kept when the group is renamed; empty: made from the name of the group (the built-in
+    /// families, named in English).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub parameter: String,
 }
 
 /// A named combination of a variant and options of a family: what is placed from it is a
