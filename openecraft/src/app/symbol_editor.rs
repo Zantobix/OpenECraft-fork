@@ -551,19 +551,14 @@ impl App {
         let (look, active_now) = configuration(prj, &se.doc, &se.row, (&vs, &os), &se.look);
         // Expert (review R49, Mock R48-1): the drawing area shows the base form with the
         // values of the bar "Preview with:" over it.
-        let look = match (&se.doc, se.level, se.preview.pieces) {
-            // Review R51.14: also while an element of a layer of the number is edited, the
-            // number of the bar is the one seen (it stayed fixed before).
-            (Doc::Family(k), Level::Expert, Some(n)) if families::count_range(prj, k).is_some() && (se.row == Row::Base || matches!(&se.row, Row::Option(o) if lay::count_above(o).is_some())) => n.to_string(),
-            _ => look,
-        };
+        // Elements repeated per piece without a condition are the base form: the number
+        // looked at stays the one chosen.
+        let base_like_row = matches!(&se.row, Row::Option(k) if k.starts_with(lay::WHEN_LAYER) && family::when_layer(prj, &se.doc, se.view, k) == Some(true));
+        let look = expert_look(prj, se, base_like_row, look);
         let active_now = match (&se.doc, se.level) {
             (Doc::Family(k), Level::Expert) => family::preview_values(prj, k, &os, &look, &active_now, se.preview_values.as_ref()),
             _ => active_now,
         };
-        // Elements repeated per piece without a condition are the base form: the number
-        // looked at stays the one chosen.
-        let base_like_row = matches!(&se.row, Row::Option(k) if k.starts_with(lay::WHEN_LAYER) && family::when_layer(prj, &se.doc, se.view, k) == Some(true));
         if matches!(se.row, Row::Option(_) | Row::Variant(_)) && !base_like_row && vs.iter().any(|v| v.key == look) {
             se.look.clone_from(&look);
         }
@@ -2357,6 +2352,16 @@ fn head_note(ui: &mut egui::Ui, what: impl Into<String>) {
 }
 
 type StoredDrawing = Option<(UserSymbol, bool)>;
+
+/// The variant or number the drawing area shows at the level Expert: the number of the bar
+/// "Preview with:" while the base form, an element repeated per piece (`base_like_row`) or
+/// an element of a layer of the number is edited (reviews R51.14, R52), else `look`.
+fn expert_look(prj: &openecraft_core::model::Project, se: &SymbolEditor, base_like_row: bool, look: String) -> String {
+    match (&se.doc, se.level, se.preview.pieces) {
+        (Doc::Family(k), Level::Expert, Some(n)) if families::count_range(prj, k).is_some() && (se.row == Row::Base || base_like_row || matches!(&se.row, Row::Option(o) if lay::count_above(o).is_some())) => n.to_string(),
+        _ => look,
+    }
+}
 
 /// The installation plan symbol and the schematic symbol as they are shown: the one edited
 /// in view `view` as it is edited (`edited`), the other one as stored.
