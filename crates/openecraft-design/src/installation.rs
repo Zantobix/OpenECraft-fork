@@ -1328,7 +1328,7 @@ pub fn set_family(prj: &mut Project, id: u64, choice: crate::model::families::Fa
     if !r.schematic_symbol.is_empty() && prj.symbol(&r.schematic_symbol).is_none() {
         return Err(tr_fmt!("Unknown symbol {}", r.schematic_symbol));
     }
-    let family = crate::model::families::FamilyChoice { family: choice.family.clone(), variant: r.variant.clone(), options: r.options.clone(), text, series: choice.series.clone() };
+    let family = crate::model::families::FamilyChoice { text, ..crate::families::rechosen(prj, &choice, &r.variant, &r.options) };
     // The schematic symbol of the variant and the installation pages it is drawn on
     // again (with their protective device); checked before anything changes.
     let sym = match r.schematic_symbol.as_str() {
@@ -1362,7 +1362,7 @@ pub fn set_family(prj: &mut Project, id: u64, choice: crate::model::families::Fa
     // A family of the project or the library with bodies of its own: the part's models
     // are made from them (R31.2), the same for every device of that part.
     if crate::families::get(prj, &choice.family).is_some_and(|f| !f.builtin) {
-        let full = crate::model::families::FamilyChoice { variant: r.variant.clone(), options: r.options.clone(), ..choice.clone() };
+        let full = crate::families::rechosen(prj, &choice, &r.variant, &r.options);
         if let Some((front, mesh)) = crate::families::model(prj, &full, [new.width, new.height, new.depth]) {
             if let Some(x) = prj.parts.iter_mut().find(|x| x.number == r.part) {
                 x.model_2d = Some(openecraft_parts::Shared::new(front));

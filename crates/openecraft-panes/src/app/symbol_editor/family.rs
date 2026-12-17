@@ -2321,7 +2321,7 @@ pub fn family_mesh(prj: &Project, doc: &Doc, (variant, options): (&str, &[String
     if bodies.is_empty() {
         return None;
     }
-    let choice = openecraft_core::model::families::FamilyChoice { family: k.clone(), variant: variant.into(), options: options.to_vec(), ..Default::default() };
+    let choice = families::choice(prj, k, variant, options);
     let mut values = families::body_values(prj, &choice);
     if variant.parse::<u32>().is_err() {
         values.insert("count".into(), 1.0);
@@ -4271,7 +4271,7 @@ pub fn library_page(ui: &mut egui::Ui, prj: &Project, project: &Project, se: &mu
                 // Its 3D model as a device of it is made (R34.17: type E and F differ by the
                 // earth pin and the clips, which the drawings do not show).
                 let first = families::initial(prj, &f.key);
-                let mesh = family_mesh(prj, &Doc::Family(f.key.clone()), (&first.variant, &first.options), None);
+                let mesh = family_mesh(prj, &Doc::Family(f.key.clone()), (first.variant(), &first.options()), None);
                 if mesh.is_some() && model_cell(ui, prj, &f.key, mesh.as_ref(), false).clicked() {
                     open = Some((Doc::Family(f.key.clone()), None));
                 }

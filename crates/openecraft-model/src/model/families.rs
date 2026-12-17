@@ -337,17 +337,26 @@ pub struct Combination {
     pub part: String,
 }
 
-/// What was chosen for a device placed in a room: its family, variant and options (the
-/// part they come to is the item's part) and the text shown at its symbol.
+/// What was chosen for a device placed in a room: its family, the values of its parameters
+/// (the part they come to is the item's part) and the text shown at its symbol.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
 #[serde(default)]
 pub struct FamilyChoice {
     #[serde(skip_serializing_if = "String::is_empty")]
     pub family: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub variant: String,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub options: Vec<String>,
+    /// The value of each parameter the device set, by the key of the parameter
+    /// (building block B26): `type` or `count` for the variant or number,
+    /// the key of a choice with the key of its value, the key of a yes / no with `yes`.
+    /// A parameter not named has its default.
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub values: std::collections::BTreeMap<String, String>,
+    /// The forms of the test versions before the values: read once by the reader of older
+    /// forms when the project is opened; written again only while they were not read (a
+    /// project handed on without being opened keeps its choices).
+    #[serde(rename = "variant", skip_serializing_if = "String::is_empty")]
+    pub old_variant: String,
+    #[serde(rename = "options", skip_serializing_if = "Vec::is_empty")]
+    pub old_options: Vec<String>,
     /// Text shown at the symbol (e.g. what is connected: cooker, washing machine).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub text: String,
@@ -357,8 +366,50 @@ pub struct FamilyChoice {
     pub series: String,
 }
 
+/// The key of the parameter that took the place of the variants of a family.
+const TYPE_KEY: &str = "type";
+/// The key of the number of a family.
+const COUNT_KEY: &str = "count";
+/// The value of a yes / no that is on, and that is off.
+const YES_VALUE: &str = "yes";
+const NO_VALUE: &str = "no";
+
 impl FamilyChoice {
     pub fn is_empty(&self) -> bool {
-        self.family.is_empty() && self.variant.is_empty() && self.options.is_empty() && self.text.is_empty() && self.series.is_empty()
+        self.family.is_empty() && self.values.is_empty() && self.old_variant.is_empty() && self.old_options.is_empty() && self.text.is_empty() && self.series.is_empty()
+    }
+
+    /// The variant (or number) chosen; empty: the first (the default). (A choice of an older
+    /// form not read yet: its variant and options as they were.)
+    pub fn variant(&self) -> &str {
+        if self.values.is_empty() {
+            return &self.old_variant;
+        }
+        self.values.get(TYPE_KEY).or_else(|| self.values.get(COUNT_KEY)).map_or("", String::as_str)
+    }
+
+    /// The options chosen, as the keys of the options: the yes / no that are on and the
+    /// values of the choices (sorted by the key of their parameter).
+    pub fn options(&self) -> Vec<String> {
+        if self.values.is_empty() {
+            return self.old_options.clone();
+        }
+        self.values
+            .iter()
+            .filter(|(k, _)| *k != TYPE_KEY && *k != COUNT_KEY)
+            .filter_map(|(k, v)| match v.as_str() {
+                YES_VALUE => Some(k.clone()),
+                NO_VALUE | "" => None,
+                _ => Some(v.clone()),
+            })
+            .collect()
+    }
+
+    /// Whether option `key` is chosen.
+    pub fn has(&self, key: &str) -> bool {
+        if self.values.is_empty() {
+            return self.old_options.iter().any(|o| o == key);
+        }
+        self.values.iter().any(|(k, v)| (k == key && v == YES_VALUE) || (v == key && k != TYPE_KEY && k != COUNT_KEY))
     }
 }

@@ -2436,7 +2436,7 @@ pub fn repeated_marked(bodies: &[Body], values: &openecraft_parts::bodies::Value
 
 /// What the conditions of the bodies of family `key` see for `look` and `shown`.
 pub fn values_for(prj: &Project, key: &str, look: &str, shown: &[String]) -> openecraft_parts::bodies::Values {
-    let choice = openecraft_core::model::families::FamilyChoice { family: key.into(), variant: look.into(), options: shown.to_vec(), ..Default::default() };
+    let choice = families::choice(prj, key, look, shown);
     let mut values = families::body_values(prj, &choice);
     if look.parse::<u32>().is_err() {
         values.insert("count".into(), 1.0);

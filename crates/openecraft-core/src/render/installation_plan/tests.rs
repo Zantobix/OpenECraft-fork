@@ -559,13 +559,7 @@ fn devices_show_the_marks_of_their_options_and_their_text() {
     let (mut prj, level) = office();
     let poses = panel::site_poses(&prj);
     let socket = installation::items(&prj, &poses).into_iter().find(|i| i.level == level && i.part == "GIRA.418803").expect("socket outlet");
-    let choice = crate::model::families::FamilyChoice {
-        family: "socket.schuko".into(),
-        variant: "1".into(),
-        options: vec!["ip44".into()],
-        text: "Washing machine".into(),
-        series: String::new(),
-    };
+    let choice = crate::model::families::FamilyChoice { text: "Washing machine".into(), ..crate::families::choice(&prj, "socket.schuko", "1", &["ip44".into()]) };
     let change = installation::set_family(&mut prj, socket.item, choice).unwrap();
     assert_eq!((change.old_part.as_str(), change.part.as_str()), ("GIRA.418803", "GEN.SOCKET-F-IP44-LID-UP"));
     let rec = draw(&prj);

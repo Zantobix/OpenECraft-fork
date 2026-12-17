@@ -399,7 +399,8 @@ fn family_choice(prj: &Project, a: &Args) -> Result<Option<FamilyChoice>, String
     if !family.is_empty() && families::get(prj, &family).is_none() {
         return Err(tr_fmt!("Unknown device family {}", family));
     }
-    Ok(Some(FamilyChoice { family, variant: variant.unwrap_or_default(), options: options.unwrap_or_default(), text: text.unwrap_or_default(), series: String::new() }))
+    let chosen = families::choice(prj, &family, &variant.unwrap_or_default(), &options.unwrap_or_default());
+    Ok(Some(FamilyChoice { text: text.unwrap_or_default(), ..chosen }))
 }
 
 fn family_json(prj: &Project, f: &DeviceFamily) -> Value {
@@ -509,12 +510,12 @@ fn set_device_variant(prj: &mut Project, a: &Args) -> Result<Value, String> {
     // What is not given stays: another variant keeps the options that fit it.
     let mut choice = current.clone();
     if let Some(v) = a.str("variant").map(str::trim) {
-        choice.variant = v.to_string();
         let fitting = |k: &String| families::options(prj, &current.family).iter().any(|(_, o)| &o.key == k && families::fits(o, v));
-        choice.options.retain(fitting);
+        let kept: Vec<String> = choice.options().into_iter().filter(fitting).collect();
+        choice = families::rechosen(prj, &choice, v, &kept);
     }
     if let Some(o) = options_arg(a) {
-        choice.options = o;
+        choice = families::rechosen(prj, &choice, choice.variant(), &o);
     }
     if let Some(t) = a.str("text") {
         choice.text = t.trim().to_string();
@@ -525,12 +526,12 @@ fn set_device_variant(prj: &mut Project, a: &Args) -> Result<Value, String> {
         }
         choice = families::with_values(prj, &choice, &values)?;
     }
-    if choice.family.is_empty() && (!choice.variant.is_empty() || !choice.options.is_empty()) {
+    if choice.family.is_empty() && (!choice.variant().is_empty() || !choice.options().is_empty()) {
         return Err(tr("A variant or options need a device family").to_string());
     }
     let c = inst::set_family(prj, id, choice)?;
     let item = panel::rooms(&prj.layout).into_iter().find_map(|ri| prj.layout.enclosures[ri].item(c.item).cloned()).unwrap_or_default();
-    Ok(json!({ "item": c.item, "device": item.tag, "old_part": c.old_part, "part": c.part, "family": item.family.family, "variant": item.family.variant, "options": item.family.options, "text": item.family.text, "schematic_pages": c.symbols }))
+    Ok(json!({ "item": c.item, "device": item.tag, "old_part": c.old_part, "part": c.part, "family": item.family.family, "variant": item.family.variant(), "options": item.family.options(), "text": item.family.text, "schematic_pages": c.symbols }))
 }
 
 /// `set_device_variant` for device `tag` without an item in a room.
@@ -538,12 +539,12 @@ fn set_device_family(prj: &mut Project, tag: &str, a: &Args) -> Result<Value, St
     let current = families::of_device(prj, tag);
     let mut choice = current.clone();
     if let Some(v) = a.str("variant").map(str::trim) {
-        choice.variant = v.to_string();
         let fitting = |k: &String| families::options(prj, &current.family).iter().any(|(_, o)| &o.key == k && families::fits(o, v));
-        choice.options.retain(fitting);
+        let kept: Vec<String> = choice.options().into_iter().filter(fitting).collect();
+        choice = families::rechosen(prj, &choice, v, &kept);
     }
     if let Some(o) = options_arg(a) {
-        choice.options = o;
+        choice = families::rechosen(prj, &choice, choice.variant(), &o);
     }
     if let Some(values) = values_arg(a)? {
         choice = families::with_values(prj, &choice, &values)?;
@@ -551,7 +552,7 @@ fn set_device_family(prj: &mut Project, tag: &str, a: &Args) -> Result<Value, St
     let n = families::set_device(prj, tag, choice)?;
     let c = families::of_device(prj, tag);
     let parts: Vec<&str> = prj.devices.get(tag).map(|d| d.parts.iter().map(|p| p.number.as_str()).collect()).unwrap_or_default();
-    Ok(json!({ "device": tag, "family": c.family, "variant": c.variant, "options": c.options, "parts": parts, "symbols": n }))
+    Ok(json!({ "device": tag, "family": c.family, "variant": c.variant(), "options": c.options(), "parts": parts, "symbols": n }))
 }
 
 fn set_product_series(prj: &mut Project, a: &Args) -> Result<Value, String> {

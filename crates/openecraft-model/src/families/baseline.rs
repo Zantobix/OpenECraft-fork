@@ -23,7 +23,7 @@ pub fn cases(prj: &Project, key: &str) -> Vec<FamilyChoice> {
         for mask in 0u32..(1 << options.len()) {
             let chosen: Vec<String> = options.iter().enumerate().filter(|(i, _)| mask & (1 << i) != 0).map(|(_, o)| o.clone()).collect();
             if super::resolve(prj, key, &v, &chosen).is_ok() {
-                out.push(FamilyChoice { family: key.into(), variant: v.clone(), options: chosen, ..Default::default() });
+                out.push(super::choice(prj, key, &v, &chosen));
             }
         }
     }
@@ -64,11 +64,11 @@ fn drawing(prj: &Project, key: &str, c: &FamilyChoice) -> String {
         return "-".into();
     }
     let Some(def) = prj.symbol(layers::parse_variant_key(key).map_or(key, |(b, _, _)| b)) else { return format!("missing {key}") };
-    let mut prims: Vec<Prim> = def.visible_prims(&c.variant, &c.options).into_owned();
+    let mut prims: Vec<Prim> = def.visible_prims(c.variant(), &c.options()).into_owned();
     layers::fill_texts(&mut prims, &super::shown_values(prj, c));
-    layers::fill_count(&mut prims, &c.variant);
+    layers::fill_count(&mut prims, c.variant());
     let mut pins: Vec<String> = def.pins.iter().map(|p| format!("{}@{},{}", p.label, r(p.pos.x), r(p.pos.y))).collect();
-    pins.extend(layers::pins(&def.layers, &c.variant, &c.options).iter().map(|p| format!("{}@{},{}", p.label, r(p.pos.x), r(p.pos.y))));
+    pins.extend(layers::pins(&def.layers, c.variant(), &c.options()).iter().map(|p| format!("{}@{},{}", p.label, r(p.pos.x), r(p.pos.y))));
     let text = rounded(serde_json::to_value(&prims).unwrap_or_default()).to_string();
     format!("{} {} [{}]", prims.len(), &hash(&text)[..12], pins.join(" "))
 }
@@ -97,7 +97,9 @@ fn model(prj: &Project, c: &FamilyChoice) -> String {
 
 /// One line for `choice`: what a device with it comes to.
 pub fn line(prj: &Project, c: &FamilyChoice) -> String {
-    let head = format!("{} {}{}", c.family, if c.variant.is_empty() { "-" } else { &c.variant }, if c.options.is_empty() { String::new() } else { format!(" +{}", c.options.join("+")) });
+    // The options in the order of the family, as the lines were first written.
+    let options: Vec<String> = super::options(prj, &c.family).into_iter().map(|(_, o)| o.key.clone()).filter(|k| c.has(k)).collect();
+    let head = format!("{} {}{}", c.family, if c.variant().is_empty() { "-" } else { c.variant() }, if options.is_empty() { String::new() } else { format!(" +{}", options.join("+")) });
     let Ok(res) = super::resolve_choice(prj, c) else { return format!("{head}: refused") };
     let points: Vec<String> = super::connection_points(prj, c).into_iter().map(|(n, q)| format!("{n}@{},{},{}", r(q[0]), r(q[1]), r(q[2]))).collect();
     let zero = super::zero_for(prj, c);

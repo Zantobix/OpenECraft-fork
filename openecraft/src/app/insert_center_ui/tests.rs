@@ -72,17 +72,17 @@ fn every_variant_and_preset_of_a_family_is_placed_and_stays_shown() {
     app.insert_entry(&egui::Context::default(), Entry::Family("socket.schuko".into()));
     for v in ["1", "2", "3", "4", "1"] {
         let c = app.family_being_placed().cloned().unwrap_or_else(|| panic!("before variant {v}"));
-        app.arm_family(&egui::Context::default(), openecraft_core::model::families::FamilyChoice { variant: v.into(), ..c });
+        app.arm_family(&egui::Context::default(), openecraft_core::families::rechosen(&app.session.prj, &c, v, &c.options()));
         let now = app.family_being_placed().unwrap_or_else(|| panic!("variant {v} not shown"));
-        assert_eq!(now.variant, v);
+        assert_eq!(now.variant(), v);
     }
     // With options, and from a preset.
     let c = app.family_being_placed().cloned().unwrap();
-    app.arm_family(&egui::Context::default(), openecraft_core::model::families::FamilyChoice { variant: "4".into(), options: vec!["ip55".into(), "usb".into(), "surface".into()], ..c });
+    app.arm_family(&egui::Context::default(), openecraft_core::families::rechosen(&app.session.prj, &c, "4", &["ip55".into(), "usb".into(), "surface".into()]));
     assert_eq!(app.editor.place_part.as_deref(), Some("GEN.SOCKET-F-IP55-LID-USB-4X-AP"));
     app.insert_entry(&egui::Context::default(), Entry::Preset("socket.schuko".into(), "outdoor".into()));
     let c = app.family_being_placed().unwrap();
-    assert_eq!(c.options, ["ip55", "surface"]);
+    assert_eq!(c.options(), ["ip55", "surface"]);
 }
 
 #[test]

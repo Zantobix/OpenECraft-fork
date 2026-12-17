@@ -3613,7 +3613,7 @@ impl Project {
     pub fn normalize(&mut self) {
         self.standards.normalize_names();
         // Device families of the forms of the test versions of the family editor.
-        crate::families::legacy::upgrade(self);
+        crate::properties::upgrade_families(self);
         self.format = self.file_format();
         self.fix_next_id();
         if self.clients.get(0).is_none() {

@@ -22,6 +22,11 @@ fn combination(variant: &str, options: &[&str], part: &str) -> Combination {
     Combination { variant: variant.into(), options: options.iter().map(|o| o.to_string()).collect(), part: part.into() }
 }
 
+/// The options of a device without their order (a device keeps them by parameter, B26).
+fn set(v: Vec<String>) -> std::collections::BTreeSet<String> {
+    v.into_iter().collect()
+}
+
 fn opts(o: &[&str]) -> Vec<String> {
     o.iter().map(|s| s.to_string()).collect()
 }
@@ -101,7 +106,7 @@ fn a_variant_with_options_is_its_combination_or_its_part_with_accessories() {
             assert!(openecraft_core::parts::catalog().iter().any(|p| p.number == r.part), "{v} {o:?}: {}", r.part);
             // Back from the part to the variant and options.
             let c = of_part(&prj, &r.part).unwrap();
-            assert_eq!((c.family.as_str(), c.variant.as_str(), c.options.clone()), ("socket.schuko", v, opts(o)));
+            assert_eq!((c.family.as_str(), c.variant(), set(c.options())), ("socket.schuko", v, set(opts(o))));
         }
     }
     assert!(resolve(&prj, "socket.schuko", "1", &opts(&["nope"])).is_err());
@@ -121,9 +126,9 @@ fn a_variant_with_options_is_its_combination_or_its_part_with_accessories() {
 fn a_part_knows_its_family() {
     let prj = Project::default();
     let c = of_part(&prj, "GEN.SW-2WAY-UP").unwrap();
-    assert_eq!((c.family.as_str(), c.variant.as_str()), ("switch", "two_way"));
+    assert_eq!((c.family.as_str(), c.variant()), ("switch", "two_way"));
     let c = of_part(&prj, "GEN.SOCKET-F-USB-UP").unwrap();
-    assert_eq!((c.variant.as_str(), c.options.clone()), ("1", vec!["usb".to_string()]));
+    assert_eq!((c.variant(), c.options()), ("1", vec!["usb".to_string()]));
     assert!(of_part(&prj, "GEN.JBOX-UP").is_none());
     // A project family that has a part as a variant comes before a built-in family that
     // has it as a combination (one row per family in the installation menu).
@@ -207,18 +212,20 @@ fn a_device_of_a_distribution_board_changes_its_variant() {
     page.symbols.push(SymbolInst { id: 2, sym: "coil".into(), tag: "-F1".into(), ..Default::default() });
     prj.pages.push(page);
     assert_eq!(of_device(&prj, "-F1").family, "mcb");
-    let n = set_device(&mut prj, "-F1", FamilyChoice { family: "mcb".into(), variant: "3p".into(), options: vec!["aux".into()], ..Default::default() }).unwrap();
+    let c = choice(&prj, "mcb", "3p", &opts(&["aux"]));
+    let n = set_device(&mut prj, "-F1", c).unwrap();
     assert_eq!(n, 1);
     let d = &prj.devices["-F1"];
     assert_eq!(d.parts.iter().map(|p| p.number.as_str()).collect::<Vec<_>>(), ["GEN.MCB-3P-B16", "GEN.MCB-AUX-1CO"]);
-    assert_eq!((d.family.variant.as_str(), of_device(&prj, "-F1").variant.as_str()), ("3p", "3p"));
+    assert_eq!((d.family.variant(), of_device(&prj, "-F1").variant()), ("3p", "3p"));
     let s = &prj.pages.last().unwrap().symbols;
     // Drawn with the drawing of the built-in family (concept v2 step 7), its pins those of cb3.
     assert_eq!(s[0].sym, "user:builtin:mcb:schematic#3p+aux");
     assert_eq!(s[0].pins.len(), prj.symbol("cb3").unwrap().pins.len());
     assert_eq!(s[1].sym, "coil", "a symbol of another kind stays");
     // Back to one pole without the auxiliary switch.
-    set_device(&mut prj, "-F1", FamilyChoice { family: "mcb".into(), variant: "1p".into(), ..Default::default() }).unwrap();
+    let c = choice(&prj, "mcb", "1p", &[]);
+    set_device(&mut prj, "-F1", c).unwrap();
     assert_eq!(prj.devices["-F1"].parts.iter().map(|p| p.number.as_str()).collect::<Vec<_>>(), ["GEN.MCB-1P-B16"]);
     assert_eq!(prj.pages.last().unwrap().symbols[0].sym, "user:builtin:mcb:schematic#1p");
     assert!(set_device(&mut prj, "-F9", FamilyChoice { family: "mcb".into(), ..Default::default() }).is_err());
@@ -243,7 +250,7 @@ fn values_go_down_from_the_family_to_its_variants_options_and_devices() {
     assert_eq!(v["device.manufacturer_note"].1, ValueFrom::Option("aux".into()));
     assert_eq!(ValueFrom::Variant("3p".into()).describe(&prj, "mcb"), "Variant 3-pole");
     // A device of the family takes them, unless it sets its own.
-    prj.devices.insert("-F1".into(), DeviceData { family: FamilyChoice { family: "mcb".into(), variant: "3p".into(), ..Default::default() }, ..Default::default() });
+    prj.devices.insert("-F1".into(), DeviceData { family: choice(&prj, "mcb", "3p", &[]), ..Default::default() });
     let dev = Object::Device("-F1".into());
     assert_eq!(properties::get(&prj, &dev, "device.rated_voltage"), "400 V");
     assert_eq!(properties::origin(&prj, &dev, "device.rated_voltage"), Origin::Family);
@@ -359,18 +366,18 @@ fn a_family_has_its_variant_and_options_as_typed_parameters() {
     // Values to a choice and back.
     let values = |pairs: &[(&str, &str)]| pairs.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<std::collections::BTreeMap<_, _>>();
     let c = choice_from_values(&prj, "user.socket", &values(&[("variant", "1"), ("usb", "yes"), ("colour", "black")])).unwrap();
-    assert_eq!((c.variant.as_str(), c.options.clone()), ("1", opts(&["usb", "black"])));
+    assert_eq!((c.variant(), set(c.options())), ("1", set(opts(&["usb", "black"]))));
     assert_eq!(values_of(&prj, &c), values(&[("count", "1"), ("degree_of_protection", ""), ("usb", "yes"), ("spd", "no"), ("mounting_style", "flush"), ("colour", "black"), ("product", "")]));
     // The number and the mounting style by value (the parameter by its key or its name); the
     // first of a required group stays unnamed.
     let two = with_values(&prj, &c, &values(&[("count", "2"), ("Mounting style", "surface")])).unwrap();
-    assert_eq!((two.variant.as_str(), two.options.clone()), ("2", opts(&["usb", "surface", "black"])));
+    assert_eq!((two.variant(), set(two.options())), ("2", set(opts(&["usb", "surface", "black"]))));
     let back = with_values(&prj, &two, &values(&[("Mounting style", "flush"), ("product", "generic")])).unwrap();
-    assert_eq!((back.options.clone(), back.series.as_str()), (opts(&["usb", "black"]), "generic"));
+    assert_eq!((set(back.options()), back.series.as_str()), (set(opts(&["usb", "black"])), "generic"));
     assert!(with_values(&prj, &c, &values(&[("count", "5")])).is_err());
     // Set by name, the others stay; another colour replaces the one before.
     let c = with_values(&prj, &FamilyChoice { text: "Cooker".into(), ..c }, &values(&[("colour", "white"), ("usb", "false")])).unwrap();
-    assert_eq!((c.options.clone(), c.text.as_str()), (opts(&["white"]), "Cooker"));
+    assert_eq!((c.options(), c.text.as_str()), (opts(&["white"]), "Cooker"));
     // Nothing chosen: the defaults.
     assert_eq!(values_of(&prj, &FamilyChoice { family: "user.socket".into(), ..Default::default() })["count"], "1");
     // Unknown parameters and values are refused.
@@ -470,18 +477,18 @@ fn socket_outlets_are_flush_or_surface_mounted_and_the_outdoor_one_is_a_preset()
     assert_eq!(keys, ["count", "degree_of_protection", "usb", "spd", "mounting_style", "product"]);
     // The outdoor socket outlet is a preset of type F: surface-mounted with a hinged lid,
     // IP55, grey.
-    let c = apply_preset(&prj, "socket.schuko", "outdoor", &FamilyChoice { family: "socket.schuko".into(), variant: "2".into(), ..Default::default() }).unwrap();
-    assert_eq!((c.variant.as_str(), c.options.clone()), ("2", opts(&["ip55", "surface"])));
+    let c = apply_preset(&prj, "socket.schuko", "outdoor", &choice(&prj, "socket.schuko", "2", &[])).unwrap();
+    assert_eq!((c.variant(), c.options()), ("2", opts(&["ip55", "surface"])));
     assert_eq!(preset_of(&prj, &c).map(|(_, p)| p.key.as_str()), Some("outdoor"));
     let r = resolve(&prj, "socket.schuko", "2", &opts(&["ip55", "usb", "surface"])).unwrap();
     assert_eq!((r.part.as_str(), r.marks.clone()), ("GEN.SOCKET-F-IP55-LID-USB-2X-AP", Vec::<String>::new()));
-    let v = values(&prj, "socket.schuko", "1", &c.options);
+    let v = values(&prj, "socket.schuko", "1", &c.options());
     assert_eq!((v["device.ip"].0.as_str(), v["device.housing_colour"].0.as_str()), ("IP55", "Grey"));
     assert_eq!(values(&prj, "socket.schuko", "1", &opts(&["ip44"]))["device.ip"].0, "IP44");
     // Every product of it is a part of the catalog, and its parts are found back.
     let c = of_part(&prj, "GEN.SOCKET-F-IP55-LID-SPD-3X-AP").unwrap();
-    assert_eq!((c.family.as_str(), c.variant.as_str()), ("socket.schuko", "3"));
-    assert_eq!(c.options, opts(&["ip55", "spd", "surface"]));
+    assert_eq!((c.family.as_str(), c.variant()), ("socket.schuko", "3"));
+    assert_eq!(set(c.options()), set(opts(&["ip55", "spd", "surface"])));
     // Type E beside type F: its own drawing (concept v2 step 7), its own parts, the same preset.
     let r = resolve(&prj, "socket.type_e", "1", &opts(&["ip44", "surface"])).unwrap();
     assert_eq!((r.part.as_str(), r.plan_symbol.as_str()), ("GEN.SOCKET-E-IP44-LID-AP", "user:builtin:socket.type_e:plan"));
@@ -494,23 +501,26 @@ fn socket_outlets_are_flush_or_surface_mounted_and_the_outdoor_one_is_a_preset()
 
 #[test]
 fn choices_of_the_former_outdoor_family_are_read_as_type_f_with_its_preset() {
+    use openecraft_core::families::legacy::{choice_now, upgraded};
     let prj = Project::default();
-    let old = FamilyChoice { family: "socket.outdoor".into(), variant: "2".into(), options: opts(&["usb"]), text: "Garden".into(), series: String::new() };
-    let c = upgraded(&prj, &old);
-    assert_eq!((c.family.as_str(), c.variant.as_str(), c.text.as_str()), ("socket.schuko", "2", "Garden"));
-    assert_eq!(c.options, opts(&["ip55", "usb", "surface"]));
-    let now = FamilyChoice { family: "socket.schuko".into(), variant: "1".into(), options: opts(&["ip55"]), text: String::new(), series: String::new() };
-    assert_eq!(upgraded(&prj, &now), now);
+    let old = FamilyChoice { family: "socket.outdoor".into(), old_variant: "2".into(), old_options: opts(&["usb"]), text: "Garden".into(), ..Default::default() };
+    let c = choice_now(&prj, &old).unwrap();
+    assert_eq!((c.family.as_str(), c.variant(), c.text.as_str()), ("socket.schuko", "2", "Garden"));
+    assert_eq!(c, FamilyChoice { text: "Garden".into(), ..choice(&prj, "socket.schuko", "2", &opts(&["ip55", "usb", "surface"])) });
+    // A choice of the form of now is left as it is.
+    assert_eq!(choice_now(&prj, &choice(&prj, "socket.schuko", "1", &opts(&["ip55"]))), None);
+    assert_eq!(upgraded(&prj, "socket.schuko", &opts(&["ip55"])), ("socket.schuko".to_string(), opts(&["ip55"])));
 }
 
 #[test]
 fn a_hinged_lid_chosen_before_it_was_part_of_the_degree_of_protection_is_read_as_ip44() {
     // R31.8: old projects named the lid as an option of its own.
+    use openecraft_core::families::legacy::upgraded;
     let prj = Project::default();
-    let c = |o: &[&str]| FamilyChoice { family: "socket.schuko".into(), variant: "2".into(), options: opts(o), ..Default::default() };
-    assert_eq!(upgraded(&prj, &c(&["lid", "usb"])).options, opts(&["ip44", "usb"]));
-    assert_eq!(upgraded(&prj, &c(&["lid", "ip55", "surface"])).options, opts(&["ip55", "surface"]));
-    assert_eq!(resolve(&prj, "socket.schuko", "2", &upgraded(&prj, &c(&["lid"])).options).unwrap().part, "GEN.SOCKET-F-IP44-LID-2X-UP");
+    let c = |o: &[&str]| upgraded(&prj, "socket.schuko", &opts(o)).1;
+    assert_eq!(c(&["lid", "usb"]), opts(&["ip44", "usb"]));
+    assert_eq!(c(&["lid", "ip55", "surface"]), opts(&["ip55", "surface"]));
+    assert_eq!(resolve(&prj, "socket.schuko", "2", &c(&["lid"])).unwrap().part, "GEN.SOCKET-F-IP44-LID-2X-UP");
 }
 
 #[test]
@@ -558,7 +568,7 @@ fn a_device_can_take_another_product_series_than_the_project() {
     f.series.push(ProductSeries { key: "other".into(), name: "Other".into(), manufacturer: String::new(), pattern: "OTHER-{variant}".into() });
     define(&mut prj, f).unwrap();
     set_series(&mut prj, "socket.schuko", "generic").unwrap();
-    let c = FamilyChoice { family: "socket.schuko".into(), variant: "2".into(), ..Default::default() };
+    let c = choice(&prj, "socket.schuko", "2", &[]);
     assert_eq!(resolve_choice(&prj, &c).unwrap().number.as_deref(), Some("GEN.SOCKET-F-2X-UP"));
     let own = FamilyChoice { series: "other".into(), ..c };
     assert_eq!(resolve_choice(&prj, &own).unwrap().number.as_deref(), Some("OTHER-2"));
@@ -571,7 +581,7 @@ fn a_device_can_take_another_product_series_than_the_project() {
 fn the_family_of_a_part_is_found_without_numbering_the_combinations_again() {
     let prj = Project::default();
     let c = of_part(&prj, "GEN.SOCKET-F-IP55-LID-USB-2X-AP").unwrap();
-    assert_eq!((c.family.as_str(), c.variant.as_str()), ("socket.schuko", "2"));
+    assert_eq!((c.family.as_str(), c.variant()), ("socket.schuko", "2"));
     let built = pattern_index_builds();
     let started = std::time::Instant::now();
     for _ in 0..200 {
@@ -602,7 +612,7 @@ fn a_group_of_options_that_is_a_folder_only_lets_its_options_be_chosen_together(
     // Each of them is yes or no.
     let kinds: Vec<(String, params::Kind)> = params::of_device(&prj, "user.socket").into_iter().map(|p| (p.key, p.kind)).collect();
     assert!(kinds.contains(&("usb".to_string(), params::Kind::YesNo)) && kinds.contains(&("spd".to_string(), params::Kind::YesNo)));
-    assert_eq!(of_part(&prj, "GEN.SOCKET-F-USB-SPD-UP").filter(|c| c.family == "user.socket").map(|c| c.options), Some(opts(&["usb", "spd"])));
+    assert_eq!(of_part(&prj, "GEN.SOCKET-F-USB-SPD-UP").filter(|c| c.family == "user.socket").map(|c| set(c.options())), Some(set(opts(&["usb", "spd"]))));
 }
 
 #[test]
@@ -620,7 +630,7 @@ fn a_built_in_family_made_editable_keeps_its_required_group_in_the_language_show
 fn the_values_of_a_device_are_shown_by_the_name_of_their_value() {
     // Placeholders of the texts of a symbol: `{count}`, `{Degree of protection}`.
     let prj = Project::default();
-    let c = FamilyChoice { family: "socket.schuko".into(), variant: "3".into(), options: opts(&["ip55", "usb"]), ..Default::default() };
+    let c = choice(&prj, "socket.schuko", "3", &opts(&["ip55", "usb"]));
     let v = shown_values(&prj, &c);
     assert_eq!((v["count"].as_str(), v["Degree of protection"].as_str(), v["usb"].as_str(), v["spd"].as_str()), ("3", "IP55 with hinged lid", "USB charger", ""));
     assert_eq!(v["Mounting style"], "Flush-mounted");
@@ -630,7 +640,7 @@ fn the_values_of_a_device_are_shown_by_the_name_of_their_value() {
 fn the_3d_model_of_a_family_is_made_of_its_bodies() {
     // R31.2: no code per device: the socket outlets' bodies are data of their base family.
     let mut prj = Project::default();
-    let c = |v: &str, o: &[&str]| FamilyChoice { family: "socket.type_e".into(), variant: v.into(), options: opts(o), ..Default::default() };
+    let c = |v: &str, o: &[&str]| choice(&prj, "socket.type_e", v, &opts(o));
     let v = body_values(&prj, &c("3", &["ip44"]));
     assert_eq!((v["count"], v["ip44"], v["pin"]), (3.0, 1.0, 1.0));
     assert!(!bodies_of(&prj, "socket.schuko").is_empty() && bodies_of(&prj, "switch").is_empty());
@@ -644,7 +654,7 @@ fn the_3d_model_of_a_family_is_made_of_its_bodies() {
     f.key = "user.box".into();
     f.bodies = Some(openecraft_parts::bodies::from_json(r#"[{"name":"box","shape":"box","size":[10,20,30],"grow":"count-1","step":[10,0,0]}]"#).unwrap());
     define(&mut prj, f).unwrap();
-    let m = model(&prj, &FamilyChoice { family: "user.box".into(), variant: "2".into(), ..Default::default() }, [20.0, 20.0, 30.0]).unwrap().1;
+    let m = model(&prj, &choice(&prj, "user.box", "2", &[]), [20.0, 20.0, 30.0]).unwrap().1;
     assert!((width(&m) - 20.0).abs() < 0.01, "{}", width(&m));
     let back: openecraft_core::model::families::DeviceFamily = serde_json::from_str(&serde_json::to_string(get(&prj, "user.box").unwrap()).unwrap()).unwrap();
     assert_eq!(back.bodies.map(|b| b.len()), Some(1));
@@ -707,7 +717,7 @@ fn the_number_makes_the_variants_of_a_family() {
     define(&mut prj, f).unwrap();
     assert_eq!(variants(&prj, "socket.schuko").into_iter().map(|(_, v)| v.key.clone()).collect::<Vec<_>>(), ["2", "3"]);
     assert_eq!(count_range(&prj, "socket.schuko"), Some((2, 3, 3)));
-    assert_eq!(initial(&prj, "socket.schuko").variant, "3");
+    assert_eq!(initial(&prj, "socket.schuko").variant(), "3");
     // A family of before that kept its four numbers as variants: they go when it is saved.
     let mut old = editable(builtin_family("socket.schuko").unwrap());
     old.count.as_mut().unwrap().plan_symbol.clear();
@@ -751,7 +761,7 @@ fn a_choice_is_exactly_one_or_at_most_one_with_a_default() {
     define(&mut prj, f).unwrap();
     assert_eq!(default_of(&prj, k, "Mounting style"), "surface");
     let new = initial(&prj, k);
-    assert_eq!(new.options, opts(&["ip44", "surface"]));
+    assert_eq!(new.options(), opts(&["ip44", "surface"]));
     assert!(resolve_choice(&prj, &new).unwrap().part.ends_with("-AP"));
     // A device that chose nothing stays what it was (flush, no protection).
     let none = FamilyChoice { family: k.into(), ..Default::default() };
@@ -773,7 +783,7 @@ fn a_family_says_what_it_is_mounted_on_and_where_its_zero_point_is() {
     assert_eq!(mounting_of(&prj, "socket.schuko"), Some(Mounting::Floor));
     assert_eq!(zero_of(&prj, "socket.schuko"), [0.0, 0.0, 5.0]);
     // The model is drawn from the zero point.
-    let c = FamilyChoice { family: "socket.schuko".into(), variant: "1".into(), ..Default::default() };
+    let c = choice(&prj, "socket.schuko", "1", &[]);
     let (_, moved) = model(&prj, &c, [80.0, 80.0, 40.0]).unwrap();
     let (_, plain) = model(&Project::default(), &c, [80.0, 80.0, 40.0]).unwrap();
     assert!((moved.bounds().1[2] - (plain.bounds().1[2] - 5.0)).abs() < 1e-3);
@@ -802,9 +812,9 @@ fn a_family_without_a_number_shows_one_piece_whatever_its_variant() {
     // Found while taking the pictures of R34.17: the CEE socket outlet of 16 A was drawn
     // with 16 sockets, its variant read as the number.
     let prj = Project::default();
-    let cee = FamilyChoice { family: "socket.cee".into(), variant: "16".into(), ..Default::default() };
+    let cee = choice(&prj, "socket.cee", "16", &[]);
     assert_eq!(body_values(&prj, &cee).get(COUNT_PARAMETER), Some(&1.0));
-    let schuko = FamilyChoice { family: "socket.schuko".into(), variant: "3".into(), ..Default::default() };
+    let schuko = choice(&prj, "socket.schuko", "3", &[]);
     assert_eq!(body_values(&prj, &schuko).get(COUNT_PARAMETER), Some(&3.0));
 }
 
@@ -843,8 +853,8 @@ fn a_connection_of_a_family_takes_what_it_leaves_unset_from_its_base() {
 fn a_zero_point_of_its_own_holds_for_a_value() {
     let mut prj = Project::default();
     let key = new_from(&mut prj, "socket.schuko", true).unwrap();
-    let flush = FamilyChoice { family: key.clone(), variant: "1".into(), ..Default::default() };
-    let surface = FamilyChoice { options: opts(&["surface"]), ..flush.clone() };
+    let flush = choice(&prj, &key, "1", &[]);
+    let surface = choice(&prj, &key, "1", &opts(&["surface"]));
     let before = zero_for(&prj, &flush);
     let mut f = editable(get(&prj, &key).unwrap());
     f.zero_at.push(ZeroAt { when: opts(&["surface"]), zero: [1.0, 2.0, 30.0] });
@@ -864,8 +874,8 @@ fn the_condition_of_a_group_of_bodies_holds_for_all_its_bodies() {
     f.bodies = Some(bodies);
     f.groups.push(BodyGroup { key: "cover".into(), name: "Cover".into(), when: opts(&["ip55"]), parent: String::new(), rules: Vec::new() });
     define(&mut prj, f).unwrap();
-    let plain = FamilyChoice { family: key.clone(), variant: "1".into(), ..Default::default() };
-    let ip55 = FamilyChoice { options: opts(&["ip55"]), ..plain.clone() };
+    let plain = choice(&prj, &key, "1", &[]);
+    let ip55 = choice(&prj, &key, "1", &opts(&["ip55"]));
     let count = |c: &FamilyChoice| {
         let v = body_values(&prj, c);
         bodies_of(&prj, &key).iter().filter(|b| openecraft_parts::bodies::present(b, &v)).count()

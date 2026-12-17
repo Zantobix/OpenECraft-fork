@@ -17,8 +17,7 @@ fn family() -> (Project, Vec<String>) {
 }
 
 fn choice(prj: &Project, n: &str, options: &[&str]) -> FamilyChoice {
-    let _ = prj;
-    FamilyChoice { family: "t".into(), variant: n.into(), options: options.iter().map(|s| s.to_string()).collect(), ..Default::default() }
+    super::super::choice(prj, "t", n, &options.iter().map(|s| s.to_string()).collect::<Vec<_>>())
 }
 
 #[test]
@@ -208,7 +207,7 @@ fn layers_made_rules_show_the_same_device() {
         cases
             .iter()
             .map(|o| {
-                let v = values(prj, &FamilyChoice { family: "t".into(), variant: "1".into(), options: o.clone(), ..Default::default() });
+                let v = values(prj, &super::super::choice(prj, "t", "1", o));
                 let b = bodies_of(prj, "t");
                 (openecraft_parts::bodies::present(&b[0], &v), b[0].applied(&v).color, openecraft_parts::bodies::present(&b[1], &v))
             })
@@ -278,9 +277,9 @@ fn names_and_values_with_spaces_are_written_so_that_conditions_read_them() {
     let w = layer_condition(&prj, "t", &[keys[0].clone(), usb.clone()]);
     assert_eq!(written_name("Schutzart"), "Schutzart");
     assert!(openecraft_parts::expr::parse(&w).is_ok(), "{w}");
-    let v = values(&prj, &FamilyChoice { family: "t".into(), variant: "1".into(), options: vec![keys[0].clone(), usb], ..Default::default() });
+    let v = values(&prj, &super::super::choice(&prj, "t", "1", &[keys[0].clone(), usb]));
     assert!(openecraft_parts::expr::holds(&w, &v), "{w} {v:?}");
-    let v = values(&prj, &FamilyChoice { family: "t".into(), variant: "1".into(), options: vec![keys[1].clone()], ..Default::default() });
+    let v = values(&prj, &super::super::choice(&prj, "t", "1", &[keys[1].clone()]));
     assert!(!openecraft_parts::expr::holds(&w, &v));
 }
 

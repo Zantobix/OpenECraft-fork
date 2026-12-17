@@ -173,8 +173,8 @@ pub fn choice_args(target: &ChoiceFor, choice: &FamilyChoice) -> serde_json::Map
         ChoiceFor::Item(id) => a.insert("item".into(), (*id).into()),
         ChoiceFor::Device(tag) => a.insert("device".into(), tag.clone().into()),
     };
-    a.insert("variant".into(), choice.variant.clone().into());
-    a.insert("options".into(), choice.options.join(",").into());
+    a.insert("variant".into(), choice.variant().to_string().into());
+    a.insert("options".into(), choice.options().join(",").into());
     if matches!(target, ChoiceFor::Item(_)) {
         a.insert("text".into(), choice.text.clone().into());
     }
@@ -202,7 +202,7 @@ pub fn set_choice(prj: &mut Project, target: &ChoiceFor, choice: FamilyChoice) -
             Err(e) => e,
         },
         ChoiceFor::Device(tag) => match families::set_device(prj, tag, choice) {
-            Ok(_) => tr_fmt!("Now {}", families::of_device(prj, tag).variant),
+            Ok(_) => tr_fmt!("Now {}", families::of_device(prj, tag).variant()),
             Err(e) => e,
         },
     }

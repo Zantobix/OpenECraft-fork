@@ -583,7 +583,7 @@ fn connections_are_placed_by_themselves_and_only_moved() {
     f.connections = vec![openecraft_core::model::families::Connection { name: "A".into(), ..Default::default() }, openecraft_core::model::families::Connection { name: "B".into(), ..Default::default() }];
     let mut se = SymbolEditor { doc: Doc::Family(k.clone()), row: Row::Family, ..Default::default() };
     apply(&mut prj, &mut se, Edit::Family(Box::new(f))).unwrap();
-    let choice = openecraft_core::model::families::FamilyChoice { family: k.clone(), variant: "1".into(), ..Default::default() };
+    let choice = families::choice(&prj, &k, "1", &[]);
     let pts = families::connection_points(&prj, &choice);
     assert_eq!(pts.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["A", "B"]);
     assert_ne!(pts[0].1, pts[1].1, "side by side");
@@ -972,7 +972,7 @@ fn a_connection_point_moves_with_a_value_alone() {
     families::define(&mut prj, own).unwrap();
     assert_eq!(families::connection_point(&prj, k, 0), Some(base), "without the value it stays");
     assert_eq!(families::connection_point_with(&prj, k, 0, &ip55), Some(to));
-    let with = |v: &str| families::connection_points(&prj, &openecraft_core::model::families::FamilyChoice { family: k.into(), variant: "1".into(), options: if v.is_empty() { vec![] } else { vec![v.into()] }, ..Default::default() });
+    let with = |v: &str| families::connection_points(&prj, &families::choice(&prj, k, "1", &(if v.is_empty() { vec![] } else { vec![v.into()] })));
     let name = families::connections_of(&prj, k)[0].name.clone();
     let p_with = with("ip55").into_iter().find(|(n, _)| *n == name).unwrap().1;
     let p_without = with("").into_iter().find(|(n, _)| *n == name).unwrap().1;

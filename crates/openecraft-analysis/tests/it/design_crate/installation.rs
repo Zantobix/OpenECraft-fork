@@ -1098,7 +1098,7 @@ fn replacing_a_family_redraws_its_devices_and_tells_which() {
     use openecraft_core::model::families::FamilyChoice;
     let mut prj = Project::default();
     prj.parts.push(openecraft_core::parts::catalog().iter().find(|p| p.number == "GEN.MCB-3P-B16").unwrap().clone());
-    prj.devices.insert("-F1".into(), DeviceData { parts: vec![openecraft_core::parts::PartRef { number: "GEN.MCB-3P-B16".into(), ..Default::default() }], family: FamilyChoice { family: "mcb".into(), variant: "3p".into(), ..Default::default() }, ..Default::default() });
+    prj.devices.insert("-F1".into(), DeviceData { parts: vec![openecraft_core::parts::PartRef { number: "GEN.MCB-3P-B16".into(), ..Default::default() }], family: openecraft_core::families::choice(&prj, "mcb", "3p", &[]), ..Default::default() });
     let mut page = Page::new(1, "1", "", PageKind::Schematic);
     page.symbols.push(SymbolInst { id: 1, sym: "cb3".into(), tag: "-F1".into(), pins: vec!["1".into(); 6], ..Default::default() });
     prj.pages.push(page);

@@ -4053,7 +4053,7 @@ impl PanelUi {
         }
         self.place_installation_part(prj, db, &r.part);
         if self.installation.focus == r.part {
-            self.installation.family = Some(openecraft_core::model::families::FamilyChoice { variant: r.variant, options: r.options, text: String::new(), ..choice });
+            self.installation.family = Some(openecraft_core::model::families::FamilyChoice { text: String::new(), ..openecraft_core::families::rechosen(prj, &choice, &r.variant, &r.options) });
         }
     }
 

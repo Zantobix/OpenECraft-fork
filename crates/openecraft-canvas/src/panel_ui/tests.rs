@@ -2427,14 +2427,16 @@ fn the_insert_center_keeps_the_family_a_part_was_chosen_by() {
     let mut ui = PanelUi { in_room: true, ..Default::default() };
     ui.place_installation_family(&mut prj, &db, FamilyChoice { family: "socket.schuko".into(), ..Default::default() });
     assert_eq!(ui.installation.focus, "GEN.SOCKET-F-UP");
-    ui.place_installation_family(&mut prj, &db, FamilyChoice { family: "socket.schuko".into(), variant: "2".into(), ..Default::default() });
+    let c = openecraft_core::families::choice(&prj, "socket.schuko", "2", &[]);
+    ui.place_installation_family(&mut prj, &db, c);
     assert_eq!(ui.installation.focus, "GEN.SOCKET-F-2X-UP");
     let c = ui.pick_family(&prj).unwrap();
-    assert_eq!((c.family.as_str(), c.variant.as_str()), ("socket.schuko", "2"));
+    assert_eq!((c.family.as_str(), c.variant()), ("socket.schuko", "2"));
     // IP44 with a hinged lid on both outlets.
-    ui.place_installation_family(&mut prj, &db, FamilyChoice { family: "socket.schuko".into(), variant: "2".into(), options: vec!["ip44".into()], ..Default::default() });
+    let c = openecraft_core::families::choice(&prj, "socket.schuko", "2", &["ip44".into()]);
+    ui.place_installation_family(&mut prj, &db, c);
     assert_eq!(ui.installation.focus, "GEN.SOCKET-F-IP44-LID-2X-UP");
-    assert_eq!(ui.pick_family(&prj).unwrap().options, ["ip44"]);
+    assert_eq!(ui.pick_family(&prj).unwrap().options(), ["ip44"]);
     // A part picked as a part: the family of the part.
     ui.place_installation_part(&mut prj, &db, "GEN.SOCKET-F-2X-UP");
     assert_eq!(ui.pick_family(&prj).unwrap().family, "user.outdoor");

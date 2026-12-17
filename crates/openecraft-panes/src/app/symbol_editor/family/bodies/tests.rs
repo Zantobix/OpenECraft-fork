@@ -404,7 +404,7 @@ fn the_connections_are_one_list_placed_in_3d_with_their_conditions() {
     own[0].at = Some([1.0, 2.0, 3.0]);
     own.push(Connection { name: "USB".into(), at: Some([0.0; 3]), when: vec!["usb".into()], ..Default::default() });
     let pe = base[2].at.unwrap();
-    let choice = openecraft_core::model::families::FamilyChoice { family: k.clone(), variant: "1".into(), ..Default::default() };
+    let choice = families::choice(&prj, &k, "1", &[]);
     let zero = families::zero_of(&prj, &k);
     let points = families::connection_points(&prj, &choice);
     let at = |q: [f32; 3]| [q[0] - zero[0], q[1] - zero[1], q[2] - zero[2]];

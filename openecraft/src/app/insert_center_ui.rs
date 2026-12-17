@@ -637,7 +637,7 @@ impl App {
         if self.editor.place_part.as_deref() != Some(r.part.as_str()) && self.editor.insert.is_none() {
             self.insert_center.problem = Some(tr_fmt!("{} cannot be placed: its variant has no part and no schematic symbol", openecraft_core::families::get(&self.session.prj, &choice.family).map(openecraft_core::families::title).unwrap_or_default()));
         }
-        self.insert_center.family = Some(openecraft_core::model::families::FamilyChoice { variant: r.variant, options: r.options, ..choice });
+        self.insert_center.family = Some(openecraft_core::families::rechosen(&self.session.prj, &choice, &r.variant, &r.options));
     }
 
     /// The family chosen in the Insert center while its part is being placed in the

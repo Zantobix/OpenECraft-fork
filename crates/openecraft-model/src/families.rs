@@ -310,58 +310,17 @@ pub fn presets<'a>(prj: &'a Project, key: &str) -> Vec<(&'a DeviceFamily, &'a Pr
 /// chosen `from` (its variant stays where the preset names none).
 pub fn apply_preset(prj: &Project, key: &str, preset: &str, from: &FamilyChoice) -> Option<FamilyChoice> {
     let (_, p) = presets(prj, key).into_iter().find(|(_, p)| p.key == preset)?;
-    let variant = if p.variant.is_empty() { from.variant.clone() } else { p.variant.clone() };
+    let variant = if p.variant.is_empty() { from.variant().to_string() } else { p.variant.clone() };
     // In the order of the family.
-    let options = options(prj, key).into_iter().map(|(_, o)| o.key.clone()).filter(|k| p.options.contains(k)).collect();
-    Some(FamilyChoice { family: key.to_string(), variant, options, text: from.text.clone(), series: from.series.clone() })
+    let options: Vec<String> = options(prj, key).into_iter().map(|(_, o)| o.key.clone()).filter(|k| p.options.contains(k)).collect();
+    Some(FamilyChoice { family: key.to_string(), text: from.text.clone(), series: from.series.clone(), ..choice(prj, key, &variant, &options) })
 }
 
 /// The preset of family `key` whose options (and variant, if it names one) are exactly
 /// those of `choice`.
 pub fn preset_of<'a>(prj: &'a Project, choice: &FamilyChoice) -> Option<(&'a DeviceFamily, &'a Preset)> {
     let same = |a: &[String], b: &[String]| a.len() == b.len() && a.iter().all(|k| b.contains(k));
-    presets(prj, &choice.family).into_iter().find(|(_, p)| same(&p.options, &choice.options) && (p.variant.is_empty() || p.variant == choice.variant))
-}
-
-/// A choice made while outdoor socket outlets were a family of their own built on type F
-/// as it is now: type F with the options of the preset (surface-mounted, hinged lid, IP55).
-pub fn upgraded(prj: &Project, c: &FamilyChoice) -> FamilyChoice {
-    let out = upgraded_family(prj, c);
-    upgraded_lid(prj, out)
-}
-
-/// A choice made while the hinged lid was an option of its own beside the degree of
-/// protection (review R31.8): the lid is part of IP44 or IP55 now; a lid alone becomes
-/// IP44 with hinged lid.
-fn upgraded_lid(prj: &Project, mut c: FamilyChoice) -> FamilyChoice {
-    let os = options(prj, &c.family);
-    let has = |k: &str| os.iter().any(|(_, o)| o.key == k);
-    if !c.options.iter().any(|o| o == "lid") || has("lid") || !has("ip44") {
-        return c;
-    }
-    c.options.retain(|o| o != "lid");
-    if !c.options.iter().any(|o| o == "ip44" || o == "ip55") {
-        c.options.push("ip44".into());
-    }
-    c.options = os.iter().map(|(_, o)| o.key.clone()).filter(|k| c.options.contains(k)).collect();
-    c
-}
-
-fn upgraded_family(prj: &Project, c: &FamilyChoice) -> FamilyChoice {
-    let mut out = c.clone();
-    if c.family == "socket.outdoor" && get(prj, "socket.outdoor").is_none() {
-        out.family = "socket.schuko".into();
-        for k in ["lid", "ip55", "surface"] {
-            if !out.options.iter().any(|o| o == k) {
-                out.options.push(k.into());
-            }
-        }
-    } else {
-        return out;
-    }
-    let os = options(prj, &out.family);
-    out.options = os.iter().map(|(_, o)| o.key.clone()).filter(|k| out.options.contains(k)).collect();
-    out
+    presets(prj, &choice.family).into_iter().find(|(_, p)| same(&p.options, &choice.options()) && (p.variant.is_empty() || p.variant == choice.variant()))
 }
 
 /// The name of constant `key` of the bodies of a family in the language shown (the open
@@ -428,7 +387,7 @@ pub fn device_value(prj: &Project, tag: &str, prop: &str) -> Option<(String, Val
     if c.family.is_empty() {
         return None;
     }
-    values(prj, &c.family, &c.variant, &c.options).remove(prop).map(|(v, from)| (v, from, c.family))
+    values(prj, &c.family, c.variant(), &c.options()).remove(prop).map(|(v, from)| (v, from, c.family))
 }
 
 /// The suggested texts of family `key` and its base families (translated for the
@@ -480,7 +439,7 @@ pub fn resolve(prj: &Project, key: &str, variant: &str, chosen: &[String]) -> Re
 
 /// What choice `c` comes to ([`resolve`]): in its own product series, if it names one.
 pub fn resolve_choice(prj: &Project, c: &FamilyChoice) -> Result<Resolved, String> {
-    resolve_in(prj, &c.family, &c.variant, &c.options, &c.series)
+    resolve_in(prj, &c.family, c.variant(), &c.options(), &c.series)
 }
 
 /// [`resolve`] in product series `series` of the family (empty: the project's).
@@ -980,12 +939,12 @@ pub fn values_of(prj: &Project, choice: &FamilyChoice) -> std::collections::BTre
         .into_iter()
         .map(|p| {
             let v = match &p.kind {
-                _ if p.key == params::TYPE || p.key == COUNT_PARAMETER => Some(choice.variant.clone()).filter(|v| !v.is_empty()).unwrap_or(p.default),
+                _ if p.key == params::TYPE || p.key == COUNT_PARAMETER => Some(choice.variant().to_string()).filter(|v| !v.is_empty()).unwrap_or(p.default),
                 _ if p.key == params::PRODUCT => choice.series.clone(),
                 // None chosen: of a group always chosen its first value (a device keeps
                 // that one unnamed), else none; the default is for new devices.
-                params::Kind::Choice { exactly_one } => p.values.iter().find(|v| choice.options.contains(&v.key)).or_else(|| p.values.first().filter(|_| *exactly_one)).map(|v| v.key.clone()).unwrap_or_default(),
-                params::Kind::YesNo => if choice.options.contains(&p.key) { params::YES } else { params::NO }.to_string(),
+                params::Kind::Choice { exactly_one } => p.values.iter().find(|v| choice.options().contains(&v.key)).or_else(|| p.values.first().filter(|_| *exactly_one)).map(|v| v.key.clone()).unwrap_or_default(),
+                params::Kind::YesNo => if choice.options().contains(&p.key) { params::YES } else { params::NO }.to_string(),
                 _ => p.default,
             };
             (p.key, v)
@@ -1375,7 +1334,7 @@ pub fn connection_moved_with(prj: &Project, key: &str, i: usize, at: Option<[f32
 /// coordinates of the bodies: in a row at the top left of the front of the model with one
 /// piece and no value, 6 mm apart or closer to stay on it; at the zero point without bodies.
 pub fn default_connection_point(prj: &Project, key: &str, i: usize) -> [f32; 3] {
-    let mut values = body_values(prj, &FamilyChoice { family: key.into(), variant: "1".into(), ..Default::default() });
+    let mut values = body_values(prj, &choice(prj, key, "1", &[]));
     values.insert(COUNT_PARAMETER.into(), 1.0);
     let mesh = openecraft_parts::bodies::mesh(&bodies_of(prj, key), &values);
     if mesh.vertices.is_empty() {
@@ -1426,10 +1385,10 @@ pub fn body_values(prj: &Project, choice: &FamilyChoice) -> openecraft_parts::bo
     }
     // The variant is the number only in a family with one (a CEE socket outlet of 16 A is
     // one piece).
-    let n = if count_range(prj, &choice.family).is_some() { choice.variant.parse::<f32>().unwrap_or(1.0) } else { 1.0 };
+    let n = if count_range(prj, &choice.family).is_some() { choice.variant().parse::<f32>().unwrap_or(1.0) } else { 1.0 };
     out.insert(COUNT_PARAMETER.into(), n);
     // The value of a choice always chosen a device keeps unnamed is chosen too.
-    for o in shown_options(prj, &choice.family, &choice.options) {
+    for o in shown_options(prj, &choice.family, &choice.options()) {
         out.insert(o, 1.0);
     }
     named_values(prj, choice, &mut out);
@@ -1552,24 +1511,56 @@ pub fn with_values(prj: &Project, choice: &FamilyChoice, values: &std::collectio
         }
         now.insert(k.clone(), v);
     }
-    let mut out = FamilyChoice { family: choice.family.clone(), text: choice.text.clone(), series: now.get(PRODUCT_PARAMETER).cloned().unwrap_or_default(), ..Default::default() };
-    out.variant = now.get(params::TYPE).or_else(|| now.get(COUNT_PARAMETER)).cloned().unwrap_or_default();
+    let variant = now.get(params::TYPE).or_else(|| now.get(COUNT_PARAMETER)).cloned().unwrap_or_default();
     // The options in the order of the family; the first of a group that is always chosen
     // stays unnamed (it is what a device without one of them has).
     let required = required_groups(prj, &choice.family);
     let os = options(prj, &choice.family);
     let together = together_groups(prj, &choice.family);
     let first_of = |g: &str| os.iter().find(|(_, x)| x.group == g).map(|(_, x)| x.key.as_str());
+    let mut chosen = Vec::new();
     for (_, o) in &os {
         if required.contains(&o.group) && first_of(&o.group) == Some(o.key.as_str()) {
             continue;
         }
         let on = if exclusive(o, &together).is_empty() { now.get(&o.key).is_some_and(|v| v == params::YES) } else { now.get(&params::key_of(&o.group)) == Some(&o.key) };
         if on {
-            out.options.push(o.key.clone());
+            chosen.push(o.key.clone());
         }
     }
-    Ok(out)
+    let out = FamilyChoice { family: choice.family.clone(), text: choice.text.clone(), series: now.get(PRODUCT_PARAMETER).cloned().unwrap_or_default(), ..Default::default() };
+    Ok(rechosen(prj, &out, &variant, &chosen))
+}
+
+/// The values of the parameters of family `key` that variant `variant` and options
+/// `chosen` come to (B26, the form a device stores): the variant as `type` (or the number
+/// as `count`), an option of a group that excludes each other as the value of the group's
+/// parameter, any other option as a yes. An option the family does not have is kept as a
+/// yes, so that [`resolve`] can name it.
+pub fn values_for(prj: &Project, key: &str, variant: &str, chosen: &[String]) -> std::collections::BTreeMap<String, String> {
+    let mut out = std::collections::BTreeMap::new();
+    if !variant.is_empty() {
+        out.insert(if count_range(prj, key).is_some() { COUNT_PARAMETER } else { params::TYPE }.to_string(), variant.to_string());
+    }
+    let os = options(prj, key);
+    let together = together_groups(prj, key);
+    for o in chosen {
+        match os.iter().find(|(_, x)| &x.key == o).map(|(_, x)| exclusive(x, &together)) {
+            Some(group) if !group.is_empty() => out.insert(params::key_of(group), o.clone()),
+            _ => out.insert(o.clone(), params::YES.into()),
+        };
+    }
+    out
+}
+
+/// A device of family `key` with variant `variant` and options `chosen`.
+pub fn choice(prj: &Project, key: &str, variant: &str, chosen: &[String]) -> FamilyChoice {
+    FamilyChoice { family: key.into(), values: values_for(prj, key, variant, chosen), ..Default::default() }
+}
+
+/// `c` with variant `variant` and options `chosen` (family, text and series kept).
+pub fn rechosen(prj: &Project, c: &FamilyChoice, variant: &str, chosen: &[String]) -> FamilyChoice {
+    FamilyChoice { values: values_for(prj, &c.family, variant, chosen), ..c.clone() }
 }
 
 /// The variant and options of family `key` the parameter values `values` give (the
@@ -1593,10 +1584,10 @@ pub fn of_part(prj: &Project, part: &str) -> Option<FamilyChoice> {
     // Family by family (the project's first): a combination of it, else a variant of it.
     for f in &order {
         if let Some(c) = f.combinations.iter().find(|c| c.part == part) {
-            return Some(FamilyChoice { family: f.key.clone(), variant: c.variant.clone(), options: c.options.clone(), text: String::new(), series: String::new() });
+            return Some(choice(prj, &f.key, &c.variant, &c.options));
         }
         if let Some((_, v)) = variants(prj, &f.key).into_iter().find(|(of, v)| of.key == f.key && (v.part == part || (v.part.is_empty() && generic_part(&f.key, &v.key) == part))) {
-            return Some(FamilyChoice { family: f.key.clone(), variant: v.key.clone(), options: Vec::new(), text: String::new(), series: String::new() });
+            return Some(choice(prj, &f.key, &v.key, &[]));
         }
     }
     // Then a part numbered by the order number pattern of a family.
@@ -1617,7 +1608,7 @@ fn by_pattern(prj: &Project, f: &DeviceFamily, part: &str) -> Option<FamilyChoic
     }
     let vs = variants(prj, &f.key);
     let (variant, options) = pattern_index(pattern, &vs.iter().map(|(_, v)| *v).collect::<Vec<_>>(), &opts, &together_groups(prj, &f.key)).get(part)?.clone();
-    Some(FamilyChoice { family: f.key.clone(), variant, options, text: String::new(), series: String::new() })
+    Some(choice(prj, &f.key, &variant, &options))
 }
 
 thread_local! {
@@ -1678,7 +1669,7 @@ fn pattern_index(pattern: &str, vs: &[&Variant], opts: &[&FamilyOption], togethe
 /// The family, variant, options and text of an item of a room: those chosen for it,
 /// else those of its part.
 pub fn of_item(prj: &Project, it: &PanelItem) -> FamilyChoice {
-    let c = upgraded(prj, &it.family);
+    let c = it.family.clone();
     if !c.family.is_empty() && get(prj, &c.family).is_some() {
         return c;
     }
@@ -1910,7 +1901,7 @@ pub fn derive(prj: &Project, from: &DeviceFamily) -> DeviceFamily {
 pub fn of_device(prj: &Project, tag: &str) -> FamilyChoice {
     let Some(d) = prj.devices.get(tag) else { return FamilyChoice::default() };
     if !d.family.family.is_empty() {
-        return upgraded(prj, &d.family);
+        return d.family.clone();
     }
     d.parts.iter().find_map(|p| of_part(prj, &p.number)).unwrap_or_default()
 }
@@ -1962,6 +1953,7 @@ pub fn set_device(prj: &mut Project, tag: &str, choice: FamilyChoice) -> Result<
     if let Some(o) = &old {
         crate::parts::replace_device_part(prj, tag, &o.part, &r.part);
     }
+    let now = rechosen(prj, &choice, &r.variant, &r.options);
     if let Some(d) = prj.devices.get_mut(tag) {
         if !d.parts.iter().any(|p| p.number == r.part) {
             d.parts.insert(0, crate::parts::PartRef { number: r.part.clone(), ..Default::default() });
@@ -1974,7 +1966,7 @@ pub fn set_device(prj: &mut Project, tag: &str, choice: FamilyChoice) -> Result<
         for a in &r.accessories {
             d.parts.push(crate::parts::PartRef { number: a.clone(), ..Default::default() });
         }
-        d.family = FamilyChoice { family: choice.family.clone(), variant: r.variant.clone(), options: r.options.clone(), text: choice.text.clone(), series: choice.series.clone() };
+        d.family = now;
     }
     // Symbols: those drawing the family become the variant's.
     let ours = schematic_symbols(prj, &choice.family);

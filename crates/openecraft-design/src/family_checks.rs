@@ -91,7 +91,7 @@ pub fn problems_of(prj: &Project, key: &str) -> Vec<Issue> {
         }
     }
     // A connection placed in 3D away from the model (Mock 32: "connection outside").
-    let mut values = families::body_values(prj, &crate::model::families::FamilyChoice { family: key.into(), variant: "1".into(), ..Default::default() });
+    let mut values = families::body_values(prj, &families::choice(prj, key, "1", &[]));
     values.insert(families::COUNT_PARAMETER.into(), 1.0);
     let mesh = openecraft_parts::bodies::mesh(&bodies, &values);
     if !mesh.vertices.is_empty() {

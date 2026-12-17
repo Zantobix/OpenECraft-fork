@@ -1017,7 +1017,7 @@ impl App {
                                 let drawn = with.as_ref().unwrap_or(mesh);
                                 // With the model: the axes of the zero point (hidden by the bodies,
                                 // R38.1), the points to snap to, the arrows of the body chosen.
-                                let points: Vec<(usize, String, [f32; 3])> = family_key.as_deref().map(|k| families::connection_points_indexed(prj, &openecraft_core::model::families::FamilyChoice { family: k.to_string(), variant: look.clone(), options: active.clone(), ..Default::default() })).unwrap_or_default();
+                                let points: Vec<(usize, String, [f32; 3])> = family_key.as_deref().map(|k| families::connection_points_indexed(prj, &families::choice(prj, k, &look, &active))).unwrap_or_default();
                                 let overlay = match family_key.as_deref().filter(|_| made.is_some()) {
                                     Some(k) => openecraft_canvas::panel_ui::mesh_view::Overlay {
                                         // Only while the zero point is picked (R38.1).

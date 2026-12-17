@@ -14,7 +14,7 @@
 //!   one after it. The new order is taken only where the 3D model stays the same for every
 //!   combination of the values; otherwise the family is left as it was.
 
-use crate::model::families::DeviceFamily;
+use crate::model::families::{DeviceFamily, FamilyChoice};
 use crate::model::Project;
 use openecraft_i18n::Lang;
 use openecraft_parts::bodies::{Body, Join};
@@ -102,7 +102,7 @@ fn models(prj: &Project, key: &str) -> Vec<String> {
     for v in if variants.is_empty() { vec![String::new()] } else { variants } {
         for mask in 0u32..(1 << options.len()) {
             let chosen: Vec<String> = options.iter().enumerate().filter(|(i, _)| mask & (1 << i) != 0).map(|(_, o)| o.clone()).collect();
-            let c = crate::model::families::FamilyChoice { family: key.into(), variant: v.clone(), options: chosen, ..Default::default() };
+            let c = super::choice(prj, key, &v, &chosen);
             let Some((_, mesh)) = super::model(prj, &c, [80.0, 80.0, 40.0]) else {
                 out.push("-".into());
                 continue;
@@ -217,8 +217,76 @@ pub fn upgrade_family(prj: &Project, f: &mut DeviceFamily) -> bool {
     *f != before
 }
 
+/// Family and options of a choice of an older form brought up to date: outdoor socket
+/// outlets, once a family of their own built on type F, are type F with the options of the
+/// preset (surface-mounted, hinged lid, IP55); a hinged lid, once an option of its own beside
+/// the degree of protection (review R31.8), is part of IP44 or IP55 (a lid alone: IP44).
+pub fn upgraded(prj: &Project, family: &str, options: &[String]) -> (String, Vec<String>) {
+    let mut family = family.to_string();
+    let mut options = options.to_vec();
+    let in_order = |family: &str, chosen: &[String]| -> Vec<String> { super::options(prj, family).into_iter().map(|(_, o)| o.key.clone()).filter(|k| chosen.contains(k)).collect() };
+    if family == "socket.outdoor" && super::get(prj, "socket.outdoor").is_none() {
+        family = "socket.schuko".into();
+        for k in ["lid", "ip55", "surface"] {
+            if !options.iter().any(|o| o == k) {
+                options.push(k.into());
+            }
+        }
+        options = in_order(&family, &options);
+    }
+    let has = |k: &str| super::options(prj, &family).iter().any(|(_, o)| o.key == k);
+    if options.iter().any(|o| o == "lid") && !has("lid") && has("ip44") {
+        options.retain(|o| o != "lid");
+        if !options.iter().any(|o| o == "ip44" || o == "ip55") {
+            options.push("ip44".into());
+        }
+        options = in_order(&family, &options);
+    }
+    (family, options)
+}
+
+/// `c` in the form of now (B26): its variant and options of before as the values of the
+/// parameters of its family; `None` when it has that form already.
+pub fn choice_now(prj: &Project, c: &FamilyChoice) -> Option<FamilyChoice> {
+    if c.old_variant.is_empty() && c.old_options.is_empty() {
+        return None;
+    }
+    let (family, options) = upgraded(prj, &c.family, &c.old_options);
+    let mut values = super::values_for(prj, &family, &c.old_variant, &options);
+    values.extend(c.values.clone());
+    Some(FamilyChoice { family, values, text: c.text.clone(), series: c.series.clone(), ..Default::default() })
+}
+
+/// The choices of the devices and of the items of the panel layout and of its macros (those
+/// of the project and of the standards) in the form of now; true when one changed.
+fn choices(prj: &mut Project) -> bool {
+    let mut changed = false;
+    let mut now = |prj: &Project, c: &mut FamilyChoice| {
+        if let Some(n) = choice_now(prj, c) {
+            *c = n;
+            changed = true;
+        }
+    };
+    let mut devices = std::mem::take(&mut prj.devices);
+    for d in devices.values_mut() {
+        now(prj, &mut d.family);
+    }
+    prj.devices = devices;
+    let mut layout = std::mem::take(&mut prj.layout);
+    for it in layout.enclosures.iter_mut().flat_map(|e| e.items.iter_mut()).chain(layout.macros.iter_mut().flat_map(|m| m.items.iter_mut())) {
+        now(prj, &mut it.family);
+    }
+    prj.layout = layout;
+    let mut standards = std::mem::take(&mut prj.standards);
+    for it in standards.libraries.values_mut().flat_map(|l| l.macros.iter_mut()).flat_map(|m| m.items.iter_mut()) {
+        now(prj, &mut it.family);
+    }
+    prj.standards = standards;
+    changed
+}
+
 /// Every family of `prj` and the drawings of the families written in the form of now (see
-/// the module). True when something changed.
+/// the module), and the choices of its devices. True when something changed.
 pub fn upgrade(prj: &mut Project) -> bool {
     let mut changed = false;
     for i in 0..prj.property_db.families.len() {
@@ -254,7 +322,7 @@ pub fn upgrade(prj: &mut Project) -> bool {
         }
         changed |= before != (u.rules.clone(), u.layers.iter().map(|l| l.when.clone()).collect::<Vec<_>>());
     }
-    changed
+    changed | choices(prj)
 }
 
 #[cfg(test)]

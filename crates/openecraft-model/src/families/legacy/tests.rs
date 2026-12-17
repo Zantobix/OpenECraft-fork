@@ -109,3 +109,29 @@ fn a_family_is_put_in_order_where_its_3d_model_stays_the_same() {
     assert!(cut_in_order(ring.as_ref().unwrap()).is_none());
     assert_eq!(lib.to_project().property_db.families.iter().find(|f| f.key == "legacy.box").unwrap().bodies, ring);
 }
+
+#[test]
+fn a_device_remembers_the_value_of_each_parameter_once_its_project_is_opened() {
+    // B26: the variant and the options a device had become the values of the parameters of
+    // its family; written again as values only.
+    let mut prj = Project::default();
+    let old = FamilyChoice { family: "socket.schuko".into(), old_variant: "2".into(), old_options: vec!["surface".into(), "usb".into(), "ip44".into()], text: "Garden".into(), ..Default::default() };
+    prj.devices.insert("-X1".into(), crate::model::DeviceData { family: old.clone(), ..Default::default() });
+    // Not read yet: it still reads and writes as it was (nothing is lost on the way).
+    assert_eq!((old.variant(), old.options()), ("2", vec!["surface".to_string(), "usb".into(), "ip44".into()]));
+    let text = serde_json::to_string(&prj).unwrap();
+    let prj = Project::from_json(&text).unwrap();
+    let c = &prj.devices["-X1"].family;
+    assert!(c.old_variant.is_empty() && c.old_options.is_empty());
+    let params = crate::families::params::of_device(&prj, "socket.schuko");
+    for k in c.values.keys() {
+        assert!(params.iter().any(|p| &p.key == k), "{k} is no parameter of the family");
+    }
+    assert_eq!(c.variant(), "2");
+    assert_eq!(c.values.get("usb").map(String::as_str), Some("yes"));
+    assert!(c.has("surface") && c.has("ip44") && c.has("usb") && !c.has("ip55"));
+    assert_eq!(c.text, "Garden");
+    assert_eq!(crate::families::resolve_choice(&prj, c).unwrap().part, crate::families::resolve(&prj, "socket.schuko", "2", &["surface".into(), "usb".into(), "ip44".into()]).unwrap().part);
+    let written = serde_json::to_string(c).unwrap();
+    assert!(written.contains("\"values\"") && !written.contains("\"variant\"") && !written.contains("\"options\""), "{written}");
+}
