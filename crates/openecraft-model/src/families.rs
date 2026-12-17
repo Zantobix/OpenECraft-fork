@@ -17,6 +17,7 @@ use openecraft_i18n::{tr, tr_fmt};
 use std::sync::OnceLock;
 
 pub mod drawings;
+pub mod legacy;
 pub mod library;
 pub mod rules;
 pub mod params;

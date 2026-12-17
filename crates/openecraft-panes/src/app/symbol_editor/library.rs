@@ -41,6 +41,9 @@ pub struct Library {
     pub files: std::collections::BTreeMap<String, Option<String>>,
     /// The files as last written (or read): only changed ones are written again.
     pub written_files: std::collections::BTreeMap<String, String>,
+    /// The files of a library of an older form as read, kept beside it (`backup-<form>/`)
+    /// before it is first written in the form of now (B20); empty once written.
+    pub backup: Vec<(String, String)>,
     /// Earlier states of the library for undo, later ones for redo; `last` the state
     /// they follow.
     pub undo: Vec<Project>,
@@ -66,6 +69,7 @@ impl Library {
             old: None,
             files: Default::default(),
             written_files: Default::default(),
+            backup: Vec::new(),
             undo: Vec::new(),
             redo: Vec::new(),
         }
@@ -103,6 +107,11 @@ impl Library {
                     return;
                 }
                 let files = &self.files;
+                let format = FamilyLibrary::format_of(index);
+                if format < openecraft_core::families::legacy::FORMAT {
+                    let read: Vec<(String, String)> = std::iter::once((library::INDEX.to_string(), index.clone())).chain(files.iter().filter_map(|(n, t)| t.clone().map(|t| (n.clone(), t)))).collect();
+                    self.backup = FamilyLibrary::backup(format, &read);
+                }
                 FamilyLibrary::from_files(index, |name| files.get(name).cloned().flatten().filter(|t| !t.is_empty())).ok().map(|lib| (lib, false))
             }
             // No files yet: the library of an earlier version, written as files.
@@ -215,6 +224,10 @@ impl Library {
     pub fn write(&mut self) {
         self.prj.symbols.iter_mut().for_each(|u| u.name_elements());
         let lib = FamilyLibrary::of_project(&self.prj);
+        // A library of an older form is kept beside it first.
+        for (name, content) in std::mem::take(&mut self.backup) {
+            self.store.store(&format!("{FOLDER}{name}"), content.into_bytes());
+        }
         // The index last (always, so that `written` can tell): it lists only files
         // written before it.
         for (name, content) in lib.to_files() {
