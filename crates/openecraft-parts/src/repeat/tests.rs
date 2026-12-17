@@ -1,0 +1,42 @@
+use super::*;
+
+fn count(n: f32) -> Values {
+    Values::from([("count".to_string(), n)])
+}
+
+#[test]
+fn per_piece_gives_a_copy_for_each_piece_moved_by_the_step() {
+    let c = instances(Mode::PerPiece, "", &count(3.0), [71.0, 0.0, 0.0]);
+    assert_eq!(c.iter().map(|i| (i.offset[0], i.n)).collect::<Vec<_>>(), [(0.0, 1), (71.0, 2), (142.0, 3)]);
+    assert_eq!(instances(Mode::PerPiece, "count+1", &count(1.0), [1.0, 2.0, 0.0]).len(), 2);
+    assert!(instances(Mode::PerPiece, "count-2", &count(1.0), [1.0, 0.0, 0.0]).is_empty());
+}
+
+#[test]
+fn grows_and_after_are_one_copy_longer_or_moved_on() {
+    let g = instances(Mode::Grows, "count-1", &count(3.0), [-71.0, 0.0, 0.0]);
+    assert_eq!((g.len(), g[0].grow, g[0].offset), (1, [-142.0, 0.0, 0.0], [0.0; 3]));
+    let a = instances(Mode::After, "count", &count(2.0), [71.0, 0.0, 0.0]);
+    assert_eq!((a.len(), a[0].offset), (1, [142.0, 0.0, 0.0]));
+    // Without a number of its own: one less than the pieces.
+    assert_eq!(instances(Mode::After, "", &count(3.0), [4.0, 0.0, 0.0])[0].offset, [8.0, 0.0, 0.0]);
+    assert_eq!(instances(Mode::Once, "count", &count(3.0), [4.0, 0.0, 0.0]), [Instance { offset: [0.0; 3], grow: [0.0; 3], n: 1 }]);
+}
+
+#[test]
+fn the_modes_have_the_keys_of_the_files() {
+    for m in [Mode::Once, Mode::PerPiece, Mode::Grows, Mode::After] {
+        assert_eq!(Mode::from_key(m.key()), m);
+    }
+    assert_eq!(Mode::from_key("piece"), Mode::PerPiece);
+}
+
+#[test]
+fn a_body_takes_the_mode_by_the_key_of_the_table() {
+    // The key `per_piece` of the element table sets a body per piece as the old `piece` does.
+    let mut b = crate::bodies::Body::new(crate::bodies::Shape::Box { size: [1.0; 3] });
+    b.set_mode("per_piece");
+    assert_eq!(b.repeat_spec(), (Mode::PerPiece, "count"));
+    b.set_mode("grows");
+    assert_eq!(b.repeat_spec(), (Mode::Grows, "count"));
+}

@@ -2417,6 +2417,7 @@ pub fn drawn_bodies(bodies: &[Body], (row, chosen): (&Row, Option<usize>), edite
 /// on by one step. The body `chosen` and bodies that cut are left as they are.
 pub fn repeated_marked(bodies: &[Body], values: &openecraft_parts::bodies::Values, chosen: Option<usize>) -> Vec<Body> {
     let mut out = Vec::new();
+    let piece = openecraft_parts::bodies::piece_size(bodies, values);
     for (i, b) in bodies.iter().enumerate() {
         let copies = if b.repeat.trim().is_empty() { 1.0 } else { openecraft_parts::bodies::number(&b.repeat, values).round() };
         if copies < 2.0 || Some(i) == chosen || b.join != Join::Union {
@@ -2424,8 +2425,9 @@ pub fn repeated_marked(bodies: &[Body], values: &openecraft_parts::bodies::Value
             continue;
         }
         out.push(Body { repeat: "1".into(), ..b.clone() });
-        let shift = if b.shift.trim().is_empty() { "1".to_string() } else { format!("{}+1", b.shift) };
-        let mut more = Body { repeat: format!("{}", copies - 1.0), shift, ..b.clone() };
+        // The others: from the second piece on (one kind of repeating, B6).
+        let step = b.step_in(values, piece);
+        let mut more = Body { repeat: format!("{}", copies - 1.0), at: std::array::from_fn(|k| b.at[k] + step[k]), ..b.clone() };
         marked_as(&mut more, Mark::Repeated);
         out.push(more);
     }

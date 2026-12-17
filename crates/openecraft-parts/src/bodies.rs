@@ -369,6 +369,17 @@ impl Body {
         out
     }
 
+    /// How it follows the number as the one kind of repeating (B6) with its "how many times".
+    pub fn repeat_spec(&self) -> (crate::repeat::Mode, &str) {
+        use crate::repeat::Mode;
+        match self.mode() {
+            "piece" => (Mode::PerPiece, self.repeat.as_str()),
+            "grows" => (Mode::Grows, self.grow.as_str()),
+            "after" => (Mode::After, self.shift.as_str()),
+            _ => (Mode::Once, ""),
+        }
+    }
+
     /// How it follows the number: `once`, `piece` (`repeat`), `grows` (`grow`) or `after`
     /// (`shift`).
     pub fn mode(&self) -> &'static str {
@@ -386,13 +397,13 @@ impl Body {
     /// The way it follows the number set to `mode` (see [`Body::mode`]), its formula ("how
     /// many times") kept, `count` where it had none.
     pub fn set_mode(&mut self, mode: &str) {
-        if self.mode() == mode {
+        if self.mode() == mode || (mode == "per_piece" && self.mode() == "piece") {
             return;
         }
         let formula = [&self.repeat, &self.grow, &self.shift].into_iter().find(|f| !f.trim().is_empty()).cloned().unwrap_or_default();
         let formula = |grows: bool| if formula.is_empty() { if grows { "count-1".to_string() } else { "count".to_string() } } else { formula.clone() };
         let (repeat, grow, shift) = match mode {
-            "piece" => (formula(false), String::new(), String::new()),
+            "piece" | "per_piece" => (formula(false), String::new(), String::new()),
             "grows" => (String::new(), formula(true), String::new()),
             "after" => (String::new(), String::new(), formula(false)),
             _ => (String::new(), String::new(), String::new()),
@@ -598,15 +609,12 @@ fn pieces_at(bodies: &[Body], values: &Values, piece: [f32; 3]) -> Vec<Made> {
     let applied: Vec<Option<Body>> = bodies.iter().map(|b| present(b, values).then(|| b.applied(values))).collect();
     for (i, b) in applied.iter().enumerate() {
         let Some(b) = b else { continue };
-        let copies = if b.repeat.trim().is_empty() { 1 } else { number(&b.repeat, values).max(0.0).round() as usize };
-        let shift = number(&b.shift, values);
-        let grow = number(&b.grow, values).max(0.0);
         let raise = number(&b.raise, values);
         let color = b.color;
-        let step = b.step_in(values, piece);
-        for k in 0..copies {
-            let at: [f32; 3] = std::array::from_fn(|i| b.at[i] + step[i] * (k as f32 + shift) + if i == 2 { raise } else { 0.0 });
-            let wider: [f32; 3] = std::array::from_fn(|i| step[i].abs() * grow);
+        let (mode, how_often) = b.repeat_spec();
+        for copy in crate::repeat::instances(mode, how_often, values, b.step_in(values, piece)) {
+            let at: [f32; 3] = std::array::from_fn(|i| b.at[i] + copy.offset[i] + if i == 2 { raise } else { 0.0 });
+            let wider = copy.grow.map(f32::abs);
             let piece = match &b.shape {
                 // A negative size reaches the other way from `at` (review R34.14).
                 Shape::Box { size } => {

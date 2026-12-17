@@ -50,6 +50,7 @@ pub mod photometry;
 pub mod portal;
 pub mod productgroups;
 pub mod reference;
+pub mod repeat;
 pub mod rules;
 mod shared;
 mod text;

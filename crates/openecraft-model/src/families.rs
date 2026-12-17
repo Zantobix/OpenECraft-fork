@@ -1558,11 +1558,10 @@ pub fn connection_points_indexed(prj: &Project, choice: &FamilyChoice) -> Vec<(u
         let at = openecraft_parts::rules::vector(&c.rules, openecraft_parts::rules::AT, &values, base);
         let label = connection_label(&c, &values);
         let per_piece = openecraft_parts::rules::flag(&c.rules, openecraft_parts::rules::PER_PIECE, &values, c.per_piece);
-        let n = if per_piece { values.get(COUNT_PARAMETER).copied().unwrap_or(1.0).max(1.0) as usize } else { 1 };
-        let step = connection_step(&c, &values, piece);
-        for k in 0..n {
-            let name = if per_piece { piece_name(&label, k + 1) } else { label.clone() };
-            out.push((i, name, std::array::from_fn(|j| at[j] + step[j] * k as f32 - zero[j])));
+        let mode = if per_piece { openecraft_parts::repeat::Mode::PerPiece } else { openecraft_parts::repeat::Mode::Once };
+        for copy in openecraft_parts::repeat::instances(mode, "", &values, connection_step(&c, &values, piece)) {
+            let name = if per_piece { piece_name(&label, copy.n) } else { label.clone() };
+            out.push((i, name, std::array::from_fn(|j| at[j] + copy.offset[j] - zero[j])));
         }
     }
     out

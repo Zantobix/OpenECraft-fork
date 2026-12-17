@@ -684,21 +684,27 @@ pub fn map_points(prim: &Prim, f: &dyn Fn(P) -> P) -> Prim {
 /// Layer `l` as drawn for a device of number `n`: grown, and repeated (the copies after
 /// its own elements, so that what options hide or change of it keeps its place).
 pub fn per_count(l: &SymbolLayer, n: u32) -> SymbolLayer {
+    use openecraft_parts::repeat::{instances, Mode};
     let mut out = l.clone();
-    let more = n.saturating_sub(1) as f32;
+    let values = openecraft_parts::bodies::Values::from([("count".to_string(), n as f32)]);
+    let three = |p: P| [p.x, p.y, 0.0];
     if let Some(g) = l.grow {
-        let grow = |q: P| P { x: if q.x > 1e-4 { q.x + g.x * more } else { q.x }, y: if q.y > 1e-4 { q.y + g.y * more } else { q.y } };
-        out.prims = out.prims.iter().map(|q| map_points(q, &grow)).collect();
+        for c in instances(Mode::Grows, "", &values, three(g)) {
+            let grow = |q: P| P { x: if q.x > 1e-4 { q.x + c.grow[0] } else { q.x }, y: if q.y > 1e-4 { q.y + c.grow[1] } else { q.y } };
+            out.prims = out.prims.iter().map(|q| map_points(q, &grow)).collect();
+        }
     }
     if let Some(a) = l.after {
-        let by = P { x: a.x * more, y: a.y * more };
-        out.prims = out.prims.iter().map(|q| map_points(q, &|x| x + by)).collect();
+        for c in instances(Mode::After, "", &values, three(a)) {
+            let by = P { x: c.offset[0], y: c.offset[1] };
+            out.prims = out.prims.iter().map(|q| map_points(q, &|x| x + by)).collect();
+        }
     }
     if let Some(step) = l.repeat {
-        let one = out.prims.clone();
-        for i in 1..n {
-            let by = P { x: step.x * i as f32, y: step.y * i as f32 };
-            out.prims.extend(one.iter().map(|q| map_points(q, &|x| x + by)));
+        let one = std::mem::take(&mut out.prims);
+        for c in instances(Mode::PerPiece, "", &values, three(step)) {
+            let by = P { x: c.offset[0], y: c.offset[1] };
+            out.prims.extend(one.iter().map(|q| if c.n == 1 { q.clone() } else { map_points(q, &|x| x + by) }));
         }
     }
     out
