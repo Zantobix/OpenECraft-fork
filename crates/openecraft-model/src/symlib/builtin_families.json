@@ -992,8 +992,7 @@
           62,
           66
         ],
-        "join": "difference",
-        "cuts": "all"
+        "join": "difference"
       },
       {
         "name": "Hinged lid",
@@ -1010,8 +1009,7 @@
           196,
           40,
           36
-        ],
-        "uncut": true
+        ]
       },
       {
         "name": "Lid hinge",
@@ -1030,8 +1028,7 @@
           180,
           36,
           32
-        ],
-        "uncut": true
+        ]
       }
     ],
     "connections": [

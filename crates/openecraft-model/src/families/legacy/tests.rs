@@ -54,3 +54,58 @@ fn the_built_in_families_are_in_the_form_of_now() {
         assert!(!upgrade_family(&prj, &mut x), "{}", f.key);
     }
 }
+
+fn body(name: &str, join: Join) -> Body {
+    Body { name: name.into(), join, ..Body::new(openecraft_parts::bodies::Shape::Box { size: [1.0; 3] }) }
+}
+
+#[test]
+fn what_a_body_cuts_becomes_the_order_of_the_bodies() {
+    // B7.3 (R53.13): a cutter takes from everything before it; what it did not cut (not cut
+    // away, another group, not chosen) comes after it.
+    let mut keep = body("Lid", Join::Union);
+    keep.uncut = true;
+    let mut cutter = body("Opening", Join::Difference);
+    cutter.cuts = Some(openecraft_parts::bodies::Cuts::All);
+    let list = vec![body("Frame", Join::Union), keep, cutter, body("Base", Join::Union)];
+    let names: Vec<String> = cut_in_order(&list).unwrap().iter().map(|b| b.name.clone()).collect();
+    assert_eq!(names, ["Frame", "Base", "Opening", "Lid"]);
+    assert!(cut_in_order(&list).unwrap().iter().all(|b| !cut_by_setting(b)));
+    // Chosen bodies only.
+    let mut chosen = body("Hole", Join::Difference);
+    chosen.cuts = Some(openecraft_parts::bodies::Cuts::Chosen);
+    chosen.cut_list = vec!["Cover".into()];
+    let names: Vec<String> = cut_in_order(&[body("Cover", Join::Union), body("Insert", Join::Union), chosen]).unwrap().iter().map(|b| b.name.clone()).collect();
+    assert_eq!(names, ["Cover", "Hole", "Insert"]);
+    // Two cutters that want it the other way round: no order.
+    let mut a = body("A", Join::Difference);
+    a.cuts = Some(openecraft_parts::bodies::Cuts::Chosen);
+    a.cut_list = vec!["X".into()];
+    let mut b = body("B", Join::Difference);
+    b.cuts = Some(openecraft_parts::bodies::Cuts::Chosen);
+    b.cut_list = vec!["Y".into()];
+    assert!(cut_in_order(&[body("X", Join::Union), body("Y", Join::Union), b, a]).is_none());
+}
+
+#[test]
+fn a_family_is_put_in_order_where_its_3d_model_stays_the_same() {
+    // B7.3: the order is taken where the model of every combination stays; the library of
+    // the older forms has a family whose cutters want the bodies in a ring (Hole cuts only
+    // Frame, Slot only Housing): no order does it, it is left as it was.
+    let mut keep = body("Lid", Join::Union);
+    keep.uncut = true;
+    keep.at = [0.0, 0.0, 0.5];
+    let mut cutter = body("Opening", Join::Difference);
+    cutter.cuts = Some(openecraft_parts::bodies::Cuts::All);
+    cutter.at = [0.25, 0.25, 0.0];
+    let mut f = DeviceFamily { key: "user.box".into(), name: "Box".into(), bodies: Some(vec![body("Frame", Join::Union), keep, cutter]), ..Default::default() };
+    f.bodies.as_mut().unwrap().push(Body { at: [0.5, 0.0, 0.0], ..body("Base", Join::Union) });
+    let lib = super::super::library::FamilyLibrary { families: vec![f], symbols: Vec::new() };
+    let prj = lib.to_project();
+    let names: Vec<&str> = prj.property_db.families[0].bodies.as_ref().unwrap().iter().map(|b| b.name.as_str()).collect();
+    assert_eq!(names, ["Frame", "Base", "Opening", "Lid"]);
+    let lib = super::super::library::FamilyLibrary::from_json(include_str!("../baseline/legacy/library.json")).unwrap();
+    let ring = lib.families.iter().find(|f| f.key == "legacy.box").unwrap().bodies.clone();
+    assert!(cut_in_order(ring.as_ref().unwrap()).is_none());
+    assert_eq!(lib.to_project().property_db.families.iter().find(|f| f.key == "legacy.box").unwrap().bodies, ring);
+}

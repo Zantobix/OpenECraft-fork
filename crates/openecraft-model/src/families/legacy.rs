@@ -8,16 +8,139 @@
 //! - A-R52.2: the number is `count` in every condition and formula, whatever word or name it
 //!   was written with before (`Anzahl`, `Stückzahl`, `{Number of outlets}`, the name of the
 //!   number of a family in any of the four languages).
+//! - B7.3 (R53.13, concept part 7): what a body cuts is decided by the order of the bodies
+//!   alone. The setting "Cuts" (all, the group, chosen bodies, the same condition) and the
+//!   mark "not cut away" become an order: every body a cutter cut lies before it, every other
+//!   one after it. The new order is taken only where the 3D model stays the same for every
+//!   combination of the values; otherwise the family is left as it was.
 
 use crate::model::families::DeviceFamily;
 use crate::model::Project;
 use openecraft_i18n::Lang;
+use openecraft_parts::bodies::{Body, Join};
 use openecraft_parts::expr;
 use openecraft_parts::rules::Rule;
 
 /// The format of the families now: 1 the forms up to the unification, 2 with the
-/// number written `count` everywhere.
+/// number written `count` everywhere and what is cut decided by the order of the bodies.
 pub const FORMAT: u32 = 2;
+
+/// Whether body `b` is cut by an older setting of its own or of another body.
+fn cut_by_setting(b: &Body) -> bool {
+    b.cuts.is_some() || b.uncut || !b.cut_list.is_empty() || b.rules.iter().any(|r| r.field == openecraft_parts::rules::CUTS || r.field == openecraft_parts::rules::UNCUT)
+}
+
+/// `bodies` in an order in which each body that cuts takes away from exactly the bodies it
+/// cut with the settings "Cuts" and "not cut away" (B7.3), those settings left out; the
+/// order of before is kept as far as it can be. `None` when no order does it (two cutters
+/// that want each other's bodies the other way round) or when rules change the settings.
+pub fn cut_in_order(bodies: &[Body]) -> Option<Vec<Body>> {
+    if bodies.iter().any(|b| b.rules.iter().any(|r| r.field == openecraft_parts::rules::CUTS || r.field == openecraft_parts::rules::UNCUT)) {
+        return None;
+    }
+    let n = bodies.len();
+    // `before[i]` holds the bodies that have to come before body i.
+    let mut before: Vec<Vec<usize>> = vec![Vec::new(); n];
+    let unions: Vec<usize> = (0..n).filter(|&i| bodies[i].join == Join::Union).collect();
+    let others: Vec<usize> = (0..n).filter(|&i| bodies[i].join != Join::Union).collect();
+    for &c in &others {
+        let c_body = &bodies[c];
+        for &u in &unions {
+            let cut = match (c_body.join, c_body.cuts) {
+                (Join::Difference, Some(_)) => openecraft_parts::bodies::cut_by(c_body, &bodies[u]),
+                (Join::Difference, None) => u < c && !bodies[u].uncut,
+                _ => u < c,
+            };
+            if cut {
+                before[c].push(u);
+            } else {
+                before[u].push(c);
+            }
+        }
+    }
+    // A body that keeps only what is common to it and the bodies before it among the
+    // cutters as before; cutters among themselves may change places (their cuts do not
+    // depend on each other).
+    for (k, &a) in others.iter().enumerate() {
+        for &b in &others[k + 1..] {
+            if bodies[a].join == Join::Intersection || bodies[b].join == Join::Intersection {
+                before[b].push(a);
+            }
+        }
+    }
+    let mut done = vec![false; n];
+    let mut order = Vec::with_capacity(n);
+    while order.len() < n {
+        let next = (0..n).find(|&i| !done[i] && before[i].iter().all(|&j| done[j]))?;
+        done[next] = true;
+        order.push(next);
+    }
+    Some(
+        order
+            .into_iter()
+            .map(|i| {
+                let mut b = bodies[i].clone();
+                b.cuts = None;
+                b.cut_list.clear();
+                b.uncut = false;
+                b
+            })
+            .collect(),
+    )
+}
+
+/// What the 3D model of family `key` of `prj` comes to for every combination of its values
+/// (every variant or number with every subset of up to ten options): bounds, volume and the
+/// area of each colour, to compare two forms of a family.
+fn models(prj: &Project, key: &str) -> Vec<String> {
+    let variants: Vec<String> = match super::count_range(prj, key) {
+        Some((min, max, _)) => (min.max(1)..=max.max(min.max(1))).map(|n| n.to_string()).collect(),
+        None => super::variants(prj, key).into_iter().map(|(_, v)| v.key.clone()).collect(),
+    };
+    let options: Vec<String> = super::options(prj, key).into_iter().map(|(_, o)| o.key.clone()).take(10).collect();
+    let mut out = Vec::new();
+    for v in if variants.is_empty() { vec![String::new()] } else { variants } {
+        for mask in 0u32..(1 << options.len()) {
+            let chosen: Vec<String> = options.iter().enumerate().filter(|(i, _)| mask & (1 << i) != 0).map(|(_, o)| o.clone()).collect();
+            let c = crate::model::families::FamilyChoice { family: key.into(), variant: v.clone(), options: chosen, ..Default::default() };
+            let Some((_, mesh)) = super::model(prj, &c, [80.0, 80.0, 40.0]) else {
+                out.push("-".into());
+                continue;
+            };
+            let (lo, hi) = mesh.bounds();
+            let mut volume = 0.0f64;
+            let mut area: std::collections::BTreeMap<[u8; 3], f64> = Default::default();
+            for (i, t) in mesh.triangles.iter().enumerate() {
+                let [a, b, cc] = t.map(|k| mesh.vertices[k as usize].map(|x| x as f64));
+                let u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+                let w = [cc[0] - a[0], cc[1] - a[1], cc[2] - a[2]];
+                let nrm = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+                *area.entry(mesh.colors.get(i).copied().unwrap_or_default()).or_default() += 0.5 * (nrm[0] * nrm[0] + nrm[1] * nrm[1] + nrm[2] * nrm[2]).sqrt();
+                volume += (a[0] * (b[1] * cc[2] - b[2] * cc[1]) - a[1] * (b[0] * cc[2] - b[2] * cc[0]) + a[2] * (b[0] * cc[1] - b[1] * cc[0])) / 6.0;
+            }
+            let areas: Vec<String> = area.iter().filter(|(_, a)| **a > 0.05).map(|(c, a)| format!("{c:?}:{:.0}", a)).collect();
+            out.push(format!("{:.1?} {:.1?} {:.0} {}", lo, hi, volume, areas.join(",")));
+        }
+    }
+    out
+}
+
+/// Family `i` of `prj` with what its bodies cut decided by their order (see the module),
+/// where that keeps its 3D model; true when it changed.
+fn cuts_to_order(prj: &mut Project, i: usize) -> bool {
+    let f = &prj.property_db.families[i];
+    let Some(list) = f.bodies.as_ref().filter(|l| l.iter().any(cut_by_setting)) else { return false };
+    let Some(ordered) = cut_in_order(list) else { return false };
+    let key = f.key.clone();
+    let before = models(prj, &key);
+    let old = std::mem::replace(prj.property_db.families[i].bodies.as_mut().expect("bodies"), ordered);
+    if models(prj, &key) == before {
+        true
+    } else {
+        prj.property_db.families[i].bodies = Some(old);
+        false
+    }
+}
 
 /// The names the number of family `f` (with the families of `prj` it builds on) may have
 /// been written with in its conditions and formulas: the words of the number in every
@@ -104,6 +227,9 @@ pub fn upgrade(prj: &mut Project) -> bool {
             prj.property_db.families[i] = f;
             changed = true;
         }
+    }
+    for i in 0..prj.property_db.families.len() {
+        changed |= cuts_to_order(prj, i);
     }
     // The drawings: the rules on their elements and the conditions of their layers, with
     // the names of the number of the family that draws with them.
