@@ -19,6 +19,7 @@ use std::sync::OnceLock;
 pub mod drawings;
 pub mod library;
 pub mod rules;
+pub mod params;
 pub mod schema;
 #[cfg(test)]
 mod baseline;

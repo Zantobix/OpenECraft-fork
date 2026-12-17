@@ -1697,14 +1697,10 @@ pub fn potential_colour(p: &str) -> Option<[u8; 3]> {
     }
 }
 
-/// The names the conditions and numbers of the bodies of family `key` may use: its values
-/// and constants (`count`, `width`, … are known anyway).
+/// The names the conditions and numbers of the bodies of family `key` may use: those of its
+/// parameters and their values (B4, B5.2).
 pub fn known_names(prj: &Project, key: &str) -> Vec<String> {
-    let mut out: Vec<String> = families::options(prj, key).into_iter().map(|(_, o)| o.key.clone()).collect();
-    for f in families::lineage(prj, key) {
-        out.extend(f.constants.keys().cloned());
-    }
-    out
+    families::params::of_family(prj, key).names()
 }
 
 /// What is wrong with a condition or number, in words (R34.10).
