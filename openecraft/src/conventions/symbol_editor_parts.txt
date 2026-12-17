@@ -1,9 +1,9 @@
 # Loose widgets, fixed colours, keys and branches by level, view and kind of element per file of the symbol editor
 # (`<path> <part> <count>`, ratchets S3 and S4 of the unification, checked by openecraft/src/conventions/tests.rs).
 # The counts may only fall; at the end of the unification the list is empty.
-crates/openecraft-panes/src/app/symbol_editor.rs .speed( 11
+crates/openecraft-panes/src/app/symbol_editor.rs .speed( 8
 crates/openecraft-panes/src/app/symbol_editor.rs ComboBox 9
-crates/openecraft-panes/src/app/symbol_editor.rs DragValue 13
+crates/openecraft-panes/src/app/symbol_editor.rs DragValue 10
 crates/openecraft-panes/src/app/symbol_editor.rs Level:: 15
 crates/openecraft-panes/src/app/symbol_editor.rs TextEdit 3
 crates/openecraft-panes/src/app/symbol_editor.rs View:: 2
@@ -29,7 +29,7 @@ crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs color_edit_button
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs .speed( 1
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs Color32::from_rgb 4
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs ComboBox 9
-crates/openecraft-panes/src/app/symbol_editor/family/expert.rs DragValue 2
+crates/openecraft-panes/src/app/symbol_editor/family/expert.rs DragValue 1
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs Level:: 8
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs Target:: 42
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs TextEdit 3

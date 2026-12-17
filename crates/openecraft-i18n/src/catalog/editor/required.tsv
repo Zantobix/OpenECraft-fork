@@ -3871,6 +3871,7 @@ Single-line symbols for the power devices of the schematic that have none yet, o
 Single-phase circuits of a unit	Einphasige Stromkreise einer Einheit	Circuits monophasés d'un logement	Circuitos monofásicos de una unidad
 Site plan, building {}	Lageplan, Gebäude {}	Plan de masse, bâtiment {}	Plano de situación, edificio {}
 Size (factor)	Größe (Faktor)	Taille (facteur)	Tamaño (factor)
+Size (pt)	Größe (pt)	Taille (pt)	Tamaño (pt)
 Size of one piece of the device	Größe eines Stücks des Geräts	Taille d'une pièce de l'appareil	Tamaño de una pieza del aparato
 Size {} × {} mm	Größe {} × {} mm	Taille {} × {} mm	Tamaño {} × {} mm
 Sizes at the scale of the page, {}	Größen im Maßstab der Seite, {}	Tailles à l'échelle de la page, {}	Tamaños a la escala de la página, {}

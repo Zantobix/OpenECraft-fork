@@ -1468,9 +1468,13 @@ fn block_ui(ui: &mut egui::Ui, vars: &[Var], b: &mut Block, id: egui::Id) -> boo
                 }
             });
         }
-        (VarKind::Number { .. }, _) => {
-            if let Some(v) = number_field(ui, id.with("number"), &b.number, 50.0) {
-                b.number = v;
+        // Review R53.11: a number of pieces is a whole number in its range (B9.1: the field
+        // of its kind of value).
+        (VarKind::Number { min, max }, _) => {
+            let (lo, hi) = (i64::from(*min), i64::from((*max).max(*min)));
+            let mut n = openecraft_ui::fields::parse_number(&b.number).map_or(lo, |x| x.round() as i64).clamp(lo, hi);
+            if openecraft_ui::fields::integer(ui, &mut n, Some(lo), Some(hi)) || b.number.trim() != n.to_string() {
+                b.number = n.to_string();
             }
         }
     }
@@ -2179,16 +2183,9 @@ pub fn preview_bar(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Member], (lo
                     // Review R50.18: a name for every family ("Shown number"), the
                     // parameter's own in its tooltip; R50.17: with buttons up and down.
                     ui.label(RichText::new(tr("Shown number")).color(c.param)).on_hover_text(tr_fmt!("The number of pieces the preview shows ({})", families::translated(&name)));
-                    // Review R51.13: the number, its arrows at the right of it.
-                    if ui.add(egui::DragValue::new(&mut n).range(lo..=hi.max(lo)).clamp_existing_to_range(true)).changed() {
-                        count = Some(n);
-                    }
-                    if ui.add_enabled(n < hi.max(lo), egui::Button::new("▲").small()).on_hover_text(tr("One more")).clicked() {
-                        n += 1;
-                        count = Some(n);
-                    }
-                    if ui.add_enabled(n > lo, egui::Button::new("▼").small()).on_hover_text(tr("One less")).clicked() {
-                        n -= 1;
+                    // Review R51.13: the number, its arrows at the right of it (B9.4: the
+                    // one pair of the field set).
+                    if openecraft_ui::stepper::number(ui, &mut n, (lo, hi.max(lo))) {
                         count = Some(n);
                     }
                 });

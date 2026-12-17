@@ -878,25 +878,34 @@ pub fn size_rows(ui: &mut egui::Ui, prim: &mut Prim) {
 
 pub fn field_kind_edit(ui: &mut egui::Ui, kind: &mut FieldKind) {
     ui.label(tr("Shows"));
-    ui.horizontal_wrapped(|ui| {
-        ui.selectable_value(kind, FieldKind::Tag, tr("Device tag"));
-        ui.selectable_value(kind, FieldKind::TagName, tr("Device name only"));
-        let product = if let FieldKind::Product(n) = *kind { n } else { 2 };
-        ui.selectable_value(kind, FieldKind::Product(product), tr("Product designation levels"));
-        ui.selectable_value(kind, FieldKind::Label, tr("Label"));
-        ui.selectable_value(kind, FieldKind::FunctionText, tr("Function text"));
-        ui.selectable_value(kind, FieldKind::Pin(0), tr("Connection point"));
-    });
+    // B9.10: a choice is a list (one row high), not a row of buttons.
+    let product = if let FieldKind::Product(n) = *kind { n } else { 2 };
+    let pin = if let FieldKind::Pin(n) = *kind { n } else { 0 };
+    let list = [
+        (FieldKind::Tag, tr("Device tag").to_string()),
+        (FieldKind::TagName, tr("Device name only").to_string()),
+        (FieldKind::Product(product), tr("Product designation levels").to_string()),
+        (FieldKind::Label, tr("Label").to_string()),
+        (FieldKind::FunctionText, tr("Function text").to_string()),
+        (FieldKind::Pin(pin), tr("Connection point").to_string()),
+    ];
+    openecraft_ui::fields::choice(ui, "field_kind", kind, &list);
     ui.end_row();
     match kind {
         FieldKind::Product(levels) => {
             ui.label(tr("Product designation levels"));
-            ui.add(egui::DragValue::new(levels).range(1..=usize::MAX).clamp_existing_to_range(false).speed(1));
+            let mut n = *levels as i64;
+            if openecraft_ui::fields::integer(ui, &mut n, Some(1), None) {
+                *levels = n.max(1) as usize;
+            }
             ui.end_row();
         }
         FieldKind::Pin(index) => {
             ui.label(tr("Connection point"));
-            ui.add(egui::DragValue::new(index).speed(1));
+            let mut n = *index as i64;
+            if openecraft_ui::fields::integer(ui, &mut n, Some(0), None) {
+                *index = n.max(0) as usize;
+            }
             ui.end_row();
         }
         _ => {}
@@ -906,10 +915,12 @@ pub fn field_kind_edit(ui: &mut egui::Ui, kind: &mut FieldKind) {
 /// The size of a text, typed in points (pt) as in a word processor; kept in mm.
 pub fn points_size(ui: &mut egui::Ui, size: &mut f32) {
     const PT: f32 = 72.0 / 25.4;
-    ui.label(tr("Size"));
-    let mut pt = (*size * PT * 10.0).round() / 10.0;
-    if ui.add(egui::DragValue::new(&mut pt).speed(0.25).range(1.0..=60.0).clamp_existing_to_range(false).suffix(" pt")).changed() {
-        *size = pt / PT;
+    // B9.2: the unit in the label.
+    ui.label(tr("Size (pt)"));
+    let mut pt = f64::from((*size * PT * 10.0).round() / 10.0);
+    let spec = openecraft_ui::fields::Number { min: Some(1.0), max: Some(60.0), decimals: 1, step: 0.5 };
+    if openecraft_ui::fields::number(ui, &mut pt, &spec) {
+        *size = pt as f32 / PT;
     }
     ui.end_row();
 }
@@ -917,11 +928,10 @@ pub fn points_size(ui: &mut egui::Ui, size: &mut f32) {
 /// Where a text stands up and down from its point.
 pub fn valign_edit(ui: &mut egui::Ui, v: &mut symbols::VAlign) {
     ui.label(tr("Vertical alignment"));
-    ui.horizontal_wrapped(|ui| {
-        ui.selectable_value(v, symbols::VAlign::Top, tr("At the top"));
-        ui.selectable_value(v, symbols::VAlign::Middle, tr("In the middle"));
-        ui.selectable_value(v, symbols::VAlign::Bottom, tr("At the bottom"));
-    });
+    // Finding 1 for #277: as buttons the choice broke onto a second row under "Rotation"
+    // (B9.10: one list, one row high).
+    let list = [(symbols::VAlign::Top, tr("At the top").to_string()), (symbols::VAlign::Middle, tr("In the middle").to_string()), (symbols::VAlign::Bottom, tr("At the bottom").to_string())];
+    openecraft_ui::fields::choice(ui, "valign", v, &list);
     ui.end_row();
 }
 
@@ -1032,11 +1042,8 @@ pub fn several_properties(ui: &mut egui::Ui, u: &mut UserSymbol, sel: &[Hit]) {
 
 pub fn anchor_edit(ui: &mut egui::Ui, anchor: &mut Anchor) {
     ui.label(tr("Alignment"));
-    ui.horizontal_wrapped(|ui| {
-        ui.selectable_value(anchor, Anchor::Left, tr("Left"));
-        ui.selectable_value(anchor, Anchor::Center, tr("Centre"));
-        ui.selectable_value(anchor, Anchor::Right, tr("Right"));
-    });
+    let list = [(Anchor::Left, tr("Left").to_string()), (Anchor::Center, tr("Centre").to_string()), (Anchor::Right, tr("Right").to_string())];
+    openecraft_ui::fields::choice(ui, "anchor", anchor, &list);
     ui.end_row();
 }
 

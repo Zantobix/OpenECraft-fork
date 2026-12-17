@@ -17,6 +17,7 @@
 pub mod bug_report;
 pub mod client;
 pub mod faces;
+pub mod fields;
 pub mod fonts;
 pub mod icons;
 pub mod io;

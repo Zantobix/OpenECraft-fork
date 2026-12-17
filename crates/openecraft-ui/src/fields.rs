@@ -1,0 +1,267 @@
+//! The fields of the editor (building block B9 of the unification of the family editor): one
+//! field for each kind of value, the same wherever it is shown – properties, rule window,
+//! preview bar, overview, dialogs. A row has one form: the label in a column of fixed width,
+//! the field, then what comes after it (where the value comes from, the mark of its rules);
+//! every row has the same height, also a choice of several values (it is a list, not a row
+//! of buttons that may wrap onto the next row). Numbers are written as the language writes
+//! them and typed with a comma or a point; a field with arrows has one pair, one above the
+//! other, and stops at its ends.
+
+use crate::icons::{self, Icon};
+
+/// The width of the column of the labels.
+pub const LABEL_WIDTH: f32 = 130.0;
+
+/// The narrowest a field is in a row before it goes under its label (B9.7).
+pub const FIELD_MIN_WIDTH: f32 = 90.0;
+
+/// How much a dragged whole number changes per point: one step for some 40 points, so that
+/// a small number (of pieces) does not jump to its largest (review R33.1).
+pub const INTEGER_DRAG_SPEED: f64 = 0.025;
+
+/// How many points a dragged number takes for one step of its kind.
+const POINTS_PER_STEP: f64 = 8.0;
+
+/// The height of every row of fields.
+pub fn row_height(ui: &egui::Ui) -> f32 {
+    ui.spacing().interact_size.y.max(ui.text_style_height(&egui::TextStyle::Body)) + 2.0
+}
+
+/// Whether a row of `width` puts its field under the label (B9.7).
+pub fn stacked(width: f32) -> bool {
+    width < LABEL_WIDTH + FIELD_MIN_WIDTH
+}
+
+/// One row: `label` in the column of the labels (cut with its whole text as tooltip where it
+/// is too long), `tip` on it, then the field `add`. Gives what `add` gives. Every row has
+/// the height [`row_height`]; in a narrow column the field stands under the label, both
+/// rows of that height.
+pub fn row<R>(ui: &mut egui::Ui, label: &str, tip: &str, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    let h = row_height(ui);
+    let width = ui.available_width();
+    let label_at = |ui: &mut egui::Ui, w: f32| {
+        let text = egui::RichText::new(label);
+        let resp = ui.add_sized([w, h], egui::Label::new(text).truncate().selectable(false));
+        if !tip.is_empty() {
+            resp.on_hover_text(tip);
+        }
+    };
+    if stacked(width) {
+        ui.allocate_ui_with_layout(egui::vec2(width, h), egui::Layout::left_to_right(egui::Align::Center), |ui| label_at(ui, width));
+        return ui.allocate_ui_with_layout(egui::vec2(width, h), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+            ui.set_height(h);
+            add(ui)
+        })
+        .inner;
+    }
+    ui.allocate_ui_with_layout(egui::vec2(width, h), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+        ui.set_height(h);
+        ui.allocate_ui_with_layout(egui::vec2(LABEL_WIDTH, h), egui::Layout::left_to_right(egui::Align::Center), |ui| label_at(ui, LABEL_WIDTH));
+        add(ui)
+    })
+    .inner
+}
+
+/// A number as the language writes it, with `decimals` places at most (no trailing zeros).
+pub fn format_number(value: f64, decimals: usize) -> String {
+    let s = openecraft_i18n::decimal(value, decimals);
+    let sep = if openecraft_i18n::lang().decimal_comma() { ',' } else { '.' };
+    if s.contains(sep) {
+        s.trim_end_matches('0').trim_end_matches(sep).to_string()
+    } else {
+        s
+    }
+}
+
+/// A typed number: with a comma or a point, spaces round it aside (B9.8).
+pub fn parse_number(text: &str) -> Option<f64> {
+    let t = text.trim().replace(' ', "");
+    // A point as thousands separator with a comma for the decimals (1.234,5).
+    let t = if t.contains(',') && t.contains('.') { t.replace('.', "").replace(',', ".") } else { t.replace(',', ".") };
+    t.parse::<f64>().ok().filter(|n| n.is_finite())
+}
+
+/// What a number allows (B2: from the kind of its value).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Number {
+    pub min: Option<f64>,
+    pub max: Option<f64>,
+    /// The most places after the decimal separator.
+    pub decimals: usize,
+    /// One step of the arrows and of dragging.
+    pub step: f64,
+}
+
+impl Default for Number {
+    fn default() -> Number {
+        Number { min: None, max: None, decimals: 2, step: 1.0 }
+    }
+}
+
+impl Number {
+    /// `v` kept between the smallest and the largest number.
+    pub fn clamp(&self, v: f64) -> f64 {
+        let v = self.min.map_or(v, |m| v.max(m));
+        self.max.map_or(v, |m| v.min(m))
+    }
+
+    /// `v` one step up (`up`) or down, stopping at the ends (B9.4).
+    pub fn stepped(&self, v: f64, up: bool) -> f64 {
+        self.clamp(if up { v + self.step } else { v - self.step })
+    }
+
+    fn can(&self, v: f64, up: bool) -> bool {
+        if up { self.max.is_none_or(|m| v < m) } else { self.min.is_none_or(|m| v > m) }
+    }
+}
+
+/// The pair of arrows, one above the other, at the right of a field; the arrow towards an
+/// end the value stands at is greyed out and takes the click without passing it on (review
+/// R34.18). Gives the arrow clicked (`true` up) and their places.
+fn arrows(ui: &mut egui::Ui, can_up: bool, can_down: bool) -> (Option<bool>, [egui::Rect; 2]) {
+    let mut clicked = None;
+    let mut rects = [egui::Rect::NOTHING; 2];
+    let h = row_height(ui);
+    ui.vertical(|ui| {
+        ui.spacing_mut().item_spacing.y = 0.0;
+        let size = egui::vec2(14.0, (h / 2.0 - 1.0).max(8.0));
+        for (k, (up, icon)) in [(true, Icon::ChevronUp), (false, Icon::ChevronDown)].into_iter().enumerate() {
+            let can = if up { can_up } else { can_down };
+            let (rect, resp) = ui.allocate_exact_size(size, egui::Sense::click());
+            rects[k] = rect;
+            let colour = if !can { ui.visuals().weak_text_color() } else if resp.hovered() { ui.visuals().strong_text_color() } else { ui.visuals().text_color() };
+            if resp.hovered() && can {
+                ui.painter().rect_filled(rect, 2.0, ui.visuals().widgets.hovered.weak_bg_fill);
+            }
+            icons::paint(ui.painter(), rect, icon, colour);
+            if resp.clicked() && can {
+                clicked = Some(up);
+            }
+        }
+    });
+    (clicked, rects)
+}
+
+/// The field of a number: dragged left or right it changes by its step (B9.5), typed with a
+/// comma or a point, shown as the language writes it, with the pair of arrows. Whether it
+/// changed.
+pub fn number(ui: &mut egui::Ui, value: &mut f64, spec: &Number) -> bool {
+    number_at(ui, value, spec).0
+}
+
+fn number_at(ui: &mut egui::Ui, value: &mut f64, spec: &Number) -> (bool, [egui::Rect; 2]) {
+    let before = *value;
+    let decimals = spec.decimals;
+    let mut rects = [egui::Rect::NOTHING; 2];
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 2.0;
+        let mut drag = egui::DragValue::new(value)
+            .speed(spec.step / POINTS_PER_STEP)
+            .max_decimals(decimals)
+            .custom_formatter(move |n, _| format_number(n, decimals))
+            .custom_parser(parse_number);
+        drag = drag.range(spec.min.unwrap_or(f64::NEG_INFINITY)..=spec.max.unwrap_or(f64::INFINITY)).clamp_existing_to_range(false);
+        ui.add(drag);
+        let (clicked, r) = arrows(ui, spec.can(*value, true), spec.can(*value, false));
+        rects = r;
+        if let Some(up) = clicked {
+            *value = spec.stepped(*value, up);
+        }
+    });
+    (*value != before, rects)
+}
+
+/// The field of a whole number between `min` and `max` (no decimals can be typed, review
+/// R53.11): dragged it changes slowly, with the pair of arrows. Whether it changed.
+pub fn integer(ui: &mut egui::Ui, value: &mut i64, min: Option<i64>, max: Option<i64>) -> bool {
+    integer_at(ui, value, min, max).0
+}
+
+pub(crate) fn integer_at(ui: &mut egui::Ui, value: &mut i64, min: Option<i64>, max: Option<i64>) -> (bool, [egui::Rect; 2]) {
+    let before = *value;
+    let mut rects = [egui::Rect::NOTHING; 2];
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 2.0;
+        let lo = min.unwrap_or(i64::MIN);
+        let hi = max.unwrap_or(i64::MAX).max(lo);
+        ui.add(egui::DragValue::new(value).range(lo..=hi).clamp_existing_to_range(false).speed(INTEGER_DRAG_SPEED).custom_parser(|t| parse_number(t).map(f64::round)));
+        let (clicked, r) = arrows(ui, *value < hi, *value > lo);
+        rects = r;
+        if let Some(up) = clicked {
+            *value = if up { value.saturating_add(1) } else { value.saturating_sub(1) }.clamp(lo, hi);
+        }
+    });
+    (*value != before, rects)
+}
+
+/// The field of a place or a size: one number per axis, the name of the axis before its
+/// field, never in it (B9.3). Whether one changed.
+pub fn vector(ui: &mut egui::Ui, values: &mut [f64], axes: &[&str], spec: &Number) -> bool {
+    let mut changed = false;
+    ui.horizontal(|ui| {
+        for (v, a) in values.iter_mut().zip(axes) {
+            ui.add(egui::Label::new(*a).selectable(false));
+            changed |= number(ui, v, spec);
+        }
+    });
+    changed
+}
+
+/// The field of a choice (B9.10): a list with the title of the value chosen, never a row of
+/// buttons. `list` is (value, title). Whether another was chosen.
+pub fn choice<T: PartialEq + Clone>(ui: &mut egui::Ui, id: impl std::hash::Hash + std::fmt::Debug, value: &mut T, list: &[(T, String)]) -> bool {
+    let before = value.clone();
+    let shown = list.iter().find(|(v, _)| v == value).map(|(_, t)| t.clone()).unwrap_or_default();
+    egui::ComboBox::from_id_salt(id).selected_text(shown).show_ui(ui, |ui| {
+        for (v, t) in list {
+            ui.selectable_value(value, v.clone(), t);
+        }
+    });
+    *value != before
+}
+
+/// The field of yes or no.
+pub fn yes_no(ui: &mut egui::Ui, value: &mut bool) -> bool {
+    ui.checkbox(value, "").changed()
+}
+
+/// The field of a colour (B2.3): a small coloured field that opens the colour picker, with
+/// its `#rrggbb` beside it.
+pub fn colour(ui: &mut egui::Ui, value: &mut [u8; 3]) -> bool {
+    let changed = ui.color_edit_button_srgb(value).changed();
+    ui.add(egui::Label::new(colour_text(*value)).selectable(false));
+    changed
+}
+
+/// A colour as `#rrggbb`.
+pub fn colour_text(c: [u8; 3]) -> String {
+    format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2])
+}
+
+/// The field of a text.
+pub fn text(ui: &mut egui::Ui, value: &mut String) -> bool {
+    ui.add(egui::TextEdit::singleline(value).desired_width(f32::INFINITY)).changed()
+}
+
+/// The field of an expression with, beside it, the value it has for the values shown
+/// (B9.11); the tooltip says both.
+pub fn expression(ui: &mut egui::Ui, value: &mut String, shown: Option<&str>) -> bool {
+    let changed = ui
+        .horizontal(|ui| {
+            let w = (ui.available_width() - if shown.is_some() { 60.0 } else { 0.0 }).max(40.0);
+            let resp = ui.add(egui::TextEdit::singleline(value).code_editor().desired_width(w));
+            let resp = match shown {
+                Some(v) => {
+                    ui.add(egui::Label::new(format!("= {v}")).selectable(false));
+                    resp.on_hover_text(format!("{value} = {v}"))
+                }
+                None => resp,
+            };
+            resp.changed()
+        })
+        .inner;
+    changed
+}
+
+#[cfg(test)]
+mod tests;

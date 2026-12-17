@@ -1,0 +1,92 @@
+use super::*;
+
+/// Runs `add` in a window of `width` points; gives the rectangle each call of `add` took
+/// (the rows it adds one below the other).
+fn rows(width: f32, add: impl Fn(&mut egui::Ui)) -> Vec<egui::Rect> {
+    let ctx = egui::Context::default();
+    let mut out = Vec::new();
+    for _ in 0..2 {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(width, 400.0))), ..Default::default() };
+        out.clear();
+        ctx.run_ui(input, |ui| {
+            for _ in 0..3 {
+                out.push(ui.scope(|ui| add(ui)).response.rect);
+            }
+        })
+        .textures_delta
+        .clear();
+    }
+    out
+}
+
+#[test]
+fn a_choice_of_several_values_has_the_height_of_every_row() {
+    // Finding 1 of the screenshots for #277: in the properties of a text the row "Rotation"
+    // lay over "At the bottom" (the vertical alignment as buttons broke onto a second row).
+    // Rule: rows of fields have one height, also a choice of several values (B9.2, B9.10).
+    let list: Vec<(u8, String)> = vec![(0, "At the top".into()), (1, "In the middle".into()), (2, "At the bottom".into())];
+    for width in [180.0, 240.0, 600.0] {
+        let choice = rows(width, |ui| {
+            row(ui, "Vertical alignment", "", |ui| {
+                let mut v = 2u8;
+                choice(ui, "valign", &mut v, &list);
+            });
+        });
+        let number = rows(width, |ui| {
+            row(ui, "Rotation", "", |ui| number(ui, &mut 0.0, &Number::default()));
+        });
+        let h = choice[0].height();
+        assert!((h - number[0].height()).abs() < 0.5, "{width}: {choice:?} {number:?}");
+        for w in choice.windows(2) {
+            assert!(w[1].top() >= w[0].bottom() - 0.5, "rows overlap at {width}: {choice:?}");
+        }
+    }
+}
+
+#[test]
+fn a_narrow_row_puts_the_field_under_its_label() {
+    // B9.7: in a narrow column every row breaks the same way.
+    assert!(stacked(LABEL_WIDTH + FIELD_MIN_WIDTH - 1.0));
+    assert!(!stacked(LABEL_WIDTH + FIELD_MIN_WIDTH));
+    let narrow = rows(150.0, |ui| {
+        row(ui, "Vertical alignment", "", |ui| ui.label("x"));
+    });
+    let wide = rows(500.0, |ui| {
+        row(ui, "Vertical alignment", "", |ui| ui.label("x"));
+    });
+    assert!(narrow[0].height() > wide[0].height() * 1.5, "{narrow:?} {wide:?}");
+}
+
+#[test]
+fn numbers_are_typed_with_a_comma_or_a_point() {
+    // B9.8.
+    assert_eq!(parse_number("1,5"), Some(1.5));
+    assert_eq!(parse_number(" 1.5 "), Some(1.5));
+    assert_eq!(parse_number("1.234,5"), Some(1234.5));
+    assert_eq!(parse_number("-2"), Some(-2.0));
+    assert_eq!(parse_number("x"), None);
+    assert_eq!(parse_number("inf"), None);
+}
+
+#[test]
+fn numbers_are_shown_as_the_language_writes_them() {
+    let de = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || format_number(1.5, 2));
+    let en = openecraft_i18n::with_lang(openecraft_i18n::Lang::En, || format_number(1.5, 2));
+    assert_eq!((de.as_str(), en.as_str()), ("1,5", "1.5"));
+    assert_eq!(openecraft_i18n::with_lang(openecraft_i18n::Lang::En, || format_number(2.0, 2)), "2");
+}
+
+#[test]
+fn a_step_stops_at_the_ends() {
+    // B9.4: no going back and forth between the last two values.
+    let n = Number { min: Some(0.0), max: Some(1.0), decimals: 1, step: 0.5 };
+    assert_eq!(n.stepped(1.0, true), 1.0);
+    assert_eq!(n.stepped(0.5, true), 1.0);
+    assert_eq!(n.stepped(0.0, false), 0.0);
+    assert!(!n.can(1.0, true) && n.can(1.0, false));
+}
+
+#[test]
+fn a_colour_is_written_as_rrggbb() {
+    assert_eq!(colour_text([255, 0, 16]), "#ff0010");
+}
