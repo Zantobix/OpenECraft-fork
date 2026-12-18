@@ -705,7 +705,6 @@ DWG imported as page {}: {} drawing elements, {} texts (not imported: {})	DWG і
 DXF import failed: {}	Помилка імпорту DXF: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF імпортовано як сторінку {}: елементів креслення – {}, текстів – {}
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF імпортовано як сторінку {}: елементів креслення – {}, текстів – {} (не імпортовано: {})
-Dash-dot	Штрихпунктирна
 Day	День
 Daylight	Денне світло
 Daylight at the moment	Денне світло в момент часу

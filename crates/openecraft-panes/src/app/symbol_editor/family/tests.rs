@@ -1504,3 +1504,42 @@ fn switching_the_level_changes_only_the_level_of_the_family() {
         assert_eq!(drawings::stored(&prj, &sym), Some(&stored), "{l:?}: the drawing as it was");
     }
 }
+
+fn texts_drawn(add: impl FnMut(&mut egui::Ui)) -> Vec<String> {
+    let ctx = egui::Context::default();
+    let mut add = add;
+    let mut texts = Vec::new();
+    for _ in 0..2 {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(420.0, 1400.0))), ..Default::default() };
+        let mut out = ctx.run_ui(input, |ui| add(ui));
+        out.textures_delta.clear();
+        texts = out.shapes.iter().filter_map(|c| match &c.shape {
+            egui::Shape::Text(t) => Some(t.galley.text().to_string()),
+            _ => None,
+        }).collect();
+    }
+    texts
+}
+
+#[test]
+fn the_point_of_the_plan_symbol_is_the_line_stub_and_every_element_has_the_same_rows() {
+    // 2c of P5: the point of the installation plan symbol of a family is the line stub (B1.13),
+    // a kind of its own with the rows of the description; a connection point elsewhere.
+    let mut se = SymbolEditor { doc: Doc::Family("socket.schuko".into()), view: View::Plan, ..Default::default() };
+    assert_eq!(se.pin_kind(), openecraft_core::families::schema::ElementKind::LineStub);
+    se.view = View::Schematic;
+    assert_eq!(se.pin_kind(), openecraft_core::families::schema::ElementKind::Connection);
+    // The rows every kind of element has come through its values: a circle and a text both
+    // have "Position (mm)" (the circle's centre), a line's width shows the usual value.
+    use openecraft_core::geom::p;
+    let mut circle = Prim::Circle { c: p(1.0, 1.0), r: 2.0, fill: false, color: None };
+    let mut text = Prim::Text { pos: p(0.0, 0.0), text: "x".into(), size: 2.0, anchor: openecraft_core::symbols::Anchor::Left, angle: None, color: None, valign: Default::default() };
+    let rows = |prim: &mut Prim| texts_drawn(|ui| {
+        crate::app::symbol_editor::prim_rows(ui, prim, &[openecraft_parts::rules::AT, "rotation", "line_width"]);
+    });
+    let c = rows(&mut circle);
+    let t = rows(&mut text);
+    assert!(c.iter().any(|x| x == tr("Position (mm)")) && t.iter().any(|x| x == tr("Position (mm)")), "{c:?} {t:?}");
+    assert!(c.iter().any(|x| x == openecraft_ui::fields::standard_text()), "the usual width: {c:?}");
+    assert!(t.iter().any(|x| x == tr("Rotation")) && !c.iter().any(|x| x == tr("Rotation")), "a circle has no rotation: {c:?}");
+}

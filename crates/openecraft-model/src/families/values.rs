@@ -195,13 +195,24 @@ pub fn base(prj: &Project, key: &str, t: &Target, field: &str) -> Option<String>
             })
         }
         Target::Group(_) | Target::Element(..) if field == r::VISIBLE => Some(yes(true)),
-        Target::Element(..) => match field {
+        Target::Element(d, e) => match field {
             r::SHIFT => Some("0; 0".into()),
             r::SIZE => Some("1; 1".into()),
-            _ => None,
+            // The geometry and look of the element itself (2c of P5: through the values, not
+            // set on the drawing by each window).
+            _ => super::drawings::stored(prj, &super::drawings::drawing_of(prj, key, *d)).and_then(|u| element_prim(u, e)).and_then(|p| crate::symlib::prim_values::get(p, field)),
         },
         Target::Zero if field == r::AT => Some(three(super::zero_of(prj, key))),
         _ => None,
+    }
+}
+
+/// The element `e` of drawing `u`: of its common graphics or of the layer it names.
+fn element_prim<'a>(u: &'a crate::model::symlib::UserSymbol, e: &crate::symbols::layers::Element) -> Option<&'a crate::symbols::Prim> {
+    if e.layer.is_empty() {
+        u.prims.get(e.index)
+    } else {
+        u.layers.iter().find(|l| l.key == e.layer)?.prims.get(e.index)
     }
 }
 
@@ -393,6 +404,16 @@ fn put_base(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str) 
                 }
                 _ => false,
             })
+        }
+        Target::Element(d, e) if ![r::VISIBLE, r::SHIFT, r::SIZE].contains(&field) => {
+            // Only where the element has the property (no drawing of its own made for nothing).
+            if base(prj, key, t, field).is_none() {
+                return Ok(false);
+            }
+            let sym = super::drawings::ensure(prj, key, *d, &|_, _| None)?;
+            let Some(u) = prj.symbols.iter_mut().find(|u| u.key == sym) else { return Ok(false) };
+            let prim = if e.layer.is_empty() { u.prims.get_mut(e.index) } else { u.layers.iter_mut().find(|l| l.key == e.layer).and_then(|l| l.prims.get_mut(e.index)) };
+            Ok(prim.is_some_and(|p| crate::symlib::prim_values::set(p, field, value)))
         }
         // The zero point of the family itself, as the tool Zero point sets it.
         Target::Zero if field == r::AT => match read_three(value) {

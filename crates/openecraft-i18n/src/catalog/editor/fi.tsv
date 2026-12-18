@@ -715,7 +715,6 @@ DWG imported as page {}: {} drawing elements, {} texts (not imported: {})	DWG tu
 DXF import failed: {}	DXF-tuonti epäonnistui: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF tuotu sivuksi {}: {} piirustuselementtiä, {} tekstiä
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF tuotu sivuksi {}: {} piirustuselementtiä, {} tekstiä (ei tuotu: {})
-Dash-dot	Pistekatkoviiva
 Day	Päivä
 Daylight	Päivänvalo
 Daylight at the moment	Päivänvalo hetkellä

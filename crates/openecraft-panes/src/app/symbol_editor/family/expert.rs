@@ -779,8 +779,10 @@ fn open_key(t: &Target, field: &str) -> String {
 /// R48-6): its heading, a warning where the preview hides it, then each setting with its
 /// base value, "now …" where a rule sets another, and "when n" opening its rules; at the
 /// bottom the explanation. `prim`: the element of a drawing (its text is its base value).
+/// `above`: the settings the window already shows above these rows (the label and position a
+/// connection point has in its drawing), drawn once only.
 #[allow(clippy::too_many_arguments)]
-pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (heading, what): (&str, &str), values: &Values, prim: Option<&Prim>, st: &mut ExpertState, edits: &mut Vec<Edit>) {
+pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (heading, what): (&str, &str), values: &Values, prim: Option<&Prim>, above: &[&str], st: &mut ExpertState, edits: &mut Vec<Edit>) {
     let c = cs(ui);
     let vars = condition_vars(prj, key);
     let domain = fr::domain(prj, key);
@@ -820,7 +822,7 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
         body_head(ui, prj, key, *i, edits);
     }
     for s in settings_of(t, repeated) {
-        if s.field == pr::TEXT && text_now.is_none() {
+        if above.contains(&s.field) || (s.field == pr::TEXT && text_now.is_none()) {
             continue;
         }
         if s.field == pr::AXIS && base_value(prj, key, t, pr::AXIS, None).is_empty() {

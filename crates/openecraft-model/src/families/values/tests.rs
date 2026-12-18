@@ -225,3 +225,31 @@ fn every_condition_is_a_context_and_the_zero_point_has_a_base_value() {
     assert_eq!(super::super::zero_of(&prj, "t"), [0.0, 0.0, 28.0]);
     assert!(fr::of(&prj, "t", &fr::zero_target()).is_empty());
 }
+
+#[test]
+fn the_geometry_of_an_element_of_a_drawing_goes_through_the_values() {
+    // 2c of P5: position, rotation, line and look of an element of a drawing are base values of
+    // the values (as for bodies), set and read by the key of the description; a property the
+    // element has not is no base value.
+    use crate::families::drawings::Drawing;
+    use crate::geom::p;
+    use crate::symbols::{layers::Element, Prim};
+    let (mut prj, _) = family();
+    let sym = drawings::ensure(&mut prj, "t", Drawing::Plan, &|_, _| None).unwrap();
+    let u = prj.symbols.iter_mut().find(|u| u.key == sym).unwrap();
+    u.prims = vec![Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: false }, Prim::Text { pos: p(1.0, 1.0), text: "x".into(), size: 2.0, anchor: crate::symbols::Anchor::Left, angle: None, color: None, valign: Default::default() }];
+    let line = Target::Element(Drawing::Plan, Element { index: 0, ..Default::default() });
+    let text = Target::Element(Drawing::Plan, Element { index: 1, ..Default::default() });
+    assert_eq!(base(&prj, "t", &line, r::AT).as_deref(), Some("0; 0"));
+    assert_eq!(base(&prj, "t", &line, "line_width").as_deref(), Some("0"));
+    set(&mut prj, "t", &line, r::AT, "2; 3", &Context::Always).unwrap();
+    set(&mut prj, "t", &line, "line_width", "0.5", &Context::Always).unwrap();
+    set(&mut prj, "t", &text, "rotation", "90", &Context::Always).unwrap();
+    set(&mut prj, "t", &text, r::COLOR, "#ff0000", &Context::Always).unwrap();
+    assert_eq!(base(&prj, "t", &line, r::AT).as_deref(), Some("2; 3"));
+    assert_eq!(base(&prj, "t", &line, "line_width").as_deref(), Some("0.5"));
+    assert_eq!(base(&prj, "t", &text, "rotation").as_deref(), Some("90"));
+    assert_eq!(base(&prj, "t", &text, r::COLOR).as_deref(), Some("#ff0000"));
+    assert!(fr::of(&prj, "t", &text).is_empty(), "the colour of the text itself, no rule");
+    assert!(base(&prj, "t", &line, r::TEXT).is_none() && base(&prj, "t", &text, "fill").is_none());
+}

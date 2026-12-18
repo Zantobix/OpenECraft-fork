@@ -706,7 +706,6 @@ DWG imported as page {}: {} drawing elements, {} texts (not imported: {})	DWG, {
 DXF import failed: {}	DXF içe aktarma başarısız oldu: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF, {} sayfası olarak içe aktarıldı: {} çizim öğesi, {} metin
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF, {} sayfası olarak içe aktarıldı: {} çizim öğesi, {} metin (içe aktarılmayan: {})
-Dash-dot	Çizgi-nokta
 Day	Gün
 Daylight	Gün ışığı
 Daylight at the moment	Ankinin gün ışığı

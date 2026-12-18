@@ -706,7 +706,6 @@ DWG imported as page {}: {} drawing elements, {} texts (not imported: {})	Zaimpo
 DXF import failed: {}	Import DXF nie powiódł się: {}
 DXF imported as page {}: {} drawing elements, {} texts	Zaimportowano DXF jako stronę {}: elementy rysunku: {}, teksty: {}
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	Zaimportowano DXF jako stronę {}: elementy rysunku: {}, teksty: {} (nie zaimportowano: {})
-Dash-dot	Kreska-kropka
 Day	Dzień
 Daylight	Światło dzienne
 Daylight at the moment	Światło dzienne w danym momencie

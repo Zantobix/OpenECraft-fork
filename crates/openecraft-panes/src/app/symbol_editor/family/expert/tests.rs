@@ -315,7 +315,7 @@ fn the_window_of_expert_draws_the_rows_of_the_field_set_with_the_names_of_the_ot
             let texts = texts_at(|ui| {
                 let mut st = ExpertState::default();
                 let mut edits = Vec::new();
-                properties(ui, &prj, &k, &t, ("", ""), &values, None, &mut st, &mut edits);
+                properties(ui, &prj, &k, &t, ("", ""), &values, None, &[], &mut st, &mut edits);
             });
             let at = |s: &str| texts.iter().find(|(x, _)| x == s).map(|(_, x)| *x);
             let position = tr("Position (mm)");
@@ -363,7 +363,7 @@ fn a_plain_number_of_expert_is_the_number_field_of_the_description() {
     openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || {
         let texts = texts_at(|ui| {
             let mut st = ExpertState::default();
-            properties(ui, &prj, &k, &t, ("", ""), &values, None, &mut st, &mut Vec::new());
+            properties(ui, &prj, &k, &t, ("", ""), &values, None, &[], &mut st, &mut Vec::new());
         });
         assert!(texts.iter().all(|(s, _)| s != "2.5"), "{texts:?}");
         assert!(texts.iter().any(|(s, _)| s == "1"), "terminals not set yet show the least they may be: {texts:?}");

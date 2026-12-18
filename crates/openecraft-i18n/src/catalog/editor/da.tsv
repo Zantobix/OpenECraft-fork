@@ -706,7 +706,6 @@ DWG imported as page {}: {} drawing elements, {} texts (not imported: {})	DWG im
 DXF import failed: {}	DXF-importen mislykkedes: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF importeret som side {}: {} tegneelementer, {} tekster
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF importeret som side {}: {} tegneelementer, {} tekster (ikke importeret: {})
-Dash-dot	Streg-punkt
 Day	Dag
 Daylight	Dagslys
 Daylight at the moment	Dagslys på tidspunktet

@@ -2450,6 +2450,7 @@ Solenoid valve coil SV (JIS)	Magnetventilspule SV (JIS)	Bobine d'électrovanne S
 Solenoid valve coil YA (GOST)	Magnetventilspule YA (GOST)	Bobine d'électrovanne YA (GOST)	Bobina de electroválvula YA (GOST)
 Solenoid valve coil YV (GB)	Magnetventilspule YV (GB)	Bobine d'électrovanne YV (GB)	Bobina de electroválvula YV (GB)
 Solid or dashed	Durchgezogen oder gestrichelt	Continu ou pointillé	Continuo o discontinuo
+Solid, dashed, dotted or dash-dot	Durchgezogen, gestrichelt, gepunktet oder strichpunktiert	Continu, tireté, pointillé ou mixte	Continua, discontinua, punteada o de trazo y punto
 Sort code	Sortierkennung	Code de tri	Código de orden
 Sound level	Schallpegel	Niveau sonore	Nivel sonoro
 Source {}	Quelle {}	Source {}	Fuente {}

@@ -20,6 +20,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 pub use crate::model::symlib::{order_cmp, UserPin, UserSymbol};
 pub mod ema;
 mod front_view;
+pub mod prim_values;
 pub mod selection;
 
 /// Keys of user symbols start with this prefix.

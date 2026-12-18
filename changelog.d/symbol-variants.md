@@ -357,3 +357,9 @@
   number and the constants of a device family use the same number and vector fields with the
   pair of arrows, and the table of connections takes its potentials, directions and when a
   voltage or cross-section is shown from the description of the families.
+- The position, rotation, size of text, alignment, line and fill of an element of a drawing are
+  values of the device family like those of a body: the same rows for every kind of element
+  (a circle has "Position" for its centre), set through the command line too, and the line type
+  offers dotted and dash-dot lines in every window. The point of the installation plan symbol
+  is shown as the line stub with the rows of its description, and in Expert a connection point
+  of a drawing shows its label and position once.

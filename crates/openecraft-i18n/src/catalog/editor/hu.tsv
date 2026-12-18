@@ -706,7 +706,6 @@ DWG imported as page {}: {} drawing elements, {} texts (not imported: {})	DWG im
 DXF import failed: {}	Sikertelen DXF-importálás: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF importálva {}. oldalként: {} rajzelem, {} szöveg
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF importálva {}. oldalként: {} rajzelem, {} szöveg (nem importált: {})
-Dash-dot	Pontvonalas
 Day	Nap
 Daylight	Nappali fény
 Daylight at the moment	Nappali fény az időpontban

@@ -706,7 +706,6 @@ DWG imported as page {}: {} drawing elements, {} texts (not imported: {})	DWG im
 DXF import failed: {}	DXF-importen misslyckades: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF importerad som sida {}: {} ritelement, {} texter
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF importerad som sida {}: {} ritelement, {} texter (inte importerat: {})
-Dash-dot	Streckprickad
 Day	Dag
 Daylight	Dagsljus
 Daylight at the moment	Dagsljus vid tidpunkten

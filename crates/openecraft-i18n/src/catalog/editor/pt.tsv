@@ -706,7 +706,6 @@ DWG imported as page {}: {} drawing elements, {} texts (not imported: {})	DWG im
 DXF import failed: {}	Falha na importação do DXF: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF importado como página {}: {} elementos de desenho, {} textos
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF importado como página {}: {} elementos de desenho, {} textos (não importado: {})
-Dash-dot	Traço-ponto
 Day	Dia
 Daylight	Luz do dia
 Daylight at the moment	Luz do dia no momento

@@ -694,7 +694,6 @@ DWG imported as page {}: {} drawing elements, {} texts (not imported: {})	已将
 DXF import failed: {}	DXF 导入失败：{}
 DXF imported as page {}: {} drawing elements, {} texts	已将 DXF 导入为页 {}：{} 个图形元素，{} 个文本
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	已将 DXF 导入为页 {}：{} 个图形元素，{} 个文本（未导入：{}）
-Dash-dot	点划线
 Day	日
 Daylight	日光
 Daylight at the moment	当前时刻的日光

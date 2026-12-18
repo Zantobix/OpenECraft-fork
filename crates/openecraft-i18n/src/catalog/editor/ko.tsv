@@ -695,7 +695,6 @@ DWG imported as page {}: {} drawing elements, {} texts (not imported: {})	DWG를
 DXF import failed: {}	DXF 가져오기 실패: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF를 페이지 {}(으)로 가져옴: 도면 요소 {}개, 텍스트 {}개
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF를 페이지 {}(으)로 가져옴: 도면 요소 {}개, 텍스트 {}개(가져오지 않음: {})
-Dash-dot	일점쇄선
 Day	일
 Daylight	주광
 Daylight at the moment	특정 시점의 주광

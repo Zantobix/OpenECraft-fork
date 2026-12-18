@@ -326,7 +326,7 @@ const SHAPES: &[(&str, &str)] = &[("box", tr_const!("Box")), ("cylinder", tr_con
 const DRAWN: &[(&str, &str)] = &[("line", tr_const!("Line")), ("curve", tr_const!("Curve")), ("rect", tr_const!("Rectangle")), ("ellipse", tr_const!("Ellipse")), ("text", tr_const!("Text"))];
 const JOINS: &[(&str, &str)] = &[("union", tr_const!("Add")), ("difference", tr_const!("Cut away")), ("intersection", tr_const!("Keep the common part"))];
 const AXES: &[(&str, &str)] = &[("0", "x"), ("1", "y"), ("2", "z")];
-const STYLES: &[(&str, &str)] = &[("solid", tr_const!("Solid")), ("dashed", tr_const!("Dashed"))];
+const STYLES: &[(&str, &str)] = &[("solid", tr_const!("Solid")), ("dashed", tr_const!("Dashed")), ("dotted", tr_const!("Dotted")), ("dash_dot", tr_const!("Dash-dot"))];
 const ACROSS: &[(&str, &str)] = &[("left", tr_const!("Left")), ("center", tr_const!("Centre")), ("right", tr_const!("Right"))];
 const DOWN: &[(&str, &str)] = &[("top", tr_const!("At the top")), ("middle", tr_const!("In the middle")), ("bottom", tr_const!("At the bottom"))];
 const MODES: &[(&str, &str)] = &[("once", tr_const!("Once")), ("per_piece", tr_const!("Per piece")), ("grows", tr_const!("Grows with")), ("after", tr_const!("After the pieces"))];
@@ -380,7 +380,7 @@ const DRAWN_PROPS: &[Prop] = &[
     Prop::new("rotation", tr_const!("Rotation"), tr_const!("Turned round its position"), ValueType::Number { unit: Unit::Degree, min: None, max: None, decimals: 0 }, Section::Geometry),
     COLOUR,
     Prop::new("line_width", tr_const!("Line width"), tr_const!("The width of the line"), ValueType::Number { unit: Unit::Mm, min: Some(0.0), max: Some(5.0), decimals: 2 }, Section::Appearance).unless("shape", &["text"]).standard("0"),
-    Prop::new("line_style", tr_const!("Line type"), tr_const!("Solid or dashed"), ValueType::Choice(STYLES), Section::Appearance).unless("shape", &["text"]),
+    Prop::new("line_style", tr_const!("Line type"), tr_const!("Solid, dashed, dotted or dash-dot"), ValueType::Choice(STYLES), Section::Appearance).unless("shape", &["text"]),
     Prop::new("fill", tr_const!("Fill"), tr_const!("Whether the shape is filled"), ValueType::Bool, Section::Appearance).when("shape", &["curve", "rect", "ellipse"]),
     Prop::new(r::TEXT, tr_const!("Text"), tr_const!("The text; {count}, {n} and the names of the parameters are filled in"), ValueType::Text { placeholders: true }, Section::Appearance).when("shape", &["text"]),
     Prop::new("text_size", tr_const!("Text size"), tr_const!("The height of the letters"), ValueType::Number { unit: Unit::Point, min: Some(0.1), max: None, decimals: 1 }, Section::Appearance).when("shape", &["text"]),

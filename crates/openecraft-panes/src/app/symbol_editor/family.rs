@@ -1178,7 +1178,7 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                     let t = openecraft_core::families::rules::Target::Connection(i);
                     let name = families::connections_of(prj, k).get(i).map(|c| c.name.clone()).unwrap_or_default();
                     // Review R50.14: the electrical settings are lines with "when" there.
-                    expert::properties(ui, prj, k, &t, (&name, tr("Connection")), &values, None, &mut se.expert, edits);
+                    expert::properties(ui, prj, k, &t, (&name, tr("Connection")), &values, None, &[], &mut se.expert, edits);
                 } else {
                     bodies::connection_settings(ui, prj, k, i, &bodies::condition_of_row(&se.row), edits);
                     rules_of_level(ui, prj, k, se.level, &openecraft_core::families::rules::Target::Connection(i), &values, edits);
@@ -1195,7 +1195,7 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                         Some(g) => tr_fmt!("{} · Group {}", bodies::kind_text(&b), g),
                         None => bodies::kind_text(&b),
                     };
-                    expert::properties(ui, prj, k, &t, (&families::translated(&b.name), &what), &values, None, &mut se.expert, edits);
+                    expert::properties(ui, prj, k, &t, (&families::translated(&b.name), &what), &values, None, &[], &mut se.expert, edits);
                 } else {
                     ui.label(RichText::new(tr("Properties of the body")).strong());
                     bodies::body_settings(ui, prj, (k, &se.row), i, (look, shown), se.level, edits);
@@ -1208,7 +1208,7 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                 if se.level == crate::app::symbol_editor::Level::Expert {
                     let values = rule_values(prj, k, se, look, shown);
                     let t = openecraft_core::families::rules::Target::Zero;
-                    expert::properties(ui, prj, k, &t, (tr("Zero point"), tr("what the bodies are placed from")), &values, None, &mut se.expert, edits);
+                    expert::properties(ui, prj, k, &t, (tr("Zero point"), tr("what the bodies are placed from")), &values, None, &[], &mut se.expert, edits);
                 } else {
                     bodies::zero_settings(ui, prj, k, &bodies::condition_of_row(&se.row), se.level, edits);
                 }
@@ -1218,7 +1218,7 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                 let t = openecraft_core::families::rules::Target::Group(g.clone());
                 let name = openecraft_core::families::rules::targets(prj, k).into_iter().find(|(x, _)| *x == t).map_or(g, |(_, n)| families::translated(&n));
                 let values = rule_values(prj, k, se, look, shown);
-                expert::properties(ui, prj, k, &t, (&name, tr("Group")), &values, None, &mut se.expert, edits);
+                expert::properties(ui, prj, k, &t, (&name, tr("Group")), &values, None, &[], &mut se.expert, edits);
             }
             _ => {
                 properties_window(ui, prj, se, look, (vs, os), edited, edits);
@@ -2515,10 +2515,10 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                         if se.level == crate::app::symbol_editor::Level::Expert {
                             let key = key.clone();
                             let t = openecraft_core::families::rules::Target::Connection(i);
-                            let name = families::connections_of(prj, &key)[i].name.clone();
                             let values = rule_values(prj, &key, se, &se.look.clone(), &se.shown.clone());
-                            ui.separator();
-                            expert::properties(ui, prj, &key, &t, (&name, tr("Connection")), &values, None, &mut se.expert, edits);
+                            // One label, one position (P6): the head of the point above shows them as
+                            // the drawing has them; its other settings follow without a heading.
+                            expert::properties(ui, prj, &key, &t, ("", ""), &values, None, &[openecraft_parts::rules::LABEL, openecraft_parts::rules::AT], &mut se.expert, edits);
                         } else {
                             bodies::electrical_settings(ui, prj, key, i, edits);
                         }
@@ -2531,7 +2531,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                     let values = rule_values(prj, key, se, &se.look.clone(), &se.shown.clone());
                     if se.level == crate::app::symbol_editor::Level::Expert {
                         let prim = layer.and_then(|i| u.layers.get(i)).map_or_else(|| u.prims.get(k), |l| l.prims.get(k)).cloned();
-                        expert::properties(ui, prj, key, &t, ("", ""), &values, prim.as_ref(), &mut se.expert, edits);
+                        expert::properties(ui, prj, key, &t, ("", ""), &values, prim.as_ref(), &[], &mut se.expert, edits);
                     } else {
                         rules_of_level(ui, prj, key, se.level, &t, &values, edits);
                     }

@@ -370,6 +370,13 @@ impl Default for SymbolEditor {
 }
 
 impl SymbolEditor {
+    /// The kind of element a connection point of the drawing edited is (B1.13): the line stub
+    /// in the installation plan symbol of a family, a connection point anywhere else.
+    pub fn pin_kind(&self) -> ElementKind {
+        let plan = matches!(self.doc, family::Doc::Family(_)) && self.view.drawing() == Some(openecraft_core::families::drawings::Drawing::Plan);
+        if plan { ElementKind::LineStub } else { ElementKind::Connection }
+    }
+
     /// Zooms and pans the canvas so that the symbol `u` fills most of it.
     pub fn fit(&mut self, u: &UserSymbol) {
         let b = symbols::bounds_of(&u.prims, u.pins.iter().map(|pin| pin.pos));
@@ -653,10 +660,14 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
     }
     match se.hit {
         Some(Hit::Pin(i)) if i < u.pins.len() => {
-            ui.label(RichText::new(tr_fmt!("Connection point {}", i + 1)).strong());
+            // The point of the installation plan symbol is its line stub (B1.13), a kind of its own:
+            // which connections the line of the plan stands for, and where it starts.
+            let kind = se.pin_kind();
+            ui.label(RichText::new(if kind == ElementKind::LineStub { tr(kind.title()).to_string() } else { tr_fmt!("Connection point {}", i + 1) }).strong());
             // The head as rows of the field set, named as the description names them (B10).
-            family::props_ui::described_row(ui, ElementKind::Connection, openecraft_parts::rules::LABEL, &[], &mut u.pins[i].label);
-            position_row(ui, ElementKind::Connection, &mut u.pins[i].pos);
+            let label_key = if kind == ElementKind::LineStub { "connections" } else { openecraft_parts::rules::LABEL };
+            family::props_ui::described_row(ui, kind, label_key, &[], &mut u.pins[i].label);
+            position_row(ui, kind, &mut u.pins[i].pos);
             u.pins[i].pos = symlib::snap(u.pins[i].pos, GRID);
             openecraft_ui::fields::row(ui, tr("Internal bridge attachment"), "", |ui| openecraft_ui::fields::yes_no(ui, &mut u.pins[i].internal));
             if u.func == Func::Junction {
@@ -695,6 +706,11 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
             // In sections as the bodies of the 3D model (mock e46, O31): Shape, Position,
             // Appearance; the rotation is called so.
             // Rows of the field set (B9, B10), in the sections of the description.
+            // Rows of the field set (B9, B10), in the sections of the description; what every
+            // kind has (position, alignment, rotation, size of text, line, fill) through the
+            // values of the element (2c of P5), the same rows for every kind.
+            use openecraft_parts::rules as pr;
+            let own_place = matches!(prim, Prim::PropertyBlock(_) | Prim::Line { .. } | Prim::Image { .. } | Prim::PartPicture { .. });
             ui.vertical(|ui| {
                 let shaped = !matches!(prim, Prim::PropertyBlock(_) | Prim::PartPicture { .. } | Prim::Image { .. });
                 if shaped { grid_section(ui, tr("Shape")); }
@@ -716,68 +732,39 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
                     openecraft_ui::fields::row(ui, tr("Points"), "", |ui| ui.label(pts.len().to_string()));
                     openecraft_ui::fields::row(ui, tr("Closed"), "", |ui| openecraft_ui::fields::yes_no(ui, closed));
                 }
-                Prim::Circle { c, r, .. } => {
+                Prim::Circle { r, .. } => {
                     let mut radius = f64::from(*r);
                     if openecraft_ui::fields::row(ui, tr("Radius"), "", |ui| openecraft_ui::fields::number(ui, &mut radius, &openecraft_ui::fields::Number { min: Some(0.1), max: Some(100.0), decimals: 2, step: 0.1, standard: None })) {
                         *r = radius as f32;
                     }
-                    grid_section(ui, tr("Placement"));
-                    point_edit(ui, tr("Centre"), c, 0.1);
                 }
-                Prim::Text { pos, text, size, anchor, valign, angle, .. } => {
+                Prim::Text { text, .. } => {
                     let vars = text_variables(prj, &se.doc);
                     let focus = std::mem::take(&mut se.focus_text);
-                    let tip = family::props_ui::schema().prop(ElementKind::Drawn, openecraft_parts::rules::TEXT).map_or("", |p| tr(p.tip));
+                    let tip = family::props_ui::schema().prop(ElementKind::Drawn, pr::TEXT).map_or("", |p| tr(p.tip));
                     openecraft_ui::fields::row(ui, tr("Text"), tip, |ui| text_with_variables(ui, text, &vars, focus));
-                    points_size(ui, size);
-                    grid_section(ui, tr("Placement"));
-                    position_row(ui, ElementKind::Drawn, pos);
-                    anchor_edit(ui, anchor);
-                    valign_edit(ui, valign);
-                    rotation_row(ui, angle);
                 }
-                Prim::Field { kind, pos, size, anchor, angle } => {
-                    field_kind_edit(ui, kind);
-                    points_size(ui, size);
-                    grid_section(ui, tr("Placement"));
-                    position_row(ui, ElementKind::Drawn, pos);
-                    anchor_edit(ui, anchor);
-                    rotation_row(ui, angle);
+                Prim::Field { kind, .. } => field_kind_edit(ui, kind),
                 }
+                if !own_place {
+                    prim_rows(ui, prim, &["text_size"]);
+                    grid_section(ui, tr("Placement"));
+                    prim_rows(ui, prim, &[pr::AT, "align", "valign", "rotation"]);
                 }
             });
-            let style = line_style(prim);
-            let has_look = style.is_some() || matches!(prim, Prim::Path { .. } | Prim::Text { .. } | Prim::Circle { .. } | Prim::Poly { .. } | Prim::Curve { .. });
+            let has_look = symlib::prim_values::get(prim, "line_width").is_some() || matches!(prim, Prim::Path { .. } | Prim::Text { .. } | Prim::Circle { .. } | Prim::Poly { .. } | Prim::Curve { .. });
             if has_look {
                 ui.add_space(4.0);
                 ui.label(RichText::new(tr("Appearance")).strong());
             }
-            if let Some(mut style) = style {
-                if line_rows(ui, &mut style) {
-                    symlib::selection::set_style(u, &[Hit::Prim(i)], |s| *s = style);
-                }
-            }
             let prim = &mut u.prims[i];
-            if let Prim::Poly { fill, .. } | Prim::Path { fill, .. } | Prim::Curve { fill, .. } | Prim::Circle { fill, .. } = prim {
-                fill_row(ui, fill);
-            }
+            prim_rows(ui, prim, &["line_width", "line_style", "fill"]);
             let colour_row = |ui: &mut egui::Ui, color: &mut Option<[u8; 3]>| {
                 let tip = family::props_ui::schema().prop(ElementKind::Drawn, openecraft_parts::rules::COLOR).map_or("", |p| tr(p.tip));
                 openecraft_ui::fields::row(ui, tr("Colour"), tip, |ui| super::drawing_ui::color_field(ui, color));
             };
             match prim {
-                Prim::Path { width, color, dashed, .. } => {
-                    colour_row(ui, color);
-                    let mut w = f64::from(*width);
-                    if openecraft_ui::fields::row(ui, tr("Line width"), "", |ui| openecraft_ui::fields::number(ui, &mut w, &openecraft_ui::fields::Number { min: Some(0.01), max: Some(10.0), decimals: 2, step: 0.05, standard: None })) {
-                        *width = w as f32;
-                    }
-                    let mut style = if *dashed { "dashed" } else { "solid" }.to_string();
-                    if family::props_ui::described_row(ui, ElementKind::Drawn, "line_style", &[], &mut style) {
-                        *dashed = style == "dashed";
-                    }
-                }
-                Prim::Text { color,.. } | Prim::Circle { color,.. } => colour_row(ui, color),
+                Prim::Path { color, .. } | Prim::Text { color,.. } | Prim::Circle { color,.. } => colour_row(ui, color),
                 Prim::PropertyBlock(block) => colour_row(ui, &mut block.color),
                 _ => (),
             }
@@ -847,6 +834,20 @@ pub fn part_picture_properties(ui: &mut egui::Ui, source: &mut PictureSource, na
         }
     });
     choose
+}
+
+/// Rows of properties `keys` of `prim` as the description has them, read and written through
+/// the values of the element (2c of P5: the same rows for every kind of element); a property
+/// the element has not shows nothing. Whether one changed.
+pub fn prim_rows(ui: &mut egui::Ui, prim: &mut Prim, keys: &[&str]) -> bool {
+    let mut changed = false;
+    for key in keys {
+        let Some(mut v) = symlib::prim_values::get(prim, key) else { continue };
+        if family::props_ui::described_row(ui, ElementKind::Drawn, key, &["x", "y"], &mut v) {
+            changed |= symlib::prim_values::set(prim, key, &v);
+        }
+    }
+    changed
 }
 
 /// Width and height of a rectangle or an image and the length of a line, typed to
