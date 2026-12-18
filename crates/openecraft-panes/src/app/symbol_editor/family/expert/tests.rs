@@ -145,15 +145,19 @@ fn rules_are_put_in_a_new_order_and_shown_in_the_overview() {
     let a = Rule::new(pr::COLOR, "{USB charger}", "#787878");
     let b = Rule::new(pr::COLOR, "{Surge protection}", "#a5a5a5");
     apply(&mut prj, &mut se, Edit::Rules(t.clone(), vec![a.clone(), b.clone()])).unwrap();
-    assert_eq!(fr::of(&prj, &k, &t), vec![a.clone(), b.clone()]);
-    apply(&mut prj, &mut se, Edit::Rules(t.clone(), vec![b.clone(), a.clone()])).unwrap();
-    assert_eq!(fr::of(&prj, &k, &t), vec![b, a]);
+    // S10: what a value changed of the body before is a rule after them.
+    let now = fr::of(&prj, &k, &t);
+    assert_eq!(now[..2], [a.clone(), b.clone()]);
+    let mut turned = vec![b, a];
+    turned.extend(now[2..].iter().cloned());
+    apply(&mut prj, &mut se, Edit::Rules(t.clone(), turned.clone())).unwrap();
+    assert_eq!(fr::of(&prj, &k, &t), turned);
     assert!(apply(&mut prj, &mut se, Edit::Rules(t.clone(), vec![Rule::new(pr::COLOR, "(", "#000000")])).is_err());
-    assert_eq!(rule_count(&prj, &k, &t), 2);
+    assert_eq!(rule_count(&prj, &k, &t), turned.len());
     let lines = overview_lines(&prj, &k);
     let frame: Vec<&OverviewLine> = lines.iter().filter(|l| l.target == t).collect();
-    assert_eq!(frame.len(), 3, "two rules and otherwise");
-    assert!(frame[2].when.is_none());
+    assert_eq!(frame.len(), turned.len() + 1, "the rules and otherwise");
+    assert!(frame[turned.len()].when.is_none());
     // The base value of the colour is set where the body is.
     let mut edits = Vec::new();
     set_base(&prj, &k, &t, pr::COLOR, "#ff0000", &mut edits);
@@ -185,11 +189,16 @@ fn the_levels_are_supersets_up_without_a_question_down_read_only() {
     let mut se = SymbolEditor { doc: Doc::Family(k.clone()), level: Level::Advanced, ..Default::default() };
     let layered = fr::from_layers(&prj, &k).len();
     assert!(layered > 0);
+    let bodies = families::bodies_of(&prj, &k);
     apply(&mut prj, &mut se, Edit::Level(Level::Expert)).unwrap();
     assert_eq!(se.level, Level::Expert);
-    assert!(fr::from_layers(&prj, &k).is_empty(), "no layers left in Expert");
+    // S10: the bodies stay as they are (Advanced shows their rules as layers); the layers
+    // of connections and drawings are still made rules.
+    assert_eq!(families::bodies_of(&prj, &k), bodies);
+    assert!(fr::from_layers(&prj, &k).iter().all(|(t, _)| matches!(t, Target::Body(_))), "no other layers left in Expert");
     let rules: usize = fr::targets(&prj, &k).iter().map(|(t, _)| rule_count(&prj, &k, t)).sum();
-    assert!(rules >= layered, "{rules} rules for {layered} layers");
+    let still = fr::from_layers(&prj, &k).len();
+    assert!(rules + still >= layered, "{rules} rules and {still} layers for {layered} layers");
     apply(&mut prj, &mut se, Edit::Level(Level::Advanced)).unwrap();
     assert_eq!(se.level, Level::Advanced);
     // Review R51.17–R51.19: down the rules of one value are layers again.

@@ -235,6 +235,24 @@ pub fn upgrade_family(prj: &Project, f: &mut DeviceFamily) -> bool {
     *f != before
 }
 
+/// The own bodies of family `i` of `prj` with their conditions and changes by a value as
+/// rules (`rules::body_to_rules`); true when one changed.
+fn bodies_to_rules(prj: &mut Project, i: usize) -> bool {
+    let f = &prj.property_db.families[i];
+    let key = f.key.clone();
+    let (mut list, mut over) = (f.bodies.clone(), f.body_overrides.clone());
+    let mut made = 0;
+    for b in list.iter_mut().flatten().chain(over.iter_mut()) {
+        made += super::rules::body_to_rules(prj, &key, b);
+    }
+    if made > 0 {
+        let f = &mut prj.property_db.families[i];
+        f.bodies = list;
+        f.body_overrides = over;
+    }
+    made > 0
+}
+
 /// Family and options of a choice of an older form brought up to date: outdoor socket
 /// outlets, once a family of their own built on type F, are type F with the options of the
 /// preset (surface-mounted, hinged lid, IP55); a hinged lid, once an option of its own beside
@@ -316,6 +334,11 @@ pub fn upgrade(prj: &mut Project) -> bool {
     }
     for i in 0..prj.property_db.families.len() {
         changed |= cuts_to_order(prj, i);
+    }
+    // S10: the conditions and changes by a value of the bodies stored as rules, once (the
+    // layers of Advanced are a view of them, `rules::body_view`).
+    for i in 0..prj.property_db.families.len() {
+        changed |= bodies_to_rules(prj, i);
     }
     // The drawings: the rules on their elements and the conditions of their layers, with
     // the names of the number of the family that draws with them.

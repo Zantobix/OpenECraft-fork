@@ -376,38 +376,131 @@ pub fn from_layers(prj: &Project, key: &str) -> Vec<(Target, Rule)> {
 /// change of a body by a value as rules on its colour, place and size; a body in a group keeps
 /// its condition (the group's holds with it). Gives how many rules were made.
 pub fn convert_layers(prj: &mut Project, key: &str) -> Result<usize, String> {
-    let readable = |w: &str| openecraft_parts::expr::parse(w).is_ok();
-    let mut list = bodies_of(prj, key);
     let mut made = 0;
+    let mut list = bodies_of(prj, key);
     for b in list.iter_mut() {
-        let w = layer_condition(prj, key, &b.when);
-        if !b.when.is_empty() && b.group.is_empty() && readable(&w) {
-            b.rules.insert(0, Rule::new(rules::VISIBLE, "", "nein"));
-            b.rules.insert(1, Rule::new(rules::VISIBLE, &w, "ja"));
-            b.when.clear();
-            made += 2;
-        }
-        let (kept, moved): (Vec<_>, Vec<_>) = std::mem::take(&mut b.changes).into_iter().partition(|c| !readable(&layer_condition(prj, key, &c.when)));
-        b.changes = kept;
-        for c in moved {
-            let w = layer_condition(prj, key, &c.when);
-            if let Some(col) = c.color {
-                b.rules.push(Rule::new(rules::COLOR, &w, &rules::color_text(col)));
-                made += 1;
-            }
-            if let Some(at) = c.at {
-                b.rules.push(Rule::new(rules::AT, &w, &format!("{}; {}; {}", at[0], at[1], at[2])));
-                made += 1;
-            }
-            if let Some(s) = c.size {
-                b.rules.push(Rule::new(rules::SIZE, &w, &format!("{}; {}; {}", s[0], s[1], s[2])));
-                made += 1;
-            }
-        }
+        made += body_to_rules(prj, key, b);
     }
     if made > 0 {
         super::set_bodies(prj, key, list)?;
     }
+    made += convert_others(prj, key)?;
+    Ok(made)
+}
+
+/// The condition and the changes by a value of body `b` of family `key` made rules (the
+/// stored form, S10): its condition as rules on `visible` (hidden by default, shown when it
+/// holds; a body in a group keeps its condition), each change by a value as rules on its
+/// colour, place and size; a condition that cannot be read stays. Gives how many rules were
+/// made.
+pub fn body_to_rules(prj: &Project, key: &str, b: &mut openecraft_parts::bodies::Body) -> usize {
+    let readable = |w: &str| openecraft_parts::expr::parse(w).is_ok();
+    let mut made = 0;
+    let w = layer_condition(prj, key, &b.when);
+    if !b.when.is_empty() && b.group.is_empty() && readable(&w) {
+        b.rules.insert(0, Rule::new(rules::VISIBLE, "", "nein"));
+        b.rules.insert(1, Rule::new(rules::VISIBLE, &w, "ja"));
+        b.when.clear();
+        made += 2;
+    }
+    let (kept, moved): (Vec<_>, Vec<_>) = std::mem::take(&mut b.changes).into_iter().partition(|c| !readable(&layer_condition(prj, key, &c.when)));
+    b.changes = kept;
+    for c in moved {
+        let w = layer_condition(prj, key, &c.when);
+        if let Some(col) = c.color {
+            b.rules.push(Rule::new(rules::COLOR, &w, &rules::color_text(col)));
+            made += 1;
+        }
+        if let Some(at) = c.at {
+            b.rules.push(Rule::new(rules::AT, &w, &format!("{}; {}; {}", at[0], at[1], at[2])));
+            made += 1;
+        }
+        if let Some(s) = c.size {
+            b.rules.push(Rule::new(rules::SIZE, &w, &format!("{}; {}; {}", s[0], s[1], s[2])));
+            made += 1;
+        }
+    }
+    made
+}
+
+/// Body `b` of family `key` as Advanced shows it (B3.5: the layer is a view of the rules):
+/// rules on `visible` that show it with one condition of values as its condition, rules on
+/// its colour, place and size with such a condition as its changes by the value; the other
+/// rules stay rules. Nothing is stored; [`body_stored`] writes a view back.
+pub fn body_view(prj: &Project, key: &str, b: &openecraft_parts::bodies::Body) -> openecraft_parts::bodies::Body {
+    let mut b = b.clone();
+    body_to_layers(prj, key, &mut b);
+    b
+}
+
+/// The bodies of family `key` as Advanced shows them ([`body_view`]); the commands change
+/// them so and `set_bodies` stores them with rules again.
+pub fn bodies_view(prj: &Project, key: &str) -> Vec<openecraft_parts::bodies::Body> {
+    bodies_of(prj, key).iter().map(|b| body_view(prj, key, b)).collect()
+}
+
+/// What is stored for body `view` (as [`body_view`] shows it) whose stored form was
+/// `stored`: `stored` itself while the view is not changed (nothing moves between the
+/// rules), else the view with its condition and changes made rules ([`body_to_rules`]).
+pub fn body_stored(prj: &Project, key: &str, view: &openecraft_parts::bodies::Body, stored: Option<&openecraft_parts::bodies::Body>) -> openecraft_parts::bodies::Body {
+    if let Some(s) = stored.filter(|s| *s == view || body_view(prj, key, s) == *view) {
+        return s.clone();
+    }
+    let mut b = view.clone();
+    body_to_rules(prj, key, &mut b);
+    b
+}
+
+/// The rules of body `b` with one condition of values made its condition and changes (see
+/// [`body_view`]); how many rules.
+fn body_to_layers(prj: &Project, key: &str, b: &mut openecraft_parts::bodies::Body) -> usize {
+    let mut made = 0;
+    if b.group.is_empty() && b.when.is_empty() {
+        if let Some((k, idx)) = visible_layer(prj, key, &b.rules) {
+            b.when = k;
+            b.rules = b.rules.iter().enumerate().filter(|(i, _)| !idx.contains(i)).map(|(_, r)| r.clone()).collect();
+            made += 2;
+        }
+    }
+    let mut keep = Vec::new();
+    for r in std::mem::take(&mut b.rules) {
+        let k = (!r.when.trim().is_empty()).then(|| layer_terms(prj, key, &r.when)).flatten();
+        let field = r.field.as_str();
+        let ok = match (&k, field) {
+            (Some(_), rules::COLOR) => rules::color(&r.value).is_some(),
+            (Some(_), rules::AT | rules::SIZE) => three(&r.value).is_some(),
+            _ => false,
+        };
+        if !ok {
+            keep.push(r);
+            continue;
+        }
+        let k = k.unwrap_or_default();
+        let i = match b.changes.iter().position(|c| c.when == k) {
+            Some(i) => i,
+            None => {
+                b.changes.push(openecraft_parts::bodies::BodyChange { when: k.clone(), ..Default::default() });
+                b.changes.len() - 1
+            }
+        };
+        let c = &mut b.changes[i];
+        match field {
+            rules::COLOR => c.color = rules::color(&r.value),
+            rules::AT => c.at = three(&r.value),
+            _ => c.size = three(&r.value),
+        }
+        made += 1;
+    }
+    b.rules = keep;
+    made
+}
+
+/// [`convert_layers`] of what is not a body: connections, the zero point, the drawings (still
+/// done when the level goes up to Expert, until they are views of their rules like the bodies;
+/// S10).
+pub fn convert_others(prj: &mut Project, key: &str) -> Result<usize, String> {
+    let readable = |w: &str| openecraft_parts::expr::parse(w).is_ok();
+    let mut made = 0;
     let conditions: Vec<(usize, String)> = connections_of(prj, key).iter().enumerate().filter(|(_, c)| !c.when.is_empty()).map(|(i, c)| (i, layer_condition(prj, key, &c.when))).filter(|(_, w)| readable(w)).collect();
     if !conditions.is_empty() {
         let own = super::own_connections(prj, key)?;
@@ -525,51 +618,26 @@ fn visible_layer(prj: &Project, key: &str, list: &[Rule]) -> Option<(Vec<String>
 pub fn rules_to_layers(prj: &mut Project, key: &str) -> Result<usize, String> {
     let mut made = 0;
     let mut list = bodies_of(prj, key);
-    let mut changed = false;
     for b in list.iter_mut() {
-        if b.group.is_empty() && b.when.is_empty() {
-            if let Some((k, idx)) = visible_layer(prj, key, &b.rules) {
-                b.when = k;
-                b.rules = b.rules.iter().enumerate().filter(|(i, _)| !idx.contains(i)).map(|(_, r)| r.clone()).collect();
-                made += 2;
-                changed = true;
-            }
-        }
-        let mut keep = Vec::new();
-        for r in std::mem::take(&mut b.rules) {
-            let k = (!r.when.trim().is_empty()).then(|| layer_terms(prj, key, &r.when)).flatten();
-            let field = r.field.as_str();
-            let ok = match (&k, field) {
-                (Some(_), rules::COLOR) => rules::color(&r.value).is_some(),
-                (Some(_), rules::AT | rules::SIZE) => three(&r.value).is_some(),
-                _ => false,
-            };
-            if !ok {
-                keep.push(r);
-                continue;
-            }
-            let k = k.unwrap_or_default();
-            let i = match b.changes.iter().position(|c| c.when == k) {
-                Some(i) => i,
-                None => {
-                    b.changes.push(openecraft_parts::bodies::BodyChange { when: k.clone(), ..Default::default() });
-                    b.changes.len() - 1
-                }
-            };
-            let c = &mut b.changes[i];
-            match field {
-                rules::COLOR => c.color = rules::color(&r.value),
-                rules::AT => c.at = three(&r.value),
-                _ => c.size = three(&r.value),
-            }
-            made += 1;
-            changed = true;
-        }
-        b.rules = keep;
+        made += body_to_layers(prj, key, b);
     }
-    if changed {
-        super::set_bodies(prj, key, list)?;
+    if made > 0 {
+        // Stored as layers on purpose (the other way of `convert_layers`), not through
+        // `set_bodies`, which keeps the rules.
+        let mut f = super::get(prj, key).cloned().ok_or_else(|| tr_fmt!("Unknown device family {}", key))?;
+        super::place_bodies(prj, &mut f, list);
+        let own = drawings::own(prj, key)?;
+        own.bodies = f.bodies;
+        own.body_overrides = f.body_overrides;
     }
+    made += others_to_layers(prj, key)?;
+    Ok(made)
+}
+
+/// [`rules_to_layers`] of what is not a body: connections, the zero point, the drawings (see
+/// [`convert_others`]).
+pub fn others_to_layers(prj: &mut Project, key: &str) -> Result<usize, String> {
+    let mut made = 0;
     type Moves = Vec<(usize, Vec<String>, [f32; 3])>;
     type Shown = Option<(Vec<String>, [usize; 2])>;
     let plan: Vec<(usize, Shown, Moves)> = connections_of(prj, key)

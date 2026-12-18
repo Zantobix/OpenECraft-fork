@@ -1437,3 +1437,32 @@ fn a_condition_on_the_number_is_offered_only_where_rules_are() {
     assert!(count(Level::Expert));
     assert!(!count(Level::Advanced) && !count(Level::Basic));
 }
+
+#[test]
+fn switching_the_level_changes_only_the_level_of_the_bodies() {
+    // S10: the bodies are stored with rules at every level; Advanced shows a condition and
+    // the changes by a value as layers (`bodies::layered`), going up or down changes nothing.
+    use openecraft_core::families::drawings::{add_named_parameter, NamedParameter, ParameterKind};
+    use openecraft_parts::bodies::{Body, BodyChange, Shape};
+    use crate::app::symbol_editor::Level;
+    let mut prj = Project::default();
+    let mut se = SymbolEditor { level: Level::Advanced, ..SymbolEditor::default() };
+    apply(&mut prj, &mut se, Edit::NewFamily).unwrap();
+    let Doc::Family(k) = se.doc.clone() else { panic!("no family opened") };
+    let keys = add_named_parameter(&mut prj, &k, &NamedParameter { kind: Some(ParameterKind::AtMost), name: "IP".into(), values: vec!["IP44".into(), "IP55".into()], ..Default::default() }).unwrap();
+    let mut frame = Body::new(Shape::Box { size: [80.0, 80.0, 10.0] });
+    frame.changes.push(BodyChange { when: vec![keys[1].clone()], color: Some([255, 0, 0]), ..Default::default() });
+    let mut lid = Body::new(Shape::Box { size: [10.0, 10.0, 2.0] });
+    lid.when = vec![keys[0].clone()];
+    families::set_bodies(&mut prj, &k, vec![frame, lid]).unwrap();
+    let before = families::get(&prj, &k).unwrap().clone();
+    let seen = bodies::layered(&prj, &k);
+    assert_eq!(seen[1].when, vec![keys[0].clone()], "Advanced shows the condition as the layer");
+    assert_eq!(seen[0].changes.len(), 1);
+    for l in [Level::Expert, Level::Basic, Level::Expert, Level::Advanced] {
+        apply(&mut prj, &mut se, Edit::Level(l)).unwrap();
+        let now = families::get(&prj, &k).unwrap();
+        assert_eq!(now.level, l.key());
+        assert_eq!(DeviceFamily { level: before.level.clone(), ..now.clone() }, before, "{l:?}");
+    }
+}

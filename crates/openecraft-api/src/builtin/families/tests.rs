@@ -35,9 +35,11 @@ fn a_family_is_made_from_nothing_step_by_step_as_in_the_editor() {
     assert_eq!(b["body"], 0);
     run(&mut s, "add_family_body", json!({ "family": "user.socket_mcp", "body": { "name": "Lid", "shape": "box", "size": [70.0, 70.0, 5.0], "when": ["ip44|ip55"] } })).unwrap();
     let f = run(&mut s, "set_family_body", json!({ "family": "user.socket_mcp", "body": "Frame", "value": "ip55", "fields": { "color": [120, 120, 120] } })).unwrap();
-    assert_eq!(f["bodies"][0]["changes"][0]["color"], json!([120, 120, 120]), "{f}");
+    // S10: stored as a rule with the condition of the value.
+    let colour = |f: &Value| f["bodies"][0]["rules"].as_array().is_some_and(|l| l.iter().any(|r| r["field"] == "color" && r["value"] == "#787878"));
+    assert!(colour(&f) && f["bodies"][0].get("changes").is_none(), "{f}");
     let f = run(&mut s, "set_family_body", json!({ "family": "user.socket_mcp", "body": "0", "value": "ip55", "remove": true })).unwrap();
-    assert!(f["bodies"][0].get("changes").is_none(), "{f}");
+    assert!(!colour(&f) && f["bodies"][0].get("changes").is_none(), "{f}");
     let f = run(&mut s, "set_family_connection", json!({ "family": "user.socket_mcp", "name": "L", "at": "-10,0,5" })).unwrap();
     assert_eq!(f["connections"][0]["at"], json!([-10.0, 0.0, 5.0]));
     let f = run(&mut s, "remove_family_parameter", json!({ "family": "user.socket_mcp", "parameter": "Protection" })).unwrap();
@@ -141,7 +143,8 @@ fn values_and_variants_are_ordered_renamed_and_grouped_by_command_as_in_the_pane
     // The key follows into the conditions of the bodies.
     let f = run(&mut s, "set_family_value", json!({ "family": "user.socket_mcp", "value": "ip55", "key": "ip55_lid" })).unwrap();
     assert_eq!(keys(&f), ["flush", "surface", "ip44", "ip55_lid"]);
-    assert_eq!(f["bodies"][0]["when"], json!(["ip55_lid"]), "{f}");
+    // S10: the condition is a rule on the name of the value, which stays.
+    assert_eq!(f["bodies"][0]["rules"][1]["when"], json!("Protection == IP55"), "{f}");
     // Place inside the parameter and of the parameter.
     let f = run(&mut s, "set_family_value", json!({ "family": "user.socket_mcp", "value": "surface", "position": 0 })).unwrap();
     assert_eq!(keys(&f), ["surface", "flush", "ip44", "ip55_lid"]);

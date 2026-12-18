@@ -391,7 +391,7 @@ fn add_family_element(prj: &mut Project, a: &Args) -> Result<Value, String> {
             if !name.is_empty() {
                 body.name = name;
             }
-            let mut list = families::bodies_of(prj, &key);
+            let mut list = families::rules::bodies_view(prj, &key);
             list.push(body);
             families::set_bodies(prj, &key, list)?;
             let list = families::bodies_of(prj, &key);
@@ -412,7 +412,7 @@ fn remove_family_element(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let which = a.req("which").trim().to_string();
     match a.req("on").trim() {
         "body" => {
-            let mut list = families::bodies_of(prj, &key);
+            let mut list = families::rules::bodies_view(prj, &key);
             let i = body_at(&list, &which).ok_or_else(|| tr_fmt!("Device family {} has no body {}", key, which))?;
             list.remove(i);
             families::set_bodies(prj, &key, list)?;
@@ -438,7 +438,7 @@ fn move_family_element(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let to = usize::try_from(a.int("to").unwrap_or(0)).unwrap_or(0);
     match a.req("on").trim() {
         "body" => {
-            let mut list = families::bodies_of(prj, &key);
+            let mut list = families::rules::bodies_view(prj, &key);
             let i = body_at(&list, &which).ok_or_else(|| tr_fmt!("Device family {} has no body {}", key, which))?;
             let b = list.remove(i);
             list.insert(to.min(list.len()), b);
@@ -464,7 +464,7 @@ fn group_family_elements(prj: &mut Project, a: &Args) -> Result<Value, String> {
     } else {
         families::body_groups(prj, &key).into_iter().find(|(_, g)| g.key == group || g.name == group).map(|(_, g)| g.key.clone()).ok_or_else(|| tr_fmt!("No group {}", group))?
     };
-    let mut list = families::bodies_of(prj, &key);
+    let mut list = families::rules::bodies_view(prj, &key);
     for w in a.req("which").split(',').map(str::trim).filter(|w| !w.is_empty()) {
         let i = body_at(&list, w).ok_or_else(|| tr_fmt!("Device family {} has no body {}", key, w))?;
         list[i].group.clone_from(&gkey);
@@ -1027,7 +1027,7 @@ fn draw_family(prj: &mut Project, a: &Args) -> Result<Value, String> {
 fn add_family_body(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let key = known(prj, a)?;
     let body: openecraft_core::parts::bodies::Body = serde_json::from_value(a.value("body").cloned().unwrap_or(Value::Null)).map_err(|e| tr_fmt!("Not a valid body: {}", e))?;
-    let mut list = families::bodies_of(prj, &key);
+    let mut list = families::rules::bodies_view(prj, &key);
     list.push(body);
     let n = list.len() - 1;
     families::set_bodies(prj, &key, list)?;
@@ -1043,7 +1043,7 @@ fn set_family_body(prj: &mut Project, a: &Args) -> Result<Value, String> {
             return Err(tr_fmt!("Device family {} has no value {}", key, v));
         }
     }
-    let mut list = families::bodies_of(prj, &key);
+    let mut list = families::rules::bodies_view(prj, &key);
     let i = which.parse::<usize>().ok().filter(|i| *i < list.len()).or_else(|| list.iter().position(|b| b.name == which)).ok_or_else(|| tr_fmt!("Device family {} has no body {}", key, which))?;
     let fields = a.value("fields").cloned();
     match (value, a.flag("remove")) {
@@ -1405,7 +1405,7 @@ fn set_family_group(prj: &mut Project, a: &Args) -> Result<Value, String> {
         }
         if let Some(list) = a.str("bodies") {
             let names: Vec<String> = terms(list);
-            let mut bodies = families::bodies_of(prj, &key);
+            let mut bodies = families::rules::bodies_view(prj, &key);
             for n in names {
                 let i = n.parse::<usize>().ok().filter(|i| *i < bodies.len()).or_else(|| bodies.iter().position(|b| b.name == n)).ok_or_else(|| tr_fmt!("No body {}", n))?;
                 bodies[i].group.clone_from(&gk);

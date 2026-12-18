@@ -110,6 +110,11 @@ fn a_family_is_put_in_order_where_its_3d_model_stays_the_same() {
     // Left in its order; only the keys of the bodies are given (B7).
     let mut ring = ring;
     super::super::keep_body_ids(ring.as_mut().unwrap());
+    // S10: their conditions and changes by a value as rules.
+    let prj = lib.to_project();
+    for b in ring.iter_mut().flatten() {
+        super::super::rules::body_to_rules(&prj, "legacy.box", b);
+    }
     assert_eq!(lib.to_project().property_db.families.iter().find(|f| f.key == "legacy.box").unwrap().bodies, ring);
 }
 
@@ -157,4 +162,24 @@ fn every_body_has_a_key_and_an_override_by_name_is_resolved_once() {
     assert_eq!(super::super::bodies_of(&prj, "user.child").into_iter().map(|b| b.name).collect::<Vec<_>>(), ["Clip", "Extra"]);
     // Read again, nothing changes.
     assert!(!upgrade(&mut prj));
+}
+
+#[test]
+fn the_conditions_of_the_bodies_are_rules_once_opened() {
+    // S10: opened, the conditions and changes by a value of the bodies are stored as rules
+    // (Advanced shows them as layers); opened again nothing changes.
+    let lib = super::super::library::FamilyLibrary::from_json(include_str!("../baseline/legacy/library.json")).unwrap();
+    let layered = |f: &DeviceFamily| f.bodies.iter().flatten().chain(f.body_overrides.iter()).any(|b| (!b.when.is_empty() && b.group.is_empty()) || !b.changes.is_empty());
+    assert!(lib.families.iter().any(layered), "the library has bodies with layers");
+    let prj = lib.to_project();
+    for f in &prj.property_db.families {
+        let readable = |t: &[String]| openecraft_parts::expr::parse(&super::super::rules::layer_condition(&prj, &f.key, t)).is_ok();
+        for b in f.bodies.iter().flatten().chain(f.body_overrides.iter()) {
+            assert!(b.when.is_empty() || !b.group.is_empty() || !readable(&b.when), "{}: {:?}", f.key, b.when);
+            assert!(b.changes.iter().all(|c| !readable(&c.when)), "{}: {:?}", f.key, b.changes);
+        }
+    }
+    let mut again = prj.clone();
+    upgrade(&mut again);
+    assert_eq!(again.property_db.families, prj.property_db.families);
 }

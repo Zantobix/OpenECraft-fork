@@ -304,3 +304,7 @@
   `remove_family_element`, `move_family_element`, `group_family_elements`,
   `set_family_parameter` and `family_problems` work on the elements and parameters of a
   family.
+- Device families: the condition of a body and what a value changes of it are stored as
+  rules at every level; Advanced shows them as the layers of the values and writes what is
+  changed in the layer of a value as a rule, and switching the level no longer converts the
+  bodies (older libraries are converted once when opened).

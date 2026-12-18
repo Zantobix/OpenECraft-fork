@@ -137,7 +137,8 @@ fn the_layers_of_advanced_read_as_rules() {
     let mut edited = b.clone();
     edited.color = [1, 2, 3];
     b.set_change_by(&keys[1], &edited);
-    super::super::set_bodies(&mut prj, "t", vec![b]).unwrap();
+    // Stored in the older form (S10: given through `set_bodies` it would be rules at once).
+    drawings::own(&mut prj, "t").unwrap().bodies = Some(vec![b]);
     let got = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || from_layers(&prj, "t"));
     // Review R52.1: written with `==`.
     assert_eq!(got[0].1, Rule::new(rules::VISIBLE, "(Schutzart == IP44 || Schutzart == IP55)", "ja"));
@@ -214,24 +215,58 @@ fn layers_made_rules_show_the_same_device() {
             .collect()
     };
     let before = look(&prj);
-    assert_eq!(convert_layers(&mut prj, "t").unwrap(), 3);
+    // S10: given as Advanced shows them, they are stored with rules at once.
     let b = bodies_of(&prj, "t");
     assert!(b[1].when.is_empty() && b[0].changes.is_empty());
-    assert_eq!(look(&prj), before);
+    assert_eq!(b[1].rules.len() + b[0].rules.len(), 3);
+    assert_eq!(convert_layers(&mut prj, "t").unwrap(), 0);
     assert!(before[1].2 && !before[0].2, "{before:?}");
-    // Review R51.17–R51.19: switched down the rules of one value are layers again.
+    // Review R51.17–R51.19: the rules of one value are layers again.
     assert_eq!(rules_to_layers(&mut prj, "t").unwrap(), 3);
     let b = bodies_of(&prj, "t");
     assert_eq!(b[1].when, vec![usb.clone()]);
     assert!(b[1].rules.is_empty() && b[0].rules.is_empty());
     assert_eq!(b[0].changes[0].when, vec![keys[1].clone()]);
     assert_eq!(look(&prj), before);
+    assert_eq!(convert_layers(&mut prj, "t").unwrap(), 3);
+    assert_eq!(look(&prj), before);
     // A rule with a comparison stays a rule.
     let mut list = bodies_of(&prj, "t");
     list[0].rules.push(Rule::new(rules::COLOR, "Anzahl > 1", "#00ff00"));
     super::super::set_bodies(&mut prj, "t", list).unwrap();
-    assert_eq!(rules_to_layers(&mut prj, "t").unwrap(), 0);
-    assert_eq!(bodies_of(&prj, "t")[0].rules.len(), 1);
+    let view = body_view(&prj, "t", &bodies_of(&prj, "t")[0]);
+    assert_eq!((view.rules.len(), view.changes.len()), (1, 1));
+}
+
+#[test]
+fn a_body_is_stored_with_rules_and_shown_as_layers() {
+    // S10, B3.5: the layer is a view of the rules; shown and stored again unchanged it is
+    // the same, changed in the view its change is stored as a rule.
+    let (mut prj, keys) = family();
+    let mut list = bodies_of(&prj, "t");
+    let mut lid = Body::new(Shape::Box { size: [10.0, 10.0, 2.0] });
+    lid.when = vec![keys[0].clone()];
+    lid.changes.push(openecraft_parts::bodies::BodyChange { when: vec![keys[1].clone()], at: Some([1.0, 2.0, 3.0]), ..Default::default() });
+    list.push(lid);
+    super::super::set_bodies(&mut prj, "t", list).unwrap();
+    let stored = bodies_of(&prj, "t");
+    assert!(stored.iter().all(|b| b.when.is_empty() && b.changes.is_empty()), "{stored:?}");
+    let view = body_view(&prj, "t", &stored[1]);
+    assert_eq!(view.when, vec![keys[0].clone()]);
+    assert_eq!(view.changes.len(), 1);
+    assert!(view.rules.is_empty());
+    assert_eq!(body_stored(&prj, "t", &view, Some(&stored[1])), stored[1]);
+    let mut moved = view.clone();
+    moved.changes[0].at = Some([4.0, 5.0, 6.0]);
+    let again = body_stored(&prj, "t", &moved, Some(&stored[1]));
+    assert!(again.when.is_empty() && again.changes.is_empty());
+    assert_eq!(body_view(&prj, "t", &again), moved);
+    // Written through the view, the family keeps the rules.
+    let mut list: Vec<Body> = bodies_of(&prj, "t").iter().map(|b| body_view(&prj, "t", b)).collect();
+    list[1] = moved.clone();
+    super::super::set_bodies(&mut prj, "t", list).unwrap();
+    let b = &bodies_of(&prj, "t")[1];
+    assert!(b.when.is_empty() && b.changes.is_empty() && b.rules.iter().any(|r| r.value == "4; 5; 6"), "{b:?}");
 }
 
 #[test]

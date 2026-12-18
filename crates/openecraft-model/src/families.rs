@@ -1159,9 +1159,21 @@ pub fn set_bodies(prj: &mut Project, key: &str, list: Vec<openecraft_parts::bodi
 
 /// Gives family `f` the bodies `list`: as changes of the bodies of its base family where
 /// it has no list of its own and they can be said so (concept v2 3.6), else as a list of
-/// its own.
+/// its own. A body given as Advanced shows it (a condition and changes by a value, B3.5) is
+/// stored with rules (S10: the rules are the one stored form); one not changed stays as it
+/// is stored.
 pub fn put_bodies(prj: &Project, f: &mut DeviceFamily, mut list: Vec<openecraft_parts::bodies::Body>) {
     keep_body_ids(&mut list);
+    let stored = bodies_of(prj, &f.key);
+    for b in list.iter_mut() {
+        let before = stored.iter().find(|s| body_id(s) == body_id(b));
+        *b = rules::body_stored(prj, &f.key, b, before);
+    }
+    place_bodies(prj, f, list);
+}
+
+/// Gives family `f` the bodies `list` as they are (see [`put_bodies`]).
+pub fn place_bodies(prj: &Project, f: &mut DeviceFamily, list: Vec<openecraft_parts::bodies::Body>) {
     let over = if f.bodies.is_some() || f.parent.is_empty() { None } else { body_overrides(&bodies_of(prj, &f.parent), &list) };
     match over {
         Some(o) => {

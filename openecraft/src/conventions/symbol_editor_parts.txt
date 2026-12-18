@@ -25,7 +25,7 @@ crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs DragValue 7
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs Level:: 5
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs Target:: 5
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs TextEdit 6
-crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs color_edit_button 2
+crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs color_edit_button 1
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs .speed( 1
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs Color32::from_rgb 4
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs ComboBox 9

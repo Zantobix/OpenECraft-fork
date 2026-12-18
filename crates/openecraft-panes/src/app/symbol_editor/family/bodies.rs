@@ -397,7 +397,7 @@ pub fn set_place_rule(b: &mut Body, i: usize, at: [f32; 3]) {
 /// Family `key` without body `i` for every value (review R48 B: Delete entirely).
 pub fn deleted_whole(prj: &Project, key: &str, i: usize) -> Option<DeviceFamily> {
     let f = families::get(prj, key)?;
-    let mut list = families::bodies_of(prj, key).to_vec();
+    let mut list = layered(prj, key).to_vec();
     (i < list.len()).then(|| list.remove(i))?;
     let mut own = families::editable(f);
     families::put_bodies(prj, &mut own, list);
@@ -418,7 +418,7 @@ pub fn cut_boxes(prj: &Project, key: &str, (look, shown): (&str, &[String]), (ro
     let zero = shown_zero(prj, key, (look, shown));
     let mut values = values_for(prj, key, look, shown);
     values.insert("count".into(), 1.0);
-    families::bodies_of(prj, key)
+    layered(prj, key)
         .iter()
         .enumerate()
         // Review R51.23: only the body chosen.
@@ -865,7 +865,24 @@ pub fn listed(b: &Body, group: &[String], (filter, search): (Filter, &str), valu
 /// another body makes the whole list the family's own, this one stays inherited (found in
 /// the walk of f0b50302: the filter "Own" listed the bodies taken over).
 pub fn taken_over(prj: &Project, key: &str, b: &Body) -> bool {
-    families::get(prj, key).is_some_and(|f| !f.parent.is_empty() && families::bodies_of(prj, &f.parent).contains(b))
+    families::get(prj, key).is_some_and(|f| !f.parent.is_empty() && layered_as(prj, key, families::bodies_of(prj, &f.parent)).contains(b))
+}
+
+/// The bodies of family `key` as the editor shows them at the level the family is kept at:
+/// where rules are offered as stored, below as Advanced shows them (S10, B3.5: a condition and changes by
+/// a value are a view of the rules, `rules::body_view`); written back through
+/// `families::put_bodies`, which stores them with rules again.
+pub fn layered(prj: &Project, key: &str) -> Vec<Body> {
+    layered_as(prj, key, families::bodies_of(prj, key))
+}
+
+/// Bodies `list` as family `key` shows them (see [`layered`]).
+pub fn layered_as(prj: &Project, key: &str, list: Vec<Body>) -> Vec<Body> {
+    use openecraft_core::families::schema;
+    if families::get(prj, key).is_some_and(|f| schema::offers(&f.level, schema::Context::Rule)) {
+        return list;
+    }
+    list.iter().map(|b| openecraft_core::families::rules::body_view(prj, key, b)).collect()
 }
 
 /// Whether body `b` is hidden while `value` is chosen (its condition says `!value`).
@@ -878,7 +895,7 @@ pub fn without_group(prj: &Project, key: &str, gk: &str) -> Option<DeviceFamily>
     let mut own = families::editable(families::get(prj, key)?);
     let mut groups: Vec<openecraft_core::model::families::BodyGroup> = families::body_groups(prj, key).into_iter().map(|(_, g)| g.clone()).collect();
     groups.retain(|g| g.key != gk);
-    let bodies: Vec<Body> = families::bodies_of(prj, key).into_iter().map(|b| if b.group == gk { Body { group: String::new(), ..b } } else { b }).collect();
+    let bodies: Vec<Body> = layered(prj, key).into_iter().map(|b| if b.group == gk { Body { group: String::new(), ..b } } else { b }).collect();
     families::put_bodies(prj, &mut own, bodies);
     own.groups = groups;
     Some(own)
@@ -958,7 +975,7 @@ pub fn conditions_table(prj: &Project, key: &str, look: &str) -> (Vec<String>, V
     let mut columns = vec![tr("Base form").to_string()];
     columns.extend(os.iter().map(|(f, o)| families::name_of(f, &o.name)));
     let groups = families::body_groups(prj, key);
-    let rows = families::bodies_of(prj, key)
+    let rows = layered(prj, key)
         .iter()
         .map(|b| {
             let group_when: Vec<String> = groups.iter().find(|(_, g)| g.key == b.group).map(|(_, g)| g.when.clone()).unwrap_or_default();
@@ -1026,7 +1043,7 @@ fn filter_bar(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), valued
 pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &Row, bool), (chosen_body, chosen_point, op): (&mut Option<usize>, &mut Option<usize>, Option<BodyOp>), mut ex: Option<(&openecraft_parts::bodies::Values, &mut Option<String>)>, edits: &mut Vec<Edit>) {
     let Some(f) = families::get(prj, key) else { return };
     let inherited = f.bodies.is_none();
-    let mut bodies: Vec<Body> = families::bodies_of(prj, key).to_vec();
+    let mut bodies: Vec<Body> = layered(prj, key).to_vec();
     let mut chosen = chosen_body.filter(|i| *i < bodies.len());
     let mut changed = false;
     let mut grouped_by_ribbon: Option<MadeGroup> = None;
@@ -1380,7 +1397,7 @@ fn group_menu(ui: &mut egui::Ui, prj: &Project, key: &str, gk: &str, chosen: Opt
 /// `row`: the row edited (a value: its change of the colour, R38.13).
 pub fn body_settings(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), i: usize, (look, shown): (&str, &[String]), level: crate::app::symbol_editor::Level, edits: &mut Vec<Edit>) {
     let Some(f) = families::get(prj, key) else { return };
-    let mut bodies: Vec<Body> = families::bodies_of(prj, key).to_vec();
+    let mut bodies: Vec<Body> = layered(prj, key).to_vec();
     let Some(b) = bodies.get_mut(i) else { return };
     let values = values_for(prj, key, look, shown);
     let value = match row {
@@ -1407,10 +1424,21 @@ pub fn body_settings(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row),
     }
     let changed = match value {
         Some(v) if !own_body(b, row) => {
-            let mut edited = b.changed_by_value(v);
-            let mut done = change_settings(ui, prj, (key, v), b, &mut edited);
-            if done {
-                b.set_change_by(v, &edited);
+            // S10, B10: what the value changes is set in its layer, read and written as rules.
+            let mut done = false;
+            let ctx = openecraft_core::families::values::layer_context(prj, key, v);
+            let schema = openecraft_core::families::schema::Schema::builtin();
+            if let (Some(ctx), Some(slevel), Some(view)) = (ctx, schema.level(level.key()), schema.view("model")) {
+                let name = condition_text(prj, key, &[v.to_string()]);
+                ui.add(egui::Label::new(RichText::new(tr_fmt!("Taken over: what is changed here, {} changes", name)).weak()).wrap());
+                let e = super::props_ui::Element { prj, key, target: openecraft_core::families::rules::body_target(i), kind: openecraft_core::families::schema::ElementKind::Body, values: &values, zero: families::zero_of(prj, key), ctx };
+                use openecraft_parts::rules as r;
+                let fields = [r::SIZE, r::AT, r::COLOR];
+                super::props_ui::element_rows(ui, &e, (&schema, slevel, view), &fields, edits);
+                if fields.iter().any(|f| e.sets(f)) && ui.button(tr("Reset")).on_hover_text(tr("The body is with this value as it is without it")).clicked() {
+                    b.changes.retain(|c| !(c.when.len() == 1 && c.when[0] == v));
+                    done = true;
+                }
             }
             // Review R41.9: all settings of the body taken over (size, place, repeat, its
             // condition …), for every value; folded, so that what the value changes comes first.
@@ -1492,7 +1520,7 @@ pub fn connection_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize
     if c.per_piece {
         ui.horizontal(|ui| {
             ui.label(tr("Step 3D (mm)")).on_hover_text(tr("How far each further piece of the connection lies; without a step one piece of the device to the right"));
-            let piece = openecraft_parts::bodies::piece_size(&families::bodies_of(prj, key), &openecraft_parts::bodies::Values::from([("count".to_string(), 1.0)]));
+            let piece = openecraft_parts::bodies::piece_size(&layered(prj, key), &openecraft_parts::bodies::Values::from([("count".to_string(), 1.0)]));
             let mut step = c.step.unwrap_or([piece[0], 0.0, 0.0]);
             let mut changed = false;
             for (k, axis) in ["x", "y", "z"].into_iter().enumerate() {
@@ -1862,7 +1890,7 @@ pub fn cut_settings(ui: &mut egui::Ui, prj: &Project, key: &str, b: &mut Body, l
 /// The bodies to tick that body `b` cuts with "only chosen bodies"; whether one changed.
 pub fn chosen_cuts(ui: &mut egui::Ui, prj: &Project, key: &str, b: &mut Body) -> bool {
     let mut changed = false;
-    for other in families::bodies_of(prj, key).iter().filter(|o| o.join == Join::Union && !o.name.is_empty() && o.name != b.name) {
+    for other in layered(prj, key).iter().filter(|o| o.join == Join::Union && !o.name.is_empty() && o.name != b.name) {
         let mut on = b.cut_list.contains(&other.name);
         if ui.checkbox(&mut on, families::translated(&other.name)).changed() {
             b.cut_list.retain(|n| *n != other.name);
@@ -1934,7 +1962,7 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
     if let (Some(slevel), Some(view)) = (schema.level(level.key()), schema.view("model")) {
         use openecraft_core::families::values::{DEPTH, LENGTH, RADIUS};
         use openecraft_parts::rules as r;
-        let e = super::props_ui::Element { prj, key, target: openecraft_core::families::rules::body_target(i), kind: openecraft_core::families::schema::ElementKind::Body, values, zero };
+        let e = super::props_ui::Element { prj, key, target: openecraft_core::families::rules::body_target(i), kind: openecraft_core::families::schema::ElementKind::Body, values, zero, ctx: openecraft_core::families::values::Context::Always };
         super::props_ui::element_rows(ui, &e, (&schema, slevel, view), &[r::COLOR, r::SIZE, RADIUS, LENGTH, r::AXIS, DEPTH, r::AT], edits);
     }
     // What the layers change of colour, place and size, with the menu of the changes in Expert
@@ -1991,7 +2019,7 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
                     if ui.selectable_label(how == *r, *name).on_hover_text(*tip).clicked() && how != *r {
                         // With the other bodies, so that it is put side by side as they are.
                         let mut list = vec![b.clone()];
-                        list.extend(families::bodies_of(prj, key).into_iter().filter(|x| x.id != b.id || b.id.is_empty() && x.name != b.name));
+                        list.extend(layered(prj, key).into_iter().filter(|x| x.id != b.id || b.id.is_empty() && x.name != b.name));
                         apply(&mut list, &BodyOp::Repeat(0, *r), Some(0));
                         *b = list.remove(0);
                         changed = true;
@@ -2068,7 +2096,7 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
 /// value is edited is left out with the value (`!value` added to its condition).
 pub fn deleted(prj: &Project, key: &str, row: &Row, i: usize) -> Option<DeviceFamily> {
     let f = families::get(prj, key)?;
-    let mut list = families::bodies_of(prj, key).to_vec();
+    let mut list = layered(prj, key).to_vec();
     let b = list.get_mut(i)?;
     match row {
         Row::Option(v) if !v.starts_with(lay::COUNT_ABOVE) && !own_body(b, row) => b.when.push(format!("!{v}")),
@@ -2085,7 +2113,7 @@ pub fn deleted(prj: &Project, key: &str, row: &Row, i: usize) -> Option<DeviceFa
 /// condition (a field and the menu "+" of the values), what it changes – colour, place,
 /// size, each switched on by its box – and a button that takes it back; a new change
 /// starts with the condition `prefill` (the value edited). Also made by changing the body
-/// while a value is edited ([`change_settings`]). Rows of the grid of [`settings`].
+/// while a value is edited (its layer, `body_settings`). Rows of the grid of [`settings`].
 fn changes_list(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[String]), b: &mut Body) -> bool {
     let mut changed = false;
     let names = known_names(prj, key);
@@ -2181,52 +2209,6 @@ pub fn change_text(c: &openecraft_parts::bodies::BodyChange) -> String {
     what.join(", ")
 }
 
-/// The settings of body `b` the value `value` edited does not have itself (review R39.9):
-/// its size, place and colour as they are with the value (`edited`), each change made
-/// here a change of the body by the value (R39.5), with a button that takes them back.
-/// Whether something changed.
-pub fn change_settings(ui: &mut egui::Ui, prj: &Project, (key, value): (&str, &str), b: &Body, edited: &mut Body) -> bool {
-    let mut changed = false;
-    let zero = families::zero_of(prj, key);
-    let name = condition_text(prj, key, &[value.to_string()]);
-    ui.add(egui::Label::new(RichText::new(tr_fmt!("Taken over: what is changed here, {} changes", name)).weak()).wrap());
-    egui::Grid::new("symed_body_change").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
-        ui.label(tr("Name"));
-        ui.label(families::translated(&b.name));
-        ui.end_row();
-        ui.label(tr("Size (mm)")).on_hover_text(tr("Width, height, depth; none below zero"));
-        let mut size = edited.size();
-        ui.horizontal(|ui| {
-            if triple(ui, &mut size, true) {
-                edited.set_size(size);
-                changed = true;
-            }
-        });
-        ui.end_row();
-        ui.label(tr("Place (mm)")).on_hover_text(tr("From the zero point of the family (its axes in the view): x to the right, y up, z out of the wall; below zero to the left, down or into the wall"));
-        let mut at: [f32; 3] = std::array::from_fn(|k| edited.at[k] - zero[k]);
-        ui.horizontal(|ui| {
-            if triple(ui, &mut at, false) {
-                edited.at = std::array::from_fn(|k| at[k] + zero[k]);
-                changed = true;
-            }
-        });
-        ui.end_row();
-        ui.label(tr("Colour"));
-        changed |= ui.color_edit_button_srgb(&mut edited.color).changed();
-        ui.end_row();
-        if b.change_by(value).is_some() {
-            ui.label("");
-            if ui.button(tr("Reset")).on_hover_text(tr("The body is with this value as it is without it")).clicked() {
-                *edited = Body { changes: Vec::new(), ..b.clone() };
-                changed = true;
-            }
-            ui.end_row();
-        }
-    });
-    changed
-}
-
 /// A length in mm, one decimal at most.
 fn fmt_mm(v: f32) -> String {
     let r = (v * 10.0).round() / 10.0;
@@ -2292,7 +2274,7 @@ pub enum Shown {
 /// as `how` asks while row `row` is edited (the body `chosen` marked on the drawing area),
 /// moved to the family's zero point; `None` without bodies.
 pub fn model(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, chosen): (&Row, Option<usize>), how: Shown) -> Option<openecraft_parts::Mesh3d> {
-    let bodies = &families::bodies_of(prj, key);
+    let bodies = &layered(prj, key);
     if bodies.is_empty() {
         return None;
     }
@@ -2414,7 +2396,7 @@ pub fn shown_zero(prj: &Project, key: &str, (look, shown): (&str, &[String])) ->
 pub fn picked(prj: &Project, key: &str, (look, shown): (&str, &[String]), (from, dir): ([f32; 3], [f32; 3]), drawn: Option<(&Row, Option<usize>)>, chosen: Option<usize>) -> Option<(usize, [f32; 3])> {
     let zero = shown_zero(prj, key, (look, shown));
     let from = [from[0] + zero[0], from[1] + zero[1], from[2] + zero[2]];
-    let all = &families::bodies_of(prj, key);
+    let all = &layered(prj, key);
     let (list, _) = match drawn {
         Some(d) => drawn_bodies(all, d, true),
         None => drawn_bodies(all, (&Row::Base, None), false),
@@ -2429,7 +2411,7 @@ pub fn picked(prj: &Project, key: &str, (look, shown): (&str, &[String]), (from,
 /// bodies drawn only (`drawn`, as [`picked`]).
 pub fn snaps(prj: &Project, key: &str, (look, shown): (&str, &[String]), drawn: Option<(&Row, Option<usize>)>) -> Vec<([f32; 3], usize)> {
     let zero = shown_zero(prj, key, (look, shown));
-    let bodies = &families::bodies_of(prj, key);
+    let bodies = &layered(prj, key);
     let kept: Vec<usize> = match drawn {
         Some(d) => drawn_bodies(bodies, d, true).0.into_iter().map(|(i, _)| i).collect(),
         None => (0..bodies.len()).collect(),
@@ -2453,7 +2435,7 @@ pub fn anchor(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, 
 /// The box around body `i` (one piece of it) in the coordinates of the view (from the zero
 /// point): where a drag on the body takes it (concept v2 F8).
 pub fn chosen_box(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, i): (&Row, usize)) -> Option<([f32; 3], [f32; 3])> {
-    let all = families::bodies_of(prj, key);
+    let all = layered(prj, key);
     let b = all.get(i)?;
     let b = match row {
         Row::Option(v) if !v.starts_with(lay::COUNT_ABOVE) && !own_body(b, row) => b.changed_by_value(v),

@@ -322,11 +322,14 @@ fn what_a_value_changes_of_a_body_taken_over_is_shown_and_listed() {
             _ => None,
         }).collect()
     };
+    // S10, B10: in the layer of the value the window shows the rows of the value's context.
+    let mut edits = Vec::new();
+    let row = Row::Option("ip55".into());
     let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
-        changed |= change_settings(ui, &prj, ("socket.schuko", "ip55"), &b, &mut edited);
+        body_settings(ui, &prj, ("socket.schuko", &row), 0, ("1", &[]), crate::app::symbol_editor::Level::Advanced, &mut edits);
     });
     out.textures_delta.clear();
-    assert!(!changed && b.changes.is_empty(), "nothing changes by looking");
+    assert!(edits.is_empty(), "nothing changes by looking");
     assert!(texts(&out).iter().any(|t| t.starts_with("Taken over")), "{:?}", texts(&out));
     edited.color = [9, 9, 9];
     edited.set_size([2.0; 3]);
@@ -434,7 +437,8 @@ fn the_key_delete_removes_the_body_chosen_or_leaves_it_out_with_the_value() {
     let own = deleted(&prj, k, &Row::Option("usb".into()), 0).unwrap();
     let list = seen(&own);
     assert_eq!(list.len(), n);
-    assert!(list[0].when.contains(&"!usb".to_string()), "{:?}", list[0].when);
+    let view = openecraft_core::families::rules::body_view(&prj, k, &list[0]);
+    assert!(view.when.contains(&"!usb".to_string()), "{:?}", list[0]);
     assert!(deleted(&prj, k, &Row::Base, n).is_none());
 }
 
@@ -689,7 +693,9 @@ fn delete_in_the_menu_while_a_value_is_edited_hides_a_body_taken_over_with_it() 
     let Some(Edit::Family(own)) = edits.first() else { panic!("no edit: {}", edits.len()) };
     let list = own.bodies.clone().unwrap_or_default();
     assert_eq!(list.len(), 1, "kept in the base form");
-    assert_eq!(list[0].when, vec!["!ip55".to_string()]);
+    // S10: stored as rules, shown as the layer.
+    assert!(list[0].when.is_empty());
+    assert_eq!(openecraft_core::families::rules::body_view(&prj, k, &list[0]).when, vec!["!ip55".to_string()]);
     assert!(ctx.data(|d| d.get_temp::<crate::app::symbol_editor::family::Toast>(egui::Id::unique("symed_toast"))).is_some());
 }
 

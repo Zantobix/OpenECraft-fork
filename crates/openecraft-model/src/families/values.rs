@@ -367,6 +367,31 @@ pub fn set(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str, c
     fr::put(prj, key, t, list)
 }
 
+/// The value context `ctx` gives property `field` of target `t` of family `key` itself: always
+/// the base value, in a layer or under a condition the value of the rule with that condition
+/// (`None` where it has none).
+pub fn in_context(prj: &Project, key: &str, t: &Target, field: &str, ctx: &Context) -> Option<String> {
+    let when = ctx.condition(prj, key);
+    if when.is_empty() {
+        return base(prj, key, t, field).or_else(|| rules_of(prj, key, t).into_iter().find(|x| x.field == field && x.when.trim().is_empty()).map(|x| x.value));
+    }
+    rules_of(prj, key, t).into_iter().find(|x| x.field == field && same(&x.when, &when)).map(|x| x.value)
+}
+
+/// The context of the layer of `term` (B3.5, B21.5): a key of a value of a choice, the key of
+/// a yes / no parameter (yes) or `!key` (no); `None` for anything else (a number of pieces).
+pub fn layer_context(prj: &Project, key: &str, term: &str) -> Option<Context> {
+    let list = params::of_family(prj, key);
+    let (no, k) = term.strip_prefix('!').map_or((false, term), |k| (true, k));
+    if let Some(p) = list.get(k).filter(|p| p.kind == Kind::YesNo) {
+        return Some(Context::Layer { param: p.key.clone(), value: if no { params::NO } else { params::YES }.to_string() });
+    }
+    if no {
+        return None;
+    }
+    list.list.iter().find(|p| matches!(p.kind, Kind::Choice { .. }) && p.values.iter().any(|v| v.key == k)).map(|p| Context::Layer { param: p.key.clone(), value: k.to_string() })
+}
+
 /// Takes back what context `ctx` sets on property `field` of target `t` of family `key`: the
 /// rule with its condition; always, the rule without condition.
 pub fn reset(prj: &mut Project, key: &str, t: &Target, field: &str, ctx: &Context) -> Result<(), String> {

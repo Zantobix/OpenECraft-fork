@@ -94,7 +94,7 @@ fn the_window_of_a_body_reads_and_writes_through_the_values() {
     families::set_bodies(&mut prj, "t", vec![b]).unwrap();
     let values = Values::new();
     let zero = [4.0, 5.0, 0.0];
-    let e = Element { prj: &prj, key: "t", target: Target::Body(0), kind: ElementKind::Body, values: &values, zero };
+    let e = Element { prj: &prj, key: "t", target: Target::Body(0), kind: ElementKind::Body, values: &values, zero, ctx: openecraft_core::families::values::Context::Always };
     assert_eq!(e.shown(r::AT), "6; 15; 0", "from the zero point");
     assert_eq!(e.shown(values::RADIUS), "5");
     assert_eq!(origin_note(&values::origin(&prj, "t", &Target::Body(0), values::RADIUS, &values)), None, "the family's own value has no note");
@@ -108,4 +108,32 @@ fn the_window_of_a_body_reads_and_writes_through_the_values() {
     assert!(matches!(b.shape, Shape::Cylinder { r, .. } if r == 7.5));
     // A value taken over from a base family says so.
     assert_eq!(origin_note(&Origin::Inherited("Base".into())).as_deref(), Some(tr_fmt!("Taken over from {}", "Base").as_str()));
+}
+
+#[test]
+fn in_the_layer_of_a_value_the_window_writes_a_rule_and_the_base_stays() {
+    // S10, B10 for Advanced: a body taken over while a value is edited is changed in the
+    // layer of the value (a rule with its condition), not in its base value.
+    use openecraft_core::families::{self, drawings::{add_named_parameter, NamedParameter, ParameterKind}, values as fv};
+    use openecraft_core::model::families::DeviceFamily;
+    use openecraft_parts::bodies::{Body, Shape};
+    use openecraft_parts::rules as r;
+    let mut prj = Project::default();
+    families::define(&mut prj, DeviceFamily { key: "t".into(), name: "T".into(), ..Default::default() }).unwrap();
+    let keys = add_named_parameter(&mut prj, "t", &NamedParameter { kind: Some(ParameterKind::AtMost), name: "IP".into(), values: vec!["IP44".into(), "IP55".into()], ..Default::default() }).unwrap();
+    families::set_bodies(&mut prj, "t", vec![Body::new(Shape::Box { size: [10.0, 10.0, 10.0] })]).unwrap();
+    let values = Values::new();
+    let ctx = fv::layer_context(&prj, "t", &keys[0]).unwrap();
+    let e = Element { prj: &prj, key: "t", target: Target::Body(0), kind: ElementKind::Body, values: &values, zero: [0.0; 3], ctx };
+    assert!(!e.sets(r::SIZE));
+    let edit = e.change(r::SIZE, "20; 10; 10".into());
+    let mut se = crate::app::symbol_editor::SymbolEditor::default();
+    super::super::apply_family(&mut prj, &mut se, "t", edit).unwrap();
+    let b = &families::bodies_of(&prj, "t")[0];
+    assert_eq!(b.size(), [10.0, 10.0, 10.0], "the base stays");
+    assert!(b.when.is_empty() && b.changes.is_empty() && b.rules.iter().any(|x| x.field == r::SIZE && x.value == "20; 10; 10"), "{b:?}");
+    let ctx = fv::layer_context(&prj, "t", &keys[0]).unwrap();
+    let e = Element { prj: &prj, key: "t", target: Target::Body(0), kind: ElementKind::Body, values: &values, zero: [0.0; 3], ctx };
+    assert!(e.sets(r::SIZE) && !e.sets(r::COLOR));
+    assert_eq!(e.shown(r::SIZE), "20; 10; 10");
 }

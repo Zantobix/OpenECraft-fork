@@ -146,3 +146,21 @@ fn every_property_a_body_shows_is_read_and_written_the_one_way() {
     assert!(set(&mut prj, "t", &Target::Body(0), NAME, "x", &Context::When("USB".into())).is_err(), "a name has no rules");
     assert!(prj == before);
 }
+
+#[test]
+fn a_value_is_set_and_read_in_the_layer_of_a_value() {
+    // S10, B10 for Advanced: the layer of a value is a context; what is set there is a rule
+    // with its condition, read back in that context and shown as the change by the value.
+    let (mut prj, keys) = family();
+    let ctx = layer_context(&prj, "t", &keys[1]).expect("a value of a choice is a layer");
+    let usb = params::of_family(&prj, "t").list.iter().find(|p| p.kind == Kind::YesNo).unwrap().key.clone();
+    assert!(matches!(layer_context(&prj, "t", &format!("!{usb}")), Some(Context::Layer { value, .. }) if value == params::NO));
+    assert_eq!(layer_context(&prj, "t", "nothing"), None);
+    let t = fr::body_target(0);
+    assert_eq!(in_context(&prj, "t", &t, r::COLOR, &ctx), None);
+    set(&mut prj, "t", &t, r::COLOR, "#ff0000", &ctx).unwrap();
+    assert_eq!(in_context(&prj, "t", &t, r::COLOR, &ctx).as_deref(), Some("#ff0000"));
+    assert_eq!(in_context(&prj, "t", &t, r::COLOR, &Context::Always), base(&prj, "t", &t, r::COLOR));
+    let view = fr::body_view(&prj, "t", &super::super::bodies_of(&prj, "t")[0]);
+    assert_eq!(view.change_by(&keys[1]).and_then(|c| c.color), Some([255, 0, 0]));
+}

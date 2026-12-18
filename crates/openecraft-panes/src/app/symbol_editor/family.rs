@@ -385,7 +385,7 @@ pub fn side_by_side(bodies: &[openecraft_parts::bodies::Body]) -> bool {
 /// nothing is repeated per piece, else whether every body repeated per piece and every
 /// element of a drawing repeated by the number lies one piece further right.
 pub fn pieces_side_by_side(prj: &Project, k: &str) -> Option<bool> {
-    let list = families::bodies_of(prj, k);
+    let list = bodies::layered(prj, k);
     let drawn: Vec<&UserSymbol> = [Drawing::Schematic, Drawing::Plan].into_iter().filter_map(|w| drawings::stored(prj, &drawings::drawing_of(prj, k, w))).collect();
     let repeated_2d = |u: &UserSymbol| u.layers.iter().filter(|l| lay::repeat_of(l).0 != lay::Repeat::Once).map(|l| lay::repeat_of(l).1).collect::<Vec<_>>();
     let in_2d = drawn.iter().any(|u| !repeated_2d(u).is_empty());
@@ -1003,7 +1003,7 @@ pub fn layer_counts(prj: &Project, doc: &Doc, u: Option<&UserSymbol>, key: &str)
     let mut changes = 0;
     if let Doc::Family(k) = doc {
         let has = |when: &[String]| when.iter().any(|t| t.split('|').any(|x| x == key));
-        for b in families::bodies_of(prj, k) {
+        for b in bodies::layered(prj, k) {
             if key.is_empty() {
                 elements += usize::from(b.when.is_empty());
             } else {
@@ -1034,7 +1034,7 @@ pub fn without_effect(prj: &Project, doc: &Doc, u: Option<&UserSymbol>, key: &st
     }
     let names = |when: &[String]| when.iter().any(|t| t.split('|').any(|x| x.trim_start_matches('!') == key));
     let bodies = match doc {
-        Doc::Family(k) => families::bodies_of(prj, k).iter().any(|b| names(&b.when) || b.changes.iter().any(|c| names(&c.when))),
+        Doc::Family(k) => bodies::layered(prj, k).iter().any(|b| names(&b.when) || b.changes.iter().any(|c| names(&c.when))),
         _ => false,
     };
     let hides = u.is_some_and(|u| u.layers.iter().any(|l| l.key == key && !l.hides.is_empty()));
@@ -1179,11 +1179,11 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                     rules_of_level(ui, prj, k, se.level, &openecraft_core::families::rules::Target::Connection(i), &values, edits);
                 }
             }
-            (Doc::Family(k), View::Model, Some(i)) if i < families::bodies_of(prj, k).len() => {
+            (Doc::Family(k), View::Model, Some(i)) if i < bodies::layered(prj, k).len() => {
                 if se.level == crate::app::symbol_editor::Level::Expert {
                     // Review R49 (Mock R48-2): the settings with their rules under them.
                     let t = openecraft_core::families::rules::Target::Body(i);
-                    let b = families::bodies_of(prj, k)[i].clone();
+                    let b = bodies::layered(prj, k)[i].clone();
                     let values = rule_values(prj, k, se, look, shown);
                     let group = families::body_groups(prj, k).into_iter().find(|(_, g)| g.key == b.group).map(|(_, g)| families::translated(&g.name));
                     let what = match group {
@@ -1636,7 +1636,7 @@ pub fn needed_level(prj: &Project, doc: &Doc) -> crate::app::symbol_editor::Leve
         },
         Doc::Family(k) => {
             let constants: Vec<String> = families::lineage(prj, k).iter().flat_map(|f| families::params::own(f).constants().into_keys()).collect();
-            let bodies = &families::bodies_of(prj, k);
+            let bodies = &bodies::layered(prj, k);
             let drawings: Vec<UserSymbol> = [View::Plan, View::Schematic].into_iter().filter_map(|v| drawing(prj, doc, v).map(|(u, _)| u)).collect();
             let f = families::get(prj, k);
             let expert = !families::body_groups(prj, k).is_empty()
@@ -2316,7 +2316,7 @@ pub fn set_condition(u: &mut UserSymbol, from: Option<usize>, k: usize, to: Cond
 /// With `row`: marked as a card of that row shows it (R38.17).
 pub fn family_mesh(prj: &Project, doc: &Doc, (variant, options): (&str, &[String]), row: Option<&Row>) -> Option<openecraft_parts::Mesh3d> {
     let Doc::Family(k) = doc else { return None };
-    let bodies = &families::bodies_of(prj, k);
+    let bodies = &bodies::layered(prj, k);
     if bodies.is_empty() {
         return None;
     }
@@ -3589,7 +3589,7 @@ fn constants_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFa
         ui.strong(tr("Used in"));
         ui.end_row();
         let used = |ui: &mut egui::Ui, name: &str| {
-            let list = used_in(&families::bodies_of(prj, k), name);
+            let list = used_in(&bodies::layered(prj, k), name);
             let r = if list.is_empty() { ui.weak("–") } else { ui.label(list.len().to_string()) };
             r.on_hover_text(if list.is_empty() { tr("No body uses it yet").to_string() } else { list.join(", ") });
         };
@@ -4440,14 +4440,13 @@ pub fn apply(prj: &mut Project, se: &mut SymbolEditor, e: Edit) -> Result<(), St
         (Doc::Family(k), Edit::Level(l)) => {
             if families::get(prj, k).is_some_and(|f| !f.builtin) {
                 drawings::own(prj, k)?.level = l.key().into();
-                // Reviews R48 B, R50.2: up to Expert the layers become rules, without a
-                // question; down they stay rules, seen read only.
+                // S10: the bodies are stored with rules at every level (Advanced shows them
+                // as layers); connections, zero point and drawings are still changed over.
                 if se.level < crate::app::symbol_editor::Level::Expert && l == crate::app::symbol_editor::Level::Expert {
-                    openecraft_core::families::rules::convert_layers(prj, k)?;
+                    openecraft_core::families::rules::convert_others(prj, k)?;
                 }
-                // Review R51.17–R51.19: down the rules of one value are layers again.
                 if se.level == crate::app::symbol_editor::Level::Expert && l < crate::app::symbol_editor::Level::Expert {
-                    openecraft_core::families::rules::rules_to_layers(prj, k)?;
+                    openecraft_core::families::rules::others_to_layers(prj, k)?;
                 }
             }
             se.level = l;
@@ -4724,12 +4723,12 @@ fn apply_family_edit(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit)
         }
         Edit::RepeatLayer(which, key, on) => repeat_layer(prj, k, which, &key, on)?,
         Edit::CountStep3d(step) => {
-            let mut list = families::bodies_of(prj, k);
+            let mut list = bodies::layered(prj, k);
             list.iter_mut().filter(|b| b.stepped()).for_each(|b| b.step = step);
             families::set_bodies(prj, k, list)?;
         }
         Edit::SideBySide(on) => {
-            let mut list = families::bodies_of(prj, k);
+            let mut list = bodies::layered(prj, k);
             set_side_by_side(&mut list, on);
             families::set_bodies(prj, k, list)?;
             // The drawings too (review R46.11); switched off, their steps stay as they are.

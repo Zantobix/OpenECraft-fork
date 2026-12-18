@@ -132,7 +132,8 @@ pub fn origin_note(o: &Origin) -> Option<String> {
 }
 
 /// An element of a family as the window edits it (B10 step 2): the target of its rules, its
-/// kind, the values of the parameters shown and the zero point positions are shown from.
+/// kind, the values of the parameters shown, the zero point positions are shown from and the
+/// context an edit goes to (B3.4: always, the layer of a value, a rule).
 pub struct Element<'a> {
     pub prj: &'a Project,
     pub key: &'a str,
@@ -140,6 +141,7 @@ pub struct Element<'a> {
     pub kind: ElementKind,
     pub values: &'a Values,
     pub zero: [f32; 3],
+    pub ctx: values::Context,
 }
 
 impl Element<'_> {
@@ -148,9 +150,10 @@ impl Element<'_> {
         field == openecraft_parts::rules::AT && self.target.placed_from_zero()
     }
 
-    /// The base value of property `field` as the window shows it (a position from the zero point).
+    /// The value of property `field` in the context as the window shows it (a position from
+    /// the zero point): what the context sets, else the value with the values shown.
     pub fn shown(&self, field: &str) -> String {
-        let v = values::base(self.prj, self.key, &self.target, field).unwrap_or_default();
+        let v = values::in_context(self.prj, self.key, &self.target, field, &self.ctx).or_else(|| values::get(self.prj, self.key, &self.target, field, self.values)).unwrap_or_default();
         if !self.shown_from_zero(field) {
             return v;
         }
@@ -159,7 +162,12 @@ impl Element<'_> {
         vector_text(&at)
     }
 
-    /// The edit that stores `value` typed in the window as the base value of property `field`.
+    /// Whether the context sets property `field` itself (outside always: a rule of its own).
+    pub fn sets(&self, field: &str) -> bool {
+        self.ctx == values::Context::Always || values::in_context(self.prj, self.key, &self.target, field, &self.ctx).is_some()
+    }
+
+    /// The edit that stores `value` typed in the window for property `field` in the context.
     pub fn change(&self, field: &str, value: String) -> super::Edit {
         let value = if self.shown_from_zero(field) {
             let mut at = vector_of(&value, 3);
@@ -168,16 +176,21 @@ impl Element<'_> {
         } else {
             value
         };
-        super::Edit::Property(self.target.clone(), field.to_string(), value, values::Context::Always)
+        super::Edit::Property(self.target.clone(), field.to_string(), value, self.ctx.clone())
     }
 }
 
-/// The rows of `keys` (every one shown when empty) of element `e` at `level` in `view`: the base
-/// values, for every value of the parameters (context Always), each with the origin of the value
-/// the preview shows beside it; a change goes to `edits`.
+/// The rows of `keys` (every one shown when empty) of element `e` at `level` in `view`: the
+/// values in the context of the element (always: the base values), each with the origin of the
+/// value the preview shows beside it (in a layer: whether the layer changes it); a change goes
+/// to `edits`.
 pub fn element_rows(ui: &mut egui::Ui, e: &Element, (schema, level, view): (&Schema, &Level, &View), keys: &[&str], edits: &mut Vec<super::Edit>) {
     let get = |k: &str| e.shown(k);
-    let note = |k: &str| origin_note(&values::origin(e.prj, e.key, &e.target, k, e.values));
+    let note = |k: &str| match &e.ctx {
+        values::Context::Always => origin_note(&values::origin(e.prj, e.key, &e.target, k, e.values)),
+        _ if e.sets(k) => Some(tr("Changed by this value").to_string()),
+        _ => Some(tr("As without this value").to_string()),
+    };
     for (k, v) in rows(ui, (schema, e.kind, level, view), keys, &get, &note) {
         edits.push(e.change(k, v));
     }

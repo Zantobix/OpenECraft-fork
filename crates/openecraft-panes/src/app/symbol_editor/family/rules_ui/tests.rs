@@ -21,10 +21,15 @@ fn rules_are_set_and_layers_made_rules_by_edits() {
     let k = families::new_from(&mut prj, "socket.schuko", false).unwrap();
     se.doc = Doc::Family(k.clone());
     let t = Target::Body(0);
-    apply(&mut prj, &mut se, Edit::Rule(t.clone(), None, Some(Rule::new(pr::COLOR, "", "#ff0000")))).unwrap();
-    assert_eq!(fr::of(&prj, &k, &t).len(), 1);
-    assert!(apply(&mut prj, &mut se, Edit::Rule(t.clone(), Some(0), Some(Rule::new(pr::COLOR, "(", "#ff0000")))).is_err());
-    apply(&mut prj, &mut se, Edit::Rule(t.clone(), Some(0), None)).unwrap();
-    assert!(fr::of(&prj, &k, &t).is_empty());
+    let red = Rule::new(pr::COLOR, "", "#ff0000");
+    apply(&mut prj, &mut se, Edit::Rule(t.clone(), None, Some(red.clone()))).unwrap();
+    // S10: the body changed is stored with rules, also its condition and changes by a value.
+    let list = fr::of(&prj, &k, &t);
+    let i = list.iter().position(|r| *r == red).expect("the rule is there");
+    assert!(families::bodies_of(&prj, &k)[0].when.is_empty() && families::bodies_of(&prj, &k)[0].changes.is_empty());
+    assert!(apply(&mut prj, &mut se, Edit::Rule(t.clone(), Some(i), Some(Rule::new(pr::COLOR, "(", "#ff0000")))).is_err());
+    apply(&mut prj, &mut se, Edit::Rule(t.clone(), Some(i), None)).unwrap();
+    assert_eq!(fr::of(&prj, &k, &t).len(), list.len() - 1);
+    assert!(!fr::of(&prj, &k, &t).contains(&red));
     apply(&mut prj, &mut se, Edit::LayersToRules).unwrap();
 }
