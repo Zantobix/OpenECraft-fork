@@ -33,6 +33,11 @@ pub fn body_target(i: usize) -> Target {
     Target::Body(i)
 }
 
+/// The target of connection `i`.
+pub fn connection_target(i: usize) -> Target {
+    Target::Connection(i)
+}
+
 impl Target {
     /// Whether a position of this target is shown from the zero point (all but the zero point).
     pub fn placed_from_zero(&self) -> bool {
@@ -370,166 +375,297 @@ pub fn from_layers(prj: &Project, key: &str) -> Vec<(Target, Rule)> {
     out
 }
 
-/// The conditions and changes of the bodies and connections of family `key` made rules
-/// (review R48 B: switched from Advanced to Expert the layers become rules): the condition of
-/// a body or connection as rules on `visible` (hidden by default, shown when it holds), each
-/// change of a body by a value as rules on its colour, place and size; a body in a group keeps
-/// its condition (the group's holds with it). Gives how many rules were made.
+/// The conditions and changes by a value of family `key` made rules (review R48 B, the
+/// stored form, S10): of its bodies, connections and zero point ([`family_to_rules`]) and the
+/// layers of its drawings. Gives how many rules were made.
 pub fn convert_layers(prj: &mut Project, key: &str) -> Result<usize, String> {
     let mut made = 0;
+    // Inherited bodies too (they become the family's own).
     let mut list = bodies_of(prj, key);
     for b in list.iter_mut() {
-        made += body_to_rules(prj, key, b);
+        made += b.to_rules(prj, key);
     }
     if made > 0 {
         super::set_bodies(prj, key, list)?;
     }
-    made += convert_others(prj, key)?;
+    drawings::own(prj, key)?;
+    if let Some(i) = prj.property_db.families.iter().position(|f| f.key == key) {
+        made += family_to_rules(prj, i);
+    }
+    made += drawings_to_rules(prj, key)?;
     Ok(made)
 }
 
-/// The condition and the changes by a value of body `b` of family `key` made rules (the
-/// stored form, S10): its condition as rules on `visible` (hidden by default, shown when it
-/// holds; a body in a group keeps its condition), each change by a value as rules on its
-/// colour, place and size; a condition that cannot be read stays. Gives how many rules were
-/// made.
-pub fn body_to_rules(prj: &Project, key: &str, b: &mut openecraft_parts::bodies::Body) -> usize {
-    let readable = |w: &str| openecraft_parts::expr::parse(w).is_ok();
+/// The own bodies, connections and zero point of family `i` of `prj` with their conditions
+/// and changes by a value made rules ([`Layered::to_rules`]; S10: the stored form, done once
+/// when a project or library is opened). Gives how many rules were made.
+pub fn family_to_rules(prj: &mut Project, i: usize) -> usize {
+    let Some(f) = prj.property_db.families.get(i) else { return 0 };
+    let key = f.key.clone();
+    let mut f = f.clone();
     let mut made = 0;
-    let w = layer_condition(prj, key, &b.when);
-    if !b.when.is_empty() && b.group.is_empty() && readable(&w) {
-        b.rules.insert(0, Rule::new(rules::VISIBLE, "", "nein"));
-        b.rules.insert(1, Rule::new(rules::VISIBLE, &w, "ja"));
-        b.when.clear();
-        made += 2;
+    for b in f.bodies.iter_mut().flatten().chain(f.body_overrides.iter_mut()) {
+        made += b.to_rules(prj, &key);
     }
-    let (kept, moved): (Vec<_>, Vec<_>) = std::mem::take(&mut b.changes).into_iter().partition(|c| !readable(&layer_condition(prj, key, &c.when)));
-    b.changes = kept;
-    for c in moved {
-        let w = layer_condition(prj, key, &c.when);
-        if let Some(col) = c.color {
-            b.rules.push(Rule::new(rules::COLOR, &w, &rules::color_text(col)));
-            made += 1;
+    for c in f.connections.iter_mut() {
+        made += c.to_rules(prj, &key);
+    }
+    if !f.zero_at.is_empty() {
+        // The rules of the nearest base family with some hold until it has its own: taken
+        // over first, so that its own do not hide them.
+        let rules = if f.zero_rules.is_empty() { of(prj, &key, &Target::Zero) } else { f.zero_rules.clone() };
+        let mut zero = ZeroPoint { places: std::mem::take(&mut f.zero_at), rules };
+        let n = zero.to_rules(prj, &key);
+        f.zero_at = zero.places;
+        if n > 0 {
+            f.zero_rules = zero.rules;
+            made += n;
         }
-        if let Some(at) = c.at {
-            b.rules.push(Rule::new(rules::AT, &w, &format!("{}; {}; {}", at[0], at[1], at[2])));
-            made += 1;
-        }
-        if let Some(s) = c.size {
-            b.rules.push(Rule::new(rules::SIZE, &w, &format!("{}; {}; {}", s[0], s[1], s[2])));
-            made += 1;
-        }
+    }
+    if made > 0 {
+        prj.property_db.families[i] = f;
     }
     made
 }
 
-/// Body `b` of family `key` as Advanced shows it (B3.5: the layer is a view of the rules):
-/// rules on `visible` that show it with one condition of values as its condition, rules on
-/// its colour, place and size with such a condition as its changes by the value; the other
-/// rules stay rules. Nothing is stored; [`body_stored`] writes a view back.
-pub fn body_view(prj: &Project, key: &str, b: &openecraft_parts::bodies::Body) -> openecraft_parts::bodies::Body {
-    let mut b = b.clone();
-    body_to_layers(prj, key, &mut b);
-    b
+/// What of a family has conditions and changes by a value that Advanced shows as layers
+/// (B3.5, S10): a body, a connection, the zero point. The rules are the one stored form; a
+/// layer is a view of the rules with one condition of values. One mechanism for all of them:
+/// [`view`] shows it, [`stored`] writes a view back.
+pub trait Layered: Clone + PartialEq {
+    /// Its conditions and changes by a value made rules (a condition that cannot be read
+    /// stays); how many rules were made.
+    fn to_rules(&mut self, prj: &Project, key: &str) -> usize;
+    /// Its rules with one condition of values made its conditions and changes again; how
+    /// many rules.
+    fn to_layers(&mut self, prj: &Project, key: &str) -> usize;
 }
 
-/// The bodies of family `key` as Advanced shows them ([`body_view`]); the commands change
-/// them so and `set_bodies` stores them with rules again.
-pub fn bodies_view(prj: &Project, key: &str) -> Vec<openecraft_parts::bodies::Body> {
-    bodies_of(prj, key).iter().map(|b| body_view(prj, key, b)).collect()
+/// `x` as Advanced shows it ([`Layered::to_layers`]); nothing is stored.
+pub fn view<T: Layered>(prj: &Project, key: &str, x: &T) -> T {
+    let mut x = x.clone();
+    x.to_layers(prj, key);
+    x
 }
 
-/// What is stored for body `view` (as [`body_view`] shows it) whose stored form was
-/// `stored`: `stored` itself while the view is not changed (nothing moves between the
-/// rules), else the view with its condition and changes made rules ([`body_to_rules`]).
-pub fn body_stored(prj: &Project, key: &str, view: &openecraft_parts::bodies::Body, stored: Option<&openecraft_parts::bodies::Body>) -> openecraft_parts::bodies::Body {
-    if let Some(s) = stored.filter(|s| *s == view || body_view(prj, key, s) == *view) {
+/// [`view`] of each of `list`.
+pub fn views<T: Layered>(prj: &Project, key: &str, list: &[T]) -> Vec<T> {
+    list.iter().map(|x| view(prj, key, x)).collect()
+}
+
+/// What is stored for `view` (as [`view`] shows it) whose stored form was `stored`: `stored`
+/// itself while the view is not changed (nothing moves between the rules, inheritance and
+/// overrides do not grow), else the view with its conditions and changes made rules.
+pub fn stored<T: Layered>(prj: &Project, key: &str, view_of: &T, stored: Option<&T>) -> T {
+    if let Some(s) = stored.filter(|s| *s == view_of || view(prj, key, *s) == *view_of) {
         return s.clone();
     }
-    let mut b = view.clone();
-    body_to_rules(prj, key, &mut b);
-    b
+    let mut x = view_of.clone();
+    x.to_rules(prj, key);
+    x
 }
 
-/// The rules of body `b` with one condition of values made its condition and changes (see
-/// [`body_view`]); how many rules.
-fn body_to_layers(prj: &Project, key: &str, b: &mut openecraft_parts::bodies::Body) -> usize {
-    let mut made = 0;
-    if b.group.is_empty() && b.when.is_empty() {
-        if let Some((k, idx)) = visible_layer(prj, key, &b.rules) {
-            b.when = k;
-            b.rules = b.rules.iter().enumerate().filter(|(i, _)| !idx.contains(i)).map(|(_, r)| r.clone()).collect();
-            made += 2;
-        }
+/// The bodies of family `key` as Advanced shows them ([`view`]); the commands change them so
+/// and `set_bodies` stores them with rules again.
+pub fn bodies_view(prj: &Project, key: &str) -> Vec<openecraft_parts::bodies::Body> {
+    views(prj, key, &bodies_of(prj, key))
+}
+
+/// The connections of family `key` as Advanced shows them ([`view`]).
+pub fn connections_view(prj: &Project, key: &str) -> Vec<crate::model::families::Connection> {
+    views(prj, key, &connections_of(prj, key))
+}
+
+/// Whether the older form of setting `field` can be made rules beside `list`: the older form
+/// is the base the rules on the setting override, so it moves only where there are none yet
+/// (else the most exact rule would win over a rule that overrode it before).
+fn free(list: &[Rule], field: &str) -> bool {
+    !list.iter().any(|r| r.field == field)
+}
+
+/// A condition `when` made rules on `visible` at the front of `list` (hidden by default,
+/// shown when it holds); stays where it cannot be read or rules on `visible` override it.
+/// How many rules.
+fn condition_to_rules(prj: &Project, key: &str, when: &mut Vec<String>, list: &mut Vec<Rule>) -> usize {
+    let w = layer_condition(prj, key, when);
+    if when.is_empty() || openecraft_parts::expr::parse(&w).is_err() || !free(list, rules::VISIBLE) {
+        return 0;
     }
-    let mut keep = Vec::new();
-    for r in std::mem::take(&mut b.rules) {
-        let k = (!r.when.trim().is_empty()).then(|| layer_terms(prj, key, &r.when)).flatten();
-        let field = r.field.as_str();
-        let ok = match (&k, field) {
-            (Some(_), rules::COLOR) => rules::color(&r.value).is_some(),
-            (Some(_), rules::AT | rules::SIZE) => three(&r.value).is_some(),
-            _ => false,
-        };
-        if !ok {
-            keep.push(r);
+    list.insert(0, Rule::new(rules::VISIBLE, "", "nein"));
+    list.insert(1, Rule::new(rules::VISIBLE, &w, "ja"));
+    when.clear();
+    2
+}
+
+/// The rules on `visible` of `list` that show it with one condition of values made condition
+/// `when` (empty before) again. How many rules.
+fn rules_to_condition(prj: &Project, key: &str, when: &mut Vec<String>, list: &mut Vec<Rule>) -> usize {
+    if !when.is_empty() {
+        return 0;
+    }
+    let Some((k, idx)) = visible_layer(prj, key, list) else { return 0 };
+    *when = k;
+    *list = list.iter().enumerate().filter(|(i, _)| !idx.contains(i)).map(|(_, r)| r.clone()).collect();
+    2
+}
+
+/// Places with a condition of values (`moved` of a connection, `zero_at` of the zero point)
+/// made rules on `at` at the end of `list`; those that cannot be read are given back, all of
+/// them where rules on `at` override them.
+fn points_to_rules<P>(prj: &Project, key: &str, points: Vec<P>, of: impl Fn(&P) -> (&[String], [f32; 3]), list: &mut Vec<Rule>) -> (Vec<P>, usize) {
+    if !free(list, rules::AT) {
+        return (points, 0);
+    }
+    let mut kept = Vec::new();
+    let mut made = 0;
+    for p in points {
+        let (when, at) = of(&p);
+        let w = layer_condition(prj, key, when);
+        if openecraft_parts::expr::parse(&w).is_err() {
+            kept.push(p);
             continue;
         }
-        let k = k.unwrap_or_default();
-        let i = match b.changes.iter().position(|c| c.when == k) {
-            Some(i) => i,
-            None => {
-                b.changes.push(openecraft_parts::bodies::BodyChange { when: k.clone(), ..Default::default() });
-                b.changes.len() - 1
-            }
-        };
-        let c = &mut b.changes[i];
-        match field {
-            rules::COLOR => c.color = rules::color(&r.value),
-            rules::AT => c.at = three(&r.value),
-            _ => c.size = three(&r.value),
-        }
+        list.push(Rule::new(rules::AT, &w, &format!("{}; {}; {}", at[0], at[1], at[2])));
         made += 1;
     }
-    b.rules = keep;
-    made
+    (kept, made)
 }
 
-/// [`convert_layers`] of what is not a body: connections, the zero point, the drawings (still
-/// done when the level goes up to Expert, until they are views of their rules like the bodies;
-/// S10).
-pub fn convert_others(prj: &mut Project, key: &str) -> Result<usize, String> {
-    let readable = |w: &str| openecraft_parts::expr::parse(w).is_ok();
-    let mut made = 0;
-    let conditions: Vec<(usize, String)> = connections_of(prj, key).iter().enumerate().filter(|(_, c)| !c.when.is_empty()).map(|(i, c)| (i, layer_condition(prj, key, &c.when))).filter(|(_, w)| readable(w)).collect();
-    if !conditions.is_empty() {
-        let own = super::own_connections(prj, key)?;
-        for (i, w) in conditions {
-            if let Some(c) = own.get_mut(i) {
-                c.rules.insert(0, Rule::new(rules::VISIBLE, "", "nein"));
-                c.rules.insert(1, Rule::new(rules::VISIBLE, &w, "ja"));
-                c.when.clear();
-                made += 2;
+/// The rules on `at` of `list` with one condition of values made places with that condition
+/// (the other way of [`points_to_rules`]): the condition's terms and the place, in the order
+/// of the rules; the first rule of a condition only.
+fn rules_to_points(prj: &Project, key: &str, list: &mut Vec<Rule>) -> Vec<(Vec<String>, [f32; 3])> {
+    let mut out: Vec<(Vec<String>, [f32; 3])> = Vec::new();
+    let mut keep = Vec::new();
+    for r in std::mem::take(list) {
+        let point = (r.field == rules::AT && !r.when.trim().is_empty()).then(|| Some((layer_terms(prj, key, &r.when)?, three(&r.value)?))).flatten();
+        match point {
+            Some((k, at)) if !out.iter().any(|(x, _)| *x == k) => out.push((k, at)),
+            _ => keep.push(r),
+        }
+    }
+    *list = keep;
+    out
+}
+
+impl Layered for openecraft_parts::bodies::Body {
+    /// Its condition as rules on `visible` (a body in a group keeps its condition: the
+    /// group's holds with it), each change by a value as rules on its colour, place and size.
+    fn to_rules(&mut self, prj: &Project, key: &str) -> usize {
+        let readable = |w: &str| openecraft_parts::expr::parse(w).is_ok();
+        let mut made = 0;
+        if self.group.is_empty() {
+            made += condition_to_rules(prj, key, &mut self.when, &mut self.rules);
+        }
+        let before = self.rules.clone();
+        let overridden = |c: &openecraft_parts::bodies::BodyChange| (c.color.is_some() && !free(&before, rules::COLOR)) || (c.at.is_some() && !free(&before, rules::AT)) || (c.size.is_some() && !free(&before, rules::SIZE));
+        let (kept, moved): (Vec<_>, Vec<_>) = std::mem::take(&mut self.changes).into_iter().partition(|c| !readable(&layer_condition(prj, key, &c.when)) || overridden(c));
+        self.changes = kept;
+        for c in moved {
+            let w = layer_condition(prj, key, &c.when);
+            if let Some(col) = c.color {
+                self.rules.push(Rule::new(rules::COLOR, &w, &rules::color_text(col)));
+                made += 1;
+            }
+            if let Some(at) = c.at {
+                self.rules.push(Rule::new(rules::AT, &w, &format!("{}; {}; {}", at[0], at[1], at[2])));
+                made += 1;
+            }
+            if let Some(s) = c.size {
+                self.rules.push(Rule::new(rules::SIZE, &w, &format!("{}; {}; {}", s[0], s[1], s[2])));
+                made += 1;
             }
         }
+        made
     }
-    // The zero points of values (review R50.13): rules on the zero point.
-    let zeros: Vec<(String, [f32; 3])> = super::lineage(prj, key).iter().flat_map(|f| f.zero_at.iter()).map(|z| (layer_condition(prj, key, &z.when), z.zero)).collect();
-    if !zeros.is_empty() && zeros.iter().all(|(w, _)| readable(w)) {
-        let base = of(prj, key, &Target::Zero);
-        let f = drawings::own(prj, key)?;
-        f.zero_rules = base;
-        for (w, z) in zeros {
-            f.zero_rules.push(Rule::new(rules::AT, &w, &format!("{}; {}; {}", z[0], z[1], z[2])));
+
+    fn to_layers(&mut self, prj: &Project, key: &str) -> usize {
+        let mut made = 0;
+        if self.group.is_empty() {
+            made += rules_to_condition(prj, key, &mut self.when, &mut self.rules);
+        }
+        let mut keep = Vec::new();
+        for r in std::mem::take(&mut self.rules) {
+            let k = (!r.when.trim().is_empty()).then(|| layer_terms(prj, key, &r.when)).flatten();
+            let field = r.field.as_str();
+            let ok = match (&k, field) {
+                (Some(_), rules::COLOR) => rules::color(&r.value).is_some(),
+                (Some(_), rules::AT | rules::SIZE) => three(&r.value).is_some(),
+                _ => false,
+            };
+            if !ok {
+                keep.push(r);
+                continue;
+            }
+            let k = k.unwrap_or_default();
+            let i = match self.changes.iter().position(|c| c.when == k) {
+                Some(i) => i,
+                None => {
+                    self.changes.push(openecraft_parts::bodies::BodyChange { when: k.clone(), ..Default::default() });
+                    self.changes.len() - 1
+                }
+            };
+            let c = &mut self.changes[i];
+            match field {
+                rules::COLOR => c.color = rules::color(&r.value),
+                rules::AT => c.at = three(&r.value),
+                _ => c.size = three(&r.value),
+            }
             made += 1;
         }
-        // Inherited ones are overridden by the rules, the own ones go.
-        f.zero_at.clear();
+        self.rules = keep;
+        made
     }
-    for d in Drawing::ALL {
-        made += convert_drawing(prj, key, d)?;
+}
+
+impl Layered for crate::model::families::Connection {
+    /// Its condition as rules on `visible`, each place with a value as a rule on `at`.
+    fn to_rules(&mut self, prj: &Project, key: &str) -> usize {
+        let mut made = condition_to_rules(prj, key, &mut self.when, &mut self.rules);
+        let (kept, n) = points_to_rules(prj, key, std::mem::take(&mut self.moved), |m| (&m.when, m.at), &mut self.rules);
+        self.moved = kept;
+        made += n;
+        made
     }
-    Ok(made)
+
+    fn to_layers(&mut self, prj: &Project, key: &str) -> usize {
+        let mut made = rules_to_condition(prj, key, &mut self.when, &mut self.rules);
+        for (when, at) in rules_to_points(prj, key, &mut self.rules) {
+            if !self.moved.iter().any(|m| m.when == when) {
+                self.moved.push(crate::model::families::PointAt { when, at });
+            }
+            made += 1;
+        }
+        made
+    }
+}
+
+/// The zero point of a family with what changes it (review R50.13, concept v2 0.7): its
+/// places for values (`zero_at`) and its rules (`zero_rules`), its base place aside.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ZeroPoint {
+    pub places: Vec<crate::model::families::ZeroAt>,
+    pub rules: Vec<Rule>,
+}
+
+impl Layered for ZeroPoint {
+    /// Each place for a value as a rule on `at`.
+    fn to_rules(&mut self, prj: &Project, key: &str) -> usize {
+        let (kept, made) = points_to_rules(prj, key, std::mem::take(&mut self.places), |z| (&z.when, z.zero), &mut self.rules);
+        self.places = kept;
+        made
+    }
+
+    fn to_layers(&mut self, prj: &Project, key: &str) -> usize {
+        let mut made = 0;
+        for (when, zero) in rules_to_points(prj, key, &mut self.rules) {
+            if !self.places.iter().any(|z| z.when == when) {
+                self.places.push(crate::model::families::ZeroAt { when, zero });
+            }
+            made += 1;
+        }
+        made
+    }
 }
 
 /// The terms of the layer condition rule condition `w` is (review R51.18): each term one
@@ -610,16 +746,16 @@ fn visible_layer(prj: &Project, key: &str, list: &[Rule]) -> Option<(Vec<String>
 }
 
 /// The rules of family `key` with one condition on one value made layers again (review
-/// R51.17–R51.19, the other way of [`convert_layers`]: switched down to Advanced): rules on
-/// `visible` of bodies, connections and elements of the common graphics of the drawings
-/// become their layer, rules on the colour, place and size of a body and the place of a
-/// connection or the zero point changes by the value. Other rules stay (read only in
-/// Advanced). Gives how many rules became layers.
+/// R51.17–R51.19, the other way of [`convert_layers`]; the hint which rules stay rules when
+/// the level goes down reads it on a copy): bodies, connections and the zero point
+/// ([`Layered::to_layers`]), the elements of the common graphics of the drawings shown or
+/// hidden by one value. Other rules stay (read only in Advanced). Gives how many rules
+/// became layers.
 pub fn rules_to_layers(prj: &mut Project, key: &str) -> Result<usize, String> {
     let mut made = 0;
     let mut list = bodies_of(prj, key);
     for b in list.iter_mut() {
-        made += body_to_layers(prj, key, b);
+        made += b.to_layers(prj, key);
     }
     if made > 0 {
         // Stored as layers on purpose (the other way of `convert_layers`), not through
@@ -630,55 +766,42 @@ pub fn rules_to_layers(prj: &mut Project, key: &str) -> Result<usize, String> {
         own.bodies = f.bodies;
         own.body_overrides = f.body_overrides;
     }
-    made += others_to_layers(prj, key)?;
+    let mut list = super::own_connection_list(prj, key);
+    let n: usize = list.iter_mut().map(|c| c.to_layers(prj, key)).sum();
+    if n > 0 {
+        drawings::own(prj, key)?.connections = list;
+        made += n;
+    }
+    let mut zero = super::zero_point(prj, key);
+    let n = zero.to_layers(prj, key);
+    if n > 0 {
+        let f = drawings::own(prj, key)?;
+        f.zero_at = zero.places;
+        f.zero_rules = zero.rules;
+        made += n;
+    }
+    for d in Drawing::ALL {
+        made += drawings_to_layers(prj, key, d)?;
+    }
     Ok(made)
 }
 
-/// [`rules_to_layers`] of what is not a body: connections, the zero point, the drawings (see
-/// [`convert_others`]).
-pub fn others_to_layers(prj: &mut Project, key: &str) -> Result<usize, String> {
+/// The layers of the values of the drawings of family `key` made rules (still done when the
+/// level goes up to Expert, until the drawings are views of their rules like the bodies,
+/// connections and zero point; S10).
+pub fn drawings_to_rules(prj: &mut Project, key: &str) -> Result<usize, String> {
     let mut made = 0;
-    type Moves = Vec<(usize, Vec<String>, [f32; 3])>;
-    type Shown = Option<(Vec<String>, [usize; 2])>;
-    let plan: Vec<(usize, Shown, Moves)> = connections_of(prj, key)
-        .iter()
-        .enumerate()
-        .map(|(i, c)| {
-            let vis = if c.when.is_empty() { visible_layer(prj, key, &c.rules) } else { None };
-            let moved = c.rules.iter().enumerate().filter(|(_, r)| r.field == rules::AT && !r.when.trim().is_empty()).filter_map(|(j, r)| Some((j, layer_terms(prj, key, &r.when)?, three(&r.value)?))).collect();
-            (i, vis, moved)
-        })
-        .filter(|(_, v, m): &(usize, Option<_>, Vec<_>)| v.is_some() || !m.is_empty())
-        .collect();
-    if !plan.is_empty() {
-        let own = super::own_connections(prj, key)?;
-        for (i, vis, moved) in plan {
-            let Some(c) = own.get_mut(i) else { continue };
-            let mut gone: Vec<usize> = Vec::new();
-            if let Some((k, idx)) = vis {
-                c.when = k;
-                gone.extend(idx);
-            }
-            for (j, k, at) in moved {
-                c.moved.push(crate::model::families::PointAt { when: k, at });
-                gone.push(j);
-            }
-            made += gone.len();
-            c.rules = c.rules.iter().enumerate().filter(|(j, _)| !gone.contains(j)).map(|(_, r)| r.clone()).collect();
-        }
-    }
-    let zeros: Vec<(usize, Vec<String>, [f32; 3])> = of(prj, key, &Target::Zero).iter().enumerate().filter(|(_, r)| r.field == rules::AT && !r.when.trim().is_empty()).filter_map(|(j, r)| Some((j, layer_terms(prj, key, &r.when)?, three(&r.value)?))).collect();
-    if !zeros.is_empty() {
-        let rest: Vec<Rule> = of(prj, key, &Target::Zero).into_iter().enumerate().filter(|(j, _)| !zeros.iter().any(|z| z.0 == *j)).map(|(_, r)| r).collect();
-        let f = drawings::own(prj, key)?;
-        for (_, k, z) in &zeros {
-            f.zero_at.push(crate::model::families::ZeroAt { when: k.clone(), zero: *z });
-        }
-        f.zero_rules = if rest.iter().all(|r| r.when.trim().is_empty()) { Vec::new() } else { rest };
-        made += zeros.len();
-    }
     for d in Drawing::ALL {
-        made += layers_of_drawing(prj, key, d)?;
+        made += convert_drawing(prj, key, d)?;
+    }
+    Ok(made)
+}
+
+/// [`drawings_to_rules`] the other way: switched down from Expert.
+pub fn drawings_to_layers_all(prj: &mut Project, key: &str) -> Result<usize, String> {
+    let mut made = 0;
+    for d in Drawing::ALL {
+        made += drawings_to_layers(prj, key, d)?;
     }
     Ok(made)
 }
@@ -686,7 +809,7 @@ pub fn others_to_layers(prj: &mut Project, key: &str) -> Result<usize, String> {
 /// The elements of the common graphics of drawing `d` of family `key` shown with one value
 /// by their rules moved to the layer of that value, what a rule hides with one value hidden
 /// by its layer (see [`rules_to_layers`]).
-fn layers_of_drawing(prj: &mut Project, key: &str, d: Drawing) -> Result<usize, String> {
+fn drawings_to_layers(prj: &mut Project, key: &str, d: Drawing) -> Result<usize, String> {
     let sym = drawings::own_drawing(prj, key, d);
     let Some(u) = (!sym.is_empty()).then(|| drawings::stored(prj, &sym)).flatten() else { return Ok(0) };
     // Elements of the common graphics with their rules.

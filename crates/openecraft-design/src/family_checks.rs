@@ -37,7 +37,7 @@ pub fn problems_of(prj: &Project, key: &str) -> Vec<Issue> {
     let constants: Vec<String> = families::lineage(prj, key).iter().flat_map(|x| families::params::own(x).constants().into_keys()).collect();
     let known = |n: &str| keys.iter().any(|k| k == n) || variants.iter().any(|v| v == n) || constants.iter().any(|c| c == n) || counted(n);
     // Read as Advanced shows them (S10): the conditions stored as rules are checked as before.
-    let bodies: Vec<_> = families::bodies_of(prj, key).iter().map(|b| families::rules::body_view(prj, key, b)).collect();
+    let bodies = families::rules::bodies_view(prj, key);
     let groups: Vec<_> = families::lineage(prj, key).into_iter().flat_map(|x| x.groups.iter()).collect();
     // Every condition with the name of what it belongs to.
     let mut conditions: Vec<(String, Vec<String>)> = Vec::new();
@@ -50,7 +50,7 @@ pub fn problems_of(prj: &Project, key: &str) -> Vec<Issue> {
     for g in &groups {
         conditions.push((g.name.clone(), g.when.clone()));
     }
-    for c in families::connections_of(prj, key) {
+    for c in families::rules::connections_view(prj, key) {
         conditions.push((c.name.clone(), c.when.clone()));
     }
     let mut v = Vec::new();

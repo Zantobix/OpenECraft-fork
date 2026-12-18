@@ -870,19 +870,25 @@ pub fn taken_over(prj: &Project, key: &str, b: &Body) -> bool {
 
 /// The bodies of family `key` as the editor shows them at the level the family is kept at:
 /// where rules are offered as stored, below as Advanced shows them (S10, B3.5: a condition and changes by
-/// a value are a view of the rules, `rules::body_view`); written back through
+/// a value are a view of the rules, `rules::view`); written back through
 /// `families::put_bodies`, which stores them with rules again.
 pub fn layered(prj: &Project, key: &str) -> Vec<Body> {
     layered_as(prj, key, families::bodies_of(prj, key))
 }
 
-/// Bodies `list` as family `key` shows them (see [`layered`]).
-pub fn layered_as(prj: &Project, key: &str, list: Vec<Body>) -> Vec<Body> {
+/// The connections of family `key` as the editor shows them (see [`layered`]); written back
+/// through `families::connections_edited`.
+pub fn connections_layered(prj: &Project, key: &str) -> Vec<openecraft_core::model::families::Connection> {
+    layered_as(prj, key, families::connections_of(prj, key))
+}
+
+/// `list` of family `key` (bodies, connections) as the family shows them (see [`layered`]).
+pub fn layered_as<T: openecraft_core::families::rules::Layered>(prj: &Project, key: &str, list: Vec<T>) -> Vec<T> {
     use openecraft_core::families::schema;
     if families::get(prj, key).is_some_and(|f| schema::offers(&f.level, schema::Context::Rule)) {
         return list;
     }
-    list.iter().map(|b| openecraft_core::families::rules::body_view(prj, key, b)).collect()
+    openecraft_core::families::rules::views(prj, key, &list)
 }
 
 /// Whether body `b` is hidden while `value` is chosen (its condition says `!value`).
@@ -1265,7 +1271,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
         }
         // The connection points (reviews R41.1, R41.15): placed by themselves, chosen here or
         // on the model and moved by their arrows; not deleted (the family page sets them).
-        let points = families::connections_of(prj, key);
+        let points = connections_layered(prj, key);
         if !points.is_empty() {
             ui.add_space(2.0);
             ui.add(egui::Label::new(RichText::new(tr("Connections of the device")).weak())).on_hover_text(tr("The connections of the family (set on its page): each has its point on the model, moved by its arrows, not deleted"));
@@ -1474,26 +1480,46 @@ pub fn body_settings(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row),
 /// R41.15): its name (set on the family page), its place from the zero point, and back to
 /// where it lies by itself. It is not deleted here.
 pub fn connection_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize, when: &[String], edits: &mut Vec<Edit>) {
-    let Some(c) = families::connections_of(prj, key).into_iter().nth(i) else { return };
+    let Some(c) = connections_layered(prj, key).into_iter().nth(i) else { return };
     let Some(now) = families::connection_point_with(prj, key, i, when) else { return };
     let zero = families::zero_of(prj, key);
     // Its own point with the value edited (review R46.6).
     let own_with = !when.is_empty() && c.moved.iter().any(|m| m.when == when);
     ui.label(RichText::new(tr_fmt!("Connection point {}", c.name)).strong());
+    // S10, B10: the place in the context edited (always, the layer of a value), read and
+    // written the one way (`families::values`): a place with a value is a rule on it.
+    use openecraft_core::families::values::{layer_context, Context};
+    let ctx = match when {
+        [] => Some(Context::Always),
+        [t] => layer_context(prj, key, t),
+        _ => None,
+    };
+    let schema = openecraft_core::families::schema::Schema::builtin();
+    let bridge = match (ctx, schema.level(families::get(prj, key).map_or("advanced", |f| if f.level.is_empty() { "advanced" } else { f.level.as_str() })), schema.view("model")) {
+        (Some(ctx), Some(slevel), Some(view)) => {
+            let values = openecraft_core::families::rules::domain(prj, key);
+            let e = super::props_ui::Element { prj, key, target: openecraft_core::families::rules::connection_target(i), kind: openecraft_core::families::schema::ElementKind::Connection, values: &values, zero, ctx };
+            super::props_ui::element_rows(ui, &e, (&schema, slevel, view), &[openecraft_parts::rules::AT], edits);
+            true
+        }
+        _ => false,
+    };
     egui::Grid::new("symed_connection_settings").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
-        ui.label(tr("Place (mm)")).on_hover_text(tr("From the zero point of the family (its axes in the view): x to the right, y up, z out of the wall; below zero to the left, down or into the wall"));
-        let mut at: [f32; 3] = std::array::from_fn(|k| now[k] - zero[k]);
-        ui.horizontal(|ui| {
-            if triple(ui, &mut at, false) {
-                if let Some(own) = families::connection_moved_with(prj, key, i, Some(std::array::from_fn(|k| at[k] + zero[k])), when) {
-                    edits.push(Edit::Family(Box::new(own)));
+        if !bridge {
+            ui.label(tr("Place (mm)")).on_hover_text(tr("From the zero point of the family (its axes in the view): x to the right, y up, z out of the wall; below zero to the left, down or into the wall"));
+            let mut at: [f32; 3] = std::array::from_fn(|k| now[k] - zero[k]);
+            ui.horizontal(|ui| {
+                if triple(ui, &mut at, false) {
+                    if let Some(own) = families::connection_moved_with(prj, key, i, Some(std::array::from_fn(|k| at[k] + zero[k])), when) {
+                        edits.push(Edit::Family(Box::new(own)));
+                    }
                 }
-            }
-            if own_with {
-                tag_chip(ui, &condition_text(prj, key, when), Tag::Changed);
-            }
-        });
-        ui.end_row();
+                if own_with {
+                    tag_chip(ui, &condition_text(prj, key, when), Tag::Changed);
+                }
+            });
+            ui.end_row();
+        }
         for m in c.moved.iter().filter(|m| m.when != when) {
             ui.label("");
             tag_chip(ui, &condition_text(prj, key, &m.when), Tag::Changed).on_hover_text(tr("Another place while this value is chosen: edit the value to move it"));

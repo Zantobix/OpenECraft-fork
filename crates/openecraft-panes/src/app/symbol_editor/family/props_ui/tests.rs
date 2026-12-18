@@ -137,3 +137,34 @@ fn in_the_layer_of_a_value_the_window_writes_a_rule_and_the_base_stays() {
     assert!(e.sets(r::SIZE) && !e.sets(r::COLOR));
     assert_eq!(e.shown(r::SIZE), "20; 10; 10");
 }
+
+#[test]
+fn the_place_of_a_connection_in_the_layer_of_a_value_is_a_rule_shown_as_its_point() {
+    // S10, B10: the connection window edits the place through the values like the body
+    // window: in the layer of a value a rule on its place, which Advanced shows as the point
+    // of the connection with that value; the base place stays. Not placed yet, it shows where
+    // it lies by itself.
+    use openecraft_core::families::{self, drawings::{self, add_named_parameter, NamedParameter, ParameterKind}, values as fv};
+    use openecraft_core::model::families::{Connection, DeviceFamily};
+    use openecraft_parts::bodies::{Body, Shape};
+    use openecraft_parts::rules as r;
+    let mut prj = Project::default();
+    families::define(&mut prj, DeviceFamily { key: "t".into(), name: "T".into(), ..Default::default() }).unwrap();
+    let keys = add_named_parameter(&mut prj, "t", &NamedParameter { kind: Some(ParameterKind::AtMost), name: "IP".into(), values: vec!["IP44".into(), "IP55".into()], ..Default::default() }).unwrap();
+    families::set_bodies(&mut prj, "t", vec![Body::new(Shape::Box { size: [10.0, 10.0, 10.0] })]).unwrap();
+    drawings::own(&mut prj, "t").unwrap().connections = vec![Connection { name: "L".into(), ..Default::default() }];
+    let values = Values::new();
+    let always = Element { prj: &prj, key: "t", target: Target::Connection(0), kind: ElementKind::Connection, values: &values, zero: [0.0; 3], ctx: fv::Context::Always };
+    let by_itself = families::connection_point(&prj, "t", 0).unwrap();
+    assert_eq!(always.shown(r::AT), super::vector_text(&by_itself.map(f64::from)));
+    let ctx = fv::layer_context(&prj, "t", &keys[1]).unwrap();
+    let e = Element { prj: &prj, key: "t", target: Target::Connection(0), kind: ElementKind::Connection, values: &values, zero: [0.0; 3], ctx };
+    let edit = e.change(r::AT, "1; 2; 3".into());
+    let mut se = crate::app::symbol_editor::SymbolEditor::default();
+    super::super::apply_family(&mut prj, &mut se, "t", edit).unwrap();
+    let c = &families::connections_of(&prj, "t")[0];
+    assert!(c.at.is_none() && c.moved.is_empty() && c.rules.iter().any(|x| x.field == r::AT && x.value == "1; 2; 3"), "{c:?}");
+    assert_eq!(families::connection_point_with(&prj, "t", 0, std::slice::from_ref(&keys[1])), Some([1.0, 2.0, 3.0]));
+    assert_eq!(super::super::bodies::connections_layered(&prj, "t")[0].moved.len(), 1);
+    assert_eq!(families::connection_point(&prj, "t", 0), Some(by_itself), "the base stays");
+}

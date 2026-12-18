@@ -234,8 +234,8 @@ fn layers_made_rules_show_the_same_device() {
     let mut list = bodies_of(&prj, "t");
     list[0].rules.push(Rule::new(rules::COLOR, "Anzahl > 1", "#00ff00"));
     super::super::set_bodies(&mut prj, "t", list).unwrap();
-    let view = body_view(&prj, "t", &bodies_of(&prj, "t")[0]);
-    assert_eq!((view.rules.len(), view.changes.len()), (1, 1));
+    let shown = view(&prj, "t", &bodies_of(&prj, "t")[0]);
+    assert_eq!((shown.rules.len(), shown.changes.len()), (1, 1));
 }
 
 #[test]
@@ -249,20 +249,20 @@ fn a_body_is_stored_with_rules_and_shown_as_layers() {
     lid.changes.push(openecraft_parts::bodies::BodyChange { when: vec![keys[1].clone()], at: Some([1.0, 2.0, 3.0]), ..Default::default() });
     list.push(lid);
     super::super::set_bodies(&mut prj, "t", list).unwrap();
-    let stored = bodies_of(&prj, "t");
-    assert!(stored.iter().all(|b| b.when.is_empty() && b.changes.is_empty()), "{stored:?}");
-    let view = body_view(&prj, "t", &stored[1]);
-    assert_eq!(view.when, vec![keys[0].clone()]);
-    assert_eq!(view.changes.len(), 1);
-    assert!(view.rules.is_empty());
-    assert_eq!(body_stored(&prj, "t", &view, Some(&stored[1])), stored[1]);
-    let mut moved = view.clone();
+    let kept = bodies_of(&prj, "t");
+    assert!(kept.iter().all(|b| b.when.is_empty() && b.changes.is_empty()), "{kept:?}");
+    let shown = view(&prj, "t", &kept[1]);
+    assert_eq!(shown.when, vec![keys[0].clone()]);
+    assert_eq!(shown.changes.len(), 1);
+    assert!(shown.rules.is_empty());
+    assert_eq!(stored(&prj, "t", &shown, Some(&kept[1])), kept[1]);
+    let mut moved = shown.clone();
     moved.changes[0].at = Some([4.0, 5.0, 6.0]);
-    let again = body_stored(&prj, "t", &moved, Some(&stored[1]));
+    let again = stored(&prj, "t", &moved, Some(&kept[1]));
     assert!(again.when.is_empty() && again.changes.is_empty());
-    assert_eq!(body_view(&prj, "t", &again), moved);
+    assert_eq!(view(&prj, "t", &again), moved);
     // Written through the view, the family keeps the rules.
-    let mut list: Vec<Body> = bodies_of(&prj, "t").iter().map(|b| body_view(&prj, "t", b)).collect();
+    let mut list: Vec<Body> = bodies_of(&prj, "t").iter().map(|b| view(&prj, "t", b)).collect();
     list[1] = moved.clone();
     super::super::set_bodies(&mut prj, "t", list).unwrap();
     let b = &bodies_of(&prj, "t")[1];
@@ -354,4 +354,40 @@ fn an_element_moves_to_the_layer_of_a_value_and_back_with_its_rules() {
     assert_eq!(u.rules.list[0].element.index, 0, "the rule follows the element that moved up");
     let back = drawings::move_element(&mut prj, "t", Drawing::Schematic, &moved, "").unwrap();
     assert_eq!((back.layer.as_str(), back.index), ("", 1));
+}
+
+#[test]
+fn connections_and_the_zero_point_are_stored_with_rules_and_shown_as_layers() {
+    // S10: the same mechanism as for the bodies (`Layered`): a condition and a point with a
+    // value of a connection, a zero point with a value, are rules; Advanced shows them as
+    // before and writes them back as rules; what they place stays the same.
+    use crate::model::families::{Connection, PointAt, ZeroAt};
+    let (mut prj, keys) = family();
+    let usb = super::super::params::of_family(&prj, "t").list.iter().find(|p| p.name == "USB").map(|p| p.key.clone()).unwrap();
+    let c = Connection { name: "L".into(), at: Some([1.0, 2.0, 3.0]), when: vec![usb.clone()], moved: vec![PointAt { when: vec![keys[1].clone()], at: [7.0, 8.0, 9.0] }], ..Default::default() };
+    drawings::own(&mut prj, "t").unwrap().connections = vec![c.clone()];
+    drawings::own(&mut prj, "t").unwrap().zero_at = vec![ZeroAt { when: vec![keys[1].clone()], zero: [0.0, 0.0, 30.0] }];
+    let ip55 = choice(&prj, "1", &[&keys[1], &usb]);
+    let before = (super::super::connection_points(&prj, &ip55), super::super::zero_for(&prj, &ip55), super::super::connection_points(&prj, &choice(&prj, "1", &[])));
+    // Stored once as rules (as a project is opened).
+    let i = prj.property_db.families.iter().position(|f| f.key == "t").unwrap();
+    assert_eq!(family_to_rules(&mut prj, i), 4);
+    let f = super::super::get(&prj, "t").unwrap();
+    assert!(f.connections[0].when.is_empty() && f.connections[0].moved.is_empty() && f.zero_at.is_empty(), "{f:?}");
+    assert_eq!(f.zero_rules.len(), 1);
+    assert_eq!(before, (super::super::connection_points(&prj, &ip55), super::super::zero_for(&prj, &ip55), super::super::connection_points(&prj, &choice(&prj, "1", &[]))));
+    // Shown as Advanced shows it: as before.
+    assert_eq!(connections_view(&prj, "t"), vec![c.clone()]);
+    assert_eq!(super::super::zero_layers(&prj, "t"), vec![ZeroAt { when: vec![keys[1].clone()], zero: [0.0, 0.0, 30.0] }]);
+    // Written back unchanged it stays byte for byte; a point moved in the view is a rule.
+    let stored_once = super::super::get(&prj, "t").unwrap().connections.clone();
+    let (same, ()) = super::super::connections_edited(&prj, "t", stored_once.clone(), |_| ());
+    assert_eq!(same, stored_once);
+    super::super::edit_connections(&mut prj, "t", |list| list[0].moved[0].at = [4.0, 5.0, 6.0]).unwrap();
+    let c = &super::super::get(&prj, "t").unwrap().connections[0];
+    assert!(c.moved.is_empty() && c.rules.iter().any(|r| r.field == rules::AT && r.value == "4; 5; 6"), "{c:?}");
+    // The zero point of a value taken away in the view takes its rule away.
+    let mut f = super::super::get(&prj, "t").unwrap().clone();
+    super::super::zero_edited(&prj, &mut f, |list| list.clear());
+    assert!(f.zero_at.is_empty() && f.zero_rules.is_empty(), "{:?}", f.zero_rules);
 }

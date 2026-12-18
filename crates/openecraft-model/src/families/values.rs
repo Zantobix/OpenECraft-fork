@@ -181,7 +181,8 @@ pub fn base(prj: &Project, key: &str, t: &Target, field: &str) -> Option<String>
             Some(match field {
                 r::VISIBLE => yes(c.when.is_empty()),
                 r::LABEL => c.name.clone(),
-                r::AT => three(c.at.unwrap_or_default()),
+                // Not placed yet: where it lies by itself (review R41.15).
+                r::AT => three(c.at.unwrap_or_else(|| super::default_connection_point(prj, key, *i))),
                 r::PER_PIECE => yes(c.per_piece),
                 r::STEP => three(c.step.unwrap_or_default()),
                 r::POTENTIAL => c.potential.clone(),

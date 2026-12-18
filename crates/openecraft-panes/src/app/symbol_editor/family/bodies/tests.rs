@@ -437,7 +437,7 @@ fn the_key_delete_removes_the_body_chosen_or_leaves_it_out_with_the_value() {
     let own = deleted(&prj, k, &Row::Option("usb".into()), 0).unwrap();
     let list = seen(&own);
     assert_eq!(list.len(), n);
-    let view = openecraft_core::families::rules::body_view(&prj, k, &list[0]);
+    let view = openecraft_core::families::rules::view(&prj, k, &list[0]);
     assert!(view.when.contains(&"!usb".to_string()), "{:?}", list[0]);
     assert!(deleted(&prj, k, &Row::Base, n).is_none());
 }
@@ -695,7 +695,7 @@ fn delete_in_the_menu_while_a_value_is_edited_hides_a_body_taken_over_with_it() 
     assert_eq!(list.len(), 1, "kept in the base form");
     // S10: stored as rules, shown as the layer.
     assert!(list[0].when.is_empty());
-    assert_eq!(openecraft_core::families::rules::body_view(&prj, k, &list[0]).when, vec!["!ip55".to_string()]);
+    assert_eq!(openecraft_core::families::rules::view(&prj, k, &list[0]).when, vec!["!ip55".to_string()]);
     assert!(ctx.data(|d| d.get_temp::<crate::app::symbol_editor::family::Toast>(egui::Id::unique("symed_toast"))).is_some());
 }
 

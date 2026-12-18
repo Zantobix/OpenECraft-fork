@@ -161,6 +161,6 @@ fn a_value_is_set_and_read_in_the_layer_of_a_value() {
     set(&mut prj, "t", &t, r::COLOR, "#ff0000", &ctx).unwrap();
     assert_eq!(in_context(&prj, "t", &t, r::COLOR, &ctx).as_deref(), Some("#ff0000"));
     assert_eq!(in_context(&prj, "t", &t, r::COLOR, &Context::Always), base(&prj, "t", &t, r::COLOR));
-    let view = fr::body_view(&prj, "t", &super::super::bodies_of(&prj, "t")[0]);
+    let view = fr::view(&prj, "t", &super::super::bodies_of(&prj, "t")[0]);
     assert_eq!(view.change_by(&keys[1]).and_then(|c| c.color), Some([255, 0, 0]));
 }

@@ -188,9 +188,12 @@ fn concept_v2_settings_are_commands_too() {
     let f = run(&mut s, "device_family", json!({ "family": "user.v2" })).unwrap();
     assert!(f.to_string().contains("\"N\""), "{f}");
     let f = run(&mut s, "set_family_zero", json!({ "family": "user.v2", "when": "surface", "at": "0,0,28" })).unwrap();
-    assert_eq!(f["zero_at"][0]["zero"], json!([0.0, 0.0, 28.0]), "{f}");
-    let f = run(&mut s, "set_family_zero", json!({ "family": "user.v2", "when": "surface", "remove": true })).unwrap();
+    // S10: stored as a rule on the place of the zero point, shown as the zero point of the value.
     assert!(f.get("zero_at").is_none(), "{f}");
+    assert_eq!((f["zero_rules"][0]["field"].as_str(), f["zero_rules"][0]["value"].as_str()), (Some("at"), Some("0; 0; 28")), "{f}");
+    assert_eq!(families::zero_layers(s.project().unwrap(), "user.v2")[0].zero, [0.0, 0.0, 28.0]);
+    let f = run(&mut s, "set_family_zero", json!({ "family": "user.v2", "when": "surface", "remove": true })).unwrap();
+    assert!(f.get("zero_at").is_none() && f.get("zero_rules").is_none(), "{f}");
     run(&mut s, "draw_family", json!({ "family": "user.v2", "drawing": "plan", "add": { "prims": [{ "Line": { "a": { "x": 0.0, "y": 0.0 }, "b": { "x": 2.0, "y": 0.0 }, "dashed": false } }] } })).unwrap();
     let d = run(&mut s, "set_family_element", json!({ "family": "user.v2", "drawing": "plan", "element": 0, "when": "ip44|ip55,!surface", "repeat": "per_piece", "offset": "6,0" })).unwrap();
     let l = d["layers"].as_array().unwrap().iter().find(|l| l["when"] == json!(["ip44|ip55", "!surface"])).unwrap_or_else(|| panic!("{d}"));
@@ -249,10 +252,12 @@ fn a_connection_point_is_moved_with_a_value_alone() {
     let f = run(&mut s, "set_family_connection", json!({ "family": "user.s", "name": "L", "at": "5,2,3", "at_with": "ip55" })).unwrap();
     let c = &families::connections_of(s.project().unwrap(), "user.s")[0];
     assert_eq!(c.at, Some([1.0, 2.0, 3.0]), "{f}");
-    assert_eq!(c.moved, vec![openecraft_core::model::families::PointAt { when: vec!["ip55".into()], at: [5.0, 2.0, 3.0] }]);
+    // S10: stored as a rule on its place, shown as the point with the value.
+    assert!(c.moved.is_empty() && c.rules.iter().any(|r| r.field == "at" && r.value == "5; 2; 3"), "{c:?}");
+    assert_eq!(families::rules::view(s.project().unwrap(), "user.s", c).moved, vec![openecraft_core::model::families::PointAt { when: vec!["ip55".into()], at: [5.0, 2.0, 3.0] }]);
     run(&mut s, "set_family_connection", json!({ "family": "user.s", "name": "L", "at": "", "at_with": "ip55", "terminals": "2" })).unwrap();
     let c = &families::connections_of(s.project().unwrap(), "user.s")[0];
-    assert!(c.moved.is_empty());
+    assert!(c.moved.is_empty() && c.rules.is_empty(), "{c:?}");
     assert_eq!(c.terminals, Some(2), "Mock 47: terminals");
 }
 

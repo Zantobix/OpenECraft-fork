@@ -767,12 +767,16 @@ fn the_zero_point_tool_sets_the_zero_point_of_the_value_edited() {
     assert_eq!(zero_value(&prj, key, &Row::Base), None);
     assert_eq!(zero_value(&prj, key, &Row::Option("count>1".into())), None);
     let mut f = families::editable(families::get(&prj, key).unwrap());
-    set_zero(&mut f, Some(&surface), Some([0.0, 0.0, 30.0]));
+    set_zero(&prj, &mut f, Some(&surface), Some([0.0, 0.0, 30.0]));
     families::define(&mut prj, f).unwrap();
     assert_eq!(zero_shown(&prj, key, Some(&surface)), [0.0, 0.0, 30.0]);
+    // S10: stored as a rule on the place of the zero point, shown as the zero point of the value.
+    let own = families::get(&prj, key).unwrap();
+    assert!(own.zero_at.is_empty() && own.zero_rules.iter().any(|r| r.field == "at" && !r.when.is_empty()), "{:?} {:?}", own.zero_at, own.zero_rules);
+    assert_eq!(families::zero_for(&prj, &families::choice(&prj, key, "1", std::slice::from_ref(&surface))), [0.0, 0.0, 30.0]);
     assert_eq!(zero_shown(&prj, key, None), families::zero_of(&prj, key));
     let mut f = families::editable(families::get(&prj, key).unwrap());
-    set_zero(&mut f, Some(&surface), None);
+    set_zero(&prj, &mut f, Some(&surface), None);
     families::define(&mut prj, f).unwrap();
     assert_eq!(zero_shown(&prj, key, Some(&surface)), families::zero_of(&prj, key));
 }
@@ -787,8 +791,8 @@ fn a_family_lists_what_it_does_differently_from_its_base_and_takes_each_back() {
     assert!(own.iter().any(|(_, o)| *o == Own::Constant("pin".into())), "{own:?}");
     assert!(own.iter().any(|(_, o)| *o == Own::Zero), "{own:?}");
     let mut f = families::get(&prj, "my.socket").unwrap().clone();
-    take_back(&mut f, &Own::Constant("pin".into()));
-    take_back(&mut f, &Own::Zero);
+    take_back(&prj, &mut f, &Own::Constant("pin".into()));
+    take_back(&prj, &mut f, &Own::Zero);
     families::define(&mut prj, f).unwrap();
     assert!(differences(&prj, "my.socket").is_empty(), "{:?}", differences(&prj, "my.socket"));
     // A body of its own list the base has as it is stays inherited; a new one is its own.
@@ -1439,9 +1443,11 @@ fn a_condition_on_the_number_is_offered_only_where_rules_are() {
 }
 
 #[test]
-fn switching_the_level_changes_only_the_level_of_the_bodies() {
-    // S10: the bodies are stored with rules at every level; Advanced shows a condition and
-    // the changes by a value as layers (`bodies::layered`), going up or down changes nothing.
+fn switching_the_level_changes_only_the_level_of_the_family() {
+    // S10: bodies, connections and the zero point are stored with rules at every level;
+    // Advanced shows a condition, the changes and the places by a value as layers
+    // (`bodies::layered`, `bodies::connections_layered`, `families::zero_layers`), going up
+    // or down changes nothing.
     use openecraft_core::families::drawings::{add_named_parameter, NamedParameter, ParameterKind};
     use openecraft_parts::bodies::{Body, BodyChange, Shape};
     use crate::app::symbol_editor::Level;
@@ -1455,10 +1461,24 @@ fn switching_the_level_changes_only_the_level_of_the_bodies() {
     let mut lid = Body::new(Shape::Box { size: [10.0, 10.0, 2.0] });
     lid.when = vec![keys[0].clone()];
     families::set_bodies(&mut prj, &k, vec![frame, lid]).unwrap();
+    // A connection shown with a value and placed elsewhere with another, a zero point of a value.
+    apply(&mut prj, &mut se, Edit::AddConnection("L".into(), Some([1.0, 2.0, 3.0]))).unwrap();
+    families::edit_connections(&mut prj, &k, |list| {
+        list[0].when = vec![keys[0].clone()];
+        list[0].moved.push(openecraft_core::model::families::PointAt { when: vec![keys[1].clone()], at: [4.0, 5.0, 6.0] });
+    })
+    .unwrap();
+    let mut f = families::get(&prj, &k).unwrap().clone();
+    set_zero(&prj, &mut f, Some(&keys[1]), Some([0.0, 0.0, 30.0]));
+    families::define(&mut prj, f).unwrap();
     let before = families::get(&prj, &k).unwrap().clone();
+    assert!(before.connections[0].when.is_empty() && before.connections[0].moved.is_empty() && before.zero_at.is_empty(), "stored as rules");
     let seen = bodies::layered(&prj, &k);
     assert_eq!(seen[1].when, vec![keys[0].clone()], "Advanced shows the condition as the layer");
     assert_eq!(seen[0].changes.len(), 1);
+    let points = bodies::connections_layered(&prj, &k);
+    assert_eq!((points[0].when.clone(), points[0].moved.len()), (vec![keys[0].clone()], 1));
+    assert_eq!(zero_shown(&prj, &k, Some(&keys[1])), [0.0, 0.0, 30.0]);
     for l in [Level::Expert, Level::Basic, Level::Expert, Level::Advanced] {
         apply(&mut prj, &mut se, Edit::Level(l)).unwrap();
         let now = families::get(&prj, &k).unwrap();

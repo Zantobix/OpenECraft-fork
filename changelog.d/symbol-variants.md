@@ -307,4 +307,6 @@
 - Device families: the condition of a body and what a value changes of it are stored as
   rules at every level; Advanced shows them as the layers of the values and writes what is
   changed in the layer of a value as a rule, and switching the level no longer converts the
-  bodies (older libraries are converted once when opened).
+  bodies (older libraries are converted once when opened). The same holds for the condition
+  of a connection, its place with a value and the zero point of a value; the place of a
+  connection is set in the layer of a value as a rule in the connection window.

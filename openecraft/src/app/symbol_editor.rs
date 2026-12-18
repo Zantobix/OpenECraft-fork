@@ -1316,7 +1316,7 @@ impl App {
                                                 let zero = bodies::shown_zero(prj, k, (&look, &active));
                                                 let mut own = families::editable(f);
                                                 let value = zero_value(prj, k, &se.row);
-                                                set_zero(&mut own, value.as_deref(), Some(std::array::from_fn(|i| ((q[i] + zero[i]) * 10.0).round() / 10.0)));
+                                                set_zero(prj, &mut own, value.as_deref(), Some(std::array::from_fn(|i| ((q[i] + zero[i]) * 10.0).round() / 10.0)));
                                                 edits.push(Edit::Family(Box::new(own)));
                                             }
                                         }
@@ -1324,7 +1324,7 @@ impl App {
                                             if let Some(f) = families::get(prj, k) {
                                                 let mut own = families::editable(f);
                                                 let value = zero_value(prj, k, &se.row);
-                                                set_zero(&mut own, value.as_deref(), Some(picked_zero(zero_shown(prj, k, value.as_deref()), at)));
+                                                set_zero(prj, &mut own, value.as_deref(), Some(picked_zero(zero_shown(prj, k, value.as_deref()), at)));
                                                 edits.push(Edit::Family(Box::new(own)));
                                             }
                                         }
@@ -2298,7 +2298,7 @@ fn parameter_arrows(ui: &mut egui::Ui, os: &[Member], n: usize, key: &str, edits
 fn zero_menu(ctx: &egui::Context, corner: egui::Pos2, prj: &openecraft_core::model::Project, (k, value): (&str, Option<&str>), picking: &mut bool) -> Option<openecraft_core::model::families::DeviceFamily> {
     let f = families::get(prj, k)?;
     let mut zero = zero_shown(prj, k, value);
-    let own_one = value.is_some_and(|v| families::lineage(prj, k).into_iter().flat_map(|f| f.zero_at.iter()).any(|z| z.when == [v.to_string()]));
+    let own_one = value.is_some_and(|v| families::zero_layers(prj, k).iter().any(|z| z.when == [v.to_string()]));
     let mut changed = false;
     let mut reset = false;
     egui::Area::new(egui::Id::unique("symed_zero_menu")).order(egui::Order::Foreground).fixed_pos(corner + vec2(8.0, 8.0)).show(ctx, |ui| {
@@ -2338,7 +2338,7 @@ fn zero_menu(ctx: &egui::Context, corner: egui::Pos2, prj: &openecraft_core::mod
     });
     changed.then(|| {
         let mut own = families::editable(f);
-        set_zero(&mut own, value, (!reset || value.is_none()).then_some(zero));
+        set_zero(prj, &mut own, value, (!reset || value.is_none()).then_some(zero));
         own
     })
 }

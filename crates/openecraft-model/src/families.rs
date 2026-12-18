@@ -1167,7 +1167,7 @@ pub fn put_bodies(prj: &Project, f: &mut DeviceFamily, mut list: Vec<openecraft_
     let stored = bodies_of(prj, &f.key);
     for b in list.iter_mut() {
         let before = stored.iter().find(|s| body_id(s) == body_id(b));
-        *b = rules::body_stored(prj, &f.key, b, before);
+        *b = rules::stored(prj, &f.key, b, before);
     }
     place_bodies(prj, f, list);
 }
@@ -1309,6 +1309,71 @@ pub fn own_connection_list(prj: &Project, key: &str) -> Vec<crate::model::famili
     }
 }
 
+/// Connections `list` of family `key` (its own list) changed by `edit` as Advanced shows them
+/// (S10: conditions and places for values, `rules::view`), stored with rules again
+/// (`rules::stored`: one not changed stays as it is). A connection whose rules are all
+/// inherited takes them over before rules of its own are added, so that they keep holding.
+pub fn connections_edited<R>(prj: &Project, key: &str, list: Vec<crate::model::families::Connection>, edit: impl FnOnce(&mut Vec<crate::model::families::Connection>) -> R) -> (Vec<crate::model::families::Connection>, R) {
+    let resolved = connections_of(prj, key);
+    let mut shown = rules::views(prj, key, &list);
+    let before = shown.clone();
+    let out = edit(&mut shown);
+    let stored = shown
+        .into_iter()
+        .enumerate()
+        .map(|(i, mut c)| {
+            let was = list.get(i).filter(|s| s.name == c.name).or_else(|| list.iter().find(|s| s.name == c.name));
+            let same = before.get(i).filter(|b| b.name == c.name).or_else(|| before.iter().find(|b| b.name == c.name));
+            if same == Some(&c) {
+                return was.cloned().unwrap_or(c);
+            }
+            if c.rules.is_empty() && was.is_none_or(|w| w.rules.is_empty()) && (!c.when.is_empty() || !c.moved.is_empty()) {
+                c.rules = resolved.iter().find(|r| r.name == c.name).map(|r| r.rules.clone()).unwrap_or_default();
+            }
+            rules::stored(prj, key, &c, was)
+        })
+        .collect();
+    (stored, out)
+}
+
+/// [`connections_edited`] on the connections of family `key` in the project (its own list,
+/// made from the inherited ones first).
+pub fn edit_connections<R>(prj: &mut Project, key: &str, edit: impl FnOnce(&mut Vec<crate::model::families::Connection>) -> R) -> Result<R, String> {
+    let (list, out) = connections_edited(prj, key, own_connection_list(prj, key), edit);
+    drawings::own(prj, key)?.connections = list;
+    Ok(out)
+}
+
+/// The zero point of family `key` itself: its places for values and its rules.
+pub fn zero_point(prj: &Project, key: &str) -> rules::ZeroPoint {
+    get(prj, key).map(|f| rules::ZeroPoint { places: f.zero_at.clone(), rules: f.zero_rules.clone() }).unwrap_or_default()
+}
+
+/// The places of the zero point for values of family `key` and its bases as Advanced shows
+/// them (S10: rules on `at` with one value read as such places), the nearest family first.
+pub fn zero_layers(prj: &Project, key: &str) -> Vec<crate::model::families::ZeroAt> {
+    lineage(prj, key).into_iter().flat_map(|f| rules::view(prj, key, &rules::ZeroPoint { places: f.zero_at.clone(), rules: f.zero_rules.clone() }).places).collect()
+}
+
+/// Family `f` (a copy to be defined) with its places of the zero point for values changed by
+/// `edit` as Advanced shows them ([`zero_layers`]), stored with rules again. Rules of the zero
+/// point all inherited are taken over first, so that they keep holding.
+pub fn zero_edited(prj: &Project, f: &mut DeviceFamily, edit: impl FnOnce(&mut Vec<crate::model::families::ZeroAt>)) {
+    let own = rules::ZeroPoint { places: f.zero_at.clone(), rules: f.zero_rules.clone() };
+    let mut shown = rules::view(prj, &f.key, &own);
+    let before = shown.clone();
+    edit(&mut shown.places);
+    if shown == before {
+        return;
+    }
+    if shown.rules.is_empty() && f.zero_rules.is_empty() {
+        shown.rules = lineage(prj, &f.key).into_iter().skip(1).find(|b| !b.zero_rules.is_empty()).map(|b| b.zero_rules.clone()).unwrap_or_default();
+    }
+    let zero = rules::stored(prj, &f.key, &shown, None);
+    f.zero_at = zero.places;
+    f.zero_rules = zero.rules;
+}
+
 /// The connections of family `key` as its own, to be changed (made from the inherited
 /// ones first).
 pub fn own_connections<'a>(prj: &'a mut Project, key: &str) -> Result<&'a mut Vec<crate::model::families::Connection>, String> {
@@ -1405,22 +1470,26 @@ pub fn connection_moved(prj: &Project, key: &str, i: usize, at: Option<[f32; 3]>
 /// empty: the point of the connection itself); `None` takes the point with `when` back.
 pub fn connection_moved_with(prj: &Project, key: &str, i: usize, at: Option<[f32; 3]>, when: &[String]) -> Option<DeviceFamily> {
     let mut own = editable(get(prj, key)?);
-    let mut list = own_connection_list(prj, key);
-    let c = list.get_mut(i)?;
+    let list = own_connection_list(prj, key);
+    list.get(i)?;
     let at = at.map(|q| q.map(|v| (v * 10.0).round() / 10.0));
-    if when.is_empty() {
-        *c = crate::model::families::Connection { at, ..c.clone() };
-    } else {
-        let j = c.moved.iter().position(|m| m.when == when);
-        match (j, at) {
-            (Some(j), Some(at)) => c.moved[j] = crate::model::families::PointAt { when: when.to_vec(), at },
-            (None, Some(at)) => c.moved.push(crate::model::families::PointAt { when: when.to_vec(), at }),
-            (Some(j), None) => {
-                c.moved.remove(j);
+    // S10: the point with a value is a rule on `at`, edited as Advanced shows it.
+    let (list, ()) = connections_edited(prj, key, list, |list| {
+        let c = &mut list[i];
+        if when.is_empty() {
+            *c = crate::model::families::Connection { at, ..c.clone() };
+        } else {
+            let j = c.moved.iter().position(|m| m.when == when);
+            match (j, at) {
+                (Some(j), Some(at)) => c.moved[j] = crate::model::families::PointAt { when: when.to_vec(), at },
+                (None, Some(at)) => c.moved.push(crate::model::families::PointAt { when: when.to_vec(), at }),
+                (Some(j), None) => {
+                    c.moved.remove(j);
+                }
+                (None, None) => {}
             }
-            (None, None) => {}
         }
-    }
+    });
     own.connections = list;
     Some(own)
 }
@@ -1466,7 +1535,7 @@ pub fn connection_point(prj: &Project, key: &str, i: usize) -> Option<[f32; 3]> 
 /// [`connection_point`] while the values `when` are edited (review R46.6): its point with
 /// them where it has one of its own.
 pub fn connection_point_with(prj: &Project, key: &str, i: usize, when: &[String]) -> Option<[f32; 3]> {
-    let c = connections_of(prj, key).into_iter().nth(i)?;
+    let c = rules::view(prj, key, &connections_of(prj, key).into_iter().nth(i)?);
     let own = c.moved.iter().find(|m| !when.is_empty() && m.when == when).map(|m| m.at);
     Some(own.or(c.at).unwrap_or_else(|| default_connection_point(prj, key, i)))
 }

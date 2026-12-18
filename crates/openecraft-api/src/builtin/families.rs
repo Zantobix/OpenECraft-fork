@@ -1226,7 +1226,9 @@ fn set_family_connection(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let when: Option<Vec<String>> = a.str("when").map(|w| w.split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect());
     let rename = a.str("rename").map(str::trim).filter(|s| !s.is_empty()).map(str::to_string);
     let old = families::connections_of(prj, &key);
-    let list = families::own_connections(prj, &key)?;
+    // S10: edited as Advanced shows it (a condition, a point with values), stored with rules.
+    let own = families::own_connection_list(prj, &key);
+    let (list, done) = families::connections_edited(prj, &key, own, |list| -> Result<(), String> {
     if a.flag("remove") {
         list.retain(|c| c.name != name);
     } else {
@@ -1268,6 +1270,10 @@ fn set_family_connection(prj: &mut Project, a: &Args) -> Result<Value, String> {
             }
         }
     }
+    Ok(())
+    });
+    done?;
+    drawings::own(prj, &key)?.connections = list;
     drawings::follow_connections(prj, &key, &old)?;
     family_value(prj, &key)
 }
@@ -1342,20 +1348,22 @@ fn set_family_zero(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let key = known(prj, a)?;
     let when = terms(a.str("when").unwrap_or_default());
     let at = a.str("at").map(str::trim).filter(|t| !t.is_empty()).map(point3).transpose()?;
-    let f = drawings::own(prj, &key)?;
+    let mut f = drawings::own(prj, &key)?.clone();
     if when.is_empty() {
         if let Some(at) = at {
             f.zero = at;
         }
     } else if a.flag("remove") {
-        f.zero_at.retain(|z| z.when != when);
+        families::zero_edited(prj, &mut f, |list| list.retain(|z| z.when != when));
     } else {
+        // S10: the zero point for values is a rule on its place.
         let at = at.ok_or_else(|| tr("Where: at is missing"))?;
-        match f.zero_at.iter_mut().find(|z| z.when == when) {
+        families::zero_edited(prj, &mut f, |list| match list.iter_mut().find(|z| z.when == when) {
             Some(z) => z.zero = at,
-            None => f.zero_at.push(openecraft_core::model::families::ZeroAt { when, zero: at }),
-        }
+            None => list.push(openecraft_core::model::families::ZeroAt { when, zero: at }),
+        });
     }
+    *drawings::own(prj, &key)? = f;
     family_value(prj, &key)
 }
 

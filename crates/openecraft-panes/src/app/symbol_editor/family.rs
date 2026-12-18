@@ -1044,7 +1044,7 @@ pub fn without_effect(prj: &Project, doc: &Doc, u: Option<&UserSymbol>, key: &st
         Doc::Family(k) => {
             let default = families::options(prj, k).into_iter().find(|(_, o)| o.key == key).is_some_and(|(_, o)| !o.group.is_empty() && families::default_of(prj, k, &o.group) == key);
             let drawn = drawings::Drawing::ALL.iter().filter_map(|w| drawings::stored(prj, &drawings::drawing_of(prj, k, *w))).any(|d| d.layers.iter().any(|l| l.key == key && (!l.prims.is_empty() || !l.pins.is_empty() || !l.hides.is_empty() || !l.changes.is_empty())) || d.layers.iter().any(|l| names(&l.when)));
-            let joined = families::connections_of(prj, k).iter().any(|c| names(&c.when));
+            let joined = openecraft_core::families::rules::connections_view(prj, k).iter().any(|c| names(&c.when) || c.moved.iter().any(|m| names(&m.when)));
             default || drawn || joined
         }
         _ => false,
@@ -1642,8 +1642,8 @@ pub fn needed_level(prj: &Project, doc: &Doc) -> crate::app::symbol_editor::Leve
             let expert = !families::body_groups(prj, k).is_empty()
                 || bodies.iter().any(|b| expert_terms(&b.when, &constants) || b.changes.iter().any(|c| expert_terms(&c.when, &constants)))
                 || drawings.iter().any(|u| u.layers.iter().any(|l| l.group || expert_terms(&l.when, &constants)))
-                || families::connections_of(prj, k).iter().any(|c| !c.when.is_empty())
-                || f.is_some_and(|f| f.zero_at.iter().any(|z| expert_terms(&z.when, &constants)));
+                || openecraft_core::families::rules::connections_view(prj, k).iter().any(|c| !c.when.is_empty())
+                || (f.is_some() && families::zero_layers(prj, k).iter().any(|z| expert_terms(&z.when, &constants)));
             if expert {
                 Level::Expert
             } else if !families::options(prj, k).is_empty() || families::pieces(prj, k).1 > 1 || families::variants(prj, k).len() > 1 || bodies.iter().any(|b| !b.when.is_empty()) {
@@ -1862,21 +1862,22 @@ pub fn zero_value(prj: &Project, key: &str, row: &Row) -> Option<String> {
 /// The zero point of family `key` for `value` (none: the base form): its own when it has
 /// one, else that of the base form.
 pub fn zero_shown(prj: &Project, key: &str, value: Option<&str>) -> [f32; 3] {
-    let own = value.and_then(|v| families::lineage(prj, key).into_iter().flat_map(|f| f.zero_at.iter()).find(|z| z.when.len() == 1 && z.when[0] == v).map(|z| z.zero));
+    let own = value.and_then(|v| families::zero_layers(prj, key).into_iter().find(|z| z.when.len() == 1 && z.when[0] == v).map(|z| z.zero));
     own.unwrap_or_else(|| families::zero_of(prj, key))
 }
 
 /// Family `f` with the zero point `at` for `value` (none: the base form); `None` as `at`
-/// takes the value's own one away again.
-pub fn set_zero(f: &mut DeviceFamily, value: Option<&str>, at: Option<[f32; 3]>) {
+/// takes the value's own one away again. S10: the zero point for a value is a rule on its
+/// place (`families::zero_edited`).
+pub fn set_zero(prj: &Project, f: &mut DeviceFamily, value: Option<&str>, at: Option<[f32; 3]>) {
     match (value, at) {
         (None, Some(at)) => f.zero = at,
         (None, None) => f.zero = [0.0; 3],
-        (Some(v), None) => f.zero_at.retain(|z| !(z.when.len() == 1 && z.when[0] == v)),
-        (Some(v), Some(at)) => match f.zero_at.iter_mut().find(|z| z.when.len() == 1 && z.when[0] == v) {
+        (Some(v), None) => families::zero_edited(prj, f, |list| list.retain(|z| !(z.when.len() == 1 && z.when[0] == v))),
+        (Some(v), Some(at)) => families::zero_edited(prj, f, |list| match list.iter_mut().find(|z| z.when.len() == 1 && z.when[0] == v) {
             Some(z) => z.zero = at,
-            None => f.zero_at.push(openecraft_core::model::families::ZeroAt { when: vec![v.to_string()], zero: at }),
-        },
+            None => list.push(openecraft_core::model::families::ZeroAt { when: vec![v.to_string()], zero: at }),
+        }),
     }
 }
 
@@ -3734,7 +3735,7 @@ pub fn differences(prj: &Project, key: &str) -> Vec<(String, Own)> {
     if f.zero != [0.0; 3] {
         out.push((tr("Zero point of its own").to_string(), Own::Zero));
     }
-    for z in &f.zero_at {
+    for z in openecraft_core::families::rules::view(prj, key, &families::zero_point(prj, key)).places {
         out.push((tr_fmt!("Zero point with {}", bodies::condition_text(prj, key, &z.when)), Own::ZeroAt(z.when.clone())));
     }
     if !f.texts.is_empty() {
@@ -3747,7 +3748,7 @@ pub fn differences(prj: &Project, key: &str) -> Vec<(String, Own)> {
 }
 
 /// Family `f` with `own` taken back: what its base family holds applies again.
-pub fn take_back(f: &mut DeviceFamily, own: &Own) {
+pub fn take_back(prj: &Project, f: &mut DeviceFamily, own: &Own) {
     match own {
         Own::Option(k) | Own::Variant(k) => families::params::own_mut(f).remove_value(k),
         Own::Default(g) => families::params::own_mut(f).set_default(g, ""),
@@ -3761,7 +3762,7 @@ pub fn take_back(f: &mut DeviceFamily, own: &Own) {
         }
         Own::Mounting => f.mounting.clear(),
         Own::Zero => f.zero = [0.0; 3],
-        Own::ZeroAt(w) => f.zero_at.retain(|z| &z.when != w),
+        Own::ZeroAt(w) => families::zero_edited(prj, f, |list| list.retain(|z| &z.when != w)),
         Own::Count => families::params::own_mut(f).remove_count(),
         Own::Group(k) => f.groups.retain(|g| &g.key != k),
         Own::Texts => f.texts.clear(),
@@ -3791,11 +3792,11 @@ fn differences_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut Device
         }
         if ui.button(tr("Take back everything of its own")).on_hover_text(tr("The family takes over all of its base family again; its own values, bodies and connections are gone (Ctrl+Z takes it back)")).clicked() {
             for (_, o) in &own {
-                take_back(f, o);
+                take_back(prj, f, o);
             }
         }
         if let Some(o) = back {
-            take_back(f, &o);
+            take_back(prj, f, &o);
         }
     }
 }
@@ -4440,13 +4441,13 @@ pub fn apply(prj: &mut Project, se: &mut SymbolEditor, e: Edit) -> Result<(), St
         (Doc::Family(k), Edit::Level(l)) => {
             if families::get(prj, k).is_some_and(|f| !f.builtin) {
                 drawings::own(prj, k)?.level = l.key().into();
-                // S10: the bodies are stored with rules at every level (Advanced shows them
-                // as layers); connections, zero point and drawings are still changed over.
+                // S10: bodies, connections and zero point are stored with rules at every level
+                // (Advanced shows them as layers); the drawings are still changed over.
                 if se.level < crate::app::symbol_editor::Level::Expert && l == crate::app::symbol_editor::Level::Expert {
-                    openecraft_core::families::rules::convert_others(prj, k)?;
+                    openecraft_core::families::rules::drawings_to_rules(prj, k)?;
                 }
                 if se.level == crate::app::symbol_editor::Level::Expert && l < crate::app::symbol_editor::Level::Expert {
-                    openecraft_core::families::rules::others_to_layers(prj, k)?;
+                    openecraft_core::families::rules::drawings_to_layers_all(prj, k)?;
                 }
             }
             se.level = l;

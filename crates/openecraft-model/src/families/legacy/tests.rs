@@ -113,7 +113,7 @@ fn a_family_is_put_in_order_where_its_3d_model_stays_the_same() {
     // S10: their conditions and changes by a value as rules.
     let prj = lib.to_project();
     for b in ring.iter_mut().flatten() {
-        super::super::rules::body_to_rules(&prj, "legacy.box", b);
+        super::super::rules::Layered::to_rules(b, &prj, "legacy.box");
     }
     assert_eq!(lib.to_project().property_db.families.iter().find(|f| f.key == "legacy.box").unwrap().bodies, ring);
 }
@@ -175,8 +175,10 @@ fn the_conditions_of_the_bodies_are_rules_once_opened() {
     for f in &prj.property_db.families {
         let readable = |t: &[String]| openecraft_parts::expr::parse(&super::super::rules::layer_condition(&prj, &f.key, t)).is_ok();
         for b in f.bodies.iter().flatten().chain(f.body_overrides.iter()) {
-            assert!(b.when.is_empty() || !b.group.is_empty() || !readable(&b.when), "{}: {:?}", f.key, b.when);
-            assert!(b.changes.iter().all(|c| !readable(&c.when)), "{}: {:?}", f.key, b.changes);
+            // What rules on the same setting override stays (they won over it before).
+            let ruled = |field: &str| b.rules.iter().any(|r| r.field == field);
+            assert!(b.when.is_empty() || !b.group.is_empty() || !readable(&b.when) || ruled("visible"), "{}: {:?}", f.key, b.when);
+            assert!(b.changes.iter().all(|c| !readable(&c.when) || (c.color.is_some() && ruled("color")) || (c.at.is_some() && ruled("at")) || (c.size.is_some() && ruled("size"))), "{}: {:?}", f.key, b.changes);
         }
     }
     let mut again = prj.clone();
