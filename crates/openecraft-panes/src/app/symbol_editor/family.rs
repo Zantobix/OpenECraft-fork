@@ -557,6 +557,8 @@ pub enum Edit {
     /// A property of an element set in a context (B10: the one way of `families::values`):
     /// target, property, value.
     Property(families::rules::Target, String, String, families::values::Context),
+    /// A value of its own over the base family's taken back: target, property.
+    BackToBase(families::rules::Target, String),
     OwnLayer(String, String),
     Bases(Drawing, String, Vec<String>),
     GeneralLayer(String, String),
@@ -3460,9 +3462,9 @@ fn connections_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut Device
                 }
             });
             ui.horizontal(|ui| {
-                let label = bodies::POTENTIALS.iter().find(|(p, _)| *p == s.potential).map_or(s.potential.clone(), |(_, t)| tr(t).to_string());
+                let label = openecraft_core::families::schema::POTENTIALS.iter().find(|(p, _)| *p == s.potential).map_or(s.potential.clone(), |(_, t)| tr(t).to_string());
                 egui::ComboBox::from_id_salt(("symed_conn_potential", i)).selected_text(label).width(110.0).show_ui(ui, |ui| {
-                    for (p, t) in bodies::POTENTIALS {
+                    for &(p, t) in openecraft_core::families::schema::POTENTIALS {
                         if ui.selectable_label(s.potential == p, tr(t)).clicked() {
                             c.potential = p.into();
                             changed = true;
@@ -4671,6 +4673,9 @@ fn apply_family_edit(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit)
                 Row::Family | Row::Base => {}
             }
             drawings::sync(prj, k)?;
+        }
+        Edit::BackToBase(t, field) => {
+            families::values::back_to_base(prj, k, &t, &field)?;
         }
         Edit::Property(t, field, value, ctx) => {
             let old = families::connections_of(prj, k);

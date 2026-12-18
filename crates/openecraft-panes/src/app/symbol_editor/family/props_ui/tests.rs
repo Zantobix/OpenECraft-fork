@@ -12,7 +12,7 @@ fn shown(level: &str, view: &str, kind: ElementKind, values: &[(&str, &str)]) ->
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(360.0, 2000.0))), ..Default::default() };
         ctx.run_ui(input, |ui| {
             let before = ui.cursor().top();
-            let changed = rows(ui, (&schema, kind, &l, &v), &[], &get, &|_| None);
+            let changed = rows(ui, (&schema, kind, &l, &v), &[], &get, (&|_| None, &|_| false));
             assert!(changed.is_empty(), "nothing typed, nothing changed");
             rects = vec![egui::Rect::from_min_max(egui::pos2(0.0, before), ui.cursor().left_top())];
         })
@@ -174,4 +174,22 @@ fn a_value_taken_over_names_its_built_in_family_in_the_language_shown() {
     // Seen in the body window (block 2 of P5): "Übernommen von Socket outlet".
     let note = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || origin_note(&Origin::Inherited("Socket outlet".into())));
     assert_eq!(note.as_deref(), Some("Übernommen von Steckdose"));
+}
+
+#[test]
+fn a_number_not_set_yet_shows_the_least_it_may_be() {
+    // Seen on the photo of the connection window (block 2c): terminals not set showed 0, which
+    // they may not be.
+    let p = openecraft_core::families::schema::Schema::builtin().prop(ElementKind::Connection, openecraft_parts::rules::TERMINALS).copied().unwrap();
+    let ctx = egui::Context::default();
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+        let mut v = String::new();
+        field(ui, &p, &["x"], 1, &mut v);
+    });
+    out.textures_delta.clear();
+    let texts: Vec<String> = out.shapes.iter().filter_map(|c| match &c.shape {
+        egui::Shape::Text(t) => Some(t.galley.text().to_string()),
+        _ => None,
+    }).collect();
+    assert!(texts.iter().any(|t| t == "1") && !texts.iter().any(|t| t == "0"), "{texts:?}");
 }

@@ -331,3 +331,9 @@
   vector field with the menu of each axis (width, height, depth, one piece) at every level,
   and setting how a body repeats gives it the step its copies need wherever it is set
   (Advanced, Expert, the command line).
+- Symbol editor: the electrical settings of a connection are rows of the description at
+  every level: the potential a list (free, L, L1–L3, N, PE, control circuit, data), the
+  voltage only for a live potential, cross section and terminals not for data. Each field
+  says where its value comes from, field by field from the base family, and one set here has
+  the button back to the base family's value (`back_to_base`). The steps of a connection
+  repeated per piece are vector fields, and a number not set yet shows the least it may be.

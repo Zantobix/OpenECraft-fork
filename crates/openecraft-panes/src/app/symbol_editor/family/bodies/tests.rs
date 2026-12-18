@@ -967,3 +967,21 @@ fn the_body_window_shows_the_rows_of_the_description_by_level() {
     let german = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || texts(Level::Advanced));
     assert!(german.iter().any(|t| t == "Rahmen"), "{german:?}");
 }
+
+#[test]
+fn the_electrical_rows_are_those_of_the_description_with_their_origin() {
+    // Block 2c of P5: potential a choice of the description, voltage only of a live
+    // potential, the origin of each field, an own value with the button back to the base.
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::En, || {
+        let mut prj = Project::default();
+        let k = families::new_from(&mut prj, "socket.schuko", true).unwrap();
+        let pe = families::connections_of(&prj, &k).iter().position(|c| c.potential == "PE").unwrap();
+        let texts = texts_of(|ui| electrical_settings(ui, &prj, &k, pe, &mut Vec::new()));
+        assert!(texts.iter().any(|t| t == "Potential") && !texts.iter().any(|t| t == "Voltage (V)"), "{texts:?}");
+        assert!(texts.iter().any(|t| t.starts_with("Taken over from")), "{texts:?}");
+        let l = families::connections_of(&prj, &k).iter().position(|c| c.potential == "L").unwrap();
+        openecraft_core::families::values::set(&mut prj, &k, &openecraft_core::families::rules::Target::Connection(l), "voltage", "400", &openecraft_core::families::values::Context::Always).unwrap();
+        let texts = texts_of(|ui| electrical_settings(ui, &prj, &k, l, &mut Vec::new()));
+        assert!(texts.iter().any(|t| t == "Voltage (V)") && texts.iter().any(|t| t == "own value"), "{texts:?}");
+    });
+}

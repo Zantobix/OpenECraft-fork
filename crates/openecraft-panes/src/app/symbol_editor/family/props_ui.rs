@@ -50,13 +50,14 @@ pub fn field(ui: &mut egui::Ui, p: &Prop, axes: &[&str], rank: u8, value: &mut S
     let before = value.clone();
     match p.value {
         ValueType::Integer { min, max } => {
-            let mut n: i64 = value.trim().parse().unwrap_or(0);
+            // A value not set yet shows the least it may be (a terminal takes one conductor).
+            let mut n: i64 = value.trim().parse().unwrap_or(min.unwrap_or(0).max(0));
             if fields::integer(ui, &mut n, min, max) {
                 *value = n.to_string();
             }
         }
         ValueType::Number { .. } => {
-            let mut n: f64 = value.trim().parse().unwrap_or(0.0);
+            let mut n: f64 = value.trim().parse().unwrap_or(spec.min.unwrap_or(0.0).max(0.0));
             if fields::number(ui, &mut n, &spec) {
                 *value = format!("{n}");
             }
@@ -95,11 +96,16 @@ pub fn field(ui: &mut egui::Ui, p: &Prop, axes: &[&str], rank: u8, value: &mut S
     *value != before
 }
 
+/// What a row shows beside its field: the note where its value comes from, and whether it has
+/// the button back to the base family's value.
+pub type Marks<'a> = (&'a dyn Fn(&str) -> Option<String>, &'a dyn Fn(&str) -> bool);
+
 /// The rows of the properties of an element of kind `kind` at level `level` in view `view`,
 /// section by section, each with the value `get` gives and, beside it, the note `note` gives
-/// (where the value comes from); only those of `keys` where it is not empty. Answers the
-/// properties changed with their new values.
-pub fn rows(ui: &mut egui::Ui, (schema, kind, level, view): (&Schema, ElementKind, &Level, &View), keys: &[&str], get: &dyn Fn(&str) -> String, note: &dyn Fn(&str) -> Option<String>) -> Vec<(&'static str, String)> {
+/// (where the value comes from); only those of `keys` where it is not empty. A value of its own
+/// over one of a base family (`back`) has the button that takes it back (concept v2 0.6).
+/// Answers the properties changed with their new values, `None` for one taken back.
+pub fn rows(ui: &mut egui::Ui, (schema, kind, level, view): (&Schema, ElementKind, &Level, &View), keys: &[&str], get: &dyn Fn(&str) -> String, (note, back): Marks) -> Vec<(&'static str, Option<String>)> {
     let mut out = Vec::new();
     let axes = schema.axes(view);
     let mut section: Option<Section> = None;
@@ -109,13 +115,22 @@ pub fn rows(ui: &mut egui::Ui, (schema, kind, level, view): (&Schema, ElementKin
             ui.label(egui::RichText::new(tr(p.section.title())).strong());
         }
         let mut value = get(p.key);
-        let changed = fields::row(ui, tr(p.title), tr(p.tip), |ui| field(ui, p, axes, level.rank, &mut value));
+        let mut went_back = false;
+        let changed = fields::row(ui, tr(p.title), tr(p.tip), |ui| {
+            let changed = field(ui, p, axes, level.rank, &mut value);
+            went_back = back(p.key) && openecraft_ui::icons::button(ui, openecraft_ui::icons::Icon::Undo, tr("Back to the value of the base family")).clicked();
+            changed
+        });
+        if went_back {
+            out.push((p.key, None));
+            continue;
+        }
         if let Some(n) = note(p.key) {
             fields::row(ui, "", "", |ui| ui.add(egui::Label::new(egui::RichText::new(n).weak().small()).selectable(false)));
         }
         // A value outside its kind is refused, not taken (B2.2).
         if changed && (p.value.accepts(&value) || as_expression(p, level.rank, &value)) {
-            out.push((p.key, value));
+            out.push((p.key, Some(value)));
         }
     }
     out
@@ -191,13 +206,18 @@ impl Element<'_> {
 /// to `edits`.
 pub fn element_rows(ui: &mut egui::Ui, e: &Element, (schema, level, view): (&Schema, &Level, &View), keys: &[&str], edits: &mut Vec<super::Edit>) {
     let get = |k: &str| e.shown(k);
+    let back = |k: &str| e.ctx == values::Context::Always && values::over_base(e.prj, e.key, &e.target, k);
     let note = |k: &str| match &e.ctx {
+        values::Context::Always if back(k) => Some(tr("own value").to_string()),
         values::Context::Always => origin_note(&values::origin(e.prj, e.key, &e.target, k, e.values)),
         _ if e.sets(k) => Some(tr("Changed by this value").to_string()),
         _ => Some(tr("As without this value").to_string()),
     };
-    for (k, v) in rows(ui, (schema, e.kind, level, view), keys, &get, &note) {
-        edits.push(e.change(k, v));
+    for (k, v) in rows(ui, (schema, e.kind, level, view), keys, &get, (&note, &back)) {
+        edits.push(match v {
+            Some(v) => e.change(k, v),
+            None => super::Edit::BackToBase(e.target.clone(), k.to_string()),
+        });
     }
 }
 

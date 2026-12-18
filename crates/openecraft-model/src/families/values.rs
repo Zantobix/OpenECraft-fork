@@ -223,14 +223,50 @@ pub fn origin(prj: &Project, key: &str, t: &Target, field: &str, values: &Values
         let i = list.iter().filter(|x| x.field == field).position(|x| std::ptr::eq(x, won)).unwrap_or(0);
         return Origin::Rule(i);
     }
-    match inherited_from(prj, key, t) {
+    match inherited_from(prj, key, t, field) {
         Some(from) => Origin::Inherited(from),
         None => Origin::Own,
     }
 }
 
+/// The fields of a connection that a family building on another may take over one by one
+/// (concept v2 0.6, Mock 19): each its own value or the base's.
+const CONNECTION_OWN: [&str; 5] = [r::POTENTIAL, r::DIRECTION, r::VOLTAGE, r::SECTION, r::TERMINALS];
+
+/// Whether property `field` of target `t` of family `key` is a value of its own over one a
+/// base family has, which [`back_to_base`] takes back.
+pub fn over_base(prj: &Project, key: &str, t: &Target, field: &str) -> bool {
+    let Target::Connection(i) = t else { return false };
+    if !CONNECTION_OWN.contains(&field) {
+        return false;
+    }
+    let Some(c) = super::connections_of(prj, key).get(*i).cloned() else { return false };
+    let origin = super::connection_origin(prj, key, &c.name);
+    let in_base = super::lineage(prj, key).iter().skip(1).any(|f| f.connections.iter().any(|b| b.name == c.name));
+    in_base && origin.get(field).is_some_and(|k| k == key)
+}
+
+/// Takes back the own value of property `field` of target `t` of family `key`, so that it
+/// has the value of its base family again; `false` where it has no such value.
+pub fn back_to_base(prj: &mut Project, key: &str, t: &Target, field: &str) -> Result<bool, String> {
+    if !over_base(prj, key, t, field) {
+        return Ok(false);
+    }
+    let Target::Connection(i) = t else { return Ok(false) };
+    let list = super::own_connections(prj, key)?;
+    let Some(c) = list.get_mut(*i) else { return Ok(false) };
+    match field {
+        r::POTENTIAL => c.potential.clear(),
+        r::DIRECTION => c.direction.clear(),
+        r::VOLTAGE => c.voltage = None,
+        r::SECTION => c.section = None,
+        _ => c.terminals = None,
+    }
+    Ok(true)
+}
+
 /// The family target `t` of family `key` comes from when it is not changed in `key` itself.
-fn inherited_from(prj: &Project, key: &str, t: &Target) -> Option<String> {
+fn inherited_from(prj: &Project, key: &str, t: &Target, field: &str) -> Option<String> {
     let line = super::lineage(prj, key);
     let own = line.first()?;
     let name = |k: &str| super::get(prj, k).map(|f| f.name.clone()).unwrap_or_else(|| k.to_string());
@@ -244,6 +280,11 @@ fn inherited_from(prj: &Project, key: &str, t: &Target) -> Option<String> {
                 return None;
             }
             line.iter().find(|f| f.bodies.is_some()).map(|f| name(&f.key))
+        }
+        // Field by field where the family has its own list (concept v2 0.6, Mock 19).
+        Target::Connection(i) if CONNECTION_OWN.contains(&field) && !own.connections.is_empty() => {
+            let c = super::connections_of(prj, key).get(*i)?.clone();
+            super::connection_origin(prj, key, &c.name).get(field).filter(|k| k.as_str() != key).map(|k| name(k))
         }
         Target::Connection(_) if own.connections.is_empty() => line.iter().find(|f| !f.connections.is_empty()).map(|f| name(&f.key)),
         Target::Group(g) => super::body_groups(prj, key).into_iter().find(|(_, x)| &x.key == g).filter(|(f, _)| f.key != key).map(|(f, _)| name(&f.key)),

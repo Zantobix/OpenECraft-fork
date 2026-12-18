@@ -182,3 +182,26 @@ fn how_many_times_is_the_formula_of_the_way_a_body_follows_the_number_and_a_cut_
     set(&mut prj, "t", &t, r::JOIN, "difference", &Context::Always).unwrap();
     assert_eq!(super::super::bodies_of(&prj, "t")[0].cuts, Some(openecraft_parts::bodies::Cuts::All));
 }
+
+#[test]
+fn a_field_of_a_connection_is_taken_over_one_by_one_and_taken_back() {
+    // Block 2c of P5 (concept v2 0.6, Mock 19): the electrical fields of a connection come
+    // from the base family field by field; one set here is its own value until taken back.
+    let mut prj = Project::default();
+    let k = super::super::new_from(&mut prj, "socket.schuko", true).unwrap();
+    let t = Target::Connection(0);
+    let values = Values::new();
+    assert!(matches!(origin(&prj, &k, &t, r::POTENTIAL, &values), Origin::Inherited(_)));
+    assert!(!over_base(&prj, &k, &t, r::POTENTIAL));
+    let before = get(&prj, &k, &t, r::POTENTIAL, &values);
+    set(&mut prj, &k, &t, r::POTENTIAL, "control", &Context::Always).unwrap();
+    assert_eq!(get(&prj, &k, &t, r::POTENTIAL, &values).as_deref(), Some("control"));
+    assert_eq!(origin(&prj, &k, &t, r::POTENTIAL, &values), Origin::Own);
+    assert!(over_base(&prj, &k, &t, r::POTENTIAL));
+    // The other fields stay taken over.
+    assert!(matches!(origin(&prj, &k, &t, r::DIRECTION, &values), Origin::Inherited(_)), "{:?}", origin(&prj, &k, &t, r::DIRECTION, &values));
+    assert!(back_to_base(&mut prj, &k, &t, r::POTENTIAL).unwrap());
+    assert_eq!(get(&prj, &k, &t, r::POTENTIAL, &values), before);
+    assert!(matches!(origin(&prj, &k, &t, r::POTENTIAL, &values), Origin::Inherited(_)));
+    assert!(!back_to_base(&mut prj, &k, &t, r::POTENTIAL).unwrap());
+}

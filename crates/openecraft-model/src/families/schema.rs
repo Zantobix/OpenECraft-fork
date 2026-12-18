@@ -316,6 +316,11 @@ const STYLES: &[(&str, &str)] = &[("solid", tr_const!("Solid")), ("dashed", tr_c
 const ACROSS: &[(&str, &str)] = &[("left", tr_const!("Left")), ("center", tr_const!("Centre")), ("right", tr_const!("Right"))];
 const DOWN: &[(&str, &str)] = &[("top", tr_const!("At the top")), ("middle", tr_const!("In the middle")), ("bottom", tr_const!("At the bottom"))];
 const MODES: &[(&str, &str)] = &[("once", tr_const!("Once")), ("per_piece", tr_const!("Per piece")), ("grows", tr_const!("Grows with")), ("after", tr_const!("After the pieces"))];
+/// The potentials a connection can have (concept v2 0.3, Mock 47), as the command
+/// `set_family_connection` takes them.
+pub const POTENTIALS: &[(&str, &str)] = &[("", tr_const!("free")), ("L", "L"), ("L1", "L1"), ("L2", "L2"), ("L3", "L3"), ("N", "N"), ("PE", "PE"), ("control", tr_const!("Control circuit")), ("data", tr_const!("Data"))];
+/// The potentials that have a voltage.
+const LIVE: &[&str] = &["L", "L1", "L2", "L3", "N", "control"];
 const DIRECTIONS: &[(&str, &str)] = &[("", tr_const!("free")), ("in", tr_const!("Input")), ("out", tr_const!("Output")), ("through", tr_const!("Through"))];
 
 const LENGTH: ValueType = ValueType::Number { unit: Unit::Mm, min: Some(0.001), max: None, decimals: 1 };
@@ -380,11 +385,11 @@ const CONNECTION: &[Prop] = &[
     MODE,
     HOW_OFTEN,
     STEP,
-    Prop::new(r::POTENTIAL, tr_const!("Potential"), tr_const!("The potential of the connection"), TEXT, Section::Electrical),
+    Prop::new(r::POTENTIAL, tr_const!("Potential"), tr_const!("The potential of the connection"), ValueType::Choice(POTENTIALS), Section::Electrical),
     Prop::new(r::DIRECTION, tr_const!("Direction"), tr_const!("Whether the connection is an input, an output or passes through"), ValueType::Choice(DIRECTIONS), Section::Electrical),
-    Prop::new(r::VOLTAGE, tr_const!("Voltage (V)"), tr_const!("The rated voltage"), ValueType::Number { unit: Unit::Volt, min: Some(0.0), max: None, decimals: 0 }, Section::Electrical),
-    Prop::new(r::SECTION, tr_const!("Cross-section (mm²)"), tr_const!("The cross-section of the conductor"), ValueType::Number { unit: Unit::SquareMm, min: Some(0.0), max: None, decimals: 2 }, Section::Electrical),
-    Prop::new(r::TERMINALS, tr_const!("Terminals"), tr_const!("How many conductors the terminal takes"), ValueType::Integer { min: Some(1), max: None }, Section::Electrical),
+    Prop::new(r::VOLTAGE, tr_const!("Voltage (V)"), tr_const!("The rated voltage"), ValueType::Number { unit: Unit::Volt, min: Some(0.0), max: None, decimals: 0 }, Section::Electrical).when(r::POTENTIAL, LIVE),
+    Prop::new(r::SECTION, tr_const!("Cross-section (mm²)"), tr_const!("The cross-section of the conductor"), ValueType::Number { unit: Unit::SquareMm, min: Some(0.0), max: None, decimals: 2 }, Section::Electrical).unless(r::POTENTIAL, &["data"]),
+    Prop::new(r::TERMINALS, tr_const!("Terminals"), tr_const!("How many conductors the terminal takes"), ValueType::Integer { min: Some(1), max: None }, Section::Electrical).unless(r::POTENTIAL, &["data"]),
 ];
 
 const LINE_STUB: &[Prop] = &[

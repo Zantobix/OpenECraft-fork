@@ -539,7 +539,7 @@ pub fn settings_of(t: &Target, repeated: bool) -> Vec<Setting> {
             s(pr::AT, tr_const!("Place (mm)"), Kind::Triple(["x", "y", "z"])),
             s(pr::PER_PIECE, tr_const!("Once per piece"), Kind::Flag),
             s(pr::STEP, tr_const!("Step 3D (mm)"), Kind::Triple(["x", "y", "z"])),
-            s(pr::POTENTIAL, tr_const!("Potential"), Kind::Choice(&bodies::POTENTIALS)),
+            s(pr::POTENTIAL, tr_const!("Potential"), Kind::Choice(openecraft_core::families::schema::POTENTIALS)),
             s(pr::DIRECTION, tr_const!("Direction"), Kind::Choice(&DIRECTIONS)),
             s(pr::VOLTAGE, tr_const!("Voltage (V)"), Kind::Formula),
             s(pr::SECTION, tr_const!("Cross-section (mm²)"), Kind::Formula),

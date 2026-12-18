@@ -1529,23 +1529,18 @@ pub fn connection_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize
     }
     // Review R48.9: a connection of each piece (its name numbered per piece).
     let mut per_piece = c.per_piece;
-    if families::pieces(prj, key).1 > 1 && ui.checkbox(&mut per_piece, tr("Once per piece")).on_hover_text(tr("The connection is there on every piece, its name numbered per piece")).changed() {
+    if families::pieces(prj, key).1 > 1 && openecraft_ui::fields::row(ui, "", "", |ui| ui.checkbox(&mut per_piece, tr("Once per piece")).on_hover_text(tr("The connection is there on every piece, its name numbered per piece")).changed()) {
         if let Some(own) = connection_changed(prj, key, i, |c| c.per_piece = per_piece) {
             edits.push(Edit::Family(Box::new(own)));
         }
     }
     // Review R51.12: where each further piece of it lies, as the step of a body.
     if c.per_piece {
-        ui.horizontal(|ui| {
-            ui.label(tr("Step 3D (mm)")).on_hover_text(tr("How far each further piece of the connection lies; without a step one piece of the device to the right"));
-            let piece = openecraft_parts::bodies::piece_size(&layered(prj, key), &openecraft_parts::bodies::Values::from([("count".to_string(), 1.0)]));
-            let mut step = c.step.unwrap_or([piece[0], 0.0, 0.0]);
-            let mut changed = false;
-            for (k, axis) in ["x", "y", "z"].into_iter().enumerate() {
-                changed |= ui.add(egui::DragValue::new(&mut step[k]).speed(0.5).prefix(format!("{axis} "))).changed();
-            }
-            if changed {
-                if let Some(own) = connection_changed(prj, key, i, |c| c.step = Some(step)) {
+        let piece = openecraft_parts::bodies::piece_size(&layered(prj, key), &openecraft_parts::bodies::Values::from([("count".to_string(), 1.0)]));
+        let step = c.step.unwrap_or([piece[0], 0.0, 0.0]);
+        openecraft_ui::fields::row(ui, tr("Step 3D (mm)"), tr("How far each further piece of the connection lies; without a step one piece of the device to the right"), |ui| {
+            if let Some(v) = step_vector(ui, &step) {
+                if let Some(own) = connection_changed(prj, key, i, |c| c.step = Some([v[0], v[1], v[2]])) {
                     edits.push(Edit::Family(Box::new(own)));
                 }
             }
@@ -1572,9 +1567,6 @@ pub fn connection_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize
     ui.add(egui::Label::new(RichText::new(tr("Name, number and condition are set on the page of the family. Set it on the model: drag the point itself over the faces (it snaps to corners and middles), drag one of its arrows along an axis or type its place.")).weak().small()).wrap());
 }
 
-/// The potentials a connection can have (concept v2 0.3, Mock 47), as the command
-/// `set_family_connection` takes them.
-pub const POTENTIALS: [(&str, &str); 9] = [("", tr_const!("free")), ("L", "L"), ("L1", "L1"), ("L2", "L2"), ("L3", "L3"), ("N", "N"), ("PE", "PE"), ("control", tr_const!("Control circuit")), ("data", tr_const!("Data"))];
 
 /// Family `key` with connection `i` of its own list changed by `change`.
 /// The 2D step of connection `i` of family `key` repeated per piece (review R52.4), shown
@@ -1582,15 +1574,10 @@ pub const POTENTIALS: [(&str, &str); 9] = [("", tr_const!("free")), ("L", "L"), 
 pub fn step_2d_row(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize, edits: &mut Vec<Edit>) {
     let Some(c) = families::connections_of(prj, key).get(i).cloned() else { return };
     // Review R52.4: the schematic repeats it per piece with a distance of its own.
-    ui.horizontal(|ui| {
-        ui.label(tr("Step 2D (mm)")).on_hover_text(tr("How far each further piece of the connection lies in the schematic and the other drawings; without a step that of the drawing"));
-        let mut step = c.step_2d.unwrap_or_else(|| drawing_step(prj, key));
-        let mut changed = false;
-        for (k, axis) in ["x", "y"].into_iter().enumerate() {
-            changed |= ui.add(egui::DragValue::new(&mut step[k]).speed(0.5).prefix(format!("{axis} "))).changed();
-        }
-        if changed {
-            if let Some(own) = connection_changed(prj, key, i, |c| c.step_2d = Some(step)) {
+    let step = c.step_2d.unwrap_or_else(|| drawing_step(prj, key));
+    openecraft_ui::fields::row(ui, tr("Step 2D (mm)"), tr("How far each further piece of the connection lies in the schematic and the other drawings; without a step that of the drawing"), |ui| {
+        if let Some(v) = step_vector(ui, &step) {
+            if let Some(own) = connection_changed(prj, key, i, |c| c.step_2d = Some([v[0], v[1]])) {
                 edits.push(Edit::Family(Box::new(own)));
             }
         }
@@ -1600,6 +1587,14 @@ pub fn step_2d_row(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize, edits:
             }
         }
     });
+}
+
+/// The vector field of a step of `step.len()` axes (the field set, B9.3); the new step where
+/// it changed.
+fn step_vector(ui: &mut egui::Ui, step: &[f32]) -> Option<Vec<f32>> {
+    let mut v: Vec<f64> = step.iter().map(|x| f64::from(*x)).collect();
+    let spec = openecraft_ui::fields::Number { decimals: 2, step: 1.0, ..Default::default() };
+    openecraft_ui::fields::vector(ui, &mut v, &["x", "y", "z"][..step.len()], &spec).then(|| v.iter().map(|x| *x as f32).collect())
 }
 
 /// The step of the schematic of family `key` per piece (its layer repeated per piece),
@@ -1628,106 +1623,31 @@ pub fn inherited_from(prj: &Project, key: &str, name: &str, field: &str) -> Opti
 }
 
 /// The electrical properties of connection `i` of family `key` (concept v2 0.3, Mock 47):
-/// potential, direction, voltage (only of L, N and control) and cross section (not of data),
-/// each taken from the base family until set here ("own value", back with ↺).
+/// the rows of the description (potential, direction, voltage of the live potentials, cross
+/// section and terminals but of data), each with where its value comes from and, where it is
+/// its own over the base family's, the button that takes it back; then the colour its
+/// potential gives.
 pub fn electrical_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize, edits: &mut Vec<Edit>) {
     let Some(c) = families::connections_of(prj, key).into_iter().nth(i) else { return };
-    let own = families::own_connection_list(prj, key).into_iter().nth(i).unwrap_or_default();
-    // The mark of a field: inherited (grey, from where) or an own value over the base's (↺).
-    let mark = |ui: &mut egui::Ui, field: &str, set: bool, edits: &mut Vec<Edit>, reset: &dyn Fn(&mut openecraft_core::model::families::Connection)| {
-        let has_base = families::lineage(prj, key).iter().skip(1).any(|f| f.connections.iter().any(|b| b.name == c.name));
-        if !set {
-            // Taken over: the blue chain, the family in its tooltip (concept v2 0.6, Mock 19).
-            if let Some(from) = inherited_from(prj, key, &c.name, field) {
-                super::chain_mark(ui, &from);
-            }
-        } else if has_base {
-            tag_chip(ui, tr("own value"), Tag::Taken);
-            if openecraft_ui::icons::button(ui, openecraft_ui::icons::Icon::Undo, tr("Back to the value of the base family")).clicked() {
-                if let Some(f) = connection_changed(prj, key, i, |c| reset(c)) {
-                    edits.push(Edit::Family(Box::new(f)));
-                }
-            }
-        }
-    };
+    use openecraft_core::families::schema::{ElementKind, Schema};
+    use openecraft_parts::rules as r;
+    let schema = Schema::builtin();
+    let level = families::get(prj, key).map_or("advanced", |f| if f.level.is_empty() { "advanced" } else { f.level.as_str() });
     ui.add_space(4.0);
     ui.label(RichText::new(tr("Electrical")).strong());
-    egui::Grid::new("symed_connection_electrical").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
-        ui.label(tr("Potential"));
-        ui.horizontal(|ui| {
-            let shown = POTENTIALS.iter().find(|(k, _)| *k == c.potential).map_or(c.potential.clone(), |(_, t)| tr(t).to_string());
-            egui::ComboBox::from_id_salt("symed_potential").selected_text(shown).show_ui(ui, |ui| {
-                for (k, t) in POTENTIALS {
-                    if ui.selectable_label(c.potential == k, tr(t)).clicked() {
-                        if let Some(f) = connection_changed(prj, key, i, |c| c.potential = k.into()) {
-                            edits.push(Edit::Family(Box::new(f)));
-                        }
-                    }
-                }
-            });
-            mark(ui, "potential", !own.potential.is_empty(), edits, &|c| c.potential.clear());
+    if let (Some(slevel), Some(view)) = (schema.level(level), schema.view("model")) {
+        let values = openecraft_core::families::rules::domain(prj, key);
+        let e = super::props_ui::Element { prj, key, target: openecraft_core::families::rules::connection_target(i), kind: ElementKind::Connection, values: &values, zero: families::zero_of(prj, key), ctx: openecraft_core::families::values::Context::Always };
+        super::props_ui::element_rows(ui, &e, (&schema, slevel, view), &[r::POTENTIAL, r::DIRECTION, r::VOLTAGE, r::SECTION, r::TERMINALS], edits);
+    }
+    // The colour of the conductor its potential gives (Mock 47), not set by hand.
+    if let Some(colour) = potential_colour(&c.potential) {
+        openecraft_ui::fields::row(ui, tr("Colour"), "", |ui| {
+            let (rect, _) = ui.allocate_exact_size(vec2(28.0, 14.0), Sense::hover());
+            ui.painter().rect_filled(rect, 3.0, egui::Color32::from_rgb(colour[0], colour[1], colour[2]));
+            ui.weak(tr("by the potential"));
         });
-        ui.end_row();
-        ui.label(tr("Direction"));
-        ui.horizontal(|ui| {
-            for (k, t) in [("in", tr("Input")), ("out", tr("Output")), ("through", tr("Through"))] {
-                if ui.radio(c.direction == k, t).clicked() {
-                    if let Some(f) = connection_changed(prj, key, i, |c| c.direction = k.into()) {
-                        edits.push(Edit::Family(Box::new(f)));
-                    }
-                }
-            }
-            mark(ui, "direction", !own.direction.is_empty(), edits, &|c| c.direction.clear());
-        });
-        ui.end_row();
-        if matches!(c.potential.as_str(), "L" | "L1" | "L2" | "L3" | "N" | "control") {
-            ui.label(tr("Voltage (V)"));
-            ui.horizontal(|ui| {
-                let mut v = c.voltage.unwrap_or(0.0);
-                if ui.add(egui::DragValue::new(&mut v).range(0.0..=1000.0).speed(1.0).clamp_existing_to_range(false)).changed() {
-                    if let Some(f) = connection_changed(prj, key, i, |c| c.voltage = Some(v)) {
-                        edits.push(Edit::Family(Box::new(f)));
-                    }
-                }
-                mark(ui, "voltage", own.voltage.is_some(), edits, &|c| c.voltage = None);
-            });
-            ui.end_row();
-        }
-        if c.potential != "data" {
-            ui.label(tr("Cross section (mm²)"));
-            ui.horizontal(|ui| {
-                let mut v = c.section.unwrap_or(0.0);
-                if ui.add(egui::DragValue::new(&mut v).range(0.0..=300.0).speed(0.1).clamp_existing_to_range(false)).changed() {
-                    if let Some(f) = connection_changed(prj, key, i, |c| c.section = Some(v)) {
-                        edits.push(Edit::Family(Box::new(f)));
-                    }
-                }
-                mark(ui, "section", own.section.is_some(), edits, &|c| c.section = None);
-            });
-            ui.end_row();
-            ui.label(tr("Terminal points")).on_hover_text(tr("How many conductors the terminal of the connection takes"));
-            ui.horizontal(|ui| {
-                let mut v = c.terminals.unwrap_or(1);
-                if ui.add(egui::DragValue::new(&mut v).range(1..=10).clamp_existing_to_range(false)).changed() {
-                    if let Some(f) = connection_changed(prj, key, i, |c| c.terminals = Some(v)) {
-                        edits.push(Edit::Family(Box::new(f)));
-                    }
-                }
-                mark(ui, "terminals", own.terminals.is_some(), edits, &|c| c.terminals = None);
-            });
-            ui.end_row();
-        }
-        // The colour of the conductor its potential gives (Mock 47), not set by hand.
-        if let Some(colour) = potential_colour(&c.potential) {
-            ui.label(tr("Colour"));
-            ui.horizontal(|ui| {
-                let (rect, _) = ui.allocate_exact_size(vec2(28.0, 14.0), Sense::hover());
-                ui.painter().rect_filled(rect, 3.0, egui::Color32::from_rgb(colour[0], colour[1], colour[2]));
-                ui.weak(tr("by the potential"));
-            });
-            ui.end_row();
-        }
-    });
+    }
 }
 
 /// The colour of a conductor of potential `p` (IEC 60445): L brown, L2 black, L3 grey,
