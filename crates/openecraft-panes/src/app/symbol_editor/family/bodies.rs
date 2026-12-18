@@ -1525,6 +1525,7 @@ pub fn connection_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize
     // a rule on it.
     let schema = openecraft_core::families::schema::Schema::builtin();
     let ctx = openecraft_core::families::values::context_of(prj, key, when);
+    let ctx_of_row = ctx.clone();
     let slevel = schema.level(&families::level_of(prj, key)).unwrap_or(&schema.levels[0]).to_owned();
     if let Some(view) = schema.view("model") {
         let values = openecraft_core::families::rules::domain(prj, key);
@@ -1542,31 +1543,9 @@ pub fn connection_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize
         let text = if own_with { tr_fmt!("Moved here, the point has this place with {} only", condition_text(prj, key, when)) } else { tr_fmt!("Moved here, the point gets a place of its own with {}", condition_text(prj, key, when)) };
         ui.add(egui::Label::new(RichText::new(text).weak().small()).wrap());
     }
-    // Review R48.9: a connection of each piece (its name numbered per piece).
-    let mut per_piece = c.per_piece;
-    if families::pieces(prj, key).1 > 1 && openecraft_ui::fields::row(ui, "", "", |ui| ui.checkbox(&mut per_piece, tr("Once per piece")).on_hover_text(tr("The connection is there on every piece, its name numbered per piece")).changed()) {
-        if let Some(own) = connection_changed(prj, key, i, |c| c.per_piece = per_piece) {
-            edits.push(Edit::Family(Box::new(own)));
-        }
-    }
-    // Review R51.12: where each further piece of it lies, as the step of a body.
-    if c.per_piece {
-        let piece = openecraft_parts::bodies::piece_size(&layered(prj, key), &openecraft_parts::bodies::Values::from([("count".to_string(), 1.0)]));
-        let step = c.step.unwrap_or([piece[0], 0.0, 0.0]);
-        openecraft_ui::fields::row(ui, tr("Step 3D (mm)"), tr("How far each further piece of the connection lies; without a step one piece of the device to the right"), |ui| {
-            if let Some(v) = step_vector(ui, &step) {
-                if let Some(own) = connection_changed(prj, key, i, |c| c.step = Some([v[0], v[1], v[2]])) {
-                    edits.push(Edit::Family(Box::new(own)));
-                }
-            }
-            if c.step.is_some() && ui.small_button(tr("One piece")).on_hover_text(tr("Each further piece one piece of the device to the right")).clicked() {
-                if let Some(own) = connection_changed(prj, key, i, |c| c.step = None) {
-                    edits.push(Edit::Family(Box::new(own)));
-                }
-            }
-        });
-        step_2d_row(ui, prj, key, i, edits);
-    }
+    // B6.1 (review R53.6): it repeats as a body does – the block Repeat of the description
+    // (how, how many times, the step of this view), in the context edited.
+    repeat_rows(ui, prj, key, i, (&ctx_of_row, "model", &[]), edits);
     electrical_settings(ui, prj, key, i, edits);
     if own_with {
         if ui.button(tr("Back to the place of the base form")).on_hover_text(tr("The point lies with this value where it lies with all others")).clicked() {
@@ -1599,45 +1578,21 @@ pub fn zero_settings(ui: &mut egui::Ui, prj: &Project, key: &str, when: &[String
     weak_note(ui, tr("Where the device touches what it is mounted on; the tool Zero point (O) sets it with a click on the model."));
 }
 
+/// The block Repeat of connection `i` of family `key` (B6.1, review R53.6): the rows of the
+/// description – how it follows the number, how many times, the step of view `view` (B6.2) –
+/// in context `ctx`, the same as for a body, at the level of the family; of them those of
+/// `keys`, all where empty.
+pub fn repeat_rows(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize, (ctx, view, keys): (&openecraft_core::families::values::Context, &str, &[&str]), edits: &mut Vec<Edit>) {
+    use openecraft_core::families::schema::{ElementKind, Schema};
+    use openecraft_parts::rules as r;
+    let schema = Schema::builtin();
+    let (Some(slevel), Some(view)) = (schema.level(&families::level_of(prj, key)).copied(), schema.view(view).copied()) else { return };
+    let values = openecraft_core::families::rules::domain(prj, key);
+    let e = super::props_ui::Element { prj, key, target: openecraft_core::families::rules::connection_target(i), kind: ElementKind::Connection, values: &values, zero: families::zero_of(prj, key), ctx: ctx.clone() };
+    super::props_ui::element_rows(ui, &e, (&schema, &slevel, &view), if keys.is_empty() { &[r::MODE, r::REPEAT, r::STEP] } else { keys }, edits);
+}
+
 /// Family `key` with connection `i` of its own list changed by `change`.
-/// The 2D step of connection `i` of family `key` repeated per piece (review R52.4), shown
-/// in Advanced and in Expert (without rules).
-pub fn step_2d_row(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize, edits: &mut Vec<Edit>) {
-    let Some(c) = families::connections_of(prj, key).get(i).cloned() else { return };
-    // Review R52.4: the schematic repeats it per piece with a distance of its own.
-    let step = c.step_2d.unwrap_or_else(|| drawing_step(prj, key));
-    openecraft_ui::fields::row(ui, tr("Step 2D (mm)"), tr("How far each further piece of the connection lies in the schematic and the other drawings; without a step that of the drawing"), |ui| {
-        if let Some(v) = step_vector(ui, &step) {
-            if let Some(own) = connection_changed(prj, key, i, |c| c.step_2d = Some([v[0], v[1]])) {
-                edits.push(Edit::Family(Box::new(own)));
-            }
-        }
-        if c.step_2d.is_some() && ui.small_button(tr("As the drawing")).on_hover_text(tr("Each further piece as far as the drawing repeats per piece")).clicked() {
-            if let Some(own) = connection_changed(prj, key, i, |c| c.step_2d = None) {
-                edits.push(Edit::Family(Box::new(own)));
-            }
-        }
-    });
-}
-
-/// The vector field of a step of `step.len()` axes (the field set, B9.3); the new step where
-/// it changed.
-fn step_vector(ui: &mut egui::Ui, step: &[f32]) -> Option<Vec<f32>> {
-    let mut v: Vec<f64> = step.iter().map(|x| f64::from(*x)).collect();
-    let spec = openecraft_ui::fields::Number { decimals: 2, step: 1.0, ..Default::default() };
-    openecraft_ui::fields::vector(ui, &mut v, &["x", "y", "z"][..step.len()], &spec).then(|| v.iter().map(|x| *x as f32).collect())
-}
-
-/// The step of the schematic of family `key` per piece (its layer repeated per piece),
-/// else 8 mm to the right.
-pub fn drawing_step(prj: &Project, key: &str) -> [f32; 2] {
-    use openecraft_core::families::drawings;
-    use openecraft_core::symbols::layers as lay;
-    drawings::stored(prj, &drawings::drawing_of(prj, key, openecraft_core::families::drawings::Drawing::Schematic))
-        .and_then(|u| u.layers.iter().map(lay::repeat_of).find(|(r, _)| *r == lay::Repeat::PerPiece))
-        .map_or([8.0, 0.0], |(_, p)| [p.x, p.y])
-}
-
 pub fn connection_changed(prj: &Project, key: &str, i: usize, change: impl FnOnce(&mut openecraft_core::model::families::Connection)) -> Option<DeviceFamily> {
     let mut own = families::editable(families::get(prj, key)?);
     let mut list = families::own_connection_list(prj, key);

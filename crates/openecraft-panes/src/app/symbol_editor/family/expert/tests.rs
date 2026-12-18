@@ -208,13 +208,14 @@ fn the_levels_are_supersets_up_without_a_question_down_read_only() {
 
 #[test]
 fn once_per_piece_set_in_expert_repeats_the_point_in_the_schematic() {
-    // Review R50.3: the base value of Once per piece moves the point to the layer per piece.
+    // Review R50.3: the base value of Once per piece moves the point to the layer per piece;
+    // B6.1: set as the way it follows the number, through the values as at the other levels.
     use openecraft_core::families::drawings::{self, Drawing};
     let (mut prj, k) = socket();
     // The copy draws with the schematic of its base until it is set (as in the editor).
     let mut se = SymbolEditor { doc: Doc::Family(k.clone()), level: Level::Expert, ..Default::default() };
     let mut edits = Vec::new();
-    set_base(&prj, &k, &Target::Connection(0), openecraft_parts::rules::PER_PIECE, "ja", &mut edits);
+    set_base(&prj, &k, &Target::Connection(0), pr::MODE, "per_piece", &mut edits);
     assert!(!edits.is_empty());
     for e in edits {
         apply(&mut prj, &mut se, e).unwrap();
@@ -416,4 +417,24 @@ fn a_rule_clicked_again_with_the_same_meaning_is_no_change() {
     assert!(draft_changed(&mine, &Draft { when: "pin".into(), ..d.clone() }));
     assert!(draft_changed(&mine, &Draft { value: "ja".into(), ..d.clone() }));
     assert!(draft_changed(&mine, &Draft { index: None, ..d }));
+}
+
+#[test]
+fn a_connection_repeats_in_expert_with_the_rows_of_a_body() {
+    // B6.1 (review R53.6): no box "Once per piece" and no "Step 3D" of its own: the block
+    // Repeat of the description, with the keys of its choice.
+    let (prj, k) = socket();
+    let t = Target::Connection(0);
+    let fields: Vec<&str> = settings_of(&t, true).iter().map(|s| s.field).collect();
+    assert!(fields.contains(&pr::MODE) && fields.contains(&pr::REPEAT) && fields.contains(&pr::STEP), "{fields:?}");
+    assert!(!fields.contains(&pr::PER_PIECE), "{fields:?}");
+    let schema = openecraft_core::families::schema::Schema::builtin();
+    let Some(openecraft_core::families::schema::ValueType::Choice(list)) = schema.prop(t.kind(), pr::MODE).map(|p| p.value) else { panic!("a choice") };
+    assert_eq!(MODES.iter().map(|(k, _)| *k).collect::<Vec<_>>(), list.iter().map(|(k, _)| *k).collect::<Vec<_>>());
+    assert_eq!(base_value(&prj, &k, &t, pr::MODE, None), "once");
+    // A step with an empty part keeps that part of the step of now.
+    assert_eq!(full_triple("80; 0; 0", "; -20; "), "80; -20; 0");
+    let mut edits = Vec::new();
+    set_base(&prj, &k, &t, pr::STEP, "; -20; ", &mut edits);
+    assert!(matches!(&edits[..], [Edit::Property(_, f, v, _)] if f == pr::STEP && v.ends_with("; -20; 0")), "one change of the step");
 }

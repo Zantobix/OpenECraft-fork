@@ -253,3 +253,27 @@ fn the_geometry_of_an_element_of_a_drawing_goes_through_the_values() {
     assert!(fr::of(&prj, "t", &text).is_empty(), "the colour of the text itself, no rule");
     assert!(base(&prj, "t", &line, r::TEXT).is_none() && base(&prj, "t", &text, "fill").is_none());
 }
+
+#[test]
+fn a_connection_repeats_as_a_body_with_a_step_for_each_view() {
+    // B6.1, B6.2 (review R53.6): mode, how many times and the step of a connection are read
+    // and written the one way; the step of a 2D drawing is kept apart from the one in 3D.
+    let (mut prj, _) = family();
+    super::super::own_connections(&mut prj, "t").unwrap().push(crate::model::families::Connection { name: "L".into(), ..Default::default() });
+    let t = Target::Connection(0);
+    assert_eq!(base(&prj, "t", &t, r::MODE).as_deref(), Some("once"));
+    // Without a step of its own: one piece (the box, 80 mm) to the right.
+    assert_eq!(base(&prj, "t", &t, r::STEP).as_deref(), Some("80; 0; 0"));
+    set(&mut prj, "t", &t, r::MODE, "per_piece", &Context::Always).unwrap();
+    set(&mut prj, "t", &t, r::REPEAT, "count - 1", &Context::Always).unwrap();
+    assert_eq!(stored_key(&t, r::STEP, "schematic"), r::STEP_2D);
+    assert_eq!(stored_key(&t, r::STEP, "model"), r::STEP);
+    assert_eq!(stored_key(&Target::Body(0), r::STEP, "schematic"), r::STEP);
+    set(&mut prj, "t", &t, stored_key(&t, r::STEP, "schematic"), "0; -6; 0", &Context::Always).unwrap();
+    let c = &super::super::connections_of(&prj, "t")[0];
+    assert_eq!((c.repeat_mode(), c.times.as_str(), c.step_2d, c.step), (openecraft_parts::repeat::Mode::PerPiece, "count - 1", Some([0.0, -6.0]), None));
+    assert_eq!(base(&prj, "t", &t, r::STEP_2D).as_deref(), Some("0; -6"));
+    // Once again: the mode is not written.
+    set(&mut prj, "t", &t, r::MODE, "once", &Context::Always).unwrap();
+    assert!(super::super::connections_of(&prj, "t")[0].mode.is_empty());
+}

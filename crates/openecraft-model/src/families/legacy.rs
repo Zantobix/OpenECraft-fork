@@ -20,6 +20,9 @@
 //! - B4.7: every group of options keeps the key of its parameter (`FamilyOption::parameter`),
 //!   made once from its name; a copy of a built-in family keeps the keys of the built-in one
 //!   in whatever language it was made.
+//! - B6 (R53.6): a connection follows the number of pieces as a body does (a mode, how many
+//!   times, a step per view); "once per piece" (`per_piece`, and a rule on it) becomes the
+//!   mode `per_piece` (a rule "no" the mode `once`).
 //! - B26: a device remembers the value of each parameter (`FamilyChoice::values`) instead
 //!   of a variant and a list of options; on the way the choices of two older forms of the
 //!   built-in families are brought up to date (outdoor socket outlets as a family of their
@@ -246,8 +249,10 @@ pub fn upgrade_family(prj: &Project, f: &mut DeviceFamily) -> bool {
             terms(&mut c.when, &names);
         }
         rules(&mut b.rules, &names);
+        one_mode_key(&mut b.rules);
     }
     for c in &mut f.connections {
+        repeat_of_connection(c);
         terms(&mut c.when, &names);
         for m in &mut c.moved {
             terms(&mut m.when, &names);
@@ -263,6 +268,30 @@ pub fn upgrade_family(prj: &Project, f: &mut DeviceFamily) -> bool {
     }
     rules(&mut f.zero_rules, &names);
     *f != before
+}
+
+/// Connection `c` with its older "once per piece" as the mode it follows the number with
+/// (B6.1), the same for a rule on it.
+fn repeat_of_connection(c: &mut crate::model::families::Connection) {
+    use openecraft_parts::rules as r;
+    if std::mem::take(&mut c.per_piece) && c.mode.is_empty() {
+        c.mode = openecraft_parts::repeat::Mode::PerPiece.key().to_string();
+    }
+    for x in c.rules.iter_mut().filter(|x| x.field == r::PER_PIECE) {
+        x.field = r::MODE.to_string();
+        let mode = if expr::truth(&x.value).unwrap_or(false) { openecraft_parts::repeat::Mode::PerPiece } else { openecraft_parts::repeat::Mode::Once };
+        x.value = mode.key().to_string();
+    }
+}
+
+/// Rules on how an element follows the number with the one key of each way (B6.1: `piece`,
+/// the older key of a body, is `per_piece` as for a connection).
+fn one_mode_key(list: &mut [openecraft_parts::rules::Rule]) {
+    for x in list.iter_mut().filter(|x| x.field == openecraft_parts::rules::MODE) {
+        if x.value.trim() == "piece" {
+            x.value = openecraft_parts::repeat::Mode::PerPiece.key().to_string();
+        }
+    }
 }
 
 /// Family and options of a choice of an older form brought up to date: outdoor socket

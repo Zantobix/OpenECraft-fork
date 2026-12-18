@@ -325,11 +325,19 @@ pub struct Connection {
     /// any field); the first that holds wins, else `at`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub moved: Vec<PointAt>,
-    /// Once for each piece of the device (review R48.9), each the width of a piece further
-    /// to the right; its name with `{n}` for the number of the piece (`L{n}`: L1, L2 …),
-    /// else the number put after it.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    /// The older form of [`Connection::mode`] `per_piece` (review R48.9): read, turned into
+    /// the mode once when a library or a project is opened (`families::legacy`), not written.
+    #[serde(skip_serializing)]
     pub per_piece: bool,
+    /// How it follows the number of pieces of the device, as a body (B6.1, review R53.6):
+    /// `once` (empty), `per_piece` (its name with `{n}` for the number of the piece, `L{n}`:
+    /// L1, L2 …, else the number put after it), `grows`, `after`.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub mode: String,
+    /// How many times it is there or moved on (an expression of the values; empty: the number
+    /// of pieces), as the formula of a body.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub times: String,
     /// How far each further piece of it lies along x, y, z (review R51.12, as the step of
     /// a body); `None`: the width of one piece of the device to the right.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -342,6 +350,13 @@ pub struct Connection {
     /// Rules on its settings (review R48, level Expert): `visible`, `label`, `at`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub rules: Vec<openecraft_parts::rules::Rule>,
+}
+
+impl Connection {
+    /// How it follows the number of pieces where no rule says otherwise (B6.1).
+    pub fn repeat_mode(&self) -> openecraft_parts::repeat::Mode {
+        openecraft_parts::repeat::Mode::from_key(&self.mode)
+    }
 }
 
 /// A point of a connection for some values (review R46.6).

@@ -59,7 +59,7 @@ fn a_rule_that_cannot_be_read_or_has_no_field_is_refused() {
 fn connections_per_piece_with_a_label_by_rule() {
     let (mut prj, keys) = family();
     let list = super::super::own_connections(&mut prj, "t").unwrap();
-    list.push(Connection { name: "L{n}".into(), per_piece: true, ..Default::default() });
+    list.push(Connection { name: "L{n}".into(), mode: "per_piece".into(), ..Default::default() });
     list.push(Connection { name: "PE".into(), rules: vec![Rule::new(rules::LABEL, "Schutzart = IP55", "PE {Schutzart}"), Rule::new(rules::VISIBLE, "USB", "nein")], ..Default::default() });
     let names = |c: &FamilyChoice| super::super::connection_points(&prj, c).into_iter().map(|(n, _)| n).collect::<Vec<_>>();
     assert_eq!(names(&choice(&prj, "3", &[&keys[1]])), ["L1", "L2", "L3", "PE IP55"]);
@@ -75,8 +75,8 @@ fn connections_per_piece_lie_a_step_of_their_own_further() {
     // of one piece).
     let (mut prj, _) = family();
     let list = super::super::own_connections(&mut prj, "t").unwrap();
-    list.push(Connection { name: "L{n}".into(), per_piece: true, step: Some([0.0, -20.0, 0.0]), ..Default::default() });
-    list.push(Connection { name: "N{n}".into(), per_piece: true, rules: vec![Rule::new(rules::STEP, "Anzahl > 2", "piece / 2; ;")], ..Default::default() });
+    list.push(Connection { name: "L{n}".into(), mode: "per_piece".into(), step: Some([0.0, -20.0, 0.0]), ..Default::default() });
+    list.push(Connection { name: "N{n}".into(), mode: "per_piece".into(), rules: vec![Rule::new(rules::STEP, "Anzahl > 2", "piece / 2; ;")], ..Default::default() });
     let pts = super::super::connection_points(&prj, &choice(&prj, "3", &[]));
     let at = |n: &str| pts.iter().find(|(x, _)| x == n).map(|(_, q)| *q).unwrap();
     assert!((at("L2")[1] - at("L1")[1] + 20.0).abs() < 1e-3 && (at("L2")[0] - at("L1")[0]).abs() < 1e-3, "{pts:?}");
@@ -92,7 +92,7 @@ fn connections_per_piece_are_points_per_piece_in_the_schematic_too() {
     let (mut prj, _) = family();
     let sym = drawings::ensure(&mut prj, "t", Drawing::Schematic, &|_, _| None).unwrap();
     let list = super::super::own_connections(&mut prj, "t").unwrap();
-    list.push(Connection { name: "L{Stück}".into(), per_piece: true, ..Default::default() });
+    list.push(Connection { name: "L{Stück}".into(), mode: "per_piece".into(), ..Default::default() });
     list.push(Connection { name: "PE".into(), ..Default::default() });
     drawings::sync(&mut prj, "t").unwrap();
     let u = drawings::stored(&prj, &sym).unwrap();
@@ -100,7 +100,7 @@ fn connections_per_piece_are_points_per_piece_in_the_schematic_too() {
     assert_eq!(labels("3"), ["PE", "L1", "L2", "L3"]);
     assert_eq!(labels("1"), ["PE", "L1"]);
     // Not per piece any more: one point again.
-    super::super::own_connections(&mut prj, "t").unwrap()[0].per_piece = false;
+    super::super::own_connections(&mut prj, "t").unwrap()[0].mode = String::new();
     drawings::sync(&mut prj, "t").unwrap();
     let u = drawings::stored(&prj, &sym).unwrap();
     assert_eq!(u.pins.len() + crate::symbols::layers::pins(&u.layers, "3", &[]).len(), 2);

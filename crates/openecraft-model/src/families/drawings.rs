@@ -413,13 +413,21 @@ pub fn place_pins(u: &mut UserSymbol, which: Drawing, list: &[Connection]) {
     }
 }
 
+/// How far a piece of the schematic of family `key` lies from the one before (its layer
+/// repeated per piece), else 8 mm to the right: the step of a connection repeated in 2D where
+/// it has none of its own.
+pub fn piece_step_2d(prj: &Project, key: &str) -> [f32; 2] {
+    use crate::symbols::layers as lay;
+    stored(prj, &drawing_of(prj, key, Drawing::Schematic)).and_then(|u| u.layers.iter().map(lay::repeat_of).find(|(r, _)| *r == lay::Repeat::PerPiece)).map_or([8.0, 0.0], |(_, p)| [p.x, p.y])
+}
+
 /// The points of the connections once per piece on the layer of the base form repeated per
 /// piece, the others not (reviews R48.9, R50.3: in 2D as in 3D, each piece a point, named
 /// per piece). A layer per piece is made with the width of what is drawn and a gap as its step when
 /// there is none.
 pub fn pins_per_piece(u: &mut UserSymbol, list: &[Connection]) {
     use crate::symbols::layers as lay;
-    let per_piece = |label: &str| list.iter().any(|c| c.per_piece && c.name == label);
+    let per_piece = |label: &str| list.iter().any(|c| c.repeat_mode() == openecraft_parts::repeat::Mode::PerPiece && c.name == label);
     let repeated = |l: &SymbolLayer| lay::base_like(l) && lay::repeat_of(l).0 == lay::Repeat::PerPiece;
     // Back to the common graphics: a point on a layer per piece whose connection is not.
     let mut back = Vec::new();
@@ -450,7 +458,7 @@ pub fn pins_per_piece(u: &mut UserSymbol, list: &[Connection]) {
     // Review R52.4: each connection per piece with its own 2D step.
     for l in u.layers.iter_mut().filter(|l| repeated(l)) {
         for x in &mut l.pins {
-            x.step = list.iter().find(|c| c.per_piece && c.name == x.label).and_then(|c| c.step_2d).map(|[x, y]| lay::P { x, y });
+            x.step = list.iter().find(|c| c.repeat_mode() == openecraft_parts::repeat::Mode::PerPiece && c.name == x.label).and_then(|c| c.step_2d).map(|[x, y]| lay::P { x, y });
         }
     }
 }

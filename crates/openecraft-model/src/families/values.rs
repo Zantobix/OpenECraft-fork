@@ -184,8 +184,18 @@ pub fn base(prj: &Project, key: &str, t: &Target, field: &str) -> Option<String>
                 r::LABEL => c.name.clone(),
                 // Not placed yet: where it lies by itself (review R41.15).
                 r::AT => three(c.at.unwrap_or_else(|| super::default_connection_point(prj, key, *i))),
-                r::PER_PIECE => yes(c.per_piece),
-                r::STEP => three(c.step.unwrap_or_default()),
+                // How it follows the number, as a body (B6.1).
+                r::MODE => if c.mode.is_empty() { "once".into() } else { c.repeat_mode().key().into() },
+                r::REPEAT => c.times.clone(),
+                // Without a step of its own: one piece of the device to the right.
+                r::STEP => three(c.step.unwrap_or_else(|| {
+                    let piece = openecraft_parts::bodies::piece_size(&super::bodies_of(prj, key), &Values::from([("count".to_string(), 1.0)]));
+                    [piece[0], 0.0, 0.0]
+                })),
+                r::STEP_2D => {
+                    let [x, y] = c.step_2d.unwrap_or_else(|| super::drawings::piece_step_2d(prj, key));
+                    format!("{x}; {y}")
+                }
                 r::POTENTIAL => c.potential.clone(),
                 r::DIRECTION => c.direction.clone(),
                 r::VOLTAGE => c.voltage.map(|v| v.to_string()).unwrap_or_default(),
@@ -213,6 +223,16 @@ fn element_prim<'a>(u: &'a crate::model::symlib::UserSymbol, e: &crate::symbols:
         u.prims.get(e.index)
     } else {
         u.layers.iter().find(|l| l.key == e.layer)?.prims.get(e.index)
+    }
+}
+
+/// The key property `field` of target `t` is kept under in view `view` (B6.2: the step is the
+/// view's own): the step of a connection in a 2D drawing is [`r::STEP_2D`]; every other key
+/// is kept as it is.
+pub fn stored_key<'a>(t: &Target, field: &'a str, view: &str) -> &'a str {
+    match (t, field) {
+        (Target::Connection(_), r::STEP) if view != "model" => r::STEP_2D,
+        _ => field,
     }
 }
 
@@ -378,10 +398,16 @@ fn put_base(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str) 
             Ok(match field.as_str() {
                 r::AT => read_three(&value).map(|v| c.at = Some(v)).is_some(),
                 r::STEP => read_three(&value).map(|v| c.step = Some(v)).is_some(),
-                r::PER_PIECE => {
-                    c.per_piece = openecraft_parts::expr::truth(&value).unwrap_or(false);
+                r::MODE => {
+                    let m = openecraft_parts::repeat::Mode::from_key(&value);
+                    c.mode = if m == openecraft_parts::repeat::Mode::Once { String::new() } else { m.key().to_string() };
                     true
                 }
+                r::REPEAT => {
+                    c.times = value;
+                    true
+                }
+                r::STEP_2D => read_three(&value).map(|v| c.step_2d = Some([v[0], v[1]])).is_some(),
                 r::POTENTIAL => {
                     c.potential = value;
                     true

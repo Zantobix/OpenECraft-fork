@@ -243,18 +243,20 @@ impl Element<'_> {
 /// value the preview shows beside it (in a layer: whether the layer changes it); a change goes
 /// to `edits`.
 pub fn element_rows(ui: &mut egui::Ui, e: &Element, (schema, level, view): (&Schema, &Level, &View), keys: &[&str], edits: &mut Vec<super::Edit>) {
-    let get = |k: &str| e.shown(k);
-    let back = |k: &str| e.ctx == values::Context::Always && values::over_base(e.prj, e.key, &e.target, k);
+    // A property kept per view (B6.2: the step of a connection in 2D) under the key of the view.
+    let stored = |k: &str| values::stored_key(&e.target, k, view.key).to_string();
+    let get = |k: &str| e.shown(&stored(k));
+    let back = |k: &str| e.ctx == values::Context::Always && values::over_base(e.prj, e.key, &e.target, &stored(k));
     let note = |k: &str| match &e.ctx {
         values::Context::Always if back(k) => Some(tr("own value").to_string()),
-        values::Context::Always => origin_note(&values::origin(e.prj, e.key, &e.target, k, e.values)),
-        _ if e.sets(k) => Some(tr("Changed by this value").to_string()),
+        values::Context::Always => origin_note(&values::origin(e.prj, e.key, &e.target, &stored(k), e.values)),
+        _ if e.sets(&stored(k)) => Some(tr("Changed by this value").to_string()),
         _ => Some(tr("As without this value").to_string()),
     };
     for (k, v) in rows(ui, (schema, e.kind, level, view), keys, &get, (&note, &back)) {
         edits.push(match v {
-            Some(v) => e.change(k, v),
-            None => super::Edit::BackToBase(e.target.clone(), k.to_string()),
+            Some(v) => e.change(&stored(k), v),
+            None => super::Edit::BackToBase(e.target.clone(), stored(k)),
         });
     }
 }

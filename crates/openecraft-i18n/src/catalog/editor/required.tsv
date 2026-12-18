@@ -2807,7 +2807,6 @@ On startup	Beim Start	Au démarrage	Al iniciar
 On the centre line, straight from the luminaires that shine in emergency operation	Auf der Mittellinie, direkt von den Leuchten, die im Notbetrieb leuchten	Sur l'axe, directement des luminaires allumés en fonctionnement de secours	Sobre el eje, directamente de las luminarias que lucen en funcionamiento de emergencia
 On the roof, joined to the air-termination conductors; move it to its place	Auf dem Dach, mit den Fangleitungen verbunden; an ihren Platz verschieben	Sur le toit, reliée aux conducteurs de capture ; la déplacer à sa place	En el tejado, unida a los conductores captadores; muévala a su lugar
 Once per number	Einmal je Anzahl	Une fois par nombre	Una vez por número
-Once per piece	Einmal je Stück	Une fois par pièce	Una vez por pieza
 Once per piece, each moved by the step	Einmal je Stück, jedes um den Schritt verschoben	Une fois par pièce, chacune décalée du pas	Una vez por pieza, cada una desplazada por el paso
 Once, longer by a step for each further piece: a frame around all pieces	Einmal, für jedes weitere Stück um einen Schritt länger: ein Rahmen um alle Stücke	Une fois, plus long d’un pas pour chaque pièce supplémentaire : un cadre autour de toutes les pièces	Una vez, más largo un paso por cada pieza adicional: un marco alrededor de todas las piezas
 Once, moved on by a step for each piece: beside the pieces	Einmal, für jedes Stück um einen Schritt weiter verschoben: neben den Stücken	Une fois, décalé d’un pas pour chaque pièce : à côté des pièces	Una vez, desplazado un paso por cada pieza: junto a las piezas
@@ -4064,7 +4063,6 @@ Stations, modules, addresses, subnets and tag comments from a PLC tool	Stationen
 Stations, racks, modules, bus systems, AutomationML exchange with PLC tools	Stationen, Baugruppenträger, Baugruppen, Bussysteme, AutomationML-Austausch mit SPS-Werkzeugen	Stations, châssis, modules, systèmes de bus, échange AutomationML avec les outils automate	Estaciones, bastidores, módulos, sistemas de bus, intercambio AutomationML con herramientas PLC
 Step	Schrittweite	Pas	Paso
 Step 2D (mm)	Schritt 2D (mm)	Pas 2D (mm)	Paso 2D (mm)
-Step 3D (mm)	Schritt 3D (mm)	Pas 3D (mm)	Paso 3D (mm)
 Step {} of {}: {}	Schritt {} von {}: {}	Étape {} sur {} : {}	Paso {} de {}: {}
 Steps	Schritte	Étapes	Pasos
 Steps separated by |: trim, upper, lower, prefix:text, suffix:text, strip:text, replace:old=new	Schritte, getrennt durch |: trim (Leerzeichen entfernen), upper (groß), lower (klein), prefix:Text (voranstellen), suffix:Text (anhängen), strip:Text (vorne entfernen), replace:alt=neu (ersetzen)	Étapes séparées par | : trim (espaces), upper (majuscules), lower (minuscules), prefix:texte (préfixe), suffix:texte (suffixe), strip:texte (retirer au début), replace:ancien=nouveau (remplacer)	Pasos separados por |: trim (espacios), upper (mayúsculas), lower (minúsculas), prefix:texto (prefijo), suffix:texto (sufijo), strip:texto (quitar al inicio), replace:viejo=nuevo (reemplazar)

@@ -196,8 +196,11 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("section", Kind::Str, tr_const!("Largest cross-section in mm²; empty: as the base family")),
             optional("terminals", Kind::Str, tr_const!("How many conductors its terminal takes; empty: as the base family")),
             optional("position", Kind::Int, tr_const!("Place of the connection in the list, 0 the first")),
-            optional("per_piece", Kind::Bool, tr_const!("Once for each piece, each the width of a piece further; the name with {n} for the number of the piece (L{n}: L1, L2), else the number put after it")),
-            optional("step_2d", Kind::Str, tr_const!("With per_piece: how far each further piece lies in the drawings, x,y in mm; empty: as far as the drawing repeats per piece")),
+            optional("repeat", Kind::Str, tr_const!("How it follows the number of pieces, as a body: once, per_piece (the name with {n} for the number of the piece, L{n}: L1, L2, else the number put after it), grows or after")),
+            optional("times", Kind::Str, tr_const!("With repeat: how many times, a number or a formula of the values; empty: the number of pieces")),
+            optional("per_piece", Kind::Bool, tr_const!("The same as repeat per_piece (true) or once (false)")),
+            optional("step", Kind::Str, tr_const!("With repeat: how far each further piece lies on the 3D model, x,y,z in mm; empty: one piece of the device to the right")),
+            optional("step_2d", Kind::Str, tr_const!("With repeat: how far each further piece lies in the drawings, x,y in mm; empty: as far as the drawing repeats per piece")),
         ],
         run: |c, a| c.edit(|p| set_family_connection(p, a)),
     },
@@ -1251,13 +1254,10 @@ fn set_family_connection(prj: &mut Project, a: &Args) -> Result<Value, String> {
                 if let Some(r) = rename {
                     c.name = r;
                 }
-                if let Some(on) = a.value("per_piece").and_then(Value::as_bool) {
-                    c.per_piece = on;
-                }
                 electrical(c, a)?;
             }
             None => {
-                let mut c = Connection { name: rename.unwrap_or(name), at, when: when.unwrap_or_default(), per_piece: a.flag("per_piece"), ..Default::default() };
+                let mut c = Connection { name: rename.unwrap_or(name), at, when: when.unwrap_or_default(), ..Default::default() };
                 electrical(&mut c, a)?;
                 list.push(c);
             }
@@ -1280,6 +1280,28 @@ fn set_family_connection(prj: &mut Project, a: &Args) -> Result<Value, String> {
 /// The electrical properties of connection `c` given in `a` (concept v2 0.6): what is
 /// given empty is inherited again.
 fn electrical(c: &mut Connection, a: &Args) -> Result<(), String> {
+    // B6.1: how it follows the number, as a body (per_piece the older yes / no of it).
+    if let Some(on) = a.value("per_piece").and_then(Value::as_bool) {
+        c.mode = if on { openecraft_core::parts::repeat::Mode::PerPiece.key().to_string() } else { String::new() };
+    }
+    if let Some(m) = a.str("repeat").map(str::trim) {
+        let mode = openecraft_core::parts::repeat::Mode::from_key(m);
+        if mode.key() != m && !m.is_empty() && m != "piece" {
+            return Err(tr_fmt!("Unknown way to repeat {}", m));
+        }
+        c.mode = if mode == openecraft_core::parts::repeat::Mode::Once { String::new() } else { mode.key().to_string() };
+    }
+    if let Some(t) = a.str("times") {
+        c.times = t.trim().to_string();
+    }
+    if let Some(t) = a.str("step").map(str::trim) {
+        let n: Vec<f32> = t.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+        c.step = match n[..] {
+            [] if t.is_empty() => None,
+            [x, y, z] => Some([x, y, z]),
+            _ => return Err(tr_fmt!("Not a point x,y,z: {}", t)),
+        };
+    }
     // Review R52.4: the step of a connection per piece in the drawings.
     if let Some(t) = a.str("step_2d").map(str::trim) {
         let n: Vec<f32> = t.split(',').filter_map(|x| x.trim().parse().ok()).collect();

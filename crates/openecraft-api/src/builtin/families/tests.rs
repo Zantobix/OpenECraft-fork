@@ -361,3 +361,21 @@ fn the_elements_of_a_family_are_listed_added_moved_grouped_and_removed_by_a_few_
     let problems = run(&mut s, "family_problems", json!({ "family": "user.box" })).unwrap();
     assert_eq!(problems["problems"], json!([]));
 }
+
+#[test]
+fn a_connection_repeats_as_a_body_by_command_too() {
+    // B6.1 (review R53.6): how a connection follows the number, how many times and its step
+    // are the parameters of a body; per_piece stays as the older yes / no of it.
+    let mut s = with_project(Project::default());
+    run(&mut s, "new_device_family", json!({ "name": "R", "key": "user.r" })).unwrap();
+    let f = run(&mut s, "set_family_connection", json!({ "family": "user.r", "name": "L{n}", "repeat": "per_piece", "times": "count - 1", "step": "0,-20,0" })).unwrap();
+    let l = &f["connections"][0];
+    assert_eq!((l["mode"].as_str(), l["times"].as_str(), l["step"][1].as_f64()), (Some("per_piece"), Some("count - 1"), Some(-20.0)), "{f}");
+    assert!(l.get("per_piece").is_none(), "{f}");
+    let f = run(&mut s, "set_family_connection", json!({ "family": "user.r", "name": "L{n}", "repeat": "once" })).unwrap();
+    assert!(f["connections"][0].get("mode").is_none(), "{f}");
+    let f = run(&mut s, "set_family_connection", json!({ "family": "user.r", "name": "L{n}", "per_piece": true })).unwrap();
+    assert_eq!(f["connections"][0]["mode"].as_str(), Some("per_piece"), "{f}");
+    assert!(run(&mut s, "set_family_connection", json!({ "family": "user.r", "name": "L{n}", "repeat": "sometimes" })).is_err());
+    assert!(run(&mut s, "set_family_connection", json!({ "family": "user.r", "name": "L{n}", "step": "1,2" })).is_err());
+}

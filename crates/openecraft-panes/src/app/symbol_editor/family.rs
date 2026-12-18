@@ -2648,8 +2648,12 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                             let values = rule_values(prj, &key, se, &se.look.clone(), &se.shown.clone());
                             // One label, one position (P6): the head of the point above shows them as
                             // the drawing has them; its other settings follow without a heading.
-                            expert::properties(ui, prj, &key, &t, ("", ""), &values, None, &[openecraft_parts::rules::LABEL, openecraft_parts::rules::AT], &mut se.expert, edits);
+                            // B6.2: the step of a drawing is its own, without rules (as before).
+                            expert::properties(ui, prj, &key, &t, ("", ""), &values, None, &[openecraft_parts::rules::LABEL, openecraft_parts::rules::AT, openecraft_parts::rules::STEP], &mut se.expert, edits);
+                            bodies::repeat_rows(ui, prj, &key, i, (&families::values::Context::Always, "schematic", &[openecraft_parts::rules::STEP]), edits);
                         } else {
+                            // B6.1: the block Repeat as in 3D, with the step of the drawing (B6.2).
+                            bodies::repeat_rows(ui, prj, key, i, (&families::values::Context::Always, "schematic", &[]), edits);
                             bodies::electrical_settings(ui, prj, key, i, edits);
                         }
                     }
@@ -4800,20 +4804,14 @@ fn apply_family_edit(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit)
             let old = families::connections_of(prj, k);
             families::values::set(prj, k, &t, &field, &value, &ctx)?;
             drawings::follow_connections(prj, k, &old)?;
+            repeated_points_follow(prj, k, se, &old)?;
         }
         Edit::Family(f) => {
             // The points of the connections follow the list (review R41.15).
             let old = families::connections_of(prj, k);
             *drawings::own(prj, k)? = DeviceFamily { builtin: false, ..*f };
             drawings::follow_connections(prj, k, &old)?;
-            // Once per piece moves the point to the layer per piece of the schematic (R50.3).
-            let per_piece = |l: &[openecraft_core::model::families::Connection]| l.iter().filter(|c| c.per_piece).map(|c| c.name.clone()).collect::<Vec<_>>();
-            if per_piece(&old) != per_piece(&families::connections_of(prj, k)) {
-                drawings::ensure(prj, k, Drawing::Schematic, &installation::current_drawing_of(Drawing::Schematic))?;
-                drawings::sync(prj, k)?;
-                // The point chosen moved to another list: nothing else is chosen in its place.
-                se.set_selection(Vec::new());
-            }
+            repeated_points_follow(prj, k, se, &old)?;
         }
         Edit::OwnLayer(o, v) => {
             let which = se.view.drawing().unwrap_or(Drawing::Schematic);
@@ -4920,6 +4918,19 @@ fn apply_family_edit(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit)
 }
 
 /// The offset of each further piece of the layers of drawing `which` repeated per piece.
+/// A connection that starts or stops being there once per piece moves its point to the layer
+/// per piece of the schematic or back (review R50.3), whichever way it was changed.
+fn repeated_points_follow(prj: &mut Project, k: &str, se: &mut SymbolEditor, old: &[openecraft_core::model::families::Connection]) -> Result<(), String> {
+    let per_piece = |l: &[openecraft_core::model::families::Connection]| l.iter().filter(|c| c.repeat_mode() == openecraft_parts::repeat::Mode::PerPiece).map(|c| c.name.clone()).collect::<Vec<_>>();
+    if per_piece(old) != per_piece(&families::connections_of(prj, k)) {
+        drawings::ensure(prj, k, Drawing::Schematic, &installation::current_drawing_of(Drawing::Schematic))?;
+        drawings::sync(prj, k)?;
+        // The point chosen moved to another list: nothing else is chosen in its place.
+        se.set_selection(Vec::new());
+    }
+    Ok(())
+}
+
 fn replace_drawing(prj: &mut Project, k: &str, which: Drawing, u: UserSymbol) -> Result<(), String> {
     drawings::ensure(prj, k, which, &installation::current_drawing_of(which))?;
     if let Some(x) = prj.symbols.iter_mut().find(|x| x.key == u.key) {

@@ -209,3 +209,29 @@ fn the_bodies_of_a_group_lie_together_once_opened_where_the_model_stays() {
     let names: Vec<&str> = prj.property_db.families[0].bodies.as_ref().unwrap().iter().map(|b| b.name.as_str()).collect();
     assert_eq!(names, ["A", "Hole", "B"], "left as it was: no block keeps the model");
 }
+
+#[test]
+fn once_per_piece_of_before_is_the_way_a_connection_follows_the_number() {
+    // B6.1 (review R53.6): the yes / no "once per piece" of a connection and a rule on it are
+    // read once as the mode of the block Repeat, as for a body; a body's `piece` is
+    // `per_piece` too, so that every way has one key.
+    use crate::model::families::Connection;
+    use openecraft_parts::rules as r;
+    let prj = Project::default();
+    let mut f = family();
+    f.connections = vec![
+        Connection { name: "L{n}".into(), per_piece: true, ..Default::default() },
+        Connection { name: "N".into(), rules: vec![Rule::new(r::PER_PIECE, "count > 1", "ja"), Rule::new(r::PER_PIECE, "usb", "nein")], ..Default::default() },
+    ];
+    f.bodies.as_mut().unwrap()[0].rules.push(Rule::new(r::MODE, "usb", "piece"));
+    assert!(upgrade_family(&prj, &mut f));
+    assert_eq!((f.connections[0].mode.as_str(), f.connections[0].per_piece), ("per_piece", false));
+    let n = &f.connections[1];
+    assert!(n.mode.is_empty());
+    assert_eq!(n.rules.iter().map(|x| (x.field.as_str(), x.value.as_str())).collect::<Vec<_>>(), [(r::MODE, "per_piece"), (r::MODE, "once")]);
+    assert_eq!(f.bodies.as_ref().unwrap()[0].rules.last().map(|x| x.value.as_str()), Some("per_piece"));
+    // Written in the form of now only: the older yes / no is not written again.
+    let text = serde_json::to_string(&f).unwrap();
+    assert!(!text.contains("per_piece\":"), "{text}");
+    assert!(!upgrade_family(&prj, &mut f));
+}

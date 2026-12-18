@@ -548,7 +548,7 @@ pub const AXES: [(&str, &str); 3] = [("0", "x"), ("1", "y"), ("2", "z")];
 /// The directions of a connection.
 pub const DIRECTIONS: [(&str, &str); 4] = [("", tr_const!("free")), ("in", tr_const!("Input")), ("out", tr_const!("Output")), ("through", tr_const!("Through"))];
 /// The ways a body follows the number.
-pub const MODES: [(&str, &str); 4] = [("once", tr_const!("Once")), ("piece", tr_const!("Per piece")), ("grows", tr_const!("Grows with")), ("after", tr_const!("After the pieces"))];
+pub const MODES: [(&str, &str); 4] = [("once", tr_const!("Once")), ("per_piece", tr_const!("Per piece")), ("grows", tr_const!("Grows with")), ("after", tr_const!("After the pieces"))];
 
 /// A setting a rule can be put on, with its title and how its value is edited.
 #[derive(Clone, Debug, PartialEq)]
@@ -588,8 +588,9 @@ pub fn settings_of(t: &Target, repeated: bool) -> Vec<Setting> {
             s(pr::VISIBLE, tr_const!("Visible"), Kind::Flag),
             s(pr::LABEL, tr_const!("Label"), Kind::Text),
             s(pr::AT, tr_const!("Place (mm)"), Kind::Triple(["x", "y", "z"])),
-            s(pr::PER_PIECE, tr_const!("Once per piece"), Kind::Flag),
-            s(pr::STEP, tr_const!("Step 3D (mm)"), Kind::Triple(["x", "y", "z"])),
+            s(pr::MODE, tr_const!("Repeat"), Kind::Choice(&MODES)),
+            s(pr::REPEAT, tr_const!("How many times"), Kind::Formula),
+            s(pr::STEP, tr_const!("Step (mm)"), Kind::Triple(["x", "y", "z"])),
             s(pr::POTENTIAL, tr_const!("Potential"), Kind::Choice(openecraft_core::families::schema::POTENTIALS)),
             s(pr::DIRECTION, tr_const!("Direction"), Kind::Choice(&DIRECTIONS)),
             s(pr::VOLTAGE, tr_const!("Voltage (V)"), Kind::Formula),
@@ -604,11 +605,10 @@ pub fn settings_of(t: &Target, repeated: bool) -> Vec<Setting> {
 }
 
 /// The property of the description that setting `field` of `t` is; none where Expert has a
-/// setting of its own meaning (the size of an element of a drawing is a factor, the step of a
-/// connection the one in 3D).
+/// setting of its own meaning (the size of an element of a drawing is a factor).
 pub fn described(t: &Target, field: &str) -> Option<openecraft_core::families::schema::Prop> {
     use openecraft_core::families::schema::{ElementKind, Schema};
-    if matches!((t.kind(), field), (ElementKind::Drawn, pr::SIZE) | (ElementKind::Connection, pr::STEP)) {
+    if matches!((t.kind(), field), (ElementKind::Drawn, pr::SIZE)) {
         return None;
     }
     Schema::builtin().prop(t.kind(), field).copied()
@@ -681,7 +681,7 @@ pub fn base_value(prj: &Project, key: &str, t: &Target, field: &str, prim: Optio
                 pr::REPEAT => [&b.repeat, &b.grow, &b.shift].into_iter().find(|f| !f.trim().is_empty()).cloned().unwrap_or_default(),
                 pr::JOIN => JOINS[match b.join { Join::Union => 0, Join::Difference => 1, Join::Intersection => 2 }].0.to_string(),
                 pr::AXIS => match b.shape { openecraft_parts::bodies::Shape::Cylinder { axis, .. } => format!("{}", axis.min(2)), _ => String::new() },
-                pr::MODE => b.mode().to_string(),
+                pr::MODE => b.repeat_spec().0.key().to_string(),
                 pr::STEP => (0..3).map(|k| if b.steps[k].trim().is_empty() { fmt(b.step[k]) } else { b.steps[k].trim().to_string() }).collect::<Vec<_>>().join("; "),
                 pr::CUTS => b.cuts.unwrap_or_default().key().to_string(),
                 pr::UNCUT => if b.uncut { "ja" } else { "nein" }.to_string(),
@@ -690,11 +690,8 @@ pub fn base_value(prj: &Project, key: &str, t: &Target, field: &str, prim: Optio
         }
         Target::Connection(i) => match field {
             pr::LABEL => families::connections_of(prj, key).get(*i).map(|c| c.name.clone()).unwrap_or_default(),
-            pr::PER_PIECE => families::connections_of(prj, key).get(*i).map_or("nein", |c| if c.per_piece { "ja" } else { "nein" }).to_string(),
-            pr::STEP => {
-                let piece = openecraft_parts::bodies::piece_size(&families::bodies_of(prj, key), &Values::from([("count".to_string(), 1.0)]));
-                triple(families::connections_of(prj, key).get(*i).and_then(|c| c.step).unwrap_or([piece[0], 0.0, 0.0]))
-            }
+            // B6: as at the other levels, from the values of the description.
+            pr::MODE | pr::REPEAT | pr::STEP => families::values::base(prj, key, t, field).unwrap_or_default(),
             pr::POTENTIAL => families::connections_of(prj, key).get(*i).map(|c| c.potential.clone()).unwrap_or_default(),
             pr::DIRECTION => families::connections_of(prj, key).get(*i).map(|c| c.direction.clone()).unwrap_or_default(),
             pr::VOLTAGE => families::connections_of(prj, key).get(*i).and_then(|c| c.voltage).map(fmt).unwrap_or_default(),
@@ -936,15 +933,6 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
                 }
             }
         }
-        // Review R52.4: the 2D step of a connection per piece under its 3D step (no rules).
-        if let (pr::STEP, Target::Connection(i)) = (s.field, t) {
-            if families::connections_of(prj, key).get(*i).is_some_and(|c| c.per_piece) {
-                ui.horizontal(|ui| {
-                    ui.add_space(4.0);
-                    bodies::step_2d_row(ui, prj, key, *i, edits);
-                });
-            }
-        }
         if s.field == pr::VISIBLE && editing {
             if let Some(turned) = turned(&rules) {
                 ui.horizontal_wrapped(|ui| {
@@ -1093,6 +1081,13 @@ fn text_field(ui: &mut egui::Ui, id: egui::Id, now: &str, width: f32) -> Option<
 }
 
 /// The base value of setting `field` of target `t` set to `value`.
+/// Value `value` of a setting of three parts with the parts it leaves empty taken from `now`
+/// ("x; ; z" on "1; 2; 3" is "x; 2; z").
+pub fn full_triple(now: &str, value: &str) -> String {
+    let (r0, r1) = (Rule::new("", "", now), Rule::new("", "", value));
+    (0..3).map(|k| r1.part(k).or(r0.part(k)).unwrap_or("0").trim().to_string()).collect::<Vec<_>>().join("; ")
+}
+
 fn set_base(prj: &Project, key: &str, t: &Target, field: &str, value: &str, edits: &mut Vec<Edit>) {
     if field == pr::VISIBLE {
         edits.push(Edit::Rules(t.clone(), with_visible_base(&fr::of(prj, key, t), value)));
@@ -1151,10 +1146,9 @@ fn set_base(prj: &Project, key: &str, t: &Target, field: &str, value: &str, edit
             edits.push(Edit::Family(Box::new(own)));
         }
         Target::Connection(i) => match field {
-            pr::PER_PIECE | pr::POTENTIAL | pr::DIRECTION | pr::VOLTAGE | pr::SECTION | pr::TERMINALS => {
+            pr::POTENTIAL | pr::DIRECTION | pr::VOLTAGE | pr::SECTION | pr::TERMINALS => {
                 let num = |v: &str| v.trim().replace(',', ".").parse::<f32>().ok();
                 let changed = bodies::connection_changed(prj, key, *i, |c| match field {
-                    pr::PER_PIECE => c.per_piece = expr::holds(value, &Values::new()),
                     pr::POTENTIAL => c.potential = value.to_string(),
                     pr::DIRECTION => c.direction = value.to_string(),
                     pr::VOLTAGE => c.voltage = num(value),
@@ -1170,13 +1164,10 @@ fn set_base(prj: &Project, key: &str, t: &Target, field: &str, value: &str, edit
                     edits.push(Edit::RenameConnection(c.name.clone(), value.to_string()));
                 }
             }
-            pr::STEP => {
-                let now = base_value(prj, key, t, pr::STEP, None);
-                let (r0, r1) = (Rule::new("", "", &now), Rule::new("", "", value));
-                let step: [f32; 3] = std::array::from_fn(|k| r1.part(k).or(r0.part(k)).and_then(|x| x.trim().replace(',', ".").parse().ok()).unwrap_or(0.0));
-                if let Some(own) = bodies::connection_changed(prj, key, *i, |c| c.step = Some(step)) {
-                    edits.push(Edit::Family(Box::new(own)));
-                }
+            // B6: as at the other levels, through the values of the description.
+            pr::MODE | pr::REPEAT | pr::STEP => {
+                let value = if field == pr::STEP { full_triple(&base_value(prj, key, t, pr::STEP, None), value) } else { value.to_string() };
+                edits.push(Edit::Property(t.clone(), field.to_string(), value, families::values::Context::Always));
             }
             pr::AT => {
                 let Some(now) = families::connection_point_with(prj, key, *i, &[]) else { return };

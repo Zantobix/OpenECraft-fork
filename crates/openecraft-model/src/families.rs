@@ -1264,7 +1264,12 @@ pub fn inherit_connection(c: &mut crate::model::families::Connection, base: &cra
     if c.rules.is_empty() {
         c.rules.clone_from(&base.rules);
     }
-    c.per_piece |= base.per_piece;
+    if c.mode.is_empty() {
+        c.mode.clone_from(&base.mode);
+    }
+    if c.times.is_empty() {
+        c.times.clone_from(&base.times);
+    }
     if c.step.is_none() {
         c.step = base.step;
     }
@@ -1413,7 +1418,7 @@ pub fn connection_points_indexed(prj: &Project, choice: &FamilyChoice) -> Vec<(u
     let values = body_values(prj, choice);
     let zero = zero_in(prj, &choice.family, &values);
     let list = connections_of(prj, &choice.family);
-    let piece = if list.iter().any(|c| c.per_piece || c.rules.iter().any(|r| r.field == openecraft_parts::rules::PER_PIECE)) { openecraft_parts::bodies::piece_size(&bodies_of(prj, &choice.family), &values) } else { [0.0; 3] };
+    let piece = if list.iter().any(|c| c.repeat_mode() != openecraft_parts::repeat::Mode::Once || c.rules.iter().any(|r| r.field == openecraft_parts::rules::MODE)) { openecraft_parts::bodies::piece_size(&bodies_of(prj, &choice.family), &values) } else { [0.0; 3] };
     let mut out = Vec::new();
     for (i, c) in list.into_iter().enumerate() {
         if !connection_shown(&c, &values) {
@@ -1423,14 +1428,23 @@ pub fn connection_points_indexed(prj: &Project, choice: &FamilyChoice) -> Vec<(u
         let base = moved.or(c.at).unwrap_or_else(|| default_connection_point(prj, &choice.family, i));
         let at = openecraft_parts::rules::vector(&c.rules, openecraft_parts::rules::AT, &values, base);
         let label = connection_label(&c, &values);
-        let per_piece = openecraft_parts::rules::flag(&c.rules, openecraft_parts::rules::PER_PIECE, &values, c.per_piece);
-        let mode = if per_piece { openecraft_parts::repeat::Mode::PerPiece } else { openecraft_parts::repeat::Mode::Once };
-        for copy in openecraft_parts::repeat::instances(mode, "", &values, connection_step(&c, &values, piece)) {
+        let (mode, times) = connection_repeat(&c, &values);
+        let per_piece = mode == openecraft_parts::repeat::Mode::PerPiece;
+        for copy in openecraft_parts::repeat::instances(mode, &times, &values, connection_step(&c, &values, piece)) {
             let name = if per_piece { piece_name(&label, copy.n) } else { label.clone() };
             out.push((i, name, std::array::from_fn(|j| at[j] + copy.offset[j] - zero[j])));
         }
     }
     out
+}
+
+/// How connection `c` follows the number of pieces for `values` (B6.1, as a body): the mode
+/// and how many times, each a rule on it where one holds, else its own.
+pub fn connection_repeat(c: &crate::model::families::Connection, values: &openecraft_parts::bodies::Values) -> (openecraft_parts::repeat::Mode, String) {
+    use openecraft_parts::rules as r;
+    let mode = r::applying(&c.rules, r::MODE, None, values).map_or_else(|| c.repeat_mode(), |x| openecraft_parts::repeat::Mode::from_key(&x.value));
+    let times = r::applying(&c.rules, r::REPEAT, None, values).map_or_else(|| c.times.clone(), |x| x.value.trim().to_string());
+    (mode, times)
 }
 
 /// How far each further piece of connection `c` lies for `values` (review R51.12): a rule
@@ -1469,7 +1483,9 @@ pub fn connection_in(c: &crate::model::families::Connection, values: &openecraft
     out.voltage = num(r::VOLTAGE).map(|v| v as f32).or(out.voltage);
     out.section = num(r::SECTION).map(|v| v as f32).or(out.section);
     out.terminals = num(r::TERMINALS).map(|v| v.max(0.0).round() as u32).or(out.terminals);
-    out.per_piece = r::flag(&c.rules, r::PER_PIECE, values, c.per_piece);
+    let (mode, times) = connection_repeat(c, values);
+    out.mode = if mode == openecraft_parts::repeat::Mode::Once { String::new() } else { mode.key().to_string() };
+    out.times = times;
     out
 }
 
