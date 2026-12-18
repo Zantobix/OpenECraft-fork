@@ -208,3 +208,34 @@ fn the_usual_value_of_a_number_is_shown_and_typed_as_default() {
     assert_ne!(plain.text(0.0), standard_text());
     assert_eq!(plain.parse(""), None);
 }
+
+/// Clicks at `at` in frames of `add` (a press in one frame, the release in the next) on a
+/// window of 300 × 200 points.
+fn click_at(ctx: &egui::Context, at: egui::Pos2, add: &mut dyn FnMut(&mut egui::Ui)) {
+    let screen = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(300.0, 200.0)));
+    let frames: [Vec<egui::Event>; 4] = [
+        vec![egui::Event::PointerMoved(at)],
+        vec![egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() }],
+        vec![egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() }],
+        vec![],
+    ];
+    for events in frames {
+        let input = egui::RawInput { screen_rect: screen, events, ..Default::default() };
+        ctx.run_ui(input, |ui| add(ui)).textures_delta.clear();
+    }
+}
+
+#[test]
+fn the_arrow_up_beside_the_usual_value_leaves_it() {
+    // Seen in test version 1: ▲ beside "default" (a line width of 0) did not change it.
+    let spec = Number { min: Some(0.0), max: Some(5.0), decimals: 2, step: 0.1, standard: Some(0.0) };
+    let ctx = egui::Context::default();
+    let mut v = 0.0;
+    let mut rects = [egui::Rect::NOTHING; 2];
+    let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(300.0, 200.0))), ..Default::default() };
+    ctx.run_ui(input, |ui| rects = number_at(ui, &mut v, &spec).1).textures_delta.clear();
+    click_at(&ctx, rects[0].center(), &mut |ui| {
+        number(ui, &mut v, &spec);
+    });
+    assert!((v - 0.1).abs() < 1e-9, "{v}");
+}

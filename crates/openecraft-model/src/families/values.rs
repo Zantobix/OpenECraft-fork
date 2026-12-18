@@ -501,8 +501,7 @@ pub fn reset(prj: &mut Project, key: &str, t: &Target, field: &str, ctx: &Contex
 
 /// Whether two conditions are the same (spaces and case aside, as written).
 fn same(a: &str, b: &str) -> bool {
-    let norm = |s: &str| openecraft_parts::expr::parse(s.trim()).map(|e| format!("{e:?}").to_lowercase()).unwrap_or_else(|_| s.trim().to_lowercase());
-    a.trim().is_empty() && b.trim().is_empty() || norm(a) == norm(b)
+    openecraft_parts::expr::same(a, b)
 }
 
 /// The layer rule `rule` is in (B3.5): the parameter and value its condition is exactly; `None`

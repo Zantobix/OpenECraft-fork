@@ -161,3 +161,14 @@ fn the_old_short_form_of_a_condition_becomes_an_expression_that_holds_alike() {
         assert_eq!(holds(&from_terms(&w), &v), crate::bodies::holds(&w, &v), "{values:?}");
     }
 }
+
+#[test]
+fn a_condition_written_another_way_means_the_same() {
+    // Seen in test version 1: the click form wrote `! (pin)` as `!pin`, and the rule window
+    // said "not applied yet" for the same rule.
+    assert!(same("! (pin)", "!pin"));
+    assert!(same("ip44  &&  usb", "(ip44 && usb)"));
+    assert!(same("", "  "));
+    assert!(!same("!pin", "pin"));
+    assert!(!same("count > 1", "count > 2"));
+}

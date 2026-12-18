@@ -216,3 +216,44 @@ fn a_setting_with_a_usual_value_shows_it_in_its_field_without_a_box_of_its_own()
     assert!(texts.iter().any(|t| t == fields::standard_text()), "{texts:?}");
     assert!(!texts.iter().any(|t| t.contains("Default width")), "{texts:?}");
 }
+
+/// The places in a window `width` wide where a click changes the value of the row of line
+/// width of a line that has the usual width, and the value it then has.
+fn line_width_clicks(width: f32) -> Vec<(egui::Pos2, String)> {
+    let mut out = Vec::new();
+    for y in (2..40).step_by(3) {
+        for x in (0..width as i32).step_by(3) {
+            let at = egui::pos2(x as f32, y as f32);
+            let ctx = egui::Context::default();
+            let mut v = "0".to_string();
+            let screen = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(width, 200.0)));
+            let frames = [
+                vec![],
+                vec![egui::Event::PointerMoved(at)],
+                vec![egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() }],
+                vec![egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() }],
+            ];
+            for events in frames {
+                let input = egui::RawInput { screen_rect: screen, events, ..Default::default() };
+                ctx.run_ui(input, |ui| {
+                    described_row(ui, ElementKind::Drawn, "line_width", &["x", "y"], &mut v);
+                })
+                .textures_delta
+                .clear();
+            }
+            if v != "0" {
+                out.push((at, v));
+            }
+        }
+    }
+    out
+}
+
+#[test]
+fn the_arrow_up_beside_the_usual_line_width_takes_the_first_step() {
+    // Seen in test version 1: ▲ beside "default" did not change the line width.
+    for width in [360.0, 240.0] {
+        let hits = line_width_clicks(width);
+        assert!(hits.iter().any(|(_, v)| v == "0.1"), "{width}: {hits:?}");
+    }
+}

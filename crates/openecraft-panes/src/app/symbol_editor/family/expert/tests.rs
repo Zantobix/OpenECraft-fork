@@ -405,3 +405,15 @@ fn a_rule_on_a_constant_can_be_clicked() {
         assert!(t.contains("Erdstift") && !t.contains("(pin)"), "{t}");
     });
 }
+
+#[test]
+fn a_rule_clicked_again_with_the_same_meaning_is_no_change() {
+    // Seen in test version 1: `! (pin)` came back from the click form as `!pin`, and the window
+    // said "not applied yet"; the same meaning is the same rule (one rule for every setting).
+    let mine = vec![(0, Rule::new(pr::VISIBLE, "! (pin)", "nein"))];
+    let d = Draft { target: Target::Body(0), index: Some(0), field: pr::VISIBLE.into(), all: true, lines: Vec::new(), when: "!pin".into(), value: "nein".into(), title: String::new(), text: false };
+    assert!(!draft_changed(&mine, &d));
+    assert!(draft_changed(&mine, &Draft { when: "pin".into(), ..d.clone() }));
+    assert!(draft_changed(&mine, &Draft { value: "ja".into(), ..d.clone() }));
+    assert!(draft_changed(&mine, &Draft { index: None, ..d }));
+}

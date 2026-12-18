@@ -663,6 +663,14 @@ pub fn check(src: &str, known: &[&str], number: bool) -> Vec<Problem> {
     out
 }
 
+/// Whether conditions `a` and `b` mean the same: written alike but for spaces, brackets that
+/// change nothing and the case of names (`! (pin)` and `!pin`); two empty ones are the same.
+/// A text that is no expression is compared as written.
+pub fn same(a: &str, b: &str) -> bool {
+    let norm = |s: &str| parse(s.trim()).map(|e| format!("{e:?}").to_lowercase()).unwrap_or_else(|_| s.trim().to_lowercase());
+    (a.trim().is_empty() && b.trim().is_empty()) || norm(a) == norm(b)
+}
+
 /// The old short form of a condition (a list of terms that all hold, each `a|b`, `!a`,
 /// `count>=2`, `count=2`) as an expression (`a || b`, `!a`, `count >= 2`, `count == 2`, joined
 /// by `&&`); empty: always. For the reader of the older files only.

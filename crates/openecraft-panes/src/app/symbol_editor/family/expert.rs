@@ -1343,6 +1343,13 @@ impl Draft {
     }
 }
 
+/// Whether draft `d` says something else than the rule of `mine` (the rules of its setting
+/// with their places) it edits: a new rule, another value, or a condition of another meaning
+/// (the same condition written another way, `! (pin)` clicked as `!pin`, is no change).
+pub fn draft_changed(mine: &[(usize, Rule)], d: &Draft) -> bool {
+    d.index.is_none() || mine.iter().find(|(i, _)| Some(*i) == d.index).is_none_or(|(_, r)| !expr::same(&r.when, &d.when) || r.value != d.value)
+}
+
 /// Block `b` as a condition (`None`: it says nothing yet).
 pub fn block_text(vars: &[Var], b: &Block) -> Option<String> {
     let v = vars.iter().find(|v| v.name == b.var)?;
@@ -1834,7 +1841,7 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
     let mut switch: Option<Draft> = None;
     egui::Window::new(RichText::new(&d.title).strong()).id(egui::Id::unique("symed_rule_window")).open(&mut open).collapsible(false).resizable(true).default_width(1100.0).default_pos(ctx.content_rect().center() - vec2(550.0, 260.0)).order(egui::Order::Foreground).show(ctx, |ui| {
         let readable = d.when.trim().is_empty() || expr::parse(&d.when).is_ok();
-        let changed = |d: &Draft| d.index.is_none() || mine.iter().find(|(i, _)| Some(*i) == d.index).is_none_or(|(_, r)| r.when.trim() != d.when.trim() || r.value != d.value);
+        let changed = |d: &Draft| draft_changed(&mine, d);
         ui.horizontal_top(|ui| {
             // All rules of the setting (review R50.8).
             ui.vertical(|ui| {

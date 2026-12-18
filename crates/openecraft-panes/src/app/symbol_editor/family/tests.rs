@@ -1589,3 +1589,42 @@ fn a_change_with_a_value_names_no_variant_beside_its_fields() {
     assert!(texts.iter().any(|t| t == "Moved by"), "{texts:?}");
     assert!(!texts.iter().any(|t| t.to_lowercase().contains("variant")), "{texts:?}");
 }
+
+#[test]
+fn the_arrow_up_beside_the_usual_line_width_of_a_line_takes_the_first_step() {
+    // Seen in test version 1: ▲ beside "default" (the line width of a line) did not change it.
+    let prj = Project::default();
+    let line = Prim::Line { a: P { x: 0.0, y: 0.0 }, b: P { x: 10.0, y: 0.0 }, dashed: false };
+    let screen = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(320.0, 900.0)));
+    let frame = |ctx: &egui::Context, u: &mut UserSymbol, se: &mut SymbolEditor, events: Vec<egui::Event>| {
+        let mut out = ctx.run_ui(egui::RawInput { screen_rect: screen, events, ..Default::default() }, |ui| {
+            crate::app::symbol_editor::element_properties(ui, &prj, se, u);
+        });
+        out.textures_delta.clear();
+        out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some((t.galley.text().to_string(), t.galley.rect.translate(t.pos.to_vec2()))) } else { None }).collect::<Vec<_>>()
+    };
+    let ctx = egui::Context::default();
+    let mut u = UserSymbol { prims: vec![line.clone()], ..Default::default() };
+    let mut se = SymbolEditor { hit: Some(Hit::Prim(0)), ..Default::default() };
+    frame(&ctx, &mut u, &mut se, vec![]);
+    let texts = frame(&ctx, &mut u, &mut se, vec![]);
+    let (_, at) = texts.iter().find(|(t, _)| t == openecraft_ui::fields::standard_text()).cloned().expect("the usual width shown");
+    let mut hit = false;
+    'scan: for dx in (2..60).step_by(2) {
+        for dy in [-4.0, -3.0, -2.0] {
+            let mut u2 = UserSymbol { prims: vec![line.clone()], ..Default::default() };
+            let mut se2 = SymbolEditor { hit: Some(Hit::Prim(0)), ..Default::default() };
+            let ctx = egui::Context::default();
+            let p = egui::pos2(at.right() + dx as f32, at.center().y + dy);
+            frame(&ctx, &mut u2, &mut se2, vec![]);
+            frame(&ctx, &mut u2, &mut se2, vec![egui::Event::PointerMoved(p)]);
+            frame(&ctx, &mut u2, &mut se2, vec![egui::Event::PointerButton { pos: p, button: egui::PointerButton::Primary, pressed: true, modifiers: Default::default() }]);
+            frame(&ctx, &mut u2, &mut se2, vec![egui::Event::PointerButton { pos: p, button: egui::PointerButton::Primary, pressed: false, modifiers: Default::default() }]);
+            if symlib::prim_values::get(&u2.prims[0], "line_width").as_deref() == Some("0.1") {
+                hit = true;
+                break 'scan;
+            }
+        }
+    }
+    assert!(hit, "no arrow beside {at:?} took the line width to the first step");
+}
