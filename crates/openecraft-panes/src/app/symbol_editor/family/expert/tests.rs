@@ -132,7 +132,7 @@ fn values_are_shown_by_the_kind_of_their_setting() {
     // Review R50.7: every setting of a body a line with "when", also how it repeats.
     let all: Vec<&str> = settings_of(&Target::Body(0), false).iter().map(|s| s.field).collect();
     assert_eq!(all, [pr::VISIBLE, pr::JOIN, pr::CUTS, pr::UNCUT, pr::COLOR, pr::SIZE, pr::AXIS, pr::AT, pr::RAISE, pr::MODE, pr::REPEAT, pr::STEP]);
-    assert_eq!(value_text(Kind::Choice(&MODES), "piece"), tr("Per piece"));
+    assert_eq!(value_text(Kind::Choice(&MODES), "per_piece"), tr("Per piece"));
     assert_eq!(settings_of(&Target::Group("g".into()), false).len(), 1);
 }
 

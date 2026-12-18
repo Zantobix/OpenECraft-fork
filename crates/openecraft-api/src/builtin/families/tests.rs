@@ -296,7 +296,8 @@ fn rules_with_expressions_are_set_listed_and_checked_by_commands() {
     assert_eq!(f["level"], "expert");
     assert!(run(&mut s, "set_family_level", json!({ "family": "user.rules", "level": "guru" })).is_err());
     let f = run(&mut s, "set_family_connection", json!({ "family": "user.rules", "name": "L{n}", "per_piece": true })).unwrap();
-    assert_eq!(f["connections"][0]["per_piece"], true, "{f}");
+    // B6.1: the older yes / no is written as the way it follows the number.
+    assert_eq!(f["connections"][0]["mode"], "per_piece", "{f}");
 }
 
 #[test]
