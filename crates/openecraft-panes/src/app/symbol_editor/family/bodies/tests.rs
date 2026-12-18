@@ -1079,3 +1079,22 @@ fn a_level_without_conditions_lists_the_base_form_and_what_is_there_only_with_a_
     assert!(by_condition.len() >= 2, "{by_condition:?}");
     assert!(basic.iter().any(|t| t == "Base form"));
 }
+
+#[test]
+fn a_connection_chosen_on_the_model_comes_into_view_like_a_body() {
+    // R53.8, seen in test version 1: the row of a connection point chosen on the 3D model
+    // stayed out of view; the list remembers bodies and points apart.
+    let keys = [chosen_key(Some(0), None), chosen_key(None, Some(0)), chosen_key(None, Some(1)), chosen_key(None, None)];
+    for (i, a) in keys.iter().enumerate() {
+        assert!(keys[i + 1..].iter().all(|b| a != b), "{keys:?}");
+    }
+    let ctx = egui::Context::default();
+    let mut answers = Vec::new();
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+        answers.push(to_reveal(ui, "symed_bodies", &chosen_key(Some(0), None)));
+        answers.push(to_reveal(ui, "symed_bodies", &chosen_key(None, Some(0))));
+        answers.push(to_reveal(ui, "symed_bodies", &chosen_key(None, Some(0))));
+    });
+    out.textures_delta.clear();
+    assert_eq!(answers, [true, true, false]);
+}

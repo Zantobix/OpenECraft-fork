@@ -1151,7 +1151,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
         new_groups = Some(groups);
     }
     // Chosen on the model: its row is scrolled into view (R38.4).
-    let reveal = to_reveal(ui, "symed_bodies", &format!("{chosen:?}"));
+    let reveal = to_reveal(ui, "symed_bodies", &chosen_key(chosen, *chosen_point));
     if ex.is_some() {
         ui.label(RichText::new(tr("Number = rules on the element · grey = not seen in the preview")).weak().small());
     }
@@ -1318,7 +1318,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
                     if let Some((_, g)) = ex.as_mut() {
                         **g = None;
                     }
-                    seen(ui, "symed_bodies", &format!("{chosen:?}"));
+                    seen(ui, "symed_bodies", &chosen_key(chosen, None));
                 }
             }
         }
@@ -1336,12 +1336,18 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
                 l.marks.push(super::structure::Chip::new(if c.at.is_some() { tr("set") } else { tr("by itself") }, Tag::Repeat));
                 l.marks.extend(c.moved.iter().filter(|_| shown.conditions).map(|m| super::structure::Chip::new(condition_text(prj, key, &m.when), Tag::Changed)));
                 l.rules = expert.then(|| super::expert::rule_count(prj, key, &openecraft_core::families::rules::Target::Connection(i)));
-                if super::structure::line(ui, &l).name.clicked() {
+                let r = super::structure::line(ui, &l);
+                // R53.8: a connection chosen on the model comes into view in the list, as a body does.
+                if l.on && reveal {
+                    r.name.scroll_to_me(Some(egui::Align::Center));
+                }
+                if r.name.clicked() {
                     *chosen_point = Some(i);
                     chosen = None;
                     if let Some((_, g)) = ex.as_mut() {
                         **g = None;
                     }
+                    seen(ui, "symed_bodies", &chosen_key(None, Some(i)));
                 }
             }
         }
@@ -1367,6 +1373,12 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
         }
         edits.push(Edit::Family(Box::new(own)));
     }
+}
+
+/// What is chosen in the list of the 3D model as the list remembers it (R53.8): a body or a
+/// connection point, so that either chosen on the model comes into view.
+pub fn chosen_key(body: Option<usize>, point: Option<usize>) -> String {
+    format!("{body:?} {point:?}")
 }
 
 /// The menu of group `gk` of family `key` (review R43.13): its name, when it is seen,
