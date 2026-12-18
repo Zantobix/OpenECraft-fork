@@ -177,3 +177,15 @@ fn not_cut_away_is_shown_only_where_older_data_set_it() {
     assert!(keys("ja").contains(&"uncut"));
     assert!(s.shown(ElementKind::Body, level, view).iter().any(|p| p.key == "uncut" && p.kept));
 }
+
+#[test]
+fn a_property_kept_for_older_data_shows_where_a_rule_sets_it_too() {
+    // A kept property is seen where its base value or a rule sets it (not cut away by a rule,
+    // its base value no).
+    let s = Schema::builtin();
+    let (level, view) = (s.level("expert").unwrap(), s.view("model").unwrap());
+    let value = |k: &str| match k { "join" => "union".to_string(), "uncut" => "nein".to_string(), _ => String::new() };
+    let keys = |ruled: &dyn Fn(&str) -> bool| s.shown_ruled(ElementKind::Body, level, view, &value, ruled).iter().map(|p| p.key).collect::<Vec<_>>();
+    assert!(!keys(&|_| false).contains(&"uncut"));
+    assert!(keys(&|k| k == "uncut").contains(&"uncut"));
+}

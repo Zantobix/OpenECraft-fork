@@ -182,6 +182,8 @@ pub struct Extra<'a, 'b> {
     pub values: Option<&'a Values>,
     pub field: Option<OwnField<'a>>,
     pub mark: Option<RowMark<'b>>,
+    /// Which properties a rule sets (a property kept for older data shows there too).
+    pub ruled: Option<&'a dyn Fn(&str) -> bool>,
 }
 
 /// The rows of the properties of an element of kind `kind` at level `level` in view `view`,
@@ -190,13 +192,13 @@ pub struct Extra<'a, 'b> {
 /// over one of a base family (`back`) has the button that takes it back (concept v2 0.6).
 /// Answers the properties changed with their new values, `None` for one taken back.
 pub fn rows(ui: &mut egui::Ui, (schema, kind, level, view): (&Schema, ElementKind, &Level, &View), keys: &[&str], get: &dyn Fn(&str) -> String, (note, back): Marks, extra: Extra) -> Vec<(&'static str, Option<String>)> {
-    let Extra { values, field: mut own_field, mark: mut own_mark } = extra;
+    let Extra { values, field: mut own_field, mark: mut own_mark, ruled } = extra;
     let none = Values::new();
     let values = values.unwrap_or(&none);
     let mut out = Vec::new();
     let axes = schema.axes(view);
     let mut section: Option<Section> = None;
-    for p in schema.shown_for(kind, level, view, get).into_iter().filter(|p| keys.is_empty() || keys.contains(&p.key)) {
+    for p in schema.shown_ruled(kind, level, view, get, ruled.unwrap_or(&|_| false)).into_iter().filter(|p| keys.is_empty() || keys.contains(&p.key)) {
         if keys.is_empty() && section != Some(p.section) {
             section = Some(p.section);
             ui.label(egui::RichText::new(tr(p.section.title())).strong());
@@ -323,7 +325,9 @@ pub fn element_rows_with(ui: &mut egui::Ui, e: &Element, (schema, level, view): 
         let pick = super::bodies::group_line(ui, e.prj, e.key, (i, value.as_str()), &mut side);
         Some(pick.map(|g| *value = g).is_some())
     };
-    let extra = Extra { values: Some(e.values), field: Some(&mut group), mark };
+    let rules = openecraft_core::families::rules::of(e.prj, e.key, &e.target);
+    let ruled = |k: &str| rules.iter().any(|r| r.field == stored(k));
+    let extra = Extra { values: Some(e.values), field: Some(&mut group), mark, ruled: Some(&ruled) };
     let changed = rows(ui, (schema, e.kind, level, view), keys, &get, (&note, &back), extra);
     edits.append(&mut side);
     for (k, v) in changed {

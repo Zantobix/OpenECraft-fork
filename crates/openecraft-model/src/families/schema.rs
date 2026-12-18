@@ -505,7 +505,13 @@ impl Schema {
     /// (B1.3: a property that depends on another shows only for its values; one kept for older
 /// data only where it is set).
     pub fn shown_for<'a>(&'a self, kind: ElementKind, level: &Level, view: &View, value: &dyn Fn(&str) -> String) -> Vec<&'a Prop> {
-        self.shown(kind, level, view).into_iter().filter(|p| p.depends.is_none_or(|d| d.holds(&value(d.key))) && (!p.kept || is_set(&value(p.key)))).collect()
+        self.shown_ruled(kind, level, view, value, &|_| false)
+    }
+
+    /// [`Schema::shown_for`] where `ruled` says which properties a rule sets: a property kept
+    /// for older data shows where its base value or a rule sets it.
+    pub fn shown_ruled<'a>(&'a self, kind: ElementKind, level: &Level, view: &View, value: &dyn Fn(&str) -> String, ruled: &dyn Fn(&str) -> bool) -> Vec<&'a Prop> {
+        self.shown(kind, level, view).into_iter().filter(|p| p.depends.is_none_or(|d| d.holds(&value(d.key))) && (!p.kept || is_set(&value(p.key)) || ruled(p.key))).collect()
     }
 
     /// The number of axes of a vector property in view `view` (B2.4).
