@@ -100,6 +100,7 @@
 2. Home › Page adds pages; the page properties give them a structure (=A1 +CAB1).	2. Start › Seite fügt Seiten hinzu; die Seiteneigenschaften geben ihnen eine Struktur (=A1 +CAB1).	2. Accueil › Page ajoute des pages ; les propriétés de page leur donnent une structure (=A1 +CAB1).	2. Inicio › Página añade páginas; las propiedades de página les dan una estructura (=A1 +CAB1).
 2D	2D	2D	2D
 2D and 3D environment	2D- und 3D-Umgebung	Environnement 2D et 3D	Entorno 2D y 3D
+2D only:	Nur 2D:	2D uniquement :	Solo 2D:
 3. Insert › Insert center ({}): search a symbol and click into the page to place it. Select a coil, then place contacts: they are assigned to it and numbered.	3. Einfügen › Einfügezentrum ({}): Symbol suchen und in die Seite klicken, um es zu platzieren. Eine Spule auswählen, dann Kontakte platzieren: Sie werden ihr zugeordnet und nummeriert.	3. Insertion › Centre d'insertion ({}) : cherchez un symbole et cliquez dans la page pour le placer. Sélectionnez une bobine, puis placez des contacts : ils lui sont affectés et numérotés.	3. Insertar › Centro de inserción ({}): busque un símbolo y haga clic en la página para colocarlo. Seleccione una bobina y coloque contactos: se le asignan y se numeran.
 3D (glTF)…	3D (glTF)…	3D (glTF)…	3D (glTF)…
 3D macro	3D-Makro	Macro 3D	Macro 3D
@@ -2143,6 +2144,7 @@ Keyboard shortcuts…	Tastenkürzel…	Raccourcis clavier…	Atajos de teclado�
 Keys	Schlüssel	Clés	Claves
 Keys and gestures	Tasten und Gesten	Touches et gestes	Teclas y gestos
 Keys of the 3D view	Tasten der 3D-Ansicht	Touches de la vue 3D	Teclas de la vista 3D
+Keys of the commands	Tasten der Befehle	Touches des commandes	Teclas de los comandos
 Keys of the page editor	Tasten des Seiteneditors	Touches de l'éditeur de page	Teclas del editor de páginas
 Keys writes the condition as text (a|b, !a, count>1).	Schlüssel schreibt die Bedingung als Text (a|b, !a, count>1).	Clés écrit la condition en texte (a|b, !a, count>1).	Claves escribe la condición como texto (a|b, !a, count>1).
 Keywords: {}	Schlagwörter: {}	Mots-clés : {}	Palabras clave: {}

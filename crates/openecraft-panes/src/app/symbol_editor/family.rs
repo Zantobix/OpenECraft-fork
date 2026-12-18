@@ -3503,6 +3503,12 @@ pub fn help_window(ctx: &egui::Context, open: &mut bool, topic: &mut HelpTopic, 
                 for (n, step) in topic.steps().iter().enumerate() {
                     ui.add(egui::Label::new(format!("{}. {}", n + 1, tr(step))).wrap());
                 }
+                // B12: the keys of the commands, from the table the menus and the keys read.
+                if *topic == HelpTopic::Keys {
+                    ui.add_space(4.0);
+                    ui.label(RichText::new(tr("Keys of the commands")).strong());
+                    key_list(ui);
+                }
                 ui.add_space(4.0);
                 ui.horizontal_wrapped(|ui| {
                     ui.label(tr("See also:"));
@@ -3514,6 +3520,22 @@ pub fn help_window(ctx: &egui::Context, open: &mut bool, topic: &mut HelpTopic, 
                 });
             });
         });
+    });
+}
+
+/// The commands of the table of the shell with their keys and what a view lacks.
+pub fn key_list(ui: &mut egui::Ui) {
+    use crate::app::symbol_editor::{commands, key_text};
+    egui::Grid::new("symed_keys").striped(true).show(ui, |ui| {
+        for d in commands::COMMANDS.iter().filter(|d| d.key.is_some()) {
+            ui.label(RichText::new(key_text(ui.ctx(), d.cmd)).monospace());
+            let row = ui.label(tr(d.title));
+            match d.missing(true) {
+                Some(why) => row.on_hover_text(format!("{} {}", tr("2D only:"), tr(why))),
+                None => row.on_hover_text(tr(d.tip)),
+            };
+            ui.end_row();
+        }
     });
 }
 

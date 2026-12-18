@@ -1628,3 +1628,31 @@ fn the_arrow_up_beside_the_usual_line_width_of_a_line_takes_the_first_step() {
     }
     assert!(hit, "no arrow beside {at:?} took the line width to the first step");
 }
+
+#[test]
+fn the_help_lists_the_keys_of_the_table_of_the_commands() {
+    // B12: menus, keys and the list of the keys from one table.
+    let ctx = egui::Context::default();
+    let mut out = ctx.run_ui(egui::RawInput::default(), key_list);
+    out.textures_delta.clear();
+    let on: Vec<String> = out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.text().to_string()) } else { None }).collect();
+    for d in crate::app::symbol_editor::commands::COMMANDS.iter().filter(|d| d.key.is_some()) {
+        assert!(on.iter().any(|s| s == d.title), "{}: {on:?}", d.title);
+    }
+    assert!(on.iter().any(|s| s == "]") || on.iter().any(|s| s.ends_with(']')), "{on:?}");
+}
+
+#[test]
+fn the_menu_of_a_body_offers_the_commands_of_a_2d_element() {
+    // R53.16: the same commands on an element in 2D and 3D, in the same order.
+    let texts = |three_d: bool| {
+        let ctx = egui::Context::default();
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            crate::app::symbol_editor::element_actions(ui, three_d);
+        });
+        out.textures_delta.clear();
+        out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.text().to_string()) } else { None }).collect::<Vec<_>>()
+    };
+    assert_eq!(texts(false), texts(true));
+    assert!(texts(true).iter().any(|s| s == "Move up"));
+}
