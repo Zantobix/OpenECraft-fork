@@ -4,6 +4,7 @@
 
 use super::*;
 use openecraft_parts::bodies::{Body, Cuts, Join, Shape};
+use openecraft_parts::stack;
 use crate::app::symbol_editor::marks::{self, free_colour, Mark};
 
 /// A new body: its shape.
@@ -63,6 +64,11 @@ pub enum BodyOp {
     ChangeWith(usize, String),
     /// Every body of the group of this key repeated so (its menu, O43).
     RepeatGroup(String, Repeat),
+    /// The group of this key as a block one place up (`true`) or down in the stack (B7.2).
+    MoveGroup(String, bool),
+    /// A body (by its place) or a group (by its key) dragged onto the body at this place: it
+    /// lands over it, a body in its group (B7.2, B11.5).
+    Drop(super::structure::Dragged, usize),
     /// A body copied with Ctrl + C or X (review R48.19) inserted after the chosen one.
     Paste(Box<Body>),
 }
@@ -131,15 +137,19 @@ pub fn apply(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) -> Opti
             bodies.remove(i);
             (!bodies.is_empty()).then(|| i.min(bodies.len() - 1))
         }
-        BodyOp::Move(i, up) => {
-            let j = if up { i + 1 } else { i.wrapping_sub(1) };
-            if i < bodies.len() && j < bodies.len() {
-                bodies.swap(i, j);
-                Some(j)
-            } else {
-                chosen
+        // B7.2: past a whole group; at the edge of its own group out of it.
+        BodyOp::Move(i, up) => match stack::moved(&group_keys(bodies), i, up) {
+            Some((_, true)) => {
+                bodies[i].group.clear();
+                Some(i)
             }
-        }
+            Some((order, false)) => {
+                stack::permute(bodies, &order);
+                stack::place_of(&order, i)
+            }
+            None => chosen,
+        },
+        BodyOp::MoveGroup(..) | BodyOp::Drop(..) => moved_in_stack(bodies, op, chosen),
         BodyOp::Duplicate(i) if i < bodies.len() => {
             let b = bodies[i].clone();
             bodies.insert(i + 1, b);
@@ -207,9 +217,19 @@ pub fn apply(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) -> Opti
             }
             Some(i)
         }
+        // B7.2: a group lies together; the body comes over the others of it.
         BodyOp::IntoGroup(i, ref g) if i < bodies.len() => {
+            let top = bodies.iter().rposition(|b| !g.is_empty() && b.group == *g);
             bodies[i].group.clone_from(g);
-            Some(i)
+            match top {
+                Some(t) if t != i => {
+                    let b = bodies.remove(i);
+                    let at = if t > i { t } else { t + 1 };
+                    bodies.insert(at, b);
+                    Some(at)
+                }
+                _ => Some(i),
+            }
         }
         BodyOp::When(i, ref when) if i < bodies.len() => {
             bodies[i].when.clone_from(when);
@@ -232,6 +252,46 @@ pub fn apply(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) -> Opti
         }
         _ => chosen,
     }
+}
+
+/// `bodies` with a group moved as a block or something dragged to another place (B7.2);
+/// gives the index of the body chosen after it.
+fn moved_in_stack(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) -> Option<usize> {
+    match *op {
+        BodyOp::MoveGroup(ref g, up) => {
+            let was = chosen.and_then(|c| bodies.get(c)).cloned();
+            if let Some(order) = stack::group_moved(&group_keys(bodies), g, up) {
+                stack::permute(bodies, &order);
+            }
+            was.and_then(|b| bodies.iter().position(|x| *x == b)).or(chosen)
+        }
+        BodyOp::Drop(ref what, onto) if onto < bodies.len() => {
+            let keys = group_keys(bodies);
+            let (from, block) = match what {
+                super::structure::Dragged::Row(_, i) if *i < bodies.len() => (*i..*i + 1, false),
+                super::structure::Dragged::Group(g) => match stack::units(&keys).into_iter().find(|r| !g.is_empty() && keys[r.start] == g) {
+                    Some(r) => (r, true),
+                    None => return chosen,
+                },
+                super::structure::Dragged::Row(..) => return chosen,
+            };
+            let to_group = bodies[onto].group.clone();
+            let Some(order) = stack::dropped(&keys, from.clone(), onto, block) else { return chosen };
+            stack::permute(bodies, &order);
+            if block {
+                return chosen.and_then(|c| stack::place_of(&order, c));
+            }
+            let at = stack::place_of(&order, from.start)?;
+            bodies[at].group = to_group;
+            Some(at)
+        }
+        _ => chosen,
+    }
+}
+
+/// The keys of the groups of `bodies`, place by place (empty: none), for [`stack`].
+pub fn group_keys(bodies: &[Body]) -> Vec<&str> {
+    bodies.iter().map(|b| b.group.as_str()).collect()
 }
 
 /// The names of the axes before the fields of a place, size or step (review R38.12).
@@ -804,32 +864,7 @@ pub fn shared_body_menu(ui: &mut egui::Ui, prj: &Project, key: &str, (i, b): (us
     }
 }
 
-/// What the list of the structure shows (concept v2, Mock 17): all, what is seen with the
-/// value edited, what has a condition, what is taken over from the base, what is the
-/// family's own.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Filter {
-    #[default]
-    All,
-    Value,
-    Conditioned,
-    Inherited,
-    Own,
-}
-
-impl Filter {
-    pub const ALL: [Filter; 5] = [Filter::All, Filter::Value, Filter::Conditioned, Filter::Inherited, Filter::Own];
-
-    pub fn title(self) -> &'static str {
-        match self {
-            Filter::All => tr_const!("All"),
-            Filter::Value => tr_const!("With the value"),
-            Filter::Conditioned => tr_const!("With a condition"),
-            Filter::Inherited => tr_const!("Taken over"),
-            Filter::Own => tr_const!("Own"),
-        }
-    }
-}
+pub use super::structure::Filter;
 
 /// Whether body `b` is listed under `filter` with `search` (part of its name, any case);
 /// `value` is the value edited, `inherited` whether the bodies come from the base family.
@@ -837,8 +872,7 @@ impl Filter {
 /// `group` is the condition of the group of the body: a body of a group with a condition
 /// has a condition too.
 pub fn listed(b: &Body, group: &[String], (filter, search): (Filter, &str), value: Option<&str>, inherited: bool) -> bool {
-    let name = families::translated(&b.name).to_lowercase();
-    if !search.trim().is_empty() && !name.contains(&search.trim().to_lowercase()) && !b.name.to_lowercase().contains(&search.trim().to_lowercase()) {
+    if !super::structure::found(search, &families::translated(&b.name), &b.name) {
         return false;
     }
     match filter {
@@ -1001,34 +1035,24 @@ pub fn conditions_table(prj: &Project, key: &str, look: &str) -> (Vec<String>, V
 /// The groups of a family with the key of the one just made.
 type MadeGroup = (Vec<openecraft_core::model::families::BodyGroup>, String);
 
-/// The search, the filters (Mock 17) and the button New group above the list of bodies;
-/// gives the filter, the search and the groups of the family with the key of a group
-/// made (review R43.13: with the mouse, seen with the value edited).
-fn filter_bar(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), valued: bool) -> (Filter, String, Option<MadeGroup>) {
-    let fid = ui.make_persistent_id("symed_bodies_filter");
-    let (mut filter, mut search): (Filter, String) = ui.data(|d| d.get_temp(fid)).unwrap_or_default();
+/// The line above the list of bodies (B11.6, shared with 2D: [`super::structure::filter_bar`]);
+/// gives the filter, the search and the groups of the family with the key of a group made
+/// (review R43.13: with the mouse, seen with the value edited).
+fn filter_bar(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), valued: bool, level: crate::app::symbol_editor::Level) -> (Filter, String, Option<MadeGroup>) {
+    let offered: Vec<Filter> = Filter::ALL.into_iter().filter(|x| *x != Filter::Value || valued).collect();
+    let grouped = super::structure::groups_shown(openecraft_core::families::schema::ElementKind::Body, level);
+    let tip = tr("A new group of bodies seen while the value edited is chosen (always over the base form): the body chosen goes into it, further ones by their right click › Into group");
+    let (filter, search, clicked) = super::structure::filter_bar(ui, "symed_bodies", &offered, grouped.then_some((true, tip)));
     let mut made = None;
-    ui.horizontal_wrapped(|ui| {
-        ui.add(egui::TextEdit::singleline(&mut search).desired_width(110.0).hint_text(tr("Search")));
-        for x in Filter::ALL.into_iter().filter(|x| *x != Filter::Value || valued) {
-            if ui.selectable_label(filter == x, tr(x.title())).clicked() {
-                filter = x;
-            }
+    if clicked {
+        if let Some(f) = families::get(prj, key) {
+            let mut own = families::editable(f);
+            let taken: Vec<_> = families::body_groups(prj, key).into_iter().map(|(_, g)| g.clone()).collect();
+            let n = taken.len() + 1;
+            let g = add_group(&mut own, &taken, &tr_fmt!("Group {}", n), &condition_of_row(row));
+            made = Some((own.groups, g));
         }
-        if icons::text_button(ui, Icon::Plus, tr("New group")).on_hover_text(tr("A new group of bodies seen while the value edited is chosen (always over the base form): the body chosen goes into it, further ones by their right click › Into group")).clicked() {
-            if let Some(f) = families::get(prj, key) {
-                let mut own = families::editable(f);
-                let taken: Vec<_> = families::body_groups(prj, key).into_iter().map(|(_, g)| g.clone()).collect();
-                let n = taken.len() + 1;
-                let g = add_group(&mut own, &taken, &tr_fmt!("Group {}", n), &condition_of_row(row));
-                made = Some((own.groups, g));
-            }
-        }
-    });
-    if filter == Filter::Value && !valued {
-        filter = Filter::All;
     }
-    ui.data_mut(|d| d.insert_temp(fid, (filter, search.clone())));
     (filter, search, made)
 }
 
@@ -1041,8 +1065,9 @@ fn filter_bar(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), valued
 /// and the group chosen: each row shows the number of its rules and is grey when the rules
 /// hide it, a group is chosen by its head.
 #[allow(clippy::too_many_arguments)]
-pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &Row, bool), (chosen_body, chosen_point, op): (&mut Option<usize>, &mut Option<usize>, Option<BodyOp>), mut ex: Option<(&openecraft_parts::bodies::Values, &mut Option<String>)>, edits: &mut Vec<Edit>) {
+pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Row, crate::app::symbol_editor::Level), (chosen_body, chosen_point, op): (&mut Option<usize>, &mut Option<usize>, Option<BodyOp>), mut ex: Option<(&openecraft_parts::bodies::Values, &mut Option<String>)>, edits: &mut Vec<Edit>) {
     let Some(f) = families::get(prj, key) else { return };
+    let expert = ex.is_some();
     let inherited = f.bodies.is_none();
     let mut bodies: Vec<Body> = layered(prj, key).to_vec();
     let mut chosen = chosen_body.filter(|i| *i < bodies.len());
@@ -1114,7 +1139,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
         Row::Option(v) if !v.starts_with(openecraft_core::symbols::layers::COUNT_ABOVE) => Some(v.clone()),
         _ => None,
     };
-    let (filter, search, made) = filter_bar(ui, prj, (key, row), value.is_some());
+    let (filter, search, made) = filter_bar(ui, prj, (key, row), value.is_some(), level);
     let made = made.or(grouped_by_ribbon);
     let mut new_groups: Option<Vec<openecraft_core::model::families::BodyGroup>> = None;
     if let Some((groups, g)) = made {
@@ -1145,7 +1170,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
         let grouped = |b: &Body| family_groups.iter().any(|(_, g)| g.key == b.group);
         for (when, list) in groups(&bodies) {
             let list: Vec<usize> = list.into_iter().filter(|i| !grouped(&bodies[*i])).collect();
-            let title = if when.is_empty() { tr("Always").to_string() } else { condition_text(prj, key, &when) };
+            let title = if when.is_empty() { tr("Base form").to_string() } else { condition_text(prj, key, &when) };
             sections.push((title, if when.is_empty() { tr("Bodies without a condition").to_string() } else { when.join(" ") }, list, None));
         }
         // Filtered (Mock 17): what is hidden with the value comes last, under a title of its own.
@@ -1171,43 +1196,67 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
         }
         // A group is shown also while it is empty: its menu (right click) renames it, sets
         // when it is seen or deletes it.
+        let mut dropped: Option<BodyOp> = None;
+        let from = families::get(prj, &f.parent).map_or_else(|| f.parent.clone(), |x| families::translated(&x.name));
         for (title, tip, list, group) in sections.into_iter().filter(|(_, _, l, g)| !l.is_empty() || (g.is_some() && filter == Filter::All && search.is_empty())) {
             ui.add_space(2.0);
             // A section and a group fold away by their head (B7.2), as in 2D.
             let fold_key = group.clone().unwrap_or_else(|| title.clone());
-            let (head, open) = super::structure::head(ui, "symed_bodies", &fold_key, RichText::new(title.clone()), |ui, _| match (&group, ex.as_mut()) {
-                // Expert: the group is chosen by its head, its rules edited in the properties.
-                (Some(gk), Some((values, chosen_group))) => {
-                    let t = openecraft_core::families::rules::Target::Group(gk.clone());
-                    let name = family_groups.iter().find(|(_, g)| &g.key == gk).map(|(_, g)| families::translated(&g.name)).unwrap_or_default();
-                    let on = chosen_group.as_deref() == Some(gk.as_str());
-                    let r = ui.horizontal(|ui| {
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            super::expert::count_box(ui, super::expert::rule_count(prj, key, &t));
-                            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                                let seen = super::expert::seen_with(prj, key, &t, values);
-                                let text = RichText::new(format!("⏷ {name}  ·  {}", tr("Group")));
-                                ui.add(egui::Button::selectable(on, if seen { text } else { text.weak() }).truncate())
-                            })
-                            .inner
-                        })
-                        .inner
-                    });
-                    if r.inner.clicked() {
-                        **chosen_group = Some(gk.clone());
-                        chosen = None;
-                        *chosen_point = None;
+            let mut group_grip: Option<egui::Response> = None;
+            let (head, open) = super::structure::head(ui, "symed_bodies", &fold_key, RichText::new(title.clone()), |ui, _| {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    // A group is moved as a block by its grip (B7.2, B11.5).
+                    if group.is_some() {
+                        let (rect, g) = ui.allocate_exact_size(vec2(12.0, 16.0), Sense::drag());
+                        icons::paint(ui.painter(), rect, Icon::Grip, if g.hovered() { ui.visuals().strong_text_color() } else { ui.visuals().weak_text_color() });
+                        group_grip = Some(g.on_hover_cursor(egui::CursorIcon::Grab).on_hover_text(tr("Drag the group as a block to another place in the stack")));
                     }
-                    r.inner.on_hover_text(tr("A click chooses the group: its rules in the properties. Right click: rename the group, delete it"))
-                }
-                _ => ui.add(egui::Label::new(RichText::new(title.clone()).weak()).truncate().sense(Sense::click())).on_hover_text(if group.is_some() { tr("Right click: rename the group, set when it is seen, delete it").to_string() } else { tip.clone() }),
+                    match (&group, ex.as_mut()) {
+                        // Expert: the group is chosen by its head, its rules edited in the properties.
+                        (Some(gk), Some((values, chosen_group))) => {
+                            let t = openecraft_core::families::rules::Target::Group(gk.clone());
+                            super::expert::count_box(ui, super::expert::rule_count(prj, key, &t));
+                            let name = family_groups.iter().find(|(_, g)| &g.key == gk).map(|(_, g)| families::translated(&g.name)).unwrap_or_default();
+                            let on = chosen_group.as_deref() == Some(gk.as_str());
+                            let seen = super::expert::seen_with(prj, key, &t, values);
+                            let r = ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                                let text = RichText::new(format!("{name}  ·  {}", tr("Group")));
+                                ui.add(egui::Button::selectable(on, if seen { text } else { text.weak() }).truncate())
+                            }).inner;
+                            if r.clicked() {
+                                **chosen_group = Some(gk.clone());
+                                chosen = None;
+                                *chosen_point = None;
+                            }
+                            r.on_hover_text(tr("A click chooses the group: its rules in the properties. Right click: rename the group, delete it"))
+                        }
+                        _ => ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| ui.add(egui::Label::new(RichText::new(title.clone()).weak()).truncate().sense(Sense::click())).on_hover_text(if group.is_some() { tr("Right click: rename the group, set when it is seen, delete it").to_string() } else { tip.clone() })).inner,
+                    }
+                }).inner
             });
             if let Some(gk) = &group {
                 head.context_menu(|ui| {
+                    for (icon, text, up) in [(Icon::ChevronUp, tr("Move the group up"), true), (Icon::ChevronDown, tr("Move the group down"), false)] {
+                        if icons::text_button(ui, icon, text).clicked() {
+                            dropped = Some(BodyOp::MoveGroup(gk.clone(), up));
+                            ui.close();
+                        }
+                    }
+                    ui.separator();
                     if let Some(g) = group_menu(ui, prj, key, gk, chosen) {
                         new_groups = Some(g);
                     }
                 });
+                // Dropped on the head of a group: into it, over the others of it.
+                if let Some(top) = list.first() {
+                    if let Some(d) = super::structure::drag_and_drop(ui, group_grip.as_ref(), &head, super::structure::Dragged::Group(gk.clone())) {
+                        dropped = Some(BodyOp::Drop(d, *top));
+                    }
+                } else if let Some(g) = &group_grip {
+                    if g.drag_started() {
+                        egui::DragAndDrop::set_payload(ui.ctx(), super::structure::Dragged::Group(gk.clone()));
+                    }
+                }
             }
             ui.separator();
             // Chosen on the model inside a section folded away: it opens (B11.2).
@@ -1228,44 +1277,28 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
                     Shape::Extrusion { .. } => Icon::Polygon,
                     Shape::Pyramid { .. } => Icon::Pyramid,
                 };
-                let on = chosen == Some(i);
-                // Reviews R50.4, R50.9: the right side first (the number of rules, the chain,
-                // the marks), the name truncated in what is left, so nothing lies over it.
-                let r = ui.horizontal(|ui| {
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ex.is_some() {
-                            let n = super::expert::rule_count(prj, key, &openecraft_core::families::rules::Target::Body(i));
-                            super::expert::count_box(ui, n);
-                        }
-                        // In Expert the kind says it beside the name (Mock R48-1).
-                        for (text, tag) in row_marks(prj, key, b).into_iter().rev().filter(|_| ex.is_none()) {
-                            tag_chip(ui, &text, tag);
-                        }
-                        // Taken over from the base family: a blue chain (review R44.11).
-                        if inherited || taken_over(prj, key, b) {
-                            let from = families::get(prj, &f.parent).map_or_else(|| f.parent.clone(), |x| families::translated(&x.name));
-                            super::chain_mark(ui, &from);
-                        }
-                        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                            let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-                            // Review R48.16: the shape in the colour of the text, not of the body.
-                            icons::paint(ui.painter(), rect, icon, if on { ui.visuals().selection.stroke.color } else { ui.visuals().text_color() });
-                            // Built-in names in the language shown (R32.2), names of the user as entered.
-                            let name = families::translated(&b.name);
-                            let seen = ex.as_ref().is_none_or(|(values, _)| super::expert::seen_with(prj, key, &openecraft_core::families::rules::Target::Body(i), values));
-                            let label = if ex.is_some() { format!("{name}  ·  {}", kind_text(b)) } else { name };
-                            ui.add(egui::Button::selectable(on, if seen { RichText::new(label) } else { RichText::new(label).weak() }).truncate())
-                        })
-                        .inner
-                    })
-                    .inner
-                });
-                let r = egui::InnerResponse { inner: r.inner.on_hover_text(kind_text(b)), response: r.response };
-                r.inner.context_menu(|ui| shared_body_menu(ui, prj, key, (i, b), expert));
-                if on && reveal {
-                    r.inner.scroll_to_me(Some(egui::Align::Center));
+                // Built-in names in the language shown (R32.2), names of the user as entered;
+                // in Expert the kind beside the name instead of the marks (Mock R48-1).
+                let name = families::translated(&b.name);
+                let target = openecraft_core::families::rules::Target::Body(i);
+                let mut l = super::structure::Line::new(super::structure::Glyph::Icon(icon), if expert { format!("{name}  ·  {}", kind_text(b)) } else { name });
+                l.on = chosen == Some(i);
+                l.seen = ex.as_ref().is_none_or(|(values, _)| super::expert::seen_with(prj, key, &target, values));
+                l.marks = if expert { Vec::new() } else { row_marks(prj, key, b).into_iter().map(|(t, tag)| super::structure::Chip::new(t, tag)).collect() };
+                // Taken over from the base family: a blue chain (review R44.11).
+                l.taken = (inherited || taken_over(prj, key, b)).then(|| from.clone());
+                l.rules = expert.then(|| super::expert::rule_count(prj, key, &target));
+                l.tip = kind_text(b);
+                l.grip = !inherited;
+                let r = super::structure::line(ui, &l);
+                r.name.context_menu(|ui| shared_body_menu(ui, prj, key, (i, b), expert));
+                if let Some(d) = super::structure::drag_and_drop(ui, r.grip.as_ref(), &r.row, super::structure::Dragged::Row(None, i)) {
+                    dropped = Some(BodyOp::Drop(d, i));
                 }
-                if r.inner.clicked() {
+                if l.on && reveal {
+                    r.name.scroll_to_me(Some(egui::Align::Center));
+                }
+                if r.name.clicked() {
                     chosen = Some(i);
                     *chosen_point = None;
                     if let Some((_, g)) = ex.as_mut() {
@@ -1275,31 +1308,21 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
                 }
             }
         }
+        if let Some(op) = dropped {
+            chosen = apply(&mut bodies, &op, chosen);
+            changed = true;
+        }
         // The connection points (reviews R41.1, R41.15): placed by themselves, chosen here or
         // on the model and moved by their arrows; not deleted (the family page sets them).
         let points = connections_layered(prj, key);
-        if !points.is_empty() {
-            ui.add_space(2.0);
-            ui.add(egui::Label::new(RichText::new(tr("Connections of the device")).weak())).on_hover_text(tr("The connections of the family (set on its page): each has its point on the model, moved by its arrows, not deleted"));
-            ui.separator();
+        if !points.is_empty() && super::structure::plain_head(ui, "symed_bodies", tr("Connections of the device"), tr("The connections of the family (set on its page): each has its point on the model, moved by its arrows, not deleted")) {
             for (i, c) in points.iter().enumerate() {
-                let on = *chosen_point == Some(i);
-                let r = ui.horizontal(|ui| {
-                    let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-                    ui.painter().circle_stroke(rect.center(), 4.0, Stroke::new(1.5, if on { ui.visuals().selection.stroke.color } else { openecraft_canvas::panel_ui::mesh_view::connection_colour(ui.visuals().dark_mode) }));
-                    let resp = ui.add(egui::Button::selectable(on, tr_fmt!("Connection point {}", c.name)).truncate());
-                    let state = if c.at.is_some() { tr("set") } else { tr("by itself") };
-                    tag_chip(ui, state, Tag::Repeat);
-                    for m in &c.moved {
-                        tag_chip(ui, &condition_text(prj, key, &m.when), Tag::Changed);
-                    }
-                    if ex.is_some() {
-                        let n = super::expert::rule_count(prj, key, &openecraft_core::families::rules::Target::Connection(i));
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| super::expert::count_box(ui, n));
-                    }
-                    resp
-                });
-                if r.inner.clicked() {
+                let mut l = super::structure::Line::new(super::structure::Glyph::Connection, tr_fmt!("Connection point {}", c.name));
+                l.on = *chosen_point == Some(i);
+                l.marks.push(super::structure::Chip::new(if c.at.is_some() { tr("set") } else { tr("by itself") }, Tag::Repeat));
+                l.marks.extend(c.moved.iter().map(|m| super::structure::Chip::new(condition_text(prj, key, &m.when), Tag::Changed)));
+                l.rules = expert.then(|| super::expert::rule_count(prj, key, &openecraft_core::families::rules::Target::Connection(i)));
+                if super::structure::line(ui, &l).name.clicked() {
                     *chosen_point = Some(i);
                     chosen = None;
                     if let Some((_, g)) = ex.as_mut() {
@@ -1310,32 +1333,15 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
         }
         // The reference (review R44.1): the zero point as a row of its own, chosen it is
         // set on the model (as Points › Zero point).
-        ui.add_space(2.0);
-        ui.add(egui::Label::new(RichText::new(tr("Placed from")).weak())).on_hover_text(tr("What the bodies are placed from"));
-        ui.separator();
-        let z = families::zero_of(prj, key);
-        let r = ui.horizontal(|ui| {
-            let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-            let [red, g, b] = marks::MODE;
-            let c = egui::Color32::from_rgb(red, g, b);
-            ui.painter().circle_stroke(rect.center(), 5.0, Stroke::new(1.5, c));
-            ui.painter().line_segment([rect.center() - vec2(7.0, 0.0), rect.center() + vec2(7.0, 0.0)], Stroke::new(1.0, c));
-            ui.painter().line_segment([rect.center() - vec2(0.0, 7.0), rect.center() + vec2(0.0, 7.0)], Stroke::new(1.0, c));
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ex.is_some() {
-                    super::expert::count_box(ui, super::expert::rule_count(prj, key, &openecraft_core::families::rules::Target::Zero));
-                }
-                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                    let resp = ui.add(egui::Button::selectable(false, tr("Zero point")));
-                    ui.add(egui::Label::new(RichText::new(format!("{:.0} · {:.0} · {:.0} mm", z[0], z[1], z[2])).weak().small()).truncate());
-                    resp
-                })
-                .inner
-            })
-            .inner
-        });
-        if r.inner.on_hover_text(tr("A click sets the zero point on the model: it snaps to corners and middles")).clicked() {
-            ui.data_mut(|d| d.insert_temp(egui::Id::unique(ZERO_ROW), true));
+        if super::structure::plain_head(ui, "symed_bodies", tr("Placed from"), tr("What the bodies are placed from")) {
+            let z = families::zero_of(prj, key);
+            let mut l = super::structure::Line::new(super::structure::Glyph::Zero, tr("Zero point"));
+            l.note = format!("{:.0} · {:.0} · {:.0} mm", z[0], z[1], z[2]);
+            l.rules = expert.then(|| super::expert::rule_count(prj, key, &openecraft_core::families::rules::Target::Zero));
+            l.tip = tr("A click sets the zero point on the model: it snaps to corners and middles").to_string();
+            if super::structure::line(ui, &l).name.clicked() {
+                ui.data_mut(|d| d.insert_temp(egui::Id::unique(ZERO_ROW), true));
+            }
         }
     });
     *chosen_body = chosen;

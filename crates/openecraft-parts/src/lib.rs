@@ -54,6 +54,7 @@ pub mod repeat;
 pub mod rules;
 pub mod quality;
 mod shared;
+pub mod stack;
 mod text;
 pub mod vec3;
 pub mod xml;

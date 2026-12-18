@@ -13,6 +13,8 @@
 //!   mark "not cut away" become an order: every body a cutter cut lies before it, every other
 //!   one after it. The new order is taken only where the 3D model stays the same for every
 //!   combination of the values; otherwise the family is left as it was.
+//! - B7.2 (concept part 7): the bodies of a group lie together in the stack, at the place of
+//!   its lowest member or else of its highest, where the 3D model stays the same.
 //! - B7: every body has a key of its own (`Body::id`, its name where that is free); a change
 //!   of a derived family that named a body of its base by its name means it by that key.
 //! - B4.7: every group of options keeps the key of its parameter (`FamilyOption::parameter`),
@@ -152,6 +154,34 @@ fn cuts_to_order(prj: &mut Project, i: usize) -> bool {
         prj.property_db.families[i].bodies = Some(old);
         false
     }
+}
+
+/// Family `i` of `prj` with the bodies of each group lying together in the stack (B7.2,
+/// concept part 7), where that keeps its 3D model: the group at the place of its lowest
+/// member, else of its highest; true when it changed. Where neither keeps the model the order
+/// stays as it was (a group then lies apart until it is moved as a block).
+fn groups_together(prj: &mut Project, i: usize) -> bool {
+    use openecraft_parts::stack;
+    let f = &prj.property_db.families[i];
+    let Some(list) = f.bodies.as_ref() else { return false };
+    let keys: Vec<&str> = list.iter().map(|b| b.group.as_str()).collect();
+    if stack::together_already(&keys) {
+        return false;
+    }
+    let orders = [stack::together(&keys, stack::Keep::Lowest), stack::together(&keys, stack::Keep::Highest)];
+    let key = f.key.clone();
+    let before = models(prj, &key);
+    let old = prj.property_db.families[i].bodies.clone().expect("bodies");
+    for order in orders {
+        let mut list = old.clone();
+        stack::permute(&mut list, &order);
+        prj.property_db.families[i].bodies = Some(list);
+        if models(prj, &key) == before {
+            return true;
+        }
+    }
+    prj.property_db.families[i].bodies = Some(old);
+    false
 }
 
 /// The names the number of family `f` (with the families of `prj` it builds on) may have
@@ -316,6 +346,7 @@ pub fn upgrade(prj: &mut Project) -> bool {
     }
     for i in 0..prj.property_db.families.len() {
         changed |= cuts_to_order(prj, i);
+        changed |= groups_together(prj, i);
     }
     // S10: the conditions and changes by a value of the bodies, connections and zero point
     // stored as rules, once (the layers of Advanced are a view of them, `rules::view`).

@@ -115,6 +115,11 @@ fn a_family_is_put_in_order_where_its_3d_model_stays_the_same() {
     for b in ring.iter_mut().flatten() {
         super::super::rules::Layered::to_rules(b, &prj, "legacy.box");
     }
+    // B7.2: its groups lie together, at the place of their highest member (the lowest would
+    // change the model).
+    let keys: Vec<String> = ring.iter().flatten().map(|b| b.group.clone()).collect();
+    let keys: Vec<&str> = keys.iter().map(String::as_str).collect();
+    openecraft_parts::stack::permute(ring.as_mut().unwrap(), &openecraft_parts::stack::together(&keys, openecraft_parts::stack::Keep::Highest));
     assert_eq!(lib.to_project().property_db.families.iter().find(|f| f.key == "legacy.box").unwrap().bodies, ring);
 }
 
@@ -184,4 +189,23 @@ fn the_conditions_of_the_bodies_are_rules_once_opened() {
     let mut again = prj.clone();
     upgrade(&mut again);
     assert_eq!(again.property_db.families, prj.property_db.families);
+}
+
+#[test]
+fn the_bodies_of_a_group_lie_together_once_opened_where_the_model_stays() {
+    // B7.2 (concept part 7): a group is a block of the stack. Apart bodies that touch nothing
+    // come together at the place of the lowest; where a cutter between them would cut one
+    // differently, the group lies together at the place of its highest member.
+    let big = |name: &str, join: Join| Body { shape: openecraft_parts::bodies::Shape::Box { size: [10.0; 3] }, ..body(name, join) };
+    let grouped = |name: &str, x: f32| Body { group: "g".into(), at: [x, 0.0, 0.0], ..big(name, Join::Union) };
+    let f = DeviceFamily { key: "user.apart".into(), name: "Apart".into(), bodies: Some(vec![grouped("A", 0.0), Body { at: [50.0, 0.0, 0.0], ..big("X", Join::Union) }, grouped("B", 100.0)]), ..Default::default() };
+    let prj = super::super::library::FamilyLibrary { families: vec![f], symbols: Vec::new() }.to_project();
+    let names: Vec<&str> = prj.property_db.families[0].bodies.as_ref().unwrap().iter().map(|b| b.name.as_str()).collect();
+    assert_eq!(names, ["A", "B", "X"]);
+    // A cutter between them that takes from A (under it) but not from B (over it).
+    let hole = Body { at: [2.5, 2.5, 0.0], shape: openecraft_parts::bodies::Shape::Box { size: [5.0, 5.0, 90.0] }, ..body("Hole", Join::Difference) };
+    let f = DeviceFamily { key: "user.cut".into(), name: "Cut".into(), bodies: Some(vec![grouped("A", 0.0), hole, Body { at: [2.5, 2.5, 5.0], ..grouped("B", 0.0) }]), ..Default::default() };
+    let prj = super::super::library::FamilyLibrary { families: vec![f], symbols: Vec::new() }.to_project();
+    let names: Vec<&str> = prj.property_db.families[0].bodies.as_ref().unwrap().iter().map(|b| b.name.as_str()).collect();
+    assert_eq!(names, ["A", "Hole", "B"], "left as it was: no block keeps the model");
 }

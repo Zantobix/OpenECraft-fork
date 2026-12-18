@@ -79,5 +79,235 @@ pub fn pan_to(rect: egui::Rect, zoom: f32, pan: egui::Vec2, r: Reveal) -> egui::
     -mid * zoom
 }
 
+/// What the structure lists (B11.6, Mock 17): all, what is seen with the value edited, what
+/// has a condition, what is taken over from the base, what is the family's own. A view offers
+/// the filters that mean something there ([`filter_bar`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Filter {
+    #[default]
+    All,
+    Value,
+    Conditioned,
+    Inherited,
+    Own,
+}
+
+impl Filter {
+    pub const ALL: [Filter; 5] = [Filter::All, Filter::Value, Filter::Conditioned, Filter::Inherited, Filter::Own];
+
+    pub fn title(self) -> &'static str {
+        match self {
+            Filter::All => openecraft_i18n::tr_const!("All"),
+            Filter::Value => openecraft_i18n::tr_const!("With the value"),
+            Filter::Conditioned => openecraft_i18n::tr_const!("With a condition"),
+            Filter::Inherited => openecraft_i18n::tr_const!("Taken over"),
+            Filter::Own => openecraft_i18n::tr_const!("Own"),
+        }
+    }
+}
+
+/// Whether a name `name` (as shown, and as stored `stored`) is found by `search` (any part,
+/// any case; empty finds all).
+pub fn found(search: &str, name: &str, stored: &str) -> bool {
+    let s = search.trim().to_lowercase();
+    s.is_empty() || name.to_lowercase().contains(&s) || stored.to_lowercase().contains(&s)
+}
+
+/// The line above the list of `list` (B11.6), the same in 2D and 3D: the search, the filters
+/// `offered` and, where the level shows groups (`group`: whether it can be made now and its
+/// hover text), "New group". Gives the filter, the search (kept while the editor is open) and
+/// whether "New group" was clicked.
+pub fn filter_bar(ui: &mut egui::Ui, list: &str, offered: &[Filter], group: Option<(bool, &str)>) -> (Filter, String, bool) {
+    let fid = egui::Id::unique((list, "filter"));
+    let (mut filter, mut search): (Filter, String) = ui.data(|d| d.get_temp(fid)).unwrap_or_default();
+    let mut made = false;
+    ui.horizontal_wrapped(|ui| {
+        ui.add(egui::TextEdit::singleline(&mut search).desired_width(110.0).hint_text(openecraft_i18n::tr("Search")));
+        for x in offered {
+            if ui.selectable_label(filter == *x, openecraft_i18n::tr(x.title())).clicked() {
+                filter = *x;
+            }
+        }
+        if let Some((can, tip)) = group {
+            let r = ui.add_enabled_ui(can, |ui| icons::text_button(ui, Icon::Plus, openecraft_i18n::tr("New group"))).inner;
+            made = r.on_hover_text(tip).on_disabled_hover_text(openecraft_i18n::tr("Choose elements first")).clicked();
+        }
+    });
+    if !offered.contains(&filter) {
+        filter = Filter::All;
+    }
+    ui.data_mut(|d| d.insert_temp(fid, (filter, search.clone())));
+    (filter, search, made)
+}
+
+/// Whether the level `level` shows the groups of elements of kind `kind`: read from the
+/// description (the level of the property "Group", B10.2), not from a branch by level (S4).
+pub fn groups_shown(kind: openecraft_core::families::schema::ElementKind, level: crate::app::symbol_editor::Level) -> bool {
+    super::props_ui::schema().prop(kind, "group").is_some_and(|p| p.from_level <= level.rank())
+}
+
+/// The picture at the start of a row: an icon, the ring of a connection point, the cross of
+/// the zero point.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Glyph {
+    Icon(Icon),
+    Connection,
+    Zero,
+}
+
+/// A mark at a row (B11.3): its text, its kind (colour) and what it says under the pointer.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Chip {
+    pub text: String,
+    pub tag: super::bodies::Tag,
+    pub tip: Option<String>,
+}
+
+impl Chip {
+    pub fn new(text: impl Into<String>, tag: super::bodies::Tag) -> Self {
+        Chip { text: text.into(), tag, tip: None }
+    }
+
+    pub fn tip(mut self, tip: impl Into<String>) -> Self {
+        self.tip = Some(tip.into());
+        self
+    }
+}
+
+/// A row of the structure (B11.1, B11.3): the same for an element of a drawing, a body of the
+/// 3D model, a connection point and the zero point, in 2D and in 3D.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Line {
+    pub glyph: Glyph,
+    pub name: String,
+    /// Chosen.
+    pub on: bool,
+    /// Seen with the values of the preview (else grey).
+    pub seen: bool,
+    pub marks: Vec<Chip>,
+    /// Taken over from this base family (a blue chain).
+    pub taken: Option<String>,
+    /// The number of its rules (Expert).
+    pub rules: Option<usize>,
+    /// A short note after the name (grey, small), e.g. where the zero point lies.
+    pub note: String,
+    /// What the name says under the pointer.
+    pub tip: String,
+    /// Can be dragged to another place in the stack by its grip (B11.5).
+    pub grip: bool,
+}
+
+impl Line {
+    pub fn new(glyph: Glyph, name: impl Into<String>) -> Self {
+        Line { glyph, name: name.into(), on: false, seen: true, marks: Vec::new(), taken: None, rules: None, note: String::new(), tip: String::new(), grip: false }
+    }
+}
+
+/// What a row gives back: the response of its name (a click chooses it, a right click opens
+/// its menu) and of its grip, if it has one (dragged to move it in the stack).
+pub struct LineResponse {
+    pub name: egui::Response,
+    pub grip: Option<egui::Response>,
+    /// The whole row (a place to drop something dragged).
+    pub row: egui::Response,
+}
+
+/// Row `l` of the structure (B11.1, B11.3, B11.5): the right side first (grip, number of
+/// rules, marks, chain), the picture and the name truncated in what is left, so that nothing
+/// lies over it (reviews R50.4, R50.9).
+pub fn line(ui: &mut egui::Ui, l: &Line) -> LineResponse {
+    let mut grip = None;
+    let r = ui.horizontal(|ui| {
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if l.grip {
+                let (rect, g) = ui.allocate_exact_size(egui::vec2(12.0, 16.0), Sense::drag());
+                icons::paint(ui.painter(), rect, Icon::Grip, if g.hovered() { ui.visuals().strong_text_color() } else { ui.visuals().weak_text_color() });
+                grip = Some(g.on_hover_cursor(egui::CursorIcon::Grab).on_hover_text(openecraft_i18n::tr("Drag to another place in the stack")));
+            }
+            if let Some(n) = l.rules {
+                super::expert::count_box(ui, n);
+            }
+            for c in l.marks.iter().rev() {
+                let r = super::bodies::tag_chip(ui, &c.text, c.tag);
+                if let Some(t) = &c.tip {
+                    r.on_hover_text(t);
+                }
+            }
+            if let Some(from) = &l.taken {
+                super::chain_mark(ui, from);
+            }
+            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                let (rect, _) = ui.allocate_exact_size(egui::vec2(16.0, 16.0), Sense::hover());
+                let ink = if l.on { ui.visuals().selection.stroke.color } else { ui.visuals().text_color() };
+                paint_glyph(ui, rect, l.glyph, ink);
+                let text = if l.seen { RichText::new(l.name.clone()) } else { RichText::new(l.name.clone()).weak() };
+                let r = ui.add(egui::Button::selectable(l.on, text).truncate());
+                if !l.note.is_empty() {
+                    ui.add(egui::Label::new(RichText::new(l.note.clone()).weak().small()).truncate());
+                }
+                if l.tip.is_empty() { r } else { r.on_hover_text(l.tip.clone()) }
+            })
+            .inner
+        })
+        .inner
+    });
+    LineResponse { name: r.inner, grip, row: r.response }
+}
+
+/// Paints picture `g` in `rect` (`ink`: the colour of an icon, chosen or not).
+fn paint_glyph(ui: &egui::Ui, rect: egui::Rect, g: Glyph, ink: egui::Color32) {
+    let c = rect.center();
+    match g {
+        Glyph::Icon(icon) => icons::paint(ui.painter(), rect, icon, ink),
+        // Concept v2 5: the red ring of a connection point.
+        Glyph::Connection => {
+            let ring = if ink == ui.visuals().selection.stroke.color { ink } else { openecraft_canvas::panel_ui::mesh_view::connection_colour(ui.visuals().dark_mode) };
+            ui.painter().circle_stroke(c, 4.0, egui::Stroke::new(1.5, ring));
+        }
+        Glyph::Zero => {
+            let [red, gr, b] = crate::app::symbol_editor::marks::MODE;
+            let col = egui::Color32::from_rgb(red, gr, b);
+            ui.painter().circle_stroke(c, 5.0, egui::Stroke::new(1.5, col));
+            ui.painter().line_segment([c - egui::vec2(7.0, 0.0), c + egui::vec2(7.0, 0.0)], egui::Stroke::new(1.0, col));
+            ui.painter().line_segment([c - egui::vec2(0.0, 7.0), c + egui::vec2(0.0, 7.0)], egui::Stroke::new(1.0, col));
+        }
+    }
+}
+
+/// The head of a section that is no group (the connections, what the elements are placed
+/// from): folds away like any other (B7.2), with `tip` under the pointer. Gives whether it is
+/// open.
+pub fn plain_head(ui: &mut egui::Ui, list: &str, title: &str, tip: &str) -> bool {
+    ui.add_space(2.0);
+    let (_, open) = head(ui, list, title, RichText::new(title).weak(), |ui, t| ui.add(egui::Label::new(t).truncate()).on_hover_text(tip));
+    ui.separator();
+    open
+}
+
+/// What is dragged by its grip in a structure (B7.2, B11.5): a row or a group.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Dragged {
+    /// The row at this place of the stack (3D: a body; 2D: an element of the section of
+    /// this layer, `None` the base form).
+    Row(Option<usize>, usize),
+    /// The group of this key (3D) or the layer at this place (2D).
+    Group(String),
+}
+
+/// Starts dragging `what` when `grip` begins to be dragged, and draws a line where it
+/// would land while it is over `row` (B7.6). Gives what was dropped on `row`.
+pub fn drag_and_drop(ui: &egui::Ui, grip: Option<&egui::Response>, row: &egui::Response, what: Dragged) -> Option<Dragged> {
+    if let Some(g) = grip {
+        if g.drag_started() {
+            egui::DragAndDrop::set_payload(ui.ctx(), what);
+        }
+    }
+    if egui::DragAndDrop::has_payload_of_type::<Dragged>(ui.ctx()) && row.contains_pointer() {
+        let y = row.rect.top();
+        ui.painter().hline(row.rect.x_range(), y, egui::Stroke::new(2.0, ui.visuals().selection.stroke.color));
+    }
+    row.dnd_release_payload::<Dragged>().map(|d| (*d).clone())
+}
+
 #[cfg(test)]
 mod tests;

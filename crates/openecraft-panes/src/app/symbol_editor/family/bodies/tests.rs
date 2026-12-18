@@ -690,7 +690,7 @@ fn delete_in_the_menu_while_a_value_is_edited_hides_a_body_taken_over_with_it() 
     let ctx = egui::Context::default();
     let mut edits = Vec::new();
     let (mut body, mut point) = (Some(0), None);
-    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| structure(ui, &prj, (k, &Row::Option("ip55".into()), false), (&mut body, &mut point, Some(BodyOp::Remove(0))), None, &mut edits));
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| structure(ui, &prj, (k, &Row::Option("ip55".into()), crate::app::symbol_editor::Level::Basic), (&mut body, &mut point, Some(BodyOp::Remove(0))), None, &mut edits));
     out.textures_delta.clear();
     let Some(Edit::Family(own)) = edits.first() else { panic!("no edit: {}", edits.len()) };
     let list = own.bodies.clone().unwrap_or_default();
@@ -1030,4 +1030,25 @@ fn the_head_of_an_element_of_a_drawing_is_rows_named_as_the_description() {
         let german = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || texts_of(|ui| se::position_row(ui, openecraft_core::families::schema::ElementKind::Drawn, &mut q)));
         assert!(german.iter().any(|x| x == "Position (mm)") && german.iter().any(|x| x == "8"), "{german:?}");
     });
+}
+
+#[test]
+fn a_group_is_a_block_of_the_stack_moved_and_dragged_as_one() {
+    // B7.2, R53.13: a body goes past a whole group and leaves its own at the edge; a group
+    // moves as a block; a body dragged onto another lands over it, in its group.
+    let named = |n: &str, g: &str| Body { name: n.into(), group: g.into(), ..Body::new(Shape::Box { size: [1.0; 3] }) };
+    let names = |b: &[Body]| b.iter().map(|x| format!("{}{}", x.name, if x.group.is_empty() { "" } else { "*" })).collect::<Vec<_>>().join(" ");
+    let mut b = vec![named("A", ""), named("B", "g"), named("C", "g"), named("D", "")];
+    assert_eq!(apply(&mut b, &BodyOp::Move(0, true), Some(0)), Some(2));
+    assert_eq!(names(&b), "B* C* A D", "past the whole group");
+    assert_eq!(apply(&mut b, &BodyOp::Move(1, true), Some(1)), Some(1));
+    assert_eq!(names(&b), "B* C A D", "at the edge out of the group, in its place");
+    assert_eq!(apply(&mut b, &BodyOp::IntoGroup(3, "g".into()), Some(3)), Some(1));
+    assert_eq!(names(&b), "B* D* C A", "into a group: over the others of it");
+    assert_eq!(apply(&mut b, &BodyOp::MoveGroup("g".into(), true), Some(0)), Some(1));
+    assert_eq!(names(&b), "C B* D* A", "the group as a block");
+    assert_eq!(apply(&mut b, &BodyOp::Drop(structure::Dragged::Group("g".into()), 3), Some(1)), Some(2));
+    assert_eq!(names(&b), "C A B* D*", "dragged over A");
+    assert_eq!(apply(&mut b, &BodyOp::Drop(structure::Dragged::Row(None, 0), 2), None), Some(2));
+    assert_eq!(names(&b), "A B* C* D*", "a body dragged onto one of a group comes into it");
 }

@@ -40,3 +40,25 @@ fn a_section_folds_away_by_its_head_and_opens_again() {
     out.textures_delta.clear();
     assert!(!open, "folded away");
 }
+
+#[test]
+fn a_row_shows_the_same_parts_in_2d_and_3d_and_every_section_folds() {
+    // B11.1, B11.3: one row for an element, a body, a connection point and the zero point;
+    // the sections Connections and Placed from fold away like the others (P6).
+    let ctx = egui::Context::default();
+    let mut l = Line::new(Glyph::Connection, "Connection point L");
+    l.marks.push(Chip::new("set", super::super::bodies::Tag::Repeat).tip("placed"));
+    l.rules = Some(2);
+    l.grip = true;
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+        let r = line(ui, &l);
+        assert!(r.grip.is_some(), "a grip where it can be dragged");
+        assert!(r.row.rect.width() >= r.name.rect.width());
+        assert!(plain_head(ui, "list", "Connections", ""), "open at first");
+    });
+    out.textures_delta.clear();
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique(("list", "folded", "Connections")), true));
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| assert!(!plain_head(ui, "list", "Connections", "")));
+    out.textures_delta.clear();
+    assert!(found("", "Box", "") && found("bo", "Box", "") && found("lid", "Deckel", "lid") && !found("z", "Box", "b"));
+}

@@ -368,3 +368,12 @@
   cuts what is listed under it and "Move up" moves its row up; its sections and groups fold
   away by their head in both views, the 2D list has the button New group too, and an element
   chosen in the list is brought into view on the drawing area.
+- The structure of the device family editor draws one kind of row in 2D and in 3D (picture,
+  name, marks, number of rules, chain, grip), has the search and the filters above it in
+  both views, names the bottom section "Base form" in both and lets the connections and the
+  zero point fold away too. A group is a block of the stack: it is moved up and down by its
+  menu or dragged by its grip, a body goes past a whole group and leaves its own at its edge,
+  and a body or element dragged onto another lands over it (in 2D: on another layer);
+  families of older test versions are opened with the bodies of each group together where
+  their 3D model stays the same. In Expert the label and the position shown at the head of a
+  connection point keep their button "when".

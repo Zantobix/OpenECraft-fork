@@ -1138,7 +1138,7 @@ pub fn structure_list(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, l
             let expert = se.level == crate::app::symbol_editor::Level::Expert;
             let values = rule_values(prj, &k, se, look, &se.shown.clone());
             let ex = expert.then_some((&values, &mut se.expert.group));
-            bodies::structure(ui, prj, (&k, &se.row.clone(), expert), (&mut se.body, &mut se.connection, op), ex, edits);
+            bodies::structure(ui, prj, (&k, &se.row.clone(), se.level), (&mut se.body, &mut se.connection, op), ex, edits);
             if ui.data_mut(|d| d.remove_temp::<bool>(egui::Id::unique(bodies::ZERO_ROW))).unwrap_or(false) {
                 zero_row_chosen(se);
             }
@@ -1152,6 +1152,17 @@ pub fn structure_list(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, l
                 elements(ui, prj, se, &u, look);
                 if let Some((e, to)) = ui.data_mut(|d| d.remove_temp::<(lay::Element, String)>(egui::Id::unique(MOVE_ELEMENT))) {
                     edits.push(Edit::MoveElement(e, to));
+                }
+                // B7.2: a group of the drawing moved as a block.
+                let m = ui.data_mut(|d| d.remove_temp::<(usize, bool)>(egui::Id::unique(MOVE_LAYER)));
+                let p = ui.data_mut(|d| d.remove_temp::<(usize, usize)>(egui::Id::unique(PUT_LAYER)));
+                if let Some(u) = edited.as_mut() {
+                    if let Some((i, up)) = m {
+                        layer_moved(u, i, up);
+                    }
+                    if let Some((from, onto)) = p {
+                        layer_put(u, from, onto);
+                    }
                 }
             }
             None => {
@@ -1980,10 +1991,10 @@ pub fn element_by_values(u: &UserSymbol, layer: &str, i: usize) -> Vec<(usize, b
 }
 
 /// The elements of drawing `u` as the pane Structure at the left lists them (R33.8,
-/// R34.8), grouped by the condition they are drawn under as the bodies of the 3D model
-/// are: "Always" (the common graphics), then each layer – a value, the number
-/// (`count>1`), repeated per piece or not. A click chooses one in the drawing; one of
-/// another layer goes over to edit that layer.
+/// R34.8), with the rows, heads and filters of the 3D model (B11, `structure`): the stack top
+/// first, the sections by when they are drawn – the base form, each layer (a value, the number
+/// `count>1`, a group). A click chooses one in the drawing; one of another layer goes over to
+/// edit that layer.
 #[allow(clippy::too_many_lines)]
 pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &UserSymbol, look: &str) {
     let edited = layer_of(u, &se.row, look);
@@ -1991,23 +2002,28 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
     let sel = se.selection();
     let mut pick: Option<(Option<usize>, Hit)> = None;
     let mut menu_pick: Option<(Option<usize>, Hit)> = None;
-    // As above the list of bodies (B11.6): a new group with what is chosen.
-    // Where the level shows the group of an element (the description says so, B10.2).
-    let grouped = props_ui::schema().prop(openecraft_core::families::schema::ElementKind::Drawn, "group").is_some_and(|p| p.from_level <= se.level.rank());
-    if matches!(se.doc, Doc::Family(_)) && grouped {
-        let any = !sel.is_empty();
-        let r = ui.add_enabled_ui(any, |ui| icons::text_button(ui, Icon::Plus, tr("New group"))).inner;
-        if r.on_hover_text(tr("A new group with the elements chosen, seen while the value edited is chosen")).on_disabled_hover_text(tr("Choose elements first")).clicked() {
-            se.group_request = true;
-            se.props = true;
-        }
+    let family = matches!(se.doc, Doc::Family(_));
+    // Where an element can be put on another layer (review R48.14: Advanced).
+    let belongs = family && se.level == crate::app::symbol_editor::Level::Advanced;
+    // The line above the list as in 3D (B11.6): search, filters, a new group with what is
+    // chosen where the level shows groups (the description says so, B10.2).
+    let grouped = family && structure::groups_shown(openecraft_core::families::schema::ElementKind::Drawn, se.level);
+    let valued = edited.and_then(|i| u.layers.get(i)).is_some_and(|l| !lay::base_like(l));
+    let offered: Vec<structure::Filter> = [structure::Filter::All, structure::Filter::Value, structure::Filter::Conditioned].into_iter().filter(|x| *x != structure::Filter::Value || valued).collect();
+    let (filter, search, made) = structure::filter_bar(ui, "symed_elements", &offered, grouped.then_some((!sel.is_empty(), tr("A new group with the elements chosen, seen while the value edited is chosen"))));
+    if made {
+        se.group_request = true;
+        se.props = true;
     }
+    let filtered = filter != structure::Filter::All || !search.trim().is_empty();
     let reveal = to_reveal(ui, "symed_elements", &format!("{edited:?}{sel:?}"));
+    let mut dropped: Option<(structure::Dragged, Option<usize>)> = None;
+    let mut layer_move: Option<(usize, bool)> = None;
     // Review R51.3: the scroll bar takes its own room, the marks at the right stay seen.
     ui.spacing_mut().scroll = egui::style::ScrollStyle::solid();
     egui::ScrollArea::vertical().id_salt("symed_elements").auto_shrink([false, false]).show(ui, |ui| {
-        // The common graphics with the elements repeated without a condition (they are
-        // the base form, concept v2 0.4), then the layers with something on them or edited now.
+        // The base form with the elements repeated without a condition (concept v2 0.4), then
+        // the layers with something on them or edited now.
         let mut all_pins: Vec<(Option<usize>, usize, String, Option<String>)> = Vec::new();
         let mut sections: Vec<Vec<Option<usize>>> = vec![std::iter::once(None).chain((0..u.layers.len()).filter(|i| lay::base_like(&u.layers[*i])).map(Some)).collect()];
         sections.extend((0..u.layers.len()).filter(|i| !lay::base_like(&u.layers[*i]) && (!u.layers[*i].prims.is_empty() || !u.layers[*i].pins.is_empty() || Some(*i) == edited)).map(|i| vec![Some(i)]));
@@ -2015,15 +2031,110 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
         // element (drawn over the others) first.
         sections.reverse();
         for section in sections {
-            let title = match section[0].and_then(|i| u.layers.get(i)) {
+            let layer = section[0].and_then(|i| u.layers.get(i));
+            let title = match layer {
                 Some(l) => layer_title(prj, &se.doc, l),
                 None => tr("Base form").to_string(),
             };
             let here = section.contains(&edited);
+            let is_group = layer.is_some_and(|l| l.group);
+            // The rows of the section, each with what it shows (the filter decides which).
+            let mut rows: Vec<(Option<usize>, usize, structure::Line, String)> = Vec::new();
+            for g in section.iter().copied() {
+                let l = g.and_then(|i| u.layers.get(i));
+                let (prims, ids, pins): (&[Prim], &[String], Vec<String>) = match l {
+                    Some(l) => (&l.prims, &l.ids, l.pins.iter().map(|x| x.label.clone()).collect()),
+                    None => (&u.prims, &u.ids, u.pins.iter().map(|x| x.label.clone()).collect()),
+                };
+                // How an element repeats, as the 3D structure says it (Mock 17).
+                let repeated: Vec<(String, bodies::Tag)> = l.filter(|l| lay::base_like(l)).map(|l| bodies::repeat_marks(match lay::repeat_of(l).0 {
+                    lay::Repeat::PerPiece => bodies::Repeat::PerCount,
+                    lay::Repeat::Grows => bodies::Repeat::Grows,
+                    lay::Repeat::After => bodies::Repeat::After,
+                    lay::Repeat::Once => bodies::Repeat::Once,
+                })).unwrap_or_default();
+                // An element of the layer of a value: "IP55" (concept v3 F16: no "with").
+                let changed_with = l.filter(|l| !lay::base_like(l) && l.role == LayerRole::Option && lay::count_above(&l.key).is_none()).map(|l| layer_title(prj, &se.doc, l));
+                // Review R47.6: an element of the base form or of a variant changed or hidden
+                // by a value, marked with the value.
+                let element_layer = match l {
+                    None => Some(String::new()),
+                    Some(l) if l.role == LayerRole::Variant => Some(l.key.clone()),
+                    Some(_) => None,
+                };
+                for (i, q) in prims.iter().enumerate().rev() {
+                    let (icon, kind) = element_kind(q);
+                    let values: Vec<(usize, bool)> = element_layer.as_ref().map(|key| element_by_values(u, key, i)).unwrap_or_default();
+                    let name = match (ids.get(i).filter(|x| !x.is_empty()), q) {
+                        (_, Prim::Text { text, .. }) => format!("{kind} „{text}“"),
+                        (Some(id), _) => format!("{kind} {id}"),
+                        (None, _) => format!("{kind} {}", i + 1),
+                    };
+                    let listed = structure::found(&search, &name, "")
+                        && match filter {
+                            structure::Filter::Value => here || values.iter().any(|(j, _)| Some(*j) == edited),
+                            structure::Filter::Conditioned => layer.is_some_and(|l| !lay::base_like(l)) || !values.is_empty(),
+                            _ => true,
+                        };
+                    if !listed {
+                        continue;
+                    }
+                    let mut line = structure::Line::new(structure::Glyph::Icon(icon), name.clone());
+                    line.on = g == edited && sel.contains(&Hit::Prim(i));
+                    // Marks at the row (review R44.6), as in 3D: how it repeats, grey; the value
+                    // of the layer it is drawn with, green; the values that change or hide it.
+                    line.marks.extend(repeated.iter().map(|(t, tag)| structure::Chip::new(t.clone(), *tag)));
+                    line.marks.extend(changed_with.iter().map(|w| structure::Chip::new(w.clone(), bodies::Tag::Changed)));
+                    for (j, changed) in values {
+                        let value = layer_title(prj, &se.doc, &u.layers[j]);
+                        line.marks.push(if changed {
+                            structure::Chip::new(value, bodies::Tag::Changed).tip(tr("Changed with this value"))
+                        } else {
+                            structure::Chip::new(tr_fmt!("hidden: {}", value), bodies::Tag::Repeat).tip(tr("The element of the base form is not drawn while the value is chosen"))
+                        });
+                    }
+                    line.grip = belongs;
+                    rows.push((g, i, line, name));
+                }
+                for (i, label) in pins.iter().enumerate() {
+                    all_pins.push((g, i, label.clone(), changed_with.clone()));
+                }
+            }
+            if filtered && rows.is_empty() {
+                continue;
+            }
             ui.add_space(2.0);
-            // A section folds away by its head (B7.2, R53.12), as in 3D.
+            // A section folds away by its head (B7.2, R53.12), as in 3D; a group is moved as a
+            // block by its menu or its grip.
             let head = RichText::new(title.clone());
-            let (_, open) = structure::head(ui, "symed_elements", &title, if here { head.strong() } else { head.weak() }, |ui, t| ui.add(egui::Label::new(t).truncate()).on_hover_text(if here { tr("The layer edited now") } else { tr("A click on an element edits this layer") }));
+            let mut grip: Option<egui::Response> = None;
+            let (head_r, open) = structure::head(ui, "symed_elements", &title, if here { head.strong() } else { head.weak() }, |ui, t| {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if is_group {
+                        let (rect, g) = ui.allocate_exact_size(vec2(12.0, 16.0), Sense::drag());
+                        icons::paint(ui.painter(), rect, Icon::Grip, if g.hovered() { ui.visuals().strong_text_color() } else { ui.visuals().weak_text_color() });
+                        grip = Some(g.on_hover_cursor(egui::CursorIcon::Grab).on_hover_text(tr("Drag the group as a block to another place in the stack")));
+                    }
+                    ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| ui.add(egui::Label::new(t).truncate().sense(Sense::click())).on_hover_text(if here { tr("The layer edited now") } else { tr("A click on an element edits this layer") })).inner
+                })
+                .inner
+            });
+            if let (true, Some(li)) = (is_group, section[0]) {
+                head_r.context_menu(|ui| {
+                    for (icon, text, up) in [(Icon::ChevronUp, tr("Move the group up"), true), (Icon::ChevronDown, tr("Move the group down"), false)] {
+                        if icons::text_button(ui, icon, text).clicked() {
+                            layer_move = Some((li, up));
+                            ui.close();
+                        }
+                    }
+                });
+            }
+            // Dropped on the head of a section: an element goes over to that layer, a group
+            // over it (B7.2, B3.15).
+            let what = section[0].map_or(structure::Dragged::Row(None, 0), |i| if is_group { structure::Dragged::Group(i.to_string()) } else { structure::Dragged::Row(Some(i), 0) });
+            if let Some(d) = structure::drag_and_drop(ui, grip.as_ref(), &head_r, what) {
+                dropped = Some((d, section[0]));
+            }
             ui.separator();
             let chosen_here = reveal && here && !sel.is_empty();
             if !open && chosen_here {
@@ -2031,147 +2142,99 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
             } else if !open {
                 continue;
             }
-            if section.iter().all(|g| g.and_then(|i| u.layers.get(i)).map_or(u.prims.is_empty() && u.pins.is_empty(), |l| l.prims.is_empty() && l.pins.is_empty())) {
+            if rows.is_empty() && section.iter().all(|g| g.and_then(|i| u.layers.get(i)).map_or(u.prims.is_empty() && u.pins.is_empty(), |l| l.prims.is_empty() && l.pins.is_empty())) {
                 ui.weak(tr("Nothing drawn on this layer yet."));
             }
-            for g in section {
-            let (prims, ids, pins): (&[Prim], &[String], Vec<String>) = match g.and_then(|i| u.layers.get(i)) {
-                Some(l) => (&l.prims, &l.ids, l.pins.iter().map(|x| x.label.clone()).collect()),
-                None => (&u.prims, &u.ids, u.pins.iter().map(|x| x.label.clone()).collect()),
-            };
-            let here = g == edited;
-            // How an element repeats, as the 3D structure says it (Mock 17).
-            let repeated: Vec<(String, bodies::Tag)> = g.and_then(|i| u.layers.get(i)).filter(|l| lay::base_like(l)).map(|l| bodies::repeat_marks(match lay::repeat_of(l).0 {
-                lay::Repeat::PerPiece => bodies::Repeat::PerCount,
-                lay::Repeat::Grows => bodies::Repeat::Grows,
-                lay::Repeat::After => bodies::Repeat::After,
-                lay::Repeat::Once => bodies::Repeat::Once,
-            })).unwrap_or_default();
-            // An element of the layer of a value: "IP55" (concept v3 F16: no "with").
-            let changed_with = g.and_then(|i| u.layers.get(i)).filter(|l| !lay::base_like(l) && l.role == LayerRole::Option && lay::count_above(&l.key).is_none()).map(|l| layer_title(prj, &se.doc, l));
-            // Review R47.6: an element of the base form or of a variant changed or hidden
-            // by a value, marked with the value.
-            let element_layer = match g.and_then(|i| u.layers.get(i)) {
-                None => Some(String::new()),
-                Some(l) if l.role == LayerRole::Variant => Some(l.key.clone()),
-                Some(_) => None,
-            };
-            let doc = se.doc.clone();
-            let by_values = |i: usize| -> Vec<(String, bool)> {
-                let Some(key) = &element_layer else { return Vec::new() };
-                element_by_values(u, key, i).into_iter().map(|(j, changed)| (layer_title(prj, &doc, &u.layers[j]), changed)).collect()
-            };
-            for (i, q) in prims.iter().enumerate().rev() {
-                let (icon, kind) = element_kind(q);
-                let on = here && sel.contains(&Hit::Prim(i));
-                let values = by_values(i);
-                let name = match (ids.get(i).filter(|x| !x.is_empty()), q) {
-                    (_, Prim::Text { text, .. }) => format!("{kind} „{text}“"),
-                    (Some(id), _) => format!("{kind} {id}"),
-                    (None, _) => format!("{kind} {}", i + 1),
-                };
-                let menu_name = name.clone();
-                ui.horizontal(|ui| {
-                    let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-                    icons::paint(ui.painter(), rect, icon, if on { ui.visuals().selection.stroke.color } else { ui.visuals().text_color() });
-                    let r = ui.add(egui::Button::selectable(on, name).truncate());
-                    // Marks at the row (review R44.6): how it repeats, grey; the value of the
-                    // layer it is drawn with, green.
-                    for (rep, tag) in &repeated {
-                        bodies::tag_chip(ui, rep, *tag);
-                    }
-                    if let Some(with) = &changed_with {
-                        bodies::tag_chip(ui, with, bodies::Tag::Changed);
-                    }
-                    for (value, changed) in &values {
-                        if *changed {
-                            bodies::tag_chip(ui, value, bodies::Tag::Changed).on_hover_text(tr("Changed with this value"));
-                        } else {
-                            bodies::tag_chip(ui, &tr_fmt!("hidden: {}", value), bodies::Tag::Repeat).on_hover_text(tr("The element of the base form is not drawn while the value is chosen"));
-                        }
-                    }
-                    if on && reveal {
-                        r.scroll_to_me(Some(egui::Align::Center));
-                    }
-                    if r.clicked() {
-                        pick = Some((g, Hit::Prim(i)));
-                    }
-                    if r.secondary_clicked() {
-                        menu_pick = Some((g, Hit::Prim(i)));
-                    }
-                    r.context_menu(|ui| {
-                        crate::app::symbol_editor::element_menu(ui, se, &menu_name);
-                        // Review R48.14: where it belongs, changed by its menu (Advanced).
-                        if se.level == crate::app::symbol_editor::Level::Advanced && matches!(se.doc, Doc::Family(_)) {
-                            let here = g.and_then(|j| u.layers.get(j)).map(|l| l.key.clone()).unwrap_or_default();
-                            ui.menu_button(tr("Belongs to"), |ui| {
-                                let mut to: Option<String> = None;
-                                if ui.add_enabled(!here.is_empty(), egui::Button::new(tr("Always (the base form)"))).clicked() {
-                                    to = Some(String::new());
+            for (g, i, line, menu_name) in rows {
+                let r = structure::line(ui, &line);
+                if line.on && reveal {
+                    r.name.scroll_to_me(Some(egui::Align::Center));
+                }
+                if let Some(d) = structure::drag_and_drop(ui, r.grip.as_ref(), &r.row, structure::Dragged::Row(g, i)) {
+                    dropped = Some((d, section[0]));
+                }
+                if r.name.clicked() {
+                    pick = Some((g, Hit::Prim(i)));
+                }
+                if r.name.secondary_clicked() {
+                    menu_pick = Some((g, Hit::Prim(i)));
+                }
+                r.name.context_menu(|ui| {
+                    crate::app::symbol_editor::element_menu(ui, se, &menu_name);
+                    // Review R48.14: where it belongs, changed by its menu (Advanced).
+                    if belongs {
+                        let here = g.and_then(|j| u.layers.get(j)).map(|l| l.key.clone()).unwrap_or_default();
+                        ui.menu_button(tr("Belongs to"), |ui| {
+                            let mut to: Option<String> = None;
+                            if ui.add_enabled(!here.is_empty(), egui::Button::new(tr("Always (the base form)"))).clicked() {
+                                to = Some(String::new());
+                            }
+                            for l in u.layers.iter().filter(|l| l.role == LayerRole::Option && !l.group && l.key != here) {
+                                if ui.button(layer_title(prj, &se.doc, l)).clicked() {
+                                    to = Some(l.key.clone());
                                 }
-                                for l in u.layers.iter().filter(|l| l.role == LayerRole::Option && !l.group && l.key != here) {
-                                    if ui.button(layer_title(prj, &se.doc, l)).clicked() {
-                                        to = Some(l.key.clone());
-                                    }
-                                }
-                                if let Some(to) = to {
-                                    let e = lay::Element { layer: here.clone(), id: String::new(), index: i };
-                                    ui.data_mut(|d| d.insert_temp(egui::Id::unique(MOVE_ELEMENT), (e, to)));
-                                    ui.close();
-                                }
-                            });
-                        }
-                    });
+                            }
+                            if let Some(to) = to {
+                                let e = lay::Element { layer: here.clone(), id: String::new(), index: i };
+                                ui.data_mut(|d| d.insert_temp(egui::Id::unique(MOVE_ELEMENT), (e, to)));
+                                ui.close();
+                            }
+                        });
+                    }
                 });
             }
-            for (i, label) in pins.iter().enumerate() {
-                all_pins.push((g, i, label.clone(), changed_with.clone()));
-            }
-            }
         }
-        // The connections in a group of their own as in 3D (Mock 3, 39): set on the
+        // The connections in a section of their own as in 3D (Mock 3, 39): set on the
         // drawing, or with the value of the layer they are drawn with.
-        if !all_pins.is_empty() {
-            ui.add_space(2.0);
-            ui.add(egui::Label::new(RichText::new(tr("Connections of the device")).weak())).on_hover_text(tr("The connections of the family (set on its page): each has its point on the drawing"));
-            ui.separator();
-        }
-        for (g, i, label, with) in all_pins {
-            let on = g == edited && sel.contains(&Hit::Pin(i));
-            ui.horizontal(|ui| {
-                let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-                // Concept v2 5: the red ring of a connection point, as in the 3D list.
-                ui.painter().circle_stroke(rect.center(), 4.0, Stroke::new(1.5, if on { ui.visuals().selection.stroke.color } else { openecraft_canvas::panel_ui::mesh_view::connection_colour(ui.visuals().dark_mode) }));
+        if !all_pins.is_empty() && !filtered && structure::plain_head(ui, "symed_elements", tr("Connections of the device"), tr("The connections of the family (set on its page): each has its point on the drawing")) {
+            for (g, i, label, with) in all_pins {
                 let name = if label.is_empty() { tr_fmt!("Connection point {}", i + 1) } else { tr_fmt!("Connection point {}", label) };
-                let r = ui.add(egui::Button::selectable(on, name).truncate());
-                bodies::tag_chip(ui, tr("set"), bodies::Tag::Repeat);
-                if let Some(with) = &with {
-                    bodies::tag_chip(ui, with, bodies::Tag::Changed);
+                let mut line = structure::Line::new(structure::Glyph::Connection, name);
+                line.on = g == edited && sel.contains(&Hit::Pin(i));
+                line.marks.push(structure::Chip::new(tr("set"), bodies::Tag::Repeat));
+                line.marks.extend(with.map(|w| structure::Chip::new(w, bodies::Tag::Changed)));
+                let r = structure::line(ui, &line);
+                if line.on && reveal {
+                    r.name.scroll_to_me(Some(egui::Align::Center));
                 }
-                if on && reveal {
-                    r.scroll_to_me(Some(egui::Align::Center));
-                }
-                if r.clicked() {
+                if r.name.clicked() {
                     pick = Some((g, Hit::Pin(i)));
                 }
-            });
+            }
         }
         // The reference (review R44.1): the zero point of the drawing as a row of its own.
-        ui.add_space(2.0);
-        ui.add(egui::Label::new(RichText::new(tr("Placed from")).weak())).on_hover_text(tr("What the elements are placed from"));
-        ui.separator();
-        ui.horizontal(|ui| {
-            let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-            let [red, g, b] = marks::MODE;
-            let c = egui::Color32::from_rgb(red, g, b);
-            ui.painter().circle_stroke(rect.center(), 5.0, Stroke::new(1.5, c));
-            ui.painter().line_segment([rect.center() - vec2(7.0, 0.0), rect.center() + vec2(7.0, 0.0)], Stroke::new(1.0, c));
-            ui.painter().line_segment([rect.center() - vec2(0.0, 7.0), rect.center() + vec2(0.0, 7.0)], Stroke::new(1.0, c));
-            if ui.add(egui::Button::selectable(se.zero_pick, tr("Zero point")).truncate()).on_hover_text(tr("A click sets the zero point on the drawing: it snaps to corners and middles")).clicked() {
+        if !filtered && structure::plain_head(ui, "symed_elements", tr("Placed from"), tr("What the elements are placed from")) {
+            let mut line = structure::Line::new(structure::Glyph::Zero, tr("Zero point"));
+            line.on = se.zero_pick;
+            line.tip = tr("A click sets the zero point on the drawing: it snaps to corners and middles").to_string();
+            if structure::line(ui, &line).name.clicked() {
                 zero_row_chosen(se);
             }
-        });
+        }
     });
+    // A group moved or an element dragged to another layer (B7.2): done by the structure
+    // pane on the drawing edited.
+    if let Some(m) = layer_move {
+        ui.data_mut(|d| d.insert_temp(egui::Id::unique(MOVE_LAYER), m));
+    }
+    if let Some((d, onto)) = dropped {
+        match d {
+            structure::Dragged::Group(from) => {
+                if let (Ok(from), Some(onto)) = (from.parse::<usize>(), onto) {
+                    ui.data_mut(|x| x.insert_temp(egui::Id::unique(PUT_LAYER), (from, onto)));
+                }
+            }
+            structure::Dragged::Row(g, i) if belongs && g != onto => {
+                let here = g.and_then(|j| u.layers.get(j)).map(|l| l.key.clone()).unwrap_or_default();
+                let to = onto.and_then(|j| u.layers.get(j)).filter(|l| !l.group).map(|l| l.key.clone());
+                if let Some(to) = to.or(onto.is_none().then(String::new)) {
+                    let e = lay::Element { layer: here, id: String::new(), index: i };
+                    ui.data_mut(|x| x.insert_temp(egui::Id::unique(MOVE_ELEMENT), (e, to)));
+                }
+            }
+            structure::Dragged::Row(..) => {}
+        }
+    }
     if let Some((g, h)) = pick.or(menu_pick) {
         if g != edited {
             se.row = g.and_then(|i| u.layers.get(i)).map_or(Row::Base, row_of_layer);
@@ -2196,6 +2259,28 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
         se.set_selection(vec![h]);
         seen(ui, "symed_elements", &format!("{:?}{:?}", layer_of(u, &se.row, look), se.selection()));
     }
+}
+
+/// Layer `i` of drawing `u` as a block one place up (`true`) or down among the layers drawn
+/// over the base form (B7.2: a group of a drawing); true when it moved.
+pub fn layer_moved(u: &mut UserSymbol, i: usize, up: bool) -> bool {
+    let over: Vec<usize> = (0..u.layers.len()).filter(|j| !lay::base_like(&u.layers[*j])).collect();
+    let Some(k) = over.iter().position(|j| *j == i) else { return false };
+    let Some(&j) = (if up { over.get(k + 1) } else { k.checked_sub(1).and_then(|k| over.get(k)) }) else { return false };
+    u.layers.swap(i, j);
+    true
+}
+
+/// Layer `from` of drawing `u` put just over layer `onto` (dragged there, B7.2); true when it
+/// moved.
+pub fn layer_put(u: &mut UserSymbol, from: usize, onto: usize) -> bool {
+    if from == onto || from >= u.layers.len() || onto >= u.layers.len() {
+        return false;
+    }
+    let l = u.layers.remove(from);
+    let at = if onto > from { onto } else { onto + 1 };
+    u.layers.insert(at, l);
+    true
 }
 
 /// The conditions element `k` of the layer edited can be put under (R34.8): always (the
@@ -4943,6 +5028,10 @@ pub fn toast_whole(ctx: &egui::Context, text: String, key: &str, i: usize) {
 
 /// An element to move to another layer, asked by its menu (review R48.14).
 pub const MOVE_ELEMENT: &str = "symed_move_element";
+/// A group of a drawing moved one place up or down by its menu (B7.2): layer, up.
+pub const MOVE_LAYER: &str = "symed_move_layer";
+/// A group of a drawing dragged over another layer (B7.2): layer, onto.
+pub const PUT_LAYER: &str = "symed_put_layer";
 
 /// Where the drawing area of the 3D view was drawn (the place of the question after Del).
 pub const CANVAS_RECT: &str = "symed_canvas_rect";
