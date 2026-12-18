@@ -3,6 +3,10 @@
 //! together. The functions give a new order as the places of before (`order[k]` is the old
 //! place of what comes to place `k`); `group[i]` is the key of the group of element `i`, empty
 //! for none. The same for the bodies of a 3D model and the elements of a drawing.
+//!
+//! A group belongs to the stack it was made in (decision of 18.12.2026): one of the 3D model is
+//! not one of a drawing, one of the schematic symbol not one of the plan symbol; nothing makes
+//! a group of the same name in another stack.
 
 use std::ops::Range;
 
@@ -118,6 +122,14 @@ pub fn dropped(group: &[&str], from: Range<usize>, onto: usize, block: bool) -> 
     out.extend(from);
     out.extend_from_slice(&rest[at..]);
     (out.iter().enumerate().any(|(k, i)| k != *i)).then_some(out)
+}
+
+/// The groups (by their names, `empty[k]`: whether group `k` holds nothing) that were only
+/// copies of a group of another stack (`elsewhere`: the names of the groups there), made by
+/// the editor of before that kept one group for the 3D model and both drawings: those empty
+/// with a name found elsewhere. A group belongs to its own stack (see the module).
+pub fn copies_of_other_stacks(names: &[&str], empty: &[bool], elsewhere: &[&str]) -> Vec<usize> {
+    (0..names.len()).filter(|&k| empty.get(k).copied().unwrap_or(false) && elsewhere.contains(&names[k])).collect()
 }
 
 /// `list` in `order` (see the module).

@@ -4637,94 +4637,11 @@ pub fn apply(prj: &mut Project, se: &mut SymbolEditor, e: Edit) -> Result<(), St
     Ok(())
 }
 
-/// The groups of family `k` (concept v2 0.8): those of its bodies and those of its own
-/// drawings, each by key with its name and condition.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Groups {
-    pub bodies: Vec<(String, String, Vec<String>)>,
-    pub drawings: Vec<(Drawing, String, String, Vec<String>)>,
-}
-
-pub fn groups_of(prj: &Project, k: &str) -> Groups {
-    let bodies = families::body_groups(prj, k).into_iter().map(|(_, g)| (g.key.clone(), g.name.clone(), g.when.clone())).collect();
-    let mut drawings_ = Vec::new();
-    for which in [Drawing::Plan, Drawing::Schematic] {
-        let sym = drawings::own_drawing(prj, k, which);
-        if let Some(u) = prj.symbols.iter().find(|u| !sym.is_empty() && u.key == sym) {
-            drawings_.extend(u.layers.iter().filter(|l| l.group).map(|l| (which, l.key.clone(), l.name.clone(), lay::shown_condition(&l.when))));
-        }
-    }
-    Groups { bodies, drawings: drawings_ }
-}
-
-/// One group for the 3D model and both drawings (review R43.13): a group made, renamed or
-/// given another condition in one of them is so in the others too, found by its name. A
-/// group deleted stays in the others (its elements are not lost).
-pub fn share_groups(prj: &mut Project, k: &str, before: &Groups) -> Result<(), String> {
-    let now = groups_of(prj, k);
-    if now == *before {
-        return Ok(());
-    }
-    // (name before, name, condition) of each group made or changed.
-    let mut changes: Vec<(Option<String>, String, Vec<String>)> = Vec::new();
-    for (key, name, when) in &now.bodies {
-        match before.bodies.iter().find(|b| &b.0 == key) {
-            Some(b) if &b.1 == name && &b.2 == when => {}
-            b => changes.push((b.map(|b| b.1.clone()), name.clone(), when.clone())),
-        }
-    }
-    for (w, key, name, when) in &now.drawings {
-        match before.drawings.iter().find(|b| b.0 == *w && &b.1 == key) {
-            Some(b) if &b.2 == name && &b.3 == when => {}
-            b => changes.push((b.map(|b| b.2.clone()), name.clone(), when.clone())),
-        }
-    }
-    for (old, name, when) in changes {
-        let was = old.clone().unwrap_or_else(|| name.clone());
-        // The bodies' group.
-        let taken: Vec<openecraft_core::model::families::BodyGroup> = families::body_groups(prj, k).into_iter().map(|(_, g)| g.clone()).collect();
-        match taken.iter().position(|g| g.name == was || g.name == name) {
-            Some(i) if taken[i].name != name || taken[i].when != when => {
-                let f = drawings::own(prj, k)?;
-                if f.groups.is_empty() {
-                    f.groups = taken.clone();
-                }
-                if let Some(g) = f.groups.get_mut(i) {
-                    g.name.clone_from(&name);
-                    g.when.clone_from(&when);
-                }
-            }
-            Some(_) => {}
-            None if old.is_none() => {
-                let f = drawings::own(prj, k)?;
-                bodies::add_group(f, &taken, &name, &when);
-            }
-            None => {}
-        }
-        // The group layers of the drawings the family has of its own.
-        for which in [Drawing::Plan, Drawing::Schematic] {
-            let sym = drawings::own_drawing(prj, k, which);
-            let Some(u) = prj.symbols.iter_mut().find(|u| !sym.is_empty() && u.key == sym) else { continue };
-            let layered = if when.is_empty() { vec![lay::ALWAYS.to_string()] } else { when.clone() };
-            match u.layers.iter_mut().find(|l| l.group && (l.name == was || l.name == name)) {
-                Some(l) => {
-                    l.name.clone_from(&name);
-                    l.when = layered;
-                }
-                None if old.is_none() => {
-                    lay::new_group(&mut u.layers, &name, &when);
-                }
-                None => {}
-            }
-        }
-    }
-    Ok(())
-}
-
 pub fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) -> Result<(), String> {
-    let groups = groups_of(prj, k);
+    // A group belongs to the 3D model or to the drawing it was made in (decision 18.12.2026,
+    // `openecraft_parts::stack`): nothing is shared any more.
     let kept = drawings_as_views(prj, k);
-    let done = apply_family_edit(prj, se, k, e).and_then(|()| share_groups(prj, k, &groups));
+    let done = apply_family_edit(prj, se, k, e);
     drawings_written_back(prj, k, &kept);
     done
 }

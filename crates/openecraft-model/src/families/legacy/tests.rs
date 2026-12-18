@@ -235,3 +235,36 @@ fn once_per_piece_of_before_is_the_way_a_connection_follows_the_number() {
     assert!(!text.contains("per_piece\":"), "{text}");
     assert!(!upgrade_family(&prj, &mut f));
 }
+
+#[test]
+fn a_group_copied_into_the_other_drawings_is_taken_away_once_opened() {
+    // Groups per drawing (decision 18.12.2026): the editor of before made a group of 2D in 3D
+    // too (and the other way round); the empty copies go, the group with its elements stays.
+    use crate::model::families::BodyGroup;
+    use crate::model::symlib::UserSymbol;
+    use crate::symbols::layers::SymbolLayer;
+    let layer = |name: &str, filled: bool| SymbolLayer { key: format!("when{name}"), name: name.into(), group: true, prims: if filled { vec![crate::symbols::Prim::Line { a: crate::geom::P { x: 0.0, y: 0.0 }, b: crate::geom::P { x: 1.0, y: 0.0 }, dashed: false }] } else { Vec::new() }, ..Default::default() };
+    let f = DeviceFamily {
+        key: "user.grouped".into(),
+        name: "Grouped".into(),
+        plan: "user:grouped_plan".into(),
+        schematic: "user:grouped_sch".into(),
+        bodies: Some(vec![Body { group: "g2".into(), ..body("Cover", Join::Union) }]),
+        groups: vec![BodyGroup { key: "g1".into(), name: "Frame".into(), ..Default::default() }, BodyGroup { key: "g2".into(), name: "Lid".into(), ..Default::default() }, BodyGroup { key: "g3".into(), name: "Mine".into(), ..Default::default() }],
+        ..Default::default()
+    };
+    let plan = UserSymbol { key: "user:grouped_plan".into(), layers: vec![layer("Frame", true), layer("Lid", false)], ..Default::default() };
+    let sch = UserSymbol { key: "user:grouped_sch".into(), layers: vec![layer("Frame", false), layer("Lid", false)], ..Default::default() };
+    let mut prj = Project::default();
+    prj.property_db.families.push(f);
+    prj.symbols.extend([plan, sch]);
+    let i = prj.property_db.families.len() - 1;
+    assert!(groups_apart(&mut prj, i));
+    let f = prj.property_db.families.last().unwrap();
+    // "Frame" lives in the plan symbol, "Lid" in 3D, "Mine" is an empty group of 3D alone.
+    assert_eq!(f.groups.iter().map(|g| g.name.as_str()).collect::<Vec<_>>(), ["Lid", "Mine"]);
+    let names = |k: &str| prj.symbols.iter().find(|u| u.key == k).unwrap().layers.iter().map(|l| l.name.clone()).collect::<Vec<_>>();
+    assert_eq!(names("user:grouped_plan"), ["Frame"]);
+    assert!(names("user:grouped_sch").is_empty());
+    assert!(!groups_apart(&mut prj, i), "once");
+}

@@ -34,3 +34,11 @@ fn a_dragged_row_lands_over_the_one_it_is_dropped_on() {
     assert_eq!(v, vec!['w', 'z', 'x', 'y']);
     assert_eq!(place_of(&[0, 3, 1, 2], 3), Some(1));
 }
+
+#[test]
+fn a_group_copied_from_another_stack_and_left_empty_is_known() {
+    // Groups per drawing (18.12.2026): only an empty group named as one of another stack.
+    let names = ["Lid", "Frame", "Cover"];
+    assert_eq!(copies_of_other_stacks(&names, &[true, false, true], &["Lid", "Frame"]), [0]);
+    assert!(copies_of_other_stacks(&names, &[true, true, true], &[]).is_empty());
+}

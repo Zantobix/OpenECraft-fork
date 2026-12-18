@@ -23,6 +23,9 @@
 //! - B6 (R53.6): a connection follows the number of pieces as a body does (a mode, how many
 //!   times, a step per view); "once per piece" (`per_piece`, and a rule on it) becomes the
 //!   mode `per_piece` (a rule "no" the mode `once`).
+//! - Groups per drawing (decision 18.12.2026): a group belongs to the 3D model or to one
+//!   drawing. The empty copies the editor of before made in the other ones (a group of the
+//!   same name in the 3D model and both drawings) are taken away.
 //! - B26: a device remembers the value of each parameter (`FamilyChoice::values`) instead
 //!   of a variant and a list of options; on the way the choices of two older forms of the
 //!   built-in families are brought up to date (outdoor socket outlets as a family of their
@@ -185,6 +188,51 @@ fn groups_together(prj: &mut Project, i: usize) -> bool {
     }
     prj.property_db.families[i].bodies = Some(old);
     false
+}
+
+/// Family `i` of `prj` with its groups apart (see the module): the groups of its bodies and
+/// the group layers of the drawings it has of its own that hold nothing and are named as a
+/// group of one of the others taken away; true when it changed.
+fn groups_apart(prj: &mut Project, i: usize) -> bool {
+    use super::drawings::{own_drawing, Drawing};
+    use openecraft_parts::stack::copies_of_other_stacks;
+    let key = prj.property_db.families[i].key.clone();
+    let syms: Vec<Option<usize>> = Drawing::ALL.iter().map(|w| { let s = own_drawing(prj, &key, *w); prj.symbols.iter().position(|u| !s.is_empty() && u.key == s) }).collect();
+    let layer_names = |prj: &Project, d: Option<usize>| -> Vec<String> { d.map(|d| prj.symbols[d].layers.iter().filter(|l| l.group).map(|l| l.name.clone()).collect()).unwrap_or_default() };
+    let body_names: Vec<String> = prj.property_db.families[i].groups.iter().map(|g| g.name.clone()).collect();
+    let mut changed = false;
+    // The groups of the bodies, against those of both drawings.
+    {
+        let elsewhere: Vec<String> = syms.iter().flat_map(|d| layer_names(prj, *d)).collect();
+        let f = &prj.property_db.families[i];
+        let used = |g: &str| f.bodies.iter().flatten().any(|b| b.group == g) || f.groups.iter().any(|x| x.parent == g);
+        let empty: Vec<bool> = f.groups.iter().map(|g| !used(&g.key)).collect();
+        let names: Vec<&str> = body_names.iter().map(String::as_str).collect();
+        let gone = copies_of_other_stacks(&names, &empty, &elsewhere.iter().map(String::as_str).collect::<Vec<_>>());
+        if !gone.is_empty() {
+            let f = &mut prj.property_db.families[i];
+            let mut k = 0;
+            f.groups.retain(|_| { k += 1; !gone.contains(&(k - 1)) });
+            changed = true;
+        }
+    }
+    // The group layers of each drawing, against the 3D model and the other drawing.
+    for (n, d) in syms.iter().enumerate() {
+        let Some(d) = *d else { continue };
+        let mut elsewhere = body_names.clone();
+        elsewhere.extend(syms.iter().enumerate().filter(|(m, _)| *m != n).flat_map(|(_, o)| layer_names(prj, *o)));
+        let u = &prj.symbols[d];
+        let groups: Vec<usize> = (0..u.layers.len()).filter(|&k| u.layers[k].group).collect();
+        let names: Vec<&str> = groups.iter().map(|&k| u.layers[k].name.as_str()).collect();
+        let empty: Vec<bool> = groups.iter().map(|&k| u.layers[k].prims.is_empty() && u.layers[k].pins.is_empty()).collect();
+        let gone: Vec<usize> = copies_of_other_stacks(&names, &empty, &elsewhere.iter().map(String::as_str).collect::<Vec<_>>()).into_iter().map(|g| groups[g]).collect();
+        if !gone.is_empty() {
+            let mut k = 0;
+            prj.symbols[d].layers.retain(|_| { k += 1; !gone.contains(&(k - 1)) });
+            changed = true;
+        }
+    }
+    changed
 }
 
 /// The names the number of family `f` (with the families of `prj` it builds on) may have
@@ -376,6 +424,7 @@ pub fn upgrade(prj: &mut Project) -> bool {
     for i in 0..prj.property_db.families.len() {
         changed |= cuts_to_order(prj, i);
         changed |= groups_together(prj, i);
+        changed |= groups_apart(prj, i);
     }
     // S10: the conditions and changes by a value of the bodies, connections and zero point
     // stored as rules, once (the layers of Advanced are a view of them, `rules::view`).
