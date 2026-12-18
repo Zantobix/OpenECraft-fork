@@ -300,9 +300,10 @@ fn moved_out_by_a_formula_is_shown_read_only_in_simple() {
     assert_eq!(computed(&raise, "28*surface", &values), "28");
     let uncut = schema.prop(ElementKind::Body, openecraft_parts::rules::UNCUT).unwrap();
     assert_eq!(uncut.from_level, ADVANCED);
-    let (basic, _) = shown("basic", "model", ElementKind::Body, &[("shape", "box"), ("join", "union")]);
-    let (advanced, _) = shown("advanced", "model", ElementKind::Body, &[("shape", "box"), ("join", "union")]);
-    let (cut, _) = shown("advanced", "model", ElementKind::Body, &[("shape", "box"), ("join", "difference")]);
+    // Since B7.3 only where older data set it.
+    let (basic, _) = shown("basic", "model", ElementKind::Body, &[("shape", "box"), ("join", "union"), ("uncut", "ja")]);
+    let (advanced, _) = shown("advanced", "model", ElementKind::Body, &[("shape", "box"), ("join", "union"), ("uncut", "ja")]);
+    let (cut, _) = shown("advanced", "model", ElementKind::Body, &[("shape", "box"), ("join", "difference"), ("uncut", "ja")]);
     assert!(basic.contains(&openecraft_parts::rules::RAISE) && !basic.contains(&openecraft_parts::rules::UNCUT));
     assert!(advanced.contains(&openecraft_parts::rules::UNCUT) && !cut.contains(&openecraft_parts::rules::UNCUT));
 }

@@ -1818,14 +1818,17 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
         // chosen, a new one made, the group deleted.
         super::props_ui::element_rows(ui, &e, (&schema, slevel, view), &[openecraft_core::families::values::GROUP, openecraft_parts::rules::JOIN], edits);
     }
-    // Review R52.6: what a cut cuts, in any order; a body that is never cut.
-    if !basic && b.join == Join::Difference {
+    // Review R52.6 until B7.3 (R53.13): what a cut cuts is decided by the order alone; the
+    // setting "Cuts" of older data the conversion could not put in order shows where it is set,
+    // so that it can be taken away.
+    if !basic && b.join == Join::Difference && (b.cuts.is_some() || !b.cut_list.is_empty()) {
         changed |= openecraft_ui::fields::row(ui, tr("Cuts"), tr("The bodies this body cuts away from, wherever they are in the list"), |ui| cut_settings(ui, key, b, level));
         if b.cuts == Some(Cuts::Chosen) {
             ui.indent("symed_chosen_cuts", |ui| changed |= chosen_cuts(ui, prj, key, b));
         }
     } else if let (Some(slevel), Some(view)) = bridge {
-        // "not cut away" from the description (only where the body is added).
+        // "not cut away" from the description (only where the body is added and older data
+        // set it).
         super::props_ui::element_rows(ui, &e, (&schema, slevel, view), &[openecraft_parts::rules::UNCUT], edits);
     }
     // B10: colour, measures and place from the description of the families, read and written

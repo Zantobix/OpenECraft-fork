@@ -858,9 +858,12 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
         if s.field == pr::AXIS && base_value(prj, key, t, pr::AXIS, None).is_empty() {
             continue;
         }
-        // Review R52.6: "Cuts" on a body that cuts, "not cut away" on one that is added.
+        // Review R52.6 until B7.3 (R53.13): "Cuts" on a body that cuts, "not cut away" on one
+        // that is added, only where older data set them (the order alone decides what is cut).
         let join = body.as_ref().map(|b| b.join);
-        if (s.field == pr::CUTS && join != Some(Join::Difference)) || (s.field == pr::UNCUT && join != Some(Join::Union)) {
+        let old_cut = body.as_ref().is_some_and(|b| b.cuts.is_some() || !b.cut_list.is_empty() || b.rules.iter().any(|r| r.field == pr::CUTS));
+        let old_uncut = body.as_ref().is_some_and(|b| b.uncut || b.rules.iter().any(|r| r.field == pr::UNCUT));
+        if (s.field == pr::CUTS && (join != Some(Join::Difference) || !old_cut)) || (s.field == pr::UNCUT && (join != Some(Join::Union) || !old_uncut)) {
             continue;
         }
         // An element without a colour of its own (a line) has no line Colour.

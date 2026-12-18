@@ -165,3 +165,15 @@ fn a_setting_with_a_usual_value_says_so_in_the_description() {
     assert!(w.value.accepts("0"), "the usual value is a value of its kind");
     assert!(s.prop(ElementKind::Drawn, "rotation").unwrap().standard.is_none());
 }
+
+#[test]
+fn not_cut_away_is_shown_only_where_older_data_set_it() {
+    // B7.3 (R53.13): the order alone decides what is cut; "not cut away" stays for a family
+    // the conversion could not put in order, where it is set, so that it can be taken away.
+    let s = Schema::builtin();
+    let (level, view) = (s.level("expert").unwrap(), s.view("model").unwrap());
+    let keys = |uncut: &str| s.shown_for(ElementKind::Body, level, view, &|k| match k { "join" => "union".into(), "uncut" => uncut.into(), _ => String::new() }).iter().map(|p| p.key).collect::<Vec<_>>();
+    assert!(!keys("nein").contains(&"uncut") && !keys("").contains(&"uncut"));
+    assert!(keys("ja").contains(&"uncut"));
+    assert!(s.shown(ElementKind::Body, level, view).iter().any(|p| p.key == "uncut" && p.kept));
+}

@@ -231,11 +231,19 @@ pub struct Prop {
     /// lines): every field shows it as "default" and can go back to it, the same for every
     /// property that has one (no box of its own).
     pub standard: Option<&'static str>,
+    /// Kept for older data only (B7.3: what a body cuts is decided by the order alone): shown
+    /// where it is set, so that it can be taken away, never offered for a new element.
+    pub kept: bool,
+}
+
+/// Whether a value of a property is set: not empty and not a no.
+pub fn is_set(value: &str) -> bool {
+    !matches!(value.trim().to_lowercase().as_str(), "" | "nein" | "no" | "false" | "0")
 }
 
 impl Prop {
     pub const fn new(key: &'static str, title: &'static str, tip: &'static str, value: ValueType, section: Section) -> Prop {
-        Prop { key, title, tip, value, section, from_level: BASIC, views: &[], ruled: true, expression_from: None, depends: None, standard: None }
+        Prop { key, title, tip, value, section, from_level: BASIC, views: &[], ruled: true, expression_from: None, depends: None, standard: None, kept: false }
     }
 
     const fn standard(mut self, value: &'static str) -> Prop {
@@ -250,6 +258,11 @@ impl Prop {
 
     const fn level(mut self, rank: u8) -> Prop {
         self.from_level = rank;
+        self
+    }
+
+    const fn kept(mut self) -> Prop {
+        self.kept = true;
         self
     }
 
@@ -357,7 +370,7 @@ const BODY: &[Prop] = &[
     GROUP,
     VISIBLE,
     Prop::new(r::JOIN, tr_const!("Join"), tr_const!("Add the body, cut it away from the bodies below it, or keep the common part"), ValueType::Choice(JOINS), Section::Presence).level(ADVANCED),
-    Prop::new(r::UNCUT, tr_const!("not cut away"), tr_const!("No body cuts this body, e.g. the insert in an opening"), ValueType::Bool, Section::Presence).level(ADVANCED).when(r::JOIN, &["union"]),
+    Prop::new(r::UNCUT, tr_const!("not cut away"), tr_const!("No body cuts this body, e.g. the insert in an opening"), ValueType::Bool, Section::Presence).level(ADVANCED).when(r::JOIN, &["union"]).kept(),
     Prop::new(r::SIZE, tr_const!("Size (mm)"), tr_const!("The size along x, y and z"), SIZE, Section::Geometry).expression(EXPERT).when("shape", &["box", "pyramid"]),
     Prop::new("radius", tr_const!("Radius"), tr_const!("The radius of the cylinder"), LENGTH, Section::Geometry).expression(EXPERT).when("shape", &["cylinder"]),
     Prop::new("length", tr_const!("Length"), tr_const!("The length of the cylinder along its axis"), LENGTH, Section::Geometry).expression(EXPERT).when("shape", &["cylinder"]),
@@ -489,9 +502,10 @@ impl Schema {
     }
 
     /// [`Schema::shown`] for an element whose properties have the values `value` gives
-    /// (B1.3: a property that depends on another shows only for its values).
+    /// (B1.3: a property that depends on another shows only for its values; one kept for older
+/// data only where it is set).
     pub fn shown_for<'a>(&'a self, kind: ElementKind, level: &Level, view: &View, value: &dyn Fn(&str) -> String) -> Vec<&'a Prop> {
-        self.shown(kind, level, view).into_iter().filter(|p| p.depends.is_none_or(|d| d.holds(&value(d.key)))).collect()
+        self.shown(kind, level, view).into_iter().filter(|p| p.depends.is_none_or(|d| d.holds(&value(d.key))) && (!p.kept || is_set(&value(p.key)))).collect()
     }
 
     /// The number of axes of a vector property in view `view` (B2.4).
