@@ -212,9 +212,13 @@ pub fn painted_legend(painter: &egui::Painter, area: egui::Rect, used: &[Mark], 
     }
 }
 
+/// Colour `c` of the marks for drawing on screen.
+pub fn ink([r, g, b]: [u8; 3]) -> egui::Color32 {
+    egui::Color32::from_rgb(r, g, b)
+}
+
 pub fn swatch(painter: &egui::Painter, rect: egui::Rect, mark: Mark) {
-    let [r, g, b] = mark.accent();
-    let colour = egui::Color32::from_rgb(r, g, b);
+    let colour = ink(mark.accent());
     let y = rect.center().y;
     if mark == Mark::Repeated {
         let mut x = rect.left();

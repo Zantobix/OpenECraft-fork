@@ -122,7 +122,7 @@ pub fn filter_bar(ui: &mut egui::Ui, list: &str, offered: &[Filter], group: Opti
     let (mut filter, mut search): (Filter, String) = ui.data(|d| d.get_temp(fid)).unwrap_or_default();
     let mut made = false;
     ui.horizontal_wrapped(|ui| {
-        ui.add(egui::TextEdit::singleline(&mut search).desired_width(110.0).hint_text(openecraft_i18n::tr("Search")));
+        openecraft_ui::fields::search(ui, &mut search, 110.0);
         for x in offered {
             if ui.selectable_label(filter == *x, openecraft_i18n::tr(x.title())).clicked() {
                 filter = *x;
@@ -265,8 +265,7 @@ fn paint_glyph(ui: &egui::Ui, rect: egui::Rect, g: Glyph, ink: egui::Color32) {
             ui.painter().circle_stroke(c, 4.0, egui::Stroke::new(1.5, ring));
         }
         Glyph::Zero => {
-            let [red, gr, b] = crate::app::symbol_editor::marks::MODE;
-            let col = egui::Color32::from_rgb(red, gr, b);
+            let col = crate::app::symbol_editor::marks::ink(crate::app::symbol_editor::marks::MODE);
             ui.painter().circle_stroke(c, 5.0, egui::Stroke::new(1.5, col));
             ui.painter().line_segment([c - egui::vec2(7.0, 0.0), c + egui::vec2(7.0, 0.0)], egui::Stroke::new(1.0, col));
             ui.painter().line_segment([c - egui::vec2(0.0, 7.0), c + egui::vec2(0.0, 7.0)], egui::Stroke::new(1.0, col));

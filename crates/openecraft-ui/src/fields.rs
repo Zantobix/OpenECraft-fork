@@ -388,6 +388,11 @@ pub fn text(ui: &mut egui::Ui, value: &mut String) -> egui::Response {
     ui.add(egui::TextEdit::singleline(value).desired_width(f32::INFINITY))
 }
 
+/// The field of a search of `width` points, with the hint "Search" while it is empty.
+pub fn search(ui: &mut egui::Ui, value: &mut String, width: f32) -> egui::Response {
+    ui.add(egui::TextEdit::singleline(value).desired_width(width).hint_text(openecraft_i18n::tr("Search")))
+}
+
 /// The field of a text of several lines, as wide as [`text`].
 pub fn text_lines(ui: &mut egui::Ui, value: &mut String) -> egui::Response {
     ui.add(egui::TextEdit::multiline(value).desired_width(f32::INFINITY))
