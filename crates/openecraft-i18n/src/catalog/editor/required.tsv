@@ -1476,6 +1476,7 @@ Edit template	Vorlage bearbeiten	Modifier le modèle	Editar plantilla
 Edit the cable's core list or select another cable, then assign the crossed wires. Existing assignments must be changed explicitly in the wire properties.	Aderliste des Kabels bearbeiten oder anderes Kabel wählen, dann die gekreuzten Drähte zuordnen. Vorhandene Zuordnungen müssen ausdrücklich in den Drahteigenschaften geändert werden.	Modifiez la liste des conducteurs du câble ou sélectionnez un autre câble, puis affectez les fils croisés. Les affectations existantes doivent être modifiées explicitement dans les propriétés des fils.	Edite la lista de conductores del cable o seleccione otro cable y después asigne los hilos cruzados. Las asignaciones existentes deben modificarse expresamente en las propiedades de los hilos.
 Editable copy of this plot frame	Bearbeitbare Kopie dieses Plotrahmens	Copie modifiable de ce cadre	Copia editable de este marco
 Editable copy of this title block	Bearbeitbare Kopie dieses Schriftfelds	Copie modifiable de ce cartouche	Copia editable de este cajetín
+Edited in Advanced or Expert	In Fortgeschritten oder Experte bearbeitet	Modifié en Avancé ou Expert	Se edita en Avanzado o Experto
 Edited: the base configuration	Bearbeitet: die Grundkonfiguration	Modifié : la configuration de base	Editado: la configuración básica
 Edited: {}	Bearbeitet: {}	Modifié : {}	Editado: {}
 Editing level	Stufe	Niveau d’édition	Nivel de edición
@@ -2834,6 +2835,7 @@ Only rows that pass all filters are shown	Nur Zeilen, die alle Filter erfüllen,
 Only the devices wired directly (with cable and core)	Nur direkt verdrahtete Betriebsmittel (mit Kabel und Ader)	Seulement les appareils câblés directement (avec câble et conducteur)	Solo los dispositivos cableados directamente (con cable y conductor)
 Only when filled	Nur wenn gefüllt	Uniquement si rempli	Solo si está lleno
 Only while the messages are of an earlier state and the project as it is now is analysed	Nur solange die Meldungen von einem früheren Stand sind und das Projekt, wie es jetzt ist, analysiert ist	Seulement tant que les messages sont d'un état antérieur et que le projet tel qu'il est maintenant est analysé	Solo mientras los mensajes son de un estado anterior y el proyecto tal como está ahora está analizado
+Only with a value (edited in Advanced)	Nur mit einem Wert (in Fortgeschritten bearbeiten)	Seulement avec une valeur (modifié en Avancé)	Solo con un valor (se edita en Avanzado)
 Only with this value	Nur mit diesem Wert	Seulement avec cette valeur	Solo con este valor
 Only with {}: a zero point of its own	Nur bei {}: ein eigener Nullpunkt	Seulement avec {} : un point zéro propre	Solo con {}: un punto cero propio
 Only with {}: the zero point of the base form so far; a click gives the value one of its own	Nur bei {}: bisher der Nullpunkt der Grundform; ein Klick gibt dem Wert einen eigenen	Seulement avec {} : jusqu'ici le point zéro de la forme de base ; un clic donne à la valeur le sien	Solo con {}: hasta ahora el punto cero de la forma base; un clic da al valor uno propio

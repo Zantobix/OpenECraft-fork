@@ -632,15 +632,15 @@ impl Tag {
 
 /// The marks at the row of body `b` of family `key` (Mock 17, review R44.6): how it
 /// repeats and is joined, and with which values it changes ("with IP55").
-pub fn row_marks(prj: &Project, key: &str, b: &Body) -> Vec<(String, Tag)> {
-    let mut out = repeat_marks(repeat_of(b));
+pub fn row_marks(prj: &Project, key: &str, b: &Body, shown: super::structure::Shown) -> Vec<(String, Tag)> {
+    let mut out = if shown.repeat { repeat_marks(repeat_of(b)) } else { Vec::new() };
     match b.join {
-        Join::Difference => out.push((tr("cut away").to_string(), Tag::Repeat)),
-        Join::Intersection => out.push((tr("common part").to_string(), Tag::Repeat)),
-        Join::Union => {}
+        Join::Difference if shown.join => out.push((tr("cut away").to_string(), Tag::Repeat)),
+        Join::Intersection if shown.join => out.push((tr("common part").to_string(), Tag::Repeat)),
+        _ => {}
     }
     for c in &b.changes {
-        if !c.when.is_empty() {
+        if !c.when.is_empty() && shown.conditions {
             out.push((condition_text(prj, key, &c.when), Tag::Changed));
         }
     }
@@ -1039,8 +1039,9 @@ type MadeGroup = (Vec<openecraft_core::model::families::BodyGroup>, String);
 /// gives the filter, the search and the groups of the family with the key of a group made
 /// (review R43.13: with the mouse, seen with the value edited).
 fn filter_bar(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), valued: bool, level: crate::app::symbol_editor::Level) -> (Filter, String, Option<MadeGroup>) {
-    let offered: Vec<Filter> = Filter::ALL.into_iter().filter(|x| *x != Filter::Value || valued).collect();
-    let grouped = super::structure::groups_shown(openecraft_core::families::schema::ElementKind::Body, level);
+    let shown = super::structure::shown(openecraft_core::families::schema::ElementKind::Body, level);
+    let offered = super::structure::filters(&Filter::ALL, valued, shown);
+    let grouped = shown.groups;
     let tip = tr("A new group of bodies seen while the value edited is chosen (always over the base form): the body chosen goes into it, further ones by their right click › Into group");
     let (filter, search, clicked) = super::structure::filter_bar(ui, "symed_bodies", &offered, grouped.then_some((true, tip)));
     let mut made = None;
@@ -1159,7 +1160,10 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
     egui::ScrollArea::vertical().id_salt("symed_bodies").auto_shrink([false, false]).show(ui, |ui| {
         // The groups of the family first (concept v2 3.4, Mock 17), each with its condition,
         // then the other bodies by their condition.
-        let family_groups = families::body_groups(prj, key);
+        let shown = super::structure::shown(openecraft_core::families::schema::ElementKind::Body, level);
+        let all_groups = families::body_groups(prj, key);
+        // A level without groups lists their bodies as the others (B10.2).
+        let family_groups: Vec<_> = all_groups.iter().filter(|_| shown.groups).cloned().collect();
         let mut sections: Vec<(String, String, Vec<usize>, Option<String>)> = family_groups
             .iter()
             .map(|(_, g)| {
@@ -1172,6 +1176,16 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
             let list: Vec<usize> = list.into_iter().filter(|i| !grouped(&bodies[*i])).collect();
             let title = if when.is_empty() { tr("Base form").to_string() } else { condition_text(prj, key, &when) };
             sections.push((title, if when.is_empty() { tr("Bodies without a condition").to_string() } else { when.join(" ") }, list, None));
+        }
+        // A level without conditions (Basic, B7.5): the base form and one section of what is
+        // there only with a value, kept and shown (B3.6), instead of a section per condition.
+        if !shown.conditions {
+            let group_when = |b: &Body| all_groups.iter().find(|(_, g)| g.key == b.group).is_some_and(|(_, g)| !g.when.is_empty());
+            let (plain, with): (Vec<usize>, Vec<usize>) = sections.drain(..).flat_map(|s| s.2).partition(|i| bodies[*i].when.is_empty() && !group_when(&bodies[*i]));
+            sections.push((tr("Base form").to_string(), tr("Bodies without a condition").to_string(), plain, None));
+            if !with.is_empty() {
+                sections.push((super::structure::with_a_value(), tr("Edited in Advanced or Expert").to_string(), with, None));
+            }
         }
         // Filtered (Mock 17): what is hidden with the value comes last, under a title of its own.
         let mut hidden: Vec<usize> = Vec::new();
@@ -1284,7 +1298,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
                 let mut l = super::structure::Line::new(super::structure::Glyph::Icon(icon), if expert { format!("{name}  ·  {}", kind_text(b)) } else { name });
                 l.on = chosen == Some(i);
                 l.seen = ex.as_ref().is_none_or(|(values, _)| super::expert::seen_with(prj, key, &target, values));
-                l.marks = if expert { Vec::new() } else { row_marks(prj, key, b).into_iter().map(|(t, tag)| super::structure::Chip::new(t, tag)).collect() };
+                l.marks = if expert { Vec::new() } else { row_marks(prj, key, b, shown).into_iter().map(|(t, tag)| super::structure::Chip::new(t, tag)).collect() };
                 // Taken over from the base family: a blue chain (review R44.11).
                 l.taken = (inherited || taken_over(prj, key, b)).then(|| from.clone());
                 l.rules = expert.then(|| super::expert::rule_count(prj, key, &target));
@@ -1320,7 +1334,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
                 let mut l = super::structure::Line::new(super::structure::Glyph::Connection, tr_fmt!("Connection point {}", c.name));
                 l.on = *chosen_point == Some(i);
                 l.marks.push(super::structure::Chip::new(if c.at.is_some() { tr("set") } else { tr("by itself") }, Tag::Repeat));
-                l.marks.extend(c.moved.iter().map(|m| super::structure::Chip::new(condition_text(prj, key, &m.when), Tag::Changed)));
+                l.marks.extend(c.moved.iter().filter(|_| shown.conditions).map(|m| super::structure::Chip::new(condition_text(prj, key, &m.when), Tag::Changed)));
                 l.rules = expert.then(|| super::expert::rule_count(prj, key, &openecraft_core::families::rules::Target::Connection(i)));
                 if super::structure::line(ui, &l).name.clicked() {
                     *chosen_point = Some(i);

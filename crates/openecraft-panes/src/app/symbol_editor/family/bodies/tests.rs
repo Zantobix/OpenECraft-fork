@@ -513,7 +513,7 @@ fn the_marks_of_a_row_say_how_it_repeats_and_with_which_value_it_changes() {
     let prj = Project::default();
     let mut b = Body { grow: "count-1".into(), ..Body::new(Shape::Box { size: [1.0; 3] }) };
     b.changes.push(openecraft_parts::bodies::BodyChange { when: vec!["ip55".into()], color: Some([1, 2, 3]), ..Default::default() });
-    let marks = row_marks(&prj, "none", &b);
+    let marks = row_marks(&prj, "none", &b, crate::app::symbol_editor::family::structure::Shown::ALL);
     assert_eq!(marks.iter().map(|(_, t)| *t).collect::<Vec<_>>(), vec![Tag::Repeat, Tag::Changed]);
     assert!(marks[1].0.contains("ip55"), "{marks:?}");
     // Review R47.28 (concept v3 F16): only the value, without "with".
@@ -1051,4 +1051,31 @@ fn a_group_is_a_block_of_the_stack_moved_and_dragged_as_one() {
     assert_eq!(names(&b), "C A B* D*", "dragged over A");
     assert_eq!(apply(&mut b, &BodyOp::Drop(structure::Dragged::Row(None, 0), 2), None), Some(2));
     assert_eq!(names(&b), "A B* C* D*", "a body dragged onto one of a group comes into it");
+}
+
+#[test]
+fn a_level_without_conditions_lists_the_base_form_and_what_is_there_only_with_a_value() {
+    // Seen on the photo of 3D in Basic: sections by condition („not surface-mounted“, „surge
+    // protection“) and marks of repeating, though Basic knows the base form only (B7.5, B10.2).
+    // What a level lists comes from the description (`Level::offers`, the level of a property).
+    use crate::app::symbol_editor::Level;
+    let prj = Project::default();
+    let k = "socket.schuko";
+    let run = |level: Level| {
+        texts_of(|ui| {
+            let (mut body, mut point) = (None, None);
+            let mut edits = Vec::new();
+            structure(ui, &prj, (k, &Row::Base, level), (&mut body, &mut point, None), None, &mut edits);
+        })
+    };
+    let (basic, advanced) = (run(Level::Basic), run(Level::Advanced));
+    let rest = crate::app::symbol_editor::family::structure::with_a_value();
+    assert!(basic.contains(&rest) && !advanced.contains(&rest), "{basic:?}");
+    for t in ["per piece", "With a condition"] {
+        assert!(advanced.iter().any(|x| x == t) && !basic.iter().any(|x| x == t), "{t}: {basic:?}");
+    }
+    // The sections of Advanced named by their condition are not in Basic.
+    let by_condition: Vec<&String> = advanced.iter().filter(|t| !basic.contains(t)).collect();
+    assert!(by_condition.len() >= 2, "{by_condition:?}");
+    assert!(basic.iter().any(|t| t == "Base form"));
 }

@@ -142,10 +142,53 @@ pub fn filter_bar(ui: &mut egui::Ui, list: &str, offered: &[Filter], group: Opti
     (filter, search, made)
 }
 
+/// What level `level` shows in the structure of elements of kind `kind`, read from the
+/// description (B10.2), not from a branch by level (S4): the sections by condition and the
+/// marks of a value where it offers layers (B7.5, B3.4), the marks of how an element repeats and
+/// joins where it shows those properties, the groups where it shows the property "Group".
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Shown {
+    pub conditions: bool,
+    pub repeat: bool,
+    pub join: bool,
+    pub groups: bool,
+}
+
+impl Shown {
+    /// Everything (the highest level).
+    pub const ALL: Shown = Shown { conditions: true, repeat: true, join: true, groups: true };
+}
+
+pub fn shown(kind: openecraft_core::families::schema::ElementKind, level: crate::app::symbol_editor::Level) -> Shown {
+    let prop = |key: &str| super::props_ui::schema().prop(kind, key).is_some_and(|p| p.from_level <= level.rank());
+    Shown {
+        conditions: level.offers(openecraft_core::families::schema::Context::Layer),
+        repeat: prop(openecraft_parts::rules::MODE),
+        join: prop(openecraft_parts::rules::JOIN),
+        groups: prop("group"),
+    }
+}
+
+/// The filters of the line above a list that level `shown` offers (`valued`: a value is
+/// edited): "With the value" and "With a condition" only where it shows conditions.
+pub fn filters(all: &[Filter], valued: bool, shown: Shown) -> Vec<Filter> {
+    all.iter().copied().filter(|x| match x {
+        Filter::Value => valued && shown.conditions,
+        Filter::Conditioned => shown.conditions,
+        _ => true,
+    }).collect()
+}
+
+/// The title of the one section after the base form where a level does not show conditions:
+/// what is there only with a value – kept and shown, edited from Advanced on (B3.6).
+pub fn with_a_value() -> String {
+    openecraft_i18n::tr("Only with a value (edited in Advanced)").to_string()
+}
+
 /// Whether the level `level` shows the groups of elements of kind `kind`: read from the
 /// description (the level of the property "Group", B10.2), not from a branch by level (S4).
 pub fn groups_shown(kind: openecraft_core::families::schema::ElementKind, level: crate::app::symbol_editor::Level) -> bool {
-    super::props_ui::schema().prop(kind, "group").is_some_and(|p| p.from_level <= level.rank())
+    shown(kind, level).groups
 }
 
 /// The picture at the start of a row: an icon, the ring of a connection point, the cross of

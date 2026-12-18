@@ -2016,9 +2016,10 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
     let belongs = family && se.level == crate::app::symbol_editor::Level::Advanced;
     // The line above the list as in 3D (B11.6): search, filters, a new group with what is
     // chosen where the level shows groups (the description says so, B10.2).
-    let grouped = family && structure::groups_shown(openecraft_core::families::schema::ElementKind::Drawn, se.level);
+    let shown = structure::shown(openecraft_core::families::schema::ElementKind::Drawn, se.level);
+    let grouped = family && shown.groups;
     let valued = edited.and_then(|i| u.layers.get(i)).is_some_and(|l| !lay::base_like(l));
-    let offered: Vec<structure::Filter> = [structure::Filter::All, structure::Filter::Value, structure::Filter::Conditioned].into_iter().filter(|x| *x != structure::Filter::Value || valued).collect();
+    let offered = structure::filters(&[structure::Filter::All, structure::Filter::Value, structure::Filter::Conditioned], valued, shown);
     let (filter, search, made) = structure::filter_bar(ui, "symed_elements", &offered, grouped.then_some((!sel.is_empty(), tr("A new group with the elements chosen, seen while the value edited is chosen"))));
     if made {
         se.group_request = true;
@@ -2036,17 +2037,24 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
         let mut all_pins: Vec<(Option<usize>, usize, String, Option<String>)> = Vec::new();
         let mut sections: Vec<Vec<Option<usize>>> = vec![std::iter::once(None).chain((0..u.layers.len()).filter(|i| lay::base_like(&u.layers[*i])).map(Some)).collect()];
         sections.extend((0..u.layers.len()).filter(|i| !lay::base_like(&u.layers[*i]) && (!u.layers[*i].prims.is_empty() || !u.layers[*i].pins.is_empty() || Some(*i) == edited)).map(|i| vec![Some(i)]));
+        // A level without conditions (Basic, B7.5): the base form and one section of what is
+        // there only with a value, kept and shown (B3.6), as in 3D.
+        if !shown.conditions && sections.len() > 1 {
+            let with: Vec<Option<usize>> = sections.drain(1..).flatten().collect();
+            sections.push(with);
+        }
         // The stack top first, as in 3D (B7.1): the layers over the base form, each one's last
         // element (drawn over the others) first.
         sections.reverse();
         for section in sections {
             let layer = section[0].and_then(|i| u.layers.get(i));
             let title = match layer {
+                Some(_) if !shown.conditions => structure::with_a_value(),
                 Some(l) => layer_title(prj, &se.doc, l),
                 None => tr("Base form").to_string(),
             };
             let here = section.contains(&edited);
-            let is_group = layer.is_some_and(|l| l.group);
+            let is_group = shown.groups && layer.is_some_and(|l| l.group);
             // The rows of the section, each with what it shows (the filter decides which).
             let mut rows: Vec<(Option<usize>, usize, structure::Line, String)> = Vec::new();
             for g in section.iter().copied() {
@@ -2056,14 +2064,14 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                     None => (&u.prims, &u.ids, u.pins.iter().map(|x| x.label.clone()).collect()),
                 };
                 // How an element repeats, as the 3D structure says it (Mock 17).
-                let repeated: Vec<(String, bodies::Tag)> = l.filter(|l| lay::base_like(l)).map(|l| bodies::repeat_marks(match lay::repeat_of(l).0 {
+                let repeated: Vec<(String, bodies::Tag)> = l.filter(|l| shown.repeat && lay::base_like(l)).map(|l| bodies::repeat_marks(match lay::repeat_of(l).0 {
                     lay::Repeat::PerPiece => bodies::Repeat::PerCount,
                     lay::Repeat::Grows => bodies::Repeat::Grows,
                     lay::Repeat::After => bodies::Repeat::After,
                     lay::Repeat::Once => bodies::Repeat::Once,
                 })).unwrap_or_default();
                 // An element of the layer of a value: "IP55" (concept v3 F16: no "with").
-                let changed_with = l.filter(|l| !lay::base_like(l) && l.role == LayerRole::Option && lay::count_above(&l.key).is_none()).map(|l| layer_title(prj, &se.doc, l));
+                let changed_with = l.filter(|l| shown.conditions && !lay::base_like(l) && l.role == LayerRole::Option && lay::count_above(&l.key).is_none()).map(|l| layer_title(prj, &se.doc, l));
                 // Review R47.6: an element of the base form or of a variant changed or hidden
                 // by a value, marked with the value.
                 let element_layer = match l {
@@ -2073,7 +2081,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                 };
                 for (i, q) in prims.iter().enumerate().rev() {
                     let (icon, kind) = element_kind(q);
-                    let values: Vec<(usize, bool)> = element_layer.as_ref().map(|key| element_by_values(u, key, i)).unwrap_or_default();
+                    let values: Vec<(usize, bool)> = element_layer.as_ref().filter(|_| shown.conditions).map(|key| element_by_values(u, key, i)).unwrap_or_default();
                     let name = match (ids.get(i).filter(|x| !x.is_empty()), q) {
                         (_, Prim::Text { text, .. }) => format!("{kind} „{text}“"),
                         (Some(id), _) => format!("{kind} {id}"),
