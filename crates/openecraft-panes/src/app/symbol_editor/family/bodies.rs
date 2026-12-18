@@ -1473,56 +1473,28 @@ pub fn body_settings(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row),
 /// where it lies by itself. It is not deleted here.
 pub fn connection_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize, when: &[String], edits: &mut Vec<Edit>) {
     let Some(c) = connections_layered(prj, key).into_iter().nth(i) else { return };
-    let Some(now) = families::connection_point_with(prj, key, i, when) else { return };
     let zero = families::zero_of(prj, key);
     // Its own point with the value edited (review R46.6).
     let own_with = !when.is_empty() && c.moved.iter().any(|m| m.when == when);
     ui.label(RichText::new(tr_fmt!("Connection point {}", c.name)).strong());
-    // S10, B10: the place in the context edited (always, the layer of a value), read and
-    // written the one way (`families::values`): a place with a value is a rule on it.
-    use openecraft_core::families::values::{layer_context, Context};
-    let ctx = match when {
-        [] => Some(Context::Always),
-        [t] => layer_context(prj, key, t),
-        _ => None,
-    };
+    // S10, B10: the place in the context edited (always, the layer of a value, any other
+    // condition), read and written the one way (`families::values`): a place with a value is
+    // a rule on it.
     let schema = openecraft_core::families::schema::Schema::builtin();
-    let bridge = match (ctx, schema.level(families::get(prj, key).map_or("advanced", |f| if f.level.is_empty() { "advanced" } else { f.level.as_str() })), schema.view("model")) {
-        (Some(ctx), Some(slevel), Some(view)) => {
-            let values = openecraft_core::families::rules::domain(prj, key);
-            let e = super::props_ui::Element { prj, key, target: openecraft_core::families::rules::connection_target(i), kind: openecraft_core::families::schema::ElementKind::Connection, values: &values, zero, ctx };
-            super::props_ui::element_rows(ui, &e, (&schema, slevel, view), &[openecraft_parts::rules::AT], edits);
-            true
-        }
-        _ => false,
-    };
-    egui::Grid::new("symed_connection_settings").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
-        if !bridge {
-            ui.label(tr("Place (mm)")).on_hover_text(tr("From the zero point of the family (its axes in the view): x to the right, y up, z out of the wall; below zero to the left, down or into the wall"));
-            let mut at: [f32; 3] = std::array::from_fn(|k| now[k] - zero[k]);
-            ui.horizontal(|ui| {
-                if triple(ui, &mut at, false) {
-                    if let Some(own) = families::connection_moved_with(prj, key, i, Some(std::array::from_fn(|k| at[k] + zero[k])), when) {
-                        edits.push(Edit::Family(Box::new(own)));
-                    }
-                }
-                if own_with {
-                    tag_chip(ui, &condition_text(prj, key, when), Tag::Changed);
-                }
-            });
-            ui.end_row();
-        }
-        for m in c.moved.iter().filter(|m| m.when != when) {
-            ui.label("");
-            tag_chip(ui, &condition_text(prj, key, &m.when), Tag::Changed).on_hover_text(tr("Another place while this value is chosen: edit the value to move it"));
-            ui.end_row();
-        }
-        if !c.when.is_empty() {
-            ui.label(tr("Condition"));
-            ui.label(condition_text(prj, key, &c.when));
-            ui.end_row();
-        }
-    });
+    let ctx = openecraft_core::families::values::context_of(prj, key, when);
+    let slevel = schema.level(&families::level_of(prj, key)).unwrap_or(&schema.levels[0]).to_owned();
+    if let Some(view) = schema.view("model") {
+        let values = openecraft_core::families::rules::domain(prj, key);
+        let e = super::props_ui::Element { prj, key, target: openecraft_core::families::rules::connection_target(i), kind: openecraft_core::families::schema::ElementKind::Connection, values: &values, zero, ctx };
+        super::props_ui::element_rows(ui, &e, (&schema, &slevel, view), &[openecraft_parts::rules::AT], edits);
+    }
+    // The places it has with other values, and its condition: rows of the field set.
+    for m in c.moved.iter().filter(|m| m.when != when) {
+        openecraft_ui::fields::row(ui, "", "", |ui| tag_chip(ui, &condition_text(prj, key, &m.when), Tag::Changed).on_hover_text(tr("Another place while this value is chosen: edit the value to move it")));
+    }
+    if !c.when.is_empty() {
+        openecraft_ui::fields::row(ui, tr("Condition"), "", |ui| ui.label(condition_text(prj, key, &c.when)));
+    }
     if !when.is_empty() {
         let text = if own_with { tr_fmt!("Moved here, the point has this place with {} only", condition_text(prj, key, when)) } else { tr_fmt!("Moved here, the point gets a place of its own with {}", condition_text(prj, key, when)) };
         ui.add(egui::Label::new(RichText::new(text).weak().small()).wrap());
@@ -1567,6 +1539,22 @@ pub fn connection_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize
     ui.add(egui::Label::new(RichText::new(tr("Name, number and condition are set on the page of the family. Set it on the model: drag the point itself over the faces (it snaps to corners and middles), drag one of its arrows along an axis or type its place.")).weak().small()).wrap());
 }
 
+
+/// The settings of the zero point of family `key` below Expert (B10): the rows of the
+/// description of a zero point in the context of condition `when` (always, the layer of a
+/// value, any other condition), as for every other element.
+pub fn zero_settings(ui: &mut egui::Ui, prj: &Project, key: &str, when: &[String], level: crate::app::symbol_editor::Level, edits: &mut Vec<Edit>) {
+    use openecraft_core::families::schema::{ElementKind, Schema};
+    ui.label(RichText::new(tr(ElementKind::Zero.title())).strong());
+    let schema = Schema::builtin();
+    if let (Some(slevel), Some(view)) = (schema.level(level.key()), schema.view("model")) {
+        let values = openecraft_core::families::rules::domain(prj, key);
+        let ctx = openecraft_core::families::values::context_of(prj, key, when);
+        let e = super::props_ui::Element { prj, key, target: openecraft_core::families::rules::zero_target(), kind: ElementKind::Zero, values: &values, zero: [0.0; 3], ctx };
+        super::props_ui::element_rows(ui, &e, (&schema, slevel, view), &[openecraft_parts::rules::AT], edits);
+    }
+    weak_note(ui, tr("Where the device touches what it is mounted on; the tool Zero point (O) sets it with a click on the model."));
+}
 
 /// Family `key` with connection `i` of its own list changed by `change`.
 /// The 2D step of connection `i` of family `key` repeated per piece (review R52.4), shown
@@ -1632,10 +1620,10 @@ pub fn electrical_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize
     use openecraft_core::families::schema::{ElementKind, Schema};
     use openecraft_parts::rules as r;
     let schema = Schema::builtin();
-    let level = families::get(prj, key).map_or("advanced", |f| if f.level.is_empty() { "advanced" } else { f.level.as_str() });
+    let level = families::level_of(prj, key);
     ui.add_space(4.0);
     ui.label(RichText::new(tr("Electrical")).strong());
-    if let (Some(slevel), Some(view)) = (schema.level(level), schema.view("model")) {
+    if let (Some(slevel), Some(view)) = (schema.level(&level), schema.view("model")) {
         let values = openecraft_core::families::rules::domain(prj, key);
         let e = super::props_ui::Element { prj, key, target: openecraft_core::families::rules::connection_target(i), kind: ElementKind::Connection, values: &values, zero: families::zero_of(prj, key), ctx: openecraft_core::families::values::Context::Always };
         super::props_ui::element_rows(ui, &e, (&schema, slevel, view), &[r::POTENTIAL, r::DIRECTION, r::VOLTAGE, r::SECTION, r::TERMINALS], edits);

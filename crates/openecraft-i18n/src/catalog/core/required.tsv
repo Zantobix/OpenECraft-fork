@@ -199,6 +199,8 @@ Asset number	Anlagennummer	Numéro d'inventaire	Número de activo
 Assigned part position	Position des zugeordneten Artikels	Position de la pièce affectée	Posición de la pieza asignada
 Assigned part position {} does not exist on this device	Die Position {} des zugeordneten Artikels ist an diesem Gerät nicht vorhanden	La position {} de pièce affectée n’existe pas sur cet appareil	La posición {} de pieza asignada no existe en este dispositivo
 Assumed	Angenommen	Supposé	Supuesto
+At the bottom	Unten	En bas	Abajo
+At the top	Oben	En haut	Arriba
 Attribute mapping needs NAME=target, got {}	Die Attributzuordnung braucht NAME=Ziel, gefunden: {}	La correspondance des attributs demande NAME=cible, trouvé : {}	La asignación de atributos necesita NAME=destino, encontrado: {}
 Author of the last revision	Autor der letzten Revision	Auteur de la dernière révision	Autor de la última revisión
 Autotransformer 1-phase	Spartransformator 1-phasig	Autotransformateur monophasé	Autotransformador monofásico
@@ -1168,6 +1170,7 @@ In engineering	In Bearbeitung	En cours d'étude	En ingeniería
 In production	In Fertigung	En production	En producción
 In the ceiling, along the walls	In der Decke, entlang der Wände	Dans le plafond, le long des murs	En el techo, a lo largo de las paredes
 In the floor, along the walls	Im Fußboden, entlang der Wände	Dans le sol, le long des murs	En el suelo, a lo largo de las paredes
+In the middle	Mitte	Au milieu	En el centro
 InA (A)	InA (A)	InA (A)	InA (A)
 Inch	Zoll	Pouce	Pulgada
 Incoming	Einspeisung	Arrivée	Entrada
@@ -3062,6 +3065,7 @@ Varmeter	Blindleistungsmesser	Varmètre	Varímetro
 Vector group	Schaltgruppe	Couplage	Grupo de conexión
 Venetian blind, 25 mm slats	Jalousie, 25-mm-Lamellen	Store vénitien, lames de 25 mm	Persiana veneciana, lamas de 25 mm
 Ventilation clearance	Lüftungsabstand	Distance de ventilation	Distancia de ventilación
+Vertical alignment	Vertikale Ausrichtung	Alignement vertical	Alineación vertical
 Vertical, beside the corners	Senkrecht, neben den Ecken	Verticale, à côté des angles	Vertical, junto a las esquinas
 Vertical, beside the doors	Senkrecht, neben den Türen	Verticale, à côté des portes	Vertical, junto a las puertas
 Vertical, beside the windows	Senkrecht, neben den Fenstern	Verticale, à côté des fenêtres	Vertical, junto a las ventanas

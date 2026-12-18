@@ -96,6 +96,27 @@ pub fn field(ui: &mut egui::Ui, p: &Prop, axes: &[&str], rank: u8, value: &mut S
     *value != before
 }
 
+/// The description of the families (its tables are made once).
+pub fn schema() -> &'static Schema {
+    static SCHEMA: std::sync::OnceLock<Schema> = std::sync::OnceLock::new();
+    SCHEMA.get_or_init(Schema::builtin)
+}
+
+/// A row of property `key` of kind `kind` as the description has it – its title, its tip and
+/// the field of its kind of value – for a value kept on the element itself (the geometry of an
+/// element of a drawing, a point of a symbol): `value` as the values store it; whether it was
+/// changed to a value of its kind. A key the description lacks shows nothing.
+pub fn described_row(ui: &mut egui::Ui, kind: ElementKind, key: &str, axes: &[&str], value: &mut String) -> bool {
+    let Some(p) = schema().prop(kind, key) else { return false };
+    let mut v = value.clone();
+    let changed = fields::row(ui, tr(p.title), tr(p.tip), |ui| field(ui, p, axes, 0, &mut v));
+    let taken = changed && p.value.accepts(&v);
+    if taken {
+        *value = v;
+    }
+    taken
+}
+
 /// What a row shows beside its field: the note where its value comes from, and whether it has
 /// the button back to the base family's value.
 pub type Marks<'a> = (&'a dyn Fn(&str) -> Option<String>, &'a dyn Fn(&str) -> bool);

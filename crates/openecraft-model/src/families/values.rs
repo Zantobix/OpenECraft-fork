@@ -394,6 +394,14 @@ fn put_base(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str) 
                 _ => false,
             })
         }
+        // The zero point of the family itself, as the tool Zero point sets it.
+        Target::Zero if field == r::AT => match read_three(value) {
+            Some(v) => {
+                super::drawings::own(prj, key)?.zero = v;
+                Ok(true)
+            }
+            None => Ok(false),
+        },
         _ => Ok(false),
     }
 }
@@ -444,6 +452,17 @@ pub fn layer_context(prj: &Project, key: &str, term: &str) -> Option<Context> {
         return None;
     }
     list.list.iter().find(|p| matches!(p.kind, Kind::Choice { .. }) && p.values.iter().any(|v| v.key == k)).map(|p| Context::Layer { param: p.key.clone(), value: k.to_string() })
+}
+
+/// The context of condition `when` (terms that all hold, as a row of the editor has them):
+/// none is always, one value of a parameter its layer, anything else the rule with that
+/// condition (B3.4) – every condition is edited the one way, none needs a field of its own.
+pub fn context_of(prj: &Project, key: &str, when: &[String]) -> Context {
+    match when {
+        [] => Context::Always,
+        [t] => layer_context(prj, key, t).unwrap_or_else(|| Context::When(fr::layer_condition(prj, key, when))),
+        _ => Context::When(fr::layer_condition(prj, key, when)),
+    }
 }
 
 /// Takes back what context `ctx` sets on property `field` of target `t` of family `key`: the

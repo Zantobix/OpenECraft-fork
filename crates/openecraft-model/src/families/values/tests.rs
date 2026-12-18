@@ -205,3 +205,23 @@ fn a_field_of_a_connection_is_taken_over_one_by_one_and_taken_back() {
     assert!(matches!(origin(&prj, &k, &t, r::POTENTIAL, &values), Origin::Inherited(_)));
     assert!(!back_to_base(&mut prj, &k, &t, r::POTENTIAL).unwrap());
 }
+
+#[test]
+fn every_condition_is_a_context_and_the_zero_point_has_a_base_value() {
+    // Block 2c of P5: no field of its own for a condition of two values or a comparison; the
+    // place of the zero point set always is the family's own zero point, not a rule.
+    let (mut prj, keys) = family();
+    assert_eq!(context_of(&prj, "t", &[]), Context::Always);
+    assert!(matches!(context_of(&prj, "t", std::slice::from_ref(&keys[1])), Context::Layer { .. }));
+    let two = context_of(&prj, "t", &[keys[0].clone(), keys[1].clone()]);
+    let Context::When(w) = &two else { panic!("{two:?}") };
+    assert_eq!(*w, fr::layer_condition(&prj, "t", &[keys[0].clone(), keys[1].clone()]));
+    super::super::own_connections(&mut prj, "t").unwrap().push(crate::model::families::Connection { name: "L".into(), ..Default::default() });
+    let t = Target::Connection(0);
+    set(&mut prj, "t", &t, r::AT, "1; 2; 3", &two).unwrap();
+    assert_eq!(in_context(&prj, "t", &t, r::AT, &two).as_deref(), Some("1; 2; 3"));
+    assert_ne!(in_context(&prj, "t", &t, r::AT, &Context::Always).as_deref(), Some("1; 2; 3"));
+    set(&mut prj, "t", &fr::zero_target(), r::AT, "0; 0; 28", &Context::Always).unwrap();
+    assert_eq!(super::super::zero_of(&prj, "t"), [0.0, 0.0, 28.0]);
+    assert!(fr::of(&prj, "t", &fr::zero_target()).is_empty());
+}

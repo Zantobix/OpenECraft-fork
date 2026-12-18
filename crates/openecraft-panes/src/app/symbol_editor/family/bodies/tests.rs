@@ -985,3 +985,49 @@ fn the_electrical_rows_are_those_of_the_description_with_their_origin() {
         assert!(texts.iter().any(|t| t == "Voltage (V)") && texts.iter().any(|t| t == "own value"), "{texts:?}");
     });
 }
+
+#[test]
+fn a_place_with_two_values_and_the_zero_point_are_rows_of_the_description() {
+    // Block 2c of P5: the place of a connection in any context through the rows of the
+    // description (no grid of its own for a condition of two values), the zero point at every
+    // level the same.
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::En, || {
+        let mut prj = Project::default();
+        let k = families::new_from(&mut prj, "socket.schuko", true).unwrap();
+        let keys: Vec<String> = openecraft_core::families::params::of_family(&prj, &k).list.iter().flat_map(|p| p.values.iter().map(|v| v.key.clone())).take(2).collect();
+        assert_eq!(keys.len(), 2, "two values of the family");
+        let texts = texts_of(|ui| connection_settings(ui, &prj, &k, 0, &keys, &mut Vec::new()));
+        assert!(texts.iter().any(|t| t == "Position (mm)") && !texts.iter().any(|t| t == "Place (mm)"), "{texts:?}");
+        for level in [Level::Basic, Level::Advanced] {
+            let texts = texts_of(|ui| zero_settings(ui, &prj, &k, &[], level, &mut Vec::new()));
+            assert!(texts.iter().any(|t| t == "Zero point") && texts.iter().any(|t| t == "Position (mm)"), "{texts:?}");
+        }
+        let mut edits = Vec::new();
+        let ctx = egui::Context::default();
+        ctx.run_ui(egui::RawInput::default(), |ui| zero_settings(ui, &prj, &k, std::slice::from_ref(&keys[0]), Level::Advanced, &mut edits)).textures_delta.clear();
+        assert!(edits.is_empty(), "nothing changed by drawing");
+    });
+}
+
+#[test]
+fn the_head_of_an_element_of_a_drawing_is_rows_named_as_the_description() {
+    // Block 2c of P5: chips „Designation“ and „Position x 8“ were a grid of their own; now rows
+    // of the field set with the names of the description, the same in every editor.
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::En, || {
+        use crate::app::symbol_editor as se;
+        let mut q = openecraft_core::geom::p(8.0, 2.0);
+        let (mut angle, mut size, mut anchor) = (Some(90.0), 3.5, openecraft_core::symbols::Anchor::Left);
+        let texts = texts_of(|ui| {
+            se::position_row(ui, openecraft_core::families::schema::ElementKind::Connection, &mut q);
+            se::rotation_row(ui, &mut angle);
+            se::points_size(ui, &mut size);
+            se::anchor_edit(ui, &mut anchor);
+        });
+        for t in ["Position (mm)", "Rotation", "Text size", "Alignment", "Left"] {
+            assert!(texts.iter().any(|x| x == t), "{t} in {texts:?}");
+        }
+        assert!(!texts.iter().any(|x| x.starts_with("x 8") || x == "Designation"), "{texts:?}");
+        let german = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || texts_of(|ui| se::position_row(ui, openecraft_core::families::schema::ElementKind::Drawn, &mut q)));
+        assert!(german.iter().any(|x| x == "Position (mm)") && german.iter().any(|x| x == "8"), "{german:?}");
+    });
+}

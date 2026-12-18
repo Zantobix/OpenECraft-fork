@@ -1165,6 +1165,10 @@ pub fn structure_list(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, l
 /// body, of an element (with its layer), else of the value edited and of the symbol.
 #[allow(clippy::too_many_arguments)]
 pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, look: &str, (vs, os): (&[Member], &[Member]), shown: &[String], edited: &mut Option<UserSymbol>, edits: &mut Vec<Edit>) {
+    // The zero point is chosen like an element: choosing another one ends it.
+    if se.body.is_some() || se.connection.is_some() {
+        se.zero_chosen = false;
+    }
     egui::ScrollArea::vertical().id_salt("symed_settings").auto_shrink([false, false]).show(ui, |ui| {
         match (&se.doc.clone(), se.view, se.body) {
             (Doc::Family(k), View::Model, _) if se.connection.is_some_and(|c| c < families::connections_of(prj, k).len()) => {
@@ -1198,11 +1202,16 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                     rules_of_level(ui, prj, k, se.level, &openecraft_core::families::rules::Target::Body(i), &rule_values(prj, k, se, look, shown), edits);
                 }
             }
-            // Review R50.13: the zero point chosen in Expert, its place with "when".
-            (Doc::Family(k), View::Model, None) if se.level == crate::app::symbol_editor::Level::Expert && se.zero_chosen && se.expert.group.is_none() => {
-                let values = rule_values(prj, k, se, look, shown);
-                let t = openecraft_core::families::rules::Target::Zero;
-                expert::properties(ui, prj, k, &t, (tr("Zero point"), tr("what the bodies are placed from")), &values, None, &mut se.expert, edits);
+            // Review R50.13: the zero point chosen in Expert, its place with "when"; below
+            // Expert (B10) its place in the context edited.
+            (Doc::Family(k), View::Model, None) if se.zero_chosen && se.expert.group.is_none() => {
+                if se.level == crate::app::symbol_editor::Level::Expert {
+                    let values = rule_values(prj, k, se, look, shown);
+                    let t = openecraft_core::families::rules::Target::Zero;
+                    expert::properties(ui, prj, k, &t, (tr("Zero point"), tr("what the bodies are placed from")), &values, None, &mut se.expert, edits);
+                } else {
+                    bodies::zero_settings(ui, prj, k, &bodies::condition_of_row(&se.row), se.level, edits);
+                }
             }
             (Doc::Family(k), _, _) if se.level == crate::app::symbol_editor::Level::Expert && se.expert.group.is_some() && se.hit.is_none() => {
                 let g = se.expert.group.clone().unwrap_or_default();

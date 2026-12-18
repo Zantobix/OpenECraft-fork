@@ -1042,7 +1042,7 @@ fn a_card_counts_its_elements_and_changes_in_words() {
 #[test]
 fn the_properties_of_a_drawn_element_come_in_sections_with_rotation_and_fill_colour() {
     // Mock e46 (O31): Shape, Placement, Appearance; "Rotation" instead of "Angle"; a
-    // fill colour for closed shapes.
+    // fill colour for closed shapes, named as the description names it (block 2c: „Fill“).
     let prj = Project::default();
     let texts = |prim: Prim| {
         let mut u = UserSymbol { prims: vec![prim], ..Default::default() };
@@ -1055,7 +1055,7 @@ fn the_properties_of_a_drawn_element_come_in_sections_with_rotation_and_fill_col
         out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.text().to_string()) } else { None }).collect::<Vec<_>>()
     };
     let circle = texts(Prim::Circle { c: P { x: 0.0, y: 0.0 }, r: 2.0, fill: false, color: None });
-    for t in ["Shape", "Placement", "Appearance", "Fill colour"] {
+    for t in ["Shape", "Placement", "Appearance", "Fill"] {
         assert!(circle.iter().any(|s| s == t), "{t}: {circle:?}");
     }
     let text = texts(Prim::Text { pos: P { x: 0.0, y: 0.0 }, text: "X".into(), size: 2.5, anchor: openecraft_core::symbols::Anchor::Left, angle: None, color: None, valign: Default::default() });

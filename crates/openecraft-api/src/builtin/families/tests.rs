@@ -184,6 +184,13 @@ fn concept_v2_settings_are_commands_too() {
     let l = &f["connections"][0];
     assert_eq!((l["potential"].as_str(), l["direction"].as_str(), l["voltage"].as_f64(), l["section"].as_f64()), (Some("L"), Some("in"), Some(230.0), Some(2.5)), "{f}");
     assert!(run(&mut s, "set_family_connection", json!({ "family": "user.v2", "name": "L", "potential": "X9" })).is_err());
+    // The potentials and directions are those of the description the windows show (`schema`).
+    assert!(run(&mut s, "set_family_connection", json!({ "family": "user.v2", "name": "L", "direction": "sideways" })).is_err());
+    for p in openecraft_core::families::schema::POTENTIALS.iter().map(|(k, _)| *k).filter(|k| !k.is_empty()) {
+        let f = run(&mut s, "set_family_connection", json!({ "family": "user.v2", "name": "L", "potential": p })).unwrap();
+        assert_eq!(f["connections"][0]["potential"].as_str(), Some(p), "{f}");
+    }
+    run(&mut s, "set_family_connection", json!({ "family": "user.v2", "name": "L", "potential": "L" })).unwrap();
     run(&mut s, "set_family_connection", json!({ "family": "user.v2", "name": "N", "position": 0 })).unwrap();
     let f = run(&mut s, "device_family", json!({ "family": "user.v2" })).unwrap();
     assert!(f.to_string().contains("\"N\""), "{f}");

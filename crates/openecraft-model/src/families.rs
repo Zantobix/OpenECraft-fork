@@ -922,6 +922,12 @@ pub fn mounting_text(list: &[Mounting]) -> String {
     list.iter().map(|m| m.key()).collect::<Vec<_>>().join(",")
 }
 
+/// The key of the level family `key` is edited at (`schema::Level`): the one stored with it,
+/// Advanced where none is.
+pub fn level_of(prj: &Project, key: &str) -> String {
+    get(prj, key).map(|f| f.level.clone()).filter(|l| !l.is_empty()).unwrap_or_else(|| "advanced".into())
+}
+
 /// The zero point of the 3D model of family `key` (its own or a base family's, R33.3).
 pub fn zero_of(prj: &Project, key: &str) -> [f32; 3] {
     lineage(prj, key).into_iter().map(|f| f.zero).find(|z| *z != [0.0; 3]).unwrap_or_default()

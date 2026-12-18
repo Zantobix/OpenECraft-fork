@@ -337,3 +337,9 @@
   says where its value comes from, field by field from the base family, and one set here has
   the button back to the base family's value (`back_to_base`). The steps of a connection
   repeated per piece are vector fields, and a number not set yet shows the least it may be.
+- The head of an element of a drawing and of a connection point in the symbol editor (label,
+  position, size, rotation, text size, alignment, line, fill, colour) is rows of the field set
+  named as the description of the families names them – „Position (mm)“ with a number per
+  axis instead of loose fields. The place of a connection for any condition (two values, a
+  comparison) and the zero point at every level go through the same rows, and the command
+  line takes the potentials and directions of a connection from the same description.

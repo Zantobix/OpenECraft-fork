@@ -5,6 +5,7 @@ use openecraft_ui::icons::{self, Icon};
 use openecraft_i18n::{tr, tr_const, tr_fmt};
 use crate::editor::{EguiDraw, Palette};
 use openecraft_core::geom::{p, P, GRID};
+use openecraft_core::families::schema::ElementKind;
 use openecraft_core::grips::symbol as symbol_grips;
 use openecraft_core::letter_codes;
 use openecraft_core::model::SymbolInst;
@@ -553,19 +554,29 @@ pub fn symbol_properties(ui: &mut egui::Ui, prj: &Project, u: &mut UserSymbol) {
     ui.weak(tr_fmt!("Key: {}", u.key));
 }
 
-pub fn point_edit(ui: &mut egui::Ui, label: &str, q: &mut P, speed: f32) {
-    ui.label(label);
-    ui.horizontal(|ui| {
-        ui.add(egui::DragValue::new(&mut q.x).speed(speed).prefix("x "));
-        ui.add(egui::DragValue::new(&mut q.y).speed(speed).prefix("y "));
-    });
-    ui.end_row();
+/// A point of an element as a row of the field set: a number per axis (B9.3).
+pub fn point_edit(ui: &mut egui::Ui, label: &str, q: &mut P, step: f32) {
+    let mut v = [f64::from(q.x), f64::from(q.y)];
+    let spec = openecraft_ui::fields::Number { decimals: 2, step: f64::from(step), ..Default::default() };
+    if openecraft_ui::fields::row(ui, label, "", |ui| openecraft_ui::fields::vector(ui, &mut v, &["x", "y"], &spec)) {
+        *q = p(v[0] as f32, v[1] as f32);
+    }
+}
+
+/// The position of an element of kind `kind` as the description names it (B10: „Position
+/// (mm)“ at every level and in every editor), a row of the field set.
+pub fn position_row(ui: &mut egui::Ui, kind: ElementKind, q: &mut P) {
+    use family::props_ui::{described_row, vector_of, vector_text};
+    let mut v = vector_text(&[f64::from(q.x), f64::from(q.y)]);
+    if described_row(ui, kind, openecraft_parts::rules::AT, &["x", "y"], &mut v) {
+        let n = vector_of(&v, 2);
+        *q = p(n[0] as f32, n[1] as f32);
+    }
 }
 
 pub fn pin_contact_directions(ui:&mut egui::Ui,u:&mut UserSymbol,i:usize) {
-    ui.label(tr("Side contact directions"));
     let mut mask=u.pin_directions.get(&i).copied().unwrap_or(15);
-    ui.horizontal_wrapped(|ui| {
+    openecraft_ui::fields::row(ui, tr("Side contact directions"), "", |ui| {
         for (title,bit) in [(tr_const!("Up"),1),(tr_const!("Right"),2),(tr_const!("Down"),4),(tr_const!("Left"),8)] {
             let mut enabled=mask&bit!=0;
             if ui.checkbox(&mut enabled,tr(title)).changed() {if enabled {mask|=bit;} else {mask&=!bit;}}
@@ -576,32 +587,27 @@ pub fn pin_contact_directions(ui:&mut egui::Ui,u:&mut UserSymbol,i:usize) {
 
 /// The properties of an attribute block; gives the key of a property whose format is to be edited.
 pub fn block_properties(ui: &mut egui::Ui, prj: &Project, block: &mut PropertyBlock) -> Option<String> {
+    use openecraft_ui::fields;
     let mut format = None;
-    point_edit(ui, tr("Position"), &mut block.pos, 0.1);
+    position_row(ui, ElementKind::Drawn, &mut block.pos);
     point_edit(ui, tr("Row step"), &mut block.step, 0.1);
-    ui.label(tr("Size"));
-    ui.add(egui::DragValue::new(&mut block.size).speed(0.1).range(0.5..=20.0).clamp_existing_to_range(false));
-    ui.end_row();
+    let mut size = f64::from(block.size);
+    if fields::row(ui, tr("Size"), "", |ui| fields::number(ui, &mut size, &fields::Number { min: Some(0.5), max: Some(20.0), decimals: 1, step: 0.1 })) {
+        block.size = size as f32;
+    }
     anchor_edit(ui, &mut block.anchor);
-    ui.label(tr("Angle"));
-    ui.add(egui::DragValue::new(&mut block.angle).range(-360.0..=360.0).clamp_existing_to_range(false));
-    ui.end_row();
-    ui.label(tr("Flow alignment"));
-    egui::ComboBox::from_id_salt("block_align").selected_text(match block.align { BlockAlign::Start => tr("Start"), BlockAlign::Middle => tr("Centre"), BlockAlign::End => tr("End") }).show_ui(ui, |ui| {
-        ui.selectable_value(&mut block.align, BlockAlign::Start, tr("Start"));
-        ui.selectable_value(&mut block.align, BlockAlign::Middle, tr("Centre"));
-        ui.selectable_value(&mut block.align, BlockAlign::End, tr("End"));
-    });
-    ui.end_row();
+    let mut angle = Some(block.angle);
+    rotation_row(ui, &mut angle);
+    block.angle = angle.unwrap_or_default();
+    let aligns = [(BlockAlign::Start, tr("Start").to_string()), (BlockAlign::Middle, tr("Centre").to_string()), (BlockAlign::End, tr("End").to_string())];
+    fields::row(ui, tr("Flow alignment"), "", |ui| fields::choice(ui, "block_align", &mut block.align, &aligns));
     let mut remove = None;
     for (i, row) in block.rows.iter_mut().enumerate() {
-        ui.push_id(i, |ui| {
-            egui::ComboBox::from_id_salt("block_row_kind").selected_text(match row { BlockRow::Property(_) => tr("Property"), BlockRow::Field(_) => tr("Field"), BlockRow::Text(_) => tr("Text") }).show_ui(ui, |ui| {
-                if ui.selectable_label(matches!(row, BlockRow::Property(_)), tr("Property")).clicked() { *row = BlockRow::Property("function.manufacturer".into()); }
-                if ui.selectable_label(matches!(row, BlockRow::Field(_)), tr("Field")).clicked() { *row = BlockRow::Field(FieldKind::FunctionText); }
-                if ui.selectable_label(matches!(row, BlockRow::Text(_)), tr("Text")).clicked() { *row = BlockRow::Text(String::new()); }
-            });
-        });
+        let kinds = [(0, tr("Property").to_string()), (1, tr("Field").to_string()), (2, tr("Text").to_string())];
+        let mut now = match row { BlockRow::Property(_) => 0, BlockRow::Field(_) => 1, BlockRow::Text(_) => 2 };
+        if fields::choice(ui, ("block_row_kind", i), &mut now, &kinds) {
+            *row = match now { 0 => BlockRow::Property("function.manufacturer".into()), 1 => BlockRow::Field(FieldKind::FunctionText), _ => BlockRow::Text(String::new()) };
+        }
         ui.horizontal(|ui| {
             match row {
                 BlockRow::Property(key) => {
@@ -617,11 +623,9 @@ pub fn block_properties(ui: &mut egui::Ui, prj: &Project, block: &mut PropertyBl
             }
             if ui.small_button(tr("Delete")).clicked() { remove = Some(i); }
         });
-        ui.end_row();
     }
     if let Some(i) = remove { block.rows.remove(i); }
     if ui.button(tr("Add row")).clicked() { block.rows.push(BlockRow::Property("function.manufacturer".into())); }
-    ui.end_row();
     format
 }
 
@@ -648,14 +652,11 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
     match se.hit {
         Some(Hit::Pin(i)) if i < u.pins.len() => {
             ui.label(RichText::new(tr_fmt!("Connection point {}", i + 1)).strong());
-            egui::Grid::new("pinprops").num_columns(2).show(ui, |ui| {
-                ui.label(tr("Designation"));
-                openecraft_ui::fields::text(ui, &mut u.pins[i].label);
-                ui.end_row();
-                point_edit(ui, tr("Position"), &mut u.pins[i].pos, GRID);
-            });
+            // The head as rows of the field set, named as the description names them (B10).
+            family::props_ui::described_row(ui, ElementKind::Connection, openecraft_parts::rules::LABEL, &[], &mut u.pins[i].label);
+            position_row(ui, ElementKind::Connection, &mut u.pins[i].pos);
             u.pins[i].pos = symlib::snap(u.pins[i].pos, GRID);
-            ui.checkbox(&mut u.pins[i].internal, tr("Internal bridge attachment"));
+            openecraft_ui::fields::row(ui, tr("Internal bridge attachment"), "", |ui| openecraft_ui::fields::yes_no(ui, &mut u.pins[i].internal));
             if u.func == Func::Junction {
                 for target in 0..u.pins.len() {
                     if target == i { continue; }
@@ -669,12 +670,8 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
             pin_contact_directions(ui,u,i);
             if u.domain != openecraft_core::symbols::SymbolDomain::Electrical {
                 let mut kind = u.fluid_ports.get(&i).copied();
-                egui::ComboBox::from_label(tr("Port function")).selected_text(kind.map_or_else(|| tr("Automatic"), |k| k.title())).show_ui(ui, |ui| {
-                    ui.selectable_value(&mut kind, None, tr("Automatic"));
-                    for value in openecraft_core::fluid::PortKind::ALL {
-                        ui.selectable_value(&mut kind, Some(value), value.title());
-                    }
-                });
+                let list: Vec<(Option<openecraft_core::fluid::PortKind>, String)> = std::iter::once((None, tr("Automatic").to_string())).chain(openecraft_core::fluid::PortKind::ALL.into_iter().map(|k| (Some(k), k.title().to_string()))).collect();
+                openecraft_ui::fields::row(ui, tr("Port function"), "", |ui| openecraft_ui::fields::choice(ui, "symed_port_function", &mut kind, &list));
                 if let Some(kind) = kind { u.fluid_ports.insert(i, kind); } else { u.fluid_ports.remove(&i); }
             }
             delete = icons::text_button(ui, Icon::Delete, tr("Delete connection point")).clicked();
@@ -695,7 +692,8 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
             ui.label(RichText::new(kind).strong());
             // In sections as the bodies of the 3D model (mock e46, O31): Shape, Position,
             // Appearance; the rotation is called so.
-            egui::Grid::new("primprops").num_columns(2).show(ui, |ui| {
+            // Rows of the field set (B9, B10), in the sections of the description.
+            ui.vertical(|ui| {
                 let shaped = !matches!(prim, Prim::PropertyBlock(_) | Prim::PartPicture { .. } | Prim::Image { .. });
                 if shaped { grid_section(ui, tr("Shape")); }
                 size_rows(ui, prim);
@@ -703,7 +701,7 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
                 Prim::PropertyBlock(block) => se.edit_format = block_properties(ui, prj, block).or(se.edit_format.take()),
                 Prim::Image { corners, .. } => {
                     for corner in corners {
-                        point_edit(ui, tr("Position"), corner, 0.1);
+                        position_row(ui, ElementKind::Drawn, corner);
                     }
                 }
                 Prim::PartPicture { source, name, data, .. } => choose = part_picture_properties(ui, source, name, data),
@@ -713,28 +711,25 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
                     point_edit(ui, tr("End"), b, 0.1);
                 }
                 Prim::Poly { pts, closed, .. } | Prim::Path { pts, closed, .. } | Prim::Curve { pts, closed, .. } => {
-                    ui.label(tr("Points"));
-                    ui.label(pts.len().to_string());
-                    ui.end_row();
-                    ui.label(tr("Closed"));
-                    ui.checkbox(closed, "");
-                    ui.end_row();
+                    openecraft_ui::fields::row(ui, tr("Points"), "", |ui| ui.label(pts.len().to_string()));
+                    openecraft_ui::fields::row(ui, tr("Closed"), "", |ui| openecraft_ui::fields::yes_no(ui, closed));
                 }
                 Prim::Circle { c, r, .. } => {
-                    ui.label(tr("Radius"));
-                    ui.add(egui::DragValue::new(r).speed(0.1).range(0.1..=100.0).clamp_existing_to_range(false));
-                    ui.end_row();
+                    let mut radius = f64::from(*r);
+                    if openecraft_ui::fields::row(ui, tr("Radius"), "", |ui| openecraft_ui::fields::number(ui, &mut radius, &openecraft_ui::fields::Number { min: Some(0.1), max: Some(100.0), decimals: 2, step: 0.1 })) {
+                        *r = radius as f32;
+                    }
                     grid_section(ui, tr("Placement"));
                     point_edit(ui, tr("Centre"), c, 0.1);
                 }
                 Prim::Text { pos, text, size, anchor, valign, angle, .. } => {
-                    ui.label(tr("Text"));
                     let vars = text_variables(prj, &se.doc);
-                    text_with_variables(ui, text, &vars, std::mem::take(&mut se.focus_text));
-                    ui.end_row();
+                    let focus = std::mem::take(&mut se.focus_text);
+                    let tip = family::props_ui::schema().prop(ElementKind::Drawn, openecraft_parts::rules::TEXT).map_or("", |p| tr(p.tip));
+                    openecraft_ui::fields::row(ui, tr("Text"), tip, |ui| text_with_variables(ui, text, &vars, focus));
                     points_size(ui, size);
                     grid_section(ui, tr("Placement"));
-                    point_edit(ui, tr("Position"), pos, 0.1);
+                    position_row(ui, ElementKind::Drawn, pos);
                     anchor_edit(ui, anchor);
                     valign_edit(ui, valign);
                     rotation_row(ui, angle);
@@ -743,7 +738,7 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
                     field_kind_edit(ui, kind);
                     points_size(ui, size);
                     grid_section(ui, tr("Placement"));
-                    point_edit(ui, tr("Position"), pos, 0.1);
+                    position_row(ui, ElementKind::Drawn, pos);
                     anchor_edit(ui, anchor);
                     rotation_row(ui, angle);
                 }
@@ -764,17 +759,24 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
             if let Prim::Poly { fill, .. } | Prim::Path { fill, .. } | Prim::Curve { fill, .. } | Prim::Circle { fill, .. } = prim {
                 fill_row(ui, fill);
             }
+            let colour_row = |ui: &mut egui::Ui, color: &mut Option<[u8; 3]>| {
+                let tip = family::props_ui::schema().prop(ElementKind::Drawn, openecraft_parts::rules::COLOR).map_or("", |p| tr(p.tip));
+                openecraft_ui::fields::row(ui, tr("Colour"), tip, |ui| super::drawing_ui::color_field(ui, color));
+            };
             match prim {
                 Prim::Path { width, color, dashed, .. } => {
-                    super::drawing_ui::color_field(ui,color);
-                    ui.horizontal(|ui| {
-                        ui.label(tr("Width"));
-                        ui.add(egui::DragValue::new(width).speed(0.05).range(0.01..=10.).clamp_existing_to_range(false));
-                        ui.checkbox(dashed,tr("Dashed"));
-                    });
+                    colour_row(ui, color);
+                    let mut w = f64::from(*width);
+                    if openecraft_ui::fields::row(ui, tr("Line width"), "", |ui| openecraft_ui::fields::number(ui, &mut w, &openecraft_ui::fields::Number { min: Some(0.01), max: Some(10.0), decimals: 2, step: 0.05 })) {
+                        *width = w as f32;
+                    }
+                    let mut style = if *dashed { "dashed" } else { "solid" }.to_string();
+                    if family::props_ui::described_row(ui, ElementKind::Drawn, "line_style", &[], &mut style) {
+                        *dashed = style == "dashed";
+                    }
                 }
-                Prim::Text { color,.. } | Prim::Circle { color,.. } => super::drawing_ui::color_field(ui,color),
-                Prim::PropertyBlock(block) => super::drawing_ui::color_field(ui, &mut block.color),
+                Prim::Text { color,.. } | Prim::Circle { color,.. } => colour_row(ui, color),
+                Prim::PropertyBlock(block) => colour_row(ui, &mut block.color),
                 _ => (),
             }
             delete = icons::text_button(ui, Icon::Delete, tr("Delete element")).clicked();
@@ -793,56 +795,42 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
 /// The heading of a section in a grid of properties (O31).
 pub fn grid_section(ui: &mut egui::Ui, title: &str) {
     ui.label(RichText::new(title).strong());
-    ui.end_row();
 }
 
 /// The rotation of a text or a field in degrees, empty for none.
 pub fn rotation_row(ui: &mut egui::Ui, angle: &mut Option<f32>) {
-    ui.label(tr("Rotation"));
-    let mut degrees = angle.unwrap_or_default();
-    if ui.add(egui::DragValue::new(&mut degrees).range(-360.0..=360.).clamp_existing_to_range(false).suffix(" °")).changed() {
-        *angle = Some(degrees);
+    let mut degrees = format!("{}", angle.unwrap_or_default());
+    if family::props_ui::described_row(ui, ElementKind::Drawn, "rotation", &[], &mut degrees) {
+        *angle = degrees.trim().parse::<f32>().ok().map(|d| d.clamp(-360.0, 360.0));
     }
-    ui.end_row();
 }
 
 /// The fill colour of a shape: none or the colour of its line (the drawing has one colour
 /// per element).
 pub fn fill_row(ui: &mut egui::Ui, fill: &mut bool) {
-    ui.horizontal(|ui| {
-        ui.label(tr("Fill colour"));
-        egui::ComboBox::from_id_salt("symed_fill").selected_text(if *fill { tr("Like the line") } else { tr("None") }).show_ui(ui, |ui| {
-            ui.selectable_value(fill, false, tr("None"));
-            ui.selectable_value(fill, true, tr("Like the line"));
-        });
-    });
+    let mut v = if *fill { "true" } else { "false" }.to_string();
+    if family::props_ui::described_row(ui, ElementKind::Drawn, "fill", &[], &mut v) {
+        *fill = v == "true";
+    }
 }
 
 /// Which part's picture a part picture shows and the image drawn when the part has
 /// none; gives whether that image is to be chosen.
 pub fn part_picture_properties(ui: &mut egui::Ui, source: &mut PictureSource, name: &mut String, data: &mut openecraft_parts::Shared<String>) -> bool {
-    ui.label(tr("Picture of"));
-    let title = |s: PictureSource| match s {
-        PictureSource::Part(1) => tr("Main part of the device"),
-        PictureSource::Part(_) => tr("Part of the device by position"),
-        PictureSource::Function => tr("Part of this function"),
-    };
-    egui::ComboBox::from_id_salt("picture_source").selected_text(title(*source)).show_ui(ui, |ui| {
-        ui.selectable_value(source, PictureSource::Part(1), title(PictureSource::Part(1)));
-        let n = if let PictureSource::Part(n) = *source { n.max(2) } else { 2 };
-        ui.selectable_value(source, PictureSource::Part(n), title(PictureSource::Part(n)));
-        ui.selectable_value(source, PictureSource::Function, title(PictureSource::Function));
-    });
-    ui.end_row();
+    use openecraft_ui::fields;
+    let n = if let PictureSource::Part(n) = *source { n.max(2) } else { 2 };
+    let list = [(PictureSource::Part(1), tr("Main part of the device").to_string()), (PictureSource::Part(n), tr("Part of the device by position").to_string()), (PictureSource::Function, tr("Part of this function").to_string())];
+    fields::row(ui, tr("Picture of"), "", |ui| fields::choice(ui, "picture_source", source, &list));
     if let PictureSource::Part(n) = source {
         if *n != 1 {
-            ui.label(tr("Position in the parts list"));
-            ui.add(egui::DragValue::new(n).range(2..=99).clamp_existing_to_range(false).speed(0.1));
-            ui.end_row();
+            let mut v = *n as i64;
+            if fields::row(ui, tr("Position in the parts list"), "", |ui| fields::integer(ui, &mut v, Some(2), Some(99))) {
+                *n = v.clamp(2, 99) as usize;
+            }
         }
     }
-    ui.label(tr("Without picture"));
     let mut choose = false;
+    fields::row(ui, tr("Without picture"), "", |_| ());
     ui.vertical(|ui| {
         ui.set_max_width(160.0);
         if data.is_empty() {
@@ -856,31 +844,30 @@ pub fn part_picture_properties(ui: &mut egui::Ui, source: &mut PictureSource, na
             *data = Default::default();
         }
     });
-    ui.end_row();
     choose
 }
 
 /// Width and height of a rectangle or an image and the length of a line, typed to
 /// change them.
 pub fn size_rows(ui: &mut egui::Ui, prim: &mut Prim) {
-    let size = |ui: &mut egui::Ui, v: &mut f32| ui.add(egui::DragValue::new(v).range(0.01..=1000.0).clamp_existing_to_range(false).speed(0.1).suffix(" mm")).changed();
+    let size = |ui: &mut egui::Ui, label: &str, v: &mut f32| {
+        let mut n = f64::from(*v);
+        let spec = openecraft_ui::fields::Number { min: Some(0.01), max: Some(1000.0), decimals: 2, step: 0.1 };
+        let changed = openecraft_ui::fields::row(ui, label, "", |ui| openecraft_ui::fields::number(ui, &mut n, &spec));
+        *v = n as f32;
+        changed
+    };
     if let Prim::Line { a, b, .. } = prim {
         let mut l = a.dist(*b);
-        ui.label(tr("Length"));
-        if size(ui, &mut l) {
+        if size(ui, tr("Length"), &mut l) {
             symbol_grips::set_length(prim, l);
         }
-        ui.end_row();
         return;
     }
     let Some(f) = symbol_grips::frame(prim) else { return };
     let (mut w, mut h) = (f.r.width(), f.r.height());
-    ui.label(tr("Width"));
-    let cw = size(ui, &mut w);
-    ui.end_row();
-    ui.label(tr("Height"));
-    let ch = size(ui, &mut h);
-    ui.end_row();
+    let cw = size(ui, tr("Width"), &mut w);
+    let ch = size(ui, tr("Height"), &mut h);
     if cw || ch {
         symbol_grips::set_frame_size(prim, w, h);
     }
@@ -906,17 +893,13 @@ fn field_kind_combo(ui: &mut egui::Ui, id: impl std::hash::Hash + std::fmt::Debu
 }
 
 pub fn field_kind_edit(ui: &mut egui::Ui, kind: &mut FieldKind) {
-    ui.label(tr("Shows"));
-    field_kind_combo(ui, "field_kind", kind);
-    ui.end_row();
+    openecraft_ui::fields::row(ui, tr("Shows"), "", |ui| field_kind_combo(ui, "field_kind", kind));
     let title = match kind {
         FieldKind::Product(_) => tr("Product designation levels"),
         FieldKind::Pin(_) => tr("Connection point"),
         _ => return,
     };
-    ui.label(title);
-    field_kind_number(ui, kind);
-    ui.end_row();
+    openecraft_ui::fields::row(ui, title, "", |ui| field_kind_number(ui, kind));
 }
 
 /// The number of a field kind that has one: the levels of the product designation (at least
@@ -936,24 +919,24 @@ fn field_kind_number(ui: &mut egui::Ui, kind: &mut FieldKind) {
 /// The size of a text, typed in points (pt) as in a word processor; kept in mm.
 pub fn points_size(ui: &mut egui::Ui, size: &mut f32) {
     const PT: f32 = 72.0 / 25.4;
-    // B9.2: the unit in the label.
-    ui.label(tr("Size (pt)"));
-    let mut pt = f64::from((*size * PT * 10.0).round() / 10.0);
-    let spec = openecraft_ui::fields::Number { min: Some(1.0), max: Some(60.0), decimals: 1, step: 0.5 };
-    if openecraft_ui::fields::number(ui, &mut pt, &spec) {
-        *size = pt as f32 / PT;
+    // Named as the description names it, the unit of its kind of value (B9.2, B10).
+    let mut pt = format!("{}", (*size * PT * 10.0).round() / 10.0);
+    if family::props_ui::described_row(ui, ElementKind::Drawn, "text_size", &[], &mut pt) {
+        if let Ok(v) = pt.trim().parse::<f32>() {
+            *size = v.clamp(1.0, 60.0) / PT;
+        }
     }
-    ui.end_row();
 }
 
 /// Where a text stands up and down from its point.
 pub fn valign_edit(ui: &mut egui::Ui, v: &mut symbols::VAlign) {
-    ui.label(tr("Vertical alignment"));
-    // Finding 1 for #277: as buttons the choice broke onto a second row under "Rotation"
-    // (B9.10: one list, one row high).
-    let list = [(symbols::VAlign::Top, tr("At the top").to_string()), (symbols::VAlign::Middle, tr("In the middle").to_string()), (symbols::VAlign::Bottom, tr("At the bottom").to_string())];
-    openecraft_ui::fields::choice(ui, "valign", v, &list);
-    ui.end_row();
+    // Finding 1 for #277: one list, one row high (B9.10); its values as the description has
+    // them.
+    use symbols::VAlign;
+    let mut key = match v { VAlign::Top => "top", VAlign::Middle => "middle", VAlign::Bottom => "bottom" }.to_string();
+    if family::props_ui::described_row(ui, ElementKind::Drawn, "valign", &[], &mut key) {
+        *v = match key.as_str() { "top" => VAlign::Top, "middle" => VAlign::Middle, _ => VAlign::Bottom };
+    }
 }
 
 /// The line of an element that can have one of its own (a line, polyline, curve or
@@ -971,28 +954,25 @@ pub fn line_style(prim: &Prim) -> Option<symbols::LineStyle> {
 /// The line width and kind; true when one was changed.
 pub fn line_rows(ui: &mut egui::Ui, style: &mut symbols::LineStyle) -> bool {
     use symbols::Dash;
+    use openecraft_ui::fields;
     let mut changed = false;
-    egui::Grid::new("symed_line").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
-        ui.label(tr("Line width"));
-        ui.horizontal(|ui| {
-            let mut standard = style.width <= 0.0;
-            if ui.checkbox(&mut standard, tr("Default width")).on_hover_text(tr("The usual width of symbol lines")).changed() {
-                style.width = if standard { 0.0 } else { 0.35 };
+    let tip = |key: &str| family::props_ui::schema().prop(ElementKind::Drawn, key).map_or("", |p| tr(p.tip));
+    fields::row(ui, tr("Line width"), tip("line_width"), |ui| {
+        let mut standard = style.width <= 0.0;
+        if ui.checkbox(&mut standard, tr("Default width")).on_hover_text(tr("The usual width of symbol lines")).changed() {
+            style.width = if standard { 0.0 } else { 0.35 };
+            changed = true;
+        }
+        if !standard {
+            let mut w = f64::from(style.width);
+            if fields::number(ui, &mut w, &fields::Number { min: Some(0.05), max: Some(5.0), decimals: 2, step: 0.01 }) {
+                style.width = w as f32;
                 changed = true;
             }
-            if !standard {
-                changed |= ui.add(egui::DragValue::new(&mut style.width).speed(0.01).range(0.05..=5.0).clamp_existing_to_range(false).suffix(" mm")).changed();
-            }
-        });
-        ui.end_row();
-        ui.label(tr("Line type"));
-        egui::ComboBox::from_id_salt("symed_dash").selected_text(dash_name(style.dash)).show_ui(ui, |ui| {
-            for d in Dash::ALL {
-                changed |= ui.selectable_value(&mut style.dash, d, dash_name(d)).changed();
-            }
-        });
-        ui.end_row();
+        }
     });
+    let list: Vec<(Dash, String)> = Dash::ALL.into_iter().map(|d| (d, dash_name(d))).collect();
+    changed |= fields::row(ui, tr("Line type"), tip("line_style"), |ui| fields::choice(ui, "symed_dash", &mut style.dash, &list));
     changed
 }
 
@@ -1038,11 +1018,9 @@ pub fn several_properties(ui: &mut egui::Ui, u: &mut UserSymbol, sel: &[Hit]) {
         let Prim::Text { size, anchor, valign, .. } = &u.prims[prims[0]] else { return };
         let (mut size, mut anchor, mut valign) = (*size, *anchor, *valign);
         let before = (size, anchor, valign);
-        egui::Grid::new("symed_texts").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
-            points_size(ui, &mut size);
-            anchor_edit(ui, &mut anchor);
-            valign_edit(ui, &mut valign);
-        });
+        points_size(ui, &mut size);
+        anchor_edit(ui, &mut anchor);
+        valign_edit(ui, &mut valign);
         for i in &prims {
             if let Prim::Text { size: s, anchor: a, valign: v, .. } = &mut u.prims[*i] {
                 if size != before.0 {
@@ -1062,10 +1040,10 @@ pub fn several_properties(ui: &mut egui::Ui, u: &mut UserSymbol, sel: &[Hit]) {
 }
 
 pub fn anchor_edit(ui: &mut egui::Ui, anchor: &mut Anchor) {
-    ui.label(tr("Alignment"));
-    let list = [(Anchor::Left, tr("Left").to_string()), (Anchor::Center, tr("Centre").to_string()), (Anchor::Right, tr("Right").to_string())];
-    openecraft_ui::fields::choice(ui, "anchor", anchor, &list);
-    ui.end_row();
+    let mut key = match anchor { Anchor::Left => "left", Anchor::Center => "center", Anchor::Right => "right" }.to_string();
+    if family::props_ui::described_row(ui, ElementKind::Drawn, "align", &[], &mut key) {
+        *anchor = match key.as_str() { "left" => Anchor::Left, "center" => Anchor::Center, _ => Anchor::Right };
+    }
 }
 
 pub fn delete_hit(se: &mut SymbolEditor, u: &mut UserSymbol) {

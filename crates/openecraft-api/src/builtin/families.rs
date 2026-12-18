@@ -1291,14 +1291,14 @@ fn electrical(c: &mut Connection, a: &Args) -> Result<(), String> {
     }
     if let Some(p) = a.str("potential") {
         let p = p.trim();
-        if !p.is_empty() && !POTENTIALS.contains(&p) {
+        if !described_value("potential", p) {
             return Err(tr_fmt!("Unknown potential {}", p));
         }
         c.potential = p.into();
     }
     if let Some(d) = a.str("direction") {
         let d = d.trim();
-        if !d.is_empty() && !["in", "out", "through"].contains(&d) {
+        if !described_value("direction", d) {
             return Err(tr_fmt!("Unknown direction {}", d));
         }
         c.direction = d.into();
@@ -1322,8 +1322,13 @@ fn electrical(c: &mut Connection, a: &Args) -> Result<(), String> {
     Ok(())
 }
 
-/// The potentials a connection can have (concept v2 0.6).
-pub const POTENTIALS: [&str; 8] = ["L", "L1", "L2", "L3", "N", "PE", "control", "data"];
+/// Whether `value` is one property `field` of a connection may have, as the description of
+/// the families lists it (`schema`: the potentials, the directions; empty is free), the one
+/// list the windows show too.
+fn described_value(field: &str, value: &str) -> bool {
+    use openecraft_core::families::schema::{ElementKind, Schema};
+    Schema::builtin().prop(ElementKind::Connection, field).is_some_and(|p| p.value.accepts(value))
+}
 
 fn terms(t: &str) -> Vec<String> {
     t.split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect()

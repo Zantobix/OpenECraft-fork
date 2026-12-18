@@ -38,6 +38,11 @@ pub fn connection_target(i: usize) -> Target {
     Target::Connection(i)
 }
 
+/// The target of the zero point.
+pub fn zero_target() -> Target {
+    Target::Zero
+}
+
 impl Target {
     /// Whether a position of this target is shown from the zero point (all but the zero point).
     pub fn placed_from_zero(&self) -> bool {
