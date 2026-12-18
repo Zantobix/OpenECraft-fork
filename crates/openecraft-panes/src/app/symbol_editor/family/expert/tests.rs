@@ -438,3 +438,33 @@ fn a_connection_repeats_in_expert_with_the_rows_of_a_body() {
     set_base(&prj, &k, &t, pr::STEP, "; -20; ", &mut edits);
     assert!(matches!(&edits[..], [Edit::Property(_, f, v, _)] if f == pr::STEP && v.ends_with("; -20; 0")), "one change of the step");
 }
+
+#[test]
+fn the_body_window_of_expert_draws_the_rows_of_the_description() {
+    // B1, B10 (rest of P5): no list of its own – the rows of the description in its order, a
+    // cylinder with radius and length instead of a size, the group a row of its own below the
+    // name (no choice above), and "when" only at the rows with rules.
+    let mut prj = Project::default();
+    let k = families::new_from(&mut prj, "socket.schuko", false).unwrap();
+    let mut list = families::bodies_of(&prj, &k).to_vec();
+    list[0].shape = openecraft_parts::bodies::Shape::Cylinder { r: 5.0, len: 10.0, axis: 2 };
+    families::set_bodies(&mut prj, &k, list).unwrap();
+    let t = Target::Body(0);
+    let values = bodies::values_for(&prj, &k, "", &[]);
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::En, || {
+        let texts = texts_at(|ui| {
+            let mut st = ExpertState::default();
+            let mut edits = Vec::new();
+            properties(ui, &prj, &k, &t, ("", ""), &values, None, &[], &mut st, &mut edits);
+        });
+        let row = |s: &str| texts.iter().position(|(x, _)| x == s);
+        for title in ["Name", "Group", "Radius", "Length", "Position (mm)", "Axis"] {
+            assert!(row(title).is_some(), "{title}: {texts:?}");
+        }
+        assert!(row("Size (mm)").is_none(), "{texts:?}");
+        assert!(row("Name") < row("Group") && row("Group") < row("Radius") && row("Radius") < row("Position (mm)"), "{texts:?}");
+        // "when" at Visible, Position … but not at Name and Group.
+        let whens = texts.iter().filter(|(x, _)| x == tr("when")).count();
+        assert!(whens >= 5, "{texts:?}");
+    });
+}

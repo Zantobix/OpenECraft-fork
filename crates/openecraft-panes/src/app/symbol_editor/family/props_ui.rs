@@ -46,6 +46,35 @@ pub fn as_expression(p: &Prop, rank: u8, value: &str) -> bool {
     matches!(p.value, ValueType::Expression(_)) || (p.expression_from.is_some_and(|r| rank >= r) && !value.trim().is_empty() && !p.value.accepts(value))
 }
 
+/// Whether property `p` with value `value` is a formula a level of rank `rank` does not edit:
+/// a value that is no plain value of its kind below the level where expressions are allowed
+/// (decision of the user 18.12.: Simple shows what it comes to, read only, the formula kept).
+pub fn computed_here(p: &Prop, rank: u8, value: &str) -> bool {
+    !as_expression(p, rank, value) && !value.trim().is_empty() && !p.value.accepts(value) && p.expression_from.is_some_and(|r| rank < r)
+}
+
+/// What formula `value` of property `p` comes to with `values`, as the values write it (a
+/// vector part by part); the formula where a part does not come to a number.
+pub fn computed(p: &Prop, value: &str, values: &Values) -> String {
+    let one = |t: &str| openecraft_parts::expr::number(t.trim(), values).map_or_else(|| t.trim().to_string(), |n| fields::format_number(n, 2));
+    match p.value {
+        ValueType::Vector { .. } => value.split(';').map(one).collect::<Vec<_>>().join("; "),
+        _ => one(value),
+    }
+}
+
+/// The field of property `p` with value `value` (as the values store it); whether it changed.
+/// A formula below the level that edits it shows what it comes to with `values`, read only
+/// (`computed_here`).
+pub fn field_with(ui: &mut egui::Ui, p: &Prop, axes: &[&str], rank: u8, value: &mut String, values: &Values) -> bool {
+    if computed_here(p, rank, value) {
+        ui.add(egui::Label::new(computed(p, value, values)).selectable(false)).on_hover_text(value.as_str());
+        ui.add(egui::Label::new(egui::RichText::new(tr("computed – edit in Advanced")).weak().small()).selectable(false));
+        return false;
+    }
+    field(ui, p, axes, rank, value)
+}
+
 /// The field of property `p` with value `value` (as the values store it); whether it changed.
 pub fn field(ui: &mut egui::Ui, p: &Prop, axes: &[&str], rank: u8, value: &mut String) -> bool {
     if as_expression(p, rank, value) {
@@ -137,12 +166,27 @@ pub fn need(ui: &egui::Ui, p: &Prop, axes: &[&str], rank: u8, value: &str) -> f3
 /// the button back to the base family's value.
 pub type Marks<'a> = (&'a dyn Fn(&str) -> Option<String>, &'a dyn Fn(&str) -> bool);
 
+/// What a window adds to the rows of the description: the values a formula is computed with
+/// where the level shows it read only, a field of its own for a kind of value it edits better
+/// (the groups of the family for a group: `Some(changed)`, `None`: the field of the kind), and
+/// what stands at the right of a row with rules (Expert: what a rule makes of it now and the
+/// button "when n" of its rules).
+#[derive(Default)]
+pub struct Extra<'a, 'b> {
+    pub values: Option<&'a Values>,
+    pub field: Option<&'a mut dyn FnMut(&mut egui::Ui, &Prop, &mut String) -> Option<bool>>,
+    pub mark: Option<&'b mut dyn FnMut(&mut egui::Ui, &Prop, &str)>,
+}
+
 /// The rows of the properties of an element of kind `kind` at level `level` in view `view`,
 /// section by section, each with the value `get` gives and, beside it, the note `note` gives
 /// (where the value comes from); only those of `keys` where it is not empty. A value of its own
 /// over one of a base family (`back`) has the button that takes it back (concept v2 0.6).
 /// Answers the properties changed with their new values, `None` for one taken back.
-pub fn rows(ui: &mut egui::Ui, (schema, kind, level, view): (&Schema, ElementKind, &Level, &View), keys: &[&str], get: &dyn Fn(&str) -> String, (note, back): Marks) -> Vec<(&'static str, Option<String>)> {
+pub fn rows(ui: &mut egui::Ui, (schema, kind, level, view): (&Schema, ElementKind, &Level, &View), keys: &[&str], get: &dyn Fn(&str) -> String, (note, back): Marks, extra: Extra) -> Vec<(&'static str, Option<String>)> {
+    let Extra { values, field: mut own_field, mark: mut own_mark } = extra;
+    let none = Values::new();
+    let values = values.unwrap_or(&none);
     let mut out = Vec::new();
     let axes = schema.axes(view);
     let mut section: Option<Section> = None;
@@ -154,11 +198,19 @@ pub fn rows(ui: &mut egui::Ui, (schema, kind, level, view): (&Schema, ElementKin
         let mut value = get(p.key);
         let mut went_back = false;
         let need = need(ui, p, axes, level.rank, &value) + if back(p.key) { fields::MARK_WIDTH / 2.0 } else { 0.0 };
-        let changed = fields::row_needing(ui, tr(p.title), tr(p.tip), need, |ui| {
-            let changed = field(ui, p, axes, level.rank, &mut value);
-            went_back = back(p.key) && openecraft_ui::icons::button(ui, openecraft_ui::icons::Icon::Undo, tr("Back to the value of the base family")).clicked();
+        let shown = value.clone();
+        let add = |ui: &mut egui::Ui, value: &mut String, went_back: &mut bool, own_field: &mut Option<&mut dyn FnMut(&mut egui::Ui, &Prop, &mut String) -> Option<bool>>| {
+            let changed = match own_field.as_mut().and_then(|f| f(ui, p, value)) {
+                Some(c) => c,
+                None => field_with(ui, p, axes, level.rank, value, values),
+            };
+            *went_back = back(p.key) && openecraft_ui::icons::button(ui, openecraft_ui::icons::Icon::Undo, tr("Back to the value of the base family")).clicked();
             changed
-        });
+        };
+        let changed = match own_mark.as_mut().filter(|_| p.ruled) {
+            Some(m) => fields::row_marked(ui, tr(p.title), tr(p.tip), need, |ui| m(ui, p, &shown), |ui| add(ui, &mut value, &mut went_back, &mut own_field)),
+            None => fields::row_needing(ui, tr(p.title), tr(p.tip), need, |ui| add(ui, &mut value, &mut went_back, &mut own_field)),
+        };
         if went_back {
             out.push((p.key, None));
             continue;
@@ -242,7 +294,13 @@ impl Element<'_> {
 /// values in the context of the element (always: the base values), each with the origin of the
 /// value the preview shows beside it (in a layer: whether the layer changes it); a change goes
 /// to `edits`.
-pub fn element_rows(ui: &mut egui::Ui, e: &Element, (schema, level, view): (&Schema, &Level, &View), keys: &[&str], edits: &mut Vec<super::Edit>) {
+pub fn element_rows(ui: &mut egui::Ui, e: &Element, at: (&Schema, &Level, &View), keys: &[&str], edits: &mut Vec<super::Edit>) {
+    element_rows_with(ui, e, at, keys, None, edits);
+}
+
+/// [`element_rows`] with `mark` at the right of each row with rules (Expert: "now" and "when").
+/// The group of a body is chosen from the groups of the family (B9: the same at every level).
+pub fn element_rows_with(ui: &mut egui::Ui, e: &Element, (schema, level, view): (&Schema, &Level, &View), keys: &[&str], mark: Option<&mut dyn FnMut(&mut egui::Ui, &Prop, &str)>, edits: &mut Vec<super::Edit>) {
     // A property kept per view (B6.2: the step of a connection in 2D) under the key of the view.
     let stored = |k: &str| values::stored_key(&e.target, k, view.key).to_string();
     let get = |k: &str| e.shown(&stored(k));
@@ -253,7 +311,16 @@ pub fn element_rows(ui: &mut egui::Ui, e: &Element, (schema, level, view): (&Sch
         _ if e.sets(&stored(k)) => Some(tr("Changed by this value").to_string()),
         _ => Some(tr("As without this value").to_string()),
     };
-    for (k, v) in rows(ui, (schema, e.kind, level, view), keys, &get, (&note, &back)) {
+    let mut side = Vec::new();
+    let mut group = |ui: &mut egui::Ui, p: &Prop, value: &mut String| -> Option<bool> {
+        let (ValueType::GroupRef, ElementKind::Body, Some(i)) = (p.value, e.kind, e.target.index()) else { return None };
+        let pick = super::bodies::group_line(ui, e.prj, e.key, (i, value.as_str()), &mut side);
+        Some(pick.map(|g| *value = g).is_some())
+    };
+    let extra = Extra { values: Some(e.values), field: Some(&mut group), mark };
+    let changed = rows(ui, (schema, e.kind, level, view), keys, &get, (&note, &back), extra);
+    edits.append(&mut side);
+    for (k, v) in changed {
         edits.push(match v {
             Some(v) => e.change(&stored(k), v),
             None => super::Edit::BackToBase(e.target.clone(), stored(k)),

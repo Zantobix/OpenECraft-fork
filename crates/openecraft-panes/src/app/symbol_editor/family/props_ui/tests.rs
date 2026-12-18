@@ -12,7 +12,7 @@ fn shown(level: &str, view: &str, kind: ElementKind, values: &[(&str, &str)]) ->
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(360.0, 2000.0))), ..Default::default() };
         ctx.run_ui(input, |ui| {
             let before = ui.cursor().top();
-            let changed = rows(ui, (&schema, kind, &l, &v), &[], &get, (&|_| None, &|_| false));
+            let changed = rows(ui, (&schema, kind, &l, &v), &[], &get, (&|_| None, &|_| false), Extra::default());
             assert!(changed.is_empty(), "nothing typed, nothing changed");
             rects = vec![egui::Rect::from_min_max(egui::pos2(0.0, before), ui.cursor().left_top())];
         })
@@ -256,4 +256,32 @@ fn the_arrow_up_beside_the_usual_line_width_takes_the_first_step() {
         let hits = line_width_clicks(width);
         assert!(hits.iter().any(|(_, v)| v == "0.1"), "{width}: {hits:?}");
     }
+}
+
+#[test]
+fn a_formula_below_the_level_that_edits_it_shows_what_it_comes_to_read_only() {
+    // Decision of the user 18.12. (question 2): Simple shows the value a formula comes to, read
+    // only, with the note where it is edited; the formula is kept. The same for every field.
+    let schema = Schema::builtin();
+    let body = |k: &str| *schema.prop(ElementKind::Body, k).unwrap();
+    let at = body(openecraft_parts::rules::AT);
+    assert!(computed_here(&at, BASIC, "count * 10; 0; 5"));
+    assert!(!computed_here(&at, EXPERT, "count * 10; 0; 5"), "Expert edits the formula");
+    assert!(!computed_here(&at, BASIC, "10; 0; 5"), "a plain value is edited at every level");
+    let values = Values::from([("count".to_string(), 3.0)]);
+    assert_eq!(computed(&at, "count * 10; 0; 5", &values), "30; 0; 5");
+    // Drawn in a row of Simple: the value it comes to and the note, nothing changed.
+    let (l, v) = (*schema.level("basic").unwrap(), *schema.view("model").unwrap());
+    let get = |k: &str| if k == openecraft_parts::rules::AT { "count * 10; 0; 5".to_string() } else { String::new() };
+    let ctx = egui::Context::default();
+    let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(500.0, 900.0))), ..Default::default() }, |ui| {
+        let changed = rows(ui, (&schema, ElementKind::Body, &l, &v), &[openecraft_parts::rules::AT], &get, (&|_| None, &|_| false), Extra { values: Some(&values), ..Default::default() });
+        assert!(changed.is_empty());
+    });
+    out.textures_delta.clear();
+    let texts: Vec<String> = out.shapes.iter().filter_map(|c| match &c.shape {
+        egui::Shape::Text(t) => Some(t.galley.text().to_string()),
+        _ => None,
+    }).collect();
+    assert!(texts.iter().any(|t| t == "30; 0; 5") && texts.iter().any(|t| t == tr("computed – edit in Advanced")), "{texts:?}");
 }

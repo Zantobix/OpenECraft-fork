@@ -127,6 +127,8 @@ pub const SHAPE: &str = "shape";
 pub const RADIUS: &str = "radius";
 pub const LENGTH: &str = "length";
 pub const DEPTH: &str = "depth";
+/// The group an element belongs to (its key; empty: none).
+pub const GROUP: &str = "group";
 
 /// The base value of property `field` of target `t` of family `key`, as a rule writes it;
 /// `None` where the element has none (a property only rules set).
@@ -142,7 +144,9 @@ pub fn base(prj: &Project, key: &str, t: &Target, field: &str) -> Option<String>
                 r::RAISE => b.raise.clone(),
                 // The formula of the way it follows the number (as a rule on it sets it).
                 r::REPEAT => b.repeat_spec().1.to_string(),
-                r::STEP => three(b.step),
+                // A part of the step may be a name (`piece`, the width of one piece).
+                r::STEP => (0..3).map(|k| if b.steps[k].trim().is_empty() { b.step[k].to_string() } else { b.steps[k].trim().to_string() }).collect::<Vec<_>>().join("; "),
+                GROUP => b.group.clone(),
                 r::JOIN => match b.join {
                     Join::Union => "union",
                     Join::Difference => "difference",
@@ -340,7 +344,28 @@ fn put_base(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str) 
                 r::COLOR => r::color(value).map(|c| b.color = c).is_some(),
                 r::AT => read_three(value).map(|v| b.at = v).is_some(),
                 r::SIZE => read_three(value).map(|v| b.set_size(v)).is_some(),
-                r::STEP => read_three(value).map(|v| b.step = v).is_some(),
+                r::STEP => {
+                    let parts: Vec<&str> = value.split(';').map(str::trim).collect();
+                    for k in 0..3 {
+                        let p = parts.get(k).copied().unwrap_or("");
+                        match p.replace(',', ".").parse::<f32>() {
+                            Ok(n) => {
+                                b.step[k] = n;
+                                b.steps[k].clear();
+                            }
+                            Err(_) if p.is_empty() => {
+                                b.step[k] = 0.0;
+                                b.steps[k].clear();
+                            }
+                            Err(_) => b.steps[k] = p.to_string(),
+                        }
+                    }
+                    true
+                }
+                GROUP => {
+                    b.group = value.trim().to_string();
+                    true
+                }
                 r::RAISE => {
                     b.raise = value.trim().to_string();
                     true

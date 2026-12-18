@@ -1451,21 +1451,6 @@ pub fn body_settings(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row),
     // Review R39.9: a body the value edited does not have itself is changed by it: what is
     // set here is the change of the value (R39.5), the body itself stays.
     let prefill = condition_of_row(row);
-    // The group it lies in at the top (Mock 7, review R44.18): "in group …", else "+ Group".
-    if level != crate::app::symbol_editor::Level::Basic {
-        ui.horizontal(|ui| {
-            match families::body_groups(prj, key).into_iter().find(|(_, g)| g.key == b.group) {
-                Some((_, g)) => {
-                    ui.weak(tr_fmt!("in group {}", families::translated(&g.name)));
-                }
-                None => {
-                    if ui.small_button(tr("+ Group")).on_hover_text(tr("A new group in the structure with this body in it")).clicked() {
-                        ui.data_mut(|d| d.insert_temp(egui::Id::unique(MENU_OP), BodyOp::Group(i)));
-                    }
-                }
-            }
-        });
-    }
     let changed = match value {
         Some(v) if !own_body(b, row) => {
             // S10, B10: what the value changes is set in its layer, read and written as rules.
@@ -1495,15 +1480,6 @@ pub fn body_settings(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row),
         }
         _ => settings(ui, prj, (key, &prefill), (i, b), &values, level, edits),
     };
-    // The group of the body (review R43.13), once the family has one.
-    let mut changed = changed;
-    // Review R51.25: always (a new group made here too), an existing one chosen or deleted.
-    if level != crate::app::symbol_editor::Level::Basic {
-        if let Some(g) = openecraft_ui::fields::row(ui, tr("Group"), tr("The group the body lies in: it is seen while the condition of the group holds"), |ui| group_line(ui, prj, key, (i, &b.group.clone()), edits)) {
-            b.group = g;
-            changed = true;
-        }
-    }
     if changed {
         let mut own = families::editable(f);
         families::put_bodies(prj, &mut own, bodies);
@@ -1860,7 +1836,9 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
         use openecraft_core::families::values::NAME;
         super::props_ui::element_rows(ui, &e, (&schema, slevel, view), &[NAME], edits);
         openecraft_ui::fields::row(ui, tr("Form"), "", |ui| ui.label(kind_text(&Body { repeat: String::new(), grow: String::new(), shift: String::new(), join: Join::Union, ..b.clone() })));
-        super::props_ui::element_rows(ui, &e, (&schema, slevel, view), &[openecraft_parts::rules::JOIN], edits);
+        // The group (reviews R43.13, R51.25) in the row of the description, once (B9): a group
+        // chosen, a new one made, the group deleted.
+        super::props_ui::element_rows(ui, &e, (&schema, slevel, view), &[openecraft_core::families::values::GROUP, openecraft_parts::rules::JOIN], edits);
     }
     // Review R52.6: what a cut cuts, in any order; a body that is never cut.
     if !basic && b.join == Join::Difference {

@@ -49,6 +49,15 @@ impl Target {
         !matches!(self, Target::Zero)
     }
 
+    /// The place of the element in the list of its kind (a body, a connection); none for the
+    /// others.
+    pub fn index(&self) -> Option<usize> {
+        match self {
+            Target::Body(i) | Target::Connection(i) => Some(*i),
+            _ => None,
+        }
+    }
+
     /// The kind of element of the description (`schema`) this target is.
     pub fn kind(&self) -> super::schema::ElementKind {
         use super::schema::ElementKind;

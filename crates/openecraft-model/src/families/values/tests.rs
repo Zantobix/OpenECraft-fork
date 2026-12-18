@@ -277,3 +277,20 @@ fn a_connection_repeats_as_a_body_with_a_step_for_each_view() {
     set(&mut prj, "t", &t, r::MODE, "once", &Context::Always).unwrap();
     assert!(super::super::connections_of(&prj, "t")[0].mode.is_empty());
 }
+
+#[test]
+fn the_group_and_a_step_by_a_name_of_a_body_are_read_and_written_the_one_way() {
+    // B1, B10: every level and the window of Expert draw the group and the step from the
+    // description; a part of the step may be a name (the width of one piece).
+    let (mut prj, _) = family();
+    let t = Target::Body(0);
+    assert_eq!(base(&prj, "t", &t, GROUP).as_deref(), Some(""));
+    set(&mut prj, "t", &t, GROUP, "g1", &Context::Always).unwrap();
+    set(&mut prj, "t", &t, r::STEP, "piece; 0; 2.5", &Context::Always).unwrap();
+    let b = &super::super::bodies_of(&prj, "t")[0];
+    assert_eq!((b.group.as_str(), b.steps[0].as_str(), b.step[2]), ("g1", "piece", 2.5));
+    assert_eq!(base(&prj, "t", &t, r::STEP).as_deref(), Some("piece; 0; 2.5"));
+    set(&mut prj, "t", &t, r::STEP, "80; 0; 0", &Context::Always).unwrap();
+    let b = &super::super::bodies_of(&prj, "t")[0];
+    assert_eq!((b.step[0], b.steps[0].as_str()), (80.0, ""));
+}

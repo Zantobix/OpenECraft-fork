@@ -828,8 +828,11 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
         _ => None,
     };
     let repeated = body.as_ref().is_some_and(|b| bodies::repeat_of(b) == bodies::Repeat::PerCount);
-    if let Target::Body(i) = t {
-        body_head(ui, prj, key, *i, edits);
+    // B1, B10: the settings the description has, drawn from it as at the other levels, with
+    // "when" at the right; what it lacks (what a cut cuts, moved out by) below them.
+    let described_rows = t.kind() == openecraft_core::families::schema::ElementKind::Body;
+    if described_rows {
+        body_rows(ui, prj, key, t, values, st, edits);
     }
     // What the head above shows is not shown again, but its rules stay at hand (P6): a
     // button "when" per field of the head, in one line.
@@ -849,7 +852,7 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
         });
     }
     for s in settings_of(t, repeated) {
-        if above.contains(&s.field) || (s.field == pr::TEXT && text_now.is_none()) {
+        if above.contains(&s.field) || (s.field == pr::TEXT && text_now.is_none()) || (described_rows && described(t, s.field).is_some()) {
             continue;
         }
         if s.field == pr::AXIS && base_value(prj, key, t, pr::AXIS, None).is_empty() {
@@ -933,19 +936,20 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
                 }
             }
         }
-        if s.field == pr::VISIBLE && editing {
-            if let Some(turned) = turned(&rules) {
-                ui.horizontal_wrapped(|ui| {
-                    ui.add_space(30.0);
-                    let other = turned.iter().find(|r| r.field == pr::VISIBLE && !r.when.trim().is_empty()).cloned().unwrap_or_default();
-                    let base2 = turned.iter().find(|r| r.field == pr::VISIBLE && r.when.trim().is_empty()).map_or_else(|| tr("Yes").to_string(), |_| tr("No").to_string());
-                    ui.label(RichText::new(tr_fmt!("the same: base value {}, „when {} → {}“", base2, condition_words(&vars, &other.when), value_text(Kind::Flag, &other.value))).weak());
-                    if ui.link(tr("turn round")).on_hover_text(tr("The same written the other way round: the base value and the rule change places")).clicked() {
-                        edits.push(Edit::Rules(t.clone(), turned.clone()));
-                        st.draft = None;
-                    }
-                });
-            }
+    }
+    // The rule on Visible written the other way round, while its rules are edited.
+    if st.draft.as_ref().is_some_and(|d| d.target == *t && d.field == pr::VISIBLE) {
+        if let Some(turned) = turned(&rules) {
+            ui.horizontal_wrapped(|ui| {
+                ui.add_space(30.0);
+                let other = turned.iter().find(|r| r.field == pr::VISIBLE && !r.when.trim().is_empty()).cloned().unwrap_or_default();
+                let base2 = turned.iter().find(|r| r.field == pr::VISIBLE && r.when.trim().is_empty()).map_or_else(|| tr("Yes").to_string(), |_| tr("No").to_string());
+                ui.label(RichText::new(tr_fmt!("the same: base value {}, „when {} → {}“", base2, condition_words(&vars, &other.when), value_text(Kind::Flag, &other.value))).weak());
+                if ui.link(tr("turn round")).on_hover_text(tr("The same written the other way round: the base value and the rule change places")).clicked() {
+                    edits.push(Edit::Rules(t.clone(), turned.clone()));
+                    st.draft = None;
+                }
+            });
         }
     }
 }
@@ -961,33 +965,36 @@ fn when_button(ui: &mut egui::Ui, c: &Colours, (title, n): (&str, usize), editin
     ui.add(button).on_hover_text(tip)
 }
 
-/// The lines of body `i` without rules (review R50.7, A-R50.1): its name, its form and its
-/// group – what the rules and the base family refer to.
-fn body_head(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize, edits: &mut Vec<Edit>) {
-    let Some(f) = families::get(prj, key) else { return };
-    let list = families::bodies_of(prj, key);
-    let Some(b) = list.get(i).cloned() else { return };
-    let mut changed: Option<openecraft_parts::bodies::Body> = None;
-    let id = ui.make_persistent_id(("symed_expert_body_name", i));
-    use openecraft_ui::fields::row;
-    let name_tip = openecraft_core::families::schema::Schema::builtin().prop(openecraft_core::families::schema::ElementKind::Body, openecraft_core::families::values::NAME).map_or("", |p| tr(p.tip));
-    row(ui, tr("Name"), name_tip, |ui| {
-        let w = ui.available_width();
-        if let Some(name) = text_field(ui, id, &families::translated(&b.name), w) {
-            changed = Some(openecraft_parts::bodies::Body { name, ..b.clone() });
+/// The rows of body `i` the description has (B1, B10: as Simple and Advanced draw them, from
+/// `schema` through the fields and `values`), each with rules with what a rule makes of it now
+/// and "when n" at the right (review R50.7); its name, form and group without rules (A-R50.1).
+fn body_rows(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, values: &Values, st: &mut ExpertState, edits: &mut Vec<Edit>) {
+    use openecraft_core::families::schema::{ElementKind, Prop, Schema, EXPERT};
+    use openecraft_core::families::values as fv;
+    let schema = Schema::builtin();
+    let (Some(level), Some(view)) = (schema.levels.iter().find(|l| l.rank == EXPERT), schema.view("model")) else { return };
+    let Some(b) = t.index().and_then(|i| families::bodies_of(prj, key).get(i).cloned()) else { return };
+    let c = cs(ui);
+    let rules = fr::of(prj, key, t);
+    let domain = fr::domain(prj, key);
+    let e = super::props_ui::Element { prj, key, target: t.clone(), kind: ElementKind::Body, values, zero: families::zero_of(prj, key), ctx: fv::Context::Always };
+    let mut mark = |ui: &mut egui::Ui, p: &Prop, shown: &str| {
+        let editing = st.draft.as_ref().is_some_and(|d| d.target == *t && d.field == p.key);
+        let base = base_value(prj, key, t, p.key, None);
+        if when_button(ui, &c, ("", on_field(&rules, p.key).len()), editing).clicked() {
+            st.draft = Some(Draft::of_field(prj, key, t, p.key, &base));
         }
-    });
-    row(ui, tr("Form"), "", |ui| ui.label(RichText::new(bodies::kind_text(&openecraft_parts::bodies::Body { repeat: String::new(), grow: String::new(), shift: String::new(), ..b.clone() })).weak()));
-    if let Some(pick) = row(ui, tr("Group"), tr("The group it belongs to: the rules of the group hold for it too"), |ui| bodies::group_line(ui, prj, key, (i, &b.group), edits)) {
-        changed = Some(openecraft_parts::bodies::Body { group: pick, ..b.clone() });
-    }
-    if let Some(nb) = changed {
-        let mut list = list.to_vec();
-        list[i] = nb;
-        let mut own = families::editable(f);
-        families::put_bodies(prj, &mut own, list);
-        edits.push(Edit::Family(Box::new(own)));
-    }
+        let now = effect(&rules, p.key, values, &domain).map(|k| rules[k].value.clone()).filter(|v| !expr::same(v, shown) && !expr::same(v, &base));
+        if let Some(v) = now {
+            let kind = settings_of(t, true).into_iter().find(|s| s.field == p.key).map_or(Kind::Text, |s| s.kind);
+            value_chip(ui, kind, &v);
+            ui.label(RichText::new(tr("now")).color(c.on_fg));
+        }
+    };
+    super::props_ui::element_rows_with(ui, &e, (&schema, level, view), &[fv::NAME], Some(&mut mark), edits);
+    openecraft_ui::fields::row(ui, tr("Form"), "", |ui| ui.label(RichText::new(bodies::kind_text(&openecraft_parts::bodies::Body { repeat: String::new(), grow: String::new(), shift: String::new(), ..b.clone() })).weak()));
+    let rest = [fv::GROUP, pr::VISIBLE, pr::JOIN, pr::SIZE, fv::RADIUS, fv::LENGTH, fv::DEPTH, pr::AT, pr::AXIS, pr::COLOR, pr::MODE, pr::REPEAT, pr::STEP];
+    super::props_ui::element_rows_with(ui, &e, (&schema, level, view), &rest, Some(&mut mark), edits);
 }
 
 /// The width the field of setting `field` of `t` of kind `kind` takes in its row.
