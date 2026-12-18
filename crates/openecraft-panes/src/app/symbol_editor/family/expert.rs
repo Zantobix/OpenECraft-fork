@@ -813,7 +813,10 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
         // A row of the field set (B9, B10): the title in the column of the labels as at the
         // other levels, the field, "now", and "when n" at the right.
         let tip = described(t, s.field).map_or("", |p| tr(p.tip));
-        let need = field_width(ui, t, s.field, s.kind);
+        // The room a row needs is that of what it shows: a value shown as a chip (the element
+        // of a drawing is changed above) is narrower than its field.
+        let chip = s.field == pr::TEXT || matches!(t, Target::Element(..));
+        let need = if chip { openecraft_ui::fields::FIELD_MIN_WIDTH } else { field_width(ui, t, s.field, s.kind) };
         openecraft_ui::fields::row_marked(
             ui,
             &s.title,
@@ -832,7 +835,7 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
                 let now = won.map(|i| rules[i].value.clone()).filter(|v| *v != base);
                 // The element itself is changed above, with the element (the base values of a
                 // drawing are its own).
-                if s.field == pr::TEXT || matches!(t, Target::Element(..)) {
+                if chip {
                     value_chip(ui, s.kind, &base);
                 } else {
                     // The field takes the room of its column, leaving room for "now".
@@ -963,6 +966,15 @@ fn base_editor(ui: &mut egui::Ui, (t, field, kind): (&Target, &str, Kind), value
             let spec = fields::Number { decimals: 2, step: 1.0, ..Default::default() };
             fields::vector_parts(ui, id, &mut parts, &names[..n], &spec, &named).then(|| parts.join("; "))
         }
+        // A plain number (or none yet) of a setting the description has as a number: its number
+        // field, as at the other levels; an expression stays a text.
+        Kind::Formula if value.trim().is_empty() || value.trim().parse::<f64>().is_ok() => match described(t, field).filter(|p| matches!(p.value, openecraft_core::families::schema::ValueType::Number { .. } | openecraft_core::families::schema::ValueType::Integer { .. })) {
+            Some(p) => {
+                let mut v = value.trim().to_string();
+                super::props_ui::field(ui, &p, &[], openecraft_core::families::schema::EXPERT, &mut v).then_some(v)
+            }
+            None => text_field(ui, id, value, ui.available_width().max(80.0)),
+        },
         Kind::Formula | Kind::Text => {
             let w = ui.available_width().max(80.0);
             text_field(ui, id, value, w)

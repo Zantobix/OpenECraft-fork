@@ -109,12 +109,22 @@ pub fn schema() -> &'static Schema {
 pub fn described_row(ui: &mut egui::Ui, kind: ElementKind, key: &str, axes: &[&str], value: &mut String) -> bool {
     let Some(p) = schema().prop(kind, key) else { return false };
     let mut v = value.clone();
-    let changed = fields::row(ui, tr(p.title), tr(p.tip), |ui| field(ui, p, axes, 0, &mut v));
+    let changed = fields::row_needing(ui, tr(p.title), tr(p.tip), need(ui, p, axes, 0, &v), |ui| field(ui, p, axes, 0, &mut v));
     let taken = changed && p.value.accepts(&v);
     if taken {
         *value = v;
     }
     taken
+}
+
+/// The width the field of property `p` with value `value` takes at a level of rank `rank`.
+pub fn need(ui: &egui::Ui, p: &Prop, axes: &[&str], rank: u8, value: &str) -> f32 {
+    match p.value {
+        _ if as_expression(p, rank, value) => fields::FIELD_MIN_WIDTH,
+        ValueType::Vector { .. } => fields::vector_width(ui, axes.len(), false),
+        ValueType::Choice(_) => fields::CHOICE_WIDTH + 10.0,
+        _ => fields::FIELD_MIN_WIDTH,
+    }
 }
 
 /// What a row shows beside its field: the note where its value comes from, and whether it has
@@ -137,7 +147,8 @@ pub fn rows(ui: &mut egui::Ui, (schema, kind, level, view): (&Schema, ElementKin
         }
         let mut value = get(p.key);
         let mut went_back = false;
-        let changed = fields::row(ui, tr(p.title), tr(p.tip), |ui| {
+        let need = need(ui, p, axes, level.rank, &value) + if back(p.key) { fields::MARK_WIDTH / 2.0 } else { 0.0 };
+        let changed = fields::row_needing(ui, tr(p.title), tr(p.tip), need, |ui| {
             let changed = field(ui, p, axes, level.rank, &mut value);
             went_back = back(p.key) && openecraft_ui::icons::button(ui, openecraft_ui::icons::Icon::Undo, tr("Back to the value of the base family")).clicked();
             changed

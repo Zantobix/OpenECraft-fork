@@ -130,3 +130,65 @@ fn a_field_too_wide_for_its_row_with_a_mark_goes_under_its_label() {
     let (label, mark, field) = at(330.0);
     assert!(field.1 > label.1 + 5.0 && (mark.1 - label.1).abs() < 1.0, "narrow: {label:?} {mark:?} {field:?}");
 }
+
+#[test]
+fn a_label_longer_than_its_column_puts_the_field_under_it() {
+    // Seen in the head of a connection point (block 2c of P5): „Interner Brückenans…“ cut.
+    let long = "Internal bridge attachment of the connection point";
+    let ctx = egui::Context::default();
+    let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(600.0, 200.0))), ..Default::default() }, |ui| {
+        row(ui, long, "", |ui| ui.label("field"));
+        row(ui, "Name", "", |ui| ui.label("value"));
+    });
+    out.textures_delta.clear();
+    let at = |text: &str| out.shapes.iter().find_map(|c| match &c.shape {
+        egui::Shape::Text(t) if t.galley.text() == text => Some(t.pos),
+        _ => None,
+    });
+    let (label, field) = (at(long).expect("the whole label"), at("field").expect("the field"));
+    assert!(field.y > label.y && field.x < LABEL_WIDTH, "{label:?} {field:?}");
+    let (name, value) = (at("Name").expect("short label"), at("value").expect("its field"));
+    assert!((value.y - name.y).abs() < 1.0 && value.x >= LABEL_WIDTH, "{name:?} {value:?}");
+}
+
+#[test]
+fn a_long_label_with_a_field_under_it_leaves_no_empty_row() {
+    // Seen in the head of a connection point: „Side contact directions“ stood a row above its
+    // boxes.
+    let ctx = egui::Context::default();
+    let mut h = 0.0;
+    let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(300.0, 200.0))), ..Default::default() }, |ui| {
+        h = row_height(ui);
+        row_marked(ui, "Side contact directions of the point", "", 400.0, |_| {}, |ui| ui.label("boxes"));
+    });
+    out.textures_delta.clear();
+    let at = |text: &str| out.shapes.iter().find_map(|c| match &c.shape {
+        egui::Shape::Text(t) if t.galley.text() == text => Some(t.pos.y),
+        _ => None,
+    });
+    let (label, field) = (at("Side contact directions of the point").or_else(|| out.shapes.iter().find_map(|c| match &c.shape {
+        egui::Shape::Text(t) if t.galley.text().starts_with("Side") => Some(t.pos.y),
+        _ => None,
+    })), at("boxes"));
+    let (label, field) = (label.expect("label"), field.expect("field"));
+    assert!(field > label && field - label < 1.5 * h, "{label} {field} {h}");
+}
+
+#[test]
+fn a_field_wider_than_the_room_beside_its_label_stands_under_it() {
+    // Seen in the zero point below Expert (block 2c of P5): the field of a place ran beyond the
+    // right edge of the narrow pane.
+    let at = |width: f32| {
+        let ctx = egui::Context::default();
+        let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(width, 200.0))), ..Default::default() }, |ui| {
+            row_needing(ui, "Name", "", 220.0, |ui| ui.label("field"));
+        });
+        out.textures_delta.clear();
+        out.shapes.iter().find_map(|c| match &c.shape {
+            egui::Shape::Text(t) if t.galley.text() == "field" => Some(t.pos.x),
+            _ => None,
+        })
+    };
+    assert!(at(330.0).is_some_and(|x| x < LABEL_WIDTH), "under the label");
+    assert!(at(600.0).is_some_and(|x| x >= LABEL_WIDTH), "beside the label");
+}

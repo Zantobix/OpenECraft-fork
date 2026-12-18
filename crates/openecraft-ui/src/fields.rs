@@ -35,11 +35,17 @@ pub fn stacked(width: f32) -> bool {
     width < LABEL_WIDTH + FIELD_MIN_WIDTH
 }
 
-/// One row: `label` in the column of the labels (cut with its whole text as tooltip where it
-/// is too long), `tip` on it, then the field `add`. Gives what `add` gives. Every row has
-/// the height [`row_height`]; in a narrow column the field stands under the label, both
-/// rows of that height.
+/// One row: `label` in the column of the labels, `tip` on it, then the field `add`. Gives
+/// what `add` gives. Every row has the height [`row_height`]; in a narrow column, or where the
+/// label is longer than its column, the field stands under the label, both rows of that
+/// height.
 pub fn row<R>(ui: &mut egui::Ui, label: &str, tip: &str, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    row_needing(ui, label, tip, FIELD_MIN_WIDTH, add)
+}
+
+/// [`row`] for a field `need` points wide (a vector, a list): where it does not fit beside its
+/// label it stands under it (B9.7), never beyond the right edge of its column.
+pub fn row_needing<R>(ui: &mut egui::Ui, label: &str, tip: &str, need: f32, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
     let h = row_height(ui);
     let width = ui.available_width();
     // The label at the left of its column, as in every list of properties (not centred).
@@ -53,7 +59,10 @@ pub fn row<R>(ui: &mut egui::Ui, label: &str, tip: &str, add: impl FnOnce(&mut e
             resp.inner.on_hover_text(tip);
         }
     };
-    if stacked(width) {
+    // A label is never cut where the row can stand under it: one longer than its column puts
+    // the field under it, as a narrow column does.
+    let long = ui.painter().layout_no_wrap(label.to_string(), egui::TextStyle::Body.resolve(ui.style()), egui::Color32::WHITE).size().x > LABEL_WIDTH - ui.spacing().item_spacing.x;
+    if stacked(width) || long || width < LABEL_WIDTH + need {
         ui.allocate_ui_with_layout(egui::vec2(width, h), egui::Layout::left_to_right(egui::Align::Center), |ui| label_at(ui, width));
         return ui.allocate_ui_with_layout(egui::vec2(width, h), egui::Layout::left_to_right(egui::Align::Center), |ui| {
             ui.set_height(h);
@@ -94,10 +103,18 @@ pub fn row_marked<R>(ui: &mut egui::Ui, label: &str, tip: &str, need: f32, mark:
             .inner
         });
     }
-    row(ui, label, tip, |ui| {
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), mark);
-    });
+    // The label and the mark in one row (a long label is cut here, the mark keeps its place).
     let h = row_height(ui);
+    ui.allocate_ui_with_layout(egui::vec2(width, h), egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        ui.set_height(h);
+        mark(ui);
+        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+            let resp = ui.add(egui::Label::new(label).truncate().selectable(false));
+            if !tip.is_empty() {
+                resp.on_hover_text(tip);
+            }
+        });
+    });
     ui.allocate_ui_with_layout(egui::vec2(width, h), egui::Layout::left_to_right(egui::Align::Center), |ui| {
         ui.set_height(h);
         add(ui)

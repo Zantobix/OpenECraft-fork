@@ -2232,62 +2232,51 @@ pub fn element_repeat(ui: &mut egui::Ui, (prj, doc): (&Project, &Doc), u: &mut U
     let when: Vec<String> = layer.and_then(|i| lay::condition(&u.layers[i])).map(|w| lay::shown_condition(&w)).unwrap_or_default();
     let step = if now == lay::Repeat::Once { u.layers.iter().find_map(|l| l.repeat.or(l.grow).or(l.after)).unwrap_or(P { x: 5.0, y: 0.0 }) } else { by };
     let mut to = None;
-    egui::Grid::new("symed_element_repeat").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
-        ui.label(tr("Repeat")).on_hover_text(tr("How the element follows the number of pieces of the family (set at the top of the pane Parameters)"));
-        // Review R52.3: a list to choose from, as in 3D and in Expert.
-        let items = [(lay::Repeat::Once, tr("Once")), (lay::Repeat::PerPiece, tr("Per piece")), (lay::Repeat::Grows, tr("Grows with")), (lay::Repeat::After, tr("After the pieces"))];
-        let shown = items.iter().find(|(r, _)| *r == now).map_or("", |(_, n)| *n);
-        egui::ComboBox::from_id_salt(("symed_element_repeat", layer, k)).width(150.0).selected_text(shown).show_ui(ui, |ui| {
-            for (r, name) in items {
-                if ui.selectable_label(now == r, name).clicked() && now != r {
-                    to = Some((when.clone(), r, step));
+    // Rows of the field set named and typed by the description (B10): repeat, step, visible
+    // when – the same as for a body.
+    use openecraft_core::families::schema::ElementKind;
+    let keys = [(lay::Repeat::Once, "once"), (lay::Repeat::PerPiece, "per_piece"), (lay::Repeat::Grows, "grows"), (lay::Repeat::After, "after")];
+    let mut mode = keys.iter().find(|(r, _)| *r == now).map_or("once", |(_, k)| *k).to_string();
+    if props_ui::described_row(ui, ElementKind::Drawn, openecraft_parts::rules::MODE, &[], &mut mode) {
+        if let Some((r, _)) = keys.iter().find(|(_, k)| *k == mode) {
+            to = Some((when.clone(), *r, step));
+        }
+    }
+    if now != lay::Repeat::Once {
+        let mut v = props_ui::vector_text(&[f64::from(by.x), f64::from(by.y)]);
+        if props_ui::described_row(ui, ElementKind::Drawn, openecraft_parts::rules::STEP, &["x", "y"], &mut v) {
+            let n = props_ui::vector_of(&v, 2);
+            if let Some(i) = layer {
+                lay::set_repeat(&mut u.layers[i], now, P { x: n[0] as f32, y: n[1] as f32 });
+            }
+        }
+    }
+    if expert {
+        let id = ui.scope_id().with(("symed_element_when", layer, k));
+        openecraft_ui::fields::row(ui, tr("Visible when"), tr("When the element is drawn: all terms hold (space: and); a|b: either; !a: not; count>1, count=2, count<4: the number"), |ui| match doc {
+            // The values by their names, as in 3D (review R43.2).
+            Doc::Family(key) => {
+                let mut new = when.clone();
+                if bodies::condition_field(ui, prj, key, id, &mut new) {
+                    to = Some((new, now, step));
                 }
             }
-        });
-        ui.end_row();
-        if now != lay::Repeat::Once {
-            ui.label(tr("Step (mm)")).on_hover_text(tr("The offset of each further piece along x and y"));
-            let (mut x, mut y) = (by.x, by.y);
-            ui.horizontal(|ui| {
-                let a = ui.add(egui::DragValue::new(&mut x).prefix("x ").speed(0.5)).changed();
-                let b = ui.add(egui::DragValue::new(&mut y).prefix("y ").speed(0.5)).changed();
-                if a || b {
-                    if let Some(i) = layer {
-                        lay::set_repeat(&mut u.layers[i], now, P { x, y });
-                    }
+            _ => {
+                let mut text: String = ui.data(|d| d.get_temp(id)).unwrap_or_else(|| when.join(" "));
+                let r = openecraft_ui::fields::text(ui, &mut text);
+                if r.changed() {
+                    ui.data_mut(|d| d.insert_temp(id, text.clone()));
                 }
-            });
-            ui.end_row();
-        }
-        if expert {
-            ui.label(tr("Visible when")).on_hover_text(tr("When the element is drawn: all terms hold (space: and); a|b: either; !a: not; count>1, count=2, count<4: the number"));
-            let id = ui.scope_id().with(("symed_element_when", layer, k));
-            match doc {
-                // The values by their names, as in 3D (review R43.2).
-                Doc::Family(key) => {
-                    let mut new = when.clone();
-                    if bodies::condition_field(ui, prj, key, id, &mut new) {
+                if r.lost_focus() {
+                    ui.data_mut(|d| d.remove::<String>(id));
+                    let new: Vec<String> = text.split_whitespace().map(String::from).collect();
+                    if new != when {
                         to = Some((new, now, step));
                     }
                 }
-                _ => {
-                    let mut text: String = ui.data(|d| d.get_temp(id)).unwrap_or_else(|| when.join(" "));
-                    let r = ui.add(egui::TextEdit::singleline(&mut text).desired_width(120.0).hint_text(tr("always")));
-                    if r.changed() {
-                        ui.data_mut(|d| d.insert_temp(id, text.clone()));
-                    }
-                    if r.lost_focus() {
-                        ui.data_mut(|d| d.remove::<String>(id));
-                        let new: Vec<String> = text.split_whitespace().map(String::from).collect();
-                        if new != when {
-                            to = Some((new, now, step));
-                        }
-                    }
-                }
             }
-            ui.end_row();
-        }
-    });
+        });
+    }
     let (when, r, by) = to?;
     let (at_layer, at) = lay::set_element_condition(&mut u.prims, &mut u.ids, &mut u.layers, (layer, k), &when, (r, by))?;
     // A layer of a condition of its own is named by its condition, as the user reads it.

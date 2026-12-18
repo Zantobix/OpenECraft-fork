@@ -576,7 +576,9 @@ pub fn position_row(ui: &mut egui::Ui, kind: ElementKind, q: &mut P) {
 
 pub fn pin_contact_directions(ui:&mut egui::Ui,u:&mut UserSymbol,i:usize) {
     let mut mask=u.pin_directions.get(&i).copied().unwrap_or(15);
-    openecraft_ui::fields::row(ui, tr("Side contact directions"), "", |ui| {
+    // Four boxes: under the label where they do not fit beside it (B9.7).
+    let need = 4.0 * (ui.spacing().icon_width + ui.spacing().item_spacing.x + 50.0);
+    openecraft_ui::fields::row_marked(ui, tr("Side contact directions"), "", need, |_| {}, |ui| {
         for (title,bit) in [(tr_const!("Up"),1),(tr_const!("Right"),2),(tr_const!("Down"),4),(tr_const!("Left"),8)] {
             let mut enabled=mask&bit!=0;
             if ui.checkbox(&mut enabled,tr(title)).changed() {if enabled {mask|=bit;} else {mask&=!bit;}}

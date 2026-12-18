@@ -352,3 +352,20 @@ fn a_number_of_a_value_is_written_as_the_language_writes_it() {
     });
     openecraft_i18n::with_lang(openecraft_i18n::Lang::En, || assert_eq!(number_text("80.0"), "80"));
 }
+
+#[test]
+fn a_plain_number_of_expert_is_the_number_field_of_the_description() {
+    // Seen in the photos of block 2c: in Expert the cross-section of a connection was a text
+    // „2.5“ and the terminals an empty text, at the other levels number fields „2,5“ and „1“.
+    let (prj, k) = socket();
+    let t = Target::Connection(0);
+    let values = bodies::values_for(&prj, &k, "", &[]);
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || {
+        let texts = texts_at(|ui| {
+            let mut st = ExpertState::default();
+            properties(ui, &prj, &k, &t, ("", ""), &values, None, &mut st, &mut Vec::new());
+        });
+        assert!(texts.iter().all(|(s, _)| s != "2.5"), "{texts:?}");
+        assert!(texts.iter().any(|(s, _)| s == "1"), "terminals not set yet show the least they may be: {texts:?}");
+    });
+}

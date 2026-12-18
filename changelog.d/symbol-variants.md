@@ -343,3 +343,8 @@
   axis instead of loose fields. The place of a connection for any condition (two values, a
   comparison) and the zero point at every level go through the same rows, and the command
   line takes the potentials and directions of a connection from the same description.
+- A row of the field set puts its field under the label where the label is longer than its
+  column or the field (a place, a list) does not fit beside it, so that no label is cut and no
+  field runs beyond the pane. In Expert a plain number of a setting the description has as a
+  number (voltage, cross-section, terminals) is its number field as at the other levels, and
+  the repetition and condition of an element of a drawing are rows of the description too.
