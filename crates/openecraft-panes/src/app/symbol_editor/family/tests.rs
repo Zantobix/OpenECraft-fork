@@ -1552,3 +1552,12 @@ fn the_levels_of_the_editor_have_the_ranks_of_the_description() {
     use crate::app::symbol_editor::Level;
     assert_eq!(Level::ALL.map(Level::rank), [BASIC, ADVANCED, EXPERT]);
 }
+
+#[test]
+fn the_zero_point_chosen_in_the_structure_ends_the_choice_of_an_element() {
+    // B11.2, seen on the photo of 2D: a connection point stayed chosen, the properties kept it.
+    let mut se = SymbolEditor::default();
+    se.set_selection(vec![Hit::Pin(0)]);
+    zero_row_chosen(&mut se);
+    assert!(se.selection().is_empty() && se.zero_chosen && se.zero_pick);
+}

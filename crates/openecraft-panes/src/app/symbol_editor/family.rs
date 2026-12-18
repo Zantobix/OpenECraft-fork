@@ -1120,6 +1120,9 @@ pub fn option_part(prj: &Project, doc: &Doc, o: &Member, variant: &str) -> Strin
 /// The row of the zero point chosen in the structure (review R44.1): it is set on the
 /// drawing area as with Points › Zero point.
 pub fn zero_row_chosen(se: &mut SymbolEditor) {
+    // One choice at a time (B11.2): what was chosen before is not chosen any more, so the
+    // properties show the zero point (seen on the photo: the connection point stayed).
+    se.set_selection(Vec::new());
     se.tool = SymTool::Select;
     se.zero_pick = true;
     se.zero_chosen = true;

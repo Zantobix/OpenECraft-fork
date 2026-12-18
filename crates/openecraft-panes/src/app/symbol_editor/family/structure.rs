@@ -128,11 +128,13 @@ pub fn filter_bar(ui: &mut egui::Ui, list: &str, offered: &[Filter], group: Opti
                 filter = *x;
             }
         }
-        if let Some((can, tip)) = group {
-            let r = ui.add_enabled_ui(can, |ui| icons::text_button(ui, Icon::Plus, openecraft_i18n::tr("New group"))).inner;
-            made = r.on_hover_text(tip).on_disabled_hover_text(openecraft_i18n::tr("Choose elements first")).clicked();
-        }
     });
+    // On a line of its own: a child Ui (disabled) in a wrapped line does not wrap, it widens the
+    // pane beyond its edge and pushes the marks of the rows out (seen on the photo of 2D).
+    if let Some((can, tip)) = group {
+        let r = ui.add_enabled_ui(can, |ui| icons::text_button(ui, Icon::Plus, openecraft_i18n::tr("New group"))).inner;
+        made = r.on_hover_text(tip).on_disabled_hover_text(openecraft_i18n::tr("Choose elements first")).clicked();
+    }
     if !offered.contains(&filter) {
         filter = Filter::All;
     }

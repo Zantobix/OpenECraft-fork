@@ -62,3 +62,21 @@ fn a_row_shows_the_same_parts_in_2d_and_3d_and_every_section_folds() {
     out.textures_delta.clear();
     assert!(found("", "Box", "") && found("bo", "Box", "") && found("lid", "Deckel", "lid") && !found("z", "Box", "b"));
 }
+
+#[test]
+fn the_line_above_the_list_wraps_and_never_widens_a_narrow_pane() {
+    // Seen on the photo of the 2D structure: "New group" stood beyond the edge of the pane and
+    // widened it, so the marks at the right of the rows were cut.
+    let ctx = egui::Context::default();
+    for w in (240..=480).step_by(8) {
+        let w = w as f32;
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            ui.allocate_ui(egui::vec2(w, 200.0), |ui| {
+                ui.set_max_width(w);
+                filter_bar(ui, "narrow", &[Filter::All, Filter::Value, Filter::Conditioned], Some((false, "")));
+                assert!(ui.min_rect().width() <= w + 0.5, "{} in {w}", ui.min_rect().width());
+            });
+        });
+        out.textures_delta.clear();
+    }
+}
