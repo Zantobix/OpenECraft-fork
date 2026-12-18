@@ -565,7 +565,7 @@ fn the_properties_of_a_body_name_no_layer_it_applies_in() {
     // value in Advanced shows its condition with a lock and Edit in Expert.
     let prj = Project::default();
     let k = "socket.schuko";
-    let list = families::bodies_of(&prj, k);
+    let list = layered(&prj, k);
     let conditioned = list.iter().position(|b| !b.when.is_empty()).expect("a body with a condition");
     let plain = list.iter().position(|b| b.when.is_empty()).expect("a body of the base form");
     let texts = |i: usize, level: crate::app::symbol_editor::Level| {

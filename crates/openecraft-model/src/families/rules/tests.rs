@@ -420,3 +420,27 @@ fn a_drawing_is_stored_with_rules_once_opened_and_shown_as_layers() {
     assert_eq!(drawings_of_family_to_rules(&mut prj, 0), 0);
     assert_eq!(drawings::stored(&prj, &sym), Some(&before));
 }
+
+#[test]
+fn a_key_the_family_does_not_know_is_written_so_that_it_stays_no_where_it_is_missing() {
+    // B25: the bodies of the built-in socket read the values of the families built on it
+    // (`ip55`, `surface`); a device without them had them as no in the older form.
+    let (prj, keys) = family();
+    let w = layer_condition(&prj, "t", &["surface".into(), "!spd".into(), keys[1].clone()]);
+    assert!(w.starts_with("surface != 0") && w.contains("spd == 0"), "{w}");
+    let v = values(&prj, &choice(&prj, "1", &[&keys[1]]));
+    assert!(!openecraft_parts::expr::holds(&w, &v), "{w}");
+    assert_eq!(layer_terms(&prj, "t", &w), Some(vec!["surface".to_string(), "!spd".to_string(), keys[1].clone()]));
+    assert_eq!(layer_of_condition(&prj, "t", "surface != 0").as_deref(), Some("surface"));
+}
+
+#[test]
+fn a_value_of_the_kind_of_its_setting_is_no_problem_any_other_is_read_as_an_expression() {
+    // Found with the built-in families in the stored form: their colours by a value
+    // (`#8e8f90`) are colours, not expressions that cannot be read.
+    let t = Target::Body(0);
+    assert!(value_error(&t, &Rule::new(rules::COLOR, "ip55", "#8e8f90")).is_none());
+    assert!(value_error(&t, &Rule::new(rules::RAISE, "", "count * 2")).is_none());
+    assert!(value_error(&t, &Rule::new(rules::RAISE, "", "count * ")).is_some());
+    assert!(value_error(&Target::Element(Drawing::Plan, Element::default()), &Rule::new(rules::TEXT, "", "Kitchen {")).is_none());
+}

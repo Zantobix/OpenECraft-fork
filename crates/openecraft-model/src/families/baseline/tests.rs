@@ -31,7 +31,9 @@ fn built_in_families_are_data_with_their_texts_in_the_catalog() {
     assert!(!list.is_empty() && list.iter().all(|f| f.builtin));
     let now = serde_json::to_string_pretty(list).unwrap() + "\n";
     if std::env::var("OEC_BASELINE_WRITE").is_ok_and(|v| v == "1") {
-        std::fs::write(concat!(env!("CARGO_MANIFEST_DIR"), "/src/symlib/builtin_families.json"), &now).unwrap();
+        // Written in the stored form of now: through the reader of a project's families.
+        let read = serde_json::to_string_pretty(&read_as_own(list)).unwrap() + "\n";
+        std::fs::write(concat!(env!("CARGO_MANIFEST_DIR"), "/src/symlib/builtin_families.json"), &read).unwrap();
         return;
     }
     assert_eq!(now, file, "write the file again from the families");
@@ -40,4 +42,29 @@ fn built_in_families_are_data_with_their_texts_in_the_catalog() {
     let words = |t: &str| t.chars().any(|c| c.is_lowercase());
     let missing: Vec<&&str> = super::super::builtin_tables().1.iter().filter(|t| words(t) && !known.contains(**t)).collect();
     assert!(missing.is_empty(), "texts of the built-in families without a catalog line: {missing:?}");
+}
+
+/// `list` read as the own families of a project (`legacy::upgrade`), in the form it stores.
+fn read_as_own(list: &[crate::model::families::DeviceFamily]) -> Vec<crate::model::families::DeviceFamily> {
+    let mut prj = Project::default();
+    prj.property_db.families = list.iter().cloned().map(|mut f| {
+        f.builtin = false;
+        f
+    }).collect();
+    crate::families::legacy::upgrade(&mut prj);
+    prj.property_db.families
+}
+
+#[test]
+fn built_in_families_are_shipped_in_the_stored_form() {
+    // Decision of 18.12.2026 (B25): the built-in families carry no older form (conditions,
+    // changes and places by a value instead of rules) – reading them as a project's own
+    // families changes nothing.
+    let list = super::super::builtin();
+    let read = read_as_own(list);
+    for (f, r) in list.iter().zip(&read) {
+        let (mut f, r) = (f.clone(), r.clone());
+        f.builtin = false;
+        assert!(f == r, "built-in family {} is not in the stored form", f.key);
+    }
 }

@@ -527,10 +527,9 @@ fn family_problems(prj: &Project, a: &Args) -> Result<Value, String> {
     }
     for (t, name) in families::rules::targets(prj, &key) {
         for r in families::rules::of(prj, &key, &t) {
-            for text in [&r.when, &r.value].into_iter().filter(|x| !x.trim().is_empty()) {
-                if let Err(e) = openecraft_core::parts::expr::parse(text) {
-                    problems.push(json!({ "on": name, "field": r.field, "problem": families::rules::message(&e) }));
-                }
+            let when = Some(&r.when).filter(|w| !w.trim().is_empty()).and_then(|w| openecraft_core::parts::expr::parse(w).err());
+            for e in when.into_iter().chain(families::rules::value_error(&t, &r)) {
+                problems.push(json!({ "on": name, "field": r.field, "problem": families::rules::message(&e) }));
             }
         }
     }

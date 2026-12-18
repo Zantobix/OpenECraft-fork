@@ -43,6 +43,29 @@ impl Target {
     pub fn placed_from_zero(&self) -> bool {
         !matches!(self, Target::Zero)
     }
+
+    /// The kind of element of the description (`schema`) this target is.
+    pub fn kind(&self) -> super::schema::ElementKind {
+        use super::schema::ElementKind;
+        match self {
+            Target::Body(_) => ElementKind::Body,
+            Target::Connection(_) => ElementKind::Connection,
+            Target::Group(_) => ElementKind::Group,
+            Target::Element(..) => ElementKind::Drawn,
+            Target::Zero => ElementKind::Zero,
+        }
+    }
+}
+
+/// Why the value of rule `r` on target `t` cannot be read: a value of the kind its setting
+/// has in the description (a colour `#8e8f90`, a text) is read as it is, any other as an
+/// expression.
+pub fn value_error(t: &Target, r: &Rule) -> Option<openecraft_parts::expr::Error> {
+    let v = r.value.trim();
+    if v.is_empty() || super::schema::Schema::builtin().prop(t.kind(), &r.field).is_some_and(|p| p.value.accepts(v)) {
+        return None;
+    }
+    openecraft_parts::expr::parse(v).err()
 }
 
 /// The settings a rule can be put on for each kind of target.
@@ -323,11 +346,30 @@ pub fn written_text(v: &str) -> String {
 /// The condition of a layer (its terms, each `a|b`, `!a`) written as the condition of a
 /// rule, with the names of the parameters (`Schutzart = IP55 and not USB`).
 pub fn layer_condition(prj: &Project, key: &str, terms: &[String]) -> String {
-    layer_condition_in(&names(prj, key), terms)
+    layer_condition_in(&names(prj, key), &known(prj, key), terms)
 }
 
-/// [`layer_condition`] with the names of the values `names` (those of a drawing's rules).
-fn layer_condition_in(names: &std::collections::BTreeMap<String, String>, terms: &[String]) -> String {
+/// The keys of the parameters of family `key` (with those it builds on): names its
+/// devices always have a value for.
+fn known(prj: &Project, key: &str) -> std::collections::BTreeSet<String> {
+    params::of_family(prj, key).list.into_iter().map(|p| p.key).collect()
+}
+
+/// A key of an older condition the family does not know (a value of a family built on it,
+/// `ip55` of the sockets): such a key was no where a device lacks it, a name a rule does not
+/// know is a text, which is yes. Written compared with 0, it stays no there.
+fn unknown_key(names: &std::collections::BTreeMap<String, String>, known: &std::collections::BTreeSet<String>, k: &str) -> bool {
+    !names.contains_key(k)
+        && !known.contains(k)
+        && !openecraft_parts::expr::COUNT_WORDS.contains(&k.to_lowercase().as_str())
+        && !k.is_empty()
+        && k.chars().next().is_some_and(|c| c.is_alphabetic() || c == '_')
+        && k.chars().all(|c| c.is_alphanumeric() || c == '_')
+}
+
+/// [`layer_condition`] with the names of the values `names` (those of a drawing's rules) and
+/// the keys of the parameters `known`.
+fn layer_condition_in(names: &std::collections::BTreeMap<String, String>, known: &std::collections::BTreeSet<String>, terms: &[String]) -> String {
     let words = logic_words();
     terms
         .iter()
@@ -335,6 +377,9 @@ fn layer_condition_in(names: &std::collections::BTreeMap<String, String>, terms:
             let one = |x: &str| {
                 let x = x.trim();
                 let (not, k) = x.strip_prefix('!').map_or((false, x), |k| (true, k));
+                if unknown_key(names, known, k) {
+                    return format!("{k} {} 0", if not { "==" } else { "!=" });
+                }
                 let n = names.get(k).map(|n| match n.split_once('=') { Some((p, v)) => format!("{} == {}", written_name(p), written_text(v)), None => written_name(n) }).unwrap_or_else(|| k.to_string());
                 if not { format!("{} ({n})", words.2) } else { n }
             };
@@ -679,14 +724,26 @@ impl Layered for ZeroPoint {
 /// [`layer_condition`] writes them (or written otherwise to the same); `None` for any other
 /// condition.
 pub fn layer_terms(prj: &Project, key: &str, w: &str) -> Option<Vec<String>> {
-    use openecraft_parts::expr::{parse, Expr};
+    use openecraft_parts::expr::{parse, Cmp, Expr};
     let e = parse(w.trim()).ok()?;
-    let keys: Vec<String> = names(prj, key).into_keys().collect();
+    let mut names = names(prj, key);
+    let keys: Vec<String> = names.keys().cloned().collect();
+    // Keys written compared with 0 (`unknown_key`, a rule of a base family that does not
+    // know them): read back so, whether the family knows them or not.
+    let raw = std::cell::RefCell::new(Vec::new());
     let seen = |x: &str| parse(x).ok().map(|e| format!("{e:?}"));
     let atom = |e: &Expr| -> Option<String> {
         let want = format!("{e:?}");
         keys.iter().find(|k| seen(&layer_condition(prj, key, std::slice::from_ref(*k))).as_deref() == Some(want.as_str())).cloned().or_else(|| match e {
             Expr::Name(n) if !n.is_empty() && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.' || c == '-') => Some(n.clone()),
+            // A key the family does not know (`unknown_key`).
+            Expr::Cmp(a, Cmp::Ne, b) if matches!(**b, Expr::Num(z) if z == 0.0) => match &**a {
+                Expr::Name(n) => {
+                    raw.borrow_mut().push(n.clone());
+                    Some(n.clone())
+                }
+                _ => None,
+            },
             _ => None,
         })
     };
@@ -714,6 +771,7 @@ pub fn layer_terms(prj: &Project, key: &str, w: &str) -> Option<Vec<String>> {
     for p in parts {
         let term = match &p {
             Expr::Not(x) => format!("!{}", atom(x)?),
+            Expr::Cmp(a, Cmp::Eq, b) if matches!(**b, Expr::Num(z) if z == 0.0) && matches!(**a, Expr::Name(_)) => format!("!{}", atom(&Expr::Cmp(a.clone(), Cmp::Ne, b.clone()))?),
             _ => {
                 let mut alts = Vec::new();
                 ors(&p, &mut alts);
@@ -723,7 +781,12 @@ pub fn layer_terms(prj: &Project, key: &str, w: &str) -> Option<Vec<String>> {
         terms.push(term);
     }
     // Written back it must be the same condition.
-    (seen(&layer_condition(prj, key, &terms)) == Some(format!("{e:?}"))).then_some(terms)
+    let mut known = known(prj, key);
+    for n in raw.borrow().iter() {
+        names.remove(n);
+        known.remove(n);
+    }
+    (seen(&layer_condition_in(&names, &known, &terms)) == Some(format!("{e:?}"))).then_some(terms)
 }
 
 /// The key of the one layer of a value whose condition rule condition `w` is.
@@ -927,14 +990,14 @@ fn value_layer(u: &crate::model::symlib::UserSymbol, k: &str) -> Option<usize> {
 /// The condition of layer `l` of a drawing of family `key` as a rule's (`None`: a layer that
 /// stays – of a variant, of the number, drawn instead of another or repeated otherwise
 /// than the place it would go to).
-fn drawing_condition(names: &std::collections::BTreeMap<String, String>, l: &crate::symbols::SymbolLayer) -> Option<String> {
+fn drawing_condition(names: &std::collections::BTreeMap<String, String>, known: &std::collections::BTreeSet<String>, l: &crate::symbols::SymbolLayer) -> Option<String> {
     use crate::symbols::layers as lay;
     if drawings::is_count_layer(l) || lay::base_like(l) || l.group || l.replaces || l.origin.is_some() || l.role != crate::symbols::LayerRole::Option || !l.variant.is_empty() {
         return None;
     }
     // A condition of its own is the one it is drawn under (`symbols::layers::condition`).
     let terms = if l.key.starts_with(lay::WHEN_LAYER) || !l.when.is_empty() { lay::shown_condition(&l.when) } else { vec![l.key.clone()] };
-    let w = layer_condition_in(names, &terms);
+    let w = layer_condition_in(names, known, &terms);
     (!terms.is_empty() && openecraft_parts::expr::parse(&w).is_ok()).then_some(w)
 }
 
@@ -944,6 +1007,7 @@ fn drawing_rules(prj: &Project, key: &str, u: &mut crate::model::symlib::UserSym
     // The names the rules of the drawing read; those it has kept (its conditions read them).
     let mut names = names(prj, key);
     names.extend(u.rules.names.iter().map(|(k, n)| (k.clone(), n.clone())));
+    let known = known(prj, key);
     // A layer stays as it is where rules point at it (`free`): rules of their own on its
     // elements (they do not apply to the elements of the layers of values and would, moved,
     // change them) or on `visible` of what it hides.
@@ -958,7 +1022,7 @@ fn drawing_rules(prj: &Project, key: &str, u: &mut crate::model::symlib::UserSym
     for (i, l) in u.layers.iter().enumerate() {
         let repeat = lay::repeat_of(l);
         let placed = repeat.0 == lay::Repeat::Once || l.prims.is_empty() || u.layers.iter().any(|x| lay::base_like(x) && lay::repeat_of(x) == repeat);
-        let w = (!l.prims.is_empty() || !l.hides.is_empty()).then(|| drawing_condition(&names, l).filter(|_| free(l) && placed)).flatten();
+        let w = (!l.prims.is_empty() || !l.hides.is_empty()).then(|| drawing_condition(&names, &known, l).filter(|_| free(l) && placed)).flatten();
         match w {
             Some(w) => plan.push((i, w)),
             None if !l.prims.is_empty() => break,

@@ -187,22 +187,22 @@ fn the_levels_are_supersets_up_without_a_question_down_read_only() {
     // (seen read only), nothing is asked.
     let (mut prj, k) = socket();
     let mut se = SymbolEditor { doc: Doc::Family(k.clone()), level: Level::Advanced, ..Default::default() };
-    let layered = fr::from_layers(&prj, &k).len();
+    // S10 and B25: the built-in families are stored with rules; Advanced shows them as layers.
+    let shown = |prj: &Project| crate::app::symbol_editor::family::bodies::layered(prj, &k).iter().filter(|b| !b.when.is_empty() || !b.changes.is_empty()).count();
+    let layered = shown(&prj);
     assert!(layered > 0);
     let bodies = families::bodies_of(&prj, &k);
     apply(&mut prj, &mut se, Edit::Level(Level::Expert)).unwrap();
     assert_eq!(se.level, Level::Expert);
-    // S10: the bodies stay as they are (Advanced shows their rules as layers); the layers
-    // of connections and drawings are still made rules.
+    // The level changes only the level: the bodies stay as stored, as rules.
     assert_eq!(families::bodies_of(&prj, &k), bodies);
-    assert!(fr::from_layers(&prj, &k).iter().all(|(t, _)| matches!(t, Target::Body(_))), "no other layers left in Expert");
+    assert!(fr::from_layers(&prj, &k).is_empty(), "no layers in the stored form");
     let rules: usize = fr::targets(&prj, &k).iter().map(|(t, _)| rule_count(&prj, &k, t)).sum();
-    let still = fr::from_layers(&prj, &k).len();
-    assert!(rules + still >= layered, "{rules} rules and {still} layers for {layered} layers");
+    assert!(rules >= layered, "{rules} rules for {layered} layers");
     apply(&mut prj, &mut se, Edit::Level(Level::Advanced)).unwrap();
     assert_eq!(se.level, Level::Advanced);
     // Review R51.17–R51.19: down the rules of one value are layers again.
-    assert_eq!(fr::from_layers(&prj, &k).len(), layered, "the layers are back");
+    assert_eq!(shown(&prj), layered, "the layers are back");
     assert!(without_layer(&prj, &k).is_empty(), "the socket has no rule without a layer");
 }
 

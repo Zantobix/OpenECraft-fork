@@ -804,7 +804,8 @@ fn a_family_lists_what_it_does_differently_from_its_base_and_takes_each_back() {
     list.push(pin.clone());
     f.bodies = Some(list.clone());
     families::define(&mut prj, f).unwrap();
-    assert!(bodies::taken_over(&prj, "my.socket", &list[0]));
+    // As the editor shows its rows (the view of the stored rules).
+    assert!(bodies::taken_over(&prj, "my.socket", &bodies::layered(&prj, "my.socket")[0]));
     assert!(!bodies::taken_over(&prj, "my.socket", &pin));
     // A family without a base does nothing differently.
     let root = families::lineage(&prj, "socket.schuko").into_iter().find(|x| x.parent.is_empty()).map(|x| x.key.clone()).unwrap();

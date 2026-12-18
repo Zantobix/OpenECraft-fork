@@ -310,3 +310,7 @@
   bodies (older libraries are converted once when opened). The same holds for the condition
   of a connection, its place with a value and the zero point of a value; the place of a
   connection is set in the layer of a value as a rule in the connection window.
+- Device families: the built-in families are shipped with their conditions and changes by
+  a value as rules. A value a device does not have reads as no in a rule as it did in the
+  older form, a rule with a condition wins over the rule without one wherever both hold,
+  and `family_problems` reads a colour or a text as what it is instead of an expression.

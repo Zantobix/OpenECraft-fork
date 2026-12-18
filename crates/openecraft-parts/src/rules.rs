@@ -159,7 +159,9 @@ fn ordered(a: &str, b: &str, domain: &Values) -> std::cmp::Ordering {
     match (implies(a, b, domain), implies(b, a, domain)) {
         (true, false) => std::cmp::Ordering::Greater,
         (false, true) => std::cmp::Ordering::Less,
-        _ => std::cmp::Ordering::Equal,
+        // A condition that holds wherever the device is (it reads no value the device has,
+        // `ip55 == 0` of a family without it) is still more exact than none.
+        _ => b.trim().is_empty().cmp(&a.trim().is_empty()),
     }
 }
 

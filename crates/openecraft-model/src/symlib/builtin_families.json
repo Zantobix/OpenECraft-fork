@@ -42,25 +42,27 @@
           236,
           238
         ],
-        "when": [
-          "surface"
-        ],
         "grow": "count+spd-1",
         "step": [
           71.0,
           0.0,
           0.0
         ],
-        "changes": [
+        "rules": [
           {
-            "when": [
-              "ip55"
-            ],
-            "color": [
-              142,
-              143,
-              144
-            ]
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "surface != 0",
+            "value": "ja"
+          },
+          {
+            "field": "color",
+            "when": "ip55 != 0",
+            "value": "#8e8f90"
           }
         ]
       },
@@ -83,25 +85,27 @@
           236,
           238
         ],
-        "when": [
-          "surface"
-        ],
         "grow": "count+spd-1",
         "step": [
           71.0,
           0.0,
           0.0
         ],
-        "changes": [
+        "rules": [
           {
-            "when": [
-              "ip55"
-            ],
-            "color": [
-              142,
-              143,
-              144
-            ]
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "surface != 0",
+            "value": "ja"
+          },
+          {
+            "field": "color",
+            "when": "ip55 != 0",
+            "value": "#8e8f90"
           }
         ]
       },
@@ -131,16 +135,11 @@
           0.0
         ],
         "raise": "28*surface",
-        "changes": [
+        "rules": [
           {
-            "when": [
-              "ip55"
-            ],
-            "color": [
-              142,
-              143,
-              144
-            ]
+            "field": "color",
+            "when": "ip55 != 0",
+            "value": "#8e8f90"
           }
         ]
       },
@@ -170,16 +169,11 @@
           0.0
         ],
         "raise": "28*surface",
-        "changes": [
+        "rules": [
           {
-            "when": [
-              "ip55"
-            ],
-            "color": [
-              142,
-              143,
-              144
-            ]
+            "field": "color",
+            "when": "ip55 != 0",
+            "value": "#8e8f90"
           }
         ]
       },
@@ -236,16 +230,11 @@
           0.0
         ],
         "raise": "28*surface",
-        "changes": [
+        "rules": [
           {
-            "when": [
-              "ip55"
-            ],
-            "color": [
-              142,
-              143,
-              144
-            ]
+            "field": "color",
+            "when": "ip55 != 0",
+            "value": "#8e8f90"
           }
         ]
       },
@@ -266,9 +255,6 @@
           240,
           242
         ],
-        "when": [
-          "ip44|ip55"
-        ],
         "repeat": "count",
         "step": [
           71.0,
@@ -276,16 +262,21 @@
           0.0
         ],
         "raise": "28*surface",
-        "changes": [
+        "rules": [
           {
-            "when": [
-              "ip55"
-            ],
-            "color": [
-              142,
-              143,
-              144
-            ]
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "(ip44 != 0 || ip55 != 0)",
+            "value": "ja"
+          },
+          {
+            "field": "color",
+            "when": "ip55 != 0",
+            "value": "#8e8f90"
           }
         ]
       },
@@ -306,17 +297,25 @@
           240,
           242
         ],
-        "when": [
-          "!ip44",
-          "!ip55"
-        ],
         "repeat": "count",
         "step": [
           71.0,
           0.0,
           0.0
         ],
-        "raise": "28*surface"
+        "raise": "28*surface",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "ip44 == 0 && ip55 == 0",
+            "value": "ja"
+          }
+        ]
       },
       {
         "name": "Well floor",
@@ -412,16 +411,25 @@
           140,
           60
         ],
-        "when": [
-          "!pin"
-        ],
         "repeat": "count",
         "step": [
           71.0,
           0.0,
           0.0
         ],
-        "raise": "28*surface-2.4*ip44+2.4*ip55"
+        "raise": "28*surface-2.4*ip44+2.4*ip55",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "! (pin)",
+            "value": "ja"
+          }
+        ]
       },
       {
         "name": "Earthing clip",
@@ -442,16 +450,25 @@
           140,
           60
         ],
-        "when": [
-          "!pin"
-        ],
         "repeat": "count",
         "step": [
           71.0,
           0.0,
           0.0
         ],
-        "raise": "28*surface-2.4*ip44+2.4*ip55"
+        "raise": "28*surface-2.4*ip44+2.4*ip55",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "! (pin)",
+            "value": "ja"
+          }
+        ]
       },
       {
         "name": "Earth pin",
@@ -470,16 +487,25 @@
           140,
           60
         ],
-        "when": [
-          "pin"
-        ],
         "repeat": "count",
         "step": [
           71.0,
           0.0,
           0.0
         ],
-        "raise": "28*surface-2.4*ip44+2.4*ip55"
+        "raise": "28*surface-2.4*ip44+2.4*ip55",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "pin",
+            "value": "ja"
+          }
+        ]
       },
       {
         "name": "USB port",
@@ -500,16 +526,25 @@
           20,
           22
         ],
-        "when": [
-          "usb"
-        ],
         "repeat": "count",
         "step": [
           71.0,
           0.0,
           0.0
         ],
-        "raise": "28*surface"
+        "raise": "28*surface",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "usb != 0",
+            "value": "ja"
+          }
+        ]
       },
       {
         "name": "Child protection",
@@ -528,17 +563,25 @@
           212,
           215
         ],
-        "when": [
-          "!ip44",
-          "!ip55"
-        ],
         "repeat": "count",
         "step": [
           71.0,
           0.0,
           0.0
         ],
-        "raise": "28*surface"
+        "raise": "28*surface",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "ip44 == 0 && ip55 == 0",
+            "value": "ja"
+          }
+        ]
       },
       {
         "name": "Hinged lid",
@@ -559,9 +602,6 @@
           226,
           228
         ],
-        "when": [
-          "ip44|ip55"
-        ],
         "repeat": "count",
         "step": [
           71.0,
@@ -569,16 +609,21 @@
           0.0
         ],
         "raise": "28*surface",
-        "changes": [
+        "rules": [
           {
-            "when": [
-              "ip55"
-            ],
-            "color": [
-              142,
-              143,
-              144
-            ]
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "(ip44 != 0 || ip55 != 0)",
+            "value": "ja"
+          },
+          {
+            "field": "color",
+            "when": "ip55 != 0",
+            "value": "#8e8f90"
           }
         ]
       },
@@ -601,9 +646,6 @@
           216,
           220
         ],
-        "when": [
-          "ip44|ip55"
-        ],
         "repeat": "count",
         "step": [
           71.0,
@@ -611,16 +653,21 @@
           0.0
         ],
         "raise": "28*surface",
-        "changes": [
+        "rules": [
           {
-            "when": [
-              "ip55"
-            ],
-            "color": [
-              142,
-              143,
-              144
-            ]
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "(ip44 != 0 || ip55 != 0)",
+            "value": "ja"
+          },
+          {
+            "field": "color",
+            "when": "ip55 != 0",
+            "value": "#8e8f90"
           }
         ]
       },
@@ -643,9 +690,6 @@
           232,
           234
         ],
-        "when": [
-          "spd"
-        ],
         "shift": "count",
         "step": [
           71.0,
@@ -653,16 +697,21 @@
           0.0
         ],
         "raise": "28*surface",
-        "changes": [
+        "rules": [
           {
-            "when": [
-              "ip55"
-            ],
-            "color": [
-              142,
-              143,
-              144
-            ]
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "spd != 0",
+            "value": "ja"
+          },
+          {
+            "field": "color",
+            "when": "ip55 != 0",
+            "value": "#8e8f90"
           }
         ]
       },
@@ -685,16 +734,25 @@
           64,
           70
         ],
-        "when": [
-          "spd"
-        ],
         "shift": "count",
         "step": [
           71.0,
           0.0,
           0.0
         ],
-        "raise": "28*surface"
+        "raise": "28*surface",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "spd != 0",
+            "value": "ja"
+          }
+        ]
       },
       {
         "name": "Indicator lamp",
@@ -713,16 +771,25 @@
           170,
           70
         ],
-        "when": [
-          "spd"
-        ],
         "shift": "count",
         "step": [
           71.0,
           0.0,
           0.0
         ],
-        "raise": "28*surface"
+        "raise": "28*surface",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "spd != 0",
+            "value": "ja"
+          }
+        ]
       },
       {
         "name": "Flush box",
@@ -741,14 +808,23 @@
           110,
           170
         ],
-        "when": [
-          "!surface"
-        ],
         "repeat": "count+spd",
         "step": [
           71.0,
           0.0,
           0.0
+        ],
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "surface == 0",
+            "value": "ja"
+          }
         ]
       }
     ],

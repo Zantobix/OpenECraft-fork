@@ -96,3 +96,15 @@ fn the_hints_asked_again_in_the_next_frame_are_not_worked_out_again() {
     let _ = hints(&[&a, &c], &domain);
     assert_eq!(MADE_HINTS.with(|n| n.get()) - before, 2);
 }
+
+#[test]
+fn a_condition_that_always_holds_beats_none_whatever_its_place() {
+    // B25: a key of a family built on another (`spd`) is unknown to a device without it;
+    // the rule reading it holds there all the same and is more exact than the rule for all.
+    let v = socket("IP44", "Flush", 1.0);
+    for list in [vec![Rule::new(VISIBLE, "", "nein"), Rule::new(VISIBLE, "spd == 0", "ja")], vec![Rule::new(VISIBLE, "spd == 0", "ja"), Rule::new(VISIBLE, "", "nein")]] {
+        assert!(flag(&list, VISIBLE, &v, false), "{list:?}");
+    }
+    let list = [Rule::new(VISIBLE, "", "ja"), Rule::new(VISIBLE, "spd != 0", "nein")];
+    assert!(flag(&list, VISIBLE, &v, false));
+}
