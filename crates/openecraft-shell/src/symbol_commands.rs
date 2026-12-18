@@ -94,6 +94,17 @@ pub const COMMANDS: [Def; 11] = [
     d(ElementCmd::ToCurve, "to_curve", tr_const!("Convert to curve"), tr_const!("Lines, polylines and circles become curves with points and handles"), Icon::Spline).not_in_3d(tr_const!("Bodies have no curves")),
 ];
 
+/// Where an element belongs (review R48.14): one command on three ways – dragged into a
+/// section, its menu, its property – with one title and tip in 2D and 3D. Advanced moves it to
+/// the base form or a layer of a value; Expert sets when it is visible, a rule.
+pub fn belonging(expert: bool) -> (&'static str, &'static str) {
+    if expert {
+        (tr_const!("Visible when"), tr_const!("When the element is there: always, or with a value of a parameter (a rule on Visible)"))
+    } else {
+        (tr_const!("Belongs to"), tr_const!("Where the element belongs: always (the base form) or with a value; it moves there with its rules"))
+    }
+}
+
 /// The command `cmd` of the table.
 pub fn def(cmd: ElementCmd) -> &'static Def {
     COMMANDS.iter().find(|d| d.cmd == cmd).expect("every command is in the table")

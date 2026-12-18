@@ -687,7 +687,9 @@ pub fn body_op(what: crate::app::symbol_editor::Do, i: usize) -> Option<BodyOp> 
     })
 }
 
-pub fn body_menu(ui: &mut egui::Ui, (i, b): (usize, &Body), groups: &[(String, String)], values: &[(String, String)], expert: bool) -> Option<BodyOp> {
+pub fn body_menu(ui: &mut egui::Ui, (i, b): (usize, &Body), groups: &[(String, String)], values: &[(String, String)], rank: u8) -> Option<BodyOp> {
+    use openecraft_core::families::schema::{ADVANCED, EXPERT};
+    let expert = rank == EXPERT;
     let group = b.group.as_str();
     let mut out = None;
     // In the order of Mock e29: its name, what is done with it, when it is seen, the values
@@ -701,8 +703,10 @@ pub fn body_menu(ui: &mut egui::Ui, (i, b): (usize, &Body), groups: &[(String, S
     }
     if !values.is_empty() {
         ui.separator();
-        if expert {
-            ui.menu_button(tr("Visible when"), |ui| {
+        // R48.14: where it belongs, the same command as in 2D (Advanced: a layer, Expert: a rule).
+        if rank >= ADVANCED {
+            let (title, tip) = openecraft_shell::symbol_commands::belonging(expert);
+            ui.menu_button(tr(title), |ui| {
                 if ui.selectable_label(b.when.is_empty(), tr("Base form")).clicked() {
                     out = Some(BodyOp::When(i, Vec::new()));
                     ui.close();
@@ -713,7 +717,7 @@ pub fn body_menu(ui: &mut egui::Ui, (i, b): (usize, &Body), groups: &[(String, S
                         ui.close();
                     }
                 }
-            }).response.on_hover_text(tr("When the body is there: always (the base form) or with a value; the menu puts it on another layer"));
+            }).response.on_hover_text(tr(tip));
         }
         if b.when.is_empty() {
             for (change, title) in [(true, tr("Change with")), (false, tr("Hide with"))] {
@@ -866,10 +870,10 @@ pub const MENU_OP: &str = "symed_body_menu_op";
 
 /// The menu of body `i` of family `key`, the same in the structure and on the model in 3D
 /// (reviews R47.9–R47.11); what is chosen is done by the structure.
-pub fn shared_body_menu(ui: &mut egui::Ui, prj: &Project, key: &str, (i, b): (usize, &Body), expert: bool) {
+pub fn shared_body_menu(ui: &mut egui::Ui, prj: &Project, key: &str, (i, b): (usize, &Body), rank: u8) {
     let named: Vec<(String, String)> = families::body_groups(prj, key).iter().map(|(_, g)| (g.key.clone(), families::translated(&g.name))).collect();
     let values: Vec<(String, String)> = families::options(prj, key).into_iter().filter(|(_, o)| !o.key.starts_with(lay::COUNT_ABOVE)).map(|(_, o)| (o.key.clone(), families::translated(&o.name))).collect();
-    if let Some(op) = body_menu(ui, (i, b), &named, &values, expert) {
+    if let Some(op) = body_menu(ui, (i, b), &named, &values, rank) {
         ui.data_mut(|d| d.insert_temp(egui::Id::unique(MENU_OP), op));
     }
 }
@@ -1322,7 +1326,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
                 l.tip = kind_text(b);
                 l.grip = !inherited;
                 let r = super::structure::line(ui, &l);
-                r.name.context_menu(|ui| shared_body_menu(ui, prj, key, (i, b), expert));
+                r.name.context_menu(|ui| shared_body_menu(ui, prj, key, (i, b), level.rank()));
                 if let Some(d) = super::structure::drag_and_drop(ui, r.grip.as_ref(), &r.row, super::structure::Dragged::Row(None, i)) {
                     dropped = Some(BodyOp::Drop(d, i));
                 }

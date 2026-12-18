@@ -1358,7 +1358,8 @@ pub fn context_menu(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol
     let element = se.more.is_empty() && matches!(se.hit, Some(Hit::Prim(_)));
     if element && se.level != Level::Basic && se.conditions_offered.len() > 1 {
         let offered = se.conditions_offered.clone();
-        ui.menu_button(tr("Visible when"), |ui| {
+        let (title, tip) = commands::belonging(se.level.rank() == openecraft_core::families::schema::EXPERT);
+        ui.menu_button(tr(title), |ui| {
             for (name, t) in offered {
                 if ui.button(name).clicked() {
                     se.condition_ask = Some(t);
@@ -1366,7 +1367,7 @@ pub fn context_menu(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol
                     ui.close();
                 }
             }
-        }).response.on_hover_text(tr("When the element is drawn: always, from a number of pieces on, or with a value of a parameter (it goes to that layer)"));
+        }).response.on_hover_text(tr(tip));
     }
     if element && se.row == family::Row::Base && !se.values_offered.is_empty() {
         let offered = se.values_offered.clone();

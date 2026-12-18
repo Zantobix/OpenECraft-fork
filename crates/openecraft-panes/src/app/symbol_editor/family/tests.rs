@@ -1075,7 +1075,7 @@ fn the_menu_of_the_drawing_area_names_the_element_and_offers_its_values() {
     se.conditions_offered = vec![("Base form".into(), ConditionTarget::Common), ("IP55".into(), ConditionTarget::Layer(0))];
     se.values_offered = vec![("ip55".into(), "IP55".into())];
     let on = texts(&mut se);
-    for t in ["Circle", "Copy", "Visible when", "Change with", "Hide with"] {
+    for t in ["Circle", "Copy", "Belongs to", "Change with", "Hide with"] {
         assert!(on.iter().any(|s| s == t), "{t}: {on:?}");
     }
     assert!(on.iter().any(|s| s.ends_with('C') && s.len() <= 8 && s != "Copy"), "a key at the right: {on:?}");
@@ -1084,7 +1084,7 @@ fn the_menu_of_the_drawing_area_names_the_element_and_offers_its_values() {
     let at = |t: &str| on.iter().position(|s| s == t).unwrap_or(usize::MAX);
     assert!(at("Duplicate") < at("Delete") && at("Delete") < at("Rotate") && at("Move down") < at("Copy"), "{on:?}");
     se.level = crate::app::symbol_editor::Level::Basic;
-    assert!(!texts(&mut se).iter().any(|s| s == "Visible when"));
+    assert!(!texts(&mut se).iter().any(|s| s == "Belongs to"));
     se.set_selection(Vec::new());
     let empty = texts(&mut se);
     assert!(empty.iter().any(|s| s == "Show context") && empty.iter().any(|s| s.starts_with("Grid ")), "{empty:?}");

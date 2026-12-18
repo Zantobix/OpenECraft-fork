@@ -595,7 +595,7 @@ fn the_menu_of_a_body_names_it_and_sets_when_it_is_seen() {
     let texts = |expert: bool| {
         let ctx = egui::Context::default();
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
-            body_menu(ui, (0, &b), &[], &[("ip55".into(), "IP55".into())], expert);
+            body_menu(ui, (0, &b), &[], &[("ip55".into(), "IP55".into())], if expert { openecraft_core::families::schema::EXPERT } else { openecraft_core::families::schema::BASIC });
         });
         out.textures_delta.clear();
         out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.text().to_string()) } else { None }).collect::<Vec<_>>()
@@ -604,7 +604,14 @@ fn the_menu_of_a_body_names_it_and_sets_when_it_is_seen() {
     for t in ["Frame", "Visible when", "Change with", "Hide with", "Repeat", "Join", "Into group"] {
         assert!(all.iter().any(|s| s == t), "{t}: {all:?}");
     }
-    assert!(!texts(false).iter().any(|s| s == "Visible when"));
+    assert!(!texts(false).iter().any(|s| s == "Visible when" || s == "Belongs to"));
+    // R48.14: Advanced has the same command under the name of 2D.
+    let ctx = egui::Context::default();
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+        body_menu(ui, (0, &b), &[], &[("ip55".into(), "IP55".into())], openecraft_core::families::schema::ADVANCED);
+    });
+    out.textures_delta.clear();
+    assert!(out.shapes.iter().any(|s| matches!(&s.shape, egui::Shape::Text(t) if t.galley.text() == "Belongs to")));
     let mut list = vec![b.clone()];
     apply(&mut list, &BodyOp::HideWith(0, "ip55".into()), Some(0));
     apply(&mut list, &BodyOp::HideWith(0, "ip55".into()), Some(0));

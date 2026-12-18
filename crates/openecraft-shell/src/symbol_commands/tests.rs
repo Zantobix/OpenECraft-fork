@@ -42,3 +42,10 @@ fn a_bracket_with_shift_or_altgr_still_moves_up_and_down() {
     assert_eq!(pressed_in(&[key(Key::OpenBracket, Modifiers::COMMAND | Modifiers::SHIFT)]), [ElementCmd::Down]);
     assert!(pressed_in(&[key(Key::D, Modifiers::COMMAND | Modifiers::SHIFT)]).is_empty());
 }
+
+#[test]
+fn belonging_has_one_title_per_level_in_both_views() {
+    // R48.14: Advanced "Belongs to", Expert "Visible when" (a rule), the same in 2D and 3D.
+    assert_eq!(belonging(false).0, "Belongs to");
+    assert_eq!(belonging(true).0, "Visible when");
+}

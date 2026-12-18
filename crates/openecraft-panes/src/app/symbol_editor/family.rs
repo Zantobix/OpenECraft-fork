@@ -2182,7 +2182,8 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                     // Review R48.14: where it belongs, changed by its menu (Advanced).
                     if belongs {
                         let here = g.and_then(|j| u.layers.get(j)).map(|l| l.key.clone()).unwrap_or_default();
-                        ui.menu_button(tr("Belongs to"), |ui| {
+                        let (title, tip) = openecraft_shell::symbol_commands::belonging(false);
+                        ui.menu_button(tr(title), |ui| {
                             let mut to: Option<String> = None;
                             if ui.add_enabled(!here.is_empty(), egui::Button::new(tr("Always (the base form)"))).clicked() {
                                 to = Some(String::new());
@@ -2197,7 +2198,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                                 ui.data_mut(|d| d.insert_temp(egui::Id::unique(MOVE_ELEMENT), (e, to)));
                                 ui.close();
                             }
-                        });
+                        }).response.on_hover_text(tr(tip));
                     }
                 });
             }

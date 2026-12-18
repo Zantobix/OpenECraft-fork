@@ -36,7 +36,7 @@ openecraft/src/app/symbol_editor.rs .speed( 1
 openecraft/src/app/symbol_editor.rs Color32::from_rgb 3
 openecraft/src/app/symbol_editor.rs ComboBox 2
 openecraft/src/app/symbol_editor.rs DragValue 4
-openecraft/src/app/symbol_editor.rs Level:: 30
+openecraft/src/app/symbol_editor.rs Level:: 29
 openecraft/src/app/symbol_editor.rs View:: 37
 openecraft/src/app/symbol_editor.rs key_pressed( 4
 openecraft/src/app/symbol_editor.rs ribbon_group( 14

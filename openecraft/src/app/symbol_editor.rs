@@ -1276,9 +1276,8 @@ impl App {
                                     }
                                 }
                                 if let (Some(r), Some(k), Some(i)) = (view.response.as_ref(), family_key.as_deref(), se.body) {
-                                    let expert = se.level == openecraft_panes::app::symbol_editor::Level::Expert;
                                     if let Some(b) = families::bodies_of(prj, k).get(i) {
-                                        r.context_menu(|ui| bodies::shared_body_menu(ui, prj, k, (i, b), expert));
+                                        r.context_menu(|ui| bodies::shared_body_menu(ui, prj, k, (i, b), se.level.rank()));
                                     }
                                 }
                                 // A click on the model chooses the body there, or sets the zero point.
