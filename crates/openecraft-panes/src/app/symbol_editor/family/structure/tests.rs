@@ -1,0 +1,42 @@
+use super::*;
+
+#[test]
+fn the_structure_lists_the_stack_top_first_section_by_section() {
+    // B7.1, R53.13: what lies over the others first, so a body that cuts away cuts what is
+    // listed under it; a section comes where its highest element lies, an empty one last.
+    let mut sections = vec![("always", vec![0, 3]), ("group", vec![]), ("IP55", vec![1, 2]), ("USB", vec![4])];
+    sections_in_stack_order(&mut sections, |s| &mut s.1);
+    assert_eq!(sections, vec![("USB", vec![4]), ("always", vec![3, 0]), ("IP55", vec![2, 1]), ("group", vec![])]);
+}
+
+#[test]
+fn an_element_chosen_in_the_list_is_brought_into_view() {
+    // B11.2, R53.8: the drawing area moves only where the element is not seen.
+    use openecraft_core::geom::p;
+    let rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(400.0, 300.0));
+    let near = Reveal { min: p(-1.0, -1.0), max: p(1.0, 1.0) };
+    assert_eq!(pan_to(rect, 10.0, egui::Vec2::ZERO, near), egui::Vec2::ZERO, "seen: no move");
+    let far = Reveal { min: p(99.0, 9.0), max: p(101.0, 11.0) };
+    let pan = pan_to(rect, 10.0, egui::Vec2::ZERO, far);
+    assert_eq!(pan, egui::vec2(-1000.0, -100.0), "in the middle");
+    assert_eq!(pan_to(rect, 10.0, pan, far), pan, "then seen");
+}
+
+#[test]
+fn a_section_folds_away_by_its_head_and_opens_again() {
+    // B7.2, R53.12: in 2D as in 3D.
+    let ctx = egui::Context::default();
+    let mut open = true;
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+        open = head(ui, "list", "g", RichText::new("Group"), |ui, t| ui.label(t)).1;
+    });
+    out.textures_delta.clear();
+    assert!(open, "open at first");
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique(("list", "folded", "g")), true));
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+        assert!(folded(ui, "list", "g"));
+        open = head(ui, "list", "g", RichText::new("Group"), |ui, t| ui.label(t)).1;
+    });
+    out.textures_delta.clear();
+    assert!(!open, "folded away");
+}

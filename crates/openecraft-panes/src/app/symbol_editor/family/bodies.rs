@@ -1163,6 +1163,9 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
                 listed(b, group, (filter, &search), value.as_deref(), inherited || taken_over(prj, key, b))
             });
         }
+        // The stack top first (B7.1, R53.13): a body that cuts away cuts what is listed under it.
+        super::structure::sections_in_stack_order(&mut sections, |s| &mut s.2);
+        super::structure::stack_order(&mut hidden);
         if let (false, Some(v)) = (hidden.is_empty(), value.as_deref()) {
             sections.push((tr_fmt!("Hidden with {}", condition_text(prj, key, &[v.to_string()])), String::new(), hidden, None));
         }
@@ -1170,7 +1173,9 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
         // when it is seen or deletes it.
         for (title, tip, list, group) in sections.into_iter().filter(|(_, _, l, g)| !l.is_empty() || (g.is_some() && filter == Filter::All && search.is_empty())) {
             ui.add_space(2.0);
-            let head = match (&group, ex.as_mut()) {
+            // A section and a group fold away by their head (B7.2), as in 2D.
+            let fold_key = group.clone().unwrap_or_else(|| title.clone());
+            let (head, open) = super::structure::head(ui, "symed_bodies", &fold_key, RichText::new(title.clone()), |ui, _| match (&group, ex.as_mut()) {
                 // Expert: the group is chosen by its head, its rules edited in the properties.
                 (Some(gk), Some((values, chosen_group))) => {
                     let t = openecraft_core::families::rules::Target::Group(gk.clone());
@@ -1195,8 +1200,8 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
                     }
                     r.inner.on_hover_text(tr("A click chooses the group: its rules in the properties. Right click: rename the group, delete it"))
                 }
-                _ => ui.add(egui::Label::new(RichText::new(title).weak()).truncate().sense(Sense::click())).on_hover_text(if group.is_some() { tr("Right click: rename the group, set when it is seen, delete it").to_string() } else { tip.clone() }),
-            };
+                _ => ui.add(egui::Label::new(RichText::new(title.clone()).weak()).truncate().sense(Sense::click())).on_hover_text(if group.is_some() { tr("Right click: rename the group, set when it is seen, delete it").to_string() } else { tip.clone() }),
+            });
             if let Some(gk) = &group {
                 head.context_menu(|ui| {
                     if let Some(g) = group_menu(ui, prj, key, gk, chosen) {
@@ -1205,6 +1210,12 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, expert): (&str, &R
                 });
             }
             ui.separator();
+            // Chosen on the model inside a section folded away: it opens (B11.2).
+            if !open && reveal && chosen.is_some_and(|c| list.contains(&c)) {
+                super::structure::unfold(ui, "symed_bodies", &fold_key);
+            } else if !open {
+                continue;
+            }
             // An empty group says how bodies come into it (review R46.10).
             if group.is_some() && list.is_empty() {
                 ui.add(egui::Label::new(RichText::new(tr("Empty: right click a body › Into group, or choose a body and Arrange › Group")).weak().italics()).wrap());

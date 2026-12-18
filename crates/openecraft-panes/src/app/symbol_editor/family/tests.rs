@@ -1543,3 +1543,12 @@ fn the_point_of_the_plan_symbol_is_the_line_stub_and_every_element_has_the_same_
     assert!(c.iter().any(|x| x == openecraft_ui::fields::standard_text()), "the usual width: {c:?}");
     assert!(t.iter().any(|x| x == tr("Rotation")) && !c.iter().any(|x| x == tr("Rotation")), "a circle has no rotation: {c:?}");
 }
+
+#[test]
+fn the_levels_of_the_editor_have_the_ranks_of_the_description() {
+    // P6: what a level shows (the button New group above the structure) is read from the
+    // description by the rank of the level, not by a branch per level.
+    use openecraft_core::families::schema::{ADVANCED, BASIC, EXPERT};
+    use crate::app::symbol_editor::Level;
+    assert_eq!(Level::ALL.map(Level::rank), [BASIC, ADVANCED, EXPERT]);
+}

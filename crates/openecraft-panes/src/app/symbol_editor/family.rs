@@ -1991,6 +1991,17 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
     let sel = se.selection();
     let mut pick: Option<(Option<usize>, Hit)> = None;
     let mut menu_pick: Option<(Option<usize>, Hit)> = None;
+    // As above the list of bodies (B11.6): a new group with what is chosen.
+    // Where the level shows the group of an element (the description says so, B10.2).
+    let grouped = props_ui::schema().prop(openecraft_core::families::schema::ElementKind::Drawn, "group").is_some_and(|p| p.from_level <= se.level.rank());
+    if matches!(se.doc, Doc::Family(_)) && grouped {
+        let any = !sel.is_empty();
+        let r = ui.add_enabled_ui(any, |ui| icons::text_button(ui, Icon::Plus, tr("New group"))).inner;
+        if r.on_hover_text(tr("A new group with the elements chosen, seen while the value edited is chosen")).on_disabled_hover_text(tr("Choose elements first")).clicked() {
+            se.group_request = true;
+            se.props = true;
+        }
+    }
     let reveal = to_reveal(ui, "symed_elements", &format!("{edited:?}{sel:?}"));
     // Review R51.3: the scroll bar takes its own room, the marks at the right stay seen.
     ui.spacing_mut().scroll = egui::style::ScrollStyle::solid();
@@ -2000,6 +2011,9 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
         let mut all_pins: Vec<(Option<usize>, usize, String, Option<String>)> = Vec::new();
         let mut sections: Vec<Vec<Option<usize>>> = vec![std::iter::once(None).chain((0..u.layers.len()).filter(|i| lay::base_like(&u.layers[*i])).map(Some)).collect()];
         sections.extend((0..u.layers.len()).filter(|i| !lay::base_like(&u.layers[*i]) && (!u.layers[*i].prims.is_empty() || !u.layers[*i].pins.is_empty() || Some(*i) == edited)).map(|i| vec![Some(i)]));
+        // The stack top first, as in 3D (B7.1): the layers over the base form, each one's last
+        // element (drawn over the others) first.
+        sections.reverse();
         for section in sections {
             let title = match section[0].and_then(|i| u.layers.get(i)) {
                 Some(l) => layer_title(prj, &se.doc, l),
@@ -2007,9 +2021,16 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
             };
             let here = section.contains(&edited);
             ui.add_space(2.0);
-            let head = RichText::new(title);
-            ui.add(egui::Label::new(if here { head.strong() } else { head.weak() }).truncate()).on_hover_text(if here { tr("The layer edited now") } else { tr("A click on an element edits this layer") });
+            // A section folds away by its head (B7.2, R53.12), as in 3D.
+            let head = RichText::new(title.clone());
+            let (_, open) = structure::head(ui, "symed_elements", &title, if here { head.strong() } else { head.weak() }, |ui, t| ui.add(egui::Label::new(t).truncate()).on_hover_text(if here { tr("The layer edited now") } else { tr("A click on an element edits this layer") }));
             ui.separator();
+            let chosen_here = reveal && here && !sel.is_empty();
+            if !open && chosen_here {
+                structure::unfold(ui, "symed_elements", &title);
+            } else if !open {
+                continue;
+            }
             if section.iter().all(|g| g.and_then(|i| u.layers.get(i)).map_or(u.prims.is_empty() && u.pins.is_empty(), |l| l.prims.is_empty() && l.pins.is_empty())) {
                 ui.weak(tr("Nothing drawn on this layer yet."));
             }
@@ -2040,7 +2061,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                 let Some(key) = &element_layer else { return Vec::new() };
                 element_by_values(u, key, i).into_iter().map(|(j, changed)| (layer_title(prj, &doc, &u.layers[j]), changed)).collect()
             };
-            for (i, q) in prims.iter().enumerate() {
+            for (i, q) in prims.iter().enumerate().rev() {
                 let (icon, kind) = element_kind(q);
                 let on = here && sel.contains(&Hit::Prim(i));
                 let values = by_values(i);
@@ -2165,6 +2186,13 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                 }
             }
         }
+        // Brought into view on the drawing area (B11.2, R53.8).
+        let layer = g.and_then(|i| u.layers.get(i));
+        let bounds = match h {
+            Hit::Prim(i) => layer.map_or(&u.prims, |l| &l.prims).get(i).map(|q| symbols::bounds_of(std::slice::from_ref(q), std::iter::empty())),
+            Hit::Pin(i) => layer.map_or_else(|| u.pins.get(i).map(|x| x.pos), |l| l.pins.get(i).map(|x| x.pos)).map(|q| symbols::bounds_of(&[], std::iter::once(q))),
+        };
+        se.reveal = bounds.map(|b| structure::Reveal { min: b.min, max: b.max });
         se.set_selection(vec![h]);
         seen(ui, "symed_elements", &format!("{:?}{:?}", layer_of(u, &se.row, look), se.selection()));
     }
@@ -5266,6 +5294,7 @@ pub mod bodies;
 pub mod expert;
 pub mod props_ui;
 pub mod rules_ui;
+pub mod structure;
 
 #[cfg(test)]
 mod tests;

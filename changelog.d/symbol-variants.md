@@ -363,3 +363,8 @@
   offers dotted and dash-dot lines in every window. The point of the installation plan symbol
   is shown as the line stub with the rows of its description, and in Expert a connection point
   of a drawing shows its label and position once.
+- The structure of the device family editor lists the stack top first in 2D and in 3D (what
+  lies over the others first, the base form at the bottom), so that a body that cuts away
+  cuts what is listed under it and "Move up" moves its row up; its sections and groups fold
+  away by their head in both views, the 2D list has the button New group too, and an element
+  chosen in the list is brought into view on the drawing area.
