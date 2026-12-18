@@ -596,9 +596,19 @@ pub fn toggle_button(ui: &mut Ui, icon: Icon, label: &str, on: bool) -> Response
 
 /// A button with an icon and a text beside it.
 pub fn text_button(ui: &mut Ui, icon: Icon, text: &str) -> Response {
+    text_button_key(ui, icon, text, "")
+}
+
+/// A button with an icon, a text beside it and, at its right in a weak colour, its key (as the
+/// entries of a menu show it; empty: none).
+pub fn text_button_key(ui: &mut Ui, icon: Icon, text: &str, key: &str) -> Response {
     let h = ui.spacing().interact_size.y;
-    let galley = ui.painter().layout_no_wrap(text.to_string(), egui::TextStyle::Button.resolve(ui.style()), ui.visuals().text_color());
-    let w = h + galley.size().x + ui.spacing().button_padding.x * 2.0;
+    let font = egui::TextStyle::Button.resolve(ui.style());
+    let galley = ui.painter().layout_no_wrap(text.to_string(), font.clone(), ui.visuals().text_color());
+    let key_galley = (!key.is_empty()).then(|| ui.painter().layout_no_wrap(key.to_string(), font, ui.visuals().weak_text_color()));
+    let gap = ui.spacing().item_spacing.x * 2.0;
+    let key_w = key_galley.as_ref().map_or(0.0, |g| g.size().x + gap);
+    let w = (h + galley.size().x + key_w + ui.spacing().button_padding.x * 2.0).max(if key.is_empty() { 0.0 } else { ui.available_width() });
     let (rect, resp) = ui.allocate_exact_size(vec2(w, h), Sense::click());
     let enabled = ui.is_enabled();
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, text));
@@ -611,6 +621,10 @@ pub fn text_button(ui: &mut Ui, icon: Icon, text: &str) -> Response {
     paint(ui.painter(), icon_rect, icon, color);
     let text_pos = pos2(rect.min.x + h + ui.spacing().button_padding.x * 0.5, rect.center().y - galley.size().y / 2.0);
     ui.painter().galley_with_override_text_color(text_pos, galley, color);
+    if let Some(g) = key_galley {
+        let pos = pos2(rect.max.x - ui.spacing().button_padding.x - g.size().x, rect.center().y - g.size().y / 2.0);
+        ui.painter().galley_with_override_text_color(pos, g, ui.visuals().weak_text_color());
+    }
     resp
 }
 

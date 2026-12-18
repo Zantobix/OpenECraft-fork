@@ -290,28 +290,17 @@ impl App {
                             se.moving = true;
                         }
                     }
-                    let tools: [(Icon, String, String, u8); 4] = [
-                        (Icon::Rotate, tr("Rotate").to_string(), tr("A quarter turn of what is chosen").to_string(), 0),
-                        (Icon::Mirror, tr("Mirror").to_string(), tr("Mirrors what is chosen from left to right").to_string(), 1),
-                        (Icon::Copy, tr("Duplicate").to_string(), keyed(tr("A copy of what is chosen beside it").to_string(), "Ctrl+D"), 2),
-                        (Icon::Delete, tr("Delete").to_string(), keyed(tr("Deletes what is chosen").to_string(), "Del"), 3),
-                    ];
-                    for (icon, title, tip, n) in tools {
-                        if super::ribbon_ui::large_widget(ui, icon, &title, false, selected, false).on_hover_text(tip).clicked() && selected {
+                    // The commands of the table of the shell, the same in 2D and 3D (B12).
+                    use openecraft_panes::app::symbol_editor::{commands, key_text, Do};
+                    for what in [Do::Turn, Do::Mirror, Do::Duplicate, Do::Delete] {
+                        let d = commands::def(what);
+                        let key = key_text(ui.ctx(), what);
+                        let tip = if key.is_empty() { tr(d.tip).to_string() } else { keyed(tr(d.tip).to_string(), &key) };
+                        if super::ribbon_ui::large_widget(ui, d.icon, tr(d.title), false, selected, false).on_hover_text(tip).clicked() && selected {
                             if in_model {
-                                se.body_op = chosen.map(|i| match n {
-                                    0 => bodies::BodyOp::Turn(i),
-                                    1 => bodies::BodyOp::Mirror(i),
-                                    2 => bodies::BodyOp::Duplicate(i),
-                                    _ => bodies::BodyOp::Remove(i),
-                                });
+                                se.body_op = chosen.and_then(|i| bodies::body_op(what, i));
                             } else {
-                                se.do_request = Some(match n {
-                                    0 => openecraft_panes::app::symbol_editor::Do::Turn,
-                                    1 => openecraft_panes::app::symbol_editor::Do::Mirror,
-                                    2 => openecraft_panes::app::symbol_editor::Do::Duplicate,
-                                    _ => openecraft_panes::app::symbol_editor::Do::Delete,
-                                });
+                                se.do_request = Some(what);
                             }
                         }
                     }
@@ -366,20 +355,16 @@ impl App {
                     });
                 }
                 ribbon_group(ui, tr("Arrange"), |ui| {
-                    let (up_title, down_title) = if in_model { (tr("Move up"), tr("Move down")) } else { (tr("Bring forward"), tr("Send backward")) };
+                    use openecraft_panes::app::symbol_editor::{commands, key_text, Do};
                     let (up_on, down_on) = if in_model { (chosen.is_some_and(|i| i + 1 < list.len()), chosen.is_some_and(|i| i > 0)) } else { (selected, selected) };
-                    if super::ribbon_ui::large_widget(ui, Icon::ChevronUp, up_title, false, up_on, false).on_hover_text(if in_model { tr("Drawn after the next body: a cut acts on it too").to_string() } else { keyed(tr("Drawn over the others").to_string(), "Ctrl+]") }).clicked() && up_on {
-                        if in_model {
-                            se.body_op = chosen.map(|i| bodies::BodyOp::Move(i, true));
-                        } else {
-                            se.do_request = Some(openecraft_panes::app::symbol_editor::Do::Front);
-                        }
-                    }
-                    if super::ribbon_ui::large_widget(ui, Icon::ChevronDown, down_title, false, down_on, false).on_hover_text(if in_model { tr("Drawn before the body before it").to_string() } else { keyed(tr("Drawn under the others").to_string(), "Ctrl+[") }).clicked() && down_on {
-                        if in_model {
-                            se.body_op = chosen.map(|i| bodies::BodyOp::Move(i, false));
-                        } else {
-                            se.do_request = Some(openecraft_panes::app::symbol_editor::Do::Back);
+                    for (what, on) in [(Do::Up, up_on), (Do::Down, down_on)] {
+                        let d = commands::def(what);
+                        if super::ribbon_ui::large_widget(ui, d.icon, tr(d.title), false, on, false).on_hover_text(keyed(tr(d.tip).to_string(), &key_text(ui.ctx(), what))).clicked() && on {
+                            if in_model {
+                                se.body_op = chosen.and_then(|i| bodies::body_op(what, i));
+                            } else {
+                                se.do_request = Some(what);
+                            }
                         }
                     }
                     let can_group = family_doc && selected && se.level != Level::Basic;
@@ -1085,17 +1070,17 @@ impl App {
                                         se.body = None;
                                     }
                                 }
-                                // Ctrl + C, X, V copy, cut and paste the body chosen (review R48.19).
+                                // The keys of the table of the commands, as in 2D (B12): Ctrl + C, X, V
+                                // copy, cut and paste the body chosen (review R48.19), Ctrl + D, ] and [
+                                // duplicate it and move it up and down (Del is asked above).
                                 if let (false, Some(k)) = (ui.ctx().text_edit_focused(), family_key.as_deref()) {
+                                    use openecraft_panes::app::symbol_editor::{commands, Do};
                                     let clip = egui::Id::unique(bodies::BODY_CLIP);
-                                    let (copy, cut, paste) = ui.input(|i| {
-                                        let ev = |e: fn(&egui::Event) -> bool| i.events.iter().any(e);
-                                        (
-                                            ev(|e| matches!(e, egui::Event::Copy)) || openecraft_panes::app::symbol_editor::command_key(i, egui::Key::C, false),
-                                            ev(|e| matches!(e, egui::Event::Cut)) || openecraft_panes::app::symbol_editor::command_key(i, egui::Key::X, false),
-                                            ev(|e| matches!(e, egui::Event::Paste(_))) || openecraft_panes::app::symbol_editor::command_key(i, egui::Key::V, false),
-                                        )
-                                    });
+                                    let pressed = ui.input(commands::pressed);
+                                    let (copy, cut, paste) = (pressed.contains(&Do::Copy), pressed.contains(&Do::Cut), pressed.contains(&Do::Paste));
+                                    if let Some(op) = se.body.and_then(|i| pressed.iter().find_map(|w| bodies::body_op(*w, i).filter(|_| *w != Do::Delete))) {
+                                        se.body_op = Some(op);
+                                    }
                                     if let Some(b) = se.body.and_then(|i| families::bodies_of(prj, k).get(i).cloned()).filter(|_| copy || cut) {
                                         ui.ctx().copy_text(bodies::clip_text(&b));
                                         ui.ctx().data_mut(|d| d.insert_temp(clip, b));

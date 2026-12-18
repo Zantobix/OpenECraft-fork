@@ -1147,24 +1147,9 @@ pub fn selection_corner(u: &UserSymbol, sel: &[Hit]) -> Option<P> {
     symlib::selection::clip_frame(&symlib::selection::copy(u, sel)).map(|r| r.min)
 }
 
-/// What the selection can do (keys and context menu).
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Do {
-    Copy,
-    Cut,
-    Paste,
-    Duplicate,
-    Delete,
-    SelectAll,
-    Front,
-    Back,
-    /// Lines, polylines and circles become curves with points and handles.
-    ToCurve,
-    /// A quarter turn to the left about the middle of the selection.
-    Turn,
-    /// Mirrored left to right about the middle of the selection.
-    Mirror,
-}
+/// What the selection can do: the commands of the table of the shell, the same for menus,
+/// keys and the list of the keys in 2D and 3D (B12).
+pub use openecraft_shell::symbol_commands::{self as commands, ElementCmd as Do};
 
 pub fn run(se: &mut SymbolEditor, u: &mut UserSymbol, what: Do) {
     use symlib::selection as s;
@@ -1194,8 +1179,8 @@ pub fn run(se: &mut SymbolEditor, u: &mut UserSymbol, what: Do) {
             let all = (0..u.prims.len()).map(Hit::Prim).chain((0..u.pins.len()).map(Hit::Pin)).collect();
             se.set_selection(all);
         }
-        Do::Front | Do::Back => {
-            let moved = s::restack(u, &sel, what == Do::Front);
+        Do::Up | Do::Down => {
+            let moved = s::restack(u, &sel, what == Do::Up);
             se.set_selection(moved);
         }
         Do::Turn | Do::Mirror => {
@@ -1228,43 +1213,23 @@ pub fn command_key(i: &egui::InputState, key: Key, shift: bool) -> bool {
     i.events.iter().any(|e| matches!(e, egui::Event::Key { key: k, pressed: true, modifiers, .. } if *k == key && modifiers.command && modifiers.shift == shift))
 }
 
-/// Ctrl + C, X, V, D, A on the canvas.
+/// The keys of the commands on the canvas, from the table of the commands (Del is asked by
+/// [`delete_hit`]'s caller, which knows Backspace of macOS).
 pub fn shortcuts(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol) {
     let todo: Vec<Do> = ui.input(|i| {
-        let mut v = Vec::new();
         // The system turns Ctrl + C, X, V into events (paste only with text on the
-        // clipboard: the editor keeps its own), or they come as keys.
+        // clipboard: the editor keeps its own); elements copied in this or another window
+        // come as text.
         for e in &i.events {
-            let what = match e {
-                egui::Event::Copy => Some(Do::Copy),
-                egui::Event::Cut => Some(Do::Cut),
-                egui::Event::Paste(text) => {
-                    // Elements copied in this or another window come as text.
-                    if let Some(c) = symlib::selection::Clip::from_text(text) {
-                        se.clip = c;
-                    }
-                    Some(Do::Paste)
+            if let egui::Event::Paste(text) = e {
+                if let Some(c) = symlib::selection::Clip::from_text(text) {
+                    se.clip = c;
                 }
-                _ => None,
-            };
-            if let Some(w) = what.filter(|w| !v.contains(w)) {
-                v.push(w);
             }
         }
-        for (key, w) in [(Key::C, Do::Copy), (Key::X, Do::Cut), (Key::V, Do::Paste)] {
-            if command_key(i, key, false) && !v.contains(&w) {
-                v.push(w);
-            }
-        }
-        if command_key(i, Key::D, false) {
-            v.push(Do::Duplicate);
-        }
-        if command_key(i, Key::A, false) {
-            v.push(Do::SelectAll);
-        }
-        v
+        commands::pressed(i)
     });
-    for what in todo {
+    for what in todo.into_iter().filter(|w| *w != Do::Delete) {
         if what != Do::Paste || !se.clip.is_empty() {
             run(se, u, what);
         }
@@ -1276,8 +1241,7 @@ pub fn shortcuts(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol) {
 }
 
 /// The keys of drawing programs: a letter picks a tool (see [`SymTool::key`]), the
-/// arrows move the selection a grid step (Shift: ten), Ctrl + ] / [ bring it to the
-/// front or send it to the back, Ctrl + Shift + A selects nothing.
+/// arrows move the selection a grid step (Shift: ten), Ctrl + Shift + A selects nothing.
 pub fn tool_keys(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol) {
     let (plain, shift, ctrl) = ui.input(|i| (i.modifiers.is_none(), i.modifiers.shift, i.modifiers.command));
     if plain && se.points.is_empty() && se.start.is_none() {
@@ -1310,12 +1274,6 @@ pub fn tool_keys(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol) {
             symlib::selection::shift(u, &sel, d);
         }
     }
-    if ui.input(|i| command_key(i, Key::CloseBracket, false) || command_key(i, Key::CloseBracket, true)) {
-        run(se, u, Do::Front);
-    }
-    if ui.input(|i| command_key(i, Key::OpenBracket, false) || command_key(i, Key::OpenBracket, true)) {
-        run(se, u, Do::Back);
-    }
     if ui.input(|i| command_key(i, Key::A, true)) {
         se.set_selection(Vec::new());
     }
@@ -1339,20 +1297,9 @@ pub fn hit_name(u: &UserSymbol, hit: Option<Hit>) -> Option<String> {
     }
 }
 
-/// The keys of the entries of the menu of the drawing area, shown at their right.
-fn menu_key(what: Do) -> Option<egui::KeyboardShortcut> {
-    use egui::{KeyboardShortcut as K, Modifiers as M};
-    Some(match what {
-        Do::Copy => K::new(M::COMMAND, Key::C),
-        Do::Cut => K::new(M::COMMAND, Key::X),
-        Do::Paste => K::new(M::COMMAND, Key::V),
-        Do::Duplicate => K::new(M::COMMAND, Key::D),
-        Do::Delete => K::new(M::NONE, Key::Delete),
-        Do::Front => K::new(M::COMMAND, Key::CloseBracket),
-        Do::Back => K::new(M::COMMAND, Key::OpenBracket),
-        Do::SelectAll => K::new(M::COMMAND, Key::A),
-        _ => return None,
-    })
+/// The key of a command as the menus show it at the right.
+pub fn key_text(ctx: &egui::Context, what: Do) -> String {
+    commands::def(what).key.map(|k| ctx.format_shortcut(&k).replace("CloseBracket", "]").replace("OpenBracket", "[")).unwrap_or_default()
 }
 
 /// The context menu of the canvas: what can be done with the selection (Mock e29: its name
@@ -1367,26 +1314,26 @@ pub fn context_menu(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol
     }
     // What is done with it first, as in the structure and in 3D (R47.10, R47.11).
     if any {
-        if let Some(what) = element_actions(ui) {
+        if let Some(what) = element_actions(ui, false) {
             run(se, u, what);
             ui.close();
         }
         ui.separator();
     }
-    let items = [
-        (Do::Copy, tr("Copy"), any),
-        (Do::Cut, tr("Cut"), any),
-        (Do::Paste, tr("Paste"), !se.clip.is_empty()),
-        (Do::ToCurve, tr("Convert to curve"), se.selection().iter().any(|h| matches!(h, Hit::Prim(i) if u.prims.get(*i).is_some_and(|prim| !matches!(prim, Prim::Curve { .. }) && symlib::selection::to_curve(prim, false).is_some())))),
-        (Do::SelectAll, tr("Select all"), true),
-    ];
-    for (what, label, on) in items {
+    let curve = se.selection().iter().any(|h| matches!(h, Hit::Prim(i) if u.prims.get(*i).is_some_and(|prim| !matches!(prim, Prim::Curve { .. }) && symlib::selection::to_curve(prim, false).is_some())));
+    for d in commands::COMMANDS.iter().filter(|d| !d.on_element) {
+        let what = d.cmd;
         // An empty place offers what needs nothing chosen only.
-        if !any && !matches!(what, Do::Paste | Do::SelectAll) {
+        if !any && d.needs == commands::Needs::Chosen {
             continue;
         }
-        let key = menu_key(what).map(|k| ui.ctx().format_shortcut(&k).replace("CloseBracket", "]").replace("OpenBracket", "[")).unwrap_or_default();
-        if ui.add_enabled(on, egui::Button::new(label).shortcut_text(key)).clicked() {
+        let on = match d.needs {
+            commands::Needs::Chosen => any && (what != Do::ToCurve || curve),
+            commands::Needs::Copied => !se.clip.is_empty(),
+            commands::Needs::Nothing => true,
+        };
+        let label = tr(d.title);
+        if ui.add_enabled(on, egui::Button::new(label).shortcut_text(key_text(ui.ctx(), what))).on_hover_text(tr(d.tip)).clicked() {
             run(se, u, what);
             if matches!(what, Do::Copy | Do::Cut) {
                 ui.ctx().copy_text(se.clip.to_text());
@@ -1453,7 +1400,7 @@ pub fn element_menu(ui: &mut egui::Ui, se: &mut SymbolEditor, name: &str) -> boo
     let mut asked = false;
     ui.label(RichText::new(name).strong());
     ui.separator();
-    if let Some(what) = element_actions(ui) {
+    if let Some(what) = element_actions(ui, false) {
         se.do_request = Some(what);
         asked = true;
         ui.close();
@@ -1474,20 +1421,18 @@ pub fn element_menu(ui: &mut egui::Ui, se: &mut SymbolEditor, name: &str) -> boo
 }
 
 /// What is done with an element, the same in the menus of the drawing area and of the
-/// structure in 2D, in the order and with the icons of the menu of a body in 3D (reviews
-/// R47.10, R47.11).
-pub fn element_actions(ui: &mut egui::Ui) -> Option<Do> {
+/// structure in 2D and of a body in 3D (reviews R47.10, R47.11, R53.16): the commands of the
+/// table on an element with their icons and keys; what the view `three_d` lacks greyed with
+/// the reason.
+pub fn element_actions(ui: &mut egui::Ui, three_d: bool) -> Option<Do> {
     let mut out = None;
-    for (icon, what, label) in [
-        (Icon::Copy, Do::Duplicate, tr("Duplicate")),
-        (Icon::Delete, Do::Delete, tr("Delete")),
-        (Icon::Rotate, Do::Turn, tr("Rotate")),
-        (Icon::Mirror, Do::Mirror, tr("Mirror")),
-        (Icon::ChevronUp, Do::Front, tr("Bring to front")),
-        (Icon::ChevronDown, Do::Back, tr("Send to back")),
-    ] {
-        if icons::text_button(ui, icon, label).clicked() {
-            out = Some(what);
+    for d in commands::COMMANDS.iter().filter(|d| d.on_element) {
+        let missing = d.missing(three_d);
+        let key = key_text(ui.ctx(), d.cmd);
+        let button = ui.add_enabled_ui(missing.is_none(), |ui| icons::text_button_key(ui, d.icon, tr(d.title), &key)).inner;
+        let button = match missing { Some(why) => button.on_disabled_hover_text(tr(why)), None => button.on_hover_text(tr(d.tip)) };
+        if button.clicked() {
+            out = Some(d.cmd);
         }
     }
     out

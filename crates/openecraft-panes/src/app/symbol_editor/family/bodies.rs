@@ -669,6 +669,21 @@ pub fn tag_chip(ui: &mut egui::Ui, text: &str, tag: Tag) -> egui::Response {
 /// The menu of body `i` in the structure and on the model (review R44.8): what the ribbon
 /// does with it, and Into group › with the groups of the family `groups` (key, name) and a
 /// new one (review R46.10); gives what was chosen.
+/// What a command of the table of the shell does with body `i` (`None`: not for a body, or
+/// done elsewhere: the clipboard).
+pub fn body_op(what: crate::app::symbol_editor::Do, i: usize) -> Option<BodyOp> {
+    use crate::app::symbol_editor::Do;
+    Some(match what {
+        Do::Duplicate => BodyOp::Duplicate(i),
+        Do::Delete => BodyOp::Remove(i),
+        Do::Turn => BodyOp::Turn(i),
+        Do::Mirror => BodyOp::Mirror(i),
+        Do::Up => BodyOp::Move(i, true),
+        Do::Down => BodyOp::Move(i, false),
+        _ => return None,
+    })
+}
+
 pub fn body_menu(ui: &mut egui::Ui, (i, b): (usize, &Body), groups: &[(String, String)], values: &[(String, String)], expert: bool) -> Option<BodyOp> {
     let group = b.group.as_str();
     let mut out = None;
@@ -676,18 +691,10 @@ pub fn body_menu(ui: &mut egui::Ui, (i, b): (usize, &Body), groups: &[(String, S
     // it is changed or hidden with, how it repeats and joins, its group.
     ui.label(RichText::new(families::translated(&b.name)).strong());
     ui.separator();
-    for (icon, text, op) in [
-        (Icon::Copy, tr("Duplicate"), BodyOp::Duplicate(i)),
-        (Icon::Delete, tr("Delete"), BodyOp::Remove(i)),
-        (Icon::Rotate, tr("Rotate"), BodyOp::Turn(i)),
-        (Icon::Mirror, tr("Mirror"), BodyOp::Mirror(i)),
-        (Icon::ChevronUp, tr("Move up"), BodyOp::Move(i, true)),
-        (Icon::ChevronDown, tr("Move down"), BodyOp::Move(i, false)),
-    ] {
-        if icons::text_button(ui, icon, text).clicked() {
-            out = Some(op);
-            ui.close();
-        }
+    // The commands on an element of the table of the shell, as in 2D (R53.16).
+    if let Some(what) = crate::app::symbol_editor::element_actions(ui, true) {
+        out = body_op(what, i);
+        ui.close();
     }
     if !values.is_empty() {
         ui.separator();

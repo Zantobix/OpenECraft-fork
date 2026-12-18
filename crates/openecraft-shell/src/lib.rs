@@ -17,5 +17,6 @@ pub mod pane_windows;
 pub mod projects;
 pub mod ribbon;
 pub mod shortcuts;
+pub mod symbol_commands;
 pub use openecraft_ui::style;
 pub mod workspaces;
