@@ -154,6 +154,10 @@ impl Element<'_> {
     /// the zero point): what the context sets, else the value with the values shown.
     pub fn shown(&self, field: &str) -> String {
         let v = values::in_context(self.prj, self.key, &self.target, field, &self.ctx).or_else(|| values::get(self.prj, self.key, &self.target, field, self.values)).unwrap_or_default();
+        if field == values::NAME {
+            // A built-in name in the language shown, as in the list.
+            return openecraft_core::families::translated(&v);
+        }
         if !self.shown_from_zero(field) {
             return v;
         }

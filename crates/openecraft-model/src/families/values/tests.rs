@@ -164,3 +164,19 @@ fn a_value_is_set_and_read_in_the_layer_of_a_value() {
     let view = fr::view(&prj, "t", &super::super::bodies_of(&prj, "t")[0]);
     assert_eq!(view.change_by(&keys[1]).and_then(|c| c.color), Some([255, 0, 0]));
 }
+
+#[test]
+fn how_many_times_is_the_formula_of_the_way_a_body_follows_the_number_and_a_cut_cuts_all() {
+    // Block 2 of P5: one row "How many times" for each way (as a rule on it sets it); cutting
+    // away cuts all bodies before it until told otherwise.
+    let (mut prj, _) = family();
+    let t = Target::Body(0);
+    set(&mut prj, "t", &t, r::MODE, "grows", &Context::Always).unwrap();
+    assert_eq!(base(&prj, "t", &t, r::REPEAT).as_deref(), Some("count-1"));
+    set(&mut prj, "t", &t, r::REPEAT, "count-2", &Context::Always).unwrap();
+    let b = super::super::bodies_of(&prj, "t")[0].clone();
+    assert_eq!((b.grow.as_str(), b.repeat.as_str(), b.mode()), ("count-2", "", "grows"));
+    assert!(b.cuts.is_none());
+    set(&mut prj, "t", &t, r::JOIN, "difference", &Context::Always).unwrap();
+    assert_eq!(super::super::bodies_of(&prj, "t")[0].cuts, Some(openecraft_parts::bodies::Cuts::All));
+}

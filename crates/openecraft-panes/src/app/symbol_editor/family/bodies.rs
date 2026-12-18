@@ -1799,6 +1799,24 @@ pub fn either(when: &mut Vec<String>, x: usize, y: usize) {
     when.remove(y);
 }
 
+/// A small weak note under a row of the field set, from the column of the fields on.
+fn weak_note(ui: &mut egui::Ui, text: &str) {
+    ui.horizontal(|ui| {
+        ui.add_space(openecraft_ui::fields::LABEL_WIDTH + ui.spacing().item_spacing.x);
+        ui.add(egui::Label::new(RichText::new(text).weak().small()).wrap());
+    });
+}
+
+/// The problems of a field under its row of the field set.
+fn problems_note(ui: &mut egui::Ui, problems: &[openecraft_parts::bodies::Problem]) {
+    for m in problems_text(problems) {
+        ui.horizontal(|ui| {
+            ui.add_space(openecraft_ui::fields::LABEL_WIDTH + ui.spacing().item_spacing.x);
+            ui.add(egui::Label::new(RichText::new(m).color(ui.visuals().error_fg_color)).wrap());
+        });
+    }
+}
+
 fn show_problems(ui: &mut egui::Ui, problems: &[openecraft_parts::bodies::Problem]) {
     for m in problems_text(problems) {
         ui.label("");
@@ -1895,27 +1913,21 @@ fn number_field(ui: &mut egui::Ui, prj: &Project, key: &str, text: &mut String, 
 /// What a cut cuts, as Advanced names it (review R52.6).
 pub const CUTS: [(Cuts, &str); 4] = [(Cuts::All, tr_const!("all bodies")), (Cuts::Group, tr_const!("only bodies of the same group")), (Cuts::Chosen, tr_const!("only chosen bodies")), (Cuts::Condition, tr_const!("only this layer"))];
 
-/// "Cuts" of body `b` of family `key` (review R52.6): which bodies, with the list of the
-/// bodies to tick for "only chosen bodies"; whether it changed. Expert names the bodies
-/// of the same layer "bodies with the same condition".
-pub fn cut_settings(ui: &mut egui::Ui, prj: &Project, key: &str, b: &mut Body, level: crate::app::symbol_editor::Level) -> bool {
+/// "Cuts" of body `b` of family `key` (review R52.6): which bodies (the list of the bodies to
+/// tick for "only chosen bodies" is `chosen_cuts`, below the row); whether it changed. Expert
+/// names the bodies of the same layer "bodies with the same condition".
+pub fn cut_settings(ui: &mut egui::Ui, key: &str, b: &mut Body, level: crate::app::symbol_editor::Level) -> bool {
     let mut changed = false;
     let name = |c: Cuts| if c == Cuts::Condition && level == crate::app::symbol_editor::Level::Expert { tr("bodies with the same condition") } else { CUTS.iter().find(|(x, _)| *x == c).map_or("", |(_, t)| tr(t)) };
     // A file written before: the bodies before it in the list.
     let shown = b.cuts.map_or_else(|| tr("the bodies before it in the list").to_string(), |c| name(c).to_string());
-    ui.vertical(|ui| {
-        egui::ComboBox::from_id_salt(("symed_cuts", key)).selected_text(shown).show_ui(ui, |ui| {
-            for (c, _) in CUTS {
-                if ui.selectable_label(b.cuts == Some(c), name(c)).clicked() {
-                    b.cuts = Some(c);
-                    changed = true;
-                }
-            }
-        });
-        if b.cuts == Some(Cuts::Chosen) {
-            changed |= chosen_cuts(ui, prj, key, b);
-        }
-    });
+    // A row of the field set (the list of the bodies to tick below it, `chosen_cuts`).
+    let list: Vec<(Option<Cuts>, String)> = std::iter::once((None, shown.clone())).filter(|_| b.cuts.is_none()).chain(CUTS.iter().map(|(c, _)| (Some(*c), name(*c).to_string()))).collect();
+    let mut now = b.cuts;
+    if openecraft_ui::fields::choice(ui, ("symed_cuts", key), &mut now, &list) && now.is_some() {
+        b.cuts = now;
+        changed = true;
+    }
     changed
 }
 
@@ -1950,51 +1962,34 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
     let known: Vec<&str> = names.iter().map(String::as_str).collect();
     let zero = families::zero_of(prj, key);
     let (_, max) = families::pieces(prj, key);
-    egui::Grid::new("symed_body_settings").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
-        ui.label(tr("Name"));
-        // A built-in name in the language shown, as in the list (open point of R34).
-        let mut name = families::translated(&b.name);
-        if ui.add(egui::TextEdit::singleline(&mut name).desired_width(150.0)).changed() {
-            b.name = name;
-            changed = true;
+    // B10: every property the description has, read and written the one way
+    // (`families::values`, the base value: for every value of the parameters); the levels and
+    // the kind of the body say which (`schema`: the join from Advanced, the colour of a body
+    // that adds). Name (a built-in one in the language shown), join (cutting away cuts all
+    // bodies before it until told otherwise), colour, measures and place.
+    let schema = openecraft_core::families::schema::Schema::builtin();
+    let bridge = (schema.level(level.key()), schema.view("model"));
+    let e = super::props_ui::Element { prj, key, target: openecraft_core::families::rules::body_target(i), kind: openecraft_core::families::schema::ElementKind::Body, values, zero, ctx: openecraft_core::families::values::Context::Always };
+    if let (Some(slevel), Some(view)) = bridge {
+        use openecraft_core::families::values::NAME;
+        super::props_ui::element_rows(ui, &e, (&schema, slevel, view), &[NAME], edits);
+        openecraft_ui::fields::row(ui, tr("Form"), "", |ui| ui.label(kind_text(&Body { repeat: String::new(), grow: String::new(), shift: String::new(), join: Join::Union, ..b.clone() })));
+        super::props_ui::element_rows(ui, &e, (&schema, slevel, view), &[openecraft_parts::rules::JOIN], edits);
+    }
+    // Review R52.6: what a cut cuts, in any order; a body that is never cut.
+    if !basic && b.join == Join::Difference {
+        changed |= openecraft_ui::fields::row(ui, tr("Cuts"), tr("The bodies this body cuts away from, wherever they are in the list"), |ui| cut_settings(ui, key, b, level));
+        if b.cuts == Some(Cuts::Chosen) {
+            ui.indent("symed_chosen_cuts", |ui| changed |= chosen_cuts(ui, prj, key, b));
         }
-        ui.end_row();
-        ui.label(tr("Form"));
-        ui.label(kind_text(&Body { repeat: String::new(), grow: String::new(), shift: String::new(), join: Join::Union, ..b.clone() }));
-        ui.end_row();
-        ui.label(tr("Join")).on_hover_text(tr("How the body is joined to the bodies before it in the list"));
-        // Review R52.3: a list to choose from, as in Expert.
-        let joins = [(Join::Union, tr("Add")), (Join::Difference, tr("Cut away")), (Join::Intersection, tr("Keep the common part"))];
-        let now = joins.iter().find(|(j, _)| *j == b.join).map_or("", |(_, n)| *n);
-        egui::ComboBox::from_id_salt(("symed_join", key)).width(150.0).selected_text(now).show_ui(ui, |ui| {
-            for (j, name) in joins {
-                if ui.selectable_value(&mut b.join, j, name).changed() {
-                    changed = true;
-                    if j == Join::Difference && b.cuts.is_none() {
-                        b.cuts = Some(Cuts::All);
-                    }
-                }
-            }
-        });
-        ui.end_row();
-        // Review R52.6: what a cut cuts, in any order; a body that is never cut.
-        if b.join == Join::Difference {
-            ui.label(tr("Cuts")).on_hover_text(tr("The bodies this body cuts away from, wherever they are in the list"));
-            changed |= cut_settings(ui, prj, key, b, level);
-            ui.end_row();
-        } else if b.join == Join::Union {
-            ui.label("");
-            changed |= ui.checkbox(&mut b.uncut, tr("not cut away")).on_hover_text(tr("No body cuts this body, e.g. the insert in an opening")).changed();
-            ui.end_row();
-        }
-    });
+    } else if !basic && b.join == Join::Union {
+        changed |= openecraft_ui::fields::row(ui, "", "", |ui| ui.checkbox(&mut b.uncut, tr("not cut away")).on_hover_text(tr("No body cuts this body, e.g. the insert in an opening")).changed());
+    }
     // B10: colour, measures and place from the description of the families, read and written
     // the one way (`families::values`, the base value: for every value of the parameters).
-    let schema = openecraft_core::families::schema::Schema::builtin();
-    if let (Some(slevel), Some(view)) = (schema.level(level.key()), schema.view("model")) {
+    if let (Some(slevel), Some(view)) = bridge {
         use openecraft_core::families::values::{DEPTH, LENGTH, RADIUS};
         use openecraft_parts::rules as r;
-        let e = super::props_ui::Element { prj, key, target: openecraft_core::families::rules::body_target(i), kind: openecraft_core::families::schema::ElementKind::Body, values, zero, ctx: openecraft_core::families::values::Context::Always };
         super::props_ui::element_rows(ui, &e, (&schema, slevel, view), &[r::COLOR, r::SIZE, RADIUS, LENGTH, r::AXIS, DEPTH, r::AT], edits);
     }
     // What the layers change of colour, place and size, with the menu of the changes in Expert
@@ -2021,72 +2016,52 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
             });
         }
     }
-    egui::Grid::new("symed_body_settings_more").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
-        ui.label(tr("Moved out by")).on_hover_text(tr("A number of the values the body is moved out of the wall by, e.g. 28*surface: in front of the housing of a surface-mounted device"));
-        changed |= number_field(ui, prj, key, &mut b.raise, &known);
+    // The rows of the field set (B9), the same column of labels as the rows of the description.
+    use openecraft_ui::fields::row;
+    {
+        changed |= row(ui, tr("Moved out by"), tr("A number of the values the body is moved out of the wall by, e.g. 28*surface: in front of the housing of a surface-mounted device"), |ui| number_field(ui, prj, key, &mut b.raise, &known));
         // Where it lies with the values shown: the place and what moves it out.
         let raise = openecraft_parts::bodies::number(&b.raise, values);
         let now: [f32; 3] = std::array::from_fn(|k| b.at[k] - zero[k] + if k == 2 { raise } else { 0.0 });
-        ui.label("");
-        ui.add(egui::Label::new(RichText::new(tr_fmt!("Lies now at {} / {} / {} mm from the zero point", fmt_mm(now[0]), fmt_mm(now[1]), fmt_mm(now[2]))).weak().small()).wrap());
-        ui.end_row();
+        weak_note(ui, &tr_fmt!("Lies now at {} / {} / {} mm from the zero point", fmt_mm(now[0]), fmt_mm(now[1]), fmt_mm(now[2])));
         // Repeat: one choice (concept v2 0.4: only here, no more in the ribbon); its fields
         // only where they matter.
         let how = repeat_of(b);
         if !basic {
-        ui.label(tr("Repeat")).on_hover_text(tr("How the body follows the number of pieces of the family (set at the top of the pane Parameters)"));
-        // Rows of two buttons (Mock 45, review R44.18): a wrapped row overlaps the next
-        // line of the grid.
-        ui.vertical(|ui| {
             let items = [
-                (Repeat::Once, tr("Once"), tr("The body is there once")),
-                (Repeat::PerCount, tr("Per piece"), tr("Once per piece, each moved by the step")),
-                (Repeat::Grows, tr("Grows with"), tr("Once, longer by a step for each further piece: a frame around all pieces")),
-                (Repeat::After, tr("After the pieces"), tr("Once, moved on by a step for each piece: beside the pieces")),
+                (Repeat::Once, tr("Once").to_string()),
+                (Repeat::PerCount, tr("Per piece").to_string()),
+                (Repeat::Grows, tr("Grows with").to_string()),
+                (Repeat::After, tr("After the pieces").to_string()),
             ];
             // Review R52.3: a list to choose from, as in Expert.
-            let now = items.iter().find(|(r, ..)| *r == how).map_or("", |(_, n, _)| *n);
-            egui::ComboBox::from_id_salt(("symed_repeat", key)).width(150.0).selected_text(now).show_ui(ui, |ui| {
-                for (r, name, tip) in &items {
-                    if ui.selectable_label(how == *r, *name).on_hover_text(*tip).clicked() && how != *r {
-                        // With the other bodies, so that it is put side by side as they are.
-                        let mut list = vec![b.clone()];
-                        list.extend(layered(prj, key).into_iter().filter(|x| x.id != b.id || b.id.is_empty() && x.name != b.name));
-                        apply(&mut list, &BodyOp::Repeat(0, *r), Some(0));
-                        *b = list.remove(0);
-                        changed = true;
-                    }
-                }
-            });
+            let mut chosen = how;
+            let picked = row(ui, tr("Repeat"), tr("How the body follows the number of pieces of the family (set at the top of the pane Parameters)"), |ui| openecraft_ui::fields::choice(ui, ("symed_repeat", key), &mut chosen, &items));
+            if picked && chosen != how {
+                // With the other bodies, so that it is put side by side as they are.
+                let mut list = vec![b.clone()];
+                list.extend(layered(prj, key).into_iter().filter(|x| x.id != b.id || b.id.is_empty() && x.name != b.name));
+                apply(&mut list, &BodyOp::Repeat(0, chosen), Some(0));
+                *b = list.remove(0);
+                changed = true;
+            }
             if max <= 1 {
-                ui.add(egui::Label::new(RichText::new(tr("The family has one piece only: set a number of pieces from–to in the pane Parameters to repeat bodies.")).weak().small()).wrap());
+                weak_note(ui, tr("The family has one piece only: set a number of pieces from–to in the pane Parameters to repeat bodies."));
             }
-        });
-        ui.end_row();
-        if how != Repeat::Once {
-            match how {
-                Repeat::PerCount => {
-                    ui.label(tr("How many times")).on_hover_text(tr("How many times, e.g. count: once per outlet, each moved by the step"));
-                    changed |= number_field(ui, prj, key, &mut b.repeat, &known);
+            if how != Repeat::Once {
+                // B10: the formula of the way it follows the number, of the description (one
+                // row "How many times" for each way, as a rule on it sets it).
+                if let (Some(slevel), Some(view)) = bridge {
+                    super::props_ui::element_rows(ui, &e, (&schema, slevel, view), &[openecraft_parts::rules::REPEAT], edits);
                 }
-                Repeat::Grows => {
-                    ui.label(tr("Grows by")).on_hover_text(tr("How many steps the body is longer, e.g. count-1: a frame around all outlets"));
-                    changed |= number_field(ui, prj, key, &mut b.grow, &known);
+                changed |= row(ui, tr("Step (mm)"), tr("The offset of each further piece along x, y, z: a number, or the width, height or depth of the body (menu of each)"), |ui| ui.horizontal(|ui| step_fields(ui, b)).inner);
+                for k in 0..3 {
+                    problems_note(ui, &openecraft_parts::bodies::check_number(&b.steps[k], &known));
                 }
-                _ => {
-                    // Review R39.18: no field of a body the editor does not show.
-                    ui.label(tr("Moved by steps")).on_hover_text(tr("How many steps the body is moved along, e.g. count: beside the outlets (a surge protection module)"));
-                    changed |= number_field(ui, prj, key, &mut b.shift, &known);
-                }
-            }
-            ui.label(tr("Step (mm)")).on_hover_text(tr("The offset of each further piece along x, y, z: a number, or the width, height or depth of the body (menu of each)"));
-            ui.horizontal(|ui| changed |= step_fields(ui, b));
-            ui.end_row();
-            for k in 0..3 {
-                show_problems(ui, &openecraft_parts::bodies::check_number(&b.steps[k], &known));
             }
         }
-        }
+    }
+    egui::Grid::new("symed_body_settings_more").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
         // Conditions: a field of their own in Expert; in Advanced the layer says when.
         if expert {
             ui.label(tr("Visible when")).on_hover_text(tr("When the body is there: all terms hold (space: and); a|b: either; !a: not; count>1, count=2, count<4: the number. + lists the values with their parameter."));

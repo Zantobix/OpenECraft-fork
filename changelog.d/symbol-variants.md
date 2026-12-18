@@ -314,3 +314,8 @@
   a value as rules. A value a device does not have reads as no in a rule as it did in the
   older form, a rule with a condition wins over the rule without one wherever both hold,
   and `family_problems` reads a colour or a text as what it is instead of an expression.
+- Device families: the body window draws name, join, how many times and the other rows of
+  the description with one column of labels at every level; the join is offered from
+  Advanced, "how many times" sets the formula of the way the body follows the number of
+  pieces (also when it grows or comes after the pieces), and a body set to cut away cuts
+  all bodies before it until told otherwise, also when set by a command.

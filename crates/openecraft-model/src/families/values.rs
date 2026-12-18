@@ -140,7 +140,8 @@ pub fn base(prj: &Project, key: &str, t: &Target, field: &str) -> Option<String>
                 r::AT => three(b.at),
                 r::SIZE => three(b.size()),
                 r::RAISE => b.raise.clone(),
-                r::REPEAT => b.repeat.clone(),
+                // The formula of the way it follows the number (as a rule on it sets it).
+                r::REPEAT => b.repeat_spec().1.to_string(),
                 r::STEP => three(b.step),
                 r::JOIN => match b.join {
                     Join::Union => "union",
@@ -267,7 +268,12 @@ fn put_base(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str) 
                     true
                 }
                 r::REPEAT => {
-                    b.repeat = value.trim().to_string();
+                    let v = value.trim().to_string();
+                    match b.mode() {
+                        "grows" => b.grow = v,
+                        "after" => b.shift = v,
+                        _ => b.repeat = v,
+                    }
                     true
                 }
                 r::JOIN => {
@@ -276,6 +282,10 @@ fn put_base(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str) 
                         "intersection" => Join::Intersection,
                         _ => Join::Union,
                     };
+                    // A body that cuts away cuts all bodies before it until told otherwise.
+                    if b.join == Join::Difference && b.cuts.is_none() {
+                        b.cuts = Some(openecraft_parts::bodies::Cuts::All);
+                    }
                     true
                 }
                 r::MODE => {

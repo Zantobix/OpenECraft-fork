@@ -948,3 +948,20 @@ fn a_cut_set_to_cut_reaches_the_flush_box_of_a_layer_after_it_on_canvas_and_in_t
     };
     assert_eq!((with(true) > 0, with(false)), (true, 0));
 }
+
+#[test]
+fn the_body_window_shows_the_rows_of_the_description_by_level() {
+    // Block 2 of P5 (points a–c): the name of a built-in body in the language shown, the join
+    // only from Advanced (`schema::offers`, decision of 18.12.2026), the rows of the field set.
+    use crate::app::symbol_editor::Level;
+    let prj = Project::default();
+    let k = "socket.schuko";
+    let i = layered(&prj, k).iter().position(|b| b.name == "Frame").expect("the frame");
+    let texts = |level: Level| texts_of(|ui| body_settings(ui, &prj, (k, &Row::Base), i, ("1", &[]), level, &mut Vec::new()));
+    let basic = texts(Level::Basic);
+    assert!(basic.iter().any(|t| t == "Name") && !basic.iter().any(|t| t == "Join"), "{basic:?}");
+    let advanced = texts(Level::Advanced);
+    assert!(advanced.iter().any(|t| t == "Join") && advanced.iter().any(|t| t == "Repeat"), "{advanced:?}");
+    let german = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || texts(Level::Advanced));
+    assert!(german.iter().any(|t| t == "Rahmen"), "{german:?}");
+}
