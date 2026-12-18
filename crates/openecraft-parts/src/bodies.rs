@@ -1075,6 +1075,29 @@ pub fn pick_with(bodies: &[Body], values: &Values, from: [f32; 3], dir: [f32; 3]
 }
 
 /// `bodies` with body `i` drawn in colour `color` (the one chosen in the editor, R33.8).
+/// The box body `b` fills (its numbers as written, once, without the values of a device).
+pub fn bounds_of(b: &Body) -> ([f32; 3], [f32; 3]) {
+    let one = Body { repeat: String::new(), grow: String::new(), shift: String::new(), when: Vec::new(), rules: Vec::new(), join: Join::Union, ..b.clone() };
+    mesh(&[one], &Values::new()).bounds()
+}
+
+/// Where a new body `new` lies on the face of `under` that faces a viewer looking along
+/// `looking` (review R54.3, B8.6): on the face whose outer side points most against the view,
+/// in its middle; the place of `new` (`Body::at`) that does it.
+pub fn on_facing_face(new: &Body, under: &Body, looking: [f32; 3]) -> [f32; 3] {
+    let (lo, hi) = bounds_of(under);
+    let (nlo, nhi) = bounds_of(&Body { at: [0.0; 3], ..new.clone() });
+    let k = (0..3).max_by(|a, b| looking[*a].abs().total_cmp(&looking[*b].abs())).unwrap_or(1);
+    std::array::from_fn(|i| {
+        if i == k {
+            // Looking towards + the face seen is the low one, the new body before it.
+            if looking[k] > 0.0 { lo[k] - nhi[k] } else { hi[k] - nlo[k] }
+        } else {
+            (lo[i] + hi[i]) / 2.0 - (nlo[i] + nhi[i]) / 2.0
+        }
+    })
+}
+
 pub fn highlighted(bodies: &[Body], i: usize, color: [u8; 3]) -> Vec<Body> {
     let mut out = bodies.to_vec();
     if let Some(b) = out.get_mut(i) {

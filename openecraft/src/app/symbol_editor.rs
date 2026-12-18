@@ -328,7 +328,7 @@ impl App {
                 if tab == 2 {
                     ribbon_group(ui, tr("Bodies"), |ui| {
                         for (icon, title, kind) in [(Icon::Cube, tr("Box"), bodies::NewBody::Box), (Icon::Cylinder, tr("Cylinder"), bodies::NewBody::Cylinder), (Icon::Polygon, tr("Extrusion"), bodies::NewBody::Extrusion), (Icon::Pyramid, tr("Pyramid"), bodies::NewBody::Pyramid)] {
-                            if super::ribbon_ui::large_widget(ui, icon, title, false, true, false).on_hover_text(tr("A new body after the one chosen, of the layer edited")).clicked() {
+                            if super::ribbon_ui::large_widget(ui, icon, title, false, true, false).on_hover_text(tr("A new body after the one chosen, of the layer edited, on the face of it the view looks at")).clicked() {
                                 se.body_op = Some(bodies::BodyOp::Add(kind));
                             }
                         }
@@ -1124,6 +1124,9 @@ impl App {
                                 // Review R50.20: the message after Del at the bottom of the drawing area.
                                 ui.data_mut(|d| d.insert_temp(egui::Id::unique(family::CANVAS_RECT), egui::Rect::from_min_size(corner, size)));
                                 let view = openecraft_canvas::panel_ui::mesh_view::mesh_view_editing(ui, drawn, size, &overlay);
+                                if let Some(dir) = view.looking {
+                                    ui.data_mut(|d| d.insert_temp(egui::Id::unique(bodies::LOOKING), dir));
+                                }
                                 if moded {
                                     mode_frame(ui, egui::Rect::from_min_size(corner, size));
                                 }

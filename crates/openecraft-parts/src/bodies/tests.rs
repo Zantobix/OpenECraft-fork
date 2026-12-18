@@ -534,3 +534,16 @@ fn a_body_set_to_follow_the_number_gets_the_step_its_copies_need() {
     set_mode_of(&mut kept, 0, "once");
     assert!(!kept[0].stepped());
 }
+
+#[test]
+fn a_new_body_sits_on_the_face_of_the_body_under_it_that_faces_the_viewer() {
+    // R54.3, B8.6: the face depends on the direction of the view.
+    let under = Body { at: [0.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [20.0, 20.0, 10.0] }) };
+    let new = Body::new(Shape::Box { size: [4.0, 4.0, 2.0] });
+    // From the front (looking along -z out of the wall): on the front face z = 10.
+    assert_eq!(on_facing_face(&new, &under, [0.0, 0.0, -1.0]), [8.0, 8.0, 10.0]);
+    // From the right (looking along -x): on the right face x = 20.
+    assert_eq!(on_facing_face(&new, &under, [-1.0, 0.2, -0.3]), [20.0, 8.0, 4.0]);
+    // From below (looking along +y): under the low face y = 0.
+    assert_eq!(on_facing_face(&new, &under, [0.0, 1.0, 0.1]), [8.0, -4.0, 4.0]);
+}

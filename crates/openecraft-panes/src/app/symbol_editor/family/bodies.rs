@@ -97,6 +97,9 @@ pub fn pasted(b: &Body, when: &[String]) -> Body {
     Body { when: when.to_vec(), repeat: String::new(), grow: String::new(), shift: String::new(), steps: Default::default(), step: [0.0; 3], changes: Vec::new(), id: String::new(), ..b.clone() }
 }
 
+/// The direction the 3D view looks in, kept by the editor for a new body (R54.3).
+pub const LOOKING: &str = "symed_looking";
+
 /// The row a menu asked to edit next (Change with a value), for the editor.
 pub const ROW_REQUEST: &str = "symed_row_request";
 
@@ -1131,7 +1134,14 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
             }
             changed = true;
         } else {
+            let under = chosen;
             chosen = apply(&mut bodies, &op, chosen);
+            // R54.3, B8.6: a new body on the face of the chosen one the view looks at.
+            if let (BodyOp::AddWhen(..), Some(u), Some(n), Some(dir)) = (&op, under, chosen, ui.data(|d| d.get_temp::<[f32; 3]>(egui::Id::unique(LOOKING)))) {
+                if let Some(under) = bodies.get(u).cloned() {
+                    bodies[n].at = openecraft_parts::bodies::on_facing_face(&bodies[n], &under, dir);
+                }
+            }
             changed = true;
         }
     }

@@ -405,6 +405,8 @@ pub struct MeshView {
     /// and the response of the view, to open the menu at.
     pub secondary: Option<([f32; 3], [f32; 3])>,
     pub response: Option<egui::Response>,
+    /// The direction the view looks in (review R54.3: a new body on the face seen).
+    pub looking: Option<[f32; 3]>,
 }
 
 /// Where the ray from `eye` along `dir` enters the box `(lo, hi)`, as a distance along it.
@@ -917,7 +919,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         });
         ui.ctx().request_repaint();
     }
-    MeshView { drawn: true, clicked, snapped, moved, point, point_dragged, body_dragged, mm_per_pixel, secondary, response: Some(resp) }
+    MeshView { drawn: true, clicked, snapped, moved, point, point_dragged, body_dragged, mm_per_pixel, secondary, response: Some(resp), looking: Some(cam.fwd) }
 }
 
 /// How far the camera is from the middle of a model within `bounds` (mm).
