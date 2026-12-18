@@ -150,7 +150,7 @@ pub fn locked_rules(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target) {
     }
     ui.add_space(4.0);
     ui.label(RichText::new(tr("Rules (read only here)")).strong());
-    let vars = super::expert::variables(prj, key);
+    let vars = super::expert::condition_vars(prj, key);
     // Review R51.19: each rule on a coloured card in the size of the properties, the
     // condition with its labels, the value as in Expert (a colour as its swatch).
     let settings = super::expert::settings_of(t, true);

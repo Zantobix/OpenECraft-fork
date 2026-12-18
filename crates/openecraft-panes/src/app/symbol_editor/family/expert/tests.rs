@@ -369,3 +369,22 @@ fn a_plain_number_of_expert_is_the_number_field_of_the_description() {
         assert!(texts.iter().any(|(s, _)| s == "1"), "terminals not set yet show the least they may be: {texts:?}");
     });
 }
+
+#[test]
+fn a_key_compared_with_zero_is_read_as_the_name_of_its_value() {
+    // B23, seen in Expert (part 12): a rule taken over from the base socket showed
+    // `ip55 != 0`; it is the value IP55 chosen, said by its name in the language shown.
+    let (prj, k) = socket();
+    let vars = condition_vars(&prj, &k);
+    let ip55 = vars.iter().find_map(|v| v.keys.iter().position(|x| x == "ip55").map(|i| v.values[i].clone())).or_else(|| vars.iter().find(|v| v.key == "ip55").map(|v| v.shown.clone()));
+    let Some(_) = ip55 else { panic!("ip55 is a value of the socket or of a family on it: {:?}", vars.iter().map(|v| &v.key).collect::<Vec<_>>()) };
+    for lang in [openecraft_i18n::Lang::En, openecraft_i18n::Lang::De] {
+        openecraft_i18n::with_lang(lang, || {
+            for w in ["ip55 != 0", "ip55 == 0", "ip55"] {
+                let t = condition_words(&vars, w);
+                assert!(!t.contains("ip55") && !t.contains(" 0"), "{lang:?} {w}: {t}");
+            }
+            assert_ne!(condition_words(&vars, "ip55 != 0"), condition_words(&vars, "ip55 == 0"));
+        });
+    }
+}

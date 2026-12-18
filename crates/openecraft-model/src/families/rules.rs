@@ -116,6 +116,34 @@ pub fn names(prj: &Project, key: &str) -> std::collections::BTreeMap<String, Str
     out
 }
 
+/// The keys the rules of family `key` read that are no parameter or value of it (a key of a
+/// family building on it, such as `ip55` of the base socket, written `ip55 != 0`), each with
+/// the name of the value or yes / no parameter of the family that has it (B23: a condition
+/// is shown by names, never by keys); a key no family has keeps its key as name.
+pub fn foreign_names(prj: &Project, key: &str) -> std::collections::BTreeMap<String, String> {
+    let own: std::collections::BTreeSet<String> = params::of_family(prj, key).list.iter().flat_map(|p| std::iter::once(p.key.clone()).chain(std::iter::once(p.name.clone())).chain(p.values.iter().flat_map(|v| [v.key.clone(), v.name.clone()]))).map(|n| n.to_lowercase()).collect();
+    let mut read = std::collections::BTreeSet::new();
+    for (t, _) in targets(prj, key) {
+        for r in of(prj, key, &t) {
+            if let Ok(e) = openecraft_parts::expr::parse(&r.when) {
+                read.extend(e.names());
+            }
+        }
+    }
+    let mut out = std::collections::BTreeMap::new();
+    for n in read.into_iter().filter(|n| !own.contains(&n.to_lowercase()) && !openecraft_parts::expr::COUNT_WORDS.contains(&n.to_lowercase().as_str()) && n != super::COUNT_PARAMETER) {
+        let named = super::all(prj).into_iter().flat_map(|f| params::of_family(prj, &f.key).list).find_map(|p| match &p.kind {
+            params::Kind::YesNo if p.key == n => Some(p.name.clone()),
+            _ => p.values.iter().find(|v| v.key == n).map(|v| v.name.clone()),
+        });
+        // Only a key some family has: an unknown name is no condition on a value.
+        if let Some(name) = named {
+            out.insert(n, name);
+        }
+    }
+    out
+}
+
 /// The rules on target `t` of family `key`.
 pub fn of(prj: &Project, key: &str, t: &Target) -> Vec<Rule> {
     match t {

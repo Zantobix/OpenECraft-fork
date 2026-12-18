@@ -455,3 +455,12 @@ fn advanced_lists_as_rules_only_those_its_layers_cannot_show() {
     assert!(!of(&prj, k, &Target::Body(i)).is_empty());
     assert!(left_in_view(&prj, k, &Target::Body(i)).is_empty(), "{:?}", left_in_view(&prj, k, &Target::Body(i)));
 }
+
+#[test]
+fn a_key_the_family_reads_but_has_not_is_named_by_the_family_that_has_it() {
+    // B23: the base socket reads `ip55` of the families building on it (written `ip55 != 0`).
+    let prj = Project::default();
+    let names = foreign_names(&prj, "socket");
+    assert!(names.get("ip55").is_some_and(|n| !n.is_empty() && n != "ip55"), "{names:?}");
+    assert!(!foreign_names(&prj, "socket.schuko").contains_key("ip55"), "the socket outlet has it itself");
+}

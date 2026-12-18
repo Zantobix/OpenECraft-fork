@@ -216,11 +216,39 @@ pub fn variables(prj: &Project, key: &str) -> Vec<Var> {
         .collect()
 }
 
+/// The variables of the conditions of family `key`: its parameters, and the keys its rules
+/// read that a family building on it has (B23: `ip55 != 0` taken over from the base socket),
+/// as yes / no by the name of that value, in the language shown.
+pub fn condition_vars(prj: &Project, key: &str) -> Vec<Var> {
+    let mut vars = variables(prj, key);
+    for (k, name) in fr::foreign_names(prj, key) {
+        vars.push(Var { key: k.clone(), shown: families::translated(&name), name: k, before: Vec::new(), kind: VarKind::Flag, values: Vec::new(), keys: Vec::new(), default: String::new() });
+    }
+    vars
+}
+
+/// What an expression `a op b` that compares a key with 0 tests, the way a key of an older
+/// condition is written (B23: `ip55 != 0` is "IP55 chosen", `ip55 == 0` not): the name of the
+/// parameter, the comparison and the value in words.
+fn key_test(vars: &[Var], a: &Expr, op: Cmp, b: &Expr) -> Option<(String, &'static str, String)> {
+    let (Expr::Name(n), Expr::Num(z)) = (a, b) else { return None };
+    let yes = match op {
+        Cmp::Ne if *z == 0.0 => true,
+        Cmp::Eq if *z == 0.0 => false,
+        _ => return None,
+    };
+    if let Some(v) = var_of(vars, n).filter(|v| v.kind == VarKind::Flag) {
+        return Some((v.shown.clone(), "=", if yes { tr("Yes") } else { tr("No") }.to_string()));
+    }
+    let (v, x) = value_of(vars, n)?;
+    Some((v.shown.clone(), if yes { "=" } else { "!=" }, families::translated(&x)))
+}
+
 /// The variable that name `n` of an expression is (its name, the number by one of the
 /// words of the number), if any.
 pub fn var_of<'a>(vars: &'a [Var], n: &str) -> Option<&'a Var> {
     let low = n.trim().to_lowercase();
-    vars.iter().find(|v| v.name.to_lowercase() == low || v.shown.to_lowercase() == low || v.before.iter().any(|b| b.to_lowercase() == low)).or_else(|| {
+    vars.iter().find(|v| v.name.to_lowercase() == low || v.shown.to_lowercase() == low || v.before.iter().any(|b| b.to_lowercase() == low) || (v.kind == VarKind::Flag && v.key.to_lowercase() == low)).or_else(|| {
         expr::COUNT_WORDS.contains(&low.as_str()).then(|| vars.iter().find(|v| matches!(v.kind, VarKind::Number { .. }))).flatten()
     })
 }
@@ -228,7 +256,8 @@ pub fn var_of<'a>(vars: &'a [Var], n: &str) -> Option<&'a Var> {
 /// The variable whose value name `n` is (`IP55` alone), with the value.
 fn value_of<'a>(vars: &'a [Var], n: &str) -> Option<(&'a Var, String)> {
     let low = n.trim().to_lowercase();
-    vars.iter().find_map(|v| v.values.iter().find(|x| x.to_lowercase() == low).map(|x| (v, x.clone())))
+    // By its name or by its key (a condition written with keys).
+    vars.iter().find_map(|v| v.values.iter().zip(v.keys.iter().chain(std::iter::repeat(&String::new()))).find(|(x, k)| x.to_lowercase() == low || k.to_lowercase() == low).map(|(x, _)| (v, x.clone())))
 }
 
 /// How many rules of family `key` read variable `v` (the column "in" of Mock R48-1).
@@ -413,6 +442,12 @@ fn side(ui: &mut egui::Ui, vars: &[Var], e: &Expr) {
 }
 
 fn cmp(ui: &mut egui::Ui, vars: &[Var], a: &Expr, op: Cmp, b: &Expr) {
+    if let Some((name, op, value)) = key_test(vars, a, op, b) {
+        param_chip(ui, &name);
+        ui.label(op);
+        bold(ui, &value);
+        return;
+    }
     side(ui, vars, a);
     ui.label(op_text(op));
     side(ui, vars, b);
@@ -460,7 +495,10 @@ fn words_of(vars: &[Var], e: &Expr, level: u8) -> String {
             Expr::In(a, list) => format!("{} {} {}", side(a), tr("is none of"), list.iter().map(|y| plain_value(y).unwrap_or_default()).collect::<Vec<_>>().join(", ")),
             other => format!("{} ({})", said(2), words_of(vars, other, 0)),
         },
-        Expr::Cmp(a, op, b) => format!("{} {} {}", side(a), if *op == Cmp::Eq { "=" } else { op_text(*op) }, side(b)),
+        Expr::Cmp(a, op, b) => match key_test(vars, a, *op, b) {
+            Some((name, op, value)) => format!("{name} {op} {value}"),
+            None => format!("{} {} {}", side(a), if *op == Cmp::Eq { "=" } else { op_text(*op) }, side(b)),
+        },
         Expr::In(a, list) => format!("{} {} {}", side(a), tr("is one of"), list.iter().map(|y| plain_value(y).unwrap_or_default()).collect::<Vec<_>>().join(", ")),
         Expr::Op(a, op, b) => format!("{} {op} {}", side(a), side(b)),
         other => plain_value(other).unwrap_or_default(),
@@ -744,7 +782,7 @@ fn open_key(t: &Target, field: &str) -> String {
 #[allow(clippy::too_many_arguments)]
 pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (heading, what): (&str, &str), values: &Values, prim: Option<&Prim>, st: &mut ExpertState, edits: &mut Vec<Edit>) {
     let c = cs(ui);
-    let vars = variables(prj, key);
+    let vars = condition_vars(prj, key);
     let domain = fr::domain(prj, key);
     let rules = fr::of(prj, key, t);
     let body = match t {
@@ -1634,7 +1672,7 @@ fn lines_ui(ui: &mut egui::Ui, vars: &[Var], (all, lines): (&mut bool, &mut Vec<
 /// (Review R51.18: exactly those that stay rules when the rules become layers again.)
 pub fn without_layer(prj: &Project, key: &str) -> Vec<(String, Target, Rule, String)> {
     let dom = fr::domain(prj, key);
-    let vars = variables(prj, key);
+    let vars = condition_vars(prj, key);
     let mut down = prj.clone();
     if fr::rules_to_layers(&mut down, key).is_err() {
         down = prj.clone();
@@ -1744,7 +1782,7 @@ pub fn level_dialog(ctx: &egui::Context, prj: &Project, key: &str, st: &mut Expe
 #[allow(clippy::too_many_lines)]
 pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Values, st: &mut ExpertState, edits: &mut Vec<Edit>) {
     let Some(mut d) = st.draft.take() else { return };
-    let vars = variables(prj, key);
+    let vars = condition_vars(prj, key);
     let domain = fr::domain(prj, key);
     let mut open = true;
     let mut done = false;
@@ -2395,7 +2433,7 @@ pub fn overview_window(ctx: &egui::Context, prj: &Project, key: &str, se: &mut S
         return;
     }
     let mut open = true;
-    let vars = variables(prj, key);
+    let vars = condition_vars(prj, key);
     let lines = overview_lines(prj, key);
     egui::Window::new(tr("Overview of the rules")).id(egui::Id::unique("symed_rules_overview")).open(&mut open).default_size([1100.0, 640.0]).resizable(true).show(ctx, |ui| {
         let (param, element, table) = &mut se.expert.overview_filter;

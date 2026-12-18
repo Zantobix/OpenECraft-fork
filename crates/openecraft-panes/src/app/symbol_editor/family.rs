@@ -1525,7 +1525,7 @@ pub fn preview_values_menu(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Memb
         // Save as preset and the presets (Mock 27, concept v2 3.8, review R44.15).
         ui.separator();
         ui.label(RichText::new(tr("Presets")).strong());
-        for p in families::get(prj, k).map(|f| families::params::form(f).presets).unwrap_or_default() {
+        for (_, p) in families::presets(prj, k).into_iter().filter(|(f, _)| f.key == k) {
             if ui.button(families::translated(&p.name)).on_hover_text(tr("Shows the values of the preset")).clicked() {
                 set = Some(Some(p.options.clone()));
             }

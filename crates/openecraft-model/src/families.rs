@@ -330,6 +330,17 @@ pub fn options<'a>(prj: &'a Project, key: &str) -> Vec<(&'a DeviceFamily, Family
     inherited(prj, key, |f| params::form(f).options, |o| &o.key)
 }
 
+/// The combinations of family `key` with a part of their own, its own first, then those of
+/// its base families (S11: read here, not in the form of variants and options elsewhere).
+pub fn combinations(prj: &Project, key: &str) -> Vec<crate::model::families::Combination> {
+    lineage(prj, key).into_iter().flat_map(|f| params::form(f).combinations).collect()
+}
+
+/// The own options of family `f` in their order (not those of its base families).
+pub fn own_options(f: &DeviceFamily) -> Vec<FamilyOption> {
+    params::form(f).options
+}
+
 /// The presets of family `key` (those of its base families too).
 pub fn presets<'a>(prj: &'a Project, key: &str) -> Vec<(&'a DeviceFamily, Preset)> {
     inherited(prj, key, |f| params::form(f).presets, |p| &p.key)
@@ -496,7 +507,7 @@ pub fn resolve_in(prj: &Project, key: &str, variant: &str, chosen: &[String], se
     }
     let on: Vec<&FamilyOption> = opts.iter().map(|(_, o)| o).filter(|o| chosen.contains(&o.key)).collect();
     let keys: Vec<String> = on.iter().map(|o| o.key.clone()).collect();
-    let combo = lineage(prj, key).into_iter().flat_map(|f| params::form(f).combinations).find(|c| {
+    let combo = combinations(prj, key).into_iter().find(|c| {
         c.variant == v.key && c.options.len() == keys.len() && keys.iter().all(|k| c.options.contains(k))
     });
     // A part made for the combination, then one of the family's order number pattern, then
@@ -653,7 +664,7 @@ pub fn products(prj: &Project, key: &str) -> Vec<ProductRow> {
             sets.push(opts.iter().map(|(_, o)| o.key.clone()).filter(|k| p.options.contains(k)).collect());
         }
         for chosen in sets {
-            let combo = lineage(prj, key).into_iter().flat_map(|f| params::form(f).combinations).find(|c| c.variant == v.key && c.options.len() == chosen.len() && chosen.iter().all(|k| c.options.contains(k)));
+            let combo = combinations(prj, key).into_iter().find(|c| c.variant == v.key && c.options.len() == chosen.len() && chosen.iter().all(|k| c.options.contains(k)));
             let generic = combo.map_or_else(|| v.part.clone(), |c| c.part.clone());
             let series = all.iter().map(|s| {
                 let n = product_number(&s.pattern, &v.key, &chosen);
@@ -1749,7 +1760,7 @@ pub fn inherited_parameter_keys(prj: &Project, f: &DeviceFamily) -> Vec<(String,
     }
     let mut out: Vec<(String, String)> = Vec::new();
     // Those it does not take as its own (a group renamed in it keeps its key).
-    let own = params::form(f).options;
+    let own = own_options(f);
     for (_, o) in options(prj, &f.parent).into_iter().filter(|(_, o)| !own.iter().any(|x| x.key == o.key)) {
         if !o.group.is_empty() && !out.iter().any(|(g, _)| *g == o.group) {
             out.push((o.group.clone(), parameter_key(&o)));

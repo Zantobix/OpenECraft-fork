@@ -348,3 +348,6 @@
   field runs beyond the pane. In Expert a plain number of a setting the description has as a
   number (voltage, cross-section, terminals) is its number field as at the other levels, and
   the repetition and condition of an element of a drawing are rows of the description too.
+- The rule window and the conditions of Expert read a property the device family takes from
+  another family (such as IP55 compared with 0) by its name and the name of its value in the
+  language of the editor, as for the family's own properties.

@@ -845,17 +845,17 @@ fn set_family_value(prj: &mut Project, a: &Args) -> Result<Value, String> {
         value = k;
     }
     if let Some(n) = a.int("position") {
-        let f = families::params::form(drawings::own(prj, &key)?);
-        let group = f.options.iter().find(|o| o.key == value).map(|o| families::translated(&o.group)).unwrap_or_default();
-        let same: Vec<usize> = f.options.iter().enumerate().filter(|(_, o)| (!group.is_empty() && families::translated(&o.group) == group) || o.key == value).map(|(i, _)| i).collect();
+        let options = families::own_options(drawings::own(prj, &key)?);
+        let group = options.iter().find(|o| o.key == value).map(|o| families::translated(&o.group)).unwrap_or_default();
+        let same: Vec<usize> = options.iter().enumerate().filter(|(_, o)| (!group.is_empty() && families::translated(&o.group) == group) || o.key == value).map(|(i, _)| i).collect();
         let to = same[(n.max(0) as usize).min(same.len() - 1)];
         drawings::move_option_to(prj, &key, &value, to)?;
     }
     if let Some(n) = a.int("parameter_position") {
-        let f = families::params::form(drawings::own(prj, &key)?);
-        let groups: Vec<&str> = f.options.iter().map(|x| x.group.as_str()).collect();
+        let options = families::own_options(drawings::own(prj, &key)?);
+        let groups: Vec<&str> = options.iter().map(|x| x.group.as_str()).collect();
         let blocks = drawings::parameter_blocks(&groups);
-        let target = f.options[blocks[(n.max(0) as usize).min(blocks.len() - 1)][0]].key.clone();
+        let target = options[blocks[(n.max(0) as usize).min(blocks.len() - 1)][0]].key.clone();
         drawings::move_parameter_to(prj, &key, &value, &target)?;
     }
     drawings::sync(prj, &key)?;

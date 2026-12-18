@@ -433,7 +433,7 @@ fn device_family(prj: &Project, a: &Args) -> Result<Value, String> {
         .into_iter()
         .map(|(of, o)| json!({ "key": o.key, "name": families::name_of(of, &o.name), "from": of.key, "mark": o.mark, "accessory": o.accessory, "variants": o.variants }))
         .collect();
-    let combinations: Vec<Value> = families::lineage(prj, key).iter().flat_map(|x| families::params::form(x).combinations).map(|c| json!({ "variant": c.variant, "options": c.options, "part": c.part })).collect();
+    let combinations: Vec<Value> = families::combinations(prj, key).into_iter().map(|c| json!({ "variant": c.variant, "options": c.options, "part": c.part })).collect();
     let mut out = family_json(prj, f);
     out["variants"] = json!(variants);
     out["options"] = json!(options);
