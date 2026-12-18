@@ -2797,6 +2797,7 @@ Stations and racks	Asemat ja telineet
 Stations for CPUs and bus couplers, bus systems, slots, start addresses, point addresses, IP addresses and a line topology	Asemat CPU:ille ja väyläliittimille, väyläjärjestelmät, korttipaikat, aloitusosoitteet, pisteiden osoitteet, IP-osoitteet ja linjatopologia
 Stations, modules, addresses, subnets and tag comments from a PLC tool	Asemat, moduulit, osoitteet, aliverkot ja muuttujien kommentit PLC-työkalusta
 Stations, racks, modules, bus systems, AutomationML exchange with PLC tools	Asemat, telineet, moduulit, väyläjärjestelmät, AutomationML-tiedonsiirto PLC-työkalujen kanssa
+Step	Askel
 Still reported	Ilmoitetaan edelleen
 Stock length	Varastopituus
 Stop placing for this device	Lopeta tämän laitteen sijoittaminen

@@ -791,7 +791,6 @@ Start	Začátek
 Started	Zahájeno
 State	Stav
 Status	Stav
-Step	Krok
 Step {} of the batch ({}) failed, the batch was taken back: {}	Krok {} dávky ({}) selhal, dávka byla vrácena zpět: {}
 Stop	Stop
 String	String

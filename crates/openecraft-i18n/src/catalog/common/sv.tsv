@@ -791,7 +791,6 @@ Start	Start
 Started	Påbörjad
 State	Tillstånd
 Status	Status
-Step	Steg
 Step {} of the batch ({}) failed, the batch was taken back: {}	Steg {} i batchen ({}) misslyckades, batchen togs tillbaka: {}
 Stop	Stopp
 String	Sträng

@@ -2711,6 +2711,7 @@ Stations and racks	站和机架
 Stations for CPUs and bus couplers, bus systems, slots, start addresses, point addresses, IP addresses and a line topology	CPU 和总线耦合器的站、总线系统、插槽、起始地址、点地址、IP 地址和线形拓扑
 Stations, modules, addresses, subnets and tag comments from a PLC tool	来自 PLC 工具的站、模块、地址、子网和变量注释
 Stations, racks, modules, bus systems, AutomationML exchange with PLC tools	站、机架、模块、总线系统，与 PLC 工具进行 AutomationML 交换
+Step	步长
 Still reported	仍在报告
 Stock length	库存长度
 Stop placing for this device	停止为此设备放置

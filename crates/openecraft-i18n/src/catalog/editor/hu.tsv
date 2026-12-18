@@ -2768,6 +2768,7 @@ Stations and racks	Állomások és modultartók
 Stations for CPUs and bus couplers, bus systems, slots, start addresses, point addresses, IP addresses and a line topology	Állomások a CPU-khoz és buszcsatolókhoz, buszrendszerek, slotok, kezdőcímek, pontcímek, IP-címek és vonali topológia
 Stations, modules, addresses, subnets and tag comments from a PLC tool	Állomások, modulok, címek, alhálózatok és változómegjegyzések egy PLC-eszközből
 Stations, racks, modules, bus systems, AutomationML exchange with PLC tools	Állomások, modultartók, modulok, buszrendszerek, AutomationML-csere PLC-eszközökkel
+Step	Lépésköz
 Still reported	Még jelentett
 Stock length	Szálhossz
 Stop placing for this device	Elhelyezés befejezése ennél a készüléknél

@@ -324,3 +324,10 @@
   of the changes stand in the column of the fields. A value taken over names its built-in
   family in the language shown, and Advanced lists as locked rules only those its layers
   cannot show.
+- Symbol editor: the window of Expert draws its settings as rows of the same field set as
+  Basic and Advanced: the same column of labels, the names of the description (Position,
+  x / y / z), numbers as the language writes them, lists of one width, and a field that does
+  not fit beside its label and the button "when" goes under them. The step of a body is one
+  vector field with the menu of each axis (width, height, depth, one piece) at every level,
+  and setting how a body repeats gives it the step its copies need wherever it is set
+  (Advanced, Expert, the command line).

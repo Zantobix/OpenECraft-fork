@@ -106,3 +106,27 @@ fn the_label_of_a_row_stands_at_the_left_of_its_column() {
     });
     assert!(left.is_some_and(|x| x < 20.0), "{left:?}");
 }
+
+#[test]
+fn a_field_too_wide_for_its_row_with_a_mark_goes_under_its_label() {
+    // Seen in the window of Expert (block 2b of P5): in a narrow pane the fields of a place ran
+    // under the button "when" at the right end of the row.
+    let at = |width: f32| {
+        let ctx = egui::Context::default();
+        let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(width, 200.0))), ..Default::default() }, |ui| {
+            row_marked(ui, "Name", "", 200.0, |ui| {
+                ui.label("when");
+            }, |ui| ui.label("field"));
+        });
+        out.textures_delta.clear();
+        let y = |s: &str| out.shapes.iter().find_map(|c| match &c.shape {
+            egui::Shape::Text(t) if t.galley.text() == s => Some((t.pos.x, t.pos.y)),
+            _ => None,
+        });
+        (y("Name").unwrap(), y("when").unwrap(), y("field").unwrap())
+    };
+    let (label, mark, field) = at(600.0);
+    assert!((field.1 - label.1).abs() < 1.0 && field.0 >= LABEL_WIDTH && mark.0 > field.0, "wide: {label:?} {mark:?} {field:?}");
+    let (label, mark, field) = at(330.0);
+    assert!(field.1 > label.1 + 5.0 && (mark.1 - label.1).abs() < 1.0, "narrow: {label:?} {mark:?} {field:?}");
+}

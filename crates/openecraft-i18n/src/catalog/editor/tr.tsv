@@ -2770,6 +2770,7 @@ Stations and racks	İstasyonlar ve raflar
 Stations for CPUs and bus couplers, bus systems, slots, start addresses, point addresses, IP addresses and a line topology	CPU'lar ve bus kuplörleri için istasyonlar, bus sistemleri, slotlar, başlangıç adresleri, nokta adresleri, IP adresleri ve hat topolojisi
 Stations, modules, addresses, subnets and tag comments from a PLC tool	Bir PLC aracından istasyonlar, modüller, adresler, alt ağlar ve değişken açıklamaları
 Stations, racks, modules, bus systems, AutomationML exchange with PLC tools	İstasyonlar, raflar, modüller, bus sistemleri, PLC araçlarıyla AutomationML alışverişi
+Step	Adım
 Still reported	Hâlâ bildiriliyor
 Stock length	Stok uzunluğu
 Stop placing for this device	Bu cihaz için yerleştirmeyi bitir

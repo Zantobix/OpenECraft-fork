@@ -785,7 +785,6 @@ Start	開始
 Started	開始済み
 State	状態
 Status	ステータス
-Step	増分
 Step {} of the batch ({}) failed, the batch was taken back: {}	バッチの手順 {} ({}) が失敗したため、バッチ全体を取り消しました: {}
 Stop	停止
 String	ストリング

@@ -2769,6 +2769,7 @@ Stations and racks	Stacje i kasety
 Stations for CPUs and bus couplers, bus systems, slots, start addresses, point addresses, IP addresses and a line topology	Stacje dla CPU i sprzęgieł magistrali, systemy magistral, gniazda, adresy początkowe, adresy punktów, adresy IP i topologia liniowa
 Stations, modules, addresses, subnets and tag comments from a PLC tool	Stacje, moduły, adresy, podsieci i komentarze zmiennych z narzędzia PLC
 Stations, racks, modules, bus systems, AutomationML exchange with PLC tools	Stacje, kasety, moduły, systemy magistral, wymiana AutomationML z narzędziami PLC
+Step	Krok
 Still reported	Nadal zgłaszany
 Stock length	Długość handlowa
 Stop placing for this device	Zakończ umieszczanie dla tego urządzenia

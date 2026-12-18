@@ -2768,6 +2768,7 @@ Stations and racks	Stanice a nosné rámy
 Stations for CPUs and bus couplers, bus systems, slots, start addresses, point addresses, IP addresses and a line topology	Stanice pro CPU a sběrnicové moduly, sběrnicové systémy, sloty, počáteční adresy, adresy bodů, adresy IP a liniová topologie
 Stations, modules, addresses, subnets and tag comments from a PLC tool	Stanice, moduly, adresy, podsítě a komentáře proměnných z nástroje PLC
 Stations, racks, modules, bus systems, AutomationML exchange with PLC tools	Stanice, nosné rámy, moduly, sběrnicové systémy, výměna AutomationML s nástroji PLC
+Step	Krok
 Still reported	Stále se hlásí
 Stock length	Skladová délka
 Stop placing for this device	Ukončit umísťování pro tento přístroj

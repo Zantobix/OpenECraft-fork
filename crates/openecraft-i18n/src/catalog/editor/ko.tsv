@@ -2714,6 +2714,7 @@ Stations and racks	스테이션 및 랙
 Stations for CPUs and bus couplers, bus systems, slots, start addresses, point addresses, IP addresses and a line topology	CPU와 버스 커플러용 스테이션, 버스 시스템, 슬롯, 시작 주소, 점 주소, IP 주소 및 라인 토폴로지
 Stations, modules, addresses, subnets and tag comments from a PLC tool	PLC 도구의 스테이션, 모듈, 주소, 서브넷 및 태그 주석
 Stations, racks, modules, bus systems, AutomationML exchange with PLC tools	스테이션, 랙, 모듈, 버스 시스템, PLC 도구와의 AutomationML 교환
+Step	간격
 Still reported	계속 보고됨
 Stock length	재고 길이
 Stop placing for this device	이 장치의 배치 중지

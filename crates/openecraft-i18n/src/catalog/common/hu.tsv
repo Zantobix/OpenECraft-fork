@@ -794,7 +794,6 @@ Start	Kezdés
 Started	Elkezdve
 State	Állapot
 Status	Állapot
-Step	Lépésköz
 Step {} of the batch ({}) failed, the batch was taken back: {}	A köteg {}. lépése ({}) sikertelen, a köteg vissza lett vonva: {}
 Stop	Leállítás
 String	String

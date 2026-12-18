@@ -124,7 +124,7 @@ fn values_are_shown_by_the_kind_of_their_setting() {
     // Review R51.1, R51.10: a colour is shown as its swatch and written as #rrggbb.
     assert_eq!(colour_name([118, 120, 121]), "#767879");
     assert_eq!(value_text(Kind::Colour, "#f5f5f5"), "#f5f5f5");
-    assert_eq!(value_text(Kind::Triple(["W", "H", "D"]), ";;8"), "D 8");
+    assert_eq!(value_text(Kind::Triple(["x", "y", "z"]), ";;8"), "z 8");
     assert_eq!(value_text(Kind::Pair, "; -11"), "y −11");
     assert_eq!(value_text(Kind::Flag, "nein"), tr("No"));
     assert_eq!(first_value(Kind::Flag, "ja"), "nein");
@@ -288,4 +288,67 @@ fn a_negated_group_of_the_text_can_be_clicked() {
     assert!(expr::holds(&written, &values), "{written}");
     values.insert("USB charger".into(), 1.0);
     assert!(!expr::holds(&written, &values), "{written}");
+}
+
+/// The texts drawn by `add` with their left edge, in a pane 700 points wide.
+fn texts_at(add: impl FnMut(&mut egui::Ui)) -> Vec<(String, f32)> {
+    let ctx = egui::Context::default();
+    let mut add = add;
+    let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(700.0, 900.0))), ..Default::default() }, |ui| add(ui));
+    out.textures_delta.clear();
+    out.shapes.iter().filter_map(|c| match &c.shape {
+        egui::Shape::Text(t) => Some((t.galley.text().to_string(), t.pos.x)),
+        _ => None,
+    }).collect()
+}
+
+#[test]
+fn the_window_of_expert_draws_the_rows_of_the_field_set_with_the_names_of_the_other_levels() {
+    // Seen in the photos of the body window (part 11): in Expert the column of the labels was
+    // narrower (German labels cut), "Place" instead of "Position", W/H/D instead of x/y/z,
+    // numbers with a point in German, fields of different widths.
+    let (prj, k) = socket();
+    let t = Target::Body(0);
+    let values = bodies::values_for(&prj, &k, "", &[]);
+    for lang in [openecraft_i18n::Lang::En, openecraft_i18n::Lang::De] {
+        openecraft_i18n::with_lang(lang, || {
+            let texts = texts_at(|ui| {
+                let mut st = ExpertState::default();
+                let mut edits = Vec::new();
+                properties(ui, &prj, &k, &t, ("", ""), &values, None, &mut st, &mut edits);
+            });
+            let at = |s: &str| texts.iter().find(|(x, _)| x == s).map(|(_, x)| *x);
+            let position = tr("Position (mm)");
+            assert!(at(position).is_some(), "{lang:?}: {texts:?}");
+            assert!(at(tr("Place (mm)")).is_none() && at("W").is_none(), "{lang:?}: {texts:?}");
+            // The fields start after the column of the labels, as at the other levels.
+            let first_axis = texts.iter().filter(|(s, _)| s == "x").map(|(_, x)| *x).fold(f32::MAX, f32::min);
+            assert!(first_axis >= openecraft_ui::fields::LABEL_WIDTH, "{lang:?}: {first_axis}");
+            assert!(texts.iter().all(|(s, _)| !s.ends_with(".0")), "{lang:?}: numbers as the language writes them, {texts:?}");
+        });
+    }
+}
+
+#[test]
+fn every_setting_of_expert_the_description_has_is_named_as_there() {
+    let schema = openecraft_core::families::schema::Schema::builtin();
+    for t in [Target::Body(0), Target::Connection(0), Target::Zero, Target::Group("g".into())] {
+        for s in settings_of(&t, true) {
+            if let Some(p) = described(&t, s.field) {
+                assert_eq!(s.title, tr(p.title), "{t:?} {}", s.field);
+                assert!(schema.prop(t.kind(), s.field).is_some());
+            }
+        }
+    }
+    assert_eq!(settings_of(&Target::Body(0), false).iter().find(|s| s.field == pr::AT).map(|s| s.title.clone()), Some(tr("Position (mm)").to_string()));
+}
+
+#[test]
+fn a_number_of_a_value_is_written_as_the_language_writes_it() {
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || {
+        assert_eq!(number_text("2.5"), "2,5");
+        assert_eq!(number_text("-11"), "−11");
+        assert_eq!(value_text(Kind::Triple(["x", "y", "z"]), "80; 2.4; width"), "x 80 y 2,4 z width");
+    });
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::En, || assert_eq!(number_text("80.0"), "80"));
 }

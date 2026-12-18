@@ -791,7 +791,6 @@ Start	Пуск
 Started	Розпочато
 State	Стан
 Status	Стан
-Step	Крок
 Step {} of the batch ({}) failed, the batch was taken back: {}	Крок {} пакета ({}) не виконано, пакет скасовано: {}
 Stop	Стоп
 String	Ланцюжок

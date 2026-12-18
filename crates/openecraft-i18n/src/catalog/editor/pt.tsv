@@ -2768,6 +2768,7 @@ Stations and racks	Estações e racks
 Stations for CPUs and bus couplers, bus systems, slots, start addresses, point addresses, IP addresses and a line topology	Estações para CPUs e acopladores de barramento, sistemas de barramento, slots, endereços iniciais, endereços dos pontos, endereços IP e uma topologia em linha
 Stations, modules, addresses, subnets and tag comments from a PLC tool	Estações, módulos, endereços, sub-redes e comentários de variáveis de uma ferramenta de CLP
 Stations, racks, modules, bus systems, AutomationML exchange with PLC tools	Estações, racks, módulos, sistemas de barramento, troca AutomationML com ferramentas de CLP
+Step	Passo
 Still reported	Ainda é relatada
 Stock length	Comprimento em estoque
 Stop placing for this device	Parar de posicionar para este dispositivo

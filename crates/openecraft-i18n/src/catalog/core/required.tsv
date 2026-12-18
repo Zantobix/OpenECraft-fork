@@ -1133,6 +1133,7 @@ Housing front	Gehäusefront	Façade du boîtier	Frente de la caja
 Housing material	Gehäusematerial	Matériau du boîtier	Material de la carcasa
 How far each copy is moved, per view	Wie weit jede Kopie verschoben wird, je Ansicht	De combien chaque copie est déplacée, par vue	Cuánto se desplaza cada copia, por vista
 How many conductors the terminal takes	Wie viele Leiter die Klemme aufnimmt	Nombre de conducteurs que la borne accepte	Cuántos conductores admite el borne
+How many times, e.g. count: once per outlet, each moved by the step	Wie oft, z. B. count: einmal je Steckplatz, jeder um den Schritt verschoben	Combien de fois, p. ex. count : une fois par prise, chacun décalé du pas	Cuántas veces, p. ej. count: una vez por toma, cada una desplazada el paso
 How the element follows the number of pieces	Wie das Element der Anzahl der Stücke folgt	Comment l'élément suit le nombre de pièces	Cómo sigue el elemento al número de piezas
 Hybrid inverter (PV, battery, AC)	Hybrid-Wechselrichter (PV, Batterie, AC)	Onduleur hybride (PV, batterie, CA)	Inversor híbrido (FV, batería, CA)
 Hydraulic motor	Hydromotor	Moteur hydraulique	Motor hidráulico

@@ -791,7 +791,6 @@ Start	Начало
 Started	Начато
 State	Состояние
 Status	Состояние
-Step	Шаг
 Step {} of the batch ({}) failed, the batch was taken back: {}	Шаг {} пакета ({}) не выполнен, пакет отменён: {}
 Stop	Стоп
 String	Цепочка

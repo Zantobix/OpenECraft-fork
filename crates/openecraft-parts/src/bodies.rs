@@ -228,6 +228,36 @@ impl Body {
 /// The name of a step that is the size of one piece of the device (review R35.11).
 pub const PIECE: &str = "piece";
 
+/// Whether the pieces of the model of `bodies` are put side by side (review R35.11): every
+/// body repeated, moved or grown by the number steps by the width of one piece.
+pub fn all_side_by_side(bodies: &[Body]) -> bool {
+    let mut stepped = bodies.iter().filter(|b| b.stepped()).peekable();
+    stepped.peek().is_some() && stepped.all(Body::side_by_side)
+}
+
+/// Body `i` of `bodies` following the number by `mode` (see [`Body::set_mode`]), wherever
+/// that is set (the editor at every level, the command line). Without a step its copies
+/// would lie on each other: side by side, one piece further, where the other bodies are put
+/// so (review R48 M13), else one width of its own.
+pub fn set_mode_of(bodies: &mut [Body], i: usize, mode: &str) {
+    let Some(b) = bodies.get_mut(i) else { return };
+    b.set_mode(mode);
+    if b.mode() == "once" || b.step != [0.0; 3] || !b.steps.iter().all(String::is_empty) {
+        return;
+    }
+    let others: Vec<Body> = bodies.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, x)| x.clone()).collect();
+    let b = &mut bodies[i];
+    if others.iter().any(Body::stepped) && all_side_by_side(&others) {
+        b.steps = [PIECE.into(), String::new(), String::new()];
+    } else {
+        b.step[0] = match &b.shape {
+            Shape::Box { size } | Shape::Pyramid { size } => size[0],
+            Shape::Cylinder { r, .. } => 2.0 * r,
+            Shape::Extrusion { outline, .. } => outline.iter().map(|p| p[0]).fold(f32::MIN, f32::max) - outline.iter().map(|p| p[0]).fold(f32::MAX, f32::min),
+        };
+    }
+}
+
 /// The size of one piece of the device made of `bodies` for `values` along x, y and z:
 /// the box round the bodies of its base form with the number 1 (review R47.13: what a
 /// value adds, a surge protection module beside it, does not widen the step).

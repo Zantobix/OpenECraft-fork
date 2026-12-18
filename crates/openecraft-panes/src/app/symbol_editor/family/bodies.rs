@@ -161,27 +161,16 @@ pub fn apply(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) -> Opti
             Some(i)
         }
         BodyOp::Repeat(i, how) if i < bodies.len() => {
-            let b = &mut bodies[i];
-            (b.repeat, b.grow, b.shift) = match how {
-                Repeat::Once => (String::new(), String::new(), String::new()),
-                Repeat::PerCount => ("count".into(), String::new(), String::new()),
-                Repeat::Grows => (String::new(), "count-1".into(), String::new()),
-                Repeat::After => (String::new(), String::new(), "count".into()),
+            // A new formula for the way chosen, then the step it needs (one rule for every
+            // level: `set_mode_of`).
+            (bodies[i].repeat, bodies[i].grow, bodies[i].shift) = (String::new(), String::new(), String::new());
+            let mode = match how {
+                Repeat::Once => "once",
+                Repeat::PerCount => "piece",
+                Repeat::Grows => "grows",
+                Repeat::After => "after",
             };
-            // Without a step the copies would lie on each other: side by side, one piece
-            // to the right, as the family's switch puts them (review R48 M13: the switch
-            // stays on); a body alone one width of its own.
-            let others_side = bodies.iter().enumerate().any(|(j, x)| j != i && x.stepped()) && super::side_by_side(&bodies.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, x)| x.clone()).collect::<Vec<_>>());
-            let b = &mut bodies[i];
-            if how != Repeat::Once && b.step == [0.0; 3] && b.steps.iter().all(String::is_empty) && others_side {
-                b.steps = [openecraft_parts::bodies::PIECE.into(), String::new(), String::new()];
-            } else if how != Repeat::Once && b.step == [0.0; 3] && b.steps.iter().all(String::is_empty) {
-                b.step[0] = match &b.shape {
-                    Shape::Box { size } | Shape::Pyramid { size } => size[0],
-                    Shape::Cylinder { r, .. } => 2.0 * r,
-                    Shape::Extrusion { outline, .. } => outline.iter().map(|p| p[0]).fold(f32::MIN, f32::max) - outline.iter().map(|p| p[0]).fold(f32::MAX, f32::min),
-                };
-            }
+            openecraft_parts::bodies::set_mode_of(bodies, i, mode);
             Some(i)
         }
         BodyOp::Turn(i) if i < bodies.len() => {
@@ -919,7 +908,7 @@ pub fn group_line(ui: &mut egui::Ui, prj: &Project, key: &str, (i, now): (usize,
     let groups = families::body_groups(prj, key);
     let name_of = |k: &str| groups.iter().find(|(_, g)| g.key == k).map_or_else(|| tr("none").to_string(), |(_, g)| families::translated(&g.name));
     let mut pick = now.to_string();
-    egui::ComboBox::from_id_salt(("symed_body_group_line", i)).width(150.0).selected_text(name_of(now)).show_ui(ui, |ui| {
+    egui::ComboBox::from_id_salt(("symed_body_group_line", i)).width(openecraft_ui::fields::CHOICE_WIDTH).selected_text(name_of(now)).show_ui(ui, |ui| {
         ui.selectable_value(&mut pick, String::new(), tr("none"));
         for (_, g) in &groups {
             ui.selectable_value(&mut pick, g.key.clone(), families::translated(&g.name));
@@ -2022,22 +2011,11 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
         // only where they matter.
         let how = repeat_of(b);
         if !basic {
-            let items = [
-                (Repeat::Once, tr("Once").to_string()),
-                (Repeat::PerCount, tr("Per piece").to_string()),
-                (Repeat::Grows, tr("Grows with").to_string()),
-                (Repeat::After, tr("After the pieces").to_string()),
-            ];
-            // Review R52.3: a list to choose from, as in Expert.
-            let mut chosen = how;
-            let picked = row(ui, tr("Repeat"), tr("How the body follows the number of pieces of the family (set at the top of the pane Parameters)"), |ui| openecraft_ui::fields::choice(ui, ("symed_repeat", key), &mut chosen, &items));
-            if picked && chosen != how {
-                // With the other bodies, so that it is put side by side as they are.
-                let mut list = vec![b.clone()];
-                list.extend(layered(prj, key).into_iter().filter(|x| x.id != b.id || b.id.is_empty() && x.name != b.name));
-                apply(&mut list, &BodyOp::Repeat(0, chosen), Some(0));
-                *b = list.remove(0);
-                changed = true;
+            // Review R52.3: a list to choose from; B10: the row of the description, written
+            // with the step its copies need (`values`, the same in Expert and on the command
+            // line).
+            if let (Some(slevel), Some(view)) = bridge {
+                super::props_ui::element_rows(ui, &e, (&schema, slevel, view), &[openecraft_parts::rules::MODE], edits);
             }
             if max <= 1 {
                 weak_note(ui, tr("The family has one piece only: set a number of pieces from–to in the pane Parameters to repeat bodies."));
@@ -2219,39 +2197,42 @@ fn fmt_mm(v: f32) -> String {
 /// The step of body `b` along x, y, z: each a number or, chosen in its menu, the width,
 /// height or depth of the body (R34.11); whether one changed.
 pub fn step_fields(ui: &mut egui::Ui, b: &mut Body) -> bool {
-    let mut changed = false;
-    for (k, axis) in AXES.iter().enumerate() {
-        if b.steps[k].trim().is_empty() {
-            changed |= ui.add(egui::DragValue::new(&mut b.step[k]).speed(0.5).max_decimals(2).prefix(*axis)).changed();
+    let mut parts = step_parts(b);
+    let spec = openecraft_ui::fields::Number { decimals: 2, step: 1.0, ..Default::default() };
+    if !openecraft_ui::fields::vector_parts(ui, ui.make_persistent_id("symed_step"), &mut parts, &["x", "y", "z"], &spec, &step_names()) {
+        return false;
+    }
+    put_step(b, &parts);
+    true
+}
+
+/// The step of body `b` per axis as written: a number, or the name of a measure.
+pub fn step_parts(b: &Body) -> Vec<String> {
+    (0..3).map(|k| if b.steps[k].trim().is_empty() { format!("{}", b.step[k]) } else { b.steps[k].trim().to_string() }).collect()
+}
+
+/// The names a step can be instead of a number (R34.11, R35.11): the measures of the body and
+/// of one piece of the device.
+pub fn step_names() -> Vec<(String, String)> {
+    [("width", tr("Width of the body")), ("height", tr("Height of the body")), ("depth", tr("Depth of the body")), (openecraft_parts::bodies::PIECE, tr("Size of one piece of the device"))].into_iter().map(|(k, t)| (k.to_string(), t.to_string())).collect()
+}
+
+/// The step of body `b` set to `parts` (each a number or a name; empty: back to the number
+/// the name stands for now).
+pub fn put_step(b: &mut Body, parts: &[String]) {
+    let now = b.step_for(&openecraft_parts::bodies::Values::new());
+    for (k, p) in parts.iter().enumerate().take(3) {
+        let p = p.trim();
+        if p.is_empty() {
+            b.step[k] = now[k];
+            b.steps[k].clear();
+        } else if let Some(v) = openecraft_ui::fields::parse_number(p) {
+            b.step[k] = v as f32;
+            b.steps[k].clear();
         } else {
-            ui.label(axis.trim_end());
-            changed |= ui.add(egui::TextEdit::singleline(&mut b.steps[k]).desired_width(48.0)).changed();
-        }
-        let r = ui.menu_button("⏷", |ui| {
-            let mut pick = None;
-            if ui.button(tr("A number")).clicked() {
-                pick = Some(String::new());
-            }
-            for (t, what) in [("width", tr("Width of the body")), ("height", tr("Height of the body")), ("depth", tr("Depth of the body")), (openecraft_parts::bodies::PIECE, tr("Size of one piece of the device"))] {
-                if ui.button(format!("{what}  ({t})")).clicked() {
-                    pick = Some(t.to_string());
-                }
-            }
-            if pick.is_some() {
-                ui.close();
-            }
-            pick
-        });
-        if let Some(t) = r.inner.flatten() {
-            if t.is_empty() && !b.steps[k].is_empty() {
-                // Back to a number: the one it was.
-                b.step[k] = b.step_for(&openecraft_parts::bodies::Values::new())[k];
-            }
-            b.steps[k] = t;
-            changed = true;
+            b.steps[k] = p.to_string();
         }
     }
-    changed
 }
 
 /// How a 3D view draws the bodies of a family (review R37.12).

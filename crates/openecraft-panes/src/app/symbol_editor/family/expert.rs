@@ -509,7 +509,9 @@ pub struct Setting {
 
 /// The settings with rules of target `t` in the order of the properties.
 pub fn settings_of(t: &Target, repeated: bool) -> Vec<Setting> {
-    let s = |field, title: &'static str, kind| Setting { field, title: tr(title).to_string(), kind };
+    // The title of the description where it has the setting, so that every level names it
+    // the same (B10); its own title where the description has none.
+    let s = |field, title: &'static str, kind| Setting { field, title: tr(described(t, field).map_or(title, |p| p.title)).to_string(), kind };
     match t {
         Target::Body(_) => {
             // Review R50.7: every setting of the body a line of its own, each with "when".
@@ -520,7 +522,7 @@ pub fn settings_of(t: &Target, repeated: bool) -> Vec<Setting> {
                 s(pr::CUTS, tr_const!("Cuts"), Kind::Choice(&CUTS)),
                 s(pr::UNCUT, tr_const!("not cut away"), Kind::Flag),
                 s(pr::COLOR, tr_const!("Colour"), Kind::Colour),
-                s(pr::SIZE, tr_const!("Size (mm)"), Kind::Triple(["W", "H", "D"])),
+                s(pr::SIZE, tr_const!("Size (mm)"), Kind::Triple(["x", "y", "z"])),
                 s(pr::AXIS, tr_const!("Axis"), Kind::Choice(&AXES)),
                 s(pr::AT, tr_const!("Place (mm)"), Kind::Triple(["x", "y", "z"])),
                 s(pr::RAISE, tr_const!("Moved out by"), Kind::Formula),
@@ -550,6 +552,17 @@ pub fn settings_of(t: &Target, repeated: bool) -> Vec<Setting> {
     }
 }
 
+/// The property of the description that setting `field` of `t` is; none where Expert has a
+/// setting of its own meaning (the size of an element of a drawing is a factor, the step of a
+/// connection the one in 3D).
+pub fn described(t: &Target, field: &str) -> Option<openecraft_core::families::schema::Prop> {
+    use openecraft_core::families::schema::{ElementKind, Schema};
+    if matches!((t.kind(), field), (ElementKind::Drawn, pr::SIZE) | (ElementKind::Connection, pr::STEP)) {
+        return None;
+    }
+    Schema::builtin().prop(t.kind(), field).copied()
+}
+
 /// Colour `c` as it is written and shown (review R51.1, R51.10: `#rrggbb`, no names).
 pub fn colour_name(c: [u8; 3]) -> String {
     pr::color_text(c)
@@ -561,20 +574,30 @@ pub fn value_text(kind: Kind, value: &str) -> String {
     match kind {
         Kind::Flag => if expr::holds(value, &Values::new()) { tr("Yes").to_string() } else { tr("No").to_string() },
         Kind::Colour => pr::color(value).map(colour_name).unwrap_or_else(|| value.to_string()),
-        Kind::Triple(names) => {
+        Kind::Triple(_) | Kind::Pair => {
+            let (n, names) = match kind {
+                Kind::Triple(x) => (3, x),
+                _ => (2, ["x", "y", ""]),
+            };
             let r = Rule::new("", "", value);
-            let parts: Vec<String> = (0..3).filter_map(|k| r.part(k).map(|p| format!("{} {}", names[k], p.replace('-', "−")))).collect();
-            parts.join(" ")
-        }
-        Kind::Pair => {
-            let r = Rule::new("", "", value);
-            let parts: Vec<String> = (0..2).filter_map(|k| r.part(k).map(|p| format!("{} {}", ["x", "y"][k], p.replace('-', "−")))).collect();
+            let parts: Vec<String> = (0..n).filter_map(|k| r.part(k).map(|p| format!("{} {}", names[k], number_text(p)))).collect();
             parts.join(" ")
         }
         Kind::Formula => value.to_string(),
         Kind::Text => format!("„{value}“"),
         Kind::Choice(list) => list.iter().find(|(k, _)| *k == value.trim()).map_or_else(|| value.to_string(), |(_, t)| tr(t).to_string()),
     }
+}
+
+/// A part of a value as the language writes it: a number with its decimal separator, a minus
+/// sign as such; a name or a formula as written.
+pub fn number_text(p: &str) -> String {
+    let p = p.trim();
+    let shown = match p.parse::<f64>() {
+        Ok(v) => openecraft_ui::fields::format_number(v, 2),
+        Err(_) => p.to_string(),
+    };
+    shown.replace('-', "−")
 }
 
 /// The value of a new rule on a setting of kind `kind` with the base value `base`.
@@ -787,8 +810,16 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
         // Review R50.5: a line per setting – its title, the base value with its editor, what
         // a rule makes of it now, "when n" at the right opening the window of its rules –
         // and under it one short line of its rules, cut where the pane is narrow.
-        ui.horizontal(|ui| {
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        // A row of the field set (B9, B10): the title in the column of the labels as at the
+        // other levels, the field, "now", and "when n" at the right.
+        let tip = described(t, s.field).map_or("", |p| tr(p.tip));
+        let need = field_width(ui, t, s.field, s.kind);
+        openecraft_ui::fields::row_marked(
+            ui,
+            &s.title,
+            tip,
+            need,
+            |ui| {
                 let label = if mine.is_empty() { tr("when").to_string() } else { format!("{} {}", tr("when"), mine.len()) };
                 let colour = if mine.is_empty() { ui.visuals().weak_text_color() } else { c.when };
                 let button = egui::Button::new(RichText::new(label).color(colour)).stroke(Stroke::new(1.0, colour)).fill(if editing { c.on_bg } else { Color32::TRANSPARENT });
@@ -796,25 +827,26 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
                 if ui.add(button).on_hover_text(tip).clicked() {
                     st.draft = Some(Draft::of_field(prj, key, t, s.field, &base));
                 }
-                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                    title(ui, &s.title);
-                    // The base value with its editor (the text of an element is edited above,
-                    // with the element).
-                    let now = won.map(|i| rules[i].value.clone()).filter(|v| *v != base);
-                    // The element itself is changed above, with the element (the base values
-                    // of a drawing are its own).
-                    if s.field == pr::TEXT || matches!(t, Target::Element(..)) {
-                        value_chip(ui, s.kind, &base);
-                    } else if let Some(v) = base_editor(ui, (t, s.field, s.kind), &base, ("base", 0)) {
+            },
+            |ui| {
+                let now = won.map(|i| rules[i].value.clone()).filter(|v| *v != base);
+                // The element itself is changed above, with the element (the base values of a
+                // drawing are its own).
+                if s.field == pr::TEXT || matches!(t, Target::Element(..)) {
+                    value_chip(ui, s.kind, &base);
+                } else {
+                    // The field takes the room of its column, leaving room for "now".
+                    let room = vec2((ui.available_width() - if now.is_some() { 80.0 } else { 0.0 }).max(80.0), openecraft_ui::fields::row_height(ui));
+                    if let Some(v) = ui.allocate_ui_with_layout(room, egui::Layout::left_to_right(egui::Align::Center), |ui| base_editor(ui, (t, s.field, s.kind), &base, ("base", 0))).inner {
                         set_base(prj, key, t, s.field, &v, edits);
                     }
-                    if let Some(v) = &now {
-                        ui.label(RichText::new(tr("now")).color(c.on_fg));
-                        value_chip(ui, s.kind, v);
-                    }
-                });
-            });
-        });
+                }
+                if let Some(v) = &now {
+                    ui.label(RichText::new(tr("now")).color(c.on_fg));
+                    value_chip(ui, s.kind, v);
+                }
+            },
+        );
         if let (pr::CUTS, Target::Body(i), Some(b)) = (s.field, t, &body) {
             if b.cuts == Some(openecraft_parts::bodies::Cuts::Chosen) {
                 let mut b = b.clone();
@@ -869,22 +901,18 @@ fn body_head(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize, edits: &mut 
     let Some(b) = list.get(i).cloned() else { return };
     let mut changed: Option<openecraft_parts::bodies::Body> = None;
     let id = ui.make_persistent_id(("symed_expert_body_name", i));
-    ui.horizontal(|ui| {
-        title(ui, tr("Name"));
-        if let Some(name) = text_field(ui, id, &families::translated(&b.name), 150.0) {
+    use openecraft_ui::fields::row;
+    let name_tip = openecraft_core::families::schema::Schema::builtin().prop(openecraft_core::families::schema::ElementKind::Body, openecraft_core::families::values::NAME).map_or("", |p| tr(p.tip));
+    row(ui, tr("Name"), name_tip, |ui| {
+        let w = ui.available_width();
+        if let Some(name) = text_field(ui, id, &families::translated(&b.name), w) {
             changed = Some(openecraft_parts::bodies::Body { name, ..b.clone() });
         }
     });
-    ui.horizontal(|ui| {
-        title(ui, tr("Form"));
-        ui.label(RichText::new(bodies::kind_text(&openecraft_parts::bodies::Body { repeat: String::new(), grow: String::new(), shift: String::new(), ..b.clone() })).weak());
-    });
-    ui.horizontal(|ui| {
-        title(ui, tr("Group")).on_hover_text(tr("The group it belongs to: the rules of the group hold for it too"));
-        if let Some(pick) = bodies::group_line(ui, prj, key, (i, &b.group), edits) {
-            changed = Some(openecraft_parts::bodies::Body { group: pick, ..b.clone() });
-        }
-    });
+    row(ui, tr("Form"), "", |ui| ui.label(RichText::new(bodies::kind_text(&openecraft_parts::bodies::Body { repeat: String::new(), grow: String::new(), shift: String::new(), ..b.clone() })).weak()));
+    if let Some(pick) = row(ui, tr("Group"), tr("The group it belongs to: the rules of the group hold for it too"), |ui| bodies::group_line(ui, prj, key, (i, &b.group), edits)) {
+        changed = Some(openecraft_parts::bodies::Body { group: pick, ..b.clone() });
+    }
     if let Some(nb) = changed {
         let mut list = list.to_vec();
         list[i] = nb;
@@ -894,35 +922,34 @@ fn body_head(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize, edits: &mut 
     }
 }
 
-/// The title of a setting at the left of its line, left aligned (review R51.4), cut where
-/// it is longer.
-fn title(ui: &mut egui::Ui, text: impl Into<egui::WidgetText>) -> egui::Response {
-    ui.allocate_ui_with_layout(vec2(96.0, 18.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
-        ui.set_min_width(96.0);
-        ui.add(egui::Label::new(text).truncate())
-    })
-    .inner
+/// The width the field of setting `field` of `t` of kind `kind` takes in its row.
+fn field_width(ui: &egui::Ui, t: &Target, field: &str, kind: Kind) -> f32 {
+    use openecraft_ui::fields;
+    match kind {
+        Kind::Triple(_) => fields::vector_width(ui, 3, field == pr::STEP && t.kind() == openecraft_core::families::schema::ElementKind::Body),
+        Kind::Pair => fields::vector_width(ui, 2, false),
+        Kind::Choice(_) => fields::CHOICE_WIDTH + 10.0,
+        Kind::Colour => 100.0,
+        Kind::Flag => 24.0,
+        Kind::Formula | Kind::Text => fields::FIELD_MIN_WIDTH,
+    }
 }
 
 /// The editor of a value of kind `kind` of setting `field` of `t` (a base value or the
 /// value of a rule): the colour picker, a choice yes / no, fields per axis (empty: kept), a
 /// field of a text or a formula; what it was changed to.
 fn base_editor(ui: &mut egui::Ui, (t, field, kind): (&Target, &str, Kind), value: &str, salt: (&str, usize)) -> Option<String> {
+    use openecraft_ui::fields;
     let id = ui.make_persistent_id(("symed_expert_value", format!("{t:?}"), field, salt));
+    // The fields of the field set (B9), the same as at the other levels.
     match kind {
         Kind::Flag => {
             let mut on = expr::holds(value, &Values::new());
-            let before = on;
-            egui::ComboBox::from_id_salt(id).width(56.0).selected_text(if on { tr("Yes") } else { tr("No") }).show_ui(ui, |ui| {
-                ui.selectable_value(&mut on, true, tr("Yes"));
-                ui.selectable_value(&mut on, false, tr("No"));
-            });
-            (on != before).then(|| if on { "ja".to_string() } else { "nein".to_string() })
+            fields::yes_no(ui, &mut on).then(|| if on { "ja".to_string() } else { "nein".to_string() })
         }
         Kind::Colour => {
             let mut c = pr::color(value).unwrap_or([255, 255, 255]);
-            // Review R50.10: the swatch, no name of the colour.
-            ui.color_edit_button_srgb(&mut c).on_hover_text(colour_name(c)).changed().then(|| pr::color_text(c))
+            fields::colour(ui, &mut c).then(|| pr::color_text(c))
         }
         Kind::Triple(_) | Kind::Pair => {
             let (n, names): (usize, [&str; 3]) = match kind {
@@ -930,33 +957,20 @@ fn base_editor(ui: &mut egui::Ui, (t, field, kind): (&Target, &str, Kind), value
                 _ => (2, ["x", "y", ""]),
             };
             let r = Rule::new("", "", value);
-            let mut parts: Vec<String> = (0..n).map(|k| r.part(k).unwrap_or("").to_string()).collect();
-            let mut changed = false;
-            for k in 0..n {
-                if salt.0 != "base" && parts[k].is_empty() {
-                    continue;
-                }
-                ui.label(RichText::new(names[k]).weak());
-                // Review R52.3: the step also with names (width, piece …), as in Advanced.
-                let edited = if field == pr::STEP { text_field(ui, id.with(k), &parts[k], 52.0) } else { number_field(ui, id.with(k), &parts[k], 34.0) };
-                if let Some(v) = edited {
-                    parts[k] = v;
-                    changed = true;
-                }
-            }
-            changed.then(|| parts.join("; "))
+            let mut parts: Vec<String> = (0..n).map(|k| r.part(k).unwrap_or("").trim().to_string()).collect();
+            // Review R52.3: the step of a body also with names (width, piece …), as in Advanced.
+            let named = if field == pr::STEP && t.kind() == openecraft_core::families::schema::ElementKind::Body { bodies::step_names() } else { Vec::new() };
+            let spec = fields::Number { decimals: 2, step: 1.0, ..Default::default() };
+            fields::vector_parts(ui, id, &mut parts, &names[..n], &spec, &named).then(|| parts.join("; "))
         }
-        Kind::Formula => text_field(ui, id, value, 90.0),
-        Kind::Text => text_field(ui, id, value, 110.0),
+        Kind::Formula | Kind::Text => {
+            let w = ui.available_width().max(80.0);
+            text_field(ui, id, value, w)
+        }
         Kind::Choice(list) => {
             let mut now = value.trim().to_string();
-            let before = now.clone();
-            egui::ComboBox::from_id_salt(id).width(110.0).selected_text(value_text(kind, &now)).show_ui(ui, |ui| {
-                for (k, t) in list {
-                    ui.selectable_value(&mut now, k.to_string(), tr(t));
-                }
-            });
-            (now != before).then_some(now)
+            let shown: Vec<(String, String)> = list.iter().map(|(k, t)| (k.to_string(), tr(t).to_string())).collect();
+            fields::choice(ui, id, &mut now, &shown).then_some(now)
         }
     }
 }
@@ -964,10 +978,10 @@ fn base_editor(ui: &mut egui::Ui, (t, field, kind): (&Target, &str, Kind), value
 /// A number dragged left and right (review R50.16) or typed; an expression stays a text
 /// field. What it was changed to.
 fn number_field(ui: &mut egui::Ui, id: egui::Id, now: &str, width: f32) -> Option<String> {
-    match now.trim().replace(',', ".").parse::<f64>() {
+    match now.trim().parse::<f64>() {
         Ok(mut v) => {
-            let r = ui.add_sized([width, 18.0], egui::DragValue::new(&mut v).speed(0.5).max_decimals(2)).on_hover_text(tr("Drag left or right, or click and type"));
-            r.changed().then(|| fmt(v as f32))
+            let spec = openecraft_ui::fields::Number { decimals: 2, step: 1.0, ..Default::default() };
+            openecraft_ui::fields::number(ui, &mut v, &spec).then(|| fmt(v as f32))
         }
         Err(_) => text_field(ui, id, now, width),
     }
@@ -1001,6 +1015,10 @@ fn set_base(prj: &Project, key: &str, t: &Target, field: &str, value: &str, edit
         Target::Body(i) => {
             let Some(f) = families::get(prj, key) else { return };
             let mut list = families::bodies_of(prj, key).to_vec();
+            if field == pr::MODE {
+                // With the step its copies need, as at the other levels.
+                openecraft_parts::bodies::set_mode_of(&mut list, *i, value);
+            }
             let Some(b) = list.get_mut(*i) else { return };
             match field {
                 pr::COLOR => b.color = pr::color(value).unwrap_or(b.color),
@@ -1032,20 +1050,10 @@ fn set_base(prj: &Project, key: &str, t: &Target, field: &str, value: &str, edit
                         *axis = value.parse().unwrap_or(*axis).min(2);
                     }
                 }
-                pr::MODE => b.set_mode(value),
+                pr::MODE => {}
                 pr::STEP => {
                     let r = Rule::new("", "", value);
-                    for k in 0..3 {
-                        let t = r.part(k).unwrap_or("").trim().to_string();
-                        match t.replace(',', ".").parse::<f32>() {
-                            Ok(v) => {
-                                b.step[k] = v;
-                                b.steps[k].clear();
-                            }
-                            Err(_) if !t.is_empty() => b.steps[k] = t,
-                            Err(_) => {}
-                        }
-                    }
+                    bodies::put_step(b, &(0..3).map(|k| r.part(k).unwrap_or("").to_string()).collect::<Vec<_>>());
                 }
                 _ => return,
             }

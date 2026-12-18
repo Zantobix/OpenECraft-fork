@@ -516,3 +516,21 @@ fn the_cee_outlet_looks_as_before_with_its_cut_set_to_cut() {
     assert_eq!(a.vertices, b.vertices);
     assert_eq!(a.triangles, b.triangles);
 }
+
+#[test]
+fn a_body_set_to_follow_the_number_gets_the_step_its_copies_need() {
+    // The same rule wherever the way is set (Advanced, Expert, the command line): copies
+    // without a step would lie on each other.
+    let mut alone = vec![Body::new(Shape::Box { size: [70.0, 70.0, 10.0] })];
+    set_mode_of(&mut alone, 0, "per_piece");
+    assert_eq!(alone[0].mode(), "piece");
+    assert_eq!(alone[0].step, [70.0, 0.0, 0.0], "one width of its own");
+    let mut beside = vec![Body { repeat: "count".into(), steps: [PIECE.into(), String::new(), String::new()], ..Body::new(Shape::Box { size: [70.0, 70.0, 10.0] }) }, Body::new(Shape::Box { size: [10.0; 3] })];
+    set_mode_of(&mut beside, 1, "grows");
+    assert!(beside[1].side_by_side() && all_side_by_side(&beside), "side by side as the others");
+    let mut kept = vec![Body { step: [5.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [10.0; 3] }) }];
+    set_mode_of(&mut kept, 0, "after");
+    assert_eq!((kept[0].step, kept[0].shift.as_str()), ([5.0, 0.0, 0.0], "count"), "a step of its own is kept");
+    set_mode_of(&mut kept, 0, "once");
+    assert!(!kept[0].stepped());
+}

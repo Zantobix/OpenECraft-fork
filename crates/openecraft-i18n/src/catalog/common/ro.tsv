@@ -791,7 +791,6 @@ Start	Start
 Started	Început
 State	Stare
 Status	Stare
-Step	Pas
 Step {} of the batch ({}) failed, the batch was taken back: {}	Pasul {} al lotului ({}) a eșuat, lotul a fost anulat: {}
 Stop	Oprire
 String	Șir

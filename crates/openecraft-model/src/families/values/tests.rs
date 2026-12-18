@@ -173,6 +173,8 @@ fn how_many_times_is_the_formula_of_the_way_a_body_follows_the_number_and_a_cut_
     let t = Target::Body(0);
     set(&mut prj, "t", &t, r::MODE, "grows", &Context::Always).unwrap();
     assert_eq!(base(&prj, "t", &t, r::REPEAT).as_deref(), Some("count-1"));
+    // With the step its copies need (block 2b: the same as Advanced and Expert).
+    assert!(super::super::bodies_of(&prj, "t")[0].step_for(&Values::new()) != [0.0; 3]);
     set(&mut prj, "t", &t, r::REPEAT, "count-2", &Context::Always).unwrap();
     let b = super::super::bodies_of(&prj, "t")[0].clone();
     assert_eq!((b.grow.as_str(), b.repeat.as_str(), b.mode()), ("count-2", "", "grows"));

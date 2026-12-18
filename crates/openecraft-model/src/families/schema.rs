@@ -330,7 +330,7 @@ const POSITION: Prop = Prop::new(r::AT, tr_const!("Position (mm)"), tr_const!("F
 const COLOUR: Prop = Prop::new(r::COLOR, tr_const!("Colour"), tr_const!("The colour of the element"), ValueType::Colour, Section::Appearance);
 const MODE: Prop = Prop::new(r::MODE, tr_const!("Repeat"), tr_const!("How the element follows the number of pieces"), ValueType::Choice(MODES), Section::Repeat).level(ADVANCED);
 const HOW_OFTEN: Prop = Prop::new(r::REPEAT, tr_const!("How many times"), tr_const!("How many times, e.g. count: once per outlet, each moved by the step"), ValueType::Expression(Expect::Number), Section::Repeat).level(ADVANCED).expression(ADVANCED).unless(r::MODE, &["once"]);
-const STEP: Prop = Prop::new(r::STEP, tr_const!("Step"), tr_const!("How far each copy is moved, per view"), PLACE, Section::Repeat).level(ADVANCED).expression(ADVANCED).unless(r::MODE, &["once"]);
+const STEP: Prop = Prop::new(r::STEP, tr_const!("Step (mm)"), tr_const!("How far each copy is moved, per view"), PLACE, Section::Repeat).level(ADVANCED).expression(ADVANCED).unless(r::MODE, &["once"]);
 
 const BODY: &[Prop] = &[
     NAME,

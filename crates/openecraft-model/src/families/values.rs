@@ -257,6 +257,12 @@ fn put_base(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str) 
     match t {
         Target::Body(i) => {
             let mut list = super::bodies_of(prj, key);
+            if field == r::MODE && *i < list.len() {
+                // With the step its copies need (the same at every level).
+                openecraft_parts::bodies::set_mode_of(&mut list, *i, value.trim());
+                super::set_bodies(prj, key, list)?;
+                return Ok(true);
+            }
             let Some(b) = list.get_mut(*i) else { return Err(openecraft_i18n::tr_fmt!("There is no body {}", i + 1)) };
             let done = match field {
                 r::COLOR => r::color(value).map(|c| b.color = c).is_some(),
@@ -286,10 +292,6 @@ fn put_base(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str) 
                     if b.join == Join::Difference && b.cuts.is_none() {
                         b.cuts = Some(openecraft_parts::bodies::Cuts::All);
                     }
-                    true
-                }
-                r::MODE => {
-                    b.set_mode(value.trim());
                     true
                 }
                 NAME => {

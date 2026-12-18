@@ -785,7 +785,6 @@ Start	시작
 Started	시작됨
 State	상태
 Status	상태
-Step	간격
 Step {} of the batch ({}) failed, the batch was taken back: {}	배치의 단계 {} ({})이(가) 실패하여 배치 전체를 취소했습니다: {}
 Stop	정지
 String	스트링

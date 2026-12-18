@@ -791,7 +791,6 @@ Start	Start
 Started	Startet
 State	Tilstand
 Status	Status
-Step	Trin
 Step {} of the batch ({}) failed, the batch was taken back: {}	Trin {} i batchen ({}) mislykkedes, batchen blev taget tilbage: {}
 Stop	Stop
 String	Streng

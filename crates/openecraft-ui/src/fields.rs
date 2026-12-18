@@ -12,6 +12,9 @@ use crate::icons::{self, Icon};
 /// The width of the column of the labels.
 pub const LABEL_WIDTH: f32 = 130.0;
 
+/// The width of every list to choose from (B9.10), the same in every row.
+pub const CHOICE_WIDTH: f32 = 130.0;
+
 /// The narrowest a field is in a row before it goes under its label (B9.7).
 pub const FIELD_MIN_WIDTH: f32 = 90.0;
 
@@ -61,6 +64,42 @@ pub fn row<R>(ui: &mut egui::Ui, label: &str, tip: &str, add: impl FnOnce(&mut e
     ui.allocate_ui_with_layout(egui::vec2(width, h), egui::Layout::left_to_right(egui::Align::Center), |ui| {
         ui.set_height(h);
         ui.allocate_ui_with_layout(egui::vec2(LABEL_WIDTH, h), egui::Layout::left_to_right(egui::Align::Center), |ui| label_at(ui, LABEL_WIDTH));
+        add(ui)
+    })
+    .inner
+}
+
+/// The width of the mark at the right end of a [`row_marked`].
+pub const MARK_WIDTH: f32 = 60.0;
+
+/// The width a vector field of `axes` axes takes (B9.3), `menu`: with the menu of each axis.
+pub fn vector_width(ui: &egui::Ui, axes: usize, menu: bool) -> f32 {
+    let gap = ui.spacing().item_spacing.x;
+    let one = 10.0 + ui.spacing().interact_size.x + 16.0 + 3.0 * gap + if menu { 24.0 } else { 0.0 };
+    one * axes as f32
+}
+
+/// [`row`] with `mark` at its right end (the button of the rules of a value in Expert). Where
+/// a field `need` points wide and the mark do not fit beside the label, the label and the
+/// mark stand in the first row and the field under them (B9.7), so that a field never runs
+/// under the mark.
+pub fn row_marked<R>(ui: &mut egui::Ui, label: &str, tip: &str, need: f32, mark: impl FnOnce(&mut egui::Ui), add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    let width = ui.available_width();
+    if width >= LABEL_WIDTH + need + MARK_WIDTH {
+        return row(ui, label, tip, |ui| {
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                mark(ui);
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), add).inner
+            })
+            .inner
+        });
+    }
+    row(ui, label, tip, |ui| {
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), mark);
+    });
+    let h = row_height(ui);
+    ui.allocate_ui_with_layout(egui::vec2(width, h), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+        ui.set_height(h);
         add(ui)
     })
     .inner
@@ -211,12 +250,66 @@ pub fn vector(ui: &mut egui::Ui, values: &mut [f64], axes: &[&str], spec: &Numbe
     changed
 }
 
+/// The field of a place, size or step whose parts may each be a name or a formula instead of a
+/// number (the step of a body: its width, one piece …): per axis its name, a number field where
+/// the part is a number, else a text field, and where `names` are given (key, title) the menu
+/// of the axis with "A number" and the names. `parts` as the values store them (a number with a
+/// point; empty after "A number" was chosen, for the caller to fill in). Whether one changed.
+pub fn vector_parts(ui: &mut egui::Ui, id: egui::Id, parts: &mut [String], axes: &[&str], spec: &Number, names: &[(String, String)]) -> bool {
+    let mut changed = false;
+    ui.horizontal(|ui| {
+        for (k, (part, a)) in parts.iter_mut().zip(axes).enumerate() {
+            ui.add(egui::Label::new(*a).selectable(false));
+            match parse_number(part) {
+                Some(mut v) => {
+                    if number(ui, &mut v, spec) {
+                        *part = format!("{}", (v * 1000.0).round() / 1000.0);
+                        changed = true;
+                    }
+                }
+                _ => changed |= ui.add(egui::TextEdit::singleline(part).desired_width(VECTOR_TEXT_WIDTH)).changed(),
+            }
+            if names.is_empty() {
+                continue;
+            }
+            let r = ui.push_id(id.with(k), |ui| {
+                ui.menu_button("⏷", |ui| {
+                    let mut pick = None;
+                    if ui.button(openecraft_i18n::tr("A number")).clicked() {
+                        pick = Some(String::new());
+                    }
+                    for (key, title) in names {
+                        if ui.button(format!("{title}  ({key})")).clicked() {
+                            pick = Some(key.clone());
+                        }
+                    }
+                    if pick.is_some() {
+                        ui.close();
+                    }
+                    pick
+                })
+                .inner
+                .flatten()
+            });
+            if let Some(pick) = r.inner {
+                // "A number": empty, the caller puts the number the name stands for now.
+                *part = pick;
+                changed = true;
+            }
+        }
+    });
+    changed
+}
+
+/// The width of the text field of one axis of [`vector_parts`].
+const VECTOR_TEXT_WIDTH: f32 = 48.0;
+
 /// The field of a choice (B9.10): a list with the title of the value chosen, never a row of
 /// buttons. `list` is (value, title). Whether another was chosen.
 pub fn choice<T: PartialEq + Clone>(ui: &mut egui::Ui, id: impl std::hash::Hash + std::fmt::Debug, value: &mut T, list: &[(T, String)]) -> bool {
     let before = value.clone();
     let shown = list.iter().find(|(v, _)| v == value).map(|(_, t)| t.clone()).unwrap_or_default();
-    egui::ComboBox::from_id_salt(id).selected_text(shown).show_ui(ui, |ui| {
+    egui::ComboBox::from_id_salt(id).width(CHOICE_WIDTH).selected_text(shown).show_ui(ui, |ui| {
         for (v, t) in list {
             ui.selectable_value(value, v.clone(), t);
         }

@@ -795,7 +795,6 @@ Start	Początek
 Started	Rozpoczęto
 State	Stan
 Status	Stan
-Step	Krok
 Step {} of the batch ({}) failed, the batch was taken back: {}	Krok {} partii ({}) nie powiódł się, partia została cofnięta: {}
 Stop	Stop
 String	Łańcuch

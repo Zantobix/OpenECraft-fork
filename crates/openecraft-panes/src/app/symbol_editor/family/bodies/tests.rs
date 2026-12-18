@@ -279,7 +279,9 @@ fn the_fields_of_a_place_a_size_and_a_step_name_their_axes() {
         step_fields(ui, &mut b);
     });
     let all = texts.concat();
-    assert!(all.starts_with("x 4.0") && all.contains("y 0.0") && all.contains("z 0.0"), "{texts:?}");
+    // The vector field of the field set (B9.3): the name of the axis before its number, the
+    // number as the language writes it.
+    assert!(all.starts_with("x4") && all.contains("y0") && all.contains("z0"), "{texts:?}");
 }
 
 #[test]

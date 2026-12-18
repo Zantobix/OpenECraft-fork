@@ -377,8 +377,7 @@ pub fn can_move(os: &[Member], n: usize, up: bool) -> bool {
 /// Whether the pieces of the 3D model of `bodies` are put side by side (review R35.11):
 /// every body repeated, moved or grown by the number steps by the width of one piece.
 pub fn side_by_side(bodies: &[openecraft_parts::bodies::Body]) -> bool {
-    let mut stepped = bodies.iter().filter(|b| b.stepped()).peekable();
-    stepped.peek().is_some() && stepped.all(openecraft_parts::bodies::Body::side_by_side)
+    openecraft_parts::bodies::all_side_by_side(bodies)
 }
 
 /// The state of the switch "Pieces side by side" of family `k` (review R49.8): none where
