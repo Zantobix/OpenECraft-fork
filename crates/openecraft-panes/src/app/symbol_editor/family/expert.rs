@@ -220,8 +220,21 @@ pub fn variables(prj: &Project, key: &str) -> Vec<Var> {
 /// read that a family building on it has (B23: `ip55 != 0` taken over from the base socket),
 /// as yes / no by the name of that value, in the language shown.
 pub fn condition_vars(prj: &Project, key: &str) -> Vec<Var> {
+    use families::params::{Kind, Role, YES};
     let mut vars = variables(prj, key);
+    // R53.1, B4.6: a constant is a fixed parameter; the conditions read it by its key, the
+    // building blocks offer it like any other parameter (`!(pin)`: the earth pin not there).
+    for p in families::params::of_family(prj, key).list.iter().filter(|p| p.role == Role::Fixed) {
+        let (kind, keys, default) = match p.kind {
+            Kind::YesNo => (VarKind::Flag, vec![p.key.clone()], if p.default == YES { tr("Yes").to_string() } else { tr("No").to_string() }),
+            _ => (VarKind::Number { min: 0, max: 0 }, Vec::new(), p.default.clone()),
+        };
+        vars.push(Var { key: p.key.clone(), shown: families::constant_title(&p.key), name: p.key.clone(), before: Vec::new(), kind, values: Vec::new(), keys, default });
+    }
     for (k, name) in fr::foreign_names(prj, key) {
+        if vars.iter().any(|v| v.key == k) {
+            continue;
+        }
         vars.push(Var { key: k.clone(), shown: families::translated(&name), name: k, before: Vec::new(), kind: VarKind::Flag, values: Vec::new(), keys: Vec::new(), default: String::new() });
     }
     vars

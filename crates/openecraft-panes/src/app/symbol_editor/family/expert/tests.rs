@@ -388,3 +388,20 @@ fn a_key_compared_with_zero_is_read_as_the_name_of_its_value() {
         });
     }
 }
+
+#[test]
+fn a_rule_on_a_constant_can_be_clicked() {
+    // R53.1, seen in test version 1: `! (pin)` at the earth clip of a socket built on the
+    // built-in one stayed text; the earth pin is a parameter of the building blocks too.
+    let (prj, k) = socket();
+    let vars = condition_vars(&prj, &k);
+    let pin = vars.iter().find(|v| v.key == "pin").expect("the earth pin is a variable");
+    assert_eq!((&pin.kind, pin.name.as_str()), (&VarKind::Flag, "pin"));
+    for w in ["! (pin)", "!(pin)", "pin"] {
+        assert!(blocks_of(&vars, w).is_some(), "{w}");
+    }
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || {
+        let t = condition_words(&condition_vars(&prj, &k), "! (pin)");
+        assert!(t.contains("Erdstift") && !t.contains("(pin)"), "{t}");
+    });
+}
