@@ -1561,3 +1561,18 @@ fn the_zero_point_chosen_in_the_structure_ends_the_choice_of_an_element() {
     zero_row_chosen(&mut se);
     assert!(se.selection().is_empty() && se.zero_chosen && se.zero_pick);
 }
+
+#[test]
+fn the_zero_point_of_a_drawing_chosen_says_how_it_is_set() {
+    // B11.2, seen on the photo of 2D: the properties said "nothing chosen".
+    let prj = Project::default();
+    let mut se = SymbolEditor { doc: Doc::Family("socket.schuko".into()), view: View::Schematic, ..Default::default() };
+    zero_row_chosen(&mut se);
+    let ctx = egui::Context::default();
+    let mut edits = Vec::new();
+    let mut edited = None;
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| settings_pane(ui, &prj, &mut se, "", (&[], &[]), &[], &mut edited, &mut edits));
+    out.textures_delta.clear();
+    let texts: Vec<String> = out.shapes.iter().filter_map(|s| match &s.shape { egui::Shape::Text(t) => Some(t.galley.text().to_string()), _ => None }).collect();
+    assert!(texts.iter().any(|t| t == "Zero point"), "{texts:?}");
+}

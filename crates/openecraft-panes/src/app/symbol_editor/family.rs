@@ -1227,6 +1227,12 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                     bodies::zero_settings(ui, prj, k, &bodies::condition_of_row(&se.row), se.level, edits);
                 }
             }
+            // The zero point of a drawing chosen in the structure (B11.2): what it is and how
+            // it is set, instead of "nothing chosen" (seen on the photo of 2D).
+            (_, _, _) if se.zero_chosen && se.hit.is_none() && se.expert.group.is_none() => {
+                ui.label(RichText::new(tr("Zero point")).strong());
+                ui.add(egui::Label::new(RichText::new(tr("A click sets the zero point on the drawing: it snaps to corners and middles")).weak()).wrap());
+            }
             (Doc::Family(k), _, _) if se.level == crate::app::symbol_editor::Level::Expert && se.expert.group.is_some() && se.hit.is_none() => {
                 let g = se.expert.group.clone().unwrap_or_default();
                 let t = openecraft_core::families::rules::Target::Group(g.clone());
