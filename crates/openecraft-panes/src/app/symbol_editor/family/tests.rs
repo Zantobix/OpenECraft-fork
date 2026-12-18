@@ -1576,3 +1576,16 @@ fn the_zero_point_of_a_drawing_chosen_says_how_it_is_set() {
     let texts: Vec<String> = out.shapes.iter().filter_map(|s| match &s.shape { egui::Shape::Text(t) => Some(t.galley.text().to_string()), _ => None }).collect();
     assert!(texts.iter().any(|t| t == "Zero point"), "{texts:?}");
 }
+
+#[test]
+fn a_change_with_a_value_names_no_variant_beside_its_fields() {
+    // Review R53.7 (B3.9): „as in the variant“ stood beside every field of a change in 2D, though
+    // there are no variants any more; a property the value leaves alone has no note, one it
+    // changes the button back.
+    let el = Prim::Poly { pts: vec![p(0.0, 0.0), p(4.0, 0.0)], closed: false, fill: false };
+    let mut l = SymbolLayer { key: "ip55".into(), role: LayerRole::Option, ..Default::default() };
+    l.changes.push(lay::Change { shift: p(2.0, 0.0), ..Default::default() });
+    let texts = texts_drawn(|ui| change_properties(ui, &mut l, 0, ("1", "IP55"), Some(&el)));
+    assert!(texts.iter().any(|t| t == "Moved by"), "{texts:?}");
+    assert!(!texts.iter().any(|t| t.to_lowercase().contains("variant")), "{texts:?}");
+}

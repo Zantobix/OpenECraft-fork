@@ -458,9 +458,9 @@ As a click on the page: a switch changes over, a push button is pressed for a mo
 As a tree: every device below the one it is fed from	Als Baum: jedes Betriebsmittel unter dem, von dem es gespeist wird	En arbre : chaque appareil sous celui qui l'alimente	Como árbol: cada dispositivo bajo el que lo alimenta
 As default	Als Vorgabe	Par défaut	Como predeterminado
 As defined by the check	Wie von der Prüfung festgelegt	Comme défini par la vérification	Como lo define la comprobación
+As drawn without the value again	Wieder wie ohne den Wert gezeichnet	De nouveau comme dessiné sans la valeur	De nuevo como se dibuja sin el valor
 As in the project (generic)	Wie im Projekt (generisch)	Comme dans le projet (générique)	Como en el proyecto (genérico)
 As in the project ({})	Wie im Projekt ({})	Comme dans le projet ({})	Como en el proyecto ({})
-As in the variant again	Wieder wie in der Variante	De nouveau comme dans la variante	De nuevo como en la variante
 As set all year	Ganzjährig wie eingestellt	Comme réglés toute l'année	Como ajustadas todo el año
 As set for the device	Wie am Gerät eingestellt	Comme défini pour l'appareil	Según el dispositivo
 As set for the project	Wie im Projekt eingestellt	Comme défini pour le projet	Según el proyecto
@@ -4329,7 +4329,7 @@ The drawing of this page cannot be read and is not saved until the file is repai
 The editor edits the library, not the project. Save library keeps it; when the open project uses changed families, a question follows whether they are replaced there (the devices are drawn anew).	Der Editor bearbeitet die Bibliothek, nicht das Projekt. Bibliothek speichern sichert sie; nutzt das offene Projekt geänderte Familien, folgt die Frage, ob sie dort ersetzt werden (die Geräte werden neu gezeichnet).	L'éditeur modifie la bibliothèque, pas le projet. Enregistrer la bibliothèque la conserve ; si le projet ouvert utilise des familles modifiées, une question suit pour savoir si elles y sont remplacées (les appareils sont redessinés).	El editor edita la biblioteca, no el proyecto. Guardar biblioteca la conserva; si el proyecto abierto usa familias cambiadas, sigue la pregunta de si se reemplazan allí (los aparatos se dibujan de nuevo).
 The editor edits your library, not the project. Save library keeps it; when the open project uses changed families, you are asked whether they are replaced there (the devices are drawn anew).	Der Editor bearbeitet die eigene Bibliothek, nicht das Projekt. Bibliothek speichern sichert sie; nutzt das offene Projekt geänderte Familien, wird gefragt, ob sie dort ersetzt werden (die Geräte werden neu gezeichnet).	L'éditeur modifie votre bibliothèque, pas le projet. Enregistrer la bibliothèque la conserve ; si le projet ouvert utilise des familles modifiées, on vous demande s'il faut les y remplacer (les appareils sont redessinés).	El editor edita su biblioteca, no el proyecto. Guardar biblioteca la conserva; si el proyecto abierto usa familias modificadas, se le pregunta si se reemplazan allí (los aparatos se dibujan de nuevo).
 The editor starts at level Basic and rises by itself as far as the family needs.	Der Editor beginnt in der Stufe Einfach und steigt von selbst so weit, wie die Familie es braucht.	L'éditeur commence au niveau Simple et monte de lui-même autant que la famille l'exige.	El editor empieza en el nivel Básico y sube por sí solo tanto como la familia lo necesite.
-The element is drawn as in the variant while the option is chosen	Das Element wird bei gewählter Option wie in der Variante gezeichnet	L'élément est dessiné comme dans la variante quand l'option est choisie	El elemento se dibuja como en la variante mientras la opción esté elegida
+The element is drawn as without the value while the value is chosen	Das Element wird bei gewähltem Wert wie ohne den Wert gezeichnet	L'élément est dessiné comme sans la valeur quand la valeur est choisie	El elemento se dibuja como sin el valor mientras el valor esté elegido
 The element is drawn only when this text with its placeholders is not empty, e.g. the rows of a revision table	Das Element wird nur gezeichnet, wenn dieser Text mit seinen Platzhaltern nicht leer ist, z. B. die Zeilen einer Revisionstabelle	L'élément n'est dessiné que si ce texte avec ses variables n'est pas vide, p. ex. les lignes d'un tableau des révisions	El elemento solo se dibuja si este texto con sus marcadores no está vacío, p. ej. las filas de una tabla de revisiones
 The element now applies in {}	Das Element gilt jetzt in {}	L'élément s'applique maintenant dans {}	El elemento ahora se aplica en {}
 The element of the base form is not drawn while the value is chosen	Das Element der Grundform wird nicht gezeichnet, solange der Wert gewählt ist	L’élément de la forme de base n’est pas dessiné tant que la valeur est choisie	El elemento de la forma base no se dibuja mientras el valor esté elegido
@@ -5110,7 +5110,6 @@ applies always	gilt immer	s’applique toujours	se aplica siempre
 applies always · {}	gilt immer · {}	s'applique toujours · {}	vale siempre · {}
 applies for {}:	gilt für {}:	s'applique pour {} :	vale para {}:
 applies now	gilt jetzt	s'applique	vale ahora
-as in the variant	wie in der Variante	comme dans la variante	como en la variante
 as text	als Text	comme texte	como texto
 as text:	als Text:	en texte :	como texto:
 at least	mindestens	au moins	como mínimo

@@ -3002,15 +3002,9 @@ pub fn change_properties(ui: &mut egui::Ui, l: &mut SymbolLayer, j: usize, (vari
         Some(Prim::Poly { fill, .. } | Prim::Path { fill, .. } | Prim::Curve { fill, .. } | Prim::Circle { fill, .. }) => Some(*fill),
         _ => None,
     };
-    // A button that takes one property back, or a weak note that it is the variant's.
-    let back = |ui: &mut egui::Ui, own: bool| -> bool {
-        if own {
-            icons::button(ui, Icon::Undo, tr("As in the variant again")).clicked()
-        } else {
-            ui.weak(tr("as in the variant"));
-            false
-        }
-    };
+    // A button that takes one property back where the value changes it; nothing beside a
+    // property it leaves alone (B3.9: the origin is said one way, no words of the variants).
+    let back = |ui: &mut egui::Ui, own: bool| -> bool { own && icons::button(ui, Icon::Undo, tr("As drawn without the value again")).clicked() };
     use openecraft_ui::fields;
     let mut drop = false;
     // Rows of the field set (B9): each property with the field of its kind of value as the
@@ -3089,7 +3083,7 @@ pub fn change_properties(ui: &mut egui::Ui, l: &mut SymbolLayer, j: usize, (vari
     }
     let mut hide = false;
     ui.horizontal_wrapped(|ui| {
-        if ui.button(tr("Remove the change")).on_hover_text(tr("The element is drawn as in the variant while the option is chosen")).clicked() {
+        if ui.button(tr("Remove the change")).on_hover_text(tr("The element is drawn as without the value while the value is chosen")).clicked() {
             drop = true;
         }
         // Review R47.14: hidden in the value instead, as the key Delete does.
