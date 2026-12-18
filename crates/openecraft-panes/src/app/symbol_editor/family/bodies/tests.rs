@@ -336,7 +336,7 @@ fn what_a_value_changes_of_a_body_taken_over_is_shown_and_listed() {
     b.set_change_by("ip55", &edited);
     assert_eq!(b.changes.len(), 1);
     let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
-        egui::Grid::new("g").show(ui, |ui| changed |= changes_list(ui, &prj, ("socket.schuko", &[]), &mut b));
+        changed |= changes_list(ui, &prj, ("socket.schuko", &[]), &mut b);
     });
     out.textures_delta.clear();
     assert!(texts(&out).iter().any(|t| t == "With values"), "the change is listed: {:?}", texts(&out));

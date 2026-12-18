@@ -168,3 +168,10 @@ fn the_place_of_a_connection_in_the_layer_of_a_value_is_a_rule_shown_as_its_poin
     assert_eq!(super::super::bodies::connections_layered(&prj, "t")[0].moved.len(), 1);
     assert_eq!(families::connection_point(&prj, "t", 0), Some(by_itself), "the base stays");
 }
+
+#[test]
+fn a_value_taken_over_names_its_built_in_family_in_the_language_shown() {
+    // Seen in the body window (block 2 of P5): "Übernommen von Socket outlet".
+    let note = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || origin_note(&Origin::Inherited("Socket outlet".into())));
+    assert_eq!(note.as_deref(), Some("Übernommen von Steckdose"));
+}

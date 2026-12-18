@@ -319,3 +319,8 @@
   Advanced, "how many times" sets the formula of the way the body follows the number of
   pieces (also when it grows or comes after the pieces), and a body set to cut away cuts
   all bodies before it until told otherwise, also when set by a command.
+- Symbol editor: the rows of the body window share one column of labels, at its left as in
+  the other lists of properties; the marks of what a value changes, the notes and the list
+  of the changes stand in the column of the fields. A value taken over names its built-in
+  family in the language shown, and Advanced lists as locked rules only those its layers
+  cannot show.

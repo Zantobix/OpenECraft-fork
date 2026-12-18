@@ -499,6 +499,17 @@ pub fn view<T: Layered>(prj: &Project, key: &str, x: &T) -> T {
     x
 }
 
+/// The rules on target `t` of family `key` Advanced cannot show as layers: those left in
+/// [`view`] (bodies, connections, the zero point), all of a group or a drawn element.
+pub fn left_in_view(prj: &Project, key: &str, t: &Target) -> Vec<Rule> {
+    match t {
+        Target::Body(i) => bodies_of(prj, key).get(*i).map(|b| view(prj, key, b).rules).unwrap_or_default(),
+        Target::Connection(i) => connections_of(prj, key).get(*i).map(|c| view(prj, key, c).rules).unwrap_or_default(),
+        Target::Zero => view(prj, key, &ZeroPoint { places: Vec::new(), rules: of(prj, key, t) }).rules,
+        _ => of(prj, key, t),
+    }
+}
+
 /// [`view`] of each of `list`.
 pub fn views<T: Layered>(prj: &Project, key: &str, list: &[T]) -> Vec<T> {
     list.iter().map(|x| view(prj, key, x)).collect()

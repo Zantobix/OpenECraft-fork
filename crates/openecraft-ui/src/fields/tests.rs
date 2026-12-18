@@ -90,3 +90,19 @@ fn a_step_stops_at_the_ends() {
 fn a_colour_is_written_as_rrggbb() {
     assert_eq!(colour_text([255, 0, 16]), "#ff0010");
 }
+
+#[test]
+fn the_label_of_a_row_stands_at_the_left_of_its_column() {
+    // Seen in the body window (block 2 of P5): the labels of the rows stood centred, those of
+    // the window of Expert at the left.
+    let ctx = egui::Context::default();
+    let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(400.0, 200.0))), ..Default::default() }, |ui| {
+        row(ui, "Name", "", |ui| ui.label("x"));
+    });
+    out.textures_delta.clear();
+    let left = out.shapes.iter().find_map(|c| match &c.shape {
+        egui::Shape::Text(t) if t.galley.text() == "Name" => Some(t.pos.x),
+        _ => None,
+    });
+    assert!(left.is_some_and(|x| x < 20.0), "{left:?}");
+}

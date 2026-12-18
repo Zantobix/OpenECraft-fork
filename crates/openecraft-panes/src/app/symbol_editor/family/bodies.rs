@@ -1467,13 +1467,10 @@ pub fn body_settings(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row),
     let mut changed = changed;
     // Review R51.25: always (a new group made here too), an existing one chosen or deleted.
     if level != crate::app::symbol_editor::Level::Basic {
-        ui.horizontal(|ui| {
-            ui.label(tr("Group")).on_hover_text(tr("The group the body lies in: it is seen while the condition of the group holds"));
-            if let Some(g) = group_line(ui, prj, key, (i, &b.group.clone()), edits) {
-                b.group = g;
-                changed = true;
-            }
-        });
+        if let Some(g) = openecraft_ui::fields::row(ui, tr("Group"), tr("The group the body lies in: it is seen while the condition of the group holds"), |ui| group_line(ui, prj, key, (i, &b.group.clone()), edits)) {
+            b.group = g;
+            changed = true;
+        }
     }
     if changed {
         let mut own = families::editable(f);
@@ -1801,19 +1798,13 @@ pub fn either(when: &mut Vec<String>, x: usize, y: usize) {
 
 /// A small weak note under a row of the field set, from the column of the fields on.
 fn weak_note(ui: &mut egui::Ui, text: &str) {
-    ui.horizontal(|ui| {
-        ui.add_space(openecraft_ui::fields::LABEL_WIDTH + ui.spacing().item_spacing.x);
-        ui.add(egui::Label::new(RichText::new(text).weak().small()).wrap());
-    });
+    in_field_column(ui, |ui| ui.add(egui::Label::new(RichText::new(text).weak().small()).wrap()));
 }
 
 /// The problems of a field under its row of the field set.
 fn problems_note(ui: &mut egui::Ui, problems: &[openecraft_parts::bodies::Problem]) {
     for m in problems_text(problems) {
-        ui.horizontal(|ui| {
-            ui.add_space(openecraft_ui::fields::LABEL_WIDTH + ui.spacing().item_spacing.x);
-            ui.add(egui::Label::new(RichText::new(m).color(ui.visuals().error_fg_color)).wrap());
-        });
+        in_field_column(ui, |ui| ui.add(egui::Label::new(RichText::new(m).color(ui.visuals().error_fg_color)).wrap()));
     }
 }
 
@@ -1996,13 +1987,16 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
     // (Mock 13), then the conflicts.
     let marked: Vec<Field> = [Field::Colour, Field::Place, Field::Size].into_iter().filter(|f| (*f != Field::Colour || b.join == Join::Union) && (expert || !field_changes(b, *f).is_empty())).collect();
     if !marked.is_empty() {
-        ui.horizontal_wrapped(|ui| {
-            for f in marked {
-                field_marks(ui, prj, key, b, f);
-                if expert {
-                    changed |= with_menu(ui, prj, key, b, f);
+        // Under the rows they belong to, in the column of the fields.
+        in_field_column(ui, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                for f in marked {
+                    field_marks(ui, prj, key, b, f);
+                    if expert {
+                        changed |= with_menu(ui, prj, key, b, f);
+                    }
                 }
-            }
+            })
         });
     }
     for field in [Field::Colour, Field::Place, Field::Size] {
@@ -2061,41 +2055,42 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
             }
         }
     }
-    egui::Grid::new("symed_body_settings_more").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
-        // Conditions: a field of their own in Expert; in Advanced the layer says when.
-        if expert {
-            ui.label(tr("Visible when")).on_hover_text(tr("When the body is there: all terms hold (space: and); a|b: either; !a: not; count>1, count=2, count<4: the number. + lists the values with their parameter."));
-            changed |= condition_field(ui, prj, key, ui.scope_id().with("body_when"), &mut b.when);
-            ui.end_row();
-            show_problems(ui, &openecraft_parts::bodies::check_condition(&b.when, &known));
-            // Mock 32: two values of one parameter that exclude each other never hold together.
-            if let Some((x, y)) = never_true(prj, key, &b.when) {
-                let (a, c) = (condition_text(prj, key, &b.when[x..=x]), condition_text(prj, key, &b.when[y..=y]));
-                ui.label("");
+    // Conditions: a field of their own in Expert; in Advanced the layer says when.
+    if expert {
+        changed |= row(ui, tr("Visible when"), tr("When the body is there: all terms hold (space: and); a|b: either; !a: not; count>1, count=2, count<4: the number. + lists the values with their parameter."), |ui| condition_field(ui, prj, key, ui.scope_id().with("body_when"), &mut b.when));
+        problems_note(ui, &openecraft_parts::bodies::check_condition(&b.when, &known));
+        // Mock 32: two values of one parameter that exclude each other never hold together.
+        if let Some((x, y)) = never_true(prj, key, &b.when) {
+            let (a, c) = (condition_text(prj, key, &b.when[x..=x]), condition_text(prj, key, &b.when[y..=y]));
+            in_field_column(ui, |ui| {
                 ui.add(egui::Label::new(RichText::new(tr_fmt!("Never true: {} and {} are never chosen together", a, c)).color(ui.visuals().warn_fg_color)).wrap());
-                ui.end_row();
-                ui.label("");
                 if ui.button(tr("Either of them")).on_hover_text(tr("Visible with either of the two values")).clicked() {
                     either(&mut b.when, x, y);
                     changed = true;
                 }
-                ui.end_row();
-            }
-        } else if !b.when.is_empty() && !basic {
-            ui.label(tr("Visible when"));
-            ui.horizontal(|ui| {
-                ui.add(egui::Label::new(RichText::new(condition_text(prj, key, &b.when)).weak()).wrap());
-                super::expert_link(ui, tr("Set by the layer the body was made in; a condition of its own is set in Expert"));
             });
-            ui.end_row();
         }
-        // With values (Mock 12, review R44.10): every value of a field with its condition;
-        // in Advanced too, as the layers make them.
-        if !basic && (expert || !b.changes.is_empty()) {
-            changed |= changes_list(ui, prj, (key, prefill), b);
-        }
-    });
+    } else if !b.when.is_empty() && !basic {
+        row(ui, tr("Visible when"), "", |ui| {
+            ui.add(egui::Label::new(RichText::new(condition_text(prj, key, &b.when)).weak()).truncate());
+            super::expert_link(ui, tr("Set by the layer the body was made in; a condition of its own is set in Expert"));
+        });
+    }
+    // With values (Mock 12, review R44.10): every value of a field with its condition;
+    // in Advanced too, as the layers make them.
+    if !basic && (expert || !b.changes.is_empty()) {
+        changed |= changes_list(ui, prj, (key, prefill), b);
+    }
     changed
+}
+
+/// `add` in the column of the fields of the field set, under a row (notes, lists).
+fn in_field_column<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    ui.horizontal(|ui| {
+        ui.add_space(openecraft_ui::fields::LABEL_WIDTH + ui.spacing().item_spacing.x);
+        ui.vertical(add).inner
+    })
+    .inner
 }
 
 /// Family `key` without body `i` (review R39.14, the key Delete): removed from the list
@@ -2126,8 +2121,8 @@ fn changes_list(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
     let names = known_names(prj, key);
     let known: Vec<&str> = names.iter().map(String::as_str).collect();
     let zero = families::zero_of(prj, key);
-    ui.label(tr("With values")).on_hover_text(tr("What values change of the body (the first that holds): its colour, place or size under a condition; also made by choosing the value in the pane Parameters and then changing the body"));
-    ui.vertical(|ui| {
+    openecraft_ui::fields::row(ui, tr("With values"), tr("What values change of the body (the first that holds): its colour, place or size under a condition; also made by choosing the value in the pane Parameters and then changing the body"), |_| ());
+    in_field_column(ui, |ui| {
         let mut gone = None;
         let (colour, at, size) = (b.color, b.at, b.size());
         for (i, c) in b.changes.iter_mut().enumerate() {
@@ -2197,7 +2192,6 @@ fn changes_list(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
             changed = true;
         }
     });
-    ui.end_row();
     changed
 }
 

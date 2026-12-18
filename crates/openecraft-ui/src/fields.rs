@@ -39,11 +39,15 @@ pub fn stacked(width: f32) -> bool {
 pub fn row<R>(ui: &mut egui::Ui, label: &str, tip: &str, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
     let h = row_height(ui);
     let width = ui.available_width();
+    // The label at the left of its column, as in every list of properties (not centred).
     let label_at = |ui: &mut egui::Ui, w: f32| {
         let text = egui::RichText::new(label);
-        let resp = ui.add_sized([w, h], egui::Label::new(text).truncate().selectable(false));
+        let resp = ui.allocate_ui_with_layout(egui::vec2(w, h), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+            ui.set_min_size(egui::vec2(w, h));
+            ui.add(egui::Label::new(text).truncate().selectable(false))
+        });
         if !tip.is_empty() {
-            resp.on_hover_text(tip);
+            resp.inner.on_hover_text(tip);
         }
     };
     if stacked(width) {

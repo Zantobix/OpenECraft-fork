@@ -141,9 +141,10 @@ pub fn rules_section(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, va
 }
 
 /// The rules of target `t` in Advanced (reviews R48 B, R50.2: the levels are supersets,
-/// below Expert its rules are seen read only), with a lock and the way to Expert.
+/// below Expert its rules are seen read only), with a lock and the way to Expert; those the
+/// layers show are not listed again (`rules::left_in_view`).
 pub fn locked_rules(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target) {
-    let list: Vec<Rule> = fr::of(prj, key, t).into_iter().filter(|r| !(r.field == pr::VISIBLE && r.when.trim().is_empty())).collect();
+    let list: Vec<Rule> = fr::left_in_view(prj, key, t).into_iter().filter(|r| !(r.field == pr::VISIBLE && r.when.trim().is_empty())).collect();
     if list.is_empty() {
         return;
     }

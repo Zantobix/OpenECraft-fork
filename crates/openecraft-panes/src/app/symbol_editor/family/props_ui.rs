@@ -126,7 +126,8 @@ pub fn rows(ui: &mut egui::Ui, (schema, kind, level, view): (&Schema, ElementKin
 pub fn origin_note(o: &Origin) -> Option<String> {
     match o {
         Origin::Own => None,
-        Origin::Inherited(from) => Some(tr_fmt!("Taken over from {}", from)),
+        // A built-in family by its name in the language shown.
+        Origin::Inherited(from) => Some(tr_fmt!("Taken over from {}", openecraft_core::families::translated(from))),
         Origin::Rule(i) => Some(tr_fmt!("Set by rule {}", i + 1)),
     }
 }

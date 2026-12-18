@@ -444,3 +444,14 @@ fn a_value_of_the_kind_of_its_setting_is_no_problem_any_other_is_read_as_an_expr
     assert!(value_error(&t, &Rule::new(rules::RAISE, "", "count * ")).is_some());
     assert!(value_error(&Target::Element(Drawing::Plan, Element::default()), &Rule::new(rules::TEXT, "", "Kitchen {")).is_none());
 }
+
+#[test]
+fn advanced_lists_as_rules_only_those_its_layers_cannot_show() {
+    // Seen in the body window (block 2 of P5): the colour of the frame of the built-in socket
+    // with IP55, stored as a rule, was listed as a locked rule beside the mark of its layer.
+    let prj = Project::default();
+    let k = "socket.schuko";
+    let i = bodies_of(&prj, k).iter().position(|b| b.name == "Frame").unwrap();
+    assert!(!of(&prj, k, &Target::Body(i)).is_empty());
+    assert!(left_in_view(&prj, k, &Target::Body(i)).is_empty(), "{:?}", left_in_view(&prj, k, &Target::Body(i)));
+}
