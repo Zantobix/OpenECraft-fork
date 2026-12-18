@@ -171,11 +171,17 @@ pub type Marks<'a> = (&'a dyn Fn(&str) -> Option<String>, &'a dyn Fn(&str) -> bo
 /// (the groups of the family for a group: `Some(changed)`, `None`: the field of the kind), and
 /// what stands at the right of a row with rules (Expert: what a rule makes of it now and the
 /// button "when n" of its rules).
+/// A field of its own for a property (see [`Extra`]): `Some(changed)`, `None` for the field of
+/// its kind.
+pub type OwnField<'a> = &'a mut dyn FnMut(&mut egui::Ui, &Prop, &mut String) -> Option<bool>;
+/// What stands at the right of a row with rules, given the property and the value shown.
+pub type RowMark<'b> = &'b mut dyn FnMut(&mut egui::Ui, &Prop, &str);
+
 #[derive(Default)]
 pub struct Extra<'a, 'b> {
     pub values: Option<&'a Values>,
-    pub field: Option<&'a mut dyn FnMut(&mut egui::Ui, &Prop, &mut String) -> Option<bool>>,
-    pub mark: Option<&'b mut dyn FnMut(&mut egui::Ui, &Prop, &str)>,
+    pub field: Option<OwnField<'a>>,
+    pub mark: Option<RowMark<'b>>,
 }
 
 /// The rows of the properties of an element of kind `kind` at level `level` in view `view`,
@@ -199,7 +205,7 @@ pub fn rows(ui: &mut egui::Ui, (schema, kind, level, view): (&Schema, ElementKin
         let mut went_back = false;
         let need = need(ui, p, axes, level.rank, &value) + if back(p.key) { fields::MARK_WIDTH / 2.0 } else { 0.0 };
         let shown = value.clone();
-        let add = |ui: &mut egui::Ui, value: &mut String, went_back: &mut bool, own_field: &mut Option<&mut dyn FnMut(&mut egui::Ui, &Prop, &mut String) -> Option<bool>>| {
+        let add = |ui: &mut egui::Ui, value: &mut String, went_back: &mut bool, own_field: &mut Option<OwnField>| {
             let changed = match own_field.as_mut().and_then(|f| f(ui, p, value)) {
                 Some(c) => c,
                 None => field_with(ui, p, axes, level.rank, value, values),
@@ -300,7 +306,7 @@ pub fn element_rows(ui: &mut egui::Ui, e: &Element, at: (&Schema, &Level, &View)
 
 /// [`element_rows`] with `mark` at the right of each row with rules (Expert: "now" and "when").
 /// The group of a body is chosen from the groups of the family (B9: the same at every level).
-pub fn element_rows_with(ui: &mut egui::Ui, e: &Element, (schema, level, view): (&Schema, &Level, &View), keys: &[&str], mark: Option<&mut dyn FnMut(&mut egui::Ui, &Prop, &str)>, edits: &mut Vec<super::Edit>) {
+pub fn element_rows_with(ui: &mut egui::Ui, e: &Element, (schema, level, view): (&Schema, &Level, &View), keys: &[&str], mark: Option<RowMark>, edits: &mut Vec<super::Edit>) {
     // A property kept per view (B6.2: the step of a connection in 2D) under the key of the view.
     let stored = |k: &str| values::stored_key(&e.target, k, view.key).to_string();
     let get = |k: &str| e.shown(&stored(k));

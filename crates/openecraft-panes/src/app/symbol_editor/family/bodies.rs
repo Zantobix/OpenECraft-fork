@@ -1679,14 +1679,6 @@ fn problems_note(ui: &mut egui::Ui, problems: &[openecraft_parts::bodies::Proble
     }
 }
 
-fn show_problems(ui: &mut egui::Ui, problems: &[openecraft_parts::bodies::Problem]) {
-    for m in problems_text(problems) {
-        ui.label("");
-        ui.add(egui::Label::new(RichText::new(m).color(ui.visuals().error_fg_color)).wrap());
-        ui.end_row();
-    }
-}
-
 /// The menu "+" of a condition (R34.10): each value of each parameter with where it comes
 /// from, its "not", and the number; gives the term chosen.
 pub fn condition_menu(ui: &mut egui::Ui, prj: &Project, key: &str) -> Option<String> {
@@ -1749,27 +1741,6 @@ pub fn number_menu(ui: &mut egui::Ui, prj: &Project, key: &str, sizes: bool) -> 
         add(ui, o.key.clone(), tr_fmt!("1 with {}, else 0", families::name_of(f, &o.name)));
     }
     out
-}
-
-/// A field of a number of the values (repeat, grows by, raised by) with its menu "+" and
-/// the check of its names; whether it changed.
-fn number_field(ui: &mut egui::Ui, prj: &Project, key: &str, text: &mut String, known: &[&str]) -> bool {
-    let mut changed = false;
-    ui.horizontal(|ui| {
-        changed |= ui.add(egui::TextEdit::singleline(text).desired_width(120.0)).changed();
-        if let Some(t) = ui.menu_button("+", |ui| number_menu(ui, prj, key, false)).inner.flatten() {
-            if text.trim().is_empty() {
-                *text = t;
-            } else {
-                text.push('+');
-                text.push_str(&t);
-            }
-            changed = true;
-        }
-    });
-    ui.end_row();
-    show_problems(ui, &openecraft_parts::bodies::check_number(text, known));
-    changed
 }
 
 /// What a cut cuts, as Advanced names it (review R52.6).
@@ -1846,8 +1817,9 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
         if b.cuts == Some(Cuts::Chosen) {
             ui.indent("symed_chosen_cuts", |ui| changed |= chosen_cuts(ui, prj, key, b));
         }
-    } else if !basic && b.join == Join::Union {
-        changed |= openecraft_ui::fields::row(ui, "", "", |ui| ui.checkbox(&mut b.uncut, tr("not cut away")).on_hover_text(tr("No body cuts this body, e.g. the insert in an opening")).changed());
+    } else if let (Some(slevel), Some(view)) = bridge {
+        // "not cut away" from the description (only where the body is added).
+        super::props_ui::element_rows(ui, &e, (&schema, slevel, view), &[openecraft_parts::rules::UNCUT], edits);
     }
     // B10: colour, measures and place from the description of the families, read and written
     // the one way (`families::values`, the base value: for every value of the parameters).
@@ -1886,7 +1858,11 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
     // The rows of the field set (B9), the same column of labels as the rows of the description.
     use openecraft_ui::fields::row;
     {
-        changed |= row(ui, tr("Moved out by"), tr("A number of the values the body is moved out of the wall by, e.g. 28*surface: in front of the housing of a surface-mounted device"), |ui| number_field(ui, prj, key, &mut b.raise, &known));
+        // Moved out by, from the description: a formula is shown read only in Simple.
+        if let (Some(slevel), Some(view)) = bridge {
+            super::props_ui::element_rows(ui, &e, (&schema, slevel, view), &[openecraft_parts::rules::RAISE], edits);
+        }
+        problems_note(ui, &openecraft_parts::bodies::check_number(&b.raise, &known));
         // Where it lies with the values shown: the place and what moves it out.
         let raise = openecraft_parts::bodies::number(&b.raise, values);
         let now: [f32; 3] = std::array::from_fn(|k| b.at[k] - zero[k] + if k == 2 { raise } else { 0.0 });

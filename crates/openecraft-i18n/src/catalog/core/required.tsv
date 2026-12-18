@@ -70,6 +70,7 @@ A link joins two building entries	Eine Verbindung verbindet zwei Gebäudeeinfüh
 A luminaire turns in steps of 90°	Eine Leuchte dreht sich in Schritten von 90°	Un luminaire tourne par pas de 90°	Una luminaria gira en pasos de 90°
 A name expected at the end of the program	Am Ende des Programms wird ein Name erwartet	Un nom est attendu à la fin du programme	Se espera un nombre al final del programa
 A name expected instead of {}	Statt {} wird ein Name erwartet	Un nom est attendu à la place de {}	Se espera un nombre en lugar de {}
+A number of the values the body is moved out of the wall by, e.g. 28*surface: in front of the housing of a surface-mounted device	Eine Zahl aus den Werten, um die der Körper aus der Wand herausrückt, z. B. 28*surface: vor das Gehäuse eines Aufputzgeräts	Un nombre des valeurs dont le corps sort du mur, p. ex. 28*surface : devant le boîtier d'un appareil en saillie	Un número de los valores en que el cuerpo sale de la pared, p. ej. 28*surface: delante de la caja de un aparato de superficie
 A number or a sum of the parameters, e.g. count - 1	Eine Zahl oder eine Summe der Parameter, z. B. count - 1	Un nombre ou une somme des paramètres, p. ex. count - 1	Un número o una suma de los parámetros, p. ej. count - 1
 A number per axis	Eine Zahl je Achse	Un nombre par axe	Un número por eje
 A number with a dot as decimal sign	Eine Zahl mit Punkt als Dezimalzeichen	Un nombre avec le point comme séparateur décimal	Un número con punto como separador decimal
@@ -1585,6 +1586,7 @@ New own item of the visual inspection	Neuer eigener Punkt der Besichtigung	Nouve
 Next page number in section	Nächste Seitennummer im Abschnitt	Numéro de page suivant dans la section	Número de página siguiente en la sección
 Nibbling	Nibbeln	Grignotage	Roedura
 No blind is \"{}\": {}	Kein Sonnenschutz ist \"{}\": {}	Aucun store n'est \"{}\" : {}	Ninguna persiana es \"{}\": {}
+No body cuts this body, e.g. the insert in an opening	Kein Körper schneidet diesen Körper aus, z. B. den Einsatz in einer Öffnung	Aucun corps ne découpe ce corps, p. ex. l'insert dans une ouverture	Ningún cuerpo recorta este cuerpo, p. ej. el inserto en una abertura
 No client number is left for this working copy	Für diese Arbeitskopie ist keine Clientnummer mehr frei	Aucun numéro de client ne reste libre pour cette copie de travail	No queda ningún número de cliente para esta copia de trabajo
 No connection between {} and {}	Keine Verbindung zwischen {} und {}	Aucune liaison entre {} et {}	Ninguna conexión entre {} y {}
 No connection {}	Keine Verbindung {}	Aucune liaison {}	No hay conexión {}

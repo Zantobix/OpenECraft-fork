@@ -357,12 +357,16 @@ const BODY: &[Prop] = &[
     GROUP,
     VISIBLE,
     Prop::new(r::JOIN, tr_const!("Join"), tr_const!("Add the body, cut it away from the bodies below it, or keep the common part"), ValueType::Choice(JOINS), Section::Presence).level(ADVANCED),
+    Prop::new(r::UNCUT, tr_const!("not cut away"), tr_const!("No body cuts this body, e.g. the insert in an opening"), ValueType::Bool, Section::Presence).level(ADVANCED).when(r::JOIN, &["union"]),
     Prop::new(r::SIZE, tr_const!("Size (mm)"), tr_const!("The size along x, y and z"), SIZE, Section::Geometry).expression(EXPERT).when("shape", &["box", "pyramid"]),
     Prop::new("radius", tr_const!("Radius"), tr_const!("The radius of the cylinder"), LENGTH, Section::Geometry).expression(EXPERT).when("shape", &["cylinder"]),
     Prop::new("length", tr_const!("Length"), tr_const!("The length of the cylinder along its axis"), LENGTH, Section::Geometry).expression(EXPERT).when("shape", &["cylinder"]),
     Prop::new("outline", tr_const!("Outline"), tr_const!("The cross-section of the profile"), ValueType::Outline, Section::Geometry).when("shape", &["extrusion"]),
     Prop::new("depth", tr_const!("Depth"), tr_const!("The length of the profile"), LENGTH, Section::Geometry).expression(EXPERT).when("shape", &["extrusion"]),
     POSITION.expression(EXPERT),
+    // A number in Simple; a formula of the values (28*surface: in front of the housing of a
+    // surface-mounted device) from Advanced, shown read only below it.
+    Prop::new(r::RAISE, tr_const!("Moved out by"), tr_const!("A number of the values the body is moved out of the wall by, e.g. 28*surface: in front of the housing of a surface-mounted device"), ValueType::Number { unit: Unit::Mm, min: None, max: None, decimals: 1 }, Section::Geometry).expression(ADVANCED),
     Prop::new(r::AXIS, tr_const!("Axis"), tr_const!("The axis of the cylinder"), ValueType::Choice(AXES), Section::Geometry).when("shape", &["cylinder"]),
     COLOUR.unless(r::JOIN, &["difference", "intersection"]),
     MODE,

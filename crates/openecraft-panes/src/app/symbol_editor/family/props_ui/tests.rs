@@ -285,3 +285,24 @@ fn a_formula_below_the_level_that_edits_it_shows_what_it_comes_to_read_only() {
     }).collect();
     assert!(texts.iter().any(|t| t == "30; 0; 5") && texts.iter().any(|t| t == tr("computed – edit in Advanced")), "{texts:?}");
 }
+
+#[test]
+fn moved_out_by_a_formula_is_shown_read_only_in_simple() {
+    // The field that led to question 2 of the user (18.12.): "Moved out by" is a row of the
+    // description too, so a formula (28*surface) is shown as what it comes to in Simple and
+    // edited from Advanced; "not cut away" is one as well, from Advanced on an added body.
+    let schema = Schema::builtin();
+    let raise = *schema.prop(ElementKind::Body, openecraft_parts::rules::RAISE).unwrap();
+    assert!(computed_here(&raise, BASIC, "28*surface"));
+    assert!(!computed_here(&raise, ADVANCED, "28*surface"));
+    assert!(!computed_here(&raise, BASIC, "12.5"));
+    let values = Values::from([("surface".to_string(), 1.0)]);
+    assert_eq!(computed(&raise, "28*surface", &values), "28");
+    let uncut = schema.prop(ElementKind::Body, openecraft_parts::rules::UNCUT).unwrap();
+    assert_eq!(uncut.from_level, ADVANCED);
+    let (basic, _) = shown("basic", "model", ElementKind::Body, &[("shape", "box"), ("join", "union")]);
+    let (advanced, _) = shown("advanced", "model", ElementKind::Body, &[("shape", "box"), ("join", "union")]);
+    let (cut, _) = shown("advanced", "model", ElementKind::Body, &[("shape", "box"), ("join", "difference")]);
+    assert!(basic.contains(&openecraft_parts::rules::RAISE) && !basic.contains(&openecraft_parts::rules::UNCUT));
+    assert!(advanced.contains(&openecraft_parts::rules::UNCUT) && !cut.contains(&openecraft_parts::rules::UNCUT));
+}

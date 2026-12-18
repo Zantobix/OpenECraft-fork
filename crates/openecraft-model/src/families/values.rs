@@ -142,6 +142,7 @@ pub fn base(prj: &Project, key: &str, t: &Target, field: &str) -> Option<String>
                 r::AT => three(b.at),
                 r::SIZE => three(b.size()),
                 r::RAISE => b.raise.clone(),
+                r::UNCUT => yes(b.uncut),
                 // The formula of the way it follows the number (as a rule on it sets it).
                 r::REPEAT => b.repeat_spec().1.to_string(),
                 // A part of the step may be a name (`piece`, the width of one piece).
@@ -364,6 +365,10 @@ fn put_base(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str) 
                 }
                 GROUP => {
                     b.group = value.trim().to_string();
+                    true
+                }
+                r::UNCUT => {
+                    b.uncut = openecraft_parts::expr::truth(value).unwrap_or(false);
                     true
                 }
                 r::RAISE => {

@@ -993,7 +993,7 @@ fn body_rows(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, values: &V
     };
     super::props_ui::element_rows_with(ui, &e, (&schema, level, view), &[fv::NAME], Some(&mut mark), edits);
     openecraft_ui::fields::row(ui, tr("Form"), "", |ui| ui.label(RichText::new(bodies::kind_text(&openecraft_parts::bodies::Body { repeat: String::new(), grow: String::new(), shift: String::new(), ..b.clone() })).weak()));
-    let rest = [fv::GROUP, pr::VISIBLE, pr::JOIN, pr::SIZE, fv::RADIUS, fv::LENGTH, fv::DEPTH, pr::AT, pr::AXIS, pr::COLOR, pr::MODE, pr::REPEAT, pr::STEP];
+    let rest = [fv::GROUP, pr::VISIBLE, pr::JOIN, pr::UNCUT, pr::SIZE, fv::RADIUS, fv::LENGTH, fv::DEPTH, pr::AT, pr::RAISE, pr::AXIS, pr::COLOR, pr::MODE, pr::REPEAT, pr::STEP];
     super::props_ui::element_rows_with(ui, &e, (&schema, level, view), &rest, Some(&mut mark), edits);
 }
 

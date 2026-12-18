@@ -129,6 +129,7 @@ fn every_property_a_body_shows_is_read_and_written_the_one_way() {
                 r::COLOR => "#102030".into(),
                 r::AT | r::SIZE | r::STEP => "1; 2; 3".into(),
                 r::REPEAT | r::RAISE => "count".into(),
+                r::UNCUT => "ja".into(),
                 _ => "4".into(),
             };
             set(&mut prj, "t", &t, p.key, &new, &Context::Always).unwrap_or_else(|e| panic!("{}: {e}", p.key));
@@ -293,4 +294,17 @@ fn the_group_and_a_step_by_a_name_of_a_body_are_read_and_written_the_one_way() {
     set(&mut prj, "t", &t, r::STEP, "80; 0; 0", &Context::Always).unwrap();
     let b = &super::super::bodies_of(&prj, "t")[0];
     assert_eq!((b.step[0], b.steps[0].as_str()), (80.0, ""));
+}
+
+#[test]
+fn not_cut_away_and_moved_out_by_are_read_and_written_the_one_way() {
+    // Both are rows of the description now: every level reads and writes them through values.
+    let (mut prj, _) = family();
+    let t = Target::Body(0);
+    assert_eq!(base(&prj, "t", &t, r::UNCUT).as_deref(), Some("nein"));
+    set(&mut prj, "t", &t, r::UNCUT, "true", &Context::Always).unwrap();
+    set(&mut prj, "t", &t, r::RAISE, "28*surface", &Context::Always).unwrap();
+    let b = &super::super::bodies_of(&prj, "t")[0];
+    assert!(b.uncut);
+    assert_eq!(b.raise, "28*surface");
 }
