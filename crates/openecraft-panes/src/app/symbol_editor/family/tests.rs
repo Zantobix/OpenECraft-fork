@@ -1444,10 +1444,10 @@ fn a_condition_on_the_number_is_offered_only_where_rules_are() {
 
 #[test]
 fn switching_the_level_changes_only_the_level_of_the_family() {
-    // S10: bodies, connections and the zero point are stored with rules at every level;
-    // Advanced shows a condition, the changes and the places by a value as layers
-    // (`bodies::layered`, `bodies::connections_layered`, `families::zero_layers`), going up
-    // or down changes nothing.
+    // S10: bodies, connections, the zero point and the drawings are stored with rules at
+    // every level; Advanced shows a condition, the changes and the places by a value and the
+    // elements of a value as layers (`bodies::layered`, `bodies::connections_layered`,
+    // `families::zero_layers`, `drawing`), going up or down changes nothing.
     use openecraft_core::families::drawings::{add_named_parameter, NamedParameter, ParameterKind};
     use openecraft_parts::bodies::{Body, BodyChange, Shape};
     use crate::app::symbol_editor::Level;
@@ -1471,6 +1471,22 @@ fn switching_the_level_changes_only_the_level_of_the_family() {
     let mut f = families::get(&prj, &k).unwrap().clone();
     set_zero(&prj, &mut f, Some(&keys[1]), Some([0.0, 0.0, 30.0]));
     families::define(&mut prj, f).unwrap();
+    // The plan drawn as Advanced shows it: an element of its own in the layer of a value,
+    // one with the base form; written back at one place (S10: the 2D drawings too).
+    let (mut u, _) = drawing(&prj, &se.doc, View::Plan).unwrap();
+    let line = |x: f32| Prim::Line { a: openecraft_core::geom::p(x, 0.0), b: openecraft_core::geom::p(x, 5.0), dashed: false };
+    let l = layer_of(&u, &Row::Option(keys[1].clone()), "").expect("a layer of the value");
+    u.layers[l].prims.push(line(7.0));
+    u.prims.push(line(-7.0));
+    u.name_elements();
+    apply(&mut prj, &mut se, Edit::Drawing(Drawing::Plan, Box::new(u.clone()))).unwrap();
+    let sym = drawings::own_drawing(&prj, &k, Drawing::Plan);
+    let stored = drawings::stored(&prj, &sym).unwrap().clone();
+    assert!(stored.layers.iter().all(|l| l.prims.is_empty()), "stored as rules: {:?}", stored.layers);
+    assert!(stored.prims.contains(&line(7.0)) && stored.rules.list.len() == 2, "{:?}", stored.rules.list);
+    let (shown, _) = drawing(&prj, &se.doc, View::Plan).unwrap();
+    assert_eq!(shown.layers[l].prims, vec![line(7.0)], "Advanced shows the element in the layer of its value");
+    assert_eq!(shown, u, "shown as drawn");
     let before = families::get(&prj, &k).unwrap().clone();
     assert!(before.connections[0].when.is_empty() && before.connections[0].moved.is_empty() && before.zero_at.is_empty(), "stored as rules");
     let seen = bodies::layered(&prj, &k);
@@ -1484,5 +1500,6 @@ fn switching_the_level_changes_only_the_level_of_the_family() {
         let now = families::get(&prj, &k).unwrap();
         assert_eq!(now.level, l.key());
         assert_eq!(DeviceFamily { level: before.level.clone(), ..now.clone() }, before, "{l:?}");
+        assert_eq!(drawings::stored(&prj, &sym), Some(&stored), "{l:?}: the drawing as it was");
     }
 }

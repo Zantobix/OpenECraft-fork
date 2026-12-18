@@ -884,11 +884,17 @@ pub fn connections_layered(prj: &Project, key: &str) -> Vec<openecraft_core::mod
 
 /// `list` of family `key` (bodies, connections) as the family shows them (see [`layered`]).
 pub fn layered_as<T: openecraft_core::families::rules::Layered>(prj: &Project, key: &str, list: Vec<T>) -> Vec<T> {
-    use openecraft_core::families::schema;
-    if families::get(prj, key).is_some_and(|f| schema::offers(&f.level, schema::Context::Rule)) {
+    if !shows_layers(prj, key) {
         return list;
     }
     openecraft_core::families::rules::views(prj, key, &list)
+}
+
+/// Whether the editor shows family `key` with layers, a view of its rules (the levels that
+/// do not offer rules, `schema::offers`).
+pub fn shows_layers(prj: &Project, key: &str) -> bool {
+    use openecraft_core::families::schema;
+    !families::get(prj, key).is_some_and(|f| schema::offers(&f.level, schema::Context::Rule))
 }
 
 /// Whether body `b` is hidden while `value` is chosen (its condition says `!value`).

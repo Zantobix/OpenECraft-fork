@@ -323,7 +323,11 @@ pub fn written_text(v: &str) -> String {
 /// The condition of a layer (its terms, each `a|b`, `!a`) written as the condition of a
 /// rule, with the names of the parameters (`Schutzart = IP55 and not USB`).
 pub fn layer_condition(prj: &Project, key: &str, terms: &[String]) -> String {
-    let names = names(prj, key);
+    layer_condition_in(&names(prj, key), terms)
+}
+
+/// [`layer_condition`] with the names of the values `names` (those of a drawing's rules).
+fn layer_condition_in(names: &std::collections::BTreeMap<String, String>, terms: &[String]) -> String {
     let words = logic_words();
     terms
         .iter()
@@ -392,7 +396,9 @@ pub fn convert_layers(prj: &mut Project, key: &str) -> Result<usize, String> {
     if let Some(i) = prj.property_db.families.iter().position(|f| f.key == key) {
         made += family_to_rules(prj, i);
     }
-    made += drawings_to_rules(prj, key)?;
+    for d in Drawing::ALL {
+        made += drawing_to_rules(prj, key, d)?;
+    }
     Ok(made)
 }
 
@@ -781,54 +787,97 @@ pub fn rules_to_layers(prj: &mut Project, key: &str) -> Result<usize, String> {
         made += n;
     }
     for d in Drawing::ALL {
-        made += drawings_to_layers(prj, key, d)?;
+        let sym = drawings::own_drawing(prj, key, d);
+        if !sym.is_empty() {
+            made += put_drawing(prj, key, &sym, |prj, u| u.to_layers(prj, key))?;
+        }
     }
     Ok(made)
 }
 
-/// The layers of the values of the drawings of family `key` made rules (still done when the
-/// level goes up to Expert, until the drawings are views of their rules like the bodies,
-/// connections and zero point; S10).
-pub fn drawings_to_rules(prj: &mut Project, key: &str) -> Result<usize, String> {
+/// Drawing `d` of family `key` with the layers of its values made rules ([`Layered::to_rules`]):
+/// made the family's own first (in sync with its values) when there is something to make
+/// rules. Gives how many rules were made.
+fn drawing_to_rules(prj: &mut Project, key: &str, d: Drawing) -> Result<usize, String> {
+    let Some(u) = drawings::stored(prj, &drawings::drawing_of(prj, key, d)) else { return Ok(0) };
+    if u.clone().to_rules(prj, key) == 0 {
+        return Ok(0);
+    }
+    let sym = drawings::ensure(prj, key, d, &|_, _| None)?;
+    put_drawing(prj, key, &sym, |prj, u| u.to_rules(prj, key))
+}
+
+/// The own drawing `sym` of family `key` changed by `change` (on a copy, stored when it made
+/// something); how many.
+fn put_drawing(prj: &mut Project, key: &str, sym: &str, change: impl FnOnce(&Project, &mut crate::model::symlib::UserSymbol) -> usize) -> Result<usize, String> {
+    let Some(mut u) = drawings::stored(prj, sym).cloned() else { return Ok(0) };
+    let n = change(prj, &mut u);
+    if n > 0 {
+        let x = prj.symbols.iter_mut().find(|x| x.key == sym).ok_or_else(|| tr_fmt!("Unknown device family {}", key))?;
+        *x = u;
+    }
+    Ok(n)
+}
+
+/// The own drawings of family `i` of `prj` with the layers of their values made rules (S10:
+/// the stored form, done once when a project or library is opened, like
+/// [`family_to_rules`]). Gives how many rules were made.
+pub fn drawings_of_family_to_rules(prj: &mut Project, i: usize) -> usize {
+    let Some(f) = prj.property_db.families.get(i).filter(|f| !f.builtin) else { return 0 };
+    let key = f.key.clone();
     let mut made = 0;
     for d in Drawing::ALL {
-        made += convert_drawing(prj, key, d)?;
+        let sym = drawings::own_drawing(prj, &key, d);
+        if !sym.is_empty() {
+            made += put_drawing(prj, &key, &sym, |prj, u| u.to_rules(prj, &key)).unwrap_or(0);
+        }
     }
-    Ok(made)
+    made
 }
 
-/// [`drawings_to_rules`] the other way: switched down from Expert.
-pub fn drawings_to_layers_all(prj: &mut Project, key: &str) -> Result<usize, String> {
-    let mut made = 0;
-    for d in Drawing::ALL {
-        made += drawings_to_layers(prj, key, d)?;
-    }
-    Ok(made)
+/// Drawing `d` of family `key` as Advanced shows it ([`view`]): the drawing the family draws
+/// with, the layers of its values following them.
+pub fn drawing_view(prj: &Project, key: &str, d: Drawing) -> Option<crate::model::symlib::UserSymbol> {
+    drawings::stored(prj, &drawings::drawing_of(prj, key, d)).map(|u| view(prj, key, u))
 }
 
-/// The elements of the common graphics of drawing `d` of family `key` shown with one value
-/// by their rules moved to the layer of that value, what a rule hides with one value hidden
-/// by its layer (see [`rules_to_layers`]).
-fn drawings_to_layers(prj: &mut Project, key: &str, d: Drawing) -> Result<usize, String> {
-    let sym = drawings::own_drawing(prj, key, d);
-    let Some(u) = (!sym.is_empty()).then(|| drawings::stored(prj, &sym)).flatten() else { return Ok(0) };
+impl Layered for crate::model::symlib::UserSymbol {
+    /// The elements of a layer of a value moved to the common graphics (or to the layer of
+    /// the base form repeated as it is) with rules on `visible` (hidden by default, shown
+    /// when it holds), what a layer hides with a rule hiding it when it holds; a layer left
+    /// empty goes (review R50.2, A-R49.10). What a layer changes otherwise stays a layer; so
+    /// does an element or a hidden element with rules on `visible` of its own (`free`).
+    fn to_rules(&mut self, prj: &Project, key: &str) -> usize {
+        drawing_rules(prj, key, self)
+    }
+
+    /// The elements of the common graphics shown with one value by their rules moved to the
+    /// layer of that value, what a rule hides with one value hidden by its layer; the layers
+    /// follow the values of the family (`drawings::sync_symbol_layers`).
+    fn to_layers(&mut self, prj: &Project, key: &str) -> usize {
+        drawings::sync_symbol_layers(prj, key, self);
+        drawing_layers(prj, key, self)
+    }
+}
+
+/// [`Layered::to_layers`] of a drawing, its layers in sync.
+fn drawing_layers(prj: &Project, key: &str, u: &mut crate::model::symlib::UserSymbol) -> usize {
     // Elements of the common graphics with their rules.
     let mut moves: Vec<(usize, String)> = Vec::new();
     let mut hides: Vec<(Element, String, usize)> = Vec::new();
-    let mut elements: Vec<Element> = u.rules.list.iter().map(|r| r.element.clone()).collect();
-    elements.dedup_by(|a, b| a.same(b));
     let mut seen: Vec<Element> = Vec::new();
-    for e in elements {
-        if seen.iter().any(|x| x.same(&e)) {
+    for r in &u.rules.list {
+        let e = &r.element;
+        if seen.iter().any(|x| x.same(e)) {
             continue;
         }
         seen.push(e.clone());
-        let mine: Vec<(usize, Rule)> = u.rules.list.iter().enumerate().filter(|(_, r)| r.element.same(&e)).map(|(i, r)| (i, r.rule.clone())).collect();
+        let mine: Vec<(usize, Rule)> = u.rules.list.iter().enumerate().filter(|(_, r)| r.element.same(e)).map(|(i, r)| (i, r.rule.clone())).collect();
         let only: Vec<Rule> = mine.iter().map(|(_, r)| r.clone()).collect();
-        if e.layer.is_empty() && only.len() == 2 {
+        if e.layer.is_empty() && only.len() == 2 && e.index < u.prims.len() {
             if let Some((k, _)) = visible_layer(prj, key, &only) {
                 if let [k] = k.as_slice() {
-                    if !k.starts_with('!') && !k.contains('|') {
+                    if !k.starts_with('!') && !k.contains('|') && value_layer(u, k).is_some() {
                         moves.push((e.index, k.clone()));
                         continue;
                     }
@@ -837,76 +886,88 @@ fn drawings_to_layers(prj: &mut Project, key: &str, d: Drawing) -> Result<usize,
         }
         for (i, r) in &mine {
             if r.field == rules::VISIBLE && !r.when.trim().is_empty() && !openecraft_parts::expr::holds(&r.value, &Values::new()) && only.iter().filter(|x| x.field == rules::VISIBLE).count() == 1 {
-                if let Some(k) = layer_of_condition(prj, key, &r.when) {
+                if let Some(k) = layer_of_condition(prj, key, &r.when).filter(|k| value_layer(u, k).is_some()) {
                     hides.push((e.clone(), k, *i));
                 }
             }
         }
     }
-    if moves.is_empty() && hides.is_empty() {
-        return Ok(0);
+    let made = moves.len() * 2 + hides.len();
+    // Hides in the order of their rules; the rules taken away from the last on.
+    hides.sort_by_key(|h| h.2);
+    for (e, k, _) in &hides {
+        if let Some(l) = value_layer(u, k) {
+            u.layers[l].hides.push(e.clone());
+        }
     }
-    // The layers of the values are there again.
-    drawings::sync(prj, key)?;
-    let mut made = 0;
-    // Hides first (by the index of their rule, from the last on).
-    hides.sort_by_key(|h| std::cmp::Reverse(h.2));
-    for (e, k, i) in hides {
-        let Some(u) = prj.symbols.iter_mut().find(|u| u.key == sym) else { break };
-        let Some(l) = u.layers.iter_mut().find(|l| l.role == crate::symbols::LayerRole::Option && l.key == k && l.variant.is_empty()) else { continue };
-        l.hides.push(e);
+    let mut gone: Vec<usize> = hides.iter().map(|h| h.2).collect();
+    gone.sort_unstable();
+    for i in gone.into_iter().rev() {
         u.rules.list.remove(i);
-        made += 1;
     }
-    // Moved from the last element on, so that the indexes of the others stay.
-    moves.sort_by_key(|m| std::cmp::Reverse(m.0));
-    for (index, k) in moves {
-        let has = prj.symbols.iter().find(|u| u.key == sym).is_some_and(|u| u.layers.iter().any(|l| l.key == k && l.role == crate::symbols::LayerRole::Option));
-        if !has {
-            continue;
-        }
-        let now = drawings::move_element(prj, key, d, &Element { layer: String::new(), id: String::new(), index }, &k)?;
-        if let Some(u) = prj.symbols.iter_mut().find(|u| u.key == sym) {
-            let before = u.rules.list.len();
-            u.rules.list.retain(|r| !(r.element.same(&now) && r.rule.field == rules::VISIBLE));
-            made += before - u.rules.list.len();
-        }
+    // Moved from the first element on, each to the end of its layer, so that a drawing made
+    // rules and shown again is the same.
+    moves.sort_by_key(|m| m.0);
+    for (n, (index, k)) in moves.into_iter().enumerate() {
+        let Ok(now) = drawings::move_in(u, &Element { layer: String::new(), id: String::new(), index: index - n }, &k) else { continue };
+        u.rules.list.retain(|r| !(r.element.same(&now) && r.rule.field == rules::VISIBLE));
     }
-    Ok(made)
+    // Without rules no names of values for them (as `drawings::sync` keeps it).
+    if made > 0 && u.rules.list.is_empty() {
+        u.rules.names.clear();
+    }
+    made
+}
+
+/// The layer of value `k` (for every variant) of drawing `u`.
+fn value_layer(u: &crate::model::symlib::UserSymbol, k: &str) -> Option<usize> {
+    u.layers.iter().position(|l| l.role == crate::symbols::LayerRole::Option && l.key == k && l.variant.is_empty())
 }
 
 /// The condition of layer `l` of a drawing of family `key` as a rule's (`None`: a layer that
 /// stays – of a variant, of the number, drawn instead of another or repeated otherwise
 /// than the place it would go to).
-fn drawing_condition(prj: &Project, key: &str, l: &crate::symbols::SymbolLayer) -> Option<String> {
+fn drawing_condition(names: &std::collections::BTreeMap<String, String>, l: &crate::symbols::SymbolLayer) -> Option<String> {
     use crate::symbols::layers as lay;
-    if drawings::is_count_layer(l) || lay::base_like(l) || l.group || l.replaces || l.role != crate::symbols::LayerRole::Option || !l.variant.is_empty() {
+    if drawings::is_count_layer(l) || lay::base_like(l) || l.group || l.replaces || l.origin.is_some() || l.role != crate::symbols::LayerRole::Option || !l.variant.is_empty() {
         return None;
     }
-    let terms = if l.key.starts_with(lay::WHEN_LAYER) { lay::shown_condition(&l.when) } else { vec![l.key.clone()] };
-    let w = layer_condition(prj, key, &terms);
+    // A condition of its own is the one it is drawn under (`symbols::layers::condition`).
+    let terms = if l.key.starts_with(lay::WHEN_LAYER) || !l.when.is_empty() { lay::shown_condition(&l.when) } else { vec![l.key.clone()] };
+    let w = layer_condition_in(names, &terms);
     (!terms.is_empty() && openecraft_parts::expr::parse(&w).is_ok()).then_some(w)
 }
 
-/// The layers of a value of drawing `d` of family `key` made rules (review R50.2, A-R49.10):
-/// the elements of a layer move to the common graphics (or to the layer of the base form
-/// repeated as it is) with rules on `visible` (hidden by default, shown when it holds), what
-/// a layer hides gets a rule hiding it when it holds; a layer left empty goes. What a layer
-/// changes otherwise stays a layer. Gives how many rules were made.
-fn convert_drawing(prj: &mut Project, key: &str, d: Drawing) -> Result<usize, String> {
+/// [`Layered::to_rules`] of a drawing.
+fn drawing_rules(prj: &Project, key: &str, u: &mut crate::model::symlib::UserSymbol) -> usize {
     use crate::symbols::layers as lay;
-    let Some(u) = drawings::stored(prj, &drawings::drawing_of(prj, key, d)) else { return Ok(0) };
-    let plan: Vec<(usize, String)> = u.layers.iter().enumerate().filter(|(_, l)| !l.prims.is_empty() || !l.hides.is_empty()).filter_map(|(i, l)| drawing_condition(prj, key, l).map(|w| (i, w))).collect();
-    if plan.is_empty() {
-        return Ok(0);
+    // The names the rules of the drawing read; those it has kept (its conditions read them).
+    let mut names = names(prj, key);
+    names.extend(u.rules.names.iter().map(|(k, n)| (k.clone(), n.clone())));
+    // A layer stays as it is where rules point at it (`free`): rules of their own on its
+    // elements (they do not apply to the elements of the layers of values and would, moved,
+    // change them) or on `visible` of what it hides.
+    let free = |l: &crate::symbols::SymbolLayer| {
+        let on = |e: &Element, visible: bool| u.rules.list.iter().any(|r| r.element.same(e) && (!visible || r.rule.field == rules::VISIBLE));
+        !(0..l.prims.len()).any(|j| on(&Element { layer: l.key.clone(), id: String::new(), index: j }, false)) && !l.hides.iter().any(|h| on(h, true))
+    };
+    // The elements made rules are drawn with the common graphics, before every layer: a
+    // layer is made rules only where each layer with elements before it is too, so that the
+    // drawing keeps its order.
+    let mut plan: Vec<(usize, String)> = Vec::new();
+    for (i, l) in u.layers.iter().enumerate() {
+        let repeat = lay::repeat_of(l);
+        let placed = repeat.0 == lay::Repeat::Once || l.prims.is_empty() || u.layers.iter().any(|x| lay::base_like(x) && lay::repeat_of(x) == repeat);
+        let w = (!l.prims.is_empty() || !l.hides.is_empty()).then(|| drawing_condition(&names, l).filter(|_| free(l) && placed)).flatten();
+        match w {
+            Some(w) => plan.push((i, w)),
+            None if !l.prims.is_empty() => break,
+            None => {}
+        }
     }
-    let sym = drawings::ensure(prj, key, d, &|_, _| None)?;
-    // Planned again on the family's own drawing (made in sync with its values).
-    let Some(u) = drawings::stored(prj, &sym) else { return Ok(0) };
-    let plan: Vec<(usize, String)> = u.layers.iter().enumerate().filter(|(_, l)| !l.prims.is_empty() || !l.hides.is_empty()).filter_map(|(i, l)| drawing_condition(prj, key, l).map(|w| (i, w))).collect();
-    let names = names(prj, key);
-    let u = prj.symbols.iter_mut().find(|u| u.key == sym).ok_or_else(|| tr_fmt!("Unknown device family {}", key))?;
-    u.rules.names = names;
+    if plan.is_empty() {
+        return 0;
+    }
     let mut made = 0;
     let mut renamed: Vec<(Element, Element)> = Vec::new();
     let mut added: Vec<ElementRule> = Vec::new();
@@ -922,6 +983,7 @@ fn convert_drawing(prj: &mut Project, key: &str, d: Drawing) -> Result<usize, St
             let ids = std::mem::take(&mut l.ids);
             for (j, q) in prims.into_iter().enumerate() {
                 let id = ids.get(j).cloned().unwrap_or_default();
+                let from = Element { layer: from_key.clone(), id: id.clone(), index: j };
                 let (layer, index) = match to {
                     None => {
                         u.prims.push(q);
@@ -936,7 +998,7 @@ fn convert_drawing(prj: &mut Project, key: &str, d: Drawing) -> Result<usize, St
                     }
                 };
                 let e = Element { layer, id: id.clone(), index };
-                renamed.push((Element { layer: from_key.clone(), id, index: j }, e.clone()));
+                renamed.push((from, e.clone()));
                 added.push(ElementRule { element: e.clone(), rule: Rule::new(rules::VISIBLE, "", "nein") });
                 added.push(ElementRule { element: e, rule: Rule::new(rules::VISIBLE, w, "ja") });
                 made += 2;
@@ -948,6 +1010,7 @@ fn convert_drawing(prj: &mut Project, key: &str, d: Drawing) -> Result<usize, St
             made += 1;
         }
     }
+    u.rules.names = names;
     // Rules and what other layers point at follow the elements moved.
     for r in u.rules.list.iter_mut() {
         if let Some((_, to)) = renamed.iter().find(|(from, _)| from.same(&r.element)) {
@@ -963,10 +1026,10 @@ fn convert_drawing(prj: &mut Project, key: &str, d: Drawing) -> Result<usize, St
     }
     u.rules.list.extend(added);
     u.layers.retain(|l| !(l.prims.is_empty() && l.hides.is_empty() && l.changes.is_empty() && l.pins.is_empty() && drawing_condition_free(l)));
-    Ok(made)
+    made
 }
 
-/// Whether layer `l` is one [`convert_drawing`] empties and takes away (not a layer of a
+/// Whether layer `l` is one [`drawing_rules`] empties and takes away (not a layer of a
 /// variant, of the number or of the base form).
 fn drawing_condition_free(l: &crate::symbols::SymbolLayer) -> bool {
     use crate::symbols::layers as lay;

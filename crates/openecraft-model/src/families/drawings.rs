@@ -362,6 +362,17 @@ pub fn sync(prj: &mut Project, key: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// The layers of drawing `u` of family `key` follow its variants and options as [`sync`]
+/// makes those of its stored drawings (the layers of the values a view of the rules shows
+/// its elements on, `rules::view`).
+pub fn sync_symbol_layers(prj: &Project, key: &str, u: &mut UserSymbol) {
+    let (mut vs, os) = members(prj, key);
+    if super::count_def(prj, key).is_some() {
+        vs.clear();
+    }
+    sync_layers(&mut u.layers, &vs, &os);
+}
+
 /// The connection points of drawing `u` for the connections `list` of its family (review
 /// R41.15: they are placed, not drawn with a tool, and only moved): the schematic symbol
 /// gets a point for each connection it lacks – on the layer of the value the connection is
@@ -1058,12 +1069,22 @@ mod tests;
 /// with a value, or back). What points at elements follows: the rules, what layers hide or
 /// change. Gives the element where it is now.
 pub fn move_element(prj: &mut Project, key: &str, which: Drawing, from: &crate::symbols::layers::Element, to: &str) -> Result<crate::symbols::layers::Element, String> {
-    use crate::symbols::layers::Element;
     if from.layer == to {
         return Ok(from.clone());
     }
     let sym = ensure(prj, key, which, &|_, _| None)?;
     let u = prj.symbols.iter_mut().find(|u| u.key == sym).ok_or_else(|| format!("no drawing {sym}"))?;
+    move_in(u, from, to)
+}
+
+/// Element `from` of drawing `u` moved to the layer `to` (empty: the common graphics), at its
+/// end; what points at elements follows (see [`move_element`]). Gives the element where it is
+/// now.
+pub fn move_in(u: &mut UserSymbol, from: &crate::symbols::layers::Element, to: &str) -> Result<crate::symbols::layers::Element, String> {
+    use crate::symbols::layers::Element;
+    if from.layer == to {
+        return Ok(from.clone());
+    }
     if !to.is_empty() && !u.layers.iter().any(|l| l.key == to) {
         return Err(format!("no layer {to}"));
     }

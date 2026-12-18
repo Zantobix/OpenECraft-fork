@@ -2101,17 +2101,19 @@ impl App {
             se.help = open;
         }
         // ------------------------------------------------ apply
-        if let (Some((orig, have)), Some(u)) = (&current, &edited) {
+        if let (Some((orig, _)), Some(u)) = (&current, &edited) {
             if u != orig {
-                if let Doc::Family(k) = &se.doc {
-                    if !have {
-                        if let Some(which) = se.view.drawing() {
-                            let _ = drawings::ensure(prj, k, which, &installation::current_drawing_of(which));
+                // A family's drawing is edited as it is shown and written back at one place
+                // (S10: with its rules, `family::apply_family`).
+                match (se.doc.clone(), se.view.drawing()) {
+                    (Doc::Family(k), Some(which)) => {
+                        let _ = family::apply_family(prj, se, &k, Edit::Drawing(which, Box::new(u.clone())));
+                    }
+                    _ => {
+                        if let Some(x) = prj.symbols.iter_mut().find(|x| x.key == u.key) {
+                            *x = u.clone();
                         }
                     }
-                }
-                if let Some(x) = prj.symbols.iter_mut().find(|x| x.key == u.key) {
-                    *x = u.clone();
                 }
             }
         }

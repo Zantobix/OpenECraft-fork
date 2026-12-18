@@ -391,3 +391,32 @@ fn connections_and_the_zero_point_are_stored_with_rules_and_shown_as_layers() {
     super::super::zero_edited(&prj, &mut f, |list| list.clear());
     assert!(f.zero_at.is_empty() && f.zero_rules.is_empty(), "{:?}", f.zero_rules);
 }
+
+#[test]
+fn a_drawing_is_stored_with_rules_once_opened_and_shown_as_layers() {
+    // S10: the reader makes the layers of the values of the own drawings rules (as those of
+    // the bodies); the view shows them as they were. A layer after one that stays (here a
+    // layer of a variant with elements) stays too, so that the drawing keeps its order.
+    let (mut prj, keys) = family();
+    let sym = drawings::ensure(&mut prj, "t", Drawing::Plan, &|_, _| None).unwrap();
+    let line = |x: f32| crate::symbols::Prim::Line { a: Default::default(), b: crate::geom::P { x, y: 0.0 }, dashed: false };
+    let u = prj.symbols.iter_mut().find(|u| u.key == sym).unwrap();
+    u.prims.push(line(1.0));
+    u.layers.iter_mut().find(|l| l.key == keys[0] && l.variant.is_empty()).unwrap().prims.push(line(2.0));
+    u.name_elements();
+    let laid = u.clone();
+    assert!(super::super::legacy::upgrade(&mut prj));
+    let u = drawings::stored(&prj, &sym).unwrap().clone();
+    assert!(u.layers.iter().all(|l| l.prims.is_empty()), "{:?}", u.layers);
+    assert_eq!((u.prims.len(), u.rules.list.len()), (2, 2));
+    let shown = drawing_view(&prj, "t", Drawing::Plan).unwrap();
+    assert_eq!(shown.layers, laid.layers, "shown as drawn");
+    assert_eq!(stored(&prj, "t", &shown, Some(&u)), u, "unchanged, stored as it was");
+    // A layer of a variant with an element before it: nothing moves.
+    let u = prj.symbols.iter_mut().find(|u| u.key == sym).unwrap();
+    *u = laid.clone();
+    u.layers.insert(0, crate::symbols::SymbolLayer { key: "v".into(), role: crate::symbols::LayerRole::Variant, prims: vec![line(3.0)], ids: vec!["e9".into()], ..Default::default() });
+    let before = u.clone();
+    assert_eq!(drawings_of_family_to_rules(&mut prj, 0), 0);
+    assert_eq!(drawings::stored(&prj, &sym), Some(&before));
+}

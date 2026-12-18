@@ -345,6 +345,11 @@ pub fn upgrade(prj: &mut Project) -> bool {
         }
         changed |= before != (u.rules.clone(), u.layers.iter().map(|l| l.when.clone()).collect::<Vec<_>>());
     }
+    // S10: the layers of the values of the own drawings stored as rules, once (Advanced
+    // shows them as layers, `rules::view`).
+    for i in 0..prj.property_db.families.len() {
+        changed |= super::rules::drawings_of_family_to_rules(prj, i) > 0;
+    }
     changed | choices(prj)
 }
 

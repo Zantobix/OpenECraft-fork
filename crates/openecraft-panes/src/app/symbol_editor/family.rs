@@ -713,7 +713,7 @@ pub fn drawing(prj: &Project, doc: &Doc, view: View) -> Option<(UserSymbol, bool
             let which = view.drawing()?;
             let u = drawings::draft(prj, k, which, &installation::current_drawing_of(which)).ok()?;
             let have = prj.symbols.iter().any(|x| x.key == u.key);
-            (u, have)
+            (bodies::layered_as(prj, k, vec![u]).pop()?, have)
         }
         Doc::Symbol(k) => (prj.symbols.iter().find(|u| &u.key == k)?.clone(), true),
         Doc::None => return None,
@@ -1043,7 +1043,7 @@ pub fn without_effect(prj: &Project, doc: &Doc, u: Option<&UserSymbol>, key: &st
     let elsewhere = match doc {
         Doc::Family(k) => {
             let default = families::options(prj, k).into_iter().find(|(_, o)| o.key == key).is_some_and(|(_, o)| !o.group.is_empty() && families::default_of(prj, k, &o.group) == key);
-            let drawn = drawings::Drawing::ALL.iter().filter_map(|w| drawings::stored(prj, &drawings::drawing_of(prj, k, *w))).any(|d| d.layers.iter().any(|l| l.key == key && (!l.prims.is_empty() || !l.pins.is_empty() || !l.hides.is_empty() || !l.changes.is_empty())) || d.layers.iter().any(|l| names(&l.when)));
+            let drawn = drawings::Drawing::ALL.iter().filter_map(|w| openecraft_core::families::rules::drawing_view(prj, k, *w)).any(|d| d.layers.iter().any(|l| l.key == key && (!l.prims.is_empty() || !l.pins.is_empty() || !l.hides.is_empty() || !l.changes.is_empty())) || d.layers.iter().any(|l| names(&l.when)));
             let joined = openecraft_core::families::rules::connections_view(prj, k).iter().any(|c| names(&c.when) || c.moved.iter().any(|m| names(&m.when)));
             default || drawn || joined
         }
@@ -4440,15 +4440,9 @@ pub fn apply(prj: &mut Project, se: &mut SymbolEditor, e: Edit) -> Result<(), St
         }
         (Doc::Family(k), Edit::Level(l)) => {
             if families::get(prj, k).is_some_and(|f| !f.builtin) {
+                // S10: everything is stored with rules at every level (Advanced shows them as
+                // layers): the level is all that changes.
                 drawings::own(prj, k)?.level = l.key().into();
-                // S10: bodies, connections and zero point are stored with rules at every level
-                // (Advanced shows them as layers); the drawings are still changed over.
-                if se.level < crate::app::symbol_editor::Level::Expert && l == crate::app::symbol_editor::Level::Expert {
-                    openecraft_core::families::rules::drawings_to_rules(prj, k)?;
-                }
-                if se.level == crate::app::symbol_editor::Level::Expert && l < crate::app::symbol_editor::Level::Expert {
-                    openecraft_core::families::rules::drawings_to_layers_all(prj, k)?;
-                }
             }
             se.level = l;
         }
@@ -4582,8 +4576,50 @@ pub fn share_groups(prj: &mut Project, k: &str, before: &Groups) -> Result<(), S
 
 pub fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) -> Result<(), String> {
     let groups = groups_of(prj, k);
-    apply_family_edit(prj, se, k, e)?;
-    share_groups(prj, k, &groups)
+    let kept = drawings_as_views(prj, k);
+    let done = apply_family_edit(prj, se, k, e).and_then(|()| share_groups(prj, k, &groups));
+    drawings_written_back(prj, k, &kept);
+    done
+}
+
+/// The drawings family `k` draws with put in the project as the editor shows them (S10:
+/// below Expert a view of their rules, `rules::view`), so that every edit works on what is
+/// shown; gives them as they were stored, for [`drawings_written_back`].
+fn drawings_as_views(prj: &mut Project, k: &str) -> Vec<UserSymbol> {
+    if !bodies::shows_layers(prj, k) {
+        return Vec::new();
+    }
+    let mut kept = Vec::new();
+    for which in Drawing::ALL {
+        let sym = drawings::drawing_of(prj, k, which);
+        let Some(u) = drawings::stored(prj, &sym).cloned() else { continue };
+        let view = openecraft_core::families::rules::view(prj, k, &u);
+        if let Some(x) = prj.symbols.iter_mut().find(|x| x.key == sym) {
+            *x = view;
+        }
+        kept.push(u);
+    }
+    kept
+}
+
+/// The one place the drawings of family `k` are written back after an edit made on their
+/// views ([`drawings_as_views`]): each as it was stored while its view is not changed, else
+/// with its layers of values made rules (`rules::stored`); a drawing made the family's own
+/// by the edit too.
+fn drawings_written_back(prj: &mut Project, k: &str, kept: &[UserSymbol]) {
+    if kept.is_empty() && !bodies::shows_layers(prj, k) {
+        return;
+    }
+    let mut keys: Vec<String> = kept.iter().map(|u| u.key.clone()).collect();
+    keys.extend(Drawing::ALL.iter().map(|w| drawings::own_drawing(prj, k, *w)).filter(|s| !s.is_empty()));
+    keys.dedup();
+    for sym in keys {
+        let Some(now) = drawings::stored(prj, &sym).cloned() else { continue };
+        let u = openecraft_core::families::rules::stored(prj, k, &now, kept.iter().find(|u| u.key == sym));
+        if let Some(x) = prj.symbols.iter_mut().find(|x| x.key == sym) {
+            *x = u;
+        }
+    }
 }
 
 #[allow(clippy::too_many_lines)]
