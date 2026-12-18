@@ -4,6 +4,7 @@
 //! them shows it in the drawing. The properties are edited in a window of their own. A
 //! symbol without a family is edited the same way, with its schematic only.
 
+use openecraft_core::families::schema as schema_rank;
 use super::*;
 use openecraft_core::families::drawings::{self, Drawing};
 use openecraft_core::families;
@@ -1138,7 +1139,7 @@ pub fn structure_list(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, l
         (Doc::Family(k), View::Model) => {
             let k = k.clone();
             let op = se.body_op.take();
-            let expert = se.level == crate::app::symbol_editor::Level::Expert;
+            let expert = se.level.rank() == schema_rank::EXPERT;
             let values = rule_values(prj, &k, se, look, &se.shown.clone());
             let ex = expert.then_some((&values, &mut se.expert.group));
             bodies::structure(ui, prj, (&k, &se.row.clone(), se.level), (&mut se.body, &mut se.connection, op), ex, edits);
@@ -1187,7 +1188,7 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
         match (&se.doc.clone(), se.view, se.body) {
             (Doc::Family(k), View::Model, _) if se.connection.is_some_and(|c| c < families::connections_of(prj, k).len()) => {
                 let (i, values) = (se.connection.unwrap_or_default(), rule_values(prj, k, se, look, shown));
-                if se.level == crate::app::symbol_editor::Level::Expert {
+                if se.level.rank() == schema_rank::EXPERT {
                     // Review R49 (Mock R48-2, 6): the settings with their rules under them.
                     let t = openecraft_core::families::rules::Target::Connection(i);
                     let name = families::connections_of(prj, k).get(i).map(|c| c.name.clone()).unwrap_or_default();
@@ -1199,7 +1200,7 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                 }
             }
             (Doc::Family(k), View::Model, Some(i)) if i < bodies::layered(prj, k).len() => {
-                if se.level == crate::app::symbol_editor::Level::Expert {
+                if se.level.rank() == schema_rank::EXPERT {
                     // Review R49 (Mock R48-2): the settings with their rules under them.
                     let t = openecraft_core::families::rules::Target::Body(i);
                     let b = bodies::layered(prj, k)[i].clone();
@@ -1219,7 +1220,7 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
             // Review R50.13: the zero point chosen in Expert, its place with "when"; below
             // Expert (B10) its place in the context edited.
             (Doc::Family(k), View::Model, None) if se.zero_chosen && se.expert.group.is_none() => {
-                if se.level == crate::app::symbol_editor::Level::Expert {
+                if se.level.rank() == schema_rank::EXPERT {
                     let values = rule_values(prj, k, se, look, shown);
                     let t = openecraft_core::families::rules::Target::Zero;
                     expert::properties(ui, prj, k, &t, (tr("Zero point"), tr("what the bodies are placed from")), &values, None, &[], &mut se.expert, edits);
@@ -1233,7 +1234,7 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                 ui.label(RichText::new(tr("Zero point")).strong());
                 ui.add(egui::Label::new(RichText::new(tr("A click sets the zero point on the drawing: it snaps to corners and middles")).weak()).wrap());
             }
-            (Doc::Family(k), _, _) if se.level == crate::app::symbol_editor::Level::Expert && se.expert.group.is_some() && se.hit.is_none() => {
+            (Doc::Family(k), _, _) if se.level.rank() == schema_rank::EXPERT && se.expert.group.is_some() && se.hit.is_none() => {
                 let g = se.expert.group.clone().unwrap_or_default();
                 let t = openecraft_core::families::rules::Target::Group(g.clone());
                 let name = openecraft_core::families::rules::targets(prj, k).into_iter().find(|(x, _)| *x == t).map_or(g, |(_, n)| families::translated(&n));
@@ -1250,10 +1251,10 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
 /// The rules of target `t` as level `level` shows them (review R48 B): edited in Expert,
 /// those without a layer read only in Advanced, none in Basic.
 pub fn rules_of_level(ui: &mut egui::Ui, prj: &Project, k: &str, level: crate::app::symbol_editor::Level, t: &openecraft_core::families::rules::Target, values: &openecraft_parts::bodies::Values, edits: &mut Vec<Edit>) {
-    match level {
-        crate::app::symbol_editor::Level::Expert => rules_ui::rules_section(ui, prj, k, t, values, edits),
-        crate::app::symbol_editor::Level::Advanced => rules_ui::locked_rules(ui, prj, k, t),
-        crate::app::symbol_editor::Level::Basic => {}
+    match level.rank() {
+        schema_rank::EXPERT => rules_ui::rules_section(ui, prj, k, t, values, edits),
+        schema_rank::ADVANCED => rules_ui::locked_rules(ui, prj, k, t),
+        _ => {}
     }
 }
 
@@ -1271,7 +1272,7 @@ pub fn rule_values(prj: &Project, k: &str, se: &SymbolEditor, look: &str, shown:
 pub fn structure_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, look: &str, (vs, os): (&[Member], &[Member]), shown: &[String], edited: &mut Option<UserSymbol>, edits: &mut Vec<Edit>) {
     let top = (ui.available_height() * 0.45).max(80.0);
     let width = ui.available_width();
-    if se.level == crate::app::symbol_editor::Level::Expert && matches!(se.doc, Doc::Family(_)) {
+    if se.level.rank() == schema_rank::EXPERT && matches!(se.doc, Doc::Family(_)) {
         hint_card(ui, se, HelpTopic::Conditions);
     }
     ui.allocate_ui(vec2(width, top), |ui| {
@@ -2013,7 +2014,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
     let mut menu_pick: Option<(Option<usize>, Hit)> = None;
     let family = matches!(se.doc, Doc::Family(_));
     // Where an element can be put on another layer (review R48.14: Advanced).
-    let belongs = family && se.level == crate::app::symbol_editor::Level::Advanced;
+    let belongs = family && se.level.rank() == schema_rank::ADVANCED;
     // The line above the list as in 3D (B11.6): search, filters, a new group with what is
     // chosen where the level shows groups (the description says so, B10.2).
     let shown = structure::shown(openecraft_core::families::schema::ElementKind::Drawn, se.level);
@@ -2261,7 +2262,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                     se.look = (n + 1).to_string();
                 }
                 // Expert (review R51.14): the bar "Preview with:" shows that number.
-                if se.level == crate::app::symbol_editor::Level::Expert && lay::count(look).is_none_or(|c| c <= n) {
+                if se.level.rank() == schema_rank::EXPERT && lay::count(look).is_none_or(|c| c <= n) {
                     se.preview.pieces = Some(n + 1);
                 }
             }
@@ -2590,7 +2591,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                 ui.label(RichText::new(tr("Selected element")).strong());
                 // In the order of what depends on what (concept v2 0.3): the element itself,
                 // then how it repeats, then when it is drawn.
-                let basic = se.level == crate::app::symbol_editor::Level::Basic;
+                let basic = se.level.rank() == schema_rank::BASIC;
                 // When it is drawn (R34.8): always, from two pieces on, with a value – the
                 // condition of an element, as of a body in 3D.
                 if let (Hit::Prim(k), true) = (hit, !basic && se.more.is_empty() && k_in(u, layer, hit)) {
@@ -2642,7 +2643,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                     if let Some(i) = label.and_then(|n| families::connections_of(prj, key).iter().position(|c| c.name == n)) {
                         // Review R50.11: in Expert as in 3D, its settings with "when n" here at
                         // the left, its rules in the rule window (no window of its own).
-                        if se.level == crate::app::symbol_editor::Level::Expert {
+                        if se.level.rank() == schema_rank::EXPERT {
                             let key = key.clone();
                             let t = openecraft_core::families::rules::Target::Connection(i);
                             let values = rule_values(prj, &key, se, &se.look.clone(), &se.shown.clone());
@@ -2663,7 +2664,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                     let e = lay::Element { layer: layer.and_then(|i| u.layers.get(i)).map(|l| l.key.clone()).unwrap_or_default(), id: String::new(), index: k };
                     let t = openecraft_core::families::rules::Target::Element(d, e);
                     let values = rule_values(prj, key, se, &se.look.clone(), &se.shown.clone());
-                    if se.level == crate::app::symbol_editor::Level::Expert {
+                    if se.level.rank() == schema_rank::EXPERT {
                         let prim = layer.and_then(|i| u.layers.get(i)).map_or_else(|| u.prims.get(k), |l| l.prims.get(k)).cloned();
                         expert::properties(ui, prj, key, &t, ("", ""), &values, prim.as_ref(), &[], &mut se.expert, edits);
                     } else {
@@ -2672,7 +2673,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                 }
                 // Basic (concept v2 0.1): the base form only, no repetition and no layers.
                 if let (Hit::Prim(k), true) = (hit, !basic && se.more.is_empty() && k_in(u, layer, hit)) {
-                    if let Some((row, at)) = element_repeat(ui, (prj, &se.doc), u, layer, k, se.level == crate::app::symbol_editor::Level::Expert) {
+                    if let Some((row, at)) = element_repeat(ui, (prj, &se.doc), u, layer, k, se.level.rank() == schema_rank::EXPERT) {
                         se.row = row;
                         se.set_selection(vec![Hit::Prim(at)]);
                         return;
@@ -3547,7 +3548,7 @@ pub fn to_bodies(shown: [f32; 3], zero: [f32; 3]) -> [f32; 3] {
 /// Whether `row` is a value edited as a layer while the level is Expert, which has no
 /// layers (concept v3 F14): only while its settings are open it stays.
 pub fn layer_of_value_in_expert(level: crate::app::symbol_editor::Level, row: &Row, props: bool, os: &[Member]) -> bool {
-    level == crate::app::symbol_editor::Level::Expert && !props && matches!(row, Row::Option(k) if lay::count_above(k).is_none() && os.iter().any(|o| &o.key == k))
+    level.rank() == schema_rank::EXPERT && !props && matches!(row, Row::Option(k) if lay::count_above(k).is_none() && os.iter().any(|o| &o.key == k))
 }
 
 /// The blue chain of what is taken over from base family `from` (concept v2 0.6, review
