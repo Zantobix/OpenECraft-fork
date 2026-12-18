@@ -351,3 +351,9 @@
 - The rule window and the conditions of Expert read a property the device family takes from
   another family (such as IP55 compared with 0) by its name and the name of its value in the
   language of the editor, as for the family's own properties.
+- A setting with a usual value (the line width of symbol lines) shows it in its own field as
+  "standard" and goes back to it when the field is emptied, instead of a separate "Default
+  width" box; the changes an option makes to an element, the moved zero point, the steps per
+  number and the constants of a device family use the same number and vector fields with the
+  pair of arrows, and the table of connections takes its potentials, directions and when a
+  voltage or cross-section is shown from the description of the families.

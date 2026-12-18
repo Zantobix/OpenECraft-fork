@@ -227,11 +227,25 @@ pub struct Prop {
     /// never).
     pub expression_from: Option<u8>,
     pub depends: Option<Depends>,
+    /// The value that stands for "the usual one" (a line width of 0: the width of symbol
+    /// lines): every field shows it as "default" and can go back to it, the same for every
+    /// property that has one (no box of its own).
+    pub standard: Option<&'static str>,
 }
 
 impl Prop {
     pub const fn new(key: &'static str, title: &'static str, tip: &'static str, value: ValueType, section: Section) -> Prop {
-        Prop { key, title, tip, value, section, from_level: BASIC, views: &[], ruled: true, expression_from: None, depends: None }
+        Prop { key, title, tip, value, section, from_level: BASIC, views: &[], ruled: true, expression_from: None, depends: None, standard: None }
+    }
+
+    const fn standard(mut self, value: &'static str) -> Prop {
+        self.standard = Some(value);
+        self
+    }
+
+    /// Whether `value` is the usual value of the property ([`Prop::standard`]).
+    pub fn is_standard(&self, value: &str) -> bool {
+        self.standard.is_some_and(|s| s == value.trim() || (value.trim().parse::<f64>().ok().is_some_and(|v| s.parse::<f64>().is_ok_and(|n| n == v))))
     }
 
     const fn level(mut self, rank: u8) -> Prop {
@@ -365,7 +379,7 @@ const DRAWN_PROPS: &[Prop] = &[
     POSITION.expression(EXPERT),
     Prop::new("rotation", tr_const!("Rotation"), tr_const!("Turned round its position"), ValueType::Number { unit: Unit::Degree, min: None, max: None, decimals: 0 }, Section::Geometry),
     COLOUR,
-    Prop::new("line_width", tr_const!("Line width"), tr_const!("The width of the line"), ValueType::Number { unit: Unit::Mm, min: Some(0.0), max: None, decimals: 2 }, Section::Appearance).unless("shape", &["text"]),
+    Prop::new("line_width", tr_const!("Line width"), tr_const!("The width of the line"), ValueType::Number { unit: Unit::Mm, min: Some(0.0), max: Some(5.0), decimals: 2 }, Section::Appearance).unless("shape", &["text"]).standard("0"),
     Prop::new("line_style", tr_const!("Line type"), tr_const!("Solid or dashed"), ValueType::Choice(STYLES), Section::Appearance).unless("shape", &["text"]),
     Prop::new("fill", tr_const!("Fill"), tr_const!("Whether the shape is filled"), ValueType::Bool, Section::Appearance).when("shape", &["curve", "rect", "ellipse"]),
     Prop::new(r::TEXT, tr_const!("Text"), tr_const!("The text; {count}, {n} and the names of the parameters are filled in"), ValueType::Text { placeholders: true }, Section::Appearance).when("shape", &["text"]),

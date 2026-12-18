@@ -153,3 +153,15 @@ fn the_keys_of_the_properties_are_the_fields_of_the_rules() {
         assert!(s.kinds.iter().any(|(_, p)| p.iter().any(|p| p.key == field)), "{field}");
     }
 }
+
+#[test]
+fn a_setting_with_a_usual_value_says_so_in_the_description() {
+    // 2c of P5: the line width 0 is "the usual width" – a value of the description, not a box
+    // of its own in a window.
+    let s = Schema::builtin();
+    let w = s.prop(ElementKind::Drawn, "line_width").unwrap();
+    assert_eq!(w.standard, Some("0"));
+    assert!(w.is_standard("0") && w.is_standard("0.0") && !w.is_standard("0.35"));
+    assert!(w.value.accepts("0"), "the usual value is a value of its kind");
+    assert!(s.prop(ElementKind::Drawn, "rotation").unwrap().standard.is_none());
+}

@@ -193,3 +193,26 @@ fn a_number_not_set_yet_shows_the_least_it_may_be() {
     }).collect();
     assert!(texts.iter().any(|t| t == "1") && !texts.iter().any(|t| t == "0"), "{texts:?}");
 }
+
+#[test]
+fn a_setting_with_a_usual_value_shows_it_in_its_field_without_a_box_of_its_own() {
+    // 2c of P5: the line width 0 was a box "Default width" beside the field; now the field shows
+    // "default" as every setting with a usual value does, and no box is drawn.
+    let p = *schema().prop(ElementKind::Drawn, "line_width").unwrap();
+    assert_eq!(spec_of(&p).standard, Some(0.0));
+    let ctx = egui::Context::default();
+    let mut texts = Vec::new();
+    for _ in 0..2 {
+        let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(360.0, 200.0))), ..Default::default() }, |ui| {
+            let mut style = openecraft_core::symbols::LineStyle::default();
+            assert!(!crate::app::symbol_editor::line_rows(ui, &mut style), "nothing typed, nothing changed");
+        });
+        out.textures_delta.clear();
+        texts = out.shapes.iter().filter_map(|c| match &c.shape {
+            egui::Shape::Text(t) => Some(t.galley.text().to_string()),
+            _ => None,
+        }).collect();
+    }
+    assert!(texts.iter().any(|t| t == fields::standard_text()), "{texts:?}");
+    assert!(!texts.iter().any(|t| t.contains("Default width")), "{texts:?}");
+}

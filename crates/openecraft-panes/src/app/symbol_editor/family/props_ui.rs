@@ -15,11 +15,16 @@ use openecraft_ui::fields;
 /// The number field of a kind of value: its range, decimals and step.
 pub fn number_spec(v: &ValueType) -> fields::Number {
     match *v {
-        ValueType::Integer { min, max } => fields::Number { min: min.map(|n| n as f64), max: max.map(|n| n as f64), decimals: 0, step: 1.0 },
-        ValueType::Number { min, max, decimals, .. } => fields::Number { min, max, decimals: decimals as usize, step: 10f64.powi(1 - i32::from(decimals.max(1))) },
-        ValueType::Vector { positive, .. } => fields::Number { min: positive.then_some(0.001), max: None, decimals: 1, step: 1.0 },
+        ValueType::Integer { min, max } => fields::Number { min: min.map(|n| n as f64), max: max.map(|n| n as f64), decimals: 0, step: 1.0, standard: None },
+        ValueType::Number { min, max, decimals, .. } => fields::Number { min, max, decimals: decimals as usize, step: 10f64.powi(1 - i32::from(decimals.max(1))), standard: None },
+        ValueType::Vector { positive, .. } => fields::Number { min: positive.then_some(0.001), max: None, decimals: 1, step: 1.0, standard: None },
         _ => fields::Number::default(),
     }
+}
+
+/// The number field of property `p`: the range of its kind of value and its usual value.
+pub fn spec_of(p: &Prop) -> fields::Number {
+    fields::Number { standard: p.standard.and_then(|s| s.parse().ok()), ..number_spec(&p.value) }
 }
 
 /// The numbers of a vector written `x; y; z`, as many as `axes` (missing ones 0).
@@ -46,7 +51,7 @@ pub fn field(ui: &mut egui::Ui, p: &Prop, axes: &[&str], rank: u8, value: &mut S
     if as_expression(p, rank, value) {
         return fields::expression(ui, value, None);
     }
-    let spec = number_spec(&p.value);
+    let spec = spec_of(p);
     let before = value.clone();
     match p.value {
         ValueType::Integer { min, max } => {
@@ -57,7 +62,8 @@ pub fn field(ui: &mut egui::Ui, p: &Prop, axes: &[&str], rank: u8, value: &mut S
             }
         }
         ValueType::Number { .. } => {
-            let mut n: f64 = value.trim().parse().unwrap_or(spec.min.unwrap_or(0.0).max(0.0));
+            // Not set: the usual value where there is one, else the least it may be.
+            let mut n: f64 = value.trim().parse().unwrap_or(spec.standard.unwrap_or(spec.min.unwrap_or(0.0).max(0.0)));
             if fields::number(ui, &mut n, &spec) {
                 *value = format!("{n}");
             }

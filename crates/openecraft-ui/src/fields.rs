@@ -150,11 +150,39 @@ pub struct Number {
     pub decimals: usize,
     /// One step of the arrows and of dragging.
     pub step: f64,
+    /// The number that stands for "the usual value" (a line width of 0): shown as "standard",
+    /// typed as "standard" or left empty (the same for every number that has one).
+    pub standard: Option<f64>,
 }
 
 impl Default for Number {
     fn default() -> Number {
-        Number { min: None, max: None, decimals: 2, step: 1.0 }
+        Number { min: None, max: None, decimals: 2, step: 1.0, standard: None }
+    }
+}
+
+/// The word a number field shows for its usual value ([`Number::standard`]).
+pub fn standard_text() -> &'static str {
+    openecraft_i18n::tr("standard")
+}
+
+impl Number {
+    /// `n` as the field shows it: the usual value as "default", any other as the language
+    /// writes it.
+    pub fn text(&self, n: f64) -> String {
+        if self.standard.is_some_and(|s| (s - n).abs() < 1e-9) {
+            return standard_text().to_string();
+        }
+        format_number(n, self.decimals)
+    }
+
+    /// A typed number; "default" or nothing is the usual value where there is one.
+    pub fn parse(&self, text: &str) -> Option<f64> {
+        let t = text.trim();
+        match self.standard {
+            Some(s) if t.is_empty() || t.eq_ignore_ascii_case(standard_text()) || t.eq_ignore_ascii_case("standard") => Some(s),
+            _ => parse_number(t),
+        }
     }
 }
 
@@ -215,11 +243,13 @@ fn number_at(ui: &mut egui::Ui, value: &mut f64, spec: &Number) -> (bool, [egui:
     let mut rects = [egui::Rect::NOTHING; 2];
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 2.0;
+        let shown = *spec;
+        let typed = *spec;
         let mut drag = egui::DragValue::new(value)
             .speed(spec.step / POINTS_PER_STEP)
             .max_decimals(decimals)
-            .custom_formatter(move |n, _| format_number(n, decimals))
-            .custom_parser(parse_number);
+            .custom_formatter(move |n, _| shown.text(n))
+            .custom_parser(move |t| typed.parse(t));
         drag = drag.range(spec.min.unwrap_or(f64::NEG_INFINITY)..=spec.max.unwrap_or(f64::INFINITY)).clamp_existing_to_range(false);
         ui.add(drag);
         let (clicked, r) = arrows(ui, spec.can(*value, true), spec.can(*value, false));

@@ -222,6 +222,15 @@ pub fn form(f: &DeviceFamily) -> OldForm {
     }
 }
 
+/// Stores the parameters of family `f` read with fields of an older form as the list (B4:
+/// the list is the stored form); a family without them stays as it is.
+pub fn settle(f: &mut DeviceFamily) {
+    if !f.old.is_empty() {
+        f.parameters = from_form(&f.old);
+        f.old = OldForm::default();
+    }
+}
+
 /// Changes the parameters of family `f` through their form of variants and options: what
 /// `edit` leaves is stored as the list again.
 pub fn edit_form<R>(f: &mut DeviceFamily, edit: impl FnOnce(&mut OldForm) -> R) -> R {

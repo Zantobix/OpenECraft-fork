@@ -2397,8 +2397,11 @@ pub fn per_number(ui: &mut egui::Ui, l: &mut SymbolLayer) {
                 *value = on.then_some(P { x: 5.0, y: 0.0 });
             }
             if let Some(v) = value.as_mut() {
-                ui.add(egui::DragValue::new(&mut v.x).speed(0.1).prefix(bodies::AXES[0]));
-                ui.add(egui::DragValue::new(&mut v.y).speed(0.1).prefix(bodies::AXES[1]));
+                // The vector field of the field set (B9.3: the axis before the field).
+                let mut n = [f64::from(v.x), f64::from(v.y)];
+                if openecraft_ui::fields::vector(ui, &mut n, &["x", "y"], &openecraft_ui::fields::Number { decimals: 2, step: 0.5, ..Default::default() }) {
+                    *v = P { x: n[0] as f32, y: n[1] as f32 };
+                }
             }
         });
     };
@@ -2878,68 +2881,82 @@ pub fn change_properties(ui: &mut egui::Ui, l: &mut SymbolLayer, j: usize, (vari
             false
         }
     };
+    use openecraft_ui::fields;
     let mut drop = false;
-    egui::Grid::new("symed_change").num_columns(3).spacing([8.0, 4.0]).show(ui, |ui| {
-        ui.label(tr("Moved by"));
-        ui.horizontal(|ui| {
-            ui.add(egui::DragValue::new(&mut ch.shift.x).speed(0.1).prefix("x ").suffix(" mm"));
-            ui.add(egui::DragValue::new(&mut ch.shift.y).speed(0.1).prefix("y ").suffix(" mm"));
-        });
-        if back(ui, ch.shift.x != 0.0 || ch.shift.y != 0.0) {
+    // Rows of the field set (B9): each property with the field of its kind of value as the
+    // description has it, the button back at the end of the row.
+    let drawn = |key: &str| props_ui::schema().prop(ElementKind::Drawn, key).copied();
+    {
+        let mut v = [f64::from(ch.shift.x), f64::from(ch.shift.y)];
+        let spec = drawn(openecraft_parts::rules::AT).map_or_else(fields::Number::default, |p| props_ui::spec_of(&p));
+        let need = fields::vector_width(ui, 2, false) + 30.0;
+        let mut back_now = false;
+        if fields::row_needing(ui, tr("Moved by"), "", need, |ui| {
+            let c = fields::vector(ui, &mut v, &["x", "y"], &spec);
+            back_now = back(ui, ch.shift.x != 0.0 || ch.shift.y != 0.0);
+            c
+        }) {
+            ch.shift = P { x: v[0] as f32, y: v[1] as f32 };
+        }
+        if back_now {
             ch.shift = P::default();
         }
-        ui.end_row();
-        let (mut turn, mut size) = (ch.turn(), ch.size() * 100.0);
-        ui.label(tr("Turned by"));
-        let t = ui.add(egui::DragValue::new(&mut turn).speed(1.0).range(-360.0..=360.0).clamp_existing_to_range(false).suffix(" °")).changed();
-        let turn_back = back(ui, turn.abs() > 1e-3);
-        ui.end_row();
-        ui.label(tr("Size"));
-        let z = ui.add(egui::DragValue::new(&mut size).speed(1.0).range(5.0..=1000.0).clamp_existing_to_range(false).suffix(" %")).changed();
-        let size_back = back(ui, (size - 100.0).abs() > 1e-2);
-        ui.end_row();
-        if t || z || turn_back || size_back {
-            ch.set_turn_size(if turn_back { 0.0 } else { turn }, if size_back { 1.0 } else { size / 100.0 });
-        }
-        if let Some(base) = base_style {
-            let mut st = ch.style.unwrap_or(base);
-            ui.label(tr("Line width"));
-            ui.horizontal(|ui| {
-                let mut standard = st.width <= 0.0;
-                if ui.checkbox(&mut standard, tr("Default width")).changed() {
-                    st.width = if standard { 0.0 } else { 0.35 };
+    }
+    let (mut turn, mut size) = (f64::from(ch.turn()), f64::from(ch.size()) * 100.0);
+    let turn_spec = drawn("rotation").map_or_else(fields::Number::default, |p| props_ui::spec_of(&p));
+    let (mut turn_back, mut size_back) = (false, false);
+    let t = fields::row(ui, tr("Turned by"), "", |ui| {
+        let c = fields::number(ui, &mut turn, &fields::Number { min: Some(-360.0), max: Some(360.0), ..turn_spec });
+        turn_back = back(ui, turn.abs() > 1e-3);
+        c
+    });
+    // A factor in percent (no property of the description: the size of a change).
+    let z = fields::row(ui, tr("Size"), "", |ui| {
+        let c = fields::number(ui, &mut size, &fields::Number { min: Some(5.0), max: Some(1000.0), decimals: 0, step: 1.0, standard: None });
+        size_back = back(ui, (size - 100.0).abs() > 1e-2);
+        c
+    });
+    if t || z || turn_back || size_back {
+        ch.set_turn_size(if turn_back { 0.0 } else { turn as f32 }, if size_back { 1.0 } else { (size / 100.0) as f32 });
+    }
+    if let Some(base) = base_style {
+        let mut st = ch.style.unwrap_or(base);
+        if let Some(p) = drawn("line_width") {
+            let mut w = format!("{}", st.width.max(0.0));
+            let mut went_back = false;
+            fields::row(ui, tr(p.title), tr(p.tip), |ui| {
+                if props_ui::field(ui, &p, &[], 0, &mut w) {
+                    st.width = w.trim().parse::<f32>().unwrap_or(0.0).max(0.0);
                 }
-                if !standard {
-                    ui.add(egui::DragValue::new(&mut st.width).speed(0.01).range(0.05..=5.0).clamp_existing_to_range(false).suffix(" mm"));
-                }
+                went_back = back(ui, st.width != base.width);
             });
-            if back(ui, st.width != base.width) {
+            if went_back {
                 st.width = base.width;
             }
-            ui.end_row();
-            ui.label(tr("Line type"));
-            egui::ComboBox::from_id_salt("symed_change_dash").selected_text(super::dash_name(st.dash)).show_ui(ui, |ui| {
-                for d in symbols::Dash::ALL {
-                    ui.selectable_value(&mut st.dash, d, super::dash_name(d));
-                }
-            });
-            if back(ui, st.dash != base.dash) {
-                st.dash = base.dash;
-            }
-            ui.end_row();
-            ch.style = (st != base).then_some(st);
         }
-        if let Some(base) = base_fill {
-            let mut f = ch.fill.unwrap_or(base);
-            ui.label(tr("Filled"));
-            ui.add(egui::Checkbox::without_text(&mut f));
-            if back(ui, f != base) {
-                f = base;
-            }
-            ui.end_row();
-            ch.fill = (f != base).then_some(f);
+        let list: Vec<(symbols::Dash, String)> = symbols::Dash::ALL.into_iter().map(|d| (d, super::dash_name(d))).collect();
+        let mut went_back = false;
+        fields::row(ui, tr("Line type"), "", |ui| {
+            fields::choice(ui, "symed_change_dash", &mut st.dash, &list);
+            went_back = back(ui, st.dash != base.dash);
+        });
+        if went_back {
+            st.dash = base.dash;
         }
-    });
+        ch.style = (st != base).then_some(st);
+    }
+    if let Some(base) = base_fill {
+        let mut f = ch.fill.unwrap_or(base);
+        let mut went_back = false;
+        fields::row(ui, tr("Filled"), "", |ui| {
+            fields::yes_no(ui, &mut f);
+            went_back = back(ui, f != base);
+        });
+        if went_back {
+            f = base;
+        }
+        ch.fill = (f != base).then_some(f);
+    }
     let mut hide = false;
     ui.horizontal_wrapped(|ui| {
         if ui.button(tr("Remove the change")).on_hover_text(tr("The element is drawn as in the variant while the option is chosen")).clicked() {
@@ -3459,63 +3476,40 @@ fn connections_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut Device
                     r.on_hover_text(tr_fmt!("Visible when {}: changed at the level Expert", c.when.join(", ")));
                 }
             });
-            ui.horizontal(|ui| {
-                let label = openecraft_core::families::schema::POTENTIALS.iter().find(|(p, _)| *p == s.potential).map_or(s.potential.clone(), |(_, t)| tr(t).to_string());
-                egui::ComboBox::from_id_salt(("symed_conn_potential", i)).selected_text(label).width(110.0).show_ui(ui, |ui| {
-                    for &(p, t) in openecraft_core::families::schema::POTENTIALS {
-                        if ui.selectable_label(s.potential == p, tr(t)).clicked() {
-                            c.potential = p.into();
-                            changed = true;
-                        }
-                    }
-                });
-                if let Some(from) = from("potential").filter(|_| c.potential.is_empty()) {
-                    chain_mark(ui, &from);
+            // The electrical values as cells of the field set, as the description has them:
+            // its lists and when each is shown (no lists or conditions of their own here).
+            use openecraft_parts::rules as pr;
+            let text = |c: &openecraft_core::model::families::Connection, key: &str| -> Option<String> {
+                match key {
+                    pr::POTENTIAL => Some(c.potential.clone()).filter(|x| !x.is_empty()),
+                    pr::DIRECTION => Some(c.direction.clone()).filter(|x| !x.is_empty()),
+                    pr::VOLTAGE => c.voltage.map(|v| v.to_string()),
+                    pr::SECTION => c.section.map(|v| v.to_string()),
+                    _ => None,
                 }
-            });
-            ui.horizontal(|ui| {
-                let dirs = [("", tr("free")), ("in", tr("Input")), ("out", tr("Output")), ("through", tr("Through"))];
-                let label = dirs.iter().find(|(d, _)| *d == s.direction).map_or(s.direction.clone(), |(_, t)| t.to_string());
-                egui::ComboBox::from_id_salt(("symed_conn_direction", i)).selected_text(label).width(90.0).show_ui(ui, |ui| {
-                    for (d, t) in dirs {
-                        if ui.selectable_label(s.direction == d, t).clicked() {
-                            c.direction = d.into();
-                            changed = true;
-                        }
+            };
+            for key in [pr::POTENTIAL, pr::DIRECTION, pr::VOLTAGE, pr::SECTION] {
+                ui.horizontal(|ui| {
+                    let Some(p) = props_ui::schema().prop(openecraft_core::families::schema::ElementKind::Connection, key) else { return };
+                    if p.depends.is_some_and(|d| !d.holds(&text(&s, d.key).unwrap_or_default())) {
+                        ui.weak("–");
+                        return;
                     }
-                });
-                if let Some(from) = from("direction").filter(|_| c.direction.is_empty()) {
-                    chain_mark(ui, &from);
-                }
-            });
-            ui.horizontal(|ui| {
-                if matches!(s.potential.as_str(), "L" | "L1" | "L2" | "L3" | "N" | "control") {
-                    let mut v = s.voltage.unwrap_or(0.0);
-                    if ui.add(egui::DragValue::new(&mut v).range(0.0..=1000.0).speed(1.0).clamp_existing_to_range(false)).changed() {
-                        c.voltage = Some(v);
+                    let mut v = text(&s, key).unwrap_or_default();
+                    if props_ui::field(ui, p, &[], 0, &mut v) && p.value.accepts(&v) {
+                        match key {
+                            pr::POTENTIAL => c.potential = v,
+                            pr::DIRECTION => c.direction = v,
+                            pr::VOLTAGE => c.voltage = v.trim().parse().ok(),
+                            _ => c.section = v.trim().parse().ok(),
+                        }
                         changed = true;
                     }
-                    if let Some(from) = from("voltage").filter(|_| c.voltage.is_none()) {
+                    if let Some(from) = from(key).filter(|_| text(c, key).is_none()) {
                         chain_mark(ui, &from);
                     }
-                } else {
-                    ui.weak("–");
-                }
-            });
-            ui.horizontal(|ui| {
-                if s.potential != "data" {
-                    let mut v = s.section.unwrap_or(0.0);
-                    if ui.add(egui::DragValue::new(&mut v).range(0.0..=300.0).speed(0.1).clamp_existing_to_range(false)).changed() {
-                        c.section = Some(v);
-                        changed = true;
-                    }
-                    if let Some(from) = from("section").filter(|_| c.section.is_none()) {
-                        chain_mark(ui, &from);
-                    }
-                } else {
-                    ui.weak("–");
-                }
-            });
+                });
+            }
             let name = s.name.clone();
             tick(ui, in_schematic.contains(&name), tr("A point in the schematic symbol").to_string());
             tick(ui, in_plan.contains(&name), tr("A point in the plan symbol").to_string());
@@ -3599,9 +3593,9 @@ fn constants_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFa
             if r.lost_focus() && n.trim() != name && !n.trim().is_empty() {
                 renamed = Some((name.clone(), n.trim().to_string()));
             }
-            let mut x = *v;
-            if ui.add(egui::DragValue::new(&mut x).speed(0.1)).changed() {
-                f.set_constant(name, x);
+            let mut x = f64::from(*v);
+            if openecraft_ui::fields::number(ui, &mut x, &openecraft_ui::fields::Number { decimals: 3, step: 0.1, ..Default::default() }) {
+                f.set_constant(name, x as f32);
             }
             used(ui, name);
             if icons::button(ui, Icon::Close, tr("Remove the constant")).clicked() {
@@ -3614,9 +3608,9 @@ fn constants_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFa
                 chain_mark(ui, from);
                 ui.label(name);
             });
-            let mut x = *v;
-            if ui.add(egui::DragValue::new(&mut x).speed(0.1)).changed() {
-                f.set_constant(name, x);
+            let mut x = f64::from(*v);
+            if openecraft_ui::fields::number(ui, &mut x, &openecraft_ui::fields::Number { decimals: 3, step: 0.1, ..Default::default() }) {
+                f.set_constant(name, x as f32);
             }
             used(ui, name);
             ui.end_row();
@@ -4054,7 +4048,10 @@ pub fn plan_zero_point(ui: &mut egui::Ui, u: &mut UserSymbol) {
         ui.label(tr("Move zero point by"));
         for (v, axis) in by.iter_mut().zip(["x", "y"]) {
             ui.label(axis);
-            ui.add(egui::DragValue::new(v).speed(0.1).suffix(" mm"));
+            let mut n = f64::from(*v);
+            if openecraft_ui::fields::number(ui, &mut n, &openecraft_ui::fields::Number { decimals: 2, step: 0.5, ..Default::default() }) {
+                *v = n as f32;
+            }
         }
         if ui.add_enabled(by != [0.0, 0.0], egui::Button::new(tr("Move"))).on_hover_text(tr("The drawing and its connection points move against it, so that the zero point lies there; then it is the point on the wall")).clicked() {
             symlib::move_origin(u, p(by[0], by[1]));

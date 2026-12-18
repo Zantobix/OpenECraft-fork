@@ -79,7 +79,7 @@ fn numbers_are_shown_as_the_language_writes_them() {
 #[test]
 fn a_step_stops_at_the_ends() {
     // B9.4: no going back and forth between the last two values.
-    let n = Number { min: Some(0.0), max: Some(1.0), decimals: 1, step: 0.5 };
+    let n = Number { min: Some(0.0), max: Some(1.0), decimals: 1, step: 0.5, standard: None };
     assert_eq!(n.stepped(1.0, true), 1.0);
     assert_eq!(n.stepped(0.5, true), 1.0);
     assert_eq!(n.stepped(0.0, false), 0.0);
@@ -191,4 +191,20 @@ fn a_field_wider_than_the_room_beside_its_label_stands_under_it() {
     };
     assert!(at(330.0).is_some_and(|x| x < LABEL_WIDTH), "under the label");
     assert!(at(600.0).is_some_and(|x| x >= LABEL_WIDTH), "beside the label");
+}
+
+#[test]
+fn the_usual_value_of_a_number_is_shown_and_typed_as_default() {
+    // 2c of P5: a setting may have the value "default" (a line width of 0); every number that
+    // has one shows it in its field as the same word, typed as the word or left empty.
+    let n = Number { min: Some(0.0), max: Some(5.0), decimals: 2, step: 0.01, standard: Some(0.0) };
+    assert_eq!(n.text(0.0), standard_text());
+    assert_ne!(n.text(0.35), standard_text());
+    assert_eq!(n.parse(""), Some(0.0));
+    assert_eq!(n.parse(standard_text()), Some(0.0));
+    assert_eq!(n.parse("0,5"), Some(0.5));
+    // A number without one keeps its 0.
+    let plain = Number { standard: None, ..n };
+    assert_ne!(plain.text(0.0), standard_text());
+    assert_eq!(plain.parse(""), None);
 }

@@ -4,7 +4,7 @@
 crates/openecraft-api/src/builtin/families.rs params::form( 1
 crates/openecraft-api/src/builtin/families.rs own_form( 3
 crates/openecraft-model/src/families.rs params::form( 9
-crates/openecraft-model/src/families.rs edit_form( 5
+crates/openecraft-model/src/families.rs edit_form( 4
 crates/openecraft-model/src/families/drawings.rs own_form( 7
 crates/openecraft-panes/src/app/symbol_editor/family.rs params::form( 1
 crates/openecraft-panes/src/app/symbol_editor/family.rs edit_form( 1

@@ -594,7 +594,7 @@ pub fn block_properties(ui: &mut egui::Ui, prj: &Project, block: &mut PropertyBl
     position_row(ui, ElementKind::Drawn, &mut block.pos);
     point_edit(ui, tr("Row step"), &mut block.step, 0.1);
     let mut size = f64::from(block.size);
-    if fields::row(ui, tr("Size"), "", |ui| fields::number(ui, &mut size, &fields::Number { min: Some(0.5), max: Some(20.0), decimals: 1, step: 0.1 })) {
+    if fields::row(ui, tr("Size"), "", |ui| fields::number(ui, &mut size, &fields::Number { min: Some(0.5), max: Some(20.0), decimals: 1, step: 0.1, standard: None })) {
         block.size = size as f32;
     }
     anchor_edit(ui, &mut block.anchor);
@@ -718,7 +718,7 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
                 }
                 Prim::Circle { c, r, .. } => {
                     let mut radius = f64::from(*r);
-                    if openecraft_ui::fields::row(ui, tr("Radius"), "", |ui| openecraft_ui::fields::number(ui, &mut radius, &openecraft_ui::fields::Number { min: Some(0.1), max: Some(100.0), decimals: 2, step: 0.1 })) {
+                    if openecraft_ui::fields::row(ui, tr("Radius"), "", |ui| openecraft_ui::fields::number(ui, &mut radius, &openecraft_ui::fields::Number { min: Some(0.1), max: Some(100.0), decimals: 2, step: 0.1, standard: None })) {
                         *r = radius as f32;
                     }
                     grid_section(ui, tr("Placement"));
@@ -769,7 +769,7 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
                 Prim::Path { width, color, dashed, .. } => {
                     colour_row(ui, color);
                     let mut w = f64::from(*width);
-                    if openecraft_ui::fields::row(ui, tr("Line width"), "", |ui| openecraft_ui::fields::number(ui, &mut w, &openecraft_ui::fields::Number { min: Some(0.01), max: Some(10.0), decimals: 2, step: 0.05 })) {
+                    if openecraft_ui::fields::row(ui, tr("Line width"), "", |ui| openecraft_ui::fields::number(ui, &mut w, &openecraft_ui::fields::Number { min: Some(0.01), max: Some(10.0), decimals: 2, step: 0.05, standard: None })) {
                         *width = w as f32;
                     }
                     let mut style = if *dashed { "dashed" } else { "solid" }.to_string();
@@ -854,7 +854,7 @@ pub fn part_picture_properties(ui: &mut egui::Ui, source: &mut PictureSource, na
 pub fn size_rows(ui: &mut egui::Ui, prim: &mut Prim) {
     let size = |ui: &mut egui::Ui, label: &str, v: &mut f32| {
         let mut n = f64::from(*v);
-        let spec = openecraft_ui::fields::Number { min: Some(0.01), max: Some(1000.0), decimals: 2, step: 0.1 };
+        let spec = openecraft_ui::fields::Number { min: Some(0.01), max: Some(1000.0), decimals: 2, step: 0.1, standard: None };
         let changed = openecraft_ui::fields::row(ui, label, "", |ui| openecraft_ui::fields::number(ui, &mut n, &spec));
         *v = n as f32;
         changed
@@ -959,20 +959,12 @@ pub fn line_rows(ui: &mut egui::Ui, style: &mut symbols::LineStyle) -> bool {
     use openecraft_ui::fields;
     let mut changed = false;
     let tip = |key: &str| family::props_ui::schema().prop(ElementKind::Drawn, key).map_or("", |p| tr(p.tip));
-    fields::row(ui, tr("Line width"), tip("line_width"), |ui| {
-        let mut standard = style.width <= 0.0;
-        if ui.checkbox(&mut standard, tr("Default width")).on_hover_text(tr("The usual width of symbol lines")).changed() {
-            style.width = if standard { 0.0 } else { 0.35 };
-            changed = true;
-        }
-        if !standard {
-            let mut w = f64::from(style.width);
-            if fields::number(ui, &mut w, &fields::Number { min: Some(0.05), max: Some(5.0), decimals: 2, step: 0.01 }) {
-                style.width = w as f32;
-                changed = true;
-            }
-        }
-    });
+    // The usual width is the value "default" of the field, as the description has it.
+    let mut w = format!("{}", style.width.max(0.0));
+    if family::props_ui::described_row(ui, ElementKind::Drawn, "line_width", &[], &mut w) {
+        style.width = w.trim().parse::<f32>().unwrap_or(0.0).max(0.0);
+        changed = true;
+    }
     let list: Vec<(Dash, String)> = Dash::ALL.into_iter().map(|d| (d, dash_name(d))).collect();
     changed |= fields::row(ui, tr("Line type"), tip("line_style"), |ui| fields::choice(ui, "symed_dash", &mut style.dash, &list));
     changed

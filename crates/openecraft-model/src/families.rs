@@ -95,9 +95,7 @@ fn builtin_families() -> Vec<DeviceFamily> {
     for f in &mut v {
         f.builtin = true;
         // Stored in the form before the parameter list: read once.
-        if !f.old.is_empty() {
-            params::edit_form(f, |_| ());
-        }
+        params::settle(f);
     }
     v
 }
