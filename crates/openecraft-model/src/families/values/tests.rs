@@ -330,3 +330,131 @@ fn a_connection_names_its_step_as_a_body_and_offers_no_growing() {
     assert_eq!(modes(crate::families::schema::ElementKind::Connection), ["once", "per_piece", "after"]);
     assert!(modes(crate::families::schema::ElementKind::Body).contains(&"grows"));
 }
+
+/// One element of each kind (each shape of a body and of a drawn element, a connection, a line
+/// stub, the zero point, a group) of a family, with the target of its rules.
+fn every_element() -> (Project, Vec<(crate::families::schema::ElementKind, Target)>) {
+    use crate::families::drawings::Drawing;
+    use crate::families::schema::ElementKind;
+    use crate::geom::p;
+    use crate::symbols::{layers::Element, Prim};
+    let (mut prj, _) = family();
+    let shapes = [
+        Shape::Box { size: [10.0, 20.0, 30.0] },
+        Shape::Pyramid { size: [10.0, 20.0, 30.0] },
+        Shape::Cylinder { r: 5.0, len: 12.0, axis: 2 },
+        Shape::Extrusion { outline: vec![[0.0, 0.0], [10.0, 0.0], [0.0, 10.0]], depth: 7.0 },
+    ];
+    let mut bodies = Vec::new();
+    for (i, s) in shapes.into_iter().enumerate() {
+        let mut b = Body::new(s);
+        b.name = format!("part{i}");
+        bodies.push(b);
+    }
+    super::super::set_bodies(&mut prj, "t", bodies).unwrap();
+    let mut f = super::super::editable(super::super::get(&prj, "t").unwrap());
+    f.groups.push(crate::model::families::BodyGroup { key: "g1".into(), name: "Frame".into(), ..Default::default() });
+    super::super::define(&mut prj, f).unwrap();
+    super::super::own_connections(&mut prj, "t").unwrap().push(crate::model::families::Connection { name: "L".into(), ..Default::default() });
+    let mut out: Vec<(ElementKind, Target)> = (0..4).map(|i| (ElementKind::Body, Target::Body(i))).collect();
+    for d in Drawing::ALL {
+        let sym = drawings::ensure(&mut prj, "t", d, &|_, _| None).unwrap();
+        let u = prj.symbols.iter_mut().find(|u| u.key == sym).unwrap();
+        u.prims = vec![
+            Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: false },
+            Prim::Curve { pts: vec![p(0.0, 0.0), p(4.0, 4.0)], handles: vec![[p(1.0, 0.0), p(3.0, 4.0)]], closed: false, fill: false, style: Default::default() },
+            Prim::Path { pts: vec![p(0.0, 0.0), p(4.0, 0.0), p(4.0, 2.0), p(0.0, 2.0)], closed: true, fill: false, color: None, width: 0.0, dashed: false },
+            Prim::Circle { c: p(2.0, 2.0), r: 1.0, fill: false, color: None },
+            Prim::Text { pos: p(1.0, 1.0), text: "x".into(), size: 2.0, anchor: crate::symbols::Anchor::Left, angle: None, color: None, valign: Default::default() },
+        ];
+        if d == Drawing::Plan {
+            u.pins.push(crate::model::symlib::UserPin { pos: p(0.0, 5.0), label: "1".into(), internal: false });
+        }
+        out.extend((0..5).map(|index| (ElementKind::Drawn, Target::Element(d, Element { index, ..Default::default() }))));
+    }
+    out.push((ElementKind::Connection, Target::Connection(0)));
+    out.push((ElementKind::LineStub, Target::LineStub(0)));
+    out.push((ElementKind::Zero, Target::Zero));
+    out.push((ElementKind::Group, Target::Group("g1".into())));
+    (prj, out)
+}
+
+/// A value of kind `v` other than `now` (B2: the example follows from the kind of value).
+fn another_value(v: &crate::families::schema::ValueType, now: &str, axes: usize) -> String {
+    use crate::families::schema::ValueType as V;
+    let pick = |list: &[&str]| list.iter().find(|k| **k != now.trim()).map(|k| k.to_string()).unwrap_or_default();
+    match *v {
+        V::Integer { min, max } => {
+            let n = min.unwrap_or(0) + 2;
+            max.map_or(n, |m| n.min(m)).to_string()
+        }
+        V::Number { min, max, .. } => {
+            let n = min.unwrap_or(0.0).max(0.0) + 1.5;
+            max.map_or(n, |m| n.min(m)).to_string()
+        }
+        V::Vector { .. } => ["4", "5", "6"][..axes].join("; "),
+        V::Choice(list) => pick(&list.iter().map(|(k, _)| *k).collect::<Vec<_>>()),
+        V::Bool => if openecraft_parts::expr::truth(now).unwrap_or(false) { "nein".into() } else { "ja".into() },
+        V::Colour => "#102030".into(),
+        V::Text { .. } => "changed".into(),
+        V::Expression(crate::families::schema::Expect::Condition) => "count > 1".into(),
+        V::Expression(_) => "count".into(),
+        V::GroupRef => pick(&["g1", ""]),
+        V::Outline => "0; 0; 20; 0; 0; 20".into(),
+    }
+}
+
+/// Whether two values of a property are the same: numbers by their value, yes / no by their
+/// truth, colours by the colour.
+fn same_value(a: &str, b: &str) -> bool {
+    let parts = |s: &str| s.split(';').map(|x| x.trim().replace(',', ".")).collect::<Vec<_>>();
+    let (pa, pb) = (parts(a), parts(b));
+    if pa.len() == pb.len() && pa.iter().zip(&pb).all(|(x, y)| x == y || matches!((x.parse::<f64>(), y.parse::<f64>()), (Ok(m), Ok(n)) if (m - n).abs() < 1e-4)) {
+        return true;
+    }
+    if let (Some(x), Some(y)) = (r::color(a), r::color(b)) {
+        return x == y;
+    }
+    matches!((openecraft_parts::expr::truth(a), openecraft_parts::expr::truth(b)), (Some(x), Some(y)) if x == y)
+}
+
+/// T1 of the cross-check after R55 (B3): every property of every kind of element of the
+/// description is read and written the one way. The loop runs over the schema, with no list
+/// of exceptions: a value of each kind set always is the base value (`base`), the value of the
+/// context always (`in_context`) and the value a device without rules sees (`get`).
+#[test]
+fn every_property_of_every_element_goes_round_the_one_way() {
+    use crate::families::schema::Schema;
+    let schema = Schema::builtin();
+    let (prj, elements) = every_element();
+    let values = of_device(&prj, &device(&prj, &[]));
+    let mut failed = Vec::new();
+    for (kind, t) in &elements {
+        let axes = if matches!(t, Target::Element(..) | Target::LineStub(_)) { 2 } else { 3 };
+        for p in schema.props(*kind) {
+            if let Some(d) = p.depends {
+                let other = base(&prj, "t", t, d.key).unwrap_or_default();
+                if !d.holds(&other) {
+                    continue;
+                }
+            }
+            let what = format!("{kind:?} {t:?} {}", p.key);
+            let Some(now) = base(&prj, "t", t, p.key) else {
+                failed.push(format!("{what}: not read"));
+                continue;
+            };
+            let new = another_value(&p.value, &now, axes);
+            let mut after = prj.clone();
+            if let Err(e) = set(&mut after, "t", t, p.key, &new, &Context::Always) {
+                failed.push(format!("{what}: {new} refused ({e})"));
+                continue;
+            }
+            for (how, read) in [("base", base(&after, "t", t, p.key)), ("in_context", in_context(&after, "t", t, p.key, &Context::Always)), ("get", get(&after, "t", t, p.key, &values))] {
+                if !read.as_deref().is_some_and(|x| same_value(x, &new)) {
+                    failed.push(format!("{what}: set {new}, {how} reads {read:?}"));
+                }
+            }
+        }
+    }
+    assert!(failed.is_empty(), "{} properties not read and written the one way:\n{}", failed.len(), failed.join("\n"));
+}
