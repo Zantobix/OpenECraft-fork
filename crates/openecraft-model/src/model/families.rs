@@ -332,6 +332,10 @@ pub struct Connection {
     /// a body); `None`: the width of one piece of the device to the right.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub step: Option<[f32; 3]>,
+    /// The step along x, y, z as a number of the values instead of `step` where it is not
+    /// empty (review R55.5, as the step of a body): `piece` puts the copies a piece apart.
+    #[serde(skip_serializing_if = "openecraft_parts::repeat::no_steps")]
+    pub steps: [String; 3],
     /// How far each further piece of it lies in the schematic and the other drawings, x
     /// and y in mm (review R52.4); `None`: the step of the layer it is drawn on (the width
     /// of the drawing).

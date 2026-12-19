@@ -131,6 +131,51 @@ pub fn field(ui: &mut egui::Ui, p: &Prop, axes: &[&str], rank: u8, value: &mut S
     *value != before
 }
 
+/// The field of property `p` with value `value` and the names `names` it may use (review
+/// R55.5, the same at every level for every kind of element): a vector part by part, each a
+/// number or a name of the menu beside it; an expression with the menu of the names, the one
+/// chosen its value; a text that fills names in with the menu, the one chosen added as
+/// `{name}`. Whether it changed; `None`: the field of its kind (no names, or a formula below
+/// the level that edits it).
+pub fn named_field(ui: &mut egui::Ui, id: egui::Id, p: &Prop, (axes, rank): (&[&str], u8), value: &mut String, names: &[(String, String)]) -> Option<bool> {
+    let text = matches!(p.value, ValueType::Text { placeholders: true });
+    let formula = matches!(p.value, ValueType::Expression(_)) || p.expression_from.is_some_and(|r| rank >= r);
+    if names.is_empty() || !(text || formula) {
+        return None;
+    }
+    match p.value {
+        ValueType::Vector { .. } => {
+            let mut parts: Vec<String> = (0..axes.len()).map(|k| value.split(';').nth(k).unwrap_or("").trim().to_string()).collect();
+            let named: Vec<(String, String)> = names.iter().filter(|(n, _)| n != "count").cloned().collect();
+            let changed = fields::vector_parts(ui, id, &mut parts, axes, &spec_of(p), &named);
+            if changed {
+                *value = parts.join("; ");
+            }
+            Some(changed)
+        }
+        ValueType::Expression(_) | ValueType::Text { .. } => Some(
+            ui.horizontal(|ui| {
+                let w = (ui.available_width() - 30.0).max(40.0);
+                let mut changed = if text { ui.add(egui::TextEdit::singleline(value).desired_width(w)).changed() } else { ui.add(egui::TextEdit::singleline(value).code_editor().desired_width(w)).changed() };
+                ui.menu_button("⏷", |ui| {
+                    for (n, what) in names {
+                        if ui.button(format!("{what}  ({n})")).clicked() {
+                            *value = if text { format!("{value}{{{n}}}") } else { n.clone() };
+                            changed = true;
+                            ui.close();
+                        }
+                    }
+                })
+                .response
+                .on_hover_text(tr("Insert a name"));
+                changed
+            })
+            .inner,
+        ),
+        _ => None,
+    }
+}
+
 /// The description of the families (its tables are made once).
 pub fn schema() -> &'static Schema {
     static SCHEMA: std::sync::OnceLock<Schema> = std::sync::OnceLock::new();
@@ -320,10 +365,20 @@ pub fn element_rows_with(ui: &mut egui::Ui, e: &Element, (schema, level, view): 
         _ => Some(tr("As without this value").to_string()),
     };
     let mut side = Vec::new();
+    let vars = super::expert::variables(e.prj, e.key);
+    let axes = schema.axes(view);
     let mut group = |ui: &mut egui::Ui, p: &Prop, value: &mut String| -> Option<bool> {
-        let (ValueType::GroupRef, ElementKind::Body, Some(i)) = (p.value, e.kind, e.target.index()) else { return None };
-        let pick = super::bodies::group_line(ui, e.prj, e.key, (i, value.as_str()), &mut side);
-        Some(pick.map(|g| *value = g).is_some())
+        if let (ValueType::GroupRef, ElementKind::Body, Some(i)) = (p.value, e.kind, e.target.index()) {
+            let pick = super::bodies::group_line(ui, e.prj, e.key, (i, value.as_str()), &mut side);
+            return Some(pick.map(|g| *value = g).is_some());
+        }
+        // A position shown from the zero point and a value kept per view (the step of a
+        // connection in 2D) stay numbers.
+        if e.shown_from_zero(p.key) || stored(p.key) != p.key {
+            return None;
+        }
+        let id = ui.make_persistent_id(("symed_named", format!("{:?}", e.target), p.key));
+        named_field(ui, id, p, (axes, level.rank), value, &super::expert::value_names(&vars, &e.target, p.key))
     };
     let rules = openecraft_core::families::rules::of(e.prj, e.key, &e.target);
     let ruled = |k: &str| rules.iter().any(|r| r.field == stored(k));

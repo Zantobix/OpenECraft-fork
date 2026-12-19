@@ -308,3 +308,25 @@ fn not_cut_away_and_moved_out_by_are_read_and_written_the_one_way() {
     assert!(b.uncut);
     assert_eq!(b.raise, "28*surface");
 }
+
+#[test]
+fn a_connection_names_its_step_as_a_body_and_offers_no_growing() {
+    // Review R55.5: the step of a connection is a number or a name of the values, `piece` the
+    // size of one piece, read and written as the step of a body; a point has no length to grow.
+    let (mut prj, _) = family();
+    super::super::own_connections(&mut prj, "t").unwrap().push(crate::model::families::Connection { name: "L".into(), ..Default::default() });
+    let t = Target::Connection(0);
+    set(&mut prj, "t", &t, r::STEP, "2*piece; 0; 3", &Context::Always).unwrap();
+    assert_eq!(base(&prj, "t", &t, r::STEP).as_deref(), Some("2*piece; 0; 3"));
+    let c = super::super::connections_of(&prj, "t")[0].clone();
+    assert_eq!(super::super::connection_step(&c, &Values::new(), [80.0, 10.0, 5.0]), [160.0, 0.0, 3.0]);
+    set(&mut prj, "t", &t, r::STEP, "12; 0; 0", &Context::Always).unwrap();
+    let c = super::super::connections_of(&prj, "t")[0].clone();
+    assert_eq!((c.step, c.steps.iter().all(String::is_empty)), (Some([12.0, 0.0, 0.0]), true));
+    let modes = |k| match crate::families::schema::Schema::builtin().prop(k, r::MODE).unwrap().value {
+        crate::families::schema::ValueType::Choice(list) => list.iter().map(|(m, _)| *m).collect::<Vec<_>>(),
+        _ => Vec::new(),
+    };
+    assert_eq!(modes(crate::families::schema::ElementKind::Connection), ["once", "per_piece", "after"]);
+    assert!(modes(crate::families::schema::ElementKind::Body).contains(&"grows"));
+}

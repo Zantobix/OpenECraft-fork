@@ -343,6 +343,9 @@ const STYLES: &[(&str, &str)] = &[("solid", tr_const!("Solid")), ("dashed", tr_c
 const ACROSS: &[(&str, &str)] = &[("left", tr_const!("Left")), ("center", tr_const!("Centre")), ("right", tr_const!("Right"))];
 const DOWN: &[(&str, &str)] = &[("top", tr_const!("At the top")), ("middle", tr_const!("In the middle")), ("bottom", tr_const!("At the bottom"))];
 const MODES: &[(&str, &str)] = &[("once", tr_const!("Once")), ("per_piece", tr_const!("Per piece")), ("grows", tr_const!("Grows with")), ("after", tr_const!("After the pieces"))];
+/// How a point follows the number (review R55.5): it has no length to grow by the step, so
+/// "Grows with" is no choice there (a connection grown stays where it is, as once).
+const POINT_MODES: &[(&str, &str)] = &[("once", tr_const!("Once")), ("per_piece", tr_const!("Per piece")), ("after", tr_const!("After the pieces"))];
 /// The potentials a connection can have (concept v2 0.3, Mock 47), as the command
 /// `set_family_connection` takes them.
 pub const POTENTIALS: &[(&str, &str)] = &[("", tr_const!("free")), ("L", "L"), ("L1", "L1"), ("L2", "L2"), ("L3", "L3"), ("N", "N"), ("PE", "PE"), ("control", tr_const!("Control circuit")), ("data", tr_const!("Data"))];
@@ -413,7 +416,7 @@ const CONNECTION: &[Prop] = &[
     GROUP,
     VISIBLE,
     POSITION.expression(EXPERT),
-    MODE,
+    Prop { value: ValueType::Choice(POINT_MODES), ..MODE },
     HOW_OFTEN,
     STEP,
     Prop::new(r::POTENTIAL, tr_const!("Potential"), tr_const!("The potential of the connection"), ValueType::Choice(POTENTIALS), Section::Electrical),

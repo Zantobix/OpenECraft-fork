@@ -528,8 +528,14 @@ pub const CUTS: [(&str, &str); 4] = [("all", tr_const!("all bodies")), ("group",
 pub const AXES: [(&str, &str); 3] = [("0", "x"), ("1", "y"), ("2", "z")];
 /// The directions of a connection.
 pub const DIRECTIONS: [(&str, &str); 4] = [("", tr_const!("free")), ("in", tr_const!("Input")), ("out", tr_const!("Output")), ("through", tr_const!("Through"))];
-/// The ways a body follows the number.
-pub const MODES: [(&str, &str); 4] = [("once", tr_const!("Once")), ("per_piece", tr_const!("Per piece")), ("grows", tr_const!("Grows with")), ("after", tr_const!("After the pieces"))];
+/// The ways element `t` follows the number, as the element table offers them for its kind
+/// (review R55.5: a connection does not grow).
+pub fn modes_of(t: &Target) -> &'static [(&'static str, &'static str)] {
+    match openecraft_core::families::schema::Schema::builtin().prop(t.kind(), pr::MODE).map(|p| p.value) {
+        Some(openecraft_core::families::schema::ValueType::Choice(list)) => list,
+        _ => &[],
+    }
+}
 
 /// A setting a rule can be put on, with its title and how its value is edited.
 #[derive(Clone, Debug, PartialEq)]
@@ -558,7 +564,7 @@ pub fn settings_of(t: &Target, repeated: bool) -> Vec<Setting> {
                 s(pr::AXIS, tr_const!("Axis"), Kind::Choice(&AXES)),
                 s(pr::AT, tr_const!("Place (mm)"), Kind::Triple(["x", "y", "z"])),
                 s(pr::RAISE, tr_const!("Moved out by"), Kind::Formula),
-                s(pr::MODE, tr_const!("Repeat"), Kind::Choice(&MODES)),
+                s(pr::MODE, tr_const!("Repeat"), Kind::Choice(modes_of(t))),
                 s(pr::REPEAT, tr_const!("How many times"), Kind::Formula),
                 s(pr::STEP, tr_const!("Step (mm)"), Kind::Triple(["x", "y", "z"])),
             ]
@@ -569,7 +575,7 @@ pub fn settings_of(t: &Target, repeated: bool) -> Vec<Setting> {
             s(pr::VISIBLE, tr_const!("Visible"), Kind::Flag),
             s(pr::LABEL, tr_const!("Label"), Kind::Text),
             s(pr::AT, tr_const!("Place (mm)"), Kind::Triple(["x", "y", "z"])),
-            s(pr::MODE, tr_const!("Repeat"), Kind::Choice(&MODES)),
+            s(pr::MODE, tr_const!("Repeat"), Kind::Choice(modes_of(t))),
             s(pr::REPEAT, tr_const!("How many times"), Kind::Formula),
             s(pr::STEP, tr_const!("Step (mm)"), Kind::Triple(["x", "y", "z"])),
             s(pr::POTENTIAL, tr_const!("Potential"), Kind::Choice(openecraft_core::families::schema::POTENTIALS)),
@@ -1021,7 +1027,8 @@ fn base_editor(ui: &mut egui::Ui, (t, field, kind): (&Target, &str, Kind), value
             let r = Rule::new("", "", value);
             let mut parts: Vec<String> = (0..n).map(|k| r.part(k).unwrap_or("").trim().to_string()).collect();
             // Review R52.3: the step of a body also with names (width, piece …), as in Advanced.
-            let named = if field == pr::STEP && t.kind() == openecraft_core::families::schema::ElementKind::Body { bodies::step_names() } else { Vec::new() };
+            // Review R55.5: every element that names a part of its step, as in Advanced.
+            let named = if field == pr::STEP { value_names(&[], t, field).into_iter().filter(|(n, _)| n != "count").collect() } else { Vec::new() };
             let spec = fields::Number { decimals: 2, step: 1.0, ..Default::default() };
             fields::vector_parts(ui, id, &mut parts, &names[..n], &spec, &named).then(|| parts.join("; "))
         }
@@ -2118,11 +2125,20 @@ fn draft_value(ui: &mut egui::Ui, kind: Kind, value: &str, known: &[(String, Str
     }
 }
 
-/// The names a value of setting `field` of `t` may use instead of a number (review R51.9):
-/// the number of the device, the parameters with a number, the size of the body and of one
+/// The names a value of setting `field` of `t` may use instead of a number (review R51.9),
+/// the one list of every level and every kind of element (review R55.5): the number of the
+/// device, how many times (one less for what follows the pieces), the number of the copy in
+/// a text that fills it in, the parameters with a number, the size of the body and of one
 /// piece where the setting knows them; each with what it stands for.
 pub fn value_names(vars: &[Var], t: &Target, field: &str) -> Vec<(String, String)> {
+    let text = described(t, field).is_some_and(|p| matches!(p.value, openecraft_core::families::schema::ValueType::Text { placeholders: true }));
     let mut out = vec![("count".to_string(), tr("the number of the device").to_string())];
+    if field == pr::REPEAT {
+        out.push(("count-1".into(), tr("one less than the number").to_string()));
+    }
+    if text {
+        out.push(("n".into(), tr("the number of the copy (1, 2, …)").to_string()));
+    }
     for v in vars {
         if v.kind == VarKind::Flag {
             out.push((fr::written_name(&v.name), tr_fmt!("{}: 1 with Yes, 0 with No", v.shown)));

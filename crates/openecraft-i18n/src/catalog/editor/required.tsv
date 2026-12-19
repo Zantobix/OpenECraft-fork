@@ -1994,6 +1994,7 @@ Input of the PLC	Eingang der SPS	Entrée de l'automate	Entrada del PLC
 Inputs	Eingänge	Entrées	Entradas
 Insert	Einfügen	Insertion	Insertar
 Insert a group of items (anchored items go to their place, the others where you click)	Eine Gruppe von Elementen einfügen (verankerte an ihren Platz, die anderen an die Klickstelle)	Insérer un groupe d'éléments (les éléments ancrés à leur place, les autres là où vous cliquez)	Insertar un grupo de elementos (los anclados en su sitio, los demás donde haga clic)
+Insert a name	Einen Namen einsetzen	Insérer un nom	Insertar un nombre
 Insert as report page	Als Berichtsseite einfügen	Insérer comme page de rapport	Insertar como página de informe
 Insert center	Einfügezentrum	Centre d'insertion	Centro de inserción
 Insert edited subproject…	Bearbeitetes Teilprojekt einfügen…	Insérer le sous-projet modifié…	Insertar subproyecto editado…
@@ -5194,6 +5195,7 @@ the height of the body	die Höhe des Körpers	la hauteur du corps	la altura del 
 the model of the part of the variant	das Modell des Artikels der Variante	le modèle de l'article de la variante	el modelo del artículo de la variante
 the most exact that holds applies	es gilt die genaueste, die zutrifft	la plus précise qui est vraie s'applique	se aplica la más exacta que se cumple
 the number of pieces	die Stückzahl	le nombre de pièces	el número de piezas
+the number of the copy (1, 2, …)	die Nummer der Kopie (1, 2, …)	le numéro de la copie (1, 2, …)	el número de la copia (1, 2, …)
 the number of the device	die Anzahl des Geräts	le nombre de l’appareil	la cantidad del aparato
 the project data (page list, devices, settings)	die Projektdaten (Seitenliste, Geräte, Einstellungen)	les données du projet (liste des pages, appareils, paramètres)	los datos del proyecto (lista de páginas, dispositivos, ajustes)
 the same: base value {}, „when {} → {}“	dasselbe: Grundwert {}, „wenn {} → {}“	la même chose : valeur de base {}, « si {} → {} »	lo mismo: valor base {}, «si {} → {}»

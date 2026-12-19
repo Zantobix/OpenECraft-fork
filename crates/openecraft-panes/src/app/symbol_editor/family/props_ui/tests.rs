@@ -307,3 +307,44 @@ fn moved_out_by_a_formula_is_shown_read_only_in_simple() {
     assert!(basic.contains(&openecraft_parts::rules::RAISE) && !basic.contains(&openecraft_parts::rules::UNCUT));
     assert!(advanced.contains(&openecraft_parts::rules::UNCUT) && !cut.contains(&openecraft_parts::rules::UNCUT));
 }
+
+#[test]
+fn the_repetition_of_a_connection_offers_the_names_of_a_body() {
+    // Review R55.3–5: one list of names for every kind and every level; the step of a
+    // connection is a number or `piece` as the step of a body, the label fills in the number
+    // of the copy, how many times can be one less than the number.
+    use openecraft_parts::rules as r;
+    let names = |t: &Target, k: &str| super::super::expert::value_names(&[], t, k).into_iter().map(|(n, _)| n).collect::<Vec<_>>();
+    assert!(names(&Target::Connection(0), r::STEP).contains(&"piece".to_string()));
+    assert!(names(&Target::Connection(0), r::LABEL).contains(&"n".to_string()));
+    assert!(names(&Target::Element(openecraft_core::families::drawings::Drawing::Plan, Default::default()), r::TEXT).contains(&"n".to_string()));
+    assert!(names(&Target::Connection(0), r::REPEAT).contains(&"count-1".to_string()) && names(&Target::Body(0), r::REPEAT).contains(&"count-1".to_string()));
+    assert!(!names(&Target::Connection(0), r::STEP).contains(&"n".to_string()), "the number of the copy is no name of a step");
+    let schema = Schema::builtin();
+    let step = schema.prop(ElementKind::Connection, r::STEP).unwrap();
+    let label = schema.prop(ElementKind::Connection, r::LABEL).unwrap();
+    let ctx = egui::Context::default();
+    let mut texts = Vec::new();
+    ctx.run_ui(egui::RawInput::default(), |ui| {
+        let mut v = "piece; 0; 0".to_string();
+        let n = names(&Target::Connection(0), r::STEP).into_iter().map(|n| (n, String::new())).collect::<Vec<_>>();
+        assert_eq!(named_field(ui, egui::Id::new("a"), step, (&["x", "y", "z"], ADVANCED), &mut v, &n), Some(false));
+        assert_eq!(named_field(ui, egui::Id::new("b"), step, (&["x", "y", "z"], BASIC), &mut v, &n), None, "a formula below its level stays read only");
+        let mut l = "X{n}".to_string();
+        assert_eq!(named_field(ui, egui::Id::new("c"), label, (&[], BASIC), &mut l, &n), Some(false), "a text with names at every level");
+    })
+    .textures_delta
+    .clear();
+    let out = ctx.run_ui(egui::RawInput::default(), |ui| {
+        let mut v = "piece; 0; 0".to_string();
+        named_field(ui, egui::Id::new("a"), step, (&["x", "y", "z"], ADVANCED), &mut v, &[("piece".into(), String::new())]);
+    });
+    out.shapes.iter().for_each(|s| {
+        if let egui::Shape::Text(t) = &s.shape {
+            texts.push(t.galley.text().to_string());
+        }
+    });
+    let mut out = out;
+    out.textures_delta.clear();
+    assert!(texts.iter().any(|t| t == "piece") && texts.iter().any(|t| t == "⏷"), "{texts:?}");
+}

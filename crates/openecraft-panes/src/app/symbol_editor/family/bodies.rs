@@ -2274,10 +2274,10 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
             if how != Repeat::Once {
                 // B10: the formula of the way it follows the number, of the description (one
                 // row "How many times" for each way, as a rule on it sets it).
+                // Review R55.5: the step too, with its names, the same row as of a connection.
                 if let (Some(slevel), Some(view)) = bridge {
-                    super::props_ui::element_rows(ui, &e, (&schema, slevel, view), &[openecraft_parts::rules::REPEAT], edits);
+                    super::props_ui::element_rows(ui, &e, (&schema, slevel, view), &[openecraft_parts::rules::REPEAT, openecraft_parts::rules::STEP], edits);
                 }
-                changed |= row(ui, tr("Step (mm)"), tr("The offset of each further piece along x, y, z: a number, or the width, height or depth of the body (menu of each)"), |ui| ui.horizontal(|ui| step_fields(ui, b)).inner);
                 for k in 0..3 {
                     problems_note(ui, &openecraft_parts::bodies::check_number(&b.steps[k], &known));
                 }
@@ -2453,29 +2453,6 @@ pub fn change_text(c: &openecraft_parts::bodies::BodyChange) -> String {
 fn fmt_mm(v: f32) -> String {
     let r = (v * 10.0).round() / 10.0;
     if r.fract() == 0.0 { format!("{r:.0}") } else { format!("{r:.1}") }
-}
-
-/// The step of body `b` along x, y, z: each a number or, chosen in its menu, the width,
-/// height or depth of the body (R34.11); whether one changed.
-pub fn step_fields(ui: &mut egui::Ui, b: &mut Body) -> bool {
-    let mut parts = step_parts(b);
-    let spec = openecraft_ui::fields::Number { decimals: 2, step: 1.0, ..Default::default() };
-    if !openecraft_ui::fields::vector_parts(ui, ui.make_persistent_id("symed_step"), &mut parts, &["x", "y", "z"], &spec, &step_names()) {
-        return false;
-    }
-    put_step(b, &parts);
-    true
-}
-
-/// The step of body `b` per axis as written: a number, or the name of a measure.
-pub fn step_parts(b: &Body) -> Vec<String> {
-    (0..3).map(|k| if b.steps[k].trim().is_empty() { format!("{}", b.step[k]) } else { b.steps[k].trim().to_string() }).collect()
-}
-
-/// The names a step can be instead of a number (R34.11, R35.11): the measures of the body and
-/// of one piece of the device.
-pub fn step_names() -> Vec<(String, String)> {
-    [("width", tr("Width of the body")), ("height", tr("Height of the body")), ("depth", tr("Depth of the body")), (openecraft_parts::bodies::PIECE, tr("Size of one piece of the device"))].into_iter().map(|(k, t)| (k.to_string(), t.to_string())).collect()
 }
 
 /// The step of body `b` set to `parts` (each a number or a name; empty: back to the number

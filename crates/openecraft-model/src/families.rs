@@ -1463,10 +1463,10 @@ pub fn connection_repeat(c: &crate::model::families::Connection, values: &openec
 
 /// How far each further piece of connection `c` lies for `values` (review R51.12): a rule
 /// on `step` (a number, `piece` the size of one piece of the device along that axis), else
-/// its step, else one piece `piece` to the right.
+/// its step (each part a number or a name, review R55.5), else one piece `piece` to the right.
 pub fn connection_step(c: &crate::model::families::Connection, values: &openecraft_parts::bodies::Values, piece: [f32; 3]) -> [f32; 3] {
     use openecraft_parts::rules as r;
-    let base = c.step.unwrap_or([piece[0], 0.0, 0.0]);
+    let base = openecraft_parts::repeat::named_step(c.step.unwrap_or([piece[0], 0.0, 0.0]), &c.steps, values, piece, None);
     std::array::from_fn(|k| {
         let mut own = values.clone();
         own.insert(openecraft_parts::bodies::PIECE.into(), piece[k]);

@@ -49,3 +49,16 @@ fn a_huge_number_of_pieces_is_limited() {
     let far = instances(Mode::After, "1e30", &count(2.0), [1.0, 0.0, 0.0]);
     assert_eq!(far[0].offset[0], MAX_PIECES);
 }
+
+#[test]
+fn a_step_by_names_is_the_same_for_every_element() {
+    // Review R55.5: one way to write, read and work out a step with names.
+    let mut step = [0.0; 3];
+    let mut steps: [String; 3] = Default::default();
+    put_step("piece; 2,5; depth", &mut step, &mut steps);
+    assert_eq!((step, steps.clone()), ([0.0, 2.5, 0.0], ["piece".to_string(), String::new(), "depth".to_string()]));
+    assert_eq!(step_text(step, &steps), "piece; 2.5; depth");
+    assert_eq!(named_step(step, &steps, &count(1.0), [40.0, 0.0, 0.0], Some([1.0, 2.0, 7.0])), [40.0, 2.5, 7.0]);
+    assert_eq!(named_step(step, &steps, &count(1.0), [40.0, 0.0, 0.0], None), [40.0, 2.5, 0.0]);
+    assert!(!no_steps(&steps) && no_steps(&Default::default()));
+}

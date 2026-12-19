@@ -146,7 +146,7 @@ pub fn base(prj: &Project, key: &str, t: &Target, field: &str) -> Option<String>
                 // The formula of the way it follows the number (as a rule on it sets it).
                 r::REPEAT => b.repeat_spec().1.to_string(),
                 // A part of the step may be a name (`piece`, the width of one piece).
-                r::STEP => (0..3).map(|k| if b.steps[k].trim().is_empty() { b.step[k].to_string() } else { b.steps[k].trim().to_string() }).collect::<Vec<_>>().join("; "),
+                r::STEP => openecraft_parts::repeat::step_text(b.step, &b.steps),
                 GROUP => b.group.clone(),
                 r::JOIN => match b.join {
                     Join::Union => "union",
@@ -193,10 +193,13 @@ pub fn base(prj: &Project, key: &str, t: &Target, field: &str) -> Option<String>
                 r::MODE => if c.mode.is_empty() { "once".into() } else { c.repeat_mode().key().into() },
                 r::REPEAT => c.times.clone(),
                 // Without a step of its own: one piece of the device to the right.
-                r::STEP => three(c.step.unwrap_or_else(|| {
-                    let piece = openecraft_parts::bodies::piece_size(&super::bodies_of(prj, key), &Values::from([("count".to_string(), 1.0)]));
-                    [piece[0], 0.0, 0.0]
-                })),
+                r::STEP => openecraft_parts::repeat::step_text(
+                    c.step.unwrap_or_else(|| {
+                        let piece = openecraft_parts::bodies::piece_size(&super::bodies_of(prj, key), &Values::from([("count".to_string(), 1.0)]));
+                        [piece[0], 0.0, 0.0]
+                    }),
+                    &c.steps,
+                ),
                 r::STEP_2D => {
                     let [x, y] = c.step_2d.unwrap_or_else(|| super::drawings::piece_step_2d(prj, key));
                     format!("{x}; {y}")
@@ -349,21 +352,7 @@ fn put_base(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str) 
                 r::AT => read_three(value).map(|v| b.at = v).is_some(),
                 r::SIZE => read_three(value).map(|v| b.set_size(v)).is_some(),
                 r::STEP => {
-                    let parts: Vec<&str> = value.split(';').map(str::trim).collect();
-                    for k in 0..3 {
-                        let p = parts.get(k).copied().unwrap_or("");
-                        match p.replace(',', ".").parse::<f32>() {
-                            Ok(n) => {
-                                b.step[k] = n;
-                                b.steps[k].clear();
-                            }
-                            Err(_) if p.is_empty() => {
-                                b.step[k] = 0.0;
-                                b.steps[k].clear();
-                            }
-                            Err(_) => b.steps[k] = p.to_string(),
-                        }
-                    }
+                    openecraft_parts::repeat::put_step(value, &mut b.step, &mut b.steps);
                     true
                 }
                 GROUP => {
@@ -430,7 +419,13 @@ fn put_base(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str) 
             let number = || value.replace(',', ".").parse::<f32>().ok();
             Ok(match field.as_str() {
                 r::AT => read_three(&value).map(|v| c.at = Some(v)).is_some(),
-                r::STEP => read_three(&value).map(|v| c.step = Some(v)).is_some(),
+                // Each part a number or a name (`piece`), as the step of a body (review R55.5).
+                r::STEP => {
+                    let mut step = c.step.unwrap_or_default();
+                    openecraft_parts::repeat::put_step(&value, &mut step, &mut c.steps);
+                    c.step = Some(step);
+                    true
+                }
                 r::MODE => {
                     let m = openecraft_parts::repeat::Mode::from_key(&value);
                     c.mode = if m == openecraft_parts::repeat::Mode::Once { String::new() } else { m.key().to_string() };

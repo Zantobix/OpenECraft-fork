@@ -132,7 +132,7 @@ fn values_are_shown_by_the_kind_of_their_setting() {
     // Review R50.7: every setting of a body a line with "when", also how it repeats.
     let all: Vec<&str> = settings_of(&Target::Body(0), false).iter().map(|s| s.field).collect();
     assert_eq!(all, [pr::VISIBLE, pr::JOIN, pr::CUTS, pr::UNCUT, pr::COLOR, pr::SIZE, pr::AXIS, pr::AT, pr::RAISE, pr::MODE, pr::REPEAT, pr::STEP]);
-    assert_eq!(value_text(Kind::Choice(&MODES), "per_piece"), tr("Per piece"));
+    assert_eq!(value_text(Kind::Choice(modes_of(&Target::Body(0))), "per_piece"), tr("Per piece"));
     assert_eq!(settings_of(&Target::Group("g".into()), false).len(), 1);
 }
 
@@ -430,7 +430,7 @@ fn a_connection_repeats_in_expert_with_the_rows_of_a_body() {
     assert!(!fields.contains(&pr::PER_PIECE), "{fields:?}");
     let schema = openecraft_core::families::schema::Schema::builtin();
     let Some(openecraft_core::families::schema::ValueType::Choice(list)) = schema.prop(t.kind(), pr::MODE).map(|p| p.value) else { panic!("a choice") };
-    assert_eq!(MODES.iter().map(|(k, _)| *k).collect::<Vec<_>>(), list.iter().map(|(k, _)| *k).collect::<Vec<_>>());
+    assert_eq!(modes_of(&t).iter().map(|(k, _)| *k).collect::<Vec<_>>(), list.iter().map(|(k, _)| *k).collect::<Vec<_>>());
     assert_eq!(base_value(&prj, &k, &t, pr::MODE, None), "once");
     // A step with an empty part keeps that part of the step of now.
     assert_eq!(full_triple("80; 0; 0", "; -20; "), "80; -20; 0");

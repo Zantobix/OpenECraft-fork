@@ -389,3 +389,10 @@
   "Overview of the rules", "Make rules of the layers" and the line stub as the target of a
   rule are described in the documentation (`set_family_rule`, `family_rules`,
   `check_family_expression`, `set_family_level`).
+- Symbol editor, repeating: the step of a connection is a number or a name such as `piece`, as
+  the step of a body, at every level that shows it; "How many times" offers `count` and
+  `count-1`, a label or a text the number of the copy `{n}`; a connection no longer offers
+  "Grows with". Menus are as wide as their longest entry, groups and the sections of a
+  condition move up and down alike, the structure opens or folds all groups at once, a body
+  that is the same with every value is deleted without asking to hide it, and a new body sits
+  in the middle of the face seen.

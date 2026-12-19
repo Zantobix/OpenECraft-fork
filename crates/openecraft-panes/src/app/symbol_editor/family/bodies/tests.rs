@@ -274,9 +274,11 @@ fn the_fields_of_a_place_a_size_and_a_step_name_their_axes() {
         triple(ui, &mut [1.0, 2.0, 3.0], true);
     });
     assert_eq!(texts.concat(), "x 1.0y 2.0z 3.0");
-    let mut b = Body { step: [4.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [1.0; 3] }) };
+    let step = super::super::props_ui::schema().prop(openecraft_core::families::schema::ElementKind::Body, openecraft_parts::rules::STEP).unwrap();
+    let names = super::super::expert::value_names(&[], &openecraft_core::families::rules::Target::Body(0), openecraft_parts::rules::STEP);
     let texts = texts_of(|ui| {
-        step_fields(ui, &mut b);
+        let mut v = "4; 0; 0".to_string();
+        super::super::props_ui::named_field(ui, egui::Id::new("step"), step, (&["x", "y", "z"], openecraft_core::families::schema::ADVANCED), &mut v, &names);
     });
     let all = texts.concat();
     // The vector field of the field set (B9.3): the name of the axis before its number, the

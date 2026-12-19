@@ -195,22 +195,7 @@ impl Body {
     /// [`Body::step_for`] with `piece` the size of one piece of the device along x, y, z
     /// (the name `piece` of a step, review R35.11: the pieces side by side).
     pub fn step_in(&self, values: &Values, piece: [f32; 3]) -> [f32; 3] {
-        if no_steps(&self.steps) {
-            return self.step;
-        }
-        let size = self.size();
-        let mut own = values.clone();
-        for (k, name) in ["width", "height", "depth"].into_iter().enumerate() {
-            own.insert(name.into(), size[k]);
-        }
-        std::array::from_fn(|i| {
-            if self.steps[i].trim().is_empty() {
-                self.step[i]
-            } else {
-                own.insert(PIECE.into(), piece[i]);
-                number(&self.steps[i], &own)
-            }
-        })
+        crate::repeat::named_step(self.step, &self.steps, values, piece, Some(self.size()))
     }
 
     /// Whether its pieces are put side by side (review R35.11): its step along x is the
@@ -282,7 +267,7 @@ pub fn piece_size(bodies: &[Body], values: &Values) -> [f32; 3] {
 }
 
 fn no_steps(s: &[String; 3]) -> bool {
-    s.iter().all(|x| x.trim().is_empty())
+    crate::repeat::no_steps(s)
 }
 
 /// A change of a body by a value (reviews R38.13, R39.5, R39.9): while `when` holds (mostly

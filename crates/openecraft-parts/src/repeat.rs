@@ -73,5 +73,59 @@ pub fn instances(mode: Mode, how_often: &str, values: &Values, step: [f32; 3]) -
     }
 }
 
+/// The step along x, y, z of an element repeated by the number (B6.3, the same for bodies
+/// and connections): `step`, where `steps` has a part a number of the values instead (review
+/// R55.5: `piece` the size of one piece of the device along that axis, `piece`; `size`: the
+/// size of the element itself as `width`, `height` and `depth`, where it has one).
+pub fn named_step(step: [f32; 3], steps: &[String; 3], values: &Values, piece: [f32; 3], size: Option<[f32; 3]>) -> [f32; 3] {
+    if no_steps(steps) {
+        return step;
+    }
+    let mut own = values.clone();
+    if let Some(size) = size {
+        for (k, name) in ["width", "height", "depth"].into_iter().enumerate() {
+            own.insert(name.into(), size[k]);
+        }
+    }
+    std::array::from_fn(|i| {
+        if steps[i].trim().is_empty() {
+            step[i]
+        } else {
+            own.insert(crate::bodies::PIECE.into(), piece[i]);
+            crate::bodies::number(&steps[i], &own)
+        }
+    })
+}
+
+/// Whether no part of a step is a name (all numbers of `step`).
+pub fn no_steps(s: &[String; 3]) -> bool {
+    s.iter().all(|x| x.trim().is_empty())
+}
+
+/// The step `step` with its names `steps` as the values write it (`piece; 0; 0`).
+pub fn step_text(step: [f32; 3], steps: &[String; 3]) -> String {
+    (0..3).map(|k| if steps[k].trim().is_empty() { step[k].to_string() } else { steps[k].trim().to_string() }).collect::<Vec<_>>().join("; ")
+}
+
+/// The step written `value` (each part a number or a name, `;` between) put into `step` and
+/// `steps` (an empty part is 0).
+pub fn put_step(value: &str, step: &mut [f32; 3], steps: &mut [String; 3]) {
+    let parts: Vec<&str> = value.split(';').map(str::trim).collect();
+    for k in 0..3 {
+        let p = parts.get(k).copied().unwrap_or("");
+        match p.replace(',', ".").parse::<f32>() {
+            Ok(n) => {
+                step[k] = n;
+                steps[k].clear();
+            }
+            Err(_) if p.is_empty() => {
+                step[k] = 0.0;
+                steps[k].clear();
+            }
+            Err(_) => steps[k] = p.to_string(),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests;
