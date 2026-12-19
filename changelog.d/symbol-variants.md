@@ -399,3 +399,7 @@
 - Symbol editor, 3D drawing area: the further pieces of a body repeated are drawn pale and a
   click on one chooses the body; a click meets what is seen, also where a body of another
   value cuts the body (the drawing and the click share one list of bodies).
+- Commands `make_family_rules`, `leave_out_family_drawing` and `take_builtin_family`: what the
+  symbol editor does with "Make rules of the layers", leaving out a drawing or the 3D model and
+  taking back the built-in family is a command too; `set_family_connection` takes a step by a
+  name (`piece,0,0`).

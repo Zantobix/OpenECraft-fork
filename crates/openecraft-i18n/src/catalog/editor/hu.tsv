@@ -820,7 +820,6 @@ Depth below the ground	Mélység a terepszint alatt
 Depth from / to	Mélység ettől / eddig
 Depth in the floor	Mélység a padlóban
 Depth of its top below the ground	Felső vég mélysége a terepszint alatt
-Depth of the body	A test mélysége
 Derive project definition	Projektdefiníció származtatása
 Describe a problem with a screenshot and the technical details and open it as a new issue on GitHub	Egy probléma leírása képernyőképpel és műszaki adatokkal, és megnyitása új issue-ként a GitHubon
 Descriptions	Leírások
@@ -1289,7 +1288,6 @@ Height above the floor	Padló feletti magasság
 Height above the mounting plate	Magasság a szerelőlap fölött
 Height above the plate	Magasság a lap fölött
 Height of its lower edge above the floor: a shelf on a wall, a cabinet that hangs	Alsó élének magassága a padló felett: egy polc a falon, egy függő szekrény
-Height of the body	A test magassága
 Height of the eyes	A szemek magassága
 Height of the lower edge of the modules above the ground	A modulok alsó élének magassága a talaj felett
 Height of the plinth, 0 without plinth	A lábazat magassága, 0 lábazat nélkül

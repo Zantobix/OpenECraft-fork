@@ -802,7 +802,6 @@ Depth below the ground	지면 아래 깊이
 Depth from / to	깊이 시작 / 끝
 Depth in the floor	바닥 안 깊이
 Depth of its top below the ground	윗단의 지면 아래 깊이
-Depth of the body	바디의 깊이
 Derive project definition	프로젝트 정의 파생
 Describe a problem with a screenshot and the technical details and open it as a new issue on GitHub	스크린샷과 기술 정보로 문제를 설명하고 GitHub에서 새 이슈로 엽니다
 Descriptions	설명
@@ -1262,7 +1261,6 @@ Height above the floor	바닥으로부터의 높이
 Height above the mounting plate	장착 플레이트 위 높이
 Height above the plate	플레이트 위 높이
 Height of its lower edge above the floor: a shelf on a wall, a cabinet that hangs	아래쪽 가장자리의 바닥에서의 높이: 벽의 선반, 매달린 캐비닛
-Height of the body	바디의 높이
 Height of the eyes	눈의 높이
 Height of the lower edge of the modules above the ground	지면에서 모듈 아래쪽 가장자리까지의 높이
 Height of the plinth, 0 without plinth	받침대 높이, 0이면 받침대 없음

@@ -846,7 +846,6 @@ Depth below the ground	Profundidade abaixo do solo
 Depth from / to	Profundidade de / até
 Depth in the floor	Profundidade no piso
 Depth of its top below the ground	Profundidade do topo abaixo do solo
-Depth of the body	Profundidade do corpo
 Derive project definition	Derivar definição de projeto
 Describe a problem with a screenshot and the technical details and open it as a new issue on GitHub	Descrever um problema com uma captura de tela e os detalhes técnicos e abri-lo como nova issue no GitHub
 Descriptions	Descrições
@@ -1323,7 +1322,6 @@ Height above the floor	Altura acima do piso
 Height above the mounting plate	Altura acima da placa de montagem
 Height above the plate	Altura acima da placa
 Height of its lower edge above the floor: a shelf on a wall, a cabinet that hangs	Altura de sua borda inferior acima do piso: uma prateleira em uma parede, um armário suspenso
-Height of the body	Altura do corpo
 Height of the eyes	Altura dos olhos
 Height of the lower edge of the modules above the ground	Altura da borda inferior dos módulos acima do solo
 Height of the plinth, 0 without plinth	Altura da base, 0 sem base
@@ -3595,7 +3593,6 @@ Whole words	Palavras inteiras
 Width / going	Largura / piso
 Width / height (mm)	Largura / altura (mm)
 Width factor	Fator de largura
-Width of the body	Largura do corpo
 Width of the left leaf; the right one takes the rest of the front	Largura da folha esquerda; a direita ocupa o resto da frente
 Width of the letters to their usual width (0.8: narrow lettering)	Largura das letras em relação à sua largura habitual (0,8: letras estreitas)
 Width × depth	Largura × profundidade

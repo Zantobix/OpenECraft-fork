@@ -846,7 +846,6 @@ Depth below the ground	Diepte onder maaiveld
 Depth from / to	Diepte van / tot
 Depth in the floor	Diepte in de vloer
 Depth of its top below the ground	Diepte van de bovenkant onder maaiveld
-Depth of the body	Diepte van het lichaam
 Derive project definition	Projectdefinitie afleiden
 Describe a problem with a screenshot and the technical details and open it as a new issue on GitHub	Een probleem met een schermafbeelding en de technische gegevens beschrijven en als nieuwe issue op GitHub openen
 Descriptions	Beschrijvingen
@@ -1323,7 +1322,6 @@ Height above the floor	Hoogte boven de vloer
 Height above the mounting plate	Hoogte boven de montageplaat
 Height above the plate	Hoogte boven de plaat
 Height of its lower edge above the floor: a shelf on a wall, a cabinet that hangs	Hoogte van zijn onderkant boven de vloer: een plank aan een wand, een hangende kast
-Height of the body	Hoogte van het lichaam
 Height of the eyes	Hoogte van de ogen
 Height of the lower edge of the modules above the ground	Hoogte van de onderrand van de modules boven de grond
 Height of the plinth, 0 without plinth	Hoogte van de sokkel, 0 zonder sokkel
@@ -3595,7 +3593,6 @@ Whole words	Hele woorden
 Width / going	Breedte / aantrede
 Width / height (mm)	Breedte / hoogte (mm)
 Width factor	Breedtefactor
-Width of the body	Breedte van het lichaam
 Width of the left leaf; the right one takes the rest of the front	Breedte van de linkervleugel; de rechter neemt de rest van de voorkant in
 Width of the letters to their usual width (0.8: narrow lettering)	Breedte van de letters ten opzichte van hun gewone breedte (0,8: smalle letters)
 Width × depth	Breedte × diepte

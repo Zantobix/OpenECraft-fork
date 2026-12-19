@@ -804,7 +804,6 @@ Depth below the ground	地表からの深さ
 Depth from / to	奥行き 開始 / 終了
 Depth in the floor	床内の深さ
 Depth of its top below the ground	上端の地表からの深さ
-Depth of the body	ボディの奥行き
 Derive project definition	プロジェクト定義を派生
 Describe a problem with a screenshot and the technical details and open it as a new issue on GitHub	スクリーンショットと技術情報で問題を説明し、GitHub に新しい Issue として開きます
 Descriptions	説明
@@ -1265,7 +1264,6 @@ Height above the floor	床面からの高さ
 Height above the mounting plate	取付板からの高さ
 Height above the plate	板からの高さ
 Height of its lower edge above the floor: a shelf on a wall, a cabinet that hangs	下端の床からの高さ: 壁の棚、吊り戸棚
-Height of the body	ボディの高さ
 Height of the eyes	目の高さ
 Height of the lower edge of the modules above the ground	地面からのモジュール下端の高さ
 Height of the plinth, 0 without plinth	台座の高さ (0 は台座なし)

@@ -388,3 +388,33 @@ fn a_connection_repeats_as_a_body_by_command_too() {
     assert!(run(&mut s, "set_family_connection", json!({ "family": "user.r", "name": "L{n}", "repeat": "sometimes" })).is_err());
     assert!(run(&mut s, "set_family_connection", json!({ "family": "user.r", "name": "L{n}", "step": "1,2" })).is_err());
 }
+
+#[test]
+fn rules_of_the_layers_leaving_out_and_the_built_in_family_are_commands_too() {
+    // P10c finding 14: what the symbol editor changes has a command; review R55.5: the step
+    // of a connection by a name.
+    let mut s = with_project(Project::default());
+    run(&mut s, "new_device_family", json!({ "name": "R", "key": "user.r" })).unwrap();
+    let f = run(&mut s, "set_family_connection", json!({ "family": "user.r", "name": "L{n}", "repeat": "per_piece", "step": "piece,0,2" })).unwrap();
+    assert_eq!(f["connections"][0]["steps"][0].as_str(), Some("piece"), "{f}");
+    run(&mut s, "add_family_parameter", json!({ "family": "user.r", "kind": "yes_no", "name": "USB", "keys": "usb" })).unwrap();
+    run(&mut s, "add_family_body", json!({ "family": "user.r", "body": { "name": "B", "shape": "box", "size": [10.0, 10.0, 10.0], "when": ["usb"] } })).unwrap();
+    let r = run(&mut s, "make_family_rules", json!({ "family": "user.r" })).unwrap();
+    // S10: what a command gives as Advanced shows it is stored with rules at once, nothing left.
+    assert_eq!(r["rules_made"].as_u64(), Some(0), "{r}");
+    let prj = s.project().unwrap();
+    assert!(families::bodies_of(prj, "user.r").iter().all(|b| b.when.is_empty()), "the condition is a rule now");
+    run(&mut s, "leave_out_family_drawing", json!({ "family": "user.r", "drawing": "model" })).unwrap();
+    assert!(families::bodies_of(s.project().unwrap(), "user.r").is_empty());
+    run(&mut s, "leave_out_family_drawing", json!({ "family": "user.r", "drawing": "plan" })).unwrap();
+    assert!(run(&mut s, "leave_out_family_drawing", json!({ "family": "user.r", "drawing": "sky" })).is_err());
+    // A built-in family changed in the project goes back to the built-in one, or is kept.
+    let k = "socket.schuko";
+    run(&mut s, "set_family_level", json!({ "family": k, "level": "expert" })).unwrap();
+    assert!(families::overrides_builtin(s.project().unwrap(), k));
+    run(&mut s, "take_builtin_family", json!({ "family": k, "keep": true })).unwrap();
+    assert!(families::overrides_builtin(s.project().unwrap(), k));
+    run(&mut s, "take_builtin_family", json!({ "family": k })).unwrap();
+    assert_ne!(families::get(s.project().unwrap(), k).unwrap().level, "expert");
+    assert!(run(&mut s, "take_builtin_family", json!({ "family": "user.r" })).is_err());
+}

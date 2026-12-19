@@ -199,7 +199,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("repeat", Kind::Str, tr_const!("How it follows the number of pieces, as a body: once, per_piece (the name with {n} for the number of the piece, L{n}: L1, L2, else the number put after it), grows or after")),
             optional("times", Kind::Str, tr_const!("With repeat: how many times, a number or a formula of the values; empty: the number of pieces")),
             optional("per_piece", Kind::Bool, tr_const!("The same as repeat per_piece (true) or once (false)")),
-            optional("step", Kind::Str, tr_const!("With repeat: how far each further piece lies on the 3D model, x,y,z in mm; empty: one piece of the device to the right")),
+            optional("step", Kind::Str, tr_const!("With repeat: how far each further piece lies on the 3D model, x,y,z in mm, each a number or a name such as piece (one piece of the device); empty: one piece of the device to the right")),
             optional("step_2d", Kind::Str, tr_const!("With repeat: how far each further piece lies in the drawings, x,y in mm; empty: as far as the drawing repeats per piece")),
         ],
         run: |c, a| c.edit(|p| set_family_connection(p, a)),
@@ -262,6 +262,24 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         help: tr_const!("Reads an expression of a rule of a device family and tells what is wrong with it, or its value for the values a new device has"),
         params: &[param("family", Kind::Str, FAMILY), param("expression", Kind::Str, tr_const!("The expression, e.g. Schutzart in (IP44, IP55) and Anzahl > 1"))],
         run: |c, a| check_family_expression(c.project(), a),
+    },
+    CtxSpec {
+        name: "make_family_rules",
+        help: tr_const!("Makes rules of the layers of a device family, as Make rules of the layers in the symbol editor: the conditions and changes by a value of its bodies, connections, zero point and drawings"),
+        params: &[param("family", Kind::Str, FAMILY)],
+        run: |c, a| c.edit(|p| make_family_rules(p, a)),
+    },
+    CtxSpec {
+        name: "leave_out_family_drawing",
+        help: tr_const!("Leaves out a drawing or the 3D model of a device family: an empty one of its own instead of that of its base family"),
+        params: &[param("family", Kind::Str, FAMILY), param("drawing", Kind::Str, tr_const!("schematic, plan or model"))],
+        run: |c, a| c.edit(|p| leave_out_family_drawing(p, a)),
+    },
+    CtxSpec {
+        name: "take_builtin_family",
+        help: tr_const!("Replaces the project's own version of a built-in device family by the built-in family as it is now (its drawings drawn anew), or with keep keeps its own version as made from the built-in one as it is now"),
+        params: &[param("family", Kind::Str, FAMILY), optional("keep", Kind::Bool, tr_const!("Keep the project's own version instead"))],
+        run: |c, a| c.edit(|p| take_builtin_family(p, a)),
     },
     CtxSpec {
         name: "set_family_level",
@@ -645,6 +663,35 @@ fn set_family_property(prj: &mut Project, a: &Args) -> Result<Value, String> {
         values::reset(prj, &key, &t, &field, &ctx)?;
     } else {
         values::set(prj, &key, &t, &field, a.str("value").unwrap_or(""), &ctx)?;
+    }
+    family_value(prj, &key)
+}
+
+/// Make rules of the layers (review R48 B) on the command line too (P10c finding 14).
+fn make_family_rules(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    let made = openecraft_core::families::rules::convert_layers(prj, &key)?;
+    Ok(json!({ "family": key, "rules_made": made }))
+}
+
+fn leave_out_family_drawing(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    match a.req("drawing").trim() {
+        "model" => drawings::leave_out_model(prj, &key)?,
+        _ => drawings::leave_out(prj, &key, which(a)?)?,
+    }
+    family_value(prj, &key)
+}
+
+fn take_builtin_family(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    if !families::overrides_builtin(prj, &key) {
+        return Err(tr_fmt!("{} is no built-in device family of its own in the project", key));
+    }
+    if a.flag("keep") {
+        families::keep_own(prj, &key);
+    } else {
+        families::take_builtin(prj, &key, &|w, p, v| installation::current_drawing(p, w, v))?;
     }
     family_value(prj, &key)
 }
@@ -1309,13 +1356,21 @@ fn electrical(c: &mut Connection, a: &Args) -> Result<(), String> {
     if let Some(t) = a.str("times") {
         c.times = t.trim().to_string();
     }
+    // Review R55.5: each part a number or a name of the values (piece), as the step of a body.
     if let Some(t) = a.str("step").map(str::trim) {
-        let n: Vec<f32> = t.split(',').filter_map(|x| x.trim().parse().ok()).collect();
-        c.step = match n[..] {
-            [] if t.is_empty() => None,
-            [x, y, z] => Some([x, y, z]),
+        let parts: Vec<&str> = t.split(',').map(str::trim).collect();
+        match parts[..] {
+            [""] => {
+                c.step = None;
+                c.steps = Default::default();
+            }
+            [_, _, _] => {
+                let mut step = [0.0; 3];
+                openecraft_core::parts::repeat::put_step(&parts.join("; "), &mut step, &mut c.steps);
+                c.step = Some(step);
+            }
             _ => return Err(tr_fmt!("Not a point x,y,z: {}", t)),
-        };
+        }
     }
     // Review R52.4: the step of a connection per piece in the drawings.
     if let Some(t) = a.str("step_2d").map(str::trim) {

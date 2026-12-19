@@ -801,7 +801,6 @@ Depth below the ground	地面以下深度
 Depth from / to	深度从 / 到
 Depth in the floor	地面内深度
 Depth of its top below the ground	顶端在地面以下的深度
-Depth of the body	实体的深度
 Derive project definition	派生项目定义
 Describe a problem with a screenshot and the technical details and open it as a new issue on GitHub	用屏幕截图和技术信息描述问题，并在 GitHub 上作为新问题打开
 Descriptions	描述
@@ -1261,7 +1260,6 @@ Height above the floor	离地高度
 Height above the mounting plate	安装板以上高度
 Height above the plate	板以上高度
 Height of its lower edge above the floor: a shelf on a wall, a cabinet that hangs	其下缘距地面的高度：墙上的搁板、悬挂的柜子
-Height of the body	实体的高度
 Height of the eyes	眼睛高度
 Height of the lower edge of the modules above the ground	组件下边缘距地面的高度
 Height of the plinth, 0 without plinth	底座高度，0 表示无底座

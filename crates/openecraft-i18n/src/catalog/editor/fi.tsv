@@ -829,7 +829,6 @@ Depth below the ground	Syvyys maanpinnan alla
 Depth from / to	Syvyys mistä / mihin
 Depth in the floor	Syvyys lattiassa
 Depth of its top below the ground	Yläpään syvyys maanpinnan alla
-Depth of the body	Kappaleen syvyys
 Derive project definition	Johda projektin määrittely
 Describe a problem with a screenshot and the technical details and open it as a new issue on GitHub	Kuvaa ongelma kuvakaappauksen ja teknisten tietojen kanssa ja avaa se uutena issuena GitHubissa
 Descriptions	Kuvaukset
@@ -1300,7 +1299,6 @@ Height above the floor	Korkeus lattiasta
 Height above the mounting plate	Korkeus asennuslevyn yläpuolella
 Height above the plate	Korkeus levyn yläpuolella
 Height of its lower edge above the floor: a shelf on a wall, a cabinet that hangs	Sen alareunan korkeus lattiasta: hylly seinällä, roikkuva kaappi
-Height of the body	Kappaleen korkeus
 Height of the eyes	Silmien korkeus
 Height of the lower edge of the modules above the ground	Moduulien alareunan korkeus maasta
 Height of the plinth, 0 without plinth	Sokkelin korkeus, 0 ilman sokkelia
