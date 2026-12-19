@@ -388,4 +388,4 @@
   3D alike, and the zero point is marked the same in both. The rules of level Expert, the
   "Overview of the rules", "Make rules of the layers" and the line stub as the target of a
   rule are described in the documentation (`set_family_rule`, `family_rules`,
-  `check_family_expression`, `set_family_level`). All new texts are in the 20 languages.
+  `check_family_expression`, `set_family_level`).
