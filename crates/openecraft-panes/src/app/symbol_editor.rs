@@ -2301,3 +2301,6 @@ pub fn add_pin(se: &mut SymbolEditor, u: &mut UserSymbol, pos: P) {
     }
 }
 
+
+#[cfg(test)]
+mod tests;
