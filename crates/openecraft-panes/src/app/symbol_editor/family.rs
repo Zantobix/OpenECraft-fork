@@ -1643,7 +1643,6 @@ pub fn variables_list(ui: &mut egui::Ui, prj: &Project, k: &str, se: &mut Symbol
 pub fn presets_menu(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Member], look: &str, active: &[String], chosen: &mut Option<(String, Vec<String>)>) {
     let now = preview_values(prj, k, os, look, active, chosen.as_ref());
     ui.menu_button(tr("Presets"), |ui| {
-        ui.set_min_width(220.0);
         let mut set: Option<Vec<String>> = None;
         if ui.button(tr("All values")).on_hover_text(tr("Every yes/no on, of every choice its top value")).clicked() {
             set = Some(all_values(prj, k, os, look));

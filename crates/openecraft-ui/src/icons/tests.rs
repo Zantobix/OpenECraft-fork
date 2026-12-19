@@ -84,3 +84,29 @@ fn the_close_button_reaches_the_corner_of_the_window() {
     assert_eq!(minimize.top(), 0.0);
     assert!(minimize.right() <= close.left() + 0.5, "{minimize:?} {close:?}");
 }
+
+#[test]
+fn a_menu_of_buttons_with_keys_is_as_wide_as_its_longest_entry() {
+    // Review R55.8: a menu takes the width of its longest entry, not the most it may have; the
+    // keys stand at its right edge.
+    let ctx = egui::Context::default();
+    let screen = Rect::from_min_size(Pos2::ZERO, vec2(1600.0, 900.0));
+    let input = || egui::RawInput { screen_rect: Some(screen), ..Default::default() };
+    let mut rects = Vec::new();
+    let mut frame = Rect::NOTHING;
+    for _ in 0..3 {
+        rects.clear();
+        let mut out = ctx.run_ui(input(), |ui| {
+            let r = egui::Area::new(egui::Id::new("menu")).fixed_pos(Pos2::new(10.0, 10.0)).show(ui.ctx(), |ui| {
+                ui.with_layout(egui::Layout::top_down_justified(egui::Align::Min), |ui| {
+                    rects.push(text_button_key(ui, Icon::Delete, "Duplicate", "Ctrl+D").rect);
+                    rects.push(text_button_key(ui, Icon::Delete, "Delete", "Delete").rect);
+                })
+            });
+            frame = r.response.rect;
+        });
+        out.textures_delta.clear();
+    }
+    assert!(frame.width() < 250.0, "{frame:?}");
+    assert!((rects[0].width() - rects[1].width()).abs() < 0.5, "same width: {rects:?}");
+}

@@ -608,7 +608,10 @@ pub fn text_button_key(ui: &mut Ui, icon: Icon, text: &str, key: &str) -> Respon
     let key_galley = (!key.is_empty()).then(|| ui.painter().layout_no_wrap(key.to_string(), font, ui.visuals().weak_text_color()));
     let gap = ui.spacing().item_spacing.x * 2.0;
     let key_w = key_galley.as_ref().map_or(0.0, |g| g.size().x + gap);
-    let w = (h + galley.size().x + key_w + ui.spacing().button_padding.x * 2.0).max(if key.is_empty() { 0.0 } else { ui.available_width() });
+    // With a key it fills the width of its menu, which the sizing pass of the menu takes from
+    // its longest entry (review R55.8), not the most a menu may have.
+    let fill = if key.is_empty() || ui.is_sizing_pass() { 0.0 } else { ui.available_width() };
+    let w = (h + galley.size().x + key_w + ui.spacing().button_padding.x * 2.0).max(fill);
     let (rect, resp) = ui.allocate_exact_size(vec2(w, h), Sense::click());
     let enabled = ui.is_enabled();
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, text));
