@@ -696,7 +696,7 @@ fn delete_in_the_menu_while_a_value_is_edited_hides_a_body_taken_over_with_it() 
     families::define(&mut prj, f).unwrap();
     let ctx = egui::Context::default();
     let mut edits = Vec::new();
-    let (mut body, mut point) = (Some(0), None);
+    let (mut body, mut point) = (vec![0], None);
     let mut out = ctx.run_ui(egui::RawInput::default(), |ui| structure(ui, &prj, (k, &Row::Option("ip55".into()), crate::app::symbol_editor::Level::Basic), (&mut body, &mut point, Some(BodyOp::Remove(0))), None, &mut edits));
     out.textures_delta.clear();
     let Some(Edit::Family(own)) = edits.first() else { panic!("no edit: {}", edits.len()) };
@@ -876,12 +876,25 @@ fn a_body_that_cuts_away_on_a_layer_cuts_only_with_its_value() {
 #[test]
 fn a_drag_gets_finer_the_closer_the_view() {
     // Review R51.29.
-    assert_eq!(drag_grid(None), (1.0, 1.5));
-    // Review R52.9: coarser, a step is at least 12 pixels.
-    assert_eq!(drag_grid(Some(0.02)).0, 0.5);
-    assert_eq!(drag_grid(Some(0.2)).0, 5.0);
-    assert_eq!(drag_grid(Some(1.0)).0, 20.0);
-    assert!(drag_grid(Some(0.02)).1 < drag_grid(Some(0.5)).1);
+    assert_eq!(drag_grid(None, None), (1.0, 1.5));
+    // Review R52.9: coarser, a step is at least 12 pixels; R53.9: 0.1 · 0.2 · 0.5 · 1 · 2 · 5 · 10.
+    assert_eq!(drag_grid(None, Some(0.02)).0, 0.5);
+    assert_eq!(drag_grid(None, Some(0.2)).0, 5.0);
+    assert_eq!(drag_grid(None, Some(1.0)).0, 10.0);
+    assert!(drag_grid(None, Some(0.02)).1 < drag_grid(None, Some(0.5)).1);
+}
+
+#[test]
+fn the_3d_view_takes_its_step_from_the_source_of_2d() {
+    // B14.1: the same zoom gives the same step in 2D and 3D, a step chosen holds in both.
+    let mut se = crate::app::symbol_editor::SymbolEditor::default();
+    for zoom in [3.0f32, 8.0, 12.0, 40.0, 200.0, 400.0] {
+        se.zoom = zoom;
+        assert_eq!(drag_grid(se.snap, Some(1.0 / zoom)).0, se.step(), "zoom {zoom}");
+    }
+    se.snap = Some(2.0);
+    assert_eq!(drag_grid(se.snap, Some(0.01)).0, 2.0);
+    assert_eq!(se.step(), 2.0);
 }
 
 #[test]
@@ -1070,7 +1083,7 @@ fn a_level_without_conditions_lists_the_base_form_and_what_is_there_only_with_a_
     let k = "socket.schuko";
     let run = |level: Level| {
         texts_of(|ui| {
-            let (mut body, mut point) = (None, None);
+            let (mut body, mut point) = (Vec::new(), None);
             let mut edits = Vec::new();
             structure(ui, &prj, (k, &Row::Base, level), (&mut body, &mut point, None), None, &mut edits);
         })
@@ -1104,4 +1117,68 @@ fn a_connection_chosen_on_the_model_comes_into_view_like_a_body() {
     });
     out.textures_delta.clear();
     assert_eq!(answers, [true, true, false]);
+}
+
+#[test]
+fn a_command_on_several_bodies_works_on_each_and_chooses_what_it_gave() {
+    // B13.8: the commands of the table work on every body chosen; the places stay right.
+    use crate::app::symbol_editor::Do;
+    let named = |n: &str| Body { name: n.into(), id: n.into(), ..Body::new(Shape::Box { size: [1.0; 3] }) };
+    let names = |b: &[Body]| b.iter().map(|b| b.name.clone()).collect::<Vec<_>>();
+    let start = vec![named("a"), named("b"), named("c"), named("d")];
+    // Duplicated: each copy after its original, the copies chosen.
+    let mut b = start.clone();
+    let Some(BodyOp::Many(ops)) = BodyOp::of_all(Do::Duplicate, &[1, 3]) else { panic!() };
+    let chosen = apply_many(&mut b, &ops, Some(1));
+    assert_eq!(names(&b), ["a", "b", "b", "c", "d", "d"]);
+    let mut chosen = chosen;
+    chosen.sort_unstable();
+    assert_eq!(chosen, vec![2, 5]);
+    assert!(b.iter().all(|x| !x.id.starts_with(MARK)), "no mark is left in a key");
+    // Moved up together: both one place, still chosen.
+    let mut b = start.clone();
+    let Some(BodyOp::Many(ops)) = BodyOp::of_all(Do::Up, &[0, 1]) else { panic!() };
+    let mut chosen = apply_many(&mut b, &ops, Some(0));
+    chosen.sort_unstable();
+    assert_eq!(names(&b), ["c", "a", "b", "d"]);
+    assert_eq!(chosen, vec![1, 2]);
+    // Down together.
+    let mut b = start.clone();
+    let Some(BodyOp::Many(ops)) = BodyOp::of_all(Do::Down, &[2, 3]) else { panic!() };
+    apply_many(&mut b, &ops, Some(2));
+    assert_eq!(names(&b), ["a", "c", "d", "b"]);
+    // Deleted: all of them.
+    let mut b = start.clone();
+    let Some(BodyOp::Many(ops)) = BodyOp::of_all(Do::Delete, &[0, 2]) else { panic!() };
+    assert!(apply_many(&mut b, &ops, Some(0)).is_empty());
+    assert_eq!(names(&b), ["b", "d"]);
+    // One body: the plain command.
+    assert_eq!(BodyOp::of_all(Do::Turn, &[2]), Some(BodyOp::Turn(2)));
+    assert_eq!(BodyOp::of_all(Do::Turn, &[]), None);
+}
+
+#[test]
+fn several_bodies_chosen_are_deleted_moved_and_copied_together() {
+    // B13.8, B13.1: Del, a drag, the arrow keys and the clipboard take every body chosen.
+    let mut prj = Project::default();
+    let k = "socket.schuko";
+    let mut f = families::editable(families::get(&prj, k).unwrap());
+    let at = |x: f32| Body { at: [x, 0.0, 0.0], ..Body::new(Shape::Box { size: [10.0, 10.0, 10.0] }) };
+    f.bodies = Some(vec![at(0.0), at(20.0), at(40.0)]);
+    families::define(&mut prj, f).unwrap();
+    let shown: Vec<String> = Vec::new();
+    let own = shifted(&prj, k, ("", &shown), (&Row::Base, false), &[0, 2], [0.0, 0.0, 5.0]).unwrap();
+    let list = own.bodies.clone().unwrap();
+    assert_eq!((list[0].at, list[1].at, list[2].at), ([0.0, 0.0, 5.0], [20.0, 0.0, 0.0], [40.0, 0.0, 5.0]));
+    // Dragged by one: the others keep their distance to it.
+    let mut starts = Vec::new();
+    let moves = dragged(&prj, k, ("", &shown), (&Row::Base, false), (2, &[0, 2]), &mut starts, None, |axis, start, _| if axis == 0 { start + 3.0 } else { start });
+    assert_eq!(moves, vec![(2, [43.0, 0.0, 0.0]), (0, [3.0, 0.0, 0.0])]);
+    assert_eq!(starts.len(), 2, "the places at the start are kept for the whole drag");
+    let own = deleted_all(&prj, k, &Row::Base, &[0, 2]).unwrap();
+    assert_eq!(own.bodies.unwrap().len(), 1);
+    let both = families::bodies_of(&prj, k)[..2].to_vec();
+    assert_eq!(from_clip_all(&clip_text_all(&both)), Some(both.clone()));
+    assert_eq!(from_clip_all(&clip_text_all(&both[..1])), Some(both[..1].to_vec()));
+    assert_eq!(all_drawn(&prj, k, None), vec![0, 1, 2]);
 }

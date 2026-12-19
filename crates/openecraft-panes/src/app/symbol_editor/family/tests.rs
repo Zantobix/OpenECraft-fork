@@ -290,7 +290,7 @@ fn the_drawing_area_shows_the_context_and_the_mounting_by_default() {
     // Review R37.11, R37.12: the rest of the base configuration grey beside what is edited;
     // the tools and switches of the drawing area are its own, the preview has its icons.
     let se = SymbolEditor::default();
-    assert_eq!(se.canvas, Canvas { context: true, mounting: true });
+    assert_eq!(se.canvas, Canvas { context: true, mounting: true, grid: true });
     assert!(!se.moving && !se.zero_pick);
 }
 

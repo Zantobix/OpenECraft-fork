@@ -71,6 +71,101 @@ pub enum BodyOp {
     Drop(super::structure::Dragged, usize),
     /// A body copied with Ctrl + C or X (review R48.19) inserted after the chosen one.
     Paste(Box<Body>),
+    /// A command on every body chosen (B13.8): the changes in turn, each on the body it names
+    /// wherever the ones before put it; those without a body (Paste) after the one before.
+    Many(Vec<BodyOp>),
+}
+
+impl BodyOp {
+    /// The body the change is made to, if it names one.
+    pub fn body(&self) -> Option<usize> {
+        match *self {
+            BodyOp::Remove(i) | BodyOp::Move(i, _) | BodyOp::Duplicate(i) | BodyOp::DuplicateWhen(i, _) | BodyOp::Join(i, _) | BodyOp::Repeat(i, _) | BodyOp::Turn(i) | BodyOp::Mirror(i) | BodyOp::Group(i) | BodyOp::IntoGroup(i, _) | BodyOp::When(i, _) | BodyOp::HideWith(i, _) | BodyOp::ChangeWith(i, _) => Some(i),
+            _ => None,
+        }
+    }
+
+    /// The same change made to body `to`.
+    pub fn on(&self, to: usize) -> BodyOp {
+        let mut op = self.clone();
+        match &mut op {
+            BodyOp::Remove(i) | BodyOp::Move(i, _) | BodyOp::Duplicate(i) | BodyOp::DuplicateWhen(i, _) | BodyOp::Join(i, _) | BodyOp::Repeat(i, _) | BodyOp::Turn(i) | BodyOp::Mirror(i) | BodyOp::Group(i) | BodyOp::IntoGroup(i, _) | BodyOp::When(i, _) | BodyOp::HideWith(i, _) | BodyOp::ChangeWith(i, _) => *i = to,
+            _ => {}
+        }
+        op
+    }
+
+    /// The command `what` of the table of the commands on every body of `chosen` (B12, B13.8),
+    /// in the order that keeps the places right (`openecraft_parts::chosen::order`).
+    pub fn of_all(what: crate::app::symbol_editor::Do, chosen: &[usize]) -> Option<BodyOp> {
+        let down = matches!(what, crate::app::symbol_editor::Do::Down);
+        let ops: Vec<BodyOp> = openecraft_parts::chosen::order(chosen, down).into_iter().filter_map(|i| body_op(what, i)).collect();
+        match ops.len() {
+            0 => None,
+            1 => ops.into_iter().next(),
+            _ => Some(BodyOp::Many(ops)),
+        }
+    }
+}
+
+/// The changes `ops` made in turn (B13.8): each on the body it named before any of them was
+/// made, wherever the changes before put it; one without a body after the body the one
+/// before gave. Gives the bodies chosen afterwards: what each change gave (the copy of a
+/// duplicate, the body moved; nothing for one deleted).
+pub fn apply_many(bodies: &mut Vec<Body>, ops: &[BodyOp], chosen: Option<usize>) -> Vec<usize> {
+    // The bodies are followed by marks in their keys, put back at the end.
+    let mark = |n: usize| format!("{MARK}chosen{n}");
+    let mut kept: Vec<(String, String)> = Vec::new();
+    for (n, op) in ops.iter().enumerate() {
+        if let Some(b) = op.body().and_then(|i| bodies.get_mut(i)) {
+            kept.push((mark(n), std::mem::replace(&mut b.id, mark(n))));
+        }
+    }
+    let mut last = chosen;
+    let mut gave: Vec<String> = Vec::new();
+    for (n, op) in ops.iter().enumerate() {
+        let op = match op.body() {
+            Some(_) => match bodies.iter().position(|b| b.id == mark(n)) {
+                Some(i) => op.on(i),
+                None => continue,
+            },
+            None => op.clone(),
+        };
+        let before = bodies.len();
+        let target = op.body().or(last);
+        last = apply(bodies, &op, target);
+        if matches!(op, BodyOp::Remove(_)) && bodies.len() < before {
+            continue;
+        }
+        if let Some(r) = last.filter(|r| *r < bodies.len()) {
+            if !bodies[r].id.starts_with(MARK) || (bodies.len() > before && Some(r) != target) {
+                let m = format!("{MARK}gave{n}");
+                kept.push((m.clone(), std::mem::replace(&mut bodies[r].id, m.clone())));
+                gave.push(m);
+            } else {
+                gave.push(bodies[r].id.clone());
+            }
+        }
+    }
+    let out: Vec<usize> = gave.iter().filter_map(|m| bodies.iter().rposition(|b| b.id == *m)).collect();
+    for b in bodies.iter_mut() {
+        // A copy took the mark of its original: followed back to the key it had.
+        for _ in 0..3 {
+            match kept.iter().find(|(m, _)| *m == b.id) {
+                Some((_, id)) => b.id.clone_from(id),
+                None => break,
+            }
+        }
+    }
+    out
+}
+
+/// The start of the marks [`apply_many`] follows the bodies by.
+const MARK: &str = "#chosen:";
+
+/// The places of the bodies of `ops` (B13.8), for a delete or hide of all of them.
+pub fn bodies_of_ops(ops: &[BodyOp]) -> Vec<usize> {
+    ops.iter().filter_map(BodyOp::body).collect()
 }
 
 /// Where the body copied in the 3D view is kept (review R48.19).
@@ -82,9 +177,34 @@ pub fn clip_text(b: &Body) -> String {
     format!("{CLIP_HEAD}{}", serde_json::to_string(b).unwrap_or_default())
 }
 
+/// The bodies `list` as the text put on the clipboard (B13.8: all chosen); one body as
+/// [`clip_text`].
+pub fn clip_text_all(list: &[Body]) -> String {
+    match list {
+        [b] => clip_text(b),
+        _ => format!("{CLIP_HEAD}{}", serde_json::to_string(list).unwrap_or_default()),
+    }
+}
+
 /// The body of a text of [`clip_text`].
 pub fn from_clip(text: &str) -> Option<Body> {
     serde_json::from_str(text.strip_prefix(CLIP_HEAD)?).ok()
+}
+
+/// The bodies of a text of [`clip_text_all`] (one or several).
+pub fn from_clip_all(text: &str) -> Option<Vec<Body>> {
+    let json = text.strip_prefix(CLIP_HEAD)?;
+    serde_json::from_str::<Vec<Body>>(json).ok().or_else(|| from_clip(text).map(|b| vec![b])).filter(|l| !l.is_empty())
+}
+
+/// The bodies of family `key` drawn (`drawn`, as [`picked`]): what Select all chooses in 3D
+/// (B13.8).
+pub fn all_drawn(prj: &Project, key: &str, drawn: Option<(&Row, Option<usize>)>) -> Vec<usize> {
+    let all = &layered(prj, key);
+    match drawn {
+        Some(d) => drawn_bodies(all, d, true).0.into_iter().map(|(i, _)| i).collect(),
+        None => (0..all.len()).collect(),
+    }
 }
 
 const CLIP_HEAD: &str = "OpenECraft body\n";
@@ -317,13 +437,11 @@ pub const SIZE_MAX: f32 = 10_000.0;
 /// `v` snapped while a body is dragged along an axis (R34.13): to a coordinate of
 /// `targets` (corners, middles of the other bodies) within `reach`, else to `grid`.
 /// The step of a drag in 3D and how near a point it snaps to, by how many mm a pixel of the
-/// screen is (review R51.29: the closer the view, the finer; unknown: 1 mm and 1.5 mm): the
-/// smallest of 0.1, 0.2, 0.5, 1, 2, 5, 10 mm that is at least 4 pixels.
-pub fn drag_grid(mm_per_pixel: Option<f32>) -> (f32, f32) {
-    let Some(px) = mm_per_pixel.filter(|p| p.is_finite() && *p > 0.0) else { return (1.0, 1.5) };
-    // Review R52.9: coarser than R51.29, a step is at least 12 pixels.
-    let grid = [0.5, 1.0, 2.0, 5.0, 10.0, 20.0].into_iter().find(|g| *g >= 12.0 * px).unwrap_or(20.0);
-    (grid, (8.0 * px).clamp(0.5, 20.0))
+/// screen is: the step chosen, else that of the zoom, from the one source of 2D and 3D
+/// (B14.1, R53.9; unknown zoom: 1 mm and 1.5 mm).
+pub fn drag_grid(fixed: Option<f32>, mm_per_pixel: Option<f32>) -> (f32, f32) {
+    let zoom = mm_per_pixel.filter(|p| p.is_finite() && *p > 0.0).map(|p| 1.0 / p);
+    (openecraft_parts::step::chosen(fixed, zoom), openecraft_parts::step::reach(zoom))
 }
 
 pub fn snap_value(v: f32, targets: &[f32], grid: f32, reach: f32) -> f32 {
@@ -423,8 +541,11 @@ pub fn tinted(bodies: &[Body], row: &Row, chosen: Option<usize>, marks: bool) ->
 
 /// The short message with Undo after body `name` of family `key` was hidden with value `v`
 /// (review R47.25, Mock e08).
-pub fn hidden_message(ctx: &egui::Context, prj: &Project, key: &str, (name, i): (&str, usize), v: &str) {
-    let text = tr_fmt!("{} hidden with {}", families::translated(name), condition_text(prj, key, &[v.to_string()])).to_string();
+pub fn hidden_message(ctx: &egui::Context, prj: &Project, key: &str, (name, i): (&str, &[usize]), v: &str) {
+    let text = match i.len() {
+        0 | 1 => tr_fmt!("{} hidden with {}", families::translated(name), condition_text(prj, key, &[v.to_string()])).to_string(),
+        n => tr_fmt!("{} bodies hidden with {}", n, condition_text(prj, key, &[v.to_string()])).to_string(),
+    };
     // Review R48 B: with Delete entirely and Remember the decision, unless remembered.
     if super::del_choice(ctx).is_some() {
         super::toast(ctx, text, true);
@@ -446,11 +567,102 @@ pub fn set_place_rule(b: &mut Body, i: usize, at: [f32; 3]) {
     }
 }
 
+/// Where body `i` of family `key` is, read the one way every move takes (B13.1: dragged by
+/// its arrows or itself, moved by the arrow keys): with `row` edited and the values
+/// `values`, by the rule on its place in effect (Expert, review R48 B), as the value edited
+/// changes it (a body taken over, R39.9), else its own place.
+pub fn place_of(b: &Body, row: &Row, expert: bool, values: &openecraft_parts::bodies::Values) -> [f32; 3] {
+    match row {
+        _ if expert && place_rule(b, values).is_some() => b.applied(values).at,
+        Row::Option(v) if !v.starts_with(lay::COUNT_ABOVE) && !own_body(b, row) => b.changed_by_value(v).at,
+        _ => b.at,
+    }
+}
+
+/// Body `b` put at `at` the way [`place_of`] reads it.
+pub fn put_place(b: &mut Body, row: &Row, expert: bool, values: &openecraft_parts::bodies::Values, at: [f32; 3]) {
+    match row {
+        _ if expert && place_rule(b, values).is_some() => {
+            let rule = place_rule(b, values).unwrap_or_default();
+            set_place_rule(b, rule, at);
+        }
+        Row::Option(v) if !v.starts_with(lay::COUNT_ABOVE) && !own_body(b, row) => {
+            let mut edited = b.changed_by_value(v);
+            edited.at = at;
+            let v = v.clone();
+            b.set_change_by(&v, &edited);
+        }
+        _ => b.at = at,
+    }
+}
+
+/// Family `key` with the bodies `moves` (index, new place) put there, all in one change
+/// (B13.8: what is chosen moves together); `None` when nothing moves.
+pub fn placed(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, expert): (&Row, bool), moves: &[(usize, [f32; 3])]) -> Option<DeviceFamily> {
+    let f = families::get(prj, key)?;
+    let values = values_for(prj, key, look, shown);
+    let mut list = families::bodies_of(prj, key);
+    let mut changed = false;
+    for (i, at) in moves {
+        let Some(b) = list.get_mut(*i) else { continue };
+        if place_of(b, row, expert, &values) != *at {
+            put_place(b, row, expert, &values, *at);
+            changed = true;
+        }
+    }
+    if !changed {
+        return None;
+    }
+    let mut own = families::editable(f);
+    families::put_bodies(prj, &mut own, list);
+    Some(own)
+}
+
+/// Where the bodies chosen go while body `i` of them is dragged (B13.5, B13.8): `to(axis,
+/// start, targets)` gives each coordinate of body `i` from where the drag began and the
+/// coordinates of the other bodies on that axis to snap to; the others chosen keep their
+/// distance to it. `starts` keeps the places at the beginning of the drag (empty: begins now).
+#[allow(clippy::too_many_arguments)]
+pub fn dragged(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, expert): (&Row, bool), (i, chosen): (usize, &[usize]), starts: &mut Vec<(usize, [f32; 3])>, drawn: Option<(&Row, Option<usize>)>, to: impl Fn(usize, f32, &[f32]) -> f32) -> Vec<(usize, [f32; 3])> {
+    let values = values_for(prj, key, look, shown);
+    let list = families::bodies_of(prj, key);
+    if starts.is_empty() {
+        *starts = std::iter::once(i).chain(chosen.iter().copied().filter(|j| *j != i)).filter_map(|j| list.get(j).map(|b| (j, place_of(b, row, expert, &values)))).collect();
+    }
+    let Some(start) = starts.iter().find(|(j, _)| *j == i).map(|(_, s)| *s) else { return Vec::new() };
+    let zero = shown_zero(prj, key, (look, shown));
+    let points = snaps(prj, key, (look, shown), drawn);
+    let at: [f32; 3] = std::array::from_fn(|axis| {
+        let targets: Vec<f32> = points.iter().filter(|(_, j)| !starts.iter().any(|(s, _)| s == j)).map(|(q, _)| q[axis] + zero[axis]).collect();
+        to(axis, start[axis], &targets)
+    });
+    starts.iter().map(|(j, s)| (*j, std::array::from_fn(|k| s[k] + at[k] - start[k]))).collect()
+}
+
+/// Family `key` with the bodies `chosen` moved by `by` (mm): the arrow keys in 3D (B13.1).
+pub fn shifted(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, expert): (&Row, bool), chosen: &[usize], by: [f32; 3]) -> Option<DeviceFamily> {
+    let values = values_for(prj, key, look, shown);
+    let list = families::bodies_of(prj, key);
+    let moves: Vec<(usize, [f32; 3])> = chosen.iter().filter_map(|i| list.get(*i).map(|b| (*i, place_of(b, row, expert, &values)))).map(|(i, at)| (i, std::array::from_fn(|k| at[k] + by[k]))).collect();
+    placed(prj, key, (look, shown), (row, expert), &moves)
+}
+
 /// Family `key` without body `i` for every value (review R48 B: Delete entirely).
 pub fn deleted_whole(prj: &Project, key: &str, i: usize) -> Option<DeviceFamily> {
+    deleted_whole_all(prj, key, &[i])
+}
+
+/// Family `key` without the bodies `chosen` for every value (B13.8: all chosen at once).
+pub fn deleted_whole_all(prj: &Project, key: &str, chosen: &[usize]) -> Option<DeviceFamily> {
     let f = families::get(prj, key)?;
     let mut list = layered(prj, key).to_vec();
-    (i < list.len()).then(|| list.remove(i))?;
+    let gone: Vec<usize> = openecraft_parts::chosen::order(chosen, false).into_iter().filter(|i| *i < list.len()).collect();
+    if gone.is_empty() {
+        return None;
+    }
+    for i in gone {
+        list.remove(i);
+    }
     let mut own = families::editable(f);
     families::put_bodies(prj, &mut own, list);
     Some(own)
@@ -1080,16 +1292,64 @@ fn filter_bar(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), valued
 /// and the group chosen: each row shows the number of its rules and is grey when the rules
 /// hide it, a group is chosen by its head.
 #[allow(clippy::too_many_arguments)]
-pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Row, crate::app::symbol_editor::Level), (chosen_body, chosen_point, op): (&mut Option<usize>, &mut Option<usize>, Option<BodyOp>), mut ex: Option<(&openecraft_parts::bodies::Values, &mut Option<String>)>, edits: &mut Vec<Edit>) {
+pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Row, crate::app::symbol_editor::Level), (chosen_bodies, chosen_point, op): (&mut Vec<usize>, &mut Option<usize>, Option<BodyOp>), mut ex: Option<(&openecraft_parts::bodies::Values, &mut Option<String>)>, edits: &mut Vec<Edit>) {
     let Some(f) = families::get(prj, key) else { return };
     let expert = ex.is_some();
     let inherited = f.bodies.is_none();
     let mut bodies: Vec<Body> = layered(prj, key).to_vec();
-    let mut chosen = chosen_body.filter(|i| *i < bodies.len());
+    chosen_bodies.retain(|i| *i < bodies.len());
+    let mut chosen = chosen_bodies.first().copied();
+    let first_chosen = chosen;
+    // All chosen (B13.8) when a command or Ctrl + click changed more than the first.
+    let mut all_chosen: Option<Vec<usize>> = None;
+    let add = ui.input(|i| i.modifiers.command);
     let mut changed = false;
     let mut grouped_by_ribbon: Option<MadeGroup> = None;
     // A menu of a body (review R44.8) asked in the frame before.
     let op = op.or_else(|| ui.data_mut(|d| { let id = egui::Id::unique(MENU_OP); let o = d.get_temp::<BodyOp>(id); d.remove::<BodyOp>(id); o }));
+    // A command on every body chosen (B13.8): Delete hides those taken over as for one.
+    let (op, many) = match op {
+        Some(BodyOp::Many(ops)) => (None, Some(ops)),
+        other => (other, None),
+    };
+    if let Some(ops) = many {
+        let gone = bodies_of_ops(&ops);
+        let removes = !ops.is_empty() && ops.iter().all(|o| matches!(o, BodyOp::Remove(_)));
+        if removes && expert && super::del_choice(ui.ctx()) != Some(true) {
+            for i in &gone {
+                if let Some(b) = bodies.get_mut(*i) {
+                    b.rules = super::expert::with_visible_base(&b.rules, "nein");
+                }
+            }
+            let text = tr_fmt!("{} bodies hidden (Visible: No)", gone.len()).to_string();
+            if super::del_choice(ui.ctx()).is_some() {
+                super::toast(ui.ctx(), text, true);
+            } else {
+                super::toast_whole(ui.ctx(), text, key, &gone);
+            }
+            all_chosen = Some(Vec::new());
+        } else if let (true, Row::Option(v)) = (removes && super::del_choice(ui.ctx()) != Some(true), row) {
+            let taken: Vec<usize> = gone.iter().copied().filter(|i| bodies.get(*i).is_some_and(|b| !v.starts_with(lay::COUNT_ABOVE) && !own_body(b, row))).collect();
+            for i in &taken {
+                bodies[*i].when.push(format!("!{v}"));
+            }
+            if let Some(first) = taken.first() {
+                hidden_message(ui.ctx(), prj, key, (&bodies[*first].name.clone(), &taken), v);
+            }
+            let own: Vec<BodyOp> = ops.into_iter().filter(|o| o.body().is_some_and(|i| !taken.contains(&i))).collect();
+            apply_many(&mut bodies, &own, chosen);
+            all_chosen = Some(Vec::new());
+        } else {
+            let ops: Vec<BodyOp> = ops.iter().map(|o| match o {
+                BodyOp::Duplicate(i) if matches!(row, Row::Option(_)) => BodyOp::DuplicateWhen(*i, condition_of_row(row)),
+                BodyOp::Paste(b) => BodyOp::Paste(Box::new(pasted(b, &condition_of_row(row)))),
+                other => other.clone(),
+            }).collect();
+            all_chosen = Some(apply_many(&mut bodies, &ops, chosen));
+        }
+        chosen = all_chosen.as_ref().and_then(|l| l.first().copied());
+        changed = true;
+    }
     if let Some(op) = &op {
         let op = match op {
             BodyOp::Add(kind) => BodyOp::AddWhen(*kind, condition_of_row(row)),
@@ -1120,7 +1380,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
                 if super::del_choice(ui.ctx()).is_some() {
                     super::toast(ui.ctx(), text, true);
                 } else {
-                    super::toast_whole(ui.ctx(), text, key, *i);
+                    super::toast_whole(ui.ctx(), text, key, &[*i]);
                 }
                 chosen = None;
             }
@@ -1131,7 +1391,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
             match bodies.get_mut(*i) {
                 Some(b) if !v.starts_with(lay::COUNT_ABOVE) && !own_body(b, row) && super::del_choice(ui.ctx()) != Some(true) => {
                     b.when.push(format!("!{v}"));
-                    hidden_message(ui.ctx(), prj, key, (&b.name, *i), v);
+                    hidden_message(ui.ctx(), prj, key, (&b.name, &[*i]), v);
                     chosen = None;
                 }
                 _ => chosen = apply(&mut bodies, &op, chosen),
@@ -1317,7 +1577,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
                 let name = families::translated(&b.name);
                 let target = openecraft_core::families::rules::Target::Body(i);
                 let mut l = super::structure::Line::new(super::structure::Glyph::Icon(icon), if expert { format!("{name}  ·  {}", kind_text(b)) } else { name });
-                l.on = chosen == Some(i);
+                l.on = chosen == Some(i) || (chosen == first_chosen && all_chosen.is_none() && chosen_bodies.contains(&i)) || all_chosen.as_ref().is_some_and(|l| l.contains(&i));
                 l.seen = ex.as_ref().is_none_or(|(values, _)| super::expert::seen_with(prj, key, &target, values));
                 l.marks = if expert { Vec::new() } else { row_marks(prj, key, b, shown).into_iter().map(|(t, tag)| super::structure::Chip::new(t, tag)).collect() };
                 // Taken over from the base family: a blue chain (review R44.11).
@@ -1334,7 +1594,12 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
                     r.name.scroll_to_me(Some(egui::Align::Center));
                 }
                 if r.name.clicked() {
-                    chosen = Some(i);
+                    // A click chooses one, with Ctrl it is added or taken away (B13.8, as on
+                    // the drawing area).
+                    let mut list = all_chosen.clone().unwrap_or_else(|| chosen_bodies.clone());
+                    openecraft_parts::chosen::click(&mut list, i, add);
+                    chosen = list.first().copied();
+                    all_chosen = Some(list);
                     *chosen_point = None;
                     if let Some((_, g)) = ex.as_mut() {
                         **g = None;
@@ -1385,7 +1650,11 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
             }
         }
     });
-    *chosen_body = chosen;
+    *chosen_bodies = match all_chosen {
+        Some(list) if list.first().copied() == chosen => list,
+        _ if chosen == first_chosen => std::mem::take(chosen_bodies),
+        _ => chosen.into_iter().collect(),
+    };
     if changed || new_groups.is_some() {
         let mut own = families::editable(f);
         families::put_bodies(prj, &mut own, bodies);
@@ -1959,13 +2228,23 @@ fn in_field_column<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -
 /// where the row edited has it itself or no value is edited; a body taken over while a
 /// value is edited is left out with the value (`!value` added to its condition).
 pub fn deleted(prj: &Project, key: &str, row: &Row, i: usize) -> Option<DeviceFamily> {
+    deleted_all(prj, key, row, &[i])
+}
+
+/// [`deleted`] for every body of `chosen` at once (B13.8).
+pub fn deleted_all(prj: &Project, key: &str, row: &Row, chosen: &[usize]) -> Option<DeviceFamily> {
     let f = families::get(prj, key)?;
     let mut list = layered(prj, key).to_vec();
-    let b = list.get_mut(i)?;
-    match row {
-        Row::Option(v) if !v.starts_with(lay::COUNT_ABOVE) && !own_body(b, row) => b.when.push(format!("!{v}")),
-        _ => {
-            list.remove(i);
+    let gone: Vec<usize> = openecraft_parts::chosen::order(chosen, false).into_iter().filter(|i| *i < list.len()).collect();
+    if gone.is_empty() {
+        return None;
+    }
+    for i in gone {
+        match row {
+            Row::Option(v) if !v.starts_with(lay::COUNT_ABOVE) && !own_body(&list[i], row) => list[i].when.push(format!("!{v}")),
+            _ => {
+                list.remove(i);
+            }
         }
     }
     let mut own = families::editable(f);

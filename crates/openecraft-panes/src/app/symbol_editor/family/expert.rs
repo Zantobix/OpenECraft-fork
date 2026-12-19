@@ -2597,19 +2597,19 @@ pub fn overview_window(ctx: &egui::Context, prj: &Project, key: &str, se: &mut S
         if let Some((t, field)) = jump {
             match &t {
                 Target::Body(i) => {
-                    se.body = Some(*i);
+                    se.set_bodies(vec![*i]);
                     se.connection = None;
                     se.view = View::Model;
                 }
                 Target::Connection(i) => {
                     se.connection = Some(*i);
-                    se.body = None;
+                    se.set_bodies(Vec::new());
                     se.view = View::Model;
                 }
                 Target::Group(g) => se.expert.group = Some(g.clone()),
                 Target::Zero => {
                     se.zero_chosen = true;
-                    se.body = None;
+                    se.set_bodies(Vec::new());
                     se.connection = None;
                     se.view = View::Model;
                 }

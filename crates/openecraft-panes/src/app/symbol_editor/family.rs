@@ -1127,7 +1127,7 @@ pub fn zero_row_chosen(se: &mut SymbolEditor) {
     se.tool = SymTool::Select;
     se.zero_pick = true;
     se.zero_chosen = true;
-    se.body = None;
+    se.set_bodies(Vec::new());
     se.connection = None;
     se.connection_tool = false;
 }
@@ -1141,8 +1141,10 @@ pub fn structure_list(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, l
             let op = se.body_op.take();
             let expert = se.level.rank() == schema_rank::EXPERT;
             let values = rule_values(prj, &k, se, look, &se.shown.clone());
+            let mut chosen = se.chosen_bodies();
             let ex = expert.then_some((&values, &mut se.expert.group));
-            bodies::structure(ui, prj, (&k, &se.row.clone(), se.level), (&mut se.body, &mut se.connection, op), ex, edits);
+            bodies::structure(ui, prj, (&k, &se.row.clone(), se.level), (&mut chosen, &mut se.connection, op), ex, edits);
+            se.set_bodies(chosen);
             if ui.data_mut(|d| d.remove_temp::<bool>(egui::Id::unique(bodies::ZERO_ROW))).unwrap_or(false) {
                 zero_row_chosen(se);
             }
@@ -1315,11 +1317,13 @@ pub fn problems_list(ui: &mut egui::Ui, prj: &Project, doc: &Doc) {
 pub struct Canvas {
     pub context: bool,
     pub mounting: bool,
+    /// The grid of the step is drawn, in 2D and in 3D (B14.2).
+    pub grid: bool,
 }
 
 impl Default for Canvas {
     fn default() -> Self {
-        Canvas { context: true, mounting: true }
+        Canvas { context: true, mounting: true, grid: true }
     }
 }
 
@@ -4628,7 +4632,7 @@ pub fn apply(prj: &mut Project, se: &mut SymbolEditor, e: Edit) -> Result<(), St
             se.row = if matches!(doc, Doc::Family(_)) { Row::Family } else { Row::Base };
             se.doc = doc;
             se.hit = None;
-            se.body = None;
+            se.set_bodies(Vec::new());
             se.connection = None;
         }
         (Doc::Family(k), e) => apply_family(prj, se, k, e)?,
@@ -4966,7 +4970,7 @@ pub struct Toast {
     pub since: f64,
     /// A body hidden with a value by Del (review R48 B): the family and the body, offered to
     /// be deleted entirely.
-    pub whole: Option<(String, usize)>,
+    pub whole: Option<(String, Vec<usize>)>,
 }
 
 /// Where the message leaves a body to delete entirely (family, body) for the editor.
@@ -4982,11 +4986,11 @@ fn remember_del_choice(ctx: &egui::Context, whole: bool) {
     ctx.data_mut(|d| d.insert_persisted(egui::Id::unique("symed_del_choice"), whole));
 }
 
-/// Shows that body `i` of family `key` was hidden with a value (`text`), with Undo, Delete
-/// entirely and Remember the decision.
-pub fn toast_whole(ctx: &egui::Context, text: String, key: &str, i: usize) {
+/// Shows that the bodies `chosen` of family `key` were hidden with a value (`text`), with
+/// Undo, Delete entirely and Remember the decision.
+pub fn toast_whole(ctx: &egui::Context, text: String, key: &str, chosen: &[usize]) {
     let since = ctx.input(|i| i.time);
-    ctx.data_mut(|d| d.insert_temp(toast_id(), Toast { text, undo: true, since, whole: Some((key.to_string(), i)) }));
+    ctx.data_mut(|d| d.insert_temp(toast_id(), Toast { text, undo: true, since, whole: Some((key.to_string(), chosen.to_vec())) }));
 }
 
 /// An element to move to another layer, asked by its menu (review R48.14).
@@ -5074,7 +5078,7 @@ pub fn toast_ui(ctx: &egui::Context) -> bool {
                         ui.data_mut(|d| d.insert_temp(id, remember));
                     }
                 });
-                if close && remember && ctx.data(|d| d.get_temp::<(String, usize)>(egui::Id::unique(DELETE_WHOLE))).is_none() {
+                if close && remember && ctx.data(|d| d.get_temp::<(String, Vec<usize>)>(egui::Id::unique(DELETE_WHOLE))).is_none() {
                     remember_del_choice(ctx, false);
                 }
                 if close || undo {

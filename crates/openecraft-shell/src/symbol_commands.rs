@@ -90,7 +90,7 @@ pub const COMMANDS: [Def; 11] = [
     d(ElementCmd::Copy, "copy", tr_const!("Copy"), tr_const!("Copies what is chosen, also into another drawing or family"), Icon::Copy).key(Modifiers::COMMAND, Key::C),
     d(ElementCmd::Cut, "cut", tr_const!("Cut"), tr_const!("Copies what is chosen and deletes it"), Icon::Cut).key(Modifiers::COMMAND, Key::X),
     d(ElementCmd::Paste, "paste", tr_const!("Paste"), tr_const!("Puts what was copied in: at its place in another drawing, moved on where it would lie on itself"), Icon::Paste).key(Modifiers::COMMAND, Key::V).needs(Needs::Copied),
-    d(ElementCmd::SelectAll, "select_all", tr_const!("Select all"), tr_const!("Chooses every element of the drawing"), Icon::SelectAll).key(Modifiers::COMMAND, Key::A).needs(Needs::Nothing).not_in_3d(tr_const!("The 3D view chooses one body at a time yet")),
+    d(ElementCmd::SelectAll, "select_all", tr_const!("Select all"), tr_const!("Chooses every element of the drawing or every body of the model"), Icon::SelectAll).key(Modifiers::COMMAND, Key::A).needs(Needs::Nothing),
     d(ElementCmd::ToCurve, "to_curve", tr_const!("Convert to curve"), tr_const!("Lines, polylines and circles become curves with points and handles"), Icon::Spline).not_in_3d(tr_const!("Bodies have no curves")),
 ];
 

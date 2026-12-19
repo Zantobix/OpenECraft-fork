@@ -21,7 +21,8 @@ fn the_commands_on_an_element_are_the_same_in_2d_and_3d() {
         assert!(d.missing(false).is_none() && d.missing(true).is_none(), "{}", d.id);
     }
     assert!(def(ElementCmd::ToCurve).missing(true).is_some());
-    assert!(def(ElementCmd::SelectAll).missing(false).is_none());
+    // B13.8: the 3D view chooses several bodies too, Select all included.
+    assert!(def(ElementCmd::SelectAll).missing(false).is_none() && def(ElementCmd::SelectAll).missing(true).is_none());
 }
 
 #[test]

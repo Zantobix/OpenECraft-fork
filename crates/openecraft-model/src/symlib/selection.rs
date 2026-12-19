@@ -63,12 +63,7 @@ fn extent(prim: &Prim) -> R {
 
 /// Adds `h` to the selection `sel`, or takes it out when it is in it (Ctrl + click).
 pub fn toggle(sel: &mut Vec<Hit>, h: Hit) {
-    match sel.iter().position(|x| *x == h) {
-        Some(i) => {
-            sel.remove(i);
-        }
-        None => sel.push(h),
-    }
+    openecraft_parts::chosen::toggle(sel, h);
 }
 
 /// Moves the elements `sel` by `d`.

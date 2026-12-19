@@ -71,6 +71,20 @@ fn scene_seen_through(mesh: &Mesh3d, id: u64, glass: &[[u8; 3]]) -> Scene3d {
 /// The colour of the edges of a model: a light grey line.
 const EDGE: Color32 = Color32::from_rgb(105, 110, 120);
 
+/// The colour of a line of the grid: between the background and the edges, the major lines
+/// and the axes stronger.
+pub fn grid_colour(kind: openecraft_parts::step::Line, dark: bool) -> Color32 {
+    use openecraft_parts::step::Line;
+    let k = match kind {
+        Line::Minor => 0.25,
+        Line::Major => 0.5,
+        Line::Axis => 0.8,
+    };
+    let (a, b) = (background(dark), EDGE);
+    let mix = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * k).round() as u8;
+    Color32::from_rgb(mix(a.r(), b.r()), mix(a.g(), b.g()), mix(a.b(), b.b()))
+}
+
 /// Models with more triangles show no edges (imported ones, drawn smooth).
 const MOST_EDGED: usize = 20_000;
 
@@ -398,8 +412,9 @@ pub struct MeshView {
     /// The body of [`Overlay::chosen_box`] dragged itself (concept v2 F8): how far (mm, in the
     /// plane of the screen) since the drag began, the drag still going on.
     pub body_dragged: Option<([f32; 3], bool)>,
-    /// While an arrow or a body is dragged: how many mm one pixel of the screen is there
-    /// (review R51.29: the closer the view, the finer the step).
+    /// How many mm one pixel of the screen is at the middle of the model (review R51.29:
+    /// the closer the view, the finer the step; B14.1: the step of the grid, of a drag and
+    /// of the arrow keys comes from it).
     pub mm_per_pixel: Option<f32>,
     /// The ray through the point right clicked (review R47.9: the menu of the body there)
     /// and the response of the view, to open the menu at.
@@ -407,6 +422,8 @@ pub struct MeshView {
     pub response: Option<egui::Response>,
     /// The direction the view looks in (review R54.3: a new body on the face seen).
     pub looking: Option<[f32; 3]>,
+    /// The directions to the right and up on the screen (B13.1: the arrow keys).
+    pub screen: Option<([f32; 3], [f32; 3])>,
 }
 
 /// Where the ray from `eye` along `dir` enters the box `(lo, hi)`, as a distance along it.
@@ -463,6 +480,57 @@ pub struct Overlay {
     /// Boxes drawn with dashed edges over the model (review R47.12: the bodies that cut
     /// away, seen through), in the coordinates of the mesh.
     pub dashed: Vec<([f32; 3], [f32; 3])>,
+    /// The grid of the step (B14.2, review R53.10): through this point, on the plane that
+    /// faces the screen most, its step chosen or that of the zoom (`openecraft_parts::step`,
+    /// the source of the 2D drawing area too).
+    pub grid: Option<Grid>,
+    /// Boxes drawn with edges in the colour of what is chosen (B13.8: further bodies chosen).
+    pub outlined: Vec<([f32; 3], [f32; 3])>,
+}
+
+/// The grid of a 3D view: the point it goes through and the step chosen instead of the one
+/// of the zoom.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Grid {
+    pub origin: [f32; 3],
+    pub fixed: Option<f32>,
+}
+
+/// The lines of the grid of `step` through `origin` on the plane across axis `across`,
+/// over `(lo, hi)` and a margin around it, each with what it is; never more than some
+/// hundred (only the major ones then).
+pub fn grid_lines((lo, hi): ([f32; 3], [f32; 3]), origin: [f32; 3], across: usize, step: f32) -> Vec<([f32; 3], [f32; 3], openecraft_parts::step::Line)> {
+    use openecraft_parts::step::{lines, Line, MAJOR};
+    let (u, v) = ((across + 1) % 3, (across + 2) % 3);
+    let margin = |k: usize| ((hi[k] - lo[k]).abs() * 0.25).max(step * 5.0);
+    let span = |k: usize| (lo[k].min(origin[k]) - margin(k), hi[k].max(origin[k]) + margin(k));
+    let (su, sv) = (span(u), span(v));
+    // A finer step than the screen can show draws its major lines only, coarser still each
+    // tenth of those.
+    let length = (su.1 - su.0) + (sv.1 - sv.0);
+    let mut every = step.max(1e-6);
+    while length / every > 400.0 {
+        every *= MAJOR as f32;
+    }
+    let major_only = every > step;
+    let mut out = Vec::new();
+    for (along, other, (a, b), (c, d)) in [(u, v, su, sv), (v, u, sv, su)] {
+        for (t, kind) in lines(c - origin[other], d - origin[other], every) {
+            let kind = if major_only && kind == Line::Minor { Line::Major } else { kind };
+            let mut p = origin;
+            p[other] = origin[other] + t;
+            let (mut from, mut to) = (p, p);
+            from[along] = a;
+            to[along] = b;
+            out.push((from, to, kind));
+        }
+    }
+    out
+}
+
+/// The axis the view looks along most (`fwd`: its direction).
+pub fn facing_axis(fwd: [f32; 3]) -> usize {
+    (0..3).max_by(|a, b| fwd[*a].abs().total_cmp(&fwd[*b].abs())).unwrap_or(2)
 }
 
 /// The twelve edges of the box `(lo, hi)`.
@@ -789,6 +857,14 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         d.insert_temp(pan_id, pan);
     });
     let cam = camera_seen(bounds, (yaw, pitch, zoom), pan, size, overlay.orthographic);
+    // One scale for the step of the grid, of a drag and of the arrow keys (B14.1).
+    let middle: [f32; 3] = std::array::from_fn(|k| (fitted.0[k] + fitted.1[k]) / 2.0);
+    let per = dot(sub(middle, cam.eye), cam.fwd).max(super::gpu3d::NEAR) / cam.f.max(1e-6);
+    mm_per_pixel = Some(per).filter(|p| p.is_finite() && *p > 0.0).or(mm_per_pixel);
+    let grid = overlay.grid.map(|g| {
+        let step = openecraft_parts::step::chosen(g.fixed, mm_per_pixel.map(|p| 1.0 / p));
+        (facing_axis(cam.fwd), step, grid_lines(fitted, g.origin, facing_axis(cam.fwd), step))
+    });
     let on_cube = |p: egui::Pos2| egui::Rect::from_center_size(centre, cube.size()).contains(p);
     // The point the pointer is near (R34.1), marked while hovering, taken when clicked.
     let near = resp.hover_pos().filter(|p| !on_cube(*p) && !overlay.snaps.is_empty()).and_then(|p| {
@@ -826,11 +902,22 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     let drawn = with.as_ref().unwrap_or(mesh);
     // The scene is built once per model (the graphics card keeps its upload by its id).
     let key = overlay.see_through.iter().fold(mesh_key(drawn), |k, [r, g, b]| k.rotate_left(7) ^ 0x9e37_79b9_7f4a_7c15 ^ u64::from_le_bytes([*r, *g, *b, 1, 0, 0, 0, 0]));
+    // The grid is part of the scene (hidden behind the model like its edges); a new step or
+    // plane builds it anew.
+    let key = grid.as_ref().map_or(key, |(axis, step, _)| {
+        let o = overlay.grid.map_or([0.0; 3], |g| g.origin);
+        [step.to_bits() as u64, *axis as u64, o[0].to_bits() as u64, o[1].to_bits() as u64, o[2].to_bits() as u64].iter().fold(key.rotate_left(11) ^ 0x51ed_27a5, |k, x| k.rotate_left(13) ^ x.wrapping_mul(0x9e37_79b9_7f4a_7c15))
+    });
+    let dark = ui.visuals().dark_mode;
     let scene: Arc<Scene3d> = match ui.data(|d| d.get_temp::<(u64, Arc<Scene3d>)>(id.with("scene")))
     {
         Some((k, s)) if k == key => s,
         _ => {
-            let s = Arc::new(scene_seen_through(drawn, key, &overlay.see_through));
+            let mut s = scene_seen_through(drawn, key, &overlay.see_through);
+            if let Some((_, _, lines)) = &grid {
+                s.wires.extend(lines.iter().map(|(a, b, kind)| SceneWire { line: SceneLine { a: *a, b: *b, color: grid_colour(*kind, dark), stripe: None, least: 1.0, diameter: 0.0, tube: false }, inside: None }));
+            }
+            let s = Arc::new(s);
             ui.data_mut(|d| d.insert_temp(id.with("scene"), (key, s.clone())));
             s
         }
@@ -848,6 +935,11 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     for (a, b) in overlay.dashed.iter().flat_map(|b| box_edges(*b)) {
         if let (Some((p, _)), Some((q, _))) = (cam.project(c, a), cam.project(c, b)) {
             painter.extend(egui::Shape::dashed_line(&[p, q], egui::Stroke::new(1.2, ink), 5.0, 4.0));
+        }
+    }
+    for (a, b) in overlay.outlined.iter().flat_map(|b| box_edges(*b)) {
+        if let (Some((p, _)), Some((q, _))) = (cam.project(c, a), cam.project(c, b)) {
+            painter.line_segment([p, q], egui::Stroke::new(1.5, CHOSEN_RING));
         }
     }
     for (i, (q, name)) in overlay.points.iter().enumerate() {
@@ -919,7 +1011,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         });
         ui.ctx().request_repaint();
     }
-    MeshView { drawn: true, clicked, snapped, moved, point, point_dragged, body_dragged, mm_per_pixel, secondary, response: Some(resp), looking: Some(cam.fwd) }
+    MeshView { drawn: true, clicked, snapped, moved, point, point_dragged, body_dragged, mm_per_pixel, secondary, response: Some(resp), looking: Some(cam.fwd), screen: Some((cam.right, cam.up)) }
 }
 
 /// How far the camera is from the middle of a model within `bounds` (mm).

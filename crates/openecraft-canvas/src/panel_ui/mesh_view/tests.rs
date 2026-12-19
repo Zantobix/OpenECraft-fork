@@ -323,3 +323,18 @@ fn a_round_cut_shows_no_lines_inside_its_flat_faces() {
     let inside: Vec<_> = feature_edges(&mesh).into_iter().filter(|(a, b)| on_face(*a) && on_face(*b) && !(on_border(*a) && on_border(*b))).collect();
     assert!(inside.is_empty(), "{} lines inside the face: {:?}", inside.len(), &inside[..inside.len().min(5)]);
 }
+
+#[test]
+fn the_grid_of_a_3d_view_lies_on_the_plane_facing_the_screen_through_its_point() {
+    // B14.2, review R53.10.
+    let bounds = ([0.0, 0.0, 0.0], [20.0, 10.0, 30.0]);
+    let lines = grid_lines(bounds, [0.0, 5.0, 0.0], 1, 1.0);
+    assert!(!lines.is_empty());
+    assert!(lines.iter().all(|(a, b, _)| a[1] == 5.0 && b[1] == 5.0), "on the plane across y through the point");
+    assert!(lines.iter().any(|(_, _, k)| *k == openecraft_parts::step::Line::Axis));
+    assert!(lines.iter().any(|(_, _, k)| *k == openecraft_parts::step::Line::Major));
+    // Never more than some hundred lines, however fine the step.
+    assert!(grid_lines(bounds, [0.0; 3], 2, 0.001).len() < 900);
+    assert_eq!(facing_axis([0.1, -0.9, 0.3]), 1);
+    assert_ne!(grid_colour(openecraft_parts::step::Line::Minor, true), grid_colour(openecraft_parts::step::Line::Major, true));
+}

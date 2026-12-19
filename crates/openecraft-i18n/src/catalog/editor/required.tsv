@@ -764,7 +764,7 @@ Choose image…	Bild wählen…	Choisir une image…	Elegir imagen…
 Choose layer ⏷	Ebene wählen ⏷	Choisir le calque ⏷	Elegir capa ⏷
 Choose pages	Seiten wählen	Choisir les pages	Elegir páginas
 Choose the building.	Das Gebäude wählen.	Choisir le bâtiment.	Elija el edificio.
-Chooses every element of the drawing	Wählt alle Elemente der Zeichnung	Sélectionne tous les éléments du dessin	Elige todos los elementos del dibujo
+Chooses every element of the drawing or every body of the model	Wählt alle Elemente der Zeichnung oder alle Körper des Modells	Sélectionne tous les éléments du dessin ou tous les corps du modèle	Elige todos los elementos del dibujo o todos los cuerpos del modelo
 Chooses the pages whose structure starts with this	Wählt die Seiten, deren Struktur damit beginnt	Choisit les pages dont la structure commence par ceci	Elige las páginas cuya estructura empieza por esto
 Chosen when a device chose no value	Gewählt, wenn ein Gerät keinen Wert gewählt hat	Choisie lorsqu'un appareil n'a choisi aucune valeur	Elegido cuando un dispositivo no eligió ningún valor
 Circle	Kreis	Cercle	Círculo
@@ -3859,6 +3859,7 @@ Show context	Kontext zeigen	Afficher le contexte	Mostrar el contexto
 Show device tag and cross references	Betriebsmittelkennzeichen und Querverweise anzeigen	Afficher le repère d'appareil et les renvois	Mostrar designación de dispositivo y referencias cruzadas
 Show frame artwork	Rahmenzeichnung anzeigen	Afficher le dessin du cadre	Mostrar el dibujo del marco
 Show generated frame	Erzeugten Rahmen anzeigen	Afficher le cadre généré	Mostrar el marco generado
+Show grid	Raster zeigen	Afficher la grille	Mostrar cuadrícula
 Show in 3D view	In der 3D-Ansicht anzeigen	Afficher dans la vue 3D	Mostrar en la vista 3D
 Show in panel layout	Im Schaltschrankaufbau anzeigen	Afficher dans l'implantation d'armoire	Mostrar en el diseño del armario
 Show in panel layout ({})	Im Schaltschrank-Layout anzeigen ({})	Afficher dans l'implantation de l'armoire ({})	Mostrar en la distribución del armario ({})
@@ -4231,7 +4232,6 @@ Text offset	Textversatz	Décalage du texte	Desplazamiento del texto
 Text with places: {variant} the key of the variant, {variant:1=03,2=10} a text per variant, {usb?=U} a text when option usb is chosen, {usb?=U|N} and another one when not	Text mit Platzhaltern: {variant} der Schlüssel der Variante, {variant:1=03,2=10} ein Text je Variante, {usb?=U} ein Text, wenn die Option usb gewählt ist, {usb?=U|N} und ein anderer, wenn nicht	Texte avec emplacements : {variant} la clé de la variante, {variant:1=03,2=10} un texte par variante, {usb?=U} un texte quand l'option usb est choisie, {usb?=U|N} et un autre sinon	Texto con marcadores: {variant} la clave de la variante, {variant:1=03,2=10} un texto por variante, {usb?=U} un texto cuando se elige la opción usb, {usb?=U|N} y otro cuando no
 Texts offered at the symbol, one per line	Am Symbol angebotene Texte, einer je Zeile	Textes proposés au symbole, un par ligne	Textos ofrecidos en el símbolo, uno por línea
 The 3D model and its bodies	Das 3D-Modell und seine Körper	Le modèle 3D et ses corps	El modelo 3D y sus cuerpos
-The 3D view chooses one body at a time yet	Die 3D-Ansicht wählt bisher einen Körper auf einmal	La vue 3D ne sélectionne encore qu'un corps à la fois	La vista 3D elige por ahora un cuerpo a la vez
 The 3D view in perspective	Die 3D-Ansicht in Perspektive	La vue 3D en perspective	La vista 3D en perspectiva
 The 3D view without perspective: from the front or the side of the cube clicked, all edges parallel	Die 3D-Ansicht ohne Perspektive: von vorn oder von der angeklickten Seite des Würfels, alle Kanten parallel	La vue 3D sans perspective : de face ou du côté du cube cliqué, toutes les arêtes parallèles	La vista 3D sin perspectiva: de frente o desde el lado del cubo pulsado, todas las aristas paralelas
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	Das EPLAN Data Portal bietet nur das Suchen und Lesen von Artikeln: Öffnen Sie das Datenportal-Fenster, um seine Artikel zu übernehmen.	L'EPLAN Data Portal permet seulement de rechercher et de lire des articles : ouvrez la fenêtre du portail de données pour ajouter ses articles.	El EPLAN Data Portal solo permite buscar y leer artículos: abra la ventana del portal de datos para añadir sus artículos.
@@ -5392,6 +5392,8 @@ yes/no	ja/nein	oui/non	sí/no
 {} attached to {}	{} an {} angereiht	{} juxtaposée à {}	{} alineada con {}
 {} belongs to a project folder. Choose that folder: the browser asks to read its files, keeps a copy of the project in its own file system and opens it there. The folder on your computer stays as it is.	{} gehört zu einem Projektordner. Wählen Sie diesen Ordner: Der Browser fragt, ob er seine Dateien lesen darf, behält eine Kopie des Projekts in seinem eigenen Dateisystem und öffnet sie dort. Der Ordner auf Ihrem Computer bleibt, wie er ist.	{} appartient à un dossier de projet. Choisissez ce dossier : le navigateur demande à lire ses fichiers, conserve une copie du projet dans son propre système de fichiers et l'y ouvre. Le dossier de votre ordinateur reste tel quel.	{} pertenece a una carpeta de proyecto. Elija esa carpeta: el navegador pide leer sus archivos, guarda una copia del proyecto en su propio sistema de archivos y la abre allí. La carpeta de su equipo queda como está.
 {} belongs to a split project, a folder of files. Choose that folder to open the project; the browser asks to read its files.	{} gehört zu einem geteilten Projekt, einem Ordner mit Dateien. Wählen Sie diesen Ordner, um das Projekt zu öffnen; der Browser fragt, ob er seine Dateien lesen darf.	{} appartient à un projet fractionné, un dossier de fichiers. Choisissez ce dossier pour ouvrir le projet ; le navigateur demande l'autorisation de lire ses fichiers.	{} pertenece a un proyecto dividido, una carpeta de archivos. Elija esa carpeta para abrir el proyecto; el navegador pide permiso para leer sus archivos.
+{} bodies hidden (Visible: No)	{} Körper ausgeblendet (Sichtbar: Nein)	{} corps masqués (Visible : Non)	{} cuerpos ocultos (Visible: No)
+{} bodies hidden with {}	{} Körper mit {} ausgeblendet	{} corps masqués avec {}	{} cuerpos ocultos con {}
 {} bundles, {} branch points	{} Bündel, {} Abzweigpunkte	{} faisceaux, {} points de dérivation	{} haces, {} puntos de derivación
 {} bundles, {} branch points, {} cable ties	{} Bündel, {} Abzweigpunkte, {} Kabelbinder	{} faisceaux, {} points de dérivation, {} colliers de serrage	{} haces, {} puntos de derivación, {} bridas
 {} bus cables created	{} Buskabel angelegt	{} câbles de bus créés	{} cables de bus creados

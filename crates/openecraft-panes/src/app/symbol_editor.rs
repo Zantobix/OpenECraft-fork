@@ -338,8 +338,12 @@ pub struct SymbolEditor {
     /// The connection chosen in the 3D view (review R41.2): its place in the list of the
     /// family's connections; its point is moved by its arrows.
     pub connection: Option<usize>,
-    /// The place of the body chosen when its arrow began to be dragged (R34.13).
+    /// The place of the connection point chosen when its arrow began to be dragged (R34.13).
     pub body_drag: Option<[f32; 3]>,
+    /// Further bodies chosen in the 3D view (besides `body`; B13.8, as `more` in 2D).
+    pub more_bodies: Vec<usize>,
+    /// The places of the bodies chosen when a drag of them began (B13.8: they move together).
+    pub drag_starts: Vec<(usize, [f32; 3])>,
     /// Closing was asked with unsaved changes: save, discard or stay.
     pub closing: bool,
     /// Where a move of the selection started: the pointer and the corner of the elements,
@@ -372,7 +376,7 @@ pub fn zoomed(zoom: f32, factor: f32) -> f32 {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: true, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, reveal: None, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, expert: Default::default(), help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, hidden_2d: Vec::new(), count_under: Vec::new(), peer_from: None, count_pick: None, connection: None, body_drag: None, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_from: None }
+        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: true, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, reveal: None, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, expert: Default::default(), help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, hidden_2d: Vec::new(), count_under: Vec::new(), peer_from: None, count_pick: None, connection: None, body_drag: None, more_bodies: Vec::new(), drag_starts: Vec::new(), zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_from: None }
     }
 }
 
@@ -401,7 +405,7 @@ impl SymbolEditor {
 
     /// True while a drag is running (the symbol is registered when it ends).
     pub fn busy(&self) -> bool {
-        self.drag.is_some() || self.grip.is_some() || self.turning.is_some() || self.group_turn.is_some() || self.scaling.is_some() || self.body_drag.is_some()
+        self.drag.is_some() || self.grip.is_some() || self.turning.is_some() || self.group_turn.is_some() || self.scaling.is_some() || self.body_drag.is_some() || !self.drag_starts.is_empty()
     }
 
     pub fn stop_drag(&mut self) {
@@ -433,16 +437,28 @@ impl SymbolEditor {
         self.hit.into_iter().chain(self.more.iter().copied().filter(|h| Some(*h) != self.hit)).collect()
     }
 
+    /// The bodies chosen in the 3D view, the one whose properties are shown first (B13.8).
+    pub fn chosen_bodies(&self) -> Vec<usize> {
+        self.body.into_iter().chain(self.more_bodies.iter().copied().filter(|i| Some(*i) != self.body)).collect()
+    }
+
+    /// Chooses the bodies `list` in the 3D view, the first shown in the properties.
+    pub fn set_bodies(&mut self, list: Vec<usize>) {
+        let mut it = list.into_iter();
+        self.body = it.next();
+        self.more_bodies = it.collect();
+    }
+
     pub fn set_selection(&mut self, sel: Vec<Hit>) {
         let mut it = sel.into_iter();
         self.hit = it.next();
         self.more = it.collect();
     }
 
-    /// The step graphics snap to and the grid shows: the chosen one, or the finest of
-    /// 0.1 … 2.5 mm that is at least 10 pixels on the screen.
+    /// The step graphics snap to and the grid shows: the chosen one, or the one of the zoom
+    /// (B14.1, the same source as in 3D).
     pub fn step(&self) -> f32 {
-        self.snap.unwrap_or_else(|| SNAPS.iter().copied().find(|s| s * self.zoom >= 10.0).unwrap_or(2.5))
+        openecraft_parts::step::chosen(self.snap, Some(self.zoom))
     }
 
     /// `q` snapped to the step and, when wanted, lined up with the points of the other
@@ -459,22 +475,28 @@ impl SymbolEditor {
     }
 }
 
-/// The menu of the grid: the step graphics snap to and the alignment lines.
-pub fn grid_menu(ui: &mut egui::Ui, se: &mut SymbolEditor) {
-    let now = se.step();
+/// The menu of the grid, the same in 2D and 3D (B14): the step of dragging, the arrow keys
+/// and the grid, and whether the grid is drawn; `now` is the step the drawing area takes
+/// now. What only a drawing has (the alignment lines, the grid of the connection points)
+/// is offered there only (`drawing`).
+pub fn grid_menu(ui: &mut egui::Ui, se: &mut SymbolEditor, now: f32, drawing: bool) {
     ui.menu_button(tr_fmt!("Grid {} mm", now), |ui| {
+        ui.checkbox(&mut se.canvas.grid, tr("Show grid"));
+        ui.separator();
         ui.radio_value(&mut se.snap, None, tr("Automatic (by the zoom)"));
         for step in SNAPS {
             ui.radio_value(&mut se.snap, Some(step), format!("{step} mm"));
         }
-        ui.separator();
-        ui.checkbox(&mut se.guides, tr("Alignment lines")).on_hover_text(tr("Points line up with the ends, corners and centres of the other elements"));
-        ui.weak(tr("Connection points stay on the 4 mm grid"));
+        if drawing {
+            ui.separator();
+            ui.checkbox(&mut se.guides, tr("Alignment lines")).on_hover_text(tr("Points line up with the ends, corners and centres of the other elements"));
+            ui.weak(tr("Connection points stay on the 4 mm grid"));
+        }
     });
 }
 
 /// The steps graphics can snap to (mm).
-pub const SNAPS: [f32; 6] = [0.1, 0.25, 0.5, 1.0, 2.0, 2.5];
+pub const SNAPS: [f32; 7] = openecraft_parts::step::STEPS;
 
 pub fn symbol_properties(ui: &mut egui::Ui, prj: &Project, u: &mut UserSymbol) {
     ui.label(RichText::new(tr("Symbol")).strong());
@@ -1261,15 +1283,10 @@ pub fn tool_keys(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol) {
     let sel = se.selection();
     if !sel.is_empty() && !ctrl {
         let pins = sel.iter().any(|h| matches!(h, Hit::Pin(_)));
-        let step = if pins { GRID } else { se.step() } * if shift && !pins { 10.0 } else { 1.0 };
-        let d = ui.input(|i| {
-            let mut d = p(0.0, 0.0);
-            if i.key_pressed(Key::ArrowLeft) { d.x -= step; }
-            if i.key_pressed(Key::ArrowRight) { d.x += step; }
-            if i.key_pressed(Key::ArrowUp) { d.y -= step; }
-            if i.key_pressed(Key::ArrowDown) { d.y += step; }
-            d
-        });
+        // The exception of B14.3: connection points keep the grid of the schematic page.
+        let step = if pins { GRID } else { openecraft_parts::step::arrow(se.step(), shift) };
+        let (right, up) = ui.input(arrows);
+        let d = p(right * step, -up * step);
         if d.x != 0.0 || d.y != 0.0 {
             symlib::selection::shift(u, &sel, d);
         }
@@ -1277,6 +1294,13 @@ pub fn tool_keys(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol) {
     if ui.input(|i| command_key(i, Key::A, true)) {
         se.set_selection(Vec::new());
     }
+}
+
+/// The arrow keys pressed, the same in 2D and 3D (B13.1): steps to the right and up on the
+/// screen.
+pub fn arrows(i: &egui::InputState) -> (f32, f32) {
+    let k = |key: Key| if i.key_pressed(key) { 1.0 } else { 0.0 };
+    (k(Key::ArrowRight) - k(Key::ArrowLeft), k(Key::ArrowUp) - k(Key::ArrowDown))
 }
 
 /// The name of what is chosen, the head of the menu of the drawing area (Mock e29).
@@ -1343,7 +1367,8 @@ pub fn context_menu(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol
     }
     ui.separator();
     if !any {
-        grid_menu(ui, se);
+        let now = se.step();
+        grid_menu(ui, se, now, true);
         ui.checkbox(&mut se.canvas.context, tr("Show context"));
         if matches!(se.doc, family::Doc::Family(_)) {
             ui.checkbox(&mut se.canvas.mounting, tr("Show mounting"));
@@ -1583,15 +1608,16 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     // Grid: the step graphics snap to and the 4 mm connection grid.
     let painter = painter.with_clip_rect(rect);
     let (lo, hi) = ((rect.min - origin) / se.zoom, (rect.max - origin) / se.zoom);
-    let step = se.step();
+    // Without the grid (B14.2) only the axes through the zero point stay.
+    let (step, shown) = (se.step(), se.canvas.grid);
     let lines = |from: f32, to: f32| ((from / step).floor() as i64..=(to / step).ceil() as i64).map(move |i| i as f32 * step);
     let major = |v: f32| (v / GRID).round() * GRID - v;
-    for x in lines(lo.x, hi.x) {
+    for x in lines(lo.x, hi.x).filter(|x| shown || x.abs() < 1e-4) {
         let sx = origin.x + x * se.zoom;
         let c = if x.abs() < 1e-4 { pal.frame } else if major(x).abs() < 1e-4 { pal.grid } else { pal.grid.gamma_multiply(0.35) };
         painter.line_segment([pos2(sx, rect.top()), pos2(sx, rect.bottom())], Stroke::new(if x.abs() < 1e-4 { 1.0 } else { 0.5 }, c));
     }
-    for y in lines(lo.y, hi.y) {
+    for y in lines(lo.y, hi.y).filter(|y| shown || y.abs() < 1e-4) {
         let sy = origin.y + y * se.zoom;
         let c = if y.abs() < 1e-4 { pal.frame } else if major(y).abs() < 1e-4 { pal.grid } else { pal.grid.gamma_multiply(0.35) };
         painter.line_segment([pos2(rect.left(), sy), pos2(rect.right(), sy)], Stroke::new(if y.abs() < 1e-4 { 1.0 } else { 0.5 }, c));
