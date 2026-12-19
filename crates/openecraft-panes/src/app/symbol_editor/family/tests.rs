@@ -704,8 +704,9 @@ fn texts_offer_the_variables_of_the_family() {
     assert_eq!(vars[0].0, "{count}");
     assert!(vars.len() > 2, "{vars:?}");
     assert!(vars.iter().all(|(p, _)| p.starts_with('{') && p.ends_with('}')));
+    // A symbol without parameters: the number and the copy, from the one list (review R55.4).
     let one = crate::app::symbol_editor::text_variables(&prj, &Doc::Symbol("x".into()));
-    assert_eq!(one.len(), 1);
+    assert_eq!(one.iter().map(|(p, _)| p.as_str()).collect::<Vec<_>>(), ["{count}", "{n}"]);
 }
 
 #[test]

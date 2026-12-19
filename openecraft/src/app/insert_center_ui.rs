@@ -624,7 +624,7 @@ impl App {
     /// Starts placing a device of a family in the schematic: the part of the variant and
     /// options chosen (the device placed belongs to the family by it); the Insert center
     /// shows its model and the choice above its lists.
-    fn arm_family(&mut self, ctx: &egui::Context, choice: openecraft_core::model::families::FamilyChoice) {
+    pub(super) fn arm_family(&mut self, ctx: &egui::Context, choice: openecraft_core::model::families::FamilyChoice) {
         let r = match openecraft_core::families::resolve_choice(&self.session.prj, &choice) {
             Ok(r) => r,
             Err(e) => return self.insert_center.problem = Some(e),

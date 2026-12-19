@@ -143,3 +143,30 @@ fn closing_the_window_asks_about_unsaved_changes_of_the_library_first() {
     assert!(!app.symed.open && app.symed.quit_after.is_none());
     assert!(app.shutdown.is_some(), "the window closes");
 }
+
+#[test]
+fn a_symbol_opened_from_the_project_goes_back_into_it_when_saved_and_one_is_placed_after_closing() {
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    let u = UserSymbol { key: "user:lamp".into(), name: "Lamp".into(), pins: vec![openecraft_core::symlib::UserPin { pos: P { x: 0.0, y: 0.0 }, label: "1".into(), internal: false }], ..Default::default() };
+    super::super::edit_step(&mut app.session, "define_user_symbol", |prj| {
+        prj.symbols.push(u.clone());
+        Ok(())
+    })
+    .unwrap();
+    // Edit symbol on a placed one: from the project, changed in the library, saved.
+    app.edit_placed_symbol("user:lamp");
+    assert!(app.symed.open && app.symed.from_project.contains("user:lamp"));
+    app.library.prj.symbols.iter_mut().find(|x| x.key == "user:lamp").unwrap().name = "Ceiling lamp".into();
+    app.library.save(&app.session.prj);
+    app.write_back_symbols(&ctx);
+    assert_eq!(app.session.prj.symbols.iter().find(|x| x.key == "user:lamp").map(|x| x.name.as_str()), Some("Ceiling lamp"));
+    // Nothing changed since: nothing written again.
+    assert!(changed_project_symbols(&app.library.prj, &app.session.prj, &app.symed.from_project).is_empty());
+    // Place in schematic: into the project, and the tool waits in the page once the editor is closed.
+    app.symed.place_after = Some(Doc::Symbol("user:lamp".into()));
+    app.symed.open = false;
+    app.place_after_editor(&ctx);
+    assert!(app.symed.place_after.is_none());
+    assert!(matches!(app.editor.tool, super::super::Tool::Place(k) if k == "user:lamp"));
+}

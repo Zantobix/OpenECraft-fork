@@ -197,6 +197,11 @@ impl UserSymbol {
     /// ([`crate::symbols::layers::name_elements`]).
     pub fn name_elements(&mut self) {
         crate::symbols::layers::name_elements(&mut self.ids, self.prims.len(), &mut self.layers);
+        // The steps written with names (`piece`) follow the drawing (review R55.14).
+        if self.layers.iter().any(|l| !openecraft_parts::repeat::no_steps(&l.steps)) {
+            let piece = crate::symbols::layers::piece_size(&self.prims, &self.layers, self.pins.iter().map(|x| x.pos));
+            crate::symbols::layers::follow_steps(&mut self.layers, piece);
+        }
     }
 }
 

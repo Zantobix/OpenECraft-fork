@@ -2053,6 +2053,23 @@ impl App {
 }
 
 impl App {
+    /// The symbol editor in a window of its own (Open in new window); closing the window
+    /// brings it back into the main window, which shows the project locked meanwhile.
+    fn symbol_editor_window(&mut self, ctx: &egui::Context) {
+        let builder = egui::ViewportBuilder::default().with_title(format!("{} – OpenECraft", tr("Symbol editor"))).with_inner_size([1400.0, 900.0]).with_min_inner_size([640.0, 480.0]);
+        let mut back = false;
+        ctx.show_viewport_immediate(egui::ViewportId::from_hash_of("symbol_editor_window"), builder, |ui, _| {
+            let vctx = ui.ctx().clone();
+            back = vctx.input(|i| i.viewport().close_requested());
+            self.drawing_window = Some(crate::pane_windows::MAIN_WINDOW);
+            self.symbol_editor_screen(ui, &vctx);
+            self.drawing_window = None;
+        });
+        if back {
+            self.symed.windowed = false;
+        }
+    }
+
     /// The symbol editor in place of the project, with a bar of its own.
     fn symbol_editor_screen(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         egui::Panel::top("symed_title").show(ui, |ui| {
@@ -2060,6 +2077,15 @@ impl App {
                 ui.heading(tr("Symbol editor"));
                 ui.weak(tr("Symbols and device families of your library; the project waits until the editor is closed."));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    // Open in new window, as every pane can (not where windows are drawn
+                    // inside the page, as in the browser); back into the main window.
+                    if self.symed.windowed {
+                        if ui.button(tr("Back into the main window")).on_hover_text(tr("The symbol editor takes the main window again")).clicked() {
+                            self.symed.windowed = false;
+                        }
+                    } else if !ctx.embed_viewports() && ui.button(tr("Open in new window")).on_hover_text(tr("The symbol editor in a window of its own; the main window shows the project, locked until the editor is closed")).clicked() {
+                        self.symed.windowed = true;
+                    }
                     if ui.button(tr("Close the symbol editor")).clicked() {
                         // Unsaved changes: asked first whether they are kept.
                         if self.library.unsaved() {
@@ -2203,13 +2229,16 @@ impl eframe::App for App {
         self.layout_frame();
         // Show in panel layout and Show in 3D view in the ribbon follow the selection.
         self.page_pick();
-        if self.symed.open {
+        if self.symed.open && !self.symed.windowed {
             self.drawing_window = Some(crate::pane_windows::MAIN_WINDOW);
             self.symbol_editor_screen(ui, &ctx);
         } else {
         self.main_panels(ui, &idx);
         if !self.closed {
             self.pane_windows(&ctx, &idx);
+        }
+        if self.symed.open {
+            self.symbol_editor_window(&ctx);
         }
         }
         self.resize_edges(&ctx);

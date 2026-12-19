@@ -84,6 +84,11 @@ pub struct SymbolLayer {
     /// for each piece more than one (a closing frame behind the last outlet).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub after: Option<P>,
+    /// The parts of the step (of `repeat`, `grow` or `after`) written as a name instead of a
+    /// number (review R55.14, as the step of a body: `piece`, the width of one piece of the
+    /// drawing); `follow_steps` works the number out of it.
+    #[serde(default, skip_serializing_if = "openecraft_parts::repeat::no_steps")]
+    pub steps: [String; 3],
     /// The condition the layer is drawn under (concept v2 3.2: the same terms as the
     /// condition of a body, `ip55`, `!surface`, `ip44|ip55`, `count>=2`, a constant); empty:
     /// the one its key and role give ([`condition`]). A layer with a condition of its own
@@ -346,6 +351,32 @@ impl Element {
 /// The number of a name `e<n>`.
 fn id_number(id: &str) -> Option<u64> {
     id.strip_prefix('e')?.parse().ok()
+}
+
+/// The size of one piece of a drawing (x, y): what is drawn for a device of one piece – the
+/// common graphics `base`, the layers drawn always and the connection points `pins` – as
+/// `openecraft_parts::bodies::piece_size` is for the 3D model.
+pub fn piece_size(base: &[Prim], layers: &[SymbolLayer], pins: impl Iterator<Item = P>) -> P {
+    let mut all: Vec<Prim> = base.to_vec();
+    for l in layers.iter().filter(|l| base_like(l)) {
+        all.extend(per_count(l, 1).prims);
+    }
+    let b = crate::symbols::bounds_of(&all, pins);
+    if b.is_valid() { P { x: b.max.x - b.min.x, y: b.max.y - b.min.y } } else { P::default() }
+}
+
+/// Works the step of every layer whose step has names (`steps`, review R55.14) out with the
+/// size of one piece of the drawing (`piece`), the one computation of a step of `repeat`
+/// (`named_step`) that the bodies use too.
+pub fn follow_steps(layers: &mut [SymbolLayer], piece: P) {
+    for l in layers.iter_mut().filter(|l| !openecraft_parts::repeat::no_steps(&l.steps)) {
+        let (r, by) = repeat_of(l);
+        if r == Repeat::Once {
+            continue;
+        }
+        let s = openecraft_parts::repeat::named_step([by.x, by.y, 0.0], &l.steps, &Default::default(), [piece.x, piece.y, 0.0], None);
+        set_repeat(l, r, P { x: s[0], y: s[1] });
+    }
 }
 
 /// Gives every element of the common graphics and of the layers of `u` a name of its own
@@ -708,6 +739,21 @@ pub fn per_count(l: &SymbolLayer, n: u32) -> SymbolLayer {
         }
     }
     out
+}
+
+/// The further pieces (from the second on) of the layers shown for `variant` and `options` that
+/// are repeated per piece: what the number adds by computing, shown paler than what is edited
+/// on a drawing area (review R55.9, in 2D as the further pieces of a body in 3D).
+pub fn further_pieces(layers: &[SymbolLayer], variant: &str, options: &[String]) -> Vec<Prim> {
+    let Some(n) = count(variant).filter(|n| *n > 1) else { return Vec::new() };
+    visible(layers, variant, options)
+        .into_iter()
+        .filter(|j| layers[*j].repeat.is_some())
+        .flat_map(|j| {
+            let one = per_count(&layers[j], 1).prims.len();
+            per_count(&layers[j], n).prims.into_iter().skip(one)
+        })
+        .collect()
 }
 
 /// Rules on the elements of a drawing (review R48, level Expert): visible, moved, its text,

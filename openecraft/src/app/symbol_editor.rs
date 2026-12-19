@@ -436,7 +436,17 @@ impl App {
                     ui.menu_button(tr("Project"), |ui| {
                         let doc = se.doc.clone();
                         if ui.add_enabled(doc != Doc::None, egui::Button::new(tr("Use in the project"))).on_hover_text(tr("Puts this family (with its base families and drawings) or this symbol into the open project; a version the project has is replaced")).clicked() {
-                            action = Some(Action::Adopt(doc));
+                            action = Some(Action::Adopt(doc.clone()));
+                            ui.close();
+                        }
+                        // The old editor's Place in schematic (only without problems, as there).
+                        let placeable = match &doc {
+                            Doc::Symbol(k) => prj.symbols.iter().find(|u| &u.key == k).is_some_and(|u| openecraft_core::symlib::problems(u).is_empty()),
+                            Doc::Family(_) => true,
+                            Doc::None => false,
+                        };
+                        if ui.add_enabled(placeable, egui::Button::new(tr("Place in schematic"))).on_hover_text(tr("Puts it into the open project and places it in the schematic when the editor is closed")).clicked() {
+                            action = Some(Action::Place(doc.clone()));
                             ui.close();
                         }
                         ui.menu_button(tr("Take from the project"), |ui| {
@@ -796,6 +806,11 @@ impl App {
                                 se.count_under.push((under.len(), key, i));
                                 under.push(q);
                             }
+                        }
+                        // Review R55.9: the further pieces of what is repeated per piece, computed
+                        // and so paler than what is edited (grey, as the context), in 2D as in 3D.
+                        if se.canvas.context {
+                            under.extend(lay::further_pieces(&u.layers, &look, &active_now));
                         }
                         // The rest of the base form, drawn as the own elements and chosen with
                         // a click (the common graphics: key empty).
@@ -1529,14 +1544,8 @@ impl App {
                                     }
                                 }
                             }
-                            // The pieces of the 3D model side by side (review R35.11), for all
-                            // bodies repeated per piece at once; each body's step is in its
-                            // properties.
-                            if let Some(mut on) = family::pieces_side_by_side(prj, k) {
-                                if ui.checkbox(&mut on, tr("Pieces side by side")).on_hover_text(tr("Each further piece is drawn one piece wide further right, in the schematic symbol, the plan symbol and the 3D model; what grows with the number grows by as much. Switched off, the steps stay as they are and can be set in the properties")).changed() {
-                                    edits.push(Edit::SideBySide(on));
-                                }
-                            }
+                            // Side by side is a step named `piece` of each element repeated, in 2D as
+                            // in 3D (review R55.14): no switch of its own.
                         });
                         // Review R48 M7: what is drawn from two pieces on (the count mark) on a
                         // layer of its own, also in Advanced.
@@ -2124,8 +2133,10 @@ impl App {
         if let Some(f) = ctx.data_mut(|d| { let id = egui::Id::unique(family::PRESET_SAVED); let f = d.get_temp::<openecraft_core::model::families::DeviceFamily>(id); d.remove::<openecraft_core::model::families::DeviceFamily>(id); f }) {
             edits.push(Edit::Family(Box::new(f)));
         }
+        let mut step = None;
         for e in edits {
             let note = family::toast_of(prj, &se.doc, &e);
+            step = family::step_name(&se.doc, &e).or(step);
             match apply(prj, se, e) {
                 // B17.4: what could not be done is said where it was asked, in the one form.
                 Err(m) => family::message(ctx, openecraft_core::issue::Severity::Error, m, false),
@@ -2135,6 +2146,9 @@ impl App {
                     }
                 }
             }
+        }
+        if let Some(command) = step {
+            self.library.name_step(command);
         }
         // Mock 32, part 3 (review R47.25): the hints on the drawing area; a click chooses.
         let hints = if self.symed.row == Row::Family { Vec::new() } else { family::canvas_hints(&self.library.prj, &self.symed.doc, self.symed.view) };
@@ -2206,22 +2220,25 @@ impl App {
                 let json = serde_json::to_string_pretty(&lib).unwrap_or_default();
                 self.export(ctx, "symbols.json".into(), (tr("OpenECraft symbol library"), "json"), json);
             }
-            Some(Action::Adopt(doc)) => {
-                // Through the command use_device_families: one undo step of the project.
-                let done = match doc {
-                    Doc::Family(k) => self.use_library_family(&k),
-                    Doc::Symbol(k) => match self.library.prj.symbols.iter().find(|u| u.key == k).cloned() {
-                        Some(u) => self.use_in_project(Vec::new(), vec![u]),
-                        None => Ok(()),
-                    },
-                    Doc::None => Ok(()),
-                };
-                match done {
-                    Ok(()) => family::toast(ctx, tr("Taken into the project").to_string(), false),
-                    Err(e) => family::message(ctx, openecraft_core::issue::Severity::Error, e, false),
+            Some(Action::Adopt(doc)) => match self.adopt_doc(&doc) {
+                Ok(()) => family::toast(ctx, tr("Taken into the project").to_string(), false),
+                Err(e) => family::message(ctx, openecraft_core::issue::Severity::Error, e, false),
+            },
+            Some(Action::Place(doc)) => match self.adopt_doc(&doc) {
+                Ok(()) => {
+                    self.symed.place_after = Some(doc);
+                    // Unsaved changes: asked first, placed once the editor is closed.
+                    if self.library.unsaved() {
+                        self.symed.closing = true;
+                    } else {
+                        self.symed.open = false;
+                        self.place_after_editor(ctx);
+                    }
                 }
-            }
+                Err(e) => family::message(ctx, openecraft_core::issue::Severity::Error, e, false),
+            },
             Some(Action::FromProject(doc)) => {
+                self.library.name_step("take_from_project");
                 match &doc {
                     Doc::Family(k) => {
                         families::library::adopt(&mut self.library.prj, &self.session.prj, k);
@@ -2236,6 +2253,7 @@ impl App {
             }
             Some(Action::Save) => {
                 self.library.save(&self.session.prj);
+                self.write_back_symbols(ctx);
                 family::toast(ctx, tr("Library saved").to_string(), false);
             }
             Some(Action::Undo) => {
@@ -2628,6 +2646,7 @@ impl App {
         if !self.library.unsaved() {
             self.symed.closing = false;
             self.symed.open = false;
+            self.place_after_editor(ctx);
             if let Some(restart) = self.symed.quit_after.take() {
                 self.request_replace(ctx, super::Replace::Close { restart });
             }
@@ -2650,11 +2669,15 @@ impl App {
             });
         });
         match choice {
-            Some(0) => self.library.save(&self.session.prj),
+            Some(0) => {
+                self.library.save(&self.session.prj);
+                self.write_back_symbols(ctx);
+            }
             Some(1) => {
                 self.library.discard();
                 self.symed.closing = false;
                 self.symed.open = false;
+                self.place_after_editor(ctx);
                 if let Some(restart) = self.symed.quit_after.take() {
                     self.request_replace(ctx, super::Replace::Close { restart });
                 }
@@ -2662,6 +2685,7 @@ impl App {
             Some(2) => {
                 self.symed.closing = false;
                 self.symed.quit_after = None;
+                self.symed.place_after = None;
             }
             _ => {}
         }
@@ -2669,13 +2693,63 @@ impl App {
 }
 
 impl App {
+    /// The family or symbol `doc` of the library into the open project through the command
+    /// `use_device_families`: one undo step of the project.
+    fn adopt_doc(&mut self, doc: &Doc) -> Result<(), String> {
+        match doc {
+            Doc::Family(k) => self.use_library_family(k),
+            Doc::Symbol(k) => match self.library.prj.symbols.iter().find(|u| &u.key == k).cloned() {
+                Some(u) => self.use_in_project(Vec::new(), vec![u]),
+                None => Ok(()),
+            },
+            Doc::None => Ok(()),
+        }
+    }
+
+    /// After the editor closed: what Place in schematic asked for is placed (a symbol as
+    /// the old editor did, a family as the Insert center does).
+    fn place_after_editor(&mut self, ctx: &egui::Context) {
+        if self.symed.open || self.closed {
+            return;
+        }
+        match self.symed.place_after.take() {
+            Some(Doc::Symbol(k)) => {
+                if let Some((key, name)) = self.session.prj.symbol(&k).map(|def| (def.key, def.name)) {
+                    self.set_workspace(super::Workspace::Schematic);
+                    self.editor.set_tool(super::Tool::Place(key));
+                    self.notify(ctx, tr_fmt!("Click into the page to place {}", tr(name)));
+                }
+            }
+            Some(Doc::Family(k)) => {
+                self.set_workspace(super::Workspace::Schematic);
+                self.arm_family(ctx, openecraft_core::model::families::FamilyChoice { family: k, ..Default::default() });
+            }
+            Some(Doc::None) | None => {}
+        }
+    }
+
     /// The symbol `key` of the project into the library of the editor (replacing one of the same
     /// key there); `false` when the project has none.
     fn symbol_from_project(&mut self, key: &str) -> bool {
         let Some(u) = self.session.prj.symbols.iter().find(|u| u.key == key).cloned() else { return false };
         self.library.prj.symbols.retain(|x| x.key != key);
         self.library.prj.symbols.push(u);
+        self.symed.from_project.insert(key.to_string());
         true
+    }
+
+    /// The symbols opened from the project that the library now has otherwise go back into
+    /// the project, as one undo step of it (`use_device_families`).
+    fn write_back_symbols(&mut self, ctx: &egui::Context) {
+        let changed = changed_project_symbols(&self.library.prj, &self.session.prj, &self.symed.from_project);
+        if changed.is_empty() {
+            return;
+        }
+        let n = changed.len();
+        match self.use_in_project(Vec::new(), changed) {
+            Ok(()) => family::toast(ctx, tr_fmt!("{} symbols of the project changed with it", n), false),
+            Err(e) => family::message(ctx, openecraft_core::issue::Severity::Error, e, false),
+        }
     }
 
     /// Edit symbol on a placed user symbol: the editor opens on that symbol, taken from the project
@@ -2706,11 +2780,17 @@ impl App {
                 self.symed.row = Row::Base;
                 self.symed.fit(&u);
                 self.library.prj.symbols.push(u);
+                self.library.name_step("symbol_from_image");
                 self.library.note_change(false);
             }
             Err(e) => self.notify_error(ctx, e),
         }
     }
+}
+
+/// The symbols of `keys` (opened from `project`) that `lib` holds otherwise than `project`.
+fn changed_project_symbols(lib: &openecraft_core::model::Project, project: &openecraft_core::model::Project, keys: &std::collections::BTreeSet<String>) -> Vec<UserSymbol> {
+    lib.symbols.iter().filter(|u| keys.contains(&u.key) && project.symbols.iter().find(|x| x.key == u.key).is_some_and(|x| x != *u)).cloned().collect()
 }
 
 #[cfg(test)]

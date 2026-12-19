@@ -8,6 +8,7 @@
 //! written as files, the old value stays as it was.
 
 use openecraft_core::families::library::{self, FamilyLibrary};
+use openecraft_core::history::History;
 use openecraft_core::model::Project;
 use openecraft_ui::io::Store;
 
@@ -41,11 +42,23 @@ pub struct Library {
     pub files: std::collections::BTreeMap<String, Option<String>>,
     /// The files as last written (or read): only changed ones are written again.
     pub written_files: std::collections::BTreeMap<String, String>,
-    /// Earlier states of the library for undo, later ones for redo; `last` the state
-    /// they follow.
-    pub undo: Vec<Project>,
-    pub redo: Vec<Project>,
-    pub last: Project,
+    /// Undo and redo of the library through the operation engine of the project
+    /// (`History`: typed steps, each named by its command, N8 and #798).
+    pub history: History,
+    /// The command the next step is named after (`note_change`); without one it is an
+    /// edit of the library.
+    pub step: Option<&'static str>,
+}
+
+/// The name of a step of the library without a command of its own.
+pub const EDIT_STEP: &str = "edit_library";
+/// Most undo steps of the library.
+pub const UNDO_STEPS: usize = 100;
+
+fn history_of(prj: &Project) -> History {
+    let mut h = History::new(prj);
+    h.set_limit(UNDO_STEPS);
+    h
 }
 
 impl Library {
@@ -56,7 +69,8 @@ impl Library {
         Library {
             store,
             saved: prj.clone(),
-            last: prj.clone(),
+            history: history_of(&prj),
+            step: None,
             prj,
             loading: true,
             asking: None,
@@ -66,8 +80,6 @@ impl Library {
             old: None,
             files: Default::default(),
             written_files: Default::default(),
-            undo: Vec::new(),
-            redo: Vec::new(),
         }
     }
 
@@ -118,7 +130,7 @@ impl Library {
             openecraft_core::symlib::round_arcs(&mut self.prj.symbols);
             self.prj.symbols.iter_mut().for_each(|u| u.name_elements());
             self.saved = self.prj.clone();
-            self.last = self.prj.clone();
+            self.history = history_of(&self.prj);
             if migrate {
                 self.write();
             } else {
@@ -128,37 +140,68 @@ impl Library {
         self.files.clear();
     }
 
-    /// Notes a change of the library for undo (not while a drag runs: `busy`).
+    /// Names the next step of the library after `command` (a command of the editor such as
+    /// `new_device_family` or `delete_symbol`).
+    pub fn name_step(&mut self, command: &'static str) {
+        self.step = Some(command);
+    }
+
+    /// Notes a change of the library as one typed undo step (not while a drag runs:
+    /// `busy`), named by the command given with `name_step`.
     pub fn note_change(&mut self, busy: bool) {
-        if busy || FamilyLibrary::of_project(&self.prj) == FamilyLibrary::of_project(&self.last) {
+        if busy {
             return;
         }
-        self.undo.push(std::mem::replace(&mut self.last, self.prj.clone()));
-        if self.undo.len() > 100 {
-            self.undo.remove(0);
+        if FamilyLibrary::of_project(&self.prj) == FamilyLibrary::of_project(self.history.committed()) {
+            self.step = None;
+            return;
         }
-        self.redo.clear();
+        let command = self.step.take().unwrap_or(EDIT_STEP);
+        if !self.history.track_ops(&self.prj, Vec::new(), command) {
+            // A change the engine cannot take as a step (a value not equal to itself): the
+            // library starts over from it, as after a save.
+            self.history = history_of(&self.prj);
+        }
+    }
+
+    /// Runs the command `name` of the plugins on the library (an import of symbols asked for
+    /// by the editor): one undo step named after it, as the same command is in a project.
+    pub fn run_command(&mut self, plugins: &openecraft_api::Plugins, name: &str, args: serde_json::Value) -> Result<serde_json::Value, String> {
+        let command = plugins.command(name).ok_or_else(|| openecraft_i18n::tr_fmt!("Unknown command: {}", name))?;
+        // What was edited before is a step of its own.
+        self.note_change(false);
+        let args = args.as_object().cloned().unwrap_or_default();
+        let (value, _) = plugins.run_txn(command, &mut self.history, &mut self.prj, openecraft_core::engine::Origin::Editor, false, &args)?;
+        Ok(value)
     }
 
     pub fn can_undo(&self) -> bool {
-        !self.undo.is_empty()
+        self.history.can_undo()
     }
 
     pub fn can_redo(&self) -> bool {
-        !self.redo.is_empty()
+        self.history.can_redo()
+    }
+
+    /// The command of the step undo takes back next.
+    pub fn next_undo(&self) -> Option<&str> {
+        self.history.next_undo().map(|t| t.command.as_str())
+    }
+
+    /// The command of the step redo does again next.
+    pub fn next_redo(&self) -> Option<&str> {
+        self.history.next_redo().map(|t| t.command.as_str())
     }
 
     pub fn undo(&mut self) {
-        if let Some(p) = self.undo.pop() {
-            self.redo.push(std::mem::replace(&mut self.prj, p));
-            self.last = self.prj.clone();
+        if self.history.can_undo() {
+            let _ = self.history.undo(&mut self.prj);
         }
     }
 
     pub fn redo(&mut self) {
-        if let Some(p) = self.redo.pop() {
-            self.undo.push(std::mem::replace(&mut self.prj, p));
-            self.last = self.prj.clone();
+        if self.history.can_redo() {
+            let _ = self.history.redo(&mut self.prj);
         }
     }
 
@@ -207,9 +250,8 @@ impl Library {
 
     /// Undo reaches back to the last save only.
     pub fn forget(&mut self) {
-        self.undo.clear();
-        self.redo.clear();
-        self.last = self.prj.clone();
+        self.history = history_of(&self.prj);
+        self.step = None;
     }
 
     pub fn write(&mut self) {

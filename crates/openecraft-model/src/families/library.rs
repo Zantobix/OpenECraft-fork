@@ -235,6 +235,12 @@ pub fn uses(prj: &Project, key: &str) -> bool {
         || prj.layout.enclosures.iter().any(|e| e.items.iter().any(|it| super::of_item(prj, it).family == key))
 }
 
+/// How many devices of the rooms of project `prj` belong to family `key` (the old symbol
+/// editor's "Placed {}× in the project", shown before a family is deleted).
+pub fn placed(prj: &Project, key: &str) -> usize {
+    prj.layout.enclosures.iter().flat_map(|e| e.items.iter()).filter(|it| super::of_item(prj, it).family == key).count()
+}
+
 /// The families of `now` that differ from what `before` holds (or the built-in family of
 /// their key, when `before` has none): changed families and their drawings.
 pub fn changed(before: &Project, now: &Project) -> Vec<String> {

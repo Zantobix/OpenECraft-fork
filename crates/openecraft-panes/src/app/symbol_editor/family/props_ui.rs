@@ -160,6 +160,40 @@ pub fn named_field(ui: &mut egui::Ui, id: egui::Id, p: &Prop, (axes, rank): (&[&
     }
 }
 
+/// The names a value of property `field` of an element of kind `kind` may use instead of a
+/// number, or fill in where it is a text (`text`): the one list of every field, level and kind
+/// of element (reviews R55.4, R55.5; 2D texts, connection points and Expert alike) – the
+/// number of the device, how many times (one less for what follows the pieces), the number of
+/// the copy where copies fill it in, the parameters (in a number the yes / no ones as 1 or 0),
+/// the size of the body and of one piece where the property knows them; each with what it
+/// stands for.
+pub fn names_of(vars: &[super::expert::Var], kind: ElementKind, field: &str, text: bool) -> Vec<(String, String)> {
+    use openecraft_parts::rules as pr;
+    let mut out = vec![("count".to_string(), tr("the number of the device").to_string())];
+    if field == pr::REPEAT {
+        out.push(("count-1".into(), tr("one less than the number").to_string()));
+    }
+    if text {
+        out.push(("n".into(), tr("the number of the copy (1, 2, …)").to_string()));
+    }
+    for v in vars.iter().filter(|v| v.key != openecraft_core::families::COUNT_PARAMETER) {
+        if text {
+            out.push((v.key.clone(), v.shown.clone()));
+        } else if v.kind == super::expert::VarKind::Flag {
+            out.push((openecraft_core::families::rules::written_name(&v.name), tr_fmt!("{}: 1 with Yes, 0 with No", v.shown)));
+        }
+    }
+    if kind == ElementKind::Body && [pr::AT, pr::SIZE, pr::STEP].contains(&field) {
+        out.push(("width".into(), tr("the width of the body").to_string()));
+        out.push(("height".into(), tr("the height of the body").to_string()));
+        out.push(("depth".into(), tr("the depth of the body").to_string()));
+    }
+    if matches!(kind, ElementKind::Body | ElementKind::Connection | ElementKind::Drawn) && field == pr::STEP {
+        out.push((openecraft_parts::bodies::PIECE.into(), tr("the size of one piece of the device").to_string()));
+    }
+    out
+}
+
 /// The description of the families (its tables are made once).
 pub fn schema() -> &'static Schema {
     static SCHEMA: std::sync::OnceLock<Schema> = std::sync::OnceLock::new();
@@ -171,10 +205,19 @@ pub fn schema() -> &'static Schema {
 /// element of a drawing, a point of a symbol): `value` as the values store it; whether it was
 /// changed to a value of its kind. A key the description lacks shows nothing.
 pub fn described_row(ui: &mut egui::Ui, kind: ElementKind, key: &str, axes: &[&str], value: &mut String) -> bool {
+    described_row_at(ui, kind, key, (axes, 0), value)
+}
+
+/// [`described_row`] at a level of rank `rank`: where the field takes names, with the menu of
+/// the one list of names (`names_of`, review R55.4: a 2D step knows `piece` as the step of a
+/// body does, a label of a connection point the number of the copy).
+pub fn described_row_at(ui: &mut egui::Ui, kind: ElementKind, key: &str, (axes, rank): (&[&str], u8), value: &mut String) -> bool {
     let Some(p) = schema().prop(kind, key) else { return false };
     let mut v = value.clone();
-    let changed = fields::row_needing(ui, tr(p.title), tr(p.tip), need(ui, p, axes, 0, &v), |ui| field(ui, p, axes, 0, &mut v));
-    let taken = changed && p.value.accepts(&v);
+    let names = names_of(&[], kind, key, matches!(p.value, ValueType::Text { placeholders: true }));
+    let id = ui.make_persistent_id(("symed_described", format!("{kind:?}"), key));
+    let changed = fields::row_needing(ui, tr(p.title), tr(p.tip), need(ui, p, axes, rank, &v), |ui| named_field(ui, id, p, (axes, rank), &mut v, &names).unwrap_or_else(|| field(ui, p, axes, rank, &mut v)));
+    let taken = changed && (p.value.accepts(&v) || as_expression(p, rank, &v));
     if taken {
         *value = v;
     }

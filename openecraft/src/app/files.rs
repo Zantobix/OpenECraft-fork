@@ -944,7 +944,8 @@ impl App {
     /// A file read for `loaded.purpose`: opened, or imported into the open project as one undo step.
     pub(super) fn file_loaded(&mut self, ctx: &egui::Context, loaded: Loaded) {
         // The symbol editor's import goes into the library for this file only (a JSON
-        // library; the other formats are imported into the project).
+        // library, EMA and KiCad symbols; an EDZ archive into the parts database as
+        // before).
         let into_library = matches!(loaded.purpose, Purpose::Symbols) && std::mem::take(&mut self.symed.into_library);
         match loaded.purpose {
             Purpose::Project | Purpose::ProjectInWindow | Purpose::Dropped(_) => {
@@ -976,10 +977,10 @@ impl App {
                 self.import_parts(ctx, &loaded.name, &loaded.bytes);
             }
             Purpose::Symbols | Purpose::Macros if loaded.name.to_ascii_lowercase().ends_with(".ema") || openecraft_edz::is_macro(&loaded.bytes) => {
-                self.import_ema(ctx, &loaded);
+                self.import_ema(ctx, &loaded, into_library);
             }
             Purpose::Macros => self.import_macros(ctx, &loaded.text()),
-            Purpose::Symbols if openecraft_kicad::kicad::is_kind(&loaded.text(), "kicad_symbol_lib") => self.import_kicad_symbols(ctx, &loaded),
+            Purpose::Symbols if openecraft_kicad::kicad::is_kind(&loaded.text(), "kicad_symbol_lib") => self.import_kicad_symbols(ctx, &loaded, into_library),
             Purpose::Symbols => self.merge_symbols(ctx, &loaded.text(), into_library),
             Purpose::Forms => self.import_forms(ctx, &loaded.text()),
             Purpose::ImportProject => self.import_project(ctx, &loaded),
@@ -1501,14 +1502,16 @@ impl App {
 
     /// The 2D window macro variants of an EPLAN file (.ema) as user symbols by the command `import_ema`, and their
     /// window macros in the macro library.
-    fn import_ema(&mut self, ctx: &egui::Context, loaded: &Loaded) {
+    /// Asked by the symbol editor (`into_library`) they go into the user's library by the same command.
+    fn import_ema(&mut self, ctx: &egui::Context, loaded: &Loaded, into_library: bool) {
         let xml = openecraft_edz::decode_text(&loaded.bytes);
         // Read here for the macro library and the warnings; the command reads it again into the project.
-        let variants = match openecraft_core::symlib::ema::decode_with_library(&xml, &self.session.prj.symbols) {
+        let known = if into_library { &self.library.prj.symbols } else { &self.session.prj.symbols };
+        let variants = match openecraft_core::symlib::ema::decode_with_library(&xml, known) {
             Ok(variants) => variants,
             Err(e) => return self.notify_error(ctx, tr_fmt!("Not a symbol library: {}", e)),
         };
-        let ran = self.command_on("import_ema", tr("Drawing")).and_then(|()| super::plugins_ui::run_named(&mut self.session, &self.plugins, "import_ema", serde_json::json!({ "xml": xml })));
+        let ran = self.command_on("import_ema", tr("Drawing")).and_then(|()| self.run_symbol_import(into_library, "import_ema", serde_json::json!({ "xml": xml })));
         let n = match ran {
             Ok(answer) => answer["added"].as_u64().unwrap_or_default(),
             Err(e) => return self.notify_error(ctx, e),
@@ -1523,6 +1526,16 @@ impl App {
         let issues = variants.iter().filter(|v| !v.warnings.is_empty()).count();
         self.symed.open = true;
         self.notify(ctx, tr_fmt!("Added {} symbols. {} variants have unresolved graphics or functions.", n, issues));
+    }
+
+    /// Runs the import command `name` on the open project, or on the user's library when the
+    /// symbol editor asked for it (one named undo step of the library, `Library::run_command`).
+    fn run_symbol_import(&mut self, into_library: bool, name: &str, args: serde_json::Value) -> Result<serde_json::Value, String> {
+        if into_library {
+            self.library.run_command(&self.plugins, name, args)
+        } else {
+            super::plugins_ui::run_named(&mut self.session, &self.plugins, name, args)
+        }
     }
 
     /// Whether the command `name` runs: refused, naming the `plugin` (its shown name), when that plugin is switched off.
@@ -1578,7 +1591,7 @@ impl App {
 
     /// A KiCad symbol library as user symbols; the library is named after its file, as
     /// in KiCad.
-    fn import_kicad_symbols(&mut self, ctx: &egui::Context, loaded: &Loaded) {
+    fn import_kicad_symbols(&mut self, ctx: &egui::Context, loaded: &Loaded, into_library: bool) {
         let file = io::short_name(&loaded.name);
         let library = file.rsplit_once('.').map_or(file, |x| x.0);
         // Read here first, so that a file that is no symbol library is named as one.
@@ -1586,7 +1599,7 @@ impl App {
             return self.notify_error(ctx, tr_fmt!("Not a symbol library: {}", e));
         }
         let args = serde_json::json!({ "symbols": loaded.text(), "library": library });
-        match self.command_on("import_kicad_symbols", tr("Integration")).and_then(|()| super::plugins_ui::run_named(&mut self.session, &self.plugins, "import_kicad_symbols", args)) {
+        match self.command_on("import_kicad_symbols", tr("Integration")).and_then(|()| self.run_symbol_import(into_library, "import_kicad_symbols", args)) {
             Ok(answer) => {
                 let count = |key: &str| answer[key].as_u64().unwrap_or_default();
                 self.symed.open = true;

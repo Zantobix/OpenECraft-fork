@@ -40,6 +40,10 @@ fn a_choice_of_exactly_one_without_default_and_a_value_without_effect_are_report
     let all = messages(&prj);
     assert!(all.iter().any(|m| m.contains("has no default")), "{all:?}");
     assert!(all.iter().any(|m| m.contains("no element and no change")), "{all:?}");
+    // Review R47.25: each with the place where it is mended.
+    let fixes: Vec<Fix> = problems_of(&prj, "my.socket").iter().filter_map(|i| fix_of(&prj, "my.socket", i)).collect();
+    assert!(fixes.iter().any(|f| matches!(f, Fix::Default(_))), "{fixes:?}");
+    assert!(fixes.iter().any(|f| matches!(f, Fix::Value(k) if families::options(&prj, "my.socket").iter().any(|(_, o)| &o.key == k))), "{fixes:?}");
 }
 
 #[test]
@@ -54,6 +58,7 @@ fn a_connection_placed_beside_the_3d_model_is_reported() {
     assert!(all.iter().any(|i| i.severity == Severity::Warning && i.message().contains("outside the 3D model")), "{all:?}");
     // Mock 32: how far, so that it can be told from a slip.
     assert!(all.iter().any(|i| i.message().contains(" mm ")), "{all:?}");
+    assert!(all.iter().any(|i| fix_of(&prj, "my.socket", i) == Some(Fix::Connection(0))), "{all:?}");
 }
 
 #[test]

@@ -158,6 +158,30 @@ pub fn problems_of(prj: &Project, key: &str) -> Vec<Issue> {
     v
 }
 
+/// What the editor offers beside a problem of a family to remedy it (Mock 32, review R47.25):
+/// the place where it is mended.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Fix {
+    /// The connection (its place in the list of the family) to move onto the model.
+    Connection(usize),
+    /// The value (key of the option) to give an element or a change.
+    Value(String),
+    /// The choice (its group) to give a default: in the parameters of the overview.
+    Default(String),
+}
+
+/// The remedy of problem `issue` of family `key`, as [`problems_of`] reported it.
+pub fn fix_of(prj: &Project, key: &str, issue: &Issue) -> Option<Fix> {
+    let crate::issue::IssueText::Template { key: template, args } = &issue.text else { return None };
+    let what = args.get(1)?;
+    match *template {
+        "Family {}: the connection {} lies {} mm outside the 3D model" => families::connections_of(prj, key).iter().position(|c| &c.name == what).map(Fix::Connection),
+        "Family {}: the value {} has no element and no change yet" => families::options(prj, key).into_iter().find(|(x, o)| &families::name_of(x, &o.name) == what).map(|(_, o)| Fix::Value(o.key.clone())),
+        "Family {}: the choice {} of exactly one value has no default" => Some(Fix::Default(what.clone())),
+        _ => None,
+    }
+}
+
 /// How far a connection may lie beside the 3D model (mm).
 const OUTSIDE: f32 = 1.0;
 

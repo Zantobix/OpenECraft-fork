@@ -70,6 +70,11 @@ fn a_project_takes_along_what_it_uses_of_the_library() {
     assert_eq!((prj.property_db.families.len(), prj.symbols.len()), (2, 1));
     assert_eq!(crate::families::resolve(&prj, "user.outdoor", "1", &[]).unwrap().plan_symbol, "user:family:socket.schuko:plan");
     assert!(uses(&prj, "user.outdoor") && !uses(&prj, "light"));
+    // How often it is placed, told before it is deleted from the library.
+    assert_eq!(placed(&prj, "user.outdoor"), 0);
+    let item = |family: &str| crate::model::panel::PanelItem { family: crate::model::families::FamilyChoice { family: family.into(), ..Default::default() }, ..Default::default() };
+    prj.layout.enclosures.push(crate::model::panel::Enclosure { items: vec![item("user.outdoor"), item("user.outdoor"), item("socket.schuko")], ..Default::default() });
+    assert_eq!((placed(&prj, "user.outdoor"), placed(&prj, "socket.schuko"), placed(&prj, "light")), (2, 1, 0));
 }
 
 #[test]

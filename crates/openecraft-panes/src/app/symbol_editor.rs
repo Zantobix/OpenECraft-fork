@@ -247,6 +247,16 @@ pub struct SymbolEditor {
     pub guide: (Option<f32>, Option<f32>),
     /// The symbol library file being opened goes into the library (not the project).
     pub into_library: bool,
+    /// Placed in the schematic once the editor is closed (the old editor's "Place in
+    /// schematic"): taken into the project already.
+    pub place_after: Option<Doc>,
+    /// Symbols of the open project opened in the editor (Take from the project, Edit symbol
+    /// on a placed one): saved, their changes go back into the project (the old editor
+    /// edited the project's symbols directly).
+    pub from_project: std::collections::BTreeSet<String>,
+    /// The editor is shown in a window of its own (the main window shows the project,
+    /// locked); else it takes the main window.
+    pub windowed: bool,
     /// The text field of the selected text takes the keys (a text just placed).
     pub focus_text: bool,
     /// The variant or option whose name is typed on its card: the name so far, and whether
@@ -385,7 +395,7 @@ pub fn zoomed(zoom: f32, factor: f32) -> f32 {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: true, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, bodies: Default::default(), body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, drawn: Default::default(), drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, reveal: None, band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, expert: Default::default(), help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, quit_after: None, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, hidden_2d: Vec::new(), count_under: Vec::new(), peer_from: None, count_pick: None, connection: None, body_drag: None, drag_starts: Vec::new(), reveal_body: false, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_from: None }
+        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: true, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, bodies: Default::default(), body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, drawn: Default::default(), drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, reveal: None, band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, place_after: None, from_project: Default::default(), windowed: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, expert: Default::default(), help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, quit_after: None, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, hidden_2d: Vec::new(), count_under: Vec::new(), peer_from: None, count_pick: None, connection: None, body_drag: None, drag_starts: Vec::new(), reveal_body: false, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_from: None }
     }
 }
 
@@ -2265,16 +2275,12 @@ pub fn text_with_variables(ui: &mut egui::Ui, text: &mut String, vars: &[(String
 }
 
 pub fn text_variables(prj: &Project, doc: &family::Doc) -> Vec<(String, String)> {
-    let mut out = vec![(symbols::layers::COUNT_TEXT.to_string(), tr("the number of pieces").to_string())];
-    if let family::Doc::Family(k) = doc {
-        for p in openecraft_core::families::params::of_device(prj, k) {
-            let place = format!("{{{}}}", p.key);
-            if !out.iter().any(|(x, _)| *x == place) {
-                out.push((place, openecraft_core::families::translated(&p.name)));
-            }
-        }
-    }
-    out
+    // The one list of the names (`props_ui::names_of`, review R55.4), as `{name}` in a text.
+    let vars = match doc {
+        family::Doc::Family(k) => family::expert::variables(prj, k),
+        _ => Vec::new(),
+    };
+    family::props_ui::names_of(&vars, openecraft_core::families::schema::ElementKind::Drawn, openecraft_parts::rules::TEXT, true).into_iter().map(|(n, what)| (format!("{{{n}}}"), what)).collect()
 }
 
 /// Whether the keys pressed delete the selection in the symbol editor: Del only, not

@@ -2132,27 +2132,7 @@ fn draft_value(ui: &mut egui::Ui, kind: Kind, value: &str, known: &[(String, Str
 /// piece where the setting knows them; each with what it stands for.
 pub fn value_names(vars: &[Var], t: &Target, field: &str) -> Vec<(String, String)> {
     let text = described(t, field).is_some_and(|p| matches!(p.value, openecraft_core::families::schema::ValueType::Text { placeholders: true }));
-    let mut out = vec![("count".to_string(), tr("the number of the device").to_string())];
-    if field == pr::REPEAT {
-        out.push(("count-1".into(), tr("one less than the number").to_string()));
-    }
-    if text {
-        out.push(("n".into(), tr("the number of the copy (1, 2, …)").to_string()));
-    }
-    for v in vars {
-        if v.kind == VarKind::Flag {
-            out.push((fr::written_name(&v.name), tr_fmt!("{}: 1 with Yes, 0 with No", v.shown)));
-        }
-    }
-    if matches!(t, Target::Body(_)) && [pr::AT, pr::SIZE, pr::STEP].contains(&field) {
-        out.push(("width".into(), tr("the width of the body").to_string()));
-        out.push(("height".into(), tr("the height of the body").to_string()));
-        out.push(("depth".into(), tr("the depth of the body").to_string()));
-    }
-    if matches!(t, Target::Body(_) | Target::Connection(_)) && field == pr::STEP {
-        out.push((openecraft_parts::bodies::PIECE.into(), tr("the size of one piece of the device").to_string()));
-    }
-    out
+    super::props_ui::names_of(vars, t.kind(), field, text)
 }
 
 /// A small choice of the names `names` (review R51.9); the name chosen.

@@ -453,12 +453,7 @@ pub fn set_side_by_side(bodies: &mut [openecraft_parts::bodies::Body], on: bool)
 /// common graphics and the layers drawn always), as [`openecraft_parts::bodies::piece_size`]
 /// for the 3D model.
 pub fn piece_width_2d(u: &UserSymbol) -> f32 {
-    let mut all: Vec<Prim> = u.prims.clone();
-    for l in u.layers.iter().filter(|l| lay::base_like(l)) {
-        all.extend(lay::per_count(l, 1).prims);
-    }
-    let b = openecraft_core::symbols::bounds_of(&all, u.pins.iter().map(|x| x.pos));
-    if b.is_valid() { b.max.x - b.min.x } else { 0.0 }
+    lay::piece_size(&u.prims, &u.layers, u.pins.iter().map(|x| x.pos)).x
 }
 
 /// The elements of drawing `u` repeated, grown or moved by the number put side by side
@@ -472,6 +467,8 @@ pub fn set_side_by_side_2d(u: &mut UserSymbol) {
     for l in &mut u.layers {
         let (r, _) = lay::repeat_of(l);
         if r != lay::Repeat::Once {
+            // The step named `piece` (review R55.14), as the bodies have it: it follows the drawing.
+            l.steps = [openecraft_parts::bodies::PIECE.into(), String::new(), String::new()];
             lay::set_repeat(l, r, openecraft_core::geom::P { x: w, y: 0.0 });
         }
     }
@@ -563,6 +560,9 @@ pub enum Action {
     Adopt(Doc),
     /// A family or symbol of the open project into the library.
     FromProject(Doc),
+    /// The family or symbol into the open project, placed in the schematic once the editor
+    /// is closed.
+    Place(Doc),
     Save,
     Discard,
     Undo,
@@ -1198,9 +1198,7 @@ pub fn structure_list(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, l
                 zero_row_chosen(se);
             }
         }
-        (_, View::Model) => {
-            ui.weak(tr("A symbol has no 3D model."));
-        }
+        // A symbol is always shown in a drawing (it has no 3D model).
         (_, _) => match edited.as_ref() {
             Some(u) => {
                 let u = u.clone();
@@ -1330,7 +1328,7 @@ pub fn structure_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, l
         ui.set_min_height(top);
         structure_list(ui, prj, se, look, edited, edits);
     });
-    problems_list(ui, prj, &se.doc);
+    problems_list(ui, prj, se);
     ui.separator();
     settings_pane(ui, prj, se, look, (vs, os), shown, edited, edits);
 }
@@ -1339,8 +1337,10 @@ pub fn structure_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, l
 /// values never chosen together, a value without effect, a choice without default, rules
 /// that cannot be read, never hold or never take effect; the check `device_families` and the
 /// command `family_problems` report the same.
-pub fn problems_list(ui: &mut egui::Ui, prj: &Project, doc: &Doc) {
-    let Doc::Family(key) = doc else { return };
+/// Beside a problem the button of its remedy (review R47.25): it goes where it is mended.
+pub fn problems_list(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor) {
+    let Doc::Family(key) = se.doc.clone() else { return };
+    let key = key.as_str();
     let problems = openecraft_core::family_checks::problems_of(prj, key);
     if problems.is_empty() {
         return;
@@ -1352,9 +1352,48 @@ pub fn problems_list(ui: &mut egui::Ui, prj: &Project, doc: &Doc) {
             // B19: the colours of the states of the colour table.
             let level: openecraft_ui::style::Level = i.severity.into();
             let color = level.color(ui.visuals().dark_mode, ui.visuals().weak_text_color());
-            ui.label(egui::RichText::new(i.message()).color(color));
+            ui.horizontal_wrapped(|ui| {
+                ui.label(egui::RichText::new(i.message()).color(color));
+                if let Some(fix) = openecraft_core::family_checks::fix_of(prj, key, i) {
+                    let (title, tip) = fix_title(&fix);
+                    if ui.small_button(tr(title)).on_hover_text(tr(tip)).clicked() {
+                        apply_fix(se, prj, fix);
+                    }
+                }
+            });
         }
     });
+}
+
+/// The button of a remedy: its title and tip.
+pub fn fix_title(fix: &openecraft_core::family_checks::Fix) -> (&'static str, &'static str) {
+    use openecraft_core::family_checks::Fix;
+    match fix {
+        Fix::Connection(_) => (tr_const!("Show"), tr_const!("Opens the 3D view with the connection chosen, to move it onto the model")),
+        Fix::Value(_) => (tr_const!("Edit the value"), tr_const!("Opens the value, to give it an element or a change")),
+        Fix::Default(_) => (tr_const!("Set the default"), tr_const!("Opens the overview: the default of the choice is set in the pane Parameters at the right")),
+    }
+}
+
+/// Goes where `fix` is mended.
+pub fn apply_fix(se: &mut SymbolEditor, prj: &Project, fix: openecraft_core::family_checks::Fix) {
+    use openecraft_core::family_checks::Fix;
+    match fix {
+        Fix::Connection(i) => {
+            go_to_view(se, prj, View::Model);
+            se.set_selection(Vec::new());
+            se.connection = Some(i);
+        }
+        Fix::Value(k) => {
+            // A family with values is never edited at Basic (`needed_level`).
+            se.row = Row::Option(k);
+            se.drawn.first = None;
+        }
+        Fix::Default(_) => {
+            se.row = Row::Family;
+            se.drawn.first = None;
+        }
+    }
 }
 
 /// What the drawing area shows besides what is edited (review R37.12: the drawing area
@@ -2488,11 +2527,17 @@ pub fn element_repeat(ui: &mut egui::Ui, (prj, doc): (&Project, &Doc), u: &mut U
         }
     }
     if now != lay::Repeat::Once {
-        let mut v = props_ui::vector_text(&[f64::from(by.x), f64::from(by.y)]);
-        if props_ui::described_row(ui, ElementKind::Drawn, openecraft_parts::rules::STEP, &["x", "y"], &mut v) {
-            let n = props_ui::vector_of(&v, 2);
+        // A part of the step may be a name (`piece`, review R55.14), as the step of a body.
+        let steps = layer.map(|i| u.layers[i].steps.clone()).unwrap_or_default();
+        let mut v = openecraft_parts::repeat::step_text([by.x, by.y, 0.0], &steps).rsplit_once(';').map_or(String::new(), |(xy, _)| xy.to_string());
+        if props_ui::described_row_at(ui, ElementKind::Drawn, openecraft_parts::rules::STEP, (&["x", "y"], schema_rank::ADVANCED), &mut v) {
             if let Some(i) = layer {
-                lay::set_repeat(&mut u.layers[i], now, P { x: n[0] as f32, y: n[1] as f32 });
+                let (mut step, mut names) = ([by.x, by.y, 0.0], <[String; 3]>::default());
+                openecraft_parts::repeat::put_step(&v, &mut step, &mut names);
+                u.layers[i].steps = names;
+                lay::set_repeat(&mut u.layers[i], now, P { x: step[0], y: step[1] });
+                // The names worked out with the drawing as it is.
+                u.name_elements();
             }
         }
     }
@@ -3984,8 +4029,13 @@ pub fn library_page(ui: &mut egui::Ui, prj: &Project, project: &Project, se: &mu
                 if ui.small_button(tr("Build on it")).on_hover_text(tr("A new family that inherits the variants, options and drawings of this one and adds its own")).clicked() {
                     open = Some((Doc::Family(f.key.clone()), Some(Edit::NewFamilyFrom(true))));
                 }
-                if !f.builtin && ui.small_button(tr("Delete")).clicked() {
+                // The old editor's count before deleting: the project keeps its copy.
+                let placed = families::library::placed(project, &f.key);
+                if !f.builtin && ui.small_button(tr("Delete")).on_hover_text(placed_note(placed)).clicked() {
                     open = Some((Doc::Family(f.key.clone()), Some(Edit::Delete)));
+                }
+                if placed > 0 {
+                    ui.weak(tr_fmt!("Placed {}× in the project", placed));
                 }
                 // A changed built-in family goes back to the built-in one.
                 if families::overrides_builtin(prj, &f.key) && ui.small_button(tr("Reset to built-in")).clicked() {
@@ -4006,8 +4056,12 @@ pub fn library_page(ui: &mut egui::Ui, prj: &Project, project: &Project, se: &mu
                 if ui.small_button(tr("Duplicate")).clicked() {
                     open = Some((Doc::Symbol(u.key.clone()), Some(Edit::Duplicate)));
                 }
-                if ui.small_button(tr("Delete")).clicked() {
+                let placed = symlib::usage(project, &u.key);
+                if ui.small_button(tr("Delete")).on_hover_text(placed_note(placed)).clicked() {
                     open = Some((Doc::Symbol(u.key.clone()), Some(Edit::Delete)));
+                }
+                if placed > 0 {
+                    ui.weak(tr_fmt!("Placed {}× in the project", placed));
                 }
             });
         }
@@ -4019,6 +4073,16 @@ pub fn library_page(ui: &mut egui::Ui, prj: &Project, project: &Project, se: &mu
         se.shown.clear();
         se.drawn.first = None;
         edits.extend(edit);
+    }
+}
+
+/// The tooltip of Delete in the library: what it does to the open project, where the
+/// family or symbol is placed `placed` times.
+pub fn placed_note(placed: usize) -> String {
+    if placed == 0 {
+        tr("Deletes it from the library (Ctrl+Z takes it back)").to_string()
+    } else {
+        tr_fmt!("Deletes it from the library (Ctrl+Z takes it back); the {} placed in the open project keep their copy", placed)
     }
 }
 
@@ -4586,6 +4650,32 @@ pub fn toast_of(prj: &Project, doc: &Doc, e: &Edit) -> Option<String> {
     }
 }
 
+/// The command the undo step of edit `e` of `doc` is named after (#798: each action on the
+/// library its own named step, as the commands of the project are); `None`: an edit of the
+/// library (`library::EDIT_STEP`).
+pub fn step_name(doc: &Doc, e: &Edit) -> Option<&'static str> {
+    let symbol = matches!(doc, Doc::Symbol(_));
+    Some(match e {
+        Edit::NewFamily | Edit::NewNamedFamily(_) => "new_device_family",
+        Edit::NewBaseFamily => "new_base_family",
+        Edit::NewFamilyFrom(false) => "copy_device_family",
+        Edit::NewFamilyFrom(true) => "derive_device_family",
+        Edit::NewSymbol => "new_user_symbol",
+        Edit::CopyBuiltin(_) => "copy_builtin_symbol",
+        Edit::Duplicate if symbol => "copy_user_symbol",
+        Edit::Duplicate => "copy_device_family",
+        Edit::Delete if symbol => "delete_symbol",
+        Edit::Delete => "remove_device_family",
+        Edit::TakeBuiltin => "reset_device_family",
+        Edit::AddNamedParameter(_) | Edit::AddParameter(_) => "add_family_parameter",
+        Edit::RemoveGroup(_) => "remove_family_parameter",
+        Edit::AddVariant => "add_variant",
+        Edit::AddOption => "add_option",
+        Edit::Remove(_) => "remove_family_element",
+        _ => return None,
+    })
+}
+
 /// A hint on the drawing area (Mock 32, part 3; review R47.25): its level, its sentence and
 /// what a click on it chooses (a connection by its place in the list).
 #[derive(Clone, Debug, PartialEq)]
@@ -4599,10 +4689,11 @@ pub struct Hint {
 /// from the model (from the one check, `family_checks::outside`) and a model of bodies of its
 /// own without a body. The problems of the whole family stay in the one list (B16.1).
 pub fn canvas_hints(prj: &Project, doc: &Doc, view: View) -> Vec<Hint> {
-    let Doc::Family(k) = doc else { return Vec::new() };
+    // In 2D as in 3D (review R47.25): an empty drawing and what keeps it from being placed.
     if view.drawing().is_some() {
-        return Vec::new();
+        return drawing(prj, doc, view).map(|(u, _)| drawing_hints(&u)).unwrap_or_default();
     }
+    let Doc::Family(k) = doc else { return Vec::new() };
     if own_model(prj, doc) && families::bodies_of(prj, k).is_empty() {
         return vec![Hint { level: Severity::Info, text: tr("The model has no bodies: New box, New cylinder or New extrusion in the ribbon's tab 3D add one.").to_string(), connection: None }];
     }
@@ -4611,6 +4702,14 @@ pub fn canvas_hints(prj: &Project, doc: &Doc, view: View) -> Vec<Hint> {
         .into_iter()
         .map(|(i, off)| Hint { level: Severity::Warning, text: tr_fmt!("The connection {} lies {} mm outside the model; a click chooses it", list[i].name, format!("{off:.0}")), connection: Some(i) })
         .collect()
+}
+
+/// The hints on a 2D drawing `u`: nothing drawn yet, and the problems that keep it from being
+/// placed (`symlib::problems`, which the old editor showed before Place in schematic).
+pub fn drawing_hints(u: &UserSymbol) -> Vec<Hint> {
+    let empty = u.prims.is_empty() && u.pins.is_empty() && u.layers.iter().all(|l| l.prims.is_empty() && l.pins.is_empty());
+    let first = empty.then(|| Hint { level: Severity::Info, text: tr("Nothing is drawn yet: the tools of the ribbon's tab 2D draw lines, shapes, texts and connection points.").to_string(), connection: None });
+    first.into_iter().chain(symlib::problems(u).into_iter().map(|text| Hint { level: Severity::Warning, text, connection: None })).collect()
 }
 
 /// Draws `hints` at the top right of the drawing area, each in the colours of its level with

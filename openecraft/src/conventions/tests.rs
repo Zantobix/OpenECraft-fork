@@ -1772,7 +1772,11 @@ fn a_ratchet_list_names_its_file_and_takes_a_tab() {
 /// PR 02, part 10.2): loose widgets, fixed colours and keys of their own (S3), and branches by
 /// level, view and kind of element (S4). The building blocks (the field set, the windows built
 /// from the tables) are outside the files of the symbol editor.
-const LOOSE_PARTS: [&str; 11] = ["DragValue", "ComboBox", "TextEdit", "color_edit_button", "from_rgb(", ".speed(", "ribbon_group(", "key_pressed(", "Level::", "View::", "Target::"];
+const LOOSE_PARTS: [&str; 13] = ["DragValue", "ComboBox", "TextEdit", "color_edit_button", "from_rgb(", "from_gray(", "Color32::", ".speed(", "ribbon_group(", "key_pressed(", "Level::", "View::", "Target::"];
+
+/// The files of the family editor beside those with `symbol_editor` in their path (drift check
+/// of review R55, finding 11): the views of a family the canvas and the Insert center draw.
+const FAMILY_FILES: [&str; 3] = ["openecraft/src/app/insert_center_ui.rs", "crates/openecraft-canvas/src/panel_ui/family_ui.rs", "crates/openecraft-canvas/src/panel_ui/mesh_view.rs"];
 
 /// The allowed counts of [`LOOSE_PARTS`] per file of the symbol editor (`<path> <part> <count>`);
 /// they may only fall, and at the end of the unification they are none.
@@ -1789,7 +1793,7 @@ fn loose_parts(path: &str, text: &str) -> BTreeMap<String, usize> {
 #[test]
 fn the_symbol_editor_gains_no_loose_parts() {
     let mut found = BTreeMap::new();
-    for p in all_rust_files().into_iter().filter(|p| !is_test_file(p) && display(p).contains("symbol_editor")) {
+    for p in all_rust_files().into_iter().filter(|p| !is_test_file(p) && (display(p).contains("symbol_editor") || FAMILY_FILES.iter().any(|f| display(p).ends_with(f)))) {
         found.extend(loose_parts(&display(&p), &std::fs::read_to_string(&p).unwrap()));
     }
     let listed = listed_writes(SYMBOL_EDITOR_PARTS, "symbol_editor_parts.txt");
@@ -1803,6 +1807,28 @@ fn the_symbol_editor_gains_no_loose_parts() {
     }
     problems.extend(listed.iter().filter(|(s, _)| !found.contains_key(*s)).map(|(s, l)| format!("{s}: none left, {l} listed: remove the line from the list")));
     assert!(problems.is_empty(), "symbol editor ratchet (S3, S4):\n{}", problems.join("\n"));
+}
+
+/// Drift check of review R55, finding 3 (B5, B9): the names a field of the family editor may
+/// use – in a 2D text, a label of a connection point, a step, Expert – come from one list,
+/// `props_ui::names_of`; the other places call it and make no list of their own.
+#[test]
+fn the_names_of_the_fields_come_from_one_list() {
+    let mut lists = Vec::new();
+    let mut callers = Vec::new();
+    for p in all_rust_files().into_iter().filter(|p| !is_test_file(p) && display(p).contains("symbol_editor")) {
+        let text = std::fs::read_to_string(&p).unwrap();
+        if text.contains("tr(\"the number of the device\")") {
+            lists.push(display(&p));
+        }
+        if text.contains("names_of(") {
+            callers.push(display(&p));
+        }
+    }
+    assert_eq!(lists, ["crates/openecraft-panes/src/app/symbol_editor/family/props_ui.rs"], "one list of the names");
+    for f in ["crates/openecraft-panes/src/app/symbol_editor.rs", "crates/openecraft-panes/src/app/symbol_editor/family/expert.rs"] {
+        assert!(callers.iter().any(|c| c == f), "{f} lists names without `names_of`");
+    }
 }
 
 /// The ways code still works on the parameters of a family in the form of variants and options

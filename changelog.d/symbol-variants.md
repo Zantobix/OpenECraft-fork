@@ -405,3 +405,15 @@
   name (`piece,0,0`).
 - Symbol editor: a formula shown read only below its level has a link to the level that
   edits it ("Edit in Advanced", "Edit in Expert").
+- Symbol editor: everything of the old symbol editor is in the family editor: "Open in new
+  window" (and back into the main window), "Place in schematic", "Placed {}× in the project"
+  beside Delete in the library, import of EMA and KiCad symbols into the library, symbols of the
+  project edited and saved back into it, and undo of the library by the operation engine with
+  every step named after its command.
+- Symbol editor: the problems of a family have a button to the place where they are mended;
+  a drawing shows its hints too (nothing drawn yet, what keeps it from being placed); the
+  further pieces of what is repeated per piece are shown grey in 2D as in 3D.
+- Symbol editor: the overview lists the properties of the family in the one form of a row; the
+  step of an element repeated per piece in a drawing takes the name `piece` as that of a body,
+  and the switch "Pieces side by side" is gone; texts, labels of connection points, steps and
+  Expert offer the same names.

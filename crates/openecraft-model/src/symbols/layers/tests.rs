@@ -337,6 +337,10 @@ fn a_layer_is_repeated_and_grows_with_the_number() {
     assert_eq!(xs(&[], &l, "3", &["frame"]), [0.0, 5.0, 10.0, 12.0]);
     // A variant that is no number: drawn as it is.
     assert_eq!(xs(&[], &l, "", &["frame"]), [0.0, 2.0]);
+    // Review R55.9: the further pieces alone (the copies the number computes), not the frame grown.
+    let further = |v: &str| further_pieces(&l, v, &["frame".to_string()]).iter().map(|q| if let Prim::Line { a, .. } = q { a.x } else { -1.0 }).collect::<Vec<f32>>();
+    assert_eq!(further("3"), [5.0, 10.0]);
+    assert!(further("1").is_empty() && further("").is_empty());
     let moved = map_points(&Prim::Circle { c: p(1.0, 1.0), r: 2.0, fill: false, color: None }, &|q| q + p(1.0, 0.0));
     assert_eq!(moved, Prim::Circle { c: p(2.0, 1.0), r: 2.0, fill: false, color: None });
 }

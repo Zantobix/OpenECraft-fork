@@ -314,67 +314,10 @@ pub fn family_page(ui: &mut egui::Ui, prj: &Project, project: &Project, k: &str,
         ui.weak(families::library::origin(prj, project, k).describe());
         section(ui);
         ui.label(RichText::new(tr("Device family")).strong()).on_hover_text(tr("What holds for every variant and option of the family: its name, base family and suggested texts"));
-        egui::Grid::new("symed_family").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
-            ui.label(tr("Key"));
-            ui.label(&f.key);
-            ui.end_row();
-            ui.label(tr("Name"));
-            ui.add(egui::TextEdit::singleline(&mut f.name).desired_width(320.0));
-            ui.end_row();
-            ui.label(tr("Base family")).on_hover_text(tr("The family this one builds on: its variants, options, presets, drawings and values are this one's too, unless this one has its own of the same key"));
-            // Any family but this one and those built on it.
-            let shown = if f.parent.is_empty() { tr("None").to_string() } else { families::get(prj, &f.parent).map_or_else(|| f.parent.clone(), families::title) };
-            egui::ComboBox::from_id_salt("symed_family_base").selected_text(shown).width(320.0).show_ui(ui, |ui| {
-                ui.selectable_value(&mut f.parent, String::new(), tr("None"));
-                for b in families::tree_order(&families::all(prj)) {
-                    if b.key == k || families::lineage(prj, &b.key).iter().any(|x| x.key == k) {
-                        continue;
-                    }
-                    let what = if families::placeable(prj, &b.key) { families::title(b) } else { tr_fmt!("{} (base family)", families::title(b)) };
-                    ui.selectable_value(&mut f.parent, b.key.clone(), what);
-                }
-            });
-            ui.end_row();
-            ui.label(tr("Suggested texts")).on_hover_text(tr("Texts offered at the symbol, one per line"));
-            let mut texts = f.texts.join("\n");
-            if ui.add(egui::TextEdit::multiline(&mut texts).desired_width(320.0).desired_rows(3)).changed() {
-                f.texts = texts.lines().map(str::to_string).collect();
-            }
-            ui.end_row();
-            // What the devices are mounted on (R33.16): the height above the floor of a
-            // wall device, the reference shown with the 3D model.
-            ui.label(tr("Mounting")).on_hover_text(tr("What the devices of the family are mounted on: a wall, the ceiling, the floor, the ground outdoors, a mounting rail or the mounting plate of an enclosure"));
-            // Several where a device may be mounted on either (review R39.21): ticked in the
-            // menu, the first the one it is drawn on.
-            let inherited = if f.parent.is_empty() { Vec::new() } else { families::mountings_of(prj, &f.parent) };
-            let mut own = families::mountings(&f.mounting);
-            let names = |l: &[families::Mounting]| l.iter().map(|m| tr(m.title()).to_string()).collect::<Vec<_>>().join(", ");
-            let shown = match (own.is_empty(), inherited.is_empty()) {
-                (false, _) => names(&own),
-                (true, false) => tr_fmt!("As the base family ({})", names(&inherited)),
-                (true, true) => tr("Not set").to_string(),
-            };
-            egui::ComboBox::from_id_salt("symed_family_mounting").selected_text(shown).width(320.0).show_ui(ui, |ui| {
-                let none = if inherited.is_empty() { tr("Not set") } else { tr("As the base family") };
-                if ui.selectable_label(own.is_empty(), none).clicked() {
-                    own.clear();
-                }
-                for m in families::Mounting::ALL {
-                    let mut on = own.contains(&m);
-                    if ui.checkbox(&mut on, tr(m.title())).changed() {
-                        if on {
-                            own.push(m);
-                        } else {
-                            own.retain(|x| *x != m);
-                        }
-                    }
-                }
-            });
-            if families::mountings(&f.mounting) != own {
-                f.mounting = families::mounting_text(&own);
-            }
-            ui.end_row();
-        });
+        // B22: the rows of the family from one table, each in the one form of a row (B9.2).
+        for (row, title, tip) in FAMILY_ROWS {
+            openecraft_ui::fields::row_needing(ui, tr(title), tr(tip), 320.0, |ui| family_row(ui, prj, k, &mut f, row));
+        }
         if families::params::own(&f).count().is_some() {
             ui.weak(tr("The number (smallest, largest, default and the offset of each further piece) is set in the pane Parameters at the right."));
         }
@@ -455,6 +398,89 @@ pub fn family_page(ui: &mut egui::Ui, prj: &Project, project: &Project, k: &str,
         edits.push(Edit::Family(Box::new(f)));
     }
     help
+}
+
+/// A row of the table of a family's own properties in its overview (B22).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum FamilyRow {
+    Key,
+    Name,
+    Base,
+    Texts,
+    Mounting,
+}
+
+/// The properties of the family in its overview, in their order (B22: one table, each row in
+/// the form of every row, B9.2).
+pub const FAMILY_ROWS: [(FamilyRow, &str, &str); 5] = [
+    (FamilyRow::Key, tr_const!("Key"), tr_const!("The key the devices and other families name the family by; it does not change")),
+    (FamilyRow::Name, tr_const!("Name"), tr_const!("The name of the family as the library and the Insert center show it")),
+    (FamilyRow::Base, tr_const!("Base family"), tr_const!("The family this one builds on: its variants, options, presets, drawings and values are this one's too, unless this one has its own of the same key")),
+    (FamilyRow::Texts, tr_const!("Suggested texts"), tr_const!("Texts offered at the symbol, one per line")),
+    (FamilyRow::Mounting, tr_const!("Mounting"), tr_const!("What the devices of the family are mounted on: a wall, the ceiling, the floor, the ground outdoors, a mounting rail or the mounting plate of an enclosure")),
+];
+
+/// The field of row `row` of family `f` (key `k`) in its overview.
+fn family_row(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFamily, row: FamilyRow) {
+    match row {
+        FamilyRow::Key => {
+            ui.label(&f.key);
+        }
+        FamilyRow::Name => {
+            ui.add(egui::TextEdit::singleline(&mut f.name).desired_width(320.0));
+        }
+        FamilyRow::Base => {
+            // Any family but this one and those built on it.
+            let shown = if f.parent.is_empty() { tr("None").to_string() } else { families::get(prj, &f.parent).map_or_else(|| f.parent.clone(), families::title) };
+            egui::ComboBox::from_id_salt("symed_family_base").selected_text(shown).width(320.0).show_ui(ui, |ui| {
+                ui.selectable_value(&mut f.parent, String::new(), tr("None"));
+                for b in families::tree_order(&families::all(prj)) {
+                    if b.key == k || families::lineage(prj, &b.key).iter().any(|x| x.key == k) {
+                        continue;
+                    }
+                    let what = if families::placeable(prj, &b.key) { families::title(b) } else { tr_fmt!("{} (base family)", families::title(b)) };
+                    ui.selectable_value(&mut f.parent, b.key.clone(), what);
+                }
+            });
+        }
+        FamilyRow::Texts => {
+            let mut texts = f.texts.join("\n");
+            if ui.add(egui::TextEdit::multiline(&mut texts).desired_width(320.0).desired_rows(3)).changed() {
+                f.texts = texts.lines().map(str::to_string).collect();
+            }
+        }
+        FamilyRow::Mounting => {
+            // What the devices are mounted on (R33.16); several where a device may be mounted
+            // on either (review R39.21): ticked in the menu, the first the one it is drawn on.
+            let inherited = if f.parent.is_empty() { Vec::new() } else { families::mountings_of(prj, &f.parent) };
+            let mut own = families::mountings(&f.mounting);
+            let names = |l: &[families::Mounting]| l.iter().map(|m| tr(m.title()).to_string()).collect::<Vec<_>>().join(", ");
+            let shown = match (own.is_empty(), inherited.is_empty()) {
+                (false, _) => names(&own),
+                (true, false) => tr_fmt!("As the base family ({})", names(&inherited)),
+                (true, true) => tr("Not set").to_string(),
+            };
+            egui::ComboBox::from_id_salt("symed_family_mounting").selected_text(shown).width(320.0).show_ui(ui, |ui| {
+                let none = if inherited.is_empty() { tr("Not set") } else { tr("As the base family") };
+                if ui.selectable_label(own.is_empty(), none).clicked() {
+                    own.clear();
+                }
+                for m in families::Mounting::ALL {
+                    let mut on = own.contains(&m);
+                    if ui.checkbox(&mut on, tr(m.title())).changed() {
+                        if on {
+                            own.push(m);
+                        } else {
+                            own.retain(|x| *x != m);
+                        }
+                    }
+                }
+            });
+            if families::mountings(&f.mounting) != own {
+                f.mounting = families::mounting_text(&own);
+            }
+        }
+    }
 }
 
 /// The presets of family `f` (key `key`): named combinations of a variant and options,
