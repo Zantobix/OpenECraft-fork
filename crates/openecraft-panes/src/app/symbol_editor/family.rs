@@ -39,7 +39,8 @@ pub enum SidePane {
     /// The settings of what is chosen in the structure: a docked tab of its own below it
     /// (review R35.6).
     Settings,
-    /// The device as it is shown (R35.9), docked at the left or the right (R36.3).
+    /// The further views (B15.1): the two views not edited, docked at the left or the right
+    /// (R36.3) or a window of its own.
     Preview,
 }
 
@@ -49,7 +50,7 @@ impl SidePane {
             SidePane::Parameters => tr_const!("Parameters"),
             SidePane::Structure => tr_const!("Structure"),
             SidePane::Settings => tr_const!("Properties"),
-            SidePane::Preview => tr_const!("Preview"),
+            SidePane::Preview => tr_const!("Further views"),
         }
     }
 }
@@ -344,6 +345,32 @@ impl View {
     pub fn title(self) -> &'static str {
         tr(self.row().2)
     }
+
+    /// The two views beside this one, in the order of [`View::ALL`]: what the further views
+    /// show (B15.1).
+    pub fn others(self) -> [View; 2] {
+        let o: Vec<View> = Self::ALL.into_iter().map(|r| r.0).filter(|v| *v != self).collect();
+        [o[0], o[1]]
+    }
+}
+
+/// Goes to `view` of the document open (the views of the family in the ribbon, a click on
+/// one of the further views): from the overview or the base form to the model, the first
+/// variant of a family without a number (`model_row`); from the overview to a drawing, the base
+/// form. A drawing begun ends.
+pub fn go_to_view(se: &mut SymbolEditor, prj: &Project, view: View) {
+    if view.drawing().is_none() {
+        if matches!(se.row, Row::Family | Row::Base) {
+            se.row = model_row(prj, &se.doc);
+        }
+    } else if se.row == Row::Family {
+        se.row = Row::Base;
+    }
+    if se.view != view {
+        se.drawn.first = None;
+        se.start = None;
+    }
+    se.view = view;
 }
 
 /// A row of the lists on the right.
@@ -937,7 +964,7 @@ pub fn own_and_changed(u: &UserSymbol, i: usize) -> (Vec<Prim>, Vec<Prim>) {
 /// `size`, with the marks of the previews `p` (R36.8, R38.17): what is taken over and what
 /// the value changes with [`Preview::derived`], the copies with [`Preview::repeated`].
 pub fn result_picture(ui: &mut egui::Ui, [around, own, changed, copies, around_repeated]: &[Vec<Prim>; 5], pins: &[(P, String)], pv: Preview, size: egui::Vec2) -> egui::Response {
-    let (resp, painter) = ui.allocate_painter(size, Sense::hover());
+    let (resp, painter) = ui.allocate_painter(size, Sense::click());
     let pal = Palette::new(ui.visuals().dark_mode);
     painter.rect(resp.rect, 3.0, pal.paper, Stroke::new(1.0, ui.visuals().widgets.noninteractive.bg_stroke.color), egui::StrokeKind::Inside);
     let all: Vec<Prim> = around.iter().chain(own).chain(changed).chain(copies).chain(around_repeated).cloned().collect();
@@ -1446,6 +1473,25 @@ pub fn shown_now(prj: &Project, k: &str, os: &[Member], look: &str, active: &[St
     }
 }
 
+/// From how many rows on the list "Shown values" has a search (R54.5).
+pub const SEARCH_FROM: usize = 6;
+
+/// The rows the list "Shown values" has for `params`: one per parameter, one per value of a
+/// parameter whose values are chosen together.
+pub fn shown_rows(params: &[PreviewParameter]) -> usize {
+    params.iter().map(|p| if p.kind == families::ChoiceKind::Together { p.values.len() } else { 1 }).sum()
+}
+
+/// What the search `search` of the list "Shown values" leaves of `p`: all its values when its
+/// name is found, else the values found by name or key; none when nothing is found.
+pub fn parameter_found<'a>(search: &str, p: &'a PreviewParameter) -> Option<Vec<&'a Member>> {
+    if structure::found(search, &families::translated(&p.name), &p.name) {
+        return Some(p.values.iter().collect());
+    }
+    let values: Vec<&Member> = p.values.iter().filter(|v| structure::found(search, &v.name, &v.key)).collect();
+    (!values.is_empty()).then_some(values)
+}
+
 /// The values shown (B15.2, B21.10; reviews R54.2, R54.4, R54.5): in the parameter area, in
 /// every level alike, a row per parameter with its value shown, one under the other, so that
 /// many parameters fit (the area scrolls); then the number shown, "Show the unseen pale" and
@@ -1462,12 +1508,22 @@ pub fn shown_values(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Member], (l
         return None;
     }
     ui.label(RichText::new(tr("Shown values")).strong()).on_hover_text(tr("The values the drawing area and the preview show the base form with; the rules in effect for them are marked in the properties"));
+    // Review R54.5: many parameters are searched, not widened (B21.10).
+    let sid = egui::Id::unique(("symed_shown_search", k));
+    let mut search: String = ui.data(|d| d.get_temp(sid)).unwrap_or_default();
+    if shown_rows(&params) >= SEARCH_FROM {
+        openecraft_ui::fields::search(ui, &mut search, ui.available_width().min(220.0));
+        ui.data_mut(|d| d.insert_temp(sid, search.clone()));
+    } else {
+        search.clear();
+    }
     egui::Grid::new(("symed_shown_values", k)).num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
         let on = |key: &str| now.iter().any(|x| x == key);
         for p in &params {
+            let Some(listed) = parameter_found(&search, p) else { continue };
             match p.kind {
                 families::ChoiceKind::Together => {
-                    for v in &p.values {
+                    for v in listed {
                         ui.label(&v.name);
                         let mut tick = on(&v.key);
                         if ui.checkbox(&mut tick, "").on_hover_text(tr("A value of the preview: only a view, nothing changes")).changed() {
@@ -3313,7 +3369,7 @@ impl HelpTopic {
             HelpTopic::Overview => [tr_const!("Start › Overview: name, base family, drawings, number of pieces."), tr_const!("The tables of the constants, the device connections and the conditions."), tr_const!("What this family does differently from its base, each with an arrow back.")],
             HelpTopic::Structure => [tr_const!("The elements of what is edited, by group or condition."), tr_const!("A click chooses one on the drawing area; a right click opens its menu."), tr_const!("Reference: the zero point, chosen as an element.")],
             HelpTopic::Properties => [tr_const!("From top to bottom in the order of what depends on what."), tr_const!("A green mark at a field: changed with that value; a blue chain: taken over."), tr_const!("With values: every value of a field with its condition.")],
-            HelpTopic::Preview => [tr_const!("The device as it is placed, with the values of the menu Values."), tr_const!("Save as preset keeps the values shown as a preset of the family."), tr_const!("The lock turns the preview with the 3D view.")],
+            HelpTopic::Preview => [tr_const!("The two views not edited, with the values shown; a click goes there."), tr_const!("Save as preset keeps the values shown as a preset of the family."), tr_const!("The lock turns the 3D view of the further views with that of the drawing area.")],
         }
     }
 
@@ -3365,7 +3421,7 @@ impl HelpTopic {
             HelpTopic::Overview => tr_const!("Overview"),
             HelpTopic::Structure => tr_const!("Structure"),
             HelpTopic::Properties => tr_const!("Properties"),
-            HelpTopic::Preview => tr_const!("Preview"),
+            HelpTopic::Preview => tr_const!("Further views"),
         }
     }
 
@@ -3385,7 +3441,7 @@ impl HelpTopic {
             HelpTopic::Overview => tr_const!("The overview is the page of the family: its name, the family it builds on, its drawings and its number of pieces, and as tables its constants, its device connections and the conditions of its elements."),
             HelpTopic::Structure => tr_const!("The structure lists the elements of what is edited: in 3D the bodies, in a drawing its lines, texts and areas, grouped by their condition or by the groups of the user, then the connections and the zero point. Marks at a row say how it repeats and with which value it changes."),
             HelpTopic::Properties => tr_const!("The properties show what is chosen from top to bottom in the order of what depends on what: form, how it is joined, colour, size, place, repeating, then when it is seen. A field changed with a value has a green mark with that value."),
-            HelpTopic::Preview => tr_const!("The preview shows the device as it is placed in a project, with the values chosen in its menu; it shows no marks. The values shown are kept as a preset with Save as preset."),
+            HelpTopic::Preview => tr_const!("The further views show the two views that are not edited – editing 3D the installation plan symbol and the schematic symbol, else the 3D model and the other drawing – with the values shown, as the device is placed in a project, without marks; a click on one goes there. The drawing area itself shows the result of the view edited. The values shown are kept as a preset with Save as preset."),
         }
     }
 }
@@ -5138,6 +5194,56 @@ pub fn toast_of(prj: &Project, doc: &Doc, e: &Edit) -> Option<String> {
         Edit::Delete => Some(tr("Deleted from the library").to_string()),
         _ => None,
     }
+}
+
+/// A hint on the drawing area (Mock 32, part 3; review R47.25): its level, its sentence and
+/// what a click on it chooses (a connection by its place in the list).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Hint {
+    pub level: Severity,
+    pub text: String,
+    pub connection: Option<usize>,
+}
+
+/// The hints on the drawing area of `view` of `doc` (Mock 32, part 3): in 3D a connection away
+/// from the model (from the one check, `family_checks::outside`) and a model of bodies of its
+/// own without a body. The problems of the whole family stay in the one list (B16.1).
+pub fn canvas_hints(prj: &Project, doc: &Doc, view: View) -> Vec<Hint> {
+    let Doc::Family(k) = doc else { return Vec::new() };
+    if view.drawing().is_some() {
+        return Vec::new();
+    }
+    if own_model(prj, doc) && families::bodies_of(prj, k).is_empty() {
+        return vec![Hint { level: Severity::Info, text: tr("The model has no bodies: New box, New cylinder or New extrusion in the ribbon's tab 3D add one.").to_string(), connection: None }];
+    }
+    let list = families::connections_of(prj, k);
+    openecraft_core::family_checks::outside(prj, k)
+        .into_iter()
+        .map(|(i, off)| Hint { level: Severity::Warning, text: tr_fmt!("The connection {} lies {} mm outside the model; a click chooses it", list[i].name, format!("{off:.0}")), connection: Some(i) })
+        .collect()
+}
+
+/// Draws `hints` at the top right of the drawing area, each in the colours of its level with
+/// its sign (no hint by colour alone, Mock 32); gives the connection of a hint clicked.
+pub fn hints_ui(ctx: &egui::Context, hints: &[Hint]) -> Option<usize> {
+    let canvas = ctx.data(|d| d.get_temp::<egui::Rect>(egui::Id::unique(CANVAS_RECT)))?;
+    if hints.is_empty() {
+        return None;
+    }
+    let mut chosen = None;
+    let area = egui::Area::new(egui::Id::unique("symed_hints_area")).order(egui::Order::Foreground).pivot(egui::Align2::RIGHT_TOP).fixed_pos(canvas.right_top() + vec2(-8.0, 8.0));
+    area.show(ctx, |ui| {
+        ui.set_max_width((canvas.width() * 0.4).clamp(160.0, 320.0));
+        for h in hints {
+            let (fill, line) = openecraft_ui::style::note(h.level.into(), ui.visuals().dark_mode);
+            let sign = if h.level == Severity::Info { "ℹ" } else { "⚠" };
+            let r = egui::Frame::popup(ui.style()).fill(fill).stroke(Stroke::new(1.0, line)).show(ui, |ui| ui.add(egui::Label::new(format!("{sign} {}", h.text)).wrap().sense(if h.connection.is_some() { Sense::click() } else { Sense::hover() }))).inner;
+            if r.clicked() {
+                chosen = h.connection;
+            }
+        }
+    });
+    chosen
 }
 
 /// Draws the message shown, if any, at the bottom right; gives whether its Undo was clicked.

@@ -222,19 +222,13 @@ impl App {
                         ui.horizontal(|ui| {
                             for (view, title, tip) in [(View::Schematic, tr("Schematic"), tr("The schematic symbol")), (View::Plan, tr("Plan"), tr("The installation plan symbol"))] {
                                 if ui.add(egui::Button::selectable(se.row != Row::Family && se.view == view, title)).on_hover_text(tip).clicked() {
-                                    if se.row == Row::Family {
-                                        se.row = Row::Base;
-                                    }
-                                    se.view = view;
+                                    family::go_to_view(se, prj, view);
                                     tab = 1;
                                 }
                             }
                         });
                         if ui.add(egui::Button::selectable(se.row != Row::Family && se.view == View::Model, tr("3D"))).on_hover_text(tr("The 3D model and its bodies")).clicked() {
-                            if matches!(se.row, Row::Family | Row::Base) {
-                                se.row = model_row(prj, &se.doc);
-                            }
-                            se.view = View::Model;
+                            family::go_to_view(se, prj, View::Model);
                             tab = 2;
                         }
                     });
@@ -426,7 +420,7 @@ impl App {
                 if super::ribbon_ui::large_widget(ui, Icon::List, tr("Parameters"), se.doc != Doc::None, se.doc != Doc::None, false).on_hover_text(tr("Shows the parameters of the family at the right")).clicked() {
                     se.side_tree.make_active(|_, t| matches!(t, egui_tiles::Tile::Pane(SidePane::Parameters)));
                 }
-                if super::ribbon_ui::large_widget(ui, Icon::Panes, tr("Preview"), se.preview_window, se.doc != Doc::None, false).on_hover_text(tr("The device as it is inserted, in 3D and both drawings: a window of its own, or docked at the left or the right (the menu of its tab)")).clicked() {
+                if super::ribbon_ui::large_widget(ui, Icon::Panes, tr("Further views"), se.preview_window, se.doc != Doc::None, false).on_hover_text(tr("The two views not edited, with the values shown; a click goes there: a window of its own, or docked at the left or the right (the menu of its tab)")).clicked() {
                     se.preview_window = !se.preview_window;
                 }
             });
@@ -2073,7 +2067,7 @@ impl App {
             // Without a title bar of its own: its tab is the bar, with the menu that docks
             // or closes it (R37.8); dragged by the tab, sized at its edges.
             let mut request = None;
-            egui::Window::new(tr("Preview")).id(egui::Id::unique("symed_preview_window")).title_bar(false).resizable(true).default_size(vec2(320.0, 520.0)).min_width(200.0).min_height(240.0).order(egui::Order::Foreground).default_pos(ctx.content_rect().right_top() + vec2(-360.0, 160.0)).show(ctx, |ui| {
+            egui::Window::new(tr("Further views")).id(egui::Id::unique("symed_preview_window")).title_bar(false).resizable(true).default_size(vec2(320.0, 520.0)).min_width(200.0).min_height(240.0).order(egui::Order::Foreground).default_pos(ctx.content_rect().right_top() + vec2(-360.0, 160.0)).show(ctx, |ui| {
                 let mut tree = lone_tree(SidePane::Preview, "symed_lone_float");
                 let d = shown_drawings((shown_view, unplaced), &edited, (&plan, &schematic));
                 let mut draw = |ui: &mut egui::Ui, _: SidePane| preview_pane(ui, prj, se, (&look, &active_now), (&vs, &os), counted_range, d);
@@ -2139,6 +2133,12 @@ impl App {
                     }
                 }
             }
+        }
+        // Mock 32, part 3 (review R47.25): the hints on the drawing area; a click chooses.
+        let hints = if self.symed.row == Row::Family { Vec::new() } else { family::canvas_hints(&self.library.prj, &self.symed.doc, self.symed.view) };
+        if let Some(c) = family::hints_ui(ctx, &hints) {
+            self.symed.set_selection(Vec::new());
+            self.symed.connection = Some(c);
         }
         // Review R48 M2: Undo of the message undoes at once, whatever else this frame asked.
         if family::toast_ui(ctx) && self.library.can_undo() {
@@ -2526,7 +2526,13 @@ fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &m
     // Values chosen in the preview show the device as it is, in its own colours, with what
     // the values change of colour and size (review R48 M5, M18): no marks of the layers.
     let p = Preview { derived: se.preview.derived && !free, ..se.preview };
-    let views: Vec<(View, &UserSymbol)> = [View::Plan, View::Schematic].into_iter().zip(drawings).filter(|(v, _)| family || *v == View::Schematic).filter_map(|(v, u)| u.map(|u| (v, u))).collect();
+    // Only the views beside the one edited (B15.1, R54.7): its result is on the drawing area.
+    let others = se.view.others();
+    let views: Vec<(View, &UserSymbol)> = [View::Plan, View::Schematic].into_iter().zip(drawings).filter(|(v, _)| if family { others.contains(v) } else { *v == View::Schematic }).filter_map(|(v, u)| u.map(|u| (v, u))).collect();
+    // The 3D model: the view without a drawing.
+    let model = others.into_iter().find(|v| v.drawing().is_none()).filter(|_| family);
+    let model_seen = model.is_some();
+    let mut go = None;
     let configuration = match row_title(&se.row, (vs, os)) {
         _ if free => {
             let names: Vec<String> = active.iter().map(|o| os.iter().find(|m| &m.key == o).map_or_else(|| o.clone(), |m| m.name.clone())).collect();
@@ -2536,7 +2542,7 @@ fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &m
         None => tr("Configuration: base configuration").to_string(),
     };
     let made = match &se.doc {
-        Doc::Family(k) => bodies::model(prj, k, (&plook, active), (&se.row, None), bodies::Shown::Preview(p)),
+        Doc::Family(k) if model_seen => bodies::model(prj, k, (&plook, active), (&se.row, None), bodies::Shown::Preview(p)),
         _ => None,
     };
     let pictures: Vec<Picture> = views
@@ -2559,9 +2565,12 @@ fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &m
         }
         ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
             let width = ui.available_width().max(120.0);
-            let (upper, lower) = preview_split(ui.available_height() - 2.0 * ui.spacing().item_spacing.y);
-            let lower = if family { lower } else { upper + lower };
-            if let Doc::Family(k) = &se.doc {
+            let (upper, lower) = preview_split(ui.available_height() - 3.0 * ui.spacing().item_spacing.y - ui.text_style_height(&egui::TextStyle::Body));
+            let lower = if model_seen { lower } else { upper + lower };
+            if let (Doc::Family(k), Some(m)) = (&se.doc, model) {
+                if ui.link(m.title()).on_hover_text(tr("Go to this view")).clicked() {
+                    go = Some(m);
+                }
                 let found = vs.iter().find(|v| v.key == plook).and_then(|v| installation::find_part(prj, &v.part));
                 let reference = mounting_drawn(families::mounting_with(prj, k, &plook), found);
                 let size = vec2(width, upper.max(40.0));
@@ -2591,11 +2600,16 @@ fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &m
             let size = vec2(each, (each * 0.75).min(lower.max(30.0)));
             ui.horizontal(|ui| {
                 for (view, parts, pins) in &pictures {
-                    result_picture(ui, parts, pins, p, size).on_hover_text(tr(view.title()));
+                    if result_picture(ui, parts, pins, p, size).on_hover_text(format!("{} – {}", view.title(), tr("Go to this view"))).clicked() {
+                        go = Some(*view);
+                    }
                 }
             });
         });
     });
+    if let (Some(view), true) = (go, family) {
+        family::go_to_view(se, prj, view);
+    }
 }
 
 impl App {

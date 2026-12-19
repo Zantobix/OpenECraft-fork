@@ -576,6 +576,24 @@ fn the_values_shown_stand_one_under_the_other_in_every_level() {
 }
 
 #[test]
+fn the_values_shown_are_searched_by_parameter_and_by_value() {
+    // Review R54.5: many parameters are searched (B21.10).
+    let prj = Project::default();
+    let k = "socket.schuko";
+    let (_, os) = members(&prj, &Doc::Family(k.into()));
+    let params = preview_parameters(&prj, k, &os, "1");
+    assert!(params.iter().all(|p| parameter_found("", p).map(|v| v.len()) == Some(p.values.len())));
+    let usb = os.iter().find(|m| m.key == "usb").unwrap();
+    let found: Vec<&str> = params.iter().filter_map(|p| parameter_found("usb", p)).flatten().map(|m| m.key.as_str()).collect();
+    assert_eq!(found, vec![usb.key.as_str()]);
+    assert!(params.iter().all(|p| parameter_found("no such thing", p).is_none()));
+    // A parameter found by its name lists all its values.
+    let named = params.iter().find(|p| !p.name.is_empty() && p.values.len() > 1).expect("a parameter with values");
+    assert_eq!(parameter_found(&named.name, named).map(|v| v.len()), Some(named.values.len()));
+    assert!(shown_rows(&params) >= params.len());
+}
+
+#[test]
 fn the_3d_view_of_a_family_with_a_number_edits_its_base_configuration_not_a_variant() {
     // Found in R39: a base with a number showed "Edited: Variant 1" in 3D.
     let prj = Project::default();
@@ -1758,4 +1776,43 @@ fn the_help_lists_the_properties_of_the_level_shown_from_the_table() {
             assert!(schema.props(k).iter().any(|p| p.title == title && p.from_level <= schema_rank::ADVANCED), "{title}");
         }
     }
+}
+
+#[test]
+fn the_further_views_are_the_two_beside_the_one_edited_and_a_click_goes_there() {
+    // B15.1, review R54.7: no second picture of the view edited; a click changes to the view.
+    assert_eq!(View::Model.others(), [View::Plan, View::Schematic]);
+    assert_eq!(View::Plan.others(), [View::Model, View::Schematic]);
+    assert_eq!(View::Schematic.others(), [View::Model, View::Plan]);
+    let prj = Project::default();
+    let mut se = SymbolEditor { doc: Doc::Family("socket.schuko".into()), row: Row::Family, view: View::Schematic, ..Default::default() };
+    go_to_view(&mut se, &prj, View::Plan);
+    assert_eq!((se.view, se.row.clone()), (View::Plan, Row::Base));
+    go_to_view(&mut se, &prj, View::Model);
+    assert_eq!((se.view, se.row.clone()), (View::Model, model_row(&prj, &se.doc)));
+    // A value edited stays edited in the other view.
+    se.row = Row::Option("ip44".into());
+    go_to_view(&mut se, &prj, View::Schematic);
+    assert_eq!((se.view, se.row.clone()), (View::Schematic, Row::Option("ip44".into())));
+}
+
+#[test]
+fn the_drawing_area_hints_at_a_connection_away_from_the_model_and_at_an_empty_model() {
+    // Mock 32, part 3 (review R47.25): from the one check, a click chooses the connection.
+    let mut prj = Project::default();
+    let k = families::new_from(&mut prj, "socket.schuko", false).unwrap();
+    let doc = Doc::Family(k.clone());
+    assert!(canvas_hints(&prj, &doc, View::Model).is_empty());
+    let mut list = families::connections_of(&prj, &k);
+    list[0].at = Some([500.0, 0.0, 0.0]);
+    families::drawings::own(&mut prj, &k).unwrap().connections = list;
+    let hints = canvas_hints(&prj, &doc, View::Model);
+    assert_eq!(hints.len(), 1, "{hints:?}");
+    assert_eq!((hints[0].level, hints[0].connection), (Severity::Warning, Some(0)));
+    // Only where the model is drawn.
+    assert!(canvas_hints(&prj, &doc, View::Schematic).is_empty());
+    // A model of bodies of its own without a body says how to begin.
+    families::drawings::own(&mut prj, &k).unwrap().bodies = Some(Vec::new());
+    let hints = canvas_hints(&prj, &doc, View::Model);
+    assert!(hints.len() == 1 && hints[0].level == Severity::Info && hints[0].connection.is_none(), "{hints:?}");
 }
