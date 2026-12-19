@@ -323,6 +323,30 @@ pub fn ensure(prj: &mut Project, key: &str, which: Drawing, current: &dyn Fn(&Pr
     Ok(sym)
 }
 
+/// Gives family `key` its own empty drawing `which` instead of the one of its base family
+/// (building block B18.3: a drawing not made in the dialog New in the library).
+pub fn leave_out(prj: &mut Project, key: &str, which: Drawing) -> Result<(), String> {
+    let sym = ensure(prj, key, which, &|_, _| None)?;
+    if let Some(u) = prj.symbols.iter_mut().find(|u| u.key == sym) {
+        u.prims.clear();
+        u.ids.clear();
+        u.pins.clear();
+        u.layers.iter_mut().for_each(|l| {
+            l.prims.clear();
+            l.pins.clear();
+        });
+        u.rules = Default::default();
+    }
+    Ok(())
+}
+
+/// Gives family `key` no 3D model of its own nor of its base family (an empty list of bodies).
+pub fn leave_out_model(prj: &mut Project, key: &str) -> Result<(), String> {
+    own(prj, key)?.bodies = Some(Vec::new());
+    own(prj, key)?.body_overrides.clear();
+    Ok(())
+}
+
 /// The variants and options of family `key` with those of its base families.
 fn members(prj: &Project, key: &str) -> (Vec<Variant>, Vec<FamilyOption>) {
     (variants(prj, key).into_iter().map(|(_, v)| v.clone()).collect(), options(prj, key).into_iter().map(|(_, o)| o.clone()).collect())

@@ -254,7 +254,7 @@ pub struct SymbolEditor {
     pub new_parameter: Option<openecraft_core::families::drawings::NamedParameter>,
     /// The dialog New in the library is open (Mock 25): the name so far and the family it
     /// builds on (empty: none).
-    pub new_entry: Option<(String, String, Level)>,
+    pub new_entry: Option<family::NewEntry>,
     /// What the parts of the level Expert keep between frames (review R49).
     pub expert: family::expert::ExpertState,
     /// The topic the help shows (review R43.8).

@@ -197,5 +197,191 @@ impl Kept {
     }
 }
 
+/// What closing a window does (building block B18 of the symbol editor: one frame for every
+/// window). The cross of the title bar and Esc ask to close; with entries not applied yet the
+/// window asks "Apply / Discard / Keep editing" first (review R53.15).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Closing {
+    /// Its entries are applied, then it closes.
+    Apply,
+    /// Its entries are dropped, then it closes.
+    Discard,
+    /// It stays open as it is.
+    KeepEditing,
+}
+
+/// What a framed window asked for in a frame.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Framed {
+    /// Still open.
+    #[default]
+    Open,
+    /// Its button (or Enter) applied its entries: the caller does what it is for and the window is gone.
+    Applied,
+    /// Closed without applying anything (Cancel, or closed with nothing to apply).
+    Closed,
+}
+
+/// What a window with `entries` (not applied yet) does when it is asked to close by the
+/// cross or Esc: `None` asks the question first.
+pub fn on_close(entries: bool) -> Option<Framed> {
+    (!entries).then_some(Framed::Closed)
+}
+
+/// What the answer to the question of [`on_close`] does; `can_apply`: the entries are complete
+/// enough to apply (else "Apply" is not offered and cannot be taken).
+pub fn answered(answer: Closing, can_apply: bool) -> Framed {
+    match answer {
+        Closing::Apply if can_apply => Framed::Applied,
+        Closing::Apply | Closing::KeepEditing => Framed::Open,
+        Closing::Discard => Framed::Closed,
+    }
+}
+
+/// A window of the symbol editor in the one frame (B18.1): movable, never collapsed, centred
+/// the first time; the button that applies at the right, Cancel left of it; Enter applies, Esc
+/// and the cross close and ask first while there are `entries` not applied (B18.2).
+pub struct Frame<'a> {
+    pub id: &'a str,
+    pub title: egui::WidgetText,
+    /// The button that applies (Create, Apply, OK); none: a window that only shows something.
+    pub apply: Option<&'static str>,
+    /// The entries are complete enough to apply.
+    pub can_apply: bool,
+    /// There are entries not applied yet.
+    pub entries: bool,
+    pub width: f32,
+    pub resizable: bool,
+    /// Enter applies (off while a field of several lines takes the Enter).
+    pub enter: bool,
+}
+
+impl<'a> Frame<'a> {
+    pub fn new(id: &'a str, title: impl Into<egui::WidgetText>) -> Self {
+        Frame { id, title: title.into(), apply: None, can_apply: true, entries: false, width: 380.0, resizable: false, enter: true }
+    }
+
+    pub fn apply(mut self, title: &'static str, can: bool) -> Self {
+        self.apply = Some(title);
+        self.can_apply = can;
+        self
+    }
+
+    pub fn entries(mut self, entries: bool) -> Self {
+        self.entries = entries;
+        self
+    }
+
+    pub fn width(mut self, width: f32) -> Self {
+        self.width = width;
+        self
+    }
+
+    pub fn resizable(mut self) -> Self {
+        self.resizable = true;
+        self
+    }
+
+    pub fn no_enter(mut self) -> Self {
+        self.enter = false;
+        self
+    }
+
+    /// The id of the window.
+    pub fn window_id(&self) -> egui::Id {
+        egui::Id::unique(("framed", self.id))
+    }
+
+    /// Draws the window with `body` and its buttons; what it asked for in this frame.
+    pub fn show(self, ctx: &egui::Context, body: impl FnOnce(&mut egui::Ui)) -> Framed {
+        let id = self.window_id();
+        let asking = id.with("asking");
+        let mut open = true;
+        let mut out = Framed::Open;
+        let question = ctx.data(|d| d.get_temp::<bool>(asking)).unwrap_or(false);
+        let window = egui::Window::new(self.title.clone())
+            .id(id)
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(self.resizable)
+            .constrain(true)
+            .default_width(self.width)
+            .pivot(egui::Align2::CENTER_CENTER)
+            .default_pos(ctx.content_rect().center())
+            .order(egui::Order::Foreground);
+        window.show(ctx, |ui| {
+            ui.add_enabled_ui(!question, |ui| {
+                body(ui);
+                ui.add_space(8.0);
+                ui.allocate_ui_with_layout(egui::vec2(ui.available_width(), 24.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    match self.apply {
+                        Some(title) => {
+                            if ui.add_enabled(self.can_apply, egui::Button::new(openecraft_i18n::tr(title))).clicked() {
+                                out = Framed::Applied;
+                            }
+                            if ui.button(openecraft_i18n::tr("Cancel")).clicked() {
+                                out = Framed::Closed;
+                            }
+                        }
+                        None => {
+                            if ui.button(openecraft_i18n::tr("Close")).clicked() {
+                                out = Framed::Closed;
+                            }
+                        }
+                    }
+                });
+            });
+        });
+        let keys = !question && ctx.memory(|m| m.top_modal_layer().is_none());
+        let esc = keys && ctx.input(|i| i.key_pressed(egui::Key::Escape));
+        let enter = keys && self.enter && self.apply.is_some() && self.can_apply && ctx.input(|i| i.key_pressed(egui::Key::Enter));
+        if enter && out == Framed::Open {
+            out = Framed::Applied;
+        }
+        let mut ask = question;
+        if (!open || esc) && out == Framed::Open {
+            match on_close(self.entries) {
+                Some(o) => out = o,
+                None => ask = true,
+            }
+        }
+        if ask {
+            let mut answer = None;
+            let modal = egui::Modal::new(id.with("question")).show(ctx, |ui| {
+                ui.set_max_width(360.0);
+                ui.label(openecraft_i18n::tr("The entries of this window are not applied yet."));
+                ui.add_space(8.0);
+                ui.horizontal(|ui| {
+                    if self.apply.is_some() && ui.add_enabled(self.can_apply, egui::Button::new(openecraft_i18n::tr("Apply"))).clicked() {
+                        answer = Some(Closing::Apply);
+                    }
+                    if ui.button(openecraft_i18n::tr("Discard")).clicked() {
+                        answer = Some(Closing::Discard);
+                    }
+                    if ui.button(openecraft_i18n::tr("Keep editing")).clicked() {
+                        answer = Some(Closing::KeepEditing);
+                    }
+                });
+            });
+            // Esc or a click beside the question: back to the window.
+            if answer.is_none() && modal.should_close() {
+                answer = Some(Closing::KeepEditing);
+            }
+            if let Some(a) = answer {
+                out = answered(a, self.can_apply);
+                ask = false;
+            }
+        }
+        ctx.data_mut(|d| {
+            if ask {
+                d.insert_temp(asking, true);
+            } else {
+                d.remove::<bool>(asking);
+            }
+        });
+        out
+    }
+}
+
 #[cfg(test)]
 mod tests;

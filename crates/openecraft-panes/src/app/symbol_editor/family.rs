@@ -319,20 +319,29 @@ pub enum View {
 }
 
 impl View {
+    /// The views in their order (3D, installation plan, schematic) with their drawing and
+    /// title: the one table the views are read from.
+    pub const ALL: [(View, Option<Drawing>, &'static str); 3] = [
+        (View::Model, None, tr_const!("3D model")),
+        (View::Plan, Some(Drawing::Plan), tr_const!("Installation plan symbol")),
+        (View::Schematic, Some(Drawing::Schematic), tr_const!("Schematic symbol")),
+    ];
+
+    fn row(self) -> (View, Option<Drawing>, &'static str) {
+        Self::ALL.into_iter().find(|r| r.0 == self).unwrap_or(Self::ALL[0])
+    }
+
+    /// The views with a drawing (installation plan, schematic).
+    pub fn drawings() -> impl Iterator<Item = View> {
+        Self::ALL.into_iter().filter(|r| r.1.is_some()).map(|r| r.0)
+    }
+
     pub fn drawing(self) -> Option<Drawing> {
-        match self {
-            View::Model => None,
-            View::Plan => Some(Drawing::Plan),
-            View::Schematic => Some(Drawing::Schematic),
-        }
+        self.row().1
     }
 
     pub fn title(self) -> &'static str {
-        match self {
-            View::Model => tr("3D model"),
-            View::Plan => tr("Installation plan symbol"),
-            View::Schematic => tr("Schematic symbol"),
-        }
+        tr(self.row().2)
     }
 }
 
@@ -564,9 +573,9 @@ pub enum Edit {
     Bases(Drawing, String, Vec<String>),
     GeneralLayer(String, String),
     NewFamily,
-    /// A new family named as the dialog New in the library asks, built on the family
-    /// given (empty: on none).
-    NewNamedFamily(String, String),
+    /// A new family as the dialog New in the library asks: named, built on the family given
+    /// (empty: on none), with the drawings ticked.
+    NewNamedFamily(NewEntry),
     /// The level of the family shown, kept with it (review R48: chosen in the dialog New in
     /// the library and by the buttons in the top right corner).
     Level(crate::app::symbol_editor::Level),
@@ -1676,7 +1685,7 @@ pub fn needed_level(prj: &Project, doc: &Doc) -> crate::app::symbol_editor::Leve
         Doc::Family(k) => {
             let constants: Vec<String> = families::lineage(prj, k).iter().flat_map(|f| families::params::own(f).constants().into_keys()).collect();
             let bodies = &bodies::layered(prj, k);
-            let drawings: Vec<UserSymbol> = [View::Plan, View::Schematic].into_iter().filter_map(|v| drawing(prj, doc, v).map(|(u, _)| u)).collect();
+            let drawings: Vec<UserSymbol> = View::drawings().filter_map(|v| drawing(prj, doc, v).map(|(u, _)| u)).collect();
             let f = families::get(prj, k);
             let expert = !families::body_groups(prj, k).is_empty()
                 || bodies.iter().any(|b| expert_terms(&b.when, &constants) || b.changes.iter().any(|c| expert_terms(&c.when, &constants)))
@@ -2758,7 +2767,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                         ui.add_space(8.0);
                         ui.label(RichText::new(tr("Inherits from")).strong()).on_hover_text(tr("The variants under this one whose drawing it takes over and adds to, for each drawing on its own; none ticked: only the common graphics"));
                         // One block per drawing, set apart by lines.
-                        for view in [View::Plan, View::Schematic] {
+                        for view in View::drawings() {
                             let Some(which) = view.drawing() else { continue };
                             let Some((u, _)) = drawing(prj, &se.doc, view) else { continue };
                             let Some(li) = u.layers.iter().position(|l| l.role == LayerRole::Variant && &l.key == v) else { continue };
@@ -3482,7 +3491,11 @@ pub fn help_picture(painter: &egui::Painter, rect: egui::Rect, t: HelpTopic, dar
 /// The help of the editor (review R43.8): its topics at the left, the one chosen with its
 /// picture at the right; opened at `topic` by the "?" of a pane.
 pub fn help_window(ctx: &egui::Context, open: &mut bool, topic: &mut HelpTopic, level: crate::app::symbol_editor::Level) {
-    egui::Window::new(tr("Help of the symbol editor")).open(open).collapsible(false).default_width(660.0).order(egui::Order::Foreground).show(ctx, |ui| {
+    if !*open {
+        return;
+    }
+    // B18: the one frame (it only shows).
+    let out = crate::app::dialog::Frame::new("symed_help", tr("Help of the symbol editor")).width(660.0).resizable().show(ctx, |ui| {
         ui.horizontal_top(|ui| {
             ui.vertical(|ui| {
                 ui.set_width(170.0);
@@ -3537,6 +3550,7 @@ pub fn help_window(ctx: &egui::Context, open: &mut bool, topic: &mut HelpTopic, 
             });
         });
     });
+    *open = out == crate::app::dialog::Framed::Open;
 }
 
 /// The commands of the table of the shell with their keys and what a view lacks.
@@ -4147,7 +4161,7 @@ pub fn family_page(ui: &mut egui::Ui, prj: &Project, project: &Project, k: &str,
         // The settings of both drawings (R37.13: no more in the properties of a layer).
         section(ui);
         ui.label(RichText::new(tr("Symbols")).strong()).on_hover_text(tr("The settings of the installation plan symbol and of the schematic symbol of the family"));
-        for view in [View::Plan, View::Schematic] {
+        for view in View::drawings() {
             let (Some(which), Some((mut u, _))) = (view.drawing(), drawing(prj, &Doc::Family(k.to_string()), view)) else { continue };
             let before = u.clone();
             ui.push_id(("symed_family_symbol", view.title()), |ui| {
@@ -4411,7 +4425,7 @@ pub fn library_page(ui: &mut egui::Ui, prj: &Project, project: &Project, se: &mu
     ui.label(RichText::new(tr("Library")).strong());
     ui.horizontal(|ui| {
         if icons::text_button(ui, Icon::Plus, tr("Device family")).clicked() {
-            se.new_entry = Some((String::new(), String::new(), se.level));
+            se.new_entry = Some(NewEntry::new(se.level));
         }
         if ui.button(tr("Base family")).clicked() {
             edits.push(Edit::NewBaseFamily);
@@ -4578,7 +4592,7 @@ pub fn apply(prj: &mut Project, se: &mut SymbolEditor, e: Edit) -> Result<(), St
             se.row = Row::Base;
             se.props = true;
         }
-        (_, Edit::NewNamedFamily(name, base)) => {
+        (_, Edit::NewNamedFamily(NewEntry { name, base, drawings: made, .. })) => {
             if base.is_empty() {
                 apply(prj, se, Edit::NewFamily)?;
             } else {
@@ -4590,8 +4604,15 @@ pub fn apply(prj: &mut Project, se: &mut SymbolEditor, e: Edit) -> Result<(), St
             if let (Doc::Family(k), false) = (&se.doc, name.trim().is_empty()) {
                 drawings::own(prj, k)?.name = name.trim().to_string();
             }
-            if let Doc::Family(k) = &se.doc {
-                drawings::own(prj, k)?.level = se.level.key().into();
+            if let Doc::Family(k) = se.doc.clone() {
+                drawings::own(prj, &k)?.level = se.level.key().into();
+                // B18.3: what is not ticked is no drawing of the family (none of its base either).
+                for view in View::ALL.into_iter().map(|r| r.0).zip(made).filter(|(_, made)| !made).map(|(v, _)| v) {
+                    match view.drawing() {
+                        Some(d) => drawings::leave_out(prj, &k, d)?,
+                        None => drawings::leave_out_model(prj, &k)?,
+                    }
+                }
             }
         }
         (_, Edit::NewBaseFamily) => {
@@ -5103,64 +5124,87 @@ pub fn toast_ui(ctx: &egui::Context) -> bool {
     undo
 }
 
+/// What the dialog New in the library asks (B18.3): the name, what it builds on (empty:
+/// nothing), the level and which drawings are made (3D, installation plan, schematic).
+#[derive(Clone, Debug, PartialEq)]
+pub struct NewEntry {
+    pub name: String,
+    pub base: String,
+    pub level: crate::app::symbol_editor::Level,
+    /// Made or not, in the order of [`View::ALL`].
+    pub drawings: [bool; 3],
+}
+
+impl NewEntry {
+    pub fn new(level: crate::app::symbol_editor::Level) -> Self {
+        NewEntry { name: String::new(), base: String::new(), level, drawings: [true; 3] }
+    }
+
+    /// Something was entered that closing would lose.
+    pub fn entered(&self) -> bool {
+        !self.name.trim().is_empty() || !self.base.is_empty() || self.drawings != [true; 3]
+    }
+}
+
 /// The dialog New in the library (concept v2, Mock 25): the name of the family and what
 /// it builds on, nothing or a family of the library (its parameters, elements and drawings
-/// inherited); the level rises by itself as far as the family needs.
+/// inherited), the drawings made and the level; in the one frame of the windows (B18).
 pub fn new_entry_dialog(ctx: &egui::Context, prj: &Project, se: &mut SymbolEditor, edits: &mut Vec<Edit>) {
-    let Some((mut name, mut base, mut level)) = se.new_entry.take() else { return };
-    let mut open = true;
-    let mut done = false;
-    // Mock R48-7 (review R49): name, what it is built on, then the level as three cards
-    // with a sketch and a sentence each.
-    egui::Window::new(RichText::new(tr("New in the library")).strong()).id(egui::Id::unique("symed_new_entry")).open(&mut open).collapsible(false).resizable(false).default_width(1000.0).order(egui::Order::Foreground).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).show(ctx, |ui| {
+    let Some(mut e) = se.new_entry.take() else { return };
+    let frame = crate::app::dialog::Frame::new("symed_new_entry", RichText::new(tr("New in the library")).strong()).apply(tr_const!("Create"), !e.name.trim().is_empty()).entries(e.entered()).width(1000.0);
+    // Mock R48-7 (review R49): name, what it is built on, the drawings, then the level as
+    // three cards with a sketch and a sentence each.
+    let out = frame.show(ctx, |ui| {
         let all = families::all(prj);
         egui::Grid::new("symed_new_entry_grid").num_columns(2).spacing([16.0, 8.0]).show(ui, |ui| {
             ui.label(RichText::new(tr("Name")).weak());
-            ui.add(egui::TextEdit::singleline(&mut name).desired_width(420.0));
+            ui.add(egui::TextEdit::singleline(&mut e.name).desired_width(420.0));
             ui.end_row();
             ui.label(RichText::new(tr("Build on")).weak());
             ui.horizontal(|ui| {
-                if ui.add(egui::Button::selectable(base.is_empty(), tr("nothing (new family)"))).clicked() {
-                    base.clear();
+                if ui.add(egui::Button::selectable(e.base.is_empty(), tr("nothing (new family)"))).clicked() {
+                    e.base.clear();
                 }
-                if ui.add(egui::Button::selectable(!base.is_empty(), tr("a family"))).clicked() && base.is_empty() {
-                    base = all.first().map(|f| f.key.clone()).unwrap_or_default();
+                if ui.add(egui::Button::selectable(!e.base.is_empty(), tr("a family"))).clicked() && e.base.is_empty() {
+                    e.base = all.first().map(|f| f.key.clone()).unwrap_or_default();
                 }
-                let picked = all.iter().find(|f| f.key == base).map(|f| families::title(f));
-                ui.add_enabled_ui(!base.is_empty(), |ui| {
+                let picked = all.iter().find(|f| f.key == e.base).map(|f| families::title(f));
+                ui.add_enabled_ui(!e.base.is_empty(), |ui| {
                     egui::ComboBox::from_id_salt("symed_new_base").selected_text(picked.unwrap_or_default()).show_ui(ui, |ui| {
                         for f in families::tree_order(&all) {
                             let depth = families::lineage(prj, &f.key).len().saturating_sub(1);
-                            ui.selectable_value(&mut base, f.key.clone(), format!("{}{}", "  ".repeat(depth), families::title(f)));
+                            ui.selectable_value(&mut e.base, f.key.clone(), format!("{}{}", "  ".repeat(depth), families::title(f)));
                         }
                     });
                 });
             });
             ui.end_row();
+            // A-R49.6: which drawings are made; one not ticked stays empty (none of the base family).
+            ui.label(RichText::new(tr("Drawings")).weak());
+            ui.horizontal(|ui| {
+                for ((view, _, _), on) in View::ALL.into_iter().zip(e.drawings.iter_mut()) {
+                    ui.checkbox(on, tr(view.title())).on_hover_text(tr("Made with the family; without the tick it has none in this view"));
+                }
+            });
+            ui.end_row();
         });
-        if !base.is_empty() {
+        if !e.base.is_empty() {
             ui.weak(tr("Its parameters, elements and drawings are inherited and can be changed."));
         }
         ui.add_space(10.0);
         ui.label(RichText::new(tr("How is the symbol to be built? (Level)")).strong());
         ui.add_space(4.0);
-        expert::level_cards(ui, &mut level);
+        expert::level_cards(ui, &mut e.level);
         ui.add_space(8.0);
         expert::note_text(ui, expert::Note::Info, tr("The level can be switched at any time in the top right corner. Default: the level chosen last. It is asked when a symbol or a family is made, not for every element drawn."));
-        ui.add_space(10.0);
-        ui.allocate_ui_with_layout(vec2(ui.available_width(), 24.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui.add_enabled(!name.trim().is_empty(), egui::Button::new(tr("Create"))).clicked() {
-                se.level = level;
-                edits.push(Edit::NewNamedFamily(name.clone(), base.clone()));
-                done = true;
-            }
-            if ui.button(tr("Cancel")).clicked() {
-                done = true;
-            }
-        });
     });
-    if open && !done {
-        se.new_entry = Some((name, base, level));
+    match out {
+        crate::app::dialog::Framed::Applied => {
+            se.level = e.level;
+            edits.push(Edit::NewNamedFamily(e));
+        }
+        crate::app::dialog::Framed::Closed => {}
+        crate::app::dialog::Framed::Open => se.new_entry = Some(e),
     }
 }
 
@@ -5188,9 +5232,9 @@ pub fn draft_complete(p: &drawings::NamedParameter) -> bool {
 /// the values with + Value and the default; Create adds the parameter, Cancel closes.
 pub fn new_parameter_dialog(ctx: &egui::Context, se: &mut SymbolEditor, edits: &mut Vec<Edit>) {
     let Some(mut p) = se.new_parameter.take() else { return };
-    let mut open = true;
-    let mut done = false;
-    egui::Window::new(tr("New parameter")).open(&mut open).collapsible(false).resizable(false).default_width(380.0).order(egui::Order::Foreground).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).show(ctx, |ui| {
+    let entered = !p.name.trim().is_empty() || NewParameter::ALL.into_iter().find(|n| Some(n.kind()) == p.kind).is_some_and(|n| parameter_draft(n).values != p.values);
+    let frame = crate::app::dialog::Frame::new("symed_new_parameter", tr("New parameter")).apply(tr_const!("Create"), draft_complete(&p)).entries(entered);
+    let out = frame.show(ctx, |ui| {
         ui.label(egui::RichText::new(tr("Kind")).strong());
         for kind in NewParameter::ALL.into_iter().filter(|k| *k != NewParameter::Count) {
             let on = p.kind == Some(kind.kind());
@@ -5237,19 +5281,11 @@ pub fn new_parameter_dialog(ctx: &egui::Context, se: &mut SymbolEditor, edits: &
                 ui.weak(tr("The value marked is the default."));
             }
         }
-        ui.add_space(8.0);
-        ui.horizontal(|ui| {
-            if ui.button(tr("Cancel")).clicked() {
-                done = true;
-            }
-            if ui.add_enabled(draft_complete(&p), egui::Button::new(tr("Create"))).clicked() {
-                edits.push(Edit::AddNamedParameter(p.clone()));
-                done = true;
-            }
-        });
     });
-    if open && !done {
-        se.new_parameter = Some(p);
+    match out {
+        crate::app::dialog::Framed::Applied => edits.push(Edit::AddNamedParameter(p)),
+        crate::app::dialog::Framed::Closed => {}
+        crate::app::dialog::Framed::Open => se.new_parameter = Some(p),
     }
 }
 

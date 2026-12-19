@@ -1175,14 +1175,32 @@ fn the_dialog_new_in_the_library_makes_a_named_family_on_its_own_or_built_on_ano
     // Mock 25: a name, built on nothing or on a family.
     let mut prj = Project::default();
     let mut se = SymbolEditor::default();
-    apply(&mut prj, &mut se, Edit::NewNamedFamily("Floor box".into(), String::new())).unwrap();
+    apply(&mut prj, &mut se, Edit::NewNamedFamily(NewEntry { name: "Floor box".into(), ..NewEntry::new(Level::Advanced) })).unwrap();
     let Doc::Family(k) = se.doc.clone() else { panic!("no family opened") };
     assert_eq!(families::get(&prj, &k).unwrap().name, "Floor box");
     assert!(families::get(&prj, &k).unwrap().parent.is_empty());
-    apply(&mut prj, &mut se, Edit::NewNamedFamily("My socket".into(), "socket.schuko".into())).unwrap();
+    apply(&mut prj, &mut se, Edit::NewNamedFamily(NewEntry { name: "My socket".into(), base: "socket.schuko".into(), ..NewEntry::new(Level::Advanced) })).unwrap();
     let Doc::Family(k) = se.doc.clone() else { panic!("no family opened") };
     let f = families::get(&prj, &k).unwrap();
     assert_eq!((f.name.as_str(), f.parent.as_str()), ("My socket", "socket.schuko"));
+}
+
+#[test]
+fn the_dialog_new_in_the_library_makes_only_the_drawings_ticked() {
+    // A-R49.6, B18.3: a family built on another without its 3D model and its plan.
+    let mut prj = Project::default();
+    let mut se = SymbolEditor::default();
+    let e = NewEntry { name: "Bare".into(), base: "socket.schuko".into(), drawings: [false, false, true], ..NewEntry::new(Level::Advanced) };
+    assert!(e.entered());
+    assert!(!NewEntry::new(Level::Advanced).entered(), "nothing entered: closing loses nothing");
+    apply(&mut prj, &mut se, Edit::NewNamedFamily(e)).unwrap();
+    let Doc::Family(k) = se.doc.clone() else { panic!("no family opened") };
+    let f = families::get(&prj, &k).unwrap();
+    assert_eq!(f.bodies.as_deref().map(<[_]>::len), Some(0), "no 3D model");
+    assert!(!f.plan.is_empty(), "a plan of its own, empty");
+    assert!(f.schematic.is_empty(), "the schematic of the base family");
+    let plan = prj.symbols.iter().find(|u| u.key == f.plan).unwrap();
+    assert!(plan.prims.is_empty() && plan.layers.iter().all(|l| l.prims.is_empty()));
 }
 
 #[test]
@@ -1343,7 +1361,7 @@ fn a_new_family_opens_on_its_base_form_and_keeps_the_level_chosen() {
     // Review R48 M8, M23: no layer "Variant 1", the level of the dialog kept with the family.
     let mut prj = Project::default();
     let mut se = SymbolEditor { level: crate::app::symbol_editor::Level::Expert, ..SymbolEditor::default() };
-    apply(&mut prj, &mut se, Edit::NewNamedFamily("Floor box".into(), String::new())).unwrap();
+    apply(&mut prj, &mut se, Edit::NewNamedFamily(NewEntry { name: "Floor box".into(), ..NewEntry::new(Level::Advanced) })).unwrap();
     let Doc::Family(k) = se.doc.clone() else { panic!("no family opened") };
     assert_eq!(se.row, Row::Base);
     assert_eq!(families::get(&prj, &k).unwrap().level, "expert");

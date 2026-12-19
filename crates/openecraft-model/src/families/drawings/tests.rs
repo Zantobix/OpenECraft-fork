@@ -43,3 +43,18 @@ fn a_connection_per_piece_repeats_with_its_own_2d_step() {
     let (step, _) = at("N2").zip(at("N1")).map(|(a, b)| (a.0 - b.0, a.1 - b.1)).unwrap();
     assert!(step > 0.0, "the step of the layer: {step}");
 }
+
+#[test]
+fn a_drawing_left_out_of_a_family_built_on_another_is_empty_and_the_others_inherited() {
+    // B18.3, A-R49.6: the dialog New in the library makes the drawings ticked.
+    let mut prj = Project::default();
+    let key = super::super::new_from(&mut prj, "socket.schuko", true).unwrap();
+    let drawn = |prj: &Project, w: Drawing| prj.symbols.iter().find(|u| u.key == drawing_of(prj, &key, w)).map_or(0, |u| u.prims.len() + u.layers.iter().map(|l| l.prims.len()).sum::<usize>());
+    assert!(drawn(&prj, Drawing::Plan) > 0 || own_drawing(&prj, &key, Drawing::Plan).is_empty());
+    leave_out(&mut prj, &key, Drawing::Plan).unwrap();
+    assert!(!own_drawing(&prj, &key, Drawing::Plan).is_empty());
+    assert_eq!(drawn(&prj, Drawing::Plan), 0);
+    assert!(own_drawing(&prj, &key, Drawing::Schematic).is_empty(), "the schematic stays the base family's");
+    leave_out_model(&mut prj, &key).unwrap();
+    assert_eq!(super::super::get(&prj, &key).unwrap().bodies.as_deref().map(<[_]>::len), Some(0));
+}

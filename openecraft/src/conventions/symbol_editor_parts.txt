@@ -10,7 +10,7 @@ crates/openecraft-panes/src/app/symbol_editor/family.rs ComboBox 6
 crates/openecraft-panes/src/app/symbol_editor/family.rs Level:: 15
 crates/openecraft-panes/src/app/symbol_editor/family.rs Target:: 21
 crates/openecraft-panes/src/app/symbol_editor/family.rs TextEdit 19
-crates/openecraft-panes/src/app/symbol_editor/family.rs View:: 18
+crates/openecraft-panes/src/app/symbol_editor/family.rs View:: 14
 crates/openecraft-panes/src/app/symbol_editor/family.rs key_pressed( 1
 crates/openecraft-panes/src/app/symbol_editor/family.rs ribbon_group( 1
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs .speed( 1

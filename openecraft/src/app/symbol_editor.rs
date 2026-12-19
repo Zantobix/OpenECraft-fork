@@ -175,7 +175,7 @@ impl App {
             ribbon_group(ui, tr("Library"), |ui| {
                 // Mock 3, 10: New first (a family of its own in the library).
                 if super::ribbon_ui::large_widget(ui, Icon::Plus, tr("New"), false, true, false).on_hover_text(tr("A new device family in the library of the user")).clicked() {
-                    se.new_entry = Some((String::new(), String::new(), se.level));
+                    se.new_entry = Some(family::NewEntry::new(se.level));
                 }
                 if super::ribbon_ui::large_widget(ui, Icon::Save, tr("Save library"), false, true, false).on_hover_text(tr("Saves the families and symbols in the library of the user (independent of the project)")).clicked() {
                     action = Some(Action::Save);

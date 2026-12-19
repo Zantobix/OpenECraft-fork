@@ -1739,13 +1739,13 @@ pub fn without_layer(prj: &Project, key: &str) -> Vec<(String, Target, Rule, Str
 /// what is to become of them.
 pub fn level_dialog(ctx: &egui::Context, prj: &Project, key: &str, st: &mut ExpertState, edits: &mut Vec<Edit>) {
     let Some(to) = st.switching else { return };
-    let mut open = true;
-    let mut done = false;
     let title = match to {
         Level::Basic => tr("Switch to Basic"),
         _ => tr("Switch to Advanced"),
     };
-    egui::Window::new(RichText::new(title).strong()).id(egui::Id::unique("symed_level_dialog")).open(&mut open).collapsible(false).resizable(true).default_width(760.0).order(egui::Order::Foreground).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).show(ctx, |ui| {
+    // B18: the one frame; "Switch over" applies, nothing entered is lost by closing.
+    let frame = crate::app::dialog::Frame::new("symed_level_dialog", RichText::new(title).strong()).apply(tr_const!("Switch over"), true).width(760.0).resizable();
+    let out = frame.show(ctx, |ui| {
         let list = st.switch_list.clone();
         if list.is_empty() {
             note_text(ui, Note::Info, tr("Every rule can be shown as a layer: nothing changes."));
@@ -1779,27 +1779,19 @@ pub fn level_dialog(ctx: &egui::Context, prj: &Project, key: &str, st: &mut Expe
         }
         ui.add_space(6.0);
         note_text(ui, Note::Info, tr("All other rules (one parameter, one value or „not value“) become cards of layers again, with the base form at the bottom."));
-        ui.add_space(8.0);
-        ui.allocate_ui_with_layout(vec2(ui.available_width(), 24.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let c = cs(ui);
-            if ui.add(egui::Button::new(RichText::new(tr("Switch over")).strong().color(c.on_fg)).fill(c.on_bg)).clicked() {
-                if st.drop_rules {
-                    // From the last of a target on, so that the indexes of the others stay.
-                    let mut gone: Vec<(Target, usize)> = st.switch_list.clone().into_iter().filter_map(|(_, t, r, _)| fr::of(prj, key, &t).iter().position(|x| *x == r).map(|i| (t, i))).collect();
-                    gone.sort_by_key(|(_, i)| std::cmp::Reverse(*i));
-                    for (t, i) in gone {
-                        edits.push(Edit::Rule(t, Some(i), None));
-                    }
-                }
-                edits.push(Edit::Level(to));
-                done = true;
-            }
-            if ui.button(tr("Cancel")).clicked() {
-                done = true;
-            }
-        });
     });
-    if !open || done {
+    if out == crate::app::dialog::Framed::Applied {
+        if st.drop_rules {
+            // From the last of a target on, so that the indexes of the others stay.
+            let mut gone: Vec<(Target, usize)> = st.switch_list.clone().into_iter().filter_map(|(_, t, r, _)| fr::of(prj, key, &t).iter().position(|x| *x == r).map(|i| (t, i))).collect();
+            gone.sort_by_key(|(_, i)| std::cmp::Reverse(*i));
+            for (t, i) in gone {
+                edits.push(Edit::Rule(t, Some(i), None));
+            }
+        }
+        edits.push(Edit::Level(to));
+    }
+    if out != crate::app::dialog::Framed::Open {
         st.switching = None;
         st.drop_rules = false;
     }
@@ -1816,7 +1808,6 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
     let Some(mut d) = st.draft.take() else { return };
     let vars = condition_vars(prj, key);
     let domain = fr::domain(prj, key);
-    let mut open = true;
     let mut done = false;
     let setting = settings_of(&d.target, true).into_iter().find(|s| s.field == d.field);
     let kind = setting.as_ref().map_or(Kind::Text, |s| s.kind);
@@ -1825,8 +1816,12 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
     let won = effect(&rules, &d.field, values, &domain);
     let base = base_value(prj, key, &d.target, &d.field, None);
     let mut switch: Option<Draft> = None;
-    egui::Window::new(RichText::new(&d.title).strong()).id(egui::Id::unique("symed_rule_window")).open(&mut open).collapsible(false).resizable(true).default_width(1100.0).default_pos(ctx.content_rect().center() - vec2(550.0, 260.0)).order(egui::Order::Foreground).show(ctx, |ui| {
-        let readable = d.when.trim().is_empty() || expr::parse(&d.when).is_ok();
+    let readable = d.when.trim().is_empty() || expr::parse(&d.when).is_ok();
+    let pending = readable && draft_changed(&mine, &d);
+    // B18, R53.15: the one frame; closed with the rule not applied it asks first. Apply keeps
+    // the window open for the next rule; Enter stays with the fields of the conditions.
+    let frame = crate::app::dialog::Frame::new("symed_rule_window", RichText::new(&d.title).strong()).apply(tr_const!("Apply"), pending).entries(pending).width(1100.0).resizable().no_enter();
+    let out = frame.show(ctx, |ui| {
         let changed = |d: &Draft| draft_changed(&mine, d);
         ui.horizontal_top(|ui| {
             // All rules of the setting (review R50.8).
@@ -1996,20 +1991,9 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
                     });
                 });
                 ui.add_space(8.0);
-                ui.allocate_ui_with_layout(vec2(ui.available_width(), 24.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.add_enabled(readable && changed(&d), egui::Button::new(tr("Apply"))).clicked() {
-                        edits.push(Edit::Rule(d.target.clone(), d.index, Some(Rule::new(&d.field, d.when.trim(), &d.value))));
-                        if d.index.is_none() {
-                            d.index = Some(rules.len());
-                        }
-                    }
-                    if ui.button(tr("Close")).clicked() {
-                        done = true;
-                    }
-                    if readable && changed(&d) {
-                        ui.label(RichText::new(tr("not applied yet")).weak().small());
-                    }
-                });
+                if readable && changed(&d) {
+                    ui.label(RichText::new(tr("not applied yet")).weak().small());
+                }
             });
             ui.separator();
             ui.vertical(|ui| {
@@ -2028,7 +2012,13 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
             }
         }
     });
-    if open && !done {
+    if out == crate::app::dialog::Framed::Applied {
+        edits.push(Edit::Rule(d.target.clone(), d.index, Some(Rule::new(&d.field, d.when.trim(), &d.value))));
+        if d.index.is_none() {
+            d.index = Some(rules.len());
+        }
+    }
+    if out != crate::app::dialog::Framed::Closed && !done {
         st.draft = Some(d);
     }
 }
@@ -2462,10 +2452,10 @@ pub fn overview_window(ctx: &egui::Context, prj: &Project, key: &str, se: &mut S
     if !se.expert.overview {
         return;
     }
-    let mut open = true;
     let vars = condition_vars(prj, key);
     let lines = overview_lines(prj, key);
-    egui::Window::new(tr("Overview of the rules")).id(egui::Id::unique("symed_rules_overview")).open(&mut open).default_size([1100.0, 640.0]).resizable(true).show(ctx, |ui| {
+    // B18: the one frame (it only shows: Close, Esc, the cross).
+    let out = crate::app::dialog::Frame::new("symed_rules_overview", tr("Overview of the rules")).width(1100.0).resizable().show(ctx, |ui| {
         let (param, element, table) = &mut se.expert.overview_filter;
         ui.horizontal(|ui| {
             ui.label(tr("Parameter"));
@@ -2612,7 +2602,7 @@ pub fn overview_window(ctx: &egui::Context, prj: &Project, key: &str, se: &mut S
             se.expert.draft = Some(Draft::of_field(prj, key, &t, &field, &base));
         }
     });
-    se.expert.overview = open;
+    se.expert.overview = out == crate::app::dialog::Framed::Open;
 }
 
 /// The view "Table" of the overview (Mock R48-5, 5): per element and setting what each

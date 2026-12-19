@@ -2113,6 +2113,7 @@ Keep	Behalten	Conserver	Conservar
 Keep as family copies	Als Familienkopien speichern	Garder comme copies de familles	Guardar como copias de familias
 Keep common part	Schnittmenge behalten	Garder la partie commune	Conservar la parte común
 Keep connections	Verbindungen halten	Conserver les connexions	Mantener conexiones
+Keep editing	Weiter bearbeiten	Continuer la modification	Seguir editando
 Keep me signed in	Angemeldet bleiben	Rester connecté	Mantener la sesión iniciada
 Keep mine	Meine behalten	Garder la mienne	Conservar la mía
 Keep on this page	Auf dieser Seite behalten	Conserver sur cette page	Mantener en esta página
@@ -2314,6 +2315,7 @@ Macro {} saved	Makro {} gespeichert	Macro {} enregistrée	Macro {} guardada
 Macros	Makros	Macros	Macros
 Macros ({})	Makros ({})	Macros ({})	Macros ({})
 Macro…	Makro…	Macro…	Macro…
+Made with the family; without the tick it has none in this view	Wird mit der Familie angelegt; ohne Häkchen hat sie in dieser Ansicht keine	Créé avec la famille ; sans la coche, elle n’en a aucun dans cette vue	Se crea con la familia; sin la marca no tiene ninguno en esta vista
 Main earthing busbar	Haupterdungsschiene	Borne principale de terre	Barra principal de tierra
 Main page	Hauptseite	Page principale	Página principal
 Main part of the device	Hauptartikel des Betriebsmittels	Article principal du matériel	Artículo principal del equipo
@@ -4340,6 +4342,7 @@ The enclosure or room shown (its name) and its view: a face, the floor plan or 3
 The enclosure stands with its left side against the right side of the chosen one; wires run between them through cable passages	Der Schrank steht mit seiner linken Seite an der rechten Seite des gewählten; Drähte laufen durch Kabeldurchführungen hinüber	L'armoire est placée avec son côté gauche contre le côté droit de celle choisie ; les fils passent par des passages de câbles	El armario se coloca con su lado izquierdo contra el lado derecho del elegido; los cables pasan por pasos de cables
 The enclosures bayed with this one beside it, as they stand in the line-up	Die an dieses Gehäuse angereihten Gehäuse daneben, wie sie in der Anreihung stehen	Les armoires juxtaposées à celle-ci à côté d'elle, telles qu'elles se trouvent dans la juxtaposition	Las envolventes acopladas a esta a su lado, tal como están en la fila
 The endpoint cannot start: {}	Der Endpunkt kann nicht starten: {}	Le point d'accès ne peut pas démarrer : {}	El punto de acceso no puede iniciarse: {}
+The entries of this window are not applied yet.	Die Eingaben dieses Fensters sind noch nicht übernommen.	Les saisies de cette fenêtre ne sont pas encore appliquées.	Las entradas de esta ventana aún no se han aplicado.
 The face of the cabinet the sheet is parallel to: its place and its distance are measured on and from that face	Die Fläche des Schaltschranks, zu der das Blech parallel liegt: Lage und Abstand werden auf und von dieser Fläche gemessen	La face de l'armoire à laquelle la tôle est parallèle : sa position et sa distance sont mesurées sur cette face et à partir d'elle	La cara del armario a la que la chapa es paralela: su posición y su distancia se miden sobre esa cara y desde ella
 The family has no layers with elements or changes of their own.	Die Familie hat keine Ebenen mit eigenen Elementen oder Änderungen.	La famille n'a pas de calques avec éléments ou modifications propres.	La familia no tiene capas con elementos o cambios propios.
 The family has one piece only: set a number of pieces from–to in the pane Parameters to repeat bodies.	Die Familie hat nur ein Stück: zum Wiederholen von Körpern im Bereich Parameter eine Stückzahl von–bis einstellen.	La famille n’a qu’une pièce : pour répéter des corps, régler un nombre de pièces de–à dans le volet Paramètres.	La familia solo tiene una pieza: para repetir cuerpos, ajustar un número de piezas de–a en el panel Parámetros.
