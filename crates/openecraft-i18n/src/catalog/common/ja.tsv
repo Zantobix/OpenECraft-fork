@@ -30,6 +30,8 @@ Add link	リンクを追加
 Add to favorites	お気に入りに追加
 Address	アドレス
 Administrator	管理者
+Advanced	上級
+After the pieces	各部品の後
 Alignment	整列
 Aluminium	アルミニウム
 Ambient temperature	周囲温度
@@ -48,12 +50,15 @@ Automation	自動化
 Aux	補助
 Average	平均
 Average illuminance	平均照度
+Axis	軸
+Basic	基本
 Belongs to	所属先
 Below	下
 Bill of materials	部品表
 Bold	太字
 Bottom	底板
 Bottom with removable gland plate	取り外し可能なグランドプレート付きの底板
+Box	直方体
 Brake	ブレーキ
 Breaking capacity	遮断容量
 Breaking capacity of {} below the fault current at the origin	{} の遮断容量が引込口の故障電流を下回る
@@ -155,7 +160,9 @@ Crossing	交差
 Currency	通貨
 Current	電流
 Current (A)	電流 (A)
+Curve	曲線
 Custom	カスタム
+Cut away	切り取り
 Cutout	切り欠き
 Cutouts	切り欠き
 Cylinder	シリンダー
@@ -163,7 +170,9 @@ DCavg (%)	DCavg (%)
 DWG drawing	DWG 図面
 DXF drawing	DXF 図面
 Dark	ダーク
+Dash-dot	一点鎖線
 Dashed	破線
+Data	データ
 Data portal	データポータル
 Data type	データ型
 Datasheet	データシート
@@ -184,6 +193,7 @@ Device (PV generator) the modules belong to; its parts then count them in the bi
 Device connection box three-phase	三相機器接続ボックス
 Device connection point	機器接続ポイント
 Device description	デバイス記述
+Device families	機器ファミリ
 Device tag	デバイスタグ
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	架台の接地導体の接続先デバイス (接地ブスバーまたは等電位ボンディングブスバー)。空欄: なし
 Device {}	デバイス {}
@@ -203,6 +213,7 @@ Documents	ドキュメント
 Done	完了
 Door	扉
 Door cutout	扉の切り欠き
+Dotted	点線
 Download	ダウンロード
 Download the report as an Excel workbook	レポートを Excel ブックとしてダウンロード
 Downloading {}…	{} をダウンロードしています…
@@ -214,6 +225,7 @@ EPLAN, TIA Portal and other names are trademarks of their owners. OpenECraft is 
 Earth electrode resistance RA (Ω)	接地極抵抗 RA (Ω)
 Edit	編集
 Editor	編集者
+Electrical	電気
 Electrical engineering	電気工学
 Electrical separation	電気的分離
 Electro-fluid cross reference	電気-流体相互参照
@@ -230,6 +242,7 @@ Equipotential bonding	等電位ボンディング
 Error	エラー
 Errors	エラー
 Escape route	避難経路
+Expert	エキスパート
 Export as CSV…	CSV としてエクスポート…
 Export as JSON…	JSON としてエクスポート…
 Export failed: {}	エクスポートに失敗しました: {}
@@ -282,6 +295,7 @@ Graphics	図形
 Group	グループ
 Group the pages by structure	ページを構造でグループ化
 Groups	グループ
+Grows with	次に合わせて増える
 Harness	ハーネス
 Harness data	ハーネスデータ
 Harness tag, e.g. -WH1	ハーネスのタグ (例: -WH1)
@@ -294,6 +308,7 @@ Highest short-circuit current	最大短絡電流
 History	履歴
 Hose no.	ホース番号
 How faint it is drawn, per cent towards the paper (0: in its own colours)	描画の薄さ、用紙の色に向けたパーセント（0：本来の色）
+How many times	何回
 IT system	IT 系統
 Identifier	識別子
 Identifying letter	識別文字
@@ -327,10 +342,12 @@ Italic	斜体
 Item ids (default: the whole page as a page macro)	アイテム ID (既定: ページ全体をページマクロとして)
 Its MPP tracker (input), from 1	そのMPPトラッカー（入力）、1から
 Job	ジョブ
+Join	結合
 Join the Discord server	Discord サーバーに参加
 Jumper	ジャンパー
 Junction box with terminals	端子付きジャンクションボックス
 Junction box with terminals three-phase	端子付き三相ジャンクションボックス
+Keep the common part	共通部分を残す
 Key	キー
 Key of the setting, e.g. project.warn_moved or warn_moved	設定のキー（例: project.warn_moved または warn_moved）
 Kind	種類
@@ -363,6 +380,7 @@ Limit (%)	上限 (%)
 Limit of the glare rating	グレア評価の上限
 Limits	制限値
 Line	線
+Line type	線種
 Line width	線幅
 Linear motor	リニアモーター
 Lines	線
@@ -421,6 +439,7 @@ Mounting holes	取付穴
 Mounting layout {}	取付図 {}
 Mounting plate	取付板
 Mounting rail	取付レール
+Moved out by	外側への移動量
 NC contact	b接点
 NO contact	a接点
 Name	名前
@@ -513,11 +532,13 @@ Notes	メモ
 Number	番号
 Number of cables	ケーブル数
 Number of down conductors (0: as many as the class needs for the walls)	引下げ導線の数 (0: クラスが壁に必要とする数)
+Number of pieces	部品の数
 Number the sections 1, 2, 3 … on every level first	最初に各レベルのセクションを 1, 2, 3 … と番号付けする
 Numbers the device tags per structure and identifying letter in schematic order (page, column, top to bottom)	デバイスタグを構造と識別文字ごとに回路図の順序 (ページ、列、上から下) で番号付けします
 OK	OK
 Off	オフ
 On	オン
+Once	1回
 Only rows containing this text	このテキストを含む行のみ
 Only web and e-mail addresses (http, https, mailto) are links	リンクにできるのは Web アドレスとメールアドレス（http、https、mailto）だけです
 Open the dialogs again that were open at exit in the reopened project	再び開いたプロジェクトで終了時に開いていたダイアログを再び開く
@@ -579,6 +600,7 @@ Parts	部品
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	部品 (CSV、JSON、BMEcat、EPLAN XML、EDZ、ZIP)
 Passed	合格
 Password	パスワード
+Per piece	部品ごと
 Phase sequence	相順
 Phases	相
 Phone	電話
@@ -591,6 +613,7 @@ Pin side	ピン側
 Place	位置
 Placement	配置
 Placement scheme	配置スキーム
+Plan symbol	平面図記号
 Plate on stand-offs	スペーサー上の板
 Plate standoff	板用スペーサー
 Plinth	台座
@@ -625,6 +648,7 @@ Problems	問題
 Process engineering	プロセス工学
 Product	製品
 Product group	製品グループ
+Product series	製品シリーズ
 Product subgroup	製品サブグループ
 Product top group	製品トップグループ
 Profile	プロファイル
@@ -645,6 +669,7 @@ Protective device	保護機器
 Protective measure	保護方式
 Pump	ポンプ
 Push button, switch	押しボタン、スイッチ
+Pyramid	角錐
 Quantity	量
 Quantity unit	数量単位
 RCD	RCD
@@ -688,6 +713,7 @@ Remove the reference point	基準点を削除
 Removed {} history entries and {} files; the database has {} MB instead of {} MB	履歴 {} 件とファイル {} 件を削除しました。データベースは {} MB になりました (以前は {} MB)
 Rename the devices whose letters do not fit the scheme	英字がスキームに適合しないデバイスの名前を変更
 Repair	修理
+Repeat	繰り返し
 Report	レポート
 Report blocks	レポートブロック
 Report data and visual inspection	報告書データと目視点検
@@ -731,6 +757,7 @@ Saved {}	{} を保存しました
 Scale	尺度
 Scenarios	シナリオ
 Schematic	回路図
+Schematic symbol	回路図記号
 Screw	ねじ
 Search	検索
 Search parts	部品を検索
@@ -790,6 +817,7 @@ Start	開始
 Started	開始済み
 State	状態
 Status	ステータス
+Step (mm)	ステップ (mm)
 Step {} of the batch ({}) failed, the batch was taken back: {}	バッチの手順 {} ({}) が失敗したため、バッチ全体を取り消しました: {}
 Stop	停止
 String	ストリング
@@ -860,6 +888,7 @@ The template has no parameter {}	テンプレートにパラメーター {} は�
 There is a connection symbol at this point already	この点にはすでに接続シンボルがあります
 Thermal	熱
 This page sets no cookies, uses no tracking and loads nothing from other servers.	このページは Cookie を設定せず、トラッキングを使わず、他のサーバーから何も読み込みません。
+Through	貫通
 Thyristor, triac, transistor	サイリスター、トライアック、トランジスター
 Time	時間
 Title block	表題欄
@@ -946,6 +975,7 @@ X position in mm (window macros)	X 位置 (mm、ウィンドウマクロ)
 Y position in mm, downwards (window macros)	Y 位置 (mm、下向き、ウィンドウマクロ)
 Yes	はい
 Yes / no	はい / いいえ
+Zero point	ゼロ点
 Zs max (Ω)	Zs 最大 (Ω)
 access denied	アクセスが拒否されました
 always	常に

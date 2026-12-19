@@ -3,6 +3,7 @@
 (missing main function)	(chybí hlavní funkce)
 // branch not to scale	// větev není v měřítku
 1 · First circuit: push buttons and lamps	1 · První obvod: tlačítka a kontrolky
+1-pole	1pólový
 10 · Pump room	10 · Čerpací místnost
 12 · Connectors, pin-outs and ribbon cables	12 · Konektory, zapojení pinů a plochá kabely
 13 · Transformer-rated metering with PV and grid protection	13 · Nepřímé měření s FVE a ochranou sítě
@@ -13,9 +14,13 @@
 19 · Office lighting	19 · Osvětlení kanceláří
 19-inch parts are mounted from the front or the rear of a rack, not on the {}	19palcové díly se montují zepředu nebo zezadu racku, ne na: {}
 2 · Relay with self-holding contact	2 · Relé s přídržným kontaktem
+2-pole	2pólový
 3 · Star-delta motor starter	3 · Spouštění hvězda-trojúhelník
+3-pole	3pólový
 3/2 directional valve	Rozváděcí ventil 3/2
+3D body	3D těleso
 4 · Conveyor with PLC and control cabinet	4 · Dopravník s PLC a rozvaděčem
+4-pole	4pólový
 4/2 directional valve	4/2 cestný ventil
 5 · Electro-pneumatic press	5 · Elektropneumatický lis
 5/2 directional valve	5/2 cestný ventil
@@ -69,6 +74,7 @@ A value expected at the end of the program	Na konci programu se očekává hodno
 A value expected instead of {}	Místo {} se očekává hodnota
 A variable needs a name	Proměnná potřebuje název
 A view cannot list this kind of object yet	Pohled zatím neumí vypsat tento druh objektu
+A whole number	Celé číslo
 A whole number expected instead of {}	Místo {} se očekává celé číslo
 A wire, cable symbol, connection definition or cable definition shows a tag other than the name of its cable	Vodič, symbol kabelu, definice spojení nebo definice kabelu zobrazuje jiné označení než název svého kabelu
 A0 landscape	A0 na šířku
@@ -133,8 +139,11 @@ Approvals	Certifikace
 Approved by	Schválil
 Areas filled with a colour of their own are filled in the colour of their line.	Plochy vyplněné vlastní barvou se vyplní barvou své čáry.
 Arms {} and {}	Ramena {} a {}
+As in the project	Jako v projektu
 Asset number	Inventární číslo
 Assumed	Předpokládáno
+At the bottom	Dole
+At the top	Nahoře
 Author of the last revision	Autor poslední revize
 Autotransformer 1-phase	Autotransformátor 1fázový
 Autotransformer 1-phase, adjustable	Autotransformátor 1fázový, nastavitelný
@@ -291,6 +300,7 @@ Changeover switch, roller operated	Přepínač, ovládaný kladičkou
 Check valve	Zpětný ventil
 Checked	Zkontrolováno
 Checked by	Zkontroloval
+Child protection	Dětská ochrana
 Choose the objects to copy	Vyberte objekty ke zkopírování
 Choose the pages of the subproject	Vyberte stránky podprojektu
 Choose the pages to copy	Vyberte stránky ke zkopírování
@@ -369,6 +379,7 @@ Connection {} is drawn: its planned definition point on page {} is not read	Spoj
 Connections of the conductors	Spoje vodičů
 Connector pin-outs and flat cables	Zapojení konektorů a ploché kabely
 Connector pin-outs: mating faces and pin tables (SVG)	Zapojení konektorů: čelní strany a tabulky pinů (SVG)
+Contact	Kontakt
 Contact material	Materiál kontaktů
 Contactor (single-line)	Stykač (jednopólové zobrazení)
 Contactor at least (AC-3)	Stykač nejméně (AC-3)
@@ -534,6 +545,7 @@ Different wire numbers in one connection: {}	Různá čísla vodičů v jednom s
 Digital input / output module	Modul digitálních vstupů / výstupů
 Digital input module	Modul digitálních vstupů
 Digital output module	Modul digitálních výstupů
+Dimmer	Stmívač
 Dimmer (installation)	Stmívač (instalace)
 Diodes and LEDs	Diody a LED
 Directional valve	Cestný ventil
@@ -574,6 +586,7 @@ Door and walls	Dveře a stěny
 Door handle and document holder	Rukojeť dveří a kapsa na dokumentaci
 Door leaf {}	Křídlo dveří {}
 Door leaf {} (front view)	Křídlo dveří {} (čelní pohled)
+Double	Dvojitý
 Double socket outlet with PE	Dvojitá zásuvka s ochranným kolíkem
 Downstream	Následný
 Drag chain	Energetický řetěz
@@ -602,7 +615,9 @@ ERP item master and bill of materials (CSV)	Kmenová data položek ERP a kusovn�
 ERP number	Číslo ERP
 ETIM class	Třída ETIM
 Earth electrode	Zemnič
+Earth pin	Ochranný kolík
 Earth rod	Tyčový zemnič
+Earthing clip	Uzemňovací svorka
 East-west on a flat roof	Východ-západ na ploché střeše
 Edit pages	Upravovat stránky
 Edit project data	Upravovat data projektu
@@ -748,6 +763,8 @@ Fluid power (ISO 1219)	Tekutinové mechanismy (ISO 1219)
 Fluid power and electrics in one project: pneumatic circuit with service unit, valve terminal, 5/2 valves, flow control valves and cylinders; solenoid coils and position switches are linked to the valves and cylinders.	Tekutinové mechanismy a elektro v jednom projektu: pneumatické schéma s jednotkou úpravy vzduchu, ventilovým terminálem, ventily 5/2, škrticími ventily a válci; cívky a polohové spínače jsou propojeny s ventily a válci.
 Fluid power and process	Tekutinová a procesní technika
 Fluid power settings	Nastavení tekutinových mechanismů
+Flush box	Krabice pod omítku
+Flush-mounted	Zapuštěný
 Flush-mounted in the floor	Pod omítkou v podlaze
 Flush-mounted in the wall	Pod omítkou ve stěně
 Foot switch NC	Nožní spínač, rozpínací
@@ -767,6 +784,7 @@ Freestanding on posts	Pozemní na sloupcích
 Frequency meter	Frekvenční měřič
 From end	Od konce
 From start	Od začátku
+From the zero point	Od nulového bodu
 Frozen route of {} is no longer possible and was routed again	Zmrazená trasa {} již není možná a byla vedena znovu
 Full page name (=A1+CAB1&EFS/3)	Úplný název stránky (=A1+CAB1&EFS/3)
 Fullest stretch (mm)	Nejplnější úsek (mm)
@@ -831,6 +849,7 @@ Generic digital module 8 inputs / 8 outputs	Obecný digitální modul 8 vstupů 
 Generic digital output module 16 channels	Obecný modul digitálních výstupů 16 kanálů
 Generic digital output module 8 channels	Obecný modul digitálních výstupů 8 kanálů
 Generic function	Obecná funkce
+Generic range	Obecná čára
 Geometry	Geometrie
 Glare is not rated: a luminaire has a luminous area above 1.5 m², larger than the rating is made for	Oslnění se nehodnotí: svítidlo má svítivou plochu nad 1,5 m², větší, než pro jakou je hodnocení určeno
 Glare is not rated: a luminaire has a luminous area below 0.005 m², smaller than the rating is made for	Oslnění se nehodnotí: svítidlo má svítivou plochu pod 0,005 m², menší, než pro jakou je hodnocení určeno
@@ -844,6 +863,7 @@ Graphics A4 portrait	Grafika A4 na výšku
 Greenline	Greenline
 Grid and system protection relay (voltage and frequency)	Relé ochrany sítě a zařízení (napětí a frekvence)
 Ground floor	Přízemí
+Ground outdoors	Terén venku
 Grounded conductors must be white or grey (NFPA 79, 13.2.3)	Uzemněné vodiče musí být bílé nebo šedé (NFPA 79, 13.2.3)
 HMI	HMI
 HTML document for printing	Dokument HTML pro tisk
@@ -875,6 +895,7 @@ Higher-level product of the page	Nadřazený produkt stránky
 Highest (°C)	Nejvýše (°C)
 Hinged left, opens inwards	Závěsy vlevo, otevírá se dovnitř
 Hinged left, opens outwards	Závěsy vlevo, otevírá se ven
+Hinged lid	Odklápěcí víčko
 Hinged right, opens inwards	Závěsy vpravo, otevírá se dovnitř
 Hinged right, opens outwards	Závěsy vpravo, otevírá se ven
 Hip roof	Valbová střecha
@@ -906,6 +927,7 @@ Hour	Hodina
 Hour meter	Počítadlo provozních hodin
 House connection box	Přípojková skříň
 Housing colour	Barva pouzdra
+Housing front	Čelo skříně
 Housing material	Materiál pouzdra
 Hydraulic motor	Hydromotor
 Hydraulic oil	Hydraulický olej
@@ -934,6 +956,7 @@ In engineering	V projektování
 In production	Ve výrobě
 In the ceiling, along the walls	Ve stropě, podél stěn
 In the floor, along the walls	V podlaze, podél stěn
+In the middle	Uprostřed
 Incoming supply	Napájecí přívod
 Indicator lamp	Signálka
 Indicator lamp HL (GB)	Signálka HL (GB)
@@ -974,6 +997,7 @@ Instrument {}: label '{}' has no function letters and loop number (e.g. TIC 101)
 Insulation class	Třída izolace
 Integer	Celé číslo
 Integrated EMC filter	Integrovaný filtr EMC
+Intermediate	Křížový přepínač
 Intermediate relay coil KA (GB)	Cívka pomocného relé KA (GB)
 Intermediate switch, manually operated	Křížový přepínač, ovládaný ručně
 Internal	Interní
@@ -1066,6 +1090,7 @@ Lighting report: a sheet per room with the map of its illuminance (SVG)	Zpráva 
 Limit switch NC (NFPA)	Koncový spínač rozpínací (NFPA)
 Limit switch NO (NFPA)	Koncový spínač spínací (NFPA)
 Line reactor	Síťová tlumivka
+Line stub	Začátek vedení
 Linear motor 3-phase	Lineární motor 3fázový
 Lines of the type {} are drawn dashed.	Čáry typu {} se kreslí čárkovaně.
 List of values	Seznam hodnot
@@ -1234,6 +1259,7 @@ Mounting plane	Montážní rovina
 Mounting position	Montážní poloha
 Mounting rails go on the walls and the ceiling	Montážní lišty patří na stěny a strop
 Mounting site	Místo montáže
+Mounting style	Způsob montáže
 Mounting type	Způsob upevnění
 Multi-line text	Víceřádkový text
 N terminal	Svorka N
@@ -1350,6 +1376,7 @@ Not reached	Nedosaženo
 Not redone: {} changed {} since the undo	Neopakováno: {} od vrácení změnil {}
 Not undone: {} changed {} since this step	Nevráceno: {} od tohoto kroku změnil {}
 Nothing required	Nic nepožadováno
+Nothing written	Nic nenapsáno
 Number of NC contacts	Počet rozpínacích kontaktů
 Number of NO contacts	Počet spínacích kontaktů
 Number of auxiliary functions	Počet pomocných funkcí
@@ -1359,6 +1386,7 @@ Number of cores	Počet žil
 Number of devices	Počet přístrojů
 Number of functions	Počet funkcí
 Number of motor poles	Počet pólů motoru
+Number of outlets	Počet zásuvek
 Number of pages	Počet stránek
 Number of parts	Počet artiklů
 Number of phases	Počet fází
@@ -1376,6 +1404,7 @@ Office	Kancelář
 Ohm	Ohm
 Ohmmeter	Ohmmetr
 Oil resistant	Odolný proti oleji
+On / off	Zap / vyp
 One number per connection (shared by its wires)	Jedno číslo na spojení (společné pro jeho vodiče)
 One number per wire (between two connection points)	Jedno číslo na vodič (mezi dvěma přípojnými body)
 One schematic page with +24V / 0V potentials, push buttons, a selector switch, lamps and a fuse; parts and the bill of materials.	Jedna stránka schématu s potenciály +24V / 0V, tlačítky, přepínačem, kontrolkami a pojistkou; díly a kusovník.
@@ -1407,6 +1436,7 @@ Other bus device	Jiný účastník sběrnice
 Other module	Jiný modul
 Other properties	Další vlastnosti
 Outdoor area	Venkovní prostor
+Outdoors	Venku
 Outgoing circuits	Vývody
 Output current	Výstupní proud
 Output frequency range	Rozsah výstupní frekvence
@@ -1719,6 +1749,7 @@ Pushbutton NO	Tlačítko spínací
 Pyramid roof	Stanová střecha
 QR code	QR kód
 Qty	Mn.
+Quadruple	Čtyřnásobný
 RCD {} mA	RCD {} mA
 Radian	Radián
 Radiation	Záření
@@ -1979,6 +2010,7 @@ Simulation {}, step {}: {} is {}, expected less than {}	Simulace {}, krok {}: {}
 Simulation {}, step {}: {} is {}, expected more than {}	Simulace {}, krok {}: {} je {}, očekáváno více než {}
 Simulation {}, step {}: {} is {}, expected {}	Simulace {}, krok {}: {} je {}, očekáváno {}
 Simulation {}, step {}: {} works, expected not to work	Simulace {}, krok {}: {} pracuje, ačkoli pracovat nemá
+Single	Jednoduchý
 Single, free-standing	Samostatně, volně stojící
 Single, wall mounted	Samostatně, montáž na stěnu
 Single-line / overview	Jednopólové / přehled
@@ -2385,6 +2417,7 @@ Translation dictionary (CSV)	Překladový slovník (CSV)
 Translucent roller blind	Průsvitná roleta
 Triac	Triak
 Trip class	Vypínací třída
+Triple	Trojitý
 Tripping characteristic	Vypínací charakteristika
 Trunking	Elektroinstalační kanál
 Tube	Trubka
@@ -2406,6 +2439,7 @@ Two connection points are named {}.	Dva přípojné body se jmenují {}.
 Two connection symbols on page {} lie on the same point	Dva symboly spojení na straně {} leží v tomtéž bodě
 Two pages would get the same name	Dvě stránky by dostaly stejný název
 Two points of an escape route lie on each other	Dva body únikové cesty leží na sobě
+Two-way	Střídavý přepínač
 Two-way switch (installation)	Střídavý přepínač (instalace)
 Type designation (%)	Typové označení (%)
 Type numbers	Typová čísla
@@ -2415,6 +2449,8 @@ U mean (V)	U stř. (V)
 U min (V)	U min (V)
 UGR {} at assumed seats	UGR {} na předpokládaných místech k sezení
 UL listed	Certifikace UL
+USB charger	USB nabíječka
+USB port	USB port
 UV resistant	Odolný proti UV
 Unbalance {} %	Nesymetrie {} %
 Undervoltage relay	Podpěťové relé
@@ -2458,6 +2494,7 @@ Varmeter	Varmetr
 Vector group	Hodinový úhel
 Venetian blind, 25 mm slats	Žaluzie s lamelami 25 mm
 Ventilation clearance	Větrací odstup
+Vertical alignment	Svislé zarovnání
 Vertical, beside the corners	Svisle, vedle rohů
 Vertical, beside the doors	Svisle, vedle dveří
 Vertical, beside the windows	Svisle, vedle oken

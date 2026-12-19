@@ -3,6 +3,7 @@
 (missing main function)	(відсутня головна функція)
 // branch not to scale	// відгалуження не в масштабі
 1 · First circuit: push buttons and lamps	1 · Перше коло: кнопки та лампи
+1-pole	1-полюсний
 10 · Pump room	10 · Насосна
 12 · Connectors, pin-outs and ribbon cables	12 · Роз'єми, розпіновки і плоскі шлейфи
 13 · Transformer-rated metering with PV and grid protection	13 · Трансформаторний облік із СЕС і захистом мережі
@@ -13,9 +14,13 @@
 19 · Office lighting	19 · Освітлення офісів
 19-inch parts are mounted from the front or the rear of a rack, not on the {}	19-дюймові деталі монтуються спереду або ззаду стійки, а не на: {}
 2 · Relay with self-holding contact	2 · Реле із самоутриманням
+2-pole	2-полюсний
 3 · Star-delta motor starter	3 · Пуск зірка-трикутник
+3-pole	3-полюсний
 3/2 directional valve	Розподільник 3/2
+3D body	3D-тіло
 4 · Conveyor with PLC and control cabinet	4 · Конвеєр з ПЛК і шафою керування
+4-pole	4-полюсний
 4/2 directional valve	4/2-розподільник
 5 · Electro-pneumatic press	5 · Електропневматичний прес
 5/2 directional valve	5/2-розподільник
@@ -69,6 +74,7 @@ A value expected at the end of the program	У кінці програми очі
 A value expected instead of {}	Замість {} очікується значення
 A variable needs a name	Змінній потрібне ім'я
 A view cannot list this kind of object yet	Подання ще не може показувати об'єкти цього виду
+A whole number	Ціле число
 A whole number expected instead of {}	Замість {} очікується ціле число
 A wire, cable symbol, connection definition or cable definition shows a tag other than the name of its cable	Провід, символ кабелю, визначення з’єднання або визначення кабелю показує позначення, відмінне від імені свого кабелю
 A0 landscape	A0 альбомна
@@ -133,8 +139,11 @@ Approvals	Допуски
 Approved by	Затвердив
 Areas filled with a colour of their own are filled in the colour of their line.	Області, залиті власним кольором, заливаються кольором своєї лінії.
 Arms {} and {}	Плечі {} і {}
+As in the project	Як у проєкті
 Asset number	Інвентарний номер
 Assumed	Прийнято
+At the bottom	Внизу
+At the top	Вгорі
 Author of the last revision	Автор останньої ревізії
 Autotransformer 1-phase	Автотрансформатор однофазний
 Autotransformer 1-phase, adjustable	Автотрансформатор однофазний, регульований
@@ -291,6 +300,7 @@ Changeover switch, roller operated	Перемикач, з роликовим п�
 Check valve	Зворотний клапан
 Checked	Перевірено
 Checked by	Перевірив
+Child protection	Захист від дітей
 Choose the objects to copy	Виберіть об’єкти для копіювання
 Choose the pages of the subproject	Виберіть сторінки підпроєкту
 Choose the pages to copy	Виберіть сторінки для копіювання
@@ -369,6 +379,7 @@ Connection {} is drawn: its planned definition point on page {} is not read	З�
 Connections of the conductors	З'єднання провідників
 Connector pin-outs and flat cables	Розпіновки роз'ємів і плоскі кабелі
 Connector pin-outs: mating faces and pin tables (SVG)	Розпіновки роз'ємів: боки з'єднання і таблиці контактів (SVG)
+Contact	Контакт
 Contact material	Матеріал контактів
 Contactor (single-line)	Контактор (однолінійне зображення)
 Contactor at least (AC-3)	Контактор щонайменше (AC-3)
@@ -534,6 +545,7 @@ Different wire numbers in one connection: {}	Різні номери прово�
 Digital input / output module	Модуль дискретних входів / виходів
 Digital input module	Модуль дискретних входів
 Digital output module	Модуль дискретних виходів
+Dimmer	Димер
 Dimmer (installation)	Світлорегулятор (електроустановка)
 Diodes and LEDs	Діоди та світлодіоди
 Directional valve	Розподільник
@@ -574,6 +586,7 @@ Door and walls	Дверцята та стінки
 Door handle and document holder	Ручка дверей і кишеня для документації
 Door leaf {}	Стулка дверей {}
 Door leaf {} (front view)	Стулка дверей {} (фронтальний вигляд)
+Double	Подвійний
 Double socket outlet with PE	Подвійна розетка із заземлювальним контактом
 Downstream	Нижче за схемою
 Drag chain	Кабельний ланцюг
@@ -602,7 +615,9 @@ ERP item master and bill of materials (CSV)	Довідник номенклат�
 ERP number	Номер ERP
 ETIM class	Клас ETIM
 Earth electrode	Заземлювач
+Earth pin	Контакт заземлення
 Earth rod	Вертикальний заземлювач
+Earthing clip	Затискач заземлення
 East-west on a flat roof	Схід-захід на плоскому даху
 Edit pages	Редагувати сторінки
 Edit project data	Редагувати дані проєкту
@@ -748,6 +763,8 @@ Fluid power (ISO 1219)	Гідро- та пневмотехніка (ISO 1219)
 Fluid power and electrics in one project: pneumatic circuit with service unit, valve terminal, 5/2 valves, flow control valves and cylinders; solenoid coils and position switches are linked to the valves and cylinders.	Гідропневматика та електрика в одному проєкті: пневмосхема з блоком підготовки повітря, пневмоострівцем, розподільниками 5/2, дроселями зі зворотним клапаном і циліндрами; котушки та кінцеві вимикачі пов'язані з розподільниками та циліндрами.
 Fluid power and process	Гідропневматика і технологія процесів
 Fluid power settings	Параметри гідро- та пневмотехніки
+Flush box	Підрозетник
+Flush-mounted	Прихованого монтажу
 Flush-mounted in the floor	Приховане в підлозі
 Flush-mounted in the wall	Приховане в стіні
 Foot switch NC	Педальний вимикач, розмикальний
@@ -767,6 +784,7 @@ Freestanding on posts	Наземне на стійках
 Frequency meter	Частотомір
 From end	Від кінця
 From start	Від початку
+From the zero point	Від нульової точки
 Frozen route of {} is no longer possible and was routed again	Зафіксована траса {} більше неможлива, її прокладено заново
 Full page name (=A1+CAB1&EFS/3)	Повна назва сторінки (=A1+CAB1&EFS/3)
 Fullest stretch (mm)	Найбільш заповнена ділянка (мм)
@@ -831,6 +849,7 @@ Generic digital module 8 inputs / 8 outputs	Універсальний диск�
 Generic digital output module 16 channels	Універсальний модуль дискретних виходів, 16 каналів
 Generic digital output module 8 channels	Універсальний модуль дискретних виходів, 8 каналів
 Generic function	Загальна функція
+Generic range	Загальна лінія
 Geometry	Геометрія
 Glare is not rated: a luminaire has a luminous area above 1.5 m², larger than the rating is made for	Засліплення не оцінюється: світильник має світну поверхню понад 1,5 m², більшу, ніж та, для якої призначена оцінка
 Glare is not rated: a luminaire has a luminous area below 0.005 m², smaller than the rating is made for	Засліплення не оцінюється: світильник має світну поверхню менше 0,005 m², меншу, ніж та, для якої призначена оцінка
@@ -844,6 +863,7 @@ Graphics A4 portrait	Графіка A4 книжкова
 Greenline	Зелена розмітка
 Grid and system protection relay (voltage and frequency)	Реле захисту мережі та установки (напруга і частота)
 Ground floor	Перший поверх
+Ground outdoors	Ґрунт надворі
 Grounded conductors must be white or grey (NFPA 79, 13.2.3)	Заземлені провідники мають бути білими або сірими (NFPA 79, 13.2.3)
 HMI	HMI
 HTML document for printing	Документ HTML для друку
@@ -875,6 +895,7 @@ Higher-level product of the page	Виріб вищого рівня сторін
 Highest (°C)	Максимум (°C)
 Hinged left, opens inwards	Петлі зліва, відчиняється всередину
 Hinged left, opens outwards	Петлі зліва, відчиняється назовні
+Hinged lid	Відкидна кришка
 Hinged right, opens inwards	Петлі справа, відчиняється всередину
 Hinged right, opens outwards	Петлі справа, відчиняється назовні
 Hip roof	Вальмовий дах
@@ -906,6 +927,7 @@ Hour	Година
 Hour meter	Лічильник мотогодин
 House connection box	Вступний щит
 Housing colour	Колір корпусу
+Housing front	Лицьова частина корпусу
 Housing material	Матеріал корпусу
 Hydraulic motor	Гідромотор
 Hydraulic oil	Гідравлічна олива
@@ -934,6 +956,7 @@ In engineering	У проєктуванні
 In production	У виробництві
 In the ceiling, along the walls	У стелі, вздовж стін
 In the floor, along the walls	У підлозі, вздовж стін
+In the middle	Посередині
 Incoming supply	Ввід живлення
 Indicator lamp	Сигнальна лампа
 Indicator lamp HL (GB)	Сигнальна лампа HL (GB)
@@ -974,6 +997,7 @@ Instrument {}: label '{}' has no function letters and loop number (e.g. TIC 101)
 Insulation class	Клас ізоляції
 Integer	Ціле число
 Integrated EMC filter	Вбудований фільтр ЕМС
+Intermediate	Перехресний вимикач
 Intermediate relay coil KA (GB)	Котушка проміжного реле KA (GB)
 Intermediate switch, manually operated	Перехресний перемикач, з ручним приводом
 Internal	Внутрішній
@@ -1066,6 +1090,7 @@ Lighting report: a sheet per room with the map of its illuminance (SVG)	Звіт
 Limit switch NC (NFPA)	Кінцевий вимикач, розмикальний (NFPA)
 Limit switch NO (NFPA)	Кінцевий вимикач, замикальний (NFPA)
 Line reactor	Мережевий дросель
+Line stub	Початок лінії
 Linear motor 3-phase	Лінійний двигун трифазний
 Lines of the type {} are drawn dashed.	Лінії типу {} малюються штриховими.
 List of values	Список значень
@@ -1234,6 +1259,7 @@ Mounting plane	Монтажна площина
 Mounting position	Монтажне положення
 Mounting rails go on the walls and the ceiling	Монтажні рейки кріпляться на стіни та стелю
 Mounting site	Місце встановлення
+Mounting style	Спосіб монтажу
 Mounting type	Спосіб кріплення
 Multi-line text	Багаторядковий текст
 N terminal	Клема N
@@ -1350,6 +1376,7 @@ Not reached	Не досягнуто
 Not redone: {} changed {} since the undo	Не повторено: {} змінив {} після скасування
 Not undone: {} changed {} since this step	Не скасовано: {} змінив {} після цього кроку
 Nothing required	Нічого не потрібно
+Nothing written	Нічого не написано
 Number of NC contacts	Кількість розмикальних контактів
 Number of NO contacts	Кількість замикальних контактів
 Number of auxiliary functions	Кількість допоміжних функцій
@@ -1359,6 +1386,7 @@ Number of cores	Кількість жил
 Number of devices	Кількість пристроїв
 Number of functions	Кількість функцій
 Number of motor poles	Кількість полюсів двигуна
+Number of outlets	Кількість розеток
 Number of pages	Кількість сторінок
 Number of parts	Кількість виробів
 Number of phases	Кількість фаз
@@ -1376,6 +1404,7 @@ Office	Офіс
 Ohm	Ом
 Ohmmeter	Омметр
 Oil resistant	Оливостійкий
+On / off	Увімк. / вимк.
 One number per connection (shared by its wires)	Один номер на з’єднання (спільний для його проводів)
 One number per wire (between two connection points)	Один номер на провід (між двома точками підключення)
 One schematic page with +24V / 0V potentials, push buttons, a selector switch, lamps and a fuse; parts and the bill of materials.	Одна сторінка схеми з потенціалами +24V / 0V, кнопками, перемикачем, лампами та запобіжником; вироби та специфікація.
@@ -1407,6 +1436,7 @@ Other bus device	Інший абонент шини
 Other module	Інший модуль
 Other properties	Інші властивості
 Outdoor area	Зовнішня зона
+Outdoors	Надворі
 Outgoing circuits	Відхідні лінії
 Output current	Вихідний струм
 Output frequency range	Діапазон вихідної частоти
@@ -1719,6 +1749,7 @@ Pushbutton NO	Кнопка, замикальна
 Pyramid roof	Шатровий дах
 QR code	QR-код
 Qty	К-сть
+Quadruple	Почвірний
 RCD {} mA	ПЗВ {} mA
 Radian	Радіан
 Radiation	Випромінювання
@@ -1979,6 +2010,7 @@ Simulation {}, step {}: {} is {}, expected less than {}	Симуляція {}, �
 Simulation {}, step {}: {} is {}, expected more than {}	Симуляція {}, крок {}: {} має значення {}, очікувалося більше ніж {}
 Simulation {}, step {}: {} is {}, expected {}	Симуляція {}, крок {}: {} має значення {}, очікувалося {}
 Simulation {}, step {}: {} works, expected not to work	Симуляція {}, крок {}: {} працює, а не має працювати
+Single	Одинарний
 Single, free-standing	Окрема, окремостояча
 Single, wall mounted	Окрема, настінна
 Single-line / overview	Однолінійна / огляд
@@ -2385,6 +2417,7 @@ Translation dictionary (CSV)	Словник перекладів (CSV)
 Translucent roller blind	Світлопропускний рулонний сонцезахист
 Triac	Симістор
 Trip class	Клас розчеплення
+Triple	Потрійний
 Tripping characteristic	Характеристика розчеплення
 Trunking	Кабельний короб
 Tube	Трубка
@@ -2406,6 +2439,7 @@ Two connection points are named {}.	Дві точки підключення н�
 Two connection symbols on page {} lie on the same point	Два символи з'єднань на сторінці {} лежать в одній точці
 Two pages would get the same name	Дві сторінки отримали б однакове ім'я
 Two points of an escape route lie on each other	Дві точки евакуаційного шляху збігаються
+Two-way	Перемикач
 Two-way switch (installation)	Прохідний вимикач (електроустановка)
 Type designation (%)	Позначення типу (%)
 Type numbers	Номери типів
@@ -2415,6 +2449,8 @@ U mean (V)	U середн. (В)
 U min (V)	U мін. (В)
 UGR {} at assumed seats	UGR {} на припущених місцях
 UL listed	Внесено до списку UL
+USB charger	USB-зарядний пристрій
+USB port	USB-порт
 UV resistant	Стійкий до УФ
 Unbalance {} %	Несиметрія {} %
 Undervoltage relay	Реле мінімальної напруги
@@ -2458,6 +2494,7 @@ Varmeter	Варметр
 Vector group	Група з’єднань обмоток
 Venetian blind, 25 mm slats	Жалюзі, ламелі 25 mm
 Ventilation clearance	Відстань для вентиляції
+Vertical alignment	Вирівнювання по вертикалі
 Vertical, beside the corners	Вертикальна, біля кутів
 Vertical, beside the doors	Вертикальна, біля дверей
 Vertical, beside the windows	Вертикальна, біля вікон

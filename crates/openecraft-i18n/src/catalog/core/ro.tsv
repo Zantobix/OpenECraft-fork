@@ -3,6 +3,7 @@
 (missing main function)	(lipsește funcția principală)
 // branch not to scale	// ramificație nu este la scară
 1 · First circuit: push buttons and lamps	1 · Primul circuit: butoane și lămpi
+1-pole	1 pol
 10 · Pump room	10 · Cameră de pompe
 12 · Connectors, pin-outs and ribbon cables	12 · Conectori, configurații de pini și cabluri panglică
 13 · Transformer-rated metering with PV and grid protection	13 · Măsurare indirectă cu PV și protecție de rețea
@@ -13,9 +14,13 @@
 19 · Office lighting	19 · Iluminat de birouri
 19-inch parts are mounted from the front or the rear of a rack, not on the {}	Piesele de 19 inchi se montează din fața sau din spatele unui rack, nu pe: {}
 2 · Relay with self-holding contact	2 · Releu cu automenținere
+2-pole	2 poli
 3 · Star-delta motor starter	3 · Pornire stea-triunghi
+3-pole	3 poli
 3/2 directional valve	Distribuitor 3/2
+3D body	Corp 3D
 4 · Conveyor with PLC and control cabinet	4 · Transportor cu PLC și dulap de comandă
+4-pole	4 poli
 4/2 directional valve	Distribuitor 4/2
 5 · Electro-pneumatic press	5 · Presă electropneumatică
 5/2 directional valve	Distribuitor 5/2
@@ -69,6 +74,7 @@ A value expected at the end of the program	Se așteaptă o valoare la sfârșitu
 A value expected instead of {}	Se așteaptă o valoare în loc de {}
 A variable needs a name	O variabilă are nevoie de un nume
 A view cannot list this kind of object yet	O vizualizare nu poate lista încă acest tip de obiect
+A whole number	Un număr întreg
 A whole number expected instead of {}	Se așteaptă un număr întreg în loc de {}
 A wire, cable symbol, connection definition or cable definition shows a tag other than the name of its cable	Un conductor, un simbol de cablu, o definiție de conexiune sau o definiție de cablu afișează un identificator diferit de numele cablului său
 A0 landscape	A0 vedere
@@ -133,8 +139,11 @@ Approvals	Omologări
 Approved by	Aprobat de
 Areas filled with a colour of their own are filled in the colour of their line.	Zonele umplute cu o culoare proprie sunt umplute cu culoarea liniei lor.
 Arms {} and {}	Brațe {} și {}
+As in the project	Ca în proiect
 Asset number	Număr de inventar
 Assumed	Presupus
+At the bottom	Jos
+At the top	Sus
 Author of the last revision	Autorul ultimei revizii
 Autotransformer 1-phase	Autotransformator monofazat
 Autotransformer 1-phase, adjustable	Autotransformator monofazat, reglabil
@@ -291,6 +300,7 @@ Changeover switch, roller operated	Comutator inversor, acționat cu rolă
 Check valve	Supapă de reținere
 Checked	Verificat
 Checked by	Verificat de
+Child protection	Protecție pentru copii
 Choose the objects to copy	Alegeți obiectele de copiat
 Choose the pages of the subproject	Alegeți paginile subproiectului
 Choose the pages to copy	Alegeți paginile de copiat
@@ -369,6 +379,7 @@ Connection {} is drawn: its planned definition point on page {} is not read	Cone
 Connections of the conductors	Conexiunile conductoarelor
 Connector pin-outs and flat cables	Configurația pinilor conectorilor și cabluri plate
 Connector pin-outs: mating faces and pin tables (SVG)	Configurația pinilor conectorilor: fețe de cuplare și tabele de pini (SVG)
+Contact	Contact
 Contact material	Material de contact
 Contactor (single-line)	Contactor (monofilar)
 Contactor at least (AC-3)	Contactor minim (AC-3)
@@ -534,6 +545,7 @@ Different wire numbers in one connection: {}	Numere de conductor diferite într-
 Digital input / output module	Modul de intrări / ieșiri digitale
 Digital input module	Modul de intrări digitale
 Digital output module	Modul de ieșiri digitale
+Dimmer	Variator de lumină
 Dimmer (installation)	Variator de lumină (instalații)
 Diodes and LEDs	Diode și LED-uri
 Directional valve	Distribuitor
@@ -574,6 +586,7 @@ Door and walls	Ușă și pereți
 Door handle and document holder	Mâner de ușă și buzunar pentru documente
 Door leaf {}	Canatul {}
 Door leaf {} (front view)	Canatul {} (vedere frontală)
+Double	Dublu
 Double socket outlet with PE	Priză dublă cu PE
 Downstream	Aval
 Drag chain	Lanț portcablu
@@ -602,7 +615,9 @@ ERP item master and bill of materials (CSV)	Date de bază ale articolelor ERP ș
 ERP number	Număr ERP
 ETIM class	Clasă ETIM
 Earth electrode	Electrod de pământare
+Earth pin	Pin de împământare
 Earth rod	Electrod vertical de pământ
+Earthing clip	Clemă de împământare
 East-west on a flat roof	Est-vest pe acoperiș plat
 Edit pages	Editare pagini
 Edit project data	Editare date proiect
@@ -748,6 +763,8 @@ Fluid power (ISO 1219)	Acționări hidraulice și pneumatice (ISO 1219)
 Fluid power and electrics in one project: pneumatic circuit with service unit, valve terminal, 5/2 valves, flow control valves and cylinders; solenoid coils and position switches are linked to the valves and cylinders.	Fluidică și electrică într-un singur proiect: schemă pneumatică cu unitate de preparare a aerului, terminal de supape, supape 5/2, regulatoare de debit și cilindri; bobinele și limitatoarele de cursă sunt legate de supape și cilindri.
 Fluid power and process	Tehnică fluidică și de proces
 Fluid power settings	Setări acționări hidraulice și pneumatice
+Flush box	Doză îngropată
+Flush-mounted	Îngropat
 Flush-mounted in the floor	Îngropat în pardoseală
 Flush-mounted in the wall	Îngropat în perete
 Foot switch NC	Comutator de picior NÎ
@@ -767,6 +784,7 @@ Freestanding on posts	La sol pe stâlpi
 Frequency meter	Frecvențmetru
 From end	De la sfârșit
 From start	De la început
+From the zero point	De la punctul zero
 Frozen route of {} is no longer possible and was routed again	Traseul fixat al lui {} nu mai este posibil și a fost pozat din nou
 Full page name (=A1+CAB1&EFS/3)	Nume complet al paginii (=A1+CAB1&EFS/3)
 Fullest stretch (mm)	Porțiunea cea mai plină (mm)
@@ -831,6 +849,7 @@ Generic digital module 8 inputs / 8 outputs	Modul digital generic, 8 intrări / 
 Generic digital output module 16 channels	Modul de ieșiri digitale generic, 16 canale
 Generic digital output module 8 channels	Modul de ieșiri digitale generic, 8 canale
 Generic function	Funcție generică
+Generic range	Linie generică
 Geometry	Geometrie
 Glare is not rated: a luminaire has a luminous area above 1.5 m², larger than the rating is made for	Orbirea nu este evaluată: un corp de iluminat are o suprafață luminoasă de peste 1,5 m², mai mare decât cele pentru care este făcut indicele
 Glare is not rated: a luminaire has a luminous area below 0.005 m², smaller than the rating is made for	Orbirea nu este evaluată: un corp de iluminat are o suprafață luminoasă sub 0,005 m², mai mică decât cele pentru care este făcut indicele
@@ -844,6 +863,7 @@ Graphics A4 portrait	Grafică A4 portret
 Greenline	Greenline
 Grid and system protection relay (voltage and frequency)	Releu de protecție a rețelei și instalației (tensiune și frecvență)
 Ground floor	Parter
+Ground outdoors	Sol în aer liber
 Grounded conductors must be white or grey (NFPA 79, 13.2.3)	Conductoarele legate la pământ trebuie să fie albe sau gri (NFPA 79, 13.2.3)
 HMI	HMI
 HTML document for printing	Document HTML pentru tipărire
@@ -875,6 +895,7 @@ Higher-level product of the page	Produsul de nivel superior al paginii
 Highest (°C)	Maxim (°C)
 Hinged left, opens inwards	Balamale în stânga, se deschide spre interior
 Hinged left, opens outwards	Balamale în stânga, se deschide spre exterior
+Hinged lid	Capac articulat
 Hinged right, opens inwards	Balamale în dreapta, se deschide spre interior
 Hinged right, opens outwards	Balamale în dreapta, se deschide spre exterior
 Hip roof	Acoperiș în patru ape
@@ -906,6 +927,7 @@ Hour	Oră
 Hour meter	Contor de ore de funcționare
 House connection box	Cutie de branșament
 Housing colour	Culoarea carcasei
+Housing front	Fața carcasei
 Housing material	Materialul carcasei
 Hydraulic motor	Motor hidraulic
 Hydraulic oil	Ulei hidraulic
@@ -934,6 +956,7 @@ In engineering	În proiectare
 In production	În producție
 In the ceiling, along the walls	În tavan, de-a lungul pereților
 In the floor, along the walls	În pardoseală, de-a lungul pereților
+In the middle	La mijloc
 Incoming supply	Alimentare
 Indicator lamp	Lampă de semnalizare
 Indicator lamp HL (GB)	Lampă de semnalizare HL (GB)
@@ -974,6 +997,7 @@ Instrument {}: label '{}' has no function letters and loop number (e.g. TIC 101)
 Insulation class	Clasă de izolație
 Integer	Număr întreg
 Integrated EMC filter	Filtru CEM integrat
+Intermediate	Întrerupător cruce
 Intermediate relay coil KA (GB)	Bobină de releu intermediar KA (GB)
 Intermediate switch, manually operated	Comutator cruce, acționat manual
 Internal	Intern
@@ -1066,6 +1090,7 @@ Lighting report: a sheet per room with the map of its illuminance (SVG)	Raport d
 Limit switch NC (NFPA)	Limitator de cursă NÎ (NFPA)
 Limit switch NO (NFPA)	Limitator de cursă ND (NFPA)
 Line reactor	Bobină de rețea
+Line stub	Început de linie
 Linear motor 3-phase	Motor liniar trifazat
 Lines of the type {} are drawn dashed.	Liniile de tipul {} sunt desenate întrerupt.
 List of values	Listă de valori
@@ -1234,6 +1259,7 @@ Mounting plane	Plan de montaj
 Mounting position	Poziție de montare
 Mounting rails go on the walls and the ceiling	Șinele de montaj se pun pe pereți și pe tavan
 Mounting site	Locul montării
+Mounting style	Mod de montaj
 Mounting type	Mod de fixare
 Multi-line text	Text pe mai multe rânduri
 N terminal	Bornă N
@@ -1350,6 +1376,7 @@ Not reached	Neatins
 Not redone: {} changed {} since the undo	Nu s-a refăcut: {} a modificat {} după anulare
 Not undone: {} changed {} since this step	Nu s-a anulat: {} a modificat {} după acest pas
 Nothing required	Nimic necesar
+Nothing written	Nimic scris
 Number of NC contacts	Număr de contacte NÎ
 Number of NO contacts	Număr de contacte ND
 Number of auxiliary functions	Număr de funcții auxiliare
@@ -1359,6 +1386,7 @@ Number of cores	Număr de fire
 Number of devices	Număr de dispozitive
 Number of functions	Număr de funcții
 Number of motor poles	Număr de poli ai motorului
+Number of outlets	Numărul de prize
 Number of pages	Număr de pagini
 Number of parts	Număr de articole
 Number of phases	Număr de faze
@@ -1376,6 +1404,7 @@ Office	Birou
 Ohm	Ohm
 Ohmmeter	Ohmmetru
 Oil resistant	Rezistent la ulei
+On / off	Pornit / oprit
 One number per connection (shared by its wires)	Un număr pe conexiune (comun conductoarelor sale)
 One number per wire (between two connection points)	Un număr pe conductor (între două puncte de conexiune)
 One schematic page with +24V / 0V potentials, push buttons, a selector switch, lamps and a fuse; parts and the bill of materials.	O pagină de schemă cu potențialele +24V / 0V, butoane, un comutator selector, lămpi și o siguranță; piese și lista de materiale.
@@ -1407,6 +1436,7 @@ Other bus device	Alt participant la magistrală
 Other module	Alt modul
 Other properties	Alte proprietăți
 Outdoor area	Zonă exterioară
+Outdoors	În aer liber
 Outgoing circuits	Circuite de ieșire
 Output current	Curent de ieșire
 Output frequency range	Domeniu de frecvență de ieșire
@@ -1719,6 +1749,7 @@ Pushbutton NO	Buton ND
 Pyramid roof	Acoperiș piramidal
 QR code	Cod QR
 Qty	Cant.
+Quadruple	Cvadruplu
 RCD {} mA	RCD {} mA
 Radian	Radian
 Radiation	Radiație
@@ -1979,6 +2010,7 @@ Simulation {}, step {}: {} is {}, expected less than {}	Simularea {}, pasul {}: 
 Simulation {}, step {}: {} is {}, expected more than {}	Simularea {}, pasul {}: {} este {}, se aștepta mai mult de {}
 Simulation {}, step {}: {} is {}, expected {}	Simularea {}, pasul {}: {} este {}, se aștepta {}
 Simulation {}, step {}: {} works, expected not to work	Simularea {}, pasul {}: {} funcționează, deși nu ar trebui să funcționeze
+Single	Simplu
 Single, free-standing	Individual, independent
 Single, wall mounted	Individual, montat pe perete
 Single-line / overview	Monofilar / prezentare generală
@@ -2385,6 +2417,7 @@ Translation dictionary (CSV)	Dicționar de traduceri (CSV)
 Translucent roller blind	Jaluzea rulou translucidă
 Triac	Triac
 Trip class	Clasă de declanșare
+Triple	Triplu
 Tripping characteristic	Caracteristică de declanșare
 Trunking	Canal de cablu
 Tube	Tub
@@ -2406,6 +2439,7 @@ Two connection points are named {}.	Două puncte de conexiune se numesc {}.
 Two connection symbols on page {} lie on the same point	Două simboluri de conexiune de pe pagina {} se află în același punct
 Two pages would get the same name	Două pagini ar primi același nume
 Two points of an escape route lie on each other	Două puncte ale unei căi de evacuare se suprapun
+Two-way	Comutator cap-scară
 Two-way switch (installation)	Comutator cap-scară (instalații)
 Type designation (%)	Denumire de tip (%)
 Type numbers	Numere de tip
@@ -2415,6 +2449,8 @@ U mean (V)	U medie (V)
 U min (V)	U min. (V)
 UGR {} at assumed seats	UGR {} la locuri presupuse
 UL listed	Listat UL
+USB charger	Încărcător USB
+USB port	Port USB
 UV resistant	Rezistent la UV
 Unbalance {} %	Dezechilibru {} %
 Undervoltage relay	Releu de subtensiune
@@ -2458,6 +2494,7 @@ Varmeter	Varmetru
 Vector group	Grupă de conexiuni
 Venetian blind, 25 mm slats	Jaluzea venețiană, lamele de 25 mm
 Ventilation clearance	Distanță de ventilație
+Vertical alignment	Aliniere verticală
 Vertical, beside the corners	Verticală, lângă colțuri
 Vertical, beside the doors	Verticală, lângă uși
 Vertical, beside the windows	Verticală, lângă ferestre

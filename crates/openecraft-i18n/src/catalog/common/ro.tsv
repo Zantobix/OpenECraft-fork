@@ -30,6 +30,8 @@ Add link	Adaugă link
 Add to favorites	Adăugare la favorite
 Address	Adresă
 Administrator	Administrator
+Advanced	Avansat
+After the pieces	După piese
 Alignment	Aliniere
 Aluminium	Aluminiu
 Ambient temperature	Temperatură ambiantă
@@ -48,13 +50,16 @@ Automation	Automatizare
 Aux	Aux
 Average	Medie
 Average illuminance	Iluminare medie
+Axis	Axă
 Barrier	Barieră
+Basic	De bază
 Belongs to	Aparține de
 Below	Dedesubt
 Bill of materials	Listă de materiale
 Bold	Aldin
 Bottom	Bază
 Bottom with removable gland plate	Bază cu placă pentru presetupe detașabilă
+Box	Cutie
 Brake	Frână
 Breaking capacity	Capacitate de rupere
 Breaking capacity of {} below the fault current at the origin	Capacitatea de rupere a {} sub curentul de defect la origine
@@ -158,7 +163,9 @@ Crossing	Încrucișare
 Currency	Monedă
 Current	Curent
 Current (A)	Curent (A)
+Curve	Curbă
 Custom	Personalizat
+Cut away	Taie
 Cutout	Decupaj
 Cutouts	Decupaje
 Cylinder	Cilindru
@@ -168,6 +175,7 @@ DXF drawing	Desen DXF
 Dark	Întunecat
 Dash-dot	Linie-punct
 Dashed	Întrerupt
+Data	Date
 Data portal	Portal de date
 Data type	Tip de date
 Datasheet	Fișă tehnică
@@ -188,6 +196,7 @@ Device (PV generator) the modules belong to; its parts then count them in the bi
 Device connection box three-phase	Doză de conectare a aparatului trifazată
 Device connection point	Punct de conexiune al dispozitivului
 Device description	Descriere de dispozitiv
+Device families	Familii de aparate
 Device tag	Identificator de dispozitiv
 Device tag of the board (default: the next free one)	Identificatorul de dispozitiv al plăcii (implicit: următorul liber)
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	Aparatul la care merge conductorul de împământare al structurii (bară de împământare sau de echipotențializare); gol: niciunul
@@ -208,6 +217,7 @@ Documents	Documente
 Done	Terminat
 Door	Ușă
 Door cutout	Decupaj în ușă
+Dotted	Punctată
 Download	Descărcare
 Download the report as an Excel workbook	Descarcă raportul ca registru Excel
 Downloading {}…	Se descarcă {}…
@@ -219,6 +229,7 @@ EPLAN, TIA Portal and other names are trademarks of their owners. OpenECraft is 
 Earth electrode resistance RA (Ω)	Rezistența prizei de pământ RA (Ω)
 Edit	Editare
 Editor	Editor
+Electrical	Electric
 Electrical engineering	Electrotehnică
 Electrical separation	Separare electrică
 Electro-fluid cross reference	Referințe încrucișate electro-fluid
@@ -235,6 +246,7 @@ Equipotential bonding	Legătură echipotențială
 Error	Eroare
 Errors	Erori
 Escape route	Cale de evacuare
+Expert	Expert
 Export as CSV…	Export ca CSV…
 Export as JSON…	Export ca JSON…
 Export failed: {}	Exportul nu a reușit: {}
@@ -287,6 +299,7 @@ Graphics	Grafică
 Group	Grup
 Group the pages by structure	Gruparea paginilor după structură
 Groups	Grupe
+Grows with	Crește cu
 Harness	Cablaj
 Harness data	Date de cablaj
 Harness tag, e.g. -WH1	Identificatorul cablajului, de ex. -WH1
@@ -299,6 +312,7 @@ Highest short-circuit current	Cel mai mare curent de scurtcircuit
 History	Istoric
 Hose no.	Nr. furtun
 How faint it is drawn, per cent towards the paper (0: in its own colours)	Cât de șters este desenat, procent spre hârtie (0: în culorile sale)
+How many times	De câte ori
 IT system	Schemă IT
 Identifier	Identificator
 Identifying letter	Literă de identificare
@@ -333,10 +347,12 @@ Italic	Cursiv
 Item ids (default: the whole page as a page macro)	ID-uri elemente (implicit: întreaga pagină ca macro de pagină)
 Its MPP tracker (input), from 1	Urmăritorul său MPP (intrare), de la 1
 Job	Comandă de lucru
+Join	Îmbină
 Join the Discord server	Alătură-te serverului Discord
 Jumper	Punte
 Junction box with terminals	Doză de derivație cu cleme
 Junction box with terminals three-phase	Doză de derivație cu cleme trifazată
+Keep the common part	Păstrează partea comună
 Key	Cheie
 Key of the setting, e.g. project.warn_moved or warn_moved	Cheia setării, de ex. project.warn_moved sau warn_moved
 Kind	Tip
@@ -369,6 +385,7 @@ Limit (%)	Limită (%)
 Limit of the glare rating	Limita indicelui de orbire
 Limits	Limite
 Line	Linie
+Line type	Tip de linie
 Line width	Grosime linie
 Linear motor	Motor liniar
 Lines	Linii
@@ -427,6 +444,7 @@ Mounting holes	Găuri de fixare
 Mounting layout {}	Plan de montaj {}
 Mounting plate	Placă de montaj
 Mounting rail	Șină de montaj
+Moved out by	Deplasat spre exterior cu
 NC contact	Contact normal închis
 NO contact	Contact normal deschis
 Name	Nume
@@ -519,11 +537,13 @@ Notes	Note
 Number	Număr
 Number of cables	Număr de cabluri
 Number of down conductors (0: as many as the class needs for the walls)	Numărul conductoarelor de coborâre (0: câte cere clasa pentru pereți)
+Number of pieces	Numărul de piese
 Number the sections 1, 2, 3 … on every level first	Numerotează mai întâi secțiunile 1, 2, 3 … pe fiecare nivel
 Numbers the device tags per structure and identifying letter in schematic order (page, column, top to bottom)	Numerotează identificatorii de dispozitiv pe structură și literă de identificare, în ordinea schemei (pagină, coloană, de sus în jos)
 OK	OK
 Off	Dezactivat
 On	Activat
+Once	O dată
 Only rows containing this text	Doar rândurile care conțin acest text
 Only web and e-mail addresses (http, https, mailto) are links	Doar adresele web și de e-mail (http, https, mailto) sunt linkuri
 Open the dialogs again that were open at exit in the reopened project	Redeschide în proiectul redeschis dialogurile deschise la ieșire
@@ -585,6 +605,7 @@ Parts	Articole
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Articole (CSV, JSON, BMEcat, XML EPLAN, EDZ, ZIP)
 Passed	Admis
 Password	Parolă
+Per piece	Pe piesă
 Phase sequence	Succesiunea fazelor
 Phases	Faze
 Phone	Telefon
@@ -597,6 +618,7 @@ Pin side	Partea pinului
 Place	Loc
 Placement	Plasare
 Placement scheme	Schemă de plasare
+Plan symbol	Simbol de plan
 Plate on stand-offs	Placă pe distanțiere
 Plate standoff	Distanțier de placă
 Plinth	Soclu
@@ -631,6 +653,7 @@ Problems	Probleme
 Process engineering	Inginerie de proces
 Product	Produs
 Product group	Grupă de produse
+Product series	Serie de produse
 Product subgroup	Subgrupă de produse
 Product top group	Grupă principală de produse
 Profile	Profil
@@ -651,6 +674,7 @@ Protective device	Dispozitiv de protecție
 Protective measure	Măsură de protecție
 Pump	Pompă
 Push button, switch	Buton, comutator
+Pyramid	Piramidă
 Quantity	Cantitate
 Quantity unit	Unitate de cantitate
 RCD	DDR
@@ -695,6 +719,7 @@ Remove the reference point	Eliminați punctul de referință
 Removed {} history entries and {} files; the database has {} MB instead of {} MB	Au fost eliminate {} intrări de istoric și {} fișiere; baza de date are {} MB în loc de {} MB
 Rename the devices whose letters do not fit the scheme	Redenumirea dispozitivelor ale căror litere nu corespund schemei
 Repair	Reparație
+Repeat	Repetă
 Report	Raport
 Report blocks	Blocuri de raport
 Report data and visual inspection	Datele raportului și examinare vizuală
@@ -738,6 +763,7 @@ Saved {}	S-a salvat {}
 Scale	Scară
 Scenarios	Scenarii
 Schematic	Schemă
+Schematic symbol	Simbol de schemă
 Screw	Șurub
 Search	Căutare
 Search parts	Căutare articole
@@ -797,6 +823,7 @@ Start	Start
 Started	Început
 State	Stare
 Status	Stare
+Step (mm)	Pas (mm)
 Step {} of the batch ({}) failed, the batch was taken back: {}	Pasul {} al lotului ({}) a eșuat, lotul a fost anulat: {}
 Stop	Oprire
 String	Șir
@@ -867,6 +894,7 @@ The template has no parameter {}	Șablonul nu are parametrul {}
 There is a connection symbol at this point already	Există deja un simbol de conexiune în acest punct
 Thermal	Termic
 This page sets no cookies, uses no tracking and loads nothing from other servers.	Această pagină nu setează cookie-uri, nu folosește urmărire și nu încarcă nimic de pe alte servere.
+Through	Trecere
 Thyristor, triac, transistor	Tiristor, triac, tranzistor
 Time	Timp
 Title block	Cartuș
@@ -954,6 +982,7 @@ X position in mm (window macros)	Poziția X în mm (macro-uri de fereastră)
 Y position in mm, downwards (window macros)	Poziția Y în mm, în jos (macro-uri de fereastră)
 Yes	Da
 Yes / no	Da / nu
+Zero point	Punct zero
 Zs max (Ω)	Zs max (Ω)
 access denied	acces refuzat
 always	întotdeauna

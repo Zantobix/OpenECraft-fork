@@ -31,6 +31,8 @@ Add link	Hivatkozás hozzáadása
 Add to favorites	Hozzáadás a kedvencekhez
 Address	Cím
 Administrator	Rendszergazda
+Advanced	Haladó
+After the pieces	A darabok után
 Alignment	Igazítás
 Aluminium	Alumínium
 Ambient temperature	Környezeti hőmérséklet
@@ -49,13 +51,16 @@ Automation	Automatizálás
 Aux	Segéd
 Average	Átlag
 Average illuminance	Átlagos megvilágítás
+Axis	Tengely
 Barrier	Védőburkolat
+Basic	Alap
 Belongs to	Hozzátartozik
 Below	Alul
 Bill of materials	Anyagjegyzék
 Bold	Félkövér
 Bottom	Fenék
 Bottom with removable gland plate	Fenék levehető kábelbevezető lemezzel
+Box	Doboz
 Brake	Fék
 Breaking capacity	Megszakítóképesség
 Breaking capacity of {} below the fault current at the origin	{} megszakítóképessége a betáplálási pont zárlati árama alatt
@@ -159,7 +164,9 @@ Crossing	Kereszteződés
 Currency	Pénznem
 Current	Áram
 Current (A)	Áram (A)
+Curve	Görbe
 Custom	Egyéni
+Cut away	Kivágás
 Cutout	Kivágás
 Cutouts	Kivágások
 Cylinder	Henger
@@ -169,6 +176,7 @@ DXF drawing	DXF-rajz
 Dark	Sötét
 Dash-dot	Pontvonalas
 Dashed	Szaggatott
+Data	Adatok
 Data portal	Adatportál
 Data type	Adattípus
 Datasheet	Adatlap
@@ -189,6 +197,7 @@ Device (PV generator) the modules belong to; its parts then count them in the bi
 Device connection box three-phase	Háromfázisú készülékcsatlakozó doboz
 Device connection point	Eszköz csatlakozási pontja
 Device description	Eszközleírás
+Device families	Készülékcsaládok
 Device tag	Készülékazonosító
 Device tag of the board (default: the next free one)	A NYÁK készülékazonosítója (alapértelmezett: a következő szabad)
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	Eszköz, amelyhez a tartószerkezet földelővezetője fut (földelő- vagy potenciálkiegyenlítő sín); üres: nincs
@@ -209,6 +218,7 @@ Documents	Dokumentumok
 Done	Kész
 Door	Ajtó
 Door cutout	Ajtókivágás
+Dotted	Pontozott
 Download	Letöltés
 Download the report as an Excel workbook	A jegyzőkönyv letöltése Excel-munkafüzetként
 Downloading {}…	{} letöltése…
@@ -221,6 +231,7 @@ EPLAN, TIA Portal and other names are trademarks of their owners. OpenECraft is 
 Earth electrode resistance RA (Ω)	Földelési ellenállás RA (Ω)
 Edit	Szerkesztés
 Editor	Szerkesztő
+Electrical	Elektromos
 Electrical engineering	Villamosmérnöki terület
 Electrical separation	Villamos elválasztás
 Electro-fluid cross reference	Elektro-fluid kereszthivatkozások
@@ -237,6 +248,7 @@ Equipotential bonding	Potenciálkiegyenlítés
 Error	Hiba
 Errors	Hibák
 Escape route	Menekülési útvonal
+Expert	Szakértő
 Export as CSV…	Exportálás CSV-ként…
 Export as JSON…	Exportálás JSON-ként…
 Export failed: {}	Sikertelen exportálás: {}
@@ -289,6 +301,7 @@ Graphics	Grafika
 Group	Csoport
 Group the pages by structure	Oldalak csoportosítása struktúra szerint
 Groups	Csoportok
+Grows with	Együtt nő ezzel
 Harness	Kábelköteg
 Harness data	Kábelköteg-adatok
 Harness tag, e.g. -WH1	A kábelköteg azonosítója, pl. -WH1
@@ -301,6 +314,7 @@ Highest short-circuit current	Legnagyobb zárlati áram
 History	Előzmények
 Hose no.	Tömlőszám
 How faint it is drawn, per cent towards the paper (0: in its own colours)	Mennyire halványan rajzolódik, százalékban a papír felé (0: a saját színeivel)
+How many times	Hányszor
 IT system	IT-rendszer
 Identifier	Azonosító
 Identifying letter	Kódbetű
@@ -335,10 +349,12 @@ Italic	Dőlt
 Item ids (default: the whole page as a page macro)	Elemazonosítók (alapértelmezés: a teljes oldal oldalmakróként)
 Its MPP tracker (input), from 1	Az MPP-követője (bemenet), 1-től
 Job	Megbízás
+Join	Egyesítés
 Join the Discord server	Csatlakozz a Discord-szerverhez
 Jumper	Áthidalás
 Junction box with terminals	Kötődoboz kapcsokkal
 Junction box with terminals three-phase	Háromfázisú kötődoboz kapcsokkal
+Keep the common part	A közös rész megtartása
 Key	Kulcs
 Key of the setting, e.g. project.warn_moved or warn_moved	A beállítás kulcsa, pl. project.warn_moved vagy warn_moved
 Kind	Fajta
@@ -371,6 +387,7 @@ Limit (%)	Határérték (%)
 Limit of the glare rating	A káprázási érték határa
 Limits	Határértékek
 Line	Vonal
+Line type	Vonaltípus
 Line width	Vonalvastagság
 Linear motor	Lineáris motor
 Lines	Vonalak
@@ -429,6 +446,7 @@ Mounting holes	Rögzítőfuratok
 Mounting layout {}	{} szerelési terv
 Mounting plate	Szerelőlap
 Mounting rail	Szerelősín
+Moved out by	Kifelé eltolva
 NC contact	Nyitóérintkező
 NO contact	Záróérintkező
 Name	Név
@@ -521,11 +539,13 @@ Notes	Megjegyzések
 Number	Szám
 Number of cables	Kábelek száma
 Number of down conductors (0: as many as the class needs for the walls)	A levezetők száma (0: annyi, amennyit az osztály a falakhoz megkövetel)
+Number of pieces	A darabok száma
 Number the sections 1, 2, 3 … on every level first	Először a szakaszok számozása 1, 2, 3 … minden szinten
 Numbers the device tags per structure and identifying letter in schematic order (page, column, top to bottom)	Számozza a készülékazonosítókat struktúránként és kódbetűnként, a kapcsolási rajz sorrendjében (oldal, oszlop, fentről lefelé)
 OK	OK
 Off	Ki
 On	Be
+Once	Egyszer
 Only rows containing this text	Csak az ezt a szöveget tartalmazó sorok
 Only web and e-mail addresses (http, https, mailto) are links	Csak webes és e-mail-címek (http, https, mailto) lehetnek hivatkozások
 Open the dialogs again that were open at exit in the reopened project	Az újra megnyitott projektben a kilépéskor nyitva lévő párbeszédablakok újbóli megnyitása
@@ -587,6 +607,7 @@ Parts	Alkatrészek
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Alkatrészek (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
 Passed	Megfelelt
 Password	Jelszó
+Per piece	Darabonként
 Phase sequence	Fázissorrend
 Phases	Fázisok
 Phone	Telefon
@@ -599,6 +620,7 @@ Pin side	Tűoldal
 Place	Hely
 Placement	Elhelyezés
 Placement scheme	Elhelyezési séma
+Plan symbol	Alaprajzi jel
 Plate on stand-offs	Lap távtartókon
 Plate standoff	Laptávtartó
 Plinth	Lábazat
@@ -633,6 +655,7 @@ Problems	Problémák
 Process engineering	Folyamattechnika
 Product	Termék
 Product group	Termékcsoport
+Product series	Termékcsalád
 Product subgroup	Termék-alcsoport
 Product top group	Termék-főcsoport
 Profile	Profil
@@ -653,6 +676,7 @@ Protective device	Védőkészülék
 Protective measure	Védelmi intézkedés
 Pump	Szivattyú
 Push button, switch	Nyomógomb, kapcsoló
+Pyramid	Gúla
 Quantity	Mennyiség
 Quantity unit	Mennyiségi egység
 RCD	Áram-védőkapcsoló
@@ -697,6 +721,7 @@ Remove the reference point	Referenciapont eltávolítása
 Removed {} history entries and {} files; the database has {} MB instead of {} MB	{} előzménybejegyzés és {} fájl eltávolítva; az adatbázis {} MB {} MB helyett
 Rename the devices whose letters do not fit the scheme	A sémához nem illeszkedő betűjelű készülékek átnevezése
 Repair	Javítás
+Repeat	Ismétlés
 Report	Kimutatás
 Report blocks	Kimutatásblokkok
 Report data and visual inspection	Jegyzőkönyvadatok és szemrevételezés
@@ -740,6 +765,7 @@ Saved {}	{} mentve
 Scale	Lépték
 Scenarios	Forgatókönyvek
 Schematic	Kapcsolási rajz
+Schematic symbol	Kapcsolási rajz jele
 Screw	Csavar
 Search	Keresés
 Search parts	Alkatrészek keresése
@@ -800,6 +826,7 @@ Start	Kezdés
 Started	Elkezdve
 State	Állapot
 Status	Állapot
+Step (mm)	Lépés (mm)
 Step {} of the batch ({}) failed, the batch was taken back: {}	A köteg {}. lépése ({}) sikertelen, a köteg vissza lett vonva: {}
 Stop	Leállítás
 String	String
@@ -870,6 +897,7 @@ The template has no parameter {}	A sablonnak nincs {} paramétere
 There is a connection symbol at this point already	Ezen a ponton már van kapcsolati szimbólum
 Thermal	Hőtechnika
 This page sets no cookies, uses no tracking and loads nothing from other servers.	Ez az oldal nem használ sütiket, nem alkalmaz nyomkövetést, és semmit sem tölt be más szerverekről.
+Through	Átmenő
 Thyristor, triac, transistor	Tirisztor, triac, tranzisztor
 Time	Idő
 Title block	Szövegmező
@@ -957,6 +985,7 @@ X position in mm (window macros)	X pozíció mm-ben (ablakmakrók)
 Y position in mm, downwards (window macros)	Y pozíció mm-ben, lefelé (ablakmakrók)
 Yes	Igen
 Yes / no	Igen / nem
+Zero point	Nullpont
 Zs max (Ω)	Zs max. (Ω)
 access denied	hozzáférés megtagadva
 always	mindig

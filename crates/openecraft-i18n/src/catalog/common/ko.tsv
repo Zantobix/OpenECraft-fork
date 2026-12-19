@@ -30,6 +30,8 @@ Add link	링크 추가
 Add to favorites	즐겨찾기에 추가
 Address	주소
 Administrator	관리자
+Advanced	고급
+After the pieces	각 부품 뒤
 Alignment	정렬
 Aluminium	알루미늄
 Ambient temperature	주위 온도
@@ -48,12 +50,15 @@ Automation	자동화
 Aux	보조
 Average	평균
 Average illuminance	평균 조도
+Axis	축
+Basic	기본
 Belongs to	소속
 Below	아래
 Bill of materials	자재 명세서
 Bold	굵게
 Bottom	바닥
 Bottom with removable gland plate	분리형 글랜드 플레이트가 있는 바닥
+Box	직육면체
 Brake	브레이크
 Breaking capacity	차단 용량
 Breaking capacity of {} below the fault current at the origin	{}의 차단 용량이 인입점의 고장 전류보다 낮음
@@ -154,7 +159,9 @@ Crossing	교차
 Currency	통화
 Current	전류
 Current (A)	전류(A)
+Curve	곡선
 Custom	사용자 지정
+Cut away	잘라내기
 Cutout	컷아웃
 Cutouts	컷아웃
 Cylinder	실린더
@@ -164,6 +171,7 @@ DXF drawing	DXF 도면
 Dark	어둡게
 Dash-dot	일점쇄선
 Dashed	파선
+Data	데이터
 Data portal	데이터 포털
 Data type	데이터 유형
 Datasheet	데이터시트
@@ -184,6 +192,7 @@ Device (PV generator) the modules belong to; its parts then count them in the bi
 Device connection box three-phase	3상 기기 연결 박스
 Device connection point	장치 연결 지점
 Device description	장치 설명
+Device families	장치 패밀리
 Device tag	장치 태그
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	가대의 접지 도체가 연결되는 장치 (접지 또는 등전위 본딩 부스바); 비어 있음: 없음
 Device {}	장치 {}
@@ -203,6 +212,7 @@ Documents	문서
 Done	완료
 Door	도어
 Door cutout	도어 컷아웃
+Dotted	점선
 Download	다운로드
 Download the report as an Excel workbook	보고서를 Excel 통합 문서로 다운로드
 Downloading {}…	{} 다운로드 중…
@@ -214,6 +224,7 @@ EPLAN, TIA Portal and other names are trademarks of their owners. OpenECraft is 
 Earth electrode resistance RA (Ω)	접지 전극 저항 RA (Ω)
 Edit	편집
 Editor	편집자
+Electrical	전기
 Electrical engineering	전기 공학
 Electrical separation	전기적 분리
 Electro-fluid cross reference	전기-유체 상호 참조
@@ -230,6 +241,7 @@ Equipotential bonding	등전위 본딩
 Error	오류
 Errors	오류
 Escape route	피난 경로
+Expert	전문가
 Export as CSV…	CSV로 내보내기…
 Export as JSON…	JSON으로 내보내기…
 Export failed: {}	내보내기 실패: {}
@@ -282,6 +294,7 @@ Graphics	그래픽
 Group	그룹
 Group the pages by structure	구조별로 페이지 그룹화
 Groups	그룹
+Grows with	다음에 따라 늘어남
 Harness	하네스
 Harness data	하네스 데이터
 Harness tag, e.g. -WH1	하네스 태그(예: -WH1)
@@ -294,6 +307,7 @@ Highest short-circuit current	최대 단락 전류
 History	기록
 Hose no.	호스 번호
 How faint it is drawn, per cent towards the paper (0: in its own colours)	흐리게 그리는 정도, 용지 색 방향의 퍼센트(0: 원래 색)
+How many times	몇 번
 IT system	IT 계통
 Identifier	식별자
 Identifying letter	식별 문자
@@ -327,10 +341,12 @@ Italic	기울임꼴
 Item ids (default: the whole page as a page macro)	항목 ID(기본값: 페이지 전체를 페이지 매크로로)
 Its MPP tracker (input), from 1	해당 MPP 트래커 (입력), 1부터
 Job	작업
+Join	결합
 Join the Discord server	Discord 서버 참여
 Jumper	점퍼
 Junction box with terminals	단자가 있는 정션 박스
 Junction box with terminals three-phase	단자가 있는 3상 정션 박스
+Keep the common part	공통 부분 유지
 Key	키
 Key of the setting, e.g. project.warn_moved or warn_moved	설정의 키(예: project.warn_moved 또는 warn_moved)
 Kind	종류
@@ -363,6 +379,7 @@ Limit (%)	한계(%)
 Limit of the glare rating	눈부심 등급 한계
 Limits	한계값
 Line	선
+Line type	선 종류
 Line width	선 두께
 Linear motor	리니어 모터
 Lines	선
@@ -421,6 +438,7 @@ Mounting holes	장착 구멍
 Mounting layout {}	장착 레이아웃 {}
 Mounting plate	장착 플레이트
 Mounting rail	장착 레일
+Moved out by	바깥쪽 이동량
 NC contact	b접점
 NO contact	a접점
 Name	이름
@@ -513,11 +531,13 @@ Notes	메모
 Number	번호
 Number of cables	케이블 수
 Number of down conductors (0: as many as the class needs for the walls)	인하 도선 수 (0: 등급이 벽에 요구하는 만큼)
+Number of pieces	부품 수
 Number the sections 1, 2, 3 … on every level first	먼저 각 수준의 구역에 1, 2, 3 … 번호 매기기
 Numbers the device tags per structure and identifying letter in schematic order (page, column, top to bottom)	구조 및 식별 문자별로 회로도 순서(페이지, 열, 위에서 아래)에 따라 장치 태그에 번호를 매깁니다
 OK	OK
 Off	끄기
 On	켜기
+Once	한 번
 Only rows containing this text	이 텍스트가 포함된 행만
 Only web and e-mail addresses (http, https, mailto) are links	웹 주소와 이메일 주소(http, https, mailto)만 링크가 될 수 있습니다
 Open the dialogs again that were open at exit in the reopened project	다시 연 프로젝트에서 종료 시 열려 있던 대화 상자 다시 열기
@@ -579,6 +599,7 @@ Parts	부품
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	부품(CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
 Passed	합격
 Password	암호
+Per piece	부품당
 Phase sequence	상순
 Phases	상
 Phone	전화
@@ -591,6 +612,7 @@ Pin side	핀 측
 Place	자리
 Placement	배치
 Placement scheme	배치 스키마
+Plan symbol	평면도 기호
 Plate on stand-offs	스페이서 위의 판
 Plate standoff	판 스페이서
 Plinth	받침대
@@ -625,6 +647,7 @@ Problems	문제
 Process engineering	프로세스 엔지니어링
 Product	제품
 Product group	제품 그룹
+Product series	제품 시리즈
 Product subgroup	제품 하위 그룹
 Product top group	제품 상위 그룹
 Profile	프로필
@@ -645,6 +668,7 @@ Protective device	보호 장치
 Protective measure	보호 조치
 Pump	펌프
 Push button, switch	푸시 버튼, 스위치
+Pyramid	각뿔
 Quantity	수량
 Quantity unit	수량 단위
 RCD	RCD
@@ -688,6 +712,7 @@ Remove the reference point	기준점 제거
 Removed {} history entries and {} files; the database has {} MB instead of {} MB	기록 항목 {}개와 파일 {}개를 제거했습니다. 데이터베이스 크기는 {} MB입니다(이전 {} MB)
 Rename the devices whose letters do not fit the scheme	문자가 스키마에 맞지 않는 장치 이름 바꾸기
 Repair	수리
+Repeat	반복
 Report	보고서
 Report blocks	보고서 블록
 Report data and visual inspection	보고서 데이터 및 외관 검사
@@ -731,6 +756,7 @@ Saved {}	{} 저장됨
 Scale	배율
 Scenarios	시나리오
 Schematic	회로도
+Schematic symbol	회로도 기호
 Screw	나사
 Search	검색
 Search parts	부품 검색
@@ -790,6 +816,7 @@ Start	시작
 Started	시작됨
 State	상태
 Status	상태
+Step (mm)	단계 (mm)
 Step {} of the batch ({}) failed, the batch was taken back: {}	배치의 단계 {} ({})이(가) 실패하여 배치 전체를 취소했습니다: {}
 Stop	정지
 String	스트링
@@ -860,6 +887,7 @@ The template has no parameter {}	템플릿에 매개 변수 {}이(가) 없습니
 There is a connection symbol at this point already	이 지점에는 이미 연결 기호가 있습니다
 Thermal	열
 This page sets no cookies, uses no tracking and loads nothing from other servers.	이 페이지는 쿠키를 설정하지 않고, 추적을 사용하지 않으며, 다른 서버에서 아무것도 불러오지 않습니다.
+Through	관통
 Thyristor, triac, transistor	사이리스터, 트라이액, 트랜지스터
 Time	시간
 Title block	표제란
@@ -947,6 +975,7 @@ X position in mm (window macros)	X 위치(mm, 창 매크로)
 Y position in mm, downwards (window macros)	Y 위치(mm, 아래쪽 방향, 창 매크로)
 Yes	예
 Yes / no	예 / 아니요
+Zero point	영점
 Zs max (Ω)	Zs 최대 (Ω)
 access denied	액세스가 거부되었습니다
 always	항상

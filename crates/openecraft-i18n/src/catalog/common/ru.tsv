@@ -30,6 +30,8 @@ Add link	Добавить ссылку
 Add to favorites	Добавить в избранное
 Address	Адрес
 Administrator	Администратор
+Advanced	Расширенный
+After the pieces	После частей
 Alignment	Выравнивание
 Aluminium	Алюминий
 Ambient temperature	Температура окружающей среды
@@ -48,13 +50,16 @@ Automation	Автоматизация
 Aux	Вспом.
 Average	Среднее
 Average illuminance	Средняя освещённость
+Axis	Ось
 Barrier	Ограждение
+Basic	Базовый
 Belongs to	Относится к
 Below	Снизу
 Bill of materials	Спецификация
 Bold	Полужирный
 Bottom	Дно
 Bottom with removable gland plate	Дно со съёмной фланцевой панелью
+Box	Параллелепипед
 Brake	Тормоз
 Breaking capacity	Отключающая способность
 Breaking capacity of {} below the fault current at the origin	Отключающая способность {} ниже тока КЗ на вводе
@@ -158,7 +163,9 @@ Crossing	Пересечение
 Currency	Валюта
 Current	Ток
 Current (A)	Ток (A)
+Curve	Кривая
 Custom	Пользовательский
+Cut away	Вычесть
 Cutout	Вырез
 Cutouts	Вырезы
 Cylinder	Цилиндр
@@ -168,6 +175,7 @@ DXF drawing	Чертёж DXF
 Dark	Тёмная
 Dash-dot	Штрихпунктирная
 Dashed	Штриховая
+Data	Данные
 Data portal	Портал данных
 Data type	Тип данных
 Datasheet	Техническое описание
@@ -188,6 +196,7 @@ Device (PV generator) the modules belong to; its parts then count them in the bi
 Device connection box three-phase	Соединительная коробка для подключения прибора трёхфазная
 Device connection point	Точка подключения устройства
 Device description	Описание устройства
+Device families	Семейства аппаратов
 Device tag	Обозначение устройства
 Device tag of the board (default: the next free one)	Обозначение устройства платы (по умолчанию: следующее свободное)
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	Устройство, к которому идёт заземляющий проводник конструкции (шина заземления или уравнивания потенциалов); пусто: нет
@@ -208,6 +217,7 @@ Documents	Документы
 Done	Выполнено
 Door	Дверь
 Door cutout	Вырез в двери
+Dotted	Пунктирная
 Download	Скачать
 Download the report as an Excel workbook	Скачать протокол как книгу Excel
 Downloading {}…	Скачивание {}…
@@ -219,6 +229,7 @@ EPLAN, TIA Portal and other names are trademarks of their owners. OpenECraft is 
 Earth electrode resistance RA (Ω)	Сопротивление заземлителя RA (Ом)
 Edit	Правка
 Editor	Редактор
+Electrical	Электрический
 Electrical engineering	Электротехника
 Electrical separation	Электрическое разделение
 Electro-fluid cross reference	Перекрёстные ссылки электрика – гидропневматика
@@ -235,6 +246,7 @@ Equipotential bonding	Уравнивание потенциалов
 Error	Ошибка
 Errors	Ошибки
 Escape route	Эвакуационный путь
+Expert	Эксперт
 Export as CSV…	Экспортировать в CSV…
 Export as JSON…	Экспортировать в JSON…
 Export failed: {}	Ошибка экспорта: {}
@@ -287,6 +299,7 @@ Graphics	Графика
 Group	Группа
 Group the pages by structure	Группировать листы по структуре
 Groups	Группы
+Grows with	Растёт вместе с
 Harness	Жгут
 Harness data	Данные жгута
 Harness tag, e.g. -WH1	Обозначение жгута, например -WH1
@@ -299,6 +312,7 @@ Highest short-circuit current	Наибольший ток короткого з�
 History	История
 Hose no.	№ шланга
 How faint it is drawn, per cent towards the paper (0: in its own colours)	Насколько блёкло он рисуется, в процентах в сторону бумаги (0: в собственных цветах)
+How many times	Сколько раз
 IT system	Система IT
 Identifier	Идентификатор
 Identifying letter	Буквенный код
@@ -333,10 +347,12 @@ Italic	Курсив
 Item ids (default: the whole page as a page macro)	ID элементов (по умолчанию: весь лист как макрос листа)
 Its MPP tracker (input), from 1	Его MPP-трекер (вход), с 1
 Job	Задание
+Join	Объединить
 Join the Discord server	Присоединиться к серверу Discord
 Jumper	Перемычка
 Junction box with terminals	Распределительная коробка с клеммами
 Junction box with terminals three-phase	Распределительная коробка с клеммами трёхфазная
+Keep the common part	Оставить общую часть
 Key	Ключ
 Key of the setting, e.g. project.warn_moved or warn_moved	Ключ настройки, например project.warn_moved или warn_moved
 Kind	Вид
@@ -369,6 +385,7 @@ Limit (%)	Предел (%)
 Limit of the glare rating	Предел оценки блескости
 Limits	Пределы
 Line	Линия
+Line type	Тип линии
 Line width	Толщина линии
 Linear motor	Линейный двигатель
 Lines	Линии
@@ -427,6 +444,7 @@ Mounting holes	Крепежные отверстия
 Mounting layout {}	Монтажный план {}
 Mounting plate	Монтажная панель
 Mounting rail	Монтажная рейка
+Moved out by	Смещено наружу на
 NC contact	Размыкающий контакт
 NO contact	Замыкающий контакт
 Name	Имя
@@ -519,11 +537,13 @@ Notes	Примечания
 Number	Номер
 Number of cables	Число кабелей
 Number of down conductors (0: as many as the class needs for the walls)	Число токоотводов (0: столько, сколько требует класс для стен)
+Number of pieces	Число частей
 Number the sections 1, 2, 3 … on every level first	Сначала пронумеровать разделы 1, 2, 3 … на каждом уровне
 Numbers the device tags per structure and identifying letter in schematic order (page, column, top to bottom)	Нумерует обозначения устройств по структуре и буквенному коду в порядке схемы (лист, столбец, сверху вниз)
 OK	OK
 Off	Откл.
 On	Вкл.
+Once	Один раз
 Only rows containing this text	Только строки с этим текстом
 Only web and e-mail addresses (http, https, mailto) are links	Ссылками могут быть только веб- и почтовые адреса (http, https, mailto)
 Open the dialogs again that were open at exit in the reopened project	Снова открывать в снова открытом проекте диалоги, открытые при выходе
@@ -585,6 +605,7 @@ Parts	Изделия
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Изделия (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
 Passed	Пройдено
 Password	Пароль
+Per piece	На часть
 Phase sequence	Чередование фаз
 Phases	Фазы
 Phone	Телефон
@@ -597,6 +618,7 @@ Pin side	Сторона штырей
 Place	Место
 Placement	Размещение
 Placement scheme	Схема размещения
+Plan symbol	Символ плана
 Plate on stand-offs	Панель на стойках
 Plate standoff	Стойка панели
 Plinth	Цоколь
@@ -631,6 +653,7 @@ Problems	Проблемы
 Process engineering	Технология процессов
 Product	Продукт
 Product group	Группа продуктов
+Product series	Серия продуктов
 Product subgroup	Подгруппа продуктов
 Product top group	Основная группа продуктов
 Profile	Профиль
@@ -651,6 +674,7 @@ Protective device	Защитное устройство
 Protective measure	Мера защиты
 Pump	Насос
 Push button, switch	Кнопка, выключатель
+Pyramid	Пирамида
 Quantity	Количество
 Quantity unit	Единица количества
 RCD	УЗО
@@ -695,6 +719,7 @@ Remove the reference point	Удалить опорную точку
 Removed {} history entries and {} files; the database has {} MB instead of {} MB	Удалено записей истории: {}, файлов: {}; база данных занимает {} МБ вместо {} МБ
 Rename the devices whose letters do not fit the scheme	Переименовать устройства, буквы которых не соответствуют системе
 Repair	Ремонт
+Repeat	Повторять
 Report	Отчёт
 Report blocks	Блоки отчётов
 Report data and visual inspection	Данные протокола и визуальный осмотр
@@ -738,6 +763,7 @@ Saved {}	Сохранено: {}
 Scale	Масштаб
 Scenarios	Сценарии
 Schematic	Схема
+Schematic symbol	Символ схемы
 Screw	Винт
 Search	Поиск
 Search parts	Поиск изделий
@@ -797,6 +823,7 @@ Start	Начало
 Started	Начато
 State	Состояние
 Status	Состояние
+Step (mm)	Шаг (мм)
 Step {} of the batch ({}) failed, the batch was taken back: {}	Шаг {} пакета ({}) не выполнен, пакет отменён: {}
 Stop	Стоп
 String	Цепочка
@@ -867,6 +894,7 @@ The template has no parameter {}	У шаблона нет параметра {}
 There is a connection symbol at this point already	В этой точке уже есть символ соединения
 Thermal	Тепловой режим
 This page sets no cookies, uses no tracking and loads nothing from other servers.	Эта страница не устанавливает файлы cookie, не использует отслеживание и ничего не загружает с других серверов.
+Through	Проходной
 Thyristor, triac, transistor	Тиристор, симистор, транзистор
 Time	Время
 Title block	Основная надпись
@@ -954,6 +982,7 @@ X position in mm (window macros)	Положение по X в мм (макрос
 Y position in mm, downwards (window macros)	Положение по Y в мм, вниз (макросы окон)
 Yes	Да
 Yes / no	Да / нет
+Zero point	Нулевая точка
 Zs max (Ω)	Zs макс. (Ом)
 access denied	доступ запрещён
 always	всегда

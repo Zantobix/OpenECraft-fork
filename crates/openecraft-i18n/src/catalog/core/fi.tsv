@@ -3,6 +3,7 @@
 (missing main function)	(päätoiminto puuttuu)
 // branch not to scale	// haara ei mittakaavassa
 1 · First circuit: push buttons and lamps	1 · Ensimmäinen piiri: painikkeet ja merkkivalot
+1-pole	1-napainen
 10 · Pump room	10 · Pumppuhuone
 12 · Connectors, pin-outs and ribbon cables	12 · Liittimet, nastajärjestykset ja lattakaapelit
 13 · Transformer-rated metering with PV and grid protection	13 · Virtamuuntajamittaus aurinkovoimalla ja verkkosuojalla
@@ -13,9 +14,13 @@
 19 · Office lighting	19 · Toimiston valaistus
 19-inch parts are mounted from the front or the rear of a rack, not on the {}	19 tuuman osat asennetaan räkkiin edestä tai takaa, ei tähän: {}
 2 · Relay with self-holding contact	2 · Itsepitävä rele
+2-pole	2-napainen
 3 · Star-delta motor starter	3 · Tähti-kolmiokäynnistin
+3-pole	3-napainen
 3/2 directional valve	3/2-suuntaventtiili
+3D body	3D-kappale
 4 · Conveyor with PLC and control cabinet	4 · Kuljetin, ohjelmoitava logiikka ja ohjauskeskus
+4-pole	4-napainen
 4/2 directional valve	4/2-suuntaventtiili
 5 · Electro-pneumatic press	5 · Sähköpneumaattinen puristin
 5/2 directional valve	5/2-suuntaventtiili
@@ -69,6 +74,7 @@ A value expected at the end of the program	Ohjelman lopussa odotetaan arvoa
 A value expected instead of {}	Odotetaan arvoa eikä {}
 A variable needs a name	Muuttuja tarvitsee nimen
 A view cannot list this kind of object yet	Näkymä ei voi vielä luetella tällaisia kohteita
+A whole number	Kokonaisluku
 A whole number expected instead of {}	Odotetaan kokonaislukua eikä {}
 A wire, cable symbol, connection definition or cable definition shows a tag other than the name of its cable	Johto, kaapelisymboli, yhteysmäärittely tai kaapelimäärittely näyttää muun tunnuksen kuin kaapelinsa nimen
 A0 landscape	A0 vaaka
@@ -133,8 +139,11 @@ Approvals	Hyväksynnät
 Approved by	Hyväksynyt
 Areas filled with a colour of their own are filled in the colour of their line.	Omalla värillään täytetyt alueet täytetään viivansa värillä.
 Arms {} and {}	Haarat {} ja {}
+As in the project	Kuten projektissa
 Asset number	Omaisuusnumero
 Assumed	Oletettu
+At the bottom	Alhaalla
+At the top	Ylhäällä
 Author of the last revision	Viimeisimmän revision tekijä
 Autotransformer 1-phase	Säästömuuntaja, 1-vaiheinen
 Autotransformer 1-phase, adjustable	Säästömuuntaja, 1-vaiheinen, säädettävä
@@ -291,6 +300,7 @@ Changeover switch, roller operated	Vaihtokytkin, rullaohjattu
 Check valve	Takaiskuventtiili
 Checked	Tarkistettu
 Checked by	Tarkastanut
+Child protection	Lapsilukko
 Choose the objects to copy	Valitse kopioitavat objektit
 Choose the pages of the subproject	Valitse aliprojektin sivut
 Choose the pages to copy	Valitse kopioitavat sivut
@@ -369,6 +379,7 @@ Connection {} is drawn: its planned definition point on page {} is not read	Yhte
 Connections of the conductors	Johtimien liitokset
 Connector pin-outs and flat cables	Liittimien nastajärjestykset ja lattakaapelit
 Connector pin-outs: mating faces and pin tables (SVG)	Liittimien nastajärjestykset: liitinpinnat ja nastataulukot (SVG)
+Contact	Koskettimet
 Contact material	Kosketinmateriaali
 Contactor (single-line)	Kontaktori (yksinapainen esitys)
 Contactor at least (AC-3)	Kontaktori vähintään (AC-3)
@@ -534,6 +545,7 @@ Different wire numbers in one connection: {}	Eri johtonumerot yhdessä yhteydess
 Digital input / output module	Digitaalitulo- / -lähtömoduuli
 Digital input module	Digitaalitulomoduuli
 Digital output module	Digitaalilähtömoduuli
+Dimmer	Himmennin
 Dimmer (installation)	Himmennin (asennus)
 Diodes and LEDs	Diodit ja LEDit
 Directional valve	Suuntaventtiili
@@ -574,6 +586,7 @@ Door and walls	Ovi ja seinät
 Door handle and document holder	Oven kahva ja piirustustasku
 Door leaf {}	Ovilehti {}
 Door leaf {} (front view)	Ovilehti {} (etunäkymä)
+Double	Kaksinkertainen
 Double socket outlet with PE	Kaksoispistorasia suojakoskettimella
 Downstream	Jälkeinen
 Drag chain	Kaapelinvetoketju
@@ -602,7 +615,9 @@ ERP item master and bill of materials (CSV)	ERP-nimikerekisteri ja osaluettelo (
 ERP number	ERP-numero
 ETIM class	ETIM-luokka
 Earth electrode	Maadoituselektrodi
+Earth pin	Suojamaakosketin
 Earth rod	Maadoitussauva
+Earthing clip	Maadoituspuristin
 East-west on a flat roof	Itä-länsi tasakatolla
 Edit pages	Muokkaa sivuja
 Edit project data	Muokkaa projektitietoja
@@ -748,6 +763,8 @@ Fluid power (ISO 1219)	Fluidivoimatekniikka (ISO 1219)
 Fluid power and electrics in one project: pneumatic circuit with service unit, valve terminal, 5/2 valves, flow control valves and cylinders; solenoid coils and position switches are linked to the valves and cylinders.	Fluiditekniikka ja sähkö samassa projektissa: pneumatiikkakaavio huoltoyksikköineen, venttiiliterminaaleineen, 5/2-venttiileineen, virtauksensäätöventtiileineen ja sylintereineen; magneettikelat ja rajakytkimet on linkitetty venttiileihin ja sylintereihin.
 Fluid power and process	Fluidi- ja prosessitekniikka
 Fluid power settings	Fluidivoimatekniikan asetukset
+Flush box	Uppoasennusrasia
+Flush-mounted	Uppoasenteinen
 Flush-mounted in the floor	Uppoasennus lattiaan
 Flush-mounted in the wall	Uppoasennus seinään
 Foot switch NC	Jalkakytkin, avautuva
@@ -767,6 +784,7 @@ Freestanding on posts	Maa-asennus paaluilla
 Frequency meter	Taajuusmittari
 From end	Lopusta
 From start	Alusta
+From the zero point	Nollapisteestä
 Frozen route of {} is no longer possible and was routed again	Kohteen {} lukittu reitti ei ole enää mahdollinen, ja se reititettiin uudelleen
 Full page name (=A1+CAB1&EFS/3)	Sivun koko nimi (=A1+CAB1&EFS/3)
 Fullest stretch (mm)	Eniten täytetty osuus (mm)
@@ -831,6 +849,7 @@ Generic digital module 8 inputs / 8 outputs	Yleinen digitaalimoduuli 8 tuloa / 8
 Generic digital output module 16 channels	Yleinen digitaalilähtömoduuli 16 kanavaa
 Generic digital output module 8 channels	Yleinen digitaalilähtömoduuli 8 kanavaa
 Generic function	Yleinen toiminto
+Generic range	Yleinen viiva
 Geometry	Geometria
 Glare is not rated: a luminaire has a luminous area above 1.5 m², larger than the rating is made for	Häikäisyä ei arvioida: valaisimen valoalue on yli 1,5 m², suurempi kuin mitä arviointi on tehty
 Glare is not rated: a luminaire has a luminous area below 0.005 m², smaller than the rating is made for	Häikäisyä ei arvioida: valaisimen valoalue on alle 0,005 m², pienempi kuin mitä arviointi on tehty
@@ -844,6 +863,7 @@ Graphics A4 portrait	Grafiikka A4 pysty
 Greenline	Greenline
 Grid and system protection relay (voltage and frequency)	Verkko- ja laitossuojarele (jännite ja taajuus)
 Ground floor	1. kerros
+Ground outdoors	Maa ulkona
 Grounded conductors must be white or grey (NFPA 79, 13.2.3)	Maadoitettujen johtimien on oltava valkoisia tai harmaita (NFPA 79, 13.2.3)
 HMI	HMI
 HTML document for printing	HTML-asiakirja tulostusta varten
@@ -875,6 +895,7 @@ Higher-level product of the page	Sivun ylemmän tason tuote
 Highest (°C)	Enintään (°C)
 Hinged left, opens inwards	Saranat vasemmalla, aukeaa sisäänpäin
 Hinged left, opens outwards	Saranat vasemmalla, aukeaa ulospäin
+Hinged lid	Saranakansi
 Hinged right, opens inwards	Saranat oikealla, aukeaa sisäänpäin
 Hinged right, opens outwards	Saranat oikealla, aukeaa ulospäin
 Hip roof	Aumakatto
@@ -906,6 +927,7 @@ Hour	Tunti
 Hour meter	Käyttötuntimittari
 House connection box	Liittymiskaappi
 Housing colour	Kotelon väri
+Housing front	Kotelon etuosa
 Housing material	Kotelon materiaali
 Hydraulic motor	Hydraulimoottori
 Hydraulic oil	Hydrauliöljy
@@ -934,6 +956,7 @@ In engineering	Suunnittelussa
 In production	Tuotannossa
 In the ceiling, along the walls	Katossa, seinien vierellä
 In the floor, along the walls	Lattiassa, seinien vierellä
+In the middle	Keskellä
 Incoming supply	Syöttö
 Indicator lamp	Merkkivalo
 Indicator lamp HL (GB)	Merkkivalo HL (GB)
@@ -974,6 +997,7 @@ Instrument {}: label '{}' has no function letters and loop number (e.g. TIC 101)
 Insulation class	Eristysluokka
 Integer	Kokonaisluku
 Integrated EMC filter	Integroitu EMC-suodatin
+Intermediate	Ristikytkin
 Intermediate relay coil KA (GB)	Apureleen kela KA (GB)
 Intermediate switch, manually operated	Ristikytkin, käsiohjattu
 Internal	Sisäinen
@@ -1066,6 +1090,7 @@ Lighting report: a sheet per room with the map of its illuminance (SVG)	Valaistu
 Limit switch NC (NFPA)	Rajakytkin avautuva (NFPA)
 Limit switch NO (NFPA)	Rajakytkin sulkeutuva (NFPA)
 Line reactor	Verkkokuristin
+Line stub	Johdon alku
 Linear motor 3-phase	Lineaarimoottori, 3-vaiheinen
 Lines of the type {} are drawn dashed.	Tyypin {} viivat piirretään katkoviivoina.
 List of values	Arvoluettelo
@@ -1234,6 +1259,7 @@ Mounting plane	Asennustaso
 Mounting position	Asennusasento
 Mounting rails go on the walls and the ceiling	Asennuskiskot kuuluvat seiniin ja kattoon
 Mounting site	Kiinnityspaikka
+Mounting style	Asennustapa
 Mounting type	Kiinnitystapa
 Multi-line text	Monirivinen teksti
 N terminal	N-riviliitin
@@ -1350,6 +1376,7 @@ Not reached	Ei saavutettu
 Not redone: {} changed {} since the undo	Ei tehty uudelleen: {} muutti kohdetta {} kumoamisen jälkeen
 Not undone: {} changed {} since this step	Ei kumottu: {} muutti kohdetta {} tämän vaiheen jälkeen
 Nothing required	Ei vaadittu
+Nothing written	Mitään ei kirjoitettu
 Number of NC contacts	Avautuvien koskettimien määrä
 Number of NO contacts	Sulkeutuvien koskettimien määrä
 Number of auxiliary functions	Aputoimintojen määrä
@@ -1359,6 +1386,7 @@ Number of cores	Johdinten määrä
 Number of devices	Laitteiden määrä
 Number of functions	Toimintojen määrä
 Number of motor poles	Moottorin napaluku
+Number of outlets	Pistorasioiden määrä
 Number of pages	Sivujen määrä
 Number of parts	Osien määrä
 Number of phases	Vaiheiden määrä
@@ -1376,6 +1404,7 @@ Office	Toimisto
 Ohm	Ohmi
 Ohmmeter	Resistanssimittari
 Oil resistant	Öljynkestävä
+On / off	Päällä / pois
 One number per connection (shared by its wires)	Yksi numero yhteyttä kohden (yhteinen sen johdoille)
 One number per wire (between two connection points)	Yksi numero johtoa kohden (kahden liitäntäpisteen välillä)
 One schematic page with +24V / 0V potentials, push buttons, a selector switch, lamps and a fuse; parts and the bill of materials.	Yksi kaaviosivu, jossa potentiaalit +24V / 0V, painikkeet, valintakytkin, merkkivalot ja sulake; nimikkeet ja osaluettelo.
@@ -1407,6 +1436,7 @@ Other bus device	Muu väylälaite
 Other module	Muu moduuli
 Other properties	Muut ominaisuudet
 Outdoor area	Ulkoalue
+Outdoors	Ulkona
 Outgoing circuits	Lähtevät piirit
 Output current	Lähtövirta
 Output frequency range	Lähtötaajuusalue
@@ -1719,6 +1749,7 @@ Pushbutton NO	Painike sulkeutuva
 Pyramid roof	Telttakatto
 QR code	QR-koodi
 Qty	Määrä
+Quadruple	Nelinkertainen
 RCD {} mA	Vikavirtasuoja {} mA
 Radian	Radiaani
 Radiation	Säteily
@@ -1979,6 +2010,7 @@ Simulation {}, step {}: {} is {}, expected less than {}	Simulaatio {}, askel {}:
 Simulation {}, step {}: {} is {}, expected more than {}	Simulaatio {}, askel {}: {} on {}, odotettiin yli {}
 Simulation {}, step {}: {} is {}, expected {}	Simulaatio {}, askel {}: {} on {}, odotettiin {}
 Simulation {}, step {}: {} works, expected not to work	Simulaatio {}, askel {}: {} on toiminnassa, vaikka ei pitäisi
+Single	Yksittäinen
 Single, free-standing	Yksittäinen, vapaasti seisova
 Single, wall mounted	Yksittäinen, seinäasennus
 Single-line / overview	Yksinapainen / yleiskatsaus
@@ -2387,6 +2419,7 @@ Translation dictionary (CSV)	Käännössanasto (CSV)
 Translucent roller blind	Läpikuultava rullaverho
 Triac	Triac
 Trip class	Laukaisuluokka
+Triple	Kolminkertainen
 Tripping characteristic	Laukaisuominaiskäyrä
 Trunking	Johtokouru
 Tube	Putki (letku)
@@ -2408,6 +2441,7 @@ Two connection points are named {}.	Kahden liitäntäpisteen nimi on {}.
 Two connection symbols on page {} lie on the same point	Sivun {} kaksi liitossymbolia ovat samassa pisteessä
 Two pages would get the same name	Kaksi sivua saisi saman nimen
 Two points of an escape route lie on each other	Kaksi poistumisreitin pistettä on päällekkäin
+Two-way	Vaihtokytkin
 Two-way switch (installation)	Vaihtokytkin (asennus)
 Type designation (%)	Tyyppimerkintä (%)
 Type numbers	Tyyppinumerot
@@ -2417,6 +2451,8 @@ U mean (V)	U keski (V)
 U min (V)	U min. (V)
 UGR {} at assumed seats	UGR {} oletetuilla istumapaikoilla
 UL listed	UL-listattu
+USB charger	USB-laturi
+USB port	USB-portti
 UV resistant	UV-kestävä
 Unbalance {} %	Epäsymmetria {} %
 Undervoltage relay	Alijänniterele
@@ -2460,6 +2496,7 @@ Varmeter	Loistehomittari
 Vector group	Kytkentäryhmä
 Venetian blind, 25 mm slats	Sälekaihdin, 25 mm lamellit
 Ventilation clearance	Tuuletusetäisyys
+Vertical alignment	Pystysuuntainen tasaus
 Vertical, beside the corners	Pystysuora, kulmien vieressä
 Vertical, beside the doors	Pystysuora, ovien vieressä
 Vertical, beside the windows	Pystysuora, ikkunoiden vieressä

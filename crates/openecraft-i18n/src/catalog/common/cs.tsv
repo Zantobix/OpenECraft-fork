@@ -30,6 +30,8 @@ Add link	Přidat odkaz
 Add to favorites	Přidat k oblíbeným
 Address	Adresa
 Administrator	Správce
+Advanced	Pokročilý
+After the pieces	Za kusy
 Alignment	Zarovnání
 Aluminium	Hliník
 Ambient temperature	Okolní teplota
@@ -48,13 +50,16 @@ Automation	Automatizace
 Aux	Pomocné
 Average	Průměr
 Average illuminance	Průměrná osvětlenost
+Axis	Osa
 Barrier	Kryt
+Basic	Základní
 Belongs to	Patří k
 Below	Pod
 Bill of materials	Kusovník
 Bold	Tučné
 Bottom	Dno
 Bottom with removable gland plate	Dno s odnímatelnou přírubovou deskou
+Box	Kvádr
 Brake	Brzda
 Breaking capacity	Vypínací schopnost
 Breaking capacity of {} below the fault current at the origin	Vypínací schopnost {} pod poruchovým proudem v předávacím místě
@@ -158,7 +163,9 @@ Crossing	Křížení
 Currency	Měna
 Current	Proud
 Current (A)	Proud (A)
+Curve	Křivka
 Custom	Vlastní
+Cut away	Odříznout
 Cutout	Výřez
 Cutouts	Výřezy
 Cylinder	Válec
@@ -168,6 +175,7 @@ DXF drawing	Výkres DXF
 Dark	Tmavý
 Dash-dot	Čerchovaná
 Dashed	Čárkovaná
+Data	Data
 Data portal	Datový portál
 Data type	Datový typ
 Datasheet	Katalogový list
@@ -188,6 +196,7 @@ Device (PV generator) the modules belong to; its parts then count them in the bi
 Device connection box three-phase	Přípojná krabice spotřebiče třífázová
 Device connection point	Připojovací bod zařízení
 Device description	Popis zařízení
+Device families	Rodiny přístrojů
 Device tag	Označení přístroje
 Device tag of the board (default: the next free one)	Označení přístroje desky (výchozí: další volné)
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	Zařízení, ke kterému vede uzemňovací vodič konstrukce (uzemňovací nebo ekvipotenciální přípojnice); prázdné: žádné
@@ -208,6 +217,7 @@ Documents	Dokumenty
 Done	Hotovo
 Door	Dveře
 Door cutout	Výřez ve dveřích
+Dotted	Tečkovaná
 Download	Stáhnout
 Download the report as an Excel workbook	Stáhnout protokol jako sešit Excel
 Downloading {}…	Stahování {}…
@@ -219,6 +229,7 @@ EPLAN, TIA Portal and other names are trademarks of their owners. OpenECraft is 
 Earth electrode resistance RA (Ω)	Odpor uzemnění RA (Ω)
 Edit	Úpravy
 Editor	Editor
+Electrical	Elektrický
 Electrical engineering	Elektrotechnika
 Electrical separation	Elektrické oddělení
 Electro-fluid cross reference	Elektro-tekutinové křížové odkazy
@@ -235,6 +246,7 @@ Equipotential bonding	Ochranné pospojování
 Error	Chyba
 Errors	Chyby
 Escape route	Úniková cesta
+Expert	Expert
 Export as CSV…	Exportovat jako CSV…
 Export as JSON…	Exportovat jako JSON…
 Export failed: {}	Export se nezdařil: {}
@@ -287,6 +299,7 @@ Graphics	Grafika
 Group	Skupina
 Group the pages by structure	Seskupit stránky podle struktury
 Groups	Skupiny
+Grows with	Roste s
 Harness	Kabelový svazek
 Harness data	Data kabelového svazku
 Harness tag, e.g. -WH1	Označení kabelového svazku, např. -WH1
@@ -299,6 +312,7 @@ Highest short-circuit current	Nejvyšší zkratový proud
 History	Historie
 Hose no.	Č. hadice
 How faint it is drawn, per cent towards the paper (0: in its own colours)	Jak světle se kreslí, v procentech směrem k papíru (0: ve svých vlastních barvách)
+How many times	Kolikrát
 IT system	Soustava IT
 Identifier	Identifikátor
 Identifying letter	Kódové písmeno
@@ -333,10 +347,12 @@ Italic	Kurzíva
 Item ids (default: the whole page as a page macro)	ID prvků (výchozí: celá stránka jako makro stránky)
 Its MPP tracker (input), from 1	Jeho MPP tracker (vstup), od 1
 Job	Zakázka
+Join	Spojit
 Join the Discord server	Připojit se k serveru Discord
 Jumper	Propojka
 Junction box with terminals	Odbočná krabice se svorkami
 Junction box with terminals three-phase	Odbočná krabice se svorkami třífázová
+Keep the common part	Ponechat společnou část
 Key	Klíč
 Key of the setting, e.g. project.warn_moved or warn_moved	Klíč nastavení, např. project.warn_moved nebo warn_moved
 Kind	Druh
@@ -369,6 +385,7 @@ Limit (%)	Mezní hodnota (%)
 Limit of the glare rating	Mezní hodnota hodnocení oslnění
 Limits	Mezní hodnoty
 Line	Čára
+Line type	Typ čáry
 Line width	Tloušťka čáry
 Linear motor	Lineární motor
 Lines	Čáry
@@ -427,6 +444,7 @@ Mounting holes	Upevňovací otvory
 Mounting layout {}	Montážní plán {}
 Mounting plate	Montážní deska
 Mounting rail	Montážní lišta
+Moved out by	Posunuto ven o
 NC contact	Rozpínací kontakt
 NO contact	Spínací kontakt
 Name	Název
@@ -519,11 +537,13 @@ Notes	Poznámky
 Number	Číslo
 Number of cables	Počet kabelů
 Number of down conductors (0: as many as the class needs for the walls)	Počet svodů (0: tolik, kolik třída vyžaduje pro zdi)
+Number of pieces	Počet kusů
 Number the sections 1, 2, 3 … on every level first	Nejprve očíslovat oddíly 1, 2, 3 … na každé úrovni
 Numbers the device tags per structure and identifying letter in schematic order (page, column, top to bottom)	Očísluje označení přístrojů podle struktury a identifikačního písmene v pořadí schématu (stránka, sloupec, shora dolů)
 OK	OK
 Off	Vypnuto
 On	Zapnuto
+Once	Jednou
 Only rows containing this text	Jen řádky s tímto textem
 Only web and e-mail addresses (http, https, mailto) are links	Odkazy jsou pouze webové a e-mailové adresy (http, https, mailto)
 Open the dialogs again that were open at exit in the reopened project	Ve znovu otevřeném projektu znovu otevřít dialogy otevřené při ukončení
@@ -585,6 +605,7 @@ Parts	Artikly
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Artikly (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
 Passed	Vyhovuje
 Password	Heslo
+Per piece	Na kus
 Phase sequence	Sled fází
 Phases	Fáze
 Phone	Telefon
@@ -597,6 +618,7 @@ Pin side	Strana kolíků
 Place	Místo
 Placement	Umístění
 Placement scheme	Schéma umístění
+Plan symbol	Symbol plánu
 Plate on stand-offs	Deska na distančních sloupcích
 Plate standoff	Distanční sloupek desky
 Plinth	Sokl
@@ -631,6 +653,7 @@ Problems	Problémy
 Process engineering	Procesní technika
 Product	Produkt
 Product group	Skupina produktů
+Product series	Produktová řada
 Product subgroup	Podskupina produktů
 Product top group	Hlavní skupina produktů
 Profile	Profil
@@ -651,6 +674,7 @@ Protective device	Ochranný přístroj
 Protective measure	Ochranné opatření
 Pump	Čerpadlo
 Push button, switch	Tlačítko, spínač
+Pyramid	Jehlan
 Quantity	Množství
 Quantity unit	Jednotka množství
 RCD	Proudový chránič
@@ -695,6 +719,7 @@ Remove the reference point	Odstranit referenční bod
 Removed {} history entries and {} files; the database has {} MB instead of {} MB	Odstraněno {} záznamů historie a {} souborů; databáze má {} MB místo {} MB
 Rename the devices whose letters do not fit the scheme	Přejmenovat přístroje, jejichž písmena neodpovídají systému
 Repair	Oprava
+Repeat	Opakovat
 Report	Výkaz
 Report blocks	Bloky výkazů
 Report data and visual inspection	Údaje zprávy a prohlídka
@@ -738,6 +763,7 @@ Saved {}	Uloženo: {}
 Scale	Měřítko
 Scenarios	Scénáře
 Schematic	Schéma
+Schematic symbol	Symbol schématu
 Screw	Šroub
 Search	Hledat
 Search parts	Hledat artikly
@@ -797,6 +823,7 @@ Start	Začátek
 Started	Zahájeno
 State	Stav
 Status	Stav
+Step (mm)	Krok (mm)
 Step {} of the batch ({}) failed, the batch was taken back: {}	Krok {} dávky ({}) selhal, dávka byla vrácena zpět: {}
 Stop	Stop
 String	String
@@ -867,6 +894,7 @@ The template has no parameter {}	Šablona nemá parametr {}
 There is a connection symbol at this point already	V tomto bodě už symbol spojení je
 Thermal	Tepelné poměry
 This page sets no cookies, uses no tracking and loads nothing from other servers.	Tato stránka neukládá žádné soubory cookie, nepoužívá sledování a nenačítá nic z jiných serverů.
+Through	Průchozí
 Thyristor, triac, transistor	Tyristor, triak, tranzistor
 Time	Čas
 Title block	Rohové razítko
@@ -954,6 +982,7 @@ X position in mm (window macros)	Poloha X v mm (makra oken)
 Y position in mm, downwards (window macros)	Poloha Y v mm, směrem dolů (makra oken)
 Yes	Ano
 Yes / no	Ano / ne
+Zero point	Nulový bod
 Zs max (Ω)	Zs max (Ω)
 access denied	přístup odepřen
 always	vždy

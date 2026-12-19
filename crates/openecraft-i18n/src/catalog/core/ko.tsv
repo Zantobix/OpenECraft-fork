@@ -3,6 +3,7 @@
 (missing main function)	(주 기능 누락됨)
 // branch not to scale	// 분기가 실척이 아님
 1 · First circuit: push buttons and lamps	1 · 첫 번째 회로: 푸시 버튼과 표시등
+1-pole	1극
 10 · Pump room	10 · 펌프실
 12 · Connectors, pin-outs and ribbon cables	12 · 커넥터, 핀 배치와 리본 케이블
 16 · Office building with roof, stair and installation	16 · 지붕, 계단, 설비가 있는 사무실 건물
@@ -10,9 +11,13 @@
 19 · Office lighting	19 · 사무실 조명
 19-inch parts are mounted from the front or the rear of a rack, not on the {}	19인치 부품은 랙의 앞 또는 뒤에서 장착합니다. 다음 면에는 장착할 수 없습니다: {}
 2 · Relay with self-holding contact	2 · 자기 유지 접점 릴레이
+2-pole	2극
 3 · Star-delta motor starter	3 · 스타-델타 기동기
+3-pole	3극
 3/2 directional valve	3/2 방향 제어 밸브
+3D body	3D 바디
 4 · Conveyor with PLC and control cabinet	4 · PLC와 제어반이 있는 컨베이어
+4-pole	4극
 4/2 directional valve	4/2 방향 밸브
 5 · Electro-pneumatic press	5 · 전기 공압 프레스
 5/2 directional valve	5/2 방향 밸브
@@ -64,6 +69,7 @@ A value expected at the end of the program	프로그램 끝에 값이 필요합�
 A value expected instead of {}	{} 대신 값이 필요합니다
 A variable needs a name	변수에는 이름이 필요합니다
 A view cannot list this kind of object yet	보기는 아직 이 종류의 객체를 나열할 수 없습니다
+A whole number	정수
 A whole number expected instead of {}	{} 대신 정수가 필요합니다
 A wire, cable symbol, connection definition or cable definition shows a tag other than the name of its cable	전선, 케이블 심볼, 연결 정의 또는 케이블 정의가 케이블 이름과 다른 태그를 표시합니다
 A0 landscape	A0 가로
@@ -126,8 +132,11 @@ Approvals	인증
 Approved by	승인자
 Areas filled with a colour of their own are filled in the colour of their line.	자체 색으로 채워진 영역은 선의 색으로 채워집니다.
 Arms {} and {}	가지 {}과(와) {}
+As in the project	프로젝트와 동일
 Asset number	자산 번호
 Assumed	가정됨
+At the bottom	아래
+At the top	위
 Author of the last revision	마지막 개정 작성자
 Autotransformer 1-phase	단상 단권 변압기
 Autotransformer 1-phase, adjustable	단상 단권 변압기, 조정 가능
@@ -275,6 +284,7 @@ Changeover switch, roller operated	전환 스위치, 롤러 작동
 Check valve	체크 밸브
 Checked	검사됨
 Checked by	검사자
+Child protection	어린이 보호
 Choose the objects to copy	복사할 개체를 선택하세요
 Choose the pages of the subproject	하위 프로젝트의 페이지를 선택하세요
 Choose the pages to copy	복사할 페이지를 선택하세요
@@ -351,6 +361,7 @@ Connection {} is drawn: its planned definition point on page {} is not read	연�
 Connections of the conductors	도체의 접속
 Connector pin-outs and flat cables	커넥터 핀 배치와 리본 케이블
 Connector pin-outs: mating faces and pin tables (SVG)	커넥터 핀 배치: 결합면과 핀 표 (SVG)
+Contact	접점
 Contact material	접점 재질
 Contactor (single-line)	접촉기(단선)
 Contactor at least (AC-3)	접촉기 최소 정격(AC-3)
@@ -509,6 +520,7 @@ Different wire numbers in one connection: {}	한 연결에 서로 다른 전선 
 Digital input / output module	디지털 입력 / 출력 모듈
 Digital input module	디지털 입력 모듈
 Digital output module	디지털 출력 모듈
+Dimmer	디머
 Dimmer (installation)	디머(옥내 배선)
 Diodes and LEDs	다이오드 및 LED
 Directional valve	방향 밸브
@@ -549,6 +561,7 @@ Door and walls	도어 및 벽
 Door handle and document holder	도어 손잡이 및 도면 보관함
 Door leaf {}	도어 날개 {}
 Door leaf {} (front view)	도어 날개 {}(정면도)
+Double	2구
 Double socket outlet with PE	접지극 2구 콘센트
 Downstream	하위
 Drag chain	케이블 체인
@@ -577,7 +590,9 @@ ERP item master and bill of materials (CSV)	ERP 품목 마스터 및 부품 목�
 ERP number	ERP 번호
 ETIM class	ETIM 클래스
 Earth electrode	접지극
+Earth pin	접지 핀
 Earth rod	접지봉
+Earthing clip	접지 클립
 East-west on a flat roof	평지붕에 동서 방향
 Edit pages	페이지 편집
 Edit project data	프로젝트 데이터 편집
@@ -721,6 +736,8 @@ Fluid power (ISO 1219)	유체 동력(ISO 1219)
 Fluid power and electrics in one project: pneumatic circuit with service unit, valve terminal, 5/2 valves, flow control valves and cylinders; solenoid coils and position switches are linked to the valves and cylinders.	유체 동력과 전기를 하나의 프로젝트에서: 서비스 유닛, 밸브 터미널, 5/2 밸브, 유량 제어 밸브 및 실린더가 있는 공압 회로; 솔레노이드 코일과 위치 스위치는 밸브 및 실린더와 연결됩니다.
 Fluid power and process	유체 동력 및 프로세스
 Fluid power settings	유체 동력 설정
+Flush box	매입 박스
+Flush-mounted	매입형
 Flush-mounted in the floor	바닥 매입
 Flush-mounted in the wall	벽 매입
 Foot switch NC	풋 스위치 b접점
@@ -738,6 +755,7 @@ Freestanding on posts	말뚝 위 지상형
 Frequency meter	주파수계
 From end	끝부터
 From start	시작부터
+From the zero point	영점부터
 Frozen route of {} is no longer possible and was routed again	{}의 고정된 경로가 더 이상 불가능하여 경로가 다시 지정되었습니다
 Full page name (=A1+CAB1&EFS/3)	전체 페이지 이름(=A1+CAB1&EFS/3)
 Fullest stretch (mm)	가장 많이 찬 구간(mm)
@@ -802,6 +820,7 @@ Generic digital module 8 inputs / 8 outputs	일반 디지털 모듈 입력 8점 
 Generic digital output module 16 channels	일반 디지털 출력 모듈 16채널
 Generic digital output module 8 channels	일반 디지털 출력 모듈 8채널
 Generic function	일반 기능
+Generic range	일반 선
 Geometry	형상
 Glare is not rated: a luminaire has a luminous area above 1.5 m², larger than the rating is made for	눈부심을 평가하지 않음: 조명기구의 발광면이 1.5 m²를 넘어 평가 대상 크기보다 큽니다
 Glare is not rated: a luminaire has a luminous area below 0.005 m², smaller than the rating is made for	눈부심을 평가하지 않음: 조명기구의 발광면이 0.005 m² 미만으로 평가 대상 크기보다 작습니다
@@ -814,6 +833,7 @@ Gram	그램
 Graphics A4 portrait	그래픽 A4 세로
 Greenline	그린라인
 Ground floor	1층
+Ground outdoors	실외 지면
 Grounded conductors must be white or grey (NFPA 79, 13.2.3)	접지된 도체는 흰색 또는 회색이어야 합니다(NFPA 79, 13.2.3)
 HMI	HMI
 HTML document for printing	인쇄용 HTML 문서
@@ -843,6 +863,7 @@ Higher-level product of the page	페이지의 상위 제품
 Highest (°C)	최고(°C)
 Hinged left, opens inwards	왼쪽 경첩, 안쪽으로 열림
 Hinged left, opens outwards	왼쪽 경첩, 바깥쪽으로 열림
+Hinged lid	경첩 덮개
 Hinged right, opens inwards	오른쪽 경첩, 안쪽으로 열림
 Hinged right, opens outwards	오른쪽 경첩, 바깥쪽으로 열림
 Hip roof	모임지붕
@@ -874,6 +895,7 @@ Hour	시간
 Hour meter	운전 시간계
 House connection box	인입함
 Housing colour	하우징 색상
+Housing front	하우징 전면
 Housing material	하우징 재질
 Hydraulic motor	유압 모터
 Hydraulic oil	유압유
@@ -902,6 +924,7 @@ In engineering	설계 중
 In production	생산 중
 In the ceiling, along the walls	천장 안, 벽을 따라
 In the floor, along the walls	바닥 안, 벽을 따라
+In the middle	가운데
 Incoming supply	인입 전원
 Indicator lamp	표시등
 Indicator lamp HL (GB)	표시등 HL(GB)
@@ -941,6 +964,7 @@ Instrument {}: label '{}' has no function letters and loop number (e.g. TIC 101)
 Insulation class	절연 등급
 Integer	정수
 Integrated EMC filter	내장 EMC 필터
+Intermediate	4로 스위치
 Intermediate relay coil KA (GB)	보조 릴레이 코일 KA(GB)
 Intermediate switch, manually operated	중간 스위치, 수동 작동
 Internal	내부
@@ -1016,6 +1040,7 @@ Lighting report: a sheet per room with the map of its illuminance (SVG)	조명 �
 Limit switch NC (NFPA)	리밋 스위치 b접점(NFPA)
 Limit switch NO (NFPA)	리밋 스위치 a접점(NFPA)
 Line reactor	라인 리액터
+Line stub	선 시작부
 Linear motor 3-phase	3상 리니어 모터
 Lines of the type {} are drawn dashed.	{} 유형의 선은 파선으로 그려집니다.
 List of values	값 목록
@@ -1181,6 +1206,7 @@ Mounting plane	장착면
 Mounting position	장착 위치
 Mounting rails go on the walls and the ceiling	장착 레일은 벽과 천장에 설치합니다
 Mounting site	장착 장소
+Mounting style	설치 방식
 Mounting type	고정 방식
 Multi-line text	여러 줄 텍스트
 N terminal	N 단자
@@ -1289,6 +1315,7 @@ Not reached	도달하지 못함
 Not redone: {} changed {} since the undo	다시 실행되지 않음: {}이(가) 실행 취소 이후 {}을(를) 변경했습니다
 Not undone: {} changed {} since this step	실행 취소되지 않음: {}이(가) 이 단계 이후 {}을(를) 변경했습니다
 Nothing required	요구 없음
+Nothing written	쓴 내용 없음
 Number of NC contacts	b접점 수
 Number of NO contacts	a접점 수
 Number of auxiliary functions	보조 기능 수
@@ -1298,6 +1325,7 @@ Number of cores	심선 수
 Number of devices	장치 수
 Number of functions	기능 수
 Number of motor poles	모터 극수
+Number of outlets	콘센트 수
 Number of pages	페이지 수
 Number of parts	부품 수
 Number of phases	상수
@@ -1315,6 +1343,7 @@ Office	사무실
 Ohm	옴
 Ohmmeter	저항계
 Oil resistant	내유성
+On / off	켜기 / 끄기
 One number per connection (shared by its wires)	연결당 번호 하나(전선 공통)
 One number per wire (between two connection points)	전선당 번호 하나(두 연결 지점 사이)
 One schematic page with +24V / 0V potentials, push buttons, a selector switch, lamps and a fuse; parts and the bill of materials.	+24V / 0V 전위, 푸시 버튼, 선택 스위치, 표시등, 퓨즈가 있는 회로도 한 페이지; 부품과 자재 명세서.
@@ -1346,6 +1375,7 @@ Other bus device	기타 버스 장치
 Other module	기타 모듈
 Other properties	기타 속성
 Outdoor area	옥외 영역
+Outdoors	실외
 Outgoing circuits	출력 회로
 Output current	출력 전류
 Output frequency range	출력 주파수 범위
@@ -1652,6 +1682,7 @@ Pushbutton NO	푸시 버튼 a접점
 Pyramid roof	피라미드 지붕
 QR code	QR 코드
 Qty	수량
+Quadruple	4구
 RCD {} mA	RCD {} mA
 Radian	라디안
 Radiation	방사선
@@ -1911,6 +1942,7 @@ Simulation {}, step {}: {} is {}, expected less than {}	시뮬레이션 {}, 단�
 Simulation {}, step {}: {} is {}, expected more than {}	시뮬레이션 {}, 단계 {}: {}은(는) {}입니다(예상: {} 초과)
 Simulation {}, step {}: {} is {}, expected {}	시뮬레이션 {}, 단계 {}: {}은(는) {}입니다(예상: {})
 Simulation {}, step {}: {} works, expected not to work	시뮬레이션 {}, 단계 {}: {}이(가) 동작합니다(예상: 동작 안 함)
+Single	1구
 Single, free-standing	단독, 독립형
 Single, wall mounted	단독, 벽면 장착
 Single-line / overview	단선 / 개요
@@ -2295,6 +2327,7 @@ Translation dictionary (CSV)	번역 사전(CSV)
 Translucent roller blind	반투명 롤 블라인드
 Triac	트라이액
 Trip class	트립 클래스
+Triple	3구
 Tripping characteristic	트립 특성
 Trunking	케이블 덕트
 Tube	튜브
@@ -2316,6 +2349,7 @@ Two connection points are named {}.	두 연결 지점의 이름이 {}입니다.
 Two connection symbols on page {} lie on the same point	페이지 {}의 두 연결 기호가 같은 지점에 있습니다
 Two pages would get the same name	두 페이지가 같은 이름을 갖게 됩니다
 Two points of an escape route lie on each other	피난 경로의 두 점이 겹칩니다
+Two-way	3로 스위치
 Two-way switch (installation)	3로 스위치(옥내 배선)
 Type designation (%)	유형 지정(%)
 Type numbers	유형 번호
@@ -2325,6 +2359,8 @@ U mean (V)	U 평균 (V)
 U min (V)	U 최소 (V)
 UGR {} at assumed seats	가정한 좌석에서 UGR {}
 UL listed	UL 등록
+USB charger	USB 충전기
+USB port	USB 포트
 UV resistant	내자외선성
 Unbalance {} %	불평형 {} %
 Undervoltage relay	부족 전압 릴레이
@@ -2367,6 +2403,7 @@ Varmeter	무효 전력계
 Vector group	벡터 그룹
 Venetian blind, 25 mm slats	베네시안 블라인드, 25 mm 슬랫
 Ventilation clearance	환기 이격 거리
+Vertical alignment	세로 정렬
 Vertical, beside the corners	수직, 모서리 옆
 Vertical, beside the doors	수직, 문 옆
 Vertical, beside the windows	수직, 창문 옆
