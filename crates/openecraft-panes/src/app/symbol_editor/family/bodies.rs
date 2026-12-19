@@ -574,6 +574,14 @@ pub fn hidden_message(ctx: &egui::Context, prj: &Project, key: &str, (name, i): 
     }
 }
 
+/// Whether deleting body `b` of family `key` only hides it first and asks (review R55.13): it
+/// holds with other values than now (a condition, a change or a rule by a value) or is taken
+/// over from the base family; a body made just now or the same with every value is deleted
+/// without asking.
+pub fn hidden_first(prj: &Project, key: &str, b: &Body) -> bool {
+    !b.when.is_empty() || !b.changes.is_empty() || b.rules.iter().any(|r| !r.when.trim().is_empty()) || taken_over(prj, key, b)
+}
+
 /// The rule on the place of body `b` in effect for `values` (review R48 B: in Expert a body
 /// dragged changes it, not the place of the body itself).
 pub fn place_rule(b: &Body, values: &openecraft_parts::bodies::Values) -> Option<usize> {
@@ -1343,13 +1351,20 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
     if let Some(ops) = many {
         let gone = bodies_of_ops(&ops);
         let removes = !ops.is_empty() && ops.iter().all(|o| matches!(o, BodyOp::Remove(_)));
-        if removes && expert && super::del_choice(ui.ctx()) != Some(true) {
+        let gone: Vec<usize> = if removes && expert { gone.into_iter().filter(|i| bodies.get(*i).is_some_and(|b| hidden_first(prj, key, b))).collect() } else { gone };
+        if removes && expert && super::del_choice(ui.ctx()) != Some(true) && !gone.is_empty() {
+            let plain: Vec<BodyOp> = ops.iter().filter(|o| o.body().is_some_and(|i| !gone.contains(&i))).cloned().collect();
             for i in &gone {
                 if let Some(b) = bodies.get_mut(*i) {
                     b.rules = super::expert::with_visible_base(&b.rules, "nein");
                 }
             }
             let text = tr_fmt!("{} bodies hidden (Visible: No)", gone.len()).to_string();
+            // The others (the same with every value) are deleted; the places of the hidden
+            // ones follow.
+            let order: Vec<Body> = bodies.clone();
+            apply_many(&mut bodies, &plain, None);
+            let gone: Vec<usize> = gone.iter().filter_map(|i| bodies.iter().position(|b| *b == order[*i])).collect();
             if super::del_choice(ui.ctx()).is_some() {
                 super::toast(ui.ctx(), text, true);
             } else {
@@ -1387,6 +1402,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
             BodyOp::Paste(b) => BodyOp::Paste(Box::new(pasted(b, &[]))),
             other => other.clone(),
         };
+        let hide_first = matches!(&op, BodyOp::Remove(i) if bodies.get(*i).is_some_and(|b| hidden_first(prj, key, b)));
         if let BodyOp::Group(i) = op {
             // Arrange › Group (concept v2 0.5): a new group with the body chosen in it.
             let mut own = families::editable(f);
@@ -1398,7 +1414,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
             // Changed with a value (Mock e29): that value edited, the body still chosen.
             chosen = Some(*i);
             ui.data_mut(|d| d.insert_temp(egui::Id::unique(ROW_REQUEST), Row::Option(v.clone())));
-        } else if let (BodyOp::Remove(i), true, false) = (&op, expert, super::del_choice(ui.ctx()) == Some(true)) {
+        } else if let (BodyOp::Remove(i), true, false, true) = (&op, expert, super::del_choice(ui.ctx()) == Some(true), hide_first) {
             // Review R50.20 (A-R49.12): in Expert too Del first hides the body (its base value
             // of Visible No) and asks at the bottom of the drawing area whether to delete it
             // entirely.

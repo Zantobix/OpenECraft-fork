@@ -1248,3 +1248,20 @@ fn the_model_of_the_largest_family_comes_from_the_cache_and_follows_every_change
     let changed = model(&prj, &k, asked, (&Row::Base, None), how);
     assert_ne!(first.map(|m| m.triangles.len()), changed.map(|m| m.triangles.len()));
 }
+
+#[test]
+fn a_body_the_same_with_every_value_is_deleted_without_asking() {
+    // Review R55.13 (video 2): a body made just now was hidden and the question to delete it
+    // entirely came; only a body that holds with other values (or is taken over) is hidden
+    // first and asked about.
+    let prj = Project::default();
+    let k = "socket.schuko";
+    let made = Body { name: "Box".into(), ..Body::new(Shape::Box { size: [10.0; 3] }) };
+    assert!(!hidden_first(&prj, k, &made));
+    let base_rule = Body { rules: vec![openecraft_parts::rules::Rule::new(openecraft_parts::rules::AT, "", "1; 2; 3")], ..made.clone() };
+    assert!(!hidden_first(&prj, k, &base_rule), "a rule without a condition holds with every value");
+    let by_value = Body { rules: vec![openecraft_parts::rules::Rule::new(openecraft_parts::rules::VISIBLE, "usb", "nein")], ..made.clone() };
+    assert!(hidden_first(&prj, k, &by_value));
+    let with_condition = Body { when: vec!["usb".into()], ..made.clone() };
+    assert!(hidden_first(&prj, k, &with_condition));
+}
