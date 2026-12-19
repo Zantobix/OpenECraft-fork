@@ -315,8 +315,8 @@ fn a_product_series_chosen_for_the_project_names_the_parts_of_its_devices() {
     prj.property_db.families.push(f);
     let rows = products(&prj, "socket.schuko");
     assert_eq!(rows[0].series[1], ("X-1".to_string(), false));
-    assert!(set_series(&mut prj, "socket.schuko", "nope").is_err());
-    assert_eq!(set_series(&mut prj, "socket.schuko", "generic"), Ok(0));
+    assert!(installation::set_series(&mut prj, "socket.schuko", "nope").is_err());
+    assert_eq!(installation::set_series(&mut prj, "socket.schuko", "generic"), Ok(0));
     assert_eq!(chosen_series(&prj, "socket.schuko").map(|s| s.key.as_str()), Some("generic"));
     // Built-in series are named in the language shown.
     assert_eq!(openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || series_names(&prj, "switch")), vec![("generic".to_string(), "Generische Serie".to_string())]);
@@ -569,7 +569,7 @@ fn a_device_can_take_another_product_series_than_the_project() {
     let mut f = editable(builtin_family("socket.schuko").unwrap());
     f.series.push(ProductSeries { key: "other".into(), name: "Other".into(), manufacturer: String::new(), pattern: "OTHER-{variant}".into() });
     define(&mut prj, f).unwrap();
-    set_series(&mut prj, "socket.schuko", "generic").unwrap();
+    installation::set_series(&mut prj, "socket.schuko", "generic").unwrap();
     let c = choice(&prj, "socket.schuko", "2", &[]);
     assert_eq!(resolve_choice(&prj, &c).unwrap().number.as_deref(), Some("GEN.SOCKET-F-2X-UP"));
     let own = FamilyChoice { series: "other".into(), ..c };
@@ -999,4 +999,16 @@ fn a_family_of_the_user_without_products_is_placed_with_a_generic_part() {
     openecraft_core::families::drawings::set_pieces(&mut prj, "user.family1", 1, 3).unwrap();
     let r = resolve(&prj, "user.family1", "2", &[]).unwrap();
     assert_eq!(r.part, generic_part("user.family1", "2"));
+}
+
+/// Self-review: the product series a project takes is saved with it, also when it has no
+/// family of its own, and is not part of a library file shared between projects.
+#[test]
+fn the_product_series_of_the_project_is_saved_with_it() {
+    let mut prj = Project::default();
+    choose_series(&mut prj, "socket.schuko", "generic").unwrap();
+    assert!(!prj.property_db.is_empty());
+    let back: Project = serde_json::from_str(&serde_json::to_string(&prj).unwrap()).unwrap();
+    assert_eq!(chosen_series(&back, "socket.schuko").map(|s| s.key.as_str()), Some("generic"));
+    assert!(prj.property_db.for_export().series.is_empty());
 }

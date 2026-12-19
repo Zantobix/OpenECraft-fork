@@ -1365,7 +1365,7 @@ pub fn properties_step(session: &mut Session, plugins: &Plugins, st: &mut Proper
         })?,
         Step::SetSeries(key, series) => {
             let mut n = 0;
-            edit_copy(session, "set_family_series", |prj| openecraft_core::families::set_series(prj, &key, &series).map(|x| n = x))?;
+            edit_copy(session, "set_family_series", |prj| openecraft_core::installation::set_series(prj, &key, &series).map(|x| n = x))?;
             return Ok(Some(tr_fmt!("{} devices got the parts of the series", n)));
         }
         Step::Reapply(name) => {

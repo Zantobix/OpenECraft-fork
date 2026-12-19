@@ -695,7 +695,19 @@ fn quarter_turns(up: Option<P>) -> u8 {
 /// radius `size` (review R40.1): at the connection point of its plan symbol.
 pub fn line_end(prj: &Project, i: &installation::Placed, c: P, up: Option<P>, size: f32) -> P {
     let Some(def) = prj.symbol(&i.symbol) else { return c };
+    let def = as_chosen(&def, &i.variant, &i.options);
     crate::symbols::plan_points(&def, c, up, quarter_turns(up), LIBRARY_TO_PLAN * size / SYMBOL).1
+}
+
+/// A drawing with layers or rules as the variant and options chosen: the graphics, the
+/// connection points (the line stub with its rules, B1.13) and the zero point of the value
+/// (R43.7), as the schematic draws it (`symlib::variant_def`).
+fn as_chosen<'a>(def: &'a crate::symbols::SymbolDef, variant: &str, options: &[String]) -> std::borrow::Cow<'a, crate::symbols::SymbolDef> {
+    if def.layers.is_empty() && def.rules.is_empty() {
+        std::borrow::Cow::Borrowed(def)
+    } else {
+        std::borrow::Cow::Owned(crate::symlib::variant_def(def, def.key, variant, options))
+    }
 }
 
 /// Size of the symbols of the library on a plan: their 4 mm from the connection
@@ -735,12 +747,13 @@ pub fn symbol_filled(d: &mut dyn Draw, prj: &Project, (key, variant, options): (
         filled = x;
         &filled
     };
+    let def = as_chosen(def, variant, options);
     let rot = quarter_turns(up);
     let k = LIBRARY_TO_PLAN * size / SYMBOL;
     // The zero point on the wall, an older symbol 4 mm from it (review R40.1).
-    let (o, _) = crate::symbols::plan_points(def, c, up, rot, k);
+    let (o, _) = crate::symbols::plan_points(&def, c, up, rot, k);
     let inst = SymbolInst { sym: key.to_string(), pos: p(0.0, 0.0), rot, variant: variant.into(), options: options.to_vec(), ..Default::default() };
-    draw_symbol(&mut Scaled { d, o, k }, def, &inst, ink);
+    draw_symbol(&mut Scaled { d, o, k }, &def, &inst, ink);
 }
 
 #[cfg(test)]

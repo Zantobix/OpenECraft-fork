@@ -464,13 +464,14 @@ impl Library {
     }
 
     pub fn is_empty(&self) -> bool {
-        self.families.is_empty() && self.properties.is_empty() && self.functions.is_empty() && self.schemes.is_empty() && self.symbol_schemes.is_empty() && self.project_defaults.is_empty() && self.replacements.is_empty() && self.project_replacements.is_empty()
+        self.families.is_empty() && self.series.is_empty() && self.properties.is_empty() && self.functions.is_empty() && self.schemes.is_empty() && self.symbol_schemes.is_empty() && self.project_defaults.is_empty() && self.replacements.is_empty() && self.project_replacements.is_empty()
     }
 
     /// The library as a file shared between projects: what is the project's own (the
-    /// values set for the whole project, its replacement tables) is left out.
+    /// values set for the whole project, its replacement tables, the product series it
+    /// takes) is left out.
     pub fn for_export(&self) -> Library {
-        Library { project_defaults: Default::default(), project_replacements: Vec::new(), ..self.clone() }
+        Library { project_defaults: Default::default(), project_replacements: Vec::new(), series: Default::default(), ..self.clone() }
     }
 
     /// Gives every property without an id the next free one of `client`'s range, in
@@ -1688,6 +1689,9 @@ fn device_tag<'a>(prj: &'a Project, obj: &'a Object) -> Option<&'a str> {
 /// The value of `key` a device or function takes from the family of its device: the
 /// value, where it comes from and the family's key.
 pub fn family_value(prj: &Project, obj: &Object, key: &str) -> Option<(String, crate::families::ValueFrom, String)> {
+    if !crate::families::sets_value(prj, key) {
+        return None;
+    }
     crate::families::device_value(prj, device_tag(prj, obj)?, key)
 }
 

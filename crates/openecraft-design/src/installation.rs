@@ -1485,14 +1485,15 @@ pub fn show_variant(prj: &mut Project, tag: &str, variant: &str, options: &[Stri
     let table = prj.symbol_table();
     let mut n = 0;
     for s in prj.pages.iter_mut().flat_map(|pg| pg.symbols.iter_mut()).filter(|s| s.tag == tag) {
-        let base = layers::parse_variant_key(&s.sym).map_or(s.sym.clone(), |(b, _, _)| b.to_string());
-        let Some(def) = table.get(&base).filter(|d| !d.layers.is_empty()) else { continue };
-        let sym = if layers::has_pins(&def.layers) { layers::variant_key(&base, variant, options) } else { base };
+        let Some(def) = table.get(crate::symlib::placed_base(&s.sym).0).filter(|d| !d.layers.is_empty()) else { continue };
+        let sym = crate::symlib::placed_key(&s.sym, variant, options, layers::has_pins(&def.layers));
         if s.sym == sym && s.variant == variant && s.options == options {
             continue;
         }
         if s.sym != sym {
-            if let (Some(old), Some(new)) = (table.get(&s.sym), table.get(&sym)) {
+            // A key the table does not know would lose the symbol: keep the old one.
+            let Some(new) = table.get(&sym) else { continue };
+            if let Some(old) = table.get(&s.sym) {
                 s.pins = crate::symbols::layers::repin(&old, &new, &s.pins);
             }
             s.sym = sym;
@@ -2892,6 +2893,45 @@ pub fn affected(prj: &Project, lib: &Project, key: &str) -> Vec<Affected> {
             Affected { pins: (a != b).then_some((a, b)), tag }
         })
         .collect()
+}
+
+/// The project takes product series `series` (empty: none) for family `key`: its devices
+/// (also of families built on it) get the parts of the series where they exist, those in
+/// rooms through their item (its part, size and plan follow), the others in the schematic.
+/// Gives how many devices changed.
+pub fn set_series(prj: &mut Project, key: &str, series: &str) -> Result<usize, String> {
+    crate::families::choose_series(prj, key, series)?;
+    let ours = |prj: &Project, family: &str| crate::families::lineage(prj, family).iter().any(|f| f.key == key);
+    let mut items = Vec::new();
+    let mut in_rooms = Vec::new();
+    for ri in panel::rooms(&prj.layout) {
+        for it in &prj.layout.enclosures[ri].items {
+            if ours(prj, &crate::families::of_item(prj, it).family) {
+                items.push(it.id);
+                in_rooms.push(it.tag.clone());
+            }
+        }
+    }
+    let tags: Vec<String> = prj.devices.keys().filter(|t| !in_rooms.contains(t) && ours(prj, &crate::families::of_device(prj, t).family)).cloned().collect();
+    let state = |prj: &Project, tag: &str, id: Option<u64>| {
+        let item = id.and_then(|id| panel::rooms(&prj.layout).into_iter().find_map(|ri| prj.layout.enclosures[ri].item(id).map(|it| it.part.clone())));
+        (prj.devices.get(tag).map(|d| d.parts.clone()), item)
+    };
+    let mut n = 0;
+    for id in items {
+        let Some(it) = panel::rooms(&prj.layout).into_iter().find_map(|ri| prj.layout.enclosures[ri].item(id).cloned()) else { continue };
+        let before = state(prj, &it.tag, Some(id));
+        let c = crate::families::of_item(prj, &it);
+        set_family(prj, id, c)?;
+        n += usize::from(state(prj, &it.tag, Some(id)) != before);
+    }
+    for t in tags {
+        let before = state(prj, &t, None);
+        let c = crate::families::of_device(prj, &t);
+        crate::families::set_device(prj, &t, c)?;
+        n += usize::from(state(prj, &t, None) != before);
+    }
+    Ok(n)
 }
 
 /// Takes family `key` with its drawings from the library `lib` into `prj` and redraws its

@@ -1124,6 +1124,47 @@ fn a_variant_with_more_connection_points_is_a_symbol_of_its_own() {
 }
 
 #[test]
+fn a_scaled_symbol_keeps_its_scale_and_stays_known_with_a_variant() {
+    use openecraft_core::model::{Page, PageKind, SymbolInst};
+    use openecraft_core::symbols::layers::LayerPin;
+    use openecraft_core::symbols::{Prim, SymbolLayer};
+    use openecraft_core::symlib::{UserPin, UserSymbol};
+    let mut prj = Project::default();
+    let line = |x: f32| Prim::Line { a: openecraft_core::geom::p(x, 0.0), b: openecraft_core::geom::p(x, 8.0), dashed: false };
+    let pin = |x: f32, l: &str| LayerPin { pos: openecraft_core::geom::p(x, 0.0), label: l.into(), internal: false, step: None };
+    prj.symbols.push(UserSymbol {
+        key: "user:mcb".into(),
+        pins: vec![UserPin { pos: openecraft_core::geom::p(0.0, 0.0), label: "1".into(), internal: false }],
+        layers: vec![
+            SymbolLayer { key: "1p".into(), prims: vec![line(0.0)], ..Default::default() },
+            SymbolLayer { key: "3p".into(), base: "1p".into(), prims: vec![line(4.0), line(8.0)], pins: vec![pin(4.0, "3"), pin(8.0, "5")], ..Default::default() },
+        ],
+        ..Default::default()
+    });
+    let mut page = Page::new(1, "1", "", PageKind::Schematic);
+    page.symbols.push(SymbolInst { id: 1, sym: "user:mcb".into(), tag: "-F1".into(), pins: vec!["1".into()], ..Default::default() });
+    prj.pages.push(page);
+    let pg = prj.pages.len() - 1;
+    // Scaled first, then a variant chosen: the scale stays and the symbol is known.
+    openecraft_core::ops::set_symbol_scale(&mut prj, pg, 1, 2.0).unwrap();
+    assert_eq!(show_variant(&mut prj, "-F1", "3p", &[]), 1);
+    let s = prj.pages[pg].symbols[0].clone();
+    assert_eq!(s.sym, "user:mcb#3p@2");
+    let def = prj.symbol(&s.sym).expect("the scaled variant is known");
+    assert_eq!(def.pins.len(), 3);
+    assert_eq!(def.pins[2].pos.x, 16.0, "the variant's connection points are scaled");
+    // A variant scaled again keeps its variant.
+    openecraft_core::ops::set_symbol_scale(&mut prj, pg, 1, 0.5).unwrap();
+    let s = prj.pages[pg].symbols[0].clone();
+    assert_eq!(s.sym, "user:mcb#3p@0.5");
+    assert_eq!(prj.symbol(&s.sym).unwrap().pins[2].pos.x, 4.0);
+    // Keys of earlier versions, the scale before the variant, are still drawn scaled.
+    assert_eq!(prj.symbol("user:mcb@2#3p").unwrap().pins[2].pos.x, 16.0);
+    show_variant(&mut prj, "-F1", "1p", &[]);
+    assert_eq!(prj.pages[pg].symbols[0].sym, "user:mcb#1p@0.5");
+}
+
+#[test]
 fn replacing_a_family_redraws_its_devices_and_tells_which() {
     use openecraft_core::families::drawings::{ensure, Drawing};
     use openecraft_core::model::{DeviceData, Page, PageKind, SymbolInst};

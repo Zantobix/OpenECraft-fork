@@ -561,7 +561,7 @@ fn set_product_series(prj: &mut Project, a: &Args) -> Result<Value, String> {
         return Err(tr_fmt!("Unknown device family {}", family));
     }
     let series = a.str("series").unwrap_or_default().trim().to_string();
-    let n = families::set_series(prj, &family, &series)?;
+    let n = openecraft_core::installation::set_series(prj, &family, &series)?;
     let names: Vec<String> = families::series(prj, &family).iter().map(|s| s.key.clone()).collect();
     let products: Vec<Value> = families::products(prj, &family)
         .iter()

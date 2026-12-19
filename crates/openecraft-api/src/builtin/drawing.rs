@@ -1024,11 +1024,10 @@ fn layer_choice(def: &symbols::SymbolDef, a: &Args) -> Result<(Option<String>, O
 /// (`key#variant+options`) with as many connection point designations.
 fn variant_of_symbol(table: &Symbols, s: &mut SymbolInst) {
     use symbols::layers;
-    let base = layers::parse_variant_key(&s.sym).map_or(s.sym.clone(), |(b, _, _)| b.to_string());
-    if !table.get(&base).is_some_and(|d| layers::has_pins(&d.layers)) {
+    if !table.get(openecraft_core::symlib::placed_base(&s.sym).0).is_some_and(|d| layers::has_pins(&d.layers)) {
         return;
     }
-    let key = layers::variant_key(&base, &s.variant, &s.options);
+    let key = openecraft_core::symlib::placed_key(&s.sym, &s.variant, &s.options, true);
     if let (Some(old), Some(new)) = (table.get(&s.sym), table.get(&key)) {
         s.pins = layers::repin(&old, &new, &s.pins);
         s.sym = key;

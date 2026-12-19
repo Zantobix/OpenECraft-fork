@@ -677,3 +677,72 @@ fn a_plan_symbol_lies_on_the_wall_at_its_zero_point_and_its_lines_end_at_its_con
     let (o, pin) = crate::symbols::plan_points(&lib, p(10.0, 0.0), Some(p(0.0, -1.0)), 0, k);
     assert!(o.same(p(10.0, 4.0 * k)) && pin.same(p(10.0, 0.0)), "{o:?} {pin:?}");
 }
+
+/// Self-review: a plan drawing of a family is drawn as the value chosen, with the zero
+/// point of that value (R43.7) and the line stub there, as the schematic draws it.
+#[test]
+fn a_plan_symbol_takes_the_zero_point_of_the_option_chosen() {
+    use crate::symbols::layers::{LayerRole, SymbolLayer};
+    use crate::symlib::{UserPin, UserSymbol};
+    #[derive(Default)]
+    struct Pts(Vec<P>);
+    impl Draw for Pts {
+        fn line(&mut self, a: P, b: P, _: f32, _: Ink, _: bool) {
+            self.0.extend([a, b]);
+        }
+        fn poly(&mut self, pts: &[P], _: bool, _: f32, _: Ink, _: bool) {
+            self.0.extend_from_slice(pts);
+        }
+        fn circle(&mut self, c: P, _: f32, _: f32, _: Ink, _: bool) {
+            self.0.push(c);
+        }
+        fn text(&mut self, _: P, _: &str, _: f32, _: Anchor, _: VAnchor, _: Ink) {}
+    }
+    let mut prj = Project::default();
+    prj.symbols.push(UserSymbol {
+        key: "user:plan_x".into(),
+        prims: vec![crate::symbols::Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: false }],
+        pins: vec![UserPin { pos: p(0.0, -4.0), label: "1".into(), internal: false }],
+        layers: vec![SymbolLayer { key: "ap".into(), role: LayerRole::Option, origin: Some(p(2.0, 0.0)), ..Default::default() }],
+        wall_origin: true,
+        ..Default::default()
+    });
+    let draw = |options: &[String]| {
+        let mut d = Pts::default();
+        symbol_filled(&mut d, &prj, ("user:plan_x", "", options), &Default::default(), p(0.0, 0.0), None, Ink::Line, SYMBOL);
+        d.0
+    };
+    let (flush, surface) = (draw(&[]), draw(&["ap".to_string()]));
+    let k = LIBRARY_TO_PLAN;
+    assert_eq!(flush.len(), surface.len());
+    for (a, b) in flush.iter().zip(&surface) {
+        assert!((a.x - 2.0 * k - b.x).abs() < 1e-4 && (a.y - b.y).abs() < 1e-4, "{a:?} {b:?}");
+    }
+}
+
+/// Self-review: a product series chosen for the project changes the devices in rooms
+/// through their item (part, plan and parts list agree), and the family of such a device is
+/// the one chosen on its item.
+#[test]
+fn a_product_series_changes_a_device_in_a_room_through_its_item() {
+    let (mut prj, level) = office();
+    let poses = panel::site_poses(&prj);
+    let socket = installation::items(&prj, &poses).into_iter().find(|i| i.level == level && i.part == "GIRA.418803").expect("socket outlet");
+    // The socket outlet as a device of the schematic too.
+    for it in prj.layout.enclosures.iter_mut().flat_map(|e| e.items.iter_mut()).filter(|i| i.id == socket.item) {
+        it.tag = "-XD99".into();
+    }
+    prj.devices.insert("-XD99".into(), crate::model::DeviceData { parts: vec![crate::parts::PartRef { number: socket.part.clone(), ..Default::default() }], ..Default::default() });
+    let choice = crate::families::choice(&prj, "socket.schuko", "1", &[]);
+    installation::set_family(&mut prj, socket.item, choice).unwrap();
+    let item = |prj: &Project| prj.layout.enclosures.iter().find_map(|e| e.item(socket.item)).cloned().unwrap();
+    let tag = item(&prj).tag.clone();
+    assert!(!tag.is_empty());
+    assert_eq!(crate::families::of_device(&prj, &tag).family, "socket.schuko", "the choice on the item");
+    let mut f = crate::families::editable(crate::families::builtin_family("socket.schuko").unwrap());
+    f.series.push(crate::model::families::ProductSeries { key: "lid".into(), name: "Lid".into(), manufacturer: String::new(), pattern: "GEN.SOCKET-F-IP44-LID-UP".into() });
+    crate::families::define(&mut prj, f).unwrap();
+    assert!(installation::set_series(&mut prj, "socket.schuko", "lid").unwrap() >= 1);
+    assert_eq!(item(&prj).part, "GEN.SOCKET-F-IP44-LID-UP", "the item of the room");
+    assert!(prj.devices[&tag].parts.iter().any(|p| p.number == "GEN.SOCKET-F-IP44-LID-UP"), "the device");
+}

@@ -439,3 +439,27 @@ fn preferred_designation_sides_are_saved_copied_and_follow_removed_pins() {
     remove_pin(&mut u, 1);
     assert_eq!(u.pin_label_sides, [(0, LabelSide::Right)].into());
 }
+
+/// Self-review: what a family drawing adds is part of the fingerprint (an EMA symbol edited
+/// only by a rule, a hidden element or its zero point counts as edited), and a symbol
+/// without it keeps its earlier fingerprint.
+#[test]
+fn the_fingerprint_follows_rules_layers_and_the_wall_origin() {
+    use openecraft_core::symbols::layers::{ElementRules, SymbolLayer};
+    let plain = UserSymbol { key: "user:fp".into(), layers: vec![SymbolLayer { key: "a".into(), ..Default::default() }], ..Default::default() };
+    let first = fingerprint(std::slice::from_ref(&plain));
+    let with_ids = UserSymbol { ids: vec!["e1".into()], ..plain.clone() };
+    assert_eq!(fingerprint(&[with_ids]), first, "stable ids are no edit");
+    let mut rules = ElementRules::default();
+    rules.names.insert("USB".into(), "usb".into());
+    let ruled = UserSymbol { rules, ..plain.clone() };
+    assert_ne!(fingerprint(&[ruled]), first);
+    let walled = UserSymbol { wall_origin: true, ..plain.clone() };
+    assert_ne!(fingerprint(&[walled]), first);
+    let mut moved = plain.clone();
+    moved.layers[0].origin = Some(p(2., 0.));
+    assert_ne!(fingerprint(&[moved]), first);
+    let mut conditioned = plain.clone();
+    conditioned.layers[0].when = vec!["USB".into()];
+    assert_ne!(fingerprint(&[conditioned]), first);
+}

@@ -58,6 +58,27 @@ pub fn scale_of(key: &str) -> (&str, f32) {
     }
 }
 
+/// The symbol a placed key draws, without its variant and scale, and its scale factor:
+/// `user:x` and 1.5 for `user:x#v+o@1.5` and for `user:x@1.5#v`.
+pub fn placed_base(key: &str) -> (&str, f32) {
+    let (unscaled, factor) = scale_of(key);
+    match symbols::layers::parse_variant_key(unscaled) {
+        Some((base, _, _)) => {
+            let (base, inner) = scale_of(base);
+            (base, factor * inner)
+        }
+        None => (unscaled, factor),
+    }
+}
+
+/// The key a placed symbol `key` gets for `variant` and `options`, at its scale; a symbol
+/// whose layers add no connection points keeps its key without a variant.
+pub fn placed_key(key: &str, variant: &str, options: &[String], with_pins: bool) -> String {
+    let (base, factor) = placed_base(key);
+    let key = if with_pins { symbols::layers::variant_key(base, variant, options) } else { base.to_string() };
+    scaled_key(&key, factor)
+}
+
 /// A symbol drawn `factor` times its size under the key `key`: the graphics, the
 /// connection points and the places of its texts scale, the texts keep their size.
 pub fn scale_def(def: &SymbolDef, factor: f32, key: &str) -> SymbolDef {
@@ -90,7 +111,8 @@ pub fn variant_def(def: &SymbolDef, key: &str, variant: &str, options: &[String]
         prims.iter_mut().for_each(|q| translate(q, d));
         pins.iter_mut().for_each(|x| x.pos = x.pos + d);
     }
-    SymbolDef { key: intern(key), bounds: symbols::bounds_of(&prims, pins.iter().map(|x| x.pos)), prims, pins, layers: Vec::new(), ..def.clone() }
+    // The rules are applied: drawn again they would act on the elements a second time.
+    SymbolDef { key: intern(key), bounds: symbols::bounds_of(&prims, pins.iter().map(|x| x.pos)), prims, pins, layers: Vec::new(), rules: Default::default(), ..def.clone() }
 }
 
 fn scale_prims(prims: &[Prim], factor: f32) -> Vec<Prim> {
@@ -366,6 +388,21 @@ fn hash_symbols(list: &[UserSymbol], mut h: impl Hasher) -> u64 {
             for p in &l.prims {
                 hash_prim(p, &mut h);
             }
+            // What a layer of a family drawing adds (hidden elements, changes, rules of its
+            // place and repetition, the steps of its connection points), only when set so
+            // that earlier revisions stay; the stable ids are no edit.
+            if !l.hides.is_empty() || !l.changes.is_empty() || l.repeat.is_some() || l.grow.is_some() || l.after.is_some() || !l.when.is_empty() || l.group || l.origin.is_some() {
+                ("layer_more", format!("{:?}", (&l.hides, &l.changes, l.repeat, l.grow, l.after, &l.when, l.group, l.origin))).hash(&mut h);
+            }
+            for pin in l.pins.iter().filter(|p| p.step.is_some()) {
+                ("pin_step", &pin.label, format!("{:?}", pin.step)).hash(&mut h);
+            }
+        }
+        if u.rules != symbols::layers::ElementRules::default() {
+            ("rules", format!("{:?}", u.rules)).hash(&mut h);
+        }
+        if u.wall_origin {
+            "wall_origin".hash(&mut h);
         }
     }
     h.finish()
@@ -461,26 +498,27 @@ impl Symbols {
         if let Some(d) = family_drawing(key) {
             return Some(SymbolRef::Builtin(d));
         }
-        // The definition of a symbol a variant or a scale is made of: a user symbol or the
-        // drawing of a built-in family.
-        let base_def = |base: &str| -> Option<&SymbolDef> { user.and_then(|u| u.get(base)).map(|d| &**d).or_else(|| family_drawing(base)) };
-        // A variant of a symbol whose layers add connection points.
-        if let Some((base, variant, options)) = symbols::layers::parse_variant_key(key) {
-            let def = base_def(base)?;
+        // A scaled symbol (`base@factor`, also a scaled variant `base#variant@factor`) is
+        // made of its unscaled definition, a variant of a symbol whose layers add connection
+        // points (`base#variant+option`, also of a scaled symbol `base@factor#variant`) of
+        // its symbol: each looked up through this table, so that both orders resolve.
+        let (base, factor) = scale_of(key);
+        if base == key {
+            let (base, variant, options) = symbols::layers::parse_variant_key(key)?;
+            let def = self.get(base)?;
             let mut made = self.scaled.lock().unwrap_or_else(|e| e.into_inner());
             if made.len() >= MAX_SCALED && !made.contains_key(key) {
                 made.clear();
             }
-            let d = made.entry(key.to_string()).or_insert_with(|| Arc::new(variant_def(def, key, variant, &options)));
+            let d = made.entry(key.to_string()).or_insert_with(|| Arc::new(variant_def(&def, key, variant, &options)));
             return Some(SymbolRef::User(d.clone()));
         }
-        let (base, factor) = scale_of(key);
-        let def = base_def(base)?;
+        let def = self.get(base)?;
         let mut scaled = self.scaled.lock().unwrap_or_else(|e| e.into_inner());
         if scaled.len() >= MAX_SCALED && !scaled.contains_key(key) {
             scaled.clear();
         }
-        let d = scaled.entry(key.to_string()).or_insert_with(|| Arc::new(scale_def(def, factor, key)));
+        let d = scaled.entry(key.to_string()).or_insert_with(|| Arc::new(scale_def(&def, factor, key)));
         Some(SymbolRef::User(d.clone()))
     }
 }

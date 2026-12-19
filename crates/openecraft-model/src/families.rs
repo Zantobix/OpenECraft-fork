@@ -418,9 +418,34 @@ pub fn values(prj: &Project, key: &str, variant: &str, chosen: &[String]) -> std
     out
 }
 
+/// Whether a family of `prj` (its own or a variant or option of it) sets property `prop`:
+/// asked first for every property read, so that only those a family sets look for the
+/// family of the device.
+pub fn sets_value(prj: &Project, prop: &str) -> bool {
+    fn sets(prj: &Project, f: &DeviceFamily, prop: &str) -> bool {
+        let set = |m: &std::collections::BTreeMap<String, String>| m.get(prop).is_some_and(|v| !v.is_empty());
+        set(&f.values) || variants(prj, &f.key).iter().any(|(_, v)| set(&v.values)) || options(prj, &f.key).iter().any(|(_, o)| set(&o.values))
+    }
+    static BUILTIN: std::sync::OnceLock<std::collections::BTreeSet<String>> = std::sync::OnceLock::new();
+    let builtin = BUILTIN.get_or_init(|| {
+        let prj = Project::default();
+        let mut keys = std::collections::BTreeSet::new();
+        for f in builtin() {
+            keys.extend(f.values.keys().cloned());
+            keys.extend(variants(&prj, &f.key).into_iter().flat_map(|(_, v)| v.values.into_keys()));
+            keys.extend(options(&prj, &f.key).into_iter().flat_map(|(_, o)| o.values.into_keys()));
+        }
+        keys
+    });
+    builtin.contains(prop) || prj.property_db.families.iter().any(|f| sets(prj, f, prop))
+}
+
 /// The value of property `prop` device `tag` takes from its family (variant, options);
 /// none when it has no family or the family no value.
 pub fn device_value(prj: &Project, tag: &str, prop: &str) -> Option<(String, ValueFrom, String)> {
+    if !sets_value(prj, prop) {
+        return None;
+    }
     let c = of_device(prj, tag);
     if c.family.is_empty() {
         return None;
@@ -612,9 +637,9 @@ pub fn chosen_series<'a>(prj: &'a Project, key: &str) -> Option<&'a ProductSerie
     lineage(prj, key).into_iter().find_map(|f| prj.property_db.series.get(&f.key)).and_then(|k| all.into_iter().find(|s| &s.key == k))
 }
 
-/// The project takes product series `series` (empty: none) for family `key`: its devices
-/// get the parts of the series where they exist. Gives how many devices changed.
-pub fn set_series(prj: &mut Project, key: &str, series: &str) -> Result<usize, String> {
+/// The project takes product series `series` (empty: none) for family `key`; its devices
+/// are changed to it by `installation::set_series`.
+pub fn choose_series(prj: &mut Project, key: &str, series: &str) -> Result<(), String> {
     if !series.is_empty() && !self::series(prj, key).iter().any(|s| s.key == series) {
         return Err(tr_fmt!("Device family {} has no product series {}", key, series));
     }
@@ -623,15 +648,7 @@ pub fn set_series(prj: &mut Project, key: &str, series: &str) -> Result<usize, S
     } else {
         prj.property_db.series.insert(key.to_string(), series.to_string());
     }
-    let tags: Vec<String> = prj.devices.keys().filter(|t| lineage(prj, &of_device(prj, t).family).iter().any(|f| f.key == key)).cloned().collect();
-    let mut n = 0;
-    for t in tags {
-        let before = prj.devices.get(&t).map(|d| d.parts.clone());
-        let c = of_device(prj, &t);
-        set_device(prj, &t, c)?;
-        n += usize::from(prj.devices.get(&t).map(|d| d.parts.clone()) != before);
-    }
-    Ok(n)
+    Ok(())
 }
 
 /// A line of the products of a family: a variant with options and the part it is
@@ -2156,12 +2173,16 @@ pub fn derive(prj: &Project, from: &DeviceFamily) -> DeviceFamily {
     DeviceFamily { key, origin: String::new(), ..editable(from) }
 }
 
-/// The family, variant and options of device `tag`: those chosen for it, else those of
-/// its first part that belongs to a family.
+/// The family, variant and options of device `tag`: those chosen for it (a device in a
+/// room keeps them on its item), else those of its first part that belongs to a family.
 pub fn of_device(prj: &Project, tag: &str) -> FamilyChoice {
     let Some(d) = prj.devices.get(tag) else { return FamilyChoice::default() };
     if !d.family.family.is_empty() {
         return d.family.clone();
+    }
+    let room_item = prj.layout.enclosures.iter().filter(|e| e.is_room()).flat_map(|e| &e.items).find(|i| i.tag == tag && !i.family.family.is_empty());
+    if let Some(it) = room_item.filter(|it| get(prj, &it.family.family).is_some()) {
+        return it.family.clone();
     }
     d.parts.iter().find_map(|p| of_part(prj, &p.number)).unwrap_or_default()
 }
@@ -2235,22 +2256,22 @@ pub fn set_device(prj: &mut Project, tag: &str, choice: FamilyChoice) -> Result<
         return Ok(0);
     }
     let table = prj.symbol_table();
-    let new_def = table.get(&new_base);
-    let sym = match &new_def {
-        Some(d) if layers::has_pins(&d.layers) => layers::variant_key(&new_base, &r.variant, &r.options),
-        _ => new_base.clone(),
-    };
+    let with_pins = table.get(&new_base).is_some_and(|d| layers::has_pins(&d.layers));
     let mut n = 0;
     for s in prj.pages.iter_mut().flat_map(|pg| pg.symbols.iter_mut()).filter(|s| s.tag == tag) {
-        let base = layers::parse_variant_key(&s.sym).map_or(s.sym.clone(), |(b, _, _)| b.to_string());
-        if !ours.contains(&base) || (s.sym == sym && s.variant == r.variant && s.options == r.options) {
+        let (base, factor) = crate::symlib::placed_base(&s.sym);
+        if !ours.iter().any(|o| o == base) {
+            continue;
+        }
+        let sym = crate::symlib::scaled_key(&crate::symlib::placed_key(&new_base, &r.variant, &r.options, with_pins), factor);
+        if s.sym == sym && s.variant == r.variant && s.options == r.options {
             continue;
         }
         if s.sym != sym {
             if let (Some(a), Some(b)) = (table.get(&s.sym), table.get(&sym)) {
                 s.pins = layers::repin(&a, &b, &s.pins);
             }
-            s.sym = sym.clone();
+            s.sym = sym;
         }
         s.variant.clone_from(&r.variant);
         s.options.clone_from(&r.options);
