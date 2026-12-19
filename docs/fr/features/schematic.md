@@ -482,6 +482,18 @@ trait*, *Longueur du motif* ; `set_shape_line_type`), un calque dans le volet Ca
 dans l'export PDF, SVG et DXF / DWG. Les projets sans la table s'écrivent comme avant ; les
 versions antérieures dessinent un tel trait en pointillé.
 
+**Tableau des segments :** les propriétés d'une ligne, polyligne, d'un polygone, d'une
+spline, d'un rectangle, cercle, d'une ellipse, d'un arc ou d'un secteur listent ses points
+avec leurs coordonnées (à partir du point de base de la page s'il y en a un) et les tronçons
+droits entre eux avec leur longueur et leur angle, tous saisissables : une longueur ou un
+angle saisi déplace le point d'arrivée de son tronçon, le centre déplace toute la forme, un
+coin d'un rectangle garde le coin opposé. Les points des polylignes, polygones et splines
+s'insèrent au milieu d'un tronçon et s'y suppriment. Les arcs et les secteurs prennent un
+*Angle de départ* et un *Angle d'arrivée* saisis ; les angles se comptent dans le sens
+antihoraire à partir de 0 vers la droite. Ligne de commande / MCP : `get_shape_segments`,
+`set_shape_point`, `set_shape_segment`, `set_arc_angles`, `insert_shape_point` et
+`remove_shape_point`.
+
 Un élément sélectionné montre des **poignées** qui changent sa taille ou sa forme quand on
 les fait glisser, sur la grille : les coins et milieux des bords des rectangles, ellipses,
 cadres de structure et boîtes d'appareil, les coins des images (le rapport d'aspect est
@@ -558,6 +570,19 @@ tétrapolaire, et 1, 3, 5 et 7 restent sur une ligne là où quelque chose en é
 sinon une. Le côté tourne et se reflète avec chaque symbole placé ; des textes ou des fils
 gênants déplacent toujours une désignation, et un côté choisi sur un symbole placé passe
 en premier. Commande : `set_pin_designation_side`.
+
+Chaque point de connexion d'une fonction placée a un identifiant stable qu'il garde quand
+le symbole est remplacé par un autre, quand son symbole de bibliothèque gagne ou perd des
+points de connexion et quand le projet est enregistré puis rouvert (un symbole de
+bibliothèque garde chaque point sur la broche de sa désignation) ; un point que le nouveau
+symbole n'a pas est supprimé, un remplacement du symbole le signale, et son identifiant
+n'est jamais redonné.
+Un point porte aussi des attributs logiques : sa désignation, une description, son type
+(électrique, fluide ou interne, d'après le symbole), le type de signal et de potentiel, le
+sens (in, out, both, none), le raccordement, le nombre de connexions qu'il accepte, les
+types de pont qu'il accepte, le report de potentiel et le type de raccord fluide. Les
+formats les lisent comme propriétés de `connection_points` (par exemple `id` ou
+`direction`). Commandes : `list_points`, `set_point_property`, `reset_point_property`.
 
 Placé automatiquement, le bloc de repère se trouve à gauche d'un symbole vertical et
 au-dessus d'un symbole horizontal. Là où il heurterait un symbole voisin, il passe de

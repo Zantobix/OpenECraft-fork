@@ -1,7 +1,9 @@
 # English<TAB>Magyar – texts shown by several areas (texts without a line are shown in English). Sorted by the English text: cargo run -p openecraft-i18n --example tidy
 (all)	(összes)
 (no entries)	(nincsenek bejegyzések)
+(no part)	(nincs alkatrész)
 (no structure)	(nincs struktúra)
+(none)	(nincs)
 (optional)	(nem kötelező)
 --json needs a JSON object	A --json JSON-objektumot vár
 2D view	2D nézet
@@ -82,6 +84,7 @@ Catalog	Katalógus
 Catalog id	Katalógusazonosító
 Category	Kategória
 Category; \" / \" separates its levels, e.g. Motors / Star-delta	Kategória; a \" / \" választja el a szintjeit, pl. Motorok / Csillag-delta
+Centimetre	Centiméter
 Centre	Közép
 Centre point	Középpont
 Centred	Középre igazítva
@@ -243,6 +246,7 @@ Face	Felület
 Failed	Sikertelen
 Fastening	Rögzítés
 Favorites	Kedvencek
+Field cables	Terepi kábelek
 Field wiring	Terepi huzalozás
 File	Fájl
 Files	Fájlok
@@ -305,6 +309,7 @@ Illuminance of the walls	A falak megvilágítása
 Image	Kép
 Import	Importálás
 Imports a PLC hardware configuration from AutomationML (e.g. exported from TIA Portal): stations, modules, addresses, subnets, port connections and tag comments	PLC-hardverkonfigurációt importál AutomationML-ből (pl. a TIA Portalból exportálva): állomások, modulok, címek, alhálózatok, portkapcsolatok és változómegjegyzések
+Inch	Hüvelyk
 Incomplete	Hiányos
 Input	Bemenet
 Insert after this page (default: at the end)	Beszúrás ezen oldal után (alapértelmezés: a végére)
@@ -405,6 +410,8 @@ Measured at the origin	A betáplálási ponton mérve
 Median {} %	Medián {} %
 Medium	Közeg
 Metal carriers meeting at a node are connected	Az egy csomópontban találkozó fém kábeltartók össze vannak kötve
+Metre	Méter
+Millimetre	Milliméter
 Minimum digits of the counter (leading zeros)	A számláló minimális számjegyszáma (vezető nullák)
 Missing parameter: {}	Hiányzó paraméter: {}
 Missing value for --{}	Hiányzó érték: --{}
@@ -426,11 +433,9 @@ NC contact	Nyitóérintkező
 NO contact	Záróérintkező
 Name	Név
 Name (default: the name of the file)	Név (alapértelmezés: a fájl neve)
-Name of the block	A blokk neve
 Name of the copy	A másolat neve
 Name of the plot, e.g. the cadastral parcel	A telek neve, pl. a helyrajzi szám
 Name of the point, e.g. a survey point	A pont neve, pl. egy geodéziai pont
-Name of the scheme	A séma neve
 Name of the template	A sablon neve
 Net	Hálózat
 Never	Soha
@@ -859,7 +864,6 @@ The reference drawing {} has no linked file	A(z) {} referenciarajznak nincs kapc
 The reference point of the plot has no latitude and longitude: the sun cannot be placed	A telek vonatkoztatási pontjának nincs szélessége és hosszúsága: a nap nem helyezhető el
 The required values are not reached	Az előírt értékek nincsenek elérve
 The required values are reached	Az előírt értékek el vannak érve
-The scheme names columns the report does not have: {}	A séma olyan oszlopokat nevez meg, amelyek nincsenek a kimutatásban: {}
 The scheme needs a name	A sémához név szükséges
 The sign-in was cancelled	A bejelentkezés megszakadt
 The template has no parameter {}	A sablonnak nincs {} paramétere
@@ -903,7 +907,6 @@ Unknown option {}	Ismeretlen opció: {}
 Unknown parameter: {}	Ismeretlen paraméter: {}
 Unknown part: {}	Ismeretlen alkatrész: {}
 Unknown property: {}	Ismeretlen tulajdonság: {}
-Unknown report scheme: {}	Ismeretlen kimutatásséma: {}
 Unknown report step: {}	Ismeretlen kimutatáslépés: {}
 Unknown report: {}	Ismeretlen kimutatás: {}
 Unknown scheme: {}	Ismeretlen séma: {}
@@ -912,6 +915,7 @@ Unknown segment: {}	Ismeretlen szakasz: {}
 Unknown setting: {}	Ismeretlen beállítás: {}
 Unknown symbol {}	Ismeretlen szimbólum: {}
 Unknown symbol: {}	Ismeretlen szimbólum: {}
+Unknown view: {}	Ismeretlen nézet: {}
 Update	Frissítés
 Uploading {}…	{} feltöltése…
 Use	Használat

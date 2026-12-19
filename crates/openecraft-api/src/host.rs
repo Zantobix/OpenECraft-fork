@@ -5,6 +5,7 @@ use crate::{Check, CheckRun, Command, DeviceModel, EventHandler, Exporter, Impor
 use crate::{external, is_snake_case, Info, Plugin};
 use openecraft_core::engine::{Ctx, Origin as EngineOrigin};
 use openecraft_core::error_kind::{self, ErrorKind};
+use openecraft_core::forms::ViewDef;
 use openecraft_core::history::History;
 use openecraft_core::model::Project;
 use openecraft_core::analysis::Analysis;
@@ -93,13 +94,15 @@ pub struct Plugins {
     pub today: Option<fn() -> String>,
     /// The device models of the enabled plugins, for the built-in simulation.
     models: crate::builtin::simulation::Models,
+    /// The reports of the enabled plugins, for the built-in report blocks.
+    reports: crate::builtin::reports::Reports,
 }
 
 impl Plugins {
     /// The built-in plugins.
     pub fn new(reserved: impl IntoIterator<Item = impl Into<String>>) -> Plugins {
         let mut p = Plugins { reserved: reserved.into_iter().map(Into::into).collect(), ..Default::default() };
-        for plugin in crate::builtin::plugins_with(p.models.clone()) {
+        for plugin in crate::builtin::plugins_with(p.models.clone(), p.reports.clone()) {
             if let Err(e) = p.add(plugin.as_ref(), Origin::BuiltIn) {
                 p.errors.push(e);
             }
@@ -169,14 +172,17 @@ impl Plugins {
             e.run = std::sync::Arc::new(move |prj: &Project, an: &Analysis, args: &Args| openecraft_core::model::page_graphics::drawings_read(|| run(prj, an, args))?);
         }
         self.loaded.push(Loaded { info, origin, enabled: true, registry });
-        self.share_models();
+        self.share();
         Ok(())
     }
 
-    /// Hands the device models of the enabled plugins to the built-in simulation.
-    fn share_models(&self) {
+    /// Hands the device models of the enabled plugins to the built-in simulation and their reports to the report blocks.
+    fn share(&self) {
         if let Ok(mut models) = self.models.write() {
             models.set(self.device_models().cloned().collect());
+        }
+        if let Ok(mut reports) = self.reports.write() {
+            *reports = self.report_list();
         }
     }
 
@@ -221,7 +227,7 @@ impl Plugins {
         if let Some(l) = self.loaded.iter_mut().find(|l| l.info.id == id) {
             l.enabled = enabled;
         }
-        self.share_models();
+        self.share();
     }
 
     /// Ids of the disabled plugins (stored by the editor).
@@ -376,6 +382,28 @@ impl Plugins {
 
     pub fn letter_scheme(&self, name: &str) -> Option<&LetterScheme> {
         self.letter_schemes().find(|s| s.name == name)
+    }
+
+    /// The views the plugins register (the built-in ones first).
+    pub fn views(&self) -> impl Iterator<Item = &ViewDef> {
+        self.enabled().flat_map(|r| &r.views)
+    }
+
+    /// The views for a project: the registered ones, then its own. A name already listed is left
+    /// out, so a project's view never hides a registered one; so is a view without a name.
+    pub fn views_of(&self, prj: &Project) -> Vec<ViewDef> {
+        let mut out: Vec<ViewDef> = self.views().cloned().collect();
+        for v in &prj.forms.view_defs {
+            if !v.name.is_empty() && !out.iter().any(|o| o.name == v.name) {
+                out.push(v.clone());
+            }
+        }
+        out
+    }
+
+    /// A view of [`Plugins::views_of`] by its name.
+    pub fn view_of(&self, prj: &Project, name: &str) -> Option<ViewDef> {
+        self.views().chain(&prj.forms.view_defs).find(|v| !v.name.is_empty() && v.name == name).cloned()
     }
 
     /// The device models of the simulation, the built-in ones first; the simulation
@@ -868,6 +896,8 @@ fn event_of(changes: &openecraft_core::changes::ChangeSet, revision: u64) -> cra
             Input::Pages => e.areas.push("pages".into()),
             Input::Layout => e.areas.push("layout".into()),
             Input::Area(name) => e.areas.push((*name).into()),
+            // Beside `Area("devices")`, which the event names.
+            Input::Device(_) => {}
             Input::All => e.everything = true,
         }
     }

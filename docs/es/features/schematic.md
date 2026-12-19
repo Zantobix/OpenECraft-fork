@@ -477,6 +477,17 @@ panel Capas (`set_layer_line_type`). Los patrones se dibujan como trazos, igual 
 en la exportación PDF, SVG y DXF / DWG. Los proyectos sin la tabla se escriben como antes;
 las versiones anteriores dibujan una línea así discontinua.
 
+**Tabla de segmentos:** las propiedades de una línea, polilínea, polígono, spline,
+rectángulo, círculo, elipse, arco o sector listan sus puntos con sus coordenadas (desde el
+punto base de la página si hay uno) y los tramos rectos entre ellos con su longitud y su
+ángulo, todos editables: una longitud o un ángulo escrito mueve el punto final de su tramo,
+el centro mueve toda la forma, una esquina de un rectángulo conserva la esquina opuesta. Los
+puntos de polilíneas, polígonos y splines se insertan en el centro de un tramo y se eliminan
+allí. Los arcos y los sectores toman un *Ángulo inicial* y un *Ángulo final* escritos; los
+ángulos cuentan en sentido antihorario desde 0 hacia la derecha. Línea de comandos / MCP:
+`get_shape_segments`, `set_shape_point`, `set_shape_segment`, `set_arc_angles`,
+`insert_shape_point` y `remove_shape_point`.
+
 Un elemento seleccionado muestra **tiradores** que cambian su tamaño o su forma al
 arrastrarlos, sobre la rejilla: las esquinas y los centros de los bordes de rectángulos,
 elipses, recuadros de estructura y cajas de dispositivo, las esquinas de las imágenes (se
@@ -552,6 +563,19 @@ y 7 quedan en una fila donde, si no, algo apartaría a uno de ellos. El lado gir
 refleja con cada símbolo colocado; los textos o hilos que estorban siguen desplazando una
 designación, y un lado elegido en un símbolo colocado tiene prioridad. Comando:
 `set_pin_designation_side`.
+
+Cada punto de conexión de una función colocada tiene un identificador estable que conserva
+cuando el símbolo se sustituye por otro, cuando su símbolo de biblioteca gana o pierde
+puntos de conexión y cuando el proyecto se guarda y se vuelve a abrir (un símbolo de
+biblioteca mantiene cada punto en el pin de su designación); un punto que el nuevo símbolo
+no tiene se elimina, una sustitución del símbolo lo notifica, y su identificador no se
+vuelve a asignar.
+Un punto lleva además atributos lógicos: su designación, una descripción, su tipo
+(eléctrico, fluido o interno, según el símbolo), el tipo de señal y de potencial, la
+dirección (in, out, both, none), la terminación, cuántas conexiones admite, los tipos de
+puente que acepta, la transferencia de potencial y el tipo de puerto fluido. Los formatos
+los leen como propiedades de `connection_points` (por ejemplo `id` o `direction`).
+Comandos: `list_points`, `set_point_property`, `reset_point_property`.
 
 Colocado automáticamente, el bloque de identificador queda a la izquierda de un símbolo
 vertical y encima de uno horizontal. Donde allí chocaría con un símbolo vecino, pasa al

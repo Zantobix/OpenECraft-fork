@@ -10,8 +10,6 @@
 (included)	(incluído)
 (no cable highlighted)	(nenhum cabo realçado)
 (no category)	(sem categoria)
-(no part)	(sem peça)
-(none)	(nenhum)
 (project default)	(padrão do projeto)
 (repairable)	(reparável)
 (set, type to replace)	(definida, digite para substituir)
@@ -202,6 +200,7 @@ Air-termination rod placed on building {}; click for the next one · Esc: stop	C
 Align	Alinhar
 Aligned	Alinhada
 All	Todos
+All bodies	Todos os corpos
 All connections take the values of their connection definition points	Todas as conexões recebem os valores de seus pontos de definição de conexão
 All devices are numbered already.	Todos os dispositivos já estão numerados.
 All devices between these heights (11.2.1); 0 … 0 switches the check off	Todos os dispositivos entre estas alturas (11.2.1); 0 … 0 desativa a verificação
@@ -545,6 +544,7 @@ Closed {} on the project server	{} fechado no servidor de projetos
 Closes OpenECraft, installs the downloaded update and starts it again	Fecha o OpenECraft, instala a atualização baixada e o inicia novamente
 Closes the project, asking to save unsaved changes, and shows the welcome page	Fecha o projeto, perguntando se deseja salvar as alterações não salvas, e mostra a página inicial
 Cloudflare Access: {}	Cloudflare Access: {}
+Coarse	Grossa
 Code step	Etapa de código
 Codes of the classes	Códigos das classes
 Codes of the structure management	Códigos do gerenciamento de estruturas
@@ -621,6 +621,7 @@ Control points: {}	Pontos de passagem: {}
 Cooling estimate (IEC 60890)	Estimativa de refrigeração (IEC 60890)
 Coordinate reference system	Sistema de referência de coordenadas
 Coordinates	Coordenadas
+Coordinates from the base point of the page	Coordenadas a partir do ponto base da página
 Coordinates in grid units	Coordenadas em unidades de grade
 Copied project folder	Pasta de projeto copiada
 Copied the project to {}	Projeto copiado para {}
@@ -650,6 +651,7 @@ Copy…	Copiar…
 Core designations separated by blanks	Designações das veias separadas por espaços
 Core labels placed by hand	Rótulos das veias posicionados manualmente
 Cores 1, 2, 3 … for the wires crossed, plus GNYE	Veias 1, 2, 3 … para os fios cruzados, mais GNYE
+Corner {}	Canto {}
 Corner: two wires at a right angle; with Auto-connect on, connection points facing its arms are wired to it	Canto: dois fios em ângulo reto; com a autoconexão ativa, os pontos de conexão voltados para os seus braços são ligados a ele
 Correct the element in its field, or switch to the Text tab to drop it.	Corrija o elemento no seu campo ou mude para a guia Texto para descartá-lo.
 Counted as 0 kg, no part: {}	Contados como 0 kg, sem peça: {}
@@ -975,7 +977,10 @@ Enclosures (+CAB1), devices (-M1) and machine locations (+M1) at the nodes	Gabin
 Enclosures and rooms	Gabinetes e salas
 Enclosures, devices to place and placed devices	Invólucros, dispositivos a posicionar e dispositivos posicionados
 End	Fim
+End angle	Ângulo final
 End brackets and end plates from the tech data of the terminal parts (End bracket, End plate)	Suportes finais e tampas finais a partir dos dados técnicos das peças de borne (End bracket, End plate)
+End of the arc	Fim do arco
+End point	Ponto final
 Enter a user name: other users see it on your locks.	Digite um nome de usuário: os outros usuários o veem em seus bloqueios.
 Enter coordinates	Inserir coordenadas
 Enter coordinates…	Inserir coordenadas…
@@ -1042,7 +1047,6 @@ Favorite	Favorito
 Favorites (JSON)	Favoritos (JSON)
 Field	Campo
 Field (name, description, company, creator, date, revision) or project property	Campo (name, description, company, creator, date, revision) ou propriedade de projeto
-Field cables	Cabos de campo
 Field length	Comprimento do campo
 Field of luminaires	Campo de luminárias
 Field widths and rows of meter and distribution cabinets	Colunas e fileiras dos quadros de medidores e de distribuição
@@ -1066,6 +1070,7 @@ Find and replace in the whole project	Localizar e substituir em todo o projeto
 Find results	Resultados da pesquisa
 Finds the Vault items of the project parts by item number or Part Number property and shows the changes of item ID, revision and lifecycle state for review	Localiza os itens do Vault das peças do projeto pelo número do item ou pela propriedade Part Number e mostra as alterações de ID do item, revisão e estado do ciclo de vida para revisão
 Find…	Localizar…
+Fine	Fina
 Finish a wire, polyline, polygon or wall	Concluir um fio, polilinha, polígono ou parede
 Finish or cancel the drawing, then back to selecting	Concluir ou cancelar o desenho e voltar a selecionar
 Finished changes of a project opened from the project server are saved to it by themselves; input under way is saved once it is finished. Locks are kept. Save (Ctrl+S) still saves at once.	As alterações concluídas de um projeto aberto do servidor de projetos são salvas nele automaticamente; uma entrada em andamento é salva assim que é concluída. Os bloqueios são mantidos. Salvar (Ctrl+S) continua salvando imediatamente.
@@ -1290,6 +1295,7 @@ Import favorites…	Importar favoritos…
 Import into the parts database	Importar para o banco de dados de peças
 Import library…	Importar biblioteca…
 Import macros…	Importar macros…
+Import of 3D data	Importação de dados 3D
 Import page templates…	Importar modelos de página…
 Import parts (CSV / JSON)…	Importar peças (CSV / JSON)…
 Import parts…	Importar peças…
@@ -1344,6 +1350,7 @@ Insert page	Inserir página
 Insert placeholder…	Inserir espaço reservado…
 Insert with	Inserir com
 Inserted {}	Inserido {}
+Inserts a point in the middle of the segment	Insere um ponto no meio do segmento
 Inside temperature	Temperatura interna
 Inside without cooling	Interna sem refrigeração
 Install OpenECraft {}	Instalar o OpenECraft {}
@@ -1397,6 +1404,7 @@ Keep sub-pages (3.a, 3.1) with the page before	Manter subpáginas (3.a, 3.1) com
 Keep the degree of protection	Manter o grau de proteção
 Keep the key in the credential store of the system; otherwise it lasts until the editor closes	Manter a chave no armazenamento de credenciais do sistema; caso contrário, ela vale até o editor fechar
 Keep the luminaires on the ceiling	Manter as luminárias no teto
+Keep the values	Manter os valores
 Keep this route when recalculating, as long as it is still possible	Manter esta rota ao recalcular, enquanto ainda for possível
 Keeps the page where it is: cross references and jumps from the navigators open their target in a second page	Mantém a página onde está: referências cruzadas e saltos dos navegadores abrem o destino em uma segunda página
 Kept changes	Alterações guardadas
@@ -1662,6 +1670,8 @@ Name the inspector in the report data first.	Indique primeiro o inspetor nos dad
 Name, parameters, formulas and page conditions of the project as a template	Nome, parâmetros, fórmulas e condições de página do projeto como modelo
 Name; Data Type; Logical Address; Comment – for PLC programming tools	Nome; tipo de dados; endereço lógico; comentário – para ferramentas de programação de CLP
 Named copy of this form, for report blocks	Cópia nomeada deste formulário, para blocos de relatório
+Names: letter (identifying letters), n (counter), page, column and row (where the device is placed), joined with &; pad_digits(page, 2) writes page 9 as 09. Without n, a second device in the same place gets .2.	Nomes: letter (letras de identificação), n (contador), page, column e row (onde o dispositivo é colocado), unidos com &; pad_digits(page, 2) escreve a página 9 como 09. Sem n, um segundo dispositivo no mesmo lugar recebe .2.
+Names: letter (identifying letters), n (counter), page, column and row (where the main function stands), joined with &	Nomes: letter (letras de identificação), n (contador), page, column e row (onde está a função principal), unidos com &
 Navigators	Navegadores
 Neutral exchange file…	Arquivo de intercâmbio neutro…
 New	Novo
@@ -1807,6 +1817,7 @@ None – editing a page or the project data locks it.	Nenhum – editar uma pág
 None: it stays dark	Nenhuma: permanece apagada
 None: no daylight comes into the room	Nenhuma: nenhuma luz do dia entra na sala
 None: the room is calculated empty	Nenhuma: a sala é calculada vazia
+Normal	Normal
 Not a page template file: {}	Não é um arquivo de modelos de página: {}
 Not a point: type x y, @dx dy, @length<angle or !x y	Não é um ponto: digite x y, @dx dy, @comprimento<ângulo ou !x y
 Not a symbol library: {}	Não é uma biblioteca de símbolos: {}
@@ -1876,6 +1887,7 @@ Only messages of the current page	Somente mensagens da página atual
 Only on pages of these types (none ticked: on all)	Somente em páginas destes tipos (nenhum marcado: em todas)
 Only parts whose function template provides the device's main function	Apenas peças cujo modelo de função oferece a função principal do dispositivo
 Only rows that pass all filters are shown	Apenas as linhas que passam por todos os filtros são exibidas
+Only the largest body	Somente o maior corpo
 Only when filled	Somente se preenchido
 Only while the messages are of an earlier state and the project as it is now is analysed	Somente enquanto as mensagens forem de um estado anterior e o projeto como está agora estiver analisado
 Open a specific project	Abrir um projeto específico
@@ -2109,7 +2121,6 @@ Placed: not connected to the mains, so not into the schematic	Colocado: não lig
 Placeholders	Espaços reservados
 Placeholders are filled, e.g. a link with {project} and {page}	Os marcadores são preenchidos, p. ex. um link com {project} e {page}
 Placeholders like {MOTOR} in tags, texts and function texts are filled in when inserting.	Espaços reservados como {MOTOR} em identificadores, textos e textos de função são preenchidos ao inserir.
-Placeholders: {letter} identifying letter, {n} counter, {page} page, {column} / {row} where the main function stands	Espaços reservados: {letter} letra de identificação, {n} contador, {page} página, {column} / {row} onde está a função principal
 Placeholders: {n} counter (counted per value of the rest), {page}, {column}, {row}, {potential}, {kind}, {color}, {cross_section}. Without {n}, connections with the same text share the number.	Espaços reservados: {n} contador (contado por valor do restante), {page}, {column}, {row}, {potential}, {kind}, {color}, {cross_section}. Sem {n}, conexões com o mesmo texto compartilham o número.
 Placeholders: {ref}, {page}, {column}, {device}, {device.short}, {pin}, {label}	Espaços reservados: {ref}, {page}, {column}, {device}, {device.short}, {pin}, {label}
 Placement schemes	Esquemas de posicionamento
@@ -2135,6 +2146,8 @@ Plugin commands	Comandos de plug-in
 Plugin panes	Painéis de plug-in
 Plugins add commands, checks, reports and exports. External plugins are loaded from the folders in the environment variable {} (one subfolder with a plugin.json per plugin).	Os plug-ins adicionam comandos, verificações, relatórios e exportações. Plug-ins externos são carregados das pastas da variável de ambiente {} (uma subpasta com um plugin.json por plug-in).
 Plus and minus leads from the modules to the inverter	Cabos positivo e negativo dos módulos ao inversor
+Point	Ponto
+Point {}	Ponto {}
 Points	Pontos
 Points of the centre line	Pontos da linha central
 Polygon	Polígono
@@ -2323,6 +2336,7 @@ Remove {} old marks	Remover {} marcas antigas
 Removes the definitions no page or device uses	Remove as definições que nenhuma página ou dispositivo usa
 Removes the mounting plane with everything mounted on it	Remove o plano de montagem com tudo o que está montado nele
 Removes the option; its content stays in the project	Remove a opção; seu conteúdo permanece no projeto
+Removes the point	Remove o ponto
 Rename	Renomear
 Rename device	Renomear dispositivo
 Rename devices	Renomear dispositivos
@@ -2524,6 +2538,8 @@ Saving the project access…	Salvando o acesso ao projeto…
 Saving the properties of {}…	Salvando as propriedades de {}…
 Saving to the project server…	Salvando no servidor de projetos…
 Scale 1 :	Escala 1 :
+Scale and round to 0.1 mm	Escalar e arredondar para 0,1 mm
+Scale to keep the printed height	Escalar para manter a altura impressa
 Schematic crosshair	Mira do esquema elétrico
 Scheme	Esquema
 Scheme name	Nome do esquema
@@ -2555,6 +2571,7 @@ Section, exploded view and dimensions below belong to view 1.	Corte, vista explo
 Sector	Setor
 See-through PV modules	Módulos FV transparentes
 Seen on the mating faces; the colours are those of the wires and cable cores at the pins.	Vista das faces de acoplamento; as cores são as dos fios e condutores de cabo nos pinos.
+Segment table	Tabela de segmentos
 Segment {}	Segmento {}
 Segment {} shares its id with another segment and cannot be changed here	O segmento {} tem o mesmo ID de outro segmento e não pode ser alterado aqui
 Segments	Trechos
@@ -2758,9 +2775,12 @@ Standoff height	Altura do espaçador
 Star a command in Plugin commands to pin it here	Marque um comando com a estrela em Comandos de plug-in para fixá-lo aqui
 Star: the first point refers to all, the others to it	Estrela: o primeiro ponto refere-se a todos, os outros a ele
 Start again when the page structure changes	Recomeçar quando a estrutura da página mudar
+Start angle	Ângulo inicial
 Start at	Começar em
 Start byte	Byte inicial
 Start of a move: Keep connections the other way round	Início de um movimento: Manter conexões ao contrário
+Start of the arc	Início do arco
+Start point	Ponto inicial
 Starts the simulation of the project at rest, again ends it; while it runs the pages cannot be edited	Inicia a simulação do projeto em repouso; acionado de novo, encerra-a; enquanto ela está em andamento, as páginas não podem ser editadas
 Station	Estação
 Stations and racks	Estações e racks
@@ -3137,6 +3157,7 @@ This page contains schematic content which is not evaluated on non-schematic pag
 This page in the simulated state (SVG)	Esta página no estado simulado (SVG)
 This project folder looks like a copy of {}. Give it a new project ID?	Esta pasta de projeto parece uma cópia de {}. Dar a ela um novo ID de projeto?
 This project is subproject {} of {} (taken out {}). Save it and insert it into the main project when the work is done.	Este projeto é o subprojeto {} de {} (retirado {}). Salve-o e insira-o no projeto principal quando o trabalho estiver concluído.
+This project was made before text sizes were heights of the capitals (ISO 3098): its texts now print about 11 % larger. What becomes of its text sizes?	Este projeto foi criado antes de os tamanhos dos textos serem alturas das maiúsculas (ISO 3098): os seus textos agora são impressos cerca de 11 % maiores. O que acontece com os seus tamanhos de texto?
 This value is no longer followed	Este valor não é mais acompanhado
 This value is set by hand	Este valor está definido manualmente
 This window shows panes of several projects: drop the project onto the main window or onto the window of a project	Esta janela mostra painéis de vários projetos: solte o projeto na janela principal ou na janela de um projeto
@@ -3385,7 +3406,9 @@ Writes the program into the project; a running simulation starts at rest with it
 Writes the saved workspaces to a file for another computer	Grava os espaços de trabalho salvos em um arquivo para outro computador
 Writing the cache of the project folder	Gravando o cache da pasta do projeto
 Writing…	Escrevendo…
+X axis	Eixo X
 X {}  Y {} mm · {}	X {}  Y {} mm · {}
+Y axis	Eixo Y
 YYYY-MM-DD	AAAA-MM-DD
 Year	Ano
 Year of weather of {} read	Ano de clima de {} lido
@@ -3397,6 +3420,7 @@ Your unsaved changes of it are taken back	Suas alterações não salvas nele sã
 Your version of {}	Sua versão de {}
 Your version taken over: {}. Save to store it on the project server.	Sua versão adotada: {}. Salve para armazená-la no servidor de projetos.
 Your versions of changes that were replaced by the version on the project server. They stay here until you discard them.	Suas versões de alterações que foram substituídas pela versão do servidor de projetos. Ficam aqui até você descartá-las.
+Z axis	Eixo Z
 Zoom	Zoom
 Zoom in in the 3D view (held)	Aproximar a vista 3D (manter pressionado)
 Zoom out in the 3D view (held)	Afastar a vista 3D (manter pressionado)
@@ -3480,6 +3504,7 @@ not translated into {}	não traduzido para {}
 only here: taking over removes it	somente aqui: aplicar o remove
 only there: taking over adds it	somente lá: aplicar o adiciona
 own class	classe própria
+pad_digits(page, 2) writes page 9 as 09, pad(n, 3) the counter with three digits.	pad_digits(page, 2) escreve a página 9 como 09, pad(n, 3) o contador com três dígitos.
 part number	número da peça
 part {} not found	peça {} não encontrada
 per designation (&EFS/1 and &EMA/1)	por designação (&EFS/1 e &EMA/1)

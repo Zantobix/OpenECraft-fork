@@ -1,7 +1,9 @@
 # English<TAB>Türkçe – texts shown by several areas (texts without a line are shown in English). Sorted by the English text: cargo run -p openecraft-i18n --example tidy
 (all)	(tümü)
 (no entries)	(girdi yok)
+(no part)	(parça yok)
 (no structure)	(yapı yok)
+(none)	(yok)
 (optional)	(isteğe bağlı)
 --json needs a JSON object	--json bir JSON nesnesi gerektirir
 3D	3D
@@ -81,6 +83,7 @@ Catalog	Katalog
 Catalog id	Katalog kimliği
 Category	Kategori
 Category; \" / \" separates its levels, e.g. Motors / Star-delta	Kategori; \" / \" düzeylerini ayırır, ör. Motorlar / Yıldız-üçgen
+Centimetre	Santimetre
 Centre	Merkez
 Centre point	Merkez
 Centred	Ortalanmış
@@ -241,6 +244,7 @@ Face	Yüzey
 Failed	Başarısız
 Fastening	Sabitleme
 Favorites	Sık kullanılanlar
+Field cables	Saha kabloları
 Field wiring	Saha kablolaması
 File	Dosya
 Files	Dosyalar
@@ -303,6 +307,7 @@ Illuminance of the walls	Duvarların aydınlık şiddeti
 Image	Görüntü
 Import	İçe aktar
 Imports a PLC hardware configuration from AutomationML (e.g. exported from TIA Portal): stations, modules, addresses, subnets, port connections and tag comments	AutomationML'den (ör. TIA Portal'dan dışa aktarılmış) bir PLC donanım yapılandırmasını içe aktarır: istasyonlar, modüller, adresler, alt ağlar, port bağlantıları ve değişken açıklamaları
+Inch	İnç
 Incomplete	Eksik
 Input	Giriş
 Insert after this page (default: at the end)	Bu sayfadan sonra ekle (varsayılan: sona)
@@ -403,6 +408,8 @@ Measured at the origin	Besleme noktasında ölçüldü
 Median {} %	Medyan {} %
 Medium	Ortam
 Metal carriers meeting at a node are connected	Bir düğümde birleşen metal taşıyıcılar birbirine bağlıdır
+Metre	Metre
+Millimetre	Milimetre
 Minimum digits of the counter (leading zeros)	Sayacın en az basamak sayısı (baştaki sıfırlar)
 Missing parameter: {}	Eksik parametre: {}
 Missing value for --{}	--{} için değer eksik
@@ -424,11 +431,9 @@ NC contact	NK kontak
 NO contact	NA kontak
 Name	Ad
 Name (default: the name of the file)	Ad (varsayılan: dosyanın adı)
-Name of the block	Bloğun adı
 Name of the copy	Kopyanın adı
 Name of the plot, e.g. the cadastral parcel	Arsanın adı, ör. kadastro parseli
 Name of the point, e.g. a survey point	Noktanın adı, ör. bir ölçüm noktası
-Name of the scheme	Düzenin adı
 Name of the template	Şablonun adı
 Net	Ağ
 Never	Hiçbir zaman
@@ -856,7 +861,6 @@ The reference drawing {} has no linked file	{} referans çiziminin ilişkilendir
 The reference point of the plot has no latitude and longitude: the sun cannot be placed	Arsanın referans noktasının enlemi ve boylamı yok: güneş konumlandırılamaz
 The required values are not reached	Gerekli değerlere ulaşılmadı
 The required values are reached	Gerekli değerlere ulaşıldı
-The scheme names columns the report does not have: {}	Düzen, raporda olmayan sütunları adlandırıyor: {}
 The scheme needs a name	Şema için bir ad gerekli
 The sign-in was cancelled	Oturum açma iptal edildi
 The template has no parameter {}	Şablonda {} parametresi yok
@@ -900,7 +904,6 @@ Unknown option {}	Bilinmeyen seçenek {}
 Unknown parameter: {}	Bilinmeyen parametre: {}
 Unknown part: {}	Bilinmeyen parça: {}
 Unknown property: {}	Bilinmeyen özellik: {}
-Unknown report scheme: {}	Bilinmeyen rapor düzeni: {}
 Unknown report step: {}	Bilinmeyen rapor adımı: {}
 Unknown report: {}	Bilinmeyen rapor: {}
 Unknown scheme: {}	Bilinmeyen şema: {}
@@ -909,6 +912,7 @@ Unknown segment: {}	Bilinmeyen segment: {}
 Unknown setting: {}	Bilinmeyen ayar: {}
 Unknown symbol {}	Bilinmeyen sembol {}
 Unknown symbol: {}	Bilinmeyen sembol: {}
+Unknown view: {}	Bilinmeyen görünüm: {}
 Update	Güncelle
 Uploading {}…	{} karşıya yükleniyor…
 Use	Kullanım

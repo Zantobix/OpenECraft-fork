@@ -1,7 +1,9 @@
 # English<TAB>日本語 – texts shown by several areas (texts without a line are shown in English). Sorted by the English text: cargo run -p openecraft-i18n --example tidy
 (all)	(すべて)
 (no entries)	(エントリなし)
+(no part)	(部品なし)
 (no structure)	(構造なし)
+(none)	(なし)
 (optional)	(省略可能)
 --json needs a JSON object	--json には JSON オブジェクトが必要です
 3D	3D
@@ -79,6 +81,7 @@ Catalog	カタログ
 Catalog id	カタログ ID
 Category	カテゴリ
 Category; \" / \" separates its levels, e.g. Motors / Star-delta	カテゴリ。\" / \" でレベルを区切ります。例: モーター / スターデルタ
+Centimetre	センチメートル
 Centre	中央
 Centre point	中心
 Centred	中央
@@ -236,6 +239,7 @@ Face	面
 Failed	失敗
 Fastening	固定方法
 Favorites	お気に入り
+Field cables	フィールドケーブル
 Field wiring	フィールド配線
 File	ファイル
 Files	ファイル
@@ -298,6 +302,7 @@ Illuminance of the walls	壁の照度
 Image	画像
 Import	インポート
 Imports a PLC hardware configuration from AutomationML (e.g. exported from TIA Portal): stations, modules, addresses, subnets, port connections and tag comments	AutomationML (例: TIA Portal からエクスポートしたもの) から PLC ハードウェア構成をインポートします: ステーション、モジュール、アドレス、サブネット、ポート接続、タグコメント
+Inch	インチ
 Incomplete	未完了
 Input	入力
 Insert after this page (default: at the end)	このページの後に挿入 (既定: 末尾)
@@ -397,6 +402,8 @@ Measured at the origin	引込口で測定
 Median {} %	中央値 {} %
 Medium	媒体
 Metal carriers meeting at a node are connected	ノードで接する金属製支持材は接続されているとみなす
+Metre	メートル
+Millimetre	ミリメートル
 Minimum digits of the counter (leading zeros)	カウンターの最小桁数 (先頭のゼロ)
 Missing parameter: {}	パラメーターがありません: {}
 Missing value for --{}	--{} の値がありません
@@ -418,11 +425,9 @@ NC contact	b接点
 NO contact	a接点
 Name	名前
 Name (default: the name of the file)	名前（既定：ファイル名）
-Name of the block	ブロックの名前
 Name of the copy	コピーの名前
 Name of the plot, e.g. the cadastral parcel	敷地の名前（例：地番）
 Name of the point, e.g. a survey point	点の名前（例：測量点）
-Name of the scheme	スキームの名前
 Name of the template	テンプレートの名前
 Net	ネット
 Never	表示しない
@@ -849,7 +854,6 @@ The reference drawing {} has no linked file	参照図面 {} にリンクされ�
 The reference point of the plot has no latitude and longitude: the sun cannot be placed	敷地の基準点に緯度と経度がありません: 太陽の位置を決められません
 The required values are not reached	求められた値に達していません
 The required values are reached	求められた値に達しています
-The scheme names columns the report does not have: {}	スキームにレポートにない列が指定されています: {}
 The scheme needs a name	スキームには名前が必要です
 The sign-in was cancelled	サインインはキャンセルされました
 The template has no parameter {}	テンプレートにパラメーター {} はありません
@@ -893,7 +897,6 @@ Unknown option {}	不明なオプション {}
 Unknown parameter: {}	不明なパラメーター: {}
 Unknown part: {}	不明な部品: {}
 Unknown property: {}	不明なプロパティ: {}
-Unknown report scheme: {}	不明なレポートスキーム: {}
 Unknown report step: {}	不明なレポートステップ: {}
 Unknown report: {}	不明なレポート: {}
 Unknown scheme: {}	不明なスキーム: {}
@@ -902,6 +905,7 @@ Unknown segment: {}	不明な区間: {}
 Unknown setting: {}	不明な設定: {}
 Unknown symbol {}	不明なシンボル {}
 Unknown symbol: {}	不明なシンボル: {}
+Unknown view: {}	不明なビュー: {}
 Update	更新
 Uploading {}…	{} をアップロードしています…
 Use	用途

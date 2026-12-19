@@ -24,7 +24,7 @@ use egui::{Key, RichText};
 use openecraft_api::params::{text, Args};
 use openecraft_client::PortalKind;
 use serde_json::Map;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use crate::dock::{LeftTab, Pane, ToolPane};
 pub(crate) use openecraft_panes::app::*;
 mod arrange_ui;
@@ -67,6 +67,7 @@ mod wires_ui;
 mod compare_ui;
 mod import_preview_ui;
 mod library_items_ui;
+mod library_sync_ui;
 mod engineering;
 mod field_ui;
 mod forms_ui;
@@ -352,6 +353,7 @@ pub struct App {
     compare_ui: compare_ui::CompareUi,
     import_preview: import_preview_ui::ImportPreviewUi,
     library_items: library_items_ui::LibraryItemsUi,
+    library_sync: library_sync_ui::LibrarySyncUi,
     requests_ui: requests_ui::RequestsUi,
     /// Built-in and external plugins (`openecraft_api`).
     plugins: openecraft_api::Plugins,
@@ -363,6 +365,9 @@ pub struct App {
     browser: Option<crate::browser_projects::BrowserProjects>,
     /// The project is a folder of the browser's file system another tab edits: shown, not saved.
     browser_read_only: bool,
+    /// The projects (their numbers) to ask what becomes of their text sizes: made before they
+    /// were heights of the capitals (ISO 3098, `text_heights_window`).
+    text_heights: BTreeSet<u32>,
     /// The project kept in the browser the user is asked about before it is removed.
     browser_remove: Option<crate::browser_projects::Kept>,
     /// The timer of the automatic save to the project server.
@@ -763,6 +768,7 @@ impl App {
             compare_ui: Default::default(),
             import_preview: Default::default(),
             library_items: Default::default(),
+            library_sync: Default::default(),
             requests_ui: Default::default(),
             plugins,
             assistant: crate::assistant::Assistant::new(assistant),
@@ -770,6 +776,7 @@ impl App {
             autosave,
             browser,
             browser_read_only: false,
+            text_heights: BTreeSet::new(),
             browser_remove: None,
             server_auto: crate::server_save::Auto::default(),
             ribbon,
@@ -1486,6 +1493,12 @@ impl App {
                 parts::link_unassigned_plc_parts(prj, parts_db, None);
                 Ok(())
             });
+        }
+        // Asked once, by whoever may edit it (a shared project too: the answer is an edit).
+        if !read_only && !openecraft_core::text_sizes::is_iso(&self.session.prj) {
+            self.text_heights.insert(self.current);
+        } else {
+            self.text_heights.remove(&self.current);
         }
         self.editor.selection.clear();
         self.editor.cancel();

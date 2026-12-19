@@ -1,7 +1,9 @@
 # English<TAB>Português – texts shown by several areas (texts without a line are shown in English). Sorted by the English text: cargo run -p openecraft-i18n --example tidy
 (all)	(todos)
 (no entries)	(sem entradas)
+(no part)	(sem peça)
 (no structure)	(sem estrutura)
+(none)	(nenhum)
 (optional)	(opcional)
 --json needs a JSON object	--json requer um objeto JSON
 3D	3D
@@ -81,6 +83,7 @@ Catalog	Catálogo
 Catalog id	ID do catálogo
 Category	Categoria
 Category; \" / \" separates its levels, e.g. Motors / Star-delta	Categoria; \" / \" separa seus níveis, ex.: Motores / Estrela-triângulo
+Centimetre	Centímetro
 Centre	Centro
 Centre point	Centro
 Centred	Centralizado
@@ -241,6 +244,7 @@ Face	Face
 Failed	Falhou
 Fastening	Fixação
 Favorites	Favoritos
+Field cables	Cabos de campo
 Field wiring	Fiação de campo
 File	Arquivo
 Files	Arquivos
@@ -303,6 +307,7 @@ Illuminance of the walls	Iluminância das paredes
 Image	Imagem
 Import	Importação
 Imports a PLC hardware configuration from AutomationML (e.g. exported from TIA Portal): stations, modules, addresses, subnets, port connections and tag comments	Importa uma configuração de hardware de CLP do AutomationML (por exemplo, exportada do TIA Portal): estações, módulos, endereços, sub-redes, conexões de portas e comentários de variáveis
+Inch	Polegada
 Incomplete	Incompleto
 Input	Entrada
 Insert after this page (default: at the end)	Inserir após esta página (padrão: no final)
@@ -403,6 +408,8 @@ Measured at the origin	Medido na origem
 Median {} %	Mediana {} %
 Medium	Meio
 Metal carriers meeting at a node are connected	Os suportes metálicos que se encontram em um nó estão conectados
+Metre	Metro
+Millimetre	Milímetro
 Minimum digits of the counter (leading zeros)	Mínimo de dígitos do contador (zeros à esquerda)
 Missing parameter: {}	Parâmetro ausente: {}
 Missing value for --{}	Valor ausente para --{}
@@ -424,11 +431,9 @@ NC contact	Contato NF
 NO contact	Contato NA
 Name	Nome
 Name (default: the name of the file)	Nome (padrão: o nome do arquivo)
-Name of the block	Nome do bloco
 Name of the copy	Nome da cópia
 Name of the plot, e.g. the cadastral parcel	Nome do terreno, p. ex. o lote cadastral
 Name of the point, e.g. a survey point	Nome do ponto, p. ex. um marco topográfico
-Name of the scheme	Nome do esquema
 Name of the template	Nome do modelo
 Net	Rede
 Never	Nunca
@@ -856,7 +861,6 @@ The reference drawing {} has no linked file	O desenho de referência {} não tem
 The reference point of the plot has no latitude and longitude: the sun cannot be placed	O ponto de referência do terreno não tem latitude nem longitude: o sol não pode ser posicionado
 The required values are not reached	Os valores exigidos não são atingidos
 The required values are reached	Os valores exigidos são atingidos
-The scheme names columns the report does not have: {}	O esquema cita colunas que o relatório não tem: {}
 The scheme needs a name	O esquema precisa de um nome
 The sign-in was cancelled	O login foi cancelado
 The template has no parameter {}	O modelo não tem o parâmetro {}
@@ -900,7 +904,6 @@ Unknown option {}	Opção desconhecida {}
 Unknown parameter: {}	Parâmetro desconhecido: {}
 Unknown part: {}	Peça desconhecida: {}
 Unknown property: {}	Propriedade desconhecida: {}
-Unknown report scheme: {}	Esquema de relatório desconhecido: {}
 Unknown report step: {}	Etapa de relatório desconhecida: {}
 Unknown report: {}	Relatório desconhecido: {}
 Unknown scheme: {}	Esquema desconhecido: {}
@@ -909,6 +912,7 @@ Unknown segment: {}	Trecho desconhecido: {}
 Unknown setting: {}	Configuração desconhecida: {}
 Unknown symbol {}	Símbolo desconhecido {}
 Unknown symbol: {}	Símbolo desconhecido: {}
+Unknown view: {}	Vista desconhecida: {}
 Update	Atualizar
 Uploading {}…	Enviando {}…
 Use	Uso

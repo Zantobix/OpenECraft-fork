@@ -1,7 +1,9 @@
 # English<TAB>Русский – texts shown by several areas (texts without a line are shown in English). Sorted by the English text: cargo run -p openecraft-i18n --example tidy
 (all)	(все)
 (no entries)	(нет записей)
+(no part)	(без изделия)
 (no structure)	(без структуры)
+(none)	(нет)
 (optional)	(необязательно)
 --json needs a JSON object	--json требует объект JSON
 3D	3D
@@ -81,6 +83,7 @@ Catalog	Каталог
 Catalog id	ID каталога
 Category	Категория
 Category; \" / \" separates its levels, e.g. Motors / Star-delta	Категория; \" / \" разделяет её уровни, например, Двигатели / Звезда-треугольник
+Centimetre	Сантиметр
 Centre	По центру
 Centre point	Центр
 Centred	По центру
@@ -241,6 +244,7 @@ Face	Поверхность
 Failed	Сбой
 Fastening	Крепление
 Favorites	Избранное
+Field cables	Полевые кабели
 Field wiring	Полевой монтаж
 File	Файл
 Files	Файлы
@@ -303,6 +307,7 @@ Illuminance of the walls	Освещённость стен
 Image	Изображение
 Import	Импорт
 Imports a PLC hardware configuration from AutomationML (e.g. exported from TIA Portal): stations, modules, addresses, subnets, port connections and tag comments	Импортирует аппаратную конфигурацию ПЛК из AutomationML (например, экспортированную из TIA Portal): станции, модули, адреса, подсети, соединения портов и комментарии тегов
+Inch	Дюйм
 Incomplete	Не завершено
 Input	Вход
 Insert after this page (default: at the end)	Вставить после этого листа (по умолчанию: в конец)
@@ -403,6 +408,8 @@ Measured at the origin	Измерено на вводе
 Median {} %	Медиана {} %
 Medium	Среда
 Metal carriers meeting at a node are connected	Металлические кабельные конструкции, сходящиеся в узле, соединены
+Metre	Метр
+Millimetre	Миллиметр
 Minimum digits of the counter (leading zeros)	Минимальное число разрядов счётчика (ведущие нули)
 Missing parameter: {}	Отсутствует параметр: {}
 Missing value for --{}	Отсутствует значение для --{}
@@ -424,11 +431,9 @@ NC contact	Размыкающий контакт
 NO contact	Замыкающий контакт
 Name	Имя
 Name (default: the name of the file)	Имя (по умолчанию: имя файла)
-Name of the block	Имя блока
 Name of the copy	Имя копии
 Name of the plot, e.g. the cadastral parcel	Название участка, напр. кадастровый участок
 Name of the point, e.g. a survey point	Название точки, напр. геодезический пункт
-Name of the scheme	Имя схемы
 Name of the template	Имя шаблона
 Net	Цепь
 Never	Никогда
@@ -856,7 +861,6 @@ The reference drawing {} has no linked file	У опорного чертежа {
 The reference point of the plot has no latitude and longitude: the sun cannot be placed	У опорной точки участка нет широты и долготы: солнце нельзя разместить
 The required values are not reached	Требуемые значения не достигнуты
 The required values are reached	Требуемые значения достигнуты
-The scheme names columns the report does not have: {}	Схема называет столбцы, которых нет в отчёте: {}
 The scheme needs a name	Для схемы требуется имя
 The sign-in was cancelled	Вход отменён
 The template has no parameter {}	У шаблона нет параметра {}
@@ -900,7 +904,6 @@ Unknown option {}	Неизвестный параметр {}
 Unknown parameter: {}	Неизвестный параметр: {}
 Unknown part: {}	Неизвестное изделие: {}
 Unknown property: {}	Неизвестное свойство: {}
-Unknown report scheme: {}	Неизвестная схема отчёта: {}
 Unknown report step: {}	Неизвестный шаг отчёта: {}
 Unknown report: {}	Неизвестный отчёт: {}
 Unknown scheme: {}	Неизвестная схема: {}
@@ -909,6 +912,7 @@ Unknown segment: {}	Неизвестный участок: {}
 Unknown setting: {}	Неизвестная настройка: {}
 Unknown symbol {}	Неизвестный символ {}
 Unknown symbol: {}	Неизвестный символ: {}
+Unknown view: {}	Неизвестное представление: {}
 Update	Обновить
 Uploading {}…	Выгрузка {}…
 Use	Назначение

@@ -17,7 +17,7 @@ use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 
 /// Layers: name and AutoCAD colour index.
-const LAYERS: [(&str, u8); 7] = [
+const LAYERS: [(&str, u8); 8] = [
     ("OEC_LINES", 7),
     ("OEC_WIRES", 5),
     ("OEC_TEXT", 7),
@@ -25,12 +25,14 @@ const LAYERS: [(&str, u8); 7] = [
     ("OEC_XREF", 4),
     ("OEC_ERROR", 1),
     ("OEC_FILL", 9),
+    (HIDDEN_LAYER, 8),
 ];
 
-pub use crate::dxf_header::{header, TEXT_STYLE};
+pub use crate::dxf_header::{header, HIDDEN_LAYER, TEXT_STYLE};
 use crate::dxf_header::header_with;
 
-/// Invisible attributes of every symbol block: the full device tag and the symbol.
+/// Invisible attributes of every symbol block, on [`HIDDEN_LAYER`]: the full device tag and
+/// the symbol.
 pub const TAG_ATTRIBUTE: &str = "OEC_TAG";
 pub const SYMBOL_ATTRIBUTE: &str = "OEC_SYMBOL";
 
@@ -118,6 +120,10 @@ pub struct DxfDraw {
     /// DXF layers with a dashing line type: the lines drawn solid on them are written
     /// CONTINUOUS, since the page draws its dashes itself.
     dashed_layers: HashSet<String>,
+    /// Elements drawn in a colour of their own carry it; otherwise they take the colour of
+    /// their layer. Only with a revision style that colours, so that the files of other
+    /// projects stay as they were.
+    own_colors: bool,
     /// Placed symbols as block references; otherwise exploded.
     blocks: bool,
     /// Block definitions in the order of their first use: name and entities.
@@ -222,9 +228,25 @@ pub fn exported_layers(prj: &Project) -> HashMap<String, String> {
     out
 }
 
+/// Where the baseline of a text placed at `pos` starts, for programs that do not heed its
+/// alignment: the others place it by that.
+fn text_start(pos: P, text: &str, st: &TextStyle) -> P {
+    let width = st.width * if st.font == crate::model::PropFont::Mono {
+        text.chars().count() as f32 * 0.6 * crate::text_height::em(st.size, crate::text_height::COURIER_CAP)
+    } else {
+        crate::text::drawn_width(text, st.size, false)
+    };
+    let left = width * match st.h {
+        Anchor::Left => 0.0,
+        Anchor::Center => 0.5,
+        Anchor::Right => 1.0,
+    };
+    pos + crate::text::rotate(P { x: -left, y: st.size * crate::render::baseline(st.v) }, st.angle)
+}
+
 impl DxfDraw {
     fn new(user_layers: HashMap<String, String>, h: f32, blocks: bool) -> DxfDraw {
-        DxfDraw { out: String::new(), dx: 0.0, h, user_layer: None, user_layers, dashed_layers: HashSet::new(), blocks, defs: Vec::new(), symbol: None, sink: Sink::Out, field: None, place: None }
+        DxfDraw { out: String::new(), dx: 0.0, h, user_layer: None, user_layers, dashed_layers: HashSet::new(), own_colors: false, blocks, defs: Vec::new(), symbol: None, sink: Sink::Out, field: None, place: None }
     }
 
     fn target(&mut self) -> &mut String {
@@ -266,8 +288,13 @@ impl DxfDraw {
     fn entity(&mut self, kind: &str, ink: Ink, dashed: bool) {
         let name = self.layer_name(ink);
         let solid_on_dashed = !dashed && matches!(kind, "LINE" | "POLYLINE" | "CIRCLE") && self.dashed_layers.contains(&name);
+        let own_colors = self.own_colors;
         let out = self.target();
         let _ = write!(out, "0\n{kind}\n8\n{name}\n");
+        // A colour of its own (a coloured wire, a revision mark): the nearest colour index and the true colour.
+        if let (true, Ink::Color(rgb @ [r, g, b])) = (own_colors, ink) {
+            let _ = write!(out, "62\n{}\n420\n{}\n", crate::graphics::aci_of(rgb), (r as u32) << 16 | (g as u32) << 8 | b as u32);
+        }
         if dashed {
             out.push_str("6\nDASHED\n");
         } else if solid_on_dashed {
@@ -283,15 +310,20 @@ impl DxfDraw {
             (Some(_), Sink::Def) => "ATTDEF",
             (Some(_), _) => "ATTRIB",
         };
-        self.entity(kind, ink, false);
-        self.pt(10, pos);
+        if attribute.is_some_and(|(_, flags)| flags & 1 != 0) {
+            let _ = write!(self.target(), "0\n{kind}\n8\n{HIDDEN_LAYER}\n");
+        } else {
+            self.entity(kind, ink, false);
+        }
+        // Equal symbols share a definition whatever the values of their attributes.
+        self.pt(10, text_start(pos, if kind == "ATTDEF" { "" } else { text }, st));
         // Cap height of the SVG / screen text (font size 1.25 × size); `%%u` underlines.
         let shown = if kind == "ATTDEF" { String::new() } else { format!("{}{}", if st.underline { "%%u" } else { "" }, dxf_text(text)) };
         let (k, turn) = self.placed();
         let angle = st.angle + turn;
         let out = self.target();
         let style = if st.font == crate::model::PropFont::Mono { "MONO" } else { TEXT_STYLE };
-        let _ = write!(out, "40\n{:.3}\n1\n{}\n7\n{style}\n", st.size * 0.9 * k, shown);
+        let _ = write!(out, "40\n{:.3}\n1\n{}\n7\n{style}\n", st.size * crate::render::CAP_HEIGHT * k, shown);
         if let Some((tag, flags)) = attribute {
             if kind == "ATTDEF" {
                 let _ = write!(out, "3\n{tag}\n");
@@ -486,6 +518,7 @@ pub fn pages_dxf_with(prj: &Project, an: &Analysis, pages: &[usize], blocks: boo
     let dashed = dashed_layers(prj, &user_layers);
     let mut d = DxfDraw::new(user_layers, 0.0, blocks);
     d.dashed_layers = dashed;
+    d.own_colors = crate::render::revision_marks::colours(&prj.revision_style());
     for &i in pages {
         let (w, h) = crate::frame::of_page(prj, i).size();
         d.h = h;
@@ -508,6 +541,7 @@ pub fn page_dxf_in_reference(prj: &Project, an: &Analysis, page: usize, id: u64,
     let dashed = dashed_layers(prj, &user_layers);
     let mut d = DxfDraw::new(user_layers, 0.0, blocks);
     d.dashed_layers = dashed;
+    d.own_colors = crate::render::revision_marks::colours(&prj.revision_style());
     d.place = Some(back);
     let opts = Opts { hide_frame: true, hide_ref_drawings: !with_reference, ..Default::default() };
     draw_page(&mut d, prj, &an.index, an, page, &opts);

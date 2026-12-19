@@ -699,7 +699,8 @@ pub fn text_width(text: &str, size: f32) -> f32 {
             _ => 0.62,
         })
         .sum();
-    em.max(0.6) * size * 1.08
+    // Scaled to the letter of the text heights (#813): 0.62 em was the letter before.
+    em.max(0.6) * size * 1.08 * (crate::text::LETTER / 0.62)
 }
 
 fn text_distance(pos: P, text: &str, size: f32, anchor: Anchor, q: P) -> f32 {

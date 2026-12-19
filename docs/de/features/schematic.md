@@ -483,6 +483,18 @@ Eine Form erhält einen Linientyp und ihre eigene Musterlänge in ihren Eigensch
 PDF-, SVG- und DXF- / DWG-Export gleich. Projekte ohne die Tabelle werden wie bisher
 geschrieben; ältere Versionen zeichnen eine solche Linie gestrichelt.
 
+**Segmenttabelle:** Die Eigenschaften einer Linie, Polylinie, eines Polygons, Splines,
+Rechtecks, Kreises, einer Ellipse, eines Bogens oder Kreissektors listen ihre Punkte mit
+ihren Koordinaten (vom Basispunkt der Seite, wenn einer gesetzt ist) und die geraden
+Abschnitte dazwischen mit Länge und Winkel auf, alle eingebbar: Eine eingegebene Länge oder
+ein Winkel verschiebt den Endpunkt seines Abschnitts, die Mitte verschiebt die ganze Form,
+eine Ecke eines Rechtecks behält die gegenüberliegende Ecke. Punkte von Polylinien,
+Polygonen und Splines werden in der Mitte eines Abschnitts eingefügt und dort entfernt.
+Bögen und Kreissektoren erhalten einen eingegebenen *Startwinkel* und *Endwinkel*; Winkel
+zählen gegen den Uhrzeigersinn ab 0 nach rechts. Kommandozeile / MCP:
+`get_shape_segments`, `set_shape_point`, `set_shape_segment`, `set_arc_angles`,
+`insert_shape_point` und `remove_shape_point`.
+
 Ein ausgewähltes Element zeigt **Griffe**, die beim Ziehen seine Größe oder Form ändern,
 im Raster: die Ecken und Kantenmitten von Rechtecken, Ellipsen, Strukturkästen und
 Geräteboxen, die Ecken von Bildern (das Seitenverhältnis bleibt), die Enden und Eckpunkte
@@ -560,6 +572,18 @@ die oberen Anschlusspunkte eines vierpoligen Leitungsschutzschalters dieselbe Se
 Seite dreht und spiegelt sich mit jedem platzierten Symbol; Texte oder Leitungen im Weg
 verschieben eine Bezeichnung weiterhin, und eine an einem platzierten Symbol gewählte Seite
 geht vor. Befehl: `set_pin_designation_side`.
+
+Jeder Anschlusspunkt einer platzierten Funktion hat eine feste ID, die er behält, wenn das
+Symbol durch ein anderes ersetzt wird, wenn sein Bibliothekssymbol Anschlusspunkte gewinnt
+oder verliert und wenn das Projekt gespeichert und wieder geöffnet wird (ein Bibliothekssymbol
+hält jeden Punkt am Anschluss seiner Bezeichnung); ein Punkt, den das neue Symbol nicht hat,
+entfällt, ein Ersetzen des Symbols meldet ihn, und seine ID wird nie wieder vergeben.
+Ein Punkt trägt außerdem Logikattribute: seine Bezeichnung, eine Beschreibung, seinen Typ
+(elektrisch, Fluid oder intern, aus dem Symbol), den Signal- und Potenzialtyp, die Richtung
+(in, out, both, none), die Anschlussart, wie viele Verbindungen er aufnimmt, die
+Brückenarten, die er annimmt, die Potenzialweitergabe und den Fluid-Anschlusstyp. Formate
+lesen sie als Eigenschaften von `connection_points` (zum Beispiel `id` oder `direction`).
+Befehle: `list_points`, `set_point_property`, `reset_point_property`.
 
 Automatisch platziert sitzt der Kennzeichenblock links von einem senkrechten Symbol und
 über einem waagerechten. Wo er dort in ein benachbartes Symbol laufen würde, geht er auf

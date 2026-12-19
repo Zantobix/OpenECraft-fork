@@ -539,20 +539,26 @@ fn the_two_places_of_levels_are_not_mixed() {
 fn the_strip_window_and_the_properties_set_a_level_alike() {
     // Designation 2 on level 2 by the strip: both front ends call `set_level`, which
     // keeps the level of the strip; a single terminal without levels gets one by the
-    // strip too, a designation drawn twice gets them on its symbols.
+    // strip too, one of a designation drawn twice gets it on its symbol.
     let mut prj = demo_project();
     set_designation_level(&mut prj, "-X1", "2", 2).unwrap();
     let two = terminals(&prj, "-X1").into_iter().find(|t| t.label == "2").unwrap();
     set_level(&mut prj, "-X1", &two, 3).unwrap();
     assert_eq!((prj.strips["-X1"].levels.get("2"), prj.pages[two.page].symbols[two.sym].level), (Some(&3), None));
-    // A designation drawn twice without levels (an older project) gets its level by the
-    // strip, for both symbols, as before.
+    // A designation drawn twice without levels: the level goes on that symbol alone.
     let mut prj = demo_project();
     let (page, b) = second_two(&mut prj);
     let copy = terminals(&prj, "-X1").into_iter().find(|t| (t.page, t.sym) == (page, b)).unwrap();
     set_level(&mut prj, "-X1", &copy, 2).unwrap();
-    assert_eq!((prj.pages[page].symbols[b].level, prj.strips["-X1"].levels.get("2")), (None, Some(&2)));
-    assert_eq!(terminals(&prj, "-X1").iter().filter(|t| t.label == "2").map(|t| t.level).collect::<Vec<_>>(), [2, 2]);
+    assert_eq!((prj.pages[page].symbols[b].level, has_strip_level(&prj, "-X1", "2")), (Some(2), false));
+    assert_eq!(terminals(&prj, "-X1").iter().filter(|t| t.label == "2").map(|t| t.level).collect::<Vec<_>>(), [1, 2]);
+    // Drawn twice on a level of the strip, both keep it there.
+    let mut prj = demo_project();
+    second_two(&mut prj);
+    set_designation_level(&mut prj, "-X1", "2", 2).unwrap();
+    let two = terminals(&prj, "-X1").into_iter().find(|t| t.label == "2").unwrap();
+    set_level(&mut prj, "-X1", &two, 3).unwrap();
+    assert_eq!(terminals(&prj, "-X1").iter().filter(|t| t.label == "2").map(|t| t.level).collect::<Vec<_>>(), [3, 3]);
     // With a level on one of its symbols, the next one goes on the symbol too.
     let mut prj = demo_project();
     let (page, b) = second_two(&mut prj);
@@ -561,6 +567,48 @@ fn the_strip_window_and_the_properties_set_a_level_alike() {
     let copy = terminals(&prj, "-X1").into_iter().find(|t| (t.page, t.sym) == (page, b)).unwrap();
     set_level(&mut prj, "-X1", &copy, 2).unwrap();
     assert_eq!(prj.pages[page].symbols[b].level, Some(2));
+}
+
+#[test]
+fn the_levels_of_a_block_are_set_one_by_one() {
+    // #1047: a block of three levels, every terminal placed as 1 and then given its level.
+    let mut prj = stacked();
+    let ones: Vec<u64> = terminals(&prj, "-X1").into_iter().filter(|t| t.label == "1").map(|t| t.id).collect();
+    for s in prj.pages.iter_mut().flat_map(|p| &mut p.symbols).filter(|s| ones.contains(&s.id)) {
+        s.level = None;
+    }
+    set_jumper(&mut prj, "-X1", "1", 5);
+    let set = |prj: &mut Project, id: u64, level: u8| {
+        let t = terminals(prj, "-X1").into_iter().find(|t| t.id == id).unwrap();
+        set_level(prj, "-X1", &t, level)
+    };
+    let key = |prj: &Project, id: u64| terminals(prj, "-X1").into_iter().find(|t| t.id == id).unwrap().key;
+    set(&mut prj, ones[2], 3).unwrap();
+    assert_eq!(ones.iter().map(|id| key(&prj, *id)).collect::<Vec<_>>(), ["1", "1", "1@3"]);
+    set(&mut prj, ones[1], 2).unwrap();
+    assert_eq!(ones.iter().map(|id| key(&prj, *id)).collect::<Vec<_>>(), ["1", "1@2", "1@3"]);
+    assert_eq!(blocks(&prj), [vec!["1", "1@2", "1@3"], vec!["2"], vec!["3"], vec!["PE"]]);
+    let problems = level_problems(&prj, "-X1");
+    assert!(!problems.iter().any(|p| p.contains("two terminals") || p.contains("both from")), "{problems:?}");
+    // The jumper stays with the terminal that keeps the key.
+    assert_eq!(prj.strips["-X1"].jumpers.iter().map(|(k, j)| (k.as_str(), *j)).collect::<Vec<_>>(), [("1", 5)]);
+    // A level another terminal of the block has is refused.
+    let before = prj.clone();
+    assert!(set(&mut prj, ones[0], 2).is_err());
+    assert_eq!(prj, before);
+}
+
+#[test]
+fn a_further_placement_of_a_terminal_follows_its_level() {
+    // A further placement of terminal 2 is the same terminal: its level is the strip's,
+    // as that of a terminal drawn once.
+    let mut prj = demo_project();
+    let (page, b) = second_two(&mut prj);
+    let two = terminals(&prj, "-X1").into_iter().find(|t| t.label == "2").unwrap();
+    prj.pages[page].symbols[b].function = two.id;
+    set_level(&mut prj, "-X1", &two, 2).unwrap();
+    assert_eq!(prj.strips["-X1"].levels.get("2"), Some(&2));
+    assert!(prj.pages.iter().flat_map(|p| &p.symbols).all(|s| s.level.is_none()));
 }
 
 #[test]
@@ -870,7 +918,7 @@ fn a_designation_left_behind_keeps_no_level_of_the_strip() {
 #[test]
 fn the_window_rename_leaves_what_other_symbols_keep() {
     // probe c: 3 and a copy on level 2, the order 3, 1, 2, PE. Renaming the copy to 9
-    // keeps 3 where it is in the order and puts 9 after it.
+    // keeps both where they are: the copy keeps its key.
     let mut prj = demo_project();
     let t3 = terminals(&prj, "-X1").into_iter().find(|t| t.label == "3").unwrap();
     let mut up = prj.pages[t3.page].symbols[t3.sym].clone();
@@ -879,12 +927,10 @@ fn the_window_rename_leaves_what_other_symbols_keep() {
     up.level = Some(2);
     let id = up.id;
     prj.pages[t3.page].symbols.push(up);
-    let data = prj.strips.entry("-X1".into()).or_default();
-    data.order = vec!["3".into(), "1".into(), "2".into(), "PE".into()];
-    data.jumpers.insert("3@2".into(), 6);
+    set_order(&mut prj, "-X1", &["3", "1", "2", "PE"].map(String::from));
+    prj.strips.entry("-X1".into()).or_default().jumpers.insert("3@2".into(), 6);
     let t = terminals(&prj, "-X1").into_iter().find(|t| t.id == id).unwrap();
     relabel(&mut prj, "-X1", t.page, t.sym, "9").unwrap();
-    assert_eq!(prj.strips["-X1"].order, ["3", "9", "1", "2", "PE"]);
     assert_eq!(terminals(&prj, "-X1").iter().map(|t| t.key.clone()).collect::<Vec<_>>(), ["3", "9@2", "1", "2", "PE"]);
     assert_eq!(prj.strips["-X1"].jumpers.get("9@2"), Some(&6));
 }
@@ -905,15 +951,19 @@ fn level_one_for_a_terminal_on_a_level_of_the_strip_is_the_strips() {
 }
 
 #[test]
-fn the_window_and_the_command_line_set_a_key_drawn_twice_alike() {
-    // 1 drawn twice and 1@3: level 2 for a row of 1 goes to both symbols of key 1.
+fn the_window_sets_one_symbol_of_a_key_drawn_twice() {
+    // 1 drawn twice and 1@3: level 2 for a row of 1 goes to the symbol of that row, for
+    // the key to both its symbols.
     let mut prj = stacked();
     let second = terminals(&prj, "-X1").into_iter().find(|t| t.key == "1@2").unwrap();
     prj.pages[second.page].symbols[second.sym].level = None;
     let first = terminals(&prj, "-X1").into_iter().find(|t| t.key == "1").unwrap();
-    set_level(&mut prj, "-X1", &first, 2).unwrap();
-    let keys: Vec<String> = terminals(&prj, "-X1").into_iter().filter(|t| t.label == "1").map(|t| t.key).collect();
-    assert_eq!(keys, ["1@2", "1@2", "1@3"]);
+    let keys = |prj: &Project| terminals(prj, "-X1").into_iter().filter(|t| t.label == "1").map(|t| t.key).collect::<Vec<_>>();
+    let mut window = prj.clone();
+    set_level(&mut window, "-X1", &first, 2).unwrap();
+    assert_eq!(keys(&window), ["1", "1@2", "1@3"]);
+    set_key_level(&mut prj, "-X1", "1", 2).unwrap();
+    assert_eq!(keys(&prj), ["1@2", "1@2", "1@3"]);
 }
 
 #[test]
@@ -986,17 +1036,16 @@ fn the_window_renames_a_terminal_without_a_level_as_it_always_did() {
 
 #[test]
 fn the_window_rename_leaves_the_place_of_a_designation_another_symbol_keeps() {
-    // 1 and 1@2 with the order stored: renaming the lower 1 to 77 leaves 1@2 where 1 was
-    // and gives 77 a place of its own after it, instead of sending 1@2 behind PE.
+    // 1 and 1@2 with the order stored: renaming the lower 1 to 77 leaves both where they
+    // were (each keeps its key), instead of sending 1@2 behind PE.
     let mut prj = demo_project();
     on_levels(&mut prj, "1", None, &[2]);
     let mut order: Vec<String> = terminals(&prj, "-X1").into_iter().map(|t| t.label).collect();
     order.dedup();
-    prj.strips.entry("-X1".into()).or_default().order = order;
+    set_order(&mut prj, "-X1", &order);
     let bottom = terminals(&prj, "-X1").into_iter().find(|t| t.key == "1").unwrap();
     relabel(&mut prj, "-X1", bottom.page, bottom.sym, "77").unwrap();
-    assert_eq!(prj.strips["-X1"].order, ["1", "77", "2", "3", "PE"]);
-    assert_eq!(blocks(&prj), [vec!["1@2"], vec!["77"], vec!["2"], vec!["3"], vec!["PE"]]);
+    assert_eq!(terminals(&prj, "-X1").into_iter().map(|t| t.key).collect::<Vec<_>>(), ["77", "1@2", "2", "3", "PE"]);
 }
 
 #[test]
@@ -1034,13 +1083,13 @@ fn a_terminal_moves_before_another_or_to_the_end() {
     move_before(&mut prj, "-X1", "1", None).unwrap();
     assert_eq!(labels(&prj), ["3", "2", "PE", "1"]);
     // Before itself, or already last: nothing changes.
-    let before = prj.strips["-X1"].clone();
+    let before = prj.pages.clone();
     move_before(&mut prj, "-X1", "2", Some("2")).unwrap();
     move_before(&mut prj, "-X1", "1", None).unwrap();
-    assert_eq!(prj.strips["-X1"], before);
+    assert_eq!(prj.pages, before);
     assert!(move_before(&mut prj, "-X1", "9", Some("1")).unwrap_err().contains("No terminal 9"));
     assert!(move_before(&mut prj, "-X1", "1", Some("9")).unwrap_err().contains("No terminal 9"));
-    assert_eq!(prj.strips["-X1"], before);
+    assert_eq!(prj.pages, before);
 }
 
 #[test]
@@ -1051,9 +1100,9 @@ fn a_terminal_moves_with_its_block_and_stays_before_its_own_block() {
     move_before(&mut prj, "-X1", "1@2", Some("PE")).unwrap();
     assert_eq!(keys(&prj), ["2", "3", "1", "1@2", "1@3", "PE"]);
     // Before a level of its own block: it stays.
-    let before = prj.strips["-X1"].clone();
+    let before = prj.pages.clone();
     move_before(&mut prj, "-X1", "1", Some("1@3")).unwrap();
-    assert_eq!(prj.strips["-X1"], before);
+    assert_eq!(prj.pages, before);
     // The buttons: up before the first of the block before, down before the block after next.
     let i = keys(&prj).iter().position(|k| k == "1@3").unwrap();
     assert_eq!(step(&prj, "-X1", i, true), Some(("1".into(), Some("3".into()))));
@@ -1069,6 +1118,7 @@ fn a_new_terminal_takes_its_place_by_designation() {
         let mut sym = prj.pages[t.page].symbols[t.sym].clone();
         sym.id = prj.new_id();
         sym.label = label.into();
+        sym.sort_key.clear();
         sym.pos.x += 300.0;
         prj.pages[t.page].symbols.push(sym);
     };
@@ -1078,12 +1128,12 @@ fn a_new_terminal_takes_its_place_by_designation() {
     for l in ["7", "8"] {
         place(&mut prj, l);
     }
-    prj.strips.entry("-X1".into()).or_default().order = order(&["1", "2", "3", "7", "8", "PE"]);
+    set_order(&mut prj, "-X1", &order(&["1", "2", "3", "7", "8", "PE"]));
     place(&mut prj, "5");
     assert_eq!(labels(&prj), ["1", "2", "3", "5", "7", "8", "PE"]);
     // Stored 3, 1, 2: a new 4 after 3 (the last before it by designation), a new 0 first.
     let mut prj = demo_project();
-    prj.strips.entry("-X1".into()).or_default().order = order(&["3", "1", "2", "PE"]);
+    set_order(&mut prj, "-X1", &order(&["3", "1", "2", "PE"]));
     place(&mut prj, "4");
     place(&mut prj, "0");
     assert_eq!(labels(&prj), ["0", "3", "4", "1", "2", "PE"]);
@@ -1095,7 +1145,7 @@ fn a_new_terminal_takes_its_place_by_designation() {
 #[test]
 fn a_new_terminal_of_a_kind_not_listed_goes_last() {
     let mut prj = demo_project();
-    prj.strips.entry("-X1".into()).or_default().order = vec!["3".into(), "1".into(), "2".into()];
+    set_order(&mut prj, "-X1", &["3", "1", "2"].map(String::from));
     assert_eq!(labels(&prj), ["3", "1", "2", "PE"]);
 }
 
@@ -1104,7 +1154,7 @@ fn a_new_terminal_of_a_kind_not_listed_goes_last() {
 #[test]
 fn a_new_terminal_before_all_of_its_kind_stays_with_its_kind() {
     let mut prj = demo_project();
-    prj.strips.entry("-X1".into()).or_default().order = vec!["PE".into(), "2".into(), "3".into()];
+    set_order(&mut prj, "-X1", &["PE", "2", "3"].map(String::from));
     assert_eq!(labels(&prj), ["PE", "1", "2", "3"]);
     assert_eq!(manual_rank(&["PE", "2", "3"].map(String::from), "1"), 2);
 }
@@ -1181,4 +1231,61 @@ fn terminals_on_a_page_that_is_not_analysed_leave_the_strip() {
     }
     assert!(terminals(&prj, "-X1").is_empty());
     assert_eq!(terminal_at(&prj, first.page, first.sym), Some(first), "its level can still be set");
+}
+
+/// Roadmap 2.21 PR 1: the order by designations of an older file becomes keys on the terminals and
+/// pins when it is opened, and stays so after a save and a reload.
+#[test]
+fn an_old_files_strip_and_plug_keep_their_order_after_opening_and_after_saving() {
+    let mut prj = demo_project();
+    let page = terminals(&prj, "-X1")[0].page;
+    for (i, label) in ["1", "2", "3"].into_iter().enumerate() {
+        let id = prj.new_id();
+        prj.pages[page].symbols.push(SymbolInst { id, sym: "plug_pair".into(), pos: openecraft_core::geom::p(300.0 + 40.0 * i as f32, 300.0), tag: "-X10".into(), label: label.into(), ..Default::default() });
+    }
+    prj.strips.entry("-X1".into()).or_default().order = vec!["3".into(), "1".into(), "2".into()];
+    prj.plugs.entry("-X10".into()).or_default().order = vec!["2".into(), "3".into(), "1".into()];
+    let old = prj.to_json();
+    assert!(old.contains("\"order\""));
+    let pins = |prj: &Project| openecraft_core::plugs::designations(prj, "-X10");
+    let opened = Project::from_json(&old).unwrap();
+    assert_eq!((labels(&opened), pins(&opened)), (["3", "1", "2", "PE"].map(String::from).to_vec(), ["2", "3", "1"].map(String::from).to_vec()));
+    assert!(opened.strips.values().all(|d| d.order.is_empty()) && opened.plugs.values().all(|d| d.order.is_empty()));
+    assert_eq!(opened.file_format(), NEWEST_FORMAT);
+    let saved = opened.to_json();
+    assert!(!saved.contains("\"order\"") && saved.contains("\"sort_key\""));
+    let reloaded = Project::from_json(&saved).unwrap();
+    assert_eq!((labels(&reloaded), pins(&reloaded)), (labels(&opened), pins(&opened)));
+    assert_eq!(reloaded.pages, opened.pages);
+}
+
+/// Roadmap 2.21 PR 1: a move changes the key of the moved terminal alone.
+#[test]
+fn a_move_changes_one_key() {
+    let mut prj = demo_project();
+    set_order(&mut prj, "-X1", &["1", "2", "3", "PE"].map(String::from));
+    let keys = |prj: &Project| terminals(prj, "-X1").into_iter().map(|t| (t.id, prj.pages[t.page].symbols[t.sym].sort_key.clone())).collect::<std::collections::BTreeMap<_, _>>();
+    let before = keys(&prj);
+    move_before(&mut prj, "-X1", "PE", Some("2")).unwrap();
+    assert_eq!(labels(&prj), ["1", "PE", "2", "3"]);
+    let after = keys(&prj);
+    assert_eq!(before.iter().filter(|(id, k)| after[*id] != **k).count(), 1);
+}
+
+/// Roadmap 2.21 PR 1: renumbering writes designations only; the order stays.
+#[test]
+fn renumbering_keeps_the_order() {
+    let mut prj = demo_project();
+    set_order(&mut prj, "-X1", &["3", "1", "2", "PE"].map(String::from));
+    let ids = |prj: &Project| terminals(prj, "-X1").into_iter().map(|t| t.id).collect::<Vec<_>>();
+    let order = ids(&prj);
+    assert_eq!(renumber(&mut prj, "-X1"), 3);
+    assert_eq!(labels(&prj), ["1", "2", "3", "PE"]);
+    assert_eq!(ids(&prj), order);
+    // A terminal without a key in a keyed strip is keyed where it stands, so it does not move.
+    let t = terminals(&prj, "-X1")[1].clone();
+    prj.pages[t.page].symbols[t.sym].sort_key.clear();
+    let order = ids(&prj);
+    renumber(&mut prj, "-X1");
+    assert_eq!(ids(&prj), order);
 }
