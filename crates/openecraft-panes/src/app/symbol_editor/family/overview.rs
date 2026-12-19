@@ -1,0 +1,635 @@
+//! The overview of a family (building block B22): the page beside 2D and 3D with what holds
+//! for the whole family – name, base family, constants, what it does differently from its
+//! base, the conditions of its elements, its presets and products.
+
+use super::*;
+
+pub fn constants_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFamily) {
+    section(ui);
+    ui.label(RichText::new(tr("Constants")).strong()).on_hover_text(tr("Values the conditions and numbers of the bodies see beside the parameters, one per line: name = number"));
+    let f = families::params::own_mut(f);
+    let own = f.constants();
+    let mut taken: Vec<(String, f32, String)> = Vec::new();
+    for b in families::lineage(prj, k).into_iter().skip(1) {
+        for (name, v) in &families::params::own(b).constants() {
+            if !own.contains_key(name) && !taken.iter().any(|(n, _, _)| n == name) {
+                taken.push((name.clone(), *v, families::translated(&b.name)));
+            }
+        }
+    }
+    let mut gone = None;
+    let mut renamed = None;
+    let id = ui.make_persistent_id(("symed_constant_new", k));
+    egui::Grid::new("symed_constants_table").striped(true).spacing([10.0, 3.0]).show(ui, |ui| {
+        ui.strong(tr("Name"));
+        ui.strong(tr("Value"));
+        ui.strong(tr("Used in"));
+        ui.end_row();
+        let used = |ui: &mut egui::Ui, name: &str| {
+            let list = used_in(&bodies::layered(prj, k), name);
+            let r = if list.is_empty() { ui.weak("–") } else { ui.label(list.len().to_string()) };
+            r.on_hover_text(if list.is_empty() { tr("No body uses it yet").to_string() } else { list.join(", ") });
+        };
+        for (name, v) in &own {
+            let mut n = name.clone();
+            let r = ui.add(egui::TextEdit::singleline(&mut n).desired_width(120.0));
+            if r.lost_focus() && n.trim() != name && !n.trim().is_empty() {
+                renamed = Some((name.clone(), n.trim().to_string()));
+            }
+            let mut x = f64::from(*v);
+            if openecraft_ui::fields::number(ui, &mut x, &openecraft_ui::fields::Number { decimals: 3, step: 0.1, ..Default::default() }) {
+                f.set_constant(name, x as f32);
+            }
+            used(ui, name);
+            if icons::button(ui, Icon::Close, tr("Remove the constant")).clicked() {
+                gone = Some(name.clone());
+            }
+            ui.end_row();
+        }
+        for (name, v, from) in &taken {
+            ui.horizontal(|ui| {
+                chain_mark(ui, from);
+                ui.label(name);
+            });
+            let mut x = f64::from(*v);
+            if openecraft_ui::fields::number(ui, &mut x, &openecraft_ui::fields::Number { decimals: 3, step: 0.1, ..Default::default() }) {
+                f.set_constant(name, x as f32);
+            }
+            used(ui, name);
+            ui.end_row();
+        }
+    });
+    if let Some(name) = gone {
+        f.remove_constant(&name);
+    }
+    if let Some((from, to)) = renamed {
+        if let Some(v) = own.get(&from).filter(|_| f.remove_constant(&from)) {
+            f.set_constant(&to, *v);
+        }
+    }
+    ui.horizontal(|ui| {
+        let mut name = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_default();
+        ui.add(egui::TextEdit::singleline(&mut name).desired_width(120.0).hint_text(tr("Name")));
+        let add = ui.add_enabled(!name.trim().is_empty() && !own.contains_key(name.trim()), egui::Button::new(tr("Add constant"))).clicked();
+        if add {
+            f.set_constant(name.trim(), 0.0);
+            name.clear();
+        }
+        ui.data_mut(|d| d.insert_temp(id, name));
+    });
+}
+
+/// What a family of its own holds instead of taking it over from its base family (concept
+/// v2 5, Mock 19), each to be taken back alone.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Own {
+    Option(String),
+    Variant(String),
+    Default(String),
+    Bodies,
+    Connection(String),
+    Constant(String),
+    Mounting,
+    Zero,
+    ZeroAt(Vec<String>),
+    Count,
+    Group(String),
+    Texts,
+    Value(String),
+}
+
+/// What family `key` does differently from its base family (Mock 19: "what this family
+/// does differently"), in words, each with what takes it back; empty for a family without
+/// a base.
+pub fn differences(prj: &Project, key: &str) -> Vec<(String, Own)> {
+    let Some(f) = families::get(prj, key) else { return Vec::new() };
+    if f.parent.is_empty() {
+        return Vec::new();
+    }
+    let base_options = families::options(prj, &f.parent);
+    let base_variants = families::variants(prj, &f.parent);
+    let base_connections = families::connections_of(prj, &f.parent);
+    let list = families::params::own(f);
+    let count = list.count();
+    let mut out = Vec::new();
+    // The values of its choices and its yes / no, in the order of the list.
+    let values = list.list.iter().filter(|p| p.role == families::params::Role::Settable).flat_map(|p| match p.kind {
+        families::params::Kind::YesNo => p.values.first().map(|_| (false, &p.key, &p.name)).into_iter().collect::<Vec<_>>(),
+        families::params::Kind::Choice { .. } if p.key == families::params::TYPE && p.name.is_empty() => p.values.iter().map(|v| (true, &v.key, &v.name)).collect(),
+        families::params::Kind::Choice { .. } => p.values.iter().map(|v| (false, &v.key, &v.name)).collect(),
+        _ => Vec::new(),
+    });
+    let (variants, options): (Vec<_>, Vec<_>) = values.partition(|(variant, _, _)| *variant);
+    for (_, key, name) in options {
+        let name = families::name_of(f, name);
+        let text = if base_options.iter().any(|(_, b)| &b.key == key) { tr_fmt!("Value {} changed", name) } else { tr_fmt!("Value {} added", name) };
+        out.push((text, Own::Option(key.clone())));
+    }
+    for (_, key, name) in variants {
+        let name = families::name_of(f, name);
+        let text = if base_variants.iter().any(|(_, b)| &b.key == key) { tr_fmt!("Variant {} changed", name) } else { tr_fmt!("Variant {} added", name) };
+        out.push((text, Own::Variant(key.clone())));
+    }
+    for (group, value) in &list.defaults() {
+        let shown = families::options(prj, key).into_iter().find(|(_, o)| &o.key == value).map_or_else(|| value.clone(), |(of, o)| families::name_of(of, &o.name));
+        out.push((tr_fmt!("Default of {}: {}", families::translated(group), shown), Own::Default(group.clone())));
+    }
+    if count.is_some() {
+        let (lo, hi) = families::pieces(prj, key);
+        out.push((tr_fmt!("Number of pieces {}–{}", lo, hi), Own::Count));
+    }
+    if f.bodies.is_some() {
+        out.push((tr_fmt!("3D model of its own ({} bodies)", f.bodies.as_ref().map_or(0, Vec::len)), Own::Bodies));
+    } else if !f.body_overrides.is_empty() {
+        out.push((tr_fmt!("Bodies changed, added or hidden: {}", f.body_overrides.len()), Own::Bodies));
+    }
+    for c in &f.connections {
+        let text = if base_connections.iter().any(|b| b.name == c.name) { tr_fmt!("Connection {} changed", c.name) } else { tr_fmt!("Connection {} added", c.name) };
+        out.push((text, Own::Connection(c.name.clone())));
+    }
+    for (name, v) in &list.constants() {
+        out.push((tr_fmt!("Constant {} = {}", name, v), Own::Constant(name.clone())));
+    }
+    for g in &f.groups {
+        out.push((tr_fmt!("Group {} added", g.name), Own::Group(g.key.clone())));
+    }
+    if !f.mounting.is_empty() {
+        out.push((tr("Mounting of its own").to_string(), Own::Mounting));
+    }
+    if f.zero != [0.0; 3] {
+        out.push((tr("Zero point of its own").to_string(), Own::Zero));
+    }
+    for z in openecraft_core::families::rules::view(prj, key, &families::zero_point(prj, key)).places {
+        out.push((tr_fmt!("Zero point with {}", bodies::condition_text(prj, key, &z.when)), Own::ZeroAt(z.when.clone())));
+    }
+    if !f.texts.is_empty() {
+        out.push((tr("Suggested texts of its own").to_string(), Own::Texts));
+    }
+    for k in f.values.keys() {
+        out.push((tr_fmt!("Property {} set", k), Own::Value(k.clone())));
+    }
+    out
+}
+
+/// Family `f` with `own` taken back: what its base family holds applies again.
+pub fn take_back(prj: &Project, f: &mut DeviceFamily, own: &Own) {
+    match own {
+        Own::Option(k) | Own::Variant(k) => families::params::own_mut(f).remove_value(k),
+        Own::Default(g) => families::params::own_mut(f).set_default(g, ""),
+        Own::Bodies => {
+            f.bodies = None;
+            f.body_overrides.clear();
+        }
+        Own::Connection(n) => f.connections.retain(|c| &c.name != n),
+        Own::Constant(n) => {
+            families::params::own_mut(f).remove_constant(n);
+        }
+        Own::Mounting => f.mounting.clear(),
+        Own::Zero => f.zero = [0.0; 3],
+        Own::ZeroAt(w) => families::zero_edited(prj, f, |list| list.retain(|z| &z.when != w)),
+        Own::Count => families::params::own_mut(f).remove_count(),
+        Own::Group(k) => f.groups.retain(|g| &g.key != k),
+        Own::Texts => f.texts.clear(),
+        Own::Value(k) => {
+            f.values.remove(k);
+        }
+    }
+}
+
+/// What family `k` does differently from its base (concept v2 5, Mock 19) on its page,
+/// each taken back in `f` with its arrow.
+pub fn differences_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFamily) {
+    // What this family does differently from its base (concept v2 5, Mock 19), each
+    // taken back with its arrow.
+    let own = differences(prj, k);
+    if !own.is_empty() {
+        section(ui);
+        ui.label(RichText::new(tr("What this family does differently from its base")).strong()).on_hover_text(tr("What the family holds itself instead of taking it over from its base family; the arrow takes one back"));
+        let mut back: Option<Own> = None;
+        for (text, o) in &own {
+            ui.horizontal(|ui| {
+                ui.label(format!("· {text}"));
+                if icons::button(ui, Icon::Undo, tr("Take back: as the base family")).clicked() {
+                    back = Some(o.clone());
+                }
+            });
+        }
+        if ui.button(tr("Take back everything of its own")).on_hover_text(tr("The family takes over all of its base family again; its own values, bodies and connections are gone (Ctrl+Z takes it back)")).clicked() {
+            for (_, o) in &own {
+                take_back(prj, f, o);
+            }
+        }
+        if let Some(o) = back {
+            take_back(prj, f, &o);
+        }
+    }
+}
+
+/// The overview of the conditions of family `k` on its page (Mock 17).
+pub fn conditions_section(ui: &mut egui::Ui, prj: &Project, k: &str) {
+    program_section(ui, prj, k);
+    // The overview of the conditions (Mock 17): each body with each value at a glance.
+    let look = families::variants(prj, k).first().map(|(_, v)| v.key.clone()).unwrap_or_default();
+    let (columns, rows) = bodies::conditions_table(prj, k, &look);
+    if !rows.is_empty() && columns.len() > 1 {
+        section(ui);
+        egui::CollapsingHeader::new(RichText::new(tr("Overview of the conditions")).strong()).id_salt("symed_conditions_table").show(ui, |ui| {
+            ui.add(egui::Label::new(RichText::new(tr("Rows: the bodies of the 3D model; columns: the base form and each value alone. ✔ there, – not there, green: changed by the value, with what it changes.")).weak().small()).wrap());
+            egui::ScrollArea::horizontal().id_salt("symed_conditions_scroll").show(ui, |ui| {
+                egui::Grid::new("symed_conditions_grid").striped(true).spacing([10.0, 3.0]).show(ui, |ui| {
+                    ui.strong(tr("Body"));
+                    for c in &columns {
+                        ui.strong(c);
+                    }
+                    ui.end_row();
+                    for (name, cells) in &rows {
+                        ui.label(name);
+                        for c in cells {
+                            match c {
+                                bodies::Cell::Seen => ui.label("✔"),
+                                bodies::Cell::Changed(what) => ui.colored_label(marks::ink(marks::CHANGED), if what.is_empty() { "✔".to_string() } else { format!("✔ {what}") }),
+                                bodies::Cell::Hidden => ui.weak("–"),
+                            };
+                        }
+                        ui.end_row();
+                    }
+                });
+            });
+        });
+    }
+}
+
+/// The conditions and rules of family `k` as program text (reviews R48 M11 and B, Mock
+/// x05): everything with a condition in the 3D model, both drawings and the connections,
+/// under the name of what it is on; a filter by any text; the hints of a rule beneath it.
+pub fn program_section(ui: &mut egui::Ui, prj: &Project, k: &str) {
+    let lines = families::rules::program(prj, k);
+    if lines.is_empty() {
+        return;
+    }
+    section(ui);
+    egui::CollapsingHeader::new(RichText::new(tr("Conditions and rules as text")).strong()).id_salt("symed_program").default_open(true).show(ui, |ui| {
+        ui.add(egui::Label::new(RichText::new(tr("Everything that is not always there or always alike: from the layers and values of Advanced (grey) and the rules of Expert (with their hints)")).weak().small()).wrap());
+        let id = egui::Id::unique("symed_program_filter");
+        let mut filter: String = ui.data(|d| d.get_temp(id)).unwrap_or_default();
+        ui.horizontal(|ui| {
+            ui.label(tr("Filter"));
+            ui.add(egui::TextEdit::singleline(&mut filter).desired_width(220.0).hint_text(tr("name, value or setting")));
+        });
+        ui.data_mut(|d| d.insert_temp(id, filter.clone()));
+        let f = filter.trim().to_lowercase();
+        let mut last = String::new();
+        for l in lines.iter().filter(|l| f.is_empty() || l.heading.to_lowercase().contains(&f) || l.text.to_lowercase().contains(&f)) {
+            if l.heading != last {
+                ui.add_space(2.0);
+                ui.label(RichText::new(&l.heading).monospace().strong());
+                last.clone_from(&l.heading);
+            }
+            let text = RichText::new(format!("    {}", l.text)).monospace();
+            ui.label(if l.rule { text } else { text.weak() });
+            for h in &l.hints {
+                ui.label(RichText::new(format!("      {h}")).small().color(ui.visuals().warn_fg_color));
+            }
+        }
+    });
+}
+
+/// The products of family `f`: the order number pattern, what each variant is in the
+/// parts list, and the parts made for combinations of a variant with options.
+/// The main page of family `k`: its name, base family, suggested texts, presets, values
+/// and products (order numbers, product series, overview); `project` is the open project
+/// (for where the family comes from).
+#[allow(clippy::too_many_arguments)]
+pub fn family_page(ui: &mut egui::Ui, prj: &Project, project: &Project, k: &str, (vs, os): (&[Member], &[Member]), expert: bool, edits: &mut Vec<Edit>) -> bool {
+    let mut help = false;
+    let Some(f) = families::get(prj, k) else { return false };
+    let before = families::editable(f);
+    let mut f = before.clone();
+    egui::ScrollArea::vertical().id_salt("symed_family_page").auto_shrink([false, false]).show(ui, |ui| {
+        ui.horizontal(|ui| {
+            ui.heading(families::title(families::get(prj, k).unwrap_or(&f)));
+            // Concept v2 0.9: a "?" on every pane, the overview too.
+            help = icons::button(ui, Icon::Help, &tr_fmt!("Help: {}", tr(HelpTopic::Overview.title()))).clicked();
+        });
+        ui.weak(families::library::origin(prj, project, k).describe());
+        section(ui);
+        ui.label(RichText::new(tr("Device family")).strong()).on_hover_text(tr("What holds for every variant and option of the family: its name, base family and suggested texts"));
+        egui::Grid::new("symed_family").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
+            ui.label(tr("Key"));
+            ui.label(&f.key);
+            ui.end_row();
+            ui.label(tr("Name"));
+            ui.add(egui::TextEdit::singleline(&mut f.name).desired_width(320.0));
+            ui.end_row();
+            ui.label(tr("Base family")).on_hover_text(tr("The family this one builds on: its variants, options, presets, drawings and values are this one's too, unless this one has its own of the same key"));
+            // Any family but this one and those built on it.
+            let shown = if f.parent.is_empty() { tr("None").to_string() } else { families::get(prj, &f.parent).map_or_else(|| f.parent.clone(), families::title) };
+            egui::ComboBox::from_id_salt("symed_family_base").selected_text(shown).width(320.0).show_ui(ui, |ui| {
+                ui.selectable_value(&mut f.parent, String::new(), tr("None"));
+                for b in families::tree_order(&families::all(prj)) {
+                    if b.key == k || families::lineage(prj, &b.key).iter().any(|x| x.key == k) {
+                        continue;
+                    }
+                    let what = if families::placeable(prj, &b.key) { families::title(b) } else { tr_fmt!("{} (base family)", families::title(b)) };
+                    ui.selectable_value(&mut f.parent, b.key.clone(), what);
+                }
+            });
+            ui.end_row();
+            ui.label(tr("Suggested texts")).on_hover_text(tr("Texts offered at the symbol, one per line"));
+            let mut texts = f.texts.join("\n");
+            if ui.add(egui::TextEdit::multiline(&mut texts).desired_width(320.0).desired_rows(3)).changed() {
+                f.texts = texts.lines().map(str::to_string).collect();
+            }
+            ui.end_row();
+            // What the devices are mounted on (R33.16): the height above the floor of a
+            // wall device, the reference shown with the 3D model.
+            ui.label(tr("Mounting")).on_hover_text(tr("What the devices of the family are mounted on: a wall, the ceiling, the floor, the ground outdoors, a mounting rail or the mounting plate of an enclosure"));
+            // Several where a device may be mounted on either (review R39.21): ticked in the
+            // menu, the first the one it is drawn on.
+            let inherited = if f.parent.is_empty() { Vec::new() } else { families::mountings_of(prj, &f.parent) };
+            let mut own = families::mountings(&f.mounting);
+            let names = |l: &[families::Mounting]| l.iter().map(|m| tr(m.title()).to_string()).collect::<Vec<_>>().join(", ");
+            let shown = match (own.is_empty(), inherited.is_empty()) {
+                (false, _) => names(&own),
+                (true, false) => tr_fmt!("As the base family ({})", names(&inherited)),
+                (true, true) => tr("Not set").to_string(),
+            };
+            egui::ComboBox::from_id_salt("symed_family_mounting").selected_text(shown).width(320.0).show_ui(ui, |ui| {
+                let none = if inherited.is_empty() { tr("Not set") } else { tr("As the base family") };
+                if ui.selectable_label(own.is_empty(), none).clicked() {
+                    own.clear();
+                }
+                for m in families::Mounting::ALL {
+                    let mut on = own.contains(&m);
+                    if ui.checkbox(&mut on, tr(m.title())).changed() {
+                        if on {
+                            own.push(m);
+                        } else {
+                            own.retain(|x| *x != m);
+                        }
+                    }
+                }
+            });
+            if families::mountings(&f.mounting) != own {
+                f.mounting = families::mounting_text(&own);
+            }
+            ui.end_row();
+        });
+        if families::params::own(&f).count().is_some() {
+            ui.weak(tr("The number (smallest, largest, default and the offset of each further piece) is set in the pane Parameters at the right."));
+        }
+        // The tables of the overview (reviews R39.11, R39.1, R44.10): constants, device
+        // connections, then what differs from the base and the conditions.
+        constants_section(ui, prj, k, &mut f);
+        connections_section(ui, prj, k, &mut f, expert);
+        differences_section(ui, prj, k, &mut f);
+        // Expert has one overview of the rules, a window of its own (review R49, Mock R48-5).
+        if !expert {
+            conditions_section(ui, prj, k);
+        }
+        // The families built on this one (R33.9): opened from here as from the library.
+        let below: Vec<&DeviceFamily> = families::tree_order(&families::all(prj)).into_iter().filter(|x| x.key != k && families::lineage(prj, &x.key).iter().any(|y| y.key == k)).collect();
+        if !below.is_empty() {
+            section(ui);
+            ui.label(RichText::new(tr("Families built on it")).strong()).on_hover_text(tr("A click opens the family"));
+            for b in below {
+                let depth = families::lineage(prj, &b.key).iter().position(|y| y.key == k).unwrap_or(1);
+                ui.horizontal(|ui| {
+                    ui.add_space(14.0 * depth.saturating_sub(1) as f32);
+                    ui.label("›");
+                    if ui.link(families::title(b)).clicked() {
+                        edits.push(Edit::Open(Doc::Family(b.key.clone())));
+                    }
+                    if !families::placeable(prj, &b.key) {
+                        ui.weak(tr("(base family)"));
+                    }
+                });
+            }
+        }
+        if !families::placeable(prj, k) {
+            ui.weak(tr("A base family: it has no variants of its own and is not placed; the families built on it take over what it holds."));
+        }
+        // The settings of both drawings (R37.13: no more in the properties of a layer).
+        section(ui);
+        ui.label(RichText::new(tr("Symbols")).strong()).on_hover_text(tr("The settings of the installation plan symbol and of the schematic symbol of the family"));
+        for view in View::drawings() {
+            let (Some(which), Some((mut u, _))) = (view.drawing(), drawing(prj, &Doc::Family(k.to_string()), view)) else { continue };
+            let before = u.clone();
+            ui.push_id(("symed_family_symbol", view.title()), |ui| {
+                ui.collapsing(tr(view.title()), |ui| {
+                    if view == View::Plan {
+                        plan_zero_point(ui, &mut u);
+                    }
+                    symbol_properties(ui, prj, &mut u);
+                    for msg in symlib::problems(&u) {
+                        ui.colored_label(crate::style::lock(), format!("⚠ {msg}"));
+                    }
+                });
+            });
+            if u != before {
+                edits.push(Edit::Drawing(which, Box::new(u)));
+            }
+        }
+        section(ui);
+        presets_section(ui, prj, &mut f, k, vs, os);
+        section(ui);
+        let above = if f.parent.is_empty() { Default::default() } else { families::values(prj, &f.parent, "", &[]) };
+        values_section(ui, prj, &mut f.values, &above, (k, "family"));
+        section(ui);
+        products_section(ui, prj, &mut f, k, vs, os);
+        section(ui);
+        // A built-in family cannot be deleted: it is part of the program. The project's
+        // own version of it goes back to it.
+        let builtin = families::get(prj, k).is_some_and(|x| x.builtin);
+        if families::overrides_builtin(prj, k) {
+            if ui.button(tr("Reset to built-in")).on_hover_text(tr("A built-in family is part of the program and cannot be deleted: your changes go and it is as built in again")).clicked() {
+                edits.push(Edit::Delete);
+            }
+        } else if builtin {
+            ui.add_enabled(false, egui::Button::new(tr("Delete device family"))).on_disabled_hover_text(tr("A built-in family is part of the program and cannot be deleted. Changed, it can be reset; make a new family or base family (New) for your own."));
+        } else if ui.button(tr("Delete device family")).clicked() {
+            edits.push(Edit::Delete);
+        }
+    });
+    if f != before {
+        edits.push(Edit::Family(Box::new(f)));
+    }
+    help
+}
+
+/// The presets of family `f` (key `key`): named combinations of a variant and options,
+/// offered in the Insert center under the family; those of base families shown grey.
+pub fn presets_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, key: &str, vs: &[Member], os: &[Member]) {
+    ui.label(RichText::new(tr("Presets")).strong()).on_hover_text(tr("Named combinations of a variant and options (an outdoor socket outlet: surface-mounted, hinged lid, IP55); the Insert center offers each under the family"));
+    for (of, p) in families::presets(prj, key).into_iter().filter(|(of, _)| of.key != key) {
+        let names: Vec<String> = p.options.iter().map(|o| os.iter().find(|x| &x.key == o).map_or(o.clone(), |x| x.name.clone())).collect();
+        ui.weak(format!("{} ({}): {}", families::name_of(of, &p.name), families::title(of), names.join(", ")));
+    }
+    let mut f = families::params::FormMut::new(f);
+    let mut drop = None;
+    for (n, p) in f.presets.iter_mut().enumerate() {
+        egui::Frame::group(ui.style()).show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.add(egui::TextEdit::singleline(&mut p.name).desired_width(220.0));
+                let shown = if p.variant.is_empty() { tr("Any variant").to_string() } else { vs.iter().find(|v| v.key == p.variant).map_or(p.variant.clone(), |v| v.name.clone()) };
+                egui::ComboBox::from_id_salt(("symed_preset_variant", n)).selected_text(shown).width(120.0).show_ui(ui, |ui| {
+                    ui.selectable_value(&mut p.variant, String::new(), tr("Any variant")).on_hover_text(tr("The variant chosen stays; only the options are set"));
+                    for v in vs {
+                        ui.selectable_value(&mut p.variant, v.key.clone(), &v.name);
+                    }
+                });
+                if icons::button(ui, Icon::Delete, tr("Remove the preset")).clicked() {
+                    drop = Some(n);
+                }
+            });
+            ui.horizontal_wrapped(|ui| {
+                for o in os {
+                    let mut on = p.options.contains(&o.key);
+                    if ui.checkbox(&mut on, &o.name).changed() {
+                        p.options.retain(|x| *x != o.key);
+                        if on {
+                            p.options.push(o.key.clone());
+                        }
+                    }
+                }
+            });
+        });
+    }
+    if let Some(n) = drop {
+        f.presets.remove(n);
+    }
+    if icons::text_button(ui, Icon::Plus, tr("Preset")).clicked() {
+        let n = (1..).find(|n| !f.presets.iter().any(|p| p.key == format!("preset{n}"))).unwrap_or(1);
+        f.presets.push(openecraft_core::model::families::Preset { key: format!("preset{n}"), name: tr_fmt!("Preset {}", n), ..Default::default() });
+    }
+}
+
+pub fn products_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, key: &str, vs: &[Member], os: &[Member]) {
+    ui.label(RichText::new(tr("Products")).strong()).on_hover_text(tr("What a device of the family is in the parts list: a part made for its combination, else one named by the order number pattern, else the part of its variant with the accessories of its options (generic)"));
+    let mut f = families::params::FormMut::new(f);
+    egui::Grid::new("symed_products").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
+        ui.label(tr("Order number pattern"));
+        ui.add(egui::TextEdit::singleline(&mut f.family().pattern).hint_text(PATTERN_EXAMPLE).desired_width(220.0))
+            .on_hover_text(tr("Text with places: {variant} the key of the variant, {variant:1=03,2=10} a text per variant, {usb?=U} a text when option usb is chosen, {usb?=U|N} and another one when not"));
+        ui.end_row();
+        for v in vs {
+            ui.label(&v.name);
+            match families::resolve(prj, key, &v.key, &[]) {
+                Ok(r) => {
+                    let generic = r.number.as_ref().is_none_or(|n| *n != r.part);
+                    let text = match &r.number {
+                        Some(n) if generic => tr_fmt!("{} (generic; {} has no part yet)", r.part, n),
+                        _ if generic => tr_fmt!("{} (generic)", r.part),
+                        _ => r.part.clone(),
+                    };
+                    ui.label(text);
+                }
+                Err(e) => {
+                    ui.colored_label(crate::style::lock(), e);
+                }
+            }
+            ui.end_row();
+        }
+    });
+    ui.label(tr("Parts of combinations")).on_hover_text(tr("A variant with options that is a part of its own (a socket outlet with a USB charger built in); goes before the pattern"));
+    let mut drop = None;
+    for (n, c) in f.combinations.iter_mut().enumerate() {
+        ui.horizontal_wrapped(|ui| {
+            egui::ComboBox::from_id_salt(("symed_combo_variant", n)).selected_text(vs.iter().find(|v| v.key == c.variant).map_or(c.variant.clone(), |v| v.name.clone())).width(90.0).show_ui(ui, |ui| {
+                for v in vs {
+                    ui.selectable_value(&mut c.variant, v.key.clone(), &v.name);
+                }
+            });
+            for o in os {
+                let mut on = c.options.contains(&o.key);
+                if ui.checkbox(&mut on, &o.name).changed() {
+                    c.options.retain(|x| *x != o.key);
+                    if on {
+                        c.options.push(o.key.clone());
+                    }
+                }
+            }
+            ui.add(egui::TextEdit::singleline(&mut c.part).hint_text(tr("Part number")).desired_width(130.0));
+            if icons::button(ui, Icon::Delete, tr("Remove the combination")).clicked() {
+                drop = Some(n);
+            }
+        });
+    }
+    if let Some(n) = drop {
+        f.combinations.remove(n);
+    }
+    if icons::text_button(ui, Icon::Plus, tr("Part for a combination")).clicked() {
+        f.combinations.push(openecraft_core::model::families::Combination { variant: vs.first().map(|v| v.key.clone()).unwrap_or_default(), ..Default::default() });
+    }
+    // Product series: a manufacturer's range with its own order number pattern; the
+    // project chooses one (property database, Device families).
+    ui.add_space(6.0);
+    ui.label(RichText::new(tr("Product series")).strong()).on_hover_text(tr("Ranges of manufacturers, each with the order number pattern of its products; a project chooses one for the family and its devices get those parts"));
+    let mut drop = None;
+    // Each series in a block of its own, so that the fields have the width of the panel
+    // (names and patterns are long).
+    for (n, s) in f.family().series.iter_mut().enumerate() {
+        egui::Frame::group(ui.style()).show(ui, |ui| {
+            // The fields take what the widest label leaves of the panel.
+            let label = [tr("Name"), tr("Manufacturer"), tr("Order number pattern")].iter().map(|t| ui.painter().layout_no_wrap(t.to_string(), egui::TextStyle::Body.resolve(ui.style()), egui::Color32::WHITE).size().x).fold(0.0, f32::max);
+            let w = ui.available_width();
+            egui::Grid::new(("symed_series", n)).num_columns(2).spacing([6.0, 4.0]).show(ui, |ui| {
+                let field = (w - label - 12.0).max(160.0);
+                ui.weak(tr("Name"));
+                ui.horizontal(|ui| {
+                    ui.add(egui::TextEdit::singleline(&mut s.name).desired_width(field - 30.0));
+                    if icons::button(ui, Icon::Delete, tr("Remove the product series")).clicked() {
+                        drop = Some(n);
+                    }
+                });
+                ui.end_row();
+                ui.weak(tr("Manufacturer"));
+                ui.add(egui::TextEdit::singleline(&mut s.manufacturer).desired_width(field));
+                ui.end_row();
+                ui.weak(tr("Order number pattern"));
+                ui.add(egui::TextEdit::singleline(&mut s.pattern).hint_text(PATTERN_EXAMPLE).desired_width(field));
+                ui.end_row();
+            });
+        });
+    }
+    if let Some(n) = drop {
+        f.family().series.remove(n);
+    }
+    if icons::text_button(ui, Icon::Plus, tr("Product series")).clicked() {
+        let n = (1..).find(|n| !f.family().series.iter().any(|s| s.key == format!("series{n}"))).unwrap_or(1);
+        f.family().series.push(openecraft_core::model::families::ProductSeries { key: format!("series{n}"), name: tr_fmt!("Series {}", n), ..Default::default() });
+    }
+    // What is made and what is missing: every variant alone and with each option.
+    let rows = families::products(prj, key);
+    let names: Vec<String> = families::series_names(prj, key).into_iter().map(|(_, n)| n).collect();
+    if !rows.is_empty() {
+        ui.add_space(6.0);
+        ui.label(RichText::new(tr("Product overview")).strong()).on_hover_text(tr("Every variant alone and with each option that fits it: the generic part and the order number in each series; red: no part has that number yet"));
+        egui::ScrollArea::horizontal().id_salt("symed_products_overview").show(ui, |ui| {
+            egui::Grid::new("symed_products_table").striped(true).num_columns(2 + names.len()).spacing([10.0, 3.0]).show(ui, |ui| {
+                ui.weak(tr("Variant"));
+                ui.weak(tr("Generic"));
+                for n in &names {
+                    ui.weak(n);
+                }
+                ui.end_row();
+                for r in &rows {
+                    let v = vs.iter().find(|v| v.key == r.variant).map_or(r.variant.clone(), |v| v.name.clone());
+                    // The options every device has are not named in every line.
+                    let o: Vec<String> = r.options.iter().map(|k| os.iter().find(|o| &o.key == k).map_or(k.clone(), |o| o.name.clone())).collect();
+                    ui.label(if o.is_empty() { v } else { format!("{v} + {}", o.join(", ")) });
+                    ui.label(RichText::new(&r.generic).monospace());
+                    for (number, made) in &r.series {
+                        let t = RichText::new(number).monospace();
+                        if *made {
+                            ui.label(t).on_hover_text(tr("A part with this number exists"));
+                        } else {
+                            ui.label(t.color(crate::style::lock())).on_hover_text(tr("No part has this number yet: the device keeps the generic part"));
+                        }
+                    }
+                    ui.end_row();
+                }
+            });
+        });
+    }
+}
