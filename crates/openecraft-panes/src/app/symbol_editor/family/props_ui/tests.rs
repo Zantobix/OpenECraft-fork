@@ -328,16 +328,16 @@ fn the_repetition_of_a_connection_offers_the_names_of_a_body() {
     ctx.run_ui(egui::RawInput::default(), |ui| {
         let mut v = "piece; 0; 0".to_string();
         let n = names(&Target::Connection(0), r::STEP).into_iter().map(|n| (n, String::new())).collect::<Vec<_>>();
-        assert_eq!(named_field(ui, egui::Id::new("a"), step, (&["x", "y", "z"], ADVANCED), &mut v, &n), Some(false));
-        assert_eq!(named_field(ui, egui::Id::new("b"), step, (&["x", "y", "z"], BASIC), &mut v, &n), None, "a formula below its level stays read only");
+        assert_eq!(named_field(ui, egui::Id::unique("a"), step, (&["x", "y", "z"], ADVANCED), &mut v, &n), Some(false));
+        assert_eq!(named_field(ui, egui::Id::unique("b"), step, (&["x", "y", "z"], BASIC), &mut v, &n), None, "a formula below its level stays read only");
         let mut l = "X{n}".to_string();
-        assert_eq!(named_field(ui, egui::Id::new("c"), label, (&[], BASIC), &mut l, &n), Some(false), "a text with names at every level");
+        assert_eq!(named_field(ui, egui::Id::unique("c"), label, (&[], BASIC), &mut l, &n), Some(false), "a text with names at every level");
     })
     .textures_delta
     .clear();
     let out = ctx.run_ui(egui::RawInput::default(), |ui| {
         let mut v = "piece; 0; 0".to_string();
-        named_field(ui, egui::Id::new("a"), step, (&["x", "y", "z"], ADVANCED), &mut v, &[("piece".into(), String::new())]);
+        named_field(ui, egui::Id::unique("a"), step, (&["x", "y", "z"], ADVANCED), &mut v, &[("piece".into(), String::new())]);
     });
     out.shapes.iter().for_each(|s| {
         if let egui::Shape::Text(t) = &s.shape {

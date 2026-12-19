@@ -396,3 +396,6 @@
   condition move up and down alike, the structure opens or folds all groups at once, a body
   that is the same with every value is deleted without asking to hide it, and a new body sits
   in the middle of the face seen.
+- Symbol editor, 3D drawing area: the further pieces of a body repeated are drawn pale and a
+  click on one chooses the body; a click meets what is seen, also where a body of another
+  value cuts the body (the drawing and the click share one list of bodies).

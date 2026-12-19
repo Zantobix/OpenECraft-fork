@@ -982,7 +982,9 @@ impl App {
                         let moded = mode_bar(ui, se, (&vs, &os), None, false, condition);
                         // A family's own model (R37.1): all its bodies, the one chosen marked, those
                         // of other rows as context or left out (Start › Drawing area).
-                        let made = family_key.as_deref().and_then(|k| bodies::model(prj, k, (&look, &active), (&se.row, se.bodies.first), if se.expert() { bodies::Shown::Expert { faded: se.expert.faded } } else { bodies::Shown::Canvas { context: se.canvas.context } }));
+                        // What is drawn is what a click meets (review R55.1).
+                        let how = if se.expert() { bodies::Shown::Expert { faded: se.expert.faded } } else { bodies::Shown::Canvas { context: se.canvas.context } };
+                        let made = family_key.as_deref().and_then(|k| bodies::model(prj, k, (&look, &active), (&se.row, se.bodies.first), how));
                         // Only the bodies drawn are picked and snapped to (R36.4).
                         // With the context shown every body drawn is chosen there too (R39.9).
                         let row_drawn = se.row.clone();
@@ -1197,7 +1199,7 @@ impl App {
                                     // as in 2D): onto the point it snaps to, else onto the face
                                     // under the pointer; off the model it stays where it is.
                                     let zero = bodies::shown_zero(prj, k, (&look, &active));
-                                    let to = snapped.map(|q| std::array::from_fn(|i| q[i] + zero[i])).or_else(|| bodies::picked(prj, k, (&look, &active), ray, drawn_only, se.bodies.first).map(|(_, at)| at));
+                                    let to = snapped.map(|q| std::array::from_fn(|i| q[i] + zero[i])).or_else(|| bodies::picked(prj, k, (&look, &active), ray, (&row_drawn, how), se.bodies.first).map(|(_, at)| at));
                                     if let Some(own) = to.and_then(|at| dragged_connection(prj, k, c, at, &bodies::condition_of_row(&se.row))) {
                                         edits.push(Edit::Family(Box::new(own)));
                                     }
@@ -1254,7 +1256,7 @@ impl App {
                                 // Review R47.9: a right click on the model chooses the body there and
                                 // opens its menu, the same as in the structure (R47.10).
                                 if let (Some(ray), Some(k)) = (view.secondary, family_key.as_deref()) {
-                                    if let Some((i, _)) = bodies::picked(prj, k, (&look, &active), ray, drawn_only, se.bodies.first) {
+                                    if let Some((i, _)) = bodies::picked(prj, k, (&look, &active), ray, (&row_drawn, how), se.bodies.first) {
                                         // One of those chosen keeps them all chosen for its menu (as in 2D).
                                         if !se.chosen_bodies().contains(&i) {
                                             se.set_bodies(vec![i]);
@@ -1278,7 +1280,7 @@ impl App {
                                     se.set_bodies(Vec::new());
                                     se.left_closed = false;
                                 } else if let (Some(ray), Some(k)) = (view.clicked, family_key.as_deref()) {
-                                    let hit = bodies::picked(prj, k, (&look, &active), ray, drawn_only, se.bodies.first);
+                                    let hit = bodies::picked(prj, k, (&look, &active), ray, (&row_drawn, how), se.bodies.first);
                                     if se.connection_tool {
                                         // The tool Connection (C): a new connection where the model is clicked.
                                         let zero = bodies::shown_zero(prj, k, (&look, &active));

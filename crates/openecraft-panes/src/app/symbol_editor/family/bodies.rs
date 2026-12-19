@@ -2505,14 +2505,32 @@ pub fn model(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, c
 }
 
 fn made_model(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, chosen): (&Row, Option<usize>), how: Shown) -> Option<openecraft_parts::Mesh3d> {
-    let bodies = &layered(prj, key);
-    if bodies.is_empty() {
+    let drawn: Vec<Body> = drawn_list(prj, key, (look, shown), (row, chosen), how).into_iter().map(|(_, b)| b).collect();
+    if drawn.is_empty() {
         return None;
     }
     let values = values_for(prj, key, look, shown);
-    let drawn = match how {
+    let mut mesh = openecraft_parts::bodies::mesh(&drawn, &values);
+    marks::striped(&mut mesh);
+    families::shift_to_zero(&mut mesh, shown_zero(prj, key, (look, shown)));
+    Some(mesh)
+}
+
+/// The bodies a 3D view of family `key` draws as `how` asks, each with the body of the
+/// family it shows (`None`: a mark a click passes through, the see-through of a cut): one
+/// list for what is drawn and what a click meets (review R55.1: a click meets what is seen,
+/// also where a body of another layer cuts it; review R55.9: the further pieces of what is
+/// repeated pale, as [`Mark::Repeated`], a click on one chooses its body).
+pub fn drawn_list(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, chosen): (&Row, Option<usize>), how: Shown) -> Vec<(Option<usize>, Body)> {
+    let bodies = &layered(prj, key);
+    if bodies.is_empty() {
+        return Vec::new();
+    }
+    let values = values_for(prj, key, look, shown);
+    let some = |list: Vec<(usize, Body)>| list.into_iter().map(|(i, b)| (Some(i), b)).collect::<Vec<_>>();
+    match how {
         Shown::Canvas { context } => {
-            // The context, in the order of the bodies (a cut still cuts), each body once.
+            // The context, in the order of the bodies (a cut still cuts).
             let mine: Vec<usize> = (0..bodies.len()).filter(|i| context || Some(*i) == chosen || own_body(&bodies[*i], row) || changed_body(&bodies[*i], row)).collect();
             // Review R52.6: a body of another layer that cuts the bodies shown cuts them here
             // too, as in the preview.
@@ -2527,19 +2545,17 @@ fn made_model(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, 
             };
             let kept: Vec<usize> = (0..bodies.len()).filter(|i| mine.contains(i) || cuts_mine(*i)).collect();
             let list: Vec<Body> = kept.iter().map(|i| bodies[*i].clone()).collect();
-            let mut list = tinted(&list, row, chosen.and_then(|c| kept.iter().position(|i| *i == c)), true);
-            for b in &mut list {
-                b.repeat.clear();
-            }
+            let at = chosen.and_then(|c| kept.iter().position(|i| *i == c));
+            let list = tinted(&list, row, at, true);
             // Review R47.12: what a body cuts away is seen through, after the rest.
             // Review R51.23: only that of the body chosen.
-            let at = chosen.and_then(|c| kept.iter().position(|i| *i == c));
-            let cuts: Vec<Body> = list.iter().enumerate().filter(|(j, b)| b.join == Join::Difference && Some(*j) == at).map(|(_, b)| b).map(|b| Body { join: Join::Union, color: CUT, changes: Vec::new(), ..b.clone() }).collect();
-            list.extend(cuts);
-            list
+            let cuts: Vec<(Option<usize>, Body)> = list.iter().enumerate().filter(|(j, b)| b.join == Join::Difference && Some(*j) == at).map(|(_, b)| (None, Body { join: Join::Union, color: CUT, changes: Vec::new(), repeat: String::new(), ..b.clone() })).collect();
+            let mut out = some(repeated_split(&list, &values, at, true).into_iter().map(|(j, b)| (kept[j], b)).collect());
+            out.extend(cuts);
+            out
         }
         Shown::Expert { faded } => {
-            let back = [128u8, 128, 128];
+            let back = openecraft_ui::style::mark::CONTEXT;
             let mut list = tinted(bodies, row, chosen, true);
             // A body that cuts and is not there cuts nothing, also when faded.
             for b in list.iter_mut().filter(|b| faded && b.join == Join::Union) {
@@ -2549,20 +2565,17 @@ fn made_model(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, 
                     b.color = std::array::from_fn(|k| ((b.color[k] as u16 + 3 * back[k] as u16) / 4) as u8);
                 }
             }
-            list
+            some(repeated_split(&list, &values, chosen, true))
         }
         Shown::Preview(p) => {
-            let mut drawn = tinted(bodies, row, None, p.derived);
+            let drawn = tinted(bodies, row, None, p.derived);
             if p.repeated {
-                drawn = repeated_marked(&drawn, &values, None);
+                some(repeated_split(&drawn, &values, None, false))
+            } else {
+                some(drawn.into_iter().enumerate().collect())
             }
-            drawn
         }
-    };
-    let mut mesh = openecraft_parts::bodies::mesh(&drawn, &values);
-    marks::striped(&mut mesh);
-    families::shift_to_zero(&mut mesh, shown_zero(prj, key, (look, shown)));
-    Some(mesh)
+    }
 }
 
 /// The bodies of `bodies` the 3D view draws with their indices, and where the one chosen
@@ -2583,20 +2596,30 @@ pub fn drawn_bodies(bodies: &[Body], (row, chosen): (&Row, Option<usize>), edite
 /// repeated (R35.4, R38.11): such a body is split into its first piece and the others, moved
 /// on by one step. The body `chosen` and bodies that cut are left as they are.
 pub fn repeated_marked(bodies: &[Body], values: &openecraft_parts::bodies::Values, chosen: Option<usize>) -> Vec<Body> {
+    repeated_split(bodies, values, chosen, false).into_iter().map(|(_, b)| b).collect()
+}
+
+/// [`repeated_marked`] with the index in `bodies` of the body each one shows; `keep`: the
+/// further pieces of a body marked otherwise keep its mark (the drawing area, reviews R41.7,
+/// R55.9: taken over wins). The steps are numbers then, as with all bodies together (a step
+/// `piece` is one piece of the device, not of the bodies split).
+pub fn repeated_split(bodies: &[Body], values: &openecraft_parts::bodies::Values, chosen: Option<usize>, keep: bool) -> Vec<(usize, Body)> {
     let mut out = Vec::new();
     let piece = openecraft_parts::bodies::piece_size(bodies, values);
     for (i, b) in bodies.iter().enumerate() {
+        let b = &Body { step: b.step_in(values, piece), steps: Default::default(), ..b.clone() };
         let copies = if b.repeat.trim().is_empty() { 1.0 } else { openecraft_parts::bodies::number(&b.repeat, values).round() };
         if copies < 2.0 || Some(i) == chosen || b.join != Join::Union {
-            out.push(b.clone());
+            out.push((i, b.clone()));
             continue;
         }
-        out.push(Body { repeat: "1".into(), ..b.clone() });
+        out.push((i, Body { repeat: "1".into(), ..b.clone() }));
         // The others: from the second piece on (one kind of repeating, B6).
-        let step = b.step_in(values, piece);
-        let mut more = Body { repeat: format!("{}", copies - 1.0), at: std::array::from_fn(|k| b.at[k] + step[k]), ..b.clone() };
-        marked_as(&mut more, Mark::Repeated);
-        out.push(more);
+        let mut more = Body { repeat: format!("{}", copies - 1.0), at: std::array::from_fn(|k| b.at[k] + b.step[k]), ..b.clone() };
+        if !(keep && Mark::ALL.iter().any(|m| m.key() == b.color)) {
+            marked_as(&mut more, Mark::Repeated);
+        }
+        out.push((i, more));
     }
     out
 }
@@ -2620,18 +2643,14 @@ pub fn shown_zero(prj: &Project, key: &str, (look, shown): (&str, &[String])) ->
 
 /// The body of family `key` a click in the 3D view meets (the ray `ray` in the
 /// coordinates of the model drawn from the zero point), with the point it meets in the
-/// coordinates of the bodies.
-/// Only the bodies drawn are met (`drawn`: the row and the body chosen of the raw view,
-/// review R36.4).
+/// coordinates of the bodies: of the bodies drawn as `how` asks while row `row` is edited
+/// (review R36.4; review R55.1: as they are drawn, cut by the bodies of other layers too; a
+/// further piece of a body repeated is that body, review R55.9).
 /// `chosen`: the body chosen, met also where it cuts away (review R51.22).
-pub fn picked(prj: &Project, key: &str, (look, shown): (&str, &[String]), (from, dir): ([f32; 3], [f32; 3]), drawn: Option<(&Row, Option<usize>)>, chosen: Option<usize>) -> Option<(usize, [f32; 3])> {
+pub fn picked(prj: &Project, key: &str, (look, shown): (&str, &[String]), (from, dir): ([f32; 3], [f32; 3]), (row, how): (&Row, Shown), chosen: Option<usize>) -> Option<(usize, [f32; 3])> {
     let zero = shown_zero(prj, key, (look, shown));
     let from = [from[0] + zero[0], from[1] + zero[1], from[2] + zero[2]];
-    let all = &layered(prj, key);
-    let (list, _) = match drawn {
-        Some(d) => drawn_bodies(all, d, true),
-        None => drawn_bodies(all, (&Row::Base, None), false),
-    };
+    let list: Vec<(usize, Body)> = drawn_list(prj, key, (look, shown), (row, chosen), how).into_iter().filter_map(|(i, b)| i.map(|i| (i, b))).collect();
     let only: Vec<Body> = list.iter().map(|(_, b)| b.clone()).collect();
     let mine = chosen.and_then(|c| list.iter().position(|(i, _)| *i == c));
     openecraft_parts::bodies::pick_with(&only, &values_for(prj, key, look, shown), from, dir, mine).map(|(i, at)| (list[i].0, at))

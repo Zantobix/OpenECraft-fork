@@ -61,7 +61,7 @@ fn a_click_on_the_model_picks_the_body_from_the_zero_point() {
     f.bodies = Some(vec![Body { name: "Plate".into(), at: [0.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [80.0, 80.0, 10.0] }) }]);
     f.zero = [40.0, 40.0, 0.0];
     families::define(&mut prj, f).unwrap();
-    let (i, at) = picked(&prj, k, ("1", &[]), ([0.0, 0.0, 100.0], [0.0, 0.0, -1.0]), None, None).unwrap();
+    let (i, at) = picked(&prj, k, ("1", &[]), ([0.0, 0.0, 100.0], [0.0, 0.0, -1.0]), (&Row::Base, Shown::Expert { faded: false }), None).unwrap();
     assert_eq!(i, 0);
     assert!((at[0] - 40.0).abs() < 1e-3 && (at[2] - 10.0).abs() < 1e-3, "{at:?}");
     let m = model(&prj, k, ("1", &[]), (&Row::Base, Some(0)), Shown::Canvas { context: true }).unwrap();
@@ -237,21 +237,28 @@ fn the_raw_view_draws_the_bodies_of_the_row_once_and_picks_only_them() {
     let context = model(&prj, k, ("3", &shown), (&row, None), Shown::Canvas { context: true }).unwrap();
     assert_eq!(context.colors.iter().filter(|c| **c == usb.color).count(), one);
     assert!(context.colors.contains(&Mark::Inherited.accent()) && context.colors.contains(&marks::GREY));
-    // The body repeated per piece (y from 50) once: no copy 20 mm further.
+    // Review R55.9: the body repeated per piece (y from 50) with its further pieces, 20 mm
+    // apart, pale (the mark of the further pieces).
     let zero = families::zero_of(&prj, k);
     let per_x = context.vertices.iter().filter(|v| v[1] + zero[1] > 49.0).map(|v| v[0] + zero[0]).fold(f32::NEG_INFINITY, f32::max);
-    assert!(per_x <= 10.0 + 1e-3, "each body once: {per_x}");
-    // The variant row (the number): the repeated body once.
+    assert!((per_x - 50.0).abs() < 1e-3, "the further pieces too: {per_x}");
+    // The variant row (the number): the repeated body with its pieces, the further ones pale;
+    // in the context above taken over wins (R41.7).
     let raw = model(&prj, k, ("3", &shown), (&Row::Variant("3".into()), None), Shown::Canvas { context: false }).unwrap();
-    assert_eq!(raw.triangles.len(), one);
+    assert_eq!(raw.triangles.len(), 3 * one);
+    assert!(raw.colors.contains(&Mark::Repeated.accent()) && !context.colors.contains(&Mark::Repeated.accent()));
     // The body chosen is drawn too; a click through the body always there meets nothing
     // while it is not drawn.
     let ray = ([5.0, 5.0, 100.0], [0.0, 0.0, -1.0]);
     let zero = families::zero_of(&prj, k);
     let ray = ([ray.0[0] - zero[0], ray.0[1] - zero[1], ray.0[2] - zero[2]], ray.1);
-    assert_eq!(picked(&prj, k, ("3", &shown), ray, None, None).map(|(i, _)| i), Some(0));
-    assert_eq!(picked(&prj, k, ("3", &shown), ray, Some((&row, None)), None), None);
-    assert_eq!(picked(&prj, k, ("3", &shown), ray, Some((&row, Some(0))), None).map(|(i, _)| i), Some(0));
+    assert_eq!(picked(&prj, k, ("3", &shown), ray, (&row, Shown::Canvas { context: true }), None).map(|(i, _)| i), Some(0));
+    assert_eq!(picked(&prj, k, ("3", &shown), ray, (&row, Shown::Canvas { context: false }), None), None);
+    assert_eq!(picked(&prj, k, ("3", &shown), ray, (&row, Shown::Canvas { context: false }), Some(0)).map(|(i, _)| i), Some(0));
+    // Review R55.9: a click on a further piece chooses the body repeated.
+    let copy = ([45.0 - zero[0], 55.0 - zero[1], 100.0 - zero[2]], [0.0, 0.0, -1.0]);
+    assert_eq!(picked(&prj, k, ("3", &shown), copy, (&row, Shown::Canvas { context: true }), None).map(|(i, _)| i), Some(2));
+    assert_eq!(picked(&prj, k, ("3", &shown), copy, (&Row::Base, Shown::Expert { faded: false }), None).map(|(i, _)| i), Some(2));
     assert!(snaps(&prj, k, ("3", &shown), Some((&row, None))).iter().all(|(_, i)| *i == 1));
 }
 
@@ -278,7 +285,7 @@ fn the_fields_of_a_place_a_size_and_a_step_name_their_axes() {
     let names = super::super::expert::value_names(&[], &openecraft_core::families::rules::Target::Body(0), openecraft_parts::rules::STEP);
     let texts = texts_of(|ui| {
         let mut v = "4; 0; 0".to_string();
-        super::super::props_ui::named_field(ui, egui::Id::new("step"), step, (&["x", "y", "z"], openecraft_core::families::schema::ADVANCED), &mut v, &names);
+        super::super::props_ui::named_field(ui, egui::Id::unique("step"), step, (&["x", "y", "z"], openecraft_core::families::schema::ADVANCED), &mut v, &names);
     });
     let all = texts.concat();
     // The vector field of the field set (B9.3): the name of the axis before its number, the
@@ -873,6 +880,29 @@ fn a_body_that_cuts_away_on_a_layer_cuts_only_with_its_value() {
     families::set_bodies(&mut prj, "t", vec![block]).unwrap();
     let without = model(&prj, "t", (&look, &shown), (&row, None), Shown::Canvas { context: true }).unwrap();
     assert_eq!(with.vertices.len(), without.vertices.len(), "the cut of the other value cuts nothing");
+}
+
+#[test]
+fn a_click_meets_what_is_seen_where_a_body_of_another_layer_cuts() {
+    // Review R55.1: a body of a value cuts a hole through the front body of the base form; on
+    // the drawing area of the base form a click through the hole meets the body behind it,
+    // not the front one as if it were not cut.
+    use openecraft_core::families::drawings::{add_named_parameter, NamedParameter, ParameterKind};
+    let mut prj = Project::default();
+    families::define(&mut prj, openecraft_core::model::families::DeviceFamily { key: "t".into(), name: "T".into(), ..Default::default() }).unwrap();
+    let keys = add_named_parameter(&mut prj, "t", &NamedParameter { kind: Some(ParameterKind::AtMost), name: "Hole".into(), values: vec!["hole".into()], ..Default::default() }).unwrap();
+    let back = Body { name: "Back".into(), ..Body::new(Shape::Box { size: [40.0, 40.0, 10.0] }) };
+    let front = Body { name: "Front".into(), at: [0.0, 0.0, 10.0], ..Body::new(Shape::Box { size: [40.0, 40.0, 10.0] }) };
+    let hole = Body { name: "Hole".into(), at: [15.0, 15.0, 5.0], join: Join::Difference, cuts: Some(Cuts::All), when: vec![keys[0].clone()], ..Body::new(Shape::Box { size: [10.0, 10.0, 30.0] }) };
+    families::set_bodies(&mut prj, "t", vec![back, front, hole]).unwrap();
+    let shown = families::shown_options(&prj, "t", std::slice::from_ref(&keys[0]));
+    let zero = families::zero_of(&prj, "t");
+    let ray = |x: f32| ([x - zero[0], 20.0 - zero[1], 100.0 - zero[2]], [0.0, 0.0, -1.0]);
+    for context in [false, true] {
+        let how = (&Row::Base, Shown::Canvas { context });
+        assert_eq!(picked(&prj, "t", ("1", &shown), ray(20.0), how, None).map(|(i, _)| i), Some(0), "through the hole: the back");
+        assert_eq!(picked(&prj, "t", ("1", &shown), ray(5.0), how, None).map(|(i, _)| i), Some(1), "beside it: the front");
+    }
 }
 
 #[test]
