@@ -95,6 +95,15 @@ impl BodyOp {
         op
     }
 
+    /// Body `i` dragged onto the head of the condition `when` (R48.14, B13): it gets that
+    /// condition, with every body of `chosen` when it is one of them, as the command
+    /// "Belongs to" does.
+    pub fn onto_condition(i: usize, chosen: &[usize], when: &[String]) -> BodyOp {
+        let all = if chosen.contains(&i) { chosen.to_vec() } else { vec![i] };
+        let mut ops: Vec<BodyOp> = all.into_iter().map(|j| BodyOp::When(j, when.to_vec())).collect();
+        if ops.len() == 1 { ops.remove(0) } else { BodyOp::Many(ops) }
+    }
+
     /// The command `what` of the table of the commands on every body of `chosen` (B12, B13.8),
     /// in the order that keeps the places right (`openecraft_parts::chosen::order`).
     pub fn of_all(what: crate::app::symbol_editor::Do, chosen: &[usize]) -> Option<BodyOp> {
@@ -1279,6 +1288,10 @@ fn filter_bar(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), valued
     (filter, search, made)
 }
 
+/// A section of the structure of 3D: its title, its tip, its bodies, the key of its group
+/// and the condition it stands for (bodies dropped on its head get it, R48.14).
+type Section = (String, String, Vec<usize>, Option<String>, Option<Vec<String>>);
+
 /// The bodies of family `key` as the pane Structure at the left lists them (R33.7): a
 /// list grouped by condition with separators, each row with an icon, its name and what
 /// it is (repeated per piece, growing). `op` comes from the ribbon's tab 3D. The settings
@@ -1441,32 +1454,32 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
         let all_groups = families::body_groups(prj, key);
         // A level without groups lists their bodies as the others (B10.2).
         let family_groups: Vec<_> = all_groups.iter().filter(|_| shown.groups).cloned().collect();
-        let mut sections: Vec<(String, String, Vec<usize>, Option<String>)> = family_groups
+        let mut sections: Vec<Section> = family_groups
             .iter()
             .map(|(_, g)| {
                 let when = if g.when.is_empty() { tr("always").to_string() } else { condition_text(prj, key, &g.when) };
-                (format!("{} · {}", families::translated(&g.name), when), g.when.join(" "), bodies.iter().enumerate().filter(|(_, b)| b.group == g.key).map(|(i, _)| i).collect(), Some(g.key.clone()))
+                (format!("{} · {}", families::translated(&g.name), when), g.when.join(" "), bodies.iter().enumerate().filter(|(_, b)| b.group == g.key).map(|(i, _)| i).collect(), Some(g.key.clone()), None)
             })
             .collect();
         let grouped = |b: &Body| family_groups.iter().any(|(_, g)| g.key == b.group);
         for (when, list) in groups(&bodies) {
             let list: Vec<usize> = list.into_iter().filter(|i| !grouped(&bodies[*i])).collect();
             let title = if when.is_empty() { tr("Base form").to_string() } else { condition_text(prj, key, &when) };
-            sections.push((title, if when.is_empty() { tr("Bodies without a condition").to_string() } else { when.join(" ") }, list, None));
+            sections.push((title, if when.is_empty() { tr("Bodies without a condition").to_string() } else { when.join(" ") }, list, None, Some(when)));
         }
         // A level without conditions (Basic, B7.5): the base form and one section of what is
         // there only with a value, kept and shown (B3.6), instead of a section per condition.
         if !shown.conditions {
             let group_when = |b: &Body| all_groups.iter().find(|(_, g)| g.key == b.group).is_some_and(|(_, g)| !g.when.is_empty());
             let (plain, with): (Vec<usize>, Vec<usize>) = sections.drain(..).flat_map(|s| s.2).partition(|i| bodies[*i].when.is_empty() && !group_when(&bodies[*i]));
-            sections.push((tr("Base form").to_string(), tr("Bodies without a condition").to_string(), plain, None));
+            sections.push((tr("Base form").to_string(), tr("Bodies without a condition").to_string(), plain, None, None));
             if !with.is_empty() {
-                sections.push((super::structure::with_a_value(), tr("Edited in Advanced or Expert").to_string(), with, None));
+                sections.push((super::structure::with_a_value(), tr("Edited in Advanced or Expert").to_string(), with, None, None));
             }
         }
         // Filtered (Mock 17): what is hidden with the value comes last, under a title of its own.
         let mut hidden: Vec<usize> = Vec::new();
-        for (_, _, list, _) in sections.iter_mut() {
+        for (_, _, list, _, _) in sections.iter_mut() {
             list.retain(|i| {
                 let b = &bodies[*i];
                 if let (Filter::Value, Some(v)) = (filter, value.as_deref()) {
@@ -1483,13 +1496,13 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
         super::structure::sections_in_stack_order(&mut sections, |s| &mut s.2);
         super::structure::stack_order(&mut hidden);
         if let (false, Some(v)) = (hidden.is_empty(), value.as_deref()) {
-            sections.push((tr_fmt!("Hidden with {}", condition_text(prj, key, &[v.to_string()])), String::new(), hidden, None));
+            sections.push((tr_fmt!("Hidden with {}", condition_text(prj, key, &[v.to_string()])), String::new(), hidden, None, None));
         }
         // A group is shown also while it is empty: its menu (right click) renames it, sets
         // when it is seen or deletes it.
         let mut dropped: Option<BodyOp> = None;
         let from = families::get(prj, &f.parent).map_or_else(|| f.parent.clone(), |x| families::translated(&x.name));
-        for (title, tip, list, group) in sections.into_iter().filter(|(_, _, l, g)| !l.is_empty() || (g.is_some() && filter == Filter::All && search.is_empty())) {
+        for (title, tip, list, group, condition) in sections.into_iter().filter(|(_, _, l, g, _)| !l.is_empty() || (g.is_some() && filter == Filter::All && search.is_empty())) {
             ui.add_space(2.0);
             // A section and a group fold away by their head (B7.2), as in 2D.
             let fold_key = group.clone().unwrap_or_else(|| title.clone());
@@ -1548,6 +1561,12 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
                         egui::DragAndDrop::set_payload(ui.ctx(), super::structure::Dragged::Group(gk.clone()));
                     }
                 }
+            } else if let (Some(when), true) = (&condition, level.rank() >= openecraft_core::families::schema::ADVANCED && !inherited) {
+                // R48.14: dropped on the head of a condition, the body gets it, as an element
+                // dropped on a layer in 2D (the command "Belongs to").
+                if let Some(super::structure::Dragged::Row(None, i)) = super::structure::drag_and_drop(ui, None, &head, super::structure::Dragged::Row(None, 0)) {
+                    dropped = Some(BodyOp::onto_condition(i, &all_chosen.clone().unwrap_or_else(|| chosen_bodies.clone()), when));
+                }
             }
             ui.separator();
             // Chosen on the model inside a section folded away: it opens (B11.2).
@@ -1604,9 +1623,17 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
                 }
             }
         }
-        if let Some(op) = dropped {
-            chosen = apply(&mut bodies, &op, chosen);
-            changed = true;
+        match dropped {
+            Some(BodyOp::Many(ops)) => {
+                all_chosen = Some(apply_many(&mut bodies, &ops, chosen));
+                chosen = all_chosen.as_ref().and_then(|l| l.first().copied());
+                changed = true;
+            }
+            Some(op) => {
+                chosen = apply(&mut bodies, &op, chosen);
+                changed = true;
+            }
+            None => {}
         }
         // The connection points (reviews R41.1, R41.15): placed by themselves, chosen here or
         // on the model and moved by their arrows; not deleted (the family page sets them).

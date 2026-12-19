@@ -1120,6 +1120,25 @@ fn a_connection_chosen_on_the_model_comes_into_view_like_a_body() {
 }
 
 #[test]
+fn a_body_dropped_on_a_condition_gets_it_with_the_others_chosen() {
+    // R48.14: dragged onto the head of a condition in the structure of 3D, as onto a layer
+    // in 2D; the bodies chosen go along when the one dragged is one of them.
+    let named = |n: &str| Body { name: n.into(), id: n.into(), ..Body::new(Shape::Box { size: [1.0; 3] }) };
+    let when = vec!["led".to_string()];
+    assert_eq!(BodyOp::onto_condition(2, &[0, 1], &when), BodyOp::When(2, when.clone()), "one not chosen goes alone");
+    let BodyOp::Many(ops) = BodyOp::onto_condition(1, &[0, 1], &when) else { panic!("the chosen go together") };
+    let mut b = vec![named("a"), named("b"), named("c")];
+    let mut chosen = apply_many(&mut b, &ops, Some(0));
+    chosen.sort_unstable();
+    assert_eq!(chosen, vec![0, 1], "they stay chosen");
+    assert!(b[0].when == when && b[1].when == when && b[2].when.is_empty());
+    // Onto the base form: the condition is taken away.
+    let mut b2 = b.clone();
+    apply(&mut b2, &BodyOp::onto_condition(0, &[], &[]), None);
+    assert!(b2[0].when.is_empty());
+}
+
+#[test]
 fn a_command_on_several_bodies_works_on_each_and_chooses_what_it_gave() {
     // B13.8: the commands of the table work on every body chosen; the places stay right.
     use crate::app::symbol_editor::Do;
