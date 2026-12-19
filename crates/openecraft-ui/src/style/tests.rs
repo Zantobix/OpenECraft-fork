@@ -231,3 +231,40 @@ fn the_workbench_is_the_touch_density() {
     // As the workbench panes were before the densities.
     assert_eq!((s.button_padding, s.item_spacing), (egui::vec2(12.0, 9.0), egui::vec2(8.0, 8.0)));
 }
+
+#[test]
+fn the_texts_of_the_symbol_editor_take_the_colours_of_the_states_and_keep_contrast() {
+    for dark in [true, false] {
+        let c = editor_colors(dark);
+        let s = colors(dark);
+        assert_eq!(c.keyword, s.warning);
+        assert_eq!(c.in_effect, s.ok);
+        let panel = if dark { egui::Visuals::dark().panel_fill } else { egui::Visuals::light().panel_fill };
+        assert!(contrast(c.in_effect, c.in_effect_fill) >= 3.0, "dark {dark}");
+        for level in [Level::Info, Level::Ok, Level::Warning, Level::Error] {
+            let (fill, line) = note(level, dark);
+            assert!(contrast(fill, panel) < contrast(line, panel), "{level:?} dark {dark}: the fill is fainter than its line");
+        }
+        let [fill, _, text] = tag(rgb(mark::CHANGED), dark);
+        assert!(contrast(text, fill) >= 4.5, "dark {dark}");
+    }
+}
+
+#[test]
+fn no_colour_of_the_editor_is_turquoise() {
+    // Review R53.5, R54.6: blue-green is no colour of the editor.
+    let turquoise = |c: Color32| {
+        let (r, g, b) = (c.r() as i32, c.g() as i32, c.b() as i32);
+        g > r + 60 && b > r + 60 && (g - b).abs() < 40
+    };
+    assert!(turquoise(Color32::from_rgb(0x5e, 0xd3, 0xc7)), "the colour of the parameters before");
+    for dark in [true, false] {
+        let c = editor_colors(dark);
+        for x in [c.keyword, c.in_effect, c.edited, c.changed] {
+            assert!(!turquoise(x), "{x:?}");
+        }
+    }
+    for m in [mark::CONTEXT, mark::CHANGED, mark::TAKEN, mark::EDITED, mark::REPEATED, mark::RULE] {
+        assert!(!turquoise(rgb(m)), "{m:?}");
+    }
+}

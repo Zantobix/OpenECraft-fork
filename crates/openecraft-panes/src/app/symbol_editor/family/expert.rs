@@ -41,14 +41,17 @@ pub struct ExpertState {
     pub kept: Vec<Draft>,
 }
 
-/// The colours of the mocks (R48, "Farben in den Mocks"), for a dark and a light theme.
+/// The colours of the rules and notes, all from the colour table of the program
+/// (`openecraft_ui::style`, building block B19): names of parameters in the normal text colour
+/// (review R53.5, R54.6: no turquoise), the words of a rule and the rule in effect in the
+/// colours of the states.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Colours {
-    /// A parameter used as a variable: blue-green.
-    pub param: Color32,
-    /// The words of a rule ("when", "otherwise", "and"): orange.
+    /// A parameter used as a variable: the normal text, in a thin frame.
+    pub name: Color32,
+    /// The words of a rule ("when", "otherwise", "and").
     pub when: Color32,
-    /// The rule in effect for the preview: green.
+    /// The rule in effect for the preview.
     pub on_bg: Color32,
     pub on_fg: Color32,
     /// An explanation, a warning, an error.
@@ -58,59 +61,37 @@ pub struct Colours {
     pub warn_line: Color32,
     pub error_bg: Color32,
     pub error_line: Color32,
-    /// The layers of Advanced: violet.
+    /// The layers of Advanced.
     pub layer: Color32,
 }
 
-const fn rgb(r: u8, g: u8, b: u8) -> Color32 {
-    Color32::from_rgb(r, g, b)
+/// The colours for a dark (`true`) or light theme, with the text colours of egui's theme.
+pub fn colours(dark: bool) -> Colours {
+    let text = if dark { egui::Visuals::dark() } else { egui::Visuals::light() }.strong_text_color();
+    colours_with(dark, text)
 }
 
-/// The colours for a dark (`true`) or light theme.
-pub fn colours(dark: bool) -> Colours {
-    if dark {
-        Colours {
-            param: rgb(0x5e, 0xd3, 0xc7),
-            when: rgb(0xf0, 0xa8, 0x50),
-            on_bg: rgb(0x1d, 0x3d, 0x2a),
-            on_fg: rgb(0x8f, 0xe3, 0xa7),
-            info_bg: rgb(0x1a, 0x2a, 0x3c),
-            info_line: rgb(0x3d, 0x7f, 0xc4),
-            warn_bg: rgb(0x3a, 0x30, 0x1c),
-            warn_line: rgb(0xc9, 0x9a, 0x3c),
-            error_bg: rgb(0x3d, 0x1f, 0x22),
-            error_line: rgb(0xd0, 0x50, 0x50),
-            layer: rgb(0xa8, 0x6c, 0xe8),
-        }
-    } else {
-        Colours {
-            param: rgb(0x0f, 0x76, 0x6e),
-            when: rgb(0xb4, 0x53, 0x09),
-            on_bg: rgb(0xdc, 0xf5, 0xe3),
-            on_fg: rgb(0x15, 0x80, 0x3d),
-            info_bg: rgb(0xe6, 0xf1, 0xfc),
-            info_line: rgb(0x3d, 0x7f, 0xc4),
-            warn_bg: rgb(0xfd, 0xf3, 0xdc),
-            warn_line: rgb(0xc9, 0x9a, 0x3c),
-            error_bg: rgb(0xfd, 0xe4, 0xe4),
-            error_line: rgb(0xc0, 0x40, 0x40),
-            layer: rgb(0x8a, 0x40, 0xd0),
-        }
-    }
+fn colours_with(dark: bool, name: Color32) -> Colours {
+    use openecraft_ui::style::{self, Level as L};
+    let e = style::editor_colors(dark);
+    let (info_bg, info_line) = style::note(L::Info, dark);
+    let (warn_bg, warn_line) = style::note(L::Warning, dark);
+    let (error_bg, error_line) = style::note(L::Error, dark);
+    Colours { name, when: e.keyword, on_bg: e.in_effect_fill, on_fg: e.in_effect, info_bg, info_line, warn_bg, warn_line, error_bg, error_line, layer: style::rgb(style::mark::EDITED) }
 }
 
 pub fn cs(ui: &egui::Ui) -> Colours {
-    colours(ui.visuals().dark_mode)
+    colours_with(ui.visuals().dark_mode, ui.visuals().strong_text_color())
 }
 
-/// A parameter as a variable: its name in a blue-green frame (the mocks' label).
+/// A parameter as a variable: its name in normal text in a thin frame (the mocks' label).
 pub fn param_chip(ui: &mut egui::Ui, name: &str) -> egui::Response {
     let c = cs(ui);
     egui::Frame::new()
-        .stroke(Stroke::new(1.0, c.param))
+        .stroke(Stroke::new(1.0, ui.visuals().widgets.inactive.bg_stroke.color))
         .corner_radius(3.0)
         .inner_margin(egui::Margin::symmetric(4, 0))
-        .show(ui, |ui| ui.label(RichText::new(name).monospace().color(c.param)))
+        .show(ui, |ui| ui.label(RichText::new(name).monospace().color(c.name)))
         .inner
 }
 
@@ -2062,7 +2043,7 @@ fn said_when() -> String {
 pub fn value_chip(ui: &mut egui::Ui, kind: Kind, value: &str) {
     match (kind, pr::color(value)) {
         (Kind::Colour, Some([r, g, b])) => {
-            swatch(ui, Color32::from_rgb(r, g, b)).on_hover_text(colour_name([r, g, b]));
+            swatch(ui, openecraft_ui::style::rgb([r, g, b])).on_hover_text(colour_name([r, g, b]));
         }
         _ => {
             ui.add(egui::Label::new(RichText::new(value_text(kind, value)).strong()).truncate());
@@ -2241,12 +2222,12 @@ pub fn preview_bar(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Member], (lo
         ui.set_width(ui.available_width());
         ui.horizontal_wrapped(|ui| {
             ui.label(tr("Preview with:")).on_hover_text(tr("The values the drawing area and the preview show the base form with; the rules in effect for them are marked in the properties"));
-            // Review R51.13: the name in the colour of the parameters, the value white.
-            let white = if ui.visuals().dark_mode { Color32::WHITE } else { ui.visuals().strong_text_color() };
+            // Review R51.13, R53.5: name and value in the normal text colour, the name weaker.
+            let white = c.name;
             let chip = |ui: &mut egui::Ui, name: &str, value: &str, add: &mut dyn FnMut(&mut egui::Ui)| {
                 let font = egui::TextStyle::Button.resolve(ui.style());
                 let mut job = egui::text::LayoutJob::default();
-                job.append(&format!("{name} "), 0.0, egui::TextFormat::simple(font.clone(), c.param));
+                job.append(&format!("{name} "), 0.0, egui::TextFormat::simple(font.clone(), ui.visuals().text_color()));
                 job.append(&format!("{value} ⏷"), 0.0, egui::TextFormat::simple(font, white));
                 ui.menu_button(job, |ui| add(ui)).response.on_hover_text(tr("A value of the preview: only a view, nothing changes"));
             };
@@ -2289,7 +2270,7 @@ pub fn preview_bar(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Member], (lo
                 egui::Frame::new().stroke(Stroke::new(1.0, ui.visuals().widgets.inactive.bg_stroke.color)).corner_radius(3.0).inner_margin(egui::Margin::symmetric(4, 0)).show(ui, |ui| {
                     // Review R50.18: a name for every family ("Shown number"), the
                     // parameter's own in its tooltip; R50.17: with buttons up and down.
-                    ui.label(RichText::new(tr("Shown number")).color(c.param)).on_hover_text(tr_fmt!("The number of pieces the preview shows ({})", families::translated(&name)));
+                    ui.label(tr("Shown number")).on_hover_text(tr_fmt!("The number of pieces the preview shows ({})", families::translated(&name)));
                     // Review R51.13: the number, its arrows at the right of it (B9.4: the
                     // one pair of the field set).
                     if openecraft_ui::stepper::number(ui, &mut n, (lo, hi.max(lo))) {
@@ -2550,7 +2531,7 @@ pub fn overview_window(ctx: &egui::Context, prj: &Project, key: &str, se: &mut S
                             ui.label("→");
                             // Review R51.1: a colour as its swatch with #rrggbb.
                             if let Some([r, g, b]) = pr::color(&l.value).filter(|_| l.field == pr::COLOR) {
-                                swatch(ui, Color32::from_rgb(r, g, b));
+                                swatch(ui, openecraft_ui::style::rgb([r, g, b]));
                             }
                             ui.label(RichText::new(&l.value).monospace());
                             if let Some((kind, text)) = &l.hint {
@@ -2694,7 +2675,7 @@ fn overview_table(ui: &mut egui::Ui, prj: &Project, key: &str, vars: &[Var], par
                 for c in cells {
                     ui.horizontal(|ui| {
                         if let Some([r, g, b]) = pr::color(&c).filter(|_| s.kind == Kind::Colour) {
-                            swatch(ui, Color32::from_rgb(r, g, b));
+                            swatch(ui, openecraft_ui::style::rgb([r, g, b]));
                         }
                         ui.label(c);
                     });
@@ -2736,18 +2717,18 @@ fn level_sketch(ui: &mut egui::Ui, l: Level) {
         Level::Expert => {
             let font = egui::FontId::monospace(12.0);
             let lines = [
-                vec![(tr("when").to_string(), c.when), ("Schutzart".to_string(), c.param), (" == IP55 → ".to_string(), ink), (tr("dark grey").to_string(), ink)],
-                vec![(tr("when").to_string(), c.when), ("USB".to_string(), c.param), (format!(" == {} → ", tr("No")), ink), (tr("hidden").to_string(), ink)],
-                vec![(tr("otherwise").to_string(), c.when), (" → ".to_string(), ink), (tr("white").to_string(), ink)],
+                vec![(tr("when").to_string(), c.when, false), ("Schutzart".to_string(), c.name, true), (" == IP55 → ".to_string(), ink, false), (tr("dark grey").to_string(), ink, false)],
+                vec![(tr("when").to_string(), c.when, false), ("USB".to_string(), c.name, true), (format!(" == {} → ", tr("No")), ink, false), (tr("hidden").to_string(), ink, false)],
+                vec![(tr("otherwise").to_string(), c.when, false), (" → ".to_string(), ink, false), (tr("white").to_string(), ink, false)],
             ];
             for (k, line) in lines.iter().enumerate() {
                 let mut x = rect.left() + 12.0;
                 let y = rect.top() + 20.0 + 28.0 * k as f32;
-                for (text, colour) in line {
+                for (text, colour, framed) in line {
                     let g = p.layout_no_wrap(format!("{text} "), font.clone(), *colour);
                     let w = g.size().x;
-                    if *colour == c.param {
-                        p.rect_stroke(egui::Rect::from_min_size(egui::pos2(x - 2.0, y - 9.0), vec2(w, 18.0)), 3.0, Stroke::new(1.0, c.param), egui::StrokeKind::Inside);
+                    if *framed {
+                        p.rect_stroke(egui::Rect::from_min_size(egui::pos2(x - 2.0, y - 9.0), vec2(w, 18.0)), 3.0, Stroke::new(1.0, ui.visuals().weak_text_color()), egui::StrokeKind::Inside);
                     }
                     p.galley(egui::pos2(x, y - 8.0), g, *colour);
                     x += w + 2.0;

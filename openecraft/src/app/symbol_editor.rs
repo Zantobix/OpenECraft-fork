@@ -2408,16 +2408,14 @@ fn mode_bar(ui: &mut egui::Ui, se: &mut SymbolEditor, (vs, os): (&[Member], &[Me
     // chosen.
     if se.expert() {
         if let Some(c) = &condition {
-            let [r, g, b] = marks::MODE;
-            ui.label(RichText::new(tr_fmt!("Condition: {}", c)).color(egui::Color32::from_rgb(r, g, b))).on_hover_text(tr("The condition of what is chosen: all its terms hold"));
+            ui.label(RichText::new(tr_fmt!("Condition: {}", c)).color(marks::ink(marks::MODE))).on_hover_text(tr("The condition of what is chosen: all its terms hold"));
         }
         se.row_name = None;
         return false;
     }
     let what = named.or_else(|| row_title(&se.row, (vs, os))).filter(|_| !base);
     se.row_name = what.clone();
-    let [r, g, b] = marks::MODE;
-    let violet = egui::Color32::from_rgb(r, g, b);
+    let violet = marks::ink(marks::MODE);
     let edited = what.is_some();
     let layers = |ui: &mut egui::Ui, se: &mut SymbolEditor| {
         if ui.button(tr("Base form")).clicked() {
@@ -2464,8 +2462,7 @@ fn mode_bar(ui: &mut egui::Ui, se: &mut SymbolEditor, (vs, os): (&[Member], &[Me
 
 /// The violet frame round the drawing area while a layer is edited (concept v2 0.10).
 fn mode_frame(ui: &egui::Ui, rect: egui::Rect) {
-    let [r, g, b] = marks::MODE;
-    ui.painter().rect_stroke(rect.expand(1.0), 2.0, egui::Stroke::new(2.0, egui::Color32::from_rgb(r, g, b)), egui::StrokeKind::Outside);
+    ui.painter().rect_stroke(rect.expand(1.0), 2.0, egui::Stroke::new(2.0, marks::ink(marks::MODE)), egui::StrokeKind::Outside);
 }
 
 /// Does what a tab menu asked of the preview (R36.3): float it, dock it at a side, close

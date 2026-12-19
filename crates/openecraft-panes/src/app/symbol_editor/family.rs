@@ -1779,7 +1779,7 @@ pub fn legend(ui: &mut egui::Ui, used: &[Mark]) {
 /// connection point, blue taken over from the base family.
 pub fn legend_line(ui: &mut egui::Ui) {
     let dark = ui.visuals().dark_mode;
-    let rgb = |c: [u8; 3]| egui::Color32::from_rgb(c[0], c[1], c[2]);
+    let rgb = openecraft_ui::style::rgb;
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
         let small = |ui: &mut egui::Ui, t: &str| ui.label(RichText::new(t).small().weak());
@@ -3367,7 +3367,7 @@ pub fn help_picture(painter: &egui::Painter, rect: egui::Rect, t: HelpTopic, dar
     let t = t.picture();
     let ink = if dark { egui::Color32::from_gray(220) } else { egui::Color32::from_gray(40) };
     let grey = egui::Color32::from_gray(140);
-    let rgb = |c: [u8; 3]| egui::Color32::from_rgb(c[0], c[1], c[2]);
+    let rgb = openecraft_ui::style::rgb;
     let (violet, green) = (rgb(marks::MODE), rgb(marks::CHANGED));
     let red = openecraft_canvas::panel_ui::mesh_view::connection_colour(dark);
     let line = |c: egui::Color32| Stroke::new(1.5, c);
@@ -3557,7 +3557,7 @@ pub fn key_list(ui: &mut egui::Ui) {
 
 /// A numbered mark (yellow circle) of a help picture, as in the tutorials.
 pub fn number_mark(painter: &egui::Painter, at: egui::Pos2, n: usize) {
-    painter.circle(at, 8.0, egui::Color32::from_rgb(250, 210, 70), Stroke::new(1.0, egui::Color32::from_rgb(120, 90, 0)));
+    painter.circle(at, 8.0, openecraft_ui::style::rgb(openecraft_ui::style::mark::RULE), Stroke::new(1.0, openecraft_ui::style::rgb(openecraft_ui::style::mark::RULE_RIM)));
     painter.text(at, egui::Align2::CENTER_CENTER, n.to_string(), egui::FontId::proportional(11.0), egui::Color32::BLACK);
 }
 
@@ -3593,8 +3593,7 @@ pub fn layer_of_value_in_expert(level: crate::app::symbol_editor::Level, row: &R
 /// R44.11), with `from` in its tip.
 pub fn chain_mark(ui: &mut egui::Ui, from: &str) -> egui::Response {
     let (rect, r) = ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
-    let [red, g, b] = marks::TAKEN;
-    icons::paint(ui.painter(), rect, Icon::Chain, egui::Color32::from_rgb(red, g, b));
+    icons::paint(ui.painter(), rect, Icon::Chain, marks::ink(marks::TAKEN));
     r.on_hover_text(tr_fmt!("Taken over from {}", from))
 }
 
@@ -3983,7 +3982,7 @@ pub fn conditions_section(ui: &mut egui::Ui, prj: &Project, k: &str) {
                         for c in cells {
                             match c {
                                 bodies::Cell::Seen => ui.label("✔"),
-                                bodies::Cell::Changed(what) => ui.colored_label({ let [r, g, b] = marks::CHANGED; egui::Color32::from_rgb(r, g, b) }, if what.is_empty() { "✔".to_string() } else { format!("✔ {what}") }),
+                                bodies::Cell::Changed(what) => ui.colored_label(marks::ink(marks::CHANGED), if what.is_empty() { "✔".to_string() } else { format!("✔ {what}") }),
                                 bodies::Cell::Hidden => ui.weak("–"),
                             };
                         }

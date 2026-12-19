@@ -832,21 +832,16 @@ pub enum Tag {
 }
 
 impl Tag {
-    /// Fill, frame and text of the chip (the colours of the mocks: concept v2 0.10, F2),
-    /// darker fills on a dark background.
+    /// Fill, frame and text of the chip: its mark of the colour table (B19), faint behind
+    /// the text in either theme.
     pub fn colours(self, dark: bool) -> [egui::Color32; 3] {
-        use egui::Color32 as C;
-        let rgb = |c: [u8; 3]| C::from_rgb(c[0], c[1], c[2]);
-        match (self, dark) {
-            (Tag::Repeat, true) => [C::from_rgb(44, 46, 52), rgb(marks::GREY), C::from_rgb(190, 193, 200)],
-            (Tag::Repeat, false) => [C::from_rgb(236, 237, 240), rgb(marks::GREY), C::from_rgb(70, 72, 78)],
-            (Tag::Changed, true) => [C::from_rgb(0x17, 0x3a, 0x2b), C::from_rgb(0x2f, 0x9c, 0x6a), C::from_rgb(0x9b, 0xe3, 0xbf)],
-            (Tag::Changed, false) => [C::from_rgb(222, 244, 230), rgb(marks::CHANGED), C::from_rgb(24, 100, 52)],
-            (Tag::Taken, true) => [C::from_rgb(0x1f, 0x35, 0x50), C::from_rgb(0x3d, 0x6f, 0xa8), C::from_rgb(0xa9, 0xcd, 0xf5)],
-            (Tag::Taken, false) => [C::from_rgb(224, 236, 250), rgb(marks::TAKEN), C::from_rgb(28, 74, 140)],
-            (Tag::Layer, true) => [C::from_rgb(0x3b, 0x2a, 0x55), C::from_rgb(0x7a, 0x52, 0xb8), C::from_rgb(0xe6, 0xd6, 0xff)],
-            (Tag::Layer, false) => [C::from_rgb(238, 228, 252), rgb(marks::MODE), C::from_rgb(84, 40, 150)],
-        }
+        let line = match self {
+            Tag::Repeat => marks::GREY,
+            Tag::Changed => marks::CHANGED,
+            Tag::Taken => marks::TAKEN,
+            Tag::Layer => marks::MODE,
+        };
+        openecraft_ui::style::tag(marks::ink(line), dark)
     }
 }
 
@@ -1919,7 +1914,7 @@ pub fn electrical_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize
     if let Some(colour) = potential_colour(&c.potential) {
         openecraft_ui::fields::row(ui, tr("Colour"), "", |ui| {
             let (rect, _) = ui.allocate_exact_size(vec2(28.0, 14.0), Sense::hover());
-            ui.painter().rect_filled(rect, 3.0, egui::Color32::from_rgb(colour[0], colour[1], colour[2]));
+            ui.painter().rect_filled(rect, 3.0, openecraft_ui::style::rgb(colour));
             ui.weak(tr("by the potential"));
         });
     }

@@ -94,6 +94,83 @@ pub fn colors(dark: bool) -> StateColors {
     }
 }
 
+/// The colours the drawings and models of a device are marked with in the symbol editor
+/// (building block B19 of its unification): the same in both themes, since they are drawn
+/// on the drawing area and the pictures, not on the panel. No part of the editor has colours
+/// of its own (review R53.5: no turquoise).
+pub mod mark {
+    /// What is not of the layer edited (the base form, other values): grey.
+    pub const CONTEXT: [u8; 3] = [110, 113, 120];
+    /// Changed by the value edited: green.
+    pub const CHANGED: [u8; 3] = [52, 178, 92];
+    /// Taken over from the base family: blue.
+    pub const TAKEN: [u8; 3] = [64, 132, 222];
+    /// The layer edited (its bar, the frame of the drawing area): violet.
+    pub const EDITED: [u8; 3] = [150, 92, 220];
+    /// The further pieces of what is repeated per piece: light grey, dashed.
+    pub const REPEATED: [u8; 3] = [150, 153, 160];
+    /// The mark of a rule and the numbered marks of a help picture: yellow, with a dark rim.
+    pub const RULE: [u8; 3] = [250, 210, 70];
+    pub const RULE_RIM: [u8; 3] = [120, 90, 0];
+}
+
+/// Colour `c` of [`mark`] or of an element (its own colour) for drawing on screen.
+pub fn rgb([r, g, b]: [u8; 3]) -> Color32 {
+    Color32::from_rgb(r, g, b)
+}
+
+/// The colours of the texts and tags of the symbol editor in a theme: names of parameters and
+/// properties are normal text (none of their own), the words of a rule stand out, notes
+/// take the colours of the states.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct EditorColors {
+    /// The words of a rule ("when", "otherwise", "and"): the warning colour.
+    pub keyword: Color32,
+    /// The rule in effect for the values shown: fill and text.
+    pub in_effect_fill: Color32,
+    pub in_effect: Color32,
+    /// The layer edited, as text.
+    pub edited: Color32,
+    /// What a value changes, as text.
+    pub changed: Color32,
+}
+
+/// The [`EditorColors`] of a light or a dark theme.
+pub fn editor_colors(dark: bool) -> EditorColors {
+    let c = colors(dark);
+    EditorColors { keyword: c.warning, in_effect_fill: tinted(c.ok, dark), in_effect: c.ok, edited: c.changed, changed: c.ok }
+}
+
+/// A fill of colour `line` faint enough to carry text in the theme (the background of a note
+/// or a tag): `line` over the panel at a fifth.
+pub fn tinted(line: Color32, dark: bool) -> Color32 {
+    let panel = if dark { egui::Visuals::dark().panel_fill } else { egui::Visuals::light().panel_fill };
+    lerp(panel, line, 0.2)
+}
+
+/// The fill, frame and text of a tag in colour `line` (a mark at a row: "with IP55").
+pub fn tag(line: Color32, dark: bool) -> [Color32; 3] {
+    let text = if dark { lerp(line, Color32::WHITE, 0.55) } else { lerp(line, Color32::BLACK, 0.45) };
+    [tinted(line, dark), line, text]
+}
+
+/// The fill and frame of a note of `level` (an explanation, a warning, an error).
+pub fn note(level: Level, dark: bool) -> (Color32, Color32) {
+    let c = colors(dark);
+    let line = match level {
+        Level::Info => c.info,
+        Level::Ok => c.ok,
+        Level::Warning => c.warning,
+        Level::Error => c.error,
+    };
+    (tinted(line, dark), line)
+}
+
+fn lerp(a: Color32, b: Color32, t: f32) -> Color32 {
+    let m = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * t).round() as u8;
+    Color32::from_rgb(m(a.r(), b.r()), m(a.g(), b.g()), m(a.b(), b.b()))
+}
+
 /// Severity of a status message.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Level {

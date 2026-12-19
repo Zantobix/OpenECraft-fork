@@ -24,19 +24,21 @@ pub enum Mark {
     Repeated,
 }
 
-/// The grey of the context (concept v2 6.1).
-pub const GREY: [u8; 3] = [110, 113, 120];
+use openecraft_ui::style::mark;
+
+/// The grey of the context (concept v2 6.1), from the colour table.
+pub const GREY: [u8; 3] = mark::CONTEXT;
 
 /// The green of what a value changes (concept v2 0.10, F2).
-pub const CHANGED: [u8; 3] = [52, 178, 92];
+pub const CHANGED: [u8; 3] = mark::CHANGED;
 
 /// The blue of what a family takes over from its base family: the chain at a field, a
 /// row or a value (concept v2 0.6, Mock 19).
-pub const TAKEN: [u8; 3] = [64, 132, 222];
+pub const TAKEN: [u8; 3] = mark::TAKEN;
 
 /// The violet of the layer edited: its bar, the frame of the drawing area, its card
 /// (concept v2 0.10, F2).
-pub const MODE: [u8; 3] = [150, 92, 220];
+pub const MODE: [u8; 3] = mark::EDITED;
 
 impl Mark {
     pub const ALL: [Mark; 3] = [Mark::Inherited, Mark::Changed, Mark::Repeated];
@@ -46,7 +48,7 @@ impl Mark {
         match self {
             Mark::Inherited => GREY,
             Mark::Changed => CHANGED,
-            Mark::Repeated => [150, 153, 160],
+            Mark::Repeated => mark::REPEATED,
         }
     }
 
@@ -213,8 +215,8 @@ pub fn painted_legend(painter: &egui::Painter, area: egui::Rect, used: &[Mark], 
 }
 
 /// Colour `c` of the marks for drawing on screen.
-pub fn ink([r, g, b]: [u8; 3]) -> egui::Color32 {
-    egui::Color32::from_rgb(r, g, b)
+pub fn ink(c: [u8; 3]) -> egui::Color32 {
+    openecraft_ui::style::rgb(c)
 }
 
 pub fn swatch(painter: &egui::Painter, rect: egui::Rect, mark: Mark) {

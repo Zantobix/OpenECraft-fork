@@ -1767,7 +1767,7 @@ fn a_ratchet_list_names_its_file_and_takes_a_tab() {
 /// PR 02, part 10.2): loose widgets, fixed colours and keys of their own (S3), and branches by
 /// level, view and kind of element (S4). The building blocks (the field set, the windows built
 /// from the tables) are outside the files of the symbol editor.
-const LOOSE_PARTS: [&str; 11] = ["DragValue", "ComboBox", "TextEdit", "color_edit_button", "Color32::from_rgb", ".speed(", "ribbon_group(", "key_pressed(", "Level::", "View::", "Target::"];
+const LOOSE_PARTS: [&str; 11] = ["DragValue", "ComboBox", "TextEdit", "color_edit_button", "from_rgb(", ".speed(", "ribbon_group(", "key_pressed(", "Level::", "View::", "Target::"];
 
 /// The allowed counts of [`LOOSE_PARTS`] per file of the symbol editor (`<path> <part> <count>`);
 /// they may only fall, and at the end of the unification they are none.
@@ -1846,6 +1846,8 @@ fn the_symbol_editor_ratchet_counts_code_only() {
     assert_eq!(found.get("f.rs Level::"), Some(&1));
     assert_eq!(found.get("f.rs View::"), Some(&1));
     assert!(!found.contains_key("f.rs ComboBox"));
+    // A colour of its own under another name of the type counts too (B19.1).
+    assert_eq!(loose_parts("f.rs", "let c = C::from_rgb(1, 2, 3);")["f.rs from_rgb("], 1);
 }
 
 /// The ratchet of the function data read and written at a symbol (`function_fields.txt`, roadmap 2.19): a further placement
