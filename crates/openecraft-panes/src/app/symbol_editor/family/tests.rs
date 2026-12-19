@@ -1742,3 +1742,20 @@ fn every_message_stands_at_the_bottom_in_the_middle_of_the_drawing_area_in_the_c
     let t = ctx.data(|d| d.get_temp::<Toast>(toast_id())).unwrap();
     assert_eq!((t.level, t.undo), (openecraft_core::issue::Severity::Info, true));
 }
+
+#[test]
+fn the_help_lists_the_properties_of_the_level_shown_from_the_table() {
+    // B17.1: the help comes from the tables and names nothing the level lacks.
+    use openecraft_core::families::schema::{ElementKind, Schema};
+    let count = |rank| properties_at(rank).iter().map(|(_, p)| p.len()).sum::<usize>();
+    assert!(count(schema_rank::BASIC) < count(schema_rank::EXPERT));
+    // Every property listed at Advanced is one of a kind that Advanced shows; none of
+    // Expert alone.
+    let schema = Schema::builtin();
+    for (kind, props) in properties_at(schema_rank::ADVANCED) {
+        let k = ElementKind::ALL.into_iter().find(|k| k.title() == kind).unwrap();
+        for (title, _) in props {
+            assert!(schema.props(k).iter().any(|p| p.title == title && p.from_level <= schema_rank::ADVANCED), "{title}");
+        }
+    }
+}

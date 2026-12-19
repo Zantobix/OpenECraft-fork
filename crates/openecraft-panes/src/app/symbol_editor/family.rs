@@ -3552,6 +3552,13 @@ pub fn help_window(ctx: &egui::Context, open: &mut bool, topic: &mut HelpTopic, 
                 for (n, step) in topic.steps().iter().enumerate() {
                     ui.add(egui::Label::new(format!("{}. {}", n + 1, tr(step))).wrap());
                 }
+                // B17.1: the properties from the table of the schema, those of the level
+                // shown only.
+                if *topic == HelpTopic::Properties {
+                    ui.add_space(4.0);
+                    ui.label(RichText::new(tr("Properties at this level")).strong());
+                    property_list(ui, level.rank());
+                }
                 // B12: the keys of the commands, from the table the menus and the keys read.
                 if *topic == HelpTopic::Keys {
                     ui.add_space(4.0);
@@ -3571,6 +3578,41 @@ pub fn help_window(ctx: &egui::Context, open: &mut bool, topic: &mut HelpTopic, 
         });
     });
     *open = out == crate::app::dialog::Framed::Open;
+}
+
+/// The properties of each kind of element a level of rank `rank` shows (B17.1: the help
+/// says nothing the level lacks), from the table of the schema: per kind its title and the
+/// title and tip of each property, in the order of the table, each once.
+pub fn properties_at(rank: u8) -> Vec<(&'static str, Vec<(&'static str, &'static str)>)> {
+    use openecraft_core::families::schema::{ElementKind, Schema};
+    let schema = Schema::builtin();
+    ElementKind::ALL
+        .into_iter()
+        .map(|kind| {
+            let mut props: Vec<(&'static str, &'static str)> = Vec::new();
+            for p in schema.props(kind).iter().filter(|p| p.from_level <= rank && !p.kept) {
+                if !props.iter().any(|(t, _)| *t == p.title) {
+                    props.push((p.title, p.tip));
+                }
+            }
+            (kind.title(), props)
+        })
+        .filter(|(_, props)| !props.is_empty())
+        .collect()
+}
+
+/// [`properties_at`] as a list of the help.
+pub fn property_list(ui: &mut egui::Ui, rank: u8) {
+    for (kind, props) in properties_at(rank) {
+        egui::CollapsingHeader::new(tr(kind)).id_salt(("symed_help_props", kind)).show(ui, |ui| {
+            for (title, tip) in props {
+                ui.add(egui::Label::new(RichText::new(tr(title)).strong()).wrap());
+                if !tip.is_empty() {
+                    ui.add(egui::Label::new(RichText::new(tr(tip)).weak()).wrap());
+                }
+            }
+        });
+    }
 }
 
 /// The commands of the table of the shell with their keys and what a view lacks.

@@ -3283,6 +3283,7 @@ Projects in the browser	Projekte im Browser	Projets dans le navigateur	Proyectos
 Projects on the project server {}	Projekte auf dem Projektserver {}	Projets sur le serveur de projets {}	Proyectos en el servidor de proyectos {}
 Projects on the server	Projekte auf dem Server	Projets sur le serveur	Proyectos en el servidor
 Projects you open or save appear here.	Hier erscheinen die Projekte, die Sie öffnen oder speichern.	Les projets que vous ouvrez ou enregistrez apparaissent ici.	Aquí aparecen los proyectos que abre o guarda.
+Properties at this level	Eigenschaften in dieser Stufe	Propriétés à ce niveau	Propiedades en este nivel
 Properties defined with inherit_from_region (command define_property) take their values here.	Mit inherit_from_region definierte Eigenschaften (Befehl define_property) erhalten hier ihre Werte.	Les propriétés définies avec inherit_from_region (commande define_property) prennent ici leurs valeurs.	Las propiedades definidas con inherit_from_region (comando define_property) toman aquí sus valores.
 Properties of devices	Eigenschaften der Geräte	Propriétés des appareils	Propiedades de los aparatos
 Properties of the body	Eigenschaften des Körpers	Propriétés du corps	Propiedades del cuerpo
