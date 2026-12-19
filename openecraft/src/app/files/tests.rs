@@ -982,3 +982,21 @@ fn discard_changes_takes_them_out_of_the_journal() {
     app.discard_changes(&ctx, false);
     assert!(app.discard.pending().is_none() && segments() == 0);
 }
+
+/// Self-review: the symbol editor's import goes into the library for its one file; the
+/// next import goes into the project again, also after one of another format.
+#[test]
+fn the_import_into_the_library_holds_for_one_file_only() {
+    let (mut app, ctx) = app();
+    let file = |key: &str| Loaded { purpose: Purpose::Symbols, name: format!("{key}.json"), bytes: format!(r#"{{"symbols":[{{"key":"user:{key}"}}]}}"#).into_bytes(), folder: None, handle: None };
+    let has = |list: &[openecraft_core::symlib::UserSymbol], key: &str| list.iter().any(|u| u.key == format!("user:{key}"));
+    app.symed.into_library = true;
+    app.file_loaded(&ctx, file("first"));
+    assert!(has(&app.library.prj.symbols, "first") && !has(&app.session.prj.symbols, "first"));
+    app.file_loaded(&ctx, file("second"));
+    assert!(has(&app.session.prj.symbols, "second") && !has(&app.library.prj.symbols, "second"));
+    // A file of another format clears it too.
+    app.symed.into_library = true;
+    app.file_loaded(&ctx, Loaded { purpose: Purpose::Symbols, name: "x.kicad_sym".into(), bytes: b"(kicad_symbol_lib (version 20211014))".to_vec(), folder: None, handle: None });
+    assert!(!app.symed.into_library);
+}

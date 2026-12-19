@@ -124,3 +124,22 @@ fn the_shown_number_stays_while_an_element_repeated_per_piece_is_chosen() {
     se.level = Level::Advanced;
     assert_eq!(shown_look(prj, &se, true, "1".into()), "3");
 }
+
+/// Self-review: closing the window with unsaved changes of the library in the symbol
+/// editor asks about them first; discarded, the window closes.
+#[test]
+fn closing_the_window_asks_about_unsaved_changes_of_the_library_first() {
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    app.symed.open = true;
+    app.library.prj.symbols.push(openecraft_core::symlib::UserSymbol { key: "user:unsaved".into(), ..Default::default() });
+    assert!(app.library.unsaved());
+    app.request_replace(&ctx, super::super::Replace::Close { restart: false });
+    assert!(app.symed.closing && app.symed.quit_after == Some(false), "the editor asks first");
+    assert!(app.shutdown.is_none() && app.discard.pending().is_none(), "the window is not closed yet");
+    // Discarded: the editor closes and so does the window.
+    app.library.discard();
+    app.symbol_editor_closing(&ctx);
+    assert!(!app.symed.open && app.symed.quit_after.is_none());
+    assert!(app.shutdown.is_some(), "the window closes");
+}

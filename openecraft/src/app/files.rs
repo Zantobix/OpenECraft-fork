@@ -943,6 +943,9 @@ impl App {
 
     /// A file read for `loaded.purpose`: opened, or imported into the open project as one undo step.
     pub(super) fn file_loaded(&mut self, ctx: &egui::Context, loaded: Loaded) {
+        // The symbol editor's import goes into the library for this file only (a JSON
+        // library; the other formats are imported into the project).
+        let into_library = matches!(loaded.purpose, Purpose::Symbols) && std::mem::take(&mut self.symed.into_library);
         match loaded.purpose {
             Purpose::Project | Purpose::ProjectInWindow | Purpose::Dropped(_) => {
                 let mut loaded = loaded;
@@ -977,7 +980,7 @@ impl App {
             }
             Purpose::Macros => self.import_macros(ctx, &loaded.text()),
             Purpose::Symbols if openecraft_kicad::kicad::is_kind(&loaded.text(), "kicad_symbol_lib") => self.import_kicad_symbols(ctx, &loaded),
-            Purpose::Symbols => self.merge_symbols(ctx, &loaded.text()),
+            Purpose::Symbols => self.merge_symbols(ctx, &loaded.text(), into_library),
             Purpose::Forms => self.import_forms(ctx, &loaded.text()),
             Purpose::ImportProject => self.import_project(ctx, &loaded),
             Purpose::ImportInto => self.import_into_loaded(ctx, &loaded),
@@ -1553,10 +1556,10 @@ impl App {
 
     /// A symbol library file into the project, or into the user's library when the symbol
     /// editor asked for it.
-    fn merge_symbols(&mut self, ctx: &egui::Context, text: &str) {
+    fn merge_symbols(&mut self, ctx: &egui::Context, text: &str, into_library: bool) {
         match openecraft_core::symlib::SymbolLibrary::from_json(text) {
             Ok(lib) => {
-                let merged = if std::mem::take(&mut self.symed.into_library) {
+                let merged = if into_library {
                     Ok(openecraft_core::symlib::merge(&mut self.library.prj.symbols, lib))
                 } else {
                     step(&mut self.session, "import_symbols", |prj| Ok(openecraft_core::symlib::merge(&mut prj.symbols, lib)))

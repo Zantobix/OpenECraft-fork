@@ -1298,6 +1298,15 @@ impl App {
         }
         self.fold_projects();
         let close = matches!(r, Replace::Close { .. });
+        // Unsaved changes of the library in the symbol editor: its own question first, then
+        // the window closes (with the question about the project, if any).
+        if let Replace::Close { restart } = r {
+            if self.symed.open && self.library.unsaved() {
+                self.symed.closing = true;
+                self.symed.quit_after = Some(restart);
+                return;
+            }
+        }
         let dirty = self.session.dirty() || (close && self.parked.iter().any(|p| p.session.dirty()));
         if let Some(r) = self.discard.request(dirty, r) {
             self.perform(ctx, r);

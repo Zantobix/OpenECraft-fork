@@ -347,6 +347,9 @@ pub struct SymbolEditor {
     pub drag_starts: Vec<(usize, [f32; 3])>,
     /// Closing was asked with unsaved changes: save, discard or stay.
     pub closing: bool,
+    /// The window is to close (`Some(restart)`) once the question of `closing` is answered by
+    /// saving or discarding.
+    pub quit_after: Option<bool>,
     /// Where a move of the selection started: the pointer and the corner of the elements,
     /// which is what lands on the grid.
     pub drag_origin: Option<(P, P)>,
@@ -377,7 +380,7 @@ pub fn zoomed(zoom: f32, factor: f32) -> f32 {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: true, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, bodies: Default::default(), body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, drawn: Default::default(), drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, reveal: None, band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, expert: Default::default(), help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, hidden_2d: Vec::new(), count_under: Vec::new(), peer_from: None, count_pick: None, connection: None, body_drag: None, drag_starts: Vec::new(), reveal_body: false, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_from: None }
+        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: true, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, bodies: Default::default(), body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, drawn: Default::default(), drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, reveal: None, band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, expert: Default::default(), help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, quit_after: None, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, hidden_2d: Vec::new(), count_under: Vec::new(), peer_from: None, count_pick: None, connection: None, body_drag: None, drag_starts: Vec::new(), reveal_body: false, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_from: None }
     }
 }
 
@@ -631,6 +634,24 @@ pub fn pin_contact_directions(ui:&mut egui::Ui,u:&mut UserSymbol,i:usize) {
     if mask==15 {u.pin_directions.remove(&i);} else {u.pin_directions.insert(i,mask);}
 }
 
+/// The side the automatic placement tries first for the designation of connection
+/// point `i`, in the symbol's own orientation as the editor draws it.
+pub fn pin_label_side(ui: &mut egui::Ui, u: &mut UserSymbol, i: usize) {
+    use super::drawing_ui::side_title;
+    let mut side = u.pin_label_sides.get(&i).copied();
+    let list: Vec<(Option<openecraft_core::symbols::LabelSide>, String)> = std::iter::once(None).chain(openecraft_core::symbols::LabelSide::ALL.map(Some)).map(|x| (x, side_title(x).to_string())).collect();
+    let tip = tr("Side of the connection point designation that the automatic placement tries first; it turns with the symbol, and other texts or wires there still push the designation aside");
+    openecraft_ui::fields::row(ui, tr("Designation side"), tip, |ui| openecraft_ui::fields::choice(ui, ("pin_label_side", i), &mut side, &list));
+    match side {
+        Some(side) => {
+            u.pin_label_sides.insert(i, side);
+        }
+        None => {
+            u.pin_label_sides.remove(&i);
+        }
+    }
+}
+
 /// The properties of an attribute block; gives the key of a property whose format is to be edited.
 pub fn block_properties(ui: &mut egui::Ui, prj: &Project, block: &mut PropertyBlock) -> Option<String> {
     use openecraft_ui::fields;
@@ -718,6 +739,7 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
                 }
             }
             pin_contact_directions(ui,u,i);
+            pin_label_side(ui, u, i);
             if u.domain != openecraft_core::symbols::SymbolDomain::Electrical {
                 let mut kind = u.fluid_ports.get(&i).copied();
                 let list: Vec<(Option<openecraft_core::fluid::PortKind>, String)> = std::iter::once((None, tr("Automatic").to_string())).chain(openecraft_core::fluid::PortKind::ALL.into_iter().map(|k| (Some(k), k.title().to_string()))).collect();

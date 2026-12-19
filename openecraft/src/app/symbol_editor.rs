@@ -2626,6 +2626,9 @@ impl App {
         if !self.library.unsaved() {
             self.symed.closing = false;
             self.symed.open = false;
+            if let Some(restart) = self.symed.quit_after.take() {
+                self.request_replace(ctx, super::Replace::Close { restart });
+            }
             return;
         }
         let mut choice = None;
@@ -2650,8 +2653,14 @@ impl App {
                 self.library.discard();
                 self.symed.closing = false;
                 self.symed.open = false;
+                if let Some(restart) = self.symed.quit_after.take() {
+                    self.request_replace(ctx, super::Replace::Close { restart });
+                }
             }
-            Some(2) => self.symed.closing = false,
+            Some(2) => {
+                self.symed.closing = false;
+                self.symed.quit_after = None;
+            }
             _ => {}
         }
     }

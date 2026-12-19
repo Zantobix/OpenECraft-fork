@@ -460,7 +460,11 @@ impl App {
             }
             Cmd::ImportParts => self.io.open(ctx, Purpose::Parts),
             Cmd::ImportMacros => self.io.open(ctx, Purpose::Macros),
-            Cmd::ImportSymbols => self.io.open(ctx, Purpose::Symbols),
+            Cmd::ImportSymbols => {
+                // Into the project, also after an import of the symbol editor was cancelled.
+                self.symed.into_library = false;
+                self.io.open(ctx, Purpose::Symbols);
+            }
             Cmd::ImportPageTemplates => self.io.open(ctx, Purpose::PageTemplates),
             Cmd::PrintAll | Cmd::PrintPage => {
                 let sel: Vec<usize> = if cmd == Cmd::PrintAll { (0..self.session.prj.pages.len()).collect() } else { vec![page] };
