@@ -892,30 +892,22 @@ pub fn remove_option(prj: &mut Project, key: &str, o: &str) -> Result<(), String
 /// Moves variant `v` of family `key` one place up (towards the end of the list: drawn
 /// later) or down.
 pub fn move_variant(prj: &mut Project, key: &str, v: &str, up: bool) -> Result<(), String> {
-    let mut f = own_form(prj, key)?;
-    let i = f.variants.iter().position(|x| x.key == v).ok_or_else(|| tr_fmt!("Device family {} has no variant {}", key, v))?;
-    let j = if up { i + 1 } else { i.wrapping_sub(1) };
-    if j < f.variants.len() {
-        f.variants.swap(i, j);
+    let list = super::params::own_mut(own(prj, key)?);
+    let i = list.variant_place(v).ok_or_else(|| tr_fmt!("Device family {} has no variant {}", key, v))?;
+    if let Some(j) = if up { Some(i + 1) } else { i.checked_sub(1) } {
+        list.place_variant(v, j);
     }
-    drop(f);
     sync(prj, key)
 }
 
 /// Moves option `o` of family `key` one place up (later: drawn over the others, and
 /// winning where two options change the same property of an element) or down.
 pub fn move_option(prj: &mut Project, key: &str, o: &str, up: bool) -> Result<(), String> {
-    let mut f = own_form(prj, key)?;
-    let i = f.options.iter().position(|x| x.key == o).ok_or_else(|| tr_fmt!("Device family {} has no option {}", key, o))?;
     // Only inside its parameter (review R35.2): the next value of the same one above or
     // below; at the end of the parameter nothing moves.
-    let group = super::translated(&f.options[i].group);
-    let same = |x: &&FamilyOption| super::translated(&x.group) == group;
-    let j = if up { f.options.iter().enumerate().skip(i + 1).find(|(_, x)| same(x)).map(|(j, _)| j) } else { f.options.iter().enumerate().take(i).rev().find(|(_, x)| same(x)).map(|(j, _)| j) };
-    if let Some(j) = j {
-        f.options.swap(i, j);
+    if !super::params::own_mut(own(prj, key)?).move_value(o, up) {
+        return Err(tr_fmt!("Device family {} has no option {}", key, o));
     }
-    drop(f);
     sync(prj, key)
 }
 
@@ -990,12 +982,9 @@ pub fn move_parameter_to(prj: &mut Project, key: &str, o: &str, target: &str) ->
 
 /// Moves variant `v` of family `key` to place `to` of its list (dragged onto another).
 pub fn move_variant_to(prj: &mut Project, key: &str, v: &str, to: usize) -> Result<(), String> {
-    let mut f = own_form(prj, key)?;
-    let i = f.variants.iter().position(|x| x.key == v).ok_or_else(|| tr_fmt!("Device family {} has no variant {}", key, v))?;
-    let x = f.variants.remove(i);
-    let to = to.min(f.variants.len());
-    f.variants.insert(to, x);
-    drop(f);
+    if !super::params::own_mut(own(prj, key)?).place_variant(v, to) {
+        return Err(tr_fmt!("Device family {} has no variant {}", key, v));
+    }
     sync(prj, key)
 }
 

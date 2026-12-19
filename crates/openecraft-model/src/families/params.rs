@@ -458,6 +458,49 @@ impl Parameters {
         }
     }
 
+    /// The place of variant `v` in its parameter (the number or the type).
+    pub fn variant_place(&self, v: &str) -> Option<usize> {
+        let param = self.variants_param();
+        self.list.iter().find(|p| p.key == param && p.role == Role::Settable && !matches!(p.kind, Kind::YesNo))?.values.iter().position(|x| x.key == v)
+    }
+
+    /// Puts variant `v` at place `to` of its parameter (at the end when beyond it); answers
+    /// whether there was one.
+    pub fn place_variant(&mut self, v: &str, to: usize) -> bool {
+        let param = self.variants_param();
+        let Some(p) = self.list.iter_mut().find(|p| p.key == param && p.role == Role::Settable && !matches!(p.kind, Kind::YesNo)) else { return false };
+        let Some(i) = p.values.iter().position(|x| x.key == v) else { return false };
+        let x = p.values.remove(i);
+        let to = to.min(p.values.len());
+        p.values.insert(to, x);
+        true
+    }
+
+    /// Moves value or yes / no `key` (not a variant) one place up (later) or down inside its
+    /// parameter: a value among the values of its choice, a yes / no among those of its folder
+    /// (or those without one); at the end nothing moves. Answers whether there was one.
+    pub fn move_value(&mut self, key: &str, up: bool) -> bool {
+        let param = self.variants_param();
+        let choice = self.list.iter().position(|p| p.role == Role::Settable && matches!(p.kind, Kind::Choice { .. }) && !(p.key == param || (p.key == TYPE && p.name.is_empty())) && p.values.iter().any(|v| v.key == key));
+        if let Some(i) = choice {
+            let values = &mut self.list[i].values;
+            let at = values.iter().position(|v| v.key == key).unwrap_or(0);
+            let to = if up { at + 1 } else { at.wrapping_sub(1) };
+            if to < values.len() {
+                values.swap(at, to);
+            }
+            return true;
+        }
+        let Some(i) = self.list.iter().position(|p| p.role == Role::Settable && p.kind == Kind::YesNo && p.key == key) else { return false };
+        let group = self.list[i].group.clone();
+        let same = |p: &Parameter| p.role == Role::Settable && p.kind == Kind::YesNo && !p.key.is_empty() && p.group == group;
+        let to = if up { (i + 1..self.list.len()).find(|j| same(&self.list[*j])) } else { (0..i).rev().find(|j| same(&self.list[*j])) };
+        if let Some(j) = to {
+            self.list.swap(i, j);
+        }
+        true
+    }
+
     /// Whether `v` is one of its own variants (a value of the type or of the number).
     pub fn has_variant(&self, v: &str) -> bool {
         let param = self.variants_param();
