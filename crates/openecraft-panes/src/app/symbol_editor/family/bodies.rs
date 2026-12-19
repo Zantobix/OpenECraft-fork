@@ -77,6 +77,11 @@ pub enum BodyOp {
     /// A command on every body chosen (B13.8): the changes in turn, each on the body it names
     /// wherever the ones before put it; those without a body (Paste) after the one before.
     Many(Vec<BodyOp>),
+    /// A command of the stack on the bodies at these places (B7, B8: the one rule of 2D and
+    /// 3D, `families::commands`): one place up or down, to the top or the bottom.
+    Arrange(openecraft_core::families::commands::Op, Vec<usize>),
+    /// These bodies chosen, nothing changed (Copy keeps the choice, Select all).
+    Choose(Vec<usize>),
 }
 
 impl BodyOp {
@@ -110,12 +115,45 @@ impl BodyOp {
     /// The command `what` of the table of the commands on every body of `chosen` (B12, B13.8),
     /// in the order that keeps the places right (`openecraft_parts::chosen::order`).
     pub fn of_all(what: crate::app::symbol_editor::Do, chosen: &[usize]) -> Option<BodyOp> {
+        use crate::app::symbol_editor::Do;
+        use openecraft_core::families::commands::Op;
+        // The stack as one: every body chosen moved as the 2D drawing moves its elements.
+        let arrange = match what {
+            Do::Up => Some(Op::Up),
+            Do::Down => Some(Op::Down),
+            Do::Front => Some(Op::Front),
+            Do::Back => Some(Op::Back),
+            _ => None,
+        };
+        if let Some(op) = arrange {
+            return (!chosen.is_empty()).then(|| BodyOp::Many(vec![BodyOp::Arrange(op, chosen.to_vec())]));
+        }
         let down = matches!(what, crate::app::symbol_editor::Do::Down);
         let ops: Vec<BodyOp> = openecraft_parts::chosen::order(chosen, down).into_iter().filter_map(|i| body_op(what, i)).collect();
         match ops.len() {
             0 => None,
             1 => ops.into_iter().next(),
             _ => Some(BodyOp::Many(ops)),
+        }
+    }
+
+    /// [`BodyOp::of_all`] with the clipboard `clip` of the bodies `list` (B8.1: the clipboard of
+    /// 3D as the one of 2D): Copy fills it and keeps the choice, Cut fills it and deletes,
+    /// Paste puts it in after what is chosen, Select all chooses every body.
+    pub fn of_all_with(what: crate::app::symbol_editor::Do, chosen: &[usize], list: &[Body], clip: &mut Vec<Body>) -> Option<BodyOp> {
+        use crate::app::symbol_editor::Do;
+        match what {
+            Do::Copy | Do::Cut => {
+                *clip = chosen.iter().filter_map(|i| list.get(*i).cloned()).collect();
+                if what == Do::Copy {
+                    Some(BodyOp::Choose(chosen.to_vec()))
+                } else {
+                    BodyOp::of_all(Do::Delete, chosen)
+                }
+            }
+            Do::Paste if !clip.is_empty() => Some(BodyOp::Many(clip.iter().map(|b| BodyOp::Paste(Box::new(b.clone()))).collect())),
+            Do::SelectAll => Some(BodyOp::Choose((0..list.len()).collect())),
+            _ => BodyOp::of_all(what, chosen),
         }
     }
 }
@@ -125,6 +163,11 @@ impl BodyOp {
 /// before gave. Gives the bodies chosen afterwards: what each change gave (the copy of a
 /// duplicate, the body moved; nothing for one deleted).
 pub fn apply_many(bodies: &mut Vec<Body>, ops: &[BodyOp], chosen: Option<usize>) -> Vec<usize> {
+    match ops {
+        [BodyOp::Arrange(op, list)] => return openecraft_core::families::commands::run_on_bodies(bodies, *op, list, &mut Vec::new()),
+        [BodyOp::Choose(list)] => return list.iter().copied().filter(|i| *i < bodies.len()).collect(),
+        _ => {}
+    }
     // The bodies are followed by marks in their keys, put back at the end.
     let mark = |n: usize| format!("{MARK}chosen{n}");
     let mut kept: Vec<(String, String)> = Vec::new();
@@ -268,10 +311,13 @@ pub fn apply(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) -> Opti
             bodies[at].when.clone_from(when);
             Some(at)
         }
+        // Nothing chosen afterwards, as in 2D (B8.1).
         BodyOp::Remove(i) if i < bodies.len() => {
             bodies.remove(i);
-            (!bodies.is_empty()).then(|| i.min(bodies.len() - 1))
+            None
         }
+        BodyOp::Arrange(op, ref list) => openecraft_core::families::commands::run_on_bodies(bodies, op, list, &mut Vec::new()).first().copied(),
+        BodyOp::Choose(ref list) => list.first().copied(),
         // B7.2: past a whole group; at the edge of its own group out of it.
         BodyOp::Move(i, up) => match stack::moved(&group_keys(bodies), i, up) {
             Some((_, true)) => {
@@ -296,9 +342,11 @@ pub fn apply(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) -> Opti
             bodies.insert(i + 1, b);
             Some(i + 1)
         }
+        // Inside a group only where it lands between two of its bodies (B7.6).
         BodyOp::Paste(ref b) => {
             let at = chosen.map_or(bodies.len(), |i| (i + 1).min(bodies.len()));
-            bodies.insert(at, (**b).clone());
+            let inner = if at > 0 && at < bodies.len() && bodies[at - 1].group == bodies[at].group { bodies[at].group.clone() } else { String::new() };
+            bodies.insert(at, Body { group: inner, ..(**b).clone() });
             Some(at)
         }
         BodyOp::Join(i, join) if i < bodies.len() => {

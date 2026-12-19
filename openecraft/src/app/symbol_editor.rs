@@ -355,7 +355,7 @@ impl App {
                 ribbon_group(ui, tr("Arrange"), |ui| {
                     use openecraft_panes::app::symbol_editor::{commands, key_text, Do};
                     let (up_on, down_on) = if in_model { (chosen.is_some_and(|i| i + 1 < list.len()), chosen.is_some_and(|i| i > 0)) } else { (selected, selected) };
-                    for (what, on) in [(Do::Up, up_on), (Do::Down, down_on)] {
+                    for (what, on) in [(Do::Up, up_on), (Do::Front, up_on), (Do::Down, down_on), (Do::Back, down_on)] {
                         let d = commands::def(what);
                         if super::ribbon_ui::large_widget(ui, d.icon, tr(d.title), false, on, false).on_hover_text(keyed(tr(d.tip).to_string(), &key_text(ui.ctx(), what))).clicked() && on {
                             if in_model {

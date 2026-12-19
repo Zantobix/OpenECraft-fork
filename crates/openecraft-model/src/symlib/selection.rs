@@ -2,6 +2,7 @@
 //! deleted and brought to the front or back together (the symbol editor's selection).
 
 use super::{remove_pin, translate, Hit};
+pub use openecraft_parts::stack::Op;
 use crate::geom::{P, R};
 use crate::model::symlib::{UserPin, UserSymbol};
 use crate::symbols::{bounds_of, Dash, LineStyle, Prim};
@@ -151,30 +152,73 @@ pub fn paste_offset(u: &UserSymbol, c: &Clip, step: P) -> P {
     d
 }
 
-/// Draws the graphic elements of `sel` last (`front`) or first; gives their new places.
+/// Draws the graphic elements of `sel` last (`front`) or first; gives their new places (the
+/// commands Bring to front and Send to back, `openecraft_parts::stack::run`).
 pub fn restack(u: &mut UserSymbol, sel: &[Hit], front: bool) -> Vec<Hit> {
-    let mut picked: Vec<usize> = sel.iter().filter_map(|h| if let Hit::Prim(i) = h { Some(*i) } else { None }).filter(|i| *i < u.prims.len()).collect();
-    picked.sort_unstable();
-    picked.dedup();
-    let moved: Vec<Prim> = picked.iter().map(|i| u.prims[*i].clone()).collect();
-    // The names of the elements go with them (when every element has one).
-    let named = u.ids.len() == u.prims.len();
-    let moved_ids: Vec<String> = if named { picked.iter().map(|i| u.ids[*i].clone()).collect() } else { Vec::new() };
-    for i in picked.iter().rev() {
-        u.prims.remove(*i);
-        if named {
-            u.ids.remove(*i);
-        }
-    }
-    let n = moved.len();
-    let at = if front { u.prims.len() } else { 0 };
-    u.prims.splice(at..at, moved);
-    if named {
-        u.ids.splice(at..at, moved_ids);
-    }
-    let mut out: Vec<Hit> = (at..at + n).map(Hit::Prim).collect();
+    let picked: Vec<usize> = sel.iter().filter_map(|h| if let Hit::Prim(i) = h { Some(*i) } else { None }).collect();
+    let mut out: Vec<Hit> = openecraft_parts::stack::run(&mut Drawn(u), if front { Op::Front } else { Op::Back }, &picked, &mut Vec::new()).into_iter().map(Hit::Prim).collect();
     out.extend(sel.iter().filter(|h| matches!(h, Hit::Pin(_))).copied());
     out
+}
+
+/// The graphic elements of a drawing as a stack (B7 after the cross-check of R55: one
+/// interface, two stores; this is the store of a drawing). Their names (`ids`) go with them;
+/// a copy gets a name of its own and is moved on where it would lie on what is there.
+pub struct Drawn<'a>(pub &'a mut UserSymbol);
+
+impl Drawn<'_> {
+    fn named(&self) -> bool {
+        !self.0.ids.is_empty() && self.0.ids.len() == self.0.prims.len()
+    }
+}
+
+impl openecraft_parts::stack::Stack for Drawn<'_> {
+    type Item = Prim;
+    fn len(&self) -> usize {
+        self.0.prims.len()
+    }
+    // The elements of one drawing lie in no group of the stack: a group of a drawing is a
+    // layer of the user, a block of its own.
+    fn group(&self, _: usize) -> String {
+        String::new()
+    }
+    fn set_group(&mut self, _: usize, _: &str) {}
+    fn item(&self, i: usize) -> Prim {
+        self.0.prims[i].clone()
+    }
+    fn insert(&mut self, at: usize, item: Prim) {
+        let named = self.named();
+        let at = at.min(self.0.prims.len());
+        self.0.prims.insert(at, item);
+        if named {
+            self.0.ids.insert(at, String::new());
+            let n = self.0.prims.len();
+            crate::symbols::layers::name_elements(&mut self.0.ids, n, &mut self.0.layers);
+        }
+    }
+    fn remove(&mut self, i: usize) {
+        if self.named() {
+            self.0.ids.remove(i);
+        }
+        self.0.prims.remove(i);
+    }
+    fn reorder(&mut self, order: &[usize]) {
+        if self.named() {
+            openecraft_parts::stack::permute(&mut self.0.ids, order);
+        }
+        openecraft_parts::stack::permute(&mut self.0.prims, order);
+    }
+    fn beside(&self, item: Prim) -> Prim {
+        let step = P { x: crate::geom::GRID, y: crate::geom::GRID };
+        let mut q = item;
+        for _ in 0..50 {
+            if !self.0.prims.contains(&q) {
+                break;
+            }
+            translate(&mut q, step);
+        }
+        q
+    }
 }
 
 /// The frame of the elements `sel` (graphics and connection points); `None` when it

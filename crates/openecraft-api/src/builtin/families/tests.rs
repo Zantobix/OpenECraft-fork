@@ -418,3 +418,43 @@ fn rules_of_the_layers_leaving_out_and_the_built_in_family_are_commands_too() {
     assert_ne!(families::get(s.project().unwrap(), k).unwrap().level, "expert");
     assert!(run(&mut s, "take_builtin_family", json!({ "family": "user.r" })).is_err());
 }
+
+/// T4 of the cross-check after R55 (B7.6): after every command on the elements of the
+/// command line and the MCP server the family is in a valid state: a group lies together, a
+/// body is in a group the family has. Each body of a model with a group of two in the middle
+/// is moved to each place, put into the group and taken out of it, and removed.
+#[test]
+fn every_command_on_the_elements_leaves_a_valid_state() {
+    let fresh = || {
+        let mut s = with_project(Project::default());
+        run(&mut s, "new_device_family", json!({ "name": "Box", "key": "user.box" })).unwrap();
+        for n in ["A", "B", "C", "D"] {
+            run(&mut s, "add_family_element", json!({ "family": "user.box", "on": "body", "name": n })).unwrap();
+        }
+        run(&mut s, "set_family_group", json!({ "family": "user.box", "drawing": "model", "group": "G" })).unwrap();
+        run(&mut s, "group_family_elements", json!({ "family": "user.box", "which": "B, C", "group": "G" })).unwrap();
+        s
+    };
+    let s = fresh();
+    assert!(openecraft_core::families::commands::invariants(s.project().unwrap(), "user.box").is_empty());
+    let mut calls: Vec<(&str, Value)> = Vec::new();
+    for n in ["A", "B", "C", "D"] {
+        for to in 0..4 {
+            calls.push(("move_family_element", json!({ "family": "user.box", "on": "body", "which": n, "to": to })));
+        }
+        calls.push(("group_family_elements", json!({ "family": "user.box", "which": n, "group": "G" })));
+        calls.push(("group_family_elements", json!({ "family": "user.box", "which": n, "group": "" })));
+        calls.push(("remove_family_element", json!({ "family": "user.box", "on": "body", "which": n })));
+    }
+    calls.push(("group_family_elements", json!({ "family": "user.box", "which": "A, D", "group": "G" })));
+    let mut failed = Vec::new();
+    for (name, args) in calls {
+        let mut s = fresh();
+        run(&mut s, name, args.clone()).unwrap();
+        let wrong = openecraft_core::families::commands::invariants(s.project().unwrap(), "user.box");
+        if !wrong.is_empty() {
+            failed.push(format!("{name} {args}: {wrong:?}"));
+        }
+    }
+    assert!(failed.is_empty(), "{} commands leave an invalid state:\n{}", failed.len(), failed.join("\n"));
+}

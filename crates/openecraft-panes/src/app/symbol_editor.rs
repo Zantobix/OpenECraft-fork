@@ -1227,27 +1227,33 @@ pub fn run(se: &mut SymbolEditor, u: &mut UserSymbol, what: Do) {
             se.clip = s::copy(u, &sel);
             delete_hit(se, u);
         }
-        Do::Paste => {
-            // At the place it was copied from; moved on only where it would lie on
-            // what is there (pasting into the same drawing).
-            let c = se.clip.clone();
+        // The commands of the stack: the one rule of 2D and 3D (B7, B8,
+        // `openecraft_parts::stack::run`); the connection points lie in no stack and go along.
+        Do::Paste | Do::Duplicate => {
+            let prims: Vec<usize> = sel.iter().filter_map(|h| if let Hit::Prim(i) = h { Some(*i) } else { None }).collect();
+            let (op, mut clip) = if what == Do::Paste { (s::Op::Paste, se.clip.prims.clone()) } else { (s::Op::Duplicate, Vec::new()) };
+            let pins = if what == Do::Paste { se.clip.pins.clone() } else { s::copy(u, &sel).pins };
+            let mut out: Vec<Hit> = openecraft_parts::stack::run(&mut s::Drawn(u), op, &prims, &mut clip).into_iter().map(Hit::Prim).collect();
+            let c = s::Clip { prims: Vec::new(), pins };
             let d = s::paste_offset(u, &c, p(GRID, GRID));
-            let pasted = s::paste(u, &c, d);
-            se.set_selection(pasted);
-        }
-        Do::Duplicate => {
-            let c = s::copy(u, &sel);
-            let d = s::paste_offset(u, &c, p(GRID, GRID));
-            let pasted = s::paste(u, &c, d);
-            se.set_selection(pasted);
+            out.extend(s::paste(u, &c, d));
+            se.set_selection(out);
         }
         Do::Delete => delete_hit(se, u),
         Do::SelectAll => {
             let all = (0..u.prims.len()).map(Hit::Prim).chain((0..u.pins.len()).map(Hit::Pin)).collect();
             se.set_selection(all);
         }
-        Do::Up | Do::Down => {
-            let moved = s::restack(u, &sel, what == Do::Up);
+        Do::Up | Do::Down | Do::Front | Do::Back => {
+            let op = match what {
+                Do::Up => s::Op::Up,
+                Do::Down => s::Op::Down,
+                Do::Front => s::Op::Front,
+                _ => s::Op::Back,
+            };
+            let prims: Vec<usize> = sel.iter().filter_map(|h| if let Hit::Prim(i) = h { Some(*i) } else { None }).collect();
+            let mut moved: Vec<Hit> = openecraft_parts::stack::run(&mut s::Drawn(u), op, &prims, &mut Vec::new()).into_iter().map(Hit::Prim).collect();
+            moved.extend(sel.iter().filter(|h| matches!(h, Hit::Pin(_))).copied());
             se.set_selection(moved);
         }
         Do::Turn | Do::Mirror => {

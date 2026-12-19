@@ -1809,6 +1809,78 @@ fn the_symbol_editor_gains_no_loose_parts() {
     assert!(problems.is_empty(), "symbol editor ratchet (S3, S4):\n{}", problems.join("\n"));
 }
 
+/// T5 to T7 of the cross-check after R55: the few ways a family can be changed at all, counted
+/// where the editor and the command line touch them, instead of words of the surface (S3, S4
+/// count words; a second function computing the same contains none of them). T5: the narrow
+/// places through which a family is written; T6: values of a body or a connection assigned by
+/// hand beside the one way (`families::values`); T7: a stack put in another order beside its
+/// rules (`openecraft_parts::stack`, `families::commands`). `(label, pattern)`.
+const FAMILY_WRITES: [(&str, &str); 27] = [
+    ("put_bodies(", "put_bodies("),
+    ("set_bodies(", "set_bodies("),
+    ("own_connections(", "own_connections("),
+    ("drawings::own(", "drawings::own("),
+    ("Edit::Family(", "Edit::Family("),
+    ("assign.at", ".at = "),
+    ("assign.color", ".color = "),
+    ("assign.join", ".join = "),
+    ("assign.step", ".step = "),
+    ("assign.repeat", ".repeat = "),
+    ("assign.grow", ".grow = "),
+    ("assign.shift", ".shift = "),
+    ("assign.group", ".group = "),
+    ("assign.uncut", ".uncut = "),
+    ("assign.cuts", ".cuts = "),
+    ("assign.potential", ".potential = "),
+    ("assign.terminals", ".terminals = "),
+    ("assign.label", ".label = "),
+    ("bodies.remove(", "bodies.remove("),
+    ("bodies.insert(", "bodies.insert("),
+    ("bodies.swap(", "bodies.swap("),
+    ("layers.remove(", "layers.remove("),
+    ("layers.insert(", "layers.insert("),
+    ("layers.swap(", "layers.swap("),
+    ("prims.remove(", "prims.remove("),
+    ("prims.insert(", "prims.insert("),
+    ("list.insert(", "list.insert("),
+];
+
+/// The allowed counts of [`FAMILY_WRITES`] per file (`<path> <label> <count>`); they may only fall.
+const FAMILY_WRITES_LIST: &str = include_str!("family_writes.txt");
+
+/// Whether file `path` is one where the editor or the command line changes a family.
+fn changes_families(path: &str) -> bool {
+    path.contains("symbol_editor") || path.ends_with("crates/openecraft-api/src/builtin/families.rs")
+}
+
+/// T5 to T7 (see [`FAMILY_WRITES`]): no file of the symbol editor or of the commands on
+/// families gains a way to write a family beside the one way; a count that fell is lowered.
+#[test]
+fn a_family_is_written_through_the_narrow_places_only() {
+    let mut found = BTreeMap::new();
+    for p in all_rust_files().into_iter().filter(|p| !is_test_file(p) && changes_families(&display(p))) {
+        let path = display(&p);
+        let code: Vec<String> = std::fs::read_to_string(&p).unwrap().lines().map(code_of).collect();
+        for (label, pattern) in FAMILY_WRITES {
+            let n: usize = code.iter().map(|l| l.matches(pattern).count()).sum();
+            if n > 0 {
+                found.insert(format!("{path} {label}"), n);
+            }
+        }
+    }
+    let listed = listed_writes(FAMILY_WRITES_LIST, "family_writes.txt");
+    let mut problems = Vec::new();
+    for (site, &n) in &found {
+        match listed.get(site) {
+            Some(&l) if n == l => {}
+            Some(&l) if n < l => problems.push(format!("{site}: only {n}, {l} listed: lower the count in the list to {n}")),
+            l => problems.push(format!("{site}: {n}, {} listed: write the family through `families::values` and `families::commands`", l.copied().unwrap_or(0))),
+        }
+    }
+    problems.extend(listed.iter().filter(|(s, _)| !found.contains_key(*s)).map(|(s, l)| format!("{s}: none left, {l} listed: remove the line from the list")));
+    assert!(problems.is_empty(), "family writes ratchet (T5 to T7):\n{}", problems.join("\n"));
+}
+
 /// Drift check of review R55, finding 3 (B5, B9): the names a field of the family editor may
 /// use – in a 2D text, a label of a connection point, a step, Expert – come from one list,
 /// `props_ui::names_of`; the other places call it and make no list of their own.

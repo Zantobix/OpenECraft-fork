@@ -461,8 +461,9 @@ fn move_family_element(prj: &mut Project, a: &Args) -> Result<Value, String> {
         "body" => {
             let mut list = families::rules::bodies_view(prj, &key);
             let i = body_at(&list, &which).ok_or_else(|| tr_fmt!("Device family {} has no body {}", key, which))?;
-            let b = list.remove(i);
-            list.insert(to.min(list.len()), b);
+            // One place after the other, as Move up and Move down: never into a state the
+            // editor does not allow (a group torn apart, B7.6).
+            families::commands::moved_to(&mut families::commands::Bodies(&mut list), i, to);
             families::set_bodies(prj, &key, list)?;
         }
         "connection" => {
@@ -662,7 +663,7 @@ fn set_family_property(prj: &mut Project, a: &Args) -> Result<Value, String> {
     if a.flag("reset") {
         values::reset(prj, &key, &t, &field, &ctx)?;
     } else {
-        values::set(prj, &key, &t, &field, a.str("value").unwrap_or(""), &ctx)?;
+        openecraft_core::family_edits::set_property(prj, &key, &t, &field, a.str("value").unwrap_or(""), &ctx)?;
     }
     family_value(prj, &key)
 }

@@ -12,6 +12,7 @@ pub mod dxf_header;
 pub mod electrical;
 pub mod electrofluid;
 pub mod family_checks;
+pub mod family_edits;
 pub mod fluid;
 pub mod harness;
 pub mod index;

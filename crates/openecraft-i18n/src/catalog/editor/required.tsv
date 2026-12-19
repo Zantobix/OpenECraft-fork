@@ -4633,7 +4633,9 @@ Title blocks, report schemes and plot frames shared by all projects on the parts
 Title or standard, e.g. VDE 0100-600	Titel oder Norm, z. B. VDE 0100-600	Titre ou norme, p. ex. VDE 0100-600	Título o norma, p. ej. VDE 0100-600
 To do	Offen	À faire	Pendiente
 To the base form	Zur Grundform	Vers la forme de base	A la forma base
+To the bottom of the stack: in 2D drawn under everything, in 3D first in the order of cutting	Ganz nach unten im Stapel: in 2D unter alles gezeichnet, in 3D zuerst in der Reihenfolge des Schneidens	Tout en bas de la pile : en 2D dessiné sous tout, en 3D en premier dans l'ordre de découpe	Abajo del todo en la pila: en 2D dibujado bajo todo, en 3D el primero en el orden de corte
 To the rule	Zur Regel	Vers la règle	A la regla
+To the top of the stack: in 2D drawn over everything, in 3D last in the order of cutting	Ganz nach oben im Stapel: in 2D über alles gezeichnet, in 3D zuletzt in der Reihenfolge des Schneidens	Tout en haut de la pile : en 2D dessiné par-dessus tout, en 3D en dernier dans l'ordre de découpe	Arriba del todo en la pila: en 2D dibujado sobre todo, en 3D el último en el orden de corte
 Today	Heute	Aujourd'hui	Hoy
 Toggle corner direction while drawing wires	Eckrichtung beim Zeichnen von Leitungen umschalten	Changer le sens du coin pendant le tracé des fils	Cambiar la dirección de la esquina al dibujar hilos
 Toggle routing around symbols (wire tool)	Führung um Symbole ein / aus (Verbindungswerkzeug)	Activer / désactiver le contournement des symboles (outil fil)	Activar / desactivar el trazado alrededor de símbolos (herramienta de cable)

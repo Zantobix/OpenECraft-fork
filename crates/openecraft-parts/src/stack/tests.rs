@@ -62,3 +62,71 @@ fn any_section_moves_as_a_block_like_a_group() {
     assert_eq!(block_dropped(&g, &[0, 5], 2), Some(vec![1, 2, 3, 0, 5, 4]));
     assert_eq!(block_dropped(&g, &[0, 5], 0), None, "onto itself");
 }
+
+/// A stack of named elements with groups for the tests of [`run`].
+#[derive(Debug)]
+struct Named(Vec<(String, String)>);
+
+impl Stack for Named {
+    type Item = (String, String);
+    fn len(&self) -> usize {
+        self.0.len()
+    }
+    fn group(&self, i: usize) -> String {
+        self.0[i].1.clone()
+    }
+    fn set_group(&mut self, i: usize, g: &str) {
+        self.0[i].1 = g.to_string();
+    }
+    fn item(&self, i: usize) -> (String, String) {
+        self.0[i].clone()
+    }
+    fn insert(&mut self, at: usize, item: (String, String)) {
+        self.0.insert(at, item);
+    }
+    fn remove(&mut self, i: usize) {
+        self.0.remove(i);
+    }
+    fn reorder(&mut self, order: &[usize]) {
+        permute(&mut self.0, order);
+    }
+}
+
+fn named(list: &[(&str, &str)]) -> Named {
+    Named(list.iter().map(|(n, g)| (n.to_string(), g.to_string())).collect())
+}
+
+fn names(s: &Named) -> Vec<&str> {
+    s.0.iter().map(|(n, _)| n.as_str()).collect()
+}
+
+#[test]
+fn up_and_down_are_one_place_and_front_and_back_the_ends() {
+    let mut clip = Vec::new();
+    let mut s = named(&[("a", ""), ("b", ""), ("c", "")]);
+    assert_eq!(run(&mut s, Op::Up, &[0], &mut clip), [1]);
+    assert_eq!(names(&s), ["b", "a", "c"]);
+    assert_eq!(run(&mut s, Op::Front, &[0], &mut clip), [2]);
+    assert_eq!(names(&s), ["a", "c", "b"]);
+    assert_eq!(run(&mut s, Op::Back, &[2], &mut clip), [0]);
+    assert_eq!(names(&s), ["b", "a", "c"]);
+    assert_eq!(run(&mut s, Op::Down, &[2], &mut clip), [1]);
+    assert_eq!(names(&s), ["b", "c", "a"]);
+}
+
+#[test]
+fn every_command_keeps_the_groups_together() {
+    // B7.6: from any choice, every command lands in a state where each group lies together.
+    let start = [("a", ""), ("b", "g"), ("c", "g"), ("d", ""), ("e", "h"), ("f", "h")];
+    let choices: Vec<Vec<usize>> = vec![vec![0], vec![1], vec![2], vec![4], vec![5], vec![1, 4], vec![0, 2], vec![1, 2], vec![]];
+    for op in [Op::Delete, Op::Duplicate, Op::Up, Op::Down, Op::Front, Op::Back, Op::Cut, Op::Paste, Op::SelectAll] {
+        for chosen in &choices {
+            let mut s = named(&start);
+            let mut clip = vec![("x".to_string(), "g".to_string())];
+            let out = run(&mut s, op, chosen, &mut clip);
+            let g: Vec<&str> = s.0.iter().map(|(_, g)| g.as_str()).collect();
+            assert!(together_already(&g), "{op:?} on {chosen:?}: {:?}", s.0);
+            assert!(out.iter().all(|i| *i < s.len()), "{op:?} on {chosen:?} chose {out:?}");
+        }
+    }
+}

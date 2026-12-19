@@ -22,6 +22,7 @@ pub mod rules;
 pub mod params;
 pub mod schema;
 pub mod values;
+pub mod commands;
 #[cfg(test)]
 mod baseline;
 

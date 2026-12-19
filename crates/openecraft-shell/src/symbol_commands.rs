@@ -18,6 +18,9 @@ pub enum ElementCmd {
     /// One place up in the stack: drawn over (2D), later in the order of cutting (3D).
     Up,
     Down,
+    /// To the top of the stack: drawn over everything (2D), last in the order of cutting (3D).
+    Front,
+    Back,
     Copy,
     Cut,
     Paste,
@@ -80,13 +83,15 @@ impl Def {
 
 /// The commands in the order of the menus: what is done with an element first (B12: as the
 /// menu of an element shows them), then the clipboard and the selection.
-pub const COMMANDS: [Def; 11] = [
+pub const COMMANDS: [Def; 13] = [
     d(ElementCmd::Duplicate, "duplicate", tr_const!("Duplicate"), tr_const!("A copy of what is chosen beside it"), Icon::Copy).key(Modifiers::COMMAND, Key::D).on_element(),
     d(ElementCmd::Delete, "delete", tr_const!("Delete"), tr_const!("Deletes what is chosen"), Icon::Delete).key(Modifiers::NONE, Key::Delete).on_element(),
     d(ElementCmd::Turn, "rotate", tr_const!("Rotate"), tr_const!("A quarter turn of what is chosen"), Icon::Rotate).on_element(),
     d(ElementCmd::Mirror, "mirror", tr_const!("Mirror"), tr_const!("Mirrors what is chosen from left to right"), Icon::Mirror).on_element(),
     d(ElementCmd::Up, "move_up", tr_const!("Move up"), tr_const!("One place up: in 2D drawn over the others, in 3D after the next body"), Icon::ChevronUp).key(Modifiers::COMMAND, Key::CloseBracket).on_element(),
     d(ElementCmd::Down, "move_down", tr_const!("Move down"), tr_const!("One place down: in 2D drawn under the others, in 3D before the body before it"), Icon::ChevronDown).key(Modifiers::COMMAND, Key::OpenBracket).on_element(),
+    d(ElementCmd::Front, "bring_to_front", tr_const!("Bring to front"), tr_const!("To the top of the stack: in 2D drawn over everything, in 3D last in the order of cutting"), Icon::ToFront).key(Modifiers::COMMAND, Key::Home).on_element(),
+    d(ElementCmd::Back, "send_to_back", tr_const!("Send to back"), tr_const!("To the bottom of the stack: in 2D drawn under everything, in 3D first in the order of cutting"), Icon::ToBack).key(Modifiers::COMMAND, Key::End).on_element(),
     d(ElementCmd::Copy, "copy", tr_const!("Copy"), tr_const!("Copies what is chosen, also into another drawing or family"), Icon::Copy).key(Modifiers::COMMAND, Key::C),
     d(ElementCmd::Cut, "cut", tr_const!("Cut"), tr_const!("Copies what is chosen and deletes it"), Icon::Cut).key(Modifiers::COMMAND, Key::X),
     d(ElementCmd::Paste, "paste", tr_const!("Paste"), tr_const!("Puts what was copied in: at its place in another drawing, moved on where it would lie on itself"), Icon::Paste).key(Modifiers::COMMAND, Key::V).needs(Needs::Copied),

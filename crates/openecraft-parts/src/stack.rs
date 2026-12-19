@@ -186,5 +186,154 @@ pub fn place_of(order: &[usize], i: usize) -> Option<usize> {
     order.iter().position(|k| *k == i)
 }
 
+/// One place up or down for the elements `members` (B7.2, review R55): one element as
+/// [`moved`] (at the edge of its group it leaves it), several as a block ([`block_moved`]).
+/// Gives the order and the elements that leave their group; `None`: nothing to do.
+pub fn stepped(group: &[&str], members: &[usize], up: bool) -> Option<(Vec<usize>, Vec<usize>)> {
+    match members {
+        [] => None,
+        [i] => moved(group, *i, up).map(|(o, leaves)| (o, if leaves { vec![*i] } else { Vec::new() })),
+        _ => block_moved(group, members, up).map(|o| settled(group, members, o)),
+    }
+}
+
+/// Order `order` of the elements `members` made valid (B7.6): a member of a group of which not
+/// every member moves along leaves it, and whatever of a group still lies apart is brought
+/// together at the place of its lowest element. Gives the order and the elements that leave.
+fn settled(group: &[&str], members: &[usize], order: Vec<usize>) -> (Vec<usize>, Vec<usize>) {
+    let leaves: Vec<usize> = members.iter().copied().filter(|i| *i < group.len() && !group[*i].is_empty() && (0..group.len()).any(|j| !members.contains(&j) && group[j] == group[*i])).collect();
+    let after: Vec<&str> = order.iter().map(|i| if leaves.contains(i) { "" } else { group[*i] }).collect();
+    if together_already(&after) {
+        return (order, leaves);
+    }
+    let again = together(&after, Keep::Lowest);
+    (again.iter().map(|k| order[*k]).collect(), leaves)
+}
+
+/// The elements `members` brought to the top of the stack (`up`, drawn over everything, last
+/// in the order of cutting) or to its bottom, as a block in their order. A member of a group
+/// of which not every member goes along leaves the group, so that every group still lies
+/// together (B7.6). Gives the order and the elements that leave; `None`: nothing moves.
+pub fn to_end(group: &[&str], members: &[usize], up: bool) -> Option<(Vec<usize>, Vec<usize>)> {
+    let n = group.len();
+    let is = |i: usize| members.contains(&i);
+    let (inside, rest): (Vec<usize>, Vec<usize>) = (0..n).partition(|i| is(*i));
+    if inside.is_empty() {
+        return None;
+    }
+    let order: Vec<usize> = if up { rest.iter().chain(&inside).copied().collect() } else { inside.iter().chain(&rest).copied().collect() };
+    let (order, leaves) = settled(group, &inside, order);
+    (order.iter().enumerate().any(|(k, i)| k != *i) || !leaves.is_empty()).then_some((order, leaves))
+}
+
+/// A stack of elements as the commands see it (B7 after the cross-check of R55: one
+/// interface, two stores): the bodies of a 3D model and the elements of a drawing.
+pub trait Stack {
+    type Item: Clone;
+    fn len(&self) -> usize;
+    fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+    /// The key of the group of element `i` (empty: none).
+    fn group(&self, i: usize) -> String;
+    fn set_group(&mut self, i: usize, g: &str);
+    fn item(&self, i: usize) -> Self::Item;
+    /// Puts `item` in at place `at`, as a new element (a key of its own).
+    fn insert(&mut self, at: usize, item: Self::Item);
+    fn remove(&mut self, i: usize);
+    /// The elements in `order` (see the module).
+    fn reorder(&mut self, order: &[usize]);
+    /// A copy of `item` as it is put in beside the original (a drawing moves it on where it
+    /// would lie on what is there).
+    fn beside(&self, item: Self::Item) -> Self::Item {
+        item
+    }
+}
+
+/// The commands on the elements of a stack (B8.1), the same for every store.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Op {
+    Delete,
+    Duplicate,
+    /// One place up or down.
+    Up,
+    Down,
+    /// To the top or the bottom of the stack.
+    Front,
+    Back,
+    Copy,
+    Cut,
+    Paste,
+    SelectAll,
+}
+
+/// Runs `op` on the elements `chosen` of stack `s` with the clipboard `clip`; gives the
+/// elements chosen afterwards (bottom first). Every command lands in a valid state: a group
+/// lies together (B7.6).
+pub fn run<S: Stack + ?Sized>(s: &mut S, op: Op, chosen: &[usize], clip: &mut Vec<S::Item>) -> Vec<usize> {
+    let mut chosen: Vec<usize> = chosen.iter().copied().filter(|i| *i < s.len()).collect();
+    chosen.sort_unstable();
+    chosen.dedup();
+    let groups = |s: &S| (0..s.len()).map(|i| s.group(i)).collect::<Vec<_>>();
+    let reordered = |s: &mut S, found: Option<(Vec<usize>, Vec<usize>)>, chosen: &[usize]| -> Vec<usize> {
+        let Some((order, leaves)) = found else { return chosen.to_vec() };
+        for i in leaves {
+            s.set_group(i, "");
+        }
+        s.reorder(&order);
+        let mut out: Vec<usize> = chosen.iter().filter_map(|i| place_of(&order, *i)).collect();
+        out.sort_unstable();
+        out
+    };
+    match op {
+        Op::Delete => {
+            for i in chosen.iter().rev() {
+                s.remove(*i);
+            }
+            Vec::new()
+        }
+        Op::Duplicate => {
+            // Each copy over its original, in its group (it lies beside the others of it).
+            for i in chosen.iter().rev() {
+                let copy = s.beside(s.item(*i));
+                let g = s.group(*i);
+                s.insert(i + 1, copy);
+                s.set_group(i + 1, &g);
+            }
+            chosen.iter().enumerate().map(|(k, i)| i + 1 + k).collect()
+        }
+        Op::Up | Op::Down => {
+            let g = groups(s);
+            let g: Vec<&str> = g.iter().map(String::as_str).collect();
+            reordered(s, stepped(&g, &chosen, op == Op::Up), &chosen)
+        }
+        Op::Front | Op::Back => {
+            let g = groups(s);
+            let g: Vec<&str> = g.iter().map(String::as_str).collect();
+            reordered(s, to_end(&g, &chosen, op == Op::Front), &chosen)
+        }
+        Op::Copy => {
+            *clip = chosen.iter().map(|i| s.item(*i)).collect();
+            chosen
+        }
+        Op::Cut => {
+            *clip = chosen.iter().map(|i| s.item(*i)).collect();
+            run(s, Op::Delete, &chosen, clip)
+        }
+        Op::Paste => {
+            let at = chosen.last().map_or(s.len(), |i| i + 1);
+            // Inside a group where it lands between two of its elements, else in none.
+            let inner = if at > 0 && at < s.len() && s.group(at - 1) == s.group(at) { s.group(at) } else { String::new() };
+            let items: Vec<S::Item> = clip.iter().map(|x| s.beside(x.clone())).collect();
+            for (k, x) in items.into_iter().enumerate() {
+                s.insert(at + k, x);
+                s.set_group(at + k, &inner);
+            }
+            (at..at + clip.len()).collect()
+        }
+        Op::SelectAll => (0..s.len()).collect(),
+    }
+}
+
 #[cfg(test)]
 mod tests;

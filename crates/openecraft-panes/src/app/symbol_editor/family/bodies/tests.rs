@@ -11,8 +11,10 @@ fn bodies_are_added_after_the_one_chosen_moved_duplicated_and_removed() {
     assert_eq!(apply(&mut b, &BodyOp::Move(1, true), Some(1)), Some(1), "the top one stays");
     assert_eq!(apply(&mut b, &BodyOp::Duplicate(0), Some(0)), Some(1));
     assert_eq!((b.len(), &b[0], &b[1]), (3, &b[1].clone(), &b[0].clone()));
-    assert_eq!(apply(&mut b, &BodyOp::Remove(2), Some(2)), Some(1));
-    assert_eq!(apply(&mut b, &BodyOp::Remove(0), Some(0)), Some(0));
+    // Nothing is chosen after a delete, as in 2D (B8.1, T2 of the cross-check after R55).
+    assert_eq!(apply(&mut b, &BodyOp::Remove(2), Some(2)), None);
+    assert_eq!(b.len(), 2);
+    assert_eq!(apply(&mut b, &BodyOp::Remove(0), Some(0)), None);
     assert_eq!(apply(&mut b, &BodyOp::Remove(0), Some(0)), None);
     assert!(b.is_empty());
 }

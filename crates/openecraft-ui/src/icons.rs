@@ -170,6 +170,10 @@ pub enum Icon {
     ChevronRight,
     ChevronUp,
     ChevronLeft,
+    /// To the top of a stack (two chevrons up).
+    ToFront,
+    /// To the bottom of a stack.
+    ToBack,
     Float,
     Dot,
     Dots,
@@ -213,7 +217,7 @@ pub enum Icon {
 
 impl Icon {
     /// Every icon, for the tests.
-    pub const ALL: [Icon; 193] = [
+    pub const ALL: [Icon; 195] = [
         Icon::File, Icon::FileNew, Icon::SchematicPage, Icon::FolderOpen, Icon::Save, Icon::SaveAs, Icon::Download, Icon::Upload, Icon::Print, Icon::Template,
         Icon::Info, Icon::Settings, Icon::Help, Icon::Quit, Icon::Home, Icon::Undo, Icon::Redo, Icon::Cut, Icon::Copy, Icon::Paste,
         Icon::Delete, Icon::Rotate, Icon::Mirror, Icon::Align, Icon::Distribute, Icon::Move, Icon::MultiCopy, Icon::Find, Icon::Select,
@@ -229,7 +233,7 @@ impl Icon {
         Icon::Plugin, Icon::SymbolEditor, Icon::Forms, Icon::Enclosure, Icon::Rail, Icon::Duct, Icon::Busbar, Icon::Cutout,
         Icon::RoutingPath, Icon::Reservation, Icon::Cube, Icon::Cylinder, Icon::Pyramid, Icon::Front, Icon::Door, Icon::Wall, Icon::Planes, Icon::PlatePlane, Icon::Partition, Icon::Barrier, Icon::SwingFrame, Icon::Accessory, Icon::Drill, Icon::Wiring,
         Icon::Mounting, Icon::Tablet, Icon::Star, Icon::StarFilled, Icon::Pin, Icon::Close, Icon::Filter, Icon::Tree, Icon::List,
-        Icon::Lock, Icon::Unlock, Icon::Freeze, Icon::Plus, Icon::ChevronDown, Icon::ChevronRight, Icon::ChevronUp, Icon::ChevronLeft, Icon::Float,
+        Icon::Lock, Icon::Unlock, Icon::Freeze, Icon::Plus, Icon::ChevronDown, Icon::ChevronRight, Icon::ChevronUp, Icon::ChevronLeft, Icon::ToFront, Icon::ToBack, Icon::Float,
         Icon::Dot, Icon::Dots, Icon::Grip, Icon::Keyboard, Icon::Book, Icon::Unplaced, Icon::Heat, Icon::Eye, Icon::ZoomIn,
         Icon::ZoomOut,
         Icon::Building,
@@ -435,6 +439,8 @@ impl Icon {
             Icon::ChevronDown => "M 4 6 8 10 12 6",
             Icon::ChevronRight => "M 6 4 10 8 6 12",
             Icon::ChevronUp => "M 4 10 8 6 12 10",
+            Icon::ToFront => "M 4 8 8 4 12 8 ; M 4 12 8 8 12 12",
+            Icon::ToBack => "M 4 4 8 8 12 4 ; M 4 8 8 12 12 8",
             Icon::ChevronLeft => "M 10 4 6 8 10 12",
             Icon::Float => "R 2 4.5 9.5 9.5 ; M 8.5 1.5 14.5 1.5 14.5 7.5 ; M 14.5 1.5 7.5 8.5",
             Icon::Dot => "D 8 8 3.5",
