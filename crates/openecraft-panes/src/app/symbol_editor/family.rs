@@ -8,6 +8,7 @@ use openecraft_core::families::schema as schema_rank;
 use super::*;
 use openecraft_core::families::drawings::{self, Drawing};
 use openecraft_core::families;
+use openecraft_core::issue::Severity;
 use openecraft_core::installation;
 use openecraft_core::model::families::{DeviceFamily, OldForm, Variant};
 use openecraft_core::symbols::layers::{self as lay, LayerRole, SymbolLayer};
@@ -1299,24 +1300,23 @@ pub fn structure_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, l
     settings_pane(ui, prj, se, look, (vs, os), shown, edited, edits);
 }
 
-/// The problems of the family edited (concept v2, Mock 32): a condition naming no value,
-/// values never chosen together, a value without effect, a choice without default; the
-/// check `device_families` reports the same for the whole project.
+/// The problems of the family edited (concept v2, Mock 32, B16): a condition naming no value,
+/// values never chosen together, a value without effect, a choice without default, rules
+/// that cannot be read, never hold or never take effect; the check `device_families` and the
+/// command `family_problems` report the same.
 pub fn problems_list(ui: &mut egui::Ui, prj: &Project, doc: &Doc) {
     let Doc::Family(key) = doc else { return };
     let problems = openecraft_core::family_checks::problems_of(prj, key);
     if problems.is_empty() {
         return;
     }
-    let errors = problems.iter().filter(|i| i.severity != openecraft_core::issue::Severity::Info).count();
+    let errors = problems.iter().filter(|i| i.severity != Severity::Info).count();
     let title = if errors > 0 { tr_fmt!("Problems ({})", problems.len()) } else { tr_fmt!("Hints ({})", problems.len()) };
     egui::CollapsingHeader::new(title).id_salt("family_problems").default_open(errors > 0).show(ui, |ui| {
         for i in &problems {
-            let color = match i.severity {
-                openecraft_core::issue::Severity::Error => ui.visuals().error_fg_color,
-                openecraft_core::issue::Severity::Warning => ui.visuals().warn_fg_color,
-                openecraft_core::issue::Severity::Info => ui.visuals().weak_text_color(),
-            };
+            // B19: the colours of the states of the colour table.
+            let level: openecraft_ui::style::Level = i.severity.into();
+            let color = level.color(ui.visuals().dark_mode, ui.visuals().weak_text_color());
             ui.label(egui::RichText::new(i.message()).color(color));
         }
     });
@@ -4997,6 +4997,8 @@ pub fn hint_card(ui: &mut egui::Ui, se: &mut SymbolEditor, t: HelpTopic) {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Toast {
     pub text: String,
+    /// What it reports: something done (with Undo), a warning, an error (B17.4: one form).
+    pub level: Severity,
     pub undo: bool,
     pub since: f64,
     /// A body hidden with a value by Del (review R48 B): the family and the body, offered to
@@ -5021,7 +5023,7 @@ fn remember_del_choice(ctx: &egui::Context, whole: bool) {
 /// Undo, Delete entirely and Remember the decision.
 pub fn toast_whole(ctx: &egui::Context, text: String, key: &str, chosen: &[usize]) {
     let since = ctx.input(|i| i.time);
-    ctx.data_mut(|d| d.insert_temp(toast_id(), Toast { text, undo: true, since, whole: Some((key.to_string(), chosen.to_vec())) }));
+    ctx.data_mut(|d| d.insert_temp(toast_id(), Toast { text, level: Severity::Info, undo: true, since, whole: Some((key.to_string(), chosen.to_vec())) }));
 }
 
 /// An element to move to another layer, asked by its menu (review R48.14).
@@ -5041,10 +5043,22 @@ fn toast_id() -> egui::Id {
     egui::Id::unique("symed_toast")
 }
 
-/// Shows message `text` at the bottom right; with `undo` it offers Undo.
+/// Shows message `text` of something done; with `undo` it offers Undo.
 pub fn toast(ctx: &egui::Context, text: String, undo: bool) {
+    message(ctx, Severity::Info, text, undo);
+}
+
+/// The one form of the messages of the editor (B17.4, review R47.25): `text` at the bottom in
+/// the middle of the drawing area, in the colours of `level`, with Undo when `undo`.
+pub fn message(ctx: &egui::Context, level: Severity, text: String, undo: bool) {
     let since = ctx.input(|i| i.time);
-    ctx.data_mut(|d| d.insert_temp(toast_id(), Toast { text, undo, since, whole: None }));
+    ctx.data_mut(|d| d.insert_temp(toast_id(), Toast { text, level, undo, since, whole: None }));
+}
+
+/// Where a message stands: at the bottom in the middle of the drawing area `canvas` (else of
+/// the window `screen`), a little above the edge.
+pub fn message_place(canvas: Option<egui::Rect>, screen: egui::Rect) -> egui::Pos2 {
+    canvas.unwrap_or(screen).center_bottom() - vec2(0.0, 16.0)
 }
 
 /// The message of edit `e` of family or symbol `doc`, before it is applied: deleting a value,
@@ -5076,15 +5090,17 @@ pub fn toast_ui(ctx: &egui::Context) -> bool {
     ctx.request_repaint_after(std::time::Duration::from_secs_f64(left.min(0.05)));
     let mut undo = false;
     let mut close = false;
-    // Review R50.20: the question after Del (delete entirely, remember) at the bottom in
-    // the middle of the drawing area, in Advanced and in Expert; other messages at the right.
-    let area = egui::Area::new(egui::Id::unique("symed_toast_area")).order(egui::Order::Tooltip);
-    let area = match (&t.whole, ctx.data(|d| d.get_temp::<egui::Rect>(egui::Id::unique(CANVAS_RECT)))) {
-        (Some(_), Some(r)) => area.pivot(egui::Align2::CENTER_BOTTOM).fixed_pos(r.center_bottom() - vec2(0.0, 16.0)),
-        _ => area.anchor(egui::Align2::RIGHT_BOTTOM, vec2(-16.0, -16.0)),
-    };
+    // Review R50.20, B17.4: every message at the bottom in the middle of the drawing area, in
+    // Advanced and in Expert, warnings and errors in their colours.
+    let at = message_place(ctx.data(|d| d.get_temp::<egui::Rect>(egui::Id::unique(CANVAS_RECT))), ctx.content_rect());
+    let area = egui::Area::new(egui::Id::unique("symed_toast_area")).order(egui::Order::Tooltip).pivot(egui::Align2::CENTER_BOTTOM).fixed_pos(at);
     area.show(ctx, |ui| {
-        egui::Frame::popup(ui.style()).show(ui, |ui| {
+        let mut frame = egui::Frame::popup(ui.style());
+        if t.level != Severity::Info {
+            let (fill, line) = openecraft_ui::style::note(t.level.into(), ui.visuals().dark_mode);
+            frame = frame.fill(fill).stroke(Stroke::new(1.0, line));
+        }
+        frame.show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.label(&t.text);
                 if t.undo && ui.button(tr("Undo")).clicked() {

@@ -183,6 +183,19 @@ pub enum Level {
     Error,
 }
 
+impl From<openecraft_base::issue::Severity> for Level {
+    /// The level a problem of a check is shown with, so that messages and problems share
+    /// their colours.
+    fn from(s: openecraft_base::issue::Severity) -> Level {
+        use openecraft_base::issue::Severity;
+        match s {
+            Severity::Error => Level::Error,
+            Severity::Warning => Level::Warning,
+            Severity::Info => Level::Info,
+        }
+    }
+}
+
 impl Level {
     /// Colour of a message of this level; info messages keep `normal`.
     pub fn color(self, dark: bool, normal: Color32) -> Color32 {

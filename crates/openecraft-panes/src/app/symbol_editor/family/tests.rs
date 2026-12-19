@@ -1684,3 +1684,19 @@ fn the_zero_point_is_marked_alike_on_the_drawing_and_the_model() {
     se.zero_chosen = true;
     assert!(se.zero_seen());
 }
+
+#[test]
+fn every_message_stands_at_the_bottom_in_the_middle_of_the_drawing_area_in_the_colours_of_its_level() {
+    // B17.4, review R47.25: one form of messages, errors of an edit included.
+    let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1000.0, 800.0));
+    let canvas = egui::Rect::from_min_max(egui::pos2(200.0, 100.0), egui::pos2(800.0, 700.0));
+    assert_eq!(message_place(Some(canvas), screen), egui::pos2(500.0, 684.0));
+    assert_eq!(message_place(None, screen), egui::pos2(500.0, 784.0));
+    let ctx = egui::Context::default();
+    message(&ctx, openecraft_core::issue::Severity::Error, "Unknown device family x".into(), false);
+    let t = ctx.data(|d| d.get_temp::<Toast>(toast_id())).unwrap();
+    assert_eq!((t.level, t.undo), (openecraft_core::issue::Severity::Error, false));
+    toast(&ctx, "Value IP55 deleted".into(), true);
+    let t = ctx.data(|d| d.get_temp::<Toast>(toast_id())).unwrap();
+    assert_eq!((t.level, t.undo), (openecraft_core::issue::Severity::Info, true));
+}

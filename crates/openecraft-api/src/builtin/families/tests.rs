@@ -364,8 +364,11 @@ fn the_elements_of_a_family_are_listed_added_moved_grouped_and_removed_by_a_few_
     // A parameter renamed keeps its key; its default is set by value.
     let p = run(&mut s, "set_family_parameter", json!({ "family": "user.box", "parameter": "mounting_style", "name": "Montage", "default": "surface" })).unwrap();
     assert_eq!((p["parameter"]["key"].as_str(), p["parameter"]["name"].as_str(), p["parameter"]["default"].as_str()), (Some("mounting_style"), Some("Montage"), Some("surface")));
+    // B16.1: the one list of the editor and the project check; no errors.
     let problems = run(&mut s, "family_problems", json!({ "family": "user.box" })).unwrap();
-    assert_eq!(problems["problems"], json!([]));
+    let listed = openecraft_core::family_checks::problems_of(s.project().unwrap(), "user.box");
+    assert_eq!(problems["problems"].as_array().unwrap().len() + problems["hints"].as_array().unwrap().len(), listed.len(), "{problems}");
+    assert!(problems["problems"].as_array().unwrap().iter().all(|p| p["severity"] != "error"), "{problems}");
 }
 
 #[test]

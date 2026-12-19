@@ -53,3 +53,18 @@ fn a_connection_placed_beside_the_3d_model_is_reported() {
     let all = problems(&prj);
     assert!(all.iter().any(|i| i.severity == Severity::Warning && i.message().contains("outside the 3D model")), "{all:?}");
 }
+
+#[test]
+fn a_rule_that_never_holds_is_in_the_one_list() {
+    // B16.1, B16.2 (review R47.25): the list of the editor, the project check and the command
+    // family_problems has the problems of the rules too.
+    let mut prj = project();
+    let t = families::rules::Target::Body(0);
+    assert!(families::rules::set(&mut prj, "my.socket", &t, None, Some(openecraft_parts::rules::Rule::new("visible", "count >", "no"))).is_err(), "a rule that cannot be read is not stored by the editor");
+    families::rules::set(&mut prj, "my.socket", &t, None, Some(openecraft_parts::rules::Rule::new("visible", "count > 100", "no"))).unwrap();
+    let all = problems_of(&prj, "my.socket");
+    let rule = |i: &&Issue| i.message().contains("a rule of");
+    assert!(all.iter().filter(rule).any(|i| i.severity == Severity::Warning && i.message().contains("Never true")), "{all:?}");
+    assert_eq!(all.iter().filter(rule).count(), 1, "one entry, no doubles: {all:?}");
+    assert!(problems(&prj).iter().any(|i| i.message().contains("Never true")), "the project check has it too");
+}

@@ -3,7 +3,9 @@
 //! together, a value that changes nothing, a choice of exactly one without a default and
 //! a connection beside the 3D model.
 //! The editor shows them for the family edited, the check `device_families` for all the
-//! project's own families.
+//! project's own families, the command `family_problems` for one: one list (building block
+//! B16), with what keeps a family from being defined, rules that cannot be read and the
+//! hints on rules (never true, never in effect, as exact as another).
 
 use crate::families::{self, drawings};
 use crate::issue::{Issue, Severity};
@@ -101,6 +103,35 @@ pub fn problems_of(prj: &Project, key: &str) -> Vec<Issue> {
             let Some(q) = c.at.and_then(|_| families::connection_point(prj, key, i)) else { continue };
             if (0..3).any(|a| q[a] < lo[a] - OUTSIDE || q[a] > hi[a] + OUTSIDE) {
                 v.push(crate::issue!(Severity::Warning, None, "Family {}: the connection {} lies outside the 3D model", family, c.name));
+            }
+        }
+    }
+    // B16.2: what keeps the family from being defined, rules that cannot be read and the
+    // hints on the rules of each setting, the same the rule window and the overview show.
+    if let Err(e) = families::validate(prj, f) {
+        v.push(crate::issue!(Severity::Error, None, "Family {}: {}", family, e));
+    }
+    for (t, name) in families::rules::targets(prj, key) {
+        for r in families::rules::of(prj, key, &t) {
+            let when = Some(&r.when).filter(|w| !w.trim().is_empty()).and_then(|w| openecraft_parts::expr::parse(w).err());
+            for e in when.into_iter().chain(families::rules::value_error(&t, &r)) {
+                v.push(crate::issue!(Severity::Error, None, "Family {}: a rule of {} on {}: {}", family, name, r.field, families::rules::message(&e)));
+            }
+        }
+    }
+    // The hints hold for the values of the family itself: none for a base family that is not
+    // placed, and on rules taken over unchanged from the base family only there.
+    let values = families::rules::values(prj, &families::choice(prj, key, "1", &[]));
+    let own = |l: &families::rules::Listed| {
+        let t = families::rules::targets(prj, key).into_iter().find(|(t, n)| *n == l.name && families::rules::of(prj, key, t).iter().any(|r| r.field == l.field && r.when == l.when)).map(|(t, _)| t);
+        t.is_some_and(|t| f.parent.is_empty() || families::rules::of(prj, &f.parent, &t) != families::rules::of(prj, key, &t))
+    };
+    for l in families::rules::list(prj, key, &values).into_iter().filter(|_| families::placeable(prj, key)).filter(own) {
+        for h in &l.hints {
+            let i = crate::issue!(Severity::Warning, None, "Family {}: a rule of {} on {}: {}", family, l.name, l.field, h);
+            let read = crate::issue!(Severity::Error, None, "Family {}: a rule of {} on {}: {}", family, l.name, l.field, h);
+            if !v.contains(&i) && !v.contains(&read) {
+                v.push(i);
             }
         }
     }

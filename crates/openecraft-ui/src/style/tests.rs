@@ -268,3 +268,11 @@ fn no_colour_of_the_editor_is_turquoise() {
         assert!(!turquoise(rgb(m)), "{m:?}");
     }
 }
+
+#[test]
+fn a_problem_of_a_check_takes_the_level_of_its_severity() {
+    use openecraft_base::issue::Severity;
+    assert_eq!(Level::from(Severity::Error), Level::Error);
+    assert_eq!(Level::from(Severity::Warning), Level::Warning);
+    assert_eq!(Level::from(Severity::Info), Level::Info);
+}

@@ -2115,11 +2115,11 @@ impl App {
         if let Some(f) = ctx.data_mut(|d| { let id = egui::Id::unique(family::PRESET_SAVED); let f = d.get_temp::<openecraft_core::model::families::DeviceFamily>(id); d.remove::<openecraft_core::model::families::DeviceFamily>(id); f }) {
             edits.push(Edit::Family(Box::new(f)));
         }
-        let mut message = None;
         for e in edits {
             let note = family::toast_of(prj, &se.doc, &e);
             match apply(prj, se, e) {
-                Err(m) => message = Some(m),
+                // B17.4: what could not be done is said where it was asked, in the one form.
+                Err(m) => family::message(ctx, openecraft_core::issue::Severity::Error, m, false),
                 Ok(()) => {
                     if let Some(t) = note {
                         family::toast(ctx, t, true);
@@ -2132,9 +2132,6 @@ impl App {
             self.library.undo();
             self.symed.set_selection(Vec::new());
             self.symed.ghost_pick = None;
-        }
-        if let Some(m) = message {
-            self.notify(ctx, m);
         }
         // ------------------------------------------------ question when saving
         if let Some(asked) = self.library.asking.clone() {
@@ -2205,8 +2202,8 @@ impl App {
                     Doc::None => Ok(()),
                 };
                 match done {
-                    Ok(()) => self.notify(ctx, tr("Taken into the project")),
-                    Err(e) => self.notify(ctx, e),
+                    Ok(()) => family::toast(ctx, tr("Taken into the project").to_string(), false),
+                    Err(e) => family::message(ctx, openecraft_core::issue::Severity::Error, e, false),
                 }
             }
             Some(Action::FromProject(doc)) => {
@@ -2245,8 +2242,8 @@ impl App {
                 if replace {
                     let lib = &self.library.prj;
                     match super::edit_step(&mut self.session, "replace_family", |prj| Ok(keys.iter().map(|k| installation::replace_family(prj, lib, k)).sum::<usize>())) {
-                        Ok(n) => self.notify(ctx, tr_fmt!("Saved; {} devices of the project drawn anew", n)),
-                        Err(e) => self.notify_warning(ctx, e),
+                        Ok(n) => family::toast(ctx, tr_fmt!("Saved; {} devices of the project drawn anew", n), false),
+                        Err(e) => family::message(ctx, openecraft_core::issue::Severity::Warning, e, false),
                     }
                 }
             }

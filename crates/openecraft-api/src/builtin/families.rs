@@ -347,7 +347,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
     },
     CtxSpec {
         name: "family_problems",
-        help: tr_const!("Lists the problems of a device family: what keeps it from being defined and rules whose condition or value cannot be read"),
+        help: tr_const!("Lists the problems of a device family as the editor and the project check show them: what keeps it from being defined, rules that cannot be read, never hold or never take effect, conditions naming no value; values without effect as hints"),
         params: &[param("family", Kind::Str, FAMILY)],
         run: |c, a| family_problems(c.project(), a),
     },
@@ -523,20 +523,13 @@ fn own_count(prj: &mut Project, key: &str, edit: impl FnOnce(&mut openecraft_cor
 
 fn family_problems(prj: &Project, a: &Args) -> Result<Value, String> {
     let key = known(prj, a)?;
-    let f = families::get(prj, &key).cloned().unwrap_or_default();
-    let mut problems: Vec<Value> = Vec::new();
-    if let Err(e) = families::validate(prj, &f) {
-        problems.push(json!({ "on": "family", "problem": e }));
-    }
-    for (t, name) in families::rules::targets(prj, &key) {
-        for r in families::rules::of(prj, &key, &t) {
-            let when = Some(&r.when).filter(|w| !w.trim().is_empty()).and_then(|w| openecraft_core::parts::expr::parse(w).err());
-            for e in when.into_iter().chain(families::rules::value_error(&t, &r)) {
-                problems.push(json!({ "on": name, "field": r.field, "problem": families::rules::message(&e) }));
-            }
-        }
-    }
-    Ok(json!({ "family": key, "problems": problems }))
+    // B16.1: the one list of the problems of a family, as the editor and the project check
+    // show it; errors and warnings are problems, the rest hints.
+    let all = openecraft_core::family_checks::problems_of(prj, &key);
+    let entry = |i: &openecraft_core::issue::Issue| json!({ "severity": i.severity.key(), "problem": i.message() });
+    let problems: Vec<Value> = all.iter().filter(|i| i.severity != openecraft_core::issue::Severity::Info).map(entry).collect();
+    let hints: Vec<Value> = all.iter().filter(|i| i.severity == openecraft_core::issue::Severity::Info).map(entry).collect();
+    Ok(json!({ "family": key, "problems": problems, "hints": hints }))
 }
 
 fn rule_target(prj: &Project, key: &str, a: &Args) -> Result<families::rules::Target, String> {
