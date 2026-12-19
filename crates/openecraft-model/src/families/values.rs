@@ -127,12 +127,62 @@ pub const SHAPE: &str = "shape";
 pub const RADIUS: &str = "radius";
 pub const LENGTH: &str = "length";
 pub const DEPTH: &str = "depth";
+pub const OUTLINE: &str = "outline";
+/// The connections of the family the line stub of the plan stands for.
+pub const CONNECTIONS: &str = "connections";
 /// The group an element belongs to (its key; empty: none).
 pub const GROUP: &str = "group";
 
 /// The base value of property `field` of target `t` of family `key`, as a rule writes it;
-/// `None` where the element has none (a property only rules set).
+/// `None` where the element has none (a property only rules set). A rule without condition
+/// is the base value where there is one (laid over the element's own value part by part: a
+/// part it leaves empty is the element's), else the element's own value (B3.1: one form, the
+/// same in every window, for Expert, the other levels and the command line).
 pub fn base(prj: &Project, key: &str, t: &Target, field: &str) -> Option<String> {
+    let own = own_base(prj, key, t, field);
+    match free_rule(prj, key, t, field) {
+        Some(v) => Some(match &own {
+            Some(o) => overlay(o, &v),
+            None => v,
+        }),
+        None => own,
+    }
+}
+
+/// The value of the rule without condition on property `field` of target `t`, if there is one.
+fn free_rule(prj: &Project, key: &str, t: &Target, field: &str) -> Option<String> {
+    if !fr::fields(t).contains(&field) {
+        return None;
+    }
+    fr::of(prj, key, t).into_iter().find(|x| x.field == field && x.when.trim().is_empty()).map(|x| x.value)
+}
+
+/// `value` laid over `own` part by part (`5; ; 3` over `1; 2; 4` is `5; 2; 3`); a value of one
+/// part replaces it.
+pub fn overlay(own: &str, value: &str) -> String {
+    if !value.contains(';') {
+        return value.to_string();
+    }
+    let (o, v) = (Rule::new("", "", own), Rule::new("", "", value));
+    let n = own.split(';').count().max(value.split(';').count());
+    (0..n).map(|k| v.part(k).or(o.part(k)).unwrap_or("0").to_string()).collect::<Vec<_>>().join("; ")
+}
+
+/// Whether two values of a property are the same (yes / no by their truth).
+fn same_value(a: &str, b: &str) -> bool {
+    match (openecraft_parts::expr::truth(a), openecraft_parts::expr::truth(b)) {
+        (Some(x), Some(y)) => x == y,
+        _ => a.trim() == b.trim(),
+    }
+}
+
+/// The bodies of group `g` of family `key`, by their places.
+fn members(prj: &Project, key: &str, g: &str) -> Vec<usize> {
+    super::bodies_of(prj, key).iter().enumerate().filter(|(_, b)| !g.is_empty() && b.group == g).map(|(i, _)| i).collect()
+}
+
+/// The element's own value of property `field` (see [`base`]).
+fn own_base(prj: &Project, key: &str, t: &Target, field: &str) -> Option<String> {
     match t {
         Target::Body(i) => {
             let b = super::bodies_of(prj, key).get(*i)?.clone();
@@ -143,6 +193,8 @@ pub fn base(prj: &Project, key: &str, t: &Target, field: &str) -> Option<String>
                 r::SIZE => three(b.size()),
                 r::RAISE => b.raise.clone(),
                 r::UNCUT => yes(b.uncut),
+                // Kept for older data only (B7.3), read and written as every other value.
+                r::CUTS => b.cuts.unwrap_or_default().key().to_string(),
                 // The formula of the way it follows the number (as a rule on it sets it).
                 r::REPEAT => b.repeat_spec().1.to_string(),
                 // A part of the step may be a name (`piece`, the width of one piece).
@@ -173,6 +225,11 @@ pub fn base(prj: &Project, key: &str, t: &Target, field: &str) -> Option<String>
                     Shape::Pyramid { .. } => "pyramid",
                 }
                 .into(),
+                // The corners of the cross-section of a profile, `x; y` after each other.
+                OUTLINE => match &b.shape {
+                    Shape::Extrusion { outline, .. } => outline.iter().map(|q| format!("{}; {}", q[0], q[1])).collect::<Vec<_>>().join("; "),
+                    _ => return None,
+                },
                 RADIUS | LENGTH | DEPTH => match (field, &b.shape) {
                     (RADIUS, Shape::Cylinder { r, .. }) => r.to_string(),
                     (LENGTH, Shape::Cylinder { len, .. }) => len.to_string(),
@@ -212,17 +269,25 @@ pub fn base(prj: &Project, key: &str, t: &Target, field: &str) -> Option<String>
                 _ => return None,
             })
         }
+        // A group: its name, and how it repeats as the bodies in it do (B7.2: what is set on
+        // a group holds for everything in it).
+        Target::Group(g) if field == NAME => super::body_groups(prj, key).into_iter().find(|(_, x)| &x.key == g).map(|(_, x)| x.name),
+        Target::Group(g) if [r::MODE, r::REPEAT, r::STEP].contains(&field) => match members(prj, key, g).first() {
+            Some(i) => own_base(prj, key, &Target::Body(*i), field),
+            None => Some(if field == r::MODE { "once".into() } else if field == r::STEP { "0; 0; 0".into() } else { String::new() }),
+        },
         Target::Group(_) | Target::Element(..) if field == r::VISIBLE => Some(yes(true)),
         Target::Element(d, e) => match field {
             r::SHIFT => Some("0; 0".into()),
             r::SIZE => Some("1; 1".into()),
             // The geometry and look of the element itself (2c of P5: through the values, not
             // set on the drawing by each window).
-            _ => super::drawings::stored(prj, &super::drawings::drawing_of(prj, key, *d)).and_then(|u| element_prim(u, e)).and_then(|p| crate::symlib::prim_values::get(p, field)),
+            _ => super::drawings::stored(prj, &super::drawings::drawing_of(prj, key, *d)).and_then(|u| element_prim(u, e)).and_then(|p| if field == SHAPE { crate::symlib::prim_values::shape(p).map(str::to_string) } else { crate::symlib::prim_values::get(p, field) }),
         },
         Target::Zero if field == r::AT => Some(three(super::zero_of(prj, key))),
         // The line stub (B1.13): seen, where it is drawn.
         Target::LineStub(_) if field == r::VISIBLE => Some(yes(true)),
+        Target::LineStub(i) if field == CONNECTIONS => super::drawings::stored(prj, &super::drawings::drawing_of(prj, key, super::drawings::Drawing::Plan)).and_then(|u| u.pins.get(*i)).map(|p| p.label.clone()),
         Target::LineStub(i) if field == r::AT => super::drawings::stored(prj, &super::drawings::drawing_of(prj, key, super::drawings::Drawing::Plan)).and_then(|u| u.pins.get(*i)).map(|p| format!("{}; {}", p.pos.x, p.pos.y)),
         _ => None,
     }
@@ -363,6 +428,10 @@ fn put_base(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str) 
                     b.uncut = openecraft_parts::expr::truth(value).unwrap_or(false);
                     true
                 }
+                r::CUTS => {
+                    b.cuts = Some(openecraft_parts::bodies::Cuts::of(value.trim()));
+                    true
+                }
                 r::RAISE => {
                     b.raise = value.trim().to_string();
                     true
@@ -390,6 +459,26 @@ fn put_base(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str) 
                 }
                 NAME => {
                     b.name = value.trim().to_string();
+                    true
+                }
+                // Another shape of the same size (a box becomes a cylinder as wide and deep).
+                SHAPE => {
+                    let size = b.size();
+                    b.shape = match value.trim() {
+                        "box" => Shape::Box { size },
+                        "pyramid" => Shape::Pyramid { size },
+                        "cylinder" => Shape::Cylinder { r: size[0].max(size[1]) / 2.0, len: size[2], axis: 2 },
+                        "extrusion" => Shape::Extrusion { outline: vec![[0.0, 0.0], [size[0], 0.0], [size[0], size[1]], [0.0, size[1]]], depth: size[2] },
+                        _ => return Err(openecraft_i18n::tr_fmt!("Not a value of {}: {}", field, value)),
+                    };
+                    true
+                }
+                OUTLINE => {
+                    let n: Option<Vec<f32>> = value.split(';').map(|x| x.trim().replace(',', ".").parse::<f32>().ok()).collect();
+                    match (n, &mut b.shape) {
+                        (Some(n), Shape::Extrusion { outline, .. }) if n.len() >= 6 && n.len() % 2 == 0 => *outline = n.chunks(2).map(|q| [q[0], q[1]]).collect(),
+                        _ => return Err(openecraft_i18n::tr_fmt!("Not a value of {}: {}", field, value)),
+                    }
                     true
                 }
                 r::AXIS | RADIUS | LENGTH | DEPTH => {
@@ -452,8 +541,15 @@ fn put_base(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str) 
                     c.section = number();
                     true
                 }
+                // A whole number, at least 0 ("2,5" is 3), as the field of every level takes it.
                 r::TERMINALS => {
-                    c.terminals = value.parse().ok();
+                    c.terminals = number().map(|n| n.max(0.0).round() as u32);
+                    true
+                }
+                // Renamed with what refers to it (B8 `rename_connection`).
+                r::LABEL => {
+                    let old = c.name.clone();
+                    super::drawings::rename_connection(prj, key, &old, &value)?;
                     true
                 }
                 _ => false,
@@ -469,6 +565,24 @@ fn put_base(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str) 
             let prim = if e.layer.is_empty() { u.prims.get_mut(e.index) } else { u.layers.iter_mut().find(|l| l.key == e.layer).and_then(|l| l.prims.get_mut(e.index)) };
             Ok(prim.is_some_and(|p| crate::symlib::prim_values::set(p, field, value)))
         }
+        Target::Group(g) if field == NAME => {
+            let groups: Vec<_> = super::body_groups(prj, key).into_iter().map(|(_, x)| x).collect();
+            let f = super::drawings::own(prj, key)?;
+            if f.groups.is_empty() {
+                f.groups = groups;
+            }
+            let Some(x) = f.groups.iter_mut().find(|x| &x.key == g) else { return Ok(false) };
+            x.name = value.trim().to_string();
+            Ok(true)
+        }
+        // Every body of the group repeats so (B7.2).
+        Target::Group(g) if [r::MODE, r::REPEAT, r::STEP].contains(&field) => {
+            let list = members(prj, key, g);
+            for i in &list {
+                put_base(prj, key, &Target::Body(*i), field, value)?;
+            }
+            Ok(!list.is_empty())
+        }
         // The zero point of the family itself, as the tool Zero point sets it.
         Target::Zero if field == r::AT => match read_three(value) {
             Some(v) => {
@@ -479,6 +593,12 @@ fn put_base(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str) 
         },
         // The place of the line stub itself, as the drawing area sets it.
         Target::LineStub(i) if field == r::AT => put_stub_at(prj, key, *i, value),
+        Target::LineStub(i) if field == CONNECTIONS => {
+            let sym = super::drawings::ensure(prj, key, super::drawings::Drawing::Plan, &|_, _| None)?;
+            let Some(p) = prj.symbols.iter_mut().find(|u| u.key == sym).and_then(|u| u.pins.get_mut(*i)) else { return Ok(false) };
+            p.label = value.trim().to_string();
+            Ok(true)
+        }
         _ => Ok(false),
     }
 }
@@ -495,22 +615,45 @@ fn put_stub_at(prj: &mut Project, key: &str, i: usize, value: &str) -> Result<bo
 /// Sets property `field` of target `t` of family `key` to `value` in context `ctx` (B3.4):
 /// always the base value (or, where the element has none, the rule without condition); in
 /// a layer or under a condition the rule with that condition, made where there is none.
+///
+/// Always, a part left empty keeps the value it has (`5; ; 3`); a rule without condition is
+/// written only where the element cannot hold the value itself (visible), and taken away
+/// where the value is the element's own again.
 pub fn set(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str, ctx: &Context) -> Result<(), String> {
+    let when = ctx.condition(prj, key);
+    let value = match (when.is_empty(), base(prj, key, t, field)) {
+        (true, Some(now)) if value.contains(';') => overlay(&now, value),
+        _ => value.to_string(),
+    };
     if !fr::fields(t).contains(&field) {
         // A property without rules (name, the measures of a shape) has its base value only.
-        if *ctx == Context::Always && put_base(prj, key, t, field, value)? {
+        if *ctx == Context::Always && put_base(prj, key, t, field, &value)? {
             return Ok(());
         }
         return Err(openecraft_i18n::tr_fmt!("No rule can be put on {}", field));
     }
-    let when = ctx.condition(prj, key);
-    if when.is_empty() && put_base(prj, key, t, field, value)? {
-        return Ok(());
+    if when.is_empty() {
+        if put_base(prj, key, t, field, &value)? || own_base(prj, key, t, field).is_some_and(|o| same_value(&o, &value)) {
+            return drop_free_rule(prj, key, t, field);
+        }
     }
     let mut list = fr::of(prj, key, t);
     match list.iter_mut().find(|x| x.field == field && same(&x.when, &when)) {
-        Some(x) => x.value = value.to_string(),
-        None => list.push(Rule::new(field, &when, value)),
+        Some(x) => x.value = value,
+        // The base value before the rules with a condition.
+        None if when.is_empty() => list.insert(0, Rule::new(field, "", &value)),
+        None => list.push(Rule::new(field, &when, &value)),
+    }
+    fr::put(prj, key, t, list)
+}
+
+/// Takes the rule without condition on property `field` of target `t` away, if there is one.
+fn drop_free_rule(prj: &mut Project, key: &str, t: &Target, field: &str) -> Result<(), String> {
+    let mut list = fr::of(prj, key, t);
+    let before = list.len();
+    list.retain(|x| !(x.field == field && x.when.trim().is_empty()));
+    if list.len() == before {
+        return Ok(());
     }
     fr::put(prj, key, t, list)
 }

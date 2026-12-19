@@ -651,58 +651,37 @@ pub fn first_value(kind: Kind, base: &str) -> String {
 }
 
 /// The base value of setting `field` of target `t` of family `key` (what holds where no
-/// rule holds, "otherwise"), written as a rule's value.
+/// rule holds, "otherwise"), written as a rule's value: the one way of every level
+/// (`families::values::base`, B3), a place of the 3D model shown from the zero point.
+/// `prim`: the element of a drawing as it is being edited, read the same way.
 pub fn base_value(prj: &Project, key: &str, t: &Target, field: &str, prim: Option<&Prim>) -> String {
-    let rules = fr::of(prj, key, t);
-    if field == pr::VISIBLE {
-        return rules.iter().find(|r| r.field == pr::VISIBLE && r.when.trim().is_empty()).map_or_else(|| "ja".to_string(), |r| r.value.clone());
+    let v = match (t, prim) {
+        (Target::Element(..), Some(p)) if field != pr::VISIBLE && !fr::of(prj, key, t).iter().any(|r| r.field == field && r.when.trim().is_empty()) => openecraft_core::symlib::prim_values::get(p, field),
+        _ => families::values::base(prj, key, t, field),
     }
+    .unwrap_or_default();
+    if field == pr::AT && from_zero(t) {
+        return shifted(prj, key, &v, -1.0);
+    }
+    v
+}
+
+/// Whether a place of target `t` is shown from the zero point of the 3D model.
+fn from_zero(t: &Target) -> bool {
+    matches!(t, Target::Body(_) | Target::Connection(_))
+}
+
+/// Place `v` moved by the zero point of family `key` times `sign`; a part left empty stays empty.
+fn shifted(prj: &Project, key: &str, v: &str, sign: f32) -> String {
     let zero = families::zero_of(prj, key);
-    let triple = |v: [f32; 3]| format!("{}; {}; {}", fmt(v[0]), fmt(v[1]), fmt(v[2]));
-    match t {
-        Target::Body(i) => {
-            let Some(b) = families::bodies_of(prj, key).get(*i).cloned() else { return String::new() };
-            match field {
-                pr::COLOR => pr::color_text(b.color),
-                pr::SIZE => triple(b.size()),
-                pr::AT => triple(std::array::from_fn(|k| b.at[k] - zero[k])),
-                pr::RAISE => b.raise.clone(),
-                pr::REPEAT => [&b.repeat, &b.grow, &b.shift].into_iter().find(|f| !f.trim().is_empty()).cloned().unwrap_or_default(),
-                pr::JOIN => JOINS[match b.join { Join::Union => 0, Join::Difference => 1, Join::Intersection => 2 }].0.to_string(),
-                pr::AXIS => match b.shape { openecraft_parts::bodies::Shape::Cylinder { axis, .. } => format!("{}", axis.min(2)), _ => String::new() },
-                pr::MODE => b.repeat_spec().0.key().to_string(),
-                pr::STEP => (0..3).map(|k| if b.steps[k].trim().is_empty() { fmt(b.step[k]) } else { b.steps[k].trim().to_string() }).collect::<Vec<_>>().join("; "),
-                pr::CUTS => b.cuts.unwrap_or_default().key().to_string(),
-                pr::UNCUT => if b.uncut { "ja" } else { "nein" }.to_string(),
-                _ => String::new(),
-            }
-        }
-        Target::Connection(i) => match field {
-            pr::LABEL => families::connections_of(prj, key).get(*i).map(|c| c.name.clone()).unwrap_or_default(),
-            // B6: as at the other levels, from the values of the description.
-            pr::MODE | pr::REPEAT | pr::STEP => families::values::base(prj, key, t, field).unwrap_or_default(),
-            pr::POTENTIAL => families::connections_of(prj, key).get(*i).map(|c| c.potential.clone()).unwrap_or_default(),
-            pr::DIRECTION => families::connections_of(prj, key).get(*i).map(|c| c.direction.clone()).unwrap_or_default(),
-            pr::VOLTAGE => families::connections_of(prj, key).get(*i).and_then(|c| c.voltage).map(fmt).unwrap_or_default(),
-            pr::SECTION => families::connections_of(prj, key).get(*i).and_then(|c| c.section).map(fmt).unwrap_or_default(),
-            pr::TERMINALS => families::connections_of(prj, key).get(*i).and_then(|c| c.terminals).map(|n| n.to_string()).unwrap_or_default(),
-            pr::AT => families::connection_point_with(prj, key, *i, &[]).map(|q| triple(std::array::from_fn(|k| q[k] - zero[k]))).unwrap_or_default(),
-            _ => String::new(),
-        },
-        Target::Element(..) => match (field, prim) {
-            (pr::TEXT, Some(Prim::Text { text, .. })) => text.clone(),
-            (pr::SHIFT, _) => "0; 0".into(),
-            (pr::SIZE, _) => "1; 1".into(),
-            (pr::COLOR, Some(Prim::Path { color, .. } | Prim::Circle { color, .. } | Prim::Text { color, .. })) => pr::color_text(color.unwrap_or([20, 20, 20])),
-            _ => String::new(),
-        },
-        Target::Group(_) => String::new(),
-        Target::Zero => match field {
-            pr::AT => triple(zero),
-            _ => String::new(),
-        },
-        Target::LineStub(_) => families::values::base(prj, key, t, field).unwrap_or_default(),
-    }
+    v.split(';')
+        .enumerate()
+        .map(|(k, x)| match x.trim().replace(',', ".").parse::<f32>() {
+            Ok(n) => fmt(n + sign * zero.get(k).copied().unwrap_or(0.0)),
+            Err(_) => x.trim().to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join("; ")
 }
 
 fn fmt(v: f32) -> String {
@@ -1081,115 +1060,22 @@ fn text_field(ui: &mut egui::Ui, id: egui::Id, now: &str, width: f32) -> Option<
     None
 }
 
-/// The base value of setting `field` of target `t` set to `value`.
-/// Value `value` of a setting of three parts with the parts it leaves empty taken from `now`
-/// ("x; ; z" on "1; 2; 3" is "x; 2; z").
-pub fn full_triple(now: &str, value: &str) -> String {
-    let (r0, r1) = (Rule::new("", "", now), Rule::new("", "", value));
-    (0..3).map(|k| r1.part(k).or(r0.part(k)).unwrap_or("0").trim().to_string()).collect::<Vec<_>>().join("; ")
-}
-
+/// Sets the base value of setting `field` of target `t` to `value` the one way of every level
+/// (`Edit::Property` in the context always, B3); a part left empty keeps its value. The label
+/// of a connection is renamed with what refers to it (B8 `rename_connection`); the text of an
+/// element and the place of a line stub are changed where they are drawn (the caller).
 fn set_base(prj: &Project, key: &str, t: &Target, field: &str, value: &str, edits: &mut Vec<Edit>) {
-    if field == pr::VISIBLE {
-        edits.push(Edit::Rules(t.clone(), with_visible_base(&fr::of(prj, key, t), value)));
-        return;
-    }
-    let parts = |n: usize| -> Vec<Option<f32>> { let r = Rule::new("", "", value); (0..n).map(|k| r.part(k).and_then(|p| p.replace(',', ".").parse::<f32>().ok())).collect() };
-    let zero = families::zero_of(prj, key);
-    match t {
-        Target::Body(i) => {
-            let Some(f) = families::get(prj, key) else { return };
-            let mut list = families::bodies_of(prj, key).to_vec();
-            if field == pr::MODE {
-                // With the step its copies need, as at the other levels.
-                openecraft_parts::bodies::set_mode_of(&mut list, *i, value);
-            }
-            let Some(b) = list.get_mut(*i) else { return };
-            match field {
-                pr::COLOR => b.color = pr::color(value).unwrap_or(b.color),
-                pr::SIZE => {
-                    let now = b.size();
-                    let p = parts(3);
-                    b.set_size(std::array::from_fn(|k| p[k].unwrap_or(now[k]).max(0.0)));
-                }
-                pr::AT => {
-                    let p = parts(3);
-                    b.at = std::array::from_fn(|k| p[k].map_or(b.at[k], |v| v + zero[k]));
-                }
-                pr::RAISE => b.raise = value.to_string(),
-                pr::REPEAT => match b.mode() {
-                    "grows" => b.grow = value.to_string(),
-                    "after" => b.shift = value.to_string(),
-                    _ => b.repeat = value.to_string(),
-                },
-                pr::JOIN => {
-                    b.join = match value { "difference" => Join::Difference, "intersection" => Join::Intersection, _ => Join::Union };
-                    if b.join == Join::Difference && b.cuts.is_none() {
-                        b.cuts = Some(openecraft_parts::bodies::Cuts::All);
-                    }
-                }
-                pr::CUTS => b.cuts = Some(openecraft_parts::bodies::Cuts::of(value)),
-                pr::UNCUT => b.uncut = expr::holds(value, &Values::new()),
-                pr::AXIS => {
-                    if let openecraft_parts::bodies::Shape::Cylinder { axis, .. } = &mut b.shape {
-                        *axis = value.parse().unwrap_or(*axis).min(2);
-                    }
-                }
-                pr::MODE => {}
-                pr::STEP => {
-                    let r = Rule::new("", "", value);
-                    bodies::put_step(b, &(0..3).map(|k| r.part(k).unwrap_or("").to_string()).collect::<Vec<_>>());
-                }
-                _ => return,
-            }
-            let mut own = families::editable(f);
-            families::put_bodies(prj, &mut own, list);
-            edits.push(Edit::Family(Box::new(own)));
-        }
-        Target::Connection(i) => match field {
-            pr::POTENTIAL | pr::DIRECTION | pr::VOLTAGE | pr::SECTION | pr::TERMINALS => {
-                let num = |v: &str| v.trim().replace(',', ".").parse::<f32>().ok();
-                let changed = bodies::connection_changed(prj, key, *i, |c| match field {
-                    pr::POTENTIAL => c.potential = value.to_string(),
-                    pr::DIRECTION => c.direction = value.to_string(),
-                    pr::VOLTAGE => c.voltage = num(value),
-                    pr::SECTION => c.section = num(value),
-                    _ => c.terminals = num(value).map(|n| n.max(0.0).round() as u32),
-                });
-                if let Some(own) = changed {
-                    edits.push(Edit::Family(Box::new(own)));
-                }
-            }
-            pr::LABEL => {
-                if let Some(c) = families::connections_of(prj, key).get(*i) {
-                    edits.push(Edit::RenameConnection(c.name.clone(), value.to_string()));
-                }
-            }
-            // B6: as at the other levels, through the values of the description.
-            pr::MODE | pr::REPEAT | pr::STEP => {
-                let value = if field == pr::STEP { full_triple(&base_value(prj, key, t, pr::STEP, None), value) } else { value.to_string() };
-                edits.push(Edit::Property(t.clone(), field.to_string(), value, families::values::Context::Always));
-            }
-            pr::AT => {
-                let Some(now) = families::connection_point_with(prj, key, *i, &[]) else { return };
-                let p = parts(3);
-                if let Some(own) = families::connection_moved(prj, key, *i, Some(std::array::from_fn(|k| p[k].map_or(now[k], |v| v + zero[k])))) {
-                    edits.push(Edit::Family(Box::new(own)));
-                }
-            }
-            _ => {}
-        },
-        Target::Zero => {
-            if let (pr::AT, Some(f)) = (field, families::get(prj, key)) {
-                let p = parts(3);
-                let mut own = families::editable(f);
-                own.zero = std::array::from_fn(|k| p[k].unwrap_or(zero[k]));
-                edits.push(Edit::Family(Box::new(own)));
+    match (t, field) {
+        (Target::Connection(i), pr::LABEL) => {
+            if let Some(c) = families::connections_of(prj, key).get(*i) {
+                edits.push(Edit::RenameConnection(c.name.clone(), value.to_string()));
             }
         }
-        // The text of an element and the place of the line stub are changed where they are
-        // drawn (the caller).
-        _ => {}
+        (Target::Element(..) | Target::LineStub(_), _) if field != pr::VISIBLE => {}
+        _ => {
+            let value = if field == pr::AT && from_zero(t) { shifted(prj, key, value, 1.0) } else { value.to_string() };
+            edits.push(Edit::Property(t.clone(), field.to_string(), value, families::values::Context::Always));
+        }
     }
 }
 

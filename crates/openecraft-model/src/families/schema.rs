@@ -127,6 +127,31 @@ impl ValueType {
         }
     }
 
+    /// A value of this kind other than `now`, with `axes` parts for a vector (B2: the example
+    /// follows from the kind of value; the tests of the one way run every property with it).
+    pub fn example(&self, now: &str, axes: usize) -> String {
+        let pick = |list: &[&str]| list.iter().find(|k| **k != now.trim()).map(|k| k.to_string()).unwrap_or_default();
+        match *self {
+            ValueType::Integer { min, max } => {
+                let n = min.unwrap_or(0) + 2;
+                max.map_or(n, |m| n.min(m)).to_string()
+            }
+            ValueType::Number { min, max, .. } => {
+                let n = min.unwrap_or(0.0).max(0.0) + 1.5;
+                max.map_or(n, |m| n.min(m)).to_string()
+            }
+            ValueType::Vector { .. } => ["4", "5", "6"][..axes.min(3)].join("; "),
+            ValueType::Choice(list) => pick(&list.iter().map(|(k, _)| *k).collect::<Vec<_>>()),
+            ValueType::Bool => if openecraft_parts::expr::truth(now).unwrap_or(false) { "nein".into() } else { "ja".into() },
+            ValueType::Colour => "#102030".into(),
+            ValueType::Text { .. } => "changed".into(),
+            ValueType::Expression(Expect::Condition) => "count > 1".into(),
+            ValueType::Expression(_) => "count".into(),
+            ValueType::GroupRef => pick(&["g1", ""]),
+            ValueType::Outline => "0; 0; 20; 0; 0; 20".into(),
+        }
+    }
+
     /// The comparisons the rule window offers for a parameter of this kind (B2.1).
     pub fn comparisons(&self) -> &'static [&'static str] {
         match self {
@@ -397,8 +422,10 @@ const DRAWN_PROPS: &[Prop] = &[
     VISIBLE,
     Prop::new(r::SIZE, tr_const!("Size (mm)"), tr_const!("The size along x and y"), SIZE, Section::Geometry).expression(EXPERT).unless("shape", &["text"]),
     POSITION.expression(EXPERT),
-    Prop::new("rotation", tr_const!("Rotation"), tr_const!("Turned round its position"), ValueType::Number { unit: Unit::Degree, min: None, max: None, decimals: 0 }, Section::Geometry),
-    COLOUR,
+    // Only a text keeps a rotation; another shape is turned by the command Rotate. A line and
+    // a curve are drawn in the colour of the symbol.
+    Prop::new("rotation", tr_const!("Rotation"), tr_const!("Turned round its position"), ValueType::Number { unit: Unit::Degree, min: None, max: None, decimals: 0 }, Section::Geometry).when("shape", &["text"]),
+    COLOUR.unless("shape", &["line", "curve"]),
     Prop::new("line_width", tr_const!("Line width"), tr_const!("The width of the line"), ValueType::Number { unit: Unit::Mm, min: Some(0.0), max: Some(5.0), decimals: 2 }, Section::Appearance).unless("shape", &["text"]).standard("0"),
     Prop::new("line_style", tr_const!("Line type"), tr_const!("Solid, dashed, dotted or dash-dot"), ValueType::Choice(STYLES), Section::Appearance).unless("shape", &["text"]),
     Prop::new("fill", tr_const!("Fill"), tr_const!("Whether the shape is filled"), ValueType::Bool, Section::Appearance).when("shape", &["curve", "rect", "ellipse"]),
@@ -413,7 +440,7 @@ const DRAWN_PROPS: &[Prop] = &[
 
 const CONNECTION: &[Prop] = &[
     Prop::new(r::LABEL, tr_const!("Label"), tr_const!("The name of the connection (L, N, PE, 1 …); {n} is the number of the piece"), ValueType::Text { placeholders: true }, Section::Identity),
-    GROUP,
+    // No group: a connection point lies in no stack (B7.1), a group is a block of one (B7.2).
     VISIBLE,
     POSITION.expression(EXPERT),
     Prop { value: ValueType::Choice(POINT_MODES), ..MODE },
@@ -428,7 +455,6 @@ const CONNECTION: &[Prop] = &[
 
 const LINE_STUB: &[Prop] = &[
     Prop::new("connections", tr_const!("Connection points of the family"), tr_const!("The connections of the family the line of the plan stands for"), TEXT, Section::Identity),
-    GROUP,
     VISIBLE,
     POSITION.expression(EXPERT),
 ];
@@ -454,6 +480,31 @@ const VIEWS: &[View] = &[
     View { key: "schematic", title: tr_const!("Schematic symbol"), axes: 2, kinds: FLAT, grid: Grid::Mm },
     View { key: "model", title: tr_const!("3D model"), axes: 3, kinds: SPATIAL, grid: Grid::Mm },
 ];
+
+/// An exception to a rule (S8 of the unification): which property of which kind of element,
+/// the rule it does not keep yet and why. A test counts them; the list may only get shorter.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Exception {
+    pub kind: ElementKind,
+    pub key: &'static str,
+    pub rule: &'static str,
+    pub why: &'static str,
+}
+
+/// The exceptions (S8). Each one is open work, kept in `ALTCODE.md` of the pull request.
+pub const EXCEPTIONS: &[Exception] = &[
+    Exception { kind: ElementKind::Drawn, key: "name", rule: "B3", why: "a drawn element has a key for its rules (`UserSymbol::ids`), no name of its own yet" },
+    Exception { kind: ElementKind::Drawn, key: "shape", rule: "B3", why: "read through the values; another shape is made by a command (Convert to curve), not by a value" },
+    Exception { kind: ElementKind::Drawn, key: "group", rule: "B3, B7.2", why: "a group of a drawing is a layer of the user; the element moves into it (`layers::move_element`), its place changes" },
+    Exception { kind: ElementKind::Drawn, key: r::MODE, rule: "B3, B6", why: "in a drawing the layer repeats, not the element (`SymbolLayer::repeat`)" },
+    Exception { kind: ElementKind::Drawn, key: r::REPEAT, rule: "B3, B6", why: "in a drawing the layer repeats, not the element (`SymbolLayer::repeat`)" },
+    Exception { kind: ElementKind::Drawn, key: r::STEP, rule: "B3, B6", why: "in a drawing the layer repeats, not the element (`SymbolLayer::steps`)" },
+];
+
+/// Whether property `key` of kind `kind` is an exception of the list (S8).
+pub fn excepted(kind: ElementKind, key: &str) -> bool {
+    EXCEPTIONS.iter().any(|e| e.kind == kind && e.key == key)
+}
 
 /// The tables of the description: properties per kind of element, levels and views. Handed
 /// to whoever draws them (part B of the concept, appendix B).

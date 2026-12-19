@@ -111,6 +111,19 @@ fn read_anchor(v: &str) -> Option<Anchor> {
 
 /// The value of property `key` of `prim` as the values store it; `None` where the element has
 /// no such property.
+/// The shape of a drawn element as the description names it (line, curve, rect, ellipse,
+/// text); `None` for an element of another kind (a picture, a field).
+pub fn shape(prim: &Prim) -> Option<&'static str> {
+    Some(match prim {
+        Prim::Line { .. } => "line",
+        Prim::Curve { .. } => "curve",
+        Prim::Poly { .. } | Prim::Path { .. } => "rect",
+        Prim::Circle { .. } => "ellipse",
+        Prim::Text { .. } => "text",
+        _ => return None,
+    })
+}
+
 pub fn get(prim: &Prim, key: &str) -> Option<String> {
     match key {
         r::AT => anchor_point(prim).map(point),

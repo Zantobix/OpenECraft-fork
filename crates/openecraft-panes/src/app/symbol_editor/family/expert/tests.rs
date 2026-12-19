@@ -433,10 +433,17 @@ fn a_connection_repeats_in_expert_with_the_rows_of_a_body() {
     assert_eq!(modes_of(&t).iter().map(|(k, _)| *k).collect::<Vec<_>>(), list.iter().map(|(k, _)| *k).collect::<Vec<_>>());
     assert_eq!(base_value(&prj, &k, &t, pr::MODE, None), "once");
     // A step with an empty part keeps that part of the step of now.
-    assert_eq!(full_triple("80; 0; 0", "; -20; "), "80; -20; 0");
+    assert_eq!(families::values::overlay("80; 0; 0", "; -20; "), "80; -20; 0");
+    let before = base_value(&prj, &k, &t, pr::STEP, None);
     let mut edits = Vec::new();
     set_base(&prj, &k, &t, pr::STEP, "; -20; ", &mut edits);
-    assert!(matches!(&edits[..], [Edit::Property(_, f, v, _)] if f == pr::STEP && v.ends_with("; -20; 0")), "one change of the step");
+    assert!(matches!(&edits[..], [Edit::Property(_, f, _, _)] if f == pr::STEP), "one change of the step, the one way");
+    let mut se = SymbolEditor { doc: Doc::Family(k.clone()), ..Default::default() };
+    let mut prj = prj;
+    for e in edits {
+        apply(&mut prj, &mut se, e).unwrap();
+    }
+    assert_eq!(base_value(&prj, &k, &t, pr::STEP, None), families::values::overlay(&before, "; -20; "));
 }
 
 #[test]

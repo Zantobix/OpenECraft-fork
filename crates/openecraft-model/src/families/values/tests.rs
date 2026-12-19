@@ -355,6 +355,9 @@ fn every_element() -> (Project, Vec<(crate::families::schema::ElementKind, Targe
     let mut f = super::super::editable(super::super::get(&prj, "t").unwrap());
     f.groups.push(crate::model::families::BodyGroup { key: "g1".into(), name: "Frame".into(), ..Default::default() });
     super::super::define(&mut prj, f).unwrap();
+    let mut list = super::super::bodies_of(&prj, "t");
+    list[0].group = "g1".into();
+    super::super::set_bodies(&mut prj, "t", list).unwrap();
     super::super::own_connections(&mut prj, "t").unwrap().push(crate::model::families::Connection { name: "L".into(), ..Default::default() });
     let mut out: Vec<(ElementKind, Target)> = (0..4).map(|i| (ElementKind::Body, Target::Body(i))).collect();
     for d in Drawing::ALL {
@@ -377,31 +380,6 @@ fn every_element() -> (Project, Vec<(crate::families::schema::ElementKind, Targe
     out.push((ElementKind::Zero, Target::Zero));
     out.push((ElementKind::Group, Target::Group("g1".into())));
     (prj, out)
-}
-
-/// A value of kind `v` other than `now` (B2: the example follows from the kind of value).
-fn another_value(v: &crate::families::schema::ValueType, now: &str, axes: usize) -> String {
-    use crate::families::schema::ValueType as V;
-    let pick = |list: &[&str]| list.iter().find(|k| **k != now.trim()).map(|k| k.to_string()).unwrap_or_default();
-    match *v {
-        V::Integer { min, max } => {
-            let n = min.unwrap_or(0) + 2;
-            max.map_or(n, |m| n.min(m)).to_string()
-        }
-        V::Number { min, max, .. } => {
-            let n = min.unwrap_or(0.0).max(0.0) + 1.5;
-            max.map_or(n, |m| n.min(m)).to_string()
-        }
-        V::Vector { .. } => ["4", "5", "6"][..axes].join("; "),
-        V::Choice(list) => pick(&list.iter().map(|(k, _)| *k).collect::<Vec<_>>()),
-        V::Bool => if openecraft_parts::expr::truth(now).unwrap_or(false) { "nein".into() } else { "ja".into() },
-        V::Colour => "#102030".into(),
-        V::Text { .. } => "changed".into(),
-        V::Expression(crate::families::schema::Expect::Condition) => "count > 1".into(),
-        V::Expression(_) => "count".into(),
-        V::GroupRef => pick(&["g1", ""]),
-        V::Outline => "0; 0; 20; 0; 0; 20".into(),
-    }
 }
 
 /// Whether two values of a property are the same: numbers by their value, yes / no by their
@@ -438,12 +416,16 @@ fn every_property_of_every_element_goes_round_the_one_way() {
                     continue;
                 }
             }
+            // An exception is an entry of the one list (S8), counted below.
+            if crate::families::schema::excepted(*kind, p.key) {
+                continue;
+            }
             let what = format!("{kind:?} {t:?} {}", p.key);
             let Some(now) = base(&prj, "t", t, p.key) else {
                 failed.push(format!("{what}: not read"));
                 continue;
             };
-            let new = another_value(&p.value, &now, axes);
+            let new = p.value.example(&now, axes);
             let mut after = prj.clone();
             if let Err(e) = set(&mut after, "t", t, p.key, &new, &Context::Always) {
                 failed.push(format!("{what}: {new} refused ({e})"));
@@ -457,4 +439,31 @@ fn every_property_of_every_element_goes_round_the_one_way() {
         }
     }
     assert!(failed.is_empty(), "{} properties not read and written the one way:\n{}", failed.len(), failed.join("\n"));
+    // S8: the exceptions only get fewer (6 on 19.12.2026, T1 of the cross-check).
+    assert!(crate::families::schema::EXCEPTIONS.len() <= 6, "the list of exceptions grew");
+}
+
+#[test]
+fn a_body_made_in_a_layer_reads_hidden_as_its_base_value() {
+    // Cross-check after R55, 1.3 a: a body made in a layer is kept as `visible "" nein` and
+    // `visible <value> ja`; its base value is no, in every window and over the command line,
+    // and set always it changes what is read (before: yes, whatever was set).
+    let (mut prj, keys) = family();
+    let t = Target::Body(0);
+    let mut list = super::super::bodies_of(&prj, "t");
+    list[0].rules = vec![Rule::new(r::VISIBLE, "", "nein"), Rule::new(r::VISIBLE, &keys[1], "ja")];
+    super::super::set_bodies(&mut prj, "t", list).unwrap();
+    assert_eq!(base(&prj, "t", &t, r::VISIBLE).as_deref(), Some("nein"));
+    assert_eq!(in_context(&prj, "t", &t, r::VISIBLE, &Context::Always).as_deref(), Some("nein"));
+    set(&mut prj, "t", &t, r::VISIBLE, "ja", &Context::Always).unwrap();
+    assert_eq!(base(&prj, "t", &t, r::VISIBLE).as_deref(), Some("ja"));
+    assert_eq!(fr::of(&prj, "t", &t).len(), 1, "yes is the body's own value: no rule without condition");
+    // A part left empty keeps its value; terminals are a whole number.
+    set(&mut prj, "t", &t, r::AT, "1; 2; 3", &Context::Always).unwrap();
+    set(&mut prj, "t", &t, r::AT, "5; ; 7", &Context::Always).unwrap();
+    assert_eq!(base(&prj, "t", &t, r::AT).as_deref(), Some("5; 2; 7"));
+    super::super::own_connections(&mut prj, "t").unwrap().push(crate::model::families::Connection { name: "L".into(), ..Default::default() });
+    set(&mut prj, "t", &Target::Connection(0), r::TERMINALS, "2,5", &Context::Always).unwrap();
+    assert_eq!(base(&prj, "t", &Target::Connection(0), r::TERMINALS).as_deref(), Some("3"));
+    assert!(base(&prj, "t", &t, r::CUTS).is_some(), "what a body cuts is read too (older data)");
 }
