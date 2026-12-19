@@ -1654,3 +1654,15 @@ fn the_menu_of_a_body_offers_the_commands_of_a_2d_element() {
     assert_eq!(texts(false), texts(true));
     assert!(texts(true).iter().any(|s| s == "Move up"));
 }
+
+#[test]
+fn the_zero_point_is_marked_alike_on_the_drawing_and_the_model() {
+    // B27.4: the mark only while the tool picks it or it is chosen, in 2D as in 3D.
+    let mut se = crate::app::symbol_editor::SymbolEditor::default();
+    assert!(!se.zero_seen());
+    se.zero_pick = true;
+    assert!(se.zero_seen());
+    se.zero_pick = false;
+    se.zero_chosen = true;
+    assert!(se.zero_seen());
+}

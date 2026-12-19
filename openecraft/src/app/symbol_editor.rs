@@ -1011,13 +1011,16 @@ impl App {
                                 // R38.1), the points to snap to, the arrows of the body chosen.
                                 let points: Vec<(usize, String, [f32; 3])> = family_key.as_deref().map(|k| families::connection_points_indexed(prj, &families::choice(prj, k, &look, &active))).unwrap_or_default();
                                 let overlay = match family_key.as_deref().filter(|_| made.is_some()) {
-                                    Some(k) => openecraft_canvas::panel_ui::mesh_view::Overlay {
-                                        // Only while the zero point is picked (R38.1).
-                                        axes: se.zero_pick.then(|| {
-                                            // Where the zero point of the value edited lies (review R43.7).
-                                            let (own, base) = (zero_shown(prj, k, zero_value(prj, k, &se.row).as_deref()), bodies::shown_zero(prj, k, (&look, &active)));
-                                            std::array::from_fn(|i| own[i] - base[i])
-                                        }),
+                                    Some(k) => {
+                                    // Where the zero point of the value edited lies (review R43.7):
+                                    // its mark and the grid go through it.
+                                    let zero: [f32; 3] = {
+                                        let (own, base) = (zero_shown(prj, k, zero_value(prj, k, &se.row).as_deref()), bodies::shown_zero(prj, k, (&look, &active)));
+                                        std::array::from_fn(|i| own[i] - base[i])
+                                    };
+                                    openecraft_canvas::panel_ui::mesh_view::Overlay {
+                                        // Only while the zero point is picked or chosen, as in 2D (R38.1, B27.4).
+                                        axes: se.zero_seen().then_some(zero),
                                         // Also while a connection point is chosen: dragged itself it
                                         // snaps to them (review R42.1).
                                         snaps: if se.zero_pick || se.connection_tool || se.connection.is_some() { bodies::snaps(prj, k, (&look, &active), drawn_only).into_iter().map(|(q, _)| q).collect() } else { Vec::new() },
@@ -1048,14 +1051,9 @@ impl App {
                                         reveal: std::mem::take(&mut se.reveal_body).then(|| se.bodies.first.and_then(|i| bodies::chosen_box(prj, k, (&look, &active), (&se.row, i)))).flatten(),
                                         outlined: se.bodies.more.iter().filter_map(|i| bodies::chosen_box(prj, k, (&look, &active), (&se.row, *i))).collect(),
                                         // The grid of the step through the zero point of the value edited (B14.2, R53.10).
-                                        grid: se.canvas.grid.then(|| openecraft_canvas::panel_ui::mesh_view::Grid {
-                                            origin: {
-                                                let (own, base) = (zero_shown(prj, k, zero_value(prj, k, &se.row).as_deref()), bodies::shown_zero(prj, k, (&look, &active)));
-                                                std::array::from_fn(|i| own[i] - base[i])
-                                            },
-                                            fixed: se.snap,
-                                        }),
-                                    },
+                                        grid: se.canvas.grid.then_some(openecraft_canvas::panel_ui::mesh_view::Grid { origin: zero, fixed: se.snap }),
+                                    }
+                                    }
                                     None => openecraft_canvas::panel_ui::mesh_view::Overlay { turn: Some(egui::Id::unique(TURN)), ..Default::default() },
                                 };
                                 // The bodies chosen deleted by the keys of the command Delete

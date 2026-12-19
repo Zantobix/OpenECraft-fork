@@ -388,6 +388,12 @@ impl SymbolEditor {
         if plan { ElementKind::LineStub } else { ElementKind::Connection }
     }
 
+    /// Whether the mark of the zero point is seen (B27.4): while the tool picks it or it is
+    /// chosen, on the drawing and on the model alike.
+    pub fn zero_seen(&self) -> bool {
+        self.zero_pick || self.zero_chosen
+    }
+
     /// Zooms and pans the canvas so that the symbol `u` fills most of it.
     pub fn fit(&mut self, u: &UserSymbol) {
         let b = symbols::bounds_of(&u.prims, u.pins.iter().map(|pin| pin.pos));
@@ -1640,9 +1646,10 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
             painter.text(pos2(rect.right() - 6.0, sy - 10.0), egui::Align2::RIGHT_BOTTOM, tr("Wall"), egui::FontId::proportional(11.0), pal.frame);
         }
     }
-    // The zero point of the value edited (review R43.7): a cross in a circle.
-    if let Some(o) = se.zero_layer.and_then(|i| u.layers.get(i)).and_then(|l| l.origin) {
-        let c = to_screen(o);
+    // The zero point of the value edited (review R43.7): a cross in a circle, seen as in 3D
+    // only while the tool picks it or it is chosen (B27.4).
+    if se.zero_seen() {
+        let c = to_screen(se.zero_layer.and_then(|i| u.layers.get(i)).and_then(|l| l.origin).unwrap_or(p(0.0, 0.0)));
         let mark = Stroke::new(1.5, pal.selected);
         painter.circle_stroke(c, 6.0, mark);
         painter.line_segment([c - egui::vec2(9.0, 0.0), c + egui::vec2(9.0, 0.0)], mark);
