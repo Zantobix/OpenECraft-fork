@@ -1314,5 +1314,5 @@ fn a_new_body_sits_in_the_middle_of_the_face_seen_of_the_chosen_body_or_the_mode
     let list = vec![moved, new.clone()];
     let side = facing_bounds(&list, (Some(0), 1), &Row::Base, true, &values).unwrap();
     assert_eq!(openecraft_parts::bodies::on_facing_side(&new, side, front), [135.0, 35.0, 10.0]);
-    assert_eq!(facing_bounds(&[new.clone()], (None, 0), &Row::Base, false, &values), None, "nothing else: where it is");
+    assert_eq!(facing_bounds(std::slice::from_ref(&new), (None, 0), &Row::Base, false, &values), None, "nothing else: where it is");
 }

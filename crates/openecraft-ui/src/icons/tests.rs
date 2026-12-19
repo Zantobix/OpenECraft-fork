@@ -97,7 +97,7 @@ fn a_menu_of_buttons_with_keys_is_as_wide_as_its_longest_entry() {
     for _ in 0..3 {
         rects.clear();
         let mut out = ctx.run_ui(input(), |ui| {
-            let r = egui::Area::new(egui::Id::new("menu")).fixed_pos(Pos2::new(10.0, 10.0)).show(ui.ctx(), |ui| {
+            let r = egui::Area::new(egui::Id::unique("menu")).fixed_pos(Pos2::new(10.0, 10.0)).show(ui.ctx(), |ui| {
                 ui.with_layout(egui::Layout::top_down_justified(egui::Align::Min), |ui| {
                     rects.push(text_button_key(ui, Icon::Delete, "Duplicate", "Ctrl+D").rect);
                     rects.push(text_button_key(ui, Icon::Delete, "Delete", "Delete").rect);

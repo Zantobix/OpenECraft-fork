@@ -128,6 +128,11 @@ impl Level {
         self as u8
     }
 
+    /// The level of rank `rank` of the element table (Expert above the highest).
+    pub fn of_rank(rank: u8) -> Self {
+        Self::ALL.into_iter().find(|l| l.rank() == rank).unwrap_or(Self::Expert)
+    }
+
     pub fn title(self) -> &'static str {
         match self {
             Level::Basic => tr_const!("Basic"),

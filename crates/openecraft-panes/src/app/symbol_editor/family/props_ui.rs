@@ -71,8 +71,7 @@ pub fn field_with(ui: &mut egui::Ui, p: &Prop, axes: &[&str], rank: u8, value: &
         ui.add(egui::Label::new(computed(p, value, values)).selectable(false)).on_hover_text(value.as_str());
         ui.add(egui::Label::new(egui::RichText::new(tr("computed")).weak().small()).selectable(false));
         // Review R55.10: the way to where the formula is edited.
-        let level = crate::app::symbol_editor::Level::ALL.into_iter().find(|l| Some(l.rank()) == p.expression_from).unwrap_or(crate::app::symbol_editor::Level::Expert);
-        super::level_link(ui, level, value.as_str());
+        super::level_link(ui, p.expression_from.unwrap_or(openecraft_core::families::schema::EXPERT), value.as_str());
         return false;
     }
     field(ui, p, axes, rank, value)
@@ -156,25 +155,7 @@ pub fn named_field(ui: &mut egui::Ui, id: egui::Id, p: &Prop, (axes, rank): (&[&
             }
             Some(changed)
         }
-        ValueType::Expression(_) | ValueType::Text { .. } => Some(
-            ui.horizontal(|ui| {
-                let w = (ui.available_width() - 30.0).max(40.0);
-                let mut changed = if text { ui.add(egui::TextEdit::singleline(value).desired_width(w)).changed() } else { ui.add(egui::TextEdit::singleline(value).code_editor().desired_width(w)).changed() };
-                ui.menu_button("⏷", |ui| {
-                    for (n, what) in names {
-                        if ui.button(format!("{what}  ({n})")).clicked() {
-                            *value = if text { format!("{value}{{{n}}}") } else { n.clone() };
-                            changed = true;
-                            ui.close();
-                        }
-                    }
-                })
-                .response
-                .on_hover_text(tr("Insert a name"));
-                changed
-            })
-            .inner,
-        ),
+        ValueType::Expression(_) | ValueType::Text { .. } => Some(fields::named_text(ui, value, names, text)),
         _ => None,
     }
 }

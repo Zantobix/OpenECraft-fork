@@ -1692,21 +1692,18 @@ pub fn expert_link(ui: &mut egui::Ui, what: &str) {
         let (rect, r) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
         icons::paint(ui.painter(), rect, Icon::Lock, ui.visuals().weak_text_color());
         r.on_hover_text(what.to_string());
-        level_link(ui, crate::app::symbol_editor::Level::Expert, what);
+        level_link(ui, schema_rank::EXPERT, what);
     });
 }
 
-/// The link from a value shown read only to the level that edits it (review R55.10: every
-/// value read only has the way to where it is edited), the element kept chosen.
-pub fn level_link(ui: &mut egui::Ui, level: crate::app::symbol_editor::Level, what: &str) -> bool {
-    use crate::app::symbol_editor::Level;
-    let text = match level {
-        Level::Expert => tr("Edit in Expert"),
-        _ => tr("Edit in Advanced"),
-    };
+/// The link from a value shown read only to the level of rank `rank` (of the element table)
+/// that edits it (review R55.10: every value read only has the way to where it is edited),
+/// the element kept chosen.
+pub fn level_link(ui: &mut egui::Ui, rank: u8, what: &str) -> bool {
+    let text = if rank >= schema_rank::EXPERT { tr("Edit in Expert") } else { tr("Edit in Advanced") };
     let go = ui.link(text).on_hover_text(what.to_string()).clicked();
     if go {
-        ui.data_mut(|d| d.insert_temp(egui::Id::unique(LEVEL_REQUEST), level));
+        ui.data_mut(|d| d.insert_temp(egui::Id::unique(LEVEL_REQUEST), crate::app::symbol_editor::Level::of_rank(rank)));
     }
     go
 }

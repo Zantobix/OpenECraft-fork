@@ -398,6 +398,30 @@ pub fn text_lines(ui: &mut egui::Ui, value: &mut String) -> egui::Response {
     ui.add(egui::TextEdit::multiline(value).desired_width(f32::INFINITY))
 }
 
+/// A text or an expression `value` with the menu of the names `names` beside it (name and
+/// what it stands for; review R55.5): a name chosen is put in as `{name}` behind the text
+/// (`braces`, a text that fills names in) or is the expression. Whether it changed.
+pub fn named_text(ui: &mut egui::Ui, value: &mut String, names: &[(String, String)], braces: bool) -> bool {
+    ui.horizontal(|ui| {
+        let w = (ui.available_width() - 30.0).max(40.0);
+        let field = egui::TextEdit::singleline(value).desired_width(w);
+        let mut changed = ui.add(if braces { field } else { field.code_editor() }).changed();
+        ui.menu_button("⏷", |ui| {
+            for (n, what) in names {
+                if ui.button(format!("{what}  ({n})")).clicked() {
+                    *value = if braces { format!("{value}{{{n}}}") } else { n.clone() };
+                    changed = true;
+                    ui.close();
+                }
+            }
+        })
+        .response
+        .on_hover_text(openecraft_i18n::tr("Insert a name"));
+        changed
+    })
+    .inner
+}
+
 /// The field of an expression with, beside it, the value it has for the values shown
 /// (B9.11); the tooltip says both.
 pub fn expression(ui: &mut egui::Ui, value: &mut String, shown: Option<&str>) -> bool {
