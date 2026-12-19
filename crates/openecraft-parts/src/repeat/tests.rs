@@ -40,3 +40,12 @@ fn a_body_takes_the_mode_by_the_key_of_the_table() {
     b.set_mode("grows");
     assert_eq!(b.repeat_spec(), (Mode::Grows, "count"));
 }
+
+/// Self-review: a number typed far too large makes no more than the most pieces.
+#[test]
+fn a_huge_number_of_pieces_is_limited() {
+    assert_eq!(instances(Mode::PerPiece, "1e9", &count(2.0), [1.0, 0.0, 0.0]).len(), MAX_PIECES as usize);
+    assert_eq!(instances(Mode::PerPiece, "count * 100000", &count(2.0), [1.0, 0.0, 0.0]).len(), MAX_PIECES as usize);
+    let far = instances(Mode::After, "1e30", &count(2.0), [1.0, 0.0, 0.0]);
+    assert_eq!(far[0].offset[0], MAX_PIECES);
+}

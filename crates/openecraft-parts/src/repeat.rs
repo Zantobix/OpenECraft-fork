@@ -39,6 +39,9 @@ impl Mode {
     }
 }
 
+/// The most copies an element is repeated to (and the furthest it moves or grows, in steps).
+pub const MAX_PIECES: f32 = 256.0;
+
 /// One copy of an element: moved by `offset`, longer by `grow` (along the axes the element
 /// grows, with the sign of the step), the `n`th piece (from 1).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -52,12 +55,14 @@ pub struct Instance {
 /// values; empty: the number `count` for "per piece", one less for the others) by `step`.
 pub fn instances(mode: Mode, how_often: &str, values: &Values, step: [f32; 3]) -> Vec<Instance> {
     let times = || {
-        if how_often.trim().is_empty() {
+        let n = if how_often.trim().is_empty() {
             let count = values.get("count").copied().unwrap_or(1.0).max(1.0);
             if mode == Mode::PerPiece { count } else { count - 1.0 }
         } else {
             crate::bodies::number(how_often, values)
-        }
+        };
+        // A number typed too large (or a division by zero) makes no more than the most pieces.
+        if n.is_finite() { n.clamp(-MAX_PIECES, MAX_PIECES) } else { 0.0 }
     };
     let at = |k: f32| -> [f32; 3] { std::array::from_fn(|i| step[i] * k) };
     match mode {

@@ -172,3 +172,15 @@ fn a_condition_written_another_way_means_the_same() {
     assert!(!same("!pin", "pin"));
     assert!(!same("count > 1", "count > 2"));
 }
+
+/// Self-review: a list without spaces is a list, not a decimal comma.
+#[test]
+fn a_comma_in_a_list_separates_the_values() {
+    assert!(yes("Anzahl in (1,2)"));
+    assert!(yes("Anzahl in (1,2,3)"));
+    assert!(yes("Anzahl ist eine von (2,3)"));
+    assert!(!yes("Anzahl in (1,3)"));
+    assert!(yes("Anzahl in (1,2) und Anzahl * 1,5 = 3"), "after the list a comma is a decimal comma again");
+    assert!(yes("(Anzahl in (3,4)) oder 2,5 > 2"));
+    assert_eq!(number("2,5 * 2", &socket()), Some(5.0));
+}

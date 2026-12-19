@@ -108,3 +108,26 @@ fn a_condition_that_always_holds_beats_none_whatever_its_place() {
     let list = [Rule::new(VISIBLE, "", "ja"), Rule::new(VISIBLE, "spd != 0", "nein")];
     assert!(flag(&list, VISIBLE, &v, false));
 }
+
+/// Self-review: a family with many parameters (more cases than [`MAX_CASES`]) still finds
+/// the more exact of two rules on its last parameters, and a number above 12 is tried.
+#[test]
+fn many_parameters_and_a_high_number_are_tried_in_full() {
+    let mut domain = socket("IP55", "Aufputz", 20.0);
+    for i in 0..10 {
+        domain.insert(format!("Flag{i}"), 0.0);
+    }
+    for x in ["A", "B", "C", "D"] {
+        domain.insert(format!("Farbe={x}"), 0.0);
+        domain.insert(format!("Größe={x}"), 0.0);
+    }
+    // Cut at 4096 cases of all parameters, only the number 1 was left.
+    assert!(!implies("Anzahl > 10", "Flag9", &domain));
+    assert!(implies("Anzahl > 10 und Flag9", "Flag9", &domain));
+    assert_eq!(more_exact("Anzahl > 3 und Flag9", "Anzahl > 3 oder Flag9", &domain), std::cmp::Ordering::Greater);
+    let rules = [Rule::new(COLOR, "Anzahl > 12", "#111111"), Rule::new(COLOR, "Anzahl = 5 und Farbe = A und Flag0", "#222222")];
+    let list: Vec<&Rule> = rules.iter().collect();
+    let h = hints(&list, &domain);
+    assert!(!h.contains(&Hint::NeverTrue(0)), "{h:?}");
+    assert!(!h.contains(&Hint::NeverTrue(1)), "{h:?}");
+}

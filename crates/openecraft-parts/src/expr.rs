@@ -202,18 +202,39 @@ enum Tok {
 
 fn tokens(src: &str) -> Result<Vec<(Tok, usize)>, Error> {
     let cs: Vec<char> = src.chars().collect();
-    let mut out = Vec::new();
+    let mut out: Vec<(Tok, usize)> = Vec::new();
     let mut i = 0;
+    // Inside the list of `in (a, b)` (`ist eine von`, `is one of`) a comma separates the
+    // values, so `in (1,2)` is 1 and 2; elsewhere `1,5` is a decimal comma. The bracket
+    // depth the list started at, until it closes or a word of the logic follows.
+    let mut depth = 0i32;
+    let mut list: Option<i32> = None;
     while i < cs.len() {
         let c = cs[i];
         let at = i;
+        if let Some((Tok::Name(w), _)) = out.last() {
+            let w = w.to_lowercase();
+            if ["in", "von", "of"].contains(&w.as_str()) {
+                list = Some(depth);
+            } else if ["and", "und", "et", "or", "oder", "ou", "not", "nicht", "non"].contains(&w.as_str()) {
+                list = None;
+            }
+        }
+        if let Some((Tok::Sym(s), _)) = out.last() {
+            match *s {
+                "&&" | "||" => list = None,
+                ")" if list.is_some_and(|d| depth <= d) => list = None,
+                _ => {}
+            }
+        }
         if c.is_whitespace() {
             i += 1;
             continue;
         }
         if c.is_ascii_digit() || (c == '.' && cs.get(i + 1).is_some_and(|d| d.is_ascii_digit())) {
             let mut s = String::new();
-            while i < cs.len() && (cs[i].is_ascii_digit() || cs[i] == '.' || (cs[i] == ',' && cs.get(i + 1).is_some_and(|d| d.is_ascii_digit()) && !s.contains('.'))) {
+            let comma = list.is_none();
+            while i < cs.len() && (cs[i].is_ascii_digit() || cs[i] == '.' || (comma && cs[i] == ',' && cs.get(i + 1).is_some_and(|d| d.is_ascii_digit()) && !s.contains('.'))) {
                 s.push(if cs[i] == ',' { '.' } else { cs[i] });
                 i += 1;
             }
@@ -293,6 +314,11 @@ fn tokens(src: &str) -> Result<Vec<(Tok, usize)>, Error> {
             '|' => "||",
             c => return Err(Error { kind: ErrorKind::Character(c), at }),
         };
+        match sym {
+            "(" => depth += 1,
+            ")" => depth -= 1,
+            _ => {}
+        }
         out.push((Tok::Sym(sym), at));
         i += 1;
     }

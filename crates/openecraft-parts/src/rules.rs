@@ -171,7 +171,8 @@ fn ordered(a: &str, b: &str, domain: &Values) -> std::cmp::Ordering {
 
 /// The values a device of `domain` can have: every choice (`Name=Value` keys) one of its
 /// values or none where none is chosen there, every other name yes or no, the number
-/// (`count`) from 1 to its value in `domain` and at least 4; at most [`MAX_CASES`] of them.
+/// (`count`) from 1 to its value in `domain` (at least 4, at most [`MAX_COUNT`]); at most
+/// [`MAX_CASES`] of them.
 pub fn cases(domain: &Values) -> Vec<Values> {
     shared_cases(domain).as_ref().clone()
 }
@@ -193,7 +194,7 @@ fn made_cases(domain: &Values) -> Vec<Values> {
             _ => flags.push(k.clone()),
         }
     }
-    let top = domain.get("count").copied().unwrap_or(1.0).clamp(4.0, 12.0) as u32;
+    let top = domain.get("count").copied().unwrap_or(1.0).clamp(4.0, MAX_COUNT as f32) as u32;
     let mut out = vec![Values::from([("count".to_string(), 1.0)])];
     let grow = |out: &mut Vec<Values>, f: &dyn Fn(&Values) -> Vec<Values>| {
         let next: Vec<Values> = out.iter().flat_map(f).take(MAX_CASES).collect();
@@ -222,12 +223,30 @@ fn made_cases(domain: &Values) -> Vec<Values> {
 /// The most values [`cases`] tries.
 pub const MAX_CASES: usize = 4096;
 
+/// The highest number (`count`) [`cases`] tries: a family has at most 64 numbers.
+pub const MAX_COUNT: u32 = 64;
+
+/// `domain` with only the parameters conditions `whens` read (and the number), so that the
+/// cases tried are all of those that can make a difference to them, not the first
+/// [`MAX_CASES`] of every parameter of the family.
+fn narrowed(domain: &Values, whens: &[&str]) -> Values {
+    let mut params = vec!["count".to_string()];
+    for e in whens.iter().filter_map(|w| cond(w).ok().flatten()) {
+        for p in e.names().iter().filter_map(|n| domain.parameter(n)) {
+            if !params.contains(&p) {
+                params.push(p);
+            }
+        }
+    }
+    domain.iter().filter(|(k, _)| params.iter().any(|p| *k == p || k.split_once('=').is_some_and(|(q, _)| q == p))).map(|(k, v)| (k.clone(), *v)).collect()
+}
+
 /// Whether condition `a` says `b` (every case of `domain` where `a` holds `b` holds), and
 /// `a` says more (a case holds `b` but not `a`).
 pub fn implies(a: &str, b: &str, domain: &Values) -> bool {
     let (Ok(x), Ok(y)) = (cond(a), cond(b)) else { return false };
     let mut more = false;
-    for c in shared_cases(domain).iter() {
+    for c in shared_cases(&narrowed(domain, &[a, b])).iter() {
         let (p, q) = (x.as_ref().is_none_or(|e| e.eval(c).truthy()), y.as_ref().is_none_or(|e| e.eval(c).truthy()));
         if p && !q {
             return false;
@@ -279,8 +298,8 @@ fn made_hints(rules: &[&Rule], domain: &Values) -> Vec<Hint> {
             Ok(_) => ok.push(i),
         }
     }
-    let all = shared_cases(domain);
     let whens: Vec<&str> = ok.iter().map(|i| rules[*i].when.as_str()).collect();
+    let all = shared_cases(&narrowed(domain, &whens));
     let mut held = vec![false; ok.len()];
     let mut won = vec![false; ok.len()];
     let mut ties: Vec<(usize, usize)> = Vec::new();
