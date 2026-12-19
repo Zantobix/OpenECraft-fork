@@ -52,6 +52,24 @@ fn a_connection_placed_beside_the_3d_model_is_reported() {
     drawings::own(&mut prj, "my.socket").unwrap().connections = list;
     let all = problems(&prj);
     assert!(all.iter().any(|i| i.severity == Severity::Warning && i.message().contains("outside the 3D model")), "{all:?}");
+    // Mock 32: how far, so that it can be told from a slip.
+    assert!(all.iter().any(|i| i.message().contains(" mm ")), "{all:?}");
+}
+
+#[test]
+fn a_connection_is_checked_where_it_is_shown_not_where_its_older_place_was() {
+    // Found in P9 (user.box): the check read the place stored before the rules, while the
+    // editor shows the connection where its rules put it (and moved to the zero point).
+    let mut prj = project();
+    let on = families::connection_point(&prj, "my.socket", 0).unwrap();
+    let mut list = families::connections_of(&prj, "my.socket");
+    list[0].at = Some([500.0, 0.0, 0.0]);
+    list[0].rules = vec![openecraft_parts::rules::Rule::new(openecraft_parts::rules::AT, "count >= 1", &format!("{}; {}; {}", on[0], on[1], on[2]))];
+    drawings::own(&mut prj, "my.socket").unwrap().connections = list;
+    assert!(!messages(&prj).iter().any(|m| m.contains("outside")), "{:?}", messages(&prj));
+    // And a zero point away from the model moves the model and the connections alike.
+    drawings::own(&mut prj, "my.socket").unwrap().zero_rules = vec![openecraft_parts::rules::Rule::new(openecraft_parts::rules::AT, "", "300; 0; 0")];
+    assert!(!messages(&prj).iter().any(|m| m.contains("outside")), "{:?}", messages(&prj));
 }
 
 #[test]
@@ -67,4 +85,17 @@ fn a_rule_that_never_holds_is_in_the_one_list() {
     assert!(all.iter().filter(rule).any(|i| i.severity == Severity::Warning && i.message().contains("Never true")), "{all:?}");
     assert_eq!(all.iter().filter(rule).count(), 1, "one entry, no doubles: {all:?}");
     assert!(problems(&prj).iter().any(|i| i.message().contains("Never true")), "the project check has it too");
+}
+
+#[test]
+fn a_copy_of_a_built_in_family_has_no_problems() {
+    // Found in P9 (user.box, a copy of socket.schuko): its connections were reported outside
+    // the 3D model.
+    let mut prj = Project::default();
+    for from in ["socket.schuko", "switch.series"] {
+        let Some(_) = families::get(&prj, from) else { continue };
+        let k = families::new_from(&mut prj, from, false).unwrap();
+        let all = problems_of(&prj, &k);
+        assert!(all.iter().all(|i| i.severity == Severity::Info), "{k} from {from}: {:?}", all.iter().map(Issue::message).collect::<Vec<_>>());
+    }
 }

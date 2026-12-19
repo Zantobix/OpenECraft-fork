@@ -17,6 +17,33 @@ pub fn problems(prj: &Project) -> Vec<Issue> {
     prj.property_db.families.iter().flat_map(|f| problems_of(prj, &f.key)).collect()
 }
 
+/// The connections of family `key` that lie away from its 3D model, with how far (mm), the
+/// farthest of their copies (Mock 32: "connection outside"): the point and the model as the
+/// editor and a placed device show them for the base configuration (rules on the place,
+/// repeats and the zero point included), so that the check and the drawing area agree. The
+/// list of the problems and the hints on the drawing area read it.
+pub fn outside(prj: &Project, key: &str) -> Vec<(usize, f32)> {
+    let base = families::choice(prj, key, "1", &[]);
+    let values = families::body_values(prj, &base);
+    let mut mesh = openecraft_parts::bodies::mesh(&families::bodies_of(prj, key), &values);
+    if mesh.vertices.is_empty() {
+        return Vec::new();
+    }
+    families::shift_to_zero(&mut mesh, families::zero_in(prj, key, &values));
+    let (lo, hi) = mesh.bounds();
+    let mut far: Vec<(usize, f32)> = Vec::new();
+    for (i, _, q) in families::connection_points_indexed(prj, &base) {
+        let off = (0..3).map(|a| (lo[a] - q[a]).max(q[a] - hi[a]).max(0.0)).fold(0.0, f32::max);
+        if off > OUTSIDE {
+            match far.iter_mut().find(|(j, _)| *j == i) {
+                Some(x) => x.1 = x.1.max(off),
+                None => far.push((i, off)),
+            }
+        }
+    }
+    far
+}
+
 /// The terms of condition `when` (`ip55`, `!usb`, `a|b`): the names they use, without `!`.
 fn names(when: &[String]) -> Vec<String> {
     when.iter().flat_map(|t| t.split('|')).map(|t| t.trim().trim_start_matches('!').trim().to_string()).filter(|t| !t.is_empty()).collect()
@@ -94,17 +121,9 @@ pub fn problems_of(prj: &Project, key: &str) -> Vec<Issue> {
         }
     }
     // A connection placed in 3D away from the model (Mock 32: "connection outside").
-    let mut values = families::body_values(prj, &families::choice(prj, key, "1", &[]));
-    values.insert(families::COUNT_PARAMETER.into(), 1.0);
-    let mesh = openecraft_parts::bodies::mesh(&bodies, &values);
-    if !mesh.vertices.is_empty() {
-        let (lo, hi) = mesh.bounds();
-        for (i, c) in families::connections_of(prj, key).iter().enumerate() {
-            let Some(q) = c.at.and_then(|_| families::connection_point(prj, key, i)) else { continue };
-            if (0..3).any(|a| q[a] < lo[a] - OUTSIDE || q[a] > hi[a] + OUTSIDE) {
-                v.push(crate::issue!(Severity::Warning, None, "Family {}: the connection {} lies outside the 3D model", family, c.name));
-            }
-        }
+    let list = families::connections_of(prj, key);
+    for (i, off) in outside(prj, key) {
+        v.push(crate::issue!(Severity::Warning, None, "Family {}: the connection {} lies {} mm outside the 3D model", family, list[i].name, format!("{off:.0}")));
     }
     // B16.2: what keeps the family from being defined, rules that cannot be read and the
     // hints on the rules of each setting, the same the rule window and the overview show.

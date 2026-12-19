@@ -864,7 +864,7 @@ Fabric	Stoff	Toile	Tejido
 Fail-safe	Fehlersicher	Sécurité positive	A prueba de fallos
 Family {}: a rule of {} on {}: {}	Familie {}: eine Regel von {} an {}: {}	Famille {} : une règle de {} sur {} : {}	Familia {}: una regla de {} en {}: {}
 Family {}: the choice {} of exactly one value has no default	Familie {}: die Auswahl {} von genau einem Wert hat keine Vorgabe	Famille {} : le choix {} d'exactement une valeur n'a pas de valeur par défaut	Familia {}: la elección {} de exactamente un valor no tiene valor predeterminado
-Family {}: the connection {} lies outside the 3D model	Familie {}: der Anschluss {} liegt außerhalb des 3D-Modells	Famille {} : le raccordement {} se trouve en dehors du modèle 3D	Familia {}: la conexión {} está fuera del modelo 3D
+Family {}: the connection {} lies {} mm outside the 3D model	Familie {}: der Anschluss {} liegt {} mm außerhalb des 3D-Modells	Famille {} : le raccordement {} se trouve à {} mm en dehors du modèle 3D	Familia {}: la conexión {} está {} mm fuera del modelo 3D
 Family {}: the value {} has no element and no change yet	Familie {}: der Wert {} hat noch kein Element und keine Änderung	Famille {} : la valeur {} n'a encore aucun élément ni modification	Familia {}: el valor {} aún no tiene ningún elemento ni cambio
 Family {}: {}	Familie {}: {}	Famille {} : {}	Familia {}: {}
 Family {}: {} is visible when {}, which is no value of the family	Familie {}: {} ist sichtbar bei {}, das ist kein Wert der Familie	Famille {} : {} est visible avec {}, qui n'est pas une valeur de la famille	Familia {}: {} es visible con {}, que no es un valor de la familia
@@ -2453,7 +2453,6 @@ Solenoid valve coil	Magnetventilspule	Bobine d'électrovanne	Bobina de electrov�
 Solenoid valve coil SV (JIS)	Magnetventilspule SV (JIS)	Bobine d'électrovanne SV (JIS)	Bobina de electroválvula SV (JIS)
 Solenoid valve coil YA (GOST)	Magnetventilspule YA (GOST)	Bobine d'électrovanne YA (GOST)	Bobina de electroválvula YA (GOST)
 Solenoid valve coil YV (GB)	Magnetventilspule YV (GB)	Bobine d'électrovanne YV (GB)	Bobina de electroválvula YV (GB)
-Solid or dashed	Durchgezogen oder gestrichelt	Continu ou pointillé	Continuo o discontinuo
 Solid, dashed, dotted or dash-dot	Durchgezogen, gestrichelt, gepunktet oder strichpunktiert	Continu, tireté, pointillé ou mixte	Continua, discontinua, punteada o de trazo y punto
 Sort code	Sortierkennung	Code de tri	Código de orden
 Sound level	Schallpegel	Niveau sonore	Nivel sonoro
@@ -3330,7 +3329,6 @@ yellow	gelb	jaune	amarillo
 {} (set on another wire of this connection)	{} (an einem anderen Draht dieser Verbindung gesetzt)	{} (défini sur un autre fil de cette liaison)	{} (definido en otro hilo de esta conexión)
 {} ({}) is not connected to the equipotential bonding	{} ({}) ist nicht an den Potentialausgleich angeschlossen	{} ({}) n'est pas relié à la liaison équipotentielle	{} ({}) no está conectado a la conexión equipotencial
 {} ({}): Cu {} x {} mm, {} pieces, developed length {} mm	{} ({}): Cu {} x {} mm, {} Stück, gestreckte Länge {} mm	{} ({}) : Cu {} x {} mm, {} pièces, longueur développée {} mm	{} ({}): Cu {} x {} mm, {} piezas, longitud desarrollada {} mm
-{} 1–{}	{} 1–{}	{} 1–{}	{} 1–{}
 {} = {} when {}	{} = {} wenn {}	{} = {} si {}	{} = {} si {}
 {} A of the commercial unit are above the {} A of direct metering: transformer-rated metering	{} A der Gewerbeeinheit liegen über den {} A der direkten Messung: Wandlermessung	Les {} A du local commercial dépassent les {} A du comptage direct : comptage sur transformateurs	Los {} A del local comercial superan los {} A de la medida directa: medida indirecta
 {} A, 30 mA, type {}	{} A, 30 mA, Typ {}	{} A, 30 mA, type {}	{} A, 30 mA, tipo {}
