@@ -76,7 +76,13 @@ pub fn scale_def(def: &SymbolDef, factor: f32, key: &str) -> SymbolDef {
 /// `symbols::layers::variant_key`).
 pub fn variant_def(def: &SymbolDef, key: &str, variant: &str, options: &[String]) -> SymbolDef {
     let mut prims = def.visible_prims(variant, options).into_owned();
-    let mut pins = def.pins.clone();
+    // The rules on the line stub (B1.13): hidden or moved by them.
+    let mut pins: Vec<PinDef> = if def.rules.pins.is_empty() {
+        def.pins.clone()
+    } else {
+        let values = def.rules.values(&def.layers, variant, options);
+        def.pins.iter().enumerate().filter_map(|(i, x)| def.rules.pin_at(i, x.pos, &values).map(|pos| PinDef { pos, ..x.clone() })).collect()
+    };
     pins.extend(symbols::layers::pins(&def.layers, variant, options).into_iter().map(|x| PinDef { pos: x.pos, label: intern(&x.label), internal: x.internal }));
     // The zero point of the value chosen (review R43.7).
     if let Some(o) = symbols::layers::origin(&def.layers, variant, options) {
@@ -804,6 +810,7 @@ pub fn remove_pin(u: &mut UserSymbol, i: usize) {
         return;
     }
     u.pins.remove(i);
+    u.rules.pin_removed(i);
     u.fluid_ports = u.fluid_ports.iter().filter(|(pin, _)| **pin != i).map(|(pin, kind)| (if *pin > i { *pin - 1 } else { *pin }, *kind)).collect();
     u.pin_directions = u.pin_directions.iter().filter(|(pin,_)|**pin!=i).map(|(pin,mask)|(if *pin>i {*pin-1}else{*pin},*mask)).collect();
     u.pin_label_sides = u.pin_label_sides.iter().filter(|(pin, _)| **pin != i).map(|(pin, side)| (if *pin > i { *pin - 1 } else { *pin }, *side)).collect();

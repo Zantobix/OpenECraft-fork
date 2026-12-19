@@ -241,7 +241,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         help: tr_const!("Puts a rule on a setting of an element of a device family, as level Expert does (review R48): while the condition holds the setting has the value; of the rules that hold the most exact one wins. Conditions and values are expressions: and, or, not, brackets, =, !=, <, <=, >, >=, in (a, b), + - * /, the parameters by their names (Schutzart = IP55 and Anzahl > 1), a text with {Parameter}"),
         params: &[
             param("family", Kind::Str, FAMILY),
-            param("on", Kind::Str, tr_const!("What the rule is on: body, connection, group, plan or schematic (an element of that drawing)")),
+            param("on", Kind::Str, tr_const!("What the rule is on: body, connection, group, zero, line_stub (a connection point of the plan symbol), plan or schematic (an element of that drawing)")),
             param("which", Kind::Str, tr_const!("Index or name of the body, connection or group; of an element its layer and index, layer:index (empty layer: the common graphics)")),
             optional("field", Kind::Str, tr_const!("The setting: visible, color, at, size, raise, repeat (a body); visible, label, at (a connection); visible (a group); visible, shift, text (an element)")),
             optional("when", Kind::Str, tr_const!("The condition, an expression; empty: always")),
@@ -274,7 +274,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         help: tr_const!("Lists the properties of an element of a device family as the properties window shows them: each with its base value, the value for the values given, where the value comes from (inherited, own, a rule) and its rules"),
         params: &[
             param("family", Kind::Str, FAMILY),
-            param("on", Kind::Str, tr_const!("What the rule is on: body, connection, group, plan or schematic (an element of that drawing)")),
+            param("on", Kind::Str, tr_const!("What the rule is on: body, connection, group, zero, line_stub (a connection point of the plan symbol), plan or schematic (an element of that drawing)")),
             param("which", Kind::Str, tr_const!("Index or name of the body, connection or group; of an element its layer and index, layer:index (empty layer: the common graphics)")),
             optional("values", Kind::Object, tr_const!("Values of the parameters by key, as set_device_family takes them; none: those a new device has")),
         ],
@@ -285,7 +285,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         help: tr_const!("Sets a property of an element of a device family in an edit context, as the properties window does: always (the base value), in the layer of one value of a parameter, or under a condition (a rule); reset takes back what the context sets"),
         params: &[
             param("family", Kind::Str, FAMILY),
-            param("on", Kind::Str, tr_const!("What the rule is on: body, connection, group, plan or schematic (an element of that drawing)")),
+            param("on", Kind::Str, tr_const!("What the rule is on: body, connection, group, zero, line_stub (a connection point of the plan symbol), plan or schematic (an element of that drawing)")),
             param("which", Kind::Str, tr_const!("Index or name of the body, connection or group; of an element its layer and index, layer:index (empty layer: the common graphics)")),
             param("field", Kind::Str, tr_const!("The property, e.g. visible, color, at, size")),
             optional("value", Kind::Str, tr_const!("The value: yes or no, a colour #rrggbb, a number or expression, of at, size and shift x; y; z (a part left empty keeps the value), a text with {Parameter}")),
@@ -546,6 +546,10 @@ fn rule_target(prj: &Project, key: &str, a: &Args) -> Result<families::rules::Ta
     match a.req("on").trim() {
         "body" => body_at(&families::bodies_of(prj, key), &which).map(Target::Body).ok_or_else(|| tr_fmt!("Device family {} has no body {}", key, which)),
         "zero" => Ok(Target::Zero),
+        "line_stub" => {
+            let n = families::drawings::stored(prj, &families::drawings::drawing_of(prj, key, Drawing::Plan)).map_or(0, |u| u.pins.len());
+            which.parse::<usize>().ok().or((which.is_empty()).then_some(0)).filter(|i| *i < n).map(Target::LineStub).ok_or_else(|| tr_fmt!("Device family {} has no line stub {}", key, which))
+        }
         "connection" => index(families::connections_of(prj, key).into_iter().map(|c| c.name).collect()).map(Target::Connection).ok_or_else(|| tr_fmt!("Device family {} has no connection {}", key, which)),
         "group" => families::body_groups(prj, key).into_iter().find(|(_, g)| g.key == which || g.name == which).map(|(_, g)| Target::Group(g.key.clone())).ok_or_else(|| tr_fmt!("No group {}", which)),
         d @ ("plan" | "schematic") => {

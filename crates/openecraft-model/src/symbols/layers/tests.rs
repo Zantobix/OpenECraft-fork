@@ -540,6 +540,7 @@ fn around_an_edited_layer_the_rules_of_the_common_graphics_hold() {
             ElementRule { element: Element { layer: String::new(), id: String::new(), index: 1 }, rule: Rule::new(r::VISIBLE, "", "nein") },
             ElementRule { element: Element { layer: String::new(), id: String::new(), index: 1 }, rule: Rule::new(r::VISIBLE, "USB", "ja") },
         ],
+        pins: Vec::new(),
     };
     let x = |a: &[(Option<Element>, Prim)]| a.iter().map(|(_, prim)| if let Prim::Line { a, .. } = prim { a.x } else { -1.0 }).collect::<Vec<_>>();
     let around = around_of(&base, &l, Some(5), &["1"], &[]);

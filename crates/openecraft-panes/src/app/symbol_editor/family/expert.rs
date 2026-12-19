@@ -600,6 +600,8 @@ pub fn settings_of(t: &Target, repeated: bool) -> Vec<Setting> {
         Target::Group(_) => vec![s(pr::VISIBLE, tr_const!("Visible"), Kind::Flag)],
         // Review R50.13: the zero point by rules.
         Target::Zero => vec![s(pr::AT, tr_const!("Place (mm)"), Kind::Triple(["x", "y", "z"]))],
+        // B1.13: the line stub of the plan symbol, seen and where it is.
+        Target::LineStub(_) => vec![s(pr::VISIBLE, tr_const!("Visible"), Kind::Flag), s(pr::AT, tr_const!("Place (mm)"), Kind::Pair)],
         Target::Element(..) => vec![s(pr::VISIBLE, tr_const!("Visible"), Kind::Flag), s(pr::TEXT, tr_const!("Text"), Kind::Text), s(pr::SHIFT, tr_const!("Moved by (mm)"), Kind::Pair), s(pr::SIZE, tr_const!("Size (factor)"), Kind::Pair), s(pr::COLOR, tr_const!("Colour"), Kind::Colour)],
     }
 }
@@ -712,6 +714,7 @@ pub fn base_value(prj: &Project, key: &str, t: &Target, field: &str, prim: Optio
             pr::AT => triple(zero),
             _ => String::new(),
         },
+        Target::LineStub(_) => families::values::base(prj, key, t, field).unwrap_or_default(),
     }
 }
 
@@ -1196,8 +1199,9 @@ fn set_base(prj: &Project, key: &str, t: &Target, field: &str, value: &str, edit
                 edits.push(Edit::Family(Box::new(own)));
             }
         }
-        // The text of an element is changed where its element is (the caller).
-        Target::Element(..) | Target::Group(_) => {}
+        // The text of an element and the place of the line stub are changed where they are
+        // drawn (the caller).
+        _ => {}
     }
 }
 
@@ -2442,6 +2446,7 @@ pub fn overview_lines(prj: &Project, key: &str) -> Vec<OverviewLine> {
                 Drawing::Plan => tr("Plan symbol").to_string(),
             },
             Target::Zero => tr("Zero point").to_string(),
+            Target::LineStub(_) => tr("Plan symbol").to_string(),
         };
         let repeated = matches!(&t, Target::Body(i) if bodies.get(*i).is_some_and(|b| bodies::repeat_of(b) == bodies::Repeat::PerCount));
         for s in settings_of(&t, repeated) {
@@ -2462,10 +2467,7 @@ pub fn overview_lines(prj: &Project, key: &str) -> Vec<OverviewLine> {
                 });
                 out.push(OverviewLine { target: t.clone(), element: families::translated(&name), kind: kind.clone(), setting: s.title.clone(), field: s.field.to_string(), when: Some(r.when.clone()), value: value_text(s.kind, &r.value), hint });
             }
-            let base = match &t {
-                Target::Body(_) | Target::Connection(_) | Target::Group(_) | Target::Zero => base_value(prj, key, &t, s.field, None),
-                Target::Element(..) => base_value(prj, key, &t, s.field, None),
-            };
+            let base = base_value(prj, key, &t, s.field, None);
             out.push(OverviewLine { target: t.clone(), element: families::translated(&name), kind: kind.clone(), setting: s.title.clone(), field: s.field.to_string(), when: None, value: value_text(s.kind, &base), hint: None });
         }
     }
@@ -2599,21 +2601,28 @@ pub fn overview_window(ctx: &egui::Context, prj: &Project, key: &str, se: &mut S
                 Target::Body(i) => {
                     se.set_bodies(vec![*i]);
                     se.connection = None;
-                    se.view = View::Model;
                 }
                 Target::Connection(i) => {
                     se.connection = Some(*i);
                     se.set_bodies(Vec::new());
-                    se.view = View::Model;
                 }
                 Target::Group(g) => se.expert.group = Some(g.clone()),
                 Target::Zero => {
                     se.zero_chosen = true;
                     se.set_bodies(Vec::new());
                     se.connection = None;
-                    se.view = View::Model;
                 }
+                Target::LineStub(i) => se.set_selection(vec![crate::app::symbol_editor::Hit::Pin(*i)]),
                 Target::Element(..) => {}
+            }
+            // Where its kind is seen (B13): the model, the plan symbol for the line stub.
+            {
+                use openecraft_core::families::schema::ElementKind as K;
+                se.view = match t.kind() {
+                    K::Body | K::Connection | K::Zero => View::Model,
+                    K::LineStub => View::Plan,
+                    K::Drawn | K::Group => se.view,
+                };
             }
             se.expert.open.insert(open_key(&t, &field));
             se.left_closed = false;

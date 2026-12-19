@@ -292,6 +292,11 @@ fn rules_with_expressions_are_set_listed_and_checked_by_commands() {
     assert_eq!(c["ok"], false);
     let r = run(&mut s, "set_family_rule", json!({ "family": "user.rules", "on": "body", "which": "0", "index": 0, "remove": true })).unwrap();
     assert_eq!(r["rules"].as_array().map(Vec::len), Some(1));
+    // B1.13, P8: the line stub of the plan symbol is a target of its own.
+    assert!(run(&mut s, "set_family_rule", json!({ "family": "user.rules", "on": "line_stub", "which": "0", "field": "visible", "when": "Schutzart = IP55", "value": "nein" })).is_err(), "no plan point yet");
+    run(&mut s, "draw_family", json!({ "family": "user.rules", "drawing": "plan", "add": { "pins": [{ "pos": { "x": 0.0, "y": 4.0 }, "label": "" }] } })).unwrap();
+    let r = run(&mut s, "set_family_rule", json!({ "family": "user.rules", "on": "line_stub", "which": "0", "field": "visible", "when": "Schutzart = IP55", "value": "nein" })).unwrap();
+    assert_eq!(r["rules"][0]["value"], "nein", "{r}");
     let f = run(&mut s, "set_family_level", json!({ "family": "user.rules", "level": "expert" })).unwrap();
     assert_eq!(f["level"], "expert");
     assert!(run(&mut s, "set_family_level", json!({ "family": "user.rules", "level": "guru" })).is_err());

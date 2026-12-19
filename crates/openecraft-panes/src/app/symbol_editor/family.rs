@@ -1194,21 +1194,21 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
         match (&se.doc.clone(), se.view, se.bodies.first) {
             (Doc::Family(k), View::Model, _) if se.connection.is_some_and(|c| c < families::connections_of(prj, k).len()) => {
                 let (i, values) = (se.connection.unwrap_or_default(), rule_values(prj, k, se, look, shown));
+                let t = openecraft_core::families::rules::Target::Connection(i);
                 if se.level.rank() == schema_rank::EXPERT {
                     // Review R49 (Mock R48-2, 6): the settings with their rules under them.
-                    let t = openecraft_core::families::rules::Target::Connection(i);
                     let name = families::connections_of(prj, k).get(i).map(|c| c.name.clone()).unwrap_or_default();
                     // Review R50.14: the electrical settings are lines with "when" there.
                     expert::properties(ui, prj, k, &t, (&name, tr("Connection")), &values, None, &[], &mut se.expert, edits);
                 } else {
                     bodies::connection_settings(ui, prj, k, i, &bodies::condition_of_row(&se.row), edits);
-                    rules_of_level(ui, prj, k, se.level, &openecraft_core::families::rules::Target::Connection(i), &values, edits);
+                    rules_of_level(ui, prj, k, se.level, &t, &values, edits);
                 }
             }
             (Doc::Family(k), View::Model, Some(i)) if i < bodies::layered(prj, k).len() => {
+                let t = openecraft_core::families::rules::Target::Body(i);
                 if se.level.rank() == schema_rank::EXPERT {
                     // Review R49 (Mock R48-2): the settings with their rules under them.
-                    let t = openecraft_core::families::rules::Target::Body(i);
                     let b = bodies::layered(prj, k)[i].clone();
                     let values = rule_values(prj, k, se, look, shown);
                     let group = families::body_groups(prj, k).into_iter().find(|(_, g)| g.key == b.group).map(|(_, g)| families::translated(&g.name));
@@ -1220,7 +1220,7 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                 } else {
                     ui.label(RichText::new(tr("Properties of the body")).strong());
                     bodies::body_settings(ui, prj, (k, &se.row), i, (look, shown), se.level, edits);
-                    rules_of_level(ui, prj, k, se.level, &openecraft_core::families::rules::Target::Body(i), &rule_values(prj, k, se, look, shown), edits);
+                    rules_of_level(ui, prj, k, se.level, &t, &rule_values(prj, k, se, look, shown), edits);
                 }
             }
             // Review R50.13: the zero point chosen in Expert, its place with "when"; below
@@ -2668,16 +2668,23 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                         }
                     }
                 }
-                // The rules of the element (review R48 B): edited in Expert, read only in Advanced.
-                if let (Hit::Prim(k), Doc::Family(key), Some(d), true) = (hit, &se.doc.clone(), se.view.drawing(), se.drawn.more.is_empty()) {
-                    let e = lay::Element { layer: layer.and_then(|i| u.layers.get(i)).map(|l| l.key.clone()).unwrap_or_default(), id: String::new(), index: k };
-                    let t = openecraft_core::families::rules::Target::Element(d, e);
-                    let values = rule_values(prj, key, se, &se.look.clone(), &se.shown.clone());
-                    if se.level.rank() == schema_rank::EXPERT {
-                        let prim = layer.and_then(|i| u.layers.get(i)).map_or_else(|| u.prims.get(k), |l| l.prims.get(k)).cloned();
-                        expert::properties(ui, prj, key, &t, ("", ""), &values, prim.as_ref(), &[], &mut se.expert, edits);
-                    } else {
-                        rules_of_level(ui, prj, key, se.level, &t, &values, edits);
+                // The rules of the element (review R48 B): edited in Expert, read only in Advanced;
+                // the line stub of the plan symbol has its own as an element has (B1.13).
+                if let (Doc::Family(key), Some(d), true) = (&se.doc.clone(), se.view.drawing(), se.drawn.more.is_empty()) {
+                    use openecraft_core::families::rules::Target;
+                    let stub = se.pin_kind() == openecraft_core::families::schema::ElementKind::LineStub && layer.is_none();
+                    let (t, prim) = match hit {
+                        Hit::Prim(k) => (Some(Target::Element(d, lay::Element { layer: layer.and_then(|i| u.layers.get(i)).map(|l| l.key.clone()).unwrap_or_default(), id: String::new(), index: k })), layer.and_then(|i| u.layers.get(i)).map_or_else(|| u.prims.get(k), |l| l.prims.get(k)).cloned()),
+                        Hit::Pin(k) if stub => (Some(Target::LineStub(k)), None),
+                        Hit::Pin(_) => (None, None),
+                    };
+                    if let Some(t) = t {
+                        let values = rule_values(prj, key, se, &se.look.clone(), &se.shown.clone());
+                        if se.level.rank() == schema_rank::EXPERT {
+                            expert::properties(ui, prj, key, &t, ("", ""), &values, prim.as_ref(), &[], &mut se.expert, edits);
+                        } else {
+                            rules_of_level(ui, prj, key, se.level, &t, &values, edits);
+                        }
                     }
                 }
                 // Basic (concept v2 0.1): the base form only, no repetition and no layers.

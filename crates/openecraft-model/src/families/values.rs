@@ -218,6 +218,9 @@ pub fn base(prj: &Project, key: &str, t: &Target, field: &str) -> Option<String>
             _ => super::drawings::stored(prj, &super::drawings::drawing_of(prj, key, *d)).and_then(|u| element_prim(u, e)).and_then(|p| crate::symlib::prim_values::get(p, field)),
         },
         Target::Zero if field == r::AT => Some(three(super::zero_of(prj, key))),
+        // The line stub (B1.13): seen, where it is drawn.
+        Target::LineStub(_) if field == r::VISIBLE => Some(yes(true)),
+        Target::LineStub(i) if field == r::AT => super::drawings::stored(prj, &super::drawings::drawing_of(prj, key, super::drawings::Drawing::Plan)).and_then(|u| u.pins.get(*i)).map(|p| format!("{}; {}", p.pos.x, p.pos.y)),
         _ => None,
     }
 }
@@ -479,8 +482,19 @@ fn put_base(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str) 
             }
             None => Ok(false),
         },
+        // The place of the line stub itself, as the drawing area sets it.
+        Target::LineStub(i) if field == r::AT => put_stub_at(prj, key, *i, value),
         _ => Ok(false),
     }
+}
+
+/// The line stub `i` of the plan symbol of family `key` put at `value` (`x; y`).
+fn put_stub_at(prj: &mut Project, key: &str, i: usize, value: &str) -> Result<bool, String> {
+    let Some(v) = read_three(value) else { return Ok(false) };
+    let sym = super::drawings::ensure(prj, key, super::drawings::Drawing::Plan, &|_, _| None)?;
+    let Some(p) = prj.symbols.iter_mut().find(|u| u.key == sym).and_then(|u| u.pins.get_mut(i)) else { return Ok(false) };
+    p.pos = crate::symbols::layers::P { x: v[0], y: v[1] };
+    Ok(true)
 }
 
 /// Sets property `field` of target `t` of family `key` to `value` in context `ctx` (B3.4):

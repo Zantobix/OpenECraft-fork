@@ -349,7 +349,7 @@ pub fn sync(prj: &mut Project, key: &str) -> Result<(), String> {
                 flatten_numbers(u);
             }
             // The names the conditions of the rules read follow the parameters (review R48).
-            if !u.rules.list.is_empty() {
+            if !u.rules.list.is_empty() || !u.rules.pins.is_empty() {
                 u.rules.names.clone_from(&names);
             }
             sync_layers(&mut u.layers, &vs, &os);
@@ -480,6 +480,9 @@ pub fn follow_connections(prj: &mut Project, key: &str, old: &[Connection]) -> R
         };
         u.pins.iter_mut().for_each(|x| rename(&mut x.label));
         u.layers.iter_mut().flat_map(|l| l.pins.iter_mut()).for_each(|x| rename(&mut x.label));
+        for i in (0..u.pins.len()).rev().filter(|i| gone.contains(&u.pins[*i].label.as_str())) {
+            u.rules.pin_removed(i);
+        }
         u.pins.retain(|x| !gone.contains(&x.label.as_str()));
         u.layers.iter_mut().for_each(|l| l.pins.retain(|x| !gone.contains(&x.label.as_str())));
     }

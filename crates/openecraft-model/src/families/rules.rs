@@ -8,7 +8,7 @@ use super::drawings::{self, Drawing};
 use super::{body_values, bodies_of, body_groups, connections_of, params};
 use crate::model::families::FamilyChoice;
 use crate::model::Project;
-use crate::symbols::layers::{Element, ElementRule};
+use crate::symbols::layers::{Element, ElementRule, PinRule};
 use openecraft_i18n::tr_fmt;
 use openecraft_parts::bodies::Values;
 use openecraft_parts::rules::{self, Rule};
@@ -26,6 +26,8 @@ pub enum Target {
     Element(Drawing, Element),
     /// The zero point of the 3D model (review R50.13).
     Zero,
+    /// Connection point `i` of the plan symbol: its line stub (B1.13).
+    LineStub(usize),
 }
 
 /// The target of body `i` of the 3D model.
@@ -53,7 +55,7 @@ impl Target {
     /// others.
     pub fn index(&self) -> Option<usize> {
         match self {
-            Target::Body(i) | Target::Connection(i) => Some(*i),
+            Target::Body(i) | Target::Connection(i) | Target::LineStub(i) => Some(*i),
             _ => None,
         }
     }
@@ -67,6 +69,7 @@ impl Target {
             Target::Group(_) => ElementKind::Group,
             Target::Element(..) => ElementKind::Drawn,
             Target::Zero => ElementKind::Zero,
+            Target::LineStub(_) => ElementKind::LineStub,
         }
     }
 }
@@ -90,6 +93,7 @@ pub fn fields(t: &Target) -> &'static [&'static str] {
         Target::Group(_) => &[rules::VISIBLE],
         Target::Element(..) => &[rules::VISIBLE, rules::SHIFT, rules::SIZE, rules::COLOR, rules::TEXT],
         Target::Zero => &[rules::AT],
+        Target::LineStub(_) => &[rules::VISIBLE, rules::AT],
     }
 }
 
@@ -161,6 +165,7 @@ pub fn of(prj: &Project, key: &str, t: &Target) -> Vec<Rule> {
         Target::Group(g) => body_groups(prj, key).into_iter().find(|(_, x)| &x.key == g).map(|(_, x)| x.rules.clone()).unwrap_or_default(),
         Target::Element(d, e) => drawings::stored(prj, &drawings::drawing_of(prj, key, *d)).map(|u| u.rules.of(e).into_iter().cloned().collect()).unwrap_or_default(),
         Target::Zero => super::lineage(prj, key).into_iter().find(|f| !f.zero_rules.is_empty()).map(|f| f.zero_rules.clone()).unwrap_or_default(),
+        Target::LineStub(i) => drawings::stored(prj, &drawings::drawing_of(prj, key, Drawing::Plan)).map(|u| u.rules.of_pin(*i).into_iter().cloned().collect()).unwrap_or_default(),
     }
 }
 
@@ -254,6 +259,20 @@ fn change(prj: &mut Project, key: &str, t: &Target, edit: impl FnOnce(&mut Vec<R
             }
             edit(&mut f.zero_rules)
         }
+        Target::LineStub(i) => {
+            let sym = drawings::ensure(prj, key, Drawing::Plan, &|_, _| None)?;
+            let names = names(prj, key);
+            let u = prj.symbols.iter_mut().find(|u| u.key == sym).ok_or_else(|| tr_fmt!("Unknown device family {}", key))?;
+            if *i >= u.pins.len() {
+                return Err(tr_fmt!("Device family {} has no line stub {}", key, i));
+            }
+            u.rules.names = names;
+            let mut mine: Vec<Rule> = u.rules.of_pin(*i).into_iter().cloned().collect();
+            edit(&mut mine)?;
+            u.rules.pins.retain(|r| r.pin != *i);
+            u.rules.pins.extend(mine.into_iter().map(|rule| PinRule { pin: *i, rule }));
+            Ok(())
+        }
     }
 }
 
@@ -298,6 +317,11 @@ pub fn targets(prj: &Project, key: &str) -> Vec<(Target, String)> {
         out.push((Target::Group(g.key.clone()), g.name.clone()));
     }
     out.push((Target::Zero, openecraft_i18n::tr("Zero point").to_string()));
+    if let Some(u) = drawings::stored(prj, &drawings::drawing_of(prj, key, Drawing::Plan)) {
+        for i in 0..u.pins.len() {
+            out.push((Target::LineStub(i), openecraft_i18n::tr("Line stub").to_string()));
+        }
+    }
     for d in Drawing::ALL {
         if let Some(u) = drawings::stored(prj, &drawings::drawing_of(prj, key, d)) {
             let mut seen: Vec<Element> = Vec::new();
@@ -329,6 +353,7 @@ pub fn list(prj: &Project, key: &str, values: &Values) -> Vec<Listed> {
             Target::Group(g) => ("group", g.clone()),
             Target::Element(d, e) => (d.suffix(), format!("{}:{}", e.layer, e.index)),
             Target::Zero => ("zero", String::new()),
+            Target::LineStub(i) => ("line_stub", i.to_string()),
         };
         for field in fields(&t) {
             let mine: Vec<(usize, &Rule)> = all.iter().enumerate().filter(|(_, r)| r.field == *field).collect();
@@ -1238,7 +1263,7 @@ pub fn program(prj: &Project, key: &str) -> Vec<ProgramLine> {
             Target::Connection(_) => tr_fmt!("Connection point {}", name),
             Target::Group(_) => tr_fmt!("Group {}", name),
             Target::Element(d, _) => element_heading(*d, &name),
-            Target::Zero => name,
+            Target::Zero | Target::LineStub(_) => name,
         }
     };
     let line = |field: &str, value: &str, when: &str| -> String {

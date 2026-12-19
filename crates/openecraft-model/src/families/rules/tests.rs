@@ -464,3 +464,35 @@ fn a_key_the_family_reads_but_has_not_is_named_by_the_family_that_has_it() {
     assert!(names.get("ip55").is_some_and(|n| !n.is_empty() && n != "ip55"), "{names:?}");
     assert!(!foreign_names(&prj, "socket.schuko").contains_key("ip55"), "the socket outlet has it itself");
 }
+
+#[test]
+fn the_line_stub_of_the_plan_symbol_is_a_target_with_rules_of_its_own() {
+    // B1.13, P8: hidden and moved by its rules, stored with the drawing, listed and
+    // following when a point before it is taken away.
+    use crate::geom::p;
+    use crate::model::symlib::UserPin;
+    let (mut prj, keys) = family();
+    let sym = drawings::ensure(&mut prj, "t", Drawing::Plan, &|_, _| None).unwrap();
+    let u = prj.symbols.iter_mut().find(|u| u.key == sym).unwrap();
+    u.pins = vec![UserPin { pos: p(0.0, 0.0), label: "a".into(), internal: false }, UserPin { pos: p(0.0, 4.0), label: "b".into(), internal: false }];
+    let stub = Target::LineStub(1);
+    assert_eq!(stub.kind(), super::super::schema::ElementKind::LineStub);
+    assert!(set(&mut prj, "t", &stub, None, Some(Rule::new(rules::TEXT, "", "x"))).is_err(), "only visible and its place");
+    set(&mut prj, "t", &stub, None, Some(Rule::new(rules::VISIBLE, "Schutzart = IP44", "nein"))).unwrap();
+    set(&mut prj, "t", &stub, None, Some(Rule::new(rules::AT, "USB", "6; 4"))).unwrap();
+    assert!(set(&mut prj, "t", &Target::LineStub(5), None, Some(Rule::new(rules::VISIBLE, "", "nein"))).is_err());
+    assert_eq!(of(&prj, "t", &stub).len(), 2);
+    assert!(of(&prj, "t", &Target::LineStub(0)).is_empty());
+    assert!(targets(&prj, "t").iter().any(|(t, _)| *t == stub));
+    assert!(list(&prj, "t", &values(&prj, &choice(&prj, "1", &[]))).iter().any(|l| l.kind == "line_stub" && l.of == "1"));
+    let def = crate::symlib::to_def(prj.symbols.iter().find(|u| u.key == sym).unwrap());
+    let at = |o: &[String]| crate::symlib::variant_def(&def, "v", "1", o).pins.iter().map(|x| (x.pos.x, x.pos.y)).collect::<Vec<_>>();
+    assert_eq!(at(&[]), [(0.0, 0.0), (0.0, 4.0)]);
+    assert_eq!(at(&[keys[0].clone()]), [(0.0, 0.0)], "hidden with IP44");
+    let usb: String = super::super::options(&prj, "t").into_iter().find(|(_, o)| o.name == "USB").map(|(_, o)| o.key.clone()).unwrap();
+    assert_eq!(at(&[usb]), [(0.0, 0.0), (6.0, 4.0)], "moved with USB");
+    // The point before it taken away: the rules stay with it.
+    let u = prj.symbols.iter_mut().find(|u| u.key == sym).unwrap();
+    crate::symlib::remove_pin(u, 0);
+    assert_eq!(of(&prj, "t", &Target::LineStub(0)).len(), 2);
+}

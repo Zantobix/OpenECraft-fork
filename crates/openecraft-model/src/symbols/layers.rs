@@ -721,6 +721,10 @@ pub struct ElementRules {
     pub names: std::collections::BTreeMap<String, String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub list: Vec<ElementRule>,
+    /// The rules on the connection points of the common graphics: the line stub of the plan
+    /// symbol (B1.13), visible and where it is.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub pins: Vec<PinRule>,
 }
 
 impl ElementRules {
@@ -738,6 +742,33 @@ impl ElementRules {
             *e = e.max(on);
         }
         v
+    }
+
+    /// Connection point `i` of the common graphics taken away: its rules with it, those of the
+    /// points after it follow them.
+    pub fn pin_removed(&mut self, i: usize) {
+        self.pins.retain(|r| r.pin != i);
+        self.pins.iter_mut().filter(|r| r.pin > i).for_each(|r| r.pin -= 1);
+    }
+
+    /// The rules of connection point `i` of the common graphics.
+    pub fn of_pin(&self, i: usize) -> Vec<&openecraft_parts::rules::Rule> {
+        self.pins.iter().filter(|r| r.pin == i).map(|r| &r.rule).collect()
+    }
+
+    /// Where connection point `i` at `pos` is for `values` as its rules say (B1.13): `None`
+    /// where a rule on `visible` hides it, else its place (`at`: `x; y`, a part left out
+    /// stays).
+    pub fn pin_at(&self, i: usize, pos: P, values: &openecraft_parts::bodies::Values) -> Option<P> {
+        use openecraft_parts::rules as r;
+        let rules: Vec<openecraft_parts::rules::Rule> = self.of_pin(i).into_iter().cloned().collect();
+        if rules.is_empty() {
+            return Some(pos);
+        }
+        if !r::flag(&rules, r::VISIBLE, values, true) {
+            return None;
+        }
+        Some(P { x: r::number(&rules, r::AT, Some(0), values, pos.x), y: r::number(&rules, r::AT, Some(1), values, pos.y) })
     }
 
     /// The rules of element `e`.
@@ -770,6 +801,15 @@ impl ElementRules {
 #[serde(default)]
 pub struct ElementRule {
     pub element: Element,
+    #[serde(flatten)]
+    pub rule: openecraft_parts::rules::Rule,
+}
+
+/// A rule on a connection point of the common graphics of a drawing (B1.13).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PinRule {
+    pub pin: usize,
     #[serde(flatten)]
     pub rule: openecraft_parts::rules::Rule,
 }
