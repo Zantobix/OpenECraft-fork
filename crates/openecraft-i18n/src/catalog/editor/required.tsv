@@ -1435,6 +1435,7 @@ Eaves	Traufe	Égout	Alero
 Edge length of the routing grid: smaller is finer and slower	Kantenlänge des Verlegerasters: kleiner ist feiner und langsamer	Longueur d'arête de la grille de routage : plus petit est plus fin et plus lent	Longitud de arista de la rejilla de tendido: más pequeña es más fina y más lenta
 Edge the door is hinged at, seen from the front: the 3D view opens the door there and the door wires run over it	Kante, an der die Tür angeschlagen ist, von vorn gesehen: die 3D-Ansicht öffnet die Tür dort, und die Türleitungen laufen darüber	Bord où la porte est montée sur charnières, vu de face : la vue 3D ouvre la porte de ce côté et les fils de la porte passent par là	Borde en el que la puerta tiene las bisagras, visto de frente: la vista 3D abre la puerta por ahí y los cables de la puerta pasan por él
 Edge the swing frame is hinged at, seen from the front: its wires cross to the cabinet there	Kante, an der der Schwenkrahmen angeschlagen ist, von vorn gesehen: Dort gehen seine Drähte in den Schaltschrank über	Bord où le cadre pivotant est monté sur charnières, vu de face : ses fils passent vers l'armoire à cet endroit	Borde en el que el bastidor pivotante tiene las bisagras, visto de frente: allí pasan sus hilos al armario
+Edit in Advanced	In Fortgeschritten bearbeiten	Modifier en Avancé	Editar en Avanzado
 Edit in Expert	In Experte bearbeiten	Modifier en Expert	Editar en Experto
 Edit in table	In Tabelle bearbeiten	Modifier dans un tableau	Editar en tabla
 Edit in table…	In Tabelle bearbeiten…	Modifier dans un tableau…	Editar en tabla…
@@ -5027,7 +5028,6 @@ colour picker	Farbwähler	sélecteur de couleur	selector de color
 common part	gemeinsamer Teil	partie commune	parte común
 compared with the documents	mit den Dokumenten abgeglichen	comparées aux documents	comparadas con los documentos
 computed	berechnet	calculé	calculado
-computed – edit in Advanced	berechnet – in Fortgeschritten bearbeiten	calculé – modifier en Avancé	calculado – editar en Avanzado
 connection point	Anschluss	point de connexion	punto de conexión
 connection point (generated)	Anschluss (erzeugt)	point de connexion (généré)	punto de conexión (generado)
 current	aktuell	à jour	actual

@@ -283,7 +283,8 @@ fn a_formula_below_the_level_that_edits_it_shows_what_it_comes_to_read_only() {
         egui::Shape::Text(t) => Some(t.galley.text().to_string()),
         _ => None,
     }).collect();
-    assert!(texts.iter().any(|t| t == "30; 0; 5") && texts.iter().any(|t| t == tr("computed – edit in Advanced")), "{texts:?}");
+    // Review R55.10: with the way to the level that edits the formula.
+    assert!(texts.iter().any(|t| t == "30; 0; 5") && texts.iter().any(|t| t == tr("computed")) && texts.iter().any(|t| t == tr("Edit in Expert")), "{texts:?}");
 }
 
 #[test]
@@ -306,6 +307,18 @@ fn moved_out_by_a_formula_is_shown_read_only_in_simple() {
     let (cut, _) = shown("advanced", "model", ElementKind::Body, &[("shape", "box"), ("join", "difference"), ("uncut", "ja")]);
     assert!(basic.contains(&openecraft_parts::rules::RAISE) && !basic.contains(&openecraft_parts::rules::UNCUT));
     assert!(advanced.contains(&openecraft_parts::rules::UNCUT) && !cut.contains(&openecraft_parts::rules::UNCUT));
+    // Review R55.10: in Simple a link leads to Advanced, where the formula is edited.
+    let ctx = egui::Context::default();
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+        let mut v = "28*surface".to_string();
+        assert!(!field_with(ui, &raise, &[], BASIC, &mut v, &values));
+    });
+    out.textures_delta.clear();
+    let texts: Vec<String> = out.shapes.iter().filter_map(|c| match &c.shape {
+        egui::Shape::Text(t) => Some(t.galley.text().to_string()),
+        _ => None,
+    }).collect();
+    assert!(texts.iter().any(|t| t == "28") && texts.iter().any(|t| t == tr("Edit in Advanced")), "{texts:?}");
 }
 
 #[test]

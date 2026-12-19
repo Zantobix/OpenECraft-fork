@@ -403,3 +403,5 @@
   symbol editor does with "Make rules of the layers", leaving out a drawing or the 3D model and
   taking back the built-in family is a command too; `set_family_connection` takes a step by a
   name (`piece,0,0`).
+- Symbol editor: a formula shown read only below its level has a link to the level that
+  edits it ("Edit in Advanced", "Edit in Expert").

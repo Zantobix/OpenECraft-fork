@@ -69,7 +69,10 @@ pub fn computed(p: &Prop, value: &str, values: &Values) -> String {
 pub fn field_with(ui: &mut egui::Ui, p: &Prop, axes: &[&str], rank: u8, value: &mut String, values: &Values) -> bool {
     if computed_here(p, rank, value) {
         ui.add(egui::Label::new(computed(p, value, values)).selectable(false)).on_hover_text(value.as_str());
-        ui.add(egui::Label::new(egui::RichText::new(tr("computed – edit in Advanced")).weak().small()).selectable(false));
+        ui.add(egui::Label::new(egui::RichText::new(tr("computed")).weak().small()).selectable(false));
+        // Review R55.10: the way to where the formula is edited.
+        let level = crate::app::symbol_editor::Level::ALL.into_iter().find(|l| Some(l.rank()) == p.expression_from).unwrap_or(crate::app::symbol_editor::Level::Expert);
+        super::level_link(ui, level, value.as_str());
         return false;
     }
     field(ui, p, axes, rank, value)
