@@ -19,6 +19,9 @@
 (whole project)	(hela projektet)
 (your grid size)	(din rutnätsstorlek)
 * (all)	* (alla)
++ Condition	+ Villkor
++ Group	+ Grupp
++ Rule	+ Regel
 +CAB1 / -M1	+CAB1 / -M1
 0 = a single value; otherwise values [1] … [n]	0 = ett enda värde; annars värden [1] … [n]
 0 = all approvers	0 = alla godkännare
@@ -55,7 +58,9 @@
 1 symbol of the plugins added to the project library	1 symbol från pluginerna har lagts till i projektbiblioteket
 1 window	1 fönster
 1. File › New creates a project (or open the demo from the welcome page).	1. Arkiv › Nytt skapar ett projekt (eller öppna demon från startsidan).
+2D	2D
 2D and 3D environment	2D- och 3D-miljö
+2D only:	Endast 2D:
 3D macro	3D-makro
 3D macro {} inserted	3D-makro {} infogat
 3D macro {} saved	3D-makro {} sparat
@@ -124,6 +129,8 @@ A template file to pass on; New › From a template file… starts projects from
 A template of this name is replaced.	En mall med det här namnet ersätts.
 A template sets the page type, plot frame, title block, structure and description of a new page and places its content.	En mall anger sidtyp, ritningsram, namnruta, struktur och beskrivning för en ny sida och placerar dess innehåll.
 A terminal strip without terminals: add spare terminals to it, or place terminals with its tag	En plintrad utan plintar: lägg till reservplintar eller placera plintar med dess beteckning
+A value more	Ytterligare ett värde
+A variant more	Ytterligare en variant
 A way through free air costs this many times the way in a duct or routing path	En väg genom fri luft kostar så här många gånger vägen i en kanal eller dragningsväg
 A work area limits the pages and devices in the navigator to a part of the project. Filters: empty = any, * = any characters; A1 also covers A1.2.	Ett arbetsområde begränsar sidorna och apparaterna i navigatorn till en del av projektet. Filter: tomt = valfritt, * = valfria tecken; A1 omfattar även A1.2.
 AI agents on this computer (MCP)	AI-agenter på den här datorn (MCP)
@@ -139,11 +146,15 @@ Accepted messages ({})	Godkända meddelanden ({})
 Accepted messages that are no longer found disappear; the other messages stay as they are	Godkända meddelanden som inte längre hittas försvinner; de andra meddelandena förblir som de är
 Active	Aktiv
 Actuators on the door	Manöverdon i dörren
+Add a change by a value	Lägg till en ändring med ett värde
 Add a command	Lägg till ett kommando
 Add a level	Lägg till nivå
+Add a property …	Lägg till en egenskap …
 Add a spare terminal	Lägg till en reservplint
 Add a target language to translate the project texts.	Lägg till ett målspråk för att översätta projekttexterna.
 Add an AI service	Lägg till en AI-tjänst
+Add connection	Lägg till anslutning
+Add constant	Lägg till konstant
 Add control point	Lägg till stödpunkt
 Add filter	Lägg till filter
 Add folder…	Lägg till mapp…
@@ -169,6 +180,7 @@ Add view	Lägg till vy
 Added to both ends of the length for the cut length (insertion depth)	Läggs till i båda ändar av längden för kaplängden (insticksdjup)
 Added to each cable end in the enclosure	Läggs till varje kabelände i kapslingen
 Added {} to Vault	{} tillagd i Vault
+Addition	Addition
 Additional power loss	Ytterligare effektförlust
 Address scheme	Adresschema
 Addresses and sign-in of the servers are set in their panes:	Servrarnas adresser och inloggning ställs in i sina paneler:
@@ -199,6 +211,7 @@ Air-termination rod	Spetsledare
 Air-termination rod placed on building {}; click for the next one · Esc: stop	Spetsledare placerad på byggnad {}; klicka för nästa · Esc: avsluta
 Align	Justera
 Aligned	Justerad
+Alignment lines	Justeringslinjer
 All	Alla
 All bodies	Alla kroppar
 All connections take the values of their connection definition points	Alla förbindelser får värdena från sina förbindelsedefinitionspunkter
@@ -217,6 +230,8 @@ All pages in the simulated state (PDF)	Alla sidor i simulerat tillstånd (PDF)
 All report pages	Alla rapportsidor
 All the way down	Helt nere
 All user symbols as library file	Alla användarsymboler som biblioteksfil
+All values	Alla värden
+All variants	Alla varianter
 All wires of this potential are highlighted.	Alla ledningar med den här potentialen är markerade.
 Allow	Tillåt
 Allow in this chat	Tillåt i den här chatten
@@ -228,6 +243,7 @@ Also the groups that do not fit the function definition	Även de grupper som int
 Alt+click follows this value in the timing diagram	Alt+klick följer det här värdet i tidsdiagrammet
 Altitude	Höjd över havet
 Always	Alltid
+Always (the base form)	Alltid (grundformen)
 Always allow	Tillåt alltid
 Always allowed:	Alltid tillåtet:
 An AI agent asks to change the project: see the AI assistant.	En AI-agent ber om att få ändra projektet: se AI-assistenten.
@@ -244,6 +260,7 @@ Another tab of the browser holds the folder	En annan flik i webbläsaren håller
 Another variant of an existing macro with this name (e.g. B), chosen when inserting	Ytterligare en variant av ett befintligt makro med det här namnet (t.ex. B), väljs vid infogning
 Answer the open question first, then drop the project again	Besvara den öppna frågan först och släpp sedan projektet igen
 Any project file: its settings, forms, structure, potentials and pages start the new project	Valfri projektfil: dess inställningar, formulär, struktur, potentialer och sidor blir början på det nya projektet
+Any variant	Valfri variant
 Applies to all wires of this connection; automatic numbering keeps manual numbers	Gäller alla ledningar i den här förbindelsen; automatisk numrering behåller manuella nummer
 Applies to report pages, the PDF and the print export.	Gäller rapportsidor, PDF:en och utskriftsexporten.
 Apply conditions	Tillämpa villkor
@@ -266,11 +283,16 @@ Array	Fält
 Arrow at the end	Pil i slutet
 Arrow at the start	Pil i början
 As a click on the page: a switch changes over, a push button is pressed for a moment	Som ett klick på sidan: en brytare slår om, en tryckknapp trycks in ett ögonblick
+As default	Som standard
 As defined by the check	Som kontrollen definierar
 As set all year	Som inställt hela året
 As set for the device	Som inställt för enheten
 As set for the project	Enligt projektets inställning
+As the base family	Som basfamiljen
+As the base family ({})	Som basfamiljen ({})
+As the drawing	Som ritningen
 As the rules say ({})	Enligt reglerna ({})
+As without this value	Som utan detta värde
 Ask	Fråga
 Ask again before this change	Fråga igen före den här ändringen
 Ask or tell the assistant… # names a page or device, / a prompt	Fråga assistenten eller ge den en uppgift… # anger en sida eller apparat, / en prompt
@@ -291,18 +313,21 @@ Assign wires: select them in the schematic › Assign to cable.	Tilldela ledning
 Asynchronous motors on the mains add to the highest short-circuit current (IEC 60909-0)	Asynkronmotorer på nätet ökar den högsta kortslutningsströmmen (IEC 60909-0)
 At a moment	Vid en tidpunkt
 At least, mm (0: any)	Minst, mm (0: valfritt)
+At most one	Högst en
 At most, mm (0: any)	Högst, mm (0: valfritt)
 At the bottom of the page	Längst ned på sidan
 At the highest ambient temperature; the heater keeps the dew point. 0 = not considered	Vid den högsta omgivningstemperaturen; värmaren håller daggpunkten. 0 = beaktas inte
 At the origin	I origo
 At the supply point: Ik3 max {} kA, Ik1 min {} kA	Vid matningspunkten: Ik3 max {} kA, Ik1 min {} kA
 At the top level	På översta nivån
+At this level:	På denna nivå:
 Attach an enclosure here	Bygg ihop en kapsling här
 Author	Författare
 Auto-connect	Autoanslut
 Auto-connect found no free connection point facing its arms: draw the missing wires to it, or place it in line with free connection points	Autoanslut hittade ingen fri anslutningspunkt mitt emot dess armar: rita de saknade ledarna till det, eller placera det i linje med fria anslutningspunkter
 Auto-connect selection	Autoanslut markering
 Autodesk Vault	Autodesk Vault
+Automatic (by the zoom)	Automatiskt (efter zoomen)
 Automatic (from the potential definition)	Automatisk (från potentialdefinitionen)
 Automatic ({})	Automatisk ({})
 Automatic accessories	Automatiska tillbehör
@@ -310,16 +335,24 @@ Automatic configuration	Automatisk konfiguration
 Automatic placement	Automatisk placering
 Automatic: as the drawing decides; Never: no cross references; Always: also those the function beside it of the same device shows	Automatisk: som ritningen avgör; Aldrig: inga korsreferenser; Alltid: även de som funktionen bredvid av samma enhet visar
 Automatic: {}	Automatiskt: {}
+Available for	Tillgänglig för
+Available when…	Tillgänglig när…
 Avoid:	Undvik:
 Back	Tillbaka
 Back to its automatic place	Tillbaka till den automatiska platsen
 Back to main window	Tillbaka till huvudfönstret
+Back to the defaults	Tillbaka till standardvärden
 Back to the project (Esc)	Tillbaka till projektet (Esc)
 Back to what the part of the window says, or to the usual values	Tillbaka till vad fönstrets artikel anger, eller till de vanliga värdena
 Back-up up to (kA)	Back-up upp till (kA)
 Background	Bakgrund
 Ballast	Ballast
 Ballast per module	Ballast per modul
+Base families	Basfamiljer
+Base families and inheritance	Basfamiljer och arv
+Base family	Basfamilj
+Base form	Grundform
+Base form and values	Grundform och värden
 Base point: page origin	Baspunkt: sidans origo
 Base point: {} / {} mm	Baspunkt: {} / {} mm
 Baseline {}	Baslinje {}
@@ -347,6 +380,7 @@ Blinds lowered	Solskydd nere
 Blinds over the year	Solskydd över året
 Block {}	Block {}
 Blocked	Blockerad
+Bodies	Kroppar
 Body	Stomme
 Bonding conductor	Potentialutjämningsledare
 Bonding points	Anslutningspunkter för potentialutjämning
@@ -363,6 +397,8 @@ Breaking capacity against the short-circuit current at each protective device of
 Bridge: four wires; the connection comes in at one side and goes to the three others, the opposite side first	Brygga: fyra ledare; förbindelsen kommer in på en sida och går till de tre andra, den motsatta sidan först
 Bring to front	Flytta längst fram
 Brings the windows of the panes onto the monitor of the main window (after a monitor was disconnected)	Hämtar panelernas fönster till huvudfönstrets skärm (efter att en skärm kopplats bort)
+Build on	Bygg på
+Build on it	Bygg på den
 Build {}	Bygge {}
 Building {} added with a level at ground level	Byggnad {} tillagd med en våning i marknivå
 Building {} at x {} m, z {} m	Byggnad {} vid x {} m, z {} m
@@ -411,14 +447,19 @@ Change project properties of the selected projects	Ändra projektegenskaper för
 Change request	Ändringsbegäran
 Change requests	Ändringsbegäranden
 Change requests (CSV, JSON)	Ändringsbegäranden (CSV, JSON)
+Change the order	Ändra ordningen
+Change with	Ändra med
+Change with {}...	Ändra med {}...
 Changed	Ändrad
 Changed against the frozen routes:	Ändrat jämfört med de frysta dragningarna:
 Changed by another user before you got the lock	Ändrad av en annan användare innan du fick låset
 Changed by another user in the meantime: {}. Your version is kept in the Project server pane.	Ändrad av en annan användare under tiden: {}. Din version sparas i fönstret Projektserver.
+Changed by this value	Ändrad av detta värde
 Changed cells of a CSV or Excel file exported here (rows by their key)	Ändrade celler i en CSV- eller Excel-fil som exporterats härifrån (rader via deras nyckel)
 Changed message levels ({})	Ändrade meddelandenivåer ({})
 Changed since mounted: was at X {} mm, Y {} mm with part {}	Ändrad sedan monteringen: var vid X {} mm, Y {} mm med artikel {}
 Changed since wired: was {} · {} · {}	Ändrad sedan inkoppling: var {} · {} · {}
+Changed with this value	Ändrad med detta värde
 Changes	Ändringar
 Changes not saved on the project server yet: finished changes are saved automatically within {} s	Ändringarna är inte sparade på projektservern ännu: avslutade ändringar sparas automatiskt inom {} s
 Changes not saved on the project server: save them when the server answers again.	Ändringarna är inte sparade på projektservern: spara dem när servern svarar igen.
@@ -456,6 +497,8 @@ Checklist with the mounting state	Checklista med monteringsstatus
 Checklist with the wiring state	Checklista med inkopplingsstatus
 Checks switched off and message levels as a file for other projects	Avstängda kontroller och meddelandenivåer som en fil för andra projekt
 Checks the project data (ids, references, device data, options, subprojects) together with the engineering checks.	Kontrollerar projektdata (ID:n, referenser, apparatdata, alternativ, delprojekt) tillsammans med de tekniska kontrollerna.
+Choice: at most one	Val: högst ett
+Choice: exactly one	Val: exakt ett
 Choices	Val
 Choices (separated by commas)	Val (åtskilda med kommatecken)
 Choose	Välj
@@ -464,8 +507,10 @@ Choose a cabinet first: mounting planes divide its inside.	Välj först ett skå
 Choose a model of the service	Välj en modell från tjänsten
 Choose a room first: floor-standing parts go on its floor.	Välj först ett rum: golvstående artiklar ställs på dess golv.
 Choose another project	Välj ett annat projekt
+Choose elements first	Välj först element
 Choose file…	Välj fil…
 Choose image…	Välj bild…
+Choose layer ⏷	Välj lager ⏷
 Choose pages	Välj sidor
 Choose the building.	Välj byggnaden.
 Chooses the pages whose structure starts with this	Väljer de sidor vars struktur börjar med det här
@@ -506,6 +551,7 @@ Click to insert · Esc cancel	Klicka för att infoga · Esc avbryter
 Click to place a comment	Klicka för att placera en kommentar
 Click to place the markup text	Klicka för att placera markeringstexten
 Click to put new rooms on this level; drop rooms onto it to move them here	Klicka för att lägga nya rum på denna våning; släpp rum på den för att flytta hit dem
+Click to rename	Klicka för att byta namn
 Click to show	Klicka för att visa
 Click to show the building in the site plan; right-click for new levels	Klicka för att visa byggnaden i situationsplanen; högerklicka för nya våningar
 Click to show the site plan of the buildings, or all of the plant in the 3D view	Klicka för att visa situationsplanen för byggnaderna, eller hela anläggningen i 3D-vyn
@@ -537,6 +583,7 @@ Close door	Stäng dörren
 Close page tab	Stäng sidflik
 Close project	Stäng projekt
 Close shared project	Stäng delat projekt
+Close the symbol editor	Stäng symbolredigeraren
 Closed / filled	Sluten / fylld
 Closed arrow	Sluten pil
 Closed curve	Sluten kurva
@@ -587,6 +634,8 @@ Complete tag: {}\nAspects missing here are taken from the page (=function +locat
 Concrete base	Betongfot
 Condition	Villkor
 Condition (OPTION=value & …)	Villkor (OPTION=värde & …)
+Condition: {}	Villkor: {}
+Conditions	Villkor
 Conductive frame	Ledande stativ
 Conflicts	Konflikter
 Connect an AI service in the settings first.	Anslut först en AI-tjänst i inställningarna.
@@ -594,6 +643,7 @@ Connect an AI service…	Anslut en AI-tjänst…
 Connect the AI service of your choice: Anthropic (Claude), OpenAI, Google Gemini, Mistral, OpenRouter, a model on this computer (Ollama, LM Studio) or any service with the OpenAI interface.	Anslut valfri AI-tjänst: Anthropic (Claude), OpenAI, Google Gemini, Mistral, OpenRouter, en modell på den här datorn (Ollama, LM Studio) eller valfri tjänst med OpenAI-gränssnittet.
 Connected devices	Anslutna apparater
 Connected to:	Ansluten till:
+Connection	Anslutning
 Connection classes	Förbindelseklasser
 Connection definition point	Förbindelsedefinitionspunkt
 Connection definition point: defines number, colour, cross-section and cable core of a connection	Förbindelsedefinitionspunkt: definierar nummer, färg, tvärsnitt och kabelledare för en förbindelse
@@ -603,6 +653,7 @@ Connection:	Förbindelse:
 Connections ({})	Förbindelser ({})
 Connections / harness	Förbindelser / kabelstam
 Connections of four or more wires always have a dot.	Förbindelser mellan fyra eller fler ledningar har alltid en punkt.
+Connections of the device	Enhetens anslutningar
 Connections whose two ends are both on selected wires	Förbindelser vars båda ändar ligger på markerade ledningar
 Connections without a defined potential	Förbindelser utan definierad potential
 Connectors	Kontaktdon
@@ -618,6 +669,7 @@ Context	Kontext
 Control point {} added to {}: routing again…	Stödpunkt {} tillagd för {}: dras om…
 Control point {} of {} moved: routing again…	Stödpunkt {} för {} flyttad: dras om…
 Control points: {}	Stödpunkter: {}
+Convert to curve	Gör om till kurva
 Cooling estimate (IEC 60890)	Uppskattning av kylning (IEC 60890)
 Coordinate reference system	Referenssystem för koordinater
 Coordinates	Koordinater
@@ -696,6 +748,7 @@ Cut length step cables	Kaplängdssteg kablar
 Cut length step tubes	Kaplängdssteg slangar
 Cut length step wires	Kaplängdssteg ledningar
 Cutout {} × {} mm	Urtag {} × {} mm
+Cuts	Skär bort
 Cutting allowance per end	Kaptillägg per ände
 Cycle time	Cykeltid
 DC leads	DC-ledare
@@ -734,10 +787,13 @@ Delete cable (its wires are removed from it)	Ta bort kabel (dess ledningar tas b
 Delete comment	Ta bort kommentar
 Delete completely	Ta bort helt
 Delete connection point	Ta bort anslutningspunkt
+Delete device family	Ta bort enhetsfamilj
 Delete earth electrode	Ta bort jordtag
 Delete element	Ta bort element
+Delete elements	Ta bort element
 Delete enclosure	Ta bort kapsling
 Delete enclosure {} with everything placed in it?	Ta bort kapslingen {} med allt som är placerat i den?
+Delete entirely	Ta bort helt
 Delete group	Ta bort grupp
 Delete harness (its wires are removed from it)	Ta bort kabelstam (dess ledningar tas bort från den)
 Delete link	Ta bort förbindelse
@@ -745,12 +801,14 @@ Delete loop	Ta bort slinga
 Delete macro	Ta bort makro
 Delete node	Ta bort nod
 Delete page	Ta bort sida
+Delete parameter	Ta bort parameter
 Delete report definition	Ta bort rapportdefinition
 Delete request	Ta bort begäran
 Delete roof	Ta bort tak
 Delete roof window	Ta bort takfönster
 Delete room	Ta bort rum
 Delete room {} with everything on its walls? The cabinets standing in it stay, without a room.	Ta bort rummet {} med allt på dess väggar? Skåpen i det finns kvar, utan rum.
+Delete rule	Ta bort regel
 Delete section	Ta bort avsnitt
 Delete shaft	Ta bort schakt
 Delete stair	Ta bort trappa
@@ -760,6 +818,7 @@ Delete the group	Ta bort gruppen
 Delete the layer; its items move to the default layer	Ta bort lagret; dess objekt flyttas till standardlagret
 Delete the property and all its values	Ta bort egenskapen och alla dess värden
 Delete this workspace	Ta bort den här arbetsytan
+Delete value	Ta bort värde
 Delete variant	Ta bort variant
 Delete zone	Ta bort zon
 Deleted completely: {} items of the layout, {} functions on the pages	Helt borttaget: {} element i layouten, {} funktioner på sidorna
@@ -767,12 +826,14 @@ Deleted completely: {} items of the layout, {} functions on the pages; {} functi
 Deletes the report blocks at and below this level with the pages they generated	Tar bort rapportblocken på och under den här nivån med sidorna de genererade
 Deletes the selected devices from the whole project: their functions on all pages, their places in the panel layout and the 3D view, their device data; a selected terminal goes alone	Tar bort de markerade enheterna från hela projektet: deras funktioner på alla sidor, deras platser i skåplayouten och i 3D-vyn, deras enhetsdata; en markerad plint tas bort ensam
 Deletes this copy of your changes for good	Tar bort den här kopian av dina ändringar för gott
+Deletes what is chosen	Tar bort det valda
 Demo and example projects	Demo- och exempelprojekt
 Depth / mounted at	Djup / monterad vid
 Depth below the ground	Djup under mark
 Depth from / to	Djup från / till
 Depth in the floor	Djup i golvet
 Depth of its top below the ground	Djup för övre änden under mark
+Depth of the body	Kroppens djup
 Derive project definition	Härled projektdefinition
 Describe a problem with a screenshot and the technical details and open it as a new issue on GitHub	Beskriv ett problem med en skärmbild och de tekniska uppgifterna och öppna det som ett nytt ärende på GitHub
 Descriptions	Beskrivningar
@@ -781,9 +842,13 @@ Designation side	Beteckningens sida
 Designations separated by blanks; empty: those of the symbol	Beteckningar åtskilda med blanksteg; tomt: symbolens beteckningar
 Destination: each end shows the connection point at the other end	Destination: varje ände visar anslutningspunkten i den andra änden
 Device box	Apparatbox
+Device connections	Enhetens anslutningar
 Device description (GSDML, ESI)	Enhetsbeskrivning (GSDML, ESI)
 Device descriptions	Enhetsbeskrivningar
 Device descriptions of PROFINET (GSDML) and EtherCAT (ESI) devices	Enhetsbeskrivningar för PROFINET-enheter (GSDML) och EtherCAT-enheter (ESI)
+Device families ({})	Enhetsfamiljer ({})
+Device family	Enhetsfamilj
+Device family or symbol	Enhetsfamilj eller symbol
 Device groups	Apparatgrupper
 Device links	Länkar till enheter
 Device markers	Apparatskyltar
@@ -816,6 +881,7 @@ Diameter of the rod	Stavens diameter
 Dictionary for translators: one column per language	Ordlista för översättare: en kolumn per språk
 Digits	Siffror
 Dimension	Måttsättning
+Direct selection	Direktval
 Directed T-junction: where three wires meet, names the device the two wires of the connection start from and the order of their targets	Riktat T-stycke: där tre ledare möts anger det den apparat som förbindelsens två ledare utgår från och ordningen på deras mål
 Directed crossing: connects the two wires crossing there; each end of its line is wired straight on first and across second	Riktad korsning: förbinder de två ledare som korsar varandra där; varje ände av dess linje kopplas först rakt fram och sedan tvärs över
 Direction in a chain	Riktning i kedjan
@@ -824,6 +890,7 @@ Direction of view	Blickriktning
 Direction the modules face, counter-clockwise seen from above (0: towards the front)	Riktning som modulerna vetter mot, moturs sett ovanifrån (0: framåt)
 Dirt on the glass	Smuts på glaset
 Discard draft	Ignorera utkast
+Discard them	Förkasta dem
 Disconnection of distribution circuits	Frånkoppling av fördelningsledningar
 Disconnection of final circuits	Frånkoppling av gruppledningar
 Distance	Avstånd
@@ -844,7 +911,9 @@ Divider	Skiljevägg
 Do not look for updates	Sök inte efter uppdateringar
 Do the gesture…	Gör gesten…
 Dock	Docka
+Dock left	Docka till vänster
 Dock pane	Docka panel
+Dock right	Docka till höger
 Document {} embedded ({})	Dokument {} inbäddat ({})
 Does not install the downloaded update when you close OpenECraft this time; it is offered again at the next start	Installerar inte den nedladdade uppdateringen när du stänger OpenECraft den här gången; den erbjuds igen vid nästa start
 Does not offer this release of OpenECraft again; a newer one is offered as before	Erbjuder inte den här versionen av OpenECraft igen; en nyare erbjuds som tidigare
@@ -933,6 +1002,7 @@ Each device tag of the column links to its device on a report page	Varje enhetsb
 Each example builds on the one before and shows more of the features.	Varje exempel bygger på det föregående och visar fler av funktionerna.
 Each point-to-point connection can belong to a harness	Varje punkt-till-punkt-förbindelse kan tillhöra en kabelstam
 Each request can still be taken back with one undo or Restore	Varje förfrågan kan fortfarande tas tillbaka med en ångring eller Återställ
+Each yes or no	Varje ja eller nej
 Earlier in the order of the pages	Tidigare i sidornas ordning
 Earlier versions of OpenECraft cannot open the upgraded project.	Tidigare versioner av OpenECraft kan inte öppna det konverterade projektet.
 Earth electrodes	Jordtag
@@ -950,19 +1020,26 @@ Eaves	Takfot
 Edge length of the routing grid: smaller is finer and slower	Kantlängd för dragningsrutnätet: mindre är finare och långsammare
 Edge the door is hinged at, seen from the front: the 3D view opens the door there and the door wires run over it	Kanten där dörren är hängd, sett framifrån: 3D-vyn öppnar dörren där och dörrens ledningar går över den
 Edge the swing frame is hinged at, seen from the front: its wires cross to the cabinet there	Kant där svängramen är gångjärnsupphängd, sett framifrån: där går dess ledare över till skåpet
+Edit in Expert	Redigera i Expert
 Edit in table	Redigera i tabell
 Edit in table…	Redigera i tabell…
+Edit in the symbol editor	Redigera i symbolredigeraren
 Edit mode: drag the buildings to their places in the site plan and turn them; a click on a room no longer opens it	Redigeringsläge: dra byggnaderna till sina platser i situationsplanen och vrid dem; ett klick på ett rum öppnar det inte längre
 Edit template	Redigera mall
 Editable copy of this plot frame	Redigerbar kopia av den här ritningsramen
 Editable copy of this title block	Redigerbar kopia av den här namnrutan
+Editing level	Redigerad i Avancerad eller Expert
 Edits the format of a block property as text or as a list of elements	Redigerar formatet för en blockegenskap som text eller som en lista med element
 Effective surface	Effektiv yta
+Either of them	Någon av de två
 Electrical calculations	Elektriska beräkningar
 Electrical devices	Elektriska apparater
 Electrical devices that actuate or monitor a fluid device (solenoid coils, position and pressure switches); both schematics show cross references to each other.	Elektriska apparater som manövrerar eller övervakar en fluidapparat (magnetspolar, gränslägesbrytare och tryckvakter); båda scheman visar korsreferenser till varandra.
 Electro-fluid	Elektro-fluid
+Element hidden with {}	Element dolt med {}
+Element of a variant	Element i en variant
 Elements	Element
+Elements of the drawing	Ritningens element
 Embed as document page	Bädda in som dokumentsida
 Embeds a file (PDF, Word, Excel, image …) as a page	Bäddar in en fil (PDF, Word, Excel, bild …) som en sida
 Embeds the file in the project (replaces the current one)	Bäddar in filen i projektet (ersätter den aktuella)
@@ -996,8 +1073,10 @@ Every item of the scope that meets the conditions must meet the requirement.	Var
 Every project without a value of its own takes this one	Varje projekt utan eget värde tar detta
 Every start begins without a project: recent projects, the demo and example projects and the tutorial	Varje start börjar utan projekt: senaste projekt, demo- och exempelprojekten och självstudien
 Every tool is a pane: drag its tab beside the page, into the navigators or out as a window.	Varje verktyg är en panel: dra dess flik bredvid sidan, till navigatorerna eller ut som ett fönster.
+Every variant	Varje variant
 Every wire between two connection points gets its own number, e.g. for pre-cut wires: a connection looped from A over B to C gets two.	Varje ledning mellan två anslutningspunkter får ett eget nummer, t.ex. för förkapade ledningar: en förbindelse från A via B till C får två.
 Everything	Allt
+Exactly one	Exakt ett
 Example projects	Exempelprojekt
 Example: {}	Exempel: {}
 Exchange log	Utbyteslogg
@@ -1037,9 +1116,11 @@ Export…	Exportera…
 Expression	Uttryck
 Extend guides to canvas edges	Dra ut hjälplinjerna till arbetsytans kanter
 Extras	Extra
+Extrusion	Extrudering
 FOR APPROVAL	FÖR GODKÄNNANDE
 Facing	Riktning
 Faded	Blekning
+Families built on it	Familjer byggda på den
 Fans, filters, cable glands, lights, handles: choose one, then click where it goes	Fläktar, filter, kabelförskruvningar, belysning, handtag: välj ett och klicka sedan där det ska sitta
 Fastening hardware in the bill of materials	Fästelement i stycklistan
 Fault	Fel
@@ -1058,6 +1139,7 @@ File name	Filnamn
 File of another system (connector)	Fil från ett annat system (anslutning)
 File {}	Fil {}
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Filer från andra system (CSV, JSON, KiCad, FreeCAD)
+Fill colour	Fyllnadsfärg
 Filled	Fylld
 Filled arrow	Fylld pil
 Filter connections…	Filtrera förbindelser…
@@ -1088,10 +1170,12 @@ Floor plan with {} walls	Planritning med {} väggar
 Floor-standing part	Golvstående artikel
 Flow: {} l/min	Flöde: {} l/min
 Fluid and process	Fluid och process
+Fold the group away	Fäll ihop gruppen
 Follows its condition: use Apply conditions	Följer sitt villkor: använd Tillämpa villkor
 Font	Teckensnitt
 Foot	Början
 For	För
+For every value	För varje värde
 For pages that choose none; before the plot frame's title block and the project default.	För sidor som inte väljer någon; före ritningsramens namnruta och projektets standard.
 For parts without Stock length; longer profiles have to be joined	För artiklar utan Stock length; längre profiler måste skarvas
 For parts without temperature data (Max temperature, Operating temperature); 0: not checked	För artiklar utan temperaturdata (Max temperature, Operating temperature); 0: kontrolleras inte
@@ -1110,6 +1194,7 @@ Forward	Framåt
 Frame of all pages that do not choose one	Ram för alla sidor som inte väljer någon
 Free air	Fri förläggning
 Free air factor	Faktor för fri förläggning
+Free curve	Fri kurva
 Free space in front of every device on the plate up to the door; parts add theirs (Service space)	Fritt utrymme framför varje apparat på plåten fram till dörren; artiklar lägger till sitt eget (Service space)
 Freestanding	Markmonterat
 Freestanding PV array {}	Markmonterat solcellsfält {}
@@ -1122,11 +1207,13 @@ Freeze page	Lås sida
 Freeze page: cross references and jumps from the navigators open their target in a second page	Lås sida: korsreferenser och hopp från navigatorerna öppnar sitt mål på en andra sida
 Freeze route	Frys dragning
 From / to	Från / till
+From 2 pieces	Från 2 delar
 From a region that contains it	Från ett område som innehåller det
 From a template file…	Från en mallfil…
 From row to row; 0: free of shade in winter	Från rad till rad; 0: skuggfritt på vintern
 From the 3D routing	Från 3D-dragningen
 From the arrow	Enligt pilen
+From the device family: {}	Från enhetsfamiljen: {}
 From the function definition	Från funktionsdefinitionen
 From the left end	Från vänster ände
 From the light the surfaces of the room reflect to the eyes	Utifrån det ljus som rummets ytor reflekterar till ögonen
@@ -1150,6 +1237,7 @@ Furniture, task areas and observers	Möbler, synuppgiftsområden och observatör
 Further devices	Ytterligare apparater
 Further placement of the function on page {}	Ytterligare placering av funktionen på sida {}
 Further project settings	Övriga projektinställningar
+Further views	Ytterligare vyer
 Gap	Mellanrum
 Gap between devices	Avstånd mellan apparater
 Gather windows	Samla fönstren
@@ -1181,6 +1269,7 @@ Global variable list with direct addresses for CODESYS, TwinCAT and others	Globa
 Go back to before this request: the project and the chat	Gå tillbaka till läget före den här förfrågan: projektet och chatten
 Go on working locally; Save saves to a local file	Fortsätt arbeta lokalt; Spara sparar till en lokal fil
 Go to page	Gå till sidan
+Go to this view	Gå till den här vyn
 Goes back by itself while nothing moves it forward	Går tillbaka av sig själv så länge ingenting flyttar den framåt
 Goes back to the view before: the page and the zoom shown before a fit, a jump to another page or item, or zooming and panning	Går tillbaka till vyn innan: sidan och zoomen som visades före en anpassning, ett hopp till en annan sida eller ett annat objekt, eller zoomning och panorering
 Goes forward to the view left by View back	Går till vyn som Föregående vy lämnade
@@ -1201,6 +1290,7 @@ Group column	Grupperingskolumn
 Group in the symbol list, e.g. your company	Grupp i symbollistan, t.ex. ditt företag
 Group the devices by their type (%, the type number of their part)	Gruppera apparaterna efter typ (%, typnumret för deras artikel)
 Groups shown	Visade grupper
+Grows with the number	Växer med antalet
 HEATER=yes	VÄRMARE=ja
 Half down	Halvt nere
 Hardware configuration and PLC tags for TIA Portal and other PLC tools	Hårdvarukonfiguration och PLC-variabler för TIA Portal och andra PLC-verktyg
@@ -1218,6 +1308,7 @@ Height above the floor	Höjd över golvet
 Height above the mounting plate	Höjd över monteringsplåten
 Height above the plate	Höjd över plåten
 Height of its lower edge above the floor: a shelf on a wall, a cabinet that hangs	Höjd på dess underkant över golvet: en hylla på en vägg, ett hängskåp
+Height of the body	Kroppens höjd
 Height of the eyes	Ögonhöjd
 Height of the lower edge of the modules above the ground	Höjd för modulernas nederkant över marken
 Height of the plinth, 0 without plinth	Sockelns höjd, 0 utan sockel
@@ -1227,18 +1318,25 @@ Height of the working plane above the floor	Arbetsplanets höjd över golvet
 Heights above floor (IEC 60204-1)	Höjder över golv (IEC 60204-1)
 Held while clicking, moving or scrolling. Ctrl is Cmd on macOS.	Hålls ned vid klick, flytt eller rullning. Ctrl är Cmd i macOS.
 Help	Hjälp
+Help of the symbol editor	Symbolredigerarens hjälp
+Help › Rules	Hjälp › Regler
+Help: {}	Hjälp: {}
 Hide PV modules	Dölj solcellsmoduler
 Hide pane to edge	Dölj panel mot kanten
 Hide the Discord button (shown again in Settings › Appearance)	Dölj Discord-knappen (visas igen under Inställningar › Utseende)
 Hide the details, the buttons and the note	Dölj detaljerna, knapparna och anteckningen
 Hide the groups you do not need and put the commands you use most into own groups.	Dölj de grupper du inte behöver och lägg de mest använda kommandona i egna grupper.
 Hide the levels below	Dölj nivåerna under
+Hide with	Dölj med
+Hide with {}	Dölj med {}
 Hides the active pane to a tab on its edge of the window; the pane shows while the pointer is over the tab	Döljer den aktiva panelen till en flik på dess kant av fönstret; panelen visas medan pekaren är över fliken
 Highest phase unbalance	Högsta fasobalans
 Highest voltage (open circuit at the lowest temperature), mean and lowest voltage (at maximum power at the mean and the highest temperature), current at maximum power, peak power	Högsta spänning (tomgång vid lägsta temperatur), medel- och lägsta spänning (vid maximal effekt vid medel- och högsta temperatur), ström vid maximal effekt, toppeffekt
 Highest: the lowest voltage	Högsta: den lägsta spänningen
 Highlight device	Markera apparat
 Hinge	Gångjärn
+Hints	Anmärkningar
+Hints ({})	Anmärkningar ({})
 Holder distance	Hållaravstånd
 Holders on the roof	Hållare på taket
 Holders on the walls	Hållare på väggarna
@@ -1318,6 +1416,7 @@ Imported {}. Not imported: {}	{} importerad. Inte importerat: {}
 Importing {} from the parts server…	Importerar {} från artikelservern…
 Import…	Importera…
 In a chain an incoming point refers to the previous page, an outgoing one to the next. From the arrow: to the right or down is outgoing.	I en kedja hänvisar en inkommande punkt till föregående sida, en utgående till nästa. Enligt pilen: åt höger eller nedåt är utgående.
+In conditions	I villkor
 In development: not released yet	Under utveckling: inte släppt ännu
 In emergency operation	Vid nöddrift
 In every section counting starts again after the section number (2.3.1).	I varje avsnitt börjar räkningen om efter avsnittsnumret (2.3.1).
@@ -1335,6 +1434,7 @@ Incoming point	Inkommande punkt
 Increment	Steglängd
 Index	Index
 Indices	Index
+Inherits from	Ärver från
 Initial verification (IEC 60364-6, DIN VDE 0100-600): filled in from the schematic, the results entered here	Första kontroll (IEC 60364-6, DIN VDE 0100-600): ifylld från schemat, resultaten anges här
 Inner walls	Innerväggar
 Input bytes	Ingångsbyte
@@ -1367,6 +1467,8 @@ Instruments in the P&ID carry function letters and loop number in their label (T
 Interruption	Avbrott
 Interruption points refer to	Avbrottspunkter hänvisar till
 Interval	Intervall
+Into group	In i gruppen
+Into the room	In i rummet
 Introduction	Inledning
 Invalid value	Ogiltigt värde
 Invert horizontally	Invertera vågrätt
@@ -1398,7 +1500,11 @@ Jumps over the other:	Hoppar över den andra:
 Junction boxes, device connection boxes for fixed equipment and smoke alarms	Kopplingsdosor, anslutningsdosor för fast anslutna apparater och brandvarnare
 K, Q, MM …	K, Q, MM …
 Keep	Behåll
+Keep as family copies	Behåll som familjekopior
+Keep common part	Behåll den gemensamma delen
 Keep connections	Behåll anslutningar
+Keep editing	Fortsätt redigera
+Keep mine	Behåll min
 Keep on this page	Behåll på den här sidan
 Keep sub-pages (3.a, 3.1) with the page before	Behåll undersidor (3.a, 3.1) med föregående sida
 Keep the degree of protection	Behåll kapslingsklassen
@@ -1419,12 +1525,15 @@ Keyboard cursor to the next point on the left	Tangentbordsmarkören till nästa 
 Keyboard cursor to the next point on the right	Tangentbordsmarkören till nästa punkt till höger
 Keyboard shortcuts	Kortkommandon
 Keyboard shortcuts…	Kortkommandon…
+Keys	Tangenter
 Keys and gestures	Tangenter och gester
 Keys of the 3D view	Tangenter i 3D-vyn
+Keys of the commands	Kommandonas tangenter
 Keywords: {}	Nyckelord: {}
 KiCad board imported as device {} on page {}: {} connection points	KiCad-kretskort importerat som apparat {} på sida {}: {} anslutningspunkter
 KiCad import failed: {}	KiCad-importen misslyckades: {}
 KiCad netlist	KiCad-nätlista
+Kind · values	Slag · värden
 LM Studio (on this computer)	LM Studio (på den här datorn)
 Label (grey)	Etikett (grå)
 Label field	Etikettfält
@@ -1434,6 +1543,7 @@ Large dot	Stor punkt
 Larger texts and buttons for a touch screen at the workbench	Större texter och knappar för en pekskärm vid arbetsbänken
 Largest	Störst
 Largest mesh	Största maska
+Largest number	Största tal
 Last save confirmed by the project server: {}	Senaste sparning som projektservern har bekräftat: {}
 Last {} s	Senaste {} s
 Later in the order of the pages	Senare i sidornas ordning
@@ -1453,6 +1563,7 @@ Leave out the ceilings of the rooms and the roofs in the 3D view	Utelämna rumme
 Leave out the covers of all cable ducts in the 3D view: the wires in them are seen	Utelämna locken på alla kabelkanaler i 3D-vyn: ledarna i dem syns
 Leave out the modules of the PV arrays in the 3D view: their rails, roof hooks, mounting bases, earthing and cabling are seen	Utelämna solcellsfältens moduler i 3D-vyn: skenor, takkrokar, stativ, jordning och kablage syns
 Leave repeated values of the first column blank	Lämna upprepade värden i den första kolumnen tomma
+Leave the tool (Esc)	Lämna verktyget (Esc)
 Left / top edge	Vänster / övre kant
 Left button	Vänster knapp
 Left edges	Vänsterkanter
@@ -1479,6 +1590,7 @@ Level {} added to building {}; new rooms go onto it	Våning {} tillagd i byggnad
 Level {} of building {}	Plan {} i byggnad {}
 Levels	Våningar
 Library	Bibliotek
+Library saved	Biblioteket sparat
 Lighting calculation: the rooms of a level with their luminaires and the calculated illuminance as a map	Belysningsberäkning: rummen på en nivå med sina armaturer och den beräknade belysningsstyrkan som karta
 Lighting data	Belysningsdata
 Lighting results	Belysningsresultat
@@ -1545,9 +1657,11 @@ Macros	Makron
 Macros ({})	Makron ({})
 Macro…	Makro…
 Main earthing busbar	Huvudjordningsskena
+Main page	Huvudsida
 Main part of the device	Enhetens huvudartikel
 Main working window	Huvudarbetsfönster
 Make reports of your own from formats: the objects, filter, groups, sorts and columns, with a preview	Skapa egna rapporter av format: objekten, filter, grupper, sorteringar och kolumner, med förhandsgranskning
+Make rules of the layers	Gör regler av lagren
 Make the selected elements of this project equal to the compared ones	Gör de markerade elementen i det här projektet lika med de jämförda
 Maker	Tillverkare
 Makes a year up for the place of the plot of clear, partly cloudy and overcast days: enough to compare rooms, not the weather of the place	Sätter ihop ett år för tomtens plats av klara, delvis molniga och mulna dagar: tillräckligt för att jämföra rum, inte platsens väder
@@ -1558,11 +1672,14 @@ Manage workspaces	Hantera arbetsytor
 Manage workspaces…	Hantera arbetsytor…
 Management	Hantering
 Manufacturer's coordination tables	Tillverkarnas koordinationstabeller
+Mark	Märke
 Mark as mounted	Markera som monterad
 Mark as not mountable; describe the problem in the note	Markera som inte monterbar; beskriv problemet i anteckningen
 Mark as not wirable; describe the problem in the note	Markera som ej inkopplingsbar; beskriv problemet i anteckningen
 Mark as open	Markera som öppen
 Mark as wired	Markera som inkopplad
+Mark inheritance	Markera arv
+Mark repeated	Markera upprepning
 Marker material	Märkmaterial
 Marking…	Märkning…
 Marks of items that no longer exist	Markeringar för objekt som inte längre finns
@@ -1609,13 +1726,16 @@ Module part; its size comes from the part	Modulartikel; dess storlek kommer frå
 Modules on top of each other on a table	Moduler ovanpå varandra på ett bord
 Moment	Tidpunkt
 Month	Månad
+More in the help	Mer i hjälpen
 Motions	Rörelser
 Motor protection switches, circuit breakers and other main functions list their auxiliary contacts	Motorskyddsbrytare, effektbrytare och andra huvudfunktioner listar sina hjälpkontakter
 Motors feed the short circuit	Motorer matar kortslutningen
 Mounted on	Monterad på
+Mounted on: {}	Monterad på: {}
 Mounting assistant: the panel items in mounting order with their place and part	Monteringsassistent: skåplayoutens objekt i monteringsordning med deras plats och artikel
 Mounting clearance side by side; parts add theirs (Clearance left / right)	Monteringsavstånd sida vid sida; artiklar lägger till sitt eget (Clearance left / right)
 Mounting height: {}	Monteringshöjd: {}
+Mounting of its own	Egen montering
 Mounting planes	Monteringsplan
 Mounting plate: {} holes, {} cutouts	Monteringsplåt: {} hål, {} urtag
 Mounting system	Monteringssystem
@@ -1636,6 +1756,8 @@ Move right in the 3D view (held)	Flytta åt höger i 3D-vyn (håll ned)
 Move selection by	Flytta markeringen med
 Move selection by…	Flytta markeringen med…
 Move the devices of this page into the new structure	Flytta sidans apparater till den nya strukturen
+Move the group down	Flytta gruppen nedåt
+Move the group up	Flytta gruppen uppåt
 Move the selection or the keyboard cursor down by one increment	Flytta markeringen eller tangentbordsmarkören ett steg nedåt
 Move the selection or the keyboard cursor left by one increment	Flytta markeringen eller tangentbordsmarkören ett steg åt vänster
 Move the selection or the keyboard cursor right by one increment	Flytta markeringen eller tangentbordsmarkören ett steg åt höger
@@ -1644,7 +1766,10 @@ Move to section	Flytta till avsnitt
 Move to window	Flytta till fönster
 Move up	Flytta uppåt
 Move up in the 3D view (held)	Flytta uppåt i 3D-vyn (håll ned)
+Move zero point by	Flytta nollpunkten med
 Moved back by	Flyttas tillbaka av
+Moved by	Förskjuten med
+Moved by (mm)	Förskjuten med (mm)
 Moved forward by	Flyttas framåt av
 Moved symbols pull their wires along and moved wires stay on the connection points they end at. Alt held while dragging reverses it; drag an end of a selected wire to disconnect it	Flyttade symboler drar med sig sina ledningar och flyttade ledningar stannar kvar på anslutningspunkterna där de slutar. Alt nedtryckt under dragning vänder på det; att dra en ände av en markerad ledning kopplar loss den
 Moves back	Går tillbaka
@@ -1670,13 +1795,16 @@ Name the inspector in the report data first.	Ange först kontrollanten i rapport
 Name, parameters, formulas and page conditions of the project as a template	Projektets namn, parametrar, formler och sidvillkor som mall
 Name; Data Type; Logical Address; Comment – for PLC programming tools	Namn; datatyp; logisk adress; kommentar – för PLC-programmeringsverktyg
 Named copy of this form, for report blocks	Namngiven kopia av det här formuläret, för rapportblock
+Names:	Namn:
 Names: letter (identifying letters), n (counter), page, column and row (where the device is placed), joined with &; pad_digits(page, 2) writes page 9 as 09. Without n, a second device in the same place gets .2.	Namn: letter (identifieringsbokstäver), n (räknare), page, column och row (där enheten placeras), sammanfogade med &; pad_digits(page, 2) skriver sida 9 som 09. Utan n får en andra enhet på samma plats .2.
 Names: letter (identifying letters), n (counter), page, column and row (where the main function stands), joined with &	Namn: letter (identifieringsbokstäver), n (räknare), page, column och row (där huvudfunktionen står), sammanfogade med &
 Navigators	Navigatorer
 Neutral exchange file…	Neutral utbytesfil…
 New	Ny
 New barrier	Nytt skydd
+New base family	Ny basfamilj
 New block	Nytt block
+New box	Ny låda
 New building	Ny byggnad
 New cable	Ny kabel
 New change request	Ny ändringsbegäran
@@ -1684,6 +1812,8 @@ New chat	Ny chatt
 New colour code	Ny färgkod
 New connection class	Ny förbindelseklass
 New cover sheet	Nytt försättsblad
+New cylinder	Ny cylinder
+New device family	Ny enhetsfamilj
 New devices get the letters of the scheme; the check compares the tags with it	Nya apparater får schemats bokstäver; kontrollen jämför beteckningarna med det
 New document page…	Ny dokumentsida…
 New empty	Ny, tom
@@ -1691,8 +1821,10 @@ New enclosure	Ny kapsling
 New enclosure in this room…	Ny kapsling i det här rummet…
 New enclosure like this one	Ny kapsling som denna
 New enclosure…	Ny kapsling…
+New extrusion	Ny extrudering
 New graphics page	Ny grafiksida
 New harness	Ny kabelstam
+New in the library	Nytt i biblioteket
 New items go onto this layer	Nya objekt hamnar på det här lagret
 New motion	Ny rörelse
 New mounting layout page	Ny monteringslayoutsida
@@ -1703,6 +1835,7 @@ New page after the current one	Ny sida efter den aktuella
 New page from template	Ny sida från mall
 New page in this section	Ny sida i detta avsnitt
 New pages for every group (strip, plug, cable, device …)	Nya sidor för varje grupp (plintrad, kontaktdon, kabel, apparat …)
+New parameter	Ny parameter
 New partition	Ny skiljevägg
 New plate on stand-offs	Ny plåt på distanser
 New potential	Ny potential
@@ -1734,6 +1867,7 @@ New tag for {}	Ny beteckning för {}
 New terminal strip	Ny plintrad
 New terminal strip…	Ny plintrad…
 New token	Ny token
+New variant	Ny variant
 New zone	Ny zon
 New, empty placement scheme	Nytt, tomt placeringsschema
 Newer version: {}	Nyare version: {}
@@ -1751,6 +1885,7 @@ No accessories: glands, connectors, shield clamps … go into the bill of materi
 No arrow	Ingen pil
 No blind	Inget solskydd
 No blinds	Inga solskydd
+No body uses it yet	Ingen kropp använder det ännu
 No bus systems.	Inga bussystem.
 No busbar	Ingen skena
 No cable passage to {}: wires to it are not routed	Ingen kabelgenomföring till {}: ledningar dit dras inte
@@ -1774,6 +1909,7 @@ No free place is left for {} in this enclosure	Det finns ingen ledig plats kvar 
 No freestanding PV array yet: rows of tilted tables on rammed posts on the plot.	Inget markmonterat solcellsfält ännu: rader av lutade bord på nedslagna stolpar på tomten.
 No gesture	Ingen gest
 No harnesses defined.	Inga kabelstammar definierade.
+No hints.	Inga anmärkningar.
 No importer reads {}	Ingen importör läser {}
 No inverter	Ingen växelriktare
 No jump: plain crossing, connections have dots	Inget hopp: enkel korsning, förbindelser har punkter
@@ -1784,6 +1920,7 @@ No macros yet. Select items in a schematic and save them as a macro.	Inga makron
 No modules: plug in PLC cards of the schematic.	Inga moduler: sätt i PLC-kort från schemat.
 No numbers for	Inga nummer för
 No panel items: place the devices in the panel layout.	Inga layoutobjekt: placera apparaterna i skåplayouten.
+No part yet	Ännu ingen artikel
 No parts marked for floor mounting yet. Mark one in the parts management: part editor › Mounting data › Floor mounting.	Inga artiklar är märkta för golvmontage ännu. Märk en i artikelhanteringen: artikelredigeraren › Monteringsdata › Golvmontage.
 No parts marked for wall mounting yet. Mark one in the parts management: part editor › Mounting data › Wall mounting.	Inga artiklar är märkta för väggmontage ännu. Märk en i artikelhanteringen: artikelredigeraren › Monteringsdata › Väggmontage.
 No parts of the product group Cables in the parts database.	Inga artiklar i produktgruppen Kablar i artikeldatabasen.
@@ -1809,9 +1946,11 @@ No stations: add one or use the automatic configuration.	Inga stationer: lägg t
 No string yet: the modules are not connected.	Ingen sträng ännu: modulerna är inte anslutna.
 No subprojects were taken out of this project.	Inga delprojekt har lyfts ut ur det här projektet.
 No terminal strips: place terminals in a schematic first.	Inga plintrader: placera först plintar i ett schema.
+No text	Ingen text
 No user symbols yet. Create one or copy a built-in symbol.	Inga användarsymboler ännu. Skapa en eller kopiera en inbyggd symbol.
 No voltage: no source reaches this wire	Ingen spänning: ingen källa når den här ledningen
 Node	Nod
+None or one of the values	Inget eller ett av värdena
 None – draw it with the redline / greenline tools of the toolbar.	Inga – rita dem med redline- / greenline-verktygen i verktygsfältet.
 None – editing a page or the project data locks it.	Inga – när du redigerar en sida eller projektdata låses den.
 None: it stays dark	Ingen: den förblir mörk
@@ -1841,15 +1980,18 @@ Not taken: the left button alone selects, draws and moves; hold a modifier or us
 Not the shared project: changes are saved locally until it is opened on the project server again	Inte det delade projektet: ändringar sparas lokalt tills det öppnas på projektservern igen
 Not this time	Inte den här gången
 Not working	Inte i drift
+Nothing drawn yet.	Inget ritat ännu.
 Nothing exchanged yet.	Inget har utbytts ännu.
 Nothing has changed yet. Operate a device, or Alt+click a wire or a symbol on the page to follow its voltage or current.	Ingenting har ändrats ännu. Manövrera en apparat, eller Alt+klicka på en ledning eller en symbol på sidan för att följa dess spänning eller ström.
 Nothing is measured here	Ingenting mäts här
 Nothing left in this list.	Inget kvar i den här listan.
 Nothing to show	Inget att visa
 Nothing to show.	Inget att visa.
+Now {}	Nu {}
 Number contacts automatically (13/14, 21/22 …)	Numrera kontakter automatiskt (13/14, 21/22 …)
 Number cores	Numrera ledare
 Number devices	Numrera apparater
+Number of pieces (count)	Antal delar (count)
 Number prefix	Nummerprefix
 Number wires	Numrera ledningar
 Number within the section if the target is in the same section	Nummer inom avsnittet om målet ligger i samma avsnitt
@@ -1873,11 +2015,14 @@ On half of the working plane	På hälften av arbetsplanet
 On startup	Vid start
 On the centre line, straight from the luminaires that shine in emergency operation	På mittlinjen, direkt från de armaturer som lyser vid nöddrift
 On the roof, joined to the air-termination conductors; move it to its place	På taket, förbunden med uppfångningsledarna; flytta den till sin plats
+Once per number	En gång per antal
 One category a line, shown first in this order	En kategori per rad, visas först i denna ordning
 One format per line: objects equal in all of them share a row	Ett format per rad: objekt som är lika i alla delar en rad
 One leaf	Ett blad
 One level down	En nivå ned
 One level up	En nivå upp
+One more	Ytterligare en
+One piece	En del
 One row per label	En rad per etikett
 Only a join has separators	Bara en join har avgränsare
 Only a project folder (.oecproj) has a project ID	Bara en projektmapp (.oecproj) har ett projekt-ID
@@ -1890,6 +2035,8 @@ Only rows that pass all filters are shown	Endast rader som klarar alla filter vi
 Only the largest body	Endast den största kroppen
 Only when filled	Endast om ifylld
 Only while the messages are of an earlier state and the project as it is now is analysed	Endast medan meddelandena hör till ett tidigare tillstånd och projektet som det är nu är analyserat
+Only with this value	Endast med detta värde
+Only without this value	Endast utan detta värde
 Open a specific project	Öppna ett visst projekt
 Open and save shared projects, lock pages	Öppna och spara delade projekt, lås sidor
 Open archive…	Öppna arkiv…
@@ -1908,6 +2055,7 @@ Open project in new window…	Öppna projekt i nytt fönster…
 Open project server	Öppna projektservern
 Open projects and files from Autodesk Vault, put the project, exports and 3D models into the vault	Öppna projekt och filer från Autodesk Vault, lägg projektet, exporter och 3D-modeller i valvet
 Open the disk image	Öppna skivavbilden
+Open the group	Öppna gruppen
 Open the project	Öppna projektet
 Open the selection: its properties, in the floor plan its face	Öppna markeringen: dess egenskaper, i planritningen dess sida
 Open to {}: wires cross beside the mounting plates	Öppen mot {}: ledningar går över bredvid monteringsplåtarna
@@ -1972,6 +2120,7 @@ Origin z	Ursprung z
 Other service (OpenAI compatible)	Annan tjänst (OpenAI-kompatibel)
 Other values ({})	Övriga värden ({})
 Otherwise from the plant layout, or next to the other line-ups	Annars från anläggningslayouten, eller bredvid de andra skåpsraderna
+Out of the group	Ut ur gruppen
 Out since {} (pages locked)	Utlyft sedan {} (sidorna är låsta)
 Outer diameter (e.g. 8 mm) or DN	Ytterdiameter (t.ex. 8 mm) eller DN
 Outer walls	Ytterväggar
@@ -1988,9 +2137,12 @@ Outputs	Utgångar
 Outside the plot boundary: {}	Utanför tomtgränsen: {}
 Overall dimensions	Totalmått
 Overhang	Takutsprång
+Overview of the conditions	Översikt över villkoren
+Overview of the rules	Översikt över reglerna
 Overwrite	Skriv över
 Overwrite from the template: the panes of the built-in workspace at their default places	Skriv över från mallen: den inbyggda arbetsytans paneler på sina standardplatser
 Overwrite the workspace {} with the panes of the built-in workspace {}?	Skriva över arbetsytan {} med panelerna i den inbyggda arbetsytan {}?
+Own	Egen
 Own colour	Egen färg
 Own drawn form	Eget ritat formulär
 Own groups	Egna grupper
@@ -2081,12 +2233,16 @@ Pattern…	Mönster…
 Pause	Paus
 Peak power	Toppeffekt
 People cross the room without a marked route: its floor less a border of 500 mm has to keep 0.5 lx in emergency operation	Människor går över rummet utan markerad väg: dess golv minus en kant på 500 mm måste behålla 0.5 lx vid nöddrift
+Per number	Per antal
+Perspective	Perspektiv
 Pick a part in the list.	Välj en artikel i listan.
 Pick a room in the lighting view first	Välj först ett rum i belysningsvyn
 Pick a room or a luminaire in the lighting view	Välj ett rum eller en armatur i belysningsvyn
+Pick zero point	Välj nollpunkt
 Picks it in the lighting view	Väljer den i belysningsvyn
 Picture of	Bild av
 Pie of a circle: centre, start point and end point	Cirkelsektor: mittpunkt, startpunkt och slutpunkt
+Pieces side by side	Delar bredvid varandra
 Pin to the top of the list	Fäst högst upp i listan
 Pin-out	Stiftbeläggning
 Pipe run	Rörgata
@@ -2095,6 +2251,7 @@ Pipe run {} mm – double-click or Enter to finish	Rörgata {} mm – dubbelklic
 Piston speed: {} m/s	Kolvhastighet: {} m/s
 Pitch	Taklutning
 Pitch X / Y	Delning X / Y
+Place (mm)	Läge (mm)
 Place a comment on the page	Placera en kommentar på sidan
 Place again at all symbols using it	Placera igen på alla symboler som använder det
 Place all	Placera alla
@@ -2113,6 +2270,7 @@ Place the georeferenced point of the plant in the site plan; its coordinates go 
 Placed	Placerad
 Placed by hand	Placerad manuellt
 Placed by hand; choosing a side places them anew.	Placerade manuellt; att välja en sida placerar dem på nytt.
+Placed from	Placerad från
 Placed here: {}	Placerat här: {}
 Placed {}× in the project	Placerad {}× i projektet
 Placed, not in the schematic: no protective device chosen (select it and use Put into the schematic)	Placerad, inte i schemat: inget skyddsdon valt (markera den och använd Lägg i schemat)
@@ -2127,6 +2285,7 @@ Placement schemes	Placeringsscheman
 Places	Platser
 Placing symbols	Placera symboler
 Placing {}	Placerar {}
+Plan	Plan
 Plan devices in the single-line diagram, generate the schematic and keep both in sync	Planera apparater i enlinjeschemat, generera kretsschemat och håll båda synkroniserade
 Plant layout	Anläggningslayout
 Plant layout, route network, field cable planning, equipotential bonding and cable accessories	Anläggningslayout, kabelvägsnät, fältkabelplanering, potentialutjämning och kabeltillbehör
@@ -2177,6 +2336,8 @@ Power loss not covered by the parts (tech data Power loss: 7.5 W)	Effektförlust
 Power: {} W	Effekt: {} W
 Pre-planning (CSV, Excel)	Förplanering (CSV, Excel)
 Prefix	Prefix
+Preset	Förinställning
+Presets	Förinställningar
 Press a key…	Tryck på en tangent…
 Pressure: {} bar	Tryck: {} bar
 Preview	Förhandsgranskning
@@ -2193,8 +2354,11 @@ Printed	Utskriven
 Printing and export	Utskrift och export
 Printing failed: {}	Utskriften misslyckades: {}
 Priority	Prioritet
+Problems ({})	Problem ({})
+Product overview	Produktöversikt
 Production	Tillverkning
 Production wire list and bill of materials	Tillverkningsledningslista och stycklista
+Products	Produkter
 Profile name	Profilnamn
 Profiles	Profiler
 Project access	Projektåtkomst
@@ -2223,7 +2387,10 @@ Projects from a first circuit to a whole plant, each showing more of the feature
 Projects in the browser	Projekt i webbläsaren
 Projects on the project server {}	Projekt på projektservern {}
 Projects on the server	Projekt på servern
+Properties at this level	Egenskaper på denna nivå
+Properties of the body	Kroppens egenskaper
 Properties…	Egenskaper…
+Property block	Egenskapsblock
 Property database	Egenskapsdatabas
 Property definitions	Egenskapsdefinitioner
 Property definitions, function definitions, placement schemes and the values of all objects	Egenskapsdefinitioner, funktionsdefinitioner, placeringsscheman och värdena för alla objekt
@@ -2277,6 +2444,7 @@ Record	Spela in
 Record: do the gesture in the field that appears, holding a modifier if wanted (Esc cancels). Add keeps the gestures there are. Right click in the select tool opens the context menu.	Spela in: gör gesten i fältet som visas, med en modifieringstangent nedtryckt om du vill (Esc avbryter). Lägg till behåller befintliga gester. Högerklick i markeringsverktyget öppnar snabbmenyn.
 Recorded values (CSV)	Registrerade värden (CSV)
 Redline: to be changed · Greenline: changed as built	Redline: ska ändras · Greenline: ändrat enligt utförande
+Redo (Ctrl+Y)	Gör om (Ctrl+Y)
 Reference drawing {} placed: {} drawing elements	Referensritningen {} placerad: {} ritelement
 Reference drawing {} placed: {} drawing elements (not shown: {})	Referensritningen {} placerad: {} ritelement (visas inte: {})
 Reference drawing {} read again: {} drawing elements	Referensritningen {} inläst igen: {} ritelement
@@ -2305,7 +2473,9 @@ Releases all locks; the project stays open as a local copy	Släpper alla lås; p
 Releasing…	Låser upp…
 Reload from…	Läs in igen från…
 Reload reference drawings	Läs in referensritningar igen
+Remember the decision	Kom ihåg beslutet
 Remove all control points	Ta bort alla stödpunkter
+Remove brackets	Ta bort parenteser
 Remove control point	Ta bort stödpunkt
 Remove from cable	Ta bort från kabel
 Remove from harness	Ta bort från kabelstam
@@ -2320,11 +2490,17 @@ Remove profile	Ta bort profil
 Remove property	Ta bort egenskap
 Remove segment	Ta bort segment
 Remove station	Ta bort station
+Remove the change	Ta bort ändringen
+Remove the combination	Ta bort kombinationen
+Remove the connection	Ta bort anslutningen
+Remove the constant	Ta bort konstanten
 Remove the definition (pages and devices keep the identifier)	Ta bort definitionen (sidor och apparater behåller beteckningen)
 Remove the folder from the database	Ta bort mappen från databasen
 Remove the language (its translations stay in the dictionary)	Ta bort språket (dess översättningar finns kvar i ordlistan)
 Remove the macro box (its items stay)	Ta bort makrorutan (dess objekt behålls)
 Remove the mounting plane with everything mounted on it	Ta bort monteringsplanet med allt som är monterat på det
+Remove the preset	Ta bort förinställningen
+Remove the product series	Ta bort produktserien
 Remove the value	Ta bort värdet
 Remove the {} messages no longer reported	Ta bort de {} meddelanden som inte längre rapporteras
 Remove unused	Ta bort oanvända
@@ -2354,8 +2530,11 @@ Renumber pages	Numrera om sidor
 Renumber pages…	Numrera om sidor…
 Reopen last project	Öppna senaste projektet igen
 Repair {} findings	Reparera {} avvikelser
+Repeat for the group	Upprepa för gruppen
+Repeat per piece	Upprepa per del
 Replace	Ersätt
 Replace all	Ersätt alla
+Replace in the project	Ersätt i projektet
 Replace text	Ersätt text
 Replace with	Ersätt med
 Replaced by the version on the project server: {}. Your version is kept in the Project server pane.	Ersatt av versionen på projektservern: {}. Din version sparas i fönstret Projektserver.
@@ -2393,6 +2572,7 @@ Reset base point	Återställ baspunkt
 Reset pane layout	Återställ panellayout
 Reset the ribbon	Återställ menyfliksområdet
 Reset to automatic placement	Återställ automatisk placering
+Reset to built-in	Återställ till inbyggd
 Reset to level above	Återställ till nivån ovanför
 Reset to standard	Återställ till standard
 Restart and update	Starta om och uppdatera
@@ -2470,7 +2650,9 @@ Rule libraries	Regelbibliotek
 Rule set {}	Regelverk {}
 Rule sets and verification	Regelverk och verifiering
 Rules	Regler
+Rules (read only here)	Regler (här skrivskyddade)
 Rules insert page macros when their condition holds. Generating replaces the pages generated before; option values fill {OPTION} placeholders.	Regler infogar sidmakron när deras villkor är uppfyllt. Generering ersätter de tidigare genererade sidorna; alternativvärden fyller i {OPTION}-platshållare.
+Rules of the fields above:	Reglerna för fälten ovan:
 Run	Kör
 Run every change of the assistant without asking	Utför varje ändring från assistenten utan att fråga
 Run the simulation first	Starta simuleringen först
@@ -2489,6 +2671,7 @@ Save as 3D macro	Spara som 3D-makro
 Save as 3D macro…	Spara som 3D-makro…
 Save as local file	Spara som lokal fil
 Save as macro	Spara som makro
+Save as preset	Spara som förinställning
 Save as project template	Spara som projektmall
 Save as project template…	Spara som projektmall…
 Save as scheme	Spara som schema
@@ -2497,10 +2680,12 @@ Save as template	Spara som mall
 Save as template…	Spara som mall…
 Save asks for a file	Spara frågar efter en fil
 Save as…	Spara som…
+Save changed families	Spara ändrade familjer
 Save current page as template…	Spara aktuell sida som mall…
 Save current…	Spara aktuell…
 Save failed	Sparningen misslyckades
 Save file…	Spara fil…
+Save library	Spara bibliotek
 Save locally	Spara lokalt
 Save locally to {}	Spara lokalt i {}
 Save locally; {} on the project server stays unchanged	Spara lokalt; {} på projektservern förblir oförändrat
@@ -2533,6 +2718,7 @@ Saves the project without revisions, baselines, review and wiring marks as a tem
 Saves the project's own properties, function definitions and schemes for other projects	Sparar projektets egna egenskaper, funktionsdefinitioner och scheman för andra projekt
 Saves the workspace, the arrangement of the panels and the open windows	Sparar arbetsytan, panelernas placering och de öppna fönstren
 Saves your version of the whole project as a project file	Sparar din version av hela projektet som en projektfil
+Saving	Sparar
 Saving failed: {}	Det gick inte att spara: {}
 Saving the project access…	Sparar projektåtkomsten…
 Saving the properties of {}…	Sparar egenskaperna för {}…
@@ -2569,8 +2755,11 @@ Section properties…	Avsnittsegenskaper…
 Section {} is now section {}	Avsnitt {} är nu avsnitt {}
 Section, exploded view and dimensions below belong to view 1.	Snitt, sprängvy och måtten nedan hör till vy 1.
 Sector	Cirkelsektor
+See also:	Se även:
 See-through PV modules	Genomskinliga solcellsmoduler
 Seen on the mating faces; the colours are those of the wires and cable cores at the pins.	Sett mot anslutningssidorna; färgerna är ledarnas och kabelledarnas vid stiften.
+Seen when	Synlig när
+Seen when {}	Synlig när {}
 Segment table	Segmenttabell
 Segment {}	Segment {}
 Segment {} shares its id with another segment and cannot be changed here	Segmentet {} har samma id som ett annat segment och kan inte ändras här
@@ -2599,6 +2788,8 @@ Select objects on the page first	Markera först objekt på sidan
 Select on this page	Markera på den här sidan
 Select wire	Välj ledare
 Select wires on this page	Markera ledningar på den här sidan
+Selected element	Valt element
+Selection	Markering
 Selection ({})	Markering ({})
 Selective up to (kA)	Selektiv upp till (kA)
 Selectivity and back-up protection of device pairs as tested by the manufacturer, by part number. They replace the estimate from the time-current curves.	Selektivitet och back-up-skydd för apparatpar enligt tillverkarens provning, efter artikelnummer. De ersätter uppskattningen från tid-strömkurvorna.
@@ -2639,6 +2830,7 @@ Short circuit and selectivity	Kortslutning och selektivitet
 Short circuit, selectivity, loads, EMC, functional safety and verification against rule sets	Kortslutning, selektivitet, laster, EMC, funktionssäkerhet och kontroll mot regelverk
 Short-circuit currents	Kortslutningsströmmar
 Short-circuit power of the network	Nätets kortslutningseffekt
+Shortcuts	Kortkommandon
 Shortest profile	Kortaste profil
 Show	Visa
 Show a row of buttons for the view settings at the top of the 3D view	Visa en rad knappar för visningsinställningarna överst i 3D-vyn
@@ -2647,11 +2839,14 @@ Show as list	Visa som lista
 Show as tiles	Visa som rutor
 Show connection point designations	Visa anslutningspunktsbeteckningar
 Show connectors	Visa kontaktdon
+Show context	Visa sammanhang
 Show device tag and cross references	Visa apparatbeteckning och korsreferenser
+Show grid	Visa raster
 Show in panel layout ({})	Visa i skåplayouten ({})
 Show in parts management	Visa i artikelhanteringen
 Show in schematic	Visa i schemat
 Show in the schematic	Visa i schemat
+Show mounting	Visa montering
 Show on the page; the right mouse button puts a fault into the device	Visa på sidan; höger musknapp lägger ett fel i apparaten
 Show on the pages	Visa på sidorna
 Show only the first cross reference to each representation type	Visa bara den första korsreferensen per representationstyp
@@ -2669,7 +2864,9 @@ Show the pane below its tabs	Visa panelen under dess flikar
 Show the pane beside its tabs	Visa panelen bredvid dess flikar
 Show the pane in a window of its own, to move to another monitor and maximize	Visa panelen i ett eget fönster som kan flyttas till en annan skärm och maximeras
 Show the ribbon	Visa menyfliksområdet
+Show the unseen pale	Visa det osynliga blekt
 Show the welcome page	Visa startsidan
+Show them again	Visa dem igen
 Show this wire	Visa den här ledningen
 Show who may use the project	Visa vem som får använda projektet
 Shown	Visas
@@ -2677,7 +2874,11 @@ Shown as \"Name: value\"	Visas som \"Namn: värde\"
 Shown in title blocks with {prop:Name}	Visas i namnrutor med {prop:Name}
 Shown instead of the measured value	Visas i stället för det uppmätta värdet
 Shown now: {}	Visas nu: {}
+Shown number	Visat antal
+Shown number {}	Visat antal {}
 Shown on the cover page and by the image elements of title blocks that show the project logo	Visas på försättsbladet och av bildelementen i namnrutor som visar projektets logotyp
+Shown values	Visade värden
+Shown: {}	Visas: {}
 Shows	Visar
 Shows a second page of the project below the page, with its own zoom; the page clicked last is the one the ribbon works on	Visar en andra sida av projektet under sidan, med egen zoom; menyfliksområdet arbetar på sidan som klickades senast
 Shows a second page of the project in a window of its own, to move to another monitor	Visar en andra sida av projektet i ett eget fönster som kan flyttas till en annan skärm
@@ -2725,6 +2926,7 @@ Single step	Enkelsteg
 Single-line	Enlinje
 Single-line symbols for the power devices of the schematic that have none yet, on a new overview page	Enlinjesymboler för de kraftapparater i kretsschemat som ännu saknar sådana, på en ny översiktssida
 Site plan, building {}	Situationsplan, byggnad {}
+Size (factor)	Storlek (faktor)
 Size {} × {} mm	Storlek {} × {} mm
 Sizes at the scale of the page, {}	Storlekar i sidans skala, {}
 Skip	Hoppa över
@@ -2788,6 +2990,7 @@ Stations for CPUs and bus couplers, bus systems, slots, start addresses, point a
 Stations, modules, addresses, subnets and tag comments from a PLC tool	Stationer, moduler, adresser, subnät och variabelkommentarer från ett PLC-verktyg
 Stations, racks, modules, bus systems, AutomationML exchange with PLC tools	Stationer, rack, moduler, bussystem, AutomationML-utbyte med PLC-verktyg
 Step	Steg
+Steps	Steg
 Still reported	Rapporteras fortfarande
 Stock length	Lagerlängd
 Stop placing for this device	Sluta placera för den här apparaten
@@ -2837,6 +3040,10 @@ Swing the enclosure door open or shut (door devices and their wires move with it
 Swing the enclosure door open or shut (door devices and their wires move with it); the angle is in the menu of a right click	Sväng skåpsdörren öppen eller stängd (dörrapparater och deras ledare följer med); vinkeln finns i högerklicksmenyn
 Swing the swing frames out of the open cabinet or back in: what is mounted on a frame turns with it, its wires up to the hinge	Sväng ut svängramarna ur det öppna skåpet eller in igen: det som är monterat på en ram vrids med den, dess ledare fram till gångjärnet
 Switch off the check \"{}\"	Stäng av kontrollen \"{}\"
+Switch over	Växla
+Switch to Advanced	Växla till Avancerad
+Switch to Basic	Växla till Grundläggande
+Switch ⏷	Växla ⏷
 Switched off for this installation ({})	Avstängt för den här installationen ({})
 Switched off on this computer ({})	Avstängt på den här datorn ({})
 Switches	Strömbrytare
@@ -2861,20 +3068,28 @@ Table import failed: {}	Tabellimporten misslyckades: {}
 Tablet mode	Surfplatteläge
 Tag field	Beteckningsfält
 Tag placed by hand	Beteckning placerad manuellt
+Take from the project	Ta från projektet
 Take off all plastic covers	Ta av alla plastkåpor
 Take off the plastic covers of all panels of the field grids of every enclosure: the frames, the rails and the wiring behind them are seen; again to fit them all	Ta av plastkåporna på alla fält i fältrastren i varje kapsling: ramarna, skenorna och ledningsdragningen bakom dem syns; igen för att sätta på alla
 Take out a subproject	Lyft ut ett delprojekt
 Take out of the building	Ta ut ur byggnaden
 Take out {} pages…	Lyft ut {} sidor…
 Take over again	Ta över igen
+Take over built-in	Ta över inbyggd
 Take over cut lengths	Överför kaplängder
 Take over selected ({})	Överför markerade ({})
 Take over {} changes	Överför {} ändringar
 Take page out of its option	Ta ut sidan ur dess alternativ
 Take selection out of its option	Ta ut markeringen ur dess alternativ
 Take the acceptance back	Ta tillbaka godkännandet
+Take the condition away	Ta bort villkoret
+Take the group away	Ta bort gruppen
 Take the room out of the building; it stays where it stands	Ta ut rummet ur byggnaden; det står kvar där det står
 Taken into the drawing: drawn faded	Överförd till ritningen: ritas blekt
+Taken into the project	Tagen in i projektet
+Taken over	Övertaget
+Taken over from {}	Övertaget från {}
+Taken over: {}	Övertaget: {}
 Takes over the layers of a settings scheme, e.g. exported from another project	Tar över lagren från ett inställningsschema, t.ex. exporterat från ett annat projekt
 Takes the comments as function texts (matched by address)	Hämtar kommentarerna som funktionstexter (matchas via adress)
 Takes the connection point designations of all functions of this device from the function templates of its parts	Hämtar anslutningspunktsbeteckningarna för alla funktioner i den här apparaten från dess artiklars funktionsmallar
@@ -2900,6 +3115,9 @@ Terminals with the same jumper number are bridged (same potential). Spare termin
 Terms separated by ';': key=value (equal), key~text (contains) or text found anywhere	Termer åtskilda med ';': nyckel=värde (lika med), nyckel~text (innehåller) eller text var som helst
 Test connection	Testa anslutning
 Test joints	Provklämmor
+Text (2D, label)	Text (2D, etikett)
+Text at the symbol	Text vid symbolen
+Text at the symbol changed	Text vid symbolen ändrad
 Text contrast	Textkontrast
 Text offset	Textförskjutning
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal erbjuder endast sökning och läsning av artiklar: öppna dataportalfönstret för att lägga till dess artiklar.
@@ -3179,6 +3397,8 @@ Title blocks, plot frames and page templates	Namnrutor, ritningsramar och sidmal
 Title blocks, report schemes and plot frames shared by all projects on the parts server (Parts › Parts server)	Namnrutor, rapportscheman och ritningsramar som alla projekt delar på artikelservern (Artiklar › Artikelserver)
 Title or standard, e.g. VDE 0100-600	Titel eller standard, t.ex. VDE 0100-600
 To do	Att göra
+To the base form	Till grundformen
+To the rule	Till regeln
 Toggle corner direction while drawing wires	Växla hörnriktning när ledningar ritas
 Toggle routing around symbols (wire tool)	Växla dragning runt symboler (ledningsverktyg)
 Too bright	För ljust
@@ -3199,6 +3419,8 @@ Turn about the vertical, counter-clockwise seen from above (90 °: the fronts fa
 Turn along a vertical conductor	Vrid längs en lodrät ledare
 Turn on when the window has a black edge and clicks land beside the mouse pointer: some graphics drivers draw a window without the title bar of the system shifted	Slå på när fönstret har en svart kant och klick hamnar bredvid muspekaren: vissa grafikdrivrutiner ritar ett fönster utan systemets namnlist förskjutet
 Turn the 3D view to the point	Vänd 3D-vyn mot punkten
+Turn with the view	Vrid med vyn
+Turned by	Vriden med
 Turns forward	Roterar framåt
 Turns in reverse	Roterar bakåt
 Turns the connection of the selected wire round: its source becomes the target; the terminations stay at their connection points	Vänder förbindelsen för den valda ledaren: dess källa blir målet; avslutningarna stannar vid sina anslutningspunkter
@@ -3216,6 +3438,7 @@ UGR {}, at most {}	UGR {}, högst {}
 UI scale	Gränssnittets skala
 UTC {} h	UTC {} h
 Understood	Uppfattat
+Undo (Ctrl+Z)	Ångra (Ctrl+Z)
 Undo brings it back.	Ångra tar tillbaka det.
 Undo list	Ångralista
 Undo {} steps	Ångra {} steg
@@ -3227,6 +3450,7 @@ Unlock all	Lås upp alla
 Unpin from the top of the list	Lossa från toppen av listan
 Unplaced	Oplacerade
 Unplaced ({})	Oplacerade ({})
+Up: wins a tie	Upp: vinner vid lika
 Update all	Uppdatera alla
 Update part links from Vault items	Uppdatera artikellänkar från Vault-objekt
 Update report blocks	Uppdatera rapportblock
@@ -3248,10 +3472,12 @@ Upstream part	Överordnad artikel
 Use as my default	Använd som min standard
 Use as project default	Använd som projektstandard
 Use for all pages	Använd för alla sidor
+Use in the project	Använd i projektet
 Use key	Använd nyckel
 Use the title bar of the system	Använd systemets namnlist
 Used	Används
 Used by {} pages	Används av {} sidor
+Used in	Använd i
 Used on {} of {} pages	Används på {} av {} sidor
 User / group	Användare / grupp
 User defined property	Användardefinierad egenskap
@@ -3269,6 +3495,7 @@ Variable of the program	Variabel i programmet
 Variables	Variabler
 Variant {} of macro {} replaced	Variant {} av makro {} ersatt
 Variant {} of macro {} saved	Variant {} av makro {} sparad
+Variants	Varianter
 Vault	Vault
 Vault Professional 2025.2 or newer (Vault Data API)	Vault Professional 2025.2 eller senare (Vault Data API)
 Vault: the session names no vault	Vault: sessionen anger inget valv
@@ -3290,7 +3517,9 @@ View	Visa
 View back	Föregående vy
 View buttons	Visningsknappar
 View forward	Nästa vy
+View of the family	Familjens vy
 View {}	Vy {}
+Visible when	Synlig när
 Voltage (line to line)	Spänning (huvudspänning)
 Voltage at maximum power	Spänning vid maximal effekt
 Voltage drop: {} V ({} %)	Spänningsfall: {} V ({} %)
@@ -3378,11 +3607,14 @@ Wires without their own colour or cross-section take them from the potential of 
 Wires, open cable ducts, walls in front and the other settings of Layout space › Show at a click	Ledare, öppna kabelkanaler, väggar framför och de andra inställningarna i Monteringsutrymme › Visa med ett klick
 Wiring assistant: checklist of the wires with 3D view and progress (tablet: open the web app with #wiring)	Inkopplingsassistent: checklista över ledningarna med 3D-vy och förlopp (surfplatta: öppna webbappen med #wiring)
 Wiring space between devices and ducts	Kopplingsutrymme mellan apparater och kanaler
+With a condition	Med ett villkor
 With a user account of the server; replaces the access token	Med ett användarkonto på servern; ersätter åtkomsttoken
 With daylight	Med dagsljus
 With everything below it	Med allt under det
 With its middle where the roof was clicked in the 3D view	Med mitten där taket klickades i 3D-vyn
 With the current pages; the approvals so far become void	Med de aktuella sidorna; de hittillsvarande godkännandena blir ogiltiga
+With the value	Med värdet
+With values	Med värden
 With values only	Endast med värden
 Withdraw	Dra tillbaka
 Without a reference point the plant is measured from its origin, north towards the rear.	Utan referenspunkt mäts anläggningen från sitt origo, norr bakåt.
@@ -3412,6 +3644,9 @@ Y axis	Y-axel
 YYYY-MM-DD	ÅÅÅÅ-MM-DD
 Year	År
 Year of weather of {} read	Väderåret för {} läst
+Yes · No	Ja · Nej
+Yes/No	Ja/Nej
+Yes/No (visible)	Ja/Nej (synlig)
 You may only view this project.	Du får endast visa det här projektet.
 You may only view {}: nothing can be copied into it.	Du får endast visa {}: inget kan kopieras dit.
 You may review this project: comments, markup and approvals, no other changes.	Du får granska det här projektet: kommentarer, markeringar och godkännanden, inga andra ändringar.
@@ -3421,6 +3656,7 @@ Your version of {}	Din version från {}
 Your version taken over: {}. Save to store it on the project server.	Din version övertagen: {}. Spara för att lagra den på projektservern.
 Your versions of changes that were replaced by the version on the project server. They stay here until you discard them.	Dina versioner av ändringar som ersattes av versionen på projektservern. De finns kvar här tills du kasserar dem.
 Z axis	Z-axel
+Zero point of its own	Egen nollpunkt
 Zoom	Zooma
 Zoom in in the 3D view (held)	Zooma in i 3D-vyn (håll ned)
 Zoom out in the 3D view (held)	Zooma ut i 3D-vyn (håll ned)

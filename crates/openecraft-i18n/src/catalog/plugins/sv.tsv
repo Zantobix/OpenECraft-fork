@@ -589,6 +589,7 @@ Language of the project texts and reports (a project language, default the sourc
 Language the project texts are written in, e.g. en	Språk som projekttexterna är skrivna på, t.ex. en
 Larger round holes are milled, mm	Större runda hål fräses, mm
 Largest difference between hole and tool, mm	Största skillnad mellan hål och verktyg, mm
+Largest number of pieces	Största antal delar
 Latitude in degrees, north positive; give it with the longitude	Latitud i grader, norr positivt; ange den tillsammans med longituden
 Latitude of the year without a file in degrees, north positive; without: that of the plot (with the longitude)	Latitud för året utan fil i grader, norr positivt; utan: tomtens (med longituden)
 Layer name	Lagrets namn
@@ -818,6 +819,8 @@ New corners of the outline in mm	Konturens nya hörn i mm
 New device tag	Ny apparatbeteckning
 New identifier	Ny beteckning
 New name (the wires of the class keep it)	Nytt namn (klassens ledningar behåller den)
+New name of the group	Nytt namn på gruppen
+New name of the parameter	Nytt namn på parametern
 New name of the title block	Nytt namn på namnrutan
 New page name	Nytt sidnamn
 New pages for every value of the group column (default true)	Nya sidor för varje värde i grupperingskolumnen (standard true)
@@ -1320,6 +1323,7 @@ Smallest bend radius in mm	Minsta böjradie i mm
 Smallest distance in mm	Minsta avstånd i mm
 Smallest distance of holes from the sheet edge	Minsta avstånd från hål till plåtkanten
 Smallest inner radius as a multiple of the thickness	Minsta innerradie som en multipel av tjockleken
+Smallest number of pieces	Minsta antal delar
 Smallest room kept, m² (default 1; kept with the floor plan)	Minsta rum som behålls, m² (standard 1; sparas med planritningen)
 Smallest web at cutouts	Minsta material vid urtag
 Smallest web between holes	Minsta material mellan hål

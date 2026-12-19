@@ -3,6 +3,7 @@
 (missing main function)	(hovedfunktion mangler)
 // branch not to scale	// gren ikke i målestok
 1 · First circuit: push buttons and lamps	1 · Første kreds: trykknapper og lamper
+1-pole	1-polet
 10 · Pump room	10 · Pumperum
 12 · Connectors, pin-outs and ribbon cables	12 · Stik, benforbindelser og fladkabler
 13 · Transformer-rated metering with PV and grid protection	13 · Transformermåling med solceller og netbeskyttelse
@@ -13,9 +14,13 @@
 19 · Office lighting	19 · Kontorbelysning
 19-inch parts are mounted from the front or the rear of a rack, not on the {}	19-tommers dele monteres forfra eller bagfra i et rack, ikke på: {}
 2 · Relay with self-holding contact	2 · Relæ med selvhold
+2-pole	2-polet
 3 · Star-delta motor starter	3 · Stjerne-trekant-start
+3-pole	3-polet
 3/2 directional valve	3/2-retningsventil
+3D body	3D-legeme
 4 · Conveyor with PLC and control cabinet	4 · Transportbånd med PLC og tavle
+4-pole	4-polet
 4/2 directional valve	4/2-retningsventil
 5 · Electro-pneumatic press	5 · Elektropneumatisk presse
 5/2 directional valve	5/2-retningsventil
@@ -69,6 +74,7 @@ A value expected at the end of the program	Der forventes en værdi i slutningen 
 A value expected instead of {}	Der forventes en værdi i stedet for {}
 A variable needs a name	En variabel skal have et navn
 A view cannot list this kind of object yet	En visning kan endnu ikke vise denne slags objekter
+A whole number	Et heltal
 A whole number expected instead of {}	Der forventes et heltal i stedet for {}
 A wire, cable symbol, connection definition or cable definition shows a tag other than the name of its cable	En ledning, et kabelsymbol, en forbindelsesdefinition eller en kabeldefinition viser en anden betegnelse end navnet på sit kabel
 A0 landscape	A0 liggende
@@ -133,8 +139,11 @@ Approvals	Godkendelser
 Approved by	Godkendt af
 Areas filled with a colour of their own are filled in the colour of their line.	Flader udfyldt med deres egen farve udfyldes med farven på deres linje.
 Arms {} and {}	Arme {} og {}
+As in the project	Som i projektet
 Asset number	Aktivnummer
 Assumed	Antaget
+At the bottom	Nederst
+At the top	Øverst
 Author of the last revision	Forfatter til den seneste revision
 Autotransformer 1-phase	Autotransformer 1-faset
 Autotransformer 1-phase, adjustable	Autotransformer 1-faset, justerbar
@@ -291,6 +300,7 @@ Changeover switch, roller operated	Omskifter, rulleaktiveret
 Check valve	Kontraventil
 Checked	Kontrolleret
 Checked by	Kontrolleret af
+Child protection	Børnesikring
 Choose the objects to copy	Vælg de objekter, der skal kopieres
 Choose the pages of the subproject	Vælg delprojektets sider
 Choose the pages to copy	Vælg de sider, der skal kopieres
@@ -369,6 +379,7 @@ Connection {} is drawn: its planned definition point on page {} is not read	Forb
 Connections of the conductors	Ledernes forbindelser
 Connector pin-outs and flat cables	Stikforbindelsers benforbindelse og fladkabler
 Connector pin-outs: mating faces and pin tables (SVG)	Stikforbindelsers benforbindelse: stiksider og bentabeller (SVG)
+Contact	Kontakt
 Contact material	Kontaktmateriale
 Contactor (single-line)	Kontaktor (enstreget)
 Contactor at least (AC-3)	Kontaktor mindst (AC-3)
@@ -534,6 +545,7 @@ Different wire numbers in one connection: {}	Forskellige ledningsnumre i én for
 Digital input / output module	Digitalt ind-/udgangsmodul
 Digital input module	Digitalt indgangsmodul
 Digital output module	Digitalt udgangsmodul
+Dimmer	Dæmper
 Dimmer (installation)	Lysdæmper (installation)
 Diodes and LEDs	Dioder og LED'er
 Directional valve	Retningsventil
@@ -574,6 +586,7 @@ Door and walls	Dør og vægge
 Door handle and document holder	Dørgreb og tegningslomme
 Door leaf {}	Dørfløj {}
 Door leaf {} (front view)	Dørfløj {} (frontvisning)
+Double	Dobbelt
 Double socket outlet with PE	Dobbelt stikkontakt med jord
 Downstream	Efterfølgende
 Drag chain	Slæbekæde
@@ -602,7 +615,9 @@ ERP item master and bill of materials (CSV)	ERP-varestamdata og stykliste (CSV)
 ERP number	ERP-nummer
 ETIM class	ETIM-klasse
 Earth electrode	Jordelektrode
+Earth pin	Jordstift
 Earth rod	Jordspyd
+Earthing clip	Jordklemme
 East-west on a flat roof	Øst-vest på fladt tag
 Edit pages	Redigér sider
 Edit project data	Redigér projektdata
@@ -748,6 +763,8 @@ Fluid power (ISO 1219)	Fluidteknik (ISO 1219)
 Fluid power and electrics in one project: pneumatic circuit with service unit, valve terminal, 5/2 valves, flow control valves and cylinders; solenoid coils and position switches are linked to the valves and cylinders.	Fluidteknik og el i ét projekt: pneumatikdiagram med luftbehandlingsenhed, ventilø, 5/2-ventiler, drøvlekontraventiler og cylindre; magnetspoler og positionsafbrydere er knyttet til ventilerne og cylindrene.
 Fluid power and process	Fluidteknik og procesteknik
 Fluid power settings	Indstillinger for fluidteknik
+Flush box	Indstøbningsdåse
+Flush-mounted	Indbygget
 Flush-mounted in the floor	Indstøbt i gulvet
 Flush-mounted in the wall	Indmuret i væggen
 Foot switch NC	Fodafbryder, bryde
@@ -767,6 +784,7 @@ Freestanding on posts	Jordmonteret på stolper
 Frequency meter	Frekvensmåler
 From end	Fra slut
 From start	Fra start
+From the zero point	Fra nulpunktet
 Frozen route of {} is no longer possible and was routed again	Den fastlåste føring af {} er ikke længere mulig og er blevet ført igen
 Full page name (=A1+CAB1&EFS/3)	Fuldt sidenavn (=A1+CAB1&EFS/3)
 Fullest stretch (mm)	Fyldeste strækning (mm)
@@ -831,6 +849,7 @@ Generic digital module 8 inputs / 8 outputs	Generisk digitalt modul 8 indgange /
 Generic digital output module 16 channels	Generisk digitalt udgangsmodul 16 kanaler
 Generic digital output module 8 channels	Generisk digitalt udgangsmodul 8 kanaler
 Generic function	Generisk funktion
+Generic range	Generel linje
 Geometry	Geometri
 Glare is not rated: a luminaire has a luminous area above 1.5 m², larger than the rating is made for	Blænding vurderes ikke: en armatur har en lysende flade over 1.5 m², større end vurderingen er lavet til
 Glare is not rated: a luminaire has a luminous area below 0.005 m², smaller than the rating is made for	Blænding vurderes ikke: en armatur har en lysende flade under 0.005 m², mindre end vurderingen er lavet til
@@ -844,6 +863,7 @@ Graphics A4 portrait	Grafik A4 stående
 Greenline	Greenline
 Grid and system protection relay (voltage and frequency)	Net- og anlægsbeskyttelsesrelæ (spænding og frekvens)
 Ground floor	Stueetage
+Ground outdoors	Jord udendørs
 Grounded conductors must be white or grey (NFPA 79, 13.2.3)	Jordede ledere skal være hvide eller grå (NFPA 79, 13.2.3)
 HMI	HMI
 HTML document for printing	HTML-dokument til udskrivning
@@ -875,6 +895,7 @@ Higher-level product of the page	Sidens overordnede produkt
 Highest (°C)	Højst (°C)
 Hinged left, opens inwards	Hængsler til venstre, åbner indad
 Hinged left, opens outwards	Hængsler til venstre, åbner udad
+Hinged lid	Låg med hængsel
 Hinged right, opens inwards	Hængsler til højre, åbner indad
 Hinged right, opens outwards	Hængsler til højre, åbner udad
 Hip roof	Valmtag
@@ -906,6 +927,7 @@ Hour	Time
 Hour meter	Timetæller
 House connection box	Stikledningsskab
 Housing colour	Kapslingsfarve
+Housing front	Husets forside
 Housing material	Kapslingsmateriale
 Hydraulic motor	Hydraulikmotor
 Hydraulic oil	Hydraulikolie
@@ -934,6 +956,7 @@ In engineering	Under projektering
 In production	I produktion
 In the ceiling, along the walls	I loftet, langs væggene
 In the floor, along the walls	I gulvet, langs væggene
+In the middle	I midten
 Incoming supply	Indgående forsyning
 Indicator lamp	Signallampe
 Indicator lamp HL (GB)	Signallampe HL (GB)
@@ -974,6 +997,7 @@ Instrument {}: label '{}' has no function letters and loop number (e.g. TIC 101)
 Insulation class	Isolationsklasse
 Integer	Heltal
 Integrated EMC filter	Integreret EMC-filter
+Intermediate	Krydsskifte
 Intermediate relay coil KA (GB)	Hjælperelæspole KA (GB)
 Intermediate switch, manually operated	Krydsomskifter, manuelt aktiveret
 Internal	Intern
@@ -1066,6 +1090,7 @@ Lighting report: a sheet per room with the map of its illuminance (SVG)	Belysnin
 Limit switch NC (NFPA)	Endestopkontakt brydekontakt (NFPA)
 Limit switch NO (NFPA)	Endestopkontakt sluttekontakt (NFPA)
 Line reactor	Netdrossel
+Line stub	Ledningsstart
 Linear motor 3-phase	Lineærmotor 3-faset
 Lines of the type {} are drawn dashed.	Linjer af typen {} tegnes stiplede.
 List of values	Liste med værdier
@@ -1231,9 +1256,11 @@ Mounting layout	Monteringslayout
 Mounting layout pages	Sider med monteringslayout
 Mounting marks	Monteringsmarkeringer
 Mounting plane	Monteringsplan
+Mounting plate (enclosure)	Monteringsplade (tavle)
 Mounting position	Monteringsposition
 Mounting rails go on the walls and the ceiling	Monteringsskinner sidder på væggene og loftet
 Mounting site	Monteringssted
+Mounting style	Monteringsmåde
 Mounting type	Fastgørelsesmetode
 Multi-line text	Flerlinjet tekst
 N terminal	N-klemme
@@ -1350,6 +1377,7 @@ Not reached	Ikke nået
 Not redone: {} changed {} since the undo	Ikke gentaget: {} har ændret {} siden fortrydelsen
 Not undone: {} changed {} since this step	Ikke fortrudt: {} har ændret {} siden dette trin
 Nothing required	Intet krævet
+Nothing written	Intet skrevet
 Number of NC contacts	Antal brydekontakter
 Number of NO contacts	Antal sluttekontakter
 Number of auxiliary functions	Antal hjælpefunktioner
@@ -1359,6 +1387,7 @@ Number of cores	Antal ledere
 Number of devices	Antal enheder
 Number of functions	Antal funktioner
 Number of motor poles	Motorens poltal
+Number of outlets	Antal stikkontakter
 Number of pages	Antal sider
 Number of parts	Antal artikler
 Number of phases	Antal faser
@@ -1376,8 +1405,10 @@ Office	Kontor
 Ohm	Ohm
 Ohmmeter	Ohmmeter
 Oil resistant	Oliebestandig
+On / off	Til / fra
 One number per connection (shared by its wires)	Ét nummer pr. forbindelse (fælles for dens ledninger)
 One number per wire (between two connection points)	Ét nummer pr. ledning (mellem to tilslutningspunkter)
+One of the values offered	En af de tilbudte værdier
 One schematic page with +24V / 0V potentials, push buttons, a selector switch, lamps and a fuse; parts and the bill of materials.	Én diagramside med potentialerne +24V / 0V, trykknapper, en vælger, lamper og en sikring; artikler og styklisten.
 One schematic page, the potentials of IEC 60204-1	Én diagramside, potentialerne i IEC 60204-1
 One-way flow control valve	Envejs-strømningsventil
@@ -1407,6 +1438,7 @@ Other bus device	Anden busenhed
 Other module	Andet modul
 Other properties	Andre egenskaber
 Outdoor area	Udendørsområde
+Outdoors	Udendørs
 Outgoing circuits	Udgående kredse
 Output current	Udgangsstrøm
 Output frequency range	Udgangsfrekvensområde
@@ -1719,6 +1751,7 @@ Pushbutton NO	Trykknap sluttekontakt
 Pyramid roof	Pyramidetag
 QR code	QR-kode
 Qty	Antal
+Quadruple	Firedobbelt
 RCD {} mA	RCD {} mA
 Radian	Radian
 Radiation	Stråling
@@ -1979,6 +2012,7 @@ Simulation {}, step {}: {} is {}, expected less than {}	Simulering {}, trin {}: 
 Simulation {}, step {}: {} is {}, expected more than {}	Simulering {}, trin {}: {} er {}, forventet mere end {}
 Simulation {}, step {}: {} is {}, expected {}	Simulering {}, trin {}: {} er {}, forventet {}
 Simulation {}, step {}: {} works, expected not to work	Simulering {}, trin {}: {} er i drift, forventet ikke i drift
+Single	Enkelt
 Single, free-standing	Enkelt, fritstående
 Single, wall mounted	Enkelt, vægmonteret
 Single-line / overview	Enstreget / oversigt
@@ -2384,6 +2418,7 @@ Translation dictionary (CSV)	Oversættelsesordbog (CSV)
 Translucent roller blind	Lysgennemtrængeligt rullegardin
 Triac	Triac
 Trip class	Udløseklasse
+Triple	Tredobbelt
 Tripping characteristic	Udløsekarakteristik
 Trunking	Kabelkanal
 Tube	Rør (slange)
@@ -2392,6 +2427,7 @@ Tubing	Rør
 Tubing / piping list	Rør- / slangeliste
 Tubing {}	Rør {}
 Turned once (quarter landing)	Drejet én gang (kvartreposen)
+Turned round its position	Drejet omkring sin position
 Turned twice (two quarter landings)	Drejet to gange (to kvartreposer)
 Twin ferrule	Dobbelt terminalrør
 Twin ferrule at {} is not shared with a second wire	Dobbelt terminalrør ved {} deles ikke med en anden leder
@@ -2405,6 +2441,7 @@ Two connection points are named {}.	To tilslutningspunkter hedder {}.
 Two connection symbols on page {} lie on the same point	To forbindelsessymboler på side {} ligger i samme punkt
 Two pages would get the same name	To sider ville få samme navn
 Two points of an escape route lie on each other	To punkter på en flugtvej ligger oven på hinanden
+Two-way	Vekselkontakt
 Two-way switch (installation)	Korrespondanceafbryder (installation)
 Type designation (%)	Typebetegnelse (%)
 Type numbers	Typenumre
@@ -2414,6 +2451,8 @@ U mean (V)	U middel (V)
 U min (V)	U min. (V)
 UGR {} at assumed seats	UGR {} på antagne siddepladser
 UL listed	UL-listet
+USB charger	USB-oplader
+USB port	USB-port
 UV resistant	UV-bestandig
 Unbalance {} %	Ubalance {} %
 Undervoltage relay	Underspændingsrelæ
@@ -2457,6 +2496,7 @@ Varmeter	Varmeter
 Vector group	Koblingsgruppe
 Venetian blind, 25 mm slats	Persienne, 25 mm lameller
 Ventilation clearance	Ventilationsafstand
+Vertical alignment	Lodret justering
 Vertical, beside the corners	Lodret, ved hjørnerne
 Vertical, beside the doors	Lodret, ved dørene
 Vertical, beside the windows	Lodret, ved vinduerne

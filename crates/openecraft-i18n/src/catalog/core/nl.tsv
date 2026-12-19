@@ -3,6 +3,7 @@
 (missing main function)	(hoofdfunctie ontbreekt)
 // branch not to scale	// aftakking niet op schaal
 1 · First circuit: push buttons and lamps	1 · Eerste stroomkring: drukknoppen en signaallampen
+1-pole	1-polig
 10 · Pump room	10 · Pompruimte
 12 · Connectors, pin-outs and ribbon cables	12 · Connectoren, pinbezettingen en lintkabels
 13 · Transformer-rated metering with PV and grid protection	13 · Transformatormeting met PV en netbeveiliging
@@ -13,9 +14,13 @@
 19 · Office lighting	19 · Kantoorverlichting
 19-inch parts are mounted from the front or the rear of a rack, not on the {}	19-inch-onderdelen worden van voren of van achteren in een rack gemonteerd, niet op: {}
 2 · Relay with self-holding contact	2 · Relais met zelfhouding
+2-pole	2-polig
 3 · Star-delta motor starter	3 · Ster-driehoekstarter
+3-pole	3-polig
 3/2 directional valve	3/2-wegventiel
+3D body	3D-lichaam
 4 · Conveyor with PLC and control cabinet	4 · Transportband met PLC en schakelkast
+4-pole	4-polig
 4/2 directional valve	4/2-ventiel
 5 · Electro-pneumatic press	5 · Elektropneumatische pers
 5/2 directional valve	5/2-ventiel
@@ -25,12 +30,14 @@
 9 · Electrical room	9 · Elektrische ruimte
 < 10	< 10
 A blind is lowered by 0 to 1 of its window	Een zonwering wordt 0 tot 1 van zijn raam neergelaten
+A bracket is not closed	Een haakje is niet gesloten
 A column of a view has only a header, a format and a width	Een kolom van een weergave heeft alleen een kop, een formaat en een breedte
 A corner of the region is no finite number	Een hoek van het gebied is geen eindig getal
 A corner of the region lies more than {} mm from the origin	Een hoek van het gebied ligt meer dan {} mm van de oorsprong
 A daylight factor lies between 0 and 100 %; 0 takes that of the use	Een daglichtfactor ligt tussen 0 en 100 %; 0 neemt die van het gebruik
 A device tag must not be empty	Een apparaatcode mag niet leeg zijn
 A fabric lets 0 to 1 of the light through, and its openings are at most that	Een doek laat 0 tot 1 van het licht door, en zijn openingen zijn hoogstens zo groot
+A group of the family	Een groep van de familie
 A harness or a cable accessory shows a tag other than the name of its device	Een kabelboom of kabeltoebehoren toont een andere aanduiding dan de naam van zijn apparaat
 A let line is a variable, not an element	Een let-regel is een variabele, geen element
 A letter code has the letters A to Z only: {}	Een lettercode bevat alleen de letters A tot en met Z: {}
@@ -69,6 +76,7 @@ A value expected at the end of the program	Aan het einde van het programma wordt
 A value expected instead of {}	In plaats van {} wordt een waarde verwacht
 A variable needs a name	Een variabele heeft een naam nodig
 A view cannot list this kind of object yet	Een weergave kan dit soort objecten nog niet tonen
+A whole number	Een geheel getal
 A whole number expected instead of {}	In plaats van {} wordt een geheel getal verwacht
 A wire, cable symbol, connection definition or cable definition shows a tag other than the name of its cable	Een draad, kabelsymbool, verbindingsdefinitie of kabeldefinitie toont een andere aanduiding dan de naam van zijn kabel
 A0 landscape	A0 liggend
@@ -133,8 +141,11 @@ Approvals	Keuringen
 Approved by	Goedgekeurd door
 Areas filled with a colour of their own are filled in the colour of their line.	Vlakken met een eigen vulkleur worden gevuld in de kleur van hun lijn.
 Arms {} and {}	Armen {} en {}
+As in the project	Zoals in het project
 Asset number	Assetnummer
 Assumed	Aangenomen
+At the bottom	Onderaan
+At the top	Bovenaan
 Author of the last revision	Auteur van de laatste revisie
 Autotransformer 1-phase	Spaartransformator 1-fasig
 Autotransformer 1-phase, adjustable	Spaartransformator 1-fasig, instelbaar
@@ -179,6 +190,7 @@ Black box 4 + 4 connections	Black box 4 + 4 aansluitingen
 Black boxes	Black boxes
 Black boxes / PLC boxes	Black boxes / PLC-boxen
 Blackout blind	Verduisterende zonwering
+Blind	Blind
 Blinds are lowered at {} of the {} windows to the sky	Zonwering wordt neergelaten bij {} van de {} ramen naar de hemel
 Bodies kept of imported 3D models with several	Behouden lichamen van geïmporteerde 3D-modellen met meerdere
 Bonding conductor {} refers to the unknown bonding point {}	Vereffeningsleider {} verwijst naar het onbekende aansluitpunt {}
@@ -223,6 +235,7 @@ By cross-section (thickest first)	Per doorsnede (dikste eerst)
 By device	Per apparaat
 By position (top left first)	Per positie (linksboven eerst)
 By wire number	Per draadnummer
+CEE housing	CEE-behuizing
 CH (Switzerland)	CH (Zwitserland)
 CPU	CPU
 Cable bridge	Kabelbrug
@@ -291,6 +304,7 @@ Changeover switch, roller operated	Omschakelaar, rolbediend
 Check valve	Terugslagklep
 Checked	Gecontroleerd
 Checked by	Gecontroleerd door
+Child protection	Kinderbeveiliging
 Choose the objects to copy	Kies de objecten om te kopiëren
 Choose the pages of the subproject	Kies de pagina's van het deelproject
 Choose the pages to copy	Kies de pagina's om te kopiëren
@@ -369,6 +383,7 @@ Connection {} is drawn: its planned definition point on page {} is not read	Verb
 Connections of the conductors	Verbindingen van de geleiders
 Connector pin-outs and flat cables	Pinbezettingen van connectoren en platte kabels
 Connector pin-outs: mating faces and pin tables (SVG)	Pinbezettingen: steekzijden en pintabellen (SVG)
+Contact	Contact
 Contact material	Contactmateriaal
 Contactor (single-line)	Magneetschakelaar (eenlijnig)
 Contactor at least (AC-3)	Magneetschakelaar minimaal (AC-3)
@@ -534,6 +549,7 @@ Different wire numbers in one connection: {}	Verschillende draadnummers in één
 Digital input / output module	Digitale in-/uitgangsmodule
 Digital input module	Digitale ingangsmodule
 Digital output module	Digitale uitgangsmodule
+Dimmer	Dimmer
 Dimmer (installation)	Dimmer (installatie)
 Diodes and LEDs	Diodes en leds
 Directional valve	Stuurventiel
@@ -574,6 +590,7 @@ Door and walls	Deur en wanden
 Door handle and document holder	Deurgreep en schemahouder
 Door leaf {}	Deurvleugel {}
 Door leaf {} (front view)	Deurvleugel {} (vooraanzicht)
+Double	Dubbel
 Double socket outlet with PE	Dubbele wandcontactdoos met randaarde
 Downstream	Nageschakeld
 Drag chain	Sleepketting
@@ -602,7 +619,9 @@ ERP item master and bill of materials (CSV)	ERP-artikelstamgegevens en stuklijst
 ERP number	ERP-nummer
 ETIM class	ETIM-klasse
 Earth electrode	Aardelektrode
+Earth pin	Aardpen
 Earth rod	Aardpen
+Earthing clip	Aardklem
 East-west on a flat roof	Oost-west op een plat dak
 Edit pages	Pagina's bewerken
 Edit project data	Projectgegevens bewerken
@@ -676,6 +695,7 @@ Escape route {}: {} m of it lie outside the rooms of its level or in furniture a
 Estimated	Geschat
 Every page and all data of the project	Alle pagina's en alle gegevens van het project
 Every page but the report pages; the report blocks stay to generate them again	Alle pagina's behalve de rapportpagina's; de rapportblokken blijven om ze opnieuw te genereren
+Every variant needs a part	Elke variant heeft een artikel nodig
 Excel workbook	Excel-werkmap
 Exhaust {} open to the atmosphere (no silencer)	Ontluchting {} open naar de atmosfeer (geen geluiddemper)
 Explosion protection marking	Ex-markering
@@ -690,6 +710,7 @@ Exports the project and page metadata with the revisions; imports document numbe
 Exports the wires with cut length, stripping and ferrules for wire processing machines; imports the processing feedback as wiring marks	Exporteert de draden met snijlengte, strippen en adereindhulzen voor draadbewerkingsmachines; importeert de terugmelding van de bewerking als bedradingsmarkeringen
 External	Extern
 External target	Extern doel
+Extractor hood	Afzuigkap
 Fabric	Doek
 Fail-safe	Fail-safe
 Fan 1-phase	Ventilator 1-fasig
@@ -748,6 +769,8 @@ Fluid power (ISO 1219)	Vloeistoftechniek (ISO 1219)
 Fluid power and electrics in one project: pneumatic circuit with service unit, valve terminal, 5/2 valves, flow control valves and cylinders; solenoid coils and position switches are linked to the valves and cylinders.	Fluïdtechniek en elektrotechniek in één project: pneumatisch schema met verzorgingseenheid, ventieleiland, 5/2-ventielen, smoorterugslagventielen en cilinders; magneetspoelen en eindschakelaars zijn gekoppeld aan de ventielen en cilinders.
 Fluid power and process	Fluïdtechniek en procestechniek
 Fluid power settings	Instellingen vloeistoftechniek
+Flush box	Inbouwdoos
+Flush-mounted	Inbouw
 Flush-mounted in the floor	Inbouw in de vloer
 Flush-mounted in the wall	Inbouw in de wand
 Foot switch NC	Voetschakelaar verbreekcontact
@@ -759,14 +782,18 @@ Form {}	Vorm {}
 Format (placeholders)	Indeling (tijdelijke aanduidingen)
 Foundation earth electrode	Funderingsaarde
 Frame size	Bouwgrootte
+Frame top	Bovenkant van het frame
 Free	Vrij
 Free air (mm)	Vrij in de lucht (mm)
 Free run	Vrije installatie
 FreeCAD panel layout (macro, .FCStd)	FreeCAD-kastlay-out (macro, .FCStd)
 Freestanding on posts	Vrijstaand op palen
+Freezer	Vriezer
 Frequency meter	Frequentiemeter
+Fridge	Koelkast
 From end	Vanaf einde
 From start	Vanaf begin
+From the zero point	Vanaf het nulpunt
 Frozen route of {} is no longer possible and was routed again	Bevroren route van {} is niet meer mogelijk en is opnieuw gerouteerd
 Full page name (=A1+CAB1&EFS/3)	Volledige paginanaam (=A1+CAB1&EFS/3)
 Fullest stretch (mm)	Volste gedeelte (mm)
@@ -831,6 +858,7 @@ Generic digital module 8 inputs / 8 outputs	Generieke digitale module 8 ingangen
 Generic digital output module 16 channels	Generieke digitale uitgangsmodule 16 kanalen
 Generic digital output module 8 channels	Generieke digitale uitgangsmodule 8 kanalen
 Generic function	Generieke functie
+Generic range	Algemene lijn
 Geometry	Geometrie
 Glare is not rated: a luminaire has a luminous area above 1.5 m², larger than the rating is made for	Verblinding wordt niet beoordeeld: een armatuur heeft een lichtgevend oppervlak boven 1,5 m², groter dan waarvoor de beoordeling is gemaakt
 Glare is not rated: a luminaire has a luminous area below 0.005 m², smaller than the rating is made for	Verblinding wordt niet beoordeeld: een armatuur heeft een lichtgevend oppervlak onder 0,005 m², kleiner dan waarvoor de beoordeling is gemaakt
@@ -844,6 +872,7 @@ Graphics A4 portrait	Grafiek A4 staand
 Greenline	Greenline
 Grid and system protection relay (voltage and frequency)	Net- en installatiebeveiligingsrelais (spanning en frequentie)
 Ground floor	Begane grond
+Ground outdoors	Grond buiten
 Grounded conductors must be white or grey (NFPA 79, 13.2.3)	Geaarde geleiders moeten wit of grijs zijn (NFPA 79, 13.2.3)
 HMI	HMI
 HTML document for printing	HTML-document om af te drukken
@@ -875,9 +904,11 @@ Higher-level product of the page	Bovenliggend product van de pagina
 Highest (°C)	Maximaal (°C)
 Hinged left, opens inwards	Scharnieren links, draait naar binnen
 Hinged left, opens outwards	Scharnieren links, draait naar buiten
+Hinged lid	Klapdeksel
 Hinged right, opens inwards	Scharnieren rechts, draait naar binnen
 Hinged right, opens outwards	Scharnieren rechts, draait naar buiten
 Hip roof	Schilddak
+Hob	Kookplaat
 Hold-up time	Overbruggingstijd bij netuitval
 Holding power	Houdvermogen
 Holds both sides of a merge conflict of git	Bevat beide kanten van een mergeconflict van git
@@ -906,6 +937,7 @@ Hour	Uur
 Hour meter	Bedrijfsurenteller
 House connection box	Huisaansluitkast
 Housing colour	Kleur behuizing
+Housing front	Voorkant van de behuizing
 Housing material	Materiaal behuizing
 Hydraulic motor	Hydromotor
 Hydraulic oil	Hydraulische olie
@@ -920,6 +952,8 @@ IEC 61131-3 (%IX0.0 / %QX0.0)	IEC 61131-3 (%IX0.0 / %QX0.0)
 IEC 81346-2:2009, one letter	IEC 81346-2:2009, één letter
 IEC 81346-2:2009, two letters	IEC 81346-2:2009, twee letters
 IP address	IP-adres
+IP44 with hinged lid	IP44 met klapdeksel
+IP55 with hinged lid	IP55 met klapdeksel
 Id {} is used more than once	ID {} wordt meer dan eens gebruikt
 Ik max (A)	Ik max (A)
 Ik max (kA)	Ik max (kA)
@@ -934,12 +968,14 @@ In engineering	In engineering
 In production	In productie
 In the ceiling, along the walls	In het plafond, langs de wanden
 In the floor, along the walls	In de vloer, langs de wanden
+In the middle	In het midden
 Incoming supply	Voeding
 Indicator lamp	Signaallamp
 Indicator lamp HL (GB)	Signaallamp HL (GB)
 Indicator lamp HL (GOST)	Signaallamp HL (GOST)
 Indicator lamp with transformer	Signaallamp met transformator
 Indicator lamp, flashing	Signaallamp, knipperend
+Indicator window	Indicatievenster
 Inductive sensor, 2-wire	Inductieve sensor, 2-draads
 Inductive sensor, 3-wire	Inductieve sensor, 3-draads
 Inductor	Spoel (inductor)
@@ -974,6 +1010,7 @@ Instrument {}: label '{}' has no function letters and loop number (e.g. TIC 101)
 Insulation class	Isolatieklasse
 Integer	Geheel getal
 Integrated EMC filter	Geïntegreerd EMC-filter
+Intermediate	Kruisschakelaar
 Intermediate relay coil KA (GB)	Spoel hulprelais KA (GB)
 Intermediate switch, manually operated	Kruisschakelaar, handbediend
 Internal	Intern
@@ -1056,6 +1093,8 @@ Letters (A, B, C)	Letters (A, B, C)
 Letters before IEC 81346: -K1 relay and contactor, -H1 signal lamp, -V1 diode, -Y1 solenoid valve	Letters van vóór IEC 81346: -K1 relais en magneetschakelaar, -H1 signaallamp, -V1 diode, -Y1 magneetventiel
 Level sensor	Niveausensor
 Level switch	Niveauschakelaar
+Lid grip	Handgreep van het deksel
+Lid hinge	Scharnier van het deksel
 Lifecycle state	Levenscyclusstatus
 Light source	Lichtbron
 Lighting of the rooms (illuminance)	Verlichting van de ruimtes (verlichtingssterkte)
@@ -1066,6 +1105,7 @@ Lighting report: a sheet per room with the map of its illuminance (SVG)	Verlicht
 Limit switch NC (NFPA)	Eindschakelaar verbreekcontact (NFPA)
 Limit switch NO (NFPA)	Eindschakelaar maakcontact (NFPA)
 Line reactor	Netsmoorspoel
+Line stub	Lijnaanzet
 Linear motor 3-phase	Lineaire motor 3-fasig
 Lines of the type {} are drawn dashed.	Lijnen van het type {} worden gestreept getekend.
 List of values	Lijst met waarden
@@ -1171,6 +1211,7 @@ Message levels	Meldingsniveaus
 Metal cable carrier	Metalen kabeldrager
 Meters, current transformers and drives in the main circuit	Meetinstrumenten, stroomtransformatoren en aandrijvingen in de hoofdstroomkring
 Metric horsepower	Paardenkracht (metrisch)
+Microwave oven	Magnetron
 Milliampere	Milliampère
 Millibar	Millibar
 Millisecond	Milliseconde
@@ -1230,9 +1271,11 @@ Mounting layout	Montageplan
 Mounting layout pages	Pagina's van de montagelay-out
 Mounting marks	Montagemarkeringen
 Mounting plane	Montagevlak
+Mounting plate (enclosure)	Montageplaat (kast)
 Mounting position	Inbouwpositie
 Mounting rails go on the walls and the ceiling	Montagerails horen op de wanden en het plafond
 Mounting site	Montageplaats
+Mounting style	Montagewijze
 Mounting type	Bevestigingswijze
 Multi-line text	Tekst met meerdere regels
 N terminal	N-klem
@@ -1306,6 +1349,7 @@ No report block at or below {}	Geen rapportblok op of onder {}
 No revision style with the ID {}	Geen revisiestijl met ID {}
 No room has luminaires or asks for light	Geen enkele ruimte heeft armaturen of vraagt licht
 No routed wire, cable or tube {}	Geen gelegde draad, kabel of buis {}
+No rule can be put on {}	Op {} kan geen regel staan
 No segment template named {}	Geen segmentsjabloon met de naam {}
 No subproject {}	Geen deelproject {}
 No such page or level	Geen zodanige pagina of dergelijk niveau
@@ -1351,6 +1395,7 @@ Not reached	Niet gehaald
 Not redone: {} changed {} since the undo	Niet opnieuw uitgevoerd: {} heeft {} sinds het ongedaan maken gewijzigd
 Not undone: {} changed {} since this step	Niet ongedaan gemaakt: {} heeft {} sinds deze stap gewijzigd
 Nothing required	Niets vereist
+Nothing written	Niets geschreven
 Number of NC contacts	Aantal verbreekcontacten
 Number of NO contacts	Aantal maakcontacten
 Number of auxiliary functions	Aantal hulpfuncties
@@ -1360,6 +1405,7 @@ Number of cores	Aantal aders
 Number of devices	Aantal apparaten
 Number of functions	Aantal functies
 Number of motor poles	Poolaantal van de motor
+Number of outlets	Aantal contactdozen
 Number of pages	Aantal pagina's
 Number of parts	Aantal artikelen
 Number of phases	Aantal fasen
@@ -1377,8 +1423,10 @@ Office	Kantoor
 Ohm	Ohm
 Ohmmeter	Ohmmeter
 Oil resistant	Oliebestendig
+On / off	Aan / uit
 One number per connection (shared by its wires)	Eén nummer per verbinding (gedeeld door haar draden)
 One number per wire (between two connection points)	Eén nummer per draad (tussen twee aansluitpunten)
+One of the values offered	Een van de aangeboden waarden
 One schematic page with +24V / 0V potentials, push buttons, a selector switch, lamps and a fuse; parts and the bill of materials.	Eén schemapagina met de potentialen +24V / 0V, drukknoppen, een keuzeschakelaar, signaallampen en een zekering; artikelen en stuklijst.
 One schematic page, the potentials of IEC 60204-1	Eén schemapagina, de potentialen van IEC 60204-1
 One-way flow control valve	Smoorterugslagventiel
@@ -1408,6 +1456,8 @@ Other bus device	Overig busapparaat
 Other module	Overige module
 Other properties	Overige eigenschappen
 Outdoor area	Buitenterrein
+Outdoor socket outlet	Buitencontactdoos
+Outdoors	Buiten
 Outgoing circuits	Uitgaande groepen
 Output current	Uitgangsstroom
 Output frequency range	Uitgangsfrequentiebereik
@@ -1420,6 +1470,7 @@ Outputs to	Uitgangen naar
 Outside	Buiten
 Outside of wall {}	Buitenzijde van muur {}
 Outside wall	Buitenmuur
+Oven	Oven
 Over the project	Over het project
 Over the structure: {}	Over de structuur: {}
 Overcast sky	Bewolkte hemel
@@ -1720,6 +1771,7 @@ Pushbutton NO	Drukknop maakcontact
 Pyramid roof	Tentdak
 QR code	QR-code
 Qty	Aantal
+Quadruple	Viervoudig
 RCD {} mA	RCD {} mA
 Radian	Radiaal
 Radiation	Straling
@@ -1744,6 +1796,7 @@ Rated speed	Nominaal toerental
 Rated torque	Nominaal koppel
 Reached	Gehaald
 Reception	Receptie
+Recessed	Verzonken
 Rectangular punch	Rechthoekige stempel
 Rectifier	Gelijkrichter
 Rectifier / inverter AC/DC, bidirectional	Gelijkrichter / omvormer AC/DC, bidirectioneel
@@ -1980,6 +2033,7 @@ Simulation {}, step {}: {} is {}, expected less than {}	Simulatie {}, stap {}: {
 Simulation {}, step {}: {} is {}, expected more than {}	Simulatie {}, stap {}: {} is {}, verwacht was meer dan {}
 Simulation {}, step {}: {} is {}, expected {}	Simulatie {}, stap {}: {} is {}, verwacht was {}
 Simulation {}, step {}: {} works, expected not to work	Simulatie {}, stap {}: {} werkt, maar zou niet moeten werken
+Single	Enkelvoudig
 Single, free-standing	Enkel, vrijstaand
 Single, wall mounted	Enkel, wandmontage
 Single-line / overview	Eenlijnig / overzicht
@@ -1997,7 +2051,11 @@ Sliding to the right	Schuivend naar rechts
 Smallest (lx)	Kleinste (lx)
 Smoke alarm	Rookmelder
 Smoke detector	Rookmelder
+Socket collar	Contactdoosrand
+Socket insert	Contactdoosinzet
+Socket opening	Contactdoosopening
 Socket outlet three-phase	Wandcontactdoos driefasig
+Socket outlet type F	Contactdoos type F
 Socket outlets and power	Wandcontactdozen en krachtstroom
 Socket side (female)	Buszijde (vrouwelijk)
 Soft starter	Softstarter
@@ -2091,6 +2149,7 @@ Supply voltage	Voedingsspanning
 Supply {} V / 50 Hz, TN-S	Voeding {} V / 50 Hz, TN-S
 Surface (m²)	Oppervlak (m²)
 Surface area	Oppervlakte
+Surface housing	Opbouwbehuizing
 Surface-mounted	Opbouw
 Surge protection type	Type overspanningsbeveiliging
 Surge protection where required	Overspanningsbeveiliging waar vereist
@@ -2131,6 +2190,7 @@ Task area {}	Taakgebied {}
 Task areas	Taakgebieden
 Task areas that do not reach their values: {}	Taakgebieden die hun waarden niet halen: {}
 Technical characteristics	Technische kenmerken
+Television	Televisie
 Temperature	Temperatuur
 Temperature controller	Temperatuurregelaar
 Temperature range	Temperatuurbereik
@@ -2386,6 +2446,7 @@ Translation dictionary (CSV)	Vertaalwoordenboek (CSV)
 Translucent roller blind	Doorschijnend rolgordijn
 Triac	Triac
 Trip class	Uitschakelklasse
+Triple	Drievoudig
 Tripping characteristic	Uitschakelkarakteristiek
 Trunking	Kabelgoot
 Tube	Buis (flexibel)
@@ -2393,7 +2454,9 @@ Tubes	Slangen
 Tubing	Buizen
 Tubing / piping list	Buis- / leidinglijst
 Tubing {}	Buis {}
+Tumble dryer	Wasdroger
 Turned once (quarter landing)	Eenmaal gedraaid (kwartbordes)
+Turned round its position	Rond zijn positie gedraaid
 Turned twice (two quarter landings)	Tweemaal gedraaid (twee kwartbordessen)
 Twin ferrule	Dubbele adereindhuls
 Twin ferrule at {} is not shared with a second wire	Dubbele adereindhuls op {} wordt niet gedeeld met een tweede draad
@@ -2407,6 +2470,7 @@ Two connection points are named {}.	Twee aansluitpunten heten {}.
 Two connection symbols on page {} lie on the same point	Twee verbindingssymbolen op pagina {} liggen op hetzelfde punt
 Two pages would get the same name	Twee pagina's zouden dezelfde naam krijgen
 Two points of an escape route lie on each other	Twee punten van een vluchtroute liggen op elkaar
+Two-way	Wissel
 Two-way switch (installation)	Wisselschakelaar (installatie)
 Type designation (%)	Typeaanduiding (%)
 Type numbers	Typenummers
@@ -2416,6 +2480,8 @@ U mean (V)	U gem. (V)
 U min (V)	U min (V)
 UGR {} at assumed seats	UGR {} op aangenomen zitplaatsen
 UL listed	UL-gecertificeerd
+USB charger	USB-lader
+USB port	USB-poort
 UV resistant	UV-bestendig
 Unbalance {} %	Onbalans {} %
 Undervoltage relay	Onderspanningsrelais
@@ -2459,6 +2525,7 @@ Varmeter	Blindvermogensmeter
 Vector group	Schakelgroep
 Venetian blind, 25 mm slats	Lamellenjaloezie, lamellen van 25 mm
 Ventilation clearance	Ventilatieafstand
+Vertical alignment	Verticale uitlijning
 Vertical, beside the corners	Verticaal, naast de hoeken
 Vertical, beside the doors	Verticaal, naast de deuren
 Vertical, beside the windows	Verticaal, naast de ramen
@@ -2483,6 +2550,7 @@ Warn about lines left by a move	Waarschuwen voor lijnen die een verplaatsing ach
 Warranty until	Garantie tot
 Washroom, toilet	Washok, toilet
 Water	Water
+Water heater	Boiler
 Watt	Watt
 Watt-hour	Wattuur
 Watt-hour meter	kWh-meter
@@ -2503,6 +2571,8 @@ Wattmeter, recording	Wattmeter, registrerend
 Wavemeter	Golflengtemeter
 Wearing part	Slijtagedeel
 Weld stud	Lasbout
+Well	Put
+Well floor	Putbodem
 Wetted material	Materiaal in contact met medium
 What dirt leaves of the daylight on the glass is above 0 and at most 1	Wat vuil van het daglicht op het glas overlaat is boven 0 en hoogstens 1
 What the floor plan sheets draw beside their rooms, such as legends and notes	Wat de plattegrondbladen naast hun ruimtes tekenen, zoals legenda's en opmerkingen

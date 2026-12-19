@@ -3,6 +3,7 @@
 (missing main function)	(huvudfunktion saknas)
 // branch not to scale	// gren inte i skala
 1 · First circuit: push buttons and lamps	1 · Första kretsen: tryckknappar och lampor
+1-pole	1-polig
 10 · Pump room	10 · Pumprum
 12 · Connectors, pin-outs and ribbon cables	12 · Kontaktdon, stiftbeläggning och flatkablar
 13 · Transformer-rated metering with PV and grid protection	13 · Transformatormätning med solceller och nätskydd
@@ -13,9 +14,13 @@
 19 · Office lighting	19 · Kontorsbelysning
 19-inch parts are mounted from the front or the rear of a rack, not on the {}	19-tumsdelar monteras framifrån eller bakifrån i ett rack, inte på: {}
 2 · Relay with self-holding contact	2 · Relä med självhållning
+2-pole	2-polig
 3 · Star-delta motor starter	3 · Y/D-start
+3-pole	3-polig
 3/2 directional valve	3/2-riktningsventil
+3D body	3D-kropp
 4 · Conveyor with PLC and control cabinet	4 · Transportör med PLC och apparatskåp
+4-pole	4-polig
 4/2 directional valve	4/2-riktningsventil
 5 · Electro-pneumatic press	5 · Elektropneumatisk press
 5/2 directional valve	5/2-riktningsventil
@@ -69,6 +74,7 @@ A value expected at the end of the program	Ett värde förväntas i slutet av pr
 A value expected instead of {}	Ett värde förväntas i stället för {}
 A variable needs a name	En variabel behöver ett namn
 A view cannot list this kind of object yet	En vy kan inte lista den här sortens objekt ännu
+A whole number	Ett heltal
 A whole number expected instead of {}	Ett heltal förväntas i stället för {}
 A wire, cable symbol, connection definition or cable definition shows a tag other than the name of its cable	En ledning, en kabelsymbol, en förbindelsedefinition eller en kabeldefinition visar en annan beteckning än namnet på sin kabel
 A0 landscape	A0 liggande
@@ -133,8 +139,11 @@ Approvals	Godkännanden
 Approved by	Godkänd av
 Areas filled with a colour of their own are filled in the colour of their line.	Ytor fyllda med en egen färg fylls med färgen på sin linje.
 Arms {} and {}	Armar {} och {}
+As in the project	Som i projektet
 Asset number	Inventarienummer
 Assumed	Antaget
+At the bottom	Längst ned
+At the top	Längst upp
 Author of the last revision	Författare till den senaste revisionen
 Autotransformer 1-phase	Autotransformator 1-fas
 Autotransformer 1-phase, adjustable	Autotransformator 1-fas, inställbar
@@ -291,6 +300,7 @@ Changeover switch, roller operated	Omkopplare, rullmanövrerad
 Check valve	Backventil
 Checked	Kontrollerad
 Checked by	Kontrollerad av
+Child protection	Barnskydd
 Choose the objects to copy	Välj objekten som ska kopieras
 Choose the pages of the subproject	Välj sidorna för delprojektet
 Choose the pages to copy	Välj sidorna som ska kopieras
@@ -369,6 +379,7 @@ Connection {} is drawn: its planned definition point on page {} is not read	För
 Connections of the conductors	Ledarnas anslutningar
 Connector pin-outs and flat cables	Kontakters stiftbeläggning och flatkablar
 Connector pin-outs: mating faces and pin tables (SVG)	Kontakters stiftbeläggning: anslutningssidor och stifttabeller (SVG)
+Contact	Kontakt
 Contact material	Kontaktmaterial
 Contactor (single-line)	Kontaktor (enlinje)
 Contactor at least (AC-3)	Kontaktor minst (AC-3)
@@ -534,6 +545,7 @@ Different wire numbers in one connection: {}	Olika ledningsnummer i en förbinde
 Digital input / output module	Digital in-/utgångsmodul
 Digital input module	Digital ingångsmodul
 Digital output module	Digital utgångsmodul
+Dimmer	Dimmer
 Dimmer (installation)	Dimmer (installation)
 Diodes and LEDs	Dioder och lysdioder
 Directional valve	Riktningsventil
@@ -574,6 +586,7 @@ Door and walls	Dörr och väggar
 Door handle and document holder	Dörrhandtag och ritningsficka
 Door leaf {}	Dörrblad {}
 Door leaf {} (front view)	Dörrblad {} (frontvy)
+Double	Dubbel
 Double socket outlet with PE	Dubbelt vägguttag med skyddsjord
 Downstream	Efter
 Drag chain	Släpkedja
@@ -602,7 +615,9 @@ ERP item master and bill of materials (CSV)	ERP-artikelregister och stycklista (
 ERP number	ERP-nummer
 ETIM class	ETIM-klass
 Earth electrode	Jordelektrod
+Earth pin	Jordstift
 Earth rod	Jordspett
+Earthing clip	Jordklämma
 East-west on a flat roof	Öst-väst på platt tak
 Edit pages	Redigera sidor
 Edit project data	Redigera projektdata
@@ -748,6 +763,8 @@ Fluid power (ISO 1219)	Fluidteknik (ISO 1219)
 Fluid power and electrics in one project: pneumatic circuit with service unit, valve terminal, 5/2 valves, flow control valves and cylinders; solenoid coils and position switches are linked to the valves and cylinders.	Fluidteknik och elteknik i ett projekt: pneumatikschema med luftberedningsenhet, ventilterminal, 5/2-ventiler, strypbackventiler och cylindrar; magnetspolar och lägesbrytare är kopplade till ventilerna och cylindrarna.
 Fluid power and process	Fluidteknik och process
 Fluid power settings	Inställningar för fluidteknik
+Flush box	Underputsdosa
+Flush-mounted	Infälld
 Flush-mounted in the floor	Infälld i golvet
 Flush-mounted in the wall	Infälld i väggen
 Foot switch NC	Fotbrytare, brytande
@@ -767,6 +784,7 @@ Freestanding on posts	Markmonterat på stolpar
 Frequency meter	Frekvensmätare
 From end	Från slutet
 From start	Från början
+From the zero point	Från nollpunkten
 Frozen route of {} is no longer possible and was routed again	Den frysta dragningen av {} är inte längre möjlig och har dragits om
 Full page name (=A1+CAB1&EFS/3)	Fullständigt sidnamn (=A1+CAB1&EFS/3)
 Fullest stretch (mm)	Fullaste sträcka (mm)
@@ -831,6 +849,7 @@ Generic digital module 8 inputs / 8 outputs	Generisk digital modul 8 ingångar /
 Generic digital output module 16 channels	Generisk digital utgångsmodul 16 kanaler
 Generic digital output module 8 channels	Generisk digital utgångsmodul 8 kanaler
 Generic function	Allmän funktion
+Generic range	Allmän linje
 Geometry	Geometri
 Glare is not rated: a luminaire has a luminous area above 1.5 m², larger than the rating is made for	Bländning värderas inte: en armatur har en ljusyta över 1,5 m², större än värderingen är avsedd för
 Glare is not rated: a luminaire has a luminous area below 0.005 m², smaller than the rating is made for	Bländning värderas inte: en armatur har en ljusyta under 0,005 m², mindre än värderingen är avsedd för
@@ -844,6 +863,7 @@ Graphics A4 portrait	Grafik A4 stående
 Greenline	Greenline
 Grid and system protection relay (voltage and frequency)	Nät- och anläggningsskyddsrelä (spänning och frekvens)
 Ground floor	Bottenvåning
+Ground outdoors	Mark utomhus
 Grounded conductors must be white or grey (NFPA 79, 13.2.3)	Jordade ledare måste vara vita eller grå (NFPA 79, 13.2.3)
 HMI	HMI
 HTML document for printing	HTML-dokument för utskrift
@@ -875,6 +895,7 @@ Higher-level product of the page	Sidans överordnade produkt
 Highest (°C)	Högst (°C)
 Hinged left, opens inwards	Gångjärn till vänster, öppnas inåt
 Hinged left, opens outwards	Gångjärn till vänster, öppnas utåt
+Hinged lid	Lock med gångjärn
 Hinged right, opens inwards	Gångjärn till höger, öppnas inåt
 Hinged right, opens outwards	Gångjärn till höger, öppnas utåt
 Hip roof	Valmat tak
@@ -906,6 +927,7 @@ Hour	Timme
 Hour meter	Drifttidsmätare
 House connection box	Anslutningsskåp
 Housing colour	Kapslingens färg
+Housing front	Husets framsida
 Housing material	Kapslingens material
 Hydraulic motor	Hydraulmotor
 Hydraulic oil	Hydraulolja
@@ -934,6 +956,7 @@ In engineering	Under projektering
 In production	I produktion
 In the ceiling, along the walls	I taket, längs väggarna
 In the floor, along the walls	I golvet, längs väggarna
+In the middle	I mitten
 Incoming supply	Inkommande matning
 Indicator lamp	Signallampa
 Indicator lamp HL (GB)	Signallampa HL (GB)
@@ -974,6 +997,7 @@ Instrument {}: label '{}' has no function letters and loop number (e.g. TIC 101)
 Insulation class	Isolationsklass
 Integer	Heltal
 Integrated EMC filter	Integrerat EMC-filter
+Intermediate	Korsbrytare
 Intermediate relay coil KA (GB)	Hjälpreläspole KA (GB)
 Intermediate switch, manually operated	Korskopplare, handmanövrerad
 Internal	Intern
@@ -1066,6 +1090,7 @@ Lighting report: a sheet per room with the map of its illuminance (SVG)	Belysnin
 Limit switch NC (NFPA)	Gränslägesbrytare brytande (NFPA)
 Limit switch NO (NFPA)	Gränslägesbrytare slutande (NFPA)
 Line reactor	Nätreaktor
+Line stub	Ledningsansats
 Linear motor 3-phase	Linjärmotor 3-fas
 Lines of the type {} are drawn dashed.	Linjer av typen {} ritas streckade.
 List of values	Lista med värden
@@ -1231,9 +1256,11 @@ Mounting layout	Monteringslayout
 Mounting layout pages	Monteringslayoutsidor
 Mounting marks	Monteringsmarkeringar
 Mounting plane	Monteringsplan
+Mounting plate (enclosure)	Monteringsplatta (kapsling)
 Mounting position	Monteringsläge
 Mounting rails go on the walls and the ceiling	Monteringsskenor sitter på väggarna och i taket
 Mounting site	Monteringsplats
+Mounting style	Monteringssätt
 Mounting type	Fästsätt
 Multi-line text	Flerradig text
 N terminal	N-plint
@@ -1350,6 +1377,7 @@ Not reached	Ej uppnådd
 Not redone: {} changed {} since the undo	Inte gjort om: {} har ändrat {} sedan ångringen
 Not undone: {} changed {} since this step	Inte ångrat: {} har ändrat {} sedan detta steg
 Nothing required	Inget krävs
+Nothing written	Inget skrivet
 Number of NC contacts	Antal brytande kontakter
 Number of NO contacts	Antal slutande kontakter
 Number of auxiliary functions	Antal hjälpfunktioner
@@ -1359,6 +1387,7 @@ Number of cores	Antal ledare
 Number of devices	Antal apparater
 Number of functions	Antal funktioner
 Number of motor poles	Motorns poltal
+Number of outlets	Antal uttag
 Number of pages	Antal sidor
 Number of parts	Antal artiklar
 Number of phases	Antal faser
@@ -1376,8 +1405,10 @@ Office	Kontor
 Ohm	Ohm
 Ohmmeter	Ohmmeter
 Oil resistant	Oljebeständig
+On / off	På / av
 One number per connection (shared by its wires)	Ett nummer per förbindelse (gemensamt för dess ledningar)
 One number per wire (between two connection points)	Ett nummer per ledning (mellan två anslutningspunkter)
+One of the values offered	Ett av de erbjudna värdena
 One schematic page with +24V / 0V potentials, push buttons, a selector switch, lamps and a fuse; parts and the bill of materials.	En schemasida med potentialerna +24V / 0V, tryckknappar, en väljare, lampor och en säkring; artiklar och stycklista.
 One schematic page, the potentials of IEC 60204-1	En schemasida, potentialerna enligt IEC 60204-1
 One-way flow control valve	Strypbackventil
@@ -1407,6 +1438,7 @@ Other bus device	Annan bussenhet
 Other module	Annan modul
 Other properties	Övriga egenskaper
 Outdoor area	Utomhusområde
+Outdoors	Utomhus
 Outgoing circuits	Utgående grupper
 Output current	Utgångsström
 Output frequency range	Utgångsfrekvensområde
@@ -1719,6 +1751,7 @@ Pushbutton NO	Tryckknapp slutande
 Pyramid roof	Tälttak
 QR code	QR-kod
 Qty	Antal
+Quadruple	Fyrdubbel
 RCD {} mA	RCD {} mA
 Radian	Radian
 Radiation	Strålning
@@ -1979,6 +2012,7 @@ Simulation {}, step {}: {} is {}, expected less than {}	Simulering {}, steg {}: 
 Simulation {}, step {}: {} is {}, expected more than {}	Simulering {}, steg {}: {} är {}, förväntades vara mer än {}
 Simulation {}, step {}: {} is {}, expected {}	Simulering {}, steg {}: {} är {}, förväntades vara {}
 Simulation {}, step {}: {} works, expected not to work	Simulering {}, steg {}: {} är i drift men förväntades inte vara det
+Single	Enkel
 Single, free-standing	Enskild, fristående
 Single, wall mounted	Enskild, väggmonterad
 Single-line / overview	Enlinje / översikt
@@ -2385,6 +2419,7 @@ Translation dictionary (CSV)	Översättningsordlista (CSV)
 Translucent roller blind	Genomskinlig rullgardin
 Triac	Triac
 Trip class	Utlösningsklass
+Triple	Trippel
 Tripping characteristic	Utlösningskarakteristik
 Trunking	Kabelkanal
 Tube	Rör
@@ -2393,6 +2428,7 @@ Tubing	Rör
 Tubing / piping list	Rör- / slanglista
 Tubing {}	Rör {}
 Turned once (quarter landing)	Svängd en gång (kvartsvilplan)
+Turned round its position	Vriden runt sitt läge
 Turned twice (two quarter landings)	Svängd två gånger (två kvartsvilplan)
 Twin ferrule	Dubbel ändhylsa
 Twin ferrule at {} is not shared with a second wire	Dubbel ändhylsa vid {} delas inte med en andra ledare
@@ -2406,6 +2442,7 @@ Two connection points are named {}.	Två anslutningspunkter heter {}.
 Two connection symbols on page {} lie on the same point	Två förbindelsesymboler på sida {} ligger i samma punkt
 Two pages would get the same name	Två sidor skulle få samma namn
 Two points of an escape route lie on each other	Två punkter på en utrymningsväg ligger på varandra
+Two-way	Växelbrytare
 Two-way switch (installation)	Trappströmställare (installation)
 Type designation (%)	Typbeteckning (%)
 Type numbers	Typnummer
@@ -2415,6 +2452,8 @@ U mean (V)	U medel (V)
 U min (V)	U min (V)
 UGR {} at assumed seats	UGR {} vid antagna sittplatser
 UL listed	UL-listad
+USB charger	USB-laddare
+USB port	USB-port
 UV resistant	UV-beständig
 Unbalance {} %	Obalans {} %
 Undervoltage relay	Underspänningsrelä
@@ -2458,6 +2497,7 @@ Varmeter	Varmeter
 Vector group	Kopplingsgrupp
 Venetian blind, 25 mm slats	Persienn, 25 mm lameller
 Ventilation clearance	Ventilationsavstånd
+Vertical alignment	Vertikal justering
 Vertical, beside the corners	Vertikal, intill hörnen
 Vertical, beside the doors	Vertikal, intill dörrarna
 Vertical, beside the windows	Vertikal, intill fönstren

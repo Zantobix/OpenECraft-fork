@@ -30,6 +30,8 @@ Add link	Tilføj link
 Add to favorites	Føj til favoritter
 Address	Adresse
 Administrator	Administrator
+Advanced	Avanceret
+After the pieces	Efter delene
 Alignment	Justering
 Aluminium	Aluminium
 Ambient temperature	Omgivelsestemperatur
@@ -48,13 +50,16 @@ Automation	Automatisering
 Aux	Hjælpe
 Average	Middel
 Average illuminance	Middelbelysningsstyrke
+Axis	Akse
 Barrier	Afskærmning
+Basic	Grundlæggende
 Belongs to	Hører til
 Below	Under
 Bill of materials	Stykliste
 Bold	Fed
 Bottom	Bund
 Bottom with removable gland plate	Bund med aftagelig flangeplade
+Box	Kasse
 Brake	Bremse
 Breaking capacity	Brydeevne
 Breaking capacity of {} below the fault current at the origin	Brydeevne for {} under fejlstrømmen ved forsyningspunktet
@@ -158,7 +163,9 @@ Crossing	Krydsning
 Currency	Valuta
 Current	Strøm
 Current (A)	Strøm (A)
+Curve	Kurve
 Custom	Brugerdefineret
+Cut away	Skær væk
 Cutout	Udskæring
 Cutouts	Udskæringer
 Cylinder	Cylinder
@@ -168,6 +175,7 @@ DXF drawing	DXF-tegning
 Dark	Mørk
 Dash-dot	Streg-punkt
 Dashed	Stiplet
+Data	Data
 Data portal	Dataportal
 Data type	Datatype
 Datasheet	Datablad
@@ -188,6 +196,7 @@ Device (PV generator) the modules belong to; its parts then count them in the bi
 Device connection box three-phase	Apparattilslutningsdåse trefaset
 Device connection point	Enhedstilslutningspunkt
 Device description	Enhedsbeskrivelse
+Device families	Enhedsfamilier
 Device tag	Enhedsmærkning
 Device tag of the board (default: the next free one)	Printkortets enhedsmærkning (standard: den næste ledige)
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	Apparat, som stativets jordleder går til (jord- eller potentialudligningsskinne); tom: ingen
@@ -208,6 +217,7 @@ Documents	Dokumenter
 Done	Udført
 Door	Dør
 Door cutout	Dørudskæring
+Dotted	Prikket
 Download	Download
 Download the report as an Excel workbook	Download rapporten som Excel-projektmappe
 Downloading {}…	Downloader {}…
@@ -219,6 +229,7 @@ EPLAN, TIA Portal and other names are trademarks of their owners. OpenECraft is 
 Earth electrode resistance RA (Ω)	Jordelektrodemodstand RA (Ω)
 Edit	Rediger
 Editor	Redaktør
+Electrical	Elektrisk
 Electrical engineering	Elektroteknik
 Electrical separation	Elektrisk adskillelse
 Electro-fluid cross reference	Elektro-fluid-krydsreference
@@ -235,6 +246,7 @@ Equipotential bonding	Potentialudligning
 Error	Fejl
 Errors	Fejl
 Escape route	Flugtvej
+Expert	Ekspert
 Export as CSV…	Eksportér som CSV…
 Export as JSON…	Eksportér som JSON…
 Export failed: {}	Eksporten mislykkedes: {}
@@ -287,6 +299,7 @@ Graphics	Grafik
 Group	Gruppe
 Group the pages by structure	Gruppér siderne efter struktur
 Groups	Grupper
+Grows with	Vokser med
 Harness	Ledningsnet
 Harness data	Ledningsnetdata
 Harness tag, e.g. -WH1	Ledningsnettets betegnelse, f.eks. -WH1
@@ -299,6 +312,7 @@ Highest short-circuit current	Højeste kortslutningsstrøm
 History	Historik
 Hose no.	Slangenr.
 How faint it is drawn, per cent towards the paper (0: in its own colours)	Hvor svagt den tegnes, procent mod papiret (0: i sine egne farver)
+How many times	Hvor mange gange
 IT system	IT-system
 Identifier	Id
 Identifying letter	Kendebogstav
@@ -314,6 +328,7 @@ Insert after this page (default: at the end)	Indsæt efter denne side (standard:
 Inspection and test report	Eftersyns- og afprøvningsrapport
 Inspector	Kontrollant
 Installation	Opstilling
+Installation plan symbol	Installationsplanens symbol
 Installation site	Opstillingssted
 Installer	Installatør
 Insulating floors and walls (kΩ)	Isolerende gulve og vægge (kΩ)
@@ -333,10 +348,12 @@ Italic	Kursiv
 Item ids (default: the whole page as a page macro)	Element-id'er (standard: hele siden som sidemakro)
 Its MPP tracker (input), from 1	Dens MPP-tracker (indgang), fra 1
 Job	Ordre
+Join	Sammenføj
 Join the Discord server	Bliv medlem af Discord-serveren
 Jumper	Bro
 Junction box with terminals	Samledåse med klemmer
 Junction box with terminals three-phase	Samledåse med klemmer trefaset
+Keep the common part	Behold den fælles del
 Key	Nøgle
 Key of the setting, e.g. project.warn_moved or warn_moved	Indstillingens nøgle, f.eks. project.warn_moved eller warn_moved
 Kind	Type
@@ -369,6 +386,7 @@ Limit (%)	Grænse (%)
 Limit of the glare rating	Grænse for blændingsvurderingen
 Limits	Grænser
 Line	Linje
+Line type	Linjetype
 Line width	Linjebredde
 Linear motor	Lineærmotor
 Lines	Linjer
@@ -427,6 +445,7 @@ Mounting holes	Monteringshuller
 Mounting layout {}	Monteringslayout {}
 Mounting plate	Monteringsplade
 Mounting rail	Monteringsskinne
+Moved out by	Forskudt udad med
 NC contact	Brydekontakt
 NO contact	Sluttekontakt
 Name	Navn
@@ -519,11 +538,13 @@ Notes	Noter
 Number	Nummer
 Number of cables	Antal kabler
 Number of down conductors (0: as many as the class needs for the walls)	Antal nedledere (0: så mange som klassen kræver for væggene)
+Number of pieces	Antal dele
 Number the sections 1, 2, 3 … on every level first	Nummerér først afsnittene 1, 2, 3 … på hvert niveau
 Numbers the device tags per structure and identifying letter in schematic order (page, column, top to bottom)	Nummererer enhedsmærkningerne pr. struktur og kendebogstav i diagramrækkefølge (side, kolonne, oppefra og ned)
 OK	OK
 Off	Fra
 On	Til
+Once	Én gang
 Only rows containing this text	Kun rækker, der indeholder denne tekst
 Only web and e-mail addresses (http, https, mailto) are links	Kun web- og e-mailadresser (http, https, mailto) er links
 Open the dialogs again that were open at exit in the reopened project	Åbn de dialogbokse, der var åbne ved afslutning, igen i det genåbnede projekt
@@ -585,6 +606,7 @@ Parts	Artikler
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Artikler (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
 Passed	Godkendt
 Password	Adgangskode
+Per piece	Pr. del
 Phase sequence	Faserækkefølge
 Phases	Faser
 Phone	Telefon
@@ -597,6 +619,7 @@ Pin side	Benside
 Place	Plads
 Placement	Placering
 Placement scheme	Placeringsskema
+Plan symbol	Plansymbol
 Plate on stand-offs	Plade på afstandsbolte
 Plate standoff	Pladeafstandsbolt
 Plinth	Sokkel
@@ -631,6 +654,7 @@ Problems	Problemer
 Process engineering	Procesteknik
 Product	Produkt
 Product group	Produktgruppe
+Product series	Produktserie
 Product subgroup	Produktundergruppe
 Product top group	Produkthovedgruppe
 Profile	Profil
@@ -651,6 +675,7 @@ Protective device	Beskyttelsesenhed
 Protective measure	Beskyttelsesforanstaltning
 Pump	Pumpe
 Push button, switch	Trykknap, afbryder
+Pyramid	Pyramide
 Quantity	Mængde
 Quantity unit	Mængdeenhed
 RCD	HPFI
@@ -695,6 +720,7 @@ Remove the reference point	Fjern referencepunktet
 Removed {} history entries and {} files; the database has {} MB instead of {} MB	Fjernede {} historikposter og {} filer; databasen fylder {} MB i stedet for {} MB
 Rename the devices whose letters do not fit the scheme	Omdøb de enheder, hvis bogstaver ikke passer til skemaet
 Repair	Reparation
+Repeat	Gentag
 Report	Rapport
 Report blocks	Rapportblokke
 Report data and visual inspection	Rapportdata og visuel kontrol
@@ -738,6 +764,7 @@ Saved {}	{} er gemt
 Scale	Skala
 Scenarios	Scenarier
 Schematic	Diagram
+Schematic symbol	Diagramsymbol
 Screw	Skrue
 Search	Søg
 Search parts	Søg efter artikler
@@ -797,6 +824,7 @@ Start	Start
 Started	Startet
 State	Tilstand
 Status	Status
+Step (mm)	Trin (mm)
 Step {} of the batch ({}) failed, the batch was taken back: {}	Trin {} i batchen ({}) mislykkedes, batchen blev taget tilbage: {}
 Stop	Stop
 String	Streng
@@ -867,6 +895,7 @@ The template has no parameter {}	Skabelonen har ingen parameter {}
 There is a connection symbol at this point already	Der er allerede et forbindelsessymbol i dette punkt
 Thermal	Termik
 This page sets no cookies, uses no tracking and loads nothing from other servers.	Denne side sætter ingen cookies, bruger ingen sporing og indlæser intet fra andre servere.
+Through	Gennemgående
 Time	Tid
 Title block	Tegningshoved
 To	Til
@@ -953,6 +982,7 @@ X position in mm (window macros)	X-position i mm (vinduesmakroer)
 Y position in mm, downwards (window macros)	Y-position i mm, nedad (vinduesmakroer)
 Yes	Ja
 Yes / no	Ja / nej
+Zero point	Nulpunkt
 Zs max (Ω)	Zs maks. (Ω)
 access denied	adgang nægtet
 always	altid

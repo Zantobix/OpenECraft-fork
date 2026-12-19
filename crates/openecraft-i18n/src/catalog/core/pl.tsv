@@ -3,6 +3,7 @@
 (missing main function)	(brak funkcji głównej)
 // branch not to scale	// odgałęzienie nie w skali
 1 · First circuit: push buttons and lamps	1 · Pierwszy obwód: przyciski i lampki
+1-pole	1-biegunowy
 10 · Pump room	10 · Pompownia
 12 · Connectors, pin-outs and ribbon cables	12 · Złącza, rozkłady pinów i taśmy
 13 · Transformer-rated metering with PV and grid protection	13 · Pomiar półpośredni z PV i zabezpieczeniem sieci
@@ -13,9 +14,13 @@
 19 · Office lighting	19 · Oświetlenie biur
 19-inch parts are mounted from the front or the rear of a rack, not on the {}	Elementy 19-calowe montuje się od przodu lub od tyłu szafy rack, nie na: {}
 2 · Relay with self-holding contact	2 · Przekaźnik z podtrzymaniem
+2-pole	2-biegunowy
 3 · Star-delta motor starter	3 · Rozrusznik gwiazda-trójkąt
+3-pole	3-biegunowy
 3/2 directional valve	Zawór rozdzielający 3/2
+3D body	Bryła 3D
 4 · Conveyor with PLC and control cabinet	4 · Przenośnik ze sterownikiem PLC i szafą sterowniczą
+4-pole	4-biegunowy
 4/2 directional valve	Zawór rozdzielający 4/2
 5 · Electro-pneumatic press	5 · Prasa elektropneumatyczna
 5/2 directional valve	Zawór rozdzielający 5/2
@@ -25,12 +30,14 @@
 9 · Electrical room	9 · Pomieszczenie elektryczne
 < 10	< 10
 A blind is lowered by 0 to 1 of its window	Osłona jest opuszczona o 0 do 1 wysokości okna
+A bracket is not closed	Nawias nie jest zamknięty
 A column of a view has only a header, a format and a width	Kolumna widoku ma tylko nagłówek, format i szerokość
 A corner of the region is no finite number	Narożnik obszaru nie jest liczbą skończoną
 A corner of the region lies more than {} mm from the origin	Narożnik obszaru leży dalej niż {} mm od początku układu
 A daylight factor lies between 0 and 100 %; 0 takes that of the use	Współczynnik światła dziennego mieści się między 0 a 100 %; 0 przyjmuje wartość dla przeznaczenia
 A device tag must not be empty	Oznaczenie urządzenia nie może być puste
 A fabric lets 0 to 1 of the light through, and its openings are at most that	Tkanina przepuszcza od 0 do 1 światła, a jej otwory zajmują co najwyżej tyle
+A group of the family	Grupa rodziny
 A harness or a cable accessory shows a tag other than the name of its device	Wiązka przewodów lub akcesorium kabla pokazuje oznaczenie inne niż nazwa jego urządzenia
 A let line is a variable, not an element	Wiersz let to zmienna, a nie element
 A letter code has the letters A to Z only: {}	Kod literowy zawiera tylko litery od A do Z: {}
@@ -69,6 +76,7 @@ A value expected at the end of the program	Na końcu programu oczekiwano wartoś
 A value expected instead of {}	Oczekiwano wartości zamiast {}
 A variable needs a name	Zmienna wymaga nazwy
 A view cannot list this kind of object yet	Widok nie może jeszcze wyświetlać obiektów tego rodzaju
+A whole number	Liczba całkowita
 A whole number expected instead of {}	Oczekiwano liczby całkowitej zamiast {}
 A wire, cable symbol, connection definition or cable definition shows a tag other than the name of its cable	Przewód, symbol kabla, definicja połączenia lub definicja kabla pokazuje oznaczenie inne niż nazwa jego kabla
 A0 landscape	A0 poziomo
@@ -133,8 +141,11 @@ Approvals	Dopuszczenia
 Approved by	Zatwierdził
 Areas filled with a colour of their own are filled in the colour of their line.	Obszary wypełnione własnym kolorem są wypełniane kolorem swojej linii.
 Arms {} and {}	Ramiona {} i {}
+As in the project	Jak w projekcie
 Asset number	Numer inwentarzowy
 Assumed	Przyjęte
+At the bottom	Na dole
+At the top	Na górze
 Author of the last revision	Autor ostatniej rewizji
 Autotransformer 1-phase	Autotransformator 1-fazowy
 Autotransformer 1-phase, adjustable	Autotransformator 1-fazowy, regulowany
@@ -180,6 +191,7 @@ Black box 4 + 4 connections	Black Box 4 + 4 przyłącza
 Black boxes	Black Box
 Black boxes / PLC boxes	Black Box / skrzynki PLC
 Blackout blind	Roleta zaciemniająca
+Blind	Ślepy
 Blinds are lowered at {} of the {} windows to the sky	Osłony są opuszczone w {} z {} okien skierowanych na niebo
 Bodies kept of imported 3D models with several	Zachowane bryły importowanych modeli 3D z wieloma bryłami
 Bonding conductor {} refers to the unknown bonding point {}	Przewód wyrównawczy {} odwołuje się do nieznanego punktu połączenia wyrównawczego {}
@@ -225,6 +237,7 @@ By cross-section (thickest first)	Według przekroju (od najgrubszego)
 By device	Według urządzenia
 By position (top left first)	Według położenia (od lewego górnego)
 By wire number	Według numeru przewodu
+CEE housing	Obudowa CEE
 CH (Switzerland)	CH (Szwajcaria)
 CPU	CPU
 Cable bridge	Most kablowy
@@ -294,6 +307,7 @@ Changeover switch, roller operated	Przełącznik, sterowany rolką
 Check valve	Zawór zwrotny
 Checked	Sprawdzone
 Checked by	Sprawdził
+Child protection	Zabezpieczenie dla dzieci
 Choose the objects to copy	Wybierz obiekty do skopiowania
 Choose the pages of the subproject	Wybierz strony podprojektu
 Choose the pages to copy	Wybierz strony do skopiowania
@@ -372,6 +386,7 @@ Connection {} is drawn: its planned definition point on page {} is not read	Poł
 Connections of the conductors	Połączenia przewodów
 Connector pin-outs and flat cables	Rozkłady pinów złączy i kable płaskie
 Connector pin-outs: mating faces and pin tables (SVG)	Rozkłady pinów złączy: strony styku i tabele pinów (SVG)
+Contact	Styk
 Contact material	Materiał styków
 Contactor (single-line)	Stycznik (jednokreskowy)
 Contactor at least (AC-3)	Stycznik co najmniej (AC-3)
@@ -541,6 +556,7 @@ Different wire numbers in one connection: {}	Różne numery przewodów w jednym 
 Digital input / output module	Moduł wejść / wyjść cyfrowych
 Digital input module	Moduł wejść cyfrowych
 Digital output module	Moduł wyjść cyfrowych
+Dimmer	Ściemniacz
 Dimmer (installation)	Ściemniacz (instalacyjny)
 Diodes and LEDs	Diody i diody LED
 Directional valve	Zawór rozdzielający
@@ -581,6 +597,7 @@ Door and walls	Drzwi i ściany
 Door handle and document holder	Uchwyt drzwi i kieszeń na dokumentację
 Door leaf {}	Skrzydło drzwi {}
 Door leaf {} (front view)	Skrzydło drzwi {} (widok z przodu)
+Double	Podwójny
 Double socket outlet with PE	Gniazdo podwójne z uziemieniem
 Downstream	Za
 Drag chain	Prowadnik kablowy
@@ -609,7 +626,9 @@ ERP item master and bill of materials (CSV)	Kartoteka artykułów ERP i zestawie
 ERP number	Numer ERP
 ETIM class	Klasa ETIM
 Earth electrode	Uziom
+Earth pin	Styk ochronny
 Earth rod	Uziom pionowy
+Earthing clip	Zacisk uziemiający
 East-west on a flat roof	Wschód-zachód na dachu płaskim
 Edit pages	Edycja stron
 Edit project data	Edycja danych projektu
@@ -683,6 +702,7 @@ Escape route {}: {} m of it lie outside the rooms of its level or in furniture a
 Estimated	Oszacowany
 Every page and all data of the project	Wszystkie strony i wszystkie dane projektu
 Every page but the report pages; the report blocks stay to generate them again	Wszystkie strony oprócz stron raportów; bloki raportów pozostają, aby wygenerować je ponownie
+Every variant needs a part	Każdy wariant potrzebuje artykułu
 Excel workbook	Skoroszyt programu Excel
 Exhaust {} open to the atmosphere (no silencer)	Odpowietrzenie {} otwarte do atmosfery (brak tłumika)
 Explosion protection marking	Oznakowanie przeciwwybuchowe
@@ -697,6 +717,7 @@ Exports the project and page metadata with the revisions; imports document numbe
 Exports the wires with cut length, stripping and ferrules for wire processing machines; imports the processing feedback as wiring marks	Eksportuje przewody z długością cięcia, odizolowaniem i tulejkami kablowymi dla automatów do obróbki przewodów; importuje informację zwrotną z obróbki jako znaczniki okablowania
 External	Zewnętrzny
 External target	Cel zewnętrzny
+Extractor hood	Okap
 Fabric	Tkanina
 Fail-safe	Bezpieczny w razie awarii
 Fan 1-phase	Wentylator 1-fazowy
@@ -755,6 +776,8 @@ Fluid power (ISO 1219)	Napędy płynowe (ISO 1219)
 Fluid power and electrics in one project: pneumatic circuit with service unit, valve terminal, 5/2 valves, flow control valves and cylinders; solenoid coils and position switches are linked to the valves and cylinders.	Technika płynowa i elektryka w jednym projekcie: schemat pneumatyczny z zespołem przygotowania powietrza, wyspą zaworową, zaworami 5/2, zaworami dławiąco-zwrotnymi i siłownikami; cewki elektrozaworów i wyłączniki krańcowe są powiązane z zaworami i siłownikami.
 Fluid power and process	Technika płynowa i procesowa
 Fluid power settings	Ustawienia napędów płynowych
+Flush box	Puszka podtynkowa
+Flush-mounted	Podtynkowy
 Flush-mounted in the floor	Podtynkowo w podłodze
 Flush-mounted in the wall	Podtynkowo w ścianie
 Foot switch NC	Łącznik nożny, rozwierny
@@ -766,14 +789,18 @@ Form {}	Forma {}
 Format (placeholders)	Format (symbole zastępcze)
 Foundation earth electrode	Uziom fundamentowy
 Frame size	Wielkość mechaniczna
+Frame top	Góra ramki
 Free	Swobodnie
 Free air (mm)	Swobodnie w powietrzu (mm)
 Free run	Ułożenie swobodne
 FreeCAD panel layout (macro, .FCStd)	Zabudowa szafy dla FreeCAD (makro, .FCStd)
 Freestanding on posts	Naziemne na słupach
+Freezer	Zamrażarka
 Frequency meter	Częstościomierz
+Fridge	Lodówka
 From end	Od końca
 From start	Od początku
+From the zero point	Od punktu zerowego
 Frozen route of {} is no longer possible and was routed again	Zamrożona trasa {} nie jest już możliwa i została poprowadzona ponownie
 Full page name (=A1+CAB1&EFS/3)	Pełna nazwa strony (=A1+CAB1&EFS/3)
 Fullest stretch (mm)	Najbardziej wypełniony odcinek (mm)
@@ -838,6 +865,7 @@ Generic digital module 8 inputs / 8 outputs	Uniwersalny moduł cyfrowy 8 wejść
 Generic digital output module 16 channels	Uniwersalny moduł wyjść cyfrowych 16 kanałów
 Generic digital output module 8 channels	Uniwersalny moduł wyjść cyfrowych 8 kanałów
 Generic function	Funkcja ogólna
+Generic range	Ogólna linia
 Geometry	Geometria
 Glare is not rated: a luminaire has a luminous area above 1.5 m², larger than the rating is made for	Olśnienie nie jest oceniane: oprawa ma powierzchnię świecącą powyżej 1,5 m², większą niż ta, dla której wskaźnik jest przewidziany
 Glare is not rated: a luminaire has a luminous area below 0.005 m², smaller than the rating is made for	Olśnienie nie jest oceniane: oprawa ma powierzchnię świecącą poniżej 0,005 m², mniejszą niż ta, dla której wskaźnik jest przewidziany
@@ -851,6 +879,7 @@ Graphics A4 portrait	Grafika A4 pionowo
 Greenline	Greenline
 Grid and system protection relay (voltage and frequency)	Przekaźnik zabezpieczenia sieci i instalacji (napięcie i częstotliwość)
 Ground floor	Parter
+Ground outdoors	Grunt na zewnątrz
 Grounded conductors must be white or grey (NFPA 79, 13.2.3)	Przewody uziemione muszą być białe lub szare (NFPA 79, 13.2.3)
 HMI	HMI
 HTML document for printing	Dokument HTML do druku
@@ -883,9 +912,11 @@ Higher-level product of the page	Produkt nadrzędny strony
 Highest (°C)	Najwyższa (°C)
 Hinged left, opens inwards	Zawiasy z lewej, otwiera się do wewnątrz
 Hinged left, opens outwards	Zawiasy z lewej, otwiera się na zewnątrz
+Hinged lid	Klapka sprężynowa
 Hinged right, opens inwards	Zawiasy z prawej, otwiera się do wewnątrz
 Hinged right, opens outwards	Zawiasy z prawej, otwiera się na zewnątrz
 Hip roof	Dach czterospadowy
+Hob	Płyta grzewcza
 Hold-up time	Czas podtrzymania
 Holding power	Moc trzymania
 Holds both sides of a merge conflict of git	Zawiera obie strony konfliktu scalania git
@@ -916,6 +947,7 @@ Hour	Godzina
 Hour meter	Licznik godzin pracy
 House connection box	Złącze kablowe
 Housing colour	Kolor obudowy
+Housing front	Przód obudowy
 Housing material	Materiał obudowy
 Hydraulic motor	Silnik hydrauliczny
 Hydraulic oil	Olej hydrauliczny
@@ -930,6 +962,8 @@ IEC 61131-3 (%IX0.0 / %QX0.0)	IEC 61131-3 (%IX0.0 / %QX0.0)
 IEC 81346-2:2009, one letter	IEC 81346-2:2009, jedna litera
 IEC 81346-2:2009, two letters	IEC 81346-2:2009, dwie litery
 IP address	Adres IP
+IP44 with hinged lid	IP44 z klapką
+IP55 with hinged lid	IP55 z klapką
 Id {} is used more than once	Identyfikator {} jest używany więcej niż raz
 Ik max (A)	Ik max (A)
 Ik max (kA)	Ik max (kA)
@@ -944,12 +978,14 @@ In engineering	W opracowaniu
 In production	W produkcji
 In the ceiling, along the walls	W suficie, wzdłuż ścian
 In the floor, along the walls	W podłodze, wzdłuż ścian
+In the middle	Pośrodku
 Incoming supply	Zasilanie
 Indicator lamp	Lampka sygnalizacyjna
 Indicator lamp HL (GB)	Lampka sygnalizacyjna HL (GB)
 Indicator lamp HL (GOST)	Lampka sygnalizacyjna HL (GOST)
 Indicator lamp with transformer	Lampka sygnalizacyjna z transformatorem
 Indicator lamp, flashing	Lampka sygnalizacyjna, migająca
+Indicator window	Okienko wskaźnika
 Inductive sensor, 2-wire	Czujnik indukcyjny, 2-przewodowy
 Inductive sensor, 3-wire	Czujnik indukcyjny, 3-przewodowy
 Inductor	Cewka (indukcyjność)
@@ -984,6 +1020,7 @@ Instrument {}: label '{}' has no function letters and loop number (e.g. TIC 101)
 Insulation class	Klasa izolacji
 Integer	Liczba całkowita
 Integrated EMC filter	Zintegrowany filtr EMC
+Intermediate	Krzyżowy
 Intermediate relay coil KA (GB)	Cewka przekaźnika pomocniczego KA (GB)
 Intermediate switch, manually operated	Łącznik krzyżowy, sterowany ręcznie
 Internal	Wewnętrzny
@@ -1066,6 +1103,8 @@ Letters (A, B, C)	Litery (A, B, C)
 Letters before IEC 81346: -K1 relay and contactor, -H1 signal lamp, -V1 diode, -Y1 solenoid valve	Litery sprzed IEC 81346: -K1 przekaźnik i stycznik, -H1 lampka sygnalizacyjna, -V1 dioda, -Y1 zawór elektromagnetyczny
 Level sensor	Czujnik poziomu
 Level switch	Łącznik poziomu
+Lid grip	Uchwyt klapki
+Lid hinge	Zawias klapki
 Lifecycle state	Stan cyklu życia
 Light source	Źródło światła
 Lighting of the rooms (illuminance)	Oświetlenie pomieszczeń (natężenie oświetlenia)
@@ -1076,6 +1115,7 @@ Lighting report: a sheet per room with the map of its illuminance (SVG)	Raport o
 Limit switch NC (NFPA)	Wyłącznik krańcowy NC (NFPA)
 Limit switch NO (NFPA)	Wyłącznik krańcowy NO (NFPA)
 Line reactor	Dławik sieciowy
+Line stub	Początek linii
 Linear motor 3-phase	Silnik liniowy 3-fazowy
 Lines of the type {} are drawn dashed.	Linie typu {} są rysowane jako kreskowe.
 List of values	Lista wartości
@@ -1182,6 +1222,7 @@ Metal cable carrier	Metalowy nośnik kabli
 Meter	Miernik
 Meters, current transformers and drives in the main circuit	Mierniki, przekładniki prądowe i napędy w obwodzie głównym
 Metric horsepower	Koń mechaniczny (metryczny)
+Microwave oven	Kuchenka mikrofalowa
 Milliampere	Miliamper
 Millibar	Milibar
 Millisecond	Milisekunda
@@ -1241,9 +1282,11 @@ Mounting layout	Plan montażu
 Mounting layout pages	Strony planu montażowego
 Mounting marks	Znaczniki montażu
 Mounting plane	Płaszczyzna montażowa
+Mounting plate (enclosure)	Płyta montażowa (rozdzielnica)
 Mounting position	Położenie montażowe
 Mounting rails go on the walls and the ceiling	Szyny montażowe montuje się na ścianach i suficie
 Mounting site	Miejsce zamocowania
+Mounting style	Sposób montażu
 Mounting type	Sposób mocowania
 Multi-line text	Tekst wielowierszowy
 N terminal	Zacisk N
@@ -1318,6 +1361,7 @@ No report block at or below {}	Brak bloku raportów na poziomie {} lub poniżej
 No revision style with the ID {}	Brak stylu rewizji o identyfikatorze {}
 No room has luminaires or asks for light	Żadne pomieszczenie nie ma opraw ani nie wymaga światła
 No routed wire, cable or tube {}	Brak poprowadzonego przewodu, kabla lub węża {}
+No rule can be put on {}	Na {} nie można nałożyć reguły
 No segment template named {}	Brak szablonu segmentu o nazwie {}
 No subproject {}	Brak podprojektu {}
 No such page or level	Brak takiej strony lub takiego poziomu
@@ -1361,6 +1405,7 @@ Not reached	Nieosiągnięte
 Not redone: {} changed {} since the undo	Nie ponowiono: {} zmienił {} od cofnięcia
 Not undone: {} changed {} since this step	Nie cofnięto: {} zmienił {} od tego kroku
 Nothing required	Nic nie jest wymagane
+Nothing written	Nic nie zapisano
 Number of NC contacts	Liczba styków rozwiernych
 Number of NO contacts	Liczba styków zwiernych
 Number of auxiliary functions	Liczba funkcji pomocniczych
@@ -1370,6 +1415,7 @@ Number of cores	Liczba żył
 Number of devices	Liczba urządzeń
 Number of functions	Liczba funkcji
 Number of motor poles	Liczba biegunów silnika
+Number of outlets	Liczba gniazd
 Number of pages	Liczba stron
 Number of parts	Liczba artykułów
 Number of phases	Liczba faz
@@ -1387,8 +1433,10 @@ Office	Biuro
 Ohm	Om
 Ohmmeter	Omomierz
 Oil resistant	Olejoodporny
+On / off	Wł. / wył.
 One number per connection (shared by its wires)	Jeden numer na połączenie (wspólny dla jego przewodów)
 One number per wire (between two connection points)	Jeden numer na przewód (między dwoma punktami połączenia)
+One of the values offered	Jedna z oferowanych wartości
 One schematic page with +24V / 0V potentials, push buttons, a selector switch, lamps and a fuse; parts and the bill of materials.	Jedna strona schematu z potencjałami +24V / 0V, przyciskami, przełącznikiem wyboru, lampkami i bezpiecznikiem; artykuły i zestawienie materiałów.
 One schematic page, the potentials of IEC 60204-1	Jedna strona schematu, potencjały wg IEC 60204-1
 One-way flow control valve	Zawór dławiąco-zwrotny
@@ -1418,6 +1466,8 @@ Other bus device	Inne urządzenie magistrali
 Other module	Inny moduł
 Other properties	Inne właściwości
 Outdoor area	Teren zewnętrzny
+Outdoor socket outlet	Gniazdo zewnętrzne
+Outdoors	Na zewnątrz
 Outgoing circuits	Odpływy
 Output current	Prąd wyjściowy
 Output frequency range	Zakres częstotliwości wyjściowej
@@ -1430,6 +1480,7 @@ Outputs to	Wyjścia do
 Outside	Na zewnątrz
 Outside of wall {}	Zewnętrzna strona ściany {}
 Outside wall	Ściana zewnętrzna
+Oven	Piekarnik
 Over the project	W całym projekcie
 Over the structure: {}	Według struktury: {}
 Overcast sky	Niebo pochmurne
@@ -1731,6 +1782,7 @@ Pushbutton NO	Przycisk NO
 Pyramid roof	Dach namiotowy
 QR code	Kod QR
 Qty	Ilość
+Quadruple	Poczwórny
 RCD {} mA	RCD {} mA
 Radian	Radian
 Radiation	Promieniowanie
@@ -1755,6 +1807,7 @@ Rated speed	Prędkość znamionowa
 Rated torque	Moment znamionowy
 Reached	Osiągnięte
 Reception	Recepcja
+Recessed	Wpuszczany
 Rectangular punch	Stempel prostokątny
 Rectifier	Prostownik
 Rectifier / inverter AC/DC, bidirectional	Prostownik / falownik AC/DC, dwukierunkowy
@@ -1993,6 +2046,7 @@ Simulation {}, step {}: {} is {}, expected less than {}	Symulacja {}, krok {}: {
 Simulation {}, step {}: {} is {}, expected more than {}	Symulacja {}, krok {}: {} wynosi {}, oczekiwano więcej niż {}
 Simulation {}, step {}: {} is {}, expected {}	Symulacja {}, krok {}: {} wynosi {}, oczekiwano {}
 Simulation {}, step {}: {} works, expected not to work	Symulacja {}, krok {}: {} pracuje, oczekiwano postoju
+Single	Pojedynczy
 Single, free-standing	Pojedyncza, wolnostojąca
 Single, wall mounted	Pojedyncza, montaż naścienny
 Single-line / overview	Schemat jednokreskowy / przegląd
@@ -2011,7 +2065,11 @@ Slotted holes	Otwory podłużne
 Smallest (lx)	Najmniejsza (lx)
 Smoke alarm	Czujka dymu
 Smoke detector	Czujka dymu
+Socket collar	Kołnierz gniazda
+Socket insert	Wkład gniazda
+Socket opening	Otwór gniazda
 Socket outlet three-phase	Gniazdo wtyczkowe trójfazowe
+Socket outlet type F	Gniazdo typu F
 Socket outlets and power	Gniazda wtyczkowe i zasilanie
 Socket side (female)	Strona gniazd (żeńska)
 Soft starter	Układ łagodnego rozruchu
@@ -2105,6 +2163,7 @@ Supply voltage	Napięcie zasilania
 Supply {} V / 50 Hz, TN-S	Zasilanie {} V / 50 Hz, TN-S
 Surface (m²)	Powierzchnia (m²)
 Surface area	Pole powierzchni
+Surface housing	Obudowa natynkowa
 Surface-mounted	Natynkowo
 Surge protection type	Typ ochrony przeciwprzepięciowej
 Surge protection where required	Ochrona przeciwprzepięciowa tam, gdzie jest wymagana
@@ -2145,6 +2204,7 @@ Task area {}	Obszar zadania wzrokowego {}
 Task areas	Obszary zadania wzrokowego
 Task areas that do not reach their values: {}	Obszary zadania wzrokowego, które nie osiągają swoich wartości: {}
 Technical characteristics	Charakterystyki techniczne
+Television	Telewizor
 Temperature	Temperatura
 Temperature controller	Regulator temperatury
 Temperature range	Zakres temperatury
@@ -2403,6 +2463,7 @@ Translation dictionary (CSV)	Słownik tłumaczeń (CSV)
 Translucent roller blind	Roleta półprzezroczysta
 Triac	Triak
 Trip class	Klasa wyzwalania
+Triple	Potrójny
 Tripping characteristic	Charakterystyka wyzwalania
 Trunking	Kanał kablowy
 Tube	Przewód rurowy (wąż)
@@ -2410,7 +2471,9 @@ Tubes	Węże
 Tubing	Rury
 Tubing / piping list	Lista rur / przewodów rurowych
 Tubing {}	Rura {}
+Tumble dryer	Suszarka bębnowa
 Turned once (quarter landing)	Zabiegowe raz (spocznik narożny)
+Turned round its position	Obrócony wokół swojego położenia
 Turned twice (two quarter landings)	Zabiegowe dwa razy (dwa spoczniki narożne)
 Twin ferrule	Tulejka podwójna
 Twin ferrule at {} is not shared with a second wire	Tulejka podwójna w {} nie jest współdzielona z drugim przewodem
@@ -2424,6 +2487,7 @@ Two connection points are named {}.	Dwa punkty połączenia mają nazwę {}.
 Two connection symbols on page {} lie on the same point	Dwa symbole połączeń na stronie {} leżą w tym samym punkcie
 Two pages would get the same name	Dwie strony miałyby tę samą nazwę
 Two points of an escape route lie on each other	Dwa punkty drogi ewakuacyjnej leżą na sobie
+Two-way	Schodowy
 Two-way switch (installation)	Łącznik schodowy (instalacyjny)
 Type designation (%)	Oznaczenie typu (%)
 Type numbers	Numery typów
@@ -2433,6 +2497,8 @@ U mean (V)	U śr. (V)
 U min (V)	U min. (V)
 UGR {} at assumed seats	UGR {} na przyjętych miejscach siedzących
 UL listed	Na liście UL
+USB charger	Ładowarka USB
+USB port	Port USB
 UV resistant	Odporny na UV
 Unbalance {} %	Asymetria {} %
 Undervoltage relay	Przekaźnik podnapięciowy
@@ -2476,6 +2542,7 @@ Varmeter	Waromierz
 Vector group	Grupa połączeń
 Venetian blind, 25 mm slats	Żaluzja, lamele 25 mm
 Ventilation clearance	Odstęp wentylacyjny
+Vertical alignment	Wyrównanie w pionie
 Vertical, beside the corners	Pionowo, przy narożnikach
 Vertical, beside the doors	Pionowo, przy drzwiach
 Vertical, beside the windows	Pionowo, przy oknach
@@ -2500,6 +2567,7 @@ Warn about lines left by a move	Ostrzegaj o liniach pozostawionych przez przesun
 Warranty until	Gwarancja do
 Washroom, toilet	Umywalnia, toaleta
 Water	Woda
+Water heater	Podgrzewacz wody
 Watt	Wat
 Watt-hour	Watogodzina
 Watt-hour meter	Licznik energii czynnej
@@ -2520,6 +2588,8 @@ Wattmeter, recording	Watomierz rejestrujący
 Wavemeter	Falomierz
 Wearing part	Część zużywająca się
 Weld stud	Kołek do przyspawania
+Well	Studnia
+Well floor	Dno studni
 Wetted material	Materiał w kontakcie z medium
 What dirt leaves of the daylight on the glass is above 0 and at most 1	To, co zabrudzenie pozostawia ze światła dziennego na szybie, jest powyżej 0 i co najwyżej 1
 What the floor plan sheets draw beside their rooms, such as legends and notes	To, co arkusze rzutów rysują obok swoich pomieszczeń, np. legendy i uwagi

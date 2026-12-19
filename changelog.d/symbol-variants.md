@@ -377,3 +377,15 @@
   families of older test versions are opened with the bodies of each group together where
   their 3D model stays the same. In Expert the label and the position shown at the head of a
   connection point keep their button "when".
+- The device family editor has one frame for all its windows: closing one with entries not yet
+  taken asks "Apply", "Discard" or "Keep editing" (Enter and Esc work as in the other
+  windows), and a message names what happened and offers "Undo". *Parameters* has the list
+  "Shown values" with a search field (what the drawing area and the preview show, nothing in
+  the family changes) and "Further views" lists only the views not shown yet. The tab
+  "Problems" and hints on the drawing area name what keeps a family from being defined and
+  what is only a hint; `family_problems` lists them on the command line and for MCP. A
+  "Step (mm)", the grid and the arrow keys (Shift: ten steps) move what is chosen in 2D and in
+  3D alike, and the zero point is marked the same in both. The rules of level Expert, the
+  "Overview of the rules", "Make rules of the layers" and the line stub as the target of a
+  rule are described in the documentation (`set_family_rule`, `family_rules`,
+  `check_family_expression`, `set_family_level`). All new texts are in the 20 languages.

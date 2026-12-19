@@ -30,6 +30,8 @@ Add link	Adicionar link
 Add to favorites	Adicionar aos favoritos
 Address	Endereço
 Administrator	Administrador
+Advanced	Avançado
+After the pieces	Após as peças
 Alignment	Alinhamento
 Aluminium	Alumínio
 Ambient temperature	Temperatura ambiente
@@ -48,13 +50,16 @@ Automation	Automação
 Aux	Aux.
 Average	Média
 Average illuminance	Iluminância média
+Axis	Eixo
 Barrier	Barreira
+Basic	Básico
 Belongs to	Pertence a
 Below	Abaixo
 Bill of materials	Lista de materiais
 Bold	Negrito
 Bottom	Fundo
 Bottom with removable gland plate	Fundo com placa de entrada de cabos removível
+Box	Caixa
 Brake	Freio
 Breaking capacity	Capacidade de interrupção
 Breaking capacity of {} below the fault current at the origin	Capacidade de interrupção de {} abaixo da corrente de falta na origem
@@ -138,6 +143,7 @@ Contactor	Contator
 Contacts bounce when they close	Os contatos repicam ao fechar
 Content	Conteúdo
 Control	Comando
+Control circuit	Circuito de comando
 Control voltage	Tensão de comando
 Controller	Controlador
 Cooling	Refrigeração
@@ -158,7 +164,9 @@ Crossing	Cruzamento
 Currency	Moeda
 Current	Corrente
 Current (A)	Corrente (A)
+Curve	Curva
 Custom	Personalizado
+Cut away	Recortar
 Cutout	Recorte
 Cutouts	Recortes
 Cylinder	Cilindro
@@ -168,6 +176,7 @@ DXF drawing	Desenho DXF
 Dark	Escuro
 Dash-dot	Traço-ponto
 Dashed	Tracejado
+Data	Dados
 Data portal	Portal de dados
 Data type	Tipo de dados
 Datasheet	Folha de dados
@@ -188,6 +197,7 @@ Device (PV generator) the modules belong to; its parts then count them in the bi
 Device connection box three-phase	Caixa de ligação de aparelho trifásica
 Device connection point	Ponto de conexão do dispositivo
 Device description	Descrição de dispositivo
+Device families	Famílias de equipamentos
 Device tag	Identificador de dispositivo
 Device tag of the board (default: the next free one)	Identificador de dispositivo da placa (padrão: o próximo livre)
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	Dispositivo ao qual vai o condutor de aterramento da estrutura (barramento de aterramento ou de equipotencialização); vazio: nenhum
@@ -208,6 +218,7 @@ Documents	Documentos
 Done	Concluído
 Door	Porta
 Door cutout	Recorte da porta
+Dotted	Pontilhado
 Download	Baixar
 Download the report as an Excel workbook	Baixar o relatório como pasta de trabalho do Excel
 Downloading {}…	Baixando {}…
@@ -219,6 +230,7 @@ EPLAN, TIA Portal and other names are trademarks of their owners. OpenECraft is 
 Earth electrode resistance RA (Ω)	Resistência do eletrodo de aterramento RA (Ω)
 Edit	Editar
 Editor	Editor
+Electrical	Elétrico
 Electrical engineering	Engenharia elétrica
 Electrical separation	Separação elétrica
 Electro-fluid cross reference	Referência cruzada eletrofluídica
@@ -235,6 +247,7 @@ Equipotential bonding	Equipotencialização
 Error	Erro
 Errors	Erros
 Escape route	Rota de fuga
+Expert	Especialista
 Export as CSV…	Exportar como CSV…
 Export as JSON…	Exportar como JSON…
 Export failed: {}	Falha na exportação: {}
@@ -287,6 +300,7 @@ Graphics	Gráficos
 Group	Grupo
 Group the pages by structure	Agrupar as páginas por estrutura
 Groups	Grupos
+Grows with	Cresce com
 Harness	Chicote
 Harness data	Dados do chicote
 Harness tag, e.g. -WH1	Identificador do chicote, por exemplo, -WH1
@@ -299,6 +313,7 @@ Highest short-circuit current	Maior corrente de curto-circuito
 History	Histórico
 Hose no.	Nº da mangueira
 How faint it is drawn, per cent towards the paper (0: in its own colours)	O quanto o desenho é esmaecido, em porcentagem em direção ao papel (0: nas suas próprias cores)
+How many times	Quantas vezes
 IT system	Esquema IT
 Identifier	Identificador
 Identifying letter	Letra de identificação
@@ -314,6 +329,7 @@ Insert after this page (default: at the end)	Inserir após esta página (padrão
 Inspection and test report	Relatório de inspeção e ensaio
 Inspector	Inspetor
 Installation	Instalação
+Installation plan symbol	Símbolo da planta de instalação
 Installation site	Local de instalação
 Installer	Instalador
 Insulating floors and walls (kΩ)	Pisos e paredes isolantes (kΩ)
@@ -333,10 +349,12 @@ Italic	Itálico
 Item ids (default: the whole page as a page macro)	IDs dos itens (padrão: a página inteira como macro de página)
 Its MPP tracker (input), from 1	O seu rastreador MPP (entrada), a partir de 1
 Job	Ordem de serviço
+Join	Unir
 Join the Discord server	Entrar no servidor Discord
 Jumper	Ponte
 Junction box with terminals	Caixa de derivação com bornes
 Junction box with terminals three-phase	Caixa de derivação com bornes trifásica
+Keep the common part	Manter a parte comum
 Key	Chave
 Key of the setting, e.g. project.warn_moved or warn_moved	Chave da configuração, p. ex. project.warn_moved ou warn_moved
 Kind	Tipo
@@ -369,6 +387,7 @@ Limit (%)	Limite (%)
 Limit of the glare rating	Limite do índice de ofuscamento
 Limits	Limites
 Line	Linha
+Line type	Tipo de linha
 Line width	Espessura da linha
 Linear motor	Motor linear
 Lines	Linhas
@@ -427,6 +446,7 @@ Mounting holes	Furos de fixação
 Mounting layout {}	Layout de montagem {}
 Mounting plate	Placa de montagem
 Mounting rail	Trilho de montagem
+Moved out by	Deslocado para fora em
 NC contact	Contato NF
 NO contact	Contato NA
 Name	Nome
@@ -519,11 +539,13 @@ Notes	Notas
 Number	Número
 Number of cables	Número de cabos
 Number of down conductors (0: as many as the class needs for the walls)	Número de descidas (0: tantas quanto a classe exige para as paredes)
+Number of pieces	Número de peças
 Number the sections 1, 2, 3 … on every level first	Numerar primeiro as seções 1, 2, 3 … em cada nível
 Numbers the device tags per structure and identifying letter in schematic order (page, column, top to bottom)	Numera os identificadores de dispositivo por estrutura e letra de identificação na ordem do esquema elétrico (página, coluna, de cima para baixo)
 OK	OK
 Off	Desativado
 On	Ativado
+Once	Uma vez
 Only rows containing this text	Apenas linhas que contêm este texto
 Only web and e-mail addresses (http, https, mailto) are links	Somente endereços web e de e-mail (http, https, mailto) são links
 Open the dialogs again that were open at exit in the reopened project	Reabrir no projeto reaberto as caixas de diálogo abertas ao sair
@@ -585,6 +607,7 @@ Parts	Peças
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Peças (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
 Passed	Aprovado
 Password	Senha
+Per piece	Por peça
 Phase sequence	Sequência de fases
 Phases	Fases
 Phone	Telefone
@@ -597,6 +620,7 @@ Pin side	Lado do pino
 Place	Posição
 Placement	Posicionamento
 Placement scheme	Esquema de posicionamento
+Plan symbol	Símbolo da planta
 Plate on stand-offs	Placa sobre espaçadores
 Plate standoff	Espaçador de placa
 Plinth	Base
@@ -631,6 +655,7 @@ Problems	Problemas
 Process engineering	Engenharia de processos
 Product	Produto
 Product group	Grupo de produtos
+Product series	Série de produtos
 Product subgroup	Subgrupo de produtos
 Product top group	Grupo principal de produtos
 Profile	Perfil
@@ -651,6 +676,7 @@ Protective device	Dispositivo de proteção
 Protective measure	Medida de proteção
 Pump	Bomba
 Push button, switch	Botão, interruptor
+Pyramid	Pirâmide
 Quantity	Quantidade
 Quantity unit	Unidade de quantidade
 RCD	DR
@@ -695,6 +721,7 @@ Remove the reference point	Remover o ponto de referência
 Removed {} history entries and {} files; the database has {} MB instead of {} MB	{} entradas de histórico e {} arquivos removidos; o banco de dados tem {} MB em vez de {} MB
 Rename the devices whose letters do not fit the scheme	Renomear os dispositivos cujas letras não estão de acordo com o esquema
 Repair	Reparo
+Repeat	Repetir
 Report	Relatório
 Report blocks	Blocos de relatório
 Report data and visual inspection	Dados do relatório e inspeção visual
@@ -738,6 +765,7 @@ Saved {}	{} salvo
 Scale	Escala
 Scenarios	Cenários
 Schematic	Esquema elétrico
+Schematic symbol	Símbolo esquemático
 Screw	Parafuso
 Search	Pesquisar
 Search parts	Pesquisar peças
@@ -797,6 +825,7 @@ Start	Início
 Started	Iniciado
 State	Estado
 Status	Status
+Step (mm)	Passo (mm)
 Step {} of the batch ({}) failed, the batch was taken back: {}	A etapa {} do lote ({}) falhou, o lote foi desfeito: {}
 Stop	Desligar
 String	String
@@ -867,6 +896,7 @@ The template has no parameter {}	O modelo não tem o parâmetro {}
 There is a connection symbol at this point already	Já existe um símbolo de conexão neste ponto
 Thermal	Térmica
 This page sets no cookies, uses no tracking and loads nothing from other servers.	Esta página não define cookies, não usa rastreamento e não carrega nada de outros servidores.
+Through	Passante
 Thyristor, triac, transistor	Tiristor, triac, transistor
 Time	Tempo
 Title block	Selo
@@ -954,13 +984,16 @@ X position in mm (window macros)	Posição X em mm (macros de janela)
 Y position in mm, downwards (window macros)	Posição Y em mm, para baixo (macros de janela)
 Yes	Sim
 Yes / no	Sim / não
+Zero point	Ponto zero
 Zs max (Ω)	Zs máx (Ω)
 access denied	acesso negado
 always	sempre
 approved	aprovado
 bonded	equipotencializado
 built-in	integrado
+colour	cor
 file or folder not found	arquivo ou pasta não encontrado
+free	livre
 is none of	não é nenhum de
 is one of	é um de
 landscape	paisagem
@@ -971,15 +1004,19 @@ none	nenhum
 normal	normal
 not bonded	não equipotencializado
 not connected	não conectado
+not cut away	não recortado
 open	aberto
 page {}	página {}
 pcs	un.
+place	posição
 portrait	retrato
 rejected	rejeitado
 removed	removido
 right	para a direita
 saved	salvo
+size	tamanho
 spare	reserva
+step	passo
 strip {} mm, {}	desencapar {} mm, {}
 the disk is full	o disco está cheio
 the file exists already	o arquivo já existe

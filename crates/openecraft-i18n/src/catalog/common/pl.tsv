@@ -30,6 +30,8 @@ Add link	Dodaj link
 Add to favorites	Dodaj do ulubionych
 Address	Adres
 Administrator	Administrator
+Advanced	Zaawansowany
+After the pieces	Po sztukach
 Alignment	Wyrównanie
 Aluminium	Aluminium
 Ambient temperature	Temperatura otoczenia
@@ -48,13 +50,16 @@ Automation	Automatyzacja
 Aux	Pomocn.
 Average	Średnia
 Average illuminance	Średnie natężenie oświetlenia
+Axis	Oś
 Barrier	Osłona
+Basic	Podstawowy
 Belongs to	Należy do
 Below	Poniżej
 Bill of materials	Zestawienie materiałów
 Bold	Pogrubienie
 Bottom	Dno
 Bottom with removable gland plate	Dno ze zdejmowaną płytą dławicową
+Box	Prostopadłościan
 Brake	Hamulec
 Breaking capacity	Zdolność wyłączania
 Breaking capacity of {} below the fault current at the origin	Zdolność wyłączalna {} poniżej prądu zwarciowego w złączu
@@ -138,6 +143,7 @@ Contactor	Stycznik
 Contacts bounce when they close	Styki drgają przy zamykaniu
 Content	Zawartość
 Control	Sterowanie
+Control circuit	Obwód sterowania
 Control voltage	Napięcie sterowania
 Controller	Sterownik
 Cooling	Chłodzenie
@@ -159,7 +165,9 @@ Crossing	Skrzyżowanie
 Currency	Waluta
 Current	Prąd
 Current (A)	Prąd (A)
+Curve	Krzywa
 Custom	Niestandardowy
+Cut away	Wytnij
 Cutout	Wycięcie
 Cutouts	Wycięcia
 Cylinder	Siłownik
@@ -169,6 +177,7 @@ DXF drawing	Rysunek DXF
 Dark	Ciemny
 Dash-dot	Kreska-kropka
 Dashed	Kreskowana
+Data	Dane
 Data portal	Portal danych
 Data type	Typ danych
 Datasheet	Karta katalogowa
@@ -189,6 +198,7 @@ Device (PV generator) the modules belong to; its parts then count them in the bi
 Device connection box three-phase	Puszka przyłączeniowa urządzenia trójfazowa
 Device connection point	Punkt przyłączeniowy urządzenia
 Device description	Opis urządzenia
+Device families	Rodziny urządzeń
 Device tag	Oznaczenie urządzenia
 Device tag of the board (default: the next free one)	Oznaczenie urządzenia płytki (domyślnie: następne wolne)
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	Urządzenie, do którego biegnie przewód uziemiający konstrukcji (szyna uziemiająca lub wyrównawcza); puste: brak
@@ -209,6 +219,7 @@ Documents	Dokumenty
 Done	Wykonano
 Door	Drzwi
 Door cutout	Wycięcie w drzwiach
+Dotted	Kropkowana
 Download	Pobierz
 Download the report as an Excel workbook	Pobierz protokół jako skoroszyt Excel
 Downloading {}…	Pobieranie {}…
@@ -222,6 +233,7 @@ EPLAN, TIA Portal and other names are trademarks of their owners. OpenECraft is 
 Earth electrode resistance RA (Ω)	Rezystancja uziemienia RA (Ω)
 Edit	Edycja
 Editor	Redaktor
+Electrical	Elektryczne
 Electrical engineering	Elektrotechnika
 Electrical separation	Separacja elektryczna
 Electro-fluid cross reference	Odsyłacze elektryczno-płynowe
@@ -239,6 +251,7 @@ Error	Błąd
 Errors	Błędy
 Escape route	Droga ewakuacyjna
 Exclude from bill of materials	Wyklucz z zestawienia materiałów
+Expert	Ekspert
 Export as CSV…	Eksportuj jako CSV…
 Export as JSON…	Eksportuj jako JSON…
 Export failed: {}	Eksport nie powiódł się: {}
@@ -291,6 +304,7 @@ Graphics	Grafika
 Group	Grupa
 Group the pages by structure	Grupuj strony według struktury
 Groups	Grupy
+Grows with	Rośnie z
 Harness	Wiązka przewodów
 Harness data	Dane wiązki
 Harness tag, e.g. -WH1	Oznaczenie wiązki, np. -WH1
@@ -303,6 +317,7 @@ Highest short-circuit current	Największy prąd zwarciowy
 History	Historia
 Hose no.	Nr węża
 How faint it is drawn, per cent towards the paper (0: in its own colours)	Jak blado jest rysowany, w procentach w stronę papieru (0: we własnych kolorach)
+How many times	Ile razy
 IT system	Układ IT
 Identifier	Identyfikator
 Identifying letter	Litera kodu
@@ -318,6 +333,7 @@ Insert after this page (default: at the end)	Wstaw po tej stronie (domyślnie: n
 Inspection and test report	Protokół z badań odbiorczych
 Inspector	Sprawdzający
 Installation	Ustawienie
+Installation plan symbol	Symbol planu instalacji
 Installation site	Miejsce instalacji
 Installer	Instalator
 Insulating floors and walls (kΩ)	Izolujące podłogi i ściany (kΩ)
@@ -337,10 +353,12 @@ Italic	Kursywa
 Item ids (default: the whole page as a page macro)	Identyfikatory elementów (domyślnie: cała strona jako makro strony)
 Its MPP tracker (input), from 1	Jego tracker MPP (wejście), od 1
 Job	Zlecenie
+Join	Połącz
 Join the Discord server	Dołącz do serwera Discord
 Jumper	Mostek
 Junction box with terminals	Puszka rozgałęźna z zaciskami
 Junction box with terminals three-phase	Puszka rozgałęźna z zaciskami trójfazowa
+Keep the common part	Zachowaj część wspólną
 Key	Klucz
 Key of the setting, e.g. project.warn_moved or warn_moved	Klucz ustawienia, np. project.warn_moved lub warn_moved
 Kind	Rodzaj
@@ -373,6 +391,7 @@ Limit (%)	Wartość graniczna (%)
 Limit of the glare rating	Wartość graniczna wskaźnika olśnienia
 Limits	Wartości graniczne
 Line	Linia
+Line type	Rodzaj linii
 Line width	Grubość linii
 Linear motor	Silnik liniowy
 Lines	Linie
@@ -431,6 +450,7 @@ Mounting holes	Otwory montażowe
 Mounting layout {}	Plan montażu {}
 Mounting plate	Płyta montażowa
 Mounting rail	Szyna montażowa
+Moved out by	Przesunięty na zewnątrz o
 NC contact	Styk rozwierny
 NO contact	Styk zwierny
 Name	Nazwa
@@ -523,11 +543,13 @@ Notes	Notatki
 Number	Numer
 Number of cables	Liczba kabli
 Number of down conductors (0: as many as the class needs for the walls)	Liczba przewodów odprowadzających (0: tyle, ile klasa wymaga dla ścian)
+Number of pieces	Liczba sztuk
 Number the sections 1, 2, 3 … on every level first	Najpierw numeruj sekcje 1, 2, 3 … na każdym poziomie
 Numbers the device tags per structure and identifying letter in schematic order (page, column, top to bottom)	Numeruje oznaczenia urządzeń według struktury i litery kodu w kolejności schematu (strona, kolumna, od góry do dołu)
 OK	OK
 Off	Wył.
 On	Wł.
+Once	Raz
 Only rows containing this text	Tylko wiersze zawierające ten tekst
 Only web and e-mail addresses (http, https, mailto) are links	Tylko adresy internetowe i e-mail (http, https, mailto) są linkami
 Open the dialogs again that were open at exit in the reopened project	Otwórz ponownie w ponownie otwartym projekcie okna dialogowe otwarte przy zamykaniu
@@ -589,6 +611,7 @@ Parts	Artykuły
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Artykuły (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
 Passed	Pozytywny
 Password	Hasło
+Per piece	Na sztukę
 Phase sequence	Kolejność faz
 Phases	Fazy
 Phone	Telefon
@@ -601,6 +624,7 @@ Pin side	Strona pinu
 Place	Miejsce
 Placement	Umieszczenie
 Placement scheme	Schemat rozmieszczenia
+Plan symbol	Symbol planu
 Plate on stand-offs	Płyta na kołkach dystansowych
 Plate standoff	Kołek dystansowy płyty
 Plinth	Cokół
@@ -635,6 +659,7 @@ Problems	Problemy
 Process engineering	Inżynieria procesowa
 Product	Produkt
 Product group	Grupa produktów
+Product series	Seria produktów
 Product subgroup	Podgrupa produktów
 Product top group	Grupa główna produktów
 Profile	Profil
@@ -655,6 +680,7 @@ Protective device	Urządzenie zabezpieczające
 Protective measure	Środek ochrony
 Pump	Pompa
 Push button, switch	Przycisk, łącznik
+Pyramid	Ostrosłup
 Quantity	Ilość
 Quantity unit	Jednostka ilości
 RCD	RCD
@@ -699,6 +725,7 @@ Remove the reference point	Usuń punkt odniesienia
 Removed {} history entries and {} files; the database has {} MB instead of {} MB	Usunięto {} wpisów historii i {} plików; baza danych ma {} MB zamiast {} MB
 Rename the devices whose letters do not fit the scheme	Zmień nazwy urządzeń, których litery nie pasują do systemu
 Repair	Naprawa
+Repeat	Powtórz
 Report	Raport
 Report blocks	Bloki raportów
 Report data and visual inspection	Dane protokołu i oględziny
@@ -742,6 +769,7 @@ Saved {}	Zapisano {}
 Scale	Skala
 Scenarios	Scenariusze
 Schematic	Schemat
+Schematic symbol	Symbol schematu
 Screw	Śruba
 Search	Wyszukaj
 Search parts	Wyszukaj artykuły
@@ -801,6 +829,7 @@ Start	Początek
 Started	Rozpoczęto
 State	Stan
 Status	Stan
+Step (mm)	Krok (mm)
 Step {} of the batch ({}) failed, the batch was taken back: {}	Krok {} partii ({}) nie powiódł się, partia została cofnięta: {}
 Stop	Stop
 String	Łańcuch
@@ -871,6 +900,7 @@ The template has no parameter {}	Szablon nie ma parametru {}
 There is a connection symbol at this point already	W tym punkcie jest już symbol połączenia
 Thermal	Termika
 This page sets no cookies, uses no tracking and loads nothing from other servers.	Ta strona nie zapisuje plików cookie, nie stosuje śledzenia i nie ładuje niczego z innych serwerów.
+Through	Przelotowy
 Thyristor, triac, transistor	Tyrystor, triak, tranzystor
 Time	Czas
 Title block	Tabliczka rysunkowa
@@ -958,6 +988,7 @@ X position in mm (window macros)	Położenie X w mm (makra okien)
 Y position in mm, downwards (window macros)	Położenie Y w mm, w dół (makra okien)
 Yes	Tak
 Yes / no	Tak / nie
+Zero point	Punkt zerowy
 Zs max (Ω)	Zs maks. (Ω)
 access denied	odmowa dostępu
 always	zawsze

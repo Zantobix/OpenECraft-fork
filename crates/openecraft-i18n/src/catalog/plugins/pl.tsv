@@ -169,6 +169,7 @@ Chosen value	Wybrana wartość
 Class name	Nazwa klasy
 Class name, e.g. Control 24 V	Nazwa klasy, np. Sterowanie 24 V
 Class of the lightning protection system, 1 … 4 (I … IV; default III)	Klasa ochrony odgromowej, 1 … 4 (I … IV; domyślnie III)
+Clear the layer first	Najpierw wyczyść warstwę
 Clearances, service space, heights, collision classes, thermal simulation and manufacturability of the panel layout	Odstępy, przestrzeń serwisowa, wysokości, klasy kolizji, symulacja termiczna i wykonalność produkcyjna zabudowy szafy
 Climate of the enclosures (IEC/TR 60890): power loss, inside temperature, fan or cooling unit and heating needed; optionally changes the settings of one	Klimatyzacja obudów (IEC/TR 60890): straty mocy, temperatura wewnętrzna, wymagany wentylator lub klimatyzator i ogrzewanie; opcjonalnie zmienia ustawienia jednej z nich
 Code of a page aspect: name of the classification, e.g. IEC 61355-1 (DCC)	Kod aspektu strony: nazwa klasyfikacji, np. IEC 61355-1 (DCC)
@@ -306,6 +307,7 @@ Device tag, e.g. -K1; missing structure identifiers come from the page or a stru
 Device tag: the accessories that can still be added to its parts	Oznaczenie urządzenia: akcesoria, które można jeszcze dodać do jego części
 Device tags (text)	Oznaczenia urządzeń (tekst)
 Device tags of the members in slot order, separated by commas or blanks	Oznaczenia urządzeń członków w kolejności miejsc, oddzielone przecinkami lub spacjami
+Device {} is in no room	Urządzenie {} nie jest w żadnym pomieszczeniu
 Devices with parts that are phased out or discontinued, and their change to the successors	Urządzenia z artykułami wycofywanymi lub wycofanymi oraz ich zamiana na następców
 Devices, wires, potentials, cables, terminal strips, PLC, panel, fluid, electrical calculations, structure and translations	Urządzenia, przewody, potencjały, kable, listwy zaciskowe, PLC, zabudowa szafy, technika płynowa, obliczenia elektryczne, struktura i tłumaczenia
 Diameter in mm	Średnica w mm
@@ -590,6 +592,7 @@ Language of the project texts and reports (a project language, default the sourc
 Language the project texts are written in, e.g. en	Język, w którym są pisane teksty projektu, np. en
 Larger round holes are milled, mm	Większe otwory okrągłe są frezowane, mm
 Largest difference between hole and tool, mm	Największa różnica między otworem a narzędziem, mm
+Largest number of pieces	Największa liczba sztuk
 Latitude in degrees, north positive; give it with the longitude	Szerokość geograficzna w stopniach, północ dodatnia; podaj ją razem z długością geograficzną
 Latitude of the year without a file in degrees, north positive; without: that of the plot (with the longitude)	Szerokość geograficzna roku bez pliku w stopniach, północ dodatnia; bez: wartość działki (z długością geograficzną)
 Layer name	Nazwa warstwy
@@ -819,6 +822,8 @@ New corners of the outline in mm	Nowe narożniki obrysu w mm
 New device tag	Nowe oznaczenie urządzenia
 New identifier	Nowy identyfikator
 New name (the wires of the class keep it)	Nowa nazwa (przewody klasy ją zachowują)
+New name of the group	Nowa nazwa grupy
+New name of the parameter	Nowa nazwa parametru
 New name of the title block	Nowa nazwa tabliczki rysunkowej
 New page name	Nowa nazwa strony
 New pages for every value of the group column (default true)	Nowe strony dla każdej wartości kolumny grupowania (domyślnie true)
@@ -1321,6 +1326,7 @@ Smallest bend radius in mm	Najmniejszy promień gięcia w mm
 Smallest distance in mm	Najmniejszy odstęp w mm
 Smallest distance of holes from the sheet edge	Najmniejszy odstęp otworów od krawędzi blachy
 Smallest inner radius as a multiple of the thickness	Najmniejszy promień wewnętrzny jako wielokrotność grubości
+Smallest number of pieces	Najmniejsza liczba sztuk
 Smallest room kept, m² (default 1; kept with the floor plan)	Najmniejsze zachowane pomieszczenie, m² (domyślnie 1; zapisywane z rzutem)
 Smallest web at cutouts	Najmniejszy mostek przy wycięciach
 Smallest web between holes	Najmniejszy mostek między otworami
@@ -1625,6 +1631,7 @@ Where the observer is in the floor plan of the room, mm along x (with z)	Gdzie j
 Where the observer is in the floor plan of the room, mm along z (with x)	Gdzie jest obserwator na rzucie pomieszczenia, mm wzdłuż z (z x)
 Where the point goes in the floor plan of the building, mm along x (with z)	Dokąd idzie punkt na rzucie budynku, mm wzdłuż x (z z)
 Where the point goes in the floor plan of the building, mm along z (with x)	Dokąd idzie punkt na rzucie budynku, mm wzdłuż z (z x)
+Where: at is missing	Gdzie: brak at
 Which line the position is on: top (first), middle or bottom (last)	Wiersz, w którym znajduje się pozycja: top (pierwszy), middle lub bottom (ostatni)
 Who accepted it	Kto go zaakceptował
 Whole words only	Tylko całe wyrazy

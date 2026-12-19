@@ -30,6 +30,8 @@ Add link	Link toevoegen
 Add to favorites	Toevoegen aan favorieten
 Address	Adres
 Administrator	Beheerder
+Advanced	Gevorderd
+After the pieces	Na de stukken
 Alignment	Uitlijning
 Aluminium	Aluminium
 Ambient temperature	Omgevingstemperatuur
@@ -48,13 +50,16 @@ Automation	Automatisering
 Aux	Hulp
 Average	Gemiddeld
 Average illuminance	Gemiddelde verlichtingssterkte
+Axis	As
 Barrier	Afscherming
+Basic	Basis
 Belongs to	Hoort bij
 Below	Onder
 Bill of materials	Stuklijst
 Bold	Vet
 Bottom	Bodem
 Bottom with removable gland plate	Bodem met afneembare wartelplaat
+Box	Balk
 Brake	Rem
 Breaking capacity	Uitschakelvermogen
 Breaking capacity of {} below the fault current at the origin	Uitschakelvermogen van {} lager dan de foutstroom bij de oorsprong
@@ -138,6 +143,7 @@ Contactor	Magneetschakelaar
 Contacts bounce when they close	Contacten denderen bij het sluiten
 Content	Inhoud
 Control	Besturing
+Control circuit	Stuurstroomkring
 Control voltage	Stuurspanning
 Controller	Controller
 Cooling	Koeling
@@ -158,7 +164,9 @@ Crossing	Kruising
 Currency	Valuta
 Current	Stroom
 Current (A)	Stroom (A)
+Curve	Kromme
 Custom	Aangepast
+Cut away	Wegsnijden
 Cutout	Uitsparing
 Cutouts	Uitsparingen
 Cylinder	Cilinder
@@ -168,6 +176,7 @@ DXF drawing	DXF-tekening
 Dark	Donker
 Dash-dot	Streep-punt
 Dashed	Gestreept
+Data	Gegevens
 Data portal	Dataportaal
 Data type	Gegevenstype
 Datasheet	Gegevensblad
@@ -188,6 +197,7 @@ Device (PV generator) the modules belong to; its parts then count them in the bi
 Device connection box three-phase	Apparaataansluitdoos driefasig
 Device connection point	Apparaataansluitpunt
 Device description	Apparaatbeschrijving
+Device families	Apparaatfamilies
 Device tag	Apparaataanduiding
 Device tag of the board (default: the next free one)	Apparaataanduiding van de printplaat (standaard: de volgende vrije)
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	Apparaat waar de aardgeleider van de onderconstructie naartoe loopt (aard- of potentiaalvereffeningsrail); leeg: geen
@@ -208,6 +218,7 @@ Documents	Documenten
 Done	Gereed
 Door	Deur
 Door cutout	Deuruitsparing
+Dotted	Gestippeld
 Download	Downloaden
 Download the report as an Excel workbook	Het rapport als Excel-werkmap downloaden
 Downloading {}…	{} downloaden…
@@ -219,6 +230,7 @@ EPLAN, TIA Portal and other names are trademarks of their owners. OpenECraft is 
 Earth electrode resistance RA (Ω)	Aardingsweerstand RA (Ω)
 Edit	Bewerken
 Editor	Bewerker
+Electrical	Elektrisch
 Electrical engineering	Elektrotechniek
 Electrical separation	Elektrische scheiding
 Electro-fluid cross reference	Elektro-fluïdum-kruisverwijzingen
@@ -235,6 +247,7 @@ Equipotential bonding	Potentiaalvereffening
 Error	Fout
 Errors	Fouten
 Escape route	Vluchtroute
+Expert	Expert
 Export as CSV…	Exporteren als CSV…
 Export as JSON…	Exporteren als JSON…
 Export failed: {}	Exporteren mislukt: {}
@@ -287,6 +300,7 @@ Graphics	Grafiek
 Group	Groep
 Group the pages by structure	De pagina's groeperen op structuur
 Groups	Groepen
+Grows with	Groeit met
 Harness	Kabelboom
 Harness data	Kabelboomgegevens
 Harness tag, e.g. -WH1	Aanduiding van de kabelboom, bijv. -WH1
@@ -299,6 +313,7 @@ Highest short-circuit current	Hoogste kortsluitstroom
 History	Geschiedenis
 Hose no.	Slangnr.
 How faint it is drawn, per cent towards the paper (0: in its own colours)	Hoe vaag de tekening wordt getekend, procent richting het papier (0: in zijn eigen kleuren)
+How many times	Hoe vaak
 IT system	IT-stelsel
 Identifier	Identificatie
 Identifying letter	Kenletter
@@ -314,6 +329,7 @@ Insert after this page (default: at the end)	Invoegen na deze pagina (standaard:
 Inspection and test report	Inspectie- en testrapport
 Inspector	Inspecteur
 Installation	Opstelling
+Installation plan symbol	Installatieplansymbool
 Installation site	Installatieplaats
 Installer	Installateur
 Insulating floors and walls (kΩ)	Isolerende vloeren en wanden (kΩ)
@@ -333,10 +349,12 @@ Italic	Cursief
 Item ids (default: the whole page as a page macro)	Element-id's (standaard: de hele pagina als paginamacro)
 Its MPP tracker (input), from 1	Zijn MPP-tracker (ingang), vanaf 1
 Job	Opdracht
+Join	Samenvoegen
 Join the Discord server	Word lid van de Discord-server
 Jumper	Brug
 Junction box with terminals	Aftakdoos met klemmen
 Junction box with terminals three-phase	Aftakdoos met klemmen driefasig
+Keep the common part	Gemeenschappelijk deel houden
 Key	Sleutel
 Key of the setting, e.g. project.warn_moved or warn_moved	Sleutel van de instelling, bijv. project.warn_moved of warn_moved
 Kind	Soort
@@ -369,6 +387,7 @@ Limit (%)	Grenswaarde (%)
 Limit of the glare rating	Limiet van de verblindingswaarde
 Limits	Grenswaarden
 Line	Lijn
+Line type	Lijntype
 Line width	Lijndikte
 Linear motor	Lineaire motor
 Lines	Lijnen
@@ -427,6 +446,7 @@ Mounting holes	Bevestigingsgaten
 Mounting layout {}	Montageplan {}
 Mounting plate	Montageplaat
 Mounting rail	Montagerail
+Moved out by	Naar buiten verschoven met
 NC contact	Verbreekcontact
 NO contact	Maakcontact
 Name	Naam
@@ -519,11 +539,13 @@ Notes	Notities
 Number	Nummer
 Number of cables	Aantal kabels
 Number of down conductors (0: as many as the class needs for the walls)	Aantal afleidingen (0: zoveel als de klasse voor de muren nodig heeft)
+Number of pieces	Aantal stukken
 Number the sections 1, 2, 3 … on every level first	Eerst de secties op elk niveau nummeren met 1, 2, 3 …
 Numbers the device tags per structure and identifying letter in schematic order (page, column, top to bottom)	Nummert de apparaataanduidingen per structuur en kenletter in schemavolgorde (pagina, kolom, van boven naar beneden)
 OK	OK
 Off	Uit
 On	Aan
+Once	Eén keer
 Only rows containing this text	Alleen rijen die deze tekst bevatten
 Only web and e-mail addresses (http, https, mailto) are links	Alleen web- en e-mailadressen (http, https, mailto) zijn links
 Open the dialogs again that were open at exit in the reopened project	De dialoogvensters die bij het afsluiten open waren opnieuw openen in het heropende project
@@ -585,6 +607,7 @@ Parts	Artikelen
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Artikelen (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
 Passed	Goedgekeurd
 Password	Wachtwoord
+Per piece	Per stuk
 Phase sequence	Fasevolgorde
 Phases	Fasen
 Phone	Telefoon
@@ -597,6 +620,7 @@ Pin side	Penzijde
 Place	Plaats
 Placement	Plaatsing
 Placement scheme	Plaatsingsschema
+Plan symbol	Plansymbool
 Plate on stand-offs	Plaat op afstandsbouten
 Plate standoff	Afstandsbout voor plaat
 Plinth	Sokkel
@@ -631,6 +655,7 @@ Problems	Problemen
 Process engineering	Procestechniek
 Product	Product
 Product group	Productgroep
+Product series	Productserie
 Product subgroup	Productsubgroep
 Product top group	Producthoofdgroep
 Profile	Profiel
@@ -651,6 +676,7 @@ Protective device	Beveiligingsapparaat
 Protective measure	Beschermingsmaatregel
 Pump	Pomp
 Push button, switch	Drukknop, schakelaar
+Pyramid	Piramide
 Quantity	Hoeveelheid
 Quantity unit	Hoeveelheidseenheid
 RCD	Aardlekschakelaar
@@ -695,6 +721,7 @@ Remove the reference point	Referentiepunt verwijderen
 Removed {} history entries and {} files; the database has {} MB instead of {} MB	{} geschiedenisitems en {} bestanden verwijderd; de database is {} MB in plaats van {} MB
 Rename the devices whose letters do not fit the scheme	De apparaten hernoemen waarvan de letters niet bij het schema passen
 Repair	Reparatie
+Repeat	Herhalen
 Report	Rapport
 Report blocks	Rapportblokken
 Report data and visual inspection	Rapportgegevens en visuele inspectie
@@ -738,6 +765,7 @@ Saved {}	{} opgeslagen
 Scale	Schaal
 Scenarios	Scenario's
 Schematic	Schema
+Schematic symbol	Schemasymbool
 Screw	Schroef
 Search	Zoeken
 Search parts	Artikelen zoeken
@@ -797,6 +825,7 @@ Start	Begin
 Started	Gestart
 State	Status
 Status	Status
+Step (mm)	Stap (mm)
 Step {} of the batch ({}) failed, the batch was taken back: {}	Stap {} van de batch ({}) is mislukt, de batch is teruggedraaid: {}
 Stop	Stop
 String	String
@@ -867,6 +896,7 @@ The template has no parameter {}	De sjabloon heeft geen parameter {}
 There is a connection symbol at this point already	Op dit punt is al een verbindingssymbool
 Thermal	Thermisch
 This page sets no cookies, uses no tracking and loads nothing from other servers.	Deze pagina plaatst geen cookies, gebruikt geen tracking en laadt niets van andere servers.
+Through	Doorgaand
 Time	Tijd
 Title block	Titelblok
 To	Naar
@@ -953,6 +983,7 @@ X position in mm (window macros)	X-positie in mm (venstermacro's)
 Y position in mm, downwards (window macros)	Y-positie in mm, naar beneden (venstermacro's)
 Yes	Ja
 Yes / no	Ja / nee
+Zero point	Nulpunt
 Zs max (Ω)	Zs max (Ω)
 access denied	toegang geweigerd
 always	altijd
