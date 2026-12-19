@@ -1044,7 +1044,7 @@ fn the_properties_of_a_drawn_element_come_in_sections_with_rotation_and_fill_col
     let prj = Project::default();
     let texts = |prim: Prim| {
         let mut u = UserSymbol { prims: vec![prim], ..Default::default() };
-        let mut se = SymbolEditor { hit: Some(Hit::Prim(0)), ..Default::default() };
+        let mut se = SymbolEditor { drawn: openecraft_parts::chosen::Chosen { first: Some(Hit::Prim(0)), more: Vec::new() }, ..Default::default() };
         let ctx = egui::Context::default();
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
             crate::app::symbol_editor::element_properties(ui, &prj, &mut se, &mut u);
@@ -1071,7 +1071,7 @@ fn the_menu_of_the_drawing_area_names_the_element_and_offers_its_values() {
         out.textures_delta.clear();
         out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.text().to_string()) } else { None }).collect::<Vec<_>>()
     };
-    let mut se = SymbolEditor { hit: Some(Hit::Prim(0)), doc: Doc::Family("socket.schuko".into()), ..Default::default() };
+    let mut se = SymbolEditor { drawn: openecraft_parts::chosen::Chosen { first: Some(Hit::Prim(0)), more: Vec::new() }, doc: Doc::Family("socket.schuko".into()), ..Default::default() };
     se.conditions_offered = vec![("Base form".into(), ConditionTarget::Common), ("IP55".into(), ConditionTarget::Layer(0))];
     se.values_offered = vec![("ip55".into(), "IP55".into())];
     let on = texts(&mut se);
@@ -1603,7 +1603,7 @@ fn the_arrow_up_beside_the_usual_line_width_of_a_line_takes_the_first_step() {
     };
     let ctx = egui::Context::default();
     let mut u = UserSymbol { prims: vec![line.clone()], ..Default::default() };
-    let mut se = SymbolEditor { hit: Some(Hit::Prim(0)), ..Default::default() };
+    let mut se = SymbolEditor { drawn: openecraft_parts::chosen::Chosen { first: Some(Hit::Prim(0)), more: Vec::new() }, ..Default::default() };
     frame(&ctx, &mut u, &mut se, vec![]);
     let texts = frame(&ctx, &mut u, &mut se, vec![]);
     let (_, at) = texts.iter().find(|(t, _)| t == openecraft_ui::fields::standard_text()).cloned().expect("the usual width shown");
@@ -1611,7 +1611,7 @@ fn the_arrow_up_beside_the_usual_line_width_of_a_line_takes_the_first_step() {
     'scan: for dx in (2..60).step_by(2) {
         for dy in [-4.0, -3.0, -2.0] {
             let mut u2 = UserSymbol { prims: vec![line.clone()], ..Default::default() };
-            let mut se2 = SymbolEditor { hit: Some(Hit::Prim(0)), ..Default::default() };
+            let mut se2 = SymbolEditor { drawn: openecraft_parts::chosen::Chosen { first: Some(Hit::Prim(0)), more: Vec::new() }, ..Default::default() };
             let ctx = egui::Context::default();
             let p = egui::pos2(at.right() + dx as f32, at.center().y + dy);
             frame(&ctx, &mut u2, &mut se2, vec![]);

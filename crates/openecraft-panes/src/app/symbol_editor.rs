@@ -184,8 +184,9 @@ pub struct SymbolEditor {
     pub edit_format: Option<String>,
     /// A picture or SVG drawing to choose for a new symbol (the start page's *From image…*).
     pub pick_image: bool,
-    /// The body of the family's 3D model chosen in its list.
-    pub body: Option<usize>,
+    /// The bodies of the family's 3D model chosen (B13.8): the one whose properties are shown
+    /// and the further ones.
+    pub bodies: openecraft_parts::chosen::Chosen<usize>,
     /// A change of the bodies asked for by the ribbon's tab 3D, done by the list.
     pub body_op: Option<family::bodies::BodyOp>,
     /// The image chosen for it, put in when the part picture is next shown.
@@ -206,7 +207,8 @@ pub struct SymbolEditor {
     pub key_buf: Option<(Row, String)>,
     pub tool: SymTool,
     pub start: Option<P>,
-    pub hit: Option<Hit>,
+    /// The elements chosen on a drawing (B13.8, the same kind of choice as `bodies`).
+    pub drawn: openecraft_parts::chosen::Chosen<Hit>,
     /// Pointer position of the running drag (symbol coordinates, snapped).
     pub drag: Option<P>,
     /// The grip of the selected element being dragged and the grid point it was last
@@ -220,8 +222,6 @@ pub struct SymbolEditor {
     pub pan: egui::Vec2,
     /// What was chosen in the structure, to be brought into view on the drawing area (B11.2).
     pub reveal: Option<family::structure::Reveal>,
-    /// Further selected elements (besides `hit`).
-    pub more: Vec<Hit>,
     /// Start of a selection frame being drawn (symbol coordinates).
     pub band: Option<P>,
     /// Elements copied.
@@ -340,8 +340,8 @@ pub struct SymbolEditor {
     pub connection: Option<usize>,
     /// The place of the connection point chosen when its arrow began to be dragged (R34.13).
     pub body_drag: Option<[f32; 3]>,
-    /// Further bodies chosen in the 3D view (besides `body`; B13.8, as `more` in 2D).
-    pub more_bodies: Vec<usize>,
+    /// The body chosen in the structure is to be brought into view in 3D (B11.2, as `reveal`).
+    pub reveal_body: bool,
     /// The places of the bodies chosen when a drag of them began (B13.8: they move together).
     pub drag_starts: Vec<(usize, [f32; 3])>,
     /// Closing was asked with unsaved changes: save, discard or stay.
@@ -376,7 +376,7 @@ pub fn zoomed(zoom: f32, factor: f32) -> f32 {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: true, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, body: None, body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, hit: None, drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, reveal: None, more: Vec::new(), band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, expert: Default::default(), help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, hidden_2d: Vec::new(), count_under: Vec::new(), peer_from: None, count_pick: None, connection: None, body_drag: None, more_bodies: Vec::new(), drag_starts: Vec::new(), zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_from: None }
+        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: true, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, bodies: Default::default(), body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, drawn: Default::default(), drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, reveal: None, band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, expert: Default::default(), help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, hidden_2d: Vec::new(), count_under: Vec::new(), peer_from: None, count_pick: None, connection: None, body_drag: None, drag_starts: Vec::new(), reveal_body: false, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_from: None }
     }
 }
 
@@ -420,7 +420,7 @@ impl SymbolEditor {
 
     /// The selected graphic element.
     pub fn selected(&self, u: &UserSymbol) -> Option<usize> {
-        match self.hit {
+        match self.drawn.first {
             Some(Hit::Prim(i)) if i < u.prims.len() => Some(i),
             _ => None,
         }
@@ -434,25 +434,26 @@ impl SymbolEditor {
 
     /// The selected elements.
     pub fn selection(&self) -> Vec<Hit> {
-        self.hit.into_iter().chain(self.more.iter().copied().filter(|h| Some(*h) != self.hit)).collect()
+        self.drawn.all()
+    }
+
+    /// The level Expert is shown (by the rank of the description, S4).
+    pub fn expert(&self) -> bool {
+        self.level.rank() == openecraft_core::families::schema::EXPERT
     }
 
     /// The bodies chosen in the 3D view, the one whose properties are shown first (B13.8).
     pub fn chosen_bodies(&self) -> Vec<usize> {
-        self.body.into_iter().chain(self.more_bodies.iter().copied().filter(|i| Some(*i) != self.body)).collect()
+        self.bodies.all()
     }
 
     /// Chooses the bodies `list` in the 3D view, the first shown in the properties.
     pub fn set_bodies(&mut self, list: Vec<usize>) {
-        let mut it = list.into_iter();
-        self.body = it.next();
-        self.more_bodies = it.collect();
+        self.bodies.set(list);
     }
 
     pub fn set_selection(&mut self, sel: Vec<Hit>) {
-        let mut it = sel.into_iter();
-        self.hit = it.next();
-        self.more = it.collect();
+        self.drawn.set(sel);
     }
 
     /// The step graphics snap to and the grid shows: the chosen one, or the one of the zoom
@@ -687,7 +688,7 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
         }
         return false;
     }
-    match se.hit {
+    match se.drawn.first {
         Some(Hit::Pin(i)) if i < u.pins.len() => {
             // The point of the installation plan symbol is its line stub (B1.13), a kind of its own:
             // which connections the line of the plan stands for, and where it starts.
@@ -1331,8 +1332,8 @@ pub fn key_text(ctx: &egui::Context, what: Do) -> String {
 /// changed or hidden with); on an empty place the grid and what is shown (O42).
 #[allow(clippy::too_many_lines)]
 pub fn context_menu(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol) {
-    let any = se.hit.is_some();
-    if let Some(name) = hit_name(u, se.hit).filter(|_| se.more.is_empty()) {
+    let any = se.drawn.first.is_some();
+    if let Some(name) = hit_name(u, se.drawn.first).filter(|_| se.drawn.more.is_empty()) {
         ui.label(RichText::new(name).strong());
         ui.separator();
     }
@@ -1380,7 +1381,7 @@ pub fn context_menu(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol
         }
         return;
     }
-    let element = se.more.is_empty() && matches!(se.hit, Some(Hit::Prim(_)));
+    let element = se.drawn.more.is_empty() && matches!(se.drawn.first, Some(Hit::Prim(_)));
     if element && se.level != Level::Basic && se.conditions_offered.len() > 1 {
         let offered = se.conditions_offered.clone();
         let (title, tip) = commands::belonging(se.level.rank() == openecraft_core::families::schema::EXPERT);
@@ -1512,7 +1513,7 @@ pub fn on_wall(mountings: &[openecraft_core::families::Mounting]) -> bool {
 /// The one selected element that keeps a frame of its own (a rectangle, a picture: it
 /// stretches and turns in its own frame), with the select tool.
 pub fn framed(se: &SymbolEditor, u: &UserSymbol) -> Option<usize> {
-    se.selected(u).filter(|i| se.tool == SymTool::Select && se.more.is_empty() && symbol_grips::frame(&u.prims[*i]).is_some())
+    se.selected(u).filter(|i| se.tool == SymTool::Select && se.drawn.more.is_empty() && symbol_grips::frame(&u.prims[*i]).is_some())
 }
 
 /// The frame of the selection the select tool stretches and turns (symbol coordinates):
@@ -1540,7 +1541,7 @@ pub fn handles(se: &SymbolEditor, u: &UserSymbol, to_screen: impl Fn(P) -> Pos2)
         return Handles::new(symbol_grips::frame_of_selection(r), Some((pivot, top)), 0.0, to_screen);
     }
     if se.tool == SymTool::Direct {
-        let Some(prim) = se.selected(u).filter(|_| se.more.is_empty()).map(|i| &u.prims[i]) else { return Handles::default() };
+        let Some(prim) = se.selected(u).filter(|_| se.drawn.more.is_empty()).map(|i| &u.prims[i]) else { return Handles::default() };
         let grips = symbol_grips::points(prim);
         let mut h = Handles::new(grips.clone(), None, 0.0, to_screen);
         h.round = grips.iter().filter(|(g, _)| matches!(g, openecraft_core::grips::Grip::Point(i) if *i >= symbol_grips::HANDLE)).map(|(g, _)| *g).collect();
@@ -1791,7 +1792,7 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
         (SymTool::TagField | SymTool::LabelField, Some(q)) if clicked => {
             let kind = if se.tool == SymTool::TagField { FieldKind::Tag } else { FieldKind::Label };
             u.prims.push(Prim::Field { kind, pos: q, size: 2.2, anchor: Anchor::Left, angle: None });
-            se.hit = Some(Hit::Prim(u.prims.len() - 1));
+            se.drawn.first = Some(Hit::Prim(u.prims.len() - 1));
         }
         (SymTool::Arc, Some(q)) if clicked => {
             se.points.push(q);
@@ -1800,8 +1801,8 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
                     // As a curve with round points (handles to pull), not short lines.
                     let arc = Prim::Poly { pts, closed: false, fill: false };
                     u.prims.push(openecraft_core::symbols::curves::rounded(&arc).unwrap_or(arc));
-                    se.hit = Some(Hit::Prim(u.prims.len() - 1));
-                    se.more.clear();
+                    se.drawn.first = Some(Hit::Prim(u.prims.len() - 1));
+                    se.drawn.more.clear();
                 }
                 se.points.clear();
             }
@@ -1830,7 +1831,7 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
             None => se.start = Some(q),
             Some(a) if !a.same(q) => {
                 u.prims.push(Prim::Line { a, b: q, dashed: false });
-                se.hit = Some(Hit::Prim(u.prims.len() - 1));
+                se.drawn.first = Some(Hit::Prim(u.prims.len() - 1));
             }
             Some(_) => {}
         },
@@ -2051,7 +2052,7 @@ pub fn select(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, resp: &e
                 }
                 return;
             }
-            match (se.selected(u).filter(|_| se.more.is_empty()), hit) {
+            match (se.selected(u).filter(|_| se.drawn.more.is_empty()), hit) {
                 (Some(i), Some(Handle::Turn)) => se.turning = symbol_grips::start_turn(&u.prims[i]).map(|t| (t.clone(), Turn::new(t.pivot, q))),
                 // Alt on a point of the direct selection pulls its handles out (a line or
                 // polyline becomes a curve for it).
@@ -2196,7 +2197,7 @@ pub fn add_block(se: &mut SymbolEditor, u: &mut UserSymbol, pos: P) {
         rows: vec![BlockRow::Field(FieldKind::FunctionText), BlockRow::Property("part.number".into()), BlockRow::Property("function.manufacturer".into())],
         pos, step: p(0., 3.), size: 2.5, anchor: Anchor::Left, angle: 0., align: BlockAlign::Start, color: None,
     }));
-    se.hit = Some(Hit::Prim(u.prims.len() - 1));
+    se.drawn.first = Some(Hit::Prim(u.prims.len() - 1));
 }
 
 /// The variables the texts of `doc` may hold (review R41.11), each with what it is filled
@@ -2251,7 +2252,7 @@ pub fn add_pin(se: &mut SymbolEditor, u: &mut UserSymbol, pos: P) {
     if !u.pins.iter().any(|pin| pin.pos.same(pos)) {
         let label = symlib::next_pin_label(u);
         u.pins.push(UserPin { pos, label: label.clone(), internal: false });
-        se.hit = Some(Hit::Pin(u.pins.len() - 1));
+        se.drawn.first = Some(Hit::Pin(u.pins.len() - 1));
         // Of a family: a connection of its list too (concept v2 0.5).
         if matches!(se.doc, family::Doc::Family(_)) {
             se.new_pin = Some(label);

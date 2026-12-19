@@ -799,10 +799,10 @@ fn edit_symbol_opens_the_symbol_editor_on_the_selected_symbol() {
     assert!(!app.cmd_enabled(Cmd::EditSymbol));
     app.editor.selection = [7].into();
     assert!(app.cmd_enabled(Cmd::EditSymbol));
-    app.symed.hit = Some(Hit::Prim(0));
+    app.symed.drawn.first = Some(Hit::Prim(0));
     no_step(&mut app, "edit_symbol", |app| app.exec(&ctx, Cmd::EditSymbol));
     assert_eq!(app.symed.doc, openecraft_panes::app::symbol_editor::Doc::Symbol("user:b".into()));
-    assert!(app.symed.hit.is_none(), "an element of the symbol shown before is not selected");
+    assert!(app.symed.drawn.first.is_none(), "an element of the symbol shown before is not selected");
     assert!(app.library.prj.symbols.iter().any(|u| u.key == "user:b"), "the symbol is taken into the library of the editor");
     assert!(app.symed.open, "the editor takes the window");
 }

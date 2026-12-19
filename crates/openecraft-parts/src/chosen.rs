@@ -3,6 +3,55 @@
 //! The same rules for the 2D drawings and the 3D model: a click chooses one, with Ctrl it is
 //! added or taken away; a command of the selection works on every element chosen.
 
+/// What is chosen on one drawing area (B13.8): the element whose properties are shown and the
+/// further ones. The 2D drawings choose their elements with it, the 3D model its bodies.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Chosen<T> {
+    pub first: Option<T>,
+    pub more: Vec<T>,
+}
+
+impl<T> Default for Chosen<T> {
+    fn default() -> Self {
+        Chosen { first: None, more: Vec::new() }
+    }
+}
+
+impl<T: PartialEq + Copy> Chosen<T> {
+    /// All chosen, the first first, none twice.
+    pub fn all(&self) -> Vec<T> {
+        let mut out: Vec<T> = self.first.into_iter().collect();
+        for x in &self.more {
+            if !out.contains(x) {
+                out.push(*x);
+            }
+        }
+        out
+    }
+
+    /// `list` chosen, its first shown.
+    pub fn set(&mut self, list: Vec<T>) {
+        let mut it = list.into_iter();
+        self.first = it.next();
+        self.more = it.collect();
+    }
+
+    /// `x` clicked ([`click`]).
+    pub fn click(&mut self, x: T, add: bool) {
+        let mut list = self.all();
+        click(&mut list, x, add);
+        self.set(list);
+    }
+
+    pub fn contains(&self, x: T) -> bool {
+        self.first == Some(x) || self.more.contains(&x)
+    }
+
+    pub fn clear(&mut self) {
+        self.set(Vec::new());
+    }
+}
+
 /// `x` clicked: chosen alone, or with `add` (Ctrl) added to the list or taken out of it.
 pub fn click<T: PartialEq>(list: &mut Vec<T>, x: T, add: bool) {
     if !add {

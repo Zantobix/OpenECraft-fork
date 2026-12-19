@@ -445,11 +445,7 @@ pub fn drag_grid(fixed: Option<f32>, mm_per_pixel: Option<f32>) -> (f32, f32) {
 }
 
 pub fn snap_value(v: f32, targets: &[f32], grid: f32, reach: f32) -> f32 {
-    match targets.iter().copied().filter(|t| (t - v).abs() <= reach).min_by(|a, b| (a - v).abs().total_cmp(&(b - v).abs())) {
-        Some(t) => t,
-        None if grid > 0.0 => (v / grid).round() * grid,
-        None => v,
-    }
+    openecraft_parts::step::snap_to(v, targets, grid, reach)
 }
 
 /// Whether condition `when` names value `key` (also as `!key` or in a comparison).

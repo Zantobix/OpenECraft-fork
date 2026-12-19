@@ -338,3 +338,15 @@ fn the_grid_of_a_3d_view_lies_on_the_plane_facing_the_screen_through_its_point()
     assert_eq!(facing_axis([0.1, -0.9, 0.3]), 1);
     assert_ne!(grid_colour(openecraft_parts::step::Line::Minor, true), grid_colour(openecraft_parts::step::Line::Major, true));
 }
+
+#[test]
+fn a_box_chosen_in_the_structure_is_brought_into_view_when_it_is_not_seen() {
+    // B11.2, R53.8: as on the 2D drawing area.
+    let bounds = ([0.0; 3], [100.0; 3]);
+    let size = egui::vec2(400.0, 300.0);
+    let cam = camera_seen(bounds, (VIEW.0, VIEW.1, 1.0), [0.0; 3], size, true);
+    let near = ([45.0; 3], [55.0; 3]);
+    assert_eq!(pan_to(&cam, size, bounds, [0.0; 3], near), [0.0; 3], "seen: the view stays");
+    let far = ([5000.0, 0.0, 0.0], [5010.0, 10.0, 10.0]);
+    assert_eq!(pan_to(&cam, size, bounds, [0.0; 3], far), [4955.0, -45.0, -45.0]);
+}

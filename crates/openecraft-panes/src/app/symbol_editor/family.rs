@@ -1144,6 +1144,10 @@ pub fn structure_list(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, l
             let mut chosen = se.chosen_bodies();
             let ex = expert.then_some((&values, &mut se.expert.group));
             bodies::structure(ui, prj, (&k, &se.row.clone(), se.level), (&mut chosen, &mut se.connection, op), ex, edits);
+            // Chosen here: brought into view on the model (B11.2), as in 2D.
+            if !chosen.is_empty() && chosen.first().copied() != se.bodies.first {
+                se.reveal_body = true;
+            }
             se.set_bodies(chosen);
             if ui.data_mut(|d| d.remove_temp::<bool>(egui::Id::unique(bodies::ZERO_ROW))).unwrap_or(false) {
                 zero_row_chosen(se);
@@ -1183,11 +1187,11 @@ pub fn structure_list(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, l
 #[allow(clippy::too_many_arguments)]
 pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, look: &str, (vs, os): (&[Member], &[Member]), shown: &[String], edited: &mut Option<UserSymbol>, edits: &mut Vec<Edit>) {
     // The zero point is chosen like an element: choosing another one ends it.
-    if se.body.is_some() || se.connection.is_some() {
+    if se.bodies.first.is_some() || se.connection.is_some() {
         se.zero_chosen = false;
     }
     egui::ScrollArea::vertical().id_salt("symed_settings").auto_shrink([false, false]).show(ui, |ui| {
-        match (&se.doc.clone(), se.view, se.body) {
+        match (&se.doc.clone(), se.view, se.bodies.first) {
             (Doc::Family(k), View::Model, _) if se.connection.is_some_and(|c| c < families::connections_of(prj, k).len()) => {
                 let (i, values) = (se.connection.unwrap_or_default(), rule_values(prj, k, se, look, shown));
                 if se.level.rank() == schema_rank::EXPERT {
@@ -1232,11 +1236,11 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
             }
             // The zero point of a drawing chosen in the structure (B11.2): what it is and how
             // it is set, instead of "nothing chosen" (seen on the photo of 2D).
-            (_, _, _) if se.zero_chosen && se.hit.is_none() && se.expert.group.is_none() => {
+            (_, _, _) if se.zero_chosen && se.drawn.first.is_none() && se.expert.group.is_none() => {
                 ui.label(RichText::new(tr("Zero point")).strong());
                 ui.add(egui::Label::new(RichText::new(tr("A click sets the zero point on the drawing: it snaps to corners and middles")).weak()).wrap());
             }
-            (Doc::Family(k), _, _) if se.level.rank() == schema_rank::EXPERT && se.expert.group.is_some() && se.hit.is_none() => {
+            (Doc::Family(k), _, _) if se.level.rank() == schema_rank::EXPERT && se.expert.group.is_some() && se.drawn.first.is_none() => {
                 let g = se.expert.group.clone().unwrap_or_default();
                 let t = openecraft_core::families::rules::Target::Group(g.clone());
                 let name = openecraft_core::families::rules::targets(prj, k).into_iter().find(|(x, _)| *x == t).map_or(g, |(_, n)| families::translated(&n));
@@ -2565,7 +2569,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
         ui.add_space(8.0);
     }
     // A selected element first: what was just drawn or clicked is changed here.
-    if let (Some(u), Some(hit)) = (edited.as_mut(), se.hit) {
+    if let (Some(u), Some(hit)) = (edited.as_mut(), se.drawn.first) {
         let layer = layer_of(u, &se.row, look);
         // An element of a variant the option changes: what it overrides.
         let changed = match (layer, hit) {
@@ -2599,7 +2603,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                 let basic = se.level.rank() == schema_rank::BASIC;
                 // When it is drawn (R34.8): always, from two pieces on, with a value – the
                 // condition of an element, as of a body in 3D.
-                if let (Hit::Prim(k), true) = (hit, !basic && se.more.is_empty() && k_in(u, layer, hit)) {
+                if let (Hit::Prim(k), true) = (hit, !basic && se.drawn.more.is_empty() && k_in(u, layer, hit)) {
                     let choices = element_conditions(prj, &se.doc, u, se.level);
                     let now = match layer {
                         None => ConditionTarget::Common,
@@ -2665,7 +2669,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                     }
                 }
                 // The rules of the element (review R48 B): edited in Expert, read only in Advanced.
-                if let (Hit::Prim(k), Doc::Family(key), Some(d), true) = (hit, &se.doc.clone(), se.view.drawing(), se.more.is_empty()) {
+                if let (Hit::Prim(k), Doc::Family(key), Some(d), true) = (hit, &se.doc.clone(), se.view.drawing(), se.drawn.more.is_empty()) {
                     let e = lay::Element { layer: layer.and_then(|i| u.layers.get(i)).map(|l| l.key.clone()).unwrap_or_default(), id: String::new(), index: k };
                     let t = openecraft_core::families::rules::Target::Element(d, e);
                     let values = rule_values(prj, key, se, &se.look.clone(), &se.shown.clone());
@@ -2677,7 +2681,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                     }
                 }
                 // Basic (concept v2 0.1): the base form only, no repetition and no layers.
-                if let (Hit::Prim(k), true) = (hit, !basic && se.more.is_empty() && k_in(u, layer, hit)) {
+                if let (Hit::Prim(k), true) = (hit, !basic && se.drawn.more.is_empty() && k_in(u, layer, hit)) {
                     if let Some((row, at)) = element_repeat(ui, (prj, &se.doc), u, layer, k, se.level.rank() == schema_rank::EXPERT) {
                         se.row = row;
                         se.set_selection(vec![Hit::Prim(at)]);
@@ -4485,7 +4489,7 @@ pub fn library_page(ui: &mut egui::Ui, prj: &Project, project: &Project, se: &mu
         se.doc = doc;
         se.look.clear();
         se.shown.clear();
-        se.hit = None;
+        se.drawn.first = None;
         edits.extend(edit);
     }
 }
@@ -4631,7 +4635,7 @@ pub fn apply(prj: &mut Project, se: &mut SymbolEditor, e: Edit) -> Result<(), St
         (_, Edit::Open(doc)) => {
             se.row = if matches!(doc, Doc::Family(_)) { Row::Family } else { Row::Base };
             se.doc = doc;
-            se.hit = None;
+            se.drawn.first = None;
             se.set_bodies(Vec::new());
             se.connection = None;
         }
@@ -4804,7 +4808,7 @@ fn apply_family_edit(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit)
         Edit::MoveElement(e, to) => {
             let which = se.view.drawing().unwrap_or(Drawing::Schematic);
             let now = drawings::move_element(prj, k, which, &e, &to)?;
-            se.hit = None;
+            se.drawn.first = None;
             se.set_selection(Vec::new());
             let _ = now;
         }
@@ -5257,7 +5261,7 @@ pub fn apply_symbol(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) 
         Edit::Delete => {
             prj.symbols.remove(si);
             se.doc = Doc::None;
-            se.hit = None;
+            se.drawn.first = None;
             return Ok(());
         }
         _ => {}

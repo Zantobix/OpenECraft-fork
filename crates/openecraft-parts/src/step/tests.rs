@@ -54,3 +54,10 @@ fn arrows_in_3d_move_along_the_axes_on_the_screen() {
     // Turned a little and from the back: the axis nearest, its sign as seen.
     assert_eq!(on_screen([-0.9, 0.3, 0.0], [0.1, 0.2, 0.97], (1.0, 1.0)), [-1.0, 0.0, 1.0]);
 }
+
+#[test]
+fn a_dragged_point_snaps_to_a_point_near_else_onto_the_step() {
+    assert_eq!(snap_to(9.7, &[10.0, 30.0], 1.0, 0.5), 10.0);
+    assert_eq!(snap_to(12.3, &[10.0], 0.5, 0.5), 12.5);
+    assert_eq!(snap_to(1.3, &[], 0.0, 0.5), 1.3);
+}

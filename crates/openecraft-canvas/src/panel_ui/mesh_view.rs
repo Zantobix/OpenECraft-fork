@@ -486,6 +486,21 @@ pub struct Overlay {
     pub grid: Option<Grid>,
     /// Boxes drawn with edges in the colour of what is chosen (B13.8: further bodies chosen).
     pub outlined: Vec<([f32; 3], [f32; 3])>,
+    /// A box to bring into view (B11.2, R53.8: chosen in the structure, as in 2D): the view
+    /// moves to it when it is not seen whole.
+    pub reveal: Option<([f32; 3], [f32; 3])>,
+}
+
+/// Where the view moves to bring the box `b` into view (B11.2), the same rule as the 2D
+/// drawing area's: as it is when the box is seen whole within the view less a margin, else
+/// with the middle of the box in the middle (`bounds`: what the camera is turned about).
+fn pan_to(cam: &Camera, size: egui::Vec2, bounds: ([f32; 3], [f32; 3]), pan: [f32; 3], b: ([f32; 3], [f32; 3])) -> [f32; 3] {
+    let seen = egui::Rect::from_center_size(egui::Pos2::ZERO, size).shrink(16.0);
+    let inside = box_edges(b).iter().all(|(p, _)| cam.project(egui::Pos2::ZERO, *p).is_some_and(|(q, _)| seen.contains(q)));
+    if inside {
+        return pan;
+    }
+    std::array::from_fn(|k| (b.0[k] + b.1[k]) / 2.0 - (bounds.0[k] + bounds.1[k]) / 2.0)
 }
 
 /// The grid of a 3D view: the point it goes through and the step chosen instead of the one
@@ -851,6 +866,9 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     if resp.double_clicked() {
         (yaw, pitch, pan) = (VIEW.0, VIEW.1, [0.0; 3]);
         zoom = fill_zoom(bounds, (yaw, pitch), size, parallel);
+    }
+    if let Some(b) = overlay.reveal {
+        pan = pan_to(&camera_seen(bounds, (yaw, pitch, zoom), pan, size, overlay.orthographic), size, bounds, pan, b);
     }
     ui.data_mut(|d| {
         d.insert_temp(turn, (yaw, pitch, zoom));

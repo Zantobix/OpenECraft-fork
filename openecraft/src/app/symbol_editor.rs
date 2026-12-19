@@ -73,7 +73,7 @@ impl App {
         if !valid {
             se.doc = prj.symbols.iter().find(|u| !drawings::is_drawing(&u.key)).map_or(Doc::None, |u| Doc::Symbol(u.key.clone()));
             se.row = Row::Base;
-            se.hit = None;
+            se.drawn.first = None;
         }
         let family = matches!(se.doc, Doc::Family(_));
         if !family {
@@ -217,7 +217,7 @@ impl App {
                     ui.vertical(|ui| {
                         if ui.add(egui::Button::selectable(se.row == Row::Family, tr("Overview"))).on_hover_text(tr("Name, base family, presets, values, product series and products")).clicked() {
                             se.row = Row::Family;
-                            se.hit = None;
+                            se.drawn.first = None;
                         }
                         ui.horizontal(|ui| {
                             for (view, title, tip) in [(View::Schematic, tr("Schematic"), tr("The schematic symbol")), (View::Plan, tr("Plan"), tr("The installation plan symbol"))] {
@@ -258,8 +258,8 @@ impl App {
                     Doc::Family(k) => families::bodies_of(prj, k),
                     _ => Vec::new(),
                 };
-                let chosen = se.body.filter(|i| *i < list.len());
-                let selected = if in_model { chosen.is_some() } else { se.hit.is_some() };
+                let chosen = se.bodies.first.filter(|i| *i < list.len());
+                let selected = if in_model { chosen.is_some() } else { se.drawn.first.is_some() };
                 let (select, moving, zero, connection) = if in_model {
                     (!se.moving && !se.zero_pick && !se.connection_tool, se.moving && !se.zero_pick && !se.connection_tool, se.zero_pick, se.connection_tool)
                 } else {
@@ -479,7 +479,7 @@ impl App {
                 if ui.link(tr("Library")).on_hover_text(tr("Back to the start page: all families and symbols")).clicked() {
                     se.doc = Doc::None;
                     se.row = Row::Base;
-                    se.hit = None;
+                    se.drawn.first = None;
                 }
                 let mut trail: Vec<(Doc, String)> = Vec::new();
                 match &se.doc {
@@ -499,7 +499,7 @@ impl App {
                     } else if ui.link(name).clicked() {
                         se.doc = doc;
                         se.row = Row::Family;
-                        se.hit = None;
+                        se.drawn.first = None;
                     }
                 }
             });
@@ -687,7 +687,7 @@ impl App {
                     // The main page of the family instead of a drawing.
                     _ if se.row == Row::Family => {
                         if let Doc::Family(k) = &se.doc {
-                            if family_page(ui, prj, project, k, (&vs, &os), se.level == Level::Expert, &mut edits) {
+                            if family_page(ui, prj, project, k, (&vs, &os), se.expert(), &mut edits) {
                                 se.help = true;
                                 se.help_topic = family::HelpTopic::Overview;
                             }
@@ -710,7 +710,7 @@ impl App {
                         // 0.4): no layer of their own is shown, no mode changes.
                         let base_like = layer.is_some_and(|i| lay::base_like(&u.layers[i]));
                         let named = layer.map(|i| &u.layers[i]).filter(|l| l.key.starts_with(lay::WHEN_LAYER)).map(|l| layer_title(prj, &se.doc, l));
-                        let condition = named.clone().filter(|_| se.level == Level::Expert);
+                        let condition = named.clone().filter(|_| se.expert());
                         expert_bar(ui, prj, se, (&look, &active_now), &os, counted_range);
                         let moded = mode_bar(ui, se, (&vs, &os), named, base_like, condition);
                         // An option is seen over the variant of the base configuration or over
@@ -782,7 +782,7 @@ impl App {
                         };
                         // Review R51.14: at the level Expert what the rules hide with the
                         // values of the preview is not drawn around a layer either.
-                        let around = if se.level == Level::Expert { u.rules.applied_around(around, &u.rules.values(&u.layers, &look, &active_now)) } else { around };
+                        let around = if se.expert() { u.rules.applied_around(around, &u.rules.values(&u.layers, &look, &active_now)) } else { around };
                         let sources: Vec<Option<lay::Element>> = around.iter().map(|(e, _)| e.clone()).collect();
                         let mut under: Vec<Prim> = around.into_iter().map(|(_, q)| q).collect();
                         // The connection points around the edited layer; with the elements
@@ -858,7 +858,7 @@ impl App {
                             Vec::new()
                         };
                         // 2D as 3D (review R50.11): what the rules hide with the values of the preview.
-                        se.hidden_2d = if se.level == Level::Expert && layer.is_none() && !u.rules.is_empty() {
+                        se.hidden_2d = if se.expert() && layer.is_none() && !u.rules.is_empty() {
                             let values = u.rules.values(&u.layers, &look, &active_now);
                             (0..u.prims.len())
                                 .filter(|&i| {
@@ -873,7 +873,7 @@ impl App {
                         let area = ui.scope(|ui| on_layer(layer, u, |u| canvas(ui, se, u, &under, ghosts))).response.rect;
                         // Changed or hidden with a value from that menu: on the layer of the
                         // value, the change chosen there at once.
-                        if let (Some((key, change)), Some(Hit::Prim(index))) = (se.value_ask.take(), se.hit) {
+                        if let (Some((key, change)), Some(Hit::Prim(index))) = (se.value_ask.take(), se.drawn.first) {
                             let e = match plain_layer {
                                 Some(j) => lay::Element { layer: u.layers[j].key.clone(), id: u.layers[j].ids.get(index).cloned().unwrap_or_default(), index },
                                 None => lay::Element { layer: String::new(), id: String::new(), index },
@@ -909,7 +909,7 @@ impl App {
                                     se.look = (n + 1).to_string();
                                 }
                                 // Expert: the bar "Preview with:" shows the number it is seen with.
-                                if se.level == Level::Expert && lay::count(&look).is_none_or(|c| c <= n) {
+                                if se.expert() && lay::count(&look).is_none_or(|c| c <= n) {
                                     se.preview.pieces = Some(n + 1);
                                 }
                             }
@@ -984,15 +984,15 @@ impl App {
                             }
                         });
                         expert_bar(ui, prj, se, (&look, &active_now), &os, counted_range);
-                        let condition = family_key.as_deref().zip(se.body).and_then(|(k, i)| families::bodies_of(prj, k).get(i).filter(|b| !b.when.is_empty()).map(|b| bodies::condition_text(prj, k, &b.when)));
+                        let condition = family_key.as_deref().zip(se.bodies.first).and_then(|(k, i)| families::bodies_of(prj, k).get(i).filter(|b| !b.when.is_empty()).map(|b| bodies::condition_text(prj, k, &b.when)));
                         let moded = mode_bar(ui, se, (&vs, &os), None, false, condition);
                         // A family's own model (R37.1): all its bodies, the one chosen marked, those
                         // of other rows as context or left out (Start › Drawing area).
-                        let made = family_key.as_deref().and_then(|k| bodies::model(prj, k, (&look, &active), (&se.row, se.body), if se.level == Level::Expert { bodies::Shown::Expert { faded: se.expert.faded } } else { bodies::Shown::Canvas { context: se.canvas.context } }));
+                        let made = family_key.as_deref().and_then(|k| bodies::model(prj, k, (&look, &active), (&se.row, se.bodies.first), if se.expert() { bodies::Shown::Expert { faded: se.expert.faded } } else { bodies::Shown::Canvas { context: se.canvas.context } }));
                         // Only the bodies drawn are picked and snapped to (R36.4).
                         // With the context shown every body drawn is chosen there too (R39.9).
                         let row_drawn = se.row.clone();
-                        let drawn_only = (!se.canvas.context).then_some((&row_drawn, se.body));
+                        let drawn_only = (!se.canvas.context).then_some((&row_drawn, se.bodies.first));
                         let size = vec2(left, (ui.available_height() - 40.0).clamp(300.0, 900.0));
                         let boxed = found.filter(|p| p.model_3d.is_none()).and_then(|p| p.size_box());
                         // Review R41.14: a family with a list of bodies of its own, all of
@@ -1025,7 +1025,7 @@ impl App {
                                         // connection point chosen always (review R41.2: it is only moved).
                                         gizmo: match se.connection {
                                             Some(c) => points.iter().find(|(i, _, _)| *i == c).map(|(_, _, q)| *q),
-                                            None => se.body.filter(|_| !se.zero_pick && se.moving).and_then(|i| bodies::anchor(prj, k, (&look, &active), (&se.row, i))),
+                                            None => se.bodies.first.filter(|_| !se.zero_pick && se.moving).and_then(|i| bodies::anchor(prj, k, (&look, &active), (&se.row, i))),
                                         },
                                         turn: Some(egui::Id::unique(TURN)),
                                         compact: false,
@@ -1041,11 +1041,12 @@ impl App {
                                         chosen_point: se.connection.and_then(|c| points.iter().position(|(i, _, _)| *i == c)),
                                         orthographic: se.orthographic,
                                         // Dragging the body chosen moves it (concept v2 F8).
-                                        chosen_box: se.body.filter(|_| !se.zero_pick && !se.connection_tool).and_then(|i| bodies::chosen_box(prj, k, (&look, &active), (&se.row, i))),
+                                        chosen_box: se.bodies.first.filter(|_| !se.zero_pick && !se.connection_tool).and_then(|i| bodies::chosen_box(prj, k, (&look, &active), (&se.row, i))),
                                         // What a body cuts away: seen through, its edges dashed (R47.12).
-                                        dashed: bodies::cut_boxes(prj, k, (&look, &active), (&se.row, se.body), se.canvas.context),
+                                        dashed: bodies::cut_boxes(prj, k, (&look, &active), (&se.row, se.bodies.first), se.canvas.context),
                                         // The other bodies chosen (B13.8): their boxes in the colour of the chosen.
-                                        outlined: se.more_bodies.iter().filter_map(|i| bodies::chosen_box(prj, k, (&look, &active), (&se.row, *i))).collect(),
+                                        reveal: std::mem::take(&mut se.reveal_body).then(|| se.bodies.first.and_then(|i| bodies::chosen_box(prj, k, (&look, &active), (&se.row, i)))).flatten(),
+                                        outlined: se.bodies.more.iter().filter_map(|i| bodies::chosen_box(prj, k, (&look, &active), (&se.row, *i))).collect(),
                                         // The grid of the step through the zero point of the value edited (B14.2, R53.10).
                                         grid: se.canvas.grid.then(|| openecraft_canvas::panel_ui::mesh_view::Grid {
                                             origin: {
@@ -1067,7 +1068,7 @@ impl App {
                                         // Remembered (review R48 B): deleted entirely, not hidden.
                                         let whole = family::del_choice(ui.ctx()) == Some(true);
                                         // Expert (review R50.20): hidden first and asked, by the structure.
-                                        if se.level == Level::Expert && !whole {
+                                        if se.expert() && !whole {
                                             se.body_op = bodies::BodyOp::of_all(openecraft_panes::app::symbol_editor::Do::Delete, &chosen_now);
                                         } else if let Some(own) = if whole { bodies::deleted_whole_all(prj, k, &chosen_now) } else { bodies::deleted_all(prj, k, &se.row, &chosen_now) } {
                                             // Hidden with the value edited: said, with Undo (R47.25).
@@ -1132,7 +1133,7 @@ impl App {
                                         if let Some((r, u)) = ctx.data(|d| d.get_temp::<([f32; 3], [f32; 3])>(egui::Id::unique(SCREEN_3D))) {
                                             let step = openecraft_parts::step::arrow(ctx.data(|d| d.get_temp::<f32>(egui::Id::unique(STEP_3D))).unwrap_or_else(|| bodies::drag_grid(se.snap, None).0), ui.input(|i| i.modifiers.shift));
                                             let by = openecraft_parts::step::on_screen(r, u, (right * step, up * step));
-                                            if let Some(own) = bodies::shifted(prj, k, (&look, &active), (&se.row, se.level == Level::Expert), &chosen_now, by) {
+                                            if let Some(own) = bodies::shifted(prj, k, (&look, &active), (&se.row, se.expert()), &chosen_now, by) {
                                                 edits.push(Edit::Family(Box::new(own)));
                                             }
                                         }
@@ -1204,7 +1205,7 @@ impl App {
                                     // as in 2D): onto the point it snaps to, else onto the face
                                     // under the pointer; off the model it stays where it is.
                                     let zero = bodies::shown_zero(prj, k, (&look, &active));
-                                    let to = snapped.map(|q| std::array::from_fn(|i| q[i] + zero[i])).or_else(|| bodies::picked(prj, k, (&look, &active), ray, drawn_only, se.body).map(|(_, at)| at));
+                                    let to = snapped.map(|q| std::array::from_fn(|i| q[i] + zero[i])).or_else(|| bodies::picked(prj, k, (&look, &active), ray, drawn_only, se.bodies.first).map(|(_, at)| at));
                                     if let Some(own) = to.and_then(|at| dragged_connection(prj, k, c, at, &bodies::condition_of_row(&se.row))) {
                                         edits.push(Edit::Family(Box::new(own)));
                                     }
@@ -1227,28 +1228,28 @@ impl App {
                                     if !going {
                                         se.body_drag = None;
                                     }
-                                } else if let (Some((by, going)), Some(k), Some(i)) = (view.body_dragged, family_key.as_deref(), se.body) {
+                                } else if let (Some((by, going)), Some(k), Some(i)) = (view.body_dragged, family_key.as_deref(), se.bodies.first) {
                                     // The body chosen dragged itself (concept v2 F8): moved in the
                                     // plane of the screen, snapping on each axis; what else is chosen
                                     // moves with it (B13.8).
                                     let (grid, reach) = bodies::drag_grid(se.snap, view.mm_per_pixel);
-                                    let moves = bodies::dragged(prj, k, (&look, &active), (&se.row, se.level == Level::Expert), (i, &se.chosen_bodies()), &mut se.drag_starts, drawn_only, |axis, start, targets| {
+                                    let moves = bodies::dragged(prj, k, (&look, &active), (&se.row, se.expert()), (i, &se.chosen_bodies()), &mut se.drag_starts, drawn_only, |axis, start, targets| {
                                         if by[axis].abs() < grid / 4.0 { start } else { bodies::snap_value(start + by[axis], targets, grid, reach) }
                                     });
-                                    if let Some(own) = bodies::placed(prj, k, (&look, &active), (&se.row, se.level == Level::Expert), &moves) {
+                                    if let Some(own) = bodies::placed(prj, k, (&look, &active), (&se.row, se.expert()), &moves) {
                                         edits.push(Edit::Family(Box::new(own)));
                                     }
                                     if !going {
                                         se.drag_starts.clear();
                                     }
-                                } else if let (Some((axis, mm, going)), Some(k), Some(i)) = (view.moved, family_key.as_deref(), se.body) {
+                                } else if let (Some((axis, mm, going)), Some(k), Some(i)) = (view.moved, family_key.as_deref(), se.bodies.first) {
                                     // Dragged by an arrow (R34.13): along its axis, snapping to the
                                     // points of the other bodies, else to the step (B14.1).
                                     let (grid, reach) = bodies::drag_grid(se.snap, view.mm_per_pixel);
-                                    let moves = bodies::dragged(prj, k, (&look, &active), (&se.row, se.level == Level::Expert), (i, &se.chosen_bodies()), &mut se.drag_starts, drawn_only, |a, start, targets| {
+                                    let moves = bodies::dragged(prj, k, (&look, &active), (&se.row, se.expert()), (i, &se.chosen_bodies()), &mut se.drag_starts, drawn_only, |a, start, targets| {
                                         if a == axis { bodies::snap_value(start + mm, targets, grid, reach) } else { start }
                                     });
-                                    if let Some(own) = bodies::placed(prj, k, (&look, &active), (&se.row, se.level == Level::Expert), &moves) {
+                                    if let Some(own) = bodies::placed(prj, k, (&look, &active), (&se.row, se.expert()), &moves) {
                                         edits.push(Edit::Family(Box::new(own)));
                                     }
                                     if !going {
@@ -1261,7 +1262,7 @@ impl App {
                                 // Review R47.9: a right click on the model chooses the body there and
                                 // opens its menu, the same as in the structure (R47.10).
                                 if let (Some(ray), Some(k)) = (view.secondary, family_key.as_deref()) {
-                                    if let Some((i, _)) = bodies::picked(prj, k, (&look, &active), ray, drawn_only, se.body) {
+                                    if let Some((i, _)) = bodies::picked(prj, k, (&look, &active), ray, drawn_only, se.bodies.first) {
                                         // One of those chosen keeps them all chosen for its menu (as in 2D).
                                         if !se.chosen_bodies().contains(&i) {
                                             se.set_bodies(vec![i]);
@@ -1273,7 +1274,7 @@ impl App {
                                         }
                                     }
                                 }
-                                if let (Some(r), Some(k), Some(i)) = (view.response.as_ref(), family_key.as_deref(), se.body) {
+                                if let (Some(r), Some(k), Some(i)) = (view.response.as_ref(), family_key.as_deref(), se.bodies.first) {
                                     if let Some(b) = families::bodies_of(prj, k).get(i) {
                                         r.context_menu(|ui| bodies::shared_body_menu(ui, prj, k, (i, b), se.level.rank()));
                                     }
@@ -1285,7 +1286,7 @@ impl App {
                                     se.set_bodies(Vec::new());
                                     se.left_closed = false;
                                 } else if let (Some(ray), Some(k)) = (view.clicked, family_key.as_deref()) {
-                                    let hit = bodies::picked(prj, k, (&look, &active), ray, drawn_only, se.body);
+                                    let hit = bodies::picked(prj, k, (&look, &active), ray, drawn_only, se.bodies.first);
                                     if se.connection_tool {
                                         // The tool Connection (C): a new connection where the model is clicked.
                                         let zero = bodies::shown_zero(prj, k, (&look, &active));
@@ -1316,9 +1317,7 @@ impl App {
                                         // A click chooses one, with Ctrl it is added or taken away
                                         // (B13.8, as in 2D); a click beside the model none.
                                         (_, Some((i, _))) => {
-                                            let mut list = se.chosen_bodies();
-                                            openecraft_parts::chosen::click(&mut list, i, ui.input(|i| i.modifiers.command));
-                                            se.set_bodies(list);
+                                            se.bodies.click(i, ui.input(|i| i.modifiers.command));
                                             se.connection = None;
                                             se.left_closed = false;
                                         }
@@ -1449,7 +1448,7 @@ impl App {
                             }
                             if thumb(ui, (&ghost, &own, &changed), &pins, se.row == row && se.view == view, view.title()).clicked() {
                                 if se.row != row || se.view != view {
-                                    se.hit = None;
+                                    se.drawn.first = None;
                                     se.start = None;
                                 }
                                 se.row = row.clone();
@@ -1629,13 +1628,13 @@ impl App {
                             if ui.button(tr("Settings")).on_hover_text(tr("Settings of the family and of the symbol")).clicked() {
                                 se.row = Row::Base;
                                 se.props = true;
-                                se.hit = None;
+                                se.drawn.first = None;
                                 ui.close();
                             }
                         });
                         if card_resp.clicked() && se.row != Row::Base {
                             se.row = Row::Base;
-                            se.hit = None;
+                            se.drawn.first = None;
                         }
                     };
                     // Expert (review R49, Mock R48-1): the parameters as variables, the one
@@ -1829,7 +1828,7 @@ impl App {
                                 ui.horizontal(|ui| {
                                     if name_field(ui, se, &row, &o.name, !o.inherited, &mut edits) {
                                         se.row = row.clone();
-                                        se.hit = None;
+                                        se.drawn.first = None;
                                     }
                                     if family_key.as_deref().is_some_and(|k| kind != families::ChoiceKind::Together && families::default_of(prj, k, &o.group) == o.key) {
                                         ui.weak(tr("default"));
@@ -1876,7 +1875,7 @@ impl App {
                                 ui.separator();
                                 if layers_view && ui.button(tr("Draw for this value")).on_hover_text(tr("Edits the layer of the value: what is drawn then applies only with it")).clicked() {
                                     se.row = row.clone();
-                                    se.hit = None;
+                                    se.drawn.first = None;
                                     ui.close();
                                 }
                                 if ui.add_enabled(!o.inherited, egui::Button::new(tr("Rename"))).clicked() {
@@ -1893,7 +1892,7 @@ impl App {
                                 if ui.button(tr("Available when…")).on_hover_text(tr("Settings of the value: name, kind, mark, accessory, the variants it fits")).clicked() {
                                     se.row = row.clone();
                                     se.props = true;
-                                    se.hit = None;
+                                    se.drawn.first = None;
                                     ui.close();
                                 }
                                 if ui.add_enabled(can_move(&os, n, true), egui::Button::new(tr("Move up"))).clicked() {
@@ -1912,7 +1911,7 @@ impl App {
                             });
                             if card_resp.clicked() && se.row != row {
                                 se.row = row.clone();
-                                se.hit = None;
+                                se.drawn.first = None;
                                 // Expert (F14): the card opens the settings of the value, no layer.
                                 se.props |= !layers_view;
                             }
@@ -1954,7 +1953,7 @@ impl App {
                                         if name_field(ui, se, &row, &v.name, !v.inherited, &mut edits) {
                                             se.row = row.clone();
                                             se.look = v.key.clone();
-                                            se.hit = None;
+                                            se.drawn.first = None;
                                         }
                                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                             if !v.inherited {
@@ -1982,14 +1981,14 @@ impl App {
                                         se.row = row.clone();
                                         se.look = v.key.clone();
                                         se.props = true;
-                                        se.hit = None;
+                                        se.drawn.first = None;
                                         ui.close();
                                     }
                                 });
                                 if card_resp.clicked() && se.row != row {
                                     se.row = row.clone();
                                     se.look = v.key.clone();
-                                    se.hit = None;
+                                    se.drawn.first = None;
                                 }
                             });
                             if let Some(k) = dropped.filter(|k| **k != v.key) {
@@ -2239,7 +2238,7 @@ impl App {
             }
             Some(Action::Discard) => {
                 self.library.discard();
-                self.symed.hit = None;
+                self.symed.drawn.first = None;
             }
             Some(Action::Answer(replace)) => {
                 let keys: Vec<String> = self.library.asking.iter().flatten().map(|(k, _)| k.clone()).collect();
@@ -2409,7 +2408,7 @@ fn mode_bar(ui: &mut egui::Ui, se: &mut SymbolEditor, (vs, os): (&[Member], &[Me
     }
     // Expert has no layers (concept v3 F14): at most a line with the condition of what is
     // chosen.
-    if se.level == Level::Expert {
+    if se.expert() {
         if let Some(c) = &condition {
             let [r, g, b] = marks::MODE;
             ui.label(RichText::new(tr_fmt!("Condition: {}", c)).color(egui::Color32::from_rgb(r, g, b))).on_hover_text(tr("The condition of what is chosen: all its terms hold"));
@@ -2662,7 +2661,7 @@ impl App {
         self.symed.stop_drag();
         self.symed.doc = Doc::Symbol(key.to_string());
         self.symed.row = Row::Base;
-        self.symed.hit = None;
+        self.symed.drawn.first = None;
         self.symed.start = None;
         if let Some(u) = self.library.prj.symbols.iter().find(|u| u.key == key).cloned() {
             self.symed.fit(&u);

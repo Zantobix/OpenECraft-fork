@@ -61,6 +61,15 @@ pub fn snap(v: f32, step: f32) -> f32 {
     if step > 0.0 { (v / step).round() * step } else { v }
 }
 
+/// `v` snapped while dragged: to the nearest of `targets` (points of other elements) within
+/// `reach`, else onto the step (B13.5, B14.1; the same rule in 2D and 3D).
+pub fn snap_to(v: f32, targets: &[f32], step: f32, reach: f32) -> f32 {
+    match targets.iter().copied().filter(|t| (t - v).abs() <= reach).min_by(|a, b| (a - v).abs().total_cmp(&(b - v).abs())) {
+        Some(t) => t,
+        None => snap(v, step),
+    }
+}
+
 /// How far the arrow keys move: one step, ten with Shift.
 pub fn arrow(step: f32, shift: bool) -> f32 {
     if shift { step * 10.0 } else { step }
