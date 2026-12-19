@@ -1265,3 +1265,22 @@ fn a_body_the_same_with_every_value_is_deleted_without_asking() {
     let with_condition = Body { when: vec!["usb".into()], ..made.clone() };
     assert!(hidden_first(&prj, k, &with_condition));
 }
+
+#[test]
+fn a_new_body_sits_in_the_middle_of_the_face_seen_of_the_chosen_body_or_the_model() {
+    // Review R55.12 (video 2): a new box was not in the middle; the middle is that of the face
+    // of the chosen body where it is drawn (a rule on its place), else of the whole model.
+    let plate = Body { name: "Plate".into(), ..Body::new(Shape::Box { size: [80.0, 80.0, 10.0] }) };
+    let new = Body::new(Shape::Box { size: [10.0; 3] });
+    let front = [0.0, 0.0, -1.0];
+    let values = openecraft_parts::bodies::Values::new();
+    let list = vec![plate.clone(), new.clone()];
+    let side = facing_bounds(&list, (None, 1), &Row::Base, false, &values).unwrap();
+    assert_eq!(openecraft_parts::bodies::on_facing_side(&new, side, front), [35.0, 35.0, 10.0], "nothing chosen: the model");
+    // Chosen, and moved by a rule on its place (Expert): the face where it is drawn.
+    let moved = Body { rules: vec![openecraft_parts::rules::Rule::new(openecraft_parts::rules::AT, "", "100; 0; 0")], ..plate.clone() };
+    let list = vec![moved, new.clone()];
+    let side = facing_bounds(&list, (Some(0), 1), &Row::Base, true, &values).unwrap();
+    assert_eq!(openecraft_parts::bodies::on_facing_side(&new, side, front), [135.0, 35.0, 10.0]);
+    assert_eq!(facing_bounds(&[new.clone()], (None, 0), &Row::Base, false, &values), None, "nothing else: where it is");
+}

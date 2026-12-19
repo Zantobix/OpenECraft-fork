@@ -1085,7 +1085,19 @@ pub fn bounds_of(b: &Body) -> ([f32; 3], [f32; 3]) {
 /// `looking` (review R54.3, B8.6): on the face whose outer side points most against the view,
 /// in its middle; the place of `new` (`Body::at`) that does it.
 pub fn on_facing_face(new: &Body, under: &Body, looking: [f32; 3]) -> [f32; 3] {
-    let (lo, hi) = bounds_of(under);
+    on_facing_side(new, bounds_of(under), looking)
+}
+
+/// The bounds of `bodies` as drawn for `values` (repeated, moved, grown; what a condition
+/// hides left out); `None` when nothing is drawn.
+pub fn drawn_bounds(bodies: &[Body], values: &Values) -> Option<([f32; 3], [f32; 3])> {
+    pieces(bodies, values).into_iter().map(|(p, _)| p.bounds()).reduce(|(a, b), (c, d)| (std::array::from_fn(|i| a[i].min(c[i])), std::array::from_fn(|i| b[i].max(d[i]))))
+}
+
+/// Where a new body `new` lies on the side of the box `(lo, hi)` that faces a viewer looking
+/// along `looking`, in its middle (review R55.12: the face of the body chosen, else of the
+/// whole model as drawn).
+pub fn on_facing_side(new: &Body, (lo, hi): ([f32; 3], [f32; 3]), looking: [f32; 3]) -> [f32; 3] {
     let (nlo, nhi) = bounds_of(&Body { at: [0.0; 3], ..new.clone() });
     let k = (0..3).max_by(|a, b| looking[*a].abs().total_cmp(&looking[*b].abs())).unwrap_or(1);
     std::array::from_fn(|i| {

@@ -582,6 +582,18 @@ pub fn hidden_first(prj: &Project, key: &str, b: &Body) -> bool {
     !b.when.is_empty() || !b.changes.is_empty() || b.rules.iter().any(|r| !r.when.trim().is_empty()) || taken_over(prj, key, b)
 }
 
+/// The box a new body `n` of `bodies` is put on (review R55.12): the body `under` chosen where
+/// it is drawn (its rules and the value `row` edited), else the whole model drawn for `values`
+/// without the new body; `None` when there is nothing.
+pub fn facing_bounds(bodies: &[Body], (under, n): (Option<usize>, usize), row: &Row, expert: bool, values: &openecraft_parts::bodies::Values) -> Option<([f32; 3], [f32; 3])> {
+    if let Some(u) = under.filter(|u| *u != n).and_then(|u| bodies.get(u)) {
+        let shown = Body { at: place_of(u, row, expert, values), ..u.applied(values) };
+        return Some(openecraft_parts::bodies::bounds_of(&shown));
+    }
+    let others: Vec<Body> = bodies.iter().enumerate().filter(|(i, _)| *i != n).map(|(_, b)| b.clone()).collect();
+    openecraft_parts::bodies::drawn_bounds(&others, values)
+}
+
 /// The rule on the place of body `b` in effect for `values` (review R48 B: in Expert a body
 /// dragged changes it, not the place of the body itself).
 pub fn place_rule(b: &Body, values: &openecraft_parts::bodies::Values) -> Option<usize> {
@@ -1444,10 +1456,13 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
         } else {
             let under = chosen;
             chosen = apply(&mut bodies, &op, chosen);
-            // R54.3, B8.6: a new body on the face of the chosen one the view looks at.
-            if let (BodyOp::AddWhen(..), Some(u), Some(n), Some(dir)) = (&op, under, chosen, ui.data(|d| d.get_temp::<[f32; 3]>(egui::Id::unique(LOOKING)))) {
-                if let Some(under) = bodies.get(u).cloned() {
-                    bodies[n].at = openecraft_parts::bodies::on_facing_face(&bodies[n], &under, dir);
+            // R54.3, B8.6, R55.12: a new body in the middle of the face the view looks at, of
+            // the chosen body where it is drawn (its rules and the value edited), else of the
+            // whole model.
+            if let (BodyOp::AddWhen(..), Some(n), Some(dir)) = (&op, chosen, ui.data(|d| d.get_temp::<[f32; 3]>(egui::Id::unique(LOOKING)))) {
+                let values = ex.as_ref().map_or_else(|| values_for(prj, key, "", &[]), |(v, _)| (*v).clone());
+                if let Some(side) = facing_bounds(&bodies, (under, n), row, expert, &values) {
+                    bodies[n].at = openecraft_parts::bodies::on_facing_side(&bodies[n], side, dir);
                 }
             }
             changed = true;
