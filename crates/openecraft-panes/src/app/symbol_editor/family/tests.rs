@@ -1816,3 +1816,25 @@ fn the_drawing_area_hints_at_a_connection_away_from_the_model_and_at_an_empty_mo
     let hints = canvas_hints(&prj, &doc, View::Model);
     assert!(hints.len() == 1 && hints[0].level == Severity::Info && hints[0].connection.is_none(), "{hints:?}");
 }
+
+#[test]
+fn a_card_never_widens_its_pane() {
+    // Review R55.15 (photo 6): a card wider than a narrow pane widened it, and the texts of the
+    // pane were cut at its right edge; a card and the head of a parameter fill the pane exactly.
+    let ctx = egui::Context::default();
+    for w in [120.0_f32, 150.0, 320.0] {
+        let mut rects = Vec::new();
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            ui.allocate_ui(egui::vec2(w, 400.0), |ui| {
+                ui.set_max_width(w);
+                let left = ui.max_rect().left();
+                let width = card_width(ui);
+                rects.push(card_with(ui, false, width, |ui| ui.label("Base form")).0.rect.right() - left);
+                let width = card_width(ui);
+                rects.push(head_card(ui, width, |ui| ui.label("Degree of protection")).0.rect.right() - left);
+            });
+        });
+        out.textures_delta.clear();
+        assert!(rects.iter().all(|r| *r <= w + 0.5), "{rects:?} in {w}");
+    }
+}

@@ -1017,6 +1017,13 @@ pub fn card<R>(ui: &mut egui::Ui, on: bool, width: f32, add: impl FnOnce(&mut eg
 }
 
 /// [`card`] with its response (for its menu of a right click).
+/// The width of the inside of a card that fills what is left of its pane: the room less the
+/// margins of its frame, never more (review R55.15: a card wider than a narrow pane widened it
+/// and the texts of the pane were cut at its right edge).
+pub fn card_width(ui: &egui::Ui) -> f32 {
+    (ui.available_width() - egui::Frame::group(ui.style()).total_margin().sum().x).max(0.0)
+}
+
 pub fn card_with<R>(ui: &mut egui::Ui, on: bool, width: f32, add: impl FnOnce(&mut egui::Ui) -> R) -> (egui::Response, R) {
     let r = ui.scope_builder(egui::UiBuilder::new().sense(Sense::click()), |ui| {
         let v = ui.visuals();
@@ -1105,7 +1112,8 @@ pub fn counts_text((elements, changes): (usize, usize)) -> String {
 /// ground of the place they are dropped on).
 pub fn head_card<R>(ui: &mut egui::Ui, width: f32, add: impl FnOnce(&mut egui::Ui) -> R) -> (egui::Response, R) {
     let w = ui.visuals().widgets.inactive;
-    egui::Frame::NONE.fill(w.bg_fill).stroke(w.bg_stroke).show(ui, |ui| card_with(ui, false, width, add)).inner
+    let inner = (width - 2.0 * w.bg_stroke.width).max(0.0);
+    egui::Frame::NONE.fill(w.bg_fill).stroke(w.bg_stroke).show(ui, |ui| card_with(ui, false, inner, add)).inner
 }
 
 /// The name of a variant or option on its card: a click renames it (`can`), Enter or a

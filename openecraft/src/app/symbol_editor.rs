@@ -1617,7 +1617,7 @@ impl App {
                     // last card in every level (concept v3 F15).
                     let base_count = family::layer_counts(prj, &se.doc, edited.as_ref(), "");
                     let base_card = |ui: &mut egui::Ui, se: &mut SymbolEditor| {
-                        let width = (ui.available_width() - 14.0).max(160.0);
+                        let width = family::card_width(ui);
                         // The elements repeated per piece without a condition are the base form too.
                         let base_on = se.row == Row::Base || matches!(&se.row, Row::Option(k) if edited.as_ref().is_some_and(|u| u.layers.iter().any(|l| &l.key == k && lay::base_like(l))));
                         let (card_resp, ()) = card_with(ui, base_on, width, |ui| {
@@ -1684,7 +1684,7 @@ impl App {
                                 let default_name = os.iter().find(|x| x.key == default).map_or_else(|| tr("none").to_string(), |x| x.name.clone());
                                 let own = !o.inherited;
                                 // The head of the parameter in the grey of the values (R35.1).
-                                let width = (ui.available_width() - 14.0).max(160.0);
+                                let width = family::card_width(ui);
                                 // The parameter as a whole: dragged onto another or moved by
                                 // its arrows (R36.1).
                                 let (_, dropped) = ui.dnd_drop_zone::<OptionDrag, ()>(egui::Frame::NONE, |ui| {
@@ -1828,7 +1828,7 @@ impl App {
                             _ => families::ChoiceKind::Together,
                         };
                         let (_, dropped) = ui.dnd_drop_zone::<OptionDrag, ()>(egui::Frame::NONE.inner_margin(egui::Margin { left: indent, ..Default::default() }), |ui| {
-                            let width = (ui.available_width() - 14.0).max(160.0);
+                            let width = family::card_width(ui);
                             let (card_resp, ()) = card_with(ui, se.row == row, width, |ui| {
                                 ui.horizontal(|ui| {
                                     if name_field(ui, se, &row, &o.name, !o.inherited, &mut edits) {
@@ -1938,7 +1938,7 @@ impl App {
                     } else if vs.len() > 1 || (!family && !vs.is_empty()) {
                         // The variants of a family without a number: a choice of exactly one,
                         // the first one the default; the one shown is chosen by its button.
-                        let width = (ui.available_width() - 14.0).max(160.0);
+                        let width = family::card_width(ui);
                         head_card(ui, width, |ui| {
                             ui.horizontal(|ui| {
                                 ui.strong(tr("Variant"));
@@ -1952,7 +1952,7 @@ impl App {
                         for (i, v) in vs.iter().enumerate().rev() {
                             let row = Row::Variant(v.key.clone());
                             let (_, dropped) = ui.dnd_drop_zone::<String, ()>(egui::Frame::NONE.inner_margin(egui::Margin { left: INDENT, ..Default::default() }), |ui| {
-                                let width = (ui.available_width() - 14.0).max(160.0);
+                                let width = family::card_width(ui);
                                 let (card_resp, ()) = card_with(ui, se.row == row, width, |ui| {
                                     ui.horizontal(|ui| {
                                         if name_field(ui, se, &row, &v.name, !v.inherited, &mut edits) {

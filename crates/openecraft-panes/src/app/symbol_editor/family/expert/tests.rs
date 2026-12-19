@@ -468,3 +468,32 @@ fn the_body_window_of_expert_draws_the_rows_of_the_description() {
         assert!(whens >= 5, "{texts:?}");
     });
 }
+
+#[test]
+fn the_parameters_of_expert_stay_inside_a_narrow_pane() {
+    // Review R55.15 (photo 6): in a narrow pane the note of the base form and the columns of
+    // the table were cut at the right; texts wrap in the width of their pane.
+    let (prj, k) = socket();
+    let ctx = egui::Context::default();
+    for w in [220.0_f32, 260.0, 320.0] {
+        let mut right = 0.0_f32;
+        for _ in 0..3 {
+            let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900.0, 900.0))), ..Default::default() }, |ui| {
+                ui.allocate_ui(egui::vec2(w, 900.0), |ui| {
+                    ui.set_max_width(w);
+                    egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+                        let mut se = SymbolEditor::default();
+                        parameter_table(ui, &prj, &k, &mut se);
+                        base_form_note(ui);
+                    });
+                });
+            });
+            out.textures_delta.clear();
+            right = out.shapes.iter().filter_map(|c| match &c.shape {
+                egui::Shape::Text(t) if c.clip_rect.max.x > w + 1.0 || t.pos.x + t.galley.size().x > w + 1.0 => Some(t.pos.x + t.galley.size().x.min(c.clip_rect.max.x - t.pos.x)),
+                _ => None,
+            }).fold(0.0, f32::max);
+        }
+        assert!(right <= w + 1.0, "a text reaches {right} in a pane of {w}");
+    }
+}
