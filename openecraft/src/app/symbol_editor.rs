@@ -544,16 +544,16 @@ impl App {
         }
         // The base configuration with the value edited (review R37.12): what the drawing
         // area shows grey around it and the preview shows as the device.
-        let (look, active_now) = configuration(prj, &se.doc, &se.row, (&vs, &os), &se.look);
-        // Expert (review R49, Mock R48-1): the drawing area shows the base form with the
-        // values of the bar "Preview with:" over it.
+        let (look, base_active) = configuration(prj, &se.doc, &se.row, (&vs, &os), &se.look);
+        // Every level (B15.2; reviews R49, R54.2, R54.4): the drawing area and the preview
+        // show the values of the list "Shown values", the value edited on.
         // Elements repeated per piece without a condition are the base form: the number
         // looked at stays the one chosen.
         let base_like_row = matches!(&se.row, Row::Option(k) if k.starts_with(lay::WHEN_LAYER) && family::when_layer(prj, &se.doc, se.view, k) == Some(true));
-        let look = expert_look(prj, se, base_like_row, look);
-        let active_now = match (&se.doc, se.level) {
-            (Doc::Family(k), Level::Expert) => family::preview_values(prj, k, &os, &look, &active_now, se.preview_values.as_ref()),
-            _ => active_now,
+        let look = shown_look(prj, se, base_like_row, look);
+        let active_now = match &se.doc {
+            Doc::Family(k) => family::shown_now(prj, k, &os, &look, &base_active, se.preview_values.as_ref(), &se.row),
+            _ => base_active.clone(),
         };
         if matches!(se.row, Row::Option(_) | Row::Variant(_)) && !base_like_row && vs.iter().any(|v| v.key == look) {
             se.look.clone_from(&look);
@@ -711,7 +711,7 @@ impl App {
                         let base_like = layer.is_some_and(|i| lay::base_like(&u.layers[i]));
                         let named = layer.map(|i| &u.layers[i]).filter(|l| l.key.starts_with(lay::WHEN_LAYER)).map(|l| layer_title(prj, &se.doc, l));
                         let condition = named.clone().filter(|_| se.expert());
-                        expert_bar(ui, prj, se, (&look, &active_now), &os, counted_range);
+                        shown_line(ui, se, (&active_now, &base_active), &os);
                         let moded = mode_bar(ui, se, (&vs, &os), named, base_like, condition);
                         // An option is seen over the variant of the base configuration or over
                         // all of them at once (their union); a right click on their grey
@@ -908,8 +908,8 @@ impl App {
                                 if lay::count(&se.look).is_none_or(|c| c <= n) {
                                     se.look = (n + 1).to_string();
                                 }
-                                // Expert: the bar "Preview with:" shows the number it is seen with.
-                                if se.expert() && lay::count(&look).is_none_or(|c| c <= n) {
+                                // Every level (R54.2): the list "Shown values" shows the number it is seen with.
+                                if lay::count(&look).is_none_or(|c| c <= n) {
                                     se.preview.pieces = Some(n + 1);
                                 }
                             }
@@ -983,7 +983,7 @@ impl App {
                                 ui.weak(tr_fmt!("Mounted on: {}", what)).on_hover_text(tr("What the device is mounted on, seen through. The zero point of the model, by which it is placed at the face of the wall, is shown and set with the tool Pick zero point. The mounting is set in the overview of the family."));
                             }
                         });
-                        expert_bar(ui, prj, se, (&look, &active_now), &os, counted_range);
+                        shown_line(ui, se, (&active_now, &base_active), &os);
                         let condition = family_key.as_deref().zip(se.bodies.first).and_then(|(k, i)| families::bodies_of(prj, k).get(i).filter(|b| !b.when.is_empty()).map(|b| bodies::condition_text(prj, k, &b.when)));
                         let moded = mode_bar(ui, se, (&vs, &os), None, false, condition);
                         // A family's own model (R37.1): all its bodies, the one chosen marked, those
@@ -1596,6 +1596,19 @@ impl App {
                 });
                 ui.separator();
                 egui::ScrollArea::vertical().id_salt("symed_parameters").auto_shrink([false, false]).show(ui, |ui| {
+                    // The values shown in every level (B15.2, B21.10; reviews R54.2, R54.4,
+                    // R54.5): one under the other, the list grows downwards and scrolls.
+                    if let Doc::Family(k) = se.doc.clone() {
+                        let expert = se.expert();
+                        let SymbolEditor { preview_values, expert: x, preview, .. } = se;
+                        egui::Frame::group(ui.style()).show(ui, |ui| {
+                            ui.set_width(ui.available_width());
+                            if let Some(n) = family::shown_values(ui, prj, &k, &os, (&look, &active_now), counted_range, preview_values, expert.then_some(&mut x.faded)) {
+                                preview.pieces = n;
+                            }
+                        });
+                        ui.add_space(4.0);
+                    }
                     // The pictures of all cards start at the same place (R36.1).
                     let left = ui.max_rect().left() + INDENT as f32 + 8.0;
                     ui.data_mut(|d| d.insert_temp(egui::Id::unique(PICTURES_LEFT), left));
@@ -2340,12 +2353,12 @@ fn head_note(ui: &mut egui::Ui, what: impl Into<String>) {
 
 type StoredDrawing = Option<(UserSymbol, bool)>;
 
-/// The variant or number the drawing area shows at the level Expert: the number of the bar
-/// "Preview with:" while the base form, an element repeated per piece (`base_like_row`) or
-/// an element of a layer of the number is edited (reviews R51.14, R52), else `look`.
-fn expert_look(prj: &openecraft_core::model::Project, se: &SymbolEditor, base_like_row: bool, look: String) -> String {
-    match (&se.doc, se.level, se.preview.pieces) {
-        (Doc::Family(k), Level::Expert, Some(n)) if families::count_range(prj, k).is_some() && (se.row == Row::Base || base_like_row || matches!(&se.row, Row::Option(o) if lay::count_above(o).is_some())) => n.to_string(),
+/// The variant or number the drawing area shows in every level: the number of the list
+/// "Shown values" while the base form, an element repeated per piece (`base_like_row`) or
+/// an element of a layer of the number is edited (reviews R51.14, R52, R54.2), else `look`.
+fn shown_look(prj: &openecraft_core::model::Project, se: &SymbolEditor, base_like_row: bool, look: String) -> String {
+    match (&se.doc, se.preview.pieces) {
+        (Doc::Family(k), Some(n)) if families::count_range(prj, k).is_some() && (se.row == Row::Base || base_like_row || matches!(&se.row, Row::Option(o) if lay::count_above(o).is_some())) => n.to_string(),
         _ => look,
     }
 }
@@ -2383,17 +2396,16 @@ fn blank(u: &UserSymbol) -> bool {
 /// IP55" with "Switch ⏷" and "To the base form"; over the base form a paler bar "Layer: Base
 /// form · applies always" with "Choose layer ⏷" (Mock 10). Expert has no layers (concept
 /// v3 F14): only a line with the condition of what is chosen. Basic shows none. Gives whether a layer is edited (the drawing area gets a violet frame then).
-/// The bar "Preview with:" over the drawing area at the level Expert (review R49, Mock
-/// R48-1, 2, 6).
-fn expert_bar(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &mut SymbolEditor, (look, active): (&str, &[String]), os: &[Member], range: Option<(u32, u32)>) {
-    let Doc::Family(k) = se.doc.clone() else { return };
-    if se.level != Level::Expert {
+/// The short form of the values shown over the drawing area in every level (B15.2, review
+/// R54.4): what differs from the base configuration `base`, a click opens the tab
+/// Parameters with the list "Shown values".
+fn shown_line(ui: &mut egui::Ui, se: &mut SymbolEditor, (active, base): (&[String], &[String]), os: &[Member]) {
+    if !matches!(se.doc, Doc::Family(_)) {
         return;
     }
-    let SymbolEditor { preview_values, expert, .. } = se;
-    // The number of pieces is that of the drawing area too (the variant of the number).
-    if let Some(n) = family::expert::preview_bar(ui, prj, &k, os, (look, active), range, preview_values, &mut expert.faded) {
-        se.preview.pieces = n;
+    let Some(text) = family::shown_summary(os, active, base, se.preview.pieces) else { return };
+    if ui.link(RichText::new(tr_fmt!("Shown: {}", text)).weak()).on_hover_text(tr("The values the drawing area and the preview show: chosen in the tab Parameters under Shown values; only a view, nothing changes")).clicked() {
+        se.side_tree.make_active(|_, t| matches!(t, egui_tiles::Tile::Pane(SidePane::Parameters)));
     }
 }
 
@@ -2487,7 +2499,7 @@ fn preview_request(se: &mut SymbolEditor, r: &SideRequest) -> bool {
 fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &mut SymbolEditor, (look, base_active): (&str, &[String]), (vs, os): (&[Member], &[Member]), counted: Option<(u32, u32)>, drawings: [Option<&UserSymbol>; 2]) {
     let family = matches!(se.doc, Doc::Family(_));
     let plook = se.preview.look(look, counted);
-    // The values of the preview: chosen in its menu, else the base configuration (R40.2).
+    // The values of the preview: those of the list "Shown values" (R40.2, R54.2).
     let chosen: Vec<String> = match &se.doc {
         Doc::Family(k) => preview_values(prj, k, os, &plook, base_active, se.preview_values.as_ref()),
         _ => base_active.to_vec(),
@@ -2501,16 +2513,13 @@ fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &m
         if family && icons::toggle_button(ui, lock, &format!("{} – {}", tr("Turn with the view"), tr("Turned and zoomed together with the 3D view; else on its own (drag: turn, wheel: zoom)")), se.preview_linked).clicked() {
             se.preview_linked = !se.preview_linked;
         }
-        if let Some(range) = counted {
-            ui.separator();
-            pieces_shown(ui, &mut se.preview, range, &plook);
-        }
+        // The values and the number are those of the list "Shown values" (reviews R54.2,
+        // R54.4: the same in every level and in the drawing area); here only the presets.
         if let Doc::Family(k) = &se.doc {
             if !os.is_empty() {
                 ui.separator();
                 let k = k.clone();
-                // Expert has its bar over the drawing area (review R49), the preview the menu.
-                preview_values_menu(ui, prj, &k, os, &plook, base_active, &mut se.preview_values);
+                presets_menu(ui, prj, &k, os, &plook, base_active, &mut se.preview_values);
             }
         }
     });

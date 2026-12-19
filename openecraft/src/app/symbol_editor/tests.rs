@@ -106,7 +106,7 @@ fn only_a_device_on_a_wall_gets_the_wall_in_its_plan_symbol() {
 }
 
 /// Review R52: while a connection point repeated per piece is chosen in Expert, the number
-/// of the bar "Preview with:" stays the one shown (it fell back to the default, ▲ did nothing).
+/// of the list "Shown values" stays the one shown (it fell back to the default, ▲ did nothing).
 #[test]
 fn the_shown_number_stays_while_an_element_repeated_per_piece_is_chosen() {
     let ctx = egui::Context::default();
@@ -115,11 +115,12 @@ fn the_shown_number_stays_while_an_element_repeated_per_piece_is_chosen() {
     let mut se = SymbolEditor { doc: Doc::Family("socket.schuko".into()), level: Level::Expert, ..Default::default() };
     se.preview.pieces = Some(3);
     se.row = Row::Option(format!("{}piece", lay::WHEN_LAYER));
-    assert_eq!(expert_look(prj, &se, true, "1".into()), "3");
+    assert_eq!(shown_look(prj, &se, true, "1".into()), "3");
     // An element of a layer that holds for some values only shows the values of its layer.
-    assert_eq!(expert_look(prj, &se, false, "1".into()), "1");
+    assert_eq!(shown_look(prj, &se, false, "1".into()), "1");
     se.row = Row::Base;
-    assert_eq!(expert_look(prj, &se, false, "1".into()), "3");
+    assert_eq!(shown_look(prj, &se, false, "1".into()), "3");
+    // Every level shows the number of the list "Shown values" (review R54.2).
     se.level = Level::Advanced;
-    assert_eq!(expert_look(prj, &se, true, "1".into()), "1");
+    assert_eq!(shown_look(prj, &se, true, "1".into()), "3");
 }

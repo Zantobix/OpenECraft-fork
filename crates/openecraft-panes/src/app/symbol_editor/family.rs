@@ -1274,7 +1274,7 @@ pub fn rules_of_level(ui: &mut egui::Ui, prj: &Project, k: &str, level: crate::a
     }
 }
 
-/// The values the rules are marked for (review R48 B): those of the bar "Preview with:",
+/// The values the rules are marked for (review R48 B): those of the list "Shown values",
 /// else of the drawing area (`look`, `shown`).
 pub fn rule_values(prj: &Project, k: &str, se: &SymbolEditor, look: &str, shown: &[String]) -> openecraft_parts::bodies::Values {
     match &se.preview_values {
@@ -1435,42 +1435,105 @@ pub fn preview_values(prj: &Project, k: &str, os: &[Member], look: &str, active:
     }
 }
 
-/// The values of the preview at level Expert as a bar (review R48 B, "Preview with:"): per
-/// parameter a choice or ticks side by side, without a menu. Changes `chosen` only.
-pub fn preview_values_bar(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Member], look: &str, active: &[String], chosen: &mut Option<(String, Vec<String>)>) {
+/// What the drawing area and the preview show in every level (B15.2; reviews R54.2, R54.4):
+/// the values shown (`preview_values`) with the value edited on (`row`), so that what is
+/// edited is always seen.
+pub fn shown_now(prj: &Project, k: &str, os: &[Member], look: &str, active: &[String], chosen: Option<&(String, Vec<String>)>, row: &Row) -> Vec<String> {
+    let now = preview_values(prj, k, os, look, active, chosen);
+    match row {
+        Row::Option(o) if !now.contains(o) && os.iter().any(|m| &m.key == o) => families::switch_option(prj, k, &now, o, true),
+        _ => now,
+    }
+}
+
+/// The values shown (B15.2, B21.10; reviews R54.2, R54.4, R54.5): in the parameter area, in
+/// every level alike, a row per parameter with its value shown, one under the other, so that
+/// many parameters fit (the area scrolls); then the number shown, "Show the unseen pale" and
+/// "Back to the defaults" (`faded`: Expert only, B13). Changes what the drawing area and the preview show, never the
+/// family; gives the number of pieces chosen (none: back to the default).
+#[allow(clippy::too_many_arguments)]
+pub fn shown_values(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Member], (look, active): (&str, &[String]), range: Option<(u32, u32)>, chosen: &mut Option<(String, Vec<String>)>, faded: Option<&mut bool>) -> Option<Option<u32>> {
     let now = preview_values(prj, k, os, look, active, chosen.as_ref());
     let mut set: Option<Vec<String>> = None;
-    ui.label(tr("Preview with:")).on_hover_text(tr("The values the preview shows; the rules in effect for them are marked in the properties"));
-    for p in preview_parameters(prj, k, os, look) {
+    let mut count = None;
+    let mut back = false;
+    let params = preview_parameters(prj, k, os, look);
+    if params.is_empty() && range.is_none() {
+        return None;
+    }
+    ui.label(RichText::new(tr("Shown values")).strong()).on_hover_text(tr("The values the drawing area and the preview show the base form with; the rules in effect for them are marked in the properties"));
+    egui::Grid::new(("symed_shown_values", k)).num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
         let on = |key: &str| now.iter().any(|x| x == key);
-        match p.kind {
-            families::ChoiceKind::Together => {
-                for v in &p.values {
-                    let mut tick = on(&v.key);
-                    if ui.checkbox(&mut tick, &v.name).changed() {
-                        set = Some(families::switch_option(prj, k, &now, &v.key, tick));
+        for p in &params {
+            match p.kind {
+                families::ChoiceKind::Together => {
+                    for v in &p.values {
+                        ui.label(&v.name);
+                        let mut tick = on(&v.key);
+                        if ui.checkbox(&mut tick, "").on_hover_text(tr("A value of the preview: only a view, nothing changes")).changed() {
+                            set = Some(families::switch_option(prj, k, &now, &v.key, tick));
+                        }
+                        ui.end_row();
                     }
                 }
-            }
-            kind => {
-                let shown = p.values.iter().find(|v| on(&v.key)).map_or_else(|| tr("none").to_string(), |v| v.name.clone());
-                let name = families::translated(&p.name);
-                egui::ComboBox::from_id_salt(("symed_preview_with", k, &p.name)).selected_text(format!("{name}: {shown}")).show_ui(ui, |ui| {
-                    if kind == families::ChoiceKind::AtMost && ui.selectable_label(p.values.iter().all(|v| !on(&v.key)), tr("none")).clicked() {
-                        set = Some(now.iter().filter(|x| !p.values.iter().any(|v| &v.key == *x)).cloned().collect());
-                    }
-                    for v in &p.values {
-                        if ui.selectable_label(on(&v.key), &v.name).clicked() {
-                            set = Some(families::switch_option(prj, k, &now, &v.key, true));
+                kind => {
+                    ui.label(families::translated(&p.name));
+                    let shown = p.values.iter().find(|v| on(&v.key)).map_or_else(|| "–".to_string(), |v| v.name.clone());
+                    ui.menu_button(format!("{shown} ⏷"), |ui| {
+                        if kind == families::ChoiceKind::AtMost && ui.selectable_label(p.values.iter().all(|v| !on(&v.key)), tr("none")).clicked() {
+                            set = Some(now.iter().filter(|x| !p.values.iter().any(|v| &v.key == *x)).cloned().collect());
+                            ui.close();
                         }
-                    }
-                });
+                        for v in &p.values {
+                            if ui.selectable_label(on(&v.key), &v.name).clicked() {
+                                set = Some(families::switch_option(prj, k, &now, &v.key, true));
+                                ui.close();
+                            }
+                        }
+                    })
+                    .response
+                    .on_hover_text(tr("A value of the preview: only a view, nothing changes"));
+                    ui.end_row();
+                }
             }
         }
+        if let (Some((lo, hi)), Some((name, _))) = (range, families::count_of(prj, k)) {
+            let mut n = look.parse().unwrap_or(lo).clamp(lo, hi.max(lo));
+            // Review R50.18: a name for every family ("Shown number"), the parameter's own in
+            // its tooltip; B9.4: the one pair of arrows of the field set.
+            ui.label(tr("Shown number")).on_hover_text(tr_fmt!("The number of pieces the preview shows ({})", families::translated(&name)));
+            if openecraft_ui::stepper::number(ui, &mut n, (lo, hi.max(lo))) {
+                count = Some(n);
+            }
+            ui.end_row();
+        }
+    });
+    if let Some(faded) = faded {
+        ui.checkbox(faded, tr("Show the unseen pale")).on_hover_text(tr("What the rules hide with these values stays on the drawing area, pale and dashed, so that it can be chosen"));
+    }
+    if ui.link(tr("Back to the defaults")).on_hover_text(tr("The preview shows the defaults of the parameters again")).clicked() {
+        *chosen = None;
+        back = true;
     }
     if let Some(v) = set {
         *chosen = Some((k.to_string(), v));
     }
+    if back {
+        return Some(None);
+    }
+    count.map(Some)
+}
+
+/// The short form of the values shown over the drawing area (B15.2): what differs from the
+/// base configuration `base` ("USB · no Lid · Shown number 2"); none when nothing differs.
+pub fn shown_summary(os: &[Member], shown: &[String], base: &[String], pieces: Option<u32>) -> Option<String> {
+    let name = |key: &str| os.iter().find(|m| m.key == key).map_or_else(|| key.to_string(), |m| m.name.clone());
+    let mut parts: Vec<String> = shown.iter().filter(|x| !base.contains(x)).map(|x| name(x)).collect();
+    parts.extend(base.iter().filter(|x| !shown.contains(x) && os.iter().any(|m| &m.key == *x)).map(|x| tr_fmt!("not {}", name(x))));
+    if let Some(n) = pieces {
+        parts.push(tr_fmt!("Shown number {}", n));
+    }
+    (!parts.is_empty()).then(|| parts.join(" · "))
 }
 
 /// How parameter `p` is written in the conditions of rules (review R48 B: the parameters as
@@ -1517,57 +1580,24 @@ pub fn variables_list(ui: &mut egui::Ui, prj: &Project, k: &str, se: &mut Symbol
     ui.add_space(6.0);
 }
 
-/// The menu of values of the preview (review R40.2): back to the base configuration, all
-/// values, and per parameter a choice (exactly one), a choice with none (at most one) or
-/// ticks (yes/no). Changes `chosen` (the family `k` and its values) only.
-pub fn preview_values_menu(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Member], look: &str, active: &[String], chosen: &mut Option<(String, Vec<String>)>) {
-    let mine = chosen.as_ref().is_some_and(|(f, _)| f == k);
+/// The menu Presets of the preview (Mock 27, concept v2 3.8, review R44.15): all values,
+/// the presets of the family and "Save as preset" for the values shown; the values
+/// themselves are chosen in the list "Shown values" (`shown_values`). Changes `chosen`
+/// (the family `k` and its values) only.
+pub fn presets_menu(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Member], look: &str, active: &[String], chosen: &mut Option<(String, Vec<String>)>) {
     let now = preview_values(prj, k, os, look, active, chosen.as_ref());
-    let title = if mine { tr("Values: chosen") } else { tr("Values: as the drawing area") };
-    ui.menu_button(title, |ui| {
+    ui.menu_button(tr("Presets"), |ui| {
         ui.set_min_width(220.0);
-        let mut set: Option<Option<Vec<String>>> = None;
-        if ui.radio(!mine, tr("As the drawing area")).on_hover_text(tr("The preview shows the base configuration with the value edited")).clicked() {
-            set = Some(None);
-        }
+        let mut set: Option<Vec<String>> = None;
         if ui.button(tr("All values")).on_hover_text(tr("Every yes/no on, of every choice its top value")).clicked() {
-            set = Some(Some(all_values(prj, k, os, look)));
+            set = Some(all_values(prj, k, os, look));
         }
-        for p in preview_parameters(prj, k, os, look) {
-            ui.separator();
-            if !p.name.is_empty() {
-                ui.label(RichText::new(families::translated(&p.name)).strong());
-            }
-            let on = |key: &str| now.iter().any(|x| x == key);
-            match p.kind {
-                families::ChoiceKind::Together => {
-                    for v in &p.values {
-                        let mut tick = on(&v.key);
-                        if ui.checkbox(&mut tick, &v.name).changed() {
-                            set = Some(Some(families::switch_option(prj, k, &now, &v.key, tick)));
-                        }
-                    }
-                }
-                kind => {
-                    if kind == families::ChoiceKind::AtMost && ui.radio(p.values.iter().all(|v| !on(&v.key)), tr("None")).clicked() {
-                        set = Some(Some(now.iter().filter(|x| !p.values.iter().any(|v| &v.key == *x)).cloned().collect()));
-                    }
-                    for v in &p.values {
-                        if ui.radio(on(&v.key), &v.name).clicked() {
-                            set = Some(Some(families::switch_option(prj, k, &now, &v.key, true)));
-                        }
-                    }
-                }
-            }
-        }
-        // Save as preset and the presets (Mock 27, concept v2 3.8, review R44.15).
-        ui.separator();
-        ui.label(RichText::new(tr("Presets")).strong());
         for (_, p) in families::presets(prj, k).into_iter().filter(|(f, _)| f.key == k) {
             if ui.button(families::translated(&p.name)).on_hover_text(tr("Shows the values of the preset")).clicked() {
-                set = Some(Some(p.options.clone()));
+                set = Some(p.options.clone());
             }
         }
+        ui.separator();
         let id = ui.make_persistent_id(("symed_preset_name", k));
         let mut name = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_default();
         ui.horizontal(|ui| {
@@ -1580,8 +1610,8 @@ pub fn preview_values_menu(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Memb
             }
         });
         ui.data_mut(|d| d.insert_temp(id, name));
-        if let Some(to) = set {
-            *chosen = to.map(|v| (k.to_string(), v));
+        if let Some(v) = set {
+            *chosen = Some((k.to_string(), v));
         }
     });
 }
@@ -1846,16 +1876,6 @@ pub enum PreviewDock {
     Float,
     Left,
     Right,
-}
-
-/// The number of pieces of the preview (R34.7, R36.6; R37.3: of the preview alone, the
-/// drawing area keeps its own): a stepper within `range`, starting at `look`.
-pub fn pieces_shown(ui: &mut egui::Ui, p: &mut Preview, (lo, hi): (u32, u32), look: &str) {
-    ui.label(tr("Pieces")).on_hover_text(tr("How many pieces the preview shows; the drawing area and the device are not changed (a device gets its number when it is placed)"));
-    let mut n: u32 = lay::count(look).unwrap_or(lo).clamp(lo, hi.max(lo));
-    if openecraft_ui::stepper::number(ui, &mut n, (lo, hi)) {
-        p.pieces = Some(n);
-    }
 }
 
 /// What a 3D view of a family draws the device on (reviews R37.14–R37.16): the mounting
@@ -2279,8 +2299,8 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                 if lay::count(&se.look).is_none_or(|c| c <= n) {
                     se.look = (n + 1).to_string();
                 }
-                // Expert (review R51.14): the bar "Preview with:" shows that number.
-                if se.level.rank() == schema_rank::EXPERT && lay::count(look).is_none_or(|c| c <= n) {
+                // Every level (reviews R51.14, R54.2): the list "Shown values" shows that number.
+                if lay::count(look).is_none_or(|c| c <= n) {
                     se.preview.pieces = Some(n + 1);
                 }
             }

@@ -534,6 +534,48 @@ fn the_preview_shows_all_values_or_a_free_combination_of_them() {
 }
 
 #[test]
+fn every_level_shows_the_values_chosen_with_the_value_edited_on_and_says_what_differs() {
+    // B15.2, reviews R54.2, R54.4: the drawing area and the preview show the values of the
+    // list "Shown values" in every level; the value edited is always on.
+    let prj = Project::default();
+    let k = "socket.schuko";
+    let (_, os) = members(&prj, &Doc::Family(k.into()));
+    let active = vec!["flush".to_string()];
+    let chosen = (k.to_string(), vec!["usb".to_string()]);
+    assert_eq!(shown_now(&prj, k, &os, "1", &active, Some(&chosen), &Row::Base), vec!["usb".to_string(), "flush".to_string()]);
+    let edited = shown_now(&prj, k, &os, "1", &active, Some(&chosen), &Row::Option("ip44".into()));
+    assert!(edited.contains(&"ip44".to_string()) && edited.contains(&"usb".to_string()), "{edited:?}");
+    // Nothing chosen: the base configuration with the value edited, as before.
+    assert_eq!(shown_now(&prj, k, &os, "1", &active, None, &Row::Base), active);
+    // The short form over the drawing area: only what differs from the base configuration.
+    let name = |key: &str| os.iter().find(|m| m.key == key).unwrap().name.clone();
+    assert_eq!(shown_summary(&os, &active, &active, None), None);
+    let line = shown_summary(&os, &["usb".to_string()], &active, Some(2)).unwrap();
+    assert!(line.starts_with(&name("usb")) && line.contains(&name("flush")) && line.contains('2'), "{line}");
+}
+
+#[test]
+fn the_values_shown_stand_one_under_the_other_in_every_level() {
+    // Review R54.5: the list grows downwards (one row per value), not as a bar side by side.
+    let prj = Project::default();
+    let k = "socket.schuko";
+    let (_, os) = members(&prj, &Doc::Family(k.into()));
+    let ctx = egui::Context::default();
+    let mut rows = Vec::new();
+    let mut chosen = None;
+    ctx.run_ui(egui::RawInput::default(), |ui| {
+        let top = ui.cursor().top();
+        let _ = shown_values(ui, &prj, k, &os, ("1", &["flush".to_string()]), Some((1, 3)), &mut chosen, None);
+        rows.push(ui.cursor().top() - top);
+    })
+    .drop_without_applying_deltas();
+    let rows_of = preview_parameters(&prj, k, &os, "1").len();
+    assert!(rows_of >= 3, "{rows_of}");
+    // At least one row of a button height per parameter.
+    assert!(rows[0] > rows_of as f32 * 18.0, "{} for {rows_of} parameters", rows[0]);
+}
+
+#[test]
 fn the_3d_view_of_a_family_with_a_number_edits_its_base_configuration_not_a_variant() {
     // Found in R39: a base with a number showed "Edited: Variant 1" in 3D.
     let prj = Project::default();

@@ -2,8 +2,8 @@
 //! drawn): each setting of an element with the button "when n" beside it and its rules
 //! "when … → value" opened right under it (Mock R48-2), the parameters as blue-green
 //! labels and the values in bold, the rule in effect green; a rule edited with its
-//! conditions as building blocks (R48-3); the bar "Preview with:" over the drawing area
-//! (R48-1); the parameters as a list of variables (R48-1); one overview of the rules as
+//! conditions as building blocks (R48-3); the values shown over the drawing
+//! area (R48-1; since P9 in every level: `family::shown_values`); the parameters as a list of variables (R48-1); one overview of the rules as
 //! program text or table with its hints (R48-5); the level asked with sketches when a
 //! family is made (R48-7) and what becomes of what when it is switched (R48-8).
 
@@ -2193,100 +2193,6 @@ fn rule_help(ui: &mut egui::Ui) {
             ui.end_row();
         }
     });
-}
-
-// ---------------------------------------------------------------- the bar over the drawing area
-
-/// The bar "Preview with:" over the drawing area at the level Expert (Mock R48-1, 2, 6): a
-/// choice per parameter, the number with arrows, and below "only a view …", "Show the
-/// unseen pale" and "Back to the defaults". Changes the values of the preview only; gives
-/// the number of pieces chosen (none: back to the default).
-#[allow(clippy::too_many_arguments)]
-pub fn preview_bar(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Member], (look, active): (&str, &[String]), range: Option<(u32, u32)>, chosen: &mut Option<(String, Vec<String>)>, faded: &mut bool) -> Option<Option<u32>> {
-    let c = cs(ui);
-    let now = preview_values(prj, k, os, look, active, chosen.as_ref());
-    let mut set: Option<Vec<String>> = None;
-    let mut count = None;
-    let mut back = false;
-    egui::Frame::new().fill(ui.visuals().faint_bg_color).inner_margin(egui::Margin::symmetric(6, 3)).show(ui, |ui| {
-        ui.set_width(ui.available_width());
-        ui.horizontal_wrapped(|ui| {
-            ui.label(tr("Preview with:")).on_hover_text(tr("The values the drawing area and the preview show the base form with; the rules in effect for them are marked in the properties"));
-            // Review R51.13, R53.5: name and value in the normal text colour, the name weaker.
-            let white = c.name;
-            let chip = |ui: &mut egui::Ui, name: &str, value: &str, add: &mut dyn FnMut(&mut egui::Ui)| {
-                let font = egui::TextStyle::Button.resolve(ui.style());
-                let mut job = egui::text::LayoutJob::default();
-                job.append(&format!("{name} "), 0.0, egui::TextFormat::simple(font.clone(), ui.visuals().text_color()));
-                job.append(&format!("{value} ⏷"), 0.0, egui::TextFormat::simple(font, white));
-                ui.menu_button(job, |ui| add(ui)).response.on_hover_text(tr("A value of the preview: only a view, nothing changes"));
-            };
-            for p in preview_parameters(prj, k, os, look) {
-                let on = |key: &str| now.iter().any(|x| x == key);
-                let name = families::translated(&p.name);
-                match p.kind {
-                    families::ChoiceKind::Together => {
-                        for v in &p.values {
-                            let state = if on(&v.key) { tr("Yes") } else { tr("No") };
-                            chip(ui, &v.name, state, &mut |ui: &mut egui::Ui| {
-                                for (x, title) in [(true, tr("Yes")), (false, tr("No"))] {
-                                    if ui.selectable_label(on(&v.key) == x, title).clicked() {
-                                        set = Some(families::switch_option(prj, k, &now, &v.key, x));
-                                        ui.close();
-                                    }
-                                }
-                            });
-                        }
-                    }
-                    kind => {
-                        let shown = p.values.iter().find(|v| on(&v.key)).map_or_else(|| "–".to_string(), |v| v.name.clone());
-                        chip(ui, &name, &shown, &mut |ui: &mut egui::Ui| {
-                            if kind == families::ChoiceKind::AtMost && ui.selectable_label(p.values.iter().all(|v| !on(&v.key)), tr("none")).clicked() {
-                                set = Some(now.iter().filter(|x| !p.values.iter().any(|v| &v.key == *x)).cloned().collect());
-                                ui.close();
-                            }
-                            for v in &p.values {
-                                if ui.selectable_label(on(&v.key), &v.name).clicked() {
-                                    set = Some(families::switch_option(prj, k, &now, &v.key, true));
-                                    ui.close();
-                                }
-                            }
-                        });
-                    }
-                }
-            }
-            if let (Some((lo, hi)), Some((name, _))) = (range, families::count_of(prj, k)) {
-                let mut n = look.parse().unwrap_or(lo).clamp(lo, hi.max(lo));
-                egui::Frame::new().stroke(Stroke::new(1.0, ui.visuals().widgets.inactive.bg_stroke.color)).corner_radius(3.0).inner_margin(egui::Margin::symmetric(4, 0)).show(ui, |ui| {
-                    // Review R50.18: a name for every family ("Shown number"), the
-                    // parameter's own in its tooltip; R50.17: with buttons up and down.
-                    ui.label(tr("Shown number")).on_hover_text(tr_fmt!("The number of pieces the preview shows ({})", families::translated(&name)));
-                    // Review R51.13: the number, its arrows at the right of it (B9.4: the
-                    // one pair of the field set).
-                    if openecraft_ui::stepper::number(ui, &mut n, (lo, hi.max(lo))) {
-                        count = Some(n);
-                    }
-                });
-            }
-        });
-        ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(tr("only a view: shows the base form with these values, changes nothing")).weak());
-            ui.label(RichText::new("·").weak());
-            ui.checkbox(faded, tr("Show the unseen pale")).on_hover_text(tr("What the rules hide with these values stays on the drawing area, pale and dashed, so that it can be chosen"));
-            ui.label(RichText::new("·").weak());
-            if ui.link(tr("Back to the defaults")).on_hover_text(tr("The preview shows the defaults of the parameters again")).clicked() {
-                *chosen = None;
-                back = true;
-            }
-        });
-    });
-    if let Some(v) = set {
-        *chosen = Some((k.to_string(), v));
-    }
-    if back {
-        return Some(None);
-    }
-    count.map(Some)
 }
 
 // ---------------------------------------------------------------- the parameters as variables
