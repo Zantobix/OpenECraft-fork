@@ -2019,13 +2019,6 @@ fn set_function_part_index(prj: &mut Project, id: u64, value: &str) -> Result<()
     Ok(())
 }
 
-/// The device families of `prj` and the choices of its devices in the form of now (the
-/// reader of their older forms, `families::legacy`), run when a project is prepared for
-/// editing (`Project::normalize`, below the families). True when something changed.
-pub fn upgrade_families(prj: &mut Project) -> bool {
-    crate::families::legacy::upgrade(prj)
-}
-
 /// The key of the cross references of a function (`openecraft_core::references`).
 pub const CROSS_REFERENCES: &str = "function.cross_references";
 

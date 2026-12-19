@@ -10,18 +10,6 @@ fn built_in_families_look_as_before() {
     compare("builtin.txt", include_str!("builtin.txt"), &now);
 }
 
-/// Every older form of the files of a library (`legacy/library.json`, written in the
-/// forms of the test versions up to 995a9b41) opens to what it came to then.
-#[test]
-fn older_library_files_look_as_before() {
-    let lib = crate::families::library::FamilyLibrary::from_json(include_str!("legacy/library.json")).unwrap();
-    let prj = lib.to_project();
-    let keys: Vec<String> = lib.families.iter().map(|f| f.key.clone()).collect();
-    let now = report(&prj, &keys);
-    compare("legacy.txt", include_str!("legacy.txt"), &now);
-}
-
-
 #[test]
 fn built_in_families_are_data_with_their_texts_in_the_catalog() {
     // B25 (concept, appendix C test 13): the built-in families load from their file, are the
@@ -44,27 +32,10 @@ fn built_in_families_are_data_with_their_texts_in_the_catalog() {
     assert!(missing.is_empty(), "texts of the built-in families without a catalog line: {missing:?}");
 }
 
-/// `list` read as the own families of a project (`legacy::upgrade`), in the form it stores.
+/// `list` as the own families of a project, in the form it stores.
 fn read_as_own(list: &[crate::model::families::DeviceFamily]) -> Vec<crate::model::families::DeviceFamily> {
-    let mut prj = Project::default();
-    prj.property_db.families = list.iter().cloned().map(|mut f| {
+    list.iter().cloned().map(|mut f| {
         f.builtin = false;
         f
-    }).collect();
-    crate::families::legacy::upgrade(&mut prj);
-    prj.property_db.families
-}
-
-#[test]
-fn built_in_families_are_shipped_in_the_stored_form() {
-    // Decision of 18.12.2026 (B25): the built-in families carry no older form (conditions,
-    // changes and places by a value instead of rules) – reading them as a project's own
-    // families changes nothing.
-    let list = super::super::builtin();
-    let read = read_as_own(list);
-    for (f, r) in list.iter().zip(&read) {
-        let (mut f, r) = (f.clone(), r.clone());
-        f.builtin = false;
-        assert!(f == r, "built-in family {} is not in the stored form", f.key);
-    }
+    }).collect()
 }

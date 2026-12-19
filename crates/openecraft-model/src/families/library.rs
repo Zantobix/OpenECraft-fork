@@ -22,11 +22,14 @@ use serde::{Deserialize, Serialize};
 /// The index of the library's files.
 pub const INDEX: &str = "index.json";
 
+/// The form the files of the library are written in.
+pub const FORMAT: u32 = 4;
+
 /// The order of the items of the library: the paths of their files (`index.json`).
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct LibraryIndex {
-    /// The form its files are written in (`legacy::FORMAT`); 0: before it was noted.
+    /// The form its files are written in ([`FORMAT`]); 0: before it was noted.
     #[serde(skip_serializing_if = "is_zero")]
     pub format: u32,
     pub families: Vec<String>,
@@ -71,8 +74,6 @@ impl FamilyLibrary {
         *prj.symbols = self.symbols.clone();
         prj.pages.clear();
         prj.property_db.families.clone_from(&self.families);
-        // Written in the form of now (`legacy`): what the rest of the program reads.
-        super::legacy::upgrade(&mut prj);
         prj
     }
 
@@ -92,7 +93,7 @@ impl FamilyLibrary {
     /// The files of the library: (path, content), one per family and symbol, the index
     /// last (written after the items it lists). The same library gives the same files.
     pub fn to_files(&self) -> Vec<(String, String)> {
-        let mut index = LibraryIndex { format: super::legacy::FORMAT, ..Default::default() };
+        let mut index = LibraryIndex { format: FORMAT, ..Default::default() };
         let mut out = Vec::new();
         let mut taken = Vec::new();
         for f in &self.families {
@@ -107,18 +108,6 @@ impl FamilyLibrary {
         }
         out.push((INDEX.to_string(), serde_json::to_string_pretty(&index).unwrap_or_default()));
         out
-    }
-
-    /// The form the files of index `index` are written in (0: before it was noted).
-    pub fn format_of(index: &str) -> u32 {
-        serde_json::from_str::<LibraryIndex>(index).map_or(0, |i| i.format)
-    }
-
-    /// The files of a library of an older form kept beside it before it is first written
-    /// in the form of now (B20, concept part 8): `files` (path, content) as read, each under
-    /// the folder `backup-<form>/`.
-    pub fn backup(format: u32, files: &[(String, String)]) -> Vec<(String, String)> {
-        files.iter().map(|(name, content)| (format!("backup-{format}/{name}"), content.clone())).collect()
     }
 
     /// The files the index `index` lists.

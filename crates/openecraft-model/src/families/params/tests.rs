@@ -125,31 +125,15 @@ fn a_new_group_gets_a_key_of_its_own_that_stays() {
 
 #[test]
 fn the_parameter_list_is_the_stored_form_and_reads_back_without_loss() {
-    // B4: a family stores its parameters as one list; variants, options, a number, groups,
-    // defaults, constants, presets and combinations of the older form become it once and read
-    // back as they were (the editor and the commands still work on that form).
-    let lib = crate::families::library::FamilyLibrary::from_json(include_str!("../baseline/legacy/library.json")).unwrap();
-    let raw: serde_json::Value = serde_json::from_str(include_str!("../baseline/legacy/library.json")).unwrap();
-    let older: Vec<DeviceFamily> = serde_json::from_value(raw["families"].clone()).unwrap();
-    assert!(older.iter().all(|f| f.parameters.is_empty()) && older.iter().any(|f| !f.old.is_empty()));
-    for f in &older {
-        let list = from_form(&f.old);
-        assert_eq!(to_form(&list), f.old, "{}", f.key);
-        assert_eq!(from_form(&to_form(&list)), list, "{}", f.key);
-    }
-    // Opened, a library keeps the list only, and written it has no field of the older form.
-    let prj = lib.to_project();
-    for f in &prj.property_db.families {
-        assert!(f.old.is_empty() && !f.parameters.is_empty(), "{}", f.key);
+    // B4: a family stores its parameters as one list; the form of variants and options the
+    // editor and the commands still work on reads back as it was.
+    for f in crate::families::builtin() {
+        assert!(!f.parameters.is_empty(), "{}", f.key);
+        assert_eq!(from_form(&to_form(&f.parameters)), f.parameters, "{}", f.key);
         let text = serde_json::to_string(f).unwrap();
         for old in ["\"variants\"", "\"options\"", "\"required\"", "\"together\"", "\"defaults\"", "\"constants\"", "\"combinations\"", "\"count\":{"] {
             assert!(!text.contains(old), "{} {old}", f.key);
         }
-    }
-    // The built-in families are stored as lists too and read back the same.
-    for f in crate::families::builtin() {
-        assert!(f.old.is_empty(), "{}", f.key);
-        assert_eq!(from_form(&to_form(&f.parameters)), f.parameters, "{}", f.key);
     }
 }
 
@@ -159,7 +143,6 @@ fn a_change_through_the_older_form_is_stored_in_the_list() {
     let mut prj = Project::default();
     let k = crate::families::drawings::add_option(&mut prj, "socket.schuko", "Night light").unwrap();
     let f = crate::families::get(&prj, "socket.schuko").unwrap();
-    assert!(f.old.is_empty());
     let p = f.parameters.list.iter().find(|p| p.key == k).expect("a yes / no of its own");
     assert_eq!((&p.kind, p.name.as_str()), (&Kind::YesNo, "Night light"));
     assert!(crate::families::options(&prj, "socket.schuko").iter().any(|(_, o)| o.key == k));
@@ -169,11 +152,8 @@ fn a_change_through_the_older_form_is_stored_in_the_list() {
 fn a_change_on_the_list_gives_what_the_older_form_gave() {
     // B21: the code changes the list itself. Every change on the list (fixed numbers, defaults,
     // the number of pieces, renaming and taking away values) stores what the same change
-    // through the form of variants and options stored, for every family of the library in the
-    // older forms and every built-in family.
-    let raw: serde_json::Value = serde_json::from_str(include_str!("../baseline/legacy/library.json")).unwrap();
-    let older: Vec<DeviceFamily> = serde_json::from_value(raw["families"].clone()).unwrap();
-    let lists: Vec<Parameters> = older.iter().map(|f| from_form(&f.old)).chain(crate::families::builtin().iter().map(|f| f.parameters.clone())).collect();
+    // through the form of variants and options stored, for every built-in family.
+    let lists: Vec<Parameters> = crate::families::builtin().iter().map(|f| f.parameters.clone()).collect();
     let check = |list: &Parameters, what: &str, on_list: &dyn Fn(&mut Parameters), on_form: &dyn Fn(&mut OldForm)| {
         let mut a = list.clone();
         on_list(&mut a);

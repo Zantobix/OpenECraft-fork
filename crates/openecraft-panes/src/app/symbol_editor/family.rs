@@ -4074,7 +4074,7 @@ pub fn apply(prj: &mut Project, se: &mut SymbolEditor, e: Edit) -> Result<(), St
         (_, Edit::NewFamily) => {
             let key = (1..).map(|n| format!("user.family{n}")).find(|k| families::get(prj, k).is_none()).unwrap_or_default();
             let name = tr("New device family").to_string();
-            families::define(prj, DeviceFamily { key: key.clone(), name, level: se.level.key().into(), old: OldForm { variants: vec![Variant { key: "1".into(), name: tr_fmt!("Variant {}", 1), ..Default::default() }], ..Default::default() }, ..Default::default() })?;
+            families::define(prj, openecraft_core::families::params::with_form(DeviceFamily { key: key.clone(), name, level: se.level.key().into(), ..Default::default() }, OldForm { variants: vec![Variant { key: "1".into(), name: tr_fmt!("Variant {}", 1), ..Default::default() }], ..Default::default() }))?;
             se.doc = Doc::Family(key);
             // Review R48 M8: it opens on its base form; its one variant is no parameter.
             se.row = Row::Base;

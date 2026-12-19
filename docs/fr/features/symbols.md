@@ -128,8 +128,7 @@ les options d'un paramètre forment un dossier de calques, ordonné en glissant 
 l'intérieur ; un dossier dont les options se combinent a *S'excluent mutuellement*
 désactivé. Un calque peut être répété pour chaque prise et grandir avec le nombre, et les
 textes d'un symbole reprennent les valeurs de l'appareil : `{count}`, `{Degree of protection}`.
-Les appareils des projets antérieurs avec un couvercle à clapet seul sont lus comme IP44
-avec couvercle à clapet. Le modèle 3D d'une famille est aussi une donnée : des corps
+Le modèle 3D d'une famille est aussi une donnée : des corps
 (pavés, cylindres, contours) placés depuis la référence de montage, chacun avec une
 condition sur les paramètres, répété ou grandissant avec le nombre ; les prises en sont
 faites, et la vue 3D de l'éditeur de symboles liste les corps d'une famille avec les

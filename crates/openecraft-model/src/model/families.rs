@@ -19,11 +19,6 @@ pub struct DeviceFamily {
     /// its base families come before them (`families::params`).
     #[serde(default, skip_serializing_if = "Parameters::is_empty")]
     pub parameters: Parameters,
-    /// The fields of the test versions before the parameter list: read once by the reader of
-    /// older forms (`families::legacy`) and written again only while not read, so that a
-    /// library handed on without being opened keeps them.
-    #[serde(flatten)]
-    pub old: OldForm,
     /// Suggested texts shown at a device of the family (what is connected to it).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub texts: Vec<String>,
@@ -101,9 +96,8 @@ pub struct DeviceFamily {
     pub builtin: bool,
 }
 
-/// The parameters of a family in the form of the test versions before the parameter list
-/// (B4): variants, options, a number, groups always chosen or only a folder, defaults,
-/// constants, presets and combinations. Only the reader of older forms reads it from a file;
+/// The parameters of a family in the form of variants, options, a number, groups always chosen
+/// or only a folder, defaults, constants, presets and combinations (B4): not stored, only
 /// `families::params::form` gives a family's parameters in this form for the code that still
 /// works on it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
@@ -325,10 +319,6 @@ pub struct Connection {
     /// any field); the first that holds wins, else `at`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub moved: Vec<PointAt>,
-    /// The older form of [`Connection::mode`] `per_piece` (review R48.9): read, turned into
-    /// the mode once when a library or a project is opened (`families::legacy`), not written.
-    #[serde(skip_serializing)]
-    pub per_piece: bool,
     /// How it follows the number of pieces of the device, as a body (B6.1, review R53.6):
     /// `once` (empty), `per_piece` (its name with `{n}` for the number of the piece, `L{n}`:
     /// L1, L2 …, else the number put after it), `grows`, `after`.
@@ -531,13 +521,6 @@ pub struct FamilyChoice {
     /// A parameter not named has its default.
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub values: std::collections::BTreeMap<String, String>,
-    /// The forms of the test versions before the values: read once by the reader of older
-    /// forms when the project is opened; written again only while they were not read (a
-    /// project handed on without being opened keeps its choices).
-    #[serde(rename = "variant", skip_serializing_if = "String::is_empty")]
-    pub old_variant: String,
-    #[serde(rename = "options", skip_serializing_if = "Vec::is_empty")]
-    pub old_options: Vec<String>,
     /// Text shown at the symbol (e.g. what is connected: cooker, washing machine).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub text: String,
@@ -557,24 +540,17 @@ const NO_VALUE: &str = "no";
 
 impl FamilyChoice {
     pub fn is_empty(&self) -> bool {
-        self.family.is_empty() && self.values.is_empty() && self.old_variant.is_empty() && self.old_options.is_empty() && self.text.is_empty() && self.series.is_empty()
+        self.family.is_empty() && self.values.is_empty() && self.text.is_empty() && self.series.is_empty()
     }
 
-    /// The variant (or number) chosen; empty: the first (the default). (A choice of an older
-    /// form not read yet: its variant and options as they were.)
+    /// The variant (or number) chosen; empty: the first (the default).
     pub fn variant(&self) -> &str {
-        if self.values.is_empty() {
-            return &self.old_variant;
-        }
         self.values.get(TYPE_KEY).or_else(|| self.values.get(COUNT_KEY)).map_or("", String::as_str)
     }
 
     /// The options chosen, as the keys of the options: the yes / no that are on and the
     /// values of the choices (sorted by the key of their parameter).
     pub fn options(&self) -> Vec<String> {
-        if self.values.is_empty() {
-            return self.old_options.clone();
-        }
         self.values
             .iter()
             .filter(|(k, _)| *k != TYPE_KEY && *k != COUNT_KEY)
@@ -588,9 +564,6 @@ impl FamilyChoice {
 
     /// Whether option `key` is chosen.
     pub fn has(&self, key: &str) -> bool {
-        if self.values.is_empty() {
-            return self.old_options.iter().any(|o| o == key);
-        }
         self.values.iter().any(|(k, v)| (k == key && v == YES_VALUE) || (v == key && k != TYPE_KEY && k != COUNT_KEY))
     }
 }

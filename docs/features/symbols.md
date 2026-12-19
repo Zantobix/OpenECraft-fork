@@ -111,8 +111,7 @@ choice), the context menu *Device family* has a submenu per parameter. In the sy
 editor the options of a parameter are a folder of layers, ordered by dragging inside it;
 a folder whose options may be combined has *Exclude each other* switched off. A layer can
 be repeated once per outlet and grow with the number, and texts of a symbol take the
-values of the device: `{count}`, `{Degree of protection}`. Devices of projects made
-before, with a hinged lid on its own, are read as IP44 with hinged lid. The 3D model of a
+values of the device: `{count}`, `{Degree of protection}`. The 3D model of a
 family is data too: bodies (boxes, cylinders, outlines) placed from the mounting
 reference, each with a condition on the parameters, repeated or growing with the number;
 the socket outlets are built from them, and the 3D view of the symbol editor lists the

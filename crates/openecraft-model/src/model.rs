@@ -4086,8 +4086,6 @@ impl Project {
     pub fn normalize(&mut self) {
         crate::phases::time("normalise", || {
             self.standards.normalize_names();
-            // Device families of the forms of the test versions of the family editor.
-            crate::properties::upgrade_families(self);
             crate::phases::time("ids", || {
                 self.fix_next_id();
                 self.take_wire_numbers();

@@ -124,8 +124,7 @@ aparatos* tiene un submenú por parámetro. En el editor de símbolos las opcion
 parámetro son una carpeta de capas, ordenada arrastrando dentro de ella; una carpeta cuyas
 opciones se combinan tiene *Se excluyen entre sí* desactivado. Una capa puede repetirse por
 toma y crecer con el número, y los textos de un símbolo toman los valores del aparato:
-`{count}`, `{Degree of protection}`. Los aparatos de proyectos anteriores con una tapa
-abatible sola se leen como IP44 con tapa abatible. El modelo 3D de una familia también son
+`{count}`, `{Degree of protection}`. El modelo 3D de una familia también son
 datos: cuerpos (prismas, cilindros, contornos) colocados desde la referencia de montaje,
 cada uno con una condición sobre los parámetros, repetido o creciendo con el número; las
 tomas se construyen con ellos, y la vista 3D del editor de símbolos lista los cuerpos de

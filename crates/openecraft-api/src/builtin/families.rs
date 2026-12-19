@@ -674,10 +674,28 @@ fn family_value(prj: &Project, key: &str) -> Result<Value, String> {
 /// Family `f` as JSON with its parameters in the form of variants and options (fields a
 /// command may set as before; the family stores them as its list again when defined).
 fn older_form_json(f: &DeviceFamily) -> Result<Value, String> {
-    let mut g = f.clone();
-    g.old = families::params::form(f);
-    g.parameters = Default::default();
+    let g = WithForm { family: DeviceFamily { parameters: Default::default(), ..f.clone() }, form: families::params::form(f) };
     serde_json::to_value(&g).map_err(|e| e.to_string())
+}
+
+/// A family as the commands read and write it: its fields and, beside them, its parameters in
+/// the form of variants and options (not stored: made the list when defined).
+#[derive(serde::Serialize, serde::Deserialize)]
+pub(crate) struct WithForm {
+    #[serde(flatten)]
+    family: DeviceFamily,
+    #[serde(flatten)]
+    form: OldForm,
+}
+
+impl WithForm {
+    pub(crate) fn family(self) -> DeviceFamily {
+        if self.form.is_empty() {
+            self.family
+        } else {
+            families::params::with_form(self.family, self.form)
+        }
+    }
 }
 
 fn known(prj: &Project, a: &Args) -> Result<String, String> {
@@ -704,7 +722,7 @@ fn new_device_family(prj: &mut Project, a: &Args) -> Result<Value, String> {
                 None => (1..).map(|n| format!("user.family{n}")).find(|k| families::get(prj, k).is_none()).unwrap_or_default(),
             };
             let variants = if a.flag("base") { Vec::new() } else { vec![Variant { key: "1".into(), name: tr_fmt!("Variant {}", 1), ..Default::default() }] };
-            families::define(prj, DeviceFamily { key: key.clone(), name, old: OldForm { variants, ..Default::default() }, ..Default::default() })?;
+            families::define(prj, WithForm { family: DeviceFamily { key: key.clone(), name, ..Default::default() }, form: OldForm { variants, ..Default::default() } }.family())?;
             key
         }
     };
@@ -747,7 +765,7 @@ fn set_device_family(prj: &mut Project, a: &Args) -> Result<Value, String> {
     for (k, x) in fields {
         v[k] = x;
     }
-    let mut f: DeviceFamily = serde_json::from_value(v).map_err(|e| tr_fmt!("Not a valid device family: {}", e))?;
+    let mut f = serde_json::from_value::<WithForm>(v).map_err(|e| tr_fmt!("Not a valid device family: {}", e))?.family();
     // Mountings as the editor keeps them: known keys, each once.
     if !f.mounting.is_empty() {
         let list = families::mountings(&f.mounting);

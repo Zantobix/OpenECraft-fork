@@ -17,7 +17,6 @@ use openecraft_i18n::{tr, tr_fmt};
 use std::sync::OnceLock;
 
 pub mod drawings;
-pub mod legacy;
 pub mod library;
 pub mod rules;
 pub mod params;
@@ -94,8 +93,6 @@ fn builtin_families() -> Vec<DeviceFamily> {
     let mut v: Vec<DeviceFamily> = serde_json::from_str(include_str!("symlib/builtin_families.json")).unwrap_or_default();
     for f in &mut v {
         f.builtin = true;
-        // Stored in the form before the parameter list: read once.
-        params::settle(f);
     }
     v
 }

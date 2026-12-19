@@ -213,22 +213,9 @@ pub fn of_device(prj: &Project, key: &str) -> Vec<Parameter> {
 }
 
 /// The parameters of family `f` in the form of variants and options (its own, not those of its
-/// base families): of a family not read yet the fields it was read with.
+/// base families).
 pub fn form(f: &DeviceFamily) -> OldForm {
-    if f.old.is_empty() {
-        to_form(&f.parameters)
-    } else {
-        f.old.clone()
-    }
-}
-
-/// Stores the parameters of family `f` read with fields of an older form as the list (B4:
-/// the list is the stored form); a family without them stays as it is.
-pub fn settle(f: &mut DeviceFamily) {
-    if !f.old.is_empty() {
-        f.parameters = from_form(&f.old);
-        f.old = OldForm::default();
-    }
+    to_form(&f.parameters)
 }
 
 /// Changes the parameters of family `f` through their form of variants and options: what
@@ -237,27 +224,21 @@ pub fn edit_form<R>(f: &mut DeviceFamily, edit: impl FnOnce(&mut OldForm) -> R) 
     let mut o = form(f);
     let out = edit(&mut o);
     f.parameters = from_form(&o);
-    f.old = OldForm::default();
     out
 }
 
-/// The own parameter list of family `f` (B21: the code works on the list): of a family read
-/// with fields of an older form the list made from them.
-pub fn own(f: &DeviceFamily) -> std::borrow::Cow<'_, Parameters> {
-    if f.old.is_empty() {
-        std::borrow::Cow::Borrowed(&f.parameters)
-    } else {
-        std::borrow::Cow::Owned(from_form(&f.old))
-    }
+/// Family `f` with the parameters given in the form of variants and options `o`.
+pub fn with_form(f: DeviceFamily, o: OldForm) -> DeviceFamily {
+    DeviceFamily { parameters: from_form(&o), ..f }
 }
 
-/// The own parameter list of family `f` open for changes: fields of an older form are made
-/// into the list first, once.
+/// The own parameter list of family `f` (B21: the code works on the list).
+pub fn own(f: &DeviceFamily) -> std::borrow::Cow<'_, Parameters> {
+    std::borrow::Cow::Borrowed(&f.parameters)
+}
+
+/// The own parameter list of family `f` open for changes.
 pub fn own_mut(f: &mut DeviceFamily) -> &mut Parameters {
-    if !f.old.is_empty() {
-        f.parameters = from_form(&f.old);
-        f.old = OldForm::default();
-    }
     &mut f.parameters
 }
 

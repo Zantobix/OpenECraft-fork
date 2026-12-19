@@ -119,7 +119,6 @@ Optionen eines Parameters ein Ordner von Ebenen, sortiert durch Ziehen innerhalb
 Ordners; bei einem Ordner, dessen Optionen kombinierbar sind, ist *Schließen sich aus*
 ausgeschaltet. Eine Ebene kann je Steckplatz wiederholt werden und mit der Anzahl wachsen,
 und Texte eines Symbols übernehmen die Werte des Geräts: `{count}`, `{Degree of protection}`.
-Geräte älterer Projekte mit eigenem Klappdeckel werden als IP44 mit Klappdeckel gelesen.
 Auch das 3D-Modell einer Familie sind Daten: Körper (Quader, Zylinder, Umrisse) ab dem
 Montagebezug, jeder mit einer Bedingung auf die Parameter, wiederholt oder mit der Anzahl
 wachsend; die Steckdosen sind daraus gebaut, und die 3D-Ansicht des Symboleditors listet

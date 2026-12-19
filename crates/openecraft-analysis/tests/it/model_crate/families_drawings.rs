@@ -12,12 +12,11 @@ use openecraft_core::geom::p;
 use openecraft_core::symbols::Prim;
 
 fn family(prj: &mut Project) {
-    openecraft_core::families::define(prj, DeviceFamily {
+    openecraft_core::families::define(prj, openecraft_core::families::params::with_form(DeviceFamily {
         key: "user.box".into(),
         name: "Box".into(),
-        old: OldForm { variants: vec![Variant { key: "1".into(), name: "Single".into(), ..Default::default() }, Variant { key: "2".into(), name: "Double".into(), ..Default::default() }], options: vec![FamilyOption { key: "usb".into(), name: "USB".into(), ..Default::default() }], ..Default::default() },
         ..Default::default()
-    })
+    }, OldForm { variants: vec![Variant { key: "1".into(), name: "Single".into(), ..Default::default() }, Variant { key: "2".into(), name: "Double".into(), ..Default::default() }], options: vec![FamilyOption { key: "usb".into(), name: "USB".into(), ..Default::default() }], ..Default::default() }))
     .unwrap();
 }
 

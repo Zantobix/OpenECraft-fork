@@ -2415,16 +2415,15 @@ fn the_insert_center_keeps_the_family_a_part_was_chosen_by() {
     // project's outdoor socket outlet): its double socket outlet is the built-in one's.
     let (mut prj, _) = house();
     let db = PartsDb::default();
-    let own = DeviceFamily {
+    let own = openecraft_core::families::params::with_form(DeviceFamily {
         key: "user.outdoor".into(),
         name: "Outdoor".into(),
         parent: "socket".into(),
-        old: OldForm { variants: vec![
+        ..Default::default()
+    }, OldForm { variants: vec![
             Variant { key: "1".into(), name: "Single with lid".into(), part: "GEN.SOCKET-F-LID-UP".into(), ..Default::default() },
             Variant { key: "2".into(), name: "Double".into(), part: "GEN.SOCKET-F-2X-UP".into(), ..Default::default() },
-        ], ..Default::default() },
-        ..Default::default()
-    };
+        ], ..Default::default() });
     openecraft_core::families::define(&mut prj, own).unwrap();
     assert_eq!(openecraft_core::families::of_part(&prj, "GEN.SOCKET-F-2X-UP").unwrap().family, "user.outdoor");
     // The double socket outlet chosen in the socket outlet type F stays that family's.

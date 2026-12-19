@@ -67,15 +67,14 @@ fn a_family_takes_over_the_texts_variants_and_options_of_its_base() {
     assert_eq!(lineage(&prj, "socket.schuko").iter().map(|f| f.key.as_str()).collect::<Vec<_>>(), ["socket.schuko", "socket"]);
     assert!(texts(&prj, "socket.cee").contains(&"Fridge".to_string()));
     let mut prj = Project::default();
-    let base = DeviceFamily {
+    let base = openecraft_core::families::params::with_form(DeviceFamily {
         key: "user.base".into(),
         name: "Base".into(),
-        old: OldForm { variants: vec![variant("a", "A", "GEN.SOCKET-F-UP", "")], options: vec![option("spd", "Surge protection", "SPD", &[])], ..Default::default() },
         ..Default::default()
-    };
+    }, OldForm { variants: vec![variant("a", "A", "GEN.SOCKET-F-UP", "")], options: vec![option("spd", "Surge protection", "SPD", &[])], ..Default::default() });
     define(&mut prj, base).unwrap();
     // The child adds a variant and replaces the base's one of the same key.
-    let child = DeviceFamily { key: "user.child".into(), name: "Child".into(), parent: "user.base".into(), old: OldForm { variants: vec![variant("a", "A2", "GEN.SOCKET-F-2X-UP", ""), variant("b", "B", "GEN.SOCKET-F-USB-UP", "")], ..Default::default() }, ..Default::default() };
+    let child = openecraft_core::families::params::with_form(DeviceFamily { key: "user.child".into(), name: "Child".into(), parent: "user.base".into(), ..Default::default() }, OldForm { variants: vec![variant("a", "A2", "GEN.SOCKET-F-2X-UP", ""), variant("b", "B", "GEN.SOCKET-F-USB-UP", "")], ..Default::default() });
     define(&mut prj, child).unwrap();
     assert_eq!(variants(&prj, "user.child").len(), 2);
     assert_eq!(resolve(&prj, "user.child", "a", &[]).unwrap().part, "GEN.SOCKET-F-2X-UP");
@@ -133,7 +132,7 @@ fn a_part_knows_its_family() {
     // A project family that has a part as a variant comes before a built-in family that
     // has it as a combination (one row per family in the installation menu).
     let mut prj = Project::default();
-    let own = DeviceFamily { key: "user.outdoor".into(), name: "Outdoor".into(), old: OldForm { variants: vec![variant("1", "1", "GEN.SOCKET-F-LID-UP", "")], ..Default::default() }, ..Default::default() };
+    let own = openecraft_core::families::params::with_form(DeviceFamily { key: "user.outdoor".into(), name: "Outdoor".into(), ..Default::default() }, OldForm { variants: vec![variant("1", "1", "GEN.SOCKET-F-LID-UP", "")], ..Default::default() });
     define(&mut prj, own).unwrap();
     assert_eq!(of_part(&prj, "GEN.SOCKET-F-LID-UP").map(|c| c.family), Some("user.outdoor".to_string()));
     assert!(of_part(&prj, "").is_none());
@@ -142,19 +141,19 @@ fn a_part_knows_its_family() {
 #[test]
 fn wrong_definitions_are_refused() {
     let mut prj = Project::default();
-    let ok = DeviceFamily { key: "user.a".into(), name: "A".into(), old: OldForm { variants: vec![variant("1", "1", "GEN.SOCKET-F-UP", "")], options: vec![option("x", "X", "", &["1"])], ..Default::default() }, ..Default::default() };
+    let ok = openecraft_core::families::params::with_form(DeviceFamily { key: "user.a".into(), name: "A".into(), ..Default::default() }, OldForm { variants: vec![variant("1", "1", "GEN.SOCKET-F-UP", "")], options: vec![option("x", "X", "", &["1"])], ..Default::default() });
     define(&mut prj, ok.clone()).unwrap();
     for bad in [
         DeviceFamily { key: String::new(), ..ok.clone() },
         DeviceFamily { parent: "user.a".into(), ..ok.clone() },
         DeviceFamily { parent: "nope".into(), ..ok.clone() },
-        DeviceFamily { old: OldForm { variants: vec![variant("1", "1", "GEN.SOCKET-F-UP", ""), variant("1", "2", "GEN.SOCKET-F-UP", "")], ..Default::default() }, ..ok.clone() },
-        DeviceFamily { old: OldForm { variants: vec![variant("1", "1", "GEN.SOCKET-F-UP", "nope")], ..Default::default() }, ..ok.clone() },
-        DeviceFamily { old: OldForm { options: vec![option("x", "X", "", &["9"])], ..Default::default() }, ..ok.clone() },
-        DeviceFamily { old: OldForm { options: vec![option("x", "X", "", &[]), option("x", "Y", "", &[])], ..Default::default() }, ..ok.clone() },
-        DeviceFamily { old: OldForm { combinations: vec![combination("9", &[], "GEN.SOCKET-F-UP")], ..Default::default() }, ..ok.clone() },
-        DeviceFamily { old: OldForm { combinations: vec![combination("1", &["y"], "GEN.SOCKET-F-UP")], ..Default::default() }, ..ok.clone() },
-        DeviceFamily { old: OldForm { combinations: vec![combination("1", &["x"], "")], ..Default::default() }, ..ok.clone() },
+        openecraft_core::families::params::with_form(ok.clone(), OldForm { variants: vec![variant("1", "1", "GEN.SOCKET-F-UP", ""), variant("1", "2", "GEN.SOCKET-F-UP", "")], ..Default::default() }),
+        openecraft_core::families::params::with_form(ok.clone(), OldForm { variants: vec![variant("1", "1", "GEN.SOCKET-F-UP", "nope")], ..Default::default() }),
+        openecraft_core::families::params::with_form(ok.clone(), OldForm { options: vec![option("x", "X", "", &["9"])], ..Default::default() }),
+        openecraft_core::families::params::with_form(ok.clone(), OldForm { options: vec![option("x", "X", "", &[]), option("x", "Y", "", &[])], ..Default::default() }),
+        openecraft_core::families::params::with_form(ok.clone(), OldForm { combinations: vec![combination("9", &[], "GEN.SOCKET-F-UP")], ..Default::default() }),
+        openecraft_core::families::params::with_form(ok.clone(), OldForm { combinations: vec![combination("1", &["y"], "GEN.SOCKET-F-UP")], ..Default::default() }),
+        openecraft_core::families::params::with_form(ok.clone(), OldForm { combinations: vec![combination("1", &["x"], "")], ..Default::default() }),
     ] {
         assert!(define(&mut prj, bad.clone()).is_err(), "{bad:?}");
     }
@@ -163,7 +162,7 @@ fn wrong_definitions_are_refused() {
     assert!(define(&mut prj, DeviceFamily { parent: "user.b".into(), ..ok.clone() }).is_err());
     assert_eq!(prj.property_db.families.len(), 2);
     // A variant without a part yet is placed with a generic part of the family (review R48 M4).
-    define(&mut prj, DeviceFamily { key: "user.c".into(), old: OldForm { variants: vec![variant("1", "1", "", "")], ..Default::default() }, ..ok.clone() }).unwrap();
+    define(&mut prj, openecraft_core::families::params::with_form(DeviceFamily { key: "user.c".into(), ..ok.clone() }, OldForm { variants: vec![variant("1", "1", "", "")], ..Default::default() })).unwrap();
     assert_eq!(resolve(&prj, "user.c", "1", &[]).unwrap().part, "user.c.1");
 }
 
@@ -498,30 +497,6 @@ fn socket_outlets_are_flush_or_surface_mounted_and_the_outdoor_one_is_a_preset()
         let missing: Vec<String> = products(&prj, k).into_iter().flat_map(|r| r.series).filter(|(_, ok)| !ok).map(|(n, _)| n).collect();
         assert!(missing.is_empty(), "{k}: {missing:?}");
     }
-}
-
-#[test]
-fn choices_of_the_former_outdoor_family_are_read_as_type_f_with_its_preset() {
-    use openecraft_core::families::legacy::{choice_now, upgraded};
-    let prj = Project::default();
-    let old = FamilyChoice { family: "socket.outdoor".into(), old_variant: "2".into(), old_options: opts(&["usb"]), text: "Garden".into(), ..Default::default() };
-    let c = choice_now(&prj, &old).unwrap();
-    assert_eq!((c.family.as_str(), c.variant(), c.text.as_str()), ("socket.schuko", "2", "Garden"));
-    assert_eq!(c, FamilyChoice { text: "Garden".into(), ..choice(&prj, "socket.schuko", "2", &opts(&["ip55", "usb", "surface"])) });
-    // A choice of the form of now is left as it is.
-    assert_eq!(choice_now(&prj, &choice(&prj, "socket.schuko", "1", &opts(&["ip55"]))), None);
-    assert_eq!(upgraded(&prj, "socket.schuko", &opts(&["ip55"])), ("socket.schuko".to_string(), opts(&["ip55"])));
-}
-
-#[test]
-fn a_hinged_lid_chosen_before_it_was_part_of_the_degree_of_protection_is_read_as_ip44() {
-    // R31.8: old projects named the lid as an option of its own.
-    use openecraft_core::families::legacy::upgraded;
-    let prj = Project::default();
-    let c = |o: &[&str]| upgraded(&prj, "socket.schuko", &opts(o)).1;
-    assert_eq!(c(&["lid", "usb"]), opts(&["ip44", "usb"]));
-    assert_eq!(c(&["lid", "ip55", "surface"]), opts(&["ip55", "surface"]));
-    assert_eq!(resolve(&prj, "socket.schuko", "2", &c(&["lid"])).unwrap().part, "GEN.SOCKET-F-IP44-LID-2X-UP");
 }
 
 #[test]
@@ -903,7 +878,7 @@ fn every_family_has_a_number_of_pieces_from_to() {
 }
 
 fn families_new(prj: &mut Project) -> String {
-    let f = DeviceFamily { key: "plain".into(), name: "Plain".into(), old: OldForm { variants: vec![variant("1", "1", "", "")], ..Default::default() }, ..Default::default() };
+    let f = openecraft_core::families::params::with_form(DeviceFamily { key: "plain".into(), name: "Plain".into(), ..Default::default() }, OldForm { variants: vec![variant("1", "1", "", "")], ..Default::default() });
     define(prj, f).unwrap();
     "plain".into()
 }
@@ -988,7 +963,7 @@ fn bodies_put_in_another_order_or_a_list_of_its_own_from_before_stay_a_list_of_i
 fn a_family_of_the_user_without_products_is_placed_with_a_generic_part() {
     // Review R48 M4: nothing was placed and nothing said.
     let mut prj = Project::default();
-    define(&mut prj, DeviceFamily { key: "user.family1".into(), name: "Mine".into(), old: OldForm { variants: vec![variant("1", "One", "", "")], ..Default::default() }, ..Default::default() }).unwrap();
+    define(&mut prj, openecraft_core::families::params::with_form(DeviceFamily { key: "user.family1".into(), name: "Mine".into(), ..Default::default() }, OldForm { variants: vec![variant("1", "One", "", "")], ..Default::default() })).unwrap();
     let r = resolve(&prj, "user.family1", "", &[]).unwrap();
     assert_eq!(r.part, generic_part("user.family1", "1"));
     assert_eq!(of_part(&prj, &r.part).map(|c| c.family), Some("user.family1".to_string()));

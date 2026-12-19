@@ -45,34 +45,3 @@ fn the_library_is_kept_as_files_and_an_old_one_is_taken_over() {
     assert!(!again.unsaved());
     let _ = std::fs::remove_dir_all(dir);
 }
-
-#[test]
-fn a_library_of_an_older_form_is_kept_beside_it_before_it_is_first_written_anew() {
-    // B20 (concept part 8): the files as read stay under backup-<form>/, written once with
-    // the first save in the form of now; a library of the form of now gets no copy.
-    use openecraft_core::model::families::DeviceFamily;
-    let dir = std::env::temp_dir().join(format!("oec_library_backup_test_{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    let store = Store::at(dir.display().to_string());
-    let family = r#"{ "key": "user.a", "name": "A", "bodies": [{ "name": "Box", "shape": "box", "size": [1.0, 1.0, 1.0], "repeat": "Anzahl" }] }"#;
-    store.store(&format!("{FOLDER}families/user.a.json"), family.as_bytes().to_vec());
-    store.store(&index_key(), br#"{ "families": ["families/user.a.json"] }"#.to_vec());
-    let ctx = egui::Context::default();
-    let mut lib = Library::start(store.clone(), &ctx);
-    lib.poll();
-    // Read in the form of now (A-R52.2: the number is `count`), nothing written yet.
-    assert_eq!(lib.prj.property_db.families[0].bodies.as_ref().unwrap()[0].repeat, "count");
-    assert!(!dir.join("library").join("backup-0").exists());
-    lib.prj.property_db.families.push(DeviceFamily { key: "user.b".into(), name: "B".into(), ..Default::default() });
-    lib.save(&Project::default());
-    let kept = std::fs::read_to_string(dir.join("library").join("backup-0").join("families").join("user.a.json")).unwrap();
-    assert_eq!(kept, family);
-    assert!(dir.join("library").join("backup-0").join("index.json").exists());
-    let index = std::fs::read_to_string(dir.join("library").join("index.json")).unwrap();
-    assert_eq!(FamilyLibrary::format_of(&index), openecraft_core::families::legacy::FORMAT);
-    // Read again: the form of now, no further copy.
-    let mut again = Library::start(Store::at(dir.display().to_string()), &ctx);
-    again.poll();
-    assert!(again.backup.is_empty());
-    let _ = std::fs::remove_dir_all(dir);
-}

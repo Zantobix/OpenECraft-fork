@@ -845,7 +845,7 @@ fn the_zero_point_tool_sets_the_zero_point_of_the_value_edited() {
 fn a_family_lists_what_it_does_differently_from_its_base_and_takes_each_back() {
     // Concept v2 5, Mock 19: the overview names each thing of its own with an arrow back.
     let mut prj = Project::default();
-    let f = DeviceFamily { key: "my.socket".into(), name: "My socket".into(), parent: "socket.schuko".into(), zero: [0.0, 0.0, 5.0], old: OldForm { constants: [("pin".to_string(), 1.0)].into_iter().collect(), ..Default::default() }, ..Default::default() };
+    let f = openecraft_core::families::params::with_form(DeviceFamily { key: "my.socket".into(), name: "My socket".into(), parent: "socket.schuko".into(), zero: [0.0, 0.0, 5.0], ..Default::default() }, OldForm { constants: [("pin".to_string(), 1.0)].into_iter().collect(), ..Default::default() });
     families::define(&mut prj, f).unwrap();
     let own = differences(&prj, "my.socket");
     assert!(own.iter().any(|(_, o)| *o == Own::Constant("pin".into())), "{own:?}");

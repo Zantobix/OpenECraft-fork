@@ -405,7 +405,8 @@ fn a_drawing_is_stored_with_rules_once_opened_and_shown_as_layers() {
     u.layers.iter_mut().find(|l| l.key == keys[0] && l.variant.is_empty()).unwrap().prims.push(line(2.0));
     u.name_elements();
     let laid = u.clone();
-    assert!(super::super::legacy::upgrade(&mut prj));
+    let i = prj.property_db.families.iter().position(|f| f.key == "t").unwrap();
+    assert!(drawings_of_family_to_rules(&mut prj, i) > 0);
     let u = drawings::stored(&prj, &sym).unwrap().clone();
     assert!(u.layers.iter().all(|l| l.prims.is_empty()), "{:?}", u.layers);
     assert_eq!((u.prims.len(), u.rules.list.len()), (2, 2));

@@ -464,7 +464,7 @@ fn device_family(prj: &Project, a: &Args) -> Result<Value, String> {
 
 fn define_device_family(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let v = a.value("family").cloned().unwrap_or(Value::Null);
-    let f: DeviceFamily = serde_json::from_value(v).map_err(|e| tr_fmt!("Not a valid device family: {}", e))?;
+    let f = serde_json::from_value::<super::families::WithForm>(v).map_err(|e| tr_fmt!("Not a valid device family: {}", e))?.family();
     let key = f.key.clone();
     families::define(prj, f)?;
     let f = families::get(prj, &key).ok_or_else(|| tr_fmt!("Unknown device family {}", key))?;
