@@ -80,3 +80,30 @@ fn the_line_above_the_list_wraps_and_never_widens_a_narrow_pane() {
         out.textures_delta.clear();
     }
 }
+
+#[test]
+fn open_all_and_fold_all_away_reach_every_head_of_the_list_once() {
+    // Review R55.11: the line above the list folds every section and group away or opens them,
+    // the same in 2D and 3D (one head for both); the next frame each keeps its own state again.
+    let ctx = egui::Context::default();
+    let frame = |set: Option<bool>| {
+        let mut open = Vec::new();
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            filter_bar(ui, "all", &[Filter::All], None);
+            if let Some(shut) = set {
+                ui.data_mut(|d| d.insert_temp(egui::Id::unique(("all", FOLD_ALL)), shut));
+            }
+            for k in ["Base form", "Group 1", "Connections"] {
+                open.push(head(ui, "all", k, RichText::new(k), |ui, t| ui.label(t)).1);
+            }
+        });
+        out.textures_delta.clear();
+        open
+    };
+    assert_eq!(frame(None), [true, true, true]);
+    assert_eq!(frame(Some(true)), [false, false, false], "all folded away");
+    assert_eq!(frame(None), [false, false, false], "and they stay so");
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique(("all", "folded", "Group 1")), false));
+    assert_eq!(frame(None), [false, true, false], "one opened by its own arrow");
+    assert_eq!(frame(Some(false)), [true, true, true], "all opened");
+}

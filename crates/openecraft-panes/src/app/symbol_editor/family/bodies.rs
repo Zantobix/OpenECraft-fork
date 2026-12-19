@@ -66,6 +66,9 @@ pub enum BodyOp {
     RepeatGroup(String, Repeat),
     /// The group of this key as a block one place up (`true`) or down in the stack (B7.2).
     MoveGroup(String, bool),
+    /// The bodies at these places (a section by condition, review R55.2) moved as a block up
+    /// (`true`) or down, as a group.
+    MoveBlock(Vec<usize>, bool),
     /// A body (by its place) or a group (by its key) dragged onto the body at this place: it
     /// lands over it, a body in its group (B7.2, B11.5).
     Drop(super::structure::Dragged, usize),
@@ -281,7 +284,7 @@ pub fn apply(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) -> Opti
             }
             None => chosen,
         },
-        BodyOp::MoveGroup(..) | BodyOp::Drop(..) => moved_in_stack(bodies, op, chosen),
+        BodyOp::MoveGroup(..) | BodyOp::MoveBlock(..) | BodyOp::Drop(..) => moved_in_stack(bodies, op, chosen),
         BodyOp::Duplicate(i) if i < bodies.len() => {
             let b = bodies[i].clone();
             bodies.insert(i + 1, b);
@@ -397,6 +400,18 @@ fn moved_in_stack(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) ->
             }
             was.and_then(|b| bodies.iter().position(|x| *x == b)).or(chosen)
         }
+        BodyOp::MoveBlock(ref members, up) => {
+            let was = chosen.and_then(|c| bodies.get(c)).cloned();
+            if let Some(order) = stack::block_moved(&group_keys(bodies), members, up) {
+                stack::permute(bodies, &order);
+            }
+            was.and_then(|b| bodies.iter().position(|x| *x == b)).or(chosen)
+        }
+        BodyOp::Drop(super::structure::Dragged::Block(ref members), onto) if onto < bodies.len() => {
+            let Some(order) = stack::block_dropped(&group_keys(bodies), members, onto) else { return chosen };
+            stack::permute(bodies, &order);
+            chosen.and_then(|c| stack::place_of(&order, c))
+        }
         BodyOp::Drop(ref what, onto) if onto < bodies.len() => {
             let keys = group_keys(bodies);
             let (from, block) = match what {
@@ -405,7 +420,7 @@ fn moved_in_stack(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) ->
                     Some(r) => (r, true),
                     None => return chosen,
                 },
-                super::structure::Dragged::Row(..) => return chosen,
+                super::structure::Dragged::Row(..) | super::structure::Dragged::Block(..) => return chosen,
             };
             let to_group = bodies[onto].group.clone();
             let Some(order) = stack::dropped(&keys, from.clone(), onto, block) else { return chosen };
@@ -1511,10 +1526,13 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
             // A section and a group fold away by their head (B7.2), as in 2D.
             let fold_key = group.clone().unwrap_or_else(|| title.clone());
             let mut group_grip: Option<egui::Response> = None;
+            // Review R55.2: a section by condition moves as a block like a group (all of it:
+            // not while the list is filtered).
+            let block = (group.is_none() && !inherited && !list.is_empty() && filter == Filter::All && search.trim().is_empty()).then(|| list.clone());
             let (head, open) = super::structure::head(ui, "symed_bodies", &fold_key, RichText::new(title.clone()), |ui, _| {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     // A group is moved as a block by its grip (B7.2, B11.5).
-                    if group.is_some() {
+                    if group.is_some() || block.is_some() {
                         let (rect, g) = ui.allocate_exact_size(vec2(12.0, 16.0), Sense::drag());
                         icons::paint(ui.painter(), rect, Icon::Grip, if g.hovered() { ui.visuals().strong_text_color() } else { ui.visuals().weak_text_color() });
                         group_grip = Some(g.on_hover_cursor(egui::CursorIcon::Grab).on_hover_text(tr("Drag the group as a block to another place in the stack")));
@@ -1565,11 +1583,33 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
                         egui::DragAndDrop::set_payload(ui.ctx(), super::structure::Dragged::Group(gk.clone()));
                     }
                 }
-            } else if let (Some(when), true) = (&condition, level.rank() >= openecraft_core::families::schema::ADVANCED && !inherited) {
-                // R48.14: dropped on the head of a condition, the body gets it, as an element
-                // dropped on a layer in 2D (the command "Belongs to").
-                if let Some(super::structure::Dragged::Row(None, i)) = super::structure::drag_and_drop(ui, None, &head, super::structure::Dragged::Row(None, 0)) {
-                    dropped = Some(BodyOp::onto_condition(i, &all_chosen.clone().unwrap_or_else(|| chosen_bodies.clone()), when));
+            } else {
+                if let Some(members) = &block {
+                    head.context_menu(|ui| {
+                        for (icon, text, up) in [(Icon::ChevronUp, tr("Move the group up"), true), (Icon::ChevronDown, tr("Move the group down"), false)] {
+                            if icons::text_button(ui, icon, text).clicked() {
+                                dropped = Some(BodyOp::MoveBlock(members.clone(), up));
+                                ui.close();
+                            }
+                        }
+                    });
+                }
+                let what = block.clone().map_or(super::structure::Dragged::Row(None, 0), super::structure::Dragged::Block);
+                match super::structure::drag_and_drop(ui, group_grip.as_ref(), &head, what) {
+                    // R48.14: dropped on the head of a condition, the body gets it, as an element
+                    // dropped on a layer in 2D (the command "Belongs to").
+                    Some(super::structure::Dragged::Row(None, i)) => {
+                        if let (Some(when), true) = (&condition, level.rank() >= openecraft_core::families::schema::ADVANCED && !inherited) {
+                            dropped = Some(BodyOp::onto_condition(i, &all_chosen.clone().unwrap_or_else(|| chosen_bodies.clone()), when));
+                        }
+                    }
+                    // A group or another section dropped on it: over its top body.
+                    Some(d @ (super::structure::Dragged::Block(_) | super::structure::Dragged::Group(_))) => {
+                        if let Some(top) = list.first() {
+                            dropped = Some(BodyOp::Drop(d, *top));
+                        }
+                    }
+                    _ => {}
                 }
             }
             ui.separator();

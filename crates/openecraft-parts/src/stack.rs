@@ -108,6 +108,50 @@ pub fn group_moved(group: &[&str], g: &str, up: bool) -> Option<Vec<usize>> {
     unit_moved(group, r, up)
 }
 
+/// The order with the elements `members` (at any places) brought together as a block, in their
+/// order, and put past the unit next to the block, up (`true`, over its highest member) or down
+/// (review R55.2: a section of the structure that is no group is moved like one). `None` when
+/// nothing lies beyond it.
+pub fn block_moved(group: &[&str], members: &[usize], up: bool) -> Option<Vec<usize>> {
+    let n = group.len();
+    let is = |i: usize| members.contains(&i);
+    let inside = members.iter().copied().filter(|i| *i < n);
+    let edge = if up { inside.max()? } else { inside.min()? };
+    let next = if up { (edge + 1..n).find(|i| !is(*i))? } else { (0..edge).rev().find(|i| !is(*i))? };
+    let unit = units(group).into_iter().find(|r| r.contains(&next))?;
+    let anchor = if unit.clone().any(is) {
+        next
+    } else if up {
+        unit.end - 1
+    } else {
+        unit.start
+    };
+    put_by(n, &is, anchor, up)
+}
+
+/// The order with the elements `members` (at any places) put together just over element
+/// `onto` (dragged there, review R55.2): over the whole block of a group `onto` lies in.
+/// `None` when nothing moves.
+pub fn block_dropped(group: &[&str], members: &[usize], onto: usize) -> Option<Vec<usize>> {
+    if onto >= group.len() || members.contains(&onto) {
+        return None;
+    }
+    let onto = units(group).into_iter().find(|r| r.contains(&onto)).map_or(onto, |r| r.end - 1);
+    let out = put_by(group.len(), &|i| members.contains(&i), onto, true)?;
+    (out.iter().enumerate().any(|(k, i)| k != *i)).then_some(out)
+}
+
+/// The places `0..n` with those where `is` holds taken out and put together beside `anchor`,
+/// over it (`over`) or under it.
+fn put_by(n: usize, is: &dyn Fn(usize) -> bool, anchor: usize, over: bool) -> Option<Vec<usize>> {
+    let rest: Vec<usize> = (0..n).filter(|i| !is(*i)).collect();
+    let at = rest.iter().position(|i| *i == anchor)? + usize::from(over);
+    let mut out = rest[..at].to_vec();
+    out.extend((0..n).filter(|i| is(*i)));
+    out.extend_from_slice(&rest[at..]);
+    Some(out)
+}
+
 /// The order with the block `from` put just over element `onto` (dragged there, B7.2): over
 /// the whole block of another group `onto` lies in when `from` is a group (`block`), else
 /// into it. `None` when it stays where it is.

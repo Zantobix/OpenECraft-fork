@@ -1640,6 +1640,7 @@ Flow alignment	Blockausrichtung	Alignement du bloc	Alineación del bloque
 Flow: {} l/min	Durchfluss: {} l/min	Débit : {} l/min	Caudal: {} l/min
 Fluid and process	Fluid und Verfahrenstechnik	Fluide et procédé	Fluidos y proceso
 Flush-mounted lines run in slots in the walls along the installation zones, or down into the floor and along its zone	Unterputzleitungen verlaufen in Schlitzen der Wände entlang der Installationszonen oder hinab in den Fußboden und entlang seiner Zone	Les lignes encastrées passent dans des saignées des murs le long des zones d'installation, ou descendent dans le sol et suivent sa zone	Las líneas empotradas van en rozas de las paredes a lo largo de las zonas de instalación, o bajan al suelo y siguen su zona
+Fold all groups away	Alle Gruppen zuklappen	Replier tous les groupes	Plegar todos los grupos
 Fold the group away	Gruppe zuklappen	Replier le groupe	Plegar el grupo
 Folder containing plugin subfolders with plugin.json files	Ordner mit Plugin-Unterordnern und plugin.json-Dateien	Dossier contenant des sous-dossiers de plugins avec des fichiers plugin.json	Carpeta que contiene subcarpetas de plugins con archivos plugin.json
 Follows its condition: use Apply conditions	Folgt ihrer Bedingung: Verwenden Sie Bedingungen anwenden	Suit sa condition : utilisez Appliquer les conditions	Sigue su condición: use Aplicar condiciones
@@ -2774,6 +2775,7 @@ Only with {}: the zero point of the base form so far; a click gives the value on
 Only without this value	Nur ohne diesen Wert	Seulement sans cette valeur	Solo sin este valor
 Open a model view page first	Zuerst eine Seite mit Modellansicht öffnen	Ouvrir d'abord une page de vue du modèle	Abra primero una página de vista del modelo
 Open a specific project	Ein bestimmtes Projekt öffnen	Ouvrir un projet précis	Abrir un proyecto concreto
+Open all groups	Alle Gruppen aufklappen	Déplier tous les groupes	Desplegar todos los grupos
 Open and save shared projects, lock pages	Gemeinsame Projekte öffnen und speichern, Seiten sperren	Ouvrir et enregistrer des projets partagés, verrouiller des pages	Abrir y guardar proyectos compartidos, bloquear páginas
 Open archive…	Archiv öffnen…	Ouvrir une archive…	Abrir archivo comprimido…
 Open arrow	Offener Pfeil	Flèche ouverte	Flecha abierta

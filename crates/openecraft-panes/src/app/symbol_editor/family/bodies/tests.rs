@@ -1074,6 +1074,26 @@ fn a_group_is_a_block_of_the_stack_moved_and_dragged_as_one() {
 }
 
 #[test]
+fn a_section_by_condition_moves_as_a_block_like_a_group() {
+    // Review R55.2: the automatic sections (by condition) are moved as the groups made by hand,
+    // by their menu and their grip.
+    let named = |n: &str, g: &str| Body { name: n.into(), group: g.into(), ..Body::new(Shape::Box { size: [1.0; 3] }) };
+    let names = |b: &[Body]| b.iter().map(|x| format!("{}{}", x.name, if x.group.is_empty() { "" } else { "*" })).collect::<Vec<_>>().join(" ");
+    let mut b = vec![named("A", ""), named("B", "g"), named("C", "g"), named("D", ""), named("E", "")];
+    // The section {A, D}: up, together over E.
+    assert_eq!(apply(&mut b, &BodyOp::MoveBlock(vec![0, 3], true), Some(0)), Some(3));
+    assert_eq!(names(&b), "B* C* E A D");
+    // Down again: past E, then past the whole group.
+    apply(&mut b, &BodyOp::MoveBlock(vec![3, 4], false), None);
+    assert_eq!(names(&b), "B* C* A D E");
+    apply(&mut b, &BodyOp::MoveBlock(vec![2, 3], false), None);
+    assert_eq!(names(&b), "A D B* C* E");
+    // Dragged onto E: over it.
+    assert_eq!(apply(&mut b, &BodyOp::Drop(structure::Dragged::Block(vec![0, 1]), 4), Some(1)), Some(4));
+    assert_eq!(names(&b), "B* C* E A D");
+}
+
+#[test]
 fn a_level_without_conditions_lists_the_base_form_and_what_is_there_only_with_a_value() {
     // Seen on the photo of 3D in Basic: sections by condition („not surface-mounted“, „surge
     // protection“) and marks of repeating, though Basic knows the base form only (B7.5, B10.2).

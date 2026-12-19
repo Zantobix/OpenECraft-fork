@@ -2148,6 +2148,9 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
             };
             let here = section.contains(&edited);
             let is_group = shown.groups && layer.is_some_and(|l| l.group);
+            // Review R55.2: every layer over the base form moves as a block like a group (the
+            // base form is drawn first, under all layers: it stays at the bottom).
+            let movable = family && section.len() == 1 && shown.conditions && layer.is_some_and(|l| !lay::base_like(l)) && !filtered;
             // The rows of the section, each with what it shows (the filter decides which).
             let mut rows: Vec<(Option<usize>, usize, structure::Line, String)> = Vec::new();
             for g in section.iter().copied() {
@@ -2220,7 +2223,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
             let mut grip: Option<egui::Response> = None;
             let (head_r, open) = structure::head(ui, "symed_elements", &title, if here { head.strong() } else { head.weak() }, |ui, t| {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if is_group {
+                    if is_group || movable {
                         let (rect, g) = ui.allocate_exact_size(vec2(12.0, 16.0), Sense::drag());
                         icons::paint(ui.painter(), rect, Icon::Grip, if g.hovered() { ui.visuals().strong_text_color() } else { ui.visuals().weak_text_color() });
                         grip = Some(g.on_hover_cursor(egui::CursorIcon::Grab).on_hover_text(tr("Drag the group as a block to another place in the stack")));
@@ -2229,7 +2232,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                 })
                 .inner
             });
-            if let (true, Some(li)) = (is_group, section[0]) {
+            if let (true, Some(li)) = (is_group || movable, section[0]) {
                 head_r.context_menu(|ui| {
                     for (icon, text, up) in [(Icon::ChevronUp, tr("Move the group up"), true), (Icon::ChevronDown, tr("Move the group down"), false)] {
                         if icons::text_button(ui, icon, text).clicked() {
@@ -2241,7 +2244,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
             }
             // Dropped on the head of a section: an element goes over to that layer, a group
             // over it (B7.2, B3.15).
-            let what = section[0].map_or(structure::Dragged::Row(None, 0), |i| if is_group { structure::Dragged::Group(i.to_string()) } else { structure::Dragged::Row(Some(i), 0) });
+            let what = section[0].map_or(structure::Dragged::Row(None, 0), |i| if is_group || movable { structure::Dragged::Group(i.to_string()) } else { structure::Dragged::Row(Some(i), 0) });
             if let Some(d) = structure::drag_and_drop(ui, grip.as_ref(), &head_r, what) {
                 dropped = Some((d, section[0]));
             }
@@ -2343,7 +2346,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                     ui.data_mut(|x| x.insert_temp(egui::Id::unique(MOVE_ELEMENT), (e, to)));
                 }
             }
-            structure::Dragged::Row(..) => {}
+            structure::Dragged::Row(..) | structure::Dragged::Block(_) => {}
         }
     }
     if let Some((g, h)) = pick.or(menu_pick) {

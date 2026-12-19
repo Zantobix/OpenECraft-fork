@@ -46,6 +46,10 @@ pub fn unfold(ui: &egui::Ui, list: &str, key: &str) {
 pub fn head(ui: &mut egui::Ui, list: &str, key: &str, title: RichText, add_title: impl FnOnce(&mut egui::Ui, RichText) -> egui::Response) -> (egui::Response, bool) {
     let id = egui::Id::unique((list, "folded", key));
     let mut shut = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
+    // "Open all" / "Fold all away" of the line above the list (review R55.11).
+    if let Some(all) = ui.data(|d| d.get_temp::<bool>(egui::Id::unique((list, FOLD_ALL)))) {
+        shut = all;
+    }
     let r = ui.horizontal(|ui| {
         let (rect, arrow) = ui.allocate_exact_size(egui::vec2(16.0, 16.0), Sense::click());
         icons::paint(ui.painter(), rect, if shut { Icon::ChevronRight } else { Icon::ChevronDown }, if arrow.hovered() { ui.visuals().strong_text_color() } else { ui.visuals().text_color() });
@@ -57,6 +61,10 @@ pub fn head(ui: &mut egui::Ui, list: &str, key: &str, title: RichText, add_title
     ui.data_mut(|d| d.insert_temp(id, shut));
     (r.inner, !shut)
 }
+
+/// Where the line above a list leaves "fold all away" (`true`) or "open all" for the heads of
+/// the list in this frame (review R55.11).
+const FOLD_ALL: &str = "fold_all";
 
 /// The bounds of what was chosen in the list, to be brought into view on the drawing area
 /// (in mm of the drawing).
@@ -121,11 +129,19 @@ pub fn filter_bar(ui: &mut egui::Ui, list: &str, offered: &[Filter], group: Opti
     let fid = egui::Id::unique((list, "filter"));
     let (mut filter, mut search): (Filter, String) = ui.data(|d| d.get_temp(fid)).unwrap_or_default();
     let mut made = false;
+    let all_id = egui::Id::unique((list, FOLD_ALL));
+    ui.data_mut(|d| d.remove_temp::<bool>(all_id));
     ui.horizontal_wrapped(|ui| {
         openecraft_ui::fields::search(ui, &mut search, 110.0);
         for x in offered {
             if ui.selectable_label(filter == *x, openecraft_i18n::tr(x.title())).clicked() {
                 filter = *x;
+            }
+        }
+        // Review R55.11: every section and group opened or folded away at once, in 2D and 3D.
+        for (icon, tip, shut) in [(Icon::ChevronDown, openecraft_i18n::tr("Open all groups"), false), (Icon::ChevronRight, openecraft_i18n::tr("Fold all groups away"), true)] {
+            if icons::button(ui, icon, tip).clicked() {
+                ui.data_mut(|d| d.insert_temp(all_id, shut));
             }
         }
     });
@@ -336,6 +352,9 @@ pub enum Dragged {
     Row(Option<usize>, usize),
     /// The group of this key (3D) or the layer at this place (2D).
     Group(String),
+    /// A section that is no group (review R55.2): the elements at these places, moved as a
+    /// block like a group.
+    Block(Vec<usize>),
 }
 
 /// Starts dragging `what` when `grip` begins to be dragged, and draws a line where it

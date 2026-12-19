@@ -42,3 +42,23 @@ fn a_group_copied_from_another_stack_and_left_empty_is_known() {
     assert_eq!(copies_of_other_stacks(&names, &[true, false, true], &["Lid", "Frame"]), [0]);
     assert!(copies_of_other_stacks(&names, &[true, true, true], &[]).is_empty());
 }
+
+#[test]
+fn any_section_moves_as_a_block_like_a_group() {
+    // Review R55.2: a section made of the elements of one condition (not lying together)
+    // moves as a group does: brought together and past the next unit, a whole group at once.
+    let g = ["", "", "a", "a", "", ""];
+    // Section {0, 4}: up past 5 (the next above its highest member).
+    assert_eq!(block_moved(&g, &[0, 4], true), Some(vec![1, 2, 3, 5, 0, 4]));
+    // Section {1, 5}: down past the group a (the next below its lowest member is 0).
+    assert_eq!(block_moved(&g, &[1, 5], false), Some(vec![1, 5, 0, 2, 3, 4]));
+    // Section {0, 1}: up past the whole group.
+    assert_eq!(block_moved(&g, &[0, 1], true), Some(vec![2, 3, 0, 1, 4, 5]));
+    assert_eq!(block_moved(&g, &[5], true), None, "at the top");
+    // A group moved through the set is moved as before.
+    assert_eq!(block_moved(&g, &[2, 3], true), Some(vec![0, 1, 4, 2, 3, 5]));
+    assert_eq!(block_moved(&g, &[2, 3], true), group_moved(&g, "a", true));
+    // Dropped: together over the element dropped on, over the whole group it lies in.
+    assert_eq!(block_dropped(&g, &[0, 5], 2), Some(vec![1, 2, 3, 0, 5, 4]));
+    assert_eq!(block_dropped(&g, &[0, 5], 0), None, "onto itself");
+}
