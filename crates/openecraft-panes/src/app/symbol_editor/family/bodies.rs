@@ -1121,8 +1121,17 @@ pub fn taken_over(prj: &Project, key: &str, b: &Body) -> bool {
 /// where rules are offered as stored, below as Advanced shows them (S10, B3.5: a condition and changes by
 /// a value are a view of the rules, `rules::view`); written back through
 /// `families::put_bodies`, which stores them with rules again.
+/// From the cache (B15.7): the views are made once per state of the family.
 pub fn layered(prj: &Project, key: &str) -> Vec<Body> {
-    layered_as(prj, key, families::bodies_of(prj, key))
+    thread_local! {
+        static LAYERED: std::cell::RefCell<crate::app::symbol_editor::memo::Memo<Vec<Body>>> = const { std::cell::RefCell::new(crate::app::symbol_editor::memo::Memo::new(8)) };
+    }
+    let list = families::bodies_of(prj, key);
+    if !shows_layers(prj, key) {
+        return list;
+    }
+    let id = crate::app::symbol_editor::memo::fingerprint(prj, key, &serde_json::to_string(&list).unwrap_or_default());
+    crate::app::symbol_editor::memo::cached(&LAYERED, id, || openecraft_core::families::rules::views(prj, key, &list))
 }
 
 /// The connections of family `key` as the editor shows them (see [`layered`]); written back
@@ -2436,7 +2445,18 @@ pub enum Shown {
 /// The 3D model of the bodies of family `key` for `look` with the options `shown`, drawn
 /// as `how` asks while row `row` is edited (the body `chosen` marked on the drawing area),
 /// moved to the family's zero point; `None` without bodies.
+/// From the cache (B15.7): made once per state of the family and what is asked.
 pub fn model(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, chosen): (&Row, Option<usize>), how: Shown) -> Option<openecraft_parts::Mesh3d> {
+    thread_local! {
+        static MODELS: std::cell::RefCell<crate::app::symbol_editor::memo::Memo<Option<openecraft_parts::Mesh3d>>> = const { std::cell::RefCell::new(crate::app::symbol_editor::memo::Memo::new(16)) };
+    }
+    let drawn = (serde_json::to_string(&families::bodies_of(prj, key)).unwrap_or_default(), serde_json::to_string(&families::connections_of(prj, key)).unwrap_or_default());
+    let asked = (look, shown, format!("{row:?} {chosen:?} {how:?}"), drawn);
+    let id = crate::app::symbol_editor::memo::fingerprint(prj, key, &asked);
+    crate::app::symbol_editor::memo::cached(&MODELS, id, || made_model(prj, key, (look, shown), (row, chosen), how))
+}
+
+fn made_model(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, chosen): (&Row, Option<usize>), how: Shown) -> Option<openecraft_parts::Mesh3d> {
     let bodies = &layered(prj, key);
     if bodies.is_empty() {
         return None;

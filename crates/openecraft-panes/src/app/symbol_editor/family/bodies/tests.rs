@@ -1201,3 +1201,30 @@ fn several_bodies_chosen_are_deleted_moved_and_copied_together() {
     assert_eq!(from_clip_all(&clip_text_all(&both[..1])), Some(both[..1].to_vec()));
     assert_eq!(all_drawn(&prj, k, None), vec![0, 1, 2]);
 }
+
+#[test]
+fn the_model_of_the_largest_family_comes_from_the_cache_and_follows_every_change() {
+    // B15.7 (reviews R31.11, R49.7): measured at the largest built-in family; the second
+    // frame takes the model from the cache, a change of the family makes it anew.
+    let mut prj = Project::default();
+    let k = families::all(&prj).into_iter().map(|f| f.key.clone()).max_by_key(|k| families::bodies_of(&prj, k).len()).unwrap();
+    let asked = ("1", &[] as &[String]);
+    let how = Shown::Preview(Preview::default());
+    let t = std::time::Instant::now();
+    let first = made_model(&prj, &k, asked, (&Row::Base, None), how);
+    let made = t.elapsed();
+    let _ = model(&prj, &k, asked, (&Row::Base, None), how);
+    let t = std::time::Instant::now();
+    let again = model(&prj, &k, asked, (&Row::Base, None), how);
+    let kept = t.elapsed();
+    assert_eq!(first.as_ref().map(|m| m.triangles.len()), again.as_ref().map(|m| m.triangles.len()));
+    assert!(kept * 4 < made + std::time::Duration::from_millis(1), "{k}: made {made:?}, from the cache {kept:?}");
+    // Only the first body left: another model, not the one kept.
+    let mut list = families::bodies_of(&prj, &k);
+    list.truncate(1);
+    let mut f = families::editable(families::get(&prj, &k).unwrap());
+    families::put_bodies(&prj, &mut f, list);
+    *families::drawings::own(&mut prj, &k).unwrap() = f;
+    let changed = model(&prj, &k, asked, (&Row::Base, None), how);
+    assert_ne!(first.map(|m| m.triangles.len()), changed.map(|m| m.triangles.len()));
+}

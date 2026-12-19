@@ -20,6 +20,7 @@ use egui::{pos2, vec2, Key, PointerButton, Pos2, RichText, Sense, Stroke};
 pub mod family;
 pub mod library;
 pub mod marks;
+pub mod memo;
 pub use family::{Doc, Row, View};
 
 /// A connection point with its name (review R38.18): the ring in `ring` (red), the name in
