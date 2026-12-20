@@ -1809,6 +1809,26 @@ fn the_symbol_editor_gains_no_loose_parts() {
     assert!(problems.is_empty(), "symbol editor ratchet (S3, S4):\n{}", problems.join("\n"));
 }
 
+/// The lines of the large files of the symbol editor (`<path> <lines>`); they may only fall.
+const SYMBOL_EDITOR_LINES: &str = include_str!("symbol_editor_lines.txt");
+
+/// Ratchet of size: the large files of the symbol editor never grow (their tests are files of
+/// their own); a file that shrank is lowered in the list.
+#[test]
+fn the_large_files_of_the_symbol_editor_only_shrink() {
+    let listed = listed_writes(SYMBOL_EDITOR_LINES, "symbol_editor_lines.txt");
+    let mut problems = Vec::new();
+    for (path, &l) in &listed {
+        let n = std::fs::read_to_string(root().join(path)).unwrap_or_else(|_| panic!("symbol_editor_lines.txt: no file {path}")).lines().count();
+        if n > l {
+            problems.push(format!("{path}: {n} lines, {l} listed (was {l}, now {n}): use the building blocks instead of adding code, delete old code"));
+        } else if n < l {
+            problems.push(format!("{path}: only {n} lines, {l} listed: lower the count in the list to {n}"));
+        }
+    }
+    assert!(problems.is_empty(), "symbol editor size ratchet:\n{}", problems.join("\n"));
+}
+
 /// T5 to T7 of the cross-check after R55: the few ways a family can be changed at all, counted
 /// where the editor and the command line touch them, instead of words of the surface (S3, S4
 /// count words; a second function computing the same contains none of them). T5: the narrow
