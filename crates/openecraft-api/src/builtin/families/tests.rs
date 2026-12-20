@@ -265,7 +265,7 @@ fn a_connection_point_is_moved_with_a_value_alone() {
     run(&mut s, "set_family_connection", json!({ "family": "user.s", "name": "L", "at": "", "at_with": "ip55", "terminals": "2" })).unwrap();
     let c = &families::connections_of(s.project().unwrap(), "user.s")[0];
     assert!(c.moved.is_empty() && c.rules.is_empty(), "{c:?}");
-    assert_eq!(c.terminals, Some(2), "Mock 47: terminals");
+    assert_eq!(c.terminals, Some(2.0), "Mock 47: terminals");
 }
 
 #[test]

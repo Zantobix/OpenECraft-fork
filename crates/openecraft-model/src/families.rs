@@ -1497,7 +1497,7 @@ pub fn connection_in(c: &crate::model::families::Connection, values: &openecraft
     let num = |field: &str| r::applying(&c.rules, field, None, values).and_then(|x| openecraft_parts::expr::number(&x.value, values));
     out.voltage = num(r::VOLTAGE).map(|v| v as f32).or(out.voltage);
     out.section = num(r::SECTION).map(|v| v as f32).or(out.section);
-    out.terminals = num(r::TERMINALS).map(|v| v.max(0.0).round() as u32).or(out.terminals);
+    out.terminals = num(r::TERMINALS).map(|v| v as f32).or(out.terminals);
     let (mode, times) = connection_repeat(c, values);
     out.mode = if mode == openecraft_parts::repeat::Mode::Once { String::new() } else { mode.key().to_string() };
     out.times = times;

@@ -458,12 +458,12 @@ fn a_body_made_in_a_layer_reads_hidden_as_its_base_value() {
     set(&mut prj, "t", &t, r::VISIBLE, "ja", &Context::Always).unwrap();
     assert_eq!(base(&prj, "t", &t, r::VISIBLE).as_deref(), Some("ja"));
     assert_eq!(fr::of(&prj, "t", &t).len(), 1, "yes is the body's own value: no rule without condition");
-    // A part left empty keeps its value; terminals are a whole number.
+    // A part left empty keeps its value; terminals keep what was entered.
     set(&mut prj, "t", &t, r::AT, "1; 2; 3", &Context::Always).unwrap();
     set(&mut prj, "t", &t, r::AT, "5; ; 7", &Context::Always).unwrap();
     assert_eq!(base(&prj, "t", &t, r::AT).as_deref(), Some("5; 2; 7"));
     super::super::own_connections(&mut prj, "t").unwrap().push(crate::model::families::Connection { name: "L".into(), ..Default::default() });
     set(&mut prj, "t", &Target::Connection(0), r::TERMINALS, "2,5", &Context::Always).unwrap();
-    assert_eq!(base(&prj, "t", &Target::Connection(0), r::TERMINALS).as_deref(), Some("3"));
+    assert_eq!(base(&prj, "t", &Target::Connection(0), r::TERMINALS).as_deref(), Some("2.5"));
     assert!(base(&prj, "t", &t, r::CUTS).is_some(), "what a body cuts is read too (older data)");
 }

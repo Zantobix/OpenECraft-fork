@@ -401,6 +401,7 @@ fn inherited_from(prj: &Project, key: &str, t: &Target, field: &str) -> Option<S
 
 /// Writes `value` as the base value of property `field` of target `t` where the element
 /// has one; `false` where it has none (then an unconditioned rule stands for it).
+#[allow(clippy::too_many_lines)]
 fn put_base(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str) -> Result<bool, String> {
     match t {
         Target::Body(i) => {
@@ -541,9 +542,9 @@ fn put_base(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str) 
                     c.section = number();
                     true
                 }
-                // A whole number, at least 0 ("2,5" is 3), as the field of every level takes it.
+                // As entered ("2,5" stays 2.5): a statement is never rounded.
                 r::TERMINALS => {
-                    c.terminals = number().map(|n| n.max(0.0).round() as u32);
+                    c.terminals = number();
                     true
                 }
                 // Renamed with what refers to it (B8 `rename_connection`).
@@ -632,10 +633,8 @@ pub fn set(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str, c
         }
         return Err(openecraft_i18n::tr_fmt!("No rule can be put on {}", field));
     }
-    if when.is_empty() {
-        if put_base(prj, key, t, field, &value)? || own_base(prj, key, t, field).is_some_and(|o| same_value(&o, &value)) {
-            return drop_free_rule(prj, key, t, field);
-        }
+    if when.is_empty() && (put_base(prj, key, t, field, &value)? || own_base(prj, key, t, field).is_some_and(|o| same_value(&o, &value))) {
+        return drop_free_rule(prj, key, t, field);
     }
     let mut list = fr::of(prj, key, t);
     match list.iter_mut().find(|x| x.field == field && same(&x.when, &when)) {

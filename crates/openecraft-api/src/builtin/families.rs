@@ -1410,7 +1410,7 @@ fn electrical(c: &mut Connection, a: &Args) -> Result<(), String> {
         c.section = v;
     }
     if let Some(v) = number("terminals")? {
-        c.terminals = v.map(|n| n.round().clamp(1.0, 10.0) as u32);
+        c.terminals = v;
     }
     Ok(())
 }

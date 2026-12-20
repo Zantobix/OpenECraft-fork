@@ -417,3 +417,7 @@
   step of an element repeated per piece in a drawing takes the name `piece` as that of a body,
   and the switch "Pieces side by side" is gone; texts, labels of connection points, steps and
   Expert offer the same names.
+- Symbol editor: *Bring to front* (Ctrl+Home) and *Send to back* (Ctrl+End) put an element
+  or body at the very top or bottom of the stack, *Move up* and *Move down* move it by one
+  place, in 2D, 3D and the command line alike. A statement of a connection such as the
+  number of conductors keeps what was entered ("2,5" stays 2.5), also through `values`.
