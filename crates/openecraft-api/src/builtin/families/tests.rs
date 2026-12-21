@@ -457,6 +457,15 @@ fn every_command_on_the_elements_leaves_a_valid_state() {
             calls.push(("move_family_element", json!({ "family": "user.box", "on": "connection", "which": n, "to": to })));
         }
         calls.push(("remove_family_element", json!({ "family": "user.box", "on": "connection", "which": n })));
+        // The other ways to the connections and bodies (check of the evidence after P11d,
+        // finding (a) 4): deleting and placing a connection by `set_family_connection`.
+        calls.push(("set_family_connection", json!({ "family": "user.box", "name": n, "remove": true })));
+        for to in 0..3 {
+            calls.push(("set_family_connection", json!({ "family": "user.box", "name": n, "position": to })));
+        }
+    }
+    for n in ["A", "B", "C", "D"] {
+        calls.push(("set_family_body", json!({ "family": "user.box", "body": n, "remove": true })));
     }
     let mut failed = Vec::new();
     for (name, args) in calls {
@@ -466,7 +475,11 @@ fn every_command_on_the_elements_leaves_a_valid_state() {
         if !wrong.is_empty() {
             failed.push(format!("{name} {args}: {wrong:?}"));
         }
-        if let (Some("connection"), Some(to), Some(n)) = (args["on"].as_str(), args["to"].as_u64(), args["which"].as_str()) {
+        let placed = match name {
+            "set_family_connection" => args["position"].as_u64().zip(args["name"].as_str()),
+            _ => args["to"].as_u64().zip(args["which"].as_str()).filter(|_| args["on"].as_str() == Some("connection")),
+        };
+        if let Some((to, n)) = placed {
             let names: Vec<String> = openecraft_core::families::connections_of(s.project().unwrap(), "user.box").iter().map(|c| c.name.clone()).collect();
             if names.iter().position(|x| x == n) != usize::try_from(to).ok() || names.len() != 3 {
                 failed.push(format!("{name} {args}: connections {names:?}"));

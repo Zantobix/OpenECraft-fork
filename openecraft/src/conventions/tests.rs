@@ -1901,6 +1901,70 @@ fn a_family_is_written_through_the_narrow_places_only() {
     assert!(problems.is_empty(), "family writes ratchet (T5 to T7):\n{}", problems.join("\n"));
 }
 
+/// The functions of the commands on elements outside the store of the stack, each with what it
+/// must call (the stack, `openecraft_parts::stack`, or a store of it) and what it must not do
+/// by hand (check of the evidence after P11d, finding (a): the key Delete in 3D, a body into a
+/// group, a connection deleted or placed by the command line, the order of the variants and
+/// options of a drawing, pasting in 2D). `(file, function, calls, writes by hand)`.
+const STACK_WAYS: [(&str, &str, &[&str], &[&str]); 10] = [
+    ("crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs", "deleted_all", &["run_on_bodies("], &["list.remove(", "list.insert("]),
+    ("crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs", "deleted_whole_all", &["run_on_bodies("], &["list.remove(", "list.insert("]),
+    ("crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs", "apply", &["run_on_bodies(", "stack::into_group("], &["bodies.remove(", "bodies.insert(", "bodies.swap("]),
+    ("crates/openecraft-panes/src/app/symbol_editor/family.rs", "connections_section", &["Connections("], &["list.remove(", "list.retain(", "list.push("]),
+    ("crates/openecraft-panes/src/app/symbol_editor/family.rs", "apply_symbol", &["variant_moved(", "variant_put(", "option_moved(", "option_put("], &["layers.remove(", "layers.swap(", "layers.retain("]),
+    ("crates/openecraft-api/src/builtin/families.rs", "set_family_connection", &["Connections("], &["list.remove(", "list.insert(", "list.retain(", "list.push("]),
+    ("crates/openecraft-api/src/builtin/families.rs", "set_family_body", &["run_on_bodies("], &["list.remove(", "list.insert("]),
+    ("crates/openecraft-api/src/builtin/families.rs", "group_family_elements", &["stack::into_group("], &[".group.clone_from(", ".group = "]),
+    ("crates/openecraft-model/src/symlib/selection.rs", "paste", &["stack::run("], &["prims.push(", "prims.insert("]),
+    ("crates/openecraft-model/src/symlib/selection.rs", "delete", &["stack::run("], &["prims.remove("]),
+];
+
+/// The code of function `name` in `text` (its first definition), from its name to its closing
+/// brace, without strings and comments.
+fn function_code(text: &str, name: &str) -> Option<String> {
+    let code: Vec<String> = text.lines().map(code_of).collect();
+    let start = code.iter().position(|l| l.contains(&format!("fn {name}(")) || l.contains(&format!("fn {name}<")))?;
+    let mut out = String::new();
+    let mut depth = 0i32;
+    let mut opened = false;
+    for l in &code[start..] {
+        out.push_str(l);
+        out.push('\n');
+        for c in l.chars() {
+            match c {
+                '{' => {
+                    depth += 1;
+                    opened = true;
+                }
+                '}' => depth -= 1,
+                _ => {}
+            }
+        }
+        if opened && depth <= 0 {
+            return Some(out);
+        }
+    }
+    None
+}
+
+/// B7 and B8 (rule: every command on elements takes the same way through the stack in 2D, in
+/// 3D and by the command line): the functions of [`STACK_WAYS`] call the stack and change no
+/// list of elements by hand (regel 11 (f): the structure, not only the result).
+#[test]
+fn the_commands_on_elements_take_the_stack() {
+    let mut problems = Vec::new();
+    for (path, name, calls, by_hand) in STACK_WAYS {
+        let text = std::fs::read_to_string(root().join(path)).unwrap_or_else(|_| panic!("no file {path}"));
+        let Some(code) = function_code(&text, name) else {
+            problems.push(format!("{path}: no function {name}"));
+            continue;
+        };
+        problems.extend(calls.iter().filter(|c| !code.contains(**c)).map(|c| format!("{path} {name}: does not call {c}")));
+        problems.extend(by_hand.iter().filter(|w| code.contains(**w)).map(|w| format!("{path} {name}: changes the stack by hand ({w})")));
+    }
+    assert!(problems.is_empty(), "commands beside the stack (B7, B8):\n{}", problems.join("\n"));
+}
+
 /// Drift check of review R55, finding 3 (B5, B9): the names a field of the family editor may
 /// use – in a 2D text, a label of a connection point, a step, Expert – come from one list,
 /// `props_ui::names_of`; the other places call it and make no list of their own.

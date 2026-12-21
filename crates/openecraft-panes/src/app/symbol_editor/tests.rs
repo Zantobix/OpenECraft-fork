@@ -169,6 +169,65 @@ fn every_command_of_the_editor_leaves_a_valid_state() {
     assert!(failed.is_empty(), "{} commands leave an invalid state:\n{}", failed.len(), failed.join("\n"));
 }
 
+/// T2 and T4 over the other ways of the editor to change the stack of the bodies (check of the
+/// evidence after P11d, finding (a)): the key Delete in 3D (`deleted_all`, `deleted_whole_all`)
+/// gives what the command Delete of the stack gives on `Bodies`; putting a body into a group or
+/// out of it and adding a body leave a valid state (a group lies together, B7.6), and a body put
+/// into a group lies over the others of it (B7.2).
+#[test]
+fn every_way_of_the_editor_to_change_the_bodies_takes_the_stack() {
+    use openecraft_core::families;
+    let mut prj = Project::default();
+    let k = families::new_from(&mut prj, "socket.schuko", false).unwrap();
+    let mut f = families::editable(families::get(&prj, &k).unwrap());
+    for g in ["g", "h"] {
+        f.groups.push(openecraft_core::model::families::BodyGroup { key: g.into(), name: g.to_uppercase(), ..Default::default() });
+    }
+    families::define(&mut prj, f).unwrap();
+    // a, then b, c, d in group g, then e in group h.
+    let mut list: Vec<Body> = ["a", "b", "c", "d", "e"].iter().map(|n| Body { name: n.to_string(), ..Body::new(Shape::Box { size: [10.0, 10.0, 10.0] }) }).collect();
+    for b in &mut list[1..4] {
+        b.group = "g".into();
+    }
+    list[4].group = "h".into();
+    families::set_bodies(&mut prj, &k, list).unwrap();
+    let seen = |p: &Project| families::bodies_of(p, &k).iter().map(|b| (b.name.clone(), b.group.clone())).collect::<Vec<_>>();
+    let mut failed = Vec::new();
+    for chosen in [vec![0], vec![2], vec![1, 3], vec![4], vec![0, 2, 4]] {
+        let mut want = prj.clone();
+        let mut list = families::bodies_of(&prj, &k);
+        families::commands::run_on_bodies(&mut list, families::commands::Op::Delete, &chosen, &mut Vec::new());
+        families::set_bodies(&mut want, &k, list).unwrap();
+        for (way, own) in [("Del", bodies::deleted_all(&prj, &k, &Row::Base, &chosen)), ("Del entirely", bodies::deleted_whole_all(&prj, &k, &chosen))] {
+            let mut after = prj.clone();
+            family::apply_family(&mut after, &mut SymbolEditor::default(), &k, family::Edit::Family(Box::new(own.unwrap()))).unwrap();
+            if seen(&after) != seen(&want) {
+                failed.push(format!("{way} on {chosen:?}: editor {:?}, stack {:?}", seen(&after), seen(&want)));
+            }
+        }
+    }
+    for i in 0..5 {
+        let mut ops: Vec<BodyOp> = ["g", "h", ""].iter().map(|g| BodyOp::IntoGroup(i, g.to_string())).collect();
+        ops.push(BodyOp::Add(bodies::NewBody::Box));
+        for op in ops {
+            let mut list = families::bodies_of(&prj, &k);
+            let at = bodies::apply(&mut list, &op, Some(i));
+            if let (BodyOp::IntoGroup(_, g), Some(at)) = (&op, at) {
+                if !g.is_empty() && list.iter().rposition(|b| &b.group == g) != Some(at) {
+                    failed.push(format!("{op:?}: the body is not over the others of its group: {:?}", list.iter().map(|b| (&b.name, &b.group)).collect::<Vec<_>>()));
+                }
+            }
+            let mut after = prj.clone();
+            families::set_bodies(&mut after, &k, list).unwrap();
+            let wrong = families::commands::invariants(&after, &k);
+            if !wrong.is_empty() {
+                failed.push(format!("{op:?}: {wrong:?}"));
+            }
+        }
+    }
+    assert!(failed.is_empty(), "{} ways change the bodies beside the stack:\n{}", failed.len(), failed.join("\n"));
+}
+
 /// T3 of the cross-check after R55 (S6, S7): a property set in the window of the editor and
 /// the same property set by the command `set_family_property` of the command line and the MCP
 /// server give the same project, for every property of the description of a body, a

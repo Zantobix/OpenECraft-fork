@@ -233,3 +233,24 @@ fn the_layers_of_a_drawing_move_as_a_stack() {
     openecraft_parts::stack::run(&mut s, Op::Delete, &[0], &mut Vec::new());
     assert_eq!(keys(&u), ["b", "b", "c"]);
 }
+
+/// Pasting is the command Paste of the stack (check of the evidence after P11d, finding (a) 6):
+/// the graphic elements pasted come out as `stack::run` puts them into the store `Drawn`, with
+/// names of their own, beside the connection points.
+#[test]
+fn pasting_takes_the_way_of_the_stack() {
+    let mut u = symbol();
+    u.ids = vec!["e0".into(), "e1".into(), "e2".into()];
+    let c = copy(&u, &[Hit::Prim(1), Hit::Pin(1)]);
+    let d = p(0.0, 20.0);
+    let mut want = u.clone();
+    let mut moved: Vec<Prim> = c.prims.clone();
+    for q in &mut moved {
+        translate(q, d);
+    }
+    let put = openecraft_parts::stack::run(&mut Drawn(&mut want), Op::Paste, &[], &mut moved);
+    let got = paste(&mut u, &c, d);
+    assert_eq!((&u.prims, &u.ids), (&want.prims, &want.ids), "pasted beside the stack");
+    assert_eq!(got.iter().filter(|h| matches!(h, Hit::Prim(_))).count(), put.len());
+    assert_eq!(u.pins.len(), 3, "the connection point goes along");
+}
