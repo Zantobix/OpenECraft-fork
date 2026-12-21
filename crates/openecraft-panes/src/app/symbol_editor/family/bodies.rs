@@ -424,25 +424,14 @@ fn moved_in_stack(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) ->
             stack::permute(bodies, &order);
             chosen.and_then(|c| stack::place_of(&order, c))
         }
-        BodyOp::Drop(ref what, onto) if onto < bodies.len() => {
+        // A body dragged onto another: the way of 2D too (`stack::dropped_onto`).
+        BodyOp::Drop(super::structure::Dragged::Row(_, i), onto) => stack::dropped_onto(&mut Bodies(bodies), i, onto).or(chosen),
+        BodyOp::Drop(super::structure::Dragged::Group(ref g), onto) if onto < bodies.len() => {
             let keys = group_keys(bodies);
-            let (from, block) = match what {
-                super::structure::Dragged::Row(_, i) if *i < bodies.len() => (*i..*i + 1, false),
-                super::structure::Dragged::Group(g) => match stack::units(&keys).into_iter().find(|r| !g.is_empty() && keys[r.start] == g) {
-                    Some(r) => (r, true),
-                    None => return chosen,
-                },
-                super::structure::Dragged::Row(..) | super::structure::Dragged::Block(..) => return chosen,
-            };
-            let to_group = bodies[onto].group.clone();
-            let Some(order) = stack::dropped(&keys, from.clone(), onto, block) else { return chosen };
+            let Some(from) = stack::units(&keys).into_iter().find(|r| !g.is_empty() && keys[r.start] == g) else { return chosen };
+            let Some(order) = stack::dropped(&keys, from, onto, true) else { return chosen };
             stack::permute(bodies, &order);
-            if block {
-                return chosen.and_then(|c| stack::place_of(&order, c));
-            }
-            let at = stack::place_of(&order, from.start)?;
-            bodies[at].group = to_group;
-            Some(at)
+            chosen.and_then(|c| stack::place_of(&order, c))
         }
         _ => chosen,
     }

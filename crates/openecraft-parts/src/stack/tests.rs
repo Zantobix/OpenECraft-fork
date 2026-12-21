@@ -167,3 +167,27 @@ fn a_group_is_moved_to_a_place_one_unit_after_the_other() {
     assert!(!group_moved_to(&mut s, "y", 1), "already there");
     assert!(!group_moved_to(&mut s, "none", 0));
 }
+
+#[test]
+fn an_element_dropped_onto_another_comes_over_it_into_its_group() {
+    let start = [("a", ""), ("b", "g"), ("c", "g"), ("d", "")];
+    let mut s = named(&start);
+    assert_eq!(dropped_onto(&mut s, 0, 3), Some(3));
+    assert_eq!(names(&s), ["b", "c", "d", "a"]);
+    let mut s = named(&start);
+    assert_eq!(dropped_onto(&mut s, 3, 1), Some(2), "between two of the group: into it");
+    assert_eq!(names(&s), ["a", "b", "d", "c"]);
+    assert_eq!(s.0[2].1, "g");
+    let mut s = named(&start);
+    assert_eq!(dropped_onto(&mut s, 1, 0), None, "already over it");
+    assert_eq!(dropped_onto(&mut s, 2, 2), None);
+    assert_eq!(dropped_onto(&mut s, 9, 0), None);
+    for from in 0..start.len() {
+        for onto in 0..start.len() {
+            let mut s = named(&start);
+            dropped_onto(&mut s, from, onto);
+            let groups: Vec<&str> = s.0.iter().map(|(_, g)| g.as_str()).collect();
+            assert!(together_already(&groups), "{from} onto {onto}: {:?}", s.0);
+        }
+    }
+}

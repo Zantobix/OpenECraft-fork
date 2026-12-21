@@ -372,5 +372,40 @@ pub fn drag_and_drop(ui: &egui::Ui, grip: Option<&egui::Response>, row: &egui::R
     row.dnd_release_payload::<Dragged>().map(|d| (*d).clone())
 }
 
+/// A change of the stack of a drawing asked by its structure (B7.2), done on the drawing edited
+/// ([`do_asked`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Asked {
+    /// A group (a layer) one place up or down by its menu: layer, up.
+    MoveLayer(usize, bool),
+    /// A group dragged over another layer: layer, onto.
+    PutLayer(usize, usize),
+    /// An element dragged onto another of its layer: layer, element, onto.
+    Put(Option<usize>, usize, usize),
+}
+
+const ASKED: &str = "symed_structure_asked";
+
+pub fn ask(ui: &egui::Ui, a: Asked) {
+    ui.data_mut(|d| d.insert_temp(egui::Id::unique(ASKED), a));
+}
+
+/// Does on drawing `u` what [`ask`] asked; gives the element put (its layer and new place).
+pub fn do_asked(ui: &egui::Ui, u: &mut openecraft_core::symlib::UserSymbol) -> Option<(Option<usize>, usize)> {
+    use openecraft_core::symlib::selection;
+    let id = egui::Id::unique(ASKED);
+    match ui.data_mut(|d| d.get_temp::<Asked>(id).inspect(|_| d.remove::<Asked>(id)))? {
+        Asked::MoveLayer(i, up) => {
+            selection::layer_moved(u, i, up);
+            None
+        }
+        Asked::PutLayer(from, onto) => {
+            selection::layer_put(u, from, onto);
+            None
+        }
+        Asked::Put(g, from, onto) => Some((g, super::on_layer(g, u, |u| selection::element_put(u, from, onto))?)),
+    }
+}
+
 #[cfg(test)]
 mod tests;

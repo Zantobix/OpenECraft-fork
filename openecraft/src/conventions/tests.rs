@@ -1915,7 +1915,7 @@ fn a_family_is_written_through_the_narrow_places_only() {
 /// by hand (check of the evidence after P11d, finding (a): the key Delete in 3D, a body into a
 /// group, a connection deleted or placed by the command line, the order of the variants and
 /// options of a drawing, pasting in 2D). `(file, function, calls, writes by hand)`.
-const STACK_WAYS: [(&str, &str, &[&str], &[&str]); 10] = [
+const STACK_WAYS: [(&str, &str, &[&str], &[&str]); 12] = [
     ("crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs", "deleted_all", &["run_on_bodies("], &["list.remove(", "list.insert("]),
     ("crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs", "deleted_whole_all", &["run_on_bodies("], &["list.remove(", "list.insert("]),
     ("crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs", "apply", &["run_on_bodies(", "stack::into_group("], &["bodies.remove(", "bodies.insert(", "bodies.swap("]),
@@ -1926,6 +1926,9 @@ const STACK_WAYS: [(&str, &str, &[&str], &[&str]); 10] = [
     ("crates/openecraft-api/src/builtin/families.rs", "group_family_elements", &["stack::into_group("], &[".group.clone_from(", ".group = "]),
     ("crates/openecraft-model/src/symlib/selection.rs", "paste", &["stack::run("], &["prims.push(", "prims.insert("]),
     ("crates/openecraft-model/src/symlib/selection.rs", "delete", &["stack::run("], &["prims.remove("]),
+    // Dragged by its grip onto another (test version 2): one way for 2D and 3D.
+    ("crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs", "moved_in_stack", &["stack::dropped_onto("], &[".group = ", "bodies.insert("]),
+    ("crates/openecraft-model/src/symlib/selection.rs", "element_put", &["stack::dropped_onto("], &["prims.remove(", "prims.insert("]),
 ];
 
 /// The code of function `name` in `text` (its first definition), from its name to its closing

@@ -31,7 +31,7 @@ crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs Edit::Family( 5
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs assign.at 5
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs assign.color 9
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs assign.cuts 1
-crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs assign.group 2
+crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs assign.group 1
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs assign.join 1
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs groups.remove( 1
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs groups.retain( 1

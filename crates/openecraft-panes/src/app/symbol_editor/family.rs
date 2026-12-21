@@ -1178,16 +1178,10 @@ pub fn structure_list(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, l
                 if let Some((e, to)) = ui.data_mut(|d| d.remove_temp::<(lay::Element, String)>(egui::Id::unique(MOVE_ELEMENT))) {
                     edits.push(Edit::MoveElement(e, to));
                 }
-                // B7.2: a group of the drawing moved as a block.
-                let m = ui.data_mut(|d| d.remove_temp::<(usize, bool)>(egui::Id::unique(MOVE_LAYER)));
-                let p = ui.data_mut(|d| d.remove_temp::<(usize, usize)>(egui::Id::unique(PUT_LAYER)));
-                if let Some(u) = edited.as_mut() {
-                    if let Some((i, up)) = m {
-                        symlib::selection::layer_moved(u, i, up);
-                    }
-                    if let Some((from, onto)) = p {
-                        symlib::selection::layer_put(u, from, onto);
-                    }
+                // B7.2: a group of the drawing moved as a block, an element dragged over another;
+                // the element stays chosen where it lies now.
+                if let Some((_, at)) = edited.as_mut().and_then(|u| structure::do_asked(ui, u)).filter(|(g, _)| *g == layer_of(&u, &se.row, look)) {
+                    se.set_selection(vec![Hit::Prim(at)]);
                 }
             }
             None => {
@@ -2138,7 +2132,6 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
     let filtered = filter != structure::Filter::All || !search.trim().is_empty();
     let reveal = to_reveal(ui, "symed_elements", &format!("{edited:?}{sel:?}"));
     let mut dropped: Option<(structure::Dragged, Option<usize>)> = None;
-    let mut layer_move: Option<(usize, bool)> = None;
     // Review R51.3: the scroll bar takes its own room, the marks at the right stay seen.
     ui.spacing_mut().scroll = egui::style::ScrollStyle::solid();
     egui::ScrollArea::vertical().id_salt("symed_elements").auto_shrink([false, false]).show(ui, |ui| {
@@ -2253,7 +2246,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                 head_r.context_menu(|ui| {
                     for (icon, text, up) in [(Icon::ChevronUp, tr("Move the group up"), true), (Icon::ChevronDown, tr("Move the group down"), false)] {
                         if icons::text_button(ui, icon, text).clicked() {
-                            layer_move = Some((li, up));
+                            structure::ask(ui, structure::Asked::MoveLayer(li, up));
                             ui.close();
                         }
                     }
@@ -2280,8 +2273,11 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                 if line.on && reveal {
                     r.name.scroll_to_me(Some(egui::Align::Center));
                 }
-                if let Some(d) = structure::drag_and_drop(ui, r.grip.as_ref(), &r.row, structure::Dragged::Row(g, i)) {
-                    dropped = Some((d, section[0]));
+                // Onto another element of its layer: over it in the stack (B7.2, as in 3D).
+                match structure::drag_and_drop(ui, r.grip.as_ref(), &r.row, structure::Dragged::Row(g, i)) {
+                    Some(structure::Dragged::Row(from, j)) if from == g && j != i => structure::ask(ui, structure::Asked::Put(g, j, i)),
+                    Some(d) => dropped = Some((d, section[0])),
+                    None => {}
                 }
                 if r.name.clicked() {
                     pick = Some((g, Hit::Prim(i)));
@@ -2343,16 +2339,13 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
             }
         }
     });
-    // A group moved or an element dragged to another layer (B7.2): done by the structure
-    // pane on the drawing edited.
-    if let Some(m) = layer_move {
-        ui.data_mut(|d| d.insert_temp(egui::Id::unique(MOVE_LAYER), m));
-    }
+    // A group or an element dragged to another layer (B7.2): done by the structure pane on the
+    // drawing edited.
     if let Some((d, onto)) = dropped {
         match d {
             structure::Dragged::Group(from) => {
                 if let (Ok(from), Some(onto)) = (from.parse::<usize>(), onto) {
-                    ui.data_mut(|x| x.insert_temp(egui::Id::unique(PUT_LAYER), (from, onto)));
+                    structure::ask(ui, structure::Asked::PutLayer(from, onto));
                 }
             }
             structure::Dragged::Row(g, i) if belongs && g != onto => {
@@ -4527,10 +4520,6 @@ pub fn toast_whole(ctx: &egui::Context, text: String, key: &str, chosen: &[usize
 
 /// An element to move to another layer, asked by its menu (review R48.14).
 pub const MOVE_ELEMENT: &str = "symed_move_element";
-/// A group of a drawing moved one place up or down by its menu (B7.2): layer, up.
-pub const MOVE_LAYER: &str = "symed_move_layer";
-/// A group of a drawing dragged over another layer (B7.2): layer, onto.
-pub const PUT_LAYER: &str = "symed_put_layer";
 
 /// Where the drawing area of the 3D view was drawn (the place of the question after Del).
 pub const CANVAS_RECT: &str = "symed_canvas_rect";

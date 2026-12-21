@@ -304,6 +304,12 @@ pub fn layer_moved(u: &mut UserSymbol, i: usize, up: bool) -> bool {
     openecraft_parts::stack::run(&mut s, if up { Op::Up } else { Op::Down }, &[k], &mut Vec::new()) != [k]
 }
 
+/// Element `from` of drawing `u` dragged onto element `onto` by its grip in the structure and
+/// put just over it (B7.2, as a body in 3D: `stack::dropped_onto`); gives its place afterwards.
+pub fn element_put(u: &mut UserSymbol, from: usize, onto: usize) -> Option<usize> {
+    openecraft_parts::stack::dropped_onto(&mut Drawn(u), from, onto)
+}
+
 /// Layer `from` of drawing `u` put just over layer `onto` (dragged there, B7.2), one place
 /// after the other as the command Up or Down moves it; true when it moved.
 pub fn layer_put(u: &mut UserSymbol, from: usize, onto: usize) -> bool {

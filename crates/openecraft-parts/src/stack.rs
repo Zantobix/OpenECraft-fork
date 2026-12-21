@@ -355,6 +355,22 @@ pub fn moved_to<S: Stack + ?Sized>(s: &mut S, i: usize, to: usize) -> usize {
     at
 }
 
+/// Element `from` of stack `s` dragged onto element `onto` by its grip in the structure and put
+/// just over it (B7.2, the same in 2D and 3D): into the group `onto` lies in. Gives its place
+/// afterwards; `None` when nothing moves.
+pub fn dropped_onto<S: Stack + ?Sized>(s: &mut S, from: usize, onto: usize) -> Option<usize> {
+    if from >= s.len() || onto >= s.len() {
+        return None;
+    }
+    let groups: Vec<String> = (0..s.len()).map(|j| s.group(j)).collect();
+    let keys: Vec<&str> = groups.iter().map(String::as_str).collect();
+    let order = dropped(&keys, from..from + 1, onto, false)?;
+    s.reorder(&order);
+    let at = place_of(&order, from)?;
+    s.set_group(at, &groups[onto]);
+    Some(at)
+}
+
 /// Element `i` of stack `s` put into group `g` (B7.2): over the others of it, so that the group
 /// lies together; out of its group (`g` empty or a group without others) over the others of the
 /// group it leaves where it lay among them. Gives its place afterwards.
