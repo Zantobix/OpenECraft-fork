@@ -433,6 +433,9 @@ fn every_command_on_the_elements_leaves_a_valid_state() {
         }
         run(&mut s, "set_family_group", json!({ "family": "user.box", "drawing": "model", "group": "G" })).unwrap();
         run(&mut s, "group_family_elements", json!({ "family": "user.box", "which": "B, C", "group": "G" })).unwrap();
+        for n in ["X", "Y", "Z"] {
+            run(&mut s, "add_family_element", json!({ "family": "user.box", "on": "connection", "name": n })).unwrap();
+        }
         s
     };
     let s = fresh();
@@ -447,6 +450,14 @@ fn every_command_on_the_elements_leaves_a_valid_state() {
         calls.push(("remove_family_element", json!({ "family": "user.box", "on": "body", "which": n })));
     }
     calls.push(("group_family_elements", json!({ "family": "user.box", "which": "A, D", "group": "G" })));
+    // The connections lie in no group: a connection moved to a place lands there (B7, the
+    // command Up or Down of the stack one place after the other).
+    for n in ["X", "Y", "Z"] {
+        for to in 0..3 {
+            calls.push(("move_family_element", json!({ "family": "user.box", "on": "connection", "which": n, "to": to })));
+        }
+        calls.push(("remove_family_element", json!({ "family": "user.box", "on": "connection", "which": n })));
+    }
     let mut failed = Vec::new();
     for (name, args) in calls {
         let mut s = fresh();
@@ -454,6 +465,12 @@ fn every_command_on_the_elements_leaves_a_valid_state() {
         let wrong = openecraft_core::families::commands::invariants(s.project().unwrap(), "user.box");
         if !wrong.is_empty() {
             failed.push(format!("{name} {args}: {wrong:?}"));
+        }
+        if let (Some("connection"), Some(to), Some(n)) = (args["on"].as_str(), args["to"].as_u64(), args["which"].as_str()) {
+            let names: Vec<String> = openecraft_core::families::connections_of(s.project().unwrap(), "user.box").iter().map(|c| c.name.clone()).collect();
+            if names.iter().position(|x| x == n) != usize::try_from(to).ok() || names.len() != 3 {
+                failed.push(format!("{name} {args}: connections {names:?}"));
+            }
         }
     }
     assert!(failed.is_empty(), "{} commands leave an invalid state:\n{}", failed.len(), failed.join("\n"));

@@ -5,7 +5,7 @@ use super::{remove_pin, translate, Hit};
 pub use openecraft_parts::stack::Op;
 use crate::geom::{P, R};
 use crate::model::symlib::{UserPin, UserSymbol};
-use crate::symbols::{bounds_of, Dash, LineStyle, Prim};
+use crate::symbols::{bounds_of, Dash, LineStyle, Prim, SymbolLayer};
 
 /// Elements copied from a symbol.
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -92,20 +92,12 @@ pub fn copy(u: &UserSymbol, sel: &[Hit]) -> Clip {
 
 /// Deletes the elements `sel` (connection points with what refers to them).
 pub fn delete(u: &mut UserSymbol, sel: &[Hit]) {
-    let mut prims: Vec<usize> = sel.iter().filter_map(|h| if let Hit::Prim(i) = h { Some(*i) } else { None }).collect();
+    let prims: Vec<usize> = sel.iter().filter_map(|h| if let Hit::Prim(i) = h { Some(*i) } else { None }).collect();
     let mut pins: Vec<usize> = sel.iter().filter_map(|h| if let Hit::Pin(i) = h { Some(*i) } else { None }).collect();
-    prims.sort_unstable();
-    prims.dedup();
     pins.sort_unstable();
     pins.dedup();
-    let n = u.prims.len();
-    for i in prims.into_iter().rev().filter(|i| *i < n) {
-        u.prims.remove(i);
-        // The names of the elements stay with them.
-        if i < u.ids.len() {
-            u.ids.remove(i);
-        }
-    }
+    // The command Delete of the stack (B7, B8); the names of the elements stay with them.
+    openecraft_parts::stack::run(&mut Drawn(u), Op::Delete, &prims, &mut Vec::new());
     for i in pins.into_iter().rev() {
         remove_pin(u, i);
     }
@@ -197,7 +189,7 @@ impl openecraft_parts::stack::Stack for Drawn<'_> {
         }
     }
     fn remove(&mut self, i: usize) {
-        if self.named() {
+        if i < self.0.ids.len() {
             self.0.ids.remove(i);
         }
         self.0.prims.remove(i);
@@ -219,6 +211,84 @@ impl openecraft_parts::stack::Stack for Drawn<'_> {
         }
         q
     }
+}
+
+/// The layers of a drawing as a stack (B7 after the check of the evidence: a group of a
+/// drawing is a layer, a block of its own; the same interface as its elements and the bodies
+/// of a model). `slots` are the layers it is made of, bottom first.
+pub struct Layers<'a> {
+    layers: &'a mut Vec<SymbolLayer>,
+    slots: Vec<usize>,
+}
+
+impl<'a> Layers<'a> {
+    /// Every layer of drawing `u`.
+    pub fn all(u: &'a mut UserSymbol) -> Self {
+        Layers { slots: (0..u.layers.len()).collect(), layers: &mut u.layers }
+    }
+
+    /// The layers of drawing `u` drawn over its base form.
+    pub fn over(u: &'a mut UserSymbol) -> Self {
+        Layers { slots: (0..u.layers.len()).filter(|j| !crate::symbols::layers::base_like(&u.layers[*j])).collect(), layers: &mut u.layers }
+    }
+
+    /// The place in the stack of layer `i` of the drawing.
+    pub fn place(&self, i: usize) -> Option<usize> {
+        self.slots.iter().position(|j| *j == i)
+    }
+}
+
+impl openecraft_parts::stack::Stack for Layers<'_> {
+    type Item = SymbolLayer;
+    fn len(&self) -> usize {
+        self.slots.len()
+    }
+    fn group(&self, _: usize) -> String {
+        String::new()
+    }
+    fn set_group(&mut self, _: usize, _: &str) {}
+    fn item(&self, i: usize) -> SymbolLayer {
+        self.layers[self.slots[i]].clone()
+    }
+    fn insert(&mut self, at: usize, item: SymbolLayer) {
+        let real = self.slots.get(at).copied().unwrap_or_else(|| self.slots.last().map_or(self.layers.len(), |j| j + 1));
+        self.layers.insert(real, item);
+        for j in &mut self.slots {
+            *j += usize::from(*j >= real);
+        }
+        self.slots.insert(at.min(self.slots.len()), real);
+    }
+    fn remove(&mut self, i: usize) {
+        let real = self.slots.remove(i);
+        self.layers.remove(real);
+        for j in &mut self.slots {
+            *j -= usize::from(*j > real);
+        }
+    }
+    fn reorder(&mut self, order: &[usize]) {
+        let moved: Vec<SymbolLayer> = order.iter().map(|o| self.layers[self.slots[*o]].clone()).collect();
+        for (slot, l) in self.slots.iter().zip(moved) {
+            self.layers[*slot] = l;
+        }
+    }
+}
+
+/// Layer `i` of drawing `u` one place up (`true`) or down among the layers drawn over the base
+/// form (B7.2, the command Up or Down on the stack of its layers); true when it moved.
+pub fn layer_moved(u: &mut UserSymbol, i: usize, up: bool) -> bool {
+    let mut s = Layers::over(u);
+    let Some(k) = s.place(i) else { return false };
+    openecraft_parts::stack::run(&mut s, if up { Op::Up } else { Op::Down }, &[k], &mut Vec::new()) != [k]
+}
+
+/// Layer `from` of drawing `u` put just over layer `onto` (dragged there, B7.2), one place
+/// after the other as the command Up or Down moves it; true when it moved.
+pub fn layer_put(u: &mut UserSymbol, from: usize, onto: usize) -> bool {
+    if from >= u.layers.len() || onto >= u.layers.len() {
+        return false;
+    }
+    let to = if from < onto { onto } else { onto + 1 };
+    openecraft_parts::stack::moved_to(&mut Layers::all(u), from, to) != from
 }
 
 /// The frame of the elements `sel` (graphics and connection points); `None` when it

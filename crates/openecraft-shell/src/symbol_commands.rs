@@ -8,6 +8,122 @@ use egui::{InputState, Key, KeyboardShortcut, Modifiers};
 use openecraft_i18n::tr_const;
 use openecraft_ui::icons::Icon;
 
+/// A tool of the 2D drawing area.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum SymTool {
+    #[default]
+    Select,
+    Direct,
+    Line,
+    Rect,
+    Ellipse,
+    Arc,
+    Polyline,
+    Text,
+    Pin,
+    TagField,
+    LabelField,
+    AttributeBlock,
+    PartPicture,
+}
+
+impl SymTool {
+    /// A large button in the ribbon (the fields and the attribute block are small ones).
+    pub fn large(self) -> bool {
+        !matches!(self, SymTool::TagField | SymTool::LabelField | SymTool::AttributeBlock)
+    }
+
+    /// The icon of the tool in the ribbon.
+    pub fn icon(self) -> Icon {
+        match self {
+            SymTool::Select => Icon::Select,
+            SymTool::Direct => Icon::Move,
+            SymTool::Line => Icon::Line,
+            SymTool::Rect => Icon::Rect,
+            SymTool::Ellipse => Icon::Ellipse,
+            SymTool::Arc => Icon::Arc,
+            SymTool::Polyline => Icon::Polyline,
+            SymTool::Text => Icon::Text,
+            SymTool::Pin => Icon::Pins,
+            SymTool::TagField => Icon::SpecialText,
+            SymTool::LabelField => Icon::PathText,
+            SymTool::AttributeBlock => Icon::Table,
+            SymTool::PartPicture => Icon::Image,
+        }
+    }
+
+    /// The key that picks the tool in 2D, as in drawing programs ([`TOOL_KEYS`]).
+    pub fn key(self) -> Option<&'static str> {
+        tool_key(KeyTool::Draw(self), false)
+    }
+
+    pub const ALL: [(SymTool, &'static str, &'static str); 13] = [
+        (SymTool::Select, tr_const!("⬉ Select"), tr_const!("Select whole elements and drag them; around the selection a frame: its grips stretch it (Shift: evenly, Alt: from the middle), its round handle turns it. Ctrl + click adds to the selection, dragging on an empty place draws a frame; Del deletes, Ctrl + C / X / V / D / A copy, cut, paste, duplicate, select all; right click: menu")),
+        (SymTool::Direct, tr_const!("Direct selection"), tr_const!("Click an element to show its points: drag a point, or a round handle of a curve to bend it (Alt: the handle alone, without its opposite one)")),
+        (SymTool::Line, tr_const!("— Line"), tr_const!("Click start and end point")),
+        (SymTool::Rect, tr_const!("☐ Rect"), tr_const!("Drag a frame or click two corners; Shift: a square, Alt: from the middle")),
+        (SymTool::Ellipse, tr_const!("Ellipse"), tr_const!("Drag a frame or click two corners; Shift: a circle, Alt: from the middle")),
+        (SymTool::Arc, tr_const!("Arc"), tr_const!("Click start and end point, then a point the arc passes through")),
+        (SymTool::Polyline, tr_const!("Free curve"), tr_const!("Click for a corner, click and drag for a round point with handles; double click, Enter or right click ends it, a click on the first point closes it. With Direct selection the points and handles are dragged")),
+        (SymTool::Text, tr_const!("T Text"), tr_const!("Click to place a text; it is written in its properties (double click on a text: change it)")),
+        (SymTool::Pin, tr_const!("• Connection point"), tr_const!("Click on the 4 mm grid")),
+        (SymTool::TagField, tr_const!("Tag field"), tr_const!("Position of the device tag (instead of the tag block)")),
+        (SymTool::LabelField, tr_const!("Label field"), tr_const!("Position of the label (terminal number, address …)")),
+        (SymTool::AttributeBlock, tr_const!("Attribute block"), tr_const!("Click to place an attribute block with flowing property rows")),
+        (SymTool::PartPicture, tr_const!("Part picture"), tr_const!("Click two corners of the area the picture of the device's part fills")),
+    ];
+}
+
+/// What a key of [`TOOL_KEYS`] picks: a tool of the drawing, the tool Move of the 3D view, the
+/// zero point.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum KeyTool {
+    Draw(SymTool),
+    Move,
+    Zero,
+}
+
+/// A key of a tool: the tool, the key and its name, and the views it works in (2D, 3D).
+#[derive(Clone, Copy, Debug)]
+pub struct ToolKey {
+    pub tool: KeyTool,
+    pub key: Key,
+    pub name: &'static str,
+    pub in_2d: bool,
+    pub in_3d: bool,
+}
+
+const fn tk(tool: KeyTool, key: Key, name: &'static str, (in_2d, in_3d): (bool, bool)) -> ToolKey {
+    ToolKey { tool, key, name, in_2d, in_3d }
+}
+
+/// The keys of the tools, as in drawing programs (B13: in the table with the commands, the
+/// same in 2D and 3D, not asked by hand in each view). V or Esc go back to choosing in 3D, M
+/// takes the tool Move there (in 2D the rectangle), O picks the zero point in both.
+pub const TOOL_KEYS: [ToolKey; 10] = [
+    tk(KeyTool::Draw(SymTool::Select), Key::V, "V", (true, true)),
+    tk(KeyTool::Draw(SymTool::Select), Key::Escape, "Esc", (false, true)),
+    tk(KeyTool::Draw(SymTool::Direct), Key::A, "A", (true, false)),
+    tk(KeyTool::Draw(SymTool::Polyline), Key::P, "P", (true, false)),
+    tk(KeyTool::Draw(SymTool::Text), Key::T, "T", (true, false)),
+    tk(KeyTool::Draw(SymTool::Rect), Key::M, "M", (true, false)),
+    tk(KeyTool::Draw(SymTool::Ellipse), Key::L, "L", (true, false)),
+    tk(KeyTool::Draw(SymTool::Line), Key::Backslash, "\\", (true, false)),
+    tk(KeyTool::Move, Key::M, "M", (false, true)),
+    tk(KeyTool::Zero, Key::O, "O", (true, true)),
+];
+
+/// The name of the key of `tool` in the 2D (`three_d` false) or the 3D view.
+pub fn tool_key(tool: KeyTool, three_d: bool) -> Option<&'static str> {
+    TOOL_KEYS.iter().find(|k| k.tool == tool && if three_d { k.in_3d } else { k.in_2d }).map(|k| k.name)
+}
+
+/// The tool whose key was pressed without a modifier in `events`, in the 2D or the 3D view.
+pub fn tool_pressed(events: &[egui::Event], three_d: bool) -> Option<KeyTool> {
+    let down = |key: Key| events.iter().any(|e| matches!(e, egui::Event::Key { key: k, pressed: true, repeat: false, modifiers, .. } if *k == key && modifiers.is_none()));
+    TOOL_KEYS.iter().find(|k| (if three_d { k.in_3d } else { k.in_2d }) && down(k.key)).map(|k| k.tool)
+}
+
 /// A command on the elements chosen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ElementCmd {

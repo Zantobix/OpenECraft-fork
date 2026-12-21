@@ -335,5 +335,25 @@ pub fn run<S: Stack + ?Sized>(s: &mut S, op: Op, chosen: &[usize], clip: &mut Ve
     }
 }
 
+/// Element `i` of stack `s` moved to place `to` one place after the other, as the command Up or
+/// Down moves it (B7.6: past a whole group, out of its own group at its edge), so that every
+/// state on the way and at the end is valid. Gives its place at the end.
+pub fn moved_to<S: Stack + ?Sized>(s: &mut S, i: usize, to: usize) -> usize {
+    let mut at = i;
+    let mut clip = Vec::new();
+    for _ in 0..2 * s.len() + 2 {
+        if at == to.min(s.len().saturating_sub(1)) {
+            break;
+        }
+        let op = if to > at { Op::Up } else { Op::Down };
+        let was_group = s.group(at);
+        match run(s, op, &[at], &mut clip).first() {
+            Some(&n) if n != at || s.group(n) != was_group => at = n,
+            _ => break,
+        }
+    }
+    at
+}
+
 #[cfg(test)]
 mod tests;

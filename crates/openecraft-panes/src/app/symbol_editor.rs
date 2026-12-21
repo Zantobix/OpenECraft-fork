@@ -32,80 +32,7 @@ pub fn pin_drawn(d: &mut dyn Draw, q: P, label: &str, (r, size): (f32, f32), rin
 pub use library::Library;
 
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum SymTool {
-    #[default]
-    Select,
-    Direct,
-    Line,
-    Rect,
-    Ellipse,
-    Arc,
-    Polyline,
-    Text,
-    Pin,
-    TagField,
-    LabelField,
-    AttributeBlock,
-    PartPicture,
-}
-
-impl SymTool {
-    /// A large button in the ribbon (the fields and the attribute block are small ones).
-    pub fn large(self) -> bool {
-        !matches!(self, SymTool::TagField | SymTool::LabelField | SymTool::AttributeBlock)
-    }
-
-    /// The icon of the tool in the ribbon.
-    pub fn icon(self) -> Icon {
-        match self {
-            SymTool::Select => Icon::Select,
-            SymTool::Direct => Icon::Move,
-            SymTool::Line => Icon::Line,
-            SymTool::Rect => Icon::Rect,
-            SymTool::Ellipse => Icon::Ellipse,
-            SymTool::Arc => Icon::Arc,
-            SymTool::Polyline => Icon::Polyline,
-            SymTool::Text => Icon::Text,
-            SymTool::Pin => Icon::Pins,
-            SymTool::TagField => Icon::SpecialText,
-            SymTool::LabelField => Icon::PathText,
-            SymTool::AttributeBlock => Icon::Table,
-            SymTool::PartPicture => Icon::Image,
-        }
-    }
-
-    /// The key that picks the tool, as in drawing programs (V, A, P, T, M, L and the
-    /// backslash).
-    pub fn key(self) -> Option<(Key, &'static str)> {
-        Some(match self {
-            SymTool::Select => (Key::V, "V"),
-            SymTool::Direct => (Key::A, "A"),
-            SymTool::Polyline => (Key::P, "P"),
-            SymTool::Text => (Key::T, "T"),
-            SymTool::Rect => (Key::M, "M"),
-            SymTool::Ellipse => (Key::L, "L"),
-            SymTool::Line => (Key::Backslash, "\\"),
-            _ => return None,
-        })
-    }
-
-    pub const ALL: [(SymTool, &'static str, &'static str); 13] = [
-        (SymTool::Select, tr_const!("⬉ Select"), tr_const!("Select whole elements and drag them; around the selection a frame: its grips stretch it (Shift: evenly, Alt: from the middle), its round handle turns it. Ctrl + click adds to the selection, dragging on an empty place draws a frame; Del deletes, Ctrl + C / X / V / D / A copy, cut, paste, duplicate, select all; right click: menu")),
-        (SymTool::Direct, tr_const!("Direct selection"), tr_const!("Click an element to show its points: drag a point, or a round handle of a curve to bend it (Alt: the handle alone, without its opposite one)")),
-        (SymTool::Line, tr_const!("— Line"), tr_const!("Click start and end point")),
-        (SymTool::Rect, tr_const!("☐ Rect"), tr_const!("Drag a frame or click two corners; Shift: a square, Alt: from the middle")),
-        (SymTool::Ellipse, tr_const!("Ellipse"), tr_const!("Drag a frame or click two corners; Shift: a circle, Alt: from the middle")),
-        (SymTool::Arc, tr_const!("Arc"), tr_const!("Click start and end point, then a point the arc passes through")),
-        (SymTool::Polyline, tr_const!("Free curve"), tr_const!("Click for a corner, click and drag for a round point with handles; double click, Enter or right click ends it, a click on the first point closes it. With Direct selection the points and handles are dragged")),
-        (SymTool::Text, tr_const!("T Text"), tr_const!("Click to place a text; it is written in its properties (double click on a text: change it)")),
-        (SymTool::Pin, tr_const!("• Connection point"), tr_const!("Click on the 4 mm grid")),
-        (SymTool::TagField, tr_const!("Tag field"), tr_const!("Position of the device tag (instead of the tag block)")),
-        (SymTool::LabelField, tr_const!("Label field"), tr_const!("Position of the label (terminal number, address …)")),
-        (SymTool::AttributeBlock, tr_const!("Attribute block"), tr_const!("Click to place an attribute block with flowing property rows")),
-        (SymTool::PartPicture, tr_const!("Part picture"), tr_const!("Click two corners of the area the picture of the device's part fills")),
-    ];
-}
+pub use openecraft_shell::symbol_commands::{KeyTool, SymTool};
 
 /// The level of the editor (concept v2 0.1, review R43.2): how much of the one model of a
 /// family it shows. Switched in the top right corner at any time, nothing lost.
@@ -1331,18 +1258,17 @@ pub fn shortcuts(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol) {
 /// arrows move the selection a grid step (Shift: ten), Ctrl + Shift + A selects nothing.
 pub fn tool_keys(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol) {
     let (plain, shift, ctrl) = ui.input(|i| (i.modifiers.is_none(), i.modifiers.shift, i.modifiers.command));
+    // The keys of the tools from the table of the shell (B13); O: the zero point, in 2D as in
+    // 3D (concept v2 4.12).
     if plain && se.points.is_empty() && se.start.is_none() {
-        let family = matches!(se.doc, family::Doc::Family(_));
-        let picked = SymTool::ALL.iter().filter(|(t, _, _)| !(family && *t == SymTool::Pin)).find_map(|(t, _, _)| t.key().filter(|(k, _)| ui.input(|i| i.key_pressed(*k))).map(|_| *t));
-        if let Some(t) = picked {
-            se.set_tool(t);
-            return;
-        }
-        // O: the zero point, in 2D as in 3D (concept v2 4.12).
-        if ui.input(|i| i.key_pressed(Key::O)) {
-            se.set_tool(SymTool::Select);
-            se.zero_pick = !se.zero_pick;
-            return;
+        match ui.input(|i| commands::tool_pressed(&i.events, false)) {
+            Some(KeyTool::Draw(t)) => return se.set_tool(t),
+            Some(KeyTool::Zero) => {
+                se.set_tool(SymTool::Select);
+                se.zero_pick = !se.zero_pick;
+                return;
+            }
+            _ => {}
         }
     }
     let sel = se.selection();

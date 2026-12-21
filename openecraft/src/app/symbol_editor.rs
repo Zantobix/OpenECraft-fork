@@ -335,7 +335,7 @@ impl App {
                     ribbon_group(ui, tr("Draw"), |ui| {
                         for (t, label, tip) in SymTool::ALL.iter().copied().filter(|(t, _, _)| t.large() && !matches!(t, SymTool::Pin | SymTool::Select | SymTool::Direct)) {
                             let tip = match t.key() {
-                                Some((_, k)) => keyed(tr(tip).to_string(), k),
+                                Some(k) => keyed(tr(tip).to_string(), k),
                                 None => tr(tip).to_string(),
                             };
                             if super::ribbon_ui::large_widget(ui, t.icon(), &tool_title(label), se.tool == t, drawing_view, false).on_hover_text(tip).clicked() && drawing_view {
@@ -1149,17 +1149,12 @@ impl App {
                                     }
                                 }
                                 // The tools of the 3D view by their keys (R36.9).
-                                if !ui.ctx().text_edit_focused() && !ui.input(|i| i.modifiers.command) {
-                                    let (v, m) = ui.input(|i| (i.key_pressed(egui::Key::V) || i.key_pressed(egui::Key::Escape), i.key_pressed(egui::Key::M)));
-                                    se.moving = tool_after_key(se.moving, v, m);
-                                    if v || m {
-                                        se.zero_pick = false;
-                                    }
-                                    // O: the zero point, as in 2D (concept v2 4.12).
-                                    if ui.input(|i| i.modifiers.is_none() && i.key_pressed(egui::Key::O)) {
-                                        se.zero_pick = !se.zero_pick;
-                                        se.connection_tool = false;
-                                    }
+                                // M takes the tool Move, V or Esc go back to choosing, O: the zero
+                                // point, as in 2D (the table of the shell, B13).
+                                match ui.input(|i| openecraft_shell::symbol_commands::tool_pressed(&i.events, true)).filter(|_| !ui.ctx().text_edit_focused()) {
+                                    Some(KeyTool::Zero) => (se.zero_pick, se.connection_tool) = (!se.zero_pick, false),
+                                    Some(t) => (se.moving, se.zero_pick) = (t == KeyTool::Move, false),
+                                    None => {}
                                 }
                                 // View › Fit: the model in the view again, the turn kept.
                                 if std::mem::take(&mut se.fit_request) {

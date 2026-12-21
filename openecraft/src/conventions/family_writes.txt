@@ -32,8 +32,8 @@ crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs assign.color 9
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs assign.cuts 1
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs assign.group 2
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs assign.join 1
-crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs bodies.insert( 5
-crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs bodies.remove( 2
+crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs bodies.insert( 2
+crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs bodies.remove( 1
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs put_bodies( 6
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs Edit::Family( 1
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs assign.group 1

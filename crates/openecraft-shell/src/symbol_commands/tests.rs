@@ -50,3 +50,31 @@ fn belonging_has_one_title_per_level_in_both_views() {
     assert_eq!(belonging(false).0, "Belongs to");
     assert_eq!(belonging(true).0, "Visible when");
 }
+
+/// The key `key` pressed without a modifier, as the drawing area gets it.
+fn press(key: Key) -> Vec<egui::Event> {
+    vec![egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE }]
+}
+
+#[test]
+fn the_keys_of_the_tools_are_one_table_for_2d_and_3d() {
+    // B13 (R36.9, concept v2 4.12): M takes the tool Move in 3D and the rectangle in 2D, V or
+    // Esc go back to choosing in 3D, O picks the zero point in both; with Ctrl nothing.
+    assert_eq!(tool_pressed(&press(Key::M), true), Some(KeyTool::Move));
+    assert_eq!(tool_pressed(&press(Key::M), false), Some(KeyTool::Draw(SymTool::Rect)));
+    assert_eq!(tool_pressed(&press(Key::V), true), Some(KeyTool::Draw(SymTool::Select)));
+    assert_eq!(tool_pressed(&press(Key::Escape), true), Some(KeyTool::Draw(SymTool::Select)));
+    assert_eq!(tool_pressed(&press(Key::Escape), false), None, "Esc ends a curve in 2D");
+    assert_eq!(tool_pressed(&press(Key::O), false), Some(KeyTool::Zero));
+    assert_eq!(tool_pressed(&press(Key::O), true), Some(KeyTool::Zero));
+    assert_eq!(tool_pressed(&press(Key::A), true), None);
+    let ctrl = vec![egui::Event::Key { key: Key::M, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::COMMAND }];
+    assert_eq!(tool_pressed(&ctrl, true), None);
+    assert_eq!(SymTool::Line.key(), Some("\\"));
+    assert_eq!(tool_key(KeyTool::Move, true), Some("M"));
+    // In a view every key picks one tool.
+    for three_d in [false, true] {
+        let keys: Vec<Key> = TOOL_KEYS.iter().filter(|k| if three_d { k.in_3d } else { k.in_2d }).map(|k| k.key).collect();
+        assert!(keys.iter().enumerate().all(|(i, k)| !keys[i + 1..].contains(k)), "{keys:?}");
+    }
+}

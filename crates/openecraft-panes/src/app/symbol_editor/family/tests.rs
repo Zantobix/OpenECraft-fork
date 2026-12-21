@@ -319,15 +319,6 @@ fn the_pictures_and_the_preview_show_the_base_configuration_with_the_value_edite
 }
 
 #[test]
-fn the_tool_move_is_taken_by_its_key_and_left_by_v_or_escape() {
-    // Review R36.9: a click only chooses a body; the arrows come with the tool Move.
-    assert!(tool_after_key(false, false, true));
-    assert!(!tool_after_key(true, true, false));
-    assert!(tool_after_key(true, false, false));
-    assert!(!tool_after_key(false, false, false));
-}
-
-#[test]
 fn a_parameter_moves_among_the_own_parameters_only() {
     // Review R36.1: the arrows of a folder; an inherited parameter stays where it is.
     let m = |key: &str, group: &str, inherited: bool| Member { key: key.into(), group: group.into(), inherited, ..Default::default() };

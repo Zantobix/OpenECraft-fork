@@ -210,3 +210,26 @@ fn pasted_elements_keep_their_place_unless_they_would_cover_the_original() {
     paste(&mut other, &c, p(4.0, 4.0));
     assert_eq!(paste_offset(&other, &c, p(4.0, 4.0)), p(8.0, 8.0));
 }
+
+/// B7 after the check of the evidence: the layers of a drawing are a stack like its elements
+/// and the bodies of a model; Up, Down and a drag go through `openecraft_parts::stack`.
+#[test]
+fn the_layers_of_a_drawing_move_as_a_stack() {
+    let layer = |k: &str| SymbolLayer { key: k.into(), ..Default::default() };
+    let keys = |u: &UserSymbol| u.layers.iter().map(|l| l.key.clone()).collect::<Vec<_>>();
+    let mut u = UserSymbol { layers: vec![layer("a"), layer("b"), layer("c")], ..Default::default() };
+    assert!(layer_moved(&mut u, 0, true));
+    assert_eq!(keys(&u), ["b", "a", "c"]);
+    assert!(!layer_moved(&mut u, 2, true), "the top layer stays");
+    assert!(layer_put(&mut u, 0, 2), "dragged onto the top one: over it");
+    assert_eq!(keys(&u), ["a", "c", "b"]);
+    assert!(layer_put(&mut u, 2, 0));
+    assert_eq!(keys(&u), ["a", "b", "c"]);
+    assert!(!layer_put(&mut u, 1, 0), "already over it");
+    // Every command of the stack keeps the layers it is not made of where they are.
+    let mut s = Layers::all(&mut u);
+    let out = openecraft_parts::stack::run(&mut s, Op::Duplicate, &[1], &mut Vec::new());
+    assert_eq!(out, [2]);
+    openecraft_parts::stack::run(&mut s, Op::Delete, &[0], &mut Vec::new());
+    assert_eq!(keys(&u), ["b", "b", "c"]);
+}

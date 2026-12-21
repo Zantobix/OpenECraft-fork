@@ -10,7 +10,7 @@ crates/openecraft-panes/src/app/symbol_editor.rs ComboBox 3
 crates/openecraft-panes/src/app/symbol_editor.rs Level:: 15
 crates/openecraft-panes/src/app/symbol_editor.rs TextEdit 3
 crates/openecraft-panes/src/app/symbol_editor.rs View:: 2
-crates/openecraft-panes/src/app/symbol_editor.rs key_pressed( 8
+crates/openecraft-panes/src/app/symbol_editor.rs key_pressed( 6
 crates/openecraft-panes/src/app/symbol_editor/family.rs Color32:: 5
 crates/openecraft-panes/src/app/symbol_editor/family.rs ComboBox 1
 crates/openecraft-panes/src/app/symbol_editor/family.rs Level:: 15
@@ -47,5 +47,4 @@ openecraft/src/app/symbol_editor.rs ComboBox 2
 openecraft/src/app/symbol_editor.rs DragValue 4
 openecraft/src/app/symbol_editor.rs Level:: 16
 openecraft/src/app/symbol_editor.rs View:: 37
-openecraft/src/app/symbol_editor.rs key_pressed( 4
 openecraft/src/app/symbol_editor.rs ribbon_group( 14

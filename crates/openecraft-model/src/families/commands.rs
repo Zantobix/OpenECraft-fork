@@ -4,9 +4,10 @@
 //! (B7.6). B7 after the cross-check of R55: one interface, two stores – the bodies of the 3D
 //! model and the elements of a drawing give their stack the same way.
 
+use crate::model::families::Connection;
 use crate::model::Project;
 use openecraft_parts::bodies::Body;
-pub use openecraft_parts::stack::{Op, Stack};
+pub use openecraft_parts::stack::{moved_to, Op, Stack};
 
 /// What is wrong with the state of family `key` (B7.6): a group whose bodies do not lie
 /// together, a body in a group the family does not have, two bodies with the same key. Empty
@@ -68,24 +69,31 @@ pub fn run_on_bodies(list: &mut Vec<Body>, op: Op, chosen: &[usize], clip: &mut 
     openecraft_parts::stack::run(&mut Bodies(list), op, chosen, clip)
 }
 
-/// Element `i` of stack `s` moved to place `to` one place after the other, as the command Up or
-/// Down moves it (B7.6: past a whole group, out of its own group at its edge), so that every
-/// state on the way and at the end is valid. Gives its place at the end.
-pub fn moved_to<S: Stack + ?Sized>(s: &mut S, i: usize, to: usize) -> usize {
-    let mut at = i;
-    let mut clip = Vec::new();
-    for _ in 0..2 * s.len() + 2 {
-        if at == to.min(s.len().saturating_sub(1)) {
-            break;
-        }
-        let op = if to > at { Op::Up } else { Op::Down };
-        let was_group = s.group(at);
-        match openecraft_parts::stack::run(s, op, &[at], &mut clip).first() {
-            Some(&n) if n != at || s.group(n) != was_group => at = n,
-            _ => break,
-        }
+/// The connections of a family as a stack (B7: in no group; a connection is moved one place
+/// after the other as a body is, `moved_to`).
+pub struct Connections<'a>(pub &'a mut Vec<Connection>);
+
+impl Stack for Connections<'_> {
+    type Item = Connection;
+    fn len(&self) -> usize {
+        self.0.len()
     }
-    at
+    fn group(&self, _: usize) -> String {
+        String::new()
+    }
+    fn set_group(&mut self, _: usize, _: &str) {}
+    fn item(&self, i: usize) -> Connection {
+        self.0[i].clone()
+    }
+    fn insert(&mut self, at: usize, item: Connection) {
+        self.0.insert(at.min(self.0.len()), item);
+    }
+    fn remove(&mut self, i: usize) {
+        self.0.remove(i);
+    }
+    fn reorder(&mut self, order: &[usize]) {
+        openecraft_parts::stack::permute(self.0, order);
+    }
 }
 
 #[cfg(test)]

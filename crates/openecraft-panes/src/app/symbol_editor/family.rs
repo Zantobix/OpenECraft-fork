@@ -1211,10 +1211,10 @@ pub fn structure_list(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, l
                 let p = ui.data_mut(|d| d.remove_temp::<(usize, usize)>(egui::Id::unique(PUT_LAYER)));
                 if let Some(u) = edited.as_mut() {
                     if let Some((i, up)) = m {
-                        layer_moved(u, i, up);
+                        symlib::selection::layer_moved(u, i, up);
                     }
                     if let Some((from, onto)) = p {
-                        layer_put(u, from, onto);
+                        symlib::selection::layer_put(u, from, onto);
                     }
                 }
             }
@@ -1905,18 +1905,6 @@ pub fn preview_split(room: f32) -> (f32, f32) {
     (room.max(0.0).floor() - third, third)
 }
 
-/// Whether the tool Move of the 3D view is on after the keys pressed (R36.9): M takes it,
-/// V or Esc go back to choosing.
-pub fn tool_after_key(moving: bool, select: bool, move_key: bool) -> bool {
-    if move_key {
-        true
-    } else if select {
-        false
-    } else {
-        moving
-    }
-}
-
 /// What the marks shown mean (R37.6), below the preview and the drawing area: only those
 /// `used` in the picture (review R39.3), the lines broken where the pane is narrow.
 pub fn legend(ui: &mut egui::Ui, used: &[Mark]) {
@@ -2430,28 +2418,6 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
         se.set_selection(vec![h]);
         seen(ui, "symed_elements", &format!("{:?}{:?}", layer_of(u, &se.row, look), se.selection()));
     }
-}
-
-/// Layer `i` of drawing `u` as a block one place up (`true`) or down among the layers drawn
-/// over the base form (B7.2: a group of a drawing); true when it moved.
-pub fn layer_moved(u: &mut UserSymbol, i: usize, up: bool) -> bool {
-    let over: Vec<usize> = (0..u.layers.len()).filter(|j| !lay::base_like(&u.layers[*j])).collect();
-    let Some(k) = over.iter().position(|j| *j == i) else { return false };
-    // The rule of every stack (B7.2): the layers over the base form are its blocks.
-    let Some((order, _)) = openecraft_parts::stack::stepped(&vec![""; over.len()], &[k], up) else { return false };
-    let moved: Vec<SymbolLayer> = order.iter().map(|o| u.layers[over[*o]].clone()).collect();
-    for (slot, l) in over.iter().zip(moved) {
-        u.layers[*slot] = l;
-    }
-    true
-}
-
-/// Layer `from` of drawing `u` put just over layer `onto` (dragged there, B7.2); true when it
-/// moved.
-pub fn layer_put(u: &mut UserSymbol, from: usize, onto: usize) -> bool {
-    let Some(order) = openecraft_parts::stack::dropped(&vec![""; u.layers.len()], from..from + 1, onto, false) else { return false };
-    openecraft_parts::stack::permute(&mut u.layers, &order);
-    true
 }
 
 /// The conditions element `k` of the layer edited can be put under (R34.8): always (the

@@ -435,7 +435,7 @@ fn remove_family_element(prj: &mut Project, a: &Args) -> Result<Value, String> {
         "body" => {
             let mut list = families::rules::bodies_view(prj, &key);
             let i = body_at(&list, &which).ok_or_else(|| tr_fmt!("Device family {} has no body {}", key, which))?;
-            list.remove(i);
+            families::commands::run_on_bodies(&mut list, families::commands::Op::Delete, &[i], &mut Vec::new());
             families::set_bodies(prj, &key, list)?;
         }
         "connection" => {
@@ -469,9 +469,7 @@ fn move_family_element(prj: &mut Project, a: &Args) -> Result<Value, String> {
         "connection" => {
             let list = families::connections_of(prj, &key);
             let i = which.parse::<usize>().ok().filter(|i| *i < list.len()).or_else(|| list.iter().position(|c| c.name == which)).ok_or_else(|| tr_fmt!("Device family {} has no connection {}", key, which))?;
-            let own = families::own_connections(prj, &key)?;
-            let c = own.remove(i);
-            own.insert(to.min(own.len()), c);
+            families::commands::moved_to(&mut families::commands::Connections(families::own_connections(prj, &key)?), i, to);
         }
         other => return Err(tr_fmt!("Unknown kind {}", other)),
     }
