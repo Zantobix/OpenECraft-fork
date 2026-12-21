@@ -5,7 +5,7 @@
 use super::*;
 use openecraft_parts::bodies::{Body, Cuts, Join, Shape};
 use openecraft_parts::stack;
-use openecraft_core::families::commands::{run_on_bodies, Op};
+use openecraft_core::families::commands::{run_on_bodies, Bodies, Op};
 use crate::app::symbol_editor::marks::{self, free_colour, Mark};
 
 /// A new body: its shape.
@@ -292,10 +292,10 @@ pub fn apply(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) -> Opti
                 NewBody::Extrusion => Shape::Extrusion { outline: vec![[0.0, 0.0], [10.0, 0.0], [10.0, 10.0], [0.0, 10.0]], depth: 10.0 },
                 NewBody::Pyramid => Shape::Pyramid { size: [10.0, 10.0, 10.0] },
             };
-            let at = chosen.map_or(bodies.len(), |i| (i + 1).min(bodies.len()));
+            // Put in as the command Paste of the stack puts it (inside a group only between
+            // two of its bodies).
             let name = tr_fmt!("Body {}", bodies.len() + 1);
-            bodies.insert(at, Body { name, ..Body::new(shape) });
-            Some(at)
+            run_on_bodies(bodies, Op::Paste, chosen.as_slice(), &mut vec![Body { name, ..Body::new(shape) }]).first().copied()
         }
         BodyOp::AddWhen(kind, ref when) => {
             let at = apply(bodies, &BodyOp::Add(kind), chosen)?;
@@ -377,19 +377,7 @@ pub fn apply(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) -> Opti
             Some(i)
         }
         // B7.2: a group lies together; the body comes over the others of it.
-        BodyOp::IntoGroup(i, ref g) if i < bodies.len() => {
-            let top = bodies.iter().rposition(|b| !g.is_empty() && b.group == *g);
-            bodies[i].group.clone_from(g);
-            match top {
-                Some(t) if t != i => {
-                    let b = bodies.remove(i);
-                    let at = if t > i { t } else { t + 1 };
-                    bodies.insert(at, b);
-                    Some(at)
-                }
-                _ => Some(i),
-            }
-        }
+        BodyOp::IntoGroup(i, ref g) if i < bodies.len() => Some(stack::into_group(&mut Bodies(bodies), i, g)),
         BodyOp::When(i, ref when) if i < bodies.len() => {
             bodies[i].when.clone_from(when);
             Some(i)
@@ -720,13 +708,10 @@ pub fn deleted_whole(prj: &Project, key: &str, i: usize) -> Option<DeviceFamily>
 pub fn deleted_whole_all(prj: &Project, key: &str, chosen: &[usize]) -> Option<DeviceFamily> {
     let f = families::get(prj, key)?;
     let mut list = layered(prj, key).to_vec();
-    let gone: Vec<usize> = openecraft_parts::chosen::order(chosen, false).into_iter().filter(|i| *i < list.len()).collect();
-    if gone.is_empty() {
+    if !chosen.iter().any(|i| *i < list.len()) {
         return None;
     }
-    for i in gone {
-        list.remove(i);
-    }
+    run_on_bodies(&mut list, Op::Delete, chosen, &mut Vec::new());
     let mut own = families::editable(f);
     families::put_bodies(prj, &mut own, list);
     Some(own)
@@ -2357,18 +2342,19 @@ pub fn deleted(prj: &Project, key: &str, row: &Row, i: usize) -> Option<DeviceFa
 pub fn deleted_all(prj: &Project, key: &str, row: &Row, chosen: &[usize]) -> Option<DeviceFamily> {
     let f = families::get(prj, key)?;
     let mut list = layered(prj, key).to_vec();
-    let gone: Vec<usize> = openecraft_parts::chosen::order(chosen, false).into_iter().filter(|i| *i < list.len()).collect();
+    let mut gone: Vec<usize> = openecraft_parts::chosen::order(chosen, false).into_iter().filter(|i| *i < list.len()).collect();
     if gone.is_empty() {
         return None;
     }
-    for i in gone {
-        match row {
-            Row::Option(v) if !v.starts_with(lay::COUNT_ABOVE) && !own_body(&list[i], row) => list[i].when.push(format!("!{v}")),
-            _ => {
-                list.remove(i);
-            }
-        }
+    // Taken over while a value is edited: left out with the value; the others deleted by the
+    // command Delete of the stack (B7, B8).
+    if let Row::Option(v) = row {
+        gone.retain(|i| v.starts_with(lay::COUNT_ABOVE) || own_body(&list[*i], row) || {
+            list[*i].when.push(format!("!{v}"));
+            false
+        });
     }
+    run_on_bodies(&mut list, Op::Delete, &gone, &mut Vec::new());
     let mut own = families::editable(f);
     families::put_bodies(prj, &mut own, list);
     Some(own)

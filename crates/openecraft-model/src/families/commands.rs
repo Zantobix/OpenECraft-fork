@@ -7,7 +7,7 @@
 use crate::model::families::Connection;
 use crate::model::Project;
 use openecraft_parts::bodies::Body;
-pub use openecraft_parts::stack::{moved_to, Op, Stack};
+pub use openecraft_parts::stack::{into_group, moved_to, Op, Stack};
 
 /// What is wrong with the state of family `key` (B7.6): a group whose bodies do not lie
 /// together, a body in a group the family does not have, two bodies with the same key. Empty

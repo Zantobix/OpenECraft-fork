@@ -254,3 +254,25 @@ fn pasting_takes_the_way_of_the_stack() {
     assert_eq!(got.iter().filter(|h| matches!(h, Hit::Prim(_))).count(), put.len());
     assert_eq!(u.pins.len(), 3, "the connection point goes along");
 }
+
+/// The variants and the options of a drawing are stacks of its layers (B7, B8): a variant moves
+/// one place or to a place as the command Up or Down moves it, an option with all its layers
+/// (one per variant) as a group; the layers of the other role stay where they are.
+#[test]
+fn the_variants_and_options_of_a_drawing_move_as_stacks() {
+    let layer = |k: &str, role: LayerRole| SymbolLayer { key: k.into(), role, ..Default::default() };
+    let keys = |l: &[SymbolLayer]| l.iter().map(|l| l.key.clone()).collect::<Vec<_>>();
+    let (v, o) = (LayerRole::Variant, LayerRole::Option);
+    let mut l = vec![layer("v1", v), layer("v2", v), layer("v3", v), layer("o1", o), layer("o2", o), layer("o2", o), layer("o3", o)];
+    assert!(variant_moved(&mut l, "v1", true));
+    assert_eq!(keys(&l), ["v2", "v1", "v3", "o1", "o2", "o2", "o3"]);
+    assert!(!variant_moved(&mut l, "v3", true), "the last variant stays");
+    assert!(variant_put(&mut l, "v3", 0));
+    assert_eq!(keys(&l), ["v3", "v2", "v1", "o1", "o2", "o2", "o3"]);
+    assert!(!variant_put(&mut l, "v3", 5), "no such place");
+    assert!(option_moved(&mut l, "o1", true), "past the whole option o2");
+    assert_eq!(keys(&l), ["v3", "v2", "v1", "o2", "o2", "o1", "o3"]);
+    assert!(option_put(&mut l, "o3", 0));
+    assert_eq!(keys(&l), ["v3", "v2", "v1", "o3", "o2", "o2", "o1"]);
+    assert!(!option_moved(&mut l, "o1", true), "the last option stays");
+}

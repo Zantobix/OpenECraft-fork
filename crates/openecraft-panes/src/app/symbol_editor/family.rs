@@ -520,34 +520,6 @@ pub fn can_move_parameter(os: &[Member], n: usize, up: bool) -> bool {
     own(&blocks[at]) && next.is_some_and(own)
 }
 
-/// The keys of the options of a symbol in the order of its layers.
-pub fn option_keys(layers: &[SymbolLayer]) -> Vec<String> {
-    let mut keys: Vec<String> = Vec::new();
-    for l in layers.iter().filter(|l| l.role == LayerRole::Option) {
-        if !keys.contains(&l.key) {
-            keys.push(l.key.clone());
-        }
-    }
-    keys
-}
-
-/// Puts option `o` of a symbol at place `to` of its options: its layers move with it,
-/// after the layers of the variants.
-pub fn reorder_options(layers: &mut Vec<SymbolLayer>, o: &str, to: usize) {
-    let mut keys = option_keys(layers);
-    let Some(n) = keys.iter().position(|k| k == o) else { return };
-    if to >= keys.len() || to == n {
-        return;
-    }
-    let k = keys.remove(n);
-    keys.insert(to, k);
-    let opts: Vec<SymbolLayer> = layers.iter().filter(|l| l.role == LayerRole::Option).cloned().collect();
-    layers.retain(|l| l.role != LayerRole::Option);
-    for k in &keys {
-        layers.extend(opts.iter().filter(|l| &l.key == k).cloned());
-    }
-}
-
 /// Option `option` of `os` is available for variant `variant`.
 pub fn offered(os: &[Member], option: &str, variant: &str) -> bool {
     os.iter().find(|o| o.key == option).is_none_or(|o| o.fits.is_empty() || o.fits.iter().any(|v| v == variant))
@@ -3862,13 +3834,14 @@ fn connections_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut Device
             ui.end_row();
         }
     });
+    // Deleted and added as the commands Delete and Paste of the stack of the connections (B7, B8).
     if let Some(i) = gone {
-        list.remove(i);
+        openecraft_parts::stack::run(&mut families::commands::Connections(&mut list), families::commands::Op::Delete, &[i], &mut Vec::new());
         changed = true;
     }
     if ui.button(tr("Add connection")).clicked() {
         let n = (1..).map(|n| n.to_string()).find(|n| !list.iter().any(|c| &c.name == n)).unwrap_or_default();
-        list.push(openecraft_core::model::families::Connection { name: n, ..Default::default() });
+        openecraft_parts::stack::run(&mut families::commands::Connections(&mut list), families::commands::Op::Paste, &[], &mut vec![openecraft_core::model::families::Connection { name: n, ..Default::default() }]);
         changed = true;
     }
     ui.add(egui::Label::new(RichText::new(tr("Where they lie: moved in the schematic symbol and on the 3D model (each listed in Structure at the left)")).weak().small()).wrap());
@@ -4176,12 +4149,12 @@ pub fn apply(prj: &mut Project, se: &mut SymbolEditor, e: Edit) -> Result<(), St
         }
         (_, Edit::NewFamilyFrom(_)) => {}
         (_, Edit::NewSymbol) => {
-            let mut u = UserSymbol::default();
+            let mut u = UserSymbol {
+                prims: vec![Prim::Poly { pts: vec![p(-4.0, -4.0), p(4.0, -4.0), p(4.0, 4.0), p(-4.0, 4.0)], closed: true, fill: false }, Prim::Line { a: p(0.0, -8.0), b: p(0.0, -4.0), dashed: false }, Prim::Line { a: p(0.0, 4.0), b: p(0.0, 8.0), dashed: false }],
+                pins: vec![UserPin { pos: p(0.0, -8.0), label: "1".into(), internal: false }, UserPin { pos: p(0.0, 8.0), label: "2".into(), internal: false }],
+                ..Default::default()
+            };
             u.key = symlib::new_key(&prj.symbols, &u.name);
-            u.prims.push(Prim::Poly { pts: vec![p(-4.0, -4.0), p(4.0, -4.0), p(4.0, 4.0), p(-4.0, 4.0)], closed: true, fill: false });
-            u.pins = vec![UserPin { pos: p(0.0, -8.0), label: "1".into(), internal: false }, UserPin { pos: p(0.0, 8.0), label: "2".into(), internal: false }];
-            u.prims.push(Prim::Line { a: p(0.0, -8.0), b: p(0.0, -4.0), dashed: false });
-            u.prims.push(Prim::Line { a: p(0.0, 4.0), b: p(0.0, 8.0), dashed: false });
             se.doc = Doc::Symbol(u.key.clone());
             se.row = Row::Base;
             prj.symbols.push(u);
@@ -4958,11 +4931,9 @@ pub fn apply_symbol(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) 
             }
             se.row = Row::Base;
         }
+        // The variants and options of a drawing are stacks of its layers (B7, B8).
         Edit::MoveTo(v, to) => {
-            let list: Vec<usize> = layers.iter().enumerate().filter(|(_, l)| l.role == LayerRole::Variant).map(|(i, _)| i).collect();
-            if let (Some(n), Some(&at)) = (list.iter().position(|i| layers[*i].key == v), list.get(to)) {
-                let l = layers.remove(list[n]);
-                layers.insert(at, l);
+            if symlib::selection::variant_put(layers, &v, to) {
                 // What it inherited from is under it still, or no more.
                 let i = layers.iter().position(|l| l.role == LayerRole::Variant && l.key == v).unwrap_or(0);
                 let keep = lay::bases(&layers[i]);
@@ -4976,22 +4947,14 @@ pub fn apply_symbol(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) 
             }
         }
         Edit::Move(v, down) => {
-            let list: Vec<usize> = layers.iter().enumerate().filter(|(_, l)| l.role == LayerRole::Variant).map(|(i, _)| i).collect();
-            if let Some(n) = list.iter().position(|i| layers[*i].key == v) {
-                let m = if down { n + 1 } else { n.wrapping_sub(1) };
-                if m < list.len() {
-                    layers.swap(list[n], list[m]);
-                }
-            }
+            symlib::selection::variant_moved(layers, &v, down);
         }
         Edit::MoveOption(o, up) => {
-            let n = option_keys(layers).iter().position(|k| *k == o);
-            if let Some(n) = n {
-                let m = if up { n + 1 } else { n.wrapping_sub(1) };
-                reorder_options(layers, &o, m);
-            }
+            symlib::selection::option_moved(layers, &o, up);
         }
-        Edit::MoveOptionTo(o, to) => reorder_options(layers, &o, to),
+        Edit::MoveOptionTo(o, to) => {
+            symlib::selection::option_put(layers, &o, to);
+        }
         Edit::Rename(Row::Variant(old), new) => {
             if !lay::keys(layers, LayerRole::Variant).contains(&new.as_str()) {
                 lay::rename_variant(layers, &old, &new);

@@ -5,6 +5,7 @@ use super::{remove_pin, translate, Hit};
 pub use openecraft_parts::stack::Op;
 use crate::geom::{P, R};
 use crate::model::symlib::{UserPin, UserSymbol};
+use crate::symbols::layers::LayerRole;
 use crate::symbols::{bounds_of, Dash, LineStyle, Prim, SymbolLayer};
 
 /// Elements copied from a symbol.
@@ -106,13 +107,10 @@ pub fn delete(u: &mut UserSymbol, sel: &[Hit]) {
 /// Pastes `c` moved by `d`; connection points on a place taken already are left out (a
 /// symbol has one connection point per place). Gives the pasted elements.
 pub fn paste(u: &mut UserSymbol, c: &Clip, d: P) -> Vec<Hit> {
-    let mut out = Vec::new();
-    for prim in &c.prims {
-        let mut prim = prim.clone();
-        translate(&mut prim, d);
-        u.prims.push(prim);
-        out.push(Hit::Prim(u.prims.len() - 1));
-    }
+    let mut prims: Vec<Prim> = c.prims.clone();
+    prims.iter_mut().for_each(|q| translate(q, d));
+    // The command Paste of the stack (B7, B8): on top, with names of their own.
+    let mut out: Vec<Hit> = openecraft_parts::stack::run(&mut Drawn(u), Op::Paste, &[], &mut prims).into_iter().map(Hit::Prim).collect();
     for pin in &c.pins {
         let pos = pin.pos + d;
         if !u.pins.iter().any(|x| x.pos.same(pos)) {
@@ -121,6 +119,14 @@ pub fn paste(u: &mut UserSymbol, c: &Clip, d: P) -> Vec<Hit> {
         }
     }
     out
+}
+
+/// Puts the new element `prim` (drawn by a tool) on top of drawing `u` through its store
+/// `Drawn` (B7, B8: a name of its own, as every element put in); gives it.
+pub fn put(u: &mut UserSymbol, prim: Prim) -> Hit {
+    let at = u.prims.len();
+    openecraft_parts::stack::Stack::insert(&mut Drawn(u), at, prim);
+    Hit::Prim(at)
 }
 
 /// Where clip `c` goes into `u`: at its own place (another drawing, or one where
@@ -219,17 +225,30 @@ impl openecraft_parts::stack::Stack for Drawn<'_> {
 pub struct Layers<'a> {
     layers: &'a mut Vec<SymbolLayer>,
     slots: Vec<usize>,
+    /// The layers of one key are a group (those of an option, one per variant).
+    keyed: bool,
 }
 
 impl<'a> Layers<'a> {
     /// Every layer of drawing `u`.
     pub fn all(u: &'a mut UserSymbol) -> Self {
-        Layers { slots: (0..u.layers.len()).collect(), layers: &mut u.layers }
+        Layers { slots: (0..u.layers.len()).collect(), layers: &mut u.layers, keyed: false }
     }
 
     /// The layers of drawing `u` drawn over its base form.
     pub fn over(u: &'a mut UserSymbol) -> Self {
-        Layers { slots: (0..u.layers.len()).filter(|j| !crate::symbols::layers::base_like(&u.layers[*j])).collect(), layers: &mut u.layers }
+        Layers { slots: (0..u.layers.len()).filter(|j| !crate::symbols::layers::base_like(&u.layers[*j])).collect(), layers: &mut u.layers, keyed: false }
+    }
+
+    /// The layers of role `role` of a drawing (its variants or its options); `keyed`: the
+    /// layers of one key are a group.
+    pub fn of_role(layers: &'a mut Vec<SymbolLayer>, role: LayerRole, keyed: bool) -> Self {
+        Layers { slots: (0..layers.len()).filter(|j| layers[*j].role == role).collect(), layers, keyed }
+    }
+
+    /// The place in the stack of the first layer with key `k`.
+    fn place_of_key(&self, k: &str) -> Option<usize> {
+        self.slots.iter().position(|j| self.layers[*j].key == k)
     }
 
     /// The place in the stack of layer `i` of the drawing.
@@ -243,8 +262,12 @@ impl openecraft_parts::stack::Stack for Layers<'_> {
     fn len(&self) -> usize {
         self.slots.len()
     }
-    fn group(&self, _: usize) -> String {
-        String::new()
+    fn group(&self, i: usize) -> String {
+        if self.keyed {
+            self.layers[self.slots[i]].key.clone()
+        } else {
+            String::new()
+        }
     }
     fn set_group(&mut self, _: usize, _: &str) {}
     fn item(&self, i: usize) -> SymbolLayer {
@@ -289,6 +312,40 @@ pub fn layer_put(u: &mut UserSymbol, from: usize, onto: usize) -> bool {
     }
     let to = if from < onto { onto } else { onto + 1 };
     openecraft_parts::stack::moved_to(&mut Layers::all(u), from, to) != from
+}
+
+/// Variant `v` of the layers `layers` one place up (later, `true`) or down among the variants
+/// (B7.2, the command Up or Down on the stack of the variants); true when it moved.
+pub fn variant_moved(layers: &mut Vec<SymbolLayer>, v: &str, up: bool) -> bool {
+    let mut s = Layers::of_role(layers, LayerRole::Variant, false);
+    let Some(k) = s.place_of_key(v) else { return false };
+    openecraft_parts::stack::run(&mut s, if up { Op::Up } else { Op::Down }, &[k], &mut Vec::new()) != [k]
+}
+
+/// Variant `v` of the layers `layers` put at place `to` of the variants (dragged there), one
+/// place after the other as the command Up or Down moves it; true when it moved.
+pub fn variant_put(layers: &mut Vec<SymbolLayer>, v: &str, to: usize) -> bool {
+    let mut s = Layers::of_role(layers, LayerRole::Variant, false);
+    let Some(k) = s.place_of_key(v).filter(|_| to < s.slots.len()) else { return false };
+    openecraft_parts::stack::moved_to(&mut s, k, to) != k
+}
+
+/// Option `o` of the layers `layers` with all its layers one place up (later: drawn over the
+/// others, `true`) or down among the options (B7.2: an option is a group of the stack of the
+/// options); true when it moved.
+pub fn option_moved(layers: &mut Vec<SymbolLayer>, o: &str, up: bool) -> bool {
+    let mut s = Layers::of_role(layers, LayerRole::Option, true);
+    let keys: Vec<String> = s.slots.iter().map(|j| s.layers[*j].key.clone()).collect();
+    let keys: Vec<&str> = keys.iter().map(String::as_str).collect();
+    let Some(order) = openecraft_parts::stack::group_moved(&keys, o, up) else { return false };
+    openecraft_parts::stack::Stack::reorder(&mut s, &order);
+    true
+}
+
+/// Option `o` of the layers `layers` with all its layers put at place `to` of the options
+/// (dragged there), one place after the other; true when it moved.
+pub fn option_put(layers: &mut Vec<SymbolLayer>, o: &str, to: usize) -> bool {
+    openecraft_parts::stack::group_moved_to(&mut Layers::of_role(layers, LayerRole::Option, true), o, to)
 }
 
 /// The frame of the elements `sel` (graphics and connection points); `None` when it

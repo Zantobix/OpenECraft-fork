@@ -1067,8 +1067,8 @@ pub fn finish_polyline(se: &mut SymbolEditor, u: &mut UserSymbol, closed: bool) 
     let handles = std::mem::take(&mut se.handles);
     se.pulling = false;
     if pts.len() >= 2 {
-        u.prims.push(Prim::Curve { handles: handles.into_iter().chain(pts.iter().map(|q| [*q, *q])).take(pts.len()).collect(), pts, closed, fill: false, style: Default::default() });
-        se.set_selection(vec![Hit::Prim(u.prims.len() - 1)]);
+        let h = symlib::selection::put(u, Prim::Curve { handles: handles.into_iter().chain(pts.iter().map(|q| [*q, *q])).take(pts.len()).collect(), pts, closed, fill: false, style: Default::default() });
+        se.set_selection(vec![h]);
     }
 }
 
@@ -1772,8 +1772,8 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
             add_pin(se, u, q);
         }
         (SymTool::Text, Some(q)) if clicked => {
-            u.prims.push(Prim::Text { pos: q, text: tr("Text").to_string(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: openecraft_core::symbols::VAlign::Middle });
-            se.set_selection(vec![Hit::Prim(u.prims.len() - 1)]);
+            let h = symlib::selection::put(u, Prim::Text { pos: q, text: tr("Text").to_string(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: openecraft_core::symbols::VAlign::Middle });
+            se.set_selection(vec![h]);
             // Written at once in its properties.
             se.props = true;
             se.focus_text = true;
@@ -1782,8 +1782,7 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
         (SymTool::AttributeBlock, Some(q)) if clicked => add_block(se, u, q),
         (SymTool::TagField | SymTool::LabelField, Some(q)) if clicked => {
             let kind = if se.tool == SymTool::TagField { FieldKind::Tag } else { FieldKind::Label };
-            u.prims.push(Prim::Field { kind, pos: q, size: 2.2, anchor: Anchor::Left, angle: None });
-            se.drawn.first = Some(Hit::Prim(u.prims.len() - 1));
+            se.drawn.first = Some(symlib::selection::put(u, Prim::Field { kind, pos: q, size: 2.2, anchor: Anchor::Left, angle: None }));
         }
         (SymTool::Arc, Some(q)) if clicked => {
             se.points.push(q);
@@ -1791,8 +1790,7 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
                 if let Some(pts) = symlib::selection::arc_through(se.points[0], se.points[2], se.points[1], 5.0) {
                     // As a curve with round points (handles to pull), not short lines.
                     let arc = Prim::Poly { pts, closed: false, fill: false };
-                    u.prims.push(openecraft_core::symbols::curves::rounded(&arc).unwrap_or(arc));
-                    se.drawn.first = Some(Hit::Prim(u.prims.len() - 1));
+                    se.drawn.first = Some(symlib::selection::put(u, openecraft_core::symbols::curves::rounded(&arc).unwrap_or(arc)));
                     se.drawn.more.clear();
                 }
                 se.points.clear();
@@ -1813,16 +1811,15 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
                     SymTool::PartPicture => Prim::PartPicture { source: PictureSource::default(), corners: [lo, p(hi.x, lo.y), hi, p(lo.x, hi.y)], name: String::new(), data: Default::default() },
                     _ => symlib::selection::ellipse((lo + hi) * 0.5, (hi.x - lo.x).abs() / 2.0, (hi.y - lo.y).abs() / 2.0),
                 };
-                u.prims.push(prim);
-                se.set_selection(vec![Hit::Prim(u.prims.len() - 1)]);
+                let h = symlib::selection::put(u, prim);
+                se.set_selection(vec![h]);
             }
             Some(_) => {}
         },
         (SymTool::Line, Some(q)) if clicked => match se.start.take() {
             None => se.start = Some(q),
             Some(a) if !a.same(q) => {
-                u.prims.push(Prim::Line { a, b: q, dashed: false });
-                se.drawn.first = Some(Hit::Prim(u.prims.len() - 1));
+                se.drawn.first = Some(symlib::selection::put(u, Prim::Line { a, b: q, dashed: false }));
             }
             Some(_) => {}
         },
@@ -2184,11 +2181,10 @@ pub fn select(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, resp: &e
 }
 
 pub fn add_block(se: &mut SymbolEditor, u: &mut UserSymbol, pos: P) {
-    u.prims.push(Prim::PropertyBlock(PropertyBlock {
+    se.drawn.first = Some(symlib::selection::put(u, Prim::PropertyBlock(PropertyBlock {
         rows: vec![BlockRow::Field(FieldKind::FunctionText), BlockRow::Property("part.number".into()), BlockRow::Property("function.manufacturer".into())],
         pos, step: p(0., 3.), size: 2.5, anchor: Anchor::Left, angle: 0., align: BlockAlign::Start, color: None,
-    }));
-    se.drawn.first = Some(Hit::Prim(u.prims.len() - 1));
+    })));
 }
 
 /// The variables the texts of `doc` may hold (review R41.11), each with what it is filled

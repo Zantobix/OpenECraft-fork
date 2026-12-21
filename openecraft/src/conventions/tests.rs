@@ -1833,9 +1833,10 @@ fn the_large_files_of_the_symbol_editor_only_shrink() {
 /// where the editor and the command line touch them, instead of words of the surface (S3, S4
 /// count words; a second function computing the same contains none of them). T5: the narrow
 /// places through which a family is written; T6: values of a body or a connection assigned by
-/// hand beside the one way (`families::values`); T7: a stack put in another order beside its
-/// rules (`openecraft_parts::stack`, `families::commands`). `(label, pattern)`.
-const FAMILY_WRITES: [(&str, &str); 27] = [
+/// hand beside the one way (`families::values`); T7: a stack put in another order or changed
+/// beside its rules (`openecraft_parts::stack`, `families::commands`; after P11d also the lists
+/// of a function, the layers, groups and connections). `(label, pattern)`.
+const FAMILY_WRITES: [(&str, &str); 35] = [
     ("put_bodies(", "put_bodies("),
     ("set_bodies(", "set_bodies("),
     ("own_connections(", "own_connections("),
@@ -1863,6 +1864,14 @@ const FAMILY_WRITES: [(&str, &str); 27] = [
     ("prims.remove(", "prims.remove("),
     ("prims.insert(", "prims.insert("),
     ("list.insert(", "list.insert("),
+    ("list.remove(", "list.remove("),
+    ("list.swap(", "list.swap("),
+    ("list.retain(", "list.retain("),
+    ("layers.retain(", "layers.retain("),
+    ("prims.push(", "prims.push("),
+    ("groups.remove(", "groups.remove("),
+    ("groups.retain(", "groups.retain("),
+    ("connections.retain(", "connections.retain("),
 ];
 
 /// The allowed counts of [`FAMILY_WRITES`] per file (`<path> <label> <count>`); they may only fall.

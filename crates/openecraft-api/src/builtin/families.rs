@@ -487,7 +487,8 @@ fn group_family_elements(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let mut list = families::rules::bodies_view(prj, &key);
     for w in a.req("which").split(',').map(str::trim).filter(|w| !w.is_empty()) {
         let i = body_at(&list, w).ok_or_else(|| tr_fmt!("Device family {} has no body {}", key, w))?;
-        list[i].group.clone_from(&gkey);
+        // Over the others of the group, as the editor puts it there (B7.2).
+        openecraft_core::parts::stack::into_group(&mut families::commands::Bodies(&mut list), i, &gkey);
     }
     families::set_bodies(prj, &key, list)?;
     family_elements(prj, &Args(&json!({ "family": key, "drawing": "model" }).as_object().cloned().unwrap_or_default()))
@@ -1111,7 +1112,7 @@ fn set_family_body(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let fields = a.value("fields").cloned();
     match (value, a.flag("remove")) {
         (None, true) => {
-            list.remove(i);
+            families::commands::run_on_bodies(&mut list, families::commands::Op::Delete, &[i], &mut Vec::new());
         }
         (Some(v), true) => list[i].changes.retain(|c| c.when != [v.clone()]),
         (None, false) => {
@@ -1292,8 +1293,11 @@ fn set_family_connection(prj: &mut Project, a: &Args) -> Result<Value, String> {
     // S10: edited as Advanced shows it (a condition, a point with values), stored with rules.
     let own = families::own_connection_list(prj, &key);
     let (list, done) = families::connections_edited(prj, &key, own, |list| -> Result<(), String> {
+    // Deleted and placed as the commands Delete and Up or Down of the stack of the connections
+    // (B7, B8), as `remove_family_element` and `move_family_element`.
     if a.flag("remove") {
-        list.retain(|c| c.name != name);
+        let gone: Vec<usize> = (0..list.len()).filter(|i| list[*i].name == name).collect();
+        openecraft_core::parts::stack::run(&mut families::commands::Connections(&mut *list), families::commands::Op::Delete, &gone, &mut Vec::new());
     } else {
         // Review R41.15: a connection is placed by itself; `at` moves it, `at` empty puts it
         // back where it lies by itself; what is not given stays.
@@ -1320,13 +1324,12 @@ fn set_family_connection(prj: &mut Project, a: &Args) -> Result<Value, String> {
             None => {
                 let mut c = Connection { name: rename.unwrap_or(name), at, when: when.unwrap_or_default(), ..Default::default() };
                 electrical(&mut c, a)?;
-                list.push(c);
+                openecraft_core::parts::stack::run(&mut families::commands::Connections(&mut *list), families::commands::Op::Paste, &[], &mut vec![c]);
             }
         }
         if let Some(to) = a.int("position") {
             if let Some(i) = list.iter().position(|c| c.name == a.req("name").trim() || Some(c.name.as_str()) == a.str("rename").map(str::trim)) {
-                let c = list.remove(i);
-                list.insert(usize::try_from(to).unwrap_or(0).min(list.len()), c);
+                families::commands::moved_to(&mut families::commands::Connections(&mut *list), i, usize::try_from(to).unwrap_or(0));
             }
         }
     }

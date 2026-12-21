@@ -355,5 +355,42 @@ pub fn moved_to<S: Stack + ?Sized>(s: &mut S, i: usize, to: usize) -> usize {
     at
 }
 
+/// Element `i` of stack `s` put into group `g` (B7.2): over the others of it, so that the group
+/// lies together; out of its group (`g` empty or a group without others) over the others of the
+/// group it leaves where it lay among them. Gives its place afterwards.
+pub fn into_group<S: Stack + ?Sized>(s: &mut S, i: usize, g: &str) -> usize {
+    if i >= s.len() {
+        return i;
+    }
+    let top_of = |s: &S, k: &str| (0..s.len()).rev().find(|j| *j != i && !k.is_empty() && s.group(*j) == k);
+    let (into, out) = (top_of(s, g), top_of(s, &s.group(i)));
+    s.set_group(i, g);
+    let groups: Vec<String> = (0..s.len()).map(|j| s.group(j)).collect();
+    let groups: Vec<&str> = groups.iter().map(String::as_str).collect();
+    let Some(top) = into.or(out.filter(|_| !together_already(&groups))) else { return i };
+    match dropped(&groups, i..i + 1, top, false) {
+        Some(order) => {
+            s.reorder(&order);
+            place_of(&order, i).unwrap_or(i)
+        }
+        None => i,
+    }
+}
+
+/// The block of group `g` of stack `s` moved to place `to` among the units of the stack, one
+/// unit after the other as [`group_moved`] moves it; true when it moved.
+pub fn group_moved_to<S: Stack + ?Sized>(s: &mut S, g: &str, to: usize) -> bool {
+    let mut moved = false;
+    for _ in 0..s.len() + 1 {
+        let groups: Vec<String> = (0..s.len()).map(|j| s.group(j)).collect();
+        let groups: Vec<&str> = groups.iter().map(String::as_str).collect();
+        let Some(at) = units(&groups).iter().position(|r| !g.is_empty() && groups[r.start] == g) else { break };
+        let Some(order) = (at != to).then(|| group_moved(&groups, g, to > at)).flatten() else { break };
+        s.reorder(&order);
+        moved = true;
+    }
+    moved
+}
+
 #[cfg(test)]
 mod tests;

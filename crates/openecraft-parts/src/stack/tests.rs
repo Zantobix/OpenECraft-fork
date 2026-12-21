@@ -130,3 +130,40 @@ fn every_command_keeps_the_groups_together() {
         }
     }
 }
+
+#[test]
+fn an_element_put_into_a_group_lies_over_the_others_of_it() {
+    // B7.2: into a group over its highest member; out of it over the group where it lay among
+    // the others, else where it is. Every state lies together (B7.6).
+    let start = [("a", ""), ("b", "g"), ("c", "g"), ("d", "g"), ("e", "h")];
+    let mut s = named(&start);
+    assert_eq!(into_group(&mut s, 0, "g"), 3);
+    assert_eq!(names(&s), ["b", "c", "d", "a", "e"]);
+    let mut s = named(&start);
+    assert_eq!(into_group(&mut s, 2, ""), 3, "out of the middle: over the group");
+    assert_eq!(names(&s), ["a", "b", "d", "c", "e"]);
+    let mut s = named(&start);
+    assert_eq!(into_group(&mut s, 1, ""), 1, "out at the edge: where it is");
+    let mut s = named(&start);
+    assert_eq!(into_group(&mut s, 4, "g"), 4, "already over the group");
+    for i in 0..start.len() {
+        for g in ["g", "h", "", "new"] {
+            let mut s = named(&start);
+            let at = into_group(&mut s, i, g);
+            let groups: Vec<&str> = s.0.iter().map(|(_, g)| g.as_str()).collect();
+            assert!(together_already(&groups), "{i} into {g:?}: {:?}", s.0);
+            assert_eq!(s.0[at].1, g);
+        }
+    }
+}
+
+#[test]
+fn a_group_is_moved_to_a_place_one_unit_after_the_other() {
+    let mut s = named(&[("a", "x"), ("b", "y"), ("c", "y"), ("d", "z")]);
+    assert!(group_moved_to(&mut s, "x", 2));
+    assert_eq!(names(&s), ["b", "c", "d", "a"]);
+    assert!(group_moved_to(&mut s, "y", 1));
+    assert_eq!(names(&s), ["d", "b", "c", "a"]);
+    assert!(!group_moved_to(&mut s, "y", 1), "already there");
+    assert!(!group_moved_to(&mut s, "none", 0));
+}
