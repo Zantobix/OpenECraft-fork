@@ -1318,3 +1318,98 @@ fn a_new_body_sits_in_the_middle_of_the_face_seen_of_the_chosen_body_or_the_mode
     assert_eq!(openecraft_parts::bodies::on_facing_side(&new, side, front), [135.0, 35.0, 10.0]);
     assert_eq!(facing_bounds(std::slice::from_ref(&new), (None, 0), &Row::Base, false, &values), None, "nothing else: where it is");
 }
+
+/// The structure of the 3D model of family `k` drawn in a frame of the size of the pane with
+/// `events`; gives the edits and where each text was drawn (its middle).
+fn structure_frame(ctx: &egui::Context, prj: &Project, k: &str, (chosen, time): (&mut Vec<usize>, f64), events: Vec<egui::Event>) -> (Vec<Edit>, Vec<(String, egui::Pos2)>) {
+    let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(360.0, 700.0))), events, time: Some(time), ..Default::default() };
+    let mut edits = Vec::new();
+    let mut point = None;
+    let mut out = ctx.run_ui(input, |ui| structure(ui, prj, (k, &Row::Base, crate::app::symbol_editor::Level::Advanced), (chosen, &mut point, None), None, &mut edits));
+    out.textures_delta.clear();
+    let texts = out.shapes.iter().filter_map(|c| match &c.shape {
+        egui::Shape::Text(t) => Some((t.galley.text().to_string(), t.pos + t.galley.rect.center().to_vec2())),
+        _ => None,
+    }).collect();
+    (edits, texts)
+}
+
+#[test]
+fn a_body_dragged_by_its_grip_in_the_structure_moves_in_the_stack() {
+    // Seen in the tutorial of test version 2: the line where it lands is drawn, released
+    // nothing moved. The real way: press on the grip, move, release over another row.
+    let mut prj = Project::default();
+    let k = "socket.schuko";
+    let mut f = families::editable(families::get(&prj, k).unwrap());
+    f.bodies = Some(["A", "B", "C", "D"].map(|n| Body { name: n.into(), ..Body::new(Shape::Box { size: [1.0; 3] }) }).to_vec());
+    families::define(&mut prj, f).unwrap();
+    let names = |prj: &Project| layered(prj, k).iter().map(|b| b.name.clone()).collect::<Vec<_>>().join(" ");
+    let ctx = egui::Context::default();
+    let mut chosen = Vec::new();
+    let mut time = 0.0;
+    let mut frame = |prj: &mut Project, events: Vec<egui::Event>| {
+        time += 0.1;
+        let (edits, texts) = structure_frame(&ctx, prj, k, (&mut chosen, time), events);
+        for e in edits {
+            if let Edit::Family(own) = e {
+                families::define(prj, DeviceFamily { builtin: false, ..*own }).unwrap();
+            }
+        }
+        texts
+    };
+    let button = |pos, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+    let mut texts = Vec::new();
+    for _ in 0..3 {
+        texts = frame(&mut prj, Vec::new());
+    }
+    let row = |name: &str| texts.iter().find(|(t, _)| t == name).map(|(_, p)| *p).unwrap_or_else(|| panic!("{name} not drawn: {texts:?}"));
+    let (a, d) = (row("A"), row("D"));
+    assert!(d.y < a.y, "the top of the stack first");
+    // The grip of A: at the right of its row, where a press starts dragging a body.
+    let mut grip = None;
+    for x in (200..360).rev().step_by(2) {
+        let at = egui::pos2(x as f32, a.y);
+        frame(&mut prj, vec![egui::Event::PointerMoved(at)]);
+        frame(&mut prj, vec![button(at, true)]);
+        frame(&mut prj, vec![egui::Event::PointerMoved(at + egui::vec2(0.0, 1.0))]);
+        frame(&mut prj, vec![egui::Event::PointerMoved(at + egui::vec2(0.0, 6.0))]);
+        let dragging = egui::DragAndDrop::has_payload_of_type::<structure::Dragged>(&ctx);
+        frame(&mut prj, vec![egui::Event::PointerMoved(at), button(at, false)]);
+        frame(&mut prj, Vec::new());
+        if dragging {
+            grip = Some(at);
+            break;
+        }
+    }
+    let grip = grip.expect("the grip of A starts a drag");
+    assert_eq!(names(&prj), "A B C D", "released where it was taken up: nothing moves");
+    // Dragged onto D (the top of the stack) and released there: A comes over D.
+    let to = egui::pos2(grip.x - 60.0, d.y);
+    frame(&mut prj, vec![egui::Event::PointerMoved(grip)]);
+    frame(&mut prj, vec![button(grip, true)]);
+    for k in 1..=5 {
+        frame(&mut prj, vec![egui::Event::PointerMoved(grip.lerp(to, k as f32 / 5.0))]);
+    }
+    frame(&mut prj, vec![button(to, false)]);
+    frame(&mut prj, Vec::new());
+    assert_eq!(names(&prj), "B C D A", "dropped over D");
+    // As fast as a hand: one move between the press and the release.
+    let texts = frame(&mut prj, Vec::new());
+    let at = |name: &str| texts.iter().find(|(t, _)| t == name).map(|(_, p)| *p).unwrap();
+    let (from, to) = (egui::pos2(grip.x, at("B").y), egui::pos2(grip.x - 60.0, at("A").y));
+    frame(&mut prj, vec![egui::Event::PointerMoved(from)]);
+    frame(&mut prj, vec![button(from, true)]);
+    frame(&mut prj, vec![egui::Event::PointerMoved(to)]);
+    frame(&mut prj, vec![button(to, false)]);
+    frame(&mut prj, Vec::new());
+    assert_eq!(names(&prj), "C D A B", "dropped over A");
+    // Press, move and release in one frame (what a tool that sends the events at once does):
+    // egui sees no drag, nothing moves.
+    let texts = frame(&mut prj, Vec::new());
+    let at = |name: &str| texts.iter().find(|(t, _)| t == name).map(|(_, p)| *p).unwrap();
+    let (from, to) = (egui::pos2(grip.x, at("C").y), egui::pos2(grip.x - 60.0, at("B").y));
+    frame(&mut prj, vec![egui::Event::PointerMoved(from)]);
+    frame(&mut prj, vec![button(from, true), egui::Event::PointerMoved(to), button(to, false)]);
+    frame(&mut prj, Vec::new());
+    assert_eq!(names(&prj), "C D A B", "no drag seen");
+}

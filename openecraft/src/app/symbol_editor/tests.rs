@@ -170,3 +170,43 @@ fn a_symbol_opened_from_the_project_goes_back_into_it_when_saved_and_one_is_plac
     assert!(app.symed.place_after.is_none());
     assert!(matches!(app.editor.tool, super::super::Tool::Place(k) if k == "user:lamp"));
 }
+
+/// Seen in the tutorial of test version 2: P and O seemed to do nothing. The table of the shell
+/// (`symbol_commands::TOOL_KEYS`): P the free curve in 2D only, O the zero point in 2D and 3D.
+#[test]
+fn the_tool_keys_p_and_o_do_what_the_table_says_in_2d_and_3d() {
+    use openecraft_panes::app::symbol_editor::SymTool;
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    app.symed.doc = Doc::Family("socket.schuko".into());
+    (app.symed.row, app.symed.view) = (Row::Base, View::Schematic);
+    let mut time = 0.0;
+    let mut frame = |app: &mut App, keys: &[egui::Key]| {
+        time += 0.1;
+        // Pressed and let go, as a hand types (a key held down repeats, and a repeat picks no tool).
+        let events = keys.iter().flat_map(|k| [true, false].map(|pressed| egui::Event::Key { key: *k, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE })).collect();
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1600.0, 1000.0))), events, time: Some(time), ..Default::default() };
+        ctx.run_ui(input, |ui| app.symbol_editor_pane(ui)).drop_without_applying_deltas();
+    };
+    for _ in 0..3 {
+        frame(&mut app, &[]);
+    }
+    frame(&mut app, &[egui::Key::P]);
+    assert_eq!(app.symed.tool, SymTool::Polyline, "2D: P takes the free curve");
+    frame(&mut app, &[egui::Key::O]);
+    assert!(app.symed.zero_pick, "2D: O picks the zero point");
+    frame(&mut app, &[egui::Key::O]);
+
+    assert!(!app.symed.zero_pick, "2D: O again leaves it");
+    app.symed.view = View::Model;
+    for _ in 0..3 {
+        frame(&mut app, &[]);
+    }
+    let tool = app.symed.tool;
+    frame(&mut app, &[egui::Key::P]);
+    assert!(app.symed.tool == tool && !app.symed.moving && !app.symed.zero_pick, "3D: P is no key of a tool there");
+    frame(&mut app, &[egui::Key::O]);
+    assert!(app.symed.zero_pick, "3D: O picks the zero point");
+    frame(&mut app, &[egui::Key::O]);
+    assert!(!app.symed.zero_pick, "3D: O again leaves it");
+}

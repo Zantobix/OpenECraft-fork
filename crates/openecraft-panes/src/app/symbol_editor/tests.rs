@@ -269,3 +269,136 @@ fn every_property_is_set_alike_in_the_editor_and_by_command() {
     }
     assert!(failed.is_empty(), "{} properties are set otherwise by command:\n{}", failed.len(), failed.join("\n"));
 }
+
+/// The structure pane of `se` drawn as the editor draws it, in a frame of the size of the pane
+/// with `events`; the edits applied as the editor applies them. Gives where each text was
+/// drawn (its middle).
+fn structure_frame(ctx: &egui::Context, prj: &mut Project, se: &mut SymbolEditor, edited: &mut Option<UserSymbol>, (events, time): (Vec<egui::Event>, f64)) -> Vec<(String, egui::Pos2)> {
+    let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(360.0, 900.0))), events, time: Some(time), ..Default::default() };
+    let mut edits = Vec::new();
+    let mut out = ctx.run_ui(input, |ui| family::structure_list(ui, prj, se, "1", edited, &mut edits));
+    out.textures_delta.clear();
+    for e in edits {
+        family::apply(prj, se, e).unwrap();
+    }
+    out.shapes.iter().filter_map(|c| match &c.shape {
+        egui::Shape::Text(t) => Some((t.galley.text().to_string(), t.pos + t.galley.rect.center().to_vec2())),
+        _ => None,
+    }).collect()
+}
+
+/// Drags the row of the structure drawn at `from` by its grip onto the row drawn at `to`, at
+/// the speed of a hand (`frame` draws a frame with the events given). The grip is found at the
+/// right of the row, where a press starts dragging. Gives whether a grip was found.
+fn drag_row(ctx: &egui::Context, frame: &mut dyn FnMut(Vec<egui::Event>), from: egui::Pos2, to: egui::Pos2) -> bool {
+    let button = |pos, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+    for x in (200..360).rev().step_by(2) {
+        let at = egui::pos2(x as f32, from.y);
+        frame(vec![egui::Event::PointerMoved(at)]);
+        frame(vec![button(at, true)]);
+        frame(vec![egui::Event::PointerMoved(at + vec2(0.0, 1.0))]);
+        frame(vec![egui::Event::PointerMoved(at + vec2(0.0, 6.0))]);
+        if egui::DragAndDrop::has_payload_of_type::<family::structure::Dragged>(ctx) {
+            let to = egui::pos2(x as f32 - 60.0, to.y);
+            for k in 1..=5 {
+                frame(vec![egui::Event::PointerMoved(at.lerp(to, k as f32 / 5.0))]);
+            }
+            frame(vec![button(to, false)]);
+            frame(Vec::new());
+            return true;
+        }
+        frame(vec![egui::Event::PointerMoved(at), button(at, false)]);
+        frame(Vec::new());
+    }
+    false
+}
+
+/// Seen in the tutorial of test version 2: in 2D the line where an element lands was drawn,
+/// released nothing moved. An element dragged by its grip onto another of its layer comes over
+/// it, as a body in 3D (`stack::dropped_onto`, one way for both).
+#[test]
+fn an_element_dragged_by_its_grip_in_the_structure_moves_in_the_stack_of_its_layer() {
+    use openecraft_core::families;
+    let mut prj = Project::default();
+    let k = families::new_from(&mut prj, "socket.schuko", false).unwrap();
+    // The drawing as the editor takes it.
+    let (mut u, _) = family::drawing(&prj, &Doc::Family(k.clone()), View::Schematic).expect("the schematic symbol");
+    // Three lines of the base form, the first at the bottom.
+    let line = |y: f32| Prim::Line { a: p(0.0, y), b: p(4.0, y), dashed: false };
+    u.prims = vec![line(0.0), line(4.0), line(8.0)];
+    u.ids = vec!["a".into(), "b".into(), "c".into()];
+    let mut edited = Some(u);
+    let mut se = SymbolEditor { doc: Doc::Family(k), view: View::Schematic, row: Row::Base, level: Level::Advanced, ..Default::default() };
+    let ctx = egui::Context::default();
+    let mut time = 0.0;
+    let texts = std::cell::RefCell::new(Vec::new());
+    let mut frame = |events: Vec<egui::Event>| {
+        time += 0.1;
+        *texts.borrow_mut() = structure_frame(&ctx, &mut prj, &mut se, &mut edited, (events, time));
+    };
+    for _ in 0..3 {
+        frame(Vec::new());
+    }
+    let row = |texts: &[(String, egui::Pos2)], name: &str| texts.iter().find(|(t, _)| t.ends_with(name)).map(|(_, p)| *p).unwrap_or_else(|| panic!("{name}: {texts:?}"));
+    let (a, c) = (row(&texts.borrow(), "Line a"), row(&texts.borrow(), "Line c"));
+    assert!(c.y < a.y, "the top of the stack first");
+    assert!(drag_row(&ctx, &mut frame, a, c), "the grip of a starts a drag");
+    let ids = edited.as_ref().unwrap().ids.clone();
+    assert_eq!(ids, ["b", "c", "a"], "dropped over c");
+}
+
+/// Seen in the tutorial of test version 2 (E14): in „Schutzkontakt-Steckdose (eigene)“ the
+/// arrows of „Überspannungsschutz“ did nothing. Its parameters are taken over from the base
+/// family: the arrows are greyed out, a click falls through to the card (it chooses the layer).
+/// In a family of its own the arrows move a parameter with the edit they send.
+#[test]
+fn the_arrows_of_a_parameter_move_it_only_in_the_family_it_is_made_in() {
+    use openecraft_core::families;
+    let mut prj = Project::default();
+    let child = families::new_from(&mut prj, "socket.schuko", true).unwrap();
+    let (_, os) = family::members(&prj, &Doc::Family(child));
+    assert!(!os.is_empty() && os.iter().all(|o| o.inherited), "taken over");
+    for n in 0..os.len() {
+        for up in [true, false] {
+            assert!(!family::can_move_parameter(&os, n, up) && !family::can_move(&os, n, up), "{} {up}", os[n].key);
+        }
+    }
+    let copy = families::new_from(&mut prj, "socket.schuko", false).unwrap();
+    let (_, os) = family::members(&prj, &Doc::Family(copy.clone()));
+    let n = (0..os.len()).find(|n| os[*n].group.is_empty() && family::can_move_parameter(&os, *n, true)).expect("a yes/no of its own that can go up");
+    let key = os[n].key.clone();
+    let mut se = SymbolEditor { doc: Doc::Family(copy.clone()), ..Default::default() };
+    family::apply(&mut prj, &mut se, family::Edit::MoveParameter(key.clone(), true)).unwrap();
+    let (_, after) = family::members(&prj, &Doc::Family(copy));
+    let place = |l: &[family::Member]| l.iter().position(|o| o.key == key).unwrap();
+    assert!(place(&after) > place(&os), "{key} moved up");
+}
+
+/// Seen in the tutorial of test version 2 (E10): a new body with a body of a group chosen
+/// landed at the very front and in no group. The rule of the command Paste of the stack: after
+/// the body chosen, inside a group only between two of its bodies. Kinderschutz was the top
+/// body of its group (listed first), the group the top of the stack.
+#[test]
+fn a_new_body_from_the_ribbon_comes_into_the_group_only_between_two_of_its_bodies() {
+    use openecraft_core::families;
+    let mut prj = Project::default();
+    let k = families::new_from(&mut prj, "socket.schuko", false).unwrap();
+    let mut f = families::editable(families::get(&prj, &k).unwrap());
+    f.groups.push(openecraft_core::model::families::BodyGroup { key: "g".into(), name: "G".into(), ..Default::default() });
+    families::define(&mut prj, f).unwrap();
+    let mut list: Vec<Body> = ["a", "b", "c"].iter().map(|n| Body { name: n.to_string(), ..Body::new(Shape::Box { size: [10.0, 10.0, 10.0] }) }).collect();
+    list[1].group = "g".into();
+    list[2].group = "g".into();
+    families::set_bodies(&mut prj, &k, list).unwrap();
+    let ctx = egui::Context::default();
+    let mut seen = Vec::new();
+    for chosen in [1, 2] {
+        let mut prj = prj.clone();
+        // The ribbon (Box) asks the structure pane for the body, as the editor does.
+        let mut se = SymbolEditor { doc: Doc::Family(k.clone()), view: View::Model, row: Row::Base, body_op: Some(BodyOp::Add(bodies::NewBody::Box)), ..Default::default() };
+        se.set_bodies(vec![chosen]);
+        structure_frame(&ctx, &mut prj, &mut se, &mut None, (Vec::new(), 0.0));
+        seen.push(families::bodies_of(&prj, &k).iter().map(|b| format!("{}{}", if b.name.len() == 1 { b.name.as_str() } else { "new" }, if b.group.is_empty() { "" } else { "*" })).collect::<Vec<_>>().join(" "));
+    }
+    assert_eq!(seen, ["a b* new* c*", "a b* c* new"], "between two of the group: in it; over its top body: over the group, in none");
+}
