@@ -1218,6 +1218,25 @@ pub fn selection_corner(u: &UserSymbol, sel: &[Hit]) -> Option<P> {
 /// keys and the list of the keys in 2D and 3D (B12).
 pub use openecraft_shell::symbol_commands::{self as commands, ElementCmd as Do};
 
+/// The command of the stack a command of the table is (B7, B8: the one rule of 2D and 3D,
+/// `openecraft_parts::stack::run`); `None` for the others (Rotate, Mirror, Convert to curve).
+pub fn stack_op(what: Do) -> Option<openecraft_core::families::commands::Op> {
+    use openecraft_core::families::commands::Op;
+    Some(match what {
+        Do::Duplicate => Op::Duplicate,
+        Do::Delete => Op::Delete,
+        Do::Up => Op::Up,
+        Do::Down => Op::Down,
+        Do::Front => Op::Front,
+        Do::Back => Op::Back,
+        Do::Copy => Op::Copy,
+        Do::Cut => Op::Cut,
+        Do::Paste => Op::Paste,
+        Do::SelectAll => Op::SelectAll,
+        Do::Turn | Do::Mirror | Do::ToCurve => return None,
+    })
+}
+
 pub fn run(se: &mut SymbolEditor, u: &mut UserSymbol, what: Do) {
     use symlib::selection as s;
     let sel = se.selection();
@@ -1245,12 +1264,7 @@ pub fn run(se: &mut SymbolEditor, u: &mut UserSymbol, what: Do) {
             se.set_selection(all);
         }
         Do::Up | Do::Down | Do::Front | Do::Back => {
-            let op = match what {
-                Do::Up => s::Op::Up,
-                Do::Down => s::Op::Down,
-                Do::Front => s::Op::Front,
-                _ => s::Op::Back,
-            };
+            let Some(op) = stack_op(what) else { return };
             let prims: Vec<usize> = sel.iter().filter_map(|h| if let Hit::Prim(i) = h { Some(*i) } else { None }).collect();
             let mut moved: Vec<Hit> = openecraft_parts::stack::run(&mut s::Drawn(u), op, &prims, &mut Vec::new()).into_iter().map(Hit::Prim).collect();
             moved.extend(sel.iter().filter(|h| matches!(h, Hit::Pin(_))).copied());
