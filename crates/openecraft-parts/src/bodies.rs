@@ -612,12 +612,21 @@ impl Piece {
 type Made = (Piece, Option<(Shape, [f32; 3])>);
 
 fn pieces(bodies: &[Body], values: &Values) -> Vec<Made> {
-    let piece = if bodies.iter().any(|b| b.steps.iter().any(|x| x.contains(PIECE))) { piece_size(bodies, values) } else { [0.0; 3] };
-    pieces_at(bodies, values, piece)
+    pieces_at(bodies, values, piece_of(bodies, values))
+}
+
+/// The size of one piece where a step is named `piece`, else nothing.
+fn piece_of(bodies: &[Body], values: &Values) -> [f32; 3] {
+    if bodies.iter().any(|b| b.steps.iter().any(|x| x.contains(PIECE))) { piece_size(bodies, values) } else { [0.0; 3] }
 }
 
 /// [`pieces`] with `piece` the size of one piece (the steps named `piece`).
 fn pieces_at(bodies: &[Body], values: &Values, piece: [f32; 3]) -> Vec<Made> {
+    pieces_of(bodies, values, piece).into_iter().map(|(m, _)| m).collect()
+}
+
+/// [`pieces_at`], each piece with the body it is of (what a click meets, review R56.2).
+fn pieces_of(bodies: &[Body], values: &Values, piece: [f32; 3]) -> Vec<(Made, usize)> {
     // Each piece with the body it is of; the cuts of review R52.6 wait for all bodies.
     let mut out: Vec<(Made, usize)> = Vec::new();
     let mut cuts: Vec<(Piece, usize)> = Vec::new();
@@ -665,7 +674,7 @@ fn pieces_at(bodies: &[Body], values: &Values, piece: [f32; 3]) -> Vec<Made> {
         let Some(cutter) = &applied[*c] else { continue };
         out = joined_where(out, piece, Join::Difference, |t| applied[t].as_ref().is_some_and(|x| cut_by(cutter, x)));
     }
-    out.into_iter().map(|(m, _)| m).collect()
+    out
 }
 
 /// Whether body `cutter` cuts body `b` (both with the values applied; review R52.6).
@@ -983,19 +992,24 @@ fn extrusion(outline: &[[f32; 2]], at: [f32; 3], depth: f32, color: [u8; 3]) -> 
 pub fn mesh(bodies: &[Body], values: &Values) -> Mesh3d {
     let mut m = Mesh3d::default();
     for (p, _) in pieces(bodies, values) {
-        match p {
-            Piece::Box { min, max, color } => m.add_painted_box(min, max, color),
-            Piece::Other(o, _) => {
-                let base = m.vertices.len() as u32;
-                let from = m.triangles.len();
-                m.vertices.extend(o.vertices);
-                m.triangles.extend(o.triangles.iter().map(|t| t.map(|i| i + base)));
-                m.paint(from, o.colors.first().copied().unwrap_or(crate::graphics::UNPAINTED));
-            }
-            Piece::Solid(s, color) => s.add_to(&mut m, color),
-        }
+        add_piece(&mut m, p);
     }
     m
+}
+
+/// `m` with piece `p` added.
+fn add_piece(m: &mut Mesh3d, p: Piece) {
+    match p {
+        Piece::Box { min, max, color } => m.add_painted_box(min, max, color),
+        Piece::Other(o, _) => {
+            let base = m.vertices.len() as u32;
+            let from = m.triangles.len();
+            m.vertices.extend(o.vertices);
+            m.triangles.extend(o.triangles.iter().map(|t| t.map(|i| i + base)));
+            m.paint(from, o.colors.first().copied().unwrap_or(crate::graphics::UNPAINTED));
+        }
+        Piece::Solid(s, color) => s.add_to(m, color),
+    }
 }
 
 /// How far along `dir` from `from` the ray first meets a triangle of `mesh` (in steps of
@@ -1039,24 +1053,27 @@ pub fn pick(bodies: &[Body], values: &Values, from: [f32; 3], dir: [f32; 3]) -> 
     pick_with(bodies, values, from, dir, None)
 }
 
-/// [`pick`] on the bodies as they are joined: a click through what a body cuts away meets
-/// the body behind it (review R51.24); the face a cut leaves belongs to the body it is cut
-/// from. A body that cuts away is met only while it is chosen (`chosen`, review R51.22:
-/// then it is dragged like the others).
+/// [`pick`] on the bodies as they are drawn (review R56.2): the face a ray meets first among
+/// the pieces of the picture, of the body that piece is of – through what a body cuts away the
+/// body behind it (review R51.24), the face a cut leaves of the body it is cut from. A body
+/// that cuts away is met only while it is chosen (`chosen`, review R51.22: then it is dragged
+/// like the others).
 pub fn pick_with(bodies: &[Body], values: &Values, from: [f32; 3], dir: [f32; 3], chosen: Option<usize>) -> Option<(usize, [f32; 3])> {
-    let alone = |b: &Body| ray_hit(&mesh(std::slice::from_ref(&Body { join: Join::Union, ..b.clone() }), values), from, dir);
     let at = |d: f32| [from[0] + dir[0] * d, from[1] + dir[1] * d, from[2] + dir[2] * d];
     if let Some(c) = chosen.filter(|c| bodies.get(*c).is_some_and(|b| b.join == Join::Difference)) {
-        if let Some(d) = alone(&bodies[c]) {
+        if let Some(d) = ray_hit(&mesh(std::slice::from_ref(&Body { join: Join::Union, ..bodies[c].clone() }), values), from, dir) {
             return Some((c, at(d)));
         }
     }
-    let full = ray_hit(&mesh(bodies, values), from, dir)?;
-    let hits: Vec<(usize, f32)> = bodies.iter().enumerate().filter(|(_, b)| b.join != Join::Difference).filter_map(|(i, b)| alone(b).map(|d| (i, d))).collect();
-    let tol = 1e-3 * full.abs().max(1.0);
-    let on = hits.iter().filter(|(_, d)| (d - full).abs() <= tol).min_by(|a, b| a.1.total_cmp(&b.1)).copied();
-    let inside = || hits.iter().filter(|(_, d)| *d <= full + tol).max_by(|a, b| a.1.total_cmp(&b.1)).copied();
-    on.or_else(inside).map(|(i, _)| (i, at(full)))
+    pieces_of(bodies, values, piece_of(bodies, values))
+        .into_iter()
+        .filter_map(|((p, _), i)| {
+            let mut m = Mesh3d::default();
+            add_piece(&mut m, p);
+            ray_hit(&m, from, dir).map(|d| (i, d))
+        })
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(i, d)| (i, at(d)))
 }
 
 /// `bodies` with body `i` drawn in colour `color` (the one chosen in the editor, R33.8).

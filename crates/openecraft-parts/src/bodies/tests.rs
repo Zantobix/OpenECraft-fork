@@ -200,6 +200,23 @@ fn a_ray_picks_the_nearest_body_also_through_a_cut() {
 }
 
 #[test]
+fn a_click_meets_the_body_whose_drawn_face_it_meets() {
+    // Review R56.2 (R55.1 still seen): a body cut away entirely, whose own front lay between
+    // the face of the body behind and the floor of the recess, took the click: the bodies were
+    // met alone (uncut) and the one met last before the face won. A click meets the face that
+    // is drawn, of the body it belongs to (the same pieces as the picture).
+    let plate = Body { at: [-20.0, -20.0, 0.0], ..Body::new(Shape::Box { size: [40.0, 40.0, 10.0] }) };
+    let gone = Body { at: [0.0, 0.0, 7.0], ..Body::new(Shape::Cylinder { r: 3.0, len: 1.0, axis: 2 }) };
+    let recess = Body { at: [0.0, 0.0, 6.0], join: Join::Difference, ..Body::new(Shape::Cylinder { r: 5.0, len: 20.0, axis: 2 }) };
+    let bodies = [plate, gone, recess];
+    let (i, at) = pick(&bodies, &Values::new(), [0.0, 0.0, 100.0], [0.0, 0.0, -1.0]).unwrap();
+    assert_eq!(i, 0, "the floor of the recess is of the plate, not of the body cut away");
+    assert!((at[2] - 6.0).abs() < 1e-3);
+    // The wall of the recess too.
+    assert_eq!(pick(&bodies, &Values::new(), [4.9, 0.0, 100.0], [0.05, 0.0, -1.0]).map(|(i, _)| i), Some(0));
+}
+
+#[test]
 fn a_click_snaps_to_corners_edge_middles_and_face_middles() {
     // R34.1: the points of a box: 8 corners, 12 middles of edges, 6 middles of faces.
     let b = Body::new(Shape::Box { size: [10.0, 20.0, 4.0] });

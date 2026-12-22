@@ -766,7 +766,8 @@ fn inside(pts: &[P], q: P) -> bool {
     c
 }
 
-/// Pins first (they are small), then the nearest graphic within `tol`.
+/// Pins first (they are small), then the nearest graphic within `tol`; of graphics as near (inside
+/// filled shapes lying over each other) the one on top, as it is seen (review R56.2, as in 3D).
 pub fn hit(u: &UserSymbol, q: P, tol: f32) -> Option<Hit> {
     if let Some(i) = u.pins.iter().position(|x| x.pos.dist(q) <= tol.max(1.0)) {
         return Some(Hit::Pin(i));
@@ -776,7 +777,7 @@ pub fn hit(u: &UserSymbol, q: P, tol: f32) -> Option<Hit> {
         .enumerate()
         .map(|(i, prim)| (i, prim_distance(prim, q)))
         .filter(|(_, d)| *d <= tol)
-        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .min_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0)))
         .map(|(i, _)| Hit::Prim(i))
 }
 

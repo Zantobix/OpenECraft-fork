@@ -47,3 +47,14 @@ fn selected_takes_the_first_symbol_of_the_page() {
     assert_eq!(selected(&prj, 0, &sel(&[8, 7])).as_deref(), Some("user:test"));
     assert_eq!(selected(&prj, 0, &sel(&[7, 8])).as_deref(), Some("user:test"));
 }
+
+#[test]
+fn a_click_on_filled_shapes_meets_the_one_seen_on_top() {
+    // Review R56.2: the same rule as in 3D, a click meets what is seen. Inside two filled shapes
+    // lying over each other the top one (drawn last) is seen; it took the bottom one.
+    let square = |x: f32| Prim::Poly { pts: vec![p(x, 0.0), p(x + 10.0, 0.0), p(x + 10.0, 10.0), p(x, 10.0)], closed: true, fill: true };
+    let u = UserSymbol { prims: vec![square(0.0), square(5.0)], ..Default::default() };
+    assert_eq!(hit(&u, p(7.0, 5.0), 1.0), Some(Hit::Prim(1)), "inside both: the top one");
+    assert_eq!(hit(&u, p(2.0, 5.0), 1.0), Some(Hit::Prim(0)), "inside the bottom one only");
+    assert_eq!(hit(&u, p(5.2, 12.0), 1.0), None);
+}
