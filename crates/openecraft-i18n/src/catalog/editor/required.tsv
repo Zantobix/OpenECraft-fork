@@ -568,6 +568,7 @@ Bend radius tubes	Biegeradius Schläuche	Rayon de courbure tuyaux	Radio de curva
 Bend radius wires	Biegeradius Drähte	Rayon de courbure fils	Radio de curvatura cables
 Bends without an emergency luminaire within {} m: {}	Knicke ohne Notleuchte innerhalb von {} m: {}	Coudes sans bloc de secours à moins de {} m : {}	Giros sin luminaria de emergencia a menos de {} m: {}
 Beside those of IEC 60757, e.g. LBU light blue and DBU dark blue; accepted wherever a wire colour is.	Neben denen der IEC 60757, z. B. LBU hellblau und DBU dunkelblau; gelten überall, wo eine Aderfarbe angegeben wird.	En plus de ceux de l'IEC 60757, p. ex. LBU bleu clair et DBU bleu foncé ; acceptés partout où une couleur de fil l'est.	Además de los de IEC 60757, p. ej. LBU azul claro y DBU azul oscuro; se aceptan allí donde se indica un color de hilo.
+Besides them the parameters of the family by their names; a yes/no is 1 with Yes, 0 with No.	Dazu die Parameter der Familie unter ihren Namen; ein Ja/Nein ist 1 bei Ja, 0 bei Nein.	S'y ajoutent les paramètres de la famille sous leur nom ; un oui/non vaut 1 pour Oui, 0 pour Non.	Además, los parámetros de la familia por su nombre; un sí/no vale 1 con Sí y 0 con No.
 Between section and page number	Zwischen Abschnitt und Seitennummer	Entre section et numéro de page	Entre sección y número de página
 Blinds	Sonnenschutz	Stores	Persianas
 Blinds as set	Sonnenschutz wie eingestellt	Stores comme réglés	Persianas como ajustadas

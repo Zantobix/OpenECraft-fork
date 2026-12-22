@@ -341,6 +341,11 @@ pub struct Connection {
     /// of the drawing).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub step_2d: Option<[f32; 2]>,
+    /// The 2D step along x and y as a number of the values instead of `step_2d` where it is
+    /// not empty (review R56.9, as `steps` in 3D): `piece` puts the copies a piece of the
+    /// drawing apart; the third part stays empty.
+    #[serde(skip_serializing_if = "openecraft_parts::repeat::no_steps")]
+    pub steps_2d: [String; 3],
     /// Rules on its settings (review R48, level Expert): `visible`, `label`, `at`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub rules: Vec<openecraft_parts::rules::Rule>,

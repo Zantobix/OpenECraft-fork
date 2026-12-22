@@ -59,9 +59,13 @@
       "list": [
         {
           "key": "count",
+          "name": "Count",
           "kind": "count",
           "min": 0,
-          "max": 4
+          "max": 4,
+          "brings": {
+            "plan_symbol": "inst_socket"
+          }
         },
         {
           "key": "degree_of_protection",
@@ -1383,14 +1387,16 @@
               "key": "2p",
               "name": "2-pole",
               "brings": {
-                "part": "GEN.RCCB-2P-40A-30MA"
+                "part": "GEN.RCCB-2P-40A-30MA",
+                "schematic_symbol": "rcd2"
               }
             },
             {
               "key": "4p",
               "name": "4-pole",
               "brings": {
-                "part": "GEN.RCCB-4P-40A-30MA"
+                "part": "GEN.RCCB-4P-40A-30MA",
+                "schematic_symbol": "rcd4"
               }
             }
           ]
@@ -1509,28 +1515,32 @@
               "key": "1p",
               "name": "1-pole",
               "brings": {
-                "part": "GEN.MCB-1P-B16"
+                "part": "GEN.MCB-1P-B16",
+                "schematic_symbol": "cb1"
               }
             },
             {
               "key": "2p",
               "name": "2-pole",
               "brings": {
-                "part": "GEN.MCB-2P-C16"
+                "part": "GEN.MCB-2P-C16",
+                "schematic_symbol": "cb2"
               }
             },
             {
               "key": "3p",
               "name": "3-pole",
               "brings": {
-                "part": "GEN.MCB-3P-B16"
+                "part": "GEN.MCB-3P-B16",
+                "schematic_symbol": "cb3"
               }
             },
             {
               "key": "4p",
               "name": "4-pole",
               "brings": {
-                "part": "GEN.MCB-4P-C32"
+                "part": "GEN.MCB-4P-C32",
+                "schematic_symbol": "cb4"
               }
             }
           ]
@@ -1672,14 +1682,16 @@
               "key": "1p",
               "name": "1-pole",
               "brings": {
-                "part": "GEN.FUSE-5X20-2A"
+                "part": "GEN.FUSE-5X20-2A",
+                "schematic_symbol": "fuse"
               }
             },
             {
               "key": "3p",
               "name": "3-pole",
               "brings": {
-                "part": "GEN.FUSE-3P-10X38-32A"
+                "part": "GEN.FUSE-3P-10X38-32A",
+                "schematic_symbol": "fuse3"
               }
             }
           ]

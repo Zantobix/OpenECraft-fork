@@ -259,7 +259,8 @@ fn own_base(prj: &Project, key: &str, t: &Target, field: &str) -> Option<String>
                 ),
                 r::STEP_2D => {
                     let [x, y] = c.step_2d.unwrap_or_else(|| super::drawings::piece_step_2d(prj, key));
-                    format!("{x}; {y}")
+                    let t = openecraft_parts::repeat::step_text([x, y, 0.0], &c.steps_2d);
+                    t.rsplit_once(';').map_or(t.clone(), |(xy, _)| xy.to_string())
                 }
                 r::POTENTIAL => c.potential.clone(),
                 r::DIRECTION => c.direction.clone(),
@@ -525,7 +526,15 @@ fn put_base(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str) 
                     c.times = value;
                     true
                 }
-                r::STEP_2D => read_three(&value).map(|v| c.step_2d = Some([v[0], v[1]])).is_some(),
+                // Review R56.9: a part may be a name (`piece`) as in 3D.
+                r::STEP_2D => {
+                    let [x, y] = c.step_2d.unwrap_or_default();
+                    let mut step = [x, y, 0.0];
+                    openecraft_parts::repeat::put_step(&value, &mut step, &mut c.steps_2d);
+                    c.steps_2d[2].clear();
+                    c.step_2d = Some([step[0], step[1]]);
+                    true
+                }
                 r::POTENTIAL => {
                     c.potential = value;
                     true

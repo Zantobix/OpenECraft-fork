@@ -133,11 +133,6 @@ fn bases(u: &UserSymbol) -> Vec<(String, String)> {
     u.layers.iter().filter(|l| l.role == LayerRole::Variant).map(|l| (l.key.clone(), l.base.clone())).collect()
 }
 
-/// The elements of `a` and `b` are the same, in whatever order.
-fn same(a: &[Prim], b: &[Prim]) -> bool {
-    a.len() == b.len() && a.iter().all(|q| a.iter().filter(|x| *x == q).count() == b.iter().filter(|x| *x == q).count())
-}
-
 #[test]
 fn a_built_in_family_builds_its_variants_on_each_other() {
     let prj = Project::default();
@@ -149,11 +144,12 @@ fn a_built_in_family_builds_its_variants_on_each_other() {
     // Circuit breakers: each pole more builds on the breaker of one pole less.
     let u = draft(&prj, "mcb", Drawing::Schematic, &schematic).unwrap();
     assert_eq!(bases(&u), [("1p", ""), ("2p", "1p"), ("3p", "2p"), ("4p", "3p")].map(|(a, b)| (a.to_string(), b.to_string())));
-    // Each variant draws just what its symbol draws.
-    for (v, sym) in [("1p", "cb1"), ("2p", "cb2"), ("3p", "cb3"), ("4p", "cb4")] {
-        let shown = openecraft_core::symbols::layers::prims(&u.prims, &u.layers, v, &[]);
-        let drawn: Vec<Prim> = prj.symbol(sym).unwrap().prims.iter().map(|q| openecraft_core::symbols::curves::rounded(q).unwrap_or_else(|| q.clone())).collect();
-        assert!(same(&shown, &drawn), "{v}");
+    // Each pole more draws what the one less draws and more (review R56.13: the drawing is
+    // drawn anew, no longer a copy of the symbols cb1 to cb4).
+    let shown = |v: &str| openecraft_core::symbols::layers::prims(&u.prims, &u.layers, v, &[]);
+    for (less, more) in [("1p", "2p"), ("2p", "3p"), ("3p", "4p")] {
+        assert!(!shown(less).is_empty() && shown(more).len() > shown(less).len(), "{more}");
+        assert!(shown(less).iter().all(|q| shown(more).contains(q)), "{more}");
     }
     let u = draft(&prj, "fuse", Drawing::Schematic, &schematic).unwrap();
     assert_eq!(bases(&u)[1], ("3p".to_string(), "1p".to_string()));

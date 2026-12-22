@@ -194,6 +194,21 @@ pub fn names_of(vars: &[super::expert::Var], kind: ElementKind, field: &str, tex
     out
 }
 
+/// Every name of the one list without the parameters of a family (review R56.6: the help
+/// lists them): those of a text, of how many times and of a step of a body, once each.
+pub fn all_names() -> Vec<(String, String)> {
+    use openecraft_parts::rules as pr;
+    let mut out: Vec<(String, String)> = Vec::new();
+    for (field, text) in [(pr::REPEAT, false), (pr::STEP, true)] {
+        for n in names_of(&[], ElementKind::Body, field, text) {
+            if !out.iter().any(|x| x.0 == n.0) {
+                out.push(n);
+            }
+        }
+    }
+    out
+}
+
 /// The description of the families (its tables are made once).
 pub fn schema() -> &'static Schema {
     static SCHEMA: std::sync::OnceLock<Schema> = std::sync::OnceLock::new();

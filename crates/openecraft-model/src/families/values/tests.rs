@@ -280,6 +280,32 @@ fn a_connection_repeats_as_a_body_with_a_step_for_each_view() {
 }
 
 #[test]
+fn the_step_of_a_connection_in_a_drawing_takes_the_name_of_a_piece_as_in_3d() {
+    // Review R56.9: „der 2D-Schritt bietet nur Zahlen, keine Stücknamen“ – `piece` in 2D is
+    // the step of the layer repeated per piece, worked out where its point is placed.
+    let (mut prj, _) = family();
+    super::super::own_connections(&mut prj, "t").unwrap().push(crate::model::families::Connection { name: "L".into(), ..Default::default() });
+    let t = Target::Connection(0);
+    set(&mut prj, "t", &t, r::MODE, "per_piece", &Context::Always).unwrap();
+    set(&mut prj, "t", &t, r::STEP_2D, "piece; 4", &Context::Always).unwrap();
+    let c = super::super::connections_of(&prj, "t")[0].clone();
+    assert_eq!((c.step_2d, c.steps_2d[0].as_str(), c.steps_2d[1].as_str()), (Some([0.0, 4.0]), "piece", ""));
+    assert_eq!(base(&prj, "t", &t, r::STEP_2D).as_deref(), Some("piece; 4"));
+    // Placed: `piece` is the step of the layer repeated per piece, the same as a point
+    // without a step of its own (N) moves by.
+    use crate::model::symlib::{UserPin, UserSymbol};
+    use crate::symbols::layers as lay;
+    let mut u = UserSymbol { pins: vec![UserPin { pos: lay::P { x: 0.0, y: 0.0 }, label: "L".into(), internal: false }, UserPin { pos: lay::P { x: 2.0, y: 0.0 }, label: "N".into(), internal: false }], ..Default::default() };
+    let n = crate::model::families::Connection { name: "N".into(), mode: "per_piece".into(), ..Default::default() };
+    super::super::drawings::pins_per_piece(&mut u, &[c, n]);
+    let pins = lay::pins(&u.layers, "2", &[]);
+    let at = |name: &str| pins.iter().find(|x| x.label == name).map(|x| (x.pos.x, x.pos.y)).unwrap();
+    let piece = at("N2").0 - at("N1").0;
+    assert!(piece > 0.0);
+    assert_eq!(at("L2"), (piece, 4.0));
+}
+
+#[test]
 fn the_group_and_a_step_by_a_name_of_a_body_are_read_and_written_the_one_way() {
     // B1, B10: every level and the window of Expert draw the group and the step from the
     // description; a part of the step may be a name (the width of one piece).

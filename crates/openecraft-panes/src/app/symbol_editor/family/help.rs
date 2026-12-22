@@ -63,6 +63,12 @@ pub fn help_window(ctx: &egui::Context, open: &mut bool, topic: &mut HelpTopic, 
                     ui.label(RichText::new(tr("Properties at this level")).strong());
                     property_list(ui, level.rank());
                 }
+                // Review R56.6: the names a value may use, from the one list of the fields.
+                if matches!(*topic, HelpTopic::Conditions | HelpTopic::Pieces) {
+                    ui.add_space(4.0);
+                    ui.label(RichText::new(tr("Variables")).strong());
+                    variable_list(ui);
+                }
                 // B12: the keys of the commands, from the table the menus and the keys read.
                 if *topic == HelpTopic::Keys {
                     ui.add_space(4.0);
@@ -179,6 +185,19 @@ pub fn key_words(key: &str) -> String {
         _ => "",
     };
     key.split('+').map(|w| if word(w).is_empty() { w } else { word(w) }).collect::<Vec<_>>().join("+")
+}
+
+/// Every name a value or a condition may use (review R56.6): those the fields offer under
+/// themselves (`props_ui::all_names`), then the parameters of the family by their names.
+pub fn variable_list(ui: &mut egui::Ui) {
+    egui::Grid::new("symed_help_variables").striped(true).num_columns(2).show(ui, |ui| {
+        for (name, what) in super::props_ui::all_names() {
+            ui.label(RichText::new(name).monospace());
+            ui.add(egui::Label::new(what).wrap());
+            ui.end_row();
+        }
+    });
+    ui.add(egui::Label::new(RichText::new(tr("Besides them the parameters of the family by their names; a yes/no is 1 with Yes, 0 with No.")).weak()).wrap());
 }
 
 pub fn key_list(ui: &mut egui::Ui) {

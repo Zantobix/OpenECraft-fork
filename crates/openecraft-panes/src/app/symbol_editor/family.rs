@@ -1718,7 +1718,7 @@ pub fn level_link(ui: &mut egui::Ui, rank: u8, what: &str) -> bool {
 pub fn with_preset(prj: &Project, k: &str, name: &str, look: &str, options: &[String]) -> Option<DeviceFamily> {
     let mut f = families::editable(families::get(prj, k)?);
     let variant = if families::variants(prj, k).iter().any(|(_, v)| v.key == look) { look } else { "" };
-    families::set_preset(&mut f, name, variant, options);
+    families::set_preset(&mut f, name, variant, options, None);
     Some(f)
 }
 

@@ -292,8 +292,8 @@
     "prims": []
    },
    {
-    "name": "count>1",
-    "key": "count>1",
+    "name": "count>1 mark",
+    "key": "count>1 mark",
     "role": "option",
     "prims": [
      {
@@ -3067,7 +3067,22 @@
   "show_tag": true,
   "show_pin_labels": true,
   "prims": [],
-  "pins": [],
+  "pins": [
+   {
+    "pos": {
+     "x": 0,
+     "y": -4
+    },
+    "label": "1"
+   },
+   {
+    "pos": {
+     "x": 0,
+     "y": 4
+    },
+    "label": "2"
+   }
+  ],
   "bridges": [],
   "layers": [
    {
@@ -3520,7 +3535,22 @@
   "show_tag": true,
   "show_pin_labels": true,
   "prims": [],
-  "pins": [],
+  "pins": [
+   {
+    "pos": {
+     "x": 0,
+     "y": -4
+    },
+    "label": "1"
+   },
+   {
+    "pos": {
+     "x": 0,
+     "y": 4
+    },
+    "label": "2"
+   }
+  ],
   "bridges": [],
   "layers": [
    {

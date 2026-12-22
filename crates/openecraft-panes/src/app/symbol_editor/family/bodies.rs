@@ -2559,7 +2559,9 @@ pub fn drawn_list(prj: &Project, key: &str, (look, shown): (&str, &[String]), (r
             // A body that cuts and is not there cuts nothing, also when faded.
             for b in list.iter_mut().filter(|b| faded && b.join == Join::Union) {
                 if !openecraft_parts::bodies::present(b, &values) {
+                    // Review R56.13: hidden by the condition of its group as by its own.
                     b.when.clear();
+                    b.group.clear();
                     b.rules.retain(|r| r.field != openecraft_parts::rules::VISIBLE);
                     b.color = std::array::from_fn(|k| ((b.color[k] as u16 + 3 * back[k] as u16) / 4) as u8);
                 }

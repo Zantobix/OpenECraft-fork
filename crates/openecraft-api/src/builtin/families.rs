@@ -121,6 +121,8 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("drawing", Kind::Str, tr_const!("With bases: which drawing, schematic or plan")),
             optional("bases", Kind::Str, tr_const!("Keys of the variants it is drawn over (inherits from) in the drawing, separated by commas; empty: none")),
             optional("part", Kind::Str, tr_const!("Part number of the variant, as the field Part of the pane Parameters; empty: none")),
+            optional("schematic_symbol", Kind::Str, tr_const!("Symbol of the library by which devices of the variant drawn before are known in the schematic; empty: none")),
+            optional("plan_symbol", Kind::Str, tr_const!("Symbol of the library by which devices of the variant drawn before are known on installation plans; empty: none")),
         ],
         run: |c, a| c.edit(|p| set_family_variant(p, a)),
     },
@@ -853,18 +855,7 @@ fn set_family_preset(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let variant = a.str("variant").unwrap_or_default().to_string();
     let wanted = a.str("key").map(str::trim).filter(|k| !k.is_empty()).map(str::to_string);
     let f = drawings::own(prj, &key)?;
-    if let Some(k) = &wanted {
-        // A key asked for: the preset of that key is the one replaced (renamed with it).
-        families::params::edit_form(f, |o| o.presets.retain(|p| &p.key != k || p.name == name));
-    }
-    let made = families::set_preset(f, &name, &variant, &values);
-    let preset = match wanted {
-        Some(k) if k != made => {
-            families::params::edit_form(f, |o| o.presets.iter_mut().filter(|p| p.key == made).for_each(|p| p.key.clone_from(&k)));
-            k
-        }
-        _ => made,
-    };
+    let preset = families::set_preset(f, &name, &variant, &values, wanted.as_deref());
     Ok(serde_json::json!({ "preset": preset }))
 }
 
@@ -964,8 +955,7 @@ fn add_family_variant(prj: &mut Project, a: &Args) -> Result<Value, String> {
         v = k.to_string();
     }
     if let Some(part) = a.str("part").map(str::trim) {
-        let f = drawings::own(prj, &key)?;
-        families::params::edit_form(f, |o| o.variants.iter_mut().filter(|x| x.key == v).for_each(|x| x.part = part.to_string()));
+        drawings::edit_variant(prj, &key, &v, |b| b.part = part.to_string())?;
     }
     drawings::sync(prj, &key)?;
     Ok(json!({ "family": key, "variant": v }))
@@ -985,9 +975,10 @@ fn set_family_variant(prj: &mut Project, a: &Args) -> Result<Value, String> {
         drawings::rename_variant(prj, &key, &variant, k)?;
         variant = k.to_string();
     }
-    if let Some(part) = a.str("part").map(str::trim) {
-        let f = drawings::own(prj, &key)?;
-        families::params::edit_form(f, |o| o.variants.iter_mut().filter(|v| v.key == variant).for_each(|v| v.part = part.to_string()));
+    for (field, set) in [("part", (|b, s| b.part = s) as fn(&mut openecraft_core::model::families::Brings, String)), ("schematic_symbol", |b, s| b.schematic_symbol = s), ("plan_symbol", |b, s| b.plan_symbol = s)] {
+        if let Some(s) = a.str(field).map(str::trim) {
+            drawings::edit_variant(prj, &key, &variant, |b| set(b, s.to_string()))?;
+        }
     }
     if let Some(n) = a.int("position") {
         drawings::move_variant_to(prj, &key, &variant, n.max(0) as usize)?;

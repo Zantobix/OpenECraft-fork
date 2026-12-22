@@ -502,3 +502,33 @@ fn an_arc_is_drawn_by_three_points_as_the_arc_tool_does() {
     let line = json!({ "Arc": { "a": { "x": 0.0, "y": 0.0 }, "m": { "x": 1.0, "y": 1.0 }, "b": { "x": 2.0, "y": 2.0 } } });
     assert!(run(&mut s, "draw_family", json!({ "family": "user.arc", "drawing": "plan", "add": { "prims": [line] } })).is_err());
 }
+
+#[test]
+fn variants_presets_and_parameters_keep_the_keys_and_parts_they_are_given() {
+    // Review R56.13: the built-in families made anew by command keep the keys devices store
+    // (variants, presets, parameters) and the parts of the variants.
+    let mut s = with_project(Project::default());
+    // A base family starts without the variant „Variant 1“ of a new family.
+    run(&mut s, "new_device_family", json!({ "name": "Switch", "key": "user.sw", "base": true })).unwrap();
+    let v = run(&mut s, "add_family_variant", json!({ "family": "user.sw", "name": "On / off", "key": "on_off", "part": "GEN.SW-1" })).unwrap();
+    assert_eq!(v["variant"], "on_off");
+    run(&mut s, "add_family_variant", json!({ "family": "user.sw", "name": "Two-way", "key": "two_way" })).unwrap();
+    assert!(run(&mut s, "add_family_variant", json!({ "family": "user.sw", "name": "Again", "key": "two_way" })).is_err(), "a key taken already");
+    run(&mut s, "set_family_variant", json!({ "family": "user.sw", "variant": "two_way", "part": "GEN.SW-2" })).unwrap();
+    let form = families::params::of_family(s.project().unwrap(), "user.sw");
+    let ty = form.list.iter().find(|p| p.key == families::params::TYPE).unwrap();
+    let parts: Vec<(String, String)> = ty.values.iter().map(|x| (x.key.clone(), x.brings.part.clone())).collect();
+    assert_eq!(parts, vec![("on_off".to_string(), "GEN.SW-1".to_string()), ("two_way".to_string(), "GEN.SW-2".to_string())]);
+    // A parameter made with a name takes its key from the name, never a reserved one.
+    run(&mut s, "add_family_parameter", json!({ "family": "user.sw", "kind": "exactly", "name": "Mounting style", "values": "Flush,Surface", "keys": "flush,surface" })).unwrap();
+    run(&mut s, "add_family_parameter", json!({ "family": "user.sw", "kind": "exactly", "name": "Type", "values": "A,B", "keys": "a,b" })).unwrap();
+    let keys: Vec<String> = families::params::of_family(s.project().unwrap(), "user.sw").list.iter().map(|p| p.key.clone()).collect();
+    assert!(keys.contains(&"mounting_style".to_string()), "{keys:?}");
+    assert_eq!(keys.iter().filter(|k| *k == families::params::TYPE).count(), 1, "{keys:?}");
+    // A preset with a key of its own replaces the preset of that key.
+    run(&mut s, "set_family_preset", json!({ "family": "user.sw", "name": "Outdoor socket outlet", "key": "outdoor", "values": "surface" })).unwrap();
+    run(&mut s, "set_family_preset", json!({ "family": "user.sw", "name": "Outdoor", "key": "outdoor", "values": "flush" })).unwrap();
+    let f = families::get(s.project().unwrap(), "user.sw").unwrap();
+    let presets: Vec<(String, String)> = f.older_form().presets.iter().map(|p| (p.key.clone(), p.name.clone())).collect();
+    assert_eq!(presets, vec![("outdoor".to_string(), "Outdoor".to_string())]);
+}

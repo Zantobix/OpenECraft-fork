@@ -421,3 +421,16 @@ fn the_properties_of_a_body_in_a_group_stay_inside_a_narrow_pane() {
     }
     assert!(right <= 250.5, "the rows reach {right}");
 }
+
+#[test]
+fn the_help_lists_every_name_a_field_offers() {
+    // Review R56.6: „woher weiß der Nutzer, was es für Variablen gibt?“ – the help lists the
+    // names of the one list, each once with what it stands for.
+    let names: Vec<String> = all_names().into_iter().map(|(n, what)| {
+        assert!(!what.is_empty(), "{n}");
+        n
+    }).collect();
+    for n in ["count", "count-1", "n", "width", "height", "depth", openecraft_parts::bodies::PIECE] {
+        assert_eq!(names.iter().filter(|x| *x == n).count(), 1, "{n} in {names:?}");
+    }
+}

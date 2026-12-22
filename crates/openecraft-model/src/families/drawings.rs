@@ -480,9 +480,15 @@ pub fn pins_per_piece(u: &mut UserSymbol, list: &[Connection]) {
     u.pins = stay;
     u.layers[at].pins.extend(go.into_iter().map(|x| LayerPin { pos: x.pos, label: x.label, internal: x.internal, step: None }));
     // Review R52.4: each connection per piece with its own 2D step.
+    // Review R56.9: a step with names worked out with the step of the layer as one piece.
     for l in u.layers.iter_mut().filter(|l| repeated(l)) {
+        let piece = lay::repeat_of(l).1;
         for x in &mut l.pins {
-            x.step = list.iter().find(|c| c.repeat_mode() == openecraft_parts::repeat::Mode::PerPiece && c.name == x.label).and_then(|c| c.step_2d).map(|[x, y]| lay::P { x, y });
+            x.step = list.iter().find(|c| c.repeat_mode() == openecraft_parts::repeat::Mode::PerPiece && c.name == x.label).and_then(|c| {
+                let [sx, sy] = c.step_2d?;
+                let s = openecraft_parts::repeat::named_step([sx, sy, 0.0], &c.steps_2d, &Default::default(), [piece.x, piece.y, 0.0], None);
+                Some(lay::P { x: s[0], y: s[1] })
+            });
         }
     }
 }
@@ -599,6 +605,15 @@ fn free_key(prj: &Project, key: &str, option: bool) -> String {
 }
 
 /// Adds a variant named `name` to family `key`; gives its key.
+/// Changes what variant `v` of family `key` brings (review R56.13): its part (the field Part
+/// of the pane Parameters) or the symbols by which devices drawn before are known.
+pub fn edit_variant(prj: &mut Project, key: &str, v: &str, edit: impl FnOnce(&mut crate::model::families::Brings)) -> Result<(), String> {
+    let list = super::params::own_mut(own(prj, key)?);
+    let x = list.list.iter_mut().find(|p| p.key == super::params::TYPE).and_then(|p| p.values.iter_mut().find(|x| x.key == v)).ok_or_else(|| tr_fmt!("Device family {} has no variant {}", key, v))?;
+    edit(&mut x.brings);
+    Ok(())
+}
+
 pub fn add_variant(prj: &mut Project, key: &str, name: &str) -> Result<String, String> {
     // Of a family with a number: one number more (R33.2).
     if let Some((_, max, _)) = super::count_range(prj, key) {
@@ -778,7 +793,14 @@ pub fn add_named_parameter(prj: &mut Project, key: &str, p: &NamedParameter) -> 
             if named {
                 // Made with a name, it takes its key from that name (review R56.13: `mounting_style`),
                 // not from the name it had for a moment; the key stays when it is renamed later.
-                own_form(prj, key)?.options.iter_mut().filter(|o| o.group == name).for_each(|o| o.parameter.clear());
+                let list = super::params::own_mut(own(prj, key)?);
+                let want = super::params::key_of(&name);
+                let reserved = [super::params::TYPE, super::COUNT_PARAMETER, super::params::PRODUCT];
+                if !reserved.contains(&want.as_str()) && !list.list.iter().any(|x| x.key == want) {
+                    if let Some(x) = list.list.iter_mut().find(|x| x.name == name) {
+                        x.key = want;
+                    }
+                }
             }
             let made: Vec<String> = options(prj, key).into_iter().filter(|(_, x)| x.group == name).map(|(_, x)| x.key.clone()).collect();
             for (i, n) in names.iter().enumerate() {

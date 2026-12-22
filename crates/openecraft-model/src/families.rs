@@ -2284,11 +2284,18 @@ pub fn set_device(prj: &mut Project, tag: &str, choice: FamilyChoice) -> Result<
 /// Sets preset `name` of family `f` to `variant` with `options` (concept v2 3.8, "Save as
 /// preset"): a preset of the same name is replaced, else a new one gets a free key made
 /// from the name. Answers its key.
-pub fn set_preset(f: &mut DeviceFamily, name: &str, variant: &str, options: &[String]) -> String {
+pub fn set_preset(f: &mut DeviceFamily, name: &str, variant: &str, options: &[String], wanted: Option<&str>) -> String {
     params::edit_form(f, |f| {
+    // A key asked for (review R56.13): the preset of that key is the one replaced.
+    if let Some(k) = wanted {
+        f.presets.retain(|p| p.key != k || p.name == name);
+        if let Some(p) = f.presets.iter_mut().find(|p| p.name == name) {
+            p.key = k.to_string();
+        }
+    }
     let base: String = name.trim().chars().map(|c| if c.is_alphanumeric() { c.to_ascii_lowercase() } else { '_' }).collect();
     let base = if base.trim_matches('_').is_empty() { "preset".to_string() } else { base };
-    let key = f.presets.iter().find(|p| p.name == name).map(|p| p.key.clone()).unwrap_or_else(|| {
+    let key = f.presets.iter().find(|p| p.name == name).map(|p| p.key.clone()).or_else(|| wanted.map(str::to_string)).unwrap_or_else(|| {
         let mut key = base.clone();
         let mut n = 2;
         while f.presets.iter().any(|p| p.key == key) {

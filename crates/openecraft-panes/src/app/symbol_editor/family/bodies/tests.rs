@@ -157,6 +157,7 @@ fn places_count_from_the_zero_point_and_the_arrows_start_at_the_middle_of_the_bo
     let mut f = families::editable(families::get(&prj, k).unwrap());
     f.bodies = Some(vec![Body { raise: "28*surface".into(), ..Body::new(Shape::Box { size: [80.0, 80.0, 2.0] }) }]);
     f.zero = [40.0, 40.0, 0.0];
+    f.zero_rules.clear();
     families::define(&mut prj, f).unwrap();
     // Review R41.19: the arrows start at the middle of the body, not at its corner.
     assert_eq!(anchor(&prj, k, ("1", &[]), (&Row::Base, 0)), Some([0.0, 0.0, 1.0]));
@@ -437,9 +438,9 @@ fn the_connections_are_one_list_placed_in_3d_with_their_conditions() {
 
 #[test]
 fn the_key_delete_removes_the_body_chosen_or_leaves_it_out_with_the_value() {
-    // Review R39.14.
+    // Review R39.14: type E takes its bodies from type F.
     let prj = Project::default();
-    let k = "socket.schuko";
+    let k = "socket.type_e";
     let n = families::bodies_of(&prj, k).len();
     // Inherited from the base family, body by body (concept v2 3.6): hidden, not a list of
     // its own.
@@ -457,9 +458,12 @@ fn the_key_delete_removes_the_body_chosen_or_leaves_it_out_with_the_value() {
 
 #[test]
 fn of_two_bodies_of_the_same_name_the_one_deleted_goes() {
-    // Review R50.1: deleting the upper earthing clip took the lower one away.
-    let prj = Project::default();
-    let k = "socket.schuko";
+    // Review R50.1: deleting the upper earthing clip took the lower one away; two clips of the
+    // same name in type F, taken over by type E.
+    let mut prj = Project::default();
+    let clip = |y: f32| Body { name: "Earthing clip".into(), at: [36.0, y, 4.0], ..Body::new(Shape::Box { size: [8.0, 3.0, 4.0] }) };
+    families::set_bodies(&mut prj, "socket.schuko", vec![clip(21.0), clip(56.0)]).unwrap();
+    let k = "socket.type_e";
     let list = families::bodies_of(&prj, k);
     let clips: Vec<usize> = list.iter().enumerate().filter(|(_, b)| b.name == "Earthing clip").map(|(i, _)| i).collect();
     assert_eq!(clips.len(), 2);
@@ -576,8 +580,10 @@ fn a_body_goes_into_a_group_and_out_of_it_by_its_menu() {
 fn the_properties_of_a_body_name_no_layer_it_applies_in() {
     // Review R47.15 (concept v3 F13): no chip "Applies in …" in any level; a body of a
     // value in Advanced shows its condition with a lock and Edit in Expert.
-    let prj = Project::default();
+    let mut prj = Project::default();
     let k = "socket.schuko";
+    let lid = Body { name: "Hinged lid".into(), when: vec!["ip44".into()], ..Body::new(Shape::Box { size: [60.0, 60.0, 8.0] }) };
+    families::set_bodies(&mut prj, k, vec![Body::new(Shape::Box { size: [80.0, 80.0, 8.0] }), lid]).unwrap();
     let list = layered(&prj, k);
     let conditioned = list.iter().position(|b| !b.when.is_empty()).expect("a body with a condition");
     let plain = list.iter().position(|b| b.when.is_empty()).expect("a body of the base form");
@@ -937,6 +943,7 @@ fn a_group_is_deleted_and_its_bodies_stay() {
     let mut prj = Project::default();
     let k = "socket.schuko";
     let mut f = families::editable(families::get(&prj, k).unwrap());
+    f.groups.clear();
     let key = add_group(&mut f, &[], "G", &[]);
     f.bodies = Some(vec![Body { group: key.clone(), ..Body::new(Shape::Box { size: [1.0; 3] }) }, Body::new(Shape::Box { size: [2.0; 3] })]);
     families::define(&mut prj, f).unwrap();

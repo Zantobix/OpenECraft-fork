@@ -392,8 +392,8 @@ fn a_base_family_is_not_placed_and_new_families_come_from_others() {
     let mut prj = Project::default();
     // The plain socket outlet groups the socket outlets: no variant, not placed.
     assert!(is_base(&prj, "socket") && !placeable(&prj, "socket"));
-    // Type F and type E are placed and are no base.
-    assert!(placeable(&prj, "socket.schuko") && !is_base(&prj, "socket.schuko"));
+    // Type F and type E are placed; type F is the base of type E (review R56.13).
+    assert!(placeable(&prj, "socket.schuko") && is_base(&prj, "socket.schuko"));
     assert!(placeable(&prj, "socket.type_e") && !is_base(&prj, "socket.type_e"));
     // A copy has everything of its original, named apart.
     let copy = new_from(&mut prj, "socket.schuko", false).unwrap();
@@ -489,9 +489,9 @@ fn socket_outlets_are_flush_or_surface_mounted_and_the_outdoor_one_is_a_preset()
     let c = of_part(&prj, "GEN.SOCKET-F-IP55-LID-SPD-3X-AP").unwrap();
     assert_eq!((c.family.as_str(), c.variant()), ("socket.schuko", "3"));
     assert_eq!(set(c.options()), set(opts(&["ip55", "spd", "surface"])));
-    // Type E beside type F: its own drawing (concept v2 step 7), its own parts, the same preset.
+    // Type E built on type F (review R56.13): its drawing, its own parts, the same preset.
     let r = resolve(&prj, "socket.type_e", "1", &opts(&["ip44", "surface"])).unwrap();
-    assert_eq!((r.part.as_str(), r.plan_symbol.as_str()), ("GEN.SOCKET-E-IP44-LID-AP", "user:builtin:socket.type_e:plan"));
+    assert_eq!((r.part.as_str(), r.plan_symbol.as_str()), ("GEN.SOCKET-E-IP44-LID-AP", "user:builtin:socket.schuko:plan"));
     assert_eq!(presets(&prj, "socket.type_e").len(), 1);
     for k in ["socket.schuko", "socket.type_e"] {
         let missing: Vec<String> = products(&prj, k).into_iter().flat_map(|r| r.series).filter(|(_, ok)| !ok).map(|(n, _)| n).collect();
@@ -534,7 +534,7 @@ fn families_are_listed_as_a_tree_at_any_depth() {
     let grandchild = new_from(&mut prj, &child, true).unwrap();
     let keys: Vec<String> = tree_order(&all(&prj)).into_iter().map(|f| f.key.clone()).collect();
     let at = |k: &str| keys.iter().position(|x| x == k).unwrap();
-    assert!(at("socket.schuko") < at(&child) && at(&child) < at(&grandchild) && at(&grandchild) < at("socket.type_e"), "{keys:?}");
+    assert!(at("socket.schuko") < at(&child) && at(&child) < at(&grandchild) && at("socket.schuko") < at("socket.type_e"), "{keys:?}");
     assert_eq!(keys.len(), all(&prj).len());
 }
 
@@ -622,12 +622,13 @@ fn the_3d_model_of_a_family_is_made_of_its_bodies() {
     let c = |v: &str, o: &[&str]| choice(&prj, "socket.type_e", v, &opts(o));
     let v = body_values(&prj, &c("3", &["ip44"]));
     assert_eq!((v["count"], v["ip44"], v["pin"]), (3.0, 1.0, 1.0));
-    assert!(!bodies_of(&prj, "socket.schuko").is_empty() && bodies_of(&prj, "switch").is_empty());
+    // Review R56.13: every built-in family has a model of its bodies, the switch too.
+    assert!(!bodies_of(&prj, "socket.schuko").is_empty() && !bodies_of(&prj, "switch").is_empty());
     let width = |m: &openecraft_parts::Mesh3d| m.vertices.iter().map(|q| q[0]).fold(0.0f32, f32::max);
     let one = model(&prj, &c("1", &[]), [80.0, 80.0, 40.0]).unwrap().1;
     let three = model(&prj, &c("3", &[]), [222.0, 80.0, 40.0]).unwrap().1;
     assert!(width(&three) > 2.5 * width(&one), "{} {}", width(&three), width(&one));
-    assert!(model(&prj, &FamilyChoice { family: "switch".into(), ..Default::default() }, [80.0; 3]).is_none());
+    assert!(model(&prj, &FamilyChoice { family: "socket".into(), ..Default::default() }, [80.0; 3]).is_none(), "the base socket has no bodies");
     // A family of its own with a body: its own model; read back from JSON as it was.
     let mut f = derive(&prj, builtin_family("socket.schuko").unwrap());
     f.key = "user.box".into();
@@ -805,9 +806,12 @@ fn the_connections_of_the_built_in_families_have_points_on_their_3d_models() {
     // Review R39.18: every built-in family with a 3D model of bodies has its connections
     // placed on it; the CEE socket outlet its five.
     let prj = Project::default();
+    // The families whose connections come from the symbol of their part (switch, luminaire,
+    // connection box, rail devices) have none of their own.
     for f in openecraft_core::families::builtin().iter().filter(|f| !openecraft_core::families::bodies_of(&prj, &f.key).is_empty()) {
         let list = openecraft_core::families::connections_of(&prj, &f.key);
-        assert!(!list.is_empty() && list.iter().all(|c| c.at.is_some()), "{}: {list:?}", f.key);
+        assert!(list.iter().all(|c| c.at.is_some()), "{}: {list:?}", f.key);
+        assert!(!list.is_empty() || !f.key.starts_with("socket"), "{}", f.key);
     }
     let names: Vec<String> = openecraft_core::families::connections_of(&prj, "socket.cee").into_iter().map(|c| c.name).collect();
     assert_eq!(names, ["L1", "L2", "L3", "N", "PE"]);
@@ -835,11 +839,12 @@ fn a_connection_of_a_family_takes_what_it_leaves_unset_from_its_base() {
 fn a_zero_point_of_its_own_holds_for_a_value() {
     let mut prj = Project::default();
     let key = new_from(&mut prj, "socket.schuko", true).unwrap();
+    // With IP44 (surface-mounted has a zero point of its own already, review R56.13).
     let flush = choice(&prj, &key, "1", &[]);
-    let surface = choice(&prj, &key, "1", &opts(&["surface"]));
+    let surface = choice(&prj, &key, "1", &opts(&["ip44"]));
     let before = zero_for(&prj, &flush);
     let mut f = editable(get(&prj, &key).unwrap());
-    f.zero_at.push(ZeroAt { when: opts(&["surface"]), zero: [1.0, 2.0, 30.0] });
+    f.zero_at.push(ZeroAt { when: opts(&["ip44"]), zero: [1.0, 2.0, 30.0] });
     define(&mut prj, f).unwrap();
     assert_eq!(zero_for(&prj, &surface), [1.0, 2.0, 30.0]);
     assert_eq!(zero_for(&prj, &flush), before);

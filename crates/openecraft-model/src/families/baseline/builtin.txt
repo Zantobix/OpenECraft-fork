@@ -1825,60 +1825,60 @@ rcd 4p
 mcb 1p
   part GEN.MCB-1P-B16 [] marks [] number 
   plan -
-  schematic 8 e20d72739e48 []
+  schematic 8 e20d72739e48 [1@0,-4 2@0,4]
   zero 0,0,0 points []
   model box 0 0 0 .. 18 90 75 vol 89860 area 3c4046:664,e2e4e6:17024
 mcb 1p +aux
   part GEN.MCB-1P-B16 ["GEN.MCB-AUX-1CO"] marks [] number 
   plan -
-  schematic 8 e20d72739e48 []
+  schematic 8 e20d72739e48 [1@0,-4 2@0,4]
   zero 0,0,0 points []
   model box 0 0 0 .. 18 90 75 vol 89860 area 3c4046:664,e2e4e6:17024
 mcb 2p
   part GEN.MCB-2P-C16 [] marks [] number 
   plan -
-  schematic 14 bce9a23689d8 [3@8,-4 4@8,4]
+  schematic 14 bce9a23689d8 [1@0,-4 2@0,4 3@8,-4 4@8,4]
   zero 0,0,0 points []
   model box 0 0 0 .. 36 90 75 vol 178600 area 3c4046:664,e2e4e6:24188
 mcb 2p +aux
   part GEN.MCB-2P-C16 ["GEN.MCB-AUX-1CO"] marks [] number 
   plan -
-  schematic 14 bce9a23689d8 [3@8,-4 4@8,4]
+  schematic 14 bce9a23689d8 [1@0,-4 2@0,4 3@8,-4 4@8,4]
   zero 0,0,0 points []
   model box 0 0 0 .. 36 90 75 vol 178600 area 3c4046:664,e2e4e6:24188
 mcb 3p
   part GEN.MCB-3P-B16 [] marks [] number 
   plan -
-  schematic 20 2a38c215e5db [3@8,-4 4@8,4 5@16,-4 6@16,4]
+  schematic 20 2a38c215e5db [1@0,-4 2@0,4 3@8,-4 4@8,4 5@16,-4 6@16,4]
   zero 0,0,0 points []
   model box 0 0 0 .. 54 90 75 vol 267340 area 3c4046:664,e2e4e6:31352
 mcb 3p +aux
   part GEN.MCB-3P-B16 ["GEN.MCB-AUX-1CO"] marks [] number 
   plan -
-  schematic 20 2a38c215e5db [3@8,-4 4@8,4 5@16,-4 6@16,4]
+  schematic 20 2a38c215e5db [1@0,-4 2@0,4 3@8,-4 4@8,4 5@16,-4 6@16,4]
   zero 0,0,0 points []
   model box 0 0 0 .. 54 90 75 vol 267340 area 3c4046:664,e2e4e6:31352
 mcb 4p
   part GEN.MCB-4P-C32 [] marks [] number 
   plan -
-  schematic 26 4f398bb66609 [3@8,-4 4@8,4 5@16,-4 6@16,4 7@24,-4 8@24,4]
+  schematic 26 4f398bb66609 [1@0,-4 2@0,4 3@8,-4 4@8,4 5@16,-4 6@16,4 7@24,-4 8@24,4]
   zero 0,0,0 points []
   model box 0 0 0 .. 72 90 75 vol 356080 area 3c4046:664,e2e4e6:38516
 mcb 4p +aux
   part GEN.MCB-4P-C32 ["GEN.MCB-AUX-1CO"] marks [] number 
   plan -
-  schematic 26 4f398bb66609 [3@8,-4 4@8,4 5@16,-4 6@16,4 7@24,-4 8@24,4]
+  schematic 26 4f398bb66609 [1@0,-4 2@0,4 3@8,-4 4@8,4 5@16,-4 6@16,4 7@24,-4 8@24,4]
   zero 0,0,0 points []
   model box 0 0 0 .. 72 90 75 vol 356080 area 3c4046:664,e2e4e6:38516
 fuse 1p
   part GEN.FUSE-5X20-2A [] marks [] number 
   plan -
-  schematic 2 807c74e1443e []
+  schematic 2 807c74e1443e [1@0,-4 2@0,4]
   zero 0,0,0 points []
   model box 0 0 0 .. 18 90 75 vol 89860 area 3c4046:664,e2e4e6:17024
 fuse 3p
   part GEN.FUSE-3P-10X38-32A [] marks [] number 
   plan -
-  schematic 6 f41e1a53d724 [3@8,-4 5@16,-4 4@8,4 6@16,4]
+  schematic 6 f41e1a53d724 [1@0,-4 2@0,4 3@8,-4 5@16,-4 4@8,4 6@16,4]
   zero 0,0,0 points []
   model box 0 0 0 .. 54 90 75 vol 267340 area 3c4046:664,e2e4e6:31352

@@ -430,3 +430,10 @@
   says whether it holds on the 3D model or in the drawings, the 3D grid lies behind the model,
   pale further pieces keep their outline, and the mouse hint is no longer cut off in a small
   window.
+- Symbol editor (review R56.13): the built-in device families are made anew with the commands
+  of the plugin alone, as a person draws them – few named bodies in groups, round sizes, the
+  type E socket outlet built on the type F one, a 3D model for every family. `add_family_variant`
+  adds a variant with its key and part, `set_family_variant` sets the part, `set_family_preset`
+  takes the key of the preset, `draw_family` draws an arc through three points; a parameter made
+  with a name takes its key from the name. The step of a connection in a drawing takes `piece`
+  as in 3D, and the help lists every variable.
