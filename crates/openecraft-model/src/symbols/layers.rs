@@ -1176,13 +1176,18 @@ pub fn own(base: &[Prim], layers: &[SymbolLayer], i: usize) -> Vec<Prim> {
 
 /// Keeps the elements option layers hide pointing at the same elements after element
 /// `index` of `layer` (empty: the common graphics) was deleted: those after it move up,
-/// those of it are dropped.
-pub fn deleted(layers: &mut [SymbolLayer], layer: &str, index: usize) {
+/// those of it are dropped. Gives how many changes of other values went with it (review
+/// R55.13: said when it is deleted, with Undo).
+pub fn deleted(layers: &mut [SymbolLayer], layer: &str, index: usize) -> usize {
+    let mut changed = 0;
     for l in layers.iter_mut() {
         l.hides.retain(|e| !(e.layer == layer && e.index == index));
+        let before = l.changes.len();
         l.changes.retain(|c| !(c.element.layer == layer && c.element.index == index));
+        changed += before - l.changes.len();
         l.hides.iter_mut().chain(l.changes.iter_mut().map(|c| &mut c.element)).filter(|e| e.layer == layer && e.index > index).for_each(|e| e.index -= 1);
     }
+    changed
 }
 
 /// The layer of the condition "from `n + 1` pieces on" (`count>n`, review R34.8) in

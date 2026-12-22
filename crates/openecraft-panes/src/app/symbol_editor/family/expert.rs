@@ -172,6 +172,10 @@ pub struct Var {
 
 /// The parameters of family `key` as variables (the product series left out).
 pub fn variables(prj: &Project, key: &str) -> Vec<Var> {
+    // Found in P14: a rule of a built-in family names a parameter by its stored (English)
+    // name, the list shows it in the language of the program; both are the variable.
+    let stored: Vec<(String, String)> = openecraft_i18n::with_lang(openecraft_i18n::Lang::En, || families::params::of_family(prj, key).settable().map(|p| (p.key.clone(), p.name.clone())).collect());
+    let stored_name = |p: &families::params::Parameter| stored.iter().find(|(k, n)| *k == p.key && *n != p.name).map(|(_, n)| n.clone());
     families::params::of_family(prj, key)
         .settable()
         .cloned()
@@ -192,7 +196,7 @@ pub fn variables(prj: &Project, key: &str) -> Vec<Var> {
             if p.key == families::COUNT_PARAMETER {
                 return Var { key: p.key.clone(), shown: "count".into(), name: "count".into(), before: vec![p.name.clone(), families::translated(&p.name)], kind, values, keys, default };
             }
-            Var { key: p.key.clone(), shown: families::translated(&p.name), name: p.name, before: Vec::new(), kind, values, keys, default }
+            Var { key: p.key.clone(), shown: families::translated(&p.name), before: stored_name(&p).into_iter().collect(), name: p.name, kind, values, keys, default }
         })
         .collect()
 }
@@ -311,6 +315,13 @@ fn op_text(op: Cmp) -> &'static str {
     }
 }
 
+/// [`plain_value`] as it is shown: a name or value of a built-in family in the language
+/// shown (found in P14: "Degree of protection = IP55 with hinged lid" in German), as the
+/// names of its parameters and elements are wherever they are shown.
+fn shown_value(e: &Expr) -> Option<String> {
+    plain_value(e).map(|v| families::translated(&v))
+}
+
 fn plain_value(e: &Expr) -> Option<String> {
     match e {
         Expr::Name(n) | Expr::Text(n) => Some(n.clone()),
@@ -407,7 +418,7 @@ fn show_expr(ui: &mut egui::Ui, vars: &[Var], e: &Expr, level: u8) {
         Expr::Cmp(a, op, b) => cmp(ui, vars, a, *op, b),
         Expr::In(a, list) => in_list(ui, vars, a, list, false),
         Expr::Num(_) | Expr::Text(_) | Expr::Neg(_) => {
-            bold(ui, &plain_value(e).unwrap_or_default());
+            bold(ui, &shown_value(e).unwrap_or_default());
         }
         Expr::Op(a, op, b) => {
             show_expr(ui, vars, a, 1);
@@ -428,7 +439,7 @@ fn side(ui: &mut egui::Ui, vars: &[Var], e: &Expr) {
             let shown = var_of(vars, n).map(|v| v.shown.clone()).unwrap_or_default();
             param_chip(ui, &shown);
         }
-        other => match plain_value(other) {
+        other => match shown_value(other) {
             Some(t) => bold(ui, &t),
             None => show_expr(ui, vars, other, 1),
         },
@@ -450,7 +461,7 @@ fn cmp(ui: &mut egui::Ui, vars: &[Var], a: &Expr, op: Cmp, b: &Expr) {
 fn in_list(ui: &mut egui::Ui, vars: &[Var], a: &Expr, list: &[Expr], not: bool) {
     side(ui, vars, a);
     ui.label(if not { tr("is none of") } else { tr("is one of") });
-    let names: Vec<String> = list.iter().map(|x| plain_value(x).unwrap_or_default()).collect();
+    let names: Vec<String> = list.iter().map(|x| shown_value(x).unwrap_or_default()).collect();
     bold(ui, &names.join(", "));
 }
 
@@ -466,7 +477,7 @@ pub fn condition_words(vars: &[Var], when: &str) -> String {
 fn words_of(vars: &[Var], e: &Expr, level: u8) -> String {
     let side = |x: &Expr| match x {
         Expr::Name(n) if var_of(vars, n).is_some() => var_of(vars, n).map(|v| v.shown.clone()).unwrap_or_default(),
-        other => plain_value(other).unwrap_or_else(|| words_of(vars, other, 1)),
+        other => shown_value(other).unwrap_or_else(|| words_of(vars, other, 1)),
     };
     match e {
         Expr::And(a, b) => {
@@ -480,22 +491,22 @@ fn words_of(vars: &[Var], e: &Expr, level: u8) -> String {
         Expr::Name(n) => match (var_of(vars, n), value_of(vars, n)) {
             (Some(v), _) if v.kind == VarKind::Flag => format!("{} = {}", v.shown, tr("Yes")),
             (Some(v), _) => format!("{} {}", v.shown, tr("is set")),
-            (None, Some((v, x))) => format!("{} = {x}", v.shown),
-            _ => n.clone(),
+            (None, Some((v, x))) => format!("{} = {}", v.shown, families::translated(&x)),
+            _ => families::translated(n),
         },
         Expr::Not(x) => match &**x {
             Expr::Name(n) if var_of(vars, n).is_some_and(|v| v.kind == VarKind::Flag) => format!("{} = {}", side(x), tr("No")),
             Expr::Name(n) if var_of(vars, n).is_some() => format!("{} {}", side(x), tr("is not set")),
-            Expr::In(a, list) => format!("{} {} {}", side(a), tr("is none of"), list.iter().map(|y| plain_value(y).unwrap_or_default()).collect::<Vec<_>>().join(", ")),
+            Expr::In(a, list) => format!("{} {} {}", side(a), tr("is none of"), list.iter().map(|y| shown_value(y).unwrap_or_default()).collect::<Vec<_>>().join(", ")),
             other => format!("{} ({})", said(2), words_of(vars, other, 0)),
         },
         Expr::Cmp(a, op, b) => match key_test(vars, a, *op, b) {
             Some((name, op, value)) => format!("{name} {op} {value}"),
             None => format!("{} {} {}", side(a), if *op == Cmp::Eq { "=" } else { op_text(*op) }, side(b)),
         },
-        Expr::In(a, list) => format!("{} {} {}", side(a), tr("is one of"), list.iter().map(|y| plain_value(y).unwrap_or_default()).collect::<Vec<_>>().join(", ")),
+        Expr::In(a, list) => format!("{} {} {}", side(a), tr("is one of"), list.iter().map(|y| shown_value(y).unwrap_or_default()).collect::<Vec<_>>().join(", ")),
         Expr::Op(a, op, b) => format!("{} {op} {}", side(a), side(b)),
-        other => plain_value(other).unwrap_or_default(),
+        other => shown_value(other).unwrap_or_default(),
     }
 }
 

@@ -166,7 +166,7 @@ fn an_option_hides_elements_of_the_variants_and_the_common_graphics() {
     // Renaming and removing the variant follow it; deleting an element moves the others.
     rename_variant(&mut l, "2", "double");
     assert_eq!(l[5].hides[0].layer, "double");
-    deleted(&mut l, "", 0);
+    assert_eq!(deleted(&mut l, "", 0), 0, "a hide is no change");
     assert_eq!(l[5].hides.len(), 1);
     remove(&mut l, 1);
     assert!(l.iter().all(|x| x.hides.is_empty()));
@@ -196,6 +196,10 @@ fn an_option_changes_an_element_relative_to_it() {
     assert!(grey.iter().all(|(e, _)| e.as_ref() != Some(&Element { layer: "2".into(), id: String::new(), index: 0 })));
     // The picture of the lid draws the changed line as its own.
     assert!(own(&base, &l, 5).contains(&Prim::Line { a: p(11.5, 0.5), b: p(12.5, 0.5), dashed: false }));
+    // Review R55.13: deleting the element takes its change along and says so.
+    let mut gone = l.clone();
+    assert_eq!(deleted(&mut gone, "2", 0), 1);
+    assert!(gone[5].changes.is_empty());
     // An element of another kind is no change of it.
     assert!(fit(&original, &Prim::Circle { c: p(0.0, 0.0), r: 1.0, fill: false, color: None }).is_none());
 }

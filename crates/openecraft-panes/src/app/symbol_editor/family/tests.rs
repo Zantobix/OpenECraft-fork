@@ -865,6 +865,16 @@ fn a_family_lists_what_it_does_differently_from_its_base_and_takes_each_back() {
 }
 
 #[test]
+fn what_a_built_in_family_does_differently_names_its_groups_in_the_language_shown() {
+    // Found in P13: "Gruppe Flush-mounted hinzugefügt" – a name of a built-in family is shown
+    // translated wherever it is shown, also in the list of what it does differently.
+    let prj = Project::default();
+    let texts = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || differences(&prj, "socket.schuko").into_iter().map(|(t, _)| t).collect::<Vec<_>>());
+    assert!(texts.iter().any(|t| t == "Gruppe Unterputz hinzugefügt"), "{texts:?}");
+    assert!(!texts.iter().any(|t| t.contains("Flush-mounted")), "{texts:?}");
+}
+
+#[test]
 fn groups_are_made_with_the_mouse_in_2d_and_3d() {
     // Review R43.13: a group not only by MCP.
     let mut u = UserSymbol { prims: vec![Prim::Line { a: p(0.0, 0.0), b: p(1.0, 0.0), dashed: false }], ids: vec!["e1".into()], ..Default::default() };

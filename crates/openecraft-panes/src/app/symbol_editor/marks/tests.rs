@@ -58,3 +58,18 @@ fn the_marks_of_a_model_are_plain_colours_and_no_colour_of_a_body_is_taken_for_o
     assert!(mesh.colors.iter().all(|c| *c == CHANGED));
     assert_eq!(used_in_mesh(&mesh), vec![Mark::Changed]);
 }
+
+#[test]
+fn the_faces_of_the_further_pieces_are_pale_so_that_their_edges_are_seen() {
+    // Review R56.7: a further piece drawn in the mid grey of its lines hid the grey edge
+    // lines around it; its faces, as the filled shapes of 2D, are pale, a change stays green.
+    for m in [Mark::Repeated, Mark::Inherited] {
+        assert!(m.fill().iter().zip(m.accent()).all(|(f, a)| *f >= a.saturating_add(60)), "{m:?}");
+    }
+    assert_eq!(Mark::Changed.fill(), Mark::Changed.accent());
+    let body = openecraft_parts::bodies::Body { color: Mark::Repeated.key(), ..openecraft_parts::bodies::Body::new(openecraft_parts::bodies::Shape::Box { size: [24.0, 24.0, 24.0] }) };
+    let mut mesh = openecraft_parts::bodies::mesh(&[body], &openecraft_parts::bodies::Values::new());
+    striped(&mut mesh);
+    assert!(mesh.colors.iter().all(|c| *c == Mark::Repeated.fill()));
+    assert_eq!(used_in_mesh(&mesh), vec![Mark::Repeated]);
+}

@@ -309,8 +309,7 @@
           0.0,
           0.0
         ],
-        "group": "g3",
-        "cuts": "all"
+        "group": "g3"
       },
       {
         "name": "Contact L",
@@ -1056,6 +1055,99 @@
         "group": "g2"
       }
     ],
+    "connections": [
+      {
+        "name": "13",
+        "at": [
+          32.0,
+          40.0,
+          -20.0
+        ],
+        "direction": "through",
+        "voltage": 230.0,
+        "section": 1.5
+      },
+      {
+        "name": "14",
+        "at": [
+          48.0,
+          40.0,
+          -20.0
+        ],
+        "direction": "through",
+        "voltage": 230.0,
+        "section": 1.5
+      },
+      {
+        "name": "12",
+        "at": [
+          40.0,
+          52.0,
+          -20.0
+        ],
+        "direction": "through",
+        "voltage": 230.0,
+        "section": 1.5,
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "(Variant == \"Two-way\" || Variant == Blind)",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "2",
+        "at": [
+          32.0,
+          52.0,
+          -20.0
+        ],
+        "direction": "through",
+        "voltage": 230.0,
+        "section": 1.5,
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == Intermediate",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "4",
+        "at": [
+          48.0,
+          52.0,
+          -20.0
+        ],
+        "direction": "through",
+        "voltage": 230.0,
+        "section": 1.5,
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == Intermediate",
+            "value": "ja"
+          }
+        ]
+      }
+    ],
     "mounting": "wall",
     "groups": [
       {
@@ -1249,6 +1341,43 @@
         "group": "g3"
       }
     ],
+    "connections": [
+      {
+        "name": "L",
+        "at": [
+          50.0,
+          60.0,
+          2.0
+        ],
+        "potential": "L",
+        "direction": "in",
+        "voltage": 230.0,
+        "section": 1.5
+      },
+      {
+        "name": "N",
+        "at": [
+          60.0,
+          60.0,
+          2.0
+        ],
+        "potential": "N",
+        "direction": "in",
+        "voltage": 230.0,
+        "section": 1.5
+      },
+      {
+        "name": "PE",
+        "at": [
+          70.0,
+          60.0,
+          2.0
+        ],
+        "potential": "PE",
+        "direction": "in",
+        "section": 1.5
+      }
+    ],
     "mounting": "ceiling,wall",
     "groups": [
       {
@@ -1371,6 +1500,127 @@
         ]
       }
     ],
+    "connections": [
+      {
+        "name": "L",
+        "at": [
+          30.0,
+          40.0,
+          -20.0
+        ],
+        "potential": "L",
+        "direction": "in",
+        "voltage": 230.0,
+        "section": 2.5,
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"230 V\"",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "L1",
+        "at": [
+          30.0,
+          40.0,
+          -20.0
+        ],
+        "potential": "L1",
+        "direction": "in",
+        "voltage": 400.0,
+        "section": 2.5,
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"400 V 3N\"",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "L2",
+        "at": [
+          40.0,
+          40.0,
+          -20.0
+        ],
+        "potential": "L2",
+        "direction": "in",
+        "voltage": 400.0,
+        "section": 2.5,
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"400 V 3N\"",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "L3",
+        "at": [
+          50.0,
+          40.0,
+          -20.0
+        ],
+        "potential": "L3",
+        "direction": "in",
+        "voltage": 400.0,
+        "section": 2.5,
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"400 V 3N\"",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "N",
+        "at": [
+          40.0,
+          52.0,
+          -20.0
+        ],
+        "potential": "N",
+        "direction": "in",
+        "voltage": 230.0,
+        "section": 2.5
+      },
+      {
+        "name": "PE",
+        "at": [
+          40.0,
+          28.0,
+          -20.0
+        ],
+        "potential": "PE",
+        "direction": "in",
+        "section": 2.5
+      }
+    ],
     "mounting": "wall"
   },
   {
@@ -1491,6 +1741,128 @@
           70
         ],
         "group": "g1"
+      }
+    ],
+    "connections": [
+      {
+        "name": "1",
+        "at": [
+          9.0,
+          84.0,
+          30.0
+        ],
+        "direction": "in"
+      },
+      {
+        "name": "2",
+        "at": [
+          9.0,
+          6.0,
+          30.0
+        ],
+        "direction": "out"
+      },
+      {
+        "name": "3",
+        "at": [
+          27.0,
+          84.0,
+          30.0
+        ],
+        "direction": "in"
+      },
+      {
+        "name": "4",
+        "at": [
+          27.0,
+          6.0,
+          30.0
+        ],
+        "direction": "out"
+      },
+      {
+        "name": "5",
+        "at": [
+          45.0,
+          84.0,
+          30.0
+        ],
+        "direction": "in",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"4-pole\"",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "6",
+        "at": [
+          45.0,
+          6.0,
+          30.0
+        ],
+        "direction": "out",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"4-pole\"",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "N",
+        "at": [
+          63.0,
+          84.0,
+          30.0
+        ],
+        "direction": "in",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"4-pole\"",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "N'",
+        "at": [
+          63.0,
+          6.0,
+          30.0
+        ],
+        "direction": "out",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"4-pole\"",
+            "value": "ja"
+          }
+        ]
       }
     ],
     "mounting": "rail",
@@ -1660,6 +2032,152 @@
         "group": "g1"
       }
     ],
+    "connections": [
+      {
+        "name": "1",
+        "at": [
+          9.0,
+          84.0,
+          30.0
+        ],
+        "direction": "in"
+      },
+      {
+        "name": "2",
+        "at": [
+          9.0,
+          6.0,
+          30.0
+        ],
+        "direction": "out"
+      },
+      {
+        "name": "3",
+        "at": [
+          27.0,
+          84.0,
+          30.0
+        ],
+        "direction": "in",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "(Variant == \"2-pole\" || Variant == \"3-pole\" || Variant == \"4-pole\")",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "4",
+        "at": [
+          27.0,
+          6.0,
+          30.0
+        ],
+        "direction": "out",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "(Variant == \"2-pole\" || Variant == \"3-pole\" || Variant == \"4-pole\")",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "5",
+        "at": [
+          45.0,
+          84.0,
+          30.0
+        ],
+        "direction": "in",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "(Variant == \"3-pole\" || Variant == \"4-pole\")",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "6",
+        "at": [
+          45.0,
+          6.0,
+          30.0
+        ],
+        "direction": "out",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "(Variant == \"3-pole\" || Variant == \"4-pole\")",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "7",
+        "at": [
+          63.0,
+          84.0,
+          30.0
+        ],
+        "direction": "in",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"4-pole\"",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "8",
+        "at": [
+          63.0,
+          6.0,
+          30.0
+        ],
+        "direction": "out",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"4-pole\"",
+            "value": "ja"
+          }
+        ]
+      }
+    ],
     "mounting": "rail",
     "groups": [
       {
@@ -1776,6 +2294,110 @@
           70
         ],
         "group": "g1"
+      }
+    ],
+    "connections": [
+      {
+        "name": "1",
+        "at": [
+          9.0,
+          84.0,
+          30.0
+        ],
+        "direction": "in"
+      },
+      {
+        "name": "2",
+        "at": [
+          9.0,
+          6.0,
+          30.0
+        ],
+        "direction": "out"
+      },
+      {
+        "name": "3",
+        "at": [
+          27.0,
+          84.0,
+          30.0
+        ],
+        "direction": "in",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"3-pole\"",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "4",
+        "at": [
+          27.0,
+          6.0,
+          30.0
+        ],
+        "direction": "out",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"3-pole\"",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "5",
+        "at": [
+          45.0,
+          84.0,
+          30.0
+        ],
+        "direction": "in",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"3-pole\"",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "6",
+        "at": [
+          45.0,
+          6.0,
+          30.0
+        ],
+        "direction": "out",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"3-pole\"",
+            "value": "ja"
+          }
+        ]
       }
     ],
     "mounting": "rail",

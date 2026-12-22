@@ -81,6 +81,9 @@ fn a_condition_reads_as_a_sentence() {
     assert!(s.contains("USB charger") && s.contains(tr("No")), "{s}");
     let s = condition_words(&vars, "{Degree of protection}");
     assert!(s.contains(tr("is set")), "{s}");
+    // Found in P14: the names and values of a built-in family in the language shown.
+    let s = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || condition_words(&variables(&prj, &k), "{Degree of protection} == \"IP55 with hinged lid\""));
+    assert!(s.contains("Schutzart") && s.contains("IP55 mit Klappdeckel") && !s.contains("hinged"), "{s}");
 }
 
 #[test]
@@ -503,4 +506,20 @@ fn the_parameters_of_expert_stay_inside_a_narrow_pane() {
         }
         assert!(right <= w + 1.0, "a text reaches {right} in a pane of {w}");
     }
+}
+
+#[test]
+fn the_rules_of_a_built_in_family_hold_in_every_language() {
+    // Found in P14: in German the parameters of the built-in socket outlet are named in German,
+    // its rules with the English names: no rule held ("never true"), none was counted.
+    let prj = Project::default();
+    let k = "socket.schuko".to_string();
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || {
+        let lines = overview_lines(&prj, &k);
+        assert!(lines.iter().any(|l| l.when.is_some()), "{lines:?}");
+        assert!(lines.iter().all(|l| l.hint.is_none()), "{lines:?}");
+        let vars = variables(&prj, &k);
+        let degree = vars.iter().find(|v| v.shown == "Schutzart").expect("Schutzart");
+        assert!(used_in(&prj, &k, degree) > 0);
+    });
 }

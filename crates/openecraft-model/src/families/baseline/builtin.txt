@@ -3,1729 +3,1729 @@ socket.schuko 1
   plan 3 9cf8cf16344b [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 80 80 12 vol 180577 area 466eaa:14049,b08c3c:157,f0f0ee:37730
+  model box 0 0 -45 .. 80 80 12 vol 180777 area 141416:75,466eaa:14049,b08c3c:272,f0f0ee:37730
 socket.schuko 1 +ip44
   part GEN.SOCKET-F-IP44-LID-UP [] marks [] number GEN.SOCKET-F-IP44-LID-UP
   plan 5 d88ead08baa0 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 80 80 20 vol 207135 area 466eaa:14049,b08c3c:157,e0e2e4:19112,f0f0ee:37730
+  model box 0 0 -45 .. 80 80 20 vol 209577 area 141416:75,466eaa:14049,b08c3c:272,e0e2e4:9120,f0f0ee:37730
 socket.schuko 1 +ip55
   part GEN.SOCKET-F-IP55-LID-UP [] marks [] number GEN.SOCKET-F-IP55-LID-UP
   plan 5 33c0c3cd50c2 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 80 80 20 vol 207135 area 466eaa:14049,8e8f90:56842,b08c3c:157
+  model box 0 0 -45 .. 80 80 20 vol 209577 area 141416:75,466eaa:14049,8e8f90:46850,b08c3c:272
 socket.schuko 1 +usb
   part GEN.SOCKET-F-USB-UP [] marks [] number GEN.SOCKET-F-USB-UP
   plan 5 aa77971f5dc8 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 80 80 14 vol 180661 area 141416:152,466eaa:14049,b08c3c:157,f0f0ee:37730
+  model box 0 0 -45 .. 80 80 14 vol 180861 area 141416:227,466eaa:14049,b08c3c:272,f0f0ee:37730
 socket.schuko 1 +ip44+usb
   part GEN.SOCKET-F-IP44-LID-USB-UP [] marks [] number GEN.SOCKET-F-IP44-LID-USB-UP
   plan 7 11879d9bd746 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 80 80 20 vol 207219 area 141416:152,466eaa:14049,b08c3c:157,e0e2e4:19112,f0f0ee:37730
+  model box 0 0 -45 .. 80 80 20 vol 209661 area 141416:227,466eaa:14049,b08c3c:272,e0e2e4:9120,f0f0ee:37730
 socket.schuko 1 +ip55+usb
   part GEN.SOCKET-F-IP55-LID-USB-UP [] marks [] number GEN.SOCKET-F-IP55-LID-USB-UP
   plan 7 0f15acbbff4d [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 80 80 20 vol 207219 area 141416:152,466eaa:14049,8e8f90:56842,b08c3c:157
+  model box 0 0 -45 .. 80 80 20 vol 209661 area 141416:227,466eaa:14049,8e8f90:46850,b08c3c:272
 socket.schuko 1 +spd
   part GEN.SOCKET-F-SPD-UP [] marks [] number GEN.SOCKET-F-SPD-UP
   plan 5 27c8b2b7bbba [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 13 vol 364375 area 28aa46:75,466eaa:28097,b08c3c:157,f0f0ee:57394
+  model box 0 0 -45 .. 151 80 13 vol 364575 area 141416:75,28aa46:75,466eaa:28097,b08c3c:272,f0f0ee:57394
 socket.schuko 1 +ip44+spd
   part GEN.SOCKET-F-IP44-LID-SPD-UP [] marks [] number GEN.SOCKET-F-IP44-LID-SPD-UP
   plan 7 5b420409a6a4 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 390933 area 28aa46:75,466eaa:28097,b08c3c:157,e0e2e4:19112,f0f0ee:57394
+  model box 0 0 -45 .. 151 80 20 vol 393375 area 141416:75,28aa46:75,466eaa:28097,b08c3c:272,e0e2e4:9120,f0f0ee:57394
 socket.schuko 1 +ip55+spd
   part GEN.SOCKET-F-IP55-LID-SPD-UP [] marks [] number GEN.SOCKET-F-IP55-LID-SPD-UP
   plan 7 5b9d7dbf1182 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 390933 area 28aa46:75,466eaa:28097,8e8f90:76506,b08c3c:157
+  model box 0 0 -45 .. 151 80 20 vol 393375 area 141416:75,28aa46:75,466eaa:28097,8e8f90:66514,b08c3c:272
 socket.schuko 1 +usb+spd
   part GEN.SOCKET-F-USB-SPD-UP [] marks [] number GEN.SOCKET-F-USB-SPD-UP
   plan 7 aed95c583cfd [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 14 vol 364459 area 141416:152,28aa46:75,466eaa:28097,b08c3c:157,f0f0ee:57394
+  model box 0 0 -45 .. 151 80 14 vol 364659 area 141416:227,28aa46:75,466eaa:28097,b08c3c:272,f0f0ee:57394
 socket.schuko 1 +ip44+usb+spd
   part GEN.SOCKET-F-IP44-LID-USB-SPD-UP [] marks [] number GEN.SOCKET-F-IP44-LID-USB-SPD-UP
   plan 9 7ccf25720bee [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 391017 area 141416:152,28aa46:75,466eaa:28097,b08c3c:157,e0e2e4:19112,f0f0ee:57394
+  model box 0 0 -45 .. 151 80 20 vol 393459 area 141416:227,28aa46:75,466eaa:28097,b08c3c:272,e0e2e4:9120,f0f0ee:57394
 socket.schuko 1 +ip55+usb+spd
   part GEN.SOCKET-F-IP55-LID-USB-SPD-UP [] marks [] number GEN.SOCKET-F-IP55-LID-USB-SPD-UP
   plan 9 aac6deec95b9 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 391017 area 141416:152,28aa46:75,466eaa:28097,8e8f90:76506,b08c3c:157
+  model box 0 0 -45 .. 151 80 20 vol 393459 area 141416:227,28aa46:75,466eaa:28097,8e8f90:66514,b08c3c:272
 socket.schuko 1 +flush
   part GEN.SOCKET-F-UP [] marks [] number GEN.SOCKET-F-UP
   plan 3 9cf8cf16344b [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 80 80 12 vol 180577 area 466eaa:14049,b08c3c:157,f0f0ee:37730
+  model box 0 0 -45 .. 80 80 12 vol 180777 area 141416:75,466eaa:14049,b08c3c:272,f0f0ee:37730
 socket.schuko 1 +ip44+flush
   part GEN.SOCKET-F-IP44-LID-UP [] marks [] number GEN.SOCKET-F-IP44-LID-UP
   plan 5 d88ead08baa0 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 80 80 20 vol 207135 area 466eaa:14049,b08c3c:157,e0e2e4:19112,f0f0ee:37730
+  model box 0 0 -45 .. 80 80 20 vol 209577 area 141416:75,466eaa:14049,b08c3c:272,e0e2e4:9120,f0f0ee:37730
 socket.schuko 1 +ip55+flush
   part GEN.SOCKET-F-IP55-LID-UP [] marks [] number GEN.SOCKET-F-IP55-LID-UP
   plan 5 33c0c3cd50c2 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 80 80 20 vol 207135 area 466eaa:14049,8e8f90:56842,b08c3c:157
+  model box 0 0 -45 .. 80 80 20 vol 209577 area 141416:75,466eaa:14049,8e8f90:46850,b08c3c:272
 socket.schuko 1 +usb+flush
   part GEN.SOCKET-F-USB-UP [] marks [] number GEN.SOCKET-F-USB-UP
   plan 5 aa77971f5dc8 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 80 80 14 vol 180661 area 141416:152,466eaa:14049,b08c3c:157,f0f0ee:37730
+  model box 0 0 -45 .. 80 80 14 vol 180861 area 141416:227,466eaa:14049,b08c3c:272,f0f0ee:37730
 socket.schuko 1 +ip44+usb+flush
   part GEN.SOCKET-F-IP44-LID-USB-UP [] marks [] number GEN.SOCKET-F-IP44-LID-USB-UP
   plan 7 11879d9bd746 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 80 80 20 vol 207219 area 141416:152,466eaa:14049,b08c3c:157,e0e2e4:19112,f0f0ee:37730
+  model box 0 0 -45 .. 80 80 20 vol 209661 area 141416:227,466eaa:14049,b08c3c:272,e0e2e4:9120,f0f0ee:37730
 socket.schuko 1 +ip55+usb+flush
   part GEN.SOCKET-F-IP55-LID-USB-UP [] marks [] number GEN.SOCKET-F-IP55-LID-USB-UP
   plan 7 0f15acbbff4d [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 80 80 20 vol 207219 area 141416:152,466eaa:14049,8e8f90:56842,b08c3c:157
+  model box 0 0 -45 .. 80 80 20 vol 209661 area 141416:227,466eaa:14049,8e8f90:46850,b08c3c:272
 socket.schuko 1 +spd+flush
   part GEN.SOCKET-F-SPD-UP [] marks [] number GEN.SOCKET-F-SPD-UP
   plan 5 27c8b2b7bbba [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 13 vol 364375 area 28aa46:75,466eaa:28097,b08c3c:157,f0f0ee:57394
+  model box 0 0 -45 .. 151 80 13 vol 364575 area 141416:75,28aa46:75,466eaa:28097,b08c3c:272,f0f0ee:57394
 socket.schuko 1 +ip44+spd+flush
   part GEN.SOCKET-F-IP44-LID-SPD-UP [] marks [] number GEN.SOCKET-F-IP44-LID-SPD-UP
   plan 7 5b420409a6a4 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 390933 area 28aa46:75,466eaa:28097,b08c3c:157,e0e2e4:19112,f0f0ee:57394
+  model box 0 0 -45 .. 151 80 20 vol 393375 area 141416:75,28aa46:75,466eaa:28097,b08c3c:272,e0e2e4:9120,f0f0ee:57394
 socket.schuko 1 +ip55+spd+flush
   part GEN.SOCKET-F-IP55-LID-SPD-UP [] marks [] number GEN.SOCKET-F-IP55-LID-SPD-UP
   plan 7 5b9d7dbf1182 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 390933 area 28aa46:75,466eaa:28097,8e8f90:76506,b08c3c:157
+  model box 0 0 -45 .. 151 80 20 vol 393375 area 141416:75,28aa46:75,466eaa:28097,8e8f90:66514,b08c3c:272
 socket.schuko 1 +usb+spd+flush
   part GEN.SOCKET-F-USB-SPD-UP [] marks [] number GEN.SOCKET-F-USB-SPD-UP
   plan 7 aed95c583cfd [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 14 vol 364459 area 141416:152,28aa46:75,466eaa:28097,b08c3c:157,f0f0ee:57394
+  model box 0 0 -45 .. 151 80 14 vol 364659 area 141416:227,28aa46:75,466eaa:28097,b08c3c:272,f0f0ee:57394
 socket.schuko 1 +ip44+usb+spd+flush
   part GEN.SOCKET-F-IP44-LID-USB-SPD-UP [] marks [] number GEN.SOCKET-F-IP44-LID-USB-SPD-UP
   plan 9 7ccf25720bee [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 391017 area 141416:152,28aa46:75,466eaa:28097,b08c3c:157,e0e2e4:19112,f0f0ee:57394
+  model box 0 0 -45 .. 151 80 20 vol 393459 area 141416:227,28aa46:75,466eaa:28097,b08c3c:272,e0e2e4:9120,f0f0ee:57394
 socket.schuko 1 +ip55+usb+spd+flush
   part GEN.SOCKET-F-IP55-LID-USB-SPD-UP [] marks [] number GEN.SOCKET-F-IP55-LID-USB-SPD-UP
   plan 9 aac6deec95b9 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 391017 area 141416:152,28aa46:75,466eaa:28097,8e8f90:76506,b08c3c:157
+  model box 0 0 -45 .. 151 80 20 vol 393459 area 141416:227,28aa46:75,466eaa:28097,8e8f90:66514,b08c3c:272
 socket.schuko 1 +surface
   part GEN.SOCKET-F-AP [] marks [] number GEN.SOCKET-F-AP
   plan 3 9cf8cf16344b [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 80 80 40 vol 233991 area b08c3c:157,f0f0ee:59490
+  model box 0 0 0 .. 80 80 40 vol 234191 area 141416:75,b08c3c:272,f0f0ee:59490
 socket.schuko 1 +ip44+surface
   part GEN.SOCKET-F-IP44-LID-AP [] marks [] number GEN.SOCKET-F-IP44-LID-AP
   plan 5 d88ead08baa0 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 80 80 48 vol 260549 area b08c3c:157,e0e2e4:19112,f0f0ee:59490
+  model box 0 0 0 .. 80 80 48 vol 262991 area 141416:75,b08c3c:272,e0e2e4:9120,f0f0ee:59490
 socket.schuko 1 +ip55+surface
   part GEN.SOCKET-F-IP55-LID-AP [] marks [] number GEN.SOCKET-F-IP55-LID-AP
   plan 5 33c0c3cd50c2 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 80 80 48 vol 260549 area 8e8f90:78602,b08c3c:157
+  model box 0 0 0 .. 80 80 48 vol 262991 area 141416:75,8e8f90:68610,b08c3c:272
 socket.schuko 1 +usb+surface
   part GEN.SOCKET-F-USB-AP [] marks [] number GEN.SOCKET-F-USB-AP
   plan 5 aa77971f5dc8 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 80 80 42 vol 234075 area 141416:152,b08c3c:157,f0f0ee:59490
+  model box 0 0 0 .. 80 80 42 vol 234275 area 141416:227,b08c3c:272,f0f0ee:59490
 socket.schuko 1 +ip44+usb+surface
   part GEN.SOCKET-F-IP44-LID-USB-AP [] marks [] number GEN.SOCKET-F-IP44-LID-USB-AP
   plan 7 11879d9bd746 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 80 80 48 vol 260633 area 141416:152,b08c3c:157,e0e2e4:19112,f0f0ee:59490
+  model box 0 0 0 .. 80 80 48 vol 263075 area 141416:227,b08c3c:272,e0e2e4:9120,f0f0ee:59490
 socket.schuko 1 +ip55+usb+surface
   part GEN.SOCKET-F-IP55-LID-USB-AP [] marks [] number GEN.SOCKET-F-IP55-LID-USB-AP
   plan 7 0f15acbbff4d [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 80 80 48 vol 260633 area 141416:152,8e8f90:78602,b08c3c:157
+  model box 0 0 0 .. 80 80 48 vol 263075 area 141416:227,8e8f90:68610,b08c3c:272
 socket.schuko 1 +spd+surface
   part GEN.SOCKET-F-SPD-AP [] marks [] number GEN.SOCKET-F-SPD-AP
   plan 5 27c8b2b7bbba [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 151 80 41 vol 451043 area 28aa46:75,b08c3c:157,f0f0ee:94490
+  model box 0 0 0 .. 151 80 41 vol 451243 area 141416:75,28aa46:75,b08c3c:272,f0f0ee:94490
 socket.schuko 1 +ip44+spd+surface
   part GEN.SOCKET-F-IP44-LID-SPD-AP [] marks [] number GEN.SOCKET-F-IP44-LID-SPD-AP
   plan 7 5b420409a6a4 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 151 80 48 vol 477601 area 28aa46:75,b08c3c:157,e0e2e4:19112,f0f0ee:94490
+  model box 0 0 0 .. 151 80 48 vol 480043 area 141416:75,28aa46:75,b08c3c:272,e0e2e4:9120,f0f0ee:94490
 socket.schuko 1 +ip55+spd+surface
   part GEN.SOCKET-F-IP55-LID-SPD-AP [] marks [] number GEN.SOCKET-F-IP55-LID-SPD-AP
   plan 7 5b9d7dbf1182 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 151 80 48 vol 477601 area 28aa46:75,8e8f90:113602,b08c3c:157
+  model box 0 0 0 .. 151 80 48 vol 480043 area 141416:75,28aa46:75,8e8f90:103610,b08c3c:272
 socket.schuko 1 +usb+spd+surface
   part GEN.SOCKET-F-USB-SPD-AP [] marks [] number GEN.SOCKET-F-USB-SPD-AP
   plan 7 aed95c583cfd [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 151 80 42 vol 451127 area 141416:152,28aa46:75,b08c3c:157,f0f0ee:94490
+  model box 0 0 0 .. 151 80 42 vol 451327 area 141416:227,28aa46:75,b08c3c:272,f0f0ee:94490
 socket.schuko 1 +ip44+usb+spd+surface
   part GEN.SOCKET-F-IP44-LID-USB-SPD-AP [] marks [] number GEN.SOCKET-F-IP44-LID-USB-SPD-AP
   plan 9 7ccf25720bee [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 151 80 48 vol 477685 area 141416:152,28aa46:75,b08c3c:157,e0e2e4:19112,f0f0ee:94490
+  model box 0 0 0 .. 151 80 48 vol 480127 area 141416:227,28aa46:75,b08c3c:272,e0e2e4:9120,f0f0ee:94490
 socket.schuko 1 +ip55+usb+spd+surface
   part GEN.SOCKET-F-IP55-LID-USB-SPD-AP [] marks [] number GEN.SOCKET-F-IP55-LID-USB-SPD-AP
   plan 9 aac6deec95b9 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 151 80 48 vol 477685 area 141416:152,28aa46:75,8e8f90:113602,b08c3c:157
+  model box 0 0 0 .. 151 80 48 vol 480127 area 141416:227,28aa46:75,8e8f90:103610,b08c3c:272
 socket.schuko 2
   part GEN.SOCKET-F-2X-UP [] marks [] number GEN.SOCKET-F-2X-UP
   plan 5 883558808eed [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 12 vol 355395 area 466eaa:28097,b08c3c:313,f0f0ee:73807
+  model box 0 0 -45 .. 151 80 12 vol 355795 area 141416:150,466eaa:28097,b08c3c:544,f0f0ee:73807
 socket.schuko 2 +ip44
   part GEN.SOCKET-F-IP44-LID-2X-UP [] marks [] number GEN.SOCKET-F-IP44-LID-2X-UP
   plan 7 cacb17723d6a [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 408510 area 466eaa:28097,b08c3c:313,e0e2e4:38224,f0f0ee:73807
+  model box 0 0 -45 .. 151 80 20 vol 413395 area 141416:150,466eaa:28097,b08c3c:544,e0e2e4:18240,f0f0ee:73807
 socket.schuko 2 +ip55
   part GEN.SOCKET-F-IP55-LID-2X-UP [] marks [] number GEN.SOCKET-F-IP55-LID-2X-UP
   plan 7 905fcce28233 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 408510 area 466eaa:28097,8e8f90:112031,b08c3c:313
+  model box 0 0 -45 .. 151 80 20 vol 413395 area 141416:150,466eaa:28097,8e8f90:92047,b08c3c:544
 socket.schuko 2 +usb
   part GEN.SOCKET-F-USB-2X-UP [] marks [] number GEN.SOCKET-F-USB-2X-UP
   plan 7 5dfc242f312e [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 14 vol 355479 area 141416:152,466eaa:28097,b08c3c:313,f0f0ee:73807
+  model box 0 0 -45 .. 151 80 14 vol 355879 area 141416:302,466eaa:28097,b08c3c:544,f0f0ee:73807
 socket.schuko 2 +ip44+usb
   part GEN.SOCKET-F-IP44-LID-USB-2X-UP [] marks [] number GEN.SOCKET-F-IP44-LID-USB-2X-UP
   plan 9 3a6ac4f26d4c [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 408594 area 141416:152,466eaa:28097,b08c3c:313,e0e2e4:38224,f0f0ee:73807
+  model box 0 0 -45 .. 151 80 20 vol 413479 area 141416:302,466eaa:28097,b08c3c:544,e0e2e4:18240,f0f0ee:73807
 socket.schuko 2 +ip55+usb
   part GEN.SOCKET-F-IP55-LID-USB-2X-UP [] marks [] number GEN.SOCKET-F-IP55-LID-USB-2X-UP
   plan 9 74fe9c71c319 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 408594 area 141416:152,466eaa:28097,8e8f90:112031,b08c3c:313
+  model box 0 0 -45 .. 151 80 20 vol 413479 area 141416:302,466eaa:28097,8e8f90:92047,b08c3c:544
 socket.schuko 2 +spd
   part GEN.SOCKET-F-SPD-2X-UP [] marks [] number GEN.SOCKET-F-SPD-2X-UP
   plan 7 358d79368df9 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 13 vol 539193 area 28aa46:75,466eaa:42146,b08c3c:313,f0f0ee:93471
+  model box 0 0 -45 .. 222 80 13 vol 539593 area 141416:150,28aa46:75,466eaa:42146,b08c3c:544,f0f0ee:93471
 socket.schuko 2 +ip44+spd
   part GEN.SOCKET-F-IP44-LID-SPD-2X-UP [] marks [] number GEN.SOCKET-F-IP44-LID-SPD-2X-UP
   plan 9 f7acff24af9b [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 592308 area 28aa46:75,466eaa:42146,b08c3c:313,e0e2e4:38224,f0f0ee:93471
+  model box 0 0 -45 .. 222 80 20 vol 597193 area 141416:150,28aa46:75,466eaa:42146,b08c3c:544,e0e2e4:18240,f0f0ee:93471
 socket.schuko 2 +ip55+spd
   part GEN.SOCKET-F-IP55-LID-SPD-2X-UP [] marks [] number GEN.SOCKET-F-IP55-LID-SPD-2X-UP
   plan 9 ad9ad374029d [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 592308 area 28aa46:75,466eaa:42146,8e8f90:131695,b08c3c:313
+  model box 0 0 -45 .. 222 80 20 vol 597193 area 141416:150,28aa46:75,466eaa:42146,8e8f90:111711,b08c3c:544
 socket.schuko 2 +usb+spd
   part GEN.SOCKET-F-USB-SPD-2X-UP [] marks [] number GEN.SOCKET-F-USB-SPD-2X-UP
   plan 9 72dbae887b40 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 14 vol 539277 area 141416:152,28aa46:75,466eaa:42146,b08c3c:313,f0f0ee:93471
+  model box 0 0 -45 .. 222 80 14 vol 539677 area 141416:302,28aa46:75,466eaa:42146,b08c3c:544,f0f0ee:93471
 socket.schuko 2 +ip44+usb+spd
   part GEN.SOCKET-F-IP44-LID-USB-SPD-2X-UP [] marks [] number GEN.SOCKET-F-IP44-LID-USB-SPD-2X-UP
   plan 11 15186aa22716 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 592392 area 141416:152,28aa46:75,466eaa:42146,b08c3c:313,e0e2e4:38224,f0f0ee:93471
+  model box 0 0 -45 .. 222 80 20 vol 597277 area 141416:302,28aa46:75,466eaa:42146,b08c3c:544,e0e2e4:18240,f0f0ee:93471
 socket.schuko 2 +ip55+usb+spd
   part GEN.SOCKET-F-IP55-LID-USB-SPD-2X-UP [] marks [] number GEN.SOCKET-F-IP55-LID-USB-SPD-2X-UP
   plan 11 a0f4ee488c0f [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 592392 area 141416:152,28aa46:75,466eaa:42146,8e8f90:131695,b08c3c:313
+  model box 0 0 -45 .. 222 80 20 vol 597277 area 141416:302,28aa46:75,466eaa:42146,8e8f90:111711,b08c3c:544
 socket.schuko 2 +flush
   part GEN.SOCKET-F-2X-UP [] marks [] number GEN.SOCKET-F-2X-UP
   plan 5 883558808eed [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 12 vol 355395 area 466eaa:28097,b08c3c:313,f0f0ee:73807
+  model box 0 0 -45 .. 151 80 12 vol 355795 area 141416:150,466eaa:28097,b08c3c:544,f0f0ee:73807
 socket.schuko 2 +ip44+flush
   part GEN.SOCKET-F-IP44-LID-2X-UP [] marks [] number GEN.SOCKET-F-IP44-LID-2X-UP
   plan 7 cacb17723d6a [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 408510 area 466eaa:28097,b08c3c:313,e0e2e4:38224,f0f0ee:73807
+  model box 0 0 -45 .. 151 80 20 vol 413395 area 141416:150,466eaa:28097,b08c3c:544,e0e2e4:18240,f0f0ee:73807
 socket.schuko 2 +ip55+flush
   part GEN.SOCKET-F-IP55-LID-2X-UP [] marks [] number GEN.SOCKET-F-IP55-LID-2X-UP
   plan 7 905fcce28233 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 408510 area 466eaa:28097,8e8f90:112031,b08c3c:313
+  model box 0 0 -45 .. 151 80 20 vol 413395 area 141416:150,466eaa:28097,8e8f90:92047,b08c3c:544
 socket.schuko 2 +usb+flush
   part GEN.SOCKET-F-USB-2X-UP [] marks [] number GEN.SOCKET-F-USB-2X-UP
   plan 7 5dfc242f312e [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 14 vol 355479 area 141416:152,466eaa:28097,b08c3c:313,f0f0ee:73807
+  model box 0 0 -45 .. 151 80 14 vol 355879 area 141416:302,466eaa:28097,b08c3c:544,f0f0ee:73807
 socket.schuko 2 +ip44+usb+flush
   part GEN.SOCKET-F-IP44-LID-USB-2X-UP [] marks [] number GEN.SOCKET-F-IP44-LID-USB-2X-UP
   plan 9 3a6ac4f26d4c [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 408594 area 141416:152,466eaa:28097,b08c3c:313,e0e2e4:38224,f0f0ee:73807
+  model box 0 0 -45 .. 151 80 20 vol 413479 area 141416:302,466eaa:28097,b08c3c:544,e0e2e4:18240,f0f0ee:73807
 socket.schuko 2 +ip55+usb+flush
   part GEN.SOCKET-F-IP55-LID-USB-2X-UP [] marks [] number GEN.SOCKET-F-IP55-LID-USB-2X-UP
   plan 9 74fe9c71c319 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 408594 area 141416:152,466eaa:28097,8e8f90:112031,b08c3c:313
+  model box 0 0 -45 .. 151 80 20 vol 413479 area 141416:302,466eaa:28097,8e8f90:92047,b08c3c:544
 socket.schuko 2 +spd+flush
   part GEN.SOCKET-F-SPD-2X-UP [] marks [] number GEN.SOCKET-F-SPD-2X-UP
   plan 7 358d79368df9 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 13 vol 539193 area 28aa46:75,466eaa:42146,b08c3c:313,f0f0ee:93471
+  model box 0 0 -45 .. 222 80 13 vol 539593 area 141416:150,28aa46:75,466eaa:42146,b08c3c:544,f0f0ee:93471
 socket.schuko 2 +ip44+spd+flush
   part GEN.SOCKET-F-IP44-LID-SPD-2X-UP [] marks [] number GEN.SOCKET-F-IP44-LID-SPD-2X-UP
   plan 9 f7acff24af9b [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 592308 area 28aa46:75,466eaa:42146,b08c3c:313,e0e2e4:38224,f0f0ee:93471
+  model box 0 0 -45 .. 222 80 20 vol 597193 area 141416:150,28aa46:75,466eaa:42146,b08c3c:544,e0e2e4:18240,f0f0ee:93471
 socket.schuko 2 +ip55+spd+flush
   part GEN.SOCKET-F-IP55-LID-SPD-2X-UP [] marks [] number GEN.SOCKET-F-IP55-LID-SPD-2X-UP
   plan 9 ad9ad374029d [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 592308 area 28aa46:75,466eaa:42146,8e8f90:131695,b08c3c:313
+  model box 0 0 -45 .. 222 80 20 vol 597193 area 141416:150,28aa46:75,466eaa:42146,8e8f90:111711,b08c3c:544
 socket.schuko 2 +usb+spd+flush
   part GEN.SOCKET-F-USB-SPD-2X-UP [] marks [] number GEN.SOCKET-F-USB-SPD-2X-UP
   plan 9 72dbae887b40 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 14 vol 539277 area 141416:152,28aa46:75,466eaa:42146,b08c3c:313,f0f0ee:93471
+  model box 0 0 -45 .. 222 80 14 vol 539677 area 141416:302,28aa46:75,466eaa:42146,b08c3c:544,f0f0ee:93471
 socket.schuko 2 +ip44+usb+spd+flush
   part GEN.SOCKET-F-IP44-LID-USB-SPD-2X-UP [] marks [] number GEN.SOCKET-F-IP44-LID-USB-SPD-2X-UP
   plan 11 15186aa22716 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 592392 area 141416:152,28aa46:75,466eaa:42146,b08c3c:313,e0e2e4:38224,f0f0ee:93471
+  model box 0 0 -45 .. 222 80 20 vol 597277 area 141416:302,28aa46:75,466eaa:42146,b08c3c:544,e0e2e4:18240,f0f0ee:93471
 socket.schuko 2 +ip55+usb+spd+flush
   part GEN.SOCKET-F-IP55-LID-USB-SPD-2X-UP [] marks [] number GEN.SOCKET-F-IP55-LID-USB-SPD-2X-UP
   plan 11 a0f4ee488c0f [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 592392 area 141416:152,28aa46:75,466eaa:42146,8e8f90:131695,b08c3c:313
+  model box 0 0 -45 .. 222 80 20 vol 597277 area 141416:302,28aa46:75,466eaa:42146,8e8f90:111711,b08c3c:544
 socket.schuko 2 +surface
   part GEN.SOCKET-F-2X-AP [] marks [] number GEN.SOCKET-F-2X-AP
   plan 5 883558808eed [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 151 80 40 vol 442062 area b08c3c:313,f0f0ee:110903
+  model box 0 0 0 .. 151 80 40 vol 442462 area 141416:150,b08c3c:544,f0f0ee:110903
 socket.schuko 2 +ip44+surface
   part GEN.SOCKET-F-IP44-LID-2X-AP [] marks [] number GEN.SOCKET-F-IP44-LID-2X-AP
   plan 7 cacb17723d6a [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 151 80 48 vol 495178 area b08c3c:313,e0e2e4:38224,f0f0ee:110903
+  model box 0 0 0 .. 151 80 48 vol 500062 area 141416:150,b08c3c:544,e0e2e4:18240,f0f0ee:110903
 socket.schuko 2 +ip55+surface
   part GEN.SOCKET-F-IP55-LID-2X-AP [] marks [] number GEN.SOCKET-F-IP55-LID-2X-AP
   plan 7 905fcce28233 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 151 80 48 vol 495178 area 8e8f90:149127,b08c3c:313
+  model box 0 0 0 .. 151 80 48 vol 500062 area 141416:150,8e8f90:129143,b08c3c:544
 socket.schuko 2 +usb+surface
   part GEN.SOCKET-F-USB-2X-AP [] marks [] number GEN.SOCKET-F-USB-2X-AP
   plan 7 5dfc242f312e [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 151 80 42 vol 442146 area 141416:152,b08c3c:313,f0f0ee:110903
+  model box 0 0 0 .. 151 80 42 vol 442546 area 141416:302,b08c3c:544,f0f0ee:110903
 socket.schuko 2 +ip44+usb+surface
   part GEN.SOCKET-F-IP44-LID-USB-2X-AP [] marks [] number GEN.SOCKET-F-IP44-LID-USB-2X-AP
   plan 9 3a6ac4f26d4c [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 151 80 48 vol 495262 area 141416:152,b08c3c:313,e0e2e4:38224,f0f0ee:110903
+  model box 0 0 0 .. 151 80 48 vol 500146 area 141416:302,b08c3c:544,e0e2e4:18240,f0f0ee:110903
 socket.schuko 2 +ip55+usb+surface
   part GEN.SOCKET-F-IP55-LID-USB-2X-AP [] marks [] number GEN.SOCKET-F-IP55-LID-USB-2X-AP
   plan 9 74fe9c71c319 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 151 80 48 vol 495262 area 141416:152,8e8f90:149127,b08c3c:313
+  model box 0 0 0 .. 151 80 48 vol 500146 area 141416:302,8e8f90:129143,b08c3c:544
 socket.schuko 2 +spd+surface
   part GEN.SOCKET-F-SPD-2X-AP [] marks [] number GEN.SOCKET-F-SPD-2X-AP
   plan 7 358d79368df9 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 222 80 41 vol 659114 area 28aa46:75,b08c3c:313,f0f0ee:145903
+  model box 0 0 0 .. 222 80 41 vol 659514 area 141416:150,28aa46:75,b08c3c:544,f0f0ee:145903
 socket.schuko 2 +ip44+spd+surface
   part GEN.SOCKET-F-IP44-LID-SPD-2X-AP [] marks [] number GEN.SOCKET-F-IP44-LID-SPD-2X-AP
   plan 9 f7acff24af9b [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 222 80 48 vol 712230 area 28aa46:75,b08c3c:313,e0e2e4:38224,f0f0ee:145903
+  model box 0 0 0 .. 222 80 48 vol 717114 area 141416:150,28aa46:75,b08c3c:544,e0e2e4:18240,f0f0ee:145903
 socket.schuko 2 +ip55+spd+surface
   part GEN.SOCKET-F-IP55-LID-SPD-2X-AP [] marks [] number GEN.SOCKET-F-IP55-LID-SPD-2X-AP
   plan 9 ad9ad374029d [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 222 80 48 vol 712230 area 28aa46:75,8e8f90:184127,b08c3c:313
+  model box 0 0 0 .. 222 80 48 vol 717114 area 141416:150,28aa46:75,8e8f90:164143,b08c3c:544
 socket.schuko 2 +usb+spd+surface
   part GEN.SOCKET-F-USB-SPD-2X-AP [] marks [] number GEN.SOCKET-F-USB-SPD-2X-AP
   plan 9 72dbae887b40 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 222 80 42 vol 659198 area 141416:152,28aa46:75,b08c3c:313,f0f0ee:145903
+  model box 0 0 0 .. 222 80 42 vol 659598 area 141416:302,28aa46:75,b08c3c:544,f0f0ee:145903
 socket.schuko 2 +ip44+usb+spd+surface
   part GEN.SOCKET-F-IP44-LID-USB-SPD-2X-AP [] marks [] number GEN.SOCKET-F-IP44-LID-USB-SPD-2X-AP
   plan 11 15186aa22716 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 222 80 48 vol 712314 area 141416:152,28aa46:75,b08c3c:313,e0e2e4:38224,f0f0ee:145903
+  model box 0 0 0 .. 222 80 48 vol 717198 area 141416:302,28aa46:75,b08c3c:544,e0e2e4:18240,f0f0ee:145903
 socket.schuko 2 +ip55+usb+spd+surface
   part GEN.SOCKET-F-IP55-LID-USB-SPD-2X-AP [] marks [] number GEN.SOCKET-F-IP55-LID-USB-SPD-2X-AP
   plan 11 a0f4ee488c0f [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 222 80 48 vol 712314 area 141416:152,28aa46:75,8e8f90:184127,b08c3c:313
+  model box 0 0 0 .. 222 80 48 vol 717198 area 141416:302,28aa46:75,8e8f90:164143,b08c3c:544
 socket.schuko 3
   part GEN.SOCKET-F-3X-UP [] marks [] number GEN.SOCKET-F-3X-UP
   plan 5 9cdbb97612cf [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 12 vol 530212 area 466eaa:42146,b08c3c:470,f0f0ee:109884
+  model box 0 0 -45 .. 222 80 12 vol 530812 area 141416:224,466eaa:42146,b08c3c:816,f0f0ee:109884
 socket.schuko 3 +ip44
   part GEN.SOCKET-F-IP44-LID-3X-UP [] marks [] number GEN.SOCKET-F-IP44-LID-3X-UP
   plan 7 80fc3825fc7b [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 609885 area 466eaa:42146,b08c3c:470,e0e2e4:57336,f0f0ee:109884
+  model box 0 0 -45 .. 222 80 20 vol 617212 area 141416:224,466eaa:42146,b08c3c:816,e0e2e4:27360,f0f0ee:109884
 socket.schuko 3 +ip55
   part GEN.SOCKET-F-IP55-LID-3X-UP [] marks [] number GEN.SOCKET-F-IP55-LID-3X-UP
   plan 7 fccc2bc4ee19 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 609885 area 466eaa:42146,8e8f90:167220,b08c3c:470
+  model box 0 0 -45 .. 222 80 20 vol 617212 area 141416:224,466eaa:42146,8e8f90:137244,b08c3c:816
 socket.schuko 3 +usb
   part GEN.SOCKET-F-USB-3X-UP [] marks [] number GEN.SOCKET-F-USB-3X-UP
   plan 7 c7bec73cb7f2 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 14 vol 530296 area 141416:152,466eaa:42146,b08c3c:470,f0f0ee:109884
+  model box 0 0 -45 .. 222 80 14 vol 530896 area 141416:376,466eaa:42146,b08c3c:816,f0f0ee:109884
 socket.schuko 3 +ip44+usb
   part GEN.SOCKET-F-IP44-LID-USB-3X-UP [] marks [] number GEN.SOCKET-F-IP44-LID-USB-3X-UP
   plan 9 98d5e7b9445a [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 609969 area 141416:152,466eaa:42146,b08c3c:470,e0e2e4:57336,f0f0ee:109884
+  model box 0 0 -45 .. 222 80 20 vol 617296 area 141416:376,466eaa:42146,b08c3c:816,e0e2e4:27360,f0f0ee:109884
 socket.schuko 3 +ip55+usb
   part GEN.SOCKET-F-IP55-LID-USB-3X-UP [] marks [] number GEN.SOCKET-F-IP55-LID-USB-3X-UP
   plan 9 dec0ff7f49dd [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 609969 area 141416:152,466eaa:42146,8e8f90:167220,b08c3c:470
+  model box 0 0 -45 .. 222 80 20 vol 617296 area 141416:376,466eaa:42146,8e8f90:137244,b08c3c:816
 socket.schuko 3 +spd
   part GEN.SOCKET-F-SPD-3X-UP [] marks [] number GEN.SOCKET-F-SPD-3X-UP
   plan 7 9f4fdc4414bd [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 13 vol 714010 area 28aa46:75,466eaa:56194,b08c3c:470,f0f0ee:129548
+  model box 0 0 -45 .. 293 80 13 vol 714610 area 141416:224,28aa46:75,466eaa:56194,b08c3c:816,f0f0ee:129548
 socket.schuko 3 +ip44+spd
   part GEN.SOCKET-F-IP44-LID-SPD-3X-UP [] marks [] number GEN.SOCKET-F-IP44-LID-SPD-3X-UP
   plan 9 aa775fd86bc8 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 793683 area 28aa46:75,466eaa:56194,b08c3c:470,e0e2e4:57336,f0f0ee:129548
+  model box 0 0 -45 .. 293 80 20 vol 801010 area 141416:224,28aa46:75,466eaa:56194,b08c3c:816,e0e2e4:27360,f0f0ee:129548
 socket.schuko 3 +ip55+spd
   part GEN.SOCKET-F-IP55-LID-SPD-3X-UP [] marks [] number GEN.SOCKET-F-IP55-LID-SPD-3X-UP
   plan 9 1a0732566e83 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 793683 area 28aa46:75,466eaa:56194,8e8f90:186884,b08c3c:470
+  model box 0 0 -45 .. 293 80 20 vol 801010 area 141416:224,28aa46:75,466eaa:56194,8e8f90:156908,b08c3c:816
 socket.schuko 3 +usb+spd
   part GEN.SOCKET-F-USB-SPD-3X-UP [] marks [] number GEN.SOCKET-F-USB-SPD-3X-UP
   plan 9 87834f7dff25 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 14 vol 714094 area 141416:152,28aa46:75,466eaa:56194,b08c3c:470,f0f0ee:129548
+  model box 0 0 -45 .. 293 80 14 vol 714694 area 141416:376,28aa46:75,466eaa:56194,b08c3c:816,f0f0ee:129548
 socket.schuko 3 +ip44+usb+spd
   part GEN.SOCKET-F-IP44-LID-USB-SPD-3X-UP [] marks [] number GEN.SOCKET-F-IP44-LID-USB-SPD-3X-UP
   plan 11 1fa90942cb46 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 793767 area 141416:152,28aa46:75,466eaa:56194,b08c3c:470,e0e2e4:57336,f0f0ee:129548
+  model box 0 0 -45 .. 293 80 20 vol 801094 area 141416:376,28aa46:75,466eaa:56194,b08c3c:816,e0e2e4:27360,f0f0ee:129548
 socket.schuko 3 +ip55+usb+spd
   part GEN.SOCKET-F-IP55-LID-USB-SPD-3X-UP [] marks [] number GEN.SOCKET-F-IP55-LID-USB-SPD-3X-UP
   plan 11 075151560fef [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 793767 area 141416:152,28aa46:75,466eaa:56194,8e8f90:186884,b08c3c:470
+  model box 0 0 -45 .. 293 80 20 vol 801094 area 141416:376,28aa46:75,466eaa:56194,8e8f90:156908,b08c3c:816
 socket.schuko 3 +flush
   part GEN.SOCKET-F-3X-UP [] marks [] number GEN.SOCKET-F-3X-UP
   plan 5 9cdbb97612cf [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 12 vol 530212 area 466eaa:42146,b08c3c:470,f0f0ee:109884
+  model box 0 0 -45 .. 222 80 12 vol 530812 area 141416:224,466eaa:42146,b08c3c:816,f0f0ee:109884
 socket.schuko 3 +ip44+flush
   part GEN.SOCKET-F-IP44-LID-3X-UP [] marks [] number GEN.SOCKET-F-IP44-LID-3X-UP
   plan 7 80fc3825fc7b [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 609885 area 466eaa:42146,b08c3c:470,e0e2e4:57336,f0f0ee:109884
+  model box 0 0 -45 .. 222 80 20 vol 617212 area 141416:224,466eaa:42146,b08c3c:816,e0e2e4:27360,f0f0ee:109884
 socket.schuko 3 +ip55+flush
   part GEN.SOCKET-F-IP55-LID-3X-UP [] marks [] number GEN.SOCKET-F-IP55-LID-3X-UP
   plan 7 fccc2bc4ee19 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 609885 area 466eaa:42146,8e8f90:167220,b08c3c:470
+  model box 0 0 -45 .. 222 80 20 vol 617212 area 141416:224,466eaa:42146,8e8f90:137244,b08c3c:816
 socket.schuko 3 +usb+flush
   part GEN.SOCKET-F-USB-3X-UP [] marks [] number GEN.SOCKET-F-USB-3X-UP
   plan 7 c7bec73cb7f2 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 14 vol 530296 area 141416:152,466eaa:42146,b08c3c:470,f0f0ee:109884
+  model box 0 0 -45 .. 222 80 14 vol 530896 area 141416:376,466eaa:42146,b08c3c:816,f0f0ee:109884
 socket.schuko 3 +ip44+usb+flush
   part GEN.SOCKET-F-IP44-LID-USB-3X-UP [] marks [] number GEN.SOCKET-F-IP44-LID-USB-3X-UP
   plan 9 98d5e7b9445a [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 609969 area 141416:152,466eaa:42146,b08c3c:470,e0e2e4:57336,f0f0ee:109884
+  model box 0 0 -45 .. 222 80 20 vol 617296 area 141416:376,466eaa:42146,b08c3c:816,e0e2e4:27360,f0f0ee:109884
 socket.schuko 3 +ip55+usb+flush
   part GEN.SOCKET-F-IP55-LID-USB-3X-UP [] marks [] number GEN.SOCKET-F-IP55-LID-USB-3X-UP
   plan 9 dec0ff7f49dd [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 609969 area 141416:152,466eaa:42146,8e8f90:167220,b08c3c:470
+  model box 0 0 -45 .. 222 80 20 vol 617296 area 141416:376,466eaa:42146,8e8f90:137244,b08c3c:816
 socket.schuko 3 +spd+flush
   part GEN.SOCKET-F-SPD-3X-UP [] marks [] number GEN.SOCKET-F-SPD-3X-UP
   plan 7 9f4fdc4414bd [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 13 vol 714010 area 28aa46:75,466eaa:56194,b08c3c:470,f0f0ee:129548
+  model box 0 0 -45 .. 293 80 13 vol 714610 area 141416:224,28aa46:75,466eaa:56194,b08c3c:816,f0f0ee:129548
 socket.schuko 3 +ip44+spd+flush
   part GEN.SOCKET-F-IP44-LID-SPD-3X-UP [] marks [] number GEN.SOCKET-F-IP44-LID-SPD-3X-UP
   plan 9 aa775fd86bc8 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 793683 area 28aa46:75,466eaa:56194,b08c3c:470,e0e2e4:57336,f0f0ee:129548
+  model box 0 0 -45 .. 293 80 20 vol 801010 area 141416:224,28aa46:75,466eaa:56194,b08c3c:816,e0e2e4:27360,f0f0ee:129548
 socket.schuko 3 +ip55+spd+flush
   part GEN.SOCKET-F-IP55-LID-SPD-3X-UP [] marks [] number GEN.SOCKET-F-IP55-LID-SPD-3X-UP
   plan 9 1a0732566e83 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 793683 area 28aa46:75,466eaa:56194,8e8f90:186884,b08c3c:470
+  model box 0 0 -45 .. 293 80 20 vol 801010 area 141416:224,28aa46:75,466eaa:56194,8e8f90:156908,b08c3c:816
 socket.schuko 3 +usb+spd+flush
   part GEN.SOCKET-F-USB-SPD-3X-UP [] marks [] number GEN.SOCKET-F-USB-SPD-3X-UP
   plan 9 87834f7dff25 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 14 vol 714094 area 141416:152,28aa46:75,466eaa:56194,b08c3c:470,f0f0ee:129548
+  model box 0 0 -45 .. 293 80 14 vol 714694 area 141416:376,28aa46:75,466eaa:56194,b08c3c:816,f0f0ee:129548
 socket.schuko 3 +ip44+usb+spd+flush
   part GEN.SOCKET-F-IP44-LID-USB-SPD-3X-UP [] marks [] number GEN.SOCKET-F-IP44-LID-USB-SPD-3X-UP
   plan 11 1fa90942cb46 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 793767 area 141416:152,28aa46:75,466eaa:56194,b08c3c:470,e0e2e4:57336,f0f0ee:129548
+  model box 0 0 -45 .. 293 80 20 vol 801094 area 141416:376,28aa46:75,466eaa:56194,b08c3c:816,e0e2e4:27360,f0f0ee:129548
 socket.schuko 3 +ip55+usb+spd+flush
   part GEN.SOCKET-F-IP55-LID-USB-SPD-3X-UP [] marks [] number GEN.SOCKET-F-IP55-LID-USB-SPD-3X-UP
   plan 11 075151560fef [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 793767 area 141416:152,28aa46:75,466eaa:56194,8e8f90:186884,b08c3c:470
+  model box 0 0 -45 .. 293 80 20 vol 801094 area 141416:376,28aa46:75,466eaa:56194,8e8f90:156908,b08c3c:816
 socket.schuko 3 +surface
   part GEN.SOCKET-F-3X-AP [] marks [] number GEN.SOCKET-F-3X-AP
   plan 5 9cdbb97612cf [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 222 80 40 vol 650134 area b08c3c:470,f0f0ee:162316
+  model box 0 0 0 .. 222 80 40 vol 650734 area 141416:224,b08c3c:816,f0f0ee:162316
 socket.schuko 3 +ip44+surface
   part GEN.SOCKET-F-IP44-LID-3X-AP [] marks [] number GEN.SOCKET-F-IP44-LID-3X-AP
   plan 7 80fc3825fc7b [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 222 80 48 vol 729806 area b08c3c:470,e0e2e4:57336,f0f0ee:162316
+  model box 0 0 0 .. 222 80 48 vol 737134 area 141416:224,b08c3c:816,e0e2e4:27360,f0f0ee:162316
 socket.schuko 3 +ip55+surface
   part GEN.SOCKET-F-IP55-LID-3X-AP [] marks [] number GEN.SOCKET-F-IP55-LID-3X-AP
   plan 7 fccc2bc4ee19 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 222 80 48 vol 729806 area 8e8f90:219652,b08c3c:470
+  model box 0 0 0 .. 222 80 48 vol 737134 area 141416:224,8e8f90:189676,b08c3c:816
 socket.schuko 3 +usb+surface
   part GEN.SOCKET-F-USB-3X-AP [] marks [] number GEN.SOCKET-F-USB-3X-AP
   plan 7 c7bec73cb7f2 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 222 80 42 vol 650218 area 141416:152,b08c3c:470,f0f0ee:162316
+  model box 0 0 0 .. 222 80 42 vol 650818 area 141416:376,b08c3c:816,f0f0ee:162316
 socket.schuko 3 +ip44+usb+surface
   part GEN.SOCKET-F-IP44-LID-USB-3X-AP [] marks [] number GEN.SOCKET-F-IP44-LID-USB-3X-AP
   plan 9 98d5e7b9445a [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 222 80 48 vol 729890 area 141416:152,b08c3c:470,e0e2e4:57336,f0f0ee:162316
+  model box 0 0 0 .. 222 80 48 vol 737218 area 141416:376,b08c3c:816,e0e2e4:27360,f0f0ee:162316
 socket.schuko 3 +ip55+usb+surface
   part GEN.SOCKET-F-IP55-LID-USB-3X-AP [] marks [] number GEN.SOCKET-F-IP55-LID-USB-3X-AP
   plan 9 dec0ff7f49dd [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 222 80 48 vol 729890 area 141416:152,8e8f90:219652,b08c3c:470
+  model box 0 0 0 .. 222 80 48 vol 737218 area 141416:376,8e8f90:189676,b08c3c:816
 socket.schuko 3 +spd+surface
   part GEN.SOCKET-F-SPD-3X-AP [] marks [] number GEN.SOCKET-F-SPD-3X-AP
   plan 7 9f4fdc4414bd [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 293 80 41 vol 867186 area 28aa46:75,b08c3c:470,f0f0ee:197316
+  model box 0 0 0 .. 293 80 41 vol 867786 area 141416:224,28aa46:75,b08c3c:816,f0f0ee:197316
 socket.schuko 3 +ip44+spd+surface
   part GEN.SOCKET-F-IP44-LID-SPD-3X-AP [] marks [] number GEN.SOCKET-F-IP44-LID-SPD-3X-AP
   plan 9 aa775fd86bc8 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 293 80 48 vol 946858 area 28aa46:75,b08c3c:470,e0e2e4:57336,f0f0ee:197316
+  model box 0 0 0 .. 293 80 48 vol 954186 area 141416:224,28aa46:75,b08c3c:816,e0e2e4:27360,f0f0ee:197316
 socket.schuko 3 +ip55+spd+surface
   part GEN.SOCKET-F-IP55-LID-SPD-3X-AP [] marks [] number GEN.SOCKET-F-IP55-LID-SPD-3X-AP
   plan 9 1a0732566e83 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 293 80 48 vol 946858 area 28aa46:75,8e8f90:254652,b08c3c:470
+  model box 0 0 0 .. 293 80 48 vol 954186 area 141416:224,28aa46:75,8e8f90:224676,b08c3c:816
 socket.schuko 3 +usb+spd+surface
   part GEN.SOCKET-F-USB-SPD-3X-AP [] marks [] number GEN.SOCKET-F-USB-SPD-3X-AP
   plan 9 87834f7dff25 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 293 80 42 vol 867270 area 141416:152,28aa46:75,b08c3c:470,f0f0ee:197316
+  model box 0 0 0 .. 293 80 42 vol 867870 area 141416:376,28aa46:75,b08c3c:816,f0f0ee:197316
 socket.schuko 3 +ip44+usb+spd+surface
   part GEN.SOCKET-F-IP44-LID-USB-SPD-3X-AP [] marks [] number GEN.SOCKET-F-IP44-LID-USB-SPD-3X-AP
   plan 11 1fa90942cb46 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 293 80 48 vol 946942 area 141416:152,28aa46:75,b08c3c:470,e0e2e4:57336,f0f0ee:197316
+  model box 0 0 0 .. 293 80 48 vol 954270 area 141416:376,28aa46:75,b08c3c:816,e0e2e4:27360,f0f0ee:197316
 socket.schuko 3 +ip55+usb+spd+surface
   part GEN.SOCKET-F-IP55-LID-USB-SPD-3X-AP [] marks [] number GEN.SOCKET-F-IP55-LID-USB-SPD-3X-AP
   plan 11 075151560fef [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 293 80 48 vol 946942 area 141416:152,28aa46:75,8e8f90:254652,b08c3c:470
+  model box 0 0 0 .. 293 80 48 vol 954270 area 141416:376,28aa46:75,8e8f90:224676,b08c3c:816
 socket.schuko 4
   part GEN.SOCKET-F-4X-UP [] marks [] number GEN.SOCKET-F-4X-UP
   plan 5 df95b835120f [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 12 vol 705029 area 466eaa:56194,b08c3c:626,f0f0ee:145962
+  model box 0 0 -45 .. 293 80 12 vol 705829 area 141416:299,466eaa:56194,b08c3c:1088,f0f0ee:145962
 socket.schuko 4 +ip44
   part GEN.SOCKET-F-IP44-LID-4X-UP [] marks [] number GEN.SOCKET-F-IP44-LID-4X-UP
   plan 7 cc99b38db76b [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 811259 area 466eaa:56194,b08c3c:626,e0e2e4:76448,f0f0ee:145962
+  model box 0 0 -45 .. 293 80 20 vol 821029 area 141416:299,466eaa:56194,b08c3c:1088,e0e2e4:36480,f0f0ee:145962
 socket.schuko 4 +ip55
   part GEN.SOCKET-F-IP55-LID-4X-UP [] marks [] number GEN.SOCKET-F-IP55-LID-4X-UP
   plan 7 6b692805174a [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 811259 area 466eaa:56194,8e8f90:222409,b08c3c:626
+  model box 0 0 -45 .. 293 80 20 vol 821029 area 141416:299,466eaa:56194,8e8f90:182442,b08c3c:1088
 socket.schuko 4 +usb
   part GEN.SOCKET-F-USB-4X-UP [] marks [] number GEN.SOCKET-F-USB-4X-UP
   plan 7 b2b2880ecf2e [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 14 vol 705113 area 141416:152,466eaa:56194,b08c3c:626,f0f0ee:145962
+  model box 0 0 -45 .. 293 80 14 vol 705913 area 141416:451,466eaa:56194,b08c3c:1088,f0f0ee:145962
 socket.schuko 4 +ip44+usb
   part GEN.SOCKET-F-IP44-LID-USB-4X-UP [] marks [] number GEN.SOCKET-F-IP44-LID-USB-4X-UP
   plan 9 b1176be7d832 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 811343 area 141416:152,466eaa:56194,b08c3c:626,e0e2e4:76448,f0f0ee:145962
+  model box 0 0 -45 .. 293 80 20 vol 821113 area 141416:451,466eaa:56194,b08c3c:1088,e0e2e4:36480,f0f0ee:145962
 socket.schuko 4 +ip55+usb
   part GEN.SOCKET-F-IP55-LID-USB-4X-UP [] marks [] number GEN.SOCKET-F-IP55-LID-USB-4X-UP
   plan 9 536d77945b13 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 811343 area 141416:152,466eaa:56194,8e8f90:222409,b08c3c:626
+  model box 0 0 -45 .. 293 80 20 vol 821113 area 141416:451,466eaa:56194,8e8f90:182442,b08c3c:1088
 socket.schuko 4 +spd
   part GEN.SOCKET-F-SPD-4X-UP [] marks [] number GEN.SOCKET-F-SPD-4X-UP
   plan 7 671b54543b10 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 364 80 13 vol 888827 area 28aa46:75,466eaa:70243,b08c3c:626,f0f0ee:165626
+  model box 0 0 -45 .. 364 80 13 vol 889627 area 141416:299,28aa46:75,466eaa:70243,b08c3c:1088,f0f0ee:165626
 socket.schuko 4 +ip44+spd
   part GEN.SOCKET-F-IP44-LID-SPD-4X-UP [] marks [] number GEN.SOCKET-F-IP44-LID-SPD-4X-UP
   plan 9 f6151b4026b8 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 364 80 20 vol 995057 area 28aa46:75,466eaa:70243,b08c3c:626,e0e2e4:76448,f0f0ee:165626
+  model box 0 0 -45 .. 364 80 20 vol 1004827 area 141416:299,28aa46:75,466eaa:70243,b08c3c:1088,e0e2e4:36480,f0f0ee:165626
 socket.schuko 4 +ip55+spd
   part GEN.SOCKET-F-IP55-LID-SPD-4X-UP [] marks [] number GEN.SOCKET-F-IP55-LID-SPD-4X-UP
   plan 9 0861332888a3 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 364 80 20 vol 995057 area 28aa46:75,466eaa:70243,8e8f90:242073,b08c3c:626
+  model box 0 0 -45 .. 364 80 20 vol 1004827 area 141416:299,28aa46:75,466eaa:70243,8e8f90:202106,b08c3c:1088
 socket.schuko 4 +usb+spd
   part GEN.SOCKET-F-USB-SPD-4X-UP [] marks [] number GEN.SOCKET-F-USB-SPD-4X-UP
   plan 9 f8c907930d77 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 364 80 14 vol 888911 area 141416:152,28aa46:75,466eaa:70243,b08c3c:626,f0f0ee:165626
+  model box 0 0 -45 .. 364 80 14 vol 889711 area 141416:451,28aa46:75,466eaa:70243,b08c3c:1088,f0f0ee:165626
 socket.schuko 4 +ip44+usb+spd
   part GEN.SOCKET-F-IP44-LID-USB-SPD-4X-UP [] marks [] number GEN.SOCKET-F-IP44-LID-USB-SPD-4X-UP
   plan 11 91d58d6c7a03 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 364 80 20 vol 995141 area 141416:152,28aa46:75,466eaa:70243,b08c3c:626,e0e2e4:76448,f0f0ee:165626
+  model box 0 0 -45 .. 364 80 20 vol 1004911 area 141416:451,28aa46:75,466eaa:70243,b08c3c:1088,e0e2e4:36480,f0f0ee:165626
 socket.schuko 4 +ip55+usb+spd
   part GEN.SOCKET-F-IP55-LID-USB-SPD-4X-UP [] marks [] number GEN.SOCKET-F-IP55-LID-USB-SPD-4X-UP
   plan 11 9f26d22d120f [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 364 80 20 vol 995141 area 141416:152,28aa46:75,466eaa:70243,8e8f90:242073,b08c3c:626
+  model box 0 0 -45 .. 364 80 20 vol 1004911 area 141416:451,28aa46:75,466eaa:70243,8e8f90:202106,b08c3c:1088
 socket.schuko 4 +flush
   part GEN.SOCKET-F-4X-UP [] marks [] number GEN.SOCKET-F-4X-UP
   plan 5 df95b835120f [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 12 vol 705029 area 466eaa:56194,b08c3c:626,f0f0ee:145962
+  model box 0 0 -45 .. 293 80 12 vol 705829 area 141416:299,466eaa:56194,b08c3c:1088,f0f0ee:145962
 socket.schuko 4 +ip44+flush
   part GEN.SOCKET-F-IP44-LID-4X-UP [] marks [] number GEN.SOCKET-F-IP44-LID-4X-UP
   plan 7 cc99b38db76b [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 811259 area 466eaa:56194,b08c3c:626,e0e2e4:76448,f0f0ee:145962
+  model box 0 0 -45 .. 293 80 20 vol 821029 area 141416:299,466eaa:56194,b08c3c:1088,e0e2e4:36480,f0f0ee:145962
 socket.schuko 4 +ip55+flush
   part GEN.SOCKET-F-IP55-LID-4X-UP [] marks [] number GEN.SOCKET-F-IP55-LID-4X-UP
   plan 7 6b692805174a [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 811259 area 466eaa:56194,8e8f90:222409,b08c3c:626
+  model box 0 0 -45 .. 293 80 20 vol 821029 area 141416:299,466eaa:56194,8e8f90:182442,b08c3c:1088
 socket.schuko 4 +usb+flush
   part GEN.SOCKET-F-USB-4X-UP [] marks [] number GEN.SOCKET-F-USB-4X-UP
   plan 7 b2b2880ecf2e [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 14 vol 705113 area 141416:152,466eaa:56194,b08c3c:626,f0f0ee:145962
+  model box 0 0 -45 .. 293 80 14 vol 705913 area 141416:451,466eaa:56194,b08c3c:1088,f0f0ee:145962
 socket.schuko 4 +ip44+usb+flush
   part GEN.SOCKET-F-IP44-LID-USB-4X-UP [] marks [] number GEN.SOCKET-F-IP44-LID-USB-4X-UP
   plan 9 b1176be7d832 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 811343 area 141416:152,466eaa:56194,b08c3c:626,e0e2e4:76448,f0f0ee:145962
+  model box 0 0 -45 .. 293 80 20 vol 821113 area 141416:451,466eaa:56194,b08c3c:1088,e0e2e4:36480,f0f0ee:145962
 socket.schuko 4 +ip55+usb+flush
   part GEN.SOCKET-F-IP55-LID-USB-4X-UP [] marks [] number GEN.SOCKET-F-IP55-LID-USB-4X-UP
   plan 9 536d77945b13 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 811343 area 141416:152,466eaa:56194,8e8f90:222409,b08c3c:626
+  model box 0 0 -45 .. 293 80 20 vol 821113 area 141416:451,466eaa:56194,8e8f90:182442,b08c3c:1088
 socket.schuko 4 +spd+flush
   part GEN.SOCKET-F-SPD-4X-UP [] marks [] number GEN.SOCKET-F-SPD-4X-UP
   plan 7 671b54543b10 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 364 80 13 vol 888827 area 28aa46:75,466eaa:70243,b08c3c:626,f0f0ee:165626
+  model box 0 0 -45 .. 364 80 13 vol 889627 area 141416:299,28aa46:75,466eaa:70243,b08c3c:1088,f0f0ee:165626
 socket.schuko 4 +ip44+spd+flush
   part GEN.SOCKET-F-IP44-LID-SPD-4X-UP [] marks [] number GEN.SOCKET-F-IP44-LID-SPD-4X-UP
   plan 9 f6151b4026b8 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 364 80 20 vol 995057 area 28aa46:75,466eaa:70243,b08c3c:626,e0e2e4:76448,f0f0ee:165626
+  model box 0 0 -45 .. 364 80 20 vol 1004827 area 141416:299,28aa46:75,466eaa:70243,b08c3c:1088,e0e2e4:36480,f0f0ee:165626
 socket.schuko 4 +ip55+spd+flush
   part GEN.SOCKET-F-IP55-LID-SPD-4X-UP [] marks [] number GEN.SOCKET-F-IP55-LID-SPD-4X-UP
   plan 9 0861332888a3 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 364 80 20 vol 995057 area 28aa46:75,466eaa:70243,8e8f90:242073,b08c3c:626
+  model box 0 0 -45 .. 364 80 20 vol 1004827 area 141416:299,28aa46:75,466eaa:70243,8e8f90:202106,b08c3c:1088
 socket.schuko 4 +usb+spd+flush
   part GEN.SOCKET-F-USB-SPD-4X-UP [] marks [] number GEN.SOCKET-F-USB-SPD-4X-UP
   plan 9 f8c907930d77 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 364 80 14 vol 888911 area 141416:152,28aa46:75,466eaa:70243,b08c3c:626,f0f0ee:165626
+  model box 0 0 -45 .. 364 80 14 vol 889711 area 141416:451,28aa46:75,466eaa:70243,b08c3c:1088,f0f0ee:165626
 socket.schuko 4 +ip44+usb+spd+flush
   part GEN.SOCKET-F-IP44-LID-USB-SPD-4X-UP [] marks [] number GEN.SOCKET-F-IP44-LID-USB-SPD-4X-UP
   plan 11 91d58d6c7a03 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 364 80 20 vol 995141 area 141416:152,28aa46:75,466eaa:70243,b08c3c:626,e0e2e4:76448,f0f0ee:165626
+  model box 0 0 -45 .. 364 80 20 vol 1004911 area 141416:451,28aa46:75,466eaa:70243,b08c3c:1088,e0e2e4:36480,f0f0ee:165626
 socket.schuko 4 +ip55+usb+spd+flush
   part GEN.SOCKET-F-IP55-LID-USB-SPD-4X-UP [] marks [] number GEN.SOCKET-F-IP55-LID-USB-SPD-4X-UP
   plan 11 9f26d22d120f [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 364 80 20 vol 995141 area 141416:152,28aa46:75,466eaa:70243,8e8f90:242073,b08c3c:626
+  model box 0 0 -45 .. 364 80 20 vol 1004911 area 141416:451,28aa46:75,466eaa:70243,8e8f90:202106,b08c3c:1088
 socket.schuko 4 +surface
   part GEN.SOCKET-F-4X-AP [] marks [] number GEN.SOCKET-F-4X-AP
   plan 5 df95b835120f [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 293 80 40 vol 858205 area b08c3c:626,f0f0ee:213730
+  model box 0 0 0 .. 293 80 40 vol 859005 area 141416:299,b08c3c:1088,f0f0ee:213730
 socket.schuko 4 +ip44+surface
   part GEN.SOCKET-F-IP44-LID-4X-AP [] marks [] number GEN.SOCKET-F-IP44-LID-4X-AP
   plan 7 cc99b38db76b [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 293 80 48 vol 964435 area b08c3c:626,e0e2e4:76448,f0f0ee:213730
+  model box 0 0 0 .. 293 80 48 vol 974205 area 141416:299,b08c3c:1088,e0e2e4:36480,f0f0ee:213730
 socket.schuko 4 +ip55+surface
   part GEN.SOCKET-F-IP55-LID-4X-AP [] marks [] number GEN.SOCKET-F-IP55-LID-4X-AP
   plan 7 6b692805174a [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 293 80 48 vol 964435 area 8e8f90:290177,b08c3c:626
+  model box 0 0 0 .. 293 80 48 vol 974205 area 141416:299,8e8f90:250210,b08c3c:1088
 socket.schuko 4 +usb+surface
   part GEN.SOCKET-F-USB-4X-AP [] marks [] number GEN.SOCKET-F-USB-4X-AP
   plan 7 b2b2880ecf2e [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 293 80 42 vol 858289 area 141416:152,b08c3c:626,f0f0ee:213730
+  model box 0 0 0 .. 293 80 42 vol 859089 area 141416:451,b08c3c:1088,f0f0ee:213730
 socket.schuko 4 +ip44+usb+surface
   part GEN.SOCKET-F-IP44-LID-USB-4X-AP [] marks [] number GEN.SOCKET-F-IP44-LID-USB-4X-AP
   plan 9 b1176be7d832 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 293 80 48 vol 964519 area 141416:152,b08c3c:626,e0e2e4:76448,f0f0ee:213730
+  model box 0 0 0 .. 293 80 48 vol 974289 area 141416:451,b08c3c:1088,e0e2e4:36480,f0f0ee:213730
 socket.schuko 4 +ip55+usb+surface
   part GEN.SOCKET-F-IP55-LID-USB-4X-AP [] marks [] number GEN.SOCKET-F-IP55-LID-USB-4X-AP
   plan 9 536d77945b13 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 293 80 48 vol 964519 area 141416:152,8e8f90:290177,b08c3c:626
+  model box 0 0 0 .. 293 80 48 vol 974289 area 141416:451,8e8f90:250210,b08c3c:1088
 socket.schuko 4 +spd+surface
   part GEN.SOCKET-F-SPD-4X-AP [] marks [] number GEN.SOCKET-F-SPD-4X-AP
   plan 7 671b54543b10 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 364 80 41 vol 1075257 area 28aa46:75,b08c3c:626,f0f0ee:248730
+  model box 0 0 0 .. 364 80 41 vol 1076057 area 141416:299,28aa46:75,b08c3c:1088,f0f0ee:248730
 socket.schuko 4 +ip44+spd+surface
   part GEN.SOCKET-F-IP44-LID-SPD-4X-AP [] marks [] number GEN.SOCKET-F-IP44-LID-SPD-4X-AP
   plan 9 f6151b4026b8 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 364 80 48 vol 1181487 area 28aa46:75,b08c3c:626,e0e2e4:76448,f0f0ee:248730
+  model box 0 0 0 .. 364 80 48 vol 1191257 area 141416:299,28aa46:75,b08c3c:1088,e0e2e4:36480,f0f0ee:248730
 socket.schuko 4 +ip55+spd+surface
   part GEN.SOCKET-F-IP55-LID-SPD-4X-AP [] marks [] number GEN.SOCKET-F-IP55-LID-SPD-4X-AP
   plan 9 0861332888a3 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 364 80 48 vol 1181487 area 28aa46:75,8e8f90:325177,b08c3c:626
+  model box 0 0 0 .. 364 80 48 vol 1191257 area 141416:299,28aa46:75,8e8f90:285210,b08c3c:1088
 socket.schuko 4 +usb+spd+surface
   part GEN.SOCKET-F-USB-SPD-4X-AP [] marks [] number GEN.SOCKET-F-USB-SPD-4X-AP
   plan 9 f8c907930d77 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 364 80 42 vol 1075341 area 141416:152,28aa46:75,b08c3c:626,f0f0ee:248730
+  model box 0 0 0 .. 364 80 42 vol 1076141 area 141416:451,28aa46:75,b08c3c:1088,f0f0ee:248730
 socket.schuko 4 +ip44+usb+spd+surface
   part GEN.SOCKET-F-IP44-LID-USB-SPD-4X-AP [] marks [] number GEN.SOCKET-F-IP44-LID-USB-SPD-4X-AP
   plan 11 91d58d6c7a03 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 364 80 48 vol 1181571 area 141416:152,28aa46:75,b08c3c:626,e0e2e4:76448,f0f0ee:248730
+  model box 0 0 0 .. 364 80 48 vol 1191341 area 141416:451,28aa46:75,b08c3c:1088,e0e2e4:36480,f0f0ee:248730
 socket.schuko 4 +ip55+usb+spd+surface
   part GEN.SOCKET-F-IP55-LID-USB-SPD-4X-AP [] marks [] number GEN.SOCKET-F-IP55-LID-USB-SPD-4X-AP
   plan 11 9f26d22d120f [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 364 80 48 vol 1181571 area 141416:152,28aa46:75,8e8f90:325177,b08c3c:626
+  model box 0 0 0 .. 364 80 48 vol 1191341 area 141416:451,28aa46:75,8e8f90:285210,b08c3c:1088
 socket.type_e 1
   part GEN.SOCKET-E-UP [] marks [] number GEN.SOCKET-E-UP
   plan 3 9cf8cf16344b [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 80 80 12 vol 180560 area 466eaa:14049,f0f0ee:37730
+  model box 0 0 -45 .. 80 80 12 vol 180741 area 141416:75,466eaa:14049,b08c3c:164,f0f0ee:37730
 socket.type_e 1 +ip44
   part GEN.SOCKET-E-IP44-LID-UP [] marks [] number GEN.SOCKET-E-IP44-LID-UP
   plan 5 d88ead08baa0 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 80 80 20 vol 207118 area 466eaa:14049,e0e2e4:19112,f0f0ee:37730
+  model box 0 0 -45 .. 80 80 20 vol 209541 area 141416:75,466eaa:14049,b08c3c:164,e0e2e4:9120,f0f0ee:37730
 socket.type_e 1 +ip55
   part GEN.SOCKET-E-IP55-LID-UP [] marks [] number GEN.SOCKET-E-IP55-LID-UP
   plan 5 33c0c3cd50c2 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 80 80 20 vol 207118 area 466eaa:14049,8e8f90:56842
+  model box 0 0 -45 .. 80 80 20 vol 209541 area 141416:75,466eaa:14049,8e8f90:46850,b08c3c:164
 socket.type_e 1 +usb
   part GEN.SOCKET-E-UP [] marks [] number GEN.SOCKET-E-UP
   plan 5 aa77971f5dc8 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 80 80 14 vol 180644 area 141416:152,466eaa:14049,f0f0ee:37730
+  model box 0 0 -45 .. 80 80 14 vol 180825 area 141416:227,466eaa:14049,b08c3c:164,f0f0ee:37730
 socket.type_e 1 +ip44+usb
   part GEN.SOCKET-E-IP44-LID-UP [] marks [] number GEN.SOCKET-E-IP44-LID-UP
   plan 7 11879d9bd746 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 80 80 20 vol 207202 area 141416:152,466eaa:14049,e0e2e4:19112,f0f0ee:37730
+  model box 0 0 -45 .. 80 80 20 vol 209625 area 141416:227,466eaa:14049,b08c3c:164,e0e2e4:9120,f0f0ee:37730
 socket.type_e 1 +ip55+usb
   part GEN.SOCKET-E-IP55-LID-UP [] marks [] number GEN.SOCKET-E-IP55-LID-UP
   plan 7 0f15acbbff4d [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 80 80 20 vol 207202 area 141416:152,466eaa:14049,8e8f90:56842
+  model box 0 0 -45 .. 80 80 20 vol 209625 area 141416:227,466eaa:14049,8e8f90:46850,b08c3c:164
 socket.type_e 1 +spd
   part GEN.SOCKET-E-UP [] marks [] number GEN.SOCKET-E-UP
   plan 5 27c8b2b7bbba [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 13 vol 364358 area 28aa46:75,466eaa:28097,f0f0ee:57394
+  model box 0 0 -45 .. 151 80 13 vol 364539 area 141416:75,28aa46:75,466eaa:28097,b08c3c:164,f0f0ee:57394
 socket.type_e 1 +ip44+spd
   part GEN.SOCKET-E-IP44-LID-UP [] marks [] number GEN.SOCKET-E-IP44-LID-UP
   plan 7 5b420409a6a4 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 390916 area 28aa46:75,466eaa:28097,e0e2e4:19112,f0f0ee:57394
+  model box 0 0 -45 .. 151 80 20 vol 393339 area 141416:75,28aa46:75,466eaa:28097,b08c3c:164,e0e2e4:9120,f0f0ee:57394
 socket.type_e 1 +ip55+spd
   part GEN.SOCKET-E-IP55-LID-UP [] marks [] number GEN.SOCKET-E-IP55-LID-UP
   plan 7 5b9d7dbf1182 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 390916 area 28aa46:75,466eaa:28097,8e8f90:76506
+  model box 0 0 -45 .. 151 80 20 vol 393339 area 141416:75,28aa46:75,466eaa:28097,8e8f90:66514,b08c3c:164
 socket.type_e 1 +usb+spd
   part GEN.SOCKET-E-UP [] marks [] number GEN.SOCKET-E-UP
   plan 7 aed95c583cfd [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 14 vol 364442 area 141416:152,28aa46:75,466eaa:28097,f0f0ee:57394
+  model box 0 0 -45 .. 151 80 14 vol 364623 area 141416:227,28aa46:75,466eaa:28097,b08c3c:164,f0f0ee:57394
 socket.type_e 1 +ip44+usb+spd
   part GEN.SOCKET-E-IP44-LID-UP [] marks [] number GEN.SOCKET-E-IP44-LID-UP
   plan 9 7ccf25720bee [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 391000 area 141416:152,28aa46:75,466eaa:28097,e0e2e4:19112,f0f0ee:57394
+  model box 0 0 -45 .. 151 80 20 vol 393423 area 141416:227,28aa46:75,466eaa:28097,b08c3c:164,e0e2e4:9120,f0f0ee:57394
 socket.type_e 1 +ip55+usb+spd
   part GEN.SOCKET-E-IP55-LID-UP [] marks [] number GEN.SOCKET-E-IP55-LID-UP
   plan 9 aac6deec95b9 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 391000 area 141416:152,28aa46:75,466eaa:28097,8e8f90:76506
+  model box 0 0 -45 .. 151 80 20 vol 393423 area 141416:227,28aa46:75,466eaa:28097,8e8f90:66514,b08c3c:164
 socket.type_e 1 +flush
   part GEN.SOCKET-E-UP [] marks [] number GEN.SOCKET-E-UP
   plan 3 9cf8cf16344b [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 80 80 12 vol 180560 area 466eaa:14049,f0f0ee:37730
+  model box 0 0 -45 .. 80 80 12 vol 180741 area 141416:75,466eaa:14049,b08c3c:164,f0f0ee:37730
 socket.type_e 1 +ip44+flush
   part GEN.SOCKET-E-IP44-LID-UP [] marks [] number GEN.SOCKET-E-IP44-LID-UP
   plan 5 d88ead08baa0 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 80 80 20 vol 207118 area 466eaa:14049,e0e2e4:19112,f0f0ee:37730
+  model box 0 0 -45 .. 80 80 20 vol 209541 area 141416:75,466eaa:14049,b08c3c:164,e0e2e4:9120,f0f0ee:37730
 socket.type_e 1 +ip55+flush
   part GEN.SOCKET-E-IP55-LID-UP [] marks [] number GEN.SOCKET-E-IP55-LID-UP
   plan 5 33c0c3cd50c2 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 80 80 20 vol 207118 area 466eaa:14049,8e8f90:56842
+  model box 0 0 -45 .. 80 80 20 vol 209541 area 141416:75,466eaa:14049,8e8f90:46850,b08c3c:164
 socket.type_e 1 +usb+flush
   part GEN.SOCKET-E-UP [] marks [] number GEN.SOCKET-E-UP
   plan 5 aa77971f5dc8 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 80 80 14 vol 180644 area 141416:152,466eaa:14049,f0f0ee:37730
+  model box 0 0 -45 .. 80 80 14 vol 180825 area 141416:227,466eaa:14049,b08c3c:164,f0f0ee:37730
 socket.type_e 1 +ip44+usb+flush
   part GEN.SOCKET-E-IP44-LID-UP [] marks [] number GEN.SOCKET-E-IP44-LID-UP
   plan 7 11879d9bd746 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 80 80 20 vol 207202 area 141416:152,466eaa:14049,e0e2e4:19112,f0f0ee:37730
+  model box 0 0 -45 .. 80 80 20 vol 209625 area 141416:227,466eaa:14049,b08c3c:164,e0e2e4:9120,f0f0ee:37730
 socket.type_e 1 +ip55+usb+flush
   part GEN.SOCKET-E-IP55-LID-UP [] marks [] number GEN.SOCKET-E-IP55-LID-UP
   plan 7 0f15acbbff4d [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 80 80 20 vol 207202 area 141416:152,466eaa:14049,8e8f90:56842
+  model box 0 0 -45 .. 80 80 20 vol 209625 area 141416:227,466eaa:14049,8e8f90:46850,b08c3c:164
 socket.type_e 1 +spd+flush
   part GEN.SOCKET-E-UP [] marks [] number GEN.SOCKET-E-UP
   plan 5 27c8b2b7bbba [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 13 vol 364358 area 28aa46:75,466eaa:28097,f0f0ee:57394
+  model box 0 0 -45 .. 151 80 13 vol 364539 area 141416:75,28aa46:75,466eaa:28097,b08c3c:164,f0f0ee:57394
 socket.type_e 1 +ip44+spd+flush
   part GEN.SOCKET-E-IP44-LID-UP [] marks [] number GEN.SOCKET-E-IP44-LID-UP
   plan 7 5b420409a6a4 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 390916 area 28aa46:75,466eaa:28097,e0e2e4:19112,f0f0ee:57394
+  model box 0 0 -45 .. 151 80 20 vol 393339 area 141416:75,28aa46:75,466eaa:28097,b08c3c:164,e0e2e4:9120,f0f0ee:57394
 socket.type_e 1 +ip55+spd+flush
   part GEN.SOCKET-E-IP55-LID-UP [] marks [] number GEN.SOCKET-E-IP55-LID-UP
   plan 7 5b9d7dbf1182 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 390916 area 28aa46:75,466eaa:28097,8e8f90:76506
+  model box 0 0 -45 .. 151 80 20 vol 393339 area 141416:75,28aa46:75,466eaa:28097,8e8f90:66514,b08c3c:164
 socket.type_e 1 +usb+spd+flush
   part GEN.SOCKET-E-UP [] marks [] number GEN.SOCKET-E-UP
   plan 7 aed95c583cfd [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 14 vol 364442 area 141416:152,28aa46:75,466eaa:28097,f0f0ee:57394
+  model box 0 0 -45 .. 151 80 14 vol 364623 area 141416:227,28aa46:75,466eaa:28097,b08c3c:164,f0f0ee:57394
 socket.type_e 1 +ip44+usb+spd+flush
   part GEN.SOCKET-E-IP44-LID-UP [] marks [] number GEN.SOCKET-E-IP44-LID-UP
   plan 9 7ccf25720bee [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 391000 area 141416:152,28aa46:75,466eaa:28097,e0e2e4:19112,f0f0ee:57394
+  model box 0 0 -45 .. 151 80 20 vol 393423 area 141416:227,28aa46:75,466eaa:28097,b08c3c:164,e0e2e4:9120,f0f0ee:57394
 socket.type_e 1 +ip55+usb+spd+flush
   part GEN.SOCKET-E-IP55-LID-UP [] marks [] number GEN.SOCKET-E-IP55-LID-UP
   plan 9 aac6deec95b9 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 391000 area 141416:152,28aa46:75,466eaa:28097,8e8f90:76506
+  model box 0 0 -45 .. 151 80 20 vol 393423 area 141416:227,28aa46:75,466eaa:28097,8e8f90:66514,b08c3c:164
 socket.type_e 1 +surface
   part GEN.SOCKET-E-AP [] marks [] number GEN.SOCKET-E-AP
   plan 3 9cf8cf16344b [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 80 80 40 vol 233974 area f0f0ee:59490
+  model box 0 0 0 .. 80 80 40 vol 234155 area 141416:75,b08c3c:164,f0f0ee:59490
 socket.type_e 1 +ip44+surface
   part GEN.SOCKET-E-IP44-LID-AP [] marks [] number GEN.SOCKET-E-IP44-LID-AP
   plan 5 d88ead08baa0 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 80 80 48 vol 260532 area e0e2e4:19112,f0f0ee:59490
+  model box 0 0 0 .. 80 80 48 vol 262955 area 141416:75,b08c3c:164,e0e2e4:9120,f0f0ee:59490
 socket.type_e 1 +ip55+surface
   part GEN.SOCKET-E-IP55-LID-AP [] marks [] number GEN.SOCKET-E-IP55-LID-AP
   plan 5 33c0c3cd50c2 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 80 80 48 vol 260532 area 8e8f90:78602
+  model box 0 0 0 .. 80 80 48 vol 262955 area 141416:75,8e8f90:68610,b08c3c:164
 socket.type_e 1 +usb+surface
   part GEN.SOCKET-E-AP [] marks [] number GEN.SOCKET-E-AP
   plan 5 aa77971f5dc8 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 80 80 42 vol 234058 area 141416:152,f0f0ee:59490
+  model box 0 0 0 .. 80 80 42 vol 234239 area 141416:227,b08c3c:164,f0f0ee:59490
 socket.type_e 1 +ip44+usb+surface
   part GEN.SOCKET-E-IP44-LID-AP [] marks [] number GEN.SOCKET-E-IP44-LID-AP
   plan 7 11879d9bd746 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 80 80 48 vol 260616 area 141416:152,e0e2e4:19112,f0f0ee:59490
+  model box 0 0 0 .. 80 80 48 vol 263039 area 141416:227,b08c3c:164,e0e2e4:9120,f0f0ee:59490
 socket.type_e 1 +ip55+usb+surface
   part GEN.SOCKET-E-IP55-LID-AP [] marks [] number GEN.SOCKET-E-IP55-LID-AP
   plan 7 0f15acbbff4d [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 80 80 48 vol 260616 area 141416:152,8e8f90:78602
+  model box 0 0 0 .. 80 80 48 vol 263039 area 141416:227,8e8f90:68610,b08c3c:164
 socket.type_e 1 +spd+surface
   part GEN.SOCKET-E-AP [] marks [] number GEN.SOCKET-E-AP
   plan 5 27c8b2b7bbba [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 151 80 41 vol 451026 area 28aa46:75,f0f0ee:94490
+  model box 0 0 0 .. 151 80 41 vol 451206 area 141416:75,28aa46:75,b08c3c:164,f0f0ee:94490
 socket.type_e 1 +ip44+spd+surface
   part GEN.SOCKET-E-IP44-LID-AP [] marks [] number GEN.SOCKET-E-IP44-LID-AP
   plan 7 5b420409a6a4 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 151 80 48 vol 477584 area 28aa46:75,e0e2e4:19112,f0f0ee:94490
+  model box 0 0 0 .. 151 80 48 vol 480006 area 141416:75,28aa46:75,b08c3c:164,e0e2e4:9120,f0f0ee:94490
 socket.type_e 1 +ip55+spd+surface
   part GEN.SOCKET-E-IP55-LID-AP [] marks [] number GEN.SOCKET-E-IP55-LID-AP
   plan 7 5b9d7dbf1182 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 151 80 48 vol 477584 area 28aa46:75,8e8f90:113602
+  model box 0 0 0 .. 151 80 48 vol 480006 area 141416:75,28aa46:75,8e8f90:103610,b08c3c:164
 socket.type_e 1 +usb+spd+surface
   part GEN.SOCKET-E-AP [] marks [] number GEN.SOCKET-E-AP
   plan 7 aed95c583cfd [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 151 80 42 vol 451110 area 141416:152,28aa46:75,f0f0ee:94490
+  model box 0 0 0 .. 151 80 42 vol 451290 area 141416:227,28aa46:75,b08c3c:164,f0f0ee:94490
 socket.type_e 1 +ip44+usb+spd+surface
   part GEN.SOCKET-E-IP44-LID-AP [] marks [] number GEN.SOCKET-E-IP44-LID-AP
   plan 9 7ccf25720bee [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 151 80 48 vol 477668 area 141416:152,28aa46:75,e0e2e4:19112,f0f0ee:94490
+  model box 0 0 0 .. 151 80 48 vol 480090 area 141416:227,28aa46:75,b08c3c:164,e0e2e4:9120,f0f0ee:94490
 socket.type_e 1 +ip55+usb+spd+surface
   part GEN.SOCKET-E-IP55-LID-AP [] marks [] number GEN.SOCKET-E-IP55-LID-AP
   plan 9 aac6deec95b9 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 151 80 48 vol 477668 area 141416:152,28aa46:75,8e8f90:113602
+  model box 0 0 0 .. 151 80 48 vol 480090 area 141416:227,28aa46:75,8e8f90:103610,b08c3c:164
 socket.type_e 2
   part GEN.SOCKET-E-2X-UP [] marks [] number GEN.SOCKET-E-2X-UP
   plan 5 883558808eed [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 12 vol 355361 area 466eaa:28097,f0f0ee:73807
+  model box 0 0 -45 .. 151 80 12 vol 355721 area 141416:150,466eaa:28097,b08c3c:328,f0f0ee:73807
 socket.type_e 2 +ip44
   part GEN.SOCKET-E-IP44-LID-2X-UP [] marks [] number GEN.SOCKET-E-IP44-LID-2X-UP
   plan 7 cacb17723d6a [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 408476 area 466eaa:28097,e0e2e4:38224,f0f0ee:73807
+  model box 0 0 -45 .. 151 80 20 vol 413321 area 141416:150,466eaa:28097,b08c3c:328,e0e2e4:18240,f0f0ee:73807
 socket.type_e 2 +ip55
   part GEN.SOCKET-E-IP55-LID-2X-UP [] marks [] number GEN.SOCKET-E-IP55-LID-2X-UP
   plan 7 905fcce28233 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 408476 area 466eaa:28097,8e8f90:112031
+  model box 0 0 -45 .. 151 80 20 vol 413321 area 141416:150,466eaa:28097,8e8f90:92047,b08c3c:328
 socket.type_e 2 +usb
   part GEN.SOCKET-E-2X-UP [] marks [] number GEN.SOCKET-E-2X-UP
   plan 7 5dfc242f312e [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 14 vol 355445 area 141416:152,466eaa:28097,f0f0ee:73807
+  model box 0 0 -45 .. 151 80 14 vol 355805 area 141416:302,466eaa:28097,b08c3c:328,f0f0ee:73807
 socket.type_e 2 +ip44+usb
   part GEN.SOCKET-E-IP44-LID-2X-UP [] marks [] number GEN.SOCKET-E-IP44-LID-2X-UP
   plan 9 3a6ac4f26d4c [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 408560 area 141416:152,466eaa:28097,e0e2e4:38224,f0f0ee:73807
+  model box 0 0 -45 .. 151 80 20 vol 413405 area 141416:302,466eaa:28097,b08c3c:328,e0e2e4:18240,f0f0ee:73807
 socket.type_e 2 +ip55+usb
   part GEN.SOCKET-E-IP55-LID-2X-UP [] marks [] number GEN.SOCKET-E-IP55-LID-2X-UP
   plan 9 74fe9c71c319 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 408560 area 141416:152,466eaa:28097,8e8f90:112031
+  model box 0 0 -45 .. 151 80 20 vol 413405 area 141416:302,466eaa:28097,8e8f90:92047,b08c3c:328
 socket.type_e 2 +spd
   part GEN.SOCKET-E-2X-UP [] marks [] number GEN.SOCKET-E-2X-UP
   plan 7 358d79368df9 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 13 vol 539159 area 28aa46:75,466eaa:42146,f0f0ee:93471
+  model box 0 0 -45 .. 222 80 13 vol 539519 area 141416:150,28aa46:75,466eaa:42146,b08c3c:328,f0f0ee:93471
 socket.type_e 2 +ip44+spd
   part GEN.SOCKET-E-IP44-LID-2X-UP [] marks [] number GEN.SOCKET-E-IP44-LID-2X-UP
   plan 9 f7acff24af9b [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 592274 area 28aa46:75,466eaa:42146,e0e2e4:38224,f0f0ee:93471
+  model box 0 0 -45 .. 222 80 20 vol 597119 area 141416:150,28aa46:75,466eaa:42146,b08c3c:328,e0e2e4:18240,f0f0ee:93471
 socket.type_e 2 +ip55+spd
   part GEN.SOCKET-E-IP55-LID-2X-UP [] marks [] number GEN.SOCKET-E-IP55-LID-2X-UP
   plan 9 ad9ad374029d [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 592274 area 28aa46:75,466eaa:42146,8e8f90:131695
+  model box 0 0 -45 .. 222 80 20 vol 597119 area 141416:150,28aa46:75,466eaa:42146,8e8f90:111711,b08c3c:328
 socket.type_e 2 +usb+spd
   part GEN.SOCKET-E-2X-UP [] marks [] number GEN.SOCKET-E-2X-UP
   plan 9 72dbae887b40 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 14 vol 539243 area 141416:152,28aa46:75,466eaa:42146,f0f0ee:93471
+  model box 0 0 -45 .. 222 80 14 vol 539603 area 141416:302,28aa46:75,466eaa:42146,b08c3c:328,f0f0ee:93471
 socket.type_e 2 +ip44+usb+spd
   part GEN.SOCKET-E-IP44-LID-2X-UP [] marks [] number GEN.SOCKET-E-IP44-LID-2X-UP
   plan 11 15186aa22716 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 592358 area 141416:152,28aa46:75,466eaa:42146,e0e2e4:38224,f0f0ee:93471
+  model box 0 0 -45 .. 222 80 20 vol 597203 area 141416:302,28aa46:75,466eaa:42146,b08c3c:328,e0e2e4:18240,f0f0ee:93471
 socket.type_e 2 +ip55+usb+spd
   part GEN.SOCKET-E-IP55-LID-2X-UP [] marks [] number GEN.SOCKET-E-IP55-LID-2X-UP
   plan 11 a0f4ee488c0f [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 592358 area 141416:152,28aa46:75,466eaa:42146,8e8f90:131695
+  model box 0 0 -45 .. 222 80 20 vol 597203 area 141416:302,28aa46:75,466eaa:42146,8e8f90:111711,b08c3c:328
 socket.type_e 2 +flush
   part GEN.SOCKET-E-2X-UP [] marks [] number GEN.SOCKET-E-2X-UP
   plan 5 883558808eed [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 12 vol 355361 area 466eaa:28097,f0f0ee:73807
+  model box 0 0 -45 .. 151 80 12 vol 355721 area 141416:150,466eaa:28097,b08c3c:328,f0f0ee:73807
 socket.type_e 2 +ip44+flush
   part GEN.SOCKET-E-IP44-LID-2X-UP [] marks [] number GEN.SOCKET-E-IP44-LID-2X-UP
   plan 7 cacb17723d6a [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 408476 area 466eaa:28097,e0e2e4:38224,f0f0ee:73807
+  model box 0 0 -45 .. 151 80 20 vol 413321 area 141416:150,466eaa:28097,b08c3c:328,e0e2e4:18240,f0f0ee:73807
 socket.type_e 2 +ip55+flush
   part GEN.SOCKET-E-IP55-LID-2X-UP [] marks [] number GEN.SOCKET-E-IP55-LID-2X-UP
   plan 7 905fcce28233 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 408476 area 466eaa:28097,8e8f90:112031
+  model box 0 0 -45 .. 151 80 20 vol 413321 area 141416:150,466eaa:28097,8e8f90:92047,b08c3c:328
 socket.type_e 2 +usb+flush
   part GEN.SOCKET-E-2X-UP [] marks [] number GEN.SOCKET-E-2X-UP
   plan 7 5dfc242f312e [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 14 vol 355445 area 141416:152,466eaa:28097,f0f0ee:73807
+  model box 0 0 -45 .. 151 80 14 vol 355805 area 141416:302,466eaa:28097,b08c3c:328,f0f0ee:73807
 socket.type_e 2 +ip44+usb+flush
   part GEN.SOCKET-E-IP44-LID-2X-UP [] marks [] number GEN.SOCKET-E-IP44-LID-2X-UP
   plan 9 3a6ac4f26d4c [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 408560 area 141416:152,466eaa:28097,e0e2e4:38224,f0f0ee:73807
+  model box 0 0 -45 .. 151 80 20 vol 413405 area 141416:302,466eaa:28097,b08c3c:328,e0e2e4:18240,f0f0ee:73807
 socket.type_e 2 +ip55+usb+flush
   part GEN.SOCKET-E-IP55-LID-2X-UP [] marks [] number GEN.SOCKET-E-IP55-LID-2X-UP
   plan 9 74fe9c71c319 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 151 80 20 vol 408560 area 141416:152,466eaa:28097,8e8f90:112031
+  model box 0 0 -45 .. 151 80 20 vol 413405 area 141416:302,466eaa:28097,8e8f90:92047,b08c3c:328
 socket.type_e 2 +spd+flush
   part GEN.SOCKET-E-2X-UP [] marks [] number GEN.SOCKET-E-2X-UP
   plan 7 358d79368df9 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 13 vol 539159 area 28aa46:75,466eaa:42146,f0f0ee:93471
+  model box 0 0 -45 .. 222 80 13 vol 539519 area 141416:150,28aa46:75,466eaa:42146,b08c3c:328,f0f0ee:93471
 socket.type_e 2 +ip44+spd+flush
   part GEN.SOCKET-E-IP44-LID-2X-UP [] marks [] number GEN.SOCKET-E-IP44-LID-2X-UP
   plan 9 f7acff24af9b [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 592274 area 28aa46:75,466eaa:42146,e0e2e4:38224,f0f0ee:93471
+  model box 0 0 -45 .. 222 80 20 vol 597119 area 141416:150,28aa46:75,466eaa:42146,b08c3c:328,e0e2e4:18240,f0f0ee:93471
 socket.type_e 2 +ip55+spd+flush
   part GEN.SOCKET-E-IP55-LID-2X-UP [] marks [] number GEN.SOCKET-E-IP55-LID-2X-UP
   plan 9 ad9ad374029d [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 592274 area 28aa46:75,466eaa:42146,8e8f90:131695
+  model box 0 0 -45 .. 222 80 20 vol 597119 area 141416:150,28aa46:75,466eaa:42146,8e8f90:111711,b08c3c:328
 socket.type_e 2 +usb+spd+flush
   part GEN.SOCKET-E-2X-UP [] marks [] number GEN.SOCKET-E-2X-UP
   plan 9 72dbae887b40 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 14 vol 539243 area 141416:152,28aa46:75,466eaa:42146,f0f0ee:93471
+  model box 0 0 -45 .. 222 80 14 vol 539603 area 141416:302,28aa46:75,466eaa:42146,b08c3c:328,f0f0ee:93471
 socket.type_e 2 +ip44+usb+spd+flush
   part GEN.SOCKET-E-IP44-LID-2X-UP [] marks [] number GEN.SOCKET-E-IP44-LID-2X-UP
   plan 11 15186aa22716 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 592358 area 141416:152,28aa46:75,466eaa:42146,e0e2e4:38224,f0f0ee:93471
+  model box 0 0 -45 .. 222 80 20 vol 597203 area 141416:302,28aa46:75,466eaa:42146,b08c3c:328,e0e2e4:18240,f0f0ee:93471
 socket.type_e 2 +ip55+usb+spd+flush
   part GEN.SOCKET-E-IP55-LID-2X-UP [] marks [] number GEN.SOCKET-E-IP55-LID-2X-UP
   plan 11 a0f4ee488c0f [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 592358 area 141416:152,28aa46:75,466eaa:42146,8e8f90:131695
+  model box 0 0 -45 .. 222 80 20 vol 597203 area 141416:302,28aa46:75,466eaa:42146,8e8f90:111711,b08c3c:328
 socket.type_e 2 +surface
   part GEN.SOCKET-E-2X-AP [] marks [] number GEN.SOCKET-E-2X-AP
   plan 5 883558808eed [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 151 80 40 vol 442029 area f0f0ee:110903
+  model box 0 0 0 .. 151 80 40 vol 442389 area 141416:150,b08c3c:328,f0f0ee:110903
 socket.type_e 2 +ip44+surface
   part GEN.SOCKET-E-IP44-LID-2X-AP [] marks [] number GEN.SOCKET-E-IP44-LID-2X-AP
   plan 7 cacb17723d6a [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 151 80 48 vol 495144 area e0e2e4:38224,f0f0ee:110903
+  model box 0 0 0 .. 151 80 48 vol 499989 area 141416:150,b08c3c:328,e0e2e4:18240,f0f0ee:110903
 socket.type_e 2 +ip55+surface
   part GEN.SOCKET-E-IP55-LID-2X-AP [] marks [] number GEN.SOCKET-E-IP55-LID-2X-AP
   plan 7 905fcce28233 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 151 80 48 vol 495144 area 8e8f90:149127
+  model box 0 0 0 .. 151 80 48 vol 499989 area 141416:150,8e8f90:129143,b08c3c:328
 socket.type_e 2 +usb+surface
   part GEN.SOCKET-E-2X-AP [] marks [] number GEN.SOCKET-E-2X-AP
   plan 7 5dfc242f312e [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 151 80 42 vol 442113 area 141416:152,f0f0ee:110903
+  model box 0 0 0 .. 151 80 42 vol 442473 area 141416:302,b08c3c:328,f0f0ee:110903
 socket.type_e 2 +ip44+usb+surface
   part GEN.SOCKET-E-IP44-LID-2X-AP [] marks [] number GEN.SOCKET-E-IP44-LID-2X-AP
   plan 9 3a6ac4f26d4c [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 151 80 48 vol 495228 area 141416:152,e0e2e4:38224,f0f0ee:110903
+  model box 0 0 0 .. 151 80 48 vol 500073 area 141416:302,b08c3c:328,e0e2e4:18240,f0f0ee:110903
 socket.type_e 2 +ip55+usb+surface
   part GEN.SOCKET-E-IP55-LID-2X-AP [] marks [] number GEN.SOCKET-E-IP55-LID-2X-AP
   plan 9 74fe9c71c319 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 151 80 48 vol 495228 area 141416:152,8e8f90:149127
+  model box 0 0 0 .. 151 80 48 vol 500073 area 141416:302,8e8f90:129143,b08c3c:328
 socket.type_e 2 +spd+surface
   part GEN.SOCKET-E-2X-AP [] marks [] number GEN.SOCKET-E-2X-AP
   plan 7 358d79368df9 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 222 80 41 vol 659081 area 28aa46:75,f0f0ee:145903
+  model box 0 0 0 .. 222 80 41 vol 659441 area 141416:150,28aa46:75,b08c3c:328,f0f0ee:145903
 socket.type_e 2 +ip44+spd+surface
   part GEN.SOCKET-E-IP44-LID-2X-AP [] marks [] number GEN.SOCKET-E-IP44-LID-2X-AP
   plan 9 f7acff24af9b [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 222 80 48 vol 712196 area 28aa46:75,e0e2e4:38224,f0f0ee:145903
+  model box 0 0 0 .. 222 80 48 vol 717041 area 141416:150,28aa46:75,b08c3c:328,e0e2e4:18240,f0f0ee:145903
 socket.type_e 2 +ip55+spd+surface
   part GEN.SOCKET-E-IP55-LID-2X-AP [] marks [] number GEN.SOCKET-E-IP55-LID-2X-AP
   plan 9 ad9ad374029d [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 222 80 48 vol 712196 area 28aa46:75,8e8f90:184127
+  model box 0 0 0 .. 222 80 48 vol 717041 area 141416:150,28aa46:75,8e8f90:164143,b08c3c:328
 socket.type_e 2 +usb+spd+surface
   part GEN.SOCKET-E-2X-AP [] marks [] number GEN.SOCKET-E-2X-AP
   plan 9 72dbae887b40 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 222 80 42 vol 659165 area 141416:152,28aa46:75,f0f0ee:145903
+  model box 0 0 0 .. 222 80 42 vol 659525 area 141416:302,28aa46:75,b08c3c:328,f0f0ee:145903
 socket.type_e 2 +ip44+usb+spd+surface
   part GEN.SOCKET-E-IP44-LID-2X-AP [] marks [] number GEN.SOCKET-E-IP44-LID-2X-AP
   plan 11 15186aa22716 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 222 80 48 vol 712280 area 141416:152,28aa46:75,e0e2e4:38224,f0f0ee:145903
+  model box 0 0 0 .. 222 80 48 vol 717125 area 141416:302,28aa46:75,b08c3c:328,e0e2e4:18240,f0f0ee:145903
 socket.type_e 2 +ip55+usb+spd+surface
   part GEN.SOCKET-E-IP55-LID-2X-AP [] marks [] number GEN.SOCKET-E-IP55-LID-2X-AP
   plan 11 a0f4ee488c0f [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 222 80 48 vol 712280 area 141416:152,28aa46:75,8e8f90:184127
+  model box 0 0 0 .. 222 80 48 vol 717125 area 141416:302,28aa46:75,8e8f90:164143,b08c3c:328
 socket.type_e 3
   part GEN.SOCKET-E-3X-UP [] marks [] number GEN.SOCKET-E-3X-UP
   plan 5 9cdbb97612cf [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 12 vol 530161 area 466eaa:42146,f0f0ee:109884
+  model box 0 0 -45 .. 222 80 12 vol 530702 area 141416:224,466eaa:42146,b08c3c:492,f0f0ee:109884
 socket.type_e 3 +ip44
   part GEN.SOCKET-E-IP44-LID-3X-UP [] marks [] number GEN.SOCKET-E-IP44-LID-3X-UP
   plan 7 80fc3825fc7b [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 609834 area 466eaa:42146,e0e2e4:57336,f0f0ee:109884
+  model box 0 0 -45 .. 222 80 20 vol 617102 area 141416:224,466eaa:42146,b08c3c:492,e0e2e4:27360,f0f0ee:109884
 socket.type_e 3 +ip55
   part GEN.SOCKET-E-IP55-LID-3X-UP [] marks [] number GEN.SOCKET-E-IP55-LID-3X-UP
   plan 7 fccc2bc4ee19 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 609834 area 466eaa:42146,8e8f90:167220
+  model box 0 0 -45 .. 222 80 20 vol 617102 area 141416:224,466eaa:42146,8e8f90:137244,b08c3c:492
 socket.type_e 3 +usb
   part GEN.SOCKET-E-3X-UP [] marks [] number GEN.SOCKET-E-3X-UP
   plan 7 c7bec73cb7f2 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 14 vol 530245 area 141416:152,466eaa:42146,f0f0ee:109884
+  model box 0 0 -45 .. 222 80 14 vol 530786 area 141416:376,466eaa:42146,b08c3c:492,f0f0ee:109884
 socket.type_e 3 +ip44+usb
   part GEN.SOCKET-E-IP44-LID-3X-UP [] marks [] number GEN.SOCKET-E-IP44-LID-3X-UP
   plan 9 98d5e7b9445a [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 609918 area 141416:152,466eaa:42146,e0e2e4:57336,f0f0ee:109884
+  model box 0 0 -45 .. 222 80 20 vol 617186 area 141416:376,466eaa:42146,b08c3c:492,e0e2e4:27360,f0f0ee:109884
 socket.type_e 3 +ip55+usb
   part GEN.SOCKET-E-IP55-LID-3X-UP [] marks [] number GEN.SOCKET-E-IP55-LID-3X-UP
   plan 9 dec0ff7f49dd [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 609918 area 141416:152,466eaa:42146,8e8f90:167220
+  model box 0 0 -45 .. 222 80 20 vol 617186 area 141416:376,466eaa:42146,8e8f90:137244,b08c3c:492
 socket.type_e 3 +spd
   part GEN.SOCKET-E-3X-UP [] marks [] number GEN.SOCKET-E-3X-UP
   plan 7 9f4fdc4414bd [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 13 vol 713959 area 28aa46:75,466eaa:56194,f0f0ee:129548
+  model box 0 0 -45 .. 293 80 13 vol 714500 area 141416:224,28aa46:75,466eaa:56194,b08c3c:492,f0f0ee:129548
 socket.type_e 3 +ip44+spd
   part GEN.SOCKET-E-IP44-LID-3X-UP [] marks [] number GEN.SOCKET-E-IP44-LID-3X-UP
   plan 9 aa775fd86bc8 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 793632 area 28aa46:75,466eaa:56194,e0e2e4:57336,f0f0ee:129548
+  model box 0 0 -45 .. 293 80 20 vol 800900 area 141416:224,28aa46:75,466eaa:56194,b08c3c:492,e0e2e4:27360,f0f0ee:129548
 socket.type_e 3 +ip55+spd
   part GEN.SOCKET-E-IP55-LID-3X-UP [] marks [] number GEN.SOCKET-E-IP55-LID-3X-UP
   plan 9 1a0732566e83 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 793632 area 28aa46:75,466eaa:56194,8e8f90:186884
+  model box 0 0 -45 .. 293 80 20 vol 800900 area 141416:224,28aa46:75,466eaa:56194,8e8f90:156908,b08c3c:492
 socket.type_e 3 +usb+spd
   part GEN.SOCKET-E-3X-UP [] marks [] number GEN.SOCKET-E-3X-UP
   plan 9 87834f7dff25 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 14 vol 714043 area 141416:152,28aa46:75,466eaa:56194,f0f0ee:129548
+  model box 0 0 -45 .. 293 80 14 vol 714584 area 141416:376,28aa46:75,466eaa:56194,b08c3c:492,f0f0ee:129548
 socket.type_e 3 +ip44+usb+spd
   part GEN.SOCKET-E-IP44-LID-3X-UP [] marks [] number GEN.SOCKET-E-IP44-LID-3X-UP
   plan 11 1fa90942cb46 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 793716 area 141416:152,28aa46:75,466eaa:56194,e0e2e4:57336,f0f0ee:129548
+  model box 0 0 -45 .. 293 80 20 vol 800984 area 141416:376,28aa46:75,466eaa:56194,b08c3c:492,e0e2e4:27360,f0f0ee:129548
 socket.type_e 3 +ip55+usb+spd
   part GEN.SOCKET-E-IP55-LID-3X-UP [] marks [] number GEN.SOCKET-E-IP55-LID-3X-UP
   plan 11 075151560fef [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 793716 area 141416:152,28aa46:75,466eaa:56194,8e8f90:186884
+  model box 0 0 -45 .. 293 80 20 vol 800984 area 141416:376,28aa46:75,466eaa:56194,8e8f90:156908,b08c3c:492
 socket.type_e 3 +flush
   part GEN.SOCKET-E-3X-UP [] marks [] number GEN.SOCKET-E-3X-UP
   plan 5 9cdbb97612cf [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 12 vol 530161 area 466eaa:42146,f0f0ee:109884
+  model box 0 0 -45 .. 222 80 12 vol 530702 area 141416:224,466eaa:42146,b08c3c:492,f0f0ee:109884
 socket.type_e 3 +ip44+flush
   part GEN.SOCKET-E-IP44-LID-3X-UP [] marks [] number GEN.SOCKET-E-IP44-LID-3X-UP
   plan 7 80fc3825fc7b [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 609834 area 466eaa:42146,e0e2e4:57336,f0f0ee:109884
+  model box 0 0 -45 .. 222 80 20 vol 617102 area 141416:224,466eaa:42146,b08c3c:492,e0e2e4:27360,f0f0ee:109884
 socket.type_e 3 +ip55+flush
   part GEN.SOCKET-E-IP55-LID-3X-UP [] marks [] number GEN.SOCKET-E-IP55-LID-3X-UP
   plan 7 fccc2bc4ee19 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 609834 area 466eaa:42146,8e8f90:167220
+  model box 0 0 -45 .. 222 80 20 vol 617102 area 141416:224,466eaa:42146,8e8f90:137244,b08c3c:492
 socket.type_e 3 +usb+flush
   part GEN.SOCKET-E-3X-UP [] marks [] number GEN.SOCKET-E-3X-UP
   plan 7 c7bec73cb7f2 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 14 vol 530245 area 141416:152,466eaa:42146,f0f0ee:109884
+  model box 0 0 -45 .. 222 80 14 vol 530786 area 141416:376,466eaa:42146,b08c3c:492,f0f0ee:109884
 socket.type_e 3 +ip44+usb+flush
   part GEN.SOCKET-E-IP44-LID-3X-UP [] marks [] number GEN.SOCKET-E-IP44-LID-3X-UP
   plan 9 98d5e7b9445a [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 609918 area 141416:152,466eaa:42146,e0e2e4:57336,f0f0ee:109884
+  model box 0 0 -45 .. 222 80 20 vol 617186 area 141416:376,466eaa:42146,b08c3c:492,e0e2e4:27360,f0f0ee:109884
 socket.type_e 3 +ip55+usb+flush
   part GEN.SOCKET-E-IP55-LID-3X-UP [] marks [] number GEN.SOCKET-E-IP55-LID-3X-UP
   plan 9 dec0ff7f49dd [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 222 80 20 vol 609918 area 141416:152,466eaa:42146,8e8f90:167220
+  model box 0 0 -45 .. 222 80 20 vol 617186 area 141416:376,466eaa:42146,8e8f90:137244,b08c3c:492
 socket.type_e 3 +spd+flush
   part GEN.SOCKET-E-3X-UP [] marks [] number GEN.SOCKET-E-3X-UP
   plan 7 9f4fdc4414bd [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 13 vol 713959 area 28aa46:75,466eaa:56194,f0f0ee:129548
+  model box 0 0 -45 .. 293 80 13 vol 714500 area 141416:224,28aa46:75,466eaa:56194,b08c3c:492,f0f0ee:129548
 socket.type_e 3 +ip44+spd+flush
   part GEN.SOCKET-E-IP44-LID-3X-UP [] marks [] number GEN.SOCKET-E-IP44-LID-3X-UP
   plan 9 aa775fd86bc8 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 793632 area 28aa46:75,466eaa:56194,e0e2e4:57336,f0f0ee:129548
+  model box 0 0 -45 .. 293 80 20 vol 800900 area 141416:224,28aa46:75,466eaa:56194,b08c3c:492,e0e2e4:27360,f0f0ee:129548
 socket.type_e 3 +ip55+spd+flush
   part GEN.SOCKET-E-IP55-LID-3X-UP [] marks [] number GEN.SOCKET-E-IP55-LID-3X-UP
   plan 9 1a0732566e83 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 793632 area 28aa46:75,466eaa:56194,8e8f90:186884
+  model box 0 0 -45 .. 293 80 20 vol 800900 area 141416:224,28aa46:75,466eaa:56194,8e8f90:156908,b08c3c:492
 socket.type_e 3 +usb+spd+flush
   part GEN.SOCKET-E-3X-UP [] marks [] number GEN.SOCKET-E-3X-UP
   plan 9 87834f7dff25 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 14 vol 714043 area 141416:152,28aa46:75,466eaa:56194,f0f0ee:129548
+  model box 0 0 -45 .. 293 80 14 vol 714584 area 141416:376,28aa46:75,466eaa:56194,b08c3c:492,f0f0ee:129548
 socket.type_e 3 +ip44+usb+spd+flush
   part GEN.SOCKET-E-IP44-LID-3X-UP [] marks [] number GEN.SOCKET-E-IP44-LID-3X-UP
   plan 11 1fa90942cb46 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 793716 area 141416:152,28aa46:75,466eaa:56194,e0e2e4:57336,f0f0ee:129548
+  model box 0 0 -45 .. 293 80 20 vol 800984 area 141416:376,28aa46:75,466eaa:56194,b08c3c:492,e0e2e4:27360,f0f0ee:129548
 socket.type_e 3 +ip55+usb+spd+flush
   part GEN.SOCKET-E-IP55-LID-3X-UP [] marks [] number GEN.SOCKET-E-IP55-LID-3X-UP
   plan 11 075151560fef [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 793716 area 141416:152,28aa46:75,466eaa:56194,8e8f90:186884
+  model box 0 0 -45 .. 293 80 20 vol 800984 area 141416:376,28aa46:75,466eaa:56194,8e8f90:156908,b08c3c:492
 socket.type_e 3 +surface
   part GEN.SOCKET-E-3X-AP [] marks [] number GEN.SOCKET-E-3X-AP
   plan 5 9cdbb97612cf [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 222 80 40 vol 650083 area f0f0ee:162316
+  model box 0 0 0 .. 222 80 40 vol 650623 area 141416:224,b08c3c:492,f0f0ee:162316
 socket.type_e 3 +ip44+surface
   part GEN.SOCKET-E-IP44-LID-3X-AP [] marks [] number GEN.SOCKET-E-IP44-LID-3X-AP
   plan 7 80fc3825fc7b [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 222 80 48 vol 729756 area e0e2e4:57336,f0f0ee:162316
+  model box 0 0 0 .. 222 80 48 vol 737023 area 141416:224,b08c3c:492,e0e2e4:27360,f0f0ee:162316
 socket.type_e 3 +ip55+surface
   part GEN.SOCKET-E-IP55-LID-3X-AP [] marks [] number GEN.SOCKET-E-IP55-LID-3X-AP
   plan 7 fccc2bc4ee19 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 222 80 48 vol 729756 area 8e8f90:219652
+  model box 0 0 0 .. 222 80 48 vol 737023 area 141416:224,8e8f90:189676,b08c3c:492
 socket.type_e 3 +usb+surface
   part GEN.SOCKET-E-3X-AP [] marks [] number GEN.SOCKET-E-3X-AP
   plan 7 c7bec73cb7f2 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 222 80 42 vol 650167 area 141416:152,f0f0ee:162316
+  model box 0 0 0 .. 222 80 42 vol 650707 area 141416:376,b08c3c:492,f0f0ee:162316
 socket.type_e 3 +ip44+usb+surface
   part GEN.SOCKET-E-IP44-LID-3X-AP [] marks [] number GEN.SOCKET-E-IP44-LID-3X-AP
   plan 9 98d5e7b9445a [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 222 80 48 vol 729840 area 141416:152,e0e2e4:57336,f0f0ee:162316
+  model box 0 0 0 .. 222 80 48 vol 737107 area 141416:376,b08c3c:492,e0e2e4:27360,f0f0ee:162316
 socket.type_e 3 +ip55+usb+surface
   part GEN.SOCKET-E-IP55-LID-3X-AP [] marks [] number GEN.SOCKET-E-IP55-LID-3X-AP
   plan 9 dec0ff7f49dd [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 222 80 48 vol 729840 area 141416:152,8e8f90:219652
+  model box 0 0 0 .. 222 80 48 vol 737107 area 141416:376,8e8f90:189676,b08c3c:492
 socket.type_e 3 +spd+surface
   part GEN.SOCKET-E-3X-AP [] marks [] number GEN.SOCKET-E-3X-AP
   plan 7 9f4fdc4414bd [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 293 80 41 vol 867135 area 28aa46:75,f0f0ee:197316
+  model box 0 0 0 .. 293 80 41 vol 867675 area 141416:224,28aa46:75,b08c3c:492,f0f0ee:197316
 socket.type_e 3 +ip44+spd+surface
   part GEN.SOCKET-E-IP44-LID-3X-AP [] marks [] number GEN.SOCKET-E-IP44-LID-3X-AP
   plan 9 aa775fd86bc8 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 293 80 48 vol 946808 area 28aa46:75,e0e2e4:57336,f0f0ee:197316
+  model box 0 0 0 .. 293 80 48 vol 954075 area 141416:224,28aa46:75,b08c3c:492,e0e2e4:27360,f0f0ee:197316
 socket.type_e 3 +ip55+spd+surface
   part GEN.SOCKET-E-IP55-LID-3X-AP [] marks [] number GEN.SOCKET-E-IP55-LID-3X-AP
   plan 9 1a0732566e83 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 293 80 48 vol 946808 area 28aa46:75,8e8f90:254652
+  model box 0 0 0 .. 293 80 48 vol 954075 area 141416:224,28aa46:75,8e8f90:224676,b08c3c:492
 socket.type_e 3 +usb+spd+surface
   part GEN.SOCKET-E-3X-AP [] marks [] number GEN.SOCKET-E-3X-AP
   plan 9 87834f7dff25 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 293 80 42 vol 867219 area 141416:152,28aa46:75,f0f0ee:197316
+  model box 0 0 0 .. 293 80 42 vol 867759 area 141416:376,28aa46:75,b08c3c:492,f0f0ee:197316
 socket.type_e 3 +ip44+usb+spd+surface
   part GEN.SOCKET-E-IP44-LID-3X-AP [] marks [] number GEN.SOCKET-E-IP44-LID-3X-AP
   plan 11 1fa90942cb46 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 293 80 48 vol 946892 area 141416:152,28aa46:75,e0e2e4:57336,f0f0ee:197316
+  model box 0 0 0 .. 293 80 48 vol 954159 area 141416:376,28aa46:75,b08c3c:492,e0e2e4:27360,f0f0ee:197316
 socket.type_e 3 +ip55+usb+spd+surface
   part GEN.SOCKET-E-IP55-LID-3X-AP [] marks [] number GEN.SOCKET-E-IP55-LID-3X-AP
   plan 11 075151560fef [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 293 80 48 vol 946892 area 141416:152,28aa46:75,8e8f90:254652
+  model box 0 0 0 .. 293 80 48 vol 954159 area 141416:376,28aa46:75,8e8f90:224676,b08c3c:492
 socket.type_e 4
   part GEN.SOCKET-E-4X-UP [] marks [] number GEN.SOCKET-E-4X-UP
   plan 5 df95b835120f [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 12 vol 704962 area 466eaa:56194,f0f0ee:145962
+  model box 0 0 -45 .. 293 80 12 vol 705682 area 141416:299,466eaa:56194,b08c3c:657,f0f0ee:145962
 socket.type_e 4 +ip44
   part GEN.SOCKET-E-IP44-LID-4X-UP [] marks [] number GEN.SOCKET-E-IP44-LID-4X-UP
   plan 7 cc99b38db76b [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 811192 area 466eaa:56194,e0e2e4:76448,f0f0ee:145962
+  model box 0 0 -45 .. 293 80 20 vol 820882 area 141416:299,466eaa:56194,b08c3c:657,e0e2e4:36480,f0f0ee:145962
 socket.type_e 4 +ip55
   part GEN.SOCKET-E-IP55-LID-4X-UP [] marks [] number GEN.SOCKET-E-IP55-LID-4X-UP
   plan 7 6b692805174a [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 811192 area 466eaa:56194,8e8f90:222409
+  model box 0 0 -45 .. 293 80 20 vol 820882 area 141416:299,466eaa:56194,8e8f90:182442,b08c3c:657
 socket.type_e 4 +usb
   part GEN.SOCKET-E-4X-UP [] marks [] number GEN.SOCKET-E-4X-UP
   plan 7 b2b2880ecf2e [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 14 vol 705046 area 141416:152,466eaa:56194,f0f0ee:145962
+  model box 0 0 -45 .. 293 80 14 vol 705766 area 141416:451,466eaa:56194,b08c3c:657,f0f0ee:145962
 socket.type_e 4 +ip44+usb
   part GEN.SOCKET-E-IP44-LID-4X-UP [] marks [] number GEN.SOCKET-E-IP44-LID-4X-UP
   plan 9 b1176be7d832 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 811276 area 141416:152,466eaa:56194,e0e2e4:76448,f0f0ee:145962
+  model box 0 0 -45 .. 293 80 20 vol 820966 area 141416:451,466eaa:56194,b08c3c:657,e0e2e4:36480,f0f0ee:145962
 socket.type_e 4 +ip55+usb
   part GEN.SOCKET-E-IP55-LID-4X-UP [] marks [] number GEN.SOCKET-E-IP55-LID-4X-UP
   plan 9 536d77945b13 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 811276 area 141416:152,466eaa:56194,8e8f90:222409
+  model box 0 0 -45 .. 293 80 20 vol 820966 area 141416:451,466eaa:56194,8e8f90:182442,b08c3c:657
 socket.type_e 4 +spd
   part GEN.SOCKET-E-4X-UP [] marks [] number GEN.SOCKET-E-4X-UP
   plan 7 671b54543b10 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 364 80 13 vol 888760 area 28aa46:75,466eaa:70243,f0f0ee:165626
+  model box 0 0 -45 .. 364 80 13 vol 889480 area 141416:299,28aa46:75,466eaa:70243,b08c3c:657,f0f0ee:165626
 socket.type_e 4 +ip44+spd
   part GEN.SOCKET-E-IP44-LID-4X-UP [] marks [] number GEN.SOCKET-E-IP44-LID-4X-UP
   plan 9 f6151b4026b8 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 364 80 20 vol 994990 area 28aa46:75,466eaa:70243,e0e2e4:76448,f0f0ee:165626
+  model box 0 0 -45 .. 364 80 20 vol 1004680 area 141416:299,28aa46:75,466eaa:70243,b08c3c:657,e0e2e4:36480,f0f0ee:165626
 socket.type_e 4 +ip55+spd
   part GEN.SOCKET-E-IP55-LID-4X-UP [] marks [] number GEN.SOCKET-E-IP55-LID-4X-UP
   plan 9 0861332888a3 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 364 80 20 vol 994990 area 28aa46:75,466eaa:70243,8e8f90:242073
+  model box 0 0 -45 .. 364 80 20 vol 1004680 area 141416:299,28aa46:75,466eaa:70243,8e8f90:202106,b08c3c:657
 socket.type_e 4 +usb+spd
   part GEN.SOCKET-E-4X-UP [] marks [] number GEN.SOCKET-E-4X-UP
   plan 9 f8c907930d77 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 364 80 14 vol 888844 area 141416:152,28aa46:75,466eaa:70243,f0f0ee:165626
+  model box 0 0 -45 .. 364 80 14 vol 889564 area 141416:451,28aa46:75,466eaa:70243,b08c3c:657,f0f0ee:165626
 socket.type_e 4 +ip44+usb+spd
   part GEN.SOCKET-E-IP44-LID-4X-UP [] marks [] number GEN.SOCKET-E-IP44-LID-4X-UP
   plan 11 91d58d6c7a03 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 364 80 20 vol 995074 area 141416:152,28aa46:75,466eaa:70243,e0e2e4:76448,f0f0ee:165626
+  model box 0 0 -45 .. 364 80 20 vol 1004764 area 141416:451,28aa46:75,466eaa:70243,b08c3c:657,e0e2e4:36480,f0f0ee:165626
 socket.type_e 4 +ip55+usb+spd
   part GEN.SOCKET-E-IP55-LID-4X-UP [] marks [] number GEN.SOCKET-E-IP55-LID-4X-UP
   plan 11 9f26d22d120f [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 364 80 20 vol 995074 area 141416:152,28aa46:75,466eaa:70243,8e8f90:242073
+  model box 0 0 -45 .. 364 80 20 vol 1004764 area 141416:451,28aa46:75,466eaa:70243,8e8f90:202106,b08c3c:657
 socket.type_e 4 +flush
   part GEN.SOCKET-E-4X-UP [] marks [] number GEN.SOCKET-E-4X-UP
   plan 5 df95b835120f [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 12 vol 704962 area 466eaa:56194,f0f0ee:145962
+  model box 0 0 -45 .. 293 80 12 vol 705682 area 141416:299,466eaa:56194,b08c3c:657,f0f0ee:145962
 socket.type_e 4 +ip44+flush
   part GEN.SOCKET-E-IP44-LID-4X-UP [] marks [] number GEN.SOCKET-E-IP44-LID-4X-UP
   plan 7 cc99b38db76b [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 811192 area 466eaa:56194,e0e2e4:76448,f0f0ee:145962
+  model box 0 0 -45 .. 293 80 20 vol 820882 area 141416:299,466eaa:56194,b08c3c:657,e0e2e4:36480,f0f0ee:145962
 socket.type_e 4 +ip55+flush
   part GEN.SOCKET-E-IP55-LID-4X-UP [] marks [] number GEN.SOCKET-E-IP55-LID-4X-UP
   plan 7 6b692805174a [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 811192 area 466eaa:56194,8e8f90:222409
+  model box 0 0 -45 .. 293 80 20 vol 820882 area 141416:299,466eaa:56194,8e8f90:182442,b08c3c:657
 socket.type_e 4 +usb+flush
   part GEN.SOCKET-E-4X-UP [] marks [] number GEN.SOCKET-E-4X-UP
   plan 7 b2b2880ecf2e [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 14 vol 705046 area 141416:152,466eaa:56194,f0f0ee:145962
+  model box 0 0 -45 .. 293 80 14 vol 705766 area 141416:451,466eaa:56194,b08c3c:657,f0f0ee:145962
 socket.type_e 4 +ip44+usb+flush
   part GEN.SOCKET-E-IP44-LID-4X-UP [] marks [] number GEN.SOCKET-E-IP44-LID-4X-UP
   plan 9 b1176be7d832 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 811276 area 141416:152,466eaa:56194,e0e2e4:76448,f0f0ee:145962
+  model box 0 0 -45 .. 293 80 20 vol 820966 area 141416:451,466eaa:56194,b08c3c:657,e0e2e4:36480,f0f0ee:145962
 socket.type_e 4 +ip55+usb+flush
   part GEN.SOCKET-E-IP55-LID-4X-UP [] marks [] number GEN.SOCKET-E-IP55-LID-4X-UP
   plan 9 536d77945b13 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 293 80 20 vol 811276 area 141416:152,466eaa:56194,8e8f90:222409
+  model box 0 0 -45 .. 293 80 20 vol 820966 area 141416:451,466eaa:56194,8e8f90:182442,b08c3c:657
 socket.type_e 4 +spd+flush
   part GEN.SOCKET-E-4X-UP [] marks [] number GEN.SOCKET-E-4X-UP
   plan 7 671b54543b10 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 364 80 13 vol 888760 area 28aa46:75,466eaa:70243,f0f0ee:165626
+  model box 0 0 -45 .. 364 80 13 vol 889480 area 141416:299,28aa46:75,466eaa:70243,b08c3c:657,f0f0ee:165626
 socket.type_e 4 +ip44+spd+flush
   part GEN.SOCKET-E-IP44-LID-4X-UP [] marks [] number GEN.SOCKET-E-IP44-LID-4X-UP
   plan 9 f6151b4026b8 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 364 80 20 vol 994990 area 28aa46:75,466eaa:70243,e0e2e4:76448,f0f0ee:165626
+  model box 0 0 -45 .. 364 80 20 vol 1004680 area 141416:299,28aa46:75,466eaa:70243,b08c3c:657,e0e2e4:36480,f0f0ee:165626
 socket.type_e 4 +ip55+spd+flush
   part GEN.SOCKET-E-IP55-LID-4X-UP [] marks [] number GEN.SOCKET-E-IP55-LID-4X-UP
   plan 9 0861332888a3 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 364 80 20 vol 994990 area 28aa46:75,466eaa:70243,8e8f90:242073
+  model box 0 0 -45 .. 364 80 20 vol 1004680 area 141416:299,28aa46:75,466eaa:70243,8e8f90:202106,b08c3c:657
 socket.type_e 4 +usb+spd+flush
   part GEN.SOCKET-E-4X-UP [] marks [] number GEN.SOCKET-E-4X-UP
   plan 9 f8c907930d77 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 364 80 14 vol 888844 area 141416:152,28aa46:75,466eaa:70243,f0f0ee:165626
+  model box 0 0 -45 .. 364 80 14 vol 889564 area 141416:451,28aa46:75,466eaa:70243,b08c3c:657,f0f0ee:165626
 socket.type_e 4 +ip44+usb+spd+flush
   part GEN.SOCKET-E-IP44-LID-4X-UP [] marks [] number GEN.SOCKET-E-IP44-LID-4X-UP
   plan 11 91d58d6c7a03 [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 364 80 20 vol 995074 area 141416:152,28aa46:75,466eaa:70243,e0e2e4:76448,f0f0ee:165626
+  model box 0 0 -45 .. 364 80 20 vol 1004764 area 141416:451,28aa46:75,466eaa:70243,b08c3c:657,e0e2e4:36480,f0f0ee:165626
 socket.type_e 4 +ip55+usb+spd+flush
   part GEN.SOCKET-E-IP55-LID-4X-UP [] marks [] number GEN.SOCKET-E-IP55-LID-4X-UP
   plan 11 9f26d22d120f [1@0,0]
   schematic -
   zero 0,0,0 points [L@32,40,-8 N@48,40,-8 PE@40,56,-8]
-  model box 0 0 -45 .. 364 80 20 vol 995074 area 141416:152,28aa46:75,466eaa:70243,8e8f90:242073
+  model box 0 0 -45 .. 364 80 20 vol 1004764 area 141416:451,28aa46:75,466eaa:70243,8e8f90:202106,b08c3c:657
 socket.type_e 4 +surface
   part GEN.SOCKET-E-4X-AP [] marks [] number GEN.SOCKET-E-4X-AP
   plan 5 df95b835120f [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 293 80 40 vol 858137 area f0f0ee:213730
+  model box 0 0 0 .. 293 80 40 vol 858858 area 141416:299,b08c3c:657,f0f0ee:213730
 socket.type_e 4 +ip44+surface
   part GEN.SOCKET-E-IP44-LID-4X-AP [] marks [] number GEN.SOCKET-E-IP44-LID-4X-AP
   plan 7 cc99b38db76b [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 293 80 48 vol 964368 area e0e2e4:76448,f0f0ee:213730
+  model box 0 0 0 .. 293 80 48 vol 974058 area 141416:299,b08c3c:657,e0e2e4:36480,f0f0ee:213730
 socket.type_e 4 +ip55+surface
   part GEN.SOCKET-E-IP55-LID-4X-AP [] marks [] number GEN.SOCKET-E-IP55-LID-4X-AP
   plan 7 6b692805174a [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 293 80 48 vol 964368 area 8e8f90:290177
+  model box 0 0 0 .. 293 80 48 vol 974058 area 141416:299,8e8f90:250210,b08c3c:657
 socket.type_e 4 +usb+surface
   part GEN.SOCKET-E-4X-AP [] marks [] number GEN.SOCKET-E-4X-AP
   plan 7 b2b2880ecf2e [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 293 80 42 vol 858221 area 141416:152,f0f0ee:213730
+  model box 0 0 0 .. 293 80 42 vol 858942 area 141416:451,b08c3c:657,f0f0ee:213730
 socket.type_e 4 +ip44+usb+surface
   part GEN.SOCKET-E-IP44-LID-4X-AP [] marks [] number GEN.SOCKET-E-IP44-LID-4X-AP
   plan 9 b1176be7d832 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 293 80 48 vol 964452 area 141416:152,e0e2e4:76448,f0f0ee:213730
+  model box 0 0 0 .. 293 80 48 vol 974142 area 141416:451,b08c3c:657,e0e2e4:36480,f0f0ee:213730
 socket.type_e 4 +ip55+usb+surface
   part GEN.SOCKET-E-IP55-LID-4X-AP [] marks [] number GEN.SOCKET-E-IP55-LID-4X-AP
   plan 9 536d77945b13 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 293 80 48 vol 964452 area 141416:152,8e8f90:290177
+  model box 0 0 0 .. 293 80 48 vol 974142 area 141416:451,8e8f90:250210,b08c3c:657
 socket.type_e 4 +spd+surface
   part GEN.SOCKET-E-4X-AP [] marks [] number GEN.SOCKET-E-4X-AP
   plan 7 671b54543b10 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 364 80 41 vol 1075189 area 28aa46:75,f0f0ee:248730
+  model box 0 0 0 .. 364 80 41 vol 1075910 area 141416:299,28aa46:75,b08c3c:657,f0f0ee:248730
 socket.type_e 4 +ip44+spd+surface
   part GEN.SOCKET-E-IP44-LID-4X-AP [] marks [] number GEN.SOCKET-E-IP44-LID-4X-AP
   plan 9 f6151b4026b8 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 364 80 48 vol 1181420 area 28aa46:75,e0e2e4:76448,f0f0ee:248730
+  model box 0 0 0 .. 364 80 48 vol 1191110 area 141416:299,28aa46:75,b08c3c:657,e0e2e4:36480,f0f0ee:248730
 socket.type_e 4 +ip55+spd+surface
   part GEN.SOCKET-E-IP55-LID-4X-AP [] marks [] number GEN.SOCKET-E-IP55-LID-4X-AP
   plan 9 0861332888a3 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 364 80 48 vol 1181420 area 28aa46:75,8e8f90:325177
+  model box 0 0 0 .. 364 80 48 vol 1191110 area 141416:299,28aa46:75,8e8f90:285210,b08c3c:657
 socket.type_e 4 +usb+spd+surface
   part GEN.SOCKET-E-4X-AP [] marks [] number GEN.SOCKET-E-4X-AP
   plan 9 f8c907930d77 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 364 80 42 vol 1075273 area 141416:152,28aa46:75,f0f0ee:248730
+  model box 0 0 0 .. 364 80 42 vol 1075994 area 141416:451,28aa46:75,b08c3c:657,f0f0ee:248730
 socket.type_e 4 +ip44+usb+spd+surface
   part GEN.SOCKET-E-IP44-LID-4X-AP [] marks [] number GEN.SOCKET-E-IP44-LID-4X-AP
   plan 11 91d58d6c7a03 [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 364 80 48 vol 1181504 area 141416:152,28aa46:75,e0e2e4:76448,f0f0ee:248730
+  model box 0 0 0 .. 364 80 48 vol 1191194 area 141416:451,28aa46:75,b08c3c:657,e0e2e4:36480,f0f0ee:248730
 socket.type_e 4 +ip55+usb+spd+surface
   part GEN.SOCKET-E-IP55-LID-4X-AP [] marks [] number GEN.SOCKET-E-IP55-LID-4X-AP
   plan 11 9f26d22d120f [1@0,0]
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
-  model box 0 0 0 .. 364 80 48 vol 1181504 area 141416:152,28aa46:75,8e8f90:325177
+  model box 0 0 0 .. 364 80 48 vol 1191194 area 141416:451,28aa46:75,8e8f90:285210,b08c3c:657
 socket.cee 16
   part GEN.SOCKET-CEE-16-5P [] marks [] number 
   plan 8 4efd9003eb1b [1@0,0]
@@ -1742,143 +1742,143 @@ switch on_off
   part GEN.SW-ONOFF-UP [] marks [] number 
   plan 4 45ed147749f2 [1@0,0]
   schematic -
-  zero 0,0,0 points []
+  zero 0,0,0 points [13@32,40,-20 14@48,40,-20]
   model box 0 0 -45 .. 80 80 14 vol 191986 area 466eaa:14049,f0f0ee:21560
 switch two_way
   part GEN.SW-2WAY-UP [] marks [] number 
   plan 6 5a9a1969598f [1@0,0]
   schematic -
-  zero 0,0,0 points []
+  zero 0,0,0 points [13@32,40,-20 14@48,40,-20 12@40,52,-20]
   model box 0 0 -45 .. 80 80 14 vol 191986 area 466eaa:14049,f0f0ee:21560
 switch intermediate
   part GEN.SW-INTER-UP [] marks [] number 
   plan 10 e2de9bd6df37 [1@0,0]
   schematic -
-  zero 0,0,0 points []
+  zero 0,0,0 points [13@32,40,-20 14@48,40,-20 2@32,52,-20 4@48,52,-20]
   model box 0 0 -45 .. 80 80 14 vol 191986 area 466eaa:14049,f0f0ee:21560
 switch series
   part GEN.SW-SERIES-UP [] marks [] number 
   plan 6 41ba19860a01 [1@0,0]
   schematic -
-  zero 0,0,0 points []
+  zero 0,0,0 points [13@32,40,-20 14@48,40,-20]
   model box 0 0 -45 .. 80 80 14 vol 191986 area 466eaa:14049,f0f0ee:21560
 switch push
   part GEN.PB-NO-UP [] marks [] number 
   plan 9 257940d30fe2 [1@0,0]
   schematic -
-  zero 0,0,0 points []
+  zero 0,0,0 points [13@32,40,-20 14@48,40,-20]
   model box 0 0 -45 .. 80 80 14 vol 191986 area 466eaa:14049,f0f0ee:21560
 switch blind
   part GEN.SW-BLIND-UP [] marks [] number 
   plan 15 696514ce6d47 [1@0,0]
   schematic -
-  zero 0,0,0 points []
+  zero 0,0,0 points [13@32,40,-20 14@48,40,-20 12@40,52,-20]
   model box 0 0 -45 .. 80 80 14 vol 191386 area 466eaa:14049,f0f0ee:21936
 switch dimmer
   part GEN.DIM-LED-UP [] marks [] number 
   plan 6 b1e38bbec1cc [1@0,0]
   schematic -
-  zero 0,0,0 points []
+  zero 0,0,0 points [13@32,40,-20 14@48,40,-20]
   model box 0 0 -45 .. 80 80 20 vol 185372 area 466eaa:14049,f0f0ee:17885
 light ceiling
   part GEN.LAMP-CEILING-LED [] marks [] number 
   plan 4 22d42a5549d8 [1@0,0]
   schematic -
-  zero 0,0,0 points []
+  zero 0,0,0 points [L@50,60,2 N@60,60,2 PE@70,60,2]
   model box 0 0 0 .. 120 120 45 vol 449569 area f0f0ee:28001,faf6e0:29128
 light recessed
   part GEN.LAMP-DOWNLIGHT-LED [] marks [] number 
   plan 9 b0d76a8d2d2f [1@0,0]
   schematic -
-  zero 0,0,0 points []
+  zero 0,0,0 points [L@50,60,2 N@60,60,2 PE@70,60,2]
   model box 15 15 -60 .. 105 105 5 vol 327121 area b4b6ba:24975,f0f0ee:13706,faf6e0:7829
 light wall
   part GEN.LAMP-WALL-LED [] marks [] number 
   plan 14 bc12d09e2e82 [1@0,0]
   schematic -
-  zero 0,0,0 points []
+  zero 0,0,0 points [L@50,60,2 N@60,60,2 PE@70,60,2]
   model box 0 30 0 .. 120 90 50 vol 292000 area f0f0ee:18000,faf6e0:23800
 connection_box 1
   part GEN.CONN-BOX-UP [] marks [] number 
   plan 4 17192588ee17 [1@0,0]
   schematic -
-  zero 0,0,0 points []
+  zero 0,0,0 points [L@30,40,-20 N@40,52,-20 PE@40,28,-20]
   model box 0 0 -45 .. 80 80 18 vol 190681 area 466eaa:14049,5a5c60:524,f0f0ee:16000
 connection_box 3
   part GEN.CONN-BOX-COOKER-UP [] marks [] number 
   plan 4 17192588ee17 [1@0,0]
   schematic -
-  zero 0,0,0 points []
+  zero 0,0,0 points [L1@30,40,-20 L2@40,40,-20 L3@50,40,-20 N@40,52,-20 PE@40,28,-20]
   model box 0 0 -45 .. 80 80 18 vol 190681 area 466eaa:14049,5a5c60:524,f0f0ee:16000
 rcd 2p
   part GEN.RCCB-2P-40A-30MA [] marks [] number 
   plan -
   schematic 10 4baa14e5abe6 [1@0,-4 3@8,-4 2@0,4 4@8,4]
-  zero 0,0,0 points []
+  zero 0,0,0 points [1@9,84,30 2@9,6,30 3@27,84,30 4@27,6,30]
   model box 0 0 0 .. 36 90 75 vol 178600 area 3c4046:664,e2e4e6:24188
 rcd 4p
   part GEN.RCCB-4P-40A-30MA [] marks [] number 
   plan -
   schematic 18 e689f0971c7a [1@0,-4 3@8,-4 2@0,4 4@8,4 5@16,-4 N@24,-4 6@16,4 N'@24,4]
-  zero 0,0,0 points []
+  zero 0,0,0 points [1@9,84,30 2@9,6,30 3@27,84,30 4@27,6,30 5@45,84,30 6@45,6,30 N@63,84,30 N'@63,6,30]
   model box 0 0 0 .. 72 90 75 vol 356080 area 3c4046:664,e2e4e6:38516
 mcb 1p
   part GEN.MCB-1P-B16 [] marks [] number 
   plan -
   schematic 8 e20d72739e48 [1@0,-4 2@0,4]
-  zero 0,0,0 points []
+  zero 0,0,0 points [1@9,84,30 2@9,6,30]
   model box 0 0 0 .. 18 90 75 vol 89860 area 3c4046:664,e2e4e6:17024
 mcb 1p +aux
   part GEN.MCB-1P-B16 ["GEN.MCB-AUX-1CO"] marks [] number 
   plan -
   schematic 8 e20d72739e48 [1@0,-4 2@0,4]
-  zero 0,0,0 points []
+  zero 0,0,0 points [1@9,84,30 2@9,6,30]
   model box 0 0 0 .. 18 90 75 vol 89860 area 3c4046:664,e2e4e6:17024
 mcb 2p
   part GEN.MCB-2P-C16 [] marks [] number 
   plan -
   schematic 14 bce9a23689d8 [1@0,-4 2@0,4 3@8,-4 4@8,4]
-  zero 0,0,0 points []
+  zero 0,0,0 points [1@9,84,30 2@9,6,30 3@27,84,30 4@27,6,30]
   model box 0 0 0 .. 36 90 75 vol 178600 area 3c4046:664,e2e4e6:24188
 mcb 2p +aux
   part GEN.MCB-2P-C16 ["GEN.MCB-AUX-1CO"] marks [] number 
   plan -
   schematic 14 bce9a23689d8 [1@0,-4 2@0,4 3@8,-4 4@8,4]
-  zero 0,0,0 points []
+  zero 0,0,0 points [1@9,84,30 2@9,6,30 3@27,84,30 4@27,6,30]
   model box 0 0 0 .. 36 90 75 vol 178600 area 3c4046:664,e2e4e6:24188
 mcb 3p
   part GEN.MCB-3P-B16 [] marks [] number 
   plan -
   schematic 20 2a38c215e5db [1@0,-4 2@0,4 3@8,-4 4@8,4 5@16,-4 6@16,4]
-  zero 0,0,0 points []
+  zero 0,0,0 points [1@9,84,30 2@9,6,30 3@27,84,30 4@27,6,30 5@45,84,30 6@45,6,30]
   model box 0 0 0 .. 54 90 75 vol 267340 area 3c4046:664,e2e4e6:31352
 mcb 3p +aux
   part GEN.MCB-3P-B16 ["GEN.MCB-AUX-1CO"] marks [] number 
   plan -
   schematic 20 2a38c215e5db [1@0,-4 2@0,4 3@8,-4 4@8,4 5@16,-4 6@16,4]
-  zero 0,0,0 points []
+  zero 0,0,0 points [1@9,84,30 2@9,6,30 3@27,84,30 4@27,6,30 5@45,84,30 6@45,6,30]
   model box 0 0 0 .. 54 90 75 vol 267340 area 3c4046:664,e2e4e6:31352
 mcb 4p
   part GEN.MCB-4P-C32 [] marks [] number 
   plan -
   schematic 26 4f398bb66609 [1@0,-4 2@0,4 3@8,-4 4@8,4 5@16,-4 6@16,4 7@24,-4 8@24,4]
-  zero 0,0,0 points []
+  zero 0,0,0 points [1@9,84,30 2@9,6,30 3@27,84,30 4@27,6,30 5@45,84,30 6@45,6,30 7@63,84,30 8@63,6,30]
   model box 0 0 0 .. 72 90 75 vol 356080 area 3c4046:664,e2e4e6:38516
 mcb 4p +aux
   part GEN.MCB-4P-C32 ["GEN.MCB-AUX-1CO"] marks [] number 
   plan -
   schematic 26 4f398bb66609 [1@0,-4 2@0,4 3@8,-4 4@8,4 5@16,-4 6@16,4 7@24,-4 8@24,4]
-  zero 0,0,0 points []
+  zero 0,0,0 points [1@9,84,30 2@9,6,30 3@27,84,30 4@27,6,30 5@45,84,30 6@45,6,30 7@63,84,30 8@63,6,30]
   model box 0 0 0 .. 72 90 75 vol 356080 area 3c4046:664,e2e4e6:38516
 fuse 1p
   part GEN.FUSE-5X20-2A [] marks [] number 
   plan -
   schematic 2 807c74e1443e [1@0,-4 2@0,4]
-  zero 0,0,0 points []
+  zero 0,0,0 points [1@9,84,30 2@9,6,30]
   model box 0 0 0 .. 18 90 75 vol 89860 area 3c4046:664,e2e4e6:17024
 fuse 3p
   part GEN.FUSE-3P-10X38-32A [] marks [] number 
   plan -
   schematic 6 f41e1a53d724 [1@0,-4 2@0,4 3@8,-4 5@16,-4 4@8,4 6@16,4]
-  zero 0,0,0 points []
+  zero 0,0,0 points [1@9,84,30 2@9,6,30 3@27,84,30 4@27,6,30 5@45,84,30 6@45,6,30]
   model box 0 0 0 .. 54 90 75 vol 267340 area 3c4046:664,e2e4e6:31352

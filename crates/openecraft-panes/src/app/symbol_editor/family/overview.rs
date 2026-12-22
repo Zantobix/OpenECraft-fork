@@ -151,7 +151,7 @@ pub fn differences(prj: &Project, key: &str) -> Vec<(String, Own)> {
         out.push((tr_fmt!("Constant {} = {}", name, v), Own::Constant(name.clone())));
     }
     for g in &f.groups {
-        out.push((tr_fmt!("Group {} added", g.name), Own::Group(g.key.clone())));
+        out.push((tr_fmt!("Group {} added", families::name_of(f, &g.name)), Own::Group(g.key.clone())));
     }
     if !f.mounting.is_empty() {
         out.push((tr("Mounting of its own").to_string(), Own::Mounting));

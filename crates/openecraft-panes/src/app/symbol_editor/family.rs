@@ -3889,18 +3889,10 @@ pub fn placed_note(placed: usize) -> String {
     }
 }
 
-pub fn ribbon_group(ui: &mut egui::Ui, title: &str, add: impl FnOnce(&mut egui::Ui)) {
-    let group = ui.vertical(|ui| {
-        let row = ui.horizontal_top(|ui| {
-            ui.spacing_mut().item_spacing = egui::vec2(2.0, 2.0);
-            add(ui);
-        });
-        super::super::ribbon_ui::group_title(ui, title, row.response.rect.width());
-    });
-    // A line as high as the group (a separator would take the whole height there is).
-    let h = group.response.rect.height();
-    let (rect, _) = ui.allocate_exact_size(vec2(9.0, h), Sense::hover());
-    ui.painter().vline(rect.center().x, rect.y_range(), ui.visuals().widgets.noninteractive.bg_stroke);
+/// A group of the ribbon of the symbol editor, folded into one button when the row is too
+/// narrow (review R56.11, [`crate::app::ribbon_ui::Fold`]).
+pub fn ribbon_group(ui: &mut egui::Ui, fold: &mut crate::app::ribbon_ui::Fold, icon: Icon, title: &str, add: impl FnOnce(&mut egui::Ui)) {
+    fold.group(ui, icon, title, add);
 }
 
 /// The title of a tool without the sign before it ("⬉ Select": "Select").

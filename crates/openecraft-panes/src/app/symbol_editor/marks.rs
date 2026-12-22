@@ -71,6 +71,18 @@ impl Mark {
         }
     }
 
+    /// The colour of a filled shape or a face of a body with this mark, the same in 2D and
+    /// 3D: the marks drawn pale (not of this layer, further pieces) lighter than their lines,
+    /// so that the edges stay seen around them as a light contour (review R56.7); a change
+    /// keeps its green.
+    pub fn fill(self) -> [u8; 3] {
+        let mut c = self.accent();
+        if self != Mark::Changed {
+            c.iter_mut().for_each(|c| *c = c.saturating_add(70));
+        }
+        c
+    }
+
     /// The colour of a body in a mesh that is to get this mark (no body of the user has
     /// it: [`free_colour`]).
     pub fn key(self) -> [u8; 3] {
@@ -95,7 +107,7 @@ pub fn free_colour(c: [u8; 3]) -> [u8; 3] {
 /// The marks a model `mesh` made with [`striped`] shows (review R39.3: the legend names
 /// only those), in the order of [`Mark::ALL`].
 pub fn used_in_mesh(mesh: &Mesh3d) -> Vec<Mark> {
-    Mark::ALL.into_iter().filter(|m| mesh.colors.iter().any(|c| *c == m.accent() || *c == m.key())).collect()
+    Mark::ALL.into_iter().filter(|m| mesh.colors.iter().any(|c| *c == m.fill() || *c == m.key())).collect()
 }
 
 /// Gives the triangles of the colours of the marks in `mesh` the colour each is drawn in
@@ -103,7 +115,7 @@ pub fn used_in_mesh(mesh: &Mesh3d) -> Vec<Mark> {
 pub fn striped(mesh: &mut Mesh3d) {
     for c in &mut mesh.colors {
         if let Some(m) = Mark::ALL.iter().find(|m| m.key() == *c) {
-            *c = m.accent();
+            *c = m.fill();
         }
     }
 }
@@ -167,9 +179,7 @@ impl Draw for PatternDraw<'_> {
     }
     fn poly(&mut self, pts: &[P], closed: bool, width: f32, _: Ink, fill: bool) {
         if fill {
-            let mut faint = self.mark.accent();
-            faint.iter_mut().for_each(|c| *c = c.saturating_add(70));
-            self.inner.poly(pts, closed, 0.0, Ink::Color(faint), true);
+            self.inner.poly(pts, closed, 0.0, Ink::Color(self.mark.fill()), true);
         }
         if closed && pts.len() > 2 {
             let mut ring = pts.to_vec();

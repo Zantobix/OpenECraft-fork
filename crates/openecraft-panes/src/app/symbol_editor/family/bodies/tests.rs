@@ -116,16 +116,16 @@ fn the_previews_leave_out_the_blue_and_mark_the_copies_repeated_per_piece() {
         (m.triangles.len(), c)
     };
     let (n, plain_off) = colours(Preview::default());
-    assert!(plain_off.contains(&Mark::Inherited.accent()), "taken over: grey");
+    assert!(plain_off.contains(&Mark::Inherited.fill()), "taken over: grey");
     let (_, plain) = colours(Preview { derived: false, ..Default::default() });
     assert!(plain.iter().all(|c| *c == always.color));
     let (n2, marked) = colours(Preview { derived: false, repeated: true, ..Default::default() });
     assert_eq!(n2, n, "the same pieces, two of the three copies marked (concept v2 F1: no stripes)");
-    assert!(marked.contains(&Mark::Repeated.accent()));
+    assert!(marked.contains(&Mark::Repeated.fill()));
     let m = model(&prj, k, ("3", &shown), (&Row::Base, None), Shown::Preview(Preview { derived: false, repeated: true, ..Default::default() })).unwrap();
     // The copies right of the first piece only: x from 3 on.
     let first_x = |c: [u8; 3]| m.triangles.iter().zip(&m.colors).filter(|(_, x)| **x == c).flat_map(|(t, _)| t.iter().map(|i| m.vertices[*i as usize][0])).fold(f32::INFINITY, f32::min);
-    assert!(first_x(Mark::Repeated.accent()) >= m.bounds().0[0] + 3.0 - 1e-3, "the second and the third copy");
+    assert!(first_x(Mark::Repeated.fill()) >= m.bounds().0[0] + 3.0 - 1e-3, "the second and the third copy");
 }
 
 #[test]
@@ -239,7 +239,7 @@ fn the_raw_view_draws_the_bodies_of_the_row_once_and_picks_only_them() {
     // the value edited in its colours.
     let context = model(&prj, k, ("3", &shown), (&row, None), Shown::Canvas { context: true }).unwrap();
     assert_eq!(context.colors.iter().filter(|c| **c == usb.color).count(), one);
-    assert!(context.colors.contains(&Mark::Inherited.accent()) && context.colors.contains(&marks::GREY));
+    assert!(context.colors.contains(&Mark::Inherited.fill()), "pale grey (review R56.7)");
     // Review R55.9: the body repeated per piece (y from 50) with its further pieces, 20 mm
     // apart, pale (the mark of the further pieces).
     let zero = families::zero_of(&prj, k);
@@ -249,7 +249,7 @@ fn the_raw_view_draws_the_bodies_of_the_row_once_and_picks_only_them() {
     // in the context above taken over wins (R41.7).
     let raw = model(&prj, k, ("3", &shown), (&Row::Variant("3".into()), None), Shown::Canvas { context: false }).unwrap();
     assert_eq!(raw.triangles.len(), 3 * one);
-    assert!(raw.colors.contains(&Mark::Repeated.accent()) && !context.colors.contains(&Mark::Repeated.accent()));
+    assert!(raw.colors.contains(&Mark::Repeated.fill()) && !context.colors.contains(&Mark::Repeated.fill()));
     // The body chosen is drawn too; a click through the body always there meets nothing
     // while it is not drawn.
     let ray = ([5.0, 5.0, 100.0], [0.0, 0.0, -1.0]);
@@ -314,8 +314,8 @@ fn bodies_a_value_changes_are_chosen_and_marked_as_changed() {
     families::define(&mut prj, f).unwrap();
     let shown = ["surface".to_string()];
     let m = model(&prj, k, ("1", &shown), (&surface, None), Shown::Canvas { context: false }).unwrap();
-    assert!(m.colors.contains(&Mark::Changed.accent()), "the frame hatched");
-    assert!(!m.colors.contains(&Mark::Inherited.accent()), "no context");
+    assert!(m.colors.contains(&Mark::Changed.fill()), "the frame hatched");
+    assert!(!m.colors.contains(&Mark::Inherited.fill()), "no context");
     // Picked and snapped to like the bodies of the value.
     let (list, _) = drawn_bodies(&families::bodies_of(&prj, k), (&surface, None), true);
     assert_eq!(list.iter().map(|(i, _)| *i).collect::<Vec<_>>(), [0, 2]);
@@ -368,11 +368,11 @@ fn the_context_repeated_per_piece_is_marked_as_taken_over() {
     f.bodies = Some(vec![per, usb]);
     families::define(&mut prj, f).unwrap();
     let m = model(&prj, k, ("2", &["usb".to_string()]), (&Row::Option("usb".into()), None), Shown::Canvas { context: true }).unwrap();
-    assert!(m.colors.contains(&Mark::Inherited.accent()) && !m.colors.contains(&Mark::Repeated.accent()));
+    assert!(m.colors.contains(&Mark::Inherited.fill()) && !m.colors.contains(&Mark::Repeated.fill()));
     // In the preview with the copies marked: the first piece taken over, the second a copy.
     let pv = Preview { derived: true, repeated: true, ..Preview::default() };
     let m = model(&prj, k, ("2", &["usb".to_string()]), (&Row::Option("usb".into()), None), Shown::Preview(pv)).unwrap();
-    assert!(m.colors.contains(&Mark::Inherited.accent()) && m.colors.contains(&Mark::Repeated.accent()));
+    assert!(m.colors.contains(&Mark::Inherited.fill()) && m.colors.contains(&Mark::Repeated.fill()));
 }
 
 #[test]
