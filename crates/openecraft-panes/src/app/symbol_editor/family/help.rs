@@ -150,7 +150,7 @@ pub fn key_rows() -> Vec<(String, String, Option<&'static str>)> {
         (false, true) => Some(tr_const!("3D only")),
         _ => None,
     };
-    let fmt = |k: &egui::KeyboardShortcut| k.format(&egui::ModifierNames::NAMES, cfg!(target_os = "macos")).replace("CloseBracket", "]").replace("OpenBracket", "[");
+    let fmt = |k: &egui::KeyboardShortcut| key_words(&k.format(&egui::ModifierNames::NAMES, cfg!(target_os = "macos")));
     let mut rows: Vec<_> = commands::COMMANDS.iter().filter_map(|d| d.key.map(|k| (fmt(&k), tr(d.title).to_string(), only(d.not_in_2d.is_none(), d.not_in_3d.is_none())))).collect();
     for k in TOOL_KEYS {
         let what = match k.tool {
@@ -165,12 +165,33 @@ pub fn key_rows() -> Vec<(String, String, Option<&'static str>)> {
 }
 
 /// [`key_rows`] as a table of the help.
+/// A key as egui names it (`Ctrl+Home`) in the words of the language (`Strg+Pos1`), the same in
+/// the help, the menus and the other keys of the tables (review R56.10).
+pub fn key_words(key: &str) -> String {
+    let word = |w: &str| match w {
+        "Ctrl" => tr("Ctrl"),
+        "Shift" => tr("Shift"),
+        "Home" => tr("Home key"),
+        "End" => tr("End key"),
+        "Delete" => tr("Del"),
+        "CloseBracket" => "]",
+        "OpenBracket" => "[",
+        _ => "",
+    };
+    key.split('+').map(|w| if word(w).is_empty() { w } else { word(w) }).collect::<Vec<_>>().join("+")
+}
+
 pub fn key_list(ui: &mut egui::Ui) {
-    egui::Grid::new("symed_keys").striped(true).num_columns(3).show(ui, |ui| {
+    // Two columns, "2D only" after what the key does: a third column cut the longest off.
+    egui::Grid::new("symed_keys").striped(true).num_columns(2).show(ui, |ui| {
         for (key, what, only) in key_rows() {
             ui.label(RichText::new(key).monospace());
-            ui.label(what);
-            ui.label(RichText::new(only.map(tr).unwrap_or_default()).weak());
+            ui.horizontal_wrapped(|ui| {
+                ui.label(what);
+                if let Some(o) = only {
+                    ui.weak(tr(o));
+                }
+            });
             ui.end_row();
         }
     });

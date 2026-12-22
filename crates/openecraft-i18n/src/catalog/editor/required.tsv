@@ -1066,6 +1066,7 @@ Cross-select mode	Querauswahl-Modus	Mode de sélection croisée	Modo de selecci�
 Cross-select mode off	Querauswahl-Modus aus	Mode de sélection croisée désactivé	Modo de selección cruzada desactivado
 Cross-select mode on: the schematic and the panel layout select the same	Querauswahl-Modus an: Schaltplan und Schaltschrankaufbau markieren dasselbe	Mode de sélection croisée activé : le schéma et l'implantation d'armoire sélectionnent la même chose	Modo de selección cruzada activado: el esquema y el diseño del armario seleccionan lo mismo
 Crossed wires	Gekreuzte Verbindungen	Fils croisés	Cables cruzados
+Ctrl	Strg	Ctrl	Ctrl
 Ctrl + click on the text opens it as well	Strg + Klick auf den Text öffnet ihn ebenfalls	Ctrl + clic sur le texte l'ouvre aussi	Ctrl + clic en el texto también lo abre
 Ctrl+A	Ctrl+A	Ctrl+A	Ctrl+A
 Ctrl+Shift+A	Strg+Umschalt+A	Ctrl+Maj+A	Ctrl+Mayús+A
@@ -1499,6 +1500,7 @@ Enclosures, devices to place and placed devices	Gehäuse, zu platzierende und pl
 End	Ende	Fin	Fin
 End angle	Endwinkel	Angle d'arrivée	Ángulo final
 End brackets and end plates from the tech data of the terminal parts (End bracket, End plate)	Endhalter und Abschlussdeckel aus den technischen Daten der Klemmenartikel (End bracket, End plate)	Butées d'arrêt et flasques d'extrémité d'après les données techniques des articles de bornes (End bracket, End plate)	Soportes finales y tapas finales según los datos técnicos de los artículos de bornas (End bracket, End plate)
+End key	Ende	Fin	Fin
 End of the arc	Bogenende	Fin de l'arc	Fin del arco
 End point	Endpunkt	Point d'arrivée	Punto final
 End the curve drawn; Esc also breaks off what is drawn or renamed	Gezeichnete Kurve beenden; Esc bricht auch Zeichnen oder Umbenennen ab	Terminer la courbe tracée ; Échap interrompt aussi le dessin ou le renommage	Terminar la curva dibujada; Esc también interrumpe lo dibujado o renombrado
@@ -1881,6 +1883,7 @@ Holders on the walls	Halter an den Wänden	Supports sur les murs	Soportes en los
 Holds the time of the simulation; devices can still be operated	Hält die Zeit der Simulation an; Betriebsmittel lassen sich weiter betätigen	Arrête le temps de la simulation ; les appareils peuvent toujours être actionnés	Detiene el tiempo de la simulación; los dispositivos se pueden seguir accionando
 Hole to sheet edge	Bohrung zum Blechrand	Perçage au bord de la tôle	Taladro al borde de la chapa
 Home	Start	Accueil	Inicio
+Home key	Pos1	Début	Inicio
 Hook distance	Hakenabstand	Distance des crochets	Distancia de ganchos
 Horizontal	Horizontal	Horizontale	Horizontal
 Horizontal (mm)	Horizontal (mm)	Horizontal (mm)	Horizontal (mm)
@@ -3807,6 +3810,7 @@ Shield pigtail	Schirm-Pigtail	Queue de cochon du blindage	Coleta de pantalla
 Shielded	Geschirmt	Blindé	Apantallado
 Shielded analogue cables	Geschirmte Analogleitungen	Câbles analogiques blindés	Cables analógicos apantallados
 Shielded drive cables	Geschirmte Antriebsleitungen	Câbles de variateur blindés	Cables de accionamiento apantallados
+Shift	Umschalt	Maj	Mayús
 Short circuit	Kurzschluss	Court-circuit	Cortocircuito
 Short circuit and selectivity	Kurzschluss und Selektivität	Court-circuit et sélectivité	Cortocircuito y selectividad
 Short circuit, selectivity, loads, EMC, functional safety and verification against rule sets	Kurzschluss, Selektivität, Lasten, EMV, funktionale Sicherheit und Prüfung gegen Regelwerke	Court-circuit, sélectivité, charges, CEM, sécurité fonctionnelle et vérification par rapport aux jeux de règles	Cortocircuito, selectividad, cargas, CEM, seguridad funcional y verificación frente a conjuntos de reglas

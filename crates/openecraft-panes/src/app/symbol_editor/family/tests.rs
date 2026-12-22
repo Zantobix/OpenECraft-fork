@@ -1719,6 +1719,17 @@ fn the_help_lists_the_keys_of_the_table_of_the_commands() {
 }
 
 #[test]
+fn keys_are_named_in_the_words_of_the_language_everywhere() {
+    // Review R56.10: Ctrl+Home of egui is Strg+Pos1 in German, as the other keys of the help.
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || {
+        assert_eq!(key_words("Ctrl+Home"), "Strg+Pos1");
+        assert_eq!(key_words("Ctrl+Shift+End"), "Strg+Umschalt+Ende");
+        assert_eq!(key_words("Ctrl+CloseBracket"), "Strg+]");
+        assert!(key_rows().iter().any(|(k, _, _)| k == "Strg+Pos1"), "{:?}", key_rows());
+    });
+}
+
+#[test]
 fn key_tables_hold_every_key_the_editor_reads() {
     // Review R56.10: a key read by the editor and missing in the help is a key of no table.
     use openecraft_shell::symbol_commands::{COMMANDS, OTHER_KEYS, TOOL_KEYS};

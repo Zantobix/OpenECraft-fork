@@ -421,3 +421,12 @@
   or body at the very top or bottom of the stack, *Move up* and *Move down* move it by one
   place, in 2D, 3D and the command line alike. A statement of a connection such as the
   number of conductors keeps what was entered ("2,5" stays 2.5), also through `values`.
+- Symbol editor (review R56): a row of the structure dropped in the lower half of another comes
+  under it, also under the last one, and the whole head of a section takes a drop; a new body
+  comes into the group of the one chosen, over it. A click in 3D meets the face that is drawn,
+  also through cuts; in 2D the shape on top. Windows keep their place and size and scroll; the
+  help has a search and lists every key. Vector fields wrap in narrow panes, names are offered
+  below a field while it is edited instead of a small menu button, the step of a connection
+  says whether it holds on the 3D model or in the drawings, the 3D grid lies behind the model,
+  pale further pieces keep their outline, and the mouse hint is no longer cut off in a small
+  window.

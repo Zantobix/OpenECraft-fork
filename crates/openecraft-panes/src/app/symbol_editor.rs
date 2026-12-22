@@ -1314,7 +1314,7 @@ pub fn hit_name(u: &UserSymbol, hit: Option<Hit>) -> Option<String> {
 
 /// The key of a command as the menus show it at the right.
 pub fn key_text(ctx: &egui::Context, what: Do) -> String {
-    commands::def(what).key.map(|k| ctx.format_shortcut(&k).replace("CloseBracket", "]").replace("OpenBracket", "[")).unwrap_or_default()
+    commands::def(what).key.map(|k| family::key_words(&ctx.format_shortcut(&k))).unwrap_or_default()
 }
 
 /// The context menu of the canvas: what can be done with the selection (Mock e29: its name
