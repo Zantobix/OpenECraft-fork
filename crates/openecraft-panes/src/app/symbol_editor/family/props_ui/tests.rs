@@ -359,5 +359,65 @@ fn the_repetition_of_a_connection_offers_the_names_of_a_body() {
     });
     let mut out = out;
     out.textures_delta.clear();
-    assert!(texts.iter().any(|t| t == "piece") && texts.iter().any(|t| t == "⏷"), "{texts:?}");
+    // Review R56.12: no small button beside the axis; the names are offered below the field
+    // while it is edited (fields::suggested).
+    assert!(texts.iter().any(|t| t == "piece") && !texts.iter().any(|t| t == "⏷"), "{texts:?}");
+}
+
+#[test]
+fn the_step_of_a_connection_says_which_view_it_holds_for_and_shows_the_other() {
+    // Review R56.9: the repetition of a connection tells 2D and 3D apart, as every value kept
+    // per view: in the drawings the step there, with that of the 3D model beside it, and back.
+    use openecraft_core::families::{self, drawings, values as fv};
+    use openecraft_core::model::families::{Connection, DeviceFamily};
+    use openecraft_parts::bodies::{Body, Shape};
+    let mut prj = Project::default();
+    families::define(&mut prj, DeviceFamily { key: "t".into(), name: "T".into(), ..Default::default() }).unwrap();
+    families::set_bodies(&mut prj, "t", vec![Body::new(Shape::Box { size: [10.0, 10.0, 10.0] })]).unwrap();
+    drawings::own(&mut prj, "t").unwrap().connections = vec![Connection { name: "L".into(), mode: "per_piece".into(), step: Some([20.0, 0.0, 0.0]), step_2d: Some([8.0, 0.0]), ..Default::default() }];
+    let values = Values::new();
+    let schema = Schema::builtin();
+    let texts = |view: &str| {
+        let e = Element { prj: &prj, key: "t", target: Target::Connection(0), kind: ElementKind::Connection, values: &values, zero: [0.0; 3], ctx: fv::Context::Always };
+        let (l, v) = (*schema.level("advanced").unwrap(), *schema.view(view).unwrap());
+        let ctx = egui::Context::default();
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| element_rows(ui, &e, (&schema, &l, &v), &[], &mut Vec::new()));
+        for _ in 0..2 {
+            out.textures_delta.clear();
+            out = ctx.run_ui(egui::RawInput::default(), |ui| element_rows(ui, &e, (&schema, &l, &v), &[], &mut Vec::new()));
+        }
+        out.textures_delta.clear();
+        out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.text().to_string()) } else { None }).collect::<Vec<_>>().join(" | ")
+    };
+    let (plan, model) = (texts("schematic"), texts("model"));
+    assert!(plan.contains("In the drawings only; on the 3D model: 20; 0; 0"), "{plan}");
+    assert!(model.contains("On the 3D model only; in the drawings: 8; 0"), "{model}");
+}
+
+#[test]
+fn the_properties_of_a_body_in_a_group_stay_inside_a_narrow_pane() {
+    // Review R56.11 (photo of a pane 250 points wide): the list of the groups with its delete
+    // button ran out at the right and widened every row after it (notes cut off).
+    use openecraft_core::families::{self, values as fv};
+    use openecraft_core::model::families::{BodyGroup, DeviceFamily};
+    use openecraft_parts::bodies::{Body, Shape};
+    let mut prj = Project::default();
+    families::define(&mut prj, DeviceFamily { key: "t".into(), name: "T".into(), groups: vec![BodyGroup { key: "g".into(), name: "Group with a name".into(), ..Default::default() }], ..Default::default() }).unwrap();
+    families::set_bodies(&mut prj, "t", vec![Body { group: "g".into(), ..Body::new(Shape::Box { size: [10.0, 10.0, 10.0] }) }]).unwrap();
+    let values = Values::new();
+    let schema = Schema::builtin();
+    let (l, v) = (*schema.level("advanced").unwrap(), *schema.view("model").unwrap());
+    let ctx = egui::Context::default();
+    let mut right = 0.0;
+    for _ in 0..2 {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(250.0, 2000.0))), ..Default::default() };
+        ctx.run_ui(input, |ui| {
+            let e = Element { prj: &prj, key: "t", target: Target::Body(0), kind: ElementKind::Body, values: &values, zero: [0.0; 3], ctx: fv::Context::Always };
+            element_rows(ui, &e, (&schema, &l, &v), &[], &mut Vec::new());
+            right = ui.min_rect().right();
+        })
+        .textures_delta
+        .clear();
+    }
+    assert!(right <= 250.5, "the rows reach {right}");
 }

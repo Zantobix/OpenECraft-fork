@@ -230,6 +230,9 @@ pub fn need(ui: &egui::Ui, p: &Prop, axes: &[&str], rank: u8, value: &str) -> f3
         _ if as_expression(p, rank, value) => fields::FIELD_MIN_WIDTH,
         ValueType::Vector { .. } => fields::vector_width(ui, axes.len(), false),
         ValueType::Choice(_) => fields::CHOICE_WIDTH + 10.0,
+        // Review R56.11: the list of the groups with the button that deletes the group beside
+        // it; with less it ran out of a narrow pane and every row after it with it.
+        ValueType::GroupRef => fields::CHOICE_WIDTH + 10.0 + ui.spacing().interact_size.y + ui.spacing().item_spacing.x,
         _ => fields::FIELD_MIN_WIDTH,
     }
 }
@@ -385,7 +388,15 @@ pub fn element_rows_with(ui: &mut egui::Ui, e: &Element, (schema, level, view): 
     let stored = |k: &str| values::stored_key(&e.target, k, view.key).to_string();
     let get = |k: &str| e.shown(&stored(k));
     let back = |k: &str| e.ctx == values::Context::Always && values::over_base(e.prj, e.key, &e.target, &stored(k));
+    // Review R56.9: a value kept per view says that it holds in this view only and shows that of
+    // the other (the step of a connection: on the 3D model, in the drawings).
+    let other = |k: &str| {
+        let there = if view.key == "model" { "schematic" } else { "model" };
+        let o = values::stored_key(&e.target, k, there);
+        (o != stored(k)).then(|| e.shown(o))
+    };
     let note = |k: &str| match &e.ctx {
+        _ if other(k).is_some() => other(k).map(|v| if view.key == "model" { tr_fmt!("On the 3D model only; in the drawings: {}", v) } else { tr_fmt!("In the drawings only; on the 3D model: {}", v) }),
         values::Context::Always if back(k) => Some(tr("own value").to_string()),
         values::Context::Always => origin_note(&values::origin(e.prj, e.key, &e.target, &stored(k), e.values)),
         _ if e.sets(&stored(k)) => Some(tr("Changed by this value").to_string()),

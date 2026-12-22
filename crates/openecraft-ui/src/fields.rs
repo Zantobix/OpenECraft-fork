@@ -237,11 +237,11 @@ pub fn number(ui: &mut egui::Ui, value: &mut f64, spec: &Number) -> bool {
     number_at(ui, value, spec).0
 }
 
-fn number_at(ui: &mut egui::Ui, value: &mut f64, spec: &Number) -> (bool, [egui::Rect; 2]) {
+fn number_at(ui: &mut egui::Ui, value: &mut f64, spec: &Number) -> (bool, [egui::Rect; 2], egui::Response) {
     let before = *value;
     let decimals = spec.decimals;
     let mut rects = [egui::Rect::NOTHING; 2];
-    ui.horizontal(|ui| {
+    let field = ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 2.0;
         let shown = *spec;
         let typed = *spec;
@@ -251,14 +251,15 @@ fn number_at(ui: &mut egui::Ui, value: &mut f64, spec: &Number) -> (bool, [egui:
             .custom_formatter(move |n, _| shown.text(n))
             .custom_parser(move |t| typed.parse(t));
         drag = drag.range(spec.min.unwrap_or(f64::NEG_INFINITY)..=spec.max.unwrap_or(f64::INFINITY)).clamp_existing_to_range(false);
-        ui.add(drag);
+        let field = ui.add(drag);
         let (clicked, r) = arrows(ui, spec.can(*value, true), spec.can(*value, false));
         rects = r;
         if let Some(up) = clicked {
             *value = spec.stepped(*value, up);
         }
+        field
     });
-    (*value != before, rects)
+    (*value != before, rects, field.inner)
 }
 
 /// The field of a whole number between `min` and `max` (no decimals can be typed, review
@@ -288,64 +289,113 @@ pub(crate) fn integer_at(ui: &mut egui::Ui, value: &mut i64, min: Option<i64>, m
 /// field, never in it (B9.3). Whether one changed.
 pub fn vector(ui: &mut egui::Ui, values: &mut [f64], axes: &[&str], spec: &Number) -> bool {
     let mut changed = false;
-    ui.horizontal(|ui| {
-        for (v, a) in values.iter_mut().zip(axes) {
-            ui.add(egui::Label::new(*a).selectable(false));
-            changed |= number(ui, v, spec);
+    // Review R56.12: where the row is too narrow, the axes go on in the next line (each axis
+    // with its name kept together), never cut off at the right.
+    let id = ui.next_auto_id();
+    axes_wrapped(ui, id, values.len().min(axes.len()), |ui, k| {
+        ui.add(egui::Label::new(axes[k]).selectable(false));
+        changed |= number(ui, &mut values[k], spec);
+    });
+    changed
+}
+
+/// `n` axes drawn by `add`, each kept together, going on in the next line where the room left
+/// is narrower than the axis was in the frame before (review R56.12).
+fn axes_wrapped(ui: &mut egui::Ui, id: egui::Id, n: usize, mut add: impl FnMut(&mut egui::Ui, usize)) {
+    ui.horizontal_wrapped(|ui| {
+        for k in 0..n {
+            let key = id.with(("axis", k));
+            let wide: f32 = ui.data(|d| d.get_temp(key)).unwrap_or(0.0);
+            if k > 0 && wide > ui.available_rect_before_wrap().width() {
+                ui.end_row();
+            }
+            let r = ui.horizontal(|ui| add(ui, k)).response.rect;
+            ui.data_mut(|d| d.insert_temp(key, r.width()));
+        }
+    });
+}
+
+/// The field of a place, size or step whose parts may each be a name or a formula instead of a
+/// number (the step of a body: its width, one piece …): per axis its name and a number field
+/// where the part is a number, else a text field. Where `names` are given (key, title), the
+/// field of an axis offers them below it while it is edited ([`suggested`], review R56.12: no
+/// small button beside each axis), with "A number" for a name. The axes wrap like [`vector`].
+/// `parts` as the values store them (a number with a point; empty after "A number" was chosen,
+/// for the caller to fill in). Whether one changed.
+pub fn vector_parts(ui: &mut egui::Ui, id: egui::Id, parts: &mut [String], axes: &[&str], spec: &Number, names: &[(String, String)]) -> bool {
+    let mut changed = false;
+    let n = parts.len().min(axes.len());
+    axes_wrapped(ui, id, n, |ui, k| {
+        let (part, a) = (&mut parts[k], axes[k]);
+        ui.add(egui::Label::new(a).selectable(false));
+        let (field, typed) = match parse_number(part) {
+            Some(mut v) => {
+                let (c, _, field) = number_at(ui, &mut v, spec);
+                if c {
+                    *part = format!("{}", (v * 1000.0).round() / 1000.0);
+                    changed = true;
+                }
+                (field, String::new())
+            }
+            _ => {
+                let field = ui.add(egui::TextEdit::singleline(part).desired_width(VECTOR_TEXT_WIDTH));
+                changed |= field.changed();
+                (field, part.clone())
+            }
+        };
+        if names.is_empty() {
+            return;
+        }
+        let mut offered: Vec<(String, String)> = Vec::new();
+        if parse_number(part).is_none() {
+            offered.push((String::new(), openecraft_i18n::tr("A number").to_string()));
+        }
+        offered.extend(names.iter().cloned());
+        if let Some(pick) = suggested(ui, id.with(k), &field, &offered, &typed) {
+            // "A number": empty, the caller puts the number the name stands for now.
+            *part = pick;
+            changed = true;
         }
     });
     changed
 }
 
-/// The field of a place, size or step whose parts may each be a name or a formula instead of a
-/// number (the step of a body: its width, one piece …): per axis its name, a number field where
-/// the part is a number, else a text field, and where `names` are given (key, title) the menu
-/// of the axis with "A number" and the names. `parts` as the values store them (a number with a
-/// point; empty after "A number" was chosen, for the caller to fill in). Whether one changed.
-pub fn vector_parts(ui: &mut egui::Ui, id: egui::Id, parts: &mut [String], axes: &[&str], spec: &Number, names: &[(String, String)]) -> bool {
-    let mut changed = false;
-    ui.horizontal(|ui| {
-        for (k, (part, a)) in parts.iter_mut().zip(axes).enumerate() {
-            ui.add(egui::Label::new(*a).selectable(false));
-            match parse_number(part) {
-                Some(mut v) => {
-                    if number(ui, &mut v, spec) {
-                        *part = format!("{}", (v * 1000.0).round() / 1000.0);
-                        changed = true;
+/// The names `names` (name, what it stands for) offered in a list below `field` while it is
+/// edited (review R56.12, as an input with suggestions): those containing the last word of
+/// `typed`, all for none. Gives the name clicked. The list stays while the pointer is on it, so
+/// that a click on it is not lost when the field gives up its focus.
+pub fn suggested(ui: &mut egui::Ui, id: egui::Id, field: &egui::Response, names: &[(String, String)], typed: &str) -> Option<String> {
+    let id = id.with("suggested");
+    let over: Option<egui::Rect> = ui.data(|d| d.get_temp(id));
+    let pointer_on = over.zip(ui.input(|i| i.pointer.hover_pos())).is_some_and(|(r, p)| r.contains(p));
+    let word = typed.rsplit(|c: char| !(c.is_alphanumeric() || c == '_')).next().unwrap_or("").to_lowercase();
+    let shown: Vec<&(String, String)> = names.iter().filter(|(n, w)| word.is_empty() || n.to_lowercase().contains(&word) || w.to_lowercase().contains(&word)).collect();
+    if shown.is_empty() || !(field.has_focus() || (over.is_some() && pointer_on)) {
+        ui.data_mut(|d| d.remove::<egui::Rect>(id));
+        return None;
+    }
+    let mut pick = None;
+    let area = egui::Area::new(id).order(egui::Order::Foreground).fixed_pos(field.rect.left_bottom()).show(ui.ctx(), |ui| {
+        egui::Frame::popup(ui.style()).show(ui, |ui| {
+            ui.set_max_width(320.0);
+            egui::ScrollArea::vertical().max_height(220.0).show(ui, |ui| {
+                for (n, what) in shown {
+                    let text = if n.is_empty() { what.clone() } else { format!("{what}  ({n})") };
+                    if ui.selectable_label(false, text).clicked() {
+                        pick = Some(n.clone());
                     }
                 }
-                _ => changed |= ui.add(egui::TextEdit::singleline(part).desired_width(VECTOR_TEXT_WIDTH)).changed(),
-            }
-            if names.is_empty() {
-                continue;
-            }
-            let r = ui.push_id(id.with(k), |ui| {
-                ui.menu_button("⏷", |ui| {
-                    let mut pick = None;
-                    if ui.button(openecraft_i18n::tr("A number")).clicked() {
-                        pick = Some(String::new());
-                    }
-                    for (key, title) in names {
-                        if ui.button(format!("{title}  ({key})")).clicked() {
-                            pick = Some(key.clone());
-                        }
-                    }
-                    if pick.is_some() {
-                        ui.close();
-                    }
-                    pick
-                })
-                .inner
-                .flatten()
             });
-            if let Some(pick) = r.inner {
-                // "A number": empty, the caller puts the number the name stands for now.
-                *part = pick;
-                changed = true;
-            }
+        });
+    });
+    ui.data_mut(|d| {
+        if pick.is_some() {
+            d.remove::<egui::Rect>(id);
+        } else {
+            d.insert_temp(id, area.response.rect);
         }
     });
-    changed
+    pick
 }
 
 /// The width of the text field of one axis of [`vector_parts`].
@@ -398,28 +448,24 @@ pub fn text_lines(ui: &mut egui::Ui, value: &mut String) -> egui::Response {
     ui.add(egui::TextEdit::multiline(value).desired_width(f32::INFINITY))
 }
 
-/// A text or an expression `value` with the menu of the names `names` beside it (name and
-/// what it stands for; review R55.5): a name chosen is put in as `{name}` behind the text
-/// (`braces`, a text that fills names in) or is the expression. Whether it changed.
+/// A text or an expression `value` that offers the names `names` (name and what it stands for;
+/// reviews R55.5, R56.6, R56.12) below the field while it is edited ([`suggested`]): a name
+/// chosen takes the place of the word typed last, as `{name}` in a text that fills names in
+/// (`braces`), else as it is in the expression. Whether it changed.
 pub fn named_text(ui: &mut egui::Ui, value: &mut String, names: &[(String, String)], braces: bool) -> bool {
-    ui.horizontal(|ui| {
-        let w = (ui.available_width() - 30.0).max(40.0);
-        let field = egui::TextEdit::singleline(value).desired_width(w);
-        let mut changed = ui.add(if braces { field } else { field.code_editor() }).changed();
-        ui.menu_button("⏷", |ui| {
-            for (n, what) in names {
-                if ui.button(format!("{what}  ({n})")).clicked() {
-                    *value = if braces { format!("{value}{{{n}}}") } else { n.clone() };
-                    changed = true;
-                    ui.close();
-                }
-            }
-        })
-        .response
-        .on_hover_text(openecraft_i18n::tr("Insert a name"));
-        changed
-    })
-    .inner
+    let field = egui::TextEdit::singleline(value).desired_width(f32::INFINITY);
+    let field = ui.add(if braces { field } else { field.code_editor() }).on_hover_text(openecraft_i18n::tr("Names are offered below the field while it is edited"));
+    let mut changed = field.changed();
+    let typed = value.clone();
+    if let Some(n) = suggested(ui, field.id, &field, names, &typed) {
+        // The word typed last gives way to the name chosen.
+        let word = typed.rsplit(|c: char| !(c.is_alphanumeric() || c == '_')).next().unwrap_or("");
+        let kept = &typed[..typed.len() - word.len()];
+        let kept = if braces { kept.strip_suffix('{').unwrap_or(kept) } else { kept };
+        *value = if braces { format!("{kept}{{{n}}}") } else { format!("{kept}{n}") };
+        changed = true;
+    }
+    changed
 }
 
 /// The field of an expression with, beside it, the value it has for the values shown

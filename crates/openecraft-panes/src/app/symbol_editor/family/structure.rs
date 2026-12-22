@@ -132,6 +132,9 @@ pub fn filter_bar(ui: &mut egui::Ui, list: &str, offered: &[Filter], group: Opti
     let mut made = false;
     let all_id = egui::Id::unique((list, FOLD_ALL));
     ui.data_mut(|d| d.remove_temp::<bool>(all_id));
+    // Review R56.8 (bild 1): the search and the filters in their lines, wrapping among
+    // themselves; under a line the buttons on the list (open all, fold all away, new group) in
+    // a row of their own, so that a filter wrapped to the next line is not taken for one.
     ui.horizontal_wrapped(|ui| {
         openecraft_ui::fields::search(ui, &mut search, 110.0);
         for x in offered {
@@ -139,19 +142,21 @@ pub fn filter_bar(ui: &mut egui::Ui, list: &str, offered: &[Filter], group: Opti
                 filter = *x;
             }
         }
-        // Review R55.11: every section and group opened or folded away at once, in 2D and 3D.
-        for (icon, tip, shut) in [(Icon::ChevronDown, openecraft_i18n::tr("Open all groups"), false), (Icon::ChevronRight, openecraft_i18n::tr("Fold all groups away"), true)] {
+    });
+    ui.separator();
+    ui.horizontal(|ui| {
+        // Review R55.11: every section and group opened or folded away at once, in 2D and 3D,
+        // with the usual signs of trees.
+        for (icon, tip, shut) in [(Icon::ExpandAll, openecraft_i18n::tr("Open all groups"), false), (Icon::CollapseAll, openecraft_i18n::tr("Fold all groups away"), true)] {
             if icons::button(ui, icon, tip).clicked() {
                 ui.data_mut(|d| d.insert_temp(all_id, shut));
             }
         }
+        if let Some((can, tip)) = group {
+            let r = ui.add_enabled_ui(can, |ui| icons::text_button(ui, Icon::Plus, openecraft_i18n::tr("New group"))).inner;
+            made = r.on_hover_text(tip).on_disabled_hover_text(openecraft_i18n::tr("Choose elements first")).clicked();
+        }
     });
-    // On a line of its own: a child Ui (disabled) in a wrapped line does not wrap, it widens the
-    // pane beyond its edge and pushes the marks of the rows out (seen on the photo of 2D).
-    if let Some((can, tip)) = group {
-        let r = ui.add_enabled_ui(can, |ui| icons::text_button(ui, Icon::Plus, openecraft_i18n::tr("New group"))).inner;
-        made = r.on_hover_text(tip).on_disabled_hover_text(openecraft_i18n::tr("Choose elements first")).clicked();
-    }
     if !offered.contains(&filter) {
         filter = Filter::All;
     }

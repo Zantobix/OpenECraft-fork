@@ -239,3 +239,55 @@ fn the_arrow_up_beside_the_usual_value_leaves_it() {
     });
     assert!((v - 0.1).abs() < 1e-9, "{v}");
 }
+
+#[test]
+fn the_axes_of_a_vector_wrap_instead_of_being_cut_off() {
+    // Review R56.4 / R56.12 (video 2): in a narrow pane the step x / y / z ran out at the right.
+    let spec = Number { decimals: 1, step: 1.0, ..Default::default() };
+    let wide = rows(600.0, |ui| {
+        vector(ui, &mut [1.0, 2.0, 3.0], &["x", "y", "z"], &spec);
+    });
+    let narrow = rows(150.0, |ui| {
+        vector(ui, &mut [1.0, 2.0, 3.0], &["x", "y", "z"], &spec);
+    });
+    assert!(narrow[0].right() <= 150.0 + 0.5, "{narrow:?}");
+    assert!(narrow[0].height() > wide[0].height() * 1.5, "narrow: on further lines {narrow:?} / {wide:?}");
+}
+
+#[test]
+fn a_name_offered_below_a_field_is_taken_with_a_real_click() {
+    // Review R56.12: the names are offered below the field while it is edited; a click on one
+    // takes it although the field gives up its focus when the button goes down.
+    let ctx = egui::Context::default();
+    let names = vec![("count".to_string(), "Number of pieces".to_string()), ("width".to_string(), "Width".to_string())];
+    let mut value = "2*co".to_string();
+    // One frame: the texts drawn (text, place) and the rectangle of the field.
+    let frame = |events: Vec<egui::Event>, value: &mut String| {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(400.0, 400.0))), events, ..Default::default() };
+        let mut field = egui::Rect::NOTHING;
+        let mut out = ctx.run_ui(input, |ui| {
+            named_text(ui, value, &names, false);
+            field = ui.min_rect();
+        });
+        out.textures_delta.clear();
+        let texts: Vec<(String, egui::Pos2)> = out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some((t.galley.text().to_string(), t.pos)) } else { None }).collect();
+        (texts, field)
+    };
+    let button = |at: egui::Pos2, pressed: bool| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+    // Click into the field: it is edited, the names that contain "co" are offered below it.
+    let (_, field) = frame(vec![], &mut value);
+    let at = field.center();
+    frame(vec![egui::Event::PointerMoved(at), button(at, true)], &mut value);
+    let (texts, _) = frame(vec![button(at, false)], &mut value);
+    let (texts, _) = if texts.iter().any(|(t, _)| t.contains("(count)")) { (texts, field) } else { frame(vec![], &mut value) };
+    let offered: Vec<_> = texts.iter().filter(|(t, _)| t.contains("(count)")).collect();
+    assert_eq!(offered.len(), 1, "{texts:?}");
+    assert!(!texts.iter().any(|(t, _)| t.contains("(width)")), "only what contains the word typed: {texts:?}");
+    let item = offered[0].1 + egui::vec2(10.0, 6.0);
+    assert!(item.y > field.bottom() - 1.0, "below the field");
+    // The real click: move, press (the field loses its focus), release.
+    frame(vec![egui::Event::PointerMoved(item)], &mut value);
+    frame(vec![egui::Event::PointerMoved(item + egui::vec2(0.2, 0.0)), button(item, true)], &mut value);
+    frame(vec![button(item, false)], &mut value);
+    assert_eq!(value, "2*count");
+}
