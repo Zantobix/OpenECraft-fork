@@ -1612,11 +1612,20 @@ impl App {
                     // R54.5): one under the other, the list grows downwards and scrolls.
                     if let Doc::Family(k) = se.doc.clone() {
                         let expert = se.expert();
-                        let SymbolEditor { preview_values, expert: x, preview, .. } = se;
+                        let SymbolEditor { preview_values, expert: x, preview, look: shown_variant, row, .. } = se;
                         egui::Frame::group(ui.style()).show(ui, |ui| {
                             ui.set_width(ui.available_width());
-                            if let Some(n) = family::shown_values(ui, prj, &k, &os, (&look, &active_now), counted_range, preview_values, expert.then_some(&mut x.faded)) {
-                                preview.pieces = n;
+                            match family::shown_values(ui, prj, &k, (&vs, &os), (&look, &active_now), counted_range, preview_values, expert.then_some(&mut x.faded)) {
+                                Some(family::Shown::Defaults) => preview.pieces = None,
+                                Some(family::Shown::Count(n)) => preview.pieces = Some(n),
+                                Some(family::Shown::Variant(v)) => {
+                                    // As a click on the card of the variant, also when one is edited.
+                                    if matches!(row, Row::Variant(_)) {
+                                        *row = Row::Variant(v.clone());
+                                    }
+                                    *shown_variant = v;
+                                }
+                                None => {}
                             }
                         });
                         ui.add_space(4.0);

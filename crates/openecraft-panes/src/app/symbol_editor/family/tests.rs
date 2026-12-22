@@ -556,7 +556,7 @@ fn the_values_shown_stand_one_under_the_other_in_every_level() {
     let mut chosen = None;
     ctx.run_ui(egui::RawInput::default(), |ui| {
         let top = ui.cursor().top();
-        let _ = shown_values(ui, &prj, k, &os, ("1", &["flush".to_string()]), Some((1, 3)), &mut chosen, None);
+        let _ = shown_values(ui, &prj, k, (&[], &os), ("1", &["flush".to_string()]), Some((1, 3)), &mut chosen, None);
         rows.push(ui.cursor().top() - top);
     })
     .drop_without_applying_deltas();
@@ -1888,4 +1888,27 @@ fn a_card_never_widens_its_pane() {
         out.textures_delta.clear();
         assert!(rects.iter().all(|r| *r <= w + 0.5), "{rects:?} in {w}");
     }
+}
+
+#[test]
+fn the_values_shown_choose_the_variant_too() {
+    // Found in P14: in Expert there are no cards, the variant of the breaker shown could not be
+    // chosen; the values shown have a row for it (a family counted by its number has none).
+    let prj = Project::default();
+    let k = "mcb";
+    let (vs, os) = members(&prj, &Doc::Family(k.into()));
+    assert!(vs.len() > 1, "{vs:?}");
+    let height = |vs: &[Member]| {
+        let ctx = egui::Context::default();
+        let mut h = 0.0;
+        let mut chosen = None;
+        ctx.run_ui(egui::RawInput::default(), |ui| {
+            let top = ui.cursor().top();
+            let _ = shown_values(ui, &prj, k, (vs, &os), (&vs.first().map(|v| v.key.clone()).unwrap_or_default(), &[]), None, &mut chosen, None);
+            h = ui.cursor().top() - top;
+        })
+        .drop_without_applying_deltas();
+        h
+    };
+    assert!(height(&vs) > height(&[]) + 10.0, "a row for the variant");
 }

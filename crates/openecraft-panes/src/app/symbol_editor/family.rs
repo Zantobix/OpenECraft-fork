@@ -1509,15 +1509,18 @@ pub fn parameter_found<'a>(search: &str, p: &'a PreviewParameter) -> Option<Vec<
 /// every level alike, a row per parameter with its value shown, one under the other, so that
 /// many parameters fit (the area scrolls); then the number shown, "Show the unseen pale" and
 /// "Back to the defaults" (`faded`: Expert only, B13). Changes what the drawing area and the preview show, never the
-/// family; gives the number of pieces chosen (none: back to the default).
+/// family; gives what was chosen of the number or the variant.
 #[allow(clippy::too_many_arguments)]
-pub fn shown_values(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Member], (look, active): (&str, &[String]), range: Option<(u32, u32)>, chosen: &mut Option<(String, Vec<String>)>, faded: Option<&mut bool>) -> Option<Option<u32>> {
+pub fn shown_values(ui: &mut egui::Ui, prj: &Project, k: &str, (vs, os): (&[Member], &[Member]), (look, active): (&str, &[String]), range: Option<(u32, u32)>, chosen: &mut Option<(String, Vec<String>)>, faded: Option<&mut bool>) -> Option<Shown> {
     let now = preview_values(prj, k, os, look, active, chosen.as_ref());
     let mut set: Option<Vec<String>> = None;
     let mut count = None;
+    let mut variant = None;
     let mut back = false;
     let params = preview_parameters(prj, k, os, look);
-    if params.is_empty() && range.is_none() {
+    // Found in P14: the variant is a parameter too (Expert has no cards to choose it by).
+    let variants = range.is_none() && vs.len() > 1;
+    if params.is_empty() && range.is_none() && !variants {
         return None;
     }
     ui.label(RichText::new(tr("Shown values")).strong()).on_hover_text(tr("The values the drawing area and the preview show the base form with; the rules in effect for them are marked in the properties"));
@@ -1532,6 +1535,21 @@ pub fn shown_values(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Member], (l
     }
     egui::Grid::new(("symed_shown_values", k)).num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
         let on = |key: &str| now.iter().any(|x| x == key);
+        if variants {
+            ui.label(tr("Variant"));
+            let shown = vs.iter().find(|v| v.key == look).or(vs.first()).map(|v| v.name.clone()).unwrap_or_default();
+            ui.menu_button(format!("{shown} ⏷"), |ui| {
+                for v in vs {
+                    if ui.selectable_label(v.key == look, &v.name).clicked() {
+                        variant = Some(v.key.clone());
+                        ui.close();
+                    }
+                }
+            })
+            .response
+            .on_hover_text(tr("A value of the preview: only a view, nothing changes"));
+            ui.end_row();
+        }
         for p in &params {
             let Some(listed) = parameter_found(&search, p) else { continue };
             match p.kind {
@@ -1588,9 +1606,20 @@ pub fn shown_values(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Member], (l
         *chosen = Some((k.to_string(), v));
     }
     if back {
-        return Some(None);
+        return Some(Shown::Defaults);
     }
-    count.map(Some)
+    variant.map(Shown::Variant).or(count.map(Shown::Count))
+}
+
+/// What was chosen in the values shown.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Shown {
+    /// Back to the defaults.
+    Defaults,
+    /// The number of pieces shown.
+    Count(u32),
+    /// The variant shown.
+    Variant(String),
 }
 
 /// The short form of the values shown over the drawing area (B15.2): what differs from the

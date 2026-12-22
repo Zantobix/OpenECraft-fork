@@ -2030,6 +2030,27 @@
           70
         ],
         "group": "g1"
+      },
+      {
+        "name": "Auxiliary switch",
+        "id": "Auxiliary switch",
+        "shape": "box",
+        "size": [
+          9.0,
+          80.0,
+          40.0
+        ],
+        "at": [
+          -9.0,
+          5.0,
+          0.0
+        ],
+        "color": [
+          196,
+          200,
+          206
+        ],
+        "group": "g2"
       }
     ],
     "connections": [
@@ -2183,6 +2204,13 @@
       {
         "key": "g1",
         "name": "Module"
+      },
+      {
+        "key": "g2",
+        "name": "Auxiliary switch",
+        "when": [
+          "aux"
+        ]
       }
     ]
   },

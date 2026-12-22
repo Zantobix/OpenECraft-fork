@@ -816,7 +816,10 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
     }
     // What the head above shows is not shown again, but its rules stay at hand (P6): a
     // button "when" per field of the head, in one line.
-    let heads: Vec<_> = settings_of(t, repeated).into_iter().filter(|s| above.contains(&s.field)).collect();
+    // The head is the one of a point of a drawing (`above`): a field the drawing keeps as its
+    // own (B6.2, the step) has no rules, its "when" would open those of the 3D model (found in
+    // P14 with review R56.9).
+    let heads: Vec<_> = settings_of(t, repeated).into_iter().filter(|s| above.contains(&s.field) && ruled_in_drawing(t, s.field)).collect();
     if !heads.is_empty() {
         ui.add_space(2.0);
         ui.horizontal_wrapped(|ui| {
@@ -2194,6 +2197,12 @@ pub struct OverviewLine {
     pub when: Option<String>,
     pub value: String,
     pub hint: Option<(Note, String)>,
+}
+
+/// Whether field `field` of target `t` shown at a point of a drawing has the rules of the
+/// family: not a field the drawing keeps as its own (B6.2: the step of a connection).
+pub fn ruled_in_drawing(t: &Target, field: &str) -> bool {
+    openecraft_core::families::values::stored_key(t, field, "schematic") == field
 }
 
 /// The overview of the rules of family `key` (Mock R48-5): per element and setting its

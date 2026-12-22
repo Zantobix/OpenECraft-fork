@@ -1833,7 +1833,7 @@ mcb 1p +aux
   plan -
   schematic 8 e20d72739e48 [1@0,-4 2@0,4]
   zero 0,0,0 points [1@9,84,30 2@9,6,30]
-  model box 0 0 0 .. 18 90 75 vol 89860 area 3c4046:664,e2e4e6:17024
+  model box -9 0 0 .. 18 90 75 vol 118660 area 3c4046:664,c4c8ce:8560,e2e4e6:17024
 mcb 2p
   part GEN.MCB-2P-C16 [] marks [] number 
   plan -
@@ -1845,7 +1845,7 @@ mcb 2p +aux
   plan -
   schematic 14 bce9a23689d8 [1@0,-4 2@0,4 3@8,-4 4@8,4]
   zero 0,0,0 points [1@9,84,30 2@9,6,30 3@27,84,30 4@27,6,30]
-  model box 0 0 0 .. 36 90 75 vol 178600 area 3c4046:664,e2e4e6:24188
+  model box -9 0 0 .. 36 90 75 vol 207400 area 3c4046:664,c4c8ce:8560,e2e4e6:24188
 mcb 3p
   part GEN.MCB-3P-B16 [] marks [] number 
   plan -
@@ -1857,7 +1857,7 @@ mcb 3p +aux
   plan -
   schematic 20 2a38c215e5db [1@0,-4 2@0,4 3@8,-4 4@8,4 5@16,-4 6@16,4]
   zero 0,0,0 points [1@9,84,30 2@9,6,30 3@27,84,30 4@27,6,30 5@45,84,30 6@45,6,30]
-  model box 0 0 0 .. 54 90 75 vol 267340 area 3c4046:664,e2e4e6:31352
+  model box -9 0 0 .. 54 90 75 vol 296140 area 3c4046:664,c4c8ce:8560,e2e4e6:31352
 mcb 4p
   part GEN.MCB-4P-C32 [] marks [] number 
   plan -
@@ -1869,7 +1869,7 @@ mcb 4p +aux
   plan -
   schematic 26 4f398bb66609 [1@0,-4 2@0,4 3@8,-4 4@8,4 5@16,-4 6@16,4 7@24,-4 8@24,4]
   zero 0,0,0 points [1@9,84,30 2@9,6,30 3@27,84,30 4@27,6,30 5@45,84,30 6@45,6,30 7@63,84,30 8@63,6,30]
-  model box 0 0 0 .. 72 90 75 vol 356080 area 3c4046:664,e2e4e6:38516
+  model box -9 0 0 .. 72 90 75 vol 384880 area 3c4046:664,c4c8ce:8560,e2e4e6:38516
 fuse 1p
   part GEN.FUSE-5X20-2A [] marks [] number 
   plan -

@@ -523,3 +523,13 @@ fn the_rules_of_a_built_in_family_hold_in_every_language() {
         assert!(used_in(&prj, &k, degree) > 0);
     });
 }
+
+#[test]
+fn the_step_of_a_point_of_a_drawing_has_no_rules_of_the_model() {
+    // Found in P14 (review R56.9): "when" at the step of a point of a drawing opened the rules
+    // of the step on the 3D model; the drawing's step is its own (B6.2).
+    let t = Target::Connection(0);
+    assert!(!ruled_in_drawing(&t, pr::STEP));
+    assert!(ruled_in_drawing(&t, pr::LABEL) && ruled_in_drawing(&t, pr::AT));
+    assert!(ruled_in_drawing(&Target::Body(0), pr::STEP));
+}
