@@ -100,7 +100,8 @@ pub fn feature_edges(mesh: &Mesh3d) -> Vec<([f32; 3], [f32; 3])> {
     let mut faces = Faces::new();
     // The colour of the faces each edge borders on (review R56.7: where faces of two colours
     // meet, a pale further piece beside its body, the line between them is an edge).
-    let mut colours: std::collections::HashMap<([i64; 3], [i64; 3]), Vec<[u8; 3]>> = std::collections::HashMap::new();
+    type Colours = std::collections::HashMap<([i64; 3], [i64; 3]), Vec<[u8; 3]>>;
+    let mut colours = Colours::new();
     for (ti, t) in mesh.triangles.iter().enumerate() {
         let colour = mesh.colors.get(ti).copied().unwrap_or(UNPAINTED);
         let v = t.map(|i| mesh.vertices[i as usize]);
