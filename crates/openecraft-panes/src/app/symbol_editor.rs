@@ -1580,10 +1580,10 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
         se.fit(u);
     }
     let pal = Palette::new(ui.visuals().dark_mode);
-    // Room below for the hint of two lines (review R41.16: wrapped, it ran out of the window
-    // and took the bottom of the panes beside it along).
-    let below = 2.0 * ui.text_style_height(&egui::TextStyle::Body) + 3.0 * ui.spacing().item_spacing.y;
-    let size = vec2((ui.max_rect().width()).max(320.0), (ui.available_height() - below).clamp(300.0, 900.0));
+    // Room below for the legend and the hint as they wrap (reviews R41.16, R56.11: wrapped, the
+    // hint ran out of the window at the bottom).
+    let below = ui.text_style_height(&egui::TextStyle::Body) + family::hint_room(ui, family::HINT_2D) + 3.0 * ui.spacing().item_spacing.y;
+    let size = vec2((ui.max_rect().width()).max(320.0), (ui.available_height() - below).clamp(200.0, 900.0));
     let (resp, painter) = ui.allocate_painter(size, Sense::click_and_drag());
     let rect = resp.rect;
     painter.rect_filled(rect, 4.0, pal.paper);

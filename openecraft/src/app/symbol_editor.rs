@@ -615,7 +615,6 @@ impl App {
                             dock = true;
                         }
                         ui.separator();
-                        // Review R56.5: the window keeps its size, its content scrolls.
                         egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| structure_pane(ui, prj, se, &look, (&vs, &os), &active_now, &mut edited, &mut edits));
                     });
                     if dock || !open {
@@ -963,7 +962,7 @@ impl App {
                         if matches!(se.doc, Doc::Family(_)) {
                             family::legend_line(ui);
                         }
-                        ui.weak(tr("Mouse: wheel zoom · middle or right button dragged: move the view · right click: menu, while drawing cancel · Ctrl + click: several elements · double click on a grey element: change it in this value · Keys: in the tooltips of the ribbon"));
+                        ui.weak(tr(family::HINT_2D));
                     }
                     _ if se.view == View::Model => {
                         let part = match &se.row {
@@ -1005,7 +1004,7 @@ impl App {
                         // With the context shown every body drawn is chosen there too (R39.9).
                         let row_drawn = se.row.clone();
                         let drawn_only = (!se.canvas.context).then_some((&row_drawn, se.bodies.first));
-                        let size = vec2(left, (ui.available_height() - 40.0).clamp(300.0, 900.0));
+                        let size = vec2(left, (ui.available_height() - family::hint_room(ui, family::HINT_3D) - ui.spacing().item_spacing.y).clamp(200.0, 900.0));
                         let boxed = found.filter(|p| p.model_3d.is_none()).and_then(|p| p.size_box());
                         // Review R41.14: a family with a list of bodies of its own, all of
                         // them deleted, has an empty model, not that of its part.
@@ -1349,7 +1348,7 @@ impl App {
                             }
                         }
                         if made.is_some() {
-                            ui.weak(tr("Mouse: drag beside the body: turn · middle or right button or Shift dragged: move the view · wheel: zoom · click: choose a body, drag it: move it · a red ring is a connection, a click chooses it · cube: look from a side · Keys: in the tooltips of the ribbon"));
+                            ui.weak(tr(family::HINT_3D));
                         } else if own_list {
                             ui.weak(tr("The model has no bodies: New box, New cylinder or New extrusion in the ribbon's tab 3D add one."));
                         } else {
