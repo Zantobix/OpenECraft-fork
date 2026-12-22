@@ -493,3 +493,13 @@ fn a_body_made_in_a_layer_reads_hidden_as_its_base_value() {
     assert_eq!(base(&prj, "t", &Target::Connection(0), r::TERMINALS).as_deref(), Some("2.5"));
     assert!(base(&prj, "t", &t, r::CUTS).is_some(), "what a body cuts is read too (older data)");
 }
+
+#[test]
+fn the_step_of_a_point_of_a_drawing_has_no_rules_of_the_model() {
+    // Found in P14 (review R56.9): "when" at the step of a point of a drawing opened the rules
+    // of the step on the 3D model; the drawing's step is its own (B6.2).
+    let t = Target::Connection(0);
+    assert!(!ruled_in_drawing(&t, r::STEP));
+    assert!(ruled_in_drawing(&t, r::LABEL) && ruled_in_drawing(&t, r::AT));
+    assert!(ruled_in_drawing(&Target::Body(0), r::STEP));
+}

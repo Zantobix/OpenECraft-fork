@@ -1660,7 +1660,7 @@
         "id": "Module housing",
         "shape": "box",
         "size": [
-          18.0,
+          36.0,
           90.0,
           45.0
         ],
@@ -1678,11 +1678,6 @@
         "rules": [
           {
             "field": "size",
-            "when": "Variant == \"2-pole\"",
-            "value": "36; 90; 45"
-          },
-          {
-            "field": "size",
             "when": "Variant == \"4-pole\"",
             "value": "72; 90; 45"
           }
@@ -1693,7 +1688,7 @@
         "id": "Module front",
         "shape": "box",
         "size": [
-          18.0,
+          36.0,
           44.0,
           20.0
         ],
@@ -1709,11 +1704,6 @@
         ],
         "group": "g1",
         "rules": [
-          {
-            "field": "size",
-            "when": "Variant == \"2-pole\"",
-            "value": "36; 44; 20"
-          },
           {
             "field": "size",
             "when": "Variant == \"4-pole\"",

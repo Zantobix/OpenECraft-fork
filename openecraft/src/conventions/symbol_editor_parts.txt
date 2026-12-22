@@ -19,7 +19,6 @@ crates/openecraft-panes/src/app/symbol_editor/family.rs TextEdit 8
 crates/openecraft-panes/src/app/symbol_editor/family.rs View:: 12
 crates/openecraft-panes/src/app/symbol_editor/family.rs from_gray( 3
 crates/openecraft-panes/src/app/symbol_editor/family.rs key_pressed( 1
-crates/openecraft-panes/src/app/symbol_editor/family.rs ribbon_group( 1
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs .speed( 1
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs ComboBox 1
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs DragValue 1
@@ -47,4 +46,3 @@ openecraft/src/app/symbol_editor.rs ComboBox 2
 openecraft/src/app/symbol_editor.rs DragValue 4
 openecraft/src/app/symbol_editor.rs Level:: 16
 openecraft/src/app/symbol_editor.rs View:: 37
-openecraft/src/app/symbol_editor.rs ribbon_group( 14

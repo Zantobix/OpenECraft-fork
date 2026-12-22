@@ -1616,15 +1616,11 @@ pub fn body_values(prj: &Project, choice: &FamilyChoice) -> openecraft_parts::bo
 /// rules (review R48.11): of a choice `Name=Value` (1 for the value chosen, 0 for the
 /// others), a yes / no parameter by its name as 1 or 0, the number by its
 /// name.
-///
-/// The names of a built-in family are shown in the language of the program, its rules are
-/// stored with the English ones (found in P14: in German no rule of the built-in socket
-/// outlets held): both are put in, so that a rule reads the same in every language.
+/// Also by the names its rules are stored with ([`params::stored`]).
 pub fn named_values(prj: &Project, choice: &FamilyChoice, values: &mut openecraft_parts::bodies::Values) {
     let now = values_of(prj, choice);
     let shown = params::of_device(prj, &choice.family);
-    let builtin = lineage(prj, &choice.family).iter().any(|f| f.builtin);
-    let stored = if builtin && openecraft_i18n::lang() != openecraft_i18n::Lang::En { openecraft_i18n::with_lang(openecraft_i18n::Lang::En, || params::of_device(prj, &choice.family)) } else { Vec::new() };
+    let stored = params::stored(prj, &choice.family);
     for p in shown.iter().chain(stored.iter()) {
         let v = now.get(&p.key).cloned().unwrap_or_default();
         match &p.kind {

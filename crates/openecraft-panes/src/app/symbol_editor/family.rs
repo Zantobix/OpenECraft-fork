@@ -1509,16 +1509,13 @@ pub fn parameter_found<'a>(search: &str, p: &'a PreviewParameter) -> Option<Vec<
 /// every level alike, a row per parameter with its value shown, one under the other, so that
 /// many parameters fit (the area scrolls); then the number shown, "Show the unseen pale" and
 /// "Back to the defaults" (`faded`: Expert only, B13). Changes what the drawing area and the preview show, never the
-/// family; gives what was chosen of the number or the variant.
+/// family; gives what was chosen of the number or the variant (P14: Expert has no cards for it).
 #[allow(clippy::too_many_arguments)]
 pub fn shown_values(ui: &mut egui::Ui, prj: &Project, k: &str, (vs, os): (&[Member], &[Member]), (look, active): (&str, &[String]), range: Option<(u32, u32)>, chosen: &mut Option<(String, Vec<String>)>, faded: Option<&mut bool>) -> Option<Shown> {
     let now = preview_values(prj, k, os, look, active, chosen.as_ref());
     let mut set: Option<Vec<String>> = None;
-    let mut count = None;
-    let mut variant = None;
-    let mut back = false;
+    let (mut count, mut variant) = (None, None);
     let params = preview_parameters(prj, k, os, look);
-    // Found in P14: the variant is a parameter too (Expert has no cards to choose it by).
     let variants = range.is_none() && vs.len() > 1;
     if params.is_empty() && range.is_none() && !variants {
         return None;
@@ -1538,16 +1535,14 @@ pub fn shown_values(ui: &mut egui::Ui, prj: &Project, k: &str, (vs, os): (&[Memb
         if variants {
             ui.label(tr("Variant"));
             let shown = vs.iter().find(|v| v.key == look).or(vs.first()).map(|v| v.name.clone()).unwrap_or_default();
+            let tip = tr("A value of the preview: only a view, nothing changes");
             ui.menu_button(format!("{shown} ⏷"), |ui| {
-                for v in vs {
-                    if ui.selectable_label(v.key == look, &v.name).clicked() {
-                        variant = Some(v.key.clone());
-                        ui.close();
-                    }
+                variant = vs.iter().find(|v| ui.selectable_label(v.key == look, &v.name).clicked()).map(|v| v.key.clone());
+                if variant.is_some() {
+                    ui.close();
                 }
             })
-            .response
-            .on_hover_text(tr("A value of the preview: only a view, nothing changes"));
+            .response.on_hover_text(tip);
             ui.end_row();
         }
         for p in &params {
@@ -1598,29 +1593,19 @@ pub fn shown_values(ui: &mut egui::Ui, prj: &Project, k: &str, (vs, os): (&[Memb
     if let Some(faded) = faded {
         ui.checkbox(faded, tr("Show the unseen pale")).on_hover_text(tr("What the rules hide with these values stays on the drawing area, pale and dashed, so that it can be chosen"));
     }
-    if ui.link(tr("Back to the defaults")).on_hover_text(tr("The preview shows the defaults of the parameters again")).clicked() {
-        *chosen = None;
-        back = true;
-    }
     if let Some(v) = set {
         *chosen = Some((k.to_string(), v));
     }
-    if back {
+    if ui.link(tr("Back to the defaults")).on_hover_text(tr("The preview shows the defaults of the parameters again")).clicked() {
+        *chosen = None;
         return Some(Shown::Defaults);
     }
     variant.map(Shown::Variant).or(count.map(Shown::Count))
 }
 
-/// What was chosen in the values shown.
+/// What was chosen in the values shown: back to the defaults, the number of pieces, the variant.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Shown {
-    /// Back to the defaults.
-    Defaults,
-    /// The number of pieces shown.
-    Count(u32),
-    /// The variant shown.
-    Variant(String),
-}
+pub enum Shown { Defaults, Count(u32), Variant(String) }
 
 /// The short form of the values shown over the drawing area (B15.2): what differs from the
 /// base configuration `base` ("USB · no Lid · Shown number 2"); none when nothing differs.
@@ -3916,12 +3901,6 @@ pub fn placed_note(placed: usize) -> String {
     } else {
         tr_fmt!("Deletes it from the library (Ctrl+Z takes it back); the {} placed in the open project keep their copy", placed)
     }
-}
-
-/// A group of the ribbon of the symbol editor, folded into one button when the row is too
-/// narrow (review R56.11, [`crate::app::ribbon_ui::Fold`]).
-pub fn ribbon_group(ui: &mut egui::Ui, fold: &mut crate::app::ribbon_ui::Fold, icon: Icon, title: &str, add: impl FnOnce(&mut egui::Ui)) {
-    fold.group(ui, icon, title, add);
 }
 
 /// The title of a tool without the sign before it ("⬉ Select": "Select").

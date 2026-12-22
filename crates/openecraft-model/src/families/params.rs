@@ -212,6 +212,16 @@ pub fn of_device(prj: &Project, key: &str) -> Vec<Parameter> {
     out
 }
 
+/// [`of_device`] with the names the rules of family `key` are stored with, where they differ
+/// from those shown: the English ones of a built-in family while another language is shown
+/// (found in P14: in German no rule of the built-in socket outlets held); else none.
+pub fn stored(prj: &Project, key: &str) -> Vec<Parameter> {
+    if openecraft_i18n::lang() == openecraft_i18n::Lang::En || !lineage(prj, key).iter().any(|f| f.builtin) {
+        return Vec::new();
+    }
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::En, || of_device(prj, key))
+}
+
 /// The parameters of family `f` in the form of variants and options (its own, not those of its
 /// base families).
 pub fn form(f: &DeviceFamily) -> OldForm {

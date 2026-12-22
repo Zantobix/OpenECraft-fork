@@ -4,7 +4,7 @@ use super::*;
 /// gives the ones folded in the last frame.
 fn folded_in(width: f32, titles: &[&str]) -> Vec<String> {
     let ctx = egui::Context::default();
-    let id = egui::Id::new("fold_test");
+    let id = egui::Id::unique("fold_test");
     let mut folded = Vec::new();
     for _ in 0..4 {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(width, 300.0))), ..Default::default() };

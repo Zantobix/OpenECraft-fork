@@ -172,10 +172,7 @@ pub struct Var {
 
 /// The parameters of family `key` as variables (the product series left out).
 pub fn variables(prj: &Project, key: &str) -> Vec<Var> {
-    // Found in P14: a rule of a built-in family names a parameter by its stored (English)
-    // name, the list shows it in the language of the program; both are the variable.
-    let stored: Vec<(String, String)> = openecraft_i18n::with_lang(openecraft_i18n::Lang::En, || families::params::of_family(prj, key).settable().map(|p| (p.key.clone(), p.name.clone())).collect());
-    let stored_name = |p: &families::params::Parameter| stored.iter().find(|(k, n)| *k == p.key && *n != p.name).map(|(_, n)| n.clone());
+    let stored = families::params::stored(prj, key);
     families::params::of_family(prj, key)
         .settable()
         .cloned()
@@ -196,7 +193,7 @@ pub fn variables(prj: &Project, key: &str) -> Vec<Var> {
             if p.key == families::COUNT_PARAMETER {
                 return Var { key: p.key.clone(), shown: "count".into(), name: "count".into(), before: vec![p.name.clone(), families::translated(&p.name)], kind, values, keys, default };
             }
-            Var { key: p.key.clone(), shown: families::translated(&p.name), before: stored_name(&p).into_iter().collect(), name: p.name, kind, values, keys, default }
+            Var { key: p.key.clone(), shown: families::translated(&p.name), before: stored.iter().filter(|s| s.key == p.key && s.name != p.name).map(|s| s.name.clone()).collect(), name: p.name, kind, values, keys, default }
         })
         .collect()
 }
@@ -315,9 +312,7 @@ fn op_text(op: Cmp) -> &'static str {
     }
 }
 
-/// [`plain_value`] as it is shown: a name or value of a built-in family in the language
-/// shown (found in P14: "Degree of protection = IP55 with hinged lid" in German), as the
-/// names of its parameters and elements are wherever they are shown.
+/// [`plain_value`] in the language shown (P14: a value of a built-in family stayed English).
 fn shown_value(e: &Expr) -> Option<String> {
     plain_value(e).map(|v| families::translated(&v))
 }
@@ -626,13 +621,8 @@ pub fn value_text(kind: Kind, value: &str) -> String {
         Kind::Flag => if expr::holds(value, &Values::new()) { tr("Yes").to_string() } else { tr("No").to_string() },
         Kind::Colour => pr::color(value).map(colour_name).unwrap_or_else(|| value.to_string()),
         Kind::Triple(_) | Kind::Pair => {
-            let (n, names) = match kind {
-                Kind::Triple(x) => (3, x),
-                _ => (2, ["x", "y", ""]),
-            };
-            let r = Rule::new("", "", value);
-            let parts: Vec<String> = (0..n).filter_map(|k| r.part(k).map(|p| format!("{} {}", names[k], number_text(p)))).collect();
-            parts.join(" ")
+            let (names, parts) = axes(kind, value);
+            names.iter().zip(&parts).filter(|(_, p)| !p.is_empty()).map(|(n, p)| format!("{n} {}", number_text(p))).collect::<Vec<_>>().join(" ")
         }
         Kind::Formula => value.to_string(),
         Kind::Text => format!("„{value}“"),
@@ -816,10 +806,8 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
     }
     // What the head above shows is not shown again, but its rules stay at hand (P6): a
     // button "when" per field of the head, in one line.
-    // The head is the one of a point of a drawing (`above`): a field the drawing keeps as its
-    // own (B6.2, the step) has no rules, its "when" would open those of the 3D model (found in
-    // P14 with review R56.9).
-    let heads: Vec<_> = settings_of(t, repeated).into_iter().filter(|s| above.contains(&s.field) && ruled_in_drawing(t, s.field)).collect();
+    // Not a field of the drawing's own (P14, R56.9: the step opened the rules of the model).
+    let heads: Vec<_> = settings_of(t, repeated).into_iter().filter(|s| above.contains(&s.field) && openecraft_core::families::values::ruled_in_drawing(t, s.field)).collect();
     if !heads.is_empty() {
         ui.add_space(2.0);
         ui.horizontal_wrapped(|ui| {
@@ -996,6 +984,14 @@ fn field_width(ui: &egui::Ui, t: &Target, field: &str, kind: Kind) -> f32 {
     }
 }
 
+/// The names of the axes of a vector of kind `kind` and the parts of `value` (in Expert and
+/// in the rule window alike).
+fn axes(kind: Kind, value: &str) -> ([&'static str; 3], Vec<String>) {
+    let (n, names) = if let Kind::Triple(x) = kind { (3, x) } else { (2, ["x", "y", ""]) };
+    let r = Rule::new("", "", value);
+    (names, (0..n).map(|k| r.part(k).unwrap_or("").trim().to_string()).collect())
+}
+
 /// The editor of a value of kind `kind` of setting `field` of `t` (a base value or the
 /// value of a rule): the colour picker, a choice yes / no, fields per axis (empty: kept), a
 /// field of a text or a formula; what it was changed to.
@@ -1013,14 +1009,9 @@ fn base_editor(ui: &mut egui::Ui, (t, field, kind): (&Target, &str, Kind), value
             fields::colour(ui, &mut c).then(|| pr::color_text(c))
         }
         Kind::Triple(_) | Kind::Pair => {
-            let (n, names): (usize, [&str; 3]) = match kind {
-                Kind::Triple(x) => (3, x),
-                _ => (2, ["x", "y", ""]),
-            };
-            let r = Rule::new("", "", value);
-            let mut parts: Vec<String> = (0..n).map(|k| r.part(k).unwrap_or("").trim().to_string()).collect();
-            // Review R52.3: the step of a body also with names (width, piece …), as in Advanced.
-            // Review R55.5: every element that names a part of its step, as in Advanced.
+            let (names, mut parts) = axes(kind, value);
+            let n = parts.len();
+            // Reviews R52.3, R55.5: a step also with names (width, piece …), as in Advanced.
             let named = if field == pr::STEP { value_names(&[], t, field).into_iter().filter(|(n, _)| n != "count").collect() } else { Vec::new() };
             let spec = fields::Number { decimals: 2, step: 1.0, ..Default::default() };
             fields::vector_parts(ui, id, &mut parts, &names[..n], &spec, &named).then(|| parts.join("; "))
@@ -1976,14 +1967,9 @@ fn draft_value(ui: &mut egui::Ui, kind: Kind, value: &str, known: &[(String, Str
             ui.color_edit_button_srgb(&mut c).on_hover_text(colour_name(c)).changed().then(|| pr::color_text(c))
         }
         Kind::Triple(_) | Kind::Pair => {
-            let (n, names): (usize, [&str; 3]) = match kind {
-                Kind::Triple(x) => (3, x),
-                _ => (2, ["x", "y", ""]),
-            };
-            let r = Rule::new("", "", value);
-            let mut parts: Vec<String> = (0..n).map(|k| r.part(k).unwrap_or("").to_string()).collect();
+            let (names, mut parts) = axes(kind, value);
             let mut changed = false;
-            for k in 0..n {
+            for k in 0..parts.len() {
                 let mut on = !parts[k].is_empty();
                 if ui.checkbox(&mut on, names[k]).changed() {
                     parts[k] = if on { "0".into() } else { String::new() };
@@ -2197,12 +2183,6 @@ pub struct OverviewLine {
     pub when: Option<String>,
     pub value: String,
     pub hint: Option<(Note, String)>,
-}
-
-/// Whether field `field` of target `t` shown at a point of a drawing has the rules of the
-/// family: not a field the drawing keeps as its own (B6.2: the step of a connection).
-pub fn ruled_in_drawing(t: &Target, field: &str) -> bool {
-    openecraft_core::families::values::stored_key(t, field, "schematic") == field
 }
 
 /// The overview of the rules of family `key` (Mock R48-5): per element and setting its

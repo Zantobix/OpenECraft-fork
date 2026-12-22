@@ -152,7 +152,7 @@ impl App {
             let mut fold = super::ribbon_ui::Fold::new(ui, egui::Id::unique("symed_ribbon_fold"), ui.available_width());
             egui::ScrollArea::horizontal().id_salt("symed_ribbon_scroll").show(ui, |ui| { ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend); ui.horizontal_top(|ui| {
             if tab == 0 {
-            ribbon_group(ui, &mut fold, Icon::SymbolEditor, tr("Device family or symbol"), |ui| {
+            fold.group(ui, Icon::SymbolEditor, tr("Device family or symbol"), |ui| {
                 ui.vertical(|ui| {
                     // Chosen on the start page (Library) and by the path above the drawing.
                     let title = match &se.doc {
@@ -175,7 +175,7 @@ impl App {
                     }
                 });
             });
-            ribbon_group(ui, &mut fold, Icon::Book, tr("Library"), |ui| {
+            fold.group(ui, Icon::Book, tr("Library"), |ui| {
                 // Mock 3, 10: New first (a family of its own in the library).
                 if super::ribbon_ui::large_widget(ui, Icon::Plus, tr("New"), false, true, false).on_hover_text(tr("A new device family in the library of the user")).clicked() {
                     se.new_entry = Some(family::NewEntry::new(se.level));
@@ -205,7 +205,7 @@ impl App {
                     });
                 });
             });
-            ribbon_group(ui, &mut fold, Icon::Undo, tr("Edit"), |ui| {
+            fold.group(ui, Icon::Undo, tr("Edit"), |ui| {
                 if super::ribbon_ui::large_widget(ui, Icon::Undo, tr("Undo"), false, can_undo, false).on_hover_text(tr("Undo (Ctrl+Z)")).clicked() && can_undo {
                     action = Some(Action::Undo);
                 }
@@ -216,7 +216,7 @@ impl App {
             // Which view of a family: its overview (main page), the schematic symbol, the
             // plan symbol, the 3D model (Mock 3, 10).
             if family {
-                ribbon_group(ui, &mut fold, Icon::Cube, tr("View of the family"), |ui| {
+                fold.group(ui, Icon::Cube, tr("View of the family"), |ui| {
                     ui.vertical(|ui| {
                         if ui.add(egui::Button::selectable(se.row == Row::Family, tr("Overview"))).on_hover_text(tr("Name, base family, presets, values, product series and products")).clicked() {
                             se.row = Row::Family;
@@ -264,14 +264,20 @@ impl App {
                     (sel && !se.moving, sel && se.moving, se.zero_pick, se.tool == SymTool::Pin)
                 };
                 let keyed = |text: String, key: &str| format!("{text} ({key})");
-                ribbon_group(ui, &mut fold, Icon::Select, tr("Selection"), |ui| {
+                // Select and Move leave the other tools alike; a command of the table of the shell
+                // is the same button in every group, in 2D and 3D (B12).
+                let choose = |se: &mut SymbolEditor, moving: bool| { (se.zero_pick, se.connection_tool) = (false, false); if !in_model { se.set_tool(SymTool::Select); } se.moving = moving; };
+                use openecraft_panes::app::symbol_editor::{commands, key_text, Do};
+                let command = |ui: &mut egui::Ui, se: &mut SymbolEditor, what: Do, on: bool| {
+                    let (d, key) = (commands::def(what), key_text(ui.ctx(), what));
+                    let tip = if key.is_empty() { tr(d.tip).to_string() } else { keyed(tr(d.tip).to_string(), &key) };
+                    if super::ribbon_ui::large_widget(ui, d.icon, tr(d.title), false, on, false).on_hover_text(tip).clicked() && on {
+                        if in_model { se.body_op = bodies::BodyOp::of_all(what, &se.chosen_bodies()) } else { se.do_request = Some(what) }
+                    }
+                };
+                fold.group(ui, Icon::Select, tr("Selection"), |ui| {
                     if super::ribbon_ui::large_widget(ui, Icon::Select, tr("Select"), select, true, false).on_hover_text(keyed(tr("A click chooses an element or a body; dragging the one chosen moves it").to_string(), "V")).clicked() {
-                        se.moving = false;
-                        se.zero_pick = false;
-                        se.connection_tool = false;
-                        if !in_model {
-                            se.set_tool(SymTool::Select);
-                        }
+                        choose(se, false);
                     }
                     // In 3D at the same place, not offered (concept v2 Mock 33).
                     let direct = !in_model && se.tool == SymTool::Direct;
@@ -280,36 +286,19 @@ impl App {
                         se.zero_pick = false;
                     }
                 });
-                ribbon_group(ui, &mut fold, Icon::Move, tr("Edit"), |ui| {
+                fold.group(ui, Icon::Move, tr("Edit"), |ui| {
                     let move_tip = if in_model { keyed(tr("Shows the arrows of what is chosen: one dragged moves it along x, y or z; dragging it itself moves it too").to_string(), "M") } else { tr("Shows the arrows of what is chosen: one dragged moves it along x, y or z; dragging it itself moves it too").to_string() };
                     if super::ribbon_ui::large_widget(ui, Icon::Move, tr("Move"), moving, !in_model || has_bodies, false).on_hover_text(move_tip).clicked() {
-                        se.moving = true;
-                        se.zero_pick = false;
-                        se.connection_tool = false;
-                        if !in_model {
-                            se.set_tool(SymTool::Select);
-                            se.moving = true;
-                        }
+                        choose(se, true);
                     }
-                    // The commands of the table of the shell, the same in 2D and 3D (B12).
-                    use openecraft_panes::app::symbol_editor::{commands, key_text, Do};
                     for what in [Do::Turn, Do::Mirror, Do::Duplicate, Do::Delete] {
-                        let d = commands::def(what);
-                        let key = key_text(ui.ctx(), what);
-                        let tip = if key.is_empty() { tr(d.tip).to_string() } else { keyed(tr(d.tip).to_string(), &key) };
-                        if super::ribbon_ui::large_widget(ui, d.icon, tr(d.title), false, selected, false).on_hover_text(tip).clicked() && selected {
-                            if in_model {
-                                se.body_op = bodies::BodyOp::of_all(what, &se.chosen_bodies());
-                            } else {
-                                se.do_request = Some(what);
-                            }
-                        }
+                        command(ui, se, what, selected);
                     }
                 });
                 // A connection of a family is set in its schematic symbol and in 3D; the
                 // plan symbol has its one point where the lines end.
                 let can_connect = in_model || !family_doc || se.view == View::Schematic;
-                ribbon_group(ui, &mut fold, Icon::Pins, tr("Points"), |ui| {
+                fold.group(ui, Icon::Pins, tr("Points"), |ui| {
                     if super::ribbon_ui::large_widget(ui, Icon::Pins, tr("Connection"), connection, can_connect, false).on_hover_text(tr("A click sets a new connection there and puts it into the list of connections (in 3D on the model, in the schematic symbol on the grid)")).clicked() && can_connect {
                         if in_model {
                             se.connection_tool = !se.connection_tool;
@@ -327,7 +316,7 @@ impl App {
                     }
                 });
                 if tab == 2 {
-                    ribbon_group(ui, &mut fold, Icon::Cube, tr("Bodies"), |ui| {
+                    fold.group(ui, Icon::Cube, tr("Bodies"), |ui| {
                         for (icon, title, kind) in [(Icon::Cube, tr("Box"), bodies::NewBody::Box), (Icon::Cylinder, tr("Cylinder"), bodies::NewBody::Cylinder), (Icon::Polygon, tr("Extrusion"), bodies::NewBody::Extrusion), (Icon::Pyramid, tr("Pyramid"), bodies::NewBody::Pyramid)] {
                             if super::ribbon_ui::large_widget(ui, icon, title, false, true, false).on_hover_text(tr("A new body after the one chosen, of the layer edited, on the face of it the view looks at")).clicked() {
                                 se.body_op = Some(bodies::BodyOp::Add(kind));
@@ -335,7 +324,7 @@ impl App {
                         }
                     });
                 } else {
-                    ribbon_group(ui, &mut fold, Icon::Polyline, tr("Draw"), |ui| {
+                    fold.group(ui, Icon::Polyline, tr("Draw"), |ui| {
                         for (t, label, tip) in SymTool::ALL.iter().copied().filter(|(t, _, _)| t.large() && !matches!(t, SymTool::Pin | SymTool::Select | SymTool::Direct)) {
                             let tip = match t.key() {
                                 Some(k) => keyed(tr(tip).to_string(), k),
@@ -355,18 +344,10 @@ impl App {
                         });
                     });
                 }
-                ribbon_group(ui, &mut fold, Icon::StructureBox, tr("Arrange"), |ui| {
-                    use openecraft_panes::app::symbol_editor::{commands, key_text, Do};
+                fold.group(ui, Icon::StructureBox, tr("Arrange"), |ui| {
                     let (up_on, down_on) = if in_model { (chosen.is_some_and(|i| i + 1 < list.len()), chosen.is_some_and(|i| i > 0)) } else { (selected, selected) };
                     for (what, on) in [(Do::Up, up_on), (Do::Front, up_on), (Do::Down, down_on), (Do::Back, down_on)] {
-                        let d = commands::def(what);
-                        if super::ribbon_ui::large_widget(ui, d.icon, tr(d.title), false, on, false).on_hover_text(keyed(tr(d.tip).to_string(), &key_text(ui.ctx(), what))).clicked() && on {
-                            if in_model {
-                                se.body_op = bodies::BodyOp::of_all(what, &se.chosen_bodies());
-                            } else {
-                                se.do_request = Some(what);
-                            }
-                        }
+                        command(ui, se, what, on);
                     }
                     let can_group = family_doc && selected && se.level != Level::Basic;
                     if super::ribbon_ui::large_widget(ui, Icon::StructureBox, tr("Group"), false, can_group, false).on_hover_text(tr("A new group in the structure with what is chosen in it: renamed, given a condition or a repetition there for all in it")).clicked() && can_group {
@@ -377,7 +358,7 @@ impl App {
                         }
                     }
                 });
-                ribbon_group(ui, &mut fold, Icon::Fit, tr("View"), |ui| {
+                fold.group(ui, Icon::Fit, tr("View"), |ui| {
                     if tab == 2 {
                         // Concept v2 0.7 (review R43.3).
                         if super::ribbon_ui::large_widget(ui, Icon::Cube, tr("Perspective"), !se.orthographic, true, false).on_hover_text(tr("The 3D view in perspective")).clicked() {
@@ -399,7 +380,7 @@ impl App {
             }
             if tab == 0 {
             // What the drawing area shows besides what is edited (R37.11, R37.15).
-            ribbon_group(ui, &mut fold, Icon::Eye, tr("Drawing area"), |ui| {
+            fold.group(ui, Icon::Eye, tr("Drawing area"), |ui| {
                 ui.vertical(|ui| {
                     if ui.add_enabled(in_model || in_drawing, egui::Button::selectable(se.canvas.context, tr("Show context"))).on_hover_text(tr("Shows, grey, what the base configuration draws besides what is edited; it cannot be chosen. What the value edited changes is green and can be chosen")).clicked() {
                         se.canvas.context = !se.canvas.context;
@@ -411,7 +392,7 @@ impl App {
                     }
                 });
             });
-            ribbon_group(ui, &mut fold, Icon::Panes, tr("Panes"), |ui| {
+            fold.group(ui, Icon::Panes, tr("Panes"), |ui| {
                 let structure = se.doc != Doc::None && !se.left_closed;
                 if super::ribbon_ui::large_widget(ui, Icon::Layer, tr("Structure"), structure, true, false).on_hover_text(tr("The pane at the left: the bodies of the 3D model or the elements of a drawing, and below them the properties of what is chosen")).clicked() {
                     se.left_closed = structure;
@@ -427,7 +408,7 @@ impl App {
                     se.preview_window = !se.preview_window;
                 }
             });
-            ribbon_group(ui, &mut fold, Icon::Help, tr("Help"), |ui| {
+            fold.group(ui, Icon::Help, tr("Help"), |ui| {
                 if super::ribbon_ui::large_widget(ui, Icon::Help, tr("Help"), se.help, true, false).clicked() {
                     se.help = !se.help;
                 }
@@ -884,8 +865,7 @@ impl App {
                         };
                         let hides_before: Vec<usize> = u.layers.iter().map(|l| l.hides.len()).collect();
                         let area = ui.scope(|ui| on_layer(layer, u, |u| canvas(ui, se, u, &under, ghosts))).response.rect;
-                        // Found in P14 (R55.13): the messages and hints of 2D at the bottom and the
-                        // top of its drawing area too, not of the window or of the last 3D view.
+                        // P14 (R55.13): the messages of 2D in its drawing area, as those of 3D.
                         ui.data_mut(|d| d.insert_temp(egui::Id::unique(family::CANVAS_RECT), area));
                         // Changed or hidden with a value from that menu: on the layer of the
                         // value, the change chosen there at once.
@@ -937,14 +917,12 @@ impl App {
                         let deleted = std::mem::take(&mut se.deleted);
                         let key = match layer {
                             None => Some(String::new()),
-                            // Found in P14: the layers of the base form repeated per piece too
-                            // (an element "per piece" lives there), as `name_elements` places them.
+                            // P14: also a layer of the base form repeated per piece (`name_elements`).
                             Some(i) if u.layers[i].role == LayerRole::Variant || lay::base_like(&u.layers[i]) => Some(u.layers[i].key.clone()),
                             Some(_) => None,
                         };
                         if let Some(key) = key {
-                            // Review R55.13: deleted without a question, as in 3D a body only
-                            // here; what other values changed of it goes with it, said with Undo.
+                            // Review R55.13: no question; changes of it in other values go too, said with Undo.
                             let changed: usize = deleted.iter().map(|index| lay::deleted(&mut u.layers, &key, *index)).sum();
                             if changed > 0 {
                                 family::toast(ui.ctx(), tr_fmt!("Deleted, with the changes of it in other values ({})", changed), true);

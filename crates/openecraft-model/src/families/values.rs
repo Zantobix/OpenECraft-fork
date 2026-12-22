@@ -313,6 +313,12 @@ pub fn stored_key<'a>(t: &Target, field: &'a str, view: &str) -> &'a str {
     }
 }
 
+/// Whether field `field` of target `t` shown at a point of a drawing has the rules of the
+/// family: not a field the drawing keeps as its own (B6.2: the step of a connection).
+pub fn ruled_in_drawing(t: &Target, field: &str) -> bool {
+    stored_key(t, field, "schematic") == field
+}
+
 /// The value of property `field` of target `t` of family `key` for `values`: of the rules
 /// that hold the most exact (B3.2), else the base value.
 pub fn get(prj: &Project, key: &str, t: &Target, field: &str, values: &Values) -> Option<String> {

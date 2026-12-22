@@ -437,3 +437,9 @@
   takes the key of the preset, `draw_family` draws an arc through three points; a parameter made
   with a name takes its key from the name. The step of a connection in a drawing takes `piece`
   as in 3D, and the help lists every variable.
+- Symbol editor: its ribbon folds groups that do not fit into a button each, as the main
+  ribbon does. Deleting an element in 2D never asks; the changes of it in other values go with
+  it, said in a message with Undo. The built-in switch, luminaire, connection box and rail
+  devices have connections on their 3D model, the breaker its auxiliary switch. The rules of
+  the built-in families hold in every language, the variant is one of the values shown, and
+  the step of a connection in a drawing no longer offers the rules of the 3D model.
