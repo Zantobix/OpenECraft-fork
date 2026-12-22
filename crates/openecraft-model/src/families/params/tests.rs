@@ -128,7 +128,8 @@ fn the_parameter_list_is_the_stored_form_and_reads_back_without_loss() {
     // B4: a family stores its parameters as one list; the form of variants and options the
     // editor and the commands still work on reads back as it was.
     for f in crate::families::builtin() {
-        assert!(!f.parameters.is_empty(), "{}", f.key);
+        // A base family may have none (the socket outlet holds only what all share).
+        assert!(!f.parameters.is_empty() || f.parent.is_empty() && crate::families::builtin().iter().any(|x| x.parent == f.key), "{}", f.key);
         assert_eq!(from_form(&to_form(&f.parameters)), f.parameters, "{}", f.key);
         let text = serde_json::to_string(f).unwrap();
         for old in ["\"variants\"", "\"options\"", "\"required\"", "\"together\"", "\"defaults\"", "\"constants\"", "\"combinations\"", "\"count\":{"] {

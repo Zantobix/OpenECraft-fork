@@ -1787,10 +1787,8 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
         (SymTool::Arc, Some(q)) if clicked => {
             se.points.push(q);
             if se.points.len() == 3 {
-                if let Some(pts) = symlib::selection::arc_through(se.points[0], se.points[2], se.points[1], 5.0) {
-                    // As a curve with round points (handles to pull), not short lines.
-                    let arc = Prim::Poly { pts, closed: false, fill: false };
-                    se.drawn.first = Some(symlib::selection::put(u, openecraft_core::symbols::curves::rounded(&arc).unwrap_or(arc)));
+                if let Some(arc) = symlib::selection::arc(se.points[0], se.points[2], se.points[1]) {
+                    se.drawn.first = Some(symlib::selection::put(u, arc));
                     se.drawn.more.clear();
                 }
                 se.points.clear();

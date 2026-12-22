@@ -61,7 +61,7 @@ fn builtin_tables() -> &'static (Vec<DeviceFamily>, Vec<&'static str>) {
         for f in &v {
             let p = params::own(f);
             let list = p.list.iter();
-            let names = std::iter::once(&f.name).chain(&f.texts).chain(list.clone().flat_map(|x| x.values.iter().map(|v| &v.name))).chain(list.clone().flat_map(|x| [&x.name, &x.group])).chain(f.series.iter().map(|s| &s.name)).chain(p.presets.iter().map(|p| &p.name)).chain(f.bodies.iter().flatten().map(|b| &b.name)).filter(|n| !n.is_empty());
+            let names = std::iter::once(&f.name).chain(&f.texts).chain(list.clone().flat_map(|x| x.values.iter().map(|v| &v.name))).chain(list.clone().flat_map(|x| [&x.name, &x.group])).chain(f.series.iter().map(|s| &s.name)).chain(p.presets.iter().map(|p| &p.name)).chain(f.bodies.iter().flatten().chain(&f.body_overrides).map(|b| &b.name)).chain(f.groups.iter().map(|g| &g.name)).filter(|n| !n.is_empty());
             for n in names {
                 if !texts.iter().any(|t| t == n) {
                     texts.push(Box::leak(n.clone().into_boxed_str()));
@@ -1768,7 +1768,9 @@ fn keep_form_keys(f: &mut params::OldForm, inherited: &[(String, String)]) {
         if taken.iter().any(|(x, _)| *x == g) {
             continue;
         }
-        let free = |k: &String| !k.is_empty() && !taken.iter().any(|(_, t)| t == k);
+        // The keys of the variants, the number and the product series are no choice's (review
+        // R56.13: a choice named "Type" would be read as the variants).
+        let free = |k: &String| !k.is_empty() && ![params::TYPE, COUNT_PARAMETER, params::PRODUCT].contains(&k.as_str()) && !taken.iter().any(|(_, t)| t == k);
         let kept = f.options.iter().filter(|o| o.group == g).map(|o| o.parameter.clone()).find(|k| free(k));
         let key = kept.unwrap_or_else(|| {
             let base = params::key_of(&g);

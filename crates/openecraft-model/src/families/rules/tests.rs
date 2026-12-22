@@ -459,8 +459,11 @@ fn advanced_lists_as_rules_only_those_its_layers_cannot_show() {
 
 #[test]
 fn a_key_the_family_reads_but_has_not_is_named_by_the_family_that_has_it() {
-    // B23: the base socket reads `ip55` of the families building on it (written `ip55 != 0`).
-    let prj = Project::default();
+    // B23: a base socket whose body reads `ip55` of the families building on it (written `ip55 != 0`).
+    let mut prj = Project::default();
+    let mut lid = Body::new(Shape::Box { size: [60.0, 60.0, 8.0] });
+    lid.when = vec!["ip55".into()];
+    super::super::set_bodies(&mut prj, "socket", vec![lid]).unwrap();
     let names = foreign_names(&prj, "socket");
     assert!(names.get("ip55").is_some_and(|n| !n.is_empty() && n != "ip55"), "{names:?}");
     assert!(!foreign_names(&prj, "socket.schuko").contains_key("ip55"), "the socket outlet has it itself");

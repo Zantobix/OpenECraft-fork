@@ -124,13 +124,14 @@ fn the_built_in_families_are_drawn_with_drawings_of_the_symbol_editor() {
     // Concept v2 step 7 (review R43.11): each drawing of a built-in family is one of the
     // symbol editor, found as a symbol of every project.
     let prj = Project::default();
-    assert_eq!(super::super::builtin_drawings().len(), 15);
+    assert_eq!(super::super::builtin_drawings().len(), 13);
     for f in super::super::all(&prj) {
         for (which, field) in [(Drawing::Plan, &f.plan), (Drawing::Schematic, &f.schematic)] {
             let key = format!("user:builtin:{}:{}", f.key, which.suffix());
             if super::super::builtin_drawing(&key).is_some() {
-                // In the schematic only where the variants name a symbol (else the part's).
-                let named = which == Drawing::Plan || super::super::params::form(f).variants.iter().any(|v| !v.schematic_symbol.is_empty());
+                // In the schematic only the devices on a rail (review R56.13: their poles are
+                // drawn per variant); the others take the symbol of their part.
+                let named = which == Drawing::Plan || f.mounting == "rail";
                 assert_eq!(field == &key, named, "{key}");
                 assert!(prj.symbol(&key).is_some(), "{key}");
             }

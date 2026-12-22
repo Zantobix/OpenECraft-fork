@@ -60,6 +60,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             param("name", Kind::Str, tr_const!("Name of the preset")),
             optional("values", Kind::Str, tr_const!("Keys of the values chosen, separated by commas")),
             optional("variant", Kind::Str, tr_const!("Key of the variant (default: the first)")),
+            optional("key", Kind::Str, tr_const!("Key of the preset (default: made from its name); a preset of this key is replaced")),
         ],
         run: |c, a| c.edit(|p| set_family_preset(p, a)),
     },
@@ -98,8 +99,19 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         run: |c, a| c.edit(|p| set_family_value(p, a)),
     },
     CtxSpec {
+        name: "add_family_variant",
+        help: tr_const!("Adds a variant to a device family as the button + Variant of the pane Parameters does (of a family with a number: one number more); answers its key"),
+        params: &[
+            param("family", Kind::Str, FAMILY),
+            param("name", Kind::Str, tr_const!("Name of the variant")),
+            optional("key", Kind::Str, tr_const!("Key of the variant (default: the next number)")),
+            optional("part", Kind::Str, tr_const!("Part number of the variant, as the field Part of the pane Parameters; empty: none")),
+        ],
+        run: |c, a| c.edit(|p| add_family_variant(p, a)),
+    },
+    CtxSpec {
         name: "set_family_variant",
-        help: tr_const!("Changes a variant of a device family as the pane Parameters does: its name, its key, its place in the list and the variants it is drawn over"),
+        help: tr_const!("Changes a variant of a device family as the pane Parameters does: its name, its key, its part, its place in the list and the variants it is drawn over"),
         params: &[
             param("family", Kind::Str, FAMILY),
             param("variant", Kind::Str, tr_const!("Key of the variant")),
@@ -108,6 +120,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("position", Kind::Int, tr_const!("Place of the variant in the list, 0 the first")),
             optional("drawing", Kind::Str, tr_const!("With bases: which drawing, schematic or plan")),
             optional("bases", Kind::Str, tr_const!("Keys of the variants it is drawn over (inherits from) in the drawing, separated by commas; empty: none")),
+            optional("part", Kind::Str, tr_const!("Part number of the variant, as the field Part of the pane Parameters; empty: none")),
         ],
         run: |c, a| c.edit(|p| set_family_variant(p, a)),
     },
@@ -130,7 +143,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             param("family", Kind::Str, FAMILY),
             param("drawing", Kind::Str, DRAWING),
             optional("layer", Kind::Str, tr_const!("Layer: empty for the common graphics of all, a variant key, a value key, or count>1 for what is drawn from two pieces on")),
-            optional("add", Kind::Object, tr_const!("What to add as JSON: prims (graphics as define_user_symbol takes them) and pins ([{pos: {x, y}, label}], connection points)")),
+            optional("add", Kind::Object, tr_const!("What to add as JSON: prims (graphics as define_user_symbol takes them, and arcs as the arc tool draws them: {Arc: {a, m, b}} from a through m to b) and pins ([{pos: {x, y}, label}], connection points)")),
             optional("clear", Kind::Bool, tr_const!("Clear the layer first")),
             optional("repeat", Kind::Str, tr_const!("Repeat the layer per piece with this offset in mm, x,y; none: not repeated")),
             optional("zero", Kind::Str, tr_const!("Move the zero point of the drawing to this point in mm, x,y (the plan symbol: its point on the wall; its first connection point is where the lines of the plan end)")),
@@ -838,8 +851,20 @@ fn set_family_preset(prj: &mut Project, a: &Args) -> Result<Value, String> {
         return Err(tr_fmt!("Unknown value {}", v));
     }
     let variant = a.str("variant").unwrap_or_default().to_string();
+    let wanted = a.str("key").map(str::trim).filter(|k| !k.is_empty()).map(str::to_string);
     let f = drawings::own(prj, &key)?;
-    let preset = families::set_preset(f, &name, &variant, &values);
+    if let Some(k) = &wanted {
+        // A key asked for: the preset of that key is the one replaced (renamed with it).
+        families::params::edit_form(f, |o| o.presets.retain(|p| &p.key != k || p.name == name));
+    }
+    let made = families::set_preset(f, &name, &variant, &values);
+    let preset = match wanted {
+        Some(k) if k != made => {
+            families::params::edit_form(f, |o| o.presets.iter_mut().filter(|p| p.key == made).for_each(|p| p.key.clone_from(&k)));
+            k
+        }
+        _ => made,
+    };
     Ok(serde_json::json!({ "preset": preset }))
 }
 
@@ -927,6 +952,25 @@ fn set_family_value(prj: &mut Project, a: &Args) -> Result<Value, String> {
     family_value(prj, &key)
 }
 
+fn add_family_variant(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let key = known(prj, a)?;
+    let name = a.req("name").trim().to_string();
+    let mut v = drawings::add_variant(prj, &key, &name)?;
+    if let Some(k) = a.str("key").map(str::trim).filter(|k| !k.is_empty() && *k != v) {
+        if families::variants(prj, &key).iter().any(|(_, x)| x.key == k) {
+            return Err(tr_fmt!("Device family {} has a variant {} already", key, k));
+        }
+        drawings::rename_variant(prj, &key, &v, k)?;
+        v = k.to_string();
+    }
+    if let Some(part) = a.str("part").map(str::trim) {
+        let f = drawings::own(prj, &key)?;
+        families::params::edit_form(f, |o| o.variants.iter_mut().filter(|x| x.key == v).for_each(|x| x.part = part.to_string()));
+    }
+    drawings::sync(prj, &key)?;
+    Ok(json!({ "family": key, "variant": v }))
+}
+
 fn set_family_variant(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let key = known(prj, a)?;
     let mut variant = a.req("variant").trim().to_string();
@@ -940,6 +984,10 @@ fn set_family_variant(prj: &mut Project, a: &Args) -> Result<Value, String> {
     if let Some(k) = a.str("key").map(str::trim).filter(|s| !s.is_empty() && *s != variant) {
         drawings::rename_variant(prj, &key, &variant, k)?;
         variant = k.to_string();
+    }
+    if let Some(part) = a.str("part").map(str::trim) {
+        let f = drawings::own(prj, &key)?;
+        families::params::edit_form(f, |o| o.variants.iter_mut().filter(|v| v.key == variant).for_each(|v| v.part = part.to_string()));
     }
     if let Some(n) = a.int("position") {
         drawings::move_variant_to(prj, &key, &variant, n.max(0) as usize)?;
@@ -1003,6 +1051,7 @@ fn draw_family(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let layer = a.str("layer").unwrap_or_default().trim().to_string();
     let add = a.value("add").cloned().unwrap_or(Value::Null);
     let prims: Vec<openecraft_core::symbols::Prim> = match add.get("prims") {
+        Some(Value::Array(v)) => v.iter().map(drawn_prim).collect::<Result<_, _>>()?,
         Some(v) => serde_json::from_value(v.clone()).map_err(|e| tr_fmt!("Not a valid symbol: {}", e))?,
         None => Vec::new(),
     };
@@ -1086,6 +1135,18 @@ fn draw_family(prj: &mut Project, a: &Args) -> Result<Value, String> {
     }
     drawings::sync(prj, &key)?;
     family_drawing(prj, a)
+}
+
+/// An element of `draw_family` as the tools of the symbol editor draw it: besides the
+/// elements as `define_user_symbol` takes them an arc, `{"Arc": {"a", "m", "b"}}` from a
+/// through m to b, made by the arc tool (review R56.13: drawn as a person would, by three
+/// points, not by the handles of a curve).
+fn drawn_prim(v: &Value) -> Result<openecraft_core::symbols::Prim, String> {
+    if let Some(arc) = v.get("Arc") {
+        let pt = |k: &str| serde_json::from_value::<openecraft_core::geom::P>(arc.get(k).cloned().unwrap_or(Value::Null)).map_err(|e| tr_fmt!("Not a valid symbol: {}", e));
+        return openecraft_core::symlib::selection::arc(pt("a")?, pt("m")?, pt("b")?).ok_or_else(|| tr("The three points of the arc lie on a line").to_string());
+    }
+    serde_json::from_value(v.clone()).map_err(|e| tr_fmt!("Not a valid symbol: {}", e))
 }
 
 fn add_family_body(prj: &mut Project, a: &Args) -> Result<Value, String> {

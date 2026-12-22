@@ -475,6 +475,14 @@ pub fn arc_through(a: P, m: P, b: P, step_deg: f32) -> Option<Vec<P>> {
     }).collect())
 }
 
+/// The arc from `a` through `m` to `b` as the arc tool of the symbol editor draws it: a curve
+/// with round points (handles to pull), not short lines; `None` when the points lie on a line.
+pub fn arc(a: P, m: P, b: P) -> Option<Prim> {
+    let pts = arc_through(a, m, b, 5.0)?;
+    let poly = Prim::Poly { pts, closed: false, fill: false };
+    Some(crate::symbols::curves::rounded(&poly).unwrap_or(poly))
+}
+
 #[cfg(test)]
 mod tests;
 

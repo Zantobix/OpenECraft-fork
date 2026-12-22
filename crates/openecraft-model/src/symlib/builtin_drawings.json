@@ -1,186 +1,309 @@
 [
  {
-  "auto_number": false,
-  "bridges": [],
-  "default_label": "",
-  "domain": "Electrical",
+  "name": "Socket outlet type F (plan)",
+  "key": "user:builtin:socket.schuko:plan",
+  "library": "Device family Socket outlet type F",
+  "letter": "A",
   "func": {
    "Main": {
     "mirror": false
    }
   },
-  "key": "user:builtin:socket.schuko:plan",
+  "domain": "Electrical",
+  "default_label": "",
+  "auto_number": false,
+  "show_tag": true,
+  "show_pin_labels": true,
+  "prims": [
+   {
+    "Line": {
+     "a": {
+      "x": 0,
+      "y": 0
+     },
+     "b": {
+      "x": 0,
+      "y": 1.5
+     },
+     "dashed": false
+    }
+   },
+   {
+    "Line": {
+     "a": {
+      "x": -2,
+      "y": 1.5
+     },
+     "b": {
+      "x": 2,
+      "y": 1.5
+     },
+     "dashed": false
+    }
+   },
+   {
+    "Curve": {
+     "pts": [
+      {
+       "x": -2,
+       "y": 1.4999999
+      },
+      {
+       "x": -1.4142135,
+       "y": 2.9142137
+      },
+      {
+       "x": -8.742278e-08,
+       "y": 3.5
+      },
+      {
+       "x": 1.4142134,
+       "y": 2.9142137
+      },
+      {
+       "x": 2,
+       "y": 1.5
+      }
+     ],
+     "handles": [
+      [
+       {
+        "x": -2,
+        "y": 1.4999999
+       },
+       {
+        "x": -2,
+        "y": 2.0102446
+       }
+      ],
+      [
+       {
+        "x": -1.775011,
+        "y": 2.5534163
+       },
+       {
+        "x": -1.0534163,
+        "y": 3.275011
+       }
+      ],
+      [
+       {
+        "x": -0.51024455,
+        "y": 3.5
+       },
+       {
+        "x": 0.5102444,
+        "y": 3.5
+       }
+      ],
+      [
+       {
+        "x": 1.053416,
+        "y": 3.275011
+       },
+       {
+        "x": 1.7750108,
+        "y": 2.5534163
+       }
+      ],
+      [
+       {
+        "x": 1.9999999,
+        "y": 2.0102448
+       },
+       {
+        "x": 2,
+        "y": 1.5
+       }
+      ]
+     ],
+     "closed": false,
+     "fill": false
+    }
+   }
+  ],
+  "pins": [
+   {
+    "pos": {
+     "x": 0,
+     "y": 0
+    },
+    "label": "1"
+   }
+  ],
+  "bridges": [],
   "layers": [
    {
-    "key": "ip44",
     "name": "IP44 with hinged lid",
+    "key": "ip44",
+    "role": "option",
     "prims": [
      {
       "Line": {
        "a": {
-        "x": -2.0,
-        "y": 4.1
+        "x": -2,
+        "y": 4
        },
        "b": {
-        "x": 2.0,
-        "y": 4.1
+        "x": 2,
+        "y": 4
        },
        "dashed": false
       }
      },
      {
       "Text": {
-       "anchor": "Center",
        "pos": {
-        "x": 0.0,
+        "x": 0,
         "y": 5.5
        },
+       "text": "IP44",
        "size": 1.6,
-       "text": "IP44"
+       "anchor": "Center"
       }
      }
-    ],
-    "role": "option"
+    ]
    },
    {
-    "key": "ip55",
     "name": "IP55 with hinged lid",
+    "key": "ip55",
+    "role": "option",
     "prims": [
      {
       "Line": {
        "a": {
-        "x": -2.0,
-        "y": 4.1
+        "x": -2,
+        "y": 4
        },
        "b": {
-        "x": 2.0,
-        "y": 4.1
+        "x": 2,
+        "y": 4
        },
        "dashed": false
       }
      },
      {
       "Text": {
-       "anchor": "Center",
        "pos": {
-        "x": 0.0,
+        "x": 0,
         "y": 5.5
        },
+       "text": "IP55",
        "size": 1.6,
-       "text": "IP55"
+       "anchor": "Center"
       }
      }
-    ],
-    "role": "option"
+    ]
    },
    {
-    "key": "usb",
     "name": "USB charger",
+    "key": "usb",
+    "role": "option",
     "prims": [
      {
       "Poly": {
-       "closed": true,
-       "fill": false,
        "pts": [
         {
-         "x": 0.3,
-         "y": 6.9
+         "x": 0.5,
+         "y": 7
         },
         {
          "x": 4.5,
-         "y": 6.9
+         "y": 7
         },
         {
          "x": 4.5,
-         "y": 8.9
+         "y": 9
         },
         {
-         "x": 0.3,
-         "y": 8.9
+         "x": 0.5,
+         "y": 9
         }
-       ]
+       ],
+       "closed": true,
+       "fill": false
       }
      },
      {
       "Text": {
-       "anchor": "Center",
        "pos": {
-        "x": 2.4,
-        "y": 7.9
+        "x": 2.5,
+        "y": 8
        },
+       "text": "USB",
        "size": 1.1,
-       "text": "USB"
+       "anchor": "Center"
       }
      }
-    ],
-    "role": "option"
+    ]
    },
    {
-    "key": "spd",
     "name": "Surge protection",
+    "key": "spd",
+    "role": "option",
     "prims": [
      {
       "Poly": {
-       "closed": true,
-       "fill": false,
        "pts": [
         {
          "x": -4.5,
-         "y": 6.9
+         "y": 7
         },
         {
-         "x": -0.3,
-         "y": 6.9
+         "x": -0.5,
+         "y": 7
         },
         {
-         "x": -0.3,
-         "y": 8.9
+         "x": -0.5,
+         "y": 9
         },
         {
          "x": -4.5,
-         "y": 8.9
+         "y": 9
         }
-       ]
+       ],
+       "closed": true,
+       "fill": false
       }
      },
      {
       "Text": {
-       "anchor": "Center",
        "pos": {
-        "x": -2.4,
-        "y": 7.9
+        "x": -2.5,
+        "y": 8
        },
+       "text": "SPD",
        "size": 1.1,
-       "text": "SPD"
+       "anchor": "Center"
       }
      }
-    ],
-    "role": "option"
+    ]
    },
    {
-    "key": "flush",
     "name": "Flush-mounted",
-    "prims": [],
-    "role": "option"
+    "key": "flush",
+    "role": "option",
+    "prims": []
    },
    {
-    "key": "surface",
     "name": "Surface-mounted",
-    "prims": [],
-    "role": "option"
+    "key": "surface",
+    "role": "option",
+    "prims": []
    },
    {
-    "key": "count>1 mark",
-    "name": "count mark",
+    "name": "count>1",
+    "key": "count>1",
+    "role": "option",
     "prims": [
      {
       "Line": {
        "a": {
-        "x": -0.9,
+        "x": -1,
         "y": 1.3
        },
        "b": {
-        "x": 0.9,
+        "x": 1,
         "y": 0.3
        },
        "dashed": false
@@ -188,1270 +311,702 @@
      },
      {
       "Text": {
-       "anchor": "Left",
        "pos": {
-        "x": 1.3,
+        "x": 1.5,
         "y": 0.6
        },
+       "text": "{count}",
        "size": 1.6,
-       "text": "{count}"
+       "anchor": "Left"
       }
      }
-    ],
-    "role": "option"
+    ]
    }
   ],
-  "letter": "X",
-  "library": "Device family Socket outlet type F",
-  "name": "Socket outlet type F (plan)",
-  "pins": [
-   {
-    "label": "1",
-    "pos": {
-     "x": 0.0,
-     "y": 0.0
-    }
-   }
-  ],
-  "prims": [
-   {
-    "Line": {
-     "a": {
-      "x": -2.0,
-      "y": 1.5
-     },
-     "b": {
-      "x": 2.0,
-      "y": 1.5
-     },
-     "dashed": false
-    }
-   },
-   {
-    "Line": {
-     "a": {
-      "x": 0.0,
-      "y": 0.0
-     },
-     "b": {
-      "x": 0.0,
-      "y": 1.5
-     },
-     "dashed": false
-    }
-   },
-   {
-    "Curve": {
-     "closed": false,
-     "fill": false,
-     "handles": [
-      [
-       {
-        "x": -2.0,
-        "y": 1.5
-       },
-       {
-        "x": -2.0,
-        "y": 2.0102
-       }
-      ],
-      [
-       {
-        "x": -1.775,
-        "y": 2.5534
-       },
-       {
-        "x": -1.0534,
-        "y": 3.275
-       }
-      ],
-      [
-       {
-        "x": -0.5102,
-        "y": 3.5
-       },
-       {
-        "x": 0.5102,
-        "y": 3.5
-       }
-      ],
-      [
-       {
-        "x": 1.0534,
-        "y": 3.275
-       },
-       {
-        "x": 1.775,
-        "y": 2.5534
-       }
-      ],
-      [
-       {
-        "x": 2.0,
-        "y": 2.0102
-       },
-       {
-        "x": 2.0,
-        "y": 1.5
-       }
-      ]
-     ],
-     "pts": [
-      {
-       "x": -2.0,
-       "y": 1.5
-      },
-      {
-       "x": -1.4142,
-       "y": 2.9142
-      },
-      {
-       "x": 0.0,
-       "y": 3.5
-      },
-      {
-       "x": 1.4142,
-       "y": 2.9142
-      },
-      {
-       "x": 2.0,
-       "y": 1.5
-      }
-     ]
-    }
-   }
-  ],
-  "show_pin_labels": true,
-  "show_tag": true,
   "wall_origin": true
  },
  {
-  "auto_number": false,
-  "bridges": [],
-  "default_label": "",
-  "domain": "Electrical",
-  "func": {
-   "Main": {
-    "mirror": false
-   }
-  },
-  "ids": [
-   "e1",
-   "e2",
-   "e3",
-   "e4"
-  ],
-  "key": "user:builtin:socket.schuko:schematic",
-  "layers": [
-   {
-    "key": "ip44",
-    "name": "IP44 with hinged lid",
-    "prims": [],
-    "role": "option"
-   },
-   {
-    "key": "ip55",
-    "name": "IP55 with hinged lid",
-    "prims": [],
-    "role": "option"
-   },
-   {
-    "key": "usb",
-    "name": "USB charger",
-    "prims": [],
-    "role": "option"
-   },
-   {
-    "key": "spd",
-    "name": "Surge protection",
-    "prims": [],
-    "role": "option"
-   },
-   {
-    "key": "flush",
-    "name": "Flush-mounted",
-    "prims": [],
-    "role": "option"
-   },
-   {
-    "key": "surface",
-    "name": "Surface-mounted",
-    "prims": [],
-    "role": "option"
-   }
-  ],
-  "letter": "X",
-  "library": "Device family Socket outlet type F",
   "name": "Socket outlet type F (schematic)",
-  "pins": [
-   {
-    "label": "L",
-    "pos": {
-     "x": 0.0,
-     "y": -4.0
-    }
-   },
-   {
-    "label": "N",
-    "pos": {
-     "x": 8.0,
-     "y": -4.0
-    }
-   },
-   {
-    "label": "PE",
-    "pos": {
-     "x": 16.0,
-     "y": -4.0
-    }
-   }
-  ],
-  "prims": [
-   {
-    "Line": {
-     "a": {
-      "x": 0.0,
-      "y": -4.0
-     },
-     "b": {
-      "x": 0.0,
-      "y": 0.0
-     },
-     "dashed": false
-    }
-   },
-   {
-    "Line": {
-     "a": {
-      "x": 8.0,
-      "y": -4.0
-     },
-     "b": {
-      "x": 8.0,
-      "y": 6.0
-     },
-     "dashed": false
-    }
-   },
-   {
-    "Line": {
-     "a": {
-      "x": 16.0,
-      "y": -4.0
-     },
-     "b": {
-      "x": 16.0,
-      "y": 0.0
-     },
-     "dashed": false
-    }
-   },
-   {
-    "Curve": {
-     "closed": false,
-     "fill": false,
-     "handles": [
-      [
-       {
-        "x": 0.0,
-        "y": 0.0
-       },
-       {
-        "x": 0.3921,
-        "y": 1.5959
-       }
-      ],
-      [
-       {
-        "x": 1.404,
-        "y": 3.1267
-       },
-       {
-        "x": 4.2143,
-        "y": 5.2344
-       }
-      ],
-      [
-       {
-        "x": 6.1305,
-        "y": 6.0
-       },
-       {
-        "x": 9.8695,
-        "y": 6.0
-       }
-      ],
-      [
-       {
-        "x": 11.7857,
-        "y": 5.2344
-       },
-       {
-        "x": 14.596,
-        "y": 3.1267
-       }
-      ],
-      [
-       {
-        "x": 15.6079,
-        "y": 1.5959
-       },
-       {
-        "x": 16.0,
-        "y": 0.0
-       }
-      ]
-     ],
-     "pts": [
-      {
-       "x": 0.0,
-       "y": 0.0
-      },
-      {
-       "x": 2.7187,
-       "y": 4.1128
-      },
-      {
-       "x": 8.0,
-       "y": 6.0
-      },
-      {
-       "x": 13.2813,
-       "y": 4.1128
-      },
-      {
-       "x": 16.0,
-       "y": 0.0
-      }
-     ]
-    }
-   }
-  ],
-  "show_pin_labels": true,
-  "show_tag": true
- },
- {
-  "auto_number": false,
-  "bridges": [],
-  "default_label": "",
-  "domain": "Electrical",
+  "key": "user:builtin:socket.schuko:schematic",
+  "library": "Device family Socket outlet type F",
+  "letter": "A",
   "func": {
    "Main": {
     "mirror": false
    }
   },
-  "key": "user:builtin:socket.type_e:plan",
-  "layers": [
-   {
-    "key": "ip44",
-    "name": "IP44 with hinged lid",
-    "prims": [
-     {
-      "Line": {
-       "a": {
-        "x": -2.4,
-        "y": 7.0
-       },
-       "b": {
-        "x": 2.4,
-        "y": 7.0
-       },
-       "dashed": false
-      }
-     },
-     {
-      "Text": {
-       "anchor": "Center",
-       "pos": {
-        "x": 0.0,
-        "y": 8.4
-       },
-       "size": 1.6,
-       "text": "IP44"
-      }
-     }
-    ],
-    "role": "option"
-   },
-   {
-    "key": "ip55",
-    "name": "IP55 with hinged lid",
-    "prims": [
-     {
-      "Line": {
-       "a": {
-        "x": -2.4,
-        "y": 7.0
-       },
-       "b": {
-        "x": 2.4,
-        "y": 7.0
-       },
-       "dashed": false
-      }
-     },
-     {
-      "Text": {
-       "anchor": "Center",
-       "pos": {
-        "x": 0.0,
-        "y": 8.4
-       },
-       "size": 1.6,
-       "text": "IP55"
-      }
-     }
-    ],
-    "role": "option"
-   },
-   {
-    "key": "flush",
-    "name": "Flush-mounted",
-    "prims": [],
-    "role": "option"
-   },
-   {
-    "key": "surface",
-    "name": "Surface-mounted",
-    "prims": [],
-    "role": "option"
-   },
-   {
-    "key": "count>1 mark",
-    "name": "count mark",
-    "prims": [
-     {
-      "Line": {
-       "a": {
-        "x": -0.9,
-        "y": 2.0
-       },
-       "b": {
-        "x": 0.9,
-        "y": 0.79999995
-       },
-       "dashed": false
-      }
-     },
-     {
-      "Text": {
-       "anchor": "Left",
-       "pos": {
-        "x": 1.3,
-        "y": 1.4000001
-       },
-       "size": 1.6,
-       "text": "{count}"
-      }
-     }
-    ],
-    "role": "option"
-   }
-  ],
-  "letter": "X",
-  "library": "Device family Socket outlet type E (FR/BE)",
-  "name": "Socket outlet type E (FR/BE) (plan)",
-  "pins": [
-   {
-    "label": "1",
-    "pos": {
-     "x": 0.0,
-     "y": 0.0
-    }
-   }
-  ],
-  "prims": [
-   {
-    "Line": {
-     "a": {
-      "x": 0.0,
-      "y": 0.0
-     },
-     "b": {
-      "x": 0.0,
-      "y": 3.1
-     },
-     "dashed": false
-    }
-   },
-   {
-    "Curve": {
-     "closed": false,
-     "fill": false,
-     "handles": [
-      [
-       {
-        "x": 2.4,
-        "y": 4.0
-       },
-       {
-        "x": 2.4,
-        "y": 4.6122937
-       }
-      ],
-      [
-       {
-        "x": 2.1300132,
-        "y": 5.264099
-       },
-       {
-        "x": 1.2640994,
-        "y": 6.1300135
-       }
-      ],
-      [
-       {
-        "x": 0.6122934,
-        "y": 6.4
-       },
-       {
-        "x": -0.61229354,
-        "y": 6.4
-       }
-      ],
-      [
-       {
-        "x": -1.2640995,
-        "y": 6.1300135
-       },
-       {
-        "x": -2.1300132,
-        "y": 5.264099
-       }
-      ],
-      [
-       {
-        "x": -2.4,
-        "y": 4.6122932
-       },
-       {
-        "x": -2.4,
-        "y": 3.9999998
-       }
-      ]
-     ],
-     "pts": [
-      {
-       "x": 2.4,
-       "y": 4.0
-      },
-      {
-       "x": 1.6970563,
-       "y": 5.6970563
-      },
-      {
-       "x": -1.04907336e-07,
-       "y": 6.4
-      },
-      {
-       "x": -1.6970563,
-       "y": 5.6970563
-      },
-      {
-       "x": -2.4,
-       "y": 3.9999998
-      }
-     ]
-    }
-   },
-   {
-    "Line": {
-     "a": {
-      "x": -2.4,
-      "y": 4.0
-     },
-     "b": {
-      "x": 2.4,
-      "y": 4.0
-     },
-     "dashed": false
-    }
-   },
-   {
-    "Line": {
-     "a": {
-      "x": -2.4,
-      "y": 3.1
-     },
-     "b": {
-      "x": 2.4,
-      "y": 3.1
-     },
-     "dashed": false
-    }
-   },
-   {
-    "Line": {
-     "a": {
-      "x": 0.0,
-      "y": 4.0
-     },
-     "b": {
-      "x": 0.0,
-      "y": 3.1
-     },
-     "dashed": false
-    }
-   }
-  ],
-  "show_pin_labels": true,
+  "domain": "Electrical",
+  "default_label": "",
+  "auto_number": false,
   "show_tag": true,
-  "wall_origin": true
- },
- {
-  "auto_number": false,
-  "bridges": [],
-  "default_label": "",
-  "domain": "Electrical",
-  "func": {
-   "Main": {
-    "mirror": false
-   }
-  },
-  "key": "user:builtin:socket.type_e:schematic",
-  "layers": [
-   {
-    "key": "ip44",
-    "name": "IP44 with hinged lid",
-    "prims": [],
-    "role": "option"
-   },
-   {
-    "key": "ip55",
-    "name": "IP55 with hinged lid",
-    "prims": [],
-    "role": "option"
-   },
-   {
-    "key": "flush",
-    "name": "Flush-mounted",
-    "prims": [],
-    "role": "option"
-   },
-   {
-    "key": "surface",
-    "name": "Surface-mounted",
-    "prims": [],
-    "role": "option"
-   }
-  ],
-  "letter": "X",
-  "library": "Device family Socket outlet type E (FR/BE)",
-  "name": "Socket outlet type E (FR/BE) (schematic)",
-  "pins": [
-   {
-    "label": "L",
-    "pos": {
-     "x": 0.0,
-     "y": -4.0
-    }
-   },
-   {
-    "label": "N",
-    "pos": {
-     "x": 8.0,
-     "y": -4.0
-    }
-   },
-   {
-    "label": "PE",
-    "pos": {
-     "x": 16.0,
-     "y": -4.0
-    }
-   }
-  ],
+  "show_pin_labels": true,
   "prims": [
    {
+    "Line": {
+     "a": {
+      "x": 0,
+      "y": -4
+     },
+     "b": {
+      "x": 0,
+      "y": 0
+     },
+     "dashed": false
+    }
+   },
+   {
+    "Line": {
+     "a": {
+      "x": 8,
+      "y": -4
+     },
+     "b": {
+      "x": 8,
+      "y": 6
+     },
+     "dashed": false
+    }
+   },
+   {
+    "Line": {
+     "a": {
+      "x": 16,
+      "y": -4
+     },
+     "b": {
+      "x": 16,
+      "y": 0
+     },
+     "dashed": false
+    }
+   },
+   {
     "Curve": {
-     "closed": false,
-     "fill": false,
-     "handles": [
-      [
-       {
-        "x": 17.0,
-        "y": 2.0
-       },
-       {
-        "x": 16.999998,
-        "y": 4.2961006
-       }
-      ],
-      [
-       {
-        "x": 15.987548,
-        "y": 6.740372
-       },
-       {
-        "x": 12.740372,
-        "y": 9.987549
-       }
-      ],
-      [
-       {
-        "x": 10.296101,
-        "y": 11.0
-       },
-       {
-        "x": 5.7038994,
-        "y": 11.0
-       }
-      ],
-      [
-       {
-        "x": 3.2596273,
-        "y": 9.987549
-       },
-       {
-        "x": 0.012450933,
-        "y": 6.7403717
-       }
-      ],
-      [
-       {
-        "x": -0.9999996,
-        "y": 4.2961
-       },
-       {
-        "x": -1.0,
-        "y": 1.9999992
-       }
-      ]
-     ],
      "pts": [
       {
-       "x": 17.0,
-       "y": 2.0
+       "x": 0,
+       "y": -2.3841858e-07
       },
       {
-       "x": 14.36396,
-       "y": 8.36396
+       "x": 2.718687,
+       "y": 4.1127644
       },
       {
        "x": 7.9999995,
-       "y": 11.0
+       "y": 6
       },
       {
-       "x": 1.6360393,
-       "y": 8.36396
+       "x": 13.281313,
+       "y": 4.1127644
       },
       {
-       "x": -1.0,
-       "y": 1.9999992
+       "x": 16,
+       "y": 4.7683716e-07
       }
-     ]
-    }
-   },
-   {
-    "Line": {
-     "a": {
-      "x": 0.0,
-      "y": -4.0
-     },
-     "b": {
-      "x": 0.0,
-      "y": 4.0
-     },
-     "dashed": false
-    }
-   },
-   {
-    "Line": {
-     "a": {
-      "x": 8.0,
-      "y": -4.0
-     },
-     "b": {
-      "x": 8.0,
-      "y": 6.0
-     },
-     "dashed": false
-    }
-   },
-   {
-    "Line": {
-     "a": {
-      "x": 16.0,
-      "y": -4.0
-     },
-     "b": {
-      "x": 16.0,
-      "y": 4.0
-     },
-     "dashed": false
+     ],
+     "handles": [
+      [
+       {
+        "x": 0,
+        "y": -2.3841858e-07
+       },
+       {
+        "x": 0.39206117,
+        "y": 1.5959208
+       }
+      ],
+      [
+       {
+        "x": 1.4039882,
+        "y": 3.1267402
+       },
+       {
+        "x": 4.214255,
+        "y": 5.2344403
+       }
+      ],
+      [
+       {
+        "x": 6.13054,
+        "y": 6
+       },
+       {
+        "x": 9.869459,
+        "y": 6
+       }
+      ],
+      [
+       {
+        "x": 11.785745,
+        "y": 5.2344403
+       },
+       {
+        "x": 14.596012,
+        "y": 3.1267405
+       }
+      ],
+      [
+       {
+        "x": 15.607939,
+        "y": 1.5959215
+       },
+       {
+        "x": 16,
+        "y": 4.7683716e-07
+       }
+      ]
+     ],
+     "closed": false,
+     "fill": false
     }
    }
   ],
-  "show_pin_labels": true,
-  "show_tag": true
+  "pins": [
+   {
+    "pos": {
+     "x": 0,
+     "y": -4
+    },
+    "label": "L"
+   },
+   {
+    "pos": {
+     "x": 8,
+     "y": -4
+    },
+    "label": "N"
+   },
+   {
+    "pos": {
+     "x": 16,
+     "y": -4
+    },
+    "label": "PE"
+   }
+  ],
+  "bridges": [],
+  "layers": [
+   {
+    "name": "IP44 with hinged lid",
+    "key": "ip44",
+    "role": "option",
+    "prims": []
+   },
+   {
+    "name": "IP55 with hinged lid",
+    "key": "ip55",
+    "role": "option",
+    "prims": []
+   },
+   {
+    "name": "USB charger",
+    "key": "usb",
+    "role": "option",
+    "prims": []
+   },
+   {
+    "name": "Surge protection",
+    "key": "spd",
+    "role": "option",
+    "prims": []
+   },
+   {
+    "name": "Flush-mounted",
+    "key": "flush",
+    "role": "option",
+    "prims": []
+   },
+   {
+    "name": "Surface-mounted",
+    "key": "surface",
+    "role": "option",
+    "prims": []
+   }
+  ]
  },
  {
-  "auto_number": false,
-  "bridges": [],
-  "default_label": "",
-  "domain": "Electrical",
+  "name": "CEE socket outlet, three-phase (plan)",
+  "key": "user:builtin:socket.cee:plan",
+  "library": "Device family CEE socket outlet, three-phase",
+  "letter": "A",
   "func": {
    "Main": {
     "mirror": false
    }
   },
-  "key": "user:builtin:socket.cee:plan",
-  "layers": [
+  "domain": "Electrical",
+  "default_label": "",
+  "auto_number": false,
+  "show_tag": true,
+  "show_pin_labels": true,
+  "prims": [
    {
-    "key": "16",
-    "name": "16 A",
-    "prims": [
-     {
-      "Line": {
-       "a": {
-        "x": 0.0,
-        "y": 0.0
-       },
-       "b": {
-        "x": 0.0,
-        "y": 3.1
-       },
-       "dashed": false
-      }
+    "Line": {
+     "a": {
+      "x": 0,
+      "y": 0
      },
-     {
-      "Curve": {
-       "closed": false,
-       "fill": false,
-       "handles": [
-        [
-         {
-          "x": 2.4,
-          "y": 4.0
-         },
-         {
-          "x": 2.4,
-          "y": 4.6122937
-         }
-        ],
-        [
-         {
-          "x": 2.1300132,
-          "y": 5.264099
-         },
-         {
-          "x": 1.2640994,
-          "y": 6.1300135
-         }
-        ],
-        [
-         {
-          "x": 0.6122934,
-          "y": 6.4
-         },
-         {
-          "x": -0.61229354,
-          "y": 6.4
-         }
-        ],
-        [
-         {
-          "x": -1.2640995,
-          "y": 6.1300135
-         },
-         {
-          "x": -2.1300132,
-          "y": 5.264099
-         }
-        ],
-        [
-         {
-          "x": -2.4,
-          "y": 4.6122932
-         },
-         {
-          "x": -2.4,
-          "y": 3.9999998
-         }
-        ]
-       ],
-       "pts": [
-        {
-         "x": 2.4,
-         "y": 4.0
-        },
-        {
-         "x": 1.6970563,
-         "y": 5.6970563
-        },
-        {
-         "x": -1.04907336e-07,
-         "y": 6.4
-        },
-        {
-         "x": -1.6970563,
-         "y": 5.6970563
-        },
-        {
-         "x": -2.4,
-         "y": 3.9999998
-        }
-       ]
-      }
+     "b": {
+      "x": 0,
+      "y": 3
      },
-     {
-      "Line": {
-       "a": {
-        "x": -2.4,
-        "y": 4.0
-       },
-       "b": {
-        "x": 2.4,
-        "y": 4.0
-       },
-       "dashed": false
-      }
-     },
-     {
-      "Line": {
-       "a": {
-        "x": -2.4,
-        "y": 3.1
-       },
-       "b": {
-        "x": 2.4,
-        "y": 3.1
-       },
-       "dashed": false
-      }
-     },
-     {
-      "Line": {
-       "a": {
-        "x": 0.0,
-        "y": 4.0
-       },
-       "b": {
-        "x": 0.0,
-        "y": 3.1
-       },
-       "dashed": false
-      }
-     },
-     {
-      "Line": {
-       "a": {
-        "x": -0.8,
-        "y": 1.0
-       },
-       "b": {
-        "x": 0.8,
-        "y": 0.19999981
-       },
-       "dashed": false
-      }
-     },
-     {
-      "Line": {
-       "a": {
-        "x": -0.8,
-        "y": 1.8000002
-       },
-       "b": {
-        "x": 0.8,
-        "y": 1.0
-       },
-       "dashed": false
-      }
-     },
-     {
-      "Line": {
-       "a": {
-        "x": -0.8,
-        "y": 2.6
-       },
-       "b": {
-        "x": 0.8,
-        "y": 1.8
-       },
-       "dashed": false
-      }
-     }
-    ],
-    "role": "variant"
+     "dashed": false
+    }
    },
    {
-    "base": "16",
-    "key": "32",
-    "name": "32 A",
-    "prims": [],
-    "role": "variant"
-   }
-  ],
-  "letter": "X",
-  "library": "Device family CEE socket outlet, three-phase",
-  "name": "CEE socket outlet, three-phase (plan)",
-  "pins": [
+    "Line": {
+     "a": {
+      "x": -2.5,
+      "y": 3
+     },
+     "b": {
+      "x": 2.5,
+      "y": 3
+     },
+     "dashed": false
+    }
+   },
    {
-    "label": "1",
-    "pos": {
-     "x": 0.0,
-     "y": 0.0
+    "Line": {
+     "a": {
+      "x": -2.5,
+      "y": 4
+     },
+     "b": {
+      "x": 2.5,
+      "y": 4
+     },
+     "dashed": false
+    }
+   },
+   {
+    "Line": {
+     "a": {
+      "x": 0,
+      "y": 3
+     },
+     "b": {
+      "x": 0,
+      "y": 4
+     },
+     "dashed": false
+    }
+   },
+   {
+    "Curve": {
+     "pts": [
+      {
+       "x": -2.5,
+       "y": 3.9999998
+      },
+      {
+       "x": -1.767767,
+       "y": 5.767767
+      },
+      {
+       "x": -1.09278474e-07,
+       "y": 6.5
+      },
+      {
+       "x": 1.7677667,
+       "y": 5.767767
+      },
+      {
+       "x": 2.5,
+       "y": 4
+      }
+     ],
+     "handles": [
+      [
+       {
+        "x": -2.5,
+        "y": 3.9999998
+       },
+       {
+        "x": -2.5,
+        "y": 4.6378055
+       }
+      ],
+      [
+       {
+        "x": -2.2187638,
+        "y": 5.31677
+       },
+       {
+        "x": -1.3167703,
+        "y": 6.218764
+       }
+      ],
+      [
+       {
+        "x": -0.63780576,
+        "y": 6.5
+       },
+       {
+        "x": 0.6378055,
+        "y": 6.5
+       }
+      ],
+      [
+       {
+        "x": 1.31677,
+        "y": 6.218764
+       },
+       {
+        "x": 2.2187636,
+        "y": 5.31677
+       }
+      ],
+      [
+       {
+        "x": 2.5,
+        "y": 4.6378055
+       },
+       {
+        "x": 2.5,
+        "y": 4
+       }
+      ]
+     ],
+     "closed": false,
+     "fill": false
+    }
+   },
+   {
+    "Line": {
+     "a": {
+      "x": -0.8,
+      "y": 1
+     },
+     "b": {
+      "x": 0.8,
+      "y": 0.2
+     },
+     "dashed": false
+    }
+   },
+   {
+    "Line": {
+     "a": {
+      "x": -0.8,
+      "y": 1.8
+     },
+     "b": {
+      "x": 0.8,
+      "y": 1
+     },
+     "dashed": false
+    }
+   },
+   {
+    "Line": {
+     "a": {
+      "x": -0.8,
+      "y": 2.6
+     },
+     "b": {
+      "x": 0.8,
+      "y": 1.8
+     },
+     "dashed": false
     }
    }
   ],
-  "prims": [],
-  "show_pin_labels": true,
-  "show_tag": true,
+  "pins": [
+   {
+    "pos": {
+     "x": 0,
+     "y": 0
+    },
+    "label": "1"
+   }
+  ],
+  "bridges": [],
+  "layers": [
+   {
+    "name": "16 A",
+    "key": "16",
+    "role": "variant",
+    "prims": []
+   },
+   {
+    "name": "32 A",
+    "key": "32",
+    "role": "variant",
+    "base": "16",
+    "prims": []
+   }
+  ],
   "wall_origin": true
  },
  {
-  "auto_number": false,
-  "bridges": [],
-  "default_label": "",
-  "domain": "Electrical",
+  "name": "CEE socket outlet, three-phase (schematic)",
+  "key": "user:builtin:socket.cee:schematic",
+  "library": "Device family CEE socket outlet, three-phase",
+  "letter": "A",
   "func": {
    "Main": {
     "mirror": false
    }
   },
-  "key": "user:builtin:socket.cee:schematic",
-  "layers": [
+  "domain": "Electrical",
+  "default_label": "",
+  "auto_number": false,
+  "show_tag": true,
+  "show_pin_labels": true,
+  "prims": [
    {
-    "key": "16",
-    "name": "16 A",
-    "prims": [
-     {
-      "Curve": {
-       "closed": false,
-       "fill": false,
-       "handles": [
-        [
-         {
-          "x": 34.0,
-          "y": 2.0
-         },
-         {
-          "x": 34.0,
-          "y": 6.5922
-         }
-        ],
-        [
-         {
-          "x": 31.975098,
-          "y": 11.480745
-         },
-         {
-          "x": 25.480743,
-          "y": 17.975098
-         }
-        ],
-        [
-         {
-          "x": 20.592201,
-          "y": 20.0
-         },
-         {
-          "x": 11.407799,
-          "y": 20.0
-         }
-        ],
-        [
-         {
-          "x": 6.5192547,
-          "y": 17.975098
-         },
-         {
-          "x": 0.024901867,
-          "y": 11.480744
-         }
-        ],
-        [
-         {
-          "x": -1.9999994,
-          "y": 6.592201
-         },
-         {
-          "x": -2.0,
-          "y": 1.9999985
-         }
-        ]
-       ],
-       "pts": [
-        {
-         "x": 34.0,
-         "y": 2.0
-        },
-        {
-         "x": 28.72792,
-         "y": 14.7279215
-        },
-        {
-         "x": 15.999999,
-         "y": 20.0
-        },
-        {
-         "x": 3.2720785,
-         "y": 14.7279215
-        },
-        {
-         "x": -2.0,
-         "y": 1.9999985
-        }
-       ]
-      }
+    "Line": {
+     "a": {
+      "x": 0,
+      "y": -4
      },
-     {
-      "Line": {
-       "a": {
-        "x": 0.0,
-        "y": -4.0
-       },
-       "b": {
-        "x": 0.0,
-        "y": 4.0
-       },
-       "dashed": false
-      }
+     "b": {
+      "x": 0,
+      "y": 4
      },
-     {
-      "Line": {
-       "a": {
-        "x": 8.0,
-        "y": -4.0
-       },
-       "b": {
-        "x": 8.0,
-        "y": 4.0
-       },
-       "dashed": false
-      }
-     },
-     {
-      "Line": {
-       "a": {
-        "x": 16.0,
-        "y": -4.0
-       },
-       "b": {
-        "x": 16.0,
-        "y": 6.0
-       },
-       "dashed": false
-      }
-     },
-     {
-      "Line": {
-       "a": {
-        "x": 24.0,
-        "y": -4.0
-       },
-       "b": {
-        "x": 24.0,
-        "y": 4.0
-       },
-       "dashed": false
-      }
-     },
-     {
-      "Line": {
-       "a": {
-        "x": 32.0,
-        "y": -4.0
-       },
-       "b": {
-        "x": 32.0,
-        "y": 4.0
-       },
-       "dashed": false
-      }
-     },
-     {
-      "Text": {
-       "anchor": "Center",
-       "pos": {
-        "x": 16.0,
-        "y": -1.5
-       },
-       "size": 2.5,
-       "text": "3~"
-      }
-     }
-    ],
-    "role": "variant"
+     "dashed": false
+    }
    },
    {
-    "base": "16",
-    "key": "32",
-    "name": "32 A",
-    "prims": [],
-    "role": "variant"
+    "Line": {
+     "a": {
+      "x": 8,
+      "y": -4
+     },
+     "b": {
+      "x": 8,
+      "y": 4
+     },
+     "dashed": false
+    }
+   },
+   {
+    "Line": {
+     "a": {
+      "x": 16,
+      "y": -4
+     },
+     "b": {
+      "x": 16,
+      "y": 6
+     },
+     "dashed": false
+    }
+   },
+   {
+    "Line": {
+     "a": {
+      "x": 24,
+      "y": -4
+     },
+     "b": {
+      "x": 24,
+      "y": 4
+     },
+     "dashed": false
+    }
+   },
+   {
+    "Line": {
+     "a": {
+      "x": 32,
+      "y": -4
+     },
+     "b": {
+      "x": 32,
+      "y": 4
+     },
+     "dashed": false
+    }
+   },
+   {
+    "Curve": {
+     "pts": [
+      {
+       "x": -2,
+       "y": 1.9999985
+      },
+      {
+       "x": 3.2720785,
+       "y": 14.7279215
+      },
+      {
+       "x": 15.999999,
+       "y": 20
+      },
+      {
+       "x": 28.72792,
+       "y": 14.727922
+      },
+      {
+       "x": 34,
+       "y": 2
+      }
+     ],
+     "handles": [
+      [
+       {
+        "x": -2,
+        "y": 1.9999985
+       },
+       {
+        "x": -1.9999994,
+        "y": 6.592201
+       }
+      ],
+      [
+       {
+        "x": 0.024901867,
+        "y": 11.480744
+       },
+       {
+        "x": 6.5192547,
+        "y": 17.975098
+       }
+      ],
+      [
+       {
+        "x": 11.407799,
+        "y": 20
+       },
+       {
+        "x": 20.5922,
+        "y": 20
+       }
+      ],
+      [
+       {
+        "x": 25.480745,
+        "y": 17.975098
+       },
+       {
+        "x": 31.975098,
+        "y": 11.480745
+       }
+      ],
+      [
+       {
+        "x": 34,
+        "y": 6.5922017
+       },
+       {
+        "x": 34,
+        "y": 2
+       }
+      ]
+     ],
+     "closed": false,
+     "fill": false
+    }
+   },
+   {
+    "Text": {
+     "pos": {
+      "x": 16,
+      "y": -1.5
+     },
+     "text": "3~",
+     "size": 2.5,
+     "anchor": "Center"
+    }
    }
   ],
-  "letter": "X",
-  "library": "Device family CEE socket outlet, three-phase",
-  "name": "CEE socket outlet, three-phase (schematic)",
   "pins": [
    {
-    "label": "L1",
     "pos": {
-     "x": 0.0,
-     "y": -4.0
-    }
+     "x": 0,
+     "y": -4
+    },
+    "label": "L1"
    },
    {
-    "label": "L2",
     "pos": {
-     "x": 8.0,
-     "y": -4.0
-    }
+     "x": 8,
+     "y": -4
+    },
+    "label": "L2"
    },
    {
-    "label": "L3",
     "pos": {
-     "x": 16.0,
-     "y": -4.0
-    }
+     "x": 16,
+     "y": -4
+    },
+    "label": "L3"
    },
    {
-    "label": "N",
     "pos": {
-     "x": 24.0,
-     "y": -4.0
-    }
+     "x": 24,
+     "y": -4
+    },
+    "label": "N"
    },
    {
-    "label": "PE",
     "pos": {
-     "x": 32.0,
-     "y": -4.0
-    }
+     "x": 32,
+     "y": -4
+    },
+    "label": "PE"
    }
   ],
-  "prims": [],
-  "show_pin_labels": true,
-  "show_tag": true
+  "bridges": [],
+  "layers": [
+   {
+    "name": "16 A",
+    "key": "16",
+    "role": "variant",
+    "prims": []
+   },
+   {
+    "name": "32 A",
+    "key": "32",
+    "role": "variant",
+    "base": "16",
+    "prims": []
+   }
+  ]
  },
  {
-  "auto_number": false,
-  "bridges": [],
-  "default_label": "",
-  "domain": "Electrical",
+  "name": "Installation switch (plan)",
+  "key": "user:builtin:switch:plan",
+  "library": "Device family Installation switch",
+  "letter": "A",
   "func": {
    "Main": {
     "mirror": false
    }
   },
-  "key": "user:builtin:switch:plan",
+  "domain": "Electrical",
+  "default_label": "",
+  "auto_number": false,
+  "show_tag": true,
+  "show_pin_labels": true,
+  "prims": [],
+  "pins": [
+   {
+    "pos": {
+     "x": 0,
+     "y": 0
+    },
+    "label": "1"
+   }
+  ],
+  "bridges": [],
   "layers": [
    {
-    "key": "on_off",
     "name": "On / off",
+    "key": "on_off",
+    "role": "variant",
     "prims": [
      {
       "Line": {
        "a": {
-        "x": 0.0,
-        "y": 0.0
+        "x": 0,
+        "y": 0
        },
        "b": {
-        "x": 0.0,
-        "y": 3.0
+        "x": 0,
+        "y": 3
        },
        "dashed": false
       }
@@ -1459,11 +1014,11 @@
      {
       "Circle": {
        "c": {
-        "x": 0.0,
-        "y": 4.0
+        "x": 0,
+        "y": 4
        },
-       "fill": false,
-       "r": 1.0
+       "r": 1,
+       "fill": false
       }
      },
      {
@@ -1474,7 +1029,7 @@
        },
        "b": {
         "x": 3.2,
-        "y": 0.79999995
+        "y": 0.8
        },
        "dashed": false
       }
@@ -1483,22 +1038,22 @@
       "Line": {
        "a": {
         "x": 3.2,
-        "y": 0.79999995
+        "y": 0.8
        },
        "b": {
-        "x": 4.0,
-        "y": 1.5999999
+        "x": 4,
+        "y": 1.6
        },
        "dashed": false
       }
      }
-    ],
-    "role": "variant"
+    ]
    },
    {
-    "base": "on_off",
-    "key": "two_way",
     "name": "Two-way",
+    "key": "two_way",
+    "role": "variant",
+    "base": "on_off",
     "prims": [
      {
       "Line": {
@@ -1520,19 +1075,19 @@
         "y": 7.2
        },
        "b": {
-        "x": -4.0,
+        "x": -4,
         "y": 6.4
        },
        "dashed": false
       }
      }
-    ],
-    "role": "variant"
+    ]
    },
    {
-    "base": "two_way",
-    "key": "intermediate",
     "name": "Intermediate",
+    "key": "intermediate",
+    "role": "variant",
+    "base": "two_way",
     "prims": [
      {
       "Line": {
@@ -1542,7 +1097,7 @@
        },
        "b": {
         "x": -3.2,
-        "y": 0.79999995
+        "y": 0.8
        },
        "dashed": false
       }
@@ -1551,11 +1106,11 @@
       "Line": {
        "a": {
         "x": -3.2,
-        "y": 0.79999995
+        "y": 0.8
        },
        "b": {
-        "x": -4.0,
-        "y": 1.5999999
+        "x": -4,
+        "y": 1.6
        },
        "dashed": false
       }
@@ -1580,19 +1135,19 @@
         "y": 7.2
        },
        "b": {
-        "x": 4.0,
+        "x": 4,
         "y": 6.4
        },
        "dashed": false
       }
      }
-    ],
-    "role": "variant"
+    ]
    },
    {
-    "base": "on_off",
+    "name": "Series switch",
     "key": "series",
-    "name": "Series",
+    "role": "variant",
+    "base": "on_off",
     "prims": [
      {
       "Line": {
@@ -1620,21 +1175,22 @@
        "dashed": false
       }
      }
-    ],
-    "role": "variant"
+    ]
    },
    {
-    "key": "push",
     "name": "Push button",
+    "key": "push",
+    "role": "variant",
+    "base": "series",
     "prims": [
      {
       "Line": {
        "a": {
-        "x": 0.0,
-        "y": 0.0
+        "x": 0,
+        "y": 0
        },
        "b": {
-        "x": 0.0,
+        "x": 0,
         "y": 2.4
        },
        "dashed": false
@@ -1643,39 +1199,40 @@
      {
       "Circle": {
        "c": {
-        "x": 0.0,
-        "y": 4.0
+        "x": 0,
+        "y": 4
        },
-       "fill": false,
-       "r": 1.6
+       "r": 1.6,
+       "fill": false
       }
      },
      {
       "Circle": {
        "c": {
-        "x": 0.0,
-        "y": 4.0
+        "x": 0,
+        "y": 4
        },
-       "fill": true,
-       "r": 0.5
+       "r": 0.5,
+       "fill": true
       }
      }
-    ],
-    "role": "variant"
+    ]
    },
    {
-    "key": "blind",
     "name": "Blind",
+    "key": "blind",
+    "role": "variant",
+    "base": "push",
     "prims": [
      {
       "Line": {
        "a": {
-        "x": 0.0,
-        "y": 0.0
+        "x": 0,
+        "y": 0
        },
        "b": {
-        "x": 0.0,
-        "y": 3.0
+        "x": 0,
+        "y": 3
        },
        "dashed": false
       }
@@ -1683,11 +1240,11 @@
      {
       "Circle": {
        "c": {
-        "x": 0.0,
-        "y": 4.0
+        "x": 0,
+        "y": 4
        },
-       "fill": false,
-       "r": 1.0
+       "r": 1,
+       "fill": false
       }
      },
      {
@@ -1698,7 +1255,7 @@
        },
        "b": {
         "x": 3.2,
-        "y": 0.79999995
+        "y": 0.8
        },
        "dashed": false
       }
@@ -1711,64 +1268,64 @@
        },
        "b": {
         "x": -3.2,
-        "y": 0.79999995
+        "y": 0.8
        },
        "dashed": false
       }
      },
      {
       "Poly": {
-       "closed": true,
-       "fill": true,
        "pts": [
         {
          "x": 3.2,
-         "y": 0.79999995
+         "y": 0.8
         },
         {
          "x": 2.2,
-         "y": 1.0
+         "y": 1
         },
         {
-         "x": 3.0,
+         "x": 3,
          "y": 1.8
         }
-       ]
+       ],
+       "closed": true,
+       "fill": true
       }
      },
      {
       "Poly": {
-       "closed": true,
-       "fill": true,
        "pts": [
         {
          "x": -3.2,
-         "y": 0.79999995
+         "y": 0.8
         },
         {
          "x": -2.2,
-         "y": 1.0
+         "y": 1
         },
         {
-         "x": -3.0,
+         "x": -3,
          "y": 1.8
         }
-       ]
+       ],
+       "closed": true,
+       "fill": true
       }
      }
-    ],
-    "role": "variant"
+    ]
    },
    {
-    "base": "on_off",
-    "key": "dimmer",
     "name": "Dimmer",
+    "key": "dimmer",
+    "role": "variant",
+    "base": "on_off",
     "prims": [
      {
       "Line": {
        "a": {
         "x": -2.6,
-        "y": 6.0
+        "y": 6
        },
        "b": {
         "x": 1.6,
@@ -1779,8 +1336,6 @@
      },
      {
       "Poly": {
-       "closed": true,
-       "fill": true,
        "pts": [
         {
          "x": 1.6,
@@ -1794,55 +1349,78 @@
          "x": 1.3,
          "y": 2.8
         }
-       ]
+       ],
+       "closed": true,
+       "fill": true
       }
      }
-    ],
-    "role": "variant"
+    ]
    }
   ],
-  "letter": "S",
-  "library": "Device family Installation switch",
-  "name": "Installation switch (plan)",
-  "pins": [
-   {
-    "label": "1",
-    "pos": {
-     "x": 0.0,
-     "y": 0.0
-    }
-   }
-  ],
-  "prims": [],
-  "show_pin_labels": true,
-  "show_tag": true,
   "wall_origin": true
  },
  {
-  "auto_number": false,
-  "bridges": [],
-  "default_label": "",
-  "domain": "Electrical",
+  "name": "Installation switch (schematic)",
+  "key": "user:builtin:switch:schematic",
+  "library": "Device family Installation switch",
+  "letter": "A",
   "func": {
    "Main": {
     "mirror": false
    }
   },
-  "key": "user:builtin:switch:schematic",
+  "domain": "Electrical",
+  "default_label": "",
+  "auto_number": false,
+  "show_tag": true,
+  "show_pin_labels": true,
+  "prims": [
+   {
+    "Line": {
+     "a": {
+      "x": 0,
+      "y": -4
+     },
+     "b": {
+      "x": 0,
+      "y": -2
+     },
+     "dashed": false
+    }
+   }
+  ],
+  "pins": [
+   {
+    "pos": {
+     "x": 0,
+     "y": -4
+    },
+    "label": "13"
+   },
+   {
+    "pos": {
+     "x": 0,
+     "y": 4
+    },
+    "label": "14"
+   }
+  ],
+  "bridges": [],
   "layers": [
    {
-    "key": "on_off",
     "name": "On / off",
+    "key": "on_off",
+    "role": "variant",
     "prims": [
      {
       "Line": {
        "a": {
-        "x": 0.0,
-        "y": 2.0
+        "x": 0,
+        "y": 2
        },
        "b": {
-        "x": 0.0,
-        "y": 4.0
+        "x": 0,
+        "y": 4
        },
        "dashed": false
       }
@@ -1850,11 +1428,11 @@
      {
       "Line": {
        "a": {
-        "x": 0.0,
-        "y": 2.0
+        "x": 0,
+        "y": 2
        },
        "b": {
-        "x": -2.0,
+        "x": -2,
         "y": -2.4
        },
        "dashed": false
@@ -1863,65 +1441,66 @@
      {
       "Line": {
        "a": {
-        "x": -0.9,
-        "y": 0.0
+        "x": -1,
+        "y": 0
        },
        "b": {
-        "x": -4.0,
-        "y": 0.0
+        "x": -4,
+        "y": 0
        },
        "dashed": true
       }
      },
      {
       "Poly": {
-       "closed": false,
-       "fill": false,
        "pts": [
         {
-         "x": -4.0,
+         "x": -4,
          "y": -1.5
         },
         {
-         "x": -5.0,
+         "x": -5,
          "y": -1.5
         },
         {
-         "x": -5.0,
+         "x": -5,
          "y": 1.5
         },
         {
-         "x": -6.0,
+         "x": -6,
          "y": 1.5
         }
-       ]
+       ],
+       "closed": false,
+       "fill": false
       }
      }
-    ],
-    "role": "variant"
+    ]
    },
    {
-    "key": "two_way",
     "name": "Two-way",
+    "key": "two_way",
+    "role": "variant",
+    "base": "on_off",
     "pins": [
      {
-      "label": "12",
       "pos": {
-       "x": 4.0,
-       "y": -4.0
-      }
+       "x": 4,
+       "y": -4
+      },
+      "label": "12"
      }
     ],
     "prims": [
      {
       "Line": {
        "a": {
-        "x": 0.0,
-        "y": 4.0
+        "x": 0,
+        "y": 4
        },
        "b": {
-        "x": 0.0,
-        "y": 2.0
+        "x": 0,
+        "y": 2
        },
        "dashed": false
       }
@@ -1929,8 +1508,8 @@
      {
       "Line": {
        "a": {
-        "x": 0.0,
-        "y": 2.0
+        "x": 0,
+        "y": 2
        },
        "b": {
         "x": 2.3,
@@ -1942,12 +1521,12 @@
      {
       "Line": {
        "a": {
-        "x": 4.0,
-        "y": -4.0
+        "x": 4,
+        "y": -4
        },
        "b": {
-        "x": 4.0,
-        "y": -2.0
+        "x": 4,
+        "y": -2
        },
        "dashed": false
       }
@@ -1955,12 +1534,12 @@
      {
       "Line": {
        "a": {
-        "x": 4.0,
-        "y": -2.0
+        "x": 4,
+        "y": -2
        },
        "b": {
         "x": 1.8,
-        "y": -2.0
+        "y": -2
        },
        "dashed": false
       }
@@ -1968,12 +1547,12 @@
      {
       "Line": {
        "a": {
-        "x": 1.0,
-        "y": 0.0
+        "x": 1,
+        "y": 0
        },
        "b": {
-        "x": -5.0,
-        "y": 0.0
+        "x": -5,
+        "y": 0
        },
        "dashed": true
       }
@@ -1981,48 +1560,49 @@
      {
       "Line": {
        "a": {
-        "x": -5.0,
+        "x": -5,
         "y": -1.5
        },
        "b": {
-        "x": -5.0,
+        "x": -5,
         "y": 1.5
        },
        "dashed": false
       }
      }
-    ],
-    "role": "variant"
+    ]
    },
    {
-    "key": "intermediate",
     "name": "Intermediate",
+    "key": "intermediate",
+    "role": "variant",
+    "base": "two_way",
     "pins": [
      {
-      "label": "2",
       "pos": {
-       "x": 4.0,
-       "y": -4.0
-      }
+       "x": 4,
+       "y": -4
+      },
+      "label": "2"
      },
      {
-      "label": "4",
       "pos": {
-       "x": 4.0,
-       "y": 4.0
-      }
+       "x": 4,
+       "y": 4
+      },
+      "label": "4"
      }
     ],
     "prims": [
      {
       "Line": {
        "a": {
-        "x": 4.0,
-        "y": -4.0
+        "x": 4,
+        "y": -4
        },
        "b": {
-        "x": 4.0,
-        "y": -2.0
+        "x": 4,
+        "y": -2
        },
        "dashed": false
       }
@@ -2030,12 +1610,12 @@
      {
       "Line": {
        "a": {
-        "x": 0.0,
-        "y": 4.0
+        "x": 0,
+        "y": 4
        },
        "b": {
-        "x": 0.0,
-        "y": 2.0
+        "x": 0,
+        "y": 2
        },
        "dashed": false
       }
@@ -2043,12 +1623,12 @@
      {
       "Line": {
        "a": {
-        "x": 4.0,
-        "y": 4.0
+        "x": 4,
+        "y": 4
        },
        "b": {
-        "x": 4.0,
-        "y": 2.0
+        "x": 4,
+        "y": 2
        },
        "dashed": false
       }
@@ -2056,12 +1636,12 @@
      {
       "Line": {
        "a": {
-        "x": 0.0,
-        "y": -2.0
+        "x": 0,
+        "y": -2
        },
        "b": {
-        "x": 4.0,
-        "y": 2.0
+        "x": 4,
+        "y": 2
        },
        "dashed": false
       }
@@ -2069,12 +1649,12 @@
      {
       "Line": {
        "a": {
-        "x": 4.0,
-        "y": -2.0
+        "x": 4,
+        "y": -2
        },
        "b": {
-        "x": 0.0,
-        "y": 2.0
+        "x": 0,
+        "y": 2
        },
        "dashed": false
       }
@@ -2082,12 +1662,12 @@
      {
       "Line": {
        "a": {
-        "x": 2.0,
-        "y": 0.0
+        "x": 2,
+        "y": 0
        },
        "b": {
-        "x": -5.0,
-        "y": 0.0
+        "x": -5,
+        "y": 0
        },
        "dashed": true
       }
@@ -2095,39 +1675,40 @@
      {
       "Line": {
        "a": {
-        "x": -5.0,
+        "x": -5,
         "y": -1.5
        },
        "b": {
-        "x": -5.0,
+        "x": -5,
         "y": 1.5
        },
        "dashed": false
       }
      }
-    ],
-    "role": "variant"
+    ]
    },
    {
-    "base": "on_off",
+    "name": "Series switch",
     "key": "series",
-    "name": "Series",
-    "prims": [],
-    "role": "variant"
+    "role": "variant",
+    "base": "on_off",
+    "prims": []
    },
    {
-    "key": "push",
     "name": "Push button",
+    "key": "push",
+    "role": "variant",
+    "base": "series",
     "prims": [
      {
       "Line": {
        "a": {
-        "x": 0.0,
-        "y": 2.0
+        "x": 0,
+        "y": 2
        },
        "b": {
-        "x": 0.0,
-        "y": 4.0
+        "x": 0,
+        "y": 4
        },
        "dashed": false
       }
@@ -2135,11 +1716,11 @@
      {
       "Line": {
        "a": {
-        "x": 0.0,
-        "y": 2.0
+        "x": 0,
+        "y": 2
        },
        "b": {
-        "x": -2.0,
+        "x": -2,
         "y": -2.4
        },
        "dashed": false
@@ -2148,147 +1729,111 @@
      {
       "Line": {
        "a": {
-        "x": -0.9,
-        "y": 0.0
+        "x": -1,
+        "y": 0
        },
        "b": {
-        "x": -5.0,
-        "y": 0.0
+        "x": -5,
+        "y": 0
        },
        "dashed": true
       }
      },
      {
-      "Line": {
-       "a": {
-        "x": -6.0,
-        "y": -1.5
-       },
-       "b": {
-        "x": -6.0,
-        "y": 1.5
-       },
-       "dashed": false
+      "Poly": {
+       "pts": [
+        {
+         "x": -5,
+         "y": -1.5
+        },
+        {
+         "x": -6,
+         "y": -1.5
+        },
+        {
+         "x": -6,
+         "y": 1.5
+        },
+        {
+         "x": -5,
+         "y": 1.5
+        }
+       ],
+       "closed": false,
+       "fill": false
       }
      },
      {
       "Line": {
        "a": {
-        "x": -6.0,
-        "y": -1.5
+        "x": -5,
+        "y": 0
        },
        "b": {
-        "x": -5.0,
-        "y": -1.5
-       },
-       "dashed": false
-      }
-     },
-     {
-      "Line": {
-       "a": {
-        "x": -6.0,
-        "y": 1.5
-       },
-       "b": {
-        "x": -5.0,
-        "y": 1.5
-       },
-       "dashed": false
-      }
-     },
-     {
-      "Line": {
-       "a": {
-        "x": -5.0,
-        "y": 0.0
-       },
-       "b": {
-        "x": -6.0,
-        "y": 0.0
+        "x": -6,
+        "y": 0
        },
        "dashed": false
       }
      }
-    ],
-    "role": "variant"
+    ]
    },
    {
-    "base": "two_way",
-    "key": "blind",
     "name": "Blind",
-    "prims": [],
-    "role": "variant"
+    "key": "blind",
+    "role": "variant",
+    "base": "two_way",
+    "prims": []
    },
    {
-    "base": "series",
-    "key": "dimmer",
     "name": "Dimmer",
-    "prims": [],
-    "role": "variant"
+    "key": "dimmer",
+    "role": "variant",
+    "base": "series",
+    "prims": []
    }
-  ],
-  "letter": "S",
-  "library": "Device family Installation switch",
-  "name": "Installation switch (schematic)",
-  "pins": [
-   {
-    "label": "13",
-    "pos": {
-     "x": 0.0,
-     "y": -4.0
-    }
-   },
-   {
-    "label": "14",
-    "pos": {
-     "x": 0.0,
-     "y": 4.0
-    }
-   }
-  ],
-  "prims": [
-   {
-    "Line": {
-     "a": {
-      "x": 0.0,
-      "y": -4.0
-     },
-     "b": {
-      "x": 0.0,
-      "y": -2.0
-     },
-     "dashed": false
-    }
-   }
-  ],
-  "show_pin_labels": true,
-  "show_tag": true
+  ]
  },
  {
-  "auto_number": false,
-  "bridges": [],
-  "default_label": "",
-  "domain": "Electrical",
+  "name": "Luminaire (plan)",
+  "key": "user:builtin:light:plan",
+  "library": "Device family Luminaire",
+  "letter": "A",
   "func": {
    "Main": {
     "mirror": false
    }
   },
-  "key": "user:builtin:light:plan",
+  "domain": "Electrical",
+  "default_label": "",
+  "auto_number": false,
+  "show_tag": true,
+  "show_pin_labels": true,
+  "prims": [],
+  "pins": [
+   {
+    "pos": {
+     "x": 0,
+     "y": 0
+    },
+    "label": "1"
+   }
+  ],
+  "bridges": [],
   "layers": [
    {
-    "key": "ceiling",
     "name": "Ceiling",
+    "key": "ceiling",
+    "role": "variant",
     "prims": [
      {
       "Line": {
        "a": {
-        "x": 0.0,
-        "y": 0.0
+        "x": 0,
+        "y": 0
        },
        "b": {
-        "x": 0.0,
+        "x": 0,
         "y": 1.5
        },
        "dashed": false
@@ -2297,11 +1842,11 @@
      {
       "Circle": {
        "c": {
-        "x": 0.0,
-        "y": 4.0
+        "x": 0,
+        "y": 4
        },
-       "fill": false,
-       "r": 2.5
+       "r": 2.5,
+       "fill": false
       }
      },
      {
@@ -2330,22 +1875,23 @@
        "dashed": false
       }
      }
-    ],
-    "role": "variant"
+    ]
    },
    {
-    "key": "recessed",
     "name": "Recessed",
+    "key": "recessed",
+    "role": "variant",
+    "base": "ceiling",
     "prims": [
      {
       "Line": {
        "a": {
-        "x": 0.0,
-        "y": 0.0
+        "x": 0,
+        "y": 0
        },
        "b": {
-        "x": 0.0,
-        "y": 0.79999995
+        "x": 0,
+        "y": 0.8
        },
        "dashed": false
       }
@@ -2353,22 +1899,22 @@
      {
       "Circle": {
        "c": {
-        "x": 0.0,
-        "y": 4.0
+        "x": 0,
+        "y": 4
        },
-       "fill": false,
-       "r": 2.0
+       "r": 2,
+       "fill": false
       }
      },
      {
       "Line": {
        "a": {
-        "x": -1.4142135,
-        "y": 2.5857863
+        "x": -1.41,
+        "y": 2.59
        },
        "b": {
-        "x": 1.4142135,
-        "y": 5.4142137
+        "x": 1.41,
+        "y": 5.41
        },
        "dashed": false
       }
@@ -2376,12 +1922,12 @@
      {
       "Line": {
        "a": {
-        "x": -1.4142135,
-        "y": 5.4142137
+        "x": -1.41,
+        "y": 5.41
        },
        "b": {
-        "x": 1.4142135,
-        "y": 2.5857863
+        "x": 1.41,
+        "y": 2.59
        },
        "dashed": false
       }
@@ -2389,29 +1935,30 @@
      {
       "Circle": {
        "c": {
-        "x": 0.0,
-        "y": 4.0
+        "x": 0,
+        "y": 4
        },
-       "fill": false,
-       "r": 3.2
+       "r": 3.2,
+       "fill": false
       }
      }
-    ],
-    "role": "variant"
+    ]
    },
    {
-    "key": "wall",
     "name": "Wall",
+    "key": "wall",
+    "role": "variant",
+    "base": "recessed",
     "prims": [
      {
       "Line": {
        "a": {
-        "x": 0.0,
-        "y": 0.0
+        "x": 0,
+        "y": 0
        },
        "b": {
-        "x": 0.0,
-        "y": 0.79999995
+        "x": 0,
+        "y": 0.8
        },
        "dashed": false
       }
@@ -2419,22 +1966,22 @@
      {
       "Circle": {
        "c": {
-        "x": 0.0,
-        "y": 4.0
+        "x": 0,
+        "y": 4
        },
-       "fill": false,
-       "r": 2.5
+       "r": 2.5,
+       "fill": false
       }
      },
      {
       "Line": {
        "a": {
-        "x": -1.767767,
-        "y": 2.232233
+        "x": -1.77,
+        "y": 2.23
        },
        "b": {
-        "x": 1.767767,
-        "y": 5.767767
+        "x": 1.77,
+        "y": 5.77
        },
        "dashed": false
       }
@@ -2442,12 +1989,12 @@
      {
       "Line": {
        "a": {
-        "x": -1.767767,
-        "y": 5.767767
+        "x": -1.77,
+        "y": 5.77
        },
        "b": {
-        "x": 1.767767,
-        "y": 2.232233
+        "x": 1.77,
+        "y": 2.23
        },
        "dashed": false
       }
@@ -2456,113 +2003,355 @@
       "Line": {
        "a": {
         "x": -3.2,
-        "y": 0.79999995
+        "y": 0.8
        },
        "b": {
         "x": 3.2,
-        "y": 0.79999995
+        "y": 0.8
        },
        "dashed": false
       }
      }
-    ],
-    "role": "variant"
+    ]
    }
   ],
-  "letter": "E",
-  "library": "Device family Luminaire",
-  "name": "Luminaire (plan)",
-  "pins": [
-   {
-    "label": "1",
-    "pos": {
-     "x": 0.0,
-     "y": 0.0
-    }
-   }
-  ],
-  "prims": [],
-  "show_pin_labels": true,
-  "show_tag": true,
   "wall_origin": true
  },
  {
-  "auto_number": false,
-  "bridges": [],
-  "default_label": "",
-  "domain": "Electrical",
+  "name": "Luminaire (schematic)",
+  "key": "user:builtin:light:schematic",
+  "library": "Device family Luminaire",
+  "letter": "A",
   "func": {
    "Main": {
     "mirror": false
    }
   },
-  "key": "user:builtin:light:schematic",
+  "domain": "Electrical",
+  "default_label": "",
+  "auto_number": false,
+  "show_tag": true,
+  "show_pin_labels": true,
+  "prims": [
+   {
+    "Line": {
+     "a": {
+      "x": 0,
+      "y": -4
+     },
+     "b": {
+      "x": 0,
+      "y": 4
+     },
+     "dashed": false
+    }
+   },
+   {
+    "Line": {
+     "a": {
+      "x": 0,
+      "y": 4
+     },
+     "b": {
+      "x": 5,
+      "y": 4
+     },
+     "dashed": false
+    }
+   },
+   {
+    "Line": {
+     "a": {
+      "x": 8,
+      "y": -4
+     },
+     "b": {
+      "x": 8,
+      "y": 1
+     },
+     "dashed": false
+    }
+   },
+   {
+    "Line": {
+     "a": {
+      "x": 16,
+      "y": -4
+     },
+     "b": {
+      "x": 16,
+      "y": 4
+     },
+     "dashed": false
+    }
+   },
+   {
+    "Line": {
+     "a": {
+      "x": 16,
+      "y": 4
+     },
+     "b": {
+      "x": 11,
+      "y": 4
+     },
+     "dashed": false
+    }
+   },
+   {
+    "Circle": {
+     "c": {
+      "x": 8,
+      "y": 4
+     },
+     "r": 3,
+     "fill": false
+    }
+   },
+   {
+    "Line": {
+     "a": {
+      "x": 5.88,
+      "y": 1.88
+     },
+     "b": {
+      "x": 10.12,
+      "y": 6.12
+     },
+     "dashed": false
+    }
+   },
+   {
+    "Line": {
+     "a": {
+      "x": 5.88,
+      "y": 6.12
+     },
+     "b": {
+      "x": 10.12,
+      "y": 1.88
+     },
+     "dashed": false
+    }
+   }
+  ],
+  "pins": [
+   {
+    "pos": {
+     "x": 0,
+     "y": -4
+    },
+    "label": "L"
+   },
+   {
+    "pos": {
+     "x": 8,
+     "y": -4
+    },
+    "label": "N"
+   },
+   {
+    "pos": {
+     "x": 16,
+     "y": -4
+    },
+    "label": "PE"
+   }
+  ],
+  "bridges": [],
   "layers": [
    {
-    "key": "ceiling",
     "name": "Ceiling",
+    "key": "ceiling",
+    "role": "variant",
+    "prims": []
+   },
+   {
+    "name": "Recessed",
+    "key": "recessed",
+    "role": "variant",
+    "base": "ceiling",
+    "prims": []
+   },
+   {
+    "name": "Wall",
+    "key": "wall",
+    "role": "variant",
+    "base": "recessed",
+    "prims": []
+   }
+  ]
+ },
+ {
+  "name": "Device connection box (plan)",
+  "key": "user:builtin:connection_box:plan",
+  "library": "Device family Device connection box",
+  "letter": "A",
+  "func": {
+   "Main": {
+    "mirror": false
+   }
+  },
+  "domain": "Electrical",
+  "default_label": "",
+  "auto_number": false,
+  "show_tag": true,
+  "show_pin_labels": true,
+  "prims": [
+   {
+    "Line": {
+     "a": {
+      "x": 0,
+      "y": 0
+     },
+     "b": {
+      "x": 0,
+      "y": 3
+     },
+     "dashed": false
+    }
+   },
+   {
+    "Poly": {
+     "pts": [
+      {
+       "x": -2.5,
+       "y": 3
+      },
+      {
+       "x": 2.5,
+       "y": 3
+      },
+      {
+       "x": 2.5,
+       "y": 6
+      },
+      {
+       "x": -2.5,
+       "y": 6
+      }
+     ],
+     "closed": true,
+     "fill": false
+    }
+   },
+   {
+    "Line": {
+     "a": {
+      "x": 0,
+      "y": 6
+     },
+     "b": {
+      "x": 0,
+      "y": 8
+     },
+     "dashed": false
+    }
+   },
+   {
+    "Poly": {
+     "pts": [
+      {
+       "x": -0.7,
+       "y": 7.2
+      },
+      {
+       "x": 0,
+       "y": 8
+      },
+      {
+       "x": 0.7,
+       "y": 7.2
+      }
+     ],
+     "closed": false,
+     "fill": false
+    }
+   }
+  ],
+  "pins": [
+   {
+    "pos": {
+     "x": 0,
+     "y": 0
+    },
+    "label": "1"
+   }
+  ],
+  "bridges": [],
+  "layers": [
+   {
+    "name": "230 V",
+    "key": "1",
+    "role": "variant",
+    "prims": []
+   },
+   {
+    "name": "400 V 3N",
+    "key": "3",
+    "role": "variant",
+    "base": "1",
+    "prims": []
+   }
+  ],
+  "wall_origin": true
+ },
+ {
+  "name": "Device connection box (schematic)",
+  "key": "user:builtin:connection_box:schematic",
+  "library": "Device family Device connection box",
+  "letter": "A",
+  "func": {
+   "Main": {
+    "mirror": false
+   }
+  },
+  "domain": "Electrical",
+  "default_label": "",
+  "auto_number": false,
+  "show_tag": true,
+  "show_pin_labels": true,
+  "prims": [],
+  "pins": [],
+  "bridges": [],
+  "layers": [
+   {
+    "name": "230 V",
+    "key": "1",
+    "role": "variant",
+    "pins": [
+     {
+      "pos": {
+       "x": 0,
+       "y": -4
+      },
+      "label": "L"
+     },
+     {
+      "pos": {
+       "x": 8,
+       "y": -4
+      },
+      "label": "N"
+     },
+     {
+      "pos": {
+       "x": 16,
+       "y": -4
+      },
+      "label": "PE"
+     }
+    ],
     "prims": [
      {
       "Line": {
        "a": {
-        "x": 0.0,
-        "y": -4.0
+        "x": 0,
+        "y": -4
        },
        "b": {
-        "x": 0.0,
-        "y": 4.0
-       },
-       "dashed": false
-      }
-     },
-     {
-      "Line": {
-       "a": {
-        "x": 0.0,
-        "y": 4.0
-       },
-       "b": {
-        "x": 5.0,
-        "y": 4.0
-       },
-       "dashed": false
-      }
-     },
-     {
-      "Line": {
-       "a": {
-        "x": 8.0,
-        "y": -4.0
-       },
-       "b": {
-        "x": 8.0,
-        "y": 1.0
-       },
-       "dashed": false
-      }
-     },
-     {
-      "Line": {
-       "a": {
-        "x": 16.0,
-        "y": -4.0
-       },
-       "b": {
-        "x": 16.0,
-        "y": 4.0
-       },
-       "dashed": false
-      }
-     },
-     {
-      "Line": {
-       "a": {
-        "x": 16.0,
-        "y": 4.0
-       },
-       "b": {
-        "x": 11.0,
-        "y": 4.0
+        "x": 0,
+        "y": 1.2
        },
        "dashed": false
       }
@@ -2570,756 +2359,362 @@
      {
       "Circle": {
        "c": {
-        "x": 8.0,
-        "y": 4.0
+        "x": 0,
+        "y": 2
        },
-       "fill": false,
-       "r": 3.0
+       "r": 0.8,
+       "fill": false
       }
      },
      {
       "Line": {
        "a": {
-        "x": 5.8786798,
-        "y": 1.8786798
+        "x": 8,
+        "y": -4
        },
        "b": {
-        "x": 10.121321,
-        "y": 6.1213202
+        "x": 8,
+        "y": 1.2
        },
        "dashed": false
       }
      },
      {
-      "Line": {
-       "a": {
-        "x": 5.8786798,
-        "y": 6.1213202
+      "Circle": {
+       "c": {
+        "x": 8,
+        "y": 2
        },
-       "b": {
-        "x": 10.121321,
-        "y": 1.8786798
-       },
-       "dashed": false
+       "r": 0.8,
+       "fill": false
       }
-     }
-    ],
-    "role": "variant"
-   },
-   {
-    "base": "ceiling",
-    "key": "recessed",
-    "name": "Recessed",
-    "prims": [],
-    "role": "variant"
-   },
-   {
-    "base": "recessed",
-    "key": "wall",
-    "name": "Wall",
-    "prims": [],
-    "role": "variant"
-   }
-  ],
-  "letter": "E",
-  "library": "Device family Luminaire",
-  "name": "Luminaire (schematic)",
-  "pins": [
-   {
-    "label": "L",
-    "pos": {
-     "x": 0.0,
-     "y": -4.0
-    }
-   },
-   {
-    "label": "N",
-    "pos": {
-     "x": 8.0,
-     "y": -4.0
-    }
-   },
-   {
-    "label": "PE",
-    "pos": {
-     "x": 16.0,
-     "y": -4.0
-    }
-   }
-  ],
-  "prims": [],
-  "show_pin_labels": true,
-  "show_tag": true
- },
- {
-  "auto_number": false,
-  "bridges": [],
-  "default_label": "",
-  "domain": "Electrical",
-  "func": {
-   "Main": {
-    "mirror": false
-   }
-  },
-  "key": "user:builtin:connection_box:plan",
-  "layers": [
-   {
-    "key": "1",
-    "name": "230 V",
-    "prims": [
+     },
      {
       "Line": {
        "a": {
-        "x": 0.0,
-        "y": 0.0
+        "x": 16,
+        "y": -4
        },
        "b": {
-        "x": 0.0,
-        "y": 2.8
+        "x": 16,
+        "y": 1.2
        },
        "dashed": false
+      }
+     },
+     {
+      "Circle": {
+       "c": {
+        "x": 16,
+        "y": 2
+       },
+       "r": 0.8,
+       "fill": false
       }
      },
      {
       "Poly": {
-       "closed": true,
-       "fill": false,
        "pts": [
         {
-         "x": -2.4,
-         "y": 2.8
+         "x": -3,
+         "y": -1
         },
         {
-         "x": 2.4,
-         "y": 2.8
+         "x": 19,
+         "y": -1
         },
         {
-         "x": 2.4,
-         "y": 5.8
+         "x": 19,
+         "y": 5
         },
         {
-         "x": -2.4,
-         "y": 5.8
+         "x": -3,
+         "y": 5
         }
-       ]
+       ],
+       "closed": true,
+       "fill": false
       }
      },
      {
       "Line": {
        "a": {
-        "x": 0.0,
-        "y": 5.8
+        "x": 8,
+        "y": 5
        },
        "b": {
-        "x": 0.0,
-        "y": 7.8
+        "x": 8,
+        "y": 9
        },
        "dashed": false
       }
      },
      {
       "Poly": {
-       "closed": false,
-       "fill": false,
-       "pts": [
-        {
-         "x": -0.7,
-         "y": 7.0
-        },
-        {
-         "x": 0.0,
-         "y": 7.8
-        },
-        {
-         "x": 0.7,
-         "y": 7.0
-        }
-       ]
-      }
-     }
-    ],
-    "role": "variant"
-   },
-   {
-    "base": "1",
-    "key": "3",
-    "name": "400 V 3N",
-    "prims": [],
-    "role": "variant"
-   }
-  ],
-  "letter": "X",
-  "library": "Device family Device connection box",
-  "name": "Device connection box (plan)",
-  "pins": [
-   {
-    "label": "1",
-    "pos": {
-     "x": 0.0,
-     "y": 0.0
-    }
-   }
-  ],
-  "prims": [],
-  "show_pin_labels": true,
-  "show_tag": true,
-  "wall_origin": true
- },
- {
-  "auto_number": false,
-  "bridges": [],
-  "default_label": "",
-  "domain": "Electrical",
-  "func": {
-   "Main": {
-    "mirror": false
-   }
-  },
-  "key": "user:builtin:connection_box:schematic",
-  "layers": [
-   {
-    "key": "1",
-    "name": "230 V",
-    "prims": [
-     {
-      "Poly": {
-       "closed": true,
-       "fill": false,
-       "pts": [
-        {
-         "x": -3.0,
-         "y": -1.0
-        },
-        {
-         "x": 19.0,
-         "y": -1.0
-        },
-        {
-         "x": 19.0,
-         "y": 5.0
-        },
-        {
-         "x": -3.0,
-         "y": 5.0
-        }
-       ]
-      }
-     },
-     {
-      "Line": {
-       "a": {
-        "x": 8.0,
-        "y": 5.0
-       },
-       "b": {
-        "x": 8.0,
-        "y": 9.0
-       },
-       "dashed": false
-      }
-     },
-     {
-      "Poly": {
-       "closed": true,
-       "fill": true,
        "pts": [
         {
          "x": 6.5,
-         "y": 7.0
+         "y": 7
         },
         {
-         "x": 8.0,
+         "x": 8,
          "y": 9.5
         },
         {
          "x": 9.5,
-         "y": 7.0
+         "y": 7
         }
-       ]
+       ],
+       "closed": true,
+       "fill": true
       }
      }
-    ],
-    "role": "variant"
+    ]
    },
    {
-    "key": "3",
     "name": "400 V 3N",
+    "key": "3",
+    "role": "variant",
+    "base": "1",
     "pins": [
      {
-      "label": "N",
       "pos": {
-       "x": 24.0,
-       "y": -4.0
-      }
+       "x": 0,
+       "y": -4
+      },
+      "label": "L1"
      },
      {
-      "label": "PE",
       "pos": {
-       "x": 32.0,
-       "y": -4.0
-      }
+       "x": 8,
+       "y": -4
+      },
+      "label": "L2"
+     },
+     {
+      "pos": {
+       "x": 16,
+       "y": -4
+      },
+      "label": "L3"
+     },
+     {
+      "pos": {
+       "x": 24,
+       "y": -4
+      },
+      "label": "N"
+     },
+     {
+      "pos": {
+       "x": 32,
+       "y": -4
+      },
+      "label": "PE"
      }
     ],
     "prims": [
      {
-      "Poly": {
-       "closed": true,
-       "fill": false,
-       "pts": [
-        {
-         "x": -3.0,
-         "y": -1.0
-        },
-        {
-         "x": 35.0,
-         "y": -1.0
-        },
-        {
-         "x": 35.0,
-         "y": 5.0
-        },
-        {
-         "x": -3.0,
-         "y": 5.0
-        }
-       ]
+      "Line": {
+       "a": {
+        "x": 0,
+        "y": -4
+       },
+       "b": {
+        "x": 0,
+        "y": 1.2
+       },
+       "dashed": false
+      }
+     },
+     {
+      "Circle": {
+       "c": {
+        "x": 0,
+        "y": 2
+       },
+       "r": 0.8,
+       "fill": false
       }
      },
      {
       "Line": {
        "a": {
-        "x": 16.0,
-        "y": 5.0
+        "x": 8,
+        "y": -4
        },
        "b": {
-        "x": 16.0,
-        "y": 9.0
+        "x": 8,
+        "y": 1.2
+       },
+       "dashed": false
+      }
+     },
+     {
+      "Circle": {
+       "c": {
+        "x": 8,
+        "y": 2
+       },
+       "r": 0.8,
+       "fill": false
+      }
+     },
+     {
+      "Line": {
+       "a": {
+        "x": 16,
+        "y": -4
+       },
+       "b": {
+        "x": 16,
+        "y": 1.2
+       },
+       "dashed": false
+      }
+     },
+     {
+      "Circle": {
+       "c": {
+        "x": 16,
+        "y": 2
+       },
+       "r": 0.8,
+       "fill": false
+      }
+     },
+     {
+      "Line": {
+       "a": {
+        "x": 24,
+        "y": -4
+       },
+       "b": {
+        "x": 24,
+        "y": 1.2
+       },
+       "dashed": false
+      }
+     },
+     {
+      "Circle": {
+       "c": {
+        "x": 24,
+        "y": 2
+       },
+       "r": 0.8,
+       "fill": false
+      }
+     },
+     {
+      "Line": {
+       "a": {
+        "x": 32,
+        "y": -4
+       },
+       "b": {
+        "x": 32,
+        "y": 1.2
+       },
+       "dashed": false
+      }
+     },
+     {
+      "Circle": {
+       "c": {
+        "x": 32,
+        "y": 2
+       },
+       "r": 0.8,
+       "fill": false
+      }
+     },
+     {
+      "Poly": {
+       "pts": [
+        {
+         "x": -3,
+         "y": -1
+        },
+        {
+         "x": 35,
+         "y": -1
+        },
+        {
+         "x": 35,
+         "y": 5
+        },
+        {
+         "x": -3,
+         "y": 5
+        }
+       ],
+       "closed": true,
+       "fill": false
+      }
+     },
+     {
+      "Line": {
+       "a": {
+        "x": 16,
+        "y": 5
+       },
+       "b": {
+        "x": 16,
+        "y": 9
        },
        "dashed": false
       }
      },
      {
       "Poly": {
-       "closed": true,
-       "fill": true,
        "pts": [
         {
          "x": 14.5,
-         "y": 7.0
+         "y": 7
         },
         {
-         "x": 16.0,
+         "x": 16,
          "y": 9.5
         },
         {
          "x": 17.5,
-         "y": 7.0
+         "y": 7
         }
-       ]
-      }
-     },
-     {
-      "Line": {
-       "a": {
-        "x": 24.0,
-        "y": -4.0
-       },
-       "b": {
-        "x": 24.0,
-        "y": 1.2
-       },
-       "dashed": false
-      }
-     },
-     {
-      "Circle": {
-       "c": {
-        "x": 24.0,
-        "y": 2.0
-       },
-       "fill": false,
-       "r": 0.8
-      }
-     },
-     {
-      "Line": {
-       "a": {
-        "x": 32.0,
-        "y": -4.0
-       },
-       "b": {
-        "x": 32.0,
-        "y": 1.2
-       },
-       "dashed": false
-      }
-     },
-     {
-      "Circle": {
-       "c": {
-        "x": 32.0,
-        "y": 2.0
-       },
-       "fill": false,
-       "r": 0.8
+       ],
+       "closed": true,
+       "fill": true
       }
      }
-    ],
-    "role": "variant"
+    ]
    }
-  ],
-  "letter": "X",
-  "library": "Device family Device connection box",
-  "name": "Device connection box (schematic)",
-  "pins": [
-   {
-    "label": "L",
-    "pos": {
-     "x": 0.0,
-     "y": -4.0
-    }
-   },
-   {
-    "label": "N",
-    "pos": {
-     "x": 8.0,
-     "y": -4.0
-    }
-   },
-   {
-    "label": "PE",
-    "pos": {
-     "x": 16.0,
-     "y": -4.0
-    }
-   }
-  ],
-  "prims": [
-   {
-    "Line": {
-     "a": {
-      "x": 0.0,
-      "y": -4.0
-     },
-     "b": {
-      "x": 0.0,
-      "y": 1.2
-     },
-     "dashed": false
-    }
-   },
-   {
-    "Circle": {
-     "c": {
-      "x": 0.0,
-      "y": 2.0
-     },
-     "fill": false,
-     "r": 0.8
-    }
-   },
-   {
-    "Line": {
-     "a": {
-      "x": 8.0,
-      "y": -4.0
-     },
-     "b": {
-      "x": 8.0,
-      "y": 1.2
-     },
-     "dashed": false
-    }
-   },
-   {
-    "Circle": {
-     "c": {
-      "x": 8.0,
-      "y": 2.0
-     },
-     "fill": false,
-     "r": 0.8
-    }
-   },
-   {
-    "Line": {
-     "a": {
-      "x": 16.0,
-      "y": -4.0
-     },
-     "b": {
-      "x": 16.0,
-      "y": 1.2
-     },
-     "dashed": false
-    }
-   },
-   {
-    "Circle": {
-     "c": {
-      "x": 16.0,
-      "y": 2.0
-     },
-     "fill": false,
-     "r": 0.8
-    }
-   }
-  ],
-  "show_pin_labels": true,
-  "show_tag": true
+  ]
  },
  {
-  "auto_number": false,
-  "bridges": [],
-  "default_label": "",
-  "domain": "Electrical",
+  "name": "Residual current device (schematic)",
+  "key": "user:builtin:rcd:schematic",
+  "library": "Device family Residual current device",
+  "letter": "A",
   "func": {
    "Main": {
     "mirror": false
    }
   },
-  "key": "user:builtin:rcd:schematic",
-  "layers": [
-   {
-    "key": "2p",
-    "name": "2-pole",
-    "prims": [
-     {
-      "Poly": {
-       "closed": true,
-       "fill": false,
-       "pts": [
-        {
-         "x": -1.5,
-         "y": 2.6
-        },
-        {
-         "x": 9.5,
-         "y": 2.6
-        },
-        {
-         "x": 9.5,
-         "y": 3.4
-        },
-        {
-         "x": -1.5,
-         "y": 3.4
-        }
-       ]
-      }
-     },
-     {
-      "Line": {
-       "a": {
-        "x": -5.0,
-        "y": 0.0
-       },
-       "b": {
-        "x": 7.1,
-        "y": 0.0
-       },
-       "dashed": true
-      }
-     }
-    ],
-    "role": "variant"
-   },
-   {
-    "key": "4p",
-    "name": "4-pole",
-    "pins": [
-     {
-      "label": "5",
-      "pos": {
-       "x": 16.0,
-       "y": -4.0
-      }
-     },
-     {
-      "label": "N",
-      "pos": {
-       "x": 24.0,
-       "y": -4.0
-      }
-     },
-     {
-      "label": "6",
-      "pos": {
-       "x": 16.0,
-       "y": 4.0
-      }
-     },
-     {
-      "label": "N'",
-      "pos": {
-       "x": 24.0,
-       "y": 4.0
-      }
-     }
-    ],
-    "prims": [
-     {
-      "Line": {
-       "a": {
-        "x": 16.0,
-        "y": -4.0
-       },
-       "b": {
-        "x": 16.0,
-        "y": -2.0
-       },
-       "dashed": false
-      }
-     },
-     {
-      "Line": {
-       "a": {
-        "x": 16.0,
-        "y": 2.0
-       },
-       "b": {
-        "x": 16.0,
-        "y": 4.0
-       },
-       "dashed": false
-      }
-     },
-     {
-      "Line": {
-       "a": {
-        "x": 16.0,
-        "y": 2.0
-       },
-       "b": {
-        "x": 14.0,
-        "y": -2.4
-       },
-       "dashed": false
-      }
-     },
-     {
-      "Line": {
-       "a": {
-        "x": 24.0,
-        "y": -4.0
-       },
-       "b": {
-        "x": 24.0,
-        "y": -2.0
-       },
-       "dashed": false
-      }
-     },
-     {
-      "Line": {
-       "a": {
-        "x": 24.0,
-        "y": 2.0
-       },
-       "b": {
-        "x": 24.0,
-        "y": 4.0
-       },
-       "dashed": false
-      }
-     },
-     {
-      "Line": {
-       "a": {
-        "x": 24.0,
-        "y": 2.0
-       },
-       "b": {
-        "x": 22.0,
-        "y": -2.4
-       },
-       "dashed": false
-      }
-     },
-     {
-      "Poly": {
-       "closed": true,
-       "fill": false,
-       "pts": [
-        {
-         "x": -1.5,
-         "y": 2.6
-        },
-        {
-         "x": 25.5,
-         "y": 2.6
-        },
-        {
-         "x": 25.5,
-         "y": 3.4
-        },
-        {
-         "x": -1.5,
-         "y": 3.4
-        }
-       ]
-      }
-     },
-     {
-      "Line": {
-       "a": {
-        "x": -5.0,
-        "y": 0.0
-       },
-       "b": {
-        "x": 23.1,
-        "y": 0.0
-       },
-       "dashed": true
-      }
-     }
-    ],
-    "role": "variant"
-   }
-  ],
-  "letter": "F",
-  "library": "Device family Residual current device",
-  "name": "Residual current device (schematic)",
-  "pins": [
-   {
-    "label": "1",
-    "pos": {
-     "x": 0.0,
-     "y": -4.0
-    }
-   },
-   {
-    "label": "3",
-    "pos": {
-     "x": 8.0,
-     "y": -4.0
-    }
-   },
-   {
-    "label": "2",
-    "pos": {
-     "x": 0.0,
-     "y": 4.0
-    }
-   },
-   {
-    "label": "4",
-    "pos": {
-     "x": 8.0,
-     "y": 4.0
-    }
-   }
-  ],
+  "domain": "Electrical",
+  "default_label": "",
+  "auto_number": false,
+  "show_tag": true,
+  "show_pin_labels": true,
   "prims": [
    {
     "Line": {
      "a": {
-      "x": 0.0,
-      "y": -4.0
+      "x": 0,
+      "y": -4
      },
      "b": {
-      "x": 0.0,
-      "y": -2.0
+      "x": 0,
+      "y": -2
      },
      "dashed": false
     }
@@ -3327,12 +2722,12 @@
    {
     "Line": {
      "a": {
-      "x": 0.0,
-      "y": 2.0
+      "x": 0,
+      "y": 2
      },
      "b": {
-      "x": 0.0,
-      "y": 4.0
+      "x": 0,
+      "y": 4
      },
      "dashed": false
     }
@@ -3340,11 +2735,11 @@
    {
     "Line": {
      "a": {
-      "x": 0.0,
-      "y": 2.0
+      "x": 0,
+      "y": 2
      },
      "b": {
-      "x": -2.0,
+      "x": -2,
       "y": -2.4
      },
      "dashed": false
@@ -3353,12 +2748,12 @@
    {
     "Line": {
      "a": {
-      "x": 8.0,
-      "y": -4.0
+      "x": 8,
+      "y": -4
      },
      "b": {
-      "x": 8.0,
-      "y": -2.0
+      "x": 8,
+      "y": -2
      },
      "dashed": false
     }
@@ -3366,12 +2761,12 @@
    {
     "Line": {
      "a": {
-      "x": 8.0,
-      "y": 2.0
+      "x": 8,
+      "y": 2
      },
      "b": {
-      "x": 8.0,
-      "y": 4.0
+      "x": 8,
+      "y": 4
      },
      "dashed": false
     }
@@ -3379,11 +2774,11 @@
    {
     "Line": {
      "a": {
-      "x": 8.0,
-      "y": 2.0
+      "x": 8,
+      "y": 2
      },
      "b": {
-      "x": 6.0,
+      "x": 6,
       "y": -2.4
      },
      "dashed": false
@@ -3391,68 +2786,304 @@
    },
    {
     "Poly": {
-     "closed": true,
-     "fill": false,
      "pts": [
       {
-       "x": -11.0,
+       "x": -11,
        "y": -1.5
       },
       {
-       "x": -5.0,
+       "x": -5,
        "y": -1.5
       },
       {
-       "x": -5.0,
+       "x": -5,
        "y": 1.5
       },
       {
-       "x": -11.0,
+       "x": -11,
        "y": 1.5
       }
-     ]
+     ],
+     "closed": true,
+     "fill": false
     }
    },
    {
     "Text": {
-     "anchor": "Center",
      "pos": {
-      "x": -8.0,
-      "y": 0.0
+      "x": -8,
+      "y": 0
      },
+     "text": "IΔ",
      "size": 1.6,
-     "text": "IΔ"
+     "anchor": "Center"
     }
    }
   ],
-  "show_pin_labels": true,
-  "show_tag": true
+  "pins": [
+   {
+    "pos": {
+     "x": 0,
+     "y": -4
+    },
+    "label": "1"
+   },
+   {
+    "pos": {
+     "x": 8,
+     "y": -4
+    },
+    "label": "3"
+   },
+   {
+    "pos": {
+     "x": 0,
+     "y": 4
+    },
+    "label": "2"
+   },
+   {
+    "pos": {
+     "x": 8,
+     "y": 4
+    },
+    "label": "4"
+   }
+  ],
+  "bridges": [],
+  "layers": [
+   {
+    "name": "2-pole",
+    "key": "2p",
+    "role": "variant",
+    "prims": [
+     {
+      "Poly": {
+       "pts": [
+        {
+         "x": -1.5,
+         "y": 2.6
+        },
+        {
+         "x": 9.5,
+         "y": 2.6
+        },
+        {
+         "x": 9.5,
+         "y": 3.4
+        },
+        {
+         "x": -1.5,
+         "y": 3.4
+        }
+       ],
+       "closed": true,
+       "fill": false
+      }
+     },
+     {
+      "Line": {
+       "a": {
+        "x": -5,
+        "y": 0
+       },
+       "b": {
+        "x": 7,
+        "y": 0
+       },
+       "dashed": true
+      }
+     }
+    ]
+   },
+   {
+    "name": "4-pole",
+    "key": "4p",
+    "role": "variant",
+    "base": "2p",
+    "pins": [
+     {
+      "pos": {
+       "x": 16,
+       "y": -4
+      },
+      "label": "5"
+     },
+     {
+      "pos": {
+       "x": 24,
+       "y": -4
+      },
+      "label": "N"
+     },
+     {
+      "pos": {
+       "x": 16,
+       "y": 4
+      },
+      "label": "6"
+     },
+     {
+      "pos": {
+       "x": 24,
+       "y": 4
+      },
+      "label": "N'"
+     }
+    ],
+    "prims": [
+     {
+      "Line": {
+       "a": {
+        "x": 16,
+        "y": -4
+       },
+       "b": {
+        "x": 16,
+        "y": -2
+       },
+       "dashed": false
+      }
+     },
+     {
+      "Line": {
+       "a": {
+        "x": 16,
+        "y": 2
+       },
+       "b": {
+        "x": 16,
+        "y": 4
+       },
+       "dashed": false
+      }
+     },
+     {
+      "Line": {
+       "a": {
+        "x": 16,
+        "y": 2
+       },
+       "b": {
+        "x": 14,
+        "y": -2.4
+       },
+       "dashed": false
+      }
+     },
+     {
+      "Line": {
+       "a": {
+        "x": 24,
+        "y": -4
+       },
+       "b": {
+        "x": 24,
+        "y": -2
+       },
+       "dashed": false
+      }
+     },
+     {
+      "Line": {
+       "a": {
+        "x": 24,
+        "y": 2
+       },
+       "b": {
+        "x": 24,
+        "y": 4
+       },
+       "dashed": false
+      }
+     },
+     {
+      "Line": {
+       "a": {
+        "x": 24,
+        "y": 2
+       },
+       "b": {
+        "x": 22,
+        "y": -2.4
+       },
+       "dashed": false
+      }
+     },
+     {
+      "Poly": {
+       "pts": [
+        {
+         "x": -1.5,
+         "y": 2.6
+        },
+        {
+         "x": 25.5,
+         "y": 2.6
+        },
+        {
+         "x": 25.5,
+         "y": 3.4
+        },
+        {
+         "x": -1.5,
+         "y": 3.4
+        }
+       ],
+       "closed": true,
+       "fill": false
+      }
+     },
+     {
+      "Line": {
+       "a": {
+        "x": -5,
+        "y": 0
+       },
+       "b": {
+        "x": 23,
+        "y": 0
+       },
+       "dashed": true
+      }
+     }
+    ]
+   }
+  ]
  },
  {
-  "auto_number": false,
-  "bridges": [],
-  "default_label": "",
-  "domain": "Electrical",
+  "name": "Miniature circuit breaker (schematic)",
+  "key": "user:builtin:mcb:schematic",
+  "library": "Device family Miniature circuit breaker",
+  "letter": "A",
   "func": {
    "Main": {
     "mirror": false
    }
   },
-  "key": "user:builtin:mcb:schematic",
+  "domain": "Electrical",
+  "default_label": "",
+  "auto_number": false,
+  "show_tag": true,
+  "show_pin_labels": true,
+  "prims": [],
+  "pins": [],
+  "bridges": [],
   "layers": [
    {
-    "key": "1p",
     "name": "1-pole",
+    "key": "1p",
+    "role": "variant",
     "prims": [
      {
       "Line": {
        "a": {
-        "x": 0.0,
-        "y": -4.0
+        "x": 0,
+        "y": -4
        },
        "b": {
-        "x": 0.0,
-        "y": -2.0
+        "x": 0,
+        "y": -2
        },
        "dashed": false
       }
@@ -3460,12 +3091,12 @@
      {
       "Line": {
        "a": {
-        "x": 0.0,
-        "y": 2.0
+        "x": 0,
+        "y": 2
        },
        "b": {
-        "x": 0.0,
-        "y": 4.0
+        "x": 0,
+        "y": 4
        },
        "dashed": false
       }
@@ -3473,11 +3104,11 @@
      {
       "Line": {
        "a": {
-        "x": 0.0,
-        "y": 2.0
+        "x": 0,
+        "y": 2
        },
        "b": {
-        "x": -2.0,
+        "x": -2,
         "y": -2.4
        },
        "dashed": false
@@ -3512,84 +3143,84 @@
      {
       "Line": {
        "a": {
-        "x": -0.9,
-        "y": 0.0
+        "x": -1,
+        "y": 0
        },
        "b": {
-        "x": -5.0,
-        "y": 0.0
+        "x": -5,
+        "y": 0
        },
        "dashed": true
       }
      },
      {
       "Poly": {
-       "closed": true,
-       "fill": false,
        "pts": [
         {
-         "x": -9.0,
+         "x": -9,
          "y": -1.5
         },
         {
-         "x": -5.0,
+         "x": -5,
          "y": -1.5
         },
         {
-         "x": -5.0,
+         "x": -5,
          "y": 1.5
         },
         {
-         "x": -9.0,
+         "x": -9,
          "y": 1.5
         }
-       ]
+       ],
+       "closed": true,
+       "fill": false
       }
      },
      {
       "Text": {
-       "anchor": "Center",
        "pos": {
-        "x": -7.0,
-        "y": 0.0
+        "x": -7,
+        "y": 0
        },
+       "text": "I>",
        "size": 1.6,
-       "text": "I>"
+       "anchor": "Center"
       }
      }
-    ],
-    "role": "variant"
+    ]
    },
    {
-    "base": "1p",
-    "key": "2p",
     "name": "2-pole",
+    "key": "2p",
+    "role": "variant",
+    "base": "1p",
     "pins": [
      {
-      "label": "3",
       "pos": {
-       "x": 8.0,
-       "y": -4.0
-      }
+       "x": 8,
+       "y": -4
+      },
+      "label": "3"
      },
      {
-      "label": "4",
       "pos": {
-       "x": 8.0,
-       "y": 4.0
-      }
+       "x": 8,
+       "y": 4
+      },
+      "label": "4"
      }
     ],
     "prims": [
      {
       "Line": {
        "a": {
-        "x": 8.0,
-        "y": -4.0
+        "x": 8,
+        "y": -4
        },
        "b": {
-        "x": 8.0,
-        "y": -2.0
+        "x": 8,
+        "y": -2
        },
        "dashed": false
       }
@@ -3597,12 +3228,12 @@
      {
       "Line": {
        "a": {
-        "x": 8.0,
-        "y": 2.0
+        "x": 8,
+        "y": 2
        },
        "b": {
-        "x": 8.0,
-        "y": 4.0
+        "x": 8,
+        "y": 4
        },
        "dashed": false
       }
@@ -3610,11 +3241,11 @@
      {
       "Line": {
        "a": {
-        "x": 8.0,
-        "y": 2.0
+        "x": 8,
+        "y": 2
        },
        "b": {
-        "x": 6.0,
+        "x": 6,
         "y": -2.4
        },
        "dashed": false
@@ -3649,49 +3280,49 @@
      {
       "Line": {
        "a": {
-        "x": -0.8999996,
-        "y": 0.0
+        "x": -1,
+        "y": 0
        },
        "b": {
-        "x": 7.1,
-        "y": 0.0
+        "x": 7,
+        "y": 0
        },
        "dashed": true
       }
      }
-    ],
-    "role": "variant"
+    ]
    },
    {
-    "base": "2p",
-    "key": "3p",
     "name": "3-pole",
+    "key": "3p",
+    "role": "variant",
+    "base": "2p",
     "pins": [
      {
-      "label": "5",
       "pos": {
-       "x": 16.0,
-       "y": -4.0
-      }
+       "x": 16,
+       "y": -4
+      },
+      "label": "5"
      },
      {
-      "label": "6",
       "pos": {
-       "x": 16.0,
-       "y": 4.0
-      }
+       "x": 16,
+       "y": 4
+      },
+      "label": "6"
      }
     ],
     "prims": [
      {
       "Line": {
        "a": {
-        "x": 16.0,
-        "y": -4.0
+        "x": 16,
+        "y": -4
        },
        "b": {
-        "x": 16.0,
-        "y": -2.0
+        "x": 16,
+        "y": -2
        },
        "dashed": false
       }
@@ -3699,12 +3330,12 @@
      {
       "Line": {
        "a": {
-        "x": 16.0,
-        "y": 2.0
+        "x": 16,
+        "y": 2
        },
        "b": {
-        "x": 16.0,
-        "y": 4.0
+        "x": 16,
+        "y": 4
        },
        "dashed": false
       }
@@ -3712,11 +3343,11 @@
      {
       "Line": {
        "a": {
-        "x": 16.0,
-        "y": 2.0
+        "x": 16,
+        "y": 2
        },
        "b": {
-        "x": 14.0,
+        "x": 14,
         "y": -2.4
        },
        "dashed": false
@@ -3751,49 +3382,49 @@
      {
       "Line": {
        "a": {
-        "x": 7.1000004,
-        "y": 0.0
+        "x": 7,
+        "y": 0
        },
        "b": {
-        "x": 15.1,
-        "y": 0.0
+        "x": 15,
+        "y": 0
        },
        "dashed": true
       }
      }
-    ],
-    "role": "variant"
+    ]
    },
    {
-    "base": "3p",
-    "key": "4p",
     "name": "4-pole",
+    "key": "4p",
+    "role": "variant",
+    "base": "3p",
     "pins": [
      {
-      "label": "7",
       "pos": {
-       "x": 24.0,
-       "y": -4.0
-      }
+       "x": 24,
+       "y": -4
+      },
+      "label": "7"
      },
      {
-      "label": "8",
       "pos": {
-       "x": 24.0,
-       "y": 4.0
-      }
+       "x": 24,
+       "y": 4
+      },
+      "label": "8"
      }
     ],
     "prims": [
      {
       "Line": {
        "a": {
-        "x": 24.0,
-        "y": -4.0
+        "x": 24,
+        "y": -4
        },
        "b": {
-        "x": 24.0,
-        "y": -2.0
+        "x": 24,
+        "y": -2
        },
        "dashed": false
       }
@@ -3801,12 +3432,12 @@
      {
       "Line": {
        "a": {
-        "x": 24.0,
-        "y": 2.0
+        "x": 24,
+        "y": 2
        },
        "b": {
-        "x": 24.0,
-        "y": 4.0
+        "x": 24,
+        "y": 4
        },
        "dashed": false
       }
@@ -3814,11 +3445,11 @@
      {
       "Line": {
        "a": {
-        "x": 24.0,
-        "y": 2.0
+        "x": 24,
+        "y": 2
        },
        "b": {
-        "x": 22.0,
+        "x": 22,
         "y": -2.4
        },
        "dashed": false
@@ -3853,82 +3484,65 @@
      {
       "Line": {
        "a": {
-        "x": 15.1,
-        "y": 0.0
+        "x": 15,
+        "y": 0
        },
        "b": {
-        "x": 23.1,
-        "y": 0.0
+        "x": 23,
+        "y": 0
        },
        "dashed": true
       }
      }
-    ],
-    "role": "variant"
+    ]
    },
    {
-    "key": "aux",
     "name": "Auxiliary switch",
-    "prims": [],
-    "role": "option"
+    "key": "aux",
+    "role": "option",
+    "prims": []
    }
-  ],
-  "letter": "F",
-  "library": "Device family Miniature circuit breaker",
-  "name": "Miniature circuit breaker (schematic)",
-  "pins": [
-   {
-    "label": "1",
-    "pos": {
-     "x": 0.0,
-     "y": -4.0
-    }
-   },
-   {
-    "label": "2",
-    "pos": {
-     "x": 0.0,
-     "y": 4.0
-    }
-   }
-  ],
-  "prims": [],
-  "show_pin_labels": true,
-  "show_tag": true
+  ]
  },
  {
-  "auto_number": false,
-  "bridges": [],
-  "default_label": "",
-  "domain": "Electrical",
+  "name": "Fuse (schematic)",
+  "key": "user:builtin:fuse:schematic",
+  "library": "Device family Fuse",
+  "letter": "A",
   "func": {
    "Main": {
     "mirror": false
    }
   },
-  "key": "user:builtin:fuse:schematic",
+  "domain": "Electrical",
+  "default_label": "",
+  "auto_number": false,
+  "show_tag": true,
+  "show_pin_labels": true,
+  "prims": [],
+  "pins": [],
+  "bridges": [],
   "layers": [
    {
-    "key": "1p",
     "name": "1-pole",
+    "key": "1p",
+    "role": "variant",
     "prims": [
      {
       "Line": {
        "a": {
-        "x": 0.0,
-        "y": -4.0
+        "x": 0,
+        "y": -4
        },
        "b": {
-        "x": 0.0,
-        "y": 4.0
+        "x": 0,
+        "y": 4
        },
        "dashed": false
       }
      },
      {
       "Poly": {
-       "closed": true,
-       "fill": false,
        "pts": [
         {
          "x": -1.2,
@@ -3946,64 +3560,64 @@
          "x": -1.2,
          "y": 2.6
         }
-       ]
+       ],
+       "closed": true,
+       "fill": false
       }
      }
-    ],
-    "role": "variant"
+    ]
    },
    {
-    "base": "1p",
-    "key": "3p",
     "name": "3-pole",
+    "key": "3p",
+    "role": "variant",
+    "base": "1p",
     "pins": [
      {
-      "label": "3",
       "pos": {
-       "x": 8.0,
-       "y": -4.0
-      }
+       "x": 8,
+       "y": -4
+      },
+      "label": "3"
      },
      {
-      "label": "5",
       "pos": {
-       "x": 16.0,
-       "y": -4.0
-      }
+       "x": 16,
+       "y": -4
+      },
+      "label": "5"
      },
      {
-      "label": "4",
       "pos": {
-       "x": 8.0,
-       "y": 4.0
-      }
+       "x": 8,
+       "y": 4
+      },
+      "label": "4"
      },
      {
-      "label": "6",
       "pos": {
-       "x": 16.0,
-       "y": 4.0
-      }
+       "x": 16,
+       "y": 4
+      },
+      "label": "6"
      }
     ],
     "prims": [
      {
       "Line": {
        "a": {
-        "x": 8.0,
-        "y": -4.0
+        "x": 8,
+        "y": -4
        },
        "b": {
-        "x": 8.0,
-        "y": 4.0
+        "x": 8,
+        "y": 4
        },
        "dashed": false
       }
      },
      {
       "Poly": {
-       "closed": true,
-       "fill": false,
        "pts": [
         {
          "x": 6.8,
@@ -4021,26 +3635,26 @@
          "x": 6.8,
          "y": 2.6
         }
-       ]
+       ],
+       "closed": true,
+       "fill": false
       }
      },
      {
       "Line": {
        "a": {
-        "x": 16.0,
-        "y": -4.0
+        "x": 16,
+        "y": -4
        },
        "b": {
-        "x": 16.0,
-        "y": 4.0
+        "x": 16,
+        "y": 4
        },
        "dashed": false
       }
      },
      {
       "Poly": {
-       "closed": true,
-       "fill": false,
        "pts": [
         {
          "x": 14.8,
@@ -4058,34 +3672,13 @@
          "x": 14.8,
          "y": 2.6
         }
-       ]
+       ],
+       "closed": true,
+       "fill": false
       }
      }
-    ],
-    "role": "variant"
+    ]
    }
-  ],
-  "letter": "F",
-  "library": "Device family Fuse",
-  "name": "Fuse (schematic)",
-  "pins": [
-   {
-    "label": "1",
-    "pos": {
-     "x": 0.0,
-     "y": -4.0
-    }
-   },
-   {
-    "label": "2",
-    "pos": {
-     "x": 0.0,
-     "y": 4.0
-    }
-   }
-  ],
-  "prims": [],
-  "show_pin_labels": true,
-  "show_tag": true
+  ]
  }
 ]

@@ -2,16 +2,6 @@
   {
     "key": "socket",
     "name": "Socket outlet",
-    "parameters": {
-      "list": [
-        {
-          "key": "pin",
-          "kind": "number",
-          "role": "fixed",
-          "default": "0"
-        }
-      ]
-    },
     "texts": [
       "Fridge",
       "Freezer",
@@ -22,817 +12,11 @@
       "Television",
       "Outdoors"
     ],
-    "bodies": [
-      {
-        "name": "Surface housing",
-        "id": "Surface housing",
-        "shape": "box",
-        "size": [
-          80.0,
-          80.0,
-          26.0
-        ],
-        "at": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "color": [
-          234,
-          236,
-          238
-        ],
-        "grow": "count+spd-1",
-        "step": [
-          71.0,
-          0.0,
-          0.0
-        ],
-        "rules": [
-          {
-            "field": "visible",
-            "when": "",
-            "value": "nein"
-          },
-          {
-            "field": "visible",
-            "when": "surface != 0",
-            "value": "ja"
-          },
-          {
-            "field": "color",
-            "when": "ip55 != 0",
-            "value": "#8e8f90"
-          }
-        ]
-      },
-      {
-        "name": "Housing front",
-        "id": "Housing front",
-        "shape": "box",
-        "size": [
-          77.0,
-          77.0,
-          2.0
-        ],
-        "at": [
-          1.5,
-          1.5,
-          26.0
-        ],
-        "color": [
-          234,
-          236,
-          238
-        ],
-        "grow": "count+spd-1",
-        "step": [
-          71.0,
-          0.0,
-          0.0
-        ],
-        "rules": [
-          {
-            "field": "visible",
-            "when": "",
-            "value": "nein"
-          },
-          {
-            "field": "visible",
-            "when": "surface != 0",
-            "value": "ja"
-          },
-          {
-            "field": "color",
-            "when": "ip55 != 0",
-            "value": "#8e8f90"
-          }
-        ]
-      },
-      {
-        "name": "Frame",
-        "id": "Frame",
-        "shape": "box",
-        "size": [
-          80.0,
-          80.0,
-          2.4
-        ],
-        "at": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "color": [
-          234,
-          236,
-          238
-        ],
-        "grow": "count+spd-1",
-        "step": [
-          71.0,
-          0.0,
-          0.0
-        ],
-        "raise": "28*surface",
-        "rules": [
-          {
-            "field": "color",
-            "when": "ip55 != 0",
-            "value": "#8e8f90"
-          }
-        ]
-      },
-      {
-        "name": "Frame top",
-        "id": "Frame top",
-        "shape": "box",
-        "size": [
-          74.0,
-          74.0,
-          1.8
-        ],
-        "at": [
-          3.0,
-          3.0,
-          2.4
-        ],
-        "color": [
-          234,
-          236,
-          238
-        ],
-        "grow": "count+spd-1",
-        "step": [
-          71.0,
-          0.0,
-          0.0
-        ],
-        "raise": "28*surface",
-        "rules": [
-          {
-            "field": "color",
-            "when": "ip55 != 0",
-            "value": "#8e8f90"
-          }
-        ]
-      },
-      {
-        "name": "Opening",
-        "id": "Opening",
-        "shape": "box",
-        "size": [
-          57.0,
-          57.0,
-          0.7
-        ],
-        "at": [
-          11.5,
-          11.5,
-          3.6
-        ],
-        "color": [
-          200,
-          202,
-          206
-        ],
-        "repeat": "count",
-        "step": [
-          71.0,
-          0.0,
-          0.0
-        ],
-        "raise": "28*surface"
-      },
-      {
-        "name": "Socket insert",
-        "id": "Socket insert",
-        "shape": "box",
-        "size": [
-          53.4,
-          53.4,
-          1.1
-        ],
-        "at": [
-          13.3,
-          13.3,
-          4.3
-        ],
-        "color": [
-          230,
-          232,
-          234
-        ],
-        "repeat": "count",
-        "step": [
-          71.0,
-          0.0,
-          0.0
-        ],
-        "raise": "28*surface",
-        "rules": [
-          {
-            "field": "color",
-            "when": "ip55 != 0",
-            "value": "#8e8f90"
-          }
-        ]
-      },
-      {
-        "name": "Well",
-        "id": "Well",
-        "shape": "cylinder",
-        "r": 19.2,
-        "len": 2.0,
-        "axis": 2,
-        "at": [
-          40.0,
-          40.0,
-          5.4
-        ],
-        "color": [
-          238,
-          240,
-          242
-        ],
-        "repeat": "count",
-        "step": [
-          71.0,
-          0.0,
-          0.0
-        ],
-        "raise": "28*surface",
-        "rules": [
-          {
-            "field": "visible",
-            "when": "",
-            "value": "nein"
-          },
-          {
-            "field": "visible",
-            "when": "(ip44 != 0 || ip55 != 0)",
-            "value": "ja"
-          },
-          {
-            "field": "color",
-            "when": "ip55 != 0",
-            "value": "#8e8f90"
-          }
-        ]
-      },
-      {
-        "name": "Well",
-        "id": "Well 2",
-        "shape": "cylinder",
-        "r": 19.2,
-        "len": 4.4,
-        "axis": 2,
-        "at": [
-          40.0,
-          40.0,
-          5.4
-        ],
-        "color": [
-          238,
-          240,
-          242
-        ],
-        "repeat": "count",
-        "step": [
-          71.0,
-          0.0,
-          0.0
-        ],
-        "raise": "28*surface",
-        "rules": [
-          {
-            "field": "visible",
-            "when": "",
-            "value": "nein"
-          },
-          {
-            "field": "visible",
-            "when": "ip44 == 0 && ip55 == 0",
-            "value": "ja"
-          }
-        ]
-      },
-      {
-        "name": "Well floor",
-        "id": "Well floor",
-        "shape": "cylinder",
-        "r": 16.5,
-        "len": 0.24,
-        "axis": 2,
-        "at": [
-          40.0,
-          40.0,
-          9.8
-        ],
-        "color": [
-          190,
-          193,
-          198
-        ],
-        "repeat": "count",
-        "step": [
-          71.0,
-          0.0,
-          0.0
-        ],
-        "raise": "28*surface-2.4*ip44+2.4*ip55"
-      },
-      {
-        "name": "Contact",
-        "id": "Contact",
-        "shape": "cylinder",
-        "r": 1.6,
-        "len": 0.36,
-        "axis": 2,
-        "at": [
-          32.3,
-          40.0,
-          9.8
-        ],
-        "color": [
-          20,
-          20,
-          22
-        ],
-        "repeat": "count",
-        "step": [
-          71.0,
-          0.0,
-          0.0
-        ],
-        "raise": "28*surface-2.4*ip44+2.4*ip55"
-      },
-      {
-        "name": "Contact",
-        "id": "Contact 2",
-        "shape": "cylinder",
-        "r": 1.6,
-        "len": 0.36,
-        "axis": 2,
-        "at": [
-          47.7,
-          40.0,
-          9.8
-        ],
-        "color": [
-          20,
-          20,
-          22
-        ],
-        "repeat": "count",
-        "step": [
-          71.0,
-          0.0,
-          0.0
-        ],
-        "raise": "28*surface-2.4*ip44+2.4*ip55"
-      },
-      {
-        "name": "Earthing clip",
-        "id": "Earthing clip",
-        "shape": "box",
-        "size": [
-          9.0,
-          3.5,
-          1.6
-        ],
-        "at": [
-          35.5,
-          22.2,
-          9.8
-        ],
-        "color": [
-          176,
-          140,
-          60
-        ],
-        "repeat": "count",
-        "step": [
-          71.0,
-          0.0,
-          0.0
-        ],
-        "raise": "28*surface-2.4*ip44+2.4*ip55",
-        "rules": [
-          {
-            "field": "visible",
-            "when": "",
-            "value": "nein"
-          },
-          {
-            "field": "visible",
-            "when": "! (pin)",
-            "value": "ja"
-          }
-        ]
-      },
-      {
-        "name": "Earthing clip",
-        "id": "Earthing clip 2",
-        "shape": "box",
-        "size": [
-          9.0,
-          3.5,
-          1.6
-        ],
-        "at": [
-          35.5,
-          54.3,
-          9.8
-        ],
-        "color": [
-          176,
-          140,
-          60
-        ],
-        "repeat": "count",
-        "step": [
-          71.0,
-          0.0,
-          0.0
-        ],
-        "raise": "28*surface-2.4*ip44+2.4*ip55",
-        "rules": [
-          {
-            "field": "visible",
-            "when": "",
-            "value": "nein"
-          },
-          {
-            "field": "visible",
-            "when": "! (pin)",
-            "value": "ja"
-          }
-        ]
-      },
-      {
-        "name": "Earth pin",
-        "id": "Earth pin",
-        "shape": "cylinder",
-        "r": 2.4,
-        "len": 7.0,
-        "axis": 2,
-        "at": [
-          40.0,
-          55.0,
-          9.8
-        ],
-        "color": [
-          176,
-          140,
-          60
-        ],
-        "repeat": "count",
-        "step": [
-          71.0,
-          0.0,
-          0.0
-        ],
-        "raise": "28*surface-2.4*ip44+2.4*ip55",
-        "rules": [
-          {
-            "field": "visible",
-            "when": "",
-            "value": "nein"
-          },
-          {
-            "field": "visible",
-            "when": "pin",
-            "value": "ja"
-          }
-        ]
-      },
-      {
-        "name": "USB port",
-        "id": "USB port",
-        "shape": "box",
-        "size": [
-          15.0,
-          3.2,
-          1.2
-        ],
-        "at": [
-          32.5,
-          14.9,
-          5.4
-        ],
-        "color": [
-          20,
-          20,
-          22
-        ],
-        "repeat": "count",
-        "step": [
-          71.0,
-          0.0,
-          0.0
-        ],
-        "raise": "28*surface",
-        "rules": [
-          {
-            "field": "visible",
-            "when": "",
-            "value": "nein"
-          },
-          {
-            "field": "visible",
-            "when": "usb != 0",
-            "value": "ja"
-          }
-        ]
-      },
-      {
-        "name": "Child protection",
-        "id": "Child protection",
-        "shape": "cylinder",
-        "r": 2.7,
-        "len": 2.2,
-        "axis": 2,
-        "at": [
-          40.0,
-          51.5,
-          9.8
-        ],
-        "color": [
-          210,
-          212,
-          215
-        ],
-        "repeat": "count",
-        "step": [
-          71.0,
-          0.0,
-          0.0
-        ],
-        "raise": "28*surface",
-        "rules": [
-          {
-            "field": "visible",
-            "when": "",
-            "value": "nein"
-          },
-          {
-            "field": "visible",
-            "when": "ip44 == 0 && ip55 == 0",
-            "value": "ja"
-          }
-        ]
-      },
-      {
-        "name": "Hinged lid",
-        "id": "Hinged lid",
-        "shape": "box",
-        "size": [
-          50.2,
-          50.2,
-          7.8
-        ],
-        "at": [
-          14.9,
-          14.9,
-          8.4
-        ],
-        "color": [
-          224,
-          226,
-          228
-        ],
-        "repeat": "count",
-        "step": [
-          71.0,
-          0.0,
-          0.0
-        ],
-        "raise": "28*surface",
-        "rules": [
-          {
-            "field": "visible",
-            "when": "",
-            "value": "nein"
-          },
-          {
-            "field": "visible",
-            "when": "(ip44 != 0 || ip55 != 0)",
-            "value": "ja"
-          },
-          {
-            "field": "color",
-            "when": "ip55 != 0",
-            "value": "#8e8f90"
-          }
-        ]
-      },
-      {
-        "name": "Lid grip",
-        "id": "Lid grip",
-        "shape": "box",
-        "size": [
-          21.4,
-          3.7,
-          1.2
-        ],
-        "at": [
-          29.3,
-          14.9,
-          16.2
-        ],
-        "color": [
-          214,
-          216,
-          220
-        ],
-        "repeat": "count",
-        "step": [
-          71.0,
-          0.0,
-          0.0
-        ],
-        "raise": "28*surface",
-        "rules": [
-          {
-            "field": "visible",
-            "when": "",
-            "value": "nein"
-          },
-          {
-            "field": "visible",
-            "when": "(ip44 != 0 || ip55 != 0)",
-            "value": "ja"
-          },
-          {
-            "field": "color",
-            "when": "ip55 != 0",
-            "value": "#8e8f90"
-          }
-        ]
-      },
-      {
-        "name": "Surge protection",
-        "id": "Surge protection",
-        "shape": "box",
-        "size": [
-          53.4,
-          53.4,
-          2.9
-        ],
-        "at": [
-          13.3,
-          13.3,
-          4.3
-        ],
-        "color": [
-          230,
-          232,
-          234
-        ],
-        "shift": "count",
-        "step": [
-          71.0,
-          0.0,
-          0.0
-        ],
-        "raise": "28*surface",
-        "rules": [
-          {
-            "field": "visible",
-            "when": "",
-            "value": "nein"
-          },
-          {
-            "field": "visible",
-            "when": "spd != 0",
-            "value": "ja"
-          },
-          {
-            "field": "color",
-            "when": "ip55 != 0",
-            "value": "#8e8f90"
-          }
-        ]
-      },
-      {
-        "name": "Indicator window",
-        "id": "Indicator window",
-        "shape": "box",
-        "size": [
-          23.5,
-          11.7,
-          0.7
-        ],
-        "at": [
-          28.3,
-          44.3,
-          7.2
-        ],
-        "color": [
-          60,
-          64,
-          70
-        ],
-        "shift": "count",
-        "step": [
-          71.0,
-          0.0,
-          0.0
-        ],
-        "raise": "28*surface",
-        "rules": [
-          {
-            "field": "visible",
-            "when": "",
-            "value": "nein"
-          },
-          {
-            "field": "visible",
-            "when": "spd != 0",
-            "value": "ja"
-          }
-        ]
-      },
-      {
-        "name": "Indicator lamp",
-        "id": "Indicator lamp",
-        "shape": "cylinder",
-        "r": 2.7,
-        "len": 0.5,
-        "axis": 2,
-        "at": [
-          40.0,
-          50.1,
-          7.9
-        ],
-        "color": [
-          40,
-          170,
-          70
-        ],
-        "shift": "count",
-        "step": [
-          71.0,
-          0.0,
-          0.0
-        ],
-        "raise": "28*surface",
-        "rules": [
-          {
-            "field": "visible",
-            "when": "",
-            "value": "nein"
-          },
-          {
-            "field": "visible",
-            "when": "spd != 0",
-            "value": "ja"
-          }
-        ]
-      },
-      {
-        "name": "Flush box",
-        "id": "Flush box",
-        "shape": "cylinder",
-        "r": 30.0,
-        "len": 45.0,
-        "axis": 2,
-        "at": [
-          40.0,
-          40.0,
-          -45.0
-        ],
-        "color": [
-          70,
-          110,
-          170
-        ],
-        "repeat": "count+spd",
-        "step": [
-          71.0,
-          0.0,
-          0.0
-        ],
-        "rules": [
-          {
-            "field": "visible",
-            "when": "",
-            "value": "nein"
-          },
-          {
-            "field": "visible",
-            "when": "surface == 0",
-            "value": "ja"
-          }
-        ]
-      }
-    ],
     "connections": [
       {
         "name": "L",
         "at": [
-          32.3,
+          32.0,
           40.0,
           -8.0
         ],
@@ -844,7 +28,7 @@
       {
         "name": "N",
         "at": [
-          47.7,
+          48.0,
           40.0,
           -8.0
         ],
@@ -857,7 +41,7 @@
         "name": "PE",
         "at": [
           40.0,
-          55.0,
+          56.0,
           -8.0
         ],
         "potential": "PE",
@@ -875,13 +59,9 @@
       "list": [
         {
           "key": "count",
-          "name": "Count",
           "kind": "count",
           "min": 0,
-          "max": 4,
-          "brings": {
-            "plan_symbol": "inst_socket"
-          }
+          "max": 4
         },
         {
           "key": "degree_of_protection",
@@ -946,6 +126,12 @@
             }
           ],
           "default": "flush"
+        },
+        {
+          "key": "pin",
+          "kind": "number",
+          "role": "fixed",
+          "default": "0"
         }
       ],
       "presets": [
@@ -967,68 +153,476 @@
         "name": "Generic range",
         "pattern": "GEN.SOCKET-F-{ip44?=IP44-LID-}{ip55?=IP55-LID-}{usb?=USB-}{spd?=SPD-}{variant:1=,2=2X-,3=3X-,4=4X-}{surface?=AP|UP}"
       }
+    ],
+    "body_overrides": [
+      {
+        "name": "Flush box",
+        "id": "Flush box",
+        "shape": "cylinder",
+        "r": 30.0,
+        "len": 45.0,
+        "axis": 2,
+        "at": [
+          40.0,
+          40.0,
+          -45.0
+        ],
+        "color": [
+          70,
+          110,
+          170
+        ],
+        "repeat": "count+spd",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "group": "g1"
+      },
+      {
+        "name": "Surface housing",
+        "id": "Surface housing",
+        "shape": "box",
+        "size": [
+          80.0,
+          80.0,
+          28.0
+        ],
+        "at": [
+          0.0,
+          0.0,
+          -28.0
+        ],
+        "color": [
+          240,
+          240,
+          238
+        ],
+        "grow": "count+spd-1",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "group": "g2",
+        "rules": [
+          {
+            "field": "color",
+            "when": "{Degree of protection} == \"IP55 with hinged lid\"",
+            "value": "#8e8f90"
+          }
+        ]
+      },
+      {
+        "name": "Frame",
+        "id": "Frame",
+        "shape": "box",
+        "size": [
+          80.0,
+          80.0,
+          8.0
+        ],
+        "at": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "color": [
+          240,
+          240,
+          238
+        ],
+        "grow": "count+spd-1",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "rules": [
+          {
+            "field": "color",
+            "when": "{Degree of protection} == \"IP55 with hinged lid\"",
+            "value": "#8e8f90"
+          }
+        ]
+      },
+      {
+        "name": "Cover plate",
+        "id": "Cover plate",
+        "shape": "box",
+        "size": [
+          56.0,
+          56.0,
+          4.0
+        ],
+        "at": [
+          12.0,
+          12.0,
+          8.0
+        ],
+        "color": [
+          240,
+          240,
+          238
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "group": "g3",
+        "rules": [
+          {
+            "field": "color",
+            "when": "{Degree of protection} == \"IP55 with hinged lid\"",
+            "value": "#8e8f90"
+          }
+        ]
+      },
+      {
+        "name": "Well",
+        "id": "Well",
+        "shape": "cylinder",
+        "r": 19.0,
+        "len": 10.0,
+        "axis": 2,
+        "at": [
+          40.0,
+          40.0,
+          4.0
+        ],
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "join": "difference",
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "group": "g3",
+        "cuts": "all"
+      },
+      {
+        "name": "Contact L",
+        "id": "Contact L",
+        "shape": "cylinder",
+        "r": 2.0,
+        "len": 1.0,
+        "axis": 2,
+        "at": [
+          32.0,
+          40.0,
+          4.0
+        ],
+        "color": [
+          20,
+          20,
+          22
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "group": "g3"
+      },
+      {
+        "name": "Contact N",
+        "id": "Contact N",
+        "shape": "cylinder",
+        "r": 2.0,
+        "len": 1.0,
+        "axis": 2,
+        "at": [
+          48.0,
+          40.0,
+          4.0
+        ],
+        "color": [
+          20,
+          20,
+          22
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "group": "g3"
+      },
+      {
+        "name": "Earthing clip top",
+        "id": "Earthing clip top",
+        "shape": "box",
+        "size": [
+          8.0,
+          3.0,
+          4.0
+        ],
+        "at": [
+          36.0,
+          21.0,
+          4.0
+        ],
+        "color": [
+          176,
+          140,
+          60
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "group": "g4"
+      },
+      {
+        "name": "Earthing clip bottom",
+        "id": "Earthing clip bottom",
+        "shape": "box",
+        "size": [
+          8.0,
+          3.0,
+          4.0
+        ],
+        "at": [
+          36.0,
+          56.0,
+          4.0
+        ],
+        "color": [
+          176,
+          140,
+          60
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "group": "g4"
+      },
+      {
+        "name": "Earth pin",
+        "id": "Earth pin",
+        "shape": "cylinder",
+        "r": 2.5,
+        "len": 8.0,
+        "axis": 2,
+        "at": [
+          40.0,
+          52.0,
+          4.0
+        ],
+        "color": [
+          176,
+          140,
+          60
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "group": "g5"
+      },
+      {
+        "name": "Hinged lid",
+        "id": "Hinged lid",
+        "shape": "box",
+        "size": [
+          60.0,
+          60.0,
+          8.0
+        ],
+        "at": [
+          10.0,
+          10.0,
+          12.0
+        ],
+        "color": [
+          224,
+          226,
+          228
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "group": "g6",
+        "rules": [
+          {
+            "field": "color",
+            "when": "{Degree of protection} == \"IP55 with hinged lid\"",
+            "value": "#8e8f90"
+          }
+        ]
+      },
+      {
+        "name": "USB port",
+        "id": "USB port",
+        "shape": "box",
+        "size": [
+          14.0,
+          3.0,
+          2.0
+        ],
+        "at": [
+          33.0,
+          14.0,
+          12.0
+        ],
+        "color": [
+          20,
+          20,
+          22
+        ],
+        "group": "g7"
+      },
+      {
+        "name": "Surge protection module",
+        "id": "Surge protection module",
+        "shape": "box",
+        "size": [
+          56.0,
+          56.0,
+          4.0
+        ],
+        "at": [
+          12.0,
+          12.0,
+          8.0
+        ],
+        "color": [
+          240,
+          240,
+          238
+        ],
+        "shift": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "group": "g8",
+        "rules": [
+          {
+            "field": "color",
+            "when": "{Degree of protection} == \"IP55 with hinged lid\"",
+            "value": "#8e8f90"
+          }
+        ]
+      },
+      {
+        "name": "Indicator lamp",
+        "id": "Indicator lamp",
+        "shape": "cylinder",
+        "r": 3.0,
+        "len": 1.0,
+        "axis": 2,
+        "at": [
+          40.0,
+          40.0,
+          12.0
+        ],
+        "color": [
+          40,
+          170,
+          70
+        ],
+        "shift": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "group": "g8"
+      }
+    ],
+    "zero_rules": [
+      {
+        "field": "at",
+        "when": "{Mounting style} == \"Surface-mounted\"",
+        "value": "0; 0; -28"
+      }
+    ],
+    "groups": [
+      {
+        "key": "g1",
+        "name": "Flush-mounted",
+        "when": [
+          "!surface"
+        ]
+      },
+      {
+        "key": "g2",
+        "name": "Surface-mounted",
+        "when": [
+          "surface"
+        ]
+      },
+      {
+        "key": "g3",
+        "name": "Socket insert"
+      },
+      {
+        "key": "g4",
+        "name": "Earthing clips",
+        "when": [
+          "!pin"
+        ],
+        "parent": "g3"
+      },
+      {
+        "key": "g5",
+        "name": "Earth pin",
+        "when": [
+          "pin"
+        ],
+        "parent": "g3"
+      },
+      {
+        "key": "g6",
+        "name": "Hinged lid",
+        "when": [
+          "ip44|ip55"
+        ]
+      },
+      {
+        "key": "g7",
+        "name": "USB charger",
+        "when": [
+          "usb"
+        ]
+      },
+      {
+        "key": "g8",
+        "name": "Surge protection",
+        "when": [
+          "spd"
+        ]
+      }
     ]
   },
   {
     "key": "socket.type_e",
     "name": "Socket outlet type E (FR/BE)",
-    "parent": "socket",
+    "parent": "socket.schuko",
     "parameters": {
       "list": [
-        {
-          "key": "count",
-          "name": "Count",
-          "kind": "count",
-          "min": 0,
-          "max": 4,
-          "brings": {
-            "plan_symbol": "inst_socket"
-          }
-        },
-        {
-          "key": "degree_of_protection",
-          "name": "Degree of protection",
-          "kind": "choice",
-          "exactly_one": false,
-          "values": [
-            {
-              "key": "ip44",
-              "name": "IP44 with hinged lid",
-              "brings": {
-                "properties": {
-                  "device.ip": "IP44"
-                }
-              }
-            },
-            {
-              "key": "ip55",
-              "name": "IP55 with hinged lid",
-              "brings": {
-                "properties": {
-                  "device.housing_colour": "Grey",
-                  "device.ip": "IP55"
-                }
-              }
-            }
-          ]
-        },
-        {
-          "key": "mounting_style",
-          "name": "Mounting style",
-          "kind": "choice",
-          "exactly_one": true,
-          "values": [
-            {
-              "key": "flush",
-              "name": "Flush-mounted"
-            },
-            {
-              "key": "surface",
-              "name": "Surface-mounted"
-            }
-          ],
-          "default": "flush"
-        },
         {
           "key": "pin",
           "kind": "number",
@@ -1047,19 +641,8 @@
           "role": "fixed",
           "default": "0"
         }
-      ],
-      "presets": [
-        {
-          "key": "outdoor",
-          "name": "Outdoor socket outlet",
-          "values": {
-            "degree_of_protection": "ip55",
-            "mounting_style": "surface"
-          }
-        }
       ]
     },
-    "plan": "user:builtin:socket.type_e:plan",
     "pattern": "GEN.SOCKET-E-{ip44?=IP44-LID-}{ip55?=IP55-LID-}{variant:1=,2=2X-,3=3X-,4=4X-}{surface?=AP|UP}",
     "series": [
       {
@@ -1099,7 +682,7 @@
       ]
     },
     "plan": "user:builtin:socket.cee:plan",
-    "bodies": [
+    "body_overrides": [
       {
         "name": "CEE housing",
         "id": "CEE housing",
@@ -1107,7 +690,7 @@
         "size": [
           90.0,
           110.0,
-          62.0
+          60.0
         ],
         "at": [
           0.0,
@@ -1121,36 +704,16 @@
         ]
       },
       {
-        "name": "Housing front",
-        "id": "Housing front",
-        "shape": "box",
-        "size": [
-          84.0,
-          104.0,
-          2.0
-        ],
-        "at": [
-          3.0,
-          3.0,
-          62.0
-        ],
-        "color": [
-          204,
-          206,
-          210
-        ]
-      },
-      {
         "name": "Socket collar",
         "id": "Socket collar",
         "shape": "cylinder",
         "r": 27.0,
-        "len": 22.0,
+        "len": 20.0,
         "axis": 2,
         "at": [
           45.0,
-          48.0,
-          64.0
+          50.0,
+          60.0
         ],
         "color": [
           196,
@@ -1163,37 +726,39 @@
         "id": "Socket opening",
         "shape": "cylinder",
         "r": 21.0,
-        "len": 22.0,
+        "len": 20.0,
         "axis": 2,
         "at": [
           45.0,
-          48.0,
-          66.0
+          50.0,
+          62.0
         ],
         "color": [
           60,
           62,
           66
         ],
-        "join": "difference"
+        "join": "difference",
+        "cuts": "all"
       },
       {
         "name": "Hinged lid",
         "id": "Hinged lid",
         "shape": "cylinder",
-        "r": 28.5,
+        "r": 28.0,
         "len": 6.0,
         "axis": 2,
         "at": [
           45.0,
-          48.0,
-          86.0
+          50.0,
+          80.0
         ],
         "color": [
           196,
           40,
           36
-        ]
+        ],
+        "group": "g1"
       },
       {
         "name": "Lid hinge",
@@ -1206,21 +771,22 @@
         ],
         "at": [
           30.0,
-          78.0,
-          80.0
+          76.0,
+          74.0
         ],
         "color": [
           180,
           36,
           32
-        ]
+        ],
+        "group": "g1"
       }
     ],
     "connections": [
       {
         "name": "L1",
         "at": [
-          33.0,
+          25.0,
           40.0,
           4.0
         ],
@@ -1232,7 +798,7 @@
       {
         "name": "L2",
         "at": [
-          41.0,
+          35.0,
           40.0,
           4.0
         ],
@@ -1244,7 +810,7 @@
       {
         "name": "L3",
         "at": [
-          49.0,
+          45.0,
           40.0,
           4.0
         ],
@@ -1256,11 +822,10 @@
       {
         "name": "N",
         "at": [
-          57.0,
+          55.0,
           40.0,
           4.0
         ],
-        "potential": "N",
         "direction": "in",
         "voltage": 230.0,
         "section": 6.0
@@ -1269,12 +834,17 @@
         "name": "PE",
         "at": [
           45.0,
-          60.0,
+          70.0,
           4.0
         ],
-        "potential": "PE",
         "direction": "in",
         "section": 6.0
+      }
+    ],
+    "groups": [
+      {
+        "key": "g1",
+        "name": "Hinged lid"
       }
     ]
   },
@@ -1349,7 +919,156 @@
         "pattern": "GEN.{variant:on_off=SW-ONOFF,two_way=SW-2WAY,intermediate=SW-INTER,series=SW-SERIES,push=PB-NO,blind=SW-BLIND,dimmer=DIM-LED}-UP"
       }
     ],
-    "mounting": "wall"
+    "bodies": [
+      {
+        "name": "Flush box",
+        "id": "Flush box",
+        "shape": "cylinder",
+        "r": 30.0,
+        "len": 45.0,
+        "axis": 2,
+        "at": [
+          40.0,
+          40.0,
+          -45.0
+        ],
+        "color": [
+          70,
+          110,
+          170
+        ]
+      },
+      {
+        "name": "Frame",
+        "id": "Frame",
+        "shape": "box",
+        "size": [
+          80.0,
+          80.0,
+          8.0
+        ],
+        "at": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "color": [
+          240,
+          240,
+          238
+        ]
+      },
+      {
+        "name": "Rocker",
+        "id": "Rocker",
+        "shape": "box",
+        "size": [
+          50.0,
+          50.0,
+          6.0
+        ],
+        "at": [
+          15.0,
+          15.0,
+          8.0
+        ],
+        "color": [
+          240,
+          240,
+          238
+        ],
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "! (Variant == Blind) && ! (Variant == Dimmer)",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "Rocker left",
+        "id": "Rocker left",
+        "shape": "box",
+        "size": [
+          24.0,
+          50.0,
+          6.0
+        ],
+        "at": [
+          15.0,
+          15.0,
+          8.0
+        ],
+        "color": [
+          240,
+          240,
+          238
+        ],
+        "group": "g1"
+      },
+      {
+        "name": "Rocker right",
+        "id": "Rocker right",
+        "shape": "box",
+        "size": [
+          24.0,
+          50.0,
+          6.0
+        ],
+        "at": [
+          41.0,
+          15.0,
+          8.0
+        ],
+        "color": [
+          240,
+          240,
+          238
+        ],
+        "group": "g1"
+      },
+      {
+        "name": "Rotary knob",
+        "id": "Rotary knob",
+        "shape": "cylinder",
+        "r": 15.0,
+        "len": 12.0,
+        "axis": 2,
+        "at": [
+          40.0,
+          40.0,
+          8.0
+        ],
+        "color": [
+          240,
+          240,
+          238
+        ],
+        "group": "g2"
+      }
+    ],
+    "mounting": "wall",
+    "groups": [
+      {
+        "key": "g1",
+        "name": "Blind",
+        "when": [
+          "blind"
+        ]
+      },
+      {
+        "key": "g2",
+        "name": "Dimmer",
+        "when": [
+          "dimmer"
+        ]
+      }
+    ]
   },
   {
     "key": "light",
@@ -1387,7 +1106,169 @@
       ]
     },
     "plan": "user:builtin:light:plan",
-    "mounting": "ceiling,wall"
+    "bodies": [
+      {
+        "name": "Ceiling base",
+        "id": "Ceiling base",
+        "shape": "cylinder",
+        "r": 60.0,
+        "len": 15.0,
+        "axis": 2,
+        "at": [
+          60.0,
+          60.0,
+          0.0
+        ],
+        "color": [
+          240,
+          240,
+          238
+        ],
+        "group": "g1"
+      },
+      {
+        "name": "Diffuser",
+        "id": "Diffuser",
+        "shape": "cylinder",
+        "r": 55.0,
+        "len": 30.0,
+        "axis": 2,
+        "at": [
+          60.0,
+          60.0,
+          15.0
+        ],
+        "color": [
+          250,
+          246,
+          224
+        ],
+        "group": "g1"
+      },
+      {
+        "name": "Recessed housing",
+        "id": "Recessed housing",
+        "shape": "cylinder",
+        "r": 40.0,
+        "len": 60.0,
+        "axis": 2,
+        "at": [
+          60.0,
+          60.0,
+          -60.0
+        ],
+        "color": [
+          180,
+          182,
+          186
+        ],
+        "group": "g2"
+      },
+      {
+        "name": "Bezel",
+        "id": "Bezel",
+        "shape": "cylinder",
+        "r": 45.0,
+        "len": 4.0,
+        "axis": 2,
+        "at": [
+          60.0,
+          60.0,
+          0.0
+        ],
+        "color": [
+          240,
+          240,
+          238
+        ],
+        "group": "g2"
+      },
+      {
+        "name": "Lens",
+        "id": "Lens",
+        "shape": "cylinder",
+        "r": 35.0,
+        "len": 1.0,
+        "axis": 2,
+        "at": [
+          60.0,
+          60.0,
+          4.0
+        ],
+        "color": [
+          250,
+          246,
+          224
+        ],
+        "group": "g2"
+      },
+      {
+        "name": "Wall plate",
+        "id": "Wall plate",
+        "shape": "box",
+        "size": [
+          120.0,
+          60.0,
+          10.0
+        ],
+        "at": [
+          0.0,
+          30.0,
+          0.0
+        ],
+        "color": [
+          240,
+          240,
+          238
+        ],
+        "group": "g3"
+      },
+      {
+        "name": "Shade",
+        "id": "Shade",
+        "shape": "box",
+        "size": [
+          110.0,
+          50.0,
+          40.0
+        ],
+        "at": [
+          5.0,
+          35.0,
+          10.0
+        ],
+        "color": [
+          250,
+          246,
+          224
+        ],
+        "group": "g3"
+      }
+    ],
+    "mounting": "ceiling,wall",
+    "groups": [
+      {
+        "key": "g1",
+        "name": "Ceiling",
+        "when": [
+          "ceiling"
+        ]
+      },
+      {
+        "key": "g2",
+        "name": "Recessed",
+        "when": [
+          "recessed"
+        ]
+      },
+      {
+        "key": "g3",
+        "name": "Wall",
+        "when": [
+          "wall"
+        ]
+      }
+    ]
   },
   {
     "key": "connection_box",
@@ -1428,6 +1309,64 @@
       "Extractor hood"
     ],
     "plan": "user:builtin:connection_box:plan",
+    "bodies": [
+      {
+        "name": "Flush box",
+        "id": "Flush box",
+        "shape": "cylinder",
+        "r": 30.0,
+        "len": 45.0,
+        "axis": 2,
+        "at": [
+          40.0,
+          40.0,
+          -45.0
+        ],
+        "color": [
+          70,
+          110,
+          170
+        ]
+      },
+      {
+        "name": "Cover plate",
+        "id": "Cover plate",
+        "shape": "box",
+        "size": [
+          80.0,
+          80.0,
+          10.0
+        ],
+        "at": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "color": [
+          240,
+          240,
+          238
+        ]
+      },
+      {
+        "name": "Cable outlet",
+        "id": "Cable outlet",
+        "shape": "cylinder",
+        "r": 6.0,
+        "len": 8.0,
+        "axis": 2,
+        "at": [
+          40.0,
+          40.0,
+          10.0
+        ],
+        "color": [
+          90,
+          92,
+          96
+        ]
+      }
+    ],
     "mounting": "wall"
   },
   {
@@ -1444,16 +1383,14 @@
               "key": "2p",
               "name": "2-pole",
               "brings": {
-                "part": "GEN.RCCB-2P-40A-30MA",
-                "schematic_symbol": "rcd2"
+                "part": "GEN.RCCB-2P-40A-30MA"
               }
             },
             {
               "key": "4p",
               "name": "4-pole",
               "brings": {
-                "part": "GEN.RCCB-4P-40A-30MA",
-                "schematic_symbol": "rcd4"
+                "part": "GEN.RCCB-4P-40A-30MA"
               }
             }
           ]
@@ -1461,7 +1398,102 @@
       ]
     },
     "schematic": "user:builtin:rcd:schematic",
-    "mounting": "rail"
+    "bodies": [
+      {
+        "name": "Module housing",
+        "id": "Module housing",
+        "shape": "box",
+        "size": [
+          18.0,
+          90.0,
+          45.0
+        ],
+        "at": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "color": [
+          226,
+          228,
+          230
+        ],
+        "group": "g1",
+        "rules": [
+          {
+            "field": "size",
+            "when": "Variant == \"2-pole\"",
+            "value": "36; 90; 45"
+          },
+          {
+            "field": "size",
+            "when": "Variant == \"4-pole\"",
+            "value": "72; 90; 45"
+          }
+        ]
+      },
+      {
+        "name": "Module front",
+        "id": "Module front",
+        "shape": "box",
+        "size": [
+          18.0,
+          44.0,
+          20.0
+        ],
+        "at": [
+          0.0,
+          23.0,
+          45.0
+        ],
+        "color": [
+          226,
+          228,
+          230
+        ],
+        "group": "g1",
+        "rules": [
+          {
+            "field": "size",
+            "when": "Variant == \"2-pole\"",
+            "value": "36; 44; 20"
+          },
+          {
+            "field": "size",
+            "when": "Variant == \"4-pole\"",
+            "value": "72; 44; 20"
+          }
+        ]
+      },
+      {
+        "name": "Switching lever",
+        "id": "Switching lever",
+        "shape": "box",
+        "size": [
+          8.0,
+          14.0,
+          10.0
+        ],
+        "at": [
+          5.0,
+          38.0,
+          65.0
+        ],
+        "color": [
+          60,
+          64,
+          70
+        ],
+        "group": "g1"
+      }
+    ],
+    "mounting": "rail",
+    "groups": [
+      {
+        "key": "g1",
+        "name": "Module"
+      }
+    ]
   },
   {
     "key": "mcb",
@@ -1477,32 +1509,28 @@
               "key": "1p",
               "name": "1-pole",
               "brings": {
-                "part": "GEN.MCB-1P-B16",
-                "schematic_symbol": "cb1"
+                "part": "GEN.MCB-1P-B16"
               }
             },
             {
               "key": "2p",
               "name": "2-pole",
               "brings": {
-                "part": "GEN.MCB-2P-C16",
-                "schematic_symbol": "cb2"
+                "part": "GEN.MCB-2P-C16"
               }
             },
             {
               "key": "3p",
               "name": "3-pole",
               "brings": {
-                "part": "GEN.MCB-3P-B16",
-                "schematic_symbol": "cb3"
+                "part": "GEN.MCB-3P-B16"
               }
             },
             {
               "key": "4p",
               "name": "4-pole",
               "brings": {
-                "part": "GEN.MCB-4P-C32",
-                "schematic_symbol": "cb4"
+                "part": "GEN.MCB-4P-C32"
               }
             }
           ]
@@ -1523,7 +1551,112 @@
       ]
     },
     "schematic": "user:builtin:mcb:schematic",
-    "mounting": "rail"
+    "bodies": [
+      {
+        "name": "Module housing",
+        "id": "Module housing",
+        "shape": "box",
+        "size": [
+          18.0,
+          90.0,
+          45.0
+        ],
+        "at": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "color": [
+          226,
+          228,
+          230
+        ],
+        "group": "g1",
+        "rules": [
+          {
+            "field": "size",
+            "when": "Variant == \"2-pole\"",
+            "value": "36; 90; 45"
+          },
+          {
+            "field": "size",
+            "when": "Variant == \"3-pole\"",
+            "value": "54; 90; 45"
+          },
+          {
+            "field": "size",
+            "when": "Variant == \"4-pole\"",
+            "value": "72; 90; 45"
+          }
+        ]
+      },
+      {
+        "name": "Module front",
+        "id": "Module front",
+        "shape": "box",
+        "size": [
+          18.0,
+          44.0,
+          20.0
+        ],
+        "at": [
+          0.0,
+          23.0,
+          45.0
+        ],
+        "color": [
+          226,
+          228,
+          230
+        ],
+        "group": "g1",
+        "rules": [
+          {
+            "field": "size",
+            "when": "Variant == \"2-pole\"",
+            "value": "36; 44; 20"
+          },
+          {
+            "field": "size",
+            "when": "Variant == \"3-pole\"",
+            "value": "54; 44; 20"
+          },
+          {
+            "field": "size",
+            "when": "Variant == \"4-pole\"",
+            "value": "72; 44; 20"
+          }
+        ]
+      },
+      {
+        "name": "Switching lever",
+        "id": "Switching lever",
+        "shape": "box",
+        "size": [
+          8.0,
+          14.0,
+          10.0
+        ],
+        "at": [
+          5.0,
+          38.0,
+          65.0
+        ],
+        "color": [
+          60,
+          64,
+          70
+        ],
+        "group": "g1"
+      }
+    ],
+    "mounting": "rail",
+    "groups": [
+      {
+        "key": "g1",
+        "name": "Module"
+      }
+    ]
   },
   {
     "key": "fuse",
@@ -1539,16 +1672,14 @@
               "key": "1p",
               "name": "1-pole",
               "brings": {
-                "part": "GEN.FUSE-5X20-2A",
-                "schematic_symbol": "fuse"
+                "part": "GEN.FUSE-5X20-2A"
               }
             },
             {
               "key": "3p",
               "name": "3-pole",
               "brings": {
-                "part": "GEN.FUSE-3P-10X38-32A",
-                "schematic_symbol": "fuse3"
+                "part": "GEN.FUSE-3P-10X38-32A"
               }
             }
           ]
@@ -1556,6 +1687,91 @@
       ]
     },
     "schematic": "user:builtin:fuse:schematic",
-    "mounting": "rail"
+    "bodies": [
+      {
+        "name": "Module housing",
+        "id": "Module housing",
+        "shape": "box",
+        "size": [
+          18.0,
+          90.0,
+          45.0
+        ],
+        "at": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "color": [
+          226,
+          228,
+          230
+        ],
+        "group": "g1",
+        "rules": [
+          {
+            "field": "size",
+            "when": "Variant == \"3-pole\"",
+            "value": "54; 90; 45"
+          }
+        ]
+      },
+      {
+        "name": "Module front",
+        "id": "Module front",
+        "shape": "box",
+        "size": [
+          18.0,
+          44.0,
+          20.0
+        ],
+        "at": [
+          0.0,
+          23.0,
+          45.0
+        ],
+        "color": [
+          226,
+          228,
+          230
+        ],
+        "group": "g1",
+        "rules": [
+          {
+            "field": "size",
+            "when": "Variant == \"3-pole\"",
+            "value": "54; 44; 20"
+          }
+        ]
+      },
+      {
+        "name": "Switching lever",
+        "id": "Switching lever",
+        "shape": "box",
+        "size": [
+          8.0,
+          14.0,
+          10.0
+        ],
+        "at": [
+          5.0,
+          38.0,
+          65.0
+        ],
+        "color": [
+          60,
+          64,
+          70
+        ],
+        "group": "g1"
+      }
+    ],
+    "mounting": "rail",
+    "groups": [
+      {
+        "key": "g1",
+        "name": "Module"
+      }
+    ]
   }
 ]

@@ -488,3 +488,17 @@ fn every_command_on_the_elements_leaves_a_valid_state() {
     }
     assert!(failed.is_empty(), "{} commands leave an invalid state:\n{}", failed.len(), failed.join("\n"));
 }
+
+#[test]
+fn an_arc_is_drawn_by_three_points_as_the_arc_tool_does() {
+    // Review R56.13: the built-in families drawn as a person would, an arc by three points.
+    let mut s = with_project(Project::default());
+    run(&mut s, "new_device_family", json!({ "name": "Arc", "key": "user.arc" })).unwrap();
+    let arc = json!({ "Arc": { "a": { "x": -2.0, "y": 0.0 }, "m": { "x": 0.0, "y": 2.0 }, "b": { "x": 2.0, "y": 0.0 } } });
+    let d = run(&mut s, "draw_family", json!({ "family": "user.arc", "drawing": "plan", "add": { "prims": [arc] } })).unwrap();
+    let want = openecraft_core::symlib::selection::arc(openecraft_core::geom::p(-2.0, 0.0), openecraft_core::geom::p(0.0, 2.0), openecraft_core::geom::p(2.0, 0.0)).unwrap();
+    assert_eq!(d["prims"][0], serde_json::to_value(&want).unwrap(), "{d}");
+    assert!(d["prims"][0].get("Curve").is_some(), "{d}");
+    let line = json!({ "Arc": { "a": { "x": 0.0, "y": 0.0 }, "m": { "x": 1.0, "y": 1.0 }, "b": { "x": 2.0, "y": 2.0 } } });
+    assert!(run(&mut s, "draw_family", json!({ "family": "user.arc", "drawing": "plan", "add": { "prims": [line] } })).is_err());
+}

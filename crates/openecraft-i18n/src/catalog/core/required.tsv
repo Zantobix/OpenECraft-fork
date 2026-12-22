@@ -253,6 +253,7 @@ Bell	Klingel	Sonnerie	Timbre
 Bending order: {}	Biegereihenfolge: {}	Ordre de pliage : {}	Orden de plegado: {}
 Bends	Biegungen	Coudes	Curvas
 Between section and page number: nothing or one character that is no letter, digit, blank or /	Zwischen Abschnitt und Seitennummer: nichts oder ein Zeichen, das kein Buchstabe, keine Ziffer, kein Leerzeichen und kein / ist	Entre section et numéro de page : rien ou un caractère qui n'est ni une lettre, ni un chiffre, ni un espace, ni /	Entre sección y número de página: nada o un carácter que no sea letra, cifra, espacio ni /
+Bezel	Blendring	Collerette	Aro embellecedor
 Bimetal switch NC	Bimetallschalter Öffner	Interrupteur bilame NF	Interruptor bimetálico NC
 Bimetal switch NO	Bimetallschalter Schließer	Interrupteur bilame NO	Interruptor bimetálico NA
 Black box	Black Box	Boîte noire	Caja negra
@@ -352,6 +353,7 @@ Cable gland	Kabelverschraubung	Presse-étoupe	Prensaestopas
 Cable ladder	Kabelleiter	Échelle à câbles	Escalera portacables
 Cable marker	Kabelmarkierer	Repère de câble	Marcador de cable
 Cable of each connection at its connection points	Kabel jeder Verbindung an ihren Anschlüssen	Câble de chaque connexion à ses points de connexion	Cable de cada conexión en sus puntos de conexión
+Cable outlet	Kabelauslass	Sortie de câble	Salida de cable
 Cable route	Kabelweg	Cheminement du câble	Recorrido del cable
 Cable sizing	Kabeldimensionierung	Dimensionnement des câbles	Dimensionado de cables
 Cable sizing (voltage drop)	Kabelbemessung (Spannungsfall)	Dimensionnement des câbles (chute de tension)	Dimensionado de cables (caída de tensión)
@@ -393,6 +395,7 @@ Capacitor	Kondensator	Condensateur	Condensador
 Capacitor, polarized	Kondensator, gepolt	Condensateur polarisé	Condensador polarizado
 Category tree of the part browser	Kategoriebaum der Artikelauswahl	Arborescence des catégories de l'explorateur d'articles	Árbol de categorías del explorador de artículos
 Ceiling	Decke	Plafond	Techo
+Ceiling base	Deckensockel	Embase de plafond	Base de techo
 Cell temperatures: {} °C (U max), {} °C (U mean), {} °C (U min)	Zelltemperaturen: {} °C (U max), {} °C (U mittel), {} °C (U min)	Températures de cellule : {} °C (U max), {} °C (U moy.), {} °C (U min)	Temperaturas de célula: {} °C (U máx.), {} °C (U media), {} °C (U mín.)
 Cellar sockets	Steckdosen Keller	Prises de la cave	Enchufes del sótano
 Centre horizontally	Horizontal zentrieren	Centrer horizontalement	Centrar horizontalmente
@@ -510,6 +513,8 @@ Connections of the conductors	Verbindungen der Leiter	Connexions des conducteurs
 Connector pin-outs and flat cables	Steckerbelegungen und Flachbandkabel	Brochages des connecteurs et câbles plats	Asignación de pines de conectores y cables planos
 Connector pin-outs: mating faces and pin tables (SVG)	Steckerbelegungen: Steckseiten und Pintabellen (SVG)	Brochages des connecteurs : faces d'accouplement et tableaux des broches (SVG)	Asignación de pines: caras de acoplamiento y tablas de pines (SVG)
 Contact	Kontakt	Contact	Contacto
+Contact L	Kontakt L	Contact L	Contacto L
+Contact N	Kontakt N	Contact N	Contacto N
 Contact material	Kontaktmaterial	Matériau des contacts	Material de los contactos
 Contactor (single-line)	Schütz (einpolig dargestellt)	Contacteur (unifilaire)	Contactor (unifilar)
 Contactor at least (AC-3)	Schütz mindestens (AC-3)	Contacteur au moins (AC-3)	Contactor como mínimo (AC-3)
@@ -576,6 +581,7 @@ Counter switch NO	Zählschalter Schließer	Commutateur de comptage NO	Interrupto
 Country of origin	Ursprungsland	Pays d'origine	País de origen
 Cover	Deckblatt	Page de garde	Portada
 Cover and front matter	Deckblatt und Vorspann	Page de garde et pages liminaires	Portada y páginas preliminares
+Cover plate	Abdeckplatte	Plaque de recouvrement	Placa de cubierta
 Cover sheet, single-line overview, schematic pages, bill of materials, enclosure climate, temperature-rise verification and short circuit reports	Deckblatt, Übersicht einpolig, Schaltplanseiten, Stückliste, Auswertungen Gehäuseklima, Erwärmungsnachweis und Kurzschluss	Page de garde, vue unifilaire, pages de schéma, nomenclature, rapports climat d'armoire, vérification de l'échauffement et court-circuit	Portada, vista unifilar, páginas de esquema, lista de materiales, informes de clima del armario, verificación del calentamiento y cortocircuito
 Cover sheet, table of contents, schematic pages with function and location, device list, bill of materials, terminal and cable diagrams	Deckblatt, Inhaltsverzeichnis, Schaltplanseiten mit Funktion und Ort, Betriebsmittelliste, Stückliste, Klemmen- und Kabelpläne	Page de garde, sommaire, pages de schéma avec fonction et emplacement, liste des appareils, nomenclature, plans de bornes et de câbles	Portada, índice, páginas de esquema con función y ubicación, lista de dispositivos, lista de materiales, diagramas de bornes y cables
 Create projects	Projekte anlegen	Créer des projets	Crear proyectos
@@ -700,6 +706,7 @@ Diagnostics	Diagnose	Diagnostic	Diagnóstico
 Diagrams, warning notices and similar information present	Schaltpläne, Warnhinweise und ähnliche Informationen vorhanden	Schémas, avertissements et informations similaires présents	Esquemas, avisos de advertencia e información similar presentes
 Different wire numbers in one connection: {}	Unterschiedliche Leitungsnummern in einer Verbindung: {}	Numéros de fil différents dans une liaison : {}	Números de hilo distintos en una conexión: {}
 Different wire numbers through the terminals of {}: {}	Unterschiedliche Leitungsnummern durch die Klemmen von {}: {}	Numéros de fil différents à travers les bornes de {} : {}	Números de hilo distintos a través de los bornes de {}: {}
+Diffuser	Diffusor	Diffuseur	Difusor
 Digital input / output module	Digitalein-/-ausgabebaugruppe	Module d'entrées / sorties TOR	Módulo de entradas / salidas digitales
 Digital input module	Digitaleingabebaugruppe	Module d'entrées TOR	Módulo de entradas digitales
 Digital output module	Digitalausgabebaugruppe	Module de sorties TOR	Módulo de salidas digitales
@@ -782,6 +789,9 @@ Earth electrode	Erder	Prise de terre	Electrodo de tierra
 Earth pin	Erdstift	Broche de terre	Espiga de tierra
 Earth rod	Tiefenerder	Piquet de terre	Pica de tierra
 Earthing clip	Schutzkontaktbügel	Contact de terre latéral	Contacto de tierra lateral
+Earthing clip bottom	Schutzkontaktbügel unten	Contact de terre en bas	Contacto de tierra inferior
+Earthing clip top	Schutzkontaktbügel oben	Contact de terre en haut	Contacto de tierra superior
+Earthing clips	Schutzkontaktbügel	Contacts de terre latéraux	Contactos de tierra laterales
 East-west on a flat roof	Ost-West auf einem Flachdach	Est-ouest sur un toit plat	Este-oeste en una cubierta plana
 Edit pages	Seiten bearbeiten	Modifier les pages	Editar páginas
 Edit project data	Projektdaten bearbeiten	Modifier les données du projet	Editar datos del proyecto
@@ -1332,6 +1342,7 @@ Legend plate text	Schildtext	Texte de l'étiquette	Texto de la placa
 Length (m)	Länge (m)	Longueur (m)	Longitud (m)
 Length (mm)	Länge (mm)	Longueur (mm)	Longitud (mm)
 Length known (not calculated)	Länge bekannt (nicht berechnet)	Longueur connue (non calculée)	Longitud conocida (no calculada)
+Lens	Abdeckscheibe	Verre	Cristal
 Letter codes of the device tags	Kennbuchstaben der Betriebsmittelkennzeichen	Codes lettres des repères d'appareil	Códigos de letras de los identificadores de dispositivo
 Letter codes of the project	Kennbuchstaben des Projekts	Codes lettres du projet	Códigos de letras del proyecto
 Letter landscape	Letter quer	Letter paysage	Letter horizontal
@@ -1499,6 +1510,8 @@ Mirrored	Gespiegelt	En miroir	Reflejado
 Missing parameter: {} ({})	Fehlender Parameter: {} ({})	Paramètre manquant : {} ({})	Falta el parámetro: {} ({})
 Mission time	Gebrauchsdauer	Durée de mission	Tiempo de misión
 Model view	Modellansicht	Vue du modèle	Vista del modelo
+Module front	Modulfront	Face avant du module	Frente del módulo
+Module housing	Modulgehäuse	Boîtier du module	Carcasa del módulo
 Moisture	Feuchte	Humidité	Humedad
 Moment of inertia	Trägheitsmoment	Moment d'inertie	Momento de inercia
 Monitoring and protection	Überwachung und Schutz	Surveillance et protection	Supervisión y protección
@@ -2173,6 +2186,7 @@ Reached	Erreicht	Atteint	Alcanzado
 Readability of the pages	Lesbarkeit der Seiten	Lisibilité des pages	Legibilidad de las páginas
 Reception	Empfang	Accueil	Recepción
 Recessed	Einbau	Encastré	Empotrado
+Recessed housing	Einbaugehäuse	Boîtier d'encastrement	Carcasa empotrada
 Recessed light	Einbauleuchte	Encastré lumineux	Luminaria empotrada
 Rectangular punch	Rechteckstempel	Poinçon rectangulaire	Punzón rectangular
 Rectifier	Gleichrichter	Redresseur	Rectificador
@@ -2247,6 +2261,9 @@ Ring earth electrode	Ringerder	Boucle de terre	Anillo de tierra
 Ring terminal	Ringkabelschuh	Cosse à œillet	Terminal de ojal
 Rivet nut	Einnietmutter	Écrou à sertir	Tuerca remachable
 RoHS compliant	RoHS-konform	Conforme RoHS	Conforme a RoHS
+Rocker	Wippe	Bascule	Tecla basculante
+Rocker left	Wippe links	Bascule gauche	Tecla izquierda
+Rocker right	Wippe rechts	Bascule droite	Tecla derecha
 Rockwell (Local:1:I.Data.0)	Rockwell (Local:1:I.Data.0)	Rockwell (Local:1:I.Data.0)	Rockwell (Local:1:I.Data.0)
 Roller switch NC	Rollenschalter Öffner	Interrupteur à galet NF	Interruptor de rodillo NC
 Roller switch NO	Rollenschalter Schließer	Interrupteur à galet NO	Interruptor de rodillo NA
@@ -2279,6 +2296,7 @@ Room {}: {} lx at the darkest point of the open area in emergency operation, {} 
 Rooms and luminaires for DIALux and Relux (IFC)	Räume und Leuchten für DIALux und Relux (IFC)	Salles et luminaires pour DIALux et Relux (IFC)	Salas y luminarias para DIALux y Relux (IFC)
 Rooms and luminaires for DIALux and Relux (STF)	Räume und Leuchten für DIALux und Relux (STF)	Salles et luminaires pour DIALux et Relux (STF)	Salas y luminarias para DIALux y Relux (STF)
 Rooms without a level	Räume ohne Etage	Salles sans niveau	Salas sin nivel
+Rotary knob	Drehknopf	Bouton rotatif	Mando giratorio
 Round punch	Rundstempel	Poinçon rond	Punzón redondo
 Route {}	Route {}	Tracé {}	Ruta {}
 Route {} has no control point {}	Verlegung {} hat keinen Stützpunkt {}	Le tracé {} n'a pas de point de passage {}	El recorrido {} no tiene punto de paso {}
@@ -2384,6 +2402,7 @@ Setting {} takes a single value, not a list or an object: its value is left out	
 Setting {} takes a whole number from {} to {}: {} is read as {}	Einstellung {} nimmt eine ganze Zahl von {} bis {}: {} wird als {} gelesen	Le paramètre {} prend un nombre entier de {} à {} : {} est lu comme {}	El ajuste {} admite un número entero de {} a {}: {} se lee como {}
 Several pages are named {}, give the full name: {}	Mehrere Seiten heißen {}, geben Sie den vollständigen Namen an: {}	Plusieurs pages s'appellent {}, indiquez le nom complet : {}	Varias páginas se llaman {}, indique el nombre completo: {}
 Several pages are named {}, rename one of them	Mehrere Seiten heißen {}, benennen Sie eine davon um	Plusieurs pages s'appellent {}, renommez l'une d'elles	Varias páginas se llaman {}, cambie el nombre de una de ellas
+Shade	Leuchtenschirm	Abat-jour	Pantalla
 Share of the calculated loop impedance the measured one may reach	Anteil der berechneten Schleifenimpedanz, den die gemessene erreichen darf	Part de l'impédance de boucle calculée que la mesurée peut atteindre	Parte de la impedancia de bucle calculada que puede alcanzar la medida
 Sheath colour	Mantelfarbe	Couleur de la gaine	Color de la cubierta
 Sheath material	Mantelmaterial	Matériau de la gaine	Material de la cubierta
@@ -2570,6 +2589,7 @@ Surface area	Fläche	Surface	Superficie
 Surface housing	Aufputzgehäuse	Boîtier en saillie	Caja de superficie
 Surface-mounted	Aufputz	En saillie	En superficie
 Surge arrester in the main supply	Überspannungsableiter in der Hauptstromversorgung	Parafoudre dans l'alimentation principale	Descargador de sobretensiones en la alimentación principal
+Surge protection module	Überspannungsschutzmodul	Module de protection contre les surtensions	Módulo de protección contra sobretensiones
 Surge protection type	Überspannungsschutz-Typ	Type de parafoudre	Tipo de protección contra sobretensiones
 Surge protection where required	Überspannungsschutz, wo gefordert	Protection contre les surtensions là où elle est exigée	Protección contra sobretensiones donde se exige
 Surge protective device	Überspannungsschutz	Parafoudre	Protector contra sobretensiones
@@ -2594,6 +2614,7 @@ Switch-disconnector 4-pole, rotary operated	Lasttrennschalter 4-polig, Drehantri
 Switches / Sensors	Schalter / Sensoren	Interrupteurs / capteurs	Interruptores / sensores
 Switches, pushbuttons	Schalter, Taster	Interrupteurs, boutons-poussoirs	Interruptores, pulsadores
 Switching frequency	Schalthäufigkeit	Fréquence de manœuvre	Frecuencia de maniobras
+Switching lever	Schaltknebel	Manette	Palanca de maniobra
 Switching output	Schaltausgang	Sortie de commutation	Salida de conmutación
 Symbol {} belongs to no device: it is no placement of a function	Symbol {} gehört zu keinem Betriebsmittel: es ist keine Platzierung einer Funktion	Le symbole {} n'appartient à aucun appareil : ce n'est pas un placement d'une fonction	El símbolo {} no pertenece a ningún dispositivo: no es una colocación de una función
 Symbols as single lines and texts instead of blocks with their device tags and connection points as attributes	Symbole als einzelne Linien und Texte statt als Blöcke mit ihren Betriebsmittelkennzeichen und Anschlüssen als Attributen	Symboles en lignes et textes isolés au lieu de blocs avec leurs repères d'appareil et points de connexion comme attributs	Símbolos como líneas y textos sueltos en lugar de bloques con sus designaciones de dispositivo y puntos de conexión como atributos
@@ -3125,6 +3146,7 @@ Voltmeter	Spannungsmesser	Voltmètre	Voltímetro
 Voltmeter, differential	Spannungsmesser, Differenzspannung	Voltmètre différentiel	Voltímetro diferencial
 Wall light	Wandleuchte	Applique	Aplique
 Wall penetrations go into the outer walls of a room	Wanddurchbrüche kommen in die Außenwände eines Raums	Les traversées de mur se placent dans les murs extérieurs d'une salle	Los pasamuros van en las paredes exteriores de una sala
+Wall plate	Wandplatte	Platine murale	Placa de pared
 Wall {}	Wand {}	Mur {}	Pared {}
 Wall {} is not at a right angle	Wand {} ist nicht rechtwinklig	Le mur {} n'est pas à angle droit	La pared {} no está en ángulo recto
 Wall {} is shorter than {} mm	Wand {} ist kürzer als {} mm	Le mur {} est plus court que {} mm	La pared {} es más corta que {} mm

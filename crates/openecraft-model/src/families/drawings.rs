@@ -772,8 +772,14 @@ pub fn add_named_parameter(prj: &mut Project, key: &str, p: &NamedParameter) -> 
         }
         (_, Some(o)) => {
             let group = options(prj, key).into_iter().find(|(_, x)| x.key == o).map(|(_, x)| x.group.clone()).unwrap_or_default();
+            let named = !name.is_empty();
             let name = if name.is_empty() { group.clone() } else { name };
             rename_group(prj, key, &group, &name)?;
+            if named {
+                // Made with a name, it takes its key from that name (review R56.13: `mounting_style`),
+                // not from the name it had for a moment; the key stays when it is renamed later.
+                own_form(prj, key)?.options.iter_mut().filter(|o| o.group == name).for_each(|o| o.parameter.clear());
+            }
             let made: Vec<String> = options(prj, key).into_iter().filter(|(_, x)| x.group == name).map(|(_, x)| x.key.clone()).collect();
             for (i, n) in names.iter().enumerate() {
                 let k = match made.get(i) {
