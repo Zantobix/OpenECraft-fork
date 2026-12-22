@@ -299,19 +299,26 @@ impl<'a> Frame<'a> {
         let mut open = true;
         let mut out = Framed::Open;
         let question = ctx.data(|d| d.get_temp::<bool>(asking)).unwrap_or(false);
+        // Review R56.5: a window keeps its place and size while what it shows changes (another
+        // topic of the help, a longer list); its content scrolls. Placed by its top left corner,
+        // so that it never moves to stay centred; a window that can be resized opens as high as
+        // three quarters of the screen at most and keeps that height.
+        let screen = ctx.content_rect();
+        let high = (screen.height() * 0.75).min(self.width.max(560.0));
+        let width = self.width.min(screen.width() - 16.0);
         let window = egui::Window::new(self.title.clone())
             .id(id)
             .open(&mut open)
             .collapsible(false)
             .resizable(self.resizable)
             .constrain(true)
-            .default_width(self.width)
-            .pivot(egui::Align2::CENTER_CENTER)
-            .default_pos(ctx.content_rect().center())
+            .default_size([width, high])
+            .default_pos(screen.center() - egui::vec2(width, if self.resizable { high } else { screen.height() * 0.5 }) * 0.5)
             .order(egui::Order::Foreground);
         window.show(ctx, |ui| {
             ui.add_enabled_ui(!question, |ui| {
-                body(ui);
+                let buttons = ui.spacing().interact_size.y + 16.0;
+                egui::ScrollArea::vertical().id_salt(id.with("body")).auto_shrink([false, !self.resizable]).max_height((ui.available_height() - buttons).max(80.0).min(screen.height() * 0.8)).show(ui, body);
                 ui.add_space(8.0);
                 ui.allocate_ui_with_layout(egui::vec2(ui.available_width(), 24.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     match self.apply {

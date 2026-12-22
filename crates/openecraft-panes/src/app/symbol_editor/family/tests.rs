@@ -1708,6 +1708,44 @@ fn the_help_lists_the_keys_of_the_table_of_the_commands() {
         assert!(on.iter().any(|s| s == d.title), "{}: {on:?}", d.title);
     }
     assert!(on.iter().any(|s| s == "]") || on.iter().any(|s| s.ends_with(']')), "{on:?}");
+    // Review R56.10: the keys of the tools and the other keys too, Ctrl+Home / End among them.
+    for k in openecraft_shell::symbol_commands::TOOL_KEYS {
+        assert!(on.iter().any(|s| s == k.name), "{}: {on:?}", k.name);
+    }
+    for k in openecraft_shell::symbol_commands::OTHER_KEYS {
+        assert!(on.iter().any(|s| s == k.name) && on.iter().any(|s| s == k.what), "{}: {on:?}", k.name);
+    }
+    assert!(on.iter().any(|s| s.contains("Home")) && on.iter().any(|s| s.contains("End")), "{on:?}");
+}
+
+#[test]
+fn key_tables_hold_every_key_the_editor_reads() {
+    // Review R56.10: a key read by the editor and missing in the help is a key of no table.
+    use openecraft_shell::symbol_commands::{COMMANDS, OTHER_KEYS, TOOL_KEYS};
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let sources = ["src/app/symbol_editor.rs", "src/app/symbol_editor/family.rs", "src/app/symbol_editor/family/bodies.rs", "src/app/symbol_editor/family/expert.rs", "src/app/symbol_editor/family/structure.rs", "../../openecraft/src/app/symbol_editor.rs"];
+    let mut known: Vec<String> = COMMANDS.iter().filter_map(|d| d.key.map(|k| format!("{:?}", k.logical_key))).collect();
+    known.extend(TOOL_KEYS.iter().map(|k| format!("{:?}", k.key)));
+    known.extend(OTHER_KEYS.iter().flat_map(|k| k.keys).map(|k| format!("{k:?}")));
+    for path in sources {
+        let text = std::fs::read_to_string(dir.join(path)).unwrap();
+        for part in text.split("Key::").skip(1) {
+            let name: String = part.chars().take_while(|c| c.is_alphanumeric()).collect();
+            if name.chars().next().is_some_and(char::is_uppercase) {
+                assert!(known.contains(&name), "{path}: Key::{name} is read but in no table of the keys (symbol_commands)");
+            }
+        }
+    }
+}
+
+#[test]
+fn the_help_finds_its_topics_by_any_word_in_them() {
+    // Review R56.5: a search in the help.
+    use crate::app::symbol_editor::Level;
+    assert_eq!(HelpTopic::found("", Level::Expert).len(), HelpTopic::ALL.len());
+    assert!(HelpTopic::found("arrow keys", Level::Expert).contains(&HelpTopic::Keys));
+    assert!(HelpTopic::found("ZERO POINT", Level::Expert).contains(&HelpTopic::Zero));
+    assert!(HelpTopic::found("qqqxyz", Level::Expert).is_empty());
 }
 
 #[test]

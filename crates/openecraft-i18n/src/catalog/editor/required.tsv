@@ -95,6 +95,7 @@
 2. Home › Page adds pages; the page properties give them a structure (=A1 +CAB1).	2. Start › Seite fügt Seiten hinzu; die Seiteneigenschaften geben ihnen eine Struktur (=A1 +CAB1).	2. Accueil › Page ajoute des pages ; les propriétés de page leur donnent une structure (=A1 +CAB1).	2. Inicio › Página añade páginas; las propiedades de página les dan una estructura (=A1 +CAB1).
 2D	2D	2D	2D
 2D and 3D environment	2D- und 3D-Umgebung	Environnement 2D et 3D	Entorno 2D y 3D
+2D only	nur 2D	2D seulement	solo 2D
 2D only:	Nur 2D:	2D uniquement :	Solo 2D:
 3. Insert › Insert center ({}): search a symbol and click into the page to place it. Select a coil, then place contacts: they are assigned to it and numbered.	3. Einfügen › Einfügezentrum ({}): Symbol suchen und in die Seite klicken, um es zu platzieren. Eine Spule auswählen, dann Kontakte platzieren: Sie werden ihr zugeordnet und nummeriert.	3. Insertion › Centre d'insertion ({}) : cherchez un symbole et cliquez dans la page pour le placer. Sélectionnez une bobine, puis placez des contacts : ils lui sont affectés et numérotés.	3. Insertar › Centro de inserción ({}): busque un símbolo y haga clic en la página para colocarlo. Seleccione una bobina y coloque contactos: se le asignan y se numeran.
 3D (glTF)…	3D (glTF)…	3D (glTF)…	3D (glTF)…
@@ -104,6 +105,7 @@
 3D model of its own ({} bodies)	Eigenes 3D-Modell ({} Körper)	Modèle 3D propre ({} corps)	Modelo 3D propio ({} cuerpos)
 3D model of the family's bodies with the values shown: a click shows it large	3D-Modell aus den Körpern der Familie mit den gezeigten Werten: ein Klick zeigt es groß	Modèle 3D des corps de la famille avec les valeurs affichées : un clic l'affiche en grand	Modelo 3D de los cuerpos de la familia con los valores mostrados: un clic lo muestra en grande
 3D model of {}: it comes from the part and cannot be edited per option yet	3D-Modell von {}: es kommt aus dem Artikel und lässt sich noch nicht je Option bearbeiten	Modèle 3D de {} : il vient de l'article et ne peut pas encore être modifié par option	Modelo 3D de {}: viene del artículo y aún no se puede editar por opción
+3D only	nur 3D	3D seulement	solo 3D
 3D topology	3D-Topologie	Topologie 3D	Topología 3D
 3D view in new window	3D-Ansicht in neuem Programmfenster	Vue 3D dans une nouvelle fenêtre	Vista 3D en una ventana nueva
 4. Draw wires with the wire tool ({}); they end on connection points. Potentials and interruption points name the nets across pages.	4. Verbindungen mit dem Verbindungswerkzeug ({}) zeichnen; sie enden an Anschlusspunkten. Potenziale und Unterbrechungsstellen benennen die Netze seitenübergreifend.	4. Tracez des fils avec l'outil fil ({}) ; ils se terminent sur les points de connexion. Les potentiels et les points d'interruption nomment les réseaux entre les pages.	4. Dibuje conductores con la herramienta de conductor ({}); terminan en los puntos de conexión. Los potenciales y los puntos de interrupción nombran las redes entre páginas.
@@ -437,6 +439,7 @@ Arrangement of {}	Anordnung von {}	Disposition de {}	Disposición de {}
 Array	Feld	Champ	Campo
 Arrow at the end	Pfeil am Ende	Flèche à la fin	Flecha al final
 Arrow at the start	Pfeil am Anfang	Flèche au début	Flecha al inicio
+Arrow keys	Pfeiltasten	Touches fléchées	Teclas de flecha
 Arrows move what is chosen, Shift ten steps.	Pfeiltasten verschieben das Gewählte, mit Umschalt zehn Schritte.	Les flèches déplacent la sélection, Maj de dix pas.	Las flechas mueven lo elegido, Mayús diez pasos.
 As a click on the page: a switch changes over, a push button is pressed for a moment	Wie ein Klick auf der Seite: Ein Schalter schaltet um, ein Taster wird kurz gedrückt	Comme un clic sur la page : un interrupteur bascule, un bouton-poussoir est enfoncé un instant	Como un clic en la página: un interruptor conmuta, un pulsador se pulsa un momento
 As a tree: every device below the one it is fed from	Als Baum: jedes Betriebsmittel unter dem, von dem es gespeist wird	En arbre : chaque appareil sous celui qui l'alimente	Como árbol: cada dispositivo bajo el que lo alimenta
@@ -531,6 +534,7 @@ Back where it lies by itself	Zurück an den Platz von selbst	Revenir à la place
 Back with Base form in the violet bar (Esc).	Zurück mit Grundform in der violetten Leiste (Esc).	Retour avec Forme de base dans la barre violette (Échap).	Volver con Forma base en la barra violeta (Esc).
 Back-up up to (kA)	Back-up bis (kA)	Accompagnement jusqu'à (kA)	Respaldo hasta (kA)
 Background	Hintergrund	Arrière-plan	Fondo
+Backspace	Rücktaste	Retour arrière	Retroceso
 Ballast	Ballast	Lest	Lastre
 Ballast per module	Ballast je Modul	Lest par module	Lastre por módulo
 Base families	Grundfamilien	Familles de base	Familias base
@@ -742,6 +746,7 @@ Choose file…	Datei wählen…	Choisir un fichier…	Elegir archivo…
 Choose folder…	Ordner wählen…	Choisir le dossier…	Elegir carpeta…
 Choose image…	Bild wählen…	Choisir une image…	Elegir imagen…
 Choose layer ⏷	Ebene wählen ⏷	Choisir le calque ⏷	Elegir capa ⏷
+Choose nothing	Nichts auswählen	Ne rien choisir	No elegir nada
 Choose pages	Seiten wählen	Choisir les pages	Elegir páginas
 Choose the building.	Das Gebäude wählen.	Choisir le bâtiment.	Elija el edificio.
 Chooses every element of the drawing or every body of the model	Wählt alle Elemente der Zeichnung oder alle Körper des Modells	Sélectionne tous les éléments du dessin ou tous les corps du modèle	Elige todos los elementos del dibujo o todos los cuerpos del modelo
@@ -1063,6 +1068,9 @@ Cross-select mode on: the schematic and the panel layout select the same	Queraus
 Crossed wires	Gekreuzte Verbindungen	Fils croisés	Cables cruzados
 Ctrl + click on the text opens it as well	Strg + Klick auf den Text öffnet ihn ebenfalls	Ctrl + clic sur le texte l'ouvre aussi	Ctrl + clic en el texto también lo abre
 Ctrl+A	Ctrl+A	Ctrl+A	Ctrl+A
+Ctrl+Shift+A	Strg+Umschalt+A	Ctrl+Maj+A	Ctrl+Mayús+A
+Ctrl+Y / Ctrl+Shift+Z	Strg+Y / Strg+Umschalt+Z	Ctrl+Y / Ctrl+Maj+Z	Ctrl+Y / Ctrl+Mayús+Z
+Ctrl+Z	Strg+Z	Ctrl+Z	Ctrl+Z
 Current at maximum power	Strom bei maximaler Leistung	Courant à puissance maximale	Corriente a potencia máxima
 Current passes through	Strom fließt durch	Courant traversant	Corriente pasante
 Current-carrying capacity: {} × IEC 60204-1, table 6	Strombelastbarkeit: {} × IEC 60204-1, Tabelle 6	Courant admissible : {} × IEC 60204-1, tableau 6	Intensidad admisible: {} × IEC 60204-1, tabla 6
@@ -1171,6 +1179,7 @@ Delete the {} checked parts?	Die {} angehakten Artikel löschen?	Supprimer les {
 Delete this workspace	Diesen Arbeitsbereich löschen	Supprimer cet espace de travail	Eliminar este espacio de trabajo
 Delete value	Wert löschen	Supprimer la valeur	Eliminar valor
 Delete variant	Variante löschen	Supprimer la variante	Eliminar variante
+Delete what is chosen	Gewähltes löschen	Supprimer ce qui est choisi	Eliminar lo elegido
 Delete zone	Zone löschen	Supprimer la zone	Eliminar zona
 Deleted completely: {} items of the layout, {} functions on the pages	Vollständig gelöscht: {} Elemente des Aufbaus, {} Funktionen auf den Seiten	Supprimé entièrement : {} éléments de l'implantation, {} fonctions sur les pages	Eliminado por completo: {} elementos del diseño, {} funciones en las páginas
 Deleted completely: {} items of the layout, {} functions on the pages; {} functions stay on pages that cannot be edited	Vollständig gelöscht: {} Elemente des Aufbaus, {} Funktionen auf den Seiten; {} Funktionen bleiben auf Seiten, die nicht bearbeitet werden können	Supprimé entièrement : {} éléments de l'implantation, {} fonctions sur les pages ; {} fonctions restent sur des pages qui ne peuvent pas être modifiées	Eliminado por completo: {} elementos del diseño, {} funciones en las páginas; {} funciones quedan en páginas que no se pueden editar
@@ -1492,8 +1501,10 @@ End angle	Endwinkel	Angle d'arrivée	Ángulo final
 End brackets and end plates from the tech data of the terminal parts (End bracket, End plate)	Endhalter und Abschlussdeckel aus den technischen Daten der Klemmenartikel (End bracket, End plate)	Butées d'arrêt et flasques d'extrémité d'après les données techniques des articles de bornes (End bracket, End plate)	Soportes finales y tapas finales según los datos técnicos de los artículos de bornas (End bracket, End plate)
 End of the arc	Bogenende	Fin de l'arc	Fin del arco
 End point	Endpunkt	Point d'arrivée	Punto final
+End the curve drawn; Esc also breaks off what is drawn or renamed	Gezeichnete Kurve beenden; Esc bricht auch Zeichnen oder Umbenennen ab	Terminer la courbe tracée ; Échap interrompt aussi le dessin ou le renommage	Terminar la curva dibujada; Esc también interrumpe lo dibujado o renombrado
 End treatment of the connectors	Leitungsenden an den Steckverbindern	Traitement des extrémités aux connecteurs	Tratamiento de los extremos en los conectores
 Ends the shared session; the project with your changes stays open as a local recovery copy, Save saves it to a file	Beendet die gemeinsame Sitzung; das Projekt bleibt mit Ihren Änderungen als lokale Wiederherstellungskopie geöffnet, Speichern speichert es in eine Datei	Termine la session partagée ; le projet reste ouvert avec vos modifications en copie de récupération locale, Enregistrer l'enregistre dans un fichier	Termina la sesión compartida; el proyecto sigue abierto con sus cambios como copia de recuperación local, Guardar lo guarda en un archivo
+Enter / Esc	Eingabe / Esc	Entrée / Échap	Intro / Esc
 Enter a device tag – an empty tag is not applied.	BMK eingeben – ein leeres BMK wird nicht übernommen.	Saisissez un repère – un repère vide n'est pas appliqué.	Introduzca una identificación – una identificación vacía no se aplica.
 Enter a user name and a valid HTTP or HTTPS server address to remember this sign-in.	Zum Merken der Anmeldung einen Benutzernamen und eine gültige HTTP- oder HTTPS-Serveradresse eingeben.	Saisissez un nom d’utilisateur et une adresse de serveur HTTP ou HTTPS valide pour mémoriser cette connexion.	Introduzca un nombre de usuario y una dirección de servidor HTTP o HTTPS válida para recordar este inicio de sesión.
 Enter a user name: other users see it on your locks.	Geben Sie einen Benutzernamen ein: andere Benutzer sehen ihn an Ihren Sperren.	Saisissez un nom d'utilisateur : les autres utilisateurs le voient sur vos verrous.	Introduzca un nombre de usuario: los demás usuarios lo ven en sus bloqueos.
@@ -1733,6 +1744,7 @@ Furniture	Möbel	Mobilier	Mobiliario
 Furniture and task areas	Möbel und Bereiche der Sehaufgabe	Mobilier et zones de travail	Mobiliario y áreas de tarea
 Furniture, task areas and observers	Möbel, Bereiche der Sehaufgabe und Beobachter	Mobilier, zones de travail et observateurs	Mobiliario, áreas de tarea y observadores
 Further devices	Weitere Betriebsmittel	Autres appareils	Otros equipos
+Further keys	Weitere Tasten	Autres touches	Otras teclas
 Further placement of the function on page {}	Weitere Platzierung der Funktion auf Seite {}	Placement supplémentaire de la fonction à la page {}	Colocación adicional de la función en la página {}
 Further project settings	Weitere Projekteinstellungen	Autres paramètres du projet	Más ajustes del proyecto
 Further views	Weitere Ansichten	Autres vues	Otras vistas
@@ -1979,6 +1991,7 @@ In review	In Prüfung	En revue	En revisión
 In strip order, so that the first jumper is 1; their kinds go with them	In Leistenreihenfolge, die erste Brücke ist 1; ihre Art geht mit	Dans l'ordre du bornier, le premier pont est 1 ; leur type les suit	En el orden de la regleta, el primer puente es 1; su tipo va con ellos
 In strip order; PE and other non-numeric terminals keep their designation	In Leistenreihenfolge; PE und andere nicht numerische Klemmen behalten ihre Bezeichnung	Dans l'ordre du bornier ; PE et les autres bornes non numériques conservent leur désignation	En el orden de la regleta; PE y otros bornes no numéricos conservan su designación
 In the browser only services that allow requests from web pages work (Anthropic does; for Ollama set OLLAMA_ORIGINS).	Im Browser funktionieren nur Dienste, die Anfragen von Webseiten zulassen (Anthropic tut das; für Ollama OLLAMA_ORIGINS setzen).	Dans le navigateur, seuls les services qui acceptent les requêtes de pages web fonctionnent (Anthropic oui ; pour Ollama, définissez OLLAMA_ORIGINS).	En el navegador solo funcionan los servicios que admiten solicitudes de páginas web (Anthropic lo hace; para Ollama defina OLLAMA_ORIGINS).
+In the drawings only; on the 3D model: {}	Nur in den Zeichnungen; am 3D-Modell: {}	Dans les dessins seulement ; sur le modèle 3D : {}	Solo en los dibujos; en el modelo 3D: {}
 In the filtered rows	In den gefilterten Zeilen	Dans les lignes filtrées	En las filas filtradas
 In the middle of the first wire	In der Mitte des ersten Verbindungsstücks	Au milieu du premier fil	En el centro del primer cable
 In the middle of the front or right slope, on a flat roof tilted towards the front; move it to its place	In der Mitte der vorderen oder rechten Dachfläche, auf einem Flachdach nach vorn aufgeständert; an seinen Platz verschieben	Au milieu du pan avant ou droit, sur un toit plat incliné vers l'avant ; déplacez-le à sa place	En el centro del faldón delantero o derecho, en una cubierta plana inclinado hacia delante; muévalo a su sitio
@@ -2105,6 +2118,7 @@ Keys and gestures	Tasten und Gesten	Touches et gestes	Teclas y gestos
 Keys of the 3D view	Tasten der 3D-Ansicht	Touches de la vue 3D	Teclas de la vista 3D
 Keys of the commands	Tasten der Befehle	Touches des commandes	Teclas de los comandos
 Keys of the page editor	Tasten des Seiteneditors	Touches de l'éditeur de page	Teclas del editor de páginas
+Keys of the tools	Tasten der Werkzeuge	Touches des outils	Teclas de las herramientas
 Keywords: {}	Schlagwörter: {}	Mots-clés : {}	Palabras clave: {}
 KiCad board imported as device {} on page {}: {} connection points	KiCad-Platine als Betriebsmittel {} auf Seite {} importiert: {} Anschlusspunkte	Carte KiCad importée comme appareil {} sur la page {} : {} points de connexion	Placa de KiCad importada como dispositivo {} en la página {}: {} puntos de conexión
 KiCad import failed: {}	KiCad-Import fehlgeschlagen: {}	Échec de l'import KiCad : {}	Error al importar de KiCad: {}
@@ -2404,6 +2418,7 @@ Move to window	In Programmfenster verschieben	Déplacer vers la fenêtre	Mover a
 Move up	Nach oben	Monter	Subir
 Move up in the 3D view (held)	In der 3D-Ansicht nach oben bewegen (gedrückt halten)	Monter dans la vue 3D (maintenir)	Subir en la vista 3D (mantener pulsado)
 Move up: it wins over the values below where they change the same	Nach oben: gewinnt über die Werte darunter, wo sie dasselbe ändern	Monter : elle l'emporte sur les valeurs du dessous là où elles modifient la même chose	Subir: gana sobre los valores de abajo donde cambian lo mismo
+Move what is chosen by one step (Shift: ten steps)	Gewähltes um einen Schritt verschieben (Umschalt: zehn Schritte)	Déplacer ce qui est choisi d’un pas (Maj : dix pas)	Mover lo elegido un paso (Mayús: diez pasos)
 Move zero point by	Nullpunkt verschieben um	Déplacer le point zéro de	Mover el punto cero
 Moved back by	Zurück bewegt von	Reculé par	Movido hacia atrás por
 Moved by	Verschoben um	Déplacé de	Desplazado
@@ -2647,6 +2662,7 @@ No string yet: the modules are not connected.	Noch kein String: die Module sind 
 No subprojects were taken out of this project.	Aus diesem Projekt wurden keine Teilprojekte ausgelagert.	Aucun sous-projet n'a été extrait de ce projet.	No se ha extraído ningún subproyecto de este proyecto.
 No terminal strips: place terminals in a schematic first.	Keine Klemmenleisten: Platzieren Sie zuerst Klemmen in einem Schaltplan.	Aucun bornier : placez d'abord des bornes dans un schéma.	No hay regletas de bornes: coloca primero bornes en un esquema.
 No text	Kein Text	Pas de texte	Sin texto
+No topic contains this.	Kein Thema enthält das.	Aucun sujet ne contient cela.	Ningún tema contiene esto.
 No user symbols yet. Create one or copy a built-in symbol.	Noch keine Benutzersymbole. Erstellen Sie eines oder kopieren Sie ein eingebautes Symbol.	Aucun symbole utilisateur pour l'instant. Créez-en un ou copiez un symbole intégré.	Aún no hay símbolos de usuario. Crea uno o copia un símbolo incorporado.
 No voltage: no source reaches this wire	Keine Spannung: Keine Quelle erreicht diesen Draht	Pas de tension : aucune source n'atteint ce fil	Sin tensión: ninguna fuente llega a este cable
 Node	Knoten	Nœud	Nodo
@@ -2744,6 +2760,7 @@ On a touch screen; trackpads leave three-finger gestures to the system.	Auf dem 
 On a wall: it is moved in the layout space	An einer Wand: Sie wird im Layoutbereich verschoben	Sur un mur : il se déplace dans l'espace de montage	En una pared: se mueve en el espacio de montaje
 On half of the working plane	Auf der Hälfte der Nutzebene	Sur la moitié du plan utile	En la mitad del plano de trabajo
 On startup	Beim Start	Au démarrage	Al iniciar
+On the 3D model only; in the drawings: {}	Nur am 3D-Modell; in den Zeichnungen: {}	Sur le modèle 3D seulement ; dans les dessins : {}	Solo en el modelo 3D; en los dibujos: {}
 On the centre line, straight from the luminaires that shine in emergency operation	Auf der Mittellinie, direkt von den Leuchten, die im Notbetrieb leuchten	Sur l'axe, directement des luminaires allumés en fonctionnement de secours	Sobre el eje, directamente de las luminarias que lucen en funcionamiento de emergencia
 On the roof, joined to the air-termination conductors; move it to its place	Auf dem Dach, mit den Fangleitungen verbunden; an ihren Platz verschieben	Sur le toit, reliée aux conducteurs de capture ; la déplacer à sa place	En el tejado, unida a los conductores captadores; muévala a su lugar
 Once per number	Einmal je Anzahl	Une fois par nombre	Una vez por número
@@ -3679,6 +3696,7 @@ Seal	Einzeladerabdichtung	Joint	Junta
 Search (* and ? as placeholders)…	Suchen (* und ? als Platzhalter)…	Rechercher (* et ? comme jokers)…	Buscar (* y ? como comodines)…
 Search below this folder	Unterhalb dieses Ordners suchen	Rechercher sous ce dossier	Buscar debajo de esta carpeta
 Search the enclosures of the parts database and the catalogs for a new one	Die Gehäuse der Artikeldatenbank und der Kataloge nach einem neuen durchsuchen	Chercher une nouvelle enveloppe dans la base de données des articles et les catalogues	Buscar una nueva envolvente en la base de datos de artículos y los catálogos
+Search the help	Hilfe durchsuchen	Chercher dans l’aide	Buscar en la ayuda
 Search the parts server by catalog, product group and technical data, add parts and check the database for updates	Den Artikelserver nach Katalog, Produktgruppe und technischen Daten durchsuchen, Artikel übernehmen und die Datenbank auf Aktualisierungen prüfen	Rechercher sur le serveur d'articles par catalogue, groupe de produits et données techniques, ajouter des articles et vérifier les mises à jour de la base	Buscar en el servidor de artículos por catálogo, grupo de productos y datos técnicos, añadir artículos y comprobar actualizaciones de la base de datos
 Search…	Suchen…	Rechercher…	Buscar…
 Seated	Sitzend	Assis	Sentado
@@ -4131,6 +4149,7 @@ Take selection out of its option	Auswahl aus ihrer Option nehmen	Retirer la sél
 Take the acceptance back	Akzeptanz zurücknehmen	Annuler l'acceptation	Deshacer la aceptación
 Take the condition away	Bedingung entfernen	Retirer la condition	Quitar la condición
 Take the group away	Gruppe entfernen	Retirer le groupe	Quitar el grupo
+Take the last point of the curve drawn back	Letzten Punkt der gezeichneten Kurve zurücknehmen	Reprendre le dernier point de la courbe tracée	Quitar el último punto de la curva dibujada
 Take the room out of the building; it stays where it stands	Raum aus dem Gebäude nehmen; er bleibt, wo er steht	Retirer la pièce du bâtiment ; elle reste où elle est	Sacar la sala del edificio; queda donde está
 Taken into the drawing: drawn faded	In die Zeichnung übernommen: blass dargestellt	Reprise dans le dessin : affichée en pâle	Adoptada en el dibujo: se muestra atenuada
 Taken into the project	In das Projekt übernommen	Repris dans le projet	Incorporado al proyecto

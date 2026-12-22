@@ -71,3 +71,39 @@ fn enter_applies_a_window_whose_entries_are_complete() {
     assert_eq!(framed_with(&ctx, || Frame::new("t_enter2", "E").apply("Create", false), &[egui::Key::Enter]), Framed::Open);
     assert_eq!(framed_with(&ctx, || Frame::new("t_enter3", "E").apply("Create", true).no_enter(), &[egui::Key::Enter]), Framed::Open);
 }
+
+#[test]
+fn a_window_keeps_its_place_and_size_when_what_it_shows_grows() {
+    // Review R56.5 (video 3): the help grew and jumped with each topic; all windows did. A window
+    // keeps its rectangle, its content scrolls.
+    let ctx = egui::Context::default();
+    let rect = |lines: usize, resizable: bool| {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 720.0))), ..Default::default() };
+        let id = if resizable { "t_grow" } else { "t_grow_fixed" };
+        ctx.run_ui(input, |ui| {
+            let f = Frame::new(id, "Grows").width(500.0);
+            let f = if resizable { f.resizable() } else { f };
+            f.show(ui.ctx(), |ui| {
+                for k in 0..lines {
+                    ui.label(format!("line {k}"));
+                }
+            });
+        })
+        .drop_without_applying_deltas();
+        ctx.memory(|m| m.area_rect(Frame::new(id, "").window_id()))
+    };
+    for _ in 0..3 {
+        rect(3, true);
+    }
+    let small = rect(3, true).expect("the window is shown");
+    let large = rect(80, true).unwrap();
+    assert_eq!(small, large, "the same rectangle with 3 and with 80 lines");
+    assert!(large.bottom() <= 720.0 && large.top() >= 0.0);
+    // A window that cannot be resized grows downwards only: its top left corner stays.
+    for _ in 0..3 {
+        rect(3, false);
+    }
+    let (a, b) = (rect(3, false).unwrap(), rect(80, false).unwrap());
+    assert_eq!(a.left_top(), b.left_top());
+    assert!(b.bottom() <= 720.0, "{b:?}");
+}

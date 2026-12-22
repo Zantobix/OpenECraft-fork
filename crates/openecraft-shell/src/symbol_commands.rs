@@ -113,6 +113,34 @@ pub const TOOL_KEYS: [ToolKey; 10] = [
     tk(KeyTool::Zero, Key::O, "O", (true, true)),
 ];
 
+/// Keys that are no command and pick no tool: the keys (modifiers named in `name`), what they
+/// do and the views they work in.
+#[derive(Clone, Copy, Debug)]
+pub struct OtherKey {
+    pub keys: &'static [Key],
+    /// The keys as they are named on the keyboard (translated where shown).
+    pub name: &'static str,
+    pub what: &'static str,
+    pub in_2d: bool,
+    pub in_3d: bool,
+}
+
+const fn ok(keys: &'static [Key], name: &'static str, what: &'static str, (in_2d, in_3d): (bool, bool)) -> OtherKey {
+    OtherKey { keys, name, what, in_2d, in_3d }
+}
+
+/// The keys of the editor beside the commands and the tools (review R56.10: the help lists them
+/// all from the tables; a test of the editor checks that every key it reads is in one).
+pub const OTHER_KEYS: [OtherKey; 7] = [
+    ok(&[Key::Z], tr_const!("Ctrl+Z"), tr_const!("Undo"), (true, true)),
+    ok(&[Key::Y, Key::Z], tr_const!("Ctrl+Y / Ctrl+Shift+Z"), tr_const!("Redo"), (true, true)),
+    ok(&[Key::A], tr_const!("Ctrl+Shift+A"), tr_const!("Choose nothing"), (true, true)),
+    ok(&[Key::ArrowLeft, Key::ArrowRight, Key::ArrowUp, Key::ArrowDown], tr_const!("Arrow keys"), tr_const!("Move what is chosen by one step (Shift: ten steps)"), (true, true)),
+    ok(&[Key::Delete], tr_const!("Del"), tr_const!("Delete what is chosen"), (true, true)),
+    ok(&[Key::Backspace], tr_const!("Backspace"), tr_const!("Take the last point of the curve drawn back"), (true, false)),
+    ok(&[Key::Enter, Key::Escape], tr_const!("Enter / Esc"), tr_const!("End the curve drawn; Esc also breaks off what is drawn or renamed"), (true, false)),
+];
+
 /// The name of the key of `tool` in the 2D (`three_d` false) or the 3D view.
 pub fn tool_key(tool: KeyTool, three_d: bool) -> Option<&'static str> {
     TOOL_KEYS.iter().find(|k| k.tool == tool && if three_d { k.in_3d } else { k.in_2d }).map(|k| k.name)

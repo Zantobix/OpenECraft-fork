@@ -3571,10 +3571,19 @@ pub fn help_window(ctx: &egui::Context, open: &mut bool, topic: &mut HelpTopic, 
         ui.horizontal_top(|ui| {
             ui.vertical(|ui| {
                 ui.set_width(170.0);
-                for t in HelpTopic::ALL {
-                    if ui.selectable_label(*topic == t, tr(t.title())).clicked() {
-                        *topic = t;
+                // Review R56.5: a search over the topics (their titles, texts and steps).
+                let id = ui.id().with("symed_help_search");
+                let mut find = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_default();
+                ui.add(egui::TextEdit::singleline(&mut find).hint_text(tr("Search the help")).desired_width(f32::INFINITY));
+                ui.data_mut(|d| d.insert_temp(id, find.clone()));
+                let found = HelpTopic::found(&find, level);
+                for t in &found {
+                    if ui.selectable_label(*topic == *t, tr(t.title())).clicked() {
+                        *topic = *t;
                     }
+                }
+                if found.is_empty() {
+                    ui.add(egui::Label::new(RichText::new(tr("No topic contains this.")).weak()).wrap());
                 }
             });
             ui.separator();
@@ -3632,6 +3641,27 @@ pub fn help_window(ctx: &egui::Context, open: &mut bool, topic: &mut HelpTopic, 
     *open = out == crate::app::dialog::Framed::Open;
 }
 
+impl HelpTopic {
+    /// The topics whose title, text, steps or note at `level` contain `find` (any case), all
+    /// for no text; the keys and properties lists count to their topics.
+    pub fn found(find: &str, level: crate::app::symbol_editor::Level) -> Vec<HelpTopic> {
+        let find = find.trim().to_lowercase();
+        HelpTopic::ALL
+            .into_iter()
+            .filter(|t| {
+                let mut words: Vec<String> = [t.title(), t.text()].into_iter().chain(t.steps()).chain(t.at_level(level)).map(|x| tr(x).to_string()).collect();
+                if *t == HelpTopic::Keys {
+                    words.extend(key_rows().into_iter().flat_map(|(k, w, _)| [k, w]));
+                }
+                if *t == HelpTopic::Properties {
+                    words.extend(properties_at(level.rank()).into_iter().flat_map(|(_, ps)| ps).map(|(title, _)| tr(title).to_string()));
+                }
+                find.is_empty() || words.iter().any(|w| w.to_lowercase().contains(&find))
+            })
+            .collect()
+    }
+}
+
 /// The properties of each kind of element a level of rank `rank` shows (B17.1: the help
 /// says nothing the level lacks), from the table of the schema: per kind its title and the
 /// title and tip of each property, in the order of the table, each once.
@@ -3667,17 +3697,37 @@ pub fn property_list(ui: &mut egui::Ui, rank: u8) {
     }
 }
 
-/// The commands of the table of the shell with their keys and what a view lacks.
+/// Every key of the editor from its tables (review R56.10): the commands, the tools, the other
+/// keys; each with its key, what it does and in which view only (none: both).
+pub fn key_rows() -> Vec<(String, String, Option<&'static str>)> {
+    use crate::app::symbol_editor::commands;
+    use openecraft_shell::symbol_commands::{KeyTool, OTHER_KEYS, TOOL_KEYS};
+    let only = |d2: bool, d3: bool| match (d2, d3) {
+        (true, false) => Some(tr_const!("2D only")),
+        (false, true) => Some(tr_const!("3D only")),
+        _ => None,
+    };
+    let fmt = |k: &egui::KeyboardShortcut| k.format(&egui::ModifierNames::NAMES, cfg!(target_os = "macos")).replace("CloseBracket", "]").replace("OpenBracket", "[");
+    let mut rows: Vec<_> = commands::COMMANDS.iter().filter_map(|d| d.key.map(|k| (fmt(&k), tr(d.title).to_string(), only(d.not_in_2d.is_none(), d.not_in_3d.is_none())))).collect();
+    for k in TOOL_KEYS {
+        let what = match k.tool {
+            KeyTool::Draw(t) => SymTool::ALL.iter().find(|(x, _, _)| *x == t).map_or(String::new(), |(_, n, _)| tr(n).trim_start_matches(|c: char| !c.is_alphanumeric()).trim().to_string()),
+            KeyTool::Move => tr("Move").to_string(),
+            KeyTool::Zero => tr("Zero point").to_string(),
+        };
+        rows.push((k.name.to_string(), what, only(k.in_2d, k.in_3d)));
+    }
+    rows.extend(OTHER_KEYS.iter().map(|k| (tr(k.name).to_string(), tr(k.what).to_string(), only(k.in_2d, k.in_3d))));
+    rows
+}
+
+/// [`key_rows`] as a table of the help.
 pub fn key_list(ui: &mut egui::Ui) {
-    use crate::app::symbol_editor::{commands, key_text};
-    egui::Grid::new("symed_keys").striped(true).show(ui, |ui| {
-        for d in commands::COMMANDS.iter().filter(|d| d.key.is_some()) {
-            ui.label(RichText::new(key_text(ui.ctx(), d.cmd)).monospace());
-            let row = ui.label(tr(d.title));
-            match d.missing(true) {
-                Some(why) => row.on_hover_text(format!("{} {}", tr("2D only:"), tr(why))),
-                None => row.on_hover_text(tr(d.tip)),
-            };
+    egui::Grid::new("symed_keys").striped(true).num_columns(3).show(ui, |ui| {
+        for (key, what, only) in key_rows() {
+            ui.label(RichText::new(key).monospace());
+            ui.label(what);
+            ui.label(RichText::new(only.map(tr).unwrap_or_default()).weak());
             ui.end_row();
         }
     });
