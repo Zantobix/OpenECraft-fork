@@ -350,3 +350,32 @@ fn a_box_chosen_in_the_structure_is_brought_into_view_when_it_is_not_seen() {
     let far = ([5000.0, 0.0, 0.0], [5010.0, 10.0, 10.0]);
     assert_eq!(pan_to(&cam, size, bounds, [0.0; 3], far), [4955.0, -45.0, -45.0]);
 }
+
+#[test]
+fn the_grid_of_a_3d_view_lies_behind_the_model() {
+    // Review R56.1 (video 3): the grid through the zero point lay over the faces of a model
+    // standing in front of it. It goes back behind the model, its lines still through the
+    // zero point.
+    let bounds = ([-10.0, -10.0, -5.0], [10.0, 10.0, 20.0]);
+    // Looking down -z (from the front): behind the model is its lowest z.
+    assert_eq!(grid_plane(bounds, [0.0, 0.0, 0.0], [0.0, 0.0, -1.0]), (2, [0.0, 0.0, -5.0]));
+    // From behind: its highest z.
+    assert_eq!(grid_plane(bounds, [0.0, 0.0, 0.0], [0.1, 0.0, 1.0]), (2, [0.0, 0.0, 20.0]));
+    // A zero point further back than the model keeps the grid there.
+    assert_eq!(grid_plane(bounds, [1.0, 2.0, -9.0], [0.0, 0.0, -1.0]), (2, [1.0, 2.0, -9.0]));
+}
+
+#[test]
+fn a_pale_piece_beside_its_body_keeps_the_line_between_them() {
+    // Review R56.7: the further pieces of a body repeated, drawn pale beside it, lost the line
+    // where they touch it (two faces in one plane along one line counted as one face). Where
+    // the two faces have two colours the line stays; of one colour they are one face still.
+    let edge_at_ten = |colours: [[u8; 3]; 2]| {
+        let mut m = Mesh3d::default();
+        m.add_painted_box([0.0, 0.0, 0.0], [10.0, 10.0, 10.0], colours[0]);
+        m.add_painted_box([10.0, 0.0, 0.0], [20.0, 10.0, 10.0], colours[1]);
+        feature_edges(&m).iter().filter(|(a, b)| (a[0] - 10.0).abs() < 1e-3 && (b[0] - 10.0).abs() < 1e-3).count()
+    };
+    assert!(edge_at_ten([[200, 100, 50], [150, 153, 160]]) >= 4, "the line round the pale piece");
+    assert_eq!(edge_at_ten([[150, 153, 160], [150, 153, 160]]), 0, "one colour: one face, as before");
+}

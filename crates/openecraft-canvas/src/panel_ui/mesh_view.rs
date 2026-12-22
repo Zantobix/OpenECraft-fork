@@ -98,7 +98,11 @@ pub fn feature_edges(mesh: &Mesh3d) -> Vec<([f32; 3], [f32; 3])> {
     type Edge = ([f32; 3], [f32; 3]);
     type Faces = std::collections::HashMap<([i64; 3], [i64; 3]), (Edge, Vec<[f32; 3]>)>;
     let mut faces = Faces::new();
-    for t in &mesh.triangles {
+    // The colour of the faces each edge borders on (review R56.7: where faces of two colours
+    // meet, a pale further piece beside its body, the line between them is an edge).
+    let mut colours: std::collections::HashMap<([i64; 3], [i64; 3]), Vec<[u8; 3]>> = std::collections::HashMap::new();
+    for (ti, t) in mesh.triangles.iter().enumerate() {
+        let colour = mesh.colors.get(ti).copied().unwrap_or(UNPAINTED);
         let v = t.map(|i| mesh.vertices[i as usize]);
         let normal = norm(cross(sub(v[1], v[0]), sub(v[2], v[0])));
         if normal.iter().any(|c| c.is_nan()) {
@@ -111,12 +115,16 @@ pub fn feature_edges(mesh: &Mesh3d) -> Vec<([f32; 3], [f32; 3])> {
             }
             let k = if ka < kb { (ka, kb) } else { (kb, ka) };
             faces.entry(k).or_insert(((a, b), Vec::new())).1.push(normal);
+            colours.entry(k).or_default().push(colour);
         }
     }
     let (single, shared): (Vec<_>, Vec<_>) = faces.into_iter().partition(|(_, (_, ns))| ns.len() == 1);
+    let two_coloured: std::collections::HashSet<([i64; 3], [i64; 3])> = colours.iter().filter(|(_, c)| c.windows(2).any(|w| w[0] != w[1])).map(|(k, _)| *k).collect();
+    let colour_of = |k: &([i64; 3], [i64; 3])| colours.get(k).and_then(|c| c.first()).copied().unwrap_or(UNPAINTED);
+    let single_colours: Vec<[u8; 3]> = single.iter().map(|(k, _)| colour_of(k)).collect();
     let single: Vec<(Edge, Vec<[f32; 3]>)> = single.into_iter().map(|(_, x)| x).collect();
     // Each edge with the normals of its faces (looked at again below, review R52.7).
-    let mut out: Vec<(Edge, Vec<[f32; 3]>)> = shared.into_iter().filter(|(_, (_, ns))| ns.iter().any(|n| ns.iter().any(|m| dot(*n, *m).abs() < 0.9))).map(|(_, x)| x).collect();
+    let mut out: Vec<(Edge, Vec<[f32; 3]>)> = shared.into_iter().filter(|(k, (_, ns))| two_coloured.contains(k) || ns.iter().any(|n| ns.iter().any(|m| dot(*n, *m).abs() < 0.9))).map(|(_, x)| x).collect();
     // Review R51.27: an edge of one face only is the border of the model, unless a face
     // beside it meets it along the same line (a cut leaves faces split at other points):
     // then it is an edge only where those faces meet at an angle.
@@ -146,7 +154,7 @@ pub fn feature_edges(mesh: &Mesh3d) -> Vec<([f32; 3], [f32; 3])> {
         d0 < 0.01 && d1 < 0.01 && t0.max(t1).min(len) - t0.min(t1).max(0.0) > 0.01
     };
     for (k, (e, ns)) in single.iter().enumerate() {
-        let near: Vec<&[f32; 3]> = lines.get(&dir_key(*e)).into_iter().flatten().filter(|j| **j != k && overlap(*e, single[**j].0)).map(|j| &single[*j].1[0]).collect();
+        let near: Vec<&[f32; 3]> = lines.get(&dir_key(*e)).into_iter().flatten().filter(|j| **j != k && single_colours[**j] == single_colours[k] && overlap(*e, single[**j].0)).map(|j| &single[*j].1[0]).collect();
         if near.is_empty() || near.iter().any(|m| dot(ns[0], **m).abs() < 0.9) {
             out.push((*e, ns.clone()));
         }
@@ -159,6 +167,10 @@ pub fn feature_edges(mesh: &Mesh3d) -> Vec<([f32; 3], [f32; 3])> {
     let mut out: Vec<Edge> = out
         .into_iter()
         .flat_map(|(e, ns)| {
+            let (ka, kb) = (key(e.0), key(e.1));
+            if two_coloured.contains(&if ka < kb { (ka, kb) } else { (kb, ka) }) {
+                return vec![e];
+            }
             let mine: Vec<_> = ns.iter().filter_map(|n| planes.get(&plane_key(*n, e.0))).collect();
             split_at_corners(&mine, e).into_iter().filter(|x| !inside_a_face(&mine, *x)).collect::<Vec<_>>()
         })
@@ -543,6 +555,18 @@ pub fn grid_lines((lo, hi): ([f32; 3], [f32; 3]), origin: [f32; 3], across: usiz
     out
 }
 
+/// The plane of the grid of a 3D view looking along `fwd` at a model of `bounds`: across the
+/// axis looked along, through `origin` (its lines through the zero point), moved back behind
+/// the model where the model reaches further back (review R56.1: the grid lay over the faces of
+/// a model in front of its zero point, as a backdrop it covers nothing). Gives the axis and the
+/// point.
+pub fn grid_plane((lo, hi): ([f32; 3], [f32; 3]), origin: [f32; 3], fwd: [f32; 3]) -> (usize, [f32; 3]) {
+    let across = facing_axis(fwd);
+    let mut at = origin;
+    at[across] = if fwd[across] > 0.0 { hi[across].max(origin[across]) } else { lo[across].min(origin[across]) };
+    (across, at)
+}
+
 /// The axis the view looks along most (`fwd`: its direction).
 pub fn facing_axis(fwd: [f32; 3]) -> usize {
     (0..3).max_by(|a, b| fwd[*a].abs().total_cmp(&fwd[*b].abs())).unwrap_or(2)
@@ -881,7 +905,8 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     mm_per_pixel = Some(per).filter(|p| p.is_finite() && *p > 0.0).or(mm_per_pixel);
     let grid = overlay.grid.map(|g| {
         let step = openecraft_parts::step::chosen(g.fixed, mm_per_pixel.map(|p| 1.0 / p));
-        (facing_axis(cam.fwd), step, grid_lines(fitted, g.origin, facing_axis(cam.fwd), step))
+        let (across, at) = grid_plane(fitted, g.origin, cam.fwd);
+        (across, step, grid_lines(fitted, at, across, step), at)
     });
     let on_cube = |p: egui::Pos2| egui::Rect::from_center_size(centre, cube.size()).contains(p);
     // The point the pointer is near (R34.1), marked while hovering, taken when clicked.
@@ -922,8 +947,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     let key = overlay.see_through.iter().fold(mesh_key(drawn), |k, [r, g, b]| k.rotate_left(7) ^ 0x9e37_79b9_7f4a_7c15 ^ u64::from_le_bytes([*r, *g, *b, 1, 0, 0, 0, 0]));
     // The grid is part of the scene (hidden behind the model like its edges); a new step or
     // plane builds it anew.
-    let key = grid.as_ref().map_or(key, |(axis, step, _)| {
-        let o = overlay.grid.map_or([0.0; 3], |g| g.origin);
+    let key = grid.as_ref().map_or(key, |(axis, step, _, o)| {
         [step.to_bits() as u64, *axis as u64, o[0].to_bits() as u64, o[1].to_bits() as u64, o[2].to_bits() as u64].iter().fold(key.rotate_left(11) ^ 0x51ed_27a5, |k, x| k.rotate_left(13) ^ x.wrapping_mul(0x9e37_79b9_7f4a_7c15))
     });
     let dark = ui.visuals().dark_mode;
@@ -932,7 +956,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         Some((k, s)) if k == key => s,
         _ => {
             let mut s = scene_seen_through(drawn, key, &overlay.see_through);
-            if let Some((_, _, lines)) = &grid {
+            if let Some((_, _, lines, _)) = &grid {
                 s.wires.extend(lines.iter().map(|(a, b, kind)| SceneWire { line: SceneLine { a: *a, b: *b, color: grid_colour(*kind, dark), stripe: None, least: 1.0, diameter: 0.0, tube: false }, inside: None }));
             }
             let s = Arc::new(s);
