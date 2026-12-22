@@ -1601,6 +1601,11 @@ pub fn body_values(prj: &Project, choice: &FamilyChoice) -> openecraft_parts::bo
     for o in shown_options(prj, &choice.family, &choice.options()) {
         out.insert(o, 1.0);
     }
+    // The variant chosen reads by its key as a value chosen does (review R56.13: a group of
+    // the luminaire seen with `ceiling`); not the number of a family with one.
+    if count_range(prj, &choice.family).is_none() && choice.variant().parse::<f32>().is_err() && !choice.variant().is_empty() {
+        out.entry(choice.variant().to_string()).or_insert(1.0);
+    }
     named_values(prj, choice, &mut out);
     group_values(prj, &choice.family, &mut out);
     values::complete(prj, &choice.family, &mut out);

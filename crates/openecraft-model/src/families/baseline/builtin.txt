@@ -1773,31 +1773,31 @@ switch blind
   plan 15 696514ce6d47 [1@0,0]
   schematic -
   zero 0,0,0 points []
-  model box 0 0 -45 .. 80 80 8 vol 176986 area 466eaa:14049,f0f0ee:15360
+  model box 0 0 -45 .. 80 80 14 vol 191386 area 466eaa:14049,f0f0ee:21936
 switch dimmer
   part GEN.DIM-LED-UP [] marks [] number 
   plan 6 b1e38bbec1cc [1@0,0]
   schematic -
   zero 0,0,0 points []
-  model box 0 0 -45 .. 80 80 8 vol 176986 area 466eaa:14049,f0f0ee:15360
+  model box 0 0 -45 .. 80 80 20 vol 185372 area 466eaa:14049,f0f0ee:17885
 light ceiling
   part GEN.LAMP-CEILING-LED [] marks [] number 
   plan 4 22d42a5549d8 [1@0,0]
   schematic -
   zero 0,0,0 points []
-  model empty
+  model box 0 0 0 .. 120 120 45 vol 449569 area f0f0ee:28001,faf6e0:29128
 light recessed
   part GEN.LAMP-DOWNLIGHT-LED [] marks [] number 
   plan 9 b0d76a8d2d2f [1@0,0]
   schematic -
   zero 0,0,0 points []
-  model empty
+  model box 15 15 -60 .. 105 105 5 vol 327121 area b4b6ba:24975,f0f0ee:13706,faf6e0:7829
 light wall
   part GEN.LAMP-WALL-LED [] marks [] number 
   plan 14 bc12d09e2e82 [1@0,0]
   schematic -
   zero 0,0,0 points []
-  model empty
+  model box 0 30 0 .. 120 90 50 vol 292000 area f0f0ee:18000,faf6e0:23800
 connection_box 1
   part GEN.CONN-BOX-UP [] marks [] number 
   plan 4 17192588ee17 [1@0,0]

@@ -629,6 +629,10 @@ fn the_3d_model_of_a_family_is_made_of_its_bodies() {
     let three = model(&prj, &c("3", &[]), [222.0, 80.0, 40.0]).unwrap().1;
     assert!(width(&three) > 2.5 * width(&one), "{} {}", width(&three), width(&one));
     assert!(model(&prj, &FamilyChoice { family: "socket".into(), ..Default::default() }, [80.0; 3]).is_none(), "the base socket has no bodies");
+    // A group seen with a variant (`ceiling`) is there with that variant only.
+    let light = |v: &str| model(&prj, &choice(&prj, "light", v, &[]), [120.0; 3]).map(|m| m.1.triangles.len());
+    assert!(light("ceiling").is_some_and(|n| n > 0) && light("ceiling") != light("wall"), "{:?} {:?}", light("ceiling"), light("wall"));
+    assert_eq!(body_values(&prj, &choice(&prj, "light", "wall", &[])).get("ceiling").copied().unwrap_or(0.0), 0.0);
     // A family of its own with a body: its own model; read back from JSON as it was.
     let mut f = derive(&prj, builtin_family("socket.schuko").unwrap());
     f.key = "user.box".into();
