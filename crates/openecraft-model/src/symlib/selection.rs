@@ -305,18 +305,25 @@ pub fn layer_moved(u: &mut UserSymbol, i: usize, up: bool) -> bool {
 }
 
 /// Element `from` of drawing `u` dragged onto element `onto` by its grip in the structure and
-/// put just over it (B7.2, as a body in 3D: `stack::dropped_onto`); gives its place afterwards.
-pub fn element_put(u: &mut UserSymbol, from: usize, onto: usize) -> Option<usize> {
-    openecraft_parts::stack::dropped_onto(&mut Drawn(u), from, onto)
+/// put just over it, or under it (`under`) (B7.2, as a body in 3D: `stack::dropped_onto`); gives
+/// its place afterwards.
+pub fn element_put(u: &mut UserSymbol, from: usize, onto: usize, under: bool) -> Option<usize> {
+    openecraft_parts::stack::dropped_onto(&mut Drawn(u), from, onto, under)
 }
 
-/// Layer `from` of drawing `u` put just over layer `onto` (dragged there, B7.2), one place
-/// after the other as the command Up or Down moves it; true when it moved.
-pub fn layer_put(u: &mut UserSymbol, from: usize, onto: usize) -> bool {
+/// Layer `from` of drawing `u` put just over layer `onto` (dragged there, B7.2), or under it
+/// (`under`, review R56.3), one place after the other as the command Up or Down moves it; true
+/// when it moved.
+pub fn layer_put(u: &mut UserSymbol, from: usize, onto: usize, under: bool) -> bool {
     if from >= u.layers.len() || onto >= u.layers.len() {
         return false;
     }
-    let to = if from < onto { onto } else { onto + 1 };
+    let to = match (from < onto, under) {
+        (true, false) => onto,
+        (true, true) => onto - 1,
+        (false, false) => onto + 1,
+        (false, true) => onto,
+    };
     openecraft_parts::stack::moved_to(&mut Layers::all(u), from, to) != from
 }
 

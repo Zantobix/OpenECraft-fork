@@ -375,11 +375,12 @@ fn the_arrows_of_a_parameter_move_it_only_in_the_family_it_is_made_in() {
 }
 
 /// Seen in the tutorial of test version 2 (E10): a new body with a body of a group chosen
-/// landed at the very front and in no group. The rule of the command Paste of the stack: after
-/// the body chosen, inside a group only between two of its bodies. Kinderschutz was the top
-/// body of its group (listed first), the group the top of the stack.
+/// landed at the very front and in no group (Kinderschutz was the top body of its group). The
+/// rule of the command Paste of the stack now: over the body chosen, in its group.
 #[test]
-fn a_new_body_from_the_ribbon_comes_into_the_group_only_between_two_of_its_bodies() {
+fn a_new_body_from_the_ribbon_comes_into_the_group_of_the_one_chosen_over_it() {
+    // Decision of 22.12.2026 (review R56): a new body comes into the group of the body chosen,
+    // just over it, wherever that one lies in the group (also its top one).
     use openecraft_core::families;
     let mut prj = Project::default();
     let k = families::new_from(&mut prj, "socket.schuko", false).unwrap();
@@ -400,5 +401,5 @@ fn a_new_body_from_the_ribbon_comes_into_the_group_only_between_two_of_its_bodie
         structure_frame(&ctx, &mut prj, &mut se, &mut None, (Vec::new(), 0.0));
         seen.push(families::bodies_of(&prj, &k).iter().map(|b| format!("{}{}", if b.name.len() == 1 { b.name.as_str() } else { "new" }, if b.group.is_empty() { "" } else { "*" })).collect::<Vec<_>>().join(" "));
     }
-    assert_eq!(seen, ["a b* new* c*", "a b* c* new"], "between two of the group: in it; over its top body: over the group, in none");
+    assert_eq!(seen, ["a b* new* c*", "a b* c* new*"], "over the body chosen, in its group");
 }

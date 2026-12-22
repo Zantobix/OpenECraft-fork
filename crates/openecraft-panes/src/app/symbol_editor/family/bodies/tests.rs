@@ -1101,9 +1101,9 @@ fn a_group_is_a_block_of_the_stack_moved_and_dragged_as_one() {
     assert_eq!(names(&b), "B* D* C A", "into a group: over the others of it");
     assert_eq!(apply(&mut b, &BodyOp::MoveGroup("g".into(), true), Some(0)), Some(1));
     assert_eq!(names(&b), "C B* D* A", "the group as a block");
-    assert_eq!(apply(&mut b, &BodyOp::Drop(structure::Dragged::Group("g".into()), 3), Some(1)), Some(2));
+    assert_eq!(apply(&mut b, &BodyOp::Drop(structure::Dragged::Group("g".into()), 3, false), Some(1)), Some(2));
     assert_eq!(names(&b), "C A B* D*", "dragged over A");
-    assert_eq!(apply(&mut b, &BodyOp::Drop(structure::Dragged::Row(None, 0), 2), None), Some(2));
+    assert_eq!(apply(&mut b, &BodyOp::Drop(structure::Dragged::Row(None, 0), 2, false), None), Some(2));
     assert_eq!(names(&b), "A B* C* D*", "a body dragged onto one of a group comes into it");
 }
 
@@ -1123,7 +1123,7 @@ fn a_section_by_condition_moves_as_a_block_like_a_group() {
     apply(&mut b, &BodyOp::MoveBlock(vec![2, 3], false), None);
     assert_eq!(names(&b), "A D B* C* E");
     // Dragged onto E: over it.
-    assert_eq!(apply(&mut b, &BodyOp::Drop(structure::Dragged::Block(vec![0, 1]), 4), Some(1)), Some(4));
+    assert_eq!(apply(&mut b, &BodyOp::Drop(structure::Dragged::Block(vec![0, 1]), 4, false), Some(1)), Some(4));
     assert_eq!(names(&b), "B* C* E A D");
 }
 
@@ -1412,4 +1412,63 @@ fn a_body_dragged_by_its_grip_in_the_structure_moves_in_the_stack() {
     frame(&mut prj, vec![button(from, true), egui::Event::PointerMoved(to), button(to, false)]);
     frame(&mut prj, Vec::new());
     assert_eq!(names(&prj), "C D A B", "no drag seen");
+}
+
+#[test]
+fn a_group_dragged_with_the_real_mouse_lands_where_its_line_is_drawn() {
+    // Review R56.3 (video 1, real mouse): the grip of a group dragged onto the head of another
+    // section and released at its right (beside its title, where the grips are) did nothing:
+    // only the title took the drop. And nothing could go under the last row. The line where it
+    // lands is drawn at the top or the bottom of a row by the half the pointer is in; released
+    // there it lands there, over the head and the rows alike.
+    let mut prj = Project::default();
+    let k = "socket.schuko";
+    let mut f = families::editable(families::get(&prj, k).unwrap());
+    let named = |n: &str, g: &str| Body { name: n.into(), group: g.into(), ..Body::new(Shape::Box { size: [1.0; 3] }) };
+    f.bodies = Some(vec![named("A", "g"), named("B", "g"), named("C", ""), named("D", "")]);
+    f.groups = vec![openecraft_core::model::families::BodyGroup { key: "g".into(), name: "G".into(), ..Default::default() }];
+    families::define(&mut prj, f).unwrap();
+    let names = |prj: &Project| layered(prj, k).iter().map(|b| b.name.clone()).collect::<Vec<_>>().join(" ");
+    let ctx = egui::Context::default();
+    let mut chosen = Vec::new();
+    let mut time = 0.0;
+    let mut frame = |prj: &mut Project, events: Vec<egui::Event>| {
+        time += 0.1;
+        let (edits, texts) = structure_frame(&ctx, prj, k, (&mut chosen, time), events);
+        for e in edits {
+            if let Edit::Family(own) = e {
+                families::define(prj, DeviceFamily { builtin: false, ..*own }).unwrap();
+            }
+        }
+        texts
+    };
+    let button = |pos, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+    let mut texts = Vec::new();
+    for _ in 0..3 {
+        texts = frame(&mut prj, Vec::new());
+    }
+    // Pressed at `from`, moved there in several frames as a hand does, released at `to`.
+    let mut drag = |prj: &mut Project, from: egui::Pos2, to: egui::Pos2| {
+        frame(prj, vec![egui::Event::PointerMoved(from)]);
+        frame(prj, vec![button(from, true)]);
+        for k in 1..=8 {
+            frame(prj, vec![egui::Event::PointerMoved(from.lerp(to, k as f32 / 8.0))]);
+        }
+        frame(prj, vec![button(to, false)]);
+        frame(prj, Vec::new())
+    };
+    let at = |texts: &[(String, egui::Pos2)], name: &str| texts.iter().find(|(t, _)| t.starts_with(name)).map(|(_, p)| *p).unwrap_or_else(|| panic!("{name} not drawn: {texts:?}"));
+    // The grips stand at the right edge of the pane (360 points wide).
+    let grip_x = 352.0;
+    let (base, group) = (at(&texts, "Base form"), at(&texts, "G"));
+    assert!(base.y < group.y, "the base form (C, D) lies over the group: {texts:?}");
+    // The group by its grip onto the head of the base form, released at its right (not on the
+    // title), in the upper half: over the base form.
+    let texts = drag(&mut prj, egui::pos2(grip_x, group.y), egui::pos2(grip_x - 20.0, base.y - 3.0));
+    assert_eq!(names(&prj), "C D A B", "the group over the base form");
+    // D (the bottom row of the base form now, last in the list) released in the lower half of
+    // C: under C, the bottom of the stack.
+    let (c, d) = (at(&texts, "C"), at(&texts, "D"));
+    drag(&mut prj, egui::pos2(grip_x, d.y), egui::pos2(grip_x - 20.0, c.y + 5.0));
+    assert_eq!(names(&prj), "D C A B", "under the last row");
 }

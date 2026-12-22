@@ -221,11 +221,11 @@ fn the_layers_of_a_drawing_move_as_a_stack() {
     assert!(layer_moved(&mut u, 0, true));
     assert_eq!(keys(&u), ["b", "a", "c"]);
     assert!(!layer_moved(&mut u, 2, true), "the top layer stays");
-    assert!(layer_put(&mut u, 0, 2), "dragged onto the top one: over it");
+    assert!(layer_put(&mut u, 0, 2, false), "dragged onto the top one: over it");
     assert_eq!(keys(&u), ["a", "c", "b"]);
-    assert!(layer_put(&mut u, 2, 0));
+    assert!(layer_put(&mut u, 2, 0, false));
     assert_eq!(keys(&u), ["a", "b", "c"]);
-    assert!(!layer_put(&mut u, 1, 0), "already over it");
+    assert!(!layer_put(&mut u, 1, 0, false), "already over it");
     // Every command of the stack keeps the layers it is not made of where they are.
     let mut s = Layers::all(&mut u);
     let out = openecraft_parts::stack::run(&mut s, Op::Duplicate, &[1], &mut Vec::new());

@@ -2131,7 +2131,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
     }
     let filtered = filter != structure::Filter::All || !search.trim().is_empty();
     let reveal = to_reveal(ui, "symed_elements", &format!("{edited:?}{sel:?}"));
-    let mut dropped: Option<(structure::Dragged, Option<usize>)> = None;
+    let mut dropped: Option<(structure::Drop, Option<usize>)> = None;
     // Review R51.3: the scroll bar takes its own room, the marks at the right stay seen.
     ui.spacing_mut().scroll = egui::style::ScrollStyle::solid();
     egui::ScrollArea::vertical().id_salt("symed_elements").auto_shrink([false, false]).show(ui, |ui| {
@@ -2252,11 +2252,11 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                     }
                 });
             }
-            // Dropped on the head of a section: an element goes over to that layer, a group
-            // over it (B7.2, B3.15).
+            // Dropped on the head of a section: an element goes over to that layer, a group over
+            // it; under it where it is folded away (B7.2, B3.15, R56.3: where the line is drawn).
             let what = section[0].map_or(structure::Dragged::Row(None, 0), |i| if is_group || movable { structure::Dragged::Group(i.to_string()) } else { structure::Dragged::Row(Some(i), 0) });
             if let Some(d) = structure::drag_and_drop(ui, grip.as_ref(), &head_r, what) {
-                dropped = Some((d, section[0]));
+                dropped = Some((structure::Drop { under: d.under && !open, ..d }, section[0]));
             }
             ui.separator();
             let chosen_here = reveal && here && !sel.is_empty();
@@ -2275,7 +2275,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                 }
                 // Onto another element of its layer: over it in the stack (B7.2, as in 3D).
                 match structure::drag_and_drop(ui, r.grip.as_ref(), &r.row, structure::Dragged::Row(g, i)) {
-                    Some(structure::Dragged::Row(from, j)) if from == g && j != i => structure::ask(ui, structure::Asked::Put(g, j, i)),
+                    Some(structure::Drop { what: structure::Dragged::Row(from, j), under }) if from == g && j != i => structure::ask(ui, structure::Asked::Put(g, j, i, under)),
                     Some(d) => dropped = Some((d, section[0])),
                     None => {}
                 }
@@ -2341,11 +2341,11 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
     });
     // A group or an element dragged to another layer (B7.2): done by the structure pane on the
     // drawing edited.
-    if let Some((d, onto)) = dropped {
-        match d {
+    if let Some((structure::Drop { what, under }, onto)) = dropped {
+        match what {
             structure::Dragged::Group(from) => {
                 if let (Ok(from), Some(onto)) = (from.parse::<usize>(), onto) {
-                    structure::ask(ui, structure::Asked::PutLayer(from, onto));
+                    structure::ask(ui, structure::Asked::PutLayer(from, onto, under));
                 }
             }
             structure::Dragged::Row(g, i) if belongs && g != onto => {

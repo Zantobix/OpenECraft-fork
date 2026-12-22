@@ -24,11 +24,11 @@ fn a_move_goes_past_a_whole_group_and_leaves_its_own_at_the_edge() {
 #[test]
 fn a_dragged_row_lands_over_the_one_it_is_dropped_on() {
     let g = ["", "a", "a", ""];
-    assert_eq!(dropped(&g, 3..4, 1, false), Some(vec![0, 1, 3, 2]), "into the group");
-    assert_eq!(dropped(&g, 3..4, 1, true), None, "a block lands over the whole group: where it is");
-    assert_eq!(dropped(&g, 0..1, 1, true), Some(vec![1, 2, 0, 3]));
-    assert_eq!(dropped(&g, 1..3, 3, true), Some(vec![0, 3, 1, 2]), "a group as a block");
-    assert_eq!(dropped(&g, 1..3, 2, true), None, "onto itself");
+    assert_eq!(dropped(&g, 3..4, 1, false, false), Some(vec![0, 1, 3, 2]), "into the group");
+    assert_eq!(dropped(&g, 3..4, 1, true, false), None, "a block lands over the whole group: where it is");
+    assert_eq!(dropped(&g, 0..1, 1, true, false), Some(vec![1, 2, 0, 3]));
+    assert_eq!(dropped(&g, 1..3, 3, true, false), Some(vec![0, 3, 1, 2]), "a group as a block");
+    assert_eq!(dropped(&g, 1..3, 2, true, false), None, "onto itself");
     let mut v = vec!['w', 'x', 'y', 'z'];
     permute(&mut v, &[0, 3, 1, 2]);
     assert_eq!(v, vec!['w', 'z', 'x', 'y']);
@@ -59,8 +59,8 @@ fn any_section_moves_as_a_block_like_a_group() {
     assert_eq!(block_moved(&g, &[2, 3], true), Some(vec![0, 1, 4, 2, 3, 5]));
     assert_eq!(block_moved(&g, &[2, 3], true), group_moved(&g, "a", true));
     // Dropped: together over the element dropped on, over the whole group it lies in.
-    assert_eq!(block_dropped(&g, &[0, 5], 2), Some(vec![1, 2, 3, 0, 5, 4]));
-    assert_eq!(block_dropped(&g, &[0, 5], 0), None, "onto itself");
+    assert_eq!(block_dropped(&g, &[0, 5], 2, false), Some(vec![1, 2, 3, 0, 5, 4]));
+    assert_eq!(block_dropped(&g, &[0, 5], 0, false), None, "onto itself");
 }
 
 /// A stack of named elements with groups for the tests of [`run`].
@@ -172,22 +172,47 @@ fn a_group_is_moved_to_a_place_one_unit_after_the_other() {
 fn an_element_dropped_onto_another_comes_over_it_into_its_group() {
     let start = [("a", ""), ("b", "g"), ("c", "g"), ("d", "")];
     let mut s = named(&start);
-    assert_eq!(dropped_onto(&mut s, 0, 3), Some(3));
+    assert_eq!(dropped_onto(&mut s, 0, 3, false), Some(3));
     assert_eq!(names(&s), ["b", "c", "d", "a"]);
     let mut s = named(&start);
-    assert_eq!(dropped_onto(&mut s, 3, 1), Some(2), "between two of the group: into it");
+    assert_eq!(dropped_onto(&mut s, 3, 1, false), Some(2), "between two of the group: into it");
     assert_eq!(names(&s), ["a", "b", "d", "c"]);
     assert_eq!(s.0[2].1, "g");
     let mut s = named(&start);
-    assert_eq!(dropped_onto(&mut s, 1, 0), None, "already over it");
-    assert_eq!(dropped_onto(&mut s, 2, 2), None);
-    assert_eq!(dropped_onto(&mut s, 9, 0), None);
+    assert_eq!(dropped_onto(&mut s, 1, 0, false), None, "already over it");
+    assert_eq!(dropped_onto(&mut s, 2, 2, false), None);
+    assert_eq!(dropped_onto(&mut s, 9, 0, false), None);
     for from in 0..start.len() {
         for onto in 0..start.len() {
             let mut s = named(&start);
-            dropped_onto(&mut s, from, onto);
+            dropped_onto(&mut s, from, onto, false);
             let groups: Vec<&str> = s.0.iter().map(|(_, g)| g.as_str()).collect();
             assert!(together_already(&groups), "{from} onto {onto}: {:?}", s.0);
+        }
+    }
+}
+
+#[test]
+fn what_is_dropped_in_the_lower_half_of_a_row_comes_under_it() {
+    // Review R56.3: under the last row (the bottom of the stack) too.
+    let start = [("a", ""), ("b", "g"), ("c", "g"), ("d", "")];
+    let mut s = named(&start);
+    assert_eq!(dropped_onto(&mut s, 3, 0, true), Some(0));
+    assert_eq!(names(&s), ["d", "a", "b", "c"]);
+    let mut s = named(&start);
+    assert_eq!(dropped_onto(&mut s, 0, 2, true), Some(1), "under one of a group: into it");
+    assert_eq!(names(&s), ["b", "a", "c", "d"]);
+    assert_eq!(s.0[1].1, "g");
+    let g = ["", "g", "g", ""];
+    assert_eq!(dropped(&g, 3..4, 2, true, true), Some(vec![0, 3, 1, 2]), "a block under the whole group");
+    assert_eq!(block_dropped(&g, &[1, 2], 0, true), Some(vec![1, 2, 0, 3]));
+    assert_eq!(block_dropped(&g, &[1, 2], 3, true), None, "already under it");
+    for from in 0..start.len() {
+        for onto in 0..start.len() {
+            let mut s = named(&start);
+            dropped_onto(&mut s, from, onto, true);
+            let groups: Vec<&str> = s.0.iter().map(|(_, g)| g.as_str()).collect();
+            assert!(together_already(&groups), "{from} under {onto}: {:?}", s.0);
         }
     }
 }

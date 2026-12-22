@@ -41,8 +41,9 @@ pub fn unfold(ui: &egui::Ui, list: &str, key: &str) {
 }
 
 /// The head of section or group `key` of list `list`: an arrow that folds it away and opens it
-/// again, then `title` (its response: chosen by a click, its menu by a right click). Gives the
-/// response of the title and whether the section is open.
+/// again, then `title`. Gives the response of the whole head (its menu by a right click, a place
+/// to drop something dragged, review R56.3: also beside the title, where the grips are) and
+/// whether the section is open.
 pub fn head(ui: &mut egui::Ui, list: &str, key: &str, title: RichText, add_title: impl FnOnce(&mut egui::Ui, RichText) -> egui::Response) -> (egui::Response, bool) {
     let id = egui::Id::unique((list, "folded", key));
     let mut shut = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
@@ -59,7 +60,7 @@ pub fn head(ui: &mut egui::Ui, list: &str, key: &str, title: RichText, add_title
         add_title(ui, title)
     });
     ui.data_mut(|d| d.insert_temp(id, shut));
-    (r.inner, !shut)
+    (r.inner.union(r.response), !shut)
 }
 
 /// Where the line above a list leaves "fold all away" (`true`) or "open all" for the heads of
@@ -357,19 +358,35 @@ pub enum Dragged {
     Block(Vec<usize>),
 }
 
+/// What was dropped on a row and where (B7.6): over the row (its line at the top) or under it
+/// (`under`, its line at the bottom), by the half of the row the pointer was in (review R56.3:
+/// so that something can go under the last row too).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Drop {
+    pub what: Dragged,
+    pub under: bool,
+}
+
+/// Whether point `at` lies in the lower half of `rect`.
+pub fn under_half(rect: egui::Rect, at: egui::Pos2) -> bool {
+    at.y > rect.center().y
+}
+
 /// Starts dragging `what` when `grip` begins to be dragged, and draws a line where it
-/// would land while it is over `row` (B7.6). Gives what was dropped on `row`.
-pub fn drag_and_drop(ui: &egui::Ui, grip: Option<&egui::Response>, row: &egui::Response, what: Dragged) -> Option<Dragged> {
+/// would land while it is over `row`, at its top or its bottom ([`Drop`]). Gives what was
+/// dropped on `row`.
+pub fn drag_and_drop(ui: &egui::Ui, grip: Option<&egui::Response>, row: &egui::Response, what: Dragged) -> Option<Drop> {
     if let Some(g) = grip {
         if g.drag_started() {
             egui::DragAndDrop::set_payload(ui.ctx(), what);
         }
     }
+    let under = ui.input(|i| i.pointer.interact_pos()).is_some_and(|p| under_half(row.rect, p));
     if egui::DragAndDrop::has_payload_of_type::<Dragged>(ui.ctx()) && row.contains_pointer() {
-        let y = row.rect.top();
+        let y = if under { row.rect.bottom() } else { row.rect.top() };
         ui.painter().hline(row.rect.x_range(), y, egui::Stroke::new(2.0, ui.visuals().selection.stroke.color));
     }
-    row.dnd_release_payload::<Dragged>().map(|d| (*d).clone())
+    row.dnd_release_payload::<Dragged>().map(|d| Drop { what: (*d).clone(), under })
 }
 
 /// A change of the stack of a drawing asked by its structure (B7.2), done on the drawing edited
@@ -378,10 +395,10 @@ pub fn drag_and_drop(ui: &egui::Ui, grip: Option<&egui::Response>, row: &egui::R
 pub enum Asked {
     /// A group (a layer) one place up or down by its menu: layer, up.
     MoveLayer(usize, bool),
-    /// A group dragged over another layer: layer, onto.
-    PutLayer(usize, usize),
-    /// An element dragged onto another of its layer: layer, element, onto.
-    Put(Option<usize>, usize, usize),
+    /// A group dragged over (or under, `true`) another layer: layer, onto.
+    PutLayer(usize, usize, bool),
+    /// An element dragged onto another of its layer: layer, element, onto, under it.
+    Put(Option<usize>, usize, usize, bool),
 }
 
 const ASKED: &str = "symed_structure_asked";
@@ -399,11 +416,11 @@ pub fn do_asked(ui: &egui::Ui, u: &mut openecraft_core::symlib::UserSymbol) -> O
             selection::layer_moved(u, i, up);
             None
         }
-        Asked::PutLayer(from, onto) => {
-            selection::layer_put(u, from, onto);
+        Asked::PutLayer(from, onto, under) => {
+            selection::layer_put(u, from, onto, under);
             None
         }
-        Asked::Put(g, from, onto) => Some((g, super::on_layer(g, u, |u| selection::element_put(u, from, onto))?)),
+        Asked::Put(g, from, onto, under) => Some((g, super::on_layer(g, u, |u| selection::element_put(u, from, onto, under))?)),
     }
 }
 

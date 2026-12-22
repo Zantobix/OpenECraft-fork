@@ -130,15 +130,21 @@ pub fn block_moved(group: &[&str], members: &[usize], up: bool) -> Option<Vec<us
 }
 
 /// The order with the elements `members` (at any places) put together just over element
-/// `onto` (dragged there, review R55.2): over the whole block of a group `onto` lies in.
-/// `None` when nothing moves.
-pub fn block_dropped(group: &[&str], members: &[usize], onto: usize) -> Option<Vec<usize>> {
+/// `onto` (dragged there, review R55.2), or under it (`under`, review R56.3): over or under the
+/// whole block of a group `onto` lies in. `None` when nothing moves.
+pub fn block_dropped(group: &[&str], members: &[usize], onto: usize, under: bool) -> Option<Vec<usize>> {
     if onto >= group.len() || members.contains(&onto) {
         return None;
     }
-    let onto = units(group).into_iter().find(|r| r.contains(&onto)).map_or(onto, |r| r.end - 1);
-    let out = put_by(group.len(), &|i| members.contains(&i), onto, true)?;
+    let onto = edge_of_unit(group, onto, under);
+    let out = put_by(group.len(), &|i| members.contains(&i), onto, !under)?;
     (out.iter().enumerate().any(|(k, i)| k != *i)).then_some(out)
+}
+
+/// The element at the edge of the unit (a whole group, else the element alone) `onto` lies in:
+/// its lowest (`low`) or its highest.
+fn edge_of_unit(group: &[&str], onto: usize, low: bool) -> usize {
+    units(group).into_iter().find(|r| r.contains(&onto)).map_or(onto, |r| if low { r.start } else { r.end - 1 })
 }
 
 /// The places `0..n` with those where `is` holds taken out and put together beside `anchor`,
@@ -152,16 +158,16 @@ fn put_by(n: usize, is: &dyn Fn(usize) -> bool, anchor: usize, over: bool) -> Op
     Some(out)
 }
 
-/// The order with the block `from` put just over element `onto` (dragged there, B7.2): over
-/// the whole block of another group `onto` lies in when `from` is a group (`block`), else
-/// into it. `None` when it stays where it is.
-pub fn dropped(group: &[&str], from: Range<usize>, onto: usize, block: bool) -> Option<Vec<usize>> {
+/// The order with the block `from` put just over element `onto` (dragged there, B7.2), or
+/// under it (`under`, review R56.3): over or under the whole block of another group `onto` lies
+/// in when `from` is a group (`block`), else into it. `None` when it stays where it is.
+pub fn dropped(group: &[&str], from: Range<usize>, onto: usize, block: bool, under: bool) -> Option<Vec<usize>> {
     if onto >= group.len() || from.contains(&onto) {
         return None;
     }
-    let onto = if block { units(group).into_iter().find(|r| r.contains(&onto)).map_or(onto, |r| r.end - 1) } else { onto };
+    let onto = if block { edge_of_unit(group, onto, under) } else { onto };
     let rest: Vec<usize> = (0..group.len()).filter(|i| !from.contains(i)).collect();
-    let at = rest.iter().position(|i| *i == onto)? + 1;
+    let at = rest.iter().position(|i| *i == onto)? + usize::from(!under);
     let mut out = rest[..at].to_vec();
     out.extend(from);
     out.extend_from_slice(&rest[at..]);
@@ -321,9 +327,10 @@ pub fn run<S: Stack + ?Sized>(s: &mut S, op: Op, chosen: &[usize], clip: &mut Ve
             run(s, Op::Delete, &chosen, clip)
         }
         Op::Paste => {
+            // Over the element chosen last, in its group (decision of 22.12.2026, as Duplicate:
+            // also over the top one of a group), else at the top in none.
             let at = chosen.last().map_or(s.len(), |i| i + 1);
-            // Inside a group where it lands between two of its elements, else in none.
-            let inner = if at > 0 && at < s.len() && s.group(at - 1) == s.group(at) { s.group(at) } else { String::new() };
+            let inner = chosen.last().map(|i| s.group(*i)).unwrap_or_default();
             let items: Vec<S::Item> = clip.iter().map(|x| s.beside(x.clone())).collect();
             for (k, x) in items.into_iter().enumerate() {
                 s.insert(at + k, x);
@@ -356,15 +363,15 @@ pub fn moved_to<S: Stack + ?Sized>(s: &mut S, i: usize, to: usize) -> usize {
 }
 
 /// Element `from` of stack `s` dragged onto element `onto` by its grip in the structure and put
-/// just over it (B7.2, the same in 2D and 3D): into the group `onto` lies in. Gives its place
-/// afterwards; `None` when nothing moves.
-pub fn dropped_onto<S: Stack + ?Sized>(s: &mut S, from: usize, onto: usize) -> Option<usize> {
+/// just over it, or under it (`under`, review R56.3) (B7.2, the same in 2D and 3D): into the
+/// group `onto` lies in. Gives its place afterwards; `None` when nothing moves.
+pub fn dropped_onto<S: Stack + ?Sized>(s: &mut S, from: usize, onto: usize, under: bool) -> Option<usize> {
     if from >= s.len() || onto >= s.len() {
         return None;
     }
     let groups: Vec<String> = (0..s.len()).map(|j| s.group(j)).collect();
     let keys: Vec<&str> = groups.iter().map(String::as_str).collect();
-    let order = dropped(&keys, from..from + 1, onto, false)?;
+    let order = dropped(&keys, from..from + 1, onto, false, under)?;
     s.reorder(&order);
     let at = place_of(&order, from)?;
     s.set_group(at, &groups[onto]);
@@ -384,7 +391,7 @@ pub fn into_group<S: Stack + ?Sized>(s: &mut S, i: usize, g: &str) -> usize {
     let groups: Vec<String> = (0..s.len()).map(|j| s.group(j)).collect();
     let groups: Vec<&str> = groups.iter().map(String::as_str).collect();
     let Some(top) = into.or(out.filter(|_| !together_already(&groups))) else { return i };
-    match dropped(&groups, i..i + 1, top, false) {
+    match dropped(&groups, i..i + 1, top, false, false) {
         Some(order) => {
             s.reorder(&order);
             place_of(&order, i).unwrap_or(i)
