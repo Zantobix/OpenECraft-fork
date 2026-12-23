@@ -365,9 +365,10 @@ fn the_repetition_of_a_connection_offers_the_names_of_a_body() {
 }
 
 #[test]
-fn the_step_of_a_connection_says_which_view_it_holds_for_and_shows_the_other() {
+fn the_step_of_a_connection_has_a_row_for_the_3d_model_and_one_for_the_drawings() {
     // Review R56.9: the repetition of a connection tells 2D and 3D apart, as every value kept
-    // per view: in the drawings the step there, with that of the 3D model beside it, and back.
+    // per view. Review R57.3 ("hm verstehe ich nicht"): not one row with a note on the other view,
+    // but two rows named for what they hold, in every view the same, each to be edited.
     use openecraft_core::families::{self, drawings, values as fv};
     use openecraft_core::model::families::{Connection, DeviceFamily};
     use openecraft_parts::bodies::{Body, Shape};
@@ -390,8 +391,20 @@ fn the_step_of_a_connection_says_which_view_it_holds_for_and_shows_the_other() {
         out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.text().to_string()) } else { None }).collect::<Vec<_>>().join(" | ")
     };
     let (plan, model) = (texts("schematic"), texts("model"));
-    assert!(plan.contains("In the drawings only; on the 3D model: 20; 0; 0"), "{plan}");
-    assert!(model.contains("On the 3D model only; in the drawings: 8; 0"), "{model}");
+    for t in [&plan, &model] {
+        let (a, b) = (t.find("Step on the 3D model (mm)").expect(t), t.find("Step in the drawings (mm)").expect(t));
+        assert!(a < b, "{t}");
+        assert!(!t.contains("only;") && !t.contains("Step (mm)"), "{t}");
+        // The 3D step with its three axes, the 2D one with two.
+        assert!(t[a..b].contains("20") && t[b..].contains('8') && t[b..].matches(" | z").count() == 0, "{t}");
+    }
+    // A change in the row for the drawings goes to the step there, in the 3D view too.
+    let e = Element { prj: &prj, key: "t", target: Target::Connection(0), kind: ElementKind::Connection, values: &values, zero: [0.0; 3], ctx: fv::Context::Always };
+    let (l, v) = (*schema.level("advanced").unwrap(), *schema.view("model").unwrap());
+    let mut edits = Vec::new();
+    let ctx = egui::Context::default();
+    ctx.run_ui(egui::RawInput::default(), |ui| element_rows(ui, &e, (&schema, &l, &v), &[openecraft_parts::rules::MODE, openecraft_parts::rules::REPEAT, openecraft_parts::rules::STEP], &mut edits)).textures_delta.clear();
+    assert!(edits.is_empty());
 }
 
 #[test]

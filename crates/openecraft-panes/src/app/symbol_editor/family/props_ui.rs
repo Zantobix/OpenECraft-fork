@@ -8,7 +8,7 @@ use openecraft_core::families::rules::Target;
 use openecraft_core::families::schema::{ElementKind, Level, Prop, Schema, Section, ValueType, View};
 use openecraft_core::families::values::{self, Origin};
 use openecraft_core::model::Project;
-use openecraft_i18n::{tr, tr_fmt};
+use openecraft_i18n::{tr, tr_const, tr_fmt};
 use openecraft_parts::bodies::Values;
 use openecraft_ui::fields;
 
@@ -274,6 +274,11 @@ pub struct Extra<'a, 'b> {
     pub mark: Option<RowMark<'b>>,
     /// Which properties a rule sets (a property kept for older data shows there too).
     pub ruled: Option<&'a dyn Fn(&str) -> bool>,
+    /// The title and tip of the rows instead of those of the property (a value kept per view:
+    /// its row for the 3D model and its row for the drawings, review R57.3).
+    pub named: Option<(&'static str, &'static str)>,
+    /// The properties left out (shown on rows of their own).
+    pub left_out: Option<&'a dyn Fn(&str) -> bool>,
 }
 
 /// The rows of the properties of an element of kind `kind` at level `level` in view `view`,
@@ -282,13 +287,13 @@ pub struct Extra<'a, 'b> {
 /// over one of a base family (`back`) has the button that takes it back (concept v2 0.6).
 /// Answers the properties changed with their new values, `None` for one taken back.
 pub fn rows(ui: &mut egui::Ui, (schema, kind, level, view): (&Schema, ElementKind, &Level, &View), keys: &[&str], get: &dyn Fn(&str) -> String, (note, back): Marks, extra: Extra) -> Vec<(&'static str, Option<String>)> {
-    let Extra { values, field: mut own_field, mark: mut own_mark, ruled } = extra;
+    let Extra { values, field: mut own_field, mark: mut own_mark, ruled, named, left_out } = extra;
     let none = Values::new();
     let values = values.unwrap_or(&none);
     let mut out = Vec::new();
     let axes = schema.axes(view);
     let mut section: Option<Section> = None;
-    for p in schema.shown_ruled(kind, level, view, get, ruled.unwrap_or(&|_| false)).into_iter().filter(|p| keys.is_empty() || keys.contains(&p.key)) {
+    for p in schema.shown_ruled(kind, level, view, get, ruled.unwrap_or(&|_| false)).into_iter().filter(|p| (keys.is_empty() || keys.contains(&p.key)) && !left_out.is_some_and(|f| f(p.key))) {
         if keys.is_empty() && section != Some(p.section) {
             section = Some(p.section);
             ui.label(egui::RichText::new(tr(p.section.title())).strong());
@@ -305,9 +310,10 @@ pub fn rows(ui: &mut egui::Ui, (schema, kind, level, view): (&Schema, ElementKin
             *went_back = back(p.key) && openecraft_ui::icons::button(ui, openecraft_ui::icons::Icon::Undo, tr("Back to the value of the base family")).clicked();
             changed
         };
+        let (title, tip) = named.unwrap_or((p.title, p.tip));
         let changed = match own_mark.as_mut().filter(|_| p.ruled) {
-            Some(m) => fields::row_marked(ui, tr(p.title), tr(p.tip), need, |ui| m(ui, p, &shown), |ui| add(ui, &mut value, &mut went_back, &mut own_field)),
-            None => fields::row_needing(ui, tr(p.title), tr(p.tip), need, |ui| add(ui, &mut value, &mut went_back, &mut own_field)),
+            Some(m) => fields::row_marked(ui, tr(title), tr(tip), need, |ui| m(ui, p, &shown), |ui| add(ui, &mut value, &mut went_back, &mut own_field)),
+            None => fields::row_needing(ui, tr(title), tr(tip), need, |ui| add(ui, &mut value, &mut went_back, &mut own_field)),
         };
         if went_back {
             out.push((p.key, None));
@@ -398,20 +404,37 @@ pub fn element_rows(ui: &mut egui::Ui, e: &Element, at: (&Schema, &Level, &View)
 
 /// [`element_rows`] with `mark` at the right of each row with rules (Expert: "now" and "when").
 /// The group of a body is chosen from the groups of the family (B9: the same at every level).
-pub fn element_rows_with(ui: &mut egui::Ui, e: &Element, (schema, level, view): (&Schema, &Level, &View), keys: &[&str], mark: Option<RowMark>, edits: &mut Vec<super::Edit>) {
-    // A property kept per view (B6.2: the step of a connection in 2D) under the key of the view.
+pub fn element_rows_with(ui: &mut egui::Ui, e: &Element, (schema, level, view): (&Schema, &Level, &View), keys: &[&str], mut mark: Option<RowMark>, edits: &mut Vec<super::Edit>) {
+    // Review R57.3: a property kept per view (B6.2: the step of a connection) has a row for the 3D
+    // model and a row for the drawings, each named so, the same in every view; the others one.
+    let per_view = |k: &str| values::stored_key(&e.target, k, "model") != values::stored_key(&e.target, k, "schematic");
+    let (mut split, one): (Vec<&str>, Vec<&str>) = keys.iter().partition(|k| per_view(k));
+    if keys.is_empty() || !one.is_empty() {
+        view_rows(ui, e, (schema, level, view), &one, (mark.as_mut().map(|m| &mut **m as RowMark), None, Some(&per_view)), edits);
+    }
+    if keys.is_empty() {
+        split = schema.shown_for(e.kind, level, view, &|k| e.shown(values::stored_key(&e.target, k, view.key))).into_iter().map(|p| p.key).filter(|k| per_view(k)).collect();
+    }
+    for k in split {
+        for (there, title, tip) in [
+            ("model", tr_const!("Step on the 3D model (mm)"), tr_const!("How far each further piece lies on the 3D model, x, y, z")),
+            ("schematic", tr_const!("Step in the drawings (mm)"), tr_const!("How far each further piece lies in the schematic symbol and the installation plan symbol, x, y; empty: as far as the drawing repeats per piece")),
+        ] {
+            let Some(v) = schema.view(there) else { continue };
+            let m = if there == "model" { mark.as_mut().map(|m| &mut **m as RowMark) } else { None };
+            view_rows(ui, e, (schema, level, v), &[k], (m, Some((title, tip)), None), edits);
+        }
+    }
+}
+
+/// The rows of `keys` of element `e` with the values kept for `view`, with `mark`, the title
+/// and tip `named` and without the properties `left_out`.
+#[allow(clippy::type_complexity)]
+fn view_rows(ui: &mut egui::Ui, e: &Element, (schema, level, view): (&Schema, &Level, &View), keys: &[&str], (mark, named, left_out): (Option<RowMark>, Option<(&'static str, &'static str)>, Option<&dyn Fn(&str) -> bool>), edits: &mut Vec<super::Edit>) {
     let stored = |k: &str| values::stored_key(&e.target, k, view.key).to_string();
     let get = |k: &str| e.shown(&stored(k));
     let back = |k: &str| e.ctx == values::Context::Always && values::over_base(e.prj, e.key, &e.target, &stored(k));
-    // Review R56.9: a value kept per view says that it holds in this view only and shows that of
-    // the other (the step of a connection: on the 3D model, in the drawings).
-    let other = |k: &str| {
-        let there = if view.key == "model" { "schematic" } else { "model" };
-        let o = values::stored_key(&e.target, k, there);
-        (o != stored(k)).then(|| e.shown(o))
-    };
     let note = |k: &str| match &e.ctx {
-        _ if other(k).is_some() => other(k).map(|v| if view.key == "model" { tr_fmt!("On the 3D model only; in the drawings: {}", v) } else { tr_fmt!("In the drawings only; on the 3D model: {}", v) }),
         values::Context::Always if back(k) => Some(tr("own value").to_string()),
         values::Context::Always => origin_note(&values::origin(e.prj, e.key, &e.target, &stored(k), e.values)),
         _ if e.sets(&stored(k)) => Some(tr("Changed by this value").to_string()),
@@ -435,7 +458,7 @@ pub fn element_rows_with(ui: &mut egui::Ui, e: &Element, (schema, level, view): 
     };
     let rules = openecraft_core::families::rules::of(e.prj, e.key, &e.target);
     let ruled = |k: &str| rules.iter().any(|r| r.field == stored(k));
-    let extra = Extra { values: Some(e.values), field: Some(&mut group), mark, ruled: Some(&ruled) };
+    let extra = Extra { values: Some(e.values), field: Some(&mut group), mark, ruled: Some(&ruled), named, left_out };
     let changed = rows(ui, (schema, e.kind, level, view), keys, &get, (&note, &back), extra);
     edits.append(&mut side);
     for (k, v) in changed {
