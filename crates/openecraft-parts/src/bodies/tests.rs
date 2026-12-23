@@ -564,3 +564,20 @@ fn a_new_body_sits_on_the_face_of_the_body_under_it_that_faces_the_viewer() {
     // From below (looking along +y): under the low face y = 0.
     assert_eq!(on_facing_face(&new, &under, [0.0, 1.0, 0.1]), [8.0, -4.0, 4.0]);
 }
+
+#[test]
+fn a_piece_steps_as_its_repeated_bodies_not_by_its_frame() {
+    // Driftprüfung P16: a frame of 80 grown by 71 and inserts repeated by 71 step 71 a
+    // piece; the size stays the frame's (the name `piece` of a step).
+    let mut frame = body(Shape::Box { size: [80.0, 80.0, 8.0] });
+    frame.grow = "count-1".into();
+    frame.step = [71.0, 0.0, 0.0];
+    let mut insert = body(Shape::Box { size: [50.0, 50.0, 4.0] });
+    insert.repeat = "count".into();
+    insert.step = [71.0, 0.0, 0.0];
+    let one = one_piece(&[frame.clone(), insert], &values(&[("count", 3.0)]));
+    assert_eq!((one.size[0], one.step), (80.0, [71.0, 0.0, 0.0]));
+    // Nothing repeated: one piece to the right.
+    frame.grow.clear();
+    assert_eq!(one_piece(&[frame], &values(&[])).step, [80.0, 0.0, 0.0]);
+}

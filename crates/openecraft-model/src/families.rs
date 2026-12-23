@@ -1459,7 +1459,7 @@ pub fn connection_points_indexed(prj: &Project, choice: &FamilyChoice) -> Vec<(u
     let values = body_values(prj, choice);
     let zero = zero_in(prj, &choice.family, &values);
     let list = connections_of(prj, &choice.family);
-    let piece = if list.iter().any(|c| c.repeat_mode() != openecraft_parts::repeat::Mode::Once || c.rules.iter().any(|r| r.field == openecraft_parts::rules::MODE)) { openecraft_parts::bodies::piece_size(&bodies_of(prj, &choice.family), &values) } else { [0.0; 3] };
+    let piece = if list.iter().any(|c| c.repeat_mode() != openecraft_parts::repeat::Mode::Once || c.rules.iter().any(|r| r.field == openecraft_parts::rules::MODE)) { piece_of(prj, &choice.family, &values) } else { openecraft_parts::bodies::OnePiece::default() };
     let mut out = Vec::new();
     for (i, c) in list.into_iter().enumerate() {
         if !connection_shown(&c, &values) {
@@ -1488,12 +1488,21 @@ pub fn connection_repeat(c: &crate::model::families::Connection, values: &openec
     (mode, times)
 }
 
+/// One piece of family `key` for `values` (B6, as its bodies): its size and the step of
+/// the bodies repeated by the pieces ([`openecraft_parts::bodies::one_piece`]); the one source
+/// of the step of a connection without one of its own, for the points and the field (B3).
+pub fn piece_of(prj: &Project, key: &str, values: &openecraft_parts::bodies::Values) -> openecraft_parts::bodies::OnePiece {
+    openecraft_parts::bodies::one_piece(&bodies_of(prj, key), values)
+}
+
 /// How far each further piece of connection `c` lies for `values` (review R51.12): a rule
 /// on `step` (a number, `piece` the size of one piece of the device along that axis), else
-/// its step (each part a number or a name, review R55.5), else one piece `piece` to the right.
-pub fn connection_step(c: &crate::model::families::Connection, values: &openecraft_parts::bodies::Values, piece: [f32; 3]) -> [f32; 3] {
+/// its step (each part a number or a name, review R55.5), else the step of one piece of
+/// the device, as its bodies repeat ([`piece_of`]).
+pub fn connection_step(c: &crate::model::families::Connection, values: &openecraft_parts::bodies::Values, one: openecraft_parts::bodies::OnePiece) -> [f32; 3] {
     use openecraft_parts::rules as r;
-    let base = openecraft_parts::repeat::named_step(c.step.unwrap_or([piece[0], 0.0, 0.0]), &c.steps, values, piece, None);
+    let piece = one.size;
+    let base = openecraft_parts::repeat::named_step(c.step.unwrap_or(one.step), &c.steps, values, piece, None);
     std::array::from_fn(|k| {
         let mut own = values.clone();
         own.insert(openecraft_parts::bodies::PIECE.into(), piece[k]);

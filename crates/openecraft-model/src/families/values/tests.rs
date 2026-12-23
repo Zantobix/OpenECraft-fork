@@ -365,7 +365,7 @@ fn a_connection_names_its_step_as_a_body_and_offers_no_growing() {
     set(&mut prj, "t", &t, r::STEP, "2*piece; 0; 3", &Context::Always).unwrap();
     assert_eq!(base(&prj, "t", &t, r::STEP).as_deref(), Some("2*piece; 0; 3"));
     let c = super::super::connections_of(&prj, "t")[0].clone();
-    assert_eq!(super::super::connection_step(&c, &Values::new(), [80.0, 10.0, 5.0]), [160.0, 0.0, 3.0]);
+    assert_eq!(super::super::connection_step(&c, &Values::new(), openecraft_parts::bodies::OnePiece { size: [80.0, 10.0, 5.0], step: [80.0, 0.0, 0.0] }), [160.0, 0.0, 3.0]);
     set(&mut prj, "t", &t, r::STEP, "12; 0; 0", &Context::Always).unwrap();
     let c = super::super::connections_of(&prj, "t")[0].clone();
     assert_eq!((c.step, c.steps.iter().all(String::is_empty)), (Some([12.0, 0.0, 0.0]), true));
@@ -543,4 +543,23 @@ fn a_connection_renamed_keeps_what_it_takes_from_its_base() {
         set(&mut prj, &key, &Target::Connection(i), r::LABEL, "L", &Context::Always).unwrap();
         assert_eq!(super::super::connections_of(&prj, &key)[i], before, "child {child}");
     }
+}
+
+#[test]
+fn the_step_of_a_connection_shown_is_the_step_its_copies_are_put_by() {
+    // Driftprüfung P16 (B3, B6): the field showed 139 (the box round all bodies without the
+    // values), the points lay 80 apart (one frame), the sockets 71. One source: the step of
+    // the bodies repeated per piece; on the built-in Schuko socket outlet with three
+    // pieces L2 lies one insert to the right of L1.
+    let mut prj = Project::default();
+    let k = super::super::new_from(&mut prj, "socket.schuko", true).unwrap();
+    let t = Target::Connection(0);
+    set(&mut prj, &k, &t, r::MODE, "per_piece", &Context::Always).unwrap();
+    let shown = base(&prj, &k, &t, r::STEP).unwrap();
+    assert_eq!(shown, "71; 0; 0");
+    let mut choice = super::super::initial(&prj, &k);
+    choice.values.insert("count".into(), "3".into());
+    let points = super::super::connection_points(&prj, &choice);
+    let at = |n: &str| points.iter().find(|(m, _)| m == n).unwrap_or_else(|| panic!("{n} in {points:?}")).1;
+    assert!((at("L2")[0] - at("L1")[0] - 71.0).abs() < 1e-3, "{points:?}");
 }

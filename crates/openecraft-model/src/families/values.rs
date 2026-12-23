@@ -249,14 +249,9 @@ fn own_base(prj: &Project, key: &str, t: &Target, field: &str) -> Option<String>
                 // How it follows the number, as a body (B6.1).
                 r::MODE => if c.mode.is_empty() { "once".into() } else { c.repeat_mode().key().into() },
                 r::REPEAT => c.times.clone(),
-                // Without a step of its own: one piece of the device to the right.
-                r::STEP => openecraft_parts::repeat::step_text(
-                    c.step.unwrap_or_else(|| {
-                        let piece = openecraft_parts::bodies::piece_size(&super::bodies_of(prj, key), &Values::from([("count".to_string(), 1.0)]));
-                        [piece[0], 0.0, 0.0]
-                    }),
-                    &c.steps,
-                ),
+                // Without a step of its own: the step of one piece of the device, the same the
+                // points are put by (B3), for the values the family starts with.
+                r::STEP => openecraft_parts::repeat::step_text(c.step.unwrap_or_else(|| super::piece_of(prj, key, &super::body_values(prj, &super::initial(prj, key))).step), &c.steps),
                 r::STEP_2D => {
                     let [x, y] = c.step_2d.unwrap_or_else(|| super::drawings::piece_step_2d(prj, key));
                     let t = openecraft_parts::repeat::step_text([x, y, 0.0], &c.steps_2d);

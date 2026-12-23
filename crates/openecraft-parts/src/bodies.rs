@@ -266,6 +266,32 @@ pub fn piece_size(bodies: &[Body], values: &Values) -> [f32; 3] {
     std::array::from_fn(|k| hi[k] - lo[k])
 }
 
+/// One piece of a device: its size (the name `piece` of a step) and how far the next one
+/// lies.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct OnePiece {
+    pub size: [f32; 3],
+    pub step: [f32; 3],
+}
+
+/// One piece of the device made of `bodies` for `values` (B6: one rule of repeating for every
+/// kind of element): its size ([`piece_size`]) and as its step that of the first body there
+/// repeated or grown by the pieces, else the size along x. What an element without a step
+/// of its own repeats by, shown and computed alike (B3).
+pub fn one_piece(bodies: &[Body], values: &Values) -> OnePiece {
+    use crate::repeat::Mode;
+    let size = piece_size(bodies, values);
+    let step = bodies
+        .iter()
+        .filter(|b| present(b, values))
+        .map(|b| b.applied(values))
+        .filter(|b| matches!(b.repeat_spec().0, Mode::PerPiece | Mode::Grows))
+        .map(|b| b.step_in(values, size))
+        .find(|s| s.iter().any(|x| x.abs() > 1e-6))
+        .unwrap_or([size[0], 0.0, 0.0]);
+    OnePiece { size, step }
+}
+
 fn no_steps(s: &[String; 3]) -> bool {
     crate::repeat::no_steps(s)
 }
