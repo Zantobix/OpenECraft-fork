@@ -469,7 +469,8 @@ pub fn with_name(typed: &str, name: &str, braces: bool) -> String {
     if braces {
         return format!("{}{{{name}}}", kept.strip_suffix('{').unwrap_or(kept));
     }
-    if name.to_lowercase().starts_with(&part.to_lowercase()) { format!("{kept}{name}") } else { format!("{typed} {name}") }
+    // As the list below the field offers it: a name containing the word typed replaces it.
+    if name.to_lowercase().contains(&part.to_lowercase()) { format!("{kept}{name}") } else { format!("{typed} {name}") }
 }
 
 /// A line of text with `names` offered below it ([`listed`]): in a text that fills names in

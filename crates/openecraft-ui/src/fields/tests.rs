@@ -456,6 +456,8 @@ fn a_name_chosen_after_a_word_none_contains_follows_it() {
     assert_eq!(with_name("cou", "count", true), "cou{count}");
     assert_eq!(with_name("5 * Cou", "count", false), "5 * count");
     assert_eq!(with_name("5 * x", "count", false), "5 * x count");
+    // Mouse proof P17: "U" offered "Überspannungsschutz" (it contains "u") and stayed in front.
+    assert_eq!(with_name("count* U", "Überspannungsschutz", false), "count* Überspannungsschutz");
     // The list below the field is filtered by the same part.
     assert_eq!((typed_name("L{mou", true), typed_name("cou", true), typed_name("PE{n}", true), typed_name("5 * Cou", false)), ("mou", "", "", "Cou"));
 }
