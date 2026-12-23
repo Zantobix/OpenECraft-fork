@@ -126,11 +126,12 @@ pub mod mark {
         [pale(CONTEXT), pale(REPEATED)]
     }
 
-    /// The contour of what is filled with the pale `fill`: two fifths of the way from the edges
-    /// of a model to it, lighter than an edge of what is drawn as it is and still seen on the
-    /// lit faces (review R57.2: "ganz grau, aber eine hellere Kontur"), in 2D and in 3D.
+    /// The contour of what is filled with the pale `fill`: a fifth of the way from the edges of
+    /// a model to it, lighter than an edge of what is drawn as it is and still seen on the faces
+    /// lit (a pale face is darker where it faces away from the light), in 2D and in 3D (review
+    /// R57.2: "ganz grau, aber eine hellere Kontur").
     pub fn contour(fill: [u8; 3]) -> [u8; 3] {
-        std::array::from_fn(|k| (EDGE[k] as u16 + (fill[k] as u16).saturating_sub(EDGE[k] as u16) * 2 / 5) as u8)
+        std::array::from_fn(|k| (EDGE[k] as u16 + (fill[k] as u16).saturating_sub(EDGE[k] as u16) / 5) as u8)
     }
 }
 
