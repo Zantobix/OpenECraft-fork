@@ -467,6 +467,20 @@ pub fn with_name(typed: &str, name: &str, braces: bool) -> String {
     if name.to_lowercase().starts_with(&part.to_lowercase()) { format!("{kept}{name}") } else { format!("{typed} {name}") }
 }
 
+/// A line of text with `names` offered below it ([`listed`]): in a text that fills names in
+/// (`braces`, an order number pattern) a name chosen comes as `{name}`, else it takes the place
+/// of the word typed last in a list of keys separated by `sep` (a condition with keys). The
+/// field and whether a name was chosen.
+pub fn named_line(ui: &mut egui::Ui, id: egui::Id, text: &mut String, (names, braces, sep): (&[(String, String)], bool, char), (width, hint): (f32, &str)) -> (egui::Response, bool) {
+    let typed = text.clone();
+    let (r, pick) = listed(ui, id, names, typed_name(&typed, braces), |ui| ui.add(egui::TextEdit::singleline(text).desired_width(width).hint_text(hint)));
+    if let Some(n) = &pick {
+        let with = with_name(&typed, n, braces);
+        *text = if braces || sep == ' ' { with } else { with.replace(' ', &sep.to_string()) };
+    }
+    (r, pick.is_some())
+}
+
 /// What of `typed` is the start of a name being typed, for the list below the field and for
 /// [`with_name`]: in a text that fills names in (`braces`) what follows an open `{` (none
 /// without one, so that the list shows all), in a formula the word typed last.

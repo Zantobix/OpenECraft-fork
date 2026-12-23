@@ -205,6 +205,21 @@ pub fn names_of(vars: &[super::expert::Var], kind: ElementKind, field: &str, tex
     out
 }
 
+/// The keys of the values of the parameters `vars` and what they stand for: the names a
+/// condition with keys or an order number pattern is written with (drift check after P16:
+/// every field that takes names offers them).
+pub fn key_names(vars: &[super::expert::Var]) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    for v in vars {
+        if v.kind == super::expert::VarKind::Flag {
+            out.extend(v.keys.first().map(|k| (k.clone(), v.shown.clone())));
+        } else {
+            out.extend(v.keys.iter().zip(&v.values).filter(|(k, _)| !k.is_empty()).map(|(k, n)| (k.clone(), format!("{}: {n}", v.shown))));
+        }
+    }
+    out
+}
+
 /// Every name of the one list without the parameters of a family (review R56.6: the help
 /// lists them): those of a text, of how many times and of a step of a body, once each.
 pub fn all_names() -> Vec<(String, String)> {

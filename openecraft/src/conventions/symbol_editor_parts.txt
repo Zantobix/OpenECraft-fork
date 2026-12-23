@@ -15,7 +15,7 @@ crates/openecraft-panes/src/app/symbol_editor/family.rs Color32:: 4
 crates/openecraft-panes/src/app/symbol_editor/family.rs ComboBox 1
 crates/openecraft-panes/src/app/symbol_editor/family.rs Level:: 15
 crates/openecraft-panes/src/app/symbol_editor/family.rs Target:: 21
-crates/openecraft-panes/src/app/symbol_editor/family.rs TextEdit 8
+crates/openecraft-panes/src/app/symbol_editor/family.rs TextEdit 7
 crates/openecraft-panes/src/app/symbol_editor/family.rs View:: 12
 crates/openecraft-panes/src/app/symbol_editor/family.rs from_gray( 3
 crates/openecraft-panes/src/app/symbol_editor/family.rs key_pressed( 1
@@ -24,7 +24,7 @@ crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs ComboBox 1
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs DragValue 1
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs Level:: 3
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs Target:: 4
-crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs TextEdit 2
+crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs TextEdit 1
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs color_edit_button 1
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs Color32:: 3
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs ComboBox 6
@@ -35,7 +35,7 @@ crates/openecraft-panes/src/app/symbol_editor/family/expert.rs View:: 2
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs color_edit_button 1
 crates/openecraft-panes/src/app/symbol_editor/family/overview.rs Color32:: 1
 crates/openecraft-panes/src/app/symbol_editor/family/overview.rs ComboBox 4
-crates/openecraft-panes/src/app/symbol_editor/family/overview.rs TextEdit 11
+crates/openecraft-panes/src/app/symbol_editor/family/overview.rs TextEdit 9
 crates/openecraft-panes/src/app/symbol_editor/family/overview.rs View:: 2
 crates/openecraft-panes/src/app/symbol_editor/family/rules_ui.rs ComboBox 1
 crates/openecraft-panes/src/app/symbol_editor/family/rules_ui.rs TextEdit 1

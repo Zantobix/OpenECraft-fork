@@ -741,11 +741,11 @@ pub fn condition_field(ui: &mut egui::Ui, prj: &Project, key: &str, id: egui::Id
         if typing {
             let text_id = id.with("text");
             let mut text: String = ui.data(|d| d.get_temp(text_id)).unwrap_or_else(|| when.join(" "));
-            let r = ui.add(egui::TextEdit::singleline(&mut text).desired_width(140.0).hint_text(tr("always")));
-            if r.changed() {
+            let (r, picked) = openecraft_ui::fields::named_line(ui, id.with("names"), &mut text, (&super::props_ui::key_names(&super::expert::variables(prj, key)), false, ' '), (140.0, tr("always")));
+            if r.changed() || picked {
                 ui.data_mut(|d| d.insert_temp(text_id, text.clone()));
             }
-            if r.lost_focus() {
+            if r.lost_focus() || picked {
                 ui.data_mut(|d| d.remove::<String>(text_id));
                 out = Some(text.split_whitespace().map(String::from).collect());
             }

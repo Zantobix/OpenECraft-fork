@@ -457,3 +457,23 @@ fn the_rule_window_and_the_help_show_one_list_of_names() {
     let body = &text[start..start + text[start..].find("\n}\n").unwrap()];
     assert!(body.contains("variable_list(") && !body.contains("value_names("), "rule_help makes a list of its own");
 }
+
+#[test]
+fn the_fields_written_with_keys_offer_the_keys_of_the_values() {
+    // Drift check after P16: the condition with keys, the values of a connection and the order
+    // number pattern took names but offered none.
+    let prj = Project::default();
+    let names = key_names(&super::super::expert::variables(&prj, "socket.schuko"));
+    assert!(names.iter().any(|(k, _)| k == "usb"), "{names:?}");
+    assert!(names.iter().all(|(k, _)| !k.is_empty()));
+    // A key chosen takes the place of the word typed last, in a list with commas too.
+    let ctx = egui::Context::default();
+    let mut text = "ip44,us".to_string();
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+        let (_, picked) = fields::named_line(ui, egui::Id::unique("k"), &mut text, (&names, false, ','), (90.0, "always"));
+        assert!(!picked);
+    });
+    out.textures_delta.clear();
+    assert_eq!(fields::with_name("ip44,us", "usb", false), "ip44,usb");
+    assert_eq!(fields::with_name("ip44", "usb", false).replace(' ', ","), "ip44,usb");
+}

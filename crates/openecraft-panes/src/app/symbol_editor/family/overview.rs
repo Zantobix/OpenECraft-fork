@@ -533,9 +533,11 @@ pub fn presets_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, k
 pub fn products_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, key: &str, vs: &[Member], os: &[Member]) {
     ui.label(RichText::new(tr("Products")).strong()).on_hover_text(tr("What a device of the family is in the parts list: a part made for its combination, else one named by the order number pattern, else the part of its variant with the accessories of its options (generic)"));
     let mut f = families::params::FormMut::new(f);
+    // The names of the places of a pattern, offered below its field (drift check after P16).
+    let names: Vec<(String, String)> = std::iter::once(("variant".to_string(), tr("Key of the variant").to_string())).chain(super::props_ui::key_names(&super::expert::variables(prj, key))).collect();
     egui::Grid::new("symed_products").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
         ui.label(tr("Order number pattern"));
-        ui.add(egui::TextEdit::singleline(&mut f.family().pattern).hint_text(PATTERN_EXAMPLE).desired_width(220.0))
+        openecraft_ui::fields::named_line(ui, ui.make_persistent_id("symed_pattern"), &mut f.family().pattern, (&names, true, ' '), (220.0, PATTERN_EXAMPLE)).0
             .on_hover_text(tr("Text with places: {variant} the key of the variant, {variant:1=03,2=10} a text per variant, {usb?=U} a text when option usb is chosen, {usb?=U|N} and another one when not"));
         ui.end_row();
         for v in vs {
@@ -613,7 +615,7 @@ pub fn products_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, 
                 ui.add(egui::TextEdit::singleline(&mut s.manufacturer).desired_width(field));
                 ui.end_row();
                 ui.weak(tr("Order number pattern"));
-                ui.add(egui::TextEdit::singleline(&mut s.pattern).hint_text(PATTERN_EXAMPLE).desired_width(field));
+                openecraft_ui::fields::named_line(ui, ui.make_persistent_id(("symed_series_pattern", n)), &mut s.pattern, (&names, true, ' '), (field, PATTERN_EXAMPLE));
                 ui.end_row();
             });
         });
@@ -659,3 +661,4 @@ pub fn products_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, 
         });
     }
 }
+

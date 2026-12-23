@@ -3586,9 +3586,8 @@ fn connections_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut Device
                     }
                 });
             }
-            let name = s.name.clone();
-            tick(ui, in_schematic.contains(&name), tr("A point in the schematic symbol").to_string());
-            tick(ui, in_plan.contains(&name), tr("A point in the plan symbol").to_string());
+            tick(ui, in_schematic.contains(&s.name), tr("A point in the schematic symbol").to_string());
+            tick(ui, in_plan.contains(&s.name), tr("A point in the plan symbol").to_string());
             if s.at.is_some() || !s.moved.is_empty() {
                 tick(ui, true, tr("Its point on the 3D model is set").to_string());
             } else {
@@ -3597,7 +3596,8 @@ fn connections_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut Device
             if with_when {
                 ui.horizontal(|ui| {
                     let mut when = c.when.join(",");
-                    if ui.add(egui::TextEdit::singleline(&mut when).desired_width(90.0).hint_text(tr("always"))).on_hover_text(tr("Values it is there with, separated by commas; empty: always")).changed() {
+                    let (r, picked) = openecraft_ui::fields::named_line(ui, ui.make_persistent_id(("symed_conn_when", i)), &mut when, (&props_ui::key_names(&expert::variables(prj, k)), false, ','), (90.0, tr("always")));
+                    if r.on_hover_text(tr("Values it is there with, separated by commas; empty: always")).changed() || picked {
                         c.when = when.split(',').map(str::trim).filter(|x| !x.is_empty()).map(str::to_string).collect();
                         changed = true;
                     }

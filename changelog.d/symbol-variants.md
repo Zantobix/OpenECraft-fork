@@ -457,3 +457,12 @@
   condition shows names and values in the language of the interface. The lines of the socket
   outlet schematics end above the arc, Fit takes in the whole drawing, and bodies taken over
   from the base family can be dragged in the structure.
+- Device families: the step of a connection is shown as it is computed, the step of the bodies
+  repeated per piece. The drawing area draws the further pieces of a drawing repeated per piece
+  pale, as the 3D view and the legend do, names the first piece as the 3D model does, and Fit
+  uses the real size of the drawing area. A renamed connection with a value of its own can go
+  back to the value of the base family. The buttons of the symbol editor's ribbon keep their
+  place (buttons that do not apply are greyed), lists take the height of their window, formula
+  fields show the names of the parameters in the language of the interface, and the label of a
+  connection point, the condition with keys, the values of a connection and the order number
+  pattern offer their names below the field.
