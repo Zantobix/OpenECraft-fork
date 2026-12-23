@@ -4228,7 +4228,9 @@ fn apply_family_edit(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit)
             let old = families::connections_of(prj, k);
             let list = families::own_connections(prj, k)?;
             if !list.iter().any(|c| c.name == name) {
-                list.push(openecraft_core::model::families::Connection { name, at: at.map(|q| q.map(|v| (v * 10.0).round() / 10.0)), ..Default::default() });
+                // Added as the command line adds one: pasted into the stack, at its end.
+                let c = openecraft_core::model::families::Connection { name, at: at.map(|q| q.map(|v| (v * 10.0).round() / 10.0)), ..Default::default() };
+                openecraft_core::parts::stack::run(&mut families::commands::Connections(&mut *list), families::commands::Op::Paste, &[], &mut vec![c]);
             }
             drawings::follow_connections(prj, k, &old)?;
         }

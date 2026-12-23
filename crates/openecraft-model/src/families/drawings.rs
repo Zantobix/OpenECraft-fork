@@ -83,6 +83,21 @@ pub fn own_form<'a>(prj: &'a mut Project, key: &str) -> Result<super::params::Fo
     own(prj, key).map(super::params::FormMut::new)
 }
 
+/// The key of the drawing family `key` is shown with in the editor: its own, else (review
+/// R39.10) the drawing of a base family, else the built-in drawing of the built-in family it
+/// builds on, also one that is not drawn with it (the schematic of a socket outlet, concept
+/// v2 step 7); empty: none. A copy of the family takes this one (`new_from`).
+pub fn shown_drawing(prj: &Project, key: &str, which: Drawing) -> String {
+    let have = own_drawing(prj, key, which);
+    if !have.is_empty() && stored(prj, &have).is_some() {
+        return have;
+    }
+    match drawing_of(prj, key, which) {
+        d if d.is_empty() => super::lineage(prj, key).into_iter().map(|f| super::builtin_drawing_key(&f.key, which)).find(|k| super::builtin_drawing(k).is_some()).unwrap_or_default(),
+        d => d,
+    }
+}
+
 /// The drawing `which` of family `key` as it is or, when it has none of its own yet, as
 /// [`ensure`] would make it: the layers of its variants start as the symbols they have now
 /// (`current` gives the one of a variant), the connection points are those of the first
@@ -100,15 +115,7 @@ pub fn draft(prj: &Project, key: &str, which: Drawing, current: &dyn Fn(&Project
         return Ok(u);
     }
     let name = editable(f).name;
-    // Built on a family with a drawing (review R39.10): its drawing is where this one starts.
-    // A built-in family starts from its built-in drawing (concept v2 step 7).
-    let inherited = match drawing_of(prj, key, which) {
-        _ if super::builtin_drawing(&have).is_some() => have,
-        // Else the drawing of the built-in family it builds on, also one that is not drawn
-        // with it (the schematic of a socket outlet).
-        d if d.is_empty() => super::lineage(prj, key).into_iter().map(|f| super::builtin_drawing_key(&f.key, which)).find(|k| super::builtin_drawing(k).is_some()).unwrap_or_default(),
-        d => d,
-    };
+    let inherited = shown_drawing(prj, key, which);
     if let Some(base) = stored(prj, &inherited).filter(|_| !inherited.is_empty()) {
         let mut u = base.clone();
         u.key = symbol_key(key, which);
@@ -532,8 +539,8 @@ pub fn rename_connection(prj: &mut Project, key: &str, old: &str, new: &str) -> 
     }
     let list = super::own_connections(prj, key)?;
     match list.iter_mut().find(|c| c.name == old) {
-        Some(c) => c.name = new.to_string(),
-        None => list.push(Connection { name: new.to_string(), ..Default::default() }),
+        Some(c) => c.rename(new),
+        None => list.push(Connection { name: new.to_string(), base: old.to_string(), ..Default::default() }),
     }
     follow_connections(prj, key, &before)
 }

@@ -175,18 +175,20 @@ pub fn new_from(prj: &mut Project, key: &str, child: bool) -> Result<String, Str
         g = DeviceFamily { key: g.key, name: tr_fmt!("{} (own)", name), parent: f.key.clone(), ..Default::default() };
     } else {
         g.name = tr_fmt!("{} (copy)", name);
-        // The copy draws with copies of the drawings, not with those of the original.
+        // The copy draws with copies of the drawings, not with those of the original: of
+        // every drawing the original is shown with, also a built-in or an inherited one.
         for which in drawings::Drawing::ALL {
-            let sym = match which {
-                drawings::Drawing::Schematic => &mut g.schematic,
-                drawings::Drawing::Plan => &mut g.plan,
-            };
-            if let Some(mut u) = prj.symbols.iter().find(|u| !sym.is_empty() && u.key == *sym).cloned() {
-                u.key = drawings::symbol_key(&g.key, which);
-                sym.clone_from(&u.key);
-                prj.symbols.retain(|x| x.key != u.key);
-                prj.symbols.push(u);
+            let from = drawings::shown_drawing(prj, key, which);
+            let Some(mut u) = drawings::stored(prj, &from).filter(|_| !from.is_empty()).cloned() else { continue };
+            u.key = drawings::symbol_key(&g.key, which);
+            u.name = format!("{} ({})", g.name, which.suffix());
+            u.library = tr_fmt!("Device family {}", g.name);
+            match which {
+                drawings::Drawing::Schematic => g.schematic.clone_from(&u.key),
+                drawings::Drawing::Plan => g.plan.clone_from(&u.key),
             }
+            prj.symbols.retain(|x| x.key != u.key);
+            prj.symbols.push(u);
         }
     }
     let k = g.key.clone();
@@ -1240,9 +1242,12 @@ pub fn connections_of(prj: &Project, key: &str) -> Vec<crate::model::families::C
         .iter()
         .map(|c| {
             let mut c = c.clone();
+            // Followed by the name it inherits from, which a renamed one keeps (`base`).
+            let mut from = c.inherits().to_string();
             for base in &line[at + 1..] {
-                if let Some(b) = base.connections.iter().find(|b| b.name == c.name) {
+                if let Some(b) = base.connections.iter().find(|b| b.name == from) {
                     inherit_connection(&mut c, b);
+                    from = b.inherits().to_string();
                 }
             }
             c
@@ -1288,6 +1293,18 @@ pub fn inherit_connection(c: &mut crate::model::families::Connection, base: &cra
     if c.step.is_none() {
         c.step = base.step;
     }
+    if c.steps.iter().all(String::is_empty) {
+        c.steps.clone_from(&base.steps);
+    }
+    if c.step_2d.is_none() {
+        c.step_2d = base.step_2d;
+    }
+    if c.steps_2d.iter().all(String::is_empty) {
+        c.steps_2d.clone_from(&base.steps_2d);
+    }
+    if c.moved.is_empty() {
+        c.moved.clone_from(&base.moved);
+    }
 }
 
 /// Where each field of connection `name` of family `key` comes from (concept v2 0.6): the
@@ -1295,8 +1312,10 @@ pub fn inherit_connection(c: &mut crate::model::families::Connection, base: &cra
 /// `terminals`, `at`); empty for a field set nowhere.
 pub fn connection_origin(prj: &Project, key: &str, name: &str) -> std::collections::BTreeMap<&'static str, String> {
     let mut out = std::collections::BTreeMap::new();
+    let mut name = name.to_string();
     for f in lineage(prj, key) {
         let Some(c) = f.connections.iter().find(|c| c.name == name) else { continue };
+        name = c.inherits().to_string();
         for (field, set) in [("potential", !c.potential.is_empty()), ("direction", !c.direction.is_empty()), ("voltage", c.voltage.is_some()), ("section", c.section.is_some()), ("terminals", c.terminals.is_some()), ("at", c.at.is_some())] {
             if set {
                 out.entry(field).or_insert_with(|| f.key.clone());

@@ -1369,7 +1369,7 @@ fn set_family_connection(prj: &mut Project, a: &Args) -> Result<Value, String> {
                     c.when = w;
                 }
                 if let Some(r) = rename {
-                    c.name = r;
+                    c.rename(&r);
                 }
                 electrical(c, a)?;
             }

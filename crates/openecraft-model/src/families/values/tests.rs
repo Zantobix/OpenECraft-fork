@@ -503,3 +503,24 @@ fn the_step_of_a_point_of_a_drawing_has_no_rules_of_the_model() {
     assert!(ruled_in_drawing(&t, r::LABEL) && ruled_in_drawing(&t, r::AT));
     assert!(ruled_in_drawing(&Target::Body(0), r::STEP));
 }
+
+#[test]
+fn a_connection_renamed_keeps_what_it_takes_from_its_base() {
+    // Belegprüfung nach P14: L renamed L1 in a copy of type F lost its place, potential,
+    // voltage and cross-section (they were inherited by the name of the connection).
+    for child in [false, true] {
+        let mut prj = Project::default();
+        let key = super::super::new_from(&mut prj, "socket.schuko", child).unwrap();
+        let before = super::super::connections_of(&prj, &key).into_iter().find(|c| c.name == "L").unwrap();
+        let i = super::super::connections_of(&prj, &key).iter().position(|c| c.name == "L").unwrap();
+        set(&mut prj, &key, &Target::Connection(i), r::LABEL, "L1", &Context::Always).unwrap();
+        let list = super::super::connections_of(&prj, &key);
+        let after = list.iter().find(|c| c.name == "L1").unwrap_or_else(|| panic!("{list:?}"));
+        assert_eq!(crate::model::families::Connection { name: "L".into(), base: String::new(), ..after.clone() }, before, "child {child}");
+        let from = super::super::connection_origin(&prj, &key, "L1");
+        assert_eq!(from.get("potential").map(String::as_str), Some("socket"), "child {child}");
+        // Renamed back, nothing of its own is left over.
+        set(&mut prj, &key, &Target::Connection(i), r::LABEL, "L", &Context::Always).unwrap();
+        assert_eq!(super::super::connections_of(&prj, &key)[i], before, "child {child}");
+    }
+}

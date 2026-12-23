@@ -290,6 +290,11 @@ impl Parameters {
 #[serde(default)]
 pub struct Connection {
     pub name: String,
+    /// The name of the connection of the base families it takes what it leaves unset from
+    /// (concept v2 0.6), kept when it is renamed (L renamed L1 still takes the place and the
+    /// values of L); empty: the one of its own name.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub base: String,
     /// Its point on the 3D model from the mounting reference (mm, as the bodies); `None`:
     /// not placed in 3D.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -352,6 +357,23 @@ pub struct Connection {
 }
 
 impl Connection {
+    /// The name of the connection of a base family it inherits from (`base`, else its name).
+    pub fn inherits(&self) -> &str {
+        if self.base.is_empty() { &self.name } else { &self.base }
+    }
+
+    /// Renamed to `new`: it keeps taking what it leaves unset from the connection it
+    /// inherited from before (an identity of its own across names, as the key of a body).
+    pub fn rename(&mut self, new: &str) {
+        if self.base.is_empty() {
+            self.base = std::mem::take(&mut self.name);
+        }
+        self.name = new.to_string();
+        if self.base == self.name {
+            self.base.clear();
+        }
+    }
+
     /// How it follows the number of pieces where no rule says otherwise (B6.1).
     pub fn repeat_mode(&self) -> openecraft_parts::repeat::Mode {
         openecraft_parts::repeat::Mode::from_key(&self.mode)

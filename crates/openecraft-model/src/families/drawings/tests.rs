@@ -58,3 +58,19 @@ fn a_drawing_left_out_of_a_family_built_on_another_is_empty_and_the_others_inher
     leave_out_model(&mut prj, &key).unwrap();
     assert_eq!(super::super::get(&prj, &key).unwrap().bodies.as_deref().map(<[_]>::len), Some(0));
 }
+
+#[test]
+fn a_copy_of_a_family_is_drawn_as_the_family() {
+    // Belegprüfung nach P14 (R56.13): Duplicate of the socket outlet type F lost its new
+    // schematic (a built-in drawing it is shown with, not one of the project).
+    let mut prj = Project::default();
+    for key in ["socket.schuko", "socket.cee", "rcd"] {
+        let copy = super::super::new_from(&mut prj, key, false).unwrap();
+        for w in Drawing::ALL {
+            let a = draft(&prj, key, w, &|_, _| None).unwrap();
+            let b = draft(&prj, &copy, w, &|_, _| None).unwrap();
+            assert_eq!(own_drawing(&prj, &copy, w).is_empty(), shown_drawing(&prj, key, w).is_empty(), "{key} {w:?}");
+            assert_eq!((&b.layers, &b.pins, &b.prims), (&a.layers, &a.pins, &a.prims), "{key} {w:?}");
+        }
+    }
+}
