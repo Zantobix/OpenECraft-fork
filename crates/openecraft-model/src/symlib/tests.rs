@@ -70,3 +70,20 @@ fn a_symbol_whose_points_are_on_its_variants_has_connection_points() {
     u.layers.push(SymbolLayer { key: "1".into(), pins: vec![LayerPin { pos: crate::geom::p(0.0, -4.0), label: "L".into(), internal: false, step: None }], ..Default::default() });
     assert!(!none(&u), "{:?}", problems(&u));
 }
+
+#[test]
+fn the_strokes_of_a_socket_in_the_schematic_end_above_its_arc() {
+    // Review R57.8 (picture 2: "der Boden darf nicht die vertikalen Striche berühren"): every
+    // stroke of a built-in socket outlet ends with a gap above the arc, never on it.
+    let sockets: Vec<&UserSymbol> = builtin_drawings().iter().filter(|u| u.key.contains("socket") && u.key.ends_with(":schematic")).collect();
+    assert!(sockets.len() >= 2, "{:?}", builtin_drawings().iter().map(|u| &u.key).collect::<Vec<_>>());
+    for u in sockets {
+        let arc: Vec<crate::geom::P> = u.prims.iter().filter_map(|q| if let Prim::Curve { pts, handles, closed, .. } = q { Some(crate::symbols::curve_points(pts, handles, *closed, 64)) } else { None }).flatten().collect();
+        assert!(!arc.is_empty(), "{}", u.key);
+        for q in &u.prims {
+            let Prim::Line { a, b, .. } = q else { continue };
+            let gap = arc.iter().map(|c| ((c.x - b.x).powi(2) + (c.y - b.y).powi(2)).sqrt()).fold(f32::INFINITY, f32::min);
+            assert!(gap > 1.0, "{}: the stroke from {a:?} ends {gap} mm from the arc", u.key);
+        }
+    }
+}
