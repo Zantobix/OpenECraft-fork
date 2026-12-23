@@ -595,7 +595,9 @@ impl App {
                 side_keep(&mut ltree, SidePane::Preview, preview_left && !se.left_float);
                 let request = if se.left_float {
                     let (mut open, mut dock) = (true, false);
-                    egui::Window::new(tr("Structure")).id(egui::Id::unique("symed_left_float")).open(&mut open).collapsible(false).order(egui::Order::Foreground).default_pos(ui.max_rect().left_top() + vec2(20.0, 60.0)).default_size(vec2(300.0, 560.0)).resizable(true).show(ctx, |ui| {
+                    let id = egui::Id::unique("symed_left_float");
+                    let w = egui::Window::new(tr("Structure")).id(id).open(&mut open).collapsible(false).order(egui::Order::Foreground).default_size(vec2(300.0, 560.0)).resizable(true);
+                    openecraft_panes::app::dialog::centred(ctx, id, w, egui::Vec2::ZERO, vec2(300.0, 560.0)).show(ctx, |ui| {
                         if icons::text_button(ui, Icon::Panes, tr("Dock")).on_hover_text(tr("Back into the panel at the left")).clicked() {
                             dock = true;
                         }
@@ -2021,8 +2023,9 @@ impl App {
                 let mut dock_back = None;
                 for (n, pane) in floating.iter().copied().enumerate() {
                     let mut open = true;
-                    let at = ui.max_rect().left_top() + vec2(-380.0, 40.0 + 30.0 * n as f32);
-                    egui::Window::new(tr(pane.title())).id(egui::Id::unique(("symed_float", n))).open(&mut open).collapsible(false).order(egui::Order::Foreground).default_pos(at).default_size(vec2(340.0, 560.0)).max_width(520.0).resizable(true).show(&ctx, |ui| {
+                    let id = egui::Id::unique(("symed_float", n));
+                    let w = egui::Window::new(tr(pane.title())).id(id).open(&mut open).collapsible(false).order(egui::Order::Foreground).default_size(vec2(340.0, 560.0)).max_width(520.0).resizable(true);
+                    openecraft_panes::app::dialog::centred(&ctx, id, w, vec2(30.0, 30.0) * n as f32, vec2(340.0, 560.0)).show(&ctx, |ui| {
                         if icons::text_button(ui, Icon::Panes, tr("Dock")).on_hover_text(tr("Back into the panel at the right")).clicked() {
                             dock_back = Some(pane);
                         }
@@ -2066,7 +2069,9 @@ impl App {
             // Without a title bar of its own: its tab is the bar, with the menu that docks
             // or closes it (R37.8); dragged by the tab, sized at its edges.
             let mut request = None;
-            egui::Window::new(tr("Further views")).id(egui::Id::unique("symed_preview_window")).title_bar(false).resizable(true).default_size(vec2(320.0, 520.0)).min_width(200.0).min_height(240.0).order(egui::Order::Foreground).default_pos(ctx.content_rect().right_top() + vec2(-360.0, 160.0)).show(ctx, |ui| {
+            let id = egui::Id::unique("symed_preview_window");
+            let w = egui::Window::new(tr("Further views")).id(id).title_bar(false).resizable(true).default_size(vec2(320.0, 520.0)).min_width(200.0).min_height(240.0).order(egui::Order::Foreground);
+            openecraft_panes::app::dialog::centred(ctx, id, w, egui::Vec2::ZERO, vec2(320.0, 520.0)).show(ctx, |ui| {
                 let mut tree = lone_tree(SidePane::Preview, "symed_lone_float");
                 let d = shown_drawings((shown_view, unplaced), &edited, (&plan, &schematic));
                 let mut draw = |ui: &mut egui::Ui, _: SidePane| preview_pane(ui, prj, se, (&look, &active_now), (&vs, &os), counted_range, d);

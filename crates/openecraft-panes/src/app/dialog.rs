@@ -197,6 +197,36 @@ impl Kept {
     }
 }
 
+/// Window `w` with the id `id` placed in the middle of the screen (moved by `offset`) each time it
+/// opens, that is when it was not shown in the frame before (review R57.1: every window and
+/// floating pane opens there); `guess` is its size until it was shown once. After that it stays
+/// where the user moves it, and what it shows growing makes it longer at the bottom, never moves
+/// it (review R56.5).
+pub fn centred<'a>(ctx: &egui::Context, id: egui::Id, w: egui::Window<'a>, offset: egui::Vec2, guess: egui::Vec2) -> egui::Window<'a> {
+    let nr = ctx.cumulative_frame_nr();
+    let (shown, opened) = (id.with("centred_shown"), id.with("centred_opened"));
+    let last: Option<u64> = ctx.data(|d| d.get_temp(shown));
+    ctx.data_mut(|d| d.insert_temp(shown, nr));
+    if last.is_none_or(|l| l + 1 < nr) {
+        ctx.data_mut(|d| d.insert_temp(opened, nr));
+    }
+    let w = w.pivot(egui::Align2::LEFT_TOP);
+    // In the frame it opens and the one after (when its size is known), by its size.
+    if ctx.data(|d| d.get_temp::<u64>(opened)).is_some_and(|o| o + 1 >= nr) {
+        let size = egui::AreaState::load(ctx, id).and_then(|s| s.size).unwrap_or(guess);
+        let at = ctx.content_rect().center() + offset - size * 0.5;
+        // Also where the window keeps its place: a window moved by its title bar takes that
+        // instead of the place given to it.
+        if let Some(mut s) = egui::AreaState::load(ctx, id) {
+            s.pivot = egui::Align2::LEFT_TOP;
+            s.set_left_top_pos(at);
+            ctx.memory_mut(|m| m.areas_mut().set_state(egui::LayerId::new(egui::Order::Middle, id), s));
+        }
+        return w.current_pos(at);
+    }
+    w
+}
+
 /// What closing a window does (building block B18 of the symbol editor: one frame for every
 /// window). The cross of the title bar and Esc ask to close; with entries not applied yet the
 /// window asks "Apply / Discard / Keep editing" first (review R53.15).
@@ -303,6 +333,8 @@ impl<'a> Frame<'a> {
         // topic of the help, a longer list); its content scrolls. Placed by its top left corner,
         // so that it never moves to stay centred; a window that can be resized opens as high as
         // three quarters of the screen at most and keeps that height.
+        // Review R57.1: it opens in the middle of the screen (`centred`); its content fills the
+        // size the user drags it to.
         let screen = ctx.content_rect();
         let high = (screen.height() * 0.75).min(self.width.max(560.0));
         let width = self.width.min(screen.width() - 16.0);
@@ -313,12 +345,20 @@ impl<'a> Frame<'a> {
             .resizable(self.resizable)
             .constrain(true)
             .default_size([width, high])
-            .default_pos(screen.center() - egui::vec2(width, if self.resizable { high } else { screen.height() * 0.5 }) * 0.5)
             .order(egui::Order::Foreground);
-        window.show(ctx, |ui| {
+        centred(ctx, id, window, egui::Vec2::ZERO, egui::vec2(width, if self.resizable { high } else { 240.0 })).show(ctx, |ui| {
             ui.add_enabled_ui(!question, |ui| {
                 let buttons = ui.spacing().interact_size.y + 16.0;
-                egui::ScrollArea::vertical().id_salt(id.with("body")).auto_shrink([false, !self.resizable]).max_height((ui.available_height() - buttons).max(80.0).min(screen.height() * 0.8)).show(ui, body);
+                let room = (ui.available_height() - buttons).max(80.0);
+                let scroll = egui::ScrollArea::vertical().id_salt(id.with("body"));
+                if self.resizable {
+                    // As high as the window: the content fills the height dragged to.
+                    ui.allocate_ui(egui::vec2(ui.available_width(), room), |ui| scroll.auto_shrink(false).show(ui, body));
+                } else {
+                    // Longer at the bottom down to the edge of the screen, then it scrolls.
+                    let below = screen.bottom() - ui.cursor().top() - buttons - 16.0;
+                    scroll.auto_shrink([false, true]).max_height(room.min(below).max(80.0)).show(ui, body);
+                }
                 ui.add_space(8.0);
                 ui.allocate_ui_with_layout(egui::vec2(ui.available_width(), 24.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     match self.apply {

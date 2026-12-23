@@ -1770,6 +1770,29 @@ fn the_help_finds_its_topics_by_any_word_in_them() {
 }
 
 #[test]
+fn the_page_of_the_help_fills_the_width_of_its_window() {
+    // Review R57.1: the window of the help dragged wider, its page is as wide (the text wrapped
+    // in 440 points before, whatever the window).
+    use crate::app::symbol_editor::Level;
+    let used = |w: f32| {
+        let ctx = egui::Context::default();
+        let mut width = 0.0;
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 900.0))), ..Default::default() };
+        ctx.run_ui(input, |ui| {
+            ui.allocate_ui(egui::vec2(w, 800.0), |ui| {
+                let mut topic = HelpTopic::Families;
+                help_body(ui, &mut topic, Level::Advanced);
+                width = ui.min_rect().width();
+            });
+        })
+        .drop_without_applying_deltas();
+        width
+    };
+    let (narrow, wide) = (used(660.0), used(1100.0));
+    assert!(wide - narrow > 400.0, "660 → {narrow}, 1100 → {wide}");
+}
+
+#[test]
 fn the_menu_of_a_body_offers_the_commands_of_a_2d_element() {
     // R53.16: the same commands on an element in 2D and 3D, in the same order.
     let texts = |three_d: bool| {

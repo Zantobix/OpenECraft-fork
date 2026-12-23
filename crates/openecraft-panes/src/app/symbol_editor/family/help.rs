@@ -10,84 +10,89 @@ pub fn help_window(ctx: &egui::Context, open: &mut bool, topic: &mut HelpTopic, 
         return;
     }
     // B18: the one frame (it only shows).
-    let out = crate::app::dialog::Frame::new("symed_help", tr("Help of the symbol editor")).width(660.0).resizable().show(ctx, |ui| {
-        ui.horizontal_top(|ui| {
-            ui.vertical(|ui| {
-                ui.set_width(170.0);
-                // Review R56.5: a search over the topics (their titles, texts and steps).
-                let id = egui::Id::unique("symed_help_search");
-                let mut find = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_default();
-                openecraft_ui::fields::search(ui, &mut find, f32::INFINITY);
-                ui.data_mut(|d| d.insert_temp(id, find.clone()));
-                let found = HelpTopic::found(&find, level);
-                for t in &found {
-                    if ui.selectable_label(*topic == *t, tr(t.title())).clicked() {
+    let out = crate::app::dialog::Frame::new("symed_help", tr("Help of the symbol editor")).width(660.0).resizable().show(ctx, |ui| help_body(ui, topic, level));
+    *open = out == crate::app::dialog::Framed::Open;
+}
+
+/// The topics and the topic chosen of the help, as wide as `ui` (review R57.1: the page fills the
+/// window the user drags wider, its text wraps there).
+pub fn help_body(ui: &mut egui::Ui, topic: &mut HelpTopic, level: crate::app::symbol_editor::Level) {
+    ui.horizontal_top(|ui| {
+        ui.vertical(|ui| {
+            ui.set_width(170.0);
+            // Review R56.5: a search over the topics (their titles, texts and steps).
+            let id = egui::Id::unique("symed_help_search");
+            let mut find = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_default();
+            openecraft_ui::fields::search(ui, &mut find, f32::INFINITY);
+            ui.data_mut(|d| d.insert_temp(id, find.clone()));
+            let found = HelpTopic::found(&find, level);
+            for t in &found {
+                if ui.selectable_label(*topic == *t, tr(t.title())).clicked() {
+                    *topic = *t;
+                }
+            }
+            if found.is_empty() {
+                ui.add(egui::Label::new(RichText::new(tr("No topic contains this.")).weak()).wrap());
+            }
+        });
+        ui.separator();
+        ui.vertical(|ui| {
+            ui.set_width(ui.available_width().max(240.0));
+            // Mock 53: the path, the title, a picture with numbered marks, the steps
+            // of the marks, the text and the pages referred to.
+            let page = match topic.level() {
+                Some(l) => format!("{} ({})", tr(topic.title()), tr(l)),
+                None => tr(topic.title()).to_string(),
+            };
+            ui.label(RichText::new(format!("{} › {} › {}", tr("Help"), tr("Symbol editor"), page)).color(ui.visuals().hyperlink_color));
+            ui.label(RichText::new(tr(topic.title())).strong().size(16.0));
+            ui.add(egui::Label::new(tr(topic.text())).wrap());
+            // Review R52.11: what differs at the level shown.
+            if let Some(t) = topic.at_level(level) {
+                ui.add(egui::Label::new(RichText::new(format!("{} {}", tr("At this level:"), tr(t))).color(ui.visuals().warn_fg_color)).wrap());
+            }
+            ui.add_space(4.0);
+            let w = ui.available_width().clamp(240.0, 660.0);
+            let (rect, _) = ui.allocate_exact_size(vec2(w, w * 130.0 / 440.0), Sense::hover());
+            help_picture(ui.painter(), rect, *topic, ui.visuals().dark_mode);
+            for (n, at) in [(1, 0.12), (2, 0.5), (3, 0.88)] {
+                number_mark(ui.painter(), rect.left_top() + vec2(rect.width() * at as f32, 10.0), n);
+            }
+            ui.add_space(4.0);
+            ui.label(RichText::new(tr("Steps")).strong());
+            for (n, step) in topic.steps().iter().enumerate() {
+                ui.add(egui::Label::new(format!("{}. {}", n + 1, tr(step))).wrap());
+            }
+            // B17.1: the properties from the table of the schema, those of the level
+            // shown only.
+            if *topic == HelpTopic::Properties {
+                ui.add_space(4.0);
+                ui.label(RichText::new(tr("Properties at this level")).strong());
+                property_list(ui, level.rank());
+            }
+            // Review R56.6: the names a value may use, from the one list of the fields.
+            if matches!(*topic, HelpTopic::Conditions | HelpTopic::Pieces) {
+                ui.add_space(4.0);
+                ui.label(RichText::new(tr("Variables")).strong());
+                variable_list(ui);
+            }
+            // B12: the keys of the commands, from the table the menus and the keys read.
+            if *topic == HelpTopic::Keys {
+                ui.add_space(4.0);
+                ui.label(RichText::new(tr("Keys of the commands")).strong());
+                key_list(ui);
+            }
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.label(tr("See also:"));
+                for t in topic.see_also() {
+                    if ui.link(tr(t.title())).clicked() {
                         *topic = *t;
                     }
                 }
-                if found.is_empty() {
-                    ui.add(egui::Label::new(RichText::new(tr("No topic contains this.")).weak()).wrap());
-                }
-            });
-            ui.separator();
-            ui.vertical(|ui| {
-                ui.set_width(440.0);
-                // Mock 53: the path, the title, a picture with numbered marks, the steps
-                // of the marks, the text and the pages referred to.
-                let page = match topic.level() {
-                    Some(l) => format!("{} ({})", tr(topic.title()), tr(l)),
-                    None => tr(topic.title()).to_string(),
-                };
-                ui.label(RichText::new(format!("{} › {} › {}", tr("Help"), tr("Symbol editor"), page)).color(ui.visuals().hyperlink_color));
-                ui.label(RichText::new(tr(topic.title())).strong().size(16.0));
-                ui.add(egui::Label::new(tr(topic.text())).wrap());
-                // Review R52.11: what differs at the level shown.
-                if let Some(t) = topic.at_level(level) {
-                    ui.add(egui::Label::new(RichText::new(format!("{} {}", tr("At this level:"), tr(t))).color(ui.visuals().warn_fg_color)).wrap());
-                }
-                ui.add_space(4.0);
-                let (rect, _) = ui.allocate_exact_size(vec2(440.0, 130.0), Sense::hover());
-                help_picture(ui.painter(), rect, *topic, ui.visuals().dark_mode);
-                for (n, at) in [(1, 0.12), (2, 0.5), (3, 0.88)] {
-                    number_mark(ui.painter(), rect.left_top() + vec2(rect.width() * at as f32, 10.0), n);
-                }
-                ui.add_space(4.0);
-                ui.label(RichText::new(tr("Steps")).strong());
-                for (n, step) in topic.steps().iter().enumerate() {
-                    ui.add(egui::Label::new(format!("{}. {}", n + 1, tr(step))).wrap());
-                }
-                // B17.1: the properties from the table of the schema, those of the level
-                // shown only.
-                if *topic == HelpTopic::Properties {
-                    ui.add_space(4.0);
-                    ui.label(RichText::new(tr("Properties at this level")).strong());
-                    property_list(ui, level.rank());
-                }
-                // Review R56.6: the names a value may use, from the one list of the fields.
-                if matches!(*topic, HelpTopic::Conditions | HelpTopic::Pieces) {
-                    ui.add_space(4.0);
-                    ui.label(RichText::new(tr("Variables")).strong());
-                    variable_list(ui);
-                }
-                // B12: the keys of the commands, from the table the menus and the keys read.
-                if *topic == HelpTopic::Keys {
-                    ui.add_space(4.0);
-                    ui.label(RichText::new(tr("Keys of the commands")).strong());
-                    key_list(ui);
-                }
-                ui.add_space(4.0);
-                ui.horizontal_wrapped(|ui| {
-                    ui.label(tr("See also:"));
-                    for t in topic.see_also() {
-                        if ui.link(tr(t.title())).clicked() {
-                            *topic = *t;
-                        }
-                    }
-                });
             });
         });
     });
-    *open = out == crate::app::dialog::Framed::Open;
 }
 
 impl HelpTopic {

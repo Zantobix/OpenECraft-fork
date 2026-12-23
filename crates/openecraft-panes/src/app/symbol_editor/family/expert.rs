@@ -1811,7 +1811,8 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
             });
             ui.separator();
             ui.vertical(|ui| {
-                ui.set_width(560.0);
+                // Review R57.1: the middle fills the width the window is dragged to.
+                ui.set_width((ui.available_width() - 250.0 - 2.0 * ui.spacing().item_spacing.x - 8.0).max(360.0));
                 let before = d.clone();
                 // Review R51.5: the condition is clicked or written, one of the two shown.
                 let clickable = blocks_of(&vars, &d.when).is_some();
@@ -2253,7 +2254,7 @@ pub fn overview_window(ctx: &egui::Context, prj: &Project, key: &str, se: &mut S
             let width = (ui.available_width() - 360.0).max(400.0);
             ui.vertical(|ui| {
                 ui.set_width(width);
-                egui::ScrollArea::vertical().id_salt("symed_overview_text").auto_shrink([false, false]).max_height(560.0).show(ui, |ui| {
+                egui::ScrollArea::vertical().id_salt("symed_overview_text").auto_shrink([false, false]).max_height(ui.available_height().max(200.0)).show(ui, |ui| {
                     if shown.is_empty() {
                         ui.weak(tr("No rules yet: a rule is put on a setting with \"when\" beside it in the properties."));
                     }

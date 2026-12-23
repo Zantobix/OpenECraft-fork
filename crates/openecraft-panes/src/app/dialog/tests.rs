@@ -107,3 +107,83 @@ fn a_window_keeps_its_place_and_size_when_what_it_shows_grows() {
     assert_eq!(a.left_top(), b.left_top());
     assert!(b.bottom() <= 720.0, "{b:?}");
 }
+
+/// Runs a frame of a resizable window `id` (when `show`) with the pointer `events`; the rectangle
+/// of the window and the room its content had.
+fn sized_frame(ctx: &egui::Context, id: &'static str, resizable: bool, show: bool, events: Vec<egui::Event>) -> (Option<egui::Rect>, egui::Vec2) {
+    let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 720.0))), events, ..Default::default() };
+    let mut room = egui::Vec2::ZERO;
+    ctx.run_ui(input, |ui| {
+        if show {
+            let f = Frame::new(id, "Sized").width(500.0);
+            let f = if resizable { f.resizable() } else { f };
+            f.show(ui.ctx(), |ui| {
+                ui.label("a line");
+                room = ui.available_size();
+            });
+        }
+    })
+    .drop_without_applying_deltas();
+    (ctx.memory(|m| m.area_rect(Frame::new(id, "").window_id())), room)
+}
+
+#[test]
+fn a_window_opens_in_the_middle_of_the_screen_each_time_it_opens() {
+    // Review R57.1: "bitte mittig vom bildschirm öffnen" – every window, resizable or not.
+    for (id, resizable) in [("t_mid", true), ("t_mid_fixed", false)] {
+        let ctx = egui::Context::default();
+        for _ in 0..3 {
+            sized_frame(&ctx, id, resizable, true, Vec::new());
+        }
+        let r = sized_frame(&ctx, id, resizable, true, Vec::new()).0.expect("shown");
+        assert!((r.center() - egui::pos2(640.0, 360.0)).length() < 3.0, "{id}: {r:?}");
+        // Moved by its title bar with the mouse, it stays there while it is open.
+        let grab = r.center_top() + egui::vec2(0.0, 8.0);
+        let to = grab + egui::vec2(-200.0, -60.0);
+        let press = |pos, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+        sized_frame(&ctx, id, resizable, true, vec![egui::Event::PointerMoved(grab)]);
+        sized_frame(&ctx, id, resizable, true, vec![press(grab, true)]);
+        for k in 1..=5 {
+            sized_frame(&ctx, id, resizable, true, vec![egui::Event::PointerMoved(grab + (to - grab) * k as f32 / 5.0)]);
+        }
+        sized_frame(&ctx, id, resizable, true, vec![press(to, false)]);
+        let moved = sized_frame(&ctx, id, resizable, true, Vec::new()).0.unwrap();
+        assert!((moved.center() - egui::pos2(440.0, 300.0)).length() < 3.0, "{id}: moved {moved:?}");
+        // Closed and opened again: in the middle again.
+        sized_frame(&ctx, id, resizable, false, Vec::new());
+        sized_frame(&ctx, id, resizable, false, Vec::new());
+        for _ in 0..2 {
+            sized_frame(&ctx, id, resizable, true, Vec::new());
+        }
+        let again = sized_frame(&ctx, id, resizable, true, Vec::new()).0.unwrap();
+        assert!((again.center() - egui::pos2(640.0, 360.0)).length() < 3.0, "{id}: opened again {again:?}");
+    }
+}
+
+#[test]
+fn the_content_of_a_window_fills_the_size_it_is_dragged_to() {
+    // Review R57.1: "die fenster sind … in der größe anpassbar, nur der inhalt skaliert nicht mit".
+    let ctx = egui::Context::default();
+    let id = "t_fill";
+    for _ in 0..3 {
+        sized_frame(&ctx, id, true, true, Vec::new());
+    }
+    let (r, room) = sized_frame(&ctx, id, true, true, Vec::new());
+    let r = r.unwrap();
+    // The corner dragged 150 to the right and 60 down with the mouse.
+    let corner = r.right_bottom() - egui::vec2(3.0, 3.0);
+    let to = corner + egui::vec2(150.0, 60.0);
+    let press = |pos, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+    sized_frame(&ctx, id, true, true, vec![egui::Event::PointerMoved(corner)]);
+    sized_frame(&ctx, id, true, true, vec![press(corner, true)]);
+    for k in 1..=5 {
+        sized_frame(&ctx, id, true, true, vec![egui::Event::PointerMoved(corner + (to - corner) * k as f32 / 5.0)]);
+    }
+    sized_frame(&ctx, id, true, true, vec![press(to, false)]);
+    sized_frame(&ctx, id, true, true, Vec::new());
+    let (big, grown) = sized_frame(&ctx, id, true, true, Vec::new());
+    let big = big.unwrap();
+    assert!((big.width() - r.width() - 150.0).abs() < 4.0 && (big.height() - r.height() - 60.0).abs() < 4.0, "{r:?} → {big:?}");
+    assert!((grown.x - room.x - 150.0).abs() < 4.0, "the content is wider by as much: {room:?} → {grown:?}");
+    assert!((grown.y - room.y - 60.0).abs() < 4.0, "the content is higher by as much: {room:?} → {grown:?}");
+}
