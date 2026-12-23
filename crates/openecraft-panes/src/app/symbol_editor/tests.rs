@@ -410,9 +410,9 @@ fn fit_shows_what_is_drawn_under_the_symbol_too() {
     let u = UserSymbol { prims: vec![Prim::Line { a: P { x: -5.0, y: 0.0 }, b: P { x: 5.0, y: 0.0 }, dashed: false }], ..Default::default() };
     let far = Prim::Circle { c: P { x: 60.0, y: 0.0 }, r: 0.7, fill: false, color: None };
     let mut se = SymbolEditor::default();
-    se.fit(&u);
+    se.fit(&u, &[]);
     let alone = se.zoom;
-    se.fit_with(&u, std::slice::from_ref(&far));
+    se.fit(&u, std::slice::from_ref(&far));
     assert!(se.zoom < alone, "{} {alone}", se.zoom);
     // The far point is inside the canvas: its place on the screen from the middle.
     let x = 60.0 * se.zoom + se.pan.x;

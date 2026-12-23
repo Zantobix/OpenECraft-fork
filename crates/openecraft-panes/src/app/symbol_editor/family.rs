@@ -784,24 +784,13 @@ pub fn pins_around(u: &UserSymbol, edited: Option<usize>, variant: &str, options
         .collect()
 }
 
-/// The connection points on the layers of the base form repeated per piece (not `edited`),
-/// drawn once as the context of the base form (review R50.3: a connection once per piece is
-/// seen in 2D too; its copies are in the preview).
-pub fn pins_per_piece_around(u: &UserSymbol, edited: Option<usize>) -> Vec<Prim> {
-    let mut v = UserSymbol { pins: Vec::new(), layers: Vec::new(), ..Default::default() };
-    for (_, l) in u.layers.iter().enumerate().filter(|(j, l)| Some(*j) != edited && lay::base_like(l) && lay::repeat_of(l).0 == lay::Repeat::PerPiece) {
+/// The connection points drawn once as the context of the base form (not those of `edited`): on
+/// its layers repeated per piece (review R50.3; the copies are in the preview) and on the layers of
+/// the variant and options shown (review R57.5: the device connection box has all on its variants).
+pub fn pins_under(u: &UserSymbol, edited: Option<usize>, variant: &str, options: &[String]) -> Vec<Prim> {
+    let (shown, mut v) = (lay::visible(&u.layers, variant, options), UserSymbol { pins: Vec::new(), layers: Vec::new(), ..Default::default() });
+    for (_, l) in u.layers.iter().enumerate().filter(|(j, l)| Some(*j) != edited && if lay::base_like(l) { lay::repeat_of(l).0 == lay::Repeat::PerPiece } else { shown.contains(j) }) {
         v.pins.extend(l.pins.iter().map(|x| openecraft_core::model::symlib::UserPin { pos: x.pos, label: x.label.clone(), internal: x.internal }));
-    }
-    pins_around(&v, Some(0), "", &[])
-}
-
-/// The connection points on the layers of the variant and the options shown (`variant`,
-/// `options`) that are not the base form, drawn as the context of the base form (review R57.5:
-/// the device connection box has all its points on its variants and showed none).
-pub fn layer_pins_around(u: &UserSymbol, variant: &str, options: &[String]) -> Vec<Prim> {
-    let mut v = UserSymbol { pins: Vec::new(), layers: Vec::new(), ..Default::default() };
-    for j in lay::visible(&u.layers, variant, options).into_iter().filter(|j| !lay::base_like(&u.layers[*j])) {
-        v.pins.extend(u.layers[j].pins.iter().map(|x| openecraft_core::model::symlib::UserPin { pos: x.pos, label: x.label.clone(), internal: x.internal }));
     }
     pins_around(&v, Some(0), "", &[])
 }

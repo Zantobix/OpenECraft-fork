@@ -1501,3 +1501,30 @@ fn a_line_is_drawn_only_where_a_drop_changes_something() {
     assert_eq!(row, Some(BodyOp::Drop(super::super::structure::Dragged::Row(None, 3), 1, false)));
     assert!(changes(&bodies, row.as_ref()));
 }
+
+#[test]
+fn a_body_taken_over_from_the_base_family_has_a_grip() {
+    // Mouse proof R48.14: the bodies of the socket outlet type F come from its base family; their
+    // rows had no grip, so none could be dragged onto a condition or a group. As every change, the
+    // drop makes them the family's own.
+    use crate::app::symbol_editor::Level;
+    let prj = Project::default();
+    let k = "socket.schuko";
+    assert!(families::get(&prj, k).is_some_and(|f| f.bodies.is_none()), "taken over");
+    let ctx = egui::Context::default();
+    let right = std::cell::Cell::new(0.0);
+    let frame = |pos: Option<egui::Pos2>| {
+        let mut input = egui::RawInput::default();
+        input.events.extend(pos.map(egui::Event::PointerMoved));
+        let mut out = ctx.run_ui(input, |ui| {
+            right.set(ui.max_rect().right());
+            let (mut body, mut point, mut edits) = (Vec::new(), None, Vec::new());
+            structure(ui, &prj, (k, &Row::Base, Level::Basic), (&mut body, &mut point, None), None, &mut edits);
+        });
+        out.textures_delta.clear();
+        out.platform_output.cursor_icon
+    };
+    frame(None);
+    let grips = (0..300).filter(|n| frame(Some(egui::pos2(right.get() - 6.0, *n as f32 * 4.0))) == egui::CursorIcon::Grab).count();
+    assert!(grips > 0, "no grip at the right of the rows");
+}

@@ -197,7 +197,7 @@ impl Kept {
     }
 }
 
-/// Window `w` with the id `id` placed in the middle of the screen (moved by `offset`) each time it
+/// Window `w`, given the id `id`, placed in the middle of the screen (moved by `offset`) each time it
 /// opens, that is when it was not shown in the frame before (review R57.1: every window and
 /// floating pane opens there); `guess` is its size until it was shown once. After that it stays
 /// where the user moves it, and what it shows growing makes it longer at the bottom, never moves
@@ -210,7 +210,7 @@ pub fn centred<'a>(ctx: &egui::Context, id: egui::Id, w: egui::Window<'a>, offse
     if last.is_none_or(|l| l + 1 < nr) {
         ctx.data_mut(|d| d.insert_temp(opened, nr));
     }
-    let w = w.pivot(egui::Align2::LEFT_TOP);
+    let w = w.id(id).pivot(egui::Align2::LEFT_TOP);
     // In the frame it opens and the one after (when its size is known), by its size.
     if ctx.data(|d| d.get_temp::<u64>(opened)).is_some_and(|o| o + 1 >= nr) {
         let size = egui::AreaState::load(ctx, id).and_then(|s| s.size).unwrap_or(guess);

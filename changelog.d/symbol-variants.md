@@ -450,3 +450,10 @@
   (`piece` into the step), and the rule window lists the variables of the help. The line of a
   drag in the structure is drawn only where letting go does something; the arc tool draws an
   exact arc of any sweep.
+- Device families: windows of the symbol editor open in the middle of the screen and their
+  content grows with the window. The pale copies of what is repeated have a lighter contour.
+  The step of a connection has two named rows at every level, on the 3D model and in the
+  drawings. A field with names has a strip below it that opens their list. The text of a
+  condition shows names and values in the language of the interface. The lines of the socket
+  outlet schematics end above the arc, Fit takes in the whole drawing, and bodies taken over
+  from the base family can be dragged in the structure.

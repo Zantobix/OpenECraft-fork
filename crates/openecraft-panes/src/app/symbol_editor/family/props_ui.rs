@@ -409,6 +409,24 @@ pub const VIEW_ROWS: [(&str, &str, &str); 2] = [
     ("schematic", tr_const!("Step in the drawings (mm)"), tr_const!("How far each further piece lies in the schematic symbol and the installation plan symbol, x, y; empty: as far as the drawing repeats per piece")),
 ];
 
+/// The row of the drawings under field `field` of target `t` of family `key` in Expert, when the
+/// drawings keep it as their own (B6.2, review R57.3: the step of a connection): without rules.
+pub fn drawing_row(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, field: &str, edits: &mut Vec<super::Edit>) {
+    let (there, title, tip) = VIEW_ROWS[1];
+    let drawn = values::stored_key(t, field, there);
+    if drawn == field {
+        return;
+    }
+    let base = super::expert::base_value(prj, key, t, drawn, None);
+    let kind = super::expert::Kind::Pair;
+    ui.add_space(2.0);
+    fields::row_marked(ui, tr(title), tr(tip), super::expert::field_width(ui, t, drawn, kind), |_| {}, |ui| {
+        if let Some(v) = super::expert::base_editor(ui, (t, drawn, kind), &base, ("base", 1), &super::expert::value_names(&super::expert::variables(prj, key), t, field)) {
+            super::expert::set_base(prj, key, t, drawn, &v, edits);
+        }
+    });
+}
+
 /// [`element_rows`] with `mark` at the right of each row with rules (Expert: "now" and "when").
 /// The group of a body is chosen from the groups of the family (B9: the same at every level).
 pub fn element_rows_with(ui: &mut egui::Ui, e: &Element, (schema, level, view): (&Schema, &Level, &View), keys: &[&str], mut mark: Option<RowMark>, edits: &mut Vec<super::Edit>) {

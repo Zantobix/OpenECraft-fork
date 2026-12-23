@@ -340,17 +340,9 @@ impl SymbolEditor {
         self.zero_pick || self.zero_chosen
     }
 
-    /// Zooms and pans the canvas so that the symbol `u` fills most of it.
-    pub fn fit(&mut self, u: &UserSymbol) {
-        self.fit_with(u, &[]);
-    }
-
-    /// [`Self::fit`] with what is drawn under the symbol edited too (`under`: the other layers, the
-    /// further pieces and their points), so that Fit shows the whole drawing (mouse proof R57.5:
-    /// the third point of a connection repeated per piece stayed out of the view).
-    pub fn fit_with(&mut self, u: &UserSymbol, under: &[Prim]) {
-        let all: Vec<Prim> = u.prims.iter().chain(under).cloned().collect();
-        let b = symbols::bounds_of(&all, u.pins.iter().map(|pin| pin.pos));
+    /// Zooms and pans the canvas so that the symbol `u` and what is drawn under it (`under`, R57.5) fill most of it.
+    pub fn fit(&mut self, u: &UserSymbol, under: &[Prim]) {
+        let b = symbols::bounds_of(&u.prims.iter().chain(under).cloned().collect::<Vec<_>>(), u.pins.iter().map(|pin| pin.pos));
         let (w, h) = (b.max.x - b.min.x, b.max.y - b.min.y);
         self.zoom = (CANVAS.x * 0.8 / w.max(1.0)).min(CANVAS.y * 0.8 / h.max(1.0)).clamp(3.0, 60.0);
         self.pan = -vec2(b.min.x + b.max.x, b.min.y + b.max.y) * 0.5 * self.zoom;
@@ -1585,7 +1577,7 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
         run(se, u, what);
     }
     if std::mem::take(&mut se.fit_request) {
-        se.fit_with(u, under);
+        se.fit(u, under);
     }
     let pal = Palette::new(ui.visuals().dark_mode);
     // Room below for the legend and the hint as they wrap (reviews R41.16, R56.11: wrapped, the

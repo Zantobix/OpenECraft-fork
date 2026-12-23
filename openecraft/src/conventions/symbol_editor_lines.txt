@@ -1,7 +1,7 @@
 # Lines of the large files of the symbol editor, without their tests (`<path> <lines>`, ratchet of the
 # unification, checked by openecraft/src/conventions/tests.rs). The counts may only fall.
 crates/openecraft-panes/src/app/symbol_editor/family.rs 4760
-crates/openecraft-panes/src/app/symbol_editor/family/expert.rs 2542
+crates/openecraft-panes/src/app/symbol_editor/family/expert.rs 2522
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs 2672
 crates/openecraft-panes/src/app/symbol_editor.rs 2246
-openecraft/src/app/symbol_editor.rs 2795
+openecraft/src/app/symbol_editor.rs 2794

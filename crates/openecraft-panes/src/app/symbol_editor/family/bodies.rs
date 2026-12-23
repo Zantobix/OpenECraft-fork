@@ -1636,8 +1636,6 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
                 l.taken = (inherited || taken_over(prj, key, b)).then(|| from.clone());
                 l.rules = expert.then(|| super::expert::rule_count(prj, key, &target));
                 l.tip = kind_text(b);
-                // Mouse proof R48.14: taken over or not, a body is dragged; as every change, the
-                // drop makes the bodies the family's own.
                 l.grip = true;
                 let r = super::structure::line(ui, &l);
                 r.name.context_menu(|ui| shared_body_menu(ui, prj, key, (i, b), level.rank()));

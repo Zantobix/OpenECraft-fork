@@ -14,6 +14,7 @@ use openecraft_core::families::rules::{self as fr, Target};
 use openecraft_parts::bodies::{Join, Values};
 use openecraft_parts::expr::{self, Cmp, Expr};
 use openecraft_parts::rules::{self as pr, Rule};
+use rule_text::{rule_help, shown_condition, stored_condition, RULE_HELP_WIDTH};
 
 /// What the Expert parts of the editor keep between frames.
 #[derive(Clone, Debug, Default)]
@@ -253,22 +254,6 @@ fn value_of<'a>(vars: &'a [Var], n: &str) -> Option<(&'a Var, String)> {
     let low = n.trim().to_lowercase();
     // By its name or by its key (a condition written with keys).
     vars.iter().find_map(|v| v.values.iter().zip(v.keys.iter().chain(std::iter::repeat(&String::new()))).find(|(x, k)| x.to_lowercase() == low || k.to_lowercase() == low).map(|(x, _)| (v, x.clone())))
-}
-
-/// Condition `when` as stored (the names of the parameters and values in English where built
-/// in) written in the language shown, as the text of the rule window shows it (review R57.5:
-/// "englische Namen im Regelfenster Text"); [`stored_condition`] back.
-pub fn shown_condition(vars: &[Var], when: &str) -> String {
-    let named = expr::rename_by(when, |n| var_of(vars, n).filter(|v| v.name.eq_ignore_ascii_case(n.trim()) || v.before.iter().any(|b| b.eq_ignore_ascii_case(n.trim()))).filter(|v| v.shown != n).map(|v| v.shown.clone()));
-    // A built-in family has its values in the language shown already, its rules in English.
-    expr::retext_by(&named, |t| value_of(vars, t).or_else(|| value_of(vars, &families::translated(t))).map(|(_, x)| families::translated(&x)).filter(|x| x != t))
-}
-
-/// Condition `shown` written in the language shown as stored: the names of the parameters and of
-/// their values as the family keeps them.
-pub fn stored_condition(vars: &[Var], shown: &str) -> String {
-    let named = expr::rename_by(shown, |n| vars.iter().find(|v| v.shown.eq_ignore_ascii_case(n.trim()) && v.shown != v.name).map(|v| v.name.clone()));
-    expr::retext_by(&named, |t| vars.iter().flat_map(|v| v.values.iter()).find(|x| families::translated(x).eq_ignore_ascii_case(t.trim()) && *x != t).cloned())
 }
 
 /// How many rules of family `key` read variable `v` (the column "in" of Mock R48-1).
@@ -907,18 +892,8 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
                 }
             },
         );
-        // Review R57.3: the step of a connection in the drawings, which the drawings keep as their
-        // own (B6.2): its row under the step on the 3D model, without rules.
-        if let (Target::Connection(_), pr::STEP) = (t, s.field) {
-            let (_, title, tip) = super::props_ui::VIEW_ROWS[1];
-            let base = base_value(prj, key, t, pr::STEP_2D, None);
-            ui.add_space(2.0);
-            openecraft_ui::fields::row_marked(ui, tr(title), tr(tip), field_width(ui, t, pr::STEP_2D, Kind::Pair), |_| {}, |ui| {
-                if let Some(v) = base_editor(ui, (t, pr::STEP_2D, Kind::Pair), &base, ("base", 1), &value_names(&variables(prj, key), t, pr::STEP)) {
-                    set_base(prj, key, t, pr::STEP_2D, &v, edits);
-                }
-            });
-        }
+        // Review R57.3: a field kept per view has the row of the drawings under it, as at the other levels.
+        super::props_ui::drawing_row(ui, prj, key, t, s.field, edits);
         if let (pr::CUTS, Target::Body(i), Some(b)) = (s.field, t, &body) {
             if b.cuts == Some(openecraft_parts::bodies::Cuts::Chosen) {
                 let mut b = b.clone();
@@ -1001,7 +976,7 @@ fn body_rows(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, values: &V
 }
 
 /// The width the field of setting `field` of `t` of kind `kind` takes in its row.
-fn field_width(ui: &egui::Ui, t: &Target, field: &str, kind: Kind) -> f32 {
+pub(super) fn field_width(ui: &egui::Ui, t: &Target, field: &str, kind: Kind) -> f32 {
     use openecraft_ui::fields;
     match kind {
         Kind::Triple(_) => fields::vector_width(ui, 3, field == pr::STEP && t.kind() == openecraft_core::families::schema::ElementKind::Body),
@@ -1025,7 +1000,7 @@ fn axes(kind: Kind, value: &str) -> ([&'static str; 3], Vec<String>) {
 /// value of a rule): the colour picker, a choice yes / no, fields per axis (empty: kept), a
 /// field of a text or a formula; what it was changed to. Every field that takes a name or a
 /// formula offers `offer` below it while it is edited (R55.4: the label of a connection too).
-fn base_editor(ui: &mut egui::Ui, (t, field, kind): (&Target, &str, Kind), value: &str, salt: (&str, usize), offer: &[(String, String)]) -> Option<String> {
+pub(super) fn base_editor(ui: &mut egui::Ui, (t, field, kind): (&Target, &str, Kind), value: &str, salt: (&str, usize), offer: &[(String, String)]) -> Option<String> {
     use openecraft_ui::fields;
     let id = ui.make_persistent_id(("symed_expert_value", format!("{t:?}"), field, salt));
     // The fields of the field set (B9), the same as at the other levels.
@@ -1101,7 +1076,7 @@ fn text_field(ui: &mut egui::Ui, id: egui::Id, now: &str, width: f32, names: &[(
 /// (`Edit::Property` in the context always, B3); a part left empty keeps its value. The label
 /// of a connection is renamed with what refers to it (B8 `rename_connection`); the text of an
 /// element and the place of a line stub are changed where they are drawn (the caller).
-fn set_base(prj: &Project, key: &str, t: &Target, field: &str, value: &str, edits: &mut Vec<Edit>) {
+pub(super) fn set_base(prj: &Project, key: &str, t: &Target, field: &str, value: &str, edits: &mut Vec<Edit>) {
     match (t, field) {
         (Target::Connection(i), pr::LABEL) => {
             if let Some(c) = families::connections_of(prj, key).get(*i) {
@@ -2060,48 +2035,6 @@ pub fn value_names(vars: &[Var], t: &Target, field: &str) -> Vec<(String, String
     super::props_ui::names_of(vars, t.kind(), field, text)
 }
 
-/// The help at the right of the rule window (Mock R48-3, 6): the value field of each kind
-/// of setting and the comparisons of each kind of parameter.
-/// The width of the help beside a rule: its tables in German and French are wider than the list
-/// of the rules (mouse proof R57.1: at 250 they ran out of the window).
-const RULE_HELP_WIDTH: f32 = 330.0;
-
-fn rule_help(ui: &mut egui::Ui) {
-    ui.label(RichText::new(tr("Help › Rules")).strong());
-    ui.add_space(4.0);
-    ui.label(RichText::new(tr("Value field by the kind of the setting")).strong());
-    egui::Grid::new("symed_rule_help_values").striped(true).num_columns(2).spacing([8.0, 3.0]).max_col_width(RULE_HELP_WIDTH * 0.5).show(ui, |ui| {
-        for (what, how) in [
-            (tr("Colour"), tr("colour picker")),
-            (tr("Number (size, place)"), tr("mm, each axis to tick")),
-            (tr("Yes/No (visible)"), tr("Yes · No")),
-            (tr("Text (2D, label)"), tr("IP44 or {Schutzart}")),
-            (tr("Formula (how many times, moved out by)"), tr("5 * Anzahl")),
-        ] {
-            ui.add(egui::Label::new(what).wrap());
-            ui.add(egui::Label::new(how).wrap());
-            ui.end_row();
-        }
-    });
-    ui.add_space(6.0);
-    ui.label(RichText::new(tr("Comparisons by the kind of the parameter")).strong());
-    egui::Grid::new("symed_rule_help_cmp").striped(true).num_columns(2).spacing([8.0, 3.0]).max_col_width(RULE_HELP_WIDTH * 0.5).show(ui, |ui| {
-        for (what, kind) in [(tr("exactly one / at most one"), VarKind::Choice { at_most: true }), (tr("Yes/No"), VarKind::Flag), (tr("Number (count)"), VarKind::Number { min: 1, max: 1 })] {
-            ui.add(egui::Label::new(what).wrap());
-            let list: Vec<String> = compares(&kind).into_iter().map(|c| if kind == VarKind::Flag { format!("= {}, = {}", tr("Yes"), tr("No")) } else { c.short() }).collect();
-            let mut list = list;
-            list.dedup();
-            ui.add(egui::Label::new(list.join(", ")).wrap());
-            ui.end_row();
-        }
-    });
-    // Review R51.9: the variables a value may use instead of a number – the list of the help
-    // (R56.6: one list for both).
-    ui.add_space(6.0);
-    ui.label(RichText::new(tr("Variables")).strong());
-    super::help::variable_list(ui);
-}
-
 // ---------------------------------------------------------------- the parameters as variables
 
 /// The parameters of family `k` as variables (Mock R48-1): name as a label, kind and
@@ -2582,6 +2515,8 @@ pub fn level_cards(ui: &mut egui::Ui, level: &mut Level) {
 
 
 
+
+mod rule_text;
 
 #[cfg(test)]
 mod tests;

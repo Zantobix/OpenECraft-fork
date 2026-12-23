@@ -1949,7 +1949,7 @@ fn the_points_of_the_variant_shown_are_seen_around_the_base_form() {
         ],
         ..Default::default()
     };
-    let rings = |variant: &str| layer_pins_around(&u, variant, &[]).iter().filter(|q| matches!(q, Prim::Circle { .. })).count();
+    let rings = |variant: &str| pins_under(&u, None, variant, &[]).iter().filter(|q| matches!(q, Prim::Circle { .. })).count();
     assert_eq!(rings("1"), 2);
     assert_eq!(rings("3"), 3);
 }

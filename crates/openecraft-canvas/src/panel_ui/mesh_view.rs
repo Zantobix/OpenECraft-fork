@@ -107,8 +107,11 @@ pub fn feature_edges(mesh: &Mesh3d) -> Vec<([f32; 3], [f32; 3])> {
     coloured_edges(mesh).into_iter().map(|(e, _)| e).collect()
 }
 
+/// An edge (its two ends) with the colours of the faces it borders on.
+pub type ColouredEdge = (([f32; 3], [f32; 3]), Vec<[u8; 3]>);
+
 /// [`feature_edges`] with the colours of the faces each borders on.
-pub fn coloured_edges(mesh: &Mesh3d) -> Vec<(([f32; 3], [f32; 3]), Vec<[u8; 3]>)> {
+pub fn coloured_edges(mesh: &Mesh3d) -> Vec<ColouredEdge> {
     if mesh.triangles.len() > MOST_EDGED {
         return Vec::new();
     }

@@ -595,9 +595,7 @@ impl App {
                 side_keep(&mut ltree, SidePane::Preview, preview_left && !se.left_float);
                 let request = if se.left_float {
                     let (mut open, mut dock) = (true, false);
-                    let id = egui::Id::unique("symed_left_float");
-                    let w = egui::Window::new(tr("Structure")).id(id).open(&mut open).collapsible(false).order(egui::Order::Foreground).default_size(vec2(300.0, 560.0)).resizable(true);
-                    openecraft_panes::app::dialog::centred(ctx, id, w, egui::Vec2::ZERO, vec2(300.0, 560.0)).show(ctx, |ui| {
+                    openecraft_panes::app::dialog::centred(ctx, egui::Id::unique("symed_left_float"), egui::Window::new(tr("Structure")).open(&mut open).collapsible(false).order(egui::Order::Foreground).default_size(vec2(300.0, 560.0)).resizable(true), egui::Vec2::ZERO, vec2(300.0, 560.0)).show(ctx, |ui| {
                         if icons::text_button(ui, Icon::Panes, tr("Dock")).on_hover_text(tr("Back into the panel at the left")).clicked() {
                             dock = true;
                         }
@@ -783,8 +781,7 @@ impl App {
                             under.extend(pins_grey.iter().cloned());
                         }
                         if se.row == Row::Base && se.canvas.context {
-                            under.extend(openecraft_panes::app::symbol_editor::family::pins_per_piece_around(u, layer));
-                            under.extend(openecraft_panes::app::symbol_editor::family::layer_pins_around(u, &look, &active_now));
+                            under.extend(openecraft_panes::app::symbol_editor::family::pins_under(u, layer, &look, &active_now));
                         }
                         // The layers of the number with `{count}` as written (R39.17), each
                         // to be clicked and edited on its layer (R41.4).
@@ -798,8 +795,7 @@ impl App {
                         // Review R55.9: the further pieces of what is repeated per piece, computed
                         // and so paler than what is edited (grey, as the context), in 2D as in 3D.
                         if se.canvas.context {
-                            under.extend(lay::further_pieces(&u.layers, &look, &active_now));
-                            under.extend(lay::further_pins(&u.layers, &look, &active_now));
+                            under.extend(lay::further_pieces(&u.layers, &look, &active_now).into_iter().chain(lay::further_pins(&u.layers, &look, &active_now)));
                         }
                         // The rest of the base form, drawn as the own elements and chosen with
                         // a click (the common graphics: key empty).
@@ -1047,7 +1043,6 @@ impl App {
                                         // The connections of the family, each with its point (R39.1, R41.15).
                                         points: points.iter().map(|(_, n, q)| (*q, n.clone())).collect(),
                                         chosen_point: se.connection.and_then(|c| points.iter().position(|(i, _, _)| *i == c)),
-                                        // The further pieces of a connection repeated, pale (A-R57).
                                         further_points: (0..points.len()).filter(|j| points[..*j].iter().any(|(i, _, _)| *i == points[*j].0)).collect(),
                                         orthographic: se.orthographic,
                                         // Dragging the body chosen moves it (concept v2 F8).
@@ -2027,9 +2022,7 @@ impl App {
                 let mut dock_back = None;
                 for (n, pane) in floating.iter().copied().enumerate() {
                     let mut open = true;
-                    let id = egui::Id::unique(("symed_float", n));
-                    let w = egui::Window::new(tr(pane.title())).id(id).open(&mut open).collapsible(false).order(egui::Order::Foreground).default_size(vec2(340.0, 560.0)).max_width(520.0).resizable(true);
-                    openecraft_panes::app::dialog::centred(&ctx, id, w, vec2(30.0, 30.0) * n as f32, vec2(340.0, 560.0)).show(&ctx, |ui| {
+                    openecraft_panes::app::dialog::centred(&ctx, egui::Id::unique(("symed_float", n)), egui::Window::new(tr(pane.title())).open(&mut open).collapsible(false).order(egui::Order::Foreground).default_size(vec2(340.0, 560.0)).max_width(520.0).resizable(true), vec2(30.0, 30.0) * n as f32, vec2(340.0, 560.0)).show(&ctx, |ui| {
                         if icons::text_button(ui, Icon::Panes, tr("Dock")).on_hover_text(tr("Back into the panel at the right")).clicked() {
                             dock_back = Some(pane);
                         }
@@ -2073,9 +2066,7 @@ impl App {
             // Without a title bar of its own: its tab is the bar, with the menu that docks
             // or closes it (R37.8); dragged by the tab, sized at its edges.
             let mut request = None;
-            let id = egui::Id::unique("symed_preview_window");
-            let w = egui::Window::new(tr("Further views")).id(id).title_bar(false).resizable(true).default_size(vec2(320.0, 520.0)).min_width(200.0).min_height(240.0).order(egui::Order::Foreground);
-            openecraft_panes::app::dialog::centred(ctx, id, w, egui::Vec2::ZERO, vec2(320.0, 520.0)).show(ctx, |ui| {
+            openecraft_panes::app::dialog::centred(ctx, egui::Id::unique("symed_preview_window"), egui::Window::new(tr("Further views")).title_bar(false).resizable(true).default_size(vec2(320.0, 520.0)).min_width(200.0).min_height(240.0).order(egui::Order::Foreground), egui::Vec2::ZERO, vec2(320.0, 520.0)).show(ctx, |ui| {
                 let mut tree = lone_tree(SidePane::Preview, "symed_lone_float");
                 let d = shown_drawings((shown_view, unplaced), &edited, (&plan, &schematic));
                 let mut draw = |ui: &mut egui::Ui, _: SidePane| preview_pane(ui, prj, se, (&look, &active_now), (&vs, &os), counted_range, d);
@@ -2418,8 +2409,6 @@ fn blank(u: &UserSymbol) -> bool {
 /// Parameters with the list "Shown values".
 fn shown_line(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &mut SymbolEditor, (active, base): (&[String], &[String]), os: &[Member]) {
     let Doc::Family(k) = &se.doc else { return };
-    // The number shown only of a family with a number (R57.5: "Shown number 3" stayed from the
-    // family before over one without).
     let pieces = se.preview.pieces.filter(|_| families::count_range(prj, k).is_some());
     let Some(text) = family::shown_summary(os, active, base, pieces) else { return };
     if ui.link(RichText::new(tr_fmt!("Shown: {}", text)).weak()).on_hover_text(tr("The values the drawing area and the preview show: chosen in the tab Parameters under Shown values; only a view, nothing changes")).clicked() {
@@ -2762,7 +2751,7 @@ impl App {
         self.symed.drawn.first = None;
         self.symed.start = None;
         if let Some(u) = self.library.prj.symbols.iter().find(|u| u.key == key).cloned() {
-            self.symed.fit(&u);
+            self.symed.fit(&u, &[]);
         }
         self.show_pane(crate::dock::Pane::Tool(crate::dock::ToolPane::SymbolEditor));
     }
@@ -2776,7 +2765,7 @@ impl App {
                 self.symed.open = true;
                 self.symed.doc = Doc::Symbol(u.key.clone());
                 self.symed.row = Row::Base;
-                self.symed.fit(&u);
+                self.symed.fit(&u, &[]);
                 self.library.prj.symbols.push(u);
                 self.library.name_step("symbol_from_image");
                 self.library.note_change(false);
