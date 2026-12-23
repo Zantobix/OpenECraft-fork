@@ -405,6 +405,12 @@ pub fn connection_colour(dark: bool) -> egui::Color32 {
     if dark { egui::Color32::from_rgb(255, 90, 90) } else { egui::Color32::from_rgb(200, 0, 0) }
 }
 
+/// The colour of a connection point of a further piece: the contour of the further pieces.
+pub fn further_point_colour() -> egui::Color32 {
+    use openecraft_ui::style::mark;
+    openecraft_ui::style::rgb(mark::contour(mark::pale(mark::REPEATED)))
+}
+
 /// The ring round a chosen connection point: the orange of a selection.
 pub const CHOSEN_RING: egui::Color32 = egui::Color32::from_rgb(255, 150, 40);
 
@@ -505,6 +511,9 @@ pub struct Overlay {
     pub points: Vec<([f32; 3], String)>,
     /// The point of [`Overlay::points`] chosen, drawn filled (review R41.2).
     pub chosen_point: Option<usize>,
+    /// The points of [`Overlay::points`] of the further pieces of a connection repeated per
+    /// piece, drawn pale as the further pieces of the bodies (decision A-R57, as in 2D).
+    pub further_points: Vec<usize>,
     /// The view without perspective (concept v2 5).
     pub orthographic: bool,
     /// The box around the body chosen: a drag that begins on it moves the body, one beside
@@ -1009,13 +1018,15 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         if let Some((s, _)) = cam.project(c, *q) {
             // Concept v2 5 (review R42.4): a red ring with its name in the colour of texts,
             // filled with an orange ring when chosen, as in the drawings.
-            let colour = connection_colour(ui.visuals().dark_mode);
+            let further = overlay.further_points.contains(&i) && overlay.chosen_point != Some(i);
+            let colour = if further { further_point_colour() } else { connection_colour(ui.visuals().dark_mode) };
             if overlay.chosen_point == Some(i) {
                 painter.circle_filled(s, 5.0, colour);
                 painter.circle_stroke(s, 7.0, egui::Stroke::new(2.0, CHOSEN_RING));
             }
             painter.circle_stroke(s, 5.0, egui::Stroke::new(2.0, colour));
-            painter.text(s + egui::vec2(8.0, -8.0), egui::Align2::LEFT_BOTTOM, name, egui::FontId::proportional(12.0), ui.visuals().text_color());
+            let text = if further { ui.visuals().weak_text_color() } else { ui.visuals().text_color() };
+            painter.text(s + egui::vec2(8.0, -8.0), egui::Align2::LEFT_BOTTOM, name, egui::FontId::proportional(12.0), text);
         }
     }
     if let Some(o) = overlay.axes {

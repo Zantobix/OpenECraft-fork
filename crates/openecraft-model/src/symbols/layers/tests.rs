@@ -558,3 +558,26 @@ fn around_an_edited_layer_the_rules_of_the_common_graphics_hold() {
     let on = rules.applied_around(around, &rules.values(&l, "1", &["usb".into()]));
     assert!(x(&on).contains(&5.0));
 }
+
+#[test]
+fn only_the_points_of_a_layer_repeated_are_seen_in_the_further_pieces() {
+    // Decision A-R57: "nur blass zeigen, wenn diese auch wiederholt würden" – the further pieces
+    // show the points of a layer repeated per piece, named per piece; a triple socket whose L, N,
+    // PE are drawn once shows them once.
+    let pin = |x: f32, label: &str| LayerPin { pos: p(x, -4.0), label: label.into(), internal: false, step: None };
+    let mut cup = layer("1", LayerRole::Variant, "", "", 0.0);
+    cup.repeat = Some(p(8.0, 0.0));
+    cup.pins = vec![pin(0.0, "L")];
+    let mut once = layer("frame", LayerRole::Option, "", "", 2.0);
+    once.pins = vec![pin(20.0, "PE")];
+    let l = vec![cup, once];
+    let rings = |v: &str| further_pins(&l, v, &["frame".to_string()]).iter().filter_map(|q| if let Prim::Circle { c, .. } = q { Some(c.x) } else { None }).collect::<Vec<f32>>();
+    assert_eq!(rings("3"), [8.0, 16.0]);
+    assert!(rings("1").is_empty());
+    let names: Vec<String> = further_pins(&l, "3", &[]).iter().filter_map(|q| if let Prim::Text { text, .. } = q { Some(text.clone()) } else { None }).collect();
+    assert_eq!(names, ["L2", "L3"]);
+    // Its own step (review R52.4).
+    let mut l = l;
+    l[0].pins[0].step = Some(p(0.0, 5.0));
+    assert_eq!(further_pins(&l, "2", &[]).iter().filter_map(|q| if let Prim::Circle { c, .. } = q { Some((c.x, c.y)) } else { None }).collect::<Vec<_>>(), [(0.0, 1.0)]);
+}

@@ -1935,3 +1935,21 @@ fn the_values_shown_choose_the_variant_too() {
     };
     assert!(height(&vs) > height(&[]) + 10.0, "a row for the variant");
 }
+
+#[test]
+fn the_points_of_the_variant_shown_are_seen_around_the_base_form() {
+    // Review R57.5 (test version 3): the device connection box has its points on its variants;
+    // over its base form the drawing area showed none and said there were none.
+    use openecraft_core::symbols::layers::{LayerPin, LayerRole, SymbolLayer};
+    let pin = |x: f32, label: &str| LayerPin { pos: openecraft_core::geom::p(x, -4.0), label: label.into(), internal: false, step: None };
+    let u = UserSymbol {
+        layers: vec![
+            SymbolLayer { key: "1".into(), role: LayerRole::Variant, pins: vec![pin(0.0, "L"), pin(4.0, "N")], ..Default::default() },
+            SymbolLayer { key: "3".into(), role: LayerRole::Variant, pins: vec![pin(0.0, "L1"), pin(4.0, "L2"), pin(8.0, "L3")], ..Default::default() },
+        ],
+        ..Default::default()
+    };
+    let rings = |variant: &str| layer_pins_around(&u, variant, &[]).iter().filter(|q| matches!(q, Prim::Circle { .. })).count();
+    assert_eq!(rings("1"), 2);
+    assert_eq!(rings("3"), 3);
+}

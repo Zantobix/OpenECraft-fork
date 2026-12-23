@@ -58,3 +58,15 @@ fn a_click_on_filled_shapes_meets_the_one_seen_on_top() {
     assert_eq!(hit(&u, p(2.0, 5.0), 1.0), Some(Hit::Prim(0)), "inside the bottom one only");
     assert_eq!(hit(&u, p(5.2, 12.0), 1.0), None);
 }
+
+#[test]
+fn a_symbol_whose_points_are_on_its_variants_has_connection_points() {
+    // Review R57.5 (test version 3): the device connection box has its points on the layers of
+    // its variants (230 V, 400 V 3N) and was reported without connection points.
+    use crate::symbols::layers::{LayerPin, SymbolLayer};
+    let none = |u: &UserSymbol| problems(u).iter().any(|m| m.contains("no connection points"));
+    let mut u = UserSymbol { key: "user:box".into(), name: "Box".into(), func: crate::symbols::Func::Main { mirror: false }, letter: "X".into(), ..Default::default() };
+    assert!(none(&u));
+    u.layers.push(SymbolLayer { key: "1".into(), pins: vec![LayerPin { pos: crate::geom::p(0.0, -4.0), label: "L".into(), internal: false, step: None }], ..Default::default() });
+    assert!(!none(&u), "{:?}", problems(&u));
+}

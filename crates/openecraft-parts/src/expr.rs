@@ -759,6 +759,28 @@ pub fn rename_by(src: &str, to: impl Fn(&str) -> Option<String>) -> String {
     out
 }
 
+/// `src` with the texts in quotes `to` gives another for written as that one, the rest as
+/// written (review R57.5: the values of a condition in the language shown and back).
+pub fn retext_by(src: &str, to: impl Fn(&str) -> Option<String>) -> String {
+    let Ok(toks) = tokens(src) else { return src.to_string() };
+    let cs: Vec<char> = src.chars().collect();
+    let mut out = String::new();
+    let mut from = 0;
+    for (t, at) in toks {
+        let Tok::Text(old) = &t else { continue };
+        let Some(new) = to(old) else { continue };
+        // The text with its quotes: the opening one, the text, the closing one.
+        let len = old.chars().count() + 2;
+        out.extend(&cs[from..at]);
+        out.push('"');
+        out.push_str(&new);
+        out.push('"');
+        from = (at + len).min(cs.len());
+    }
+    out.extend(&cs[from..]);
+    out
+}
+
 /// The values of the two sides of a comparison: where one side is a text (the value of a
 /// choice), a name on the other side the values do not know as a text is its name.
 fn pair(a: &Expr, b: &Expr, scope: &dyn Scope) -> (Val, Val) {

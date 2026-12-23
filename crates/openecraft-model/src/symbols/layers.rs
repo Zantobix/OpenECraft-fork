@@ -756,6 +756,30 @@ pub fn further_pieces(layers: &[SymbolLayer], variant: &str, options: &[String])
         .collect()
 }
 
+/// The connection points of the further pieces (from the second on) of the layers shown for
+/// `variant` and `options` repeated per piece, as rings with their names: seen pale with the
+/// further pieces (decision A-R57: only a connection repeated itself is seen in its copies, in
+/// 2D as in 3D).
+pub fn further_pins(layers: &[SymbolLayer], variant: &str, options: &[String]) -> Vec<Prim> {
+    let Some(n) = count(variant).filter(|n| *n > 1) else { return Vec::new() };
+    let mut out = Vec::new();
+    for i in visible(layers, variant, options) {
+        let l = &layers[i];
+        let (Repeat::PerPiece, step) = repeat_of(l) else { continue };
+        for k in 1..n as usize {
+            for x in &l.pins {
+                let s = x.step.unwrap_or(step);
+                let c = x.pos + P { x: s.x * k as f32, y: s.y * k as f32 };
+                out.push(Prim::Circle { c, r: 0.7, fill: false, color: None });
+                if !x.label.is_empty() {
+                    out.push(Prim::Text { pos: c + P { x: 1.0, y: -0.9 }, text: piece_name(&x.label, k + 1), size: 1.6, anchor: super::Anchor::Left, angle: None, color: None, valign: super::VAlign::Middle });
+                }
+            }
+        }
+    }
+    out
+}
+
 /// Rules on the elements of a drawing (review R48, level Expert): visible, moved, its text,
 /// with the names of the values the conditions read.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

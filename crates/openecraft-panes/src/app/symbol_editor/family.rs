@@ -795,6 +795,17 @@ pub fn pins_per_piece_around(u: &UserSymbol, edited: Option<usize>) -> Vec<Prim>
     pins_around(&v, Some(0), "", &[])
 }
 
+/// The connection points on the layers of the variant and the options shown (`variant`,
+/// `options`) that are not the base form, drawn as the context of the base form (review R57.5:
+/// the device connection box has all its points on its variants and showed none).
+pub fn layer_pins_around(u: &UserSymbol, variant: &str, options: &[String]) -> Vec<Prim> {
+    let mut v = UserSymbol { pins: Vec::new(), layers: Vec::new(), ..Default::default() };
+    for j in lay::visible(&u.layers, variant, options).into_iter().filter(|j| !lay::base_like(&u.layers[*j])) {
+        v.pins.extend(u.layers[j].pins.iter().map(|x| openecraft_core::model::symlib::UserPin { pos: x.pos, label: x.label.clone(), internal: x.internal }));
+    }
+    pins_around(&v, Some(0), "", &[])
+}
+
 /// The layers of the number of drawing `u` the base configuration (`variant`, `options`)
 /// does not show, as written, `{count}` not filled in (review R39.17): the context of the
 /// drawing area shows them too, so that what a device of more pieces adds is seen; not the

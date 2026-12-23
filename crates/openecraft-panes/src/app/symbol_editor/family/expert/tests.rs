@@ -523,3 +523,21 @@ fn the_rules_of_a_built_in_family_hold_in_every_language() {
         assert!(used_in(&prj, &k, degree) > 0);
     });
 }
+
+#[test]
+fn a_condition_written_as_text_has_the_names_and_values_of_the_language_shown() {
+    // Review R57.5 (test version 3): the rule window showed `{Degree of protection} == "IP55 with
+    // hinged lid"` in German. Written and read in the language shown, kept as stored.
+    let (prj, k) = socket();
+    let stored = "{Degree of protection} == \"IP55 with hinged lid\" && count > 1";
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || {
+        let vars = condition_vars(&prj, &k);
+        let shown = shown_condition(&vars, stored);
+        assert_eq!(shown, "Schutzart == \"IP55 mit Klappdeckel\" && count > 1");
+        assert_eq!(stored_condition(&vars, &shown), stored);
+        // Typed in German: stored in the words of the family.
+        assert_eq!(stored_condition(&vars, "{USB-Ladegerät} || schutzart == \"IP55 mit Klappdeckel\""), "{USB charger} || {Degree of protection} == \"IP55 with hinged lid\"");
+    });
+    // In English as it is.
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::En, || assert_eq!(shown_condition(&condition_vars(&prj, &k), stored), stored));
+}

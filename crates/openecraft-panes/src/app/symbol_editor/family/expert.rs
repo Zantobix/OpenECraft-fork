@@ -255,6 +255,21 @@ fn value_of<'a>(vars: &'a [Var], n: &str) -> Option<(&'a Var, String)> {
     vars.iter().find_map(|v| v.values.iter().zip(v.keys.iter().chain(std::iter::repeat(&String::new()))).find(|(x, k)| x.to_lowercase() == low || k.to_lowercase() == low).map(|(x, _)| (v, x.clone())))
 }
 
+/// Condition `when` as stored (the names of the parameters and values in English where built
+/// in) written in the language shown, as the text of the rule window shows it (review R57.5:
+/// "englische Namen im Regelfenster Text"); [`stored_condition`] back.
+pub fn shown_condition(vars: &[Var], when: &str) -> String {
+    let named = expr::rename_by(when, |n| var_of(vars, n).filter(|v| v.name.eq_ignore_ascii_case(n.trim()) || v.before.iter().any(|b| b.eq_ignore_ascii_case(n.trim()))).filter(|v| v.shown != n).map(|v| v.shown.clone()));
+    expr::retext_by(&named, |t| value_of(vars, t).map(|(_, x)| families::translated(&x)).filter(|x| x != t))
+}
+
+/// Condition `shown` written in the language shown as stored: the names of the parameters and of
+/// their values as the family keeps them.
+pub fn stored_condition(vars: &[Var], shown: &str) -> String {
+    let named = expr::rename_by(shown, |n| vars.iter().find(|v| v.shown.eq_ignore_ascii_case(n.trim()) && v.shown != v.name).map(|v| v.name.clone()));
+    expr::retext_by(&named, |t| vars.iter().flat_map(|v| v.values.iter()).find(|x| families::translated(x).eq_ignore_ascii_case(t.trim()) && *x != t).cloned())
+}
+
 /// How many rules of family `key` read variable `v` (the column "in" of Mock R48-1).
 pub fn used_in(prj: &Project, key: &str, v: &Var) -> usize {
     let vars = std::slice::from_ref(v);
@@ -1049,11 +1064,12 @@ fn base_editor(ui: &mut egui::Ui, (t, field, kind): (&Target, &str, Kind), value
 /// chosen.
 fn text_field(ui: &mut egui::Ui, id: egui::Id, now: &str, width: f32, names: &[(String, String)], braces: bool) -> Option<String> {
     let mut text = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_else(|| now.to_string());
-    let r = ui.add(egui::TextEdit::singleline(&mut text).desired_width(width));
+    let typed = text.clone();
+    let (r, pick) = openecraft_ui::fields::listed(ui, id, names, &typed, |ui| ui.add(egui::TextEdit::singleline(&mut text).desired_width(width)));
     if r.changed() {
         ui.data_mut(|d| d.insert_temp(id, text.clone()));
     }
-    if let Some(n) = openecraft_ui::fields::suggested(ui, id, &r, names, &text) {
+    if let Some(n) = pick {
         ui.data_mut(|d| d.remove::<String>(id));
         return Some(openecraft_ui::fields::with_name(&text, &n, braces));
     }
@@ -1833,21 +1849,29 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
                 });
                 ui.add_space(4.0);
                 if d.text {
-                    let r = ui.add(egui::TextEdit::multiline(&mut d.when).code_editor().desired_rows(2).desired_width(f32::INFINITY).hint_text(tr("always")));
+                    // Review R57.5: written with the names and values in the language shown, kept
+                    // as the family stores them.
+                    let kept = ui.scope_id().with("when_shown");
+                    let mut text = ui.data(|dt| dt.get_temp::<String>(kept)).filter(|t| stored_condition(&vars, t) == d.when).unwrap_or_else(|| shown_condition(&vars, &d.when));
+                    let r = ui.add(egui::TextEdit::multiline(&mut text).code_editor().desired_rows(2).desired_width(f32::INFINITY).hint_text(tr("always")));
                     if r.changed() {
+                        d.when = stored_condition(&vars, &text);
                         if let Some((all, lines)) = blocks_of(&vars, &d.when) {
                             d.all = all;
                             d.lines = lines;
                         }
                     }
+                    ui.data_mut(|dt| dt.insert_temp(kept, text.clone()));
                     ui.label(RichText::new(tr("&& and · || or · ! not · brackets ( ) · comparisons == != < <= > >=")).weak());
                     ui.horizontal_wrapped(|ui| {
                         ui.label(RichText::new(tr("Names:")).weak());
                         for v in &vars {
-                            let name = if matches!(v.kind, VarKind::Number { .. }) { "count".to_string() } else { fr::written_name(&v.name) };
+                            let name = if matches!(v.kind, VarKind::Number { .. }) { "count".to_string() } else { fr::written_name(&v.shown) };
                             if ui.small_button(&name).on_hover_text(tr("Write it into the condition")).clicked() {
-                                let sep = if d.when.trim().is_empty() || d.when.ends_with(' ') || d.when.ends_with('(') || d.when.ends_with('!') { "" } else { " " };
-                                d.when = format!("{}{sep}{name}", d.when);
+                                let sep = if text.trim().is_empty() || text.ends_with(' ') || text.ends_with('(') || text.ends_with('!') { "" } else { " " };
+                                let more = format!("{text}{sep}{name}");
+                                d.when = stored_condition(&vars, &more);
+                                ui.data_mut(|dt| dt.insert_temp(kept, more));
                             }
                         }
                     });
@@ -1999,9 +2023,11 @@ fn draft_value(ui: &mut egui::Ui, kind: Kind, value: &str, known: &[(String, Str
         Kind::Formula | Kind::Text => {
             let mut v = value.to_string();
             let hint = if kind == Kind::Text { tr("a text, {Parameter} is filled in") } else { tr("a number or an expression, e.g. 5 * count") };
-            let field = ui.add(egui::TextEdit::singleline(&mut v).desired_width(260.0).hint_text(hint));
+            let typed = v.clone();
+            let named = ui.next_auto_id().with("draft_named");
+            let (field, pick) = openecraft_ui::fields::listed(ui, named, known, &typed, |ui| ui.add(egui::TextEdit::singleline(&mut v).desired_width(260.0).hint_text(hint)));
             let mut changed = field.changed();
-            if let Some(n) = openecraft_ui::fields::suggested(ui, field.id, &field, known, &v) {
+            if let Some(n) = pick {
                 v = openecraft_ui::fields::with_name(&v, &n, kind == Kind::Text);
                 changed = true;
             }

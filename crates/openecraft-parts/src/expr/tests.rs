@@ -184,3 +184,13 @@ fn a_comma_in_a_list_separates_the_values() {
     assert!(yes("(Anzahl in (3,4)) oder 2,5 > 2"));
     assert_eq!(number("2,5 * 2", &socket()), Some(5.0));
 }
+
+#[test]
+fn the_texts_of_a_condition_are_changed_and_the_rest_kept_as_written() {
+    // Review R57.5: the values of a condition shown in the language of the user and back.
+    let de = |t: &str| (t == "IP55 with hinged lid").then(|| "IP55 mit Klappdeckel".to_string());
+    assert_eq!(retext_by("{Degree of protection} == \"IP55 with hinged lid\" && usb", de), "{Degree of protection} == \"IP55 mit Klappdeckel\" && usb");
+    assert_eq!(retext_by("a == 'IP55 with hinged lid'", de), "a == \"IP55 mit Klappdeckel\"");
+    assert_eq!(retext_by("a == \"IP44\"", de), "a == \"IP44\"");
+    assert_eq!(retext_by("a == \"open", de), "a == \"open");
+}

@@ -646,7 +646,8 @@ pub fn problems(u: &UserSymbol) -> Vec<String> {
     if u.name.trim().is_empty() {
         v.push(tr("The symbol has no name.").into());
     }
-    if u.pins.is_empty() && !matches!(u.func, Func::Overview | Func::Graphic) {
+    // The points of a layer count too (R57.5: those of the variants of a device connection box).
+    if u.pins.is_empty() && u.layers.iter().all(|l| l.pins.is_empty()) && !matches!(u.func, Func::Overview | Func::Graphic) {
         v.push(tr("The symbol has no connection points.").into());
     }
     for (i, a) in u.pins.iter().enumerate() {

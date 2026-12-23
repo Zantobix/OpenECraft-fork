@@ -702,7 +702,7 @@ impl App {
                         let base_like = layer.is_some_and(|i| lay::base_like(&u.layers[i]));
                         let named = layer.map(|i| &u.layers[i]).filter(|l| l.key.starts_with(lay::WHEN_LAYER)).map(|l| layer_title(prj, &se.doc, l));
                         let condition = named.clone().filter(|_| se.expert());
-                        shown_line(ui, se, (&active_now, &base_active), &os);
+                        shown_line(ui, prj, se, (&active_now, &base_active), &os);
                         let moded = mode_bar(ui, se, (&vs, &os), named, base_like, condition);
                         // An option is seen over the variant of the base configuration or over
                         // all of them at once (their union); a right click on their grey
@@ -784,6 +784,7 @@ impl App {
                         }
                         if se.row == Row::Base && se.canvas.context {
                             under.extend(openecraft_panes::app::symbol_editor::family::pins_per_piece_around(u, layer));
+                            under.extend(openecraft_panes::app::symbol_editor::family::layer_pins_around(u, &look, &active_now));
                         }
                         // The layers of the number with `{count}` as written (R39.17), each
                         // to be clicked and edited on its layer (R41.4).
@@ -798,6 +799,7 @@ impl App {
                         // and so paler than what is edited (grey, as the context), in 2D as in 3D.
                         if se.canvas.context {
                             under.extend(lay::further_pieces(&u.layers, &look, &active_now));
+                            under.extend(lay::further_pins(&u.layers, &look, &active_now));
                         }
                         // The rest of the base form, drawn as the own elements and chosen with
                         // a click (the common graphics: key empty).
@@ -984,7 +986,7 @@ impl App {
                                 ui.weak(tr_fmt!("Mounted on: {}", what)).on_hover_text(tr("What the device is mounted on, seen through. The zero point of the model, by which it is placed at the face of the wall, is shown and set with the tool Pick zero point. The mounting is set in the overview of the family."));
                             }
                         });
-                        shown_line(ui, se, (&active_now, &base_active), &os);
+                        shown_line(ui, prj, se, (&active_now, &base_active), &os);
                         let condition = family_key.as_deref().zip(se.bodies.first).and_then(|(k, i)| families::bodies_of(prj, k).get(i).filter(|b| !b.when.is_empty()).map(|b| bodies::condition_text(prj, k, &b.when)));
                         let moded = mode_bar(ui, se, (&vs, &os), None, false, condition);
                         // A family's own model (R37.1): all its bodies, the one chosen marked, those
@@ -1045,6 +1047,8 @@ impl App {
                                         // The connections of the family, each with its point (R39.1, R41.15).
                                         points: points.iter().map(|(_, n, q)| (*q, n.clone())).collect(),
                                         chosen_point: se.connection.and_then(|c| points.iter().position(|(i, _, _)| *i == c)),
+                                        // The further pieces of a connection repeated, pale (A-R57).
+                                        further_points: (0..points.len()).filter(|j| points[..*j].iter().any(|(i, _, _)| *i == points[*j].0)).collect(),
                                         orthographic: se.orthographic,
                                         // Dragging the body chosen moves it (concept v2 F8).
                                         chosen_box: se.bodies.first.filter(|_| !se.zero_pick && !se.connection_tool).and_then(|i| bodies::chosen_box(prj, k, (&look, &active), (&se.row, i))),
@@ -2412,11 +2416,12 @@ fn blank(u: &UserSymbol) -> bool {
 /// The short form of the values shown over the drawing area in every level (B15.2, review
 /// R54.4): what differs from the base configuration `base`, a click opens the tab
 /// Parameters with the list "Shown values".
-fn shown_line(ui: &mut egui::Ui, se: &mut SymbolEditor, (active, base): (&[String], &[String]), os: &[Member]) {
-    if !matches!(se.doc, Doc::Family(_)) {
-        return;
-    }
-    let Some(text) = family::shown_summary(os, active, base, se.preview.pieces) else { return };
+fn shown_line(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &mut SymbolEditor, (active, base): (&[String], &[String]), os: &[Member]) {
+    let Doc::Family(k) = &se.doc else { return };
+    // The number shown only of a family with a number (R57.5: "Shown number 3" stayed from the
+    // family before over one without).
+    let pieces = se.preview.pieces.filter(|_| families::count_range(prj, k).is_some());
+    let Some(text) = family::shown_summary(os, active, base, pieces) else { return };
     if ui.link(RichText::new(tr_fmt!("Shown: {}", text)).weak()).on_hover_text(tr("The values the drawing area and the preview show: chosen in the tab Parameters under Shown values; only a view, nothing changes")).clicked() {
         se.side_tree.make_active(|_, t| matches!(t, egui_tiles::Tile::Pane(SidePane::Parameters)));
     }

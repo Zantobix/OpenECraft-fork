@@ -401,3 +401,19 @@ fn the_edges_of_a_pale_piece_are_lighter_than_those_of_its_body() {
     // Two faces of two colours: the edge between them as before.
     assert_eq!(edge_colour(&[pale, [200, 100, 50]]), EDGE);
 }
+
+#[test]
+fn the_points_of_the_further_pieces_are_drawn_pale() {
+    // Decision A-R57: a connection repeated per piece is seen in its further pieces pale, as the
+    // further pieces of the bodies; the first one red as every point.
+    let mut mesh = Mesh3d::default();
+    mesh.add_box([0.0, 0.0, 0.0], [80.0, 80.0, 40.0]);
+    let ctx = egui::Context::default();
+    let overlay = Overlay { points: vec![([10.0, 10.0, 40.0], "L1".into()), ([50.0, 10.0, 40.0], "L2".into())], further_points: vec![1], ..Default::default() };
+    let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900.0, 800.0))), ..Default::default() }, |ui| {
+        mesh_view_editing(ui, &mesh, egui::vec2(600.0, 500.0), &overlay);
+    });
+    let rings: Vec<egui::Color32> = out.shapes.iter().filter_map(|s| if let egui::Shape::Circle(c) = &s.shape { (c.radius == 5.0).then_some(c.stroke.color) } else { None }).collect();
+    out.textures_delta.clear();
+    assert!(rings.contains(&connection_colour(ctx.global_style().visuals.dark_mode)) && rings.contains(&further_point_colour()), "{rings:?}");
+}
