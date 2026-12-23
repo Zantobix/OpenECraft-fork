@@ -563,3 +563,19 @@ fn the_step_of_a_connection_shown_is_the_step_its_copies_are_put_by() {
     let at = |n: &str| points.iter().find(|(m, _)| m == n).unwrap_or_else(|| panic!("{n} in {points:?}")).1;
     assert!((at("L2")[0] - at("L1")[0] - 71.0).abs() < 1e-3, "{points:?}");
 }
+
+#[test]
+fn a_connection_renamed_in_a_changed_built_in_family_can_go_back_to_the_base() {
+    // Mouse proof P17: L of the socket outlet (changed, so a copy under the built-in key)
+    // renamed Lx with 400 V of its own showed no "back to the value of the base family".
+    let mut prj = Project::default();
+    let mut f = super::super::editable(super::super::get(&prj, "socket.schuko").unwrap());
+    f.connections = super::super::own_connection_list(&prj, "socket.schuko");
+    f.connections[0].rename("Lx");
+    f.connections[0].voltage = Some(400.0);
+    // Visible with a value only, as in the mouse proof.
+    f.connections[0].when = vec!["usb".into()];
+    super::super::define(&mut prj, f).unwrap();
+    let t = Target::Connection(0);
+    assert!(over_base(&prj, "socket.schuko", &t, r::VOLTAGE), "{:?}", super::super::connection_line(&prj, "socket.schuko", "Lx").iter().map(|(f, _)| &f.key).collect::<Vec<_>>());
+}

@@ -22,8 +22,10 @@ pub fn stored_condition(vars: &[Var], shown: &str) -> String {
 /// Value `value` of a setting of kind `kind` with the names of the parameters in the language
 /// shown, part by part (B5: every formula as the conditions, review R57.5); [`stored_formula`]
 /// back. A text keeps its `{key}` as it is.
+/// A yes / no parameter written by its key (`count+spd-1`) is shown by its name as well.
 pub fn shown_formula(vars: &[Var], kind: Kind, value: &str) -> String {
-    by_parts(kind, value, |p| shown_condition(vars, p))
+    let by_key = |n: &str| vars.iter().find(|v| v.kind == VarKind::Flag && v.keys.first().is_some_and(|k| k == n) && v.name != n).map(|v| v.name.clone());
+    by_parts(kind, value, |p| shown_condition(vars, &expr::rename_by(p, by_key)))
 }
 
 /// Value `shown` written in the language shown as the family keeps it ([`shown_formula`]).

@@ -610,6 +610,9 @@ fn every_formula_field_shows_the_names_of_the_language_shown() {
         let names = value_names(&vars, &Target::Body(0), openecraft_parts::rules::REPEAT);
         assert!(names.iter().any(|(n, _)| n == "{USB-Ladegerät}"), "{names:?}");
         assert_eq!(stored_formula(&vars, Kind::Formula, "count + {USB-Ladegerät}"), "count + {USB charger}");
+        // A yes / no parameter written by its key is shown by its name (mouse proof P17: `count+spd-1`).
+        assert_eq!(shown_formula(&vars, Kind::Formula, "count+usb-1"), "count+{USB-Ladegerät}-1");
+        assert_eq!(stored_formula(&vars, Kind::Formula, "count+{USB-Ladegerät}-1"), "count+{USB charger}-1");
         // A text keeps its keys.
         assert_eq!(shown_formula(&vars, Kind::Text, "{usb}"), "{usb}");
     });
