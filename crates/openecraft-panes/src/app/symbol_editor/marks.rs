@@ -218,6 +218,19 @@ pub fn drawn(d: &mut dyn Draw, prims: &[Prim], mark: Option<Mark>) {
     }
 }
 
+/// Draws the elements `under` the drawing edited (the context) through `d`: before `peers`
+/// as not of this layer, the further pieces among them (`further`) as such (B19: grey with a
+/// lighter contour, as in 3D and the legend), from `peers` on as they are. The marks it used.
+pub fn under_drawn(d: &mut dyn Draw, under: &[Prim], peers: usize, further: std::ops::Range<usize>, inst: &SymbolInst) -> Vec<Mark> {
+    let peers = peers.min(under.len());
+    let further = further.start.min(peers)..further.end.clamp(further.start.min(peers), peers);
+    for (part, mark) in [(&under[..further.start], Mark::Inherited), (&under[further.clone()], Mark::Repeated), (&under[further.end..peers], Mark::Inherited)] {
+        render::draw_prims(&mut PatternDraw { inner: d, mark }, part, inst, Ink::Line);
+    }
+    render::draw_prims(d, &under[peers..], inst, Ink::Line);
+    [(peers > further.len()).then_some(Mark::Inherited), (!further.is_empty()).then_some(Mark::Repeated)].into_iter().flatten().collect()
+}
+
 /// A small field painted with the pattern of `mark` in `rect` (the legend).
 /// The legend of the marks `used` painted into the lower left corner of `area` (the
 /// drawing area, review R39.3): a swatch and the short title of each.

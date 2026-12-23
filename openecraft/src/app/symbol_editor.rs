@@ -792,11 +792,9 @@ impl App {
                                 under.push(q);
                             }
                         }
-                        // Review R55.9: the further pieces of what is repeated per piece, computed
-                        // and so paler than what is edited (grey, as the context), in 2D as in 3D.
-                        if se.canvas.context {
-                            under.extend(lay::further_pieces(&u.layers, &look, &active_now).into_iter().chain(lay::further_pins(&u.layers, &look, &active_now)));
-                        }
+                        // Review R55.9: the further pieces of what is repeated per piece, drawn as such (B19).
+                        se.further_under = if se.canvas.context { lay::further_into(&mut under, &u.layers, &look, &active_now) } else { 0..0 };
+                        se.first_piece = layer.is_some_and(|i| lay::repeat_of(&u.layers[i]).0 == lay::Repeat::PerPiece);
                         // The rest of the base form, drawn as the own elements and chosen with
                         // a click (the common graphics: key empty).
                         se.peer_from = None;

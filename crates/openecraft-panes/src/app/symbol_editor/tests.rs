@@ -418,3 +418,39 @@ fn fit_shows_what_is_drawn_under_the_symbol_too() {
     let x = 60.0 * se.zoom + se.pan.x;
     assert!(x.abs() <= CANVAS.x * 0.5, "{x}");
 }
+
+/// The drawing area of `se` with `u` and `under` drawn in a window of `size`: the shapes painted.
+fn canvas_frame(se: &mut SymbolEditor, u: &mut UserSymbol, under: &[Prim], size: egui::Vec2) -> Vec<egui::Shape> {
+    let ctx = egui::Context::default();
+    let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)), ..Default::default() };
+    let mut out = ctx.run_ui(input, |ui| canvas(ui, se, u, under, None));
+    out.textures_delta.clear();
+    out.shapes.into_iter().map(|c| c.shape).collect()
+}
+
+#[test]
+fn the_drawing_area_draws_the_further_pieces_as_such_and_names_the_first_piece() {
+    // Driftprüfung P16: the further pieces were grey as "not of this layer" on the 2D area
+    // (B19), and the first point of a layer per piece was named L where 3D says L1 (B6).
+    let ring = Prim::Circle { c: P { x: 8.0, y: 0.0 }, r: 0.7, fill: false, color: None };
+    let mut u = UserSymbol { pins: vec![UserPin { pos: P { x: 0.0, y: 0.0 }, label: "L".into(), internal: false }], ..Default::default() };
+    let mut se = SymbolEditor { further_under: 0..1, first_piece: true, ..Default::default() };
+    let shapes = canvas_frame(&mut se, &mut u, std::slice::from_ref(&ring), vec2(800.0, 600.0));
+    let texts: Vec<String> = shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = s { Some(t.galley.text().to_string()) } else { None }).collect();
+    assert!(texts.iter().any(|t| t == "L1") && !texts.iter().any(|t| t == "L"), "{texts:?}");
+    assert!(texts.iter().any(|t| t == "further pieces") && !texts.iter().any(|t| t == "not of this layer"), "{texts:?}");
+    let repeated = marks::ink(marks::Mark::Repeated.line());
+    assert!(shapes.iter().any(|s| matches!(s, egui::Shape::LineSegment { stroke, .. } if stroke.color == repeated)));
+    assert!(!shapes.iter().any(|s| matches!(s, egui::Shape::LineSegment { stroke, .. } if stroke.color == marks::ink(marks::GREY))));
+}
+
+#[test]
+fn fit_fills_the_drawing_area_as_large_as_it_is() {
+    // Driftprüfung P16 (B13): Fit filled a fixed 400 × 340, a quarter of the area on screen.
+    let mut u = UserSymbol { prims: vec![Prim::Line { a: P { x: -20.0, y: -10.0 }, b: P { x: 20.0, y: 10.0 }, dashed: false }], ..Default::default() };
+    let mut se = SymbolEditor { fit_request: true, ..Default::default() };
+    canvas_frame(&mut se, &mut u, &[], vec2(1200.0, 900.0));
+    assert!(se.canvas_size.x > 1000.0, "{:?}", se.canvas_size);
+    // The line fills most of the width the area has.
+    assert!(40.0 * se.zoom > se.canvas_size.x * 0.7 && 40.0 * se.zoom <= se.canvas_size.x * 0.8 + 1e-3, "{} {:?}", se.zoom, se.canvas_size);
+}

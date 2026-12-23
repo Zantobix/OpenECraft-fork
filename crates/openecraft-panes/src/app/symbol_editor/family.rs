@@ -771,17 +771,12 @@ pub fn on_layer<R>(layer: Option<usize>, u: &mut UserSymbol, f: impl FnOnce(&mut
 /// The connection points shown grey around the edited layer: the common ones (unless
 /// they are edited) and those of the other layers shown, as small circles.
 pub fn pins_around(u: &UserSymbol, edited: Option<usize>, variant: &str, options: &[String]) -> Vec<Prim> {
-    let mut pts: Vec<(P, &str)> = if edited.is_some() { u.pins.iter().map(|x| (x.pos, x.label.as_str())).collect() } else { Vec::new() };
+    let mut pts: Vec<(P, String)> = if edited.is_some() { u.pins.iter().map(|x| (x.pos, x.label.clone())).collect() } else { Vec::new() };
     for j in lay::visible(&u.layers, variant, options).into_iter().filter(|j| Some(*j) != edited) {
-        pts.extend(u.layers[j].pins.iter().map(|x| (x.pos, x.label.as_str())));
+        pts.extend(u.layers[j].pins.iter().map(|x| (x.pos, lay::first_piece_name(&u.layers[j], &x.label))));
     }
-    // With their designations, as the edited ones show them.
-    pts.into_iter()
-        .flat_map(|(c, label)| {
-            let text = (!label.is_empty()).then(|| Prim::Text { pos: c + p(1.0, -0.9), text: label.to_string(), size: 1.6, anchor: symbols::Anchor::Left, angle: None, color: None, valign: symbols::VAlign::Middle });
-            std::iter::once(Prim::Circle { c, r: 0.7, fill: false, color: None }).chain(text)
-        })
-        .collect()
+    // With their designations, as the edited ones show them (per piece: of the first, B6).
+    pts.into_iter().flat_map(|(c, label)| lay::pin_ring(c, &label)).collect()
 }
 
 /// The connection points drawn once as the context of the base form (not those of `edited`): on
@@ -790,7 +785,7 @@ pub fn pins_around(u: &UserSymbol, edited: Option<usize>, variant: &str, options
 pub fn pins_under(u: &UserSymbol, edited: Option<usize>, variant: &str, options: &[String]) -> Vec<Prim> {
     let (shown, mut v) = (lay::visible(&u.layers, variant, options), UserSymbol { pins: Vec::new(), layers: Vec::new(), ..Default::default() });
     for (_, l) in u.layers.iter().enumerate().filter(|(j, l)| Some(*j) != edited && if lay::base_like(l) { lay::repeat_of(l).0 == lay::Repeat::PerPiece } else { shown.contains(j) }) {
-        v.pins.extend(l.pins.iter().map(|x| openecraft_core::model::symlib::UserPin { pos: x.pos, label: x.label.clone(), internal: x.internal }));
+        v.pins.extend(l.pins.iter().map(|x| openecraft_core::model::symlib::UserPin { pos: x.pos, label: lay::first_piece_name(l, &x.label), internal: x.internal }));
     }
     pins_around(&v, Some(0), "", &[])
 }

@@ -759,25 +759,31 @@ pub fn further_pieces(layers: &[SymbolLayer], variant: &str, options: &[String])
 /// The connection points of the further pieces (from the second on) of the layers shown for
 /// `variant` and `options` repeated per piece, as rings with their names: seen pale with the
 /// further pieces (decision A-R57: only a connection repeated itself is seen in its copies, in
-/// 2D as in 3D).
+/// 2D as in 3D). The copies of [`pin_copies`], the one computation of places and names (B6).
 pub fn further_pins(layers: &[SymbolLayer], variant: &str, options: &[String]) -> Vec<Prim> {
-    let Some(n) = count(variant).filter(|n| *n > 1) else { return Vec::new() };
-    let mut out = Vec::new();
-    for i in visible(layers, variant, options) {
-        let l = &layers[i];
-        let (Repeat::PerPiece, step) = repeat_of(l) else { continue };
-        for k in 1..n as usize {
-            for x in &l.pins {
-                let s = x.step.unwrap_or(step);
-                let c = x.pos + P { x: s.x * k as f32, y: s.y * k as f32 };
-                out.push(Prim::Circle { c, r: 0.7, fill: false, color: None });
-                if !x.label.is_empty() {
-                    out.push(Prim::Text { pos: c + P { x: 1.0, y: -0.9 }, text: piece_name(&x.label, k + 1), size: 1.6, anchor: super::Anchor::Left, angle: None, color: None, valign: super::VAlign::Middle });
-                }
-            }
-        }
-    }
-    out
+    pin_copies(layers, variant, options).into_iter().filter(|c| c.piece > 1).flat_map(|c| pin_ring(c.pin.pos, &c.pin.label)).collect()
+}
+
+/// The further pieces and their connection points ([`further_pieces`], [`further_pins`]) put
+/// after `under`, the context of a drawing area (review R55.9): where they are among them, to
+/// be drawn as further pieces (B19, as in 3D and the legend).
+pub fn further_into(under: &mut Vec<Prim>, layers: &[SymbolLayer], variant: &str, options: &[String]) -> std::ops::Range<usize> {
+    let from = under.len();
+    under.extend(further_pieces(layers, variant, options).into_iter().chain(further_pins(layers, variant, options)));
+    from..under.len()
+}
+
+/// A connection point drawn around a drawing edited: a small ring at `c` with its name
+/// `label` beside it (the context, the further pieces).
+pub fn pin_ring(c: P, label: &str) -> Vec<Prim> {
+    let text = (!label.is_empty()).then(|| Prim::Text { pos: c + P { x: 1.0, y: -0.9 }, text: label.to_string(), size: 1.6, anchor: super::Anchor::Left, angle: None, color: None, valign: super::VAlign::Middle });
+    std::iter::once(Prim::Circle { c, r: 0.7, fill: false, color: None }).chain(text).collect()
+}
+
+/// The name connection point `label` of layer `l` is shown with in the first piece: per
+/// piece the name of piece 1 (L gives L1, as the model and the outputs name it), else as it is.
+pub fn first_piece_name(l: &SymbolLayer, label: &str) -> String {
+    if repeat_of(l).0 == Repeat::PerPiece { piece_name(label, 1) } else { label.to_string() }
 }
 
 /// Rules on the elements of a drawing (review R48, level Expert): visible, moved, its text,
@@ -1079,6 +1085,22 @@ pub fn parse_variant_key(key: &str) -> Option<(&str, &str, Vec<String>)> {
 /// those of a layer repeated per piece once for each piece, each a step further and named
 /// per piece (reviews R48.9, R50.3: `L` or `L{n}` gives L1, L2 …).
 pub fn pins<'a>(layers: &'a [SymbolLayer], variant: &str, options: &[String]) -> Vec<Cow<'a, LayerPin>> {
+    pin_copies(layers, variant, options).into_iter().map(|c| c.pin).collect()
+}
+
+/// A connection point of a layer as a piece has it: the layer, the piece (from 1; 0 for a
+/// layer not repeated per piece) and the point there with its name.
+pub struct PinCopy<'a> {
+    pub layer: usize,
+    pub piece: usize,
+    pub pin: Cow<'a, LayerPin>,
+}
+
+/// The connection points the layers shown for `variant` and `options` add with the piece
+/// each is of: those of a layer repeated per piece once for each piece, each a step further
+/// and named per piece. The one computation of the copies (B6) for [`pins`], [`further_pins`]
+/// and the drawing area.
+pub fn pin_copies<'a>(layers: &'a [SymbolLayer], variant: &str, options: &[String]) -> Vec<PinCopy<'a>> {
     let n = count(variant).unwrap_or(1).max(1) as usize;
     let mut out = Vec::new();
     for i in visible(layers, variant, options) {
@@ -1088,11 +1110,12 @@ pub fn pins<'a>(layers: &'a [SymbolLayer], variant: &str, options: &[String]) ->
                 for k in 0..n {
                     out.extend(l.pins.iter().map(|x| {
                         let step = x.step.unwrap_or(step);
-                        Cow::Owned(LayerPin { pos: x.pos + P { x: step.x * k as f32, y: step.y * k as f32 }, label: piece_name(&x.label, k + 1), ..x.clone() })
+                        let pin = Cow::Owned(LayerPin { pos: x.pos + P { x: step.x * k as f32, y: step.y * k as f32 }, label: piece_name(&x.label, k + 1), ..x.clone() });
+                        PinCopy { layer: i, piece: k + 1, pin }
                     }));
                 }
             }
-            _ => out.extend(l.pins.iter().map(Cow::Borrowed)),
+            _ => out.extend(l.pins.iter().map(|x| PinCopy { layer: i, piece: 0, pin: Cow::Borrowed(x) })),
         }
     }
     out

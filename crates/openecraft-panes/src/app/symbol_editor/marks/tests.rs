@@ -88,3 +88,19 @@ fn the_further_pieces_have_the_lighter_contour_in_2d_as_in_3d() {
         assert_ne!(free_colour(m.fill()), m.fill(), "{m:?}");
     }
 }
+
+#[test]
+fn the_further_pieces_under_the_drawing_are_drawn_as_further_pieces_not_as_taken_over() {
+    // Driftprüfung P16 (B19): on the 2D drawing area the further pieces were grey as "not of
+    // this layer" while the legend said "further pieces" and 3D drew them pale.
+    let line = |x: f32| Prim::Line { a: p(x, 0.0), b: p(x + 30.0, 0.0), dashed: false };
+    let under = vec![line(0.0), line(40.0), line(80.0)];
+    let mut l = Lines::default();
+    let used = under_drawn(&mut l, &under, 3, 1..2, &SymbolInst::default());
+    assert_eq!(used, [Mark::Inherited, Mark::Repeated]);
+    let ink_at = |x: f32| l.0.iter().filter(|(a, _, _)| a.x >= x && a.x < x + 30.0).map(|(_, _, i)| *i).collect::<Vec<_>>();
+    assert!(ink_at(40.0).iter().all(|i| *i == Ink::Color(Mark::Repeated.line())) && !ink_at(40.0).is_empty());
+    assert!(ink_at(0.0).iter().chain(&ink_at(80.0)).all(|i| *i == Ink::Color(GREY)));
+    // Without further pieces only the context is named.
+    assert_eq!(under_drawn(&mut Lines::default(), &under, 3, 0..0, &SymbolInst::default()), [Mark::Inherited]);
+}

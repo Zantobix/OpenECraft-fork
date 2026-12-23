@@ -581,3 +581,24 @@ fn only_the_points_of_a_layer_repeated_are_seen_in_the_further_pieces() {
     l[0].pins[0].step = Some(p(0.0, 5.0));
     assert_eq!(further_pins(&l, "2", &[]).iter().filter_map(|q| if let Prim::Circle { c, .. } = q { Some((c.x, c.y)) } else { None }).collect::<Vec<_>>(), [(0.0, 1.0)]);
 }
+
+#[test]
+fn the_further_points_are_the_copies_of_the_points_from_the_second_piece_on() {
+    // Driftprüfung P16 (B6): one computation of the copies and their names; the first piece
+    // is named as the model names it (L1), in 2D as in 3D.
+    let pin = |x: f32, label: &str| LayerPin { pos: p(x, -4.0), label: label.into(), internal: false, step: None };
+    let mut cup = layer("1", LayerRole::Variant, "", "", 0.0);
+    cup.repeat = Some(p(8.0, 0.0));
+    cup.pins = vec![pin(0.0, "L"), pin(3.0, "N{n}")];
+    let mut once = layer("frame", LayerRole::Option, "", "", 2.0);
+    once.pins = vec![pin(20.0, "PE")];
+    let l = vec![cup, once];
+    let opts = ["frame".to_string()];
+    let copies: Vec<Prim> = pins(&l, "3", &opts).iter().filter(|x| !["L1", "N1", "PE"].contains(&x.label.as_str())).flat_map(|x| pin_ring(x.pos, &x.label)).collect();
+    assert_eq!(further_pins(&l, "3", &opts), copies);
+    assert_eq!(pin_copies(&l, "3", &opts).iter().map(|c| (c.piece, c.pin.label.clone())).collect::<Vec<_>>()[..3], [(1, "L1".to_string()), (1, "N1".to_string()), (2, "L2".to_string())]);
+    assert_eq!((first_piece_name(&l[0], "L"), first_piece_name(&l[0], "N{n}"), first_piece_name(&l[1], "PE")), ("L1".into(), "N1".into(), "PE".into()));
+    let mut under = vec![Prim::Circle { c: p(0.0, 0.0), r: 1.0, fill: false, color: None }];
+    let at = further_into(&mut under, &l, "3", &opts);
+    assert_eq!((at.clone(), under[at].to_vec()), (1..under.len(), [further_pieces(&l, "3", &opts), copies].concat()));
+}
