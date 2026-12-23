@@ -443,3 +443,10 @@
   devices have connections on their 3D model, the breaker its auxiliary switch. The rules of
   the built-in families hold in every language, the variant is one of the values shown, and
   the step of a connection in a drawing no longer offers the rules of the 3D model.
+- Device families: a connection renamed in a copy or a family built on another keeps its place
+  and its electrical values, Duplicate takes every drawing the family is shown with, and the
+  earthing clips and the CEE schematic of the built-in families are drawn right. Every field of
+  Expert that takes a name offers the names below it, a name can be typed into a number field
+  (`piece` into the step), and the rule window lists the variables of the help. The line of a
+  drag in the structure is drawn only where letting go does something; the arc tool draws an
+  exact arc of any sweep.

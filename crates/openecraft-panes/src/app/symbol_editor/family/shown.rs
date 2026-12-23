@@ -11,10 +11,14 @@ pub fn pieces_fields(ui: &mut egui::Ui, lo: &mut u32, hi: &mut u32) {
         *hi += u32::from(more.clicked());
         return;
     }
-    ui.label(tr("from"));
-    ui.add(egui::DragValue::new(lo).range(1..=99).clamp_existing_to_range(false));
-    ui.label(tr("to"));
-    ui.add(egui::DragValue::new(hi).range(1..=99).clamp_existing_to_range(false));
+    // The whole numbers of the field set (B9), as at the other places.
+    for (text, n) in [(tr("from"), lo), (tr("to"), hi)] {
+        ui.label(text);
+        let mut v = i64::from(*n);
+        if openecraft_ui::fields::integer(ui, &mut v, Some(1), Some(99)) {
+            *n = u32::try_from(v).unwrap_or(1);
+        }
+    }
 }
 
 /// [`rows`] in a frame, none where the family has nothing to choose (no parameter, one piece,

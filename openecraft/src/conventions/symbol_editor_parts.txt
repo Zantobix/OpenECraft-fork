@@ -27,9 +27,9 @@ crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs Target:: 4
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs TextEdit 2
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs color_edit_button 1
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs Color32:: 3
-crates/openecraft-panes/src/app/symbol_editor/family/expert.rs ComboBox 7
+crates/openecraft-panes/src/app/symbol_editor/family/expert.rs ComboBox 6
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs Level:: 8
-crates/openecraft-panes/src/app/symbol_editor/family/expert.rs Target:: 31
+crates/openecraft-panes/src/app/symbol_editor/family/expert.rs Target:: 30
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs TextEdit 3
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs View:: 2
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs color_edit_button 1
@@ -43,6 +43,6 @@ openecraft/src/app/insert_center_ui.rs TextEdit 1
 openecraft/src/app/insert_center_ui.rs View:: 2
 openecraft/src/app/symbol_editor.rs .speed( 1
 openecraft/src/app/symbol_editor.rs ComboBox 2
-openecraft/src/app/symbol_editor.rs DragValue 4
+openecraft/src/app/symbol_editor.rs DragValue 2
 openecraft/src/app/symbol_editor.rs Level:: 16
 openecraft/src/app/symbol_editor.rs View:: 37
