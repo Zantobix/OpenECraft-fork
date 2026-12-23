@@ -402,6 +402,13 @@ pub fn element_rows(ui: &mut egui::Ui, e: &Element, at: (&Schema, &Level, &View)
     element_rows_with(ui, e, at, keys, None, edits);
 }
 
+/// The two rows of a property kept per view (review R57.3: the step of a connection): the view,
+/// the title and the tip of each, the same at every level.
+pub const VIEW_ROWS: [(&str, &str, &str); 2] = [
+    ("model", tr_const!("Step on the 3D model (mm)"), tr_const!("How far each further piece lies on the 3D model, x, y, z")),
+    ("schematic", tr_const!("Step in the drawings (mm)"), tr_const!("How far each further piece lies in the schematic symbol and the installation plan symbol, x, y; empty: as far as the drawing repeats per piece")),
+];
+
 /// [`element_rows`] with `mark` at the right of each row with rules (Expert: "now" and "when").
 /// The group of a body is chosen from the groups of the family (B9: the same at every level).
 pub fn element_rows_with(ui: &mut egui::Ui, e: &Element, (schema, level, view): (&Schema, &Level, &View), keys: &[&str], mut mark: Option<RowMark>, edits: &mut Vec<super::Edit>) {
@@ -416,10 +423,7 @@ pub fn element_rows_with(ui: &mut egui::Ui, e: &Element, (schema, level, view): 
         split = schema.shown_for(e.kind, level, view, &|k| e.shown(values::stored_key(&e.target, k, view.key))).into_iter().map(|p| p.key).filter(|k| per_view(k)).collect();
     }
     for k in split {
-        for (there, title, tip) in [
-            ("model", tr_const!("Step on the 3D model (mm)"), tr_const!("How far each further piece lies on the 3D model, x, y, z")),
-            ("schematic", tr_const!("Step in the drawings (mm)"), tr_const!("How far each further piece lies in the schematic symbol and the installation plan symbol, x, y; empty: as far as the drawing repeats per piece")),
-        ] {
+        for (there, title, tip) in VIEW_ROWS {
             let Some(v) = schema.view(there) else { continue };
             let m = if there == "model" { mark.as_mut().map(|m| &mut **m as RowMark) } else { None };
             view_rows(ui, e, (schema, level, v), &[k], (m, Some((title, tip)), None), edits);

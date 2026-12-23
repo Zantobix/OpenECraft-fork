@@ -599,7 +599,8 @@ pub fn settings_of(t: &Target, repeated: bool) -> Vec<Setting> {
             s(pr::AT, tr_const!("Place (mm)"), Kind::Triple(["x", "y", "z"])),
             s(pr::MODE, tr_const!("Repeat"), Kind::Choice(modes_of(t))),
             s(pr::REPEAT, tr_const!("How many times"), Kind::Formula),
-            s(pr::STEP, tr_const!("Step (mm)"), Kind::Triple(["x", "y", "z"])),
+            // Review R57.3: named as at the other levels; the step in the drawings follows it.
+            Setting { field: pr::STEP, title: tr(super::props_ui::VIEW_ROWS[0].1).to_string(), kind: Kind::Triple(["x", "y", "z"]) },
             s(pr::POTENTIAL, tr_const!("Potential"), Kind::Choice(openecraft_core::families::schema::POTENTIALS)),
             s(pr::DIRECTION, tr_const!("Direction"), Kind::Choice(&DIRECTIONS)),
             s(pr::VOLTAGE, tr_const!("Voltage (V)"), Kind::Formula),
@@ -906,6 +907,18 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
                 }
             },
         );
+        // Review R57.3: the step of a connection in the drawings, which the drawings keep as their
+        // own (B6.2): its row under the step on the 3D model, without rules.
+        if let (Target::Connection(_), pr::STEP) = (t, s.field) {
+            let (_, title, tip) = super::props_ui::VIEW_ROWS[1];
+            let base = base_value(prj, key, t, pr::STEP_2D, None);
+            ui.add_space(2.0);
+            openecraft_ui::fields::row_marked(ui, tr(title), tr(tip), field_width(ui, t, pr::STEP_2D, Kind::Pair), |_| {}, |ui| {
+                if let Some(v) = base_editor(ui, (t, pr::STEP_2D, Kind::Pair), &base, ("base", 1), &value_names(&variables(prj, key), t, pr::STEP)) {
+                    set_base(prj, key, t, pr::STEP_2D, &v, edits);
+                }
+            });
+        }
         if let (pr::CUTS, Target::Body(i), Some(b)) = (s.field, t, &body) {
             if b.cuts == Some(openecraft_parts::bodies::Cuts::Chosen) {
                 let mut b = b.clone();

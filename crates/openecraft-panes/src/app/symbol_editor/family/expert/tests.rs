@@ -339,7 +339,9 @@ fn every_setting_of_expert_the_description_has_is_named_as_there() {
     for t in [Target::Body(0), Target::Connection(0), Target::Zero, Target::Group("g".into())] {
         for s in settings_of(&t, true) {
             if let Some(p) = described(&t, s.field) {
-                assert_eq!(s.title, tr(p.title), "{t:?} {}", s.field);
+                // A property kept per view is named by the view at every level (review R57.3).
+                let per_view = openecraft_core::families::values::stored_key(&t, s.field, "model") != openecraft_core::families::values::stored_key(&t, s.field, "schematic");
+                assert_eq!(s.title, if per_view { tr(super::super::props_ui::VIEW_ROWS[0].1) } else { tr(p.title) }, "{t:?} {}", s.field);
                 assert!(schema.prop(t.kind(), s.field).is_some());
             }
         }
@@ -572,4 +574,23 @@ fn the_help_beside_a_rule_fits_its_column_in_every_language() {
             assert!(wide <= RULE_HELP_WIDTH + 1.0, "{lang:?}: {wide}");
         });
     }
+}
+
+#[test]
+fn a_connection_in_expert_has_the_step_on_the_3d_model_and_in_the_drawings() {
+    // Mouse proof R57.3: Expert showed one row "Step (mm)" for a connection. As at the other
+    // levels: the step on the 3D model with its rules, the step in the drawings under it.
+    let (prj, k) = socket();
+    let t = Target::Connection(0);
+    let values = bodies::values_for(&prj, &k, "", &[]);
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::En, || {
+        let texts = texts_at(|ui| {
+            let mut st = ExpertState::default();
+            properties(ui, &prj, &k, &t, ("", ""), &values, None, &[], &mut st, &mut Vec::new());
+        });
+        let row = |s: &str| texts.iter().position(|(x, _)| x == s);
+        assert!(row("Step (mm)").is_none(), "{texts:?}");
+        let (model, drawings) = (row("Step on the 3D model (mm)"), row("Step in the drawings (mm)"));
+        assert!(model.is_some() && drawings.is_some() && model < drawings, "{texts:?}");
+    });
 }
