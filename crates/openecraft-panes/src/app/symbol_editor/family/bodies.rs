@@ -1521,9 +1521,9 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
             // A section and a group fold away by their head (B7.2), as in 2D.
             let fold_key = group.clone().unwrap_or_else(|| title.clone());
             let mut group_grip: Option<egui::Response> = None;
-            // Review R55.2: a section by condition moves as a block like a group (all of it:
-            // not while the list is filtered).
-            let block = (group.is_none() && !inherited && !list.is_empty() && filter == Filter::All && search.trim().is_empty()).then(|| list.clone());
+            // Review R55.2: a section by condition moves as a block like a group (all of it, not while
+            // filtered; taken over too: the drop makes the bodies its own as every change, R48.14).
+            let block = (group.is_none() && !list.is_empty() && filter == Filter::All && search.trim().is_empty()).then(|| list.clone());
             let (head, open) = super::structure::head(ui, "symed_bodies", &fold_key, RichText::new(title.clone()), |ui, _| {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     // A group is moved as a block by its grip (B7.2, B11.5).

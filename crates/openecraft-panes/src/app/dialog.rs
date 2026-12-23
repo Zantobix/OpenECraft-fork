@@ -197,6 +197,13 @@ impl Kept {
     }
 }
 
+/// The height left from where `ui` stands down to the bottom of the screen, `reserve` kept for
+/// what follows (B18: a list in a menu or a fixed window is as long as its content up to the edge
+/// of the screen and scrolls from there, never a height of its own).
+pub fn room_below(ui: &egui::Ui, reserve: f32) -> f32 {
+    (ui.ctx().content_rect().bottom() - ui.cursor().top() - reserve - 16.0).max(80.0)
+}
+
 /// Window `w`, given the id `id`, placed in the middle of the screen (moved by `offset`) each time it
 /// opens, that is when it was not shown in the frame before (review R57.1: every window and
 /// floating pane opens there); `guess` is its size until it was shown once. After that it stays

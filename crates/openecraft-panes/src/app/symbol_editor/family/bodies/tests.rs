@@ -288,7 +288,7 @@ fn the_fields_of_a_place_a_size_and_a_step_name_their_axes() {
     let names = super::super::expert::value_names(&[], &openecraft_core::families::rules::Target::Body(0), openecraft_parts::rules::STEP);
     let texts = texts_of(|ui| {
         let mut v = "4; 0; 0".to_string();
-        super::super::props_ui::named_field(ui, egui::Id::unique("step"), step, (&["x", "y", "z"], openecraft_core::families::schema::ADVANCED), &mut v, &names);
+        super::super::props_ui::named_field(ui, egui::Id::unique("step"), step, (&["x", "y", "z"], openecraft_core::families::schema::ADVANCED), &mut v, (&names, &[]));
     });
     let all = texts.concat();
     // The vector field of the field set (B9.3): the name of the axis before its number, the
@@ -1527,4 +1527,33 @@ fn a_body_taken_over_from_the_base_family_has_a_grip() {
     frame(None);
     let grips = (0..300).filter(|n| frame(Some(egui::pos2(right.get() - 6.0, *n as f32 * 4.0))) == egui::CursorIcon::Grab).count();
     assert!(grips > 0, "no grip at the right of the rows");
+}
+
+#[test]
+fn bodies_taken_over_have_the_grips_of_bodies_of_its_own() {
+    // Driftprüfung P16 (R48.14): the rows of bodies taken over had a grip, the head of their
+    // section by condition not. Taken over or its own, the structure has the same grips.
+    use crate::app::symbol_editor::Level;
+    let k = "socket.schuko";
+    let (taken, mut own) = (Project::default(), Project::default());
+    families::own_bodies(&mut own, k).unwrap();
+    let bands = |prj: &Project| {
+        let ctx = egui::Context::default();
+        let right = std::cell::Cell::new(0.0);
+        let frame = |pos: Option<egui::Pos2>| {
+            let mut input = egui::RawInput::default();
+            input.events.extend(pos.map(egui::Event::PointerMoved));
+            let mut out = ctx.run_ui(input, |ui| {
+                right.set(ui.max_rect().right());
+                let (mut body, mut point, mut edits) = (Vec::new(), None, Vec::new());
+                structure(ui, prj, (k, &Row::Base, Level::Basic), (&mut body, &mut point, None), None, &mut edits);
+            });
+            out.textures_delta.clear();
+            out.platform_output.cursor_icon == egui::CursorIcon::Grab
+        };
+        frame(None);
+        let grab: Vec<bool> = (0..400).map(|n| frame(Some(egui::pos2(right.get() - 6.0, n as f32 * 2.0)))).collect();
+        grab.windows(2).filter(|w| w[1] && !w[0]).count()
+    };
+    assert_eq!(bands(&taken), bands(&own));
 }

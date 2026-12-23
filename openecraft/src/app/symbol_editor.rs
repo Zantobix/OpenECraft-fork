@@ -160,18 +160,20 @@ impl App {
                         Doc::Symbol(k) => prj.symbols.iter().find(|u| &u.key == k).map(|u| u.name.clone()).unwrap_or_default(),
                         Doc::None => tr("Library").to_string(),
                     };
-                    ui.strong(title);
+                    // As wide for every family and symbol, so that the groups after it never move (B12).
+                    ui.set_width(16.0 * ui.text_style_height(&egui::TextStyle::Body));
+                    ui.add(egui::Label::new(RichText::new(title).strong()).truncate());
                     if let Doc::Family(k) = &se.doc {
                         let o = families::library::origin(prj, project, k);
-                        ui.label(RichText::new(o.describe()).weak().small()).on_hover_text(tr("Project › Use in the project puts the family of your library into the open project; Take from the project puts one of the project into your library"));
+                        ui.add(egui::Label::new(RichText::new(o.describe()).weak().small()).truncate()).on_hover_text(tr("Project › Use in the project puts the family of your library into the open project; Take from the project puts one of the project into your library"));
                     }
 
                     // New, copy, duplicate and delete are on the start page beside the
                     // library tree (R32.2); here only what concerns the one shown.
-                    if let Doc::Family(k) = &se.doc {
-                        if families::overrides_builtin(prj, k) && ui.button(tr("Reset to built-in")).on_hover_text(tr("Deletes the family or symbol from the library (Ctrl+Z takes it back); a built-in family cannot be deleted")).clicked() {
-                            edits.push(Edit::Delete);
-                        }
+                    // Always there, greyed where there is nothing to reset: the ribbon never moves (B12).
+                    let over = matches!(&se.doc, Doc::Family(k) if families::overrides_builtin(prj, k));
+                    if ui.add_enabled(over, egui::Button::new(tr("Reset to built-in"))).on_hover_text(tr("Deletes the family or symbol from the library (Ctrl+Z takes it back); a built-in family cannot be deleted")).clicked() {
+                        edits.push(Edit::Delete);
                     }
                 });
             });
@@ -192,13 +194,11 @@ impl App {
                     }
                     // Always the same row, so that the ribbon does not move when it changes.
                     ui.horizontal(|ui| {
-                        if unsaved {
-                            ui.colored_label(crate::style::lock(), tr("not saved"));
-                        } else if written {
-                            ui.weak(tr("saved"));
-                        } else {
-                            ui.weak(tr("saving …"));
-                        }
+                        // As wide as the longest of the three states (B12).
+                        let font = egui::TextStyle::Body.resolve(ui.style());
+                        let wide = [tr("not saved"), tr("saved"), tr("saving …")].map(|t| ui.painter().layout_no_wrap(t.to_string(), font.clone(), ui.visuals().text_color()).size().x).into_iter().fold(0.0, f32::max);
+                        let text = if unsaved { egui::RichText::new(tr("not saved")).color(crate::style::lock()) } else { egui::RichText::new(if written { tr("saved") } else { tr("saving …") }).weak() };
+                        ui.add_sized([wide, ui.spacing().interact_size.y], egui::Label::new(text));
                         if ui.add_enabled(unsaved, egui::Button::new(tr("Discard changes")).small()).on_hover_text(tr("Back to the library as last saved")).clicked() {
                             action = Some(Action::Discard);
                         }
@@ -215,28 +215,26 @@ impl App {
             });
             // Which view of a family: its overview (main page), the schematic symbol, the
             // plan symbol, the 3D model (Mock 3, 10).
-            if family {
-                fold.group(ui, Icon::Cube, tr("View of the family"), |ui| {
-                    ui.vertical(|ui| {
-                        if ui.add(egui::Button::selectable(se.row == Row::Family, tr("Overview"))).on_hover_text(tr("Name, base family, presets, values, product series and products")).clicked() {
-                            se.row = Row::Family;
-                            se.drawn.first = None;
-                        }
-                        ui.horizontal(|ui| {
-                            for (view, title, tip) in [(View::Schematic, tr("Schematic"), tr("The schematic symbol")), (View::Plan, tr("Plan"), tr("The installation plan symbol"))] {
-                                if ui.add(egui::Button::selectable(se.row != Row::Family && se.view == view, title)).on_hover_text(tip).clicked() {
-                                    family::go_to_view(se, prj, view);
-                                    tab = 1;
-                                }
+            fold.group(ui, Icon::Cube, tr("View of the family"), |ui| {
+                ui.add_enabled_ui(family, |ui| ui.vertical(|ui| {
+                    if ui.add(egui::Button::selectable(se.row == Row::Family, tr("Overview"))).on_hover_text(tr("Name, base family, presets, values, product series and products")).clicked() {
+                        se.row = Row::Family;
+                        se.drawn.first = None;
+                    }
+                    ui.horizontal(|ui| {
+                        for (view, title, tip) in [(View::Schematic, tr("Schematic"), tr("The schematic symbol")), (View::Plan, tr("Plan"), tr("The installation plan symbol"))] {
+                            if ui.add(egui::Button::selectable(se.row != Row::Family && se.view == view, title)).on_hover_text(tip).clicked() {
+                                family::go_to_view(se, prj, view);
+                                tab = 1;
                             }
-                        });
-                        if ui.add(egui::Button::selectable(se.row != Row::Family && se.view == View::Model, tr("3D"))).on_hover_text(tr("The 3D model and its bodies")).clicked() {
-                            family::go_to_view(se, prj, View::Model);
-                            tab = 2;
                         }
                     });
-                });
-            }
+                    if ui.add(egui::Button::selectable(se.row != Row::Family && se.view == View::Model, tr("3D"))).on_hover_text(tr("The 3D model and its bodies")).clicked() {
+                        family::go_to_view(se, prj, View::Model);
+                        tab = 2;
+                    }
+                }));
+            });
             }
             // The drawing tools (in the 3D view there is nothing to draw).
             let drawing_view = se.view != View::Model && se.doc != Doc::None;
@@ -2153,7 +2151,7 @@ impl App {
             let mut cancel = false;
             egui::Window::new(tr("Save changed families")).collapsible(false).resizable(false).min_width(480.0).order(egui::Order::Foreground).anchor(egui::Align2::CENTER_CENTER, vec2(0.0, 0.0)).show(ctx, |ui| {
                 ui.label(tr("The open project uses changed families on these devices:"));
-                egui::ScrollArea::vertical().max_height(360.0).auto_shrink([false, true]).show(ui, |ui| {
+                egui::ScrollArea::vertical().max_height(super::dialog::room_below(ui, 60.0)).auto_shrink([false, true]).show(ui, |ui| {
                 for (k, devices) in &asked {
                     let name = families::get(&self.library.prj, k).map(families::title).unwrap_or_else(|| k.clone());
                     ui.label(RichText::new(name).strong());

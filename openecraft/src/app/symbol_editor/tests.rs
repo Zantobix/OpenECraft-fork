@@ -210,3 +210,36 @@ fn the_tool_keys_p_and_o_do_what_the_table_says_in_2d_and_3d() {
     frame(&mut app, &[egui::Key::O]);
     assert!(!app.symed.zero_pick, "3D: O again leaves it");
 }
+
+#[test]
+fn the_buttons_of_the_ribbon_keep_their_place_whatever_is_open_or_changed() {
+    // Driftprüfung P16 (B12, B24): a button that came only once a built-in family was
+    // changed pushed the others to the right, a click meant for "Schematic" hit "Undo". A
+    // button is always in its place and only greyed; the first group is as wide for every
+    // family.
+    use openecraft_core::families::{rules::Target, values::{self, Context}};
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    let ribbon = |app: &mut App| {
+        let mut out = Vec::new();
+        for _ in 0..3 {
+            let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1900.0, 1000.0))), ..Default::default() };
+            let mut full = ctx.run_ui(input, |ui| app.symbol_editor_pane(ui));
+            full.textures_delta.clear();
+            out = full.shapes;
+        }
+        let texts: Vec<(String, egui::Pos2)> = out.iter().filter_map(|c| if let egui::Shape::Text(t) = &c.shape { Some((t.galley.text().to_string(), t.pos)) } else { None }).filter(|(t, p)| p.y < 140.0 && ["Reset to built-in", "New", "Save library", "Undo", "Redo", "Overview", "Schematic", "Plan", "3D", "Show context", "Structure"].contains(&t.as_str())).collect();
+        texts
+    };
+    app.symed.doc = Doc::Family("socket.schuko".into());
+    (app.symed.row, app.symed.view) = (Row::Base, View::Schematic);
+    let before = ribbon(&mut app);
+    assert!(before.iter().any(|(t, _)| t == "Reset to built-in") && before.iter().any(|(t, _)| t == "Undo"), "{before:?}");
+    values::set(&mut app.library.prj, "socket.schuko", &Target::Connection(0), openecraft_core::parts::rules::POTENTIAL, "control", &Context::Always).unwrap();
+    assert!(families::overrides_builtin(&app.library.prj, "socket.schuko"));
+    assert_eq!(ribbon(&mut app), before, "changed");
+    // Another family, with a longer name.
+    let other = families::builtin().iter().map(|f| f.key.clone()).max_by_key(|k| families::title(families::get(&app.library.prj, k).unwrap()).len()).unwrap();
+    app.symed.doc = Doc::Family(other.clone());
+    assert_eq!(ribbon(&mut app), before, "{other}");
+}

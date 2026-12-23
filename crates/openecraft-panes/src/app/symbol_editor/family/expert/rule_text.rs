@@ -19,6 +19,26 @@ pub fn stored_condition(vars: &[Var], shown: &str) -> String {
     expr::retext_by(&named, |t| vars.iter().flat_map(|v| v.values.iter()).find(|x| families::translated(x).eq_ignore_ascii_case(t.trim()) && *x != t).cloned())
 }
 
+/// Value `value` of a setting of kind `kind` with the names of the parameters in the language
+/// shown, part by part (B5: every formula as the conditions, review R57.5); [`stored_formula`]
+/// back. A text keeps its `{key}` as it is.
+pub fn shown_formula(vars: &[Var], kind: Kind, value: &str) -> String {
+    by_parts(kind, value, |p| shown_condition(vars, p))
+}
+
+/// Value `shown` written in the language shown as the family keeps it ([`shown_formula`]).
+pub fn stored_formula(vars: &[Var], kind: Kind, shown: &str) -> String {
+    by_parts(kind, shown, |p| stored_condition(vars, p))
+}
+
+fn by_parts(kind: Kind, value: &str, f: impl Fn(&str) -> String) -> String {
+    match kind {
+        Kind::Formula => f(value),
+        Kind::Triple(_) | Kind::Pair => value.split(';').map(|p| f(p.trim())).collect::<Vec<_>>().join("; "),
+        _ => value.to_string(),
+    }
+}
+
 /// The width of the help beside a rule: its tables in German and French are wider than the list
 /// of the rules (mouse proof R57.1: at 250 they ran out of the window).
 pub const RULE_HELP_WIDTH: f32 = 330.0;

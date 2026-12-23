@@ -139,11 +139,21 @@ pub fn field(ui: &mut egui::Ui, p: &Prop, axes: &[&str], rank: u8, value: &mut S
 /// chosen its value; a text that fills names in with the menu, the one chosen added as
 /// `{name}`. Whether it changed; `None`: the field of its kind (no names, or a formula below
 /// the level that edits it).
-pub fn named_field(ui: &mut egui::Ui, id: egui::Id, p: &Prop, (axes, rank): (&[&str], u8), value: &mut String, names: &[(String, String)]) -> Option<bool> {
+pub fn named_field(ui: &mut egui::Ui, id: egui::Id, p: &Prop, (axes, rank): (&[&str], u8), value: &mut String, (names, vars): (&[(String, String)], &[super::expert::Var])) -> Option<bool> {
     let text = matches!(p.value, ValueType::Text { placeholders: true });
     let formula = matches!(p.value, ValueType::Expression(_)) || p.expression_from.is_some_and(|r| rank >= r);
     if names.is_empty() || !(text || formula) {
         return None;
+    }
+    // A formula with the names in the language shown, kept as the family keeps them (B5).
+    let kind = if text { super::expert::Kind::Text } else if axes.is_empty() { super::expert::Kind::Formula } else { super::expert::Kind::Pair };
+    if !vars.is_empty() && !text {
+        let mut shown = super::expert::rule_text::shown_formula(vars, kind, value);
+        let changed = named_field(ui, id, p, (axes, rank), &mut shown, (names, &[]));
+        if changed == Some(true) {
+            *value = super::expert::rule_text::stored_formula(vars, kind, &shown);
+        }
+        return changed;
     }
     match p.value {
         ValueType::Vector { .. } => {
@@ -180,7 +190,8 @@ pub fn names_of(vars: &[super::expert::Var], kind: ElementKind, field: &str, tex
         if text {
             out.push((v.key.clone(), v.shown.clone()));
         } else if v.kind == super::expert::VarKind::Flag {
-            out.push((openecraft_core::families::rules::written_name(&v.name), tr_fmt!("{}: 1 with Yes, 0 with No", v.shown)));
+            // In the language shown, as the field shows the formula (B5, `rule_text::shown_formula`).
+            out.push((openecraft_core::families::rules::written_name(&v.shown), tr_fmt!("{}: 1 with Yes, 0 with No", v.shown)));
         }
     }
     if kind == ElementKind::Body && [pr::AT, pr::SIZE, pr::STEP].contains(&field) {
@@ -220,18 +231,25 @@ pub fn schema() -> &'static Schema {
 /// element of a drawing, a point of a symbol): `value` as the values store it; whether it was
 /// changed to a value of its kind. A key the description lacks shows nothing.
 pub fn described_row(ui: &mut egui::Ui, kind: ElementKind, key: &str, axes: &[&str], value: &mut String) -> bool {
-    described_row_at(ui, kind, key, (axes, 0), value)
+    described_row_at(ui, kind, key, (axes, 0, &[]), value)
+}
+
+/// The parameters of the family of `doc` as variables (none for a symbol): the names its
+/// fields offer beside those of every field (`names_of`).
+pub fn doc_variables(prj: &openecraft_core::model::Project, doc: &super::Doc) -> Vec<super::expert::Var> {
+    if let super::Doc::Family(k) = doc { super::expert::variables(prj, k) } else { Vec::new() }
 }
 
 /// [`described_row`] at a level of rank `rank`: where the field takes names, with the menu of
 /// the one list of names (`names_of`, review R55.4: a 2D step knows `piece` as the step of a
-/// body does, a label of a connection point the number of the copy).
-pub fn described_row_at(ui: &mut egui::Ui, kind: ElementKind, key: &str, (axes, rank): (&[&str], u8), value: &mut String) -> bool {
+/// body does, a label of a connection point the number of the copy), with the parameters
+/// `vars` of the family (drift check after P16: as in Expert).
+pub fn described_row_at(ui: &mut egui::Ui, kind: ElementKind, key: &str, (axes, rank, vars): (&[&str], u8, &[super::expert::Var]), value: &mut String) -> bool {
     let Some(p) = schema().prop(kind, key) else { return false };
     let mut v = value.clone();
-    let names = names_of(&[], kind, key, matches!(p.value, ValueType::Text { placeholders: true }));
+    let names = names_of(vars, kind, key, matches!(p.value, ValueType::Text { placeholders: true }));
     let id = ui.make_persistent_id(("symed_described", format!("{kind:?}"), key));
-    let changed = fields::row_needing(ui, tr(p.title), tr(p.tip), need(ui, p, axes, rank, &v), |ui| named_field(ui, id, p, (axes, rank), &mut v, &names).unwrap_or_else(|| field(ui, p, axes, rank, &mut v)));
+    let changed = fields::row_needing(ui, tr(p.title), tr(p.tip), need(ui, p, axes, rank, &v), |ui| named_field(ui, id, p, (axes, rank), &mut v, (&names, vars)).unwrap_or_else(|| field(ui, p, axes, rank, &mut v)));
     let taken = changed && (p.value.accepts(&v) || as_expression(p, rank, &v));
     if taken {
         *value = v;
@@ -421,7 +439,7 @@ pub fn drawing_row(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, fiel
     let kind = super::expert::Kind::Pair;
     ui.add_space(2.0);
     fields::row_marked(ui, tr(title), tr(tip), super::expert::field_width(ui, t, drawn, kind), |_| {}, |ui| {
-        if let Some(v) = super::expert::base_editor(ui, (t, drawn, kind), &base, ("base", 1), &super::expert::value_names(&super::expert::variables(prj, key), t, field)) {
+        if let Some(v) = super::expert::base_editor(ui, (t, drawn, kind), &base, ("base", 1), (&super::expert::value_names(&super::expert::variables(prj, key), t, field), &super::expert::variables(prj, key))) {
             super::expert::set_base(prj, key, t, drawn, &v, edits);
         }
     });
@@ -476,7 +494,7 @@ fn view_rows(ui: &mut egui::Ui, e: &Element, (schema, level, view): (&Schema, &L
             return None;
         }
         let id = ui.make_persistent_id(("symed_named", format!("{:?}", e.target), p.key));
-        named_field(ui, id, p, (axes, level.rank), value, &super::expert::value_names(&vars, &e.target, p.key))
+        named_field(ui, id, p, (axes, level.rank), value, (&super::expert::value_names(&vars, &e.target, p.key), &vars))
     };
     let rules = openecraft_core::families::rules::of(e.prj, e.key, &e.target);
     let ruled = |k: &str| rules.iter().any(|r| r.field == stored(k));

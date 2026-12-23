@@ -671,7 +671,7 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
             ui.label(RichText::new(if kind == ElementKind::LineStub { tr(kind.title()).to_string() } else { tr_fmt!("Connection point {}", i + 1) }).strong());
             // The head as rows of the field set, named as the description names them (B10).
             let label_key = if kind == ElementKind::LineStub { "connections" } else { openecraft_parts::rules::LABEL };
-            family::props_ui::described_row(ui, kind, label_key, &[], &mut u.pins[i].label);
+            family::props_ui::described_row_at(ui, kind, label_key, (&[], 0, &family::props_ui::doc_variables(prj, &se.doc)), &mut u.pins[i].label);
             position_row(ui, kind, &mut u.pins[i].pos);
             u.pins[i].pos = symlib::snap(u.pins[i].pos, GRID);
             openecraft_ui::fields::row(ui, tr("Internal bridge attachment"), "", |ui| openecraft_ui::fields::yes_no(ui, &mut u.pins[i].internal));
@@ -2217,11 +2217,7 @@ pub fn text_with_variables(ui: &mut egui::Ui, text: &mut String, vars: &[(String
 
 pub fn text_variables(prj: &Project, doc: &family::Doc) -> Vec<(String, String)> {
     // The one list of the names (`props_ui::names_of`, review R55.4), as `{name}` in a text.
-    let vars = match doc {
-        family::Doc::Family(k) => family::expert::variables(prj, k),
-        _ => Vec::new(),
-    };
-    family::props_ui::names_of(&vars, openecraft_core::families::schema::ElementKind::Drawn, openecraft_parts::rules::TEXT, true).into_iter().map(|(n, what)| (format!("{{{n}}}"), what)).collect()
+    family::props_ui::names_of(&family::props_ui::doc_variables(prj, doc), openecraft_core::families::schema::ElementKind::Drawn, openecraft_parts::rules::TEXT, true).into_iter().map(|(n, what)| (format!("{{{n}}}"), what)).collect()
 }
 
 /// Whether the keys pressed delete the selection in the symbol editor: Del only, not

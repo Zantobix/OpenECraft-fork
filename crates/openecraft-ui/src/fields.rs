@@ -453,20 +453,28 @@ fn list_strip(ui: &mut egui::Ui, id: egui::Id, width: f32) {
     }
 }
 
-/// `typed` with the name `name` in the place of the word typed last: as `{name}` in a text that
-/// fills names in (`braces`), else as it is in a formula.
+/// `typed` with the name `name` chosen for it (drift check after P16: a rule, not lengths of
+/// words): in a text that fills names in (`braces`) it takes the place of what is typed after
+/// an open `{`, else it follows as `{name}` ("L" and `{n}` give "L{n}"); in a formula it
+/// completes the word typed last where the name starts with it ("2*co" gives "2*count"), else
+/// it follows.
 pub fn with_name(typed: &str, name: &str, braces: bool) -> String {
-    let word = typed.rsplit(|c: char| !(c.is_alphanumeric() || c == '_')).next().unwrap_or("");
-    // A word that is not the start of the name, or of two letters and more a part of it, stays,
-    // the name follows it (review R57.4: "L" and `{n}` chosen give "L{n}"; mouse proof: "N" and
-    // `{n}` gave "{n}", "L" and `{mounting_style}` "{mounting_style}").
-    let part = name.starts_with(word) || (word.chars().count() >= 2 && name.to_lowercase().contains(&word.to_lowercase()));
-    if !word.is_empty() && !part {
-        return if braces { format!("{typed}{{{name}}}") } else { format!("{typed} {name}") };
+    let part = typed_name(typed, braces);
+    let kept = &typed[..typed.len() - part.len()];
+    if braces {
+        return format!("{}{{{name}}}", kept.strip_suffix('{').unwrap_or(kept));
     }
-    let kept = &typed[..typed.len() - word.len()];
-    let kept = if braces { kept.strip_suffix('{').unwrap_or(kept) } else { kept };
-    if braces { format!("{kept}{{{name}}}") } else { format!("{kept}{name}") }
+    if name.to_lowercase().starts_with(&part.to_lowercase()) { format!("{kept}{name}") } else { format!("{typed} {name}") }
+}
+
+/// What of `typed` is the start of a name being typed, for the list below the field and for
+/// [`with_name`]: in a text that fills names in (`braces`) what follows an open `{` (none
+/// without one, so that the list shows all), in a formula the word typed last.
+pub fn typed_name(typed: &str, braces: bool) -> &str {
+    if braces {
+        return typed.rfind('{').filter(|i| !typed[*i..].contains('}')).map_or("", |i| &typed[i + 1..]);
+    }
+    typed.rsplit(|c: char| !(c.is_alphanumeric() || c == '_')).next().unwrap_or("")
 }
 
 /// The names `names` (name, what it stands for) offered in a list below `field` while it is
@@ -585,7 +593,7 @@ pub fn named_text(ui: &mut egui::Ui, value: &mut String, names: &[(String, Strin
     let id = ui.next_auto_id().with("named_text");
     let typed = value.clone();
     let mut changed = false;
-    let (_, pick) = listed(ui, id, names, &typed, |ui| {
+    let (_, pick) = listed(ui, id, names, typed_name(&typed, braces), |ui| {
         let field = egui::TextEdit::singleline(value).desired_width(f32::INFINITY);
         let field = ui.add(if braces { field } else { field.code_editor() }).on_hover_text(openecraft_i18n::tr("Names are offered below the field while it is edited"));
         changed = field.changed();

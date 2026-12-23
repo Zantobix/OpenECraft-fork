@@ -413,8 +413,16 @@ fn a_name_chosen_after_a_word_none_contains_follows_it() {
     assert_eq!(with_name("L", "mounting_style", true), "L{mounting_style}");
     // A start or a part of two letters and more gives way to the name.
     assert_eq!(with_name("c", "count", false), "count");
-    assert_eq!(with_name("5 * oun", "count", false), "5 * count");
     assert_eq!(with_name("L{", "n", true), "L{n}");
     assert_eq!(with_name("2*co", "count", false), "2*count");
     assert_eq!(with_name("2*", "count", false), "2*count");
+    // Drift check after P16: the rule, not lengths – in a text what follows an open `{` gives
+    // way, a word before it stays; in a formula the start of a name is completed.
+    assert_eq!(with_name("L{mou", "mounting_style", true), "L{mounting_style}");
+    assert_eq!(with_name("PE{n}", "count", true), "PE{n}{count}");
+    assert_eq!(with_name("cou", "count", true), "cou{count}");
+    assert_eq!(with_name("5 * Cou", "count", false), "5 * count");
+    assert_eq!(with_name("5 * x", "count", false), "5 * x count");
+    // The list below the field is filtered by the same part.
+    assert_eq!((typed_name("L{mou", true), typed_name("cou", true), typed_name("PE{n}", true), typed_name("5 * Cou", false)), ("mou", "", "", "Cou"));
 }

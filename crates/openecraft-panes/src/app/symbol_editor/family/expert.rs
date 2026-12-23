@@ -14,7 +14,7 @@ use openecraft_core::families::rules::{self as fr, Target};
 use openecraft_parts::bodies::{Join, Values};
 use openecraft_parts::expr::{self, Cmp, Expr};
 use openecraft_parts::rules::{self as pr, Rule};
-use rule_text::{rule_help, shown_condition, stored_condition, RULE_HELP_WIDTH};
+use rule_text::{rule_help, shown_condition, shown_formula, stored_condition, stored_formula, RULE_HELP_WIDTH};
 
 /// What the Expert parts of the editor keep between frames.
 #[derive(Clone, Debug, Default)]
@@ -882,7 +882,7 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
                 } else {
                     // The field takes the room of its column, leaving room for "now".
                     let room = vec2((ui.available_width() - if now.is_some() { 80.0 } else { 0.0 }).max(80.0), openecraft_ui::fields::row_height(ui));
-                    if let Some(v) = ui.allocate_ui_with_layout(room, egui::Layout::left_to_right(egui::Align::Center), |ui| base_editor(ui, (t, s.field, s.kind), &base, ("base", 0), &value_names(&variables(prj, key), t, s.field))).inner {
+                    if let Some(v) = ui.allocate_ui_with_layout(room, egui::Layout::left_to_right(egui::Align::Center), |ui| base_editor(ui, (t, s.field, s.kind), &base, ("base", 0), (&value_names(&variables(prj, key), t, s.field), &variables(prj, key)))).inner {
                         set_base(prj, key, t, s.field, &v, edits);
                     }
                 }
@@ -1000,7 +1000,10 @@ fn axes(kind: Kind, value: &str) -> ([&'static str; 3], Vec<String>) {
 /// value of a rule): the colour picker, a choice yes / no, fields per axis (empty: kept), a
 /// field of a text or a formula; what it was changed to. Every field that takes a name or a
 /// formula offers `offer` below it while it is edited (R55.4: the label of a connection too).
-pub(super) fn base_editor(ui: &mut egui::Ui, (t, field, kind): (&Target, &str, Kind), value: &str, salt: (&str, usize), offer: &[(String, String)]) -> Option<String> {
+pub(super) fn base_editor(ui: &mut egui::Ui, (t, field, kind): (&Target, &str, Kind), value: &str, salt: (&str, usize), (offer, vars): (&[(String, String)], &[Var])) -> Option<String> {
+    if !vars.is_empty() {
+        return base_editor(ui, (t, field, kind), &shown_formula(vars, kind, value), salt, (offer, &[])).map(|v| stored_formula(vars, kind, &v));
+    }
     use openecraft_ui::fields;
     let id = ui.make_persistent_id(("symed_expert_value", format!("{t:?}"), field, salt));
     // The fields of the field set (B9), the same as at the other levels.
@@ -1054,7 +1057,7 @@ pub(super) fn base_editor(ui: &mut egui::Ui, (t, field, kind): (&Target, &str, K
 fn text_field(ui: &mut egui::Ui, id: egui::Id, now: &str, width: f32, names: &[(String, String)], braces: bool) -> Option<String> {
     let mut text = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_else(|| now.to_string());
     let typed = text.clone();
-    let (r, pick) = openecraft_ui::fields::listed(ui, id, names, &typed, |ui| ui.add(egui::TextEdit::singleline(&mut text).desired_width(width)));
+    let (r, pick) = openecraft_ui::fields::listed(ui, id, names, openecraft_ui::fields::typed_name(&typed, braces), |ui| ui.add(egui::TextEdit::singleline(&mut text).desired_width(width)));
     if r.changed() {
         ui.data_mut(|d| d.insert_temp(id, text.clone()));
     }
@@ -1656,20 +1659,19 @@ pub fn level_dialog(ctx: &egui::Context, prj: &Project, key: &str, st: &mut Expe
             note_text(ui, Note::Info, tr("Every rule can be shown as a layer: nothing changes."));
         } else {
             note_text(ui, Note::Warn, &tr_fmt!("{} rules cannot be shown as a layer:", list.len()));
-            egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
-                egui::Grid::new("symed_level_to_advanced").striped(true).num_columns(2).min_col_width(240.0).spacing([12.0, 5.0]).show(ui, |ui| {
-                    ui.label(RichText::new(tr("Rule")).strong());
-                    ui.label(RichText::new(tr("why not")).strong());
+            let rule_width = (ui.available_width() - 260.0).max(240.0);
+            egui::Grid::new("symed_level_to_advanced").striped(true).num_columns(2).min_col_width(240.0).spacing([12.0, 5.0]).show(ui, |ui| {
+                ui.label(RichText::new(tr("Rule")).strong());
+                ui.label(RichText::new(tr("why not")).strong());
+                ui.end_row();
+                for (text, _, _, why) in &list {
+                    ui.vertical(|ui| {
+                        ui.set_width(rule_width);
+                        ui.add(egui::Label::new(text).wrap());
+                    });
+                    ui.label(why);
                     ui.end_row();
-                    for (text, _, _, why) in &list {
-                        ui.vertical(|ui| {
-                            ui.set_width(440.0);
-                            ui.add(egui::Label::new(text).wrap());
-                        });
-                        ui.label(why);
-                        ui.end_row();
-                    }
-                });
+                }
             });
             ui.add_space(6.0);
             ui.label(RichText::new(tr("What is to become of them?")).strong());
@@ -1806,7 +1808,7 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
                 ui.horizontal(|ui| {
                     rule_word(ui, tr("otherwise"));
                     ui.label(RichText::new(tr("(base value)")).weak());
-                    if let Some(v) = base_editor(ui, (&d.target, d.field.as_str(), kind), &base, ("window", 0), &value_names(&vars, &d.target, &d.field)) {
+                    if let Some(v) = base_editor(ui, (&d.target, d.field.as_str(), kind), &base, ("window", 0), (&value_names(&vars, &d.target, &d.field), &vars)) {
                         set_base(prj, key, &d.target, &d.field, &v, edits);
                     }
                 });
@@ -1868,10 +1870,8 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
                         note_text(ui, Note::Error, &tr_fmt!("Mistake in the condition: {}", fr::message(&e)));
                     }
                 } else {
-                    egui::ScrollArea::vertical().id_salt("symed_rule_lines").max_height(320.0).auto_shrink([false, true]).show(ui, |ui| {
-                        let Draft { all, lines, .. } = &mut d;
-                        lines_ui(ui, &vars, (all, lines), ui.make_persistent_id("symed_rule_line"));
-                    });
+                    let Draft { all, lines, .. } = &mut d;
+                    lines_ui(ui, &vars, (all, lines), ui.make_persistent_id("symed_rule_line"));
                     if d.lines != before.lines || d.all != before.all {
                         d.when = d.written(&vars);
                     }
@@ -1888,7 +1888,7 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
                 });
                 ui.horizontal_wrapped(|ui| {
                     ui.add_space(30.0);
-                    if let Some(v) = draft_value(ui, kind, &d.value, &value_names(&vars, &d.target, &d.field)) {
+                    if let Some(v) = draft_value(ui, kind, &shown_formula(&vars, kind, &d.value), &value_names(&vars, &d.target, &d.field)).map(|v| stored_formula(&vars, kind, &v)) {
                         d.value = v;
                     }
                 });
@@ -2014,7 +2014,7 @@ fn draft_value(ui: &mut egui::Ui, kind: Kind, value: &str, known: &[(String, Str
             let hint = if kind == Kind::Text { tr("a text, {Parameter} is filled in") } else { tr("a number or an expression, e.g. 5 * count") };
             let typed = v.clone();
             let named = ui.next_auto_id().with("draft_named");
-            let (field, pick) = openecraft_ui::fields::listed(ui, named, known, &typed, |ui| ui.add(egui::TextEdit::singleline(&mut v).desired_width(260.0).hint_text(hint)));
+            let (field, pick) = openecraft_ui::fields::listed(ui, named, known, openecraft_ui::fields::typed_name(&typed, kind == Kind::Text), |ui| ui.add(egui::TextEdit::singleline(&mut v).desired_width(260.0).hint_text(hint)));
             let mut changed = field.changed();
             if let Some(n) = pick {
                 v = openecraft_ui::fields::with_name(&v, &n, kind == Kind::Text);
@@ -2516,7 +2516,7 @@ pub fn level_cards(ui: &mut egui::Ui, level: &mut Level) {
 
 
 
-mod rule_text;
+pub(super) mod rule_text;
 
 #[cfg(test)]
 mod tests;

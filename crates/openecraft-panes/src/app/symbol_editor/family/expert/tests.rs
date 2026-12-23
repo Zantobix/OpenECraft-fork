@@ -594,3 +594,34 @@ fn a_connection_in_expert_has_the_step_on_the_3d_model_and_in_the_drawings() {
         assert!(model.is_some() && drawings.is_some() && model < drawings, "{texts:?}");
     });
 }
+
+#[test]
+fn every_formula_field_shows_the_names_of_the_language_shown() {
+    // Drift check after P16 (B5): the formulas (how many times, a step) and the list of names
+    // offered took the stored English names; now as the conditions, written back as stored.
+    let (prj, k) = socket();
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || {
+        let vars = variables(&prj, &k);
+        let shown = shown_formula(&vars, Kind::Formula, "count + {USB charger}");
+        assert_eq!(shown, "count + {USB-Ladegerät}");
+        assert_eq!(stored_formula(&vars, Kind::Formula, &shown), "count + {USB charger}");
+        assert_eq!(shown_formula(&vars, Kind::Pair, "71*{USB charger}; 0"), "71*{USB-Ladegerät}; 0");
+        // The list of names offers the shown name; chosen, it is stored in the family's words.
+        let names = value_names(&vars, &Target::Body(0), openecraft_parts::rules::REPEAT);
+        assert!(names.iter().any(|(n, _)| n == "{USB-Ladegerät}"), "{names:?}");
+        assert_eq!(stored_formula(&vars, Kind::Formula, "count + {USB-Ladegerät}"), "count + {USB charger}");
+        // A text keeps its keys.
+        assert_eq!(shown_formula(&vars, Kind::Text, "{usb}"), "{usb}");
+    });
+}
+
+#[test]
+fn the_label_of_a_connection_point_offers_the_parameters_of_the_family() {
+    // Drift check after P16 (B9): the 2D rows called the list of names without the parameters
+    // of the family; the label of a point offered less than in Expert.
+    let prj = Project::default();
+    let vars = super::super::props_ui::doc_variables(&prj, &super::super::Doc::Family("socket.schuko".into()));
+    let names = super::super::props_ui::names_of(&vars, openecraft_core::families::schema::ElementKind::Connection, openecraft_parts::rules::LABEL, true);
+    assert!(names.iter().any(|(n, _)| n == "degree_of_protection"), "{names:?}");
+    assert!(super::super::props_ui::doc_variables(&prj, &super::super::Doc::Symbol("x".into())).is_empty());
+}

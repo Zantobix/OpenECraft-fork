@@ -2372,7 +2372,7 @@ pub fn element_repeat(ui: &mut egui::Ui, (prj, doc): (&Project, &Doc), u: &mut U
         // A part of the step may be a name (`piece`, review R55.14), as the step of a body.
         let steps = layer.map(|i| u.layers[i].steps.clone()).unwrap_or_default();
         let mut v = openecraft_parts::repeat::step_text([by.x, by.y, 0.0], &steps).rsplit_once(';').map_or(String::new(), |(xy, _)| xy.to_string());
-        if props_ui::described_row_at(ui, ElementKind::Drawn, openecraft_parts::rules::STEP, (&["x", "y"], schema_rank::ADVANCED), &mut v) {
+        if props_ui::described_row_at(ui, ElementKind::Drawn, openecraft_parts::rules::STEP, (&["x", "y"], schema_rank::ADVANCED, &[]), &mut v) {
             if let Some(i) = layer {
                 let (mut step, mut names) = ([by.x, by.y, 0.0], <[String; 3]>::default());
                 openecraft_parts::repeat::put_step(&v, &mut step, &mut names);
@@ -2984,7 +2984,7 @@ pub fn values_section(ui: &mut egui::Ui, prj: &Project, own: &mut std::collectio
             .filter(|d| low.is_empty() || d.title().to_lowercase().contains(&low) || d.key.to_lowercase().contains(&low))
             .collect();
         defs.sort_by_key(|d| d.title());
-        egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
+        egui::ScrollArea::vertical().max_height(crate::app::dialog::room_below(ui, 0.0)).show(ui, |ui| {
             for d in defs {
                 if ui.button(d.title()).on_hover_text(&d.key).clicked() {
                     add = Some(d.key.clone());
@@ -3702,7 +3702,7 @@ pub fn library_page(ui: &mut egui::Ui, prj: &Project, project: &Project, se: &mu
         }
         // A symbol from a built-in one or from a picture (were in the ribbon, R32.2).
         ui.menu_button(tr("Copy built-in…"), |ui| {
-            egui::ScrollArea::vertical().max_height(400.0).show(ui, |ui| {
+            egui::ScrollArea::vertical().max_height(crate::app::dialog::room_below(ui, 0.0)).show(ui, |ui| {
                 for cat in symbols::Category::ALL {
                     ui.menu_button(cat.title(), |ui| {
                         for def in symbols::library().iter().filter(|d| d.category == cat) {
