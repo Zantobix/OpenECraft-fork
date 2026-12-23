@@ -403,3 +403,18 @@ fn a_new_body_from_the_ribbon_comes_into_the_group_of_the_one_chosen_over_it() {
     }
     assert_eq!(seen, ["a b* new* c*", "a b* c* new*"], "over the body chosen, in its group");
 }
+
+#[test]
+fn fit_shows_what_is_drawn_under_the_symbol_too() {
+    // Mouse proof R57.5: the points of the further pieces lie beside the symbol; Fit shows them.
+    let u = UserSymbol { prims: vec![Prim::Line { a: P { x: -5.0, y: 0.0 }, b: P { x: 5.0, y: 0.0 }, dashed: false }], ..Default::default() };
+    let far = Prim::Circle { c: P { x: 60.0, y: 0.0 }, r: 0.7, fill: false, color: None };
+    let mut se = SymbolEditor::default();
+    se.fit(&u);
+    let alone = se.zoom;
+    se.fit_with(&u, std::slice::from_ref(&far));
+    assert!(se.zoom < alone, "{} {alone}", se.zoom);
+    // The far point is inside the canvas: its place on the screen from the middle.
+    let x = 60.0 * se.zoom + se.pan.x;
+    assert!(x.abs() <= CANVAS.x * 0.5, "{x}");
+}
