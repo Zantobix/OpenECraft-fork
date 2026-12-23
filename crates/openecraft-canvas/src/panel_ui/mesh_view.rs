@@ -62,14 +62,27 @@ fn scene_seen_through(mesh: &Mesh3d, id: u64, glass: &[[u8; 3]]) -> Scene3d {
     }
     // The edges lightly marked (review R48.8): faces of the same colour at another height
     // are told apart.
-    for (a, b) in feature_edges(mesh) {
-        s.wires.push(SceneWire { line: SceneLine { a, b, color: EDGE, stripe: None, least: 1.0, diameter: 0.0, tube: false }, inside: None });
+    // Review R57.2: the edges of what is drawn pale (further pieces, not of the layer edited)
+    // lighter, as its lines in 2D.
+    for ((a, b), colours) in coloured_edges(mesh) {
+        let color = edge_colour(&colours);
+        s.wires.push(SceneWire { line: SceneLine { a, b, color, stripe: None, least: 1.0, diameter: 0.0, tube: false }, inside: None });
     }
     s
 }
 
 /// The colour of the edges of a model: a light grey line.
-const EDGE: Color32 = Color32::from_rgb(105, 110, 120);
+const EDGE: Color32 = Color32::from_rgb(openecraft_ui::style::mark::EDGE[0], openecraft_ui::style::mark::EDGE[1], openecraft_ui::style::mark::EDGE[2]);
+
+/// The colour of an edge between faces of `colours`: the contour of a pale mark where all of
+/// them are of one, else [`EDGE`].
+pub fn edge_colour(colours: &[[u8; 3]]) -> Color32 {
+    use openecraft_ui::style::mark;
+    match colours.first() {
+        Some(c) if mark::pale_fills().contains(c) && colours.iter().all(|x| x == c) => openecraft_ui::style::rgb(mark::contour(*c)),
+        _ => EDGE,
+    }
+}
 
 /// The colour of a line of the grid: between the background and the edges, the major lines
 /// and the axes stronger.
@@ -91,6 +104,11 @@ const MOST_EDGED: usize = 20_000;
 /// The edges of `mesh` where its faces meet at an angle (over about 25 degrees) or that
 /// border on one face only; the edges inside a flat or gently curved surface are left out.
 pub fn feature_edges(mesh: &Mesh3d) -> Vec<([f32; 3], [f32; 3])> {
+    coloured_edges(mesh).into_iter().map(|(e, _)| e).collect()
+}
+
+/// [`feature_edges`] with the colours of the faces each borders on.
+pub fn coloured_edges(mesh: &Mesh3d) -> Vec<(([f32; 3], [f32; 3]), Vec<[u8; 3]>)> {
     if mesh.triangles.len() > MOST_EDGED {
         return Vec::new();
     }
@@ -165,15 +183,17 @@ pub fn feature_edges(mesh: &Mesh3d) -> Vec<([f32; 3], [f32; 3])> {
     // faces of its own plane on both sides lies inside a face: it is no edge.
     // An edge running past a corner of other faces is split there, each piece on its own.
     let planes = flat_faces(mesh);
-    let mut out: Vec<Edge> = out
+    let mut out: Vec<(Edge, Vec<[u8; 3]>)> = out
         .into_iter()
         .flat_map(|(e, ns)| {
             let (ka, kb) = (key(e.0), key(e.1));
-            if two_coloured.contains(&if ka < kb { (ka, kb) } else { (kb, ka) }) {
-                return vec![e];
+            let k = if ka < kb { (ka, kb) } else { (kb, ka) };
+            let cs = colours.get(&k).cloned().unwrap_or_default();
+            if two_coloured.contains(&k) {
+                return vec![(e, cs)];
             }
             let mine: Vec<_> = ns.iter().filter_map(|n| planes.get(&plane_key(*n, e.0))).collect();
-            split_at_corners(&mine, e).into_iter().filter(|x| !inside_a_face(&mine, *x)).collect::<Vec<_>>()
+            split_at_corners(&mine, e).into_iter().filter(|x| !inside_a_face(&mine, *x)).map(|x| (x, cs.clone())).collect::<Vec<_>>()
         })
         .collect();
     out.sort_by(|x, y| x.partial_cmp(y).unwrap_or(std::cmp::Ordering::Equal));

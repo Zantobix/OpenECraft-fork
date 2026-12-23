@@ -73,3 +73,18 @@ fn the_faces_of_the_further_pieces_are_pale_so_that_their_edges_are_seen() {
     assert!(mesh.colors.iter().all(|c| *c == Mark::Repeated.fill()));
     assert_eq!(used_in_mesh(&mesh), vec![Mark::Repeated]);
 }
+
+#[test]
+fn the_further_pieces_have_the_lighter_contour_in_2d_as_in_3d() {
+    // Review R57.2: the lines of the further pieces in 2D are the contour of their faces in 3D.
+    let mut l = Lines::default();
+    PatternDraw { inner: &mut l, mark: Mark::Repeated }.line(p(0.0, 0.0), p(30.0, 0.0), 0.25, Ink::Line, false);
+    let contour = openecraft_ui::style::mark::contour(Mark::Repeated.fill());
+    assert!(!l.0.is_empty() && l.0.iter().all(|(_, _, ink)| *ink == Ink::Color(contour)));
+    assert_eq!(Mark::Repeated.line(), contour);
+    assert!(contour.iter().zip(openecraft_ui::style::mark::EDGE).all(|(c, e)| *c > e + 20));
+    // No colour of a body is taken for a pale face.
+    for m in Mark::ALL {
+        assert_ne!(free_colour(m.fill()), m.fill(), "{m:?}");
+    }
+}

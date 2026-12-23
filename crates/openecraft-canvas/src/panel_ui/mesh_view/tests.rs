@@ -379,3 +379,25 @@ fn a_pale_piece_beside_its_body_keeps_the_line_between_them() {
     assert!(edge_at_ten([[200, 100, 50], [150, 153, 160]]) >= 4, "the line round the pale piece");
     assert_eq!(edge_at_ten([[150, 153, 160], [150, 153, 160]]), 0, "one colour: one face, as before");
 }
+
+#[test]
+fn the_edges_of_a_pale_piece_are_lighter_than_those_of_its_body() {
+    // Review R57.2: "ganz grau fand ich schon besser, aber dann eine hellere Kontur" – the edges
+    // of a face drawn pale are its lighter contour, where it meets the body the edge as before.
+    use openecraft_ui::style::mark;
+    let pale = mark::pale(mark::REPEATED);
+    let mut m = Mesh3d::default();
+    m.add_painted_box([0.0, 0.0, 0.0], [10.0, 10.0, 10.0], [200, 100, 50]);
+    m.add_painted_box([30.0, 0.0, 0.0], [40.0, 10.0, 10.0], pale);
+    let edges = coloured_edges(&m);
+    let of = |x: f32| edges.iter().filter(|((a, b), _)| a[0] >= x && b[0] >= x).map(|(_, c)| edge_colour(c)).collect::<Vec<_>>();
+    let (piece, body) = (of(30.0), edges.iter().filter(|((a, b), _)| a[0] <= 10.0 && b[0] <= 10.0).map(|(_, c)| edge_colour(c)).collect::<Vec<_>>());
+    assert_eq!(piece.len(), 12);
+    assert!(piece.iter().all(|c| *c == openecraft_ui::style::rgb(mark::contour(pale))));
+    assert!(body.iter().all(|c| *c == EDGE));
+    // Lighter than an edge, darker than the face, so that it is seen.
+    let light = |c: egui::Color32| c.r() as u16 + c.g() as u16 + c.b() as u16;
+    assert!(light(piece[0]) > light(EDGE) + 60 && light(piece[0]) + 60 < pale.iter().map(|x| *x as u16).sum::<u16>());
+    // Two faces of two colours: the edge between them as before.
+    assert_eq!(edge_colour(&[pale, [200, 100, 50]]), EDGE);
+}

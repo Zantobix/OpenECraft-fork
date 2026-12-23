@@ -76,11 +76,19 @@ impl Mark {
     /// so that the edges stay seen around them as a light contour (review R56.7); a change
     /// keeps its green.
     pub fn fill(self) -> [u8; 3] {
-        let mut c = self.accent();
-        if self != Mark::Changed {
-            c.iter_mut().for_each(|c| *c = c.saturating_add(70));
+        match self {
+            Mark::Changed => self.accent(),
+            _ => mark::pale(self.accent()),
         }
-        c
+    }
+
+    /// The colour of its lines in 2D: the further pieces with the lighter contour of their
+    /// faces in 3D (review R57.2), the others in their colour.
+    pub fn line(self) -> [u8; 3] {
+        match self {
+            Mark::Repeated => mark::contour(self.fill()),
+            _ => self.accent(),
+        }
     }
 
     /// The colour of a body in a mesh that is to get this mark (no body of the user has
@@ -97,7 +105,7 @@ impl Mark {
 /// Colour `c` of a body, moved off the colours of the marks so that it is never taken
 /// for one.
 pub fn free_colour(c: [u8; 3]) -> [u8; 3] {
-    if Mark::ALL.iter().any(|m| m.key() == c) || c == super::family::bodies::CUT {
+    if Mark::ALL.iter().any(|m| m.key() == c || m.fill() == c) || c == super::family::bodies::CUT {
         [c[0].saturating_add(1).max(2), c[1], c[2]]
     } else {
         c
@@ -138,7 +146,7 @@ impl PatternDraw<'_> {
     /// A line from `a` to `b` in the colour of the mark; the further pieces dashed.
     fn piece(&mut self, a: P, b: P, s0: f32, width: f32) {
         let len = ((b.x - a.x).powi(2) + (b.y - a.y).powi(2)).sqrt();
-        let ink = Ink::Color(self.mark.accent());
+        let ink = Ink::Color(self.mark.line());
         if len <= 1e-6 {
             return;
         }
@@ -198,7 +206,7 @@ impl Draw for PatternDraw<'_> {
         self.poly(&pts, true, width, ink, fill);
     }
     fn text(&mut self, pos: P, text: &str, size: f32, h: Anchor, v: VAnchor, _: Ink) {
-        self.inner.text(pos, text, size, h, v, Ink::Color(self.mark.accent()));
+        self.inner.text(pos, text, size, h, v, Ink::Color(self.mark.line()));
     }
 }
 
@@ -230,7 +238,7 @@ pub fn ink(c: [u8; 3]) -> egui::Color32 {
 }
 
 pub fn swatch(painter: &egui::Painter, rect: egui::Rect, mark: Mark) {
-    let colour = ink(mark.accent());
+    let colour = ink(mark.line());
     let y = rect.center().y;
     if mark == Mark::Repeated {
         let mut x = rect.left();

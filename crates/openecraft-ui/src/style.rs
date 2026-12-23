@@ -112,6 +112,26 @@ pub mod mark {
     /// The mark of a rule and the numbered marks of a help picture: yellow, with a dark rim.
     pub const RULE: [u8; 3] = [250, 210, 70];
     pub const RULE_RIM: [u8; 3] = [120, 90, 0];
+    /// The edges of a 3D model: a grey line.
+    pub const EDGE: [u8; 3] = [105, 110, 120];
+
+    /// The fill of a face or a shape drawn pale in colour `c` (not of the layer edited, the
+    /// further pieces): lighter than its lines, the same in 2D and 3D (review R56.7).
+    pub fn pale(c: [u8; 3]) -> [u8; 3] {
+        c.map(|x| x.saturating_add(70))
+    }
+
+    /// The fills of the marks drawn pale.
+    pub fn pale_fills() -> [[u8; 3]; 2] {
+        [pale(CONTEXT), pale(REPEATED)]
+    }
+
+    /// The contour of what is filled with the pale `fill`: half way from it to the edges of a
+    /// model, lighter than an edge of what is drawn as it is (review R57.2: "ganz grau, aber
+    /// eine hellere Kontur"), in 2D and in 3D.
+    pub fn contour(fill: [u8; 3]) -> [u8; 3] {
+        std::array::from_fn(|k| ((fill[k] as u16 + EDGE[k] as u16) / 2) as u8)
+    }
 }
 
 /// Colour `c` of [`mark`] or of an element (its own colour) for drawing on screen.
