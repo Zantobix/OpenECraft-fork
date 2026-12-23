@@ -1243,12 +1243,8 @@ pub fn connections_of(prj: &Project, key: &str) -> Vec<crate::model::families::C
         .map(|c| {
             let mut c = c.clone();
             // Followed by the name it inherits from, which a renamed one keeps (`base`).
-            let mut from = c.inherits().to_string();
-            for base in &line[at + 1..] {
-                if let Some(b) = base.connections.iter().find(|b| b.name == from) {
-                    inherit_connection(&mut c, b);
-                    from = b.inherits().to_string();
-                }
+            for (_, b) in connection_line(prj, &line[at].key, &c.name).into_iter().skip(1) {
+                inherit_connection(&mut c, b);
             }
             c
         })
@@ -1307,15 +1303,26 @@ pub fn inherit_connection(c: &mut crate::model::families::Connection, base: &cra
     }
 }
 
+/// Connection `name` of family `key` and the connections of its base families it inherits
+/// from, nearest first: each followed by the name it inherits from (`Connection::inherits`,
+/// kept when it is renamed). The one comparison of connection names along the lineage (B3).
+pub fn connection_line<'a>(prj: &'a Project, key: &str, name: &str) -> Vec<(&'a DeviceFamily, &'a crate::model::families::Connection)> {
+    let mut out = Vec::new();
+    let mut name = name.to_string();
+    for f in lineage(prj, key) {
+        let Some(c) = f.connections.iter().find(|c| c.name == name) else { continue };
+        name = c.inherits().to_string();
+        out.push((f, c));
+    }
+    out
+}
+
 /// Where each field of connection `name` of family `key` comes from (concept v2 0.6): the
 /// family whose value it has, by field (`potential`, `direction`, `voltage`, `section`,
 /// `terminals`, `at`); empty for a field set nowhere.
 pub fn connection_origin(prj: &Project, key: &str, name: &str) -> std::collections::BTreeMap<&'static str, String> {
     let mut out = std::collections::BTreeMap::new();
-    let mut name = name.to_string();
-    for f in lineage(prj, key) {
-        let Some(c) = f.connections.iter().find(|c| c.name == name) else { continue };
-        name = c.inherits().to_string();
+    for (f, c) in connection_line(prj, key, name) {
         for (field, set) in [("potential", !c.potential.is_empty()), ("direction", !c.direction.is_empty()), ("voltage", c.voltage.is_some()), ("section", c.section.is_some()), ("terminals", c.terminals.is_some()), ("at", c.at.is_some())] {
             if set {
                 out.entry(field).or_insert_with(|| f.key.clone());

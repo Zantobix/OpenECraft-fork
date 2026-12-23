@@ -144,7 +144,7 @@ pub fn differences(prj: &Project, key: &str) -> Vec<(String, Own)> {
         out.push((tr_fmt!("Bodies changed, added or hidden: {}", f.body_overrides.len()), Own::Bodies));
     }
     for c in &f.connections {
-        let text = if base_connections.iter().any(|b| b.name == c.name) { tr_fmt!("Connection {} changed", c.name) } else { tr_fmt!("Connection {} added", c.name) };
+        let text = if base_connections.iter().any(|b| b.name == c.inherits()) { tr_fmt!("Connection {} changed", c.name) } else { tr_fmt!("Connection {} added", c.name) };
         out.push((text, Own::Connection(c.name.clone())));
     }
     for (name, v) in &list.constants() {

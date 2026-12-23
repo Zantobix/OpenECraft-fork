@@ -208,6 +208,26 @@ fn a_field_of_a_connection_is_taken_over_one_by_one_and_taken_back() {
 }
 
 #[test]
+fn a_renamed_connection_with_a_value_of_its_own_can_go_back_to_the_base() {
+    // Driftprüfung P16: the base families are searched along the name a renamed connection
+    // inherits from (L renamed L1 still has the value of L), so its own value can be taken back.
+    let mut prj = Project::default();
+    let k = super::super::new_from(&mut prj, "socket.schuko", true).unwrap();
+    let t = Target::Connection(0);
+    let values = Values::new();
+    let old = super::super::connections_of(&prj, &k)[0].name.clone();
+    let before = get(&prj, &k, &t, r::POTENTIAL, &values);
+    super::super::drawings::rename_connection(&mut prj, &k, &old, "L1").unwrap();
+    assert_eq!(super::super::connections_of(&prj, &k)[0].name, "L1");
+    assert!(!over_base(&prj, &k, &t, r::POTENTIAL));
+    set(&mut prj, &k, &t, r::POTENTIAL, "control", &Context::Always).unwrap();
+    assert!(over_base(&prj, &k, &t, r::POTENTIAL));
+    assert!(back_to_base(&mut prj, &k, &t, r::POTENTIAL).unwrap());
+    assert_eq!(get(&prj, &k, &t, r::POTENTIAL, &values), before);
+    assert_eq!(super::super::connection_line(&prj, &k, "L1").len(), 2);
+}
+
+#[test]
 fn every_condition_is_a_context_and_the_zero_point_has_a_base_value() {
     // Block 2c of P5: no field of its own for a condition of two values or a comparison; the
     // place of the zero point set always is the family's own zero point, not a rule.

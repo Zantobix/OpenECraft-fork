@@ -356,7 +356,8 @@ pub fn over_base(prj: &Project, key: &str, t: &Target, field: &str) -> bool {
     }
     let Some(c) = super::connections_of(prj, key).get(*i).cloned() else { return false };
     let origin = super::connection_origin(prj, key, &c.name);
-    let in_base = super::lineage(prj, key).iter().skip(1).any(|f| f.connections.iter().any(|b| b.name == c.name));
+    // Along the names it inherits from: renamed (L to L1), it still has the base's value.
+    let in_base = super::connection_line(prj, key, &c.name).iter().any(|(f, _)| f.key != key);
     in_base && origin.get(field).is_some_and(|k| k == key)
 }
 
