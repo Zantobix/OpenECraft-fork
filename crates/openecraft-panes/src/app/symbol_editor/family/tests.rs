@@ -1973,3 +1973,31 @@ fn a_changed_built_in_family_shows_its_names_in_the_language_shown_and_only_what
         assert!(own.iter().any(|t| t == "Anschluss L geändert") && own.iter().all(|t| !t.contains("Anschluss N") && !t.contains("Anschluss PE")), "only what differs: {own:?}");
     });
 }
+
+#[test]
+fn a_connection_renamed_in_the_table_keeps_the_values_of_the_base() {
+    // Mouse proof P17: L typed to Lx in the table of the connections lost its potential,
+    // direction, cross section and point; renamed it takes them from L of the base.
+    let prj = Project::default();
+    let mut f = families::editable(families::get(&prj, "socket.schuko").unwrap());
+    let ctx = egui::Context::default();
+    let frame = |events: Vec<egui::Event>, f: &mut DeviceFamily| {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 900.0))), events, ..Default::default() };
+        let mut out = ctx.run_ui(input, |ui| super::connections_section(ui, &prj, "socket.schuko", f, false));
+        out.textures_delta.clear();
+        out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some((t.galley.text().to_string(), t.pos)) } else { None }).collect::<Vec<_>>()
+    };
+    let texts = frame(vec![], &mut f);
+    let at = texts.iter().filter(|(t, _)| t == "L").map(|(_, p)| *p).min_by(|a, b| a.x.total_cmp(&b.x)).expect("the name L") + egui::vec2(6.0, 6.0);
+    let button = |pressed: bool| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+    frame(vec![egui::Event::PointerMoved(at)], &mut f);
+    frame(vec![button(true)], &mut f);
+    frame(vec![button(false)], &mut f);
+    frame(vec![egui::Event::Key { key: egui::Key::End, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() }, egui::Event::Text("x".into())], &mut f);
+    let c = f.connections.iter().find(|c| c.name == "Lx").unwrap_or_else(|| panic!("{:?}", f.connections));
+    assert_eq!(c.inherits(), "L");
+    let mut prj = prj.clone();
+    families::define(&mut prj, f.clone()).unwrap();
+    let lx = families::connections_of(&prj, "socket.schuko").into_iter().find(|c| c.name == "Lx").unwrap();
+    assert_eq!(lx.potential, "L", "the potential of L of the base");
+}

@@ -3516,8 +3516,7 @@ fn connections_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut Device
     ui.label(RichText::new(tr("Device connections")).strong()).on_hover_text(tr("The connections of the devices: how many and their names, with the values each is there with. Their points are placed by themselves in the schematic symbol and on the 3D model and are moved there (the list Structure at the left), not deleted"));
     let mut list = if f.connections.is_empty() { families::own_connection_list(prj, k) } else { f.connections.clone() };
     let shown = families::connections_of(prj, k);
-    // "Visible when" in Expert only (concept v2 0.6, review R44.2).
-    let with_when = expert;
+    let with_when = expert; // "Visible when" in Expert only (concept v2 0.6, review R44.2).
     let mut changed = false;
     let mut gone = None;
     // Whether a connection has its point in a drawing (Mock 22: a column for each).
@@ -3544,7 +3543,8 @@ fn connections_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut Device
                 // The red ring of a connection, as on the drawings and the model.
                 let (rect, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
                 ui.painter().circle_stroke(rect.center(), 4.0, Stroke::new(1.5, openecraft_canvas::panel_ui::mesh_view::connection_colour(ui.visuals().dark_mode)));
-                changed |= ui.add(egui::TextEdit::singleline(&mut c.name).desired_width(48.0)).changed();
+                let mut name = c.name.clone(); // renamed it keeps the values of its base (mouse proof P17)
+                changed |= ui.add(egui::TextEdit::singleline(&mut name).desired_width(48.0)).changed().then(|| c.rename(&name)).is_some();
                 // A condition is set in Expert (review R44.2): here a lock that says it.
                 if !expert && !c.when.is_empty() {
                     let (rect, r) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
