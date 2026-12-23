@@ -1585,7 +1585,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
                 }
                 let what = block.clone().map_or(super::structure::Dragged::Row(None, 0), super::structure::Dragged::Block);
                 let takes = |d: &super::structure::Drop| match d.what {
-                    super::structure::Dragged::Row(None, _) => condition.is_some() && level.rank() >= openecraft_core::families::schema::ADVANCED && !inherited,
+                    super::structure::Dragged::Row(None, _) => condition.is_some() && level.rank() >= openecraft_core::families::schema::ADVANCED,
                     super::structure::Dragged::Block(_) | super::structure::Dragged::Group(_) => on_head(d.clone(), &list, open).is_some_and(|op| super::structure::changed(&bodies, |b| { moved_in_stack(b, &op, None); })),
                     _ => false,
                 };
@@ -1593,7 +1593,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
                     // R48.14: dropped on the head of a condition, the body gets it, as an element
                     // dropped on a layer in 2D (the command "Belongs to").
                     Some(super::structure::Drop { what: super::structure::Dragged::Row(None, i), .. }) => {
-                        if let (Some(when), true) = (&condition, level.rank() >= openecraft_core::families::schema::ADVANCED && !inherited) {
+                        if let (Some(when), true) = (&condition, level.rank() >= openecraft_core::families::schema::ADVANCED) {
                             dropped = Some(BodyOp::onto_condition(i, &all_chosen.clone().unwrap_or_else(|| chosen_bodies.clone()), when));
                         }
                     }
@@ -1636,7 +1636,9 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
                 l.taken = (inherited || taken_over(prj, key, b)).then(|| from.clone());
                 l.rules = expert.then(|| super::expert::rule_count(prj, key, &target));
                 l.tip = kind_text(b);
-                l.grip = !inherited;
+                // Mouse proof R48.14: taken over or not, a body is dragged; as every change, the
+                // drop makes the bodies the family's own.
+                l.grip = true;
                 let r = super::structure::line(ui, &l);
                 r.name.context_menu(|ui| shared_body_menu(ui, prj, key, (i, b), level.rank()));
                 if let Some(d) = super::structure::drag_and_drop(ui, r.grip.as_ref(), &r.row, super::structure::Dragged::Row(None, i), |d| super::structure::changed(&bodies, |b| { moved_in_stack(b, &BodyOp::Drop(d.what.clone(), i, d.under), None); })) {
