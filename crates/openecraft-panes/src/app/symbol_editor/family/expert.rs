@@ -1829,7 +1829,7 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
             ui.separator();
             ui.vertical(|ui| {
                 // Review R57.1: the middle fills the width the window is dragged to.
-                ui.set_width((ui.available_width() - 250.0 - 2.0 * ui.spacing().item_spacing.x - 8.0).max(360.0));
+                ui.set_width((ui.available_width() - RULE_HELP_WIDTH - 2.0 * ui.spacing().item_spacing.x - 8.0).max(360.0));
                 let before = d.clone();
                 // Review R51.5: the condition is clicked or written, one of the two shown.
                 let clickable = blocks_of(&vars, &d.when).is_some();
@@ -1923,7 +1923,7 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
             });
             ui.separator();
             ui.vertical(|ui| {
-                ui.set_width(250.0);
+                ui.set_width(RULE_HELP_WIDTH);
                 rule_help(ui);
             });
         });
@@ -2049,11 +2049,15 @@ pub fn value_names(vars: &[Var], t: &Target, field: &str) -> Vec<(String, String
 
 /// The help at the right of the rule window (Mock R48-3, 6): the value field of each kind
 /// of setting and the comparisons of each kind of parameter.
+/// The width of the help beside a rule: its tables in German and French are wider than the list
+/// of the rules (mouse proof R57.1: at 250 they ran out of the window).
+const RULE_HELP_WIDTH: f32 = 330.0;
+
 fn rule_help(ui: &mut egui::Ui) {
     ui.label(RichText::new(tr("Help › Rules")).strong());
     ui.add_space(4.0);
     ui.label(RichText::new(tr("Value field by the kind of the setting")).strong());
-    egui::Grid::new("symed_rule_help_values").striped(true).num_columns(2).spacing([8.0, 3.0]).show(ui, |ui| {
+    egui::Grid::new("symed_rule_help_values").striped(true).num_columns(2).spacing([8.0, 3.0]).max_col_width(RULE_HELP_WIDTH * 0.5).show(ui, |ui| {
         for (what, how) in [
             (tr("Colour"), tr("colour picker")),
             (tr("Number (size, place)"), tr("mm, each axis to tick")),
@@ -2061,16 +2065,16 @@ fn rule_help(ui: &mut egui::Ui) {
             (tr("Text (2D, label)"), tr("IP44 or {Schutzart}")),
             (tr("Formula (how many times, moved out by)"), tr("5 * Anzahl")),
         ] {
-            ui.label(what);
-            ui.label(how);
+            ui.add(egui::Label::new(what).wrap());
+            ui.add(egui::Label::new(how).wrap());
             ui.end_row();
         }
     });
     ui.add_space(6.0);
     ui.label(RichText::new(tr("Comparisons by the kind of the parameter")).strong());
-    egui::Grid::new("symed_rule_help_cmp").striped(true).num_columns(2).spacing([8.0, 3.0]).show(ui, |ui| {
+    egui::Grid::new("symed_rule_help_cmp").striped(true).num_columns(2).spacing([8.0, 3.0]).max_col_width(RULE_HELP_WIDTH * 0.5).show(ui, |ui| {
         for (what, kind) in [(tr("exactly one / at most one"), VarKind::Choice { at_most: true }), (tr("Yes/No"), VarKind::Flag), (tr("Number (count)"), VarKind::Number { min: 1, max: 1 })] {
-            ui.label(what);
+            ui.add(egui::Label::new(what).wrap());
             let list: Vec<String> = compares(&kind).into_iter().map(|c| if kind == VarKind::Flag { format!("= {}, = {}", tr("Yes"), tr("No")) } else { c.short() }).collect();
             let mut list = list;
             list.dedup();

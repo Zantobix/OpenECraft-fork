@@ -546,3 +546,30 @@ fn a_condition_written_as_text_has_the_names_and_values_of_the_language_shown() 
         assert_eq!(shown_condition(&vars, stored), "Schutzart == \"IP55 mit Klappdeckel\" && count > 1");
     });
 }
+
+#[test]
+fn the_help_beside_a_rule_fits_its_column_in_every_language() {
+    // Mouse proof R57.1: in German the tables of the help ran out of the rule window, its
+    // buttons were cut off.
+    for lang in [openecraft_i18n::Lang::En, openecraft_i18n::Lang::De, openecraft_i18n::Lang::Fr, openecraft_i18n::Lang::Es] {
+        openecraft_i18n::with_lang(lang, || {
+            let ctx = egui::Context::default();
+            let mut wide = 0.0;
+            // A grid lays out with the widths of the frame before.
+            for _ in 0..3 {
+                let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 1000.0))), ..Default::default() };
+                let mut out = ctx.run_ui(input, |ui| {
+                    ui.horizontal_top(|ui| {
+                        let r = ui.vertical(|ui| {
+                            ui.set_width(RULE_HELP_WIDTH);
+                            rule_help(ui);
+                        });
+                        wide = r.response.rect.width();
+                    });
+                });
+                out.textures_delta.clear();
+            }
+            assert!(wide <= RULE_HELP_WIDTH + 1.0, "{lang:?}: {wide}");
+        });
+    }
+}
