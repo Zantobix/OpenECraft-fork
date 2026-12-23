@@ -380,18 +380,52 @@ pub fn under_half(rect: egui::Rect, at: egui::Pos2) -> bool {
 /// Starts dragging `what` when `grip` begins to be dragged, and draws a line where it
 /// would land while it is over `row`, at its top or its bottom ([`Drop`]). Gives what was
 /// dropped on `row`.
-pub fn drag_and_drop(ui: &egui::Ui, grip: Option<&egui::Response>, row: &egui::Response, what: Dragged) -> Option<Drop> {
+/// `takes` says whether a drop there changes something (the same calculation as the drop
+/// itself): only then the line is drawn and the drop given (Belegprüfung nach P14: where nothing
+/// can happen, no line).
+pub fn drag_and_drop(ui: &egui::Ui, grip: Option<&egui::Response>, row: &egui::Response, what: Dragged, takes: impl Fn(&Drop) -> bool) -> Option<Drop> {
     if let Some(g) = grip {
         if g.drag_started() {
             egui::DragAndDrop::set_payload(ui.ctx(), what);
         }
     }
     let under = ui.input(|i| i.pointer.interact_pos()).is_some_and(|p| under_half(row.rect, p));
-    if egui::DragAndDrop::has_payload_of_type::<Dragged>(ui.ctx()) && row.contains_pointer() {
+    if !row.contains_pointer() {
+        return None;
+    }
+    let held = egui::DragAndDrop::payload::<Dragged>(ui.ctx()).map(|d| Drop { what: (*d).clone(), under }).filter(&takes);
+    if held.is_some() {
         let y = if under { row.rect.bottom() } else { row.rect.top() };
         ui.painter().hline(row.rect.x_range(), y, egui::Stroke::new(2.0, ui.visuals().selection.stroke.color));
     }
-    row.dnd_release_payload::<Dragged>().map(|d| Drop { what: (*d).clone(), under })
+    row.dnd_release_payload::<Dragged>().map(|d| Drop { what: (*d).clone(), under }).filter(takes)
+}
+
+/// Whether `f` changes `items` (done on a copy): a drop that leaves everything as it is draws no line.
+pub fn changed<T: Clone + PartialEq>(items: &[T], f: impl FnOnce(&mut Vec<T>)) -> bool {
+    let mut copy = items.to_vec();
+    f(&mut copy);
+    copy != items
+}
+
+/// Whether `d` dropped on drawing `u` – on the head of the section of layer `onto` (`None`: the
+/// base form) or on its row `row` (layer, element) – changes something, the same calculation as
+/// the drop: an element over (under) another of its layer, a layer over (under) another, an
+/// element to another layer that takes it (B7.2).
+pub fn drop_changes(u: &openecraft_core::symlib::UserSymbol, d: &Drop, onto: Option<usize>, row: Option<(Option<usize>, usize)>, belongs: bool) -> bool {
+    use openecraft_core::symlib::selection;
+    match (&d.what, row) {
+        (Dragged::Row(from, j), Some((g, i))) if *from == g => *j != i && {
+            let mut c = u.clone();
+            super::on_layer(g, &mut c, |c| selection::element_put(c, *j, i, d.under)).is_some() && c != *u
+        },
+        (Dragged::Group(from), _) => match (from.parse::<usize>(), onto) {
+            (Ok(from), Some(onto)) => selection::layer_put(&mut u.clone(), from, onto, d.under),
+            _ => false,
+        },
+        (Dragged::Row(g, _), _) => belongs && *g != onto && onto.is_none_or(|j| u.layers.get(j).is_some_and(|l| !l.group)),
+        (Dragged::Block(_), _) => false,
+    }
 }
 
 /// A change of the stack of a drawing asked by its structure (B7.2), done on the drawing edited

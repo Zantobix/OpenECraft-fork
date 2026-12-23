@@ -1505,104 +1505,6 @@ pub fn parameter_found<'a>(search: &str, p: &'a PreviewParameter) -> Option<Vec<
     (!values.is_empty()).then_some(values)
 }
 
-/// The values shown (B15.2, B21.10; reviews R54.2, R54.4, R54.5): in the parameter area, in
-/// every level alike, a row per parameter with its value shown, one under the other, so that
-/// many parameters fit (the area scrolls); then the number shown, "Show the unseen pale" and
-/// "Back to the defaults" (`faded`: Expert only, B13). Changes what the drawing area and the preview show, never the
-/// family; gives what was chosen of the number or the variant (P14: Expert has no cards for it).
-#[allow(clippy::too_many_arguments)]
-pub fn shown_values(ui: &mut egui::Ui, prj: &Project, k: &str, (vs, os): (&[Member], &[Member]), (look, active): (&str, &[String]), range: Option<(u32, u32)>, chosen: &mut Option<(String, Vec<String>)>, faded: Option<&mut bool>) -> Option<Shown> {
-    let now = preview_values(prj, k, os, look, active, chosen.as_ref());
-    let mut set: Option<Vec<String>> = None;
-    let (mut count, mut variant) = (None, None);
-    let params = preview_parameters(prj, k, os, look);
-    let variants = range.is_none() && vs.len() > 1;
-    if params.is_empty() && range.is_none() && !variants {
-        return None;
-    }
-    ui.label(RichText::new(tr("Shown values")).strong()).on_hover_text(tr("The values the drawing area and the preview show the base form with; the rules in effect for them are marked in the properties"));
-    // Review R54.5: many parameters are searched, not widened (B21.10).
-    let sid = egui::Id::unique(("symed_shown_search", k));
-    let mut search: String = ui.data(|d| d.get_temp(sid)).unwrap_or_default();
-    if shown_rows(&params) >= SEARCH_FROM {
-        openecraft_ui::fields::search(ui, &mut search, ui.available_width().min(220.0));
-        ui.data_mut(|d| d.insert_temp(sid, search.clone()));
-    } else {
-        search.clear();
-    }
-    egui::Grid::new(("symed_shown_values", k)).num_columns(2).spacing([10.0, 4.0]).show(ui, |ui| {
-        let on = |key: &str| now.iter().any(|x| x == key);
-        if variants {
-            ui.label(tr("Variant"));
-            let shown = vs.iter().find(|v| v.key == look).or(vs.first()).map(|v| v.name.clone()).unwrap_or_default();
-            let tip = tr("A value of the preview: only a view, nothing changes");
-            ui.menu_button(format!("{shown} ⏷"), |ui| {
-                variant = vs.iter().find(|v| ui.selectable_label(v.key == look, &v.name).clicked()).map(|v| v.key.clone());
-                if variant.is_some() {
-                    ui.close();
-                }
-            })
-            .response.on_hover_text(tip);
-            ui.end_row();
-        }
-        for p in &params {
-            let Some(listed) = parameter_found(&search, p) else { continue };
-            match p.kind {
-                families::ChoiceKind::Together => {
-                    for v in listed {
-                        ui.label(&v.name);
-                        let mut tick = on(&v.key);
-                        if ui.checkbox(&mut tick, "").on_hover_text(tr("A value of the preview: only a view, nothing changes")).changed() {
-                            set = Some(families::switch_option(prj, k, &now, &v.key, tick));
-                        }
-                        ui.end_row();
-                    }
-                }
-                kind => {
-                    ui.label(families::translated(&p.name));
-                    let shown = p.values.iter().find(|v| on(&v.key)).map_or_else(|| "–".to_string(), |v| v.name.clone());
-                    ui.menu_button(format!("{shown} ⏷"), |ui| {
-                        if kind == families::ChoiceKind::AtMost && ui.selectable_label(p.values.iter().all(|v| !on(&v.key)), tr("none")).clicked() {
-                            set = Some(now.iter().filter(|x| !p.values.iter().any(|v| &v.key == *x)).cloned().collect());
-                            ui.close();
-                        }
-                        for v in &p.values {
-                            if ui.selectable_label(on(&v.key), &v.name).clicked() {
-                                set = Some(families::switch_option(prj, k, &now, &v.key, true));
-                                ui.close();
-                            }
-                        }
-                    })
-                    .response
-                    .on_hover_text(tr("A value of the preview: only a view, nothing changes"));
-                    ui.end_row();
-                }
-            }
-        }
-        if let (Some((lo, hi)), Some((name, _))) = (range, families::count_of(prj, k)) {
-            let mut n = look.parse().unwrap_or(lo).clamp(lo, hi.max(lo));
-            // Review R50.18: a name for every family ("Shown number"), the parameter's own in
-            // its tooltip; B9.4: the one pair of arrows of the field set.
-            ui.label(tr("Shown number")).on_hover_text(tr_fmt!("The number of pieces the preview shows ({})", families::translated(&name)));
-            if openecraft_ui::stepper::number(ui, &mut n, (lo, hi.max(lo))) {
-                count = Some(n);
-            }
-            ui.end_row();
-        }
-    });
-    if let Some(faded) = faded {
-        ui.checkbox(faded, tr("Show the unseen pale")).on_hover_text(tr("What the rules hide with these values stays on the drawing area, pale and dashed, so that it can be chosen"));
-    }
-    if let Some(v) = set {
-        *chosen = Some((k.to_string(), v));
-    }
-    if ui.link(tr("Back to the defaults")).on_hover_text(tr("The preview shows the defaults of the parameters again")).clicked() {
-        *chosen = None;
-        return Some(Shown::Defaults);
-    }
-    variant.map(Shown::Variant).or(count.map(Shown::Count))
-}
-
 /// What was chosen in the values shown: back to the defaults, the number of pieces, the variant.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Shown { Defaults, Count(u32), Variant(String) }
@@ -2269,7 +2171,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
             // Dropped on the head of a section: an element goes over to that layer, a group over
             // it; under it where it is folded away (B7.2, B3.15, R56.3: where the line is drawn).
             let what = section[0].map_or(structure::Dragged::Row(None, 0), |i| if is_group || movable { structure::Dragged::Group(i.to_string()) } else { structure::Dragged::Row(Some(i), 0) });
-            if let Some(d) = structure::drag_and_drop(ui, grip.as_ref(), &head_r, what) {
+            if let Some(d) = structure::drag_and_drop(ui, grip.as_ref(), &head_r, what, |d| structure::drop_changes(u, &structure::Drop { under: d.under && !open, ..d.clone() }, section[0], None, belongs)) {
                 dropped = Some((structure::Drop { under: d.under && !open, ..d }, section[0]));
             }
             ui.separator();
@@ -2288,7 +2190,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                     r.name.scroll_to_me(Some(egui::Align::Center));
                 }
                 // Onto another element of its layer: over it in the stack (B7.2, as in 3D).
-                match structure::drag_and_drop(ui, r.grip.as_ref(), &r.row, structure::Dragged::Row(g, i)) {
+                match structure::drag_and_drop(ui, r.grip.as_ref(), &r.row, structure::Dragged::Row(g, i), |d| structure::drop_changes(u, d, section[0], Some((g, i)), belongs)) {
                     Some(structure::Drop { what: structure::Dragged::Row(from, j), under }) if from == g && j != i => structure::ask(ui, structure::Asked::Put(g, j, i, under)),
                     Some(d) => dropped = Some((d, section[0])),
                     None => {}
@@ -4228,9 +4130,7 @@ fn apply_family_edit(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit)
             let old = families::connections_of(prj, k);
             let list = families::own_connections(prj, k)?;
             if !list.iter().any(|c| c.name == name) {
-                // Added as the command line adds one: pasted into the stack, at its end.
-                let c = openecraft_core::model::families::Connection { name, at: at.map(|q| q.map(|v| (v * 10.0).round() / 10.0)), ..Default::default() };
-                openecraft_core::parts::stack::run(&mut families::commands::Connections(&mut *list), families::commands::Op::Paste, &[], &mut vec![c]);
+                openecraft_core::parts::stack::run(&mut families::commands::Connections(&mut *list), families::commands::Op::Paste, &[], &mut vec![openecraft_core::model::families::Connection { name, at: at.map(|q| q.map(|v| (v * 10.0).round() / 10.0)), ..Default::default() }]);
             }
             drawings::follow_connections(prj, k, &old)?;
         }
@@ -4852,6 +4752,8 @@ pub mod overview;
 pub use overview::*;
 pub mod props_ui;
 pub mod rules_ui;
+mod shown;
+pub use shown::{pieces_fields, shown_values};
 pub mod structure;
 
 #[cfg(test)]

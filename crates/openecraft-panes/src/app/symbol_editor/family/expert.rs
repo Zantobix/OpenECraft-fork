@@ -880,7 +880,7 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
                 } else {
                     // The field takes the room of its column, leaving room for "now".
                     let room = vec2((ui.available_width() - if now.is_some() { 80.0 } else { 0.0 }).max(80.0), openecraft_ui::fields::row_height(ui));
-                    if let Some(v) = ui.allocate_ui_with_layout(room, egui::Layout::left_to_right(egui::Align::Center), |ui| base_editor(ui, (t, s.field, s.kind), &base, ("base", 0))).inner {
+                    if let Some(v) = ui.allocate_ui_with_layout(room, egui::Layout::left_to_right(egui::Align::Center), |ui| base_editor(ui, (t, s.field, s.kind), &base, ("base", 0), &value_names(&variables(prj, key), t, s.field))).inner {
                         set_base(prj, key, t, s.field, &v, edits);
                     }
                 }
@@ -994,8 +994,9 @@ fn axes(kind: Kind, value: &str) -> ([&'static str; 3], Vec<String>) {
 
 /// The editor of a value of kind `kind` of setting `field` of `t` (a base value or the
 /// value of a rule): the colour picker, a choice yes / no, fields per axis (empty: kept), a
-/// field of a text or a formula; what it was changed to.
-fn base_editor(ui: &mut egui::Ui, (t, field, kind): (&Target, &str, Kind), value: &str, salt: (&str, usize)) -> Option<String> {
+/// field of a text or a formula; what it was changed to. Every field that takes a name or a
+/// formula offers `offer` below it while it is edited (R55.4: the label of a connection too).
+fn base_editor(ui: &mut egui::Ui, (t, field, kind): (&Target, &str, Kind), value: &str, salt: (&str, usize), offer: &[(String, String)]) -> Option<String> {
     use openecraft_ui::fields;
     let id = ui.make_persistent_id(("symed_expert_value", format!("{t:?}"), field, salt));
     // The fields of the field set (B9), the same as at the other levels.
@@ -1011,23 +1012,29 @@ fn base_editor(ui: &mut egui::Ui, (t, field, kind): (&Target, &str, Kind), value
         Kind::Triple(_) | Kind::Pair => {
             let (names, mut parts) = axes(kind, value);
             let n = parts.len();
-            // Reviews R52.3, R55.5: a step also with names (width, piece …), as in Advanced.
-            let named = if field == pr::STEP { value_names(&[], t, field).into_iter().filter(|(n, _)| n != "count").collect() } else { Vec::new() };
+            // Reviews R52.3, R55.5: a part also with names (width, piece …), as in Advanced.
+            let named: Vec<(String, String)> = offer.iter().filter(|(n, _)| n != "count").cloned().collect();
             let spec = fields::Number { decimals: 2, step: 1.0, ..Default::default() };
             fields::vector_parts(ui, id, &mut parts, &names[..n], &spec, &named).then(|| parts.join("; "))
         }
         // A plain number (or none yet) of a setting the description has as a number: its number
         // field, as at the other levels; an expression stays a text.
         Kind::Formula if value.trim().is_empty() || value.trim().parse::<f64>().is_ok() => match described(t, field).filter(|p| matches!(p.value, openecraft_core::families::schema::ValueType::Number { .. } | openecraft_core::families::schema::ValueType::Integer { .. })) {
-            Some(p) => {
+            // Not set yet: the number field shows the least or the standard of the description.
+            Some(p) if offer.is_empty() || value.trim().is_empty() => {
                 let mut v = value.trim().to_string();
                 super::props_ui::field(ui, &p, &[], openecraft_core::families::schema::EXPERT, &mut v).then_some(v)
             }
-            None => text_field(ui, id, value, ui.available_width().max(80.0)),
+            // A number that may be a name or a formula too: typed or chosen below it.
+            Some(p) => {
+                let mut v = value.trim().to_string();
+                fields::named_part(ui, id, &mut v, &super::props_ui::spec_of(&p), offer, ui.available_width().max(80.0)).then_some(v)
+            }
+            None => text_field(ui, id, value, ui.available_width().max(80.0), offer, false),
         },
         Kind::Formula | Kind::Text => {
             let w = ui.available_width().max(80.0);
-            text_field(ui, id, value, w)
+            text_field(ui, id, value, w, offer, kind == Kind::Text)
         }
         Kind::Choice(list) => {
             let mut now = value.trim().to_string();
@@ -1037,26 +1044,21 @@ fn base_editor(ui: &mut egui::Ui, (t, field, kind): (&Target, &str, Kind), value
     }
 }
 
-/// A number dragged left and right (review R50.16) or typed; an expression stays a text
-/// field. What it was changed to.
-fn number_field(ui: &mut egui::Ui, id: egui::Id, now: &str, width: f32) -> Option<String> {
-    match now.trim().parse::<f64>() {
-        Ok(mut v) => {
-            let spec = openecraft_ui::fields::Number { decimals: 2, step: 1.0, ..Default::default() };
-            openecraft_ui::fields::number(ui, &mut v, &spec).then(|| fmt(v as f32))
-        }
-        Err(_) => text_field(ui, id, now, width),
-    }
-}
-
-/// A text field kept while it is typed: what it was changed to when it loses the focus.
-fn text_field(ui: &mut egui::Ui, id: egui::Id, now: &str, width: f32) -> Option<String> {
+/// A text field kept while it is typed: what it was changed to when it loses the focus or a
+/// name offered below it (`names`, as `{name}` in a text that fills names in: `braces`) is
+/// chosen.
+fn text_field(ui: &mut egui::Ui, id: egui::Id, now: &str, width: f32, names: &[(String, String)], braces: bool) -> Option<String> {
     let mut text = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_else(|| now.to_string());
     let r = ui.add(egui::TextEdit::singleline(&mut text).desired_width(width));
     if r.changed() {
         ui.data_mut(|d| d.insert_temp(id, text.clone()));
     }
-    if r.lost_focus() {
+    if let Some(n) = openecraft_ui::fields::suggested(ui, id, &r, names, &text) {
+        ui.data_mut(|d| d.remove::<String>(id));
+        return Some(openecraft_ui::fields::with_name(&text, &n, braces));
+    }
+    let open: Option<egui::Rect> = ui.data(|d| d.get_temp(id.with("suggested")));
+    if r.lost_focus() && open.is_none() {
         ui.data_mut(|d| d.remove::<String>(id));
         if text != now {
             return Some(text);
@@ -1799,7 +1801,7 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
                 ui.horizontal(|ui| {
                     rule_word(ui, tr("otherwise"));
                     ui.label(RichText::new(tr("(base value)")).weak());
-                    if let Some(v) = base_editor(ui, (&d.target, d.field.as_str(), kind), &base, ("window", 0)) {
+                    if let Some(v) = base_editor(ui, (&d.target, d.field.as_str(), kind), &base, ("window", 0), &value_names(&vars, &d.target, &d.field)) {
                         set_base(prj, key, &d.target, &d.field, &v, edits);
                     }
                 });
@@ -1976,14 +1978,9 @@ fn draft_value(ui: &mut egui::Ui, kind: Kind, value: &str, known: &[(String, Str
                     changed = true;
                 }
                 if on {
-                    if let Some(v) = number_field(ui, egui::Id::unique(("symed_draft_part", k)), &parts[k], 60.0) {
-                        parts[k] = v;
-                        changed = true;
-                    }
-                    if let Some(n) = name_choice(ui, egui::Id::unique(("symed_draft_name", k)), known) {
-                        parts[k] = n;
-                        changed = true;
-                    }
+                    // A number, a name or a formula typed, the names offered below (R55.4).
+                    let spec = openecraft_ui::fields::Number { decimals: 2, step: 1.0, ..Default::default() };
+                    changed |= openecraft_ui::fields::named_part(ui, ui.make_persistent_id(("symed_draft_part", k)), &mut parts[k], &spec, known, 60.0);
                 }
             }
             ui.label(RichText::new(tr("only the ticked parts are set; a number or an expression, e.g. 5 * count")).weak());
@@ -2001,9 +1998,10 @@ fn draft_value(ui: &mut egui::Ui, kind: Kind, value: &str, known: &[(String, Str
         Kind::Formula | Kind::Text => {
             let mut v = value.to_string();
             let hint = if kind == Kind::Text { tr("a text, {Parameter} is filled in") } else { tr("a number or an expression, e.g. 5 * count") };
-            let mut changed = ui.add(egui::TextEdit::singleline(&mut v).desired_width(260.0).hint_text(hint)).changed();
-            if let Some(n) = name_choice(ui, egui::Id::unique("symed_draft_name_formula"), known) {
-                v = if kind == Kind::Text { format!("{v}{{{n}}}") } else if v.trim().is_empty() { n } else { format!("{v} * {n}") };
+            let field = ui.add(egui::TextEdit::singleline(&mut v).desired_width(260.0).hint_text(hint));
+            let mut changed = field.changed();
+            if let Some(n) = openecraft_ui::fields::suggested(ui, field.id, &field, known, &v) {
+                v = openecraft_ui::fields::with_name(&v, &n, kind == Kind::Text);
                 changed = true;
             }
             changed.then_some(v)
@@ -2019,19 +2017,6 @@ fn draft_value(ui: &mut egui::Ui, kind: Kind, value: &str, known: &[(String, Str
 pub fn value_names(vars: &[Var], t: &Target, field: &str) -> Vec<(String, String)> {
     let text = described(t, field).is_some_and(|p| matches!(p.value, openecraft_core::families::schema::ValueType::Text { placeholders: true }));
     super::props_ui::names_of(vars, t.kind(), field, text)
-}
-
-/// A small choice of the names `names` (review R51.9); the name chosen.
-fn name_choice(ui: &mut egui::Ui, id: egui::Id, names: &[(String, String)]) -> Option<String> {
-    let mut out = None;
-    egui::ComboBox::from_id_salt(id).width(24.0).selected_text("").show_ui(ui, |ui| {
-        for (n, what) in names {
-            if ui.selectable_label(false, RichText::new(n).monospace()).on_hover_text(what).clicked() {
-                out = Some(n.clone());
-            }
-        }
-    }).response.on_hover_text(tr("A variable instead of a number"));
-    out
 }
 
 /// The help at the right of the rule window (Mock R48-3, 6): the value field of each kind
@@ -2065,16 +2050,11 @@ fn rule_help(ui: &mut egui::Ui) {
             ui.end_row();
         }
     });
-    // Review R51.9: the variables a value may use instead of a number.
+    // Review R51.9: the variables a value may use instead of a number – the list of the help
+    // (R56.6: one list for both).
     ui.add_space(6.0);
     ui.label(RichText::new(tr("Variables")).strong());
-    egui::Grid::new("symed_rule_help_vars").striped(true).num_columns(2).spacing([8.0, 3.0]).show(ui, |ui| {
-        for (n, what) in value_names(&[], &Target::Body(0), pr::STEP) {
-            ui.label(RichText::new(n).monospace());
-            ui.add(egui::Label::new(what).wrap());
-            ui.end_row();
-        }
-    });
+    super::help::variable_list(ui);
 }
 
 // ---------------------------------------------------------------- the parameters as variables

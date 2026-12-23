@@ -1479,3 +1479,25 @@ fn a_group_dragged_with_the_real_mouse_lands_where_its_line_is_drawn() {
     drag(&mut prj, egui::pos2(grip_x, d.y), egui::pos2(grip_x - 20.0, c.y + 5.0));
     assert_eq!(names(&prj), "D C A B", "under the last row");
 }
+
+#[test]
+fn a_line_is_drawn_only_where_a_drop_changes_something() {
+    // Belegprüfung nach P14 (R56.3): the line was drawn where letting go did nothing – a group
+    // on its own rows, a group on the lower half of the open head of another group.
+    let named = |n: &str, g: &str| Body { name: n.into(), group: g.into(), ..Body::new(Shape::Box { size: [1.0; 3] }) };
+    let bodies = vec![named("A", "g"), named("B", "g"), named("C", ""), named("D", "")];
+    let group = || super::super::structure::Dragged::Group("g".into());
+    let changes = |b: &[Body], op: Option<&BodyOp>| op.is_some_and(|op| super::super::structure::changed(b, |b| {
+        moved_in_stack(b, op, None);
+    }));
+    for (onto, under) in [(0, false), (0, true), (1, false), (1, true)] {
+        assert!(!changes(&bodies, Some(&BodyOp::Drop(group(), onto, under))), "on its own row {onto} {under}");
+    }
+    assert!(changes(&bodies, Some(&BodyOp::Drop(group(), 3, false))), "over D the group moves");
+    // The lower half of an open head: a body is put as the first in the group, a group not.
+    let drop = |what, under| super::super::structure::Drop { what, under };
+    assert_eq!(on_head(drop(group(), true), &[3, 2], true), None);
+    let row = on_head(drop(super::super::structure::Dragged::Row(None, 3), true), &[1, 0], true);
+    assert_eq!(row, Some(BodyOp::Drop(super::super::structure::Dragged::Row(None, 3), 1, false)));
+    assert!(changes(&bodies, row.as_ref()));
+}

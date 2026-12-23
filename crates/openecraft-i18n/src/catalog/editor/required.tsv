@@ -29,6 +29,7 @@
 * (all)	* (alle)	* (tous)	* (todos)
 + Condition	+ Bedingung	+ Condition	+ Condición
 + Group	+ Gruppe	+ Groupe	+ Grupo
++ More pieces	+ Mehrere Stücke	+ Plusieurs pièces	+ Varias piezas
 + Rule	+ Regel	+ Règle	+ Regla
 +CAB1 / -M1	+CAB1 / -M1	+CAB1 / -M1	+CAB1 / -M1
 0 = 1 s	0 = 1 s	0 = 1 s	0 = 1 s
@@ -3797,6 +3798,7 @@ Settings scheme	Einstellungsschema	Schéma de paramètres	Esquema de ajustes
 Settings scheme (JSON)	Einstellungsschema (JSON)	Schéma de paramètres (JSON)	Esquema de ajustes (JSON)
 Settings taken over: {}	Einstellungen übernommen: {}	Paramètres repris : {}	Ajustes aplicados: {}
 Settings…	Einstellungen…	Paramètres…	Ajustes…
+Several pieces side by side (the outlets of a socket outlet): from 1 to 2, to be changed then	Mehrere Stücke nebeneinander (die Steckdosen einer Steckdosenkombination): von 1 bis 2, danach änderbar	Plusieurs pièces côte à côte (les prises d'un bloc de prises) : de 1 à 2, à modifier ensuite	Varias piezas una al lado de otra (las tomas de un bloque de enchufes): de 1 a 2, para cambiar después
 Several windows lie under the pointer: click the one to drop the page into and drag the page again.	Unter dem Mauszeiger liegen mehrere Fenster: Klicken Sie das Fenster an, in das die Seite soll, und ziehen Sie die Seite erneut.	Plusieurs fenêtres se trouvent sous le pointeur : cliquez sur celle où déposer la page et faites glisser la page à nouveau.	Hay varias ventanas bajo el puntero: haga clic en aquella donde soltar la página y arrastre la página de nuevo.
 Shade every second row	Jede zweite Zeile hinterlegen	Ombrer une ligne sur deux	Sombrear una fila de cada dos
 Shafts	Schächte	Gaines	Patinillos
@@ -5188,6 +5190,7 @@ of the line type	des Linientyps	du type de trait	del tipo de línea
 of {}	von {}	sur {}	de {}
 one	eine	une	una
 one less than the number	eins weniger als die Anzahl	un de moins que le nombre	uno menos que el número
+one piece	ein Stück	une pièce	una pieza
 one piece only	nur ein Stück	une seule pièce	solo una pieza
 only bodies of the same group	nur Körper derselben Gruppe	seulement les corps du même groupe	solo cuerpos del mismo grupo
 only chosen bodies	nur gewählte Körper	seulement les corps choisis	solo cuerpos elegidos

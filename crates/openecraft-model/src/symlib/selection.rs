@@ -452,6 +452,17 @@ pub fn align(u: &UserSymbol, q: P, tol: f32, skip: &[Hit]) -> (P, Option<f32>, O
 /// The arc from `a` through `m` to `b` as points about `step_deg` apart; `None` when the
 /// three points lie on a line.
 pub fn arc_through(a: P, m: P, b: P, step_deg: f32) -> Option<Vec<P>> {
+    let (c, r, t0, sweep) = circle_through(a, m, b)?;
+    let n = ((sweep.abs().to_degrees() / step_deg.max(1.0)).ceil() as usize).max(2);
+    Some((0..=n).map(|i| {
+        let t = t0 + sweep * i as f32 / n as f32;
+        crate::geom::p(c.x + r * t.cos(), c.y + r * t.sin())
+    }).collect())
+}
+
+/// The circle through `a`, `m` and `b`: centre, radius, the angle of `a` and the sweep from
+/// `a` to `b` that passes `m`; `None` when the points lie on a line.
+fn circle_through(a: P, m: P, b: P) -> Option<(P, f32, f32, f32)> {
     let d = 2.0 * (a.x * (m.y - b.y) + m.x * (b.y - a.y) + b.x * (a.y - m.y));
     if d.abs() < 1e-6 {
         return None;
@@ -461,26 +472,37 @@ pub fn arc_through(a: P, m: P, b: P, step_deg: f32) -> Option<Vec<P>> {
         (sq(a) * (m.y - b.y) + sq(m) * (b.y - a.y) + sq(b) * (a.y - m.y)) / d,
         (sq(a) * (b.x - m.x) + sq(m) * (a.x - b.x) + sq(b) * (m.x - a.x)) / d,
     );
-    let r = c.dist(a);
     let ang = |q: P| (q.y - c.y).atan2(q.x - c.x);
     let (t0, tm, t1) = (ang(a), ang(m), ang(b));
     let tau = std::f32::consts::TAU;
     let ccw = |from: f32, to: f32| (to - from).rem_euclid(tau);
     // The way from a to b that passes m.
     let sweep = if ccw(t0, tm) <= ccw(t0, t1) { ccw(t0, t1) } else { ccw(t0, t1) - tau };
-    let n = ((sweep.abs().to_degrees() / step_deg.max(1.0)).ceil() as usize).max(2);
-    Some((0..=n).map(|i| {
-        let t = t0 + sweep * i as f32 / n as f32;
-        crate::geom::p(c.x + r * t.cos(), c.y + r * t.sin())
-    }).collect())
+    Some((c, c.dist(a), t0, sweep))
 }
 
 /// The arc from `a` through `m` to `b` as the arc tool of the symbol editor draws it: a curve
 /// with round points (handles to pull), not short lines; `None` when the points lie on a line.
+/// Exact for every sweep: a round point at most every quarter circle, its handles along the
+/// circle (a flat arc stays round, review: the CEE arc of 126° had a corner).
 pub fn arc(a: P, m: P, b: P) -> Option<Prim> {
-    let pts = arc_through(a, m, b, 5.0)?;
-    let poly = Prim::Poly { pts, closed: false, fill: false };
-    Some(crate::symbols::curves::rounded(&poly).unwrap_or(poly))
+    let (c, r, t0, sweep) = circle_through(a, m, b)?;
+    let n = ((sweep.abs() / std::f32::consts::FRAC_PI_2) - 1e-3).ceil().max(1.0) as usize;
+    let step = sweep / n as f32;
+    let k = 4.0 / 3.0 * (step / 4.0).tan() * r;
+    let at = |t: f32| crate::geom::p(c.x + r * t.cos(), c.y + r * t.sin());
+    let pts: Vec<P> = (0..=n).map(|i| if i == 0 { a } else if i == n { b } else { at(t0 + step * i as f32) }).collect();
+    let handles = (0..=n)
+        .map(|i| {
+            let t = t0 + step * i as f32;
+            let q = pts[i];
+            let along = crate::geom::p(-t.sin() * k, t.cos() * k);
+            let before = if i == 0 { q } else { crate::geom::p(q.x - along.x, q.y - along.y) };
+            let after = if i == n { q } else { crate::geom::p(q.x + along.x, q.y + along.y) };
+            [before, after]
+        })
+        .collect();
+    Some(Prim::Curve { pts, handles, closed: false, fill: false, style: crate::symbols::LineStyle::default() })
 }
 
 #[cfg(test)]

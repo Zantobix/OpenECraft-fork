@@ -434,3 +434,13 @@ fn the_help_lists_every_name_a_field_offers() {
         assert_eq!(names.iter().filter(|x| *x == n).count(), 1, "{n} in {names:?}");
     }
 }
+
+#[test]
+fn the_rule_window_and_the_help_show_one_list_of_names() {
+    // Belegprüfung nach P14 (R56.6): the list at the right of the rule window lacked count-1 and n;
+    // both show `help::variable_list`.
+    let text = std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/app/symbol_editor/family/expert.rs")).unwrap();
+    let start = text.find("fn rule_help(").unwrap();
+    let body = &text[start..start + text[start..].find("\n}\n").unwrap()];
+    assert!(body.contains("variable_list(") && !body.contains("value_names("), "rule_help makes a list of its own");
+}

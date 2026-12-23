@@ -1927,7 +1927,7 @@ const STACK_WAYS: [(&str, &str, &[&str], &[&str]); 13] = [
     ("crates/openecraft-model/src/symlib/selection.rs", "paste", &["stack::run("], &["prims.push(", "prims.insert("]),
     ("crates/openecraft-model/src/symlib/selection.rs", "delete", &["stack::run("], &["prims.remove("]),
     // Dragged by its grip onto another (test version 2): one way for 2D and 3D.
-    ("crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs", "moved_in_stack", &["stack::dropped_onto("], &[".group = ", "bodies.insert("]),
+    ("crates/openecraft-panes/src/app/symbol_editor/family/bodies/drops.rs", "moved_in_stack", &["stack::dropped_onto("], &[".group = ", "bodies.insert("]),
     ("crates/openecraft-model/src/symlib/selection.rs", "element_put", &["stack::dropped_onto("], &["prims.remove(", "prims.insert("]),
     // A connection added at a point of a drawing (Altcode, BELEG_NACH_P11E): pasted as by the command line.
     ("crates/openecraft-panes/src/app/symbol_editor/family.rs", "apply_family_edit", &["Connections("], &["list.push(", "list.insert(", "list.remove("]),

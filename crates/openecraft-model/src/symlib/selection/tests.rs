@@ -276,3 +276,24 @@ fn the_variants_and_options_of_a_drawing_move_as_stacks() {
     assert_eq!(keys(&l), ["v3", "v2", "v1", "o3", "o2", "o2", "o1"]);
     assert!(!option_moved(&mut l, "o1", true), "the last option stays");
 }
+
+#[test]
+fn an_arc_of_any_sweep_stays_on_its_circle() {
+    // Belegprüfung nach P14: the CEE arc through (0,0), (8,8), (32,0) (126°) came out as two
+    // straight lines (the middle point a corner); every arc of the tool is round.
+    for (a, m, b) in [(p(0.0, 0.0), p(8.0, 8.0), p(32.0, 0.0)), (p(-4.0, 0.0), p(0.0, 4.0), p(4.0, 0.0)), (p(0.0, 0.0), p(5.0, 1.0), p(10.0, 0.0)), (p(4.0, 0.0), p(0.0, 4.0), p(0.0, -4.0))] {
+        let Some(Prim::Curve { pts, handles, .. }) = arc(a, m, b) else { panic!() };
+        let ring = arc_through(a, m, b, 1.0).unwrap();
+        let mid = ring[ring.len() / 2];
+        let c = {
+            // The centre: as far from a, m and b.
+            let d = 2.0 * (a.x * (m.y - b.y) + m.x * (b.y - a.y) + b.x * (a.y - m.y));
+            let sq = |q: crate::geom::P| q.x * q.x + q.y * q.y;
+            p((sq(a) * (m.y - b.y) + sq(m) * (b.y - a.y) + sq(b) * (a.y - m.y)) / d, (sq(a) * (b.x - m.x) + sq(m) * (a.x - b.x) + sq(b) * (m.x - a.x)) / d)
+        };
+        let r = c.dist(a);
+        let line = crate::symbols::curve_points(&pts, &handles, false, 16);
+        assert!(line.iter().all(|q| (q.dist(c) - r).abs() < 0.01 * r), "{a:?} {m:?} {b:?}: {pts:?} {handles:?}");
+        assert!(line.iter().any(|q| q.dist(mid) < 0.06 * r) && line.iter().any(|q| q.dist(m) < 0.06 * r));
+    }
+}

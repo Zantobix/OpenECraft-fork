@@ -1513,10 +1513,7 @@ impl App {
                     egui::Frame::group(ui.style()).show(ui, |ui| {
                         ui.horizontal_wrapped(|ui| {
                             ui.label(RichText::new(tr("Number of pieces")).strong()).on_hover_text(tr("How many pieces a device of the family can have (the outlets of a socket outlet): each number is a variant; bodies and elements are repeated per piece in their properties"));
-                            ui.label(tr("from"));
-                            ui.add(egui::DragValue::new(&mut lo).range(1..=99).clamp_existing_to_range(false));
-                            ui.label(tr("to"));
-                            ui.add(egui::DragValue::new(&mut hi).range(1..=99).clamp_existing_to_range(false));
+                            family::pieces_fields(ui, &mut lo, &mut hi);
                             // The number of a new device, once the family has more than one.
                             if let Some((_, (_, _, first))) = counted.as_ref().filter(|_| max > 1) {
                                 let mut def = *first;
@@ -1591,21 +1588,18 @@ impl App {
                     if let Doc::Family(k) = se.doc.clone() {
                         let expert = se.expert();
                         let SymbolEditor { preview_values, expert: x, preview, look: shown_variant, row, .. } = se;
-                        egui::Frame::group(ui.style()).show(ui, |ui| {
-                            ui.set_width(ui.available_width());
-                            match family::shown_values(ui, prj, &k, (&vs, &os), (&look, &active_now), counted_range, preview_values, expert.then_some(&mut x.faded)) {
-                                Some(family::Shown::Defaults) => preview.pieces = None,
-                                Some(family::Shown::Count(n)) => preview.pieces = Some(n),
-                                Some(family::Shown::Variant(v)) => {
-                                    // As a click on the card of the variant, also when one is edited.
-                                    if matches!(row, Row::Variant(_)) {
-                                        *row = Row::Variant(v.clone());
-                                    }
-                                    *shown_variant = v;
+                        match family::shown_values(ui, prj, &k, (&vs, &os), (&look, &active_now), counted_range, preview_values, expert.then_some(&mut x.faded)) {
+                            Some(family::Shown::Defaults) => preview.pieces = None,
+                            Some(family::Shown::Count(n)) => preview.pieces = Some(n),
+                            Some(family::Shown::Variant(v)) => {
+                                // As a click on the card of the variant, also when one is edited.
+                                if matches!(row, Row::Variant(_)) {
+                                    *row = Row::Variant(v.clone());
                                 }
-                                None => {}
+                                *shown_variant = v;
                             }
-                        });
+                            None => {}
+                        }
                         ui.add_space(4.0);
                     }
                     // The pictures of all cards start at the same place (R36.1).

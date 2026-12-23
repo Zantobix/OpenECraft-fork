@@ -291,3 +291,37 @@ fn a_name_offered_below_a_field_is_taken_with_a_real_click() {
     frame(vec![button(item, false)], &mut value);
     assert_eq!(value, "2*count");
 }
+
+#[test]
+fn a_name_is_typed_into_the_number_field_of_a_part() {
+    // Belegprüfung nach P14 (R56.9, R55.5): `piece` could only be chosen from the list, typed
+    // into the number of a step it was lost; typed and the field left (Tab), it is the part.
+    let ctx = egui::Context::default();
+    let names = vec![("piece".to_string(), "One piece".to_string())];
+    let spec = Number { decimals: 1, step: 1.0, ..Default::default() };
+    let mut part = "71".to_string();
+    let id = egui::Id::unique("part");
+    let frame = |events: Vec<egui::Event>, part: &mut String| {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(400.0, 400.0))), events, ..Default::default() };
+        let mut field = egui::Rect::NOTHING;
+        ctx.run_ui(input, |ui| {
+            named_part(ui, id, part, &spec, &names, 48.0);
+            field = ui.min_rect();
+        }).textures_delta.clear();
+        field
+    };
+    let field = frame(vec![], &mut part);
+    let at = field.left_center() + egui::vec2(8.0, 0.0);
+    let button = |pressed: bool| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+    // A click into the number edits it as text (all of it chosen), then "piece" is typed.
+    frame(vec![egui::Event::PointerMoved(at), button(true)], &mut part);
+    frame(vec![button(false)], &mut part);
+    frame(vec![], &mut part);
+    frame(vec![egui::Event::Text("piece".into())], &mut part);
+    frame(vec![], &mut part);
+    // Away from the list, the field left with Tab.
+    frame(vec![egui::Event::PointerMoved(egui::pos2(390.0, 390.0)), egui::Event::Key { key: egui::Key::Tab, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() }], &mut part);
+    frame(vec![], &mut part);
+    frame(vec![], &mut part);
+    assert_eq!(part, "piece");
+}

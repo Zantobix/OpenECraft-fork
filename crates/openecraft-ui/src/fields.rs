@@ -238,6 +238,12 @@ pub fn number(ui: &mut egui::Ui, value: &mut f64, spec: &Number) -> bool {
 }
 
 fn number_at(ui: &mut egui::Ui, value: &mut f64, spec: &Number) -> (bool, [egui::Rect; 2], egui::Response) {
+    number_typed(ui, value, spec, None)
+}
+
+/// [`number_at`] that keeps in `other` a text typed into it that is not a number (a name or an
+/// expression), `None` while it is one.
+fn number_typed(ui: &mut egui::Ui, value: &mut f64, spec: &Number, other: Option<&std::cell::RefCell<Option<String>>>) -> (bool, [egui::Rect; 2], egui::Response) {
     let before = *value;
     let decimals = spec.decimals;
     let mut rects = [egui::Rect::NOTHING; 2];
@@ -249,7 +255,13 @@ fn number_at(ui: &mut egui::Ui, value: &mut f64, spec: &Number) -> (bool, [egui:
             .speed(spec.step / POINTS_PER_STEP)
             .max_decimals(decimals)
             .custom_formatter(move |n, _| shown.text(n))
-            .custom_parser(move |t| typed.parse(t));
+            .custom_parser(move |t| {
+                let n = typed.parse(t);
+                if let Some(o) = other {
+                    *o.borrow_mut() = n.is_none().then(|| t.trim().to_string()).filter(|t| !t.is_empty());
+                }
+                n
+            });
         drag = drag.range(spec.min.unwrap_or(f64::NEG_INFINITY)..=spec.max.unwrap_or(f64::INFINITY)).clamp_existing_to_range(false);
         let field = ui.add(drag);
         let (clicked, r) = arrows(ui, spec.can(*value, true), spec.can(*value, false));
@@ -326,38 +338,80 @@ pub fn vector_parts(ui: &mut egui::Ui, id: egui::Id, parts: &mut [String], axes:
     let mut changed = false;
     let n = parts.len().min(axes.len());
     axes_wrapped(ui, id, n, |ui, k| {
-        let (part, a) = (&mut parts[k], axes[k]);
-        ui.add(egui::Label::new(a).selectable(false));
-        let (field, typed) = match parse_number(part) {
-            Some(mut v) => {
-                let (c, _, field) = number_at(ui, &mut v, spec);
-                if c {
-                    *part = format!("{}", (v * 1000.0).round() / 1000.0);
-                    changed = true;
-                }
-                (field, String::new())
-            }
-            _ => {
-                let field = ui.add(egui::TextEdit::singleline(part).desired_width(VECTOR_TEXT_WIDTH));
-                changed |= field.changed();
-                (field, part.clone())
-            }
-        };
-        if names.is_empty() {
-            return;
-        }
-        let mut offered: Vec<(String, String)> = Vec::new();
-        if parse_number(part).is_none() {
-            offered.push((String::new(), openecraft_i18n::tr("A number").to_string()));
-        }
-        offered.extend(names.iter().cloned());
-        if let Some(pick) = suggested(ui, id.with(k), &field, &offered, &typed) {
-            // "A number": empty, the caller puts the number the name stands for now.
-            *part = pick;
-            changed = true;
-        }
+        ui.add(egui::Label::new(axes[k]).selectable(false));
+        changed |= named_part(ui, id.with(k), &mut parts[k], spec, names, VECTOR_TEXT_WIDTH);
     });
     changed
+}
+
+/// One value that may be a number or, where `names` are given, a name or a formula (a part of
+/// [`vector_parts`], a number of Expert): a number field into which a name or a formula can be
+/// typed as well (`piece` typed into a step, not only chosen), a text field for a name or a
+/// formula; the names offered below it while it is edited ([`suggested`], "A number" for a
+/// name). `part` as the values store it (a number with a point; empty after "A number").
+/// Whether it changed.
+pub fn named_part(ui: &mut egui::Ui, id: egui::Id, part: &mut String, spec: &Number, names: &[(String, String)], width: f32) -> bool {
+    let mut changed = false;
+    let pending = id.with("typed");
+    let (field, typed) = match parse_number(part) {
+        Some(mut v) => {
+            let other = std::cell::RefCell::new(None);
+            let (c, _, field) = number_typed(ui, &mut v, spec, (!names.is_empty()).then_some(&other));
+            if c {
+                *part = format!("{}", (v * 1000.0).round() / 1000.0);
+                changed = true;
+            }
+            // A name or a formula typed into the number field: kept while it is typed, taken
+            // when the field is left.
+            let typed = match other.into_inner() {
+                Some(t) => {
+                    ui.data_mut(|d| d.insert_temp(pending, t.clone()));
+                    t
+                }
+                None if field.changed() || c => {
+                    ui.data_mut(|d| d.remove::<String>(pending));
+                    String::new()
+                }
+                None => ui.data(|d| d.get_temp::<String>(pending)).unwrap_or_default(),
+            };
+            (field, typed)
+        }
+        _ => {
+            let field = ui.add(egui::TextEdit::singleline(part).desired_width(width));
+            changed |= field.changed();
+            (field, part.clone())
+        }
+    };
+    if names.is_empty() {
+        return changed;
+    }
+    let mut offered: Vec<(String, String)> = Vec::new();
+    if parse_number(part).is_none() {
+        offered.push((String::new(), openecraft_i18n::tr("A number").to_string()));
+    }
+    offered.extend(names.iter().cloned());
+    if let Some(pick) = suggested(ui, id, &field, &offered, &typed) {
+        // "A number": empty, the caller puts the number the name stands for now.
+        *part = pick;
+        ui.data_mut(|d| d.remove::<String>(pending));
+        return true;
+    }
+    let open: Option<egui::Rect> = ui.data(|d| d.get_temp(id.with("suggested")));
+    if !field.has_focus() && open.is_none() && !typed.is_empty() && parse_number(part).is_some() {
+        ui.data_mut(|d| d.remove::<String>(pending));
+        *part = typed;
+        changed = true;
+    }
+    changed
+}
+
+/// `typed` with the name `name` in the place of the word typed last: as `{name}` in a text that
+/// fills names in (`braces`), else as it is in a formula.
+pub fn with_name(typed: &str, name: &str, braces: bool) -> String {
+    let word = typed.rsplit(|c: char| !(c.is_alphanumeric() || c == '_')).next().unwrap_or("");
+    let kept = &typed[..typed.len() - word.len()];
+    let kept = if braces { kept.strip_suffix('{').unwrap_or(kept) } else { kept };
+    if braces { format!("{kept}{{{name}}}") } else { format!("{kept}{name}") }
 }
 
 /// The names `names` (name, what it stands for) offered in a list below `field` while it is
@@ -459,10 +513,7 @@ pub fn named_text(ui: &mut egui::Ui, value: &mut String, names: &[(String, Strin
     let typed = value.clone();
     if let Some(n) = suggested(ui, field.id, &field, names, &typed) {
         // The word typed last gives way to the name chosen.
-        let word = typed.rsplit(|c: char| !(c.is_alphanumeric() || c == '_')).next().unwrap_or("");
-        let kept = &typed[..typed.len() - word.len()];
-        let kept = if braces { kept.strip_suffix('{').unwrap_or(kept) } else { kept };
-        *value = if braces { format!("{kept}{{{n}}}") } else { format!("{kept}{n}") };
+        *value = with_name(&typed, &n, braces);
         changed = true;
     }
     changed

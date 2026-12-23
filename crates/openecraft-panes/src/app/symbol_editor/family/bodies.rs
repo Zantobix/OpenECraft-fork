@@ -6,6 +6,8 @@ use super::*;
 use openecraft_parts::bodies::{Body, Cuts, Join, Shape};
 use openecraft_parts::stack;
 use openecraft_core::families::commands::{run_on_bodies, Bodies, Op};
+mod drops;
+use drops::{moved_in_stack, on_head};
 use crate::app::symbol_editor::marks::{self, free_colour, Mark};
 
 /// A new body: its shape.
@@ -399,49 +401,6 @@ pub fn apply(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) -> Opti
         }
         _ => chosen,
     }
-}
-
-/// `bodies` with a group moved as a block or something dragged to another place (B7.2);
-/// gives the index of the body chosen after it.
-fn moved_in_stack(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>) -> Option<usize> {
-    match *op {
-        BodyOp::MoveGroup(ref g, up) => {
-            let was = chosen.and_then(|c| bodies.get(c)).cloned();
-            if let Some(order) = stack::group_moved(&group_keys(bodies), g, up) {
-                stack::permute(bodies, &order);
-            }
-            was.and_then(|b| bodies.iter().position(|x| *x == b)).or(chosen)
-        }
-        BodyOp::MoveBlock(ref members, up) => {
-            let was = chosen.and_then(|c| bodies.get(c)).cloned();
-            if let Some(order) = stack::block_moved(&group_keys(bodies), members, up) {
-                stack::permute(bodies, &order);
-            }
-            was.and_then(|b| bodies.iter().position(|x| *x == b)).or(chosen)
-        }
-        BodyOp::Drop(super::structure::Dragged::Block(ref members), onto, under) if onto < bodies.len() => {
-            let Some(order) = stack::block_dropped(&group_keys(bodies), members, onto, under) else { return chosen };
-            stack::permute(bodies, &order);
-            chosen.and_then(|c| stack::place_of(&order, c))
-        }
-        // A body dragged onto another: the way of 2D too (`stack::dropped_onto`).
-        BodyOp::Drop(super::structure::Dragged::Row(_, i), onto, under) => stack::dropped_onto(&mut Bodies(bodies), i, onto, under).or(chosen),
-        BodyOp::Drop(super::structure::Dragged::Group(ref g), onto, under) if onto < bodies.len() => {
-            let keys = group_keys(bodies);
-            let Some(from) = stack::units(&keys).into_iter().find(|r| !g.is_empty() && keys[r.start] == g) else { return chosen };
-            let Some(order) = stack::dropped(&keys, from, onto, true, under) else { return chosen };
-            stack::permute(bodies, &order);
-            chosen.and_then(|c| stack::place_of(&order, c))
-        }
-        _ => chosen,
-    }
-}
-
-/// What `d` dropped on the head of a section with the bodies `list` (top first) does: over its top
-/// body; under its last one where it is folded away (review R56.3: where the line is drawn).
-fn on_head(d: super::structure::Drop, list: &[usize], open: bool) -> Option<BodyOp> {
-    let (top, last) = (list.first()?, list.last()?);
-    Some(if d.under && !open { BodyOp::Drop(d.what, *last, true) } else { BodyOp::Drop(d.what, *top, false) })
 }
 
 /// The keys of the groups of `bodies`, place by place (empty: none), for [`stack`].
@@ -1610,7 +1569,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
                     }
                 });
                 // Dropped on the head of a group: into it, over the others of it ([`on_head`]).
-                if let Some(d) = super::structure::drag_and_drop(ui, group_grip.as_ref(), &head, super::structure::Dragged::Group(gk.clone())) {
+                if let Some(d) = super::structure::drag_and_drop(ui, group_grip.as_ref(), &head, super::structure::Dragged::Group(gk.clone()), |d| on_head(d.clone(), &list, open).is_some_and(|op| super::structure::changed(&bodies, |b| { moved_in_stack(b, &op, None); }))) {
                     dropped = on_head(d, &list, open);
                 }
             } else {
@@ -1625,7 +1584,12 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
                     });
                 }
                 let what = block.clone().map_or(super::structure::Dragged::Row(None, 0), super::structure::Dragged::Block);
-                match super::structure::drag_and_drop(ui, group_grip.as_ref(), &head, what) {
+                let takes = |d: &super::structure::Drop| match d.what {
+                    super::structure::Dragged::Row(None, _) => condition.is_some() && level.rank() >= openecraft_core::families::schema::ADVANCED && !inherited,
+                    super::structure::Dragged::Block(_) | super::structure::Dragged::Group(_) => on_head(d.clone(), &list, open).is_some_and(|op| super::structure::changed(&bodies, |b| { moved_in_stack(b, &op, None); })),
+                    _ => false,
+                };
+                match super::structure::drag_and_drop(ui, group_grip.as_ref(), &head, what, takes) {
                     // R48.14: dropped on the head of a condition, the body gets it, as an element
                     // dropped on a layer in 2D (the command "Belongs to").
                     Some(super::structure::Drop { what: super::structure::Dragged::Row(None, i), .. }) => {
@@ -1675,7 +1639,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
                 l.grip = !inherited;
                 let r = super::structure::line(ui, &l);
                 r.name.context_menu(|ui| shared_body_menu(ui, prj, key, (i, b), level.rank()));
-                if let Some(d) = super::structure::drag_and_drop(ui, r.grip.as_ref(), &r.row, super::structure::Dragged::Row(None, i)) {
+                if let Some(d) = super::structure::drag_and_drop(ui, r.grip.as_ref(), &r.row, super::structure::Dragged::Row(None, i), |d| super::structure::changed(&bodies, |b| { moved_in_stack(b, &BodyOp::Drop(d.what.clone(), i, d.under), None); })) {
                     dropped = Some(BodyOp::Drop(d.what, i, d.under));
                 }
                 if l.on && reveal {
