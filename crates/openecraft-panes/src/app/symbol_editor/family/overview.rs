@@ -100,7 +100,7 @@ pub enum Own {
 
 /// What family `key` does differently from its base family (Mock 19: "what this family
 /// does differently"), in words, each with what takes it back; empty for a family without
-/// a base.
+/// a base. Names of the built-in families in the language shown, also in a changed copy.
 pub fn differences(prj: &Project, key: &str) -> Vec<(String, Own)> {
     let Some(f) = families::get(prj, key) else { return Vec::new() };
     if f.parent.is_empty() {
@@ -121,17 +121,17 @@ pub fn differences(prj: &Project, key: &str) -> Vec<(String, Own)> {
     });
     let (variants, options): (Vec<_>, Vec<_>) = values.partition(|(variant, _, _)| *variant);
     for (_, key, name) in options {
-        let name = families::name_of(f, name);
+        let name = families::translated(name);
         let text = if base_options.iter().any(|(_, b)| &b.key == key) { tr_fmt!("Value {} changed", name) } else { tr_fmt!("Value {} added", name) };
         out.push((text, Own::Option(key.clone())));
     }
     for (_, key, name) in variants {
-        let name = families::name_of(f, name);
+        let name = families::translated(name);
         let text = if base_variants.iter().any(|(_, b)| &b.key == key) { tr_fmt!("Variant {} changed", name) } else { tr_fmt!("Variant {} added", name) };
         out.push((text, Own::Variant(key.clone())));
     }
     for (group, value) in &list.defaults() {
-        let shown = families::options(prj, key).into_iter().find(|(_, o)| &o.key == value).map_or_else(|| value.clone(), |(of, o)| families::name_of(of, &o.name));
+        let shown = families::options(prj, key).into_iter().find(|(_, o)| &o.key == value).map_or_else(|| value.clone(), |(_, o)| families::translated(&o.name));
         out.push((tr_fmt!("Default of {}: {}", families::translated(group), shown), Own::Default(group.clone())));
     }
     if count.is_some() {
@@ -144,14 +144,20 @@ pub fn differences(prj: &Project, key: &str) -> Vec<(String, Own)> {
         out.push((tr_fmt!("Bodies changed, added or hidden: {}", f.body_overrides.len()), Own::Bodies));
     }
     for c in &f.connections {
-        let text = if base_connections.iter().any(|b| b.name == c.inherits()) { tr_fmt!("Connection {} changed", c.name) } else { tr_fmt!("Connection {} added", c.name) };
+        let in_base = base_connections.iter().any(|b| b.name == c.inherits());
+        // One of the base kept with its name only takes all from it (mouse proof P17: a change
+        // of L listed N and PE as changed too).
+        if in_base && *c == (openecraft_core::model::families::Connection { name: c.name.clone(), ..Default::default() }) {
+            continue;
+        }
+        let text = if in_base { tr_fmt!("Connection {} changed", c.name) } else { tr_fmt!("Connection {} added", c.name) };
         out.push((text, Own::Connection(c.name.clone())));
     }
     for (name, v) in &list.constants() {
         out.push((tr_fmt!("Constant {} = {}", name, v), Own::Constant(name.clone())));
     }
     for g in &f.groups {
-        out.push((tr_fmt!("Group {} added", families::name_of(f, &g.name)), Own::Group(g.key.clone())));
+        out.push((tr_fmt!("Group {} added", families::translated(&g.name)), Own::Group(g.key.clone())));
     }
     if !f.mounting.is_empty() {
         out.push((tr("Mounting of its own").to_string(), Own::Mounting));

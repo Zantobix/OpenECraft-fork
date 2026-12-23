@@ -431,6 +431,11 @@ pub fn listed(ui: &mut egui::Ui, id: egui::Id, names: &[(String, String)], typed
         })
         .inner;
     let pick = suggested(ui, id, &field, names, typed);
+    // While the list is open the field shows no tooltip over it (mouse proof P17).
+    let mut field = field;
+    if ui.data(|d| d.get_temp::<egui::Rect>(id.with("suggested"))).is_some() {
+        field.flags.remove(egui::response::Flags::HOVERED | egui::response::Flags::CONTAINS_POINTER);
+    }
     (field, pick)
 }
 

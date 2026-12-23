@@ -406,6 +406,39 @@ fn the_list_of_a_field_at_the_bottom_of_the_screen_opens_above_it() {
 }
 
 #[test]
+fn a_field_with_its_list_open_shows_no_tooltip_over_the_list() {
+    // Mouse proof P17: the tooltip of "Sichtbar wenn" lay over the first names of the list.
+    let ctx = egui::Context::default();
+    let names = vec![("usb".to_string(), "USB charger".to_string()), ("flush".to_string(), "Flush".to_string())];
+    let mut value = "us".to_string();
+    let id = egui::Id::unique("keys");
+    let hovered = std::cell::Cell::new((false, egui::Rect::NOTHING));
+    let frame = |events: Vec<egui::Event>, value: &mut String| {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(400.0, 400.0))), events, ..Default::default() };
+        let mut out = ctx.run_ui(input, |ui| {
+            ui.set_width(200.0);
+            let typed = value.clone();
+            let (r, _) = listed(ui, id, &names, &typed, |ui| ui.add(egui::TextEdit::singleline(value).desired_width(f32::INFINITY)));
+            hovered.set((r.hovered(), r.rect));
+        });
+        out.textures_delta.clear();
+    };
+    frame(vec![], &mut value);
+    let on = hovered.get().1.center();
+    frame(vec![egui::Event::PointerMoved(on)], &mut value);
+    assert!(hovered.get().0, "hovered while no list is open");
+    let strip: egui::Rect = ctx.data(|d| d.get_temp(id.with("strip"))).unwrap();
+    let button = |at: egui::Pos2, pressed: bool| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+    frame(vec![egui::Event::PointerMoved(strip.center())], &mut value);
+    frame(vec![button(strip.center(), true)], &mut value);
+    frame(vec![button(strip.center(), false)], &mut value);
+    frame(vec![egui::Event::PointerMoved(on)], &mut value);
+    frame(vec![], &mut value);
+    assert!(ctx.data(|d| d.get_temp::<egui::Rect>(id.with("suggested"))).is_some(), "the list is open");
+    assert!(!hovered.get().0, "no tooltip while the list is open");
+}
+
+#[test]
 fn a_name_chosen_after_a_word_none_contains_follows_it() {
     assert_eq!(with_name("L", "n", true), "L{n}");
     // A letter of a label is no start of a name written small, nor a letter inside it.

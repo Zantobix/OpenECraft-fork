@@ -1953,3 +1953,23 @@ fn the_points_of_the_variant_shown_are_seen_around_the_base_form() {
     assert_eq!(rings("1"), 2);
     assert_eq!(rings("3"), 3);
 }
+
+#[test]
+fn a_changed_built_in_family_shows_its_names_in_the_language_shown_and_only_what_differs() {
+    // Mouse proof P17: once the socket outlet was changed (a copy in the library), its groups
+    // read "Gruppe Flush-mounted hinzugefügt" in German. A name of the built-in families is
+    // translated where it is shown.
+    let mut prj = Project::default();
+    // As the table of the connections stores a change of L: the whole list, the others by name.
+    let mut f = families::editable(families::get(&prj, "socket.schuko").unwrap());
+    f.connections = families::own_connection_list(&prj, "socket.schuko");
+    f.connections[0].voltage = Some(400.0);
+    families::define(&mut prj, f).unwrap();
+    assert!(families::overrides_builtin(&prj, "socket.schuko"));
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || {
+        let own: Vec<String> = differences(&prj, "socket.schuko").into_iter().map(|(t, _)| t).collect();
+        assert!(own.iter().any(|t| t.contains("Unterputz")), "{own:?}");
+        assert!(own.iter().all(|t| !t.contains("Flush-mounted")), "{own:?}");
+        assert!(own.iter().any(|t| t == "Anschluss L geändert") && own.iter().all(|t| !t.contains("Anschluss N") && !t.contains("Anschluss PE")), "only what differs: {own:?}");
+    });
+}
