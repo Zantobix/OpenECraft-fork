@@ -325,3 +325,54 @@ fn a_name_is_typed_into_the_number_field_of_a_part() {
     frame(vec![], &mut part);
     assert_eq!(part, "piece");
 }
+
+#[test]
+fn a_field_with_names_shows_a_strip_below_it_that_opens_the_list_of_all() {
+    // Review R57.4 (picture 1: a narrow strip with ⌄ under the field): one sees that the names
+    // can be chosen. A click on the strip opens the list of all names, also for a word typed that
+    // none contains ("L" in a label: before no list); the name chosen follows the word.
+    let ctx = egui::Context::default();
+    let names = vec![("n".to_string(), "Number of the piece".to_string()), ("count".to_string(), "Number of pieces".to_string())];
+    let mut value = "L".to_string();
+    let id = egui::Id::unique("label");
+    let frame = |events: Vec<egui::Event>, value: &mut String| {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(400.0, 400.0))), events, ..Default::default() };
+        let mut out = ctx.run_ui(input, |ui| {
+            ui.set_width(200.0);
+            let typed = value.clone();
+            let (_, pick) = listed(ui, id, &names, &typed, |ui| ui.add(egui::TextEdit::singleline(value).desired_width(f32::INFINITY)));
+            if let Some(n) = pick {
+                *value = with_name(&typed, &n, true);
+            }
+        });
+        out.textures_delta.clear();
+        out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some((t.galley.text().to_string(), t.pos)) } else { None }).collect::<Vec<_>>()
+    };
+    frame(vec![], &mut value);
+    let strip: egui::Rect = ctx.data(|d| d.get_temp(id.with("strip"))).expect("the strip below the field");
+    assert!((strip.height() - LIST_STRIP).abs() < 0.5 && strip.width() > 100.0, "{strip:?}");
+    assert!(frame(vec![], &mut value).iter().all(|(t, _)| !t.contains("(n)")), "closed until clicked");
+    let button = |at: egui::Pos2, pressed: bool| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+    let at = strip.center();
+    frame(vec![egui::Event::PointerMoved(at)], &mut value);
+    frame(vec![button(at, true)], &mut value);
+    frame(vec![button(at, false)], &mut value);
+    let texts = frame(vec![], &mut value);
+    let n = texts.iter().find(|(t, _)| t.contains("(n)")).unwrap_or_else(|| panic!("all names: {texts:?}"));
+    assert!(texts.iter().any(|(t, _)| t.contains("(count)")));
+    assert!(n.1.y >= strip.bottom() - 1.0, "below the strip");
+    let item = n.1 + egui::vec2(10.0, 6.0);
+    frame(vec![egui::Event::PointerMoved(item)], &mut value);
+    frame(vec![button(item, true)], &mut value);
+    frame(vec![button(item, false)], &mut value);
+    assert_eq!(value, "L{n}");
+    assert!(frame(vec![], &mut value).iter().all(|(t, _)| !t.contains("(count)")), "closed after the choice");
+}
+
+#[test]
+fn a_name_chosen_after_a_word_none_contains_follows_it() {
+    assert_eq!(with_name("L", "n", true), "L{n}");
+    assert_eq!(with_name("L{", "n", true), "L{n}");
+    assert_eq!(with_name("2*co", "count", false), "2*count");
+    assert_eq!(with_name("2*", "count", false), "2*count");
+}

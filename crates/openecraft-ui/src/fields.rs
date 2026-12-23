@@ -353,7 +353,16 @@ pub fn vector_parts(ui: &mut egui::Ui, id: egui::Id, parts: &mut [String], axes:
 pub fn named_part(ui: &mut egui::Ui, id: egui::Id, part: &mut String, spec: &Number, names: &[(String, String)], width: f32) -> bool {
     let mut changed = false;
     let pending = id.with("typed");
-    let (field, typed) = match parse_number(part) {
+    let mut typed = String::new();
+    let mut offered: Vec<(String, String)> = Vec::new();
+    if !names.is_empty() {
+        if parse_number(part).is_none() {
+            offered.push((String::new(), openecraft_i18n::tr("A number").to_string()));
+        }
+        offered.extend(names.iter().cloned());
+    }
+    let typed_now = if parse_number(part).is_some() { ui.data(|d| d.get_temp::<String>(pending)).unwrap_or_default() } else { part.clone() };
+    let (field, pick) = listed(ui, id, &offered, &typed_now, |ui| match parse_number(part) {
         Some(mut v) => {
             let other = std::cell::RefCell::new(None);
             let (c, _, field) = number_typed(ui, &mut v, spec, (!names.is_empty()).then_some(&other));
@@ -363,7 +372,7 @@ pub fn named_part(ui: &mut egui::Ui, id: egui::Id, part: &mut String, spec: &Num
             }
             // A name or a formula typed into the number field: kept while it is typed, taken
             // when the field is left.
-            let typed = match other.into_inner() {
+            typed = match other.into_inner() {
                 Some(t) => {
                     ui.data_mut(|d| d.insert_temp(pending, t.clone()));
                     t
@@ -374,23 +383,19 @@ pub fn named_part(ui: &mut egui::Ui, id: egui::Id, part: &mut String, spec: &Num
                 }
                 None => ui.data(|d| d.get_temp::<String>(pending)).unwrap_or_default(),
             };
-            (field, typed)
+            field
         }
         _ => {
             let field = ui.add(egui::TextEdit::singleline(part).desired_width(width));
             changed |= field.changed();
-            (field, part.clone())
+            typed = part.clone();
+            field
         }
-    };
+    });
     if names.is_empty() {
         return changed;
     }
-    let mut offered: Vec<(String, String)> = Vec::new();
-    if parse_number(part).is_none() {
-        offered.push((String::new(), openecraft_i18n::tr("A number").to_string()));
-    }
-    offered.extend(names.iter().cloned());
-    if let Some(pick) = suggested(ui, id, &field, &offered, &typed) {
+    if let Some(pick) = pick {
         // "A number": empty, the caller puts the number the name stands for now.
         *part = pick;
         ui.data_mut(|d| d.remove::<String>(pending));
@@ -405,10 +410,58 @@ pub fn named_part(ui: &mut egui::Ui, id: egui::Id, part: &mut String, spec: &Num
     changed
 }
 
+/// The height of the strip below a field with names ([`listed`]).
+pub const LIST_STRIP: f32 = 9.0;
+
+/// A field that offers `names` (name, what it stands for), drawn by `add` (reviews R56.12,
+/// R57.4: "jetzt weiß man ja nicht, dass man da klicken kann"): below it a narrow strip with ⌄,
+/// as wide as the field, that opens the list of all names; while the field is edited the list
+/// shows those containing the last word of `typed` ([`suggested`]). The one place of every field
+/// with names: numbers, texts, formulas, the rules. Gives the field and the name chosen.
+pub fn listed(ui: &mut egui::Ui, id: egui::Id, names: &[(String, String)], typed: &str, add: impl FnOnce(&mut egui::Ui) -> egui::Response) -> (egui::Response, Option<String>) {
+    if names.is_empty() {
+        return (add(ui), None);
+    }
+    let field = ui
+        .vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
+            let field = add(ui);
+            list_strip(ui, id, field.rect.width());
+            field
+        })
+        .inner;
+    let pick = suggested(ui, id, &field, names, typed);
+    (field, pick)
+}
+
+/// The strip with ⌄ below a field of [`listed`], `width` wide: a click opens or closes the list
+/// of all names.
+fn list_strip(ui: &mut egui::Ui, id: egui::Id, width: f32) {
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(width.max(24.0), LIST_STRIP), egui::Sense::click());
+    let resp = resp.on_hover_text(openecraft_i18n::tr("Show the names that can be chosen"));
+    let v = ui.visuals();
+    let fill = if resp.hovered() { v.widgets.hovered.weak_bg_fill } else { v.widgets.inactive.weak_bg_fill };
+    let colour = if resp.hovered() { v.strong_text_color() } else { v.text_color() };
+    let radius = egui::CornerRadius { nw: 0, ne: 0, sw: 3, se: 3 };
+    ui.painter().rect(rect, radius, fill, v.widgets.inactive.bg_stroke, egui::StrokeKind::Inside);
+    icons::paint(ui.painter(), egui::Rect::from_center_size(rect.center(), egui::vec2(LIST_STRIP + 2.0, LIST_STRIP)), Icon::ChevronDown, colour);
+    let listed = id.with("listed");
+    ui.data_mut(|d| d.insert_temp(id.with("strip"), rect));
+    if resp.clicked() {
+        let open = ui.data(|d| d.get_temp::<bool>(listed)).unwrap_or(false);
+        ui.data_mut(|d| d.insert_temp(listed, !open));
+    }
+}
+
 /// `typed` with the name `name` in the place of the word typed last: as `{name}` in a text that
 /// fills names in (`braces`), else as it is in a formula.
 pub fn with_name(typed: &str, name: &str, braces: bool) -> String {
     let word = typed.rsplit(|c: char| !(c.is_alphanumeric() || c == '_')).next().unwrap_or("");
+    // A word that is no part of the name stays, the name follows it (review R57.4: "L" and
+    // `{n}` chosen give "L{n}").
+    if !word.is_empty() && !name.to_lowercase().contains(&word.to_lowercase()) {
+        return if braces { format!("{typed}{{{name}}}") } else { format!("{typed} {name}") };
+    }
     let kept = &typed[..typed.len() - word.len()];
     let kept = if braces { kept.strip_suffix('{').unwrap_or(kept) } else { kept };
     if braces { format!("{kept}{{{name}}}") } else { format!("{kept}{name}") }
@@ -416,20 +469,35 @@ pub fn with_name(typed: &str, name: &str, braces: bool) -> String {
 
 /// The names `names` (name, what it stands for) offered in a list below `field` while it is
 /// edited (review R56.12, as an input with suggestions): those containing the last word of
-/// `typed`, all for none. Gives the name clicked. The list stays while the pointer is on it, so
-/// that a click on it is not lost when the field gives up its focus.
+/// `typed`, all for none or where none contains it (review R57.4: "L" typed, no list); all of
+/// them while the list is opened by the strip of [`listed`]. Gives the name clicked. The list
+/// stays while the pointer is on it, so that a click on it is not lost when the field gives up
+/// its focus; a click elsewhere closes it.
 pub fn suggested(ui: &mut egui::Ui, id: egui::Id, field: &egui::Response, names: &[(String, String)], typed: &str) -> Option<String> {
+    let (listed_id, strip) = (id.with("listed"), ui.data(|d| d.get_temp::<egui::Rect>(id.with("strip"))));
     let id = id.with("suggested");
     let over: Option<egui::Rect> = ui.data(|d| d.get_temp(id));
-    let pointer_on = over.zip(ui.input(|i| i.pointer.hover_pos())).is_some_and(|(r, p)| r.contains(p));
+    let hover = ui.input(|i| i.pointer.hover_pos());
+    let pointer_on = over.zip(hover).is_some_and(|(r, p)| r.contains(p));
+    let mut listed = ui.data(|d| d.get_temp::<bool>(listed_id)).unwrap_or(false);
+    // A click beside the list, the strip and the field closes the list opened by the strip.
+    let on_strip = strip.zip(hover).is_some_and(|(r, p)| r.contains(p));
+    if listed && ui.input(|i| i.pointer.any_pressed()) && !pointer_on && !on_strip && !field.hovered() {
+        listed = false;
+        ui.data_mut(|d| d.insert_temp(listed_id, false));
+    }
     let word = typed.rsplit(|c: char| !(c.is_alphanumeric() || c == '_')).next().unwrap_or("").to_lowercase();
-    let shown: Vec<&(String, String)> = names.iter().filter(|(n, w)| word.is_empty() || n.to_lowercase().contains(&word) || w.to_lowercase().contains(&word)).collect();
-    if shown.is_empty() || !(field.has_focus() || (over.is_some() && pointer_on)) {
+    let mut shown: Vec<&(String, String)> = names.iter().filter(|(n, w)| listed || word.is_empty() || n.to_lowercase().contains(&word) || w.to_lowercase().contains(&word)).collect();
+    if shown.is_empty() {
+        shown = names.iter().collect();
+    }
+    if shown.is_empty() || !(listed || field.has_focus() || (over.is_some() && pointer_on)) {
         ui.data_mut(|d| d.remove::<egui::Rect>(id));
         return None;
     }
     let mut pick = None;
-    let area = egui::Area::new(id).order(egui::Order::Foreground).fixed_pos(field.rect.left_bottom()).show(ui.ctx(), |ui| {
+    let below = strip.filter(|r| (r.top() - field.rect.bottom()).abs() < 2.0).map_or(field.rect.left_bottom(), |r| r.left_bottom());
+    let area = egui::Area::new(id).order(egui::Order::Foreground).fixed_pos(below).show(ui.ctx(), |ui| {
         egui::Frame::popup(ui.style()).show(ui, |ui| {
             ui.set_max_width(320.0);
             egui::ScrollArea::vertical().max_height(220.0).show(ui, |ui| {
@@ -445,6 +513,7 @@ pub fn suggested(ui: &mut egui::Ui, id: egui::Id, field: &egui::Response, names:
     ui.data_mut(|d| {
         if pick.is_some() {
             d.remove::<egui::Rect>(id);
+            d.insert_temp(listed_id, false);
         } else {
             d.insert_temp(id, area.response.rect);
         }
@@ -507,11 +576,16 @@ pub fn text_lines(ui: &mut egui::Ui, value: &mut String) -> egui::Response {
 /// chosen takes the place of the word typed last, as `{name}` in a text that fills names in
 /// (`braces`), else as it is in the expression. Whether it changed.
 pub fn named_text(ui: &mut egui::Ui, value: &mut String, names: &[(String, String)], braces: bool) -> bool {
-    let field = egui::TextEdit::singleline(value).desired_width(f32::INFINITY);
-    let field = ui.add(if braces { field } else { field.code_editor() }).on_hover_text(openecraft_i18n::tr("Names are offered below the field while it is edited"));
-    let mut changed = field.changed();
+    let id = ui.next_auto_id().with("named_text");
     let typed = value.clone();
-    if let Some(n) = suggested(ui, field.id, &field, names, &typed) {
+    let mut changed = false;
+    let (_, pick) = listed(ui, id, names, &typed, |ui| {
+        let field = egui::TextEdit::singleline(value).desired_width(f32::INFINITY);
+        let field = ui.add(if braces { field } else { field.code_editor() }).on_hover_text(openecraft_i18n::tr("Names are offered below the field while it is edited"));
+        changed = field.changed();
+        field
+    });
+    if let Some(n) = pick {
         // The word typed last gives way to the name chosen.
         *value = with_name(&typed, &n, braces);
         changed = true;
