@@ -408,6 +408,12 @@ fn the_list_of_a_field_at_the_bottom_of_the_screen_opens_above_it() {
 #[test]
 fn a_name_chosen_after_a_word_none_contains_follows_it() {
     assert_eq!(with_name("L", "n", true), "L{n}");
+    // A letter of a label is no start of a name written small, nor a letter inside it.
+    assert_eq!(with_name("N", "n", true), "N{n}");
+    assert_eq!(with_name("L", "mounting_style", true), "L{mounting_style}");
+    // A start or a part of two letters and more gives way to the name.
+    assert_eq!(with_name("c", "count", false), "count");
+    assert_eq!(with_name("5 * oun", "count", false), "5 * count");
     assert_eq!(with_name("L{", "n", true), "L{n}");
     assert_eq!(with_name("2*co", "count", false), "2*count");
     assert_eq!(with_name("2*", "count", false), "2*count");

@@ -457,9 +457,11 @@ fn list_strip(ui: &mut egui::Ui, id: egui::Id, width: f32) {
 /// fills names in (`braces`), else as it is in a formula.
 pub fn with_name(typed: &str, name: &str, braces: bool) -> String {
     let word = typed.rsplit(|c: char| !(c.is_alphanumeric() || c == '_')).next().unwrap_or("");
-    // A word that is no part of the name stays, the name follows it (review R57.4: "L" and
-    // `{n}` chosen give "L{n}").
-    if !word.is_empty() && !name.to_lowercase().contains(&word.to_lowercase()) {
+    // A word that is not the start of the name, or of two letters and more a part of it, stays,
+    // the name follows it (review R57.4: "L" and `{n}` chosen give "L{n}"; mouse proof: "N" and
+    // `{n}` gave "{n}", "L" and `{mounting_style}` "{mounting_style}").
+    let part = name.starts_with(word) || (word.chars().count() >= 2 && name.to_lowercase().contains(&word.to_lowercase()));
+    if !word.is_empty() && !part {
         return if braces { format!("{typed}{{{name}}}") } else { format!("{typed} {name}") };
     }
     let kept = &typed[..typed.len() - word.len()];
