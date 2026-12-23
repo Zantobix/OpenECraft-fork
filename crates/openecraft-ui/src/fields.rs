@@ -497,7 +497,11 @@ pub fn suggested(ui: &mut egui::Ui, id: egui::Id, field: &egui::Response, names:
     }
     let mut pick = None;
     let below = strip.filter(|r| (r.top() - field.rect.bottom()).abs() < 2.0).map_or(field.rect.left_bottom(), |r| r.left_bottom());
-    let area = egui::Area::new(id).order(egui::Order::Foreground).fixed_pos(below).show(ui.ctx(), |ui| {
+    // Above the field where the room below it is too small, never over it.
+    let high = over.map_or(shown.len() as f32 * 22.0 + 16.0, |r| r.height()).min(236.0);
+    let area = egui::Area::new(id).order(egui::Order::Foreground);
+    let area = if below.y + high > ui.ctx().content_rect().bottom() && field.rect.top() - high > ui.ctx().content_rect().top() { area.pivot(egui::Align2::LEFT_BOTTOM).fixed_pos(field.rect.left_top()) } else { area.fixed_pos(below) };
+    let area = area.show(ui.ctx(), |ui| {
         egui::Frame::popup(ui.style()).show(ui, |ui| {
             ui.set_max_width(320.0);
             egui::ScrollArea::vertical().max_height(220.0).show(ui, |ui| {

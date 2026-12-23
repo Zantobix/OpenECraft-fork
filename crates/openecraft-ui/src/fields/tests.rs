@@ -370,6 +370,42 @@ fn a_field_with_names_shows_a_strip_below_it_that_opens_the_list_of_all() {
 }
 
 #[test]
+fn the_list_of_a_field_at_the_bottom_of_the_screen_opens_above_it() {
+    // Mouse proof R57.4: under "Wie oft" near the bottom of the window the list ran off the
+    // screen. Where the room below is too small it opens above the field, never over it.
+    let ctx = egui::Context::default();
+    let names: Vec<(String, String)> = (0..6).map(|i| (format!("name{i}"), format!("Name {i}"))).collect();
+    let mut value = String::new();
+    let id = egui::Id::unique("low");
+    let field = std::cell::Cell::new(egui::Rect::NOTHING);
+    let frame = |events: Vec<egui::Event>, value: &mut String| {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(400.0, 400.0))), events, ..Default::default() };
+        let mut out = ctx.run_ui(input, |ui| {
+            ui.add_space(340.0);
+            ui.set_width(200.0);
+            let typed = value.clone();
+            let (r, _) = listed(ui, id, &names, &typed, |ui| ui.add(egui::TextEdit::singleline(value).desired_width(f32::INFINITY)));
+            field.set(r.rect);
+        });
+        out.textures_delta.clear();
+        out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some((t.galley.text().to_string(), t.pos)) } else { None }).collect::<Vec<_>>()
+    };
+    frame(vec![], &mut value);
+    let strip: egui::Rect = ctx.data(|d| d.get_temp(id.with("strip"))).unwrap();
+    let button = |at: egui::Pos2, pressed: bool| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+    frame(vec![egui::Event::PointerMoved(strip.center())], &mut value);
+    frame(vec![button(strip.center(), true)], &mut value);
+    frame(vec![button(strip.center(), false)], &mut value);
+    for _ in 0..2 {
+        frame(vec![], &mut value);
+    }
+    let texts = frame(vec![], &mut value);
+    let shown: Vec<_> = texts.iter().filter(|(t, _)| t.contains("(name")).collect();
+    assert_eq!(shown.len(), 6, "{texts:?}");
+    assert!(shown.iter().all(|(_, p)| p.y < field.get().top() && p.y >= 0.0), "above the field: {shown:?} {:?}", field.get());
+}
+
+#[test]
 fn a_name_chosen_after_a_word_none_contains_follows_it() {
     assert_eq!(with_name("L", "n", true), "L{n}");
     assert_eq!(with_name("L{", "n", true), "L{n}");

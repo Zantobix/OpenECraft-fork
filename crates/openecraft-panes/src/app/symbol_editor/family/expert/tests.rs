@@ -540,4 +540,9 @@ fn a_condition_written_as_text_has_the_names_and_values_of_the_language_shown() 
     });
     // In English as it is.
     openecraft_i18n::with_lang(openecraft_i18n::Lang::En, || assert_eq!(shown_condition(&condition_vars(&prj, &k), stored), stored));
+    // The built-in family itself, unchanged, as the editor opens it.
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || {
+        let vars = condition_vars(&Project::default(), "socket.schuko");
+        assert_eq!(shown_condition(&vars, stored), "Schutzart == \"IP55 mit Klappdeckel\" && count > 1");
+    });
 }

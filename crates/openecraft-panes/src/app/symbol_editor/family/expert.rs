@@ -260,7 +260,8 @@ fn value_of<'a>(vars: &'a [Var], n: &str) -> Option<(&'a Var, String)> {
 /// "englische Namen im Regelfenster Text"); [`stored_condition`] back.
 pub fn shown_condition(vars: &[Var], when: &str) -> String {
     let named = expr::rename_by(when, |n| var_of(vars, n).filter(|v| v.name.eq_ignore_ascii_case(n.trim()) || v.before.iter().any(|b| b.eq_ignore_ascii_case(n.trim()))).filter(|v| v.shown != n).map(|v| v.shown.clone()));
-    expr::retext_by(&named, |t| value_of(vars, t).map(|(_, x)| families::translated(&x)).filter(|x| x != t))
+    // A built-in family has its values in the language shown already, its rules in English.
+    expr::retext_by(&named, |t| value_of(vars, t).or_else(|| value_of(vars, &families::translated(t))).map(|(_, x)| families::translated(&x)).filter(|x| x != t))
 }
 
 /// Condition `shown` written in the language shown as stored: the names of the parameters and of
