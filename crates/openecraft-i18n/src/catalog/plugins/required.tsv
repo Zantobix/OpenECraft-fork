@@ -934,7 +934,6 @@ Key of the type	Schlüssel des Typs	Clé du type	Clave del tipo
 Key of the type (list_page_types)	Schlüssel des Typs (list_page_types)	Clé du type (list_page_types)	Clave del tipo (list_page_types)
 Key of the value (see device_family)	Schlüssel des Werts (siehe device_family)	Clé de la valeur (voir device_family)	Clave del valor (ver device_family)
 Key of the value that changes the body	Schlüssel des Werts, der den Körper ändert	Clé de la valeur qui modifie le corps	Clave del valor que cambia el cuerpo
-Key of the variant	Schlüssel der Variante	Clé de la variante	Clave de la variante
 Key of the variant (default: the first)	Schlüssel der Variante (Vorgabe: die erste)	Clé de la variante (par défaut : la première)	Clave de la variante (por defecto: la primera)
 Key of the variant (default: the next number)	Schlüssel der Variante (Vorgabe: die nächste Zahl)	Clé de la variante (par défaut : le nombre suivant)	Clave de la variante (por defecto: el número siguiente)
 Key or id of the property	Schlüssel oder Kennung der Eigenschaft	Clé ou identifiant de la propriété	Clave o identificador de la propiedad
