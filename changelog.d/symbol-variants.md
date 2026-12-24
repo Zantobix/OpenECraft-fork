@@ -479,3 +479,12 @@
   family only, with Delete entirely, listed in the overview with an arrow that shows it again
   (`show_family_element`), and a change of one element makes only that one the family's own;
   drawings saved whole by an earlier version still load and take over from then on.
+  Green marks whatever is changed against what is inherited, in 2D and 3D: what a value or a
+  variant changes (also by a condition of a group or a rule, and in the base form what the
+  values shown change, such as the frame growing with the number), and what a family built on
+  another changed of its base, also marked in the structure; a value's card counts everything it
+  adds, changes or hides. A click on an element taken over only chooses it in the variant or
+  value edited (also in the structure); the first edit makes it a change. Deleting deletes only
+  in the base form or what exists in the value or variant alone, else it hides with a message,
+  on every way and at every level. The line over the drawing area names where elements are
+  hidden (an option, a variant, this family).

@@ -482,3 +482,43 @@ fn the_name_of_the_plan_point_ends_above_the_number_of_pieces() {
     let (name, size) = label.0[0];
     assert!(name.y + size / 2.0 <= at.y - high / 2.0, "{name:?} {size} over {at:?} {high}");
 }
+
+/// Frames of the drawing area of `se` with the grey elements `under` (each of the base form) and
+/// the pointer events `events`, one per frame: what the editor was asked for them.
+fn ghost_frames(se: &mut SymbolEditor, under: &[Prim], events: &[egui::Event]) -> Option<(openecraft_core::symbols::layers::Element, bool)> {
+    let ctx = egui::Context::default();
+    let sources: Vec<Option<openecraft_core::symbols::layers::Element>> = (0..under.len()).map(|index| Some(openecraft_core::symbols::layers::Element { layer: String::new(), id: String::new(), index })).collect();
+    let mut u = UserSymbol::default();
+    let mut asked = None;
+    for (n, e) in std::iter::once(None).chain(events.iter().cloned().map(Some)).enumerate() {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(800.0, 600.0))), time: Some(n as f64 * 0.05), events: e.into_iter().collect(), ..Default::default() };
+        let mut out = ctx.run_ui(input, |ui| canvas(ui, se, &mut u, under, Some(Ghosts { sources: &sources, asked: &mut asked })));
+        out.textures_delta.clear();
+        if asked.is_some() {
+            return asked;
+        }
+    }
+    asked
+}
+
+#[test]
+fn a_click_on_a_grey_element_only_chooses_it_and_a_drag_changes_it() {
+    // Review P21 (R47.21, R58.14, R59.2): in a value or a variant a click on an element taken over
+    // chooses it there (for its fields, Del and the menu) and changes nothing; the first real edit
+    // – dragging it – makes it a change, moved at once.
+    let line = Prim::Line { a: P { x: -60.0, y: 0.0 }, b: P { x: 60.0, y: 0.0 }, dashed: false };
+    let mut se = SymbolEditor { row: family::Row::Variant("two_way".into()), ..Default::default() };
+    let shapes = canvas_frame(&mut se, &mut UserSymbol::default(), std::slice::from_ref(&line), vec2(800.0, 600.0));
+    // The zero point is the middle of the paper of the drawing area.
+    let at = shapes.iter().find_map(|s| if let egui::Shape::Rect(r) = s { Some(r.rect.center()) } else { None }).unwrap() + se.pan;
+    let button = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+    let asked = ghost_frames(&mut se, std::slice::from_ref(&line), &[egui::Event::PointerMoved(at), button(true), button(false)]);
+    assert_eq!(asked, None, "a click changes nothing");
+    assert_eq!(se.ghost_pick.as_ref().map(|e| e.index), Some(0), "chosen");
+    let mut se = SymbolEditor { row: family::Row::Variant("two_way".into()), ..Default::default() };
+    let moved: Vec<egui::Event> = (1..8).map(|k| egui::Event::PointerMoved(at + vec2(4.0 * k as f32, 0.0))).collect();
+    let events: Vec<egui::Event> = [egui::Event::PointerMoved(at), button(true)].into_iter().chain(moved).collect();
+    let asked = ghost_frames(&mut se, std::slice::from_ref(&line), &events);
+    assert_eq!(asked.map(|(e, change)| (e.index, change)), Some((0, true)), "a drag makes it a change");
+    assert!(se.drag.is_some(), "moved at once");
+}

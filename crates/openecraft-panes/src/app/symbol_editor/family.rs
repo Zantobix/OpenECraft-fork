@@ -1023,14 +1023,13 @@ pub fn layer_counts(prj: &Project, doc: &Doc, u: Option<&UserSymbol>, key: &str)
     let mut elements = 0;
     let mut changes = 0;
     if let Doc::Family(k) = doc {
-        let has = |when: &[String]| when.iter().any(|t| t.split('|').any(|x| x == key));
-        for b in bodies::layered(prj, k) {
-            if key.is_empty() {
-                elements += usize::from(b.when.is_empty());
-            } else {
-                elements += usize::from(has(&b.when));
-                changes += b.changes.iter().filter(|c| has(&c.when)).count();
-            }
+        // Review R60.10: what the value adds, changes or hides, however (a condition, a group, a rule).
+        if key.is_empty() {
+            elements += bodies::layered(prj, k).iter().filter(|b| b.when.is_empty()).count();
+        } else {
+            let e = bodies::effects(prj, k, ("", &[]), key);
+            elements += e.iter().filter(|e| **e == bodies::Effect::Added).count();
+            changes += e.iter().filter(|e| matches!(e, bodies::Effect::Changed | bodies::Effect::Hidden)).count();
         }
     }
     if let Some(u) = u {
@@ -1963,7 +1962,7 @@ pub fn row_of_layer(l: &SymbolLayer) -> Row {
 pub fn element_by_values(u: &UserSymbol, layer: &str, i: usize) -> Vec<(usize, bool)> {
     let e = lay::Element { layer: layer.to_string(), id: String::new(), index: i };
     let mut out = Vec::new();
-    for (j, l) in u.layers.iter().enumerate().filter(|(_, l)| l.role == LayerRole::Option && lay::count_above(&l.key).is_none()) {
+    for (j, l) in u.layers.iter().enumerate().filter(|(_, l)| lay::count_above(&l.key).is_none()) { // P21, R60.5: a variant changes and hides as a value
         if l.changes.iter().any(|c| c.element.same(&e)) {
             out.push((j, true));
         }
@@ -2056,6 +2055,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                     Some(l) if l.role == LayerRole::Variant => Some(l.key.clone()),
                     Some(_) => None,
                 };
+                let fam = changed_2d(prj, &se.doc, se.view.drawing(), u, (g, None)); // P21: changed in the family built on another
                 for (i, q) in prims.iter().enumerate().rev() {
                     let (icon, kind) = element_kind(q);
                     let values: Vec<(usize, bool)> = element_layer.as_ref().filter(|_| shown.conditions).map(|key| element_by_values(u, key, i)).unwrap_or_default();
@@ -2087,6 +2087,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                             structure::Chip::new(tr_fmt!("hidden: {}", value), bodies::Tag::Repeat).tip(tr("The element of the base form is not drawn while the value is chosen"))
                         });
                     }
+                    line.marks.extend(fam.contains(&i).then(|| structure::Chip::new(tr("changed in this family").to_string(), bodies::Tag::Changed)));
                     line.grip = belongs;
                     rows.push((g, i, line, name));
                 }
@@ -2231,6 +2232,11 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
         }
     }
     if let Some((g, h)) = pick.or(menu_pick) {
+        // Review P21: one the value or variant takes over is chosen there, grey; the row stays.
+        if let Some(e) = structure_ghost(u, (edited, g), h, look) {
+            (se.ghost_pick, se.reveal) = (Some(e), None);
+            return se.set_selection(Vec::new());
+        }
         if g != edited {
             se.row = g.and_then(|i| u.layers.get(i)).map_or(Row::Base, row_of_layer);
             // A layer of the number is seen with that many pieces.
@@ -2505,27 +2511,13 @@ pub fn per_number(ui: &mut egui::Ui, l: &mut SymbolLayer) {
 pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, look: &str, (vs, os): (&[Member], &[Member]), edited: &mut Option<UserSymbol>, edits: &mut Vec<Edit>) {
     // A grey element of a variant picked while an option is edited: what the option
     // can do with it.
-    if let (Some(e), Row::Option(_)) = (se.ghost_pick.clone(), &se.row) {
-        let from = if e.layer.is_empty() { tr("Base form").to_string() } else { tr_fmt!("Variant {}", vs.iter().find(|v| v.key == e.layer).map_or(e.layer.clone(), |v| families::translated(&v.name))) };
-        let value = row_title(&se.row, (vs, os)).unwrap_or_default();
-        ui.label(RichText::new(tr("Element of a variant")).strong());
-        ui.weak(from);
-        ui.horizontal(|ui| {
-            if ui.button(tr_fmt!("Hide with {}", value)).on_hover_text(tr("The element of the base form is not drawn while the value is chosen")).clicked() {
-                se.ghost_ask = Some(false);
-            }
-            if ui.button(tr_fmt!("Change with {}...", value)).on_hover_text(tr("A copy on the layer of the value takes its place while the value is chosen: move or change it there")).clicked() {
-                se.ghost_ask = Some(true);
-            }
-        });
-        ui.add_space(8.0);
-    }
+    ghost_properties(ui, se, (vs, os), edited, look); // a grey element of a variant picked while a value or variant is edited
     // A selected element first: what was just drawn or clicked is changed here.
     if let (Some(u), Some(hit)) = (edited.as_mut(), se.drawn.first) {
         let layer = layer_of(u, &se.row, look);
         // An element of a variant the option changes: what it overrides.
         let changed = match (layer, hit) {
-            (Some(i), Hit::Prim(k)) if u.layers[i].role == LayerRole::Option && k >= u.layers[i].prims.len() => Some((i, k - u.layers[i].prims.len())),
+            (Some(i), Hit::Prim(k)) if !lay::base_like(&u.layers[i]) && k >= u.layers[i].prims.len() => Some((i, k - u.layers[i].prims.len())),
             _ => None,
         };
         match changed {
@@ -2967,8 +2959,8 @@ pub fn values_section(ui: &mut egui::Ui, prj: &Project, own: &mut std::collectio
 /// (change `j`): each property on its own – place, turn, size, line width, line type,
 /// fill – set here and taken back with a click; or the change as a whole.
 pub fn change_properties(ui: &mut egui::Ui, l: &mut SymbolLayer, j: usize, (variant, value): (&str, &str), original: Option<&Prim>) {
-    ui.label(RichText::new(tr("Changed with this value")).strong()).on_hover_text(tr("An element of the base form the value draws changed: moved, turned or with another line. Changes of the element itself carry over."));
     let ch = &mut l.changes[j];
+    if !ch.is_empty() { ui.label(RichText::new(tr("Changed with this value")).strong()).on_hover_text(tr("An element of the base form the value draws changed: moved, turned or with another line. Changes of the element itself carry over.")); } // P21: picked, not changed yet
     let from = if ch.element.layer.is_empty() { tr("Base form").to_string() } else { tr_fmt!("Variant {}", variant) };
     ui.weak(from);
     let base_style = original.and_then(super::line_style);

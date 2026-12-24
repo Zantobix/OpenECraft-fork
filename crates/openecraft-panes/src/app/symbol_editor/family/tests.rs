@@ -1191,7 +1191,7 @@ fn the_legend_under_the_drawing_area_names_every_mark() {
     let mut out = ctx.run_ui(egui::RawInput::default(), legend_line);
     out.textures_delta.clear();
     let texts: Vec<String> = out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.text().to_string()) } else { None }).collect();
-    for t in ["layer edited", "changed by the value", "further pieces", "connection point", "taken over"] {
+    for t in ["layer edited", "changed against what is inherited", "further pieces", "connection point", "taken over"] {
         assert!(texts.iter().any(|s| s == t), "{t}: {texts:?}");
     }
 }
@@ -2121,4 +2121,57 @@ fn an_element_hidden_with_a_variant_is_said_and_can_be_deleted_entirely() {
     ctx.data_mut(|d| d.insert_temp(egui::Id::unique(DELETE_WHOLE), ("k".to_string(), Vec::<usize>::new())));
     hidden_2d(&ctx, &mut u, &[1], "k");
     assert!(u.prims.is_empty() && u.layers[0].hides.is_empty(), "deleted for every value: {u:?}");
+}
+
+#[test]
+fn a_click_in_the_structure_on_an_element_taken_over_chooses_it_where_it_is_edited() {
+    // Review P21 (R60.3): while a variant or a value is edited, a click in the structure on an
+    // element of the base form (or of the variant a value is seen over, or of a base of the variant)
+    // chooses it there; it does not go over to the base form. One of the layer itself or of another
+    // value goes there as before.
+    use openecraft_core::geom::p;
+    let line = Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: false };
+    let mut u = UserSymbol { prims: vec![line.clone()], ids: vec!["e1".into()], ..Default::default() };
+    u.layers.push(SymbolLayer { key: "one".into(), role: LayerRole::Variant, prims: vec![line.clone()], ids: vec!["e2".into()], ..Default::default() });
+    u.layers.push(SymbolLayer { key: "two".into(), role: LayerRole::Variant, base: "one".into(), prims: vec![line.clone()], ..Default::default() });
+    u.layers.push(SymbolLayer { key: "ip55".into(), role: LayerRole::Option, prims: vec![line], ..Default::default() });
+    let e = structure_ghost(&u, (Some(1), None), Hit::Prim(0), "two").unwrap();
+    assert_eq!((e.layer.as_str(), e.id.as_str(), e.index), ("", "e1", 0), "the base form, chosen in the variant");
+    assert_eq!(structure_ghost(&u, (Some(1), Some(0)), Hit::Prim(0), "two").map(|e| e.layer), Some("one".into()), "its base variant");
+    assert_eq!(structure_ghost(&u, (Some(2), Some(0)), Hit::Prim(0), "one").map(|e| e.layer), Some("one".into()), "the variant a value is seen over");
+    assert!(structure_ghost(&u, (Some(1), Some(1)), Hit::Prim(0), "two").is_none(), "its own layer");
+    assert!(structure_ghost(&u, (Some(1), Some(2)), Hit::Prim(0), "two").is_none(), "another value: goes over");
+    assert!(structure_ghost(&u, (None, None), Hit::Prim(0), "two").is_none(), "the base form edited");
+}
+
+#[test]
+fn what_a_value_or_variant_changes_and_what_a_family_changed_is_drawn_green_in_2d() {
+    // Review P21 (B19.7): a copy that changes its element is green; one just made, unchanged, not;
+    // in a family built on another what it changed of its base.
+    use openecraft_core::geom::p;
+    let line = Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: false };
+    let e = lay::Element { layer: String::new(), id: String::new(), index: 0 };
+    let mut u = UserSymbol { prims: vec![line.clone()], ..Default::default() };
+    u.layers.push(SymbolLayer { key: "two".into(), role: LayerRole::Variant, prims: vec![line], changes: vec![lay::Change { element: e.clone(), ..Default::default() }, lay::Change { element: e, shift: openecraft_core::geom::P { x: 1.0, y: 0.0 }, ..Default::default() }], ..Default::default() });
+    let prj = Project::default();
+    assert_eq!(changed_2d(&prj, &Doc::None, None, &u, (Some(0), Some(1))), vec![2], "only the copy that changes");
+    assert_eq!(hidden_text(&HiddenIn::Variant("Two"), 1), "Hidden in variant Two: 1");
+    assert_eq!(hidden_text(&HiddenIn::Family, 2), "Hidden in this family: 2");
+    assert_eq!(hidden_text(&HiddenIn::Value, 3), "Hidden by the option: 3");
+}
+
+#[test]
+fn delete_in_expert_hides_an_element_with_rules_and_deletes_one_without() {
+    // Review R60.6 (B3.12, replaces A-P14): an element of the base form there with some values only
+    // (it has rules) is hidden by Visible No in Expert; one without rules is deleted.
+    use openecraft_core::geom::p;
+    let line = |y: f32| Prim::Line { a: p(0.0, y), b: p(4.0, y), dashed: false };
+    let mut u = UserSymbol { prims: vec![line(0.0), line(2.0)], ..Default::default() };
+    u.rules.list.push(lay::ElementRule { element: lay::Element { layer: String::new(), id: String::new(), index: 0 }, rule: openecraft_parts::rules::Rule::new("color", "ip55", "#ff0000") });
+    let mut se = SymbolEditor { doc: Doc::Family("socket.schuko".into()), row: Row::Base, level: crate::app::symbol_editor::Level::Expert, ..Default::default() };
+    se.set_selection(vec![Hit::Prim(0), Hit::Prim(1)]);
+    crate::app::symbol_editor::delete_hit(&mut se, &mut u);
+    assert_eq!(u.prims, vec![line(0.0)], "the one without rules deleted");
+    assert_eq!(se.hidden_asked.len(), 1);
+    assert!(u.rules.list.iter().any(|r| r.rule.field == openecraft_parts::rules::VISIBLE && r.rule.value == "nein"));
 }

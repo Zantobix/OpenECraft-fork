@@ -183,6 +183,17 @@ pub fn settle(prj: &mut Project) {
     }
 }
 
+/// The elements at place `at` (empty: the common graphics, else [`place`] of a layer) of drawing
+/// `mine` of family `key` changed against the drawing `which` of its base family, by their index
+/// there (review P21: marked green as a body changed in the family, the one rule
+/// `openecraft_parts::inherit::changed`); none for a family without a base.
+pub fn changed(prj: &Project, key: &str, which: Drawing, mine: &UserSymbol, at: &str) -> Vec<usize> {
+    let Some(base) = base_of(prj, key, which).filter(|b| b.key != mine.key) else { return Vec::new() };
+    let list = at_place(&named(mine), at);
+    let keys = openecraft_parts::inherit::changed(&at_place(&named(&base), at), &list, |t| t.0.clone());
+    list.iter().enumerate().filter(|(_, t)| keys.contains(&t.0)).map(|(i, _)| i).collect()
+}
+
 /// After the drawings of family `key` were changed: what each holds itself is worked out
 /// again against the drawing of its base (an element made like the base again is taken over
 /// again), and the families built on it follow ([`settle`]).

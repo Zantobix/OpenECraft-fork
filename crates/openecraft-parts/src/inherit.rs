@@ -68,5 +68,13 @@ pub fn changes<T: PartialEq, K: PartialEq + Clone>(base: &[T], list: &[T], key: 
     Some(out)
 }
 
+/// The keys of the items of `list` changed against those of `base` it takes over (review P21: what
+/// is changed against what is inherited is marked green, in 2D and 3D, for a value, a variant
+/// and a family built on another): the changed ones of [`changes`]; none where the list is one
+/// of its own. An item added is the list's own, not a change.
+pub fn changed<T: PartialEq, K: PartialEq + Clone>(base: &[T], list: &[T], key: impl Fn(&T) -> K) -> Vec<K> {
+    changes(base, list, key).map(|c| c.changed).unwrap_or_default()
+}
+
 #[cfg(test)]
 mod tests;

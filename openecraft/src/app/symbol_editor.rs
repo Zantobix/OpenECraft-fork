@@ -704,7 +704,7 @@ impl App {
                         let moded = mode_bar(ui, se, (&vs, &os), named, base_like, condition);
                         bodies::unseen_line(ui, se.hidden_2d.len() + family::hidden_2d_count(u, (&look, &active_now)), &mut se.expert.faded);
                         // A value (an option over the variant shown or all of them, their union) or, review
-                        // R59.2, a variant: a click on a grey element changes it there, Del or the menu hides it.
+                        // R59.2, a variant: a click chooses a grey element, an edit changes it there (P21), Del or the menu hides it.
                         let option = layer.filter(|_| !base_like);
                         if option.is_some() {
                             ui.horizontal_wrapped(|ui| {
@@ -714,17 +714,9 @@ impl App {
                                 } else if variants {
                                     ui.checkbox(&mut se.union, tr("All variants")).on_hover_text(tr("Show the option over all variants at once (each element once), to hide or change their elements for it: right click on a grey element"));
                                 }
-                                let hidden = option.map_or(0, |i| u.layers[i].hides.len());
-                                if hidden > 0 {
-                                    ui.weak(tr_fmt!("Hidden by the option: {}", hidden));
-                                    if ui.small_button(tr("Show them again")).clicked() {
-                                        if let Some(i) = option {
-                                            u.layers[i].hides.clear();
-                                        }
-                                    }
-                                }
                             });
                         }
+                        family::hidden_line(ui, prj, &se.doc, se.view.drawing(), u, option); // P21: value, variant or family built on another
                         // The zero point of the value edited, set with the tool Zero point
                         // (review R43.7), taken back here.
                         if let Some(i) = layer.filter(|i| !base_like && u.layers[*i].origin.is_some()) {
@@ -829,6 +821,7 @@ impl App {
                             }
                         }
                         se.under_states = marks::context_states(counted_from..counted_to, se.further_under.clone(), se.peer_from, under.len());
+                        family::changed_under(prj, &se.doc, se.view.drawing(), u, &sources, &mut se.under_states);
                         if se.expert.faded { let pale = lay::hidden_by(&u.prims, &u.layers, &look, &active_now); se.under_states.extend(pale.iter().map(|_| marks::State::Hidden)); under.extend(pale.into_iter().map(|(_, q)| q)); } // R59.2
                         let mut asked = None;
                         // What the option changes of the variants is on its layer while it is
@@ -843,7 +836,7 @@ impl App {
                             n
                         });
                         let ghosts = option.filter(|_| se.canvas.context).map(|_| Ghosts { sources: &sources, asked: &mut asked });
-                        se.changed_from = own;
+                        se.changed_own = family::changed_2d(prj, &se.doc, se.view.drawing(), u, (layer, own));
                         se.zero_layer = layer.filter(|_| !base_like);
                         // Of a family on the wall or the ceiling, the mounting of the variant shown (R46.8).
                         se.on_wall = openecraft_panes::app::symbol_editor::on_wall(&match &se.doc {
@@ -900,7 +893,7 @@ impl App {
                         if moded {
                             mode_frame(ui, area);
                         }
-                        se.changed_from = None;
+                        se.changed_own.clear();
                         se.count_under.clear();
                         se.peer_from = None;
                         se.under_states.clear();
@@ -958,6 +951,7 @@ impl App {
                         }
                         // Hidden with a value or a variant (R47.14, R59.2): said with Undo, Delete entirely (R47.25, R48 B).
                         family::hidden_2d(ui.ctx(), u, &hides_before, if let Doc::Family(k) = &se.doc { k.as_str() } else { "" });
+                        family::hidden_by_rule_2d(ui.ctx(), std::mem::take(&mut se.hidden_asked), if let Doc::Family(k) = &se.doc { k.as_str() } else { "" });
                         if matches!(se.doc, Doc::Family(_)) {
                             family::legend_line(ui);
                         }
@@ -995,6 +989,7 @@ impl App {
                         let condition = family_key.as_deref().zip(se.bodies.first).and_then(|(k, i)| families::bodies_of(prj, k).get(i).filter(|b| !b.when.is_empty()).map(|b| bodies::condition_text(prj, k, &b.when)));
                         let moded = mode_bar(ui, se, (&vs, &os), None, false, condition);
                         bodies::unseen_line(ui, family_key.as_deref().map_or(0, |k| bodies::unseen(prj, k, (&look, &active))), &mut se.expert.faded);
+                        family::hidden_line_3d(ui, prj, family_key.as_deref(), &se.row);
                         // A family's own model (R37.1): all its bodies, the one chosen marked, those
                         // of other rows as context or left out (Start › Drawing area).
                         // What is drawn is what a click meets (review R55.1).
@@ -1083,10 +1078,10 @@ impl App {
                                             se.body_op = bodies::BodyOp::of_all(openecraft_panes::app::symbol_editor::Do::Delete, &chosen_now);
                                         } else if let Some(own) = if whole { bodies::deleted_whole_all(prj, k, &chosen_now) } else { bodies::deleted_all(prj, k, &se.row, &chosen_now) } {
                                             // Hidden with the value edited: said, with Undo (R47.25).
-                                            if let (Row::Option(v), false) = (&se.row, whole) {
-                                                let list = families::bodies_of(prj, k);
-                                                let taken: Vec<usize> = chosen_now.iter().copied().filter(|i| list.get(*i).is_some_and(|b| !bodies::own_body(b, &se.row))).collect();
-                                                if let (Some(first), false) = (taken.first().and_then(|i| list.get(*i)), v.starts_with(lay::COUNT_ABOVE)) {
+                                            if let (Some(v), false) = (bodies::hiding_value(&se.row), whole) { // a value or a variant (R60.6): said with Undo
+                                                let list = bodies::layered(prj, k);
+                                                let taken: Vec<usize> = chosen_now.iter().copied().filter(|i| list.get(*i).is_some_and(|b| !bodies::only_here(prj, k, b, &se.row))).collect();
+                                                if let Some(first) = taken.first().and_then(|i| list.get(*i)) {
                                                     bodies::hidden_message(ui.ctx(), prj, k, (&first.name, &taken), v);
                                                 }
                                             }

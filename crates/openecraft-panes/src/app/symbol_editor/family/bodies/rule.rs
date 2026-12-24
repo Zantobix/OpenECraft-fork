@@ -2,9 +2,117 @@
 //! (building block B19, reviews R58.12, R58.15), and what deleting it does there (R58.16).
 use super::*;
 
+/// Whether body `b` is one the value or variant row `row` edits changes without having it
+/// (review R38.10; review P21: a variant as a value, the one rule of what is changed against
+/// what is inherited): to be chosen on the drawing area and marked as changed. A variant of
+/// the number changes by repeating, which is no change of the body.
+pub fn changed_body(b: &Body, row: &Row) -> bool {
+    match row {
+        Row::Option(k) => !k.starts_with(lay::COUNT_ABOVE) && changed_by(b, k) && !own_body(b, row),
+        Row::Variant(v) => v.parse::<u32>().is_err() && changed_by(b, v) && !mentions(&b.when, v),
+        Row::Family | Row::Base => false,
+    }
+}
+
+/// The bodies of family `key` (indices in [`layered`]) changed against those of its base
+/// family it takes over (review P21: green as what a value changes, with the one rule
+/// `openecraft_parts::inherit::changed`); none for a family without a base or with a list of
+/// its own.
+pub fn changed_in_family(prj: &Project, key: &str) -> Vec<usize> {
+    let Some(f) = families::get(prj, key).filter(|f| !f.parent.is_empty() && f.parent != key) else { return Vec::new() };
+    let list = layered(prj, key);
+    let base = layered_as(prj, key, families::bodies_of(prj, &f.parent));
+    let keys = openecraft_parts::inherit::changed(&base, &list, |b| families::body_id(b).to_string());
+    list.iter().enumerate().filter(|(_, b)| keys.iter().any(|k| k == families::body_id(b))).map(|(i, _)| i).collect()
+}
+
+/// What a value does to a body (review R60.9, R60.10: the effect of a value is everything it adds,
+/// changes or hides, by a layer, a condition, a group or a rule alike).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Effect {
+    None,
+    Added,
+    Changed,
+    Hidden,
+}
+
+/// What the values `with` do to body `b` against `without`: drawn with them only (added), drawn
+/// otherwise (changed: colour, place, size, how it moves or grows; not how often it repeats,
+/// review R42.2) or no longer drawn (hidden). The one count of the card, the structure and the colours.
+pub fn effect(b: &Body, (with, without): (&openecraft_parts::bodies::Values, &openecraft_parts::bodies::Values)) -> Effect {
+    use openecraft_parts::bodies::present;
+    let numbers = |v: &openecraft_parts::bodies::Values| -> Vec<Option<f64>> { [&b.raise, &b.shift, &b.grow].into_iter().chain(b.steps.iter()).flat_map(|e| e.split(';').map(|x| openecraft_parts::expr::number(x, v)).collect::<Vec<_>>()).collect() };
+    match (present(b, with), present(b, without)) {
+        (true, false) => Effect::Added,
+        (false, true) => Effect::Hidden,
+        (true, true) if b.applied(with) != b.applied(without) || numbers(with) != numbers(without) => Effect::Changed,
+        _ => Effect::None,
+    }
+}
+
+/// The values of family `key` seen with `(look, shown)` with and without value `k` (a variant of
+/// the number: without it, one piece; empty: the values shown against those of the base form).
+pub fn with_and_without(prj: &Project, key: &str, (look, shown): (&str, &[String]), k: &str) -> (openecraft_parts::bodies::Values, openecraft_parts::bodies::Values) {
+    let without: Vec<String> = shown.iter().filter(|x| !k.is_empty() && *x != k).cloned().collect();
+    let with: Vec<String> = shown.iter().cloned().chain((!k.is_empty() && !shown.iter().any(|x| x == k)).then(|| k.to_string())).collect();
+    let base_look = if look.parse::<u32>().is_ok() && k.is_empty() { "1" } else { look };
+    (values_for(prj, key, look, &with), values_for(prj, key, base_look, &without))
+}
+
+/// What value `k` of family `key` does to each of its bodies ([`layered`]) seen with `(look,
+/// shown)`; `k` empty: what the values shown do against the base form.
+pub fn effects(prj: &Project, key: &str, (look, shown): (&str, &[String]), k: &str) -> Vec<Effect> {
+    let (with, without) = with_and_without(prj, key, (look, shown), k);
+    layered(prj, key).iter().map(|b| effect(b, (&with, &without))).collect()
+}
+
+/// Whether body `b` of family `key` is there only in what row `row` edits (review R60.6, B3.12,
+/// U1: the one rule of deleting): in the base form always; with a value only while it is chosen,
+/// whatever else is (by its own condition, its group's or a rule); in a variant in no other
+/// variant. Deleted there it is deleted; any other is only hidden there.
+pub fn only_here(prj: &Project, key: &str, b: &Body, row: &Row) -> bool {
+    use openecraft_parts::bodies::present;
+    let options: Vec<String> = families::options(prj, key).into_iter().map(|(_, o)| o.key).collect();
+    // Without the value: none of the others, or one of them alone (a body of `v||w` holds with w).
+    let elsewhere = |look: &str, but: &str| std::iter::once(None).chain(options.iter().filter(|o| *o != but).map(Some)).any(|o| present(b, &values_for(prj, key, look, &o.cloned().into_iter().collect::<Vec<_>>())));
+    let variants = families::variants(prj, key);
+    match row {
+        Row::Option(k) => present(b, &values_for(prj, key, "", &[k.clone()])) && !elsewhere("", k),
+        Row::Variant(v) if variants.iter().any(|(_, x)| &x.key == v) => (present(b, &values_for(prj, key, v, &[])) || elsewhere(v, "")) && variants.iter().filter(|(_, x)| &x.key != v).all(|(_, x)| !elsewhere(&x.key, "")),
+        Row::Variant(v) => mentions(&b.when, v) && !b.when.iter().any(|t| t.split('|').any(|x| x.trim_start_matches('!') != v.as_str())),
+        Row::Family | Row::Base => true,
+    }
+}
+
+/// The bodies of family `key` a 3D view of row `row` with `(look, shown)` draws as the row's own
+/// (`.0`, what the value edited adds) and as changed (`.1`, green): what the value edited changes,
+/// in the base form what the values shown change, and what the family changed of its base on what
+/// is drawn as its own (review P21, R60.2, R60.9).
+pub fn row_effects(prj: &Project, key: &str, (look, shown): (&str, &[String]), row: &Row) -> (Vec<usize>, Vec<usize>) {
+    let effects = match row {
+        Row::Option(k) if !k.starts_with(lay::COUNT_ABOVE) => effects(prj, key, (look, shown), k),
+        Row::Family | Row::Base => effects(prj, key, (look, shown), "").into_iter().map(|e| if e == Effect::Changed { e } else { Effect::None }).collect(),
+        _ => Vec::new(),
+    };
+    let of = |want: Effect| effects.iter().enumerate().filter(|(_, e)| **e == want).map(|(i, _)| i).collect::<Vec<_>>();
+    let added = of(Effect::Added);
+    let list = layered(prj, key);
+    let family = changed_in_family(prj, key).into_iter().filter(|i| added.contains(i) || list.get(*i).is_some_and(|b| own_body(b, row)));
+    let mut changed = of(Effect::Changed);
+    changed.extend(family.filter(|i| !changed.contains(i)).collect::<Vec<_>>());
+    (added, changed)
+}
+
 /// What body `b` is to the variant shown while row `row` is edited (B19).
 pub fn body_state(b: &Body, row: &Row) -> marks::State {
-    [(changed_body(b, row), marks::State::Changed), (own_body(b, row), marks::State::Own)].into_iter().find(|(c, _)| *c).map_or(marks::State::Inherited, |(_, s)| s)
+    state_in(b, row, (false, false))
+}
+
+/// [`body_state`] of a body the row's value adds (`added`) or changes (`changed`) as [`row_effects`]
+/// finds it (review P21: green wherever something is changed against what is inherited).
+pub fn state_in(b: &Body, row: &Row, (added, changed): (bool, bool)) -> marks::State {
+    let own = own_body(b, row) || added;
+    [(changed_body(b, row) || changed, marks::State::Changed), (own, marks::State::Own)].into_iter().find(|(c, _)| *c).map_or(marks::State::Inherited, |(_, s)| s)
 }
 
 /// Body `b` in the colour of `mark` (its changes of colour left out; those of its place
@@ -19,6 +127,11 @@ pub(super) fn marked_as(b: &mut Body, mark: Mark) {
 /// colours, inherited too (review R58.12); the one `chosen` in [`CHOSEN`]. No colour of a body is
 /// taken for a mark ([`free_colour`]).
 pub fn tinted(bodies: &[Body], row: &Row, chosen: Option<usize>, marks: bool) -> Vec<Body> {
+    tinted_in(bodies, row, chosen, marks, (&[], &[]))
+}
+
+/// [`tinted`] with the bodies at `(added, changed)` as [`row_effects`] finds them (P21).
+pub fn tinted_in(bodies: &[Body], row: &Row, chosen: Option<usize>, marks: bool, (added, changed): (&[usize], &[usize])) -> Vec<Body> {
     bodies
         .iter()
         .enumerate()
@@ -29,7 +142,7 @@ pub fn tinted(bodies: &[Body], row: &Row, chosen: Option<usize>, marks: bool) ->
             if Some(i) == chosen {
                 b.color = CHOSEN;
                 b.changes.iter_mut().for_each(|c| c.color = None);
-            } else if let Some(mark) = marks::mark_of(body_state(&b, row)).filter(|_| marks) {
+            } else if let Some(mark) = marks::mark_of(state_in(&b, row, (added.contains(&i), changed.contains(&i)))).filter(|_| marks) {
                 marked_as(&mut b, mark); // B19, review R58.12: inherited as it is, changed green
             }
             b

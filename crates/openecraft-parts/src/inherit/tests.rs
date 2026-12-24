@@ -24,3 +24,12 @@ fn items_taken_over_in_another_order_are_a_list_of_its_own() {
     assert!(changes(&[("a", 1), ("b", 2)], &[("b", 2), ("a", 1)], key).is_none());
     assert!(changes(&[("a", 1)], &[("d", 4), ("a", 1)], key).is_none(), "added before what is taken over");
 }
+
+#[test]
+fn only_what_is_changed_against_the_base_counts_as_changed() {
+    // Review P21: green wherever something is changed against what is inherited; added, hidden
+    // and a list of its own are not changes of an item.
+    assert_eq!(changed(&[("a", 1), ("b", 2), ("c", 3)], &[("a", 1), ("c", 30), ("d", 4)], key), vec!["c"]);
+    assert!(changed(&[("a", 1), ("b", 2)], &[("a", 1), ("b", 2)], key).is_empty(), "taken over as it is");
+    assert!(changed(&[("a", 1), ("b", 2)], &[("b", 20), ("a", 1)], key).is_empty(), "a list of its own");
+}

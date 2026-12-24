@@ -125,3 +125,20 @@ fn elements_taken_over_in_another_order_make_the_drawing_its_own() {
     editing(&mut prj, "user.base", |prj| sym(prj, &base).prims[1] = line(8.0));
     assert_eq!(sym(&mut prj, &child).prims[1], line(5.0), "its own as a whole, as the bodies");
 }
+
+#[test]
+fn the_elements_changed_in_the_family_are_named_by_their_place() {
+    // Review P21: green wherever something is changed against what is inherited; an element
+    // only taken over or added is not changed.
+    let (mut prj, _, child) = two_families();
+    let mine = sym(&mut prj, &child).clone();
+    assert!(changed(&prj, "user.child", Drawing::Plan, &mine, "").is_empty(), "taken over as it is");
+    editing(&mut prj, "user.child", |prj| {
+        let u = sym(prj, &child);
+        u.prims[2] = line(11.0);
+        u.prims.push(line(20.0));
+    });
+    let mine = sym(&mut prj, &child).clone();
+    assert_eq!(changed(&prj, "user.child", Drawing::Plan, &mine, ""), vec![2]);
+    assert!(changed(&prj, "user.base", Drawing::Plan, &mine, "").is_empty(), "no base");
+}

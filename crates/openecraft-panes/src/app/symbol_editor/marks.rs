@@ -75,7 +75,7 @@ impl Mark {
     pub fn title(self) -> &'static str {
         match self {
             Mark::Hidden => tr_const!("hidden in this variant"),
-            Mark::Changed => tr_const!("changed by the value"),
+            Mark::Changed => tr_const!("changed against what is inherited"),
             Mark::Repeated => tr_const!("further pieces"),
         }
     }
@@ -84,7 +84,7 @@ impl Mark {
     pub fn tip(self) -> &'static str {
         match self {
             Mark::Hidden => tr_const!("Grey: not drawn in the variant shown, seen because the unseen are shown pale"),
-            Mark::Changed => tr_const!("Green: changed by the value edited (colour, place, size)"),
+            Mark::Changed => tr_const!("Green: changed against what is inherited, by the value or variant edited or in this family (colour, place, size)"),
             Mark::Repeated => tr_const!("Grey and dashed: the further pieces of what is repeated per piece"),
         }
     }
@@ -285,7 +285,7 @@ pub fn marks_of(p: super::family::Preview) -> [Option<Mark>; 2] {
 /// The icons of the preview (R36.8, R37.12): their switch, name, icon and tip.
 pub fn preview_switches(p: &mut super::family::Preview) -> [(&mut bool, &'static str, openecraft_ui::icons::Icon, &'static str); 4] {
     [
-        (&mut p.derived, tr_const!("Mark changes"), openecraft_ui::icons::Icon::Layer, tr_const!("Marks what the value edited changes (green); what the variant inherits is drawn as it is")),
+        (&mut p.derived, tr_const!("Mark changes"), openecraft_ui::icons::Icon::Layer, tr_const!("Marks what is changed against what is inherited (green): by the value or variant edited or in this family; what is only inherited is drawn as it is")),
         (&mut p.repeated, tr_const!("Mark repeated"), openecraft_ui::icons::Icon::MultiCopy, tr_const!("Marks the copies of what is repeated per piece (grey, dashed)")),
         (&mut p.filled, tr_const!("Fill in variables"), openecraft_ui::icons::Icon::Text, tr_const!("Shows the texts with their variables filled in, {count} as the number of pieces shown")),
         (&mut p.mounting, tr_const!("Show mounting"), openecraft_ui::icons::Icon::Wall, tr_const!("Shows the wall or the mounting rail the device is mounted on, seen through")),

@@ -835,3 +835,182 @@ pub fn hidden_2d(ctx: &egui::Context, u: &mut UserSymbol, before: &[usize], key:
 pub fn hidden_2d_count(u: &UserSymbol, (look, shown): (&str, &[String])) -> usize {
     lay::hidden_by(&u.prims, &u.layers, look, shown).len()
 }
+
+/// The elements of the layer `layer` edited of drawing `u` (with `own` elements of its own before
+/// the copies of what it changes) drawn green (B19.7, review P21: green wherever something is
+/// changed against what is inherited): the copies of a value or a variant that change their
+/// element, and in a family built on another what it changed of its base
+/// (`openecraft_parts::inherit::changed`, as for the bodies).
+pub fn changed_2d(prj: &Project, doc: &Doc, which: Option<Drawing>, u: &UserSymbol, (layer, own): (Option<usize>, Option<usize>)) -> Vec<usize> {
+    let at = layer.and_then(|i| u.layers.get(i)).map(drawings::inherit::place).unwrap_or_default();
+    let mut out = match (doc, which) {
+        (Doc::Family(k), Some(w)) => drawings::inherit::changed(prj, k, w, u, &at),
+        _ => Vec::new(),
+    };
+    if let (Some(l), Some(n)) = (layer.and_then(|i| u.layers.get(i)), own) {
+        out.extend(l.changes.iter().enumerate().filter(|(_, c)| !c.is_empty()).map(|(j, _)| n + j));
+    }
+    out
+}
+
+/// The states of the context of a drawing area (`sources`: where each grey element is) with
+/// what the family built on another changed of its base green (review P21), as on the layer edited.
+pub fn changed_under(prj: &Project, doc: &Doc, which: Option<Drawing>, u: &UserSymbol, sources: &[Option<lay::Element>], states: &mut [marks::State]) {
+    let (Doc::Family(k), Some(w)) = (doc, which) else { return };
+    let at = |key: &str| if key.is_empty() { Some(String::new()) } else { u.layers.iter().find(|l| l.key == key && l.role == LayerRole::Variant).map(drawings::inherit::place) };
+    let mut known: Vec<(String, Vec<usize>)> = Vec::new();
+    for (s, e) in states.iter_mut().zip(sources).filter(|(s, _)| **s == marks::State::Inherited) {
+        let Some((e, place)) = e.as_ref().and_then(|e| Some((e, at(&e.layer)?))) else { continue };
+        if !known.iter().any(|(p, _)| *p == place) {
+            known.push((place.clone(), drawings::inherit::changed(prj, k, w, u, &place)));
+        }
+        if known.iter().any(|(p, list)| *p == place && list.contains(&e.index)) {
+            *s = marks::State::Changed;
+        }
+    }
+}
+
+/// Where elements or bodies are hidden (review P21, the line over the drawing area in 2D and 3D).
+pub enum HiddenIn<'a> {
+    /// By a value (an option).
+    Value,
+    /// In a variant, by its name.
+    Variant(&'a str),
+    /// In a family built on another.
+    Family,
+}
+
+/// The line over a drawing area that says how many `n` are hidden where (review P21: one wording
+/// for a value, a variant and a family built on another).
+pub fn hidden_text(at: &HiddenIn, n: usize) -> String {
+    match at {
+        HiddenIn::Value => tr_fmt!("Hidden by the option: {}", n),
+        HiddenIn::Variant(name) => tr_fmt!("Hidden in variant {}: {}", name, n),
+        HiddenIn::Family => tr_fmt!("Hidden in this family: {}", n),
+    }
+}
+
+/// The line over the 2D drawing area while the value or variant `layer` hides elements (with a
+/// button that shows them again) or the family built on another hides some of its base (the
+/// overview shows them again), review P21.
+pub fn hidden_line(ui: &mut egui::Ui, prj: &Project, doc: &Doc, which: Option<Drawing>, u: &mut UserSymbol, layer: Option<usize>) {
+    let name = layer.and_then(|i| u.layers.get(i)).map(|l| families::translated(&l.name)).unwrap_or_default();
+    let (at, n) = match layer.and_then(|i| u.layers.get(i)) {
+        Some(l) if l.role == LayerRole::Variant => (HiddenIn::Variant(&name), l.hides.len()),
+        Some(l) => (HiddenIn::Value, l.hides.len()),
+        None => (HiddenIn::Family, if let (Doc::Family(k), Some(w)) = (doc, which) { drawings::inherit::hidden(prj, k, w).len() } else { 0 }),
+    };
+    if n == 0 {
+        return;
+    }
+    let (text, again) = (hidden_text(&at, n), !matches!(at, HiddenIn::Family));
+    ui.horizontal_wrapped(|ui| {
+        ui.weak(text);
+        if again && ui.small_button(tr("Show them again")).clicked() {
+            if let Some(l) = layer.and_then(|i| u.layers.get_mut(i)) {
+                l.hides.clear();
+            }
+        }
+    });
+}
+
+/// The line over the 3D drawing area of family `k` with row `row`: the bodies the value or variant
+/// edited hides, or those of the base the family hides (review P21, as in 2D).
+pub fn hidden_line_3d(ui: &mut egui::Ui, prj: &Project, k: Option<&str>, row: &Row) {
+    let Some(f) = k.and_then(|k| families::get(prj, k)) else { return };
+    let name = match row {
+        Row::Variant(v) => families::variants(prj, &f.key).into_iter().find(|x| &x.1.key == v).map_or_else(|| v.clone(), |x| families::translated(&x.1.name)),
+        _ => String::new(),
+    };
+    let hidden_with = |v: &str| families::bodies_of(prj, &f.key).iter().filter(|b| bodies::hidden_by(b, v)).count();
+    let (at, n) = match row {
+        Row::Option(v) => (HiddenIn::Value, hidden_with(v)),
+        Row::Variant(v) => (HiddenIn::Variant(&name), hidden_with(v)),
+        Row::Family | Row::Base => (HiddenIn::Family, hidden_bodies(f).len()),
+    };
+    if n > 0 {
+        ui.weak(hidden_text(&at, n));
+    }
+}
+
+/// A grey element picked while a value or a variant is edited (review P21: a click only chooses
+/// it): where it comes from, what the value or variant can do with it and its fields; the first
+/// field changed makes it a change there, chosen (R47.21: edited at once, the base form stays).
+pub fn ghost_properties(ui: &mut egui::Ui, se: &mut SymbolEditor, (vs, os): (&[Member], &[Member]), edited: &mut Option<UserSymbol>, look: &str) {
+    let (Some(e), Row::Option(_) | Row::Variant(_)) = (se.ghost_pick.clone(), &se.row) else { return };
+    let variant = vs.iter().find(|v| v.key == e.layer).map_or(e.layer.clone(), |v| families::translated(&v.name));
+    let value = row_title(&se.row, (vs, os)).unwrap_or_default();
+    ui.label(RichText::new(tr("Element of a variant")).strong());
+    ui.horizontal(|ui| {
+        if ui.button(tr_fmt!("Hide with {}", value)).on_hover_text(tr("The element of the base form is not drawn while the value is chosen")).clicked() {
+            se.ghost_ask = Some(false);
+        }
+        if ui.button(tr_fmt!("Change with {}...", value)).on_hover_text(tr("A copy on the layer of the value takes its place while the value is chosen: move or change it there")).clicked() {
+            se.ghost_ask = Some(true);
+        }
+    });
+    if let Some(u) = edited.as_mut() {
+        if let Some(i) = layer_of(u, &se.row, look).filter(|i| !lay::base_like(&u.layers[*i])) {
+            let original = lay::element(&u.prims, &u.layers, &e).cloned();
+            let mut l = u.layers[i].clone();
+            l.changes.push(lay::Change { element: e.clone(), ..Default::default() });
+            let j = l.changes.len() - 1;
+            change_properties(ui, &mut l, j, (&variant, &value), original.as_ref());
+            if let Some(c) = l.changes.pop().filter(|c| !c.is_empty()) {
+                let k = u.layers[i].prims.len() + u.layers[i].changes.len();
+                u.layers[i].changes.push(c);
+                se.ghost_pick = None;
+                se.set_selection(vec![Hit::Prim(k)]);
+            }
+        }
+    }
+    ui.add_space(8.0);
+}
+
+/// The element a click in the structure on element `h` of layer `g` chooses while layer `edited`
+/// of drawing `u` is edited (review P21): one the value or variant shown takes over (of the base
+/// form, of the variant `look` under a value, of a base of the variant) is chosen there, grey, not
+/// by going over to its layer; `None` where the click goes over (R34.8).
+pub fn structure_ghost(u: &UserSymbol, (edited, g): (Option<usize>, Option<usize>), h: Hit, look: &str) -> Option<lay::Element> {
+    let (Hit::Prim(i), Some(l)) = (h, edited.and_then(|j| u.layers.get(j))) else { return None };
+    if g == edited || lay::base_like(l) || lay::count_above(&l.key).is_some() {
+        return None;
+    }
+    let (layer, ids) = match g.and_then(|j| u.layers.get(j)) {
+        None => (String::new(), &u.ids),
+        Some(v) if v.role == LayerRole::Variant && (if l.role == LayerRole::Option { v.key == look } else { lay::bases(l).contains(&v.key) }) => (v.key.clone(), &v.ids),
+        Some(_) => return None,
+    };
+    Some(lay::Element { layer, id: ids.get(i).cloned().unwrap_or_default(), index: i })
+}
+
+/// Hides element `i` of the base form of drawing `u` by its base value of Visible No where it has
+/// rules (it is there with some values only: review R60.6, B3.12, the 2D twin of a body in Expert),
+/// noted in `asked`; `false` for one without rules (deleted).
+pub fn hide_ruled(u: &mut UserSymbol, i: usize, asked: &mut Vec<lay::Element>) -> bool {
+    let e = lay::Element { layer: String::new(), id: u.ids.get(i).cloned().unwrap_or_default(), index: i };
+    if i >= u.prims.len() || u.rules.of(&e).is_empty() {
+        return false;
+    }
+    let vis = openecraft_parts::rules::VISIBLE;
+    u.rules.list.retain(|r| !(r.element.same(&e) && r.rule.field == vis && r.rule.when.trim().is_empty()));
+    u.rules.list.insert(0, lay::ElementRule { element: e.clone(), rule: openecraft_parts::rules::Rule::new(vis, "", "nein") });
+    asked.push(e);
+    true
+}
+
+/// Says the elements Delete hid in Expert (`asked`, see [`hide_ruled`]) with Undo, Delete entirely
+/// and Remember the decision, as for a body (R50.20) and as [`hidden_2d`] does.
+pub fn hidden_by_rule_2d(ctx: &egui::Context, asked: Vec<lay::Element>, key: &str) {
+    if asked.is_empty() {
+        return;
+    }
+    let text = tr_fmt!("{} elements hidden (Visible: No)", asked.len()).to_string();
+    match del_choice(ctx) {
+        Some(_) => toast(ctx, text, true),
+        None => {
+            ctx.data_mut(|d| d.insert_temp(egui::Id::unique(HIDDEN_2D), asked));
+            toast_whole(ctx, text, key, &[]);
+        }
+    }
+}

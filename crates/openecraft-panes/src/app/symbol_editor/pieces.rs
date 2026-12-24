@@ -113,5 +113,16 @@ pub fn body_step(prj: &Project, key: &str, (look, shown): (&str, &[String]), (ro
     (step != now).then(|| family::Edit::Property(openecraft_core::families::rules::body_target(i), openecraft_parts::rules::STEP.to_string(), format!("{}; {}; {}", step[0], step[1], step[2]), when))
 }
 
+/// A drag started on a grey element (review P21: a real edit, as a field or a double click): it becomes
+/// a change of the value or variant edited and is moved at once, chosen from the next frame on.
+pub fn ghost_dragged(ui: &egui::Ui, se: &mut SymbolEditor, under: &[Prim], resp: &egui::Response, (to_mm, ghosts): (impl Fn(Pos2) -> P, Option<&mut Ghosts>)) {
+    let (Some(g), Some(q), true) = (ghosts, ui.input(|i| i.pointer.press_origin()).map(to_mm), resp.drag_started_by(PointerButton::Primary) && se.band.is_some()) else { return };
+    let grey = UserSymbol { prims: under[..g.sources.len().min(under.len())].to_vec(), ..Default::default() };
+    if let Some(e) = symlib::hit(&grey, q, 6.0 / se.zoom).and_then(|h| if let Hit::Prim(i) = h { g.sources.get(i).cloned().flatten() } else { None }) {
+        *g.asked = Some((e, true));
+        (se.band, se.ghost_pick, se.drag) = (None, None, Some(symlib::snap(q, se.step())));
+    }
+}
+
 #[cfg(test)]
 mod tests;

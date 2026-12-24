@@ -1670,3 +1670,116 @@ fn a_body_hidden_by_del_in_a_family_built_on_another_is_deleted_entirely_there()
     assert_eq!(families::bodies_of(&prj, &k).len(), n - 1, "left out of this family");
     assert_eq!(families::bodies_of(&prj, "socket.schuko").len(), n, "the base keeps it");
 }
+
+#[test]
+fn what_a_variant_changes_of_a_body_it_takes_over_is_green() {
+    use openecraft_ui::style::mark::{look, State};
+    // Review P21 (B19.7 for every kind of inheritance): a body the variant edited changes is
+    // marked as a value's is; a variant of the number only repeats, which is no change.
+    let frame = Body { shift: "wall ? 5 : 0".into(), ..Body::new(Shape::Box { size: [1.0; 3] }) };
+    let own = Body { when: vec!["wall".into()], ..Body::new(Shape::Box { size: [1.0; 3] }) };
+    assert!(changed_body(&frame, &Row::Variant("wall".into())));
+    assert!(!changed_body(&own, &Row::Variant("wall".into())), "its own body");
+    assert!(!changed_body(&frame, &Row::Variant("2".into())));
+    assert_eq!(body_state(&frame, &Row::Variant("wall".into())), State::Changed);
+}
+
+#[test]
+fn the_effect_of_a_value_is_what_it_adds_changes_or_hides_however() {
+    // Reviews R60.9, R60.10 (auxiliary switch): a body in a group with the condition of the value
+    // is an effect of the value as much as one with the condition itself; the card counts it and
+    // the value is not "without effect".
+    let mut prj = Project::default();
+    let k = "socket.schuko";
+    let aux = Body { name: "Aux".into(), group: "g".into(), ..Body::new(Shape::Box { size: [1.0; 3] }) };
+    let coloured = Body { name: "Frame".into(), changes: vec![openecraft_parts::bodies::BodyChange { when: vec!["usb".into()], color: Some([1, 2, 3]), ..Default::default() }], ..Body::new(Shape::Box { size: [2.0; 3] }) };
+    let gone = Body { name: "Lid".into(), when: vec!["!usb".into()], ..Body::new(Shape::Box { size: [3.0; 3] }) };
+    let mut f = families::editable(families::get(&prj, k).unwrap());
+    f.bodies = Some(vec![aux, coloured, gone, Body::new(Shape::Box { size: [4.0; 3] })]);
+    f.groups = vec![openecraft_core::model::families::BodyGroup { key: "g".into(), name: "G".into(), when: vec!["usb".into()], ..Default::default() }];
+    families::define(&mut prj, f).unwrap();
+    assert_eq!(effects(&prj, k, ("", &[]), "usb"), vec![Effect::Added, Effect::Changed, Effect::Hidden, Effect::None]);
+    let doc = Doc::Family(k.into());
+    assert_eq!(crate::app::symbol_editor::family::layer_counts(&prj, &doc, None, "usb"), (1, 2));
+    assert!(!crate::app::symbol_editor::family::without_effect(&prj, &doc, None, "usb"));
+    // Edited, the value draws the body of the group as its own and the changed one green.
+    let (added, changed) = row_effects(&prj, k, ("", &[]), &Row::Option("usb".into()));
+    assert_eq!((added, changed), (vec![0], vec![1]));
+}
+
+#[test]
+fn in_the_base_form_what_the_number_shown_changes_is_green() {
+    // Review R60.2 (socket outlet, number 2): the long frame grows with the number shown and is
+    // marked as changed; the boxes repeated per piece are not changed (R42.2).
+    let mut prj = Project::default();
+    let k = "socket.schuko";
+    let frame = Body { name: "Frame".into(), grow: "count-1".into(), step: [71.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [80.0, 80.0, 10.0] }) };
+    let flush = Body { name: "Box".into(), repeat: "count".into(), step: [71.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [60.0; 3] }) };
+    let mut f = families::editable(families::get(&prj, k).unwrap());
+    f.bodies = Some(vec![frame, flush]);
+    families::define(&mut prj, f).unwrap();
+    assert_eq!(row_effects(&prj, k, ("2", &[]), &Row::Base).1, vec![0]);
+    assert!(row_effects(&prj, k, ("1", &[]), &Row::Base).1.is_empty(), "one piece: as the base form");
+}
+
+#[test]
+fn a_body_changed_in_a_family_built_on_another_is_green_and_marked() {
+    use openecraft_ui::style::mark::{look, State};
+    // Review P21: green wherever something is changed against what is inherited, also in a family
+    // built on another; a body only taken over or added is not changed.
+    let mut prj = Project::default();
+    let base = "user.p21base";
+    let body = |n: &str, s: f32| Body { name: n.into(), ..Body::new(Shape::Box { size: [s; 3] }) };
+    families::define(&mut prj, DeviceFamily { key: base.into(), name: "Base".into(), bodies: Some(vec![body("A", 1.0), body("B", 2.0)]), ..Default::default() }).unwrap();
+    families::define(&mut prj, DeviceFamily { key: "user.p21child".into(), name: "Child".into(), parent: base.into(), ..Default::default() }).unwrap();
+    let k = "user.p21child";
+    assert!(changed_in_family(&prj, k).is_empty(), "taken over as it is");
+    let mut list = layered(&prj, k);
+    list[1].shape = Shape::Box { size: [5.0; 3] };
+    list.push(body("C", 3.0));
+    let mut own = families::editable(families::get(&prj, k).unwrap());
+    families::put_bodies(&prj, &mut own, list);
+    families::define(&mut prj, own).unwrap();
+    assert_eq!(changed_in_family(&prj, k), vec![1]);
+    assert_eq!(row_effects(&prj, k, ("", &[]), &Row::Base).1, vec![1]);
+    let m = model(&prj, k, ("", &[]), (&Row::Base, None), Shown::canvas(true)).unwrap();
+    assert!(m.colors.contains(&look(State::Changed).fill.unwrap()), "green on the drawing area");
+}
+
+#[test]
+fn a_click_on_a_body_taken_over_only_chooses_it() {
+    // Review P21 (R47.21, R58.14): in a variant, a value and a family built on another a click on
+    // a body it takes over chooses it there; nothing of the family changes until it is edited.
+    let prj = Project::default();
+    let before = families::get(&prj, "socket.schuko").cloned();
+    let mut se = crate::app::symbol_editor::SymbolEditor { row: Row::Variant("wall".into()), ..Default::default() };
+    se.bodies.click(0, false);
+    assert_eq!((se.bodies.first, se.row.clone()), (Some(0), Row::Variant("wall".into())));
+    assert_eq!(families::get(&prj, "socket.schuko").cloned(), before);
+}
+
+#[test]
+fn deleting_in_a_value_or_variant_deletes_only_what_is_there_alone() {
+    // Review R60.6 (B3.12, U1): in a value or a variant, a body that holds elsewhere too (`v||w`, a
+    // base body repeated per piece) is only hidden there; one there with the value alone (also by
+    // the condition of its group) is deleted.
+    let mut prj = Project::default();
+    let k = "socket.schuko";
+    let either = Body { name: "Either".into(), when: vec!["usb|spd".into()], ..Body::new(Shape::Box { size: [1.0; 3] }) };
+    let grouped = Body { name: "Aux".into(), group: "g".into(), ..Body::new(Shape::Box { size: [2.0; 3] }) };
+    let per = Body { name: "Per".into(), repeat: "count".into(), ..Body::new(Shape::Box { size: [3.0; 3] }) };
+    let mut f = families::editable(families::get(&prj, k).unwrap());
+    f.bodies = Some(vec![either.clone(), grouped.clone(), per.clone()]);
+    f.groups = vec![openecraft_core::model::families::BodyGroup { key: "g".into(), name: "G".into(), when: vec!["usb".into()], ..Default::default() }];
+    families::define(&mut prj, f).unwrap();
+    let usb = Row::Option("usb".into());
+    assert!(!only_here(&prj, k, &either, &usb), "also with the surge protection");
+    assert!(only_here(&prj, k, &grouped, &usb), "by its group with the value alone");
+    assert!(!only_here(&prj, k, &per, &Row::Variant("ip44".into())), "the base form in every variant");
+    assert!(only_here(&prj, k, &per, &Row::Base));
+    let after = deleted_all(&prj, k, &usb, &[0, 1]).unwrap();
+    families::define(&mut prj, after).unwrap();
+    let list = layered(&prj, k);
+    assert_eq!(list.iter().map(|b| b.name.as_str()).collect::<Vec<_>>(), ["Either", "Per"]);
+    assert_eq!(list[0].when, ["usb|spd", "!usb"], "hidden with the value only");
+}

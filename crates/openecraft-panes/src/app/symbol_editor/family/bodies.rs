@@ -485,12 +485,6 @@ pub fn changed_by(b: &Body, k: &str) -> bool {
     b.changes.iter().any(|c| mentions(&c.when, k)) || [&b.raise, &b.shift, &b.grow].into_iter().chain(b.steps.iter()).any(|e| names(e))
 }
 
-/// Whether body `b` is one the value row `row` edits changes without having it (review
-/// R38.10): to be chosen on the drawing area and marked as changed.
-pub fn changed_body(b: &Body, row: &Row) -> bool {
-    matches!(row, Row::Option(k) if !k.starts_with(lay::COUNT_ABOVE) && changed_by(b, k)) && !own_body(b, row)
-}
-
 /// The short message with Undo after body `name` of family `key` was hidden with value `v`
 /// (review R47.25, Mock e08).
 pub fn hidden_message(ctx: &egui::Context, prj: &Project, key: &str, (name, i): (&str, &[usize]), v: &str) {
@@ -1313,7 +1307,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
             }
             all_chosen = Some(Vec::new());
         } else if let (true, Some(v)) = (removes && super::del_choice(ui.ctx()) != Some(true), hiding_value(row)) {
-            let taken: Vec<usize> = gone.iter().copied().filter(|i| bodies.get(*i).is_some_and(|b| !own_body(b, row))).collect();
+            let taken: Vec<usize> = gone.iter().copied().filter(|i| bodies.get(*i).is_some_and(|b| !only_here(prj, key, b, row))).collect();
             for i in &taken {
                 bodies[*i].when.push(format!("!{v}"));
             }
@@ -1374,7 +1368,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
             // Reviews R47.14, R58.16: deleted while a value or a variant is edited, a body taken
             // over is hidden with it, as the key Delete does.
             match bodies.get_mut(*i) {
-                Some(b) if !own_body(b, row) && super::del_choice(ui.ctx()) != Some(true) => {
+                Some(b) if !only_here(prj, key, b, row) && super::del_choice(ui.ctx()) != Some(true) => {
                     b.when.push(format!("!{v}"));
                     hidden_message(ui.ctx(), prj, key, (&b.name, &[*i]), v);
                     chosen = None;
@@ -1599,6 +1593,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
                 l.marks = if expert { Vec::new() } else { row_marks(prj, key, b, shown).into_iter().map(|(t, tag)| super::structure::Chip::new(t, tag)).collect() };
                 // Taken over from the base family: a blue chain (review R44.11).
                 l.taken = (inherited || taken_over(prj, key, b)).then(|| from.clone());
+                l.marks.extend(changed_in_family(prj, key).contains(&i).then(|| super::structure::Chip::new(tr("changed in this family").to_string(), Tag::Changed))); // P21
                 l.rules = expert.then(|| super::expert::rule_count(prj, key, &target));
                 l.tip = kind_text(b);
                 l.grip = true;
@@ -2267,7 +2262,7 @@ pub fn deleted_all(prj: &Project, key: &str, row: &Row, chosen: &[usize]) -> Opt
     // Taken over while a value is edited: left out with the value; the others deleted by the
     // command Delete of the stack (B7, B8).
     if let Some(v) = hiding_value(row) {
-        gone.retain(|i| own_body(&list[*i], row) || {
+        gone.retain(|i| only_here(prj, key, &list[*i], row) || {
             list[*i].when.push(format!("!{v}"));
             false
         });
@@ -2456,10 +2451,11 @@ pub fn drawn_list(prj: &Project, key: &str, (look, shown): (&str, &[String]), (r
     }
     let values = values_for(prj, key, look, shown);
     let some = |list: Vec<(usize, Body)>| list.into_iter().map(|(i, b)| (Some(i), b)).collect::<Vec<_>>();
+    let (added, changed) = row_effects(prj, key, (look, shown), row);
     match how {
         Shown::Canvas { context, faded, marks: p } => {
             // The context, in the order of the bodies (a cut still cuts).
-            let mine: Vec<usize> = (0..bodies.len()).filter(|i| context || Some(*i) == chosen || own_body(&bodies[*i], row) || changed_body(&bodies[*i], row)).collect();
+            let mine: Vec<usize> = (0..bodies.len()).filter(|i| context || Some(*i) == chosen || own_body(&bodies[*i], row) || changed_body(&bodies[*i], row) || added.contains(i) || changed.contains(i)).collect();
             // Review R52.6: a body of another layer that cuts the bodies shown cuts them here
             // too, as in the preview.
             let applied: Vec<Body> = bodies.iter().map(|b| b.applied(&values)).collect();
@@ -2474,7 +2470,8 @@ pub fn drawn_list(prj: &Project, key: &str, (look, shown): (&str, &[String]), (r
             let kept: Vec<usize> = (0..bodies.len()).filter(|i| mine.contains(i) || cuts_mine(*i)).collect();
             let list: Vec<Body> = kept.iter().map(|i| bodies[*i].clone()).collect();
             let at = chosen.and_then(|c| kept.iter().position(|i| *i == c));
-            let mut list = tinted(&list, row, at, p.derived);
+            let at_kept = |of: &[usize]| kept.iter().enumerate().filter(|(_, i)| of.contains(i)).map(|(j, _)| j).collect::<Vec<_>>();
+            let mut list = tinted_in(&list, row, at, p.derived, (&at_kept(&added), &at_kept(&changed)));
             faded_hidden(&mut list, &values, faded);
             // Review R47.12: what a body cuts away is seen through, after the rest.
             // Review R51.23: only that of the body chosen.
@@ -2484,12 +2481,12 @@ pub fn drawn_list(prj: &Project, key: &str, (look, shown): (&str, &[String]), (r
             out
         }
         Shown::Expert { faded, marks: p } => {
-            let mut list = tinted(bodies, row, chosen, p.derived);
+            let mut list = tinted_in(bodies, row, chosen, p.derived, (&added, &changed));
             faded_hidden(&mut list, &values, faded);
             some(switched_copies(repeated_split(&list, &values, chosen, true), &list, p))
         }
         Shown::Preview(p) => {
-            let drawn = tinted(bodies, row, None, p.derived);
+            let drawn = tinted_in(bodies, row, None, p.derived, (&added, &changed));
             if p.repeated {
                 some(repeated_split(&drawn, &values, None, false))
             } else {

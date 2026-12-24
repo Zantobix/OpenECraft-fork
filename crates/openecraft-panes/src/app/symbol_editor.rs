@@ -307,9 +307,11 @@ pub struct SymbolEditor {
     /// Graphic elements deleted in the drawing (their indices, highest first), for the
     /// elements options hide to follow.
     pub deleted: Vec<usize>,
-    /// While a value is edited: from which element on the elements of its layer on the
-    /// drawing area are those of others it changes (review R38.10), marked so.
-    pub changed_from: Option<usize>,
+    /// The elements of the layer edited drawn as changed against what is inherited (review
+    /// R38.10: of others, changed by the value or variant; P21: changed in the family built on another).
+    pub changed_own: Vec<usize>,
+    /// Elements of the base form with rules Delete hid at the level Expert (R60.6), to be said with Undo.
+    pub hidden_asked: Vec<openecraft_core::symbols::layers::Element>,
     /// The selection being turned as a whole: as it was, the middle it turns about and
     /// the turn of the pointer.
     pub group_turn: Option<(symlib::selection::Clip, P, Turn)>,
@@ -331,7 +333,7 @@ pub fn zoomed(zoom: f32, factor: f32) -> f32 {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: true, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, bodies: Default::default(), body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, drawn: Default::default(), drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, reveal: None, band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, place_after: None, from_project: Default::default(), windowed: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, expert: Default::default(), help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, quit_after: None, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, hidden_2d: Vec::new(), count_under: Vec::new(), peer_from: None, further_under: 0..0, under_states: Vec::new(), first_piece: false, canvas_size: CANVAS, count_pick: None, connection: None, body_drag: None, drag_starts: Vec::new(), reveal_body: false, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_from: None }
+        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: true, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, bodies: Default::default(), body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, drawn: Default::default(), drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, reveal: None, band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, place_after: None, from_project: Default::default(), windowed: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, expert: Default::default(), help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, quit_after: None, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, hidden_2d: Vec::new(), count_under: Vec::new(), peer_from: None, further_under: 0..0, under_states: Vec::new(), first_piece: false, canvas_size: CANVAS, count_pick: None, connection: None, body_drag: None, drag_starts: Vec::new(), reveal_body: false, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_own: Vec::new(), hidden_asked: Vec::new() }
     }
 }
 
@@ -1062,6 +1064,8 @@ pub fn delete_hit(se: &mut SymbolEditor, u: &mut UserSymbol) {
         se.ghost_ask = Some(false);
         return;
     }
+    // R60.6, B3.12 (replaces A-P14): in Expert an element of the base form with rules (there with some values only) is hidden.
+    let sel: Vec<Hit> = sel.into_iter().filter(|h| !matches!(h, Hit::Prim(i) if family && se.expert() && se.row == family::Row::Base && family::hide_ruled(u, *i, &mut se.hidden_asked))).collect();
     let mut gone: Vec<usize> = sel.iter().filter_map(|h| if let Hit::Prim(i) = h { Some(*i) } else { None }).filter(|i| *i < u.prims.len()).collect();
     gone.sort_unstable_by(|a, b| b.cmp(a));
     gone.dedup();
@@ -1711,6 +1715,7 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
         (SymTool::Select | SymTool::Direct, _) if pieces::dragged(ui, se, u, under, &resp, to_mm) => {} // A-R54.V.4
         (SymTool::Select | SymTool::Direct, _) => {
             select(ui, se, u, &resp, (to_mm, to_screen), (ptr, clicked));
+            pieces::ghost_dragged(ui, se, under, &resp, (to_mm, ghosts.as_mut()));
             // Asked in the properties for the picked grey element.
             if let (Some(change), Some(e), Some(g)) = (se.ghost_ask, se.ghost_pick.clone(), ghosts.as_mut()) {
                 *g.asked = Some((e, change));
@@ -1736,14 +1741,9 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
                     if symlib::hit(u, q, 6.0 / se.zoom).is_none() {
                         let grey = UserSymbol { prims: under[..g.sources.len().min(under.len())].to_vec(), ..Default::default() };
                         if let Some(Hit::Prim(i)) = symlib::hit(&grey, q, 6.0 / se.zoom) {
-                            let picked = g.sources.get(i).cloned().flatten();
-                            // Review R47.21: a left click makes it a change of the value at
-                            // once, chosen to be moved or edited in its fields (what is left
-                            // unchanged goes again); a right click keeps it for the menu.
-                            match picked {
-                                Some(e) if clicked && !resp.secondary_clicked() => *g.asked = Some((e, true)),
-                                other => se.ghost_pick = other,
-                            }
+                            // Review P21: a click only chooses it (left for its fields and Del, right for the menu); the
+                            // first edit makes it a change (a field, dragging it, a double click), R47.21.
+                            se.ghost_pick = g.sources.get(i).cloned().flatten();
                         }
                     }
                 }
@@ -1840,27 +1840,22 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     // the one the menu acts on.
     if let Some(g) = &ghosts {
         let n = g.sources.len().min(under.len());
-        let picked = se.ghost_pick.as_ref().and_then(|e| g.sources.iter().position(|x| x.as_ref() == Some(e)));
+        let picked = se.ghost_pick.as_ref().and_then(|e| g.sources.iter().position(|x| x.as_ref().is_some_and(|x| x.same(e))));
         if let Some(i) = picked.filter(|i| *i < n) {
             let mut h = EguiDraw { painter: &painter, origin, zoom: se.zoom, pal: &pal, force: Some(Ink::Highlight), mirror: None, textures: None, links: Vec::new() };
             render::draw_prims(&mut h, std::slice::from_ref(&under[i]), &inst, Ink::Highlight);
         }
     }
-    // What the value changes of other layers is on its layer, to be chosen, marked as
-    // changed (review R38.10).
-    let mine = se.changed_from.unwrap_or(u.prims.len()).min(u.prims.len());
-    if se.hidden_2d.is_empty() {
-        render::draw_prims(&mut d, &u.prims[..mine], &inst, Ink::Line);
-    } else {
-        for (i, q) in u.prims[..mine].iter().enumerate() {
-            match (se.hidden_2d.contains(&i), se.expert.faded) {
-                (false, _) => render::draw_prims(&mut d, std::slice::from_ref(q), &inst, Ink::Line),
-                (true, true) => used.extend(marks::under_drawn(&mut d, std::slice::from_ref(q), &[marks::State::Hidden], &inst)),
-                (true, false) => {}
-            }
-        }
+    // What is changed against what is inherited is marked green (B19.7, P21): what the value or variant
+    // changes of other layers, on its layer to be chosen (R38.10), and what the family changed of its base.
+    for (i, q) in u.prims.iter().enumerate() {
+        let s = match (se.hidden_2d.contains(&i), se.changed_own.contains(&i)) {
+            (true, _) if !se.expert.faded => continue,
+            (true, _) => marks::State::Hidden,
+            (false, changed) => marks::switched(&[if changed { marks::State::Changed } else { marks::State::Own }], switches)[0],
+        };
+        used.extend(marks::under_drawn(&mut d, std::slice::from_ref(q), &[s], &inst));
     }
-    used.extend(marks::under_drawn(&mut d, &u.prims[mine..], &marks::switched(&vec![marks::State::Changed; u.prims.len() - mine], switches), &inst));
     // What the marks drawn mean, only those used (review R39.3).
     marks::painted_legend(&painter, rect, &marks::Mark::ALL.into_iter().filter(|m| used.contains(m)).collect::<Vec<_>>(), pal.text);
     let sel = se.selection();
