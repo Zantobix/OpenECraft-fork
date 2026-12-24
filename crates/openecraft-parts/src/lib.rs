@@ -45,6 +45,7 @@ pub mod mechanics;
 pub mod merge;
 mod ifc;
 pub mod import3d;
+pub mod inherit;
 pub mod legal;
 mod link;
 mod mounting;

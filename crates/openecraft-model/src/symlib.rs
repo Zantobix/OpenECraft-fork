@@ -177,6 +177,7 @@ impl Default for UserSymbol {
             layers: Vec::new(),
             rules: Default::default(),
             wall_origin: false,
+            inherited: None,
         }
     }
 }
@@ -596,6 +597,7 @@ pub fn from_def(def: &SymbolDef, existing: &[UserSymbol]) -> UserSymbol {
         layers: def.layers.clone(),
         rules: def.rules.clone(),
         wall_origin: def.wall_origin,
+        inherited: None,
     }
 }
 

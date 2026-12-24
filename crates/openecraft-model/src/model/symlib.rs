@@ -179,6 +179,11 @@ pub struct UserSymbol {
     /// drawings without it stand `symbols::WALL_SETBACK` mm from the wall.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub wall_origin: bool,
+    /// Of a drawing of a family built on another: what it holds itself, the rest taken over
+    /// from the drawing of the base family (review R59.2); `None`: a symbol of its own, or a
+    /// drawing of a file from before (taken as it is, `families::drawings::inherit::settle`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inherited: Option<crate::symbols::layers::Inherited>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

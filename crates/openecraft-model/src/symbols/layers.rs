@@ -348,6 +348,40 @@ impl Element {
     }
 }
 
+/// What a drawing of a family built on another holds itself (review R59.2: a drawing inherits
+/// element by element, as the bodies of the 3D model do): every other element, layer and
+/// connection point is taken over from the drawing of the base family. An element is named
+/// `[place, id]`: the place empty for the common graphics, else that of its layer
+/// (`families::drawings::inherit::place`).
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Inherited {
+    /// The drawing is the family's own as a whole (made so, or its elements taken over
+    /// cannot be said one by one); nothing is taken over.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub whole: bool,
+    /// Elements of the base drawn changed.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub changed: Vec<[String; 2]>,
+    /// Elements drawn here only.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub added: Vec<[String; 2]>,
+    /// Elements of the base not drawn here (deleted here: hidden in this family only).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub hidden: Vec<[String; 2]>,
+    /// Layers whose settings are its own, by place.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub layers: Vec<String>,
+    /// Connection points changed or added (by name) and those of the base not drawn here.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub pins: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub hidden_pins: Vec<String>,
+    /// The rest of the drawing (letter, function, rules, zero point on the wall) is its own.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub rest: bool,
+}
+
 /// The number of a name `e<n>`.
 fn id_number(id: &str) -> Option<u64> {
     id.strip_prefix('e')?.parse().ok()

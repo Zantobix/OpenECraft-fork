@@ -3,6 +3,8 @@
 //! variant and option (`symbols::layers`). Changes to the variants and options of a
 //! family are made here, so that its family and its drawings stay in step.
 
+pub mod inherit;
+
 use super::{editable, get, options, variants};
 use crate::model::families::{DeviceFamily, FamilyOption, Variant};
 use crate::model::symlib::{UserPin, UserSymbol};
@@ -121,6 +123,9 @@ pub fn draft(prj: &Project, key: &str, which: Drawing, current: &dyn Fn(&Project
         u.key = symbol_key(key, which);
         u.name = format!("{name} ({})", which.suffix());
         u.library = tr_fmt!("Device family {}", name);
+        // Review R59.2: the drawing of a base family is taken over element by element; its own
+        // built-in drawing is the family's whole.
+        u.inherited = (inherited != super::builtin_drawing_key(key, which) && inherit::base_of(prj, key, which).is_some()).then(Default::default);
         if counted {
             flatten_numbers(&mut u);
         }
@@ -316,6 +321,8 @@ pub fn leave_out(prj: &mut Project, key: &str, which: Drawing) -> Result<(), Str
             l.pins.clear();
         });
         u.rules = Default::default();
+        // Its own (empty) drawing as a whole: nothing of the base family's is taken over.
+        u.inherited = Some(crate::symbols::layers::Inherited { whole: true, ..Default::default() });
     }
     Ok(())
 }

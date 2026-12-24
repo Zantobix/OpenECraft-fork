@@ -1137,20 +1137,9 @@ pub fn keep_family_body_ids(prj: &Project, f: &mut DeviceFamily) {
 /// the same id or name (the first not changed yet) replaces it or, hidden, takes it away;
 /// the others are added at the end.
 pub fn with_body_overrides(base: &[openecraft_parts::bodies::Body], overrides: &[openecraft_parts::bodies::Body]) -> Vec<openecraft_parts::bodies::Body> {
-    let mut out: Vec<Option<openecraft_parts::bodies::Body>> = base.iter().cloned().map(Some).collect();
-    let mut used = vec![false; base.len()];
-    let mut added = Vec::new();
-    for o in overrides {
-        match (0..base.len()).find(|&i| !used[i] && body_id(&base[i]) == body_id(o)) {
-            Some(i) => {
-                used[i] = true;
-                out[i] = (!o.hidden).then(|| o.clone());
-            }
-            None if !o.hidden => added.push(o.clone()),
-            None => {}
-        }
-    }
-    out.into_iter().flatten().chain(added).collect()
+    // Review R59.2: the one rule of a list built on another, as for the elements of a drawing.
+    let over: Vec<openecraft_parts::inherit::Over<String, openecraft_parts::bodies::Body>> = overrides.iter().map(|o| (body_id(o).to_string(), (!o.hidden).then(|| o.clone()))).collect();
+    openecraft_parts::inherit::apply(base, &over, |b| body_id(b).to_string())
 }
 
 /// The changes that make the bodies `base` of the base family into `list`, body by body;
