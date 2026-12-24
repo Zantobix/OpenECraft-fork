@@ -454,3 +454,31 @@ fn fit_fills_the_drawing_area_as_large_as_it_is() {
     // The line fills most of the width the area has.
     assert!(40.0 * se.zoom > se.canvas_size.x * 0.7 && 40.0 * se.zoom <= se.canvas_size.x * 0.8 + 1e-3, "{} {:?}", se.zoom, se.canvas_size);
 }
+
+/// Records where the texts of a drawing come with their height.
+#[derive(Default)]
+struct Texts(Vec<(P, f32)>);
+
+impl openecraft_core::render::Draw for Texts {
+    fn line(&mut self, _: P, _: P, _: f32, _: Ink, _: bool) {}
+    fn poly(&mut self, _: &[P], _: bool, _: f32, _: Ink, _: bool) {}
+    fn circle(&mut self, _: P, _: f32, _: f32, _: Ink, _: bool) {}
+    fn text(&mut self, pos: P, _: &str, size: f32, _: Anchor, _: openecraft_core::render::VAnchor, _: Ink) {
+        self.0.push((pos, size));
+    }
+}
+
+#[test]
+fn the_name_of_the_plan_point_ends_above_the_number_of_pieces() {
+    // The picture of the plan symbol of a socket outlet with two pieces: "1" lay on the "2".
+    let prj = openecraft_core::model::Project::default();
+    let (u, _) = family::drawing(&prj, &Doc::Family("socket.schuko".into()), View::Plan).unwrap();
+    let (at, high) = u.layers.iter().flat_map(|l| &l.prims).find_map(|q| match q {
+        Prim::Text { pos, text, size, .. } if text == "{count}" => Some((*pos, *size)),
+        _ => None,
+    }).unwrap();
+    let mut label = Texts::default();
+    pin_drawn(&mut label, u.pins[0].pos, &u.pins[0].label, (0.6, 2.2), Ink::Pin);
+    let (name, size) = label.0[0];
+    assert!(name.y + size / 2.0 <= at.y - high / 2.0, "{name:?} {size} over {at:?} {high}");
+}

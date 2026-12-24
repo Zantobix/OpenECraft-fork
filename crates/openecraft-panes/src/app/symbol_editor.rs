@@ -29,7 +29,7 @@ pub use family::{Doc, Row, View};
 /// the colour of text, on the drawing area and in the pictures alike.
 pub fn pin_drawn(d: &mut dyn Draw, q: P, label: &str, (r, size): (f32, f32), ring: Ink) {
     d.circle(q, r, 0.2, ring, false);
-    d.text(q + p(1.0, -0.9), label, size, Anchor::Left, VAnchor::Middle, Ink::Text);
+    d.text(q + p(1.0, -1.5), label, size, Anchor::Left, VAnchor::Middle, Ink::Text);
 }
 pub use library::Library;
 

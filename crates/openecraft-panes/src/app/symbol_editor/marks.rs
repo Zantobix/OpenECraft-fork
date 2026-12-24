@@ -258,6 +258,14 @@ pub fn switched(states: &[State], (changes, repeated): (bool, bool)) -> Vec<Stat
     }).collect()
 }
 
+/// What a value changes on a card with *Mark changes* off drawn as the own elements (review
+/// R58.15: the one switch holds for the cards too).
+pub fn card_changes(own: &mut Vec<Prim>, changed: &mut Vec<Prim>, derived: bool) {
+    if !derived {
+        own.append(changed);
+    }
+}
+
 /// The states of the context `under` of a drawing area (`len` elements) as the editor puts it
 /// together: the layers of the number at `counted` and the further pieces at `further` are
 /// further pieces, the rest of the base form from `peers` on the own elements, the others

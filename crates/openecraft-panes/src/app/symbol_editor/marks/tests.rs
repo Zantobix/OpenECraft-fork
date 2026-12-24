@@ -139,3 +139,14 @@ fn the_display_can_stop_following_the_editing_and_keeps_the_variant_shown() {
     switch_follows(&ctx, &mut se);
     assert!(se.canvas.follows);
 }
+
+#[test]
+fn a_card_shows_no_green_with_mark_changes_off() {
+    // R58.15: the switch holds for the cards as for the drawing area and the further views.
+    let line = |x: f32| Prim::Line { a: p(x, 0.0), b: p(x, 1.0), dashed: false };
+    let (mut own, mut changed) = (vec![line(0.0)], vec![line(1.0)]);
+    card_changes(&mut own, &mut changed, true);
+    assert_eq!((own.len(), changed.len()), (1, 1), "on: green stays green");
+    card_changes(&mut own, &mut changed, false);
+    assert_eq!((own.len(), changed.len()), (2, 0), "off: drawn as it is, nothing lost");
+}

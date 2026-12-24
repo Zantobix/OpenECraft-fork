@@ -1452,7 +1452,7 @@ impl App {
                             // The number shown in the texts (R33.14), not `{count}`.
                             lay::fill_count(&mut ghost, variant);
                             lay::fill_count(&mut own, variant);
-                            lay::fill_count(&mut changed, variant);
+                            lay::fill_count(&mut changed, variant); marks::card_changes(&mut own, &mut changed, se.preview.derived); // R58.15
                             // The connection points of the row: the common ones and those of its layers.
                             let mut pins: Vec<(P, String)> = u.map(|u| u.pins.iter().map(|x| (x.pos, x.label.clone())).collect()).unwrap_or_default();
                             match (u, row == Row::Base) {

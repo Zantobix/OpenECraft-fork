@@ -847,7 +847,7 @@ pub fn thumb_sized(ui: &mut egui::Ui, (ghost, own, changed): (&[Prim], &[Prim], 
     let mut b = symlib::selection::clip_frame(&clip).unwrap_or_else(|| symbols::bounds_of(&[], pins.iter().map(|(q, _)| *q)));
     // The names of the connection points beside them count too (else cut off at the edge).
     for (q, label) in pins.iter().filter(|(_, l)| !l.is_empty()) {
-        b.extend(*q + p(1.0 + 2.2 * 0.7 * label.chars().count() as f32, -0.9 - 1.3));
+        b.extend(*q + p(1.0 + 2.2 * 0.7 * label.chars().count() as f32, -1.5 - 1.3));
         b.extend(*q + p(0.0, 0.6));
     }
     if b.width().is_finite() && b.height().is_finite() && (b.width() > 0.0 || b.height() > 0.0) {
@@ -945,7 +945,7 @@ pub fn result_picture(ui: &mut egui::Ui, [around, own, changed, copies, around_r
     let clip = symlib::selection::Clip { prims: all, pins: pins.iter().map(|(q, _)| UserPin { pos: *q, label: String::new(), internal: false }).collect() };
     let mut b = symlib::selection::clip_frame(&clip).unwrap_or_else(|| symbols::bounds_of(&[], pins.iter().map(|(q, _)| *q)));
     for (q, label) in pins.iter().filter(|(_, l)| !l.is_empty()) {
-        b.extend(*q + p(1.0 + 2.2 * 0.7 * label.chars().count() as f32, -0.9 - 1.3));
+        b.extend(*q + p(1.0 + 2.2 * 0.7 * label.chars().count() as f32, -1.5 - 1.3));
         b.extend(*q + p(0.0, 0.6));
     }
     if !(b.width().is_finite() && b.height().is_finite() && (b.width() > 0.0 || b.height() > 0.0)) {
