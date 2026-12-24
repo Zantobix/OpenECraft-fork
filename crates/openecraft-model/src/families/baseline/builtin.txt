@@ -1764,13 +1764,13 @@ switch series
   model box 0 0 -45 .. 80 80 14 vol 191986 area 466eaa:14049,f0f0ee:21560
 switch push
   part GEN.PB-NO-UP [] marks [] number 
-  plan 9 257940d30fe2 [1@0,0]
+  plan 3 7b45fc4e0686 [1@0,0]
   schematic -
   zero 0,0,0 points [13@32,40,-20 14@48,40,-20]
   model box 0 0 -45 .. 80 80 14 vol 191986 area 466eaa:14049,f0f0ee:21560
 switch blind
   part GEN.SW-BLIND-UP [] marks [] number 
-  plan 15 696514ce6d47 [1@0,0]
+  plan 6 76765003f23d [1@0,0]
   schematic -
   zero 0,0,0 points [13@32,40,-20 14@48,40,-20 12@40,52,-20]
   model box 0 0 -45 .. 80 80 14 vol 191386 area 466eaa:14049,f0f0ee:21936
@@ -1788,13 +1788,13 @@ light ceiling
   model box 0 0 0 .. 120 120 45 vol 449569 area f0f0ee:28001,faf6e0:29128
 light recessed
   part GEN.LAMP-DOWNLIGHT-LED [] marks [] number 
-  plan 9 b0d76a8d2d2f [1@0,0]
+  plan 5 39e0a0fd4180 [1@0,0]
   schematic -
   zero 0,0,0 points [L@50,60,2 N@60,60,2 PE@70,60,2]
   model box 15 15 -60 .. 105 105 5 vol 327121 area b4b6ba:24975,f0f0ee:13706,faf6e0:7829
 light wall
   part GEN.LAMP-WALL-LED [] marks [] number 
-  plan 14 bc12d09e2e82 [1@0,0]
+  plan 5 db0271e1c29c [1@0,0]
   schematic -
   zero 0,0,0 points [L@50,60,2 N@60,60,2 PE@70,60,2]
   model box 0 30 0 .. 120 90 50 vol 292000 area f0f0ee:18000,faf6e0:23800
@@ -1819,7 +1819,7 @@ rcd 2p
 rcd 4p
   part GEN.RCCB-4P-40A-30MA [] marks [] number 
   plan -
-  schematic 18 e689f0971c7a [1@0,-4 3@8,-4 2@0,4 4@8,4 5@16,-4 N@24,-4 6@16,4 N'@24,4]
+  schematic 16 e4f2287905c6 [1@0,-4 3@8,-4 2@0,4 4@8,4 5@16,-4 N@24,-4 6@16,4 N'@24,4]
   zero 0,0,0 points [1@9,84,30 2@9,6,30 3@27,84,30 4@27,6,30 5@45,84,30 6@45,6,30 N@63,84,30 N'@63,6,30]
   model box 0 0 0 .. 72 90 75 vol 356080 area 3c4046:664,e2e4e6:38516
 mcb 1p

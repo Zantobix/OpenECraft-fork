@@ -649,7 +649,6 @@
     "name": "32 A",
     "key": "32",
     "role": "variant",
-    "base": "16",
     "prims": []
    }
   ],
@@ -849,7 +848,6 @@
     "name": "32 A",
     "key": "32",
     "role": "variant",
-    "base": "16",
     "prims": []
    }
   ]
@@ -1069,7 +1067,6 @@
     "name": "Push button",
     "key": "push",
     "role": "variant",
-    "base": "series",
     "prims": [
      {
       "Line": {
@@ -1110,7 +1107,6 @@
     "name": "Blind",
     "key": "blind",
     "role": "variant",
-    "base": "push",
     "prims": [
      {
       "Line": {
@@ -1369,7 +1365,6 @@
     "name": "Two-way",
     "key": "two_way",
     "role": "variant",
-    "base": "on_off",
     "pins": [
      {
       "pos": {
@@ -1464,7 +1459,6 @@
     "name": "Intermediate",
     "key": "intermediate",
     "role": "variant",
-    "base": "two_way",
     "pins": [
      {
       "pos": {
@@ -1586,7 +1580,6 @@
     "name": "Push button",
     "key": "push",
     "role": "variant",
-    "base": "series",
     "prims": [
      {
       "Line": {
@@ -1769,7 +1762,6 @@
     "name": "Recessed",
     "key": "recessed",
     "role": "variant",
-    "base": "ceiling",
     "prims": [
      {
       "Line": {
@@ -1836,7 +1828,6 @@
     "name": "Wall",
     "key": "wall",
     "role": "variant",
-    "base": "recessed",
     "prims": [
      {
       "Line": {
@@ -2058,14 +2049,12 @@
     "name": "Recessed",
     "key": "recessed",
     "role": "variant",
-    "base": "ceiling",
     "prims": []
    },
    {
     "name": "Wall",
     "key": "wall",
     "role": "variant",
-    "base": "recessed",
     "prims": []
    }
   ]
@@ -2178,7 +2167,6 @@
     "name": "400 V 3N",
     "key": "3",
     "role": "variant",
-    "base": "1",
     "prims": []
    }
   ],
@@ -2363,7 +2351,6 @@
     "name": "400 V 3N",
     "key": "3",
     "role": "variant",
-    "base": "1",
     "pins": [
      {
       "pos": {
@@ -2788,7 +2775,6 @@
     "name": "4-pole",
     "key": "4p",
     "role": "variant",
-    "base": "2p",
     "pins": [
      {
       "pos": {

@@ -616,3 +616,26 @@ fn a_value_taken_back_says_where_it_comes_from_again() {
         assert_eq!(origin(&prj, k, &t, r::MODE, &values), mode, "{renamed}");
     }
 }
+
+#[test]
+fn the_2d_step_of_a_connection_moves_its_further_pieces_at_once() {
+    // Review R58.3: "Step in the drawings" changed, the points of the further pieces in the
+    // schematic follow at once (they are made from the step when the drawings are synced).
+    use crate::families::drawings::Drawing;
+    use crate::symbols::layers as lay;
+    let (mut prj, _) = family();
+    drawings::ensure(&mut prj, "t", Drawing::Schematic, &|_, _| None).unwrap();
+    super::super::own_connections(&mut prj, "t").unwrap().push(crate::model::families::Connection { name: "L".into(), ..Default::default() });
+    let t = Target::Connection(0);
+    set(&mut prj, "t", &t, r::MODE, "per_piece", &Context::Always).unwrap();
+    let step = |prj: &Project| {
+        let u = drawings::stored(prj, &drawings::drawing_of(prj, "t", Drawing::Schematic)).unwrap();
+        let pins = lay::pins(&u.layers, "2", &[]);
+        let at = |n: &str| pins.iter().find(|x| x.label == n).map(|x| x.pos.x).unwrap();
+        at("L2") - at("L1")
+    };
+    for x in ["14", "16"] {
+        set(&mut prj, "t", &t, r::STEP_2D, &format!("{x}; 0"), &Context::Always).unwrap();
+        assert!((step(&prj) - x.parse::<f32>().unwrap()).abs() < 1e-3, "{x}: {}", step(&prj));
+    }
+}

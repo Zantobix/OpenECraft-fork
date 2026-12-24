@@ -516,7 +516,7 @@ fn put_base(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str) 
             let list = super::own_connections(prj, key)?;
             let Some(c) = list.get_mut(i) else { return Err(openecraft_i18n::tr_fmt!("There is no connection {}", i + 1)) };
             let number = || value.replace(',', ".").parse::<f32>().ok();
-            Ok(match field.as_str() {
+            let done = match field.as_str() {
                 r::AT => read_three(&value).map(|v| c.at = Some(v)).is_some(),
                 // Each part a number or a name (`piece`), as the step of a body (review R55.5).
                 r::STEP => {
@@ -571,7 +571,12 @@ fn put_base(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str) 
                     true
                 }
                 _ => false,
-            })
+            };
+            // Review R58.3: the points of the further pieces in the drawings follow at once.
+            if done && [r::STEP_2D, r::MODE, r::REPEAT].contains(&field.as_str()) {
+                super::drawings::sync(prj, key)?;
+            }
+            Ok(done)
         }
         Target::Element(d, e) if ![r::VISIBLE, r::SHIFT, r::SIZE].contains(&field) => {
             // Only where the element has the property (no drawing of its own made for nothing).

@@ -74,3 +74,49 @@ fn a_copy_of_a_family_is_drawn_as_the_family() {
         }
     }
 }
+
+#[test]
+fn every_variant_of_the_built_in_families_is_a_clean_drawing() {
+    // Review R58.7 (the intermediate switch drew the two-way switch under its own lines) and
+    // R58.17: a variant builds on another only where that is set; no line and no connection
+    // point of the layers drawn for a variant lies twice, in any built-in family and drawing.
+    use crate::symbols::layers as lay;
+    let prj = Project::default();
+    let key = |q: &Prim| match q {
+        Prim::Line { a, b, .. } => {
+            let r = |p: lay::P| ((p.x * 100.0).round() as i64, (p.y * 100.0).round() as i64);
+            let (a, b) = (r(*a), r(*b));
+            Some(if a < b { (a, b) } else { (b, a) })
+        }
+        _ => None,
+    };
+    for f in super::super::all(&prj) {
+        for which in Drawing::ALL {
+            let Some(u) = stored(&prj, &drawing_of(&prj, &f.key, which)) else { continue };
+            for v in u.layers.iter().filter(|l| l.role == LayerRole::Variant) {
+                let shown = lay::visible(&u.layers, &v.key, &[]);
+                let mut lines = Vec::new();
+                let mut points = Vec::new();
+                for i in shown.iter().filter(|i| u.layers[**i].role == LayerRole::Variant) {
+                    lines.extend(u.layers[*i].prims.iter().filter_map(key));
+                    points.extend(u.layers[*i].pins.iter().map(|x| ((x.pos.x * 100.0).round() as i64, (x.pos.y * 100.0).round() as i64)));
+                }
+                let (n, m) = (lines.len(), points.len());
+                lines.sort_unstable();
+                lines.dedup();
+                points.sort_unstable();
+                points.dedup();
+                assert_eq!((lines.len(), points.len()), (n, m), "{} {:?} {}: a line or a point twice", f.key, which, v.key);
+            }
+        }
+    }
+}
+
+#[test]
+fn a_new_variant_builds_on_the_base_form_only() {
+    // Review R58.17: one kind of inheritance; building on another variant is set by hand.
+    let vs = [Variant { key: "a".into(), ..Default::default() }, Variant { key: "b".into(), ..Default::default() }];
+    let mut layers = Vec::new();
+    sync_layers(&mut layers, &vs, &[]);
+    assert!(layers.iter().all(|l| l.base.is_empty()), "{layers:?}");
+}

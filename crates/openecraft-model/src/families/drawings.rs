@@ -468,9 +468,30 @@ pub fn pins_per_piece(u: &mut UserSymbol, list: &[Connection]) {
         back.extend(go);
     }
     u.pins.extend(back.into_iter().map(|x| UserPin { pos: x.pos, label: x.label, internal: x.internal }));
-    if !u.pins.iter().any(|x| per_piece(&x.label)) {
-        return;
+    if u.pins.iter().any(|x| per_piece(&x.label)) {
+        into_piece_layer(u, &per_piece);
     }
+    // Review R52.4: each connection per piece with its own 2D step; review R58.3: also when its
+    // point is on the layer already (the step changed).
+    // Review R56.9: a step with names worked out with the step of the layer as one piece.
+    for l in u.layers.iter_mut().filter(|l| repeated(l)) {
+        let piece = lay::repeat_of(l).1;
+        for x in &mut l.pins {
+            x.step = list.iter().find(|c| c.repeat_mode() == openecraft_parts::repeat::Mode::PerPiece && c.name == x.label).and_then(|c| {
+                let [sx, sy] = c.step_2d?;
+                let s = openecraft_parts::repeat::named_step([sx, sy, 0.0], &c.steps_2d, &Default::default(), [piece.x, piece.y, 0.0], None);
+                Some(lay::P { x: s[0], y: s[1] })
+            });
+        }
+    }
+}
+
+/// The points of `u` whose connection is repeated per piece (`per_piece`) moved onto the layer of
+/// the base form repeated per piece, made with the width of what is drawn and a gap as its step
+/// when there is none.
+fn into_piece_layer(u: &mut UserSymbol, per_piece: &dyn Fn(&str) -> bool) {
+    use crate::symbols::layers as lay;
+    let repeated = |l: &SymbolLayer| lay::base_like(l) && lay::repeat_of(l).0 == lay::Repeat::PerPiece;
     let at = match u.layers.iter().position(repeated) {
         Some(i) => i,
         None => {
@@ -486,18 +507,6 @@ pub fn pins_per_piece(u: &mut UserSymbol, list: &[Connection]) {
     let (go, stay): (Vec<UserPin>, Vec<UserPin>) = std::mem::take(&mut u.pins).into_iter().partition(|x| per_piece(&x.label));
     u.pins = stay;
     u.layers[at].pins.extend(go.into_iter().map(|x| LayerPin { pos: x.pos, label: x.label, internal: x.internal, step: None }));
-    // Review R52.4: each connection per piece with its own 2D step.
-    // Review R56.9: a step with names worked out with the step of the layer as one piece.
-    for l in u.layers.iter_mut().filter(|l| repeated(l)) {
-        let piece = lay::repeat_of(l).1;
-        for x in &mut l.pins {
-            x.step = list.iter().find(|c| c.repeat_mode() == openecraft_parts::repeat::Mode::PerPiece && c.name == x.label).and_then(|c| {
-                let [sx, sy] = c.step_2d?;
-                let s = openecraft_parts::repeat::named_step([sx, sy, 0.0], &c.steps_2d, &Default::default(), [piece.x, piece.y, 0.0], None);
-                Some(lay::P { x: s[0], y: s[1] })
-            });
-        }
-    }
 }
 
 /// The connection points of the drawings of family `key` after its connections changed
@@ -545,15 +554,16 @@ pub fn rename_connection(prj: &mut Project, key: &str, old: &str, new: &str) -> 
     follow_connections(prj, key, &before)
 }
 
-/// Layers that follow variants `vs` and options `os`: a layer for each (a new variant over
-/// the one before it), none for one that is gone, the variants in their order, the names
+/// Layers that follow variants `vs` and options `os`: a layer for each (a new one over the base
+/// form only, review R58.17), none for one that is gone, the variants in their order, the names
 /// and the kind of the options; the layers of an option for one variant stay.
 pub fn sync_layers(layers: &mut Vec<SymbolLayer>, vs: &[Variant], os: &[FamilyOption]) {
     let old = std::mem::take(layers);
     for (n, v) in vs.iter().enumerate() {
         let mut l = old.iter().find(|l| l.role == LayerRole::Variant && l.key == v.key).cloned().unwrap_or_else(|| SymbolLayer {
             key: v.key.clone(),
-            base: if n > 0 { vs[n - 1].key.clone() } else { String::new() },
+            // Review R58.17: a new variant builds on the base form only; building on another
+            // variant is set by hand in its properties (one kind of inheritance, seen there).
             ..Default::default()
         });
         l.name.clone_from(&v.name);
