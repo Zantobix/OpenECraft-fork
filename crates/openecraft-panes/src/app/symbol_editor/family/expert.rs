@@ -14,7 +14,7 @@ use openecraft_core::families::rules::{self as fr, Target};
 use openecraft_parts::bodies::{Join, Values};
 use openecraft_parts::expr::{self, Cmp, Expr};
 use openecraft_parts::rules::{self as pr, Rule};
-use rule_text::{rule_help, shown_condition, shown_formula, stored_condition, stored_formula, RULE_HELP_WIDTH};
+use rule_text::{rule_help, shown_condition, when_tip, shown_formula, stored_condition, stored_formula, RULE_HELP_WIDTH};
 pub use vars::{condition_vars, variables, Var, VarKind};
 
 /// What the Expert parts of the editor keep between frames.
@@ -733,7 +733,7 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
             ui.label(RichText::new(tr("Rules of the fields above:")).weak());
             for s in heads {
                 let editing = st.draft.as_ref().is_some_and(|d| d.target == *t && d.field == s.field);
-                if when_button(ui, &c, (&s.title, &on_field(&rules, s.field)), editing).clicked() {
+                if when_button(ui, (&c, &vars), (&s.title, &on_field(&rules, s.field)), editing).clicked() {
                     let base = base_value(prj, key, t, s.field, prim);
                     st.draft = Some(Draft::of_field(prj, key, t, s.field, &base));
                 }
@@ -785,7 +785,7 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
             tip,
             need,
             |ui| {
-                if when_button(ui, &c, ("", &mine), editing).clicked() {
+                if when_button(ui, (&c, &vars), ("", &mine), editing).clicked() {
                     st.draft = Some(Draft::of_field(prj, key, t, s.field, &base));
                 }
             },
@@ -849,15 +849,14 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
 }
 
 /// The button "when n" of a setting (`title` before it where it stands without its row): it
-/// opens the window of its rules `mine`, its tooltip names them (A-R54 Nr. 22).
-fn when_button(ui: &mut egui::Ui, c: &Colours, (title, mine): (&str, &[(usize, &Rule)]), editing: bool) -> egui::Response {
+/// opens the window of its rules `mine`, its tooltip names them ([`when_tip`]).
+fn when_button(ui: &mut egui::Ui, (c, vars): (&Colours, &[Var]), (title, mine): (&str, &[(usize, &Rule)]), editing: bool) -> egui::Response {
     let n = mine.len();
     let when = if n == 0 { tr("when").to_string() } else { format!("{} {}", tr("when"), n) };
     let label = if title.is_empty() { when } else { format!("{title} · {when}") };
     let colour = if n == 0 { ui.visuals().weak_text_color() } else { c.when };
     let button = egui::Button::new(RichText::new(label).color(colour)).stroke(Stroke::new(1.0, colour)).fill(if editing { c.on_bg } else { Color32::TRANSPARENT });
-    let tip = if n == 0 { tr("No rules yet: a click opens the window of the rules of this setting").to_string() } else { mine.iter().map(|(_, r)| tr_fmt!("when {} → {}", r.when.trim(), r.value) + "\n").collect::<String>() + tr("The rules of this setting in their window: when a condition holds, the setting has the value of the rule") };
-    ui.add(button).on_hover_text(tip)
+    ui.add(button).on_hover_text(when_tip(vars, mine))
 }
 
 /// The rows of body `i` the description has (B1, B10: as Simple and Advanced draw them, from
@@ -876,7 +875,7 @@ fn body_rows(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, values: &V
     let mut mark = |ui: &mut egui::Ui, p: &Prop, shown: &str| {
         let editing = st.draft.as_ref().is_some_and(|d| d.target == *t && d.field == p.key);
         let base = base_value(prj, key, t, p.key, None);
-        if when_button(ui, &c, ("", &on_field(&rules, p.key)), editing).clicked() {
+        if when_button(ui, (&c, &condition_vars(prj, key)), ("", &on_field(&rules, p.key)), editing).clicked() {
             st.draft = Some(Draft::of_field(prj, key, t, p.key, &base));
         }
         let now = effect(&rules, p.key, values, &domain).map(|k| rules[k].value.clone()).filter(|v| !expr::same(v, shown) && !expr::same(v, &base));
@@ -2009,7 +2008,6 @@ pub fn parameter_table(ui: &mut egui::Ui, prj: &Project, k: &str, se: &mut Symbo
     }));
 }
 
-
 /// The base form at the bottom of the parameters (Mock R48-1): what it is.
 pub fn base_form_note(ui: &mut egui::Ui) {
     ui.label(RichText::new(tr("Base form")).strong());
@@ -2428,10 +2426,6 @@ pub fn level_cards(ui: &mut egui::Ui, level: &mut Level) {
         }
     });
 }
-
-
-
-
 
 pub(super) mod rule_text;
 mod vars;

@@ -1651,3 +1651,22 @@ fn the_drawing_area_in_3d_follows_the_switches_of_the_marks() {
     let m = model(&prj, k, ("2", &["usb".to_string()]), (&row, None), Shown::canvas(true)).unwrap();
     assert!(m.colors.contains(&Mark::Changed.fill()) && m.colors.contains(&Mark::Repeated.fill()));
 }
+
+#[test]
+fn a_body_hidden_by_del_in_a_family_built_on_another_is_deleted_entirely_there() {
+    // Review R58.16 (mouse check of P19b): in Expert Del hides a body of the base family by its
+    // rule Visible No; Delete entirely then leaves it out of this family only.
+    let mut prj = Project::default();
+    let k = families::new_from(&mut prj, "socket.schuko", true).unwrap();
+    let mut list = layered(&prj, &k).to_vec();
+    let n = list.len();
+    list[0].rules = crate::app::symbol_editor::family::expert::with_visible_base(&list[0].rules, "nein");
+    let mut f = families::editable(families::get(&prj, &k).unwrap());
+    families::put_bodies(&prj, &mut f, list);
+    families::define(&mut prj, f).unwrap();
+    assert_eq!(families::bodies_of(&prj, &k).len(), n);
+    let own = deleted_whole_all(&prj, &k, &[0]).expect("deleted");
+    families::define(&mut prj, own).unwrap();
+    assert_eq!(families::bodies_of(&prj, &k).len(), n - 1, "left out of this family");
+    assert_eq!(families::bodies_of(&prj, "socket.schuko").len(), n, "the base keeps it");
+}

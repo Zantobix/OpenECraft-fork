@@ -693,3 +693,17 @@ fn a_built_in_family_changed_or_copied_in_german_keeps_its_rules() {
         }
     });
 }
+
+#[test]
+fn the_tooltip_of_when_names_the_rules_in_the_language_shown() {
+    // Rollback check of test version 4 (5), P19b mouse check: the tooltip of "when 1" named the
+    // rule with the stored English names (`{Degree of protection} == "IP55 with hinged lid"`) in
+    // German; now as the rule window writes it.
+    let r = Rule::new("step", "{Degree of protection} == \"IP55 with hinged lid\"", "60; 0; 0");
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || {
+        let tip = when_tip(&condition_vars(&Project::default(), "socket.schuko"), &[(0, &r)]);
+        assert!(tip.starts_with("wenn Schutzart == \"IP55 mit Klappdeckel\" → 60; 0; 0\n"), "{tip}");
+        assert!(!tip.contains("hinged"), "{tip}");
+    });
+    assert!(when_tip(&[], &[]).contains(tr("No rules yet: a click opens the window of the rules of this setting")));
+}

@@ -38,3 +38,19 @@ fn dragging_a_further_piece_in_3d_sets_the_step_of_its_body() {
     assert!(body_step(&prj, k, ("3", &[]), (&family::Row::Base, 0, 3), [0.0; 3], &mut start, false).is_none());
     assert_eq!(start, None);
 }
+
+#[test]
+fn a_further_connection_point_is_found_inside_its_ring() {
+    // P19b mouse check: a press in the middle of the grey ring of L2 found nothing (only its
+    // outline counted), so it was neither chosen nor dragged; an own point is taken inside too.
+    let mut se = SymbolEditor { zoom: 12.0, ..Default::default() };
+    let under = vec![Prim::Circle { c: p(28.0, 0.0), r: 0.7, fill: false, color: None }];
+    se.count_under = vec![(0, "pins".into(), Hit::Pin(0), 2)];
+    let u = UserSymbol::default();
+    assert_eq!(under_hit(&se, &u, &under, p(28.0, 0.0)), Some((0, "pins".into(), Hit::Pin(0), 2)));
+    assert_eq!(under_hit(&se, &u, &under, p(28.6, 0.3)), Some((0, "pins".into(), Hit::Pin(0), 2)));
+    assert!(under_hit(&se, &u, &under, p(31.0, 0.0)).is_none(), "beside it nothing");
+    // Not a ring of a point: only its outline, as before.
+    se.count_under = vec![(0, "k".into(), Hit::Prim(0), 2)];
+    assert!(under_hit(&se, &u, &under, p(28.0, 0.0)).is_none());
+}

@@ -71,8 +71,14 @@ pub fn under_hit(se: &SymbolEditor, u: &UserSymbol, under: &[Prim], q: P) -> Opt
     if se.count_under.is_empty() || symlib::hit(u, q, 6.0 / se.zoom).is_some() {
         return None;
     }
+    let tol = 6.0 / se.zoom;
     let grey = UserSymbol { prims: se.count_under.iter().filter_map(|(i, ..)| under.get(*i).cloned()).collect(), ..Default::default() };
-    let Some(Hit::Prim(i)) = symlib::hit(&grey, q, 6.0 / se.zoom) else { return None };
+    // The ring of a connection point is taken inside too, as an own point is (P19b mouse check).
+    let ring = || se.count_under.iter().position(|(i, _, hit, _)| matches!(hit, Hit::Pin(_)) && matches!(under.get(*i), Some(Prim::Circle { c, r, .. }) if c.dist(q) <= r + tol));
+    let i = match symlib::hit(&grey, q, tol) {
+        Some(Hit::Prim(i)) => i,
+        _ => ring()?,
+    };
     se.count_under.get(i).cloned()
 }
 

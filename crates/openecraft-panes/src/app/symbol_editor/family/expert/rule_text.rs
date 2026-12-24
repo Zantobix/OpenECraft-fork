@@ -82,3 +82,12 @@ pub fn rule_help(ui: &mut egui::Ui) {
     ui.label(RichText::new(tr("Variables")).strong());
     super::super::help::variable_list(ui);
 }
+
+/// The tooltip of the button "when n" of a setting: its rules `mine` (A-R54 Nr. 22) as their
+/// window writes them, in the language shown (P19b mouse check: not the names stored).
+pub fn when_tip(vars: &[Var], mine: &[(usize, &Rule)]) -> String {
+    if mine.is_empty() {
+        return tr("No rules yet: a click opens the window of the rules of this setting").to_string();
+    }
+    mine.iter().map(|(_, r)| tr_fmt!("when {} → {}", shown_condition(vars, &r.when), r.value) + "\n").collect::<String>() + tr("The rules of this setting in their window: when a condition holds, the setting has the value of the rule")
+}
