@@ -42,7 +42,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("build_on", Kind::Bool, tr_const!("With from: build on it (inherit) instead of copying it")),
             optional("base", Kind::Bool, tr_const!("A base family without variants, for others to build on")),
         ],
-        run: |c, a| c.edit(|p| new_device_family(p, a)),
+        run: |c, a| c.edit(|p| on_drawings(p, a, new_device_family)),
     },
     CtxSpec {
         name: "set_device_family",
@@ -50,7 +50,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         params: &[
             param("family", Kind::Str, FAMILY),
             param("fields", Kind::Object, tr_const!("Fields as JSON: name, parent (base family), mounting (wall, ceiling, floor, ground, rail, plate; several separated by commas, the first the one it is drawn on), zero ([x, y, z], the point of the bodies at the face of the wall), constants ({name: number}, values the conditions of the bodies see), texts (suggested texts), values ({property: value}), count ({name, min, max, default, plan_symbol, schematic_symbol, part}), required (choices one value of which is always chosen), together (choices whose values do not exclude each other), defaults ({choice: value}), presets, pattern, series"))],
-        run: |c, a| c.edit(|p| set_device_family(p, a)),
+        run: |c, a| c.edit(|p| on_drawings(p, a, set_device_family)),
     },
     CtxSpec {
         name: "set_family_preset",
@@ -62,7 +62,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("variant", Kind::Str, tr_const!("Key of the variant (default: the first)")),
             optional("key", Kind::Str, tr_const!("Key of the preset (default: made from its name); a preset of this key is replaced")),
         ],
-        run: |c, a| c.edit(|p| set_family_preset(p, a)),
+        run: |c, a| c.edit(|p| on_drawings(p, a, set_family_preset)),
     },
     CtxSpec {
         name: "add_family_parameter",
@@ -77,7 +77,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("max", Kind::Int, tr_const!("Largest number of pieces")),
             optional("default", Kind::Int, tr_const!("Number of pieces of a new device")),
         ],
-        run: |c, a| c.edit(|p| add_family_parameter(p, a)),
+        run: |c, a| c.edit(|p| on_drawings(p, a, add_family_parameter)),
     },
     CtxSpec {
         name: "set_family_value",
@@ -96,7 +96,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("position", Kind::Int, tr_const!("Place of the value among the values of its parameter, 0 the first")),
             optional("parameter_position", Kind::Int, tr_const!("Place of its parameter among the parameters, 0 the first (drawn first, listed at the bottom of the pane Parameters)")),
         ],
-        run: |c, a| c.edit(|p| set_family_value(p, a)),
+        run: |c, a| c.edit(|p| on_drawings(p, a, set_family_value)),
     },
     CtxSpec {
         name: "add_family_variant",
@@ -107,7 +107,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("key", Kind::Str, tr_const!("Key of the variant (default: the next number)")),
             optional("part", Kind::Str, tr_const!("Part number of the variant, as the field Part of the pane Parameters; empty: none")),
         ],
-        run: |c, a| c.edit(|p| add_family_variant(p, a)),
+        run: |c, a| c.edit(|p| on_drawings(p, a, add_family_variant)),
     },
     CtxSpec {
         name: "set_family_variant",
@@ -124,19 +124,25 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("schematic_symbol", Kind::Str, tr_const!("Symbol of the library by which devices of the variant drawn before are known in the schematic; empty: none")),
             optional("plan_symbol", Kind::Str, tr_const!("Symbol of the library by which devices of the variant drawn before are known on installation plans; empty: none")),
         ],
-        run: |c, a| c.edit(|p| set_family_variant(p, a)),
+        run: |c, a| c.edit(|p| on_drawings(p, a, set_family_variant)),
     },
     CtxSpec {
         name: "remove_family_parameter",
         help: tr_const!("Removes a parameter of a device family with all its values: the number of pieces, a choice by its name or a yes/no or value by its key"),
         params: &[param("family", Kind::Str, FAMILY), param("parameter", Kind::Str, tr_const!("count, the name of a choice or the key of a value"))],
-        run: |c, a| c.edit(|p| remove_family_parameter(p, a)),
+        run: |c, a| c.edit(|p| on_drawings(p, a, remove_family_parameter)),
     },
     CtxSpec {
         name: "family_drawing",
         help: tr_const!("Shows a drawing of a device family as JSON (as the symbol editor would make it): its common graphics and connection points and its layers of the variants, values and numbers"),
         params: &[param("family", Kind::Str, FAMILY), param("drawing", Kind::Str, DRAWING)],
         run: |c, a| family_drawing(c.project(), a),
+    },
+    CtxSpec {
+        name: "show_family_element",
+        help: tr_const!("Shows an element of the base family again that a drawing of a family built on another hides (deleted there: hidden in that family only), as its arrow in the overview does; without element it lists the hidden ones"),
+        params: &[param("family", Kind::Str, FAMILY), param("drawing", Kind::Str, DRAWING), optional("element", Kind::Str, tr_const!("Name of the hidden element, e.g. e3"))],
+        run: |c, a| c.edit(|p| on_drawings(p, a, show_family_element)),
     },
     CtxSpec {
         name: "draw_family",
@@ -151,7 +157,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("zero", Kind::Str, tr_const!("Move the zero point of the drawing to this point in mm, x,y (the plan symbol: its point on the wall; its first connection point is where the lines of the plan end)")),
             optional("layer_zero", Kind::Str, tr_const!("The zero point while the layer is drawn, x,y in mm in the drawing (surface-mounted another than flush); empty: that of the drawing again")),
         ],
-        run: |c, a| c.edit(|p| draw_family(p, a)),
+        run: |c, a| c.edit(|p| on_drawings(p, a, draw_family)),
     },
     CtxSpec {
         name: "set_family_element",
@@ -172,7 +178,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("offset", Kind::Str, tr_const!("With repeat: the offset per piece, x,y in mm")),
             optional("group", Kind::Str, tr_const!("Name of a group of the drawing it goes to (it takes the condition of the group)")),
         ],
-        run: |c, a| c.edit(|p| set_family_element(p, a)),
+        run: |c, a| c.edit(|p| on_drawings(p, a, set_family_element)),
     },
     CtxSpec {
         name: "add_family_body",
@@ -180,7 +186,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         params: &[
             param("family", Kind::Str, FAMILY),
             param("body", Kind::Object, tr_const!("The body as JSON: name, shape (box with size [w, h, d], cylinder with r, len, axis, extrusion with outline, depth, or pyramid with size [w, h, d]), at [x, y, z], color [r, g, b], when (values it is there with, ! before one: without it), repeat (count: once per piece), step [x, y, z], steps, shift (steps it is moved by), grow, raise, join (union, difference or intersection), cuts (with difference: all, group, chosen or condition), cut_list (names of the bodies with chosen), uncut (true: no body cuts it)"))],
-        run: |c, a| c.edit(|p| add_family_body(p, a)),
+        run: |c, a| c.edit(|p| on_drawings(p, a, add_family_body)),
     },
     CtxSpec {
         name: "set_family_body",
@@ -192,7 +198,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("value", Kind::Str, tr_const!("Key of the value that changes the body")),
             optional("remove", Kind::Bool, tr_const!("Remove the body, or with value its change by the value")),
         ],
-        run: |c, a| c.edit(|p| set_family_body(p, a)),
+        run: |c, a| c.edit(|p| on_drawings(p, a, set_family_body)),
     },
     CtxSpec {
         name: "set_family_connection",
@@ -217,13 +223,13 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("step", Kind::Str, tr_const!("With repeat: how far each further piece lies on the 3D model, x,y,z in mm, each a number or a name such as piece (one piece of the device); empty: one piece of the device to the right")),
             optional("step_2d", Kind::Str, tr_const!("With repeat: how far each further piece lies in the drawings, x,y in mm; empty: as far as the drawing repeats per piece")),
         ],
-        run: |c, a| c.edit(|p| set_family_connection(p, a)),
+        run: |c, a| c.edit(|p| on_drawings(p, a, set_family_connection)),
     },
     CtxSpec {
         name: "set_family_pieces",
         help: tr_const!("Sets the number of pieces of a device family, smallest to largest (a property of every family, 1 to 1 for one piece): the bodies and elements repeated per piece follow it"),
         params: &[param("family", Kind::Str, FAMILY), param("min", Kind::Int, tr_const!("Smallest number of pieces")), param("max", Kind::Int, tr_const!("Largest number of pieces"))],
-        run: |c, a| c.edit(|p| set_family_pieces(p, a)),
+        run: |c, a| c.edit(|p| on_drawings(p, a, set_family_pieces)),
     },
     CtxSpec {
         name: "set_family_zero",
@@ -234,7 +240,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("at", Kind::Str, tr_const!("The zero point in mm as the bodies, x,y,z")),
             optional("remove", Kind::Bool, tr_const!("Remove the zero point of this condition")),
         ],
-        run: |c, a| c.edit(|p| set_family_zero(p, a)),
+        run: |c, a| c.edit(|p| on_drawings(p, a, set_family_zero)),
     },
     CtxSpec {
         name: "set_family_group",
@@ -249,7 +255,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("bodies", Kind::Str, tr_const!("3D model: indices or names of bodies put into the group, separated by commas")),
             optional("remove", Kind::Bool, tr_const!("Remove the group (what lies in it stays, without its condition)")),
         ],
-        run: |c, a| c.edit(|p| set_family_group(p, a)),
+        run: |c, a| c.edit(|p| on_drawings(p, a, set_family_group)),
     },
     CtxSpec {
         name: "set_family_rule",
@@ -264,7 +270,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("index", Kind::Int, tr_const!("Which rule of the element to replace or remove, 0 the first of all its rules; none: a new rule after the others")),
             optional("remove", Kind::Bool, tr_const!("Remove rule index")),
         ],
-        run: |c, a| c.edit(|p| set_family_rule(p, a)),
+        run: |c, a| c.edit(|p| on_drawings(p, a, set_family_rule)),
     },
     CtxSpec {
         name: "family_rules",
@@ -282,25 +288,25 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         name: "make_family_rules",
         help: tr_const!("Makes rules of the layers of a device family, as Make rules of the layers in the symbol editor: the conditions and changes by a value of its bodies, connections, zero point and drawings"),
         params: &[param("family", Kind::Str, FAMILY)],
-        run: |c, a| c.edit(|p| make_family_rules(p, a)),
+        run: |c, a| c.edit(|p| on_drawings(p, a, make_family_rules)),
     },
     CtxSpec {
         name: "leave_out_family_drawing",
         help: tr_const!("Leaves out a drawing or the 3D model of a device family: an empty one of its own instead of that of its base family"),
         params: &[param("family", Kind::Str, FAMILY), param("drawing", Kind::Str, tr_const!("schematic, plan or model"))],
-        run: |c, a| c.edit(|p| leave_out_family_drawing(p, a)),
+        run: |c, a| c.edit(|p| on_drawings(p, a, leave_out_family_drawing)),
     },
     CtxSpec {
         name: "take_builtin_family",
         help: tr_const!("Replaces the project's own version of a built-in device family by the built-in family as it is now (its drawings drawn anew), or with keep keeps its own version as made from the built-in one as it is now"),
         params: &[param("family", Kind::Str, FAMILY), optional("keep", Kind::Bool, tr_const!("Keep the project's own version instead"))],
-        run: |c, a| c.edit(|p| take_builtin_family(p, a)),
+        run: |c, a| c.edit(|p| on_drawings(p, a, take_builtin_family)),
     },
     CtxSpec {
         name: "set_family_level",
         help: tr_const!("Sets the level the symbol editor shows a device family at: basic, advanced or expert (empty: as far as it needs)"),
         params: &[param("family", Kind::Str, FAMILY), param("level", Kind::Str, tr_const!("basic, advanced, expert or empty"))],
-        run: |c, a| c.edit(|p| set_family_level(p, a)),
+        run: |c, a| c.edit(|p| on_drawings(p, a, set_family_level)),
     },
     CtxSpec {
         name: "family_properties",
@@ -326,7 +332,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("when", Kind::Str, tr_const!("The condition, an expression; empty: always")),
             optional("reset", Kind::Bool, tr_const!("Take back what the context sets instead of setting a value")),
         ],
-        run: |c, a| c.edit(|p| set_family_property(p, a)),
+        run: |c, a| c.edit(|p| on_drawings(p, a, set_family_property)),
     },
     CtxSpec {
         name: "family_elements",
@@ -343,19 +349,24 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("name", Kind::Str, tr_const!("Name of the element")),
             optional("body", Kind::Object, tr_const!("A body: its fields as JSON, as add_family_body takes them")),
         ],
-        run: |c, a| c.edit(|p| add_family_element(p, a)),
+        run: |c, a| c.edit(|p| on_drawings(p, a, add_family_element)),
     },
     CtxSpec {
         name: "remove_family_element",
-        help: tr_const!("Removes an element of a device family: a body, a connection or a group (what lies in a group stays)"),
-        params: &[param("family", Kind::Str, FAMILY), param("on", Kind::Str, tr_const!("What the element is: body, connection or group")), param("which", Kind::Str, tr_const!("Index, key or name of the body; index or name of the connection; key or name of the group"))],
-        run: |c, a| c.edit(|p| remove_family_element(p, a)),
+        help: tr_const!("Removes an element of a device family: a body, a connection, a group (what lies in it stays) or an element of a drawing (one taken over from the base family is hidden in this family only)"),
+        params: &[
+            param("family", Kind::Str, FAMILY),
+            param("on", Kind::Str, tr_const!("What the element is: body, connection, group, or schematic or plan for an element of that drawing")),
+            param("which", Kind::Str, tr_const!("Index, key or name of the body; index or name of the connection; key or name of the group; name of the element of a drawing (e3)")),
+            optional("in", Kind::Str, tr_const!("With an element of a drawing: key of a variant or value it is hidden with only, as Del does while that is edited")),
+        ],
+        run: |c, a| c.edit(|p| on_drawings(p, a, remove_family_element)),
     },
     CtxSpec {
         name: "move_family_element",
         help: tr_const!("Moves a body of a device family to another place of the 3D model (a body cuts what lies before it) or a connection to another place of its list"),
         params: &[param("family", Kind::Str, FAMILY), param("on", Kind::Str, tr_const!("What the element is: body, connection or group")), param("which", Kind::Str, tr_const!("Index, key or name of the body; index or name of the connection; key or name of the group")), param("to", Kind::Int, tr_const!("The new place, 0 the first"))],
-        run: |c, a| c.edit(|p| move_family_element(p, a)),
+        run: |c, a| c.edit(|p| on_drawings(p, a, move_family_element)),
     },
     CtxSpec {
         name: "group_family_elements",
@@ -365,7 +376,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             param("which", Kind::Str, tr_const!("Indices, keys or names of the bodies, separated by commas")),
             param("group", Kind::Str, tr_const!("Key or name of the group; empty: none")),
         ],
-        run: |c, a| c.edit(|p| group_family_elements(p, a)),
+        run: |c, a| c.edit(|p| on_drawings(p, a, group_family_elements)),
     },
     CtxSpec {
         name: "set_family_parameter",
@@ -376,7 +387,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("name", Kind::Str, tr_const!("New name of the parameter")),
             optional("default", Kind::Str, tr_const!("The default by the key or name of the value")),
         ],
-        run: |c, a| c.edit(|p| set_family_parameter(p, a)),
+        run: |c, a| c.edit(|p| on_drawings(p, a, set_family_parameter)),
     },
     CtxSpec {
         name: "family_problems",
@@ -462,6 +473,28 @@ fn remove_family_element(prj: &mut Project, a: &Args) -> Result<Value, String> {
         "group" => {
             let m = json!({ "family": key, "drawing": "model", "group": which, "remove": true }).as_object().cloned().unwrap_or_default();
             set_family_group(prj, &Args(&m))?;
+        }
+        on @ ("schematic" | "plan") => {
+            // Review R59.2: as Del in the editor – hidden with a variant or value, else deleted
+            // (taken over from the base family: hidden in this family only).
+            let w = if on == "plan" { Drawing::Plan } else { Drawing::Schematic };
+            let sym = drawings::ensure(prj, &key, w, &installation::current_drawing_of(w))?;
+            let u = prj.symbols.iter_mut().find(|u| u.key == sym).ok_or_else(|| tr_fmt!("Unknown symbol {}", sym))?;
+            u.name_elements();
+            let found = u.ids.iter().position(|i| *i == which).map(|index| (String::new(), index));
+            let found = found.or_else(|| u.layers.iter().find_map(|l| l.ids.iter().position(|i| *i == which).filter(|_| l.role == LayerRole::Variant || openecraft_core::symbols::layers::base_like(l)).map(|index| (l.key.clone(), index))));
+            let (layer, index) = found.ok_or_else(|| tr_fmt!("Device family {} has no element {}", key, which))?;
+            let e = openecraft_core::symbols::layers::Element { layer, id: which.clone(), index };
+            match a.str("in").map(str::trim).unwrap_or_default() {
+                "" => drawings::delete_element(u, &e),
+                v => {
+                    let l = u.layers.iter_mut().find(|l| l.key == v && (l.role == LayerRole::Variant || l.variant.is_empty())).ok_or_else(|| tr_fmt!("Unknown value {}", v))?;
+                    if !l.hides.iter().any(|h| h.same(&e)) {
+                        l.hides.push(e);
+                    }
+                }
+            }
+            return family_drawing(prj, &Args(&json!({ "family": key, "drawing": on }).as_object().cloned().unwrap_or_default()));
         }
         other => return Err(tr_fmt!("Unknown kind {}", other)),
     }
@@ -1032,8 +1065,33 @@ fn which(a: &Args) -> Result<Drawing, String> {
 
 fn family_drawing(prj: &Project, a: &Args) -> Result<Value, String> {
     let key = known(prj, a)?;
-    let u = drawings::draft(prj, &key, which(a)?, &installation::current_drawing_of(which(a)?))?;
+    let mut u = drawings::draft(prj, &key, which(a)?, &installation::current_drawing_of(which(a)?))?;
+    u.name_elements(); // the names `remove_family_element` and `show_family_element` take (R59.2)
     serde_json::to_value(u).map_err(|e| e.to_string())
+}
+
+fn show_family_element(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let (key, w) = (known(prj, a)?, which(a)?);
+    let hidden = drawings::inherit::hidden(prj, &key, w);
+    let element = a.str("element").map(str::trim).unwrap_or_default();
+    if !element.is_empty() {
+        let at = hidden.iter().find(|(at, _)| at[1] == element).map(|(at, _)| at.clone()).ok_or_else(|| tr_fmt!("Device family {} hides no element {}", key, element))?;
+        let u = drawings::inherit::shown_again(prj, &key, w, &at).ok_or_else(|| tr_fmt!("Device family {} hides no element {}", key, element))?;
+        if let Some(x) = prj.symbols.iter_mut().find(|x| x.key == u.key) {
+            *x = u;
+        }
+    }
+    let list: Vec<Value> = drawings::inherit::hidden(prj, &key, w).into_iter().map(|(at, q)| json!({ "layer": at[0], "element": at[1], "prim": q })).collect();
+    Ok(json!({ "family": key, "hidden": list }))
+}
+
+/// Review R59.2: a command on a family the one way of the editor: what a drawing of a family
+/// built on another takes over is settled before and worked out after.
+fn on_drawings(prj: &mut Project, a: &Args, run: fn(&mut Project, &Args) -> Result<Value, String>) -> Result<Value, String> {
+    match a.str("family").map(|k| k.trim().to_string()).filter(|k| families::get(prj, k).is_some()) {
+        Some(key) => drawings::inherit::editing(prj, &key, |prj| run(prj, a)),
+        None => run(prj, a),
+    }
 }
 
 fn draw_family(prj: &mut Project, a: &Args) -> Result<Value, String> {

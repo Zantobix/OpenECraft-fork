@@ -3907,12 +3907,11 @@ pub fn apply(prj: &mut Project, se: &mut SymbolEditor, e: Edit) -> Result<(), St
 }
 
 pub fn apply_family(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) -> Result<(), String> {
-    // A group belongs to the 3D model or to the drawing it was made in (decision 18.12.2026,
-    // `openecraft_parts::stack`): nothing is shared any more.
-    let kept = drawings_as_views(prj, k);
-    let done = apply_family_edit(prj, se, k, e);
-    drawings_written_back(prj, k, &kept);
-    done
+    // Groups belong to one drawing (decision 18.12.2026); a drawing of a derived family takes over element by element (R59.2).
+    drawings::inherit::editing(prj, k, |prj| {
+        let kept = drawings_as_views(prj, k);
+        apply_family_edit(prj, se, k, e).inspect_err(|_| drawings_written_back(prj, k, &kept)).inspect(|_| drawings_written_back(prj, k, &kept))
+    })
 }
 
 /// The drawings family `k` draws with put in the project as the editor shows them (S10:
@@ -4336,7 +4335,7 @@ pub struct Hint {
 pub fn canvas_hints(prj: &Project, doc: &Doc, view: View) -> Vec<Hint> {
     // In 2D as in 3D (review R47.25): an empty drawing and what keeps it from being placed.
     if view.drawing().is_some() {
-        return drawing(prj, doc, view).map(|(u, _)| drawing_hints(&u)).unwrap_or_default();
+        return drawing(prj, doc, view).map(|(u, _)| drawing_hints(&u)).unwrap_or_default().into_iter().chain(view.drawing().and_then(|w| if let Doc::Family(k) = doc { hidden_hint(prj, k, Some(w)) } else { None })).collect();
     }
     let Doc::Family(k) = doc else { return Vec::new() };
     if own_model(prj, doc) && families::bodies_of(prj, k).is_empty() {
@@ -4346,7 +4345,7 @@ pub fn canvas_hints(prj: &Project, doc: &Doc, view: View) -> Vec<Hint> {
     openecraft_core::family_checks::outside(prj, k)
         .into_iter()
         .map(|(i, off)| Hint { level: Severity::Warning, text: tr_fmt!("The connection {} lies {} mm outside the model; a click chooses it", list[i].name, format!("{off:.0}")), connection: Some(i) })
-        .chain(hidden_hint(prj, k)) // review R58.16: hidden in a family built on another
+        .chain(hidden_hint(prj, k, None)) // review R58.16: hidden in a family built on another
         .collect()
 }
 
@@ -4417,7 +4416,7 @@ pub fn toast_ui(ctx: &egui::Context) -> bool {
                 let id = egui::Id::unique("symed_toast_remember");
                 let mut remember = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
                 ui.horizontal(|ui| {
-                    if ui.button(tr("Delete entirely")).on_hover_text(tr("The body is deleted for every value, not only hidden with this one")).clicked() {
+                    if ui.button(tr("Delete entirely")).on_hover_text(tr("It is deleted for every value, not only hidden with this one")).clicked() {
                         ctx.data_mut(|d| d.insert_temp(egui::Id::unique(DELETE_WHOLE), whole.clone()));
                         if remember {
                             remember_del_choice(ctx, true);

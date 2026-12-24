@@ -228,14 +228,14 @@ pub fn shown_again(prj: &Project, key: &str, which: Drawing, at: &[String; 2]) -
     Some(resolved(&base, u, &rec))
 }
 
-/// Drawing `which` of family `key` taking over all of its base again (its own changes and added
-/// elements gone); `None` when it holds nothing itself.
-pub fn taken_back(prj: &Project, key: &str, which: Drawing) -> Option<UserSymbol> {
+/// Drawing `which` of family `key` taking over its base again: its own changes and added
+/// elements gone and, with `all`, what it hides shown again; `None` when nothing changes.
+pub fn taken_back(prj: &Project, key: &str, which: Drawing, all: bool) -> Option<UserSymbol> {
     let sym = own_drawing(prj, key, which);
     let u = prj.symbols.iter().find(|u| !sym.is_empty() && u.key == sym)?;
     let base = base_of(prj, key, which)?;
     let rec = u.inherited.as_ref()?;
-    let none = Inherited { hidden: rec.hidden.clone(), ..Default::default() };
+    let none = Inherited { hidden: if all { Vec::new() } else { rec.hidden.clone() }, ..Default::default() };
     (*rec != none || rec.whole).then(|| resolved(&base, u, &none))
 }
 

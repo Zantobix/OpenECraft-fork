@@ -2060,12 +2060,65 @@ fn a_body_deleted_in_a_family_built_on_another_is_hidden_there_and_shown_again()
     let own = differences(&prj, &k);
     let back = own.iter().find(|(_, o)| matches!(o, Own::Hidden(_))).map(|(_, o)| o.clone()).expect("listed on its own");
     assert!(!own.iter().any(|(_, o)| *o == Own::Bodies), "no other body changed: {own:?}");
-    let hint = hidden_hint(&prj, &k).expect("said on the drawing area");
+    let hint = hidden_hint(&prj, &k, None).expect("said on the drawing area");
     assert_eq!(hint.level, Severity::Info);
     assert!(canvas_hints(&prj, &Doc::Family(k.clone()), View::Model).contains(&hint));
     let mut f = f;
     take_back(&prj, &mut f, &back);
     *families::drawings::own(&mut prj, &k).unwrap() = f;
     assert_eq!(families::bodies_of(&prj, &k).len(), all.len(), "shown again");
-    assert!(hidden_hint(&prj, &k).is_none());
+    assert!(hidden_hint(&prj, &k, None).is_none());
+}
+
+#[test]
+fn an_element_deleted_in_a_drawing_of_a_family_built_on_another_is_hidden_there_and_shown_again() {
+    // Review R59.2: 2D as 3D (R58.16) – the plan symbol of a family built on another takes over
+    // element by element; an element deleted there is hidden in this family only, the overview
+    // lists it with its arrow, the drawing area says so, and the arrow shows it again. A change
+    // of one element makes only that one the family's own.
+    let mut prj = Project::default();
+    let k = families::new_from(&mut prj, "socket.schuko", true).unwrap();
+    let doc = Doc::Family(k.clone());
+    let (mut u, _) = drawing(&prj, &doc, View::Plan).unwrap();
+    u.name_elements();
+    let n = u.prims.len();
+    assert!(n > 1);
+    let mut se = SymbolEditor::default();
+    let mut changed = u.clone();
+    changed.prims[1] = lay::map_points(&changed.prims[1], &|p| openecraft_core::geom::P { x: p.x + 1.0, y: p.y });
+    apply_family(&mut prj, &mut se, &k, Edit::Drawing(Drawing::Plan, Box::new(changed))).unwrap();
+    let own = differences(&prj, &k);
+    assert!(own.iter().any(|(_, o)| *o == Own::DrawingElements(Drawing::Plan)), "{own:?}");
+    let rec = drawings::stored(&prj, &drawings::own_drawing(&prj, &k, Drawing::Plan)).unwrap().inherited.clone().unwrap();
+    assert_eq!((rec.changed.len(), rec.whole), (1, false), "only the one element its own: {rec:?}");
+    let (mut u, _) = drawing(&prj, &doc, View::Plan).unwrap();
+    u.prims.remove(0);
+    u.ids.remove(0);
+    apply_family(&mut prj, &mut se, &k, Edit::Drawing(Drawing::Plan, Box::new(u))).unwrap();
+    let own = differences(&prj, &k);
+    let back = own.iter().find(|(_, o)| matches!(o, Own::HiddenElement(Drawing::Plan, _))).map(|(_, o)| o.clone()).expect("listed on its own");
+    let hint = hidden_hint(&prj, &k, Some(Drawing::Plan)).expect("said on the drawing area");
+    assert!(canvas_hints(&prj, &doc, View::Plan).contains(&hint));
+    let edit = drawing_taken_back(&prj, &k, &back).expect("shown again by an edit of the drawing");
+    apply_family(&mut prj, &mut se, &k, edit).unwrap();
+    assert_eq!(drawing(&prj, &doc, View::Plan).unwrap().0.prims.len(), n, "shown again");
+    assert!(hidden_hint(&prj, &k, Some(Drawing::Plan)).is_none());
+}
+
+#[test]
+fn an_element_hidden_with_a_variant_is_said_and_can_be_deleted_entirely() {
+    // Review R59.2 (2D as 3D, R48 B): Del on an element taken over while a variant is edited hides
+    // it with the variant; the message offers Delete entirely, which takes it from every value.
+    let ctx = egui::Context::default();
+    let line = Prim::Line { a: P { x: 0.0, y: 0.0 }, b: P { x: 1.0, y: 0.0 }, dashed: false };
+    let mut u = UserSymbol { prims: vec![line], layers: vec![SymbolLayer { key: "a".into(), name: "A".into(), role: LayerRole::Variant, ..Default::default() }], ..Default::default() };
+    u.name_elements();
+    u.layers[0].hides.push(lay::Element { layer: String::new(), id: "e1".into(), index: 0 });
+    hidden_2d(&ctx, &mut u, &[0], "k");
+    assert_eq!(u.prims.len(), 1, "hidden, not deleted");
+    let t = ctx.data(|d| d.get_temp::<Toast>(egui::Id::unique("symed_toast"))).expect("said");
+    assert!(t.whole.is_some(), "with Delete entirely");
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique(DELETE_WHOLE), ("k".to_string(), Vec::<usize>::new())));
+    hidden_2d(&ctx, &mut u, &[1], "k");
+    assert!(u.prims.is_empty() && u.layers[0].hides.is_empty(), "deleted for every value: {u:?}");
 }

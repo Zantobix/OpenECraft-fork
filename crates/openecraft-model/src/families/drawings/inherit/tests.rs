@@ -86,7 +86,7 @@ fn an_element_added_in_the_family_stays_its_own_when_the_base_adds_one() {
     ids.dedup();
     assert_eq!(ids.len(), 5, "every element its own name: {:?}", u.ids);
     // Taken back: the family draws all of its base again.
-    let back = taken_back(&prj, "user.child", Drawing::Plan).unwrap();
+    let back = taken_back(&prj, "user.child", Drawing::Plan, false).unwrap();
     assert_eq!(back.prims, vec![line(0.0), line(5.0), line(10.0), line(30.0)]);
 }
 

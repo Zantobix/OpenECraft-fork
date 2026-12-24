@@ -473,3 +473,9 @@
   version are read so that their rules hold again. An edit on the layer of a drawing keeps the
   step of its connection points. A field of a connection taken over from the base family says so ("Taken over from
   …") also after another field was changed or taken back.
+  Drawings take over from the base form and from a base family element by element as bodies do
+  (review R59.1, R59.2): a new variant starts on the base form alone, also when the drawing is
+  made first; an element taken over and deleted is hidden in that variant, value or derived
+  family only, with Delete entirely, listed in the overview with an arrow that shows it again
+  (`show_family_element`), and a change of one element makes only that one the family's own;
+  drawings saved whole by an earlier version still load and take over from then on.

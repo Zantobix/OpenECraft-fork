@@ -1050,13 +1050,13 @@ pub fn prims_ruled<'a>(base: &'a [Prim], layers: &[SymbolLayer], variant: &str, 
 }
 
 /// The elements of the common graphics and of the layers `shown` with where each is (the
-/// layers of options have none: `None`), without those the option layers among them (and
-/// `also`) hide.
+/// layers of options have none: `None`), without those the layers among them (and `also`)
+/// hide. Review R59.2: a variant hides and changes what it takes over as a value does.
 fn gather<'a>(base: &'a [Prim], layers: &'a [SymbolLayer], shown: &[usize], also: Option<usize>) -> Vec<(Option<Element>, Cow<'a, Prim>)> {
-    let hidden: Vec<&Element> = shown.iter().copied().chain(also).filter(|i| layers[*i].role == LayerRole::Option).flat_map(|i| layers[i].hides.iter()).collect();
-    // What the edited option changes is drawn on its layer while it is edited.
-    let edited: Vec<&Element> = also.filter(|i| layers[*i].role == LayerRole::Option).map(|i| layers[i].changes.iter().map(|c| &c.element).collect()).unwrap_or_default();
-    let changes: Vec<&Change> = shown.iter().filter(|i| layers[**i].role == LayerRole::Option).flat_map(|i| layers[*i].changes.iter()).collect();
+    let hidden: Vec<&Element> = shown.iter().copied().chain(also).flat_map(|i| layers[i].hides.iter()).collect();
+    // What the edited value changes is drawn on its layer while it is edited.
+    let edited: Vec<&Element> = also.map(|i| layers[i].changes.iter().map(|c| &c.element).collect()).unwrap_or_default();
+    let changes: Vec<&Change> = shown.iter().flat_map(|i| layers[*i].changes.iter()).collect();
     let keep = |e: &Element| !hidden.iter().any(|h| h.same(e)) && !edited.iter().any(|h| h.same(e));
     let draw = |e: &Option<Element>, q: &'a Prim| -> Cow<'a, Prim> {
         let mine: Vec<&Change> = e.as_ref().map(|e| changes.iter().copied().filter(|c| c.element.same(e)).collect()).unwrap_or_default();
@@ -1086,6 +1086,20 @@ fn gather<'a>(base: &'a [Prim], layers: &'a [SymbolLayer], shown: &[usize], also
                 let d = draw(&at, q);
                 out.push((at, d));
             }
+        }
+    }
+    out
+}
+
+/// The elements the layers shown for `variant` and `options` hide (a value or a variant: review
+/// R59.2, as the bodies a value hides): what [`prims`] leaves out by them, each once.
+pub fn hidden_by(base: &[Prim], layers: &[SymbolLayer], variant: &str, options: &[String]) -> Vec<(Element, Prim)> {
+    let shown = visible(layers, variant, options);
+    let mut out: Vec<(Element, Prim)> = Vec::new();
+    for e in shown.iter().flat_map(|i| layers[*i].hides.iter()) {
+        let drawn = e.layer.is_empty() || layers.iter().position(|l| l.key == e.layer && (l.role == LayerRole::Variant || base_like(l))).is_some_and(|j| shown.contains(&j));
+        if let (true, Some(q), false) = (drawn, element(base, layers, e), out.iter().any(|(x, _)| x.same(e))) {
+            out.push((e.clone(), q.clone()));
         }
     }
     out

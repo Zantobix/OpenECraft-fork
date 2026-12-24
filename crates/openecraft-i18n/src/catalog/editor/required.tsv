@@ -1490,6 +1490,8 @@ Element hidden with {}	Element bei {} ausgeblendet	Élément masqué avec {}	Ele
 Element of a variant	Element einer Variante	Élément d’une variante	Elemento de una variante
 Elements	Elemente	Éléments	Elementos
 Elements of the drawing	Elemente der Zeichnung	Éléments du dessin	Elementos del dibujo
+Elements of the plan symbol changed or added: {}	Elemente des Plansymbols geändert oder hinzugefügt: {}	Éléments du symbole de plan modifiés ou ajoutés : {}	Elementos del símbolo de plano cambiados o añadidos: {}
+Elements of the schematic symbol changed or added: {}	Elemente des Schaltplansymbols geändert oder hinzugefügt: {}	Éléments du symbole de schéma modifiés ou ajoutés : {}	Elementos del símbolo de esquema cambiados o añadidos: {}
 Elements of the variants are hidden or changed for the value with the context shown (ribbon Start › Drawing area)	Elemente der Varianten werden für den Wert bei gezeigtem Kontext ausgeblendet oder geändert (Menüband Start › Zeichenfläche)	Les éléments des variantes sont masqués ou modifiés pour la valeur avec le contexte affiché (ruban Départ › Zone de dessin)	Los elementos de las variantes se ocultan o cambian para el valor con el contexto mostrado (cinta Inicio › Área de dibujo)
 Embed as document page	Als Dokumentseite einbetten	Incorporer comme page de document	Incrustar como página de documento
 Embeds a file (PDF, Word, Excel, image …) as a page	Bettet eine Datei (PDF, Word, Excel, Bild …) als Seite ein	Intègre un fichier (PDF, Word, Excel, image …) comme page	Incrusta un archivo (PDF, Word, Excel, imagen …) como página
@@ -2063,6 +2065,7 @@ Invert the direction of panning by scrolling	Richtung des Verschiebens durch Scr
 Invert vertically	Vertikal umkehren	Inverser verticalement	Invertir verticalmente
 Inverter or charge controller (devices with PV input data)	Wechselrichter oder Laderegler (Betriebsmittel mit PV-Eingangsdaten)	Onduleur ou régulateur de charge (appareils avec des données d'entrée PV)	Inversor o regulador de carga (dispositivos con datos de entrada FV)
 Isolines	Isolinien	Isolignes	Isolíneas
+It is deleted for every value, not only hidden with this one	Es wird für alle Werte gelöscht, nicht nur mit diesem ausgeblendet	Il est supprimé pour toutes les valeurs, pas seulement masqué avec celle-ci	Se elimina para todos los valores, no solo se oculta con este
 It stands through the working plane: the points in it are no part of the plane	Es steht durch die Nutzebene: die Punkte darin gehören nicht zur Ebene	Il traverse le plan utile : les points qu'il contient ne font pas partie du plan	Atraviesa el plano de trabajo: los puntos que contiene no forman parte del plano
 It takes the place of the bundled template of this name.	Sie tritt an die Stelle der mitgelieferten Vorlage dieses Namens.	Il prend la place du modèle fourni de ce nom.	Ocupa el lugar de la plantilla incluida con este nombre.
 Items changed on both sides without a history are dated by their files: check the proposal.	Auf beiden Seiten ohne Historie geänderte Elemente sind nach ihren Dateien datiert: prüfen Sie den Vorschlag.	Les éléments modifiés des deux côtés sans historique sont datés par leurs fichiers : vérifiez la proposition.	Los elementos cambiados en ambos lados sin historial se fechan por sus archivos: revise la propuesta.
@@ -3126,6 +3129,7 @@ Placing symbols	Symbole platzieren	Placer des symboles	Colocar símbolos
 Placing {}	Platzieren: {}	Placement de {}	Colocando {}
 Plan	Plan	Plan	Plano
 Plan devices in the single-line diagram, generate the schematic and keep both in sync	Geräte im Übersichtsschaltplan planen, den Stromlaufplan erzeugen und beide synchron halten	Planifier les appareils dans le schéma unifilaire, générer le schéma développé et garder les deux synchronisés	Planificar los equipos en el esquema unifilar, generar el esquema desarrollado y mantener ambos sincronizados
+Plan symbol of its own	Eigenes Plansymbol	Symbole de plan propre	Símbolo de plano propio
 Plan symbol of the variant with its options	Plansymbol der Variante mit ihren Optionen	Symbole de plan de la variante avec ses options	Símbolo de plano de la variante con sus opciones
 Plant layout	Anlagenlayout	Plan d'installation	Plano de la instalación
 Plant layout, route network, field cable planning, equipotential bonding and cable accessories	Anlagenlayout, Trassennetz, Feldkabelplanung, Potentialausgleich und Kabelzubehör	Plan d'installation, réseau de cheminement, planification des câbles de terrain, liaison équipotentielle et accessoires de câble	Plano de la instalación, red de recorridos, planificación de cables de campo, conexión equipotencial y accesorios de cable
@@ -3697,6 +3701,7 @@ Scale 1 :	Maßstab 1 :	Échelle 1 :	Escala 1 :
 Scale and round to 0.1 mm	Skalieren und auf 0,1 mm runden	Mettre à l’échelle et arrondir à 0,1 mm	Escalar y redondear a 0,1 mm
 Scale to keep the printed height	Skalieren, um die gedruckte Höhe zu behalten	Mettre à l’échelle pour garder la hauteur imprimée	Escalar para mantener la altura impresa
 Schematic crosshair	Fadenkreuz des Schaltplans	Croix de repérage du schéma	Cruz filar del esquema
+Schematic symbol of its own	Eigenes Schaltplansymbol	Symbole de schéma propre	Símbolo de esquema propio
 Schematic symbol of the variant with its options	Schaltplansymbol der Variante mit ihren Optionen	Symbole de schéma de la variante avec ses options	Símbolo de esquema de la variante con sus opciones
 Scheme	Schema	Schéma	Esquema
 Scheme name	Name des Schemas	Nom du schéma	Nombre del esquema
@@ -4240,7 +4245,6 @@ The band of 500 mm around the task area, as far as it lies in the room	Der Strei
 The base form applies to all values. A click on a value in Parameters edits it: the violet bar over the drawing area and the violet frame say so, new elements and changes apply only with that value. What the base form or other values draw is grey and pale, what the value changes green. Back to the base form: the button in the violet bar.	Die Grundform gilt für alle Werte. Ein Klick auf einen Wert in Parameter bearbeitet ihn: der violette Balken über der Zeichenfläche und der violette Rahmen zeigen es, Neues und Änderungen gelten nur bei diesem Wert. Was die Grundform oder andere Werte zeichnen, ist grau und blass, was der Wert ändert, grün. Zurück zur Grundform: der Knopf im violetten Balken.	La forme de base vaut pour toutes les valeurs. Un clic sur une valeur dans Paramètres l'édite : la barre violette au-dessus de la zone de dessin et le cadre violet l'indiquent, les nouveautés et modifications ne valent qu'avec cette valeur. Ce que dessinent la forme de base ou d'autres valeurs est gris et pâle, ce que la valeur modifie vert. Retour à la forme de base : le bouton dans la barre violette.	La forma base vale para todos los valores. Un clic en un valor en Parámetros lo edita: la barra violeta sobre el área de dibujo y el marco violeta lo indican, lo nuevo y los cambios solo valen con ese valor. Lo que dibujan la forma base u otros valores es gris y pálido, lo que cambia el valor verde. Volver a la forma base: el botón en la barra violeta.
 The baselines changed meanwhile	Die Baselines wurden inzwischen geändert	Les références ont changé entre-temps	Las líneas base cambiaron entretanto
 The bodies this body cuts away from, wherever they are in the list	Die Körper, aus denen dieser Körper ausschneidet, egal wo sie in der Liste stehen	Les corps dont ce corps découpe une partie, où qu'ils soient dans la liste	Los cuerpos de los que este cuerpo recorta, estén donde estén en la lista
-The body is deleted for every value, not only hidden with this one	Der Körper wird für alle Werte gelöscht, nicht nur mit diesem ausgeblendet	Le corps est supprimé pour toutes les valeurs, pas seulement masqué avec celle-ci	El cuerpo se elimina para todos los valores, no solo se oculta con este
 The body is with this value as it is without it	Der Körper ist mit diesem Wert so wie ohne ihn	Le corps est avec cette valeur tel qu'il est sans elle	El cuerpo es con este valor igual que sin él
 The brackets must not hold („not“, !)	Die Klammer darf nicht gelten („nicht“, !)	Les parenthèses ne doivent pas être vraies (« non », !)	Los paréntesis no deben cumplirse («no», !)
 The browser keeps no settings file: the environment keeps the program default.	Der Browser hat keine Einstellungsdatei: Die Umgebung behält die Programmvorgabe.	Le navigateur ne conserve aucun fichier de paramètres : l'environnement garde la valeur par défaut du programme.	El navegador no guarda ningún archivo de configuración: el entorno conserva el valor predeterminado del programa.
@@ -5416,6 +5420,7 @@ yes/no	ja/nein	oui/non	sí/no
 {} down conductors with test joints, {} m of conductors	{} Ableitungen mit Trennstellen, {} m Leitungen	{} conducteurs de descente avec bornes de contrôle, {} m de conducteurs	{} bajantes con puntos de seccionamiento, {} m de conductores
 {} elements	{} Elemente	{} éléments	{} elementos
 {} elements are hidden with the values shown	{} Elemente sind mit den angezeigten Werten ausgeblendet	{} éléments sont masqués avec les valeurs affichées	{} elementos están ocultos con los valores mostrados
+{} elements hidden in this family: they come from the base family {}; the overview shows them again	{} Elemente in dieser Familie ausgeblendet: sie kommen aus der Basisfamilie {}; die Übersicht zeigt sie wieder	{} éléments masqués dans cette famille : ils viennent de la famille de base {} ; l'aperçu les montre à nouveau	{} elementos ocultos en esta familia: vienen de la familia base {}; la vista general los muestra de nuevo
 {} elements selected	{} Elemente ausgewählt	{} éléments sélectionnés	{} elementos seleccionados
 {} entries in {}	{} Einträge in {}	{} entrées dans {}	{} entradas en {}
 {} errors	{} Fehler	{} erreurs	{} errores
@@ -5509,6 +5514,8 @@ yes/no	ja/nein	oui/non	sí/no
 {} of the last session is gone.	{} der letzten Sitzung ist nicht mehr da.	{} de la dernière session a disparu.	{} de la última sesión ya no existe.
 {} of the last session is gone; OpenECraft starts without a project.	{} der letzten Sitzung ist nicht mehr da; OpenECraft startet ohne Projekt.	{} de la dernière session a disparu ; OpenECraft démarre sans projet.	{} de la última sesión ya no existe; OpenECraft se inicia sin proyecto.
 {} of the last session is gone; its unsaved changes stay open, Save asks where to keep them.	{} der letzten Sitzung ist nicht mehr da; die ungespeicherten Änderungen bleiben geöffnet, Speichern fragt nach dem Ort.	{} de la dernière session a disparu ; ses modifications non enregistrées restent ouvertes, Enregistrer demande où les garder.	{} de la última sesión ya no existe; sus cambios sin guardar siguen abiertos, Guardar pregunta dónde guardarlos.
+{} of the plan symbol hidden in this family	{} des Plansymbols in dieser Familie ausgeblendet	{} du symbole de plan masqué dans cette famille	{} del símbolo de plano oculto en esta familia
+{} of the schematic symbol hidden in this family	{} des Schaltplansymbols in dieser Familie ausgeblendet	{} du symbole de schéma masqué dans cette famille	{} del símbolo de esquema oculto en esta familia
 {} of {} approvals	{} von {} Genehmigungen	{} approbations sur {}	{} de {} aprobaciones
 {} of {} connections numbered	{} von {} Verbindungen nummeriert	{} liaisons sur {} numérotées	{} de {} conexiones numeradas
 {} of {} devices shown – refine the search	{} von {} Betriebsmitteln angezeigt – Suche verfeinern	{} appareils affichés sur {} – affinez la recherche	{} de {} dispositivos mostrados – refine la búsqueda

@@ -652,3 +652,21 @@ fn an_inherited_element_of_the_base_form_can_be_clicked_on_a_variant() {
     assert!(!choosable(&Element { layer: "usb".into(), id: String::new(), index: 1 }, 0, &l));
     assert!(!choosable(&Element { layer: "none".into(), id: String::new(), index: 0 }, 5, &l));
 }
+
+#[test]
+fn a_variant_hides_and_changes_what_it_takes_over_as_a_value_does() {
+    // Review R59.2: 2D as 3D – deleted in a variant, an element of the base form is hidden
+    // there only; changed there, only that variant draws it changed.
+    let line = |x: f32| Prim::Line { a: P { x, y: 0.0 }, b: P { x, y: 5.0 }, dashed: false };
+    let base = vec![line(0.0), line(1.0)];
+    let e = |i| Element { layer: String::new(), id: String::new(), index: i };
+    let a = SymbolLayer { key: "a".into(), role: LayerRole::Variant, hides: vec![e(0)], ..Default::default() };
+    let b = SymbolLayer { key: "b".into(), role: LayerRole::Variant, changes: vec![Change { element: e(1), shift: P { x: 2.0, y: 0.0 }, ..Default::default() }], ..Default::default() };
+    let c = SymbolLayer { key: "c".into(), role: LayerRole::Variant, base: "a".into(), ..Default::default() };
+    let layers = vec![a, b, c];
+    assert_eq!(prims(&base, &layers, "a", &[]).into_owned(), vec![line(1.0)]);
+    assert_eq!(prims(&base, &layers, "b", &[]).into_owned(), vec![line(0.0), line(3.0)]);
+    assert_eq!(prims(&base, &layers, "c", &[]).into_owned(), vec![line(1.0)], "built on a, it hides what a hides");
+    assert_eq!(hidden_by(&base, &layers, "a", &[]), vec![(e(0), line(0.0))]);
+    assert!(hidden_by(&base, &layers, "b", &[]).is_empty());
+}

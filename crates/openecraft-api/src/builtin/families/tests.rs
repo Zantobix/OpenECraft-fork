@@ -532,3 +532,47 @@ fn variants_presets_and_parameters_keep_the_keys_and_parts_they_are_given() {
     let presets: Vec<(String, String)> = f.older_form().presets.iter().map(|p| (p.key.clone(), p.name.clone())).collect();
     assert_eq!(presets, vec![("outdoor".to_string(), "Outdoor".to_string())]);
 }
+
+#[test]
+fn an_element_deleted_in_a_family_built_on_another_is_hidden_there_and_shown_again() {
+    // Review R59.2: 2D as 3D – the drawing of a family built on another takes over element by
+    // element; deleted there, an element of the base is hidden in that family only, and the
+    // command shows it again as the arrow of the overview does.
+    let mut s = with_project(Project::default());
+    run(&mut s, "new_device_family", json!({ "name": "Base", "key": "user.b2", "base": true })).unwrap();
+    let circle = |r: f64| json!({ "Circle": { "c": { "x": 0.0, "y": 0.0 }, "r": r, "fill": false } });
+    run(&mut s, "draw_family", json!({ "family": "user.b2", "drawing": "schematic", "add": { "prims": [circle(3.0), circle(5.0)] } })).unwrap();
+    run(&mut s, "new_device_family", json!({ "name": "Child", "key": "user.c2", "from": "user.b2", "build_on": true })).unwrap();
+    let d = run(&mut s, "family_drawing", json!({ "family": "user.c2", "drawing": "schematic" })).unwrap();
+    let first = d["ids"][0].as_str().unwrap().to_string();
+    run(&mut s, "remove_family_element", json!({ "family": "user.c2", "on": "schematic", "which": first })).unwrap();
+    let count = |s: &mut _, k: &str| run(s, "family_drawing", json!({ "family": k, "drawing": "schematic" })).unwrap()["prims"].as_array().map_or(0, Vec::len);
+    assert_eq!((count(&mut s, "user.b2"), count(&mut s, "user.c2")), (2, 1));
+    let h = run(&mut s, "show_family_element", json!({ "family": "user.c2", "drawing": "schematic" })).unwrap();
+    assert_eq!(h["hidden"][0]["element"], first.as_str(), "{h}");
+    // A change of the base reaches the element it takes over.
+    run(&mut s, "draw_family", json!({ "family": "user.b2", "drawing": "schematic", "add": { "prims": [circle(7.0)] } })).unwrap();
+    assert_eq!(count(&mut s, "user.c2"), 2);
+    let h = run(&mut s, "show_family_element", json!({ "family": "user.c2", "drawing": "schematic", "element": first })).unwrap();
+    assert_eq!(h["hidden"], json!([]), "{h}");
+    assert_eq!(count(&mut s, "user.c2"), 3);
+}
+
+#[test]
+fn an_element_taken_over_is_hidden_with_a_variant_only() {
+    // Review R59.2: in a variant as with a value – deleted there, the element of the base form
+    // is hidden with it only.
+    let mut s = with_project(Project::default());
+    run(&mut s, "new_device_family", json!({ "name": "V", "key": "user.v2" })).unwrap();
+    run(&mut s, "add_family_variant", json!({ "family": "user.v2", "name": "One" })).unwrap();
+    run(&mut s, "add_family_variant", json!({ "family": "user.v2", "name": "Two" })).unwrap();
+    let line = json!({ "Line": { "a": { "x": 0.0, "y": 0.0 }, "b": { "x": 2.0, "y": 0.0 }, "dashed": false } });
+    let d = run(&mut s, "draw_family", json!({ "family": "user.v2", "drawing": "plan", "add": { "prims": [line] } })).unwrap();
+    let id = d["ids"][0].as_str().unwrap().to_string();
+    let variants: Vec<String> = d["layers"].as_array().unwrap().iter().filter(|l| l["role"] != "option").map(|l| l["key"].as_str().unwrap().to_string()).collect();
+    run(&mut s, "remove_family_element", json!({ "family": "user.v2", "on": "plan", "which": id, "in": variants[1] })).unwrap();
+    let prj = s.project().unwrap();
+    let u = drawings::stored(prj, &drawings::own_drawing(prj, "user.v2", Drawing::Plan)).unwrap();
+    assert_eq!(openecraft_core::symbols::layers::prims(&u.prims, &u.layers, &variants[0], &[]).len(), 1);
+    assert!(openecraft_core::symbols::layers::prims(&u.prims, &u.layers, &variants[1], &[]).is_empty());
+}

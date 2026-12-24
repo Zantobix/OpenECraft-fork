@@ -98,6 +98,11 @@ pub enum Own {
     Value(String),
     /// A body of the base family hidden in this family (review R58.16, B3.11), by its id.
     Hidden(String),
+    /// An element of a drawing of the base family hidden in this family (review R59.2, as a
+    /// body), by its place and id.
+    HiddenElement(Drawing, [String; 2]),
+    /// The elements of a drawing changed or added in this family (taken back: as the base).
+    DrawingElements(Drawing),
 }
 
 /// What family `key` does differently from its base family (Mock 19: "what this family
@@ -151,6 +156,22 @@ pub fn differences(prj: &Project, key: &str) -> Vec<(String, Own)> {
         }
         for (id, name) in hidden {
             out.push((tr_fmt!("{} hidden in this family", families::translated(&name)), Own::Hidden(id)));
+        }
+    }
+    // Review R59.2: the drawings as the 3D model, element by element.
+    for which in Drawing::ALL {
+        let own = drawings::own_drawing(prj, key, which);
+        let Some(rec) = prj.symbols.iter().find(|u| !own.is_empty() && u.key == own).and_then(|u| u.inherited.as_ref()) else { continue };
+        let plan = which == Drawing::Plan;
+        let n = rec.changed.len() + rec.added.len();
+        if rec.whole {
+            out.push((if plan { tr("Plan symbol of its own") } else { tr("Schematic symbol of its own") }.to_string(), Own::DrawingElements(which)));
+        } else if n > 0 {
+            out.push((if plan { tr_fmt!("Elements of the plan symbol changed or added: {}", n) } else { tr_fmt!("Elements of the schematic symbol changed or added: {}", n) }, Own::DrawingElements(which)));
+        }
+        for (at, q) in drawings::inherit::hidden(prj, key, which) {
+            let name = element_name(&q, &at[1]);
+            out.push((if plan { tr_fmt!("{} of the plan symbol hidden in this family", name) } else { tr_fmt!("{} of the schematic symbol hidden in this family", name) }, Own::HiddenElement(which, at)));
         }
     }
     for c in &f.connections {
@@ -210,12 +231,28 @@ pub fn take_back(prj: &Project, f: &mut DeviceFamily, own: &Own) {
             f.values.remove(k);
         }
         Own::Hidden(id) => f.body_overrides.retain(|o| !(o.hidden && families::body_id(o) == id)),
+        Own::HiddenElement(..) | Own::DrawingElements(_) => {}
     }
+}
+
+/// The drawing taking `own` back, for an edit of the drawing (review R59.2): an element of the
+/// base shown again, or the drawing as the base draws it; `None` for what the family holds.
+pub fn drawing_taken_back(prj: &Project, k: &str, own: &Own) -> Option<Edit> {
+    match own {
+        Own::HiddenElement(which, at) => drawings::inherit::shown_again(prj, k, *which, at).map(|u| Edit::Drawing(*which, Box::new(u))),
+        Own::DrawingElements(which) => drawings::inherit::taken_back(prj, k, *which, false).map(|u| Edit::Drawing(*which, Box::new(u))),
+        _ => None,
+    }
+}
+
+/// What element `q` of a drawing named `id` is called (its kind and name, `Line e3`).
+pub fn element_name(q: &Prim, id: &str) -> String {
+    format!("{} {id}", tr(element_kind(q).1))
 }
 
 /// What family `k` does differently from its base (concept v2 5, Mock 19) on its page,
 /// each taken back in `f` with its arrow.
-pub fn differences_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFamily) {
+pub fn differences_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFamily, edits: &mut Vec<Edit>) {
     // What this family does differently from its base (concept v2 5, Mock 19), each
     // taken back with its arrow.
     let own = differences(prj, k);
@@ -235,8 +272,10 @@ pub fn differences_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut De
             for (_, o) in &own {
                 take_back(prj, f, o);
             }
+            edits.extend(Drawing::ALL.into_iter().filter_map(|w| drawings::inherit::taken_back(prj, k, w, true).map(|u| Edit::Drawing(w, Box::new(u)))));
         }
         if let Some(o) = back {
+            edits.extend(drawing_taken_back(prj, k, &o));
             take_back(prj, f, &o);
         }
     }
@@ -342,7 +381,7 @@ pub fn family_page(ui: &mut egui::Ui, prj: &Project, project: &Project, k: &str,
         // connections, then what differs from the base and the conditions.
         constants_section(ui, prj, k, &mut f);
         connections_section(ui, prj, k, &mut f, expert);
-        differences_section(ui, prj, k, &mut f);
+        differences_section(ui, prj, k, &mut f, edits);
         // Expert has one overview of the rules, a window of its own (review R49, Mock R48-5).
         if !expert {
             conditions_section(ui, prj, k);
@@ -727,13 +766,72 @@ pub fn hidden_bodies(f: &DeviceFamily) -> Vec<(String, String)> {
 
 /// The hint on the 3D drawing area of family `k` while it hides bodies of its base family (review
 /// R58.16, the same rule as for a value: hidden, not deleted; the overview shows them again).
-pub fn hidden_hint(prj: &Project, k: &str) -> Option<Hint> {
+/// Review R59.2: the same on a drawing (`which`) for its elements hidden in this family.
+pub fn hidden_hint(prj: &Project, k: &str, which: Option<Drawing>) -> Option<Hint> {
     let f = families::get(prj, k)?;
     let base = families::get(prj, &f.parent).map_or_else(|| f.parent.clone(), families::title);
-    let text = match hidden_bodies(f).as_slice() {
+    let names: Vec<String> = match which {
+        None => hidden_bodies(f).into_iter().map(|(_, name)| families::translated(&name)).collect(),
+        Some(w) => drawings::inherit::hidden(prj, k, w).into_iter().map(|(at, q)| element_name(&q, &at[1])).collect(),
+    };
+    let text = match names.as_slice() {
         [] => return None,
-        [(_, name)] => tr_fmt!("{} hidden in this family: it comes from the base family {}; the overview shows it again", families::translated(name), base),
+        [name] => tr_fmt!("{} hidden in this family: it comes from the base family {}; the overview shows it again", name, base),
+        many if which.is_some() => tr_fmt!("{} elements hidden in this family: they come from the base family {}; the overview shows them again", many.len(), base),
         many => tr_fmt!("{} bodies hidden in this family: they come from the base family {}; the overview shows them again", many.len(), base),
     };
     Some(Hint { level: Severity::Info, text, connection: None })
+}
+
+/// Drawing `u` of family `k` written back as edited (S10, the one way: [`apply_family`]); an
+/// element of the base family deleted there is hidden in this family only (review R59.2, as a
+/// body), said with Undo.
+pub fn apply_drawing(ctx: &egui::Context, prj: &mut Project, se: &mut SymbolEditor, k: &str, which: Drawing, u: UserSymbol) {
+    let before = drawings::inherit::hidden(prj, k, which).len();
+    if let Err(m) = apply_family(prj, se, k, Edit::Drawing(which, Box::new(u))) {
+        message(ctx, Severity::Error, m, false);
+    }
+    let now = drawings::inherit::hidden(prj, k, which);
+    if let (true, Some((at, q))) = (now.len() > before, now.last()) {
+        let base = families::get(prj, k).and_then(|f| families::get(prj, &f.parent)).map(families::title).unwrap_or_default();
+        toast(ctx, tr_fmt!("{} hidden in this family: it comes from the base family {}; the overview shows it again", element_name(q, &at[1]), base), true);
+    }
+}
+
+/// Where the message after Del leaves the elements of a drawing hidden with a value or a
+/// variant, to delete entirely (as `DELETE_WHOLE` the bodies).
+const HIDDEN_2D: &str = "symed_hidden_2d";
+
+/// After drawing `u` was edited, with what each of its layers hid before (`before`), review
+/// R59.2 (2D as 3D, R48 B): an element newly hidden with a value or a variant is said with
+/// Undo, Delete entirely and Remember the decision; remembered as delete entirely, or so asked
+/// in the message, it is deleted from its layer for every value.
+pub fn hidden_2d(ctx: &egui::Context, u: &mut UserSymbol, before: &[usize], key: &str) {
+    let asked = ctx.data_mut(|d| d.get_temp::<(String, Vec<usize>)>(egui::Id::unique(DELETE_WHOLE)).filter(|w| w.1.is_empty()).and_then(|_| { d.remove::<(String, Vec<usize>)>(egui::Id::unique(DELETE_WHOLE)); d.remove_temp::<Vec<lay::Element>>(egui::Id::unique(HIDDEN_2D)) }));
+    let new: Vec<(String, lay::Element)> = u.layers.iter().zip(before.iter().copied().chain(std::iter::repeat(0))).flat_map(|(l, n)| l.hides.iter().skip(n).map(|e| (families::translated(&l.name), e.clone()))).collect();
+    let whole: Vec<lay::Element> = match del_choice(ctx) {
+        Some(true) => new.iter().map(|(_, e)| e.clone()).chain(asked.unwrap_or_default()).collect(),
+        _ => asked.unwrap_or_default(),
+    };
+    if !whole.is_empty() {
+        u.name_elements();
+        for e in &whole {
+            drawings::delete_element(u, e);
+        }
+        toast(ctx, tr_fmt!("Deleted, with the changes of it in other values ({})", whole.len()), true);
+    } else if let Some((name, _)) = new.first() {
+        let text = tr_fmt!("Element hidden with {}", name).to_string();
+        if del_choice(ctx).is_some() {
+            toast(ctx, text, true);
+        } else {
+            ctx.data_mut(|d| d.insert_temp(egui::Id::unique(HIDDEN_2D), new.iter().map(|(_, e)| e.clone()).collect::<Vec<_>>()));
+            toast_whole(ctx, text, key, &[]);
+        }
+    }
+}
+
+/// The elements the layers shown with `look` and `shown` hide (review R59.2: counted and drawn
+/// pale as the bodies a value hides, in every level).
+pub fn hidden_2d_count(u: &UserSymbol, (look, shown): (&str, &[String])) -> usize {
+    lay::hidden_by(&u.prims, &u.layers, look, shown).len()
 }

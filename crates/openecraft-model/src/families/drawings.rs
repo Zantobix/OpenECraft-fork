@@ -290,6 +290,34 @@ fn without(all: &[Prim], drop: &[Prim]) -> Vec<Prim> {
     out
 }
 
+/// Deletes element `e` of drawing `u` (named by its id where it has one) from its layer, with
+/// what the values hide or change of it.
+pub fn delete_element(u: &mut UserSymbol, e: &crate::symbols::layers::Element) {
+    let at = |ids: &[String], n: usize| if e.id.is_empty() { (e.index < n).then_some(e.index) } else { ids.iter().position(|i| *i == e.id) };
+    let index = if e.layer.is_empty() {
+        let i = at(&u.ids, u.prims.len());
+        if let Some(i) = i {
+            u.prims.remove(i);
+            if i < u.ids.len() {
+                u.ids.remove(i);
+            }
+        }
+        i
+    } else {
+        u.layers.iter_mut().find(|l| l.key == e.layer && (l.role == LayerRole::Variant || crate::symbols::layers::base_like(l))).and_then(|l| {
+            let i = at(&l.ids, l.prims.len())?;
+            l.prims.remove(i);
+            if i < l.ids.len() {
+                l.ids.remove(i);
+            }
+            Some(i)
+        })
+    };
+    if let Some(i) = index {
+        crate::symbols::layers::deleted(&mut u.layers, &e.layer, i);
+    }
+}
+
 /// Gives family `key` its own drawing `which` (a user symbol, see [`draft`]) unless it has
 /// one; gives the key of the symbol.
 pub fn ensure(prj: &mut Project, key: &str, which: Drawing, current: &dyn Fn(&Project, &Variant) -> Option<String>) -> Result<String, String> {

@@ -702,14 +702,13 @@ impl App {
                         let condition = named.clone().filter(|_| se.expert());
                         family::shown_line(ui, prj, se, (&active_now, &base_active), &os);
                         let moded = mode_bar(ui, se, (&vs, &os), named, base_like, condition);
-                        bodies::unseen_line(ui, se.hidden_2d.len(), &mut se.expert.faded);
-                        // An option is seen over the variant of the base configuration or over
-                        // all of them at once (their union); a right click on their grey
-                        // elements hides or changes them in the option.
-                        let option = layer.filter(|i| u.layers[*i].role == LayerRole::Option && !base_like);
+                        bodies::unseen_line(ui, se.hidden_2d.len() + family::hidden_2d_count(u, (&look, &active_now)), &mut se.expert.faded);
+                        // A value (an option over the variant shown or all of them, their union) or, review
+                        // R59.2, a variant: a click on a grey element changes it there, Del or the menu hides it.
+                        let option = layer.filter(|_| !base_like);
                         if option.is_some() {
                             ui.horizontal_wrapped(|ui| {
-                                let variants = u.layers.iter().any(|l| l.role == LayerRole::Variant);
+                                let variants = option.is_some_and(|i| u.layers[i].role == LayerRole::Option) && u.layers.iter().any(|l| l.role == LayerRole::Variant);
                                 if !se.canvas.context {
                                     ui.weak(tr("Elements of the variants are hidden or changed for the value with the context shown (ribbon Start › Drawing area)"));
                                 } else if variants {
@@ -742,7 +741,7 @@ impl App {
                             (Doc::Family(fk), Row::Option(o)) => families::options(prj, fk).into_iter().find(|(_, x)| &x.key == o).map(|(_, x)| x.variants.clone()).filter(|v| !v.is_empty()),
                             _ => None,
                         };
-                        let variants: Vec<String> = match option.is_some() && se.union {
+                        let variants: Vec<String> = match option.is_some_and(|i| u.layers[i].role == LayerRole::Option) && se.union {
                             true => keys.iter().filter(|k| available.as_ref().is_none_or(|a| a.iter().any(|x| x == *k))).cloned().collect(),
                             false => vec![look.clone()],
                         };
@@ -830,6 +829,7 @@ impl App {
                             }
                         }
                         se.under_states = marks::context_states(counted_from..counted_to, se.further_under.clone(), se.peer_from, under.len());
+                        if se.expert.faded { let pale = lay::hidden_by(&u.prims, &u.layers, &look, &active_now); se.under_states.extend(pale.iter().map(|_| marks::State::Hidden)); under.extend(pale.into_iter().map(|(_, q)| q)); } // R59.2
                         let mut asked = None;
                         // What the option changes of the variants is on its layer while it is
                         // edited, after its own elements, to be moved, turned or given another
@@ -935,7 +935,7 @@ impl App {
                         };
                         if let Some(key) = key {
                             // Review R55.13: no question; changes of it in other values go too, said with Undo.
-                            let changed: usize = deleted.iter().map(|index| lay::deleted(&mut u.layers, &key, *index)).sum();
+                            let changed: usize = deleted.iter().filter(|i| own.is_none_or(|n| **i < n)).map(|index| lay::deleted(&mut u.layers, &key, *index)).sum();
                             if changed > 0 {
                                 family::toast(ui.ctx(), tr_fmt!("Deleted, with the changes of it in other values ({})", changed), true);
                             }
@@ -956,11 +956,8 @@ impl App {
                                 u.layers[i].hides.push(e);
                             }
                         }
-                        // Hidden with a value (R47.14): said, with Undo (R47.25).
-                        if let Some(l) = u.layers.iter().zip(hides_before.iter().copied().chain(std::iter::repeat(0))).find(|(l, n)| l.hides.len() > *n).map(|(l, _)| l) {
-                            let name = os.iter().find(|o| o.key == l.key).map_or_else(|| l.name.clone(), |o| o.name.clone());
-                            family::toast(ui.ctx(), tr_fmt!("Element hidden with {}", name).to_string(), true);
-                        }
+                        // Hidden with a value or a variant (R47.14, R59.2): said with Undo, Delete entirely (R47.25, R48 B).
+                        family::hidden_2d(ui.ctx(), u, &hides_before, if let Doc::Family(k) = &se.doc { k.as_str() } else { "" });
                         if matches!(se.doc, Doc::Family(_)) {
                             family::legend_line(ui);
                         }
@@ -2122,7 +2119,7 @@ impl App {
                 // (S10: with its rules, `family::apply_family`).
                 match (se.doc.clone(), se.view.drawing()) {
                     (Doc::Family(k), Some(which)) => {
-                        let _ = family::apply_family(prj, se, &k, Edit::Drawing(which, Box::new(u.clone())));
+                        family::apply_drawing(ctx, prj, se, &k, which, u.clone());
                     }
                     _ => {
                         if let Some(x) = prj.symbols.iter_mut().find(|x| x.key == u.key) {
