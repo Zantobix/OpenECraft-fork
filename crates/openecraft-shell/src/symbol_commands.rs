@@ -136,7 +136,7 @@ pub const OTHER_KEYS: [OtherKey; 7] = [
     ok(&[Key::Y, Key::Z], tr_const!("Ctrl+Y / Ctrl+Shift+Z"), tr_const!("Redo"), (true, true)),
     ok(&[Key::A], tr_const!("Ctrl+Shift+A"), tr_const!("Choose nothing"), (true, true)),
     ok(&[Key::ArrowLeft, Key::ArrowRight, Key::ArrowUp, Key::ArrowDown], tr_const!("Arrow keys"), tr_const!("Move what is chosen by one step (Shift: ten steps)"), (true, true)),
-    ok(&[Key::Delete], tr_const!("Del"), tr_const!("Delete what is chosen"), (true, true)),
+    ok(&[Key::Delete], tr_const!("Del"), tr_const!("Delete what is chosen; on macOS Backspace too"), (true, true)),
     ok(&[Key::Backspace], tr_const!("Backspace"), tr_const!("Take the last point of the curve drawn back"), (true, false)),
     ok(&[Key::Enter, Key::Escape], tr_const!("Enter / Esc"), tr_const!("End the curve drawn; Esc also breaks off what is drawn or renamed"), (true, false)),
 ];
@@ -280,3 +280,9 @@ pub fn pressed_in(events: &[egui::Event]) -> Vec<ElementCmd> {
 
 #[cfg(test)]
 mod tests;
+
+/// Whether `i` asks to delete what is chosen in the symbol editor: Del, not Backspace (review
+/// R41.5); on macOS, whose keyboards have no Del, Backspace too (A-R54 Nr. 3).
+pub fn deletes(i: &InputState, os: egui::os::OperatingSystem) -> bool {
+    i.key_pressed(Key::Delete) && !i.key_pressed(Key::Backspace) || os == egui::os::OperatingSystem::Mac && i.key_pressed(Key::Backspace)
+}

@@ -1186,6 +1186,7 @@ Delete this workspace	Diesen Arbeitsbereich löschen	Supprimer cet espace de tra
 Delete value	Wert löschen	Supprimer la valeur	Eliminar valor
 Delete variant	Variante löschen	Supprimer la variante	Eliminar variante
 Delete what is chosen	Gewähltes löschen	Supprimer ce qui est choisi	Eliminar lo elegido
+Delete what is chosen; on macOS Backspace too	Löscht, was gewählt ist; unter macOS auch die Rücktaste	Supprimer ce qui est choisi ; sous macOS aussi la touche Retour arrière	Borrar lo elegido; en macOS también la tecla Retroceso
 Delete zone	Zone löschen	Supprimer la zone	Eliminar zona
 Deleted completely: {} items of the layout, {} functions on the pages	Vollständig gelöscht: {} Elemente des Aufbaus, {} Funktionen auf den Seiten	Supprimé entièrement : {} éléments de l'implantation, {} fonctions sur les pages	Eliminado por completo: {} elementos del diseño, {} funciones en las páginas
 Deleted completely: {} items of the layout, {} functions on the pages; {} functions stay on pages that cannot be edited	Vollständig gelöscht: {} Elemente des Aufbaus, {} Funktionen auf den Seiten; {} Funktionen bleiben auf Seiten, die nicht bearbeitet werden können	Supprimé entièrement : {} éléments de l'implantation, {} fonctions sur les pages ; {} fonctions restent sur des pages qui ne peuvent pas être modifiées	Eliminado por completo: {} elementos del diseño, {} funciones en las páginas; {} funciones quedan en páginas que no se pueden editar
@@ -1368,6 +1369,7 @@ Drag to another place in the stack	An eine andere Stelle im Stapel ziehen	Faire 
 Drag to change the order	Ziehen, um die Reihenfolge zu ändern	Glisser pour changer l'ordre	Arrastrar para cambiar el orden
 Drag to change the order (inside its parameter): values above win where they change the same	Ziehen ändert die Reihenfolge (innerhalb des Parameters): obere Werte gewinnen, wo sie dasselbe ändern	Faites glisser pour changer l'ordre (dans son paramètre) : les valeurs du haut l'emportent là où elles modifient la même chose	Arrastre para cambiar el orden (dentro de su parámetro): los valores de arriba ganan donde cambian lo mismo
 Drag to change the order of the parameters: the parameter goes with all its values	Ziehen, um die Reihenfolge der Parameter zu ändern: Der Parameter geht mit allen seinen Werten	Glisser pour changer l'ordre des paramètres : le paramètre part avec toutes ses valeurs	Arrastre para cambiar el orden de los parámetros: el parámetro va con todos sus valores
+Drag to share the room between the 3D model and the drawings	Ziehen teilt den Platz zwischen 3D-Modell und Zeichnungen auf	Glisser pour partager la place entre le modèle 3D et les dessins	Arrastrar para repartir el espacio entre el modelo 3D y los dibujos
 Drag walls and cabinets in the floor plan of the room	Wände und Schaltschränke im Grundriss des Raums ziehen	Faire glisser murs et armoires dans le plan de la salle	Arrastrar paredes y armarios en el plano de la sala
 Drag: orbit · right/middle or Shift+drag: pan · wheel: zoom at the pointer · double-click: look there · W A S D / arrows, Q E: move · click: select	Ziehen: Orbit · Rechts-/Mittel- oder Umschalt+Ziehen: verschieben · Mausrad: Zoom am Mauszeiger · Doppelklick: dorthin blicken · W A S D / Pfeiltasten, Q E: bewegen · Klick: auswählen	Glisser : orbite · glisser avec clic droit/milieu ou Maj : déplacer · molette : zoom sous le pointeur · double-clic : regarder là · W A S D / flèches, Q E : avancer · clic : sélectionner	Arrastrar: órbita · arrastrar con botón derecho/central o Mayús: desplazar · rueda: zoom en el puntero · doble clic: mirar allí · W A S D / flechas, Q E: moverse · clic: seleccionar
 Draw	Zeichnen	Dessiner	Dibujar
@@ -3070,6 +3072,7 @@ Pick zero point	Nullpunkt wählen	Choisir le point zéro	Elegir punto cero
 Picks it in the lighting view	Wählt es in der Beleuchtungsansicht	Le choisit dans la vue d'éclairage	Lo elige en la vista de iluminación
 Picture of	Bild von	Image de	Imagen de
 Pie of a circle: centre, start point and end point	Kreissektor: Mittelpunkt, Startpunkt und Endpunkt	Secteur de cercle : centre, point de départ et point d'arrivée	Sector circular: centro, punto inicial y punto final
+Piece {} of {}: its original is chosen; the copies follow it at the step of the connection or layer	Stück {} von {}: sein Original ist gewählt; die Kopien folgen ihm im Schritt des Anschlusses oder der Ebene	Pièce {} sur {} : son original est choisi ; les copies le suivent au pas du raccordement ou du calque	Pieza {} de {}: se elige su original; las copias lo siguen con el paso de la conexión o de la capa
 Pieces side by side	Aneinanderreihen	Pièces côte à côte	Piezas una junto a otra
 Pin to the top of the list	Oben in der Liste anheften	Épingler en haut de la liste	Fijar al principio de la lista
 Pin view	Anschlussansicht	Vue de connexions	Vista de conexiones
@@ -5265,6 +5268,7 @@ value set…	Wertesatz …	jeu de valeurs…	conjunto de valores…
 vertical	senkrecht	verticale	vertical
 what the bodies are placed from	wovon aus die Körper gesetzt sind	d'où les corps sont placés	desde dónde se colocan los cuerpos
 when	wenn	quand	cuando
+when {} → {}	wenn {} → {}	si {} → {}	si {} → {}
 why not	warum nicht	pourquoi pas	por qué no
 with bus cables	mit Buskabeln	avec câbles de bus	con cables de bus
 with …	bei …	avec …	con …

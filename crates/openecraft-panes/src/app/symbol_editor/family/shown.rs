@@ -140,7 +140,11 @@ pub fn further_views(ui: &mut egui::Ui, prj: &Project, se: &SymbolEditor, (k, lo
     let mut go = None;
     ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
         let width = ui.available_width().max(120.0);
-        let (upper, lower) = preview_split(ui.available_height() - 3.0 * ui.spacing().item_spacing.y - ui.text_style_height(&egui::TextStyle::Body));
+        // A-R54 Nr. 12: the divider between the model and the drawings is dragged and kept.
+        let room = ui.available_height() - 3.0 * ui.spacing().item_spacing.y - ui.text_style_height(&egui::TextStyle::Body) - DIVIDER;
+        let share_id = egui::Id::unique("symed_further_split");
+        let share = ui.data_mut(|d| d.get_persisted::<f32>(share_id));
+        let (upper, lower) = split_at(room, share);
         let lower = if k.is_some() { lower } else { upper + lower };
         if let Some(k) = k {
             let edited = se.view == model;
@@ -155,6 +159,14 @@ pub fn further_views(ui: &mut egui::Ui, prj: &Project, se: &SymbolEditor, (k, lo
                 None => {
                     ui.allocate_exact_size(size, egui::Sense::hover());
                 }
+            }
+            let (bar, drag) = ui.allocate_exact_size(egui::vec2(width, DIVIDER), egui::Sense::drag());
+            let drag = drag.on_hover_cursor(egui::CursorIcon::ResizeVertical).on_hover_text(tr("Drag to share the room between the 3D model and the drawings"));
+            let stroke = if drag.hovered() || drag.dragged() { ui.visuals().widgets.hovered.bg_stroke } else { ui.visuals().widgets.noninteractive.bg_stroke };
+            ui.painter().hline(bar.x_range(), bar.center().y, stroke);
+            if drag.dragged() && room > 0.0 {
+                let now = ((upper + drag.drag_delta().y) / room).clamp(0.2, 0.85);
+                ui.data_mut(|d| d.insert_persisted(share_id, now));
             }
         }
         let n = pictures.len().max(1) as f32;
@@ -197,6 +209,21 @@ fn further_model(ui: &mut egui::Ui, prj: &Project, se: &SymbolEditor, (k, look, 
     }
     if shown.clicked.is_some() && !edited {
         *go = Some(model);
+    }
+}
+
+/// The height of the divider of [`further_views`].
+const DIVIDER: f32 = 6.0;
+
+/// `room` shared between the 3D model and the drawings of [`further_views`]: `share` of it for
+/// the model (dragged, A-R54 Nr. 12), else two thirds (R38.6).
+pub fn split_at(room: f32, share: Option<f32>) -> (f32, f32) {
+    match share {
+        Some(s) => {
+            let upper = (room.max(0.0) * s.clamp(0.2, 0.85)).floor();
+            (upper, room.max(0.0).floor() - upper)
+        }
+        None => preview_split(room),
     }
 }
 

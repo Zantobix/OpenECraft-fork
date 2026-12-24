@@ -732,9 +732,8 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(tr("Rules of the fields above:")).weak());
             for s in heads {
-                let n = on_field(&rules, s.field).len();
                 let editing = st.draft.as_ref().is_some_and(|d| d.target == *t && d.field == s.field);
-                if when_button(ui, &c, (&s.title, n), editing).clicked() {
+                if when_button(ui, &c, (&s.title, &on_field(&rules, s.field)), editing).clicked() {
                     let base = base_value(prj, key, t, s.field, prim);
                     st.draft = Some(Draft::of_field(prj, key, t, s.field, &base));
                 }
@@ -786,7 +785,7 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
             tip,
             need,
             |ui| {
-                if when_button(ui, &c, ("", mine.len()), editing).clicked() {
+                if when_button(ui, &c, ("", &mine), editing).clicked() {
                     st.draft = Some(Draft::of_field(prj, key, t, s.field, &base));
                 }
             },
@@ -850,13 +849,14 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
 }
 
 /// The button "when n" of a setting (`title` before it where it stands without its row): it
-/// opens the window of its `n` rules.
-fn when_button(ui: &mut egui::Ui, c: &Colours, (title, n): (&str, usize), editing: bool) -> egui::Response {
+/// opens the window of its rules `mine`, its tooltip names them (A-R54 Nr. 22).
+fn when_button(ui: &mut egui::Ui, c: &Colours, (title, mine): (&str, &[(usize, &Rule)]), editing: bool) -> egui::Response {
+    let n = mine.len();
     let when = if n == 0 { tr("when").to_string() } else { format!("{} {}", tr("when"), n) };
     let label = if title.is_empty() { when } else { format!("{title} · {when}") };
     let colour = if n == 0 { ui.visuals().weak_text_color() } else { c.when };
     let button = egui::Button::new(RichText::new(label).color(colour)).stroke(Stroke::new(1.0, colour)).fill(if editing { c.on_bg } else { Color32::TRANSPARENT });
-    let tip = if n == 0 { tr("No rules yet: a click opens the window of the rules of this setting") } else { tr("The rules of this setting in their window: when a condition holds, the setting has the value of the rule") };
+    let tip = if n == 0 { tr("No rules yet: a click opens the window of the rules of this setting").to_string() } else { mine.iter().map(|(_, r)| tr_fmt!("when {} → {}", r.when.trim(), r.value) + "\n").collect::<String>() + tr("The rules of this setting in their window: when a condition holds, the setting has the value of the rule") };
     ui.add(button).on_hover_text(tip)
 }
 
@@ -876,7 +876,7 @@ fn body_rows(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, values: &V
     let mut mark = |ui: &mut egui::Ui, p: &Prop, shown: &str| {
         let editing = st.draft.as_ref().is_some_and(|d| d.target == *t && d.field == p.key);
         let base = base_value(prj, key, t, p.key, None);
-        if when_button(ui, &c, ("", on_field(&rules, p.key).len()), editing).clicked() {
+        if when_button(ui, &c, ("", &on_field(&rules, p.key)), editing).clicked() {
             st.draft = Some(Draft::of_field(prj, key, t, p.key, &base));
         }
         let now = effect(&rules, p.key, values, &domain).map(|k| rules[k].value.clone()).filter(|v| !expr::same(v, shown) && !expr::same(v, &base));

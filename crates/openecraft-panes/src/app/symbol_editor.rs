@@ -271,7 +271,7 @@ pub struct SymbolEditor {
     /// The elements of the layers of the number in the context of the drawing area (review
     /// R41.4): their place among the elements drawn under, the key of their layer and their
     /// index there.
-    pub count_under: Vec<(usize, String, Hit)>,
+    pub count_under: Vec<(usize, String, Hit, usize)>,
     /// Where the elements of the base form drawn as the own ones begin among those drawn
     /// under (concept v2 0.4: the common graphics and what is repeated without a condition,
     /// whichever of them is edited); a click on one edits it (key empty: the common graphics).
@@ -285,7 +285,7 @@ pub struct SymbolEditor {
     /// The size of the drawing area as last drawn (B13: Fit fills it, not a size of its own).
     pub canvas_size: egui::Vec2,
     /// One of them clicked: edited on its layer next.
-    pub count_pick: Option<(String, Hit)>,
+    pub count_pick: Option<(String, Hit, usize)>,
     /// The connection chosen in the 3D view (review R41.2): its place in the list of the
     /// family's connections; its point is moved by its arrows.
     pub connection: Option<usize>,
@@ -877,11 +877,11 @@ pub fn size_rows(ui: &mut egui::Ui, prim: &mut Prim) {
         return;
     }
     let Some(f) = symbol_grips::frame(prim) else { return };
-    let (mut w, mut h) = (f.r.width(), f.r.height());
-    let cw = size(ui, tr("Width"), &mut w);
-    let ch = size(ui, tr("Height"), &mut h);
-    if cw || ch {
-        symbol_grips::set_frame_size(prim, w, h);
+    // F-R53.4: the size by its axes x and y, in the one row of the field set.
+    let mut v = [f64::from(f.r.width()), f64::from(f.r.height())];
+    let spec = openecraft_ui::fields::Number { min: Some(0.01), max: Some(1000.0), decimals: 2, step: 0.1, standard: None };
+    if openecraft_ui::fields::row(ui, tr("Size (mm)"), "", |ui| openecraft_ui::fields::vector(ui, &mut v, &["x", "y"], &spec)) {
+        symbol_grips::set_frame_size(prim, v[0] as f32, v[1] as f32);
     }
 }
 
@@ -1675,7 +1675,7 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     if !ui.ctx().text_edit_focused() {
         // Del deletes (review R39.14), Backspace not (review R41.5: while drawing it takes
         // back the last point).
-        if ui.input(deletes) {
+        if { let os = ui.ctx().os(); ui.input(|i| deletes(i, os)) } {
             delete_hit(se, u);
         }
         shortcuts(ui, se, u);
@@ -1750,9 +1750,9 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
             // context (`{count}` from two pieces on) edits it there.
             if clicked && ghosts.is_none() && !se.count_under.is_empty() {
                 if let Some(q) = ptr.filter(|q| symlib::hit(u, *q, 6.0 / se.zoom).is_none()) {
-                    let grey = UserSymbol { prims: se.count_under.iter().filter_map(|(i, _, _)| under.get(*i).cloned()).collect(), ..Default::default() };
+                    let grey = UserSymbol { prims: se.count_under.iter().filter_map(|(i, ..)| under.get(*i).cloned()).collect(), ..Default::default() };
                     if let Some(Hit::Prim(i)) = symlib::hit(&grey, q, 6.0 / se.zoom) {
-                        se.count_pick = se.count_under.get(i).map(|(_, k, j)| (k.clone(), *j));
+                        se.count_pick = se.count_under.get(i).map(|(_, k, j, n)| (k.clone(), *j, *n));
                     }
                 }
             }
@@ -2217,11 +2217,7 @@ pub fn text_variables(prj: &Project, doc: &family::Doc) -> Vec<(String, String)>
     family::props_ui::names_of(&family::props_ui::doc_variables(prj, doc), openecraft_core::families::schema::ElementKind::Drawn, openecraft_parts::rules::TEXT, true).into_iter().map(|(n, what)| (format!("{{{n}}}"), what)).collect()
 }
 
-/// Whether the keys pressed delete the selection in the symbol editor: Del only, not
-/// Backspace (review R41.5).
-pub fn deletes(i: &egui::InputState) -> bool {
-    i.key_pressed(Key::Delete) && !i.key_pressed(Key::Backspace)
-}
+pub use openecraft_shell::symbol_commands::deletes;
 
 pub fn add_pin(se: &mut SymbolEditor, u: &mut UserSymbol, pos: P) {
     if !u.pins.iter().any(|pin| pin.pos.same(pos)) {

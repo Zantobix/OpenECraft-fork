@@ -789,14 +789,12 @@ impl App {
                         se.count_under.clear();
                         // Review R58.14: in the base form the grey elements of the values shown
                         // can be clicked as well, each edited on its layer.
-                        if option.is_none() {
-                            let of_layer = |e: &lay::Element| u.layers.iter().find(|l| l.key == e.layer).is_some_and(|l| e.index < l.prims.len());
-                            se.count_under.extend(sources.iter().enumerate().filter_map(|(at, e)| e.as_ref().filter(|e| of_layer(e)).map(|e| (at, e.layer.clone(), Hit::Prim(e.index)))));
-                        }
+                        let of_layer = |e: &lay::Element| option.is_none() && u.layers.iter().find(|l| l.key == e.layer).is_some_and(|l| e.index < l.prims.len());
+                        se.count_under.extend(sources.iter().enumerate().filter_map(|(at, e)| e.as_ref().filter(|e| of_layer(e)).map(|e| (at, e.layer.clone(), Hit::Prim(e.index), 0))));
                         let counted_from = under.len();
                         if se.canvas.context {
                             for (key, i, q) in count_layers_around_indexed(u, layer, &look, &active_now) {
-                                se.count_under.push((under.len(), key, Hit::Prim(i)));
+                                se.count_under.push((under.len(), key, Hit::Prim(i), 0));
                                 under.push(q);
                             }
                         }
@@ -805,7 +803,7 @@ impl App {
                         se.further_under = if se.canvas.context { lay::further_into(&mut under, &u.layers, &look, &active_now) } else { 0..0 };
                         // Review R58.2: a further piece clicked chooses what it repeats, as in 3D.
                         let copies = lay::further_sources(&u.layers, &look, &active_now).into_iter().filter(|_| se.canvas.context);
-                        se.count_under.extend(se.further_under.clone().zip(copies).map(|(at, f)| (at, u.layers[f.layer].key.clone(), if f.pin { Hit::Pin(f.index) } else { Hit::Prim(f.index) })));
+                        se.count_under.extend(se.further_under.clone().zip(copies).map(|(at, f)| (at, u.layers[f.layer].key.clone(), if f.pin { Hit::Pin(f.index) } else { Hit::Prim(f.index) }, f.piece)));
                         se.first_piece = layer.is_some_and(|i| lay::repeat_of(&u.layers[i]).0 == lay::Repeat::PerPiece);
                         // The rest of the base form, drawn as the own elements and chosen with
                         // a click (the common graphics: key empty).
@@ -814,13 +812,13 @@ impl App {
                             let from = under.len();
                             if base_like {
                                 for (i, q) in u.prims.iter().enumerate() {
-                                    se.count_under.push((under.len(), String::new(), Hit::Prim(i)));
+                                    se.count_under.push((under.len(), String::new(), Hit::Prim(i), 0));
                                     under.push(q.clone());
                                 }
                             }
                             for (_, l) in u.layers.iter().enumerate().filter(|(j, l)| Some(*j) != layer && lay::base_like(l)) {
                                 for (i, q) in l.prims.iter().enumerate() {
-                                    se.count_under.push((under.len(), l.key.clone(), Hit::Prim(i)));
+                                    se.count_under.push((under.len(), l.key.clone(), Hit::Prim(i), 0));
                                     under.push(q.clone());
                                 }
                             }
@@ -911,7 +909,9 @@ impl App {
                             edits.push(Edit::AddConnection(name, None));
                         }
                         // An element of a layer of the number clicked (R41.4): edited there.
-                        if let Some((key, i)) = se.count_pick.take() {
+                        if let Some((key, i, piece)) = se.count_pick.take() {
+                            // A-R54.V.4: which piece was clicked, the original is chosen.
+                            lay::count(&look).filter(|_| piece > 1).map(|n| family::toast(ui.ctx(), tr_fmt!("Piece {} of {}: its original is chosen; the copies follow it at the step of the connection or layer", piece, n), false));
                             if let Some(n) = lay::count_above(&key) {
                                 if lay::count(&se.look).is_none_or(|c| c <= n) {
                                     se.look = (n + 1).to_string();
@@ -1077,7 +1077,7 @@ impl App {
                                 let chosen_now = se.chosen_bodies();
                                 if let (false, Some(k), false) = (ui.ctx().text_edit_focused(), family_key.as_deref(), chosen_now.is_empty()) {
                                     // Only Del, not Backspace (review R41.5).
-                                    if ui.input(openecraft_panes::app::symbol_editor::deletes) {
+                                    if { let os = ui.ctx().os(); ui.input(|i| openecraft_panes::app::symbol_editor::deletes(i, os)) } {
                                         // Remembered (review R48 B): deleted entirely, not hidden.
                                         let whole = family::del_choice(ui.ctx()) == Some(true);
                                         // Expert (review R50.20): hidden first and asked, by the structure.

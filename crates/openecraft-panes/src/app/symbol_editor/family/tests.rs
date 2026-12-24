@@ -370,6 +370,10 @@ fn the_3d_preview_takes_two_thirds_of_the_height_and_shrinks_with_the_pane() {
     assert_eq!(preview_split(600.0), (400.0, 200.0));
     assert_eq!(preview_split(101.0), (68.0, 33.0));
     assert_eq!(preview_split(-5.0), (0.0, 0.0));
+    // A-R54 Nr. 12: dragged, the share is kept within bounds.
+    assert_eq!(shown::split_at(600.0, None), (400.0, 200.0));
+    assert_eq!(shown::split_at(600.0, Some(0.5)), (300.0, 300.0));
+    assert_eq!(shown::split_at(600.0, Some(0.99)), (510.0, 90.0));
 }
 
 #[test]
@@ -650,16 +654,21 @@ fn connections_are_placed_by_themselves_and_only_moved() {
 #[test]
 fn only_del_deletes_in_the_symbol_editor_not_backspace() {
     // Review R41.5.
-    let press = |key: egui::Key| {
+    // A-R54 Nr. 3: on macOS Backspace deletes too.
+    use egui::os::OperatingSystem as Os;
+    let press = |key: egui::Key, os: Os| {
         let ctx = egui::Context::default();
         let mut raw = egui::RawInput::default();
         raw.events.push(egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE });
         let mut out = false;
-        ctx.run_ui(raw, |ui| out = ui.input(crate::app::symbol_editor::deletes)).textures_delta.clear();
+        ctx.run_ui(raw, |ui| out = ui.input(|i| crate::app::symbol_editor::deletes(i, os))).textures_delta.clear();
         out
     };
-    assert!(press(egui::Key::Delete));
-    assert!(!press(egui::Key::Backspace));
+    assert!(press(egui::Key::Delete, Os::Windows));
+    assert!(!press(egui::Key::Backspace, Os::Windows));
+    assert!(!press(egui::Key::Backspace, Os::Nix));
+    assert!(press(egui::Key::Backspace, Os::Mac));
+    assert!(press(egui::Key::Delete, Os::Mac));
 }
 
 #[test]
