@@ -1,8 +1,9 @@
-//! The marks of the symbol editor (concept v2 0.10, F1, F2): what does not belong to the
-//! layer edited is grey and pale, what a value changes is green, the further pieces are
-//! grey and dashed; no stripes. The same everywhere: the pictures of the cards, the
-//! preview and the drawing area, in 2D and in 3D. Violet is the layer edited (its bar and
-//! frame, `MODE`).
+//! The marks of the symbol editor, after the one rule of building block B19 (review R58.12,
+//! [`mark::RULE_TABLE`]): what is of the variant shown is drawn as it is, the layer's own and
+//! what it inherits; what a value changes is green; grey (dark faces, light lines) only the
+//! further pieces, dashed, and what is hidden in the variant. The same everywhere: the
+//! pictures of the cards, the further views and the drawing area, in 2D and in 3D. Violet is
+//! the layer edited (its bar and frame, `MODE`).
 
 use openecraft_core::geom::{p, P, R};
 use openecraft_core::model::SymbolInst;
@@ -11,12 +12,13 @@ use openecraft_core::symbols::Prim;
 use openecraft_core::symbols::Anchor;
 use openecraft_i18n::tr_const;
 use openecraft_parts::Mesh3d;
+pub use openecraft_ui::style::mark::State;
 
-/// A mark of the symbol editor.
+/// A mark of the symbol editor: a state of [`State`] not drawn as it is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mark {
-    /// Not of the layer edited (the base form, other values): grey and pale.
-    Inherited,
+    /// Not of the variant shown or hidden in it ("Show the unseen pale"): grey.
+    Hidden,
     /// Changed by the value edited (an element it changes, a body it colours, moves or
     /// grows): green.
     Changed,
@@ -40,23 +42,39 @@ pub const TAKEN: [u8; 3] = mark::TAKEN;
 /// (concept v2 0.10, F2).
 pub const MODE: [u8; 3] = mark::EDITED;
 
-impl Mark {
-    pub const ALL: [Mark; 3] = [Mark::Inherited, Mark::Changed, Mark::Repeated];
+/// The mark an element of state `s` is drawn with after the rule (none: as it is). Every way
+/// of drawing asks this, so that 2D, 3D, the pictures and the legend agree (B19).
+pub fn mark_of(s: State) -> Option<Mark> {
+    match s {
+        State::Own | State::Inherited => None,
+        State::Changed => Some(Mark::Changed),
+        State::Further => Some(Mark::Repeated),
+        State::Hidden => Some(Mark::Hidden),
+    }
+}
 
-    /// The colour it is drawn in.
-    pub fn accent(self) -> [u8; 3] {
+impl Mark {
+    pub const ALL: [Mark; 3] = [Mark::Hidden, Mark::Changed, Mark::Repeated];
+
+    /// The state of the rule it draws.
+    pub fn state(self) -> State {
         match self {
-            Mark::Inherited => GREY,
-            Mark::Changed => CHANGED,
-            Mark::Repeated => mark::REPEATED,
+            Mark::Hidden => State::Hidden,
+            Mark::Changed => State::Changed,
+            Mark::Repeated => State::Further,
         }
+    }
+
+    /// The colour it is drawn in: its lines.
+    pub fn accent(self) -> [u8; 3] {
+        self.line()
     }
 
     /// What it means, for the legend (review R39.7: short; the pattern beside it says the
     /// colours).
     pub fn title(self) -> &'static str {
         match self {
-            Mark::Inherited => tr_const!("not of this layer"),
+            Mark::Hidden => tr_const!("hidden in this variant"),
             Mark::Changed => tr_const!("changed by the value"),
             Mark::Repeated => tr_const!("further pieces"),
         }
@@ -65,37 +83,33 @@ impl Mark {
     /// What it means in a tip: where it comes from.
     pub fn tip(self) -> &'static str {
         match self {
-            Mark::Inherited => tr_const!("Grey and pale: the base form and other values, seen around what is edited"),
+            Mark::Hidden => tr_const!("Grey: not drawn in the variant shown, seen because the unseen are shown pale"),
             Mark::Changed => tr_const!("Green: changed by the value edited (colour, place, size)"),
             Mark::Repeated => tr_const!("Grey and dashed: the further pieces of what is repeated per piece"),
         }
     }
 
-    /// The colour of a filled shape or a face of a body with this mark, the same in 2D and
-    /// 3D: the marks drawn pale (not of this layer, further pieces) lighter than their lines,
-    /// so that the edges stay seen around them as a light contour (review R56.7); a change
-    /// keeps its green.
-    pub fn fill(self) -> [u8; 3] {
-        match self {
-            Mark::Changed => self.accent(),
-            _ => mark::pale(self.accent()),
-        }
+    /// Whether its lines are dashed.
+    pub fn dashed(self) -> bool {
+        mark::look(self.state()).dashed
     }
 
-    /// The colour of its lines in 2D: the further pieces with the lighter contour of their
-    /// faces in 3D (review R57.2), the others in their colour.
+    /// The colour of a filled shape or a face of a body with this mark, the same in 2D and
+    /// 3D (review R58.4: grey dark with light edges; a change green).
+    pub fn fill(self) -> [u8; 3] {
+        mark::look(self.state()).fill.unwrap_or(GREY)
+    }
+
+    /// The colour of its lines in 2D and of its edges in 3D.
     pub fn line(self) -> [u8; 3] {
-        match self {
-            Mark::Repeated => mark::contour(self.fill()),
-            _ => self.accent(),
-        }
+        mark::look(self.state()).line.unwrap_or(GREY)
     }
 
     /// The colour of a body in a mesh that is to get this mark (no body of the user has
     /// it: [`free_colour`]).
     pub fn key(self) -> [u8; 3] {
         match self {
-            Mark::Inherited => [1, 254, 3],
+            Mark::Hidden => [1, 254, 3],
             Mark::Changed => [3, 1, 254],
             Mark::Repeated => [254, 3, 1],
         }
@@ -150,7 +164,7 @@ impl PatternDraw<'_> {
         if len <= 1e-6 {
             return;
         }
-        if self.mark != Mark::Repeated {
+        if !self.mark.dashed() {
             self.inner.line(a, b, width, ink, false);
             return;
         }
@@ -218,17 +232,55 @@ pub fn drawn(d: &mut dyn Draw, prims: &[Prim], mark: Option<Mark>) {
     }
 }
 
-/// Draws the elements `under` the drawing edited (the context) through `d`: before `peers`
-/// as not of this layer, the further pieces among them (`further`) as such (B19: grey with a
-/// lighter contour, as in 3D and the legend), from `peers` on as they are. The marks it used.
-pub fn under_drawn(d: &mut dyn Draw, under: &[Prim], peers: usize, further: std::ops::Range<usize>, inst: &SymbolInst) -> Vec<Mark> {
-    let peers = peers.min(under.len());
-    let further = further.start.min(peers)..further.end.clamp(further.start.min(peers), peers);
-    for (part, mark) in [(&under[..further.start], Mark::Inherited), (&under[further.clone()], Mark::Repeated), (&under[further.end..peers], Mark::Inherited)] {
-        render::draw_prims(&mut PatternDraw { inner: d, mark }, part, inst, Ink::Line);
+/// Draws the elements `under` the drawing edited (the context) through `d`, each after the
+/// rule for its state in `states` (B19, review R58.12; an element without one is inherited:
+/// drawn as it is). The marks it used, in the order of [`Mark::ALL`].
+pub fn under_drawn(d: &mut dyn Draw, under: &[Prim], states: &[State], inst: &SymbolInst) -> Vec<Mark> {
+    let mut used = Vec::new();
+    for (i, q) in under.iter().enumerate() {
+        let mark = mark_of(states.get(i).copied().unwrap_or(State::Inherited));
+        match mark {
+            Some(mark) => render::draw_prims(&mut PatternDraw { inner: d, mark }, std::slice::from_ref(q), inst, Ink::Line),
+            None => render::draw_prims(d, std::slice::from_ref(q), inst, Ink::Line),
+        }
+        used.extend(mark);
     }
-    render::draw_prims(d, &under[peers..], inst, Ink::Line);
-    [(peers > further.len()).then_some(Mark::Inherited), (!further.is_empty()).then_some(Mark::Repeated)].into_iter().flatten().collect()
+    Mark::ALL.into_iter().filter(|m| used.contains(m)).collect()
+}
+
+/// `states` with the colours switched off drawn as they are (review R58.15, B19: *Mark changes*
+/// and *Mark repeated*, the same switches for the drawing area, the cards and the further views).
+pub fn switched(states: &[State], (changes, repeated): (bool, bool)) -> Vec<State> {
+    states.iter().map(|s| match s {
+        State::Changed if !changes => State::Own,
+        State::Further if !repeated => State::Inherited,
+        s => *s,
+    }).collect()
+}
+
+/// The states of the context `under` of a drawing area (`len` elements) as the editor puts it
+/// together: the layers of the number at `counted` and the further pieces at `further` are
+/// further pieces, the rest of the base form from `peers` on the own elements, the others
+/// inherited (B19, review R58.12).
+pub fn context_states(counted: std::ops::Range<usize>, further: std::ops::Range<usize>, peers: Option<usize>, len: usize) -> Vec<State> {
+    let peers = peers.unwrap_or(len);
+    states_of(&[(counted.start, State::Inherited), (counted.len(), State::Further), (further.start.saturating_sub(counted.end), State::Inherited), (further.len(), State::Further), (peers.saturating_sub(further.end), State::Inherited), (len.saturating_sub(peers), State::Own)])
+}
+
+/// The switches of the colours of the rule (review R58.15: *Mark changes*, *Mark repeated*) as
+/// buttons, one under the other, the same as the icons of the further views.
+pub fn switch_buttons(ui: &mut egui::Ui, p: &mut super::family::Preview) {
+    for (on, name, _, tip) in super::family::preview_switches(p).into_iter().take(2) {
+        if ui.add(egui::Button::selectable(*on, openecraft_i18n::tr(name))).on_hover_text(openecraft_i18n::tr(tip)).clicked() {
+            *on = !*on;
+        }
+    }
+}
+
+/// The states of the context of a drawing area made of parts one after the other: each part
+/// as many elements in one state (B19).
+pub fn states_of(parts: &[(usize, State)]) -> Vec<State> {
+    parts.iter().flat_map(|(n, s)| std::iter::repeat_n(*s, *n)).collect()
 }
 
 /// A small field painted with the pattern of `mark` in `rect` (the legend).
@@ -253,7 +305,7 @@ pub fn ink(c: [u8; 3]) -> egui::Color32 {
 pub fn swatch(painter: &egui::Painter, rect: egui::Rect, mark: Mark) {
     let colour = ink(mark.line());
     let y = rect.center().y;
-    if mark == Mark::Repeated {
+    if mark.dashed() {
         let mut x = rect.left();
         while x < rect.right() {
             painter.line_segment([egui::pos2(x, y), egui::pos2((x + 4.0).min(rect.right()), y)], egui::Stroke::new(2.5, colour));

@@ -63,27 +63,28 @@ fn a_click_on_the_model_picks_the_body_from_the_zero_point() {
     f.bodies = Some(vec![Body { name: "Plate".into(), at: [0.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [80.0, 80.0, 10.0] }) }]);
     f.zero = [40.0, 40.0, 0.0];
     families::define(&mut prj, f).unwrap();
-    let (i, at) = picked(&prj, k, ("1", &[]), ([0.0, 0.0, 100.0], [0.0, 0.0, -1.0]), (&Row::Base, Shown::Expert { faded: false }), None).unwrap();
+    let (i, at) = picked(&prj, k, ("1", &[]), ([0.0, 0.0, 100.0], [0.0, 0.0, -1.0]), (&Row::Base, Shown::expert(false)), None).unwrap();
     assert_eq!(i, 0);
     assert!((at[0] - 40.0).abs() < 1e-3 && (at[2] - 10.0).abs() < 1e-3, "{at:?}");
-    let m = model(&prj, k, ("1", &[]), (&Row::Base, Some(0)), Shown::Canvas { context: true }).unwrap();
+    let m = model(&prj, k, ("1", &[]), (&Row::Base, Some(0)), Shown::canvas(true)).unwrap();
     assert!(m.colors.iter().all(|c| *c == CHOSEN));
     assert!((m.bounds().0[0] + 40.0).abs() < 1e-3);
 }
 
 #[test]
-fn bodies_of_other_rows_are_drawn_derived_unless_the_preview_is_full() {
-    // R34.19: as the grey (blue) elements of a drawing; the full preview draws all as they are.
+fn bodies_of_other_rows_are_drawn_as_they_are() {
+    // Review R58.12 (B19, before R34.19 grey): what the variant inherits from other rows is
+    // drawn as it is.
     let always = Body::new(Shape::Box { size: [1.0; 3] });
     let usb = Body { when: vec!["usb".into()], ..Body::new(Shape::Box { size: [1.0; 3] }) };
     let per = Body { repeat: "count".into(), ..Body::new(Shape::Box { size: [1.0; 3] }) };
     let list = [always.clone(), usb.clone(), per.clone()];
     let t = tinted(&list, &Row::Base, None, true);
     assert_eq!(t[0].color, always.color, "the common graphics edit what is always there");
-    assert_eq!(t[1].color, Mark::Inherited.key());
+    assert_eq!(t[1].color, usb.color);
     let t = tinted(&list, &Row::Option("usb".into()), Some(2), true);
     assert_eq!((t[1].color, t[2].color), (usb.color, CHOSEN));
-    assert_eq!(t[0].color, Mark::Inherited.key());
+    assert_eq!(t[0].color, always.color);
     assert!(own_body(&per, &Row::Variant("2".into())) && !own_body(&usb, &Row::Variant("2".into())));
     assert!(mentions(&["!pin".into()], "pin") && mentions(&["count>1".into()], "count") && !mentions(&["usb".into()], "us"));
     let mut prj = Project::default();
@@ -115,9 +116,8 @@ fn the_previews_leave_out_the_blue_and_mark_the_copies_repeated_per_piece() {
         c.dedup();
         (m.triangles.len(), c)
     };
-    let (n, plain_off) = colours(Preview::default());
-    assert!(plain_off.contains(&Mark::Inherited.fill()), "taken over: grey");
-    let (_, plain) = colours(Preview { derived: false, ..Default::default() });
+    let (n, _) = colours(Preview { repeated: false, ..Default::default() });
+    let (_, plain) = colours(Preview { derived: false, repeated: false, ..Default::default() });
     assert!(plain.iter().all(|c| *c == always.color));
     let (n2, marked) = colours(Preview { derived: false, repeated: true, ..Default::default() });
     assert_eq!(n2, n, "the same pieces, two of the three copies marked (concept v2 F1: no stripes)");
@@ -228,7 +228,7 @@ fn the_raw_view_draws_the_bodies_of_the_row_once_and_picks_only_them() {
     let shown = ["usb".to_string()];
     let row = Row::Option("usb".into());
     let one = openecraft_parts::bodies::mesh(std::slice::from_ref(&always), &openecraft_parts::bodies::Values::new()).triangles.len();
-    let raw = model(&prj, k, ("3", &shown), (&row, None), Shown::Canvas { context: false }).unwrap();
+    let raw = model(&prj, k, ("3", &shown), (&row, None), Shown::canvas(false)).unwrap();
     assert_eq!(raw.triangles.len(), one, "only the USB body");
     assert!(raw.colors.iter().all(|c| *c == usb.color), "not blue");
     // The result: all bodies, the repeated one three times.
@@ -237,31 +237,31 @@ fn the_raw_view_draws_the_bodies_of_the_row_once_and_picks_only_them() {
     // Review R37.11: with the context the rest of the base configuration, each body once,
     // not to be chosen; R38.9, R38.17: grey and yellow striped, so that its edges are seen;
     // the value edited in its colours.
-    let context = model(&prj, k, ("3", &shown), (&row, None), Shown::Canvas { context: true }).unwrap();
+    let context = model(&prj, k, ("3", &shown), (&row, None), Shown::canvas(true)).unwrap();
     assert_eq!(context.colors.iter().filter(|c| **c == usb.color).count(), one);
-    assert!(context.colors.contains(&Mark::Inherited.fill()), "pale grey (review R56.7)");
+    assert!(context.colors.contains(&always.color), "inherited: as it is (review R58.12)");
     // Review R55.9: the body repeated per piece (y from 50) with its further pieces, 20 mm
     // apart, pale (the mark of the further pieces).
     let zero = families::zero_of(&prj, k);
     let per_x = context.vertices.iter().filter(|v| v[1] + zero[1] > 49.0).map(|v| v[0] + zero[0]).fold(f32::NEG_INFINITY, f32::max);
     assert!((per_x - 50.0).abs() < 1e-3, "the further pieces too: {per_x}");
-    // The variant row (the number): the repeated body with its pieces, the further ones pale;
-    // in the context above taken over wins (R41.7).
-    let raw = model(&prj, k, ("3", &shown), (&Row::Variant("3".into()), None), Shown::Canvas { context: false }).unwrap();
+    // The variant row (the number): the repeated body with its pieces, the further ones grey,
+    // in the context as well (B19, review R58.12).
+    let raw = model(&prj, k, ("3", &shown), (&Row::Variant("3".into()), None), Shown::canvas(false)).unwrap();
     assert_eq!(raw.triangles.len(), 3 * one);
-    assert!(raw.colors.contains(&Mark::Repeated.fill()) && !context.colors.contains(&Mark::Repeated.fill()));
+    assert!(raw.colors.contains(&Mark::Repeated.fill()) && context.colors.contains(&Mark::Repeated.fill()));
     // The body chosen is drawn too; a click through the body always there meets nothing
     // while it is not drawn.
     let ray = ([5.0, 5.0, 100.0], [0.0, 0.0, -1.0]);
     let zero = families::zero_of(&prj, k);
     let ray = ([ray.0[0] - zero[0], ray.0[1] - zero[1], ray.0[2] - zero[2]], ray.1);
-    assert_eq!(picked(&prj, k, ("3", &shown), ray, (&row, Shown::Canvas { context: true }), None).map(|(i, _)| i), Some(0));
-    assert_eq!(picked(&prj, k, ("3", &shown), ray, (&row, Shown::Canvas { context: false }), None), None);
-    assert_eq!(picked(&prj, k, ("3", &shown), ray, (&row, Shown::Canvas { context: false }), Some(0)).map(|(i, _)| i), Some(0));
+    assert_eq!(picked(&prj, k, ("3", &shown), ray, (&row, Shown::canvas(true)), None).map(|(i, _)| i), Some(0));
+    assert_eq!(picked(&prj, k, ("3", &shown), ray, (&row, Shown::canvas(false)), None), None);
+    assert_eq!(picked(&prj, k, ("3", &shown), ray, (&row, Shown::canvas(false)), Some(0)).map(|(i, _)| i), Some(0));
     // Review R55.9: a click on a further piece chooses the body repeated.
     let copy = ([45.0 - zero[0], 55.0 - zero[1], 100.0 - zero[2]], [0.0, 0.0, -1.0]);
-    assert_eq!(picked(&prj, k, ("3", &shown), copy, (&row, Shown::Canvas { context: true }), None).map(|(i, _)| i), Some(2));
-    assert_eq!(picked(&prj, k, ("3", &shown), copy, (&Row::Base, Shown::Expert { faded: false }), None).map(|(i, _)| i), Some(2));
+    assert_eq!(picked(&prj, k, ("3", &shown), copy, (&row, Shown::canvas(true)), None).map(|(i, _)| i), Some(2));
+    assert_eq!(picked(&prj, k, ("3", &shown), copy, (&Row::Base, Shown::expert(false)), None).map(|(i, _)| i), Some(2));
     assert!(snaps(&prj, k, ("3", &shown), Some((&row, None))).iter().all(|(_, i)| *i == 1));
 }
 
@@ -313,9 +313,9 @@ fn bodies_a_value_changes_are_chosen_and_marked_as_changed() {
     f.bodies = Some(vec![frame, lid, housing]);
     families::define(&mut prj, f).unwrap();
     let shown = ["surface".to_string()];
-    let m = model(&prj, k, ("1", &shown), (&surface, None), Shown::Canvas { context: false }).unwrap();
+    let m = model(&prj, k, ("1", &shown), (&surface, None), Shown::canvas(false)).unwrap();
     assert!(m.colors.contains(&Mark::Changed.fill()), "the frame hatched");
-    assert!(!m.colors.contains(&Mark::Inherited.fill()), "no context");
+    assert!(!m.colors.contains(&Mark::Hidden.fill()), "no context");
     // Picked and snapped to like the bodies of the value.
     let (list, _) = drawn_bodies(&families::bodies_of(&prj, k), (&surface, None), true);
     assert_eq!(list.iter().map(|(i, _)| *i).collect::<Vec<_>>(), [0, 2]);
@@ -357,9 +357,9 @@ fn what_a_value_changes_of_a_body_taken_over_is_shown_and_listed() {
 }
 
 #[test]
-fn the_context_repeated_per_piece_is_marked_as_taken_over() {
-    // Reviews R41.7, R41.10 (before R38.11): taken over wins; the drawing area draws each
-    // body once, so the pattern of the copies is left to the copies in the preview.
+fn the_context_repeated_per_piece_is_drawn_as_it_is_with_its_further_pieces_grey() {
+    // Review R58.12 (B19, before R41.7, R41.10 grey): what is inherited is drawn as it is, its
+    // further pieces grey and dashed, on the drawing area as in the preview.
     let mut prj = Project::default();
     let k = "socket.schuko";
     let per = Body { repeat: "count".into(), step: [20.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [10.0; 3] }) };
@@ -367,12 +367,12 @@ fn the_context_repeated_per_piece_is_marked_as_taken_over() {
     let mut f = families::editable(families::get(&prj, k).unwrap());
     f.bodies = Some(vec![per, usb]);
     families::define(&mut prj, f).unwrap();
-    let m = model(&prj, k, ("2", &["usb".to_string()]), (&Row::Option("usb".into()), None), Shown::Canvas { context: true }).unwrap();
-    assert!(m.colors.contains(&Mark::Inherited.fill()) && !m.colors.contains(&Mark::Repeated.fill()));
-    // In the preview with the copies marked: the first piece taken over, the second a copy.
+    let m = model(&prj, k, ("2", &["usb".to_string()]), (&Row::Option("usb".into()), None), Shown::canvas(true)).unwrap();
+    assert!(!m.colors.contains(&Mark::Hidden.fill()) && m.colors.contains(&Mark::Repeated.fill()));
+    // In the preview with the copies marked: the first piece as it is, the second a copy.
     let pv = Preview { derived: true, repeated: true, ..Preview::default() };
     let m = model(&prj, k, ("2", &["usb".to_string()]), (&Row::Option("usb".into()), None), Shown::Preview(pv)).unwrap();
-    assert!(m.colors.contains(&Mark::Inherited.fill()) && m.colors.contains(&Mark::Repeated.fill()));
+    assert!(!m.colors.contains(&Mark::Hidden.fill()) && m.colors.contains(&Mark::Repeated.fill()));
 }
 
 #[test]
@@ -519,7 +519,7 @@ fn a_body_repeated_once_more_for_a_value_is_not_changed_by_it() {
     assert!(!changed_body(flush, &spd), "repeated once more, not changed");
     assert!(changed_body(frame, &spd), "the frame grows with the value: changed");
     let tinted = tinted(std::slice::from_ref(flush), &spd, None, true);
-    assert_eq!(tinted[0].color, Mark::Inherited.key(), "taken over, as the other bodies the value leaves alone");
+    assert_eq!(tinted[0].color, flush.color, "inherited, as the other bodies the value leaves alone");
 }
 
 #[test]
@@ -689,10 +689,10 @@ fn a_body_that_cuts_away_is_seen_through_with_dashed_edges_on_the_drawing_area()
     f.bodies = Some(vec![plate, hole]);
     f.zero = [0.0, 0.0, 0.0];
     families::define(&mut prj, f).unwrap();
-    let m = model(&prj, k, ("1", &[]), (&Row::Base, Some(1)), Shown::Canvas { context: true }).unwrap();
+    let m = model(&prj, k, ("1", &[]), (&Row::Base, Some(1)), Shown::canvas(true)).unwrap();
     assert!(m.colors.contains(&CUT), "the cut drawn in its colour");
     // Review R51.23: only while it is chosen.
-    assert!(!model(&prj, k, ("1", &[]), (&Row::Base, Some(0)), Shown::Canvas { context: true }).unwrap().colors.contains(&CUT));
+    assert!(!model(&prj, k, ("1", &[]), (&Row::Base, Some(0)), Shown::canvas(true)).unwrap().colors.contains(&CUT));
     assert!(cut_boxes(&prj, k, ("1", &[]), (&Row::Base, None), true).is_empty());
     let boxes = cut_boxes(&prj, k, ("1", &[]), (&Row::Base, Some(1)), true);
     assert_eq!(boxes, vec![([30.0, 30.0, 0.0], [50.0, 50.0, 10.0])]);
@@ -849,13 +849,13 @@ fn the_drawing_area_of_expert_shows_the_pieces_side_by_side_and_the_unseen_pale(
     se.doc = Doc::Family(k.into());
     super::super::apply(&mut prj, &mut se, Edit::SideBySide(true)).unwrap();
     let width = |m: &openecraft_parts::Mesh3d| { let (lo, hi) = m.bounds(); hi[0] - lo[0] };
-    let two = model(&prj, k, ("2", &[]), (&Row::Base, None), Shown::Expert { faded: false }).unwrap();
+    let two = model(&prj, k, ("2", &[]), (&Row::Base, None), Shown::expert(false)).unwrap();
     assert!((width(&two) - 160.0).abs() < 0.01, "two frames of 80 mm: {}", width(&two));
-    let one = model(&prj, k, ("1", &[]), (&Row::Base, None), Shown::Expert { faded: false }).unwrap();
+    let one = model(&prj, k, ("1", &[]), (&Row::Base, None), Shown::expert(false)).unwrap();
     assert!((width(&one) - 80.0).abs() < 0.01);
     // The bodies hidden with these values (the hinged lid without a degree of protection)
     // are drawn pale with "Show the unseen pale".
-    let pale = model(&prj, k, ("1", &[]), (&Row::Base, None), Shown::Expert { faded: true }).unwrap();
+    let pale = model(&prj, k, ("1", &[]), (&Row::Base, None), Shown::expert(true)).unwrap();
     assert!(pale.triangles.len() > one.triangles.len());
 }
 
@@ -884,9 +884,9 @@ fn a_body_that_cuts_away_on_a_layer_cuts_only_with_its_value() {
     let row = Row::Option(keys[1].clone());
     let (look, shown) = (String::new(), families::shown_options(&prj, "t", std::slice::from_ref(&keys[1])));
     assert!(!shown.contains(&keys[0]), "{shown:?}");
-    let with = model(&prj, "t", (&look, &shown), (&row, None), Shown::Canvas { context: true }).unwrap();
+    let with = model(&prj, "t", (&look, &shown), (&row, None), Shown::canvas(true)).unwrap();
     families::set_bodies(&mut prj, "t", vec![block]).unwrap();
-    let without = model(&prj, "t", (&look, &shown), (&row, None), Shown::Canvas { context: true }).unwrap();
+    let without = model(&prj, "t", (&look, &shown), (&row, None), Shown::canvas(true)).unwrap();
     assert_eq!(with.vertices.len(), without.vertices.len(), "the cut of the other value cuts nothing");
 }
 
@@ -907,7 +907,7 @@ fn a_click_meets_what_is_seen_where_a_body_of_another_layer_cuts() {
     let zero = families::zero_of(&prj, "t");
     let ray = |x: f32| ([x - zero[0], 20.0 - zero[1], 100.0 - zero[2]], [0.0, 0.0, -1.0]);
     for context in [false, true] {
-        let how = (&Row::Base, Shown::Canvas { context });
+        let how = (&Row::Base, Shown::canvas(context));
         assert_eq!(picked(&prj, "t", ("1", &shown), ray(20.0), how, None).map(|(i, _)| i), Some(0), "through the hole: the back");
         assert_eq!(picked(&prj, "t", ("1", &shown), ray(5.0), how, None).map(|(i, _)| i), Some(1), "beside it: the front");
     }
@@ -970,7 +970,7 @@ fn the_zero_point_of_a_value_places_the_model_at_the_wall() {
     let surface = families::shown_options(&prj, "t", std::slice::from_ref(&keys[0]));
     let flush = families::shown_options(&prj, "t", std::slice::from_ref(&keys[1]));
     assert_eq!(shown_zero(&prj, "t", ("", &flush)), [0.0, 0.0, 15.0]);
-    let z = |shown: &[String]| model(&prj, "t", ("", shown), (&Row::Base, None), Shown::Canvas { context: true }).unwrap().bounds().0[2];
+    let z = |shown: &[String]| model(&prj, "t", ("", shown), (&Row::Base, None), Shown::canvas(true)).unwrap().bounds().0[2];
     assert!((z(&surface) - z(&flush) - 15.0).abs() < 1e-3, "{} {}", z(&surface), z(&flush));
 }
 
@@ -990,7 +990,7 @@ fn a_cut_set_to_cut_reaches_the_flush_box_of_a_layer_after_it_on_canvas_and_in_t
     families::set_bodies(&mut prj, "t", vec![frame.clone(), opening.clone(), insert.clone(), flush.clone()]).unwrap();
     let row = Row::Option(keys[1].clone());
     let shown = families::shown_options(&prj, "t", std::slice::from_ref(&keys[1]));
-    let canvas = |prj: &Project, context| model(prj, "t", ("", &shown), (&row, None), Shown::Canvas { context }).unwrap();
+    let canvas = |prj: &Project, context| model(prj, "t", ("", &shown), (&row, None), Shown::canvas(context)).unwrap();
     let preview = |prj: &Project| model(prj, "t", ("", &shown), (&row, None), Shown::Preview(Preview::default())).unwrap();
     let cut = (canvas(&prj, true), preview(&prj));
     assert_eq!(cut.0.vertices.len(), cut.1.vertices.len(), "drawing area and preview the same");
@@ -1556,4 +1556,92 @@ fn bodies_taken_over_have_the_grips_of_bodies_of_its_own() {
         grab.windows(2).filter(|w| w[1] && !w[0]).count()
     };
     assert_eq!(bands(&taken), bands(&own));
+}
+
+#[test]
+fn every_drawing_path_follows_the_one_rule_table() {
+    // Building block B19 (review R58.12): one table of states; the drawing area in 3D (with and
+    // without context, Expert with the unseen pale), the previews and their marks, and the 2D
+    // marks all take the colour of a state from it.
+    use openecraft_ui::style::mark::{look, State, RULE_TABLE};
+    for (s, l) in RULE_TABLE {
+        let m = marks::mark_of(s);
+        assert_eq!(m.map(|m| m.fill()), l.fill, "{s:?}: fill");
+        assert_eq!(m.map(|m| m.line()), l.line, "{s:?}: line");
+        assert_eq!(m.is_some_and(|m| m.dashed()), l.dashed, "{s:?}: dashed");
+    }
+    let mut prj = Project::default();
+    let k = "socket.schuko";
+    let always = Body { color: [10, 20, 30], ..Body::new(Shape::Box { size: [1.0; 3] }) };
+    let usb = Body { color: [40, 50, 60], when: vec!["usb".into()], at: [5.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [1.0; 3] }) };
+    let frame = Body { color: [70, 80, 90], raise: "2*usb".into(), at: [10.0, 0.0, 0.0], ..Body::new(Shape::Box { size: [1.0; 3] }) };
+    let per = Body { color: [100, 110, 120], repeat: "count".into(), step: [3.0, 0.0, 0.0], at: [0.0, 5.0, 0.0], ..Body::new(Shape::Box { size: [1.0; 3] }) };
+    let mut f = families::editable(families::get(&prj, k).unwrap());
+    f.bodies = Some(vec![always.clone(), usb.clone(), frame.clone(), per.clone()]);
+    families::define(&mut prj, f).unwrap();
+    let row = Row::Option("usb".into());
+    let shown = ["usb".to_string()];
+    let fill = |s: State| look(s).fill.unwrap();
+    // The state of each body as the rule names it.
+    assert_eq!(body_state(&always, &row), State::Inherited);
+    assert_eq!(body_state(&usb, &row), State::Own);
+    assert_eq!(body_state(&frame, &row), State::Changed);
+    for how in [Shown::canvas(true), Shown::Preview(Preview::default())] {
+        let m = model(&prj, k, ("2", &shown), (&row, None), how).unwrap();
+        assert!(m.colors.contains(&always.color), "{how:?}: inherited as it is");
+        assert!(m.colors.contains(&usb.color), "{how:?}: own as it is");
+        assert!(m.colors.contains(&fill(State::Changed)) && !m.colors.contains(&frame.color), "{how:?}: changed green");
+        assert!(m.colors.contains(&per.color) && m.colors.contains(&fill(State::Further)), "{how:?}: the first piece as it is, the further grey");
+        assert!(!m.colors.contains(&fill(State::Hidden)), "{how:?}: nothing hidden");
+    }
+    // Expert with the unseen pale: what the variant shown does not have is grey (hidden).
+    let m = model(&prj, k, ("1", &[]), (&Row::Base, None), Shown::expert(true)).unwrap();
+    assert!(m.colors.contains(&fill(State::Hidden)) && m.colors.contains(&always.color));
+    let m = model(&prj, k, ("1", &[]), (&Row::Base, None), Shown::expert(false)).unwrap();
+    assert!(!m.colors.contains(&fill(State::Hidden)));
+    // The marks of the pictures of the cards are those of the table.
+    assert_eq!(super::super::marks_of(Preview::default()), [marks::mark_of(State::Changed), marks::mark_of(State::Further)]);
+}
+
+#[test]
+fn deleting_in_a_variant_hides_what_is_taken_over_and_deletes_its_own() {
+    // Review R58.16 (R47.14, F-R48.9 again): in a variant as in a value a body of the base form
+    // is only hidden there; a body of the variant itself is deleted; a number hides nothing.
+    assert_eq!(hiding_value(&Row::Variant("wall".into())), Some("wall"));
+    assert_eq!(hiding_value(&Row::Option("usb".into())), Some("usb"));
+    assert_eq!(hiding_value(&Row::Variant("3".into())), None);
+    assert_eq!(hiding_value(&Row::Base), None);
+    let mut prj = Project::default();
+    let k = "socket.schuko";
+    let base = Body::new(Shape::Box { size: [1.0; 3] });
+    let own = Body { when: vec!["wall".into()], ..Body::new(Shape::Box { size: [2.0; 3] }) };
+    let mut f = families::editable(families::get(&prj, k).unwrap());
+    f.bodies = Some(vec![base, own]);
+    families::define(&mut prj, f).unwrap();
+    let row = Row::Variant("wall".into());
+    let after = deleted_all(&prj, k, &row, &[0, 1]).unwrap();
+    families::define(&mut prj, after).unwrap();
+    let list = layered(&prj, k);
+    assert_eq!(list.len(), 1, "the own body deleted");
+    assert_eq!(list[0].when, ["!wall"], "the base body only hidden in the variant");
+}
+
+#[test]
+fn the_drawing_area_in_3d_follows_the_switches_of_the_marks() {
+    // Review R58.15: without *Mark changes* and *Mark repeated* the model of the drawing area
+    // shows the bodies in their own colours, as the preview does.
+    let mut prj = Project::default();
+    let k = "socket.schuko";
+    let frame = Body { color: [70, 80, 90], raise: "2*usb".into(), ..Body::new(Shape::Box { size: [1.0; 3] }) };
+    let per = Body { color: [100, 110, 120], repeat: "count".into(), step: [3.0, 0.0, 0.0], at: [0.0, 5.0, 0.0], ..Body::new(Shape::Box { size: [1.0; 3] }) };
+    let mut f = families::editable(families::get(&prj, k).unwrap());
+    f.bodies = Some(vec![frame.clone(), per.clone()]);
+    families::define(&mut prj, f).unwrap();
+    let row = Row::Option("usb".into());
+    let off = Preview { derived: false, repeated: false, ..Preview::default() };
+    let m = model(&prj, k, ("2", &["usb".to_string()]), (&row, None), Shown::Canvas { context: true, marks: off }).unwrap();
+    assert!(m.colors.contains(&frame.color) && !m.colors.contains(&Mark::Changed.fill()));
+    assert!(!m.colors.contains(&Mark::Repeated.fill()));
+    let m = model(&prj, k, ("2", &["usb".to_string()]), (&row, None), Shown::canvas(true)).unwrap();
+    assert!(m.colors.contains(&Mark::Changed.fill()) && m.colors.contains(&Mark::Repeated.fill()));
 }

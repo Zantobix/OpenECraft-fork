@@ -22,13 +22,12 @@ crates/openecraft-panes/src/app/symbol_editor/family.rs assign.step 3
 crates/openecraft-panes/src/app/symbol_editor/family.rs drawings::own( 6
 crates/openecraft-panes/src/app/symbol_editor/family.rs layers.insert( 1
 crates/openecraft-panes/src/app/symbol_editor/family.rs layers.retain( 1
-crates/openecraft-panes/src/app/symbol_editor/family.rs list.retain( 1
 crates/openecraft-panes/src/app/symbol_editor/family.rs own_connections( 1
 crates/openecraft-panes/src/app/symbol_editor/family.rs prims.remove( 1
 crates/openecraft-panes/src/app/symbol_editor/family.rs set_bodies( 5
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs Edit::Family( 5
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs assign.at 5
-crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs assign.color 9
+crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs assign.color 2
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs assign.cuts 1
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs assign.group 1
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs assign.join 1
@@ -36,6 +35,7 @@ crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs groups.remove( 1
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs groups.retain( 1
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs list.retain( 2
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs put_bodies( 6
+crates/openecraft-panes/src/app/symbol_editor/family/bodies/rule.rs assign.color 6
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs Edit::Family( 1
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs assign.group 1
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs list.swap( 1
@@ -46,5 +46,6 @@ crates/openecraft-panes/src/app/symbol_editor/family/overview.rs connections.ret
 crates/openecraft-panes/src/app/symbol_editor/family/overview.rs groups.retain( 1
 crates/openecraft-panes/src/app/symbol_editor/family/overview.rs list.retain( 1
 crates/openecraft-panes/src/app/symbol_editor/library.rs assign.step 3
+crates/openecraft-panes/src/app/symbol_editor/zero.rs list.retain( 1
 openecraft/src/app/symbol_editor.rs Edit::Family( 16
 openecraft/src/app/symbol_editor.rs set_bodies( 12

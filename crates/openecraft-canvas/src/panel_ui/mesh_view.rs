@@ -411,7 +411,7 @@ pub fn connection_colour(dark: bool) -> egui::Color32 {
 /// The colour of a connection point of a further piece: the contour of the further pieces.
 pub fn further_point_colour() -> egui::Color32 {
     use openecraft_ui::style::mark;
-    openecraft_ui::style::rgb(mark::contour(mark::pale(mark::REPEATED)))
+    openecraft_ui::style::rgb(mark::GREY_LINE)
 }
 
 /// The ring round a chosen connection point: the orange of a selection.

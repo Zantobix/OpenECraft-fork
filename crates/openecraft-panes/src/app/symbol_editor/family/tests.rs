@@ -266,8 +266,8 @@ fn without_the_derived_colour_the_other_elements_are_drawn_as_lines() {
     // Found while checking R35.4: elements without a colour of their own stayed blue with
     // the preview without the derived colour. R38.17: marks instead of colours, each by
     // its switch.
-    assert_eq!(marks_of(Preview { derived: false, ..Preview::default() }), [None, None]);
-    assert_eq!(marks_of(Preview::default()), [Some(Mark::Inherited), None]);
+    assert_eq!(marks_of(Preview { derived: false, repeated: false, ..Preview::default() }), [None, None]);
+    assert_eq!(marks_of(Preview::default()), [Some(Mark::Changed), Some(Mark::Repeated)]);
     assert_eq!(marks_of(Preview { derived: false, repeated: true, ..Preview::default() }), [None, Some(Mark::Repeated)]);
 }
 
@@ -281,8 +281,8 @@ fn the_pieces_of_the_preview_are_its_own_and_its_legend_only_shows_while_coloure
     assert_eq!(p.look("2", Some((1, 4))), "3");
     assert_eq!(p.look("2", Some((1, 2))), "2", "within the range");
     assert_eq!(p.look("v1", None), "v1", "a family without a number");
-    assert!(Preview::default().coloured() && Preview::default().mounting, "blue and the mounting by default");
-    assert!(!Preview { derived: false, ..Preview::default() }.coloured());
+    assert!(Preview::default().coloured() && Preview::default().mounting, "the marks and the mounting by default");
+    assert!(!Preview { derived: false, repeated: false, ..Preview::default() }.coloured());
 }
 
 #[test]
@@ -763,7 +763,7 @@ fn a_connection_point_dragged_onto_a_face_of_the_model_lies_there() {
     // first outlet (coordinates from the zero point, as the view gives them).
     let zero = families::zero_of(&prj, k);
     let ray = ([40.0 - zero[0], 40.0 - zero[1], 200.0], [0.0, 0.0, -1.0]);
-    let (_, at) = bodies::picked(&prj, k, ("1", &[]), ray, (&Row::Base, bodies::Shown::Expert { faded: false }), None).expect("the front of the socket outlet");
+    let (_, at) = bodies::picked(&prj, k, ("1", &[]), ray, (&Row::Base, bodies::Shown::expert(false)), None).expect("the front of the socket outlet");
     let own = dragged_connection(&prj, k, 0, at, &[]).expect("moved");
     let mut moved = prj.clone();
     families::define(&mut moved, own).unwrap();

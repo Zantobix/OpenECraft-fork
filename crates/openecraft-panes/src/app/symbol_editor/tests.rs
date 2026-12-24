@@ -434,11 +434,11 @@ fn the_drawing_area_draws_the_further_pieces_as_such_and_names_the_first_piece()
     // (B19), and the first point of a layer per piece was named L where 3D says L1 (B6).
     let ring = Prim::Circle { c: P { x: 8.0, y: 0.0 }, r: 0.7, fill: false, color: None };
     let mut u = UserSymbol { pins: vec![UserPin { pos: P { x: 0.0, y: 0.0 }, label: "L".into(), internal: false }], ..Default::default() };
-    let mut se = SymbolEditor { further_under: 0..1, first_piece: true, ..Default::default() };
+    let mut se = SymbolEditor { under_states: vec![marks::State::Further], first_piece: true, ..Default::default() };
     let shapes = canvas_frame(&mut se, &mut u, std::slice::from_ref(&ring), vec2(800.0, 600.0));
     let texts: Vec<String> = shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = s { Some(t.galley.text().to_string()) } else { None }).collect();
     assert!(texts.iter().any(|t| t == "L1") && !texts.iter().any(|t| t == "L"), "{texts:?}");
-    assert!(texts.iter().any(|t| t == "further pieces") && !texts.iter().any(|t| t == "not of this layer"), "{texts:?}");
+    assert!(texts.iter().any(|t| t == "further pieces") && !texts.iter().any(|t| t == "hidden in this variant"), "{texts:?}");
     let repeated = marks::ink(marks::Mark::Repeated.line());
     assert!(shapes.iter().any(|s| matches!(s, egui::Shape::LineSegment { stroke, .. } if stroke.color == repeated)));
     assert!(!shapes.iter().any(|s| matches!(s, egui::Shape::LineSegment { stroke, .. } if stroke.color == marks::ink(marks::GREY))));

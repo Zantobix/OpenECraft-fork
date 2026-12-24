@@ -1805,7 +1805,7 @@ Greatest distance of the posts along a table	Größter Abstand der Pfosten entla
 Greatest distance of the roof hooks along a rail	Größter Abstand der Dachhaken entlang einer Schiene	Plus grande distance des crochets de toit le long d'un rail	Mayor distancia de los ganchos de tejado a lo largo de un perfil
 Green: changed by the value edited (colour, place, size)	Grün: durch den bearbeiteten Wert geändert (Farbe, Lage, Größe)	Vert : modifié par la valeur éditée (couleur, position, taille)	Verde: cambiado por el valor editado (color, posición, tamaño)
 Grey and dashed: the further pieces of what is repeated per piece	Grau und gestrichelt: die weiteren Stücke dessen, was je Stück wiederholt wird	Gris et en tirets : les pièces suivantes de ce qui est répété par pièce	Gris y discontinuo: las piezas siguientes de lo que se repite por pieza
-Grey and pale: the base form and other values, seen around what is edited	Grau und blass: die Grundform und andere Werte, um das Bearbeitete herum zu sehen	Gris et pâle : la forme de base et les autres valeurs, visibles autour de ce qui est édité	Gris y pálido: la forma básica y otros valores, visibles alrededor de lo editado
+Grey: not drawn in the variant shown, seen because the unseen are shown pale	Grau: in der gezeigten Variante nicht gezeichnet, zu sehen, weil Unsichtbare blass gezeigt werden	Gris : non dessiné dans la variante affichée, visible parce que les éléments invisibles sont affichés pâles	Gris: no se dibuja en la variante mostrada, visible porque los invisibles se muestran pálidos
 Grid	Raster	Grille	Cuadrícula
 Grid connection	Netzanschluss	Raccordement au réseau	Conexión a la red
 Grid north	Gitternord	Nord du quadrillage	Norte de cuadrícula
@@ -2311,7 +2311,7 @@ Mark as not mountable; describe the problem in the note	Als nicht montierbar mar
 Mark as not wirable; describe the problem in the note	Als nicht verdrahtbar markieren; Problem in der Notiz beschreiben	Marquer comme non câblable ; décrire le problème dans la note	Marcar como no cableable; describir el problema en la nota
 Mark as open	Als offen markieren	Marquer comme ouvert	Marcar como pendiente
 Mark as wired	Als verdrahtet markieren	Marquer comme câblé	Marcar como cableado
-Mark inheritance	Vererbung kennzeichnen	Marquer l'héritage	Marcar la herencia
+Mark changes	Änderungen markieren	Marquer les modifications	Marcar cambios
 Mark repeated	Wiederholte kennzeichnen	Marquer les répétitions	Marcar las repeticiones
 Marker material	Markierungsmaterial	Matériel de repérage	Material de marcado
 Marking…	Beschriftung…	Marquage…	Marcado…
@@ -2319,7 +2319,7 @@ Marks of items that no longer exist	Markierungen von Teilen, die es nicht mehr g
 Marks of wires that no longer exist	Markierungen von Drähten, die es nicht mehr gibt	Marques de fils qui n'existent plus	Marcas de cables que ya no existen
 Marks the copies of what is repeated per piece (grey, dashed)	Kennzeichnet die Kopien dessen, was je Stück wiederholt wird (grau gestrichelt)	Marque les copies de ce qui est répété par pièce (gris, en tirets)	Marca las copias de lo que se repite por pieza (gris, discontinuo)
 Marks the window in use as the main working window, where the pages you open go; when a window of panes is marked, Page in new window puts the page there too	Markiert das verwendete Programmfenster als Hauptarbeitsfenster, in das die Seiten kommen, die Sie öffnen; ist ein Programmfenster mit Fenstern markiert, legt auch Seite in neuem Programmfenster die Seite dorthin	Marque la fenêtre utilisée comme fenêtre de travail principale, où vont les pages que vous ouvrez ; quand une fenêtre de panneaux est marquée, Page dans une nouvelle fenêtre y met aussi la page	Marca la ventana en uso como ventana de trabajo principal, a la que van las páginas que abra; cuando está marcada una ventana de paneles, Página en una ventana nueva también pone la página allí
-Marks what comes from other layers or values (grey) and what the value changes (green)	Kennzeichnet, was von anderen Ebenen oder Werten kommt (grau), und was der Wert ändert (grün)	Marque ce qui vient d'autres calques ou valeurs (gris) et ce que la valeur modifie (vert)	Marca lo que viene de otras capas o valores (gris) y lo que cambia el valor (verde)
+Marks what the value edited changes (green); what the variant inherits is drawn as it is	Markiert, was der bearbeitete Wert ändert (grün); was die Variante erbt, wird normal gezeichnet	Marque ce que la valeur éditée modifie (vert) ; ce dont la variante hérite est dessiné tel quel	Marca lo que cambia el valor editado (verde); lo que la variante hereda se dibuja tal cual
 Markup	Markierung	Annotation	Marcado
 Markup on this page	Markierungen auf dieser Seite	Annotations sur cette page	Marcas en esta página
 Markup text	Markierungstext	Texte d'annotation	Texto de la marca
@@ -3922,7 +3922,7 @@ Shows the values of the preset	Zeigt die Werte des Presets	Affiche les valeurs d
 Shows the wall or the mounting rail the device is mounted on (3D: always seen through; plan symbol: the line of the wall)	Zeigt die Wand oder die Tragschiene, auf der das Gerät montiert ist (3D: immer durchscheinend; Installationsplan-Symbol: die Linie der Wand)	Affiche le mur ou le rail de montage sur lequel l’appareil est monté (3D : toujours transparent ; symbole de plan d’installation : la ligne du mur)	Muestra la pared o el carril de montaje en el que se monta el aparato (3D: siempre transparente; símbolo del plano de instalación: la línea de la pared)
 Shows the wall or the mounting rail the device is mounted on, seen through	Zeigt die Wand oder die Hutschiene, auf der das Gerät montiert ist, durchscheinend	Montre le mur ou le rail de montage sur lequel l'appareil est monté, transparent	Muestra la pared o el carril de montaje en que se monta el aparato, transparente
 Shows the window in use full screen; F11 again ends it	Zeigt das Programmfenster, in dem gearbeitet wird, im Vollbild; F11 beendet es wieder	Affiche en plein écran la fenêtre utilisée ; F11 à nouveau le quitte	Muestra a pantalla completa la ventana en uso; F11 de nuevo lo termina
-Shows, grey, what the base configuration draws besides what is edited; it cannot be chosen. What the value edited changes is green and can be chosen	Zeigt grau, was die Grundkonfiguration außer dem Bearbeiteten zeichnet; es ist nicht wählbar. Was der bearbeitete Wert ändert, ist grün und wählbar	Montre, en gris, ce que la configuration de base dessine en plus de ce qui est modifié ; cela ne peut pas être choisi. Ce que la valeur modifiée change est en vert et peut être choisi	Muestra, en gris, lo que la configuración básica dibuja además de lo editado; no se puede elegir. Lo que cambia el valor editado está en verde y se puede elegir
+Shows what the base configuration draws besides what is edited, as it is; it cannot be chosen. What the value edited changes is green and can be chosen	Zeigt, was die Grundkonfiguration außer dem Bearbeiteten zeichnet, so wie es ist; es ist nicht wählbar. Was der bearbeitete Wert ändert, ist grün und wählbar	Montre ce que la configuration de base dessine en plus de ce qui est édité, tel quel ; non sélectionnable. Ce que la valeur éditée modifie est vert et sélectionnable	Muestra lo que la configuración base dibuja además de lo editado, tal cual; no se puede elegir. Lo que cambia el valor editado es verde y se puede elegir
 Shrink to fit	Verkleinern, bis es passt	Réduire pour ajuster	Reducir para ajustar
 Side by side	Nebeneinander	Côte à côte	Uno al lado del otro
 Side contact directions	Seitliche Kontaktrichtungen	Directions des contacts latéraux	Direcciones de contacto lateral
@@ -5130,6 +5130,7 @@ green: changed by the value	grün: durch den Wert geändert	vert : modifié par 
 grey: taken over	grau: übernommen	gris : repris	gris: heredado
 grows	wächst	croît	crece
 hidden	unsichtbar	masqué	oculto
+hidden in this variant	in dieser Variante ausgeblendet	masqué dans cette variante	oculto en esta variante
 hidden: {}	ausgeblendet: {}	masqué : {}	oculto: {}
 horizontal	waagerecht	horizontale	horizontal
 if	wenn	si	si

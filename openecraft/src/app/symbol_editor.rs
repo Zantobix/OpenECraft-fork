@@ -380,7 +380,7 @@ impl App {
             // What the drawing area shows besides what is edited (R37.11, R37.15).
             fold.group(ui, Icon::Eye, tr("Drawing area"), |ui| {
                 ui.vertical(|ui| {
-                    if ui.add_enabled(in_model || in_drawing, egui::Button::selectable(se.canvas.context, tr("Show context"))).on_hover_text(tr("Shows, grey, what the base configuration draws besides what is edited; it cannot be chosen. What the value edited changes is green and can be chosen")).clicked() {
+                    if ui.add_enabled(in_model || in_drawing, egui::Button::selectable(se.canvas.context, tr("Show context"))).on_hover_text(tr("Shows what the base configuration draws besides what is edited, as it is; it cannot be chosen. What the value edited changes is green and can be chosen")).clicked() {
                         se.canvas.context = !se.canvas.context;
                     }
                     // Review R41.3: also the wall of the plan symbol in 2D.
@@ -389,6 +389,7 @@ impl App {
                         se.canvas.mounting = !se.canvas.mounting;
                     }
                 });
+                ui.vertical(|ui| marks::switch_buttons(ui, &mut se.preview)); // review R58.15
             });
             fold.group(ui, Icon::Panes, tr("Panes"), |ui| {
                 let structure = se.doc != Doc::None && !se.left_closed;
@@ -784,12 +785,14 @@ impl App {
                         // The layers of the number with `{count}` as written (R39.17), each
                         // to be clicked and edited on its layer (R41.4).
                         se.count_under.clear();
+                        let counted_from = under.len();
                         if se.canvas.context {
                             for (key, i, q) in count_layers_around_indexed(u, layer, &look, &active_now) {
                                 se.count_under.push((under.len(), key, i));
                                 under.push(q);
                             }
                         }
+                        let counted_to = under.len();
                         // Review R55.9: the further pieces of what is repeated per piece, drawn as such (B19).
                         se.further_under = if se.canvas.context { lay::further_into(&mut under, &u.layers, &look, &active_now) } else { 0..0 };
                         se.first_piece = layer.is_some_and(|i| lay::repeat_of(&u.layers[i]).0 == lay::Repeat::PerPiece);
@@ -817,6 +820,7 @@ impl App {
                                 se.peer_from = Some(from);
                             }
                         }
+                        se.under_states = marks::context_states(counted_from..counted_to, se.further_under.clone(), se.peer_from, under.len());
                         let mut asked = None;
                         // What the option changes of the variants is on its layer while it is
                         // edited, after its own elements, to be moved, turned or given another
@@ -890,6 +894,7 @@ impl App {
                         se.changed_from = None;
                         se.count_under.clear();
                         se.peer_from = None;
+                        se.under_states.clear();
                         // A pin drawn in a drawing of a family is a connection of its list too.
                         if let Some(name) = se.new_pin.take() {
                             edits.push(Edit::AddConnection(name, None));
@@ -984,7 +989,7 @@ impl App {
                         // A family's own model (R37.1): all its bodies, the one chosen marked, those
                         // of other rows as context or left out (Start › Drawing area).
                         // What is drawn is what a click meets (review R55.1).
-                        let how = if se.expert() { bodies::Shown::Expert { faded: se.expert.faded } } else { bodies::Shown::Canvas { context: se.canvas.context } };
+                        let how = if se.expert() { bodies::Shown::Expert { faded: se.expert.faded, marks: se.preview } } else { bodies::Shown::Canvas { context: se.canvas.context, marks: se.preview } };
                         let made = family_key.as_deref().and_then(|k| bodies::model(prj, k, (&look, &active), (&se.row, se.bodies.first), how));
                         // Only the bodies drawn are picked and snapped to (R36.4).
                         // With the context shown every body drawn is chosen there too (R39.9).
@@ -1176,7 +1181,7 @@ impl App {
                                 // model or typed with an offset, over the top left of the view.
                                 if let (true, Some(k)) = (se.zero_pick, family_key.as_deref()) {
                                     let value = zero_value(prj, k, &se.row);
-                                    if let Some(own) = zero_menu(ctx, corner, prj, (k, value.as_deref()), &mut se.zero_pick) {
+                                    if let Some(own) = openecraft_panes::app::symbol_editor::zero::zero_menu(ctx, corner, prj, (k, value.as_deref()), &mut se.zero_pick) {
                                         edits.push(Edit::Family(Box::new(own)));
                                     }
                                 }
@@ -1434,8 +1439,10 @@ impl App {
                             lay::fill_count(&mut changed, variant);
                             // The connection points of the row: the common ones and those of its layers.
                             let mut pins: Vec<(P, String)> = u.map(|u| u.pins.iter().map(|x| (x.pos, x.label.clone())).collect()).unwrap_or_default();
-                            if let (Some(u), false) = (u, row == Row::Base) {
-                                pins.extend(lay::pins(&u.layers, variant, options).iter().map(|x| (x.pos, x.label.clone())));
+                            match (u, row == Row::Base) {
+                                (Some(u), false) => pins.extend(lay::pins(&u.layers, variant, options).iter().map(|x| (x.pos, x.label.clone()))),
+                                (Some(u), true) => pins = base_form_pins(u), // L1 of the base form (A-R58)
+                                (None, _) => {}
                             }
                             if thumb(ui, (&ghost, &own, &changed), &pins, se.row == row && se.view == view, view.title()).clicked() {
                                 if se.row != row || se.view != view {
@@ -2295,56 +2302,6 @@ fn parameter_arrows(ui: &mut egui::Ui, os: &[Member], n: usize, key: &str, edits
     }
 }
 
-/// The menu of the tool Pick zero point (review R38.2) over the 3D view at `corner`: what
-/// a click on the model does, the zero point of family `k` typed as x, y, z with its
-/// offset, back to 0 and the tool left (`picking`). Gives the family changed.
-fn zero_menu(ctx: &egui::Context, corner: egui::Pos2, prj: &openecraft_core::model::Project, (k, value): (&str, Option<&str>), picking: &mut bool) -> Option<openecraft_core::model::families::DeviceFamily> {
-    let f = families::get(prj, k)?;
-    let mut zero = zero_shown(prj, k, value);
-    let own_one = value.is_some_and(|v| families::zero_layers(prj, k).iter().any(|z| z.when == [v.to_string()]));
-    let mut changed = false;
-    let mut reset = false;
-    egui::Area::new(egui::Id::unique("symed_zero_menu")).order(egui::Order::Foreground).fixed_pos(corner + vec2(8.0, 8.0)).show(ctx, |ui| {
-        egui::Frame::popup(ui.style()).show(ui, |ui| {
-            ui.set_max_width(260.0);
-            ui.horizontal(|ui| {
-                ui.strong(tr("Zero point"));
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if icons::button(ui, Icon::Close, tr("Leave the tool (Esc)")).clicked() {
-                        *picking = false;
-                    }
-                });
-            });
-            // Of the value edited (review R43.7): only with it, the base form keeps its own.
-            if let Some(v) = value {
-                let name = families::options(prj, k).into_iter().find(|(_, o)| o.key == v).map_or_else(|| v.to_string(), |(f, o)| families::name_of(f, &o.name));
-                ui.add(egui::Label::new(RichText::new(if own_one { tr_fmt!("Only with {}: a zero point of its own", name) } else { tr_fmt!("Only with {}: the zero point of the base form so far; a click gives the value one of its own", name) }).small()).wrap());
-            }
-            ui.add(egui::Label::new(RichText::new(tr("Click on the model: near a corner, the middle of an edge or of a face it snaps there (a ring shows the point). Or type where it lies, from the zero point so far:")).weak().small()).wrap());
-            ui.horizontal(|ui| {
-                for (v, axis) in zero.iter_mut().zip(["x ", "y ", "z "]) {
-                    changed |= ui.add(egui::DragValue::new(v).speed(0.25).max_decimals(1).prefix(axis).suffix(" mm")).changed();
-                }
-            });
-            ui.add(egui::Label::new(RichText::new(tr("x to the right, y up, z out of the wall; it sits at the face of the wall and sets where the device lies in it")).weak().small()).wrap());
-            ui.horizontal(|ui| {
-                if ui.add_enabled(if value.is_some() { own_one } else { zero != [0.0; 3] }, egui::Button::new(tr("Reset"))).on_hover_text(if value.is_some() { tr("The value takes the zero point of the base form again") } else { tr("The zero point at the origin of the bodies") }).clicked() {
-                    zero = [0.0; 3];
-                    changed = true;
-                    reset = true;
-                }
-                if ui.button(tr("Done")).clicked() {
-                    *picking = false;
-                }
-            });
-        });
-    });
-    changed.then(|| {
-        let mut own = families::editable(f);
-        set_zero(prj, &mut own, value, (!reset || value.is_none()).then_some(zero));
-        own
-    })
-}
 
 /// A drawing as `family::drawing` gives it, with whether the project has it already.
 /// What a folder head says of its parameter in grey (kind, default; R33.11), on a line of

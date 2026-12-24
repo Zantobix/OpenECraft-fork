@@ -24,9 +24,9 @@ impl Draw for Lines {
 }
 
 #[test]
-fn what_is_not_of_the_layer_is_grey_and_what_a_value_changes_green_without_stripes() {
-    // Concept v2 F1, F2: no stripes; grey for the context, green for changed.
-    for (mark, colour) in [(Mark::Inherited, GREY), (Mark::Changed, CHANGED)] {
+fn what_is_hidden_is_grey_and_what_a_value_changes_green_without_stripes() {
+    // Concept v2 F1, F2: no stripes; review R58.4: grey with light lines, green for changed.
+    for (mark, colour) in [(Mark::Hidden, openecraft_ui::style::mark::GREY_LINE), (Mark::Changed, CHANGED)] {
         let mut l = Lines::default();
         let mut d = PatternDraw { inner: &mut l, mark };
         d.line(p(0.0, 0.0), p(30.0, 0.0), 0.25, Ink::Line, false);
@@ -60,47 +60,47 @@ fn the_marks_of_a_model_are_plain_colours_and_no_colour_of_a_body_is_taken_for_o
 }
 
 #[test]
-fn the_faces_of_the_further_pieces_are_pale_so_that_their_edges_are_seen() {
-    // Review R56.7: a further piece drawn in the mid grey of its lines hid the grey edge
-    // lines around it; its faces, as the filled shapes of 2D, are pale, a change stays green.
-    for m in [Mark::Repeated, Mark::Inherited] {
-        assert!(m.fill().iter().zip(m.accent()).all(|(f, a)| *f >= a.saturating_add(60)), "{m:?}");
+fn the_grey_marks_are_dark_faces_with_light_lines_the_same_in_2d_and_3d() {
+    // Review R58.4: "das Grau ist mir zu schwach. bitte so wie es doch schon mit dem Dunkelgrau
+    // war, nur eben helle Kanten" – dark faces, light lines and edges; a change stays green.
+    for m in [Mark::Repeated, Mark::Hidden] {
+        assert!(m.line().iter().zip(m.fill()).all(|(l, f)| *l >= f.saturating_add(70)), "{m:?}");
+        assert!(m.fill().iter().all(|f| *f < 110), "dark: {m:?}");
+        assert_eq!(openecraft_ui::style::mark::contour(m.fill()), m.line(), "2D lines = 3D edges");
     }
-    assert_eq!(Mark::Changed.fill(), Mark::Changed.accent());
+    assert_eq!(Mark::Changed.fill(), Mark::Changed.line());
     let body = openecraft_parts::bodies::Body { color: Mark::Repeated.key(), ..openecraft_parts::bodies::Body::new(openecraft_parts::bodies::Shape::Box { size: [24.0, 24.0, 24.0] }) };
     let mut mesh = openecraft_parts::bodies::mesh(&[body], &openecraft_parts::bodies::Values::new());
     striped(&mut mesh);
     assert!(mesh.colors.iter().all(|c| *c == Mark::Repeated.fill()));
     assert_eq!(used_in_mesh(&mesh), vec![Mark::Repeated]);
-}
-
-#[test]
-fn the_further_pieces_have_the_lighter_contour_in_2d_as_in_3d() {
-    // Review R57.2: the lines of the further pieces in 2D are the contour of their faces in 3D.
-    let mut l = Lines::default();
-    PatternDraw { inner: &mut l, mark: Mark::Repeated }.line(p(0.0, 0.0), p(30.0, 0.0), 0.25, Ink::Line, false);
-    let contour = openecraft_ui::style::mark::contour(Mark::Repeated.fill());
-    assert!(!l.0.is_empty() && l.0.iter().all(|(_, _, ink)| *ink == Ink::Color(contour)));
-    assert_eq!(Mark::Repeated.line(), contour);
-    assert!(contour.iter().zip(openecraft_ui::style::mark::EDGE).all(|(c, e)| *c > e + 20));
-    // No colour of a body is taken for a pale face.
+    // No colour of a body is taken for a grey face.
     for m in Mark::ALL {
         assert_ne!(free_colour(m.fill()), m.fill(), "{m:?}");
     }
 }
 
 #[test]
-fn the_further_pieces_under_the_drawing_are_drawn_as_further_pieces_not_as_taken_over() {
-    // Driftprüfung P16 (B19): on the 2D drawing area the further pieces were grey as "not of
-    // this layer" while the legend said "further pieces" and 3D drew them pale.
+fn the_context_of_a_drawing_is_drawn_after_the_rule_of_its_states() {
+    // Review R58.12 (B19): what the variant shown inherits is drawn as it is, the further
+    // pieces grey and dashed, the own elements as they are; the legend names only the marks used.
     let line = |x: f32| Prim::Line { a: p(x, 0.0), b: p(x + 30.0, 0.0), dashed: false };
     let under = vec![line(0.0), line(40.0), line(80.0)];
     let mut l = Lines::default();
-    let used = under_drawn(&mut l, &under, 3, 1..2, &SymbolInst::default());
-    assert_eq!(used, [Mark::Inherited, Mark::Repeated]);
+    let used = under_drawn(&mut l, &under, &states_of(&[(1, State::Inherited), (1, State::Further), (1, State::Own)]), &SymbolInst::default());
+    assert_eq!(used, [Mark::Repeated]);
     let ink_at = |x: f32| l.0.iter().filter(|(a, _, _)| a.x >= x && a.x < x + 30.0).map(|(_, _, i)| *i).collect::<Vec<_>>();
-    assert!(ink_at(40.0).iter().all(|i| *i == Ink::Color(Mark::Repeated.line())) && !ink_at(40.0).is_empty());
-    assert!(ink_at(0.0).iter().chain(&ink_at(80.0)).all(|i| *i == Ink::Color(GREY)));
-    // Without further pieces only the context is named.
-    assert_eq!(under_drawn(&mut Lines::default(), &under, 3, 0..0, &SymbolInst::default()), [Mark::Inherited]);
+    assert!(ink_at(40.0).iter().all(|i| *i == Ink::Color(Mark::Repeated.line())) && ink_at(40.0).len() > 1, "dashed");
+    assert!(ink_at(0.0).iter().chain(&ink_at(80.0)).all(|i| *i == Ink::Line), "as it is");
+    assert_eq!(under_drawn(&mut Lines::default(), &under, &[], &SymbolInst::default()), [], "inherited: no mark");
+}
+
+#[test]
+fn every_colour_of_the_rule_can_be_switched_off() {
+    // Review R58.15 (R35.4, R36.2, R36.8): changes and further pieces each by their switch, the
+    // same on the drawing area, the cards and the further views; what is hidden stays grey.
+    let all = [State::Own, State::Inherited, State::Changed, State::Further, State::Hidden];
+    assert_eq!(switched(&all, (true, true)), all);
+    assert_eq!(switched(&all, (false, true)), [State::Own, State::Inherited, State::Own, State::Further, State::Hidden]);
+    assert_eq!(switched(&all, (true, false)), [State::Own, State::Inherited, State::Changed, State::Inherited, State::Hidden]);
 }

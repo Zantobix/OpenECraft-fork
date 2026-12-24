@@ -107,31 +107,74 @@ pub mod mark {
     pub const TAKEN: [u8; 3] = [64, 132, 222];
     /// The layer edited (its bar, the frame of the drawing area): violet.
     pub const EDITED: [u8; 3] = [150, 92, 220];
-    /// The further pieces of what is repeated per piece: light grey, dashed.
+    /// The further pieces of what is repeated per piece: grey, dashed.
     pub const REPEATED: [u8; 3] = [150, 153, 160];
     /// The mark of a rule and the numbered marks of a help picture: yellow, with a dark rim.
     pub const RULE: [u8; 3] = [250, 210, 70];
     pub const RULE_RIM: [u8; 3] = [120, 90, 0];
     /// The edges of a 3D model: a grey line.
     pub const EDGE: [u8; 3] = [105, 110, 120];
+    /// The fill of what is drawn grey (the further pieces, what is hidden in the variant):
+    /// dark grey (review R58.4: "so wie es schon mit dem Dunkelgrau war").
+    pub const GREY_FILL: [u8; 3] = [92, 96, 104];
+    /// The fill of the further pieces: the dark grey a shade darker, so that a model tells them
+    /// from what is hidden (its legend), the same grey to the eye.
+    pub const FURTHER_FILL: [u8; 3] = [84, 88, 96];
+    /// The lines and edges of what is drawn grey: light, lighter than its fill and than an
+    /// edge of what is drawn as it is (review R58.4: "nur eben helle Kanten").
+    pub const GREY_LINE: [u8; 3] = [178, 182, 190];
 
-    /// The fill of a face or a shape drawn pale in colour `c` (not of the layer edited, the
-    /// further pieces): lighter than its lines, the same in 2D and 3D (review R56.7).
-    pub fn pale(c: [u8; 3]) -> [u8; 3] {
-        c.map(|x| x.saturating_add(70))
+    /// What an element of a drawing or a body of a model is to the variant shown (building
+    /// block B19, review R58.12): the one rule of the symbol editor for the drawing area in
+    /// 2D and 3D, the pictures of the cards, the further views and the legend, in every level.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub enum State {
+        /// Of the layer edited.
+        Own,
+        /// Of the variant shown, from the base form or from the variant it builds on.
+        Inherited,
+        /// Changed by the value edited.
+        Changed,
+        /// A further piece of what is repeated per piece (from the second piece on).
+        Further,
+        /// Not of the variant shown or hidden in it, seen only with "Show the unseen pale".
+        Hidden,
     }
 
-    /// The fills of the marks drawn pale.
+    /// How an element of a [`State`] is drawn: in a colour of its own for its lines and
+    /// edges and for its faces (`None`: its own colours) and whether its lines are dashed.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct Look {
+        pub line: Option<[u8; 3]>,
+        pub fill: Option<[u8; 3]>,
+        pub dashed: bool,
+    }
+
+    /// The rule (B19, review R58.12): what is of the variant shown is drawn as it is, whether
+    /// it is the layer's own or inherited; changed is green; grey (dark faces, light lines)
+    /// only the further pieces, dashed, and what is hidden in the variant.
+    pub const RULE_TABLE: [(State, Look); 5] = [
+        (State::Own, Look { line: None, fill: None, dashed: false }),
+        (State::Inherited, Look { line: None, fill: None, dashed: false }),
+        (State::Changed, Look { line: Some(CHANGED), fill: Some(CHANGED), dashed: false }),
+        (State::Further, Look { line: Some(GREY_LINE), fill: Some(FURTHER_FILL), dashed: true }),
+        (State::Hidden, Look { line: Some(GREY_LINE), fill: Some(GREY_FILL), dashed: false }),
+    ];
+
+    /// How state `s` is drawn, from [`RULE_TABLE`].
+    pub fn look(s: State) -> Look {
+        RULE_TABLE.iter().find(|(x, _)| *x == s).map_or(RULE_TABLE[0].1, |(_, l)| *l)
+    }
+
+    /// The fills of what is drawn grey.
     pub fn pale_fills() -> [[u8; 3]; 2] {
-        [pale(CONTEXT), pale(REPEATED)]
+        [GREY_FILL, FURTHER_FILL]
     }
 
-    /// The contour of what is filled with the pale `fill`: a fifth of the way from the edges of
-    /// a model to it, lighter than an edge of what is drawn as it is and still seen on the faces
-    /// lit (a pale face is darker where it faces away from the light), in 2D and in 3D (review
-    /// R57.2: "ganz grau, aber eine hellere Kontur").
+    /// The contour of what is filled with the grey `fill`: its light lines (review R58.4), the
+    /// same in 2D and in 3D; other fills keep the edges of a model.
     pub fn contour(fill: [u8; 3]) -> [u8; 3] {
-        std::array::from_fn(|k| (EDGE[k] as u16 + (fill[k] as u16).saturating_sub(EDGE[k] as u16) / 5) as u8)
+        if pale_fills().contains(&fill) { GREY_LINE } else { EDGE }
     }
 }
 

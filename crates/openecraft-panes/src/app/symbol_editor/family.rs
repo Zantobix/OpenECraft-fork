@@ -779,6 +779,13 @@ pub fn pins_around(u: &UserSymbol, edited: Option<usize>, variant: &str, options
     pts.into_iter().flat_map(|(c, label)| lay::pin_ring(c, &label)).collect()
 }
 
+/// The connection points of the base form of `u`, L1 of those per piece among them (A-R58).
+pub fn base_form_pins(u: &UserSymbol) -> Vec<(P, String)> {
+    let mut pins: Vec<(P, String)> = u.pins.iter().map(|x| (x.pos, x.label.clone())).collect();
+    pins.extend(u.layers.iter().filter(|l| lay::base_like(l)).flat_map(|l| l.pins.iter().map(|x| (x.pos, lay::first_piece_name(l, &x.label)))));
+    pins
+}
+
 /// The connection points drawn once as the context of the base form (not those of `edited`): on
 /// its layers repeated per piece (review R50.3; the copies are in the preview) and on the layers of
 /// the variant and options shown (review R57.5: the device connection box has all on its variants).
@@ -848,10 +855,10 @@ pub fn thumb_sized(ui: &mut egui::Ui, (ghost, own, changed): (&[Prim], &[Prim], 
         let origin = resp.rect.center() - vec2(b.center().x, b.center().y) * zoom;
         let painter = painter.with_clip_rect(resp.rect);
         let mut d = EguiDraw { painter: &painter, origin, zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
-        // Review R39.4: the pictures of the cards without patterns.
-        marks::drawn(&mut d, ghost, None);
-        marks::drawn(&mut d, own, None);
-        marks::drawn(&mut d, changed, None);
+        // Review R39.4: without patterns; after the rule of B19 changes green (R58.5).
+        marks::drawn(&mut d, ghost, marks::mark_of(marks::State::Inherited));
+        marks::drawn(&mut d, own, marks::mark_of(marks::State::Own));
+        marks::drawn(&mut d, changed, marks::mark_of(marks::State::Changed));
         // The connection points with their names (L, N, PE), as on the drawing area.
         for (q, label) in pins {
             pin_drawn(&mut d, *q, label, (0.6, 2.2), Ink::Pin);
@@ -948,14 +955,15 @@ pub fn result_picture(ui: &mut egui::Ui, [around, own, changed, copies, around_r
     let origin = resp.rect.center() - vec2(b.center().x, b.center().y) * zoom;
     let painter = painter.with_clip_rect(resp.rect);
     let mut d = EguiDraw { painter: &painter, origin, zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
-    let [taken, repeated] = marks_of(pv);
-    marks::drawn(&mut d, around, taken);
-    // The same rule as on the drawing area (reviews R39.8, R41.7): what is taken over is
-    // marked so, also when it is repeated per piece; its copies have the pattern of copies.
-    marks::drawn(&mut d, around_repeated, taken);
-    marks::drawn(&mut d, copies, repeated.or(taken));
-    marks::drawn(&mut d, own, None);
-    marks::drawn(&mut d, changed, taken.map(|_| Mark::Changed));
+    let [changes, repeated] = marks_of(pv);
+    // The same rule as on the drawing area (B19, review R58.12): what is inherited as it is,
+    // the further pieces grey and dashed, what the value changes green.
+    let inherited = marks::mark_of(marks::State::Inherited);
+    marks::drawn(&mut d, around, inherited);
+    marks::drawn(&mut d, around_repeated, inherited);
+    marks::drawn(&mut d, copies, repeated);
+    marks::drawn(&mut d, own, marks::mark_of(marks::State::Own));
+    marks::drawn(&mut d, changed, changes);
     for (q, label) in pins {
         pin_drawn(&mut d, *q, label, (0.6, 2.2), Ink::Pin);
     }
@@ -1380,9 +1388,9 @@ impl Default for Canvas {
 /// preview only; nothing of it changes the drawing area.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Preview {
-    /// What is derived (from other layers or values) in blue (R36.2).
+    /// What the value edited changes marked green (B19, review R58.12).
     pub derived: bool,
-    /// The copies of what is repeated per piece in a colour of their own ([`REPEATED`]).
+    /// The further pieces of what is repeated per piece grey and dashed (B19).
     pub repeated: bool,
     /// The variables of the texts (`{count}`) filled in with the values shown.
     pub filled: bool,
@@ -1395,7 +1403,7 @@ pub struct Preview {
 
 impl Default for Preview {
     fn default() -> Self {
-        Preview { derived: true, repeated: false, filled: true, mounting: true, pieces: None }
+        Preview { derived: true, repeated: true, filled: true, mounting: true, pieces: None }
     }
 }
 
@@ -1749,16 +1757,17 @@ pub fn row_title(row: &Row, (vs, os): (&[Member], &[Member])) -> Option<String> 
     }
 }
 
-/// The marks the preview `p` draws (R38.17): of what is taken over (and changed by the
-/// value) with [`Preview::derived`], of the copies with [`Preview::repeated`].
+/// The marks the preview `p` draws after the rule of B19 (review R58.12): what the value
+/// edited changes with [`Preview::derived`], the further pieces with [`Preview::repeated`];
+/// what is inherited is drawn as it is.
 pub fn marks_of(p: Preview) -> [Option<Mark>; 2] {
-    [p.derived.then_some(Mark::Inherited), p.repeated.then_some(Mark::Repeated)]
+    [p.derived.then(|| marks::mark_of(marks::State::Changed)).flatten(), p.repeated.then(|| marks::mark_of(marks::State::Further)).flatten()]
 }
 
 /// The icons of the preview (R36.8, R37.12): their switch, name, icon and tip.
 pub fn preview_switches(p: &mut Preview) -> [(&mut bool, &'static str, Icon, &'static str); 4] {
     [
-        (&mut p.derived, tr_const!("Mark inheritance"), Icon::Layer, tr_const!("Marks what comes from other layers or values (grey) and what the value changes (green)")),
+        (&mut p.derived, tr_const!("Mark changes"), Icon::Layer, tr_const!("Marks what the value edited changes (green); what the variant inherits is drawn as it is")),
         (&mut p.repeated, tr_const!("Mark repeated"), Icon::MultiCopy, tr_const!("Marks the copies of what is repeated per piece (grey, dashed)")),
         (&mut p.filled, tr_const!("Fill in variables"), Icon::Text, tr_const!("Shows the texts with their variables filled in, {count} as the number of pieces shown")),
         (&mut p.mounting, tr_const!("Show mounting"), Icon::Wall, tr_const!("Shows the wall or the mounting rail the device is mounted on, seen through")),
@@ -1818,19 +1827,9 @@ pub fn legend_line(ui: &mut egui::Ui) {
 
 /// The marks the 2D pictures of the preview `pv` show of `parts` (see [`result_prims`]).
 pub fn used_in_result(parts: &[Vec<Prim>; 5], pv: Preview) -> Vec<Mark> {
-    let [around, _, changed, copies, around_repeated] = parts;
-    let [taken, repeated] = marks_of(pv);
-    let mut out = Vec::new();
-    if taken.is_some() && (!around.is_empty() || !around_repeated.is_empty()) {
-        out.push(Mark::Inherited);
-    }
-    if taken.is_some() && !changed.is_empty() {
-        out.push(Mark::Changed);
-    }
-    if !copies.is_empty() && repeated.or(taken).is_some() {
-        out.push(if repeated.is_some() { Mark::Repeated } else { Mark::Inherited });
-    }
-    out
+    let [_, _, changed, copies, _] = parts;
+    let [changes, repeated] = marks_of(pv);
+    changes.filter(|_| !changed.is_empty()).into_iter().chain(repeated.filter(|_| !copies.is_empty())).collect()
 }
 
 /// A line of a legend: the pattern of `mark` and what it means, broken where the pane is
@@ -1904,27 +1903,7 @@ pub fn zero_value(prj: &Project, key: &str, row: &Row) -> Option<String> {
     }
 }
 
-/// The zero point of family `key` for `value` (none: the base form): its own when it has
-/// one, else that of the base form.
-pub fn zero_shown(prj: &Project, key: &str, value: Option<&str>) -> [f32; 3] {
-    let own = value.and_then(|v| families::zero_layers(prj, key).into_iter().find(|z| z.when.len() == 1 && z.when[0] == v).map(|z| z.zero));
-    own.unwrap_or_else(|| families::zero_of(prj, key))
-}
-
-/// Family `f` with the zero point `at` for `value` (none: the base form); `None` as `at`
-/// takes the value's own one away again. S10: the zero point for a value is a rule on its
-/// place (`families::zero_edited`).
-pub fn set_zero(prj: &Project, f: &mut DeviceFamily, value: Option<&str>, at: Option<[f32; 3]>) {
-    match (value, at) {
-        (None, Some(at)) => f.zero = at,
-        (None, None) => f.zero = [0.0; 3],
-        (Some(v), None) => families::zero_edited(prj, f, |list| list.retain(|z| !(z.when.len() == 1 && z.when[0] == v))),
-        (Some(v), Some(at)) => families::zero_edited(prj, f, |list| match list.iter_mut().find(|z| z.when.len() == 1 && z.when[0] == v) {
-            Some(z) => z.zero = at,
-            None => list.push(openecraft_core::model::families::ZeroAt { when: vec![v.to_string()], zero: at }),
-        }),
-    }
-}
+pub use super::zero::{set_zero, zero_shown};
 
 /// What element `q` of a drawing is, with its icon.
 pub fn element_kind(q: &Prim) -> (Icon, &'static str) {

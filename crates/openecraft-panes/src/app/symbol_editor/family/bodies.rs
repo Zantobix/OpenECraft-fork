@@ -7,6 +7,8 @@ use openecraft_parts::bodies::{Body, Cuts, Join, Shape};
 use openecraft_parts::stack;
 use openecraft_core::families::commands::{run_on_bodies, Bodies, Op};
 mod drops;
+mod rule;
+pub use rule::*;
 use drops::{moved_in_stack, on_head};
 use crate::app::symbol_editor::marks::{self, free_colour, Mark};
 
@@ -470,7 +472,7 @@ pub fn own_body(b: &Body, row: &Row) -> bool {
         Row::Family | Row::Base => b.when.is_empty() || (!mentions(&b.when, "count") && openecraft_parts::bodies::holds(&b.when, &openecraft_parts::bodies::Values::from([("count".to_string(), 1.0)]))),
         Row::Option(k) if k.starts_with(lay::COUNT_ABOVE) => mentions(&b.when, "count"),
         Row::Option(k) => mentions(&b.when, k),
-        Row::Variant(_) => !b.repeat.trim().is_empty() || !b.grow.trim().is_empty() || !b.shift.trim().is_empty() || mentions(&b.when, "count"),
+        Row::Variant(v) => mentions(&b.when, v) || !b.repeat.trim().is_empty() || !b.grow.trim().is_empty() || !b.shift.trim().is_empty() || mentions(&b.when, "count"),
     }
 }
 
@@ -487,43 +489,6 @@ pub fn changed_by(b: &Body, k: &str) -> bool {
 /// R38.10): to be chosen on the drawing area and marked as changed.
 pub fn changed_body(b: &Body, row: &Row) -> bool {
     matches!(row, Row::Option(k) if !k.starts_with(lay::COUNT_ABOVE) && changed_by(b, k)) && !own_body(b, row)
-}
-
-/// Body `b` in the colour of `mark` (its changes of colour left out; those of its place
-/// and size stay, review R39.9).
-fn marked_as(b: &mut Body, mark: Mark) {
-    b.color = mark.key();
-    b.changes.iter_mut().for_each(|c| c.color = None);
-}
-
-/// `bodies` as a 3D view of row `row` draws them – the same rule on the drawing area and
-/// in the preview (reviews R38.17, R39.8): with `marks`, those the value edited changes
-/// marked as changed, those of other rows as taken over, or as per piece where they are
-/// repeated per piece; those of the row in their own colours (none: all in their own
-/// colours, R35.4); the one `chosen` in [`CHOSEN`]. No colour of a body is taken for a mark
-/// ([`free_colour`]).
-pub fn tinted(bodies: &[Body], row: &Row, chosen: Option<usize>, marks: bool) -> Vec<Body> {
-    bodies
-        .iter()
-        .enumerate()
-        .map(|(i, b)| {
-            let mut b = b.clone();
-            b.color = free_colour(b.color);
-            b.changes.iter_mut().for_each(|c| c.color = c.color.map(free_colour));
-            if Some(i) == chosen {
-                b.color = CHOSEN;
-                b.changes.iter_mut().for_each(|c| c.color = None);
-            } else if marks && changed_body(&b, row) {
-                marked_as(&mut b, Mark::Changed);
-            } else if marks && !own_body(&b, row) {
-                // Taken over, also when repeated per piece (reviews R41.7, R41.10: taken over
-                // wins; the pattern of the copies only marks the further pieces in the
-                // preview, `repeated_marked`).
-                marked_as(&mut b, Mark::Inherited);
-            }
-            b
-        })
-        .collect()
 }
 
 /// The short message with Undo after body `name` of family `key` was hidden with value `v`
@@ -1347,8 +1312,8 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
                 super::toast_whole(ui.ctx(), text, key, &gone);
             }
             all_chosen = Some(Vec::new());
-        } else if let (true, Row::Option(v)) = (removes && super::del_choice(ui.ctx()) != Some(true), row) {
-            let taken: Vec<usize> = gone.iter().copied().filter(|i| bodies.get(*i).is_some_and(|b| !v.starts_with(lay::COUNT_ABOVE) && !own_body(b, row))).collect();
+        } else if let (true, Some(v)) = (removes && super::del_choice(ui.ctx()) != Some(true), hiding_value(row)) {
+            let taken: Vec<usize> = gone.iter().copied().filter(|i| bodies.get(*i).is_some_and(|b| !own_body(b, row))).collect();
             for i in &taken {
                 bodies[*i].when.push(format!("!{v}"));
             }
@@ -1405,11 +1370,11 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
                 chosen = None;
             }
             changed = true;
-        } else if let (BodyOp::Remove(i), Row::Option(v)) = (&op, row) {
-            // Review R47.14: deleted while a value is edited, a body taken over is hidden
-            // with the value, as the key Delete does.
+        } else if let (BodyOp::Remove(i), Some(v)) = (&op, hiding_value(row)) {
+            // Reviews R47.14, R58.16: deleted while a value or a variant is edited, a body taken
+            // over is hidden with it, as the key Delete does.
             match bodies.get_mut(*i) {
-                Some(b) if !v.starts_with(lay::COUNT_ABOVE) && !own_body(b, row) && super::del_choice(ui.ctx()) != Some(true) => {
+                Some(b) if !own_body(b, row) && super::del_choice(ui.ctx()) != Some(true) => {
                     b.when.push(format!("!{v}"));
                     hidden_message(ui.ctx(), prj, key, (&b.name, &[*i]), v);
                     chosen = None;
@@ -2301,8 +2266,8 @@ pub fn deleted_all(prj: &Project, key: &str, row: &Row, chosen: &[usize]) -> Opt
     }
     // Taken over while a value is edited: left out with the value; the others deleted by the
     // command Delete of the stack (B7, B8).
-    if let Row::Option(v) = row {
-        gone.retain(|i| v.starts_with(lay::COUNT_ABOVE) || own_body(&list[*i], row) || {
+    if let Some(v) = hiding_value(row) {
+        gone.retain(|i| own_body(&list[*i], row) || {
             list[*i].when.push(format!("!{v}"));
             false
         });
@@ -2443,11 +2408,11 @@ pub enum Shown {
     /// copies per piece), the one chosen in [`CHOSEN`], those the value edited changes
     /// marked so (R38.10); the others, the context, marked as taken over when `context`,
     /// else left out (review R37.11, R38.9).
-    Canvas { context: bool },
+    Canvas { context: bool, marks: Preview },
     /// The drawing area of the level Expert (review R49, Mock R48-2, 4): the base form with
     /// the values of the preview, the copies per piece too; with `faded` ("Show the unseen
     /// pale") the bodies the rules hide pale, so that they can be chosen.
-    Expert { faded: bool },
+    Expert { faded: bool, marks: Preview },
     /// The preview: the device as it is, the copies per piece and the marks of the
     /// preview `p` (what is taken over or changed, the copies, R38.17).
     Preview(Preview),
@@ -2492,7 +2457,7 @@ pub fn drawn_list(prj: &Project, key: &str, (look, shown): (&str, &[String]), (r
     let values = values_for(prj, key, look, shown);
     let some = |list: Vec<(usize, Body)>| list.into_iter().map(|(i, b)| (Some(i), b)).collect::<Vec<_>>();
     match how {
-        Shown::Canvas { context } => {
+        Shown::Canvas { context, marks: p } => {
             // The context, in the order of the bodies (a cut still cuts).
             let mine: Vec<usize> = (0..bodies.len()).filter(|i| context || Some(*i) == chosen || own_body(&bodies[*i], row) || changed_body(&bodies[*i], row)).collect();
             // Review R52.6: a body of another layer that cuts the bodies shown cuts them here
@@ -2509,26 +2474,25 @@ pub fn drawn_list(prj: &Project, key: &str, (look, shown): (&str, &[String]), (r
             let kept: Vec<usize> = (0..bodies.len()).filter(|i| mine.contains(i) || cuts_mine(*i)).collect();
             let list: Vec<Body> = kept.iter().map(|i| bodies[*i].clone()).collect();
             let at = chosen.and_then(|c| kept.iter().position(|i| *i == c));
-            let list = tinted(&list, row, at, true);
+            let list = tinted(&list, row, at, p.derived);
             // Review R47.12: what a body cuts away is seen through, after the rest.
             // Review R51.23: only that of the body chosen.
             let cuts: Vec<(Option<usize>, Body)> = list.iter().enumerate().filter(|(j, b)| b.join == Join::Difference && Some(*j) == at).map(|(_, b)| (None, Body { join: Join::Union, color: CUT, changes: Vec::new(), repeat: String::new(), ..b.clone() })).collect();
-            let mut out = some(repeated_split(&list, &values, at, true).into_iter().map(|(j, b)| (kept[j], b)).collect());
+            let mut out = some(switched_copies(repeated_split(&list, &values, at, true), &list, p).into_iter().map(|(j, b)| (kept[j], b)).collect());
             out.extend(cuts);
             out
         }
-        Shown::Expert { faded } => {
-            let back = openecraft_ui::style::mark::CONTEXT;
-            let mut list = tinted(bodies, row, chosen, true);
+        Shown::Expert { faded, marks: p } => {
+            let mut list = tinted(bodies, row, chosen, p.derived);
             // A body that cuts and is not there cuts nothing, also when faded.
             for b in list.iter_mut().filter(|b| faded && b.join == Join::Union) {
                 if !openecraft_parts::bodies::present(b, &values) {
                     (b.when, b.group) = Default::default(); // review R56.13: its group's condition too
                     b.rules.retain(|r| r.field != openecraft_parts::rules::VISIBLE);
-                    b.color = std::array::from_fn(|k| ((b.color[k] as u16 + 3 * back[k] as u16) / 4) as u8);
+                    marked_as(b, Mark::Hidden); // grey after the rule (B19, review R58.12)
                 }
             }
-            some(repeated_split(&list, &values, chosen, true))
+            some(switched_copies(repeated_split(&list, &values, chosen, true), &list, p))
         }
         Shown::Preview(p) => {
             let drawn = tinted(bodies, row, None, p.derived);
@@ -2562,9 +2526,6 @@ pub fn repeated_marked(bodies: &[Body], values: &openecraft_parts::bodies::Value
     repeated_split(bodies, values, chosen, false).into_iter().map(|(_, b)| b).collect()
 }
 
-/// [`repeated_marked`] with the index in `bodies` of the body each one shows; `keep`: the
-/// further pieces of a body marked otherwise keep its mark (the drawing area, reviews R41.7,
-/// R55.9: taken over wins). The steps are numbers then, as with all bodies together (a step
 /// `piece` is one piece of the device, not of the bodies split).
 pub fn repeated_split(bodies: &[Body], values: &openecraft_parts::bodies::Values, chosen: Option<usize>, keep: bool) -> Vec<(usize, Body)> {
     let mut out = Vec::new();
