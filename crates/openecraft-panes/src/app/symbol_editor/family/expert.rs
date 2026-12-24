@@ -15,6 +15,7 @@ use openecraft_parts::bodies::{Join, Values};
 use openecraft_parts::expr::{self, Cmp, Expr};
 use openecraft_parts::rules::{self as pr, Rule};
 use rule_text::{rule_help, shown_condition, shown_formula, stored_condition, stored_formula, RULE_HELP_WIDTH};
+pub use vars::{condition_vars, variables, Var, VarKind};
 
 /// What the Expert parts of the editor keep between frames.
 #[derive(Clone, Debug, Default)]
@@ -137,91 +138,7 @@ pub fn note_text(ui: &mut egui::Ui, kind: Note, text: &str) {
     });
 }
 
-// ---------------------------------------------------------------- variables
-
-/// The kind of a parameter as a variable.
-#[derive(Clone, Debug, PartialEq)]
-pub enum VarKind {
-    /// One of the values; `at_most`: none may be chosen too.
-    Choice { at_most: bool },
-    /// Yes or no.
-    Flag,
-    /// A number from–to.
-    Number { min: u32, max: u32 },
-}
-
-/// A parameter of a family as the rules read it (Mock R48-1).
-#[derive(Clone, Debug, PartialEq)]
-pub struct Var {
-    /// Its key among the parameters of the family.
-    pub key: String,
-    /// The name the conditions use (stored).
-    pub name: String,
-    /// The name shown (translated where built in).
-    pub shown: String,
-    /// A name it had before, still read (decision A-R52: the number was written with the
-    /// name of the parameter, `{Anzahl der Steckdosen}`; now always `count`).
-    pub before: Vec<String>,
-    pub kind: VarKind,
-    /// The names of its values (of a choice).
-    pub values: Vec<String>,
-    /// The keys of its values, in the order of `values`.
-    pub keys: Vec<String>,
-    /// Its default (a value name, a number, yes or no; empty: none).
-    pub default: String,
-}
-
-/// The parameters of family `key` as variables (the product series left out).
-pub fn variables(prj: &Project, key: &str) -> Vec<Var> {
-    let stored = families::params::stored(prj, key);
-    families::params::of_family(prj, key)
-        .settable()
-        .cloned()
-        .map(|p| {
-            use families::params::Kind;
-            let (kind, values, keys) = match &p.kind {
-                Kind::Choice { exactly_one } => (VarKind::Choice { at_most: !exactly_one }, p.values.iter().map(|v| v.name.clone()).collect(), p.values.iter().map(|v| v.key.clone()).collect()),
-                Kind::YesNo => (VarKind::Flag, Vec::new(), vec![p.key.clone()]),
-                Kind::Count { min, max } => (VarKind::Number { min: *min, max: *max }, Vec::new(), Vec::new()),
-                Kind::Number => (VarKind::Number { min: 0, max: 0 }, Vec::new(), Vec::new()),
-            };
-            let default = match &p.kind {
-                Kind::Choice { .. } => p.values.iter().find(|v| v.key == p.default && !v.key.is_empty()).map(|v| v.name.clone()).unwrap_or_default(),
-                Kind::YesNo => if p.default == families::params::YES { tr("Yes").to_string() } else { tr("No").to_string() },
-                _ => p.default.clone(),
-            };
-            // Decision A-R52: the number is `count` in every expression and language.
-            if p.key == families::COUNT_PARAMETER {
-                return Var { key: p.key.clone(), shown: "count".into(), name: "count".into(), before: vec![p.name.clone(), families::translated(&p.name)], kind, values, keys, default };
-            }
-            Var { key: p.key.clone(), shown: families::translated(&p.name), before: stored.iter().filter(|s| s.key == p.key && s.name != p.name).map(|s| s.name.clone()).collect(), name: p.name, kind, values, keys, default }
-        })
-        .collect()
-}
-
-/// The variables of the conditions of family `key`: its parameters, and the keys its rules
-/// read that a family building on it has (B23: `ip55 != 0` taken over from the base socket),
-/// as yes / no by the name of that value, in the language shown.
-pub fn condition_vars(prj: &Project, key: &str) -> Vec<Var> {
-    use families::params::{Kind, Role, YES};
-    let mut vars = variables(prj, key);
-    // R53.1, B4.6: a constant is a fixed parameter; the conditions read it by its key, the
-    // building blocks offer it like any other parameter (`!(pin)`: the earth pin not there).
-    for p in families::params::of_family(prj, key).list.iter().filter(|p| p.role == Role::Fixed) {
-        let (kind, keys, default) = match p.kind {
-            Kind::YesNo => (VarKind::Flag, vec![p.key.clone()], if p.default == YES { tr("Yes").to_string() } else { tr("No").to_string() }),
-            _ => (VarKind::Number { min: 0, max: 0 }, Vec::new(), p.default.clone()),
-        };
-        vars.push(Var { key: p.key.clone(), shown: families::constant_title(&p.key), name: p.key.clone(), before: Vec::new(), kind, values: Vec::new(), keys, default });
-    }
-    for (k, name) in fr::foreign_names(prj, key) {
-        if vars.iter().any(|v| v.key == k) {
-            continue;
-        }
-        vars.push(Var { key: k.clone(), shown: families::translated(&name), name: k, before: Vec::new(), kind: VarKind::Flag, values: Vec::new(), keys: Vec::new(), default: String::new() });
-    }
-    vars
-}
+// ---------------------------------------------------------------- variables (the parameters: `vars`)
 
 /// What an expression `a op b` that compares a key with 0 tests, the way a key of an older
 /// condition is written (B23: `ip55 != 0` is "IP55 chosen", `ip55 == 0` not): the name of the
@@ -2517,6 +2434,7 @@ pub fn level_cards(ui: &mut egui::Ui, level: &mut Level) {
 
 
 pub(super) mod rule_text;
+mod vars;
 
 #[cfg(test)]
 mod tests;

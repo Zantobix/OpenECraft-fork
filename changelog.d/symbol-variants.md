@@ -466,3 +466,9 @@
   fields show the names of the parameters in the language of the interface, and the label of a
   connection point, the condition with keys, the values of a connection and the order number
   pattern offer their names below the field.
+- Device families: a built-in family changed or copied under another language than English
+  keeps the names of its parameters and values as the built-in family has them and shows them
+  translated, so its rules keep working (before, every rule over the degree of protection of a
+  socket outlet changed in German read "never true"); copies saved that way by an earlier
+  version are read so that their rules hold again. An edit on the layer of a drawing keeps the
+  step of its connection points.

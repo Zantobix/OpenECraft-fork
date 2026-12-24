@@ -114,7 +114,7 @@ pub fn draft(prj: &Project, key: &str, which: Drawing, current: &dyn Fn(&Project
         place_pins(&mut u, which, &super::connections_of(prj, key));
         return Ok(u);
     }
-    let name = editable(f).name;
+    let name = super::title(f);
     let inherited = shown_drawing(prj, key, which);
     if let Some(base) = stored(prj, &inherited).filter(|_| !inherited.is_empty()) {
         let mut u = base.clone();

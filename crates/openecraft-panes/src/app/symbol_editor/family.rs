@@ -762,7 +762,7 @@ pub fn on_layer<R>(layer: Option<usize>, u: &mut UserSymbol, f: impl FnOnce(&mut
     let own: Vec<UserPin> = u.layers[i].pins.iter().map(|x| UserPin { pos: x.pos, label: x.label.clone(), internal: x.internal }).collect();
     let common = std::mem::replace(&mut u.pins, own);
     let out = f(u);
-    u.layers[i].pins = std::mem::replace(&mut u.pins, common).into_iter().map(|x| lay::LayerPin { pos: x.pos, label: x.label, internal: x.internal, step: None }).collect();
+    u.layers[i].pins = openecraft_core::model::symlib::layer_pins(&u.layers[i].pins, std::mem::replace(&mut u.pins, common));
     std::mem::swap(&mut u.prims, &mut u.layers[i].prims);
     std::mem::swap(&mut u.ids, &mut u.layers[i].ids);
     out
@@ -2738,7 +2738,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                             key_field(ui, se, &row, v, edits);
                             ui.end_row();
                             ui.label(tr("Name"));
-                            ui.text_edit_singleline(&mut f.variants[i].name);
+                            openecraft_ui::fields::shown_line(ui, &mut f.variants[i].name, None, &families::translated);
                             ui.end_row();
                             ui.label(tr("Part"));
                             let r = ui.text_edit_singleline(&mut f.variants[i].part);
@@ -2779,13 +2779,13 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                 Row::Option(o) => {
                     if let Some(i) = f.options.iter().position(|x| &x.key == o) {
                         let names: Vec<(String, String)> = vs.iter().map(|v| (v.key.clone(), v.name.clone())).collect();
-                        ui.label(RichText::new(tr_fmt!("Option {}", f.options[i].name)).strong());
+                        ui.label(RichText::new(tr_fmt!("Option {}", families::translated(&f.options[i].name))).strong());
                         egui::Grid::new("symed_option").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
                             ui.label(tr("Key"));
                             key_field(ui, se, &row, o, edits);
                             ui.end_row();
                             ui.label(tr("Name"));
-                            ui.text_edit_singleline(&mut f.options[i].name);
+                            openecraft_ui::fields::shown_line(ui, &mut f.options[i].name, None, &families::translated);
                             ui.end_row();
                             ui.label(tr("Kind"));
                             ui.horizontal(|ui| {
@@ -2803,11 +2803,11 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                             // Taken over when the field is left, not with every key: each
                             // name typed on the way would be a parameter of its own.
                             let id = ui.make_persistent_id(("symed_option_group", o));
-                            let mut text = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_else(|| f.options[i].group.clone());
+                            let mut text = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_else(|| families::translated(&f.options[i].group));
                             let r = ui.text_edit_singleline(&mut text).on_hover_text(tr("Options of one group exclude each other (the colours of a range): choosing one takes the others off. Empty: none. Taken over when the field is left; the parameter itself is renamed by a click on its name in the pane Parameters"));
                             let (buffer, done) = group_typed(r.has_focus(), r.lost_focus(), text);
                             if let Some(group) = done {
-                                f.options[i].group = group;
+                                families::take_typed(&mut f.options[i].group, &group);
                             }
                             ui.data_mut(|d| {
                                 if let Some(t) = buffer {

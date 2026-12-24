@@ -2001,3 +2001,19 @@ fn a_connection_renamed_in_the_table_keeps_the_values_of_the_base() {
     let lx = families::connections_of(&prj, "socket.schuko").into_iter().find(|c| c.name == "Lx").unwrap();
     assert_eq!(lx.potential, "L", "the potential of L of the base");
 }
+
+#[test]
+fn an_edit_on_a_layer_keeps_the_step_of_its_connection_points() {
+    // P18: `on_layer` wrote the points of the layer back without their step (review R52.4: the
+    // 2D step of a connection on a layer repeated per piece), so any edit there took it.
+    let step = Some(openecraft_core::geom::P { x: 7.0, y: 0.0 });
+    let pin = |label: &str, x: f32, step| lay::LayerPin { pos: openecraft_core::geom::P { x, y: 0.0 }, label: label.into(), internal: false, step };
+    let mut u = UserSymbol { layers: vec![SymbolLayer { key: "1".into(), pins: vec![pin("L", 0.0, step), pin("N", 5.0, None)], ..Default::default() }], ..Default::default() };
+    on_layer(Some(0), &mut u, |u| u.pins[0].pos.x = 1.0);
+    assert_eq!(u.layers[0].pins, vec![pin("L", 1.0, step), pin("N", 5.0, None)]);
+    // Renamed it keeps its step; one added has none.
+    on_layer(Some(0), &mut u, |u| u.pins[0].label = "L1".into());
+    assert_eq!(u.layers[0].pins[0].step, step);
+    on_layer(Some(0), &mut u, |u| u.pins.push(openecraft_core::model::symlib::UserPin { pos: openecraft_core::geom::P { x: 9.0, y: 0.0 }, label: "PE".into(), internal: false }));
+    assert_eq!(u.layers[0].pins.iter().map(|p| p.step).collect::<Vec<_>>(), vec![step, None, None]);
+}

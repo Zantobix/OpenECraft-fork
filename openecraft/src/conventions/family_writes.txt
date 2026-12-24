@@ -15,7 +15,6 @@ crates/openecraft-api/src/builtin/families.rs own_connections( 1
 crates/openecraft-api/src/builtin/families.rs set_bodies( 7
 crates/openecraft-panes/src/app/symbol_editor.rs set_bodies( 1
 crates/openecraft-panes/src/app/symbol_editor/family.rs Edit::Family( 2
-crates/openecraft-panes/src/app/symbol_editor/family.rs assign.group 1
 crates/openecraft-panes/src/app/symbol_editor/family.rs assign.potential 1
 crates/openecraft-panes/src/app/symbol_editor/family.rs assign.repeat 2
 crates/openecraft-panes/src/app/symbol_editor/family.rs assign.shift 2

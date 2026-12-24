@@ -589,6 +589,18 @@ pub fn colour_text(c: [u8; 3]) -> String {
     format!("#{:02x}{:02x}{:02x}", c[0], c[1], c[2])
 }
 
+/// A field of a text stored as it is and shown as `shown` gives it (the name of a built-in device
+/// family in the language shown, B5): the text shown taken over unchanged keeps the one stored.
+/// `width` none: the width of a text field.
+pub fn shown_line(ui: &mut egui::Ui, stored: &mut String, width: Option<f32>, shown: &dyn Fn(&str) -> String) -> egui::Response {
+    let mut text = shown(stored);
+    let r = ui.add(egui::TextEdit::singleline(&mut text).desired_width(width.unwrap_or(ui.spacing().text_edit_width)));
+    if r.changed() && text != shown(stored) {
+        *stored = text;
+    }
+    r
+}
+
 /// The field of a text: as wide as the room left in its row, never wider, so that it does not
 /// widen the panel it is in.
 pub fn text(ui: &mut egui::Ui, value: &mut String) -> egui::Response {

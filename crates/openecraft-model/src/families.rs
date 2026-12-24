@@ -142,14 +142,37 @@ pub fn tree_order<'a>(all: &[&'a DeviceFamily]) -> Vec<&'a DeviceFamily> {
     out
 }
 
-/// The name of a family in the language shown (built-in names are translated).
+/// The name of a family in the language shown (built-in names are translated, also in a
+/// copy of a built-in family, which stores them in English: B5, fund F1).
 pub fn title(f: &DeviceFamily) -> String {
-    if f.builtin { translated(&f.name) } else { f.name.clone() }
+    translated(&f.name)
 }
 
-/// The name of a variant or an option of family `f` in the language shown.
-pub fn name_of(f: &DeviceFamily, name: &str) -> String {
-    if f.builtin { translated(name) } else { name.to_string() }
+/// The name of a variant, an option or a parameter of family `f` in the language shown.
+/// A family stores its names as they are, those of a built-in family in English, also in its
+/// copies (fund F1: the rules name them so); the name stored is the field itself.
+pub fn name_of(_f: &DeviceFamily, name: &str) -> String {
+    translated(name)
+}
+
+/// Name `stored` of a family after `typed` was entered for it in the language shown (B5, fund
+/// F1): the name shown taken over unchanged keeps the one stored (the English one of a
+/// built-in family); returns whether it changed.
+pub fn take_typed(stored: &mut String, typed: &str) -> bool {
+    if typed == translated(stored) {
+        return false;
+    }
+    *stored = typed.to_string();
+    true
+}
+
+/// The English name of a built-in family that `shown` is the translation of (into one of
+/// the required languages or the language shown): earlier versions stored the names of a
+/// changed built-in family translated (fund F1), their rules name the English ones.
+pub fn english_of(shown: &str) -> Option<&'static str> {
+    use openecraft_i18n::Lang;
+    let langs = Lang::ALL.iter().copied().filter(|l| l.is_required() || *l == openecraft_i18n::lang());
+    builtin_tables().1.iter().copied().find(|t| *t != shown && langs.clone().any(|l| l != Lang::En && openecraft_i18n::translate(t, l) == shown))
 }
 
 /// Whether family `key` is the base of another family (a base family groups the
@@ -2101,40 +2124,21 @@ pub fn remove(prj: &mut Project, key: &str) -> Result<bool, String> {
     Ok(n != prj.property_db.families.len())
 }
 
-/// Family `f` as the project's own: the names of a built-in one in the language shown
-/// (they are the project's texts from then on), under the same key, so that defining it
-/// replaces the built-in family in the project.
+/// Family `f` as the project's own, under the same key, so that defining it replaces the
+/// built-in family in the project. Its names stay those of the built-in family (English, as
+/// its rules name them) and are shown translated (B5, fund F1: translated here, every rule
+/// over a translated name read "never true").
 pub fn editable(f: &DeviceFamily) -> DeviceFamily {
     let mut out = f.clone();
     if f.builtin {
-        out.name = title(f);
         params::edit_form(&mut out, |out| {
-        for v in &mut out.variants {
-            v.name = translated(&v.name);
-        }
-        for o in &mut out.options {
-            o.name = translated(&o.name);
-            if !o.group.is_empty() {
-                // The key of its parameter stays the one of the built-in family (B4.7).
-                o.parameter = parameter_key(o);
-                o.group = translated(&o.group);
+            for o in &mut out.options {
+                if !o.group.is_empty() {
+                    // The key of its parameter stays the one of the built-in family (B4.7).
+                    o.parameter = parameter_key(o);
+                }
             }
-        }
-        // The groups always chosen or only a folder are named by their group.
-        for g in out.required.iter_mut().chain(out.together.iter_mut()) {
-            *g = translated(g);
-        }
-        if let Some(c) = &mut out.count {
-            c.name = translated(&c.name);
-        }
-        for p in &mut out.presets {
-            p.name = translated(&p.name);
-        }
         });
-        for s in &mut out.series {
-            s.name = translated(&s.name);
-        }
-        out.texts = f.texts.iter().map(|t| translated(t)).collect();
         out.origin = mark(f);
     }
     out.builtin = false;

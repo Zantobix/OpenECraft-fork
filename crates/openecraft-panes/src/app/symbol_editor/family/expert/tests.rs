@@ -628,3 +628,66 @@ fn the_label_of_a_connection_point_offers_the_parameters_of_the_family() {
     assert!(names.iter().any(|(n, _)| n == "degree_of_protection"), "{names:?}");
     assert!(super::super::props_ui::doc_variables(&prj, &super::super::Doc::Symbol("x".into())).is_empty());
 }
+
+/// The names of family `f` translated into German as earlier versions stored a built-in family
+/// changed under the German interface (fund F1).
+fn stored_translated(f: &DeviceFamily) -> DeviceFamily {
+    let mut out = families::editable(f);
+    let de = |n: &mut String| *n = families::translated(n);
+    families::params::edit_form(&mut out, |o| {
+        o.variants.iter_mut().for_each(|v| de(&mut v.name));
+        for x in &mut o.options {
+            de(&mut x.name);
+            de(&mut x.group);
+        }
+        o.required.iter_mut().chain(o.together.iter_mut()).for_each(de);
+        if let Some(c) = &mut o.count {
+            de(&mut c.name);
+        }
+    });
+    out
+}
+
+#[test]
+fn a_built_in_family_changed_or_copied_in_german_keeps_its_rules() {
+    // Fund F1 (P18): changed or copied under the German interface, the names were stored
+    // translated and every rule over the degree of protection read "never true".
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || {
+        let key = "socket.schuko";
+        let original = Project::default();
+        let mut changed = original.clone();
+        let f = families::editable(families::get(&changed, key).unwrap());
+        families::define(&mut changed, f).unwrap();
+        let mut copied = original.clone();
+        let copy = families::new_from(&mut copied, key, false).unwrap();
+        let mut old = original.clone();
+        let f = stored_translated(families::get(&old, key).unwrap());
+        families::define(&mut old, f).unwrap();
+        // Stored as the built-in family (English), shown in German.
+        let f = families::get(&changed, key).unwrap();
+        assert!(families::params::form(f).options.iter().any(|o| o.group == "Degree of protection"));
+        assert!(variables(&changed, key).iter().any(|v| v.shown == "Schutzart"));
+        let held = |prj: &Project, k: &str| {
+            let mut out = Vec::new();
+            for opts in [vec![], vec!["ip44"], vec!["ip55"], vec!["usb"], vec!["surface"], vec!["ip44", "surface"]] {
+                for variant in ["1", "2", "3"] {
+                    let chosen: Vec<String> = opts.iter().map(|s| s.to_string()).collect();
+                    let values = families::body_values(prj, &families::choice(prj, k, variant, &chosen));
+                    for (t, _) in fr::targets(prj, k) {
+                        for r in fr::of(prj, k, &t).into_iter().filter(|r| !r.when.trim().is_empty()) {
+                            out.push((format!("{variant} {opts:?} {}", r.when), expr::holds(&r.when, &values)));
+                        }
+                    }
+                }
+            }
+            out
+        };
+        let want = held(&original, key);
+        assert!(want.iter().any(|(w, on)| w.contains("protection") && *on), "a rule over the degree of protection holds");
+        let n = without_layer(&original, key).len();
+        for (prj, k) in [(&changed, key), (&copied, copy.as_str()), (&old, key)] {
+            assert_eq!(held(prj, k), want, "{k}");
+            assert_eq!(without_layer(prj, k).len(), n, "{k}");
+        }
+    });
+}

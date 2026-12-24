@@ -578,4 +578,36 @@ fn a_connection_renamed_in_a_changed_built_in_family_can_go_back_to_the_base() {
     super::super::define(&mut prj, f).unwrap();
     let t = Target::Connection(0);
     assert!(over_base(&prj, "socket.schuko", &t, r::VOLTAGE), "{:?}", super::super::connection_line(&prj, "socket.schuko", "Lx").iter().map(|(f, _)| &f.key).collect::<Vec<_>>());
+    // P18: taken back, the field says where its value comes from again.
+    assert!(back_to_base(&mut prj, "socket.schuko", &t, r::VOLTAGE).unwrap());
+    let values: Values = [("usb".to_string(), 1.0)].into_iter().collect();
+    let line: Vec<_> = super::super::connection_line(&prj, "socket.schuko", "Lx").iter().map(|(f, c)| (f.key.clone(), c.voltage)).collect();
+    assert!(matches!(origin(&prj, "socket.schuko", &t, r::VOLTAGE, &values), Origin::Inherited(_)), "{:?} {:?} {:?}", origin(&prj, "socket.schuko", &t, r::VOLTAGE, &values), get(&prj, "socket.schuko", &t, r::VOLTAGE, &values), line);
+}
+
+#[test]
+fn a_value_taken_back_says_where_it_comes_from_again() {
+    // P18: after "back to the value of the base family" the voltage of L had no "Taken over
+    // from …" beneath it (a changed built-in family, as in the mouse proof of P17).
+    for renamed in [false, true] {
+        let mut prj = Project::default();
+        let k = "socket.schuko";
+        let t = Target::Connection(0);
+        let values = Values::new();
+        let before = origin(&prj, k, &t, r::VOLTAGE, &values);
+        assert!(matches!(before, Origin::Inherited(_)), "{before:?}");
+        if renamed {
+            let old = super::super::connections_of(&prj, k)[0].name.clone();
+            super::super::drawings::rename_connection(&mut prj, k, &old, "Lx").unwrap();
+            // Visible with a value only, as in the mouse proof.
+            super::super::own_connections(&mut prj, k).unwrap()[0].when = vec!["usb".into()];
+        }
+        let values: Values = [("usb".to_string(), 1.0)].into_iter().collect();
+        set(&mut prj, k, &t, r::VOLTAGE, "400", &Context::Always).unwrap();
+        assert_eq!(origin(&prj, k, &t, r::VOLTAGE, &values), Origin::Own);
+        assert!(over_base(&prj, k, &t, r::VOLTAGE), "{renamed}");
+        assert!(back_to_base(&mut prj, k, &t, r::VOLTAGE).unwrap());
+        let line: Vec<_> = super::super::connection_line(&prj, k, &super::super::connections_of(&prj, k)[0].name).iter().map(|(f, c)| (f.key.clone(), c.voltage)).collect();
+        assert_eq!(origin(&prj, k, &t, r::VOLTAGE, &values), before, "{renamed} {line:?}");
+    }
 }

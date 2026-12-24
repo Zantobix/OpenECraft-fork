@@ -213,13 +213,30 @@ pub fn of_device(prj: &Project, key: &str) -> Vec<Parameter> {
 }
 
 /// [`of_device`] with the names the rules of family `key` are stored with, where they differ
-/// from those shown: the English ones of a built-in family while another language is shown
-/// (found in P14: in German no rule of the built-in socket outlets held); else none.
+/// from those shown: the English ones of a built-in family and its copies while another
+/// language is shown (found in P14: in German no rule of the built-in socket outlets held),
+/// and of a copy stored with translated names by an earlier version (fund F1) the English
+/// names its rules were made with; else none.
 pub fn stored(prj: &Project, key: &str) -> Vec<Parameter> {
-    if openecraft_i18n::lang() == openecraft_i18n::Lang::En || !lineage(prj, key).iter().any(|f| f.builtin) {
+    let lineage = lineage(prj, key);
+    if openecraft_i18n::lang() == openecraft_i18n::Lang::En && lineage.iter().all(|f| f.builtin) {
         return Vec::new();
     }
-    openecraft_i18n::with_lang(openecraft_i18n::Lang::En, || of_device(prj, key))
+    let mut out = openecraft_i18n::with_lang(openecraft_i18n::Lang::En, || of_device(prj, key));
+    let english = |n: &mut String| {
+        if let Some(e) = super::english_of(n) {
+            *n = e.to_string();
+        }
+    };
+    for p in &mut out {
+        english(&mut p.name);
+        p.values.iter_mut().for_each(|v| english(&mut v.name));
+    }
+    let shown = of_device(prj, key);
+    if out == shown {
+        return Vec::new();
+    }
+    out
 }
 
 /// The parameters of family `f` in the form of variants and options (its own, not those of its

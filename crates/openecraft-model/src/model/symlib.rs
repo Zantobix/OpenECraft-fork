@@ -252,5 +252,19 @@ impl super::Project {
     }
 }
 
+/// The points `pins` (edited as the points of a symbol) as those of a layer that had `old`:
+/// each keeps the step of the point of its name, else of the one at its place in the list
+/// when only names changed (P18: an edit on the layer took the step of every point).
+pub fn layer_pins(old: &[crate::symbols::layers::LayerPin], pins: Vec<UserPin>) -> Vec<crate::symbols::layers::LayerPin> {
+    let same_count = old.len() == pins.len();
+    pins.into_iter()
+        .enumerate()
+        .map(|(i, x)| {
+            let step = old.iter().find(|o| o.label == x.label).or_else(|| old.get(i).filter(|_| same_count)).and_then(|o| o.step);
+            crate::symbols::layers::LayerPin { pos: x.pos, label: x.label, internal: x.internal, step }
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests;

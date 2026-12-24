@@ -182,15 +182,18 @@ fn project_families_go_into_property_libraries() {
 }
 
 #[test]
-fn a_derived_or_changed_built_in_family_takes_the_names_in_the_language_shown() {
+fn a_derived_or_changed_built_in_family_keeps_the_names_and_shows_them_translated() {
+    // Fund F1 (P18, B5): stored as the built-in family names them (its rules do so), shown in
+    // the language shown.
     let mut prj = Project::default();
     let f = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || derive(&prj, builtin_family("socket.schuko").unwrap()));
-    assert_eq!(f.older_form().count.as_ref().unwrap().name, "Anzahl");
+    assert_eq!(f.older_form().count.as_ref().unwrap().name, "Count");
     assert!(!f.builtin);
-    // Its names are its own now: shown as they are in any language.
     let fo = f.older_form();
     let usb = fo.options.iter().find(|o| o.key == "usb").unwrap();
-    assert_eq!(openecraft_i18n::with_lang(openecraft_i18n::Lang::Fr, || name_of(&f, &usb.name)), "USB-Ladegerät");
+    assert_eq!(usb.name, "USB charger");
+    assert_eq!(openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || name_of(&f, &usb.name)), "USB-Ladegerät");
+    assert_eq!(openecraft_i18n::with_lang(openecraft_i18n::Lang::Fr, || name_of(&f, &usb.name)), openecraft_i18n::translate("USB charger", openecraft_i18n::Lang::Fr));
     // A built-in family changed in the project keeps its key and can be reset.
     let mut own = editable(builtin_family("light").unwrap());
     own.older_form_mut().variants.pop();
@@ -457,9 +460,13 @@ fn a_version_of_a_built_in_family_made_from_an_older_one_offers_the_newer() {
 }
 
 #[test]
-fn a_built_in_family_made_editable_keeps_its_product_series_in_the_language_of_the_user() {
+fn a_built_in_family_made_editable_shows_its_product_series_in_the_language_of_the_user() {
+    // Fund F1 (P18): stored in English, shown translated.
+    let mut prj = Project::default();
     let f = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || editable(builtin_family("socket.schuko").unwrap()));
-    assert_eq!(f.series[0].name, "Generische Serie");
+    assert_eq!(f.series[0].name, "Generic range");
+    define(&mut prj, f).unwrap();
+    assert!(openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || series_names(&prj, "socket.schuko")).iter().any(|(_, n)| n == "Generische Serie"));
 }
 
 #[test]
@@ -593,14 +600,14 @@ fn a_group_of_options_that_is_a_folder_only_lets_its_options_be_chosen_together(
 }
 
 #[test]
-fn a_built_in_family_made_editable_keeps_its_required_group_in_the_language_shown() {
+fn a_built_in_family_made_editable_keeps_its_required_group() {
     let prj = Project::default();
     let f = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || editable(builtin_family("socket.schuko").unwrap()));
     let g = &f.older_form().options.iter().find(|o| o.key == "surface").unwrap().group.clone();
     assert_eq!(&f.older_form().required, std::slice::from_ref(g));
     let mut prj = prj;
     define(&mut prj, f).unwrap();
-    // Its key is that of the built-in family in every language (B4.7), its name the German one.
+    // Its key is that of the built-in family in every language (B4.7), its name the stored one.
     let p = params::of_device(&prj, "socket.schuko").into_iter().find(|p| p.key == "mounting_style").unwrap();
     assert_eq!((p.default.as_str(), p.name.as_str()), ("flush", g.as_str()));
 }

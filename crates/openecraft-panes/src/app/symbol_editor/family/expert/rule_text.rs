@@ -16,7 +16,7 @@ pub fn shown_condition(vars: &[Var], when: &str) -> String {
 /// their values as the family keeps them.
 pub fn stored_condition(vars: &[Var], shown: &str) -> String {
     let named = expr::rename_by(shown, |n| vars.iter().find(|v| v.shown.eq_ignore_ascii_case(n.trim()) && v.shown != v.name).map(|v| v.name.clone()));
-    expr::retext_by(&named, |t| vars.iter().flat_map(|v| v.values.iter()).find(|x| families::translated(x).eq_ignore_ascii_case(t.trim()) && *x != t).cloned())
+    expr::retext_by(&named, |t| vars.iter().flat_map(|v| v.values.iter().zip(&v.stored)).find(|(x, s)| (x.eq_ignore_ascii_case(t.trim()) || families::translated(s).eq_ignore_ascii_case(t.trim())) && *s != t).map(|(_, s)| s.clone()))
 }
 
 /// Value `value` of a setting of kind `kind` with the names of the parameters in the language

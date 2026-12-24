@@ -433,7 +433,7 @@ fn family_row(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFamily, r
             ui.label(&f.key);
         }
         FamilyRow::Name => {
-            ui.add(egui::TextEdit::singleline(&mut f.name).desired_width(320.0));
+            openecraft_ui::fields::shown_line(ui, &mut f.name, Some(320.0), &families::translated);
         }
         FamilyRow::Base => {
             // Any family but this one and those built on it.
@@ -450,9 +450,11 @@ fn family_row(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFamily, r
             });
         }
         FamilyRow::Texts => {
-            let mut texts = f.texts.join("\n");
+            // Shown in the language shown; a line kept stays stored as it was (B5, fund F1).
+            let mut texts = f.texts.iter().map(|t| families::translated(t)).collect::<Vec<_>>().join("\n");
             if ui.add(egui::TextEdit::multiline(&mut texts).desired_width(320.0).desired_rows(3)).changed() {
-                f.texts = texts.lines().map(str::to_string).collect();
+                let old = f.texts.clone();
+                f.texts = texts.lines().map(|l| old.iter().find(|t| families::translated(t) == l).cloned().unwrap_or_else(|| l.to_string())).collect();
             }
         }
         FamilyRow::Mounting => {
@@ -502,7 +504,7 @@ pub fn presets_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, k
     for (n, p) in f.presets.iter_mut().enumerate() {
         egui::Frame::group(ui.style()).show(ui, |ui| {
             ui.horizontal(|ui| {
-                ui.add(egui::TextEdit::singleline(&mut p.name).desired_width(220.0));
+                openecraft_ui::fields::shown_line(ui, &mut p.name, Some(220.0), &families::translated);
                 let shown = if p.variant.is_empty() { tr("Any variant").to_string() } else { vs.iter().find(|v| v.key == p.variant).map_or(p.variant.clone(), |v| v.name.clone()) };
                 egui::ComboBox::from_id_salt(("symed_preset_variant", n)).selected_text(shown).width(120.0).show_ui(ui, |ui| {
                     ui.selectable_value(&mut p.variant, String::new(), tr("Any variant")).on_hover_text(tr("The variant chosen stays; only the options are set"));
@@ -611,7 +613,7 @@ pub fn products_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, 
                 let field = (w - label - 12.0).max(160.0);
                 ui.weak(tr("Name"));
                 ui.horizontal(|ui| {
-                    ui.add(egui::TextEdit::singleline(&mut s.name).desired_width(field - 30.0));
+                    openecraft_ui::fields::shown_line(ui, &mut s.name, Some(field - 30.0), &families::translated);
                     if icons::button(ui, Icon::Delete, tr("Remove the product series")).clicked() {
                         drop = Some(n);
                     }
