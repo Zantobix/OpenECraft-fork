@@ -110,10 +110,13 @@ pub fn values(prj: &Project, choice: &FamilyChoice) -> Values {
 
 /// What the keys of the variants and options of family `key` are called in the conditions
 /// (`ElementRules::names` of its drawings): `Name=Value` of a choice, the name of a yes / no
-/// parameter.
+/// parameter; by the names stored, as the conditions have them (fund F1: in German the rules
+/// of a built-in socket outlet were not shown as layers).
 pub fn names(prj: &Project, key: &str) -> std::collections::BTreeMap<String, String> {
     let mut out = std::collections::BTreeMap::new();
-    for p in params::of_family(prj, key).list.into_iter().filter(|p| p.role == params::Role::Settable) {
+    let stored = params::stored(prj, key);
+    let list = if stored.is_empty() { params::of_family(prj, key).list } else { stored };
+    for p in list.into_iter().filter(|p| p.role == params::Role::Settable && p.key != super::PRODUCT_PARAMETER) {
         match &p.kind {
             params::Kind::Choice { .. } => {
                 for v in p.values.iter().filter(|v| !v.key.is_empty()) {
@@ -1238,7 +1241,7 @@ pub fn condition_words(prj: &Project, key: &str, terms: &[String]) -> String {
                         let i = r.find(|c: char| c.is_ascii_digit()).unwrap_or(r.len());
                         format!("{count} {} {}", r[..i].trim(), &r[i..]).trim().to_string()
                     }
-                    None => names.get(k).map(|n| match n.split_once('=') { Some((p, v)) => format!("{p} = {v}"), None => n.clone() }).unwrap_or_else(|| k.to_string()),
+                    None => names.get(k).map(|n| match n.split_once('=') { Some((p, v)) => format!("{} = {}", super::translated(p), super::translated(v)), None => super::translated(n) }).unwrap_or_else(|| k.to_string()),
                 };
                 if not { format!("{} ({n})", words.2) } else { n }
             };

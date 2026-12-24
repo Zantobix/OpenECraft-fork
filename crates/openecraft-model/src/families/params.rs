@@ -223,14 +223,16 @@ pub fn stored(prj: &Project, key: &str) -> Vec<Parameter> {
         return Vec::new();
     }
     let mut out = openecraft_i18n::with_lang(openecraft_i18n::Lang::En, || of_device(prj, key));
-    let english = |n: &mut String| {
-        if let Some(e) = super::english_of(n) {
-            *n = e.to_string();
+    if lineage.iter().any(|f| !f.builtin && super::from_builtin(f)) {
+        let english = |n: &mut String| {
+            if let Some(e) = super::english_of(n) {
+                *n = e.to_string();
+            }
+        };
+        for p in &mut out {
+            english(&mut p.name);
+            p.values.iter_mut().for_each(|v| english(&mut v.name));
         }
-    };
-    for p in &mut out {
-        english(&mut p.name);
-        p.values.iter_mut().for_each(|v| english(&mut v.name));
     }
     let shown = of_device(prj, key);
     if out == shown {

@@ -685,6 +685,8 @@ fn a_built_in_family_changed_or_copied_in_german_keeps_its_rules() {
         let want = held(&original, key);
         assert!(want.iter().any(|(w, on)| w.contains("protection") && *on), "a rule over the degree of protection holds");
         let n = without_layer(&original, key).len();
+        let en = openecraft_i18n::with_lang(openecraft_i18n::Lang::En, || without_layer(&original, key).len());
+        assert_eq!(n, en, "as many rules shown as layers as in English");
         for (prj, k) in [(&changed, key), (&copied, copy.as_str()), (&old, key)] {
             assert_eq!(held(prj, k), want, "{k}");
             assert_eq!(without_layer(prj, k).len(), n, "{k}");

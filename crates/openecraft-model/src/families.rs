@@ -166,6 +166,13 @@ pub fn take_typed(stored: &mut String, typed: &str) -> bool {
     true
 }
 
+/// Whether family `f` is a built-in family, the project's version of one or a copy of one
+/// ([`derive`]: `user.<key>`, a number added where taken).
+pub fn from_builtin(f: &DeviceFamily) -> bool {
+    let key = f.key.strip_prefix("user.").unwrap_or(&f.key);
+    builtin_family(key).is_some() || builtin_family(key.trim_end_matches(|c: char| c.is_ascii_digit())).is_some()
+}
+
 /// The English name of a built-in family that `shown` is the translation of (into one of
 /// the required languages or the language shown): earlier versions stored the names of a
 /// changed built-in family translated (fund F1), their rules name the English ones.
