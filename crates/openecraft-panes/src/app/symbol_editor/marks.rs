@@ -267,13 +267,86 @@ pub fn context_states(counted: std::ops::Range<usize>, further: std::ops::Range<
     states_of(&[(counted.start, State::Inherited), (counted.len(), State::Further), (further.start.saturating_sub(counted.end), State::Inherited), (further.len(), State::Further), (peers.saturating_sub(further.end), State::Inherited), (len.saturating_sub(peers), State::Own)])
 }
 
-/// The switches of the colours of the rule (review R58.15: *Mark changes*, *Mark repeated*) as
-/// buttons, one under the other, the same as the icons of the further views.
-pub fn switch_buttons(ui: &mut egui::Ui, p: &mut super::family::Preview) {
-    for (on, name, _, tip) in super::family::preview_switches(p).into_iter().take(2) {
-        if ui.add(egui::Button::selectable(*on, openecraft_i18n::tr(name))).on_hover_text(openecraft_i18n::tr(tip)).clicked() {
+/// The marks the preview `p` draws after the rule of B19 (review R58.12): what the value
+/// edited changes with [`Preview::derived`], the further pieces with [`Preview::repeated`];
+/// what is inherited is drawn as it is.
+pub fn marks_of(p: super::family::Preview) -> [Option<Mark>; 2] {
+    [p.derived.then(|| mark_of(State::Changed)).flatten(), p.repeated.then(|| mark_of(State::Further)).flatten()]
+}
+
+/// The icons of the preview (R36.8, R37.12): their switch, name, icon and tip.
+pub fn preview_switches(p: &mut super::family::Preview) -> [(&mut bool, &'static str, openecraft_ui::icons::Icon, &'static str); 4] {
+    [
+        (&mut p.derived, tr_const!("Mark changes"), openecraft_ui::icons::Icon::Layer, tr_const!("Marks what the value edited changes (green); what the variant inherits is drawn as it is")),
+        (&mut p.repeated, tr_const!("Mark repeated"), openecraft_ui::icons::Icon::MultiCopy, tr_const!("Marks the copies of what is repeated per piece (grey, dashed)")),
+        (&mut p.filled, tr_const!("Fill in variables"), openecraft_ui::icons::Icon::Text, tr_const!("Shows the texts with their variables filled in, {count} as the number of pieces shown")),
+        (&mut p.mounting, tr_const!("Show mounting"), openecraft_ui::icons::Icon::Wall, tr_const!("Shows the wall or the mounting rail the device is mounted on, seen through")),
+    ]
+}
+
+/// The small icon buttons of the preview (R36.8).
+pub fn preview_icons(ui: &mut egui::Ui, p: &mut super::family::Preview) {
+    for (on, name, icon, tip) in preview_switches(p) {
+        if openecraft_ui::icons::toggle_button(ui, icon, &format!("{} – {}", openecraft_i18n::tr(name), openecraft_i18n::tr(tip)), *on).clicked() {
             *on = !*on;
         }
+    }
+}
+
+/// The switches of the drawing area beside *Show context* and *Show mounting*, two columns of
+/// buttons: the colours of the rule (review R58.15: *Mark changes*, *Mark repeated*, the same as
+/// the icons of the further views), *Result* and *Display follows editing* (A-R54.V.2, V.3).
+pub fn switch_buttons(ui: &mut egui::Ui, se: &mut super::SymbolEditor) {
+    use openecraft_i18n::tr;
+    ui.vertical(|ui| {
+        for (on, name, _, tip) in preview_switches(&mut se.preview).into_iter().take(2) {
+            if ui.add(egui::Button::selectable(*on, tr(name))).on_hover_text(tr(tip)).clicked() {
+                *on = !*on;
+            }
+        }
+    });
+    ui.vertical(|ui| {
+        if ui.add(egui::Button::selectable(result_shown(se), tr("Result"))).on_hover_text(tr("Shows only what the device has with the values shown, as it is: nothing grey, nothing pale, no marks; the switches before come back when it is switched off")).clicked() {
+            switch_result(se);
+        }
+        if ui.add(egui::Button::selectable(se.canvas.follows, tr("Display follows editing"))).on_hover_text(tr("On: the value or variant edited is always shown. Off: the drawing area keeps showing the values chosen under Shown values while something else is edited; a note over the drawing area says so")).clicked() {
+            switch_follows(ui.ctx(), se);
+        }
+    });
+}
+
+/// Whether the drawing area shows only the result (A-R54.V.3, B13.7): *Result* switched on and
+/// none of the switches it set changed since – the context shown, no marks, nothing pale.
+pub fn result_shown(se: &super::SymbolEditor) -> bool {
+    se.canvas.before.is_some() && result_shown_with([se.canvas.context, se.preview.derived, se.preview.repeated, se.expert.faded])
+}
+
+/// *Result* switched (A-R54.V.3: "Nichtgeltendes ausgegraut, Schalter Ergebnis blendet es aus"):
+/// on, the context is shown and every grey or coloured mark is off (what the values hide is not
+/// drawn, changes and further pieces as they are); off, the switches are as before.
+pub fn switch_result(se: &mut super::SymbolEditor) {
+    let now = [se.canvas.context, se.preview.derived, se.preview.repeated, se.expert.faded];
+    let next = match se.canvas.before.take() {
+        Some(before) if result_shown_with(now) => before,
+        _ => {
+            se.canvas.before = Some(now);
+            [true, false, false, false]
+        }
+    };
+    [se.canvas.context, se.preview.derived, se.preview.repeated, se.expert.faded] = next;
+}
+
+fn result_shown_with([context, derived, repeated, faded]: [bool; 4]) -> bool {
+    context && !derived && !repeated && !faded
+}
+
+/// *Display follows editing* switched (A-R54.V.2): off, the variant shown now stays shown and a
+/// message says so at once (the note over the drawing area stays); on, what is edited is shown.
+pub fn switch_follows(ctx: &egui::Context, se: &mut super::SymbolEditor) {
+    se.canvas.follows = !se.canvas.follows;
+    if !se.canvas.follows {
+        se.canvas.shown_variant.clone_from(&se.look);
+        super::family::toast(ctx, openecraft_i18n::tr("The display no longer follows the editing: it shows the values chosen under Shown values, also while something else is edited").to_string(), false);
     }
 }
 

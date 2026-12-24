@@ -1395,5 +1395,31 @@ pub fn piece_name(name: &str, n: usize) -> String {
 /// How the number of the piece is written in a label of a connection per piece.
 pub const PIECE_NAMES: [&str; 6] = ["{n}", "{piece}", "{Stück}", "{pièce}", "{pieza}", "{Stueck}"];
 
+
+/// The step of what the further piece `src` repeats (A-R54.V.4): that of its connection point when
+/// it has one of its own (R52.4), else that of its layer repeated per piece; `None`: not repeated.
+pub fn piece_step(layers: &[SymbolLayer], src: FurtherSource) -> Option<P> {
+    let l = layers.get(src.layer).filter(|l| repeat_of(l).0 == Repeat::PerPiece)?;
+    let own = if src.pin { l.pins.get(src.index).and_then(|x| x.step) } else { None };
+    own.or(l.repeat)
+}
+
+/// Sets the step of what the further piece `src` repeats to `step`, where [`piece_step`] finds it.
+pub fn set_piece_step(layers: &mut [SymbolLayer], src: FurtherSource, step: P) {
+    let Some(l) = layers.get_mut(src.layer).filter(|l| l.repeat.is_some()) else { return };
+    match l.pins.get_mut(src.index).filter(|x| src.pin && x.step.is_some()) {
+        Some(x) => x.step = Some(step),
+        None => l.repeat = Some(step),
+    }
+}
+
+/// Whether element `e` of the context of a drawing (`prims` elements of the base form, `layers`)
+/// can be clicked and is chosen on its layer (review R58.14): an element of the base form or of
+/// a layer that has it; the grey elements of the values shown and, on a variant, those it
+/// inherits from the base form.
+pub fn choosable(e: &Element, prims: usize, layers: &[SymbolLayer]) -> bool {
+    (e.layer.is_empty() && e.index < prims) || layers.iter().find(|l| l.key == e.layer).is_some_and(|l| e.index < l.prims.len())
+}
+
 #[cfg(test)]
 mod tests;

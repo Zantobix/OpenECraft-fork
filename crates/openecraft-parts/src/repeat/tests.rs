@@ -62,3 +62,12 @@ fn a_step_by_names_is_the_same_for_every_element() {
     assert_eq!(named_step(step, &steps, &count(1.0), [40.0, 0.0, 0.0], None), [40.0, 2.5, 0.0]);
     assert!(!no_steps(&steps) && no_steps(&Default::default()));
 }
+
+/// A-R54.V.4: the third piece dragged by 10 mm moves the step by 5 mm (two steps from the first),
+/// rounded to the grid; the first piece keeps the step.
+#[test]
+fn dragging_a_further_piece_changes_the_step_by_its_share() {
+    assert_eq!(dragged_step([10.0, 0.0, 0.0], [10.0, 0.0, 0.0], 3, None), [15.0, 0.0, 0.0]);
+    assert_eq!(dragged_step([10.0, 0.0, 0.0], [4.0, 1.2, 0.0], 2, Some(1.0)), [14.0, 1.0, 0.0]);
+    assert_eq!(dragged_step([10.0, 0.0, 0.0], [7.0, 0.0, 0.0], 1, Some(1.0)), [10.0, 0.0, 0.0]);
+}

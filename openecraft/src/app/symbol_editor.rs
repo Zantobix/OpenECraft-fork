@@ -389,7 +389,7 @@ impl App {
                         se.canvas.mounting = !se.canvas.mounting;
                     }
                 });
-                ui.vertical(|ui| marks::switch_buttons(ui, &mut se.preview)); // review R58.15
+                marks::switch_buttons(ui, se); // reviews R58.15, A-R54.V.2, A-R54.V.3
             });
             fold.group(ui, Icon::Panes, tr("Panes"), |ui| {
                 let structure = se.doc != Doc::None && !se.left_closed;
@@ -540,7 +540,7 @@ impl App {
         let base_like_row = matches!(&se.row, Row::Option(k) if k.starts_with(lay::WHEN_LAYER) && family::when_layer(prj, &se.doc, se.view, k) == Some(true));
         let look = shown_look(prj, se, base_like_row, look);
         let active_now = match &se.doc {
-            Doc::Family(k) => family::shown_now(prj, k, &os, &look, &base_active, se.preview_values.as_ref(), &se.row),
+            Doc::Family(k) => family::shown_now(prj, k, &os, &look, &base_active, se.preview_values.as_ref(), (&se.row, se.canvas.follows)),
             _ => base_active.clone(),
         };
         if matches!(se.row, Row::Option(_) | Row::Variant(_)) && !base_like_row && vs.iter().any(|v| v.key == look) {
@@ -700,7 +700,7 @@ impl App {
                         let base_like = layer.is_some_and(|i| lay::base_like(&u.layers[i]));
                         let named = layer.map(|i| &u.layers[i]).filter(|l| l.key.starts_with(lay::WHEN_LAYER)).map(|l| layer_title(prj, &se.doc, l));
                         let condition = named.clone().filter(|_| se.expert());
-                        shown_line(ui, prj, se, (&active_now, &base_active), &os);
+                        family::shown_line(ui, prj, se, (&active_now, &base_active), &os);
                         let moded = mode_bar(ui, se, (&vs, &os), named, base_like, condition);
                         bodies::unseen_line(ui, se.hidden_2d.len(), &mut se.expert.faded);
                         // An option is seen over the variant of the base configuration or over
@@ -789,7 +789,7 @@ impl App {
                         se.count_under.clear();
                         // Review R58.14: the grey elements of the values shown and, on a variant, the
                         // inherited ones of the base form can be clicked, each edited on its layer.
-                        let of_layer = |e: &lay::Element| option.is_none() && ((e.layer.is_empty() && e.index < u.prims.len()) || u.layers.iter().find(|l| l.key == e.layer).is_some_and(|l| e.index < l.prims.len()));
+                        let of_layer = |e: &lay::Element| option.is_none() && lay::choosable(e, u.prims.len(), &u.layers);
                         se.count_under.extend(sources.iter().enumerate().filter_map(|(at, e)| e.as_ref().filter(|e| of_layer(e)).map(|e| (at, e.layer.clone(), Hit::Prim(e.index), 0))));
                         let counted_from = under.len();
                         if se.canvas.context {
@@ -994,7 +994,7 @@ impl App {
                                 ui.weak(tr_fmt!("Mounted on: {}", what)).on_hover_text(tr("What the device is mounted on, seen through. The zero point of the model, by which it is placed at the face of the wall, is shown and set with the tool Pick zero point. The mounting is set in the overview of the family."));
                             }
                         });
-                        shown_line(ui, prj, se, (&active_now, &base_active), &os);
+                        family::shown_line(ui, prj, se, (&active_now, &base_active), &os);
                         let condition = family_key.as_deref().zip(se.bodies.first).and_then(|(k, i)| families::bodies_of(prj, k).get(i).filter(|b| !b.when.is_empty()).map(|b| bodies::condition_text(prj, k, &b.when)));
                         let moded = mode_bar(ui, se, (&vs, &os), None, false, condition);
                         bodies::unseen_line(ui, family_key.as_deref().map_or(0, |k| bodies::unseen(prj, k, (&look, &active))), &mut se.expert.faded);
@@ -1060,6 +1060,7 @@ impl App {
                                         orthographic: se.orthographic,
                                         // Dragging the body chosen moves it (concept v2 F8).
                                         chosen_box: se.bodies.first.filter(|_| !se.zero_pick && !se.connection_tool).and_then(|i| bodies::chosen_box(prj, k, (&look, &active), (&se.row, i))),
+                                        piece_boxes: se.bodies.first.filter(|_| !se.zero_pick && !se.connection_tool).map(|i| openecraft_panes::app::symbol_editor::pieces::piece_boxes(prj, k, (&look, &active), (&se.row, i))).unwrap_or_default(),
                                         // What a body cuts away: seen through, its edges dashed (R47.12).
                                         dashed: bodies::cut_boxes(prj, k, (&look, &active), (&se.row, se.bodies.first), se.canvas.context),
                                         // The other bodies chosen (B13.8): their boxes in the colour of the chosen.
@@ -1236,6 +1237,8 @@ impl App {
                                     if !going {
                                         se.body_drag = None;
                                     }
+                                } else if let (Some((by, going)), Some(k), Some(i), Some(n)) = (view.body_dragged, family_key.as_deref(), se.bodies.first, view.piece) {
+                                    edits.extend(openecraft_panes::app::symbol_editor::pieces::body_step(prj, k, (&look, &active), (&se.row, i, n), by, &mut se.body_drag, going)); // A-R54.V.4
                                 } else if let (Some((by, going)), Some(k), Some(i)) = (view.body_dragged, family_key.as_deref(), se.bodies.first) {
                                     // The body chosen dragged itself (concept v2 F8): moved in the
                                     // plane of the screen, snapping on each axis; what else is chosen
@@ -1605,10 +1608,11 @@ impl App {
                     // R54.5): one under the other, the list grows downwards and scrolls.
                     if let Doc::Family(k) = se.doc.clone() {
                         let se_basic = se.level.rank() == families::schema::BASIC;
-                        let SymbolEditor { preview_values, expert: x, preview, look: shown_variant, row, .. } = se;
+                        let SymbolEditor { preview_values, expert: x, preview, look: shown_variant, row, canvas, .. } = se;
                         match family::shown_values(ui, prj, &k, (&vs, &os), (&look, &active_now), counted_range, preview_values, (!se_basic).then_some(&mut x.faded)) {
                             Some(family::Shown::Defaults) => preview.pieces = None,
                             Some(family::Shown::Count(n)) => preview.pieces = Some(n),
+                            Some(family::Shown::Variant(v)) if !canvas.follows => canvas.shown_variant = v, // A-R54.V.2: only the view
                             Some(family::Shown::Variant(v)) => {
                                 // As a click on the card of the variant, also when one is edited.
                                 if matches!(row, Row::Variant(_)) {
@@ -1996,6 +2000,7 @@ impl App {
                                     });
                                     let (_, fitting) = configuration(prj, &se.doc, &row, (&vs, &os), &se.look);
                                     pictures(ui, se, row.clone(), &v.part, &v.key, &fitting, &edited);
+                                    family::builds_on_note(ui, prj, &se.doc, &v.key, &vs); // review R58.10
                                 });
                                 // The settings in the menu of the card (R38.15).
                                 card_resp.container_context_menu(|ui| {
@@ -2132,9 +2137,7 @@ impl App {
         if let Some(r) = ctx.data_mut(|d| { let id = egui::Id::unique(bodies::ROW_REQUEST); let r = d.get_temp::<Row>(id); d.remove::<Row>(id); r }) {
             se.row = r;
         }
-        if let Some(l) = ctx.data_mut(|d| { let id = egui::Id::unique(family::LEVEL_REQUEST); let l = d.get_temp::<Level>(id); d.remove::<Level>(id); l }) {
-            edits.push(Edit::Level(l));
-        }
+        edits.extend(family::requests(ctx, prj, &se.doc, &se.row)); // the level, A-R54.V.4 the step of a connection
         if let Some(f) = ctx.data_mut(|d| { let id = egui::Id::unique(family::PRESET_SAVED); let f = d.get_temp::<openecraft_core::model::families::DeviceFamily>(id); d.remove::<openecraft_core::model::families::DeviceFamily>(id); f }) {
             edits.push(Edit::Family(Box::new(f)));
         }
@@ -2316,7 +2319,6 @@ fn parameter_arrows(ui: &mut egui::Ui, os: &[Member], n: usize, key: &str, edits
     }
 }
 
-
 /// A drawing as `family::drawing` gives it, with whether the project has it already.
 /// What a folder head says of its parameter in grey (kind, default; R33.11), on a line of
 /// its own under the name, wrapped and never cut (review R38.19).
@@ -2334,6 +2336,7 @@ type StoredDrawing = Option<(UserSymbol, bool)>;
 fn shown_look(prj: &openecraft_core::model::Project, se: &SymbolEditor, base_like_row: bool, look: String) -> String {
     match (&se.doc, se.preview.pieces) {
         (Doc::Family(k), Some(n)) if families::count_range(prj, k).is_some() && (se.row == Row::Base || base_like_row || matches!(&se.row, Row::Option(o) if lay::count_above(o).is_some())) => n.to_string(),
+        _ if !se.canvas.follows && matches!(se.row, Row::Variant(_)) && !se.canvas.shown_variant.is_empty() => se.canvas.shown_variant.clone(), // A-R54.V.2
         _ => look,
     }
 }
@@ -2371,18 +2374,6 @@ fn blank(u: &UserSymbol) -> bool {
 /// IP55" with "Switch ⏷" and "To the base form"; over the base form a paler bar "Layer: Base
 /// form · applies always" with "Choose layer ⏷" (Mock 10). Expert has no layers (concept
 /// v3 F14): only a line with the condition of what is chosen. Basic shows none. Gives whether a layer is edited (the drawing area gets a violet frame then).
-/// The short form of the values shown over the drawing area in every level (B15.2, review
-/// R54.4): what differs from the base configuration `base`, a click opens the tab
-/// Parameters with the list "Shown values".
-fn shown_line(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &mut SymbolEditor, (active, base): (&[String], &[String]), os: &[Member]) {
-    let Doc::Family(k) = &se.doc else { return };
-    let pieces = se.preview.pieces.filter(|_| families::count_range(prj, k).is_some());
-    let Some(text) = family::shown_summary(os, active, base, pieces) else { return };
-    if ui.link(RichText::new(tr_fmt!("Shown: {}", text)).weak()).on_hover_text(tr("The values the drawing area and the preview show: chosen in the tab Parameters under Shown values; only a view, nothing changes")).clicked() {
-        se.side_tree.make_active(|_, t| matches!(t, egui_tiles::Tile::Pane(SidePane::Parameters)));
-    }
-}
-
 fn mode_bar(ui: &mut egui::Ui, se: &mut SymbolEditor, (vs, os): (&[Member], &[Member]), named: Option<String>, base: bool, condition: Option<String>) -> bool {
     if se.level == Level::Basic {
         return false;

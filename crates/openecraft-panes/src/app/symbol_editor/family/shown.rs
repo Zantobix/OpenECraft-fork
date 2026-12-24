@@ -132,6 +132,28 @@ fn rows(ui: &mut egui::Ui, prj: &Project, k: &str, (vs, os): (&[Member], &[Membe
     variant.map(Shown::Variant).or(count.map(Shown::Count))
 }
 
+/// The lines over the drawing area in every level: while the display does not follow the editing
+/// (A-R54.V.2) a note in the colour of the layer edited, with a link that couples it again; then
+/// the short form of the values shown (B15.2, review R54.4: what differs from the base
+/// configuration `base`), a click opens the tab Parameters with the list "Shown values".
+pub fn shown_line(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, (active, base): (&[String], &[String]), os: &[Member]) {
+    let Doc::Family(k) = se.doc.clone() else { return };
+    if !se.canvas.follows {
+        ui.horizontal_wrapped(|ui| {
+            let what = se.row_name.clone().filter(|_| se.row != Row::Base).map_or_else(|| tr("The display does not follow the editing: it shows the values chosen under Shown values").to_string(), |n| tr_fmt!("The display does not follow the editing: {} is edited, the values chosen under Shown values are shown", n));
+            ui.label(RichText::new(what).color(marks::ink(marks::MODE)));
+            if ui.link(tr("Follow the editing again")).on_hover_text(tr("The drawing area shows again what is edited (Start › Drawing area › Display follows editing)")).clicked() {
+                se.canvas.follows = true;
+            }
+        });
+    }
+    let pieces = se.preview.pieces.filter(|_| families::count_range(prj, &k).is_some());
+    let Some(text) = shown_summary(os, active, base, pieces) else { return };
+    if ui.link(RichText::new(tr_fmt!("Shown: {}", text)).weak()).on_hover_text(tr("The values the drawing area and the preview show: chosen in the tab Parameters under Shown values; only a view, nothing changes")).clicked() {
+        se.side_tree.make_active(|_, t| matches!(t, egui_tiles::Tile::Pane(SidePane::Parameters)));
+    }
+}
+
 /// A view with its picture (the five layers of primitives) and its connection labels.
 pub type Picture = (View, [Vec<Prim>; 5], Vec<(P, String)>);
 

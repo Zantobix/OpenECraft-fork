@@ -104,3 +104,38 @@ fn every_colour_of_the_rule_can_be_switched_off() {
     assert_eq!(switched(&all, (false, true)), [State::Own, State::Inherited, State::Own, State::Further, State::Hidden]);
     assert_eq!(switched(&all, (true, false)), [State::Own, State::Inherited, State::Changed, State::Inherited, State::Hidden]);
 }
+
+#[test]
+fn result_shows_only_what_applies_and_gives_the_switches_back() {
+    // A-R54.V.3 (rollback check of test version 4 (3)): Result shows the context, no marks and
+    // nothing pale; off, the switches are as before; a switch changed meanwhile ends it.
+    let mut se = crate::app::symbol_editor::SymbolEditor::default();
+    se.canvas.context = false;
+    se.expert.faded = true;
+    assert!(!result_shown(&se));
+    switch_result(&mut se);
+    assert!(result_shown(&se));
+    assert!(se.canvas.context && !se.preview.derived && !se.preview.repeated && !se.expert.faded);
+    switch_result(&mut se);
+    assert!(!result_shown(&se));
+    assert!(!se.canvas.context && se.preview.derived && se.preview.repeated && se.expert.faded, "as before");
+    switch_result(&mut se);
+    se.preview.derived = true;
+    assert!(!result_shown(&se), "a mark switched on again ends Result");
+    switch_result(&mut se);
+    assert!(result_shown(&se) && !se.preview.derived);
+}
+
+#[test]
+fn the_display_can_stop_following_the_editing_and_keeps_the_variant_shown() {
+    // A-R54.V.2 (rollback check of test version 4 (4)): off, the variant shown now stays shown,
+    // a message says so; on again, what is edited is shown.
+    let ctx = egui::Context::default();
+    let mut se = crate::app::symbol_editor::SymbolEditor { look: "wall".into(), ..Default::default() };
+    assert!(se.canvas.follows);
+    switch_follows(&ctx, &mut se);
+    assert!(!se.canvas.follows);
+    assert_eq!(se.canvas.shown_variant, "wall");
+    switch_follows(&ctx, &mut se);
+    assert!(se.canvas.follows);
+}

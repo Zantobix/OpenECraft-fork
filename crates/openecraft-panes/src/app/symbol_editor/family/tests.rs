@@ -290,7 +290,7 @@ fn the_drawing_area_shows_the_context_and_the_mounting_by_default() {
     // Review R37.11, R37.12: the rest of the base configuration grey beside what is edited;
     // the tools and switches of the drawing area are its own, the preview has its icons.
     let se = SymbolEditor::default();
-    assert_eq!(se.canvas, Canvas { context: true, mounting: true, grid: true });
+    assert_eq!(se.canvas, Canvas { context: true, mounting: true, grid: true, before: None, follows: true, shown_variant: String::new() });
     assert!(!se.moving && !se.zero_pick);
 }
 
@@ -537,11 +537,13 @@ fn every_level_shows_the_values_chosen_with_the_value_edited_on_and_says_what_di
     let (_, os) = members(&prj, &Doc::Family(k.into()));
     let active = vec!["flush".to_string()];
     let chosen = (k.to_string(), vec!["usb".to_string()]);
-    assert_eq!(shown_now(&prj, k, &os, "1", &active, Some(&chosen), &Row::Base), vec!["usb".to_string(), "flush".to_string()]);
-    let edited = shown_now(&prj, k, &os, "1", &active, Some(&chosen), &Row::Option("ip44".into()));
+    assert_eq!(shown_now(&prj, k, &os, "1", &active, Some(&chosen), (&Row::Base, true)), vec!["usb".to_string(), "flush".to_string()]);
+    let edited = shown_now(&prj, k, &os, "1", &active, Some(&chosen), (&Row::Option("ip44".into()), true));
     assert!(edited.contains(&"ip44".to_string()) && edited.contains(&"usb".to_string()), "{edited:?}");
     // Nothing chosen: the base configuration with the value edited, as before.
-    assert_eq!(shown_now(&prj, k, &os, "1", &active, None, &Row::Base), active);
+    assert_eq!(shown_now(&prj, k, &os, "1", &active, None, (&Row::Base, true)), active);
+    // A-R54.V.2: decoupled, the value edited is not added.
+    assert_eq!(shown_now(&prj, k, &os, "1", &active, Some(&chosen), (&Row::Option("ip44".into()), false)), vec!["usb".to_string(), "flush".to_string()]);
     // The short form over the drawing area: only what differs from the base configuration.
     let name = |key: &str| os.iter().find(|m| m.key == key).unwrap().name.clone();
     assert_eq!(shown_summary(&os, &active, &active, None), None);
@@ -2025,4 +2027,45 @@ fn an_edit_on_a_layer_keeps_the_step_of_its_connection_points() {
     assert_eq!(u.layers[0].pins[0].step, step);
     on_layer(Some(0), &mut u, |u| u.pins.push(openecraft_core::model::symlib::UserPin { pos: openecraft_core::geom::P { x: 9.0, y: 0.0 }, label: "PE".into(), internal: false }));
     assert_eq!(u.layers[0].pins.iter().map(|p| p.step).collect::<Vec<_>>(), vec![step, None, None]);
+}
+
+#[test]
+fn a_variant_says_what_it_builds_on() {
+    // Review R58.10: the two-way switch builds on the on/off switch (set under Inherits from);
+    // the note shows it on the card and in the settings, the on/off switch builds on nothing.
+    let prj = Project::default();
+    let doc = Doc::Family("switch".into());
+    let (vs, _) = members(&prj, &doc);
+    let name = |k: &str| families::translated(&vs.iter().find(|v| v.key == k).unwrap().name);
+    assert_eq!(builds_on(&prj, &doc, "two_way", &vs), vec![name("on_off")]);
+    assert_eq!(builds_on(&prj, &doc, "intermediate", &vs), vec![name("two_way")]);
+    assert!(builds_on(&prj, &doc, "on_off", &vs).is_empty());
+    assert!(builds_on(&prj, &Doc::None, "two_way", &vs).is_empty());
+}
+
+#[test]
+fn a_body_deleted_in_a_family_built_on_another_is_hidden_there_and_shown_again() {
+    // Review R58.16 (B3.11): the same rule as for a value – a body of the base family deleted in a
+    // family built on it is hidden in this family only; the overview lists it on its own with
+    // its arrow, the 3D drawing area says so, and taking it back shows it again.
+    let mut prj = Project::default();
+    let k = families::new_from(&mut prj, "socket.schuko", true).unwrap();
+    let all = families::bodies_of(&prj, &k);
+    assert!(all.len() > 1);
+    let gone = all[0].clone();
+    families::set_bodies(&mut prj, &k, all[1..].to_vec()).unwrap();
+    let f = families::get(&prj, &k).unwrap().clone();
+    assert!(f.bodies.is_none(), "still the bodies of the base family");
+    assert_eq!(hidden_bodies(&f), vec![(families::body_id(&gone).to_string(), gone.name.clone())]);
+    let own = differences(&prj, &k);
+    let back = own.iter().find(|(_, o)| matches!(o, Own::Hidden(_))).map(|(_, o)| o.clone()).expect("listed on its own");
+    assert!(!own.iter().any(|(_, o)| *o == Own::Bodies), "no other body changed: {own:?}");
+    let hint = hidden_hint(&prj, &k).expect("said on the drawing area");
+    assert_eq!(hint.level, Severity::Info);
+    assert!(canvas_hints(&prj, &Doc::Family(k.clone()), View::Model).contains(&hint));
+    let mut f = f;
+    take_back(&prj, &mut f, &back);
+    *families::drawings::own(&mut prj, &k).unwrap() = f;
+    assert_eq!(families::bodies_of(&prj, &k).len(), all.len(), "shown again");
+    assert!(hidden_hint(&prj, &k).is_none());
 }

@@ -21,6 +21,7 @@ pub mod family;
 pub mod library;
 pub mod marks;
 pub mod memo;
+pub mod pieces;
 pub mod zero;
 pub use family::{Doc, Row, View};
 
@@ -1707,6 +1708,7 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
             }
             se.zero_pick = false;
         }
+        (SymTool::Select | SymTool::Direct, _) if pieces::dragged(ui, se, u, under, &resp, to_mm) => {} // A-R54.V.4
         (SymTool::Select | SymTool::Direct, _) => {
             select(ui, se, u, &resp, (to_mm, to_screen), (ptr, clicked));
             // Asked in the properties for the picked grey element.
@@ -1748,13 +1750,8 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
             }
             // Review R41.4: a click on an element of a layer of the number shown in the
             // context (`{count}` from two pieces on) edits it there.
-            if clicked && ghosts.is_none() && !se.count_under.is_empty() {
-                if let Some(q) = ptr.filter(|q| symlib::hit(u, *q, 6.0 / se.zoom).is_none()) {
-                    let grey = UserSymbol { prims: se.count_under.iter().filter_map(|(i, ..)| under.get(*i).cloned()).collect(), ..Default::default() };
-                    if let Some(Hit::Prim(i)) = symlib::hit(&grey, q, 6.0 / se.zoom) {
-                        se.count_pick = se.count_under.get(i).map(|(_, k, j, n)| (k.clone(), *j, *n));
-                    }
-                }
+            if let Some((_, k, j, n)) = ptr.filter(|_| clicked && ghosts.is_none()).and_then(|q| pieces::under_hit(se, u, under, q)) {
+                se.count_pick = Some((k, j, n));
             }
             // A double click on a grey element changes it in the value at once (review R39.9).
             if let (Some(asked), Some(g)) = (changed_by_double_click(resp.double_clicked(), se.ghost_pick.as_ref()), ghosts.as_mut()) {

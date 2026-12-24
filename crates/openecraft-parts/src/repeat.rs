@@ -127,5 +127,24 @@ pub fn put_step(value: &str, step: &mut [f32; 3], steps: &mut [String; 3]) {
     }
 }
 
+
+/// The step after further piece `piece` (2 for the second) was dragged by `by` from the step
+/// `start` (A-R54.V.4, rollback check of test version 4 (8)): piece n lies n − 1 steps from the
+/// first, so the step changes by `by` / (n − 1), each part rounded to `grid` (none: as it is).
+/// The first piece is the element itself: its step stays. 2D and 3D take the step from here.
+pub fn dragged_step(start: [f32; 3], by: [f32; 3], piece: usize, grid: Option<f32>) -> [f32; 3] {
+    if piece < 2 {
+        return start;
+    }
+    let steps = (piece - 1) as f32;
+    std::array::from_fn(|k| {
+        let s = start[k] + by[k] / steps;
+        match grid.filter(|g| *g > 0.0) {
+            Some(g) => (s / g).round() * g,
+            None => s,
+        }
+    })
+}
+
 #[cfg(test)]
 mod tests;

@@ -96,6 +96,8 @@ pub enum Own {
     Group(String),
     Texts,
     Value(String),
+    /// A body of the base family hidden in this family (review R58.16, B3.11), by its id.
+    Hidden(String),
 }
 
 /// What family `key` does differently from its base family (Mock 19: "what this family
@@ -140,8 +142,16 @@ pub fn differences(prj: &Project, key: &str) -> Vec<(String, Own)> {
     }
     if f.bodies.is_some() {
         out.push((tr_fmt!("3D model of its own ({} bodies)", f.bodies.as_ref().map_or(0, Vec::len)), Own::Bodies));
-    } else if !f.body_overrides.is_empty() {
-        out.push((tr_fmt!("Bodies changed, added or hidden: {}", f.body_overrides.len()), Own::Bodies));
+    } else {
+        // Review R58.16 (B3.11): each body hidden in this family on its own, shown again by its arrow.
+        let hidden = hidden_bodies(f);
+        let others = f.body_overrides.len() - hidden.len();
+        if others > 0 {
+            out.push((tr_fmt!("Bodies changed or added: {}", others), Own::Bodies));
+        }
+        for (id, name) in hidden {
+            out.push((tr_fmt!("{} hidden in this family", families::translated(&name)), Own::Hidden(id)));
+        }
     }
     for c in &f.connections {
         let in_base = base_connections.iter().any(|b| b.name == c.inherits());
@@ -199,6 +209,7 @@ pub fn take_back(prj: &Project, f: &mut DeviceFamily, own: &Own) {
         Own::Value(k) => {
             f.values.remove(k);
         }
+        Own::Hidden(id) => f.body_overrides.retain(|o| !(o.hidden && families::body_id(o) == id)),
     }
 }
 
@@ -677,3 +688,52 @@ pub fn products_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, 
     }
 }
 
+
+/// What variant `v` of the family of `doc` builds on besides the base form (review R58.10): the
+/// variants ticked under *Inherits from* in its settings, in any drawing, by their names (`vs`);
+/// empty: only the base form.
+pub fn builds_on(prj: &Project, doc: &Doc, v: &str, vs: &[Member]) -> Vec<String> {
+    let Doc::Family(k) = doc else { return Vec::new() };
+    let mut out: Vec<String> = Vec::new();
+    for which in [Drawing::Plan, Drawing::Schematic] {
+        let Some(u) = drawings::stored(prj, &drawings::shown_drawing(prj, k, which)) else { continue };
+        for key in u.layers.iter().filter(|l| l.role == LayerRole::Variant && l.key == v).flat_map(lay::bases) {
+            let name = vs.iter().find(|m| m.key == key).map_or(key, |m| families::translated(&m.name));
+            if !out.contains(&name) {
+                out.push(name);
+            }
+        }
+    }
+    out
+}
+
+/// The note "builds on …" of variant `v` (review R58.10: where it is set is not the only place it
+/// is seen), on its card and in its settings; none when it builds on the base form only.
+pub fn builds_on_note(ui: &mut egui::Ui, prj: &Project, doc: &Doc, v: &str, vs: &[Member]) {
+    let on = builds_on(prj, doc, v, vs);
+    if !on.is_empty() {
+        ui.add(egui::Label::new(RichText::new(tr_fmt!("builds on {}", on.join(", "))).small().weak()).wrap()).on_hover_text(tr("This variant takes over the drawing of these variants and adds to it; set in its settings under Inherits from"));
+    }
+}
+
+/// The bodies of the base family that family `f` hides (review R58.16: deleted in a family built
+/// on another, a body of the base is hidden in this family only, as in a value): id and name.
+pub fn hidden_bodies(f: &DeviceFamily) -> Vec<(String, String)> {
+    if f.bodies.is_some() {
+        return Vec::new();
+    }
+    f.body_overrides.iter().filter(|o| o.hidden).map(|o| (families::body_id(o).to_string(), o.name.clone())).collect()
+}
+
+/// The hint on the 3D drawing area of family `k` while it hides bodies of its base family (review
+/// R58.16, the same rule as for a value: hidden, not deleted; the overview shows them again).
+pub fn hidden_hint(prj: &Project, k: &str) -> Option<Hint> {
+    let f = families::get(prj, k)?;
+    let base = families::get(prj, &f.parent).map_or_else(|| f.parent.clone(), families::title);
+    let text = match hidden_bodies(f).as_slice() {
+        [] => return None,
+        [(_, name)] => tr_fmt!("{} hidden in this family: it comes from the base family {}; the overview shows it again", families::translated(name), base),
+        many => tr_fmt!("{} bodies hidden in this family: they come from the base family {}; the overview shows them again", many.len(), base),
+    };
+    Some(Hint { level: Severity::Info, text, connection: None })
+}

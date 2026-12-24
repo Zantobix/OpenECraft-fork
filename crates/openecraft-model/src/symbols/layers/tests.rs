@@ -619,3 +619,36 @@ fn every_element_of_the_further_pieces_knows_what_it_repeats() {
     assert!(sources[4..].iter().all(|s| s.pin && s.index == 0 && s.layer == 0));
     assert_eq!(sources.last().unwrap().piece, 3);
 }
+
+#[test]
+fn dragging_a_further_piece_sets_the_step_of_what_it_repeats() {
+    // Rollback check of test version 4 (8), A-R54.V.4: the step of a layer repeated per piece,
+    // or that of a connection point with a step of its own.
+    let mut cup = layer("1", LayerRole::Variant, "", "", 0.0);
+    cup.repeat = Some(p(10.0, 0.0));
+    cup.pins = vec![LayerPin { pos: p(0.0, -2.0), label: "L".into(), internal: false, step: None }, LayerPin { pos: p(0.0, -4.0), label: "N".into(), internal: false, step: Some(p(5.0, 0.0)) }];
+    let mut l = vec![cup, layer("2", LayerRole::Variant, "", "", 0.0)];
+    let element = FurtherSource { layer: 0, pin: false, index: 0, piece: 2 };
+    let own = FurtherSource { layer: 0, pin: true, index: 1, piece: 2 };
+    assert_eq!((piece_step(&l, element), piece_step(&l, own)), (Some(p(10.0, 0.0)), Some(p(5.0, 0.0))));
+    assert_eq!(piece_step(&l, FurtherSource { layer: 1, ..element }), None, "not repeated");
+    set_piece_step(&mut l, element, p(12.0, 0.0));
+    set_piece_step(&mut l, own, p(6.0, 0.0));
+    assert_eq!((l[0].repeat, l[0].pins[1].step, l[0].pins[0].step), (Some(p(12.0, 0.0)), Some(p(6.0, 0.0)), None));
+    set_piece_step(&mut l, FurtherSource { layer: 0, pin: true, index: 0, piece: 3 }, p(14.0, 0.0));
+    assert_eq!((l[0].repeat, l[0].pins[0].step), (Some(p(14.0, 0.0)), None), "a point without a step of its own: the layer's");
+}
+
+#[test]
+fn an_inherited_element_of_the_base_form_can_be_clicked_on_a_variant() {
+    // Regression of 37da7d3c5 (review R58.14): on a variant the elements it inherits from the
+    // base form (layer "") are chosen there with a click, as those of a layer of a value.
+    let l = socket();
+    let base = |index| Element { layer: String::new(), id: String::new(), index };
+    assert!(choosable(&base(0), 2, &l));
+    assert!(choosable(&base(1), 2, &l));
+    assert!(!choosable(&base(2), 2, &l), "no such element of the base form");
+    assert!(choosable(&Element { layer: "usb".into(), id: String::new(), index: 0 }, 0, &l));
+    assert!(!choosable(&Element { layer: "usb".into(), id: String::new(), index: 1 }, 0, &l));
+    assert!(!choosable(&Element { layer: "none".into(), id: String::new(), index: 0 }, 5, &l));
+}

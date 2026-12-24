@@ -454,6 +454,9 @@ pub struct MeshView {
     /// The body of [`Overlay::chosen_box`] dragged itself (concept v2 F8): how far (mm, in the
     /// plane of the screen) since the drag began, the drag still going on.
     pub body_dragged: Option<([f32; 3], bool)>,
+    /// The further piece (2 for the second) of the body chosen [`MeshView::body_dragged`] began
+    /// on (A-R54.V.4: dragging it changes the step); `None`: the body itself.
+    pub piece: Option<usize>,
     /// How many mm one pixel of the screen is at the middle of the model (review R51.29:
     /// the closer the view, the finer the step; B14.1: the step of the grid, of a drag and
     /// of the arrow keys comes from it).
@@ -522,6 +525,9 @@ pub struct Overlay {
     /// The box around the body chosen: a drag that begins on it moves the body, one beside
     /// it turns the view (concept v2 F8).
     pub chosen_box: Option<([f32; 3], [f32; 3])>,
+    /// The boxes of the further pieces of the body chosen, piece 2 first (A-R54.V.4): a drag that
+    /// begins on one changes the step of the body ([`MeshView::piece`]).
+    pub piece_boxes: Vec<([f32; 3], [f32; 3])>,
     /// Boxes drawn with dashed edges over the model (review R47.12: the bodies that cut
     /// away, seen through), in the coordinates of the mesh.
     pub dashed: Vec<([f32; 3], [f32; 3])>,
@@ -836,6 +842,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     // The body chosen dragged itself (concept v2 F8): where the drag began and the model's
     // bounds then.
     let body_grab_id = id.with("body_grab");
+    let body_piece_id = id.with("body_piece");
     let mut body_grab: Option<BodyGrab> = ui.data(|d| d.get_temp(body_grab_id));
     if resp.drag_started() {
         if let Some(at) = resp.interact_pointer_pos() {
@@ -845,6 +852,10 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
                 grab = Some((k, at, fitted));
             } else if ui.input(|i| i.pointer.primary_down()) && overlay.chosen_box.is_some_and(|b| ray_box(cam0.eye, cam0.ray(at - centre_of), b).is_some()) {
                 body_grab = Some((at, fitted));
+                ui.data_mut(|d| d.remove::<usize>(body_piece_id));
+            } else if let Some(k) = overlay.piece_boxes.iter().position(|b| ui.input(|i| i.pointer.primary_down()) && ray_box(cam0.eye, cam0.ray(at - centre_of), *b).is_some()) {
+                body_grab = Some((at, fitted));
+                ui.data_mut(|d| d.insert_temp(body_piece_id, k + 2));
             }
         }
     }
@@ -852,6 +863,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     let cam0 = camera_seen(bounds, (yaw, pitch, zoom), pan, size, overlay.orthographic);
     let mut moved = None;
     let mut body_dragged = None;
+    let mut piece = None;
     let mut mm_per_pixel = None;
     let point_going = point_grab && (resp.dragged() || ui.input(|i| i.pointer.primary_down()));
     if point_grab {
@@ -870,8 +882,10 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         by[deep] = 0.0;
         let going = resp.dragged() || ui.input(|i| i.pointer.primary_down());
         body_dragged = Some((by, going));
+        piece = ui.data(|d| d.get_temp::<usize>(body_piece_id));
         if !going {
             body_grab = None;
+            ui.data_mut(|d| d.remove::<usize>(body_piece_id));
         }
     } else if let Some((k, from, _)) = grab {
         let now = ui.input(|i| i.pointer.interact_pos()).unwrap_or(from);
@@ -1088,7 +1102,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         });
         ui.ctx().request_repaint();
     }
-    MeshView { drawn: true, clicked, snapped, moved, point, point_dragged, body_dragged, mm_per_pixel, secondary, response: Some(resp), looking: Some(cam.fwd), screen: Some((cam.right, cam.up)) }
+    MeshView { drawn: true, clicked, snapped, moved, point, point_dragged, body_dragged, piece, mm_per_pixel, secondary, response: Some(resp), looking: Some(cam.fwd), screen: Some((cam.right, cam.up)) }
 }
 
 /// How far the camera is from the middle of a model within `bounds` (mm).

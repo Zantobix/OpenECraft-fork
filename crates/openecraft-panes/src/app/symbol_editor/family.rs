@@ -1369,17 +1369,23 @@ pub fn apply_fix(se: &mut SymbolEditor, prj: &Project, fix: openecraft_core::fam
 /// edits, the preview shows the result): the rest of the base configuration in grey, not
 /// to be chosen (`context`, R37.11), and in 3D the wall or the mounting rail, always seen
 /// through (`mounting`, R37.15). Set in the ribbon Start › Drawing area.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Canvas {
     pub context: bool,
     pub mounting: bool,
     /// The grid of the step is drawn, in 2D and in 3D (B14.2).
     pub grid: bool,
+    /// *Result* (A-R54.V.3): the switches of the marks before it, given back when it goes off.
+    pub before: Option<[bool; 4]>,
+    /// A-R54.V.2: the display follows the editing (the value edited is shown); off, the variant
+    /// shown is `shown_variant` and only the values chosen are shown, said over the drawing area.
+    pub follows: bool,
+    pub shown_variant: String,
 }
 
 impl Default for Canvas {
     fn default() -> Self {
-        Canvas { context: true, mounting: true, grid: true }
+        Canvas { context: true, mounting: true, grid: true, before: None, follows: true, shown_variant: String::new() }
     }
 }
 
@@ -1480,11 +1486,11 @@ pub fn preview_values(prj: &Project, k: &str, os: &[Member], look: &str, active:
 
 /// What the drawing area and the preview show in every level (B15.2; reviews R54.2, R54.4):
 /// the values shown (`preview_values`) with the value edited on (`row`), so that what is
-/// edited is always seen.
-pub fn shown_now(prj: &Project, k: &str, os: &[Member], look: &str, active: &[String], chosen: Option<&(String, Vec<String>)>, row: &Row) -> Vec<String> {
+/// edited is always seen, unless the display does not follow the editing (`follows`, A-R54.V.2).
+pub fn shown_now(prj: &Project, k: &str, os: &[Member], look: &str, active: &[String], chosen: Option<&(String, Vec<String>)>, (row, follows): (&Row, bool)) -> Vec<String> {
     let now = preview_values(prj, k, os, look, active, chosen);
     match row {
-        Row::Option(o) if !now.contains(o) && os.iter().any(|m| &m.key == o) => families::switch_option(prj, k, &now, o, true),
+        Row::Option(o) if follows && !now.contains(o) && os.iter().any(|m| &m.key == o) => families::switch_option(prj, k, &now, o, true),
         _ => now,
     }
 }
@@ -1757,32 +1763,6 @@ pub fn row_title(row: &Row, (vs, os): (&[Member], &[Member])) -> Option<String> 
     }
 }
 
-/// The marks the preview `p` draws after the rule of B19 (review R58.12): what the value
-/// edited changes with [`Preview::derived`], the further pieces with [`Preview::repeated`];
-/// what is inherited is drawn as it is.
-pub fn marks_of(p: Preview) -> [Option<Mark>; 2] {
-    [p.derived.then(|| marks::mark_of(marks::State::Changed)).flatten(), p.repeated.then(|| marks::mark_of(marks::State::Further)).flatten()]
-}
-
-/// The icons of the preview (R36.8, R37.12): their switch, name, icon and tip.
-pub fn preview_switches(p: &mut Preview) -> [(&mut bool, &'static str, Icon, &'static str); 4] {
-    [
-        (&mut p.derived, tr_const!("Mark changes"), Icon::Layer, tr_const!("Marks what the value edited changes (green); what the variant inherits is drawn as it is")),
-        (&mut p.repeated, tr_const!("Mark repeated"), Icon::MultiCopy, tr_const!("Marks the copies of what is repeated per piece (grey, dashed)")),
-        (&mut p.filled, tr_const!("Fill in variables"), Icon::Text, tr_const!("Shows the texts with their variables filled in, {count} as the number of pieces shown")),
-        (&mut p.mounting, tr_const!("Show mounting"), Icon::Wall, tr_const!("Shows the wall or the mounting rail the device is mounted on, seen through")),
-    ]
-}
-
-/// The small icon buttons of the preview (R36.8).
-pub fn preview_icons(ui: &mut egui::Ui, p: &mut Preview) {
-    for (on, name, icon, tip) in preview_switches(p) {
-        if icons::toggle_button(ui, icon, &format!("{} – {}", tr(name), tr(tip)), *on).clicked() {
-            *on = !*on;
-        }
-    }
-}
-
 /// How the height `room` of the preview is shared (review R38.6, R37.1 before): the 3D
 /// view the upper two thirds, the installation plan and the schematic the lower third;
 /// smaller, both shrink (R37.7). Gives the heights of the 3D view and of the pictures.
@@ -1904,6 +1884,7 @@ pub fn zero_value(prj: &Project, key: &str, row: &Row) -> Option<String> {
 }
 
 pub use super::zero::{set_zero, zero_shown};
+pub use super::marks::{marks_of, preview_icons, preview_switches};
 
 /// What element `q` of a drawing is, with its icon.
 pub fn element_kind(q: &Prim) -> (Icon, &'static str) {
@@ -2712,6 +2693,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                 Row::Variant(v) => {
                     if let Some(i) = f.variants.iter().position(|x| &x.key == v) {
                         ui.label(RichText::new(tr_fmt!("Variant {}", families::translated(&f.variants[i].name))).strong());
+                        builds_on_note(ui, prj, &se.doc, v, vs); // review R58.10
                         egui::Grid::new("symed_variant").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
                             ui.label(tr("Key"));
                             key_field(ui, se, &row, v, edits);
@@ -4364,6 +4346,7 @@ pub fn canvas_hints(prj: &Project, doc: &Doc, view: View) -> Vec<Hint> {
     openecraft_core::family_checks::outside(prj, k)
         .into_iter()
         .map(|(i, off)| Hint { level: Severity::Warning, text: tr_fmt!("The connection {} lies {} mm outside the model; a click chooses it", list[i].name, format!("{off:.0}")), connection: Some(i) })
+        .chain(hidden_hint(prj, k)) // review R58.16: hidden in a family built on another
         .collect()
 }
 
@@ -4726,8 +4709,10 @@ pub mod overview;
 pub use overview::*;
 pub mod props_ui;
 pub mod rules_ui;
+mod requests;
+pub use requests::requests;
 mod shown;
-pub use shown::{further_views, is_plan, pieces_fields, shown_values};
+pub use shown::{further_views, is_plan, pieces_fields, shown_line, shown_values};
 pub mod structure;
 
 #[cfg(test)]
