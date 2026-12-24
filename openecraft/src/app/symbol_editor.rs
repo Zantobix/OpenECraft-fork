@@ -787,9 +787,9 @@ impl App {
                         // The layers of the number with `{count}` as written (R39.17), each
                         // to be clicked and edited on its layer (R41.4).
                         se.count_under.clear();
-                        // Review R58.14: in the base form the grey elements of the values shown
-                        // can be clicked as well, each edited on its layer.
-                        let of_layer = |e: &lay::Element| option.is_none() && u.layers.iter().find(|l| l.key == e.layer).is_some_and(|l| e.index < l.prims.len());
+                        // Review R58.14: the grey elements of the values shown and, on a variant, the
+                        // inherited ones of the base form can be clicked, each edited on its layer.
+                        let of_layer = |e: &lay::Element| option.is_none() && ((e.layer.is_empty() && e.index < u.prims.len()) || u.layers.iter().find(|l| l.key == e.layer).is_some_and(|l| e.index < l.prims.len()));
                         se.count_under.extend(sources.iter().enumerate().filter_map(|(at, e)| e.as_ref().filter(|e| of_layer(e)).map(|e| (at, e.layer.clone(), Hit::Prim(e.index), 0))));
                         let counted_from = under.len();
                         if se.canvas.context {
@@ -911,7 +911,7 @@ impl App {
                         // An element of a layer of the number clicked (R41.4): edited there.
                         if let Some((key, i, piece)) = se.count_pick.take() {
                             // A-R54.V.4: which piece was clicked, the original is chosen.
-                            lay::count(&look).filter(|_| piece > 1).map(|n| family::toast(ui.ctx(), tr_fmt!("Piece {} of {}: its original is chosen; the copies follow it at the step of the connection or layer", piece, n), false));
+                            if let Some(n) = lay::count(&look).filter(|_| piece > 1) { family::toast(ui.ctx(), tr_fmt!("Piece {} of {}: its original is chosen; the copies follow it at the step of the connection or layer", piece, n), false); }
                             if let Some(n) = lay::count_above(&key) {
                                 if lay::count(&se.look).is_none_or(|c| c <= n) {
                                     se.look = (n + 1).to_string();
@@ -1077,7 +1077,7 @@ impl App {
                                 let chosen_now = se.chosen_bodies();
                                 if let (false, Some(k), false) = (ui.ctx().text_edit_focused(), family_key.as_deref(), chosen_now.is_empty()) {
                                     // Only Del, not Backspace (review R41.5).
-                                    if { let os = ui.ctx().os(); ui.input(|i| openecraft_panes::app::symbol_editor::deletes(i, os)) } {
+                                    let os = ui.ctx().os(); if ui.input(|i| openecraft_panes::app::symbol_editor::deletes(i, os)) {
                                         // Remembered (review R48 B): deleted entirely, not hidden.
                                         let whole = family::del_choice(ui.ctx()) == Some(true);
                                         // Expert (review R50.20): hidden first and asked, by the structure.
@@ -2505,7 +2505,7 @@ fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &m
     let no_plan = matches!(&se.doc, Doc::Family(k) if !families::plan_drawn(prj, k));
     let views: Vec<(View, &UserSymbol)> = [View::Plan, View::Schematic].into_iter().zip(drawings).filter(|(v, _)| if family { !family::is_plan(*v) || !no_plan } else { v.drawing() == Some(drawings::Drawing::Schematic) }).filter_map(|(v, u)| u.map(|u| (v, u))).collect();
     // The 3D model: the view without a drawing.
-    let model = Some(View::Model).filter(|_| family);
+    let model = family.then_some(View::Model);
     let model_seen = model.is_some();
     let mut go = None;
     let configuration = match row_title(&se.row, (vs, os)) {

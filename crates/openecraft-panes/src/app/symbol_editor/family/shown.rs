@@ -132,11 +132,14 @@ fn rows(ui: &mut egui::Ui, prj: &Project, k: &str, (vs, os): (&[Member], &[Membe
     variant.map(Shown::Variant).or(count.map(Shown::Count))
 }
 
+/// A view with its picture (the five layers of primitives) and its connection labels.
+pub type Picture = (View, [Vec<Prim>; 5], Vec<(P, String)>);
+
 /// The pane Further views of a family: the 3D model `made` above (`k`: the family, none
 /// without a model; turned with `turn`), the pictures of the drawings below; every view of the
 /// family, the one edited marked (review R58.11). Gives the view clicked: a click on the 3D
 /// picture that is not a drag goes there too, its tooltip says so (review R58.14).
-pub fn further_views(ui: &mut egui::Ui, prj: &Project, se: &SymbolEditor, (k, look, found): (Option<&str>, &str, Option<&openecraft_core::parts::Part>), (made, turn, model): (Option<openecraft_parts::Mesh3d>, egui::Id, View), pictures: &[(View, [Vec<Prim>; 5], Vec<(P, String)>)], p: Preview) -> Option<View> {
+pub fn further_views(ui: &mut egui::Ui, prj: &Project, se: &SymbolEditor, (k, look, found): (Option<&str>, &str, Option<&openecraft_core::parts::Part>), (made, turn, model): (Option<openecraft_parts::Mesh3d>, egui::Id, View), pictures: &[Picture], p: Preview) -> Option<View> {
     let mut go = None;
     ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
         let width = ui.available_width().max(120.0);

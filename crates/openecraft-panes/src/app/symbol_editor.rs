@@ -1675,7 +1675,7 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     if !ui.ctx().text_edit_focused() {
         // Del deletes (review R39.14), Backspace not (review R41.5: while drawing it takes
         // back the last point).
-        if { let os = ui.ctx().os(); ui.input(|i| deletes(i, os)) } {
+        let os = ui.ctx().os(); if ui.input(|i| deletes(i, os)) {
             delete_hit(se, u);
         }
         shortcuts(ui, se, u);
