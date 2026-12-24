@@ -461,3 +461,64 @@ fn a_name_chosen_after_a_word_none_contains_follows_it() {
     // The list below the field is filtered by the same part.
     assert_eq!((typed_name("L{mou", true), typed_name("cou", true), typed_name("PE{n}", true), typed_name("5 * Cou", false)), ("mou", "", "", "Cou"));
 }
+
+#[test]
+fn a_name_in_a_part_can_be_emptied_and_a_number_typed_in_its_place() {
+    // Review R58.6 (video 2): from `piece` to a number, the letters deleted one by one left the
+    // last one ("0p", "5p"); now the part emptied is 0 in the number field, typed on there.
+    let ctx = egui::Context::default();
+    let names = vec![("piece".to_string(), "One piece".to_string())];
+    let spec = Number { decimals: 1, step: 1.0, ..Default::default() };
+    let mut part = "piece".to_string();
+    let id = egui::Id::unique("emptied");
+    let frame = |events: Vec<egui::Event>, part: &mut String| {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(400.0, 400.0))), events, ..Default::default() };
+        let mut field = egui::Rect::NOTHING;
+        ctx.run_ui(input, |ui| {
+            named_part(ui, id, part, &spec, &names, 48.0);
+            field = ui.min_rect();
+        }).textures_delta.clear();
+        field
+    };
+    let key = |k: egui::Key| egui::Event::Key { key: k, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() };
+    let field = frame(vec![], &mut part);
+    let at = field.left_center() + egui::vec2(8.0, 0.0);
+    let button = |pressed: bool| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+    frame(vec![egui::Event::PointerMoved(at), button(true)], &mut part);
+    frame(vec![button(false)], &mut part);
+    frame(vec![key(egui::Key::End)], &mut part);
+    for _ in 0.."piece".len() {
+        frame(vec![key(egui::Key::Backspace)], &mut part);
+    }
+    frame(vec![], &mut part);
+    assert_eq!(part, "0", "no letter left");
+    // Typed on in the number field (it has the focus): all of it replaced by 5.
+    frame(vec![key(egui::Key::Backspace), egui::Event::Text("5".into())], &mut part);
+    frame(vec![egui::Event::PointerMoved(egui::pos2(390.0, 390.0)), key(egui::Key::Tab)], &mut part);
+    frame(vec![], &mut part);
+    assert_eq!(part, "5");
+}
+
+#[test]
+fn the_parts_of_a_vector_with_names_share_one_line_and_their_strips_have_no_corners_out() {
+    // Review R58.1 (picture 1): x, y and z stepped downwards; the corners of the strip stood out
+    // below the rounded corners of the field.
+    let ctx = egui::Context::default();
+    let names = vec![("piece".to_string(), "One piece".to_string())];
+    let spec = Number { decimals: 1, step: 1.0, ..Default::default() };
+    let mut parts = vec!["1".to_string(), "piece".to_string(), "3".to_string()];
+    let id = egui::Id::unique("vec");
+    for _ in 0..3 {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(600.0, 400.0))), ..Default::default() };
+        ctx.run_ui(input, |ui| {
+            vector_parts(ui, id, &mut parts, &["x", "y", "z"], &spec, &names);
+        }).textures_delta.clear();
+    }
+    let strips: Vec<egui::Rect> = (0..3).map(|k| ctx.data(|d| d.get_temp(id.with(k).with("strip"))).expect("a strip")).collect();
+    assert!(strips.iter().all(|r| (r.top() - strips[0].top()).abs() < 0.5), "one line: {strips:?}");
+    let radius = ctx.global_style().visuals.widgets.inactive.corner_radius.sw as f32;
+    let fields: Vec<f32> = (0..3).map(|k| ctx.data(|d| d.get_temp::<f32>(id.with(k).with("field_width"))).unwrap()).collect();
+    for (s, w) in strips.iter().zip(&fields) {
+        assert!(s.width() <= w - 2.0 * radius + 0.5, "inside the straight edge of the field: {s:?} {w}");
+    }
+}

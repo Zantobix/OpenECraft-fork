@@ -258,7 +258,8 @@ fn number_typed(ui: &mut egui::Ui, value: &mut f64, spec: &Number, other: Option
             .custom_parser(move |t| {
                 let n = typed.parse(t);
                 if let Some(o) = other {
-                    *o.borrow_mut() = n.is_none().then(|| t.trim().to_string()).filter(|t| !t.is_empty());
+                    // Review R58.6: emptied, the text typed before is gone too (`Some("")`).
+                    *o.borrow_mut() = n.is_none().then(|| t.trim().to_string());
                 }
                 n
             });
@@ -314,14 +315,15 @@ pub fn vector(ui: &mut egui::Ui, values: &mut [f64], axes: &[&str], spec: &Numbe
 /// `n` axes drawn by `add`, each kept together, going on in the next line where the room left
 /// is narrower than the axis was in the frame before (review R56.12).
 fn axes_wrapped(ui: &mut egui::Ui, id: egui::Id, n: usize, mut add: impl FnMut(&mut egui::Ui, usize)) {
-    ui.horizontal_wrapped(|ui| {
+    // Review R58.1: the axes on one line from the top, not centred on the row growing with them.
+    ui.with_layout(egui::Layout::left_to_right(egui::Align::Min).with_main_wrap(true), |ui| {
         for k in 0..n {
             let key = id.with(("axis", k));
             let wide: f32 = ui.data(|d| d.get_temp(key)).unwrap_or(0.0);
             if k > 0 && wide > ui.available_rect_before_wrap().width() {
                 ui.end_row();
             }
-            let r = ui.horizontal(|ui| add(ui, k)).response.rect;
+            let r = ui.horizontal_top(|ui| add(ui, k)).response.rect;
             ui.data_mut(|d| d.insert_temp(key, r.width()));
         }
     });
@@ -361,6 +363,7 @@ pub fn named_part(ui: &mut egui::Ui, id: egui::Id, part: &mut String, spec: &Num
         }
         offered.extend(names.iter().cloned());
     }
+    let refocus = parse_number(part).is_some() && ui.data_mut(|d| d.remove_temp::<bool>(id.with("refocus"))).is_some();
     let typed_now = if parse_number(part).is_some() { ui.data(|d| d.get_temp::<String>(pending)).unwrap_or_default() } else { part.clone() };
     let (field, pick) = listed(ui, id, &offered, &typed_now, |ui| match parse_number(part) {
         Some(mut v) => {
@@ -373,6 +376,10 @@ pub fn named_part(ui: &mut egui::Ui, id: egui::Id, part: &mut String, spec: &Num
             // A name or a formula typed into the number field: kept while it is typed, taken
             // when the field is left.
             typed = match other.into_inner() {
+                Some(t) if t.is_empty() => {
+                    ui.data_mut(|d| d.remove::<String>(pending));
+                    String::new()
+                }
                 Some(t) => {
                     ui.data_mut(|d| d.insert_temp(pending, t.clone()));
                     t
@@ -388,16 +395,25 @@ pub fn named_part(ui: &mut egui::Ui, id: egui::Id, part: &mut String, spec: &Num
         _ => {
             let field = ui.add(egui::TextEdit::singleline(part).desired_width(width));
             changed |= field.changed();
+            // Review R58.6: a name emptied to its last letter is a number again (an empty part
+            // would keep the name before), typed on in the number field.
+            if field.changed() && part.trim().is_empty() {
+                *part = "0".into();
+                ui.data_mut(|d| d.insert_temp(id.with("refocus"), true));
+            }
             typed = part.clone();
             field
         }
     });
+    if refocus {
+        field.request_focus();
+    }
     if names.is_empty() {
         return changed;
     }
     if let Some(pick) = pick {
-        // "A number": empty, the caller puts the number the name stands for now.
-        *part = pick;
+        // "A number": 0 (review R58.6: an empty part would keep the name before).
+        *part = if pick.is_empty() { "0".into() } else { pick };
         ui.data_mut(|d| d.remove::<String>(pending));
         return true;
     }
@@ -442,7 +458,12 @@ pub fn listed(ui: &mut egui::Ui, id: egui::Id, names: &[(String, String)], typed
 /// The strip with ⌄ below a field of [`listed`], `width` wide: a click opens or closes the list
 /// of all names.
 fn list_strip(ui: &mut egui::Ui, id: egui::Id, width: f32) {
-    let (rect, resp) = ui.allocate_exact_size(egui::vec2(width.max(24.0), LIST_STRIP), egui::Sense::click());
+    // Review R58.1: under the straight part of the bottom edge of the field, so that no corner
+    // of the strip stands out beside its rounded corners.
+    let inset = f32::from(ui.visuals().widgets.inactive.corner_radius.sw);
+    ui.data_mut(|d| d.insert_temp(id.with("field_width"), width));
+    let (row, resp) = ui.allocate_exact_size(egui::vec2(width.max(24.0), LIST_STRIP), egui::Sense::click());
+    let rect = row.shrink2(egui::vec2(inset.min(row.width() / 4.0), 0.0));
     let resp = resp.on_hover_text(openecraft_i18n::tr("Show the names that can be chosen"));
     let v = ui.visuals();
     let fill = if resp.hovered() { v.widgets.hovered.weak_bg_fill } else { v.widgets.inactive.weak_bg_fill };
