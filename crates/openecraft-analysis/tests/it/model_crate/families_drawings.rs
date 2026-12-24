@@ -44,10 +44,12 @@ fn a_family_gets_drawings_whose_layers_follow_its_variants_and_options() {
     assert_eq!(r.schematic_symbol, sym);
     assert_eq!(ensure(&mut prj, "user.box", Drawing::Schematic, &|_, _| None).unwrap(), sym);
     assert_eq!(prj.symbols.len(), 1);
-    // A new variant is drawn over the one before it.
+    // A new variant builds on the base form only (review R58.17).
     let k = add_variant(&mut prj, "user.box", "Triple").unwrap();
     assert_eq!(k, "3");
-    assert_eq!(layers(&prj, &sym)[2], v("3", "2"));
+    assert_eq!(layers(&prj, &sym)[2], v("3", ""));
+    // Building on another variant is set by hand (*Inherits from*).
+    prj.symbols[0].layers[2].base = "2".into();
     rename_variant(&mut prj, "user.box", "2", "double").unwrap();
     assert_eq!(layers(&prj, &sym)[1..3], [v("double", "1"), v("3", "double")]);
     assert!(rename_variant(&mut prj, "user.box", "3", "1").is_err());
