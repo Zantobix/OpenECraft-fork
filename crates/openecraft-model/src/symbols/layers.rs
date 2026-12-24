@@ -773,6 +773,35 @@ pub fn further_into(under: &mut Vec<Prim>, layers: &[SymbolLayer], variant: &str
     from..under.len()
 }
 
+/// What each element of [`further_into`] is a copy of, in the same order (review R58.2: a further
+/// piece clicked in 2D chooses what it repeats, as in 3D): the layer, a connection point or an
+/// element, its index there and the piece.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FurtherSource {
+    pub layer: usize,
+    pub pin: bool,
+    pub index: usize,
+    pub piece: usize,
+}
+
+/// The sources of the elements [`further_into`] adds, one for each.
+pub fn further_sources(layers: &[SymbolLayer], variant: &str, options: &[String]) -> Vec<FurtherSource> {
+    let Some(n) = count(variant).filter(|n| *n > 1) else { return Vec::new() };
+    let shown = visible(layers, variant, options);
+    let mut out = Vec::new();
+    for j in shown.iter().copied().filter(|j| layers[*j].repeat.is_some()) {
+        let one = per_count(&layers[j], 1).prims.len();
+        let all = per_count(&layers[j], n).prims.len();
+        out.extend((one..all).map(|t| FurtherSource { layer: j, pin: false, index: t % one.max(1), piece: t / one.max(1) + 1 }));
+    }
+    for c in pin_copies(layers, variant, options).into_iter().filter(|c| c.piece > 1) {
+        let index = layers[c.layer].pins.iter().position(|x| piece_name(&x.label, c.piece) == c.pin.label).unwrap_or(0);
+        let rings = pin_ring(c.pin.pos, &c.pin.label).len();
+        out.extend(std::iter::repeat_n(FurtherSource { layer: c.layer, pin: true, index, piece: c.piece }, rings));
+    }
+    out
+}
+
 /// A connection point drawn around a drawing edited: a small ring at `c` with its name
 /// `label` beside it (the context, the further pieces).
 pub fn pin_ring(c: P, label: &str) -> Vec<Prim> {

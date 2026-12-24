@@ -2408,7 +2408,7 @@ pub enum Shown {
     /// copies per piece), the one chosen in [`CHOSEN`], those the value edited changes
     /// marked so (R38.10); the others, the context, marked as taken over when `context`,
     /// else left out (review R37.11, R38.9).
-    Canvas { context: bool, marks: Preview },
+    Canvas { context: bool, faded: bool, marks: Preview },
     /// The drawing area of the level Expert (review R49, Mock R48-2, 4): the base form with
     /// the values of the preview, the copies per piece too; with `faded` ("Show the unseen
     /// pale") the bodies the rules hide pale, so that they can be chosen.
@@ -2457,7 +2457,7 @@ pub fn drawn_list(prj: &Project, key: &str, (look, shown): (&str, &[String]), (r
     let values = values_for(prj, key, look, shown);
     let some = |list: Vec<(usize, Body)>| list.into_iter().map(|(i, b)| (Some(i), b)).collect::<Vec<_>>();
     match how {
-        Shown::Canvas { context, marks: p } => {
+        Shown::Canvas { context, faded, marks: p } => {
             // The context, in the order of the bodies (a cut still cuts).
             let mine: Vec<usize> = (0..bodies.len()).filter(|i| context || Some(*i) == chosen || own_body(&bodies[*i], row) || changed_body(&bodies[*i], row)).collect();
             // Review R52.6: a body of another layer that cuts the bodies shown cuts them here
@@ -2474,7 +2474,8 @@ pub fn drawn_list(prj: &Project, key: &str, (look, shown): (&str, &[String]), (r
             let kept: Vec<usize> = (0..bodies.len()).filter(|i| mine.contains(i) || cuts_mine(*i)).collect();
             let list: Vec<Body> = kept.iter().map(|i| bodies[*i].clone()).collect();
             let at = chosen.and_then(|c| kept.iter().position(|i| *i == c));
-            let list = tinted(&list, row, at, p.derived);
+            let mut list = tinted(&list, row, at, p.derived);
+            faded_hidden(&mut list, &values, faded);
             // Review R47.12: what a body cuts away is seen through, after the rest.
             // Review R51.23: only that of the body chosen.
             let cuts: Vec<(Option<usize>, Body)> = list.iter().enumerate().filter(|(j, b)| b.join == Join::Difference && Some(*j) == at).map(|(_, b)| (None, Body { join: Join::Union, color: CUT, changes: Vec::new(), repeat: String::new(), ..b.clone() })).collect();
@@ -2484,14 +2485,7 @@ pub fn drawn_list(prj: &Project, key: &str, (look, shown): (&str, &[String]), (r
         }
         Shown::Expert { faded, marks: p } => {
             let mut list = tinted(bodies, row, chosen, p.derived);
-            // A body that cuts and is not there cuts nothing, also when faded.
-            for b in list.iter_mut().filter(|b| faded && b.join == Join::Union) {
-                if !openecraft_parts::bodies::present(b, &values) {
-                    (b.when, b.group) = Default::default(); // review R56.13: its group's condition too
-                    b.rules.retain(|r| r.field != openecraft_parts::rules::VISIBLE);
-                    marked_as(b, Mark::Hidden); // grey after the rule (B19, review R58.12)
-                }
-            }
+            faded_hidden(&mut list, &values, faded);
             some(switched_copies(repeated_split(&list, &values, chosen, true), &list, p))
         }
         Shown::Preview(p) => {

@@ -271,7 +271,7 @@ pub struct SymbolEditor {
     /// The elements of the layers of the number in the context of the drawing area (review
     /// R41.4): their place among the elements drawn under, the key of their layer and their
     /// index there.
-    pub count_under: Vec<(usize, String, usize)>,
+    pub count_under: Vec<(usize, String, Hit)>,
     /// Where the elements of the base form drawn as the own ones begin among those drawn
     /// under (concept v2 0.4: the common graphics and what is repeated without a condition,
     /// whichever of them is edited); a click on one edits it (key empty: the common graphics).
@@ -285,7 +285,7 @@ pub struct SymbolEditor {
     /// The size of the drawing area as last drawn (B13: Fit fills it, not a size of its own).
     pub canvas_size: egui::Vec2,
     /// One of them clicked: edited on its layer next.
-    pub count_pick: Option<(String, usize)>,
+    pub count_pick: Option<(String, Hit)>,
     /// The connection chosen in the 3D view (review R41.2): its place in the list of the
     /// family's connections; its point is moved by its arrows.
     pub connection: Option<usize>,

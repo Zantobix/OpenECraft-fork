@@ -131,3 +131,76 @@ fn rows(ui: &mut egui::Ui, prj: &Project, k: &str, (vs, os): (&[Member], &[Membe
     }
     variant.map(Shown::Variant).or(count.map(Shown::Count))
 }
+
+/// The pane Further views of a family: the 3D model `made` above (`k`: the family, none
+/// without a model; turned with `turn`), the pictures of the drawings below; every view of the
+/// family, the one edited marked (review R58.11). Gives the view clicked: a click on the 3D
+/// picture that is not a drag goes there too, its tooltip says so (review R58.14).
+pub fn further_views(ui: &mut egui::Ui, prj: &Project, se: &SymbolEditor, (k, look, found): (Option<&str>, &str, Option<&openecraft_core::parts::Part>), (made, turn, model): (Option<openecraft_parts::Mesh3d>, egui::Id, View), pictures: &[(View, [Vec<Prim>; 5], Vec<(P, String)>)], p: Preview) -> Option<View> {
+    let mut go = None;
+    ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+        let width = ui.available_width().max(120.0);
+        let (upper, lower) = preview_split(ui.available_height() - 3.0 * ui.spacing().item_spacing.y - ui.text_style_height(&egui::TextStyle::Body));
+        let lower = if k.is_some() { lower } else { upper + lower };
+        if let Some(k) = k {
+            let edited = se.view == model;
+            if edited {
+                ui.label(RichText::new(tr_fmt!("{} (edited)", tr(model.title()))).strong());
+            } else if ui.link(tr(model.title())).on_hover_text(tr("Go to this view")).clicked() {
+                go = Some(model);
+            }
+            let size = egui::vec2(width, upper.max(40.0));
+            match made {
+                Some(mesh) => further_model(ui, prj, se, (k, look, found), (&mesh, turn, size), p, (model, &mut go)),
+                None => {
+                    ui.allocate_exact_size(size, egui::Sense::hover());
+                }
+            }
+        }
+        let n = pictures.len().max(1) as f32;
+        let each = ((width - 8.0 * (n - 1.0)) / n).max(40.0);
+        let size = egui::vec2(each, (each * 0.75).min(lower.max(30.0)));
+        ui.horizontal(|ui| {
+            for (view, parts, pins) in pictures {
+                let edited = *view == se.view;
+                let tip = if edited { tr_fmt!("{} (edited)", tr(view.title())) } else { format!("{} – {}", tr(view.title()), tr("Go to this view")) };
+                let r = result_picture(ui, parts, pins, p, size);
+                if edited {
+                    ui.painter().rect_stroke(r.rect, 3.0, ui.visuals().selection.stroke, egui::StrokeKind::Inside);
+                }
+                if r.on_hover_text(tip).clicked() && !edited {
+                    go = Some(*view);
+                }
+            }
+        });
+    });
+    go
+}
+
+/// The 3D picture of [`further_views`]: `mesh` with what it is mounted on, `size` big; a click
+/// that is not a drag goes to the model (`go`).
+fn further_model(ui: &mut egui::Ui, prj: &Project, se: &SymbolEditor, (k, look, found): (&str, &str, Option<&openecraft_core::parts::Part>), (mesh, turn, size): (&openecraft_parts::Mesh3d, egui::Id, egui::Vec2), p: Preview, (model, go): (View, &mut Option<View>)) {
+    let edited = se.view == model;
+    let with = mounting_drawn(families::mounting_with(prj, k, look), found).filter(|_| p.mounting).map(|r| openecraft_core::parts::reference::with_reference_drawn(found.unwrap_or(&openecraft_core::parts::Part::default()), mesh, r, false, false));
+    let drawn = with.as_ref().unwrap_or(mesh);
+    // Fitted to the device, not to the wall around it (R38.7).
+    // Linked, it shows what the drawing area shows: the same frame (review R46.9).
+    let frame = if se.preview_linked { ui.ctx().data(|d| d.get_temp::<([f32; 3], [f32; 3])>(egui::Id::unique("symbol_editor_frame").with(k))) } else { None };
+    let overlay = openecraft_canvas::panel_ui::mesh_view::Overlay { turn: Some(turn), compact: true, see_through: SEEN_THROUGH.to_vec(), frame: Some(frame.unwrap_or_else(|| mesh.bounds())), orthographic: se.preview_linked && se.orthographic, ..Default::default() };
+    let shown = openecraft_canvas::panel_ui::mesh_view::mesh_view_editing(ui, drawn, size, &overlay);
+    if !shown.drawn {
+        openecraft_ui::part_editor::mesh_preview(ui, drawn, size);
+    }
+    let tip = if edited { tr("The 3D model edited: drag to turn it, wheel to zoom").to_string() } else { format!("{} – {}", tr(model.title()), tr("click: go to this view; drag: turn it, wheel: zoom")) };
+    if let Some(r) = shown.response {
+        r.on_hover_text(tip);
+    }
+    if shown.clicked.is_some() && !edited {
+        *go = Some(model);
+    }
+}
+
+/// Whether `v` is the view of the installation plan symbol.
+pub fn is_plan(v: View) -> bool {
+    v.drawing() == Some(Drawing::Plan)
+}

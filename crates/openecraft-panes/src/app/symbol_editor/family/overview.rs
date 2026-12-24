@@ -414,16 +414,18 @@ pub enum FamilyRow {
     Base,
     Texts,
     Mounting,
+    PlanSymbol,
 }
 
 /// The properties of the family in its overview, in their order (B22: one table, each row in
 /// the form of every row, B9.2).
-pub const FAMILY_ROWS: [(FamilyRow, &str, &str); 5] = [
+pub const FAMILY_ROWS: [(FamilyRow, &str, &str); 6] = [
     (FamilyRow::Key, tr_const!("Key"), tr_const!("The key the devices and other families name the family by; it does not change")),
     (FamilyRow::Name, tr_const!("Name"), tr_const!("The name of the family as the library and the Insert center show it")),
     (FamilyRow::Base, tr_const!("Base family"), tr_const!("The family this one builds on: its variants, options, presets, drawings and values are this one's too, unless this one has its own of the same key")),
     (FamilyRow::Texts, tr_const!("Suggested texts"), tr_const!("Texts offered at the symbol, one per line")),
     (FamilyRow::Mounting, tr_const!("Mounting"), tr_const!("What the devices of the family are mounted on: a wall, the ceiling, the floor, the ground outdoors, a mounting rail or the mounting plate of an enclosure")),
+    (FamilyRow::PlanSymbol, tr_const!("Installation plan symbol"), tr_const!("Whether the devices are drawn in the installation plan; unless set, by the mounting: none on a mounting rail or mounting plate")),
 ];
 
 /// The field of row `row` of family `f` (key `k`) in its overview.
@@ -487,6 +489,11 @@ fn family_row(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFamily, r
             if families::mountings(&f.mounting) != own {
                 f.mounting = families::mounting_text(&own);
             }
+        }
+        FamilyRow::PlanSymbol => {
+            // Review R58.13: a device without a plan symbol shows no empty picture of it.
+            let auto = if families::plan_drawn_unless_set(prj, k) { tr("Automatic (yes)") } else { tr("Automatic (none)") };
+            openecraft_ui::fields::choice(ui, "symed_family_plan_symbol", &mut f.plan_symbol, &[(String::new(), auto.to_string()), ("yes".to_string(), tr("Yes").to_string()), ("no".to_string(), tr("None").to_string())]);
         }
     }
 }

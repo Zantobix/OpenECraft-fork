@@ -602,3 +602,20 @@ fn the_further_points_are_the_copies_of_the_points_from_the_second_piece_on() {
     let at = further_into(&mut under, &l, "3", &opts);
     assert_eq!((at.clone(), under[at].to_vec()), (1..under.len(), [further_pieces(&l, "3", &opts), copies].concat()));
 }
+
+#[test]
+fn every_element_of_the_further_pieces_knows_what_it_repeats() {
+    // Review R58.2: a further piece clicked in 2D chooses the element or point it repeats.
+    let mut cup = layer("1", LayerRole::Variant, "", "", 0.0);
+    cup.repeat = Some(p(10.0, 0.0));
+    cup.prims = vec![Prim::Line { a: p(0.0, 0.0), b: p(0.0, 4.0), dashed: false }, Prim::Circle { c: p(0.0, 6.0), r: 1.0, fill: false, color: None }];
+    cup.pins = vec![LayerPin { pos: p(0.0, -2.0), label: "L".into(), internal: false, step: None }];
+    let l = vec![cup];
+    let mut under = Vec::new();
+    let at = further_into(&mut under, &l, "3", &[]);
+    let sources = further_sources(&l, "3", &[]);
+    assert_eq!(sources.len(), at.len(), "one for each element");
+    assert_eq!(sources[..4].iter().map(|s| (s.pin, s.index, s.piece)).collect::<Vec<_>>(), [(false, 0, 2), (false, 1, 2), (false, 0, 3), (false, 1, 3)]);
+    assert!(sources[4..].iter().all(|s| s.pin && s.index == 0 && s.layer == 0));
+    assert_eq!(sources.last().unwrap().piece, 3);
+}

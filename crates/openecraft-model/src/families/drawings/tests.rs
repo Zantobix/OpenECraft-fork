@@ -120,3 +120,16 @@ fn a_new_variant_builds_on_the_base_form_only() {
     sync_layers(&mut layers, &vs, &[]);
     assert!(layers.iter().all(|l| l.base.is_empty()), "{layers:?}");
 }
+
+#[test]
+fn a_device_on_a_rail_has_no_plan_symbol_unless_set() {
+    // Review R58.13: "ein leeres symbol ist doch sinnlos" – by the mounting, and set by hand.
+    let mut prj = Project::default();
+    assert!(!super::super::plan_drawn(&prj, "mcb"), "a circuit breaker on the rail");
+    assert!(super::super::plan_drawn(&prj, "socket.schuko"), "a socket on the wall, from its base family");
+    let key = super::super::new_from(&mut prj, "mcb", true).unwrap();
+    assert!(!super::super::plan_drawn(&prj, &key), "as its base family");
+    own(&mut prj, &key).unwrap().plan_symbol = "yes".into();
+    assert!(super::super::plan_drawn(&prj, &key));
+    assert!(!super::super::plan_drawn_unless_set(&prj, &key));
+}

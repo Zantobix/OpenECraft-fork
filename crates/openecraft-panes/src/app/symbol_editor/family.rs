@@ -4727,7 +4727,7 @@ pub use overview::*;
 pub mod props_ui;
 pub mod rules_ui;
 mod shown;
-pub use shown::{pieces_fields, shown_values};
+pub use shown::{further_views, is_plan, pieces_fields, shown_values};
 pub mod structure;
 
 #[cfg(test)]

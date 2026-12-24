@@ -44,4 +44,4 @@ openecraft/src/app/insert_center_ui.rs View:: 2
 openecraft/src/app/symbol_editor.rs ComboBox 2
 openecraft/src/app/symbol_editor.rs DragValue 1
 openecraft/src/app/symbol_editor.rs Level:: 16
-openecraft/src/app/symbol_editor.rs View:: 37
+openecraft/src/app/symbol_editor.rs View:: 36

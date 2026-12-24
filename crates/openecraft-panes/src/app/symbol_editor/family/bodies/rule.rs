@@ -49,7 +49,7 @@ pub fn hiding_value(row: &Row) -> Option<&str> {
 impl Shown {
     /// The drawing area with its marks switched as those of the preview (B19, review R58.15).
     pub fn canvas(context: bool) -> Shown {
-        Shown::Canvas { context, marks: Preview::default() }
+        Shown::Canvas { context, faded: false, marks: Preview::default() }
     }
 
     pub fn expert(faded: bool) -> Shown {
@@ -64,4 +64,39 @@ impl Shown {
 /// *Mark repeated* of `p` is off (review R58.15: every colour of the rule can be switched off).
 pub(super) fn switched_copies(split: Vec<(usize, Body)>, list: &[Body], p: Preview) -> Vec<(usize, Body)> {
     split.into_iter().map(|(i, b)| if p.repeated || b.color != Mark::Repeated.key() { (i, b) } else { (i, Body { color: list[i].color, changes: list[i].changes.clone(), ..b }) }).collect()
+}
+
+/// The bodies of `list` the values hide drawn grey when `faded` (B19, review R58.12; in every
+/// level, review R58.9). A body that cuts and is not there cuts nothing, also when faded.
+pub(super) fn faded_hidden(list: &mut [Body], values: &openecraft_parts::bodies::Values, faded: bool) {
+    for b in list.iter_mut().filter(|b| faded && b.join == Join::Union) {
+        if !openecraft_parts::bodies::present(b, values) {
+            (b.when, b.group) = Default::default(); // review R56.13: its group's condition too
+            b.rules.retain(|r| r.field != openecraft_parts::rules::VISIBLE);
+            marked_as(b, Mark::Hidden);
+        }
+    }
+}
+
+/// How many bodies of family `key` the values `(look, shown)` hide (review R58.9: every level
+/// says so, with "Show pale").
+pub fn unseen(prj: &Project, key: &str, (look, shown): (&str, &[String])) -> usize {
+    let values = values_for(prj, key, look, shown);
+    layered(prj, key).iter().filter(|b| b.join == Join::Union && !openecraft_parts::bodies::present(b, &values)).count()
+}
+
+/// The line over a drawing area when the values shown hide `n` elements (review R58.9, in
+/// every level): how many, and a link that shows them pale (`faded`) or hides them again.
+pub fn unseen_line(ui: &mut egui::Ui, n: usize, faded: &mut bool) {
+    if n == 0 {
+        return;
+    }
+    ui.horizontal_wrapped(|ui| {
+        let text = if n == 1 { tr("1 element is hidden with the values shown").to_string() } else { tr_fmt!("{} elements are hidden with the values shown", n) };
+        ui.weak(text);
+        let (link, tip) = if *faded { (tr("Hide them"), tr("The hidden elements are not drawn")) } else { (tr("Show them pale"), tr("What the values hide stays on the drawing area, pale and dashed, so that it can be chosen")) };
+        if ui.link(link).on_hover_text(tip).clicked() {
+            *faded = !*faded;
+        }
+    });
 }

@@ -553,6 +553,7 @@ impl App {
         // A base family that is not placed (review R38.21): its drawings, empty, are not
         // shown as pictures.
         let unplaced = matches!(&se.doc, Doc::Family(k) if !families::placeable(prj, k));
+        let no_plan = matches!(&se.doc, Doc::Family(k) if !families::plan_drawn(prj, k));
         // Both drawings for the pictures in the lists (the edited one as it is edited below).
         // (in the 3D view neither drawing is edited: both are needed).
         let plan = if se.view == View::Plan { None } else { drawing(prj, &se.doc, View::Plan) };
@@ -701,6 +702,7 @@ impl App {
                         let condition = named.clone().filter(|_| se.expert());
                         shown_line(ui, prj, se, (&active_now, &base_active), &os);
                         let moded = mode_bar(ui, se, (&vs, &os), named, base_like, condition);
+                        bodies::unseen_line(ui, se.hidden_2d.len(), &mut se.expert.faded);
                         // An option is seen over the variant of the base configuration or over
                         // all of them at once (their union); a right click on their grey
                         // elements hides or changes them in the option.
@@ -785,16 +787,25 @@ impl App {
                         // The layers of the number with `{count}` as written (R39.17), each
                         // to be clicked and edited on its layer (R41.4).
                         se.count_under.clear();
+                        // Review R58.14: in the base form the grey elements of the values shown
+                        // can be clicked as well, each edited on its layer.
+                        if option.is_none() {
+                            let of_layer = |e: &lay::Element| u.layers.iter().find(|l| l.key == e.layer).is_some_and(|l| e.index < l.prims.len());
+                            se.count_under.extend(sources.iter().enumerate().filter_map(|(at, e)| e.as_ref().filter(|e| of_layer(e)).map(|e| (at, e.layer.clone(), Hit::Prim(e.index)))));
+                        }
                         let counted_from = under.len();
                         if se.canvas.context {
                             for (key, i, q) in count_layers_around_indexed(u, layer, &look, &active_now) {
-                                se.count_under.push((under.len(), key, i));
+                                se.count_under.push((under.len(), key, Hit::Prim(i)));
                                 under.push(q);
                             }
                         }
                         let counted_to = under.len();
                         // Review R55.9: the further pieces of what is repeated per piece, drawn as such (B19).
                         se.further_under = if se.canvas.context { lay::further_into(&mut under, &u.layers, &look, &active_now) } else { 0..0 };
+                        // Review R58.2: a further piece clicked chooses what it repeats, as in 3D.
+                        let copies = lay::further_sources(&u.layers, &look, &active_now).into_iter().filter(|_| se.canvas.context);
+                        se.count_under.extend(se.further_under.clone().zip(copies).map(|(at, f)| (at, u.layers[f.layer].key.clone(), if f.pin { Hit::Pin(f.index) } else { Hit::Prim(f.index) })));
                         se.first_piece = layer.is_some_and(|i| lay::repeat_of(&u.layers[i]).0 == lay::Repeat::PerPiece);
                         // The rest of the base form, drawn as the own elements and chosen with
                         // a click (the common graphics: key empty).
@@ -803,13 +814,13 @@ impl App {
                             let from = under.len();
                             if base_like {
                                 for (i, q) in u.prims.iter().enumerate() {
-                                    se.count_under.push((under.len(), String::new(), i));
+                                    se.count_under.push((under.len(), String::new(), Hit::Prim(i)));
                                     under.push(q.clone());
                                 }
                             }
                             for (_, l) in u.layers.iter().enumerate().filter(|(j, l)| Some(*j) != layer && lay::base_like(l)) {
                                 for (i, q) in l.prims.iter().enumerate() {
-                                    se.count_under.push((under.len(), l.key.clone(), i));
+                                    se.count_under.push((under.len(), l.key.clone(), Hit::Prim(i)));
                                     under.push(q.clone());
                                 }
                             }
@@ -910,8 +921,8 @@ impl App {
                                     se.preview.pieces = Some(n + 1);
                                 }
                             }
-                            se.row = if key.is_empty() { Row::Base } else { Row::Option(key) };
-                            se.set_selection(vec![Hit::Prim(i)]);
+                            se.row = u.layers.iter().find(|l| !key.is_empty() && l.key == key).map_or(Row::Base, family::row_of_layer);
+                            se.set_selection(vec![i]);
                         }
                         // Elements deleted from the common graphics or a variant: what the
                         // options hide follows.
@@ -986,10 +997,11 @@ impl App {
                         shown_line(ui, prj, se, (&active_now, &base_active), &os);
                         let condition = family_key.as_deref().zip(se.bodies.first).and_then(|(k, i)| families::bodies_of(prj, k).get(i).filter(|b| !b.when.is_empty()).map(|b| bodies::condition_text(prj, k, &b.when)));
                         let moded = mode_bar(ui, se, (&vs, &os), None, false, condition);
+                        bodies::unseen_line(ui, family_key.as_deref().map_or(0, |k| bodies::unseen(prj, k, (&look, &active))), &mut se.expert.faded);
                         // A family's own model (R37.1): all its bodies, the one chosen marked, those
                         // of other rows as context or left out (Start › Drawing area).
                         // What is drawn is what a click meets (review R55.1).
-                        let how = if se.expert() { bodies::Shown::Expert { faded: se.expert.faded, marks: se.preview } } else { bodies::Shown::Canvas { context: se.canvas.context, marks: se.preview } };
+                        let how = if se.expert() { bodies::Shown::Expert { faded: se.expert.faded, marks: se.preview } } else { bodies::Shown::Canvas { context: se.canvas.context, faded: se.expert.faded, marks: se.preview } };
                         let made = family_key.as_deref().and_then(|k| bodies::model(prj, k, (&look, &active), (&se.row, se.bodies.first), how));
                         // Only the bodies drawn are picked and snapped to (R36.4).
                         // With the context shown every body drawn is chosen there too (R39.9).
@@ -1410,7 +1422,8 @@ impl App {
                             }
                         }
                         for view in [View::Plan, View::Schematic] {
-                            if !family && view == View::Plan {
+                            // Review R58.13: no empty tile of a device without a plan symbol.
+                            if family::is_plan(view) && (!family || no_plan) {
                                 continue;
                             }
                             let u = match view {
@@ -1469,7 +1482,8 @@ impl App {
                             model_cell(ui, prj, if own_model(prj, &se.doc) { "" } else { &part }, mesh.as_ref(), false).on_hover_text(tr("The default of the parameter as a device shows it"));
                         }
                         for view in [View::Plan, View::Schematic] {
-                            if !family && view == View::Plan {
+                            // Review R58.13: no empty tile of a device without a plan symbol.
+                            if family::is_plan(view) && (!family || no_plan) {
                                 continue;
                             }
                             let u = match view {
@@ -1590,9 +1604,9 @@ impl App {
                     // The values shown in every level (B15.2, B21.10; reviews R54.2, R54.4,
                     // R54.5): one under the other, the list grows downwards and scrolls.
                     if let Doc::Family(k) = se.doc.clone() {
-                        let expert = se.expert();
+                        let se_basic = se.level.rank() == families::schema::BASIC;
                         let SymbolEditor { preview_values, expert: x, preview, look: shown_variant, row, .. } = se;
-                        match family::shown_values(ui, prj, &k, (&vs, &os), (&look, &active_now), counted_range, preview_values, expert.then_some(&mut x.faded)) {
+                        match family::shown_values(ui, prj, &k, (&vs, &os), (&look, &active_now), counted_range, preview_values, (!se_basic).then_some(&mut x.faded)) {
                             Some(family::Shown::Defaults) => preview.pieces = None,
                             Some(family::Shown::Count(n)) => preview.pieces = Some(n),
                             Some(family::Shown::Variant(v)) => {
@@ -2486,11 +2500,12 @@ fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &m
     // Values chosen in the preview show the device as it is, in its own colours, with what
     // the values change of colour and size (review R48 M5, M18): no marks of the layers.
     let p = Preview { derived: se.preview.derived && !free, ..se.preview };
-    // Only the views beside the one edited (B15.1, R54.7): its result is on the drawing area.
-    let others = se.view.others();
-    let views: Vec<(View, &UserSymbol)> = [View::Plan, View::Schematic].into_iter().zip(drawings).filter(|(v, _)| if family { others.contains(v) } else { *v == View::Schematic }).filter_map(|(v, u)| u.map(|u| (v, u))).collect();
+    // Review R58.11 (later than B15.1, R54.7): every view of the family, the one edited marked;
+    // review R58.13: no plan symbol for a device without one.
+    let no_plan = matches!(&se.doc, Doc::Family(k) if !families::plan_drawn(prj, k));
+    let views: Vec<(View, &UserSymbol)> = [View::Plan, View::Schematic].into_iter().zip(drawings).filter(|(v, _)| if family { !family::is_plan(*v) || !no_plan } else { v.drawing() == Some(drawings::Drawing::Schematic) }).filter_map(|(v, u)| u.map(|u| (v, u))).collect();
     // The 3D model: the view without a drawing.
-    let model = others.into_iter().find(|v| v.drawing().is_none()).filter(|_| family);
+    let model = Some(View::Model).filter(|_| family);
     let model_seen = model.is_some();
     let mut go = None;
     let configuration = match row_title(&se.row, (vs, os)) {
@@ -2523,49 +2538,10 @@ fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &m
         if p.coloured() {
             ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| legend(ui, &used));
         }
-        ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-            let width = ui.available_width().max(120.0);
-            let (upper, lower) = preview_split(ui.available_height() - 3.0 * ui.spacing().item_spacing.y - ui.text_style_height(&egui::TextStyle::Body));
-            let lower = if model_seen { lower } else { upper + lower };
-            if let (Doc::Family(k), Some(m)) = (&se.doc, model) {
-                if ui.link(m.title()).on_hover_text(tr("Go to this view")).clicked() {
-                    go = Some(m);
-                }
-                let found = vs.iter().find(|v| v.key == plook).and_then(|v| installation::find_part(prj, &v.part));
-                let reference = mounting_drawn(families::mounting_with(prj, k, &plook), found);
-                let size = vec2(width, upper.max(40.0));
-                match made {
-                    Some(mesh) => {
-                        let with = match reference {
-                            Some(r) if p.mounting => Some(openecraft_core::parts::reference::with_reference_drawn(found.unwrap_or(&openecraft_core::parts::Part::default()), &mesh, r, false, false)),
-                            _ => None,
-                        };
-                        let drawn = with.as_ref().unwrap_or(&mesh);
-                        let turn = if se.preview_linked { egui::Id::unique(TURN) } else { egui::Id::unique("symed_preview_turn") };
-                        // Fitted to the device, not to the wall around it (R38.7).
-                        // Linked, it shows what the drawing area shows: the same frame (review R46.9).
-                        let frame = if se.preview_linked { ui.ctx().data(|d| d.get_temp::<([f32; 3], [f32; 3])>(egui::Id::unique("symbol_editor_frame").with(k.as_str()))) } else { None };
-                        let overlay = openecraft_canvas::panel_ui::mesh_view::Overlay { turn: Some(turn), compact: true, see_through: SEEN_THROUGH.to_vec(), frame: Some(frame.unwrap_or_else(|| mesh.bounds())), orthographic: se.preview_linked && se.orthographic, ..Default::default() };
-                        if !openecraft_canvas::panel_ui::mesh_view::mesh_view_editing(ui, drawn, size, &overlay).drawn {
-                            openecraft_ui::part_editor::mesh_preview(ui, drawn, size);
-                        }
-                    }
-                    None => {
-                        ui.allocate_exact_size(size, Sense::hover());
-                    }
-                }
-            }
-            let n = views.len().max(1) as f32;
-            let each = ((width - 8.0 * (n - 1.0)) / n).max(40.0);
-            let size = vec2(each, (each * 0.75).min(lower.max(30.0)));
-            ui.horizontal(|ui| {
-                for (view, parts, pins) in &pictures {
-                    if result_picture(ui, parts, pins, p, size).on_hover_text(format!("{} – {}", view.title(), tr("Go to this view"))).clicked() {
-                        go = Some(*view);
-                    }
-                }
-            });
-        });
+        let k = match &se.doc { Doc::Family(k) if model_seen => Some(k.as_str()), _ => None };
+        let found = vs.iter().find(|v| v.key == plook).and_then(|v| installation::find_part(prj, &v.part));
+        let turn = if se.preview_linked { egui::Id::unique(TURN) } else { egui::Id::unique("symed_preview_turn") };
+        go = family::further_views(ui, prj, se, (k, &plook, found), (made, turn, View::Model), &pictures, p);
     });
     if let (Some(view), true) = (go, family) {
         family::go_to_view(se, prj, view);

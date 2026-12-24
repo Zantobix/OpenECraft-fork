@@ -71,6 +71,10 @@ pub struct DeviceFamily {
     /// first the one it is drawn on); empty: as the base family.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub mounting: String,
+    /// Whether its devices have an installation plan symbol (review R58.13): `yes`, `no`; empty:
+    /// as the base family, else by the mounting (none on a mounting rail or plate).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub plan_symbol: String,
     /// The zero point of the 3D model (R33.3): the point of the bodies that sits at the
     /// mounting reference (the face of the wall over a flush box), mm; the bodies are
     /// drawn from it.

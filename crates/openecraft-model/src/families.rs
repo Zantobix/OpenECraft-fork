@@ -953,6 +953,24 @@ pub fn mountings_of(prj: &Project, key: &str) -> Vec<Mounting> {
     lineage(prj, key).into_iter().map(|f| mountings(&f.mounting)).find(|m| !m.is_empty()).unwrap_or_default()
 }
 
+/// Whether the devices of family `key` have an installation plan symbol (review R58.13): set in
+/// the family or a base family, else not for a device on a mounting rail or plate.
+pub fn plan_drawn(prj: &Project, key: &str) -> bool {
+    match get(prj, key).map(|f| f.plan_symbol.as_str()).filter(|p| !p.is_empty()) {
+        Some(p) => p != "no",
+        None => plan_drawn_unless_set(prj, key),
+    }
+}
+
+/// [`plan_drawn`] of family `key` without its own setting: as its base family, else by the
+/// mounting.
+pub fn plan_drawn_unless_set(prj: &Project, key: &str) -> bool {
+    match lineage(prj, key).into_iter().skip(1).map(|f| f.plan_symbol.as_str()).find(|p| !p.is_empty()) {
+        Some(p) => p != "no",
+        None => !matches!(mounting_of(prj, key), Some(Mounting::Rail | Mounting::Plate)),
+    }
+}
+
 /// What a device of family `key` in variant `variant` is mounted on (review R46.8): of
 /// several mountings the one the variant names (a luminaire's variant Wall) or its own
 /// setting `mounting`, else the first, on which the family is drawn.

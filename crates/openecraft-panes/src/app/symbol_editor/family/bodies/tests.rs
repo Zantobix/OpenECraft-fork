@@ -857,6 +857,12 @@ fn the_drawing_area_of_expert_shows_the_pieces_side_by_side_and_the_unseen_pale(
     // are drawn pale with "Show the unseen pale".
     let pale = model(&prj, k, ("1", &[]), (&Row::Base, None), Shown::expert(true)).unwrap();
     assert!(pale.triangles.len() > one.triangles.len());
+    // Review R58.9: every level says how many are hidden and shows them pale on request.
+    assert!(unseen(&prj, k, ("1", &[])) > 0);
+    let plain = model(&prj, k, ("1", &[]), (&Row::Base, None), Shown::canvas(true)).unwrap();
+    let faded = model(&prj, k, ("1", &[]), (&Row::Base, None), Shown::Canvas { context: true, faded: true, marks: Default::default() }).unwrap();
+    assert_eq!(faded.triangles.len(), pale.triangles.len());
+    assert!(faded.triangles.len() > plain.triangles.len());
 }
 
 #[test]
@@ -1639,7 +1645,7 @@ fn the_drawing_area_in_3d_follows_the_switches_of_the_marks() {
     families::define(&mut prj, f).unwrap();
     let row = Row::Option("usb".into());
     let off = Preview { derived: false, repeated: false, ..Preview::default() };
-    let m = model(&prj, k, ("2", &["usb".to_string()]), (&row, None), Shown::Canvas { context: true, marks: off }).unwrap();
+    let m = model(&prj, k, ("2", &["usb".to_string()]), (&row, None), Shown::Canvas { context: true, faded: false, marks: off }).unwrap();
     assert!(m.colors.contains(&frame.color) && !m.colors.contains(&Mark::Changed.fill()));
     assert!(!m.colors.contains(&Mark::Repeated.fill()));
     let m = model(&prj, k, ("2", &["usb".to_string()]), (&row, None), Shown::canvas(true)).unwrap();
