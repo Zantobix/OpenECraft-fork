@@ -143,10 +143,9 @@ fn renamed_added(b: &UserSymbol, m: &mut UserSymbol, rec: &Inherited) -> Inherit
     let mut rec = rec.clone();
     let all = |u: &UserSymbol| u.ids.iter().chain(u.layers.iter().flat_map(|l| l.ids.iter())).cloned().collect::<Vec<String>>();
     let taken = all(b);
-    let mut next = taken.iter().chain(all(m).iter()).filter_map(|i| i.strip_prefix('e')?.parse::<u64>().ok()).max().unwrap_or(0) + 1;
-    for k in rec.added.iter_mut().filter(|k| taken.contains(&k[1])) {
+    let first = taken.iter().chain(all(m).iter()).filter_map(|i| i.strip_prefix('e')?.parse::<u64>().ok()).max().unwrap_or(0) + 1;
+    for (next, k) in (first..).zip(rec.added.iter_mut().filter(|k| taken.contains(&k[1]))) {
         let new = format!("e{next}");
-        next += 1;
         let ids = if k[0].is_empty() { Some(&mut m.ids) } else { m.layers.iter_mut().find(|l| place(l) == k[0]).map(|l| &mut l.ids) };
         if let Some(id) = ids.and_then(|ids| ids.iter_mut().find(|i| **i == k[1])) {
             id.clone_from(&new);
