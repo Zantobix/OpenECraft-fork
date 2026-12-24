@@ -603,11 +603,16 @@ fn a_value_taken_back_says_where_it_comes_from_again() {
             super::super::own_connections(&mut prj, k).unwrap()[0].when = vec!["usb".into()];
         }
         let values: Values = [("usb".to_string(), 1.0)].into_iter().collect();
+        let mode = origin(&prj, k, &t, r::MODE, &values);
+        assert!(matches!(mode, Origin::Inherited(_)), "{mode:?}");
         set(&mut prj, k, &t, r::VOLTAGE, "400", &Context::Always).unwrap();
         assert_eq!(origin(&prj, k, &t, r::VOLTAGE, &values), Origin::Own);
+        // Mouse proof P18: the other fields stay taken over (the repeat read as its own).
+        assert_eq!(origin(&prj, k, &t, r::MODE, &values), mode, "{renamed}");
         assert!(over_base(&prj, k, &t, r::VOLTAGE), "{renamed}");
         assert!(back_to_base(&mut prj, k, &t, r::VOLTAGE).unwrap());
         let line: Vec<_> = super::super::connection_line(&prj, k, &super::super::connections_of(&prj, k)[0].name).iter().map(|(f, c)| (f.key.clone(), c.voltage)).collect();
         assert_eq!(origin(&prj, k, &t, r::VOLTAGE, &values), before, "{renamed} {line:?}");
+        assert_eq!(origin(&prj, k, &t, r::MODE, &values), mode, "{renamed}");
     }
 }

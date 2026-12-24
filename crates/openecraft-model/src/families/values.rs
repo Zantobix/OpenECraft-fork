@@ -391,10 +391,16 @@ fn inherited_from(prj: &Project, key: &str, t: &Target, field: &str) -> Option<S
             }
             line.iter().find(|f| f.bodies.is_some()).map(|f| name(&f.key))
         }
-        // Field by field where the family has its own list (concept v2 0.6, Mock 19).
-        Target::Connection(i) if CONNECTION_OWN.contains(&field) && !own.connections.is_empty() => {
+        // Field by field where the family has its own list (concept v2 0.6, Mock 19), each
+        // field the base family gives (P18: the repeat of a connection read as its own once
+        // another field was changed).
+        Target::Connection(i) if !own.connections.is_empty() && super::CONNECTION_FIELDS.contains(&field) => {
             let c = super::connections_of(prj, key).get(*i)?.clone();
-            super::connection_origin(prj, key, &c.name).get(field).filter(|k| k.as_str() != key).map(|k| name(k))
+            match super::connection_origin(prj, key, &c.name).get(field) {
+                Some(k) => (k.as_str() != key).then(|| name(k)),
+                // Set nowhere: as the base family has it.
+                None => super::connection_line(prj, key, &c.name).iter().find(|(f, _)| f.key != key).map(|(f, _)| name(&f.key)),
+            }
         }
         Target::Connection(_) if own.connections.is_empty() => line.iter().find(|f| !f.connections.is_empty()).map(|f| name(&f.key)),
         Target::Group(g) => super::body_groups(prj, key).into_iter().find(|(_, x)| &x.key == g).filter(|(f, _)| f.key != key).map(|(f, _)| name(&f.key)),

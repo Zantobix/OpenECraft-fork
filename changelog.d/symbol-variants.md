@@ -471,4 +471,5 @@
   translated, so its rules keep working (before, every rule over the degree of protection of a
   socket outlet changed in German read "never true"); copies saved that way by an earlier
   version are read so that their rules hold again. An edit on the layer of a drawing keeps the
-  step of its connection points.
+  step of its connection points. A field of a connection taken over from the base family says so ("Taken over from
+  …") also after another field was changed or taken back.

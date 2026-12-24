@@ -1347,13 +1347,17 @@ pub fn connection_line<'a>(prj: &'a Project, key: &str, name: &str) -> Vec<(&'a 
     out
 }
 
-/// Where each field of connection `name` of family `key` comes from (concept v2 0.6): the
-/// family whose value it has, by field (`potential`, `direction`, `voltage`, `section`,
-/// `terminals`, `at`); empty for a field set nowhere.
+/// The fields of a connection that come from the connection of the same name of a base family
+/// one by one ([`inherit_connection`]) and that a window shows: where each comes from is
+/// [`connection_origin`].
+pub const CONNECTION_FIELDS: [&str; 9] = ["potential", "direction", "voltage", "section", "terminals", "at", "mode", "step", "step_2d"];
+
+/// [`CONNECTION_FIELDS`] of connection `name` of family `key` by the family whose value each
+/// has (concept v2 0.6); a field set nowhere is not in it.
 pub fn connection_origin(prj: &Project, key: &str, name: &str) -> std::collections::BTreeMap<&'static str, String> {
     let mut out = std::collections::BTreeMap::new();
     for (f, c) in connection_line(prj, key, name) {
-        for (field, set) in [("potential", !c.potential.is_empty()), ("direction", !c.direction.is_empty()), ("voltage", c.voltage.is_some()), ("section", c.section.is_some()), ("terminals", c.terminals.is_some()), ("at", c.at.is_some())] {
+        for (field, set) in [("potential", !c.potential.is_empty()), ("direction", !c.direction.is_empty()), ("voltage", c.voltage.is_some()), ("section", c.section.is_some()), ("terminals", c.terminals.is_some()), ("at", c.at.is_some()), ("mode", !c.mode.is_empty()), ("step", c.step.is_some() || !c.steps.iter().all(String::is_empty)), ("step_2d", c.step_2d.is_some() || !c.steps_2d.iter().all(String::is_empty))] {
             if set {
                 out.entry(field).or_insert_with(|| f.key.clone());
             }
