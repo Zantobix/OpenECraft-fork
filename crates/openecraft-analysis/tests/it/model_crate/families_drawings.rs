@@ -38,7 +38,8 @@ fn a_family_gets_drawings_whose_layers_follow_its_variants_and_options() {
     family(&mut prj);
     let sym = ensure(&mut prj, "user.box", Drawing::Schematic, &|_, _| None).unwrap();
     assert_eq!(sym, "user:family:user.box:schematic");
-    assert_eq!(layers(&prj, &sym), [v("1", ""), v("2", "1"), o("usb", "")]);
+    // Review R59.1: also when the drawing is made first every variant builds on the base form only.
+    assert_eq!(layers(&prj, &sym), [v("1", ""), v("2", ""), o("usb", "")]);
     // The family draws with it; a second call keeps it.
     let r = openecraft_core::families::resolve(&prj, "user.box", "2", &["usb".into()]).unwrap();
     assert_eq!(r.schematic_symbol, sym);
@@ -51,7 +52,7 @@ fn a_family_gets_drawings_whose_layers_follow_its_variants_and_options() {
     // Building on another variant is set by hand (*Inherits from*).
     prj.symbols[0].layers[2].base = "2".into();
     rename_variant(&mut prj, "user.box", "2", "double").unwrap();
-    assert_eq!(layers(&prj, &sym)[1..3], [v("double", "1"), v("3", "double")]);
+    assert_eq!(layers(&prj, &sym)[1..3], [v("double", ""), v("3", "double")]);
     assert!(rename_variant(&mut prj, "user.box", "3", "1").is_err());
     move_variant(&mut prj, "user.box", "1", true).unwrap();
     assert_eq!(get(&prj, "user.box").unwrap().older_form().variants.iter().map(|v| v.key.as_str()).collect::<Vec<_>>(), ["double", "1", "3"]);
@@ -163,9 +164,9 @@ fn moving_a_variant_down_drops_inheriting_from_what_is_now_over_it() {
     family(&mut prj);
     add_variant(&mut prj, "user.box", "Triple").unwrap();
     let sym = ensure(&mut prj, "user.box", Drawing::Plan, &|_, _| None).unwrap();
-    // 3 over 2 over 1; 3 moved under 2 inherits from 1 at most.
+    // Each on the base form (R59.1); 3 moved under 2 inherits from 1 at most.
     move_variant(&mut prj, "user.box", "3", false).unwrap();
-    assert_eq!(layers(&prj, &sym)[..3], [v("1", ""), v("3", ""), v("2", "1")]);
+    assert_eq!(layers(&prj, &sym)[..3], [v("1", ""), v("3", ""), v("2", "")]);
     set_variant_bases(&mut prj, "user.box", Drawing::Plan, "3", &["2".into(), "1".into()]).unwrap();
     assert_eq!(layers(&prj, &sym)[1], v("3", "1"));
 }
@@ -190,12 +191,14 @@ fn arcs_of_a_drafted_drawing_are_curves_with_handles() {
 }
 
 #[test]
-fn a_variant_drawing_nothing_of_its_own_builds_on_the_one_before() {
-    // The schematic symbols of the socket outlets are all alike: the common graphics.
-    let prj = Project::default();
-    let u = draft(&prj, "socket.schuko", Drawing::Schematic, &|_, _| None).unwrap();
+fn a_variant_drawing_nothing_of_its_own_builds_on_the_base_form_only() {
+    // Review R59.1: no variant builds on the one before by itself, also when it draws
+    // nothing of its own.
+    let mut prj = Project::default();
+    family(&mut prj);
+    let u = draft(&prj, "user.box", Drawing::Schematic, &|_, _| None).unwrap();
     let b = bases(&u);
-    assert!(b.iter().skip(1).all(|(_, base)| !base.is_empty()), "{b:?}");
+    assert!(b.len() == 2 && b.iter().all(|(_, base)| base.is_empty()), "{b:?}");
 }
 
 #[test]

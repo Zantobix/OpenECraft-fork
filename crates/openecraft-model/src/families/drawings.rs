@@ -153,41 +153,19 @@ pub fn draft(prj: &Project, key: &str, which: Drawing, current: &dyn Fn(&Project
         u.show_tag = def.show_tag;
         u.pins = shared.iter().map(|x| UserPin { pos: x.pos, label: x.label.into(), internal: x.internal }).collect();
     }
-    // What the symbols of all variants draw alike is the common graphics; a variant whose
-    // symbol holds all of an earlier one's builds on it (the triple socket outlet on the
-    // single one) and draws only the rest, as a layer over it.
+    // What the symbols of all variants draw alike is the common graphics; each variant draws
+    // the rest of its symbol on its layer over it. Review R59.1: also when the drawing is made
+    // first, a variant builds on the base form only ("Inherits from" is set by hand).
     let full: Vec<Option<Vec<Prim>>> = defs.iter().map(|d| d.as_ref().map(|d| d.visible_prims("", &[]).into_owned())).collect();
     let drawn: Vec<&Vec<Prim>> = full.iter().flatten().collect();
     if drawn.len() >= 2 {
         u.prims = drawn[0].iter().filter(|q| drawn.iter().all(|w| w.contains(q))).cloned().collect();
         u.prims.dedup();
-        // Not when it is all of a variant: that variant is the bottom one the others build
-        // on (a breaker of one pole), not the common graphics.
-        if drawn.iter().any(|w| contains(&u.prims, w)) {
-            u.prims.clear();
-        }
     }
-    let own: Vec<Option<Vec<Prim>>> = full.iter().map(|f| f.as_ref().map(|f| without(f, &u.prims))).collect();
-    let pins_of: Vec<Vec<crate::symbols::layers::LayerPin>> = defs
-        .iter()
-        .map(|d| d.iter().flat_map(|d| d.pins.iter()).filter(|p| !shared.iter().any(|q| q.pos.same(p.pos))).map(|p| crate::symbols::layers::LayerPin { pos: p.pos, label: p.label.into(), internal: p.internal, step: None }).collect())
-        .collect();
-    for (n, v) in vs.iter().enumerate() {
-        let (base, prims, pins) = match &own[n] {
-            // One without a symbol over the variant before it.
-            None => (if n > 0 { vs[n - 1].key.clone() } else { String::new() }, Vec::new(), Vec::new()),
-            Some(mine) => {
-                let under = (0..n).filter(|m| own[*m].as_ref().is_some_and(|o| !o.is_empty() && contains(mine, o))).max_by_key(|m| own[*m].as_ref().map_or(0, Vec::len));
-                match under {
-                    Some(m) => (vs[m].key.clone(), without(mine, own[m].as_ref().unwrap_or(&Vec::new())), pins_of[n].iter().filter(|p| !pins_of[m].iter().any(|q| q.pos.same(p.pos))).cloned().collect()),
-                    // Nothing of its own (all of it is the common graphics): over the
-                    // variant before it, as a new one would be.
-                    None if mine.is_empty() && pins_of[n].is_empty() && n > 0 => (vs[n - 1].key.clone(), Vec::new(), Vec::new()),
-                    None => (String::new(), mine.clone(), pins_of[n].clone()),
-                }
-            }
-        };
-        u.layers.push(SymbolLayer { key: v.key.clone(), name: v.name.clone(), base, pins, prims, ..Default::default() });
+    let pins_of = defs.iter().map(|d| d.iter().flat_map(|d| d.pins.iter()).filter(|p| !shared.iter().any(|q| q.pos.same(p.pos))).map(|p| crate::symbols::layers::LayerPin { pos: p.pos, label: p.label.into(), internal: p.internal, step: None }).collect::<Vec<_>>());
+    for ((v, f), pins) in vs.iter().zip(&full).zip(pins_of) {
+        let prims = f.as_ref().map(|f| without(f, &u.prims)).unwrap_or_default();
+        u.layers.push(SymbolLayer { key: v.key.clone(), name: v.name.clone(), prims, pins, ..Default::default() });
     }
     // The graphics the symbol of a variant has for an option (a built-in socket outlet
     // for its hinged lid) are the option's layer for that variant.
@@ -305,11 +283,6 @@ fn without(all: &[Prim], drop: &[Prim]) -> Vec<Prim> {
         }
     }
     out
-}
-
-/// Whether `all` holds every element of `part` (as often).
-fn contains(all: &[Prim], part: &[Prim]) -> bool {
-    without(all, part).len() + part.len() == all.len()
 }
 
 /// Gives family `key` its own drawing `which` (a user symbol, see [`draft`]) unless it has

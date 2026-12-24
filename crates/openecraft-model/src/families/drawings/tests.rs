@@ -122,6 +122,23 @@ fn a_new_variant_builds_on_the_base_form_only() {
 }
 
 #[test]
+fn the_drawing_made_first_builds_every_variant_on_the_base_form_only() {
+    // Review R59.1 ("Ja nur Grundform und mit der Option zum vererben"): also when the drawing
+    // is made from the symbols of the variants, no variant builds on the one before; what all
+    // share is the base form, each variant draws the rest of its symbol.
+    let mut prj = Project::default();
+    let form = crate::model::families::OldForm { variants: vec![Variant { key: "1p".into(), name: "1p".into(), schematic_symbol: "cb1".into(), ..Default::default() }, Variant { key: "2p".into(), name: "2p".into(), schematic_symbol: "cb2".into(), ..Default::default() }], ..Default::default() };
+    super::super::define(&mut prj, super::super::params::with_form(DeviceFamily { key: "user.cb".into(), name: "CB".into(), ..Default::default() }, form)).unwrap();
+    let u = draft(&prj, "user.cb", Drawing::Schematic, &|_, v| (!v.schematic_symbol.is_empty()).then(|| v.schematic_symbol.clone())).unwrap();
+    assert!(u.layers.iter().filter(|l| l.role == LayerRole::Variant).all(|l| l.base.is_empty() && l.more.is_empty()), "{:?}", u.layers);
+    for (v, sym) in [("1p", "cb1"), ("2p", "cb2")] {
+        let shown = crate::symbols::layers::prims(&u.prims, &u.layers, v, &[]);
+        let def = prj.symbol(sym).unwrap();
+        assert_eq!(shown.len(), def.visible_prims("", &[]).len(), "{v}: drawn as its symbol, nothing twice");
+    }
+}
+
+#[test]
 fn a_device_on_a_rail_has_no_plan_symbol_unless_set() {
     // Review R58.13: "ein leeres symbol ist doch sinnlos" – by the mounting, and set by hand.
     let mut prj = Project::default();
