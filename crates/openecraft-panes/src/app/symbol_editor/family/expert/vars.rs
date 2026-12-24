@@ -43,7 +43,6 @@ pub fn variables(prj: &Project, key: &str) -> Vec<Var> {
     let stored = families::params::stored(prj, key);
     families::params::of_family(prj, key)
         .settable()
-        .cloned()
         .map(|p| {
             use families::params::Kind;
             let (kind, values, keys) = match &p.kind {
