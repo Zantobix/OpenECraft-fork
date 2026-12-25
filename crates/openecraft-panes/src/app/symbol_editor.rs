@@ -1589,7 +1589,7 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     if let Some(what) = se.do_request.take() {
         run(se, u, what);
     }
-    let pal = Palette::new(ui.visuals().dark_mode);
+    let pal = marks::palette(ui.visuals().dark_mode);
     // Room below for the legend and the hint as they wrap (reviews R41.16, R56.11: wrapped, the
     // hint ran out of the window at the bottom).
     let below = ui.text_style_height(&egui::TextStyle::Body) + family::hint_room(ui, family::HINT_2D) + 3.0 * ui.spacing().item_spacing.y;

@@ -408,6 +408,12 @@ pub fn ink(c: [u8; 3]) -> egui::Color32 {
     openecraft_ui::style::rgb(c)
 }
 
+/// The colours of the 2D drawing area: what is chosen magenta, as in 3D (B19.4, mouse test
+/// P22b: it was the orange of the page editor).
+pub fn palette(dark: bool) -> crate::editor::Palette {
+    crate::editor::Palette { selected: ink(mark::CHOSEN), ..crate::editor::Palette::new(dark) }
+}
+
 pub fn swatch(painter: &egui::Painter, rect: egui::Rect, mark: Mark) {
     let colour = ink(mark.line());
     let y = rect.center().y;

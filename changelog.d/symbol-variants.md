@@ -515,4 +515,4 @@
   names of connection points stay in the colour of texts where their point is marked blue;
   a condition on a built-in value can be clicked in every language and is written back with
   the name the family stores; while the symbol editor is open the project behind it is shown
-  as it is, not greyed, and takes no clicks.
+  as it is, not greyed, and takes no clicks; what is chosen in 2D is magenta as in 3D.

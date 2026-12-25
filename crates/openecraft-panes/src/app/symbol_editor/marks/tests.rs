@@ -205,3 +205,12 @@ fn the_name_of_a_connection_point_is_in_the_colour_of_texts_whatever_its_mark() 
     under_drawn(&mut l, &[text], &[State::Inherited], &SymbolInst::default());
     assert_eq!(l.1, [Ink::Color(openecraft_ui::style::mark::TAKEN)], "another text keeps the mark");
 }
+
+#[test]
+fn what_is_chosen_is_magenta_in_2d_as_in_3d() {
+    // B19.4 (mouse test P22b): the drawing area of 2D drew what is chosen in the orange of the
+    // page editor.
+    for dark in [false, true] {
+        assert_eq!(palette(dark).selected, ink(openecraft_ui::style::mark::CHOSEN));
+    }
+}
