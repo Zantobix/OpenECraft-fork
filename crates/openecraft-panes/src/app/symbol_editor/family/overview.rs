@@ -937,7 +937,8 @@ pub fn hidden_line_3d(ui: &mut egui::Ui, prj: &Project, k: Option<&str>, row: &R
 /// it): where it comes from, what the value or variant can do with it and its fields; the first
 /// field changed makes it a change there, chosen (R47.21: edited at once, the base form stays).
 pub fn ghost_properties(ui: &mut egui::Ui, se: &mut SymbolEditor, (vs, os): (&[Member], &[Member]), edited: &mut Option<UserSymbol>, look: &str) {
-    let (Some(e), Row::Option(_) | Row::Variant(_)) = (se.ghost_pick.clone(), &se.row) else { return };
+    // Only on a drawing (mouse proof P21: it stayed shown after switching to 3D).
+    let (Some(e), Row::Option(_) | Row::Variant(_), Some(_)) = (se.ghost_pick.clone(), &se.row, se.view.drawing()) else { return };
     let variant = vs.iter().find(|v| v.key == e.layer).map_or(e.layer.clone(), |v| families::translated(&v.name));
     let value = row_title(&se.row, (vs, os)).unwrap_or_default();
     ui.label(RichText::new(tr("Element of a variant")).strong());

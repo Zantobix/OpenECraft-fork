@@ -91,6 +91,13 @@ pub fn only_here(prj: &Project, key: &str, b: &Body, row: &Row) -> bool {
 pub fn row_effects(prj: &Project, key: &str, (look, shown): (&str, &[String]), row: &Row) -> (Vec<usize>, Vec<usize>) {
     let effects = match row {
         Row::Option(k) if !k.starts_with(lay::COUNT_ABOVE) => effects(prj, key, (look, shown), k),
+        // A variant changes as a value does (R60.5): against what it inherits, itself left out.
+        Row::Variant(v) if v.parse::<u32>().is_err() => {
+            let with = values_for(prj, key, v, shown);
+            let mut without = with.clone();
+            without.remove(v.as_str());
+            layered(prj, key).iter().map(|b| effect(b, (&with, &without))).collect()
+        }
         Row::Family | Row::Base => effects(prj, key, (look, shown), "").into_iter().map(|e| if e == Effect::Changed { e } else { Effect::None }).collect(),
         _ => Vec::new(),
     };

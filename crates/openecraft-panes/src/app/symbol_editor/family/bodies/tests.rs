@@ -1783,3 +1783,30 @@ fn deleting_in_a_value_or_variant_deletes_only_what_is_there_alone() {
     assert_eq!(list.iter().map(|b| b.name.as_str()).collect::<Vec<_>>(), ["Either", "Per"]);
     assert_eq!(list[0].when, ["usb|spd", "!usb"], "hidden with the value only");
 }
+
+#[test]
+fn what_is_set_on_a_body_while_a_variant_is_edited_is_its_change_and_green() {
+    // Mouse proof P21 (R60.5): a field of a body of the base form changed while a variant was
+    // edited changed the body for every variant and was not green; set in the variant's layer, it
+    // holds with the variant only and is green there.
+    let mut prj = Project::default();
+    let k = "t";
+    let mut f = openecraft_core::model::families::DeviceFamily { key: k.into(), name: "T".into(), ..Default::default() };
+    f.bodies = Some(vec![Body::new(Shape::Box { size: [1.0; 3] })]);
+    families::define(&mut prj, f).unwrap();
+    for name in ["one", "two"] {
+        let v = families::drawings::add_variant(&mut prj, k, name).unwrap();
+        families::drawings::rename_variant(&mut prj, k, &v, name).unwrap();
+    }
+    let v = "one".to_string();
+    let ctx = openecraft_core::families::values::layer_context(&prj, k, &v).expect("a variant is a layer");
+    let before = layered(&prj, k)[0].size();
+    openecraft_core::families::values::set(&mut prj, k, &openecraft_core::families::rules::body_target(0), openecraft_parts::rules::SIZE, "7; 8; 9", &ctx).unwrap();
+    let (_, changed) = row_effects(&prj, k, (&v, &[]), &Row::Variant(v.clone()));
+    assert!(changed.contains(&0), "{changed:?}");
+    let other = families::variants(&prj, k).into_iter().map(|(_, x)| x.key).find(|x| x != &v && x.parse::<u32>().is_err());
+    if let Some(o) = other {
+        let b = layered(&prj, k)[0].applied(&values_for(&prj, k, &o, &[]));
+        assert_eq!(b.size(), before, "another variant keeps it");
+    }
+}

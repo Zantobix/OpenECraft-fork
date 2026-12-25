@@ -1756,9 +1756,10 @@ pub fn body_settings(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row),
     let values = values_for(prj, key, look, shown);
     let value = match row {
         Row::Option(k) if !k.starts_with(lay::COUNT_ABOVE) => Some(k.as_str()),
+        Row::Variant(v) if v.parse::<u32>().is_err() => Some(v.as_str()),
         _ => None,
     };
-    // Review R39.9: a body the value edited does not have itself is changed by it: what is
+    // Review R39.9 (R60.5: a variant as a value): a body the value edited does not have itself is changed by it: what is
     // set here is the change of the value (R39.5), the body itself stays.
     let prefill = condition_of_row(row);
     let changed = match value {
