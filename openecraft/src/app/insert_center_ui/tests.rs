@@ -280,3 +280,17 @@ fn a_part_whose_symbol_the_project_has_needs_no_step() {
     assert_eq!(ema::part_symbol_ready(&s.prj, &part, None), ema::Ready::Symbol(Some(found)));
     drop(variants);
 }
+
+#[test]
+fn a_built_in_family_changed_in_the_library_is_the_one_placed() {
+    // Found by mouse for test version 6 (review R60.1): the change stayed in the library,
+    // the Insert center showed and placed the built-in family.
+    let mut app = app();
+    let mut changed = openecraft_core::families::editable(openecraft_core::families::get(&app.session.prj, "socket.schuko").unwrap());
+    changed.name = "My socket".into();
+    app.library.prj.property_db.families.push(changed);
+    let (title, _, _) = app.entry_texts(&Entry::Family("socket.schuko".into())).unwrap();
+    assert!(title.contains("My socket"), "{title}");
+    app.insert_entry(&egui::Context::default(), Entry::Family("socket.schuko".into()));
+    assert!(app.session.prj.property_db.families.iter().any(|f| f.key == "socket.schuko" && f.name == "My socket"));
+}

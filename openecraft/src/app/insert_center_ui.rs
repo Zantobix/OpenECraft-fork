@@ -50,9 +50,11 @@ impl App {
         }
     }
 
-    /// Where family `k` is defined: the project, else the user's library.
+    /// Where family `k` is defined: the project's own version, else the user's library
+    /// (which may change a built-in family), else the built-in one.
     fn family_source(&self, k: &str) -> &Project {
-        if openecraft_core::families::get(&self.session.prj, k).is_some() { &self.session.prj } else { &self.library.prj }
+        let own = |p: &Project| p.property_db.families.iter().any(|f| f.key == k);
+        if !own(&self.session.prj) && (own(&self.library.prj) || openecraft_core::families::get(&self.session.prj, k).is_none()) { &self.library.prj } else { &self.session.prj }
     }
 
     #[allow(clippy::too_many_lines)]
@@ -619,11 +621,15 @@ impl App {
         self.notify(ctx, status);
     }
 
-    /// A family of the user's library goes into the project before it is placed (with
-    /// its drawings), so that the project keeps what it uses.
+    /// A family of the user's library (a built-in one changed there too, review R60.1) goes
+    /// into the project before it is placed, with its drawings, so that the project keeps
+    /// what it uses; the versions the project has already stay.
     fn family_into_project(&mut self, k: &str) {
-        if openecraft_core::families::get(&self.session.prj, k).is_none() {
-            let _ = self.use_library_family(k);
+        let (mut fams, mut symbols) = openecraft_core::families::library::to_adopt(&self.library.prj, k);
+        fams.retain(|f| !self.session.prj.property_db.families.iter().any(|x| x.key == f.key));
+        symbols.retain(|u| !self.session.prj.symbols.iter().any(|x| x.key == u.key));
+        if !fams.is_empty() {
+            let _ = self.use_in_project(fams, symbols);
         }
     }
 
