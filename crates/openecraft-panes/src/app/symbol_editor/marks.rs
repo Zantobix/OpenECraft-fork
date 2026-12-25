@@ -1,7 +1,7 @@
 //! The marks of the symbol editor, after the one rule of building block B19 (review R58.12,
-//! [`mark::RULE_TABLE`]): what is of the variant shown is drawn as it is, the layer's own and
-//! what it inherits; what a value changes is green; grey (dark faces, light lines) only the
-//! further pieces, dashed, and what is hidden in the variant. The same everywhere: the
+//! [`mark::RULE_TABLE`]): what is the layer's own is drawn as it is; what it inherits unchanged
+//! is blue, "taken over" (review R60.3); what a value changes is green; grey (dark faces, light
+//! lines) only the further pieces, dashed, and what is hidden in the variant. The same everywhere: the
 //! pictures of the cards, the further views and the drawing area, in 2D and in 3D. Violet is
 //! the layer edited (its bar and frame, `MODE`).
 
@@ -24,6 +24,9 @@ pub enum Mark {
     Changed,
     /// Repeated per piece: the copies of what is drawn once for each piece, grey dashed.
     Repeated,
+    /// Inherited unchanged from the base form, the variant built on or the base family: blue,
+    /// "taken over" (review R60.3).
+    Taken,
 }
 
 use openecraft_ui::style::mark;
@@ -46,7 +49,8 @@ pub const MODE: [u8; 3] = mark::EDITED;
 /// of drawing asks this, so that 2D, 3D, the pictures and the legend agree (B19).
 pub fn mark_of(s: State) -> Option<Mark> {
     match s {
-        State::Own | State::Inherited => None,
+        State::Own => None,
+        State::Inherited => Some(Mark::Taken),
         State::Changed => Some(Mark::Changed),
         State::Further => Some(Mark::Repeated),
         State::Hidden => Some(Mark::Hidden),
@@ -54,7 +58,7 @@ pub fn mark_of(s: State) -> Option<Mark> {
 }
 
 impl Mark {
-    pub const ALL: [Mark; 3] = [Mark::Hidden, Mark::Changed, Mark::Repeated];
+    pub const ALL: [Mark; 4] = [Mark::Hidden, Mark::Changed, Mark::Taken, Mark::Repeated];
 
     /// The state of the rule it draws.
     pub fn state(self) -> State {
@@ -62,6 +66,7 @@ impl Mark {
             Mark::Hidden => State::Hidden,
             Mark::Changed => State::Changed,
             Mark::Repeated => State::Further,
+            Mark::Taken => State::Inherited,
         }
     }
 
@@ -77,6 +82,7 @@ impl Mark {
             Mark::Hidden => tr_const!("hidden in this variant"),
             Mark::Changed => tr_const!("changed against what is inherited"),
             Mark::Repeated => tr_const!("further pieces"),
+            Mark::Taken => tr_const!("taken over"),
         }
     }
 
@@ -86,6 +92,7 @@ impl Mark {
             Mark::Hidden => tr_const!("Grey: not drawn in the variant shown, seen because the unseen are shown pale"),
             Mark::Changed => tr_const!("Green: changed against what is inherited, by the value or variant edited or in this family (colour, place, size)"),
             Mark::Repeated => tr_const!("Grey and dashed: the further pieces of what is repeated per piece"),
+            Mark::Taken => tr_const!("Blue: inherited unchanged, from the base form, the variant it builds on or the base family"),
         }
     }
 
@@ -112,6 +119,18 @@ impl Mark {
             Mark::Hidden => [1, 254, 3],
             Mark::Changed => [3, 1, 254],
             Mark::Repeated => [254, 3, 1],
+            Mark::Taken => [2, 253, 252],
+        }
+    }
+
+    /// Whether the switches of the preview `p` let it be drawn (review R58.15: every colour of
+    /// the rule can be switched off; what is hidden is drawn only when shown pale).
+    pub fn on(self, p: super::family::Preview) -> bool {
+        match self {
+            Mark::Changed => p.derived,
+            Mark::Repeated => p.repeated,
+            Mark::Taken => p.inherited,
+            Mark::Hidden => true,
         }
     }
 }
@@ -234,7 +253,7 @@ pub fn drawn(d: &mut dyn Draw, prims: &[Prim], mark: Option<Mark>) {
 
 /// Draws the elements `under` the drawing edited (the context) through `d`, each after the
 /// rule for its state in `states` (B19, review R58.12; an element without one is inherited:
-/// drawn as it is). The marks it used, in the order of [`Mark::ALL`].
+/// blue, review R60.3). The marks it used, in the order of [`Mark::ALL`].
 pub fn under_drawn(d: &mut dyn Draw, under: &[Prim], states: &[State], inst: &SymbolInst) -> Vec<Mark> {
     let mut used = Vec::new();
     for (i, q) in under.iter().enumerate() {
@@ -248,21 +267,25 @@ pub fn under_drawn(d: &mut dyn Draw, under: &[Prim], states: &[State], inst: &Sy
     Mark::ALL.into_iter().filter(|m| used.contains(m)).collect()
 }
 
-/// `states` with the colours switched off drawn as they are (review R58.15, B19: *Mark changes*
-/// and *Mark repeated*, the same switches for the drawing area, the cards and the further views).
-pub fn switched(states: &[State], (changes, repeated): (bool, bool)) -> Vec<State> {
-    states.iter().map(|s| match s {
-        State::Changed if !changes => State::Own,
-        State::Further if !repeated => State::Inherited,
-        s => *s,
+/// `states` with the colours switched off drawn as they are (review R58.15, B19: *Mark changes*,
+/// *Mark inherited* and *Mark repeated*, the same switches for the drawing area, the cards and the
+/// further views).
+pub fn switched(states: &[State], p: super::family::Preview) -> Vec<State> {
+    states.iter().map(|s| match mark_of(*s) {
+        Some(m) if !m.on(p) => State::Own,
+        _ => *s,
     }).collect()
 }
 
-/// What a value changes on a card with *Mark changes* off drawn as the own elements (review
-/// R58.15: the one switch holds for the cards too).
-pub fn card_changes(own: &mut Vec<Prim>, changed: &mut Vec<Prim>, derived: bool) {
-    if !derived {
+/// What a value changes and what a row inherits on a card with *Mark changes* or *Mark
+/// inherited* off drawn as the own elements (review R58.15: the one switch holds for the cards
+/// too).
+pub fn card_changes(ghost: &mut Vec<Prim>, own: &mut Vec<Prim>, changed: &mut Vec<Prim>, p: super::family::Preview) {
+    if !p.derived {
         own.append(changed);
+    }
+    if !p.inherited {
+        own.append(ghost);
     }
 }
 
@@ -276,16 +299,17 @@ pub fn context_states(counted: std::ops::Range<usize>, further: std::ops::Range<
 }
 
 /// The marks the preview `p` draws after the rule of B19 (review R58.12): what the value
-/// edited changes with [`Preview::derived`], the further pieces with [`Preview::repeated`];
-/// what is inherited is drawn as it is.
-pub fn marks_of(p: super::family::Preview) -> [Option<Mark>; 2] {
-    [p.derived.then(|| mark_of(State::Changed)).flatten(), p.repeated.then(|| mark_of(State::Further)).flatten()]
+/// edited changes with [`Preview::derived`], the further pieces with [`Preview::repeated`],
+/// what is inherited unchanged with [`Preview::inherited`] (review R60.3).
+pub fn marks_of(p: super::family::Preview) -> [Option<Mark>; 3] {
+    [State::Changed, State::Further, State::Inherited].map(|s| mark_of(s).filter(|m| m.on(p)))
 }
 
 /// The icons of the preview (R36.8, R37.12): their switch, name, icon and tip.
-pub fn preview_switches(p: &mut super::family::Preview) -> [(&mut bool, &'static str, openecraft_ui::icons::Icon, &'static str); 4] {
+pub fn preview_switches(p: &mut super::family::Preview) -> [(&mut bool, &'static str, openecraft_ui::icons::Icon, &'static str); 5] {
     [
-        (&mut p.derived, tr_const!("Mark changes"), openecraft_ui::icons::Icon::Layer, tr_const!("Marks what is changed against what is inherited (green): by the value or variant edited or in this family; what is only inherited is drawn as it is")),
+        (&mut p.derived, tr_const!("Mark changes"), openecraft_ui::icons::Icon::Layer, tr_const!("Marks what is changed against what is inherited (green): by the value or variant edited or in this family")),
+        (&mut p.inherited, tr_const!("Mark inherited"), openecraft_ui::icons::Icon::Join, tr_const!("Marks what is inherited unchanged (blue, taken over): from the base form, the variant it builds on or the base family")),
         (&mut p.repeated, tr_const!("Mark repeated"), openecraft_ui::icons::Icon::MultiCopy, tr_const!("Marks the copies of what is repeated per piece (grey, dashed)")),
         (&mut p.filled, tr_const!("Fill in variables"), openecraft_ui::icons::Icon::Text, tr_const!("Shows the texts with their variables filled in, {count} as the number of pieces shown")),
         (&mut p.mounting, tr_const!("Show mounting"), openecraft_ui::icons::Icon::Wall, tr_const!("Shows the wall or the mounting rail the device is mounted on, seen through")),
@@ -307,7 +331,7 @@ pub fn preview_icons(ui: &mut egui::Ui, p: &mut super::family::Preview) {
 pub fn switch_buttons(ui: &mut egui::Ui, se: &mut super::SymbolEditor) {
     use openecraft_i18n::tr;
     ui.vertical(|ui| {
-        for (on, name, _, tip) in preview_switches(&mut se.preview).into_iter().take(2) {
+        for (on, name, _, tip) in preview_switches(&mut se.preview).into_iter().take(3) {
             if ui.add(egui::Button::selectable(*on, tr(name))).on_hover_text(tr(tip)).clicked() {
                 *on = !*on;
             }
@@ -326,26 +350,26 @@ pub fn switch_buttons(ui: &mut egui::Ui, se: &mut super::SymbolEditor) {
 /// Whether the drawing area shows only the result (A-R54.V.3, B13.7): *Result* switched on and
 /// none of the switches it set changed since – the context shown, no marks, nothing pale.
 pub fn result_shown(se: &super::SymbolEditor) -> bool {
-    se.canvas.before.is_some() && result_shown_with([se.canvas.context, se.preview.derived, se.preview.repeated, se.expert.faded])
+    se.canvas.before.is_some() && result_shown_with([se.canvas.context, se.preview.derived, se.preview.repeated, se.expert.faded, se.preview.inherited])
 }
 
 /// *Result* switched (A-R54.V.3: "Nichtgeltendes ausgegraut, Schalter Ergebnis blendet es aus"):
 /// on, the context is shown and every grey or coloured mark is off (what the values hide is not
 /// drawn, changes and further pieces as they are); off, the switches are as before.
 pub fn switch_result(se: &mut super::SymbolEditor) {
-    let now = [se.canvas.context, se.preview.derived, se.preview.repeated, se.expert.faded];
+    let now = [se.canvas.context, se.preview.derived, se.preview.repeated, se.expert.faded, se.preview.inherited];
     let next = match se.canvas.before.take() {
         Some(before) if result_shown_with(now) => before,
         _ => {
             se.canvas.before = Some(now);
-            [true, false, false, false]
+            [true, false, false, false, false]
         }
     };
-    [se.canvas.context, se.preview.derived, se.preview.repeated, se.expert.faded] = next;
+    [se.canvas.context, se.preview.derived, se.preview.repeated, se.expert.faded, se.preview.inherited] = next;
 }
 
-fn result_shown_with([context, derived, repeated, faded]: [bool; 4]) -> bool {
-    context && !derived && !repeated && !faded
+fn result_shown_with([context, derived, repeated, faded, inherited]: [bool; 5]) -> bool {
+    context && !derived && !repeated && !faded && !inherited
 }
 
 /// *Display follows editing* switched (A-R54.V.2): off, the variant shown now stays shown and a

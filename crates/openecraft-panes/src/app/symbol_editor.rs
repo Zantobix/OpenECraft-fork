@@ -1834,7 +1834,7 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     let mut d = EguiDraw { painter: &painter, origin, zoom: se.zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
     let inst = symbol_preview(u);
     // The context (review R37.11), each element after the rule of its state (B19, R58.12).
-    let switches = (se.preview.derived, se.preview.repeated);
+    let switches = se.preview;
     let mut used = marks::under_drawn(&mut d, under, &marks::switched(&se.under_states, switches), &inst);
     // While an option is edited: the grey element picked with a click stands out, it is
     // the one the menu acts on.

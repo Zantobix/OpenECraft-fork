@@ -821,7 +821,7 @@ impl App {
                             }
                         }
                         se.under_states = marks::context_states(counted_from..counted_to, se.further_under.clone(), se.peer_from, under.len());
-                        family::changed_under(prj, &se.doc, se.view.drawing(), u, &sources, &mut se.under_states);
+                        family::changed_under(prj, &se.doc, se.view.drawing(), u, &sources, &mut se.under_states); if peered { family::added_by_values(u, &sources, &mut se.under_states); } // R60.3
                         if se.expert.faded { let pale = lay::hidden_by(&u.prims, &u.layers, &look, &active_now); se.under_states.extend(pale.iter().map(|_| marks::State::Hidden)); under.extend(pale.into_iter().map(|(_, q)| q)); } // R59.2
                         let mut asked = None;
                         // What the option changes of the variants is on its layer while it is
@@ -1444,7 +1444,7 @@ impl App {
                             // The number shown in the texts (R33.14), not `{count}`.
                             lay::fill_count(&mut ghost, variant);
                             lay::fill_count(&mut own, variant);
-                            lay::fill_count(&mut changed, variant); marks::card_changes(&mut own, &mut changed, se.preview.derived); // R58.15
+                            lay::fill_count(&mut changed, variant); marks::card_changes(&mut ghost, &mut own, &mut changed, se.preview); // R58.15
                             // The connection points of the row: the common ones and those of its layers.
                             let mut pins: Vec<(P, String)> = u.map(|u| u.pins.iter().map(|x| (x.pos, x.label.clone())).collect()).unwrap_or_default();
                             match (u, row == Row::Base) {
@@ -2482,7 +2482,7 @@ fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &m
     });
     // Values chosen in the preview show the device as it is, in its own colours, with what
     // the values change of colour and size (review R48 M5, M18): no marks of the layers.
-    let p = Preview { derived: se.preview.derived && !free, ..se.preview };
+    let p = Preview { derived: se.preview.derived && !free, inherited: se.preview.inherited && !free, ..se.preview };
     // Review R58.11 (later than B15.1, R54.7): every view of the family, the one edited marked;
     // review R58.13: no plan symbol for a device without one.
     let no_plan = matches!(&se.doc, Doc::Family(k) if !families::plan_drawn(prj, k));

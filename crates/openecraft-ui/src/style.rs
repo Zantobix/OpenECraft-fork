@@ -103,7 +103,8 @@ pub mod mark {
     pub const CONTEXT: [u8; 3] = [110, 113, 120];
     /// Changed by the value edited: green.
     pub const CHANGED: [u8; 3] = [52, 178, 92];
-    /// Taken over from the base family: blue.
+    /// Inherited unchanged (taken over from the base form, the variant built on or the base
+    /// family): blue.
     pub const TAKEN: [u8; 3] = [64, 132, 222];
     /// The layer edited (its bar, the frame of the drawing area): violet.
     pub const EDITED: [u8; 3] = [150, 92, 220];
@@ -150,12 +151,13 @@ pub mod mark {
         pub dashed: bool,
     }
 
-    /// The rule (B19, review R58.12): what is of the variant shown is drawn as it is, whether
-    /// it is the layer's own or inherited; changed is green; grey (dark faces, light lines)
-    /// only the further pieces, dashed, and what is hidden in the variant.
+    /// The rule (B19, review R58.12): what is the layer's own is drawn as it is; what it
+    /// inherits unchanged is blue, "taken over" as the legend says (review R60.3); changed is
+    /// green; grey (dark faces, light lines) only the further pieces, dashed, and what is
+    /// hidden in the variant.
     pub const RULE_TABLE: [(State, Look); 5] = [
         (State::Own, Look { line: None, fill: None, dashed: false }),
-        (State::Inherited, Look { line: None, fill: None, dashed: false }),
+        (State::Inherited, Look { line: Some(TAKEN), fill: Some(TAKEN), dashed: false }),
         (State::Changed, Look { line: Some(CHANGED), fill: Some(CHANGED), dashed: false }),
         (State::Further, Look { line: Some(GREY_LINE), fill: Some(FURTHER_FILL), dashed: true }),
         (State::Hidden, Look { line: Some(GREY_LINE), fill: Some(GREY_FILL), dashed: false }),

@@ -266,9 +266,9 @@ fn without_the_derived_colour_the_other_elements_are_drawn_as_lines() {
     // Found while checking R35.4: elements without a colour of their own stayed blue with
     // the preview without the derived colour. R38.17: marks instead of colours, each by
     // its switch.
-    assert_eq!(marks_of(Preview { derived: false, repeated: false, ..Preview::default() }), [None, None]);
-    assert_eq!(marks_of(Preview::default()), [Some(Mark::Changed), Some(Mark::Repeated)]);
-    assert_eq!(marks_of(Preview { derived: false, repeated: true, ..Preview::default() }), [None, Some(Mark::Repeated)]);
+    assert_eq!(marks_of(Preview { derived: false, repeated: false, inherited: false, ..Preview::default() }), [None, None, None]);
+    assert_eq!(marks_of(Preview::default()), [Some(Mark::Changed), Some(Mark::Repeated), Some(Mark::Taken)]);
+    assert_eq!(marks_of(Preview { derived: false, repeated: true, inherited: false, ..Preview::default() }), [None, Some(Mark::Repeated), None]);
 }
 
 #[test]
@@ -282,7 +282,7 @@ fn the_pieces_of_the_preview_are_its_own_and_its_legend_only_shows_while_coloure
     assert_eq!(p.look("2", Some((1, 2))), "2", "within the range");
     assert_eq!(p.look("v1", None), "v1", "a family without a number");
     assert!(Preview::default().coloured() && Preview::default().mounting, "the marks and the mounting by default");
-    assert!(!Preview { derived: false, repeated: false, ..Preview::default() }.coloured());
+    assert!(!Preview { derived: false, repeated: false, inherited: false, ..Preview::default() }.coloured());
 }
 
 #[test]
@@ -2196,4 +2196,29 @@ fn the_bodies_hidden_in_a_variant_are_counted_over_the_drawing_area() {
     assert_eq!(bodies::layered(&prj, k).len(), 2, "only hidden");
     assert_eq!(hidden_3d(&prj, families::get(&prj, k).unwrap(), &row), 1);
     assert_eq!(hidden_3d(&prj, families::get(&prj, k).unwrap(), &Row::Variant("two".into())), 0);
+}
+
+#[test]
+fn a_variant_made_in_the_editor_is_never_taken_for_a_number_of_pieces() {
+    // Found in P21: variants made in the editor got the keys "1", "2" and were taken for the
+    // numbers of pieces at several places (`v.parse::<u32>()`): deleting hid nothing, nothing
+    // was green. Now a variant key is never a number.
+    use openecraft_parts::bodies::{Body, Shape};
+    let mut prj = Project::default();
+    let k = "t";
+    let mut f = DeviceFamily { key: k.into(), name: "T".into(), ..Default::default() };
+    f.bodies = Some(vec![Body::new(Shape::Box { size: [1.0; 3] }), Body::new(Shape::Box { size: [2.0; 3] })]);
+    families::define(&mut prj, f).unwrap();
+    let v = families::drawings::add_variant(&mut prj, k, "One").unwrap();
+    families::drawings::add_variant(&mut prj, k, "Two").unwrap();
+    assert!(lay::count(&v).is_none(), "{v}");
+    let row = Row::Variant(v.clone());
+    assert_eq!(bodies::hiding_value(&row), Some(v.as_str()));
+    let after = bodies::deleted(&prj, k, &row, 0).unwrap();
+    families::define(&mut prj, after).unwrap();
+    assert_eq!(bodies::layered(&prj, k).len(), 2, "only hidden in the variant");
+    assert_eq!(hidden_3d(&prj, families::get(&prj, k).unwrap(), &row), 1);
+    // A number typed as its key is refused.
+    assert!(families::drawings::rename_variant(&mut prj, k, &v, "3").is_err());
+    assert!(families::drawings::rename_variant(&mut prj, k, &v, "one").is_ok());
 }

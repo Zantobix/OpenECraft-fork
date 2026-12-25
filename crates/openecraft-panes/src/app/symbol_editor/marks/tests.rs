@@ -82,27 +82,33 @@ fn the_grey_marks_are_dark_faces_with_light_lines_the_same_in_2d_and_3d() {
 
 #[test]
 fn the_context_of_a_drawing_is_drawn_after_the_rule_of_its_states() {
-    // Review R58.12 (B19): what the variant shown inherits is drawn as it is, the further
-    // pieces grey and dashed, the own elements as they are; the legend names only the marks used.
+    // Review R58.12 (B19): the further pieces grey and dashed, the own elements as they are;
+    // review R60.3: what the variant shown inherits blue, "taken over"; the legend names only the
+    // marks used.
     let line = |x: f32| Prim::Line { a: p(x, 0.0), b: p(x + 30.0, 0.0), dashed: false };
     let under = vec![line(0.0), line(40.0), line(80.0)];
     let mut l = Lines::default();
     let used = under_drawn(&mut l, &under, &states_of(&[(1, State::Inherited), (1, State::Further), (1, State::Own)]), &SymbolInst::default());
-    assert_eq!(used, [Mark::Repeated]);
+    assert_eq!(used, [Mark::Taken, Mark::Repeated]);
     let ink_at = |x: f32| l.0.iter().filter(|(a, _, _)| a.x >= x && a.x < x + 30.0).map(|(_, _, i)| *i).collect::<Vec<_>>();
     assert!(ink_at(40.0).iter().all(|i| *i == Ink::Color(Mark::Repeated.line())) && ink_at(40.0).len() > 1, "dashed");
-    assert!(ink_at(0.0).iter().chain(&ink_at(80.0)).all(|i| *i == Ink::Line), "as it is");
-    assert_eq!(under_drawn(&mut Lines::default(), &under, &[], &SymbolInst::default()), [], "inherited: no mark");
+    assert!(ink_at(0.0).iter().all(|i| *i == Ink::Color(openecraft_ui::style::mark::TAKEN)), "inherited blue");
+    assert!(ink_at(80.0).iter().all(|i| *i == Ink::Line), "own as it is");
+    assert_eq!(under_drawn(&mut Lines::default(), &under, &[], &SymbolInst::default()), [Mark::Taken], "without a state: inherited");
 }
 
 #[test]
 fn every_colour_of_the_rule_can_be_switched_off() {
     // Review R58.15 (R35.4, R36.2, R36.8): changes and further pieces each by their switch, the
     // same on the drawing area, the cards and the further views; what is hidden stays grey.
+    use crate::app::symbol_editor::family::Preview;
     let all = [State::Own, State::Inherited, State::Changed, State::Further, State::Hidden];
-    assert_eq!(switched(&all, (true, true)), all);
-    assert_eq!(switched(&all, (false, true)), [State::Own, State::Inherited, State::Own, State::Further, State::Hidden]);
-    assert_eq!(switched(&all, (true, false)), [State::Own, State::Inherited, State::Changed, State::Inherited, State::Hidden]);
+    let on = Preview::default();
+    assert_eq!(switched(&all, on), all);
+    assert_eq!(switched(&all, Preview { derived: false, ..on }), [State::Own, State::Inherited, State::Own, State::Further, State::Hidden]);
+    assert_eq!(switched(&all, Preview { repeated: false, ..on }), [State::Own, State::Inherited, State::Changed, State::Own, State::Hidden]);
+    // Review R60.3: blue, too, has its switch.
+    assert_eq!(switched(&all, Preview { inherited: false, ..on }), [State::Own, State::Own, State::Changed, State::Further, State::Hidden]);
 }
 
 #[test]
@@ -115,10 +121,10 @@ fn result_shows_only_what_applies_and_gives_the_switches_back() {
     assert!(!result_shown(&se));
     switch_result(&mut se);
     assert!(result_shown(&se));
-    assert!(se.canvas.context && !se.preview.derived && !se.preview.repeated && !se.expert.faded);
+    assert!(se.canvas.context && !se.preview.derived && !se.preview.repeated && !se.expert.faded && !se.preview.inherited);
     switch_result(&mut se);
     assert!(!result_shown(&se));
-    assert!(!se.canvas.context && se.preview.derived && se.preview.repeated && se.expert.faded, "as before");
+    assert!(!se.canvas.context && se.preview.derived && se.preview.repeated && se.expert.faded && se.preview.inherited, "as before");
     switch_result(&mut se);
     se.preview.derived = true;
     assert!(!result_shown(&se), "a mark switched on again ends Result");
@@ -144,9 +150,34 @@ fn the_display_can_stop_following_the_editing_and_keeps_the_variant_shown() {
 fn a_card_shows_no_green_with_mark_changes_off() {
     // R58.15: the switch holds for the cards as for the drawing area and the further views.
     let line = |x: f32| Prim::Line { a: p(x, 0.0), b: p(x, 1.0), dashed: false };
-    let (mut own, mut changed) = (vec![line(0.0)], vec![line(1.0)]);
-    card_changes(&mut own, &mut changed, true);
-    assert_eq!((own.len(), changed.len()), (1, 1), "on: green stays green");
-    card_changes(&mut own, &mut changed, false);
-    assert_eq!((own.len(), changed.len()), (2, 0), "off: drawn as it is, nothing lost");
+    use crate::app::symbol_editor::family::Preview;
+    let (mut ghost, mut own, mut changed) = (vec![line(2.0)], vec![line(0.0)], vec![line(1.0)]);
+    card_changes(&mut ghost, &mut own, &mut changed, Preview::default());
+    assert_eq!((ghost.len(), own.len(), changed.len()), (1, 1, 1), "on: green stays green, blue blue");
+    card_changes(&mut ghost, &mut own, &mut changed, Preview { derived: false, ..Preview::default() });
+    assert_eq!((ghost.len(), own.len(), changed.len()), (1, 2, 0), "off: drawn as it is, nothing lost");
+    card_changes(&mut ghost, &mut own, &mut changed, Preview { inherited: false, ..Preview::default() });
+    assert_eq!((ghost.len(), own.len()), (0, 3), "R60.3: blue off too");
+}
+
+#[test]
+fn the_legend_and_the_drawing_read_one_table_and_inherited_is_blue() {
+    // Review R60.3 (user's decision): what is inherited is blue again, "taken over", as the legend
+    // says; the legend, 2D and 3D read the one table (B19.7).
+    use openecraft_ui::style::mark;
+    assert_eq!(mark::look(State::Inherited).line, Some(mark::TAKEN));
+    assert_eq!(mark::look(State::Inherited).fill, Some(mark::TAKEN));
+    assert_eq!(mark_of(State::Inherited), Some(Mark::Taken));
+    assert_eq!(mark_of(State::Own), None);
+    for m in Mark::ALL {
+        let l = mark::look(m.state());
+        assert_eq!((Some(m.line()), Some(m.fill())), (l.line, l.fill), "{m:?}: legend = drawing");
+        assert_eq!(mark_of(m.state()), Some(m));
+    }
+    // 3D: a body inherited by a variant gets the key of the mark, drawn in its fill.
+    let body = openecraft_parts::bodies::Body { color: Mark::Taken.key(), ..openecraft_parts::bodies::Body::new(openecraft_parts::bodies::Shape::Box { size: [10.0, 10.0, 10.0] }) };
+    let mut mesh = openecraft_parts::bodies::mesh(&[body], &openecraft_parts::bodies::Values::new());
+    striped(&mut mesh);
+    assert!(mesh.colors.iter().all(|c| *c == mark::TAKEN));
+    assert_eq!(used_in_mesh(&mesh), vec![Mark::Taken]);
 }

@@ -2472,7 +2472,7 @@ pub fn drawn_list(prj: &Project, key: &str, (look, shown): (&str, &[String]), (r
             let list: Vec<Body> = kept.iter().map(|i| bodies[*i].clone()).collect();
             let at = chosen.and_then(|c| kept.iter().position(|i| *i == c));
             let at_kept = |of: &[usize]| kept.iter().enumerate().filter(|(_, i)| of.contains(i)).map(|(j, _)| j).collect::<Vec<_>>();
-            let mut list = tinted_in(&list, row, at, p.derived, (&at_kept(&added), &at_kept(&changed)));
+            let mut list = tinted_in(&list, row, at, Some(p), (&at_kept(&added), &at_kept(&changed)));
             faded_hidden(&mut list, &values, faded);
             // Review R47.12: what a body cuts away is seen through, after the rest.
             // Review R51.23: only that of the body chosen.
@@ -2482,12 +2482,12 @@ pub fn drawn_list(prj: &Project, key: &str, (look, shown): (&str, &[String]), (r
             out
         }
         Shown::Expert { faded, marks: p } => {
-            let mut list = tinted_in(bodies, row, chosen, p.derived, (&added, &changed));
+            let mut list = tinted_in(bodies, row, chosen, Some(p), (&added, &changed));
             faded_hidden(&mut list, &values, faded);
             some(switched_copies(repeated_split(&list, &values, chosen, true), &list, p))
         }
         Shown::Preview(p) => {
-            let drawn = tinted_in(bodies, row, None, p.derived, (&added, &changed));
+            let drawn = tinted_in(bodies, row, None, Some(p), (&added, &changed));
             if p.repeated {
                 some(repeated_split(&drawn, &values, None, false))
             } else {
@@ -2532,7 +2532,7 @@ pub fn repeated_split(bodies: &[Body], values: &openecraft_parts::bodies::Values
         out.push((i, Body { repeat: "1".into(), ..b.clone() }));
         // The others: from the second piece on (one kind of repeating, B6).
         let mut more = Body { repeat: format!("{}", copies - 1.0), at: std::array::from_fn(|k| b.at[k] + b.step[k]), ..b.clone() };
-        if !(keep && Mark::ALL.iter().any(|m| m.key() == b.color)) {
+        if !(keep && Mark::ALL.iter().any(|m| *m != Mark::Taken && m.key() == b.color)) { // R60.3: blue gives way to grey
             marked_as(&mut more, Mark::Repeated);
         }
         out.push((i, more));

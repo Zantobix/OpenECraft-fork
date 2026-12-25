@@ -955,10 +955,9 @@ pub fn result_picture(ui: &mut egui::Ui, [around, own, changed, copies, around_r
     let origin = resp.rect.center() - vec2(b.center().x, b.center().y) * zoom;
     let painter = painter.with_clip_rect(resp.rect);
     let mut d = EguiDraw { painter: &painter, origin, zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
-    let [changes, repeated] = marks_of(pv);
-    // The same rule as on the drawing area (B19, review R58.12): what is inherited as it is,
+    let [changes, repeated, inherited] = marks_of(pv);
+    // The same rule as on the drawing area (B19, review R58.12, R60.3): what is inherited blue,
     // the further pieces grey and dashed, what the value changes green.
-    let inherited = marks::mark_of(marks::State::Inherited);
     marks::drawn(&mut d, around, inherited);
     marks::drawn(&mut d, around_repeated, inherited);
     marks::drawn(&mut d, copies, repeated);
@@ -1375,7 +1374,7 @@ pub struct Canvas {
     /// The grid of the step is drawn, in 2D and in 3D (B14.2).
     pub grid: bool,
     /// *Result* (A-R54.V.3): the switches of the marks before it, given back when it goes off.
-    pub before: Option<[bool; 4]>,
+    pub before: Option<[bool; 5]>,
     /// A-R54.V.2: the display follows the editing (the value edited is shown); off, the variant
     /// shown is `shown_variant` and only the values chosen are shown, said over the drawing area.
     pub follows: bool,
@@ -1397,6 +1396,8 @@ pub struct Preview {
     pub derived: bool,
     /// The further pieces of what is repeated per piece grey and dashed (B19).
     pub repeated: bool,
+    /// What is inherited unchanged marked blue, "taken over" (B19, review R60.3).
+    pub inherited: bool,
     /// The variables of the texts (`{count}`) filled in with the values shown.
     pub filled: bool,
     /// The wall or the mounting rail shown, seen through (R37.14, R37.15).
@@ -1408,14 +1409,14 @@ pub struct Preview {
 
 impl Default for Preview {
     fn default() -> Self {
-        Preview { derived: true, repeated: true, filled: true, mounting: true, pieces: None }
+        Preview { derived: true, repeated: true, inherited: true, filled: true, mounting: true, pieces: None }
     }
 }
 
 impl Preview {
     /// Whether a colour of the preview is on: only then its legend is shown (R37.6).
     pub fn coloured(self) -> bool {
-        self.derived || self.repeated
+        self.derived || self.repeated || self.inherited
     }
 
     /// The variant or number the preview shows: its own number of pieces within `range`
@@ -1779,8 +1780,8 @@ pub fn legend(ui: &mut egui::Ui, used: &[Mark]) {
 }
 
 /// The legend under the drawing area (Mock e01, e18; O13), one line, all marks: violet the
-/// layer edited, green changed by the value, grey dashed the further pieces, red a
-/// connection point, blue taken over from the base family.
+/// layer edited, then the marks of the rule as the drawing draws them (green changed, blue
+/// taken over, grey dashed the further pieces; review R60.3), red a connection point.
 pub fn legend_line(ui: &mut egui::Ui) {
     let dark = ui.visuals().dark_mode;
     let rgb = openecraft_ui::style::rgb;
@@ -1790,7 +1791,7 @@ pub fn legend_line(ui: &mut egui::Ui) {
         let (r, _) = ui.allocate_exact_size(vec2(14.0, 10.0), Sense::hover());
         ui.painter().rect_stroke(r, 1.0, Stroke::new(1.5, rgb(marks::MODE)), egui::StrokeKind::Inside);
         small(ui, tr("layer edited"));
-        for mark in [Mark::Changed, Mark::Repeated] {
+        for mark in Mark::ALL.into_iter().filter(|m| *m != Mark::Hidden) {
             let (r, _) = ui.allocate_exact_size(vec2(18.0, 10.0), Sense::hover());
             marks::swatch(ui.painter(), r, mark);
             small(ui, tr(mark.title()));
@@ -1798,17 +1799,15 @@ pub fn legend_line(ui: &mut egui::Ui) {
         let (r, _) = ui.allocate_exact_size(vec2(10.0, 10.0), Sense::hover());
         ui.painter().circle_stroke(r.center(), 3.5, Stroke::new(1.5, openecraft_canvas::panel_ui::mesh_view::connection_colour(dark)));
         small(ui, tr("connection point"));
-        let (r, _) = ui.allocate_exact_size(vec2(18.0, 10.0), Sense::hover());
-        ui.painter().line_segment([r.left_center(), r.right_center()], Stroke::new(2.0, rgb(marks::TAKEN)));
-        small(ui, tr("taken over"));
     });
 }
 
 /// The marks the 2D pictures of the preview `pv` show of `parts` (see [`result_prims`]).
 pub fn used_in_result(parts: &[Vec<Prim>; 5], pv: Preview) -> Vec<Mark> {
-    let [_, _, changed, copies, _] = parts;
-    let [changes, repeated] = marks_of(pv);
-    changes.filter(|_| !changed.is_empty()).into_iter().chain(repeated.filter(|_| !copies.is_empty())).collect()
+    let [around, _, changed, copies, around_repeated] = parts;
+    let [changes, repeated, inherited] = marks_of(pv);
+    let taken = inherited.filter(|_| !(around.is_empty() && around_repeated.is_empty()));
+    Mark::ALL.into_iter().filter(|m| [changes.filter(|_| !changed.is_empty()), repeated.filter(|_| !copies.is_empty()), taken].contains(&Some(*m))).collect()
 }
 
 /// A line of a legend: the pattern of `mark` and what it means, broken where the pane is
@@ -2424,7 +2423,7 @@ pub fn family_mesh(prj: &Project, doc: &Doc, (variant, options): (&str, &[String
         values.insert("count".into(), 1.0);
     }
     // Review R39.4: the pictures of the cards without patterns.
-    let marked = row.map(|r| bodies::tinted(bodies, r, None, false));
+    let marked = row.map(|r| bodies::tinted(bodies, r, None, None));
     let mut mesh = openecraft_parts::bodies::mesh(marked.as_deref().unwrap_or(bodies), &values);
     marks::striped(&mut mesh);
     families::shift_to_zero(&mut mesh, families::zero_of(prj, k));
@@ -4666,7 +4665,7 @@ pub fn apply_symbol(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) 
             symlib::selection::option_put(layers, &o, to);
         }
         Edit::Rename(Row::Variant(old), new) => {
-            if !lay::keys(layers, LayerRole::Variant).contains(&new.as_str()) {
+            if !lay::keys(layers, LayerRole::Variant).contains(&new.as_str()) && lay::own_variant_key(&new) {
                 lay::rename_variant(layers, &old, &new);
                 se.row = Row::Variant(new);
             }

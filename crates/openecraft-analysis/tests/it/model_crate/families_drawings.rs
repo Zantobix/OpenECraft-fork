@@ -47,23 +47,25 @@ fn a_family_gets_drawings_whose_layers_follow_its_variants_and_options() {
     assert_eq!(prj.symbols.len(), 1);
     // A new variant builds on the base form only (review R58.17).
     let k = add_variant(&mut prj, "user.box", "Triple").unwrap();
-    assert_eq!(k, "3");
-    assert_eq!(layers(&prj, &sym)[2], v("3", ""));
+    // Review P21: the key of a new variant is never a number, which is a number of pieces.
+    assert_eq!(k, "variant1");
+    assert_eq!(layers(&prj, &sym)[2], v("variant1", ""));
     // Building on another variant is set by hand (*Inherits from*).
     prj.symbols[0].layers[2].base = "2".into();
     rename_variant(&mut prj, "user.box", "2", "double").unwrap();
-    assert_eq!(layers(&prj, &sym)[1..3], [v("double", ""), v("3", "double")]);
-    assert!(rename_variant(&mut prj, "user.box", "3", "1").is_err());
+    assert_eq!(layers(&prj, &sym)[1..3], [v("double", ""), v("variant1", "double")]);
+    assert!(rename_variant(&mut prj, "user.box", "variant1", "1").is_err());
+    assert!(rename_variant(&mut prj, "user.box", "variant1", "7").is_err(), "a number is no key of a variant");
     move_variant(&mut prj, "user.box", "1", true).unwrap();
-    assert_eq!(get(&prj, "user.box").unwrap().older_form().variants.iter().map(|v| v.key.as_str()).collect::<Vec<_>>(), ["double", "1", "3"]);
+    assert_eq!(get(&prj, "user.box").unwrap().older_form().variants.iter().map(|v| v.key.as_str()).collect::<Vec<_>>(), ["double", "1", "variant1"]);
     assert_eq!(layers(&prj, &sym)[0].0, "double");
     // Removing a variant: what was drawn over it is drawn over what it was drawn over.
     remove_variant(&mut prj, "user.box", "double").unwrap();
-    assert_eq!(layers(&prj, &sym), [v("1", ""), v("3", ""), o("usb", "")]);
+    assert_eq!(layers(&prj, &sym), [v("1", ""), v("variant1", ""), o("usb", "")]);
     let k = add_option(&mut prj, "user.box", "SPD").unwrap();
     rename_option(&mut prj, "user.box", &k, "spd").unwrap();
     remove_option(&mut prj, "user.box", "usb").unwrap();
-    assert_eq!(layers(&prj, &sym), [v("1", ""), v("3", ""), o("spd", "")]);
+    assert_eq!(layers(&prj, &sym), [v("1", ""), v("variant1", ""), o("spd", "")]);
 }
 
 #[test]
@@ -165,10 +167,10 @@ fn moving_a_variant_down_drops_inheriting_from_what_is_now_over_it() {
     add_variant(&mut prj, "user.box", "Triple").unwrap();
     let sym = ensure(&mut prj, "user.box", Drawing::Plan, &|_, _| None).unwrap();
     // Each on the base form (R59.1); 3 moved under 2 inherits from 1 at most.
-    move_variant(&mut prj, "user.box", "3", false).unwrap();
-    assert_eq!(layers(&prj, &sym)[..3], [v("1", ""), v("3", ""), v("2", "")]);
-    set_variant_bases(&mut prj, "user.box", Drawing::Plan, "3", &["2".into(), "1".into()]).unwrap();
-    assert_eq!(layers(&prj, &sym)[1], v("3", "1"));
+    move_variant(&mut prj, "user.box", "variant1", false).unwrap();
+    assert_eq!(layers(&prj, &sym)[..3], [v("1", ""), v("variant1", ""), v("2", "")]);
+    set_variant_bases(&mut prj, "user.box", Drawing::Plan, "variant1", &["2".into(), "1".into()]).unwrap();
+    assert_eq!(layers(&prj, &sym)[1], v("variant1", "1"));
 }
 
 #[test]

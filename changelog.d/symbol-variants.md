@@ -488,3 +488,7 @@
   in the base form or what exists in the value or variant alone, else it hides with a message,
   on every way and at every level. The line over the drawing area names where elements are
   hidden (an option, a variant, this family).
+  What a value or a variant takes over unchanged is blue again (*taken over*), as the legend
+  says, with a switch of its own (*Mark inherited*); the legend and the drawing read one table,
+  in 2D and 3D. A variant made in the editor gets a key that is no number (`variant1`), so that
+  it is never taken for a number of pieces; a number typed as the key of a variant is refused.

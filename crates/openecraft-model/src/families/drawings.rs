@@ -622,11 +622,11 @@ pub fn own_drawing(prj: &Project, key: &str, which: Drawing) -> String {
     }).unwrap_or_default()
 }
 
-/// A key not used by the variants (options) of family `key`: the next number for a
-/// variant, `option<n>` for an option.
+/// A key not used by the variants (options) of family `key`: `variant<n>` for a variant,
+/// `option<n>` for an option; never a number, which is a number of pieces (review P21).
 fn free_key(prj: &Project, key: &str, option: bool) -> String {
     let used: Vec<String> = if option { options(prj, key).into_iter().map(|(_, o)| o.key.clone()).collect() } else { variants(prj, key).into_iter().map(|(_, v)| v.key.clone()).collect() };
-    (1..).map(|n| if option { format!("option{n}") } else { n.to_string() }).find(|k| !used.contains(k)).unwrap_or_default()
+    (1..).map(|n| if option { format!("option{n}") } else { format!("variant{n}") }).find(|k| !used.contains(k)).unwrap_or_default()
 }
 
 /// Adds a variant named `name` to family `key`; gives its key.
@@ -1047,6 +1047,9 @@ pub fn rename_variant(prj: &mut Project, key: &str, old: &str, new: &str) -> Res
     let new = new.trim();
     if new.is_empty() || variants(prj, key).iter().any(|(_, v)| v.key == new) {
         return Err(tr_fmt!("Variant {} exists already", new));
+    }
+    if !crate::symbols::layers::own_variant_key(new) {
+        return Err(tr_fmt!("The key {} is a number: it would be taken for a number of pieces", new));
     }
     if !super::params::own_mut(own(prj, key)?).rekey_variant(old, new) {
         return Err(tr_fmt!("Device family {} has no variant {}", key, old));

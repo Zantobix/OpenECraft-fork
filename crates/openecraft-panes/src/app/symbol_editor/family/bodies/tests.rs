@@ -73,18 +73,19 @@ fn a_click_on_the_model_picks_the_body_from_the_zero_point() {
 
 #[test]
 fn bodies_of_other_rows_are_drawn_as_they_are() {
-    // Review R58.12 (B19, before R34.19 grey): what the variant inherits from other rows is
-    // drawn as it is.
+    // Review R58.12 (B19, before R34.19 grey); review R60.3: what a value or variant inherits
+    // from other rows is blue, taken over; in the base form nothing is inherited.
     let always = Body::new(Shape::Box { size: [1.0; 3] });
     let usb = Body { when: vec!["usb".into()], ..Body::new(Shape::Box { size: [1.0; 3] }) };
     let per = Body { repeat: "count".into(), ..Body::new(Shape::Box { size: [1.0; 3] }) };
     let list = [always.clone(), usb.clone(), per.clone()];
-    let t = tinted(&list, &Row::Base, None, true);
+    let t = tinted(&list, &Row::Base, None, Some(Preview::default()));
     assert_eq!(t[0].color, always.color, "the common graphics edit what is always there");
     assert_eq!(t[1].color, usb.color);
-    let t = tinted(&list, &Row::Option("usb".into()), Some(2), true);
+    let t = tinted(&list, &Row::Option("usb".into()), Some(2), Some(Preview::default()));
     assert_eq!((t[1].color, t[2].color), (usb.color, CHOSEN));
-    assert_eq!(t[0].color, always.color);
+    assert_eq!(t[0].color, crate::app::symbol_editor::marks::Mark::Taken.key(), "inherited: blue");
+    assert_eq!(tinted(&list, &Row::Option("usb".into()), None, Some(Preview { inherited: false, ..Preview::default() }))[0].color, always.color, "blue switched off");
     assert!(own_body(&per, &Row::Variant("2".into())) && !own_body(&usb, &Row::Variant("2".into())));
     assert!(mentions(&["!pin".into()], "pin") && mentions(&["count>1".into()], "count") && !mentions(&["usb".into()], "us"));
     let mut prj = Project::default();
@@ -239,7 +240,7 @@ fn the_raw_view_draws_the_bodies_of_the_row_once_and_picks_only_them() {
     // the value edited in its colours.
     let context = model(&prj, k, ("3", &shown), (&row, None), Shown::canvas(true)).unwrap();
     assert_eq!(context.colors.iter().filter(|c| **c == usb.color).count(), one);
-    assert!(context.colors.contains(&always.color), "inherited: as it is (review R58.12)");
+    assert!(context.colors.contains(&Mark::Taken.fill()) && !context.colors.contains(&always.color), "inherited: blue (review R60.3)");
     // Review R55.9: the body repeated per piece (y from 50) with its further pieces, 20 mm
     // apart, pale (the mark of the further pieces).
     let zero = families::zero_of(&prj, k);
@@ -518,8 +519,8 @@ fn a_body_repeated_once_more_for_a_value_is_not_changed_by_it() {
     let spd = Row::Option("spd".into());
     assert!(!changed_body(flush, &spd), "repeated once more, not changed");
     assert!(changed_body(frame, &spd), "the frame grows with the value: changed");
-    let tinted = tinted(std::slice::from_ref(flush), &spd, None, true);
-    assert_eq!(tinted[0].color, flush.color, "inherited, as the other bodies the value leaves alone");
+    let tinted = tinted(std::slice::from_ref(flush), &spd, None, Some(Preview::default()));
+    assert_eq!(tinted[0].color, crate::app::symbol_editor::marks::Mark::Taken.key(), "inherited (blue), as the other bodies the value leaves alone");
 }
 
 #[test]
@@ -1594,10 +1595,10 @@ fn every_drawing_path_follows_the_one_rule_table() {
     assert_eq!(body_state(&frame, &row), State::Changed);
     for how in [Shown::canvas(true), Shown::Preview(Preview::default())] {
         let m = model(&prj, k, ("2", &shown), (&row, None), how).unwrap();
-        assert!(m.colors.contains(&always.color), "{how:?}: inherited as it is");
+        assert!(m.colors.contains(&fill(State::Inherited)) && !m.colors.contains(&always.color), "{how:?}: inherited blue (R60.3)");
         assert!(m.colors.contains(&usb.color), "{how:?}: own as it is");
         assert!(m.colors.contains(&fill(State::Changed)) && !m.colors.contains(&frame.color), "{how:?}: changed green");
-        assert!(m.colors.contains(&per.color) && m.colors.contains(&fill(State::Further)), "{how:?}: the first piece as it is, the further grey");
+        assert!(!m.colors.contains(&per.color) && m.colors.contains(&fill(State::Further)), "{how:?}: the first piece blue (inherited), the further grey");
         assert!(!m.colors.contains(&fill(State::Hidden)), "{how:?}: nothing hidden");
     }
     // Expert with the unseen pale: what the variant shown does not have is grey (hidden).
@@ -1606,7 +1607,7 @@ fn every_drawing_path_follows_the_one_rule_table() {
     let m = model(&prj, k, ("1", &[]), (&Row::Base, None), Shown::expert(false)).unwrap();
     assert!(!m.colors.contains(&fill(State::Hidden)));
     // The marks of the pictures of the cards are those of the table.
-    assert_eq!(super::super::marks_of(Preview::default()), [marks::mark_of(State::Changed), marks::mark_of(State::Further)]);
+    assert_eq!(super::super::marks_of(Preview::default()), [marks::mark_of(State::Changed), marks::mark_of(State::Further), marks::mark_of(State::Inherited)]);
 }
 
 #[test]

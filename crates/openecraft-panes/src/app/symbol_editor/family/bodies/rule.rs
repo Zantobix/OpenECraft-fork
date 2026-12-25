@@ -98,7 +98,8 @@ pub fn row_effects(prj: &Project, key: &str, (look, shown): (&str, &[String]), r
             without.remove(v.as_str());
             layered(prj, key).iter().map(|b| effect(b, (&with, &without))).collect()
         }
-        Row::Family | Row::Base => effects(prj, key, (look, shown), "").into_iter().map(|e| if e == Effect::Changed { e } else { Effect::None }).collect(),
+        // In the base form what the values shown add or change is green (R60.2): nothing there is inherited.
+        Row::Family | Row::Base => effects(prj, key, (look, shown), "").into_iter().map(|e| if matches!(e, Effect::Changed | Effect::Added) { Effect::Changed } else { Effect::None }).collect(),
         _ => Vec::new(),
     };
     let of = |want: Effect| effects.iter().enumerate().filter(|(_, e)| **e == want).map(|(i, _)| i).collect::<Vec<_>>();
@@ -117,8 +118,10 @@ pub fn body_state(b: &Body, row: &Row) -> marks::State {
 
 /// [`body_state`] of a body the row's value adds (`added`) or changes (`changed`) as [`row_effects`]
 /// finds it (review P21: green wherever something is changed against what is inherited).
+/// In the base form nothing is inherited (review R60.3): what the values shown add is green, the
+/// rest its own.
 pub fn state_in(b: &Body, row: &Row, (added, changed): (bool, bool)) -> marks::State {
-    let own = own_body(b, row) || added;
+    let own = own_body(b, row) || added || matches!(row, Row::Base | Row::Family);
     [(changed_body(b, row) || changed, marks::State::Changed), (own, marks::State::Own)].into_iter().find(|(c, _)| *c).map_or(marks::State::Inherited, |(_, s)| s)
 }
 
@@ -133,12 +136,12 @@ pub(super) fn marked_as(b: &mut Body, mark: Mark) {
 /// preview (B19): with `marks` those the value edited changes green, the others in their own
 /// colours, inherited too (review R58.12); the one `chosen` in [`CHOSEN`]. No colour of a body is
 /// taken for a mark ([`free_colour`]).
-pub fn tinted(bodies: &[Body], row: &Row, chosen: Option<usize>, marks: bool) -> Vec<Body> {
+pub fn tinted(bodies: &[Body], row: &Row, chosen: Option<usize>, marks: Option<Preview>) -> Vec<Body> {
     tinted_in(bodies, row, chosen, marks, (&[], &[]))
 }
 
 /// [`tinted`] with the bodies at `(added, changed)` as [`row_effects`] finds them (P21).
-pub fn tinted_in(bodies: &[Body], row: &Row, chosen: Option<usize>, marks: bool, (added, changed): (&[usize], &[usize])) -> Vec<Body> {
+pub fn tinted_in(bodies: &[Body], row: &Row, chosen: Option<usize>, marks: Option<Preview>, (added, changed): (&[usize], &[usize])) -> Vec<Body> {
     bodies
         .iter()
         .enumerate()
@@ -149,8 +152,8 @@ pub fn tinted_in(bodies: &[Body], row: &Row, chosen: Option<usize>, marks: bool,
             if Some(i) == chosen {
                 b.color = CHOSEN;
                 b.changes.iter_mut().for_each(|c| c.color = None);
-            } else if let Some(mark) = marks::mark_of(state_in(&b, row, (added.contains(&i), changed.contains(&i)))).filter(|_| marks) {
-                marked_as(&mut b, mark); // B19, review R58.12: inherited as it is, changed green
+            } else if let Some(mark) = marks::mark_of(state_in(&b, row, (added.contains(&i), changed.contains(&i)))).filter(|m| marks.is_some_and(|p| m.on(p))) {
+                marked_as(&mut b, mark); // B19, review R58.12, R60.3: inherited blue, changed green
             }
             b
         })

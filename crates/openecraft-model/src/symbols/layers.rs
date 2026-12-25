@@ -503,6 +503,12 @@ pub fn count(variant: &str) -> Option<u32> {
     variant.parse().ok()
 }
 
+/// Whether `key` can be the key of a variant of its own (review P21): not a number, which is
+/// always a number of pieces ([`count`]), so that the two are never taken for each other.
+pub fn own_variant_key(key: &str) -> bool {
+    !key.trim().is_empty() && count(key.trim()).is_none()
+}
+
 /// The texts of `prims` with the placeholders `{key}` of `values` filled in (the values
 /// of the parameters of a device family: `{Degree of protection}`, `{count}`).
 pub fn fill_texts(prims: &mut [Prim], values: &std::collections::BTreeMap<String, String>) {
