@@ -310,6 +310,12 @@ pub struct SymbolEditor {
     /// The elements of the layer edited drawn as changed against what is inherited (review
     /// R38.10: of others, changed by the value or variant; P21: changed in the family built on another).
     pub changed_own: Vec<usize>,
+    /// How many elements the values shown hide (2D and 3D): the legend offers its line to show
+    /// them pale only then.
+    pub unseen: usize,
+    /// B13.7: the elements of the base form a rule changes with the values shown, each as the
+    /// rules make it (drawn there, the element itself dashed with *Place without the rules*).
+    pub unruled_2d: Vec<(usize, Prim)>,
     /// Elements of the base form with rules Delete hid at the level Expert (R60.6), to be said with Undo.
     pub hidden_asked: Vec<openecraft_core::symbols::layers::Element>,
     /// The selection being turned as a whole: as it was, the middle it turns about and
@@ -333,7 +339,7 @@ pub fn zoomed(zoom: f32, factor: f32) -> f32 {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: true, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, bodies: Default::default(), body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, drawn: Default::default(), drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, reveal: None, band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, place_after: None, from_project: Default::default(), windowed: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, expert: Default::default(), help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, quit_after: None, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, hidden_2d: Vec::new(), count_under: Vec::new(), peer_from: None, further_under: 0..0, under_states: Vec::new(), first_piece: false, canvas_size: CANVAS, count_pick: None, connection: None, body_drag: None, drag_starts: Vec::new(), reveal_body: false, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_own: Vec::new(), hidden_asked: Vec::new() }
+        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: true, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, bodies: Default::default(), body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, drawn: Default::default(), drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, reveal: None, band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, place_after: None, from_project: Default::default(), windowed: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, expert: Default::default(), help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, quit_after: None, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, hidden_2d: Vec::new(), count_under: Vec::new(), peer_from: None, further_under: 0..0, under_states: Vec::new(), first_piece: false, canvas_size: CANVAS, count_pick: None, connection: None, body_drag: None, drag_starts: Vec::new(), reveal_body: false, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_own: Vec::new(), hidden_asked: Vec::new(), unseen: 0, unruled_2d: Vec::new() }
     }
 }
 
@@ -703,17 +709,8 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
         }
         Some(Hit::Prim(i)) if i < u.prims.len() => {
             let prim = &mut u.prims[i];
-            let kind = match prim {
-                Prim::Image { .. } => tr("Image"),
-                Prim::PartPicture { .. } => tr("Part picture"),
-                Prim::Line { .. } => tr("Line"),
-                Prim::Poly { .. } | Prim::Path {..} => tr("Polyline / rectangle"),
-                Prim::Curve { .. } => tr("Free curve"),
-                Prim::Circle { .. } => tr("Circle"),
-                Prim::Text { .. } => tr("Text"),
-                Prim::Field { .. } => tr("Field"),
-                Prim::PropertyBlock(_) => tr("Attribute block"),
-            };
+            // One name of an element everywhere: the structure, the properties, the menu (P22c).
+            let kind = family::element_kind(prim).1;
             ui.label(RichText::new(kind).strong());
             // In sections as the bodies of the 3D model (mock e46, O31): Shape, Position,
             // Appearance; the rotation is called so.
@@ -1311,17 +1308,11 @@ pub fn arrows(i: &egui::InputState) -> (f32, f32) {
 pub fn hit_name(u: &UserSymbol, hit: Option<Hit>) -> Option<String> {
     match hit? {
         Hit::Pin(i) => u.pins.get(i).map(|p| if p.label.is_empty() { tr_fmt!("Connection point {}", i + 1) } else { tr_fmt!("Connection point {}", p.label.clone()) }),
+        // The name the structure gives it (P22c: an arc was "Free curve" here, "Arc" there).
         Hit::Prim(i) => u.prims.get(i).map(|prim| match prim {
-            Prim::Image { .. } => tr("Image"),
-            Prim::PartPicture { .. } => tr("Part picture"),
-            Prim::Line { .. } => tr("Line"),
-            Prim::Poly { .. } | Prim::Path { .. } => tr("Polyline / rectangle"),
-            Prim::Curve { .. } => tr("Free curve"),
-            Prim::Circle { .. } => tr("Circle"),
-            Prim::Text { text, .. } => return tr_fmt!("Text \"{}\"", text.lines().next().unwrap_or_default()),
-            Prim::Field { .. } => tr("Field"),
-            Prim::PropertyBlock(_) => tr("Attribute block"),
-        }.to_string()),
+            Prim::Text { text, .. } => tr_fmt!("Text \"{}\"", text.lines().next().unwrap_or_default()),
+            _ => family::element_kind(prim).1.to_string(),
+        }),
     }
 }
 
@@ -1592,7 +1583,7 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     let pal = marks::palette(ui.visuals().dark_mode);
     // Room below for the legend and the hint as they wrap (reviews R41.16, R56.11: wrapped, the
     // hint ran out of the window at the bottom).
-    let below = ui.text_style_height(&egui::TextStyle::Body) + family::hint_room(ui, family::HINT_2D) + 3.0 * ui.spacing().item_spacing.y;
+    let below = ui.text_style_height(&egui::TextStyle::Body) + family::hint_room(ui, &ui.data(|d| d.get_temp::<String>(egui::Id::unique(family::HINT_ID))).unwrap_or_default()) + 3.0 * ui.spacing().item_spacing.y;
     let size = vec2((ui.max_rect().width()).max(320.0), (ui.available_height() - below).clamp(200.0, 900.0));
     let (resp, painter) = ui.allocate_painter(size, Sense::click_and_drag());
     let rect = resp.rect;
@@ -1854,10 +1845,19 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
             (true, _) => marks::State::Hidden,
             (false, changed) => marks::switched(&[if changed { marks::State::Changed } else { marks::State::Own }], switches)[0],
         };
-        used.extend(marks::under_drawn(&mut d, std::slice::from_ref(q), &[s], &inst));
+        // B13.7: with *Place without the rules* an element a rule changes is drawn as the rule
+        // makes it, its own place (without the rule) dashed.
+        match se.unruled_2d.iter().find(|(j, _)| *j == i).filter(|_| se.canvas.unruled) {
+            Some((_, ruled)) => {
+                marks::drawn(&mut d, std::slice::from_ref(q), Some(marks::Mark::Repeated));
+                used.extend(marks::under_drawn(&mut d, std::slice::from_ref(ruled), &[s], &inst));
+            }
+            None => used.extend(marks::under_drawn(&mut d, std::slice::from_ref(q), &[s], &inst)),
+        }
     }
     // What the marks drawn mean, only those used (review R39.3).
-    marks::painted_legend(&painter, rect, &marks::Mark::ALL.into_iter().filter(|m| used.contains(m)).collect::<Vec<_>>(), pal.text);
+    let unseen = se.unseen > 0;
+    marks::switch_legend(ui, rect, se, &used, unseen);
     let sel = se.selection();
     for h in &sel {
         if let Hit::Prim(i) = h {

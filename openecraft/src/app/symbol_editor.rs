@@ -377,20 +377,8 @@ impl App {
                 });
             }
             if tab == 0 {
-            // What the drawing area shows besides what is edited (R37.11, R37.15).
-            fold.group(ui, Icon::Eye, tr("Drawing area"), |ui| {
-                ui.vertical(|ui| {
-                    if ui.add_enabled(in_model || in_drawing, egui::Button::selectable(se.canvas.context, tr("Show context"))).on_hover_text(tr("Shows what the base configuration draws besides what is edited, as it is; it cannot be chosen. What the value edited changes is green and can be chosen")).clicked() {
-                        se.canvas.context = !se.canvas.context;
-                    }
-                    // Review R41.3: also the wall of the plan symbol in 2D.
-                    let plan = in_drawing && se.view == View::Plan;
-                    if ui.add_enabled(in_model || plan, egui::Button::selectable(se.canvas.mounting, tr("Show mounting"))).on_hover_text(tr("Shows the wall or the mounting rail the device is mounted on (3D: always seen through; plan symbol: the line of the wall)")).clicked() {
-                        se.canvas.mounting = !se.canvas.mounting;
-                    }
-                });
-                marks::switch_buttons(ui, se); // reviews R58.15, A-R54.V.2, A-R54.V.3
-            });
+            // The switches of the display are small icons at the drawing area (B12.8, B15.3,
+            // decision 25.12.2026), the colours at their line of the legend: not in the ribbon.
             fold.group(ui, Icon::Panes, tr("Panes"), |ui| {
                 let structure = se.doc != Doc::None && !se.left_closed;
                 if super::ribbon_ui::large_widget(ui, Icon::Layer, tr("Structure"), structure, true, false).on_hover_text(tr("The pane at the left: the bodies of the 3D model or the elements of a drawing, and below them the properties of what is chosen")).clicked() {
@@ -402,9 +390,6 @@ impl App {
                 }
                 if super::ribbon_ui::large_widget(ui, Icon::List, tr("Parameters"), se.doc != Doc::None, se.doc != Doc::None, false).on_hover_text(tr("Shows the parameters of the family at the right")).clicked() {
                     se.side_tree.make_active(|_, t| matches!(t, egui_tiles::Tile::Pane(SidePane::Parameters)));
-                }
-                if super::ribbon_ui::large_widget(ui, Icon::Panes, tr("Further views"), se.preview_window, se.doc != Doc::None, false).on_hover_text(tr("The two views not edited, with the values shown; a click goes there: a window of its own, or docked at the left or the right (the menu of its tab)")).clicked() {
-                    se.preview_window = !se.preview_window;
                 }
             });
             fold.group(ui, Icon::Help, tr("Help"), |ui| {
@@ -701,8 +686,12 @@ impl App {
                         let named = layer.map(|i| &u.layers[i]).filter(|l| l.key.starts_with(lay::WHEN_LAYER)).map(|l| layer_title(prj, &se.doc, l));
                         let condition = named.clone().filter(|_| se.expert());
                         family::shown_line(ui, prj, se, (&active_now, &base_active), &os);
+                        // B13.19: the line of hints names the tool, what is edited and the next step.
+                        let editing = named.clone().or_else(|| row_title(&se.row, (&vs, &os))).unwrap_or_else(|| tr("Base form").to_string());
+                        ui.data_mut(|d| d.insert_temp(egui::Id::unique(family::HINT_ID), family::hint_line(se, &editing, false)));
                         let moded = mode_bar(ui, se, (&vs, &os), named, base_like, condition);
-                        bodies::unseen_line(ui, se.hidden_2d.len() + family::hidden_2d_count(u, (&look, &active_now)), &mut se.expert.faded);
+                        se.unseen = se.hidden_2d.len() + family::hidden_2d_count(u, (&look, &active_now));
+                        bodies::unseen_line(ui, se.unseen, &mut se.expert.faded);
                         // A value (an option over the variant shown or all of them, their union) or, review
                         // R59.2, a variant: a click chooses a grey element, an edit changes it there (P21), Del or the menu hides it.
                         let option = layer.filter(|_| !base_like);
@@ -710,7 +699,7 @@ impl App {
                             ui.horizontal_wrapped(|ui| {
                                 let variants = option.is_some_and(|i| u.layers[i].role == LayerRole::Option) && u.layers.iter().any(|l| l.role == LayerRole::Variant);
                                 if !se.canvas.context {
-                                    ui.weak(tr("Elements of the variants are hidden or changed for the value with the context shown (ribbon Start › Drawing area)"));
+                                    ui.weak(tr("Elements of the variants are hidden or changed for the value with the context shown (the eye at the bottom right of the drawing area)"));
                                 } else if variants {
                                     ui.checkbox(&mut se.union, tr("All variants")).on_hover_text(tr("Show the option over all variants at once (each element once), to hide or change their elements for it: right click on a grey element"));
                                 }
@@ -853,22 +842,15 @@ impl App {
                         } else {
                             Vec::new()
                         };
-                        // 2D as 3D (review R50.11): what the rules hide with the values of the preview.
-                        se.hidden_2d = if se.expert() && layer.is_none() && !u.rules.is_empty() {
-                            let values = u.rules.values(&u.layers, &look, &active_now);
-                            (0..u.prims.len())
-                                .filter(|&i| {
-                                    let r: Vec<_> = u.rules.of(&lay::Element { layer: String::new(), id: String::new(), index: i }).into_iter().cloned().collect();
-                                    !r.is_empty() && lay::ruled(&u.prims[i], &r, &values).is_none()
-                                })
-                                .collect()
-                        } else {
-                            Vec::new()
-                        };
+                        // 2D as 3D (review R50.11): what the rules hide with the values of the preview; B13.7: what they change.
+                        (se.hidden_2d, se.unruled_2d) = family::ruled_2d(u, (&look, &active_now), layer.is_none(), se.expert());
                         let hides_before: Vec<usize> = u.layers.iter().map(|l| l.hides.len()).collect();
                         let area = ui.scope(|ui| on_layer(layer, u, |u| canvas(ui, se, u, &under, ghosts))).response.rect;
                         // P14 (R55.13): the messages of 2D in its drawing area, as those of 3D.
                         ui.data_mut(|d| d.insert_temp(egui::Id::unique(family::CANVAS_RECT), area));
+                        // B12.8, B15.3: the switches of the display at the drawing area.
+                        let offer = marks::Offer { context: true, mounting: se.view == View::Plan, unruled: !se.unruled_2d.is_empty() };
+                        marks::switch_icons(ui, area, se, offer);
                         // Changed or hidden with a value from that menu: on the layer of the
                         // value, the change chosen there at once.
                         if let (Some((key, change)), Some(Hit::Prim(index))) = (se.value_ask.take(), se.drawn.first) {
@@ -955,7 +937,7 @@ impl App {
                         if matches!(se.doc, Doc::Family(_)) {
                             family::legend_line(ui);
                         }
-                        ui.weak(tr(family::HINT_2D));
+                        ui.weak(family::hint_line(se, &editing, false));
                     }
                     _ if se.view == View::Model => {
                         let part = match &se.row {
@@ -988,7 +970,9 @@ impl App {
                         family::shown_line(ui, prj, se, (&active_now, &base_active), &os);
                         let condition = family_key.as_deref().zip(se.bodies.first).and_then(|(k, i)| families::bodies_of(prj, k).get(i).filter(|b| !b.when.is_empty()).map(|b| bodies::condition_text(prj, k, &b.when)));
                         let moded = mode_bar(ui, se, (&vs, &os), None, false, condition);
-                        bodies::unseen_line(ui, family_key.as_deref().map_or(0, |k| bodies::unseen(prj, k, (&look, &active))), &mut se.expert.faded);
+                        let editing = row_title(&se.row, (&vs, &os)).unwrap_or_else(|| tr("Base form").to_string());
+                        se.unseen = family_key.as_deref().map_or(0, |k| bodies::unseen(prj, k, (&look, &active)));
+                        bodies::unseen_line(ui, se.unseen, &mut se.expert.faded);
                         family::hidden_line_3d(ui, prj, family_key.as_deref(), &se.row);
                         // A family's own model (R37.1): all its bodies, the one chosen marked, those
                         // of other rows as context or left out (Start › Drawing area).
@@ -999,7 +983,7 @@ impl App {
                         // With the context shown every body drawn is chosen there too (R39.9).
                         let row_drawn = se.row.clone();
                         let drawn_only = (!se.canvas.context).then_some((&row_drawn, se.bodies.first));
-                        let size = vec2(left, (ui.available_height() - family::hint_room(ui, family::HINT_3D) - ui.spacing().item_spacing.y).clamp(200.0, 900.0));
+                        let size = vec2(left, (ui.available_height() - family::hint_room(ui, &family::hint_line(se, &editing, true)) - ui.spacing().item_spacing.y).clamp(200.0, 900.0));
                         let boxed = found.filter(|p| p.model_3d.is_none()).and_then(|p| p.size_box());
                         // Review R41.14: a family with a list of bodies of its own, all of
                         // them deleted, has an empty model, not that of its part.
@@ -1054,7 +1038,8 @@ impl App {
                                         chosen_box: se.bodies.first.filter(|_| !se.zero_pick && !se.connection_tool).and_then(|i| bodies::chosen_box(prj, k, (&look, &active), (&se.row, i))),
                                         piece_boxes: se.bodies.first.filter(|_| !se.zero_pick && !se.connection_tool).map(|i| openecraft_panes::app::symbol_editor::pieces::piece_boxes(prj, k, (&look, &active), (&se.row, i))).unwrap_or_default(),
                                         // What a body cuts away: seen through, its edges dashed (R47.12).
-                                        dashed: bodies::cut_boxes(prj, k, (&look, &active), (&se.row, se.bodies.first), se.canvas.context),
+                                        // B13.7: with *Place without the rules* where a rule moves or sizes a body.
+                                        dashed: bodies::cut_boxes(prj, k, (&look, &active), (&se.row, se.bodies.first), se.canvas.context).into_iter().chain(if se.canvas.unruled { bodies::unruled_boxes(prj, k, (&look, &active)) } else { Vec::new() }).collect(),
                                         // The other bodies chosen (B13.8): their boxes in the colour of the chosen.
                                         reveal: std::mem::take(&mut se.reveal_body).then(|| se.bodies.first.and_then(|i| bodies::chosen_box(prj, k, (&look, &active), (&se.row, i)))).flatten(),
                                         outlined: se.bodies.more.iter().filter_map(|i| bodies::chosen_box(prj, k, (&look, &active), (&se.row, *i))).collect(),
@@ -1197,8 +1182,12 @@ impl App {
                                 // in the view at its bottom left as in 2D, so that the line of
                                 // hints below keeps its place.
                                 if made.is_some() {
-                                    marks::painted_legend(ui.painter(), egui::Rect::from_min_size(corner, size), &marks::used_in_mesh(drawn), ui.visuals().text_color());
+                                    let unseen = se.unseen > 0;
+                                    marks::switch_legend(ui, egui::Rect::from_min_size(corner, size), se, &marks::used_in_mesh(drawn), unseen);
                                 }
+                                // B12.8, B15.3: the switches of the display at the drawing area.
+                                let unruled = family_key.as_deref().is_some_and(|k| !bodies::unruled_boxes(prj, k, (&look, &active)).is_empty());
+                                marks::switch_icons(ui, egui::Rect::from_min_size(corner, size), se, marks::Offer { context: true, mounting: true, unruled });
                                 // An arrow of the body chosen dragged (R34.13): moved along its
                                 // axis, snapping to the points of the other bodies, else to 1 mm.
                                 if let (Some((ray, snapped, _)), Some(k), Some(c)) = (view.point_dragged, family_key.as_deref(), se.connection) {
@@ -1347,7 +1336,7 @@ impl App {
                             }
                         }
                         if made.is_some() {
-                            ui.weak(tr(family::HINT_3D));
+                            ui.weak(family::hint_line(se, &editing, true));
                         } else if own_list {
                             ui.weak(tr("The model has no bodies: New box, New cylinder or New extrusion in the ribbon's tab 3D add one."));
                         } else {
@@ -2467,7 +2456,7 @@ fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &m
         preview_icons(ui, &mut se.preview);
         // A lock (review R38.5): the preview locked to the turn of the 3D view.
         let lock = if se.preview_linked { Icon::Lock } else { Icon::Unlock };
-        if family && icons::toggle_button(ui, lock, &format!("{} – {}", tr("Turn with the view"), tr("Turned and zoomed together with the 3D view; else on its own (drag: turn, wheel: zoom)")), se.preview_linked).clicked() {
+        if family && icons::toggle_button(ui, lock, &format!("{} – {}", tr("Turn with the view"), tr("Turned together with the 3D view, each picture fitted for itself; else on its own (drag: turn, wheel: zoom)")), se.preview_linked).clicked() {
             se.preview_linked = !se.preview_linked;
         }
         // The values and the number are those of the list "Shown values" (reviews R54.2,
@@ -2518,13 +2507,16 @@ fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &m
     }
     ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
         ui.add(egui::Label::new(RichText::new(configuration).weak()).wrap());
-        if p.coloured() {
-            ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| legend(ui, &used));
-        }
+        // The colours switched at their lines of the legend (decision 25.12.2026), as at the drawing area.
+        let unseen = se.unseen > 0;
+        ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| marks::legend_list(ui, se, &used, unseen));
         let k = match &se.doc { Doc::Family(k) if model_seen => Some(k.as_str()), _ => None };
         let found = vs.iter().find(|v| v.key == plook).and_then(|v| installation::find_part(prj, &v.part));
-        let turn = if se.preview_linked { egui::Id::unique(TURN) } else { egui::Id::unique("symed_preview_turn") };
+        // B15.3: coupled, it follows the direction of the 3D view, not its zoom.
+        let (main, turn) = (egui::Id::unique(TURN), egui::Id::unique("symed_preview_turn"));
+        let before = if se.preview_linked { family::couple_turn(ui.ctx(), main, turn) } else { None };
         go = family::further_views(ui, prj, se, (k, &plook, found), (made, turn, View::Model), &pictures, p);
+        family::couple_back(ui.ctx(), main, turn, before);
     });
     if let (Some(view), true) = (go, family) {
         family::go_to_view(se, prj, view);

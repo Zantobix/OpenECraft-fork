@@ -47,6 +47,10 @@ pub fn help_body(ui: &mut egui::Ui, topic: &mut HelpTopic, level: crate::app::sy
             ui.label(RichText::new(format!("{} › {} › {}", tr("Help"), tr("Symbol editor"), page)).color(ui.visuals().hyperlink_color));
             ui.label(RichText::new(tr(topic.title())).strong().size(16.0));
             ui.add(egui::Label::new(tr(topic.text())).wrap());
+            // B10.8: what the panes once said lastingly.
+            for note in topic.notes() {
+                ui.add(egui::Label::new(tr(note)).wrap());
+            }
             // Review R52.11: what differs at the level shown.
             if let Some(t) = topic.at_level(level) {
                 ui.add(egui::Label::new(RichText::new(format!("{} {}", tr("At this level:"), tr(t))).color(ui.visuals().warn_fg_color)).wrap());
@@ -103,7 +107,7 @@ impl HelpTopic {
         HelpTopic::ALL
             .into_iter()
             .filter(|t| {
-                let mut words: Vec<String> = [t.title(), t.text()].into_iter().chain(t.steps()).chain(t.at_level(level)).map(|x| tr(x).to_string()).collect();
+                let mut words: Vec<String> = [t.title(), t.text()].into_iter().chain(t.steps()).chain(t.at_level(level)).chain(t.notes().iter().copied()).map(|x| tr(x).to_string()).collect();
                 if *t == HelpTopic::Keys {
                     words.extend(key_rows().into_iter().flat_map(|(k, w, _)| [k, w]));
                 }
@@ -227,13 +231,65 @@ pub fn number_mark(painter: &egui::Painter, at: egui::Pos2, n: usize) {
     painter.text(at, egui::Align2::CENTER_CENTER, n.to_string(), egui::FontId::proportional(11.0), openecraft_ui::style::rgb([0, 0, 0]));
 }
 
-/// The hints of the mouse under the drawing area, of a drawing and of the 3D model.
+/// Where the line of hints of the 2D drawing area is kept for the room it takes (B13.19).
+pub const HINT_ID: &str = "symed_hint_line";
+
+/// The mouse of a drawing and of the 3D model, in the help (B10.8: once under the drawing area).
 pub const HINT_2D: &str = tr_const!("Mouse: wheel zoom · middle or right button dragged: move the view · right click: menu, while drawing cancel · Ctrl + click: several elements · double click on a grey element: change it in this value · Keys: in the tooltips of the ribbon");
 pub const HINT_3D: &str = tr_const!("Mouse: drag beside the body: turn · middle or right button or Shift dragged: move the view · wheel: zoom · click: choose a body, drag it: move it · a red ring is a connection, a click chooses it · cube: look from a side · Keys: in the tooltips of the ribbon");
 
 /// The height hint `text` takes under a drawing area as wide as `ui`, wrapped (review R56.11:
 /// the drawing area leaves that much room, so that the hint is not cut off in a small window).
-pub fn hint_room(ui: &egui::Ui, text: &'static str) -> f32 {
+pub fn hint_room(ui: &egui::Ui, text: &str) -> f32 {
     let font = egui::TextStyle::Body.resolve(ui.style());
-    ui.painter().layout(tr(text).to_string(), font, ui.visuals().text_color(), ui.available_width().max(100.0)).size().y + ui.spacing().item_spacing.y
+    ui.painter().layout(text.to_string(), font, ui.visuals().text_color(), ui.available_width().max(100.0)).size().y + ui.spacing().item_spacing.y
+}
+
+/// The next step of the tool used (B13.19), in 2D (`model` false) or in 3D.
+pub fn step_of(se: &SymbolEditor, model: bool) -> &'static str {
+    if model {
+        return if se.zero_pick {
+            tr_const!("click a point of the model or type the zero point with its offset")
+        } else if se.connection_tool {
+            tr_const!("click on the model where the connection goes")
+        } else if se.moving {
+            tr_const!("drag an arrow or the body to move it")
+        } else {
+            tr_const!("click a body to choose it, drag it to move it")
+        };
+    }
+    match (se.tool, se.start.is_some(), se.points.len()) {
+        (SymTool::Select, ..) => tr_const!("click an element to choose it, drag it to move it"),
+        (SymTool::Direct, ..) => tr_const!("click an element, then drag its points"),
+        (SymTool::Line | SymTool::Rect | SymTool::Ellipse | SymTool::PartPicture, false, _) | (SymTool::Arc | SymTool::Polyline, _, 0) => tr_const!("click the first point"),
+        (SymTool::Line | SymTool::Rect | SymTool::Ellipse | SymTool::PartPicture, true, _) | (SymTool::Arc, _, 1) => tr_const!("click the second point (right click: cancel)"),
+        (SymTool::Arc, ..) => tr_const!("click a point the arc passes through"),
+        (SymTool::Polyline, ..) => tr_const!("click the next point; double click or Enter ends it"),
+        _ => tr_const!("click where it goes"),
+    }
+}
+
+/// The tool used, by its name in the ribbon (B13.19).
+pub fn tool_name(se: &SymbolEditor, model: bool) -> String {
+    let name = if model {
+        if se.zero_pick {
+            tr_const!("Zero point")
+        } else if se.connection_tool {
+            tr_const!("Connection")
+        } else if se.moving {
+            tr_const!("Move")
+        } else {
+            tr_const!("⬉ Select")
+        }
+    } else {
+        SymTool::ALL.iter().find(|(t, _, _)| *t == se.tool).map_or("", |(_, n, _)| n)
+    };
+    tr(name).trim_start_matches(|c: char| !c.is_alphanumeric()).trim().to_string()
+}
+
+/// The line of hints under the drawing area (B13.19): the tool, what is edited (`editing`: the
+/// base form, a value or a variant) and the next step; the mouse and the keys are in the help
+/// (B10.8).
+pub fn hint_line(se: &SymbolEditor, editing: &str, model: bool) -> String {
+    tr_fmt!("Tool: {} · Editing: {} · Next: {}", tool_name(se, model), editing, tr(step_of(se, model)))
 }

@@ -290,7 +290,7 @@ fn the_drawing_area_shows_the_context_and_the_mounting_by_default() {
     // Review R37.11, R37.12: the rest of the base configuration grey beside what is edited;
     // the tools and switches of the drawing area are its own, the preview has its icons.
     let se = SymbolEditor::default();
-    assert_eq!(se.canvas, Canvas { context: true, mounting: true, grid: true, before: None, follows: true, shown_variant: String::new() });
+    assert_eq!(se.canvas, Canvas { context: true, mounting: true, grid: true, before: None, follows: true, shown_variant: String::new(), unruled: false });
     assert!(!se.moving && !se.zero_pick);
 }
 
@@ -2260,4 +2260,76 @@ fn an_empty_picture_of_a_card_is_not_shown() {
     assert!(empty_picture((&[], &[], &[]), &[]));
     assert!(!empty_picture((&[], &[line], &[]), &[]));
     assert!(!empty_picture((&[], &[], &[]), &[(openecraft_core::geom::p(0.0, 0.0), "L".into())]), "a connection point is something");
+}
+
+#[test]
+fn coupled_further_views_follow_the_direction_of_the_view_not_its_zoom() {
+    // B15.3, review R46.9: "gekoppelt folgen sie der Blickrichtung, nicht dem Zoom (jedes Bild passt
+    // für sich ein)", both ways.
+    let ctx = egui::Context::default();
+    let (main, own) = (egui::Id::unique("main"), egui::Id::unique("own"));
+    assert_eq!(couple_turn(&ctx, main, own), None, "nothing to follow yet");
+    ctx.data_mut(|d| d.insert_temp(main, (0.5f32, 0.2f32, 3.0f32)));
+    ctx.data_mut(|d| d.insert_temp(own, (0.0f32, 0.0f32, 7.0f32)));
+    let before = couple_turn(&ctx, main, own);
+    assert_eq!(ctx.data(|d| d.get_temp::<(f32, f32, f32)>(own)), Some((0.5, 0.2, 7.0)), "the direction taken over, its own zoom kept");
+    ctx.data_mut(|d| d.insert_temp(own, (0.9f32, 0.1f32, 7.0f32)));
+    couple_back(&ctx, main, own, before);
+    assert_eq!(ctx.data(|d| d.get_temp::<(f32, f32, f32)>(main)), Some((0.9, 0.1, 3.0)), "turned there, the view turns, its zoom stays");
+}
+
+#[test]
+fn the_line_of_hints_names_the_tool_what_is_edited_and_the_next_step() {
+    // B13.19 (K-T4): "Die Hinweiszeile unten nennt Werkzeug, Bearbeitungskontext und Schritt";
+    // the mouse is in the help (B10.8).
+    let mut se = SymbolEditor { tool: SymTool::Line, ..Default::default() };
+    let line = hint_line(&se, "IP55", false);
+    assert!(line.contains("Line") && line.contains("IP55") && line.contains("click the first point"), "{line}");
+    se.start = Some(P { x: 0.0, y: 0.0 });
+    assert!(hint_line(&se, "IP55", false).contains("second point"));
+    se.tool = SymTool::Arc;
+    se.points = vec![P { x: 0.0, y: 0.0 }, P { x: 1.0, y: 0.0 }];
+    assert!(hint_line(&se, "Base form", false).contains("arc passes through"));
+    se.zero_pick = true;
+    let model = hint_line(&se, "Base form", true);
+    assert!(model.contains("Zero point") && model.contains("click a point of the model"), "{model}");
+    assert!(!model.contains("Mouse:"), "the mouse is in the help");
+    assert!(HelpTopic::Keys.notes().contains(&HINT_3D));
+}
+
+#[test]
+fn lasting_explanations_of_the_panes_are_in_the_help() {
+    // B10.8, review R51.15: "muss dieser Hinweis da stehen? gerne in die Hilfe."
+    let level = crate::app::symbol_editor::Level::Expert;
+    assert!(HelpTopic::found("Nothing chosen", level).contains(&HelpTopic::Properties));
+    assert!(HelpTopic::found("Always the base form is drawn", level).contains(&HelpTopic::Layers));
+    assert!(HelpTopic::found("Where they lie", level).contains(&HelpTopic::Connections));
+}
+
+#[test]
+fn an_element_has_one_name_in_the_structure_the_properties_and_the_menu() {
+    // P22c: an arc was "Arc" in the structure and "Free curve" in the properties and the menu.
+    let arc = openecraft_core::symlib::selection::arc(P { x: 0.0, y: 0.0 }, P { x: 2.0, y: 2.0 }, P { x: 4.0, y: 0.0 }).unwrap();
+    let u = UserSymbol { prims: vec![arc.clone()], ..Default::default() };
+    assert_eq!(element_kind(&arc).1, "Arc");
+    assert_eq!(crate::app::symbol_editor::hit_name(&u, Some(Hit::Prim(0))).as_deref(), Some("Arc"));
+}
+
+#[test]
+fn the_place_without_the_rules_in_2d_is_that_of_the_element_itself() {
+    // B13.7 in 2D as in 3D: an element a rule moves with the values shown is drawn as the rule
+    // makes it, its own place dashed; one hidden by a rule is counted in Expert only.
+    let line = Prim::Line { a: p(0.0, 0.0), b: p(5.0, 0.0), dashed: false };
+    let mut u = UserSymbol { prims: vec![line.clone(), line.clone()], layers: vec![SymbolLayer { key: "ip44".into(), name: "IP44".into(), role: LayerRole::Option, ..Default::default() }], ..Default::default() };
+    u.rules.names.insert("ip44".into(), "ip44".into());
+    let at = |index| lay::Element { layer: String::new(), id: String::new(), index };
+    u.rules.list.push(lay::ElementRule { element: at(0), rule: openecraft_parts::rules::Rule::new("shift", "ip44", "2; 0") });
+    u.rules.list.push(lay::ElementRule { element: at(1), rule: openecraft_parts::rules::Rule::new("visible", "ip44", "no") });
+    let ip44 = ["ip44".to_string()];
+    let (hidden, changed) = ruled_2d(&u, ("", &ip44), true, true);
+    assert_eq!(hidden, [1]);
+    assert_eq!(changed, [(0, Prim::Line { a: p(2.0, 0.0), b: p(7.0, 0.0), dashed: false })]);
+    assert!(ruled_2d(&u, ("", &[]), true, true).1.is_empty(), "without the value nothing moves");
+    assert!(ruled_2d(&u, ("", &ip44), true, false).0.is_empty(), "hidden counted in Expert only");
+    assert_eq!(ruled_2d(&u, ("", &ip44), false, true), (Vec::new(), Vec::new()), "not while a value is edited");
 }

@@ -305,12 +305,10 @@ pub fn marks_of(p: super::family::Preview) -> [Option<Mark>; 3] {
     [State::Changed, State::Further, State::Inherited].map(|s| mark_of(s).filter(|m| m.on(p)))
 }
 
-/// The icons of the preview (R36.8, R37.12): their switch, name, icon and tip.
-pub fn preview_switches(p: &mut super::family::Preview) -> [(&mut bool, &'static str, openecraft_ui::icons::Icon, &'static str); 5] {
+/// The icons of the further views (R36.8, R37.12; B15.3): their switch, name, icon and tip. The
+/// colours are switched at their lines of the legend (decision 25.12.2026).
+pub fn preview_switches(p: &mut super::family::Preview) -> [(&mut bool, &'static str, openecraft_ui::icons::Icon, &'static str); 2] {
     [
-        (&mut p.derived, tr_const!("Mark changes"), openecraft_ui::icons::Icon::Layer, tr_const!("Marks what is changed against what is inherited (green): by the value or variant edited or in this family")),
-        (&mut p.inherited, tr_const!("Mark inherited"), openecraft_ui::icons::Icon::Join, tr_const!("Marks what is inherited unchanged (blue, taken over): from the base form, the variant it builds on or the base family")),
-        (&mut p.repeated, tr_const!("Mark repeated"), openecraft_ui::icons::Icon::MultiCopy, tr_const!("Marks the copies of what is repeated per piece (grey, dashed)")),
         (&mut p.filled, tr_const!("Fill in variables"), openecraft_ui::icons::Icon::Text, tr_const!("Shows the texts with their variables filled in, {count} as the number of pieces shown")),
         (&mut p.mounting, tr_const!("Show mounting"), openecraft_ui::icons::Icon::Wall, tr_const!("Shows the wall or the mounting rail the device is mounted on, seen through")),
     ]
@@ -325,26 +323,172 @@ pub fn preview_icons(ui: &mut egui::Ui, p: &mut super::family::Preview) {
     }
 }
 
-/// The switches of the drawing area beside *Show context* and *Show mounting*, two columns of
-/// buttons: the colours of the rule (review R58.15: *Mark changes*, *Mark repeated*, the same as
-/// the icons of the further views), *Result* and *Display follows editing* (A-R54.V.2, V.3).
-pub fn switch_buttons(ui: &mut egui::Ui, se: &mut super::SymbolEditor) {
+/// What the drawing area offers of its switches (B12.8, B15.3): *Show context* where something
+/// besides what is edited can be shown, *Show mounting* in 3D and on the plan symbol, *Show
+/// without the rules* where a rule changes an element at the values shown (B13.7).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Offer {
+    pub context: bool,
+    pub mounting: bool,
+    pub unruled: bool,
+}
+
+/// One switch of the drawing area: its icon, name, tip, whether it is on and whether it can be
+/// used.
+pub struct Switch {
+    pub icon: openecraft_ui::icons::Icon,
+    pub name: &'static str,
+    pub tip: &'static str,
+    pub on: bool,
+    pub enabled: bool,
+}
+
+/// What a switch of the drawing area does when clicked.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Toggle {
+    Context,
+    Mounting,
+    Unruled,
+    Result,
+    Follows,
+    FurtherViews,
+}
+
+/// The switches of the display as small icons at the drawing area (B12.8, B15.3; decision
+/// 25.12.2026: not in the ribbon), the same in 2D and in 3D, in their order.
+pub fn canvas_switches(se: &super::SymbolEditor, offer: Offer) -> Vec<(Toggle, Switch)> {
+    use openecraft_ui::icons::Icon;
+    vec![
+        (Toggle::Context, Switch { icon: Icon::Eye, name: tr_const!("Show context"), tip: tr_const!("Shows what the base configuration draws besides what is edited, as it is; it cannot be chosen. What the value edited changes is green and can be chosen"), on: se.canvas.context, enabled: offer.context }),
+        (Toggle::Mounting, Switch { icon: Icon::Wall, name: tr_const!("Show mounting"), tip: tr_const!("Shows the wall or the mounting rail the device is mounted on (3D: always seen through; plan symbol: the line of the wall)"), on: se.canvas.mounting, enabled: offer.mounting }),
+        (Toggle::Unruled, Switch { icon: Icon::Region, name: tr_const!("Place without the rules"), tip: tr_const!("Shows dashed where an element would be without the rules that change it with the values shown"), on: se.canvas.unruled, enabled: offer.unruled }),
+        (Toggle::Result, Switch { icon: Icon::Check, name: tr_const!("Result"), tip: tr_const!("Shows only what the device has with the values shown, as it is: nothing grey, nothing pale, no marks; the switches before come back when it is switched off"), on: result_shown(se), enabled: true }),
+        (Toggle::Follows, Switch { icon: Icon::Chain, name: tr_const!("Display follows editing"), tip: tr_const!("On: the value or variant edited is always shown. Off: the drawing area keeps showing the values chosen under Shown values while something else is edited; a note over the drawing area says so"), on: se.canvas.follows, enabled: true }),
+        (Toggle::FurtherViews, Switch { icon: Icon::Panes, name: tr_const!("Further views"), tip: tr_const!("The two views not edited, with the values shown; a click goes there: a window of its own, or docked at the left or the right (the menu of its tab)"), on: se.preview_window, enabled: !matches!(se.doc, super::family::Doc::None) }),
+    ]
+}
+
+/// Switch `t` of the drawing area clicked.
+pub fn toggle(ctx: &egui::Context, se: &mut super::SymbolEditor, t: Toggle) {
+    match t {
+        Toggle::Context => se.canvas.context = !se.canvas.context,
+        Toggle::Mounting => se.canvas.mounting = !se.canvas.mounting,
+        Toggle::Unruled => se.canvas.unruled = !se.canvas.unruled,
+        Toggle::Result => switch_result(se),
+        Toggle::Follows => switch_follows(ctx, se),
+        Toggle::FurtherViews => se.preview_window = !se.preview_window,
+    }
+}
+
+/// The switches of [`canvas_switches`] as small icons in the bottom right corner of the drawing
+/// area `area` (B12.8, B15.3), over what is drawn there, in 2D and in 3D alike.
+pub fn switch_icons(ui: &mut egui::Ui, area: egui::Rect, se: &mut super::SymbolEditor, offer: Offer) {
     use openecraft_i18n::tr;
-    ui.vertical(|ui| {
-        for (on, name, _, tip) in preview_switches(&mut se.preview).into_iter().take(3) {
-            if ui.add(egui::Button::selectable(*on, tr(name))).on_hover_text(tr(tip)).clicked() {
-                *on = !*on;
-            }
+    let switches = canvas_switches(se, offer);
+    let size = ui.spacing().interact_size.y;
+    let gap = ui.spacing().item_spacing.x;
+    let width = switches.len() as f32 * (size + gap) - gap;
+    let at = egui::Rect::from_min_size(area.right_bottom() - egui::vec2(width + 8.0, size + 8.0), egui::vec2(width, size));
+    let back = ui.visuals().window_fill.gamma_multiply(0.85);
+    ui.painter().rect_filled(at.expand(3.0), 4.0, back);
+    let mut bar = ui.new_child(egui::UiBuilder::new().max_rect(at).layout(egui::Layout::left_to_right(egui::Align::Center)));
+    let mut clicked = None;
+    for (t, s) in switches {
+        let r = bar.add_enabled_ui(s.enabled, |ui| openecraft_ui::icons::toggle_button(ui, s.icon, &format!("{} – {}", tr(s.name), tr(s.tip)), s.on)).inner;
+        if r.clicked() {
+            clicked = Some(t);
         }
-    });
-    ui.vertical(|ui| {
-        if ui.add(egui::Button::selectable(result_shown(se), tr("Result"))).on_hover_text(tr("Shows only what the device has with the values shown, as it is: nothing grey, nothing pale, no marks; the switches before come back when it is switched off")).clicked() {
-            switch_result(se);
-        }
-        if ui.add(egui::Button::selectable(se.canvas.follows, tr("Display follows editing"))).on_hover_text(tr("On: the value or variant edited is always shown. Off: the drawing area keeps showing the values chosen under Shown values while something else is edited; a note over the drawing area says so")).clicked() {
-            switch_follows(ui.ctx(), se);
-        }
-    });
+    }
+    if let Some(t) = clicked {
+        toggle(ui.ctx(), se, t);
+    }
+}
+
+/// Whether the colour of `mark` is switched on (review R58.15: every colour can be switched
+/// off; what is hidden is drawn only when shown pale).
+pub fn mark_on(se: &super::SymbolEditor, mark: Mark) -> bool {
+    match mark {
+        Mark::Hidden => se.expert.faded,
+        _ => mark.on(se.preview),
+    }
+}
+
+/// The colour of `mark` switched on or off at its line of the legend (decision 25.12.2026).
+pub fn switch_mark(se: &mut super::SymbolEditor, mark: Mark) {
+    let on = match mark {
+        Mark::Hidden => &mut se.expert.faded,
+        Mark::Changed => &mut se.preview.derived,
+        Mark::Repeated => &mut se.preview.repeated,
+        Mark::Taken => &mut se.preview.inherited,
+    };
+    *on = !*on;
+}
+
+/// The lines of the legend: the marks `used` in the picture (review R39.3) and those switched
+/// off (so that they can be switched on again there); what is hidden only when there is some
+/// (`unseen`).
+pub fn legend_rows(se: &super::SymbolEditor, used: &[Mark], unseen: bool) -> Vec<Mark> {
+    Mark::ALL.into_iter().filter(|m| used.contains(m) || (!mark_on(se, *m) && (*m != Mark::Hidden || unseen))).collect()
+}
+
+/// One line of the legend in `rect`: the eye (open: the colour is on), the swatch and the short
+/// title; a click switches the colour (decision 25.12.2026: the colours are switched at their
+/// line of the legend).
+pub fn legend_switch(ui: &mut egui::Ui, rect: egui::Rect, se: &mut super::SymbolEditor, mark: Mark) -> egui::Response {
+    use openecraft_i18n::tr;
+    let on = mark_on(se, mark);
+    let resp = ui.interact(rect, ui.scope_id().with(("symed_legend", mark.title())), egui::Sense::click());
+    let painter = ui.painter();
+    if resp.hovered() {
+        painter.rect_filled(rect.expand(1.0), 3.0, ui.visuals().widgets.hovered.weak_bg_fill);
+    }
+    let text = if on { ui.visuals().text_color() } else { ui.visuals().weak_text_color() };
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let h = rect.height();
+    let eye = egui::Rect::from_min_size(rect.left_top(), egui::vec2(h, h));
+    openecraft_ui::icons::paint(painter, eye.shrink(2.0), if on { openecraft_ui::icons::Icon::Eye } else { openecraft_ui::icons::Icon::EyeOff }, text);
+    let sw = egui::Rect::from_min_size(egui::pos2(eye.right() + 4.0, rect.center().y - 5.5), egui::vec2(22.0, 11.0));
+    if on {
+        swatch(painter, sw, mark);
+    } else {
+        painter.rect_stroke(sw.shrink2(egui::vec2(0.0, 2.0)), 2.0, egui::Stroke::new(1.0, text), egui::StrokeKind::Inside);
+    }
+    painter.text(egui::pos2(sw.right() + 6.0, rect.center().y), egui::Align2::LEFT_CENTER, tr(mark.title()), font, text);
+    let tip = if on { tr("A click switches this colour off") } else { tr("A click switches this colour on") };
+    let resp = resp.on_hover_text(format!("{}\n{}", tr(mark.tip()), tip));
+    if resp.clicked() {
+        switch_mark(se, mark);
+    }
+    resp
+}
+
+/// The width a line of [`legend_switch`] takes for `mark`.
+pub fn legend_width(ui: &egui::Ui, mark: Mark) -> f32 {
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let h = font.size + 6.0;
+    h + 4.0 + 22.0 + 6.0 + ui.painter().layout_no_wrap(openecraft_i18n::tr(mark.title()).to_string(), font, ui.visuals().text_color()).size().x
+}
+
+/// The legend of the further views, a line under the other (R37.6), each a switch of its
+/// colour as at the drawing area ([`legend_switch`]).
+pub fn legend_list(ui: &mut egui::Ui, se: &mut super::SymbolEditor, used: &[Mark], unseen: bool) {
+    let h = egui::TextStyle::Body.resolve(ui.style()).size + 6.0;
+    for mark in legend_rows(se, used, unseen) {
+        let (r, _) = ui.allocate_exact_size(egui::vec2(legend_width(ui, mark), h), egui::Sense::hover());
+        legend_switch(ui, r, se, mark);
+    }
+}
+
+/// The legend of the drawing area `area` in its lower left corner (review R39.3), each line a
+/// switch of its colour ([`legend_switch`]), in 2D and in 3D alike.
+pub fn switch_legend(ui: &mut egui::Ui, area: egui::Rect, se: &mut super::SymbolEditor, used: &[Mark], unseen: bool) {
+    let rows = legend_rows(se, used, unseen);
+    let h = egui::TextStyle::Body.resolve(ui.style()).size + 6.0;
+    for (i, mark) in rows.iter().rev().enumerate() {
+        let y = area.bottom() - 8.0 - h * (i as f32 + 1.0);
+        let r = egui::Rect::from_min_size(egui::pos2(area.left() + 8.0, y), egui::vec2(legend_width(ui, *mark), h));
+        legend_switch(ui, r, se, *mark);
+    }
 }
 
 /// Whether the drawing area shows only the result (A-R54.V.3, B13.7): *Result* switched on and
@@ -388,21 +532,6 @@ pub fn states_of(parts: &[(usize, State)]) -> Vec<State> {
     parts.iter().flat_map(|(n, s)| std::iter::repeat_n(*s, *n)).collect()
 }
 
-/// A small field painted with the pattern of `mark` in `rect` (the legend).
-/// The legend of the marks `used` painted into the lower left corner of `area` (the
-/// drawing area, review R39.3): a swatch and the short title of each.
-pub fn painted_legend(painter: &egui::Painter, area: egui::Rect, used: &[Mark], text: egui::Color32) {
-    // B9.6: in the standard text, as every label.
-    let font = egui::TextStyle::Body.resolve(&painter.ctx().global_style());
-    let shown: Vec<Mark> = Mark::ALL.into_iter().filter(|m| used.contains(m)).collect();
-    for (i, mark) in shown.iter().rev().enumerate() {
-        let y = area.bottom() - 8.0 - (font.size + 6.0) * (i as f32 + 1.0);
-        let r = egui::Rect::from_min_size(egui::pos2(area.left() + 8.0, y), egui::vec2(22.0, 11.0));
-        swatch(painter, r, *mark);
-        painter.text(egui::pos2(r.right() + 6.0, r.center().y), egui::Align2::LEFT_CENTER, openecraft_i18n::tr(mark.title()), font.clone(), text);
-    }
-}
-
 /// Colour `c` of the marks for drawing on screen.
 pub fn ink(c: [u8; 3]) -> egui::Color32 {
     openecraft_ui::style::rgb(c)
@@ -414,6 +543,7 @@ pub fn palette(dark: bool) -> crate::editor::Palette {
     crate::editor::Palette { selected: ink(mark::CHOSEN), ..crate::editor::Palette::new(dark) }
 }
 
+/// A small field painted with the pattern of `mark` in `rect` (the legend).
 pub fn swatch(painter: &egui::Painter, rect: egui::Rect, mark: Mark) {
     let colour = ink(mark.line());
     let y = rect.center().y;

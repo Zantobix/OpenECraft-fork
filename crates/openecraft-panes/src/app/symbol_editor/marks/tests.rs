@@ -214,3 +214,50 @@ fn what_is_chosen_is_magenta_in_2d_as_in_3d() {
         assert_eq!(palette(dark).selected, ink(openecraft_ui::style::mark::CHOSEN));
     }
 }
+
+#[test]
+fn the_switches_of_the_display_are_small_icons_at_the_drawing_area() {
+    // B12.8, B15.3 (decision 25.12.2026): Show context, Show mounting, Place without the rules
+    // (B13.7), Result, Display follows editing and Further views are icons at the drawing area,
+    // the same in 2D and 3D; a click switches them.
+    use super::super::SymbolEditor;
+    let mut se = SymbolEditor::default();
+    let offer = Offer { context: true, mounting: false, unruled: true };
+    let names: Vec<&str> = canvas_switches(&se, offer).iter().map(|(_, s)| s.name).collect();
+    assert_eq!(names, ["Show context", "Show mounting", "Place without the rules", "Result", "Display follows editing", "Further views"]);
+    assert!(!canvas_switches(&se, offer)[1].1.enabled, "Show mounting only where there is a mounting");
+    let icons: Vec<_> = canvas_switches(&se, offer).iter().map(|(_, s)| s.icon).collect();
+    assert!(icons.iter().enumerate().all(|(i, a)| !icons[..i].contains(a)), "each its own icon");
+    let ctx = egui::Context::default();
+    let before = (se.canvas.context, se.canvas.unruled, se.preview_window);
+    for t in [Toggle::Context, Toggle::Unruled, Toggle::FurtherViews] {
+        toggle(&ctx, &mut se, t);
+    }
+    assert_eq!((se.canvas.context, se.canvas.unruled, se.preview_window), (!before.0, !before.1, !before.2));
+    toggle(&ctx, &mut se, Toggle::Result);
+    assert!(result_shown(&se) && canvas_switches(&se, offer)[3].1.on);
+    toggle(&ctx, &mut se, Toggle::Result);
+    assert!(!result_shown(&se));
+}
+
+#[test]
+fn a_colour_is_switched_at_its_line_of_the_legend_which_stays_while_it_is_off() {
+    // Decision 25.12.2026: the colours (Mark changes, Mark inherited, Mark repeated, Show pale) at
+    // their line of the legend; a colour switched off keeps its line, to be switched on again.
+    use super::super::SymbolEditor;
+    let mut se = SymbolEditor::default();
+    assert_eq!(legend_rows(&se, &[Mark::Changed], false), [Mark::Changed]);
+    for m in [Mark::Changed, Mark::Taken, Mark::Repeated] {
+        assert!(mark_on(&se, m));
+        switch_mark(&mut se, m);
+        assert!(!mark_on(&se, m), "{m:?}");
+    }
+    assert!(!se.preview.derived && !se.preview.inherited && !se.preview.repeated);
+    assert_eq!(legend_rows(&se, &[], false), [Mark::Changed, Mark::Taken, Mark::Repeated], "off, their lines stay");
+    // What is hidden: a line only where the values hide something.
+    assert!(!se.expert.faded);
+    assert!(!legend_rows(&se, &[], false).contains(&Mark::Hidden));
+    assert!(legend_rows(&se, &[], true).contains(&Mark::Hidden));
+    switch_mark(&mut se, Mark::Hidden);
+    assert!(se.expert.faded && mark_on(&se, Mark::Hidden));
+}

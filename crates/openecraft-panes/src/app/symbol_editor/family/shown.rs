@@ -142,7 +142,7 @@ pub fn shown_line(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, (acti
         ui.horizontal_wrapped(|ui| {
             let what = se.row_name.clone().filter(|_| se.row != Row::Base).map_or_else(|| tr("The display does not follow the editing: it shows the values chosen under Shown values").to_string(), |n| tr_fmt!("The display does not follow the editing: {} is edited, the values chosen under Shown values are shown", n));
             ui.label(RichText::new(what).color(marks::ink(marks::MODE)));
-            if ui.link(tr("Follow the editing again")).on_hover_text(tr("The drawing area shows again what is edited (Start › Drawing area › Display follows editing)")).clicked() {
+            if ui.link(tr("Follow the editing again")).on_hover_text(tr("The drawing area shows again what is edited (the chain at the bottom right of the drawing area: Display follows editing)")).clicked() {
                 se.canvas.follows = true;
             }
         });
@@ -220,10 +220,9 @@ fn further_model(ui: &mut egui::Ui, prj: &Project, se: &SymbolEditor, (k, look, 
     let edited = se.view == model;
     let with = mounting_drawn(families::mounting_with(prj, k, look), found).filter(|_| p.mounting).map(|r| openecraft_core::parts::reference::with_reference_drawn(found.unwrap_or(&openecraft_core::parts::Part::default()), mesh, r, false, false));
     let drawn = with.as_ref().unwrap_or(mesh);
-    // Fitted to the device, not to the wall around it (R38.7).
-    // Linked, it shows what the drawing area shows: the same frame (review R46.9).
-    let frame = if se.preview_linked { ui.ctx().data(|d| d.get_temp::<([f32; 3], [f32; 3])>(egui::Id::unique("symbol_editor_frame").with(k))) } else { None };
-    let overlay = openecraft_canvas::panel_ui::mesh_view::Overlay { turn: Some(turn), compact: true, see_through: SEEN_THROUGH.to_vec(), frame: Some(frame.unwrap_or_else(|| mesh.bounds())), orthographic: se.preview_linked && se.orthographic, ..Default::default() };
+    // Fitted to the device, not to the wall around it (R38.7); coupled too, every picture fits
+    // itself (B15.3: it follows the direction of the view, not its zoom).
+    let overlay = openecraft_canvas::panel_ui::mesh_view::Overlay { turn: Some(turn), compact: true, see_through: SEEN_THROUGH.to_vec(), frame: Some(mesh.bounds()), orthographic: se.preview_linked && se.orthographic, ..Default::default() };
     let shown = openecraft_canvas::panel_ui::mesh_view::mesh_view_editing(ui, drawn, size, &overlay);
     if !shown.drawn {
         openecraft_ui::part_editor::mesh_preview(ui, drawn, size);
@@ -255,4 +254,46 @@ pub fn split_at(room: f32, share: Option<f32>) -> (f32, f32) {
 /// Whether `v` is the view of the installation plan symbol.
 pub fn is_plan(v: View) -> bool {
     v.drawing() == Some(Drawing::Plan)
+}
+
+/// B15.3 (review R46.9): coupled with the lock, the 3D picture of the further views (`own`) follows
+/// the direction of the 3D view (`main`), not its zoom: before it is drawn it takes over the
+/// direction and keeps its own zoom. Gives the direction taken over.
+pub fn couple_turn(ctx: &egui::Context, main: egui::Id, own: egui::Id) -> Option<(f32, f32)> {
+    let (yaw, pitch, _) = ctx.data(|d| d.get_temp::<(f32, f32, f32)>(main))?;
+    let zoom = ctx.data(|d| d.get_temp::<(f32, f32, f32)>(own)).map_or(openecraft_canvas::panel_ui::mesh_view::FIT, |t| t.2);
+    ctx.data_mut(|d| d.insert_temp(own, (yaw, pitch, zoom)));
+    Some((yaw, pitch))
+}
+
+/// After the further views are drawn: the picture turned there (`own`, from the direction
+/// `before`) turns the 3D view (`main`) the same way, which keeps its zoom (B15.3).
+pub fn couple_back(ctx: &egui::Context, main: egui::Id, own: egui::Id, before: Option<(f32, f32)>) {
+    let (Some(before), Some((yaw, pitch, _)), Some((_, _, zoom))) = (before, ctx.data(|d| d.get_temp::<(f32, f32, f32)>(own)), ctx.data(|d| d.get_temp::<(f32, f32, f32)>(main))) else { return };
+    if (yaw, pitch) != before {
+        ctx.data_mut(|d| d.insert_temp(main, (yaw, pitch, zoom)));
+    }
+}
+
+/// What the rules of the base form of drawing `u` do with the values shown (`look`, `shown`), the
+/// base form edited (`base`): the elements they hide (review R50.11, 2D as 3D; only in Expert,
+/// `expert`) and, B13.7, each element they change, as they make it.
+pub fn ruled_2d(u: &UserSymbol, (look, shown): (&str, &[String]), base: bool, expert: bool) -> (Vec<usize>, Vec<(usize, Prim)>) {
+    if !base || u.rules.is_empty() {
+        return (Vec::new(), Vec::new());
+    }
+    let values = u.rules.values(&u.layers, look, shown);
+    let (mut hidden, mut changed) = (Vec::new(), Vec::new());
+    for (i, q) in u.prims.iter().enumerate() {
+        let r: Vec<_> = u.rules.of(&lay::Element { layer: String::new(), id: String::new(), index: i }).into_iter().cloned().collect();
+        if r.is_empty() {
+            continue;
+        }
+        match lay::ruled(q, &r, &values) {
+            None if expert => hidden.push(i),
+            Some(ruled) if ruled != *q => changed.push((i, ruled)),
+            _ => {}
+        }
+    }
+    (hidden, changed)
 }

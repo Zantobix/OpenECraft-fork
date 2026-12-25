@@ -1811,3 +1811,20 @@ fn what_is_set_on_a_body_while_a_variant_is_edited_is_its_change_and_green() {
         assert_eq!(b.size(), before, "another variant keeps it");
     }
 }
+
+#[test]
+fn the_place_without_the_rules_is_a_dashed_box_where_a_value_moves_a_body() {
+    // B13.7: "Wahlweise zeigt ein gestrichelter Umriss die Lage ohne die Änderung einer Regel."
+    let mut prj = Project::default();
+    let k = "socket.schuko";
+    let mut f = families::editable(families::get(&prj, k).unwrap());
+    let plate = Body { name: "Plate".into(), ..Body::new(Shape::Box { size: [80.0, 80.0, 10.0] }) };
+    let lid = Body { name: "Lid".into(), at: [10.0, 0.0, 10.0], changes: vec![openecraft_parts::bodies::BodyChange { when: vec!["ip55".into()], at: Some([30.0, 0.0, 10.0]), ..Default::default() }], ..Body::new(Shape::Box { size: [20.0, 20.0, 2.0] }) };
+    let tinted = Body { name: "Tinted".into(), changes: vec![openecraft_parts::bodies::BodyChange { when: vec!["ip55".into()], color: Some([1, 2, 3]), ..Default::default() }], ..Body::new(Shape::Box { size: [5.0, 5.0, 5.0] }) };
+    f.bodies = Some(vec![plate, lid, tinted]);
+    f.zero = [0.0, 0.0, 0.0];
+    families::define(&mut prj, f).unwrap();
+    assert!(unruled_boxes(&prj, k, ("1", &[])).is_empty(), "without the value nothing is moved");
+    let moved = unruled_boxes(&prj, k, ("1", &["ip55".to_string()]));
+    assert_eq!(moved, vec![([10.0, 0.0, 10.0], [30.0, 20.0, 12.0])], "the lid where it is without the value; a colour moves nothing");
+}

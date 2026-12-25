@@ -223,3 +223,25 @@ pub fn unseen_line(ui: &mut egui::Ui, n: usize, faded: &mut bool) {
         }
     });
 }
+
+/// B13.7 (*Place without the rules*): the boxes of the bodies of family `key` a change of a
+/// value or a rule moves or sizes with the values shown, each where it would be without them,
+/// in the coordinates of the mesh.
+pub fn unruled_boxes(prj: &Project, key: &str, (look, shown): (&str, &[String])) -> Vec<([f32; 3], [f32; 3])> {
+    let zero = shown_zero(prj, key, (look, shown));
+    let values = values_for(prj, key, look, shown);
+    let bounds = |b: &Body| {
+        let mesh = openecraft_parts::bodies::mesh(std::slice::from_ref(b), &values);
+        (!mesh.vertices.is_empty()).then(|| mesh.bounds())
+    };
+    layered(prj, key)
+        .iter()
+        .filter(|b| !b.changes.is_empty() || !b.rules.is_empty())
+        .filter_map(|b| {
+            let ruled = Body { join: Join::Union, ..b.clone() };
+            let plain = Body { changes: Vec::new(), rules: Vec::new(), ..ruled.clone() };
+            let (now, before) = (bounds(&ruled)?, bounds(&plain)?);
+            (now != before).then(|| (std::array::from_fn(|k| before.0[k] - zero[k]), std::array::from_fn(|k| before.1[k] - zero[k])))
+        })
+        .collect()
+}

@@ -1313,11 +1313,14 @@ pub struct Canvas {
     /// shown is `shown_variant` and only the values chosen are shown, said over the drawing area.
     pub follows: bool,
     pub shown_variant: String,
+    /// B13.7: where a rule changes an element with the values shown, its place without the rule
+    /// is drawn dashed.
+    pub unruled: bool,
 }
 
 impl Default for Canvas {
     fn default() -> Self {
-        Canvas { context: true, mounting: true, grid: true, before: None, follows: true, shown_variant: String::new() }
+        Canvas { context: true, mounting: true, grid: true, before: None, follows: true, shown_variant: String::new(), unruled: false }
     }
 }
 
@@ -1705,14 +1708,6 @@ pub fn preview_split(room: f32) -> (f32, f32) {
     (room.max(0.0).floor() - third, third)
 }
 
-/// What the marks shown mean (R37.6), below the preview and the drawing area: only those
-/// `used` in the picture (review R39.3), the lines broken where the pane is narrow.
-pub fn legend(ui: &mut egui::Ui, used: &[Mark]) {
-    for mark in Mark::ALL.into_iter().filter(|m| used.contains(m)) {
-        legend_row(ui, mark);
-    }
-}
-
 /// The legend under the drawing area (Mock e01, e18; O13), one line, all marks: violet the
 /// layer edited, then the marks of the rule as the drawing draws them (green changed, blue
 /// taken over, grey dashed the further pieces; review R60.3), red a connection point.
@@ -1742,18 +1737,6 @@ pub fn used_in_result(parts: &[Vec<Prim>; 5], pv: Preview) -> Vec<Mark> {
     let [changes, repeated, inherited] = marks_of(pv);
     let taken = inherited.filter(|_| !(around.is_empty() && around_repeated.is_empty()));
     Mark::ALL.into_iter().filter(|m| [changes.filter(|_| !changed.is_empty()), repeated.filter(|_| !copies.is_empty()), taken].contains(&Some(*m))).collect()
-}
-
-/// A line of a legend: the pattern of `mark` and what it means, broken where the pane is
-/// narrow.
-pub fn legend_row(ui: &mut egui::Ui, mark: Mark) {
-    ui.horizontal(|ui| {
-        let (r, _) = ui.allocate_exact_size(vec2(22.0, 11.0), Sense::hover());
-        marks::swatch(ui.painter(), r, mark);
-        ui.add(egui::Label::new(RichText::new(tr(mark.title()))).wrap());
-    })
-    .response
-    .on_hover_text(tr(mark.tip()));
 }
 
 /// Where the preview is (review R36.3): a window of its own or a pane of the panel at the
@@ -2576,15 +2559,8 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
         }
         return;
     }
-    // No element chosen: a short hint; what is edited is said by the heading below and the
-    // drawings are switched in the drawing area (review R39.15).
-    match row_title(&se.row, (vs, os)) {
-        Some(_) => {}
-        None if se.row == Row::Base => {
-            ui.weak(tr("Nothing chosen: click an element in the drawing area to change it, or a value in the pane Parameters to edit it."));
-        }
-        None => {}
-    }
+    // No element chosen: what is edited is said by the heading below (review R39.15), what to do
+    // is in the help (B10.8, its page Properties).
     // A layer drawn once per outlet or growing with the number (R31.5); in a family each
     // element repeats on its own (concept v2 0.4), so only a layer of an older file that
     // still repeats as a whole shows these fields.
@@ -3147,6 +3123,18 @@ impl HelpTopic {
         }
     }
 
+    /// What the panes once said lastingly and the help says now (B10.8, review R51.15: "gerne
+    /// in die Hilfe").
+    pub fn notes(self) -> &'static [&'static str] {
+        match self {
+            HelpTopic::Properties => &[tr_const!("Nothing chosen: click an element in the drawing area to change it, or a value in the pane Parameters to edit it.")],
+            HelpTopic::Layers => &[tr_const!("Always the base form is drawn. The parameters are variables: rules in the properties at the left read them and change settings. A click on a picture shows that view.")],
+            HelpTopic::Connections => &[tr_const!("Where they lie: moved in the schematic symbol and on the 3D model (each listed in Structure at the left)")],
+            HelpTopic::Keys => &[HINT_2D, HINT_3D],
+            _ => &[],
+        }
+    }
+
     /// What the numbered marks of the picture show, in the order of their numbers.
     pub fn steps(self) -> [&'static str; 3] {
         match self {
@@ -3507,7 +3495,7 @@ fn connections_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut Device
         openecraft_parts::stack::run(&mut families::commands::Connections(&mut list), families::commands::Op::Paste, &[], &mut vec![openecraft_core::model::families::Connection { name: n, ..Default::default() }]);
         changed = true;
     }
-    ui.add(egui::Label::new(RichText::new(tr("Where they lie: moved in the schematic symbol and on the 3D model (each listed in Structure at the left)")).weak()).wrap());
+    // Where they lie is said in the help (B10.8: no lasting explanation in the window).
     if changed {
         f.connections = list;
     }
@@ -4640,7 +4628,7 @@ pub mod rules_ui;
 mod requests;
 pub use requests::requests;
 mod shown;
-pub use shown::{further_views, is_plan, pieces_fields, shown_line, shown_values};
+pub use shown::{couple_back, couple_turn, further_views, is_plan, pieces_fields, ruled_2d, shown_line, shown_values};
 pub mod structure;
 
 #[cfg(test)]

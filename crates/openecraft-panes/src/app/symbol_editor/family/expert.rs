@@ -1488,7 +1488,6 @@ fn lines_ui(ui: &mut egui::Ui, vars: &[Var], (all, lines): (&mut bool, &mut Vec<
 /// (Review R51.18: exactly those that stay rules when the rules become layers again.)
 pub fn without_layer(prj: &Project, key: &str) -> Vec<(String, Target, Rule, String)> {
     let dom = fr::domain(prj, key);
-    let vars = condition_vars(prj, key);
     let mut down = prj.clone();
     if fr::rules_to_layers(&mut down, key).is_err() {
         down = prj.clone();
@@ -1512,72 +1511,10 @@ pub fn without_layer(prj: &Project, key: &str) -> Vec<(String, Target, Rule, Str
                 }
                 Err(_) => tr("cannot be read").to_string(),
             };
-            out.push((format!("{} › {}: {}", families::translated(&name), fr::field_title(&r.field), condition_words(&vars, &r.when)), t.clone(), r, why));
+            out.push((format!("{} › {}", families::translated(&name), fr::field_title(&r.field)), t.clone(), r, why));
         }
     }
     out
-}
-
-/// The dialog of a change of level down from Expert (Mock R48-8 right, review R51.16): the
-/// rules of one value become layers again, those without a layer are listed with why, and
-/// what is to become of them.
-pub fn level_dialog(ctx: &egui::Context, prj: &Project, key: &str, st: &mut ExpertState, edits: &mut Vec<Edit>) {
-    let Some(to) = st.switching else { return };
-    let title = match to {
-        Level::Basic => tr("Switch to Basic"),
-        _ => tr("Switch to Advanced"),
-    };
-    // B18: the one frame; "Switch over" applies, nothing entered is lost by closing.
-    let frame = crate::app::dialog::Frame::new("symed_level_dialog", RichText::new(title).strong()).apply(tr_const!("Switch over"), true).width(760.0).resizable();
-    let out = frame.show(ctx, |ui| {
-        let list = st.switch_list.clone();
-        if list.is_empty() {
-            note_text(ui, Note::Info, tr("Every rule can be shown as a layer: nothing changes."));
-        } else {
-            note_text(ui, Note::Warn, &tr_fmt!("{} rules cannot be shown as a layer:", list.len()));
-            let rule_width = (ui.available_width() - 260.0).max(240.0);
-            egui::Grid::new("symed_level_to_advanced").striped(true).num_columns(2).min_col_width(240.0).spacing([12.0, 5.0]).show(ui, |ui| {
-                ui.label(RichText::new(tr("Rule")).strong());
-                ui.label(RichText::new(tr("why not")).strong());
-                ui.end_row();
-                for (text, _, _, why) in &list {
-                    ui.vertical(|ui| {
-                        ui.set_width(rule_width);
-                        ui.add(egui::Label::new(text).wrap());
-                    });
-                    ui.label(why);
-                    ui.end_row();
-                }
-            });
-            ui.add_space(6.0);
-            ui.label(RichText::new(tr("What is to become of them?")).strong());
-            if ui.radio(!st.drop_rules, RichText::new(tr("Keep them, read only in Advanced")).strong()).clicked() {
-                st.drop_rules = false;
-            }
-            ui.indent("keep", |ui| ui.label(tr("The elements show a lock and „Edit in Expert“; the rules keep acting.")));
-            if ui.radio(st.drop_rules, RichText::new(tr("Discard them")).strong()).clicked() {
-                st.drop_rules = true;
-            }
-            ui.indent("drop", |ui| ui.label(tr_fmt!("the {} rules are deleted (Undo takes it back).", list.len())));
-        }
-        ui.add_space(6.0);
-        note_text(ui, Note::Info, tr("All other rules (one parameter, one value or „not value“) become cards of layers again, with the base form at the bottom."));
-    });
-    if out == crate::app::dialog::Framed::Applied {
-        if st.drop_rules {
-            // From the last of a target on, so that the indexes of the others stay.
-            let mut gone: Vec<(Target, usize)> = st.switch_list.clone().into_iter().filter_map(|(_, t, r, _)| fr::of(prj, key, &t).iter().position(|x| *x == r).map(|i| (t, i))).collect();
-            gone.sort_by_key(|(_, i)| std::cmp::Reverse(*i));
-            for (t, i) in gone {
-                edits.push(Edit::Rule(t, Some(i), None));
-            }
-        }
-        edits.push(Edit::Level(to));
-    }
-    if out != crate::app::dialog::Framed::Open {
-        st.switching = None;
-        st.drop_rules = false;
-    }
 }
 
 /// The window of the rules of a setting (Mock R48-3, review R50.8): opened by "when n" at
@@ -1971,7 +1908,7 @@ pub fn parameter_table(ui: &mut egui::Ui, prj: &Project, k: &str, se: &mut Symbo
 /// The base form at the bottom of the parameters (Mock R48-1): what it is.
 pub fn base_form_note(ui: &mut egui::Ui) {
     ui.label(RichText::new(tr("Base form")).strong());
-    ui.add(egui::Label::new(RichText::new(tr("Always the base form is drawn. The parameters are variables: rules in the properties at the left read them and change settings. A click on a picture shows that view.")).weak()).wrap());
+    // What it is, is said in the help (B10.8).
 }
 
 // ---------------------------------------------------------------- the structure
@@ -2389,6 +2326,8 @@ pub fn level_cards(ui: &mut egui::Ui, level: &mut Level) {
 
 pub(super) mod rule_text;
 mod vars;
+mod level;
+pub use level::{level_counts, level_dialog, level_picture};
 
 #[cfg(test)]
 mod tests;

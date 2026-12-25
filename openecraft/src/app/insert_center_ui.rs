@@ -483,6 +483,8 @@ impl App {
                             None => symbol_icon(ui, &self.session.prj, k, egui::vec2(56.0, 40.0)),
                         },
                         Entry::Part(n) => openecraft_ui::part_editor::drag_row(ui, true, n, |ui| icons::show(ui, icon, 40.0).interact(egui::Sense::click())),
+                        // A device family as it is placed: its real picture (P22c), not an icon.
+                        Entry::Family(k) | Entry::Preset(k, _) => self.family_tile(ui, e, k).unwrap_or_else(|| icons::show(ui, icon, 40.0).interact(egui::Sense::click())),
                         _ => icons::show(ui, icon, 40.0).interact(egui::Sense::click()),
                     };
                     // Bound the caption to two lines so scrolling can skip entire tile rows.
@@ -516,6 +518,26 @@ impl App {
             }
             });
         });
+    }
+
+    /// The picture of family `k` of tile `e` (a family: its first variant, a preset: its variant
+    /// and options) as the Insert center shows it while it is placed: the plan symbol on an
+    /// installation plan, else the schematic symbol (P22c: "Recently used" showed an icon).
+    fn family_tile(&self, ui: &mut egui::Ui, e: &Entry, k: &str) -> Option<egui::Response> {
+        let prj = self.family_source(k);
+        let first = openecraft_core::families::choice(prj, k, &openecraft_core::families::variants(prj, k).first().map(|(_, v)| v.key.clone()).unwrap_or_default(), &[]);
+        let c = match e {
+            Entry::Preset(_, p) => openecraft_core::families::apply_preset(prj, k, p, &first)?,
+            _ => first,
+        };
+        super::symbol_editor::family::family_picture(ui, prj, k, self.family_view(), c.variant(), &c.options(), egui::vec2(56.0, 40.0))
+    }
+
+    /// The drawing of a family the Insert center shows: the plan symbol on an installation plan,
+    /// else the schematic symbol (with the part beside it; the 3D model in the building).
+    fn family_view(&self) -> super::symbol_editor::family::View {
+        let plan = self.session.prj.pages.get(self.session.page).is_some_and(|pg| matches!(pg.kind, openecraft_core::model::PageKind::InstallationPlan(_)));
+        if plan { super::symbol_editor::family::View::Plan } else { super::symbol_editor::family::View::Schematic }
     }
 
     /// Starts placing an entry.
@@ -668,12 +690,8 @@ impl App {
         // In the schematic its schematic symbol as the variant and options draw it, on an
         // installation plan its plan symbol, with the part beside it (the 3D model in the
         // building).
-        let plan = prj.pages.get(self.session.page).is_some_and(|pg| matches!(pg.kind, openecraft_core::model::PageKind::InstallationPlan(_)));
-        let (view, tip) = if plan {
-            (super::symbol_editor::family::View::Plan, tr("Plan symbol of the variant with its options"))
-        } else {
-            (super::symbol_editor::family::View::Schematic, tr("Schematic symbol of the variant with its options"))
-        };
+        let view = self.family_view();
+        let tip = if super::symbol_editor::family::is_plan(view) { tr("Plan symbol of the variant with its options") } else { tr("Schematic symbol of the variant with its options") };
         if let Some(p) = parts::lookup(prj, Some(&self.parts_db), &r.part) {
             ui.horizontal_top(|ui| {
                 let w = (ui.available_width() * 0.45).clamp(120.0, 320.0);

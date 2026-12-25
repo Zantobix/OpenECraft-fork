@@ -685,6 +685,10 @@ fn a_built_in_family_changed_or_copied_in_german_keeps_its_rules() {
         let want = held(&original, key);
         assert!(want.iter().any(|(w, on)| w.contains("protection") && *on), "a rule over the degree of protection holds");
         let n = without_layer(&original, key).len();
+        // B18.5: the picture counts what becomes layers again and what stays a rule.
+        let (layers, kept) = level_counts(&original, key, n);
+        assert_eq!(kept, n);
+        assert!(layers + kept > 0 && layers > 0, "some rules become layer cards again");
         let en = openecraft_i18n::with_lang(openecraft_i18n::Lang::En, || without_layer(&original, key).len());
         assert_eq!(n, en, "as many rules shown as layers as in English");
         for (prj, k) in [(&changed, key), (&copied, copy.as_str()), (&old, key)] {

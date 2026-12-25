@@ -28,7 +28,8 @@ crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs TextEdit 1
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs color_edit_button 1
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs Color32:: 3
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs ComboBox 6
-crates/openecraft-panes/src/app/symbol_editor/family/expert.rs Level:: 8
+crates/openecraft-panes/src/app/symbol_editor/family/expert.rs Level:: 7
+crates/openecraft-panes/src/app/symbol_editor/family/expert/level.rs Level:: 1
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs Target:: 29
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs TextEdit 3
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs View:: 2

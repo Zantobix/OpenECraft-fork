@@ -243,3 +243,25 @@ fn the_buttons_of_the_ribbon_keep_their_place_whatever_is_open_or_changed() {
     app.symed.doc = Doc::Family(other.clone());
     assert_eq!(ribbon(&mut app), before, "{other}");
 }
+
+#[test]
+fn the_switches_of_the_display_are_not_in_the_ribbon_but_at_the_drawing_area() {
+    // B12.8, B15.3 (decision 25.12.2026): "nicht doppelt im Menüband"; the colours at their
+    // line of the legend, the other switches as small icons at the drawing area.
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    app.symed.doc = Doc::Family("socket.schuko".into());
+    (app.symed.row, app.symed.view) = (Row::Base, View::Schematic);
+    let mut shapes = Vec::new();
+    for _ in 0..3 {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1900.0, 1000.0))), ..Default::default() };
+        let mut full = ctx.run_ui(input, |ui| app.symbol_editor_pane(ui));
+        full.textures_delta.clear();
+        shapes = full.shapes;
+    }
+    let ribbon: Vec<String> = shapes.iter().filter_map(|c| if let egui::Shape::Text(t) = &c.shape { (t.pos.y < 140.0).then(|| t.galley.text().to_string()) } else { None }).collect();
+    for gone in ["Show context", "Show mounting", "Mark changes", "Mark inherited", "Mark repeated", "Result", "Display follows editing", "Further views", "Drawing area"] {
+        assert!(!ribbon.iter().any(|t| t == gone), "{gone} in the ribbon: {ribbon:?}");
+    }
+    assert!(ribbon.iter().any(|t| t == "Structure"), "{ribbon:?}");
+}
