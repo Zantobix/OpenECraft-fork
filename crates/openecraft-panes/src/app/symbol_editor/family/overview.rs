@@ -975,7 +975,7 @@ pub fn ghost_properties(ui: &mut egui::Ui, se: &mut SymbolEditor, (vs, os): (&[M
             let mut l = u.layers[i].clone();
             l.changes.push(lay::Change { element: e.clone(), ..Default::default() });
             let j = l.changes.len() - 1;
-            change_properties(ui, &mut l, j, (&variant, &value), original.as_ref());
+            change_properties(ui, &mut l, j, (&variant, &value), original.as_ref(), true);
             if let Some(c) = l.changes.pop().filter(|c| !c.is_empty()) {
                 let k = u.layers[i].prims.len() + u.layers[i].changes.len();
                 u.layers[i].changes.push(c);

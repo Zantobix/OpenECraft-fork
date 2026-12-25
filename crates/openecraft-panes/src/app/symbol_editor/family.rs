@@ -1015,72 +1015,6 @@ pub fn card_with<R>(ui: &mut egui::Ui, on: bool, width: f32, add: impl FnOnce(&m
     (r.response, r.inner)
 }
 
-/// What layer `key` of what is edited holds (Mock 44): its elements (bodies of the 3D model
-/// with the value in their condition, elements of the drawing on its layers) and its
-/// changes (of bodies and elements); `key` empty: the base form.
-pub fn layer_counts(prj: &Project, doc: &Doc, u: Option<&UserSymbol>, key: &str) -> (usize, usize) {
-    let mut elements = 0;
-    let mut changes = 0;
-    if let Doc::Family(k) = doc {
-        // Review R60.10: what the value adds, changes or hides, however (a condition, a group, a rule).
-        if key.is_empty() {
-            elements += bodies::layered(prj, k).iter().filter(|b| b.when.is_empty()).count();
-        } else {
-            let e = bodies::effects(prj, k, ("", &[]), key);
-            elements += e.iter().filter(|e| **e == bodies::Effect::Added).count();
-            changes += e.iter().filter(|e| matches!(e, bodies::Effect::Changed | bodies::Effect::Hidden)).count();
-        }
-    }
-    if let Some(u) = u {
-        if key.is_empty() {
-            elements += u.prims.len();
-        } else {
-            for l in u.layers.iter().filter(|l| l.key == key) {
-                elements += l.prims.len();
-                changes += l.changes.len();
-            }
-        }
-    }
-    (elements, changes)
-}
-
-/// [`layer_counts`] in words.
-/// Whether value `key` changes nothing of the drawings (Mock 32, review R47.25): no
-/// element, change or hidden element of its own, no body shown or left out with it.
-pub fn without_effect(prj: &Project, doc: &Doc, u: Option<&UserSymbol>, key: &str) -> bool {
-    if key.is_empty() || layer_counts(prj, doc, u, key) != (0, 0) {
-        return false;
-    }
-    let names = |when: &[String]| when.iter().any(|t| t.split('|').any(|x| x.trim_start_matches('!') == key));
-    let bodies = match doc {
-        Doc::Family(k) => bodies::layered(prj, k).iter().any(|b| names(&b.when) || b.changes.iter().any(|c| names(&c.when))),
-        _ => false,
-    };
-    let hides = u.is_some_and(|u| u.layers.iter().any(|l| l.key == key && !l.hides.is_empty()));
-    // Review R48 M12: over all views of the family, not the one open; the default of a
-    // choice is the base form and needs no effect.
-    let elsewhere = match doc {
-        Doc::Family(k) => {
-            let default = families::options(prj, k).into_iter().find(|(_, o)| o.key == key).is_some_and(|(_, o)| !o.group.is_empty() && families::default_of(prj, k, &o.group) == key);
-            let drawn = drawings::Drawing::ALL.iter().filter_map(|w| openecraft_core::families::rules::drawing_view(prj, k, *w)).any(|d| d.layers.iter().any(|l| l.key == key && (!l.prims.is_empty() || !l.pins.is_empty() || !l.hides.is_empty() || !l.changes.is_empty())) || d.layers.iter().any(|l| names(&l.when)));
-            let joined = openecraft_core::families::rules::connections_view(prj, k).iter().any(|c| names(&c.when) || c.moved.iter().any(|m| names(&m.when)));
-            default || drawn || joined
-        }
-        _ => false,
-    };
-    !bodies && !hides && !elsewhere
-}
-
-pub fn counts_text((elements, changes): (usize, usize)) -> String {
-    // Mock 28, 44: "6 elements · 1 change", one and more each a sentence of its own.
-    let e = if elements == 1 { tr("1 element").to_string() } else { tr_fmt!("{} elements", elements) };
-    match changes {
-        0 => e,
-        1 => tr_fmt!("{} · 1 change", e),
-        n => tr_fmt!("{} · {} changes", e, n),
-    }
-}
-
 /// The head of a parameter (R35.1): a card in the grey the values stand on (the
 /// ground of the place they are dropped on).
 pub fn head_card<R>(ui: &mut egui::Ui, width: f32, add: impl FnOnce(&mut egui::Ui) -> R) -> (egui::Response, R) {
@@ -2531,7 +2465,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                 };
                 let (below, above) = (others(0..i), others(i + 1..u.layers.len()));
                 let value = row_title(&se.row, (vs, os)).unwrap_or_default();
-                change_properties(ui, &mut u.layers[i], j, (&from, &value), original.as_ref());
+                change_properties(ui, &mut u.layers[i], j, (&from, &value), original.as_ref(), false);
                 if !below.is_empty() {
                     ui.weak(tr_fmt!("Overrides {} where they change the same", below.join(", ")));
                 }
@@ -2956,8 +2890,9 @@ pub fn values_section(ui: &mut egui::Ui, prj: &Project, own: &mut std::collectio
 
 /// What option layer `l` overrides of the element `original` of a variant it changes
 /// (change `j`): each property on its own – place, turn, size, line width, line type,
-/// fill – set here and taken back with a click; or the change as a whole.
-pub fn change_properties(ui: &mut egui::Ui, l: &mut SymbolLayer, j: usize, (variant, value): (&str, &str), original: Option<&Prim>) {
+/// fill – set here and taken back with a click; or the change as a whole (not for a grey element
+/// picked, `ghost`, which is no change yet).
+pub fn change_properties(ui: &mut egui::Ui, l: &mut SymbolLayer, j: usize, (variant, value): (&str, &str), original: Option<&Prim>, ghost: bool) {
     let ch = &mut l.changes[j];
     if !ch.is_empty() { ui.label(RichText::new(tr("Changed with this value")).strong()).on_hover_text(tr("An element of the base form the value draws changed: moved, turned or with another line. Changes of the element itself carry over.")); } // P21: picked, not changed yet
     let from = if ch.element.layer.is_empty() { tr("Base form").to_string() } else { tr_fmt!("Variant {}", variant) };
@@ -3047,6 +2982,7 @@ pub fn change_properties(ui: &mut egui::Ui, l: &mut SymbolLayer, j: usize, (vari
         ch.fill = (f != base).then_some(f);
     }
     let mut hide = false;
+    if ghost { return; } // P21: a grey element picked is no change yet; hiding is offered once, above
     ui.horizontal_wrapped(|ui| {
         if ui.button(tr("Remove the change")).on_hover_text(tr("The element is drawn as without the value while the value is chosen")).clicked() {
             drop = true;
@@ -4692,6 +4628,8 @@ pub fn apply_symbol(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) 
 }
 
 pub mod bodies;
+mod counts;
+pub use counts::*;
 pub mod expert;
 pub mod help;
 pub use help::*;

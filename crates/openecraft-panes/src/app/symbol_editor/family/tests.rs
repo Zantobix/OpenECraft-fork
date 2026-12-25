@@ -1674,7 +1674,7 @@ fn a_change_with_a_value_names_no_variant_beside_its_fields() {
     let el = Prim::Poly { pts: vec![p(0.0, 0.0), p(4.0, 0.0)], closed: false, fill: false };
     let mut l = SymbolLayer { key: "ip55".into(), role: LayerRole::Option, ..Default::default() };
     l.changes.push(lay::Change { shift: p(2.0, 0.0), ..Default::default() });
-    let texts = texts_drawn(|ui| change_properties(ui, &mut l, 0, ("1", "IP55"), Some(&el)));
+    let texts = texts_drawn(|ui| change_properties(ui, &mut l, 0, ("1", "IP55"), Some(&el), false));
     assert!(texts.iter().any(|t| t == "Moved by"), "{texts:?}");
     assert!(!texts.iter().any(|t| t.to_lowercase().contains("variant")), "{texts:?}");
 }
@@ -2221,4 +2221,34 @@ fn a_variant_made_in_the_editor_is_never_taken_for_a_number_of_pieces() {
     // A number typed as its key is refused.
     assert!(families::drawings::rename_variant(&mut prj, k, &v, "3").is_err());
     assert!(families::drawings::rename_variant(&mut prj, k, &v, "one").is_ok());
+}
+
+#[test]
+fn the_base_form_card_counts_a_body_hidden_with_a_value() {
+    // Found in P21: a body hidden with a value (`!ip55`) was no longer counted on the card of
+    // the base form ("0 elements"); it is still one of the base form.
+    use openecraft_parts::bodies::{Body, Shape};
+    let mut prj = Project::default();
+    let k = "socket.schuko";
+    let mut f = families::editable(families::get(&prj, k).unwrap());
+    f.bodies = Some(vec![Body { when: vec!["!ip55".into()], ..Body::new(Shape::Box { size: [1.0; 3] }) }, Body { when: vec!["usb".into()], ..Body::new(Shape::Box { size: [1.0; 3] }) }]);
+    families::define(&mut prj, f).unwrap();
+    assert_eq!(layer_counts(&prj, &Doc::Family(k.into()), None, "").0, 1, "hidden with IP55, still of the base form; the USB body is not");
+}
+
+#[test]
+fn a_grey_element_picked_offers_hiding_once_and_no_change_to_remove() {
+    // Found in P21: the properties of a grey 2D element showed "Hide with …" twice (above and
+    // with the fields) and "Remove the change" though nothing was changed yet.
+    use openecraft_core::geom::p;
+    let line = Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: false };
+    let mut u = UserSymbol { prims: vec![line], ids: vec!["e1".into()], ..Default::default() };
+    u.layers.push(SymbolLayer { key: "ip55".into(), role: LayerRole::Option, ..Default::default() });
+    let mut se = SymbolEditor { row: Row::Option("ip55".into()), view: View::Schematic, ..Default::default() };
+    se.ghost_pick = Some(lay::Element { layer: String::new(), id: "e1".into(), index: 0 });
+    let os = vec![Member { key: "ip55".into(), name: "IP55".into(), ..Default::default() }];
+    let mut edited = Some(u);
+    let texts = texts_drawn(|ui| ghost_properties(ui, &mut se, (&[], &os), &mut edited, ""));
+    assert_eq!(texts.iter().filter(|t| t.starts_with("Hide with")).count(), 1, "{texts:?}");
+    assert!(!texts.iter().any(|t| t == "Remove the change"), "{texts:?}");
 }
