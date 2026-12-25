@@ -4626,7 +4626,7 @@ pub use rules_ui::rules_of_level;
 mod requests;
 pub use requests::requests;
 mod shown;
-pub use shown::{coupled_frame, further_views, is_plan, pieces_fields, pin_name, ruled_2d, shown_line, shown_values};
+pub use shown::{couple_back, couple_turn, further_views, is_plan, pieces_fields, pin_name, ruled_2d, shown_line, shown_values};
 pub mod structure;
 
 #[cfg(test)]

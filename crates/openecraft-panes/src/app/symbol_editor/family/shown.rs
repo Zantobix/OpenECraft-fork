@@ -220,9 +220,9 @@ fn further_model(ui: &mut egui::Ui, prj: &Project, se: &SymbolEditor, (k, look, 
     let edited = se.view == model;
     let with = mounting_drawn(families::mounting_with(prj, k, look), found).filter(|_| p.mounting).map(|r| openecraft_core::parts::reference::with_reference_drawn(found.unwrap_or(&openecraft_core::parts::Part::default()), mesh, r, false, false));
     let drawn = with.as_ref().unwrap_or(mesh);
-    // Fitted to the device, not to the wall around it (R38.7); linked, it shows what the
-    // drawing area shows: the same frame (review R46.9).
-    let overlay = openecraft_canvas::panel_ui::mesh_view::Overlay { turn: Some(turn), compact: true, see_through: SEEN_THROUGH.to_vec(), frame: Some(coupled_frame(ui.ctx(), k, se.preview_linked, mesh.bounds())), orthographic: se.preview_linked && se.orthographic, ..Default::default() };
+    // Fitted to the device, not to the wall around it (R38.7); coupled too, every picture fits
+    // itself (B15.3: it follows the direction of the view, not its zoom).
+    let overlay = openecraft_canvas::panel_ui::mesh_view::Overlay { turn: Some(turn), compact: true, see_through: SEEN_THROUGH.to_vec(), frame: Some(mesh.bounds()), orthographic: se.preview_linked && se.orthographic, ..Default::default() };
     let shown = openecraft_canvas::panel_ui::mesh_view::mesh_view_editing(ui, drawn, size, &overlay);
     if !shown.drawn {
         openecraft_ui::part_editor::mesh_preview(ui, drawn, size);
@@ -256,6 +256,25 @@ pub fn is_plan(v: View) -> bool {
     v.drawing() == Some(Drawing::Plan)
 }
 
+/// B15.3 (review R46.9): coupled with the lock, the 3D picture of the further views (`own`) follows
+/// the direction of the 3D view (`main`), not its zoom: before it is drawn it takes over the
+/// direction and keeps its own zoom. Gives the direction taken over.
+pub fn couple_turn(ctx: &egui::Context, main: egui::Id, own: egui::Id) -> Option<(f32, f32)> {
+    let (yaw, pitch, _) = ctx.data(|d| d.get_temp::<(f32, f32, f32)>(main))?;
+    let zoom = ctx.data(|d| d.get_temp::<(f32, f32, f32)>(own)).map_or(openecraft_canvas::panel_ui::mesh_view::FIT, |t| t.2);
+    ctx.data_mut(|d| d.insert_temp(own, (yaw, pitch, zoom)));
+    Some((yaw, pitch))
+}
+
+/// After the further views are drawn: the picture turned there (`own`, from the direction
+/// `before`) turns the 3D view (`main`) the same way, which keeps its zoom (B15.3).
+pub fn couple_back(ctx: &egui::Context, main: egui::Id, own: egui::Id, before: Option<(f32, f32)>) {
+    let (Some(before), Some((yaw, pitch, _)), Some((_, _, zoom))) = (before, ctx.data(|d| d.get_temp::<(f32, f32, f32)>(own)), ctx.data(|d| d.get_temp::<(f32, f32, f32)>(main))) else { return };
+    if (yaw, pitch) != before {
+        ctx.data_mut(|d| d.insert_temp(main, (yaw, pitch, zoom)));
+    }
+}
+
 /// What the rules of the base form of drawing `u` do with the values shown (`look`, `shown`), the
 /// base form edited (`base`): the elements they hide (review R50.11, 2D as 3D; only in Expert,
 /// `expert`) and, B13.7, each element they change, as they make it.
@@ -284,11 +303,4 @@ pub fn ruled_2d(u: &UserSymbol, (look, shown): (&str, &[String]), base: bool, ex
 /// properties, "Connection point L" in the structure).
 pub fn pin_name(label: &str, i: usize) -> String {
     if label.is_empty() { tr_fmt!("Connection point {}", i + 1) } else { tr_fmt!("Connection point {}", label) }
-}
-
-/// The frame of the 3D picture of the further views: linked with the lock, the one of the
-/// 3D view of family `k` (review R46.9), else `own`.
-pub fn coupled_frame(ctx: &egui::Context, k: &str, linked: bool, own: ([f32; 3], [f32; 3])) -> ([f32; 3], [f32; 3]) {
-    let kept = linked.then(|| ctx.data(|d| d.get_temp(egui::Id::unique("symbol_editor_frame").with(k)))).flatten();
-    kept.unwrap_or(own)
 }
