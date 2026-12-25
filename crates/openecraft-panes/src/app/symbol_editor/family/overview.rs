@@ -993,8 +993,10 @@ pub fn hide_ruled(u: &mut UserSymbol, i: usize, asked: &mut Vec<lay::Element>) -
         return false;
     }
     let vis = openecraft_parts::rules::VISIBLE;
-    u.rules.list.retain(|r| !(r.element.same(&e) && r.rule.field == vis && r.rule.when.trim().is_empty()));
-    u.rules.list.insert(0, lay::ElementRule { element: e.clone(), rule: openecraft_parts::rules::Rule::new(vis, "", "nein") });
+    // The rules of the symbol, not of the family.
+    let rules = &mut u.rules.list;
+    rules.retain(|r| !(r.element.same(&e) && r.rule.field == vis && r.rule.when.trim().is_empty()));
+    rules.insert(0, lay::ElementRule { element: e.clone(), rule: openecraft_parts::rules::Rule::new(vis, "", "nein") });
     asked.push(e);
     true
 }

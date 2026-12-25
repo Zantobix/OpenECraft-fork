@@ -77,7 +77,7 @@ pub fn only_here(prj: &Project, key: &str, b: &Body, row: &Row) -> bool {
     let elsewhere = |look: &str, but: &str| std::iter::once(None).chain(options.iter().filter(|o| *o != but).map(Some)).any(|o| present(b, &values_for(prj, key, look, &o.cloned().into_iter().collect::<Vec<_>>())));
     let variants = families::variants(prj, key);
     match row {
-        Row::Option(k) => present(b, &values_for(prj, key, "", &[k.clone()])) && !elsewhere("", k),
+        Row::Option(k) => present(b, &values_for(prj, key, "", std::slice::from_ref(k))) && !elsewhere("", k),
         Row::Variant(v) if variants.iter().any(|(_, x)| &x.key == v) => (present(b, &values_for(prj, key, v, &[])) || elsewhere(v, "")) && variants.iter().filter(|(_, x)| &x.key != v).all(|(_, x)| !elsewhere(&x.key, "")),
         Row::Variant(v) => mentions(&b.when, v) && !b.when.iter().any(|t| t.split('|').any(|x| x.trim_start_matches('!') != v.as_str())),
         Row::Family | Row::Base => true,

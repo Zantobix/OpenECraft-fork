@@ -125,6 +125,29 @@ pub fn problems_of(prj: &Project, key: &str) -> Vec<Issue> {
     for (i, off) in outside(prj, key) {
         v.push(crate::issue!(Severity::Warning, None, "Family {}: the connection {} lies {} mm outside the 3D model", family, list[i].name, format!("{off:.0}")));
     }
+    // B16.2 (cross-check after review R60): what a drawing of the family reads (the values and
+    // variants its layers are drawn for) that the family does not supply, and a connection
+    // without its point in the schematic symbol.
+    for which in [drawings::Drawing::Schematic, drawings::Drawing::Plan] {
+        let sym = drawings::own_drawing(prj, key, which);
+        let Some(u) = prj.symbols.iter().find(|u| !sym.is_empty() && u.key == sym) else { continue };
+        let read: Vec<String> = u.layers.iter().flat_map(|l| std::iter::once(&l.key).chain([&l.variant, &l.base]).chain(&l.more)).filter(|n| !n.is_empty()).cloned().collect();
+        let mut missing: Vec<String> = names(&read).into_iter().filter(|n| !known(n)).collect();
+        missing.dedup();
+        for n in missing {
+            v.push(match which {
+                drawings::Drawing::Schematic => crate::issue!(Severity::Warning, None, "Family {}: the schematic symbol reads {}, which the family does not supply", family, n),
+                drawings::Drawing::Plan => crate::issue!(Severity::Warning, None, "Family {}: the installation plan symbol reads {}, which the family does not supply", family, n),
+            });
+        }
+        if which != drawings::Drawing::Schematic {
+            continue;
+        }
+        let labels: Vec<&str> = u.pins.iter().map(|x| x.label.as_str()).chain(u.layers.iter().flat_map(|l| l.pins.iter().map(|x| x.label.as_str()))).collect();
+        for c in list.iter().filter(|c| !labels.contains(&c.name.as_str())) {
+            v.push(crate::issue!(Severity::Info, None, "Family {}: the connection {} has no point in the schematic symbol", family, c.name));
+        }
+    }
     // B16.2: what keeps the family from being defined, rules that cannot be read and the
     // hints on the rules of each setting, the same the rule window and the overview show.
     if let Err(e) = families::validate(prj, f) {

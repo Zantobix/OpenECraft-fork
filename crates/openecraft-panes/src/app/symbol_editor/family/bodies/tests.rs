@@ -1673,7 +1673,7 @@ fn a_body_hidden_by_del_in_a_family_built_on_another_is_deleted_entirely_there()
 
 #[test]
 fn what_a_variant_changes_of_a_body_it_takes_over_is_green() {
-    use openecraft_ui::style::mark::{look, State};
+    use openecraft_ui::style::mark::State;
     // Review P21 (B19.7 for every kind of inheritance): a body the variant edited changes is
     // marked as a value's is; a variant of the number only repeats, which is no change.
     let frame = Body { shift: "wall ? 5 : 0".into(), ..Body::new(Shape::Box { size: [1.0; 3] }) };

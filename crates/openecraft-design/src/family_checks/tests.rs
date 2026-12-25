@@ -104,3 +104,28 @@ fn a_copy_of_a_built_in_family_has_no_problems() {
         assert!(all.iter().all(|i| i.severity == Severity::Info), "{k} from {from}: {:?}", all.iter().map(Issue::message).collect::<Vec<_>>());
     }
 }
+
+#[test]
+fn a_connection_without_its_point_in_the_schematic_symbol_is_a_hint() {
+    // B16.2 (cross-check after review R60): one of the kinds of problems was missing.
+    let mut prj = project();
+    let sym = drawings::ensure(&mut prj, "my.socket", drawings::Drawing::Schematic, &|_, _| None).unwrap();
+    let u = prj.symbols.iter_mut().find(|u| u.key == sym).unwrap();
+    let first = u.pins.first().map(|x| x.label.clone());
+    u.pins.retain(|x| Some(&x.label) != first.as_ref());
+    u.layers.iter_mut().for_each(|l| l.pins.retain(|x| Some(&x.label) != first.as_ref()));
+    let all = problems_of(&prj, "my.socket");
+    let name = first.expect("the symbol has points");
+    assert!(all.iter().any(|i| i.severity == Severity::Info && i.message().contains(&name) && i.message().contains("no point")), "{:?}", all.iter().map(Issue::message).collect::<Vec<_>>());
+}
+
+#[test]
+fn a_drawing_that_reads_a_value_the_family_does_not_supply_is_reported() {
+    // B16.2 (cross-check after review R60): "input of a drawing not supplied" was missing.
+    let mut prj = project();
+    let sym = drawings::ensure(&mut prj, "my.socket", drawings::Drawing::Schematic, &|_, _| None).unwrap();
+    let u = prj.symbols.iter_mut().find(|u| u.key == sym).unwrap();
+    u.layers.push(crate::symbols::layers::SymbolLayer { key: "lid".into(), role: crate::symbols::layers::LayerRole::Option, ..Default::default() });
+    let all: Vec<String> = problems_of(&prj, "my.socket").iter().map(Issue::message).collect();
+    assert!(all.iter().any(|m| m.contains("schematic symbol reads lid")), "{all:?}");
+}
