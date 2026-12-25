@@ -438,7 +438,8 @@ fn the_drawing_area_draws_the_further_pieces_as_such_and_names_the_first_piece()
     let shapes = canvas_frame(&mut se, &mut u, std::slice::from_ref(&ring), vec2(800.0, 600.0));
     let texts: Vec<String> = shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = s { Some(t.galley.text().to_string()) } else { None }).collect();
     assert!(texts.iter().any(|t| t == "L1") && !texts.iter().any(|t| t == "L"), "{texts:?}");
-    assert!(texts.iter().any(|t| t == "further pieces") && !texts.iter().any(|t| t == "hidden in this variant"), "{texts:?}");
+    // The legend is the line under the drawing area, its colours switched there (B12.8): the area itself names no mark.
+    assert!(!texts.iter().any(|t| t == "further pieces" || t == "hidden in this variant"), "{texts:?}");
     let repeated = marks::ink(marks::Mark::Repeated.line());
     assert!(shapes.iter().any(|s| matches!(s, egui::Shape::LineSegment { stroke, .. } if stroke.color == repeated)));
     assert!(!shapes.iter().any(|s| matches!(s, egui::Shape::LineSegment { stroke, .. } if stroke.color == marks::ink(marks::GREY))));

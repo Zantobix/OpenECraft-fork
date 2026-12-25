@@ -1826,7 +1826,7 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     let inst = symbol_preview(u);
     // The context (review R37.11), each element after the rule of its state (B19, R58.12).
     let switches = se.preview;
-    let mut used = marks::under_drawn(&mut d, under, &marks::switched(&se.under_states, switches), &inst);
+    marks::under_drawn(&mut d, under, &marks::switched(&se.under_states, switches), &inst);
     // While an option is edited: the grey element picked with a click stands out, it is
     // the one the menu acts on.
     if let Some(g) = &ghosts {
@@ -1850,14 +1850,14 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
         match se.unruled_2d.iter().find(|(j, _)| *j == i).filter(|_| se.canvas.unruled) {
             Some((_, ruled)) => {
                 marks::drawn(&mut d, std::slice::from_ref(q), Some(marks::Mark::Repeated));
-                used.extend(marks::under_drawn(&mut d, std::slice::from_ref(ruled), &[s], &inst));
+                marks::under_drawn(&mut d, std::slice::from_ref(ruled), &[s], &inst);
             }
-            None => used.extend(marks::under_drawn(&mut d, std::slice::from_ref(q), &[s], &inst)),
+            None => {
+                marks::under_drawn(&mut d, std::slice::from_ref(q), &[s], &inst);
+            }
         }
     }
-    // What the marks drawn mean, only those used (review R39.3).
-    let unseen = se.unseen > 0;
-    marks::switch_legend(ui, rect, se, &used, unseen);
+    // What the marks mean, each switched at its line, is the legend under the drawing area (legend_line).
     let sel = se.selection();
     for h in &sel {
         if let Hit::Prim(i) = h {

@@ -1188,7 +1188,10 @@ fn the_menus_of_a_parameter_set_its_kind_and_its_default() {
 fn the_legend_under_the_drawing_area_names_every_mark() {
     // O13 (Mock e01, e18).
     let ctx = egui::Context::default();
-    let mut out = ctx.run_ui(egui::RawInput::default(), legend_line);
+    // The colours are switches at their line (decision 25.12.2026, B12.8): a click on one
+    // switches it off, the line stays.
+    let mut se = SymbolEditor::default();
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| legend_line(ui, &mut se));
     out.textures_delta.clear();
     let texts: Vec<String> = out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.text().to_string()) } else { None }).collect();
     for t in ["layer edited", "changed against what is inherited", "further pieces", "connection point", "taken over"] {

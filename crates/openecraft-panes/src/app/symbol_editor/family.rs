@@ -1708,10 +1708,9 @@ pub fn preview_split(room: f32) -> (f32, f32) {
     (room.max(0.0).floor() - third, third)
 }
 
-/// The legend under the drawing area (Mock e01, e18; O13), one line, all marks: violet the
-/// layer edited, then the marks of the rule as the drawing draws them (green changed, blue
-/// taken over, grey dashed the further pieces; review R60.3), red a connection point.
-pub fn legend_line(ui: &mut egui::Ui) {
+/// The legend under the drawing area (Mock e01, e18; O13): violet the layer edited, the marks of the rule (R60.3), each
+/// a switch of its colour (decision 25.12.2026, [`marks::legend_switch`]; pale while hidden or off), red a connection.
+pub fn legend_line(ui: &mut egui::Ui, se: &mut SymbolEditor) {
     let dark = ui.visuals().dark_mode;
     let rgb = openecraft_ui::style::rgb;
     ui.horizontal_wrapped(|ui| {
@@ -1720,10 +1719,10 @@ pub fn legend_line(ui: &mut egui::Ui) {
         let (r, _) = ui.allocate_exact_size(vec2(14.0, 10.0), Sense::hover());
         ui.painter().rect_stroke(r, 1.0, Stroke::new(1.5, rgb(marks::MODE)), egui::StrokeKind::Inside);
         small(ui, tr("layer edited"));
-        for mark in Mark::ALL.into_iter().filter(|m| *m != Mark::Hidden) {
-            let (r, _) = ui.allocate_exact_size(vec2(18.0, 10.0), Sense::hover());
-            marks::swatch(ui.painter(), r, mark);
-            small(ui, tr(mark.title()));
+        let h = egui::TextStyle::Body.resolve(ui.style()).size + 6.0;
+        for mark in Mark::ALL.into_iter().filter(|m| *m != Mark::Hidden || se.unseen > 0 || !marks::mark_on(se, *m)).collect::<Vec<_>>() {
+            let (r, _) = ui.allocate_exact_size(vec2(marks::legend_width(ui, mark), h), Sense::hover());
+            marks::legend_switch(ui, r, se, mark);
         }
         let (r, _) = ui.allocate_exact_size(vec2(10.0, 10.0), Sense::hover());
         ui.painter().circle_stroke(r.center(), 3.5, Stroke::new(1.5, openecraft_canvas::panel_ui::mesh_view::connection_colour(dark)));

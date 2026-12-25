@@ -935,7 +935,7 @@ impl App {
                         family::hidden_2d(ui.ctx(), u, &hides_before, if let Doc::Family(k) = &se.doc { k.as_str() } else { "" });
                         family::hidden_by_rule_2d(ui.ctx(), std::mem::take(&mut se.hidden_asked), if let Doc::Family(k) = &se.doc { k.as_str() } else { "" });
                         if matches!(se.doc, Doc::Family(_)) {
-                            family::legend_line(ui);
+                            family::legend_line(ui, se);
                         }
                         ui.weak(family::hint_line(se, &editing, false));
                     }
