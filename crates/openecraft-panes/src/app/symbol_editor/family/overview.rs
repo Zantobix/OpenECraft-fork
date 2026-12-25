@@ -922,14 +922,24 @@ pub fn hidden_line_3d(ui: &mut egui::Ui, prj: &Project, k: Option<&str>, row: &R
         Row::Variant(v) => families::variants(prj, &f.key).into_iter().find(|x| &x.1.key == v).map_or_else(|| v.clone(), |x| families::translated(&x.1.name)),
         _ => String::new(),
     };
-    let hidden_with = |v: &str| families::bodies_of(prj, &f.key).iter().filter(|b| bodies::hidden_by(b, v)).count();
-    let (at, n) = match row {
-        Row::Option(v) => (HiddenIn::Value, hidden_with(v)),
-        Row::Variant(v) => (HiddenIn::Variant(&name), hidden_with(v)),
-        Row::Family | Row::Base => (HiddenIn::Family, hidden_bodies(f).len()),
+    let at = match row {
+        Row::Option(_) => HiddenIn::Value,
+        Row::Variant(_) => HiddenIn::Variant(&name),
+        Row::Family | Row::Base => HiddenIn::Family,
     };
+    let n = hidden_3d(prj, f, row);
     if n > 0 {
         ui.weak(hidden_text(&at, n));
+    }
+}
+
+/// How many bodies of family `f` are hidden in what row `row` edits (mouse proof P21: read as
+/// Advanced shows them, a condition stored as a rule too).
+pub fn hidden_3d(prj: &Project, f: &DeviceFamily, row: &Row) -> usize {
+    let hidden_with = |v: &str| bodies::layered(prj, &f.key).iter().filter(|b| bodies::hidden_by(b, v)).count();
+    match row {
+        Row::Option(v) | Row::Variant(v) => hidden_with(v),
+        Row::Family | Row::Base => hidden_bodies(f).len(),
     }
 }
 

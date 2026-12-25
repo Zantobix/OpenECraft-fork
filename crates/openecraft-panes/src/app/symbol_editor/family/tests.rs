@@ -2175,3 +2175,25 @@ fn delete_in_expert_hides_an_element_with_rules_and_deletes_one_without() {
     assert_eq!(se.hidden_asked.len(), 1);
     assert!(u.rules.list.iter().any(|r| r.rule.field == openecraft_parts::rules::VISIBLE && r.rule.value == "nein"));
 }
+
+#[test]
+fn the_bodies_hidden_in_a_variant_are_counted_over_the_drawing_area() {
+    // Mouse proof P21: a body taken over deleted in a variant was hidden, but the line "Hidden in
+    // variant …" over the 3D area did not count it (it read the bodies as stored, not as shown).
+    use openecraft_parts::bodies::{Body, Shape};
+    let mut prj = Project::default();
+    let k = "t";
+    let mut f = DeviceFamily { key: k.into(), name: "T".into(), ..Default::default() };
+    f.bodies = Some(vec![Body::new(Shape::Box { size: [1.0; 3] }), Body::new(Shape::Box { size: [2.0; 3] })]);
+    families::define(&mut prj, f).unwrap();
+    for name in ["one", "two"] {
+        let v = families::drawings::add_variant(&mut prj, k, name).unwrap();
+        families::drawings::rename_variant(&mut prj, k, &v, name).unwrap();
+    }
+    let row = Row::Variant("one".into());
+    let after = bodies::deleted(&prj, k, &row, 0).unwrap();
+    families::define(&mut prj, after).unwrap();
+    assert_eq!(bodies::layered(&prj, k).len(), 2, "only hidden");
+    assert_eq!(hidden_3d(&prj, families::get(&prj, k).unwrap(), &row), 1);
+    assert_eq!(hidden_3d(&prj, families::get(&prj, k).unwrap(), &Row::Variant("two".into())), 0);
+}
