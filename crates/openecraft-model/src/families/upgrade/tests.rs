@@ -25,8 +25,7 @@ fn variants_keyed_with_a_number_are_renamed_when_opened_and_devices_follow() {
     old_family(&mut prj, "user.box_child", "user.box", &[], false);
     let before = super::super::resolve(&prj, "user.box", "2", &[]).unwrap().part;
     for (tag, fam) in [("-X1", "user.box"), ("-X2", "user.box_child")] {
-        let mut d = DeviceData::default();
-        d.family = super::super::choice(&prj, fam, "2", &[]);
+        let d = DeviceData { family: super::super::choice(&prj, fam, "2", &[]), ..Default::default() };
         prj.devices.insert(tag.into(), d);
     }
     assert!(upgrade(&mut prj) >= 2);
@@ -87,6 +86,15 @@ fn every_element_the_command_converts_is_a_curve_when_opened() {
         let all = d.prims.iter().chain(d.layers.iter().flat_map(|l| &l.prims));
         assert!(all.into_iter().all(|q| matches!(q, Prim::Curve { .. }) || crate::symlib::selection::to_curve(q, true).is_none()), "{}", d.key);
     }
+    // And a drawing a family without one of its own makes from the symbols of its parts
+    // (mouse test of P22b).
+    let mut prj = Project::default();
+    old_family(&mut prj, "user.box", "", &["a", "b"], false);
+    prj.symbols.push(UserSymbol { key: "user:part".into(), prims: vec![Prim::Line { a: P { x: 0.0, y: 0.0 }, b: P { x: 2.0, y: 1.0 }, dashed: false }, Prim::Circle { c: P { x: 1.0, y: 1.0 }, r: 2.0, fill: false, color: None }], ..Default::default() });
+    let d = crate::families::drawings::draft(&prj, "user.box", crate::families::drawings::Drawing::Schematic, &|_, _| Some("user:part".into())).unwrap();
+    let all: Vec<&Prim> = d.prims.iter().chain(d.layers.iter().flat_map(|l| &l.prims)).collect();
+    assert!(!all.is_empty());
+    assert!(all.iter().all(|q| matches!(q, Prim::Curve { .. })), "{all:?}");
 }
 
 #[test]

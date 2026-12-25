@@ -190,3 +190,18 @@ fn what_is_chosen_is_magenta_in_2d_and_3d() {
     assert_eq!(crate::app::symbol_editor::family::bodies::CHOSEN, [r, g, b]);
     assert_eq!(openecraft_canvas::panel_ui::mesh_view::CHOSEN_RING, egui::Color32::from_rgb(r, g, b));
 }
+
+#[test]
+fn the_name_of_a_connection_point_is_in_the_colour_of_texts_whatever_its_mark() {
+    // Review R38.18, B19.5 (mouse test P22b): the ring of an inherited connection point is
+    // blue, its name stays in the colour of texts.
+    let under = openecraft_core::symbols::layers::pin_ring(p(10.0, 10.0), "PE");
+    let mut l = Lines::default();
+    under_drawn(&mut l, &under, &[State::Inherited, State::Inherited], &SymbolInst::default());
+    assert!(!l.0.is_empty() && l.0.iter().all(|(_, _, i)| *i == Ink::Color(openecraft_ui::style::mark::TAKEN)), "the ring blue");
+    assert_eq!(l.1, [Ink::Text], "the name as a text");
+    let text = Prim::Text { pos: p(11.0, 9.1), text: "USB".into(), size: 1.6, anchor: Anchor::Left, angle: None, color: None, valign: Default::default() };
+    let mut l = Lines::default();
+    under_drawn(&mut l, &[text], &[State::Inherited], &SymbolInst::default());
+    assert_eq!(l.1, [Ink::Color(openecraft_ui::style::mark::TAKEN)], "another text keeps the mark");
+}

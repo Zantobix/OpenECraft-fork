@@ -15,7 +15,8 @@ use openecraft_parts::bodies::{Join, Values};
 use openecraft_parts::expr::{self, Cmp, Expr};
 use openecraft_parts::rules::{self as pr, Rule};
 use rule_text::{rule_help, shown_condition, when_tip, shown_formula, stored_condition, stored_formula, RULE_HELP_WIDTH};
-pub use vars::{condition_vars, variables, Var, VarKind};
+pub use vars::{condition_vars, var_of, variables, Var, VarKind};
+use vars::{stored_value, value_named, value_of};
 
 /// What the Expert parts of the editor keep between frames.
 #[derive(Clone, Debug, Default)]
@@ -155,22 +156,6 @@ fn key_test(vars: &[Var], a: &Expr, op: Cmp, b: &Expr) -> Option<(String, &'stat
     }
     let (v, x) = value_of(vars, n)?;
     Some((v.shown.clone(), if yes { "=" } else { "!=" }, families::translated(&x)))
-}
-
-/// The variable that name `n` of an expression is (its name, the number by one of the
-/// words of the number), if any.
-pub fn var_of<'a>(vars: &'a [Var], n: &str) -> Option<&'a Var> {
-    let low = n.trim().to_lowercase();
-    vars.iter().find(|v| v.name.to_lowercase() == low || v.shown.to_lowercase() == low || v.before.iter().any(|b| b.to_lowercase() == low) || (v.kind == VarKind::Flag && v.key.to_lowercase() == low)).or_else(|| {
-        expr::COUNT_WORDS.contains(&low.as_str()).then(|| vars.iter().find(|v| matches!(v.kind, VarKind::Number { .. }))).flatten()
-    })
-}
-
-/// The variable whose value name `n` is (`IP55` alone), with the value.
-fn value_of<'a>(vars: &'a [Var], n: &str) -> Option<(&'a Var, String)> {
-    let low = n.trim().to_lowercase();
-    // By its name or by its key (a condition written with keys).
-    vars.iter().find_map(|v| v.values.iter().zip(v.keys.iter().chain(std::iter::repeat(&String::new()))).find(|(x, k)| x.to_lowercase() == low || k.to_lowercase() == low).map(|(x, _)| (v, x.clone())))
 }
 
 /// How many rules of family `key` read variable `v` (the column "in" of Mock R48-1).
@@ -1140,14 +1125,14 @@ pub fn block_text(vars: &[Var], b: &Block) -> Option<String> {
     let v = vars.iter().find(|v| v.name == b.var)?;
     // Review R51.8: the number of the device is `count` whatever the family calls it.
     let name = if matches!(v.kind, VarKind::Number { .. }) { "count".to_string() } else { fr::written_name(&v.name) };
-    let vals = |list: &[String]| list.iter().map(|x| fr::written_text(x)).collect::<Vec<_>>().join(", ");
+    let vals = |list: &[String]| list.iter().map(|x| fr::written_text(stored_value(v, x))).collect::<Vec<_>>().join(", ");
     Some(match (&v.kind, b.cmp) {
         (VarKind::Flag, _) => if b.values.first().is_some_and(|x| x == "nein") { format!("{} {name}", word(2)) } else { name },
         (VarKind::Choice { .. }, Compare::Set) => name,
         (VarKind::Choice { .. }, Compare::NotSet) => format!("{} {name}", word(2)),
         (VarKind::Choice { .. }, Compare::OneOf) if !b.values.is_empty() => format!("{name} in ({})", vals(&b.values)),
         (VarKind::Choice { .. }, Compare::NoneOf) if !b.values.is_empty() => format!("{} ({name} in ({}))", word(2), vals(&b.values)),
-        (VarKind::Choice { .. }, Compare::Is | Compare::IsNot) => format!("{name} {} {}", if b.cmp == Compare::Is { "==" } else { "!=" }, fr::written_text(b.values.first()?)),
+        (VarKind::Choice { .. }, Compare::Is | Compare::IsNot) => format!("{name} {} {}", if b.cmp == Compare::Is { "==" } else { "!=" }, fr::written_text(stored_value(v, b.values.first()?))),
         (VarKind::Number { .. }, cmp) => {
             let n = b.number.trim();
             if n.is_empty() {
@@ -1238,7 +1223,7 @@ fn block_of(vars: &[Var], e: &Expr) -> Option<Block> {
                         Cmp::Ne => Compare::IsNot,
                         _ => return None,
                     };
-                    let x = v.values.iter().find(|x| x.to_lowercase() == val.to_lowercase())?.clone();
+                    let x = value_named(v, &val)?;
                     b(v, cmp, vec![x], String::new())
                 }
                 VarKind::Number { .. } => {
@@ -1258,7 +1243,7 @@ fn block_of(vars: &[Var], e: &Expr) -> Option<Block> {
         Expr::In(a, list) => {
             let Expr::Name(n) = &**a else { return None };
             let v = var_of(vars, n)?;
-            let values: Option<Vec<String>> = list.iter().map(|x| plain_value(x).and_then(|y| v.values.iter().find(|z| z.to_lowercase() == y.to_lowercase()).cloned())).collect();
+            let values: Option<Vec<String>> = list.iter().map(|x| plain_value(x).and_then(|y| value_named(v, &y))).collect();
             b(v, Compare::OneOf, values?, String::new())
         }
         _ => None,

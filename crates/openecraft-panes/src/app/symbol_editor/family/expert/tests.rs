@@ -707,3 +707,27 @@ fn the_tooltip_of_when_names_the_rules_in_the_language_shown() {
     });
     assert!(when_tip(&[], &[]).contains(tr("No rules yet: a click opens the window of the rules of this setting")));
 }
+
+#[test]
+fn every_rule_of_the_built_in_families_can_be_clicked() {
+    // B23.3 (mouse test P22b): what can be written can be clicked; the rules of a family built
+    // on another (socket outlet type E on type F) too.
+    let prj = Project::default();
+    let mut n = 0;
+    for f in families::builtin() {
+        let vars = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || variables(&prj, &f.key));
+        for (t, _) in fr::targets(&prj, &f.key) {
+            for r in fr::of(&prj, &f.key, &t).iter().filter(|r| !r.when.trim().is_empty()) {
+                assert!(openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || blocks_of(&vars, &r.when)).is_some(), "{} {:?}: {} with {:?}", f.key, t, r.when, vars.iter().map(|v| (&v.name, &v.values)).collect::<Vec<_>>());
+                n += 1;
+            }
+        }
+    }
+    assert!(n > 10, "{n} rules");
+    // Clicked and written again, the condition says the same: with the names stored.
+    let vars = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || variables(&prj, "socket.schuko"));
+    let when = "{Degree of protection} == \"IP55 with hinged lid\"";
+    let (all, lines) = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || blocks_of(&vars, when)).unwrap();
+    let d = Draft { target: Target::Body(0), index: None, field: pr::COLOR.into(), all, lines, when: String::new(), value: String::new(), title: String::new(), text: false };
+    assert_eq!(d.written(&vars), when);
+}

@@ -257,7 +257,7 @@ pub fn drawn(d: &mut dyn Draw, prims: &[Prim], mark: Option<Mark>) {
 pub fn under_drawn(d: &mut dyn Draw, under: &[Prim], states: &[State], inst: &SymbolInst) -> Vec<Mark> {
     let mut used = Vec::new();
     for (i, q) in under.iter().enumerate() {
-        let mark = mark_of(states.get(i).copied().unwrap_or(State::Inherited));
+        let mark = mark_of(states.get(i).copied().unwrap_or(State::Inherited)).filter(|_| !openecraft_core::symbols::layers::is_pin_label(under, i));
         match mark {
             Some(mark) => render::draw_prims(&mut PatternDraw { inner: d, mark }, std::slice::from_ref(q), inst, Ink::Line),
             None => render::draw_prims(d, std::slice::from_ref(q), inst, Ink::Line),

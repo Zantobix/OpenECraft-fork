@@ -845,8 +845,20 @@ pub fn further_sources(layers: &[SymbolLayer], variant: &str, options: &[String]
 /// A connection point drawn around a drawing edited: a small ring at `c` with its name
 /// `label` beside it (the context, the further pieces).
 pub fn pin_ring(c: P, label: &str) -> Vec<Prim> {
-    let text = (!label.is_empty()).then(|| Prim::Text { pos: c + P { x: 1.0, y: -0.9 }, text: label.to_string(), size: 1.6, anchor: super::Anchor::Left, angle: None, color: None, valign: super::VAlign::Middle });
-    std::iter::once(Prim::Circle { c, r: 0.7, fill: false, color: None }).chain(text).collect()
+    let text = (!label.is_empty()).then(|| Prim::Text { pos: c + PIN_LABEL, text: label.to_string(), size: 1.6, anchor: super::Anchor::Left, angle: None, color: None, valign: super::VAlign::Middle });
+    std::iter::once(Prim::Circle { c, r: PIN_RING, fill: false, color: None }).chain(text).collect()
+}
+
+const PIN_RING: f32 = 0.7;
+const PIN_LABEL: P = P { x: 1.0, y: -0.9 };
+
+/// Whether element `i` of `prims` is the name of a connection point as [`pin_ring`] draws it
+/// (review R38.18, B19.5: drawn in the colour of texts whatever mark its point has).
+pub fn is_pin_label(prims: &[Prim], i: usize) -> bool {
+    match (i.checked_sub(1).and_then(|k| prims.get(k)), prims.get(i)) {
+        (Some(Prim::Circle { c, r, fill: false, .. }), Some(Prim::Text { pos, .. })) => (*r - PIN_RING).abs() < 1e-6 && pos.same(*c + PIN_LABEL),
+        _ => false,
+    }
 }
 
 /// The name connection point `label` of layer `l` is shown with in the first piece: per

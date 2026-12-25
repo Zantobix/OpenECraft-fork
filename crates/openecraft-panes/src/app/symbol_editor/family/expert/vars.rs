@@ -93,3 +93,31 @@ pub fn condition_vars(prj: &Project, key: &str) -> Vec<Var> {
     }
     vars
 }
+
+/// The variable that name `n` of an expression is (its name, the number by one of the
+/// words of the number), if any.
+pub fn var_of<'a>(vars: &'a [Var], n: &str) -> Option<&'a Var> {
+    let low = n.trim().to_lowercase();
+    vars.iter().find(|v| v.name.to_lowercase() == low || v.shown.to_lowercase() == low || v.before.iter().any(|b| b.to_lowercase() == low) || (v.kind == VarKind::Flag && v.key.to_lowercase() == low)).or_else(|| {
+        expr::COUNT_WORDS.contains(&low.as_str()).then(|| vars.iter().find(|v| matches!(v.kind, VarKind::Number { .. }))).flatten()
+    })
+}
+
+/// The variable whose value name `n` is (`IP55` alone), with the value.
+pub(super) fn value_of<'a>(vars: &'a [Var], n: &str) -> Option<(&'a Var, String)> {
+    vars.iter().find_map(|v| value_named(v, n).map(|x| (v, x)))
+}
+
+/// The value of `v` written `n` in a condition: by its name as shown, by the name it is stored
+/// with (a built-in value in English while the editor shows another language, mouse test P22b)
+/// or by its key (a condition written with keys).
+pub(super) fn value_named(v: &Var, n: &str) -> Option<String> {
+    let low = n.trim().to_lowercase();
+    let at = |list: &[String], i: usize| list.get(i).is_some_and(|x| x.to_lowercase() == low);
+    (0..v.values.len()).find(|i| at(&v.values, *i) || at(&v.stored, *i) || at(&v.keys, *i)).map(|i| v.values[i].clone())
+}
+
+/// Value `x` of `v` (as shown) with the name the family stores it with.
+pub(super) fn stored_value<'a>(v: &'a Var, x: &'a str) -> &'a str {
+    v.values.iter().position(|y| y == x).and_then(|i| v.stored.get(i)).map_or(x, |s| s.as_str())
+}

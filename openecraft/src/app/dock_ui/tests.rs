@@ -163,3 +163,36 @@ fn objects_pasted_and_deleted_by_the_key_go_in_one_step() {
     assert_eq!(left.len(), all.len() * 2, "the objects of before and of the first paste stay");
     assert_eq!(app.session.history.rev, rev + 1, "one undo step");
 }
+
+#[test]
+fn the_project_is_locked_but_not_greyed_while_the_symbol_editor_is_open() {
+    // B24.1 (mouse test P22b): the main window shows the project as it is behind the symbol
+    // editor in a window of its own; a cover over each pane takes the clicks.
+    let (ctx, mut app) = app(openecraft_core::sample::demo_project());
+    app.symed.open = true;
+    app.symed.windowed = true;
+    let mut seen = None;
+    let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400., 900.))), ..Default::default() };
+    ctx.run_ui(input, |ui| {
+        let idx = std::mem::take(&mut app.session.index);
+        app.pane_content(ui, Pane::Properties, &idx);
+        app.session.index = idx;
+        seen = Some((ui.is_enabled(), ui.scope_id()));
+    })
+    .drop_without_applying_deltas();
+    let (enabled, id) = seen.unwrap();
+    assert!(enabled, "not greyed");
+    assert!(ctx.read_response(id.with("locked_for_the_symbol_editor")).is_some(), "the cover takes the clicks");
+    // Closed, the panes take clicks again.
+    app.symed.open = false;
+    for _ in 0..2 {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400., 900.))), ..Default::default() };
+        ctx.run_ui(input, |ui| {
+            let idx = std::mem::take(&mut app.session.index);
+            app.pane_content(ui, Pane::Properties, &idx);
+            app.session.index = idx;
+        })
+        .drop_without_applying_deltas();
+    }
+    assert!(ctx.read_response(id.with("locked_for_the_symbol_editor")).is_none());
+}

@@ -188,13 +188,10 @@ impl App {
             ui.allocate_rect(rect, egui::Sense::hover());
             return;
         }
-        // The project is locked while the symbol editor is open; in a window of its own
-        // the editor stays in front and the main window takes no clicks
-        // (`lock_for_editor`), docked the other panes take none.
+        // The project is locked while the symbol editor is open (review B24.1): its panes are
+        // shown as they are, not greyed, and a cover over each takes the clicks.
         let editor = Pane::Tool(ToolPane::SymbolEditor);
-        if self.symed.open && pane != editor && self.shell.windows.find(editor).is_none() {
-            ui.disable();
-        }
+        let locked = self.symed.open && pane != editor && self.shell.windows.find(editor).is_none();
         match pane {
             Pane::Page | Pane::PageView(_) => {
                 let back = self.enter_page_view(pane, pressed);
@@ -226,6 +223,9 @@ impl App {
                     }
                 });
             }
+        }
+        if locked {
+            ui.interact(ui.max_rect(), ui.scope_id().with("locked_for_the_symbol_editor"), egui::Sense::click_and_drag()).on_hover_cursor(egui::CursorIcon::NotAllowed);
         }
     }
 

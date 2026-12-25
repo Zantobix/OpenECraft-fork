@@ -191,6 +191,9 @@ pub fn draft(prj: &Project, key: &str, which: Drawing, current: &dyn Fn(&Project
     let round = |prims: &mut Vec<Prim>| prims.iter_mut().for_each(|q| *q = crate::symbols::curves::rounded(q).unwrap_or_else(|| q.clone()));
     round(&mut u.prims);
     u.layers.iter_mut().for_each(|l| round(&mut l.prims));
+    // B13.11: and every element Convert to curve converts, as in the drawings stored, which
+    // are converted when opened.
+    crate::symlib::curves(&mut u);
     if counted {
         flatten_numbers(&mut u);
         vs.clear();
