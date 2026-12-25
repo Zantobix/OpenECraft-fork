@@ -2456,7 +2456,7 @@ fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &m
         preview_icons(ui, &mut se.preview);
         // A lock (review R38.5): the preview locked to the turn of the 3D view.
         let lock = if se.preview_linked { Icon::Lock } else { Icon::Unlock };
-        if family && icons::toggle_button(ui, lock, &format!("{} – {}", tr("Turn with the view"), tr("Turned together with the 3D view, each picture fitted for itself; else on its own (drag: turn, wheel: zoom)")), se.preview_linked).clicked() {
+        if family && icons::toggle_button(ui, lock, &format!("{} – {}", tr("Turn with the view"), tr("Turned and zoomed together with the 3D view; else on its own (drag: turn, wheel: zoom)")), se.preview_linked).clicked() {
             se.preview_linked = !se.preview_linked;
         }
         // The values and the number are those of the list "Shown values" (reviews R54.2,
@@ -2512,11 +2512,8 @@ fn preview_pane(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, se: &m
         ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| marks::legend_list(ui, se, &used, unseen));
         let k = match &se.doc { Doc::Family(k) if model_seen => Some(k.as_str()), _ => None };
         let found = vs.iter().find(|v| v.key == plook).and_then(|v| installation::find_part(prj, &v.part));
-        // B15.3: coupled, it follows the direction of the 3D view, not its zoom.
-        let (main, turn) = (egui::Id::unique(TURN), egui::Id::unique("symed_preview_turn"));
-        let before = if se.preview_linked { family::couple_turn(ui.ctx(), main, turn) } else { None };
+        let turn = if se.preview_linked { egui::Id::unique(TURN) } else { egui::Id::unique("symed_preview_turn") };
         go = family::further_views(ui, prj, se, (k, &plook, found), (made, turn, View::Model), &pictures, p);
-        family::couple_back(ui.ctx(), main, turn, before);
     });
     if let (Some(view), true) = (go, family) {
         family::go_to_view(se, prj, view);

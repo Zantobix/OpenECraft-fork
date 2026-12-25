@@ -2266,19 +2266,13 @@ fn an_empty_picture_of_a_card_is_not_shown() {
 }
 
 #[test]
-fn coupled_further_views_follow_the_direction_of_the_view_not_its_zoom() {
-    // B15.3, review R46.9: "gekoppelt folgen sie der Blickrichtung, nicht dem Zoom (jedes Bild passt
-    // für sich ein)", both ways.
+fn linked_further_views_show_the_frame_of_the_3d_view() {
     let ctx = egui::Context::default();
-    let (main, own) = (egui::Id::unique("main"), egui::Id::unique("own"));
-    assert_eq!(couple_turn(&ctx, main, own), None, "nothing to follow yet");
-    ctx.data_mut(|d| d.insert_temp(main, (0.5f32, 0.2f32, 3.0f32)));
-    ctx.data_mut(|d| d.insert_temp(own, (0.0f32, 0.0f32, 7.0f32)));
-    let before = couple_turn(&ctx, main, own);
-    assert_eq!(ctx.data(|d| d.get_temp::<(f32, f32, f32)>(own)), Some((0.5, 0.2, 7.0)), "the direction taken over, its own zoom kept");
-    ctx.data_mut(|d| d.insert_temp(own, (0.9f32, 0.1f32, 7.0f32)));
-    couple_back(&ctx, main, own, before);
-    assert_eq!(ctx.data(|d| d.get_temp::<(f32, f32, f32)>(main)), Some((0.9, 0.1, 3.0)), "turned there, the view turns, its zoom stays");
+    let (view, own) = (([0.0; 3], [9.0; 3]), ([1.0; 3], [2.0; 3]));
+    assert_eq!(coupled_frame(&ctx, "f", true, own), own, "no 3D view drawn yet");
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique("symbol_editor_frame").with("f"), view));
+    assert_eq!(coupled_frame(&ctx, "f", true, own), view, "review R46.9: the same frame");
+    assert_eq!(coupled_frame(&ctx, "f", false, own), own);
 }
 
 #[test]
@@ -2352,4 +2346,16 @@ fn a_connection_point_has_one_name_in_the_structure_the_properties_and_the_menu(
     assert_eq!(crate::app::symbol_editor::hit_name(&u, Some(Hit::Pin(0))).as_deref(), Some(pin_name("L", 0).as_str()));
     assert_eq!(pin_name("L", 0), "Connection point L");
     assert_eq!(pin_name("", 1), "Connection point 2");
+}
+
+#[test]
+fn what_a_value_adds_to_the_plan_symbol_is_green_in_the_base_form() {
+    let u = openecraft_core::symlib::builtin_drawings().iter().find(|u| u.key == "user:builtin:socket.schuko:plan").unwrap();
+    let active = vec!["usb".to_string(), "spd".to_string()];
+    let around = lay::around_of(&u.prims, &u.layers, None, &["1"], &active);
+    let sources: Vec<_> = around.iter().map(|(e, _)| e.clone()).collect();
+    assert!(!sources.is_empty(), "the frames of USB and SPD are around the base form");
+    let mut states = vec![marks::State::Inherited; sources.len()];
+    added_by_values(u, &sources, &mut states);
+    assert!(states.iter().all(|s| *s == marks::State::Changed), "{states:?}");
 }
