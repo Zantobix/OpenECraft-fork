@@ -1042,3 +1042,9 @@ pub fn hidden_by_rule_2d(ctx: &egui::Context, asked: Vec<lay::Element>, key: &st
         }
     }
 }
+
+/// Whether the ribbon offers command `what`: with something chosen, Delete also with an
+/// element taken over chosen (`ghost`), which it hides (review R60.6: as the key does).
+pub fn ribbon_offers(what: Do, selected: bool, ghost: bool) -> bool {
+    selected || (what == Do::Delete && ghost)
+}

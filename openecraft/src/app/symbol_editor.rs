@@ -290,7 +290,7 @@ impl App {
                         choose(se, true);
                     }
                     for what in [Do::Turn, Do::Mirror, Do::Duplicate, Do::Delete] {
-                        command(ui, se, what, selected);
+                        command(ui, se, what, family::ribbon_offers(what, selected, !in_model && se.ghost_pick.is_some()));
                     }
                 });
                 // A connection of a family is set in its schematic symbol and in 3D; the

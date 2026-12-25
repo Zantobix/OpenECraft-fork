@@ -2375,3 +2375,12 @@ fn what_the_variant_shown_draws_is_not_taken_over_in_the_base_form() {
     added_by_values(&u, &[element("two_way"), element("usb"), element("")], &mut states);
     assert!(states == [marks::State::Own, marks::State::Changed, marks::State::Inherited], "{states:?}");
 }
+
+#[test]
+fn delete_is_offered_for_an_element_taken_over() {
+    // Found by mouse for test version 6 (review R60.6): the key hid it, the ribbon was grey.
+    use crate::app::symbol_editor::Do;
+    assert!(ribbon_offers(Do::Delete, false, true));
+    assert!(!ribbon_offers(Do::Duplicate, false, true));
+    assert!(!ribbon_offers(Do::Delete, false, false));
+}
