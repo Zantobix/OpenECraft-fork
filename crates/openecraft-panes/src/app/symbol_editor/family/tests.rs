@@ -2374,6 +2374,10 @@ fn what_the_variant_shown_draws_is_not_taken_over_in_the_base_form() {
     let mut states = vec![marks::State::Inherited; 3];
     added_by_values(&u, &[element("two_way"), element("usb"), element("")], &mut states);
     assert!(states == [marks::State::Own, marks::State::Changed, marks::State::Inherited], "{states:?}");
+    // The connection point of the variant shown, after the elements: L was blue.
+    let mut states = vec![marks::State::Inherited; 2];
+    added_by_values(&u, &[element("two_way")], &mut states);
+    assert!(states == [marks::State::Own; 2], "{states:?}");
 }
 
 #[test]

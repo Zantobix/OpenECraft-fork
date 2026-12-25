@@ -810,7 +810,7 @@ impl App {
                             }
                         }
                         se.under_states = marks::context_states(counted_from..counted_to, se.further_under.clone(), se.peer_from, under.len());
-                        family::changed_under(prj, &se.doc, se.view.drawing(), u, &sources, &mut se.under_states); if peered { family::added_by_values(u, &sources, &mut se.under_states); } // R60.3
+                        family::changed_under(prj, &se.doc, se.view.drawing(), u, &sources, &mut se.under_states); if peered { family::added_by_values(u, &sources, &mut se.under_states[..counted_from]); } // R60.3
                         if se.expert.faded { let pale = lay::hidden_by(&u.prims, &u.layers, &look, &active_now); se.under_states.extend(pale.iter().map(|_| marks::State::Hidden)); under.extend(pale.into_iter().map(|(_, q)| q)); } // R59.2
                         let mut asked = None;
                         // What the option changes of the variants is on its layer while it is
