@@ -87,3 +87,40 @@ fn the_strokes_of_a_socket_in_the_schematic_end_above_its_arc() {
         }
     }
 }
+
+#[test]
+fn the_marks_usb_and_spd_stand_above_a_socket_in_the_plan() {
+    // B25.4 (decision 25.12.2026, found with the mouse in P22c): the frames of USB and SPD
+    // stand over the symbol – between the wall (its connection point) and the cups, beside
+    // the feed – clear of the cups and of the mark of the number of pieces.
+    let family = builtin_drawings().iter().find(|u| u.key == "user:builtin:socket.schuko:plan").expect("the plan of the socket outlet");
+    let old = crate::symbols::builtin("inst_socket2").expect("the double socket outlet");
+    // The points of the lines, curves and frames (no margin as `bounds_of` adds).
+    let points = |q: &Prim| -> Vec<P> {
+        match q {
+            Prim::Line { a, b, .. } => vec![*a, *b],
+            Prim::Curve { pts, handles, closed, .. } => symbols::curve_points(pts, handles, *closed, 16),
+            Prim::Poly { pts, .. } => pts.clone(),
+            _ => Vec::new(),
+        }
+    };
+    let bounds = |prims: &[Prim]| prims.iter().flat_map(points).fold(R::nothing(), |mut r, q| {
+        r.extend(q);
+        r
+    });
+    for (name, prims, layers, pin) in [(family.key.as_str(), &family.prims, &family.layers, family.pins[0].pos), (old.key, &old.prims, &old.layers, old.pins[0].pos)] {
+        let feed = |q: &&Prim| points(q).iter().all(|x| (x.x - pin.x).abs() < 1e-3);
+        let cups: Vec<Prim> = prims.iter().filter(|q| !feed(q)).cloned().collect();
+        let cups = bounds(&cups);
+        let frame = |key: &str| layers.iter().find(|l| l.key == key).map(|l| bounds(&l.prims)).unwrap_or_else(|| panic!("{name}: no layer {key}"));
+        let count = layers.iter().find(|l| l.key == "count>1 mark").map(|l| bounds(&l.prims));
+        for key in ["usb", "spd"] {
+            let f = frame(key);
+            assert!(f.max.y < cups.min.y && f.min.y > pin.y, "{name}: {key} {f:?} is not between the wall at {pin:?} and the cups {cups:?}");
+            assert!(f.min.x > pin.x || f.max.x < pin.x, "{name}: {key} lies on the feed");
+            if let Some(c) = count {
+                assert!(f.min.y > c.max.y || f.max.x < c.min.x || f.min.x > c.max.x, "{name}: {key} {f:?} on the mark of the count {c:?}");
+            }
+        }
+    }
+}

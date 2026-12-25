@@ -1903,8 +1903,9 @@ fn build_library() -> Vec<SymbolDef> {
 
     // The options of the socket outlets (device families `socket.schuko`, `socket.type_e`)
     // as layers over the outlets at `xs`: the hinged lid as a bar over the cups, the
-    // degree of protection as its mark above it, the USB charger and the surge protection
-    // module as small framed texts above the mark (right and left), clear of the outlets.
+    // degree of protection as its mark beyond it, the USB charger and the surge protection
+    // module as small framed texts above the outlets (B25.4: between the wall and the cups,
+    // right and left of the feed), clear of them.
     let socket_options = |xs: &[f32]| -> Vec<SymbolLayer> {
         let (first, last) = (xs[0] - 2.4, xs[xs.len() - 1] + 2.4);
         let mid = (first + last) / 2.0;
@@ -1917,9 +1918,9 @@ fn build_library() -> Vec<SymbolDef> {
         let ip44 = layer("ip44", &mut o);
         o.l(first, 3.0, last, 3.0).text(mid, 4.4, "IP55", 1.6, Anchor::Center);
         let ip55 = layer("ip55", &mut o);
-        o.rect(mid + 0.3, 5.8, mid + 4.5, 7.8, false).text(mid + 2.4, 6.8, "USB", 1.1, Anchor::Center);
+        o.rect(mid + 0.5, -3.3, mid + 4.5, -1.5, false).text(mid + 2.5, -2.4, "USB", 1.1, Anchor::Center);
         let usb = layer("usb", &mut o);
-        o.rect(mid - 4.5, 5.8, mid - 0.3, 7.8, false).text(mid - 2.4, 6.8, "SPD", 1.1, Anchor::Center);
+        o.rect(mid - 4.5, -3.3, mid - 0.5, -1.5, false).text(mid - 2.5, -2.4, "SPD", 1.1, Anchor::Center);
         let spd = layer("spd", &mut o);
         vec![lid, ip44, ip55, usb, spd]
     };

@@ -4,3 +4,5 @@
   value of one parameter); a rule that says more is read there only. The overview of the rules
   is a table only, the values set by a rule in its colour, filtered by parameter and element;
   a click on a line goes to its setting.
+  The marks *USB* and *SPD* of a socket outlet stand above its symbol in the installation
+  plan, between the wall and the cups, beside the feed.
