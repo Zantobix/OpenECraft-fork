@@ -1828,3 +1828,20 @@ fn the_place_without_the_rules_is_a_dashed_box_where_a_value_moves_a_body() {
     let moved = unruled_boxes(&prj, k, ("1", &["ip55".to_string()]));
     assert_eq!(moved, vec![([10.0, 0.0, 10.0], [30.0, 20.0, 12.0])], "the lid where it is without the value; a colour moves nothing");
 }
+
+#[test]
+fn a_body_made_in_a_variant_belongs_to_that_variant_alone() {
+    // Found by mouse for test version 6: it went into the base form and showed in every variant.
+    let row = Row::Variant("two_way".into());
+    assert_eq!(condition_of_new(&row), vec!["two_way".to_string()]);
+    assert!(condition_of_new(&Row::Base).is_empty());
+    assert_eq!(condition_of_new(&Row::Variant("2".into())), vec!["count=2".to_string()]);
+}
+
+#[test]
+fn a_condition_names_a_variant_by_its_name_not_by_its_key() {
+    let prj = openecraft_core::model::Project::default();
+    let key = families::all(&prj).into_iter().find(|f| families::variants(&prj, &f.key).iter().any(|(_, v)| v.key == "two_way")).unwrap().key.clone();
+    let text = condition_text(&prj, &key, &["!two_way".to_string()]);
+    assert!(!text.contains("two_way"), "{text}");
+}

@@ -245,3 +245,22 @@ pub fn unruled_boxes(prj: &Project, key: &str, (look, shown): (&str, &[String]))
         })
         .collect()
 }
+
+/// The condition a body, copy or group made while `row` is edited gets: a variant is a value
+/// too (R60.5), what is made in it belongs to it alone (R41.21).
+pub fn condition_of_new(row: &Row) -> Vec<String> {
+    match row {
+        Row::Variant(v) if v.parse::<u32>().is_err() => vec![v.clone()],
+        _ => condition_of_row(row),
+    }
+}
+
+/// The title of name `k` of a condition that is no option: a variant by its name, a constant
+/// of the family (`known`), else marked as unknown (R35.7).
+pub fn other_title(prj: &Project, key: &str, known: &[String], k: &str) -> String {
+    match families::variants(prj, key).into_iter().find(|(_, v)| v.key == k) {
+        Some((f, v)) => families::name_of(f, &v.name),
+        None if known.iter().any(|x| x == k) => families::constant_title(k),
+        None => tr_fmt!("{} (unknown)", k),
+    }
+}

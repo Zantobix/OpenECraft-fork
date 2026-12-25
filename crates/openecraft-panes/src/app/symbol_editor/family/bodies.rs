@@ -675,8 +675,7 @@ pub fn condition_text(prj: &Project, key: &str, when: &[String]) -> String {
         // A name that is no value is marked as the check below the field says (R35.7).
         match os.iter().find(|(_, o)| o.key == k) {
             Some((f, o)) => families::name_of(f, &o.name),
-            None if known.iter().any(|x| x == k) => families::constant_title(k),
-            None => tr_fmt!("{} (unknown)", k),
+            None => other_title(prj, key, &known, k),
         }
     };
     let term = |t: &str| -> String {
@@ -1243,7 +1242,7 @@ fn filter_bar(ui: &mut egui::Ui, prj: &Project, (key, row): (&str, &Row), valued
             let mut own = families::editable(f);
             let taken: Vec<_> = families::body_groups(prj, key).into_iter().map(|(_, g)| g.clone()).collect();
             let n = taken.len() + 1;
-            let g = add_group(&mut own, &taken, &tr_fmt!("Group {}", n), &condition_of_row(row));
+            let g = add_group(&mut own, &taken, &tr_fmt!("Group {}", n), &condition_of_new(row));
             made = Some((own.groups, g));
         }
     }
@@ -1319,8 +1318,8 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
             all_chosen = Some(Vec::new());
         } else {
             let ops: Vec<BodyOp> = ops.iter().map(|o| match o {
-                BodyOp::Duplicate(i) if matches!(row, Row::Option(_)) => BodyOp::DuplicateWhen(*i, condition_of_row(row)),
-                BodyOp::Paste(b) => BodyOp::Paste(Box::new(pasted(b, &condition_of_row(row)))),
+                BodyOp::Duplicate(i) if matches!(row, Row::Option(_) | Row::Variant(_)) => BodyOp::DuplicateWhen(*i, condition_of_new(row)),
+                BodyOp::Paste(b) => BodyOp::Paste(Box::new(pasted(b, &condition_of_new(row)))),
                 other => other.clone(),
             }).collect();
             all_chosen = Some(apply_many(&mut bodies, &ops, chosen));
@@ -1330,10 +1329,10 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
     }
     if let Some(op) = &op {
         let op = match op {
-            BodyOp::Add(kind) => BodyOp::AddWhen(*kind, condition_of_row(row)),
+            BodyOp::Add(kind) => BodyOp::AddWhen(*kind, condition_of_new(row)),
             // Review R48.15: a copy made in a value is that value's (not repeated per piece).
-            BodyOp::Duplicate(i) if matches!(row, Row::Option(_)) => BodyOp::DuplicateWhen(*i, condition_of_row(row)),
-            BodyOp::Paste(b) if matches!(row, Row::Option(_)) => BodyOp::Paste(Box::new(pasted(b, &condition_of_row(row)))),
+            BodyOp::Duplicate(i) if matches!(row, Row::Option(_) | Row::Variant(_)) => BodyOp::DuplicateWhen(*i, condition_of_new(row)),
+            BodyOp::Paste(b) if matches!(row, Row::Option(_) | Row::Variant(_)) => BodyOp::Paste(Box::new(pasted(b, &condition_of_new(row)))),
             BodyOp::Paste(b) => BodyOp::Paste(Box::new(pasted(b, &[]))),
             other => other.clone(),
         };
@@ -1342,7 +1341,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
             // Arrange › Group (concept v2 0.5): a new group with the body chosen in it.
             let mut own = families::editable(f);
             let taken: Vec<_> = families::body_groups(prj, key).into_iter().map(|(_, g)| g.clone()).collect();
-            let g = add_group(&mut own, &taken, &tr_fmt!("Group {}", taken.len() + 1), &condition_of_row(row));
+            let g = add_group(&mut own, &taken, &tr_fmt!("Group {}", taken.len() + 1), &condition_of_new(row));
             chosen = Some(i);
             grouped_by_ribbon = Some((own.groups, g));
         } else if let BodyOp::ChangeWith(i, v) = &op {

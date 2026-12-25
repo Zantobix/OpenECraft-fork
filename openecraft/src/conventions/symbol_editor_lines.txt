@@ -2,6 +2,6 @@
 # unification, checked by openecraft/src/conventions/tests.rs). The counts may only fall.
 crates/openecraft-panes/src/app/symbol_editor/family.rs 4633
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs 2287
-crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs 2577
+crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs 2576
 crates/openecraft-panes/src/app/symbol_editor.rs 2211
 openecraft/src/app/symbol_editor.rs 2698
