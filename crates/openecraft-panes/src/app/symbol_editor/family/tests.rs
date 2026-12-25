@@ -2293,6 +2293,14 @@ fn the_line_of_hints_names_the_tool_what_is_edited_and_the_next_step() {
     se.tool = SymTool::Arc;
     se.points = vec![P { x: 0.0, y: 0.0 }, P { x: 1.0, y: 0.0 }];
     assert!(hint_line(&se, "Base form", false).contains("arc passes through"));
+    // Mausprüfung P22c: with a body chosen the next step is no longer to choose one.
+    let mut chosen = SymbolEditor::default();
+    chosen.set_bodies(vec![0]);
+    assert!(hint_line(&chosen, "Base form", true).contains("change it in the properties"));
+    // The zero point chosen in the structure: a click on the drawing sets it, the line says so.
+    let zero = SymbolEditor { zero_chosen: true, ..Default::default() };
+    let line = hint_line(&zero, "Base form", false);
+    assert!(line.contains("Zero point") && line.contains("set the zero point"), "{line}");
     se.zero_pick = true;
     let model = hint_line(&se, "Base form", true);
     assert!(model.contains("Zero point") && model.contains("click a point of the model"), "{model}");
@@ -2335,4 +2343,13 @@ fn the_place_without_the_rules_in_2d_is_that_of_the_element_itself() {
     assert!(ruled_2d(&u, ("", &[]), true, true).1.is_empty(), "without the value nothing moves");
     assert!(ruled_2d(&u, ("", &ip44), true, false).0.is_empty(), "hidden counted in Expert only");
     assert_eq!(ruled_2d(&u, ("", &ip44), false, true), (Vec::new(), Vec::new()), "not while a value is edited");
+}
+
+#[test]
+fn a_connection_point_has_one_name_in_the_structure_the_properties_and_the_menu() {
+    // Mausprüfung P22c: the properties named it by its number, the structure by its label.
+    let u = UserSymbol { pins: vec![openecraft_core::model::symlib::UserPin { pos: p(0.0, 0.0), label: "L".into(), internal: false }, openecraft_core::model::symlib::UserPin { pos: p(1.0, 0.0), label: String::new(), internal: false }], ..Default::default() };
+    assert_eq!(crate::app::symbol_editor::hit_name(&u, Some(Hit::Pin(0))).as_deref(), Some(pin_name("L", 0).as_str()));
+    assert_eq!(pin_name("L", 0), "Connection point L");
+    assert_eq!(pin_name("", 1), "Connection point 2");
 }

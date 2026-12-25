@@ -5104,6 +5104,7 @@ changed in this family	in dieser Familie geändert	modifié dans cette famille	c
 changed outside the history	außerhalb des Verlaufs geändert	modifié hors de l'historique	cambiado fuera del historial
 choice	Auswahl	choix	selección
 click a body to choose it, drag it to move it	einen Körper anklicken, um ihn zu wählen, ziehen, um ihn zu verschieben	cliquer un corps pour le choisir, le glisser pour le déplacer	hacer clic en un cuerpo para elegirlo, arrastrarlo para moverlo
+click a point of the drawing to set the zero point there	auf einen Punkt der Zeichnung klicken, um den Nullpunkt dorthin zu setzen	cliquer sur un point du dessin pour y placer le point zéro	hacer clic en un punto del dibujo para poner allí el punto cero
 click a point of the model or type the zero point with its offset	einen Punkt des Modells anklicken oder den Nullpunkt mit Versatz eingeben	cliquer un point du modèle ou saisir le point zéro avec son décalage	hacer clic en un punto del modelo o escribir el punto cero con su desplazamiento
 click a point the arc passes through	einen Punkt anklicken, durch den der Bogen geht	cliquer un point par lequel passe l'arc	hacer clic en un punto por el que pasa el arco
 click an element to choose it, drag it to move it	ein Element anklicken, um es zu wählen, ziehen, um es zu verschieben	cliquer un élément pour le choisir, le glisser pour le déplacer	hacer clic en un elemento para elegirlo, arrastrarlo para moverlo
@@ -5128,6 +5129,7 @@ description	Beschreibung	description	descripción
 device centre	Gerätemitte	centre de l'appareil	centro del equipo
 different: taking over replaces it	verschieden: Übernehmen ersetzt es	différent : la reprise le remplace	diferente: adoptar lo reemplaza
 drag an arrow or the body to move it	einen Pfeil oder den Körper ziehen, um ihn zu verschieben	glisser une flèche ou le corps pour le déplacer	arrastrar una flecha o el cuerpo para moverlo
+drag it to move it or change it in the properties; Esc chooses nothing	ziehen, um es zu verschieben, oder in den Eigenschaften ändern; Esc wählt nichts	faire glisser pour le déplacer ou le modifier dans les propriétés ; Échap ne choisit rien	arrastrar para moverlo o cambiarlo en las propiedades; Esc no elige nada
 e.g. 1.5 mm²	z. B. 1,5 mm²	p. ex. 1,5 mm²	p. ej. 1,5 mm²
 e.g. 400 V AC	z. B. 400 V AC	p. ex. 400 V CA	p. ej. 400 V CA
 e.g. A1, PUMP.2	z. B. A1, PUMP.2	p. ex. A1, PUMP.2	p. ej. A1, PUMP.2

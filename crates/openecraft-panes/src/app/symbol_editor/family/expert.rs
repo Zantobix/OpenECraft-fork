@@ -777,7 +777,7 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
                     value_chip(ui, s.kind, &base);
                 } else {
                     // The field takes the room of its column, leaving room for "now".
-                    let room = vec2((ui.available_width() - if now.is_some() { 80.0 } else { 0.0 }).max(80.0), openecraft_ui::fields::row_height(ui));
+                    let room = vec2((ui.available_width() - if now.is_some() { 80.0 } else { 0.0 }).max(need), openecraft_ui::fields::row_height(ui));
                     if let Some(v) = ui.allocate_ui_with_layout(room, egui::Layout::left_to_right(egui::Align::Center), |ui| base_editor(ui, (t, s.field, s.kind), &base, ("base", 0), (&value_names(&variables(prj, key), t, s.field), &variables(prj, key)))).inner {
                         set_base(prj, key, t, s.field, &v, edits);
                     }
@@ -851,14 +851,14 @@ fn body_rows(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, values: &V
     super::props_ui::element_rows_with(ui, &e, (&schema, level, view), &rest, Some(&mut mark), edits);
 }
 
-/// The width the field of setting `field` of `t` of kind `kind` takes in its row.
+/// The width the field of setting `field` of `t` of kind `kind` takes in its row (a colour: its field and its #rrggbb).
 pub(super) fn field_width(ui: &egui::Ui, t: &Target, field: &str, kind: Kind) -> f32 {
     use openecraft_ui::fields;
     match kind {
         Kind::Triple(_) => fields::vector_width(ui, 3, field == pr::STEP && t.kind() == openecraft_core::families::schema::ElementKind::Body),
         Kind::Pair => fields::vector_width(ui, 2, false),
         Kind::Choice(_) => fields::CHOICE_WIDTH + 10.0,
-        Kind::Colour => 100.0,
+        Kind::Colour => ui.spacing().interact_size.x + ui.spacing().item_spacing.x + ui.painter().layout_no_wrap("#000000".into(), egui::TextStyle::Body.resolve(ui.style()), ui.visuals().text_color()).size().x + 4.0,
         Kind::Flag => 24.0,
         Kind::Formula | Kind::Text => fields::FIELD_MIN_WIDTH,
     }

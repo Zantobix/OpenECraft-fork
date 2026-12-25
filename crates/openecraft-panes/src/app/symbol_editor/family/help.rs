@@ -254,11 +254,15 @@ pub fn step_of(se: &SymbolEditor, model: bool) -> &'static str {
             tr_const!("click on the model where the connection goes")
         } else if se.moving {
             tr_const!("drag an arrow or the body to move it")
+        } else if !se.chosen_bodies().is_empty() {
+            tr_const!("drag it to move it or change it in the properties; Esc chooses nothing")
         } else {
             tr_const!("click a body to choose it, drag it to move it")
         };
     }
     match (se.tool, se.start.is_some(), se.points.len()) {
+        (SymTool::Select, ..) if se.zero_chosen && se.selection().is_empty() => tr_const!("click a point of the drawing to set the zero point there"),
+        (SymTool::Select, ..) if !se.selection().is_empty() => tr_const!("drag it to move it or change it in the properties; Esc chooses nothing"),
         (SymTool::Select, ..) => tr_const!("click an element to choose it, drag it to move it"),
         (SymTool::Direct, ..) => tr_const!("click an element, then drag its points"),
         (SymTool::Line | SymTool::Rect | SymTool::Ellipse | SymTool::PartPicture, false, _) | (SymTool::Arc | SymTool::Polyline, _, 0) => tr_const!("click the first point"),
@@ -281,6 +285,8 @@ pub fn tool_name(se: &SymbolEditor, model: bool) -> String {
         } else {
             tr_const!("⬉ Select")
         }
+    } else if se.zero_chosen && se.tool == SymTool::Select && se.selection().is_empty() {
+        tr_const!("Zero point")
     } else {
         SymTool::ALL.iter().find(|(t, _, _)| *t == se.tool).map_or("", |(_, n, _)| n)
     };

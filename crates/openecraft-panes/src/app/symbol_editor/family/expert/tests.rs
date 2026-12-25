@@ -735,3 +735,17 @@ fn every_rule_of_the_built_in_families_can_be_clicked() {
     let d = Draft { target: Target::Body(0), index: None, field: pr::COLOR.into(), all, lines, when: String::new(), value: String::new(), title: String::new(), text: false };
     assert_eq!(d.written(&vars), when);
 }
+
+#[test]
+fn the_room_of_a_colour_field_holds_its_text_so_that_now_does_not_overlap_it() {
+    // Mausprüfung P22c (B10.9): "#e0e2e4" and the "now" beside it were drawn over each other,
+    // the row gave the colour field less room than its coloured field and its text take.
+    let ctx = egui::Context::default();
+    let (mut need, mut drawn) = (0.0, 0.0);
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+        need = field_width(ui, &Target::Body(0), pr::COLOR, Kind::Colour);
+        drawn = ui.horizontal(|ui| openecraft_ui::fields::colour(ui, &mut [0xe0, 0xe2, 0xe4])).response.rect.width();
+    });
+    out.textures_delta.clear();
+    assert!(need >= drawn, "{need} < {drawn}");
+}

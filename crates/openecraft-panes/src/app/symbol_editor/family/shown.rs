@@ -297,3 +297,10 @@ pub fn ruled_2d(u: &UserSymbol, (look, shown): (&str, &[String]), base: bool, ex
     }
     (hidden, changed)
 }
+
+/// The name of connection point `i` with its label `label`, the same in the structure, the
+/// properties and the menu of the drawing area (Mausprüfung P22c: "Connection point 1" in the
+/// properties, "Connection point L" in the structure).
+pub fn pin_name(label: &str, i: usize) -> String {
+    if label.is_empty() { tr_fmt!("Connection point {}", i + 1) } else { tr_fmt!("Connection point {}", label) }
+}

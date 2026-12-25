@@ -680,7 +680,7 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
             // The point of the installation plan symbol is its line stub (B1.13), a kind of its own:
             // which connections the line of the plan stands for, and where it starts.
             let kind = se.pin_kind();
-            ui.label(RichText::new(if kind == ElementKind::LineStub { tr(kind.title()).to_string() } else { tr_fmt!("Connection point {}", i + 1) }).strong());
+            ui.label(RichText::new(if kind == ElementKind::LineStub { tr(kind.title()).to_string() } else { family::pin_name(&u.pins[i].label, i) }).strong());
             // The head as rows of the field set, named as the description names them (B10).
             let label_key = if kind == ElementKind::LineStub { "connections" } else { openecraft_parts::rules::LABEL };
             family::props_ui::described_row_at(ui, kind, label_key, (&[], 0, &family::props_ui::doc_variables(prj, &se.doc)), &mut u.pins[i].label);
@@ -1307,7 +1307,7 @@ pub fn arrows(i: &egui::InputState) -> (f32, f32) {
 /// The name of what is chosen, the head of the menu of the drawing area (Mock e29).
 pub fn hit_name(u: &UserSymbol, hit: Option<Hit>) -> Option<String> {
     match hit? {
-        Hit::Pin(i) => u.pins.get(i).map(|p| if p.label.is_empty() { tr_fmt!("Connection point {}", i + 1) } else { tr_fmt!("Connection point {}", p.label.clone()) }),
+        Hit::Pin(i) => u.pins.get(i).map(|p| family::pin_name(&p.label, i)),
         // The name the structure gives it (P22c: an arc was "Free curve" here, "Arc" there).
         Hit::Prim(i) => u.prims.get(i).map(|prim| match prim {
             Prim::Text { text, .. } => tr_fmt!("Text \"{}\"", text.lines().next().unwrap_or_default()),

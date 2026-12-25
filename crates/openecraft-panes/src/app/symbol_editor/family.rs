@@ -2102,8 +2102,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
         // drawing, or with the value of the layer they are drawn with.
         if !all_pins.is_empty() && !filtered && structure::plain_head(ui, "symed_elements", tr("Connections of the device"), tr("The connections of the family (set on its page): each has its point on the drawing")) {
             for (g, i, label, with) in all_pins {
-                let name = if label.is_empty() { tr_fmt!("Connection point {}", i + 1) } else { tr_fmt!("Connection point {}", label) };
-                let mut line = structure::Line::new(structure::Glyph::Connection, name);
+                let mut line = structure::Line::new(structure::Glyph::Connection, pin_name(&label, i));
                 line.on = g == edited && sel.contains(&Hit::Pin(i));
                 line.marks.push(structure::Chip::new(tr("set"), bodies::Tag::Repeat));
                 line.marks.extend(with.map(|w| structure::Chip::new(w, bodies::Tag::Changed)));
@@ -4627,7 +4626,7 @@ pub mod rules_ui;
 mod requests;
 pub use requests::requests;
 mod shown;
-pub use shown::{couple_back, couple_turn, further_views, is_plan, pieces_fields, ruled_2d, shown_line, shown_values};
+pub use shown::{couple_back, couple_turn, further_views, is_plan, pieces_fields, pin_name, ruled_2d, shown_line, shown_values};
 pub mod structure;
 
 #[cfg(test)]
