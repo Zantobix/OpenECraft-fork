@@ -2185,7 +2185,8 @@ pub fn text_with_variables(ui: &mut egui::Ui, text: &mut String, vars: &[(String
         // Room for the menu beside it.
         let r = ui.add(egui::TextEdit::multiline(text).desired_width((ui.available_width() - 40.0).max(60.0)));
         if focus {
-            r.request_focus();
+            // A new text: its placeholder marked, typing replaces it (B13.12).
+            openecraft_ui::fields::focus_marked(ui, &r, text);
         }
         ui.menu_button("{…}", |ui| {
             for (place, what) in vars {

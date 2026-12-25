@@ -161,6 +161,17 @@ impl Default for Number {
     }
 }
 
+/// Focuses the text box `resp` holding `text` with the whole text marked, so that typing
+/// replaces it (a name being renamed, the placeholder of a new text).
+pub fn focus_marked(ui: &egui::Ui, resp: &egui::Response, text: &str) {
+    resp.request_focus();
+    if let Some(mut st) = egui::text_edit::TextEditState::load(ui.ctx(), resp.id) {
+        let all = egui::text::CCursorRange::two(egui::text::CCursor::new(0), egui::text::CCursor::new(text.chars().count()));
+        st.cursor.set_char_range(Some(all));
+        st.store(ui.ctx(), resp.id);
+    }
+}
+
 /// The word a number field shows for its usual value ([`Number::standard`]).
 pub fn standard_text() -> &'static str {
     openecraft_i18n::tr("standard")

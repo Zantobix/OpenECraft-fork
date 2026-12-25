@@ -523,3 +523,19 @@ fn a_click_on_a_grey_element_only_chooses_it_and_a_drag_changes_it() {
     assert_eq!(asked.map(|(e, change)| (e.index, change)), Some((0, true)), "a drag makes it a change");
     assert!(se.drag.is_some(), "moved at once");
 }
+
+#[test]
+fn typing_into_a_new_text_replaces_its_placeholder() {
+    // Review B13.12, found with the mouse (P22c): a text just set showed "Text" and typing
+    // appended to it ("TextLampe") instead of replacing it.
+    let ctx = egui::Context::default();
+    let mut text = tr("Text").to_string();
+    for frame in 0..4 {
+        let events = if frame == 2 { vec![egui::Event::Text("Lampe".into())] } else { Vec::new() };
+        let mut out = ctx.run_ui(egui::RawInput { events, ..Default::default() }, |ui| {
+            text_with_variables(ui, &mut text, &[], frame == 0);
+        });
+        out.textures_delta.clear();
+    }
+    assert_eq!(text, "Lampe");
+}
