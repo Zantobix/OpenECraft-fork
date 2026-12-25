@@ -332,6 +332,19 @@ pub struct Listed {
 }
 
 /// Every target of family `key` with rules, with its name.
+/// The name of target `t` of family `key` as [`targets`] lists it; an element of a drawing
+/// without rules yet by its id (P22d: the window of its first rule had no name).
+pub fn target_name(prj: &Project, key: &str, t: &Target) -> String {
+    if let Some((_, n)) = targets(prj, key).into_iter().find(|(x, _)| x == t) {
+        return n;
+    }
+    match t {
+        Target::Element(_, e) if e.id.is_empty() => format!("{}", e.index + 1),
+        Target::Element(_, e) => e.id.clone(),
+        _ => String::new(),
+    }
+}
+
 pub fn targets(prj: &Project, key: &str) -> Vec<(Target, String)> {
     let mut out: Vec<(Target, String)> = Vec::new();
     for (i, b) in bodies_of(prj, key).iter().enumerate() {

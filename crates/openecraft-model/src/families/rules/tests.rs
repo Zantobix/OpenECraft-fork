@@ -524,3 +524,15 @@ fn the_zero_point_of_a_drawing_is_a_target_with_rules_of_its_own() {
     let usb: String = super::super::options(&prj, "t").into_iter().find(|(_, o)| o.name == "USB").map(|(_, o)| o.key.clone()).unwrap();
     assert_eq!(at(&[usb]), [(-2.0, -3.0)], "drawn from the zero point the rule puts at 2; 3");
 }
+
+#[test]
+fn an_element_without_rules_is_named_by_its_id() {
+    // Found with the mouse (P22d): the window of the first rule of an element said
+    // "Rules for  › Visible".
+    let prj = Project::default();
+    let e = crate::symbols::layers::Element { id: "e5".into(), index: 4, ..Default::default() };
+    assert_eq!(target_name(&prj, "socket.schuko", &Target::Element(Drawing::Plan, e)), "e5");
+    let e = crate::symbols::layers::Element { index: 2, ..Default::default() };
+    assert_eq!(target_name(&prj, "socket.schuko", &Target::Element(Drawing::Plan, e)), "3");
+    assert_eq!(target_name(&prj, "socket.schuko", &Target::Zero), openecraft_i18n::tr("Zero point"));
+}

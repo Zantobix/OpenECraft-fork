@@ -24,15 +24,17 @@ pub fn overview_rows(prj: &Project, key: &str, vars: &[Var], (param, element): (
     let base = fr::values(prj, &initial);
     match &v.kind {
         VarKind::Choice { .. } => {
+            // The conditions read the names as the family stores them (English in a copy of a
+            // built-in family), the columns show them as translated.
             let mut none = base.clone();
-            for x in &v.values {
+            for x in &v.stored {
                 none.insert(format!("{}={}", v.name, x), 0.0);
             }
             columns.push(("–".into(), none.clone()));
-            for x in &v.values {
+            for (shown, x) in v.values.iter().zip(&v.stored) {
                 let mut w = none.clone();
                 w.insert(format!("{}={}", v.name, x), 1.0);
-                columns.push((x.clone(), w));
+                columns.push((shown.clone(), w));
             }
         }
         VarKind::Flag => {

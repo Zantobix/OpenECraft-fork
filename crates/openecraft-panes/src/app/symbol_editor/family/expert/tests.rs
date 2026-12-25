@@ -805,3 +805,17 @@ fn the_mark_of_rules_is_a_yellow_box_with_their_number() {
         assert_eq!(mark_look(&c, 2, true, weak).2.color, c.on_fg, "edited in the window");
     }
 }
+
+#[test]
+fn the_table_of_the_rules_reads_a_choice_by_its_stored_names() {
+    // Found with the mouse (P22d): the columns of a choice of a built-in family (stored in
+    // English, shown translated) all showed the base value.
+    let (prj, k) = socket();
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || {
+        let vars = condition_vars(&prj, &k);
+        let (_, columns, lines) = overview_rows(&prj, &k, &vars, ("Degree of protection", "")).expect("a table");
+        assert_eq!(columns.len(), 3);
+        assert!(columns.iter().any(|c| c.contains("Klappdeckel")), "{columns:?}");
+        assert!(lines.iter().any(|l| l.cells.iter().any(|(_, ruled)| *ruled)), "a value set by a rule: {lines:?}");
+    });
+}

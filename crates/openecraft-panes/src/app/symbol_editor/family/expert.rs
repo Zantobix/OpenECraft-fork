@@ -1128,7 +1128,7 @@ impl Draft {
     pub fn of(prj: &Project, key: &str, t: &Target, index: Option<usize>, r: &Rule) -> Draft {
         let vars = variables(prj, key);
         let (all, lines) = blocks_of(&vars, &r.when).unwrap_or((true, Vec::new()));
-        let name = fr::targets(prj, key).into_iter().find(|(x, _)| x == t).map(|(_, n)| families::translated(&n)).unwrap_or_default();
+        let name = families::translated(&fr::target_name(prj, key, t));
         let field = settings_of(t, true).into_iter().find(|s| s.field == r.field).map_or_else(|| fr::field_title(&r.field), |s| s.title);
         Draft { target: t.clone(), index, field: r.field.clone(), all, lines, when: r.when.clone(), value: r.value.clone(), title: tr_fmt!("Rules for {} › {}", name, field), text: blocks_of(&vars, &r.when).is_none() }
     }
