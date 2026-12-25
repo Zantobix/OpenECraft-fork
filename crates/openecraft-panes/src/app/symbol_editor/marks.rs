@@ -392,10 +392,11 @@ pub fn states_of(parts: &[(usize, State)]) -> Vec<State> {
 /// The legend of the marks `used` painted into the lower left corner of `area` (the
 /// drawing area, review R39.3): a swatch and the short title of each.
 pub fn painted_legend(painter: &egui::Painter, area: egui::Rect, used: &[Mark], text: egui::Color32) {
-    let font = egui::FontId::proportional(11.0);
+    // B9.6: in the standard text, as every label.
+    let font = egui::TextStyle::Body.resolve(&painter.ctx().global_style());
     let shown: Vec<Mark> = Mark::ALL.into_iter().filter(|m| used.contains(m)).collect();
     for (i, mark) in shown.iter().rev().enumerate() {
-        let y = area.bottom() - 8.0 - 16.0 * (i as f32 + 1.0);
+        let y = area.bottom() - 8.0 - (font.size + 6.0) * (i as f32 + 1.0);
         let r = egui::Rect::from_min_size(egui::pos2(area.left() + 8.0, y), egui::vec2(22.0, 11.0));
         swatch(painter, r, *mark);
         painter.text(egui::pos2(r.right() + 6.0, r.center().y), egui::Align2::LEFT_CENTER, openecraft_i18n::tr(mark.title()), font.clone(), text);

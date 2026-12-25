@@ -165,7 +165,6 @@ Current	Strøm
 Current (A)	Strøm (A)
 Curve	Kurve
 Custom	Brugerdefineret
-Cut away	Skær væk
 Cutout	Udskæring
 Cutouts	Udskæringer
 Cylinder	Cylinder
@@ -353,7 +352,6 @@ Join the Discord server	Bliv medlem af Discord-serveren
 Jumper	Bro
 Junction box with terminals	Samledåse med klemmer
 Junction box with terminals three-phase	Samledåse med klemmer trefaset
-Keep the common part	Behold den fælles del
 Key	Nøgle
 Key of the setting, e.g. project.warn_moved or warn_moved	Indstillingens nøgle, f.eks. project.warn_moved eller warn_moved
 Kind	Type

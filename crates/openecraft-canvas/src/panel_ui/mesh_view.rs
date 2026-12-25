@@ -415,7 +415,7 @@ pub fn further_point_colour() -> egui::Color32 {
 }
 
 /// The ring round a chosen connection point: the orange of a selection.
-pub const CHOSEN_RING: egui::Color32 = egui::Color32::from_rgb(255, 150, 40);
+pub const CHOSEN_RING: egui::Color32 = { let [r, g, b] = openecraft_ui::style::mark::CHOSEN; egui::Color32::from_rgb(r, g, b) };
 
 /// The view of `mesh` in `size`; `false` when the graphics card cannot draw it (the
 /// caller paints it then).
@@ -1034,7 +1034,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
     for (i, (q, name)) in overlay.points.iter().enumerate() {
         if let Some((s, _)) = cam.project(c, *q) {
             // Concept v2 5 (review R42.4): a red ring with its name in the colour of texts,
-            // filled with an orange ring when chosen, as in the drawings.
+            // filled with a magenta ring when chosen, as in the drawings (B19.4).
             let further = overlay.further_points.contains(&i) && overlay.chosen_point != Some(i);
             let colour = if further { further_point_colour() } else { connection_colour(ui.visuals().dark_mode) };
             if overlay.chosen_point == Some(i) {

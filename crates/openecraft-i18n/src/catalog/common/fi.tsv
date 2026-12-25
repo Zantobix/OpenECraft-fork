@@ -165,7 +165,6 @@ Current	Virta
 Current (A)	Virta (A)
 Curve	Käyrä
 Custom	Mukautettu
-Cut away	Leikkaa pois
 Cutout	Aukko
 Cutouts	Aukot
 Cylinder	Sylinteri
@@ -352,7 +351,6 @@ Join the Discord server	Liity Discord-palvelimelle
 Jumper	Silta
 Junction box with terminals	Jakorasia liittimillä
 Junction box with terminals three-phase	Jakorasia liittimillä kolmivaiheinen
-Keep the common part	Säilytä yhteinen osa
 Key	Avain
 Key of the setting, e.g. project.warn_moved or warn_moved	Asetuksen avain, esim. project.warn_moved tai warn_moved
 Kind	Laji

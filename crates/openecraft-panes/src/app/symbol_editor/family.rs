@@ -1721,7 +1721,7 @@ pub fn legend_line(ui: &mut egui::Ui) {
     let rgb = openecraft_ui::style::rgb;
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 4.0;
-        let small = |ui: &mut egui::Ui, t: &str| ui.label(RichText::new(t).small().weak());
+        let small = |ui: &mut egui::Ui, t: &str| ui.label(RichText::new(t).weak());
         let (r, _) = ui.allocate_exact_size(vec2(14.0, 10.0), Sense::hover());
         ui.painter().rect_stroke(r, 1.0, Stroke::new(1.5, rgb(marks::MODE)), egui::StrokeKind::Inside);
         small(ui, tr("layer edited"));
@@ -1750,7 +1750,7 @@ pub fn legend_row(ui: &mut egui::Ui, mark: Mark) {
     ui.horizontal(|ui| {
         let (r, _) = ui.allocate_exact_size(vec2(22.0, 11.0), Sense::hover());
         marks::swatch(ui.painter(), r, mark);
-        ui.add(egui::Label::new(RichText::new(tr(mark.title())).small()).wrap());
+        ui.add(egui::Label::new(RichText::new(tr(mark.title()))).wrap());
     })
     .response
     .on_hover_text(tr(mark.tip()));
@@ -3507,7 +3507,7 @@ fn connections_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut Device
         openecraft_parts::stack::run(&mut families::commands::Connections(&mut list), families::commands::Op::Paste, &[], &mut vec![openecraft_core::model::families::Connection { name: n, ..Default::default() }]);
         changed = true;
     }
-    ui.add(egui::Label::new(RichText::new(tr("Where they lie: moved in the schematic symbol and on the 3D model (each listed in Structure at the left)")).weak().small()).wrap());
+    ui.add(egui::Label::new(RichText::new(tr("Where they lie: moved in the schematic symbol and on the 3D model (each listed in Structure at the left)")).weak()).wrap());
     if changed {
         f.connections = list;
     }

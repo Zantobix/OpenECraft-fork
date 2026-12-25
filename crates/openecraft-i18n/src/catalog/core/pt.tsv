@@ -472,6 +472,7 @@ Customer e-mail	E-mail do cliente
 Customer number	Número do cliente
 Customer phone	Telefone do cliente
 Customs tariff number	Número da tarifa aduaneira
+Cut away	Recortar
 Cut length (m)	Comprimento de corte (m)
 Cut length (mm)	Comprimento de corte (mm)
 Cylinder, double-acting	Cilindro de dupla ação
@@ -1044,6 +1045,7 @@ Jumpers	Pontes
 Junction box	Caixa de derivação
 Keep a backup of a project file when it is saved	Manter um backup do arquivo de projeto ao salvá-lo
 Keep free	Manter livre
+Keep the common part	Manter a parte comum
 Kelvin	Kelvin
 Key switch NC	Chave com fechadura NF
 Key switch NC, latching	Chave com fechadura NF, com retenção

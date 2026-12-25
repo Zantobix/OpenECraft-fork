@@ -449,6 +449,7 @@ Customer e-mail	顧客の電子メール
 Customer number	顧客番号
 Customer phone	顧客の電話番号
 Customs tariff number	関税番号
+Cut away	切り取り
 Cut length (m)	切断長 (m)
 Cut length (mm)	切断長 (mm)
 Cylinder, double-acting	シリンダー、複動
@@ -998,6 +999,7 @@ Joule	ジュール
 Jumpers	ジャンパー
 Junction box	ジャンクションボックス
 Keep free	空けておく
+Keep the common part	共通部分を残す
 Kelvin	ケルビン
 Key switch NC	キースイッチ b接点
 Key switch NC, latching	キースイッチ b接点 (保持形)

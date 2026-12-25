@@ -81,7 +81,7 @@ pub fn rules_section(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, va
                     edits.push(Edit::Rule(t.clone(), Some(i), Some(Rule { field, ..r.clone() })));
                 }
                 if on {
-                    ui.label(RichText::new(tr("in effect")).color(ui.visuals().selection.stroke.color).small()).on_hover_text(tr("This rule sets the value for the values of the preview"));
+                    ui.label(RichText::new(tr("in effect")).color(ui.visuals().selection.stroke.color)).on_hover_text(tr("This rule sets the value for the values of the preview"));
                 }
                 if i > 0 && icons::button(ui, Icon::ChevronUp, tr("Up: wins a tie")).clicked() {
                     edits.push(Edit::Rule(t.clone(), Some(i - 1), Some(r.clone())));
@@ -122,7 +122,7 @@ pub fn rules_section(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, va
                 notes.extend(pr::hints(&same, &domain).iter().filter_map(|h| fr::hint_text(h, at, &same)));
             }
             for n in notes {
-                ui.add(egui::Label::new(RichText::new(n).color(ui.visuals().warn_fg_color).small()).wrap());
+                ui.add(egui::Label::new(RichText::new(n).color(ui.visuals().warn_fg_color)).wrap());
             }
         });
     }
@@ -130,9 +130,9 @@ pub fn rules_section(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, va
     let layered: Vec<Rule> = fr::from_layers(prj, key).into_iter().filter(|(x, _)| x == t).map(|(_, r)| r).collect();
     if !layered.is_empty() {
         ui.add_space(4.0);
-        ui.label(RichText::new(tr("Set by the layers of Advanced")).weak().small());
+        ui.label(RichText::new(tr("Set by the layers of Advanced")).weak());
         for r in &layered {
-            ui.label(RichText::new(format!("{}: {} = {}", fr::field_title(&r.field), r.when, r.value)).weak().italics().small());
+            ui.label(RichText::new(format!("{}: {} = {}", fr::field_title(&r.field), r.when, r.value)).weak().italics());
         }
         if ui.small_button(tr("Make rules of the layers")).on_hover_text(tr("The conditions and changes of the values of this family become rules: the device stays as it is")).clicked() {
             edits.push(Edit::LayersToRules);

@@ -166,7 +166,6 @@ Current	Áram
 Current (A)	Áram (A)
 Curve	Görbe
 Custom	Egyéni
-Cut away	Kivágás
 Cutout	Kivágás
 Cutouts	Kivágások
 Cylinder	Henger
@@ -354,7 +353,6 @@ Join the Discord server	Csatlakozz a Discord-szerverhez
 Jumper	Áthidalás
 Junction box with terminals	Kötődoboz kapcsokkal
 Junction box with terminals three-phase	Háromfázisú kötődoboz kapcsokkal
-Keep the common part	A közös rész megtartása
 Key	Kulcs
 Key of the setting, e.g. project.warn_moved or warn_moved	A beállítás kulcsa, pl. project.warn_moved vagy warn_moved
 Kind	Fajta

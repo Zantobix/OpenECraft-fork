@@ -478,6 +478,7 @@ Customer e-mail	Adres e-mail klienta
 Customer number	Numer klienta
 Customer phone	Telefon klienta
 Customs tariff number	Kod taryfy celnej
+Cut away	Wytnij
 Cut length (m)	Długość cięcia (m)
 Cut length (mm)	Długość cięcia (mm)
 Cut length {} mm	Długość cięcia {} mm
@@ -1054,6 +1055,7 @@ Jumpers	Mostki
 Junction box	Puszka rozgałęźna
 Keep a backup of a project file when it is saved	Zachowaj kopię zapasową pliku projektu przy zapisie
 Keep free	Zachowaj wolne
+Keep the common part	Zachowaj część wspólną
 Kelvin	Kelwin
 Key switch NC	Przełącznik kluczykowy, rozwierny
 Key switch NC, latching	Przełącznik kluczykowy, rozwierny, z zatrzaskiem

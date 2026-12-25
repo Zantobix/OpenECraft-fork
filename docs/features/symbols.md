@@ -117,7 +117,7 @@ reference, each with a condition on the parameters, repeated or growing with the
 the socket outlets are built from them, and the 3D view of the symbol editor lists the
 bodies of a family with the settings of the one chosen. The tab *3D* of its ribbon adds a
 box, a cylinder or an extrusion, deletes, duplicates and reorders the chosen body and sets
-how it is joined to the bodies before it (*Add*, *Cut away*, *Keep the common part*:
+how it is joined to the bodies before it (*Unite*, *Cut away*, *Keep the common part*:
 exact for every shape, a cylinder cut as the prism of 24 sides it is drawn as) and how
 often it is there (*Once*, *Once per number*, *Grows with the number*). The names of the
 built-in bodies are shown in the language of the program, names of the user as entered. The editor opens on its
@@ -146,7 +146,7 @@ place, split, floated as a window inside the editor (pane menu *…*) and docked
 ribbon. *Structure* lists what the view shows: in the 3D view the bodies of the
 model, grouped by their condition (*Always* first), each with its icon, name and kind,
 in a drawing its elements and connection points; below it, a docked tab of its own, the pane *Properties* shows the properties of what is chosen. A click in the list chooses the element in the view, a click on a
-body in the 3D view chooses it in the list (marked orange).
+body in the 3D view chooses it in the list (marked magenta, as what is chosen in the drawings).
 
 *Parameters* shows each parameter of the family as a folder. A **number** (the
 outlets of a socket outlet) has a smallest, a largest and a default value and the

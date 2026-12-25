@@ -162,7 +162,6 @@ Current	電流
 Current (A)	電流 (A)
 Curve	曲線
 Custom	カスタム
-Cut away	切り取り
 Cutout	切り欠き
 Cutouts	切り欠き
 Cylinder	シリンダー
@@ -347,7 +346,6 @@ Join the Discord server	Discord サーバーに参加
 Jumper	ジャンパー
 Junction box with terminals	端子付きジャンクションボックス
 Junction box with terminals three-phase	端子付き三相ジャンクションボックス
-Keep the common part	共通部分を残す
 Key	キー
 Key of the setting, e.g. project.warn_moved or warn_moved	設定のキー（例: project.warn_moved または warn_moved）
 Kind	種類

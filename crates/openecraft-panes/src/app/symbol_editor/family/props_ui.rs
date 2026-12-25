@@ -69,7 +69,7 @@ pub fn computed(p: &Prop, value: &str, values: &Values) -> String {
 pub fn field_with(ui: &mut egui::Ui, p: &Prop, axes: &[&str], rank: u8, value: &mut String, values: &Values) -> bool {
     if computed_here(p, rank, value) {
         ui.add(egui::Label::new(computed(p, value, values)).selectable(false)).on_hover_text(value.as_str());
-        ui.add(egui::Label::new(egui::RichText::new(tr("computed")).weak().small()).selectable(false));
+        ui.add(egui::Label::new(egui::RichText::new(tr("computed")).weak()).selectable(false));
         // Review R55.10: the way to where the formula is edited.
         super::level_link(ui, p.expression_from.unwrap_or(openecraft_core::families::schema::EXPERT), value.as_str());
         return false;
@@ -353,7 +353,7 @@ pub fn rows(ui: &mut egui::Ui, (schema, kind, level, view): (&Schema, ElementKin
             continue;
         }
         if let Some(n) = note(p.key) {
-            fields::row(ui, "", "", |ui| ui.add(egui::Label::new(egui::RichText::new(n).weak().small()).selectable(false)));
+            fields::row(ui, "", "", |ui| ui.add(egui::Label::new(egui::RichText::new(n).weak()).selectable(false)));
         }
         // A value outside its kind is refused, not taken (B2.2).
         if changed && (p.value.accepts(&value) || as_expression(p, level.rank, &value)) {

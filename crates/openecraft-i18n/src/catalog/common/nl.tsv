@@ -166,7 +166,6 @@ Current	Stroom
 Current (A)	Stroom (A)
 Curve	Kromme
 Custom	Aangepast
-Cut away	Wegsnijden
 Cutout	Uitsparing
 Cutouts	Uitsparingen
 Cylinder	Cilinder
@@ -354,7 +353,6 @@ Join the Discord server	Word lid van de Discord-server
 Jumper	Brug
 Junction box with terminals	Aftakdoos met klemmen
 Junction box with terminals three-phase	Aftakdoos met klemmen driefasig
-Keep the common part	Gemeenschappelijk deel houden
 Key	Sleutel
 Key of the setting, e.g. project.warn_moved or warn_moved	Sleutel van de instelling, bijv. project.warn_moved of warn_moved
 Kind	Soort

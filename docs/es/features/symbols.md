@@ -130,7 +130,7 @@ cada uno con una condición sobre los parámetros, repetido o creciendo con el n
 tomas se construyen con ellos, y la vista 3D del editor de símbolos lista los cuerpos de
 una familia con los ajustes del elegido. La pestaña *3D* de la cinta añade un prisma, un
 cilindro o una extrusión, elimina, duplica y ordena el cuerpo elegido y ajusta cómo se
-combina con los cuerpos anteriores (*Añadir*, *Restar*, *Conservar la parte común*: exacto
+combina con los cuerpos anteriores (*Unir*, *Restar*, *Conservar la parte común*: exacto
 para toda forma, un cilindro cortado como el prisma de 24 lados con el que se dibuja) y
 cuántas veces está (*Una vez*, *Una vez por número*, *Crece con el número*). Los nombres de
 los cuerpos integrados se muestran en el idioma del programa, los del usuario tal como se
@@ -162,7 +162,7 @@ flotantes como ventana dentro del editor (menú del panel *…*) y acoplados de 
 la cinta. *Estructura* lista lo que muestra la vista: en la vista 3D los cuerpos del
 modelo, agrupados por su condición (*Siempre* primero), cada uno con su icono, nombre y
 tipo, en un dibujo sus elementos y puntos de conexión; debajo, una pestaña acoplada propia, el panel *Propiedades* muestra las propiedades de lo elegido. Un clic en la lista elige el elemento en la vista, un clic en un
-cuerpo en la vista 3D lo elige en la lista (marcado en naranja).
+cuerpo en la vista 3D lo elige en la lista (marcado en magenta, como lo elegido en los dibujos).
 
 *Parámetros* muestra cada parámetro de la familia como una carpeta. Un **número** (las
 tomas de un bloque de enchufes) tiene un mínimo, un máximo, un valor predeterminado y el

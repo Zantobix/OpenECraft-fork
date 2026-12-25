@@ -472,6 +472,7 @@ Customer e-mail	E-mail del cliente
 Customer number	Numero cliente
 Customer phone	Telefono del cliente
 Customs tariff number	Codice doganale
+Cut away	Sottrai
 Cut length (m)	Lunghezza di taglio (m)
 Cut length (mm)	Lunghezza di taglio (mm)
 Cylinder, double-acting	Cilindro a doppio effetto
@@ -1044,6 +1045,7 @@ Jumpers	Ponticelli
 Junction box	Scatola di derivazione
 Keep a backup of a project file when it is saved	Conserva una copia di backup del file di progetto al salvataggio
 Keep free	Mantieni libero
+Keep the common part	Mantieni la parte comune
 Kelvin	Kelvin
 Key switch NC	Selettore a chiave NC
 Key switch NC, latching	Selettore a chiave NC, con ritenuta

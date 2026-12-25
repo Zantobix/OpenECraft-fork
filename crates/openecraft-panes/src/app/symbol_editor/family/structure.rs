@@ -310,7 +310,7 @@ pub fn line(ui: &mut egui::Ui, l: &Line) -> LineResponse {
                 let text = if l.seen { RichText::new(l.name.clone()) } else { RichText::new(l.name.clone()).weak() };
                 let r = ui.add(egui::Button::selectable(l.on, text).truncate());
                 if !l.note.is_empty() {
-                    ui.add(egui::Label::new(RichText::new(l.note.clone()).weak().small()).truncate());
+                    ui.add(egui::Label::new(RichText::new(l.note.clone()).weak()).truncate());
                 }
                 if l.tip.is_empty() { r } else { r.on_hover_text(l.tip.clone()) }
             })

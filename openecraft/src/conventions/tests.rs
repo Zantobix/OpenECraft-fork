@@ -1809,6 +1809,21 @@ fn the_symbol_editor_gains_no_loose_parts() {
     assert!(problems.is_empty(), "symbol editor ratchet (S3, S4):\n{}", problems.join("\n"));
 }
 
+/// B9.6 (abgleich P22: 41 times): nothing of the symbol editor is written smaller than the
+/// standard text; what does not fit then belongs in a window or the help.
+#[test]
+fn nothing_of_the_symbol_editor_is_smaller_than_the_standard_text() {
+    let mut found = Vec::new();
+    for p in all_rust_files().into_iter().filter(|p| !is_test_file(p) && (display(p).contains("symbol_editor") || FAMILY_FILES.iter().any(|f| display(p).ends_with(f)))) {
+        for (n, l) in std::fs::read_to_string(&p).unwrap().lines().enumerate() {
+            if code_of(l).contains(".small()") {
+                found.push(format!("{}:{}", display(&p), n + 1));
+            }
+        }
+    }
+    assert!(found.is_empty(), "text smaller than the standard text (B9.6): {found:?}");
+}
+
 /// B18 (drift check after P16): a list in a window or a menu of the symbol editor is as long
 /// as its content down to the edge of the screen (`dialog::room_below`), or as high as the window
 /// is dragged; never a height of its own.

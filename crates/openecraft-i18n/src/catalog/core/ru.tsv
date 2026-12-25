@@ -468,6 +468,7 @@ Customer e-mail	Эл. почта заказчика
 Customer number	Номер заказчика
 Customer phone	Телефон заказчика
 Customs tariff number	Код ТН ВЭД
+Cut away	Вычесть
 Cut length (m)	Длина отрезка (м)
 Cut length (mm)	Длина отрезка (мм)
 Cylinder, double-acting	Цилиндр двустороннего действия
@@ -1031,6 +1032,7 @@ Jumpers	Перемычки
 Junction box	Распределительная коробка
 Keep a backup of a project file when it is saved	Сохранять резервную копию файла проекта при сохранении
 Keep free	Оставить свободным
+Keep the common part	Оставить общую часть
 Kelvin	Кельвин
 Key switch NC	Переключатель с ключом, размыкающий контакт
 Key switch NC, latching	Переключатель с ключом, размыкающий контакт, с фиксацией

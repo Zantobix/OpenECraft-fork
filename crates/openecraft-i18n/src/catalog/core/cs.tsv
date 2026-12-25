@@ -468,6 +468,7 @@ Customer e-mail	E-mail zákazníka
 Customer number	Číslo zákazníka
 Customer phone	Telefon zákazníka
 Customs tariff number	Celní sazebníkové číslo
+Cut away	Odříznout
 Cut length (m)	Délka řezu (m)
 Cut length (mm)	Délka řezu (mm)
 Cylinder, double-acting	Válec, dvojčinný
@@ -1031,6 +1032,7 @@ Jumpers	Propojky
 Junction box	Odbočná krabice
 Keep a backup of a project file when it is saved	Při uložení ponechat zálohu souboru projektu
 Keep free	Ponechat volné
+Keep the common part	Ponechat společnou část
 Kelvin	Kelvin
 Key switch NC	Spínač na klíč, rozpínací
 Key switch NC, latching	Spínač na klíč, rozpínací, s aretací

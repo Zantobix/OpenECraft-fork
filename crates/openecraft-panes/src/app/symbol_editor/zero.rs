@@ -52,16 +52,16 @@ pub fn zero_menu(ctx: &egui::Context, corner: egui::Pos2, prj: &openecraft_core:
             // Of the value edited (review R43.7): only with it, the base form keeps its own.
             if let Some(v) = value {
                 let name = families::options(prj, k).into_iter().find(|(_, o)| o.key == v).map_or_else(|| v.to_string(), |(f, o)| families::name_of(f, &o.name));
-                ui.add(egui::Label::new(RichText::new(if own_one { tr_fmt!("Only with {}: a zero point of its own", name) } else { tr_fmt!("Only with {}: the zero point of the base form so far; a click gives the value one of its own", name) }).small()).wrap());
+                ui.add(egui::Label::new(RichText::new(if own_one { tr_fmt!("Only with {}: a zero point of its own", name) } else { tr_fmt!("Only with {}: the zero point of the base form so far; a click gives the value one of its own", name) })).wrap());
             }
-            ui.add(egui::Label::new(RichText::new(tr("Click on the model: near a corner, the middle of an edge or of a face it snaps there (a ring shows the point). Or type where it lies, from the zero point so far:")).weak().small()).wrap());
+            ui.add(egui::Label::new(RichText::new(tr("Click on the model: near a corner, the middle of an edge or of a face it snaps there (a ring shows the point). Or type where it lies, from the zero point so far:")).weak()).wrap());
             // The fields of a place from the field set (B9.3), as everywhere.
             let mut at = zero.map(f64::from);
             if openecraft_ui::fields::vector(ui, &mut at, &["x", "y", "z"], &openecraft_ui::fields::Number { decimals: 1, step: 0.25, ..Default::default() }) {
                 zero = at.map(|v| v as f32);
                 changed = true;
             }
-            ui.add(egui::Label::new(RichText::new(tr("x to the right, y up, z out of the wall; it sits at the face of the wall and sets where the device lies in it")).weak().small()).wrap());
+            ui.add(egui::Label::new(RichText::new(tr("x to the right, y up, z out of the wall; it sits at the face of the wall and sets where the device lies in it")).weak()).wrap());
             ui.horizontal(|ui| {
                 if ui.add_enabled(if value.is_some() { own_one } else { zero != [0.0; 3] }, egui::Button::new(tr("Reset"))).on_hover_text(if value.is_some() { tr("The value takes the zero point of the base form again") } else { tr("The zero point at the origin of the bodies") }).clicked() {
                     zero = [0.0; 3];

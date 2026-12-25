@@ -468,6 +468,7 @@ Customer e-mail	Електронна пошта замовника
 Customer number	Номер замовника
 Customer phone	Телефон замовника
 Customs tariff number	Код митного тарифу
+Cut away	Відняти
 Cut length (m)	Довжина відрізання (м)
 Cut length (mm)	Довжина відрізання (мм)
 Cylinder, double-acting	Циліндр двосторонньої дії
@@ -1031,6 +1032,7 @@ Jumpers	Перемички
 Junction box	Відгалужувальна коробка
 Keep a backup of a project file when it is saved	Зберігати резервну копію файлу проєкту під час збереження
 Keep free	Залишати вільним
+Keep the common part	Залишити спільну частину
 Kelvin	Кельвін
 Key switch NC	Перемикач із ключем, розмикальний
 Key switch NC, latching	Перемикач із ключем, розмикальний, з фіксацією

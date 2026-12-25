@@ -165,7 +165,6 @@ Current	Akım
 Current (A)	Akım (A)
 Curve	Eğri
 Custom	Özel
-Cut away	Kes
 Cutout	Kesim
 Cutouts	Kesimler
 Cylinder	Silindir
@@ -352,7 +351,6 @@ Join the Discord server	Discord sunucusuna katıl
 Jumper	Köprü
 Junction box with terminals	Klemensli buat
 Junction box with terminals three-phase	Üç fazlı klemensli buat
-Keep the common part	Ortak kısmı koru
 Key	Anahtar
 Key of the setting, e.g. project.warn_moved or warn_moved	Ayarın anahtarı, ör. project.warn_moved veya warn_moved
 Kind	Tür

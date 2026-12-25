@@ -500,3 +500,6 @@
   no line lies twice. Their variants are keyed with names (`16a`, `230v`), never with numbers.
   A card of the symbol editor shows no empty picture. The strip that opens the list of a field with names
   is as wide as the field and lies over its lower edge.
+  What is chosen is magenta in 2D and 3D alike. Nothing of the symbol editor is written smaller
+  than the standard text, the legend on the drawing area neither. The join of a body has one
+  list of texts everywhere: Unite, Cut away, Keep the common part.

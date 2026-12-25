@@ -392,12 +392,12 @@ impl App {
                     .with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         let star = icons::toggle_button(ui, if fav { Icon::StarFilled } else { Icon::Star }, tr("Favorite"), fav);
                         if !letter.is_empty() {
-                            ui.label(RichText::new(&letter).small().monospace().weak()).on_hover_text(tr_fmt!("Identifying letter: {}", letter));
+                            ui.label(RichText::new(&letter).monospace().weak()).on_hover_text(tr_fmt!("Identifying letter: {}", letter));
                         }
                         if let Some(number) = number {
                             let number = number.to_string();
                             let tip = path.iter().copied().chain([number.as_str()]).collect::<Vec<_>>().join(" › ");
-                            ui.label(RichText::new(number.as_str()).small().weak()).on_hover_text(tip);
+                            ui.label(RichText::new(number.as_str()).weak()).on_hover_text(tip);
                         }
                         let lbl = ui
                             .with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
@@ -412,7 +412,7 @@ impl App {
                                     label(ui)
                                 };
                                 if letter.is_empty() && !about.is_empty() {
-                                    ui.add(egui::Label::new(RichText::new(&about).small().weak()).truncate());
+                                    ui.add(egui::Label::new(RichText::new(&about).weak()).truncate());
                                 }
                                 lbl
                             })

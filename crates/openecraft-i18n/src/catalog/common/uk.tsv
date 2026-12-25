@@ -165,7 +165,6 @@ Current	Струм
 Current (A)	Струм (A)
 Curve	Крива
 Custom	Власний
-Cut away	Відняти
 Cutout	Виріз
 Cutouts	Вирізи
 Cylinder	Циліндр
@@ -352,7 +351,6 @@ Join the Discord server	Приєднатися до сервера Discord
 Jumper	Перемичка
 Junction box with terminals	Відгалужувальна коробка з клемами
 Junction box with terminals three-phase	Відгалужувальна коробка з клемами трифазна
-Keep the common part	Залишити спільну частину
 Key	Ключ
 Key of the setting, e.g. project.warn_moved or warn_moved	Ключ налаштування, наприклад project.warn_moved або warn_moved
 Kind	Вид

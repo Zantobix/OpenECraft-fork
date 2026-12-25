@@ -125,7 +125,7 @@ wachsend; die Steckdosen sind daraus gebaut, und die 3D-Ansicht des Symboleditor
 die Körper einer Familie mit den Einstellungen des gewählten. Der Reiter *3D* des
 Menübands legt einen Quader, Zylinder oder eine Extrusion an, löscht, dupliziert und
 sortiert den gewählten Körper und stellt ein, wie er mit den Körpern davor verknüpft wird
-(*Hinzufügen*, *Abziehen*, *Schnittmenge behalten*: exakt für jede Form, ein Zylinder als
+(*Verbinden*, *Abziehen*, *Gemeinsames behalten*: exakt für jede Form, ein Zylinder als
 das Prisma mit 24 Seiten, als das er gezeichnet wird) und wie oft er da ist (*Einmal*,
 *Einmal je Anzahl*, *Wächst mit der Anzahl*). Die Namen der eingebauten Körper erscheinen
 in der Sprache des Programms, eigene Namen wie eingegeben.
@@ -155,7 +155,7 @@ Editor schwebend (Bereichsmenü *…*) und wieder angedockt; *Struktur*
 schließt mit dem Kreuz ihrer Registerkarte und öffnet wieder aus dem Menüband.
 *Struktur* listet, was die Ansicht zeigt: in der 3D-Ansicht die Körper des Modells,
 nach ihrer Bedingung gruppiert (*Immer* zuerst), jeder mit Symbol, Name und Art, in einer Zeichnung ihre Elemente und Anschlusspunkte; darunter zeigt der Bereich *Eigenschaften*, eine eigene angedockte Registerkarte, die Eigenschaften des Gewählten. Ein Klick in die Liste wählt das Element in der Ansicht,
-ein Klick auf einen Körper in der 3D-Ansicht wählt ihn in der Liste (orange markiert).
+ein Klick auf einen Körper in der 3D-Ansicht wählt ihn in der Liste (magenta markiert, wie das Gewählte in den Zeichnungen).
 
 *Parameter* zeigt jeden Parameter der Familie als Ordner. Eine **Anzahl** (die
 Steckdosen einer Steckdosenkombination) hat einen kleinsten, einen größten und einen

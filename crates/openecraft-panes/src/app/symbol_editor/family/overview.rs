@@ -290,7 +290,7 @@ pub fn conditions_section(ui: &mut egui::Ui, prj: &Project, k: &str) {
     if !rows.is_empty() && columns.len() > 1 {
         section(ui);
         egui::CollapsingHeader::new(RichText::new(tr("Overview of the conditions")).strong()).id_salt("symed_conditions_table").show(ui, |ui| {
-            ui.add(egui::Label::new(RichText::new(tr("Rows: the bodies of the 3D model; columns: the base form and each value alone. ✔ there, – not there, green: changed by the value, with what it changes.")).weak().small()).wrap());
+            ui.add(egui::Label::new(RichText::new(tr("Rows: the bodies of the 3D model; columns: the base form and each value alone. ✔ there, – not there, green: changed by the value, with what it changes.")).weak()).wrap());
             egui::ScrollArea::horizontal().id_salt("symed_conditions_scroll").show(ui, |ui| {
                 egui::Grid::new("symed_conditions_grid").striped(true).spacing([10.0, 3.0]).show(ui, |ui| {
                     ui.strong(tr("Body"));
@@ -325,7 +325,7 @@ pub fn program_section(ui: &mut egui::Ui, prj: &Project, k: &str) {
     }
     section(ui);
     egui::CollapsingHeader::new(RichText::new(tr("Conditions and rules as text")).strong()).id_salt("symed_program").default_open(true).show(ui, |ui| {
-        ui.add(egui::Label::new(RichText::new(tr("Everything that is not always there or always alike: from the layers and values of Advanced (grey) and the rules of Expert (with their hints)")).weak().small()).wrap());
+        ui.add(egui::Label::new(RichText::new(tr("Everything that is not always there or always alike: from the layers and values of Advanced (grey) and the rules of Expert (with their hints)")).weak()).wrap());
         let id = egui::Id::unique("symed_program_filter");
         let mut filter: String = ui.data(|d| d.get_temp(id)).unwrap_or_default();
         ui.horizontal(|ui| {
@@ -344,7 +344,7 @@ pub fn program_section(ui: &mut egui::Ui, prj: &Project, k: &str) {
             let text = RichText::new(format!("    {}", l.text)).monospace();
             ui.label(if l.rule { text } else { text.weak() });
             for h in &l.hints {
-                ui.label(RichText::new(format!("      {h}")).small().color(ui.visuals().warn_fg_color));
+                ui.label(RichText::new(format!("      {h}")).color(ui.visuals().warn_fg_color));
             }
         }
     });
@@ -751,7 +751,7 @@ pub fn builds_on(prj: &Project, doc: &Doc, v: &str, vs: &[Member]) -> Vec<String
 pub fn builds_on_note(ui: &mut egui::Ui, prj: &Project, doc: &Doc, v: &str, vs: &[Member]) {
     let on = builds_on(prj, doc, v, vs);
     if !on.is_empty() {
-        ui.add(egui::Label::new(RichText::new(tr_fmt!("builds on {}", on.join(", "))).small().weak()).wrap()).on_hover_text(tr("This variant takes over the drawing of these variants and adds to it; set in its settings under Inherits from"));
+        ui.add(egui::Label::new(RichText::new(tr_fmt!("builds on {}", on.join(", "))).weak()).wrap()).on_hover_text(tr("This variant takes over the drawing of these variants and adds to it; set in its settings under Inherits from"));
     }
 }
 

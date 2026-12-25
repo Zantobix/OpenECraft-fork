@@ -181,3 +181,12 @@ fn the_legend_and_the_drawing_read_one_table_and_inherited_is_blue() {
     assert!(mesh.colors.iter().all(|c| *c == mark::TAKEN));
     assert_eq!(used_in_mesh(&mesh), vec![Mark::Taken]);
 }
+
+#[test]
+fn what_is_chosen_is_magenta_in_2d_and_3d() {
+    // B19.4 (abgleich P22: 2D magenta, 3D orange): one colour of what is chosen, the highlight
+    // of the drawings, for the bodies and the connection points of the model too.
+    let [r, g, b] = openecraft_ui::style::mark::CHOSEN;
+    assert_eq!(crate::app::symbol_editor::family::bodies::CHOSEN, [r, g, b]);
+    assert_eq!(openecraft_canvas::panel_ui::mesh_view::CHOSEN_RING, egui::Color32::from_rgb(r, g, b));
+}

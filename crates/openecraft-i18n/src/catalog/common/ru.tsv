@@ -165,7 +165,6 @@ Current	Ток
 Current (A)	Ток (A)
 Curve	Кривая
 Custom	Пользовательский
-Cut away	Вычесть
 Cutout	Вырез
 Cutouts	Вырезы
 Cylinder	Цилиндр
@@ -352,7 +351,6 @@ Join the Discord server	Присоединиться к серверу Discord
 Jumper	Перемычка
 Junction box with terminals	Распределительная коробка с клеммами
 Junction box with terminals three-phase	Распределительная коробка с клеммами трёхфазная
-Keep the common part	Оставить общую часть
 Key	Ключ
 Key of the setting, e.g. project.warn_moved or warn_moved	Ключ настройки, например project.warn_moved или warn_moved
 Kind	Вид

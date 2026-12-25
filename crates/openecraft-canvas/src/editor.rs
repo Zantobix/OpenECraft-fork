@@ -246,7 +246,7 @@ impl Palette {
                 text: Color32::from_rgb(232, 232, 232),
                 frame: Color32::from_rgb(130, 133, 140),
                 selected: Color32::from_rgb(255, 150, 40),
-                highlight: Color32::from_rgb(255, 80, 220),
+                highlight: { let [r, g, b] = openecraft_ui::style::mark::CHOSEN; Color32::from_rgb(r, g, b) },
                 ghost: Color32::from_rgba_unmultiplied(80, 170, 255, 170),
                 pin: Color32::from_rgb(255, 90, 90),
                 crossref: Color32::from_rgb(140, 180, 255),

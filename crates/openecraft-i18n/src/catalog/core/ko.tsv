@@ -448,6 +448,7 @@ Customer e-mail	고객 전자 메일
 Customer number	고객 번호
 Customer phone	고객 전화
 Customs tariff number	관세 번호
+Cut away	잘라내기
 Cut length (m)	절단 길이(m)
 Cut length (mm)	절단 길이(mm)
 Cylinder, double-acting	실린더, 복동식
@@ -996,6 +997,7 @@ Joule	줄
 Jumpers	점퍼
 Junction box	정션 박스
 Keep free	비워 두기
+Keep the common part	공통 부분 유지
 Key switch NC	키 스위치 b접점
 Key switch NC, latching	키 스위치 b접점, 래칭
 Key switch NO	키 스위치 a접점

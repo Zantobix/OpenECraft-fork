@@ -445,7 +445,6 @@ pub enum Kind {
 }
 
 /// The ways a body is joined (review R50.7).
-pub const JOINS: [(&str, &str); 3] = [("union", tr_const!("Add")), ("difference", tr_const!("Cut away")), ("intersection", tr_const!("Keep common part"))];
 /// What a cut cuts (review R52.6), as Expert names it.
 pub const CUTS: [(&str, &str); 4] = [("all", tr_const!("all bodies")), ("group", tr_const!("only bodies of the same group")), ("chosen", tr_const!("only chosen bodies")), ("condition", tr_const!("bodies with the same condition"))];
 /// The axes of a cylinder.
@@ -480,7 +479,7 @@ pub fn settings_of(t: &Target, repeated: bool) -> Vec<Setting> {
             let _ = repeated;
             vec![
                 s(pr::VISIBLE, tr_const!("Visible"), Kind::Flag),
-                s(pr::JOIN, tr_const!("Join"), Kind::Choice(&JOINS)),
+                s(pr::JOIN, tr_const!("Join"), Kind::Choice(openecraft_core::families::schema::JOINS)),
                 s(pr::CUTS, tr_const!("Cuts"), Kind::Choice(&CUTS)),
                 s(pr::UNCUT, tr_const!("not cut away"), Kind::Flag),
                 s(pr::COLOR, tr_const!("Colour"), Kind::Colour),
@@ -1431,7 +1430,7 @@ fn join_button(ui: &mut egui::Ui, all: bool, k: usize) -> bool {
     }
     let c = cs(ui).when;
     let text = RichText::new(format!("{} {}", word(if all { 0 } else { 1 }), said(if all { 0 } else { 1 }))).color(c).strong();
-    ui.add_sized([44.0, 18.0], egui::Button::new(text).small()).on_hover_text(tr("Switch between „and“ (&&) and „or“ (||); with more lines these two get brackets")).clicked()
+    ui.add_sized([44.0, 18.0], egui::Button::new(text)).on_hover_text(tr("Switch between „and“ (&&) and „or“ (||); with more lines these two get brackets")).clicked()
 }
 
 /// The lines `lines` joined by `all` in the rule window, a group as a frame with its
@@ -1468,7 +1467,7 @@ fn lines_ui(ui: &mut egui::Ui, vars: &[Var], (all, lines): (&mut bool, &mut Vec<
                     }
                     // Review R52.2: a group may be negated, `!( … )`.
                     let text = RichText::new(format!("{} {}", word(2), said(2))).color(if neg { c.when } else { ui.visuals().weak_text_color() });
-                    if ui.add(egui::Button::selectable(neg, text).small()).on_hover_text(tr("The brackets must not hold („not“, !)")).clicked() {
+                    if ui.add(egui::Button::selectable(neg, text)).on_hover_text(tr("The brackets must not hold („not“, !)")).clicked() {
                         negate = Some(k);
                     }
                     // The bracket: a frame with brackets of the colour of the words of rules.
@@ -1651,7 +1650,7 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
             ui.vertical(|ui| {
                 ui.set_width(250.0);
                 ui.label(RichText::new(tr("The rules of this setting")).strong());
-                ui.label(RichText::new(tr("the most exact that holds applies")).weak().small());
+                ui.label(RichText::new(tr("the most exact that holds applies")).weak());
                 let mut moved: Option<(usize, usize)> = None;
                 for (n, (i, r)) in mine.iter().enumerate() {
                     let on = d.index == Some(*i);
@@ -1822,7 +1821,7 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
                 });
                 ui.add_space(8.0);
                 if readable && changed(&d) {
-                    ui.label(RichText::new(tr("not applied yet")).weak().small());
+                    ui.label(RichText::new(tr("not applied yet")).weak());
                 }
             });
             ui.separator();
@@ -2038,7 +2037,7 @@ pub fn count_box(ui: &mut egui::Ui, n: usize) {
     }
     let c = cs(ui).when;
     egui::Frame::new().stroke(Stroke::new(1.0, c)).corner_radius(3.0).inner_margin(egui::Margin::symmetric(4, 0)).show(ui, |ui| {
-        ui.label(RichText::new(format!("{n}")).color(c).small());
+        ui.label(RichText::new(format!("{n}")).color(c));
     });
 }
 

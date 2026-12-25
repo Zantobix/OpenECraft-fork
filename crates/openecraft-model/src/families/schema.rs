@@ -362,7 +362,9 @@ pub struct View {
 
 const SHAPES: &[(&str, &str)] = &[("box", tr_const!("Box")), ("cylinder", tr_const!("Cylinder")), ("extrusion", tr_const!("Profile")), ("pyramid", tr_const!("Pyramid"))];
 const DRAWN: &[(&str, &str)] = &[("line", tr_const!("Line")), ("curve", tr_const!("Curve")), ("rect", tr_const!("Rectangle")), ("ellipse", tr_const!("Ellipse")), ("text", tr_const!("Text"))];
-const JOINS: &[(&str, &str)] = &[("union", tr_const!("Add")), ("difference", tr_const!("Cut away")), ("intersection", tr_const!("Keep the common part"))];
+/// The three joins of a body with the same texts at every level and in every place (B1.7):
+/// the properties, the windows of Expert and the menu of the structure.
+pub const JOINS: &[(&str, &str)] = &[("union", tr_const!("Unite")), ("difference", tr_const!("Cut away")), ("intersection", tr_const!("Keep the common part"))];
 const AXES: &[(&str, &str)] = &[("0", "x"), ("1", "y"), ("2", "z")];
 const STYLES: &[(&str, &str)] = &[("solid", tr_const!("Solid")), ("dashed", tr_const!("Dashed")), ("dotted", tr_const!("Dotted")), ("dash_dot", tr_const!("Dash-dot"))];
 const ACROSS: &[(&str, &str)] = &[("left", tr_const!("Left")), ("center", tr_const!("Centre")), ("right", tr_const!("Right"))];

@@ -468,6 +468,7 @@ Customer e-mail	Ügyfél e-mail-címe
 Customer number	Ügyfélszám
 Customer phone	Ügyfél telefonszáma
 Customs tariff number	Vámtarifaszám
+Cut away	Kivágás
 Cut length (m)	Vágási hossz (m)
 Cut length (mm)	Vágási hossz (mm)
 Cylinder, double-acting	Henger, kettős működésű
@@ -1031,6 +1032,7 @@ Jumpers	Áthidalások
 Junction box	Kötődoboz
 Keep a backup of a project file when it is saved	Mentéskor a projektfájl biztonsági másolatának megtartása
 Keep free	Szabadon tartás
+Keep the common part	A közös rész megtartása
 Kelvin	Kelvin
 Key switch NC	Kulcsos kapcsoló, nyitóérintkező
 Key switch NC, latching	Kulcsos kapcsoló, nyitóérintkező, reteszelő

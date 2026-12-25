@@ -468,6 +468,7 @@ Customer e-mail	Müşteri e-postası
 Customer number	Müşteri numarası
 Customer phone	Müşteri telefonu
 Customs tariff number	Gümrük tarife numarası
+Cut away	Kes
 Cut length (m)	Kesim uzunluğu (m)
 Cut length (mm)	Kesim uzunluğu (mm)
 Cylinder, double-acting	Silindir, çift etkili
@@ -1031,6 +1032,7 @@ Jumpers	Köprüler
 Junction box	Buat
 Keep a backup of a project file when it is saved	Kaydederken proje dosyasının yedeğini sakla
 Keep free	Boş tut
+Keep the common part	Ortak kısmı koru
 Kelvin	Kelvin
 Key switch NC	Anahtarlı şalter NK
 Key switch NC, latching	Anahtarlı şalter NK, kalıcı

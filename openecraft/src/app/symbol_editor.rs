@@ -165,7 +165,7 @@ impl App {
                     ui.add(egui::Label::new(RichText::new(title).strong()).truncate());
                     if let Doc::Family(k) = &se.doc {
                         let o = families::library::origin(prj, project, k);
-                        ui.add(egui::Label::new(RichText::new(o.describe()).weak().small()).truncate()).on_hover_text(tr("Project › Use in the project puts the family of your library into the open project; Take from the project puts one of the project into your library"));
+                        ui.add(egui::Label::new(RichText::new(o.describe()).weak()).truncate()).on_hover_text(tr("Project › Use in the project puts the family of your library into the open project; Take from the project puts one of the project into your library"));
                     }
 
                     // New, copy, duplicate and delete are on the start page beside the
@@ -199,7 +199,7 @@ impl App {
                         let wide = [tr("not saved"), tr("saved"), tr("saving …")].map(|t| ui.painter().layout_no_wrap(t.to_string(), font.clone(), ui.visuals().text_color()).size().x).into_iter().fold(0.0, f32::max);
                         let text = if unsaved { egui::RichText::new(tr("not saved")).color(crate::style::lock()) } else { egui::RichText::new(if written { tr("saved") } else { tr("saving …") }).weak() };
                         ui.add_sized([wide, ui.spacing().interact_size.y], egui::Label::new(text));
-                        if ui.add_enabled(unsaved, egui::Button::new(tr("Discard changes")).small()).on_hover_text(tr("Back to the library as last saved")).clicked() {
+                        if ui.add_enabled(unsaved, egui::Button::new(tr("Discard changes"))).on_hover_text(tr("Back to the library as last saved")).clicked() {
                             action = Some(Action::Discard);
                         }
                     });
@@ -1557,7 +1557,7 @@ impl App {
                             }
                         }
                         // A property of the family (Mock 43), without pictures (concept v3 F21).
-                        ui.label(RichText::new(tr("property of the family")).weak().small());
+                        ui.label(RichText::new(tr("property of the family")).weak());
                     });
                     if (lo, hi) != (min, max) {
                         edits.push(Edit::Pieces(lo, hi.max(lo)));
@@ -1638,7 +1638,7 @@ impl App {
                                 let text = if base_on { RichText::new(tr("Base form")).strong() } else { RichText::new(tr("Base form")) };
                                 ui.label(text).on_hover_text(tr("What every device of the family shows; the values of the parameters are drawn over it"));
                             });
-                            ui.label(RichText::new(tr_fmt!("applies always · {}", family::counts_text(base_count))).weak().small());
+                            ui.label(RichText::new(tr_fmt!("applies always · {}", family::counts_text(base_count))).weak());
                             pictures(ui, se, Row::Base, "", &base_look, &base, &edited);
                         });
                         // The settings in the menu of the card (R38.15).
@@ -1703,7 +1703,7 @@ impl App {
                                 let (_, dropped) = ui.dnd_drop_zone::<OptionDrag, ()>(egui::Frame::NONE, |ui| {
                                 let (head, ()) = head_card(ui, width, |ui| {
                                     ui.horizontal(|ui| {
-                                        if ui.add(egui::Button::new(if open { "⏷" } else { "▶" }).small().frame(false)).on_hover_text(tr("Show or hide the values of the parameter")).clicked() {
+                                        if ui.add(egui::Button::new(if open { "⏷" } else { "▶" }).frame(false)).on_hover_text(tr("Show or hide the values of the parameter")).clicked() {
                                             ui.data_mut(|d| d.insert_temp(id, !open));
                                         }
                                         let title = families::translated(&folder);
@@ -1866,19 +1866,19 @@ impl App {
                                         if o.group.is_empty() && family_key.is_some() {
                                             parameter_arrows(ui, &os, n, &o.key, &mut edits);
                                         } else {
-                                            if ui.add_enabled(can_move(&os, n, false), egui::Button::new("⏷").small()).on_hover_text(tr("Move down: values above it win where they change the same")).clicked() {
+                                            if ui.add_enabled(can_move(&os, n, false), egui::Button::new("⏷")).on_hover_text(tr("Move down: values above it win where they change the same")).clicked() {
                                                 edits.push(Edit::MoveOption(o.key.clone(), false));
                                             }
-                                            if ui.add_enabled(can_move(&os, n, true), egui::Button::new("⏶").small()).on_hover_text(tr("Move up: it wins over the values below where they change the same")).clicked() {
+                                            if ui.add_enabled(can_move(&os, n, true), egui::Button::new("⏶")).on_hover_text(tr("Move up: it wins over the values below where they change the same")).clicked() {
                                                 edits.push(Edit::MoveOption(o.key.clone(), true));
                                             }
                                         }
                                     });
                                 });
                                 // What the layer holds (Mock 44): its elements and changes.
-                                ui.label(RichText::new(family::counts_text(family::layer_counts(prj, &se.doc, edited.as_ref(), &o.key))).weak().small());
+                                ui.label(RichText::new(family::counts_text(family::layer_counts(prj, &se.doc, edited.as_ref(), &o.key))).weak());
                                 if family::without_effect(prj, &se.doc, edited.as_ref(), &o.key) {
-                                    ui.label(RichText::new(tr("No effect yet: nothing is drawn, changed or hidden with this value")).color(ui.visuals().warn_fg_color).small());
+                                    ui.label(RichText::new(tr("No effect yet: nothing is drawn, changed or hidden with this value")).color(ui.visuals().warn_fg_color));
                                 }
                                 // Its pictures: the base configuration with this value (R37.12).
                                 let (over, with) = configuration(prj, &se.doc, &row, (&vs, &os), &se.look);
@@ -1982,10 +1982,10 @@ impl App {
                                                 .response
                                                 .on_hover_text(tr("Drag to change the order"));
                                             }
-                                            if ui.add_enabled(!v.inherited && i > 0, egui::Button::new("⏷").small()).on_hover_text(tr("Move down")).clicked() {
+                                            if ui.add_enabled(!v.inherited && i > 0, egui::Button::new("⏷")).on_hover_text(tr("Move down")).clicked() {
                                                 edits.push(Edit::Move(v.key.clone(), false));
                                             }
-                                            if ui.add_enabled(!v.inherited && i + 1 < vs.len(), egui::Button::new("⏶").small()).on_hover_text(tr("Move up")).clicked() {
+                                            if ui.add_enabled(!v.inherited && i + 1 < vs.len(), egui::Button::new("⏶")).on_hover_text(tr("Move up")).clicked() {
                                                 edits.push(Edit::Move(v.key.clone(), true));
                                             }
                                         });
@@ -2303,10 +2303,10 @@ fn align_pictures(ui: &mut egui::Ui) {
 /// The arrows of the parameter of value `n` (`key`) of `os`: up and down among the
 /// parameters with all its values (R36.1), in a layout from right to left.
 fn parameter_arrows(ui: &mut egui::Ui, os: &[Member], n: usize, key: &str, edits: &mut Vec<Edit>) {
-    if ui.add_enabled(can_move_parameter(os, n, false), egui::Button::new("⏷").small()).on_hover_text(tr("Move the parameter down with all its values")).clicked() {
+    if ui.add_enabled(can_move_parameter(os, n, false), egui::Button::new("⏷")).on_hover_text(tr("Move the parameter down with all its values")).clicked() {
         edits.push(Edit::MoveParameter(key.to_string(), false));
     }
-    if ui.add_enabled(can_move_parameter(os, n, true), egui::Button::new("⏶").small()).on_hover_text(tr("Move the parameter up with all its values: it wins over those below where they change the same")).clicked() {
+    if ui.add_enabled(can_move_parameter(os, n, true), egui::Button::new("⏶")).on_hover_text(tr("Move the parameter up with all its values: it wins over those below where they change the same")).clicked() {
         edits.push(Edit::MoveParameter(key.to_string(), true));
     }
 }

@@ -165,7 +165,6 @@ Current	Ström
 Current (A)	Ström (A)
 Curve	Kurva
 Custom	Anpassad
-Cut away	Skär bort
 Cutout	Urtag
 Cutouts	Urtag
 Cylinder	Cylinder
@@ -353,7 +352,6 @@ Join the Discord server	Gå med i Discord-servern
 Jumper	Bygel
 Junction box with terminals	Kopplingsdosa med plintar
 Junction box with terminals three-phase	Kopplingsdosa med plintar trefas
-Keep the common part	Behåll den gemensamma delen
 Key	Nyckel
 Key of the setting, e.g. project.warn_moved or warn_moved	Inställningens nyckel, t.ex. project.warn_moved eller warn_moved
 Kind	Typ

@@ -468,6 +468,7 @@ Customer e-mail	Asiakkaan sähköposti
 Customer number	Asiakasnumero
 Customer phone	Asiakkaan puhelin
 Customs tariff number	Tullinimike
+Cut away	Leikkaa pois
 Cut length (m)	Katkaisupituus (m)
 Cut length (mm)	Katkaisupituus (mm)
 Cylinder, double-acting	Sylinteri, kaksitoiminen
@@ -1031,6 +1032,7 @@ Jumpers	Sillat
 Junction box	Jakorasia
 Keep a backup of a project file when it is saved	Säilytä projektitiedoston varmuuskopio tallennettaessa
 Keep free	Pidä vapaana
+Keep the common part	Säilytä yhteinen osa
 Kelvin	Kelvin
 Key switch NC	Avainkytkin, avautuva
 Key switch NC, latching	Avainkytkin, avautuva, lukittuva

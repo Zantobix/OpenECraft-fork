@@ -106,6 +106,8 @@ pub mod mark {
     /// Inherited unchanged (taken over from the base form, the variant built on or the base
     /// family): blue.
     pub const TAKEN: [u8; 3] = [64, 132, 222];
+    /// What is chosen, in 2D and 3D (B19.4): magenta, the highlight of the drawings.
+    pub const CHOSEN: [u8; 3] = [255, 80, 220];
     /// The layer edited (its bar, the frame of the drawing area): violet.
     pub const EDITED: [u8; 3] = [150, 92, 220];
     /// The further pieces of what is repeated per piece: grey, dashed.

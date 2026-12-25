@@ -134,7 +134,7 @@ condition sur les paramètres, répété ou grandissant avec le nombre ; les pri
 faites, et la vue 3D de l'éditeur de symboles liste les corps d'une famille avec les
 réglages de celui choisi. L'onglet *3D* du ruban ajoute un pavé, un cylindre ou une
 extrusion, supprime, duplique et ordonne le corps choisi et règle comment il est combiné
-aux corps d'avant (*Ajouter*, *Soustraire*, *Garder la partie commune* : exact pour toute
+aux corps d'avant (*Unir*, *Soustraire*, *Garder la partie commune* : exact pour toute
 forme, un cylindre coupé comme le prisme à 24 côtés sous lequel il est dessiné) et combien
 de fois il est là (*Une fois*, *Une fois par nombre*, *Grandit avec le nombre*). Les noms des
 corps intégrés s'affichent dans la langue du programme, ceux de l'utilisateur tels quels. L'éditeur s'ouvre sur sa page d'accueil
@@ -166,7 +166,7 @@ ferme par la croix de son onglet et se rouvre depuis le ruban. *Structure* liste
 que la vue montre : dans la vue 3D les corps du modèle, groupés par leur condition
 (*Toujours* d'abord), chacun avec son icône, son nom et son type, dans un dessin ses éléments et points de connexion ; en dessous, un onglet ancré à part, le volet *Propriétés* montre les propriétés de ce qui est choisi. Un clic
 dans la liste choisit l'élément dans la vue, un clic sur un corps dans la vue 3D le
-choisit dans la liste (marqué en orange).
+choisit dans la liste (marqué en magenta, comme ce qui est choisi dans les dessins).
 
 *Paramètres* montre chaque paramètre de la famille comme un dossier. Un **nombre** (les
 prises d'un bloc de prises) a un minimum, un maximum, une valeur par défaut et le

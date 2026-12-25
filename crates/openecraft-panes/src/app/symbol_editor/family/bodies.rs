@@ -632,7 +632,7 @@ pub fn deleted_whole_all(prj: &Project, key: &str, chosen: &[usize]) -> Option<D
 }
 
 /// The colour of the body chosen in the 3D view (R33.8).
-pub const CHOSEN: [u8; 3] = [255, 150, 40];
+pub const CHOSEN: [u8; 3] = openecraft_ui::style::mark::CHOSEN;
 
 /// The colour a body that cuts away is drawn in, seen through, on the drawing area (review
 /// R47.12).
@@ -835,7 +835,7 @@ pub fn repeat_marks(r: Repeat) -> Vec<(String, Tag)> {
 pub fn tag_chip(ui: &mut egui::Ui, text: &str, tag: Tag) -> egui::Response {
     let [fill, frame, ink] = tag.colours(ui.visuals().dark_mode);
     egui::Frame::new().fill(fill).stroke(Stroke::new(1.0, frame)).corner_radius(6.0).inner_margin(egui::Margin::symmetric(5, 0)).show(ui, |ui| {
-        ui.label(RichText::new(text).small().color(ink));
+        ui.label(RichText::new(text).color(ink));
     }).response
 }
 
@@ -914,8 +914,8 @@ pub fn body_menu(ui: &mut egui::Ui, (i, b): (usize, &Body), groups: &[(String, S
         }
     });
     ui.menu_button(tr("Join"), |ui| {
-        for (j, name) in [(Join::Union, tr("Add")), (Join::Difference, tr("Cut away")), (Join::Intersection, tr("Keep the common part"))] {
-            if ui.selectable_label(b.join == j, name).clicked() {
+        for (j, name) in families::schema::JOINS.iter().map(|(k, n)| (serde_json::from_value(serde_json::Value::String((*k).into())).unwrap_or_default(), n)) {
+            if ui.selectable_label(b.join == j, tr(name)).clicked() {
                 out = Some(BodyOp::Join(i, j));
                 ui.close();
             }
@@ -1416,7 +1416,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
     // Chosen on the model: its row is scrolled into view (R38.4).
     let reveal = to_reveal(ui, "symed_bodies", &chosen_key(chosen, *chosen_point));
     if ex.is_some() {
-        ui.label(RichText::new(tr("Number = rules on the element · grey = not seen in the preview")).weak().small());
+        ui.label(RichText::new(tr("Number = rules on the element · grey = not seen in the preview")).weak());
     }
     // Review R51.3: the scroll bar takes its own room, the marks at the right stay seen.
     ui.spacing_mut().scroll = egui::style::ScrollStyle::solid();
@@ -1828,7 +1828,7 @@ pub fn connection_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize
     }
     if !when.is_empty() {
         let text = if own_with { tr_fmt!("Moved here, the point has this place with {} only", condition_text(prj, key, when)) } else { tr_fmt!("Moved here, the point gets a place of its own with {}", condition_text(prj, key, when)) };
-        ui.add(egui::Label::new(RichText::new(text).weak().small()).wrap());
+        ui.add(egui::Label::new(RichText::new(text).weak()).wrap());
     }
     // B6.1 (review R53.6): it repeats as a body does – the block Repeat of the description
     // (how, how many times, the step of this view), in the context edited.
@@ -1845,7 +1845,7 @@ pub fn connection_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize
             edits.push(Edit::Family(Box::new(own)));
         }
     }
-    ui.add(egui::Label::new(RichText::new(tr("Name, number and condition are set on the page of the family. Set it on the model: drag the point itself over the faces (it snaps to corners and middles), drag one of its arrows along an axis or type its place.")).weak().small()).wrap());
+    ui.add(egui::Label::new(RichText::new(tr("Name, number and condition are set on the page of the family. Set it on the model: drag the point itself over the faces (it snaps to corners and middles), drag one of its arrows along an axis or type its place.")).weak()).wrap());
 }
 
 
@@ -1980,7 +1980,7 @@ pub fn either(when: &mut Vec<String>, x: usize, y: usize) {
 
 /// A small weak note under a row of the field set, from the column of the fields on.
 fn weak_note(ui: &mut egui::Ui, text: &str) {
-    in_field_column(ui, |ui| ui.add(egui::Label::new(RichText::new(text).weak().small()).wrap()));
+    in_field_column(ui, |ui| ui.add(egui::Label::new(RichText::new(text).weak()).wrap()));
 }
 
 /// The problems of a field under its row of the field set.
@@ -2161,7 +2161,7 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
     for field in [Field::Colour, Field::Place, Field::Size] {
         if let Some(t) = conflict_text(prj, key, b, field) {
             egui::Frame::new().stroke(Stroke::new(1.0, ui.visuals().warn_fg_color)).corner_radius(4.0).inner_margin(4).show(ui, |ui| {
-                ui.add(egui::Label::new(RichText::new(t).small().color(ui.visuals().warn_fg_color)).wrap());
+                ui.add(egui::Label::new(RichText::new(t).color(ui.visuals().warn_fg_color)).wrap());
                 // Mock 13: the order decides; the link lets the other win.
                 if ui.link(tr("Change the order")).on_hover_text(tr("The second change comes first and wins")).clicked() {
                     changed |= swap_first_changes(b, field);

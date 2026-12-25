@@ -609,6 +609,7 @@ Customer e-mail	E-Mail des Kunden	E-mail du client	Correo electrónico del clien
 Customer number	Kundennummer	Numéro de client	Número de cliente
 Customer phone	Telefon des Kunden	Téléphone du client	Teléfono del cliente
 Customs tariff number	Zolltarifnummer	Numéro de tarif douanier	Número de arancel aduanero
+Cut away	Abziehen	Soustraire	Restar
 Cut length (m)	Schnittlänge (m)	Longueur de coupe (m)	Longitud de corte (m)
 Cut length (mm)	Ablänglänge (mm)	Longueur de coupe (mm)	Longitud de corte (mm)
 Cut length {} mm	Ablänglänge {} mm	Longueur de coupe {} mm	Longitud de corte {} mm
@@ -1299,6 +1300,7 @@ Junction	Verbindungsknoten	Jonction	Nodo de conexión
 Junction box	Abzweigdose	Boîte de dérivation	Caja de derivación
 Keep a backup of a project file when it is saved	Beim Speichern eine Sicherung der Projektdatei behalten	Conserver une sauvegarde du fichier de projet à l'enregistrement	Conservar una copia de seguridad del archivo de proyecto al guardarlo
 Keep free	Freihalten	Garder libre	Mantener libre
+Keep the common part	Gemeinsames behalten	Garder la partie commune	Conservar la parte común
 Kelvin	Kelvin	Kelvin	Kelvin
 Key switch NC	Schlüsselschalter Öffner	Commutateur à clé NF	Interruptor de llave NC
 Key switch NC, latching	Schlüsselschalter Öffner, rastend	Commutateur à clé NF, à accrochage	Interruptor de llave NC, con enclavamiento
@@ -3072,6 +3074,7 @@ Unexpected {}	Unerwartet: {}	Inattendu : {}	Inesperado: {}
 Unit of length of imported 3D models that name none	Längeneinheit importierter 3D-Modelle ohne eigene	Unité de longueur des modèles 3D importés qui n'en indiquent aucune	Unidad de longitud de los modelos 3D importados que no indican ninguna
 Unit of measurement	Maßeinheit	Unité de mesure	Unidad de medida
 Unit price	Einzelpreis	Prix unitaire	Precio unitario
+Unite	Verbinden	Unir	Unir
 Units	Einheiten	Unités	Unidades
 Units {} to {} are outside the rack ({} U)	Die Einheiten {} bis {} liegen außerhalb des Racks ({} HE)	Les unités {} à {} sont hors de la baie ({} U)	Las unidades {} a {} están fuera del rack ({} U)
 Units {} to {} are taken by {}	Die Einheiten {} bis {} sind durch {} belegt	Les unités {} à {} sont occupées par {}	Las unidades {} a {} están ocupadas por {}
