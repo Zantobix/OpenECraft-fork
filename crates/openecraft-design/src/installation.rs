@@ -1361,13 +1361,10 @@ pub fn set_family(prj: &mut Project, id: u64, choice: crate::model::families::Fa
     }
     // A family of the project or the library with bodies of its own: the part's models
     // are made from them (R31.2), the same for every device of that part.
-    if crate::families::get(prj, &choice.family).is_some_and(|f| !f.builtin) {
-        let full = crate::families::rechosen(prj, &choice, &r.variant, &r.options);
-        if let Some((front, mesh)) = crate::families::model(prj, &full, [new.width, new.height, new.depth]) {
-            if let Some(x) = prj.parts.iter_mut().find(|x| x.number == r.part) {
-                x.model_2d = Some(openecraft_parts::Shared::new(front));
-                x.model_3d = Some(openecraft_parts::Shared::new(mesh));
-            }
+    if let Some((front, mesh)) = crate::families::part_models(prj, &choice, [new.width, new.height, new.depth]) {
+        if let Some(x) = prj.parts.iter_mut().find(|x| x.number == r.part) {
+            x.model_2d = Some(openecraft_parts::Shared::new(front));
+            x.model_3d = Some(openecraft_parts::Shared::new(mesh));
         }
     }
     if it.part != r.part {

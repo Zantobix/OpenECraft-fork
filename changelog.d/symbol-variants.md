@@ -492,3 +492,5 @@
   says, with a switch of its own (*Mark inherited*); the legend and the drawing read one table,
   in 2D and 3D. A variant made in the editor gets a key that is no number (`variant1`), so that
   it is never taken for a number of pieces; a number typed as the key of a variant is refused.
+  The Insert center shows the 3D model of a device family as it is now (the one the device
+  placed gets), not the model its part had before the family was changed.

@@ -95,14 +95,16 @@ pub fn family_header(ui: &mut egui::Ui, prj: &Project, lib: &Project, family: &s
 
 /// The picture and data of part `p` being placed from the Insert center: its 3D model as
 /// on the cards of the family in the symbol editor (else its front view), its number,
-/// description and mounting height.
-pub fn part_card(ui: &mut egui::Ui, prj: &Project, p: &openecraft_core::parts::Part) {
+/// description and mounting height. The model is that of the family of `choice` as it is now,
+/// the one the device placed gets (review R60.1).
+pub fn part_card(ui: &mut egui::Ui, prj: &Project, p: &openecraft_core::parts::Part, choice: Option<&FamilyChoice>) {
+    let made = choice.and_then(|c| families::part_models(prj, c, [p.width, p.height, p.depth])).map(|(_, mesh)| openecraft_parts::Shared::new(mesh));
     ui.horizontal_top(|ui| {
         // As large as the pane allows (up to 480 x 360), so that a hinged lid or a USB
         // charger can be made out.
         let w = (ui.available_width() * 0.55).clamp(128.0, 480.0);
         let size = egui::vec2(w, 0.75 * w);
-        match p.model_3d.as_ref() {
+        match made.as_ref().or(p.model_3d.as_ref()) {
             Some(mesh) => {
                 if super::mesh_view::mesh_picture(ui, mesh, size, egui::Id::unique(("insert_center_part", p.number.as_str()))).is_none() {
                     openecraft_ui::part_editor::mesh_picture(ui, mesh, size);

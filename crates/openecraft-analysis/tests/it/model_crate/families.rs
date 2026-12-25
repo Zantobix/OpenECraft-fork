@@ -652,6 +652,21 @@ fn the_3d_model_of_a_family_is_made_of_its_bodies() {
 }
 
 #[test]
+fn the_insert_center_shows_the_model_of_the_family_as_it_is_now() {
+    // Review R60.1: a built-in family changed in the project showed the model its part had
+    // before; the part gets the models of the family's bodies, the Insert center shows those.
+    let mut prj = Project::default();
+    let c = choice(&prj, "socket.schuko", "1", &[]);
+    assert!(part_models(&prj, &c, [80.0, 80.0, 40.0]).is_none(), "a built-in family as it is keeps the models of its part");
+    let mut f = editable(get(&prj, "socket.schuko").unwrap());
+    f.bodies = Some(openecraft_parts::bodies::from_json(r#"[{"name":"box","shape":"box","size":[10,20,30]}]"#).unwrap());
+    define(&mut prj, f).unwrap();
+    let (_, mesh) = part_models(&prj, &c, [80.0, 80.0, 40.0]).expect("changed: made of its bodies");
+    let width = mesh.vertices.iter().map(|q| q[0]).fold(f32::MIN, f32::max) - mesh.vertices.iter().map(|q| q[0]).fold(f32::MAX, f32::min);
+    assert!((width - 10.0).abs() < 0.01, "{width}");
+}
+
+#[test]
 fn inherited_parameter_names_are_translated_and_names_of_the_user_kept() {
     let de = |t: &str| openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || translated(t));
     assert_eq!(de("Degree of protection"), "Schutzart");

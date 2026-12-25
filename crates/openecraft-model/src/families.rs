@@ -1756,6 +1756,18 @@ pub fn model(prj: &Project, choice: &FamilyChoice, size: [f32; 3]) -> Option<(op
     Some((front, mesh))
 }
 
+/// The models a part of `choice` gets from the bodies of its family (R31.2): a family of the
+/// project or the library with bodies of its own, as it is now (review R60.1: the Insert center
+/// shows what is placed, not the model the part had before); none for a built-in family left as
+/// it is, whose part keeps its own models.
+pub fn part_models(prj: &Project, choice: &FamilyChoice, size: [f32; 3]) -> Option<(openecraft_parts::Model2d, openecraft_parts::Mesh3d)> {
+    if !get(prj, &choice.family).is_some_and(|f| !f.builtin) {
+        return None;
+    }
+    let r = resolve_choice(prj, choice).ok()?;
+    model(prj, &rechosen(prj, choice, &r.variant, &r.options), size)
+}
+
 /// `mesh` moved so that point `zero` of it lies at the origin (the zero point, R33.3).
 pub fn shift_to_zero(mesh: &mut openecraft_parts::Mesh3d, zero: [f32; 3]) {
     if zero != [0.0; 3] {

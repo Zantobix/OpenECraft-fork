@@ -4102,7 +4102,7 @@ impl PanelUi {
         };
         let family = self.pick_family(prj);
         let edit = family.as_ref().is_some_and(|c| family_ui::family_header(ui, prj, lib, &c.family));
-        family_ui::part_card(ui, prj, &p);
+        family_ui::part_card(ui, prj, &p, family.as_ref());
         // The variants of its device family: another value picks another part.
         let next = family.as_ref().and_then(|c| family_ui::choice_buttons(ui, prj, c));
         family_ui::text_field(ui, prj, family.as_ref().map_or("", |c| c.family.as_str()), &mut self.installation.text);
