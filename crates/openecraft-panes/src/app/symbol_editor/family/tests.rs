@@ -2365,3 +2365,13 @@ fn what_a_value_adds_to_the_plan_symbol_is_green_in_the_base_form() {
     added_by_values(u, &sources, &mut states);
     assert!(states.iter().all(|s| *s == marks::State::Changed), "{states:?}");
 }
+
+#[test]
+fn what_the_variant_shown_draws_is_not_taken_over_in_the_base_form() {
+    let element = |layer: &str| Some(lay::Element { layer: layer.into(), id: String::new(), index: 0 });
+    let layer = |key: &str, role| SymbolLayer { key: key.into(), role, ..Default::default() };
+    let u = UserSymbol { layers: vec![layer("two_way", LayerRole::Variant), layer("usb", LayerRole::Option)], ..Default::default() };
+    let mut states = vec![marks::State::Inherited; 3];
+    added_by_values(&u, &[element("two_way"), element("usb"), element("")], &mut states);
+    assert!(states == [marks::State::Own, marks::State::Changed, marks::State::Inherited], "{states:?}");
+}

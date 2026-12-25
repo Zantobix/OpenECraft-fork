@@ -870,13 +870,18 @@ pub fn changed_under(prj: &Project, doc: &Doc, which: Option<Drawing>, u: &UserS
     }
 }
 
-/// The context of the base form: what the values shown add is green, nothing there is inherited
-/// (review R60.2, R60.3: blue is only what a value or variant takes over; the same as 3D).
-/// An element of a value has no source around the base form (it is not chosen there).
+/// The context of the base form: what the values shown add is green and what the variant shown
+/// draws is as its own, nothing there is inherited (review R60.2, R60.3: blue is only what a
+/// value or variant takes over; the same as 3D). An element of a value has no source around the
+/// base form (it is not chosen there).
 pub fn added_by_values(u: &UserSymbol, sources: &[Option<lay::Element>], states: &mut [marks::State]) {
-    let of_value = |e: &lay::Element| u.layers.iter().any(|l| l.key == e.layer && l.role == LayerRole::Option);
-    for (s, _) in states.iter_mut().zip(sources).filter(|(s, e)| **s == marks::State::Inherited && e.as_ref().is_none_or(of_value)) {
-        *s = marks::State::Changed;
+    let role = |e: &Option<lay::Element>| e.as_ref().map_or(Some(LayerRole::Option), |e| u.layers.iter().find(|l| l.key == e.layer).map(|l| l.role));
+    for (s, e) in states.iter_mut().zip(sources).filter(|(s, _)| **s == marks::State::Inherited) {
+        match role(e) {
+            Some(LayerRole::Option) => *s = marks::State::Changed,
+            Some(LayerRole::Variant) => *s = marks::State::Own,
+            None => {}
+        }
     }
 }
 
