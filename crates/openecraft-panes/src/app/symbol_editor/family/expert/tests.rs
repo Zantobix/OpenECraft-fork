@@ -789,3 +789,19 @@ fn the_overview_of_the_rules_is_one_table() {
     let (_, _, filtered) = overview_rows(&prj, &k, &vars, ("USB charger", &only)).unwrap();
     assert!(!filtered.is_empty() && filtered.iter().all(|l| l.target == t));
 }
+
+#[test]
+fn the_mark_of_rules_is_a_yellow_box_with_their_number() {
+    // B10.3: with rules the mark is a filled yellow box (the colour of the words of rules)
+    // with dark text, in the properties and in the structure alike; without, a pale outline.
+    for dark in [false, true] {
+        let c = colours(dark);
+        let weak = Color32::GRAY;
+        let (fill, text, line) = mark_look(&c, 2, false, weak);
+        assert_eq!((fill, line.color), (c.when, c.when));
+        assert_ne!(text, c.when, "readable on the yellow");
+        let (fill, text, _) = mark_look(&c, 0, false, weak);
+        assert_eq!((fill, text), (Color32::TRANSPARENT, weak));
+        assert_eq!(mark_look(&c, 2, true, weak).2.color, c.on_fg, "edited in the window");
+    }
+}

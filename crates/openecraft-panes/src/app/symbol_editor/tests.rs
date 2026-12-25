@@ -539,3 +539,16 @@ fn typing_into_a_new_text_replaces_its_placeholder() {
     }
     assert_eq!(text, "Lampe");
 }
+
+#[test]
+fn snapping_to_the_grid_is_switched_off_and_on() {
+    // B12.7: grid, snap and alignment lines are switches of the ribbon; without snapping a
+    // point goes where the mouse is.
+    let u = UserSymbol::default();
+    let mut se = SymbolEditor { guides: false, snap: Some(1.0), ..SymbolEditor::default() };
+    assert!(se.grid_snap, "on by default");
+    let q = p(1.3, 2.6);
+    assert_eq!(se.place(&u, q, &[]), p(1.0, 3.0));
+    se.grid_snap = false;
+    assert_eq!(se.place(&u, q, &[]), q);
+}

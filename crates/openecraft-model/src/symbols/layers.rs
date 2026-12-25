@@ -882,6 +882,9 @@ pub struct ElementRules {
     /// symbol (B1.13), visible and where it is.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub pins: Vec<PinRule>,
+    /// The rules on the zero point of the drawing (B23.7): where it is (`at`: `x; y`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub zero: Vec<openecraft_parts::rules::Rule>,
 }
 
 impl ElementRules {
@@ -926,6 +929,14 @@ impl ElementRules {
             return None;
         }
         Some(P { x: r::number(&rules, r::AT, Some(0), values, pos.x), y: r::number(&rules, r::AT, Some(1), values, pos.y) })
+    }
+
+    /// Where the zero point of the drawing is for `values` as its rules say (B23.7); `None`
+    /// where no rule holds (then the zero point of the layers counts).
+    pub fn zero_at(&self, values: &openecraft_parts::bodies::Values) -> Option<P> {
+        use openecraft_parts::rules as r;
+        r::applying(&self.zero, r::AT, None, values)?;
+        Some(P { x: r::number(&self.zero, r::AT, Some(0), values, 0.0), y: r::number(&self.zero, r::AT, Some(1), values, 0.0) })
     }
 
     /// The rules of element `e`.

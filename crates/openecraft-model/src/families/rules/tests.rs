@@ -500,3 +500,27 @@ fn the_line_stub_of_the_plan_symbol_is_a_target_with_rules_of_its_own() {
     crate::symlib::remove_pin(u, 0);
     assert_eq!(of(&prj, "t", &Target::LineStub(0)).len(), 2);
 }
+
+#[test]
+fn the_zero_point_of_a_drawing_is_a_target_with_rules_of_its_own() {
+    // B23.7 (found with the mouse in P22c): rules at the zero point in 2D as in 3D, stored
+    // with the drawing, listed, and the drawing drawn from where they put it.
+    use crate::geom::p;
+    use crate::model::symlib::UserPin;
+    let (mut prj, _) = family();
+    let sym = drawings::ensure(&mut prj, "t", Drawing::Plan, &|_, _| None).unwrap();
+    prj.symbols.iter_mut().find(|u| u.key == sym).unwrap().pins = vec![UserPin { pos: p(0.0, 0.0), label: "a".into(), internal: false }];
+    let zero = Target::DrawingZero(Drawing::Plan);
+    assert_eq!(zero.kind(), super::super::schema::ElementKind::Zero);
+    assert!(set(&mut prj, "t", &zero, None, Some(Rule::new(rules::VISIBLE, "", "nein"))).is_err(), "only its place");
+    set(&mut prj, "t", &zero, None, Some(Rule::new(rules::AT, "USB", "2; 3"))).unwrap();
+    assert_eq!(of(&prj, "t", &zero).len(), 1);
+    assert!(of(&prj, "t", &Target::DrawingZero(Drawing::Schematic)).is_empty());
+    assert!(targets(&prj, "t").iter().any(|(t, _)| *t == zero));
+    assert!(list(&prj, "t", &values(&prj, &choice(&prj, "1", &[]))).iter().any(|l| l.kind == "plan" && l.of == "zero"));
+    let def = crate::symlib::to_def(prj.symbols.iter().find(|u| u.key == sym).unwrap());
+    let at = |o: &[String]| crate::symlib::variant_def(&def, "v", "1", o).pins.iter().map(|x| (x.pos.x, x.pos.y)).collect::<Vec<_>>();
+    assert_eq!(at(&[]), [(0.0, 0.0)]);
+    let usb: String = super::super::options(&prj, "t").into_iter().find(|(_, o)| o.name == "USB").map(|(_, o)| o.key.clone()).unwrap();
+    assert_eq!(at(&[usb]), [(-2.0, -3.0)], "drawn from the zero point the rule puts at 2; 3");
+}

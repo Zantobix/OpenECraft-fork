@@ -28,6 +28,8 @@ pub enum Target {
     Zero,
     /// Connection point `i` of the plan symbol: its line stub (B1.13).
     LineStub(usize),
+    /// The zero point of a drawing (B23.7: rules at the zero point in 2D as in 3D).
+    DrawingZero(Drawing),
 }
 
 /// The target of body `i` of the 3D model.
@@ -45,6 +47,11 @@ pub fn zero_target() -> Target {
     Target::Zero
 }
 
+/// The target of the zero point of drawing `d` (B23.7).
+pub fn drawing_zero_target(d: Drawing) -> Target {
+    Target::DrawingZero(d)
+}
+
 impl Target {
     /// Whether a position of this target is shown from the zero point (all but the zero point).
     pub fn placed_from_zero(&self) -> bool {
@@ -60,6 +67,15 @@ impl Target {
         }
     }
 
+    /// The drawing an element or the zero point of a drawing is in (its base value is the
+    /// drawing's own); none for the others.
+    pub fn of_drawing(&self) -> Option<Drawing> {
+        match self {
+            Target::Element(d, _) | Target::DrawingZero(d) => Some(*d),
+            _ => None,
+        }
+    }
+
     /// The kind of element of the description (`schema`) this target is.
     pub fn kind(&self) -> super::schema::ElementKind {
         use super::schema::ElementKind;
@@ -68,7 +84,7 @@ impl Target {
             Target::Connection(_) => ElementKind::Connection,
             Target::Group(_) => ElementKind::Group,
             Target::Element(..) => ElementKind::Drawn,
-            Target::Zero => ElementKind::Zero,
+            Target::Zero | Target::DrawingZero(_) => ElementKind::Zero,
             Target::LineStub(_) => ElementKind::LineStub,
         }
     }
@@ -92,7 +108,7 @@ pub fn fields(t: &Target) -> &'static [&'static str] {
         Target::Connection(_) => &[rules::VISIBLE, rules::LABEL, rules::AT, rules::MODE, rules::REPEAT, rules::STEP, rules::POTENTIAL, rules::DIRECTION, rules::VOLTAGE, rules::SECTION, rules::TERMINALS],
         Target::Group(_) => &[rules::VISIBLE],
         Target::Element(..) => &[rules::VISIBLE, rules::SHIFT, rules::SIZE, rules::COLOR, rules::TEXT],
-        Target::Zero => &[rules::AT],
+        Target::Zero | Target::DrawingZero(_) => &[rules::AT],
         Target::LineStub(_) => &[rules::VISIBLE, rules::AT],
     }
 }
@@ -169,6 +185,7 @@ pub fn of(prj: &Project, key: &str, t: &Target) -> Vec<Rule> {
         Target::Element(d, e) => drawings::stored(prj, &drawings::drawing_of(prj, key, *d)).map(|u| u.rules.of(e).into_iter().cloned().collect()).unwrap_or_default(),
         Target::Zero => super::lineage(prj, key).into_iter().find(|f| !f.zero_rules.is_empty()).map(|f| f.zero_rules.clone()).unwrap_or_default(),
         Target::LineStub(i) => drawings::stored(prj, &drawings::drawing_of(prj, key, Drawing::Plan)).map(|u| u.rules.of_pin(*i).into_iter().cloned().collect()).unwrap_or_default(),
+        Target::DrawingZero(d) => drawings::stored(prj, &drawings::drawing_of(prj, key, *d)).map(|u| u.rules.zero.clone()).unwrap_or_default(),
     }
 }
 
@@ -276,6 +293,13 @@ fn change(prj: &mut Project, key: &str, t: &Target, edit: impl FnOnce(&mut Vec<R
             u.rules.pins.extend(mine.into_iter().map(|rule| PinRule { pin: *i, rule }));
             Ok(())
         }
+        Target::DrawingZero(d) => {
+            let sym = drawings::ensure(prj, key, *d, &|_, _| None)?;
+            let names = names(prj, key);
+            let u = prj.symbols.iter_mut().find(|u| u.key == sym).ok_or_else(|| tr_fmt!("Unknown device family {}", key))?;
+            u.rules.names = names;
+            edit(&mut u.rules.zero)
+        }
     }
 }
 
@@ -327,6 +351,7 @@ pub fn targets(prj: &Project, key: &str) -> Vec<(Target, String)> {
     }
     for d in Drawing::ALL {
         if let Some(u) = drawings::stored(prj, &drawings::drawing_of(prj, key, d)) {
+            out.push((Target::DrawingZero(d), openecraft_i18n::tr("Zero point").to_string()));
             let mut seen: Vec<Element> = Vec::new();
             for r in &u.rules.list {
                 if !seen.iter().any(|e| e.same(&r.element)) {
@@ -357,6 +382,7 @@ pub fn list(prj: &Project, key: &str, values: &Values) -> Vec<Listed> {
             Target::Element(d, e) => (d.suffix(), format!("{}:{}", e.layer, e.index)),
             Target::Zero => ("zero", String::new()),
             Target::LineStub(i) => ("line_stub", i.to_string()),
+            Target::DrawingZero(d) => (d.suffix(), "zero".to_string()),
         };
         for field in fields(&t) {
             let mine: Vec<(usize, &Rule)> = all.iter().enumerate().filter(|(_, r)| r.field == *field).collect();
@@ -1266,6 +1292,7 @@ pub fn program(prj: &Project, key: &str) -> Vec<ProgramLine> {
             Target::Group(_) => tr_fmt!("Group {}", name),
             Target::Element(d, _) => element_heading(*d, &name),
             Target::Zero | Target::LineStub(_) => name,
+            Target::DrawingZero(d) => element_heading(*d, &name),
         }
     };
     let line = |field: &str, value: &str, when: &str| -> String {

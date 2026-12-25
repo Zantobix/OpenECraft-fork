@@ -279,6 +279,8 @@ fn own_base(prj: &Project, key: &str, t: &Target, field: &str) -> Option<String>
             _ => super::drawings::stored(prj, &super::drawings::drawing_of(prj, key, *d)).and_then(|u| element_prim(u, e)).and_then(|p| if field == SHAPE { crate::symlib::prim_values::shape(p).map(str::to_string) } else { crate::symlib::prim_values::get(p, field) }),
         },
         Target::Zero if field == r::AT => Some(three(super::zero_of(prj, key))),
+        // The zero point of a drawing is where it is drawn from (B23.7): a rule moves it.
+        Target::DrawingZero(_) if field == r::AT => Some("0; 0".into()),
         // The line stub (B1.13): seen, where it is drawn.
         Target::LineStub(_) if field == r::VISIBLE => Some(yes(true)),
         Target::LineStub(i) if field == CONNECTIONS => super::drawings::stored(prj, &super::drawings::drawing_of(prj, key, super::drawings::Drawing::Plan)).and_then(|u| u.pins.get(*i)).map(|p| p.label.clone()),

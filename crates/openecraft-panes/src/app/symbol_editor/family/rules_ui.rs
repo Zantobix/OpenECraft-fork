@@ -171,5 +171,20 @@ pub fn locked_rules(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target) {
     expert_link(ui, tr("Rules are edited in Expert; here they are seen only"));
 }
 
+/// The rules of target `t` as level `level` shows them (review R48 B): edited in Expert,
+/// those without a layer read only in Advanced, where the buttons "when" open the rule window
+/// for rules of one condition (B23.6); none in Basic.
+#[allow(clippy::too_many_arguments)]
+pub fn rules_of_level(ui: &mut egui::Ui, prj: &Project, k: &str, level: crate::app::symbol_editor::Level, t: &openecraft_core::families::rules::Target, (values, prim): (&openecraft_parts::bodies::Values, Option<&Prim>), st: &mut super::expert::ExpertState, edits: &mut Vec<Edit>) {
+    match level.rank() {
+        openecraft_core::families::schema::EXPERT => rules_section(ui, prj, k, t, values, edits),
+        openecraft_core::families::schema::ADVANCED => {
+            super::expert::when_row(ui, prj, k, t, prim, st);
+            locked_rules(ui, prj, k, t);
+        }
+        _ => {}
+    }
+}
+
 #[cfg(test)]
 mod tests;

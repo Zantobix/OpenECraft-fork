@@ -613,6 +613,10 @@ fn rule_target(prj: &Project, key: &str, a: &Args) -> Result<families::rules::Ta
         "group" => families::body_groups(prj, key).into_iter().find(|(_, g)| g.key == which || g.name == which).map(|(_, g)| Target::Group(g.key.clone())).ok_or_else(|| tr_fmt!("No group {}", which)),
         d @ ("plan" | "schematic") => {
             let drawing = if d == "plan" { Drawing::Plan } else { Drawing::Schematic };
+            // B23.7: `which` `zero` is the zero point of the drawing.
+            if which == "zero" {
+                return Ok(Target::DrawingZero(drawing));
+            }
             let (layer, i) = which.rsplit_once(':').unwrap_or(("", which.as_str()));
             let index = i.trim().parse::<usize>().map_err(|_| tr_fmt!("Not an element: {}", which))?;
             Ok(Target::Element(drawing, openecraft_core::symbols::layers::Element { layer: layer.trim().to_string(), id: String::new(), index }))

@@ -342,6 +342,11 @@ impl View {
         self.row().1
     }
 
+    /// The view of drawing `d` (none: the model).
+    pub fn of(d: Option<Drawing>) -> View {
+        Self::ALL.into_iter().find(|r| r.1 == d).map_or(Self::ALL[0].0, |r| r.0)
+    }
+
     pub fn title(self) -> &'static str {
         tr(self.row().2)
     }
@@ -1177,6 +1182,16 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
             (_, _, _) if se.zero_chosen && se.drawn.first.is_none() && se.expert.group.is_none() => {
                 ui.label(RichText::new(tr("Zero point")).strong());
                 ui.add(egui::Label::new(RichText::new(tr("A click sets the zero point on the drawing: it snaps to corners and middles")).weak()).wrap());
+                // B23.7: its rules as at the zero point of the model.
+                if let (Doc::Family(k), Some(d)) = (&se.doc.clone(), se.view.drawing()) {
+                    let t = openecraft_core::families::rules::drawing_zero_target(d);
+                    let values = rule_values(prj, k, se, look, shown);
+                    if se.level.rank() == schema_rank::EXPERT {
+                        expert::properties(ui, prj, k, &t, ("", ""), &values, None, &[], &mut se.expert, edits);
+                    } else {
+                        rules_of_level(ui, prj, k, se.level, &t, (&values, None), &mut se.expert, edits);
+                    }
+                }
             }
             (Doc::Family(k), _, _) if se.level.rank() == schema_rank::EXPERT && se.expert.group.is_some() && se.drawn.first.is_none() => {
                 let g = se.expert.group.clone().unwrap_or_default();
@@ -1190,21 +1205,6 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
             }
         }
     });
-}
-
-/// The rules of target `t` as level `level` shows them (review R48 B): edited in Expert,
-/// those without a layer read only in Advanced, none in Basic.
-/// In Advanced the buttons "when" open the rule window for rules of one condition (B23.6).
-#[allow(clippy::too_many_arguments)]
-pub fn rules_of_level(ui: &mut egui::Ui, prj: &Project, k: &str, level: crate::app::symbol_editor::Level, t: &openecraft_core::families::rules::Target, (values, prim): (&openecraft_parts::bodies::Values, Option<&Prim>), st: &mut expert::ExpertState, edits: &mut Vec<Edit>) {
-    match level.rank() {
-        schema_rank::EXPERT => rules_ui::rules_section(ui, prj, k, t, values, edits),
-        schema_rank::ADVANCED => {
-            expert::when_row(ui, prj, k, t, prim, st);
-            rules_ui::locked_rules(ui, prj, k, t);
-        }
-        _ => {}
-    }
 }
 
 /// The values the rules are marked for (review R48 B): those of the list "Shown values",
@@ -4622,6 +4622,7 @@ pub mod overview;
 pub use overview::*;
 pub mod props_ui;
 pub mod rules_ui;
+pub use rules_ui::rules_of_level;
 mod requests;
 pub use requests::requests;
 mod shown;

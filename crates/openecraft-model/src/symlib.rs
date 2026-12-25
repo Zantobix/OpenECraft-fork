@@ -105,8 +105,9 @@ pub fn variant_def(def: &SymbolDef, key: &str, variant: &str, options: &[String]
         def.pins.iter().enumerate().filter_map(|(i, x)| def.rules.pin_at(i, x.pos, &values).map(|pos| PinDef { pos, ..x.clone() })).collect()
     };
     pins.extend(symbols::layers::pins(&def.layers, variant, options).into_iter().map(|x| PinDef { pos: x.pos, label: intern(&x.label), internal: x.internal }));
-    // The zero point of the value chosen (review R43.7).
-    if let Some(o) = symbols::layers::origin(&def.layers, variant, options) {
+    // The zero point of the value chosen (review R43.7), or where its rules put it (B23.7).
+    let ruled = (!def.rules.zero.is_empty()).then(|| def.rules.zero_at(&def.rules.values(&def.layers, variant, options))).flatten();
+    if let Some(o) = ruled.or_else(|| symbols::layers::origin(&def.layers, variant, options)) {
         let d = P { x: -o.x, y: -o.y };
         prims.iter_mut().for_each(|q| translate(q, d));
         pins.iter_mut().for_each(|x| x.pos = x.pos + d);
