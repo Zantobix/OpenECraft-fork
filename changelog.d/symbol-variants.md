@@ -503,3 +503,11 @@
   What is chosen is magenta in 2D and 3D alike. Nothing of the symbol editor is written smaller
   than the standard text, the legend on the drawing area neither. The join of a body has one
   list of texts everywhere: Unite, Cut away, Keep the common part.
+  Families of earlier versions are brought into today's form when a project or the library
+  of families is opened: variants keyed with a number become `variant1`, `variant2` (the
+  devices of the project keep their variant and their part; numbers of pieces stay numbers),
+  every line, polyline and circle of their drawings is a curve with handles, as *Convert to
+  curve* makes it, also in the built-in drawings, and bodies that used the setting *Cuts* are
+  put in the order that cuts the same. The setting *Cuts* is gone: a body that cuts away takes
+  from the bodies before it in the list, what lies after it stays whole (the lid of the CEE
+  socket outlet is no longer cut).

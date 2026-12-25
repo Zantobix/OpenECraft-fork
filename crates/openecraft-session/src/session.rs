@@ -597,6 +597,8 @@ impl Session {
     /// and the working copy are written before the history starts: no step undoes them.
     pub fn new(mut prj: Project, file_name: Option<String>) -> Session {
         prj.normalize();
+        // Families and drawings of earlier versions in the form of today (B7.3, B13.11, P22).
+        openecraft_core::families::upgrade::upgrade(&mut prj);
         let tracked = track(file_name.as_deref());
         let working = work(&mut prj, file_name.as_deref(), None);
         let mut copies = CopyNotice::default();
@@ -727,6 +729,7 @@ impl Session {
         }
         let replayed = replay_journal(&fs.clone().unwrap_or_else(openecraft_core::fsys::native), file_name.as_deref(), &mut prj);
         prj.normalize();
+        openecraft_core::families::upgrade::upgrade(&mut prj);
         self.fs = fs;
         let read = tracked.filter(|t| file_name.as_deref().is_some_and(|f| openecraft_core::store::split_folder::is_index(std::path::Path::new(f)) && t.is_for(std::path::Path::new(f))));
         self.tracked = read.or_else(|| track(file_name.as_deref()));

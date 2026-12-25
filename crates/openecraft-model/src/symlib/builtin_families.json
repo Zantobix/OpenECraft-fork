@@ -741,8 +741,7 @@
           62,
           66
         ],
-        "join": "difference",
-        "cuts": "all"
+        "join": "difference"
       },
       {
         "name": "Hinged lid",

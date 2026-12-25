@@ -74,6 +74,7 @@ impl FamilyLibrary {
         *prj.symbols = self.symbols.clone();
         prj.pages.clear();
         prj.property_db.families.clone_from(&self.families);
+        super::upgrade::upgrade(&mut prj);
         prj
     }
 

@@ -103,7 +103,8 @@ pub const PER_PIECE: &str = "per_piece";
 /// The step of the copies of a connection in the 2D drawings (B6.2: the step is the view's
 /// own; [`STEP`] is the one of the 3D model).
 pub const STEP_2D: &str = "step_2d";
-/// Which bodies a body that cuts cuts (review R52.6): `all`, `group`, `chosen`, `condition`.
+/// Which bodies a body that cut cut, in rules of files of before B7.3 only (review R52.6;
+/// `bodies::order_old_cuts` takes them away).
 pub const CUTS: &str = "cuts";
 /// The body is never cut (review R52.6).
 pub const UNCUT: &str = "uncut";

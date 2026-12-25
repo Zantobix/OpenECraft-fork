@@ -23,6 +23,7 @@ pub mod params;
 pub mod schema;
 pub mod values;
 pub mod commands;
+pub mod upgrade;
 #[cfg(test)]
 mod baseline;
 

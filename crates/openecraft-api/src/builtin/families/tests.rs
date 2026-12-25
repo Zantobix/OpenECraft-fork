@@ -306,14 +306,15 @@ fn rules_with_expressions_are_set_listed_and_checked_by_commands() {
 }
 
 #[test]
-fn a_body_that_cuts_gets_what_it_cuts_and_a_body_is_kept_whole_over_the_commands() {
-    // Review R52.6: "Cuts" and "not cut away" over MCP, as fields of the body.
+fn a_body_that_cuts_takes_from_the_bodies_before_it_and_a_body_is_kept_whole_over_the_commands() {
+    // B7.3: what a cut takes is the order alone; "Cuts" of older data is read once and put in
+    // order, never written. "not cut away" stays a field of the body.
     let mut s = with_project(Project::default());
     run(&mut s, "new_device_family", json!({ "name": "Cut", "key": "user.cut_mcp" })).unwrap();
-    run(&mut s, "add_family_body", json!({ "family": "user.cut_mcp", "body": { "name": "Opening", "shape": "box", "size": [10.0, 10.0, 30.0], "join": "difference", "cuts": "chosen", "cut_list": ["Box"] } })).unwrap();
     run(&mut s, "add_family_body", json!({ "family": "user.cut_mcp", "body": { "name": "Box", "shape": "box", "size": [20.0, 20.0, 10.0] } })).unwrap();
+    run(&mut s, "add_family_body", json!({ "family": "user.cut_mcp", "body": { "name": "Opening", "shape": "box", "size": [10.0, 10.0, 30.0], "join": "difference", "cuts": "chosen", "cut_list": ["Box"] } })).unwrap();
     let f = run(&mut s, "set_family_body", json!({ "family": "user.cut_mcp", "body": "Box", "fields": { "uncut": true } })).unwrap();
-    assert_eq!((f["bodies"][0]["cuts"].as_str(), f["bodies"][0]["cut_list"][0].as_str(), f["bodies"][1]["uncut"].as_bool()), (Some("chosen"), Some("Box"), Some(true)), "{f}");
+    assert_eq!((f["bodies"][1]["cuts"].as_str(), f["bodies"][1]["cut_list"].as_array(), f["bodies"][0]["uncut"].as_bool()), (None, None, Some(true)), "{f}");
 }
 
 #[test]

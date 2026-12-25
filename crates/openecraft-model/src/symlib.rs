@@ -414,7 +414,14 @@ fn hash_symbols(list: &[UserSymbol], mut h: impl Hasher) -> u64 {
 /// drawing of a family does; keys `user:builtin:<family>:<plan|schematic>`.
 pub fn builtin_drawings() -> &'static [UserSymbol] {
     static DRAWINGS: OnceLock<Vec<UserSymbol>> = OnceLock::new();
-    DRAWINGS.get_or_init(|| serde_json::from_str(include_str!("symlib/builtin_drawings.json")).unwrap_or_default())
+    DRAWINGS.get_or_init(|| {
+        let mut v: Vec<UserSymbol> = serde_json::from_str(include_str!("symlib/builtin_drawings.json")).unwrap_or_default();
+        // Read as a drawing of the user is opened (B13.11): every line a curve with handles.
+        v.iter_mut().for_each(|u| {
+            curves(u);
+        });
+        v
+    })
 }
 
 /// The drawing `key` of a built-in device family as a symbol ([`builtin_drawings`]).
@@ -782,6 +789,22 @@ pub fn hit(u: &UserSymbol, q: P, tol: f32) -> Option<Hit> {
         .filter(|(_, d)| *d <= tol)
         .min_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0)))
         .map(|(i, _)| Hit::Prim(i))
+}
+
+/// Every element of drawing `u` the command *Convert to curve* converts (lines, polylines,
+/// circles), converted the same way (B13.11): a curve with points and handles. Gives how many.
+pub fn curves(u: &mut UserSymbol) -> usize {
+    let mut n = 0;
+    for q in u.prims.iter_mut().chain(u.layers.iter_mut().flat_map(|l| l.prims.iter_mut())) {
+        if matches!(q, crate::symbols::Prim::Curve { .. }) {
+            continue;
+        }
+        if let Some(c) = selection::to_curve(q, true) {
+            *q = c;
+            n += 1;
+        }
+    }
+    n
 }
 
 /// The arcs of user symbols drawn as polylines of short pieces (in the common graphics

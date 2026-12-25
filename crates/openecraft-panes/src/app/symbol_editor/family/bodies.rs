@@ -3,7 +3,7 @@
 //! modelling editor comes later; this one edits the data.
 
 use super::*;
-use openecraft_parts::bodies::{Body, Cuts, Join, Shape};
+use openecraft_parts::bodies::{Body, Join, Shape};
 use openecraft_parts::stack;
 use openecraft_core::families::commands::{run_on_bodies, Bodies, Op};
 mod drops;
@@ -2054,43 +2054,6 @@ pub fn number_menu(ui: &mut egui::Ui, prj: &Project, key: &str, sizes: bool) -> 
     out
 }
 
-/// What a cut cuts, as Advanced names it (review R52.6).
-pub const CUTS: [(Cuts, &str); 4] = [(Cuts::All, tr_const!("all bodies")), (Cuts::Group, tr_const!("only bodies of the same group")), (Cuts::Chosen, tr_const!("only chosen bodies")), (Cuts::Condition, tr_const!("only this layer"))];
-
-/// "Cuts" of body `b` of family `key` (review R52.6): which bodies (the list of the bodies to
-/// tick for "only chosen bodies" is `chosen_cuts`, below the row); whether it changed. Expert
-/// names the bodies of the same layer "bodies with the same condition".
-pub fn cut_settings(ui: &mut egui::Ui, key: &str, b: &mut Body, level: crate::app::symbol_editor::Level) -> bool {
-    let mut changed = false;
-    let name = |c: Cuts| if c == Cuts::Condition && level == crate::app::symbol_editor::Level::Expert { tr("bodies with the same condition") } else { CUTS.iter().find(|(x, _)| *x == c).map_or("", |(_, t)| tr(t)) };
-    // A file written before: the bodies before it in the list.
-    let shown = b.cuts.map_or_else(|| tr("the bodies before it in the list").to_string(), |c| name(c).to_string());
-    // A row of the field set (the list of the bodies to tick below it, `chosen_cuts`).
-    let list: Vec<(Option<Cuts>, String)> = std::iter::once((None, shown.clone())).filter(|_| b.cuts.is_none()).chain(CUTS.iter().map(|(c, _)| (Some(*c), name(*c).to_string()))).collect();
-    let mut now = b.cuts;
-    if openecraft_ui::fields::choice(ui, ("symed_cuts", key), &mut now, &list) && now.is_some() {
-        b.cuts = now;
-        changed = true;
-    }
-    changed
-}
-
-/// The bodies to tick that body `b` cuts with "only chosen bodies"; whether one changed.
-pub fn chosen_cuts(ui: &mut egui::Ui, prj: &Project, key: &str, b: &mut Body) -> bool {
-    let mut changed = false;
-    for other in layered(prj, key).iter().filter(|o| o.join == Join::Union && !o.name.is_empty() && o.name != b.name) {
-        let mut on = b.cut_list.contains(&other.name);
-        if ui.checkbox(&mut on, families::translated(&other.name)).changed() {
-            b.cut_list.retain(|n| *n != other.name);
-            if on {
-                b.cut_list.push(other.name.clone());
-            }
-            changed = true;
-        }
-    }
-    changed
-}
-
 /// The settings of body `b` of family `key`; whether one changed. Places count from the
 /// zero point of the family (R34.12, where its axes are drawn); `values` are those of the
 /// model shown, to say where the body lies now.
@@ -2122,17 +2085,9 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
         // chosen, a new one made, the group deleted.
         super::props_ui::element_rows(ui, &e, (&schema, slevel, view), &[openecraft_core::families::values::GROUP, openecraft_parts::rules::JOIN], edits);
     }
-    // Review R52.6 until B7.3 (R53.13): what a cut cuts is decided by the order alone; the
-    // setting "Cuts" of older data the conversion could not put in order shows where it is set,
-    // so that it can be taken away.
-    if !basic && b.join == Join::Difference && (b.cuts.is_some() || !b.cut_list.is_empty()) {
-        changed |= openecraft_ui::fields::row(ui, tr("Cuts"), tr("The bodies this body cuts away from, wherever they are in the list"), |ui| cut_settings(ui, key, b, level));
-        if b.cuts == Some(Cuts::Chosen) {
-            ui.indent("symed_chosen_cuts", |ui| changed |= chosen_cuts(ui, prj, key, b));
-        }
-    } else if let (Some(slevel), Some(view)) = bridge {
-        // "not cut away" from the description (only where the body is added and older data
-        // set it).
+    // B7.3 (R53.13): what a cut takes is decided by the order alone (older data put in order
+    // when opened); "not cut away" from the description.
+    if let (Some(slevel), Some(view)) = bridge {
         super::props_ui::element_rows(ui, &e, (&schema, slevel, view), &[openecraft_parts::rules::UNCUT], edits);
     }
     // B10: colour, measures and place from the description of the families, read and written
@@ -2463,10 +2418,7 @@ pub fn drawn_list(prj: &Project, key: &str, (look, shown): (&str, &[String]), (r
             let cuts_mine = |i: usize| {
                 bodies[i].join == Join::Difference
                     && openecraft_parts::bodies::present(&bodies[i], &values)
-                    && mine.iter().any(|k| match applied[i].cuts {
-                        Some(_) => openecraft_parts::bodies::cut_by(&applied[i], &applied[*k]),
-                        None => *k < i && !applied[*k].uncut,
-                    })
+                    && mine.iter().any(|k| openecraft_parts::bodies::cut_by((i, &applied[i]), (*k, &applied[*k])))
             };
             let kept: Vec<usize> = (0..bodies.len()).filter(|i| mine.contains(i) || cuts_mine(*i)).collect();
             let list: Vec<Body> = kept.iter().map(|i| bodies[*i].clone()).collect();

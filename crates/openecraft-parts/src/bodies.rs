@@ -56,44 +56,6 @@ pub enum Join {
     Intersection,
 }
 
-/// Which bodies a body that cuts cuts (review R52.6). The order of the list does not
-/// matter for it; a body with [`Body::uncut`] is never cut.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Cuts {
-    /// Every body.
-    #[default]
-    All,
-    /// The bodies of its group.
-    Group,
-    /// The bodies named in [`Body::cut_list`].
-    Chosen,
-    /// The bodies with the same condition (in Advanced: of the same layer).
-    Condition,
-}
-
-impl Cuts {
-    /// As a rule writes it.
-    pub fn key(self) -> &'static str {
-        match self {
-            Cuts::All => "all",
-            Cuts::Group => "group",
-            Cuts::Chosen => "chosen",
-            Cuts::Condition => "condition",
-        }
-    }
-
-    /// From what a rule writes.
-    pub fn of(key: &str) -> Cuts {
-        match key.trim() {
-            "group" => Cuts::Group,
-            "chosen" => Cuts::Chosen,
-            "condition" => Cuts::Condition,
-            _ => Cuts::All,
-        }
-    }
-}
-
 /// A body of a model.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Body {
@@ -156,13 +118,13 @@ pub struct Body {
     /// changes of the values (`crate::rules`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rules: Vec<crate::rules::Rule>,
-    /// What a body that cuts cuts (review R52.6); none: a file written before, it cuts the
-    /// bodies before it in the list, as it did then.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cuts: Option<Cuts>,
-    /// The bodies cut with [`Cuts::Chosen`], by name.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub cut_list: Vec<String>,
+    /// Read from files of before B7.3 only: which bodies a body that cuts cut (review R52.6:
+    /// `all`, `group`, `chosen`, `condition`) and the bodies chosen; [`order_old_cuts`] puts the
+    /// list in the order that cuts the same and clears them. Never written.
+    #[serde(default, rename = "cuts", skip_serializing)]
+    pub old_cuts: Option<String>,
+    #[serde(default, rename = "cut_list", skip_serializing)]
+    pub old_cut_list: Vec<String>,
     /// Never cut by another body (an insert in the opening of a frame).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub uncut: bool,
@@ -171,7 +133,7 @@ pub struct Body {
 impl Body {
     /// A white body of `shape` at the mounting reference, always there, once.
     pub fn new(shape: Shape) -> Body {
-        Body { name: String::new(), id: String::new(), hidden: false, shape, at: [0.0; 3], color: white(), when: Vec::new(), join: Join::Union, repeat: String::new(), shift: String::new(), grow: String::new(), step: [0.0; 3], raise: String::new(), changes: Vec::new(), steps: Default::default(), group: String::new(), rules: Vec::new(), cuts: None, cut_list: Vec::new(), uncut: false }
+        Body { name: String::new(), id: String::new(), hidden: false, shape, at: [0.0; 3], color: white(), when: Vec::new(), join: Join::Union, repeat: String::new(), shift: String::new(), grow: String::new(), step: [0.0; 3], raise: String::new(), changes: Vec::new(), steps: Default::default(), group: String::new(), rules: Vec::new(), old_cuts: None, old_cut_list: Vec::new(), uncut: false }
     }
 
     /// The size of the body along x, y and z (a cylinder: its diameter across its axis).
@@ -375,9 +337,6 @@ impl Body {
                 "intersection" => Join::Intersection,
                 _ => Join::Union,
             };
-        }
-        if let Some(x) = r::applying(&self.rules, r::CUTS, None, values) {
-            out.cuts = Some(Cuts::of(&x.value));
         }
         out.uncut = r::flag(&self.rules, r::UNCUT, values, out.uncut);
         if let (Shape::Cylinder { axis, .. }, Some(x)) = (&mut out.shape, r::applying(&self.rules, r::AXIS, None, values)) {
@@ -653,9 +612,8 @@ fn pieces_at(bodies: &[Body], values: &Values, piece: [f32; 3]) -> Vec<Made> {
 
 /// [`pieces_at`], each piece with the body it is of (what a click meets, review R56.2).
 fn pieces_of(bodies: &[Body], values: &Values, piece: [f32; 3]) -> Vec<(Made, usize)> {
-    // Each piece with the body it is of; the cuts of review R52.6 wait for all bodies.
+    // Each piece with the body it is of; a body that cuts takes from those before it (B7.3).
     let mut out: Vec<(Made, usize)> = Vec::new();
-    let mut cuts: Vec<(Piece, usize)> = Vec::new();
     let applied: Vec<Option<Body>> = bodies.iter().map(|b| present(b, values).then(|| b.applied(values))).collect();
     for (i, b) in applied.iter().enumerate() {
         let Some(b) = b else { continue };
@@ -687,33 +645,89 @@ fn pieces_of(bodies: &[Body], values: &Values, piece: [f32; 3]) -> Vec<(Made, us
                     Piece::Other(m, solid)
                 }
             };
-            match (b.join, b.cuts) {
-                (Join::Union, _) => out.push(((piece, Some((b.shape.clone(), at))), i)),
-                (Join::Difference, Some(_)) => cuts.push((piece, i)),
-                // A file written before: the bodies before it in the list.
-                (Join::Difference, None) => out = joined_where(out, &piece, b.join, |t| !applied[t].as_ref().is_some_and(|x| x.uncut)),
-                (Join::Intersection, _) => out = joined_where(out, &piece, b.join, |_| true),
+            match b.join {
+                Join::Union => out.push(((piece, Some((b.shape.clone(), at))), i)),
+                Join::Difference => out = joined_where(out, &piece, b.join, |t| !applied[t].as_ref().is_some_and(|x| x.uncut)),
+                Join::Intersection => out = joined_where(out, &piece, b.join, |_| true),
             }
         }
-    }
-    for (piece, c) in &cuts {
-        let Some(cutter) = &applied[*c] else { continue };
-        out = joined_where(out, piece, Join::Difference, |t| applied[t].as_ref().is_some_and(|x| cut_by(cutter, x)));
     }
     out
 }
 
-/// Whether body `cutter` cuts body `b` (both with the values applied; review R52.6).
-pub fn cut_by(cutter: &Body, b: &Body) -> bool {
+/// Whether the body `cutter` that cuts takes from body `b`: `b` is added, not "never cut",
+/// and lies before it in the list (B7.3, both with the values applied).
+pub fn cut_by(cutter: (usize, &Body), b: (usize, &Body)) -> bool {
+    cutter.1.join == Join::Difference && b.1.join == Join::Union && !b.1.uncut && b.0 < cutter.0
+}
+
+/// Whether body `cutter` cut body `b` by the setting "Cuts" of files of before B7.3.
+fn cut_before(cutter: &Body, b: &Body) -> bool {
     if b.uncut || b.join != Join::Union {
         return false;
     }
-    match cutter.cuts.unwrap_or_default() {
-        Cuts::All => true,
-        Cuts::Group => !cutter.group.is_empty() && cutter.group == b.group,
-        Cuts::Chosen => cutter.cut_list.iter().any(|n| !n.is_empty() && (*n == b.name || *n == b.id)),
-        Cuts::Condition => same_condition(cutter, b),
+    match cutter.old_cuts.as_deref().map(str::trim) {
+        Some("group") => !cutter.group.is_empty() && cutter.group == b.group,
+        Some("chosen") => cutter.old_cut_list.iter().any(|n| !n.is_empty() && (*n == b.name || *n == b.id)),
+        Some("condition") => same_condition(cutter, b),
+        _ => true,
     }
+}
+
+/// Puts the bodies of a file of before B7.3 (review R53.13) in the order that cuts what the
+/// setting "Cuts" cut: what a body with it cut comes before it, the other added bodies after
+/// it; what else was before or after a body that cuts or keeps the common part stays there.
+/// Bodies keep their order where nothing asks for another. The setting, its list and its
+/// rules are taken away. Answers whether a setting was there, and whether the order cuts
+/// exactly the same (no order can when two settings ask for opposite orders; then the first
+/// body in the list that waits goes first).
+pub fn order_old_cuts(list: &mut Vec<Body>) -> (bool, bool) {
+    let old = |b: &Body| b.join == Join::Difference && (b.old_cuts.is_some() || !b.old_cut_list.is_empty() || b.rules.iter().any(|r| r.field == crate::rules::CUTS));
+    if !list.iter().any(|b| b.old_cuts.is_some() || !b.old_cut_list.is_empty() || b.rules.iter().any(|r| r.field == crate::rules::CUTS)) {
+        return (false, true);
+    }
+    let n = list.len();
+    // `before[j]`: the bodies that have to come before body j.
+    let mut before: Vec<Vec<usize>> = vec![Vec::new(); n];
+    let mut edge = |a: usize, b: usize| before[b].push(a);
+    for c in 0..n {
+        for t in (0..n).filter(|t| *t != c && list[*t].join == Join::Union) {
+            let cutter = &list[c];
+            match cutter.join {
+                Join::Union => {}
+                Join::Difference if old(cutter) => {
+                    if list[t].uncut {
+                        continue;
+                    }
+                    if cut_before(cutter, &list[t]) { edge(t, c) } else { edge(c, t) }
+                }
+                Join::Difference if list[t].uncut => {}
+                _ => {
+                    if t < c { edge(t, c) } else { edge(c, t) }
+                }
+            }
+        }
+    }
+    let mut placed = vec![false; n];
+    let mut order = Vec::with_capacity(n);
+    let mut exact = true;
+    while order.len() < n {
+        let ready = (0..n).find(|j| !placed[*j] && before[*j].iter().all(|a| placed[*a]));
+        let j = ready.unwrap_or_else(|| {
+            exact = false;
+            (0..n).find(|j| !placed[*j]).unwrap_or(0)
+        });
+        placed[j] = true;
+        order.push(j);
+    }
+    let mut taken: Vec<Option<Body>> = std::mem::take(list).into_iter().map(Some).collect();
+    *list = order.into_iter().filter_map(|j| taken[j].take()).collect();
+    for b in list.iter_mut() {
+        b.old_cuts = None;
+        b.old_cut_list.clear();
+        b.rules.retain(|r| r.field != crate::rules::CUTS);
+    }
+    (true, exact)
 }
 
 /// Whether two bodies are there under the same condition: the same terms (the layer in

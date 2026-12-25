@@ -1092,7 +1092,6 @@ Cut length step cables	Ablängschritt Kabel	Pas de coupe câbles	Paso de corte m
 Cut length step tubes	Ablängschritt Schläuche	Pas de coupe tuyaux	Paso de corte tubos
 Cut length step wires	Ablängschritt Drähte	Pas de coupe fils	Paso de corte cables
 Cutout {} × {} mm	Ausschnitt {} × {} mm	Découpe {} × {} mm	Recorte {} × {} mm
-Cuts	Schneidet	Découpe	Recorta
 Cuts the model open at a plane: what lies beyond it is left out	Schneidet das Modell an einer Ebene auf: was dahinter liegt, entfällt	Coupe le modèle selon un plan : ce qui est au-delà est omis	Corta el modelo por un plano: lo que queda más allá se omite
 Cutting allowance per end	Schnittzugabe je Ende	Surlongueur de coupe par extrémité	Margen de corte por extremo
 Cycle time	Zykluszeit	Temps de cycle	Tiempo de ciclo
@@ -4248,7 +4247,6 @@ The assistant wants to change the project: {}	Der Assistent möchte das Projekt 
 The band of 500 mm around the task area, as far as it lies in the room	Der Streifen von 500 mm um den Bereich der Sehaufgabe, soweit er im Raum liegt	La bande de 500 mm autour de la zone de travail, pour autant qu'elle se trouve dans la salle	La franja de 500 mm alrededor del área de tarea, en la medida en que queda en la sala
 The base form applies to all values. A click on a value in Parameters edits it: the violet bar over the drawing area and the violet frame say so, new elements and changes apply only with that value. What the base form or other values draw is grey and pale, what the value changes green. Back to the base form: the button in the violet bar.	Die Grundform gilt für alle Werte. Ein Klick auf einen Wert in Parameter bearbeitet ihn: der violette Balken über der Zeichenfläche und der violette Rahmen zeigen es, Neues und Änderungen gelten nur bei diesem Wert. Was die Grundform oder andere Werte zeichnen, ist grau und blass, was der Wert ändert, grün. Zurück zur Grundform: der Knopf im violetten Balken.	La forme de base vaut pour toutes les valeurs. Un clic sur une valeur dans Paramètres l'édite : la barre violette au-dessus de la zone de dessin et le cadre violet l'indiquent, les nouveautés et modifications ne valent qu'avec cette valeur. Ce que dessinent la forme de base ou d'autres valeurs est gris et pâle, ce que la valeur modifie vert. Retour à la forme de base : le bouton dans la barre violette.	La forma base vale para todos los valores. Un clic en un valor en Parámetros lo edita: la barra violeta sobre el área de dibujo y el marco violeta lo indican, lo nuevo y los cambios solo valen con ese valor. Lo que dibujan la forma base u otros valores es gris y pálido, lo que cambia el valor verde. Volver a la forma base: el botón en la barra violeta.
 The baselines changed meanwhile	Die Baselines wurden inzwischen geändert	Les références ont changé entre-temps	Las líneas base cambiaron entretanto
-The bodies this body cuts away from, wherever they are in the list	Die Körper, aus denen dieser Körper ausschneidet, egal wo sie in der Liste stehen	Les corps dont ce corps découpe une partie, où qu'ils soient dans la liste	Los cuerpos de los que este cuerpo recorta, estén donde estén en la lista
 The body is with this value as it is without it	Der Körper ist mit diesem Wert so wie ohne ihn	Le corps est avec cette valeur tel qu'il est sans elle	El cuerpo es con este valor igual que sin él
 The brackets must not hold („not“, !)	Die Klammer darf nicht gelten („nicht“, !)	Les parenthèses ne doivent pas être vraies (« non », !)	Los paréntesis no deben cumplirse («no», !)
 The browser keeps no settings file: the environment keeps the program default.	Der Browser hat keine Einstellungsdatei: Die Umgebung behält die Programmvorgabe.	Le navigateur ne conserve aucun fichier de paramètres : l'environnement garde la valeur par défaut du programme.	El navegador no guarda ningún archivo de configuración: el entorno conserva el valor predeterminado del programa.
@@ -5071,7 +5069,6 @@ a number or an expression, e.g. 5 * count	eine Zahl oder ein Ausdruck, z. B. 5 *
 a text, {Parameter} is filled in	ein Text, {Parameter} wird eingesetzt	un texte, {Parameter} est remplacé	un texto, {Parameter} se sustituye
 after the pieces	nach den Stücken	après les pièces	tras las piezas
 all	alle	toutes	todas
-all bodies	alle Körper	tous les corps	todos los cuerpos
 all cards	alle Karten	toutes les cartes	todas las tarjetas
 all lines	alle Zeilen	toutes les lignes	todas las líneas
 all, or e.g. -X*, -W1	alle, oder z. B. -X*, -W1	tous, ou p. ex. -X*, -W1	todos, o p. ej. -X*, -W1
@@ -5087,7 +5084,6 @@ at least	mindestens	au moins	como mínimo
 at most	höchstens	au plus	como máximo
 at most one	höchstens eine	au plus une	como máximo una
 at most one · default: {}	höchstens eine · Standard: {}	au plus une · par défaut : {}	como máximo uno · predeterminado: {}
-bodies with the same condition	Körper mit derselben Bedingung	corps avec la même condition	cuerpos con la misma condición
 both ends	beide Enden	les deux extrémités	ambos extremos
 builds on {}	baut auf {} auf	repose sur {}	se basa en {}
 by hand	von Hand	à la main	a mano
@@ -5228,8 +5224,6 @@ one	eine	une	una
 one less than the number	eins weniger als die Anzahl	un de moins que le nombre	uno menos que el número
 one piece	ein Stück	une pièce	una pieza
 one piece only	nur ein Stück	une seule pièce	solo una pieza
-only bodies of the same group	nur Körper derselben Gruppe	seulement les corps du même groupe	solo cuerpos del mismo grupo
-only chosen bodies	nur gewählte Körper	seulement les corps choisis	solo cuerpos elegidos
 only here: taking over removes it	nur hier: Übernehmen entfernt es	seulement ici : la reprise le supprime	solo aquí: adoptar lo elimina
 only the common graphics	nur die gemeinsame Grafik	seulement le graphisme commun	solo los gráficos comunes
 only the ticked parts are set; a number or an expression, e.g. 5 * count	nur die angehakten Teile werden gesetzt; eine Zahl oder ein Ausdruck, z. B. 5 * count	seules les parties cochées sont définies ; un nombre ou une expression, p. ex. 5 * count	solo se fijan las partes marcadas; un número o una expresión, p. ej. 5 * count
@@ -5261,7 +5255,6 @@ some	einige	certaines	algunas
 sqrt, abs, round(x, digits), ceil, floor, min, max, if(condition, then, else), step(x, limit, value, …, otherwise); & joins texts	sqrt, abs, round(x, Stellen), ceil, floor, min, max, if(Bedingung, dann, sonst), step(x, Grenze, Wert, …, sonst); & verbindet Texte	sqrt, abs, round(x, chiffres), ceil, floor, min, max, if(condition, alors, sinon), step(x, limite, valeur, …, sinon) ; & joint des textes	sqrt, abs, round(x, cifras), ceil, floor, min, max, if(condición, entonces, si no), step(x, límite, valor, …, si no); & une textos
 surface-mounted	Aufputz	en saillie	de superficie
 taken over	übernommen	reprise	adoptada
-the bodies before it in the list	die Körper davor in der Liste	les corps avant lui dans la liste	los cuerpos anteriores en la lista
 the depth of the body	die Tiefe des Körpers	la profondeur du corps	la profundidad del cuerpo
 the device before it	das Betriebsmittel davor	l'appareil précédent	el equipo anterior
 the height of the body	die Höhe des Körpers	la hauteur du corps	la altura del cuerpo

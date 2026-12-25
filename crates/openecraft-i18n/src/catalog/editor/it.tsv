@@ -760,7 +760,6 @@ Cut length step cables	Passo lunghezza di taglio cavi
 Cut length step tubes	Passo lunghezza di taglio tubi
 Cut length step wires	Passo lunghezza di taglio conduttori
 Cutout {} × {} mm	Apertura {} × {} mm
-Cuts	Sottrae
 Cutting allowance per end	Maggiorazione di taglio per estremità
 Cycle time	Tempo di ciclo
 DC leads	Cavi DC
@@ -3686,7 +3685,6 @@ Zoom out in the 3D view (held)	Ridurre la vista 3D (tenere premuto)
 a family	una famiglia
 after the pieces	dopo i pezzi
 all	tutti
-all bodies	tutti i corpi
 all cards	tutte le schede
 all lines	tutte le righe
 all, or e.g. -X*, -W1	tutti, oppure ad es. -X*, -W1
@@ -3818,7 +3816,6 @@ now {}	ora {}
 one	uno
 one less than the number	uno in meno del numero
 one piece only	un solo pezzo
-only chosen bodies	solo i corpi scelti
 only here: taking over removes it	solo qui: l'acquisizione lo rimuove
 only the common graphics	solo la grafica comune
 only there: taking over adds it	solo lì: l'acquisizione lo aggiunge

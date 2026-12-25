@@ -88,7 +88,7 @@ pub fn value_error(t: &Target, r: &Rule) -> Option<openecraft_parts::expr::Error
 /// The settings a rule can be put on for each kind of target.
 pub fn fields(t: &Target) -> &'static [&'static str] {
     match t {
-        Target::Body(_) => &[rules::VISIBLE, rules::JOIN, rules::CUTS, rules::UNCUT, rules::COLOR, rules::SIZE, rules::AXIS, rules::AT, rules::RAISE, rules::MODE, rules::REPEAT, rules::STEP],
+        Target::Body(_) => &[rules::VISIBLE, rules::JOIN, rules::UNCUT, rules::COLOR, rules::SIZE, rules::AXIS, rules::AT, rules::RAISE, rules::MODE, rules::REPEAT, rules::STEP],
         Target::Connection(_) => &[rules::VISIBLE, rules::LABEL, rules::AT, rules::MODE, rules::REPEAT, rules::STEP, rules::POTENTIAL, rules::DIRECTION, rules::VOLTAGE, rules::SECTION, rules::TERMINALS],
         Target::Group(_) => &[rules::VISIBLE],
         Target::Element(..) => &[rules::VISIBLE, rules::SHIFT, rules::SIZE, rules::COLOR, rules::TEXT],
@@ -1207,7 +1207,6 @@ pub fn field_title(field: &str) -> String {
         rules::LABEL => openecraft_i18n::tr_const!("label"),
         rules::SHIFT => openecraft_i18n::tr_const!("moved by"),
         rules::JOIN => openecraft_i18n::tr_const!("join"),
-        rules::CUTS => openecraft_i18n::tr_const!("cuts"),
         rules::UNCUT => openecraft_i18n::tr_const!("not cut away"),
         rules::AXIS => openecraft_i18n::tr_const!("axis"),
         rules::MODE => openecraft_i18n::tr_const!("repeat"),

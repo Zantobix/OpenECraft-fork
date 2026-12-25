@@ -193,8 +193,6 @@ fn own_base(prj: &Project, key: &str, t: &Target, field: &str) -> Option<String>
                 r::SIZE => three(b.size()),
                 r::RAISE => b.raise.clone(),
                 r::UNCUT => yes(b.uncut),
-                // Kept for older data only (B7.3), read and written as every other value.
-                r::CUTS => b.cuts.unwrap_or_default().key().to_string(),
                 // The formula of the way it follows the number (as a rule on it sets it).
                 r::REPEAT => b.repeat_spec().1.to_string(),
                 // A part of the step may be a name (`piece`, the width of one piece).
@@ -438,10 +436,6 @@ fn put_base(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str) 
                     b.uncut = openecraft_parts::expr::truth(value).unwrap_or(false);
                     true
                 }
-                r::CUTS => {
-                    b.cuts = Some(openecraft_parts::bodies::Cuts::of(value.trim()));
-                    true
-                }
                 r::RAISE => {
                     b.raise = value.trim().to_string();
                     true
@@ -461,10 +455,6 @@ fn put_base(prj: &mut Project, key: &str, t: &Target, field: &str, value: &str) 
                         "intersection" => Join::Intersection,
                         _ => Join::Union,
                     };
-                    // A body that cuts away cuts all bodies before it until told otherwise.
-                    if b.join == Join::Difference && b.cuts.is_none() {
-                        b.cuts = Some(openecraft_parts::bodies::Cuts::All);
-                    }
                     true
                 }
                 NAME => {

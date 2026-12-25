@@ -292,6 +292,8 @@ impl Session {
     /// Like [`Session::replace`], with the files of a split project as they were read.
     fn replace_tracked(&mut self, mut prj: Project, path: Option<PathBuf>, tracked: Option<folder::Tracked>) {
         prj.normalize();
+        // Families and drawings of earlier versions in the form of today (B7.3, B13.11, P22).
+        openecraft_core::families::upgrade::upgrade(&mut prj);
         self.forget_parts_index();
         self.rows_checked = false;
         self.older = None;

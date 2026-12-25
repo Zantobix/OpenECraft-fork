@@ -167,9 +167,9 @@ fn a_value_is_set_and_read_in_the_layer_of_a_value() {
 }
 
 #[test]
-fn how_many_times_is_the_formula_of_the_way_a_body_follows_the_number_and_a_cut_cuts_all() {
+fn how_many_times_is_the_formula_of_the_way_a_body_follows_the_number_and_a_cut_cuts_by_order() {
     // Block 2 of P5: one row "How many times" for each way (as a rule on it sets it); cutting
-    // away cuts all bodies before it until told otherwise.
+    // away takes from the bodies before it (B7.3), no setting "Cuts" is made.
     let (mut prj, _) = family();
     let t = Target::Body(0);
     set(&mut prj, "t", &t, r::MODE, "grows", &Context::Always).unwrap();
@@ -179,9 +179,9 @@ fn how_many_times_is_the_formula_of_the_way_a_body_follows_the_number_and_a_cut_
     set(&mut prj, "t", &t, r::REPEAT, "count-2", &Context::Always).unwrap();
     let b = super::super::bodies_of(&prj, "t")[0].clone();
     assert_eq!((b.grow.as_str(), b.repeat.as_str(), b.mode()), ("count-2", "", "grows"));
-    assert!(b.cuts.is_none());
     set(&mut prj, "t", &t, r::JOIN, "difference", &Context::Always).unwrap();
-    assert_eq!(super::super::bodies_of(&prj, "t")[0].cuts, Some(openecraft_parts::bodies::Cuts::All));
+    let b = super::super::bodies_of(&prj, "t")[0].clone();
+    assert_eq!((b.join, b.old_cuts), (openecraft_parts::bodies::Join::Difference, None));
 }
 
 #[test]
@@ -511,7 +511,6 @@ fn a_body_made_in_a_layer_reads_hidden_as_its_base_value() {
     super::super::own_connections(&mut prj, "t").unwrap().push(crate::model::families::Connection { name: "L".into(), ..Default::default() });
     set(&mut prj, "t", &Target::Connection(0), r::TERMINALS, "2,5", &Context::Always).unwrap();
     assert_eq!(base(&prj, "t", &Target::Connection(0), r::TERMINALS).as_deref(), Some("2.5"));
-    assert!(base(&prj, "t", &t, r::CUTS).is_some(), "what a body cuts is read too (older data)");
 }
 
 #[test]

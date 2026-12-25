@@ -5,7 +5,7 @@ fn values(pairs: &[(&str, f32)]) -> Values {
 }
 
 fn body(shape: Shape) -> Body {
-    Body { name: String::new(), id: String::new(), hidden: false, shape, at: [0.0; 3], color: white(), when: Vec::new(), join: Join::Union, repeat: String::new(), shift: String::new(), grow: String::new(), step: [0.0; 3], raise: String::new(), changes: Vec::new(), steps: Default::default(), group: String::new(), rules: Vec::new(), cuts: None, cut_list: Vec::new(), uncut: false }
+    Body { name: String::new(), id: String::new(), hidden: false, shape, at: [0.0; 3], color: white(), when: Vec::new(), join: Join::Union, repeat: String::new(), shift: String::new(), grow: String::new(), step: [0.0; 3], raise: String::new(), changes: Vec::new(), steps: Default::default(), group: String::new(), rules: Vec::new(), old_cuts: None, old_cut_list: Vec::new(), uncut: false }
 }
 
 fn x_extent(m: &Mesh3d) -> (f32, f32) {
@@ -460,27 +460,27 @@ fn volume_of_box_pieces(p: &[Made]) -> f32 {
 }
 
 #[test]
-fn a_cut_set_to_cut_reaches_bodies_after_it_and_spares_the_uncut() {
-    // Review R52.6: the order of the list does not matter, "not cut" is kept whole.
+fn a_cut_takes_from_the_bodies_before_it_and_spares_the_uncut() {
+    // B7.3 (review R53.13): the order alone decides; what lies after the cut stays whole.
     let mut hole = body(Shape::Box { size: [2.0, 2.0, 20.0] });
     hole.at = [4.0, 4.0, -5.0];
     hole.join = Join::Difference;
     let block = body(Shape::Box { size: [10.0, 10.0, 10.0] });
-    // A file written before: only the bodies before the cut.
     assert!((volume_of_box_pieces(&pieces(&[hole.clone(), block.clone()], &Values::new())) - 1000.0).abs() < 1e-3);
-    hole.cuts = Some(Cuts::All);
-    assert!((volume_of_box_pieces(&pieces(&[hole.clone(), block.clone()], &Values::new())) - 960.0).abs() < 1e-3);
+    assert!((volume_of_box_pieces(&pieces(&[block.clone(), hole.clone()], &Values::new())) - 960.0).abs() < 1e-3);
     let mut insert = block.clone();
     insert.uncut = true;
-    assert!((volume_of_box_pieces(&pieces(&[hole.clone(), insert.clone()], &Values::new())) - 1000.0).abs() < 1e-3);
+    assert!((volume_of_box_pieces(&pieces(&[insert.clone(), hole.clone()], &Values::new())) - 1000.0).abs() < 1e-3);
     // The rule "uncut" sets it too.
     let mut ruled = block.clone();
     ruled.rules.push(crate::rules::Rule { field: crate::rules::UNCUT.into(), value: "1".into(), ..Default::default() });
-    assert!((volume_of_box_pieces(&pieces(&[hole.clone(), ruled], &Values::new())) - 1000.0).abs() < 1e-3);
+    assert!((volume_of_box_pieces(&pieces(&[ruled, hole.clone()], &Values::new())) - 1000.0).abs() < 1e-3);
 }
 
 #[test]
-fn a_cut_reaches_its_group_its_chosen_bodies_or_its_condition() {
+fn the_setting_cuts_of_older_files_becomes_an_order_that_cuts_the_same() {
+    // U12: a file of before B7.3 that cut by group, by chosen bodies or by condition is put
+    // in an order that cuts exactly these; the setting is gone afterwards.
     let mut hole = body(Shape::Box { size: [2.0, 2.0, 20.0] });
     hole.at = [4.0, 4.0, -5.0];
     hole.join = Join::Difference;
@@ -491,44 +491,58 @@ fn a_cut_reaches_its_group_its_chosen_bodies_or_its_condition() {
     b.at = [20.0, 0.0, 0.0];
     let mut hole_b = hole.clone();
     hole_b.at = [24.0, 4.0, -5.0];
-    let cut = |c: &Body, cb: &Body, a: &Body, b: &Body| volume_of_box_pieces(&pieces(&[c.clone(), cb.clone(), a.clone(), b.clone()], &Values::new()));
-    // Group: only the bodies of the cut's group.
+    let cut = |list: Vec<Body>, v: &Values| {
+        let mut list = list;
+        assert_eq!(order_old_cuts(&mut list), (true, true));
+        assert!(list.iter().all(|x| x.old_cuts.is_none() && x.old_cut_list.is_empty() && !x.rules.iter().any(|r| r.field == crate::rules::CUTS)));
+        volume_of_box_pieces(&pieces(&list, v))
+    };
+    // Group: only the bodies of the cut's group (A), not B.
     a.group = "frame".into();
-    hole.group = "frame".into();
-    hole_b.group = "frame".into();
     for h in [&mut hole, &mut hole_b] {
-        h.cuts = Some(Cuts::Group);
+        h.group = "frame".into();
+        h.old_cuts = Some("group".into());
     }
-    assert!((cut(&hole, &hole_b, &a, &b) - 1960.0).abs() < 1e-3);
-    // Chosen: by name.
+    assert!((cut(vec![hole.clone(), hole_b.clone(), a.clone(), b.clone()], &Values::new()) - 1960.0).abs() < 1e-3);
+    // Chosen: by name (B), not A.
     for h in [&mut hole, &mut hole_b] {
         h.group.clear();
-        h.cuts = Some(Cuts::Chosen);
-        h.cut_list = vec!["B".into()];
+        h.old_cuts = Some("chosen".into());
+        h.old_cut_list = vec!["B".into()];
     }
     a.group.clear();
-    assert!((cut(&hole, &hole_b, &a, &b) - 1960.0).abs() < 1e-3);
-    // Condition: the same terms.
+    assert!((cut(vec![hole.clone(), hole_b.clone(), a.clone(), b.clone()], &Values::new()) - 1960.0).abs() < 1e-3);
+    // Condition: the same terms (B).
     for h in [&mut hole, &mut hole_b] {
-        h.cuts = Some(Cuts::Condition);
+        h.old_cuts = Some("condition".into());
+        h.old_cut_list.clear();
         h.when = vec!["flush".into()];
     }
     b.when = vec!["flush".into()];
     let v = values(&[("flush", 1.0)]);
-    assert!((volume_of_box_pieces(&pieces(&[hole.clone(), hole_b.clone(), a.clone(), b.clone()], &v)) - 1960.0).abs() < 1e-3);
-    // A rule sets what it cuts.
-    hole.cuts = None;
-    hole.rules.push(crate::rules::Rule { field: crate::rules::CUTS.into(), value: "all".into(), ..Default::default() });
-    assert_eq!(hole.applied(&v).cuts, Some(Cuts::All));
+    assert!((cut(vec![hole.clone(), hole_b.clone(), a.clone(), b.clone()], &v) - 1960.0).abs() < 1e-3);
+    // All: also the bodies after it; a rule "Cuts" goes with the setting.
+    hole.old_cuts = Some("all".into());
+    hole.when.clear();
+    hole.rules.push(crate::rules::Rule { field: crate::rules::CUTS.into(), value: "group".into(), ..Default::default() });
+    assert!((cut(vec![hole.clone(), a.clone()], &Values::new()) - 960.0).abs() < 1e-3);
+    // Read from a file and never written again.
+    let read: Body = serde_json::from_str(r#"{"name": "H", "shape": "box", "size": [1, 1, 1], "join": "difference", "cuts": "all"}"#).unwrap();
+    assert_eq!(read.old_cuts.as_deref(), Some("all"));
+    assert!(!serde_json::to_string(&read).unwrap().contains("cuts"));
+    // Without the setting the order stays.
+    let mut plain = vec![a.clone(), hole.clone()];
+    plain[1].old_cuts = None;
+    plain[1].rules.clear();
+    assert_eq!(order_old_cuts(&mut plain), (false, true));
 }
 
 #[test]
-fn the_cee_outlet_looks_as_before_with_its_cut_set_to_cut() {
-    // Review R52.6: the opening cuts every body, the lid and its hinge are "not cut", as
-    // when the opening cut only the bodies before it.
+fn the_cee_outlet_keeps_its_lid_whole() {
+    // The opening cuts the bodies before it; the lid and its hinge lie after it and are "not cut".
     let now = cee_outlet().to_vec();
-    assert_eq!(now[3].cuts, Some(Cuts::All));
-    let before: Vec<Body> = now.iter().map(|b| Body { cuts: None, uncut: false, ..b.clone() }).collect();
+    assert!(now.iter().all(|b| b.old_cuts.is_none()));
+    let before: Vec<Body> = now.iter().map(|b| Body { uncut: false, ..b.clone() }).collect();
     let (a, b) = (mesh(&now, &Values::new()), mesh(&before, &Values::new()));
     assert_eq!(a.vertices, b.vertices);
     assert_eq!(a.triangles, b.triangles);

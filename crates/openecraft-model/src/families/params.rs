@@ -539,13 +539,29 @@ impl Parameters {
     /// answers whether there was one.
     pub fn rekey_variant(&mut self, old: &str, new: &str) -> bool {
         let param = self.variants_param();
-        let Some(x) = self.list.iter_mut().filter(|p| p.key == param && p.role == Role::Settable).flat_map(|p| p.values.iter_mut()).find(|x| x.key == old) else { return false };
-        x.key = new.into();
-        for s in self.sets.iter_mut().filter_map(|s| s.values.get_mut(param)).filter(|x| *x == old) {
+        if !self.list.iter().filter(|p| p.key == param && p.role == Role::Settable).flat_map(|p| &p.values).any(|x| x.key == old) {
+            return false;
+        }
+        self.follow_variant(old, new);
+        true
+    }
+
+    /// Variant `old` named `new` wherever this list names it: its value, the default, the
+    /// value sets, the presets and "available for" (also where it only names a variant of a
+    /// base family).
+    pub fn follow_variant(&mut self, old: &str, new: &str) {
+        let param = self.variants_param();
+        for p in self.list.iter_mut().filter(|p| p.key == param && p.role == Role::Settable) {
+            p.values.iter_mut().filter(|x| x.key == old).for_each(|x| x.key = new.into());
+            if p.default == old {
+                p.default = new.into();
+            }
+        }
+        let sets = self.sets.iter_mut().map(|s| &mut s.values).chain(self.presets.iter_mut().map(|p| &mut p.values));
+        for s in sets.filter_map(|v| v.get_mut(param)).filter(|x| *x == old) {
             *s = new.into();
         }
         self.map_fits(|x| Some(if x == old { new.to_string() } else { x.to_string() }));
-        true
     }
 
     /// Gives the value or the yes / no `old` (not a variant) the key `new` (defaults, value sets

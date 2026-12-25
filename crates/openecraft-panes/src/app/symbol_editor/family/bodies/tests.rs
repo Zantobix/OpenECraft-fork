@@ -908,7 +908,7 @@ fn a_click_meets_what_is_seen_where_a_body_of_another_layer_cuts() {
     let keys = add_named_parameter(&mut prj, "t", &NamedParameter { kind: Some(ParameterKind::AtMost), name: "Hole".into(), values: vec!["hole".into()], ..Default::default() }).unwrap();
     let back = Body { name: "Back".into(), ..Body::new(Shape::Box { size: [40.0, 40.0, 10.0] }) };
     let front = Body { name: "Front".into(), at: [0.0, 0.0, 10.0], ..Body::new(Shape::Box { size: [40.0, 40.0, 10.0] }) };
-    let hole = Body { name: "Hole".into(), at: [15.0, 15.0, 5.0], join: Join::Difference, cuts: Some(Cuts::All), when: vec![keys[0].clone()], ..Body::new(Shape::Box { size: [10.0, 10.0, 30.0] }) };
+    let hole = Body { name: "Hole".into(), at: [15.0, 15.0, 5.0], join: Join::Difference, when: vec![keys[0].clone()], ..Body::new(Shape::Box { size: [10.0, 10.0, 30.0] }) };
     families::set_bodies(&mut prj, "t", vec![back, front, hole]).unwrap();
     let shown = families::shown_options(&prj, "t", std::slice::from_ref(&keys[0]));
     let zero = families::zero_of(&prj, "t");
@@ -982,19 +982,19 @@ fn the_zero_point_of_a_value_places_the_model_at_the_wall() {
 }
 
 #[test]
-fn a_cut_set_to_cut_reaches_the_flush_box_of_a_layer_after_it_on_canvas_and_in_the_preview() {
-    // Review R52.6 (picture 122): the opening cut away, the flush box of the layer
-    // "flush" after it in the list is cut on the drawing area and in the preview alike;
+fn a_cut_reaches_the_flush_box_of_a_layer_before_it_on_canvas_and_in_the_preview() {
+    // Review R52.6 (picture 122), B7.3: the opening cut away, the flush box of the layer
+    // "flush" before it in the list is cut on the drawing area and in the preview alike;
     // the insert, "not cut away", stays whole.
     use openecraft_core::families::drawings::{add_named_parameter, NamedParameter, ParameterKind};
     let mut prj = Project::default();
     families::define(&mut prj, openecraft_core::model::families::DeviceFamily { key: "t".into(), name: "T".into(), ..Default::default() }).unwrap();
     let keys = add_named_parameter(&mut prj, "t", &NamedParameter { kind: Some(ParameterKind::Exactly), name: "Mounting".into(), values: vec!["surface".into(), "flush".into()], ..Default::default() }).unwrap();
     let frame = Body { name: "Frame".into(), ..Body::new(Shape::Box { size: [80.0, 80.0, 2.0] }) };
-    let opening = Body { name: "Opening".into(), at: [12.0, 12.0, -50.0], join: Join::Difference, cuts: Some(Cuts::All), ..Body::new(Shape::Box { size: [56.0, 56.0, 60.0] }) };
+    let opening = Body { name: "Opening".into(), at: [12.0, 12.0, -50.0], join: Join::Difference, ..Body::new(Shape::Box { size: [56.0, 56.0, 60.0] }) };
     let insert = Body { name: "Socket insert".into(), at: [14.0, 14.0, 4.0], uncut: true, ..Body::new(Shape::Box { size: [52.0, 52.0, 1.0] }) };
     let flush = Body { name: "Flush box".into(), when: vec![keys[1].clone()], at: [40.0, 40.0, -45.0], ..Body::new(Shape::Cylinder { r: 30.0, len: 45.0, axis: 2 }) };
-    families::set_bodies(&mut prj, "t", vec![frame.clone(), opening.clone(), insert.clone(), flush.clone()]).unwrap();
+    families::set_bodies(&mut prj, "t", vec![frame.clone(), flush.clone(), insert.clone(), opening.clone()]).unwrap();
     let row = Row::Option(keys[1].clone());
     let shown = families::shown_options(&prj, "t", std::slice::from_ref(&keys[1]));
     let canvas = |prj: &Project, context| model(prj, "t", ("", &shown), (&row, None), Shown::canvas(context)).unwrap();
@@ -1003,9 +1003,9 @@ fn a_cut_set_to_cut_reaches_the_flush_box_of_a_layer_after_it_on_canvas_and_in_t
     assert_eq!(cut.0.vertices.len(), cut.1.vertices.len(), "drawing area and preview the same");
     // Without the opening the flush box and the frame are whole: the cut changed them.
     families::set_bodies(&mut prj, "t", vec![frame.clone(), insert.clone(), flush.clone()]).unwrap();
-    assert_ne!(preview(&prj).vertices.len(), cut.1.vertices.len(), "the flush box after the opening is cut");
+    assert_ne!(preview(&prj).vertices.len(), cut.1.vertices.len(), "the flush box before the opening is cut");
     // The layer alone on the drawing area: the opening of the base cuts it there too.
-    families::set_bodies(&mut prj, "t", vec![frame.clone(), opening.clone(), insert.clone(), flush.clone()]).unwrap();
+    families::set_bodies(&mut prj, "t", vec![frame.clone(), flush.clone(), insert.clone(), opening.clone()]).unwrap();
     let alone = canvas(&prj, false);
     families::set_bodies(&mut prj, "t", vec![flush.clone()]).unwrap();
     assert_ne!(alone.vertices.len(), canvas(&prj, false).vertices.len(), "the flush box of the layer is cut on the drawing area");
@@ -1013,7 +1013,7 @@ fn a_cut_set_to_cut_reaches_the_flush_box_of_a_layer_after_it_on_canvas_and_in_t
     let with = |uncut| {
         let mut p = Project::default();
         families::define(&mut p, openecraft_core::model::families::DeviceFamily { key: "t".into(), name: "T".into(), ..Default::default() }).unwrap();
-        families::set_bodies(&mut p, "t", vec![opening.clone(), Body { uncut, ..insert.clone() }]).unwrap();
+        families::set_bodies(&mut p, "t", vec![Body { uncut, ..insert.clone() }, opening.clone()]).unwrap();
         model(&p, "t", ("", &[]), (&Row::Base, None), Shown::Preview(Preview::default())).map_or(0, |m| m.triangles.len())
     };
     assert_eq!((with(true) > 0, with(false)), (true, 0));

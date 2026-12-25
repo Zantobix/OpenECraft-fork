@@ -445,8 +445,6 @@ pub enum Kind {
 }
 
 /// The ways a body is joined (review R50.7).
-/// What a cut cuts (review R52.6), as Expert names it.
-pub const CUTS: [(&str, &str); 4] = [("all", tr_const!("all bodies")), ("group", tr_const!("only bodies of the same group")), ("chosen", tr_const!("only chosen bodies")), ("condition", tr_const!("bodies with the same condition"))];
 /// The axes of a cylinder.
 pub const AXES: [(&str, &str); 3] = [("0", "x"), ("1", "y"), ("2", "z")];
 /// The directions of a connection.
@@ -480,7 +478,6 @@ pub fn settings_of(t: &Target, repeated: bool) -> Vec<Setting> {
             vec![
                 s(pr::VISIBLE, tr_const!("Visible"), Kind::Flag),
                 s(pr::JOIN, tr_const!("Join"), Kind::Choice(openecraft_core::families::schema::JOINS)),
-                s(pr::CUTS, tr_const!("Cuts"), Kind::Choice(&CUTS)),
                 s(pr::UNCUT, tr_const!("not cut away"), Kind::Flag),
                 s(pr::COLOR, tr_const!("Colour"), Kind::Colour),
                 s(pr::SIZE, tr_const!("Size (mm)"), Kind::Triple(["x", "y", "z"])),
@@ -746,12 +743,11 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
         if s.field == pr::AXIS && base_value(prj, key, t, pr::AXIS, None).is_empty() {
             continue;
         }
-        // Review R52.6 until B7.3 (R53.13): "Cuts" on a body that cuts, "not cut away" on one
-        // that is added, only where older data set them (the order alone decides what is cut).
+        // B7.3 (R53.13): the order alone decides what is cut; "not cut away" on a body that is
+        // added, only where older data set it.
         let join = body.as_ref().map(|b| b.join);
-        let old_cut = body.as_ref().is_some_and(|b| b.cuts.is_some() || !b.cut_list.is_empty() || b.rules.iter().any(|r| r.field == pr::CUTS));
         let old_uncut = body.as_ref().is_some_and(|b| b.uncut || b.rules.iter().any(|r| r.field == pr::UNCUT));
-        if (s.field == pr::CUTS && (join != Some(Join::Difference) || !old_cut)) || (s.field == pr::UNCUT && (join != Some(Join::Union) || !old_uncut)) {
+        if s.field == pr::UNCUT && (join != Some(Join::Union) || !old_uncut) {
             continue;
         }
         // An element without a colour of its own (a line) has no line Colour.
@@ -809,26 +805,6 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
         );
         // Review R57.3: a field kept per view has the row of the drawings under it, as at the other levels.
         super::props_ui::drawing_row(ui, prj, key, t, s.field, edits);
-        if let (pr::CUTS, Target::Body(i), Some(b)) = (s.field, t, &body) {
-            if b.cuts == Some(openecraft_parts::bodies::Cuts::Chosen) {
-                let mut b = b.clone();
-                let changed = ui.horizontal(|ui| {
-                    ui.add_space(100.0);
-                    ui.vertical(|ui| bodies::chosen_cuts(ui, prj, key, &mut b)).inner
-                }).inner;
-                if changed {
-                    if let Some(f) = families::get(prj, key) {
-                        let mut list = families::bodies_of(prj, key).to_vec();
-                        if let Some(x) = list.get_mut(*i) {
-                            *x = b;
-                            let mut own = families::editable(f);
-                            families::put_bodies(prj, &mut own, list);
-                            edits.push(Edit::Family(Box::new(own)));
-                        }
-                    }
-                }
-            }
-        }
     }
     // The rule on Visible written the other way round, while its rules are edited.
     if st.draft.as_ref().is_some_and(|d| d.target == *t && d.field == pr::VISIBLE) {
