@@ -1140,7 +1140,7 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                     expert::properties(ui, prj, k, &t, (&name, tr("Connection")), &values, None, &[], &mut se.expert, edits);
                 } else {
                     bodies::connection_settings(ui, prj, k, i, &bodies::condition_of_row(&se.row), edits);
-                    rules_of_level(ui, prj, k, se.level, &t, &values, edits);
+                    rules_of_level(ui, prj, k, se.level, &t, (&values, None), &mut se.expert, edits);
                 }
             }
             (Doc::Family(k), View::Model, Some(i)) if i < bodies::layered(prj, k).len() => {
@@ -1158,7 +1158,7 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                 } else {
                     ui.label(RichText::new(tr("Properties of the body")).strong());
                     bodies::body_settings(ui, prj, (k, &se.row), i, (look, shown), se.level, edits);
-                    rules_of_level(ui, prj, k, se.level, &t, &rule_values(prj, k, se, look, shown), edits);
+                    rules_of_level(ui, prj, k, se.level, &t, (&rule_values(prj, k, se, look, shown), None), &mut se.expert, edits);
                 }
             }
             // Review R50.13: the zero point chosen in Expert, its place with "when"; below
@@ -1194,10 +1194,15 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
 
 /// The rules of target `t` as level `level` shows them (review R48 B): edited in Expert,
 /// those without a layer read only in Advanced, none in Basic.
-pub fn rules_of_level(ui: &mut egui::Ui, prj: &Project, k: &str, level: crate::app::symbol_editor::Level, t: &openecraft_core::families::rules::Target, values: &openecraft_parts::bodies::Values, edits: &mut Vec<Edit>) {
+/// In Advanced the buttons "when" open the rule window for rules of one condition (B23.6).
+#[allow(clippy::too_many_arguments)]
+pub fn rules_of_level(ui: &mut egui::Ui, prj: &Project, k: &str, level: crate::app::symbol_editor::Level, t: &openecraft_core::families::rules::Target, (values, prim): (&openecraft_parts::bodies::Values, Option<&Prim>), st: &mut expert::ExpertState, edits: &mut Vec<Edit>) {
     match level.rank() {
         schema_rank::EXPERT => rules_ui::rules_section(ui, prj, k, t, values, edits),
-        schema_rank::ADVANCED => rules_ui::locked_rules(ui, prj, k, t),
+        schema_rank::ADVANCED => {
+            expert::when_row(ui, prj, k, t, prim, st);
+            rules_ui::locked_rules(ui, prj, k, t);
+        }
         _ => {}
     }
 }
@@ -2535,7 +2540,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                         if se.level.rank() == schema_rank::EXPERT {
                             expert::properties(ui, prj, key, &t, ("", ""), &values, prim.as_ref(), &[], &mut se.expert, edits);
                         } else {
-                            rules_of_level(ui, prj, key, se.level, &t, &values, edits);
+                            rules_of_level(ui, prj, key, se.level, &t, (&values, prim.as_ref()), &mut se.expert, edits);
                         }
                     }
                 }

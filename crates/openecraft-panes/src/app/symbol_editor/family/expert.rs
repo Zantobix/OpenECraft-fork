@@ -29,8 +29,8 @@ pub struct ExpertState {
     pub faded: bool,
     /// The overview of the rules is open (Mock R48-5).
     pub overview: bool,
-    /// What the overview shows: the parameter and the element filtered, table or text.
-    pub overview_filter: (String, String, bool),
+    /// What the overview shows: the parameter and the element filtered.
+    pub overview_filter: (String, String),
     /// The level is to be switched down from Expert to this one (Mock R48-8, review R51.16),
     /// with what becomes of the rules that have no layer.
     pub switching: Option<Level>,
@@ -808,6 +808,31 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
     }
 }
 
+/// The buttons "when n" of the settings of `t` in one line (B23.6: Advanced reaches the rule
+/// window at the element as Expert does), each opening the window of the rules of its setting.
+pub fn when_row(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, prim: Option<&Prim>, st: &mut ExpertState) {
+    let (c, vars, rules) = (cs(ui), condition_vars(prj, key), fr::of(prj, key, t));
+    let text = matches!(prim, Some(Prim::Text { .. }));
+    let list: Vec<_> = settings_of(t, true).into_iter().filter(|s| (s.field != pr::TEXT || text) && openecraft_core::families::values::ruled_in_drawing(t, s.field)).collect();
+    if list.is_empty() {
+        return;
+    }
+    ui.add_space(4.0);
+    ui.horizontal_wrapped(|ui| {
+        ui.label(RichText::new(tr("Rules")).strong());
+        for s in list {
+            let editing = st.draft.as_ref().is_some_and(|d| d.target == *t && d.field == s.field);
+            if when_button(ui, (&c, &vars), (&s.title, &on_field(&rules, s.field)), editing).clicked() {
+                let base = match (s.field, prim) {
+                    (pr::TEXT, Some(Prim::Text { text, .. })) => text.clone(),
+                    _ => base_value(prj, key, t, s.field, prim),
+                };
+                st.draft = Some(Draft::of_field(prj, key, t, s.field, &base));
+            }
+        }
+    });
+}
+
 /// The button "when n" of a setting (`title` before it where it stands without its row): it
 /// opens the window of its rules `mine`, its tooltip names them ([`when_tip`]).
 fn when_button(ui: &mut egui::Ui, (c, vars): (&Colours, &[Var]), (title, mine): (&str, &[(usize, &Rule)]), editing: bool) -> egui::Response {
@@ -1113,6 +1138,12 @@ impl Draft {
     }
 }
 
+/// Whether draft `d` has at most one condition clicked as a block (B23.6: what Advanced edits
+/// in the rule window, one value of one parameter).
+pub fn one_condition(d: &Draft) -> bool {
+    !d.text && d.lines.len() <= 1 && d.lines.iter().all(|l| matches!(l, Line::One(_)))
+}
+
 /// Whether draft `d` says something else than the rule of `mine` (the rules of its setting
 /// with their places) it edits: a new rule, another value, or a condition of another meaning
 /// (the same condition written another way, `! (pin)` clicked as `!pin`, is no change).
@@ -1396,7 +1427,8 @@ fn join_button(ui: &mut egui::Ui, all: bool, k: usize) -> bool {
 
 /// The lines `lines` joined by `all` in the rule window, a group as a frame with its
 /// brackets (reviews R50.8, R51.7), as deep as wanted; each join switches on its own.
-fn lines_ui(ui: &mut egui::Ui, vars: &[Var], (all, lines): (&mut bool, &mut Vec<Line>), id: egui::Id) {
+/// `single`: Advanced (B23.6), one line only, without joins and brackets.
+fn lines_ui(ui: &mut egui::Ui, vars: &[Var], (all, lines): (&mut bool, &mut Vec<Line>), id: egui::Id, single: bool) {
     let c = cs(ui);
     let joined = *all;
     let mut drop: Option<usize> = None;
@@ -1410,6 +1442,11 @@ fn lines_ui(ui: &mut egui::Ui, vars: &[Var], (all, lines): (&mut bool, &mut Vec<
         match line {
             Line::One(b) => {
                 ui.horizontal(|ui| {
+                    if single {
+                        // One condition: the block alone, it cannot be taken away.
+                        block_ui(ui, vars, b, id);
+                        return;
+                    }
                     if join_button(ui, joined, k) {
                         switch = Some(k);
                     }
@@ -1436,7 +1473,7 @@ fn lines_ui(ui: &mut egui::Ui, vars: &[Var], (all, lines): (&mut bool, &mut Vec<
                         ui.horizontal_top(|ui| {
                             ui.label(RichText::new("(").size(20.0).color(c.when));
                             ui.vertical(|ui| {
-                                lines_ui(ui, vars, (inner_all, inner), id);
+                                lines_ui(ui, vars, (inner_all, inner), id, false);
                                 ui.horizontal(|ui| {
                                     ui.label(RichText::new(")").size(20.0).color(c.when));
                                     if !neg && ui.small_button(tr("Remove brackets")).on_hover_text(tr("The lines of the brackets join the lines around them")).clicked() {
@@ -1471,6 +1508,9 @@ fn lines_ui(ui: &mut egui::Ui, vars: &[Var], (all, lines): (&mut bool, &mut Vec<
     } else if let Some(k) = wrap {
         let one = lines.remove(k);
         lines.insert(k, Line::Group(!joined, vec![one, Line::One(new_block(vars))]));
+    }
+    if single {
+        return;
     }
     ui.horizontal(|ui| {
         ui.add_space(48.0);
@@ -1524,9 +1564,18 @@ pub fn without_layer(prj: &Project, key: &str) -> Vec<(String, Target, Rule, Str
 /// always beside them the condition as text (`&&`, `||`, `!`), "then" the value; the rule as
 /// a sentence; at the right the help.
 #[allow(clippy::too_many_lines)]
-pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Values, st: &mut ExpertState, edits: &mut Vec<Edit>) {
+///
+/// `single`: opened in Advanced (B23.6), the same window for rules of one condition (one
+/// value of one parameter); a rule that says more is seen there only.
+pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Values, st: &mut ExpertState, edits: &mut Vec<Edit>, single: bool) {
     let Some(mut d) = st.draft.take() else { return };
     let vars = condition_vars(prj, key);
+    if single && d.lines.is_empty() && d.when.trim().is_empty() && !vars.is_empty() {
+        d.lines.push(Line::One(new_block(&vars)));
+        d.text = false;
+        d.when = d.written(&vars);
+    }
+    let editable = !single || one_condition(&d);
     let domain = fr::domain(prj, key);
     let mut done = false;
     let setting = settings_of(&d.target, true).into_iter().find(|s| s.field == d.field);
@@ -1537,7 +1586,7 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
     let base = base_value(prj, key, &d.target, &d.field, None);
     let mut switch: Option<Draft> = None;
     let readable = d.when.trim().is_empty() || expr::parse(&d.when).is_ok();
-    let pending = readable && draft_changed(&mine, &d);
+    let pending = readable && editable && draft_changed(&mine, &d);
     // B18, R53.15: the one frame; closed with the rule not applied it asks first. Apply keeps
     // the window open for the next rule; Enter stays with the fields of the conditions.
     let frame = crate::app::dialog::Frame::new("symed_rule_window", RichText::new(&d.title).strong()).apply(tr_const!("Apply"), pending).entries(pending).width(1100.0).resizable().no_enter();
@@ -1639,6 +1688,9 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
                 ui.horizontal(|ui| {
                     rule_word(ui, tr("when"));
                     ui.add_space(8.0);
+                    if single {
+                        return;
+                    }
                     let click = ui.add_enabled(clickable || !d.text, egui::Button::selectable(!d.text, tr("Click"))).on_hover_text(tr("The condition as building blocks: parameter, comparison, value")).on_disabled_hover_text(tr("This condition says more than the building blocks can (or it has a mistake): it is edited as text"));
                     if click.clicked() && d.text {
                         if let Some((all, lines)) = blocks_of(&vars, &d.when) {
@@ -1652,7 +1704,11 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
                     }
                 });
                 ui.add_space(4.0);
-                if d.text {
+                if !editable {
+                    // B23.6: a rule of Expert is read in Advanced, not changed.
+                    ui.horizontal_wrapped(|ui| condition(ui, &vars, &d.when));
+                    note_text(ui, Note::Warn, tr("Rules are edited in Expert; here they are seen only"));
+                } else if d.text {
                     // Review R57.5: written with the names and values in the language shown, kept
                     // as the family stores them.
                     let kept = ui.scope_id().with("when_shown");
@@ -1684,7 +1740,7 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
                     }
                 } else {
                     let Draft { all, lines, .. } = &mut d;
-                    lines_ui(ui, &vars, (all, lines), ui.make_persistent_id("symed_rule_line"));
+                    lines_ui(ui, &vars, (all, lines), ui.make_persistent_id("symed_rule_line"), single);
                     if d.lines != before.lines || d.all != before.all {
                         d.when = d.written(&vars);
                     }
@@ -1730,7 +1786,7 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
         });
         // Another rule chosen: the one edited is applied first where it can be read.
         if let Some(next) = switch.take() {
-            if readable && changed(&d) && d.index.is_some() {
+            if readable && editable && changed(&d) && d.index.is_some() {
                 edits.push(Edit::Rule(d.target.clone(), d.index, Some(Rule::new(&d.field, d.when.trim(), &d.value))));
             }
             let left = std::mem::replace(&mut d, next);
@@ -1739,7 +1795,7 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
             }
         }
     });
-    if out == crate::app::dialog::Framed::Applied {
+    if out == crate::app::dialog::Framed::Applied && editable {
         edits.push(Edit::Rule(d.target.clone(), d.index, Some(Rule::new(&d.field, d.when.trim(), &d.value))));
         if d.index.is_none() {
             d.index = Some(rules.len());
@@ -2014,7 +2070,7 @@ pub fn overview_window(ctx: &egui::Context, prj: &Project, key: &str, se: &mut S
     let lines = overview_lines(prj, key);
     // B18: the one frame (it only shows: Close, Esc, the cross).
     let out = crate::app::dialog::Frame::new("symed_rules_overview", tr("Overview of the rules")).width(1100.0).resizable().show(ctx, |ui| {
-        let (param, element, table) = &mut se.expert.overview_filter;
+        let (param, element) = &mut se.expert.overview_filter;
         ui.horizontal(|ui| {
             ui.label(tr("Parameter"));
             egui::ComboBox::from_id_salt("symed_overview_param").selected_text(if param.is_empty() { tr("all").to_string() } else { var_of(&vars, param).map_or_else(|| param.clone(), |v| v.shown.clone()) }).show_ui(ui, |ui| {
@@ -2032,8 +2088,6 @@ pub fn overview_window(ctx: &egui::Context, prj: &Project, key: &str, se: &mut S
                     ui.selectable_value(element, n.clone(), n);
                 }
             });
-            ui.selectable_value(table, false, tr("Text"));
-            ui.selectable_value(table, true, tr("Table"));
         });
         ui.separator();
         let reads = |l: &OverviewLine, p: &str| p.is_empty() || l.when.as_deref().is_some_and(|w| expr::parse(w).is_ok_and(|e| e.names().iter().any(|n| var_of(&vars, n).is_some_and(|v| v.name == p) || value_of(&vars, n).is_some_and(|(v, _)| v.name == p))));
@@ -2047,51 +2101,8 @@ pub fn overview_window(ctx: &egui::Context, prj: &Project, key: &str, se: &mut S
                     if shown.is_empty() {
                         ui.weak(tr("No rules yet: a rule is put on a setting with \"when\" beside it in the properties."));
                     }
-                    if *table {
-                        overview_table(ui, prj, key, &vars, param);
-                        return;
-                    }
-                    let mut last: Option<&Target> = None;
-                    let mut last_setting = String::new();
-                    for l in &shown {
-                        if last != Some(&l.target) {
-                            ui.add_space(6.0);
-                            ui.horizontal(|ui| {
-                                ui.label(RichText::new(&l.element).strong().size(15.0));
-                                ui.label(RichText::new(&l.kind).weak());
-                            });
-                            last = Some(&l.target);
-                            last_setting.clear();
-                        }
-                        let r = ui.horizontal(|ui| {
-                            let title = if last_setting == l.setting { String::new() } else { l.setting.clone() };
-                            ui.add_sized([150.0, 18.0], egui::Label::new(RichText::new(title).monospace().weak()));
-                            last_setting.clone_from(&l.setting);
-                            match &l.when {
-                                Some(w) => {
-                                    rule_word(ui, tr("when"));
-                                    condition(ui, &vars, w);
-                                }
-                                None => {
-                                    rule_word(ui, tr("otherwise"));
-                                }
-                            }
-                            ui.label("→");
-                            // Review R51.1: a colour as its swatch with #rrggbb.
-                            if let Some([r, g, b]) = pr::color(&l.value).filter(|_| l.field == pr::COLOR) {
-                                swatch(ui, openecraft_ui::style::rgb([r, g, b]));
-                            }
-                            ui.label(RichText::new(&l.value).monospace());
-                            if let Some((kind, text)) = &l.hint {
-                                let c = cs(ui);
-                                let colour = if *kind == Note::Error { c.error_line } else { c.warn_line };
-                                ui.label(RichText::new(format!("◀ {text}")).color(colour));
-                            }
-                        });
-                        if r.response.interact(Sense::click()).on_hover_text(tr("A click opens this setting in the properties")).clicked() {
-                            jump = Some((l.target.clone(), l.field.clone()));
-                        }
-                    }
+                    // B22.4, U16 (decision 25.12.2026): one form, the table; the rules in colour in its cells.
+                    overview_table(ui, prj, key, &vars, (param, element), &mut jump);
                 });
             });
             ui.separator();
@@ -2165,8 +2176,22 @@ pub fn overview_window(ctx: &egui::Context, prj: &Project, key: &str, se: &mut S
 
 /// The view "Table" of the overview (Mock R48-5, 5): per element and setting what each
 /// value of the parameter filtered makes of it.
-fn overview_table(ui: &mut egui::Ui, prj: &Project, key: &str, vars: &[Var], param: &str) {
-    let Some(v) = vars.iter().find(|v| v.name == param).or_else(|| vars.iter().find(|v| matches!(v.kind, VarKind::Choice { .. }))) else { return };
+/// A line of the overview table (B22.4, U16): the setting of an element and its value per
+/// column, `true` where a rule with a condition sets it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TableLine {
+    pub target: Target,
+    pub field: String,
+    pub title: String,
+    pub kind: Kind,
+    pub cells: Vec<(String, bool)>,
+}
+
+/// The overview of the rules as a table (B22.4, U16): the parameter of its columns (`param`,
+/// the first choice when empty), the titles of the columns (its values) and a line per setting
+/// with rules of the element `element` (all when empty).
+pub fn overview_rows(prj: &Project, key: &str, vars: &[Var], (param, element): (&str, &str)) -> Option<(String, Vec<String>, Vec<TableLine>)> {
+    let v = vars.iter().find(|v| v.name == param).or_else(|| vars.iter().find(|v| matches!(v.kind, VarKind::Choice { .. }))).or_else(|| vars.first())?;
     let initial = families::initial(prj, key);
     let mut columns: Vec<(String, Values)> = Vec::new();
     let base = fr::values(prj, &initial);
@@ -2201,39 +2226,56 @@ fn overview_table(ui: &mut egui::Ui, prj: &Project, key: &str, vars: &[Var], par
     }
     let dom = fr::domain(prj, key);
     let bodies = families::bodies_of(prj, key);
+    let mut out = Vec::new();
+    for (t, name) in fr::targets(prj, key) {
+        let name = families::translated(&name);
+        if !element.is_empty() && name != element {
+            continue;
+        }
+        let rules = fr::of(prj, key, &t);
+        let repeated = matches!(&t, Target::Body(i) if bodies.get(*i).is_some_and(|b| bodies::repeat_of(b) == bodies::Repeat::PerCount));
+        for s in settings_of(&t, repeated) {
+            if on_field(&rules, s.field).iter().all(|(_, r)| r.when.trim().is_empty()) {
+                continue;
+            }
+            let base = base_value(prj, key, &t, s.field, None);
+            let cells = columns.iter().map(|(_, w)| match effect(&rules, s.field, w, &dom) {
+                Some(i) => (value_text(s.kind, &rules[i].value), !rules[i].when.trim().is_empty()),
+                None => (value_text(s.kind, &base), false),
+            }).collect();
+            out.push(TableLine { target: t.clone(), field: s.field.to_string(), title: format!("{} {}", name, s.title.trim_end_matches(" (mm)")), kind: s.kind, cells });
+        }
+    }
+    Some((v.shown.clone(), columns.into_iter().map(|(t, _)| t).collect(), out))
+}
+
+/// The table of [`overview_rows`] drawn; a click on a line goes to its setting (`jump`).
+fn overview_table(ui: &mut egui::Ui, prj: &Project, key: &str, vars: &[Var], filter: (&str, &str), jump: &mut Option<(Target, String)>) {
+    let Some((shown, columns, lines)) = overview_rows(prj, key, vars, filter) else { return };
+    let ruled = cs(ui).when;
     egui::Grid::new("symed_overview_table").striped(true).spacing([12.0, 4.0]).show(ui, |ui| {
         ui.label("");
-        for (title, _) in &columns {
+        for title in &columns {
             ui.label(RichText::new(title).strong());
         }
         ui.end_row();
-        for (t, name) in fr::targets(prj, key) {
-            let rules = fr::of(prj, key, &t);
-            let repeated = matches!(&t, Target::Body(i) if bodies.get(*i).is_some_and(|b| bodies::repeat_of(b) == bodies::Repeat::PerCount));
-            for s in settings_of(&t, repeated) {
-                if on_field(&rules, s.field).is_empty() {
-                    continue;
-                }
-                let base = base_value(prj, key, &t, s.field, None);
-                let cells: Vec<String> = columns.iter().map(|(_, w)| match effect(&rules, s.field, w, &dom) {
-                    Some(i) => value_text(s.kind, &rules[i].value),
-                    None => value_text(s.kind, &base),
-                }).collect();
-                ui.label(format!("{} {}", families::translated(&name), s.title.trim_end_matches(" (mm)")));
-                for c in cells {
-                    ui.horizontal(|ui| {
-                        if let Some([r, g, b]) = pr::color(&c).filter(|_| s.kind == Kind::Colour) {
-                            swatch(ui, openecraft_ui::style::rgb([r, g, b]));
-                        }
-                        ui.label(c);
-                    });
-                }
-                ui.end_row();
+        for l in lines {
+            if ui.label(&l.title).interact(Sense::click()).on_hover_text(tr("A click opens this setting in the properties")).clicked() {
+                *jump = Some((l.target.clone(), l.field.clone()));
             }
+            for (c, by_rule) in l.cells {
+                ui.horizontal(|ui| {
+                    if let Some([r, g, b]) = pr::color(&c).filter(|_| l.kind == Kind::Colour) {
+                        swatch(ui, openecraft_ui::style::rgb([r, g, b]));
+                    }
+                    ui.label(if by_rule { RichText::new(c).color(ruled) } else { RichText::new(c) });
+                });
+            }
+            ui.end_row();
         }
     });
     ui.add_space(4.0);
-    ui.label(RichText::new(tr_fmt!("View Table: what each value of {} makes of the settings", v.shown)).weak());
+    ui.label(RichText::new(tr_fmt!("View Table: what each value of {} makes of the settings", shown)).weak());
 }
 
 // ---------------------------------------------------------------- the levels

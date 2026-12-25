@@ -1,2 +1,6 @@
 - **Symbol editor: small findings:** a text just set has its placeholder *Text* marked, so
-  typing replaces it.
+  typing replaces it. In *Advanced* an element, body or connection shows *when* beside its
+  settings and opens the same window of rules as *Expert*, for rules of one condition (one
+  value of one parameter); a rule that says more is read there only. The overview of the rules
+  is a table only, the values set by a rule in its colour, filtered by parameter and element;
+  a click on a line goes to its setting.

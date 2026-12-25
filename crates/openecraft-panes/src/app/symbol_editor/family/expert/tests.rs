@@ -749,3 +749,43 @@ fn the_room_of_a_colour_field_holds_its_text_so_that_now_does_not_overlap_it() {
     out.textures_delta.clear();
     assert!(need >= drawn, "{need} < {drawn}");
 }
+
+#[test]
+fn advanced_reaches_the_rule_window_with_one_condition() {
+    // B23.6 (found with the mouse in P22c): Advanced shows "when" at the element and opens
+    // the same rule window, for one condition only; a rule of Expert is read there.
+    let (prj, k) = socket();
+    let t = Target::Body(0);
+    assert!(one_condition(&Draft::of(&prj, &k, &t, None, &Rule::new(pr::COLOR, "{USB charger}", "#111111"))));
+    assert!(!one_condition(&Draft::of(&prj, &k, &t, None, &Rule::new(pr::COLOR, "{USB charger} and {Surge protection}", "#222222"))));
+    let mut st = ExpertState { draft: Some(Draft::of(&prj, &k, &t, None, &Rule::new(pr::COLOR, "", "#111111"))), ..Default::default() };
+    let (ctx, mut edits) = (egui::Context::default(), Vec::new());
+    for _ in 0..2 {
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| rule_window(ui.ctx(), &prj, &k, &fr::domain(&prj, &k), &mut st, &mut edits, true));
+        out.textures_delta.clear();
+    }
+    let d = st.draft.expect("the window stays open");
+    assert_eq!(d.lines.len(), 1, "a new rule starts with its one condition");
+    assert!(one_condition(&d) && !d.when.trim().is_empty());
+    assert!(edits.is_empty());
+}
+
+#[test]
+fn the_overview_of_the_rules_is_one_table() {
+    // B22.4, U16 (decision 25.12.2026): the overview is a table only, its rules in colour in
+    // the cells; filtered by parameter and element.
+    let (mut prj, k) = socket();
+    let mut se = SymbolEditor { doc: Doc::Family(k.clone()), ..Default::default() };
+    let t = Target::Body(2);
+    apply(&mut prj, &mut se, Edit::Rules(t.clone(), vec![Rule::new(pr::COLOR, "{USB charger}", "#787878")])).unwrap();
+    let vars = condition_vars(&prj, &k);
+    let (shown, columns, lines) = overview_rows(&prj, &k, &vars, ("USB charger", "")).expect("a table");
+    assert!(!shown.is_empty());
+    assert_eq!(columns, [tr("No"), tr("Yes")]);
+    let colour = lines.iter().find(|l| l.target == t && l.field == pr::COLOR).expect("the colour of the body");
+    assert_eq!(colour.cells.iter().map(|(_, ruled)| *ruled).collect::<Vec<_>>(), [false, true], "the rule marked where it sets the value");
+    assert_eq!(colour.cells[1].0, value_text(Kind::Colour, "#787878"));
+    let only = fr::targets(&prj, &k).into_iter().find(|(x, _)| *x == t).map(|(_, n)| families::translated(&n)).unwrap();
+    let (_, _, filtered) = overview_rows(&prj, &k, &vars, ("USB charger", &only)).unwrap();
+    assert!(!filtered.is_empty() && filtered.iter().all(|l| l.target == t));
+}

@@ -2087,7 +2087,7 @@ impl App {
         // The windows of the level Expert (review R49: Mock R48-3, 5, 8).
         if let Doc::Family(k) = se.doc.clone() {
             let values = family::rule_values(prj, &k, se, &look, &active_now);
-            family::expert::rule_window(ctx, prj, &k, &values, &mut se.expert, &mut edits);
+            family::expert::rule_window(ctx, prj, &k, &values, &mut se.expert, &mut edits, se.level.rank() < openecraft_core::families::schema::EXPERT);
             family::expert::overview_window(ctx, prj, &k, se);
             family::expert::level_dialog(ctx, prj, &k, &mut se.expert, &mut edits);
         }
