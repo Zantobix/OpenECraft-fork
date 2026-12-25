@@ -80,6 +80,8 @@ fn every_variant_of_the_built_in_families_is_a_clean_drawing() {
     // Review R58.7 (the intermediate switch drew the two-way switch under its own lines) and
     // R58.17: a variant builds on another only where that is set; no line and no connection
     // point of the layers drawn for a variant lies twice, in any built-in family and drawing.
+    // R60.4 / R60.11: neither twice with the base form, which holds what all variants share,
+    // and no variant is keyed with a number (that is a number of pieces).
     use crate::symbols::layers as lay;
     let prj = Project::default();
     let key = |q: &Prim| match q {
@@ -88,15 +90,17 @@ fn every_variant_of_the_built_in_families_is_a_clean_drawing() {
             let (a, b) = (r(*a), r(*b));
             Some(if a < b { (a, b) } else { (b, a) })
         }
+        Prim::Circle { c, r, .. } => Some((((c.x * 100.0).round() as i64, (c.y * 100.0).round() as i64), ((r * 100.0).round() as i64, i64::MIN))),
         _ => None,
     };
     for f in super::super::all(&prj) {
         for which in Drawing::ALL {
             let Some(u) = stored(&prj, &drawing_of(&prj, &f.key, which)) else { continue };
             for v in u.layers.iter().filter(|l| l.role == LayerRole::Variant) {
+                assert!(lay::own_variant_key(&v.key), "{} {:?}: the variant {} is keyed with a number", f.key, which, v.key);
                 let shown = lay::visible(&u.layers, &v.key, &[]);
-                let mut lines = Vec::new();
-                let mut points = Vec::new();
+                let mut lines: Vec<_> = u.prims.iter().filter_map(key).collect();
+                let mut points: Vec<_> = u.pins.iter().map(|x| ((x.pos.x * 100.0).round() as i64, (x.pos.y * 100.0).round() as i64)).collect();
                 for i in shown.iter().filter(|i| u.layers[**i].role == LayerRole::Variant) {
                     lines.extend(u.layers[*i].prims.iter().filter_map(key));
                     points.extend(u.layers[*i].pins.iter().map(|x| ((x.pos.x * 100.0).round() as i64, (x.pos.y * 100.0).round() as i64)));

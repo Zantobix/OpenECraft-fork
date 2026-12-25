@@ -1726,13 +1726,13 @@ socket.type_e 4 +ip55+usb+spd+surface
   schematic -
   zero 0,0,-28 points [L@32,40,20 N@48,40,20 PE@40,56,20]
   model box 0 0 0 .. 364 80 48 vol 1191194 area 141416:451,28aa46:75,8e8f90:285210,b08c3c:657
-socket.cee 16
+socket.cee 16a
   part GEN.SOCKET-CEE-16-5P [] marks [] number 
   plan 8 0f6368c76ca3 [1@0,0]
   schematic -
   zero 0,0,0 points [L1@25,40,4 L2@35,40,4 L3@45,40,4 N@55,40,4 PE@45,70,4]
   model box 0 0 0 .. 90 110 86 vol 628419 area b42420:1088,c42824:34873,d6d8dc:43800
-socket.cee 32
+socket.cee 32a
   part GEN.SOCKET-CEE-32-5P [] marks [] number 
   plan 8 0f6368c76ca3 [1@0,0]
   schematic -
@@ -1764,7 +1764,7 @@ switch series
   model box 0 0 -45 .. 80 80 14 vol 191986 area 466eaa:14049,f0f0ee:21560
 switch push
   part GEN.PB-NO-UP [] marks [] number 
-  plan 3 7b45fc4e0686 [1@0,0]
+  plan 3 c0fa3d632b32 [1@0,0]
   schematic -
   zero 0,0,0 points [13@32,40,-20 14@48,40,-20]
   model box 0 0 -45 .. 80 80 14 vol 191986 area 466eaa:14049,f0f0ee:21560
@@ -1788,23 +1788,23 @@ light ceiling
   model box 0 0 0 .. 120 120 45 vol 449569 area f0f0ee:28001,faf6e0:29128
 light recessed
   part GEN.LAMP-DOWNLIGHT-LED [] marks [] number 
-  plan 5 39e0a0fd4180 [1@0,0]
+  plan 5 ee7efeb236f6 [1@0,0]
   schematic -
   zero 0,0,0 points [L@50,60,2 N@60,60,2 PE@70,60,2]
   model box 15 15 -60 .. 105 105 5 vol 327121 area b4b6ba:24975,f0f0ee:13706,faf6e0:7829
 light wall
   part GEN.LAMP-WALL-LED [] marks [] number 
-  plan 5 db0271e1c29c [1@0,0]
+  plan 5 be316a58dc6c [1@0,0]
   schematic -
   zero 0,0,0 points [L@50,60,2 N@60,60,2 PE@70,60,2]
   model box 0 30 0 .. 120 90 50 vol 292000 area f0f0ee:18000,faf6e0:23800
-connection_box 1
+connection_box 230v
   part GEN.CONN-BOX-UP [] marks [] number 
   plan 4 17192588ee17 [1@0,0]
   schematic -
   zero 0,0,0 points [L@30,40,-20 N@40,52,-20 PE@40,28,-20]
   model box 0 0 -45 .. 80 80 18 vol 190681 area 466eaa:14049,5a5c60:524,f0f0ee:16000
-connection_box 3
+connection_box 400v
   part GEN.CONN-BOX-COOKER-UP [] marks [] number 
   plan 4 17192588ee17 [1@0,0]
   schematic -

@@ -430,19 +430,19 @@ fn project_device_families_are_defined_and_removed() {
 fn a_device_connection_box_turned_three_phase_is_drawn_with_five_conductors() {
     let mut s = house();
     // 230 V on the three-phase circuit, then 400 V 3N: the symbol and the wiring follow.
-    let one = run(&mut s, "place_installation", json!({ "breaker": "-F2", "room": "+ROOM1", "family": "connection_box", "variant": "1", "x": 4990, "z": 2000 })).unwrap();
+    let one = run(&mut s, "place_installation", json!({ "breaker": "-F2", "room": "+ROOM1", "family": "connection_box", "variant": "230v", "x": 4990, "z": 2000 })).unwrap();
     let tag = one["device"].as_str().unwrap().to_string();
     let sym_of = |s: &Session| s.project().unwrap().pages.iter().flat_map(|p| &p.symbols).find(|x| x.tag == tag).map(|x| (x.sym.clone(), x.pins.len())).unwrap();
     let (before, pins) = sym_of(&s);
     assert_eq!(pins, 3, "{before}");
-    let c = run(&mut s, "set_device_variant", json!({ "device": tag, "variant": "3" })).unwrap();
+    let c = run(&mut s, "set_device_variant", json!({ "device": tag, "variant": "400v" })).unwrap();
     assert_eq!((c["part"].as_str(), c["schematic_pages"].as_u64()), (Some("GEN.CONN-BOX-COOKER-UP"), Some(1)), "{c}");
     let (after, pins) = sym_of(&s);
     assert!(after != before && pins == 5, "{after} {pins}");
     // On a single-phase circuit a three-phase variant is refused and nothing changes.
     let q = run(&mut s, "place_installation", json!({ "breaker": "-F1", "room": "+ROOM1", "family": "connection_box", "x": 10, "z": 1000 })).unwrap();
     let before = s.project().unwrap().clone();
-    let e = run(&mut s, "set_device_variant", json!({ "device": q["device"], "variant": "3" })).unwrap_err();
+    let e = run(&mut s, "set_device_variant", json!({ "device": q["device"], "variant": "400v" })).unwrap_err();
     assert!(e.contains("three-phase"), "{e}");
     assert!(*s.project().unwrap() == before);
 }

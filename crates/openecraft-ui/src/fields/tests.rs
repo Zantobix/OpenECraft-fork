@@ -502,7 +502,8 @@ fn a_name_in_a_part_can_be_emptied_and_a_number_typed_in_its_place() {
 #[test]
 fn the_parts_of_a_vector_with_names_share_one_line_and_their_strips_have_no_corners_out() {
     // Review R58.1 (picture 1): x, y and z stepped downwards; the corners of the strip stood out
-    // below the rounded corners of the field.
+    // below the rounded corners of the field. Review R60.8: the strip is as wide as the field and
+    // lies over its lower edge, so that the rounded corners there are the strip's.
     let ctx = egui::Context::default();
     let names = vec![("piece".to_string(), "One piece".to_string())];
     let spec = Number { decimals: 1, step: 1.0, ..Default::default() };
@@ -519,6 +520,10 @@ fn the_parts_of_a_vector_with_names_share_one_line_and_their_strips_have_no_corn
     let radius = ctx.global_style().visuals.widgets.inactive.corner_radius.sw as f32;
     let fields: Vec<f32> = (0..3).map(|k| ctx.data(|d| d.get_temp::<f32>(id.with(k).with("field_width"))).unwrap()).collect();
     for (s, w) in strips.iter().zip(&fields) {
-        assert!(s.width() <= w - 2.0 * radius + 0.5, "inside the straight edge of the field: {s:?} {w}");
+        assert!((s.width() - w).abs() < 0.5, "as wide as the field: {s:?} {w}");
+    }
+    let fields: Vec<egui::Rect> = (0..3).map(|k| ctx.data(|d| d.get_temp::<egui::Rect>(id.with(k).with("field"))).unwrap()).collect();
+    for (s, f) in strips.iter().zip(&fields) {
+        assert!(s.top() < f.bottom() - radius / 2.0 && s.top() > f.center().y, "over the lower edge of the field, below its text: {s:?} {f:?}");
     }
 }

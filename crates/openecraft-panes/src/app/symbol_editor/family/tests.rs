@@ -2252,3 +2252,12 @@ fn a_grey_element_picked_offers_hiding_once_and_no_change_to_remove() {
     assert_eq!(texts.iter().filter(|t| t.starts_with("Hide with")).count(), 1, "{texts:?}");
     assert!(!texts.iter().any(|t| t == "Remove the change"), "{texts:?}");
 }
+
+#[test]
+fn an_empty_picture_of_a_card_is_not_shown() {
+    // Review R60.11: "warum wird ... in der Vorschau auch nicht angezeigt?" – an empty tile says nothing.
+    let line = Prim::Line { a: openecraft_core::geom::p(0.0, 0.0), b: openecraft_core::geom::p(1.0, 0.0), dashed: false };
+    assert!(empty_picture((&[], &[], &[]), &[]));
+    assert!(!empty_picture((&[], &[line], &[]), &[]));
+    assert!(!empty_picture((&[], &[], &[]), &[(openecraft_core::geom::p(0.0, 0.0), "L".into())]), "a connection point is something");
+}

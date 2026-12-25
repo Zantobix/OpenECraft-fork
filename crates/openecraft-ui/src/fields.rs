@@ -430,8 +430,8 @@ pub fn named_part(ui: &mut egui::Ui, id: egui::Id, part: &mut String, spec: &Num
 pub const LIST_STRIP: f32 = 9.0;
 
 /// A field that offers `names` (name, what it stands for), drawn by `add` (reviews R56.12,
-/// R57.4: "jetzt weiß man ja nicht, dass man da klicken kann"): below it a narrow strip with ⌄,
-/// as wide as the field, that opens the list of all names; while the field is edited the list
+/// R57.4: "jetzt weiß man ja nicht, dass man da klicken kann"): at its bottom a narrow strip with
+/// ⌄, as wide as the field and over its lower edge (R60.8), that opens the list of all names; while the field is edited the list
 /// shows those containing the last word of `typed` ([`suggested`]). The one place of every field
 /// with names: numbers, texts, formulas, the rules. Gives the field and the name chosen.
 pub fn listed(ui: &mut egui::Ui, id: egui::Id, names: &[(String, String)], typed: &str, add: impl FnOnce(&mut egui::Ui) -> egui::Response) -> (egui::Response, Option<String>) {
@@ -442,7 +442,7 @@ pub fn listed(ui: &mut egui::Ui, id: egui::Id, names: &[(String, String)], typed
         .vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             let field = add(ui);
-            list_strip(ui, id, field.rect.width());
+            list_strip(ui, id, field.rect);
             field
         })
         .inner;
@@ -455,24 +455,31 @@ pub fn listed(ui: &mut egui::Ui, id: egui::Id, names: &[(String, String)], typed
     (field, pick)
 }
 
-/// The strip with ⌄ below a field of [`listed`], `width` wide: a click opens or closes the list
-/// of all names.
-fn list_strip(ui: &mut egui::Ui, id: egui::Id, width: f32) {
-    // Review R58.1: under the straight part of the bottom edge of the field, so that no corner
-    // of the strip stands out beside its rounded corners.
-    let inset = f32::from(ui.visuals().widgets.inactive.corner_radius.sw);
-    ui.data_mut(|d| d.insert_temp(id.with("field_width"), width));
-    let (row, resp) = ui.allocate_exact_size(egui::vec2(width.max(24.0), LIST_STRIP), egui::Sense::click());
-    let rect = row.shrink2(egui::vec2(inset.min(row.width() / 4.0), 0.0));
+/// The strip with ⌄ at the bottom of the field `field` of [`listed`]: a click opens or closes the
+/// list of all names.
+fn list_strip(ui: &mut egui::Ui, id: egui::Id, field: egui::Rect) {
+    // Review R60.8 ("kann das nicht 100% der breite sein? und überlagern?"): as wide as the field
+    // and lying over its lower edge, so that it covers the rounded corners there and has them
+    // itself (R58.1: no corner stands out).
+    let over = f32::from(ui.visuals().widgets.inactive.corner_radius.sw).min(LIST_STRIP / 2.0);
+    let width = field.width().max(24.0);
+    ui.data_mut(|d| d.insert_temp(id.with("field_width"), field.width()));
+    let rect = egui::Rect::from_min_size(egui::pos2(field.left(), field.bottom() - over), egui::vec2(width, LIST_STRIP));
+    ui.allocate_exact_size(egui::vec2(width, LIST_STRIP - over), egui::Sense::hover());
+    let resp = ui.interact(rect, id.with("strip_click"), egui::Sense::click());
     let resp = resp.on_hover_text(openecraft_i18n::tr("Show the names that can be chosen"));
     let v = ui.visuals();
     let fill = if resp.hovered() { v.widgets.hovered.weak_bg_fill } else { v.widgets.inactive.weak_bg_fill };
     let colour = if resp.hovered() { v.strong_text_color() } else { v.text_color() };
-    let radius = egui::CornerRadius { nw: 0, ne: 0, sw: 3, se: 3 };
+    let sw = ui.visuals().widgets.inactive.corner_radius.sw;
+    let radius = egui::CornerRadius { nw: 0, ne: 0, sw, se: sw };
     ui.painter().rect(rect, radius, fill, v.widgets.inactive.bg_stroke, egui::StrokeKind::Inside);
     icons::paint(ui.painter(), egui::Rect::from_center_size(rect.center(), egui::vec2(LIST_STRIP + 2.0, LIST_STRIP)), Icon::ChevronDown, colour);
     let listed = id.with("listed");
-    ui.data_mut(|d| d.insert_temp(id.with("strip"), rect));
+    ui.data_mut(|d| {
+        d.insert_temp(id.with("strip"), rect);
+        d.insert_temp(id.with("field"), field);
+    });
     if resp.clicked() {
         let open = ui.data(|d| d.get_temp::<bool>(listed)).unwrap_or(false);
         ui.data_mut(|d| d.insert_temp(listed, !open));

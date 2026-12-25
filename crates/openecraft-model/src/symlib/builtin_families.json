@@ -667,14 +667,14 @@
           "exactly_one": true,
           "values": [
             {
-              "key": "16",
+              "key": "16a",
               "name": "16 A",
               "brings": {
                 "part": "GEN.SOCKET-CEE-16-5P"
               }
             },
             {
-              "key": "32",
+              "key": "32a",
               "name": "32 A",
               "brings": {
                 "part": "GEN.SOCKET-CEE-32-5P"
@@ -1415,14 +1415,14 @@
           "exactly_one": true,
           "values": [
             {
-              "key": "1",
+              "key": "230v",
               "name": "230 V",
               "brings": {
                 "part": "GEN.CONN-BOX-UP"
               }
             },
             {
-              "key": "3",
+              "key": "400v",
               "name": "400 V 3N",
               "brings": {
                 "part": "GEN.CONN-BOX-COOKER-UP"

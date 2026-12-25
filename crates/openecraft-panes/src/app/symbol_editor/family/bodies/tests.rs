@@ -211,7 +211,7 @@ fn the_constants_of_the_bodies_are_named_and_the_cee_socket_outlet_has_bodies_of
     let names = known_names(&prj, "socket.cee");
     let known: Vec<&str> = names.iter().map(String::as_str).collect();
     assert!(cee.iter().all(|b| openecraft_parts::bodies::check_condition(&b.when, &known).is_empty()));
-    assert!(family_mesh(&prj, &Doc::Family("socket.cee".into()), ("16", &[]), None).is_some_and(|m| !m.triangles.is_empty()));
+    assert!(family_mesh(&prj, &Doc::Family("socket.cee".into()), ("16a", &[]), None).is_some_and(|m| !m.triangles.is_empty()));
 }
 
 #[test]

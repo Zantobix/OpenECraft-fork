@@ -821,7 +821,7 @@ fn a_family_without_a_number_shows_one_piece_whatever_its_variant() {
     // Found while taking the pictures of R34.17: the CEE socket outlet of 16 A was drawn
     // with 16 sockets, its variant read as the number.
     let prj = Project::default();
-    let cee = choice(&prj, "socket.cee", "16", &[]);
+    let cee = choice(&prj, "socket.cee", "16a", &[]);
     assert_eq!(body_values(&prj, &cee).get(COUNT_PARAMETER), Some(&1.0));
     let schuko = choice(&prj, "socket.schuko", "3", &[]);
     assert_eq!(body_values(&prj, &schuko).get(COUNT_PARAMETER), Some(&3.0));

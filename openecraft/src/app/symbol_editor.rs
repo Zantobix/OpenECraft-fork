@@ -1452,7 +1452,7 @@ impl App {
                                 (Some(u), true) => pins = base_form_pins(u), // L1 of the base form (A-R58)
                                 (None, _) => {}
                             }
-                            if thumb(ui, (&ghost, &own, &changed), &pins, se.row == row && se.view == view, view.title()).clicked() {
+                            if family::empty_picture((&ghost, &own, &changed), &pins) && !(se.row == row && se.view == view) { continue; } else if thumb(ui, (&ghost, &own, &changed), &pins, se.row == row && se.view == view, view.title()).clicked() {
                                 if se.row != row || se.view != view {
                                     se.drawn.first = None;
                                     se.start = None;

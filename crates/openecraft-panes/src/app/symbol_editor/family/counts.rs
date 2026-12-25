@@ -68,3 +68,9 @@ pub fn counts_text((elements, changes): (usize, usize)) -> String {
         n => tr_fmt!("{} · {} changes", e, n),
     }
 }
+
+/// Whether a picture of a card would be empty (review R60.11: an empty picture is not shown; the
+/// drawing edited keeps its tile, so that it can be drawn in).
+pub fn empty_picture((ghost, own, changed): (&[Prim], &[Prim], &[Prim]), pins: &[(P, String)]) -> bool {
+    ghost.is_empty() && own.is_empty() && changed.is_empty() && pins.is_empty()
+}

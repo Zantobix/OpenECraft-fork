@@ -494,3 +494,9 @@
   it is never taken for a number of pieces; a number typed as the key of a variant is refused.
   The Insert center shows the 3D model of a device family as it is now (the one the device
   placed gets), not the model its part had before the family was changed.
+  The built-in families draw what all their variants share once, in the base form, with the
+  connection points they all have (switch, luminaire, device connection box); a variant draws
+  only what it adds and builds on another where it is that one with more (two-way on on/off);
+  no line lies twice. Their variants are keyed with names (`16a`, `230v`), never with numbers.
+  A card of the symbol editor shows no empty picture. The strip that opens the list of a field with names
+  is as wide as the field and lies over its lower edge.
