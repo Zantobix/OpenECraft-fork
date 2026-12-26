@@ -1267,11 +1267,7 @@ pub fn tool_keys(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol) {
     if plain && se.points.is_empty() && se.start.is_none() {
         match ui.input(|i| commands::tool_pressed(&i.events, false)) {
             Some(KeyTool::Draw(t)) => return se.set_tool(t),
-            Some(KeyTool::Zero) => {
-                se.set_tool(SymTool::Select);
-                se.zero_pick = !se.zero_pick;
-                return;
-            }
+            Some(KeyTool::Zero) => return family::zero_tool(se, !se.zero_pick),
             _ => {}
         }
     }

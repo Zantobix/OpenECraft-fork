@@ -261,7 +261,7 @@ pub fn step_of(se: &SymbolEditor, model: bool) -> &'static str {
         };
     }
     match (se.tool, se.start.is_some(), se.points.len()) {
-        (SymTool::Select, ..) if se.zero_chosen && se.selection().is_empty() => tr_const!("click a point of the drawing to set the zero point there"),
+        (SymTool::Select, ..) if se.zero_pick || (se.zero_chosen && se.selection().is_empty()) => tr_const!("click a point of the drawing to set the zero point there"),
         (SymTool::Select, ..) if !se.selection().is_empty() => tr_const!("drag it to move it or change it in the properties; Esc chooses nothing"),
         (SymTool::Select, ..) => tr_const!("click an element to choose it, drag it to move it"),
         (SymTool::Direct, ..) => tr_const!("click an element, then drag its points"),
@@ -285,7 +285,7 @@ pub fn tool_name(se: &SymbolEditor, model: bool) -> String {
         } else {
             tr_const!("⬉ Select")
         }
-    } else if se.zero_chosen && se.tool == SymTool::Select && se.selection().is_empty() {
+    } else if se.tool == SymTool::Select && (se.zero_pick || (se.zero_chosen && se.selection().is_empty())) {
         tr_const!("Zero point")
     } else {
         SymTool::ALL.iter().find(|(t, _, _)| *t == se.tool).map_or("", |(_, n, _)| n)

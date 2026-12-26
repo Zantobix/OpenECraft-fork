@@ -1069,20 +1069,6 @@ pub fn option_part(prj: &Project, doc: &Doc, o: &Member, variant: &str) -> Strin
     }
 }
 
-/// The row of the zero point chosen in the structure (review R44.1): it is set on the
-/// drawing area as with Points › Zero point.
-pub fn zero_row_chosen(se: &mut SymbolEditor) {
-    // One choice at a time (B11.2): what was chosen before is not chosen any more, so the
-    // properties show the zero point (seen on the photo: the connection point stayed).
-    se.set_selection(Vec::new());
-    se.tool = SymTool::Select;
-    se.zero_pick = true;
-    se.zero_chosen = true;
-    se.set_bodies(Vec::new());
-    se.connection = None;
-    se.connection_tool = false;
-}
-
 /// The pane Structure at the left (R33.7, R34.8): the list of what is edited – in the 3D
 /// view the bodies of the family, in a drawing its elements. The same in 2D and 3D.
 pub fn structure_list(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, look: &str, edited: &mut Option<UserSymbol>, edits: &mut Vec<Edit>) {
@@ -1775,7 +1761,7 @@ pub fn zero_value(prj: &Project, key: &str, row: &Row) -> Option<String> {
     }
 }
 
-pub use super::zero::{set_zero, zero_shown};
+pub use super::zero::{set_zero, zero_row_chosen, zero_shown, zero_tool};
 pub use super::marks::{marks_of, preview_icons, preview_switches};
 
 /// What element `q` of a drawing is, with its icon.

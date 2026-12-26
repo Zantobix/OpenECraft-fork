@@ -305,11 +305,7 @@ impl App {
                         se.zero_pick = false;
                     }
                     if super::ribbon_ui::large_widget(ui, Icon::SnapCentre, tr("Zero point"), zero, !in_model || has_bodies, false).on_hover_text(keyed(tr("Then click: near a corner, the middle of an edge or a face it snaps there. In 3D it is the point at the face of the wall, in the plan symbol the point on the wall, in the schematic symbol its origin. Over a layer of a value it is the zero point with that value").to_string(), "O")).clicked() {
-                        if !in_model {
-                            se.set_tool(SymTool::Select);
-                        }
-                        se.zero_pick = !se.zero_pick;
-                        se.connection_tool = false;
+                        family::zero_tool(se, !se.zero_pick); // R61.9: chooses nothing else
                     }
                 });
                 if tab == 2 {

@@ -1656,6 +1656,21 @@ fn the_zero_point_chosen_in_the_structure_ends_the_choice_of_an_element() {
 }
 
 #[test]
+fn the_tool_zero_point_ends_every_other_choice_and_names_itself_in_the_hint() {
+    // R61.9 (P23): switched on by the ribbon or the key O an element stayed chosen, and the line
+    // of hints in 2D still said "click an element to choose it".
+    let mut se = SymbolEditor::default();
+    se.set_selection(vec![Hit::Prim(0)]);
+    se.connection_tool = true;
+    zero_tool(&mut se, true);
+    assert!(se.selection().is_empty() && se.zero_pick && !se.connection_tool);
+    assert_eq!(tool_name(&se, false), "Zero point");
+    assert_eq!(step_of(&se, false), "click a point of the drawing to set the zero point there");
+    zero_tool(&mut se, false);
+    assert!(!se.zero_pick && step_of(&se, false) == "click an element to choose it, drag it to move it");
+}
+
+#[test]
 fn the_zero_point_of_a_drawing_chosen_says_how_it_is_set() {
     // B11.2, seen on the photo of 2D: the properties said "nothing chosen".
     let prj = Project::default();

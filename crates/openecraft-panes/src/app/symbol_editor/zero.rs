@@ -7,6 +7,25 @@ use openecraft_core::model::Project;
 use openecraft_i18n::{tr, tr_fmt};
 use openecraft_ui::icons::{self, Icon};
 
+/// The row of the zero point chosen in the structure (review R44.1): it is set on the
+/// drawing area as with Points › Zero point.
+pub fn zero_row_chosen(se: &mut super::SymbolEditor) {
+    zero_tool(se, true);
+    se.zero_chosen = true;
+}
+
+/// The tool Zero point switched on or off, by the ribbon, the key O or the structure, in 2D and
+/// 3D: one choice at a time (B11.2; R61.9: what was chosen before is not chosen any more).
+pub fn zero_tool(se: &mut super::SymbolEditor, on: bool) {
+    se.zero_pick = on;
+    if on {
+        se.set_selection(Vec::new());
+        se.set_tool(super::SymTool::Select);
+        (se.connection, se.connection_tool) = (None, false);
+        se.set_bodies(Vec::new());
+    }
+}
+
 /// The zero point of family `key` for `value` (none: the base form): its own when it has
 /// one, else that of the base form.
 pub fn zero_shown(prj: &Project, key: &str, value: Option<&str>) -> [f32; 3] {

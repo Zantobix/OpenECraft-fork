@@ -24,7 +24,8 @@ crates/openecraft-panes/src/app/symbol_editor/family.rs layers.insert( 1
 crates/openecraft-panes/src/app/symbol_editor/family.rs layers.retain( 1
 crates/openecraft-panes/src/app/symbol_editor/family.rs own_connections( 1
 crates/openecraft-panes/src/app/symbol_editor/family.rs prims.remove( 1
-crates/openecraft-panes/src/app/symbol_editor/family.rs set_bodies( 5
+crates/openecraft-panes/src/app/symbol_editor/family.rs set_bodies( 4
+crates/openecraft-panes/src/app/symbol_editor/zero.rs set_bodies( 1
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs Edit::Family( 5
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs assign.at 5
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs assign.color 2
