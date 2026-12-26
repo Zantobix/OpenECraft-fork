@@ -1520,9 +1520,10 @@ pub fn selection_frame(se: &SymbolEditor, u: &UserSymbol) -> Option<openecraft_c
 /// the selected element.
 pub fn handles(se: &SymbolEditor, u: &UserSymbol, to_screen: impl Fn(P) -> Pos2) -> Handles {
     if let Some(r) = selection_frame(se, u) {
-        let top = p(r.center().x, r.min.y);
         let pivot = se.group_turn.as_ref().map_or(r.center(), |(_, c, _)| *c);
-        return Handles::new(symbol_grips::frame_of_selection(r), Some((pivot, top)), 0.0, to_screen);
+        // R61.9: of one turned text along its letters, turned with it.
+        let (grips, top) = drawn::turned_text(se, u).map_or_else(|| (symbol_grips::frame_of_selection(r), p(r.center().x, r.min.y)), |c| drawn::turned_grips(c, r.center()));
+        return Handles::new(grips, Some((pivot, top)), 0.0, to_screen);
     }
     if se.tool == SymTool::Direct {
         let Some(prim) = se.selected(u).filter(|_| se.drawn.more.is_empty()).map(|i| &u.prims[i]) else { return Handles::default() };
@@ -1571,8 +1572,7 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
         run(se, u, what);
     }
     let pal = marks::palette(ui.visuals().dark_mode);
-    // Room below for the hint as it wraps (reviews R41.16, R56.11; the legend is inside, R61.4).
-    let below = family::hint_room(ui, &ui.data(|d| d.get_temp::<String>(egui::Id::unique(family::HINT_ID))).unwrap_or_default()) + 3.0 * ui.spacing().item_spacing.y;
+    let below = family::hint_room(ui, &ui.data(|d| d.get_temp::<String>(egui::Id::unique(family::HINT_ID))).unwrap_or_default()) + 3.0 * ui.spacing().item_spacing.y; // room for the hint as it wraps (R41.16, R56.11; the legend is inside, R61.4)
     let size = vec2((ui.max_rect().width()).max(320.0), (ui.available_height() - below).clamp(200.0, 900.0));
     let (resp, painter) = ui.allocate_painter(size, Sense::click_and_drag());
     let rect = resp.rect;
@@ -1937,7 +1937,7 @@ pub fn select(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, resp: &e
                 let from = symlib::selection::copy(u, &sel);
                 match h {
                     Handle::Turn => se.group_turn = Some((from, r.center(), Turn::new(r.center(), q))),
-                    Handle::Grip(openecraft_core::grips::Grip::Frame(x, y)) => se.scaling = Some((from, r, (x, y))),
+                    Handle::Grip(openecraft_core::grips::Grip::Frame(x, y)) => se.scaling = Some((from, drawn::grabbed_frame(se, u, r, (x, y)), (x, y))),
                     Handle::Grip(_) => {}
                 }
                 return;

@@ -609,3 +609,29 @@ fn the_symbol_editor_opens_in_a_window_of_its_own_where_windows_can_be() {
     se.place_window(true);
     assert!(!se.windowed, "the browser draws windows inside the page");
 }
+
+#[test]
+fn the_handles_of_a_turned_text_turn_with_it() {
+    // R61.9 (P23): the frame of a turned text turned with it, its grips stood at the corners of
+    // the box around it. Now they stand at its corners and the middles of its sides, the turning
+    // handle grows from the middle of its top side, and a grip pulled does not make it jump.
+    use openecraft_core::geom::p;
+    use openecraft_core::symbols::{Anchor, VAlign};
+    let mut u = UserSymbol::default();
+    u.prims.push(Prim::Text { pos: p(0.0, 0.0), text: "Lamp".into(), size: 3.0, anchor: Anchor::Center, angle: Some(30.0), color: None, valign: VAlign::Middle });
+    let mut se = SymbolEditor::default();
+    se.set_selection(vec![Hit::Prim(0)]);
+    let c = symlib::selection::outline(&u.prims[0]).unwrap();
+    let h = handles(&se, &u, |q| pos2(q.x, q.y));
+    for corner in c {
+        assert!(h.grips.iter().any(|(_, s)| s.distance(pos2(corner.x, corner.y)) < 1e-3), "a grip at {corner:?}: {:?}", h.grips);
+    }
+    let top = (c[0] + c[1]) * 0.5;
+    assert!(h.turn.is_some_and(|(_, b)| b.distance(pos2(top.x, top.y)) < 1e-3), "{:?}", h.turn);
+    let r = selection_frame(&se, &u).unwrap();
+    let (grip, at) = h.grips[0];
+    let openecraft_core::grips::Grip::Frame(x, y) = grip else { panic!("{grip:?}") };
+    let frame = drawn::grabbed_frame(&se, &u, r, (x, y));
+    let (_, sx, sy) = symbol_grips::stretch(frame, (x, y), p(at.x, at.y), false, false);
+    assert!((sx - 1.0).abs() < 1e-3 && (sy - 1.0).abs() < 1e-3, "no jump at the start: {sx} {sy}");
+}

@@ -45,14 +45,54 @@ pub fn hit_seen(se: &SymbolEditor, u: &UserSymbol, q: P, tol: f32) -> Option<Hit
     symlib::hit(&seen, q, tol)
 }
 
-/// P22d: one turned text (or field) chosen is framed along its letters, turned with it;
-/// whether it was.
-pub fn turned_text_framed(se: &SymbolEditor, u: &UserSymbol, painter: &egui::Painter, pal: &Palette, to_screen: &impl Fn(P) -> Pos2) -> bool {
+/// P22d: one turned text (or field) chosen, not being turned as a group: the corners of the box
+/// along its letters, turned with it.
+pub fn turned_text(se: &SymbolEditor, u: &UserSymbol) -> Option<[P; 4]> {
     let sel = se.selection();
-    let ([Hit::Prim(i)], None) = (sel.as_slice(), &se.group_turn) else { return false };
-    let Some(c) = as_filled(se, u).prims.get(*i).filter(|q| matches!(q, Prim::Text { angle: Some(a), .. } | Prim::Field { angle: Some(a), .. } if a.rem_euclid(360.0) > 0.01)).and_then(symlib::selection::outline) else { return false };
+    let ([Hit::Prim(i)], None) = (sel.as_slice(), &se.group_turn) else { return None };
+    as_filled(se, u).prims.get(*i).filter(|q| matches!(q, Prim::Text { angle: Some(a), .. } | Prim::Field { angle: Some(a), .. } if a.rem_euclid(360.0) > 0.01)).and_then(symlib::selection::outline)
+}
+
+/// P22d: one turned text chosen is framed along its letters, turned with it; whether it was.
+pub fn turned_text_framed(se: &SymbolEditor, u: &UserSymbol, painter: &egui::Painter, pal: &Palette, to_screen: &impl Fn(P) -> Pos2) -> bool {
+    let Some(c) = turned_text(se, u) else { return false };
     painter.add(egui::Shape::dashed_line(&[c[0], c[1], c[2], c[3], c[0]].map(to_screen), Stroke::new(1.0, pal.selected), 5.0, 3.0));
     true
+}
+
+/// The grips of the turned box `c` of a text (R61.9: its handles turn with it): its corners and
+/// the middles of its sides, each named by the side of the frame of the selection around
+/// `centre` it lies at, so that it stretches as the grip there does; and the point the turning
+/// handle grows from, the middle of its top side.
+pub fn turned_grips(c: [P; 4], centre: P) -> (Vec<(openecraft_core::grips::Grip, P)>, P) {
+    let at = |x: f32, y: f32| {
+        let top = c[0] + (c[1] - c[0]) * x;
+        let bottom = c[3] + (c[2] - c[3]) * x;
+        top + (bottom - top) * y
+    };
+    let side = |d: f32, size: f32| if d > size * 0.2 { 1 } else if d < -size * 0.2 { -1 } else { 0 };
+    let size = c[0].dist(c[2]).max(1e-3);
+    let mut grips = Vec::new();
+    for (x, y) in [(0.0, 0.0), (0.5, 0.0), (1.0, 0.0), (1.0, 0.5), (1.0, 1.0), (0.5, 1.0), (0.0, 1.0), (0.0, 0.5)] {
+        let q = at(x, y);
+        let g = (side(q.x - centre.x, size), side(q.y - centre.y, size));
+        if g != (0, 0) && !grips.iter().any(|(h, _)| *h == openecraft_core::grips::Grip::Frame(g.0, g.1)) {
+            grips.push((openecraft_core::grips::Grip::Frame(g.0, g.1), q));
+        }
+    }
+    (grips, at(0.5, 0.0))
+}
+
+/// The frame a grip `(x, y)` of the frame of the selection `r` stretches: of one turned text
+/// from the grip opposite to the one grabbed (R61.9), so that the text does not jump at the start.
+pub fn grabbed_frame(se: &SymbolEditor, u: &UserSymbol, r: openecraft_core::geom::R, (x, y): (i8, i8)) -> openecraft_core::geom::R {
+    let Some(c) = turned_text(se, u) else { return r };
+    let grips = turned_grips(c, r.center()).0;
+    let at = |g: (i8, i8)| grips.iter().find(|(h, _)| *h == openecraft_core::grips::Grip::Frame(g.0, g.1)).map(|(_, q)| *q);
+    match (at((x, y)), at((-x, -y))) {
+        (Some(a), Some(b)) => openecraft_core::geom::R::from_points(a, b),
+        _ => r,
+    }
 }
 
 /// The corners of a frame drawn from `a` to `q`: with Shift (`shift`) a square, with Alt
