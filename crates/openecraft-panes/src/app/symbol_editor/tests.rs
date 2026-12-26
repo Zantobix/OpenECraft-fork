@@ -580,3 +580,20 @@ fn choosing_an_element_ends_the_choice_of_the_zero_point() {
     se.set_selection(vec![Hit::Prim(0)]);
     assert!(!se.zero_chosen && !se.zero_pick);
 }
+
+#[test]
+fn the_symbol_editor_opens_in_a_window_of_its_own_where_windows_can_be() {
+    // B24.1, U16: a window of its own as it opens; in the browser in the page; put back into the
+    // main window it stays there until it opens again.
+    let mut se = SymbolEditor { open: true, ..Default::default() };
+    se.place_window(false);
+    assert!(se.windowed);
+    se.windowed = false;
+    se.place_window(false);
+    assert!(!se.windowed, "put back into the main window it stays there");
+    se.open = false;
+    se.place_window(false);
+    se.open = true;
+    se.place_window(true);
+    assert!(!se.windowed, "the browser draws windows inside the page");
+}

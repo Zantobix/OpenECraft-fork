@@ -284,7 +284,10 @@ fn the_fields_of_a_place_a_size_and_a_step_name_their_axes() {
     let texts = texts_of(|ui| {
         triple(ui, &mut [1.0, 2.0, 3.0], true);
     });
-    assert_eq!(texts.concat(), "x 1.0y 2.0z 3.0");
+    // B9.3: the name of each axis before its field (the one field of a number, B9.1).
+    let all = texts.concat();
+    let at = |c: char| all.find(c).unwrap_or(usize::MAX);
+    assert!(at('x') < at('1') && at('1') < at('y') && at('y') < at('2') && at('2') < at('z') && at('z') < at('3'), "{all}");
     let step = super::super::props_ui::schema().prop(openecraft_core::families::schema::ElementKind::Body, openecraft_parts::rules::STEP).unwrap();
     let names = super::super::expert::value_names(&[], &openecraft_core::families::rules::Target::Body(0), openecraft_parts::rules::STEP);
     let texts = texts_of(|ui| {

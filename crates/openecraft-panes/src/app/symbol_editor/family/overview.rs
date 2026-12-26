@@ -32,7 +32,7 @@ pub fn constants_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut Devi
         };
         for (name, v) in &own {
             let mut n = name.clone();
-            let r = ui.add(egui::TextEdit::singleline(&mut n).desired_width(120.0));
+            let r = openecraft_ui::fields::line(ui, &mut n, 120.0, "");
             if r.lost_focus() && n.trim() != name && !n.trim().is_empty() {
                 renamed = Some((name.clone(), n.trim().to_string()));
             }
@@ -69,7 +69,7 @@ pub fn constants_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut Devi
     }
     ui.horizontal(|ui| {
         let mut name = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_default();
-        ui.add(egui::TextEdit::singleline(&mut name).desired_width(120.0).hint_text(tr("Name")));
+        openecraft_ui::fields::line(ui, &mut name, 120.0, tr("Name"));
         let add = ui.add_enabled(!name.trim().is_empty() && !own.contains_key(name.trim()), egui::Button::new(tr("Add constant"))).clicked();
         if add {
             f.set_constant(name.trim(), 0.0);
@@ -330,7 +330,7 @@ pub fn program_section(ui: &mut egui::Ui, prj: &Project, k: &str) {
         let mut filter: String = ui.data(|d| d.get_temp(id)).unwrap_or_default();
         ui.horizontal(|ui| {
             ui.label(tr("Filter"));
-            ui.add(egui::TextEdit::singleline(&mut filter).desired_width(220.0).hint_text(tr("name, value or setting")));
+            openecraft_ui::fields::line(ui, &mut filter, 220.0, tr("name, value or setting"));
         });
         ui.data_mut(|d| d.insert_temp(id, filter.clone()));
         let f = filter.trim().to_lowercase();
@@ -489,22 +489,24 @@ fn family_row(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFamily, r
         }
         FamilyRow::Base => {
             // Any family but this one and those built on it.
-            let shown = if f.parent.is_empty() { tr("None").to_string() } else { families::get(prj, &f.parent).map_or_else(|| f.parent.clone(), families::title) };
-            egui::ComboBox::from_id_salt("symed_family_base").selected_text(shown).width(320.0).show_ui(ui, |ui| {
-                ui.selectable_value(&mut f.parent, String::new(), tr("None"));
-                for b in families::tree_order(&families::all(prj)) {
-                    if b.key == k || families::lineage(prj, &b.key).iter().any(|x| x.key == k) {
-                        continue;
-                    }
-                    let what = if families::placeable(prj, &b.key) { families::title(b) } else { tr_fmt!("{} (base family)", families::title(b)) };
-                    ui.selectable_value(&mut f.parent, b.key.clone(), what);
+            let mut bases = vec![(String::new(), tr("None").to_string())];
+            for b in families::tree_order(&families::all(prj)) {
+                if b.key == k || families::lineage(prj, &b.key).iter().any(|x| x.key == k) {
+                    continue;
                 }
-            });
+                let what = if families::placeable(prj, &b.key) { families::title(b) } else { tr_fmt!("{} (base family)", families::title(b)) };
+                bases.push((b.key.clone(), what));
+            }
+            // A base not in the list (not found) keeps its key as its title.
+            if !bases.iter().any(|(x, _)| *x == f.parent) {
+                bases.push((f.parent.clone(), f.parent.clone()));
+            }
+            openecraft_ui::fields::choice_of_width(ui, "symed_family_base", &mut f.parent, &bases, 320.0);
         }
         FamilyRow::Texts => {
             // Shown in the language shown; a line kept stays stored as it was (B5, fund F1).
             let mut texts = f.texts.iter().map(|t| families::translated(t)).collect::<Vec<_>>().join("\n");
-            if ui.add(egui::TextEdit::multiline(&mut texts).desired_width(320.0).desired_rows(3)).changed() {
+            if openecraft_ui::fields::lines(ui, &mut texts, 320.0, 3).changed() {
                 let old = f.texts.clone();
                 f.texts = texts.lines().map(|l| old.iter().find(|t| families::translated(t) == l).cloned().unwrap_or_else(|| l.to_string())).collect();
             }
@@ -562,13 +564,8 @@ pub fn presets_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, k
         egui::Frame::group(ui.style()).show(ui, |ui| {
             ui.horizontal(|ui| {
                 openecraft_ui::fields::shown_line(ui, &mut p.name, Some(220.0), &families::translated);
-                let shown = if p.variant.is_empty() { tr("Any variant").to_string() } else { vs.iter().find(|v| v.key == p.variant).map_or(p.variant.clone(), |v| v.name.clone()) };
-                egui::ComboBox::from_id_salt(("symed_preset_variant", n)).selected_text(shown).width(120.0).show_ui(ui, |ui| {
-                    ui.selectable_value(&mut p.variant, String::new(), tr("Any variant")).on_hover_text(tr("The variant chosen stays; only the options are set"));
-                    for v in vs {
-                        ui.selectable_value(&mut p.variant, v.key.clone(), &v.name);
-                    }
-                });
+                let list: Vec<(String, String)> = std::iter::once((String::new(), tr("Any variant").to_string())).chain(vs.iter().map(|v| (v.key.clone(), v.name.clone()))).collect();
+                ui.scope(|ui| openecraft_ui::fields::choice_of_width(ui, ("symed_preset_variant", n), &mut p.variant, &list, 120.0)).response.on_hover_text(tr("The variant chosen stays; only the options are set"));
                 if icons::button(ui, Icon::Delete, tr("Remove the preset")).clicked() {
                     drop = Some(n);
                 }
@@ -628,11 +625,8 @@ pub fn products_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, 
     let mut drop = None;
     for (n, c) in f.combinations.iter_mut().enumerate() {
         ui.horizontal_wrapped(|ui| {
-            egui::ComboBox::from_id_salt(("symed_combo_variant", n)).selected_text(vs.iter().find(|v| v.key == c.variant).map_or(c.variant.clone(), |v| v.name.clone())).width(90.0).show_ui(ui, |ui| {
-                for v in vs {
-                    ui.selectable_value(&mut c.variant, v.key.clone(), &v.name);
-                }
-            });
+            let list: Vec<(String, String)> = vs.iter().map(|v| (v.key.clone(), v.name.clone())).collect();
+            openecraft_ui::fields::choice_of_width(ui, ("symed_combo_variant", n), &mut c.variant, &list, 90.0);
             for o in os {
                 let mut on = c.options.contains(&o.key);
                 if ui.checkbox(&mut on, &o.name).changed() {
@@ -642,7 +636,7 @@ pub fn products_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, 
                     }
                 }
             }
-            ui.add(egui::TextEdit::singleline(&mut c.part).hint_text(tr("Part number")).desired_width(130.0));
+            openecraft_ui::fields::line(ui, &mut c.part, 130.0, tr("Part number"));
             if icons::button(ui, Icon::Delete, tr("Remove the combination")).clicked() {
                 drop = Some(n);
             }
@@ -677,7 +671,7 @@ pub fn products_section(ui: &mut egui::Ui, prj: &Project, f: &mut DeviceFamily, 
                 });
                 ui.end_row();
                 ui.weak(tr("Manufacturer"));
-                ui.add(egui::TextEdit::singleline(&mut s.manufacturer).desired_width(field));
+                openecraft_ui::fields::line(ui, &mut s.manufacturer, field, "");
                 ui.end_row();
                 ui.weak(tr("Order number pattern"));
                 openecraft_ui::fields::named_line(ui, ui.make_persistent_id(("symed_series_pattern", n)), &mut s.pattern, (&names, true, ' '), (field, PATTERN_EXAMPLE));

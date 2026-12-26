@@ -13,7 +13,7 @@ use openecraft_parts::rules::{self as pr, Rule};
 /// the focus (or Enter), when that differs from `now`.
 fn field_edit(ui: &mut egui::Ui, id: egui::Id, now: &str, width: f32, hint: &str) -> Option<String> {
     let mut text = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_else(|| now.to_string());
-    let r = ui.add(egui::TextEdit::singleline(&mut text).desired_width(width).hint_text(hint.to_string()));
+    let r = openecraft_ui::fields::line(ui, &mut text, width, hint);
     if r.changed() {
         ui.data_mut(|d| d.insert_temp(id, text.clone()));
     }
@@ -72,11 +72,8 @@ pub fn rules_section(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, va
         egui::Frame::group(ui.style()).inner_margin(4.0).show(ui, |ui| {
             ui.horizontal(|ui| {
                 let mut field = r.field.clone();
-                egui::ComboBox::from_id_salt(("symed_rule_field", salt.clone(), i)).width(110.0).selected_text(fr::field_title(&field)).show_ui(ui, |ui| {
-                    for f in fr::fields(t) {
-                        ui.selectable_value(&mut field, f.to_string(), fr::field_title(f));
-                    }
-                });
+                let fields: Vec<(String, String)> = fr::fields(t).iter().map(|f| (f.to_string(), fr::field_title(f))).collect();
+                openecraft_ui::fields::choice_of_width(ui, ("symed_rule_field", salt.clone(), i), &mut field, &fields, 110.0);
                 if field != r.field {
                     edits.push(Edit::Rule(t.clone(), Some(i), Some(Rule { field, ..r.clone() })));
                 }

@@ -775,8 +775,7 @@ impl App {
                         if se.canvas.context {
                             for (key, i, mut q) in count_layers_around_indexed(u, layer, &look, &active_now) {
                                 // B13.7: a layer of a greater number shows the number it is drawn from.
-                                if let Some(n) = lay::count_above(&key) { lay::fill_count(std::slice::from_mut(&mut q), &(n + 1).to_string()); }
-                                se.count_under.push((under.len(), key, Hit::Prim(i), 0));
+                                if let Some(n) = lay::count_above(&key) { lay::fill_count(std::slice::from_mut(&mut q), &(n + 1).to_string()); } se.count_under.push((under.len(), key, Hit::Prim(i), 0));
                                 under.push(q);
                             }
                         }
@@ -846,8 +845,7 @@ impl App {
                         };
                         // 2D as 3D (review R50.11): what the rules hide with the values of the preview; B13.7: what they change.
                         (se.hidden_2d, se.unruled_2d) = family::ruled_2d(u, (&look, &active_now), layer.is_none(), se.expert());
-                        se.variables = family::filled_variables(prj, &se.doc, &look, &active_now);
-                        se.zero_ruled = (layer.is_none() && !u.rules.zero.is_empty()).then(|| u.rules.zero_at(&u.rules.values(&u.layers, &look, &active_now))).flatten();
+                        se.variables = family::filled_variables(prj, &se.doc, &look, &active_now); se.zero_ruled = (layer.is_none() && !u.rules.zero.is_empty()).then(|| u.rules.zero_at(&u.rules.values(&u.layers, &look, &active_now))).flatten();
                         let hides_before: Vec<usize> = u.layers.iter().map(|l| l.hides.len()).collect();
                         let area = ui.scope(|ui| on_layer(layer, u, |u| canvas(ui, se, u, &under, ghosts))).response.rect;
                         // P14 (R55.13): the messages of 2D in its drawing area, as those of 3D.
@@ -1522,14 +1520,12 @@ impl App {
                             family::pieces_fields(ui, &mut lo, &mut hi);
                             // The number of a new device, once the family has more than one.
                             if let Some((_, (_, _, first))) = counted.as_ref().filter(|_| max > 1) {
-                                let mut def = *first;
+                                let mut def = i64::from(*first);
                                 ui.label(tr("Default")).on_hover_text(tr("The number of a new device"));
-                                if ui.add(egui::DragValue::new(&mut def).range(min..=max).clamp_existing_to_range(false)).changed() {
-                                    if let Some(f) = families::get(prj, k) {
-                                        let mut f = families::editable(f);
-                                        families::params::edit_count(prj, &mut f, |c| c.default = def.clamp(min, max));
-                                        edits.push(Edit::Family(Box::new(f)));
-                                    }
+                                if let Some(f) = families::get(prj, k).filter(|_| openecraft_ui::fields::integer(ui, &mut def, Some(i64::from(min)), Some(i64::from(max)))) {
+                                    let mut f = families::editable(f);
+                                    families::params::edit_count(prj, &mut f, |c| c.default = u32::try_from(def).unwrap_or(min).clamp(min, max));
+                                    edits.push(Edit::Family(Box::new(f)));
                                 }
                             }
                             // Side by side is a step named `piece` of each element repeated, in 2D as

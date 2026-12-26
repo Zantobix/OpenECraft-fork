@@ -1032,7 +1032,7 @@ pub fn head_card<R>(ui: &mut egui::Ui, width: f32, add: impl FnOnce(&mut egui::U
 /// click elsewhere keeps the new name, Esc leaves the old one.
 pub fn name_field(ui: &mut egui::Ui, se: &mut SymbolEditor, row: &Row, name: &str, can: bool, edits: &mut Vec<Edit>) -> bool {
     if let Some((_, buf, focus)) = se.renaming.as_mut().filter(|(r, _, _)| r == row) {
-        let resp = ui.add(egui::TextEdit::singleline(buf).desired_width(150.0));
+        let resp = openecraft_ui::fields::line(ui, buf, 150.0, "");
         if std::mem::take(focus) {
             openecraft_ui::fields::focus_marked(ui, &resp, buf);
         } else if resp.lost_focus() {
@@ -1530,7 +1530,7 @@ pub fn presets_menu(ui: &mut egui::Ui, prj: &Project, k: &str, os: &[Member], lo
         let id = ui.make_persistent_id(("symed_preset_name", k));
         let mut name = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_default();
         ui.horizontal(|ui| {
-            ui.add(egui::TextEdit::singleline(&mut name).desired_width(140.0).hint_text(tr("Name of the preset")));
+            openecraft_ui::fields::line(ui, &mut name, 140.0, tr("Name of the preset"));
             if ui.add_enabled(!name.trim().is_empty(), egui::Button::new(tr("Save as preset"))).on_hover_text(tr("Keeps the values shown as a preset of the family: offered when a device is placed")).clicked() {
                 if let Some(f) = with_preset(prj, k, name.trim(), look, &now) {
                     ui.data_mut(|d| d.insert_temp(egui::Id::unique(PRESET_SAVED), f));
@@ -2810,7 +2810,7 @@ pub fn values_section(ui: &mut egui::Ui, prj: &Project, own: &mut std::collectio
             ui.label(title).on_hover_text(key);
             match own.get_mut(key) {
                 Some(v) => {
-                    ui.add_sized([140.0, 20.0], egui::TextEdit::singleline(v));
+                    openecraft_ui::fields::line(ui, v, 140.0, "");
                     let tip = if above.contains_key(key) { tr("Back to the value taken over from above") } else { tr("Remove the value") };
                     if icons::button(ui, if above.contains_key(key) { Icon::Undo } else { Icon::Delete }, tip).clicked() {
                         drop = Some(key.clone());
@@ -2835,7 +2835,7 @@ pub fn values_section(ui: &mut egui::Ui, prj: &Project, own: &mut std::collectio
     let id = egui::Id::unique("symed_value_filter");
     let menu = ui.push_id(("symed_add_value", salt), |ui| ui.menu_button(tr("Add a property …"), |ui| {
         let mut filter: String = ui.data(|d| d.get_temp(id)).unwrap_or_default();
-        ui.add(egui::TextEdit::singleline(&mut filter).hint_text(tr("Search")).desired_width(240.0)).request_focus();
+        openecraft_ui::fields::search(ui, &mut filter, 240.0).request_focus();
         ui.data_mut(|d| d.insert_temp(id, filter.clone()));
         let low = filter.to_lowercase();
         let mut defs: Vec<_> = props::all_defs(prj)
@@ -3417,7 +3417,7 @@ fn connections_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut Device
                 let (rect, _) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
                 ui.painter().circle_stroke(rect.center(), 4.0, Stroke::new(1.5, openecraft_canvas::panel_ui::mesh_view::connection_colour(ui.visuals().dark_mode)));
                 let mut name = c.name.clone(); // renamed it keeps the values of its base (mouse proof P17)
-                changed |= ui.add(egui::TextEdit::singleline(&mut name).desired_width(48.0)).changed().then(|| c.rename(&name)).is_some();
+                changed |= openecraft_ui::fields::line(ui, &mut name, 48.0, "").changed().then(|| c.rename(&name)).is_some();
                 // A condition is set in Expert (review R44.2): here a lock that says it.
                 if !expert && !c.when.is_empty() {
                     let (rect, r) = ui.allocate_exact_size(vec2(12.0, 12.0), Sense::hover());
@@ -4388,7 +4388,7 @@ pub fn new_entry_dialog(ctx: &egui::Context, prj: &Project, se: &mut SymbolEdito
         let all = families::all(prj);
         egui::Grid::new("symed_new_entry_grid").num_columns(2).spacing([16.0, 8.0]).show(ui, |ui| {
             ui.label(RichText::new(tr("Name")).weak());
-            ui.add(egui::TextEdit::singleline(&mut e.name).desired_width(420.0));
+            openecraft_ui::fields::line(ui, &mut e.name, 420.0, "");
             ui.end_row();
             ui.label(RichText::new(tr("Build on")).weak());
             ui.horizontal(|ui| {

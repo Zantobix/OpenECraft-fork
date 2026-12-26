@@ -970,7 +970,7 @@ pub(super) fn base_editor(ui: &mut egui::Ui, (t, field, kind): (&Target, &str, K
 fn text_field(ui: &mut egui::Ui, id: egui::Id, now: &str, width: f32, names: &[(String, String)], braces: bool) -> Option<String> {
     let mut text = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_else(|| now.to_string());
     let typed = text.clone();
-    let (r, pick) = openecraft_ui::fields::listed(ui, id, names, openecraft_ui::fields::typed_name(&typed, braces), |ui| ui.add(egui::TextEdit::singleline(&mut text).desired_width(width)));
+    let (r, pick) = openecraft_ui::fields::listed(ui, id, names, openecraft_ui::fields::typed_name(&typed, braces), |ui| openecraft_ui::fields::line(ui, &mut text, width, ""));
     if r.changed() {
         ui.data_mut(|d| d.insert_temp(id, text.clone()));
     }
@@ -1861,7 +1861,7 @@ fn draft_value(ui: &mut egui::Ui, kind: Kind, value: &str, known: &[(String, Str
         Kind::Colour => {
             let mut c = pr::color(value).unwrap_or([255, 255, 255]);
             // Review R50.10: the swatch, no name of the colour.
-            ui.color_edit_button_srgb(&mut c).on_hover_text(colour_name(c)).changed().then(|| pr::color_text(c))
+            openecraft_ui::fields::swatch(ui, &mut c).on_hover_text(colour_name(c)).changed().then(|| pr::color_text(c))
         }
         Kind::Triple(_) | Kind::Pair => {
             let (names, mut parts) = axes(kind, value);
@@ -1895,7 +1895,7 @@ fn draft_value(ui: &mut egui::Ui, kind: Kind, value: &str, known: &[(String, Str
             let hint = if kind == Kind::Text { tr("a text, {Parameter} is filled in") } else { tr("a number or an expression, e.g. 5 * count") };
             let typed = v.clone();
             let named = ui.next_auto_id().with("draft_named");
-            let (field, pick) = openecraft_ui::fields::listed(ui, named, known, openecraft_ui::fields::typed_name(&typed, kind == Kind::Text), |ui| ui.add(egui::TextEdit::singleline(&mut v).desired_width(260.0).hint_text(hint)));
+            let (field, pick) = openecraft_ui::fields::listed(ui, named, known, openecraft_ui::fields::typed_name(&typed, kind == Kind::Text), |ui| openecraft_ui::fields::line(ui, &mut v, 260.0, hint));
             let mut changed = field.changed();
             if let Some(n) = pick {
                 v = openecraft_ui::fields::with_name(&v, &n, kind == Kind::Text);

@@ -23,6 +23,8 @@ pub mod marks;
 pub mod memo;
 pub mod pieces;
 pub mod zero;
+mod drawn;
+pub use drawn::{boxed, filled, hit_seen, previews, seen_prims};
 mod grid;
 pub use grid::grid_menu;
 pub use family::{Doc, Row, View};
@@ -189,6 +191,8 @@ pub struct SymbolEditor {
     /// The editor is shown in a window of its own (the main window shows the project,
     /// locked); else it takes the main window.
     pub windowed: bool,
+    /// B24.1: the editor was put in its window when it opened (a window of its own where windows can be).
+    pub placed: bool,
     /// The text field of the selected text takes the keys (a text just placed).
     pub focus_text: bool,
     /// The variant or option whose name is typed on its card: the name so far, and whether
@@ -349,7 +353,7 @@ pub fn zoomed(zoom: f32, factor: f32) -> f32 {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: true, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, bodies: Default::default(), body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, drawn: Default::default(), drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, reveal: None, band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, place_after: None, from_project: Default::default(), windowed: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, expert: Default::default(), help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, quit_after: None, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, hidden_2d: Vec::new(), count_under: Vec::new(), peer_from: None, further_under: 0..0, under_states: Vec::new(), first_piece: false, canvas_size: CANVAS, count_pick: None, connection: None, body_drag: None, drag_starts: Vec::new(), reveal_body: false, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_own: Vec::new(), hidden_asked: Vec::new(), unseen: 0, unruled_2d: Vec::new(), variables: Default::default(), zero_ruled: None, grid_snap: true }
+        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: true, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, bodies: Default::default(), body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, drawn: Default::default(), drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, reveal: None, band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, place_after: None, from_project: Default::default(), windowed: false, placed: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, expert: Default::default(), help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, quit_after: None, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, hidden_2d: Vec::new(), count_under: Vec::new(), peer_from: None, further_under: 0..0, under_states: Vec::new(), first_piece: false, canvas_size: CANVAS, count_pick: None, connection: None, body_drag: None, drag_starts: Vec::new(), reveal_body: false, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_own: Vec::new(), hidden_asked: Vec::new(), unseen: 0, unruled_2d: Vec::new(), variables: Default::default(), zero_ruled: None, grid_snap: true }
     }
 }
 
@@ -431,6 +435,14 @@ impl SymbolEditor {
         self.bodies.set(list);
     }
 
+    /// B24.1: as it opens, the editor goes into a window of its own, unless windows are drawn
+    /// inside the page (`embedded`, the browser); later it stays where it was put.
+    pub fn place_window(&mut self, embedded: bool) {
+        if self.open != self.placed {
+            (self.placed, self.windowed) = (self.open, self.open && !embedded);
+        }
+    }
+
     pub fn set_selection(&mut self, sel: Vec<Hit>) {
         // One choice at a time (B11.2, P22d): an element chosen ends the choice of the zero point.
         if !sel.is_empty() {
@@ -473,43 +485,30 @@ pub fn symbol_properties(ui: &mut egui::Ui, prj: &Project, u: &mut UserSymbol) {
         openecraft_ui::fields::text(ui, &mut u.library).on_hover_text(tr("Group in the symbol list, e.g. your company"));
         ui.end_row();
         ui.label(tr("Function"));
-        egui::ComboBox::from_id_salt("symfunc").selected_text(u.func.title()).width(180.0).show_ui(ui, |ui| {
-            for f in Func::ALL {
-                ui.selectable_value(&mut u.func, f, f.title());
-            }
-        });
+        openecraft_ui::fields::choice_of_width(ui, "symfunc", &mut u.func, &Func::ALL.map(|f| (f, f.title().to_string())), 180.0);
         ui.end_row();
         if u.func == Func::Plc && u.plc_channel.is_none() && u.plc_channels.is_empty() {
             ui.label(tr("Signal type"));
-            let shown = u.plc_point.unwrap_or(PlcPoint::DigitalInput);
-            egui::ComboBox::from_id_salt("symplcpoint").selected_text(shown.title()).width(180.0).show_ui(ui, |ui| {
-                for point in PlcPoint::ALL {
-                    if ui.selectable_label(shown == point, point.title()).clicked() {
-                        u.plc_point = Some(point);
-                    }
-                }
-            });
+            let mut shown = u.plc_point.unwrap_or(PlcPoint::DigitalInput);
+            if openecraft_ui::fields::choice_of_width(ui, "symplcpoint", &mut shown, &PlcPoint::ALL.map(|x| (x, x.title().to_string())), 180.0) {
+                u.plc_point = Some(shown);
+            }
             ui.end_row();
         }
         ui.label(tr("Identifying letter"));
-        ui.add(egui::TextEdit::singleline(&mut u.letter).desired_width(60.0).hint_text(tr("K, Q, MM …")));
+        openecraft_ui::fields::line(ui, &mut u.letter, 60.0, tr("K, Q, MM …"));
         ui.end_row();
         ui.label(tr("Letter-code class"));
-        let shown = if u.class.is_empty() { tr("None").to_string() } else { letter_codes::class_title_in(prj, &u.class) };
-        egui::ComboBox::from_id_salt("symclass")
-            .selected_text(shown)
-            .width(180.0)
-            .show_ui(ui, |ui| {
-                ui.selectable_value(&mut u.class, String::new(), tr("None"));
-                for (key, title) in letter_codes::classes(prj) {
-                    ui.selectable_value(&mut u.class, key, title);
-                }
-            })
+        let mut classes: Vec<(String, String)> = std::iter::once((String::new(), tr("None").to_string())).chain(letter_codes::classes(prj)).collect();
+        if !classes.iter().any(|(k, _)| *k == u.class) {
+            classes.push((u.class.clone(), letter_codes::class_title_in(prj, &u.class)));
+        }
+        ui.scope(|ui| openecraft_ui::fields::choice_of_width(ui, "symclass", &mut u.class, &classes, 180.0))
             .response
             .on_hover_text(tr("What its devices are for (IEC 81346-2): gives them the letters of the project's scheme and lets the check compare their tags"));
         ui.end_row();
         ui.label(tr("Default label"));
-        ui.add(egui::TextEdit::singleline(&mut u.default_label).desired_width(80.0)).on_hover_text(tr("Terminal number, PLC address, potential name …"));
+        openecraft_ui::fields::line(ui, &mut u.default_label, 80.0, "").on_hover_text(tr("Terminal number, PLC address, potential name …"));
         ui.end_row();
         ui.label(tr("Default function text"));
         openecraft_ui::fields::text_lines(ui, &mut u.default_function_text);
@@ -1499,36 +1498,6 @@ pub fn on_wall(mountings: &[openecraft_core::families::Mounting]) -> bool {
     mountings.is_empty() || mountings.contains(&openecraft_core::families::Mounting::Wall)
 }
 
-/// B13.7: the elements of drawing `u` as the drawing area shows them: each element a rule
-/// changes as the rule makes it (`se.unruled_2d`), the variables of the texts filled in (with
-/// *Fill in variables*); a click and a drag meet them there, they edit the element itself.
-pub fn seen_prims(se: &SymbolEditor, u: &UserSymbol) -> Vec<Prim> {
-    let mut out = u.prims.clone();
-    for (i, q) in &se.unruled_2d {
-        if let Some(x) = out.get_mut(*i) {
-            *x = q.clone();
-        }
-    }
-    filled(se, &mut out);
-    out
-}
-
-/// The variables of the texts of `prims` filled in as the drawing area shows them (B13.7).
-pub fn filled(se: &SymbolEditor, prims: &mut [Prim]) {
-    if se.preview.filled && !se.variables.is_empty() {
-        symbols::layers::fill_texts(prims, &se.variables);
-    }
-}
-
-/// [`symlib::hit`] on the elements as they are seen ([`seen_prims`]).
-pub fn hit_seen(se: &SymbolEditor, u: &UserSymbol, q: P, tol: f32) -> Option<Hit> {
-    if se.unruled_2d.is_empty() && (se.variables.is_empty() || !se.preview.filled) {
-        return symlib::hit(u, q, tol);
-    }
-    let seen = UserSymbol { prims: seen_prims(se, u), pins: u.pins.clone(), ..Default::default() };
-    symlib::hit(&seen, q, tol)
-}
-
 /// The one selected element that keeps a frame of its own (a rectangle, a picture: it
 /// stretches and turns in its own frame), with the select tool.
 pub fn framed(se: &SymbolEditor, u: &UserSymbol) -> Option<usize> {
@@ -1929,99 +1898,13 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
 /// The frame of the selection (dashed); while it turns, turned with it.
 pub fn draw_group_frame(se: &SymbolEditor, u: &UserSymbol, painter: &egui::Painter, pal: &Palette, to_screen: impl Fn(P) -> Pos2) {
     let Some(r) = selection_frame(se, u) else { return };
-    // P22d: one turned text (or field) is framed along its letters, turned with it.
-    if let ([Hit::Prim(i)], None) = (se.selection().as_slice(), &se.group_turn) {
-        if let Some(c) = u.prims.get(*i).filter(|q| matches!(q, Prim::Text { angle: Some(a), .. } | Prim::Field { angle: Some(a), .. } if a.rem_euclid(360.0) > 0.01)).and_then(symlib::selection::outline) {
-            painter.add(egui::Shape::dashed_line(&[c[0], c[1], c[2], c[3], c[0]].map(&to_screen), Stroke::new(1.0, pal.selected), 5.0, 3.0));
-            return;
-        }
+    if drawn::turned_text_framed(se, u, painter, pal, &to_screen) {
+        return;
     }
     let deg = se.group_turn.as_ref().map_or(0.0, |(_, _, t)| t.deg);
     let pivot = se.group_turn.as_ref().map_or(r.center(), |(_, c, _)| *c);
     let corners = [r.min, p(r.max.x, r.min.y), r.max, p(r.min.x, r.max.y), r.min].map(|q| to_screen(pivot + (q - pivot).turned(deg)));
     painter.add(egui::Shape::dashed_line(&corners, Stroke::new(1.0, pal.selected), 5.0, 3.0));
-}
-
-/// The corners of a frame drawn from `a` to `q`: with Shift (`shift`) a square, with Alt
-/// (`alt`) `a` is its middle.
-pub fn boxed(a: P, q: P, (shift, alt): (bool, bool)) -> (P, P) {
-    let mut d = q - a;
-    if shift {
-        let m = d.x.abs().max(d.y.abs());
-        d = p(m.copysign(d.x), m.copysign(d.y));
-    }
-    if alt {
-        (a - d, a + d)
-    } else {
-        (a, a + d)
-    }
-}
-
-/// The element being drawn, the selection frame and the alignment lines.
-pub fn previews(se: &SymbolEditor, painter: &egui::Painter, pal: &Palette, (origin, rect, ptr, snapped): (Pos2, egui::Rect, Option<P>, Option<P>), modifiers: (bool, bool), to_screen: impl Fn(P) -> Pos2) {
-    let mut g = EguiDraw { painter, origin, zoom: se.zoom, pal, force: Some(Ink::Ghost), mirror: None, textures: None, links: Vec::new() };
-    if let (Some(a), Some(q)) = (se.start, snapped) {
-        match se.tool {
-            SymTool::Line => g.line(a, q, 0.25, Ink::Ghost, false),
-            SymTool::Rect => {
-                let (lo, hi) = boxed(a, q, modifiers);
-                g.rect(lo, hi, 0.25, Ink::Ghost, false);
-            }
-            SymTool::Ellipse => {
-                let (lo, hi) = boxed(a, q, modifiers);
-                if let Prim::Curve { pts, handles, .. } = symlib::selection::ellipse((lo + hi) * 0.5, (hi.x - lo.x).abs() / 2.0, (hi.y - lo.y).abs() / 2.0) {
-                    g.poly(&symbols::curve_points(&pts, &handles, true, 16), true, 0.25, Ink::Ghost, false);
-                }
-            }
-            _ => {}
-        }
-    }
-    if let Some(q) = snapped {
-        match (se.tool, se.points.as_slice()) {
-            (SymTool::Arc, [a]) => g.line(*a, q, 0.25, Ink::Ghost, false),
-            (SymTool::Arc, [a, b]) => {
-                if let Some(pts) = symlib::selection::arc_through(*a, q, *b, 5.0) {
-                    g.poly(&pts, false, 0.25, Ink::Ghost, false);
-                }
-            }
-            (SymTool::Polyline, [_, ..]) => {
-                let mut pts = se.points.clone();
-                let mut handles = se.handles.clone();
-                if !se.pulling {
-                    pts.push(q);
-                    handles.push([q, q]);
-                }
-                g.poly(&openecraft_core::symbols::curve_points(&pts, &handles, false, 16), false, 0.25, Ink::Ghost, false);
-                let n = pts.len();
-                for (i, (a, h)) in pts.iter().zip(&handles).enumerate() {
-                    painter.rect_stroke(egui::Rect::from_center_size(to_screen(*a), vec2(5.0, 5.0)), 0.0, Stroke::new(1.0, pal.ghost), egui::StrokeKind::Inside);
-                    // (No handle before the first point: it shapes nothing.)
-                    for (_, end) in h.iter().enumerate().filter(|(k, e)| !e.same(*a) && !(i == 0 && *k == 0)) {
-                        g.line(*a, *end, 0.1, Ink::Ghost, false);
-                        painter.circle_stroke(to_screen(*end), 3.0, Stroke::new(1.0, pal.ghost));
-                    }
-                }
-                // Over the first point: a click closes the curve.
-                if n >= 3 && se.points[0].dist(q) < 6.0 / se.zoom {
-                    painter.circle_stroke(to_screen(se.points[0]), 7.0, Stroke::new(1.5, pal.selected));
-                }
-            }
-            _ => {}
-        }
-    }
-    if let (Some(a), Some(q)) = (se.band, ptr) {
-        let r = egui::Rect::from_two_pos(to_screen(a), to_screen(q));
-        painter.rect(r, 0.0, pal.selected.gamma_multiply(0.08), Stroke::new(1.0, pal.selected), egui::StrokeKind::Inside);
-    }
-    let guide = Stroke::new(1.0, pal.selected.gamma_multiply(0.6));
-    if let Some(x) = se.guide.0 {
-        let sx = to_screen(p(x, 0.0)).x;
-        painter.add(egui::Shape::dashed_line(&[pos2(sx, rect.top()), pos2(sx, rect.bottom())], guide, 4.0, 4.0));
-    }
-    if let Some(y) = se.guide.1 {
-        let sy = to_screen(p(0.0, y)).y;
-        painter.add(egui::Shape::dashed_line(&[pos2(rect.left(), sy), pos2(rect.right(), sy)], guide, 4.0, 4.0));
-    }
 }
 
 /// The grips and the turning handle of the selected element, the one under the pointer
@@ -2219,7 +2102,7 @@ pub fn add_block(se: &mut SymbolEditor, u: &mut UserSymbol, pos: P) {
 pub fn text_with_variables(ui: &mut egui::Ui, text: &mut String, vars: &[(String, String)], focus: bool) -> (egui::Rect, egui::Rect) {
     let row = ui.horizontal_top(|ui| {
         // Room for the menu beside it.
-        let r = ui.add(egui::TextEdit::multiline(text).desired_width((ui.available_width() - 40.0).max(60.0)));
+        let r = openecraft_ui::fields::lines(ui, text, (ui.available_width() - 40.0).max(60.0), 4);
         if focus {
             openecraft_ui::fields::focus_marked(ui, &r, text);
         }

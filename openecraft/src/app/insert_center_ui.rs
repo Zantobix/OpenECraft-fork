@@ -82,7 +82,7 @@ impl App {
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     icons::show(ui, Icon::Find, 16.0);
                     let w = ui.available_width().max(60.0);
-                    let r = ui.add(egui::TextEdit::singleline(&mut self.insert_center.query).hint_text(tr("Search (* and ? as placeholders)…")).desired_width(w));
+                    let r = openecraft_ui::fields::line(ui, &mut self.insert_center.query, w, tr("Search (* and ? as placeholders)…"));
                     if r.changed() && !self.insert_center.query.is_empty() {
                         self.lib_filter.clear();
                     }

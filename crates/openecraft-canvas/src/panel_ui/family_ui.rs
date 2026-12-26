@@ -131,7 +131,7 @@ pub fn text_field(ui: &mut egui::Ui, prj: &Project, family: &str, text: &mut Str
     let texts = if family.is_empty() { Vec::new() } else { families::texts(prj, family) };
     ui.horizontal(|ui| {
         ui.label(RichText::new(tr("Text at the symbol")).weak()).on_hover_text(tr("Shown beside the symbol on installation plans, e.g. what is connected"));
-        let r = ui.add(egui::TextEdit::singleline(text).hint_text(tr("own text or a suggestion")).desired_width(150.0));
+        let r = openecraft_ui::fields::line(ui, text, 150.0, tr("own text or a suggestion"));
         take |= r.lost_focus();
         // The suggestions of the family in a list beside the field.
         egui::ComboBox::from_id_salt(("family_texts", family)).width(18.0).selected_text("").show_ui(ui, |ui| {

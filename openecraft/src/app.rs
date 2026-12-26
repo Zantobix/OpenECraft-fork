@@ -2053,8 +2053,8 @@ impl App {
 }
 
 impl App {
-    /// The symbol editor in a window of its own (Open in new window); closing the window
-    /// brings it back into the main window, which shows the project locked meanwhile.
+    /// The symbol editor in a window of its own (B24.1: as it opens, or Open in new window); the
+    /// main window shows the project locked meanwhile; closing the window closes the editor.
     fn symbol_editor_window(&mut self, ctx: &egui::Context) {
         let builder = egui::ViewportBuilder::default().with_title(format!("{} – OpenECraft", tr("Symbol editor"))).with_inner_size([1400.0, 900.0]).with_min_inner_size([640.0, 480.0]);
         let mut back = false;
@@ -2065,8 +2065,9 @@ impl App {
             self.symbol_editor_screen(ui, &vctx);
             self.drawing_window = None;
         });
+        // B24.1: closing its window closes the editor (unsaved changes asked first).
         if back {
-            self.symed.windowed = false;
+            (self.symed.windowed, self.symed.closing) = (false, true);
         }
     }
 
@@ -2229,6 +2230,7 @@ impl eframe::App for App {
         self.layout_frame();
         // Show in panel layout and Show in 3D view in the ribbon follow the selection.
         self.page_pick();
+        self.symed.place_window(ctx.embed_viewports());
         if self.symed.open && !self.symed.windowed {
             self.drawing_window = Some(crate::pane_windows::MAIN_WINDOW);
             self.symbol_editor_screen(ui, &ctx);

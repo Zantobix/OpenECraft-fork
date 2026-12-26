@@ -416,12 +416,10 @@ pub const AXES: [&str; 3] = ["x ", "y ", "z "];
 /// Three numbers side by side, named x, y, z; `sizes`: none below zero (review R34.14), else any (a place
 /// may lie left of or below the zero point).
 pub fn triple(ui: &mut egui::Ui, v: &mut [f32; 3], sizes: bool) -> bool {
-    let mut changed = false;
-    for (x, axis) in v.iter_mut().zip(AXES) {
-        let field = egui::DragValue::new(x).speed(0.5).max_decimals(2).prefix(axis);
-        changed |= ui.add(if sizes { field.range(0.0..=SIZE_MAX) } else { field }).changed();
-    }
-    changed
+    // B9.1, B9.3: the one field of a place or a size, the axis named before its field.
+    let mut w = v.map(f64::from);
+    let spec = openecraft_ui::fields::Number { min: sizes.then_some(0.0), max: sizes.then_some(f64::from(SIZE_MAX)), decimals: 2, step: 0.5, standard: None };
+    openecraft_ui::fields::vector(ui, &mut w, &AXES.map(str::trim), &spec).then(|| *v = w.map(|x| x as f32)).is_some()
 }
 
 /// The largest size of a body field (mm).
@@ -1699,7 +1697,7 @@ fn group_menu(ui: &mut egui::Ui, prj: &Project, key: &str, gk: &str, chosen: Opt
     ui.horizontal(|ui| {
         ui.label(tr("Name"));
         let mut name = families::translated(&groups[i].name);
-        if ui.add(egui::TextEdit::singleline(&mut name).desired_width(140.0)).changed() {
+        if openecraft_ui::fields::line(ui, &mut name, 140.0, "").changed() {
             groups[i].name = name;
         }
     });
@@ -2267,7 +2265,7 @@ fn changes_list(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
                         changed = true;
                     }
                     if let Some(rgb) = c.color.as_mut() {
-                        changed |= ui.color_edit_button_srgb(rgb).changed();
+                        changed |= openecraft_ui::fields::colour(ui, rgb);
                     }
                 });
                 ui.horizontal(|ui| {

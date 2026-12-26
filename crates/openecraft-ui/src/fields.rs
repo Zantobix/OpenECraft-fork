@@ -600,9 +600,14 @@ const VECTOR_TEXT_WIDTH: f32 = 48.0;
 /// The field of a choice (B9.10): a list with the title of the value chosen, never a row of
 /// buttons. `list` is (value, title). Whether another was chosen.
 pub fn choice<T: PartialEq + Clone>(ui: &mut egui::Ui, id: impl std::hash::Hash + std::fmt::Debug, value: &mut T, list: &[(T, String)]) -> bool {
+    choice_of_width(ui, id, value, list, CHOICE_WIDTH)
+}
+
+/// [`choice`] of `width` points (B9.1: the one field of a choice, sized for long titles).
+pub fn choice_of_width<T: PartialEq + Clone>(ui: &mut egui::Ui, id: impl std::hash::Hash + std::fmt::Debug, value: &mut T, list: &[(T, String)], width: f32) -> bool {
     let before = value.clone();
     let shown = list.iter().find(|(v, _)| v == value).map(|(_, t)| t.clone()).unwrap_or_default();
-    egui::ComboBox::from_id_salt(id).width(CHOICE_WIDTH).selected_text(shown).show_ui(ui, |ui| {
+    egui::ComboBox::from_id_salt(id).width(width).selected_text(shown).show_ui(ui, |ui| {
         for (v, t) in list {
             ui.selectable_value(value, v.clone(), t);
         }
@@ -618,9 +623,14 @@ pub fn yes_no(ui: &mut egui::Ui, value: &mut bool) -> bool {
 /// The field of a colour (B2.3): a small coloured field that opens the colour picker, with
 /// its `#rrggbb` beside it.
 pub fn colour(ui: &mut egui::Ui, value: &mut [u8; 3]) -> bool {
-    let changed = ui.color_edit_button_srgb(value).changed();
+    let changed = swatch(ui, value).changed();
     ui.add(egui::Label::new(colour_text(*value)).selectable(false));
     changed
+}
+
+/// The coloured field of [`colour`] alone, where its `#rrggbb` has no room (review R50.10).
+pub fn swatch(ui: &mut egui::Ui, value: &mut [u8; 3]) -> egui::Response {
+    ui.color_edit_button_srgb(value)
 }
 
 /// A colour as `#rrggbb`.
@@ -644,6 +654,18 @@ pub fn shown_line(ui: &mut egui::Ui, stored: &mut String, width: Option<f32>, sh
 /// widen the panel it is in.
 pub fn text(ui: &mut egui::Ui, value: &mut String) -> egui::Response {
     ui.add(egui::TextEdit::singleline(value).desired_width(f32::INFINITY))
+}
+
+/// The field of a text of `width` points (B9.1: the one text field wherever a text is typed),
+/// with `hint` while it is empty (none: no hint).
+pub fn line(ui: &mut egui::Ui, value: &mut String, width: f32, hint: &str) -> egui::Response {
+    let field = egui::TextEdit::singleline(value).desired_width(width);
+    ui.add(if hint.is_empty() { field } else { field.hint_text(hint.to_string()) })
+}
+
+/// The field of a text of several lines (`rows` high) of `width` points, as [`line`].
+pub fn lines(ui: &mut egui::Ui, value: &mut String, width: f32, rows: usize) -> egui::Response {
+    ui.add(egui::TextEdit::multiline(value).desired_width(width).desired_rows(rows))
 }
 
 /// The field of a search of `width` points, with the hint "Search" while it is empty.
