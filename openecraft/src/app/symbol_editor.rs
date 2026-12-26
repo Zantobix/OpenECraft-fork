@@ -850,7 +850,7 @@ impl App {
                         // P14 (R55.13): the messages of 2D in its drawing area, as those of 3D.
                         ui.data_mut(|d| d.insert_temp(egui::Id::unique(family::CANVAS_RECT), area));
                         // B12.8, B15.3: the switches of the display at the drawing area.
-                        let offer = marks::Offer { context: true, mounting: se.view == View::Plan, unruled: !se.unruled_2d.is_empty() };
+                        let offer = marks::Offer { context: true, mounting: se.view == View::Plan, unruled: !se.unruled_2d.is_empty(), filled: !se.variables.is_empty() };
                         marks::switch_icons(ui, area, se, offer);
                         // Changed or hidden with a value from that menu: on the layer of the
                         // value, the change chosen there at once.
@@ -1186,7 +1186,7 @@ impl App {
                                 }
                                 // B12.8, B15.3: the switches of the display at the drawing area.
                                 let unruled = family_key.as_deref().is_some_and(|k| !bodies::unruled_boxes(prj, k, (&look, &active)).is_empty());
-                                marks::switch_icons(ui, egui::Rect::from_min_size(corner, size), se, marks::Offer { context: true, mounting: true, unruled });
+                                marks::switch_icons(ui, egui::Rect::from_min_size(corner, size), se, marks::Offer { context: true, mounting: true, unruled, filled: false }); // no texts in 3D
                                 // An arrow of the body chosen dragged (R34.13): moved along its
                                 // axis, snapping to the points of the other bodies, else to 1 mm.
                                 if let (Some((ray, snapped, _)), Some(k), Some(c)) = (view.point_dragged, family_key.as_deref(), se.connection) {

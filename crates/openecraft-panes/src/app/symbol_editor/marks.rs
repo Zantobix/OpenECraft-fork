@@ -325,12 +325,14 @@ pub fn preview_icons(ui: &mut egui::Ui, p: &mut super::family::Preview) {
 
 /// What the drawing area offers of its switches (B12.8, B15.3): *Show context* where something
 /// besides what is edited can be shown, *Show mounting* in 3D and on the plan symbol, *Show
-/// without the rules* where a rule changes an element at the values shown (B13.7).
+/// without the rules* where a rule changes an element at the values shown (B13.7), *Fill in
+/// variables* where a text has variables (R61.3; the setting of the further views too).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Offer {
     pub context: bool,
     pub mounting: bool,
     pub unruled: bool,
+    pub filled: bool,
 }
 
 /// One switch of the drawing area: its icon, name, tip, whether it is on and whether it can be
@@ -348,6 +350,7 @@ pub struct Switch {
 pub enum Toggle {
     Context,
     Mounting,
+    Filled,
     Unruled,
     Result,
     Follows,
@@ -355,17 +358,23 @@ pub enum Toggle {
 }
 
 /// The switches of the display as small icons at the drawing area (B12.8, B15.3; decision
-/// 25.12.2026: not in the ribbon), the same in 2D and in 3D, in their order.
+/// 25.12.2026: not in the ribbon), the same in 2D and in 3D, in their order; only those that can
+/// do something there (review R61.2: a switch that cannot act is not shown, not greyed).
 pub fn canvas_switches(se: &super::SymbolEditor, offer: Offer) -> Vec<(Toggle, Switch)> {
     use openecraft_ui::icons::Icon;
+    let [(filled, filled_name, filled_icon, filled_tip), _] = preview_switches(&mut se.preview.clone()).map(|(on, n, i, t)| (*on, n, i, t));
     vec![
         (Toggle::Context, Switch { icon: Icon::Eye, name: tr_const!("Show context"), tip: tr_const!("Shows what the base configuration draws besides what is edited, as it is; it cannot be chosen. What the value edited changes is green and can be chosen"), on: se.canvas.context, enabled: offer.context }),
         (Toggle::Mounting, Switch { icon: Icon::Wall, name: tr_const!("Show mounting"), tip: tr_const!("Shows the wall or the mounting rail the device is mounted on (3D: always seen through; plan symbol: the line of the wall)"), on: se.canvas.mounting, enabled: offer.mounting }),
+        (Toggle::Filled, Switch { icon: filled_icon, name: filled_name, tip: filled_tip, on: filled, enabled: offer.filled }),
         (Toggle::Unruled, Switch { icon: Icon::Region, name: tr_const!("Place without the rules"), tip: tr_const!("Shows dashed where an element would be without the rules that change it with the values shown"), on: se.canvas.unruled, enabled: offer.unruled }),
         (Toggle::Result, Switch { icon: Icon::Check, name: tr_const!("Result"), tip: tr_const!("Shows only what the device has with the values shown, as it is: nothing grey, nothing pale, no marks; the switches before come back when it is switched off"), on: result_shown(se), enabled: true }),
         (Toggle::Follows, Switch { icon: Icon::Chain, name: tr_const!("Display follows editing"), tip: tr_const!("On: the value or variant edited is always shown. Off: the drawing area keeps showing the values chosen under Shown values while something else is edited; a note over the drawing area says so"), on: se.canvas.follows, enabled: true }),
         (Toggle::FurtherViews, Switch { icon: Icon::Panes, name: tr_const!("Further views"), tip: tr_const!("The two views not edited, with the values shown; a click goes there: a window of its own, or docked at the left or the right (the menu of its tab)"), on: se.preview_window, enabled: !matches!(se.doc, super::family::Doc::None) }),
     ]
+    .into_iter()
+    .filter(|(_, s)| s.enabled)
+    .collect()
 }
 
 /// Switch `t` of the drawing area clicked.
@@ -373,6 +382,7 @@ pub fn toggle(ctx: &egui::Context, se: &mut super::SymbolEditor, t: Toggle) {
     match t {
         Toggle::Context => se.canvas.context = !se.canvas.context,
         Toggle::Mounting => se.canvas.mounting = !se.canvas.mounting,
+        Toggle::Filled => se.preview.filled = !se.preview.filled,
         Toggle::Unruled => se.canvas.unruled = !se.canvas.unruled,
         Toggle::Result => switch_result(se),
         Toggle::Follows => switch_follows(ctx, se),
@@ -394,7 +404,7 @@ pub fn switch_icons(ui: &mut egui::Ui, area: egui::Rect, se: &mut super::SymbolE
     let mut bar = ui.new_child(egui::UiBuilder::new().max_rect(at).layout(egui::Layout::left_to_right(egui::Align::Center)));
     let mut clicked = None;
     for (t, s) in switches {
-        let r = bar.add_enabled_ui(s.enabled, |ui| openecraft_ui::icons::toggle_button(ui, s.icon, &format!("{} – {}", tr(s.name), tr(s.tip)), s.on)).inner;
+        let r = openecraft_ui::icons::toggle_button(&mut bar, s.icon, &format!("{} – {}", tr(s.name), tr(s.tip)), s.on);
         if r.clicked() {
             clicked = Some(t);
         }

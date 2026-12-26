@@ -217,25 +217,28 @@ fn what_is_chosen_is_magenta_in_2d_as_in_3d() {
 
 #[test]
 fn the_switches_of_the_display_are_small_icons_at_the_drawing_area() {
-    // B12.8, B15.3 (decision 25.12.2026): Show context, Show mounting, Place without the rules
-    // (B13.7), Result, Display follows editing and Further views are icons at the drawing area,
-    // the same in 2D and 3D; a click switches them.
+    // B12.8, B15.3 (decision 25.12.2026): Show context, Show mounting, Fill in variables (R61.3),
+    // Place without the rules (B13.7), Result, Display follows editing and Further views are
+    // icons at the drawing area, the same in 2D and 3D; a click switches them. R61.2: one that
+    // cannot do anything there is not shown.
     use super::super::SymbolEditor;
-    let mut se = SymbolEditor::default();
-    let offer = Offer { context: true, mounting: false, unruled: true };
+    let mut se = SymbolEditor { doc: super::super::family::Doc::Family("socket.schuko".into()), ..Default::default() };
+    let all = Offer { context: true, mounting: true, unruled: true, filled: true };
+    let names: Vec<&str> = canvas_switches(&se, all).iter().map(|(_, s)| s.name).collect();
+    assert_eq!(names, ["Show context", "Show mounting", "Fill in variables", "Place without the rules", "Result", "Display follows editing", "Further views"]);
+    let offer = Offer { mounting: false, unruled: false, filled: false, ..all };
     let names: Vec<&str> = canvas_switches(&se, offer).iter().map(|(_, s)| s.name).collect();
-    assert_eq!(names, ["Show context", "Show mounting", "Place without the rules", "Result", "Display follows editing", "Further views"]);
-    assert!(!canvas_switches(&se, offer)[1].1.enabled, "Show mounting only where there is a mounting");
-    let icons: Vec<_> = canvas_switches(&se, offer).iter().map(|(_, s)| s.icon).collect();
+    assert_eq!(names, ["Show context", "Result", "Display follows editing", "Further views"], "not shown where they cannot act");
+    let icons: Vec<_> = canvas_switches(&se, all).iter().map(|(_, s)| s.icon).collect();
     assert!(icons.iter().enumerate().all(|(i, a)| !icons[..i].contains(a)), "each its own icon");
     let ctx = egui::Context::default();
-    let before = (se.canvas.context, se.canvas.unruled, se.preview_window);
-    for t in [Toggle::Context, Toggle::Unruled, Toggle::FurtherViews] {
+    let before = (se.canvas.context, se.canvas.unruled, se.preview_window, se.preview.filled);
+    for t in [Toggle::Context, Toggle::Unruled, Toggle::FurtherViews, Toggle::Filled] {
         toggle(&ctx, &mut se, t);
     }
-    assert_eq!((se.canvas.context, se.canvas.unruled, se.preview_window), (!before.0, !before.1, !before.2));
+    assert_eq!((se.canvas.context, se.canvas.unruled, se.preview_window, se.preview.filled), (!before.0, !before.1, !before.2, !before.3), "Fill in variables is the setting of the further views");
     toggle(&ctx, &mut se, Toggle::Result);
-    assert!(result_shown(&se) && canvas_switches(&se, offer)[3].1.on);
+    assert!(result_shown(&se) && canvas_switches(&se, all)[4].1.on);
     toggle(&ctx, &mut se, Toggle::Result);
     assert!(!result_shown(&se));
 }
