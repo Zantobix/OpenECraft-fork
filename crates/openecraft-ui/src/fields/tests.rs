@@ -527,3 +527,21 @@ fn the_parts_of_a_vector_with_names_share_one_line_and_their_strips_have_no_corn
         assert!(s.top() < f.bottom() - radius / 2.0 && s.top() > f.center().y, "over the lower edge of the field, below its text: {s:?} {f:?}");
     }
 }
+
+#[test]
+fn the_text_of_a_field_with_names_keeps_clear_of_the_strip() {
+    // Review R61.1 ("etwas mehr Platz zwischen Text und Knopf"): the line of the text, with the
+    // room of its descenders, ends above the strip over the lower edge of the field (before the
+    // strip covered its descenders by 1.5 points).
+    let ctx = egui::Context::default();
+    let names = vec![("n".to_string(), "Number of the piece".to_string())];
+    let id = egui::Id::unique("gap");
+    let mut value = "L".to_string();
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+        listed(ui, id, &names, "", |ui| ui.add(egui::TextEdit::singleline(&mut value).desired_width(200.0)));
+    });
+    out.textures_delta.clear();
+    let text = out.shapes.iter().find_map(|s| if let egui::Shape::Text(t) = &s.shape { (t.galley.text() == "L").then(|| egui::Rect::from_min_size(t.pos, t.galley.size())) } else { None }).expect("the text");
+    let strip: egui::Rect = ctx.data(|d| d.get_temp(id.with("strip"))).unwrap();
+    assert!(strip.top() - text.bottom() >= 1.0, "{text:?} {strip:?}");
+}

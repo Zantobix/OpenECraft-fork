@@ -463,6 +463,10 @@ pub fn named_part(ui: &mut egui::Ui, id: egui::Id, part: &mut String, spec: &Num
 /// The height of the strip below a field with names ([`listed`]).
 pub const LIST_STRIP: f32 = 9.0;
 
+/// How much more room a field with names ([`listed`]) keeps above and below its text, so that
+/// the text keeps clear of the strip over its lower edge (review R61.1).
+pub const LIST_GAP: f32 = 4.0;
+
 /// A field that offers `names` (name, what it stands for), drawn by `add` (reviews R56.12,
 /// R57.4: "jetzt weiß man ja nicht, dass man da klicken kann"): at its bottom a narrow strip with
 /// ⌄, as wide as the field and over its lower edge (R60.8), that opens the list of all names; while the field is edited the list
@@ -475,6 +479,8 @@ pub fn listed(ui: &mut egui::Ui, id: egui::Id, names: &[(String, String)], typed
     let field = ui
         .vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
+            // Review R61.1: room between the text and the strip lying over the lower edge.
+            ui.spacing_mut().button_padding.y += LIST_GAP;
             let field = add(ui);
             list_strip(ui, id, field.rect);
             field
