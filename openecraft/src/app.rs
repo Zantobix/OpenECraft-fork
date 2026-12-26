@@ -2058,7 +2058,12 @@ impl App {
     fn symbol_editor_window(&mut self, ctx: &egui::Context) {
         let builder = egui::ViewportBuilder::default().with_title(format!("{} – OpenECraft", tr("Symbol editor"))).with_inner_size([1400.0, 900.0]).with_min_inner_size([640.0, 480.0]);
         let mut back = false;
-        ctx.show_viewport_immediate(egui::ViewportId::from_hash_of("symbol_editor_window"), builder, |ui, _| {
+        let id = egui::ViewportId::from_hash_of("symbol_editor_window");
+        // B24.1: the editor stays in front; a click into the main window brings it back to the front.
+        if ctx.input(|i| i.viewport().focused) == Some(true) {
+            ctx.send_viewport_cmd_to(id, egui::ViewportCommand::Focus);
+        }
+        ctx.show_viewport_immediate(id, builder, |ui, _| {
             let vctx = ui.ctx().clone();
             back = vctx.input(|i| i.viewport().close_requested());
             self.drawing_window = Some(crate::pane_windows::MAIN_WINDOW);

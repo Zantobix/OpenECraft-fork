@@ -572,6 +572,18 @@ fn the_drawing_area_shows_the_texts_filled_in_and_the_elements_as_the_rules_make
 }
 
 #[test]
+fn a_chosen_text_is_framed_as_wide_as_it_is_shown() {
+    // Mouse test P23: the frame of "{count}" shown as "2" was as wide as the expression.
+    let text = Prim::Text { pos: p(0.0, 0.0), text: "{count}".into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: Default::default() };
+    let u = UserSymbol { prims: vec![text], ..Default::default() };
+    let mut se = SymbolEditor { variables: [("count".to_string(), "2".to_string())].into(), ..Default::default() };
+    se.set_selection(vec![Hit::Prim(0)]);
+    let shown = selection_frame(&se, &u).unwrap().width();
+    se.preview.filled = false;
+    assert!(shown < selection_frame(&se, &u).unwrap().width() / 3.0, "{shown}");
+}
+
+#[test]
 fn choosing_an_element_ends_the_choice_of_the_zero_point() {
     // P22d: the zero point stayed chosen when an element of another layer was clicked in the structure.
     let mut se = SymbolEditor { zero_chosen: true, zero_pick: true, ..Default::default() };

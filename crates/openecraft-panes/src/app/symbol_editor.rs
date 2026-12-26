@@ -1516,7 +1516,7 @@ pub fn selection_frame(se: &SymbolEditor, u: &UserSymbol) -> Option<openecraft_c
     if let Some((from, _, _)) = &se.group_turn {
         return symlib::selection::clip_frame(from);
     }
-    symlib::selection::frame(u, &sel)
+    symlib::selection::frame(&drawn::as_filled(se, u), &sel)
 }
 
 /// The grips and the turning handle (screen): of the frame of the selection, of the one

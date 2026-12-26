@@ -25,6 +25,17 @@ pub fn filled(se: &SymbolEditor, prims: &mut [Prim]) {
     }
 }
 
+/// Drawing `u` with its texts filled in as shown, in their own places: the frame of a chosen text
+/// is as wide as what it shows (P23).
+pub fn as_filled<'a>(se: &SymbolEditor, u: &'a UserSymbol) -> std::borrow::Cow<'a, UserSymbol> {
+    if !se.preview.filled || se.variables.is_empty() {
+        return std::borrow::Cow::Borrowed(u);
+    }
+    let mut v = u.clone();
+    filled(se, &mut v.prims);
+    std::borrow::Cow::Owned(v)
+}
+
 /// [`symlib::hit`] on the elements as they are seen ([`seen_prims`]).
 pub fn hit_seen(se: &SymbolEditor, u: &UserSymbol, q: P, tol: f32) -> Option<Hit> {
     if se.unruled_2d.is_empty() && (se.variables.is_empty() || !se.preview.filled) {
@@ -39,7 +50,7 @@ pub fn hit_seen(se: &SymbolEditor, u: &UserSymbol, q: P, tol: f32) -> Option<Hit
 pub fn turned_text_framed(se: &SymbolEditor, u: &UserSymbol, painter: &egui::Painter, pal: &Palette, to_screen: &impl Fn(P) -> Pos2) -> bool {
     let sel = se.selection();
     let ([Hit::Prim(i)], None) = (sel.as_slice(), &se.group_turn) else { return false };
-    let Some(c) = u.prims.get(*i).filter(|q| matches!(q, Prim::Text { angle: Some(a), .. } | Prim::Field { angle: Some(a), .. } if a.rem_euclid(360.0) > 0.01)).and_then(symlib::selection::outline) else { return false };
+    let Some(c) = as_filled(se, u).prims.get(*i).filter(|q| matches!(q, Prim::Text { angle: Some(a), .. } | Prim::Field { angle: Some(a), .. } if a.rem_euclid(360.0) > 0.01)).and_then(symlib::selection::outline) else { return false };
     painter.add(egui::Shape::dashed_line(&[c[0], c[1], c[2], c[3], c[0]].map(to_screen), Stroke::new(1.0, pal.selected), 5.0, 3.0));
     true
 }
