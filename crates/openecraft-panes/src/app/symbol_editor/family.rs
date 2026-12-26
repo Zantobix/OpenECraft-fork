@@ -1115,10 +1115,10 @@ pub fn structure_list(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, l
 /// body, of an element (with its layer), else of the value edited and of the symbol.
 #[allow(clippy::too_many_arguments)]
 pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, look: &str, (vs, os): (&[Member], &[Member]), shown: &[String], edited: &mut Option<UserSymbol>, edits: &mut Vec<Edit>) {
-    // The zero point is chosen like an element: choosing another one ends it.
     if se.bodies.first.is_some() || se.connection.is_some() || se.drawn.first.is_some() || se.ghost_pick.is_some() {
-        se.zero_chosen = false;
+        se.zero_chosen = false; // the zero point is chosen like an element: choosing another one ends it
     }
+    ui.spacing_mut().scroll = egui::style::ScrollStyle::solid(); // the marks at the right stay seen (R61.5, as R51.3)
     egui::ScrollArea::vertical().id_salt("symed_settings").auto_shrink([false, false]).show(ui, |ui| {
         match (&se.doc.clone(), se.view, se.bodies.first) {
             (Doc::Family(k), View::Model, _) if se.connection.is_some_and(|c| c < families::connections_of(prj, k).len()) => {
@@ -2387,7 +2387,7 @@ pub fn per_number(ui: &mut egui::Ui, l: &mut SymbolLayer) {
 
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, look: &str, (vs, os): (&[Member], &[Member]), edited: &mut Option<UserSymbol>, edits: &mut Vec<Edit>) {
-    ghost_properties(ui, se, (vs, os), edited, look); // a grey element of a variant picked while a value or variant is edited
+    ghost_properties(ui, prj, se, (vs, os), edited, look); // a grey element of a variant picked while a value or variant is edited
     // A selected element first: what was just drawn or clicked is changed here.
     if let (Some(u), Some(hit)) = (edited.as_mut(), se.drawn.first) {
         let layer = layer_of(u, &se.row, look);

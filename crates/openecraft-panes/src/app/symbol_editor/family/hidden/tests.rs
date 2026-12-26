@@ -33,3 +33,21 @@ fn only_a_term_not_value_hides_a_body_in_a_value_or_variant() {
     assert_eq!(terms.iter().map(|(n, _)| *n).collect::<Vec<_>>(), [0]);
     assert_eq!(terms[0].1.row, Row::Option("usb".into()));
 }
+
+#[test]
+fn a_grey_element_picked_says_where_it_is_hidden_too() {
+    // Mouse proof P24 (R61.8): the curve of the on/off switch picked grey while the push button is
+    // edited had no "Hidden in", and "Hide with Push button" was offered though it is hidden there.
+    let prj = Project::default();
+    let doc = Doc::Family("switch".into());
+    let mut u = drawings::draft(&prj, "switch", Drawing::Schematic, &installation::current_drawing_of(Drawing::Schematic)).unwrap();
+    let push = u.layers.iter().position(|l| l.key == "push");
+    let e = u.layers.iter().flat_map(|l| l.hides.iter()).find(|h| u.layers.iter().position(|l| l.key == "push").is_some_and(|j| u.layers[j].hides.contains(h))).cloned().expect("an element the push button hides");
+    let ctx = egui::Context::default();
+    let mut here = false;
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| here = ghost_hidden(ui, &prj, &doc, &mut u, &e, push));
+    out.textures_delta.clear();
+    let texts: Vec<String> = out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.text().to_string()) } else { None }).collect();
+    assert!(here, "hidden in the layer edited");
+    assert!(texts.iter().any(|t| t == "Hidden in") && texts.iter().any(|t| t == "Show there again"), "{texts:?}");
+}

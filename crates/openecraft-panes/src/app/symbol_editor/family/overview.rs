@@ -957,14 +957,18 @@ pub fn hidden_3d(prj: &Project, f: &DeviceFamily, row: &Row) -> usize {
 /// A grey element picked while a value or a variant is edited (review P21: a click only chooses
 /// it): where it comes from, what the value or variant can do with it and its fields; the first
 /// field changed makes it a change there, chosen (R47.21: edited at once, the base form stays).
-pub fn ghost_properties(ui: &mut egui::Ui, se: &mut SymbolEditor, (vs, os): (&[Member], &[Member]), edited: &mut Option<UserSymbol>, look: &str) {
+pub fn ghost_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, (vs, os): (&[Member], &[Member]), edited: &mut Option<UserSymbol>, look: &str) {
     // Only on a drawing (mouse proof P21: it stayed shown after switching to 3D).
     let (Some(e), Row::Option(_) | Row::Variant(_), Some(_)) = (se.ghost_pick.clone(), &se.row, se.view.drawing()) else { return };
     let variant = vs.iter().find(|v| v.key == e.layer).map_or(e.layer.clone(), |v| families::translated(&v.name));
     let value = row_title(&se.row, (vs, os)).unwrap_or_default();
     ui.label(RichText::new(tr("Element of a variant")).strong());
+    // R61.8: where it is hidden, with "Show there again"; hidden in the layer edited already, it
+    // is not offered to hide it there once more.
+    let doc = se.doc.clone();
+    let here = edited.as_mut().map(|u| (layer_of(u, &se.row, look), u)).is_some_and(|(i, u)| super::hidden::ghost_hidden(ui, prj, &doc, u, &e, i));
     ui.horizontal(|ui| {
-        if ui.button(tr_fmt!("Hide with {}", value)).on_hover_text(tr("The element of the base form is not drawn while the value is chosen")).clicked() {
+        if !here && ui.button(tr_fmt!("Hide with {}", value)).on_hover_text(tr("The element of the base form is not drawn while the value is chosen")).clicked() {
             se.ghost_ask = Some(false);
         }
         if ui.button(tr_fmt!("Change with {}...", value)).on_hover_text(tr("A copy on the layer of the value takes its place while the value is chosen: move or change it there")).clicked() {

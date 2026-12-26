@@ -2267,7 +2267,7 @@ fn a_grey_element_picked_offers_hiding_once_and_no_change_to_remove() {
     se.ghost_pick = Some(lay::Element { layer: String::new(), id: "e1".into(), index: 0 });
     let os = vec![Member { key: "ip55".into(), name: "IP55".into(), ..Default::default() }];
     let mut edited = Some(u);
-    let texts = texts_drawn(|ui| ghost_properties(ui, &mut se, (&[], &os), &mut edited, ""));
+    let texts = texts_drawn(|ui| ghost_properties(ui, &Project::default(), &mut se, (&[], &os), &mut edited, ""));
     assert_eq!(texts.iter().filter(|t| t.starts_with("Hide with")).count(), 1, "{texts:?}");
     assert!(!texts.iter().any(|t| t == "Remove the change"), "{texts:?}");
 }

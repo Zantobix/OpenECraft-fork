@@ -23,13 +23,13 @@ pub fn hidden_in(ui: &mut egui::Ui, list: &[Hidden]) -> Option<usize> {
     ui.add_space(4.0);
     ui.label(egui::RichText::new(tr("Hidden in")).strong()).on_hover_text(tr("The element is not drawn while one of these is chosen; it is not deleted"));
     for (n, h) in list.iter().enumerate() {
-        openecraft_ui::fields::row_marked(ui, "", "", 0.0, |ui| {
-            if ui.small_button(tr("Show there again")).on_hover_text(tr("The element is drawn there again")).clicked() {
-                again = Some(n);
-            }
-        }, |ui| {
+        // The name whole, the button after it (mouse proof P24: beside the field column it was cut).
+        ui.horizontal_wrapped(|ui| {
             if ui.link(&h.name).on_hover_text(tr("Edit there")).clicked() {
                 ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique(super::bodies::ROW_REQUEST), h.row.clone()));
+            }
+            if ui.small_button(tr("Show there again")).on_hover_text(tr("The element is drawn there again")).clicked() {
+                again = Some(n);
             }
         });
     }
@@ -46,6 +46,22 @@ pub fn hidden_rows_2d(ui: &mut egui::Ui, prj: &Project, se: &SymbolEditor, u: &m
     if let Some(n) = hidden_in(ui, &list) {
         show_again_2d(u, layer, k, at[n].0);
     }
+}
+
+/// Where the grey element `e` picked (`ghost_properties`) is hidden, as for an element of the
+/// layer edited (R61.8, mouse proof P24: the list was missing there); whether the layer `edited`
+/// is one of them.
+pub fn ghost_hidden(ui: &mut egui::Ui, prj: &Project, doc: &Doc, u: &mut UserSymbol, e: &lay::Element, edited: Option<usize>) -> bool {
+    let layer = u.layers.iter().position(|l| l.key == e.layer);
+    if !e.layer.is_empty() && layer.is_none() {
+        return false;
+    }
+    let at = hidden_list_2d(prj, doc, u, layer, e.index);
+    let list: Vec<Hidden> = at.iter().map(|(_, h)| h.clone()).collect();
+    if let Some(n) = hidden_in(ui, &list) {
+        show_again_2d(u, layer, e.index, at[n].0);
+    }
+    at.iter().any(|(j, _)| Some(*j) == edited)
 }
 
 /// The layers that hide element `k` of layer `layer` of `u` (review R61.8), with where each is.
