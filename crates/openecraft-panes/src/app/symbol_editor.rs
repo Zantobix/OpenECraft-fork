@@ -446,10 +446,10 @@ impl SymbolEditor {
     }
 
     pub fn set_selection(&mut self, sel: Vec<Hit>) {
-        // One choice at a time (B11.2, P22d): an element chosen ends the choice of the zero point.
+        // One choice at a time (B11.2, P22d; P24: and of a grey element picked before).
         if !sel.is_empty() {
             self.zero_chosen = false;
-            self.zero_pick = false;
+            (self.zero_pick, self.ghost_pick) = (false, None);
         }
         self.drawn.set(sel);
     }
@@ -1262,8 +1262,7 @@ pub fn shortcuts(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol) {
 /// arrows move the selection a grid step (Shift: ten), Ctrl + Shift + A selects nothing.
 pub fn tool_keys(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol) {
     let (plain, shift, ctrl) = ui.input(|i| (i.modifiers.is_none(), i.modifiers.shift, i.modifiers.command));
-    // The keys of the tools from the table of the shell (B13); O: the zero point, in 2D as in
-    // 3D (concept v2 4.12).
+    // The keys of the tools from the table of the shell (B13); O: the zero point, as in 3D (concept v2 4.12).
     if plain && se.points.is_empty() && se.start.is_none() {
         match ui.input(|i| commands::tool_pressed(&i.events, false)) {
             Some(KeyTool::Draw(t)) => return se.set_tool(t),
@@ -1522,7 +1521,7 @@ pub fn handles(se: &SymbolEditor, u: &UserSymbol, to_screen: impl Fn(P) -> Pos2)
     if let Some(r) = selection_frame(se, u) {
         let pivot = se.group_turn.as_ref().map_or(r.center(), |(_, c, _)| *c);
         // R61.9: of one turned text along its letters, turned with it.
-        let (grips, top) = drawn::turned_text(se, u).map_or_else(|| (symbol_grips::frame_of_selection(r), p(r.center().x, r.min.y)), |c| drawn::turned_grips(c, r.center()));
+        let (grips, top) = drawn::turned_text(se, u).map_or_else(|| (symbol_grips::frame_of_selection(r), p(r.center().x, r.min.y)), drawn::turned_grips);
         return Handles::new(grips, Some((pivot, top)), 0.0, to_screen);
     }
     if se.tool == SymTool::Direct {
@@ -1937,7 +1936,7 @@ pub fn select(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, resp: &e
                 let from = symlib::selection::copy(u, &sel);
                 match h {
                     Handle::Turn => se.group_turn = Some((from, r.center(), Turn::new(r.center(), q))),
-                    Handle::Grip(openecraft_core::grips::Grip::Frame(x, y)) => se.scaling = Some((from, drawn::grabbed_frame(se, u, r, (x, y)), (x, y))),
+                    Handle::Grip(openecraft_core::grips::Grip::Frame(x, y)) => se.scaling = Some((from, r, (x, y))),
                     Handle::Grip(_) => {}
                 }
                 return;
@@ -1977,8 +1976,7 @@ pub fn select(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, resp: &e
             }
         }
     }
-    // The selection turned as a whole about the middle of its frame, as an element is
-    // (steps of 15°, free with Alt).
+    // The selection turned as a whole about the middle of its frame (steps of 15°, free with Alt).
     if let (Some((from, pivot, mut turn)), Some(q)) = (se.group_turn.clone(), resp.interact_pointer_pos().map(to_mm)) {
         if let Some(deg) = turn.to(ui.input(|i| i.modifiers.alt), pivot, q) {
             let sel = se.selection();
@@ -1994,9 +1992,11 @@ pub fn select(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, resp: &e
     if let (Some((from, r, grip)), Some(q)) = (se.scaling.clone(), resp.interact_pointer_pos().map(to_mm)) {
         let (shift, alt) = ui.input(|i| (i.modifiers.shift, i.modifiers.alt));
         let to = symlib::snap(q, se.step());
-        let (pivot, sx, sy) = symbol_grips::stretch(r, grip, to, shift, alt);
         let sel = se.selection();
-        symlib::selection::scale(u, &sel, &from, pivot, (sx, sy));
+        if !drawn::scale_turned(u, &sel, &from, (grip, to), (shift, alt)) { // R61.9: a turned text in its own box
+            let (pivot, sx, sy) = symbol_grips::stretch(r, grip, to, shift, alt);
+            symlib::selection::scale(u, &sel, &from, pivot, (sx, sy));
+        }
         if resp.drag_stopped() {
             se.stop_drag();
         }

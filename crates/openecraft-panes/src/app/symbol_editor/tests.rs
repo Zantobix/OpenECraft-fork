@@ -591,6 +591,10 @@ fn choosing_an_element_ends_the_choice_of_the_zero_point() {
     assert!(se.zero_chosen);
     se.set_selection(vec![Hit::Prim(0)]);
     assert!(!se.zero_chosen && !se.zero_pick);
+    // Mouse proof P24: a text drawn after a grey element was picked showed both properties.
+    se.ghost_pick = Some(openecraft_core::symbols::layers::Element { layer: String::new(), id: String::new(), index: 4 });
+    se.set_selection(vec![Hit::Prim(1)]);
+    assert!(se.ghost_pick.is_none());
 }
 
 #[test]
@@ -614,7 +618,7 @@ fn the_symbol_editor_opens_in_a_window_of_its_own_where_windows_can_be() {
 fn the_handles_of_a_turned_text_turn_with_it() {
     // R61.9 (P23): the frame of a turned text turned with it, its grips stood at the corners of
     // the box around it. Now they stand at its corners and the middles of its sides, the turning
-    // handle grows from the middle of its top side, and a grip pulled does not make it jump.
+    // handle grows from the middle of its top side, and a grip pulled stretches it in its own box.
     use openecraft_core::geom::p;
     use openecraft_core::symbols::{Anchor, VAlign};
     let mut u = UserSymbol::default();
@@ -628,10 +632,13 @@ fn the_handles_of_a_turned_text_turn_with_it() {
     }
     let top = (c[0] + c[1]) * 0.5;
     assert!(h.turn.is_some_and(|(_, b)| b.distance(pos2(top.x, top.y)) < 1e-3), "{:?}", h.turn);
-    let r = selection_frame(&se, &u).unwrap();
-    let (grip, at) = h.grips[0];
-    let openecraft_core::grips::Grip::Frame(x, y) = grip else { panic!("{grip:?}") };
-    let frame = drawn::grabbed_frame(&se, &u, r, (x, y));
-    let (_, sx, sy) = symbol_grips::stretch(frame, (x, y), p(at.x, at.y), false, false);
-    assert!((sx - 1.0).abs() < 1e-3 && (sy - 1.0).abs() < 1e-3, "no jump at the start: {sx} {sy}");
+    assert_eq!(h.grips.len(), 8, "every grip");
+    // Pulled, it stretches in its own box: the grip at the middle of the top side twice as far
+    // from the bottom side makes it twice as tall; it keeps its angle; pulled where it is, nothing.
+    let from = symlib::selection::copy(&u, &se.selection());
+    assert!(drawn::scale_turned(&mut u, &se.selection(), &from, ((0, -1), top), (false, false)));
+    assert!(matches!(&u.prims[0], Prim::Text { size, .. } if (*size - 3.0).abs() < 1e-3), "{:?}", u.prims[0]);
+    let bottom = (c[2] + c[3]) * 0.5;
+    drawn::scale_turned(&mut u, &se.selection(), &from, ((0, -1), bottom + (top - bottom) * 2.0), (false, false));
+    assert!(matches!(&u.prims[0], Prim::Text { size, angle: Some(a), .. } if (*size - 6.0).abs() < 1e-2 && (*a - 30.0).abs() < 1e-3), "{:?}", u.prims[0]);
 }

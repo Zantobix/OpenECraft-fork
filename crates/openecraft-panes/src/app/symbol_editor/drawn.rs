@@ -61,38 +61,37 @@ pub fn turned_text_framed(se: &SymbolEditor, u: &UserSymbol, painter: &egui::Pai
 }
 
 /// The grips of the turned box `c` of a text (R61.9: its handles turn with it): its corners and
-/// the middles of its sides, each named by the side of the frame of the selection around
-/// `centre` it lies at, so that it stretches as the grip there does; and the point the turning
-/// handle grows from, the middle of its top side.
-pub fn turned_grips(c: [P; 4], centre: P) -> (Vec<(openecraft_core::grips::Grip, P)>, P) {
+/// the middles of its sides, named by their place in the box before its angle; and the point the
+/// turning handle grows from, the middle of its top side.
+pub fn turned_grips(c: [P; 4]) -> (Vec<(openecraft_core::grips::Grip, P)>, P) {
     let at = |x: f32, y: f32| {
         let top = c[0] + (c[1] - c[0]) * x;
-        let bottom = c[3] + (c[2] - c[3]) * x;
-        top + (bottom - top) * y
+        top + (c[3] + (c[2] - c[3]) * x - top) * y
     };
-    let side = |d: f32, size: f32| if d > size * 0.2 { 1 } else if d < -size * 0.2 { -1 } else { 0 };
-    let size = c[0].dist(c[2]).max(1e-3);
-    let mut grips = Vec::new();
-    for (x, y) in [(0.0, 0.0), (0.5, 0.0), (1.0, 0.0), (1.0, 0.5), (1.0, 1.0), (0.5, 1.0), (0.0, 1.0), (0.0, 0.5)] {
-        let q = at(x, y);
-        let g = (side(q.x - centre.x, size), side(q.y - centre.y, size));
-        if g != (0, 0) && !grips.iter().any(|(h, _)| *h == openecraft_core::grips::Grip::Frame(g.0, g.1)) {
-            grips.push((openecraft_core::grips::Grip::Frame(g.0, g.1), q));
-        }
-    }
+    let grips = (-1..=1i8).flat_map(|y| (-1..=1i8).map(move |x| (x, y))).filter(|g| *g != (0, 0)).map(|(x, y)| (openecraft_core::grips::Grip::Frame(x, y), at(f32::from(x + 1) / 2.0, f32::from(y + 1) / 2.0))).collect();
     (grips, at(0.5, 0.0))
 }
 
-/// The frame a grip `(x, y)` of the frame of the selection `r` stretches: of one turned text
-/// from the grip opposite to the one grabbed (R61.9), so that the text does not jump at the start.
-pub fn grabbed_frame(se: &SymbolEditor, u: &UserSymbol, r: openecraft_core::geom::R, (x, y): (i8, i8)) -> openecraft_core::geom::R {
-    let Some(c) = turned_text(se, u) else { return r };
-    let grips = turned_grips(c, r.center()).0;
-    let at = |g: (i8, i8)| grips.iter().find(|(h, _)| *h == openecraft_core::grips::Grip::Frame(g.0, g.1)).map(|(_, q)| *q);
-    match (at((x, y)), at((-x, -y))) {
-        (Some(a), Some(b)) => openecraft_core::geom::R::from_points(a, b),
-        _ => r,
+/// One turned text of `from` (the selection `sel` as it was) stretched by its grip `grip` pulled
+/// to `to` in its own box, turned with it (R61.9): it takes the height as the frame of a selection
+/// gives it; whether it was such a text.
+pub fn scale_turned(u: &mut UserSymbol, sel: &[Hit], from: &symlib::selection::Clip, (grip, to): ((i8, i8), P), (keep, centre): (bool, bool)) -> bool {
+    let ([Hit::Prim(i)], [prim]) = (sel, from.prims.as_slice()) else { return false };
+    let (Some(c), Prim::Text { angle: Some(a), .. } | Prim::Field { angle: Some(a), .. }) = (symlib::selection::outline(prim), prim) else { return false };
+    let (m, a) = ((c[0] + c[2]) * 0.5, *a);
+    let mut r = openecraft_core::geom::R::nothing();
+    c.iter().for_each(|q| r.extend(openecraft_core::graphics::turn_about(m, *q, -a)));
+    let (pivot, sx, sy) = symbol_grips::stretch(r, grip, openecraft_core::graphics::turn_about(m, to, -a), keep, centre);
+    let mut n = prim.clone();
+    if let Prim::Text { pos, size, .. } | Prim::Field { pos, size, .. } = &mut n {
+        let l = openecraft_core::graphics::turn_about(m, *pos, -a);
+        *pos = openecraft_core::graphics::turn_about(m, P { x: pivot.x + (l.x - pivot.x) * sx, y: pivot.y + (l.y - pivot.y) * sy }, a);
+        *size = (*size * sy.abs().max(0.05)).max(0.3);
     }
+    if let Some(dst) = u.prims.get_mut(*i) {
+        *dst = n;
+    }
+    true
 }
 
 /// The corners of a frame drawn from `a` to `q`: with Shift (`shift`) a square, with Alt
