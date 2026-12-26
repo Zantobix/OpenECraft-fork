@@ -247,6 +247,7 @@ A template sets the page type, plot frame, title block, structure and descriptio
 A terminal strip without terminals: add spare terminals to it, or place terminals with its tag	Eine Klemmleiste ohne Klemmen: Reserveklemmen hinzufügen oder Klemmen mit ihrem Kennzeichen platzieren	Un bornier sans bornes : ajoutez-y des bornes de réserve ou placez des bornes avec son repère	Una regleta de bornes sin bornes: añádale bornes de reserva o coloque bornes con su designación
 A value more	Ein Wert mehr	Une valeur de plus	Un valor más
 A value of the preview: only a view, nothing changes	Ein Wert der Vorschau: nur Ansicht, ändert nichts	Une valeur de l'aperçu : seulement une vue, rien ne change	Un valor de la vista previa: solo vista, no cambia nada
+A value that changes with the parameters: the mark beside a field opens its rules	Ein Wert, der sich mit den Parametern ändert: das Zeichen neben einem Feld öffnet seine Regeln	Une valeur qui change avec les paramètres : le signe à côté d'un champ ouvre ses règles	Un valor que cambia con los parámetros: la marca junto a un campo abre sus reglas
 A variable instead of a number	Eine Variable statt einer Zahl	Une variable au lieu d'un nombre	Una variable en lugar de un número
 A variant more	Eine Variante mehr	Une variante de plus	Una variante más
 A variant with options that is a part of its own (a socket outlet with a USB charger built in); goes before the pattern	Eine Variante mit Optionen, die ein eigener Artikel ist (Steckdose mit eingebautem USB-Ladegerät); geht vor dem Muster	Une variante avec options qui est un article à part (prise avec chargeur USB intégré) ; passe avant le modèle	Una variante con opciones que es un artículo propio (enchufe con cargador USB integrado); va antes del patrón
@@ -1205,6 +1206,7 @@ Deletes this copy of your changes for good	Löscht diese Kopie Ihrer Änderungen
 Deletes this value with its layers; the other values of the parameter stay	Löscht diesen Wert mit seinen Ebenen; die anderen Werte des Parameters bleiben	Supprime cette valeur avec ses calques ; les autres valeurs du paramètre restent	Elimina este valor con sus capas; los demás valores del parámetro se mantienen
 Deletes what is chosen	Löscht das Gewählte	Supprime la sélection	Borra lo elegido
 Demo and example projects	Demo- und Beispielprojekte	Projets de démonstration et d'exemple	Proyectos de demostración y de ejemplo
+Depends on the parameters	Hängt von den Parametern ab	Dépend des paramètres	Depende de los parámetros
 Depth / mounted at	Tiefe / Montage bei	Profondeur / montage à	Profundidad / montaje a
 Depth below the ground	Tiefe unter dem Gelände	Profondeur sous le sol	Profundidad bajo el terreno
 Depth from / to	Tiefe von / bis	Profondeur de / à	Profundidad de / a
@@ -1470,6 +1472,7 @@ Edit symbol	Symbol bearbeiten	Modifier le symbole	Editar símbolo
 Edit template	Vorlage bearbeiten	Modifier le modèle	Editar plantilla
 Edit the cable's core list or select another cable, then assign the crossed wires. Existing assignments must be changed explicitly in the wire properties.	Aderliste des Kabels bearbeiten oder anderes Kabel wählen, dann die gekreuzten Drähte zuordnen. Vorhandene Zuordnungen müssen ausdrücklich in den Drahteigenschaften geändert werden.	Modifiez la liste des conducteurs du câble ou sélectionnez un autre câble, puis affectez les fils croisés. Les affectations existantes doivent être modifiées explicitement dans les propriétés des fils.	Edite la lista de conductores del cable o seleccione otro cable y después asigne los hilos cruzados. Las asignaciones existentes deben modificarse expresamente en las propiedades de los hilos.
 Edit the value	Wert bearbeiten	Modifier la valeur	Editar el valor
+Edit there	Dort bearbeiten	Y modifier	Editar allí
 Editable copy of this plot frame	Bearbeitbare Kopie dieses Plotrahmens	Copie modifiable de ce cadre	Copia editable de este marco
 Editable copy of this title block	Bearbeitbare Kopie dieses Schriftfelds	Copie modifiable de ce cartouche	Copia editable de este cajetín
 Edited in Advanced or Expert	In Fortgeschritten oder Experte bearbeitet	Modifié en Avancé ou Expert	Se edita en Avanzado o Experto
@@ -1683,6 +1686,7 @@ Foot	Antritt	Départ	Arranque
 For	Für	Pour	Para
 For device families with a number (socket outlets with several outlets)	Für Gerätefamilien mit Anzahl (Steckdosen mit mehreren Steckplätzen)	Pour les familles d'appareils avec un nombre (prises multiples)	Para familias de aparatos con número (tomas múltiples)
 For every value	Für jeden Wert	Pour chaque valeur	Para cada valor
+For example: when the variant is Push button, then Visible: No – hidden there	Beispiel: wenn die Variante Taster ist, dann Sichtbar: Nein – dort ausgeblendet	Exemple : si la variante est Bouton-poussoir, alors Visible : Non – masqué là	Ejemplo: si la variante es Pulsador, entonces Visible: No – oculto allí
 For pages that choose none; before the plot frame's title block and the project default.	Für Seiten, die keines wählen; vor dem Schriftfeld des Zeichnungsrahmens und dem Projektstandard.	Pour les pages qui n'en choisissent pas ; avant le cartouche du cadre de dessin et celui par défaut du projet.	Para las páginas que no eligen ninguno; antes del cajetín del marco de dibujo y del predeterminado del proyecto.
 For parts without Stock length; longer profiles have to be joined	Für Artikel ohne Stock length; längere Profile müssen gestoßen werden	Pour les articles sans Stock length ; les profilés plus longs doivent être raboutés	Para artículos sin Stock length; los perfiles más largos deben empalmarse
 For parts without temperature data (Max temperature, Operating temperature); 0: not checked	Für Artikel ohne Temperaturangaben (Max temperature, Operating temperature); 0: nicht geprüft	Pour les articles sans données de température (Max temperature, Operating temperature) ; 0 : non contrôlé	Para artículos sin datos de temperatura (Max temperature, Operating temperature); 0: no se comprueba
@@ -1871,6 +1875,7 @@ Help of the symbol editor	Hilfe zum Symboleditor	Aide de l'éditeur de symboles	
 Help › Rules	Hilfe › Regeln	Aide › Règles	Ayuda › Reglas
 Help: {}	Hilfe: {}	Aide : {}	Ayuda: {}
 Hidden by the option: {}	Von der Option ausgeblendet: {}	Masqués par l'option : {}	Ocultos por la opción: {}
+Hidden in	Ausgeblendet in	Masqué dans	Oculto en
 Hidden in this family: {}	In dieser Familie ausgeblendet: {}	Masqués dans cette famille : {}	Ocultos en esta familia: {}
 Hidden in variant {}: {}	In Variante {} ausgeblendet: {}	Masqués dans la variante {} : {}	Ocultos en la variante {}: {}
 Hidden with {}	Ausgeblendet bei {}	Masqué avec {}	Oculto con {}
@@ -3893,6 +3898,7 @@ Show the welcome page at start	Startseite beim Start anzeigen	Afficher la page d
 Show the whole building of the room in the 3D view: all its levels and rooms, the floor slabs, stairs and roofs	Das ganze Gebäude des Raums in der 3D-Ansicht zeigen: alle Ebenen und Räume, die Geschossdecken, Treppen und Dächer	Afficher le bâtiment entier de la salle dans la vue 3D : tous ses niveaux et salles, les dalles, escaliers et toits	Mostrar el edificio completo de la sala en la vista 3D: todos sus niveles y salas, los forjados, escaleras y cubiertas
 Show them again	Wieder zeigen	Les montrer à nouveau	Mostrarlos de nuevo
 Show them pale	Blass zeigen	Les montrer pâles	Mostrarlos pálidos
+Show there again	Dort wieder zeigen	Y montrer à nouveau	Volver a mostrar allí
 Show this cabinet; its place in the room is in its properties	Diesen Schaltschrank zeigen; sein Platz im Raum steht in seinen Eigenschaften	Afficher cette armoire ; son emplacement dans la salle se trouve dans ses propriétés	Mostrar este armario; su ubicación en la sala está en sus propiedades
 Show this wire	Diese Leitung anzeigen	Afficher ce fil	Mostrar este hilo
 Show unchanged	Unveränderte zeigen	Afficher les inchangés	Mostrar sin cambios
@@ -4326,6 +4332,8 @@ The drawing of this page cannot be read and is not saved until the file is repai
 The editor edits the library, not the project. Save library keeps it; when the open project uses changed families, a question follows whether they are replaced there (the devices are drawn anew).	Der Editor bearbeitet die Bibliothek, nicht das Projekt. Bibliothek speichern sichert sie; nutzt das offene Projekt geänderte Familien, folgt die Frage, ob sie dort ersetzt werden (die Geräte werden neu gezeichnet).	L'éditeur modifie la bibliothèque, pas le projet. Enregistrer la bibliothèque la conserve ; si le projet ouvert utilise des familles modifiées, une question suit pour savoir si elles y sont remplacées (les appareils sont redessinés).	El editor edita la biblioteca, no el proyecto. Guardar biblioteca la conserva; si el proyecto abierto usa familias cambiadas, sigue la pregunta de si se reemplazan allí (los aparatos se dibujan de nuevo).
 The element is drawn as without the value while the value is chosen	Das Element wird bei gewähltem Wert wie ohne den Wert gezeichnet	L'élément est dessiné comme sans la valeur quand la valeur est choisie	El elemento se dibuja como sin el valor mientras el valor esté elegido
 The element is drawn only when this text with its placeholders is not empty, e.g. the rows of a revision table	Das Element wird nur gezeichnet, wenn dieser Text mit seinen Platzhaltern nicht leer ist, z. B. die Zeilen einer Revisionstabelle	L'élément n'est dessiné que si ce texte avec ses variables n'est pas vide, p. ex. les lignes d'un tableau des révisions	El elemento solo se dibuja si este texto con sus marcadores no está vacío, p. ej. las filas de una tabla de revisiones
+The element is drawn there again	Das Element wird dort wieder gezeichnet	L'élément y est de nouveau dessiné	El elemento vuelve a dibujarse allí
+The element is not drawn while one of these is chosen; it is not deleted	Das Element wird nicht gezeichnet, solange eines davon gewählt ist; es ist nicht gelöscht	L'élément n'est pas dessiné tant que l'un d'eux est choisi ; il n’est pas supprimé	El elemento no se dibuja mientras uno de estos esté elegido; no está borrado
 The element now applies in {}	Das Element gilt jetzt in {}	L'élément s'applique maintenant dans {}	El elemento ahora se aplica en {}
 The element of the base form is not drawn while the value is chosen	Das Element der Grundform wird nicht gezeichnet, solange der Wert gewählt ist	L'élément de la forme de base n'est pas dessiné tant que la valeur est choisie	El elemento de la forma base no se dibuja mientras el valor esté elegido
 The elements of what is edited, by group or condition.	Die Elemente des Bearbeiteten, nach Gruppe oder Bedingung.	Les éléments de ce qui est édité, par groupe ou condition.	Los elementos de lo editado, por grupo o condición.

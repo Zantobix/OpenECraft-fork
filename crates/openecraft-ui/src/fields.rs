@@ -81,6 +81,29 @@ pub fn row_needing<R>(ui: &mut egui::Ui, label: &str, tip: &str, need: f32, add:
 /// The width of the mark at the right end of a [`row_marked`].
 pub const MARK_WIDTH: f32 = 60.0;
 
+/// The mark of the rules of a field (review R61.5, B10.3): a small fork beside the field, the
+/// same at every field, level and view. Without rules a pale outline; with `n` rules filled in
+/// the colour of the words of rules with their number; edited in the rule window (`editing`) a
+/// thicker line in the colour of the rule in effect. A click opens the rules of the field.
+pub fn rule_mark(ui: &mut egui::Ui, n: usize, editing: bool) -> egui::Response {
+    let e = crate::style::editor_colors(ui.visuals().dark_mode);
+    let weak = ui.visuals().weak_text_color();
+    let (fill, ink, line) = if n > 0 { (e.keyword, egui::Visuals::light().strong_text_color(), e.keyword) } else { (egui::Color32::TRANSPARENT, weak, weak) };
+    let line = if editing { egui::Stroke::new(2.0, e.in_effect) } else { egui::Stroke::new(1.0, line) };
+    let number = (n > 0).then(|| ui.painter().layout_no_wrap(n.to_string(), egui::TextStyle::Small.resolve(ui.style()), ink));
+    let h = row_height(ui).min(18.0);
+    let w = 18.0 + number.as_ref().map_or(0.0, |g| g.size().x + 3.0);
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(w, h), egui::Sense::click());
+    let fill = if resp.hovered() && n == 0 { ui.visuals().widgets.hovered.weak_bg_fill } else { fill };
+    ui.painter().rect(rect, 3.0, fill, line, egui::StrokeKind::Inside);
+    let icon = egui::Rect::from_center_size(egui::pos2(rect.left() + 9.0, rect.center().y), egui::vec2(13.0, 13.0));
+    icons::paint(ui.painter(), icon, Icon::Branch, ink);
+    if let Some(g) = number {
+        ui.painter().galley(egui::pos2(icon.right() + 1.0, rect.center().y - g.size().y / 2.0), g, ink);
+    }
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
 /// The width a vector field of `axes` axes takes (B9.3), `menu`: with the menu of each axis.
 pub fn vector_width(ui: &egui::Ui, axes: usize, menu: bool) -> f32 {
     let gap = ui.spacing().item_spacing.x;

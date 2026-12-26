@@ -475,9 +475,9 @@ fn the_body_window_of_expert_draws_the_rows_of_the_description() {
         }
         assert!(row("Size (mm)").is_none(), "{texts:?}");
         assert!(row("Name") < row("Group") && row("Group") < row("Radius") && row("Radius") < row("Position (mm)"), "{texts:?}");
-        // "when" at Visible, Position … but not at Name and Group.
+        // Review R61.5: the mark of the rules beside the field is a small sign, no word "when".
         let whens = texts.iter().filter(|(x, _)| x == tr("when")).count();
-        assert!(whens >= 5, "{texts:?}");
+        assert_eq!(whens, 0, "{texts:?}");
     });
 }
 
@@ -875,4 +875,25 @@ fn an_applied_rule_is_undone_with_the_library_and_the_window_follows() {
     assert!(history.redo(&mut prj).is_none());
     st.follow_library(&prj, &k);
     assert_eq!(st.draft.as_ref().and_then(|d| d.index), Some(i), "done again, it is the applied rule");
+}
+
+#[test]
+fn the_mark_of_the_rules_stands_beside_each_field_and_the_rest_get_rows() {
+    // Review R61.5 (decision of the user 26.12.2026): no row of buttons "Visible · when, …";
+    // a mark beside each field, the settings without a field of their own as rows with it.
+    let (prj, k) = socket();
+    let t = Target::Body(0);
+    let ctx = egui::Context::default();
+    let st = ExpertState { draft: Some(Draft::of(&prj, &k, &t, None, &Rule::new(pr::COLOR, "", "#111111"))), ..Default::default() };
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+        marks_frame(ui.ctx(), &st);
+        assert_eq!(editing_field(ui.ctx()), Some((t.clone(), pr::COLOR.to_string())), "the marks know the field edited");
+        field_mark(ui, &prj, &k, &t, pr::COLOR, None);
+        let marked = ui.ctx().data(|d| d.get_temp::<Vec<(Target, String)>>(egui::Id::unique(MARKED))).unwrap_or_default();
+        assert_eq!(marked, vec![(t.clone(), pr::COLOR.to_string())]);
+        rule_rows(ui, &prj, &k, &t, None);
+        assert!(ui.ctx().data(|d| d.get_temp::<Vec<(Target, String)>>(egui::Id::unique(MARKED))).is_none_or(|m| m.is_empty()), "the rows forget the marks of the element");
+    });
+    out.textures_delta.clear();
+    assert!(rule_request(&ctx).is_none(), "nothing clicked, no window asked for");
 }

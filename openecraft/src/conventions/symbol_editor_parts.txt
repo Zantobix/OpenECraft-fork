@@ -18,12 +18,13 @@ crates/openecraft-panes/src/app/symbol_editor/family.rs key_pressed( 1
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs ComboBox 1
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs Level:: 2
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs Target:: 4
-crates/openecraft-panes/src/app/symbol_editor/family/expert.rs Color32:: 3
+crates/openecraft-panes/src/app/symbol_editor/family/expert.rs Color32:: 2
+crates/openecraft-panes/src/app/symbol_editor/family/expert/window.rs Color32:: 1
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs ComboBox 6
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs Level:: 7
 crates/openecraft-panes/src/app/symbol_editor/family/expert/level.rs Level:: 1
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs Target:: 22
-crates/openecraft-panes/src/app/symbol_editor/family/expert.rs TextEdit 1
+crates/openecraft-panes/src/app/symbol_editor/family/expert/window.rs TextEdit 1
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs View:: 1
 crates/openecraft-panes/src/app/symbol_editor/family/overview.rs Color32:: 1
 crates/openecraft-panes/src/app/symbol_editor/family/overview.rs ComboBox 1

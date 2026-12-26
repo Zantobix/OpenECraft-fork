@@ -36,7 +36,7 @@ crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs list.retain( 1
 crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs put_bodies( 6
 crates/openecraft-panes/src/app/symbol_editor/family/bodies/rule.rs assign.color 6
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs assign.group 1
-crates/openecraft-panes/src/app/symbol_editor/family/expert.rs list.swap( 1
+crates/openecraft-panes/src/app/symbol_editor/family/expert/window.rs list.swap( 1
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs set_bodies( 3
 crates/openecraft-panes/src/app/symbol_editor/family/overview.rs Edit::Family( 1
 crates/openecraft-panes/src/app/symbol_editor/family/overview.rs connections.retain( 1

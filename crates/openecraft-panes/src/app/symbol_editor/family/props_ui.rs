@@ -513,6 +513,19 @@ fn view_rows(ui: &mut egui::Ui, e: &Element, (schema, level, view): (&Schema, &L
     };
     let rules = openecraft_core::families::rules::of(e.prj, e.key, &e.target);
     let ruled = |k: &str| rules.iter().any(|r| r.field == stored(k));
+    // Review R61.5: in Advanced the mark of the rules stands beside each field that can have
+    // rules, as in Expert (the window above gives its own mark there).
+    let mut beside = |ui: &mut egui::Ui, p: &Prop, _: &str| {
+        let field = stored(p.key);
+        if openecraft_core::families::rules::fields(&e.target).contains(&field.as_str()) && values::ruled_in_drawing(&e.target, &field) {
+            super::expert::field_mark(ui, e.prj, e.key, &e.target, &field, None);
+        }
+    };
+    let mark: Option<RowMark> = match mark {
+        Some(m) => Some(m),
+        None if level.rank == openecraft_core::families::schema::ADVANCED => Some(&mut beside),
+        None => None,
+    };
     let extra = Extra { values: Some(e.values), field: Some(&mut group), mark, ruled: Some(&ruled), named, left_out };
     let changed = rows(ui, (schema, e.kind, level, view), keys, &get, (&note, &back), extra);
     edits.append(&mut side);
@@ -521,6 +534,15 @@ fn view_rows(ui: &mut egui::Ui, e: &Element, (schema, level, view): (&Schema, &L
             Some(v) => e.change(&stored(k), v),
             None => super::Edit::BackToBase(e.target.clone(), stored(k)),
         });
+    }
+}
+
+/// A row with the mark of the rules of `field` beside its field where `ruled` names the element as
+/// a target of rules (review R61.5, Advanced in 2D), else a plain row.
+pub fn row_ruled<R>(ui: &mut egui::Ui, (prj, ruled): (&Project, &Option<(String, Target)>), (label, tip, field, prim): (&str, &str, &str, Option<&openecraft_core::symbols::Prim>), add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    match ruled {
+        Some((k, t)) => fields::row_marked(ui, label, tip, fields::FIELD_MIN_WIDTH, |ui| super::expert::field_mark(ui, prj, k, t, field, prim), add),
+        None => fields::row(ui, label, tip, add),
     }
 }
 

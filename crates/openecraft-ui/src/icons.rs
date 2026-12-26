@@ -217,11 +217,13 @@ pub enum Icon {
     ExpandAll,
     /// Every group folded away (a box with a minus over a second box).
     CollapseAll,
+    /// A rule: a way that forks ("when … then …, otherwise …"), the mark at a field (review R61.5).
+    Branch,
 }
 
 impl Icon {
     /// Every icon, for the tests.
-    pub const ALL: [Icon; 197] = [
+    pub const ALL: [Icon; 198] = [
         Icon::File, Icon::FileNew, Icon::SchematicPage, Icon::FolderOpen, Icon::Save, Icon::SaveAs, Icon::Download, Icon::Upload, Icon::Print, Icon::Template,
         Icon::Info, Icon::Settings, Icon::Help, Icon::Quit, Icon::Home, Icon::Undo, Icon::Redo, Icon::Cut, Icon::Copy, Icon::Paste,
         Icon::Delete, Icon::Rotate, Icon::Mirror, Icon::Align, Icon::Distribute, Icon::Move, Icon::MultiCopy, Icon::Find, Icon::Select,
@@ -267,6 +269,7 @@ impl Icon {
         Icon::Lighting,
         Icon::ExpandAll,
         Icon::CollapseAll,
+        Icon::Branch,
     ];
 
     /// The path of the icon (see the module documentation).
@@ -303,6 +306,7 @@ impl Icon {
             Icon::Lighting => "C 8 8 3 ; M 8 1.5 8 3.3 ; M 8 12.7 8 14.5 ; M 1.5 8 3.3 8 ; M 12.7 8 14.5 8 ; M 3.4 3.4 4.7 4.7 ; M 11.3 11.3 12.6 12.6 ; M 3.4 12.6 4.7 11.3 ; M 11.3 4.7 12.6 3.4",
             Icon::ExpandAll => "R 4.5 4.5 10 10 ; M 1.5 11.5 1.5 1.5 11.5 1.5 ; M 9.5 6.8 9.5 12.2 ; M 6.8 9.5 12.2 9.5",
             Icon::CollapseAll => "R 4.5 4.5 10 10 ; M 1.5 11.5 1.5 1.5 11.5 1.5 ; M 6.8 9.5 12.2 9.5",
+            Icon::Branch => "M 2 8 7 8 ; M 7 8 13 3.5 ; M 7 8 13 12.5 ; M 10.5 3 13 3.5 12.5 6 ; D 7 8 1.3",
             Icon::Help => "C 8 8 6.5 ; M 6 6.2 6 5.2 7 4.2 9 4.2 10 5.2 10 6.5 8 8 8 9.5 ; D 8 11.8 0.9",
             Icon::Quit => "M 9 2 3 2 3 14 9 14 ; M 7 8 14.5 8 ; M 12 5.5 14.5 8 12 10.5",
             Icon::Home => "M 1.5 8 8 2 14.5 8 ; M 3.5 6.5 3.5 14 12.5 14 12.5 6.5 ; R 6.5 9.5 3 4.5",

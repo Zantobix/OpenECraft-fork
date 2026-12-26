@@ -47,6 +47,11 @@ pub fn zero_target() -> Target {
     Target::Zero
 }
 
+/// The target of element `index` of layer `layer` (empty: the base form) of drawing `d`.
+pub fn element_target(d: Drawing, layer: &str, index: usize) -> Target {
+    Target::Element(d, Element { layer: layer.to_string(), id: String::new(), index })
+}
+
 /// The target of the zero point of drawing `d` (B23.7).
 pub fn drawing_zero_target(d: Drawing) -> Target {
     Target::DrawingZero(d)

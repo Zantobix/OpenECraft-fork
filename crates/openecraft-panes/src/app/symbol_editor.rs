@@ -209,6 +209,8 @@ pub struct SymbolEditor {
     pub new_entry: Option<family::NewEntry>,
     /// What the parts of the level Expert keep between frames (review R49).
     pub expert: family::expert::ExpertState,
+    /// The element drawn as a target of rules: family, target (R61.5, marks beside the fields).
+    pub rule_target: Option<(String, openecraft_core::families::rules::Target)>,
     /// The topic the help shows (review R43.8).
     pub help_topic: family::HelpTopic,
     /// The grey element of a variant right clicked while an option is edited.
@@ -353,7 +355,7 @@ pub fn zoomed(zoom: f32, factor: f32) -> f32 {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: true, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, bodies: Default::default(), body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, drawn: Default::default(), drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, reveal: None, band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, place_after: None, from_project: Default::default(), windowed: false, placed: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, expert: Default::default(), help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, quit_after: None, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, hidden_2d: Vec::new(), count_under: Vec::new(), peer_from: None, further_under: 0..0, under_states: Vec::new(), first_piece: false, canvas_size: CANVAS, count_pick: None, connection: None, body_drag: None, drag_starts: Vec::new(), reveal_body: false, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_own: Vec::new(), hidden_asked: Vec::new(), unseen: 0, unruled_2d: Vec::new(), variables: Default::default(), zero_ruled: None, grid_snap: true }
+        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: true, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, bodies: Default::default(), body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, drawn: Default::default(), drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, reveal: None, band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, place_after: None, from_project: Default::default(), windowed: false, placed: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, expert: Default::default(), rule_target: None, help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, quit_after: None, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, hidden_2d: Vec::new(), count_under: Vec::new(), peer_from: None, further_under: 0..0, under_states: Vec::new(), first_piece: false, canvas_size: CANVAS, count_pick: None, connection: None, body_drag: None, drag_starts: Vec::new(), reveal_body: false, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_own: Vec::new(), hidden_asked: Vec::new(), unseen: 0, unruled_2d: Vec::new(), variables: Default::default(), zero_ruled: None, grid_snap: true }
     }
 }
 
@@ -702,13 +704,11 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
             delete = icons::text_button(ui, Icon::Delete, tr("Delete connection point")).clicked();
         }
         Some(Hit::Prim(i)) if i < u.prims.len() => {
+            let whole = u.prims[i].clone();
             let prim = &mut u.prims[i];
             // One name of an element everywhere: the structure, the properties, the menu (P22c).
             let kind = family::element_kind(prim).1;
             ui.label(RichText::new(kind).strong());
-            // In sections as the bodies of the 3D model (mock e46, O31): Shape, Position,
-            // Appearance; the rotation is called so.
-            // Rows of the field set (B9, B10), in the sections of the description.
             // Rows of the field set (B9, B10), in the sections of the description; what every
             // kind has (position, alignment, rotation, size of text, line, fill) through the
             // values of the element (2c of P5), the same rows for every kind.
@@ -745,7 +745,7 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
                     let vars = text_variables(prj, &se.doc);
                     let focus = std::mem::take(&mut se.focus_text);
                     let tip = family::props_ui::schema().prop(ElementKind::Drawn, pr::TEXT).map_or("", |p| tr(p.tip));
-                    openecraft_ui::fields::row(ui, tr("Text"), tip, |ui| text_with_variables(ui, text, &vars, focus));
+                    family::props_ui::row_ruled(ui, (prj, &se.rule_target), (tr("Text"), tip, pr::TEXT, Some(&whole)), |ui| text_with_variables(ui, text, &vars, focus));
                 }
                 Prim::Field { kind, .. } => field_kind_edit(ui, kind),
                 }
@@ -762,9 +762,10 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
             }
             let prim = &mut u.prims[i];
             prim_rows(ui, prim, &["line_width", "line_style", "fill"]);
+            let ruled = &se.rule_target;
             let colour_row = |ui: &mut egui::Ui, color: &mut Option<[u8; 3]>| {
                 let tip = family::props_ui::schema().prop(ElementKind::Drawn, openecraft_parts::rules::COLOR).map_or("", |p| tr(p.tip));
-                openecraft_ui::fields::row(ui, tr("Colour"), tip, |ui| super::drawing_ui::color_field(ui, color));
+                family::props_ui::row_ruled(ui, (prj, ruled), (tr("Colour"), tip, openecraft_parts::rules::COLOR, None), |ui| super::drawing_ui::color_field(ui, color));
             };
             match prim {
                 Prim::Path { color, .. } | Prim::Text { color,.. } | Prim::Circle { color,.. } => colour_row(ui, color),
@@ -936,8 +937,7 @@ pub fn points_size(ui: &mut egui::Ui, size: &mut f32) {
 
 /// Where a text stands up and down from its point.
 pub fn valign_edit(ui: &mut egui::Ui, v: &mut symbols::VAlign) {
-    // Finding 1 for #277: one list, one row high (B9.10); its values as the description has
-    // them.
+    // Finding 1 for #277: one list, one row high (B9.10); its values as the description has them.
     use symbols::VAlign;
     let mut key = match v { VAlign::Top => "top", VAlign::Middle => "middle", VAlign::Bottom => "bottom" }.to_string();
     if family::props_ui::described_row(ui, ElementKind::Drawn, "valign", &[], &mut key) {

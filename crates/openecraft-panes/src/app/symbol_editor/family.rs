@@ -1145,7 +1145,7 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                     expert::properties(ui, prj, k, &t, (&name, tr("Connection")), &values, None, &[], &mut se.expert, edits);
                 } else {
                     bodies::connection_settings(ui, prj, k, i, &bodies::condition_of_row(&se.row), edits);
-                    rules_of_level(ui, prj, k, se.level, &t, (&values, None), &mut se.expert, edits);
+                    rules_of_level(ui, prj, k, se.level, &t, (&values, None), edits);
                 }
             }
             (Doc::Family(k), View::Model, Some(i)) if i < bodies::layered(prj, k).len() => {
@@ -1163,8 +1163,9 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                 } else {
                     ui.label(RichText::new(tr("Properties of the body")).strong());
                     bodies::body_settings(ui, prj, (k, &se.row), i, (look, shown), se.level, edits);
-                    rules_of_level(ui, prj, k, se.level, &t, (&rule_values(prj, k, se, look, shown), None), &mut se.expert, edits);
+                    rules_of_level(ui, prj, k, se.level, &t, (&rule_values(prj, k, se, look, shown), None), edits);
                 }
+                hidden::hidden_rows_3d(ui, prj, k, i, edits); // R61.8, as in 2D
             }
             // Review R50.13: the zero point chosen in Expert, its place with "when"; below
             // Expert (B10) its place in the context edited.
@@ -1189,7 +1190,7 @@ pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, lo
                     if se.level.rank() == schema_rank::EXPERT {
                         expert::properties(ui, prj, k, &t, ("", ""), &values, None, &[], &mut se.expert, edits);
                     } else {
-                        rules_of_level(ui, prj, k, se.level, &t, (&values, None), &mut se.expert, edits);
+                        rules_of_level(ui, prj, k, se.level, &t, (&values, None), edits);
                     }
                 }
             }
@@ -2422,8 +2423,6 @@ pub fn per_number(ui: &mut egui::Ui, l: &mut SymbolLayer) {
 
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, look: &str, (vs, os): (&[Member], &[Member]), edited: &mut Option<UserSymbol>, edits: &mut Vec<Edit>) {
-    // A grey element of a variant picked while an option is edited: what the option
-    // can do with it.
     ghost_properties(ui, se, (vs, os), edited, look); // a grey element of a variant picked while a value or variant is edited
     // A selected element first: what was just drawn or clicked is changed here.
     if let (Some(u), Some(hit)) = (edited.as_mut(), se.drawn.first) {
@@ -2495,7 +2494,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                     _ => None,
                 };
                 let label_before = pin_label(u);
-                on_layer(layer, u, |u| element_properties(ui, prj, se, u));
+                hidden::element_properties_2d(ui, prj, se, u, (layer, hit)); // R61.5 marks, R61.8 where hidden
                 // A name typed at a point renames its connection in all drawings (review R48 M3).
                 if let (Some(old), Some(new), Doc::Family(_)) = (&label_before, pin_label(u), &se.doc) {
                     if *old != new {
@@ -2540,7 +2539,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                         if se.level.rank() == schema_rank::EXPERT {
                             expert::properties(ui, prj, key, &t, ("", ""), &values, prim.as_ref(), &[], &mut se.expert, edits);
                         } else {
-                            rules_of_level(ui, prj, key, se.level, &t, (&values, prim.as_ref()), &mut se.expert, edits);
+                            rules_of_level(ui, prj, key, se.level, &t, (&values, prim.as_ref()), edits);
                         }
                     }
                 }
@@ -4617,6 +4616,7 @@ mod counts;
 pub use counts::*;
 pub mod expert;
 pub mod help;
+pub mod hidden;
 pub use help::*;
 pub mod overview;
 pub use overview::*;

@@ -39,31 +39,6 @@ impl App {
         self.symed.picture = Some(file);
     }
 
-    /// Ctrl+Z in the symbol editor (review R61.7): the steps of the rule in its window first,
-    /// then the library's; the window follows what the library says then.
-    pub(super) fn symed_undo(&mut self) {
-        if self.symed.expert.undo_draft() {
-            return;
-        }
-        self.library.undo();
-        self.symed.set_selection(Vec::new());
-        if let Doc::Family(k) = &self.symed.doc {
-            self.symed.expert.follow_library(&self.library.prj, k);
-        }
-    }
-
-    /// Ctrl+Y: the opposite of [`Self::symed_undo`].
-    pub(super) fn symed_redo(&mut self) {
-        if self.symed.expert.redo_draft() {
-            return;
-        }
-        self.library.redo();
-        self.symed.set_selection(Vec::new());
-        if let Doc::Family(k) = &self.symed.doc {
-            self.symed.expert.follow_library(&self.library.prj, k);
-        }
-    }
-
     #[allow(clippy::too_many_lines)]
     pub(super) fn symbol_editor_pane(&mut self, ui: &mut egui::Ui) {
         let ctx = &ui.ctx().clone();
@@ -82,6 +57,7 @@ impl App {
                 self.symed_redo();
             }
         }
+        family::expert::marks_frame(ctx, &self.symed.expert);
         let (unsaved, written) = (self.library.unsaved(), self.library.written());
         let (can_undo, can_redo) = (self.library.can_undo() || !self.symed.expert.steps.is_empty(), self.library.can_redo() || !self.symed.expert.again.is_empty());
         let project = &self.session.prj;
@@ -2110,6 +2086,11 @@ impl App {
         // The windows of the level Expert (review R49: Mock R48-3, 5, 8).
         if let Doc::Family(k) = se.doc.clone() {
             let values = family::rule_values(prj, &k, se, &look, &active_now);
+            // Review R61.5: a mark beside a field asked for the rules of its field.
+            if let Some(d) = family::expert::rule_request(ctx) {
+                se.expert.forget_steps();
+                se.expert.draft = Some(d);
+            }
             family::expert::rule_window(ctx, prj, &k, &values, &mut se.expert, &mut edits, se.level.rank() < openecraft_core::families::schema::EXPERT);
             family::expert::overview_window(ctx, prj, &k, se);
             family::expert::level_dialog(ctx, prj, &k, &mut se.expert, &mut edits);
@@ -2700,6 +2681,8 @@ impl App {
 fn changed_project_symbols(lib: &openecraft_core::model::Project, project: &openecraft_core::model::Project, keys: &std::collections::BTreeSet<String>) -> Vec<UserSymbol> {
     lib.symbols.iter().filter(|u| keys.contains(&u.key) && project.symbols.iter().find(|x| x.key == u.key).is_some_and(|x| x != *u)).cloned().collect()
 }
+
+mod undo;
 
 #[cfg(test)]
 mod tests;
