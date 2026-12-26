@@ -679,11 +679,11 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
             ui.label(RichText::new(what).weak());
         });
     }
-    // Mock R48-4: which rule hides it in the preview.
+    // Mock R48-4: which rule hides it in the preview; only of what can be hidden (P22d: not the zero point).
     let visible_base = base_value(prj, key, t, pr::VISIBLE, None);
     let hiding = effect(&rules, pr::VISIBLE, values, &domain);
     let shown = hiding.map_or_else(|| expr::holds(&visible_base, values), |i| expr::holds(&rules[i].value, values));
-    if !shown {
+    if !shown && fr::fields(t).contains(&pr::VISIBLE) {
         let why = match hiding {
             Some(i) => {
                 let n = on_field(&rules, pr::VISIBLE).iter().position(|(j, _)| *j == i).map_or(1, |p| p + 1);

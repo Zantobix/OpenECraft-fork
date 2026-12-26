@@ -773,7 +773,9 @@ impl App {
                         se.count_under.extend(sources.iter().enumerate().filter_map(|(at, e)| e.as_ref().filter(|e| of_layer(e)).map(|e| (at, e.layer.clone(), Hit::Prim(e.index), 0))));
                         let counted_from = under.len();
                         if se.canvas.context {
-                            for (key, i, q) in count_layers_around_indexed(u, layer, &look, &active_now) {
+                            for (key, i, mut q) in count_layers_around_indexed(u, layer, &look, &active_now) {
+                                // B13.7: a layer of a greater number shows the number it is drawn from.
+                                if let Some(n) = lay::count_above(&key) { lay::fill_count(std::slice::from_mut(&mut q), &(n + 1).to_string()); }
                                 se.count_under.push((under.len(), key, Hit::Prim(i), 0));
                                 under.push(q);
                             }
@@ -844,6 +846,8 @@ impl App {
                         };
                         // 2D as 3D (review R50.11): what the rules hide with the values of the preview; B13.7: what they change.
                         (se.hidden_2d, se.unruled_2d) = family::ruled_2d(u, (&look, &active_now), layer.is_none(), se.expert());
+                        se.variables = family::filled_variables(prj, &se.doc, &look, &active_now);
+                        se.zero_ruled = (layer.is_none() && !u.rules.zero.is_empty()).then(|| u.rules.zero_at(&u.rules.values(&u.layers, &look, &active_now))).flatten();
                         let hides_before: Vec<usize> = u.layers.iter().map(|l| l.hides.len()).collect();
                         let area = ui.scope(|ui| on_layer(layer, u, |u| canvas(ui, se, u, &under, ghosts))).response.rect;
                         // P14 (R55.13): the messages of 2D in its drawing area, as those of 3D.

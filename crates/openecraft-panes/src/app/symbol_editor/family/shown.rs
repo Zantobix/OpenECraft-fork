@@ -275,6 +275,18 @@ pub fn couple_back(ctx: &egui::Context, main: egui::Id, own: egui::Id, before: O
     }
 }
 
+/// B13.7: the values of the variables of the texts of family `doc` with the variant or number `look`
+/// and the values `shown`: `{count}` and every parameter by its key and its name, as a device of
+/// these values fills them in; none for a drawing of no family.
+pub fn filled_variables(prj: &Project, doc: &Doc, look: &str, shown: &[String]) -> std::collections::BTreeMap<String, String> {
+    let Doc::Family(k) = doc else { return Default::default() };
+    let mut out = families::shown_values(prj, &families::choice(prj, k, look, shown));
+    if let Some(n) = lay::count(look) {
+        out.insert("count".to_string(), n.to_string());
+    }
+    out
+}
+
 /// What the rules of the base form of drawing `u` do with the values shown (`look`, `shown`), the
 /// base form edited (`base`): the elements they hide (review R50.11, 2D as 3D; only in Expert,
 /// `expert`) and, B13.7, each element they change, as they make it.

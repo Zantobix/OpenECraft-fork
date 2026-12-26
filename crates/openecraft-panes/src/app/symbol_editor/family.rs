@@ -1130,7 +1130,7 @@ pub fn structure_list(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, l
 #[allow(clippy::too_many_arguments)]
 pub fn settings_pane(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, look: &str, (vs, os): (&[Member], &[Member]), shown: &[String], edited: &mut Option<UserSymbol>, edits: &mut Vec<Edit>) {
     // The zero point is chosen like an element: choosing another one ends it.
-    if se.bodies.first.is_some() || se.connection.is_some() {
+    if se.bodies.first.is_some() || se.connection.is_some() || se.drawn.first.is_some() || se.ghost_pick.is_some() {
         se.zero_chosen = false;
     }
     egui::ScrollArea::vertical().id_salt("symed_settings").auto_shrink([false, false]).show(ui, |ui| {
@@ -4626,7 +4626,7 @@ pub use rules_ui::rules_of_level;
 mod requests;
 pub use requests::requests;
 mod shown;
-pub use shown::{couple_back, couple_turn, further_views, is_plan, pieces_fields, pin_name, ruled_2d, shown_line, shown_values};
+pub use shown::{couple_back, couple_turn, filled_variables, further_views, is_plan, pieces_fields, pin_name, ruled_2d, shown_line, shown_values};
 pub mod structure;
 
 #[cfg(test)]

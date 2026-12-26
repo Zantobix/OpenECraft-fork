@@ -320,6 +320,12 @@ pub struct SymbolEditor {
     /// B13.7: the elements of the base form a rule changes with the values shown, each as the
     /// rules make it (drawn there, the element itself dashed with *Place without the rules*).
     pub unruled_2d: Vec<(usize, Prim)>,
+    /// B13.7: the values of the variables of the texts shown on the drawing area (`{count}` and the
+    /// parameters of the family), filled in there; the field keeps the expression.
+    pub variables: std::collections::BTreeMap<String, String>,
+    /// B23.7 (P22d): where the rules of the zero point of the drawing put it at the values shown;
+    /// the mark of the drawing area stands there.
+    pub zero_ruled: Option<P>,
     /// Elements of the base form with rules Delete hid at the level Expert (R60.6), to be said with Undo.
     pub hidden_asked: Vec<openecraft_core::symbols::layers::Element>,
     /// The selection being turned as a whole: as it was, the middle it turns about and
@@ -343,7 +349,7 @@ pub fn zoomed(zoom: f32, factor: f32) -> f32 {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: true, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, bodies: Default::default(), body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, drawn: Default::default(), drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, reveal: None, band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, place_after: None, from_project: Default::default(), windowed: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, expert: Default::default(), help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, quit_after: None, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, hidden_2d: Vec::new(), count_under: Vec::new(), peer_from: None, further_under: 0..0, under_states: Vec::new(), first_piece: false, canvas_size: CANVAS, count_pick: None, connection: None, body_drag: None, drag_starts: Vec::new(), reveal_body: false, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_own: Vec::new(), hidden_asked: Vec::new(), unseen: 0, unruled_2d: Vec::new(), grid_snap: true }
+        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: true, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, bodies: Default::default(), body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, drawn: Default::default(), drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, reveal: None, band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, place_after: None, from_project: Default::default(), windowed: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, expert: Default::default(), help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, quit_after: None, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, hidden_2d: Vec::new(), count_under: Vec::new(), peer_from: None, further_under: 0..0, under_states: Vec::new(), first_piece: false, canvas_size: CANVAS, count_pick: None, connection: None, body_drag: None, drag_starts: Vec::new(), reveal_body: false, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_own: Vec::new(), hidden_asked: Vec::new(), unseen: 0, unruled_2d: Vec::new(), variables: Default::default(), zero_ruled: None, grid_snap: true }
     }
 }
 
@@ -426,6 +432,11 @@ impl SymbolEditor {
     }
 
     pub fn set_selection(&mut self, sel: Vec<Hit>) {
+        // One choice at a time (B11.2, P22d): an element chosen ends the choice of the zero point.
+        if !sel.is_empty() {
+            self.zero_chosen = false;
+            self.zero_pick = false;
+        }
         self.drawn.set(sel);
     }
 
@@ -1488,6 +1499,36 @@ pub fn on_wall(mountings: &[openecraft_core::families::Mounting]) -> bool {
     mountings.is_empty() || mountings.contains(&openecraft_core::families::Mounting::Wall)
 }
 
+/// B13.7: the elements of drawing `u` as the drawing area shows them: each element a rule
+/// changes as the rule makes it (`se.unruled_2d`), the variables of the texts filled in (with
+/// *Fill in variables*); a click and a drag meet them there, they edit the element itself.
+pub fn seen_prims(se: &SymbolEditor, u: &UserSymbol) -> Vec<Prim> {
+    let mut out = u.prims.clone();
+    for (i, q) in &se.unruled_2d {
+        if let Some(x) = out.get_mut(*i) {
+            *x = q.clone();
+        }
+    }
+    filled(se, &mut out);
+    out
+}
+
+/// The variables of the texts of `prims` filled in as the drawing area shows them (B13.7).
+pub fn filled(se: &SymbolEditor, prims: &mut [Prim]) {
+    if se.preview.filled && !se.variables.is_empty() {
+        symbols::layers::fill_texts(prims, &se.variables);
+    }
+}
+
+/// [`symlib::hit`] on the elements as they are seen ([`seen_prims`]).
+pub fn hit_seen(se: &SymbolEditor, u: &UserSymbol, q: P, tol: f32) -> Option<Hit> {
+    if se.unruled_2d.is_empty() && (se.variables.is_empty() || !se.preview.filled) {
+        return symlib::hit(u, q, tol);
+    }
+    let seen = UserSymbol { prims: seen_prims(se, u), pins: u.pins.clone(), ..Default::default() };
+    symlib::hit(&seen, q, tol)
+}
+
 /// The one selected element that keeps a frame of its own (a rectangle, a picture: it
 /// stretches and turns in its own frame), with the select tool.
 pub fn framed(se: &SymbolEditor, u: &UserSymbol) -> Option<usize> {
@@ -1622,7 +1663,7 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     // The zero point of the value edited (review R43.7): a cross in a circle, seen as in 3D
     // only while the tool picks it or it is chosen (B27.4).
     if se.zero_seen() {
-        let c = to_screen(se.zero_layer.and_then(|i| u.layers.get(i)).and_then(|l| l.origin).unwrap_or(p(0.0, 0.0)));
+        let c = to_screen(se.zero_layer.and_then(|i| u.layers.get(i)).and_then(|l| l.origin).or(se.zero_ruled.filter(|_| se.zero_layer.is_none())).unwrap_or(p(0.0, 0.0)));
         let mark = Stroke::new(1.5, pal.selected);
         painter.circle_stroke(c, 6.0, mark);
         painter.line_segment([c - egui::vec2(9.0, 0.0), c + egui::vec2(9.0, 0.0)], mark);
@@ -1703,7 +1744,7 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
             // the menu is then that of the element or of the empty place.
             if resp.secondary_clicked() {
                 if let Some(q) = ptr {
-                    match symlib::hit(u, q, 6.0 / se.zoom) {
+                    match hit_seen(se, u, q, 6.0 / se.zoom) {
                         Some(h) if !se.selection().contains(&h) => se.set_selection(vec![h]),
                         None => se.set_selection(Vec::new()),
                         _ => {}
@@ -1713,7 +1754,7 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
             if clicked || resp.secondary_clicked() {
                 se.ghost_pick = None;
                 if let (Some(g), Some(q)) = (ghosts.as_mut(), ptr) {
-                    if symlib::hit(u, q, 6.0 / se.zoom).is_none() {
+                    if hit_seen(se, u, q, 6.0 / se.zoom).is_none() {
                         let grey = UserSymbol { prims: under[..g.sources.len().min(under.len())].to_vec(), ..Default::default() };
                         if let Some(Hit::Prim(i)) = symlib::hit(&grey, q, 6.0 / se.zoom) {
                             // Review P21: a click only chooses it (left for its fields and Del, right for the menu); the
@@ -1808,9 +1849,13 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     // Drawing
     let mut d = EguiDraw { painter: &painter, origin, zoom: se.zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
     let inst = symbol_preview(u);
-    // The context (review R37.11), each element after the rule of its state (B19, R58.12).
+    // The context (review R37.11), each element after the rule of its state (B19, R58.12);
+    // B13.7: the variables of its texts filled in, as of the elements edited (`seen`).
     let switches = se.preview;
-    marks::under_drawn(&mut d, under, &marks::switched(&se.under_states, switches), &inst);
+    let mut under_seen = under.to_vec();
+    filled(se, &mut under_seen);
+    let seen = seen_prims(se, u);
+    marks::under_drawn(&mut d, &under_seen, &marks::switched(&se.under_states, switches), &inst);
     // While an option is edited: the grey element picked with a click stands out, it is
     // the one the menu acts on.
     if let Some(g) = &ghosts {
@@ -1823,30 +1868,30 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     }
     // What is changed against what is inherited is marked green (B19.7, P21): what the value or variant
     // changes of other layers, on its layer to be chosen (R38.10), and what the family changed of its base.
+    let chosen = se.selection();
     for (i, q) in u.prims.iter().enumerate() {
         let s = match (se.hidden_2d.contains(&i), se.changed_own.contains(&i)) {
             (true, _) if !se.expert.faded => continue,
             (true, _) => marks::State::Hidden,
             (false, changed) => marks::switched(&[if changed { marks::State::Changed } else { marks::State::Own }], switches)[0],
         };
-        // B13.7: with *Place without the rules* an element a rule changes is drawn as the rule
-        // makes it, its own place (without the rule) dashed.
-        match se.unruled_2d.iter().find(|(j, _)| *j == i).filter(|_| se.canvas.unruled) {
-            Some((_, ruled)) => {
-                marks::drawn(&mut d, std::slice::from_ref(q), Some(marks::Mark::Repeated));
-                marks::under_drawn(&mut d, std::slice::from_ref(ruled), &[s], &inst);
-            }
-            None => {
-                marks::under_drawn(&mut d, std::slice::from_ref(q), &[s], &inst);
-            }
+        // B13.7: an element a rule changes is drawn as the rule makes it; its own place (without
+        // the rule) dashed with *Place without the rules*, and while it is chosen (what its grips
+        // and fields edit).
+        let shown = seen.get(i).unwrap_or(q);
+        if se.unruled_2d.iter().any(|(j, _)| *j == i) && (se.canvas.unruled || chosen.contains(&Hit::Prim(i))) {
+            let mut own = q.clone();
+            filled(se, std::slice::from_mut(&mut own));
+            marks::drawn(&mut d, std::slice::from_ref(&own), Some(marks::Mark::Repeated));
         }
+        marks::under_drawn(&mut d, std::slice::from_ref(shown), &[s], &inst);
     }
     // What the marks mean, each switched at its line, is the legend under the drawing area (legend_line).
     let sel = se.selection();
     for h in &sel {
         if let Hit::Prim(i) = h {
             if let Some(prim) = u.prims.get(*i) {
-                render::draw_prims(&mut d, std::slice::from_ref(prim), &inst, Ink::Selected);
+                render::draw_prims(&mut d, std::slice::from_ref(seen.get(*i).unwrap_or(prim)), &inst, Ink::Selected);
                 // The point a text is aligned to: a small cross.
                 if let Prim::Text { pos, .. } | Prim::Field { pos, .. } = prim {
                     let c = to_screen(*pos);
@@ -1884,6 +1929,13 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
 /// The frame of the selection (dashed); while it turns, turned with it.
 pub fn draw_group_frame(se: &SymbolEditor, u: &UserSymbol, painter: &egui::Painter, pal: &Palette, to_screen: impl Fn(P) -> Pos2) {
     let Some(r) = selection_frame(se, u) else { return };
+    // P22d: one turned text (or field) is framed along its letters, turned with it.
+    if let ([Hit::Prim(i)], None) = (se.selection().as_slice(), &se.group_turn) {
+        if let Some(c) = u.prims.get(*i).filter(|q| matches!(q, Prim::Text { angle: Some(a), .. } | Prim::Field { angle: Some(a), .. } if a.rem_euclid(360.0) > 0.01)).and_then(symlib::selection::outline) {
+            painter.add(egui::Shape::dashed_line(&[c[0], c[1], c[2], c[3], c[0]].map(&to_screen), Stroke::new(1.0, pal.selected), 5.0, 3.0));
+            return;
+        }
+    }
     let deg = se.group_turn.as_ref().map_or(0.0, |(_, _, t)| t.deg);
     let pivot = se.group_turn.as_ref().map_or(r.center(), |(_, c, _)| *c);
     let corners = [r.min, p(r.max.x, r.min.y), r.max, p(r.min.x, r.max.y), r.min].map(|q| to_screen(pivot + (q - pivot).turned(deg)));
@@ -2024,7 +2076,7 @@ pub fn select(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, resp: &e
                     se.pulling_out = se.grip.is_some();
                 }
                 (Some(i), Some(Handle::Grip(g))) => se.grip = symbol_grips::grab(&u.prims[i], g).map(|g| (g, None)),
-                _ => match symlib::hit(u, q, tol) {
+                _ => match hit_seen(se, u, q, tol) {
                     Some(h) => {
                         if ctrl {
                             let mut sel = se.selection();
@@ -2121,7 +2173,7 @@ pub fn select(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, resp: &e
             }
         }
         // A double click on an element opens its properties (a text: to be written there).
-        if let Some(h) = ptr.and_then(|q| symlib::hit(u, q, tol)) {
+        if let Some(h) = ptr.and_then(|q| hit_seen(se, u, q, tol)) {
             se.set_selection(vec![h]);
             se.props = true;
             if let Hit::Prim(i) = h {
@@ -2130,7 +2182,7 @@ pub fn select(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, resp: &e
         }
     }
     if clicked {
-        let h = ptr.and_then(|q| symlib::hit(u, q, tol));
+        let h = ptr.and_then(|q| hit_seen(se, u, q, tol));
         match (h, ctrl) {
             (Some(h), true) => {
                 let mut sel = se.selection();
@@ -2144,7 +2196,7 @@ pub fn select(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, resp: &e
     }
     // A right click on an element not selected selects it for the context menu.
     if resp.secondary_clicked() {
-        if let Some(h) = ptr.and_then(|q| symlib::hit(u, q, tol)) {
+        if let Some(h) = ptr.and_then(|q| hit_seen(se, u, q, tol)) {
             if !se.selection().contains(&h) {
                 se.set_selection(vec![h]);
             }

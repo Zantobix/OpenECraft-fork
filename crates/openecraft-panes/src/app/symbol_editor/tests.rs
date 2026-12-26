@@ -552,3 +552,31 @@ fn snapping_to_the_grid_is_switched_off_and_on() {
     se.grid_snap = false;
     assert_eq!(se.place(&u, q, &[]), q);
 }
+
+#[test]
+fn the_drawing_area_shows_the_texts_filled_in_and_the_elements_as_the_rules_make_them() {
+    // B13.7: "2" instead of {count}, the element a rule moves where the rule puts it; a click meets it there.
+    let text = Prim::Text { pos: p(0.0, 0.0), text: "{count}x".into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: Default::default() };
+    let line = Prim::Line { a: p(0.0, 10.0), b: p(4.0, 10.0), dashed: false };
+    let u = UserSymbol { prims: vec![text, line.clone()], ..Default::default() };
+    let mut se = SymbolEditor { variables: [("count".to_string(), "2".to_string())].into(), ..Default::default() };
+    se.unruled_2d = vec![(1, Prim::Line { a: p(20.0, 10.0), b: p(24.0, 10.0), dashed: false })];
+    let seen = seen_prims(&se, &u);
+    assert!(matches!(&seen[0], Prim::Text { text, .. } if text == "2x"), "{seen:?}");
+    assert!(matches!(&u.prims[0], Prim::Text { text, .. } if text == "{count}x"), "the element keeps its expression");
+    assert_eq!(hit_seen(&se, &u, p(22.0, 10.0), 0.5), Some(Hit::Prim(1)));
+    assert_eq!(hit_seen(&se, &u, p(2.0, 10.0), 0.5), None);
+    // Fill in variables off: the expression is drawn.
+    se.preview.filled = false;
+    assert!(matches!(&seen_prims(&se, &u)[0], Prim::Text { text, .. } if text == "{count}x"));
+}
+
+#[test]
+fn choosing_an_element_ends_the_choice_of_the_zero_point() {
+    // P22d: the zero point stayed chosen when an element of another layer was clicked in the structure.
+    let mut se = SymbolEditor { zero_chosen: true, zero_pick: true, ..Default::default() };
+    se.set_selection(Vec::new());
+    assert!(se.zero_chosen);
+    se.set_selection(vec![Hit::Prim(0)]);
+    assert!(!se.zero_chosen && !se.zero_pick);
+}

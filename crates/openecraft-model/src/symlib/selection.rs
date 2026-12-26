@@ -45,22 +45,33 @@ pub fn inside(u: &UserSymbol, frame: R) -> Vec<Hit> {
 }
 
 /// The space an element takes: texts and fields (which `bounds_of` leaves out) by
-/// their length and size.
+/// their length and size; a turned one around its turned outline ([`outline`]).
 fn extent(prim: &Prim) -> R {
+    let Some(corners) = outline(prim) else { return bounds_of(std::slice::from_ref(prim), std::iter::empty()) };
+    let mut r = R::nothing();
+    for q in corners {
+        r.extend(q);
+    }
+    r
+}
+
+/// The four corners of the box a text or field takes, turned with it about its point (P22d:
+/// the frame of a turned text turns with it); `None` for other elements.
+pub fn outline(prim: &Prim) -> Option<[P; 4]> {
     use crate::symbols::Anchor;
-    let (pos, w, size, anchor) = match prim {
-        Prim::Text { pos, text, size, anchor, valign, .. } => (*pos + crate::geom::p(0.0, valign.below(*size)), super::text_width(text, *size), *size, *anchor),
-        Prim::Field { pos, size, anchor, .. } => (*pos, super::text_width("-K1", *size), *size, *anchor),
-        _ => return bounds_of(std::slice::from_ref(prim), std::iter::empty()),
+    let (pos, w, size, anchor, angle) = match prim {
+        Prim::Text { pos, text, size, anchor, valign, angle, .. } => (*pos + crate::geom::p(0.0, valign.below(*size)).turned(angle.unwrap_or_default()), super::text_width(text, *size), *size, *anchor, angle.unwrap_or_default()),
+        Prim::Field { pos, size, anchor, angle, .. } => (*pos, super::text_width("-K1", *size), *size, *anchor, angle.unwrap_or_default()),
+        _ => return None,
     };
     let x = match anchor {
-        Anchor::Left => pos.x,
-        Anchor::Center => pos.x - w / 2.0,
-        Anchor::Right => pos.x - w,
+        Anchor::Left => 0.0,
+        Anchor::Center => -w / 2.0,
+        Anchor::Right => -w,
     };
     // The letters are drawn 1.25 times the size high (with the space above and below).
     let h = size * 1.25;
-    R { min: P { x, y: pos.y - h / 2.0 }, max: P { x: x + w, y: pos.y + h / 2.0 } }
+    Some([(x, -h / 2.0), (x + w, -h / 2.0), (x + w, h / 2.0), (x, h / 2.0)].map(|(a, b)| pos + crate::geom::p(a, b).turned(angle)))
 }
 
 /// Adds `h` to the selection `sel`, or takes it out when it is in it (Ctrl + click).

@@ -68,7 +68,7 @@ fn started(se: &SymbolEditor, u: &UserSymbol, under: &[Prim], q: P) -> Option<Pi
 /// of the values shown; review R41.4), unless an element of `u` itself is there: where it is in
 /// `under`, its layer, what it is there and its piece. A click and a drag find it alike.
 pub fn under_hit(se: &SymbolEditor, u: &UserSymbol, under: &[Prim], q: P) -> Option<(usize, String, Hit, usize)> {
-    if se.count_under.is_empty() || symlib::hit(u, q, 6.0 / se.zoom).is_some() {
+    if se.count_under.is_empty() || super::hit_seen(se, u, q, 6.0 / se.zoom).is_some() {
         return None;
     }
     let tol = 6.0 / se.zoom;

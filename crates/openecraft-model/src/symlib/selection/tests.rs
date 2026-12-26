@@ -297,3 +297,17 @@ fn an_arc_of_any_sweep_stays_on_its_circle() {
         assert!(line.iter().any(|q| q.dist(mid) < 0.06 * r) && line.iter().any(|q| q.dist(m) < 0.06 * r));
     }
 }
+
+#[test]
+fn a_turned_text_is_framed_along_its_letters() {
+    use crate::symbols::Anchor;
+    // P22d: a text turned by 90° runs upwards from its point; its box turns with it.
+    let mut u = symbol();
+    u.prims.push(Prim::Text { pos: p(20.0, 10.0), text: "Lampe".into(), size: 2.0, anchor: Anchor::Left, angle: Some(90.0), color: None, valign: crate::symbols::VAlign::Middle });
+    let c = outline(&u.prims[3]).unwrap();
+    let w = super::super::text_width("Lampe", 2.0);
+    assert!((c[1].y - (10.0 - w)).abs() < 1e-3 && (c[1].x - 18.75).abs() < 1e-3, "{c:?}");
+    let r = frame(&u, &[Hit::Prim(3)]).unwrap();
+    assert!(r.min.y <= 10.0 - w + 1e-3 && r.max.y >= 10.0 - 1e-3 && r.width() < 3.0, "the frame stands upright: {r:?}");
+    assert_eq!(inside(&u, R { min: p(18.0, 10.0 - w - 1.0), max: p(22.0, 11.0) }), [Hit::Prim(3)]);
+}
