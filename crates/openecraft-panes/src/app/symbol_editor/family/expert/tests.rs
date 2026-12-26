@@ -819,3 +819,60 @@ fn the_table_of_the_rules_reads_a_choice_by_its_stored_names() {
         assert!(lines.iter().any(|l| l.cells.iter().any(|(_, ruled)| *ruled)), "a value set by a rule: {lines:?}");
     });
 }
+
+#[test]
+fn the_steps_of_a_condition_are_undone_with_ctrl_z_and_done_again() {
+    // Review R61.7: each change of the rule in its window (a condition added, a value chosen)
+    // is a step of Ctrl+Z / Ctrl+Y; the keys typed into the condition are one step.
+    let (prj, k) = socket();
+    let t = Target::Body(0);
+    let first = Draft::of(&prj, &k, &t, None, &Rule::new(pr::COLOR, "", "#111111"));
+    let mut st = ExpertState { draft: Some(first.clone()), ..Default::default() };
+    let second = Draft::of(&prj, &k, &t, None, &Rule::new(pr::COLOR, "{USB charger}", "#111111"));
+    st.draft = Some(second.clone());
+    st.note_step(first.clone(), false);
+    let third = Draft { value: "#222222".into(), ..second.clone() };
+    st.draft = Some(third.clone());
+    st.note_step(second.clone(), false);
+    assert_eq!(st.steps.len(), 2);
+    assert!(st.undo_draft());
+    assert_eq!(st.draft.as_ref(), Some(&second));
+    assert!(st.undo_draft());
+    assert_eq!(st.draft.as_ref(), Some(&first));
+    assert!(!st.undo_draft(), "no step left: the library's undo goes on");
+    assert_eq!(st.draft.as_ref(), Some(&first), "and the window keeps its rule");
+    assert!(st.redo_draft() && st.redo_draft());
+    assert_eq!(st.draft.as_ref(), Some(&third));
+    // Typing: the keys until the field is left are one step.
+    let mut typed = third.clone();
+    for c in ["{", "{U", "{US"] {
+        let before = st.draft.clone().unwrap();
+        typed.when = c.to_string();
+        st.draft = Some(typed.clone());
+        st.note_step(before, true);
+    }
+    assert_eq!(st.steps.len(), 3, "{:?}", st.steps.len());
+    assert!(st.undo_draft());
+    assert_eq!(st.draft.as_ref(), Some(&third));
+}
+
+#[test]
+fn an_applied_rule_is_undone_with_the_library_and_the_window_follows() {
+    // Review R61.7: a rule applied (or deleted) is a step of the library; after its undo the
+    // window shows the rule as the family has it then.
+    let (mut prj, k) = socket();
+    let mut se = SymbolEditor { doc: Doc::Family(k.clone()), ..Default::default() };
+    let t = Target::Body(0);
+    let mut history = openecraft_core::history::History::new(&prj);
+    apply(&mut prj, &mut se, Edit::Rule(t.clone(), None, Some(Rule::new(pr::COLOR, "{USB charger}", "#333333")))).unwrap();
+    assert!(history.track_ops(&prj, Vec::new(), "edit_library"));
+    let i = fr::of(&prj, &k, &t).iter().position(|r| r.value == "#333333").expect("applied");
+    let mut st = ExpertState { draft: Some(Draft::of(&prj, &k, &t, Some(i), &fr::of(&prj, &k, &t)[i])), ..Default::default() };
+    assert!(history.undo(&mut prj).is_none());
+    st.follow_library(&prj, &k);
+    assert!(fr::of(&prj, &k, &t).iter().all(|r| r.value != "#333333"), "the rule is gone");
+    assert_eq!(st.draft.as_ref().and_then(|d| d.index), None, "the window keeps it as a rule not applied");
+    assert!(history.redo(&mut prj).is_none());
+    st.follow_library(&prj, &k);
+    assert_eq!(st.draft.as_ref().and_then(|d| d.index), Some(i), "done again, it is the applied rule");
+}

@@ -39,6 +39,31 @@ impl App {
         self.symed.picture = Some(file);
     }
 
+    /// Ctrl+Z in the symbol editor (review R61.7): the steps of the rule in its window first,
+    /// then the library's; the window follows what the library says then.
+    pub(super) fn symed_undo(&mut self) {
+        if self.symed.expert.undo_draft() {
+            return;
+        }
+        self.library.undo();
+        self.symed.set_selection(Vec::new());
+        if let Doc::Family(k) = &self.symed.doc {
+            self.symed.expert.follow_library(&self.library.prj, k);
+        }
+    }
+
+    /// Ctrl+Y: the opposite of [`Self::symed_undo`].
+    pub(super) fn symed_redo(&mut self) {
+        if self.symed.expert.redo_draft() {
+            return;
+        }
+        self.library.redo();
+        self.symed.set_selection(Vec::new());
+        if let Doc::Family(k) = &self.symed.doc {
+            self.symed.expert.follow_library(&self.library.prj, k);
+        }
+    }
+
     #[allow(clippy::too_many_lines)]
     pub(super) fn symbol_editor_pane(&mut self, ui: &mut egui::Ui) {
         let ctx = &ui.ctx().clone();
@@ -52,15 +77,13 @@ impl App {
                 self.symed.points.pop();
                 self.symed.handles.pop();
             } else if z {
-                self.library.undo();
-                self.symed.set_selection(Vec::new());
+                self.symed_undo();
             } else if y {
-                self.library.redo();
-                self.symed.set_selection(Vec::new());
+                self.symed_redo();
             }
         }
         let (unsaved, written) = (self.library.unsaved(), self.library.written());
-        let (can_undo, can_redo) = (self.library.can_undo(), self.library.can_redo());
+        let (can_undo, can_redo) = (self.library.can_undo() || !self.symed.expert.steps.is_empty(), self.library.can_redo() || !self.symed.expert.again.is_empty());
         let project = &self.session.prj;
         let (prj, se) = (&mut self.library.prj, &mut self.symed);
         // A family or symbol that is gone: the first one there is.
@@ -2245,14 +2268,8 @@ impl App {
                 self.write_back_symbols(ctx);
                 family::toast(ctx, tr("Library saved").to_string(), false);
             }
-            Some(Action::Undo) => {
-                self.library.undo();
-                self.symed.set_selection(Vec::new());
-            }
-            Some(Action::Redo) => {
-                self.library.redo();
-                self.symed.set_selection(Vec::new());
-            }
+            Some(Action::Undo) => self.symed_undo(),
+            Some(Action::Redo) => self.symed_redo(),
             Some(Action::Discard) => {
                 self.library.discard();
                 self.symed.drawn.first = None;

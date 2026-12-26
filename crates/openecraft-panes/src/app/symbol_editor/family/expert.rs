@@ -42,6 +42,85 @@ pub struct ExpertState {
     /// New rules not applied yet that were left for another rule of the window (review
     /// R52.10): they stay in its list until applied or deleted.
     pub kept: Vec<Draft>,
+    /// The steps of the rule edited in its window, for Ctrl+Z and Ctrl+Y (review R61.7: a step
+    /// of a condition is undone like every other change): the drafts before and after.
+    pub steps: Vec<Draft>,
+    pub again: Vec<Draft>,
+    /// The condition is being typed: its keys are one step until the field is left.
+    pub typing: bool,
+}
+
+impl ExpertState {
+    /// Takes back the last step of the rule in the window; `false` when it has none (the
+    /// library's undo goes on then).
+    pub fn undo_draft(&mut self) -> bool {
+        match (self.draft.take(), self.steps.pop()) {
+            (Some(now), Some(before)) => {
+                self.again.push(now);
+                self.draft = Some(before);
+                true
+            }
+            (now, _) => {
+                self.draft = now;
+                false
+            }
+        }
+    }
+
+    /// Does the step taken back last again; `false` when there is none.
+    pub fn redo_draft(&mut self) -> bool {
+        match (self.draft.take(), self.again.pop()) {
+            (Some(now), Some(next)) => {
+                self.steps.push(now);
+                self.draft = Some(next);
+                true
+            }
+            (now, _) => {
+                self.draft = now;
+                false
+            }
+        }
+    }
+
+    /// After an undo or redo of the library: the rule in the window shows what the family
+    /// says now (applied rules come and go with their steps).
+    pub fn follow_library(&mut self, prj: &Project, key: &str) {
+        self.steps.clear();
+        self.again.clear();
+        let Some(d) = self.draft.as_mut() else { return };
+        let rules = fr::of(prj, key, &d.target);
+        let found = match d.index {
+            Some(i) => rules.get(i).filter(|r| r.field == d.field).map(|r| (i, r)),
+            None => rules.iter().enumerate().find(|(_, r)| r.field == d.field && expr::same(&r.when, &d.when) && r.value == d.value),
+        };
+        match found {
+            Some((i, r)) => {
+                let (title, target) = (d.title.clone(), d.target.clone());
+                *d = Draft { title, ..Draft::of(prj, key, &target, Some(i), r) };
+            }
+            None => d.index = None,
+        }
+    }
+
+    /// Notes that the rule in the window went from `before` to the draft now: one step,
+    /// unless the condition is still being typed (`typing`).
+    fn note_step(&mut self, before: Draft, typing: bool) {
+        if self.draft.as_ref().is_none_or(|d| *d == before) {
+            return;
+        }
+        if !(typing && self.typing) {
+            self.steps.push(before);
+            self.again.clear();
+        }
+        self.typing = typing;
+    }
+
+    /// The window is closed or moved on to another rule: its steps are gone.
+    fn forget_steps(&mut self) {
+        self.steps.clear();
+        self.again.clear();
+        self.typing = false;
+    }
 }
 
 /// The colours of the rules and notes, all from the colour table of the program
@@ -1588,6 +1667,9 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
         d.when = d.written(&vars);
     }
     let editable = !single || one_condition(&d);
+    let start = d.clone();
+    let mut typed = false;
+    let mut moved_on = false;
     let domain = fr::domain(prj, key);
     let mut done = false;
     let setting = settings_of(&d.target, true).into_iter().find(|s| s.field == d.field);
@@ -1726,6 +1808,7 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
                     let kept = ui.scope_id().with("when_shown");
                     let mut text = ui.data(|dt| dt.get_temp::<String>(kept)).filter(|t| stored_condition(&vars, t) == d.when).unwrap_or_else(|| shown_condition(&vars, &d.when));
                     let r = ui.add(egui::TextEdit::multiline(&mut text).code_editor().desired_rows(2).desired_width(f32::INFINITY).hint_text(tr("always")));
+                    typed = r.has_focus();
                     if r.changed() {
                         d.when = stored_condition(&vars, &text);
                         if let Some((all, lines)) = blocks_of(&vars, &d.when) {
@@ -1805,6 +1888,7 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
             if left.index.is_none() {
                 st.kept.push(left);
             }
+            moved_on = true;
         }
     });
     if out == crate::app::dialog::Framed::Applied && editable {
@@ -1812,9 +1896,18 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
         if d.index.is_none() {
             d.index = Some(rules.len());
         }
+        // Applied, the rule is a step of the library: Ctrl+Z takes it back there.
+        moved_on = true;
     }
     if out != crate::app::dialog::Framed::Closed && !done {
         st.draft = Some(d);
+        if moved_on {
+            st.forget_steps();
+        } else {
+            st.note_step(start, typed);
+        }
+    } else {
+        st.forget_steps();
     }
 }
 
