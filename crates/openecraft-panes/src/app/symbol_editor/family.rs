@@ -1915,7 +1915,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
         se.props = true;
     }
     let filtered = filter != structure::Filter::All || !search.trim().is_empty();
-    let reveal = to_reveal(ui, "symed_elements", &format!("{edited:?}{sel:?}"));
+    let reveal = to_reveal(ui, "symed_elements", &format!("{edited:?}{sel:?}{:?}", se.ghost_pick)); // R61.6: a grey one too
     let mut dropped: Option<(structure::Drop, Option<usize>)> = None;
     // Review R51.3: the scroll bar takes its own room, the marks at the right stay seen.
     ui.spacing_mut().scroll = egui::style::ScrollStyle::solid();
@@ -1989,7 +1989,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                         continue;
                     }
                     let mut line = structure::Line::new(structure::Glyph::Icon(icon), name.clone());
-                    line.on = g == edited && sel.contains(&Hit::Prim(i));
+                    line.on = (g == edited && sel.contains(&Hit::Prim(i))) || structure::ghost_at(se.ghost_pick.as_ref(), u, g, Some(i));
                     // Marks at the row (review R44.6), as in 3D: how it repeats, grey; the value
                     // of the layer it is drawn with, green; the values that change or hide it.
                     line.marks.extend(repeated.iter().map(|(t, tag)| structure::Chip::new(t.clone(), *tag)));
@@ -2046,7 +2046,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                 dropped = Some((structure::Drop { under: d.under && !open, ..d }, section[0]));
             }
             ui.separator();
-            let chosen_here = reveal && here && !sel.is_empty();
+            let chosen_here = reveal && ((here && !sel.is_empty()) || section.iter().any(|g| structure::ghost_at(se.ghost_pick.as_ref(), u, *g, None)));
             if !open && chosen_here {
                 structure::unfold(ui, "symed_elements", &title);
             } else if !open {

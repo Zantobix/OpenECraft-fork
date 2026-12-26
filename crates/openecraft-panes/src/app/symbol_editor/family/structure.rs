@@ -8,6 +8,14 @@
 use egui::{RichText, Sense};
 use openecraft_ui::icons::{self, Icon};
 
+/// Whether the grey element picked (`ghost`, an element of another layer clicked while a layer
+/// is edited) is element `i` of layer `g` of `u`, or with `i` none lies on layer `g` (review
+/// R61.6: every choice is marked in the structure and its row scrolled into view, also this one).
+pub fn ghost_at(ghost: Option<&openecraft_core::symbols::layers::Element>, u: &openecraft_core::symlib::UserSymbol, g: Option<usize>, i: Option<usize>) -> bool {
+    let key = g.and_then(|j| u.layers.get(j)).map(|l| l.key.as_str()).unwrap_or_default();
+    ghost.is_some_and(|e| e.layer == key && i.is_none_or(|i| e.index == i))
+}
+
 /// The rows `list` (places in the stack) in the order the structure shows them: top of the
 /// stack first.
 pub fn stack_order(list: &mut [usize]) {

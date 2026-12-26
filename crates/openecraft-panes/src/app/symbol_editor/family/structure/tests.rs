@@ -107,3 +107,20 @@ fn open_all_and_fold_all_away_reach_every_head_of_the_list_once() {
     assert_eq!(frame(None), [false, true, false], "one opened by its own arrow");
     assert_eq!(frame(Some(false)), [true, true, true], "all opened");
 }
+
+#[test]
+fn a_grey_element_picked_is_marked_in_the_structure_too() {
+    // Review R61.6: an element of another layer clicked in 2D is a choice as well; its row is
+    // marked and scrolled into view, its section unfolded.
+    use openecraft_core::symbols::layers::Element;
+    let mut u = openecraft_core::symlib::UserSymbol::default();
+    u.layers.push(openecraft_core::symbols::SymbolLayer { key: "push".into(), ..Default::default() });
+    let base = Element { layer: String::new(), id: String::new(), index: 2 };
+    assert!(ghost_at(Some(&base), &u, None, Some(2)));
+    assert!(!ghost_at(Some(&base), &u, None, Some(1)));
+    assert!(ghost_at(Some(&base), &u, None, None), "its section");
+    assert!(!ghost_at(Some(&base), &u, Some(0), None));
+    let on_variant = Element { layer: "push".into(), ..base };
+    assert!(ghost_at(Some(&on_variant), &u, Some(0), Some(2)));
+    assert!(!ghost_at(None, &u, None, Some(2)));
+}
