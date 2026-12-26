@@ -1840,6 +1840,24 @@ fn the_lists_of_the_symbol_editor_take_the_room_they_have() {
     assert!(found.is_empty(), "a height of its own, use dialog::room_below or the room of the window: {found:?}");
 }
 
+/// Review R61.4: the legend of a drawing area of the symbol editor is drawn by one function
+/// (`marks::canvas_legend`, at the lower left inside the area) in 2D and in 3D, never by hand.
+#[test]
+fn the_legend_of_the_symbol_editor_stands_at_one_place_in_2d_and_3d() {
+    let app = std::fs::read_to_string(root().join("openecraft/src/app/symbol_editor.rs")).unwrap();
+    let calls = app.lines().filter(|l| code_of(l).contains("marks::canvas_legend(")).count();
+    assert_eq!(calls, 2, "the 2D and the 3D drawing area each call marks::canvas_legend once");
+    let mut by_hand = Vec::new();
+    for p in all_rust_files().into_iter().filter(|p| !is_test_file(p) && display(p).contains("symbol_editor") && !display(p).ends_with("symbol_editor/marks.rs")) {
+        for (n, l) in std::fs::read_to_string(&p).unwrap().lines().enumerate() {
+            if code_of(l).contains("legend_switch(") || code_of(l).contains("legend_rects(") {
+                by_hand.push(format!("{}:{}", display(&p), n + 1));
+            }
+        }
+    }
+    assert!(by_hand.is_empty(), "a legend drawn by hand, use marks::canvas_legend: {by_hand:?}");
+}
+
 /// The lines of the large files of the symbol editor (`<path> <lines>`); they may only fall.
 const SYMBOL_EDITOR_LINES: &str = include_str!("symbol_editor_lines.txt");
 

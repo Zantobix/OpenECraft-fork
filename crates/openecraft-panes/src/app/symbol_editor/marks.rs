@@ -479,15 +479,63 @@ pub fn legend_list(ui: &mut egui::Ui, se: &mut super::SymbolEditor, used: &[Mark
     }
 }
 
-/// The legend of the drawing area `area` in its lower left corner (review R39.3), each line a
-/// switch of its colour ([`legend_switch`]), in 2D and in 3D alike.
-pub fn switch_legend(ui: &mut egui::Ui, area: egui::Rect, se: &mut super::SymbolEditor, used: &[Mark], unseen: bool) {
-    let rows = legend_rows(se, used, unseen);
-    let h = egui::TextStyle::Body.resolve(ui.style()).size + 6.0;
-    for (i, mark) in rows.iter().rev().enumerate() {
-        let y = area.bottom() - 8.0 - h * (i as f32 + 1.0);
-        let r = egui::Rect::from_min_size(egui::pos2(area.left() + 8.0, y), egui::vec2(legend_width(ui, *mark), h));
-        legend_switch(ui, r, se, *mark);
+/// A line of the legend of a drawing area (review R61.4: the same lines in 2D and 3D).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LegendLine {
+    /// The frame of the layer edited (violet).
+    Edited,
+    /// A mark of the rule (B19), a switch of its colour.
+    Mark(Mark),
+    /// A connection point (red ring).
+    Connection,
+}
+
+/// Where the lines of the legend of drawing area `area` stand, each `widths` wide and `h` high:
+/// one under the other in its lower left corner (review R39.3, R61.4: one place in 2D and 3D).
+pub fn legend_rects(area: egui::Rect, widths: &[f32], h: f32) -> Vec<egui::Rect> {
+    let n = widths.len();
+    widths.iter().enumerate().map(|(i, w)| egui::Rect::from_min_size(egui::pos2(area.left() + 8.0, area.bottom() - 8.0 - h * (n - i) as f32), egui::vec2(*w, h))).collect()
+}
+
+/// The legend of drawing area `area` in its lower left corner (review R39.3; R61.4: in 2D and 3D
+/// at the same place, from this one function): the frame of the layer edited (`moded`), the
+/// marks `used` and those switched off, each a switch of its colour ([`legend_switch`]), and the
+/// connection points.
+pub fn canvas_legend(ui: &mut egui::Ui, area: egui::Rect, se: &mut super::SymbolEditor, used: &[Mark], (unseen, moded): (bool, bool)) {
+    use openecraft_i18n::tr;
+    let mut lines: Vec<LegendLine> = moded.then_some(LegendLine::Edited).into_iter().collect();
+    lines.extend(legend_rows(se, used, unseen).into_iter().map(LegendLine::Mark));
+    lines.push(LegendLine::Connection);
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let h = font.size + 6.0;
+    let plain = |ui: &egui::Ui, t: &str| h + 4.0 + 22.0 + 6.0 + ui.painter().layout_no_wrap(t.to_string(), font.clone(), ui.visuals().text_color()).size().x;
+    let widths: Vec<f32> = lines.iter().map(|l| match l {
+        LegendLine::Edited => plain(ui, tr("layer edited")),
+        LegendLine::Mark(m) => legend_width(ui, *m),
+        LegendLine::Connection => plain(ui, tr("connection point")),
+    }).collect();
+    let rects = legend_rects(area, &widths, h);
+    if let (Some(first), Some(last)) = (rects.first(), rects.last()) {
+        let back = egui::Rect::from_min_max(first.left_top(), egui::pos2(rects.iter().map(|r| r.right()).fold(last.right(), f32::max), last.bottom()));
+        ui.painter().rect_filled(back.expand(3.0), 4.0, ui.visuals().window_fill.gamma_multiply(0.85));
+    }
+    let dark = ui.visuals().dark_mode;
+    for (line, r) in lines.into_iter().zip(rects) {
+        let sw = egui::Rect::from_min_size(egui::pos2(r.left() + h + 4.0, r.center().y - 5.5), egui::vec2(22.0, 11.0));
+        let text = |ui: &egui::Ui, t: &str| ui.painter().text(egui::pos2(sw.right() + 6.0, r.center().y), egui::Align2::LEFT_CENTER, t, font.clone(), ui.visuals().weak_text_color());
+        match line {
+            LegendLine::Mark(m) => {
+                legend_switch(ui, r, se, m);
+            }
+            LegendLine::Edited => {
+                ui.painter().rect_stroke(sw.shrink2(egui::vec2(4.0, 0.5)), 1.0, egui::Stroke::new(1.5, ink(MODE)), egui::StrokeKind::Inside);
+                text(ui, tr("layer edited"));
+            }
+            LegendLine::Connection => {
+                ui.painter().circle_stroke(sw.center(), 3.5, egui::Stroke::new(1.5, openecraft_canvas::panel_ui::mesh_view::connection_colour(dark)));
+                text(ui, tr("connection point"));
+            }
+        }
     }
 }
 

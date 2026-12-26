@@ -1185,13 +1185,14 @@ fn the_menus_of_a_parameter_set_its_kind_and_its_default() {
 }
 
 #[test]
-fn the_legend_under_the_drawing_area_names_every_mark() {
-    // O13 (Mock e01, e18).
+fn the_legend_of_the_drawing_area_names_every_mark() {
+    // O13 (Mock e01, e18); R61.4: in the drawing area at its lower left, in 2D as in 3D.
     let ctx = egui::Context::default();
     // The colours are switches at their line (decision 25.12.2026, B12.8): a click on one
     // switches it off, the line stays.
     let mut se = SymbolEditor::default();
-    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| legend_line(ui, &mut se));
+    let area = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(600.0, 400.0));
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| crate::app::symbol_editor::marks::canvas_legend(ui, area, &mut se, &Mark::ALL, (false, true)));
     out.textures_delta.clear();
     let texts: Vec<String> = out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.text().to_string()) } else { None }).collect();
     for t in ["layer edited", "changed against what is inherited", "further pieces", "connection point", "taken over"] {

@@ -1575,9 +1575,8 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
         run(se, u, what);
     }
     let pal = marks::palette(ui.visuals().dark_mode);
-    // Room below for the legend and the hint as they wrap (reviews R41.16, R56.11: wrapped, the
-    // hint ran out of the window at the bottom).
-    let below = ui.text_style_height(&egui::TextStyle::Body) + family::hint_room(ui, &ui.data(|d| d.get_temp::<String>(egui::Id::unique(family::HINT_ID))).unwrap_or_default()) + 3.0 * ui.spacing().item_spacing.y;
+    // Room below for the hint as it wraps (reviews R41.16, R56.11; the legend is inside, R61.4).
+    let below = family::hint_room(ui, &ui.data(|d| d.get_temp::<String>(egui::Id::unique(family::HINT_ID))).unwrap_or_default()) + 3.0 * ui.spacing().item_spacing.y;
     let size = vec2((ui.max_rect().width()).max(320.0), (ui.available_height() - below).clamp(200.0, 900.0));
     let (resp, painter) = ui.allocate_painter(size, Sense::click_and_drag());
     let rect = resp.rect;
@@ -1855,7 +1854,7 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
         }
         marks::under_drawn(&mut d, std::slice::from_ref(shown), &[s], &inst);
     }
-    // What the marks mean, each switched at its line, is the legend under the drawing area (legend_line).
+    // What the marks mean, each switched at its line, is the legend of the drawing area (marks::canvas_legend).
     let sel = se.selection();
     for h in &sel {
         if let Hit::Prim(i) = h {

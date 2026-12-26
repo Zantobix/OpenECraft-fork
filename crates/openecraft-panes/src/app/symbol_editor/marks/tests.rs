@@ -261,3 +261,14 @@ fn a_colour_is_switched_at_its_line_of_the_legend_which_stays_while_it_is_off() 
     switch_mark(&mut se, Mark::Hidden);
     assert!(se.expert.faded && mark_on(&se, Mark::Hidden));
 }
+
+#[test]
+fn the_legend_stands_in_the_lower_left_corner_of_the_drawing_area() {
+    // Review R61.4: one place in 2D and 3D, inside the drawing area at its lower left.
+    let area = egui::Rect::from_min_size(egui::pos2(100.0, 50.0), egui::vec2(600.0, 400.0));
+    let rects = legend_rects(area, &[80.0, 120.0, 60.0], 18.0);
+    assert_eq!(rects.len(), 3);
+    assert!(rects.iter().all(|r| area.contains_rect(*r) && r.left() == area.left() + 8.0));
+    assert_eq!(rects[2].bottom(), area.bottom() - 8.0);
+    assert!(rects.windows(2).all(|w| w[0].bottom() == w[1].top()), "one under the other");
+}

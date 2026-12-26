@@ -936,7 +936,7 @@ impl App {
                         family::hidden_2d(ui.ctx(), u, &hides_before, if let Doc::Family(k) = &se.doc { k.as_str() } else { "" });
                         family::hidden_by_rule_2d(ui.ctx(), std::mem::take(&mut se.hidden_asked), if let Doc::Family(k) = &se.doc { k.as_str() } else { "" });
                         if matches!(se.doc, Doc::Family(_)) {
-                            family::legend_line(ui, se);
+                            marks::canvas_legend(ui, area, se, &marks::Mark::ALL.into_iter().filter(|m| *m != marks::Mark::Hidden || se.unseen > 0).collect::<Vec<_>>(), (se.unseen > 0, moded)); // R61.4: as in 3D
                         }
                         ui.weak(family::hint_line(se, &editing, false));
                     }
@@ -1179,12 +1179,10 @@ impl App {
                                 if !view.drawn {
                                     openecraft_ui::part_editor::mesh_preview(ui, drawn, size);
                                 }
-                                // What the marks of the model mean, only those used (R39.3):
-                                // in the view at its bottom left as in 2D, so that the line of
-                                // hints below keeps its place.
+                                // What the marks of the model mean, only those used (R39.3): at its bottom left as in 2D.
                                 if made.is_some() {
                                     let unseen = se.unseen > 0;
-                                    marks::switch_legend(ui, egui::Rect::from_min_size(corner, size), se, &marks::used_in_mesh(drawn), unseen);
+                                    marks::canvas_legend(ui, egui::Rect::from_min_size(corner, size), se, &marks::used_in_mesh(drawn), (unseen, moded));
                                 }
                                 // B12.8, B15.3: the switches of the display at the drawing area.
                                 let unruled = family_key.as_deref().is_some_and(|k| !bodies::unruled_boxes(prj, k, (&look, &active)).is_empty());
