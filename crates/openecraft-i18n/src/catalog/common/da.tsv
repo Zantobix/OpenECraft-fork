@@ -59,7 +59,6 @@ Bill of materials	Stykliste
 Bold	Fed
 Bottom	Bund
 Bottom with removable gland plate	Bund med aftagelig flangeplade
-Box	Kasse
 Brake	Bremse
 Breaking capacity	Brydeevne
 Breaking capacity of {} below the fault current at the origin	Brydeevne for {} under fejlstrømmen ved forsyningspunktet
@@ -167,7 +166,6 @@ Curve	Kurve
 Custom	Brugerdefineret
 Cutout	Udskæring
 Cutouts	Udskæringer
-Cylinder	Cylinder
 DCavg (%)	DCavg (%)
 DWG drawing	DWG-tegning
 DXF drawing	DXF-tegning
@@ -673,7 +671,6 @@ Protective device	Beskyttelsesenhed
 Protective measure	Beskyttelsesforanstaltning
 Pump	Pumpe
 Push button, switch	Trykknap, afbryder
-Pyramid	Pyramide
 Quantity	Mængde
 Quantity unit	Mængdeenhed
 RCD	HPFI

@@ -196,6 +196,7 @@ Bonding conductor {} – {} has {} mm², at least {} mm² are required	Пров�
 Bonding {}	Уравнивание потенциалов {}
 Both ends	Оба конца
 Bounce time	Время дребезга
+Box	Параллелепипед
 Brake (electromagnetic)	Тормоз (электромагнитный)
 Brake torque	Тормозной момент
 Brake voltage	Напряжение тормоза
@@ -471,6 +472,7 @@ Customs tariff number	Код ТН ВЭД
 Cut away	Вычесть
 Cut length (m)	Длина отрезка (м)
 Cut length (mm)	Длина отрезка (мм)
+Cylinder	Цилиндр
 Cylinder, double-acting	Цилиндр двустороннего действия
 Cylinder, single-acting	Цилиндр одностороннего действия
 DC +	DC +
@@ -706,6 +708,7 @@ Exports the project and page metadata with the revisions; imports document numbe
 Exports the wires with cut length, stripping and ferrules for wire processing machines; imports the processing feedback as wiring marks	Экспортирует провода с длиной отрезка, зачисткой и наконечниками для автоматов обработки проводов; импортирует отчёты об обработке как отметки проводки
 External	Внешний
 External target	Внешняя цель
+Extrusion	Выдавливание
 Fabric	Ткань
 Fail-safe	Отказобезопасный
 Fan 1-phase	Вентилятор однофазный
@@ -1748,6 +1751,7 @@ Push button with key NO, latching	Кнопка с ключом, замыкающ
 Push buttons, switches and sensors	Кнопки, выключатели и датчики
 Pushbutton NC	Кнопка, размыкающая
 Pushbutton NO	Кнопка, замыкающая
+Pyramid	Пирамида
 Pyramid roof	Шатровая крыша
 QR code	QR-код
 Qty	Кол-во

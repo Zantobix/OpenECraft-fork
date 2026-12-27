@@ -196,6 +196,7 @@ Bonding conductor {} – {} has {} mm², at least {} mm² are required	Potential
 Bonding {}	Potentialutjämning {}
 Both ends	Båda ändar
 Bounce time	Studstid
+Box	Låda
 Brake (electromagnetic)	Broms (elektromagnetisk)
 Brake torque	Bromsmoment
 Brake voltage	Bromsspänning
@@ -471,6 +472,7 @@ Customs tariff number	Tulltaxenummer
 Cut away	Skär bort
 Cut length (m)	Kaplängd (m)
 Cut length (mm)	Kaplängd (mm)
+Cylinder	Cylinder
 Cylinder, double-acting	Cylinder, dubbelverkande
 Cylinder, single-acting	Cylinder, enkelverkande
 DC +	DC +
@@ -706,6 +708,7 @@ Exports the project and page metadata with the revisions; imports document numbe
 Exports the wires with cut length, stripping and ferrules for wire processing machines; imports the processing feedback as wiring marks	Exporterar ledningarna med kaplängd, avisolering och ändhylsor för kabelbearbetningsmaskiner; importerar bearbetningsåterkopplingen som inkopplingsmarkeringar
 External	Extern
 External target	Externt mål
+Extrusion	Extrudering
 Fabric	Tyg
 Fail-safe	Felsäker
 Fan 1-phase	Fläkt 1-fas
@@ -1750,6 +1753,7 @@ Push button with key NO, latching	Tryckknapp med nyckel, slutande, låsande
 Push buttons, switches and sensors	Tryckknappar, brytare och givare
 Pushbutton NC	Tryckknapp brytande
 Pushbutton NO	Tryckknapp slutande
+Pyramid	Pyramid
 Pyramid roof	Tälttak
 QR code	QR-kod
 Qty	Antal

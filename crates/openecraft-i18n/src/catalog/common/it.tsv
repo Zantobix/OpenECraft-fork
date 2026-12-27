@@ -59,7 +59,6 @@ Bill of materials	Distinta base
 Bold	Grassetto
 Bottom	Fondo
 Bottom with removable gland plate	Fondo con piastra passacavi rimovibile
-Box	Parallelepipedo
 Brake	Freno
 Breaking capacity	Potere di interruzione
 Breaking capacity of {} below the fault current at the origin	Potere di interruzione di {} inferiore alla corrente di guasto all'origine
@@ -168,7 +167,6 @@ Curve	Curva
 Custom	Personalizzato
 Cutout	Apertura
 Cutouts	Forature
-Cylinder	Cilindro
 DCavg (%)	DCavg (%)
 DWG drawing	Disegno DWG
 DXF drawing	Disegno DXF
@@ -674,7 +672,6 @@ Protective device	Dispositivo di protezione
 Protective measure	Misura di protezione
 Pump	Pompa
 Push button, switch	Pulsante, interruttore
-Pyramid	Piramide
 Quantity	Quantità
 Quantity unit	Unità di quantità
 RCD	Differenziale

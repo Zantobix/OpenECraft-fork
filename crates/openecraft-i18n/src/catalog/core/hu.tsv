@@ -196,6 +196,7 @@ Bonding conductor {} – {} has {} mm², at least {} mm² are required	A(z) {} �
 Bonding {}	Potenciálkiegyenlítés {}
 Both ends	Mindkét vég
 Bounce time	Pergési idő
+Box	Doboz
 Brake (electromagnetic)	Fék (elektromágneses)
 Brake torque	Fékezőnyomaték
 Brake voltage	Fékfeszültség
@@ -471,6 +472,7 @@ Customs tariff number	Vámtarifaszám
 Cut away	Kivágás
 Cut length (m)	Vágási hossz (m)
 Cut length (mm)	Vágási hossz (mm)
+Cylinder	Henger
 Cylinder, double-acting	Henger, kettős működésű
 Cylinder, single-acting	Henger, egyszeres működésű
 DC +	DC +
@@ -706,6 +708,7 @@ Exports the project and page metadata with the revisions; imports document numbe
 Exports the wires with cut length, stripping and ferrules for wire processing machines; imports the processing feedback as wiring marks	Exportálja a vezetékeket vágási hosszal, csupaszítással és érvéghüvelyekkel huzalfeldolgozó gépekhez; a feldolgozási visszajelzést huzalozási jelölésként importálja
 External	Külső
 External target	Külső cél
+Extrusion	Kihúzás
 Fabric	Szövet
 Fail-safe	Hibabiztos
 Fan 1-phase	Ventilátor, egyfázisú
@@ -1748,6 +1751,7 @@ Push button with key NO, latching	Kulcsos nyomógomb, záróérintkező, retesze
 Push buttons, switches and sensors	Nyomógombok, kapcsolók és érzékelők
 Pushbutton NC	Nyomógomb, nyitóérintkező
 Pushbutton NO	Nyomógomb, záróérintkező
+Pyramid	Gúla
 Pyramid roof	Sátortető
 QR code	QR-kód
 Qty	Menny.

@@ -277,6 +277,8 @@ Bonding conductor {} – {} has {} mm², at least {} mm² are required	Potential
 Bonding {}	Potentialausgleich {}	Liaison équipotentielle {}	Conexión equipotencial {}
 Both ends	Beide Enden	Les deux extrémités	Ambos extremos
 Bounce time	Prellzeit	Temps de rebond	Tiempo de rebote
+Box	Quader	Pavé	Prisma
+Box, cylinder, extrusion or pyramid	Quader, Zylinder, Extrusion oder Pyramide	Pavé, cylindre, extrusion ou pyramide	Prisma, cilindro, extrusión o pirámide
 Box, cylinder, profile or pyramid	Quader, Zylinder, Profil oder Pyramide	Pavé, cylindre, profil ou pyramide	Prisma, cilindro, perfil o pirámide
 Bracket	Halter	Support	Soporte
 Braided sleeve	Geflechtschlauch	Gaine tressée	Funda trenzada
@@ -613,6 +615,7 @@ Cut away	Abziehen	Soustraire	Restar
 Cut length (m)	Schnittlänge (m)	Longueur de coupe (m)	Longitud de corte (m)
 Cut length (mm)	Ablänglänge (mm)	Longueur de coupe (mm)	Longitud de corte (mm)
 Cut length {} mm	Ablänglänge {} mm	Longueur de coupe {} mm	Longitud de corte {} mm
+Cylinder	Zylinder	Vérin	Cilindro
 Cylinder, double-acting	Zylinder, doppeltwirkend	Vérin double effet	Cilindro de doble efecto
 Cylinder, single-acting	Zylinder, einfachwirkend	Vérin simple effet	Cilindro de simple efecto
 DC +	DC +	CC +	CC +
@@ -889,6 +892,7 @@ External	Extern	Externe	Externo
 External target	Externes Ziel	Cible externe	Destino externo
 External wired	Extern verdrahtet	Câblé externe	Cableado externo
 Extractor hood	Dunstabzugshaube	Hotte aspirante	Campana extractora
+Extrusion	Extrusion	Extrusion	Extrusión
 Fabric	Stoff	Toile	Tejido
 Fail-safe	Fehlersicher	Sécurité positive	A prueba de fallos
 Family {}: a rule of {} on {}: {}	Familie {}: eine Regel von {} an {}: {}	Famille {} : une règle de {} sur {} : {}	Familia {}: una regla de {} en {}: {}
@@ -2154,6 +2158,7 @@ Push button with key NO, latching	Taster mit Schlüssel Schließer, rastend	Bout
 Push buttons, switches and sensors	Taster, Schalter und Sensoren	Boutons-poussoirs, interrupteurs et capteurs	Pulsadores, interruptores y sensores
 Pushbutton NC	Taster Öffner	Bouton-poussoir NF	Pulsador NC
 Pushbutton NO	Taster Schließer	Bouton-poussoir NO	Pulsador NA
+Pyramid	Pyramide	Pyramide	Pirámide
 Pyramid roof	Zeltdach	Toit en pavillon	Cubierta piramidal
 QR code	QR-Code	Code QR	Código QR
 Qty	Menge	Qté	Cant.

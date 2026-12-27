@@ -196,6 +196,7 @@ Bonding conductor {} – {} has {} mm², at least {} mm² are required	Potentiaa
 Bonding {}	Potentiaalintasaus {}
 Both ends	Molemmat päät
 Bounce time	Värähtelyaika
+Box	Laatikko
 Brake (electromagnetic)	Jarru (sähkömagneettinen)
 Brake torque	Jarrutusmomentti
 Brake voltage	Jarrun jännite
@@ -471,6 +472,7 @@ Customs tariff number	Tullinimike
 Cut away	Leikkaa pois
 Cut length (m)	Katkaisupituus (m)
 Cut length (mm)	Katkaisupituus (mm)
+Cylinder	Sylinteri
 Cylinder, double-acting	Sylinteri, kaksitoiminen
 Cylinder, single-acting	Sylinteri, yksitoiminen
 DC +	DC +
@@ -706,6 +708,7 @@ Exports the project and page metadata with the revisions; imports document numbe
 Exports the wires with cut length, stripping and ferrules for wire processing machines; imports the processing feedback as wiring marks	Vie johdot katkaisupituuksineen, kuorintoineen ja pääteholkkeineen johdinkäsittelykoneille; tuo käsittelyn palautteen johdotusmerkintöinä
 External	Ulkoinen
 External target	Ulkoinen kohde
+Extrusion	Puristus
 Fabric	Kangas
 Fail-safe	Vikaturvallinen
 Fan 1-phase	Puhallin, 1-vaiheinen
@@ -1748,6 +1751,7 @@ Push button with key NO, latching	Avainpainike, sulkeutuva, lukittuva
 Push buttons, switches and sensors	Painikkeet, kytkimet ja anturit
 Pushbutton NC	Painike avautuva
 Pushbutton NO	Painike sulkeutuva
+Pyramid	Pyramidi
 Pyramid roof	Telttakatto
 QR code	QR-koodi
 Qty	Määrä

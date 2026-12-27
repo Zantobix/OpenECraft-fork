@@ -199,6 +199,7 @@ Bonding conductor {} – {} has {} mm², at least {} mm² are required	O conduto
 Bonding {}	Equipotencialização {}
 Both ends	Ambas as extremidades
 Bounce time	Tempo de repique
+Box	Caixa
 Brake (electromagnetic)	Freio (eletromagnético)
 Brake torque	Torque de frenagem
 Brake voltage	Tensão do freio
@@ -475,6 +476,7 @@ Customs tariff number	Número da tarifa aduaneira
 Cut away	Recortar
 Cut length (m)	Comprimento de corte (m)
 Cut length (mm)	Comprimento de corte (mm)
+Cylinder	Cilindro
 Cylinder, double-acting	Cilindro de dupla ação
 Cylinder, single-acting	Cilindro de simples ação
 DC +	CC +
@@ -712,6 +714,7 @@ Exports the wires with cut length, stripping and ferrules for wire processing ma
 External	Externo
 External target	Destino externo
 Extractor hood	Coifa
+Extrusion	Extrusão
 Fabric	Tecido
 Fail-safe	À prova de falhas
 Fan 1-phase	Ventilador monofásico
@@ -1769,6 +1772,7 @@ Push button with key NO, latching	Botão com chave NA, com retenção
 Push buttons, switches and sensors	Botões, chaves e sensores
 Pushbutton NC	Botão NF
 Pushbutton NO	Botão NA
+Pyramid	Pirâmide
 Pyramid roof	Telhado piramidal
 QR code	Código QR
 Qty	Qtd.

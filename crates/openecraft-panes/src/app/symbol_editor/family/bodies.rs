@@ -7,6 +7,7 @@ use openecraft_parts::bodies::{Body, Join, Shape};
 use openecraft_parts::stack;
 use openecraft_core::families::commands::{run_on_bodies, Bodies, Op};
 mod drops;
+mod kinds;
 mod rule;
 pub use rule::*;
 use drops::{moved_in_stack, on_head};
@@ -753,12 +754,7 @@ pub fn groups(bodies: &[Body]) -> Vec<(Vec<String>, Vec<usize>)> {
 
 /// What a body is, in short: its shape and how it is repeated and joined.
 pub fn kind_text(b: &Body) -> String {
-    let mut parts = vec![match b.shape {
-        Shape::Box { .. } => tr("Box"),
-        Shape::Cylinder { .. } => tr("Cylinder"),
-        Shape::Extrusion { .. } => tr("Extrusion"),
-        Shape::Pyramid { .. } => tr("Pyramid"),
-    }];
+    let mut parts = vec![NewBody::of(&b.shape).title()];
     match repeat_of(b) {
         Repeat::PerCount => parts.push(tr("per piece")),
         Repeat::Grows => parts.push(tr("grows")),
@@ -1570,12 +1566,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
             }
             for i in list {
                 let b = &bodies[i];
-                let icon = match b.shape {
-                    Shape::Box { .. } => Icon::Cube,
-                    Shape::Cylinder { .. } => Icon::Cylinder,
-                    Shape::Extrusion { .. } => Icon::Polygon,
-                    Shape::Pyramid { .. } => Icon::Pyramid,
-                };
+                let icon = NewBody::of(&b.shape).icon();
                 // Built-in names in the language shown (R32.2), names of the user as entered;
                 // in Expert the kind beside the name instead of the marks (Mock R48-1).
                 let name = families::translated(&b.name);

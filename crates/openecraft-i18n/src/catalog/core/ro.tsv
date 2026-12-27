@@ -196,6 +196,7 @@ Bonding conductor {} – {} has {} mm², at least {} mm² are required	Conductor
 Bonding {}	Legătură echipotențială {}
 Both ends	Ambele capete
 Bounce time	Timp de vibrație
+Box	Cutie
 Brake (electromagnetic)	Frână (electromagnetică)
 Brake torque	Cuplu de frânare
 Brake voltage	Tensiune de frână
@@ -471,6 +472,7 @@ Customs tariff number	Cod tarifar vamal
 Cut away	Taie
 Cut length (m)	Lungime de tăiere (m)
 Cut length (mm)	Lungime de tăiere (mm)
+Cylinder	Cilindru
 Cylinder, double-acting	Cilindru cu dublu efect
 Cylinder, single-acting	Cilindru cu simplu efect
 DC +	DC +
@@ -706,6 +708,7 @@ Exports the project and page metadata with the revisions; imports document numbe
 Exports the wires with cut length, stripping and ferrules for wire processing machines; imports the processing feedback as wiring marks	Exportă conductoarele cu lungimea de tăiere, dezizolarea și manșoanele de capăt pentru automatele de prelucrare a conductoarelor; importă confirmarea prelucrării ca marcaje de cablare
 External	Extern
 External target	Țintă externă
+Extrusion	Extrudare
 Fabric	Țesătură
 Fail-safe	Cu securitate intrinsecă la defect
 Fan 1-phase	Ventilator monofazat
@@ -1748,6 +1751,7 @@ Push button with key NO, latching	Buton cu cheie ND, cu reținere
 Push buttons, switches and sensors	Butoane, comutatoare și senzori
 Pushbutton NC	Buton NÎ
 Pushbutton NO	Buton ND
+Pyramid	Piramidă
 Pyramid roof	Acoperiș piramidal
 QR code	Cod QR
 Qty	Cant.

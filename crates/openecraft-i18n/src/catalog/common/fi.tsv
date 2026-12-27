@@ -59,7 +59,6 @@ Bill of materials	Osaluettelo
 Bold	Lihavointi
 Bottom	Pohja
 Bottom with removable gland plate	Pohja irrotettavalla läpivientilevyllä
-Box	Laatikko
 Brake	Jarru
 Breaking capacity	Katkaisukyky
 Breaking capacity of {} below the fault current at the origin	Kohteen {} katkaisukyky alle liittymiskohdan vikavirran
@@ -167,7 +166,6 @@ Curve	Käyrä
 Custom	Mukautettu
 Cutout	Aukko
 Cutouts	Aukot
-Cylinder	Sylinteri
 DCavg (%)	DCavg (%)
 DWG drawing	DWG-piirustus
 DXF drawing	DXF-piirustus
@@ -672,7 +670,6 @@ Protective device	Suojalaite
 Protective measure	Suojaus
 Pump	Pumppu
 Push button, switch	Painike, kytkin
-Pyramid	Pyramidi
 Quantity	Määrä
 Quantity unit	Määräyksikkö
 RCD	Vikavirtasuoja

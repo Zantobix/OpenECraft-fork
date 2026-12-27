@@ -59,7 +59,6 @@ Bill of materials	Malzeme listesi
 Bold	Kalın
 Bottom	Taban
 Bottom with removable gland plate	Sökülebilir rakor plakalı taban
-Box	Kutu
 Brake	Fren
 Breaking capacity	Kesme kapasitesi
 Breaking capacity of {} below the fault current at the origin	{} kesme kapasitesi besleme noktasındaki arıza akımının altında
@@ -167,7 +166,6 @@ Curve	Eğri
 Custom	Özel
 Cutout	Kesim
 Cutouts	Kesimler
-Cylinder	Silindir
 DCavg (%)	DCavg (%)
 DWG drawing	DWG çizimi
 DXF drawing	DXF çizimi
@@ -672,7 +670,6 @@ Protective device	Koruma cihazı
 Protective measure	Koruma önlemi
 Pump	Pompa
 Push button, switch	Buton, şalter
-Pyramid	Piramit
 Quantity	Miktar
 Quantity unit	Miktar birimi
 RCD	Kaçak akım rölesi

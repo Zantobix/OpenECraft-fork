@@ -58,7 +58,6 @@ Bill of materials	部品表
 Bold	太字
 Bottom	底板
 Bottom with removable gland plate	取り外し可能なグランドプレート付きの底板
-Box	直方体
 Brake	ブレーキ
 Breaking capacity	遮断容量
 Breaking capacity of {} below the fault current at the origin	{} の遮断容量が引込口の故障電流を下回る
@@ -164,7 +163,6 @@ Curve	曲線
 Custom	カスタム
 Cutout	切り欠き
 Cutouts	切り欠き
-Cylinder	シリンダー
 DCavg (%)	DCavg (%)
 DWG drawing	DWG 図面
 DXF drawing	DXF 図面
@@ -667,7 +665,6 @@ Protective device	保護機器
 Protective measure	保護方式
 Pump	ポンプ
 Push button, switch	押しボタン、スイッチ
-Pyramid	角錐
 Quantity	量
 Quantity unit	数量単位
 RCD	RCD

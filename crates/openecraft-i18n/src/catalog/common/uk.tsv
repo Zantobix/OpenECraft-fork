@@ -59,7 +59,6 @@ Bill of materials	Специфікація
 Bold	Жирний
 Bottom	Дно
 Bottom with removable gland plate	Дно зі знімною фланцевою панеллю
-Box	Паралелепіпед
 Brake	Гальмо
 Breaking capacity	Відключальна здатність
 Breaking capacity of {} below the fault current at the origin	Комутаційна здатність {} нижча за струм КЗ на вводі
@@ -167,7 +166,6 @@ Curve	Крива
 Custom	Власний
 Cutout	Виріз
 Cutouts	Вирізи
-Cylinder	Циліндр
 DCavg (%)	DCavg (%)
 DWG drawing	Креслення DWG
 DXF drawing	Креслення DXF
@@ -672,7 +670,6 @@ Protective device	Захисний пристрій
 Protective measure	Захід захисту
 Pump	Насос
 Push button, switch	Кнопка, вимикач
-Pyramid	Піраміда
 Quantity	Кількість
 Quantity unit	Одиниця кількості
 RCD	ПЗВ

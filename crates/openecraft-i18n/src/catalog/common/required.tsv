@@ -69,7 +69,6 @@ Body {}	Körper {}	Corps {}	Cuerpo {}
 Bold	Fett	Gras	Negrita
 Bottom	Boden	Fond	Fondo
 Bottom with removable gland plate	Boden mit abnehmbarer Flanschplatte	Fond avec plaque passe-câbles amovible	Fondo con placa pasacables desmontable
-Box	Quader	Pavé	Prisma
 Brake	Bremse	Frein	Freno
 Breaking capacity	Schaltvermögen	Pouvoir de coupure	Poder de corte
 Breaking capacity of {} below the fault current at the origin	Schaltvermögen von {} unter dem Kurzschlussstrom am Speisepunkt	Pouvoir de coupure de {} inférieur au courant de défaut à l'origine	Poder de corte de {} inferior a la corriente de defecto en el origen
@@ -182,7 +181,6 @@ Curve	Charakteristik	Courbe	Curva
 Custom	Benutzerdefiniert	Personnalisé	Personalizado
 Cutout	Ausschnitt	Découpe	Recorte
 Cutouts	Ausschnitte	Découpes	Recortes
-Cylinder	Zylinder	Vérin	Cilindro
 DCavg (%)	DCavg (%)	DCavg (%)	DCavg (%)
 DWG drawing	DWG-Zeichnung	Dessin DWG	Dibujo DWG
 DXF drawing	DXF-Zeichnung	Dessin DXF	Dibujo DXF
@@ -744,7 +742,6 @@ Protective device	Schutzorgan	Appareil de protection	Dispositivo de protección
 Protective measure	Schutzmaßnahme	Mesure de protection	Medida de protección
 Pump	Pumpe	Pompe	Bomba
 Push button, switch	Taster, Schalter	Bouton-poussoir, interrupteur	Pulsador, interruptor
-Pyramid	Pyramide	Pyramide	Pirámide
 Quantity	Menge	Quantité	Cantidad
 Quantity unit	Mengeneinheit	Unité de quantité	Unidad de cantidad
 RCD	RCD	DDR	Diferencial

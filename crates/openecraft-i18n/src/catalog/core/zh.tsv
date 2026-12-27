@@ -184,6 +184,7 @@ Bonding conductor {} – {} has {} mm², at least {} mm² are required	等电位
 Bonding {}	等电位联结 {}
 Both ends	两端
 Bounce time	弹跳时间
+Box	长方体
 Brake (electromagnetic)	制动器（电磁）
 Brake torque	制动转矩
 Brake voltage	制动电压
@@ -449,6 +450,7 @@ Customs tariff number	海关税则号
 Cut away	切除
 Cut length (m)	下料长度 (m)
 Cut length (mm)	下料长度 (mm)
+Cylinder	气缸
 Cylinder, double-acting	气缸，双作用
 Cylinder, single-acting	气缸，单作用
 DC +	DC +
@@ -677,6 +679,7 @@ Exports the project and page metadata with the revisions; imports document numbe
 Exports the wires with cut length, stripping and ferrules for wire processing machines; imports the processing feedback as wiring marks	导出导线及其下料长度、剥线和冷压端子数据，供导线加工机使用；将加工反馈作为接线标记导入
 External	外部
 External target	外部目标
+Extrusion	拉伸
 Fabric	织物
 Fail-safe	故障安全
 Fan 1-phase	单相风扇
@@ -1672,6 +1675,7 @@ Push button with key NO, latching	带钥匙按钮，常开，自锁
 Push buttons, switches and sensors	按钮、开关和传感器
 Pushbutton NC	按钮 常闭触点
 Pushbutton NO	按钮 常开触点
+Pyramid	棱锥
 Pyramid roof	攒尖屋顶
 QR code	二维码
 Qty	数量

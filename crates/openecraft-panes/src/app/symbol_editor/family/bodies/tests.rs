@@ -1867,3 +1867,20 @@ fn a_body_hidden_in_another_variant_is_orange_where_it_is_drawn_as_it_is() {
     elsewhere_marked(&mut off, &[0], Preview { elsewhere: false, ..Preview::default() });
     assert_eq!(off[0].color, list[0].color);
 }
+
+#[test]
+fn the_kind_of_a_body_gives_its_symbol_and_name_alike_in_the_ribbon_the_structure_and_the_window() {
+    // B1.15 (P25): the ribbon, the structure and the window each had a table of the shapes, and
+    // the window called an extrusion "Profile"; the kind gives both from one table.
+    let schema = openecraft_core::families::schema::Schema::builtin();
+    let Some(openecraft_core::families::schema::ValueType::Choice(window)) = schema.prop(openecraft_core::families::schema::ElementKind::Body, "shape").map(|p| p.value) else { panic!("the shape is a choice") };
+    for k in NewBody::ALL {
+        let mut b: Vec<Body> = Vec::new();
+        apply(&mut b, &BodyOp::Add(k), None);
+        assert_eq!(NewBody::of(&b[0].shape), k, "added as chosen");
+        assert!(kind_text(&b[0]).starts_with(k.title()), "{}", kind_text(&b[0]));
+        assert!(window.iter().any(|(_, t)| tr(t) == k.title()), "the window names {:?} as the ribbon", k);
+    }
+    let icons: std::collections::BTreeSet<_> = NewBody::ALL.iter().map(|k| format!("{:?}", k.icon())).collect();
+    assert_eq!(icons.len(), 4, "a symbol of its own for each kind");
+}

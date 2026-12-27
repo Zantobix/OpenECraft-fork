@@ -199,6 +199,7 @@ Bonding conductor {} – {} has {} mm², at least {} mm² are required	Il condut
 Bonding {}	Collegamento equipotenziale {}
 Both ends	Entrambe le estremità
 Bounce time	Tempo di rimbalzo
+Box	Parallelepipedo
 Brake (electromagnetic)	Freno (elettromagnetico)
 Brake torque	Coppia frenante
 Brake voltage	Tensione del freno
@@ -475,6 +476,7 @@ Customs tariff number	Codice doganale
 Cut away	Sottrai
 Cut length (m)	Lunghezza di taglio (m)
 Cut length (mm)	Lunghezza di taglio (mm)
+Cylinder	Cilindro
 Cylinder, double-acting	Cilindro a doppio effetto
 Cylinder, single-acting	Cilindro a semplice effetto
 DC +	DC +
@@ -712,6 +714,7 @@ Exports the wires with cut length, stripping and ferrules for wire processing ma
 External	Esterno
 External target	Destinazione esterna
 Extractor hood	Cappa aspirante
+Extrusion	Estrusione
 Fabric	Tessuto
 Fail-safe	Fail-safe
 Fan 1-phase	Ventilatore monofase
@@ -1769,6 +1772,7 @@ Push button with key NO, latching	Pulsante con chiave NA, con ritenuta
 Push buttons, switches and sensors	Pulsanti, interruttori e sensori
 Pushbutton NC	Pulsante NC
 Pushbutton NO	Pulsante NA
+Pyramid	Piramide
 Pyramid roof	Tetto a piramide
 QR code	Codice QR
 Qty	Qtà

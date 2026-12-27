@@ -360,7 +360,8 @@ pub struct View {
     pub grid: Grid,
 }
 
-const SHAPES: &[(&str, &str)] = &[("box", tr_const!("Box")), ("cylinder", tr_const!("Cylinder")), ("extrusion", tr_const!("Profile")), ("pyramid", tr_const!("Pyramid"))];
+/// The shapes of a body (B1.15: the one table of their names, in the window, the structure and the ribbon).
+pub const SHAPES: &[(&str, &str)] = &[("box", tr_const!("Box")), ("cylinder", tr_const!("Cylinder")), ("extrusion", tr_const!("Extrusion")), ("pyramid", tr_const!("Pyramid"))];
 const DRAWN: &[(&str, &str)] = &[("line", tr_const!("Line")), ("curve", tr_const!("Curve")), ("rect", tr_const!("Rectangle")), ("ellipse", tr_const!("Ellipse")), ("text", tr_const!("Text"))];
 /// The three joins of a body with the same texts at every level and in every place (B1.7):
 /// the properties, the windows of Expert and the menu of the structure.
@@ -396,7 +397,7 @@ const STEP: Prop = Prop::new(r::STEP, tr_const!("Step (mm)"), tr_const!("How far
 
 const BODY: &[Prop] = &[
     NAME,
-    Prop::new("shape", tr_const!("Shape"), tr_const!("Box, cylinder, profile or pyramid"), ValueType::Choice(SHAPES), Section::Identity).fixed(),
+    Prop::new("shape", tr_const!("Shape"), tr_const!("Box, cylinder, extrusion or pyramid"), ValueType::Choice(SHAPES), Section::Identity).fixed(),
     GROUP,
     VISIBLE,
     Prop::new(r::JOIN, tr_const!("Join"), tr_const!("Add the body, cut it away from the bodies below it, or keep the common part"), ValueType::Choice(JOINS), Section::Presence).level(ADVANCED),

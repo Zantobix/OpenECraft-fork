@@ -186,6 +186,7 @@ Bonding conductor {} – {} has {} mm², at least {} mm² are required	본딩 �
 Bonding {}	등전위 본딩 {}
 Both ends	양쪽 끝
 Bounce time	바운스 시간
+Box	직육면체
 Brake (electromagnetic)	브레이크(전자식)
 Brake torque	제동 토크
 Brake voltage	브레이크 전압
@@ -451,6 +452,7 @@ Customs tariff number	관세 번호
 Cut away	잘라내기
 Cut length (m)	절단 길이(m)
 Cut length (mm)	절단 길이(mm)
+Cylinder	실린더
 Cylinder, double-acting	실린더, 복동식
 Cylinder, single-acting	실린더, 단동식
 DC +	DC +
@@ -679,6 +681,7 @@ Exports the project and page metadata with the revisions; imports document numbe
 Exports the wires with cut length, stripping and ferrules for wire processing machines; imports the processing feedback as wiring marks	전선 가공기용으로 절단 길이, 피복 제거 및 페룰 정보와 함께 전선을 내보내고, 가공 피드백을 배선 표시로 가져옵니다
 External	외부
 External target	외부 대상
+Extrusion	돌출
 Fabric	직물
 Fail-safe	페일 세이프
 Fan 1-phase	단상 팬
@@ -1681,6 +1684,7 @@ Push button with key NO, latching	키 푸시버튼 a접점, 래칭
 Push buttons, switches and sensors	푸시 버튼, 스위치 및 센서
 Pushbutton NC	푸시 버튼 b접점
 Pushbutton NO	푸시 버튼 a접점
+Pyramid	각뿔
 Pyramid roof	피라미드 지붕
 QR code	QR 코드
 Qty	수량

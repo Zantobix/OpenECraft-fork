@@ -310,7 +310,7 @@ impl App {
                 });
                 if tab == 2 {
                     fold.group(ui, Icon::Cube, tr("Bodies"), |ui| {
-                        for (icon, title, kind) in [(Icon::Cube, tr("Box"), bodies::NewBody::Box), (Icon::Cylinder, tr("Cylinder"), bodies::NewBody::Cylinder), (Icon::Polygon, tr("Extrusion"), bodies::NewBody::Extrusion), (Icon::Pyramid, tr("Pyramid"), bodies::NewBody::Pyramid)] {
+                        for (icon, title, kind) in bodies::NewBody::ALL.map(|k| (k.icon(), k.title(), k)) {
                             if super::ribbon_ui::large_widget(ui, icon, title, false, true, false).on_hover_text(tr("A new body after the one chosen, of the layer edited, on the face of it the view looks at")).clicked() {
                                 se.body_op = Some(bodies::BodyOp::Add(kind));
                             }

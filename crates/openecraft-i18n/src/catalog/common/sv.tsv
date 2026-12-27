@@ -59,7 +59,6 @@ Bill of materials	Stycklista
 Bold	Fet
 Bottom	Botten
 Bottom with removable gland plate	Botten med avtagbar genomföringsplåt
-Box	Låda
 Brake	Broms
 Breaking capacity	Brytförmåga
 Breaking capacity of {} below the fault current at the origin	Brytförmåga för {} under felströmmen vid matningspunkten
@@ -167,7 +166,6 @@ Curve	Kurva
 Custom	Anpassad
 Cutout	Urtag
 Cutouts	Urtag
-Cylinder	Cylinder
 DCavg (%)	DCavg (%)
 DWG drawing	DWG-ritning
 DXF drawing	DXF-ritning
@@ -673,7 +671,6 @@ Protective device	Skyddsdon
 Protective measure	Skyddsåtgärd
 Pump	Pump
 Push button, switch	Tryckknapp, brytare
-Pyramid	Pyramid
 Quantity	Mängd
 Quantity unit	Mängdenhet
 RCD	Jordfelsbrytare

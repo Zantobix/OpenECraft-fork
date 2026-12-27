@@ -59,7 +59,6 @@ Bill of materials	Kusovník
 Bold	Tučné
 Bottom	Dno
 Bottom with removable gland plate	Dno s odnímatelnou přírubovou deskou
-Box	Kvádr
 Brake	Brzda
 Breaking capacity	Vypínací schopnost
 Breaking capacity of {} below the fault current at the origin	Vypínací schopnost {} pod poruchovým proudem v předávacím místě
@@ -167,7 +166,6 @@ Curve	Křivka
 Custom	Vlastní
 Cutout	Výřez
 Cutouts	Výřezy
-Cylinder	Válec
 DCavg (%)	DCavg (%)
 DWG drawing	Výkres DWG
 DXF drawing	Výkres DXF
@@ -672,7 +670,6 @@ Protective device	Ochranný přístroj
 Protective measure	Ochranné opatření
 Pump	Čerpadlo
 Push button, switch	Tlačítko, spínač
-Pyramid	Jehlan
 Quantity	Množství
 Quantity unit	Jednotka množství
 RCD	Proudový chránič

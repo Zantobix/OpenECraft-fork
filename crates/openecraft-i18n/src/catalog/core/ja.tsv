@@ -186,6 +186,7 @@ Bonding conductor {} – {} has {} mm², at least {} mm² are required	ボンデ
 Bonding {}	等電位ボンディング {}
 Both ends	両端
 Bounce time	バウンス時間
+Box	直方体
 Brake (electromagnetic)	ブレーキ (電磁)
 Brake torque	ブレーキトルク
 Brake voltage	ブレーキ電圧
@@ -452,6 +453,7 @@ Customs tariff number	関税番号
 Cut away	切り取り
 Cut length (m)	切断長 (m)
 Cut length (mm)	切断長 (mm)
+Cylinder	シリンダー
 Cylinder, double-acting	シリンダー、複動
 Cylinder, single-acting	シリンダー、単動
 DC +	DC +
@@ -682,6 +684,7 @@ Exports the project and page metadata with the revisions; imports document numbe
 Exports the wires with cut length, stripping and ferrules for wire processing machines; imports the processing feedback as wiring marks	電線加工機用に切断長、被覆剥き、フェルールを含む電線をエクスポートし、加工結果のフィードバックを配線マークとしてインポートします
 External	外部
 External target	外部ターゲット
+Extrusion	押し出し
 Fabric	生地
 Fail-safe	フェールセーフ
 Fan 1-phase	単相ファン
@@ -1697,6 +1700,7 @@ Push button with key NO, latching	キー付き押しボタン a接点 (保持形
 Push buttons, switches and sensors	押しボタン、スイッチ、センサー
 Pushbutton NC	押しボタン b接点
 Pushbutton NO	押しボタン a接点
+Pyramid	角錐
 Pyramid roof	方形屋根
 QR code	QR コード
 Qty	数量

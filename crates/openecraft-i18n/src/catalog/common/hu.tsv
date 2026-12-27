@@ -60,7 +60,6 @@ Bill of materials	Anyagjegyzék
 Bold	Félkövér
 Bottom	Fenék
 Bottom with removable gland plate	Fenék levehető kábelbevezető lemezzel
-Box	Doboz
 Brake	Fék
 Breaking capacity	Megszakítóképesség
 Breaking capacity of {} below the fault current at the origin	{} megszakítóképessége a betáplálási pont zárlati árama alatt
@@ -168,7 +167,6 @@ Curve	Görbe
 Custom	Egyéni
 Cutout	Kivágás
 Cutouts	Kivágások
-Cylinder	Henger
 DCavg (%)	DCavg (%)
 DWG drawing	DWG-rajz
 DXF drawing	DXF-rajz
@@ -674,7 +672,6 @@ Protective device	Védőkészülék
 Protective measure	Védelmi intézkedés
 Pump	Szivattyú
 Push button, switch	Nyomógomb, kapcsoló
-Pyramid	Gúla
 Quantity	Mennyiség
 Quantity unit	Mennyiségi egység
 RCD	Áram-védőkapcsoló

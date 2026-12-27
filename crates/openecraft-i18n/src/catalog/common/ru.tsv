@@ -59,7 +59,6 @@ Bill of materials	Спецификация
 Bold	Полужирный
 Bottom	Дно
 Bottom with removable gland plate	Дно со съёмной фланцевой панелью
-Box	Параллелепипед
 Brake	Тормоз
 Breaking capacity	Отключающая способность
 Breaking capacity of {} below the fault current at the origin	Отключающая способность {} ниже тока КЗ на вводе
@@ -167,7 +166,6 @@ Curve	Кривая
 Custom	Пользовательский
 Cutout	Вырез
 Cutouts	Вырезы
-Cylinder	Цилиндр
 DCavg (%)	DCavg (%)
 DWG drawing	Чертёж DWG
 DXF drawing	Чертёж DXF
@@ -672,7 +670,6 @@ Protective device	Защитное устройство
 Protective measure	Мера защиты
 Pump	Насос
 Push button, switch	Кнопка, выключатель
-Pyramid	Пирамида
 Quantity	Количество
 Quantity unit	Единица количества
 RCD	УЗО

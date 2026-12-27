@@ -200,6 +200,7 @@ Bonding conductor {} – {} has {} mm², at least {} mm² are required	Przewód 
 Bonding {}	Połączenie wyrównawcze {}
 Both ends	Oba końce
 Bounce time	Czas drgań styków
+Box	Prostopadłościan
 Brake (electromagnetic)	Hamulec (elektromagnetyczny)
 Brake torque	Moment hamowania
 Brake voltage	Napięcie hamulca
@@ -482,6 +483,7 @@ Cut away	Wytnij
 Cut length (m)	Długość cięcia (m)
 Cut length (mm)	Długość cięcia (mm)
 Cut length {} mm	Długość cięcia {} mm
+Cylinder	Siłownik
 Cylinder, double-acting	Siłownik dwustronnego działania
 Cylinder, single-acting	Siłownik jednostronnego działania
 DC +	DC +
@@ -719,6 +721,7 @@ Exports the wires with cut length, stripping and ferrules for wire processing ma
 External	Zewnętrzny
 External target	Cel zewnętrzny
 Extractor hood	Okap
+Extrusion	Wyciągnięcie
 Fabric	Tkanina
 Fail-safe	Bezpieczny w razie awarii
 Fan 1-phase	Wentylator 1-fazowy
@@ -1781,6 +1784,7 @@ Push button with key NO, latching	Przycisk z kluczykiem, zwierny, z zatrzaskiem
 Push buttons, switches and sensors	Przyciski, łączniki i czujniki
 Pushbutton NC	Przycisk NC
 Pushbutton NO	Przycisk NO
+Pyramid	Ostrosłup
 Pyramid roof	Dach namiotowy
 QR code	Kod QR
 Qty	Ilość

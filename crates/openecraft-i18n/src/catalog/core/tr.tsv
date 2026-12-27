@@ -196,6 +196,7 @@ Bonding conductor {} – {} has {} mm², at least {} mm² are required	Kuşaklam
 Bonding {}	Eşpotansiyel bağlantı {}
 Both ends	Her iki uç
 Bounce time	Sıçrama süresi
+Box	Kutu
 Brake (electromagnetic)	Fren (elektromanyetik)
 Brake torque	Fren torku
 Brake voltage	Fren gerilimi
@@ -471,6 +472,7 @@ Customs tariff number	Gümrük tarife numarası
 Cut away	Kes
 Cut length (m)	Kesim uzunluğu (m)
 Cut length (mm)	Kesim uzunluğu (mm)
+Cylinder	Silindir
 Cylinder, double-acting	Silindir, çift etkili
 Cylinder, single-acting	Silindir, tek etkili
 DC +	DC +
@@ -706,6 +708,7 @@ Exports the project and page metadata with the revisions; imports document numbe
 Exports the wires with cut length, stripping and ferrules for wire processing machines; imports the processing feedback as wiring marks	Kablo işleme makineleri için telleri kesim uzunluğu, soyma ve yüksüklerle birlikte dışa aktarır; işleme geri bildirimini kablolama işaretleri olarak içe aktarır
 External	Harici
 External target	Harici hedef
+Extrusion	Ekstrüzyon
 Fabric	Kumaş
 Fail-safe	Arıza emniyetli
 Fan 1-phase	Fan 1 fazlı
@@ -1748,6 +1751,7 @@ Push button with key NO, latching	Anahtarlı buton NA, kalıcı
 Push buttons, switches and sensors	Butonlar, şalterler ve sensörler
 Pushbutton NC	Buton NK
 Pushbutton NO	Buton NA
+Pyramid	Piramit
 Pyramid roof	Piramit çatı
 QR code	QR kodu
 Qty	Miktar

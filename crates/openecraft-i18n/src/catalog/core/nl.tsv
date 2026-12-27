@@ -199,6 +199,7 @@ Bonding conductor {} – {} has {} mm², at least {} mm² are required	Vereffeni
 Bonding {}	Potentiaalvereffening {}
 Both ends	Beide uiteinden
 Bounce time	Dendertijd
+Box	Balk
 Brake (electromagnetic)	Rem (elektromagnetisch)
 Brake torque	Remkoppel
 Brake voltage	Remspanning
@@ -475,6 +476,7 @@ Customs tariff number	Douanetariefnummer
 Cut away	Wegsnijden
 Cut length (m)	Snijlengte (m)
 Cut length (mm)	Snijlengte (mm)
+Cylinder	Cilinder
 Cylinder, double-acting	Cilinder, dubbelwerkend
 Cylinder, single-acting	Cilinder, enkelwerkend
 DC +	DC +
@@ -712,6 +714,7 @@ Exports the wires with cut length, stripping and ferrules for wire processing ma
 External	Extern
 External target	Extern doel
 Extractor hood	Afzuigkap
+Extrusion	Extrusie
 Fabric	Doek
 Fail-safe	Fail-safe
 Fan 1-phase	Ventilator 1-fasig
@@ -1770,6 +1773,7 @@ Push button with key NO, latching	Drukknop met sleutel maakcontact, vergrendelen
 Push buttons, switches and sensors	Drukknoppen, schakelaars en sensoren
 Pushbutton NC	Drukknop verbreekcontact
 Pushbutton NO	Drukknop maakcontact
+Pyramid	Piramide
 Pyramid roof	Tentdak
 QR code	QR-code
 Qty	Aantal

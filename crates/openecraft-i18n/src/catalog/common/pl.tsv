@@ -59,7 +59,6 @@ Bill of materials	Zestawienie materiałów
 Bold	Pogrubienie
 Bottom	Dno
 Bottom with removable gland plate	Dno ze zdejmowaną płytą dławicową
-Box	Prostopadłościan
 Brake	Hamulec
 Breaking capacity	Zdolność wyłączania
 Breaking capacity of {} below the fault current at the origin	Zdolność wyłączalna {} poniżej prądu zwarciowego w złączu
@@ -169,7 +168,6 @@ Curve	Krzywa
 Custom	Niestandardowy
 Cutout	Wycięcie
 Cutouts	Wycięcia
-Cylinder	Siłownik
 DCavg (%)	DCavg (%)
 DWG drawing	Rysunek DWG
 DXF drawing	Rysunek DXF
@@ -678,7 +676,6 @@ Protective device	Urządzenie zabezpieczające
 Protective measure	Środek ochrony
 Pump	Pompa
 Push button, switch	Przycisk, łącznik
-Pyramid	Ostrosłup
 Quantity	Ilość
 Quantity unit	Jednostka ilości
 RCD	RCD

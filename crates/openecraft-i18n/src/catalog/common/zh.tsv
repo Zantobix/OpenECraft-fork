@@ -58,7 +58,6 @@ Bill of materials	物料清单
 Bold	粗体
 Bottom	底板
 Bottom with removable gland plate	带可拆卸法兰板的底板
-Box	长方体
 Brake	制动器
 Breaking capacity	分断能力
 Breaking capacity of {} below the fault current at the origin	{} 的分断能力低于电源进线处的故障电流
@@ -163,7 +162,6 @@ Curve	曲线
 Custom	自定义
 Cutout	开孔
 Cutouts	开孔
-Cylinder	气缸
 DCavg (%)	DCavg (%)
 DWG drawing	DWG 图纸
 DXF drawing	DXF 图纸
@@ -666,7 +664,6 @@ Protective device	保护设备
 Protective measure	保护措施
 Pump	泵
 Push button, switch	按钮、开关
-Pyramid	棱锥
 Quantity	数量
 Quantity unit	数量单位
 RCD	RCD
