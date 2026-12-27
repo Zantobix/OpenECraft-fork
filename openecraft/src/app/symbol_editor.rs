@@ -2074,8 +2074,7 @@ impl App {
             let values = family::rule_values(prj, &k, se, &look, &active_now);
             // Review R61.5: a mark beside a field asked for the rules of its field.
             if let Some(d) = family::expert::rule_request(ctx) {
-                se.expert.forget_steps();
-                se.expert.draft = Some(d);
+                se.expert.open(d);
             }
             family::expert::rule_window(ctx, prj, &k, &values, &mut se.expert, &mut edits, se.level.rank() < openecraft_core::families::schema::EXPERT);
             family::expert::overview_window(ctx, prj, &k, se);

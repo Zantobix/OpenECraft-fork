@@ -897,3 +897,31 @@ fn the_mark_of_the_rules_stands_beside_each_field_and_the_rest_get_rows() {
     out.textures_delta.clear();
     assert!(rule_request(&ctx).is_none(), "nothing clicked, no window asked for");
 }
+
+#[test]
+fn a_new_rule_begun_stays_a_draft_when_the_mark_of_another_field_is_clicked() {
+    // B23.5 (P25, found with the mouse): the rule window opened from the mark of another field
+    // threw away a new rule begun and not applied; it stays as the draft of its setting and
+    // comes back when that setting is opened again.
+    let (prj, k) = socket();
+    let t = Target::Body(0);
+    let fresh = Draft::of(&prj, &k, &t, None, &Rule::new(pr::COLOR, "", "#111111"));
+    let mut st = ExpertState::default();
+    st.open(fresh.clone());
+    let begun = Draft::of(&prj, &k, &t, None, &Rule::new(pr::COLOR, "{USB charger}", "#111111"));
+    st.draft = Some(begun.clone());
+    st.note_step(fresh.clone(), false);
+    let other = Draft::of(&prj, &k, &t, None, &Rule::new(pr::RAISE, "", "0"));
+    st.open(other.clone());
+    assert_eq!(st.draft.as_ref(), Some(&other));
+    assert_eq!(st.kept, vec![begun.clone()], "the rule begun is kept");
+    assert!(st.steps.is_empty(), "the steps of the other rule are not undone here");
+    st.open(fresh.clone());
+    assert_eq!(st.draft.as_ref(), Some(&begun), "and comes back with its setting");
+    assert!(st.kept.is_empty());
+    // A rule opened and not changed is not kept; the mark of the field edited keeps the rule.
+    st.open(begun.clone());
+    assert_eq!(st.draft.as_ref(), Some(&begun));
+    st.open(other.clone());
+    assert!(st.kept.is_empty(), "{:?}", st.kept.len());
+}

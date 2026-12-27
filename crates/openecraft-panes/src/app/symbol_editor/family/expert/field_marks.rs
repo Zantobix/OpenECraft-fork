@@ -70,6 +70,23 @@ impl ExpertState {
     }
 
     /// The window is closed or moved on to another rule: its steps are gone.
+    /// Opens rule `d` in the window (B23.5, review R52.10): a new rule begun and not applied
+    /// stays as a draft of its setting, and comes back when that setting is opened again.
+    pub fn open(&mut self, d: Draft) {
+        if let Some(now) = self.draft.take() {
+            if now.target == d.target && now.field == d.field {
+                self.draft = Some(now);
+                return;
+            }
+            if now.index.is_none() && !self.steps.is_empty() {
+                self.kept.push(now);
+            }
+        }
+        let back = self.kept.iter().position(|k| d.index.is_none() && k.target == d.target && k.field == d.field);
+        self.draft = Some(back.map_or(d, |i| self.kept.remove(i)));
+        self.forget_steps();
+    }
+
     pub fn forget_steps(&mut self) {
         self.steps.clear();
         self.again.clear();

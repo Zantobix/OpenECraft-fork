@@ -722,7 +722,7 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
                 let editing = st.draft.as_ref().is_some_and(|d| d.target == *t && d.field == s.field);
                 if when_button(ui, (&c, &vars), (&s.title, &on_field(&rules, s.field)), editing).clicked() {
                     let base = base_value(prj, key, t, s.field, prim);
-                    st.draft = Some(Draft::of_field(prj, key, t, s.field, &base));
+                    st.open(Draft::of_field(prj, key, t, s.field, &base));
                 }
             }
         });
@@ -772,7 +772,7 @@ pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (head
             need,
             |ui| {
                 if when_button(ui, (&c, &vars), ("", &mine), editing).clicked() {
-                    st.draft = Some(Draft::of_field(prj, key, t, s.field, &base));
+                    st.open(Draft::of_field(prj, key, t, s.field, &base));
                 }
             },
             |ui| {
@@ -843,7 +843,7 @@ fn body_rows(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, values: &V
         let editing = st.draft.as_ref().is_some_and(|d| d.target == *t && d.field == p.key);
         let base = base_value(prj, key, t, p.key, None);
         if when_button(ui, (&c, &condition_vars(prj, key)), ("", &on_field(&rules, p.key)), editing).clicked() {
-            st.draft = Some(Draft::of_field(prj, key, t, p.key, &base));
+            st.open(Draft::of_field(prj, key, t, p.key, &base));
         }
         let now = effect(&rules, p.key, values, &domain).map(|k| rules[k].value.clone()).filter(|v| !expr::same(v, shown) && !expr::same(v, &base));
         if let Some(v) = now {
@@ -1879,7 +1879,7 @@ pub fn overview_window(ctx: &egui::Context, prj: &Project, key: &str, se: &mut S
             se.left_closed = false;
             // Review R51.2: "To the rule" opens the window of its rules, the overview stays.
             let base = base_value(prj, key, &t, &field, None);
-            se.expert.draft = Some(Draft::of_field(prj, key, &t, &field, &base));
+            se.expert.open(Draft::of_field(prj, key, &t, &field, &base));
         }
     });
     se.expert.overview = out == crate::app::dialog::Framed::Open;
