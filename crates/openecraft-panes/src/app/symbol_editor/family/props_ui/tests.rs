@@ -500,3 +500,20 @@ fn the_notes_of_the_rows_stay_inside_a_narrow_pane() {
     }
     assert!(right <= 240.5, "the rows reach {right}");
 }
+
+#[test]
+fn a_number_that_takes_a_formula_is_a_field_for_a_formula_from_its_level_on() {
+    // B5.4 (P25, found with the mouse): "Moved out by" takes a formula from Advanced on, but its
+    // field was a plain number field: "1.5*2" typed was taken as 1.5 while it was typed.
+    let schema = Schema::builtin();
+    let raise = *schema.prop(ElementKind::Body, openecraft_parts::rules::RAISE).unwrap();
+    let names = [("count".to_string(), "the number of the device".to_string())];
+    let ctx = egui::Context::default();
+    for (rank, formula) in [(BASIC, false), (ADVANCED, true), (EXPERT, true)] {
+        let mut value = "1.5*count".to_string();
+        let mut out = None;
+        ctx.run_ui(egui::RawInput::default(), |ui| out = named_field(ui, ui.make_persistent_id("raise"), &raise, (&[], rank), &mut value, (&names, &[]))).textures_delta.clear();
+        assert_eq!(out.is_some(), formula, "rank {rank}");
+        assert_eq!(value, "1.5*count", "the formula with its point is kept");
+    }
+}

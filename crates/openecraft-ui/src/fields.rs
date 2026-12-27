@@ -624,7 +624,7 @@ pub fn suggested(ui: &mut egui::Ui, id: egui::Id, field: &egui::Response, names:
 }
 
 /// The width of the text field of one axis of [`vector_parts`].
-const VECTOR_TEXT_WIDTH: f32 = 48.0;
+pub const VECTOR_TEXT_WIDTH: f32 = 48.0;
 
 /// The field of a choice (B9.10): a list with the title of the value chosen, never a row of
 /// buttons. `list` is (value, title). Whether another was chosen.

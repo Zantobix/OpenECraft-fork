@@ -166,6 +166,9 @@ pub fn named_field(ui: &mut egui::Ui, id: egui::Id, p: &Prop, (axes, rank): (&[&
             Some(changed)
         }
         ValueType::Expression(_) | ValueType::Text { .. } => Some(fields::named_text(ui, value, names, text)),
+        // B5.4 (P25): a number that takes a formula from this level on (moved out by 28*surface)
+        // is the number field into which a formula can be typed, as each part of a vector.
+        ValueType::Number { .. } => Some(fields::named_part(ui, id, value, &spec_of(p), names, fields::VECTOR_TEXT_WIDTH)),
         _ => None,
     }
 }
