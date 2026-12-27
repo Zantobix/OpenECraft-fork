@@ -398,9 +398,14 @@ pub fn named_part(ui: &mut egui::Ui, id: egui::Id, part: &mut String, spec: &Num
         }
         offered.extend(names.iter().cloned());
     }
-    let refocus = parse_number(part).is_some() && ui.data_mut(|d| d.remove_temp::<bool>(id.with("refocus"))).is_some();
-    let typed_now = if parse_number(part).is_some() { ui.data(|d| d.get_temp::<String>(pending)).unwrap_or_default() } else { part.clone() };
-    let (field, pick) = listed(ui, id, &offered, &typed_now, |ui| match parse_number(part) {
+    // B5.4 (P25): typed into the text field, it stays that field while it has the focus, also
+    // when what is typed reads as a number for a moment ("1" of "1.5*2").
+    let text_id = id.with("text");
+    let in_text = ui.memory(|m| m.has_focus(text_id));
+    let number = parse_number(part).filter(|_| !in_text || ui.data(|d| d.get_temp::<bool>(id.with("refocus"))).is_some());
+    let refocus = number.is_some() && ui.data_mut(|d| d.remove_temp::<bool>(id.with("refocus"))).is_some();
+    let typed_now = if number.is_some() { ui.data(|d| d.get_temp::<String>(pending)).unwrap_or_default() } else { part.clone() };
+    let (field, pick) = listed(ui, id, &offered, &typed_now, |ui| match number {
         Some(mut v) => {
             let other = std::cell::RefCell::new(None);
             let (c, _, field) = number_typed(ui, &mut v, spec, (!names.is_empty()).then_some(&other));
@@ -428,7 +433,7 @@ pub fn named_part(ui: &mut egui::Ui, id: egui::Id, part: &mut String, spec: &Num
             field
         }
         _ => {
-            let field = ui.add(egui::TextEdit::singleline(part).desired_width(width));
+            let field = ui.add(egui::TextEdit::singleline(part).id(text_id).desired_width(width));
             changed |= field.changed();
             // Review R58.6: a name emptied to its last letter is a number again (an empty part
             // would keep the name before), typed on in the number field.

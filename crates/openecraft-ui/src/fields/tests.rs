@@ -568,3 +568,34 @@ fn the_special_menus_are_fields_of_the_one_set_a_choice_with_tips_and_several_va
     ctx.run_ui(egui::RawInput::default(), |ui| assert!(!several(ui, "several", &mut chosen, &[(1u8, "One".into()), (2, "Two".into())], ("none", "Two"), 80.0))).textures_delta.clear();
     assert_eq!(chosen, [2]);
 }
+
+#[test]
+fn a_formula_typed_into_an_empty_part_is_not_cut_at_its_first_number() {
+    // B5.4 (P25, found with the mouse): "Moved out by" without a value is a text field; "1" of
+    // "1.5*2" read as a number made it the number field, which took the focus away, so the rest
+    // of the keys was lost and the value stayed 1.
+    let ctx = egui::Context::default();
+    let names = vec![("count".to_string(), "Number of pieces".to_string())];
+    let spec = Number { decimals: 1, step: 1.0, ..Default::default() };
+    let mut part = String::new();
+    let id = egui::Id::unique("raise");
+    let frame = |events: Vec<egui::Event>, part: &mut String| {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(400.0, 400.0))), events, ..Default::default() };
+        let mut field = egui::Rect::NOTHING;
+        ctx.run_ui(input, |ui| {
+            named_part(ui, id, part, &spec, &names, 48.0);
+            field = ui.min_rect();
+        }).textures_delta.clear();
+        field
+    };
+    let field = frame(vec![], &mut part);
+    let at = field.left_center() + egui::vec2(8.0, 0.0);
+    let button = |pressed: bool| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+    frame(vec![egui::Event::PointerMoved(at), button(true)], &mut part);
+    frame(vec![button(false)], &mut part);
+    for key in ["1", ".", "5", "*", "2"] {
+        frame(vec![egui::Event::Text(key.into())], &mut part);
+        frame(vec![], &mut part);
+    }
+    assert_eq!(part, "1.5*2");
+}
