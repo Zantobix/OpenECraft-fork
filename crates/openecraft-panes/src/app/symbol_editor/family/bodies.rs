@@ -158,7 +158,7 @@ impl BodyOp {
 /// made, wherever the changes before put it; one without a body after the body the one
 /// before gave. Gives the bodies chosen afterwards: what each change gave (the copy of a
 /// duplicate, the body moved; nothing for one deleted).
-pub fn apply_many(bodies: &mut Vec<Body>, ops: &[BodyOp], chosen: Option<usize>) -> Vec<usize> {
+pub fn apply_many_in(bodies: &mut Vec<Body>, ops: &[BodyOp], chosen: Option<usize>, row: &Row) -> Vec<usize> {
     match ops {
         [BodyOp::Arrange(op, list)] => return run_on_bodies(bodies, *op, list, &mut Vec::new()),
         [BodyOp::Choose(list)] => return list.iter().copied().filter(|i| *i < bodies.len()).collect(),
@@ -184,7 +184,7 @@ pub fn apply_many(bodies: &mut Vec<Body>, ops: &[BodyOp], chosen: Option<usize>)
         };
         let before = bodies.len();
         let target = op.body().or(last);
-        last = apply(bodies, &op, target);
+        last = apply_in(bodies, &op, target, row);
         if matches!(op, BodyOp::Remove(_)) && bodies.len() < before {
             continue;
         }
@@ -537,27 +537,26 @@ pub fn set_place_rule(b: &mut Body, i: usize, at: [f32; 3]) {
 /// `values`, by the rule on its place in effect (Expert, review R48 B), as the value edited
 /// changes it (a body taken over, R39.9), else its own place.
 pub fn place_of(b: &Body, row: &Row, expert: bool, values: &openecraft_parts::bodies::Values) -> [f32; 3] {
-    match row {
+    match changed_in(b, row) {
         _ if expert && place_rule(b, values).is_some() => b.applied(values).at,
-        Row::Option(v) if !v.starts_with(lay::COUNT_ABOVE) && !own_body(b, row) => b.changed_by_value(v).at,
-        _ => b.at,
+        Some(v) => b.changed_by_value(v).at,
+        None => b.at,
     }
 }
 
 /// Body `b` put at `at` the way [`place_of`] reads it.
 pub fn put_place(b: &mut Body, row: &Row, expert: bool, values: &openecraft_parts::bodies::Values, at: [f32; 3]) {
-    match row {
+    match changed_in(b, row) {
         _ if expert && place_rule(b, values).is_some() => {
             let rule = place_rule(b, values).unwrap_or_default();
             set_place_rule(b, rule, at);
         }
-        Row::Option(v) if !v.starts_with(lay::COUNT_ABOVE) && !own_body(b, row) => {
+        Some(v) => {
             let mut edited = b.changed_by_value(v);
             edited.at = at;
-            let v = v.clone();
-            b.set_change_by(&v, &edited);
+            b.set_change_by(v, &edited);
         }
-        _ => b.at = at,
+        None => b.at = at,
     }
 }
 
@@ -566,7 +565,7 @@ pub fn put_place(b: &mut Body, row: &Row, expert: bool, values: &openecraft_part
 pub fn placed(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, expert): (&Row, bool), moves: &[(usize, [f32; 3])]) -> Option<DeviceFamily> {
     let f = families::get(prj, key)?;
     let values = values_for(prj, key, look, shown);
-    let mut list = families::bodies_of(prj, key);
+    let mut list = layered(prj, key);
     let mut changed = false;
     for (i, at) in moves {
         let Some(b) = list.get_mut(*i) else { continue };
@@ -590,7 +589,7 @@ pub fn placed(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, 
 #[allow(clippy::too_many_arguments)]
 pub fn dragged(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, expert): (&Row, bool), (i, chosen): (usize, &[usize]), starts: &mut Vec<(usize, [f32; 3])>, drawn: Option<(&Row, Option<usize>)>, to: impl Fn(usize, f32, &[f32]) -> f32) -> Vec<(usize, [f32; 3])> {
     let values = values_for(prj, key, look, shown);
-    let list = families::bodies_of(prj, key);
+    let list = layered(prj, key);
     if starts.is_empty() {
         *starts = std::iter::once(i).chain(chosen.iter().copied().filter(|j| *j != i)).filter_map(|j| list.get(j).map(|b| (j, place_of(b, row, expert, &values)))).collect();
     }
@@ -607,7 +606,7 @@ pub fn dragged(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row,
 /// Family `key` with the bodies `chosen` moved by `by` (mm): the arrow keys in 3D (B13.1).
 pub fn shifted(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, expert): (&Row, bool), chosen: &[usize], by: [f32; 3]) -> Option<DeviceFamily> {
     let values = values_for(prj, key, look, shown);
-    let list = families::bodies_of(prj, key);
+    let list = layered(prj, key);
     let moves: Vec<(usize, [f32; 3])> = chosen.iter().filter_map(|i| list.get(*i).map(|b| (*i, place_of(b, row, expert, &values)))).map(|(i, at)| (i, std::array::from_fn(|k| at[k] + by[k]))).collect();
     placed(prj, key, (look, shown), (row, expert), &moves)
 }
@@ -1312,7 +1311,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
                 BodyOp::Paste(b) => BodyOp::Paste(Box::new(pasted(b, &condition_of_new(row)))),
                 other => other.clone(),
             }).collect();
-            all_chosen = Some(apply_many(&mut bodies, &ops, chosen));
+            all_chosen = Some(apply_many_in(&mut bodies, &ops, chosen, row));
         }
         chosen = all_chosen.as_ref().and_then(|l| l.first().copied());
         changed = true;
@@ -1367,7 +1366,7 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
             changed = true;
         } else {
             let under = chosen;
-            chosen = apply(&mut bodies, &op, chosen);
+            chosen = apply_in(&mut bodies, &op, chosen, row);
             // R54.3, B8.6, R55.12: a new body in the middle of the face the view looks at, of
             // the chosen body where it is drawn (its rules and the value edited), else of the
             // whole model.
@@ -2541,9 +2540,9 @@ pub fn anchor(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, 
 pub fn chosen_box(prj: &Project, key: &str, (look, shown): (&str, &[String]), (row, i): (&Row, usize)) -> Option<([f32; 3], [f32; 3])> {
     let all = layered(prj, key);
     let b = all.get(i)?;
-    let b = match row {
-        Row::Option(v) if !v.starts_with(lay::COUNT_ABOVE) && !own_body(b, row) => b.changed_by_value(v),
-        _ => b.clone(),
+    let b = match changed_in(b, row) {
+        Some(v) => b.changed_by_value(v),
+        None => b.clone(),
     };
     let zero = shown_zero(prj, key, (look, shown));
     let mut values = values_for(prj, key, look, shown);

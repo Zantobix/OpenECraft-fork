@@ -2,7 +2,7 @@ use super::*;
 
 /// What is drawn: each line with its colour.
 #[derive(Default)]
-struct Lines(Vec<(P, P, Ink)>, Vec<Ink>);
+struct Lines(Vec<(P, P, Ink)>, Vec<Ink>, Vec<Vec<P>>);
 
 impl Draw for Lines {
     fn view(&self) -> Option<(R, f32)> {
@@ -12,8 +12,9 @@ impl Draw for Lines {
     fn line(&mut self, a: P, b: P, _: f32, ink: Ink, _: bool) {
         self.0.push((a, b, ink));
     }
-    fn poly(&mut self, _: &[P], _: bool, _: f32, ink: Ink, _: bool) {
+    fn poly(&mut self, pts: &[P], _: bool, _: f32, ink: Ink, _: bool) {
         self.1.push(ink);
+        self.2.push(pts.to_vec());
     }
     fn circle(&mut self, _: P, _: f32, _: f32, ink: Ink, _: bool) {
         self.1.push(ink);
@@ -42,8 +43,28 @@ fn the_further_pieces_are_dashed_also_along_a_curve_of_short_pieces() {
     let pts: Vec<P> = (0..=30).map(|i| p(i as f32, 0.0)).collect();
     let mut l = Lines::default();
     PatternDraw { inner: &mut l, mark: Mark::Repeated }.poly(&pts, false, 0.25, Ink::Line, false);
-    let drawn: f32 = l.0.iter().map(|(a, b, _)| b.x - a.x).sum();
+    let drawn: f32 = l.2.iter().map(|run| run.last().unwrap().x - run[0].x).chain(l.0.iter().map(|(a, b, _)| b.x - a.x)).sum();
     assert!((drawn - 18.0).abs() < 1e-3, "drawn {drawn}");
+}
+
+#[test]
+fn a_marked_curve_of_pieces_shorter_than_a_pixel_is_drawn_as_one_polyline() {
+    // A flattened curve: each piece alone would be dropped by the screen (the straight parts of
+    // the actuator of the switch were gone when it was orange).
+    let pts: Vec<P> = (0..=16).map(|i| p(i as f32 * 0.05, 0.0)).collect();
+    for mark in [Mark::Elsewhere, Mark::Changed, Mark::Taken, Mark::Hidden] {
+        let mut l = Lines::default();
+        PatternDraw { inner: &mut l, mark }.poly(&pts, false, 0.25, Ink::Line, false);
+        assert!(l.0.is_empty());
+        assert_eq!(l.2, vec![pts.clone()]);
+    }
+    // Dashed: every dash is one polyline, however short the pieces it is made of.
+    let pts: Vec<P> = (0..=240).map(|i| p(i as f32 * 0.05, 0.0)).collect();
+    let mut l = Lines::default();
+    PatternDraw { inner: &mut l, mark: Mark::Repeated }.poly(&pts, false, 0.25, Ink::Line, false);
+    assert!(l.0.is_empty());
+    assert_eq!(l.2.len(), 1);
+    assert!((l.2[0].last().unwrap().x - 6.0).abs() < 1e-3);
 }
 
 #[test]
@@ -198,8 +219,7 @@ fn the_name_of_a_connection_point_is_in_the_colour_of_texts_whatever_its_mark() 
     let under = openecraft_core::symbols::layers::pin_ring(p(10.0, 10.0), "PE");
     let mut l = Lines::default();
     under_drawn(&mut l, &under, &[State::Inherited, State::Inherited], &SymbolInst::default());
-    assert!(!l.0.is_empty() && l.0.iter().all(|(_, _, i)| *i == Ink::Color(openecraft_ui::style::mark::TAKEN)), "the ring blue");
-    assert_eq!(l.1, [Ink::Text], "the name as a text");
+    assert_eq!(l.1, [Ink::Color(openecraft_ui::style::mark::TAKEN), Ink::Text], "the ring blue, the name as a text");
     let text = Prim::Text { pos: p(11.0, 9.1), text: "USB".into(), size: 1.6, anchor: Anchor::Left, angle: None, color: None, valign: Default::default() };
     let mut l = Lines::default();
     under_drawn(&mut l, &[text], &[State::Inherited], &SymbolInst::default());

@@ -185,37 +185,58 @@ impl PatternDraw<'_> {
         (6.0 / px).clamp(0.05, 50.0)
     }
 
-    /// A line from `a` to `b` in the colour of the mark; the further pieces dashed.
-    fn piece(&mut self, a: P, b: P, s0: f32, width: f32) {
-        let len = ((b.x - a.x).powi(2) + (b.y - a.y).powi(2)).sqrt();
+    /// The path through `pts` in the colour of the mark, the dashes running on along it. It is
+    /// drawn as whole polylines: a flattened curve has pieces shorter than a pixel, which the
+    /// screen drops when each is drawn as a line of its own.
+    fn path(&mut self, pts: &[P], closed: bool, width: f32) {
         let ink = Ink::Color(self.mark.line());
-        if len <= 1e-6 {
-            return;
-        }
         if !self.mark.dashed() {
-            self.inner.line(a, b, width, ink, false);
+            if let ([a, b], false) = (pts, closed) {
+                self.inner.line(*a, *b, width, ink, false);
+            } else {
+                self.inner.poly(pts, closed, width, ink, false);
+            }
             return;
         }
         let per = self.period();
-        let at = |t: f32| p(a.x + (b.x - a.x) * t / len, a.y + (b.y - a.y) * t / len);
-        // Dashes that run on along a path of short pieces.
-        let mut t = 0.0;
-        while t < len {
-            let k = ((s0 + t) / per + 1e-4).floor();
-            let next = ((k + 1.0) * per - s0).min(len);
-            if k as i64 % 2 == 0 {
-                self.inner.line(at(t), at(next), width, ink, false);
+        let ring = if closed { pts.first() } else { None };
+        let mut run: Vec<P> = Vec::new();
+        let mut s = 0.0;
+        let all: Vec<P> = pts.iter().chain(ring).copied().collect();
+        for w in all.windows(2) {
+            let (a, b) = (w[0], w[1]);
+            let len = ((b.x - a.x).powi(2) + (b.y - a.y).powi(2)).sqrt();
+            if len <= 1e-6 {
+                continue;
             }
-            t = next;
+            let at = |t: f32| p(a.x + (b.x - a.x) * t / len, a.y + (b.y - a.y) * t / len);
+            let mut t = 0.0;
+            while t < len {
+                let k = ((s + t) / per + 1e-4).floor();
+                let next = ((k + 1.0) * per - s).min(len);
+                if k as i64 % 2 == 0 {
+                    if run.is_empty() {
+                        run.push(at(t));
+                    }
+                    run.push(at(next));
+                } else if !run.is_empty() {
+                    self.run(&std::mem::take(&mut run), width);
+                }
+                t = next;
+            }
+            s += len;
+        }
+        if !run.is_empty() {
+            self.run(&run, width);
         }
     }
 
-    /// The pieces of a path through `pts`, the dashes running on along it.
-    fn path(&mut self, pts: &[P], width: f32) {
-        let mut s = 0.0;
-        for w in pts.windows(2) {
-            self.piece(w[0], w[1], s, width);
-            s += ((w[1].x - w[0].x).powi(2) + (w[1].y - w[0].y).powi(2)).sqrt();
+    /// One dash: a straight one as a line, one over several pieces as one polyline.
+    fn run(&mut self, pts: &[P], width: f32) {
+        let ink = Ink::Color(self.mark.line());
+        match pts {
+            [a, b] => self.inner.line(*a, *b, width, ink, false),
+            _ => self.inner.poly(pts, false, width, ink, false),
         }
     }
 }
@@ -225,19 +246,17 @@ impl Draw for PatternDraw<'_> {
         self.inner.view()
     }
     fn line(&mut self, a: P, b: P, width: f32, _: Ink, _: bool) {
-        self.piece(a, b, 0.0, width);
+        if self.mark.dashed() {
+            self.path(&[a, b], false, width);
+        } else {
+            self.inner.line(a, b, width, Ink::Color(self.mark.line()), false);
+        }
     }
     fn poly(&mut self, pts: &[P], closed: bool, width: f32, _: Ink, fill: bool) {
         if fill {
             self.inner.poly(pts, closed, 0.0, Ink::Color(self.mark.fill()), true);
         }
-        if closed && pts.len() > 2 {
-            let mut ring = pts.to_vec();
-            ring.push(pts[0]);
-            self.path(&ring, width);
-        } else {
-            self.path(pts, width);
-        }
+        self.path(pts, closed && pts.len() > 2, width);
     }
     fn circle(&mut self, c: P, r: f32, width: f32, ink: Ink, fill: bool) {
         let n = 32;

@@ -441,7 +441,8 @@ fn the_drawing_area_draws_the_further_pieces_as_such_and_names_the_first_piece()
     // The legend is the line under the drawing area, its colours switched there (B12.8): the area itself names no mark.
     assert!(!texts.iter().any(|t| t == "further pieces" || t == "hidden in this variant"), "{texts:?}");
     let repeated = marks::ink(marks::Mark::Repeated.line());
-    assert!(shapes.iter().any(|s| matches!(s, egui::Shape::LineSegment { stroke, .. } if stroke.color == repeated)));
+    assert!(shapes.iter().any(|s| matches!(s, egui::Shape::LineSegment { stroke, .. } if stroke.color == repeated)
+        || matches!(s, egui::Shape::Path(path) if path.stroke.color == egui::epaint::ColorMode::Solid(repeated))));
     assert!(!shapes.iter().any(|s| matches!(s, egui::Shape::LineSegment { stroke, .. } if stroke.color == marks::ink(marks::GREY))));
 }
 

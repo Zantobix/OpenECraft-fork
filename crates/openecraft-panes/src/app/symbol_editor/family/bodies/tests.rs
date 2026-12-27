@@ -1884,3 +1884,28 @@ fn the_kind_of_a_body_gives_its_symbol_and_name_alike_in_the_ribbon_the_structur
     let icons: std::collections::BTreeSet<_> = NewBody::ALL.iter().map(|k| format!("{:?}", k.icon())).collect();
     assert_eq!(icons.len(), 4, "a symbol of its own for each kind");
 }
+
+#[test]
+fn a_body_taken_over_moved_or_turned_in_a_variant_is_changed_in_that_variant_only() {
+    // R59.2, R60.5: dragged (or moved by the arrows) in a variant, a body taken over was moved
+    // for every variant.
+    let prj = Project::default();
+    let k = "switch";
+    let row = Row::Variant("on_off".into());
+    let list = layered(&prj, k);
+    let i = list.iter().position(|b| !own_body(b, &row)).unwrap();
+    let was = list[i].at;
+    let to = [was[0], was[1] + 7.0, was[2]];
+    let own = placed(&prj, k, ("on_off", &[]), (&row, false), &[(i, to)]).unwrap();
+    let mut after = Project::default();
+    after.property_db.families.push(own);
+    let b = &layered(&after, k)[i];
+    assert_eq!(b.at, was, "the body of every variant stays");
+    assert_eq!(b.changed_by_value("on_off").at, to);
+    assert_eq!(place_of(b, &row, false, &Default::default()), to);
+    assert!(changed_body(b, &row), "green");
+    let mut turned = vec![Body::new(Shape::Box { size: [10.0, 4.0, 2.0] })];
+    apply_in(&mut turned, &BodyOp::Turn(0), Some(0), &row);
+    assert_eq!(turned[0].size(), [10.0, 4.0, 2.0]);
+    assert_eq!(turned[0].changed_by_value("on_off").size(), [4.0, 10.0, 2.0]);
+}

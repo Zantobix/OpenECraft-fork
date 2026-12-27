@@ -278,3 +278,35 @@ pub fn other_title(prj: &Project, key: &str, known: &[String], k: &str) -> Strin
         None => tr_fmt!("{} (unknown)", k),
     }
 }
+
+/// The value or variant whose change an edit of body `b` is while row `row` is edited: a body
+/// taken over stays, the value or variant changes it (R39.9, R59.2: a variant as a value).
+pub fn changed_in<'a>(b: &Body, row: &'a Row) -> Option<&'a str> {
+    hiding_value(row).filter(|_| !own_body(b, row))
+}
+
+/// [`apply`] while row `row` is edited: a body taken over turned or mirrored is changed by the
+/// value or variant, as far as a change can say it (size and place; not the outline of an
+/// extrusion nor the axis of a cylinder).
+pub fn apply_in(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>, row: &Row) -> Option<usize> {
+    if let BodyOp::Turn(i) | BodyOp::Mirror(i) = *op {
+        let turn = matches!(op, BodyOp::Turn(_));
+        let taken = bodies.get_mut(i).filter(|b| match b.shape {
+            Shape::Box { .. } | Shape::Pyramid { .. } => true,
+            Shape::Cylinder { .. } => !turn,
+            Shape::Extrusion { .. } => false,
+        });
+        if let Some((b, v)) = taken.and_then(|b| changed_in(b, row).map(|v| (b, v))) {
+            let mut one = vec![b.changed_by_value(v)];
+            apply(&mut one, &if turn { BodyOp::Turn(0) } else { BodyOp::Mirror(0) }, chosen);
+            b.set_change_by(v, &one[0]);
+            return Some(i);
+        }
+    }
+    apply(bodies, op, chosen)
+}
+
+/// [`apply_many_in`] in the base form.
+pub fn apply_many(bodies: &mut Vec<Body>, ops: &[BodyOp], chosen: Option<usize>) -> Vec<usize> {
+    apply_many_in(bodies, ops, chosen, &Row::Base)
+}
