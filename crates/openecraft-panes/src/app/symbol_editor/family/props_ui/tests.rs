@@ -492,7 +492,8 @@ fn the_notes_of_the_rows_stay_inside_a_narrow_pane() {
     for _ in 0..2 {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(240.0, 2000.0))), ..Default::default() };
         ctx.run_ui(input, |ui| {
-            rows(ui, (&schema, ElementKind::Body, &l, &v), &[openecraft_parts::rules::SIZE, openecraft_parts::rules::COLOR], &get, (&note, &|_| None), Extra::default());
+            // With the arrow back beside each field (B3.10), which goes under a vector there.
+            rows(ui, (&schema, ElementKind::Body, &l, &v), &[openecraft_parts::rules::SIZE, openecraft_parts::rules::AT, openecraft_parts::rules::COLOR], &get, (&note, &|_| Some("Back")), Extra::default());
             right = ui.min_rect().right();
         })
         .textures_delta

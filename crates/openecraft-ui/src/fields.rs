@@ -64,8 +64,9 @@ pub fn row_needing<R>(ui: &mut egui::Ui, label: &str, tip: &str, need: f32, add:
     let long = ui.painter().layout_no_wrap(label.to_string(), egui::TextStyle::Body.resolve(ui.style()), egui::Color32::WHITE).size().x > LABEL_WIDTH - ui.spacing().item_spacing.x;
     if stacked(width) || long || width < LABEL_WIDTH + need {
         ui.allocate_ui_with_layout(egui::vec2(width, h), egui::Layout::left_to_right(egui::Align::Center), |ui| label_at(ui, width));
-        return ui.allocate_ui_with_layout(egui::vec2(width, h), egui::Layout::left_to_right(egui::Align::Center), |ui| {
-            ui.set_height(h);
+        // B24.4: what does not fit beside the field (the arrow back) goes to the next line.
+        return ui.allocate_ui_with_layout(egui::vec2(width, h), egui::Layout::left_to_right(egui::Align::Center).with_main_wrap(true), |ui| {
+            ui.set_min_height(h);
             add(ui)
         })
         .inner;
