@@ -493,7 +493,9 @@ fn the_notes_of_the_rows_stay_inside_a_narrow_pane() {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(240.0, 2000.0))), ..Default::default() };
         ctx.run_ui(input, |ui| {
             // With the arrow back beside each field (B3.10), which goes under a vector there.
-            rows(ui, (&schema, ElementKind::Body, &l, &v), &[openecraft_parts::rules::SIZE, openecraft_parts::rules::AT, openecraft_parts::rules::COLOR], &get, (&note, &|_| Some("Back")), Extra::default());
+            // And with the mark of the rules beside each (its row of the title in a narrow pane).
+            let mut mark = |ui: &mut egui::Ui, _: &Prop, _: &str| _ = fields::rule_mark(ui, 1, false);
+            rows(ui, (&schema, ElementKind::Body, &l, &v), &[openecraft_parts::rules::SIZE, openecraft_parts::rules::AT, openecraft_parts::rules::COLOR], &get, (&note, &|_| Some("Back")), Extra { mark: Some(&mut mark), ..Default::default() });
             right = ui.min_rect().right();
         })
         .textures_delta

@@ -139,8 +139,8 @@ pub fn row_marked<R>(ui: &mut egui::Ui, label: &str, tip: &str, need: f32, mark:
             }
         });
     });
-    ui.allocate_ui_with_layout(egui::vec2(width, h), egui::Layout::left_to_right(egui::Align::Center), |ui| {
-        ui.set_height(h);
+    ui.allocate_ui_with_layout(egui::vec2(width, h), egui::Layout::left_to_right(egui::Align::Center).with_main_wrap(true), |ui| {
+        ui.set_min_height(h);
         add(ui)
     })
     .inner
