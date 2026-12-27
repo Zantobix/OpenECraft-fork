@@ -353,7 +353,7 @@ pub fn rows(ui: &mut egui::Ui, (schema, kind, level, view): (&Schema, ElementKin
             continue;
         }
         if let Some(n) = note(p.key) {
-            fields::row(ui, "", "", |ui| ui.add(egui::Label::new(egui::RichText::new(n).weak()).selectable(false)));
+            fields::row(ui, "", "", |ui| ui.add(egui::Label::new(egui::RichText::new(n).weak()).wrap().selectable(false)));
         }
         // A value outside its kind is refused, not taken (B2.2).
         if changed && (p.value.accepts(&value) || as_expression(p, level.rank, &value)) {

@@ -477,3 +477,26 @@ fn the_fields_written_with_keys_offer_the_keys_of_the_values() {
     assert_eq!(fields::with_name("ip44,us", "usb", false), "ip44,usb");
     assert_eq!(fields::with_name("ip44", "usb", false).replace(' ', ","), "ip44,usb");
 }
+
+#[test]
+fn the_notes_of_the_rows_stay_inside_a_narrow_pane() {
+    // B24.4 (P25, found with the mouse): in a narrow properties pane the note "Changed by this
+    // value" did not wrap, so the rows below were laid out wider than the pane and the marks of
+    // their rules and the arrow of a list were cut away at its edge.
+    let schema = Schema::builtin();
+    let (l, v) = (*schema.level("advanced").unwrap(), *schema.view("model").unwrap());
+    let get = |_: &str| String::new();
+    let note = |_: &str| Some("Changed by this value, a long note that has to wrap in a narrow pane".to_string());
+    let ctx = egui::Context::default();
+    let mut right = 0.0;
+    for _ in 0..2 {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(240.0, 2000.0))), ..Default::default() };
+        ctx.run_ui(input, |ui| {
+            rows(ui, (&schema, ElementKind::Body, &l, &v), &[openecraft_parts::rules::SIZE, openecraft_parts::rules::COLOR], &get, (&note, &|_| None), Extra::default());
+            right = ui.min_rect().right();
+        })
+        .textures_delta
+        .clear();
+    }
+    assert!(right <= 240.5, "the rows reach {right}");
+}
