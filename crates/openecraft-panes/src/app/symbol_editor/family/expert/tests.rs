@@ -925,3 +925,18 @@ fn a_new_rule_begun_stays_a_draft_when_the_mark_of_another_field_is_clicked() {
     st.open(other.clone());
     assert!(st.kept.is_empty(), "{:?}", st.kept.len());
 }
+
+#[test]
+fn a_rule_of_one_value_on_a_setting_without_layers_says_so() {
+    // P25 (found with the mouse): "moved out by 12 when Variant == Blind" has no layer because
+    // the layers keep colour, place and size only; the dialog said "a comparison or an expression".
+    let mut prj = Project::default();
+    let k = families::new_from(&mut prj, "switch", false).unwrap();
+    let t = Target::Body(1);
+    let mut rules = fr::of(&prj, &k, &t);
+    rules.push(Rule::new(pr::RAISE, &fr::layer_condition(&prj, &k, &["blind".to_string()]), "12"));
+    fr::put(&mut prj, &k, &t, rules).unwrap();
+    let list = without_layer(&prj, &k);
+    let found = list.iter().find(|(_, _, r, _)| r.field == pr::RAISE).expect("the rule stays a rule");
+    assert_eq!(found.3, tr("a setting the layers do not keep"));
+}

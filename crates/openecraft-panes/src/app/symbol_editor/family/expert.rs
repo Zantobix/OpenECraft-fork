@@ -520,8 +520,7 @@ pub fn colour_name(c: [u8; 3]) -> String {
     pr::color_text(c)
 }
 
-/// Value `value` of a rule on a setting of kind `kind` as a short text ("#787879",
-/// "T 8", "y −11", "Yes").
+/// Value `value` of a rule on a setting of kind `kind` as a short text ("#787879", "T 8", "y −11", "Yes").
 pub fn value_text(kind: Kind, value: &str) -> String {
     match kind {
         Kind::Flag => if expr::holds(value, &Values::new()) { tr("Yes").to_string() } else { tr("No").to_string() },
@@ -608,8 +607,7 @@ pub fn effect(rules: &[Rule], field: &str, values: &Values, domain: &Values) -> 
     pr::winner(&whens, values, domain).map(|w| mine[w.index].0)
 }
 
-/// `rules` with the base value of visible set to `value` (a rule without condition, none
-/// for yes).
+/// `rules` with the base value of visible set to `value` (a rule without condition, none for yes).
 pub fn with_visible_base(rules: &[Rule], value: &str) -> Vec<Rule> {
     let mut out: Vec<Rule> = rules.iter().filter(|r| !(r.field == pr::VISIBLE && r.when.trim().is_empty())).cloned().collect();
     if !expr::holds(value, &Values::new()) {
@@ -1495,8 +1493,8 @@ fn lines_ui(ui: &mut egui::Ui, vars: &[Var], (all, lines): (&mut bool, &mut Vec<
     });
 }
 
-/// The rules of family `key` that have no layer in Advanced (Mock R48-8, right), with why.
-/// (Review R51.18: exactly those that stay rules when the rules become layers again.)
+/// The rules of family `key` that have no layer in Advanced (Mock R48-8, right), with why (R51.18:
+/// exactly those that stay rules when the rules become layers again).
 pub fn without_layer(prj: &Project, key: &str) -> Vec<(String, Target, Rule, String)> {
     let dom = fr::domain(prj, key);
     let mut down = prj.clone();
@@ -1511,6 +1509,8 @@ pub fn without_layer(prj: &Project, key: &str) -> Vec<(String, Target, Rule, Str
                 continue;
             }
             let why = match expr::parse(&r.when) {
+                // P25: one value of one parameter, on a setting that the layers do not keep.
+                _ if fr::layer_terms(prj, key, &r.when).is_some() => tr("a setting the layers do not keep").to_string(),
                 Ok(e) => {
                     let n = e.parameters(&dom).len();
                     match e {
