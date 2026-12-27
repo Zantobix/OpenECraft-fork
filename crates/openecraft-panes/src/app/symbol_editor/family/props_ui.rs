@@ -287,7 +287,7 @@ pub fn need(ui: &egui::Ui, p: &Prop, axes: &[&str], rank: u8, value: &str) -> f3
 
 /// What a row shows beside its field: the note where its value comes from, and whether it has
 /// the button back to the base family's value.
-pub type Marks<'a> = (&'a dyn Fn(&str) -> Option<String>, &'a dyn Fn(&str) -> bool);
+pub type Marks<'a> = (&'a dyn Fn(&str) -> Option<String>, &'a dyn Fn(&str) -> Option<&'static str>);
 
 /// What a window adds to the rows of the description: the values a formula is computed with
 /// where the level shows it read only, a field of its own for a kind of value it edits better
@@ -333,14 +333,14 @@ pub fn rows(ui: &mut egui::Ui, (schema, kind, level, view): (&Schema, ElementKin
         }
         let mut value = get(p.key);
         let mut went_back = false;
-        let need = need(ui, p, axes, level.rank, &value) + if back(p.key) { fields::MARK_WIDTH / 2.0 } else { 0.0 };
+        let need = need(ui, p, axes, level.rank, &value) + if back(p.key).is_some() { fields::MARK_WIDTH / 2.0 } else { 0.0 };
         let shown = value.clone();
         let add = |ui: &mut egui::Ui, value: &mut String, went_back: &mut bool, own_field: &mut Option<OwnField>| {
             let changed = match own_field.as_mut().and_then(|f| f(ui, p, value)) {
                 Some(c) => c,
                 None => field_with(ui, p, axes, level.rank, value, values),
             };
-            *went_back = back(p.key) && openecraft_ui::icons::button(ui, openecraft_ui::icons::Icon::Undo, tr("Back to the value of the base family")).clicked();
+            *went_back = back(p.key).is_some_and(|tip| openecraft_ui::icons::button(ui, openecraft_ui::icons::Icon::Undo, tr(tip)).clicked());
             changed
         };
         let (title, tip) = named.unwrap_or((p.title, p.tip));
@@ -488,9 +488,14 @@ pub fn element_rows_with(ui: &mut egui::Ui, e: &Element, (schema, level, view): 
 fn view_rows(ui: &mut egui::Ui, e: &Element, (schema, level, view): (&Schema, &Level, &View), keys: &[&str], (mark, named, left_out): (Option<RowMark>, Option<(&'static str, &'static str)>, Option<&dyn Fn(&str) -> bool>), edits: &mut Vec<super::Edit>) {
     let stored = |k: &str| values::stored_key(&e.target, k, view.key).to_string();
     let get = |k: &str| e.shown(&stored(k));
-    let back = |k: &str| e.ctx == values::Context::Always && values::over_base(e.prj, e.key, &e.target, &stored(k));
+    // B3.10: a value of its own goes back to the base family's, what a value changes back to the
+    // value without it, each property alone.
+    let back = |k: &str| match e.ctx {
+        values::Context::Always => values::over_base(e.prj, e.key, &e.target, &stored(k)).then_some(tr_const!("Back to the value of the base family")),
+        _ => values::in_context(e.prj, e.key, &e.target, &stored(k), &e.ctx).map(|_| tr_const!("Back to the value without this value")),
+    };
     let note = |k: &str| match &e.ctx {
-        values::Context::Always if back(k) => Some(tr("own value").to_string()),
+        values::Context::Always if back(k).is_some() => Some(tr("own value").to_string()),
         values::Context::Always => origin_note(&values::origin(e.prj, e.key, &e.target, &stored(k), e.values)),
         _ if e.sets(&stored(k)) => Some(tr("Changed by this value").to_string()),
         _ => Some(tr("As without this value").to_string()),
@@ -532,7 +537,8 @@ fn view_rows(ui: &mut egui::Ui, e: &Element, (schema, level, view): (&Schema, &L
     for (k, v) in changed {
         edits.push(match v {
             Some(v) => e.change(&stored(k), v),
-            None => super::Edit::BackToBase(e.target.clone(), stored(k)),
+            None if e.ctx == values::Context::Always => super::Edit::BackToBase(e.target.clone(), stored(k)),
+            None => super::Edit::Reset(e.target.clone(), stored(k), e.ctx.clone()),
         });
     }
 }

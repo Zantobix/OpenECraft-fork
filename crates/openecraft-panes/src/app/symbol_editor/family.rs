@@ -560,8 +560,7 @@ pub enum Edit {
     MoveTo(String, usize),
     /// An option dragged to the place of another (its index in the list).
     MoveOptionTo(String, usize),
-    /// The parameter of an option with all its values one place up (`true`) or down
-    /// (R36.1).
+    /// The parameter of an option with all its values one place up (`true`) or down (R36.1).
     MoveParameter(String, bool),
     /// The parameter of the first option dragged to the place of that of the second.
     MoveParameterTo(String, String),
@@ -574,6 +573,8 @@ pub enum Edit {
     Property(families::rules::Target, String, String, families::values::Context),
     /// A value of its own over the base family's taken back: target, property.
     BackToBase(families::rules::Target, String),
+    /// What a context sets on a property taken back (B3.10): target, property, context.
+    Reset(families::rules::Target, String, families::values::Context),
     OwnLayer(String, String),
     Bases(Drawing, String, Vec<String>),
     GeneralLayer(String, String),
@@ -3882,9 +3883,8 @@ fn apply_family_edit(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit)
             }
             drawings::sync(prj, k)?;
         }
-        Edit::BackToBase(t, field) => {
-            families::values::back_to_base(prj, k, &t, &field)?;
-        }
+        Edit::BackToBase(t, field) => _ = families::values::back_to_base(prj, k, &t, &field)?,
+        Edit::Reset(t, field, ctx) => families::values::reset(prj, k, &t, &field, &ctx)?,
         // The one way, as the command `set_family_property` (T3).
         Edit::Property(t, field, value, ctx) => {
             if openecraft_core::family_edits::set_property(prj, k, &t, &field, &value, &ctx)? {

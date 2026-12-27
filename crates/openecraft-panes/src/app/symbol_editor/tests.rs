@@ -642,3 +642,23 @@ fn the_handles_of_a_turned_text_turn_with_it() {
     drawn::scale_turned(&mut u, &se.selection(), &from, ((0, -1), bottom + (top - bottom) * 2.0), (false, false));
     assert!(matches!(&u.prims[0], Prim::Text { size, angle: Some(a), .. } if (*size - 6.0).abs() < 1e-2 && (*a - 30.0).abs() < 1e-3), "{:?}", u.prims[0]);
 }
+
+#[test]
+fn what_a_value_changes_is_taken_back_one_property_at_a_time() {
+    // B3.10 (P25, found with the mouse): in the layer of a value a property changed had no way
+    // back of its own, only the button that takes back everything the value changes on the body.
+    use openecraft_core::families::{self, rules::Target, values};
+    use openecraft_parts::rules as r;
+    let mut prj = Project::default();
+    let k = families::new_from(&mut prj, "switch", true).unwrap();
+    let ctx = values::layer_context(&prj, &k, "push").expect("the layer of the push button");
+    let t = Target::Body(1);
+    let bodies = families::bodies_of(&prj, &k).len();
+    let mut se = SymbolEditor::default();
+    family::apply_family(&mut prj, &mut se, &k, family::Edit::Property(t.clone(), r::SIZE.into(), "95; 80; 8".into(), ctx.clone())).unwrap();
+    family::apply_family(&mut prj, &mut se, &k, family::Edit::Property(t.clone(), r::AT.into(), "0; 4; 0".into(), ctx.clone())).unwrap();
+    family::apply_family(&mut prj, &mut se, &k, family::Edit::Reset(t.clone(), r::SIZE.into(), ctx.clone())).unwrap();
+    assert_eq!(values::in_context(&prj, &k, &t, r::SIZE, &ctx), None, "the size is as without the value again");
+    assert!(values::in_context(&prj, &k, &t, r::AT, &ctx).is_some(), "the place stays changed");
+    assert_eq!(families::bodies_of(&prj, &k).len(), bodies, "no second body");
+}

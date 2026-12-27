@@ -12,7 +12,7 @@ fn shown(level: &str, view: &str, kind: ElementKind, values: &[(&str, &str)]) ->
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(360.0, 2000.0))), ..Default::default() };
         ctx.run_ui(input, |ui| {
             let before = ui.cursor().top();
-            let changed = rows(ui, (&schema, kind, &l, &v), &[], &get, (&|_| None, &|_| false), Extra::default());
+            let changed = rows(ui, (&schema, kind, &l, &v), &[], &get, (&|_| None, &|_| None), Extra::default());
             assert!(changed.is_empty(), "nothing typed, nothing changed");
             rects = vec![egui::Rect::from_min_max(egui::pos2(0.0, before), ui.cursor().left_top())];
         })
@@ -275,7 +275,7 @@ fn a_formula_below_the_level_that_edits_it_shows_what_it_comes_to_read_only() {
     let get = |k: &str| if k == openecraft_parts::rules::AT { "count * 10; 0; 5".to_string() } else { String::new() };
     let ctx = egui::Context::default();
     let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(500.0, 900.0))), ..Default::default() }, |ui| {
-        let changed = rows(ui, (&schema, ElementKind::Body, &l, &v), &[openecraft_parts::rules::AT], &get, (&|_| None, &|_| false), Extra { values: Some(&values), ..Default::default() });
+        let changed = rows(ui, (&schema, ElementKind::Body, &l, &v), &[openecraft_parts::rules::AT], &get, (&|_| None, &|_| None), Extra { values: Some(&values), ..Default::default() });
         assert!(changed.is_empty());
     });
     out.textures_delta.clear();
