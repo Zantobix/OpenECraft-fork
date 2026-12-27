@@ -124,3 +124,25 @@ fn the_marks_usb_and_spd_stand_above_a_socket_in_the_plan() {
         }
     }
 }
+
+#[test]
+fn what_every_variant_of_a_built_in_family_draws_is_in_the_base_form() {
+    // B25.2 (P25): the circuit breaker kept every element of its first pole in the variant
+    // 1-pole, on which every other variant builds; what every variant draws belongs to the base
+    // form, a variant holds only what it adds.
+    use crate::symbols::layers::LayerRole;
+    for u in builtin_drawings() {
+        let variants: Vec<_> = u.layers.iter().filter(|l| l.role == LayerRole::Variant).collect();
+        let chain = |key: &str| {
+            let mut out = vec![key.to_string()];
+            while let Some(base) = variants.iter().find(|l| Some(&l.key) == out.last()).map(|l| l.base.clone()).filter(|b| !b.is_empty() && !out.contains(b)) {
+                out.push(base);
+            }
+            out
+        };
+        for l in &variants {
+            let everywhere = variants.len() > 1 && variants.iter().all(|v| chain(&v.key).contains(&l.key));
+            assert!(!everywhere || l.prims.is_empty(), "{}: every variant builds on {}; its {} elements belong to the base form", u.key, l.key, l.prims.len());
+        }
+    }
+}
