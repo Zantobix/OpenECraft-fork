@@ -2762,9 +2762,8 @@ fn k_in(u: &UserSymbol, layer: Option<usize>, hit: Hit) -> bool {
     }
 }
 
-/// The values of properties a family, variant or option sets (`own`), with those it takes
-/// over from above (`above`, grey, with where they come from): a value set here goes over
-/// the one above, a click takes it back.
+/// The values of properties a family, variant or option sets (`own`), with those it takes over from
+/// above (`above`, grey, with where they come from): a value set here goes over the one above.
 pub fn values_section(ui: &mut egui::Ui, prj: &Project, own: &mut std::collections::BTreeMap<String, String>, above: &std::collections::BTreeMap<String, (String, families::ValueFrom)>, (family, salt): (&str, &str)) {
     use openecraft_core::properties::{self as props, ObjectClass};
     ui.label(RichText::new(tr("Properties")).strong()).on_hover_text(tr("Values every device of it gets, unless a variant, an option or the device sets its own; grey: taken over from above"));
@@ -2784,7 +2783,8 @@ pub fn values_section(ui: &mut egui::Ui, prj: &Project, own: &mut std::collectio
                 }
                 None => {
                     let (v, from) = &above[key];
-                    ui.add(egui::Label::new(RichText::new(v).weak()).truncate()).on_hover_text(tr_fmt!("Taken over: {}", from.describe(prj, family)));
+                    // As wide as the field of a value of its own (P25: the grid gave it the width of its "…").
+                    ui.allocate_ui_with_layout(egui::vec2(140.0, ui.spacing().interact_size.y), egui::Layout::left_to_right(egui::Align::Center), |ui| { ui.set_min_width(140.0); ui.add(egui::Label::new(RichText::new(v).weak()).truncate()) }).inner.on_hover_text(tr_fmt!("Taken over: {}", from.describe(prj, family)));
                     if icons::button(ui, Icon::Text, tr("Set a value of its own here")).clicked() {
                         own.insert(key.clone(), v.clone());
                     }

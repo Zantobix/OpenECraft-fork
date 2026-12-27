@@ -2404,3 +2404,26 @@ fn delete_is_offered_for_an_element_taken_over() {
     assert!(!ribbon_offers(Do::Duplicate, false, true));
     assert!(!ribbon_offers(Do::Delete, false, false));
 }
+
+#[test]
+fn a_value_taken_over_from_above_is_shown_whole_where_there_is_room() {
+    // B22.2 (P25, found with the mouse): in the settings of a variant the value of a property
+    // taken over from the family was cut to "Schr…" in a wide pane; it is as wide as the field
+    // of a value of its own.
+    let prj = Project::default();
+    let mut own = std::collections::BTreeMap::new();
+    let ctx = egui::Context::default();
+    let mut texts = Vec::new();
+    // Typed at the family after the property was added empty: the grid kept the narrow column.
+    for v in ["", "", "Schraube", "Schraube", "Schraube"] {
+        let above = std::collections::BTreeMap::from([("connection_kind".to_string(), (v.to_string(), families::ValueFrom::Family("switch".into())))]);
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(350.0, 600.0))), ..Default::default() };
+        let mut out = ctx.run_ui(input, |ui| values_section(ui, &prj, &mut own, &above, ("switch", "variant")));
+        out.textures_delta.clear();
+        texts = out.shapes.iter().filter_map(|c| match &c.shape {
+            egui::Shape::Text(t) => Some((t.galley.text().to_string(), t.galley.elided)),
+            _ => None,
+        }).collect();
+    }
+    assert!(texts.iter().any(|(t, cut)| t == "Schraube" && !cut), "{texts:?}");
+}
