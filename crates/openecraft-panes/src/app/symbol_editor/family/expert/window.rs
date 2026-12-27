@@ -161,7 +161,7 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
                     // as the family stores them.
                     let kept = ui.scope_id().with("when_shown");
                     let mut text = ui.data(|dt| dt.get_temp::<String>(kept)).filter(|t| stored_condition(&vars, t) == d.when).unwrap_or_else(|| shown_condition(&vars, &d.when));
-                    let r = ui.add(egui::TextEdit::multiline(&mut text).code_editor().desired_rows(2).desired_width(f32::INFINITY).hint_text(tr("always")));
+                    let r = openecraft_ui::fields::expression_lines(ui, &mut text, 2, tr("always"));
                     typed = r.has_focus();
                     if r.changed() {
                         d.when = stored_condition(&vars, &text);

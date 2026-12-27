@@ -122,8 +122,7 @@ pub struct SymbolEditor {
     pub edit_format: Option<String>,
     /// A picture or SVG drawing to choose for a new symbol (the start page's *From image…*).
     pub pick_image: bool,
-    /// The bodies of the family's 3D model chosen (B13.8): the one whose properties are shown
-    /// and the further ones.
+    /// The bodies of the family's 3D model chosen (B13.8): the one whose properties are shown and the further ones.
     pub bodies: openecraft_parts::chosen::Chosen<usize>,
     /// A change of the bodies asked for by the ribbon's tab 3D, done by the list.
     pub body_op: Option<family::bodies::BodyOp>,
@@ -149,8 +148,7 @@ pub struct SymbolEditor {
     pub drawn: openecraft_parts::chosen::Chosen<Hit>,
     /// Pointer position of the running drag (symbol coordinates, snapped).
     pub drag: Option<P>,
-    /// The grip of the selected element being dragged and the grid point it was last
-    /// dragged to.
+    /// The grip of the selected element being dragged and the grid point it was last dragged to.
     pub grip: Option<(symbol_grips::Grab, Option<P>)>,
     /// The selected element being turned.
     pub turning: Option<(symbol_grips::Turning, Turn)>,
@@ -277,10 +275,8 @@ pub struct SymbolEditor {
     /// of and its values; none: those of the base configuration with the value edited.
     pub preview_values: Option<(String, Vec<String>)>,
     /// The elements of the base form the rules hide with the values of the preview (review
-    /// R50.11: 2D as 3D, drawn pale with "Show the unseen pale", else not).
+    /// R50.11: 2D as 3D, drawn pale with "Show the unseen pale", else not); `elsewhere_2d`: those of the layer edited hidden in another value or variant (R61.8: orange).
     pub hidden_2d: Vec<usize>,
-    /// The elements of the layer edited hidden in another value or variant (review R61.8: marked
-    /// orange on the drawing area after the legend).
     pub elsewhere_2d: Vec<usize>,
     /// The elements of the layers of the number in the context of the drawing area (review
     /// R41.4): their place among the elements drawn under, the key of their layer and their
@@ -1839,7 +1835,7 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
         let s = match (se.hidden_2d.contains(&i), se.changed_own.contains(&i)) {
             (true, _) if !se.expert.faded => continue,
             (true, _) => marks::State::Hidden,
-            (false, changed) => marks::switched(&[own_state(changed, se.elsewhere_2d.contains(&i))], switches)[0],
+            (false, changed) => marks::switched(&[marks::own_state(changed, se.elsewhere_2d.contains(&i))], switches)[0],
         };
         // B13.7: an element a rule changes is drawn as the rule makes it; its own place (without
         // the rule) dashed with *Place without the rules*, and while it is chosen (what its grips
@@ -1889,16 +1885,6 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     }
     if let Some(q) = ptr {
         painter.text(rect.left_top() + vec2(6.0, 6.0), egui::Align2::LEFT_TOP, format!("x {:.1}  y {:.1} mm", q.x, q.y), egui::FontId::monospace(11.0), pal.frame);
-    }
-}
-
-/// The state of an own element of the drawing area after the rule (B19): changed green, else
-/// hidden in another value or variant orange (review R61.8), else as it is.
-pub fn own_state(changed: bool, elsewhere: bool) -> marks::State {
-    match (changed, elsewhere) {
-        (true, _) => marks::State::Changed,
-        (false, true) => marks::State::Elsewhere,
-        _ => marks::State::Own,
     }
 }
 

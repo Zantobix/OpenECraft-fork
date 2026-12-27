@@ -634,14 +634,51 @@ pub fn choice<T: PartialEq + Clone>(ui: &mut egui::Ui, id: impl std::hash::Hash 
 
 /// [`choice`] of `width` points (B9.1: the one field of a choice, sized for long titles).
 pub fn choice_of_width<T: PartialEq + Clone>(ui: &mut egui::Ui, id: impl std::hash::Hash + std::fmt::Debug, value: &mut T, list: &[(T, String)], width: f32) -> bool {
+    let list: Vec<(T, String, String)> = list.iter().map(|(v, t)| (v.clone(), t.clone(), String::new())).collect();
+    choice_tipped(ui, id, value, &list, width).changed()
+}
+
+/// [`choice_of_width`] whose values each say what they mean in a tip (`list`: value, title, tip;
+/// an empty tip: none). A title too long for its row ends in "…", never a second line (B9.1: the
+/// one field of a choice, wherever a value is chosen from a list). The field, changed when another was chosen.
+pub fn choice_tipped<T: PartialEq + Clone>(ui: &mut egui::Ui, id: impl std::hash::Hash + std::fmt::Debug, value: &mut T, list: &[(T, String, String)], width: f32) -> egui::Response {
     let before = value.clone();
-    let shown = list.iter().find(|(v, _)| v == value).map(|(_, t)| t.clone()).unwrap_or_default();
-    egui::ComboBox::from_id_salt(id).width(width).selected_text(shown).show_ui(ui, |ui| {
+    let shown = list.iter().find(|(v, _, _)| v == value).map(|(_, t, _)| t.clone()).unwrap_or_default();
+    let mut resp = egui::ComboBox::from_id_salt(id).width(width).truncate().selected_text(shown).show_ui(ui, |ui| {
+        for (v, t, tip) in list {
+            let r = ui.selectable_value(value, v.clone(), t);
+            if !tip.is_empty() {
+                r.on_hover_text(tip);
+            }
+        }
+    }).response;
+    if *value != before {
+        resp.mark_changed();
+    }
+    resp
+}
+
+/// The field of several values of a list (B9.1: what a device may be mounted on, several at
+/// once): the titles chosen (`shown`) in the field, its list a tick for each value of `list` and
+/// on top `none` (none chosen). Whether the values chosen changed.
+pub fn several<T: PartialEq + Clone>(ui: &mut egui::Ui, id: impl std::hash::Hash + std::fmt::Debug, chosen: &mut Vec<T>, list: &[(T, String)], (none, shown): (&str, &str), width: f32) -> bool {
+    let before = chosen.clone();
+    egui::ComboBox::from_id_salt(id).width(width).truncate().selected_text(shown).show_ui(ui, |ui| {
+        if ui.selectable_label(chosen.is_empty(), none).clicked() {
+            chosen.clear();
+        }
         for (v, t) in list {
-            ui.selectable_value(value, v.clone(), t);
+            let mut on = chosen.contains(v);
+            if ui.checkbox(&mut on, t).changed() {
+                if on {
+                    chosen.push(v.clone());
+                } else {
+                    chosen.retain(|x| x != v);
+                }
+            }
         }
     });
-    *value != before
+    *chosen != before
 }
 
 /// The field of yes or no.
@@ -727,6 +764,12 @@ pub fn named_text(ui: &mut egui::Ui, value: &mut String, names: &[(String, Strin
         changed = true;
     }
     changed
+}
+
+/// The field of a condition or an expression written over `rows` lines (B9.1: a rule written as
+/// text), as wide as its row, `hint` while it is empty.
+pub fn expression_lines(ui: &mut egui::Ui, value: &mut String, rows: usize, hint: &str) -> egui::Response {
+    ui.add(egui::TextEdit::multiline(value).code_editor().desired_rows(rows).desired_width(f32::INFINITY).hint_text(hint.to_string()))
 }
 
 /// The field of an expression with, beside it, the value it has for the values shown

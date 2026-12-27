@@ -1285,25 +1285,22 @@ fn new_block(vars: &[Var]) -> Block {
 /// it is to be taken away.
 fn block_ui(ui: &mut egui::Ui, vars: &[Var], b: &mut Block, id: egui::Id) -> bool {
     let mut gone = false;
-    let shown = vars.iter().find(|v| v.name == b.var).map_or_else(|| b.var.clone(), |v| v.shown.clone());
-    egui::ComboBox::from_id_salt(id.with("var")).width(130.0).selected_text(shown).show_ui(ui, |ui| {
-        for v in vars {
-            if ui.selectable_label(v.name == b.var, &v.shown).clicked() && v.name != b.var {
-                *b = Block { var: v.name.clone(), ..new_block(std::slice::from_ref(v)) };
-            }
+    // B9.1: the one field of a choice for the parameter, the comparison and the value.
+    let mut var = b.var.clone();
+    let list: Vec<(String, String)> = vars.iter().map(|v| (v.name.clone(), v.shown.clone())).collect();
+    if openecraft_ui::fields::choice(ui, id.with("var"), &mut var, &list) {
+        if let Some(v) = vars.iter().find(|v| v.name == var) {
+            *b = Block { var: v.name.clone(), ..new_block(std::slice::from_ref(v)) };
         }
-    });
+    }
     let Some(v) = vars.iter().find(|v| v.name == b.var).cloned() else { return true };
     let offered = compares(&v.kind);
     if !offered.contains(&b.cmp) {
         b.cmp = offered[0];
     }
     if offered.len() > 1 {
-        egui::ComboBox::from_id_salt(id.with("cmp")).width(110.0).selected_text(b.cmp.short()).show_ui(ui, |ui| {
-            for c in offered {
-                ui.selectable_value(&mut b.cmp, c, c.title());
-            }
-        });
+        let list: Vec<(Compare, String)> = offered.iter().map(|c| (*c, c.title().to_string())).collect();
+        openecraft_ui::fields::choice_of_width(ui, id.with("cmp"), &mut b.cmp, &list, 110.0);
     } else {
         ui.label("=");
     }
@@ -1332,26 +1329,18 @@ fn block_ui(ui: &mut egui::Ui, vars: &[Var], b: &mut Block, id: egui::Id) -> boo
             if let Some(k) = drop {
                 b.values.remove(k);
             }
-            let rest: Vec<&String> = v.values.iter().filter(|x| !b.values.contains(x)).collect();
-            if !rest.is_empty() {
-                egui::ComboBox::from_id_salt(id.with("more")).width(28.0).selected_text("").show_ui(ui, |ui| {
-                    for x in rest {
-                        if ui.selectable_label(false, x).clicked() {
-                            b.values.push(x.clone());
-                        }
-                    }
-                });
+            let rest: Vec<(String, String)> = v.values.iter().filter(|x| !b.values.contains(x)).map(|x| (x.clone(), x.clone())).collect();
+            let mut more = String::new();
+            if !rest.is_empty() && openecraft_ui::fields::choice_of_width(ui, id.with("more"), &mut more, &rest, 28.0) {
+                b.values.push(more);
             }
         }
         (VarKind::Choice { .. }, _) => {
-            let now = b.values.first().cloned().unwrap_or_default();
-            egui::ComboBox::from_id_salt(id.with("val")).width(130.0).selected_text(&now).show_ui(ui, |ui| {
-                for x in &v.values {
-                    if ui.selectable_label(*x == now, x).clicked() {
-                        b.values = vec![x.clone()];
-                    }
-                }
-            });
+            let mut now = b.values.first().cloned().unwrap_or_default();
+            let list: Vec<(String, String)> = v.values.iter().map(|x| (x.clone(), x.clone())).collect();
+            if openecraft_ui::fields::choice(ui, id.with("val"), &mut now, &list) {
+                b.values = vec![now];
+            }
         }
         // Review R53.11: a number of pieces is a whole number in its range (B9.1: the field
         // of its kind of value).
@@ -1798,21 +1787,14 @@ pub fn overview_window(ctx: &egui::Context, prj: &Project, key: &str, se: &mut S
         let (param, element) = &mut se.expert.overview_filter;
         ui.horizontal(|ui| {
             ui.label(tr("Parameter"));
-            egui::ComboBox::from_id_salt("symed_overview_param").selected_text(if param.is_empty() { tr("all").to_string() } else { var_of(&vars, param).map_or_else(|| param.clone(), |v| v.shown.clone()) }).show_ui(ui, |ui| {
-                ui.selectable_value(param, String::new(), tr("all"));
-                for v in &vars {
-                    ui.selectable_value(param, v.name.clone(), &v.shown);
-                }
-            });
+            let all = || (String::new(), tr("all").to_string());
+            let list: Vec<(String, String)> = std::iter::once(all()).chain(vars.iter().map(|v| (v.name.clone(), v.shown.clone()))).collect();
+            openecraft_ui::fields::choice_of_width(ui, "symed_overview_param", param, &list, 180.0);
             ui.label(tr("Element"));
             let mut names: Vec<String> = lines.iter().map(|l| l.element.clone()).collect();
             names.dedup();
-            egui::ComboBox::from_id_salt("symed_overview_element").selected_text(if element.is_empty() { tr("all").to_string() } else { element.clone() }).show_ui(ui, |ui| {
-                ui.selectable_value(element, String::new(), tr("all"));
-                for n in &names {
-                    ui.selectable_value(element, n.clone(), n);
-                }
-            });
+            let list: Vec<(String, String)> = std::iter::once(all()).chain(names.iter().map(|n| (n.clone(), n.clone()))).collect();
+            openecraft_ui::fields::choice_of_width(ui, "symed_overview_element", element, &list, 180.0);
         });
         ui.separator();
         let reads = |l: &OverviewLine, p: &str| p.is_empty() || l.when.as_deref().is_some_and(|w| expr::parse(w).is_ok_and(|e| e.names().iter().any(|n| var_of(&vars, n).is_some_and(|v| v.name == p) || value_of(&vars, n).is_some_and(|(v, _)| v.name == p))));

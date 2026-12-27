@@ -1728,21 +1728,16 @@ impl App {
                                             ui.horizontal_wrapped(|ui| {
                                                 ui.add_space(INDENT as f32);
                                                 let mut now = kind;
-                                                egui::ComboBox::from_id_salt(("symed_group_kind", &folder)).width(96.0).truncate().selected_text(match kind {
-                                                    families::ChoiceKind::Exactly => tr("Exactly one"),
-                                                    families::ChoiceKind::AtMost => tr("At most one"),
-                                                    families::ChoiceKind::Together => tr("Each yes or no"),
-                                                }).show_ui(ui, |ui| {
-                                                    // A choice is not turned into separate yes/no values here (R35.3).
-                                                    for k in kinds_offered(kind) {
-                                                        let (name, tip) = match k {
-                                                            families::ChoiceKind::Exactly => (tr("Exactly one"), tr("Always one of the values, the default when none is chosen; it cannot be taken away")),
-                                                            families::ChoiceKind::AtMost => (tr("At most one"), tr("None or one of the values")),
-                                                            families::ChoiceKind::Together => (tr("Each yes or no"), tr("The values do not exclude each other: the folder only groups them")),
-                                                        };
-                                                        ui.selectable_value(&mut now, k, name).on_hover_text(tip);
-                                                    }
-                                                });
+                                                // B9.1: the one field of a choice. A choice is not turned into separate yes/no values here (R35.3).
+                                                let list: Vec<(families::ChoiceKind, String, String)> = kinds_offered(kind).into_iter().map(|k| {
+                                                    let (name, tip) = match k {
+                                                        families::ChoiceKind::Exactly => (tr("Exactly one"), tr("Always one of the values, the default when none is chosen; it cannot be taken away")),
+                                                        families::ChoiceKind::AtMost => (tr("At most one"), tr("None or one of the values")),
+                                                        families::ChoiceKind::Together => (tr("Each yes or no"), tr("The values do not exclude each other: the folder only groups them")),
+                                                    };
+                                                    (k, name.to_string(), tip.to_string())
+                                                }).collect();
+                                                openecraft_ui::fields::choice_tipped(ui, ("symed_group_kind", &folder), &mut now, &list, 96.0);
                                                 let mut d = default.clone();
                                                 if kind != families::ChoiceKind::Together {
                                                     // Only what makes sense (R34.3): the values build on each
@@ -1751,12 +1746,8 @@ impl App {
                                                     let why = tr("The values build on each other from the bottom up: the bottom value is the base, so it is the default (at most one: or none). Another default: drag that value to the bottom.");
                                                     ui.label(RichText::new(tr("Default")).weak()).on_hover_text(why);
                                                     let choices = family_key.as_deref().map(|k| families::default_choices(prj, k, &folder)).unwrap_or_default();
-                                                    egui::ComboBox::from_id_salt(("symed_group_default", &folder)).width(80.0).truncate().selected_text(default_name.clone()).show_ui(ui, |ui| {
-                                                        for c in &choices {
-                                                            let name = if c.is_empty() { tr("none").to_string() } else { os.iter().find(|x| &x.key == c).map_or_else(|| c.clone(), |x| x.name.clone()) };
-                                                            ui.selectable_value(&mut d, c.clone(), name);
-                                                        }
-                                                    }).response.on_hover_text(why);
+                                                    let list: Vec<(String, String, String)> = choices.iter().map(|c| (c.clone(), if c.is_empty() { tr("none").to_string() } else { os.iter().find(|x| &x.key == c).map_or_else(|| c.clone(), |x| x.name.clone()) }, String::new())).collect();
+                                                    openecraft_ui::fields::choice_tipped(ui, ("symed_group_default", &folder), &mut d, &list, 80.0).on_hover_text(why);
                                                 }
                                                 if icons::button(ui, Icon::Plus, tr("A value more")).clicked() {
                                                     edits.push(Edit::AddValue(folder.clone()));

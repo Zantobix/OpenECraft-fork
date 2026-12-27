@@ -276,6 +276,16 @@ pub fn under_drawn(d: &mut dyn Draw, under: &[Prim], states: &[State], inst: &Sy
     Mark::ALL.into_iter().filter(|m| used.contains(m)).collect()
 }
 
+/// The state of an own element of the drawing area after the rule (B19): changed green, else
+/// hidden in another value or variant orange (review R61.8, as in 3D), else as it is.
+pub fn own_state(changed: bool, elsewhere: bool) -> State {
+    match (changed, elsewhere) {
+        (true, _) => State::Changed,
+        (false, true) => State::Elsewhere,
+        _ => State::Own,
+    }
+}
+
 /// `states` with the colours switched off drawn as they are (review R58.15, B19: *Mark changes*,
 /// *Mark inherited* and *Mark repeated*, the same switches for the drawing area, the cards and the
 /// further views).

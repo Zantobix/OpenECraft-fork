@@ -131,21 +131,16 @@ pub fn text_field(ui: &mut egui::Ui, prj: &Project, family: &str, text: &mut Str
     let texts = if family.is_empty() { Vec::new() } else { families::texts(prj, family) };
     ui.horizontal(|ui| {
         ui.label(RichText::new(tr("Text at the symbol")).weak()).on_hover_text(tr("Shown beside the symbol on installation plans, e.g. what is connected"));
-        let r = openecraft_ui::fields::line(ui, text, 150.0, tr("own text or a suggestion"));
+        // B9.1: the suggestions of the family in the one list of a field with names (the strip
+        // at its bottom, and while it is typed in those that fit).
+        let names: Vec<(String, String)> = texts.into_iter().map(|t| (t, String::new())).collect();
+        let typed = text.clone();
+        let (r, pick) = openecraft_ui::fields::listed(ui, ui.scope_id().with(("family_texts", family)), &names, &typed, |ui| openecraft_ui::fields::line(ui, text, 150.0, tr("own text or a suggestion")));
         take |= r.lost_focus();
-        // The suggestions of the family in a list beside the field.
-        egui::ComboBox::from_id_salt(("family_texts", family)).width(18.0).selected_text("").show_ui(ui, |ui| {
-            if ui.selectable_label(text.is_empty(), tr("No text")).clicked() {
-                text.clear();
-                take = true;
-            }
-            for t in texts {
-                if ui.selectable_label(*text == t, &t).clicked() {
-                    *text = t;
-                    take = true;
-                }
-            }
-        });
+        if let Some(t) = pick {
+            *text = t;
+            take = true;
+        }
     });
     take
 }

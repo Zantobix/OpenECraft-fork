@@ -4363,14 +4363,10 @@ pub fn new_entry_dialog(ctx: &egui::Context, prj: &Project, se: &mut SymbolEdito
                 if ui.add(egui::Button::selectable(!e.base.is_empty(), tr("a family"))).clicked() && e.base.is_empty() {
                     e.base = all.first().map(|f| f.key.clone()).unwrap_or_default();
                 }
-                let picked = all.iter().find(|f| f.key == e.base).map(|f| families::title(f));
+                // B9.1: the one field of a choice, the families in the order of their tree.
+                let list: Vec<(String, String)> = families::tree_order(&all).into_iter().map(|f| (f.key.clone(), format!("{}{}", "  ".repeat(families::lineage(prj, &f.key).len().saturating_sub(1)), families::title(f)))).collect();
                 ui.add_enabled_ui(!e.base.is_empty(), |ui| {
-                    egui::ComboBox::from_id_salt("symed_new_base").selected_text(picked.unwrap_or_default()).show_ui(ui, |ui| {
-                        for f in families::tree_order(&all) {
-                            let depth = families::lineage(prj, &f.key).len().saturating_sub(1);
-                            ui.selectable_value(&mut e.base, f.key.clone(), format!("{}{}", "  ".repeat(depth), families::title(f)));
-                        }
-                    });
+                    openecraft_ui::fields::choice_of_width(ui, "symed_new_base", &mut e.base, &list, 240.0);
                 });
             });
             ui.end_row();

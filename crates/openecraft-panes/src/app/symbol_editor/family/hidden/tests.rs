@@ -70,8 +70,8 @@ fn what_is_hidden_in_another_variant_is_found_for_the_drawing_area_in_2d_and_3d(
     let k = families::new_from(&mut prj, "socket.schuko", false).unwrap();
     let hid = hidden_elsewhere_3d(&prj, &k);
     let stored = families::bodies_of(&prj, &k);
-    for i in 0..stored.len() {
-        let hides = !hiding_terms(&prj, &k, &openecraft_core::families::rules::view(&prj, &k, &stored[i]).when).is_empty();
+    for (i, b) in stored.iter().enumerate() {
+        let hides = !hiding_terms(&prj, &k, &openecraft_core::families::rules::view(&prj, &k, b).when).is_empty();
         assert_eq!(hid.contains(&i), hides, "body {i}");
     }
 }

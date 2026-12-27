@@ -522,22 +522,10 @@ fn family_row(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut DeviceFamily, r
                 (true, false) => tr_fmt!("As the base family ({})", names(&inherited)),
                 (true, true) => tr("Not set").to_string(),
             };
-            egui::ComboBox::from_id_salt("symed_family_mounting").selected_text(shown).width(320.0).show_ui(ui, |ui| {
-                let none = if inherited.is_empty() { tr("Not set") } else { tr("As the base family") };
-                if ui.selectable_label(own.is_empty(), none).clicked() {
-                    own.clear();
-                }
-                for m in families::Mounting::ALL {
-                    let mut on = own.contains(&m);
-                    if ui.checkbox(&mut on, tr(m.title())).changed() {
-                        if on {
-                            own.push(m);
-                        } else {
-                            own.retain(|x| *x != m);
-                        }
-                    }
-                }
-            });
+            // B9.1: the one field of several values of a list.
+            let none = if inherited.is_empty() { tr("Not set") } else { tr("As the base family") };
+            let list: Vec<(families::Mounting, String)> = families::Mounting::ALL.into_iter().map(|m| (m, tr(m.title()).to_string())).collect();
+            openecraft_ui::fields::several(ui, "symed_family_mounting", &mut own, &list, (none, &shown), 320.0);
             if families::mountings(&f.mounting) != own {
                 f.mounting = families::mounting_text(&own);
             }

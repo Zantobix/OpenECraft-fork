@@ -545,3 +545,26 @@ fn the_text_of_a_field_with_names_keeps_clear_of_the_strip() {
     let strip: egui::Rect = ctx.data(|d| d.get_temp(id.with("strip"))).unwrap();
     assert!(strip.top() - text.bottom() >= 1.0, "{text:?} {strip:?}");
 }
+
+#[test]
+fn the_special_menus_are_fields_of_the_one_set_a_choice_with_tips_and_several_values() {
+    // B9.1 (P25): the menus of the symbol editor are fields of the one set: a choice whose values
+    // say what they mean keeps one line with a long title (where its row is narrow it ends in
+    // "…"), a field of several values changes only when one is ticked.
+    let list: Vec<(u8, String, String)> = vec![(1, "A very long title that does not fit into the field at all".into(), "its tip".into()), (2, "Two".into(), String::new())];
+    let ctx = egui::Context::default();
+    let mut field = egui::Rect::NOTHING;
+    let narrow = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(140.0, 400.0))), ..Default::default() };
+    ctx.run_ui(narrow, |ui| {
+        let mut v = 1u8;
+        let r = choice_tipped(ui, "tipped", &mut v, &list, 80.0);
+        assert!(!r.changed());
+        field = r.rect;
+    })
+    .textures_delta
+    .clear();
+    assert!(field.width() <= 140.0 && field.height() < 2.0 * 16.0, "one line in its row: {field:?}");
+    let mut chosen = vec![2u8];
+    ctx.run_ui(egui::RawInput::default(), |ui| assert!(!several(ui, "several", &mut chosen, &[(1u8, "One".into()), (2, "Two".into())], ("none", "Two"), 80.0))).textures_delta.clear();
+    assert_eq!(chosen, [2]);
+}

@@ -1132,16 +1132,12 @@ pub fn group_line(ui: &mut egui::Ui, prj: &Project, key: &str, (i, now): (usize,
     let groups = families::body_groups(prj, key);
     let name_of = |k: &str| groups.iter().find(|(_, g)| g.key == k).map_or_else(|| tr("none").to_string(), |(_, g)| families::translated(&g.name));
     let mut pick = now.to_string();
-    egui::ComboBox::from_id_salt(("symed_body_group_line", i)).width(openecraft_ui::fields::CHOICE_WIDTH).selected_text(name_of(now)).show_ui(ui, |ui| {
-        ui.selectable_value(&mut pick, String::new(), tr("none"));
-        for (_, g) in &groups {
-            ui.selectable_value(&mut pick, g.key.clone(), families::translated(&g.name));
-        }
-        ui.separator();
-        if icons::text_button(ui, Icon::Plus, tr("New group")).on_hover_text(tr("A new group with this body in it, seen while the value edited is chosen")).clicked() {
-            ui.data_mut(|d| d.insert_temp(egui::Id::unique(MENU_OP), BodyOp::Group(i)));
-        }
-    });
+    // B9.1: the one field of a choice; a new group by the button beside it.
+    let list: Vec<(String, String)> = std::iter::once((String::new(), tr("none").to_string())).chain(groups.iter().map(|(_, g)| (g.key.clone(), name_of(&g.key)))).collect();
+    openecraft_ui::fields::choice(ui, ("symed_body_group_line", i), &mut pick, &list);
+    if icons::button(ui, Icon::Plus, tr("A new group with this body in it, seen while the value edited is chosen")).clicked() {
+        ui.data_mut(|d| d.insert_temp(egui::Id::unique(MENU_OP), BodyOp::Group(i)));
+    }
     if !now.is_empty() && icons::button(ui, Icon::Delete, tr("Delete group: its bodies stay, without a group")).clicked() {
         if let Some(own) = without_group(prj, key, now) {
             edits.push(Edit::Family(Box::new(own)));

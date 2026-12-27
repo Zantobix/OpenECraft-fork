@@ -303,3 +303,12 @@ fn what_is_hidden_in_another_variant_has_a_line_of_the_legend_with_its_switch() 
     switch_result(&mut se);
     assert!(se.preview.elsewhere);
 }
+
+#[test]
+fn an_own_element_hidden_in_another_variant_is_orange_unless_it_is_changed() {
+    // Review R61.8: the 2D drawing area marks an element of the layer edited that another variant
+    // or value hides, as 3D does; green wins.
+    assert_eq!(own_state(false, false), State::Own);
+    assert_eq!(own_state(false, true), State::Elsewhere);
+    assert_eq!(own_state(true, true), State::Changed);
+}
