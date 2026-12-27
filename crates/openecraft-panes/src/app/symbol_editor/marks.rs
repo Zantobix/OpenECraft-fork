@@ -27,6 +27,9 @@ pub enum Mark {
     /// Inherited unchanged from the base form, the variant built on or the base family: blue,
     /// "taken over" (review R60.3).
     Taken,
+    /// Of the layer edited and drawn here, but hidden in another variant or value (review
+    /// R61.8): orange; its properties say where ("Hidden in").
+    Elsewhere,
 }
 
 use openecraft_ui::style::mark;
@@ -54,11 +57,12 @@ pub fn mark_of(s: State) -> Option<Mark> {
         State::Changed => Some(Mark::Changed),
         State::Further => Some(Mark::Repeated),
         State::Hidden => Some(Mark::Hidden),
+        State::Elsewhere => Some(Mark::Elsewhere),
     }
 }
 
 impl Mark {
-    pub const ALL: [Mark; 4] = [Mark::Hidden, Mark::Changed, Mark::Taken, Mark::Repeated];
+    pub const ALL: [Mark; 5] = [Mark::Hidden, Mark::Changed, Mark::Taken, Mark::Repeated, Mark::Elsewhere];
 
     /// The state of the rule it draws.
     pub fn state(self) -> State {
@@ -67,6 +71,7 @@ impl Mark {
             Mark::Changed => State::Changed,
             Mark::Repeated => State::Further,
             Mark::Taken => State::Inherited,
+            Mark::Elsewhere => State::Elsewhere,
         }
     }
 
@@ -83,6 +88,7 @@ impl Mark {
             Mark::Changed => tr_const!("changed against what is inherited"),
             Mark::Repeated => tr_const!("further pieces"),
             Mark::Taken => tr_const!("taken over"),
+            Mark::Elsewhere => tr_const!("hidden in another variant or value"),
         }
     }
 
@@ -93,6 +99,7 @@ impl Mark {
             Mark::Changed => tr_const!("Green: changed against what is inherited, by the value or variant edited or in this family (colour, place, size)"),
             Mark::Repeated => tr_const!("Grey and dashed: the further pieces of what is repeated per piece"),
             Mark::Taken => tr_const!("Blue: inherited unchanged, from the base form, the variant it builds on or the base family"),
+            Mark::Elsewhere => tr_const!("Orange: drawn here, but hidden in another variant or value; its properties say where (Hidden in)"),
         }
     }
 
@@ -120,6 +127,7 @@ impl Mark {
             Mark::Changed => [3, 1, 254],
             Mark::Repeated => [254, 3, 1],
             Mark::Taken => [2, 253, 252],
+            Mark::Elsewhere => [253, 2, 251],
         }
     }
 
@@ -130,6 +138,7 @@ impl Mark {
             Mark::Changed => p.derived,
             Mark::Repeated => p.repeated,
             Mark::Taken => p.inherited,
+            Mark::Elsewhere => p.elsewhere,
             Mark::Hidden => true,
         }
     }
@@ -430,6 +439,7 @@ pub fn switch_mark(se: &mut super::SymbolEditor, mark: Mark) {
         Mark::Changed => &mut se.preview.derived,
         Mark::Repeated => &mut se.preview.repeated,
         Mark::Taken => &mut se.preview.inherited,
+        Mark::Elsewhere => &mut se.preview.elsewhere,
     };
     *on = !*on;
 }
@@ -439,6 +449,17 @@ pub fn switch_mark(se: &mut super::SymbolEditor, mark: Mark) {
 /// (`unseen`).
 pub fn legend_rows(se: &super::SymbolEditor, used: &[Mark], unseen: bool) -> Vec<Mark> {
     Mark::ALL.into_iter().filter(|m| used.contains(m) || (!mark_on(se, *m) && (*m != Mark::Hidden || unseen))).collect()
+}
+
+/// The marks the legend of the 2D drawing area names: every colour of the rule, what is hidden
+/// only when there is some, orange only when an element is hidden in another value or variant
+/// (review R61.8, R39.3).
+pub fn canvas_marks_2d(se: &super::SymbolEditor) -> Vec<Mark> {
+    Mark::ALL.into_iter().filter(|m| match m {
+        Mark::Hidden => se.unseen > 0,
+        Mark::Elsewhere => !se.elsewhere_2d.is_empty(),
+        _ => true,
+    }).collect()
 }
 
 /// One line of the legend in `rect`: the eye (open: the colour is on), the swatch and the short
@@ -552,26 +573,31 @@ pub fn canvas_legend(ui: &mut egui::Ui, area: egui::Rect, se: &mut super::Symbol
 /// Whether the drawing area shows only the result (A-R54.V.3, B13.7): *Result* switched on and
 /// none of the switches it set changed since – the context shown, no marks, nothing pale.
 pub fn result_shown(se: &super::SymbolEditor) -> bool {
-    se.canvas.before.is_some() && result_shown_with([se.canvas.context, se.preview.derived, se.preview.repeated, se.expert.faded, se.preview.inherited])
+    se.canvas.before.is_some() && result_shown_with(result_switches(se))
 }
 
 /// *Result* switched (A-R54.V.3: "Nichtgeltendes ausgegraut, Schalter Ergebnis blendet es aus"):
 /// on, the context is shown and every grey or coloured mark is off (what the values hide is not
 /// drawn, changes and further pieces as they are); off, the switches are as before.
 pub fn switch_result(se: &mut super::SymbolEditor) {
-    let now = [se.canvas.context, se.preview.derived, se.preview.repeated, se.expert.faded, se.preview.inherited];
+    let now = result_switches(se);
     let next = match se.canvas.before.take() {
         Some(before) if result_shown_with(now) => before,
         _ => {
             se.canvas.before = Some(now);
-            [true, false, false, false, false]
+            [true, false, false, false, false, false]
         }
     };
-    [se.canvas.context, se.preview.derived, se.preview.repeated, se.expert.faded, se.preview.inherited] = next;
+    [se.canvas.context, se.preview.derived, se.preview.repeated, se.expert.faded, se.preview.inherited, se.preview.elsewhere] = next;
 }
 
-fn result_shown_with([context, derived, repeated, faded, inherited]: [bool; 5]) -> bool {
-    context && !derived && !repeated && !faded && !inherited
+/// The switches *Result* sets: the context, then every colour of the rule (R61.8: orange too).
+fn result_switches(se: &super::SymbolEditor) -> [bool; 6] {
+    [se.canvas.context, se.preview.derived, se.preview.repeated, se.expert.faded, se.preview.inherited, se.preview.elsewhere]
+}
+
+fn result_shown_with([context, derived, repeated, faded, inherited, elsewhere]: [bool; 6]) -> bool {
+    context && !derived && !repeated && !faded && !inherited && !elsewhere
 }
 
 /// *Display follows editing* switched (A-R54.V.2): off, the variant shown now stays shown and a

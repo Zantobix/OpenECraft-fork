@@ -840,6 +840,7 @@ impl App {
                         };
                         // 2D as 3D (review R50.11): what the rules hide with the values of the preview; B13.7: what they change.
                         (se.hidden_2d, se.unruled_2d) = family::ruled_2d(u, (&look, &active_now), layer.is_none(), se.expert());
+                        se.elsewhere_2d = family::hidden::hidden_elsewhere_2d(prj, &se.doc, u, layer); // R61.8: orange after the legend
                         se.variables = family::filled_variables(prj, &se.doc, &look, &active_now); se.zero_ruled = (layer.is_none() && !u.rules.zero.is_empty()).then(|| u.rules.zero_at(&u.rules.values(&u.layers, &look, &active_now))).flatten();
                         let hides_before: Vec<usize> = u.layers.iter().map(|l| l.hides.len()).collect();
                         let area = ui.scope(|ui| on_layer(layer, u, |u| canvas(ui, se, u, &under, ghosts))).response.rect;
@@ -932,7 +933,7 @@ impl App {
                         family::hidden_2d(ui.ctx(), u, &hides_before, if let Doc::Family(k) = &se.doc { k.as_str() } else { "" });
                         family::hidden_by_rule_2d(ui.ctx(), std::mem::take(&mut se.hidden_asked), if let Doc::Family(k) = &se.doc { k.as_str() } else { "" });
                         if matches!(se.doc, Doc::Family(_)) {
-                            marks::canvas_legend(ui, area, se, &marks::Mark::ALL.into_iter().filter(|m| *m != marks::Mark::Hidden || se.unseen > 0).collect::<Vec<_>>(), (se.unseen > 0, moded)); // R61.4: as in 3D
+                            marks::canvas_legend(ui, area, se, &marks::canvas_marks_2d(se), (se.unseen > 0, moded)); // R61.4: as in 3D
                         }
                         ui.weak(family::hint_line(se, &editing, false));
                     }

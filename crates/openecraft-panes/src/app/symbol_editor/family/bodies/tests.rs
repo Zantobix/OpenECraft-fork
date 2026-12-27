@@ -1848,3 +1848,22 @@ fn a_condition_names_a_variant_by_its_name_not_by_its_key() {
     let text = condition_text(&prj, &key, &["!two_way".to_string()]);
     assert!(!text.contains("two_way"), "{text}");
 }
+
+#[test]
+fn a_body_hidden_in_another_variant_is_orange_where_it_is_drawn_as_it_is() {
+    // Review R61.8: on the drawing area a body drawn as it is and hidden in another variant or
+    // value is orange after the legend; the one chosen and one of another mark keep theirs; off
+    // with its switch.
+    let plain = || Body::new(Shape::Box { size: [1.0; 3] });
+    let list = vec![plain(), plain(), Body { color: Mark::Changed.key(), ..plain() }, plain()];
+    let mut marked = list.clone();
+    marked[1].color = CHOSEN;
+    elsewhere_marked(&mut marked, &[0, 1, 2], Preview::default());
+    assert_eq!(marked[0].color, Mark::Elsewhere.key());
+    assert_eq!(marked[1].color, CHOSEN);
+    assert_eq!(marked[2].color, Mark::Changed.key());
+    assert_eq!(marked[3].color, list[3].color, "not hidden elsewhere");
+    let mut off = list.clone();
+    elsewhere_marked(&mut off, &[0], Preview { elsewhere: false, ..Preview::default() });
+    assert_eq!(off[0].color, list[0].color);
+}

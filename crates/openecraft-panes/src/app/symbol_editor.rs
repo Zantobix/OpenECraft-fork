@@ -279,6 +279,9 @@ pub struct SymbolEditor {
     /// The elements of the base form the rules hide with the values of the preview (review
     /// R50.11: 2D as 3D, drawn pale with "Show the unseen pale", else not).
     pub hidden_2d: Vec<usize>,
+    /// The elements of the layer edited hidden in another value or variant (review R61.8: marked
+    /// orange on the drawing area after the legend).
+    pub elsewhere_2d: Vec<usize>,
     /// The elements of the layers of the number in the context of the drawing area (review
     /// R41.4): their place among the elements drawn under, the key of their layer and their
     /// index there.
@@ -355,7 +358,7 @@ pub fn zoomed(zoom: f32, factor: f32) -> f32 {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: true, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, bodies: Default::default(), body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, drawn: Default::default(), drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, reveal: None, band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, place_after: None, from_project: Default::default(), windowed: false, placed: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, expert: Default::default(), rule_target: None, help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, quit_after: None, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, hidden_2d: Vec::new(), count_under: Vec::new(), peer_from: None, further_under: 0..0, under_states: Vec::new(), first_piece: false, canvas_size: CANVAS, count_pick: None, connection: None, body_drag: None, drag_starts: Vec::new(), reveal_body: false, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_own: Vec::new(), hidden_asked: Vec::new(), unseen: 0, unruled_2d: Vec::new(), variables: Default::default(), zero_ruled: None, grid_snap: true }
+        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: true, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, bodies: Default::default(), body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, drawn: Default::default(), drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, reveal: None, band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, place_after: None, from_project: Default::default(), windowed: false, placed: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, expert: Default::default(), rule_target: None, help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, quit_after: None, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, hidden_2d: Vec::new(), elsewhere_2d: Vec::new(), count_under: Vec::new(), peer_from: None, further_under: 0..0, under_states: Vec::new(), first_piece: false, canvas_size: CANVAS, count_pick: None, connection: None, body_drag: None, drag_starts: Vec::new(), reveal_body: false, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_own: Vec::new(), hidden_asked: Vec::new(), unseen: 0, unruled_2d: Vec::new(), variables: Default::default(), zero_ruled: None, grid_snap: true }
     }
 }
 
@@ -1836,7 +1839,7 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
         let s = match (se.hidden_2d.contains(&i), se.changed_own.contains(&i)) {
             (true, _) if !se.expert.faded => continue,
             (true, _) => marks::State::Hidden,
-            (false, changed) => marks::switched(&[if changed { marks::State::Changed } else { marks::State::Own }], switches)[0],
+            (false, changed) => marks::switched(&[own_state(changed, se.elsewhere_2d.contains(&i))], switches)[0],
         };
         // B13.7: an element a rule changes is drawn as the rule makes it; its own place (without
         // the rule) dashed with *Place without the rules*, and while it is chosen (what its grips
@@ -1886,6 +1889,16 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     }
     if let Some(q) = ptr {
         painter.text(rect.left_top() + vec2(6.0, 6.0), egui::Align2::LEFT_TOP, format!("x {:.1}  y {:.1} mm", q.x, q.y), egui::FontId::monospace(11.0), pal.frame);
+    }
+}
+
+/// The state of an own element of the drawing area after the rule (B19): changed green, else
+/// hidden in another value or variant orange (review R61.8), else as it is.
+pub fn own_state(changed: bool, elsewhere: bool) -> marks::State {
+    match (changed, elsewhere) {
+        (true, _) => marks::State::Changed,
+        (false, true) => marks::State::Elsewhere,
+        _ => marks::State::Own,
     }
 }
 

@@ -275,3 +275,31 @@ fn the_legend_stands_in_the_lower_left_corner_of_the_drawing_area() {
     assert_eq!(rects[2].bottom(), area.bottom() - 8.0);
     assert!(rects.windows(2).all(|w| w[0].bottom() == w[1].top()), "one under the other");
 }
+
+#[test]
+fn what_is_hidden_in_another_variant_has_a_line_of_the_legend_with_its_switch() {
+    // Review R61.8: what is drawn here and hidden in another variant or value is marked on the
+    // drawing area after the legend (orange, the one table), its line switches it as the others.
+    use super::super::SymbolEditor;
+    use openecraft_ui::style::mark;
+    assert_eq!(mark_of(State::Elsewhere), Some(Mark::Elsewhere));
+    assert_eq!(mark::look(State::Elsewhere).line, Some(mark::ELSEWHERE));
+    for m in Mark::ALL.into_iter().filter(|m| *m != Mark::Elsewhere) {
+        assert_ne!(m.fill(), Mark::Elsewhere.fill(), "{m:?}");
+        assert_ne!(m.key(), Mark::Elsewhere.key(), "{m:?}");
+    }
+    let mut se = SymbolEditor::default();
+    assert!(mark_on(&se, Mark::Elsewhere), "on at first");
+    assert!(!canvas_marks_2d(&se).contains(&Mark::Elsewhere), "a line only where something is hidden elsewhere");
+    se.elsewhere_2d = vec![0];
+    assert!(canvas_marks_2d(&se).contains(&Mark::Elsewhere));
+    switch_mark(&mut se, Mark::Elsewhere);
+    assert!(!se.preview.elsewhere && legend_rows(&se, &[], false).contains(&Mark::Elsewhere), "off, its line stays");
+    assert_eq!(switched(&[State::Elsewhere], se.preview), [State::Own]);
+    switch_mark(&mut se, Mark::Elsewhere);
+    // Result takes it off as every other colour and gives it back.
+    switch_result(&mut se);
+    assert!(result_shown(&se) && !se.preview.elsewhere);
+    switch_result(&mut se);
+    assert!(se.preview.elsewhere);
+}

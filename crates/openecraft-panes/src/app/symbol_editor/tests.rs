@@ -642,3 +642,12 @@ fn the_handles_of_a_turned_text_turn_with_it() {
     drawn::scale_turned(&mut u, &se.selection(), &from, ((0, -1), bottom + (top - bottom) * 2.0), (false, false));
     assert!(matches!(&u.prims[0], Prim::Text { size, angle: Some(a), .. } if (*size - 6.0).abs() < 1e-2 && (*a - 30.0).abs() < 1e-3), "{:?}", u.prims[0]);
 }
+
+#[test]
+fn an_own_element_hidden_in_another_variant_is_orange_unless_it_is_changed() {
+    // Review R61.8: the 2D drawing area marks an element of the layer edited that another variant
+    // or value hides, as 3D does; green wins.
+    assert_eq!(own_state(false, false), marks::State::Own);
+    assert_eq!(own_state(false, true), marks::State::Elsewhere);
+    assert_eq!(own_state(true, true), marks::State::Changed);
+}

@@ -70,6 +70,27 @@ pub fn hidden_list_2d(prj: &Project, doc: &Doc, u: &UserSymbol, layer: Option<us
     element_by_values(u, &key, k).into_iter().filter(|(_, changed)| !changed).map(|(j, _)| (j, Hidden { name: layer_title(prj, doc, &u.layers[j]), row: row_of_layer(&u.layers[j]) })).collect()
 }
 
+/// The elements of layer `layer` of `u` hidden in another value or variant (review R61.8: marked
+/// orange on the drawing area after the legend), read as their "Hidden in" ([`hidden_list_2d`]).
+pub fn hidden_elsewhere_2d(prj: &Project, doc: &Doc, u: &UserSymbol, layer: Option<usize>) -> Vec<usize> {
+    let n = match layer {
+        None => u.prims.len(),
+        Some(i) => u.layers.get(i).map_or(0, |l| l.prims.len()),
+    };
+    (0..n).filter(|k| !hidden_list_2d(prj, doc, u, layer, *k).is_empty()).collect()
+}
+
+/// The bodies of family `key` hidden in another value or variant (review R61.8: marked orange on
+/// the drawing area after the legend), read as their "Hidden in" ([`hiding_terms`]).
+pub fn hidden_elsewhere_3d(prj: &Project, key: &str) -> Vec<usize> {
+    families::bodies_of(prj, key)
+        .iter()
+        .enumerate()
+        .filter(|(_, b)| !hiding_terms(prj, key, &openecraft_core::families::rules::view(prj, key, *b).when).is_empty())
+        .map(|(i, _)| i)
+        .collect()
+}
+
 /// Element `k` of layer `layer` of `u` drawn again in layer `j` that hid it (review R61.8).
 pub fn show_again_2d(u: &mut UserSymbol, layer: Option<usize>, k: usize, j: usize) {
     let Some(key) = element_layer_key(u, layer) else { return };

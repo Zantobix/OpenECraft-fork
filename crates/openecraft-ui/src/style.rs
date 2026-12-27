@@ -115,6 +115,9 @@ pub mod mark {
     /// The mark of a rule and the numbered marks of a help picture: yellow, with a dark rim.
     pub const RULE: [u8; 3] = [250, 210, 70];
     pub const RULE_RIM: [u8; 3] = [120, 90, 0];
+    /// Drawn here, hidden in another variant or value (review R61.8: a mark on the drawing
+    /// area after the legend): orange.
+    pub const ELSEWHERE: [u8; 3] = [236, 132, 36];
     /// The edges of a 3D model: a grey line.
     pub const EDGE: [u8; 3] = [105, 110, 120];
     /// The fill of what is drawn grey (the further pieces, what is hidden in the variant):
@@ -142,6 +145,8 @@ pub mod mark {
         Further,
         /// Not of the variant shown or hidden in it, seen only with "Show the unseen pale".
         Hidden,
+        /// Of the layer edited and drawn, but hidden in another variant or value (review R61.8).
+        Elsewhere,
     }
 
     /// How an element of a [`State`] is drawn: in a colour of its own for its lines and
@@ -156,13 +161,15 @@ pub mod mark {
     /// The rule (B19, review R58.12): what is the layer's own is drawn as it is; what it
     /// inherits unchanged is blue, "taken over" as the legend says (review R60.3); changed is
     /// green; grey (dark faces, light lines) only the further pieces, dashed, and what is
-    /// hidden in the variant.
-    pub const RULE_TABLE: [(State, Look); 5] = [
+    /// hidden in the variant; orange what is drawn here and hidden in another variant or value
+    /// (review R61.8).
+    pub const RULE_TABLE: [(State, Look); 6] = [
         (State::Own, Look { line: None, fill: None, dashed: false }),
         (State::Inherited, Look { line: Some(TAKEN), fill: Some(TAKEN), dashed: false }),
         (State::Changed, Look { line: Some(CHANGED), fill: Some(CHANGED), dashed: false }),
         (State::Further, Look { line: Some(GREY_LINE), fill: Some(FURTHER_FILL), dashed: true }),
         (State::Hidden, Look { line: Some(GREY_LINE), fill: Some(GREY_FILL), dashed: false }),
+        (State::Elsewhere, Look { line: Some(ELSEWHERE), fill: Some(ELSEWHERE), dashed: false }),
     ];
 
     /// How state `s` is drawn, from [`RULE_TABLE`].

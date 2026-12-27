@@ -2422,6 +2422,7 @@ pub fn drawn_list(prj: &Project, key: &str, (look, shown): (&str, &[String]), (r
             let at = chosen.and_then(|c| kept.iter().position(|i| *i == c));
             let at_kept = |of: &[usize]| kept.iter().enumerate().filter(|(_, i)| of.contains(i)).map(|(j, _)| j).collect::<Vec<_>>();
             let mut list = tinted_in(&list, row, at, Some(p), (&at_kept(&added), &at_kept(&changed)));
+            elsewhere_marked(&mut list, &at_kept(&super::hidden::hidden_elsewhere_3d(prj, key)), p); // R61.8
             faded_hidden(&mut list, &values, faded);
             // Review R47.12: what a body cuts away is seen through, after the rest.
             // Review R51.23: only that of the body chosen.
@@ -2432,6 +2433,7 @@ pub fn drawn_list(prj: &Project, key: &str, (look, shown): (&str, &[String]), (r
         }
         Shown::Expert { faded, marks: p } => {
             let mut list = tinted_in(bodies, row, chosen, Some(p), (&added, &changed));
+            elsewhere_marked(&mut list, &super::hidden::hidden_elsewhere_3d(prj, key), p); // R61.8
             faded_hidden(&mut list, &values, faded);
             some(switched_copies(repeated_split(&list, &values, chosen, true), &list, p))
         }

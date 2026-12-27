@@ -1294,7 +1294,7 @@ pub struct Canvas {
     /// The grid of the step is drawn, in 2D and in 3D (B14.2).
     pub grid: bool,
     /// *Result* (A-R54.V.3): the switches of the marks before it, given back when it goes off.
-    pub before: Option<[bool; 5]>,
+    pub before: Option<[bool; 6]>,
     /// A-R54.V.2: the display follows the editing (the value edited is shown); off, the variant
     /// shown is `shown_variant` and only the values chosen are shown, said over the drawing area.
     pub follows: bool,
@@ -1321,6 +1321,8 @@ pub struct Preview {
     pub repeated: bool,
     /// What is inherited unchanged marked blue, "taken over" (B19, review R60.3).
     pub inherited: bool,
+    /// What is drawn here and hidden in another variant or value marked orange (review R61.8).
+    pub elsewhere: bool,
     /// The variables of the texts (`{count}`) filled in with the values shown.
     pub filled: bool,
     /// The wall or the mounting rail shown, seen through (R37.14, R37.15).
@@ -1332,7 +1334,7 @@ pub struct Preview {
 
 impl Default for Preview {
     fn default() -> Self {
-        Preview { derived: true, repeated: true, inherited: true, filled: true, mounting: true, pieces: None }
+        Preview { derived: true, repeated: true, inherited: true, elsewhere: true, filled: true, mounting: true, pieces: None }
     }
 }
 

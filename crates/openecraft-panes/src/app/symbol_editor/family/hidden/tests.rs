@@ -51,3 +51,27 @@ fn a_grey_element_picked_says_where_it_is_hidden_too() {
     assert!(here, "hidden in the layer edited");
     assert!(texts.iter().any(|t| t == "Hidden in") && texts.iter().any(|t| t == "Show there again"), "{texts:?}");
 }
+
+#[test]
+fn what_is_hidden_in_another_variant_is_found_for_the_drawing_area_in_2d_and_3d() {
+    // Review R61.8: the drawing area marks what is hidden in another variant or value, read as its
+    // "Hidden in": in 2D the curve of the on/off switch the push button hides, in 3D a body a value
+    // hides with "!v".
+    let prj = Project::default();
+    let doc = Doc::Family("switch".into());
+    let u = drawings::draft(&prj, "switch", Drawing::Plan, &installation::current_drawing_of(Drawing::Plan)).unwrap();
+    let on_off = u.layers.iter().position(|l| l.role == LayerRole::Variant && l.key == "on_off");
+    let found: Vec<(Option<usize>, usize)> = std::iter::once(None).chain(on_off.map(Some)).flat_map(|l| hidden_elsewhere_2d(&prj, &doc, &u, l).into_iter().map(move |k| (l, k))).collect();
+    assert!(!found.is_empty(), "an element hidden in a variant");
+    for (l, k) in &found {
+        assert!(!hidden_list_2d(&prj, &doc, &u, *l, *k).is_empty());
+    }
+    let mut prj = Project::default();
+    let k = families::new_from(&mut prj, "socket.schuko", false).unwrap();
+    let hid = hidden_elsewhere_3d(&prj, &k);
+    let stored = families::bodies_of(&prj, &k);
+    for i in 0..stored.len() {
+        let hides = !hiding_terms(&prj, &k, &openecraft_core::families::rules::view(&prj, &k, &stored[i]).when).is_empty();
+        assert_eq!(hid.contains(&i), hides, "body {i}");
+    }
+}

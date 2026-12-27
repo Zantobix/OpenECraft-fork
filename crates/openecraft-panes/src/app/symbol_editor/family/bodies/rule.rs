@@ -160,6 +160,20 @@ pub fn tinted_in(bodies: &[Body], row: &Row, chosen: Option<usize>, marks: Optio
         .collect()
 }
 
+/// The bodies at `of` of a list made with [`tinted_in`] that are drawn as they are (their own,
+/// not chosen, no other mark) marked orange with *Mark hidden elsewhere* of `p` on: drawn here,
+/// hidden in another value or variant (review R61.8, the same rule as in 2D).
+pub fn elsewhere_marked(list: &mut [Body], of: &[usize], p: Preview) {
+    if !p.elsewhere {
+        return;
+    }
+    for i in of {
+        if let Some(b) = list.get_mut(*i).filter(|b| b.color != CHOSEN && !Mark::ALL.iter().any(|m| m.key() == b.color)) {
+            marked_as(b, Mark::Elsewhere);
+        }
+    }
+}
+
 /// The value or variant a body taken over is hidden with when it is deleted while row `row`
 /// is edited (reviews R47.14, R58.16: one rule for every value and variant; a number has none).
 pub fn hiding_value(row: &Row) -> Option<&str> {
