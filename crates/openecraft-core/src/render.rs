@@ -1075,11 +1075,7 @@ fn draw_prims_resolved(d: &mut dyn Draw, prims: &[Prim], s: &SymbolInst, ink: In
             }
             Prim::Text { pos, text, size, anchor, angle, color, width_factor, valign } => {
                 let text_ink = own(color, text_ink);
-                let v = match valign {
-                    crate::symbols::VAlign::Middle => VAnchor::Middle,
-                    crate::symbols::VAlign::Top => VAnchor::Top,
-                    crate::symbols::VAlign::Bottom => VAnchor::Bottom,
-                };
+                let v = VAnchor::from(*valign);
                 d.graphic(true);
                 let style = TextStyle { width: crate::model::width_factor(*width_factor), ..TextStyle::plain(*size, *anchor, v) };
                 draw_symbol_text(d, s, *pos, text, &style, *angle, text_ink, &graphics);

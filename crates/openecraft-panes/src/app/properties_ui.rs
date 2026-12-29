@@ -1287,7 +1287,7 @@ pub fn property_row(ui: &mut egui::Ui, values: Reader<'_>, obj: &Object, st: &mu
             if properties::overridden(prj, obj, k) {
                 let (value, level) = properties::inherited_origin(prj, obj, k).unwrap_or((String::new(), Origin::None));
                 let mut text = tr_fmt!("Overridden: inherited value is {}", d.format(&value));
-                if let Some(level) = origin_hint(level) {
+                if let Some(level) = origin_hint(prj, obj, k, level) {
                     text = format!("{text}\n{level}");
                 }
                 ui.label(RichText::new("*").color(ui.visuals().warn_fg_color)).on_hover_text(text);

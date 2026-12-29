@@ -34,7 +34,7 @@ fn a_connection_per_piece_repeats_with_its_own_2d_step() {
     // Review R52.4: the schematic repeats a connection per piece with a distance of its own.
     use crate::model::families::Connection;
     use crate::symbols::layers as lay;
-    let mut u = UserSymbol { pins: vec![UserPin { pos: lay::P { x: 0.0, y: 0.0 }, label: "L".into(), internal: false }, UserPin { pos: lay::P { x: 2.0, y: 0.0 }, label: "N".into(), internal: false }], ..Default::default() };
+    let mut u = UserSymbol { pins: vec![UserPin { pos: lay::P { x: 0.0, y: 0.0 }, label: "L".into(), internal: false, when: String::new() }, UserPin { pos: lay::P { x: 2.0, y: 0.0 }, label: "N".into(), internal: false, when: String::new() }], ..Default::default() };
     let list = vec![Connection { name: "L".into(), mode: "per_piece".into(), step_2d: Some([0.0, -6.0]), ..Default::default() }, Connection { name: "N".into(), mode: "per_piece".into(), ..Default::default() }];
     pins_per_piece(&mut u, &list);
     let pins = lay::pins(&u.layers, "3", &[]);

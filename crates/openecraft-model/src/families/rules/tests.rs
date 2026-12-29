@@ -113,7 +113,7 @@ fn elements_of_a_drawing_hidden_moved_and_texts_filled_by_rules() {
     let (mut prj, keys) = family();
     let sym = drawings::ensure(&mut prj, "t", Drawing::Plan, &|_, _| None).unwrap();
     let u = prj.symbols.iter_mut().find(|u| u.key == sym).unwrap();
-    u.prims = vec![Prim::Line { a: p(0.0, 0.0), b: p(1.0, 0.0), dashed: false }, Prim::Text { pos: p(0.0, 0.0), text: "-".into(), size: 2.0, anchor: crate::symbols::Anchor::Left, angle: None, color: None, valign: Default::default() }];
+    u.prims = vec![Prim::Line { a: p(0.0, 0.0), b: p(1.0, 0.0), dashed: Default::default(), color: None, width: 0.0 }, Prim::Text { pos: p(0.0, 0.0), text: "-".into(), size: 2.0, anchor: crate::symbols::Anchor::Left, angle: None, color: None, valign: Default::default(), width_factor: 1.0 }];
     let line = Element { layer: String::new(), id: String::new(), index: 0 };
     let text = Element { index: 1, ..line.clone() };
     set(&mut prj, "t", &Target::Element(Drawing::Plan, line.clone()), None, Some(Rule::new(rules::VISIBLE, "Schutzart = IP44", "nein"))).unwrap();
@@ -181,7 +181,7 @@ fn the_overview_lists_bodies_changes_drawings_and_the_number() {
     let sym = drawings::ensure(&mut prj, "t", Drawing::Schematic, &|_, _| None).unwrap();
     let u = prj.symbols.iter_mut().find(|u| u.key == sym).unwrap();
     let n = crate::symbols::layers::count_layer(&mut u.layers, 1);
-    u.layers[n].prims.push(crate::symbols::Prim::Line { a: Default::default(), b: crate::geom::P { x: 1.0, y: 0.0 }, dashed: false });
+    u.layers[n].prims.push(crate::symbols::Prim::Line { a: Default::default(), b: crate::geom::P { x: 1.0, y: 0.0 }, dashed: Default::default(), color: None, width: 0.0 });
     u.name_elements();
     set(&mut prj, "t", &Target::Body(0), None, Some(Rule::new(rules::COLOR, "Anzahl > 2", "#00ff00"))).unwrap();
     let lines = program(&prj, "t");
@@ -275,7 +275,7 @@ fn the_layers_of_a_drawing_become_rules_on_its_elements() {
     let (mut prj, keys) = family();
     let sym = drawings::ensure(&mut prj, "t", Drawing::Schematic, &|_, _| None).unwrap();
     let u = prj.symbols.iter_mut().find(|u| u.key == sym).unwrap();
-    let line = |x: f32| crate::symbols::Prim::Line { a: Default::default(), b: crate::geom::P { x, y: 0.0 }, dashed: false };
+    let line = |x: f32| crate::symbols::Prim::Line { a: Default::default(), b: crate::geom::P { x, y: 0.0 }, dashed: Default::default(), color: None, width: 0.0 };
     u.prims.push(line(1.0));
     let l = u.layers.iter_mut().find(|l| l.key == keys[0]).unwrap();
     l.prims.push(line(2.0));
@@ -342,7 +342,7 @@ fn an_element_moves_to_the_layer_of_a_value_and_back_with_its_rules() {
     let (mut prj, keys) = family();
     let sym = drawings::ensure(&mut prj, "t", Drawing::Schematic, &|_, _| None).unwrap();
     let u = prj.symbols.iter_mut().find(|u| u.key == sym).unwrap();
-    let line = |x: f32| crate::symbols::Prim::Line { a: Default::default(), b: crate::geom::P { x, y: 0.0 }, dashed: false };
+    let line = |x: f32| crate::symbols::Prim::Line { a: Default::default(), b: crate::geom::P { x, y: 0.0 }, dashed: Default::default(), color: None, width: 0.0 };
     u.prims.extend([line(1.0), line(2.0)]);
     u.name_elements();
     let second = Element { layer: String::new(), id: String::new(), index: 1 };
@@ -399,7 +399,7 @@ fn a_drawing_is_stored_with_rules_once_opened_and_shown_as_layers() {
     // layer of a variant with elements) stays too, so that the drawing keeps its order.
     let (mut prj, keys) = family();
     let sym = drawings::ensure(&mut prj, "t", Drawing::Plan, &|_, _| None).unwrap();
-    let line = |x: f32| crate::symbols::Prim::Line { a: Default::default(), b: crate::geom::P { x, y: 0.0 }, dashed: false };
+    let line = |x: f32| crate::symbols::Prim::Line { a: Default::default(), b: crate::geom::P { x, y: 0.0 }, dashed: Default::default(), color: None, width: 0.0 };
     let u = prj.symbols.iter_mut().find(|u| u.key == sym).unwrap();
     u.prims.push(line(1.0));
     u.layers.iter_mut().find(|l| l.key == keys[0] && l.variant.is_empty()).unwrap().prims.push(line(2.0));
@@ -478,7 +478,7 @@ fn the_line_stub_of_the_plan_symbol_is_a_target_with_rules_of_its_own() {
     let (mut prj, keys) = family();
     let sym = drawings::ensure(&mut prj, "t", Drawing::Plan, &|_, _| None).unwrap();
     let u = prj.symbols.iter_mut().find(|u| u.key == sym).unwrap();
-    u.pins = vec![UserPin { pos: p(0.0, 0.0), label: "a".into(), internal: false }, UserPin { pos: p(0.0, 4.0), label: "b".into(), internal: false }];
+    u.pins = vec![UserPin { pos: p(0.0, 0.0), label: "a".into(), internal: false, when: String::new() }, UserPin { pos: p(0.0, 4.0), label: "b".into(), internal: false, when: String::new() }];
     let stub = Target::LineStub(1);
     assert_eq!(stub.kind(), super::super::schema::ElementKind::LineStub);
     assert!(set(&mut prj, "t", &stub, None, Some(Rule::new(rules::TEXT, "", "x"))).is_err(), "only visible and its place");
@@ -509,7 +509,7 @@ fn the_zero_point_of_a_drawing_is_a_target_with_rules_of_its_own() {
     use crate::model::symlib::UserPin;
     let (mut prj, _) = family();
     let sym = drawings::ensure(&mut prj, "t", Drawing::Plan, &|_, _| None).unwrap();
-    prj.symbols.iter_mut().find(|u| u.key == sym).unwrap().pins = vec![UserPin { pos: p(0.0, 0.0), label: "a".into(), internal: false }];
+    prj.symbols.iter_mut().find(|u| u.key == sym).unwrap().pins = vec![UserPin { pos: p(0.0, 0.0), label: "a".into(), internal: false, when: String::new() }];
     let zero = Target::DrawingZero(Drawing::Plan);
     assert_eq!(zero.kind(), super::super::schema::ElementKind::Zero);
     assert!(set(&mut prj, "t", &zero, None, Some(Rule::new(rules::VISIBLE, "", "nein"))).is_err(), "only its place");

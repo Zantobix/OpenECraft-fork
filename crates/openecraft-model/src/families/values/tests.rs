@@ -258,7 +258,7 @@ fn the_geometry_of_an_element_of_a_drawing_goes_through_the_values() {
     let (mut prj, _) = family();
     let sym = drawings::ensure(&mut prj, "t", Drawing::Plan, &|_, _| None).unwrap();
     let u = prj.symbols.iter_mut().find(|u| u.key == sym).unwrap();
-    u.prims = vec![Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: false }, Prim::Text { pos: p(1.0, 1.0), text: "x".into(), size: 2.0, anchor: crate::symbols::Anchor::Left, angle: None, color: None, valign: Default::default() }];
+    u.prims = vec![Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: Default::default(), color: None, width: 0.0 }, Prim::Text { pos: p(1.0, 1.0), text: "x".into(), size: 2.0, anchor: crate::symbols::Anchor::Left, angle: None, color: None, valign: Default::default(), width_factor: 1.0 }];
     let line = Target::Element(Drawing::Plan, Element { index: 0, ..Default::default() });
     let text = Target::Element(Drawing::Plan, Element { index: 1, ..Default::default() });
     assert_eq!(base(&prj, "t", &line, r::AT).as_deref(), Some("0; 0"));
@@ -315,7 +315,7 @@ fn the_step_of_a_connection_in_a_drawing_takes_the_name_of_a_piece_as_in_3d() {
     // without a step of its own (N) moves by.
     use crate::model::symlib::{UserPin, UserSymbol};
     use crate::symbols::layers as lay;
-    let mut u = UserSymbol { pins: vec![UserPin { pos: lay::P { x: 0.0, y: 0.0 }, label: "L".into(), internal: false }, UserPin { pos: lay::P { x: 2.0, y: 0.0 }, label: "N".into(), internal: false }], ..Default::default() };
+    let mut u = UserSymbol { pins: vec![UserPin { pos: lay::P { x: 0.0, y: 0.0 }, label: "L".into(), internal: false, when: String::new() }, UserPin { pos: lay::P { x: 2.0, y: 0.0 }, label: "N".into(), internal: false, when: String::new() }], ..Default::default() };
     let n = crate::model::families::Connection { name: "N".into(), mode: "per_piece".into(), ..Default::default() };
     super::super::drawings::pins_per_piece(&mut u, &[c, n]);
     let pins = lay::pins(&u.layers, "2", &[]);
@@ -410,14 +410,14 @@ fn every_element() -> (Project, Vec<(crate::families::schema::ElementKind, Targe
         let sym = drawings::ensure(&mut prj, "t", d, &|_, _| None).unwrap();
         let u = prj.symbols.iter_mut().find(|u| u.key == sym).unwrap();
         u.prims = vec![
-            Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: false },
+            Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: Default::default(), color: None, width: 0.0 },
             Prim::Curve { pts: vec![p(0.0, 0.0), p(4.0, 4.0)], handles: vec![[p(1.0, 0.0), p(3.0, 4.0)]], closed: false, fill: false, style: Default::default() },
-            Prim::Path { pts: vec![p(0.0, 0.0), p(4.0, 0.0), p(4.0, 2.0), p(0.0, 2.0)], closed: true, fill: false, color: None, width: 0.0, dashed: false },
-            Prim::Circle { c: p(2.0, 2.0), r: 1.0, fill: false, color: None },
-            Prim::Text { pos: p(1.0, 1.0), text: "x".into(), size: 2.0, anchor: crate::symbols::Anchor::Left, angle: None, color: None, valign: Default::default() },
+            Prim::Path { pts: vec![p(0.0, 0.0), p(4.0, 0.0), p(4.0, 2.0), p(0.0, 2.0)], closed: true, fill: false, color: None, width: 0.0, dashed: Default::default(), paint: Default::default() },
+            Prim::Circle { c: p(2.0, 2.0), r: 1.0, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 },
+            Prim::Text { pos: p(1.0, 1.0), text: "x".into(), size: 2.0, anchor: crate::symbols::Anchor::Left, angle: None, color: None, valign: Default::default(), width_factor: 1.0 },
         ];
         if d == Drawing::Plan {
-            u.pins.push(crate::model::symlib::UserPin { pos: p(0.0, 5.0), label: "1".into(), internal: false });
+            u.pins.push(crate::model::symlib::UserPin { pos: p(0.0, 5.0), label: "1".into(), internal: false, when: String::new() });
         }
         out.extend((0..5).map(|index| (ElementKind::Drawn, Target::Element(d, Element { index, ..Default::default() }))));
     }

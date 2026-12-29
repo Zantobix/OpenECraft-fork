@@ -1006,7 +1006,7 @@ pub fn symbol_prim(g: Geo, local: impl Fn(P) -> P, scale: f32) -> Prim {
         Geo::Circle(c, r, dashed) => Prim::Circle { c: local(c), r: r * scale, fill: false, color: None, width: 0.0, dashed: dashed.into(), paint: Default::default() },
         Geo::Arc(c, r, start, sweep, dashed) => Prim::Poly { pts: arc_points(c, r, start, start + sweep).into_iter().map(local).collect(), closed: false, fill: false, color: None, width: 0.0, dashed: dashed.into(), paint: Default::default() },
         Geo::Ellipse(c, m, ratio, dashed) => Prim::Poly { pts: ellipse_points(c, m, ratio, 0.0, std::f32::consts::TAU).into_iter().map(local).collect(), closed: true, fill: false, color: None, width: 0.0, dashed: dashed.into(), paint: Default::default() },
-        Geo::Text { pos, text, height, angle, align, color, width } => Prim::Text { pos: local(pos), text, size: (height * scale).max(1.0), anchor: align, angle: Some((angle * 1000.0).round() / 1000.0).filter(|a| *a != 0.0), color, width_factor: width },
+        Geo::Text { pos, text, height, angle, align, color, width } => Prim::Text { pos: local(pos), text, size: (height * scale).max(1.0), anchor: align, angle: Some((angle * 1000.0).round() / 1000.0).filter(|a| *a != 0.0), color, width_factor: width, valign: Default::default() },
     }
 }
 
@@ -1262,6 +1262,7 @@ fn is_finite(prim: &Prim) -> bool {
     match prim {
         Prim::Line { a, b, .. } => ok(a) && ok(b),
         Prim::Poly { pts, .. } | Prim::Path { pts, .. } => pts.iter().all(ok),
+        Prim::Curve { pts, handles, .. } => pts.iter().chain(handles.iter().flatten()).all(ok),
         Prim::Circle { c, r, .. } => ok(c) && r.is_finite(),
         Prim::Text { pos, size, angle, .. } | Prim::Field { pos, size, angle, .. } => ok(pos) && size.is_finite() && angle.is_none_or(f32::is_finite),
         Prim::PropertyBlock(block) => ok(&block.pos),
@@ -1623,7 +1624,7 @@ pub(crate) fn row_token(row: &BlockRow) -> String {
 
 /// A TEXT object whose whole text is a token becomes the field or property row it names; any other text stays text.
 fn token_prim(prim: Prim) -> Prim {
-    let Prim::Text { pos, text, size, anchor, angle, color, width_factor } = prim else { return prim };
+    let Prim::Text { pos, text, size, anchor, angle, color, width_factor, valign } = prim else { return prim };
     let inner = text.strip_prefix('<').and_then(|t| t.strip_suffix('>'));
     let kind = match inner {
         Some("LABEL") => FieldKind::Label,
@@ -1641,17 +1642,17 @@ fn token_prim(prim: Prim) -> Prim {
             } else if let Some(n) = token.strip_prefix("PRODUCT DESIGNATION LEVELS ").and_then(|n| n.parse().ok()) {
                 FieldKind::Product(n)
             } else {
-                return Prim::Text { pos, text, size, anchor, angle, color, width_factor };
+                return Prim::Text { pos, text, size, anchor, angle, color, width_factor, valign };
             }
         }
-        None => return Prim::Text { pos, text, size, anchor, angle, color, width_factor },
+        None => return Prim::Text { pos, text, size, anchor, angle, color, width_factor, valign },
     };
     Prim::Field { kind, pos, size, anchor, angle }
 }
 
 /// Whether a text reads back as a dynamic text or property row ([`token_prim`]).
 pub(crate) fn is_token(text: &str) -> bool {
-    let prim = Prim::Text { pos: P::default(), text: text.to_string(), size: 1.0, anchor: Anchor::Left, angle: None, color: None, width_factor: 1.0 };
+    let prim = Prim::Text { pos: P::default(), text: text.to_string(), size: 1.0, anchor: Anchor::Left, angle: None, color: None, width_factor: 1.0, valign: Default::default() };
     !matches!(token_prim(prim), Prim::Text { .. })
 }
 

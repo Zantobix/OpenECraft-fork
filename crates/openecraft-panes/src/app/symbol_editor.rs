@@ -27,6 +27,8 @@ mod drawn;
 pub use drawn::{boxed, filled, hit_seen, previews, seen_prims};
 mod grid;
 pub use grid::grid_menu;
+mod drawing_export;
+pub use drawing_export::{drawing_ask, drawing_size_rows, drawing_stem, picture_source_edit, symbol_dxf_files, DrawingExport};
 pub use family::{Doc, Row, View};
 
 /// A connection point with its name (review R38.18): the ring in `ring` (red), the name in
@@ -704,7 +706,7 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
         }
         Some(Hit::Prim(i)) if i < u.prims.len() => {
             let whole = u.prims[i].clone();
-            let prim = &mut u.prims[i];
+            let prim = u.prims[i].plain_mut();
             // One name of an element everywhere: the structure, the properties, the menu (P22c).
             let kind = family::element_kind(prim).1;
             ui.label(RichText::new(kind).strong());
@@ -718,6 +720,7 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
                 if shaped { grid_section(ui, tr("Shape")); }
                 size_rows(ui, prim);
                 match prim {
+                Prim::When { .. } => {}
                 Prim::PropertyBlock(block) => se.edit_format = block_properties(ui, prj, block).or(se.edit_format.take()),
                 Prim::Image { corners, .. } => {
                     for corner in corners {
@@ -764,7 +767,7 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
             let ruled = &se.rule_target;
             let colour_row = |ui: &mut egui::Ui, color: &mut Option<[u8; 3]>| {
                 let tip = family::props_ui::schema().prop(ElementKind::Drawn, openecraft_parts::rules::COLOR).map_or("", |p| tr(p.tip));
-                family::props_ui::row_ruled(ui, (prj, ruled), (tr("Colour"), tip, openecraft_parts::rules::COLOR, None), |ui| super::drawing_ui::color_field(ui, color));
+                family::props_ui::row_ruled(ui, (prj, ruled), (tr("Colour"), tip, openecraft_parts::rules::COLOR, None), |ui| super::drawing_ui::color_field(ui, color, None));
             };
             match prim {
                 Prim::Path { color, .. } | Prim::Text { color,.. } | Prim::Circle { color,.. } => colour_row(ui, color),
@@ -947,12 +950,9 @@ pub fn valign_edit(ui: &mut egui::Ui, v: &mut symbols::VAlign) {
 /// The line of an element that can have one of its own (a line, polyline, curve or
 /// circle); none for texts and for paths of libraries (they keep their own).
 pub fn line_style(prim: &Prim) -> Option<symbols::LineStyle> {
-    use symbols::{Dash, LineStyle};
-    match prim {
-        Prim::Line { dashed, .. } => Some(LineStyle { width: 0.0, dash: if *dashed { Dash::Dashed } else { Dash::Solid } }),
-        Prim::Poly { .. } | Prim::Circle { fill: false, .. } => Some(LineStyle::default()),
-        Prim::Curve { style, .. } => Some(*style),
-        _ => None,
+    match prim.plain() {
+        Prim::Circle { fill: true, .. } | Prim::Path { .. } => None,
+        p => symbols::layers::style_of(p),
     }
 }
 
@@ -980,6 +980,7 @@ pub fn dash_name(d: symbols::Dash) -> String {
         Dash::Dashed => tr("Dashed"),
         Dash::Dotted => tr("Dotted"),
         Dash::DashDot => tr("Dash-dot"),
+        Dash::DashDotDot => tr("Dash-dot-dot"),
     }
     .to_string()
 }
@@ -1450,14 +1451,14 @@ pub fn element_actions(ui: &mut egui::Ui, three_d: bool) -> Option<Do> {
 pub fn symbol_preview(u: &UserSymbol) -> SymbolInst {
     let mut inst = SymbolInst {
         tag: "-K1".into(), label: if u.default_label.is_empty() { "1".into() } else { u.default_label.clone() },
-        function_text: u.default_function_text.clone(), values: u.default_values.clone(),
+        function_text: u.default_function_text.clone(), values: u.default_values.clone().into(),
         pins: u.pins.iter().map(|pin| pin.label.clone()).collect(), ..Default::default()
     };
     for prim in &u.prims {
-        if let Prim::PropertyBlock(block) = prim {
+        if let Prim::PropertyBlock(block) = prim.plain() {
             for row in &block.rows {
                 if let BlockRow::Property(key) = row {
-                    inst.values.entry(key.clone()).or_insert_with(|| format!("{{{key}}}"));
+                    inst.values.insert_missing(key.clone(), format!("{{{key}}}"));
                 }
             }
         }
@@ -1756,7 +1757,7 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
             add_pin(se, u, q);
         }
         (SymTool::Text, Some(q)) if clicked => {
-            let h = symlib::selection::put(u, Prim::Text { pos: q, text: tr("Text").to_string(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: openecraft_core::symbols::VAlign::Middle });
+            let h = symlib::selection::put(u, Prim::Text { pos: q, text: tr("Text").to_string(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: openecraft_core::symbols::VAlign::Middle, width_factor: 1.0 });
             se.set_selection(vec![h]);
             // Written at once in its properties.
             se.props = true;
@@ -1789,7 +1790,7 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
             Some(a) if !a.same(q) => {
                 let (lo, hi) = boxed(a, q, modifiers);
                 let prim = match se.tool {
-                    SymTool::Rect => Prim::Poly { pts: vec![lo, p(hi.x, lo.y), hi, p(lo.x, hi.y)], closed: true, fill: false },
+                    SymTool::Rect => Prim::Poly { pts: vec![lo, p(hi.x, lo.y), hi, p(lo.x, hi.y)], closed: true, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 },
                     SymTool::PartPicture => Prim::PartPicture { source: PictureSource::default(), corners: [lo, p(hi.x, lo.y), hi, p(lo.x, hi.y)], name: String::new(), data: Default::default() },
                     _ => symlib::selection::ellipse((lo + hi) * 0.5, (hi.x - lo.x).abs() / 2.0, (hi.y - lo.y).abs() / 2.0),
                 };
@@ -1801,7 +1802,7 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
         (SymTool::Line, Some(q)) if clicked => match se.start.take() {
             None => se.start = Some(q),
             Some(a) if !a.same(q) => {
-                se.drawn.first = Some(symlib::selection::put(u, Prim::Line { a, b: q, dashed: false }));
+                se.drawn.first = Some(symlib::selection::put(u, Prim::Line { a, b: q, dashed: Default::default(), color: None, width: 0.0 }));
             }
             Some(_) => {}
         },
@@ -2127,7 +2128,7 @@ pub use openecraft_shell::symbol_commands::deletes;
 pub fn add_pin(se: &mut SymbolEditor, u: &mut UserSymbol, pos: P) {
     if !u.pins.iter().any(|pin| pin.pos.same(pos)) {
         let label = symlib::next_pin_label(u);
-        u.pins.push(UserPin { pos, label: label.clone(), internal: false });
+        u.pins.push(UserPin { pos, label: label.clone(), internal: false, when: String::new() });
         se.drawn.first = Some(Hit::Pin(u.pins.len() - 1));
         // Of a family: a connection of its list too (concept v2 0.5).
         if matches!(se.doc, family::Doc::Family(_)) {

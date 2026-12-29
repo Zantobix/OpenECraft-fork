@@ -1580,6 +1580,7 @@ pub fn scale(prim: &mut Prim, k: f32) {
             *b = *b * k;
         }
         Prim::Poly { pts, .. } | Prim::Path { pts, .. } => pts.iter_mut().for_each(|q| *q = *q * k),
+        Prim::Curve { pts, handles, .. } => pts.iter_mut().chain(handles.iter_mut().flatten()).for_each(|q| *q = *q * k),
         Prim::Circle { c, r, .. } => {
             *c = *c * k;
             *r *= k;

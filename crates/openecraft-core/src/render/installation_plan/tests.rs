@@ -701,8 +701,8 @@ fn a_plan_symbol_takes_the_zero_point_of_the_option_chosen() {
     let mut prj = Project::default();
     prj.symbols.push(UserSymbol {
         key: "user:plan_x".into(),
-        prims: vec![crate::symbols::Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: false }],
-        pins: vec![UserPin { pos: p(0.0, -4.0), label: "1".into(), internal: false }],
+        prims: vec![crate::symbols::Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: Default::default(), color: None, width: 0.0 }],
+        pins: vec![UserPin { pos: p(0.0, -4.0), label: "1".into(), internal: false, when: String::new() }],
         layers: vec![SymbolLayer { key: "ap".into(), role: LayerRole::Option, origin: Some(p(2.0, 0.0)), ..Default::default() }],
         wall_origin: true,
         ..Default::default()

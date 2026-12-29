@@ -131,7 +131,7 @@ pub fn on_one_circle(pts: &[P]) -> bool {
 /// none for anything else.
 pub fn rounded(prim: &Prim) -> Option<Prim> {
     match prim {
-        Prim::Poly { pts, closed, fill } if is_arc(pts) => Some(smooth(pts, *closed, *fill, LineStyle::default())),
+        Prim::Poly { pts, closed, fill, .. } if is_arc(pts) => Some(smooth(pts, *closed, *fill, LineStyle::default())),
         _ => None,
     }
 }

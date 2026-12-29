@@ -45,7 +45,7 @@ fn built_in_variants_are_installation_parts_with_symbols() {
             }
             // A family of the installation (with plan symbols) is one of installation parts.
             if f.older_form().variants.iter().any(|v| !v.plan_symbol.is_empty()) {
-                assert!(installation::kind_of(p).is_some(), "{part} is no installation part");
+                assert!(installation::kind_of(&p).is_some(), "{part} is no installation part");
             }
         }
         for v in f.older_form().variants.iter().filter(|v| !v.schematic_symbol.is_empty()) {

@@ -156,7 +156,7 @@ pub fn draft(prj: &Project, key: &str, which: Drawing, current: &dyn Fn(&Project
         u.letter = def.letter.into();
         u.func = def.func;
         u.show_tag = def.show_tag;
-        u.pins = shared.iter().map(|x| UserPin { pos: x.pos, label: x.label.into(), internal: x.internal }).collect();
+        u.pins = shared.iter().map(|x| UserPin { pos: x.pos, label: x.label.into(), internal: x.internal, when: String::new() }).collect();
     }
     // What the symbols of all variants draw alike is the common graphics; each variant draws
     // the rest of its symbol on its layer over it. Review R59.1: also when the drawing is made
@@ -244,7 +244,7 @@ pub fn flatten_numbers(u: &mut UserSymbol) {
             u.ids.extend(ids);
         }
         u.prims.extend(l.prims);
-        u.pins.extend(l.pins.into_iter().map(|x| UserPin { pos: x.pos, label: x.label, internal: x.internal }));
+        u.pins.extend(l.pins.into_iter().map(|x| UserPin { pos: x.pos, label: x.label, internal: x.internal, when: String::new() }));
     }
     let first_key = u.layers[first].key.clone();
     let gone: Vec<String> = u.layers.iter().filter(|l| l.role == LayerRole::Variant).map(|l| l.key.clone()).filter(|k| !moved.iter().any(|(m, _)| m == k)).collect();
@@ -426,7 +426,7 @@ pub fn place_pins(u: &mut UserSymbol, which: Drawing, list: &[Connection]) {
     match which {
         Drawing::Plan => {
             if u.pins.is_empty() && u.layers.iter().all(|l| l.pins.is_empty()) {
-                u.pins.push(UserPin { pos: Default::default(), label: "1".into(), internal: false });
+                u.pins.push(UserPin { pos: Default::default(), label: "1".into(), internal: false, when: String::new() });
             }
         }
         Drawing::Schematic => {
@@ -448,7 +448,7 @@ pub fn place_pins(u: &mut UserSymbol, which: Drawing, list: &[Connection]) {
                 };
                 match layer {
                     Some(i) => u.layers[i].pins.push(LayerPin { pos, label: c.name.clone(), internal: false, step: None }),
-                    None => u.pins.push(UserPin { pos, label: c.name.clone(), internal: false }),
+                    None => u.pins.push(UserPin { pos, label: c.name.clone(), internal: false, when: String::new() }),
                 }
             }
         }
@@ -478,7 +478,7 @@ pub fn pins_per_piece(u: &mut UserSymbol, list: &[Connection]) {
         l.pins = stay;
         back.extend(go);
     }
-    u.pins.extend(back.into_iter().map(|x| UserPin { pos: x.pos, label: x.label, internal: x.internal }));
+    u.pins.extend(back.into_iter().map(|x| UserPin { pos: x.pos, label: x.label, internal: x.internal, when: String::new() }));
     if u.pins.iter().any(|x| per_piece(&x.label)) {
         into_piece_layer(u, &per_piece);
     }

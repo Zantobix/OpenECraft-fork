@@ -3,7 +3,7 @@ use crate::geom::p;
 use crate::model::families::DeviceFamily;
 
 fn line(x: f32) -> Prim {
-    Prim::Line { a: p(x, 0.0), b: p(x, 10.0), dashed: false }
+    Prim::Line { a: p(x, 0.0), b: p(x, 10.0), dashed: Default::default(), color: None, width: 0.0 }
 }
 
 /// A base family with a plan drawing of three lines and a family built on it with the drawing

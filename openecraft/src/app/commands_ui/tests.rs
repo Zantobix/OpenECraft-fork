@@ -957,7 +957,7 @@ fn copy_symbol_to_project_copies_a_built_in_symbol_and_opens_the_copy() {
     one_named_step(&mut app, "copy_symbol_to_project", |app| app.exec(&ctx, Cmd::CopySymbolToProject));
     let key = app.session.prj.pages[0].symbols[0].sym.clone();
     assert!(key.starts_with("user:"));
-    assert_eq!(app.symed.sel.as_deref(), Some(key.as_str()));
+    assert!(app.symed.doc == openecraft_panes::app::symbol_editor::Doc::Symbol(key.clone()));
     assert!(app.pane_shown(Pane::Tool(ToolPane::SymbolEditor)));
     // A project symbol is edited, not copied.
     assert!(!app.cmd_enabled(Cmd::CopySymbolToProject));

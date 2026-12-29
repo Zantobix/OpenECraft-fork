@@ -106,7 +106,7 @@ fn the_context_of_a_drawing_is_drawn_after_the_rule_of_its_states() {
     // Review R58.12 (B19): the further pieces grey and dashed, the own elements as they are;
     // review R60.3: what the variant shown inherits blue, "taken over"; the legend names only the
     // marks used.
-    let line = |x: f32| Prim::Line { a: p(x, 0.0), b: p(x + 30.0, 0.0), dashed: false };
+    let line = |x: f32| Prim::Line { a: p(x, 0.0), b: p(x + 30.0, 0.0), dashed: Default::default(), color: None, width: 0.0 };
     let under = vec![line(0.0), line(40.0), line(80.0)];
     let mut l = Lines::default();
     let used = under_drawn(&mut l, &under, &states_of(&[(1, State::Inherited), (1, State::Further), (1, State::Own)]), &SymbolInst::default());
@@ -170,7 +170,7 @@ fn the_display_can_stop_following_the_editing_and_keeps_the_variant_shown() {
 #[test]
 fn a_card_shows_no_green_with_mark_changes_off() {
     // R58.15: the switch holds for the cards as for the drawing area and the further views.
-    let line = |x: f32| Prim::Line { a: p(x, 0.0), b: p(x, 1.0), dashed: false };
+    let line = |x: f32| Prim::Line { a: p(x, 0.0), b: p(x, 1.0), dashed: Default::default(), color: None, width: 0.0 };
     use crate::app::symbol_editor::family::Preview;
     let (mut ghost, mut own, mut changed) = (vec![line(2.0)], vec![line(0.0)], vec![line(1.0)]);
     card_changes(&mut ghost, &mut own, &mut changed, Preview::default());
@@ -220,7 +220,7 @@ fn the_name_of_a_connection_point_is_in_the_colour_of_texts_whatever_its_mark() 
     let mut l = Lines::default();
     under_drawn(&mut l, &under, &[State::Inherited, State::Inherited], &SymbolInst::default());
     assert_eq!(l.1, [Ink::Color(openecraft_ui::style::mark::TAKEN), Ink::Text], "the ring blue, the name as a text");
-    let text = Prim::Text { pos: p(11.0, 9.1), text: "USB".into(), size: 1.6, anchor: Anchor::Left, angle: None, color: None, valign: Default::default() };
+    let text = Prim::Text { pos: p(11.0, 9.1), text: "USB".into(), size: 1.6, anchor: Anchor::Left, angle: None, color: None, valign: Default::default(), width_factor: 1.0 };
     let mut l = Lines::default();
     under_drawn(&mut l, &[text], &[State::Inherited], &SymbolInst::default());
     assert_eq!(l.1, [Ink::Color(openecraft_ui::style::mark::TAKEN)], "another text keeps the mark");

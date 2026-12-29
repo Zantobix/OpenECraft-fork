@@ -73,7 +73,7 @@ fn a_change_starts_from_the_drawing_of_its_variant() {
     let mut prj = Project::default();
     family(&mut prj);
     let sym = ensure(&mut prj, "user.box", Drawing::Plan, &|_, _| None).unwrap();
-    let line = Prim::Line { a: p(0.0, 0.0), b: p(1.0, 0.0), dashed: false };
+    let line = Prim::Line { a: p(0.0, 0.0), b: p(1.0, 0.0), dashed: Default::default(), color: None, width: 0.0 };
     prj.symbols[0].layers[1].prims = vec![line.clone()];
     own(&mut prj, "user.box").unwrap().older_form_mut().options[0].change = true;
     sync(&mut prj, "user.box").unwrap();

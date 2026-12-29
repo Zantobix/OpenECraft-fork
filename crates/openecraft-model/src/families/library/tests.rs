@@ -3,7 +3,7 @@ use crate::geom::p;
 use crate::symbols::Prim;
 
 fn line(x: f32) -> Prim {
-    Prim::Line { a: p(x, 0.0), b: p(x, 1.0), dashed: false }
+    Prim::Line { a: p(x, 0.0), b: p(x, 1.0), dashed: Default::default(), color: None, width: 0.0 }
 }
 
 /// A library with the socket outlet changed: its plan drawing made, one line added.
@@ -160,7 +160,7 @@ fn a_value_has_a_zero_point_of_its_own_in_2d() {
     let flush = crate::symlib::variant_def(&def, "user:z#", "", &[]);
     let surface = crate::symlib::variant_def(&def, "user:z#+surface", "", &["surface".into()]);
     assert_eq!(flush.prims, vec![line(2.0)]);
-    assert_eq!(surface.prims, vec![Prim::Line { a: p(2.0, -4.0), b: p(2.0, -3.0), dashed: false }]);
+    assert_eq!(surface.prims, vec![Prim::Line { a: p(2.0, -4.0), b: p(2.0, -3.0), dashed: Default::default(), color: None, width: 0.0 }]);
     // Moving the zero point of the drawing moves that of the value with it.
     crate::symlib::move_origin(&mut u, p(1.0, 1.0));
     assert_eq!(u.layers[0].origin, Some(p(-1.0, 3.0)));

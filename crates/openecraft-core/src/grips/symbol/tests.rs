@@ -152,7 +152,7 @@ fn graphics_turn_their_points_and_texts_take_an_angle() {
 #[test]
 fn a_text_turns_about_its_middle() {
     use crate::symbols::Anchor;
-    let text = Prim::Text { pos: p(0.0, 0.0), text: "USB".into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: crate::symbols::VAlign::Middle };
+    let text = Prim::Text { pos: p(0.0, 0.0), text: "USB".into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: crate::symbols::VAlign::Middle, width_factor: 1.0 };
     let (pivot, _) = turn_handle(&text).unwrap();
     assert!(pivot.x > 0.0 && pivot.y.abs() < 1e-4, "the middle of the text, right of its start");
     let t = start_turn(&text).unwrap();
@@ -231,5 +231,5 @@ fn handles_are_pulled_out_of_a_corner() {
     drag(&mut round, &g, p(13.0, 2.0));
     let Prim::Curve { handles, .. } = &round else { panic!() };
     assert_eq!(handles[1], [p(7.0, -2.0), p(13.0, 2.0)]);
-    assert!(pull_handles(&Prim::Line { a: p(0.0, 0.0), b: p(1.0, 0.0), dashed: false }, 0).is_none());
+    assert!(pull_handles(&Prim::Line { a: p(0.0, 0.0), b: p(1.0, 0.0), dashed: Default::default(), color: None, width: 0.0 }, 0).is_none());
 }

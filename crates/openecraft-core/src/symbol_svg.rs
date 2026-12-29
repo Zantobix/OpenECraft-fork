@@ -267,6 +267,7 @@ pub(crate) fn look(color: Option<[u8; 3]>, width: f32, dash: Dash, fill: Option<
 /// A graphic as the elements other programs show.
 pub(crate) fn plain(prim: &Prim) -> String {
     match prim {
+        Prim::Curve { .. } => plain(&prim.flat()),
         Prim::Line { a, b, dashed, color, width } => {
             format!("<line x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\" {}/>\n", a.x, a.y, b.x, b.y, look(*color, *width, *dashed, None))
         }
@@ -439,7 +440,7 @@ pub(crate) fn graphic(e: &SvgElement, own: bool) -> Option<Prim> {
             _ => Anchor::Left,
         };
         let q = at(pos) - crate::text::rotate(p(0.0, size * baseline(VAnchor::Middle)), angle.unwrap_or_default());
-        return Some(Prim::Text { pos: p(rounded(q.x), rounded(q.y)), text: text.clone(), size, anchor, angle, color: e.fill.as_deref().and_then(colour), width_factor: rounded(e.stretch) });
+        return Some(Prim::Text { pos: p(rounded(q.x), rounded(q.y)), text: text.clone(), size, anchor, angle, color: e.fill.as_deref().and_then(colour), width_factor: rounded(e.stretch), valign: Default::default() });
     }
     // A shape without a fill given is black, a line has none.
     let ink = e.fill.as_deref().unwrap_or("black");

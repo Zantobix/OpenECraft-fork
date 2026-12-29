@@ -931,7 +931,7 @@ pub fn installation_parts<'a>(prj: &'a Project, db: &'a PartsDb) -> Vec<(&'stati
         .iter()
         .map(|(title, long, subgroups)| {
             let mut list: Vec<&parts::Part> = Vec::new();
-            for p in db.parts.iter().chain(prj.parts.iter()).chain(parts::catalog()).chain(bundled_parts()) {
+            for p in db.matching(|p| p.wall_mountable() && subgroups.contains(&p.subgroup.as_str())).chain(prj.parts.iter()).chain(parts::catalog()).chain(bundled_parts()) {
                 if p.wall_mountable() && subgroups.contains(&p.subgroup.as_str()) && !list.iter().any(|x| x.number == p.number) {
                     list.push(p);
                 }
@@ -945,7 +945,7 @@ pub fn installation_parts<'a>(prj: &'a Project, db: &'a PartsDb) -> Vec<(&'stati
 /// Part `number` of the parts database, the project, the catalog or a manufacturer
 /// catalog shipped with OpenECraft.
 pub fn installation_part<'a>(prj: &'a Project, db: &'a PartsDb, number: &str) -> Option<&'a parts::Part> {
-    db.parts.iter().chain(prj.parts.iter()).chain(parts::catalog()).chain(bundled_parts()).find(|p| p.number == number)
+    db.get(number).or_else(|| prj.parts.iter().chain(parts::catalog()).chain(bundled_parts()).find(|p| p.number == number))
 }
 
 /// The kind of [`installation_parts`] holding the heating circuit manifolds.

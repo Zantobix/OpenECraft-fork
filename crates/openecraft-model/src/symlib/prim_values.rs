@@ -4,7 +4,6 @@
 //! The windows, the rules and the command line set the geometry of an element through these
 //! values instead of each knowing the fields of every kind of element.
 
-use super::selection::to_curve;
 use crate::geom::P;
 use crate::symbols::{Anchor, Dash, LineStyle, Prim, VAlign};
 use openecraft_parts::rules as r;
@@ -40,19 +39,17 @@ fn colour(c: Option<[u8; 3]>) -> String {
 
 /// The line of `prim` (width 0: the usual width), where it can have one of its own.
 fn style(prim: &Prim) -> Option<LineStyle> {
-    match prim {
-        Prim::Line { dashed, .. } => Some(LineStyle { width: 0.0, dash: if *dashed { Dash::Dashed } else { Dash::Solid } }),
-        Prim::Poly { .. } | Prim::Circle { fill: false, .. } => Some(LineStyle::default()),
-        Prim::Curve { style, .. } => Some(*style),
-        Prim::Path { width, dashed, .. } => Some(LineStyle { width: *width, dash: if *dashed { Dash::Dashed } else { Dash::Solid } }),
-        _ => None,
+    match prim.plain() {
+        Prim::Circle { fill: true, .. } => None,
+        p => crate::symbols::layers::style_of(p),
     }
 }
 
 /// The point an element is placed by: the point of a text, a field or a block, the centre of a
 /// circle, the first point of anything else.
 fn anchor_point(prim: &Prim) -> Option<P> {
-    Some(match prim {
+    Some(match prim.plain() {
+        Prim::When { .. } => return None,
         Prim::Text { pos, .. } | Prim::Field { pos, .. } => *pos,
         Prim::PropertyBlock(b) => b.pos,
         Prim::Circle { c, .. } => *c,
@@ -65,7 +62,8 @@ fn anchor_point(prim: &Prim) -> Option<P> {
 /// Moves every point of `prim` by `d`.
 fn shift(prim: &mut Prim, d: P) {
     let mv = |q: &mut P| *q = P { x: q.x + d.x, y: q.y + d.y };
-    match prim {
+    match prim.plain_mut() {
+        Prim::When { .. } => {}
         Prim::Text { pos, .. } | Prim::Field { pos, .. } => mv(pos),
         Prim::PropertyBlock(b) => mv(&mut b.pos),
         Prim::Circle { c, .. } => mv(c),
@@ -84,12 +82,7 @@ fn shift(prim: &mut Prim, d: P) {
 
 /// The key of a kind of line as the description lists it.
 fn dash_key(d: Dash) -> &'static str {
-    match d {
-        Dash::Solid => "solid",
-        Dash::Dashed => "dashed",
-        Dash::Dotted => "dotted",
-        Dash::DashDot => "dash_dot",
-    }
+    d.name()
 }
 
 fn anchor_key(a: Anchor) -> &'static str {
@@ -202,19 +195,11 @@ pub fn set(prim: &mut Prim, key: &str, value: &str) -> bool {
                 let Some(d) = Dash::ALL.into_iter().find(|d| dash_key(*d) == v) else { return false };
                 s.dash = d;
             }
-            match prim {
-                // A path of a library has a width of its own; the usual one is that of symbol lines.
-                Prim::Path { width, dashed, .. } if matches!(s.dash, Dash::Solid | Dash::Dashed) => {
-                    *width = if s.width > 0.0 { s.width } else { USUAL_WIDTH };
-                    *dashed = s.dash == Dash::Dashed;
-                }
-                Prim::Path { .. } => return false,
-                Prim::Line { dashed, .. } if s.width <= 0.0 && matches!(s.dash, Dash::Solid | Dash::Dashed) => *dashed = s.dash == Dash::Dashed,
-                _ => match to_curve(prim, false) {
-                    Some(Prim::Curve { pts, handles, closed, fill, .. }) => *prim = Prim::Curve { pts, handles, closed, fill, style: s },
-                    _ => return false,
-                },
+            // A path of a library has a width of its own; the usual one is that of symbol lines.
+            if matches!(prim.plain(), Prim::Path { .. }) && s.width <= 0.0 {
+                s.width = USUAL_WIDTH;
             }
+            crate::symbols::layers::set_style(prim, s);
             true
         }
         "fill" => {

@@ -179,29 +179,36 @@ fn points_of(prim: &Prim) -> Vec<P> {
         Prim::Circle { c, r, .. } => vec![*c, *c + P { x: *r, y: 0.0 }],
         Prim::Text { pos, size, angle, .. } | Prim::Field { pos, size, angle, .. } => vec![*pos, *pos + P { x: *size, y: 0.0 }.turned(angle.unwrap_or_default())],
         Prim::PropertyBlock(b) => vec![b.pos, b.pos + P { x: b.size, y: 0.0 }.turned(b.angle)],
+        Prim::When { draw, .. } => points_of(draw),
     }
 }
 
-/// A line or polyline as the curve it is (no round points), to take a line of its own.
-fn as_curve(prim: &Prim) -> Option<Prim> {
-    let (pts, closed, fill) = match prim {
-        Prim::Line { a, b, .. } => (vec![*a, *b], false, false),
-        Prim::Poly { pts, closed, fill } => (pts.clone(), *closed, *fill),
-        _ => return None,
-    };
-    Some(Prim::Curve { handles: pts.iter().map(|q| [*q, *q]).collect(), pts, closed, fill, style: super::LineStyle::default() })
+/// The line of an element that has one (width and kind; a width of 0 is the usual one).
+pub fn style_of(prim: &Prim) -> Option<super::LineStyle> {
+    match prim.plain() {
+        Prim::Line { width, dashed, .. } | Prim::Poly { width, dashed, .. } | Prim::Path { width, dashed, .. } | Prim::Circle { width, dashed, .. } => Some(super::LineStyle { width: *width, dash: *dashed }),
+        Prim::Curve { style, .. } => Some(*style),
+        _ => None,
+    }
+}
+
+/// Gives the element `prim` the line `s`, when it has one.
+pub fn set_style(prim: &mut Prim, s: super::LineStyle) {
+    match prim.plain_mut() {
+        Prim::Line { width, dashed, .. } | Prim::Poly { width, dashed, .. } | Prim::Path { width, dashed, .. } | Prim::Circle { width, dashed, .. } => {
+            *width = s.width;
+            *dashed = s.dash;
+        }
+        Prim::Curve { style, .. } => *style = s,
+        _ => {}
+    }
 }
 
 /// `prim` with the change `ch`.
 pub fn apply(prim: &Prim, ch: &Change) -> Prim {
-    let curve;
-    let prim = match (ch.style, as_curve(prim)) {
-        (Some(_), Some(c)) => {
-            curve = c;
-            &curve
-        }
-        _ => prim,
-    };
+    if let Prim::When { when, draw } = prim {
+        return Prim::When { when: when.clone(), draw: Box::new(apply(draw, ch)) };
+    }
     let c = middle(prim);
     let [a, b, cc, d] = ch.matrix;
     let at = |q: P| {
@@ -212,6 +219,9 @@ pub fn apply(prim: &Prim, ch: &Change) -> Prim {
     // The angle the matrix turns by, as `P::turned` counts it.
     let turn = (-cc).atan2(a).to_degrees();
     let mut n = prim.clone();
+    if let Some(s) = ch.style {
+        set_style(&mut n, s);
+    }
     if let (Some(f), Prim::Poly { fill, .. } | Prim::Path { fill, .. } | Prim::Curve { fill, .. } | Prim::Circle { fill, .. }) = (ch.fill, &mut n) {
         *fill = f;
     }
@@ -221,12 +231,7 @@ pub fn apply(prim: &Prim, ch: &Change) -> Prim {
             *b = at(*b);
         }
         Prim::Poly { pts, .. } | Prim::Path { pts, .. } => pts.iter_mut().for_each(|q| *q = at(*q)),
-        Prim::Curve { pts, handles, style, .. } => {
-            pts.iter_mut().chain(handles.iter_mut().flatten()).for_each(|q| *q = at(*q));
-            if let Some(s) = ch.style {
-                *style = s;
-            }
-        }
+        Prim::Curve { pts, handles, .. } => pts.iter_mut().chain(handles.iter_mut().flatten()).for_each(|q| *q = at(*q)),
         Prim::Image { corners, .. } | Prim::PartPicture { corners, .. } => corners.iter_mut().for_each(|q| *q = at(*q)),
         Prim::Circle { c: m, r, .. } => {
             *m = at(*m);
@@ -243,6 +248,7 @@ pub fn apply(prim: &Prim, ch: &Change) -> Prim {
             bl.size *= scale;
             bl.angle = (bl.angle + turn).rem_euclid(360.0);
         }
+        Prim::When { .. } => {}
     }
     n
 }
@@ -252,11 +258,7 @@ pub fn apply(prim: &Prim, ch: &Change) -> Prim {
 /// a dashed line: both); where two change the same property (place, line width, line
 /// type, fill), the later option wins.
 pub fn merged(original: &Prim, changes: &[&Change]) -> Change {
-    let base = match original {
-        Prim::Curve { style, .. } => *style,
-        Prim::Line { dashed: true, .. } => super::LineStyle { dash: super::Dash::Dashed, ..Default::default() },
-        _ => super::LineStyle::default(),
-    };
+    let base = style_of(original).unwrap_or_default();
     let mut out = Change { element: changes.first().map(|c| c.element.clone()).unwrap_or_default(), ..Default::default() };
     let mut style: Option<super::LineStyle> = None;
     for c in changes {
@@ -285,15 +287,6 @@ pub fn merged(original: &Prim, changes: &[&Change]) -> Change {
 /// whole, its line changed): the best fitting move, turn and size of its points; none
 /// when they are not the same kind of element.
 pub fn fit(original: &Prim, edited: &Prim) -> Option<Change> {
-    // A line given a line of its own is a curve now: compared as one.
-    let curve;
-    let original = match (original, edited) {
-        (Prim::Line { .. } | Prim::Poly { .. }, Prim::Curve { .. }) => {
-            curve = as_curve(original)?;
-            &curve
-        }
-        _ => original,
-    };
     let (xs, ys) = (points_of(original), points_of(edited));
     if xs.len() != ys.len() || xs.is_empty() || std::mem::discriminant(original) != std::mem::discriminant(edited) {
         return None;
@@ -315,10 +308,7 @@ pub fn fit(original: &Prim, edited: &Prim) -> Option<Change> {
     let turned_mean = P { x: a * mx.x - b * mx.y, y: b * mx.x + a * mx.y };
     let shift = my - turned_mean;
     let round = |v: f32| (v * 1e4).round() / 1e4;
-    let style = match (original, edited) {
-        (Prim::Curve { style: s0, .. }, Prim::Curve { style: s1, .. }) if s0 != s1 => Some(*s1),
-        _ => None,
-    };
+    let style = style_of(edited).filter(|s1| style_of(original).is_some_and(|s0| s0 != *s1));
     let fill_of = |p: &Prim| match p {
         Prim::Poly { fill, .. } | Prim::Path { fill, .. } | Prim::Curve { fill, .. } | Prim::Circle { fill, .. } => Some(*fill),
         _ => None,
@@ -748,6 +738,7 @@ pub fn map_points(prim: &Prim, f: &dyn Fn(P) -> P) -> Prim {
         Prim::Circle { c, .. } => *c = f(*c),
         Prim::Text { pos, .. } | Prim::Field { pos, .. } => *pos = f(*pos),
         Prim::PropertyBlock(bl) => bl.pos = f(bl.pos),
+        Prim::When { when, draw } => return Prim::When { when: when.clone(), draw: Box::new(map_points(draw, f)) },
     }
     n
 }
@@ -845,8 +836,8 @@ pub fn further_sources(layers: &[SymbolLayer], variant: &str, options: &[String]
 /// A connection point drawn around a drawing edited: a small ring at `c` with its name
 /// `label` beside it (the context, the further pieces).
 pub fn pin_ring(c: P, label: &str) -> Vec<Prim> {
-    let text = (!label.is_empty()).then(|| Prim::Text { pos: c + PIN_LABEL, text: label.to_string(), size: 1.6, anchor: super::Anchor::Left, angle: None, color: None, valign: super::VAlign::Middle });
-    std::iter::once(Prim::Circle { c, r: PIN_RING, fill: false, color: None }).chain(text).collect()
+    let text = (!label.is_empty()).then(|| Prim::Text { pos: c + PIN_LABEL, text: label.to_string(), size: 1.6, anchor: super::Anchor::Left, angle: None, color: None, valign: super::VAlign::Middle, width_factor: 1.0 });
+    std::iter::once(Prim::Circle { c, r: PIN_RING, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 }).chain(text).collect()
 }
 
 const PIN_RING: f32 = 0.7;

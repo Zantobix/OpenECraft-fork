@@ -779,7 +779,7 @@ fn an_attribute_block_comes_back_with_its_rows_and_layout() {
     let color = Some([10, 20, 30]);
     assert_eq!(back.prims, vec![
         Prim::PropertyBlock(PropertyBlock { rows: vec![BlockRow::Property("DESIGNATION".into())], pos: row(0), step: p(0.0, 0.0), size: 1.5, anchor: Anchor::Left, angle: 0.0, align: BlockAlign::Start, color }),
-        Prim::Text { pos: row(1), text: "Motor".into(), size: 1.5, anchor: Anchor::Left, angle: None, color, width_factor: 1.0 },
+        Prim::Text { pos: row(1), text: "Motor".into(), size: 1.5, anchor: Anchor::Left, angle: None, color, width_factor: 1.0, valign: Default::default() },
         Prim::Field { kind: FieldKind::Tag, pos: row(2), size: 1.5, anchor: Anchor::Left, angle: None },
     ]);
 }
@@ -883,7 +883,7 @@ fn pin(x: f32, y: f32, label: &str, when: &str) -> crate::symlib::UserPin {
 }
 
 fn text(pos: P, text: &str, size: f32, angle: Option<f32>) -> Prim {
-    Prim::Text { pos, text: text.into(), size, anchor: Anchor::Left, angle, color: None, width_factor: 1.0 }
+    Prim::Text { pos, text: text.into(), size, anchor: Anchor::Left, angle, color: None, width_factor: 1.0, valign: Default::default() }
 }
 
 #[test]
@@ -935,7 +935,7 @@ fn fills_colours_and_widths_come_back_in_the_order_of_the_graphics() {
             Prim::Circle { c: p(4.0, 4.0), r: 2.0, fill: false, color: red, width: 0.0, dashed: Default::default(), paint: Default::default() },
             Prim::Poly { pts: square.clone(), closed: true, fill: false, color: None, width: 0.0, dashed: Default::default(), paint: Default::default() },
             Prim::Path { pts: square, closed: false, fill: false, color: red, width: 0.7, dashed: true.into(), paint: Default::default() },
-            Prim::Text { pos: p(1.0, 1.0), text: "Red".into(), size: 2.0, anchor: Anchor::Center, angle: None, color: red, width_factor: 1.0 },
+            Prim::Text { pos: p(1.0, 1.0), text: "Red".into(), size: 2.0, anchor: Anchor::Center, angle: None, color: red, width_factor: 1.0, valign: Default::default() },
         ],
         ..Default::default()
     };
@@ -1201,7 +1201,7 @@ fn the_symbol_block_sits_above_the_texts_too() {
     let p = crate::geom::p;
     let rows = vec![BlockRow::Property("DESIGNATION".into()), BlockRow::Text("Motor".into()), BlockRow::Field(FieldKind::Tag)];
     let block = PropertyBlock { rows, pos: p(0.0, -26.0), step: p(0.0, -5.0), size: 3.0, anchor: Anchor::Left, angle: 0.0, align: BlockAlign::Start, color: None };
-    let turned = Prim::Text { pos: p(0.0, -20.0), text: "A long text upwards".into(), size: 3.0, anchor: Anchor::Center, angle: Some(90.0), color: None, width_factor: 1.0 };
+    let turned = Prim::Text { pos: p(0.0, -20.0), text: "A long text upwards".into(), size: 3.0, anchor: Anchor::Center, angle: Some(90.0), color: None, width_factor: 1.0, valign: Default::default() };
     let half = crate::text::drawn_width("A long text upwards", 3.0, false) / 2.0;
     let field = Prim::Field { kind: FieldKind::Label, pos: p(0.0, -30.0), size: 3.0, anchor: Anchor::Left, angle: None };
     // The height each text reaches at least, in the drawing (y up).
@@ -1222,7 +1222,7 @@ fn black_and_white_graphics_of_a_symbol_keep_their_colour() {
     let prims: Vec<Prim> = [[0, 0, 0], [255, 255, 255], [1, 2, 3]]
         .into_iter()
         .flat_map(|c| {
-            let text = Prim::Text { pos: p(1.0, 9.0), text: "x".into(), size: 2.0, anchor: crate::symbols::Anchor::Left, angle: None, color: Some(c), width_factor: 1.0 };
+            let text = Prim::Text { pos: p(1.0, 9.0), text: "x".into(), size: 2.0, anchor: crate::symbols::Anchor::Left, angle: None, color: Some(c), width_factor: 1.0, valign: Default::default() };
             [Prim::Poly { pts: square.clone(), closed: true, fill: true, color: Some(c), width: 0.0, dashed: Default::default(), paint: Default::default() }, text]
         })
         .collect();
@@ -1404,7 +1404,7 @@ fn a_kept_graphic_comes_back_to_its_place_after_an_attribute_block() {
 
 #[test]
 fn a_text_that_reads_like_a_token_stays_a_text() {
-    let text = |text: &str| Prim::Text { pos: p(1.0, 1.0), text: text.into(), size: 2.0, anchor: crate::symbols::Anchor::Left, angle: None, color: None, width_factor: 1.0 };
+    let text = |text: &str| Prim::Text { pos: p(1.0, 1.0), text: text.into(), size: 2.0, anchor: crate::symbols::Anchor::Left, angle: None, color: None, width_factor: 1.0, valign: Default::default() };
     let prims = vec![text("<LABEL>"), text("<PROPERTY X>"), text("<L1>")];
     let u = UserSymbol { key: "dxf_literal".into(), name: "Literal".into(), prims: prims.clone(), pins: vec![pin(0.0, 0.0, "1", "")], ..Default::default() };
     assert_eq!(round_trip(&u).prims, prims);

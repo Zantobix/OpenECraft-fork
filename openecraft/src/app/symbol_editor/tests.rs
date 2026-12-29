@@ -77,7 +77,7 @@ fn the_note_of_a_folder_head_is_wrapped_and_never_cut() {
 fn a_base_family_that_is_not_placed_shows_no_empty_drawings() {
     // Review R38.21: the plain socket outlet showed two empty frames in its preview.
     let empty = Some(UserSymbol::default());
-    let drawn = Some((UserSymbol { prims: vec![Prim::Circle { c: P { x: 0.0, y: 0.0 }, r: 1.0, fill: false, color: None }], ..Default::default() }, true));
+    let drawn = Some((UserSymbol { prims: vec![Prim::Circle { c: P { x: 0.0, y: 0.0 }, r: 1.0, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 }], ..Default::default() }, true));
     let none: StoredDrawing = None;
     assert_eq!(shown_drawings((View::Plan, true), &empty, (&none, &drawn)).map(|d| d.is_some()), [false, true]);
     assert_eq!(shown_drawings((View::Plan, false), &empty, (&none, &drawn)).map(|d| d.is_some()), [true, true]);
@@ -148,7 +148,7 @@ fn closing_the_window_asks_about_unsaved_changes_of_the_library_first() {
 fn a_symbol_opened_from_the_project_goes_back_into_it_when_saved_and_one_is_placed_after_closing() {
     let ctx = egui::Context::default();
     let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
-    let u = UserSymbol { key: "user:lamp".into(), name: "Lamp".into(), pins: vec![openecraft_core::symlib::UserPin { pos: P { x: 0.0, y: 0.0 }, label: "1".into(), internal: false }], ..Default::default() };
+    let u = UserSymbol { key: "user:lamp".into(), name: "Lamp".into(), pins: vec![openecraft_core::symlib::UserPin { pos: P { x: 0.0, y: 0.0 }, label: "1".into(), internal: false, when: String::new() }], ..Default::default() };
     super::super::edit_step(&mut app.session, "define_user_symbol", |prj| {
         prj.symbols.push(u.clone());
         Ok(())

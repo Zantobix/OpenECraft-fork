@@ -765,7 +765,7 @@ pub fn on_layer<R>(layer: Option<usize>, u: &mut UserSymbol, f: impl FnOnce(&mut
     let Some(i) = layer.filter(|i| *i < u.layers.len()) else { return f(u) };
     std::mem::swap(&mut u.prims, &mut u.layers[i].prims);
     std::mem::swap(&mut u.ids, &mut u.layers[i].ids);
-    let own: Vec<UserPin> = u.layers[i].pins.iter().map(|x| UserPin { pos: x.pos, label: x.label.clone(), internal: x.internal }).collect();
+    let own: Vec<UserPin> = u.layers[i].pins.iter().map(|x| UserPin { pos: x.pos, label: x.label.clone(), internal: x.internal, when: String::new() }).collect();
     let common = std::mem::replace(&mut u.pins, own);
     let out = f(u);
     u.layers[i].pins = openecraft_core::model::symlib::layer_pins(&u.layers[i].pins, std::mem::replace(&mut u.pins, common));
@@ -798,7 +798,7 @@ pub fn base_form_pins(u: &UserSymbol) -> Vec<(P, String)> {
 pub fn pins_under(u: &UserSymbol, edited: Option<usize>, variant: &str, options: &[String]) -> Vec<Prim> {
     let (shown, mut v) = (lay::visible(&u.layers, variant, options), UserSymbol { pins: Vec::new(), layers: Vec::new(), ..Default::default() });
     for (_, l) in u.layers.iter().enumerate().filter(|(j, l)| Some(*j) != edited && if lay::base_like(l) { lay::repeat_of(l).0 == lay::Repeat::PerPiece } else { shown.contains(j) }) {
-        v.pins.extend(l.pins.iter().map(|x| openecraft_core::model::symlib::UserPin { pos: x.pos, label: lay::first_piece_name(l, &x.label), internal: x.internal }));
+        v.pins.extend(l.pins.iter().map(|x| openecraft_core::model::symlib::UserPin { pos: x.pos, label: lay::first_piece_name(l, &x.label), internal: x.internal, when: String::new() }));
     }
     pins_around(&v, Some(0), "", &[])
 }
@@ -849,7 +849,7 @@ pub fn thumb_sized(ui: &mut egui::Ui, (ghost, own, changed): (&[Prim], &[Prim], 
     painter.rect(resp.rect, 3.0, pal.paper, stroke, egui::StrokeKind::Inside);
     let all: Vec<Prim> = ghost.iter().chain(own).chain(changed).cloned().collect();
     // Texts count too (as long as they are written).
-    let clip = symlib::selection::Clip { prims: all, pins: pins.iter().map(|(q, _)| UserPin { pos: *q, label: String::new(), internal: false }).collect() };
+    let clip = symlib::selection::Clip { prims: all, pins: pins.iter().map(|(q, _)| UserPin { pos: *q, label: String::new(), internal: false, when: String::new() }).collect() };
     let mut b = symlib::selection::clip_frame(&clip).unwrap_or_else(|| symbols::bounds_of(&[], pins.iter().map(|(q, _)| *q)));
     // The names of the connection points beside them count too (else cut off at the edge).
     for (q, label) in pins.iter().filter(|(_, l)| !l.is_empty()) {
@@ -948,7 +948,7 @@ pub fn result_picture(ui: &mut egui::Ui, [around, own, changed, copies, around_r
     let pal = Palette::new(ui.visuals().dark_mode);
     painter.rect(resp.rect, 3.0, pal.paper, Stroke::new(1.0, ui.visuals().widgets.noninteractive.bg_stroke.color), egui::StrokeKind::Inside);
     let all: Vec<Prim> = around.iter().chain(own).chain(changed).chain(copies).chain(around_repeated).cloned().collect();
-    let clip = symlib::selection::Clip { prims: all, pins: pins.iter().map(|(q, _)| UserPin { pos: *q, label: String::new(), internal: false }).collect() };
+    let clip = symlib::selection::Clip { prims: all, pins: pins.iter().map(|(q, _)| UserPin { pos: *q, label: String::new(), internal: false, when: String::new() }).collect() };
     let mut b = symlib::selection::clip_frame(&clip).unwrap_or_else(|| symbols::bounds_of(&[], pins.iter().map(|(q, _)| *q)));
     for (q, label) in pins.iter().filter(|(_, l)| !l.is_empty()) {
         b.extend(*q + p(1.0 + 2.2 * 0.7 * label.chars().count() as f32, -1.5 - 1.3));
@@ -1770,6 +1770,7 @@ pub use super::marks::{marks_of, preview_icons, preview_switches};
 /// What element `q` of a drawing is, with its icon.
 pub fn element_kind(q: &Prim) -> (Icon, &'static str) {
     match q {
+        Prim::When { draw, .. } => element_kind(draw),
         Prim::Line { .. } => (Icon::Line, tr("Line")),
         // A rectangle is drawn as a closed polygon of four corners square to the axes.
         Prim::Poly { closed: true, pts, .. } if pts.len() == 4 && (0..4).all(|i| {
@@ -2333,6 +2334,7 @@ pub fn own_model(prj: &Project, doc: &Doc) -> bool {
 pub fn model_cell(ui: &mut egui::Ui, prj: &Project, part: &str, made: Option<&openecraft_parts::Mesh3d>, on: bool) -> egui::Response {
     let size = vec2(58.0, 42.0);
     let found = installation::find_part(prj, part);
+    let found = found.as_deref();
     // A picture that is clicked, not turned.
     let boxed = found.filter(|p| p.model_3d.is_none()).and_then(|p| p.size_box());
     let resp = match made.or(found.and_then(|p| p.model_3d.as_deref())).or(boxed.as_ref()) {
@@ -3750,8 +3752,8 @@ pub fn apply(prj: &mut Project, se: &mut SymbolEditor, e: Edit) -> Result<(), St
         (_, Edit::NewFamilyFrom(_)) => {}
         (_, Edit::NewSymbol) => {
             let mut u = UserSymbol {
-                prims: vec![Prim::Poly { pts: vec![p(-4.0, -4.0), p(4.0, -4.0), p(4.0, 4.0), p(-4.0, 4.0)], closed: true, fill: false }, Prim::Line { a: p(0.0, -8.0), b: p(0.0, -4.0), dashed: false }, Prim::Line { a: p(0.0, 4.0), b: p(0.0, 8.0), dashed: false }],
-                pins: vec![UserPin { pos: p(0.0, -8.0), label: "1".into(), internal: false }, UserPin { pos: p(0.0, 8.0), label: "2".into(), internal: false }],
+                prims: vec![Prim::Poly { pts: vec![p(-4.0, -4.0), p(4.0, -4.0), p(4.0, 4.0), p(-4.0, 4.0)], closed: true, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 }, Prim::Line { a: p(0.0, -8.0), b: p(0.0, -4.0), dashed: Default::default(), color: None, width: 0.0 }, Prim::Line { a: p(0.0, 4.0), b: p(0.0, 8.0), dashed: Default::default(), color: None, width: 0.0 }],
+                pins: vec![UserPin { pos: p(0.0, -8.0), label: "1".into(), internal: false, when: String::new() }, UserPin { pos: p(0.0, 8.0), label: "2".into(), internal: false, when: String::new() }],
                 ..Default::default()
             };
             u.key = symlib::new_key(&prj.symbols, &u.name);

@@ -1493,14 +1493,14 @@ fn a_symbol_with_layers_is_defined_placed_and_switched_by_commands() {
     use openecraft_core::symbols::{LayerRole, Prim, SymbolLayer};
     use openecraft_core::symlib::{UserPin, UserSymbol};
     let mut s = new_session();
-    let text = |t: &str| Prim::Text { pos: p(0., 0.), text: t.into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: openecraft_core::symbols::VAlign::Middle };
+    let text = |t: &str| Prim::Text { pos: p(0., 0.), text: t.into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: openecraft_core::symbols::VAlign::Middle, width_factor: 1.0 };
     let layer = |key: &str, role, base: &str, t: &str| SymbolLayer { key: key.into(), name: key.into(), role, base: base.into(), prims: vec![text(t)], ..Default::default() };
     let u = UserSymbol {
         key: "user:socket_layers".into(),
         name: "Socket".into(),
         letter: "X".into(),
         prims: vec![text("COMMON")],
-        pins: vec![UserPin { pos: p(0., -8.), label: "1".into(), internal: false }],
+        pins: vec![UserPin { pos: p(0., -8.), label: "1".into(), internal: false, when: String::new() }],
         layers: vec![layer("1", LayerRole::Variant, "", "SINGLE"), layer("2", LayerRole::Variant, "1", "DOUBLE"), layer("usb", LayerRole::Option, "", "USBMARK")],
         ..Default::default()
     };
@@ -1529,12 +1529,12 @@ fn a_variant_with_connection_points_of_its_own_is_placed_with_them() {
     use openecraft_core::symbols::{LayerRole, Prim, SymbolLayer};
     use openecraft_core::symlib::{UserPin, UserSymbol};
     let mut s = new_session();
-    let line = |x: f32| Prim::Line { a: p(x, 0.), b: p(x, 8.), dashed: false };
+    let line = |x: f32| Prim::Line { a: p(x, 0.), b: p(x, 8.), dashed: Default::default(), color: None, width: 0.0 };
     let u = UserSymbol {
         key: "user:breaker".into(),
         name: "Breaker".into(),
         letter: "F".into(),
-        pins: vec![UserPin { pos: p(0., 0.), label: "1".into(), internal: false }],
+        pins: vec![UserPin { pos: p(0., 0.), label: "1".into(), internal: false, when: String::new() }],
         layers: vec![
             SymbolLayer { key: "1p".into(), prims: vec![line(0.)], ..Default::default() },
             SymbolLayer { key: "3p".into(), base: "1p".into(), prims: vec![line(4.), line(8.)], pins: vec![LayerPin { pos: p(4., 0.), label: "3".into(), internal: false, step: None }, LayerPin { pos: p(8., 0.), label: "5".into(), internal: false, step: None }], ..Default::default() },

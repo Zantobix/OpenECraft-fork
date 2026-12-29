@@ -65,9 +65,9 @@ fn a_new_family_gets_a_number_a_choice_of_each_kind_and_a_yes_no() {
 #[test]
 fn a_rectangle_is_listed_as_a_rectangle() {
     // Found while writing the tutorial of R33.15: a drawn rectangle was listed as a polygon.
-    let rect = Prim::Poly { pts: vec![p(0.0, 0.0), p(4.0, 0.0), p(4.0, 3.0), p(0.0, 3.0)], closed: true, fill: false };
+    let rect = Prim::Poly { pts: vec![p(0.0, 0.0), p(4.0, 0.0), p(4.0, 3.0), p(0.0, 3.0)], closed: true, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 };
     assert_eq!(element_kind(&rect).1, tr("Rectangle"));
-    let slanted = Prim::Poly { pts: vec![p(0.0, 0.0), p(4.0, 1.0), p(4.0, 3.0), p(0.0, 3.0)], closed: true, fill: false };
+    let slanted = Prim::Poly { pts: vec![p(0.0, 0.0), p(4.0, 1.0), p(4.0, 3.0), p(0.0, 3.0)], closed: true, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 };
     assert_eq!(element_kind(&slanted).1, tr("Polygon"));
 }
 
@@ -75,7 +75,7 @@ fn a_rectangle_is_listed_as_a_rectangle() {
 fn an_element_put_under_a_number_goes_to_its_layer_and_back() {
     // R34.8: "count > 1" is a condition of an element; the layer of the number goes in at
     // the top, so the layer the element came from moves down by one.
-    let el = Prim::Poly { pts: vec![p(0.0, 0.0), p(4.0, 0.0)], closed: false, fill: false };
+    let el = Prim::Poly { pts: vec![p(0.0, 0.0), p(4.0, 0.0)], closed: false, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 };
     let mut u = UserSymbol::default();
     u.layers.push(SymbolLayer { key: "usb".into(), role: LayerRole::Option, prims: vec![el.clone()], ids: vec!["e1".into()], ..Default::default() });
     let (row, at) = set_condition(&mut u, Some(0), 0, ConditionTarget::Count(1)).unwrap();
@@ -135,7 +135,7 @@ fn layers_are_repeated_per_piece_and_offset_in_each_drawing_on_its_own() {
 fn the_copies_of_a_layer_repeated_per_piece_are_seen_while_it_is_edited() {
     // Found while taking the pictures of R34.6: with three pieces shown, the edited layer
     // was drawn once; its copies are drawn derived beside it.
-    let el = Prim::Poly { pts: vec![p(0.0, 0.0), p(4.0, 0.0)], closed: false, fill: false };
+    let el = Prim::Poly { pts: vec![p(0.0, 0.0), p(4.0, 0.0)], closed: false, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 };
     let mut l = SymbolLayer { key: "count>1".into(), role: LayerRole::Option, prims: vec![el], ..Default::default() };
     assert!(repeat_copies(&l, 3).is_empty(), "not repeated");
     l.repeat = Some(openecraft_core::geom::P { x: 5.0, y: 0.0 });
@@ -150,7 +150,7 @@ fn the_copies_of_a_layer_repeated_per_piece_are_seen_while_it_is_edited() {
 fn the_copies_of_a_repeated_layer_are_seen_while_another_one_is_edited() {
     // Found while taking the pictures of R34.16: the common graphics with three pieces
     // shown drew the layer repeated per piece once.
-    let el = Prim::Poly { pts: vec![p(0.0, 0.0), p(4.0, 0.0)], closed: false, fill: false };
+    let el = Prim::Poly { pts: vec![p(0.0, 0.0), p(4.0, 0.0)], closed: false, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 };
     let count = SymbolLayer { key: "count>1".into(), role: LayerRole::Option, prims: vec![el.clone()], repeat: Some(openecraft_core::geom::P { x: 5.0, y: 0.0 }), ..Default::default() };
     let usb = SymbolLayer { key: "usb".into(), role: LayerRole::Option, prims: vec![el], ..Default::default() };
     let layers = vec![count, usb];
@@ -334,8 +334,8 @@ fn a_parameter_moves_among_the_own_parameters_only() {
 fn the_preview_shows_the_result_split_by_where_it_comes_from() {
     // Review R36.8: the preview pane draws the other layers derived, the copies repeated per
     // piece and the variables filled in, each switched by its icon.
-    let el = Prim::Line { a: openecraft_core::geom::p(0.0, 0.0), b: openecraft_core::geom::p(1.0, 0.0), dashed: false };
-    let text = Prim::Text { pos: openecraft_core::geom::p(0.0, 0.0), text: "{count}".into(), size: 1.0, anchor: symbols::Anchor::Left, angle: None, color: None, valign: symbols::VAlign::Middle };
+    let el = Prim::Line { a: openecraft_core::geom::p(0.0, 0.0), b: openecraft_core::geom::p(1.0, 0.0), dashed: Default::default(), color: None, width: 0.0 };
+    let text = Prim::Text { pos: openecraft_core::geom::p(0.0, 0.0), text: "{count}".into(), size: 1.0, anchor: symbols::Anchor::Left, angle: None, color: None, valign: symbols::VAlign::Middle, width_factor: 1.0 };
     let per = SymbolLayer { key: "count>1".into(), role: LayerRole::Option, prims: vec![el.clone()], repeat: Some(openecraft_core::geom::P { x: 5.0, y: 0.0 }), ..Default::default() };
     let u = UserSymbol { prims: vec![text], layers: vec![per], ..Default::default() };
     let [around, own, _, copies, around_repeated] = result_prims(&u, &Row::Base, ("3", &[]), false);
@@ -482,8 +482,8 @@ fn a_choice_made_in_the_drawing_is_shown_once_in_the_list() {
 fn what_a_value_changes_of_others_is_told_apart_from_what_it_draws() {
     // Review R38.10, R38.17: the elements of the common graphics a value changes are on its
     // layer while it is edited; they are marked as changed, in the pictures too.
-    let line = Prim::Line { a: p(0.0, 0.0), b: p(5.0, 0.0), dashed: false };
-    let ring = Prim::Circle { c: p(0.0, 0.0), r: 1.0, fill: false, color: None };
+    let line = Prim::Line { a: p(0.0, 0.0), b: p(5.0, 0.0), dashed: Default::default(), color: None, width: 0.0 };
+    let ring = Prim::Circle { c: p(0.0, 0.0), r: 1.0, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 };
     let change = lay::Change { element: lay::Element { layer: String::new(), id: String::new(), index: 0 }, ..Default::default() };
     let u = UserSymbol { prims: vec![line.clone()], layers: vec![SymbolLayer { key: "lid".into(), role: LayerRole::Option, prims: vec![ring.clone()], changes: vec![change], ..Default::default() }], ..Default::default() };
     let (own, changed) = own_and_changed(&u, 0);
@@ -691,7 +691,7 @@ fn a_copy_with_all_bodies_deleted_has_an_empty_model() {
 fn the_elements_of_the_number_around_the_common_graphics_know_their_layer() {
     // Review R41.4: `{count}` shown with the common graphics is clicked and edited on the
     // layer of the number it is on.
-    let text = Prim::Text { pos: P::default(), text: "{count}".into(), size: 2.0, anchor: openecraft_core::symbols::Anchor::Left, angle: None, color: None, valign: openecraft_core::symbols::VAlign::Middle };
+    let text = Prim::Text { pos: P::default(), text: "{count}".into(), size: 2.0, anchor: openecraft_core::symbols::Anchor::Left, angle: None, color: None, valign: openecraft_core::symbols::VAlign::Middle, width_factor: 1.0 };
     let u = UserSymbol { layers: vec![SymbolLayer { key: "count>1".into(), role: LayerRole::Option, prims: vec![text.clone()], ..Default::default() }], ..Default::default() };
     let around = count_layers_around_indexed(&u, None, "1", &[]);
     assert_eq!(around, vec![("count>1".to_string(), 0, text)]);
@@ -812,7 +812,7 @@ fn an_element_repeated_per_piece_stays_in_the_base_form_and_offers_no_layer_of_i
     // piece" of its own and the editor switched to it; in 3D it is a property of the body.
     let prj = Project::default();
     let doc = Doc::Family("socket.schuko".into());
-    let mut u = UserSymbol { prims: vec![Prim::Line { a: p(0.0, 0.0), b: p(1.0, 0.0), dashed: false }], ids: vec!["e1".into()], ..Default::default() };
+    let mut u = UserSymbol { prims: vec![Prim::Line { a: p(0.0, 0.0), b: p(1.0, 0.0), dashed: Default::default(), color: None, width: 0.0 }], ids: vec!["e1".into()], ..Default::default() };
     let (at_layer, _) = lay::set_element_condition(&mut u.prims, &mut u.ids, &mut u.layers, (None, 0), &[], (lay::Repeat::PerPiece, P { x: 5.0, y: 0.0 })).unwrap();
     let i = at_layer.unwrap();
     assert!(lay::base_like(&u.layers[i]));
@@ -888,7 +888,7 @@ fn what_a_built_in_family_does_differently_names_its_groups_in_the_language_show
 #[test]
 fn groups_are_made_with_the_mouse_in_2d_and_3d() {
     // Review R43.13: a group not only by MCP.
-    let mut u = UserSymbol { prims: vec![Prim::Line { a: p(0.0, 0.0), b: p(1.0, 0.0), dashed: false }], ids: vec!["e1".into()], ..Default::default() };
+    let mut u = UserSymbol { prims: vec![Prim::Line { a: p(0.0, 0.0), b: p(1.0, 0.0), dashed: Default::default(), color: None, width: 0.0 }], ids: vec!["e1".into()], ..Default::default() };
     let (row, at) = set_condition(&mut u, None, 0, ConditionTarget::NewGroup).unwrap();
     let g = u.layers.iter().position(|l| l.group).expect("a group");
     assert_eq!((row, at, u.prims.len(), u.layers[g].prims.len()), (row_of_layer(&u.layers[g]), 0, 0, 1));
@@ -994,7 +994,7 @@ fn the_middle_and_the_right_button_move_the_view_of_the_drawing_area() {
     // with a drawing tool and over an element, which stays where it is.
     for (tool, button) in [(SymTool::Select, egui::PointerButton::Middle), (SymTool::Line, egui::PointerButton::Middle), (SymTool::Select, egui::PointerButton::Secondary)] {
         let mut se = SymbolEditor { tool, ..Default::default() };
-        let mut u = UserSymbol { prims: vec![Prim::Line { a: P { x: -10.0, y: 0.0 }, b: P { x: 10.0, y: 0.0 }, dashed: false }], ..Default::default() };
+        let mut u = UserSymbol { prims: vec![Prim::Line { a: P { x: -10.0, y: 0.0 }, b: P { x: 10.0, y: 0.0 }, dashed: Default::default(), color: None, width: 0.0 }], ..Default::default() };
         let before = u.prims.clone();
         canvas_frames(&mut se, &mut u, button_drag(button, egui::pos2(400.0, 280.0), egui::vec2(90.0, 60.0)));
         assert!((se.pan - egui::vec2(90.0, 60.0)).length() < 20.0, "{tool:?} {button:?}: moved by {:?}", se.pan);
@@ -1005,7 +1005,7 @@ fn the_middle_and_the_right_button_move_the_view_of_the_drawing_area() {
 #[test]
 fn a_layer_card_counts_its_elements_and_changes() {
     // Mock 44: "1 element · 1 change" on the card of a value.
-    let u = UserSymbol { prims: vec![Prim::Line { a: P { x: 0.0, y: 0.0 }, b: P { x: 1.0, y: 0.0 }, dashed: false }], layers: vec![SymbolLayer { key: "ip55".into(), role: LayerRole::Option, prims: vec![Prim::Line { a: P { x: 0.0, y: 0.0 }, b: P { x: 1.0, y: 1.0 }, dashed: false }; 2], ..Default::default() }], ..Default::default() };
+    let u = UserSymbol { prims: vec![Prim::Line { a: P { x: 0.0, y: 0.0 }, b: P { x: 1.0, y: 0.0 }, dashed: Default::default(), color: None, width: 0.0 }], layers: vec![SymbolLayer { key: "ip55".into(), role: LayerRole::Option, prims: vec![Prim::Line { a: P { x: 0.0, y: 0.0 }, b: P { x: 1.0, y: 1.0 }, dashed: Default::default(), color: None, width: 0.0 }; 2], ..Default::default() }], ..Default::default() };
     let prj = Project::default();
     assert_eq!(layer_counts(&prj, &Doc::None, Some(&u), ""), (1, 0));
     assert_eq!(layer_counts(&prj, &Doc::None, Some(&u), "ip55"), (2, 0));
@@ -1025,7 +1025,7 @@ fn side_by_side_puts_the_pieces_of_the_drawings_next_to_each_other_too() {
     let key = drawings::drawing_of(&prj, k, Drawing::Plan);
     let u = prj.symbols.iter_mut().find(|u| u.key == key).unwrap();
     let mut l = SymbolLayer { key: "?9".into(), role: LayerRole::Option, when: vec![lay::ALWAYS.into()], ..Default::default() };
-    l.prims.push(Prim::Circle { c: openecraft_core::geom::p(0.0, 0.0), r: 1.0, fill: false, color: None });
+    l.prims.push(Prim::Circle { c: openecraft_core::geom::p(0.0, 0.0), r: 1.0, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 });
     lay::set_repeat(&mut l, lay::Repeat::PerPiece, openecraft_core::geom::P { x: 1.0, y: 0.0 });
     u.layers.push(l);
     let w = piece_width_2d(u);
@@ -1125,11 +1125,11 @@ fn the_properties_of_a_drawn_element_come_in_sections_with_rotation_and_fill_col
         out.textures_delta.clear();
         out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.text().to_string()) } else { None }).collect::<Vec<_>>()
     };
-    let circle = texts(Prim::Circle { c: P { x: 0.0, y: 0.0 }, r: 2.0, fill: false, color: None });
+    let circle = texts(Prim::Circle { c: P { x: 0.0, y: 0.0 }, r: 2.0, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 });
     for t in ["Shape", "Placement", "Appearance", "Fill"] {
         assert!(circle.iter().any(|s| s == t), "{t}: {circle:?}");
     }
-    let text = texts(Prim::Text { pos: P { x: 0.0, y: 0.0 }, text: "X".into(), size: 2.5, anchor: openecraft_core::symbols::Anchor::Left, angle: None, color: None, valign: Default::default() });
+    let text = texts(Prim::Text { pos: P { x: 0.0, y: 0.0 }, text: "X".into(), size: 2.5, anchor: openecraft_core::symbols::Anchor::Left, angle: None, color: None, valign: Default::default(), width_factor: 1.0 });
     assert!(text.iter().any(|s| s == "Rotation"), "{text:?}");
     assert!(!text.iter().any(|s| s == "Angle" || s == "Fill colour"), "{text:?}");
 }
@@ -1138,7 +1138,7 @@ fn the_properties_of_a_drawn_element_come_in_sections_with_rotation_and_fill_col
 fn the_menu_of_the_drawing_area_names_the_element_and_offers_its_values() {
     // Mock e29 (O37) and the empty place (O42).
     let texts = |se: &mut SymbolEditor| {
-        let mut u = UserSymbol { prims: vec![Prim::Circle { c: P { x: 0.0, y: 0.0 }, r: 2.0, fill: false, color: None }], ..Default::default() };
+        let mut u = UserSymbol { prims: vec![Prim::Circle { c: P { x: 0.0, y: 0.0 }, r: 2.0, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 }], ..Default::default() };
         let ctx = egui::Context::default();
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| crate::app::symbol_editor::context_menu(ui, se, &mut u));
         out.textures_delta.clear();
@@ -1212,7 +1212,7 @@ fn a_layer_of_elements_repeated_per_piece_belongs_to_its_own_drawing() {
     let key = drawings::drawing_of(&prj, k, Drawing::Schematic);
     let u = prj.symbols.iter_mut().find(|u| u.key == key).unwrap();
     let mut l = SymbolLayer { key: "?1".into(), role: LayerRole::Option, when: vec![lay::ALWAYS.into()], ..Default::default() };
-    l.prims.push(Prim::Circle { c: openecraft_core::geom::p(0.0, 0.0), r: 1.0, fill: false, color: None });
+    l.prims.push(Prim::Circle { c: openecraft_core::geom::p(0.0, 0.0), r: 1.0, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 });
     lay::set_repeat(&mut l, lay::Repeat::PerPiece, openecraft_core::geom::P { x: 5.0, y: 0.0 });
     u.layers.push(l);
     assert_eq!(when_layer(&prj, &doc, View::Schematic, "?1"), Some(true));
@@ -1344,7 +1344,7 @@ fn delete_on_a_grey_element_of_the_base_form_hides_it_in_the_layer() {
     // hides it there; the drawing itself keeps it.
     let mut se = SymbolEditor { doc: Doc::Family("socket.schuko".into()), row: Row::Option("ip44".into()), ..Default::default() };
     se.ghost_pick = Some(lay::Element { layer: String::new(), id: String::new(), index: 0 });
-    let mut u = UserSymbol { prims: vec![Prim::Circle { c: openecraft_core::geom::p(0.0, 0.0), r: 1.0, fill: false, color: None }], ..Default::default() };
+    let mut u = UserSymbol { prims: vec![Prim::Circle { c: openecraft_core::geom::p(0.0, 0.0), r: 1.0, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 }], ..Default::default() };
     crate::app::symbol_editor::delete_hit(&mut se, &mut u);
     assert_eq!(se.ghost_ask, Some(false));
     assert_eq!(u.prims.len(), 1);
@@ -1356,16 +1356,16 @@ fn a_grey_element_clicked_in_a_value_is_changed_there_and_an_unchanged_one_goes_
     // changed in the value by moving its copy, the base form stays; a copy left
     // unchanged and no longer chosen is no change; one deleted there hides the element.
     use openecraft_core::geom::p;
-    let line = Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: false };
-    let bowl = Prim::Line { a: p(0.0, 2.0), b: p(4.0, 2.0), dashed: false };
+    let line = Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: Default::default(), color: None, width: 0.0 };
+    let bowl = Prim::Line { a: p(0.0, 2.0), b: p(4.0, 2.0), dashed: Default::default(), color: None, width: 0.0 };
     let mut u = UserSymbol { prims: vec![line.clone(), bowl.clone()], ids: vec!["e1".into(), "e2".into()], ..Default::default() };
-    let own = Prim::Line { a: p(0.0, 5.0), b: p(1.0, 5.0), dashed: false };
+    let own = Prim::Line { a: p(0.0, 5.0), b: p(1.0, 5.0), dashed: Default::default(), color: None, width: 0.0 };
     u.layers.push(SymbolLayer { key: "ip55".into(), role: LayerRole::Option, prims: vec![own], ..Default::default() });
     let e = |index: usize| lay::Element { layer: String::new(), id: String::new(), index };
     let mut se = SymbolEditor::default();
     // Both clicked: changes with their copies behind the own element; the second chosen and moved.
     u.layers[0].changes = vec![lay::Change { element: e(0), ..Default::default() }, lay::Change { element: e(1), ..Default::default() }];
-    let moved = Prim::Line { a: p(0.0, 3.0), b: p(4.0, 3.0), dashed: false };
+    let moved = Prim::Line { a: p(0.0, 3.0), b: p(4.0, 3.0), dashed: Default::default(), color: None, width: 0.0 };
     u.layers[0].prims.extend([line.clone(), moved]);
     se.set_selection(vec![Hit::Prim(2)]);
     take_changes(&mut u, 0, 1, &[], &mut se);
@@ -1396,7 +1396,7 @@ fn a_grey_element_clicked_in_a_value_is_changed_there_and_an_unchanged_one_goes_
 fn the_structure_marks_an_element_of_the_base_form_a_value_changes_or_hides() {
     // Review R47.6: a change in 2D was not marked in the structure at the left.
     use openecraft_core::geom::p;
-    let line = Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: false };
+    let line = Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: Default::default(), color: None, width: 0.0 };
     let mut u = UserSymbol { prims: vec![line.clone(), line], ..Default::default() };
     let e = |index: usize| lay::Element { layer: String::new(), id: String::new(), index };
     u.layers.push(SymbolLayer { key: "ip55".into(), role: LayerRole::Option, changes: vec![lay::Change { element: e(0), ..Default::default() }], ..Default::default() });
@@ -1476,7 +1476,7 @@ fn a_value_drawn_in_one_view_has_an_effect_in_every_view() {
     let sym = drawings::ensure(&mut prj, &k, Drawing::Schematic, &|_, _| None).unwrap();
     let u = prj.symbols.iter_mut().find(|u| u.key == sym).unwrap();
     let l = u.layers.iter_mut().find(|l| l.key == keys[1]).unwrap();
-    l.prims.push(Prim::Line { a: Default::default(), b: P { x: 1.0, y: 0.0 }, dashed: false });
+    l.prims.push(Prim::Line { a: Default::default(), b: P { x: 1.0, y: 0.0 }, dashed: Default::default(), color: None, width: 0.0 });
     assert!(!without_effect(&prj, &doc, None, &keys[1]));
 }
 
@@ -1507,8 +1507,8 @@ fn the_preview_shows_only_the_result_of_the_values_shown() {
     // Review of 995a9b41: "IP44" and "IP55" lay on top of each other in the floating preview.
     // The layer of the row edited is drawn only where the values shown draw it, and the rules
     // of the elements hide what they hide.
-    let text = |t: &str| Prim::Text { pos: p(0.0, 5.0), text: t.into(), size: 1.6, anchor: openecraft_core::symbols::Anchor::Center, angle: None, color: None, valign: Default::default() };
-    let line = Prim::Line { a: p(0.0, 0.0), b: p(5.0, 0.0), dashed: false };
+    let text = |t: &str| Prim::Text { pos: p(0.0, 5.0), text: t.into(), size: 1.6, anchor: openecraft_core::symbols::Anchor::Center, angle: None, color: None, valign: Default::default(), width_factor: 1.0 };
+    let line = Prim::Line { a: p(0.0, 0.0), b: p(5.0, 0.0), dashed: Default::default(), color: None, width: 0.0 };
     let option = |k: &str| SymbolLayer { key: k.into(), name: k.to_uppercase(), role: LayerRole::Option, prims: vec![text(&k.to_uppercase())], ..Default::default() };
     let mut u = UserSymbol { prims: vec![line.clone(), line.clone()], layers: vec![option("ip44"), option("ip55")], ..Default::default() };
     let [around, own, changed, _, _] = result_prims(&u, &Row::Option("ip55".into()), ("", &["ip44".to_string()]), false);
@@ -1568,7 +1568,7 @@ fn switching_the_level_changes_only_the_level_of_the_family() {
     // The plan drawn as Advanced shows it: an element of its own in the layer of a value,
     // one with the base form; written back at one place (S10: the 2D drawings too).
     let (mut u, _) = drawing(&prj, &se.doc, View::Plan).unwrap();
-    let line = |x: f32| Prim::Line { a: openecraft_core::geom::p(x, 0.0), b: openecraft_core::geom::p(x, 5.0), dashed: false };
+    let line = |x: f32| Prim::Line { a: openecraft_core::geom::p(x, 0.0), b: openecraft_core::geom::p(x, 5.0), dashed: Default::default(), color: None, width: 0.0 };
     let l = layer_of(&u, &Row::Option(keys[1].clone()), "").expect("a layer of the value");
     u.layers[l].prims.push(line(7.0));
     u.prims.push(line(-7.0));
@@ -1625,8 +1625,8 @@ fn the_point_of_the_plan_symbol_is_the_line_stub_and_every_element_has_the_same_
     // The rows every kind of element has come through its values: a circle and a text both
     // have "Position (mm)" (the circle's centre), a line's width shows the usual value.
     use openecraft_core::geom::p;
-    let mut circle = Prim::Circle { c: p(1.0, 1.0), r: 2.0, fill: false, color: None };
-    let mut text = Prim::Text { pos: p(0.0, 0.0), text: "x".into(), size: 2.0, anchor: openecraft_core::symbols::Anchor::Left, angle: None, color: None, valign: Default::default() };
+    let mut circle = Prim::Circle { c: p(1.0, 1.0), r: 2.0, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 };
+    let mut text = Prim::Text { pos: p(0.0, 0.0), text: "x".into(), size: 2.0, anchor: openecraft_core::symbols::Anchor::Left, angle: None, color: None, valign: Default::default(), width_factor: 1.0 };
     let rows = |prim: &mut Prim| texts_drawn(|ui| {
         crate::app::symbol_editor::prim_rows(ui, prim, &[openecraft_parts::rules::AT, "rotation", "line_width"]);
     });
@@ -1690,7 +1690,7 @@ fn a_change_with_a_value_names_no_variant_beside_its_fields() {
     // Review R53.7 (B3.9): „as in the variant“ stood beside every field of a change in 2D, though
     // there are no variants any more; a property the value leaves alone has no note, one it
     // changes the button back.
-    let el = Prim::Poly { pts: vec![p(0.0, 0.0), p(4.0, 0.0)], closed: false, fill: false };
+    let el = Prim::Poly { pts: vec![p(0.0, 0.0), p(4.0, 0.0)], closed: false, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 };
     let mut l = SymbolLayer { key: "ip55".into(), role: LayerRole::Option, ..Default::default() };
     l.changes.push(lay::Change { shift: p(2.0, 0.0), ..Default::default() });
     let texts = texts_drawn(|ui| change_properties(ui, &mut l, 0, ("1", "IP55"), Some(&el), false));
@@ -1702,7 +1702,7 @@ fn a_change_with_a_value_names_no_variant_beside_its_fields() {
 fn the_arrow_up_beside_the_usual_line_width_of_a_line_takes_the_first_step() {
     // Seen in test version 1: ▲ beside "default" (the line width of a line) did not change it.
     let prj = Project::default();
-    let line = Prim::Line { a: P { x: 0.0, y: 0.0 }, b: P { x: 10.0, y: 0.0 }, dashed: false };
+    let line = Prim::Line { a: P { x: 0.0, y: 0.0 }, b: P { x: 10.0, y: 0.0 }, dashed: Default::default(), color: None, width: 0.0 };
     let screen = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(320.0, 900.0)));
     let frame = |ctx: &egui::Context, u: &mut UserSymbol, se: &mut SymbolEditor, events: Vec<egui::Event>| {
         let mut out = ctx.run_ui(egui::RawInput { screen_rect: screen, events, ..Default::default() }, |ui| {
@@ -2044,7 +2044,7 @@ fn an_edit_on_a_layer_keeps_the_step_of_its_connection_points() {
     // Renamed it keeps its step; one added has none.
     on_layer(Some(0), &mut u, |u| u.pins[0].label = "L1".into());
     assert_eq!(u.layers[0].pins[0].step, step);
-    on_layer(Some(0), &mut u, |u| u.pins.push(openecraft_core::model::symlib::UserPin { pos: openecraft_core::geom::P { x: 9.0, y: 0.0 }, label: "PE".into(), internal: false }));
+    on_layer(Some(0), &mut u, |u| u.pins.push(openecraft_core::model::symlib::UserPin { pos: openecraft_core::geom::P { x: 9.0, y: 0.0 }, label: "PE".into(), internal: false, when: String::new() }));
     assert_eq!(u.layers[0].pins.iter().map(|p| p.step).collect::<Vec<_>>(), vec![step, None, None]);
 }
 
@@ -2129,7 +2129,7 @@ fn an_element_hidden_with_a_variant_is_said_and_can_be_deleted_entirely() {
     // Review R59.2 (2D as 3D, R48 B): Del on an element taken over while a variant is edited hides
     // it with the variant; the message offers Delete entirely, which takes it from every value.
     let ctx = egui::Context::default();
-    let line = Prim::Line { a: P { x: 0.0, y: 0.0 }, b: P { x: 1.0, y: 0.0 }, dashed: false };
+    let line = Prim::Line { a: P { x: 0.0, y: 0.0 }, b: P { x: 1.0, y: 0.0 }, dashed: Default::default(), color: None, width: 0.0 };
     let mut u = UserSymbol { prims: vec![line], layers: vec![SymbolLayer { key: "a".into(), name: "A".into(), role: LayerRole::Variant, ..Default::default() }], ..Default::default() };
     u.name_elements();
     u.layers[0].hides.push(lay::Element { layer: String::new(), id: "e1".into(), index: 0 });
@@ -2149,7 +2149,7 @@ fn a_click_in_the_structure_on_an_element_taken_over_chooses_it_where_it_is_edit
     // chooses it there; it does not go over to the base form. One of the layer itself or of another
     // value goes there as before.
     use openecraft_core::geom::p;
-    let line = Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: false };
+    let line = Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: Default::default(), color: None, width: 0.0 };
     let mut u = UserSymbol { prims: vec![line.clone()], ids: vec!["e1".into()], ..Default::default() };
     u.layers.push(SymbolLayer { key: "one".into(), role: LayerRole::Variant, prims: vec![line.clone()], ids: vec!["e2".into()], ..Default::default() });
     u.layers.push(SymbolLayer { key: "two".into(), role: LayerRole::Variant, base: "one".into(), prims: vec![line.clone()], ..Default::default() });
@@ -2168,7 +2168,7 @@ fn what_a_value_or_variant_changes_and_what_a_family_changed_is_drawn_green_in_2
     // Review P21 (B19.7): a copy that changes its element is green; one just made, unchanged, not;
     // in a family built on another what it changed of its base.
     use openecraft_core::geom::p;
-    let line = Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: false };
+    let line = Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: Default::default(), color: None, width: 0.0 };
     let e = lay::Element { layer: String::new(), id: String::new(), index: 0 };
     let mut u = UserSymbol { prims: vec![line.clone()], ..Default::default() };
     u.layers.push(SymbolLayer { key: "two".into(), role: LayerRole::Variant, prims: vec![line], changes: vec![lay::Change { element: e.clone(), ..Default::default() }, lay::Change { element: e, shift: openecraft_core::geom::P { x: 1.0, y: 0.0 }, ..Default::default() }], ..Default::default() });
@@ -2184,7 +2184,7 @@ fn delete_in_expert_hides_an_element_with_rules_and_deletes_one_without() {
     // Review R60.6 (B3.12, replaces A-P14): an element of the base form there with some values only
     // (it has rules) is hidden by Visible No in Expert; one without rules is deleted.
     use openecraft_core::geom::p;
-    let line = |y: f32| Prim::Line { a: p(0.0, y), b: p(4.0, y), dashed: false };
+    let line = |y: f32| Prim::Line { a: p(0.0, y), b: p(4.0, y), dashed: Default::default(), color: None, width: 0.0 };
     let mut u = UserSymbol { prims: vec![line(0.0), line(2.0)], ..Default::default() };
     u.rules.list.push(lay::ElementRule { element: lay::Element { layer: String::new(), id: String::new(), index: 0 }, rule: openecraft_parts::rules::Rule::new("color", "ip55", "#ff0000") });
     let mut se = SymbolEditor { doc: Doc::Family("socket.schuko".into()), row: Row::Base, level: crate::app::symbol_editor::Level::Expert, ..Default::default() };
@@ -2260,7 +2260,7 @@ fn a_grey_element_picked_offers_hiding_once_and_no_change_to_remove() {
     // Found in P21: the properties of a grey 2D element showed "Hide with …" twice (above and
     // with the fields) and "Remove the change" though nothing was changed yet.
     use openecraft_core::geom::p;
-    let line = Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: false };
+    let line = Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: Default::default(), color: None, width: 0.0 };
     let mut u = UserSymbol { prims: vec![line], ids: vec!["e1".into()], ..Default::default() };
     u.layers.push(SymbolLayer { key: "ip55".into(), role: LayerRole::Option, ..Default::default() });
     let mut se = SymbolEditor { row: Row::Option("ip55".into()), view: View::Schematic, ..Default::default() };
@@ -2275,7 +2275,7 @@ fn a_grey_element_picked_offers_hiding_once_and_no_change_to_remove() {
 #[test]
 fn an_empty_picture_of_a_card_is_not_shown() {
     // Review R60.11: "warum wird ... in der Vorschau auch nicht angezeigt?" – an empty tile says nothing.
-    let line = Prim::Line { a: openecraft_core::geom::p(0.0, 0.0), b: openecraft_core::geom::p(1.0, 0.0), dashed: false };
+    let line = Prim::Line { a: openecraft_core::geom::p(0.0, 0.0), b: openecraft_core::geom::p(1.0, 0.0), dashed: Default::default(), color: None, width: 0.0 };
     assert!(empty_picture((&[], &[], &[]), &[]));
     assert!(!empty_picture((&[], &[line], &[]), &[]));
     assert!(!empty_picture((&[], &[], &[]), &[(openecraft_core::geom::p(0.0, 0.0), "L".into())]), "a connection point is something");
@@ -2346,7 +2346,7 @@ fn an_element_has_one_name_in_the_structure_the_properties_and_the_menu() {
 fn the_place_without_the_rules_in_2d_is_that_of_the_element_itself() {
     // B13.7 in 2D as in 3D: an element a rule moves with the values shown is drawn as the rule
     // makes it, its own place dashed; one hidden by a rule is counted in Expert only.
-    let line = Prim::Line { a: p(0.0, 0.0), b: p(5.0, 0.0), dashed: false };
+    let line = Prim::Line { a: p(0.0, 0.0), b: p(5.0, 0.0), dashed: Default::default(), color: None, width: 0.0 };
     let mut u = UserSymbol { prims: vec![line.clone(), line.clone()], layers: vec![SymbolLayer { key: "ip44".into(), name: "IP44".into(), role: LayerRole::Option, ..Default::default() }], ..Default::default() };
     u.rules.names.insert("ip44".into(), "ip44".into());
     let at = |index| lay::Element { layer: String::new(), id: String::new(), index };
@@ -2355,7 +2355,7 @@ fn the_place_without_the_rules_in_2d_is_that_of_the_element_itself() {
     let ip44 = ["ip44".to_string()];
     let (hidden, changed) = ruled_2d(&u, ("", &ip44), true, true);
     assert_eq!(hidden, [1]);
-    assert_eq!(changed, [(0, Prim::Line { a: p(2.0, 0.0), b: p(7.0, 0.0), dashed: false })]);
+    assert_eq!(changed, [(0, Prim::Line { a: p(2.0, 0.0), b: p(7.0, 0.0), dashed: Default::default(), color: None, width: 0.0 })]);
     assert!(ruled_2d(&u, ("", &[]), true, true).1.is_empty(), "without the value nothing moves");
     assert!(ruled_2d(&u, ("", &ip44), true, false).0.is_empty(), "hidden counted in Expert only");
     assert_eq!(ruled_2d(&u, ("", &ip44), false, true), (Vec::new(), Vec::new()), "not while a value is edited");
@@ -2364,7 +2364,7 @@ fn the_place_without_the_rules_in_2d_is_that_of_the_element_itself() {
 #[test]
 fn a_connection_point_has_one_name_in_the_structure_the_properties_and_the_menu() {
     // Mausprüfung P22c: the properties named it by its number, the structure by its label.
-    let u = UserSymbol { pins: vec![openecraft_core::model::symlib::UserPin { pos: p(0.0, 0.0), label: "L".into(), internal: false }, openecraft_core::model::symlib::UserPin { pos: p(1.0, 0.0), label: String::new(), internal: false }], ..Default::default() };
+    let u = UserSymbol { pins: vec![openecraft_core::model::symlib::UserPin { pos: p(0.0, 0.0), label: "L".into(), internal: false, when: String::new() }, openecraft_core::model::symlib::UserPin { pos: p(1.0, 0.0), label: String::new(), internal: false, when: String::new() }], ..Default::default() };
     assert_eq!(crate::app::symbol_editor::hit_name(&u, Some(Hit::Pin(0))).as_deref(), Some(pin_name("L", 0).as_str()));
     assert_eq!(pin_name("L", 0), "Connection point L");
     assert_eq!(pin_name("", 1), "Connection point 2");

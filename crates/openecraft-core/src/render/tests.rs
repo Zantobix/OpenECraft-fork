@@ -120,7 +120,7 @@ fn frame_texts_escape_and_trim_like_title_blocks_and_stay_empty_on_pages_without
 fn path_areas_fill_the_texts_of_a_free_frame_and_the_strips() {
     use crate::frame::PlotFrame;
     let mut prj = Project::default();
-    let text = |pos: P, text: &str| Prim::Text { pos, text: text.into(), size: 2.5, anchor: Anchor::Left, angle: None, color: None, width_factor: 1.0 };
+    let text = |pos: P, text: &str| Prim::Text { pos, text: text.into(), size: 2.5, anchor: Anchor::Left, angle: None, color: None, width_factor: 1.0, valign: Default::default() };
     let (column_areas, row_areas) = (vec![[20.0, 200.0], [220.0, 40.0], [260.0, 140.0]], vec![[20.0, 30.0], [50.0, 200.0]]);
     let artwork = vec![text(p(100., 15.), "{frame.column}"), text(p(230., 15.), "{frame.column}"), text(p(15., 100.), "{frame.row}")];
     crate::frame::set(&mut prj, PlotFrame { name: "Free".into(), column_areas: column_areas.clone(), row_areas: row_areas.clone(), artwork, ..Default::default() }).unwrap();
@@ -1964,7 +1964,7 @@ fn turned_interruption_texts_are_drawn_upright_with_an_upright_link() {
 #[test]
 fn a_text_of_a_symbol_stands_on_its_point_as_aligned() {
     use crate::symbols::VAlign;
-    let text = |valign: VAlign, angle: Option<f32>| Prim::Text { pos: p(0., 0.), text: "A".into(), size: 2., anchor: Anchor::Left, angle, color: None, valign };
+    let text = |valign: VAlign, angle: Option<f32>| Prim::Text { pos: p(0., 0.), text: "A".into(), size: 2., anchor: Anchor::Left, angle, color: None, valign, width_factor: 1.0 };
     for (a, v) in [(VAlign::Top, VAnchor::Top), (VAlign::Bottom, VAnchor::Bottom), (VAlign::Middle, VAnchor::Middle)] {
         let mut d = Rec::default();
         draw_prims(&mut d, &[text(a, None), text(a, Some(0.))], &SymbolInst::default(), Ink::Line);
@@ -3165,7 +3165,7 @@ fn the_fill_of_a_circle_is_a_circle() {
 #[test]
 fn a_symbol_text_is_drawn_with_its_width_factor_upright_and_turned() {
     let draw = |factor: f32, angle: Option<f32>, rot: u8| {
-        let text = Prim::Text { pos: p(2., 3.), text: "Motor".into(), size: 2., anchor: Anchor::Left, angle, color: None, width_factor: factor };
+        let text = Prim::Text { pos: p(2., 3.), text: "Motor".into(), size: 2., anchor: Anchor::Left, angle, color: None, width_factor: factor, valign: Default::default() };
         let mut d = Rec::default();
         draw_prims(&mut d, &[text], &SymbolInst { pos: p(40., 40.), rot, ..Default::default() }, Ink::Line);
         d

@@ -248,7 +248,7 @@ pub fn device_section(ui: &mut egui::Ui, prj: &Project, tag: &str) -> Option<(Ch
 /// item is no device of a family.
 pub fn family_menu(ui: &mut egui::Ui, prj: &Project, id: u64) -> Option<(ChoiceFor, FamilyChoice)> {
     let it = prj.layout.enclosures.iter().find_map(|e| e.item(id).cloned())?;
-    inst::find_part(prj, &it.part).and_then(inst::kind_of)?;
+    inst::find_part(prj, &it.part).and_then(|p| inst::kind_of(&p))?;
     let current = families::of_item(prj, &it);
     Some((ChoiceFor::Item(id), choice_menu(ui, prj, &current, true)?))
 }
@@ -347,7 +347,7 @@ impl PanelUi {
             return;
         }
         let Some(it) = e.item(id).cloned() else { return };
-        if inst::find_part(prj, &it.part).and_then(inst::kind_of).is_none() {
+        if inst::find_part(prj, &it.part).and_then(|p| inst::kind_of(&p)).is_none() {
             return;
         }
         let current = families::of_item(prj, &it);

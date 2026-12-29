@@ -6,7 +6,7 @@ pub use openecraft_parts::stack::Op;
 use crate::geom::{P, R};
 use crate::model::symlib::{UserPin, UserSymbol};
 use crate::symbols::layers::LayerRole;
-use crate::symbols::{bounds_of, Dash, LineStyle, Prim, SymbolLayer};
+use crate::symbols::{bounds_of, LineStyle, Prim, SymbolLayer};
 
 /// Elements copied from a symbol.
 #[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -125,7 +125,7 @@ pub fn paste(u: &mut UserSymbol, c: &Clip, d: P) -> Vec<Hit> {
     for pin in &c.pins {
         let pos = pin.pos + d;
         if !u.pins.iter().any(|x| x.pos.same(pos)) {
-            u.pins.push(UserPin { pos, label: super::next_pin_label(u), internal: pin.internal });
+            u.pins.push(UserPin { pos, label: super::next_pin_label(u), internal: pin.internal, when: String::new() });
             out.push(Hit::Pin(u.pins.len() - 1));
         }
     }
@@ -408,7 +408,8 @@ pub fn turn(u: &mut UserSymbol, sel: &[Hit], from: &Clip, pivot: P, deg: f32) {
             Hit::Prim(i) => {
                 let (Some(src), Some(dst)) = (prims.next(), u.prims.get_mut(i)) else { continue };
                 let mut n = src.clone();
-                match &mut n {
+                match n.plain_mut() {
+                    Prim::When { .. } => {}
                     Prim::Line { a, b, .. } => {
                         *a = about(*a);
                         *b = about(*b);
@@ -439,7 +440,8 @@ pub fn turn(u: &mut UserSymbol, sel: &[Hit], from: &Clip, pivot: P, deg: f32) {
 
 /// The points of a graphic element other points line up with (ends, corners, centres).
 pub fn key_points(prim: &Prim) -> Vec<P> {
-    match prim {
+    match prim.plain() {
+        Prim::When { .. } => Vec::new(),
         Prim::Line { a, b, .. } => vec![*a, *b],
         Prim::Poly { pts, .. } | Prim::Path { pts, .. } | Prim::Curve { pts, .. } => pts.clone(),
         Prim::Image { corners, .. } | Prim::PartPicture { corners, .. } => corners.to_vec(),
@@ -535,7 +537,8 @@ pub fn scale(u: &mut UserSymbol, sel: &[Hit], from: &Clip, pivot: P, (sx, sy): (
                     Prim::Circle { c, r, fill: false, .. } if (sx.abs() - sy.abs()).abs() > 1e-4 => ellipse(*c, *r, *r),
                     other => other.clone(),
                 };
-                match &mut n {
+                match n.plain_mut() {
+                    Prim::When { .. } => {}
                     Prim::Line { a, b, .. } => {
                         *a = at(*a);
                         *b = at(*b);
@@ -574,7 +577,6 @@ pub use crate::symbols::curves::ellipse;
 /// many short pieces (an arc drawn as a polyline) becomes a few round points. None for
 /// what is no line.
 pub fn to_curve(prim: &Prim, round: bool) -> Option<Prim> {
-    let dash = |dashed: bool| if dashed { Dash::Dashed } else { Dash::Solid };
     let poly = |pts: &[P], closed: bool, fill: bool, style: LineStyle| {
         if round {
             crate::symbols::curves::smooth(pts, closed, fill, style)
@@ -584,23 +586,22 @@ pub fn to_curve(prim: &Prim, round: bool) -> Option<Prim> {
     };
     Some(match prim {
         Prim::Curve { .. } => prim.clone(),
-        Prim::Line { a, b, dashed } => Prim::Curve { pts: vec![*a, *b], handles: vec![[*a, *a], [*b, *b]], closed: false, fill: false, style: LineStyle { width: 0.0, dash: dash(*dashed) } },
+        Prim::Line { a, b, dashed, width, .. } => Prim::Curve { pts: vec![*a, *b], handles: vec![[*a, *a], [*b, *b]], closed: false, fill: false, style: LineStyle { width: *width, dash: *dashed } },
         Prim::Circle { c, r, fill: false, .. } => ellipse(*c, *r, *r),
-        Prim::Poly { pts, closed, fill } => poly(pts, *closed, *fill, LineStyle::default()),
-        Prim::Path { pts, closed, fill, width, dashed, .. } => poly(pts, *closed, *fill, LineStyle { width: *width, dash: dash(*dashed) }),
+        Prim::Poly { pts, closed, fill, width, dashed, .. } | Prim::Path { pts, closed, fill, width, dashed, .. } => poly(pts, *closed, *fill, LineStyle { width: *width, dash: *dashed }),
         _ => return None,
     })
 }
 
-/// Gives the elements `sel` the line `style` (a width or kind of line): lines, polylines
-/// and circles become curves for it, texts stay as they are.
+/// Gives the elements `sel` the line `style` (a width or kind of line): each element that
+/// draws a line keeps its kind, texts stay as they are.
 pub fn set_style(u: &mut UserSymbol, sel: &[Hit], style: impl Fn(&mut LineStyle)) {
     for h in sel {
         if let Hit::Prim(i) = *h {
             let Some(prim) = u.prims.get_mut(i) else { continue };
-            if let Some(Prim::Curve { pts, handles, closed, fill, style: mut s }) = to_curve(prim, false) {
+            if let Some(mut s) = crate::symbols::layers::style_of(prim) {
                 style(&mut s);
-                *prim = Prim::Curve { pts, handles, closed, fill, style: s };
+                crate::symbols::layers::set_style(prim, s);
             }
         }
     }

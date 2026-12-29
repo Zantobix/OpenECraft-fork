@@ -45,19 +45,7 @@ fn scene_seen_through(mesh: &Mesh3d, id: u64, glass: &[[u8; 3]]) -> Scene3d {
         // Both sides: imported models do not always turn their triangles outwards, and
         // the graphics card leaves out a face seen from behind.
         for normal in [normal, normal.map(|c| -c)] {
-            s.faces.push(SceneFace {
-                pts: [v[0], v[1], v[2], v[2]],
-                n: 3,
-                normal,
-                color: Color32::from_rgb(lit(r), lit(g), lit(b)),
-                layer: EQUIPMENT,
-                side,
-                obj: None,
-                item: None,
-                outline: false,
-                decal: false,
-                pv: None,
-            });
+            s.faces.push(SceneFace::new([v[0], v[1], v[2], v[2]], 3, normal, Color32::from_rgb(lit(r), lit(g), lit(b)), EQUIPMENT).with_side(side));
         }
     }
     // The edges lightly marked (review R48.8): faces of the same colour at another height
@@ -66,7 +54,7 @@ fn scene_seen_through(mesh: &Mesh3d, id: u64, glass: &[[u8; 3]]) -> Scene3d {
     // lighter, as its lines in 2D.
     for ((a, b), colours) in coloured_edges(mesh) {
         let color = edge_colour(&colours);
-        s.wires.push(SceneWire { line: SceneLine { a, b, color, stripe: None, least: 1.0, diameter: 0.0, tube: false }, inside: None });
+        s.wires.push(SceneWire { line: SceneLine { a, b, color, stripe: None, least: 1.0, diameter: 0.0, tube: false, ..Default::default() }, inside: None });
     }
     s
 }
@@ -1004,7 +992,7 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         _ => {
             let mut s = scene_seen_through(drawn, key, &overlay.see_through);
             if let Some((_, _, lines, _)) = &grid {
-                s.wires.extend(lines.iter().map(|(a, b, kind)| SceneWire { line: SceneLine { a: *a, b: *b, color: grid_colour(*kind, dark), stripe: None, least: 1.0, diameter: 0.0, tube: false }, inside: None }));
+                s.wires.extend(lines.iter().map(|(a, b, kind)| SceneWire { line: SceneLine { a: *a, b: *b, color: grid_colour(*kind, dark), stripe: None, least: 1.0, diameter: 0.0, tube: false, ..Default::default() }, inside: None }));
             }
             let s = Arc::new(s);
             ui.data_mut(|d| d.insert_temp(id.with("scene"), (key, s.clone())));
@@ -1016,6 +1004,8 @@ pub fn mesh_view_editing(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, ove
         opacity: 1.0,
         hide_front: false,
         background: background(ui.visuals().dark_mode),
+        tints: Vec::new(),
+        highlight: Default::default(),
     };
     painter.add(gpu.shape(ui.ctx(), view, scene, frame));
     // Over the model: the names of the axes where they are seen, the arrows, the snapped point.
@@ -1147,6 +1137,8 @@ pub fn mesh_picture(ui: &mut egui::Ui, mesh: &Mesh3d, size: egui::Vec2, id: egui
         opacity: 1.0,
         hide_front: false,
         background: background(ui.visuals().dark_mode),
+        tints: Vec::new(),
+        highlight: Default::default(),
     };
     ui.painter().add(gpu.shape(ui.ctx(), rect, scene, frame));
     Some(resp)

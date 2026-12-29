@@ -35,6 +35,7 @@
 //! ([`crate::electrical::circuits`]); a spare one feeds nothing yet: no other device on
 //! the nets behind it.
 
+use std::borrow::Cow;
 use crate::panel::EnclosureExt;
 use crate::electrical;
 use crate::geom::{p, P, GRID};
@@ -182,7 +183,7 @@ pub fn family_symbols(prj: &Project) -> Vec<String> {
     for f in crate::families::all(prj) {
         for (_, v) in crate::families::variants(prj, &f.key) {
             let part = find_part(prj, &v.part);
-            let plan = if v.plan_symbol.is_empty() { part.and_then(|p| kind_of(p).map(|k| plan_symbol(prj, p, k))).unwrap_or_default() } else { v.plan_symbol.clone() };
+            let plan = if v.plan_symbol.is_empty() { part.and_then(|p| kind_of(&p).map(|k| plan_symbol(prj, &p, k))).unwrap_or_default() } else { v.plan_symbol.clone() };
             for k in [plan, v.schematic_symbol.clone()] {
                 if !k.is_empty() && !out.contains(&k) {
                     out.push(k);
@@ -382,7 +383,7 @@ pub fn part_into_project(prj: &mut Project, number: &str) -> bool {
     if prj.parts.iter().any(|p| p.number == number) {
         return true;
     }
-    let Some(p) = find_part(prj, number).cloned() else { return false };
+    let Some(p) = find_part(prj, number).map(Cow::into_owned) else { return false };
     prj.parts.push(p);
     true
 }
@@ -1315,7 +1316,7 @@ pub struct FamilyChange {
 pub fn set_family(prj: &mut Project, id: u64, choice: crate::model::families::FamilyChoice) -> Result<FamilyChange, String> {
     let ri = panel::rooms(&prj.layout).into_iter().find(|&ri| prj.layout.enclosures[ri].item(id).is_some()).ok_or_else(|| tr_fmt!("No socket outlet, switch or light {}", id))?;
     let it = prj.layout.enclosures[ri].item(id).cloned().ok_or_else(|| tr_fmt!("No socket outlet, switch or light {}", id))?;
-    if !matches!(it.kind, ItemKind::Device | ItemKind::Accessory) || find_part(prj, &it.part).and_then(kind_of).is_none() {
+    if !matches!(it.kind, ItemKind::Device | ItemKind::Accessory) || find_part(prj, &it.part).and_then(|p| kind_of(&p)).is_none() {
         return Err(tr_fmt!("No socket outlet, switch or light {}", id));
     }
     let text = choice.text.trim().to_string();
@@ -1339,7 +1340,7 @@ pub fn set_family(prj: &mut Project, id: u64, choice: crate::model::families::Fa
     if r.part.trim().is_empty() {
         return Err(tr_fmt!("Variant {} of device family {} has no part yet", r.variant, choice.family));
     }
-    let new = find_part(prj, &r.part).cloned().ok_or_else(|| tr_fmt!("Unknown part: {}", r.part))?;
+    let new = find_part(prj, &r.part).map(Cow::into_owned).ok_or_else(|| tr_fmt!("Unknown part: {}", r.part))?;
     let kind = kind_of(&new).ok_or_else(|| tr_fmt!("{} is no socket outlet, switch or light", r.part))?;
     if !r.schematic_symbol.is_empty() && prj.symbol(&r.schematic_symbol).is_none() {
         return Err(tr_fmt!("Unknown symbol {}", r.schematic_symbol));
@@ -1423,7 +1424,7 @@ pub fn set_family(prj: &mut Project, id: u64, choice: crate::model::families::Fa
     if !it.tag.is_empty() && old_accessories != r.accessories {
         for a in &r.accessories {
             if !prj.parts.iter().any(|x| &x.number == a) {
-                if let Some(p) = find_part(prj, a).cloned() {
+                if let Some(p) = find_part(prj, a).map(Cow::into_owned) {
                     prj.parts.push(p);
                 }
             }
@@ -1660,8 +1661,8 @@ pub fn current_drawing(prj: &Project, which: crate::families::drawings::Drawing,
     }
     let part = find_part(prj, &v.part)?;
     match which {
-        Drawing::Schematic => schematic_symbol(prj, part),
-        Drawing::Plan => kind_of(part).map(|k| plan_symbol(prj, part, k)),
+        Drawing::Schematic => schematic_symbol(prj, &part),
+        Drawing::Plan => kind_of(&part).map(|k| plan_symbol(prj, &part, k)),
     }
 }
 
@@ -1758,7 +1759,7 @@ fn plain_symbol(prj: &Project, sym: &str, tag: &str) -> String {
         return sym.to_string();
     }
     let part = part_of_device(prj, tag);
-    part.and_then(kind_of).and_then(|k| symbol_for(prj, k, part)).map_or_else(|| sym.to_string(), |(d, _)| d.key.to_string())
+    part.as_deref().and_then(kind_of).and_then(|k| symbol_for(prj, k, part.as_deref())).map_or_else(|| sym.to_string(), |(d, _)| d.key.to_string())
 }
 
 fn drawn_kind(sym: &str) -> Kind {

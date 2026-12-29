@@ -39,6 +39,7 @@ impl App {
     }
 
     /// The family chosen in the Insert center while its part is being placed in the schematic.
+    #[cfg(test)]
     pub(super) fn family_being_placed(&self) -> Option<&openecraft_core::model::families::FamilyChoice> {
         let part = match self.editor.tool {
             Tool::Place(_) => self.editor.place_part.as_deref(),

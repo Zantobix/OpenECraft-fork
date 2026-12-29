@@ -14,7 +14,7 @@ struct Outcome {
 /// A drawing of three texts named 0, 1, 2 with `chosen` chosen, the command `what` run on it
 /// as the 2D drawing area runs it (after `before`, e.g. Copy before Paste).
 fn in_2d(chosen: &[usize], before: &[Do], what: Do) -> Outcome {
-    let text = |k: usize| Prim::Text { pos: p(k as f32 * 10.0, 0.0), text: k.to_string(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: Default::default() };
+    let text = |k: usize| Prim::Text { pos: p(k as f32 * 10.0, 0.0), text: k.to_string(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: Default::default(), width_factor: 1.0 };
     let mut u = UserSymbol { prims: (0..3).map(text).collect(), ..Default::default() };
     let mut se = SymbolEditor::default();
     se.set_selection(chosen.iter().map(|i| Hit::Prim(*i)).collect());
@@ -88,7 +88,7 @@ fn every_command_of_the_stack_takes_the_way_of_the_stack() {
     use openecraft_core::families::commands::Bodies;
     use openecraft_core::symlib::selection::Drawn;
     let model = || -> Vec<Body> { ["a", "b", "c", "d"].iter().enumerate().map(|(k, n)| Body { name: n.to_string(), id: format!("k{k}"), group: if (1..3).contains(&k) { "g".into() } else { String::new() }, ..Body::new(Shape::Box { size: [10.0, 10.0, 10.0] }) }).collect() };
-    let text = |k: usize| Prim::Text { pos: p(k as f32 * 10.0, 0.0), text: k.to_string(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: Default::default() };
+    let text = |k: usize| Prim::Text { pos: p(k as f32 * 10.0, 0.0), text: k.to_string(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: Default::default(), width_factor: 1.0 };
     let drawing = || UserSymbol { prims: (0..4).map(text).collect(), ids: (0..4).map(|k| format!("e{k}")).collect(), ..Default::default() };
     let mut failed = Vec::new();
     let mut seen = 0;
@@ -324,7 +324,7 @@ fn an_element_dragged_by_its_grip_in_the_structure_moves_in_the_stack_of_its_lay
     // The drawing as the editor takes it.
     let (mut u, _) = family::drawing(&prj, &Doc::Family(k.clone()), View::Schematic).expect("the schematic symbol");
     // Three lines of the base form, the first at the bottom.
-    let line = |y: f32| Prim::Line { a: p(0.0, y), b: p(4.0, y), dashed: false };
+    let line = |y: f32| Prim::Line { a: p(0.0, y), b: p(4.0, y), dashed: Default::default(), color: None, width: 0.0 };
     u.prims = vec![line(0.0), line(4.0), line(8.0)];
     u.ids = vec!["a".into(), "b".into(), "c".into()];
     let mut edited = Some(u);
@@ -407,8 +407,8 @@ fn a_new_body_from_the_ribbon_comes_into_the_group_of_the_one_chosen_over_it() {
 #[test]
 fn fit_shows_what_is_drawn_under_the_symbol_too() {
     // Mouse proof R57.5: the points of the further pieces lie beside the symbol; Fit shows them.
-    let u = UserSymbol { prims: vec![Prim::Line { a: P { x: -5.0, y: 0.0 }, b: P { x: 5.0, y: 0.0 }, dashed: false }], ..Default::default() };
-    let far = Prim::Circle { c: P { x: 60.0, y: 0.0 }, r: 0.7, fill: false, color: None };
+    let u = UserSymbol { prims: vec![Prim::Line { a: P { x: -5.0, y: 0.0 }, b: P { x: 5.0, y: 0.0 }, dashed: Default::default(), color: None, width: 0.0 }], ..Default::default() };
+    let far = Prim::Circle { c: P { x: 60.0, y: 0.0 }, r: 0.7, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 };
     let mut se = SymbolEditor::default();
     se.fit(&u, &[]);
     let alone = se.zoom;
@@ -432,8 +432,8 @@ fn canvas_frame(se: &mut SymbolEditor, u: &mut UserSymbol, under: &[Prim], size:
 fn the_drawing_area_draws_the_further_pieces_as_such_and_names_the_first_piece() {
     // Driftprüfung P16: the further pieces were grey as "not of this layer" on the 2D area
     // (B19), and the first point of a layer per piece was named L where 3D says L1 (B6).
-    let ring = Prim::Circle { c: P { x: 8.0, y: 0.0 }, r: 0.7, fill: false, color: None };
-    let mut u = UserSymbol { pins: vec![UserPin { pos: P { x: 0.0, y: 0.0 }, label: "L".into(), internal: false }], ..Default::default() };
+    let ring = Prim::Circle { c: P { x: 8.0, y: 0.0 }, r: 0.7, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 };
+    let mut u = UserSymbol { pins: vec![UserPin { pos: P { x: 0.0, y: 0.0 }, label: "L".into(), internal: false, when: String::new() }], ..Default::default() };
     let mut se = SymbolEditor { under_states: vec![marks::State::Further], first_piece: true, ..Default::default() };
     let shapes = canvas_frame(&mut se, &mut u, std::slice::from_ref(&ring), vec2(800.0, 600.0));
     let texts: Vec<String> = shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = s { Some(t.galley.text().to_string()) } else { None }).collect();
@@ -449,7 +449,7 @@ fn the_drawing_area_draws_the_further_pieces_as_such_and_names_the_first_piece()
 #[test]
 fn fit_fills_the_drawing_area_as_large_as_it_is() {
     // Driftprüfung P16 (B13): Fit filled a fixed 400 × 340, a quarter of the area on screen.
-    let mut u = UserSymbol { prims: vec![Prim::Line { a: P { x: -20.0, y: -10.0 }, b: P { x: 20.0, y: 10.0 }, dashed: false }], ..Default::default() };
+    let mut u = UserSymbol { prims: vec![Prim::Line { a: P { x: -20.0, y: -10.0 }, b: P { x: 20.0, y: 10.0 }, dashed: Default::default(), color: None, width: 0.0 }], ..Default::default() };
     let mut se = SymbolEditor { fit_request: true, ..Default::default() };
     canvas_frame(&mut se, &mut u, &[], vec2(1200.0, 900.0));
     assert!(se.canvas_size.x > 1000.0, "{:?}", se.canvas_size);
@@ -508,7 +508,7 @@ fn a_click_on_a_grey_element_only_chooses_it_and_a_drag_changes_it() {
     // Review P21 (R47.21, R58.14, R59.2): in a value or a variant a click on an element taken over
     // chooses it there (for its fields, Del and the menu) and changes nothing; the first real edit
     // – dragging it – makes it a change, moved at once.
-    let line = Prim::Line { a: P { x: -60.0, y: 0.0 }, b: P { x: 60.0, y: 0.0 }, dashed: false };
+    let line = Prim::Line { a: P { x: -60.0, y: 0.0 }, b: P { x: 60.0, y: 0.0 }, dashed: Default::default(), color: None, width: 0.0 };
     let mut se = SymbolEditor { row: family::Row::Variant("two_way".into()), ..Default::default() };
     let shapes = canvas_frame(&mut se, &mut UserSymbol::default(), std::slice::from_ref(&line), vec2(800.0, 600.0));
     // The zero point is the middle of the paper of the drawing area.
@@ -557,11 +557,11 @@ fn snapping_to_the_grid_is_switched_off_and_on() {
 #[test]
 fn the_drawing_area_shows_the_texts_filled_in_and_the_elements_as_the_rules_make_them() {
     // B13.7: "2" instead of {count}, the element a rule moves where the rule puts it; a click meets it there.
-    let text = Prim::Text { pos: p(0.0, 0.0), text: "{count}x".into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: Default::default() };
-    let line = Prim::Line { a: p(0.0, 10.0), b: p(4.0, 10.0), dashed: false };
+    let text = Prim::Text { pos: p(0.0, 0.0), text: "{count}x".into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: Default::default(), width_factor: 1.0 };
+    let line = Prim::Line { a: p(0.0, 10.0), b: p(4.0, 10.0), dashed: Default::default(), color: None, width: 0.0 };
     let u = UserSymbol { prims: vec![text, line.clone()], ..Default::default() };
     let mut se = SymbolEditor { variables: [("count".to_string(), "2".to_string())].into(), ..Default::default() };
-    se.unruled_2d = vec![(1, Prim::Line { a: p(20.0, 10.0), b: p(24.0, 10.0), dashed: false })];
+    se.unruled_2d = vec![(1, Prim::Line { a: p(20.0, 10.0), b: p(24.0, 10.0), dashed: Default::default(), color: None, width: 0.0 })];
     let seen = seen_prims(&se, &u);
     assert!(matches!(&seen[0], Prim::Text { text, .. } if text == "2x"), "{seen:?}");
     assert!(matches!(&u.prims[0], Prim::Text { text, .. } if text == "{count}x"), "the element keeps its expression");
@@ -575,7 +575,7 @@ fn the_drawing_area_shows_the_texts_filled_in_and_the_elements_as_the_rules_make
 #[test]
 fn a_chosen_text_is_framed_as_wide_as_it_is_shown() {
     // Mouse test P23: the frame of "{count}" shown as "2" was as wide as the expression.
-    let text = Prim::Text { pos: p(0.0, 0.0), text: "{count}".into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: Default::default() };
+    let text = Prim::Text { pos: p(0.0, 0.0), text: "{count}".into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: Default::default(), width_factor: 1.0 };
     let u = UserSymbol { prims: vec![text], ..Default::default() };
     let mut se = SymbolEditor { variables: [("count".to_string(), "2".to_string())].into(), ..Default::default() };
     se.set_selection(vec![Hit::Prim(0)]);
@@ -623,7 +623,7 @@ fn the_handles_of_a_turned_text_turn_with_it() {
     use openecraft_core::geom::p;
     use openecraft_core::symbols::{Anchor, VAlign};
     let mut u = UserSymbol::default();
-    u.prims.push(Prim::Text { pos: p(0.0, 0.0), text: "Lamp".into(), size: 3.0, anchor: Anchor::Center, angle: Some(30.0), color: None, valign: VAlign::Middle });
+    u.prims.push(Prim::Text { pos: p(0.0, 0.0), text: "Lamp".into(), size: 3.0, anchor: Anchor::Center, angle: Some(30.0), color: None, valign: VAlign::Middle, width_factor: 1.0 });
     let mut se = SymbolEditor::default();
     se.set_selection(vec![Hit::Prim(0)]);
     let c = symlib::selection::outline(&u.prims[0]).unwrap();

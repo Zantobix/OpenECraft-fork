@@ -1167,7 +1167,7 @@ fn draw_family(prj: &mut Project, a: &Args) -> Result<Value, String> {
                 u.ids.clear();
             }
             u.prims.extend(prims);
-            u.pins.extend(pins.into_iter().map(|p| openecraft_core::symlib::UserPin { pos: p.pos, label: p.label, internal: p.internal }));
+            u.pins.extend(pins.into_iter().map(|p| openecraft_core::symlib::UserPin { pos: p.pos, label: p.label, internal: p.internal, when: String::new() }));
         }
         Some(i) => {
             let l = &mut u.layers[i];

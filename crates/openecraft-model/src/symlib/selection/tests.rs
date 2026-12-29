@@ -4,11 +4,11 @@ use crate::geom::p;
 fn symbol() -> UserSymbol {
     UserSymbol {
         prims: vec![
-            Prim::Line { a: p(0.0, 0.0), b: p(2.0, 0.0), dashed: false },
-            Prim::Line { a: p(10.0, 0.0), b: p(12.0, 0.0), dashed: false },
-            Prim::Circle { c: p(1.0, 1.0), r: 0.5, fill: false, color: None },
+            Prim::Line { a: p(0.0, 0.0), b: p(2.0, 0.0), dashed: Default::default(), color: None, width: 0.0 },
+            Prim::Line { a: p(10.0, 0.0), b: p(12.0, 0.0), dashed: Default::default(), color: None, width: 0.0 },
+            Prim::Circle { c: p(1.0, 1.0), r: 0.5, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 },
         ],
-        pins: vec![UserPin { pos: p(0.0, 4.0), label: "1".into(), internal: false }, UserPin { pos: p(12.0, 4.0), label: "2".into(), internal: false }],
+        pins: vec![UserPin { pos: p(0.0, 4.0), label: "1".into(), internal: false, when: String::new() }, UserPin { pos: p(12.0, 4.0), label: "2".into(), internal: false, when: String::new() }],
         bridges: vec![(0, 1)],
         ..Default::default()
     }
@@ -29,7 +29,7 @@ fn a_frame_picks_what_lies_wholly_inside() {
 fn a_frame_picks_texts_by_their_length() {
     use crate::symbols::Anchor;
     let mut u = symbol();
-    u.prims.push(Prim::Text { pos: p(20.0, 0.0), text: "USB".into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: crate::symbols::VAlign::Middle });
+    u.prims.push(Prim::Text { pos: p(20.0, 0.0), text: "USB".into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: crate::symbols::VAlign::Middle, width_factor: 1.0 });
     assert_eq!(inside(&u, R { min: p(19.0, -2.0), max: p(26.0, 2.0) }), [Hit::Prim(3)]);
     // Only its start inside: not picked.
     assert!(inside(&u, R { min: p(19.0, -2.0), max: p(21.0, 2.0) }).is_empty());
@@ -43,7 +43,7 @@ fn a_selection_moves_copies_pastes_and_goes() {
     let mut u = symbol();
     let sel = [Hit::Prim(0), Hit::Pin(0)];
     shift(&mut u, &sel, p(1.0, 0.0));
-    assert_eq!(u.prims[0], Prim::Line { a: p(1.0, 0.0), b: p(3.0, 0.0), dashed: false });
+    assert_eq!(u.prims[0], Prim::Line { a: p(1.0, 0.0), b: p(3.0, 0.0), dashed: Default::default(), color: None, width: 0.0 });
     assert_eq!(u.pins[0].pos, p(1.0, 4.0));
     let c = copy(&u, &sel);
     let pasted = paste(&mut u, &c, p(0.0, 8.0));
@@ -116,7 +116,7 @@ fn a_selection_is_stretched_from_a_point() {
     let from = copy(&u, &sel);
     // Twice as wide from the left end of the line, height kept.
     scale(&mut u, &sel, &from, p(0.0, 0.0), (2.0, 1.0));
-    assert_eq!(u.prims[0], Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: false });
+    assert_eq!(u.prims[0], Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: Default::default(), color: None, width: 0.0 });
     // The circle stretched unevenly becomes an ellipse through its stretched ends.
     let Prim::Curve { pts, closed, .. } = &u.prims[2] else { panic!("{:?}", u.prims[2]) };
     assert!(closed);
@@ -125,7 +125,7 @@ fn a_selection_is_stretched_from_a_point() {
     let mut v = symbol();
     let from = copy(&v, &[Hit::Prim(2)]);
     scale(&mut v, &[Hit::Prim(2)], &from, p(1.0, 1.0), (2.0, 2.0));
-    assert_eq!(v.prims[2], Prim::Circle { c: p(1.0, 1.0), r: 1.0, fill: false, color: None });
+    assert_eq!(v.prims[2], Prim::Circle { c: p(1.0, 1.0), r: 1.0, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 });
 }
 
 #[test]
@@ -141,25 +141,26 @@ fn an_ellipse_is_a_curve_of_four_points() {
 fn a_polyline_arc_becomes_a_curve_of_few_round_points() {
     let arc = arc_through(p(-4.0, 0.0), p(0.0, 4.0), p(4.0, 0.0), 5.0).unwrap();
     assert!(arc.len() > 20);
-    let Some(Prim::Curve { pts, handles, .. }) = to_curve(&Prim::Poly { pts: arc.clone(), closed: false, fill: false }, true) else { panic!() };
+    let Some(Prim::Curve { pts, handles, .. }) = to_curve(&Prim::Poly { pts: arc.clone(), closed: false, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 }, true) else { panic!() };
     assert!(pts.len() < 8, "{}", pts.len());
     assert_eq!((pts[0], *pts.last().unwrap()), (arc[0], *arc.last().unwrap()));
     // Round inside: the drawn curve stays on the circle.
     let line = crate::symbols::curve_points(&pts, &handles, false, 16);
     assert!(line.iter().all(|q| (q.dist(p(0.0, 0.0)) - 4.0).abs() < 0.1));
     // Without rounding the points stay as they are.
-    let Some(Prim::Curve { pts, .. }) = to_curve(&Prim::Poly { pts: arc.clone(), closed: false, fill: false }, false) else { panic!() };
+    let Some(Prim::Curve { pts, .. }) = to_curve(&Prim::Poly { pts: arc.clone(), closed: false, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 }, false) else { panic!() };
     assert_eq!(pts, arc);
 }
 
 #[test]
-fn a_line_of_its_own_turns_elements_into_curves() {
+fn a_line_of_its_own_keeps_the_kind_of_the_element() {
+    use crate::symbols::Dash;
     let mut u = symbol();
     set_style(&mut u, &[Hit::Prim(0)], |s| {
         s.width = 0.5;
         s.dash = Dash::Dotted;
     });
-    assert!(matches!(&u.prims[0], Prim::Curve { pts, style, .. } if *pts == vec![p(0.0, 0.0), p(2.0, 0.0)] && style.width == 0.5 && style.dash == Dash::Dotted));
+    assert!(matches!(&u.prims[0], Prim::Line { a, b, width, dashed, .. } if (*a, *b) == (p(0.0, 0.0), p(2.0, 0.0)) && *width == 0.5 && *dashed == Dash::Dotted));
 }
 
 #[test]
@@ -180,7 +181,7 @@ fn a_large_arc_becomes_few_round_points_too() {
         let a = (i as f32 * 15.0).to_radians();
         crate::geom::p(8.0 + 9.0 * a.cos(), 2.0 + 9.0 * a.sin())
     }).collect();
-    let Some(Prim::Curve { pts, handles, .. }) = to_curve(&Prim::Poly { pts: arc, closed: false, fill: false }, true) else { panic!() };
+    let Some(Prim::Curve { pts, handles, .. }) = to_curve(&Prim::Poly { pts: arc, closed: false, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 }, true) else { panic!() };
     assert!(pts.len() <= 5, "{}", pts.len());
     let line = crate::symbols::curve_points(&pts, &handles, false, 16);
     assert!(line.iter().all(|q| (q.dist(crate::geom::p(8.0, 2.0)) - 9.0).abs() < 0.15));
@@ -190,7 +191,7 @@ fn a_large_arc_becomes_few_round_points_too() {
 fn a_text_hanging_from_its_point_is_framed_below_it() {
     use crate::symbols::{Anchor, VAlign};
     let mut u = UserSymbol::default();
-    u.prims.push(Prim::Text { pos: crate::geom::p(0.0, 0.0), text: "AB".into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: VAlign::Top });
+    u.prims.push(Prim::Text { pos: crate::geom::p(0.0, 0.0), text: "AB".into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: VAlign::Top, width_factor: 1.0 });
     let r = frame(&u, &[Hit::Prim(0)]).unwrap();
     assert!(r.min.y >= -0.6 && r.max.y >= 1.9, "{r:?}");
     // Found where it is drawn, not around its point above it.
@@ -199,7 +200,7 @@ fn a_text_hanging_from_its_point_is_framed_below_it() {
 
 #[test]
 fn pasted_elements_keep_their_place_unless_they_would_cover_the_original() {
-    let line = Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: false };
+    let line = Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: Default::default(), color: None, width: 0.0 };
     let c = Clip { prims: vec![line.clone()], pins: Vec::new() };
     // Another drawing: at the place it was copied from.
     let mut other = UserSymbol::default();
@@ -303,7 +304,7 @@ fn a_turned_text_is_framed_along_its_letters() {
     use crate::symbols::Anchor;
     // P22d: a text turned by 90° runs upwards from its point; its box turns with it.
     let mut u = symbol();
-    u.prims.push(Prim::Text { pos: p(20.0, 10.0), text: "Lampe".into(), size: 2.0, anchor: Anchor::Left, angle: Some(90.0), color: None, valign: crate::symbols::VAlign::Middle });
+    u.prims.push(Prim::Text { pos: p(20.0, 10.0), text: "Lampe".into(), size: 2.0, anchor: Anchor::Left, angle: Some(90.0), color: None, valign: crate::symbols::VAlign::Middle, width_factor: 1.0 });
     let c = outline(&u.prims[3]).unwrap();
     let w = super::super::text_width("Lampe", 2.0);
     assert!((c[1].y - (10.0 - w)).abs() < 1e-3 && (c[1].x - 18.75).abs() < 1e-3, "{c:?}");

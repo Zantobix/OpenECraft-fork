@@ -2,7 +2,7 @@ use super::*;
 use crate::geom::p;
 
 fn line(x: f32) -> Prim {
-    Prim::Line { a: p(x, 0.0), b: p(x, 1.0), dashed: false }
+    Prim::Line { a: p(x, 0.0), b: p(x, 1.0), dashed: Default::default(), color: None, width: 0.0 }
 }
 
 fn layer(key: &str, role: LayerRole, variant: &str, base: &str, x: f32) -> SymbolLayer {
@@ -178,7 +178,7 @@ fn an_option_changes_an_element_relative_to_it() {
     let mut l = socket();
     // The line of variant 2 (x = 2, from y 0 to 1) turned a quarter and moved in the lid.
     let original = l[1].prims[0].clone();
-    let turned = Prim::Line { a: p(1.5, 0.5), b: p(2.5, 0.5), dashed: false };
+    let turned = Prim::Line { a: p(1.5, 0.5), b: p(2.5, 0.5), dashed: Default::default(), color: None, width: 0.0 };
     let mut ch = fit(&original, &turned).unwrap();
     assert!(ch.moves());
     ch.element = Element { layer: "2".into(), id: String::new(), index: 0 };
@@ -189,19 +189,19 @@ fn an_option_changes_an_element_relative_to_it() {
     // Without the lid the line is as it was.
     assert!(prims(&base, &l, "2", &[]).contains(&original));
     // The original moved: the changed line goes along.
-    l[1].prims[0] = Prim::Line { a: p(12.0, 0.0), b: p(12.0, 1.0), dashed: false };
-    assert!(prims(&base, &l, "2", &["lid".into()]).contains(&Prim::Line { a: p(11.5, 0.5), b: p(12.5, 0.5), dashed: false }));
+    l[1].prims[0] = Prim::Line { a: p(12.0, 0.0), b: p(12.0, 1.0), dashed: Default::default(), color: None, width: 0.0 };
+    assert!(prims(&base, &l, "2", &["lid".into()]).contains(&Prim::Line { a: p(11.5, 0.5), b: p(12.5, 0.5), dashed: Default::default(), color: None, width: 0.0 }));
     // While the lid is edited the changed element is not drawn grey (it is on its layer).
     let grey = around_of(&base, &l, Some(5), &["2"], &[]);
     assert!(grey.iter().all(|(e, _)| e.as_ref() != Some(&Element { layer: "2".into(), id: String::new(), index: 0 })));
     // The picture of the lid draws the changed line as its own.
-    assert!(own(&base, &l, 5).contains(&Prim::Line { a: p(11.5, 0.5), b: p(12.5, 0.5), dashed: false }));
+    assert!(own(&base, &l, 5).contains(&Prim::Line { a: p(11.5, 0.5), b: p(12.5, 0.5), dashed: Default::default(), color: None, width: 0.0 }));
     // Review R55.13: deleting the element takes its change along and says so.
     let mut gone = l.clone();
     assert_eq!(deleted(&mut gone, "2", 0), 1);
     assert!(gone[5].changes.is_empty());
     // An element of another kind is no change of it.
-    assert!(fit(&original, &Prim::Circle { c: p(0.0, 0.0), r: 1.0, fill: false, color: None }).is_none());
+    assert!(fit(&original, &Prim::Circle { c: p(0.0, 0.0), r: 1.0, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 }).is_none());
 }
 
 #[test]
@@ -221,7 +221,7 @@ fn a_change_is_set_by_its_parts_each_on_its_own() {
     ch.set_turn_size(90.0, 2.0);
     assert!((ch.turn() - 90.0).abs() < 1e-3 && (ch.size() - 2.0).abs() < 1e-3);
     // The line from (0,0) to (2,0) turned a quarter and doubled about its middle (1,0).
-    let turned = apply(&Prim::Line { a: p(0.0, 0.0), b: p(2.0, 0.0), dashed: false }, &ch);
+    let turned = apply(&Prim::Line { a: p(0.0, 0.0), b: p(2.0, 0.0), dashed: Default::default(), color: None, width: 0.0 }, &ch);
     let Prim::Line { a, b, .. } = turned else { panic!() };
     // Still about its middle, twice as long and upright.
     assert!(p((a.x + b.x) / 2.0, (a.y + b.y) / 2.0).dist(p(1.0, 0.0)) < 1e-3, "{a:?} {b:?}");
@@ -231,16 +231,16 @@ fn a_change_is_set_by_its_parts_each_on_its_own() {
     assert!(ch.is_empty());
     // A fill of its own.
     ch.fill = Some(true);
-    let square = Prim::Poly { pts: vec![p(0.0, 0.0), p(1.0, 0.0), p(1.0, 1.0)], closed: true, fill: false };
+    let square = Prim::Poly { pts: vec![p(0.0, 0.0), p(1.0, 0.0), p(1.0, 1.0)], closed: true, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 };
     assert!(matches!(apply(&square, &ch), Prim::Poly { fill: true, .. }));
-    let filled = Prim::Poly { pts: vec![p(0.0, 0.0), p(1.0, 0.0), p(1.0, 1.0)], closed: true, fill: true };
+    let filled = Prim::Poly { pts: vec![p(0.0, 0.0), p(1.0, 0.0), p(1.0, 1.0)], closed: true, fill: true, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 };
     assert_eq!(fit(&square, &filled).unwrap().fill, Some(true));
 }
 
 #[test]
 fn two_options_changing_one_element_combine_and_the_later_wins_a_property() {
     use super::super::{Dash, LineStyle};
-    let line = Prim::Line { a: p(0.0, 0.0), b: p(2.0, 0.0), dashed: false };
+    let line = Prim::Line { a: p(0.0, 0.0), b: p(2.0, 0.0), dashed: Default::default(), color: None, width: 0.0 };
     let mut turn = Change::default();
     turn.set_turn_size(90.0, 1.0);
     let dashed = Change { style: Some(LineStyle { width: 0.0, dash: Dash::Dashed }), ..Default::default() };
@@ -316,7 +316,7 @@ fn a_connection_point_keeps_its_designation_by_name_else_by_place() {
 fn a_layer_of_the_number_is_drawn_from_two_on_with_the_number_in_its_texts() {
     // R31.13: the plan symbol of a socket outlet with more than one outlet has a stroke
     // and the number beside it.
-    let text = Prim::Text { pos: p(1.0, 1.0), text: COUNT_TEXT.into(), size: 1.0, anchor: crate::symbols::Anchor::Left, angle: None, color: None, valign: Default::default() };
+    let text = Prim::Text { pos: p(1.0, 1.0), text: COUNT_TEXT.into(), size: 1.0, anchor: crate::symbols::Anchor::Left, angle: None, color: None, valign: Default::default(), width_factor: 1.0 };
     let mut count = layer(&format!("{COUNT_ABOVE}1"), LayerRole::Option, "", "", 5.0);
     count.prims.push(text);
     let l = vec![layer("1", LayerRole::Variant, "", "", 1.0), layer("2", LayerRole::Variant, "", "1", 2.0), count];
@@ -345,13 +345,13 @@ fn a_layer_is_repeated_and_grows_with_the_number() {
     let further = |v: &str| further_pieces(&l, v, &["frame".to_string()]).iter().map(|q| if let Prim::Line { a, .. } = q { a.x } else { -1.0 }).collect::<Vec<f32>>();
     assert_eq!(further("3"), [5.0, 10.0]);
     assert!(further("1").is_empty() && further("").is_empty());
-    let moved = map_points(&Prim::Circle { c: p(1.0, 1.0), r: 2.0, fill: false, color: None }, &|q| q + p(1.0, 0.0));
-    assert_eq!(moved, Prim::Circle { c: p(2.0, 1.0), r: 2.0, fill: false, color: None });
+    let moved = map_points(&Prim::Circle { c: p(1.0, 1.0), r: 2.0, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 }, &|q| q + p(1.0, 0.0));
+    assert_eq!(moved, Prim::Circle { c: p(2.0, 1.0), r: 2.0, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 });
 }
 
 #[test]
 fn the_placeholders_of_texts_are_filled_with_values() {
-    let mut q = vec![Prim::Text { pos: p(0.0, 0.0), text: "{Degree of protection} {count}x".into(), size: 1.0, anchor: crate::symbols::Anchor::Left, angle: None, color: None, valign: Default::default() }];
+    let mut q = vec![Prim::Text { pos: p(0.0, 0.0), text: "{Degree of protection} {count}x".into(), size: 1.0, anchor: crate::symbols::Anchor::Left, angle: None, color: None, valign: Default::default(), width_factor: 1.0 }];
     let values = [("Degree of protection".to_string(), "IP44".to_string()), ("count".to_string(), "2".to_string())].into_iter().collect();
     fill_texts(&mut q, &values);
     assert!(matches!(&q[0], Prim::Text { text, .. } if text == "IP44 2x"));
@@ -360,7 +360,7 @@ fn the_placeholders_of_texts_are_filled_with_values() {
 #[test]
 fn the_pictures_of_a_number_show_the_number() {
     // Review R33.14: the pictures of the rows showed `{count}` instead of the number.
-    let text = |t: &str| Prim::Text { pos: p(0.0, 0.0), text: t.into(), size: 2.5, anchor: crate::symbols::Anchor::Left, angle: None, color: None, valign: crate::symbols::VAlign::Middle };
+    let text = |t: &str| Prim::Text { pos: p(0.0, 0.0), text: t.into(), size: 2.5, anchor: crate::symbols::Anchor::Left, angle: None, color: None, valign: crate::symbols::VAlign::Middle, width_factor: 1.0 };
     let mut prims = vec![text("{count}"), text("x{count}")];
     fill_count(&mut prims, "3");
     let texts: Vec<_> = prims.iter().filter_map(|q| if let Prim::Text { text, .. } = q { Some(text.as_str()) } else { None }).collect();
@@ -598,7 +598,7 @@ fn the_further_points_are_the_copies_of_the_points_from_the_second_piece_on() {
     assert_eq!(further_pins(&l, "3", &opts), copies);
     assert_eq!(pin_copies(&l, "3", &opts).iter().map(|c| (c.piece, c.pin.label.clone())).collect::<Vec<_>>()[..3], [(1, "L1".to_string()), (1, "N1".to_string()), (2, "L2".to_string())]);
     assert_eq!((first_piece_name(&l[0], "L"), first_piece_name(&l[0], "N{n}"), first_piece_name(&l[1], "PE")), ("L1".into(), "N1".into(), "PE".into()));
-    let mut under = vec![Prim::Circle { c: p(0.0, 0.0), r: 1.0, fill: false, color: None }];
+    let mut under = vec![Prim::Circle { c: p(0.0, 0.0), r: 1.0, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 }];
     let at = further_into(&mut under, &l, "3", &opts);
     assert_eq!((at.clone(), under[at].to_vec()), (1..under.len(), [further_pieces(&l, "3", &opts), copies].concat()));
 }
@@ -608,7 +608,7 @@ fn every_element_of_the_further_pieces_knows_what_it_repeats() {
     // Review R58.2: a further piece clicked in 2D chooses the element or point it repeats.
     let mut cup = layer("1", LayerRole::Variant, "", "", 0.0);
     cup.repeat = Some(p(10.0, 0.0));
-    cup.prims = vec![Prim::Line { a: p(0.0, 0.0), b: p(0.0, 4.0), dashed: false }, Prim::Circle { c: p(0.0, 6.0), r: 1.0, fill: false, color: None }];
+    cup.prims = vec![Prim::Line { a: p(0.0, 0.0), b: p(0.0, 4.0), dashed: Default::default(), color: None, width: 0.0 }, Prim::Circle { c: p(0.0, 6.0), r: 1.0, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 }];
     cup.pins = vec![LayerPin { pos: p(0.0, -2.0), label: "L".into(), internal: false, step: None }];
     let l = vec![cup];
     let mut under = Vec::new();
@@ -657,7 +657,7 @@ fn an_inherited_element_of_the_base_form_can_be_clicked_on_a_variant() {
 fn a_variant_hides_and_changes_what_it_takes_over_as_a_value_does() {
     // Review R59.2: 2D as 3D – deleted in a variant, an element of the base form is hidden
     // there only; changed there, only that variant draws it changed.
-    let line = |x: f32| Prim::Line { a: P { x, y: 0.0 }, b: P { x, y: 5.0 }, dashed: false };
+    let line = |x: f32| Prim::Line { a: P { x, y: 0.0 }, b: P { x, y: 5.0 }, dashed: Default::default(), color: None, width: 0.0 };
     let base = vec![line(0.0), line(1.0)];
     let e = |i| Element { layer: String::new(), id: String::new(), index: i };
     let a = SymbolLayer { key: "a".into(), role: LayerRole::Variant, hides: vec![e(0)], ..Default::default() };

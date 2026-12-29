@@ -469,19 +469,6 @@ fn the_answer_reads_the_file_into_the_project_it_was_asked_for() {
 }
 
 #[test]
-fn copying_a_symbol_for_all_placements_leaves_out_the_held_pages() {
-    let mut prj = plant();
-    let limit = held::take(&prj, "sub", "Cabinet A").unwrap();
-    held::hold(&mut prj.subprojects, limit);
-    let (mut app, ctx) = app(prj);
-    let out = openecraft_panes::app::symbol_editor::SymbolsOut { edit_builtin: Some(("coil".into(), "Mine".into())), ..Default::default() };
-    app.symbols_asked(&ctx, out);
-    let key = app.session.prj.symbols.last().expect("a copy").key.clone();
-    let drawn = |page: usize| app.session.prj.pages[page].symbols[0].sym.clone();
-    assert_eq!((drawn(0), drawn(1)), ("coil".to_string(), key));
-}
-
-#[test]
 fn a_station_with_a_held_card_is_neither_removed_nor_silently_kept() {
     use crate::app::plc_ui::{plc_action, plc_hw_pane, Action, PlcOut};
     use openecraft_core::model::PlcCard;

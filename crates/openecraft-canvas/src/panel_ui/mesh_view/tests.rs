@@ -173,9 +173,9 @@ fn the_faces_of_a_colour_are_seen_through() {
     mesh.add_painted_box([20.0; 3], [30.0; 3], [200, 10, 10]);
     let s = scene_seen_through(&mesh, 1, &[[150, 140, 128], [168, 172, 178]]);
     assert!(s.sides.len() == 1 && s.sides[0].glass);
-    let glass = s.faces.iter().filter(|f| f.side == Some(0)).count();
+    let glass = s.faces.iter().filter(|f| f.side() == Some(0)).count();
     assert!(glass > 0 && glass * 3 == s.faces.len() * 2, "{glass} of {}", s.faces.len());
-    assert!(scene_of(&mesh, 1).faces.iter().all(|f| f.side.is_none()));
+    assert!(scene_of(&mesh, 1).faces.iter().all(|f| f.side().is_none()));
 }
 
 #[test]

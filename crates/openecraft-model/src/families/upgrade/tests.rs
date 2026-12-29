@@ -69,10 +69,10 @@ fn every_element_the_command_converts_is_a_curve_when_opened() {
     prj.property_db.families[0].plan = "user.lamp:plan".into();
     let pts = vec![P { x: 0.0, y: 0.0 }, P { x: 4.0, y: 0.0 }, P { x: 4.0, y: 4.0 }];
     let prims = vec![
-        Prim::Line { a: P { x: 0.0, y: 0.0 }, b: P { x: 2.0, y: 1.0 }, dashed: true },
-        Prim::Poly { pts: pts.clone(), closed: false, fill: false },
-        Prim::Circle { c: P { x: 1.0, y: 1.0 }, r: 2.0, fill: false, color: None },
-        Prim::Text { pos: P { x: 0.0, y: 0.0 }, text: "L".into(), size: 2.5, anchor: crate::symbols::Anchor::Left, angle: None, color: None, valign: Default::default() },
+        Prim::Line { a: P { x: 0.0, y: 0.0 }, b: P { x: 2.0, y: 1.0 }, dashed: crate::symbols::Dash::Dashed, color: None, width: 0.0 },
+        Prim::Poly { pts: pts.clone(), closed: false, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 },
+        Prim::Circle { c: P { x: 1.0, y: 1.0 }, r: 2.0, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 },
+        Prim::Text { pos: P { x: 0.0, y: 0.0 }, text: "L".into(), size: 2.5, anchor: crate::symbols::Anchor::Left, angle: None, color: None, valign: Default::default(), width_factor: 1.0 },
     ];
     let expected: Vec<Prim> = prims.iter().map(|q| crate::symlib::selection::to_curve(q, true).unwrap_or_else(|| q.clone())).collect();
     prj.symbols.push(UserSymbol { key: "user.lamp:plan".into(), prims, ..Default::default() });
@@ -90,7 +90,7 @@ fn every_element_the_command_converts_is_a_curve_when_opened() {
     // (mouse test of P22b).
     let mut prj = Project::default();
     old_family(&mut prj, "user.box", "", &["a", "b"], false);
-    prj.symbols.push(UserSymbol { key: "user:part".into(), prims: vec![Prim::Line { a: P { x: 0.0, y: 0.0 }, b: P { x: 2.0, y: 1.0 }, dashed: false }, Prim::Circle { c: P { x: 1.0, y: 1.0 }, r: 2.0, fill: false, color: None }], ..Default::default() });
+    prj.symbols.push(UserSymbol { key: "user:part".into(), prims: vec![Prim::Line { a: P { x: 0.0, y: 0.0 }, b: P { x: 2.0, y: 1.0 }, dashed: Default::default(), color: None, width: 0.0 }, Prim::Circle { c: P { x: 1.0, y: 1.0 }, r: 2.0, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 }], ..Default::default() });
     let d = crate::families::drawings::draft(&prj, "user.box", crate::families::drawings::Drawing::Schematic, &|_, _| Some("user:part".into())).unwrap();
     let all: Vec<&Prim> = d.prims.iter().chain(d.layers.iter().flat_map(|l| &l.prims)).collect();
     assert!(!all.is_empty());

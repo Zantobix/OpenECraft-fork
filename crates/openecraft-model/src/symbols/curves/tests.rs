@@ -8,9 +8,9 @@ fn an_arc_is_told_from_a_polyline_with_corners() {
         p(9.0 * a.cos(), 9.0 * a.sin())
     }).collect();
     assert!(is_arc(&arc));
-    assert!(matches!(rounded(&Prim::Poly { pts: arc, closed: false, fill: false }), Some(Prim::Curve { .. })));
+    assert!(matches!(rounded(&Prim::Poly { pts: arc, closed: false, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 }), Some(Prim::Curve { .. })));
     let zigzag = [p(0.0, 0.0), p(1.0, 1.0), p(2.0, 0.0), p(3.0, 1.0), p(4.0, 0.0), p(5.0, 1.0)];
-    assert!(!is_arc(&zigzag) && rounded(&Prim::Poly { pts: zigzag.to_vec(), closed: false, fill: false }).is_none());
+    assert!(!is_arc(&zigzag) && rounded(&Prim::Poly { pts: zigzag.to_vec(), closed: false, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 }).is_none());
 }
 
 #[test]
@@ -29,7 +29,7 @@ fn a_point_turns_round_and_back_to_a_corner() {
 fn an_arc_drawn_as_a_curve_is_known_as_an_arc() {
     // Review R48 M17: the tool Arc made a "free curve".
     let arc = crate::symlib::selection::arc_through(P { x: 0.0, y: 0.0 }, P { x: 10.0, y: 0.0 }, P { x: 5.0, y: 4.0 }, 5.0).unwrap();
-    let Some(Prim::Curve { pts, .. }) = rounded(&Prim::Poly { pts: arc, closed: false, fill: false }) else { panic!("no curve") };
+    let Some(Prim::Curve { pts, .. }) = rounded(&Prim::Poly { pts: arc, closed: false, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 }) else { panic!("no curve") };
     assert!(on_one_circle(&pts));
     assert!(!on_one_circle(&[P { x: 0.0, y: 0.0 }, P { x: 5.0, y: 5.0 }, P { x: 6.0, y: 5.0 }, P { x: 10.0, y: 0.0 }]));
 }

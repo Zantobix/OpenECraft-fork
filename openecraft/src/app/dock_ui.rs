@@ -832,11 +832,7 @@ impl App {
                     self.property_db_action(&ctx, a);
                 }
             }
-            T::SymbolEditor => {
-                let sections = self.sections();
-                let out = super::symbol_editor::symbol_editor_pane(&mut self.session, &mut self.symed, &mut self.shell.drawing_export, &sections, ui);
-                self.symbols_asked(ui.ctx(), out);
-            }
+            T::SymbolEditor => self.symbol_editor_pane(ui),
             T::BulkReplace => {
                 let can_replace = !self.view_only() && self.plugins.command("update_symbol").is_some();
                 let sections = self.sections();

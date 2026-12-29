@@ -308,6 +308,16 @@ pub enum VAlign {
     Bottom,
 }
 
+impl From<VAlign> for crate::model::VAnchor {
+    fn from(v: VAlign) -> Self {
+        match v {
+            VAlign::Middle => crate::model::VAnchor::Middle,
+            VAlign::Top => crate::model::VAnchor::Top,
+            VAlign::Bottom => crate::model::VAnchor::Bottom,
+        }
+    }
+}
+
 impl VAlign {
     pub fn is_middle(&self) -> bool {
         *self == VAlign::Middle
@@ -910,7 +920,7 @@ impl Prim {
     /// A curve as the polyline it is drawn with; other elements as they are.
     pub fn flat(&self) -> std::borrow::Cow<'_, Prim> {
         match self {
-            Prim::Curve { pts, handles, closed, fill, .. } => std::borrow::Cow::Owned(Prim::Poly { pts: curve_points(pts, handles, *closed, 16), closed: *closed, fill: *fill }),
+            Prim::Curve { pts, handles, closed, fill, style } => std::borrow::Cow::Owned(Prim::Poly { pts: curve_points(pts, handles, *closed, 16), closed: *closed, fill: *fill, color: None, width: style.width, dashed: style.dash, paint: Default::default() }),
             other => std::borrow::Cow::Borrowed(other),
         }
     }

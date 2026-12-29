@@ -229,7 +229,7 @@ impl Entries<'_> {
             Entry::Macro(n) => macros::find(self.prj, self.macro_lib, n).map(|m| (m.name.clone(), format!("{} {}", m.category, m.description), Icon::Macro)),
             Entry::Preset(m, p) => self.preset(m, p).map(|_| (format!("{m}: {p}"), String::new(), Icon::Macro)),
             Entry::Part(n) => parts::lookup(self.prj, Some(self.parts_db), n)
-                .or_else(|| openecraft_canvas::panel_ui::installation_part(self.prj, self.parts_db, n).map(std::borrow::Cow::Borrowed))
+                .or_else(|| openecraft_canvas::panel_ui::installation_part(self.prj, self.parts_db, n))
                 .map(|p| (p.number.clone(), format!("{} {} {}", p.description, p.manufacturer, p.group), Icon::Parts)),
             Entry::Family(k) => openecraft_core::families::get(self.family_source(k), k).map(|f| {
                 let prj = self.family_source(k);

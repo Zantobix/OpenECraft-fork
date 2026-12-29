@@ -1112,7 +1112,7 @@ fn the_variant_of_a_device_shows_on_its_layered_symbols_only() {
     use openecraft_core::symbols::{LayerRole, Prim, SymbolLayer};
     use openecraft_core::symlib::UserSymbol;
     let mut prj = Project::default();
-    let line = |x: f32| Prim::Line { a: openecraft_core::geom::p(x, 0.0), b: openecraft_core::geom::p(x, 1.0), dashed: false };
+    let line = |x: f32| Prim::Line { a: openecraft_core::geom::p(x, 0.0), b: openecraft_core::geom::p(x, 1.0), dashed: Default::default(), color: None, width: 0.0 };
     prj.symbols.push(UserSymbol {
         key: "user:socket".into(),
         prims: vec![line(0.0)],
@@ -1160,12 +1160,12 @@ fn a_variant_with_more_connection_points_is_a_symbol_of_its_own() {
     use openecraft_core::symbols::{Prim, SymbolLayer};
     use openecraft_core::symlib::{UserPin, UserSymbol};
     let mut prj = Project::default();
-    let line = |x: f32| Prim::Line { a: openecraft_core::geom::p(x, 0.0), b: openecraft_core::geom::p(x, 8.0), dashed: false };
+    let line = |x: f32| Prim::Line { a: openecraft_core::geom::p(x, 0.0), b: openecraft_core::geom::p(x, 8.0), dashed: Default::default(), color: None, width: 0.0 };
     let pin = |x: f32, l: &str| LayerPin { pos: openecraft_core::geom::p(x, 0.0), label: l.into(), internal: false, step: None };
     // A circuit breaker: one pole, three poles over it.
     prj.symbols.push(UserSymbol {
         key: "user:mcb".into(),
-        pins: vec![UserPin { pos: openecraft_core::geom::p(0.0, 0.0), label: "1".into(), internal: false }],
+        pins: vec![UserPin { pos: openecraft_core::geom::p(0.0, 0.0), label: "1".into(), internal: false, when: String::new() }],
         layers: vec![
             SymbolLayer { key: "1p".into(), prims: vec![line(0.0)], ..Default::default() },
             SymbolLayer { key: "3p".into(), base: "1p".into(), prims: vec![line(4.0), line(8.0)], pins: vec![pin(4.0, "3"), pin(8.0, "5")], ..Default::default() },
@@ -1194,11 +1194,11 @@ fn a_scaled_symbol_keeps_its_scale_and_stays_known_with_a_variant() {
     use openecraft_core::symbols::{Prim, SymbolLayer};
     use openecraft_core::symlib::{UserPin, UserSymbol};
     let mut prj = Project::default();
-    let line = |x: f32| Prim::Line { a: openecraft_core::geom::p(x, 0.0), b: openecraft_core::geom::p(x, 8.0), dashed: false };
+    let line = |x: f32| Prim::Line { a: openecraft_core::geom::p(x, 0.0), b: openecraft_core::geom::p(x, 8.0), dashed: Default::default(), color: None, width: 0.0 };
     let pin = |x: f32, l: &str| LayerPin { pos: openecraft_core::geom::p(x, 0.0), label: l.into(), internal: false, step: None };
     prj.symbols.push(UserSymbol {
         key: "user:mcb".into(),
-        pins: vec![UserPin { pos: openecraft_core::geom::p(0.0, 0.0), label: "1".into(), internal: false }],
+        pins: vec![UserPin { pos: openecraft_core::geom::p(0.0, 0.0), label: "1".into(), internal: false, when: String::new() }],
         layers: vec![
             SymbolLayer { key: "1p".into(), prims: vec![line(0.0)], ..Default::default() },
             SymbolLayer { key: "3p".into(), base: "1p".into(), prims: vec![line(4.0), line(8.0)], pins: vec![pin(4.0, "3"), pin(8.0, "5")], ..Default::default() },
@@ -1232,7 +1232,6 @@ fn a_scaled_symbol_keeps_its_scale_and_stays_known_with_a_variant() {
 fn replacing_a_family_redraws_its_devices_and_tells_which() {
     use openecraft_core::families::drawings::{ensure, Drawing};
     use openecraft_core::model::{DeviceData, Page, PageKind, SymbolInst};
-    use openecraft_core::model::families::FamilyChoice;
     let mut prj = Project::default();
     prj.parts.push(openecraft_core::parts::catalog().iter().find(|p| p.number == "GEN.MCB-3P-B16").unwrap().clone());
     prj.devices.insert("-F1".into(), DeviceData { parts: vec![openecraft_core::parts::PartRef { number: "GEN.MCB-3P-B16".into(), ..Default::default() }], family: openecraft_core::families::choice(&prj, "mcb", "3p", &[]), ..Default::default() });

@@ -348,7 +348,7 @@ fn full_symbol() -> UserSymbol {
     use openecraft_core::symbols::{Anchor, BlockAlign, BlockRow, FieldKind, PictureSource, Prim, PropertyBlock};
     let rect = |x: f32, fill, color, width| Prim::Poly { pts: vec![p(x, 0.0), p(x + 9.0, 0.0), p(x + 9.0, 6.0), p(x, 6.0)], closed: true, fill, color, width, dashed: Default::default(), paint: Default::default() };
     let five = vec![p(0.0, 20.0), p(6.0, 20.0), p(8.0, 24.0), p(4.0, 28.0), p(0.0, 26.0)];
-    let text = |y, text: &str, anchor, angle| Prim::Text { pos: p(30.0, y), text: text.into(), size: 3.0, anchor, angle, color: Some([200, 30, 90]), width_factor: 1.0 };
+    let text = |y, text: &str, anchor, angle| Prim::Text { pos: p(30.0, y), text: text.into(), size: 3.0, anchor, angle, color: Some([200, 30, 90]), width_factor: 1.0, valign: Default::default() };
     UserSymbol {
         key: "full".into(),
         name: "Şalter ğü € 电".into(),
@@ -421,7 +421,7 @@ fn texts_of_every_language_come_back_from_a_symbol_as_dxf_2004() {
         "Κινητήρας", "\u{645}\u{62d}\u{631}\u{643}", "\u{5de}\u{5e0}\u{5d5}\u{5e2}", "\u{92e}\u{94b}\u{91f}\u{930}", "\u{e21}\u{e2d}", "10 µF ±5 % Ω °C €", "\u{26a1}\u{1f50c}",
     ];
     for word in words {
-        let text = Prim::Text { pos: p(0.0, 0.0), text: word.into(), size: 3.0, anchor: Anchor::Left, angle: None, color: None, width_factor: 1.0 };
+        let text = Prim::Text { pos: p(0.0, 0.0), text: word.into(), size: 3.0, anchor: Anchor::Left, angle: None, color: None, width_factor: 1.0, valign: Default::default() };
         let pin = UserPin { pos: p(0.0, 5.0), label: word.into(), ..Default::default() };
         let u = UserSymbol { key: "word".into(), name: word.into(), prims: vec![text], pins: vec![pin], ..Default::default() };
         let dxf = symbol_dxf_2004(&u, &openecraft_core::dxf::symbol_pictures(&u, "Şalter 1", |_, _| false), true, Default::default()).unwrap();
@@ -653,7 +653,7 @@ fn a_dxf_file_is_written_for_programs_that_read_less() {
     use openecraft_core::geom::p;
     use openecraft_core::symbols::{Anchor, Prim};
     let line = Prim::Line { a: p(0.0, 0.0), b: p(20.0, 0.0), dashed: Default::default(), color: Some([250, 10, 10]), width: 0.5 };
-    let text = Prim::Text { pos: p(0.0, 8.0), text: "Şalter Ω".into(), size: 2.5, anchor: Anchor::Left, angle: None, color: None, width_factor: 1.0 };
+    let text = Prim::Text { pos: p(0.0, 8.0), text: "Şalter Ω".into(), size: 2.5, anchor: Anchor::Left, angle: None, color: None, width_factor: 1.0, valign: Default::default() };
     let u = UserSymbol { key: "user:s".into(), name: "S".into(), prims: vec![line, text], ..Default::default() };
     let written = |style| symbol_dxf_2004(&u, &[], false, style).unwrap();
     // The colour and the width of the line, as it is read back.

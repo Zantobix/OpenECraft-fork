@@ -162,7 +162,10 @@ pub fn symbol_tree(prj: &Project, db: &PartsDb, center: &InsertCenter) -> Vec<Ca
             out.push(CatalogNode::new(format!("user:{lib}"), title, Vec::new(), items, initially_open));
         }
     }
-    out.extend(builtin_symbol_tree(center, &prj.symbols, &retired));
+    // The installation symbols of a device family are offered as the family.
+    let mut hidden = retired;
+    hidden.extend(in_families.iter().map(String::as_str).filter(|k| openecraft_core::symbols::builtin(k).is_some_and(|d| d.category == Category::Installation)));
+    out.extend(builtin_symbol_tree(center, &prj.symbols, &hidden));
     out
 }
 
@@ -186,10 +189,6 @@ pub fn builtin_symbol_tree(center: &InsertCenter, copies: &[openecraft_core::sym
     for d in symbols::library().iter().filter(|d| symbols::alias(d.key).is_none() && !retired.contains(d.key)) {
         let own = based.get(d.key).map_or(&[][..], Vec::as_slice);
         let Some(number) = item_schemes::symbol_number(d.key) else { continue };
-        // The installation symbols of a device family are offered as the family.
-        if d.category == Category::Installation && in_families.iter().any(|k| k == d.key) {
-            continue;
-        }
         let set = symbol_set(d.category);
         if searching {
             // The titles shown above the symbol, and its category's own title with the standard it names.

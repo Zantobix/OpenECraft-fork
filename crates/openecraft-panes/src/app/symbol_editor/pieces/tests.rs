@@ -44,7 +44,7 @@ fn a_further_connection_point_is_found_inside_its_ring() {
     // P19b mouse check: a press in the middle of the grey ring of L2 found nothing (only its
     // outline counted), so it was neither chosen nor dragged; an own point is taken inside too.
     let mut se = SymbolEditor { zoom: 12.0, ..Default::default() };
-    let under = vec![Prim::Circle { c: p(28.0, 0.0), r: 0.7, fill: false, color: None }];
+    let under = vec![Prim::Circle { c: p(28.0, 0.0), r: 0.7, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 }];
     se.count_under = vec![(0, "pins".into(), Hit::Pin(0), 2)];
     let u = UserSymbol::default();
     assert_eq!(under_hit(&se, &u, &under, p(28.0, 0.0)), Some((0, "pins".into(), Hit::Pin(0), 2)));

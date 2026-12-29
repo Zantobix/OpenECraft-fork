@@ -143,7 +143,7 @@ fn rename_follows_into_the_items_of_the_project_and_its_standards() {
         let arrangement = crate::model::props::Scheme { name: "A".into(), entries: vec![placed()], ..Default::default() };
         let item = serde_json::json!({ "type": "Text", "pos": { "x": 1, "y": 2 }, "text": text.clone(), "size": 2, "anchor": "Left" });
         let block: crate::model::forms::Form = serde_json::from_value(serde_json::json!({ "name": "B", "items": [item] })).unwrap();
-        let line = Prim::Text { pos: crate::geom::p(1.0, 2.0), text: text.clone(), size: 2.0, anchor: crate::symbols::Anchor::Left, angle: None, color: None, width_factor: 1.0 };
+        let line = Prim::Text { pos: crate::geom::p(1.0, 2.0), text: text.clone(), size: 2.0, anchor: crate::symbols::Anchor::Left, angle: None, color: None, width_factor: 1.0, valign: Default::default() };
         let block_of_page = Prim::PropertyBlock(crate::symbols::PropertyBlock {
             rows: vec![BlockRow::Property(key.into()), BlockRow::Text("user.hall".into())],
             pos: crate::geom::p(1.0, 2.0),
