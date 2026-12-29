@@ -1140,7 +1140,6 @@ File of another system (connector)	其他系统的文件（接口）
 File {}	文件 {}
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	其他系统的文件 (CSV, JSON, KiCad, FreeCAD)
 Fill and stroke	填充与描边
-Fill colour	填充颜色
 Fill:	填充:
 Filled	已填充
 Filter by kind, key or standard	按类型、键或标准筛选
@@ -3619,7 +3618,6 @@ Whole page: {}	整页：{}
 Whole words	全字匹配
 Width / going	宽度 / 踏步
 Width / height (mm)	宽度 / 高度 (mm)
-Width factor	宽度系数
 Width of the left leaf; the right one takes the rest of the front	左门扇的宽度；右门扇占据正面其余部分
 Width of the letters to their usual width (0.8: narrow lettering)	字母宽度与常规宽度之比（0.8：紧凑字体）
 Width × depth	宽度 × 深度

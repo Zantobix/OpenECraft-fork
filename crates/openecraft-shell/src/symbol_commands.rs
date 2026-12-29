@@ -18,8 +18,12 @@ pub enum SymTool {
     Rect,
     Ellipse,
     Arc,
+    /// G9 (upstream): both ends of the diameter, then the side.
+    HalfCircle,
     Polyline,
     Text,
+    /// G10 (upstream #1385/#1417, Shift+T): the texts with frames, to place, turn and format them.
+    TextMode,
     Pin,
     TagField,
     LabelField,
@@ -30,7 +34,7 @@ pub enum SymTool {
 impl SymTool {
     /// A large button in the ribbon (the fields and the attribute block are small ones).
     pub fn large(self) -> bool {
-        !matches!(self, SymTool::TagField | SymTool::LabelField | SymTool::AttributeBlock)
+        !matches!(self, SymTool::TagField | SymTool::LabelField | SymTool::AttributeBlock | SymTool::TextMode)
     }
 
     /// The icon of the tool in the ribbon.
@@ -42,6 +46,8 @@ impl SymTool {
             SymTool::Rect => Icon::Rect,
             SymTool::Ellipse => Icon::Ellipse,
             SymTool::Arc => Icon::Arc,
+            SymTool::HalfCircle => Icon::HalfCircle,
+            SymTool::TextMode => Icon::TextMode,
             SymTool::Polyline => Icon::Polyline,
             SymTool::Text => Icon::Text,
             SymTool::Pin => Icon::Pins,
@@ -57,16 +63,18 @@ impl SymTool {
         tool_key(KeyTool::Draw(self), false)
     }
 
-    pub const ALL: [(SymTool, &'static str, &'static str); 13] = [
+    pub const ALL: [(SymTool, &'static str, &'static str); 15] = [
         (SymTool::Select, tr_const!("⬉ Select"), tr_const!("Select whole elements and drag them; around the selection a frame: its grips stretch it (Shift: evenly, Alt: from the middle), its round handle turns it. Ctrl + click adds to the selection, dragging on an empty place draws a frame; Del deletes, Ctrl + C / X / V / D / A copy, cut, paste, duplicate, select all; right click: menu")),
         (SymTool::Direct, tr_const!("Direct selection"), tr_const!("Click an element to show its points: drag a point, or a round handle of a curve to bend it (Alt: the handle alone, without its opposite one)")),
         (SymTool::Line, tr_const!("— Line"), tr_const!("Click start and end point")),
         (SymTool::Rect, tr_const!("☐ Rect"), tr_const!("Drag a frame or click two corners; Shift: a square, Alt: from the middle")),
         (SymTool::Ellipse, tr_const!("Ellipse"), tr_const!("Drag a frame or click two corners; Shift: a circle, Alt: from the middle")),
         (SymTool::Arc, tr_const!("Arc"), tr_const!("Click start and end point, then a point the arc passes through")),
+        (SymTool::HalfCircle, tr_const!("Semicircle"), tr_const!("Click both ends of the diameter, then the side of the semicircle")),
         (SymTool::Polyline, tr_const!("Free curve"), tr_const!("Click for a corner, click and drag for a round point with handles; double click, Enter or right click ends it, a click on the first point closes it. With Direct selection the points and handles are dragged")),
         (SymTool::Text, tr_const!("T Text"), tr_const!("Click to place a text; it is written in its properties (double click on a text: change it)")),
         (SymTool::Pin, tr_const!("• Connection point"), tr_const!("Click on the 4 mm grid")),
+        (SymTool::TextMode, tr_const!("Text mode"), tr_const!("Shows the texts of the symbol to place, turn and format them (Shift+T); Esc ends")),
         (SymTool::TagField, tr_const!("Tag field"), tr_const!("Position of the device tag (instead of the tag block)")),
         (SymTool::LabelField, tr_const!("Label field"), tr_const!("Position of the label (terminal number, address …)")),
         (SymTool::AttributeBlock, tr_const!("Attribute block"), tr_const!("Click to place an attribute block with flowing property rows")),
@@ -131,13 +139,14 @@ const fn ok(keys: &'static [Key], name: &'static str, what: &'static str, (in_2d
 
 /// The keys of the editor beside the commands and the tools (review R56.10: the help lists them
 /// all from the tables; a test of the editor checks that every key it reads is in one).
-pub const OTHER_KEYS: [OtherKey; 7] = [
+pub const OTHER_KEYS: [OtherKey; 8] = [
     ok(&[Key::Z], tr_const!("Ctrl+Z"), tr_const!("Undo"), (true, true)),
     ok(&[Key::Y, Key::Z], tr_const!("Ctrl+Y / Ctrl+Shift+Z"), tr_const!("Redo"), (true, true)),
     ok(&[Key::A], tr_const!("Ctrl+Shift+A"), tr_const!("Choose nothing"), (true, true)),
     ok(&[Key::ArrowLeft, Key::ArrowRight, Key::ArrowUp, Key::ArrowDown], tr_const!("Arrow keys"), tr_const!("Move what is chosen by one step (Shift: ten steps)"), (true, true)),
     ok(&[Key::Delete], tr_const!("Del"), tr_const!("Delete what is chosen; on macOS Backspace too"), (true, true)),
     ok(&[Key::Backspace], tr_const!("Backspace"), tr_const!("Take the last point of the curve drawn back"), (true, false)),
+    ok(&[Key::T], tr_const!("Shift+T"), tr_const!("Text mode on or off"), (true, false)),
     ok(&[Key::Enter, Key::Escape], tr_const!("Enter / Esc"), tr_const!("End the curve drawn; Esc also breaks off what is drawn or renamed"), (true, false)),
 ];
 

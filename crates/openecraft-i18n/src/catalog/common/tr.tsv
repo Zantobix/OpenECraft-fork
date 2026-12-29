@@ -1056,6 +1056,7 @@ Weight	Ağırlık
 Why the message is accepted	Mesajın neden kabul edildiği
 Width	Genişlik
 Width and height must be greater than 0	Genişlik ve yükseklik 0'dan büyük olmalıdır
+Width factor	Genişlik faktörü
 Window	Pencere
 Wire	Tel
 Wire colour code {} is used {} times (wires, potentials, wire default)	{} tel renk kodu {} kez kullanılıyor (teller, potansiyeller, varsayılan)

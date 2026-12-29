@@ -745,6 +745,7 @@ Field segment {} refers to the missing node {}	Segmentul de traseu {} face refer
 Fieldbus	Magistrală de câmp
 File name written into the file header	Numele fișierului scris în antetul fișierului
 Files of a confirmed save were changed by another program before they took their place: its version is kept, the one of the save is not in the files: {}	Fișierele unei salvări confirmate au fost modificate de alt program înainte de a-și ocupa locul: versiunea lui este păstrată, cea a salvării nu este în fișiere: {}
+Fill colour	Culoare de umplere
 Fill level (%)	Grad de umplere (%)
 Filled area	Zonă umplută
 Filter fan with outlet filter	Ventilator cu filtru și filtru de evacuare

@@ -1171,7 +1171,6 @@ File of another system (connector)	Файл другой системы (кон�
 File {}	Файл {}
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Файлы других систем (CSV, JSON, KiCad, FreeCAD)
 Fill and stroke	Заливка и обводка
-Fill colour	Цвет заливки
 Fill:	Заливка:
 Filled	С заливкой
 Filled arrow	Залитая стрелка
@@ -3737,7 +3736,6 @@ Whole page: {}	Весь лист: {}
 Whole words	Слова целиком
 Width / going	Ширина / проступь
 Width / height (mm)	Ширина / высота (мм)
-Width factor	Коэффициент ширины
 Width of the left leaf; the right one takes the rest of the front	Ширина левой створки; правая занимает остаток фасада
 Width of the letters to their usual width (0.8: narrow lettering)	Ширина букв относительно их обычной ширины (0,8: узкий шрифт)
 Width × depth	Ширина × глубина

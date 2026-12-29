@@ -714,6 +714,7 @@ Field segment {} refers to the missing node {}	フィールド区間 {} が存�
 Fieldbus	フィールドバス
 File name written into the file header	ファイルヘッダーに書き込むファイル名
 Files of a confirmed save were changed by another program before they took their place: its version is kept, the one of the save is not in the files: {}	確定した保存のファイルが、置き換えられる前に他のプログラムで変更されました。その版が保持され、保存の版はファイルにありません: {}
+Fill colour	塗りつぶしの色
 Fill level (%)	充填率 (%)
 Filled area	塗りつぶし領域
 Filter fan with outlet filter	排気フィルター付きフィルターファン

@@ -1041,6 +1041,7 @@ Weight	重量
 Why the message is accepted	接受该消息的原因
 Width	宽度
 Width and height must be greater than 0	宽度和高度必须大于 0
+Width factor	宽度系数
 Window	窗
 Wire	导线
 Wire colour code {} is used {} times (wires, potentials, wire default)	导线颜色代码 {} 被使用 {} 次（导线、电位、默认值）

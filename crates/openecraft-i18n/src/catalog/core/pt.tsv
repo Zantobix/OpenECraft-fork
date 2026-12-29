@@ -752,6 +752,7 @@ Field segment {} refers to the missing node {}	O trecho {} faz referência ao n�
 Fieldbus	Barramento de campo
 File name written into the file header	Nome do arquivo gravado no cabeçalho do arquivo
 Files of a confirmed save were changed by another program before they took their place: its version is kept, the one of the save is not in the files: {}	Os ficheiros de uma gravação confirmada foram alterados por outro programa antes de ocuparem o seu lugar: a versão dele é mantida, a da gravação não está nos ficheiros: {}
+Fill colour	Cor de preenchimento
 Fill level (%)	Grau de ocupação (%)
 Filled area	Área preenchida
 Filter fan with outlet filter	Ventilador com filtro e filtro de saída

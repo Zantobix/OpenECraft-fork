@@ -5,7 +5,7 @@
 //! values instead of each knowing the fields of every kind of element.
 
 use crate::geom::P;
-use crate::symbols::{Anchor, Dash, LineStyle, Prim, VAlign};
+use crate::symbols::{Anchor, Dash, LineStyle, Paint, Prim, VAlign};
 use openecraft_parts::rules as r;
 
 /// The usual width of symbol lines (as the drawing draws a line of width 0), given to a path
@@ -42,6 +42,21 @@ fn style(prim: &Prim) -> Option<LineStyle> {
     match prim.plain() {
         Prim::Circle { fill: true, .. } => None,
         p => crate::symbols::layers::style_of(p),
+    }
+}
+
+/// The fill and outline of their own of a filled shape (G12); none for another element.
+fn paint(prim: &Prim) -> Option<&Paint> {
+    match prim {
+        Prim::Poly { fill: true, paint, .. } | Prim::Path { fill: true, paint, .. } | Prim::Circle { fill: true, paint, .. } => Some(paint),
+        _ => None,
+    }
+}
+
+fn paint_mut(prim: &mut Prim) -> Option<&mut Paint> {
+    match prim {
+        Prim::Poly { fill: true, paint, .. } | Prim::Path { fill: true, paint, .. } | Prim::Circle { fill: true, paint, .. } => Some(paint),
+        _ => None,
     }
 }
 
@@ -136,8 +151,15 @@ pub fn get(prim: &Prim, key: &str) -> Option<String> {
             Prim::Poly { fill, .. } | Prim::Path { fill, .. } | Prim::Curve { fill, .. } | Prim::Circle { fill, .. } => Some(fill.to_string()),
             _ => None,
         },
+        // G12: the fill and the outline of their own, of a filled shape only.
+        "fill_color" => paint(prim).map(|p| colour(p.fill_color)),
+        "outline" => paint(prim).map(|p| (!p.no_stroke).to_string()),
         r::TEXT => match prim {
             Prim::Text { text, .. } => Some(text.clone()),
+            _ => None,
+        },
+        "text_width" => match prim {
+            Prim::Text { width_factor, .. } => Some(number(*width_factor)),
             _ => None,
         },
         "text_size" => match prim {
@@ -206,6 +228,25 @@ pub fn set(prim: &mut Prim, key: &str, value: &str) -> bool {
             let Some(on) = openecraft_parts::expr::truth(v) else { return false };
             match prim {
                 Prim::Poly { fill, .. } | Prim::Path { fill, .. } | Prim::Curve { fill, .. } | Prim::Circle { fill, .. } => *fill = on,
+                _ => return false,
+            }
+            true
+        }
+        "fill_color" => {
+            let c = if v.is_empty() { None } else { match r::color(v) { Some(c) => Some(c), None => return false } };
+            let Some(p) = paint_mut(prim) else { return false };
+            p.fill_color = c;
+            true
+        }
+        "outline" => {
+            let (Some(on), Some(p)) = (openecraft_parts::expr::truth(v), paint_mut(prim)) else { return false };
+            p.no_stroke = !on;
+            true
+        }
+        "text_width" => {
+            let Some(n) = read_number(v).filter(|n| *n > 0.0) else { return false };
+            match prim {
+                Prim::Text { width_factor, .. } => *width_factor = n.clamp(0.1, 10.0),
                 _ => return false,
             }
             true

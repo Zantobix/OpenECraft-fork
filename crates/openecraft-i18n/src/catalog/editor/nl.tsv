@@ -1204,7 +1204,6 @@ File of another system (connector)	Bestand van een ander systeem (connector)
 File {}	Bestand {}
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Bestanden van andere systemen (CSV, JSON, KiCad, FreeCAD)
 Fill and stroke	Vulling en streek
-Fill colour	Vulkleur
 Fill in variables	Variabelen invullen
 Fill:	Vulling:
 Filled	Gevuld
@@ -3806,7 +3805,6 @@ Whole page: {}	Hele pagina: {}
 Whole words	Hele woorden
 Width / going	Breedte / aantrede
 Width / height (mm)	Breedte / hoogte (mm)
-Width factor	Breedtefactor
 Width of the left leaf; the right one takes the rest of the front	Breedte van de linkervleugel; de rechter neemt de rest van de voorkant in
 Width of the letters to their usual width (0.8: narrow lettering)	Breedte van de letters ten opzichte van hun gewone breedte (0,8: smalle letters)
 Width × depth	Breedte × diepte

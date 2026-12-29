@@ -663,3 +663,25 @@ fn what_a_value_changes_is_taken_back_one_property_at_a_time() {
     assert!(values::in_context(&prj, &k, &t, r::AT, &ctx).is_some(), "the place stays changed");
     assert_eq!(families::bodies_of(&prj, &k).len(), bodies, "no second body");
 }
+
+/// Three small squares at x 0, 7 and 20, one below the other.
+fn three_squares() -> UserSymbol {
+    let square = |x: f32, y: f32| Prim::Poly { pts: vec![p(x, y), p(x + 2.0, y), p(x + 2.0, y + 2.0), p(x, y + 2.0)], closed: true, fill: false, color: None, width: 0.0, dashed: Default::default(), paint: Default::default() };
+    UserSymbol { prims: vec![square(0.0, 0.0), square(7.0, 5.0), square(20.0, 10.0)], ..Default::default() }
+}
+
+#[test]
+fn several_elements_are_aligned_to_the_first_chosen_and_distributed_evenly() {
+    // G6 (upstream #1434): Align and Distribute of the menu of the drawing area.
+    let left = |u: &UserSymbol, i: usize| symlib::hit_bounds(u, Hit::Prim(i)).map(|b| b.min.x).unwrap_or_default();
+    let mut u = three_squares();
+    let mut se = SymbolEditor::default();
+    se.set_selection(vec![Hit::Prim(1), Hit::Prim(0), Hit::Prim(2)]);
+    align_selection(&se, &mut u, symlib::Align::Left);
+    assert_eq!([left(&u, 0), left(&u, 1), left(&u, 2)], [7.0, 7.0, 7.0], "all to the left edge of the one chosen first");
+    let mut u = three_squares();
+    distribute_selection(&se, &mut u, false, false);
+    assert_eq!([left(&u, 0), left(&u, 1), left(&u, 2)], [0.0, 10.0, 20.0], "the middle one in the middle, the outer ones stay");
+    // Distribute needs three, Align two: the rows are offered from then on (menu `align_menus`).
+    assert_eq!((ALIGNS.len(), DISTRIBUTES.len()), (6, 4));
+}

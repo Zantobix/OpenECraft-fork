@@ -746,6 +746,7 @@ Field segment {} refers to the missing node {}	Úsek trasy {} odkazuje na chybě
 Fieldbus	Sběrnice fieldbus
 File name written into the file header	Název souboru zapsaný do záhlaví souboru
 Files of a confirmed save were changed by another program before they took their place: its version is kept, the one of the save is not in the files: {}	Soubory potvrzeného uložení změnil jiný program dříve, než zaujaly své místo: jeho verze zůstává, verze z uložení v souborech není: {}
+Fill colour	Barva výplně
 Fill level (%)	Zaplnění (%)
 Filled area	Vyplněná plocha
 Filter fan with outlet filter	Filtrační ventilátor s výstupním filtrem

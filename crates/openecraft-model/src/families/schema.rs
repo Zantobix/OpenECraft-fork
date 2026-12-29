@@ -432,8 +432,13 @@ const DRAWN_PROPS: &[Prop] = &[
     Prop::new("line_width", tr_const!("Line width"), tr_const!("The width of the line"), ValueType::Number { unit: Unit::Mm, min: Some(0.0), max: Some(5.0), decimals: 2 }, Section::Appearance).unless("shape", &["text"]).standard("0"),
     Prop::new("line_style", tr_const!("Line type"), tr_const!("Solid, dashed, dotted or dash-dot"), ValueType::Choice(STYLES), Section::Appearance).unless("shape", &["text"]),
     Prop::new("fill", tr_const!("Fill"), tr_const!("Whether the shape is filled"), ValueType::Bool, Section::Appearance).when("shape", &["curve", "rect", "ellipse"]),
+    // G12: the fill and the outline of their own (upstream `paint`), of a filled shape.
+    Prop::new("fill_color", tr_const!("Fill colour"), tr_const!("The colour of the fill; empty: that of the outline"), ValueType::Colour, Section::Appearance).when("fill", &["true"]),
+    Prop::new("outline", tr_const!("Outline"), tr_const!("Whether the outline of a filled shape is drawn"), ValueType::Bool, Section::Appearance).when("fill", &["true"]),
     Prop::new(r::TEXT, tr_const!("Text"), tr_const!("The text; {count}, {n} and the names of the parameters are filled in"), ValueType::Text { placeholders: true }, Section::Appearance).when("shape", &["text"]),
     Prop::new("text_size", tr_const!("Text size"), tr_const!("The height of the letters"), ValueType::Number { unit: Unit::Point, min: Some(0.1), max: None, decimals: 1 }, Section::Appearance).when("shape", &["text"]),
+    // G11: the width factor of the letters (upstream #1789).
+    Prop::new("text_width", tr_const!("Width factor"), tr_const!("The width of the letters against their usual width: below 1 narrower, above 1 wider"), ValueType::Number { unit: Unit::None, min: Some(0.1), max: Some(10.0), decimals: 2 }, Section::Appearance).when("shape", &["text"]).standard("1"),
     Prop::new("align", tr_const!("Alignment"), tr_const!("Left, centred or right of the position"), ValueType::Choice(ACROSS), Section::Appearance).when("shape", &["text"]),
     Prop::new("valign", tr_const!("Vertical alignment"), tr_const!("Above, at or below the position"), ValueType::Choice(DOWN), Section::Appearance).when("shape", &["text"]),
     MODE,

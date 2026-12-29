@@ -1189,7 +1189,6 @@ File of another system (connector)	Fil fra et andet system (connector)
 File {}	Fil {}
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Filer fra andre systemer (CSV, JSON, KiCad, FreeCAD)
 Fill and stroke	Udfyldning og streg
-Fill colour	Udfyldningsfarve
 Fill:	Udfyldning:
 Filled	Udfyldt
 Filled arrow	Udfyldt pil
@@ -3780,7 +3779,6 @@ Whole page: {}	Hel side: {}
 Whole words	Hele ord
 Width / going	Bredde / grund
 Width / height (mm)	Bredde / højde (mm)
-Width factor	Breddefaktor
 Width of the left leaf; the right one takes the rest of the front	Bredde af venstre fløj; den højre fylder resten af fronten
 Width of the letters to their usual width (0.8: narrow lettering)	Bogstavernes bredde i forhold til deres sædvanlige bredde (0,8: smal skrift)
 Width × depth	Bredde × dybde

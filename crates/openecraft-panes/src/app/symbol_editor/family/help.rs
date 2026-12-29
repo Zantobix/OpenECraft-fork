@@ -265,9 +265,11 @@ pub fn step_of(se: &SymbolEditor, model: bool) -> &'static str {
         (SymTool::Select, ..) if !se.selection().is_empty() => tr_const!("drag it to move it or change it in the properties; Esc chooses nothing"),
         (SymTool::Select, ..) => tr_const!("click an element to choose it, drag it to move it"),
         (SymTool::Direct, ..) => tr_const!("click an element, then drag its points"),
-        (SymTool::Line | SymTool::Rect | SymTool::Ellipse | SymTool::PartPicture, false, _) | (SymTool::Arc | SymTool::Polyline, _, 0) => tr_const!("click the first point"),
-        (SymTool::Line | SymTool::Rect | SymTool::Ellipse | SymTool::PartPicture, true, _) | (SymTool::Arc, _, 1) => tr_const!("click the second point (right click: cancel)"),
+        (SymTool::Line | SymTool::Rect | SymTool::Ellipse | SymTool::PartPicture, false, _) | (SymTool::Arc | SymTool::HalfCircle | SymTool::Polyline, _, 0) => tr_const!("click the first point"),
+        (SymTool::Line | SymTool::Rect | SymTool::Ellipse | SymTool::PartPicture, true, _) | (SymTool::Arc | SymTool::HalfCircle, _, 1) => tr_const!("click the second point (right click: cancel)"),
         (SymTool::Arc, ..) => tr_const!("click a point the arc passes through"),
+        (SymTool::HalfCircle, ..) => tr_const!("click the side of the semicircle"),
+        (SymTool::TextMode, ..) => tr_const!("drag a text to move it, its round handle to turn it; Esc ends"),
         (SymTool::Polyline, ..) => tr_const!("click the next point; double click or Enter ends it"),
         _ => tr_const!("click where it goes"),
     }

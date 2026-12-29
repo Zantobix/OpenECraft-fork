@@ -709,6 +709,7 @@ Field segment {} refers to the missing node {}	布线段 {} 引用了不存在�
 Fieldbus	现场总线
 File name written into the file header	写入文件头的文件名
 Files of a confirmed save were changed by another program before they took their place: its version is kept, the one of the save is not in the files: {}	已确认保存的文件在就位之前被其他程序更改：保留其版本，保存的版本不在文件中：{}
+Fill colour	填充颜色
 Fill level (%)	填充率 (%)
 Filled area	填充区域
 Filter fan with outlet filter	带出风过滤器的过滤风扇

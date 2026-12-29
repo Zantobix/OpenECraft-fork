@@ -759,6 +759,7 @@ Field segment {} refers to the missing node {}	Odcinek trasy {} odwołuje się d
 Fieldbus	Magistrala polowa
 File name written into the file header	Nazwa pliku zapisywana w nagłówku pliku
 Files of a confirmed save were changed by another program before they took their place: its version is kept, the one of the save is not in the files: {}	Pliki potwierdzonego zapisu zostały zmienione przez inny program, zanim zajęły swoje miejsce: jego wersja zostaje, wersji z zapisu nie ma w plikach: {}
+Fill colour	Kolor wypełnienia
 Fill level (%)	Stopień wypełnienia (%)
 Filled area	Wypełniony obszar
 Filter fan with outlet filter	Wentylator z filtrem i filtrem wylotowym

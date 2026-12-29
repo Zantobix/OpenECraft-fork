@@ -749,6 +749,7 @@ Field segment {} refers to the missing node {}	Güzergâh segmenti {}, mevcut ol
 Fieldbus	Saha veri yolu
 File name written into the file header	Dosya başlığına yazılan dosya adı
 Files of a confirmed save were changed by another program before they took their place: its version is kept, the one of the save is not in the files: {}	Onaylanmış bir kaydın dosyaları, yerlerini almadan önce başka bir program tarafından değiştirildi: onun sürümü korunur, kaydın sürümü dosyalarda değil: {}
+Fill colour	Dolgu rengi
 Fill level (%)	Doluluk oranı (%)
 Filled area	Dolu alan
 Filter fan with outlet filter	Çıkış filtreli filtreli fan

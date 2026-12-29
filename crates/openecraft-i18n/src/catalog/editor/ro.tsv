@@ -1172,7 +1172,6 @@ File of another system (connector)	Fișier al unui alt sistem (conector)
 File {}	Fișierul {}
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Fișiere ale altor sisteme (CSV, JSON, KiCad, FreeCAD)
 Fill and stroke	Umplere și contur
-Fill colour	Culoare de umplere
 Fill:	Umplere:
 Filled	Umplut
 Filled arrow	Săgeată plină
@@ -3737,7 +3736,6 @@ Whole page: {}	Pagină întreagă: {}
 Whole words	Cuvinte întregi
 Width / going	Lățime / treaptă
 Width / height (mm)	Lățime / înălțime (mm)
-Width factor	Factor de lățime
 Width of the left leaf; the right one takes the rest of the front	Lățimea canatului stâng; cel drept ocupă restul feței
 Width of the letters to their usual width (0.8: narrow lettering)	Lățimea literelor față de lățimea lor obișnuită (0,8: scris îngust)
 Width × depth	Lățime × adâncime

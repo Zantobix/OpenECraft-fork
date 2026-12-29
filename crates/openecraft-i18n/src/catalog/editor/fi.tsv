@@ -1525,7 +1525,6 @@ File {}	Tiedosto {}
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Muiden järjestelmien tiedostot (CSV, JSON, KiCad, FreeCAD)
 File…	Tiedosto…
 Fill and stroke	Täyttö ja viiva
-Fill colour	Täyttöväri
 Fill the gaps of deleted devices	Täytä poistettujen laitteiden aukot
 Fill:	Täyttö:
 Filled	Täytetty
@@ -4740,7 +4739,6 @@ Whole words	Kokonaiset sanat
 Width / going	Leveys / etenemä
 Width / height (mm)	Leveys / korkeus (mm)
 Width along the eaves and length up the slope	Leveys räystään suuntaisesti ja pituus lappeen suuntaisesti
-Width factor	Leveyskerroin
 Width of the left leaf; the right one takes the rest of the front	Vasemman lehden leveys; oikea vie loput etupuolesta
 Width of the letters to their usual width (0.8: narrow lettering)	Kirjainten leveys suhteessa niiden tavalliseen leveyteen (0,8: kapea teksti)
 Width × depth	Leveys × syvyys

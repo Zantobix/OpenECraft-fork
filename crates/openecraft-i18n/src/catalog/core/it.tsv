@@ -752,6 +752,7 @@ Field segment {} refers to the missing node {}	Il tratto {} fa riferimento al no
 Fieldbus	Bus di campo
 File name written into the file header	Nome del file scritto nell'intestazione del file
 Files of a confirmed save were changed by another program before they took their place: its version is kept, the one of the save is not in the files: {}	I file di un salvataggio confermato sono stati modificati da un altro programma prima di prendere il loro posto: la sua versione viene mantenuta, quella del salvataggio non è nei file: {}
+Fill colour	Colore di riempimento
 Fill level (%)	Livello di riempimento (%)
 Filled area	Area riempita
 Filter fan with outlet filter	Ventilatore con filtro e filtro di uscita

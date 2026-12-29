@@ -1056,6 +1056,7 @@ Weight	Маса
 Why the message is accepted	Чому повідомлення прийнято
 Width	Ширина
 Width and height must be greater than 0	Ширина і висота мають бути більшими за 0
+Width factor	Коефіцієнт ширини
 Window	Вікно
 Wire	Провід
 Wire colour code {} is used {} times (wires, potentials, wire default)	Код кольору проводу {} використано {} разів (проводи, потенціали, типовий)

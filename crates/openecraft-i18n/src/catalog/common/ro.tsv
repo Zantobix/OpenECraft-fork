@@ -1056,6 +1056,7 @@ Weight	Greutate
 Why the message is accepted	De ce este acceptat mesajul
 Width	Lățime
 Width and height must be greater than 0	Lățimea și înălțimea trebuie să fie mai mari decât 0
+Width factor	Factor de lățime
 Window	Fereastră
 Wire	Conductor
 Wire colour code {} is used {} times (wires, potentials, wire default)	Codul de culoare a conductorului {} este folosit de {} ori (conductoare, potențiale, implicit)

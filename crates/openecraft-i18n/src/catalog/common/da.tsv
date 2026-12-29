@@ -1056,6 +1056,7 @@ Weight	Vægt
 Why the message is accepted	Hvorfor meddelelsen er accepteret
 Width	Bredde
 Width and height must be greater than 0	Bredde og højde skal være større end 0
+Width factor	Breddefaktor
 Window	Vindue
 Wire	Ledning
 Wire colour code {} is used {} times (wires, potentials, wire default)	Ledningsfarvekoden {} bruges {} gange (ledninger, potentialer, standard)

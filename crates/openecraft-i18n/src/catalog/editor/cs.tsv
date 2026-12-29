@@ -1172,7 +1172,6 @@ File of another system (connector)	Soubor jiného systému (konektor)
 File {}	Soubor {}
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Soubory jiných systémů (CSV, JSON, KiCad, FreeCAD)
 Fill and stroke	Výplň a tah
-Fill colour	Barva výplně
 Fill:	Výplň:
 Filled	Vyplněné
 Filled arrow	Vyplněná šipka
@@ -3738,7 +3737,6 @@ Whole page: {}	Celá stránka: {}
 Whole words	Celá slova
 Width / going	Šířka / stupeň
 Width / height (mm)	Šířka / výška (mm)
-Width factor	Šířkový faktor
 Width of the left leaf; the right one takes the rest of the front	Šířka levého křídla; pravé zabírá zbytek čela
 Width of the letters to their usual width (0.8: narrow lettering)	Šířka písmen vůči jejich obvyklé šířce (0,8: úzké písmo)
 Width × depth	Šířka × hloubka

@@ -1140,7 +1140,6 @@ File of another system (connector)	다른 시스템의 파일(커넥터)
 File {}	파일 {}
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	다른 시스템의 파일(CSV, JSON, KiCad, FreeCAD)
 Fill and stroke	채움 및 자획
-Fill colour	채우기 색
 Fill:	채움:
 Filled	채움
 Filled arrow	채운 화살표
@@ -3622,7 +3621,6 @@ Whole page: {}	페이지 전체: {}
 Whole words	단어 단위로
 Width / going	폭 / 발판
 Width / height (mm)	너비 / 높이(mm)
-Width factor	폭 계수
 Width of the left leaf; the right one takes the rest of the front	왼쪽 날개의 폭. 오른쪽 날개가 전면의 나머지를 차지합니다
 Width of the letters to their usual width (0.8: narrow lettering)	평소 폭에 대한 글자의 폭(0.8: 좁은 글자)
 Width × depth	너비 × 깊이

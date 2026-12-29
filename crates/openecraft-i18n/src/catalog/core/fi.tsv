@@ -923,6 +923,7 @@ Fieldbus	Kenttäväylä
 File name written into the file header	Tiedoston otsakkeeseen kirjoitettava tiedostonimi
 File type of the pictures: png (default), jpg, bmp, gif or tiff	Kuvien tiedostotyyppi: png (oletus), jpg, bmp, gif tai tiff
 Files of a confirmed save were changed by another program before they took their place: its version is kept, the one of the save is not in the files: {}	Toinen ohjelma muutti vahvistetun tallennuksen tiedostoja ennen kuin ne siirtyivät paikoilleen: sen versio säilyy, tallennuksen versio ei ole tiedostoissa: {}
+Fill colour	Täyttöväri
 Fill level (%)	Täyttöaste (%)
 Filled area	Täytetty alue
 Filling the cable ducts	Täytetään kaapelikouruja

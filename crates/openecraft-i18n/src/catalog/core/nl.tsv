@@ -752,6 +752,7 @@ Field segment {} refers to the missing node {}	Tracésegment {} verwijst naar he
 Fieldbus	Veldbus
 File name written into the file header	Bestandsnaam die in de bestandskop wordt geschreven
 Files of a confirmed save were changed by another program before they took their place: its version is kept, the one of the save is not in the files: {}	Bestanden van een bevestigde opslag zijn door een ander programma gewijzigd voordat ze op hun plaats kwamen: zijn versie blijft, die van de opslag staat niet in de bestanden: {}
+Fill colour	Vulkleur
 Fill level (%)	Vullingsgraad (%)
 Filled area	Gevuld vlak
 Filter fan with outlet filter	Filterventilator met uitblaasfilter

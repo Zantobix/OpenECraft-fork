@@ -27,6 +27,7 @@ mod drawn;
 pub use drawn::{boxed, filled, hit_seen, previews, seen_prims};
 mod grid;
 pub use grid::grid_menu;
+pub mod text_mode;
 pub use super::drawing_export::{drawing_ask, drawing_size_rows, drawing_stem, picture_source_edit, symbol_dxf_files, DrawingExport};
 pub use family::{Doc, Row, View};
 
@@ -339,6 +340,8 @@ pub struct SymbolEditor {
     pub group_turn: Option<(symlib::selection::Clip, P, Turn)>,
     /// The selection being stretched by a grip of its frame: as it was, the frame and the grip.
     pub scaling: Option<(symlib::selection::Clip, openecraft_core::geom::R, (i8, i8))>,
+    /// G10: text mode (the tool [`SymTool::TextMode`], Shift+T).
+    pub texts: openecraft_canvas::text_host::TextMode,
 }
 
 /// Size of the drawing canvas in pixels a symbol is fitted into before it is drawn.
@@ -355,7 +358,7 @@ pub fn zoomed(zoom: f32, factor: f32) -> f32 {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: true, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, bodies: Default::default(), body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, drawn: Default::default(), drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, reveal: None, band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, place_after: None, from_project: Default::default(), windowed: false, placed: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, expert: Default::default(), rule_target: None, help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, quit_after: None, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, hidden_2d: Vec::new(), elsewhere_2d: Vec::new(), count_under: Vec::new(), peer_from: None, further_under: 0..0, under_states: Vec::new(), first_piece: false, canvas_size: CANVAS, count_pick: None, connection: None, body_drag: None, drag_starts: Vec::new(), reveal_body: false, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_own: Vec::new(), hidden_asked: Vec::new(), unseen: 0, unruled_2d: Vec::new(), variables: Default::default(), zero_ruled: None, grid_snap: true }
+        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: true, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, bodies: Default::default(), body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, drawn: Default::default(), drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, reveal: None, band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, place_after: None, from_project: Default::default(), windowed: false, placed: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, expert: Default::default(), rule_target: None, help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, quit_after: None, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, hidden_2d: Vec::new(), elsewhere_2d: Vec::new(), count_under: Vec::new(), peer_from: None, further_under: 0..0, under_states: Vec::new(), first_piece: false, canvas_size: CANVAS, count_pick: None, connection: None, body_drag: None, drag_starts: Vec::new(), reveal_body: false, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_own: Vec::new(), hidden_asked: Vec::new(), unseen: 0, unruled_2d: Vec::new(), variables: Default::default(), zero_ruled: None, grid_snap: true, texts: Default::default() }
     }
 }
 
@@ -390,7 +393,7 @@ impl SymbolEditor {
 
     /// True while a drag is running (the symbol is registered when it ends).
     pub fn busy(&self) -> bool {
-        self.drag.is_some() || self.grip.is_some() || self.turning.is_some() || self.group_turn.is_some() || self.scaling.is_some() || self.body_drag.is_some() || !self.drag_starts.is_empty()
+        self.drag.is_some() || self.grip.is_some() || self.turning.is_some() || self.group_turn.is_some() || self.scaling.is_some() || self.body_drag.is_some() || !self.drag_starts.is_empty() || self.texts.dragging()
     }
 
     pub fn stop_drag(&mut self) {
@@ -412,6 +415,11 @@ impl SymbolEditor {
     }
 
     pub fn set_tool(&mut self, t: SymTool) {
+        // G10: text mode starts afresh, with nothing chosen (its own frames choose).
+        if t == SymTool::TextMode && self.tool != t {
+            self.texts = Default::default();
+            self.drawn.set(Vec::new());
+        }
         self.tool = t;
         self.start = None;
         self.points.clear();
@@ -751,7 +759,7 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
                 Prim::Field { kind, .. } => field_kind_edit(ui, kind),
                 }
                 if !own_place {
-                    prim_rows(ui, prim, &["text_size"]);
+                    prim_rows(ui, prim, &["text_size", "text_width"]);
                     grid_section(ui, tr("Placement"));
                     prim_rows(ui, prim, &[pr::AT, "align", "valign", "rotation"]);
                 }
@@ -762,7 +770,7 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
                 ui.label(RichText::new(tr("Appearance")).strong());
             }
             let prim = &mut u.prims[i];
-            prim_rows(ui, prim, &["line_width", "line_style", "fill"]);
+            prim_rows(ui, prim, &["line_width", "line_style", "fill", "fill_color", "outline"]);
             let ruled = &se.rule_target;
             let colour_row = |ui: &mut egui::Ui, color: &mut Option<[u8; 3]>| {
                 let tip = family::props_ui::schema().prop(ElementKind::Drawn, openecraft_parts::rules::COLOR).map_or("", |p| tr(p.tip));
@@ -1260,6 +1268,9 @@ pub fn shortcuts(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol) {
 /// The keys of drawing programs: a letter picks a tool (see [`SymTool::key`]), the
 /// arrows move the selection a grid step (Shift: ten), Ctrl + Shift + A selects nothing.
 pub fn tool_keys(ui: &egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol) {
+    if text_mode::toggled(ui) {
+        return se.set_tool(text_mode::after_toggle(se.tool));
+    }
     let (plain, shift, ctrl) = ui.input(|i| (i.modifiers.is_none(), i.modifiers.shift, i.modifiers.command));
     // The keys of the tools from the table of the shell (B13); O: the zero point, as in 3D (concept v2 4.12).
     if plain && se.points.is_empty() && se.start.is_none() {
@@ -1348,6 +1359,10 @@ pub fn context_menu(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol
             ui.close();
         }
     }
+    // G6: align and distribute several elements (upstream #1434), the functions of the model.
+    if align_menus(ui, se, u) {
+        ui.close();
+    }
     ui.separator();
     if !any {
         let now = se.step();
@@ -1401,6 +1416,62 @@ pub fn context_menu(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol
         se.props = true;
         ui.close();
     }
+}
+
+/// The ways to line up several elements (G6, upstream #1434): to the edges or the middle of the
+/// one chosen first.
+pub const ALIGNS: [(symlib::Align, &str); 6] = [
+    (symlib::Align::Left, tr_const!("Left edges")),
+    (symlib::Align::Right, tr_const!("Right edges")),
+    (symlib::Align::Top, tr_const!("Top edges")),
+    (symlib::Align::Bottom, tr_const!("Bottom edges")),
+    (symlib::Align::HCentre, tr_const!("Centre on vertical axis")),
+    (symlib::Align::VCentre, tr_const!("Centre on horizontal axis")),
+];
+
+/// The ways to space three or more elements evenly (G6): by their gaps or by their middles,
+/// across or down.
+pub const DISTRIBUTES: [(bool, bool, &str); 4] = [
+    (false, false, tr_const!("Equal gaps horizontally")),
+    (true, false, tr_const!("Equal gaps vertically")),
+    (false, true, tr_const!("Equal centre distances horizontally")),
+    (true, true, tr_const!("Equal centre distances vertically")),
+];
+
+/// Lines up the selection as `how` says, the one chosen first staying where it is (G6).
+pub fn align_selection(se: &SymbolEditor, u: &mut UserSymbol, how: symlib::Align) {
+    symlib::align(u, &se.selection(), how);
+}
+
+/// Spaces the selection evenly (G6): `vertical` down, else across; `centres` by the middles.
+pub fn distribute_selection(se: &SymbolEditor, u: &mut UserSymbol, vertical: bool, centres: bool) {
+    let sel = se.selection();
+    if centres { symlib::distribute_centres(u, &sel, vertical) } else { symlib::distribute(u, &sel, vertical) }
+}
+
+/// The submenus Align (two or more chosen) and Distribute (three or more) of the menu of the
+/// drawing area; whether one of their rows was clicked.
+pub fn align_menus(ui: &mut egui::Ui, se: &SymbolEditor, u: &mut UserSymbol) -> bool {
+    let n = se.selection().len();
+    let mut done = false;
+    ui.add_enabled_ui(n > 1, |ui| ui.menu_button(tr("Align"), |ui| {
+        ui.weak(tr("To the element selected first"));
+        for (how, label) in ALIGNS {
+            if ui.button(tr(label)).clicked() {
+                align_selection(se, u, how);
+                done = true;
+            }
+        }
+    }));
+    ui.add_enabled_ui(n > 2, |ui| ui.menu_button(tr("Distribute"), |ui| {
+        for (vertical, centres, label) in DISTRIBUTES {
+            if ui.button(tr(label)).clicked() {
+                distribute_selection(se, u, vertical, centres);
+                done = true;
+            }
+        }
+    }));
+    done
 }
 
 /// The menu of an element in the pane Structure (review R44.8): what the menu of the
@@ -1778,6 +1849,17 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
                 se.points.clear();
             }
         }
+        (SymTool::HalfCircle, Some(q)) if clicked => {
+            se.points.push(q);
+            if se.points.len() == 3 {
+                if let Some(arc) = drawn::half_circle(se.points[0], se.points[1], se.points[2]) {
+                    se.drawn.first = Some(symlib::selection::put(u, arc));
+                    se.drawn.more.clear();
+                }
+                se.points.clear();
+            }
+        }
+        (SymTool::TextMode, _) => text_mode::input(ui, se, u, &resp, rect, (to_mm, to_screen)),
         (SymTool::Polyline, Some(_)) if resp.double_clicked() && se.points.len() >= 2 => finish_polyline(se, u, false),
         (SymTool::Polyline, Some(q)) => pen(ui, se, u, &resp, (q, to_mm)),
         // A rectangle or an ellipse: a frame dragged, or two corners clicked.
@@ -1872,8 +1954,12 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
             }
         }
     }
-    draw_group_frame(se, u, &painter, &pal, to_screen);
-    draw_handles(ui, se, u, &painter, &pal, to_screen, resp.hover_pos());
+    if se.tool == SymTool::TextMode {
+        text_mode::draw(ui, se, u, &painter, &pal, rect, (to_mm, to_screen));
+    } else {
+        draw_group_frame(se, u, &painter, &pal, to_screen);
+        draw_handles(ui, se, u, &painter, &pal, to_screen, resp.hover_pos());
+    }
     for (i, pin) in u.pins.iter().enumerate() {
         let ink = if sel.contains(&Hit::Pin(i)) { Ink::Selected } else { Ink::Pin };
         pin_drawn(&mut d, pin.pos, &if se.first_piece { symbols::layers::piece_name(&pin.label, 1) } else { pin.label.clone() }, (0.7, 1.6), ink);

@@ -1175,7 +1175,6 @@ File of another system (connector)	Más rendszer fájlja (összekötő)
 File {}	{} fájl
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Más rendszerek fájljai (CSV, JSON, KiCad, FreeCAD)
 Fill and stroke	Kitöltés és körvonal
-Fill colour	Kitöltőszín
 Fill:	Kitöltés:
 Filled	Kitöltött
 Filled arrow	Kitöltött nyíl
@@ -3743,7 +3742,6 @@ Whole page: {}	Teljes oldal: {}
 Whole words	Csak teljes szavak
 Width / going	Szélesség / fellépő
 Width / height (mm)	Szélesség / magasság (mm)
-Width factor	Szélességi tényező
 Width of the left leaf; the right one takes the rest of the front	A bal szárny szélessége; a jobb a homlokoldal többi részét foglalja el
 Width of the letters to their usual width (0.8: narrow lettering)	A betűk szélessége a szokásos szélességükhöz képest (0,8: keskeny írás)
 Width × depth	Szélesség × mélység

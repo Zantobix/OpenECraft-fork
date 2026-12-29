@@ -130,7 +130,12 @@ pub fn previews(se: &SymbolEditor, painter: &egui::Painter, pal: &Palette, (orig
     }
     if let Some(q) = snapped {
         match (se.tool, se.points.as_slice()) {
-            (SymTool::Arc, [a]) => g.line(*a, q, 0.25, Ink::Ghost, false),
+            (SymTool::Arc | SymTool::HalfCircle, [a]) => g.line(*a, q, 0.25, Ink::Ghost, false),
+            (SymTool::HalfCircle, [a, b]) => {
+                if let Some(Prim::Curve { pts, handles, .. }) = half_circle(*a, *b, q) {
+                    g.poly(&symbols::curve_points(&pts, &handles, false, 16), false, 0.25, Ink::Ghost, false);
+                }
+            }
             (SymTool::Arc, [a, b]) => {
                 if let Some(pts) = symlib::selection::arc_through(*a, q, *b, 5.0) {
                     g.poly(&pts, false, 0.25, Ink::Ghost, false);
@@ -174,4 +179,17 @@ pub fn previews(se: &SymbolEditor, painter: &egui::Painter, pal: &Palette, (orig
         let sy = to_screen(p(0.0, y)).y;
         painter.add(egui::Shape::dashed_line(&[pos2(rect.left(), sy), pos2(rect.right(), sy)], guide, 4.0, 4.0));
     }
+}
+
+/// G9 (upstream's tool Semicircle): the arc over the diameter from `a` to `b` on the side of
+/// `q`; none for a diameter of no length.
+pub fn half_circle(a: P, b: P, q: P) -> Option<Prim> {
+    let (m, d) = ((a + b) * 0.5, b - a);
+    let r = d.len() / 2.0;
+    if r < 1e-4 {
+        return None;
+    }
+    let n = p(-d.y, d.x) * (1.0 / d.len());
+    let side = if (q.x - m.x) * n.x + (q.y - m.y) * n.y < 0.0 { -1.0 } else { 1.0 };
+    symlib::selection::arc(a, m + n * (side * r), b)
 }

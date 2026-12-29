@@ -1059,6 +1059,7 @@ Weight	Tömeg
 Why the message is accepted	Miért fogadták el az üzenetet
 Width	Szélesség
 Width and height must be greater than 0	A szélességnek és a magasságnak 0-nál nagyobbnak kell lennie
+Width factor	Szélességi tényező
 Window	Ablak
 Wire	Vezeték
 Wire colour code {} is used {} times (wires, potentials, wire default)	A(z) {} érszínkód {} alkalommal használt (vezetékek, potenciálok, alapértelmezés)

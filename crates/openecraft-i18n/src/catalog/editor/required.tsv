@@ -1938,7 +1938,6 @@ Files outside the project folder and large ones are only taken when you tick the
 File…	Datei…	Fichier…	Archivo…
 Fill and stroke	Füllung und Kontur	Fond et contour	Relleno y trazo
 Fill cable ducts from the floor up	Kabelkanäle vom Boden her füllen	Remplir les goulottes depuis le fond	Llenar las canaletas desde el fondo
-Fill colour	Füllfarbe	Couleur de remplissage	Color de relleno
 Fill in variables	Variablen ersetzen	Remplacer les variables	Sustituir variables
 Fill the gaps of deleted devices	Lücken gelöschter Betriebsmittel füllen	Combler les trous des appareils supprimés	Rellenar los huecos de dispositivos borrados
 Fill:	Füllung:	Fond :	Relleno:
@@ -4569,6 +4568,7 @@ Shielded	Geschirmt	Blindé	Apantallado
 Shielded analogue cables	Geschirmte Analogleitungen	Câbles analogiques blindés	Cables analógicos apantallados
 Shielded drive cables	Geschirmte Antriebsleitungen	Câbles de variateur blindés	Cables de accionamiento apantallados
 Shift	Umschalt	Maj	Mayús
+Shift+T	Umschalt+T	Maj+T	Mayús+T
 Short circuit	Kurzschluss	Court-circuit	Cortocircuito
 Short circuit and selectivity	Kurzschluss und Selektivität	Court-circuit et sélectivité	Cortocircuito y selectividad
 Short circuit, selectivity, loads, EMC, functional safety and verification against rule sets	Kurzschluss, Selektivität, Lasten, EMV, funktionale Sicherheit und Prüfung gegen Regelwerke	Court-circuit, sélectivité, charges, CEM, sécurité fonctionnelle et vérification par rapport aux jeux de règles	Cortocircuito, selectividad, cargas, CEM, seguridad funcional y verificación frente a conjuntos de reglas
@@ -5053,6 +5053,7 @@ Text at the symbol changed	Text am Symbol geändert	Texte au symbole modifié	Te
 Text box	Textfeld	Zone de texte	Cuadro de texto
 Text contrast	Textkontrast	Contraste du texte	Contraste del texto
 Text mode	Textmodus	Mode texte	Modo de texto
+Text mode on or off	Textmodus ein oder aus	Mode texte activé ou désactivé	Modo de texto activado o desactivado
 Text mode works in the front view of an enclosure and in the floor plan of a room	Der Textmodus arbeitet in der Frontansicht eines Gehäuses und im Grundriss eines Raums	Le mode texte fonctionne dans la vue de face d’une enveloppe et dans le plan d’une salle	El modo de texto funciona en la vista frontal de una envolvente y en el plano de una sala
 Text mode: click a symbol or a wire to frame its texts, click a text to drag, turn or format it · Ctrl+click adds · Tab steps through the texts · Esc or {} ends text mode	Textmodus: ein Symbol oder eine Verbindung anklicken rahmt ihre Texte, einen Text anklicken, um ihn zu ziehen, zu drehen oder zu formatieren · Strg+Klick fügt hinzu · Tab geht durch die Texte · Esc oder {} beendet den Textmodus	Mode texte : cliquez sur un symbole ou un fil pour encadrer ses textes, sur un texte pour le faire glisser, le tourner ou le mettre en forme · Ctrl+clic ajoute · Tab parcourt les textes · Échap ou {} termine le mode texte	Modo de texto: haga clic en un símbolo o una conexión para enmarcar sus textos, en un texto para arrastrarlo, girarlo o darle formato · Ctrl+clic añade · Tab recorre los textos · Esc o {} termina el modo de texto
 Text offset	Textversatz	Décalage du texte	Desplazamiento del texto
@@ -6049,7 +6050,6 @@ Whole words	Ganze Wörter	Mots entiers	Palabras completas
 Width / going	Breite / Auftritt	Largeur / giron	Ancho / huella
 Width / height (mm)	Breite / Höhe (mm)	Largeur / hauteur (mm)	Ancho / alto (mm)
 Width along the eaves and length up the slope	Breite entlang der Traufe und Länge in Neigungsrichtung	Largeur le long de l'égout et longueur dans le sens de la pente	Ancho a lo largo del alero y longitud en el sentido de la pendiente
-Width factor	Breitenfaktor	Facteur de largeur	Factor de anchura
 Width of the left leaf; the right one takes the rest of the front	Breite des linken Flügels; der rechte nimmt den Rest der Front ein	Largeur du vantail gauche ; le droit occupe le reste de la façade	Ancho de la hoja izquierda; la derecha ocupa el resto del frente
 Width of the letters to their usual width (0.8: narrow lettering)	Breite der Buchstaben zu ihrer üblichen Breite (0,8: schmale Schrift)	Largeur des lettres par rapport à leur largeur habituelle (0,8 : écriture étroite)	Anchura de las letras respecto a su anchura habitual (0,8: letra estrecha)
 Width × depth	Breite × Tiefe	Largeur × profondeur	Ancho × profundidad

@@ -746,6 +746,7 @@ Field segment {} refers to the missing node {}	Kabelvägsavsnitt {} hänvisar ti
 Fieldbus	Fältbuss
 File name written into the file header	Filnamn som skrivs i filhuvudet
 Files of a confirmed save were changed by another program before they took their place: its version is kept, the one of the save is not in the files: {}	Filer i en bekräftad lagring ändrades av ett annat program innan de kom på plats: dess version behålls, lagringens version finns inte i filerna: {}
+Fill colour	Fyllnadsfärg
 Fill level (%)	Fyllnadsgrad (%)
 Filled area	Fylld yta
 Filter fan with outlet filter	Filterfläkt med utloppsfilter

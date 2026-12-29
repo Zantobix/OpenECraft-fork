@@ -1204,7 +1204,6 @@ File of another system (connector)	Arquivo de outro sistema (conector)
 File {}	Arquivo {}
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Arquivos de outros sistemas (CSV, JSON, KiCad, FreeCAD)
 Fill and stroke	Preenchimento e contorno
-Fill colour	Cor de preenchimento
 Fill in variables	Preencher variáveis
 Fill:	Preenchimento:
 Filled	Preenchido
@@ -3806,7 +3805,6 @@ Whole page: {}	Página inteira: {}
 Whole words	Palavras inteiras
 Width / going	Largura / piso
 Width / height (mm)	Largura / altura (mm)
-Width factor	Fator de largura
 Width of the left leaf; the right one takes the rest of the front	Largura da folha esquerda; a direita ocupa o resto da frente
 Width of the letters to their usual width (0.8: narrow lettering)	Largura das letras em relação à sua largura habitual (0,8: letras estreitas)
 Width × depth	Largura × profundidade

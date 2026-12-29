@@ -744,6 +744,7 @@ Field segment {} refers to the missing node {}	A(z) {} nyomvonalszakasz a hiány
 Fieldbus	Terepi busz
 File name written into the file header	A fájlfejlécbe írt fájlnév
 Files of a confirmed save were changed by another program before they took their place: its version is kept, the one of the save is not in the files: {}	Egy megerősített mentés fájljait egy másik program módosította, mielőtt a helyükre kerültek: az ő változata marad, a mentésé nincs a fájlokban: {}
+Fill colour	Kitöltőszín
 Fill level (%)	Töltöttség (%)
 Filled area	Kitöltött terület
 Filter fan with outlet filter	Szűrős ventilátor kilépő szűrővel

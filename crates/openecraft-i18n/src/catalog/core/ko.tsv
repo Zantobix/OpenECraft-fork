@@ -711,6 +711,7 @@ Field segment {} refers to the missing node {}	경로 구간 {}이(가) 누락�
 Fieldbus	필드버스
 File name written into the file header	파일 헤더에 기록되는 파일 이름
 Files of a confirmed save were changed by another program before they took their place: its version is kept, the one of the save is not in the files: {}	확정된 저장의 파일이 제자리에 놓이기 전에 다른 프로그램에서 변경되었습니다. 그 버전이 유지되며 저장의 버전은 파일에 없습니다: {}
+Fill colour	채우기 색
 Fill level (%)	충전율(%)
 Filled area	채워진 영역
 Filter fan with outlet filter	배출 필터가 있는 필터 팬

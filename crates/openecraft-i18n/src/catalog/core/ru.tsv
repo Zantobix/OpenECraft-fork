@@ -744,6 +744,7 @@ Field segment {} refers to the missing node {}	Участок трассы {} с
 Fieldbus	Полевая шина
 File name written into the file header	Имя файла, записываемое в заголовок файла
 Files of a confirmed save were changed by another program before they took their place: its version is kept, the one of the save is not in the files: {}	Файлы подтверждённого сохранения изменила другая программа до того, как они заняли своё место: её версия оставлена, версии сохранения в файлах нет: {}
+Fill colour	Цвет заливки
 Fill level (%)	Степень заполнения (%)
 Filled area	Залитая область
 Filter fan with outlet filter	Фильтрующий вентилятор с выходным фильтром

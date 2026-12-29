@@ -1184,7 +1184,6 @@ File of another system (connector)	Başka bir sistemin dosyası (bağlayıcı)
 File {}	Dosya {}
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Diğer sistemlerin dosyaları (CSV, JSON, KiCad, FreeCAD)
 Fill and stroke	Dolgu ve kontur
-Fill colour	Dolgu rengi
 Fill:	Dolgu:
 Filled	Dolu
 Filled arrow	Dolu ok
@@ -3769,7 +3768,6 @@ Whole page: {}	Sayfanın tamamı: {}
 Whole words	Tam sözcükler
 Width / going	Genişlik / basamak
 Width / height (mm)	Genişlik / yükseklik (mm)
-Width factor	Genişlik faktörü
 Width of the left leaf; the right one takes the rest of the front	Sol kanadın genişliği; sağ kanat önün geri kalanını kaplar
 Width of the letters to their usual width (0.8: narrow lettering)	Harflerin olağan genişliklerine göre genişliği (0,8: dar yazı)
 Width × depth	Genişlik × derinlik
