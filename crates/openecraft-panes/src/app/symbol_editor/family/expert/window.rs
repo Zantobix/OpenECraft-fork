@@ -195,7 +195,7 @@ pub fn rule_window(ctx: &egui::Context, prj: &Project, key: &str, values: &Value
                     }
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(tr("as text:")).weak());
-                        ui.label(RichText::new(if d.when.trim().is_empty() { tr("always").to_string() } else { d.when.clone() }).monospace().weak());
+                        ui.label(RichText::new(as_text(&vars, &d.when)).monospace().weak());
                     });
                 }
                 // "then": the value by the kind of the setting.

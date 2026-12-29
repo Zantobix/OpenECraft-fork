@@ -12,6 +12,12 @@ pub fn shown_condition(vars: &[Var], when: &str) -> String {
     expr::retext_by(&named, |t| value_of(vars, t).or_else(|| value_of(vars, &families::translated(t))).map(|(_, x)| families::translated(&x)).filter(|x| x != t))
 }
 
+/// The line "as text" under the building blocks of a condition: `when` with the names and values
+/// of the language shown (TV7 d: it showed the stored English ones), "always" for none.
+pub fn as_text(vars: &[Var], when: &str) -> String {
+    if when.trim().is_empty() { tr("always").to_string() } else { shown_condition(vars, when) }
+}
+
 /// Condition `shown` written in the language shown as stored: the names of the parameters and of
 /// their values as the family keeps them.
 pub fn stored_condition(vars: &[Var], shown: &str) -> String {

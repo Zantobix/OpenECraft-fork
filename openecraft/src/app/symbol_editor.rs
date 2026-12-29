@@ -46,7 +46,16 @@ impl App {
         let mut edits: Vec<Edit> = Vec::new();
         // Undo and redo of the editor (the project's are off while it is open).
         let (z, y) = ui.input(|i| (command_key(i, egui::Key::Z, false), command_key(i, egui::Key::Y, false) || command_key(i, egui::Key::Z, true)));
-        if !ui.ctx().text_edit_focused() && !self.symed.busy() {
+        if z && ui.ctx().text_edit_focused() && !self.symed.busy() {
+            // TV7 c: Ctrl+Z in a field takes back the whole edit of it, one step, not the field's
+            // own character by character.
+            ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::Z));
+            if let Some(id) = ui.ctx().memory(|m| m.focused()) {
+                ui.ctx().memory_mut(|m| m.surrender_focus(id));
+            }
+            self.library.note_change(false);
+            self.symed_undo();
+        } else if !ui.ctx().text_edit_focused() && !self.symed.busy() {
             if z && !self.symed.points.is_empty() {
                 // While a curve is drawn: its last point back.
                 self.symed.points.pop();
@@ -972,7 +981,9 @@ impl App {
                         let editing = row_title(&se.row, (&vs, &os)).unwrap_or_else(|| tr("Base form").to_string());
                         se.unseen = family_key.as_deref().map_or(0, |k| bodies::unseen(prj, k, (&look, &active)));
                         bodies::unseen_line(ui, se.unseen, &mut se.expert.faded);
-                        family::hidden_line_3d(ui, prj, family_key.as_deref(), &se.row);
+                        if let Some(own) = family::hidden_line_3d(ui, prj, family_key.as_deref(), &se.row) {
+                            edits.push(Edit::Family(Box::new(own)));
+                        }
                         // A family's own model (R37.1): all its bodies, the one chosen marked, those
                         // of other rows as context or left out (Start › Drawing area).
                         // What is drawn is what a click meets (review R55.1).
@@ -2255,7 +2266,8 @@ impl App {
             }
             None => {}
         }
-        let busy = self.symed.busy();
+        // An edit in a field is one step: noted when the field is left (TV7 c).
+        let busy = self.symed.busy() || ctx.text_edit_focused();
         self.library.note_change(busy);
     }
 }

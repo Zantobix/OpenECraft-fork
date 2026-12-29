@@ -4151,9 +4151,24 @@ pub fn message(ctx: &egui::Context, level: Severity, text: String, undo: bool) {
 }
 
 /// Where a message stands: at the bottom in the middle of the drawing area `canvas` (else of
-/// the window `screen`), a little above the edge.
-pub fn message_place(canvas: Option<egui::Rect>, screen: egui::Rect) -> egui::Pos2 {
-    canvas.unwrap_or(screen).center_bottom() - vec2(0.0, 16.0)
+/// the window `screen`), a little above the edge; above the legend of the drawing area
+/// (`legend`) where that is drawn (TV7 b: it covered the orange line of the legend).
+pub fn message_place(canvas: Option<egui::Rect>, legend: Option<egui::Rect>, screen: egui::Rect) -> egui::Pos2 {
+    let at = canvas.unwrap_or(screen).center_bottom() - vec2(0.0, 16.0);
+    match legend {
+        Some(l) if l.bottom() > at.y - 1.0 && l.top() < at.y => egui::pos2(at.x, at.y.min(l.top() - 8.0)),
+        _ => at,
+    }
+}
+
+/// Where the legend of the drawing area was drawn in the frame before ([`marks::canvas_legend`]),
+/// with the number of that frame.
+pub const LEGEND_RECT: &str = "symed_legend_rect";
+
+/// The legend of the drawing area drawn in this frame or the one before.
+pub fn legend_rect(ctx: &egui::Context) -> Option<egui::Rect> {
+    let now = ctx.cumulative_frame_nr();
+    ctx.data(|d| d.get_temp::<(egui::Rect, u64)>(egui::Id::unique(LEGEND_RECT))).filter(|(_, n)| *n + 1 >= now).map(|(r, _)| r)
 }
 
 /// The message of edit `e` of family or symbol `doc`, before it is applied: deleting a value,
@@ -4273,7 +4288,7 @@ pub fn toast_ui(ctx: &egui::Context) -> bool {
     let mut close = false;
     // Review R50.20, B17.4: every message at the bottom in the middle of the drawing area, in
     // Advanced and in Expert, warnings and errors in their colours.
-    let at = message_place(ctx.data(|d| d.get_temp::<egui::Rect>(egui::Id::unique(CANVAS_RECT))), ctx.content_rect());
+    let at = message_place(ctx.data(|d| d.get_temp::<egui::Rect>(egui::Id::unique(CANVAS_RECT))), legend_rect(ctx), ctx.content_rect());
     let area = egui::Area::new(egui::Id::unique("symed_toast_area")).order(egui::Order::Tooltip).pivot(egui::Align2::CENTER_BOTTOM).fixed_pos(at);
     area.show(ctx, |ui| {
         let mut frame = egui::Frame::popup(ui.style());

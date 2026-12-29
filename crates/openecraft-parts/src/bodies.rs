@@ -272,12 +272,16 @@ pub struct BodyChange {
     /// Its size along x, y and z (mm), as [`Body::size`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub size: Option<[f32; 3]>,
+    /// Its shape where a size does not say it (TV7 e): a cylinder on another axis, an outline
+    /// turned or mirrored.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shape: Option<Shape>,
 }
 
 impl BodyChange {
     /// Whether it changes nothing.
     pub fn is_empty(&self) -> bool {
-        self.color.is_none() && self.at.is_none() && self.size.is_none()
+        self.color.is_none() && self.at.is_none() && self.size.is_none() && self.shape.is_none()
     }
 }
 
@@ -422,6 +426,9 @@ impl Body {
         if let Some(c) = changes.iter().find_map(|c| c.color) {
             out.color = c;
         }
+        if let Some(shape) = changes.iter().find_map(|c| c.shape.as_ref()) {
+            out.shape = shape.clone();
+        }
         if let Some(at) = changes.iter().find_map(|c| c.at) {
             out.at = at;
         }
@@ -460,11 +467,15 @@ impl Body {
     /// edited, is changed by that value).
     pub fn set_change_by(&mut self, key: &str, edited: &Body) {
         let near = |a: [f32; 3], b: [f32; 3]| (0..3).all(|k| (a[k] - b[k]).abs() < 1e-4);
+        // A shape the size of the body cannot give it (another axis, an outline turned).
+        let mut sized = self.clone();
+        sized.set_size(edited.size());
         let ch = BodyChange {
             when: vec![key.to_string()],
             color: (edited.color != self.color).then_some(edited.color),
             at: (!near(edited.at, self.at)).then_some(edited.at),
             size: (!near(edited.size(), self.size())).then_some(edited.size()),
+            shape: (!same_shape(&sized.shape, &edited.shape)).then(|| edited.shape.clone()),
         };
         let i = self.changes.iter().position(|c| c.when.len() == 1 && c.when[0] == key);
         match (i, ch.is_empty()) {
@@ -475,6 +486,16 @@ impl Body {
             (None, false) => self.changes.insert(0, ch),
             (None, true) => {}
         }
+    }
+}
+
+/// Whether two shapes are the same up to rounding.
+fn same_shape(a: &Shape, b: &Shape) -> bool {
+    let near = |x: f32, y: f32| (x - y).abs() < 1e-4;
+    match (a, b) {
+        (Shape::Cylinder { r: r0, len: l0, axis: a0 }, Shape::Cylinder { r: r1, len: l1, axis: a1 }) => a0 == a1 && near(*r0, *r1) && near(*l0, *l1),
+        (Shape::Extrusion { outline: o0, depth: d0 }, Shape::Extrusion { outline: o1, depth: d1 }) => near(*d0, *d1) && o0.len() == o1.len() && o0.iter().zip(o1).all(|(p, q)| near(p[0], q[0]) && near(p[1], q[1])),
+        _ => a == b,
     }
 }
 

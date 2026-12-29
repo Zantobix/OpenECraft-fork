@@ -540,6 +540,12 @@ fn a_condition_written_as_text_has_the_names_and_values_of_the_language_shown() 
         // Typed in German: stored in the words of the family.
         assert_eq!(stored_condition(&vars, "{USB-Ladegerät} || schutzart == \"IP55 mit Klappdeckel\""), "{USB charger} || {Degree of protection} == \"IP55 with hinged lid\"");
     });
+    // TV7 d: the line "as text" under the building blocks in the language shown too.
+    openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || {
+        let vars = condition_vars(&prj, &k);
+        assert_eq!(as_text(&vars, stored), "Schutzart == \"IP55 mit Klappdeckel\" && count > 1");
+        assert_eq!(as_text(&vars, " "), "immer");
+    });
     // In English as it is.
     openecraft_i18n::with_lang(openecraft_i18n::Lang::En, || assert_eq!(shown_condition(&condition_vars(&prj, &k), stored), stored));
     // The built-in family itself, unchanged, as the editor opens it.

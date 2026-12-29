@@ -159,7 +159,7 @@ fn a_change_with_a_value_works_on_a_body_drawn_with_another_value() {
     let mount = add_named_parameter(&mut prj, "t", &NamedParameter { kind: Some(ParameterKind::Exactly), name: "Montageart".into(), values: vec!["Unterputz".into(), "Aufputz".into()], ..Default::default() }).unwrap();
     let mut lid = Body::new(Shape::Box { size: [50.0, 50.0, 5.0] });
     lid.when = vec![keys[1].clone()];
-    lid.changes.push(openecraft_parts::bodies::BodyChange { when: vec![mount[1].clone()], color: Some([255, 128, 0]), size: Some([66.0, 66.0, 5.0]), at: None });
+    lid.changes.push(openecraft_parts::bodies::BodyChange { when: vec![mount[1].clone()], color: Some([255, 128, 0]), size: Some([66.0, 66.0, 5.0]), at: None, shape: None });
     let mut all = bodies_of(&prj, "t");
     all.push(lid);
     super::super::set_bodies(&mut prj, "t", all).unwrap();

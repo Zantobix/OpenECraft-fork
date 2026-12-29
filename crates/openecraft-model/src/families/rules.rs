@@ -726,7 +726,8 @@ fn rules_to_points(prj: &Project, key: &str, list: &mut Vec<Rule>) -> Vec<(Vec<S
 
 impl Layered for openecraft_parts::bodies::Body {
     /// Its condition as rules on `visible` (a body in a group keeps its condition: the
-    /// group's holds with it), each change by a value as rules on its colour, place and size.
+    /// group's holds with it), each change by a value as rules on its colour, place and size
+    /// (one of its shape, which no rule says, stays a change).
     fn to_rules(&mut self, prj: &Project, key: &str) -> usize {
         let readable = |w: &str| openecraft_parts::expr::parse(w).is_ok();
         let mut made = 0;
@@ -735,7 +736,7 @@ impl Layered for openecraft_parts::bodies::Body {
         }
         let before = self.rules.clone();
         let overridden = |c: &openecraft_parts::bodies::BodyChange| (c.color.is_some() && !free(&before, rules::COLOR)) || (c.at.is_some() && !free(&before, rules::AT)) || (c.size.is_some() && !free(&before, rules::SIZE));
-        let (kept, moved): (Vec<_>, Vec<_>) = std::mem::take(&mut self.changes).into_iter().partition(|c| !readable(&layer_condition(prj, key, &c.when)) || overridden(c));
+        let (kept, moved): (Vec<_>, Vec<_>) = std::mem::take(&mut self.changes).into_iter().partition(|c| !readable(&layer_condition(prj, key, &c.when)) || overridden(c) || c.shape.is_some());
         self.changes = kept;
         for c in moved {
             let w = layer_condition(prj, key, &c.when);

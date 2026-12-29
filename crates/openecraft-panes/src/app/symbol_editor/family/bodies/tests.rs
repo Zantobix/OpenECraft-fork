@@ -1908,4 +1908,16 @@ fn a_body_taken_over_moved_or_turned_in_a_variant_is_changed_in_that_variant_onl
     apply_in(&mut turned, &BodyOp::Turn(0), Some(0), &row);
     assert_eq!(turned[0].size(), [10.0, 4.0, 2.0]);
     assert_eq!(turned[0].changed_by_value("on_off").size(), [4.0, 10.0, 2.0]);
+    // TV7 e: a cylinder and a freely drawn outline turned or mirrored in one variant change only
+    // there, the base form stays.
+    let outline = vec![[0.0, 0.0], [10.0, 0.0], [10.0, 4.0], [2.0, 6.0]];
+    for (shape, op) in [(Shape::Cylinder { r: 2.0, len: 10.0, axis: 0 }, BodyOp::Turn(0)), (Shape::Extrusion { outline: outline.clone(), depth: 3.0 }, BodyOp::Turn(0)), (Shape::Extrusion { outline, depth: 3.0 }, BodyOp::Mirror(0))] {
+        let mut list = vec![Body::new(shape.clone())];
+        apply_in(&mut list, &op, Some(0), &row);
+        assert_eq!(list[0].shape, shape, "{op:?}: the base form stays");
+        let mut alone = vec![Body::new(shape.clone())];
+        apply(&mut alone, &op, Some(0));
+        let changed = list[0].changed_by_value("on_off");
+        assert_eq!((changed.shape, changed.at), (alone[0].shape.clone(), alone[0].at), "{op:?}: changed in the variant");
+    }
 }

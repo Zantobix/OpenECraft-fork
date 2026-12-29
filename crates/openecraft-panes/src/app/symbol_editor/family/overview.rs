@@ -899,24 +899,32 @@ pub fn hidden_line(ui: &mut egui::Ui, prj: &Project, doc: &Doc, which: Option<Dr
         Some(l) => (HiddenIn::Value, l.hides.len()),
         None => (HiddenIn::Family, if let (Doc::Family(k), Some(w)) = (doc, which) { drawings::inherit::hidden(prj, k, w).len() } else { 0 }),
     };
-    if n == 0 {
-        return;
-    }
-    let (text, again) = (hidden_text(&at, n), !matches!(at, HiddenIn::Family));
-    ui.horizontal_wrapped(|ui| {
-        ui.weak(text);
-        if again && ui.small_button(tr("Show them again")).clicked() {
-            if let Some(l) = layer.and_then(|i| u.layers.get_mut(i)) {
-                l.hides.clear();
-            }
+    if hidden_line_ui(ui, &at, n) {
+        if let Some(l) = layer.and_then(|i| u.layers.get_mut(i)) {
+            l.hides.clear();
         }
+    }
+}
+
+/// The one line over a drawing area, 2D and 3D (TV7 a): how many elements or bodies `at` hides
+/// and, where they can be shown again there (a value, a variant; the family's own in its
+/// overview), "Show them again"; gives whether that was clicked.
+pub fn hidden_line_ui(ui: &mut egui::Ui, at: &HiddenIn, n: usize) -> bool {
+    if n == 0 {
+        return false;
+    }
+    let mut again = false;
+    ui.horizontal_wrapped(|ui| {
+        ui.weak(hidden_text(at, n));
+        again = !matches!(at, HiddenIn::Family) && ui.small_button(tr("Show them again")).clicked();
     });
+    again
 }
 
 /// The line over the 3D drawing area of family `k` with row `row`: the bodies the value or variant
 /// edited hides, or those of the base the family hides (review P21, as in 2D).
-pub fn hidden_line_3d(ui: &mut egui::Ui, prj: &Project, k: Option<&str>, row: &Row) {
-    let Some(f) = k.and_then(|k| families::get(prj, k)) else { return };
+pub fn hidden_line_3d(ui: &mut egui::Ui, prj: &Project, k: Option<&str>, row: &Row) -> Option<DeviceFamily> {
+    let f = k.and_then(|k| families::get(prj, k))?;
     let name = match row {
         Row::Variant(v) => families::variants(prj, &f.key).into_iter().find(|x| &x.1.key == v).map_or_else(|| v.clone(), |x| families::translated(&x.1.name)),
         _ => String::new(),
@@ -927,9 +935,27 @@ pub fn hidden_line_3d(ui: &mut egui::Ui, prj: &Project, k: Option<&str>, row: &R
         Row::Family | Row::Base => HiddenIn::Family,
     };
     let n = hidden_3d(prj, f, row);
-    if n > 0 {
-        ui.weak(hidden_text(&at, n));
+    match row {
+        Row::Option(v) | Row::Variant(v) if hidden_line_ui(ui, &at, n) => shown_again_3d(prj, &f.key, v),
+        _ => None,
     }
+}
+
+/// Family `key` with the bodies value or variant `v` hides shown again there (TV7 a: as in 2D).
+pub fn shown_again_3d(prj: &Project, key: &str, v: &str) -> Option<DeviceFamily> {
+    let mut own = families::editable(families::get(prj, key)?);
+    let hide = format!("!{v}");
+    let list: Vec<openecraft_parts::bodies::Body> = bodies::layered(prj, key)
+        .into_iter()
+        .map(|mut b| {
+            if bodies::hidden_by(&b, v) {
+                b.when.retain(|t| !t.split('|').all(|x| x == hide));
+            }
+            b
+        })
+        .collect();
+    families::put_bodies(prj, &mut own, list);
+    Some(own)
 }
 
 /// How many bodies of family `f` are hidden in what row `row` edits (mouse proof P21: read as

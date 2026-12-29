@@ -14,7 +14,7 @@ use openecraft_core::families::rules::{self as fr, Target};
 use openecraft_parts::bodies::{Join, Values};
 use openecraft_parts::expr::{self, Cmp, Expr};
 use openecraft_parts::rules::{self as pr, Rule};
-use rule_text::{rule_help, shown_condition, when_tip, shown_formula, stored_condition, stored_formula, RULE_HELP_WIDTH};
+use rule_text::{as_text, rule_help, shown_condition, when_tip, shown_formula, stored_condition, stored_formula, RULE_HELP_WIDTH};
 pub use vars::{condition_vars, var_of, variables, Var, VarKind};
 use vars::{stored_value, value_named, value_of};
 

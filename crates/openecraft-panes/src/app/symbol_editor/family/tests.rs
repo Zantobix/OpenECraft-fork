@@ -1854,8 +1854,14 @@ fn every_message_stands_at_the_bottom_in_the_middle_of_the_drawing_area_in_the_c
     // B17.4, review R47.25: one form of messages, errors of an edit included.
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1000.0, 800.0));
     let canvas = egui::Rect::from_min_max(egui::pos2(200.0, 100.0), egui::pos2(800.0, 700.0));
-    assert_eq!(message_place(Some(canvas), screen), egui::pos2(500.0, 684.0));
-    assert_eq!(message_place(None, screen), egui::pos2(500.0, 784.0));
+    assert_eq!(message_place(Some(canvas), None, screen), egui::pos2(500.0, 684.0));
+    assert_eq!(message_place(None, None, screen), egui::pos2(500.0, 784.0));
+    // TV7 b: the legend in the lower left corner of the drawing area is not covered.
+    let legend = egui::Rect::from_min_max(egui::pos2(100.0, 620.0), egui::pos2(400.0, 692.0));
+    assert_eq!(message_place(Some(canvas), Some(legend), screen), egui::pos2(500.0, 612.0));
+    // A legend above the place of the message does not move it.
+    let high = egui::Rect::from_min_max(egui::pos2(100.0, 300.0), egui::pos2(400.0, 340.0));
+    assert_eq!(message_place(Some(canvas), Some(high), screen), egui::pos2(500.0, 684.0));
     let ctx = egui::Context::default();
     message(&ctx, openecraft_core::issue::Severity::Error, "Unknown device family x".into(), false);
     let t = ctx.data(|d| d.get_temp::<Toast>(toast_id())).unwrap();

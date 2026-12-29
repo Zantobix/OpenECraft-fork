@@ -265,3 +265,43 @@ fn the_switches_of_the_display_are_not_in_the_ribbon_but_at_the_drawing_area() {
     }
     assert!(ribbon.iter().any(|t| t == "Structure"), "{ribbon:?}");
 }
+
+#[test]
+fn ctrl_z_in_a_field_takes_back_the_whole_edit_of_it_as_one_step() {
+    // TV7 c: Ctrl+Z in a field of the properties undid the edit character by character, as the
+    // library noted a step in every frame while typing.
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    app.library.prj.property_db.families.push(openecraft_core::model::families::DeviceFamily { key: "a".into(), name: "Name".into(), ..Default::default() });
+    app.library.note_change(false);
+    let steps_before = app.library.can_undo();
+    app.symed.doc = Doc::Family("a".into());
+    let field = egui::Id::unique("typed_field");
+    let mut text = String::new();
+    let mut time = 0.0;
+    let mut frame = |app: &mut App, events: Vec<egui::Event>, focus: bool| {
+        time += 0.1;
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1600.0, 1000.0))), events, time: Some(time), ..Default::default() };
+        ctx.run_ui(input, |ui| {
+            app.symbol_editor_pane(ui);
+            // A field of the properties, typed into (drawn after the pane, as a field is drawn
+            // after the keys of the pane are read).
+            let r = ui.add(egui::TextEdit::singleline(&mut text).id(field));
+            if focus {
+                r.request_focus();
+            }
+        })
+        .drop_without_applying_deltas();
+    };
+    frame(&mut app, Vec::new(), true);
+    for typed in ["Name1", "Name12", "Name123"] {
+        app.library.prj.property_db.families[0].name = typed.into();
+        frame(&mut app, Vec::new(), false);
+    }
+    assert!(ctx.text_edit_focused());
+    let z = egui::Event::Key { key: egui::Key::Z, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::COMMAND };
+    frame(&mut app, vec![z], false);
+    assert_eq!(app.library.prj.property_db.families[0].name, "Name", "the whole edit of the field is taken back");
+    assert_eq!(app.library.can_undo(), steps_before);
+    assert!(!ctx.text_edit_focused(), "the field is left");
+}

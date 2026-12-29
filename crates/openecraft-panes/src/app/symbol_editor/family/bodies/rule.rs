@@ -286,17 +286,12 @@ pub fn changed_in<'a>(b: &Body, row: &'a Row) -> Option<&'a str> {
 }
 
 /// [`apply`] while row `row` is edited: a body taken over turned or mirrored is changed by the
-/// value or variant, as far as a change can say it (size and place; not the outline of an
-/// extrusion nor the axis of a cylinder).
+/// value or variant only, whatever its shape (TV7 e: a cylinder or an outline turned in one
+/// variant turned it in all); the base form stays.
 pub fn apply_in(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>, row: &Row) -> Option<usize> {
     if let BodyOp::Turn(i) | BodyOp::Mirror(i) = *op {
         let turn = matches!(op, BodyOp::Turn(_));
-        let taken = bodies.get_mut(i).filter(|b| match b.shape {
-            Shape::Box { .. } | Shape::Pyramid { .. } => true,
-            Shape::Cylinder { .. } => !turn,
-            Shape::Extrusion { .. } => false,
-        });
-        if let Some((b, v)) = taken.and_then(|b| changed_in(b, row).map(|v| (b, v))) {
+        if let Some((b, v)) = bodies.get_mut(i).and_then(|b| changed_in(b, row).map(|v| (b, v))) {
             let mut one = vec![b.changed_by_value(v)];
             apply(&mut one, &if turn { BodyOp::Turn(0) } else { BodyOp::Mirror(0) }, chosen);
             b.set_change_by(v, &one[0]);
