@@ -322,9 +322,9 @@ impl Body {
         }
         let part = |field: &str, k: usize, base: f32| r::applying(&self.rules, field, Some(k), values).and_then(|x| crate::expr::number(x.part(k).unwrap_or(""), &own)).map_or(base, |n| n as f32);
         let at_change = held.iter().find(|c| c.at.is_some());
-        for k in 0..3 {
+        for (k, at) in out.at.iter_mut().enumerate() {
             if wins(r::applying(&self.rules, r::AT, Some(k), values), at_change) {
-                out.at[k] = part(r::AT, k, out.at[k]);
+                *at = part(r::AT, k, *at);
             }
         }
         let size_change = held.iter().find(|c| c.size.is_some());

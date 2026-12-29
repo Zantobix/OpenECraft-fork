@@ -2050,10 +2050,9 @@ impl App {
                     _ => {}
                 }
                 // Every pane somewhere: one closed by emptying its tabs comes back.
-                for pane in [SidePane::Parameters] {
-                    if tree.tiles.find_pane(&pane).is_none() && !floating.contains(&pane) {
-                        side_add(&mut tree, pane);
-                    }
+                let pane = SidePane::Parameters;
+                if tree.tiles.find_pane(&pane).is_none() && !floating.contains(&pane) {
+                    side_add(&mut tree, pane);
                 }
                 se.side_tree = tree;
                 se.side_float = floating;

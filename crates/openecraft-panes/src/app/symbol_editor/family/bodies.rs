@@ -2139,8 +2139,8 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
                 if let (Some(slevel), Some(view)) = bridge {
                     super::props_ui::element_rows(ui, &e, (&schema, slevel, view), &[openecraft_parts::rules::REPEAT, openecraft_parts::rules::STEP], edits);
                 }
-                for k in 0..3 {
-                    problems_note(ui, &openecraft_parts::bodies::check_number(&b.steps[k], &known));
+                for step in &b.steps {
+                    problems_note(ui, &openecraft_parts::bodies::check_number(step, &known));
                 }
             }
         }
