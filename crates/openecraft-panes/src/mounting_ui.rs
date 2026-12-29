@@ -4,6 +4,7 @@
 
 use openecraft_i18n::{tr, tr_fmt};
 use openecraft_ui::icons::{self, Icon};
+use openecraft_ui::row_menu::{self, Offered};
 use openecraft_core::model::Project;
 use openecraft_core::model::panel::PanelItem;
 use openecraft_core::analysis::Analysis;
@@ -69,6 +70,10 @@ pub struct MountingUi {
     pub current: Option<(usize, u64)>,
     /// The details of the current item are hidden (the app keeps it).
     pub details_hidden: bool,
+    /// The checklist scrolls to the item picked in the 2D or 3D view (the app keeps it).
+    pub follow: bool,
+    /// The checklist scrolls to the current item when it is drawn next.
+    scroll: bool,
     note: String,
     /// Export of the checklist as CSV requested.
     pub export: bool,
@@ -184,6 +189,7 @@ impl MountingUi {
             if self.current.map(|c| c.1) != Some(id) {
                 if let Some(s) = steps.iter().find(|s| s.id == id) {
                     self.current = Some((s.enclosure, s.id));
+                    self.scroll = self.follow;
                     self.note = s.note.clone();
                 }
             }
@@ -246,6 +252,8 @@ impl MountingUi {
         });
         let steps = self.steps(prj);
         let current = self.current_step(&steps);
+        // A picked item the filter hides has no row: the list stays where it is.
+        let scroll = std::mem::take(&mut self.scroll);
         let mut clicked: Option<usize> = None;
         let mut toggled: Option<usize> = None;
         let surf = crate::style::tones(ui.visuals());
@@ -253,6 +261,7 @@ impl MountingUi {
             let mut phase: Option<(usize, Phase)> = None;
             let mut any = false;
             for (i, s) in steps.iter().enumerate().filter(|(_, s)| self.filter.shows(s.status)) {
+                let menu = row_menu::begin(ui, ("step", s.id));
                 any = true;
                 if phase != Some((s.enclosure, s.phase)) {
                     phase = Some((s.enclosure, s.phase));
@@ -267,11 +276,11 @@ impl MountingUi {
                     .stroke(Stroke::new(if selected { 1.5 } else { 1.0 }, if selected { surf.accent_fg } else { surf.card_border }))
                     .corner_radius(egui::CornerRadius::same(8))
                     .inner_margin(egui::Margin::symmetric(8, 6));
-                frame.show(ui, |ui| {
+                let row = frame.show(ui, |ui| {
                     ui.set_min_width(ui.available_width());
                     ui.horizontal(|ui| {
                         let tip = if s.status == Status::Open { tr("Mark as mounted") } else { tr("Mark as open") };
-                        if wiring_ui::status_button(ui, badge_of(s.status), tip).clicked() {
+                        if wiring_ui::status_button(ui, badge_of(s.status), tip).offered(tip).clicked() {
                             toggled = Some(i);
                         }
                         let mut text = egui::text::LayoutJob::default();
@@ -285,6 +294,10 @@ impl MountingUi {
                         }
                     });
                 });
+                if selected && scroll {
+                    row.response.scroll_to_me(None);
+                }
+                menu.end(ui);
             }
             if !any {
                 ui.weak(if steps.is_empty() { tr("No panel items: place the devices in the panel layout.") } else { tr("Nothing left in this list.") });

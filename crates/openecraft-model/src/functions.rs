@@ -172,6 +172,7 @@ const ROWS: &[Row] = {
         ("fn.main4", tr_const!("Main contacts 4-pole"), C::Contacts, K::MainContacts4, "K", &["main4"], "1.10.20.90.8.0"),
         ("fn.main1", tr_const!("Main contact 1-pole"), C::Contacts, K::MainContact, "K", &["main1"], "1.10.20.100.2.0"),
         ("fn.overload_aux", tr_const!("Overload auxiliary contact"), C::Contacts, K::Nc, "F", &["ol_nc"], "1.10.20.20.2.10"),
+        ("fn.overload_aux_no", tr_const!("Overload auxiliary contact (normally open)"), C::Contacts, K::No, "F", &["ol_no"], "1.10.20.10.2.10"),
         ("fn.pb_no", tr_const!("Pushbutton NO"), C::Switches, K::PushbuttonNo, "S", &["pb_no", "nfpa_pb_no"], "1.20.10.10.2.0"),
         ("fn.pb_nc", tr_const!("Pushbutton NC"), C::Switches, K::PushbuttonNc, "S", &["pb_nc", "nfpa_pb_nc"], "1.20.10.20.2.0"),
         ("fn.estop", tr_const!("Emergency stop"), C::Switches, K::PushbuttonNc, "S", &["estop"], "1.20.10.20.2.10"),
@@ -548,7 +549,7 @@ pub fn all(prj: &Project) -> impl Iterator<Item = &FunctionDef> {
 /// Built-in definition a library symbol stands for (a symbol of a national set the one of
 /// the IEC symbol it is drawn like).
 pub fn default_for_symbol(prj: &Project, sym: &str) -> &'static FunctionDef {
-    let iec = symbols::iec_equivalent(sym).unwrap_or(sym);
+    let iec = symbols::iec_equivalent(sym).unwrap_or_else(|| crate::symlib::library_key(sym));
     let by_list = ROWS.iter().position(|r| r.5.contains(&iec));
     let i = by_list.or_else(|| {
         let def = prj.symbol(sym)?;
@@ -573,6 +574,45 @@ pub fn default_for_symbol(prj: &Project, sym: &str) -> &'static FunctionDef {
     });
     let generic = || builtin().iter().position(|d| d.key == "fn.generic").unwrap_or(0);
     &builtin()[i.unwrap_or_else(generic)]
+}
+
+/// The category of the functions a symbol stands for: that of its built-in definition, for a user symbol that of its
+/// kind of function or of the built-in symbol it is a copy of; `None` for one that says nothing about it.
+pub fn category_of_symbol(prj: &Project, sym: &str) -> Option<FnCategory> {
+    let own = default_for_symbol(prj, sym);
+    if own.key != "fn.generic" {
+        return Some(own.category);
+    }
+    let u = crate::symlib::library_symbol(prj, sym)?;
+    if let Some(row) = u.function_kind.filter(|k| *k != FnKind::Generic).and_then(|k| ROWS.iter().find(|r| r.3 == k)) {
+        return Some(row.2);
+    }
+    // Not asked for its own category in turn: the symbol of a standard can have the key of the one it is a copy of.
+    if symbols::builtin(&u.based_on).is_some_and(|d| d.func == u.func) {
+        let base = default_for_symbol(prj, &u.based_on);
+        if base.key != "fn.generic" {
+            return Some(base.category);
+        }
+    }
+    matches!(u.func, Func::Aux(_)).then_some(FnCategory::Contacts)
+}
+
+/// The category of the function of the placed symbol `s`: that of the definition assigned to it, else that of its symbol
+/// ([`category_of_symbol`]).
+pub fn category_of_function(prj: &Project, s: &SymbolInst) -> Option<FnCategory> {
+    let assigned = of_symbol(prj, s).filter(|d| d.key != "fn.generic").map(|d| d.category);
+    assigned.or_else(|| category_of_symbol(prj, &prj.function_of(s).sym))
+}
+
+/// Whether a function ([`category_of_function`]) is of the category of a symbol ([`category_of_symbol`]). One that says
+/// nothing about its category stands for any device function, not for a contact, terminal, plug pin, PLC connection
+/// point or potential (they follow from the kind of the symbol).
+pub fn same_category(function: Option<FnCategory>, symbol: Option<FnCategory>) -> bool {
+    match (function, symbol) {
+        (Some(a), Some(b)) => a == b,
+        (Some(c), None) | (None, Some(c)) => !matches!(c, FnCategory::Contacts | FnCategory::Terminals | FnCategory::Plugs | FnCategory::Plc | FnCategory::Potentials),
+        (None, None) => true,
+    }
 }
 
 /// The definition of a placed symbol: the one assigned to it, otherwise the
@@ -683,13 +723,13 @@ pub fn define(prj: &mut Project, mut d: FunctionDef) -> Result<(), String> {
         let Some(pd) = crate::properties::valid_key(prj, k) else {
             return Err(tr_fmt!("Unknown property: {}", k));
         };
-        if !d.defaults[k].trim().is_empty() && !pd.allows(crate::properties::OverrideLevel::Function) {
-            return Err(tr_fmt!("{} cannot be changed for a function definition", pd.title()));
-        }
-        // A default kept as it is is no change: locking its property or bounds given later
-        // do not keep the rest of the definition from being changed.
+        // A default kept as it is is no change: locking its property, narrowing its levels or
+        // bounds given later do not keep the rest of the definition from being changed.
         if old.and_then(|o| o.get(k)).is_some_and(|o| o.trim() == d.defaults[k].trim()) {
             continue;
+        }
+        if !d.defaults[k].trim().is_empty() && !pd.allows(crate::properties::OverrideLevel::Function) {
+            return Err(tr_fmt!("{} cannot be changed for a function definition", pd.title()));
         }
         if !d.defaults[k].trim().is_empty() && pd.locked() {
             return Err(tr_fmt!("{} is locked and cannot be changed", pd.title()));
@@ -714,7 +754,8 @@ pub fn derive(prj: &Project, from: &FunctionDef) -> FunctionDef {
         n += 1;
         key = format!("{base}_{n}");
     }
-    FunctionDef { key, name: from.title(), builtin: false, ..from.clone() }
+    // The item number stays with `from`: two definitions never have the same one.
+    FunctionDef { key, name: from.title(), builtin: false, number: String::new(), ..from.clone() }
 }
 
 /// Removes a project definition; symbols using it go back to their default one.
@@ -722,11 +763,31 @@ pub fn derive(prj: &Project, from: &FunctionDef) -> FunctionDef {
 pub fn remove(prj: &mut Project, key: &str) -> usize {
     prj.property_db.functions.retain(|d| d.key != key);
     let mut n = 0;
-    for s in prj.pages.iter_mut().flat_map(|pg| pg.symbols.iter_mut()).filter(|s| s.function_def == key) {
-        s.function_def.clear();
-        n += 1;
-    }
+    prj.each_symbol_mut(&mut |s| {
+        if s.function_def == key {
+            s.function_def.clear();
+            n += 1;
+        }
+    });
     n
+}
+
+/// Why the definition `key` cannot be assigned to the symbol `symbol_id` (roadmap 2.17): it is of another kind of
+/// function ([`fitting`]) or has more connection points than the symbol. None also for an unknown one, which [`assign`]
+/// refuses.
+pub fn assign_problem(prj: &Project, symbol_id: u64, key: &str) -> Option<String> {
+    let d = get(prj, key)?;
+    let (_, s) = crate::properties::find_symbol(prj, symbol_id)?;
+    // The one the function has already, also from before this rule or an import.
+    if of_symbol(prj, s).is_some_and(|own| own.key == d.key) {
+        return None;
+    }
+    if !fitting(prj, s).iter().any(|f| f.key == d.key) {
+        return Some(tr_fmt!("Function definition {} does not fit the symbol {}: it is for another kind of function", d.key, s.sym));
+    }
+    let (points, has) = (d.pin_list().len(), s.pins.len());
+    // The connection points of a further placement are those of its own symbol, those of a device box symbols of their own.
+    (points > has && !s.is_placement() && s.library_key() != crate::symbols::DEVICE_BOX).then(|| tr_fmt!("Function definition {} has {} connection points, the symbol {} only {}", d.key, points, s.sym, has))
 }
 
 /// Assigns a definition to a placed symbol: pin designations and placement scheme
@@ -745,7 +806,7 @@ pub fn assign(prj: &mut Project, symbol_id: u64, key: &str) -> Result<(), String
     let function = prj.editable_function(symbol_id)?;
     let (fp, fi) = prj.function_place(&prj.pages[pi].symbols[si]).and_then(|(page, f)| prj.pages[page].symbols.iter().position(|o| o.id == f.id).map(|i| (page, i))).unwrap_or((pi, si));
     let builtin_own = default_for_symbol(prj, &prj.pages[fp].symbols[fi].sym).key == d.key;
-    let scheme = (!d.scheme.is_empty()).then(|| crate::props::scheme(prj, &d.scheme).cloned()).flatten();
+    let scheme = crate::props::scheme(prj, &d.scheme).map(|s| (s.clone(), crate::props::scheme_id(prj, s)));
     prj.pages[fp].symbols[fi].function_def = if builtin_own { String::new() } else { d.key.clone() };
     let s = &mut prj.pages[pi].symbols[si];
     let pins = d.pin_list();
@@ -755,8 +816,8 @@ pub fn assign(prj: &mut Project, symbol_id: u64, key: &str) -> Result<(), String
             s.pins[i] = p;
         }
     }
-    if let Some(scheme) = scheme {
-        crate::props::apply_scheme(&symbols, s, &scheme);
+    if let Some((scheme, id)) = scheme {
+        crate::props::apply_scheme(&symbols, s, &scheme, &id);
     }
     Ok(())
 }

@@ -4,7 +4,7 @@ use crate::symbols;
 
 /// A project with the function -Q1 (id 100, "Pump") on page 0 and its placement (id 200) on page 1.
 fn project() -> Project {
-    let mut prj = Project { pages: vec![Page::new(1, "1", "Schematic", PageKind::Schematic), Page::new(2, "2", "Single line", PageKind::Schematic)], ..Project::default() };
+    let mut prj = Project { pages: vec![Page::new(1, "1", "Schematic", PageKind::Schematic), Page::new(2, "2", "Single line", PageKind::Schematic)].into(), ..Project::default() };
     prj.pages[0].symbols.push(symbol(100, "-Q1", 0, "Pump"));
     prj.pages[1].symbols.push(symbol(200, "-Q1", 100, ""));
     prj
@@ -24,6 +24,21 @@ fn a_placement_reads_its_function_and_a_function_itself() {
     assert_eq!(prj.function_place(s).map(|(page, f)| (page, f.id)), Some((0, 100)));
     assert_eq!((prj.function_of(f).id, prj.function_place(f)), (100, None));
     assert_eq!((prj.function_id(200), prj.function_id(100)), (Ok(100), Ok(100)));
+}
+
+/// The walk that follows new ids leaves out the pages without a link: one with a link of any kind is not one of them.
+#[test]
+fn new_ids_reach_a_block_and_a_switched_off_placement_alone_on_their_page() {
+    use crate::model::options::{Item, SwitchedOff};
+    let mut prj = project();
+    prj.pages[1].symbols[0] = SymbolInst { block: 100, ..symbol(200, "-Q1", 0, "") };
+    let parked = Item::Symbol(Box::new(symbol(300, "-Q1", 100, "")));
+    prj.pages.push(Page::new(3, "3", "", PageKind::Schematic));
+    prj.pages[2].switched_off.push(SwitchedOff { index: 0, item: parked });
+    prj.pages[0].symbols[0].id = 500;
+    renumbered(&mut prj, &BTreeMap::from([(100, 500)]));
+    assert_eq!(prj.pages[1].symbols[0].block, 500);
+    assert!(matches!(&prj.pages[2].switched_off[0].item, Item::Symbol(s) if s.function == 500));
 }
 
 #[test]
@@ -162,7 +177,7 @@ fn auxiliary_changes_main_functions_only() {
 #[test]
 fn a_property_of_a_function_is_read_without_a_search_for_its_placements() {
     use crate::properties::{get, keep_device_symbols, Object};
-    let mut prj = Project { pages: vec![Page::new(1, "1", "", crate::model::PageKind::Schematic)], ..Default::default() };
+    let mut prj = Project { pages: vec![Page::new(1, "1", "", crate::model::PageKind::Schematic)].into(), ..Default::default() };
     for id in 10..13 {
         prj.pages[0].symbols.push(SymbolInst { id, tag: "-K1".into(), function_text: format!("Text {id}"), ..Default::default() });
     }
@@ -188,4 +203,41 @@ fn the_main_function_of_a_device_is_on_a_page_of_an_analysed_type() {
     assert!(!can_be_placement(&prj, 1, "coil"), "a multi-line symbol there is a function");
     prj.pages[1].type_key.clear();
     assert!(!may_be_main(&prj, 1, &prj.pages[1].symbols[0]) && can_be_placement(&prj, 1, "coil"));
+}
+
+#[test]
+fn the_jumpers_of_renumbered_terminals_follow_them() {
+    use crate::model::{JumperKind, JumperLink, StripData};
+    let mut prj = project();
+    for id in [300, 301] {
+        prj.pages[0].symbols.push(symbol(id, "-X1", 0, ""));
+    }
+    let link = |a, b| JumperLink::new(a, b, JumperKind::Saddle);
+    prj.strips.insert("-X1".into(), StripData { links: vec![link(300, 301)], ..Default::default() });
+    // A macro update pasted 301 again as 400 with the link of its clip: the link from outside the
+    // box follows it and is there once.
+    prj.pages[0].symbols[2].id = 400;
+    prj.strips.get_mut("-X1").unwrap().links.push(link(400, 300));
+    renumbered(&mut prj, &BTreeMap::from([(301, 400)]));
+    assert_eq!(prj.strips["-X1"].links, [link(300, 400)]);
+}
+
+#[test]
+fn a_function_in_single_line_is_the_main_one_also_on_a_page_that_is_not_analysed() {
+    use crate::model::page_types::PageType;
+    let mut prj = project();
+    prj.pages[0].symbols.clear();
+    prj.pages[1].symbols[0] = SymbolInst { sym: "sl_cb".into(), ..symbol(200, "-Q1", 0, "") };
+    assert_eq!(main_candidates(&prj, "-Q1"), [200]);
+    prj.page_types.push(PageType { key: "draft".into(), base: "schematic".into(), ..Default::default() });
+    prj.pages[1].type_key = "draft".into();
+    assert_eq!(main_candidates(&prj, "-Q1"), [200]);
+    // Its multi-line symbol goes first.
+    prj.pages[0].symbols.push(symbol(100, "-Q1", 0, ""));
+    assert_eq!(main_candidates(&prj, "-Q1"), [100]);
+    // Graphics are no functions.
+    prj.pages[0].symbols.clear();
+    prj.pages[1].kind = PageKind::Graphic;
+    prj.pages[1].type_key.clear();
+    assert!(main_candidates(&prj, "-Q1").is_empty());
 }

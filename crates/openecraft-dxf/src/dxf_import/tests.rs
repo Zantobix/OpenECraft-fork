@@ -1,4 +1,5 @@
 use super::*;
+use crate::interchange::{Action, Kind, Matched, Proposal};
 use crate::sample::demo_project;
 
 /// A DXF file from `code value` pairs (one per line, separated by a blank).
@@ -20,6 +21,8 @@ fn dxf(header: &str, blocks: &str, entities: &str) -> String {
 fn import(text: &str, fit: bool) -> (Project, DxfImport) {
     let mut prj = Project::default();
     let r = import_page(&mut prj, text, "Old drawing", 0, DxfOptions { fit, symbols: None }).unwrap();
+    let given = prj.numbering.given.last().unwrap();
+    assert_eq!((given.group.as_str(), given.scope.clone()), (openecraft_core::allocation::PAGE, prj.pages[1].id.to_string()), "its number is marked");
     (prj, r)
 }
 
@@ -117,6 +120,14 @@ fn exported_pages_come_back() {
 }
 
 #[test]
+fn a_text_keeps_its_width_factor() {
+    let (prj, r) = import(&dxf("", "", "0 TEXT\n10 0\n20 0\n40 3.5\n41 0.8\n1 Narrow\n0 TEXT\n10 0\n20 40\n40 3.5\n1 Usual\n0 MTEXT\n10 0\n20 60\n40 2.5\n41 50\n1 Framed"), false);
+    let factors: Vec<(&str, f32)> = prj.pages[r.page].texts.iter().map(|t| (t.text.as_str(), t.width_factor)).collect();
+    // 41 of a multiline text is the width of its frame.
+    assert_eq!(factors, [("Narrow", 0.8), ("Usual", 1.0), ("Framed", 1.0)]);
+}
+
+#[test]
 fn text_codes() {
     assert_eq!(clean_text("%%d90 \\U+00B1x"), "°90 ±x");
     assert_eq!(clean_text("{\\H2.5;\\C1;Red}\\Pnext"), "Red\nnext");
@@ -175,6 +186,9 @@ fn blocks_become_symbols_and_attributes_tags() {
     let def = prj.symbols.iter().find(|s| s.name == "MOTOR").unwrap();
     assert_eq!(prj.symbols.len(), 1);
     assert_eq!(def.prims.len(), 2);
+    // With the prefix of user symbols the project finds it again (#2156).
+    assert_eq!(def.key, "user:dxf:motor");
+    assert!(prj.symbol(&def.key).is_some());
     assert!(def.prims.iter().any(|q| matches!(q, crate::symbols::Prim::Circle { .. })));
     assert!(def.prims.iter().any(|q| matches!(q, crate::symbols::Prim::Line { .. })));
     let page = &prj.pages[r.page];
@@ -457,4 +471,273 @@ fn a_text_keeps_the_height_of_its_capitals_through_export_and_import() {
         before[h + 4..].lines().next().unwrap().trim().parse::<f32>().unwrap()
     };
     assert!((height(&prj) - 2.5).abs() < 1e-3, "{}", height(&prj));
+}
+
+/// Two references of a block with the tags -M1 (with data) and -M2.
+fn tagged() -> String {
+    dxf("", BLOCKS, INSERTS)
+}
+
+fn as_symbols() -> DxfOptions {
+    DxfOptions { fit: false, symbols: Some(AttMap::default()) }
+}
+
+fn rows(p: &Proposal, kind: Kind) -> Vec<(&str, Action)> {
+    p.rows.iter().filter(|r| r.kind == kind).map(|r| (r.key.as_str(), r.action)).collect()
+}
+
+fn device<'a>(p: &'a Proposal, tag: &str) -> &'a crate::interchange::Row {
+    p.rows.iter().find(|r| r.kind == Kind::Device && r.key == tag).unwrap()
+}
+
+/// The changes of a device as field, old and new value.
+fn changes<'a>(p: &'a Proposal, tag: &str) -> Vec<(&'a str, &'a str, &'a str)> {
+    device(p, tag).changes.iter().map(|c| (c.field.as_str(), c.old.as_str(), c.new.as_str())).collect()
+}
+
+#[test]
+fn a_drawing_is_proposed_without_changing_the_project() {
+    let prj = Project::default();
+    let p = propose(&prj, &tagged(), "Old drawing", 0, as_symbols()).unwrap();
+    assert!(p.whole && prj == Project::default());
+    let mut done = prj.clone();
+    let r = import_page(&mut done, &tagged(), "Old drawing", 0, as_symbols()).unwrap();
+    assert_eq!(rows(&p, Kind::Document), [(done.pages[r.page].name.as_str(), Action::Add)]);
+    assert_eq!(rows(&p, Kind::Symbol), [("MOTOR", Action::Add)]);
+    assert_eq!(rows(&p, Kind::Device), [("-M1", Action::Add), ("-M2", Action::Add)]);
+    assert_eq!(changes(&p, "-M1"), [("device.technical", "", "5.5 kW")]);
+    assert_eq!((device(&p, "-M1").object, device(&p, "-M1").matched), (None, None));
+}
+
+#[test]
+fn a_second_import_finds_the_devices_by_their_tag() {
+    let mut prj = Project::default();
+    import_page(&mut prj, &tagged(), "Old drawing", 0, as_symbols()).unwrap();
+    // Without IDs, as in a project of an older version; -M2 is a symbol without data of its own.
+    prj.devices.remove("-M2");
+    assert_eq!(prj.device_id("-M1"), None);
+    let p = propose(&prj, &tagged(), "Old drawing", 1, as_symbols()).unwrap();
+    assert_eq!(rows(&p, Kind::Symbol), [("MOTOR", Action::Unchanged)]);
+    assert_eq!(rows(&p, Kind::Device), [("-M1", Action::Unchanged), ("-M2", Action::Unchanged)]);
+    assert_eq!((device(&p, "-M2").object, device(&p, "-M2").matched), (None, Some(Matched::Key)));
+
+    // With them the row names the device; its data are rows of the project now.
+    prj.move_values_to_rows();
+    let p = propose(&prj, &tagged(), "Old drawing", 1, as_symbols()).unwrap();
+    assert_eq!(rows(&p, Kind::Device), [("-M1", Action::Unchanged), ("-M2", Action::Unchanged)]);
+    assert!(prj.device_id("-M1").is_some());
+    assert_eq!((device(&p, "-M1").object, device(&p, "-M1").matched), (prj.device_id("-M1"), Some(Matched::Key)));
+
+    // Another value of the drawing does not replace the one of the project; a new part is added.
+    let other = tagged().replace("5.5 kW", "7.5 kW").replace("\n2\nCOLOR", "\n2\nPART");
+    let p = propose(&prj, &other, "Old drawing", 1, as_symbols()).unwrap();
+    assert_eq!(device(&p, "-M1").action, Action::Change);
+    assert_eq!(changes(&p, "-M1"), [("part", "", "red")]);
+}
+
+#[test]
+fn a_block_drawn_otherwise_becomes_another_symbol_and_says_so() {
+    let mut prj = Project::default();
+    import_page(&mut prj, &tagged(), "Old drawing", 0, as_symbols()).unwrap();
+    let wider = dxf("", &BLOCKS.replace("40 5\n", "40 6\n"), INSERTS);
+    let p = propose(&prj, &wider, "Old drawing", 1, as_symbols()).unwrap();
+    assert_eq!(rows(&p, Kind::Symbol), [("MOTOR", Action::Add)]);
+    assert!(p.rows.iter().find(|r| r.kind == Kind::Symbol).unwrap().reason.contains("another symbol of this name"));
+}
+
+#[test]
+fn a_tag_of_several_blocks_is_one_device() {
+    let p = propose(&Project::default(), &tagged().replace("-M2", "-M1"), "Old drawing", 0, as_symbols()).unwrap();
+    assert_eq!(rows(&p, Kind::Device), [("-M1", Action::Add)]);
+    assert!(device(&p, "-M1").reason.starts_with("2 blocks"), "{p:?}");
+}
+
+#[test]
+fn only_blocks_with_a_tag_are_offered_as_symbols() {
+    assert!(tagged_blocks(&tagged()));
+    assert!(!tagged_blocks(&tagged().replace("\n2\nTAG", "\n2\nCOLOR").replace("\n2\nname", "\n2\nCOLOR")));
+    assert!(!tagged_blocks(&dxf("", "", "0 LINE\n10 0\n20 0\n11 100\n21 0")));
+    assert!(!tagged_blocks("no drawing"));
+    // Without the option the drawing is graphics alone.
+    let p = propose(&Project::default(), &tagged(), "x", 0, DxfOptions { fit: false, symbols: None }).unwrap();
+    assert!(rows(&p, Kind::Symbol).is_empty() && rows(&p, Kind::Device).is_empty());
+    assert!(propose(&Project::default(), "no drawing", "x", 0, as_symbols()).is_err());
+}
+
+#[test]
+fn logic_blocks_are_not_symbols_of_the_page_import() {
+    let blocks = "0 BLOCK\n2 OEC_PIN\n10 0\n20 0\n0 ENDBLK\n0 BLOCK\n2 OEC_BRIDGE\n10 0\n20 0\n0 ENDBLK";
+    let inserts = "0 INSERT\n2 OEC_PIN\n8 OEC_LOGIC\n10 1\n20 1\n0 INSERT\n2 OEC_BRIDGE\n8 OEC_LOGIC\n10 2\n20 2\n0 LINE\n10 0\n20 0\n11 5\n21 0";
+    let mut prj = Project::default();
+    let r = import_page(&mut prj, &dxf("", blocks, inserts), "Old drawing", 0, DxfOptions { fit: false, symbols: None }).unwrap();
+    assert_eq!(r.symbols, 0);
+    assert!(prj.symbols.is_empty());
+    assert_eq!(r.lines, 1, "the ordinary line is still imported");
+}
+
+#[test]
+fn the_drawing_of_a_symbol_opened_as_a_page_is_its_graphics_only() {
+    use crate::symbols::{Anchor, FieldKind, Prim};
+    let u = crate::model::symlib::UserSymbol {
+        key: "motor".into(),
+        name: "Motor".into(),
+        letter: "M".into(),
+        prims: vec![
+            Prim::Line { a: p(0.0, 0.0), b: p(8.0, 0.0), dashed: Default::default(), color: None, width: 0.0 },
+            Prim::Circle { c: p(4.0, 4.0), r: 2.0, fill: true, color: None, width: 0.0, dashed: Default::default(), paint: Default::default() },
+            Prim::Field { kind: FieldKind::Tag, pos: p(1.0, 1.0), size: 2.0, anchor: Anchor::Left, angle: None },
+            Prim::Image { name: "logo.png".into(), data: "QUJD".to_string().into(), corners: [p(0.0, 0.0), p(4.0, 0.0), p(4.0, 4.0), p(0.0, 4.0)] },
+        ],
+        pins: vec![crate::model::symlib::UserPin { pos: p(0.0, 0.0), label: "1".into(), ..Default::default() }],
+        ..Default::default()
+    };
+    for symbols in [None, Some(AttMap::default())] {
+        let mut prj = Project::default();
+        let r = import_page(&mut prj, &crate::dxf::symbol_dxf(&u), "x", 0, DxfOptions { fit: false, symbols }).unwrap();
+        assert_eq!((r.symbols, prj.symbols.len(), prj.devices.len()), (0, 0, 0), "the name of the symbol is no device");
+        assert_eq!((r.lines, r.texts), (1, 1), "no markers nor settings; the dynamic text shows its token");
+        assert!(r.shapes > 1, "the filled circle");
+    }
+}
+
+#[test]
+fn a_turned_text_of_a_block_keeps_its_direction() {
+    let text = dxf("", "0 BLOCK\n2 SIGN\n10 0\n20 0\n0 TEXT\n10 0\n20 0\n40 2.5\n1 UP\n50 90\n0 ENDBLK", "0 INSERT\n2 SIGN\n10 0\n20 0");
+    let mut prj = Project::default();
+    import_page(&mut prj, &text, "x", 0, DxfOptions { fit: false, symbols: Some(AttMap::default()) }).unwrap();
+    assert!(matches!(prj.symbols[0].prims[0], crate::symbols::Prim::Text { angle: Some(a), .. } if a == 90.0), "{:?}", prj.symbols[0].prims);
+}
+
+#[test]
+fn cad_hatches_come_back_as_filled_shapes() {
+    let text = dxf(
+        "",
+        "",
+        "0 HATCH\n2 SOLID\n70 1\n91 1\n92 7\n72 0\n73 1\n93 4\n10 0\n20 0\n10 10\n20 0\n10 10\n20 10\n10 0\n20 10\n97 0\n75 0\n76 1\n98 0\n\
+         0 HATCH\n2 SOLID\n70 1\n91 1\n92 0\n93 1\n72 2\n10 5\n20 5\n40 3\n50 0\n51 360\n73 1\n97 0\n75 0\n76 1\n98 0",
+    );
+    let (prj, r) = import(&text, false);
+    let shapes = prj.pages[r.page].graphics().shapes();
+    assert!(shapes.iter().any(|s| s.kind == ShapeKind::Polygon && s.fill && s.pts.len() == 4), "{shapes:?}");
+    assert!(shapes.iter().any(|s| s.kind == ShapeKind::Circle && s.fill), "{shapes:?}");
+}
+
+#[test]
+fn a_cad_hatch_of_an_ellipse_comes_back_as_a_filled_ellipse() {
+    let text = dxf(
+        "",
+        "",
+        "0 HATCH\n2 SOLID\n70 1\n91 1\n92 5\n93 1\n72 3\n10 -30.0\n20 88.0\n11 75.0\n21 -0.9\n40 0.25\n50 0\n51 360\n73 1\n97 0\n75 0\n76 1\n98 0",
+    );
+    let (prj, r) = import(&text, false);
+    let shapes = prj.pages[r.page].graphics().shapes();
+    assert!(shapes.iter().any(|s| s.kind == ShapeKind::Ellipse && s.fill), "{shapes:?}");
+}
+
+#[test]
+fn an_outline_and_the_hatch_of_its_boundary_are_one_filled_shape() {
+    let text = dxf(
+        "",
+        "",
+        "0 ELLIPSE\n8 0\n10 -30.0\n20 88.0\n11 75.0\n21 -0.9\n40 0.25\n41 0\n42 6.2831853\n\
+         0 HATCH\n2 SOLID\n70 1\n91 1\n92 5\n93 1\n72 3\n10 -30.0\n20 88.0\n11 75.0\n21 -0.9\n40 0.25\n50 0\n51 360\n73 1\n97 0\n75 0\n76 1\n98 0",
+    );
+    let (prj, r) = import(&text, false);
+    let shapes = prj.pages[r.page].graphics().shapes();
+    let ellipses: Vec<_> = shapes.iter().filter(|s| s.kind == ShapeKind::Ellipse).collect();
+    assert_eq!(ellipses.len(), 1, "{shapes:?}");
+    assert!(ellipses[0].fill);
+}
+
+/// The shapes of the page imported from a drawing with these entities.
+fn page_shapes(entities: &str) -> Vec<Shape> {
+    let (prj, r) = import(&dxf("", "", entities), false);
+    prj.pages[r.page].graphics().shapes().to_vec()
+}
+
+const ROUNDED: &str = "10 0\n20 0\n42 0\n10 15\n20 0\n42 0.41421356\n10 20\n20 5\n42 0\n10 20\n20 14\n42 0\n10 0\n20 14\n42 0";
+
+#[test]
+fn a_rounded_outline_is_one_polygon_on_the_page_and_merges_with_its_hatch() {
+    let outline = format!("0 LWPOLYLINE\n90 5\n70 1\n{ROUNDED}");
+    let shapes = page_shapes(&outline);
+    assert!(matches!(shapes.as_slice(), [s] if s.kind == ShapeKind::Polygon && !s.fill && s.pts.len() > 5), "{shapes:?}");
+    let shapes = page_shapes(&format!("{outline}\n0 HATCH\n62 5\n2 SOLID\n70 1\n91 1\n92 2\n72 1\n73 1\n93 5\n{ROUNDED}\n97 0\n75 0\n76 1\n98 0"));
+    assert!(matches!(shapes.as_slice(), [s] if s.kind == ShapeKind::Polygon && s.fill && s.color == Some([0, 0, 255])), "{shapes:?}");
+}
+
+#[test]
+fn shapes_and_texts_of_a_page_keep_their_own_colour() {
+    let text = dxf(
+        "",
+        "",
+        "0 LINE\n62 1\n10 0\n20 0\n11 10\n21 0\n0 CIRCLE\n420 1122867\n10 5\n20 5\n40 3\n0 LINE\n10 0\n20 9\n11 10\n21 9\n\
+         0 LINE\n62 255\n10 0\n20 12\n11 10\n21 12\n0 TEXT\n62 3\n10 0\n20 20\n40 3\n1 Green",
+    );
+    let (prj, r) = import(&text, false);
+    let colours: Vec<_> = prj.pages[r.page].graphics().shapes().iter().map(|s| s.color).collect();
+    // By layer and white (invisible on the page) take the colour of the layer.
+    assert_eq!(colours, [Some([255, 0, 0]), Some([17, 34, 51]), None, None]);
+    assert_eq!(prj.pages[r.page].texts[0].color, Some([0, 255, 0]));
+}
+
+#[test]
+fn an_outline_drawn_over_a_hatch_stays_on_the_page() {
+    let hatch = "0 HATCH\n62 5\n2 SOLID\n70 1\n91 1\n92 1\n93 1\n72 2\n10 5\n20 5\n40 3\n50 0\n51 360\n73 1\n97 0\n75 0\n76 1\n98 0";
+    let shapes = page_shapes(&format!("{hatch}\n0 CIRCLE\n62 1\n10 5\n20 5\n40 3"));
+    let looks: Vec<_> = shapes.iter().map(|s| (s.fill, s.color)).collect();
+    assert_eq!(looks, [(true, Some([0, 0, 255])), (false, Some([255, 0, 0]))]);
+}
+
+#[test]
+fn shapes_of_a_page_keep_their_own_line_width() {
+    // 370 in 1/100 mm; by layer (-1) and none are the normal line. The scale of the page does not change it.
+    let entities = "0 LINE\n370 50\n10 0\n20 0\n11 5000\n21 0\n0 LINE\n370 -1\n10 0\n20 9\n11 10\n21 9\n0 LINE\n10 0\n20 12\n11 10\n21 12";
+    for fit in [false, true] {
+        let (prj, r) = import(&dxf("", "", entities), fit);
+        let widths: Vec<_> = prj.pages[r.page].graphics().shapes().iter().map(|s| s.width).collect();
+        assert_eq!(widths, [0.5, 0.0, 0.0], "fit: {fit}");
+    }
+    // The hatch over an outline takes the width of the outline.
+    let shapes = page_shapes(
+        "0 CIRCLE\n370 70\n10 5\n20 5\n40 3\n\
+         0 HATCH\n62 5\n2 SOLID\n70 1\n91 1\n92 1\n93 1\n72 2\n10 5\n20 5\n40 3\n50 0\n51 360\n73 1\n97 0\n75 0\n76 1\n98 0",
+    );
+    assert!(matches!(shapes.as_slice(), [s] if s.fill && s.width == 0.7), "{shapes:?}");
+}
+
+#[test]
+fn a_drawing_is_placed_on_an_open_page_at_the_scale_chosen_with_its_layers() {
+    let text = dxf("9 $INSUNITS\n70 5", "", "0 LINE\n8 PLAN\n10 0\n20 0\n11 100\n21 50\n0 CIRCLE\n8 0\n10 50\n20 25\n40 5\n0 TEXT\n8 PLAN\n10 0\n20 0\n40 0.5\n1 Pump");
+    let mut prj = demo_project();
+    let before = prj.clone();
+    let d = DrawingClip::read(&prj, &text).unwrap();
+    assert_eq!(prj, before, "reading changes nothing");
+    // Centimetres, larger than any page and not scaled down.
+    assert!(near(d.size, p(1000.0, 500.0)), "{:?}", d.size);
+    let clip = d.into_clip(0.1, ("Mine", ""));
+    let (pages, at) = (prj.pages.len(), p(40.0, 60.0));
+    let ids = crate::ops::paste(&mut prj, 0, &clip, at);
+    assert_eq!((prj.pages.len(), ids.len()), (pages, 3));
+    let graphics = prj.pages[0].graphics();
+    let shapes: Vec<_> = graphics.shapes().iter().filter(|s| ids.contains(&s.id)).collect();
+    // The top left corner of the drawing lies at the click, give or take the grid.
+    assert!(shapes[0].a.dist(at + p(0.0, 50.0)) <= crate::geom::GRID && near(shapes[0].b - shapes[0].a, p(100.0, -50.0)), "{:?}", shapes[0]);
+    assert!((shapes[1].a.dist(shapes[1].b) - 5.0).abs() < 0.01);
+    assert_eq!((shapes[0].layer.as_str(), shapes[1].layer.as_str()), ("PLAN", "Mine"));
+    let t = prj.pages[0].texts.iter().find(|t| ids.contains(&t.id)).unwrap();
+    assert_eq!((t.text.as_str(), t.layer.as_str()), ("Pump", "PLAN"));
+    assert!((t.size - 0.5).abs() < 0.01);
+    // A second one takes the layer that is there now.
+    crate::ops::paste(&mut prj, 0, &clip, at);
+    assert_eq!(prj.layers.iter().filter(|l| l.name == "PLAN").count(), 1);
+    assert!(DrawingClip::read(&prj, "no drawing").is_err());
+}
+
+#[test]
+fn a_small_text_of_a_drawing_that_is_enlarged_keeps_its_height_to_the_rest() {
+    let text = dxf("9 $INSUNITS\n70 4", "", "0 LINE\n8 0\n10 0\n20 0\n11 10\n21 5\n0 TEXT\n8 0\n10 0\n20 0\n40 0.2\n1 Pump");
+    let clip = DrawingClip::read(&Project::default(), &text).unwrap().into_clip(20.0, ("", ""));
+    assert!((clip.texts[0].size - 4.0).abs() < 0.01, "{}", clip.texts[0].size);
+    assert!(near(clip.shapes[0].b - clip.shapes[0].a, p(200.0, -100.0)), "{:?}", clip.shapes[0]);
 }

@@ -6,7 +6,8 @@ use crate::electrical::value_with_unit;
 use crate::model::Project;
 use crate::parts::{FnKind, Part};
 use crate::properties::{stored, Object};
-use crate::sizing::{device_parts, parse_current, parse_voltage};
+use crate::ratings::{part_of, rated_part, OwnRatings};
+use crate::sizing::{parse_current, parse_voltage};
 use openecraft_i18n::tr;
 
 /// Power of a load.
@@ -98,14 +99,9 @@ pub struct Assumption {
     pub value: f64,
 }
 
+/// A number set on a device, in the unit of its property (ms, kW, bar).
 pub(super) fn number(prj: &Project, tag: &str, key: &str) -> Option<f64> {
-    stored(prj, &Object::Device(tag.into()), key)?.trim().replace(',', ".").parse().ok()
-}
-
-/// The part of a device with a function of this kind, otherwise its first part.
-fn part_of<'a>(prj: &'a Project, tag: &str, kind: FnKind) -> Option<&'a Part> {
-    let parts = device_parts(prj, tag);
-    parts.iter().find(|p| p.functions.iter().any(|f| f.kind == kind)).or(parts.first()).copied()
+    crate::properties::number_in_unit(prj, &Object::Device(tag.into()), key)
 }
 
 /// Power without data: what a device of the kind typically takes.
@@ -138,7 +134,9 @@ fn small_power(p: &Part, u: f64) -> Option<f64> {
 /// The power and rated voltage of a load. `u` is the voltage of its circuit, for
 /// data given as a current.
 pub(super) fn of_load(prj: &Project, tag: &str, kind: FnKind, u: f64, three_phase: bool) -> Rating {
-    let part = part_of(prj, tag, kind);
+    let own = OwnRatings::of(prj, tag, kind);
+    let part = own.on(part_of(prj, tag, kind));
+    let part = part.as_deref();
     let voltage = match kind {
         FnKind::Coil | FnKind::Valve | FnKind::Brake => number(prj, tag, "device.coil_voltage"),
         _ => None,
@@ -146,10 +144,12 @@ pub(super) fn of_load(prj: &Project, tag: &str, kind: FnKind, u: f64, three_phas
     .or_else(|| number(prj, tag, "device.rated_voltage"))
     .or_else(|| part.and_then(|p| parse_voltage(&p.voltage)).map(f64::from));
     let at = voltage.unwrap_or(u);
+    // By the ratings set for the device, as the load calculation reads them.
+    let set = || demand(part.filter(|_| own.any())?, kind, at as f32, three_phase).map(|d| f64::from(d.1));
     let found = match kind {
         FnKind::Coil => coil_power(prj, tag, part).map(|w| (w, 1.0)),
-        FnKind::Valve | FnKind::Brake | FnKind::Signal => coil_power(prj, tag, None).or_else(|| small_power(part?, at)).map(|w| (w, 1.0)),
-        FnKind::Heater => part.and_then(|p| parse_power(&p.power)).map(|w| (f64::from(w), 1.0)),
+        FnKind::Valve | FnKind::Brake | FnKind::Signal => coil_power(prj, tag, None).or_else(set).or_else(|| small_power(part?, at)).map(|w| (w, 1.0)),
+        FnKind::Heater => set().or_else(|| part.and_then(|p| parse_power(&p.power)).map(f64::from)).map(|w| (w, 1.0)),
         _ => part.and_then(|p| demand(p, kind, u as f32, three_phase)).filter(|d| d.1 > 0.0).map(|(w, va)| (f64::from(va), f64::from(w / va).clamp(0.05, 1.0))),
     };
     let (power, cos) = found.unwrap_or_else(|| typical(kind));
@@ -162,7 +162,7 @@ pub(super) fn start(prj: &Project, tag: &str, kind: FnKind) -> (Option<f64>, Opt
     let locked = || {
         let part = part_of(prj, tag, kind)?;
         let text = part.tech_value("Locked rotor current")?;
-        let rated = parse_current(&part.current).map(f64::from);
+        let rated = crate::protection::stated_current(&part).map(f64::from);
         match (value_with_unit(text, "A").map(f64::from), rated) {
             (Some(amps), Some(rated)) if amps > rated => Some(amps / rated),
             _ => {
@@ -199,10 +199,11 @@ fn two_voltages(text: &str) -> (Option<f64>, Option<f64>) {
 }
 
 pub(super) fn converter(prj: &Project, tag: &str) -> ConverterData {
-    let part = part_of(prj, tag, FnKind::PowerSupply);
+    let part = rated_part(prj, tag, FnKind::PowerSupply);
+    let part = part.as_deref();
     let (input, output) = part.map(|p| two_voltages(&p.voltage)).unwrap_or((None, None));
     let efficiency = part.and_then(|p| p.tech_value("Efficiency")).and_then(|v| value_with_unit(v, "%")).map(|v| f64::from(v) / 100.0).filter(|e| (0.1..=1.0).contains(e)).unwrap_or(0.9);
-    ConverterData { input, output, current: part.and_then(|p| parse_current(&p.current)).map(f64::from), efficiency }
+    ConverterData { input, output, current: part.and_then(crate::protection::stated_current).map(f64::from), efficiency }
 }
 
 pub(super) struct TransformerData {
@@ -213,7 +214,8 @@ pub(super) struct TransformerData {
 }
 
 pub(super) fn transformer(prj: &Project, tag: &str) -> TransformerData {
-    let part = part_of(prj, tag, FnKind::Transformer);
+    let part = rated_part(prj, tag, FnKind::Transformer);
+    let part = part.as_deref();
     let text = part.map(|p| if p.voltage.contains('/') { p.voltage.as_str() } else { p.description.as_str() }).unwrap_or("");
     let (primary, secondary) = match two_voltages(text) {
         (Some(a), Some(b)) => (Some(a), Some(b)),

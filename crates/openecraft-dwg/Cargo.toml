@@ -13,4 +13,4 @@ openecraft-dxf = { path = "../openecraft-dxf" }
 
 [dev-dependencies]
 openecraft-analysis = { path = "../openecraft-analysis" }
-serde_json = "1"
+serde_json = { workspace = true }

@@ -50,7 +50,6 @@ pub fn as_template(prj: &Project) -> Project {
         t.info.revision = first.name.clone();
     }
     t.revisions.clear();
-    t.baselines.clear();
     t.review = Default::default();
     t.inspection = Default::default();
     t.wiring_marks.clear();
@@ -58,7 +57,10 @@ pub fn as_template(prj: &Project) -> Project {
     t.preplanning.segments.clear();
     t.subprojects = Default::default();
     t.check_settings.accepted.clear();
-    for pg in &mut t.pages {
+    t.check_settings.suggestions.clear();
+    // The record is of the project it was made in; a safety check that is off is shown with every release.
+    t.check_settings.agent_changes.clear();
+    for pg in t.pages.iter_mut().filter(|pg| pg.locked) {
         pg.locked = false;
     }
     t
@@ -157,13 +159,25 @@ pub fn builtin(name: &str) -> Option<Project> {
                 add(&mut prj, &n, k.title(), PageKind::Report(k.into()), "", "");
             }
         }
-        3 => prj = starters::direct_on_line(),
-        4 => prj = starters::star_delta(),
-        _ => prj = starters::reversing(),
+        3 => prj = starters::direct_on_line(true),
+        4 => prj = starters::star_delta(true),
+        _ => prj = starters::reversing(true),
     }
     prj.template.name = BUILTIN[i].0.into();
     prj.template.description = BUILTIN[i].1.into();
     Some(prj)
+}
+
+/// A motor starter of the built-in templates (by name, as [`builtin`]) whose mains and
+/// 24 V DC come from the interruption points of a supply page instead of its own supply:
+/// a feeder of a generated project ([`crate::design_spec`]).
+pub fn starter_feeder(name: &str) -> Option<Project> {
+    match BUILTIN.iter().position(|(n, _)| named(n, name))? {
+        3 => Some(starters::direct_on_line(false)),
+        4 => Some(starters::star_delta(false)),
+        5 => Some(starters::reversing(false)),
+        _ => None,
+    }
 }
 
 /// The bundled templates.
@@ -227,7 +241,7 @@ pub fn values(def: &TemplateDefinition, given: &BTreeMap<String, String>) -> Res
 
 fn holds(condition: &str, values: &[(String, String)]) -> Result<bool, String> {
     let options = values.iter().map(|(n, v)| ConfigOption { name: n.clone(), choices: Vec::new(), value: v.clone() }).collect();
-    Configuration { options, rules: Vec::new() }.holds(condition)
+    Configuration { options, ..Default::default() }.holds(condition)
 }
 
 /// Mistakes in the definition of a template: names, defaults, formulas and page
@@ -281,9 +295,9 @@ fn fill_json(v: &mut serde_json::Value, values: &BTreeMap<String, String>) {
 }
 
 /// What keeps its placeholders: the definition itself, the forms (whose fields are
-/// placeholders too), the configurator, the page templates and the standards (their frames
-/// and page templates are forms too).
-const UNFILLED: [&str; 5] = ["template", "forms", "configuration", "page_templates", "standards"];
+/// placeholders too), the configurator, the page templates, the standards (their frames
+/// and page templates are forms too) and the macros the project keeps (filled when inserted).
+const UNFILLED: [&str; 6] = ["template", "forms", "configuration", "page_templates", "standards", "component_classes"];
 
 /// A new project from a template (see [`from_template`]) with the values of its
 /// parameters (`given`, the others at their default): the pages whose condition does
@@ -320,7 +334,7 @@ pub fn instantiate(template: &Project, name: &str, date: &str, given: &BTreeMap<
         crate::parts::ensure_in_project(&mut prj, &db, &n);
     }
     prj.template = Default::default();
-    for pg in &mut prj.pages {
+    for pg in prj.pages.iter_mut().filter(|pg| !pg.condition.is_empty()) {
         pg.condition.clear();
     }
     prj.normalize();
@@ -353,7 +367,8 @@ pub fn write_to_folder(dir: &Path, t: &Project, overwrite: bool) -> Result<PathB
         return Err(tr_fmt!("{} exists already: pass overwrite to replace it", path.display()));
     }
     let json = t.checked_json()?;
-    std::fs::create_dir_all(dir).and_then(|_| std::fs::write(&path, json)).map_err(|e| tr_fmt!("Cannot write {}: {}", path.display(), openecraft_i18n::io_error(&e)))?;
+    std::fs::create_dir_all(dir).map_err(|e| tr_fmt!("Cannot write {}: {}", path.display(), openecraft_i18n::io_error(&e)))?;
+    crate::archive::write_file(&path, json.as_bytes())?;
     Ok(path)
 }
 

@@ -1,10 +1,8 @@
-#![allow(unused_imports)]
 use openecraft_core::climate::*;
 // uses of the module
-use openecraft_i18n::tr_fmt;
 use openecraft_core::model::Project;
-use openecraft_core::panel::{Enclosure, ItemKind};
-use openecraft_core::model::climate::{Climate, Installation, Material};
+use openecraft_core::panel::Enclosure;
+use openecraft_core::model::climate::Installation;
 use openecraft_core::sample::demo_project;
 
 fn enclosure() -> Enclosure {
@@ -55,14 +53,6 @@ fn fan_cooling_unit_and_heating() {
     assert_eq!(calculate(&prj, &e).heating, 0.0);
     e.climate.ambient_min = -15.0;
     assert!((calculate(&prj, &e).heating - 6.831 * 20.0).abs() < 0.1);
-}
-
-#[test]
-fn power_loss_is_read_from_the_tech_data() {
-    let mut p = openecraft_core::parts::Part { tech_data: "Clearance: 25 mm\nPower loss: 7,5 W".into(), ..Default::default() };
-    assert_eq!(power_loss(&p), Some(7.5));
-    p.tech_data.clear();
-    assert_eq!(power_loss(&p), None);
 }
 
 #[test]

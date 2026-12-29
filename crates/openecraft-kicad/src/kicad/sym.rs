@@ -11,7 +11,7 @@ use crate::geom::{p, P};
 use crate::model::symlib::{UserPin, UserSymbol};
 use crate::model::Project;
 use crate::sexpr::{self, number, quote, Sexpr};
-use crate::symbols::{self, Anchor, FieldKind, Func, Prim, SymbolDef, SymbolRef};
+use crate::symbols::{self, Anchor, Dash, FieldKind, Func, Prim, SymbolDef, SymbolRef};
 use crate::symlib;
 use openecraft_i18n::{tr, tr_fmt};
 use serde_json::json;
@@ -38,16 +38,19 @@ fn xy(q: P) -> String {
     format!("{} {}", number(q.x * SCALE), number(-q.y * SCALE))
 }
 
-fn stroke(width: f32, dashed: bool, color: Option<[u8; 3]>) -> String {
+/// The line types of a stroke, in the order of [`Dash::ALL`].
+const STROKES: [&str; 5] = ["default", "dash", "dash_dot", "dot", "dash_dot_dot"];
+
+fn stroke(width: f32, dash: Dash, color: Option<[u8; 3]>) -> String {
     let color = color.map(|[r, g, b]| format!(" (color {r} {g} {b} 1)")).unwrap_or_default();
-    format!("(stroke (width {}) (type {}){color})", number(width * SCALE), if dashed { "dash" } else { "default" })
+    format!("(stroke (width {}) (type {}){color})", number(width * SCALE), STROKES[dash as usize])
 }
 
 fn fill(filled: bool) -> &'static str {
     if filled { "(fill (type outline))" } else { "(fill (type none))" }
 }
 
-fn polyline(out: &mut String, pts: &[P], closed: bool, filled: bool, width: f32, dashed: bool, color: Option<[u8; 3]>) {
+fn polyline(out: &mut String, pts: &[P], closed: bool, filled: bool, width: f32, dash: Dash, color: Option<[u8; 3]>) {
     if pts.len() < 2 {
         return;
     }
@@ -55,7 +58,7 @@ fn polyline(out: &mut String, pts: &[P], closed: bool, filled: bool, width: f32,
     for q in pts.iter().chain(pts.first().filter(|_| closed)) {
         let _ = write!(out, " (xy {})", xy(*q));
     }
-    let _ = writeln!(out, ") {} {})", stroke(width, dashed, color), fill(filled));
+    let _ = writeln!(out, ") {} {})", stroke(width, dash, color), fill(filled));
 }
 
 fn font(size: f32) -> String {
@@ -102,15 +105,15 @@ fn symbol(out: &mut String, def: &SymbolDef, name: &str) {
     property(out, 3, "Datasheet", "", p(0.0, 0.0), Anchor::Center, false);
     property(out, 4, "ki_description", def.name, p(0.0, 0.0), Anchor::Center, false);
     let _ = writeln!(out, "    (symbol {}", quote(&format!("{name}_0_1")));
-    for prim in &def.prims {
+    for prim in def.prims.iter().flat_map(Prim::one_coloured) {
         // A curve as the polyline it is drawn with.
         let flat = prim.flat();
         match &*flat {
-            Prim::Line { a, b, dashed } => polyline(out, &[*a, *b], false, false, 0.0, *dashed, None),
-            Prim::Poly { pts, closed, fill } => polyline(out, pts, *closed, *fill, 0.0, false, None),
-            Prim::Path { pts, closed, fill, width, dashed, color } => polyline(out, pts, *closed, *fill, *width, *dashed, *color),
-            Prim::Circle { c, r, fill: filled, color } => {
-                let _ = writeln!(out, "      (circle (center {}) (radius {}) {} {})", xy(*c), number(r * SCALE), stroke(0.0, false, *color), fill(*filled));
+            Prim::Line { a, b, dashed, color, width } => polyline(out, &[*a, *b], false, false, *width, *dashed, *color),
+            Prim::Poly { pts, closed, fill, color, width, dashed, .. } => polyline(out, pts, *closed, *fill, *width, *dashed, *color),
+            Prim::Path { pts, closed, fill, width, dashed, color, .. } => polyline(out, pts, *closed, *fill, *width, *dashed, *color),
+            Prim::Circle { c, r, fill: filled, color, width, dashed, .. } => {
+                let _ = writeln!(out, "      (circle (center {}) (radius {}) {} {})", xy(*c), number(r * SCALE), stroke(*width, *dashed, *color), fill(*filled));
             }
             Prim::Text { pos, text, size, anchor, angle, .. } if !text.trim().is_empty() => {
                 // Libraries of this version give the angle in tenths of a degree.
@@ -237,11 +240,11 @@ fn bezier(c: &[P]) -> Vec<P> {
 fn poly(pts: Vec<P>, filled: bool) -> Option<Prim> {
     match pts.len() {
         0 | 1 => None,
-        2 => Some(Prim::Line { a: pts[0], b: pts[1], dashed: false }),
+        2 => Some(Prim::Line { a: pts[0], b: pts[1], dashed: Default::default(), color: None, width: 0.0 }),
         _ => {
             let closed = pts[0].dist(pts[pts.len() - 1]) < 1e-3;
             let pts = if closed { pts[..pts.len() - 1].to_vec() } else { pts };
-            Some(Prim::Poly { pts, closed, fill: filled && closed })
+            Some(Prim::Poly { pts, closed, fill: filled && closed, color: None, width: 0.0, dashed: Default::default(), paint: Default::default() })
         }
     }
 }
@@ -260,29 +263,30 @@ fn color(e: Option<&Sexpr>) -> Option<[u8; 3]> {
     (c.num(3).unwrap_or(1.0) > 0.0).then_some([v(0)?, v(1)?, v(2)?])
 }
 
-/// The line of a graphic: dashed or not, and its own colour. A pattern the symbols here
-/// do not have (dots, dash dot) is drawn dashed and named in `notes`.
-fn line_style(g: &Sexpr, notes: &mut BTreeSet<String>) -> (bool, Option<[u8; 3]>) {
+/// The line of a graphic: its line type and its own colour. A line type the symbols here do not have is drawn dashed
+/// and named in `notes`.
+fn line_style(g: &Sexpr, notes: &mut BTreeSet<String>) -> (Dash, Option<[u8; 3]>) {
     let stroke = g.child("stroke");
     let kind = stroke.and_then(|s| s.value("type")).unwrap_or("default");
-    let dashed = !matches!(kind, "default" | "solid");
-    if dashed && kind != "dash" {
+    let known = Dash::ALL.into_iter().find(|t| STROKES[*t as usize] == kind).or((kind == "solid").then_some(Dash::Solid));
+    let dash = known.unwrap_or_else(|| {
         notes.insert(tr_fmt!("Lines of the type {} are drawn dashed.", kind));
-    }
-    (dashed, color(stroke))
+        Dash::Dashed
+    });
+    (dash, color(stroke))
 }
 
-/// The graphic `prim` drawn dashed and in the colour of its own, where it has them.
-fn styled(prim: Prim, dashed: bool, color: Option<[u8; 3]>) -> Prim {
-    if !dashed && color.is_none() {
+/// The graphic `prim` in the line type and the colour of its own, where it has them.
+fn styled(prim: Prim, dashed: Dash, color: Option<[u8; 3]>) -> Prim {
+    if dashed.is_solid() && color.is_none() {
         return prim;
     }
-    let path = |pts, closed, fill| Prim::Path { pts, closed, fill, color, width: SYMBOL_W, dashed };
+    let path = |pts, closed, fill| Prim::Path { pts, closed, fill, color, width: SYMBOL_W, dashed, paint: Default::default() };
     match prim {
-        Prim::Line { a, b, .. } if color.is_none() => Prim::Line { a, b, dashed },
+        Prim::Line { a, b, width, .. } if color.is_none() => Prim::Line { a, b, dashed, color: None, width },
         Prim::Line { a, b, .. } => path(vec![a, b], false, false),
-        Prim::Poly { pts, closed, fill } => path(pts, closed, fill),
-        Prim::Circle { c, r, fill, .. } if !dashed => Prim::Circle { c, r, fill, color },
+        Prim::Poly { pts, closed, fill, .. } => path(pts, closed, fill),
+        Prim::Circle { c, r, fill, .. } if dashed.is_solid() => Prim::Circle { c, r, fill, color, width: 0.0, dashed: Default::default(), paint: Default::default() },
         Prim::Circle { c, r, fill, .. } => {
             let n = SEGMENTS as usize;
             let at = |i: usize| std::f32::consts::TAU * i as f32 / n as f32;
@@ -303,13 +307,13 @@ fn graphic(k: f32, g: &Sexpr, notes: &mut BTreeSet<String>) -> Option<Prim> {
         "polyline" => poly(g.child("pts")?.children("xy").filter_map(point).collect(), filled),
         "rectangle" => {
             let (a, b) = (point(g.child("start")?)?, point(g.child("end")?)?);
-            Some(Prim::Poly { pts: vec![a, p(b.x, a.y), b, p(a.x, b.y)], closed: true, fill: filled })
+            Some(Prim::Poly { pts: vec![a, p(b.x, a.y), b, p(a.x, b.y)], closed: true, fill: filled, color: None, width: 0.0, dashed: Default::default(), paint: Default::default() })
         }
-        "circle" => Some(Prim::Circle { c: point(g.child("center")?)?, r: g.child("radius")?.num(0)? / k, fill: filled, color: None }),
-        "arc" => Some(Prim::Poly { pts: arc(point(g.child("start")?)?, point(g.child("mid")?)?, point(g.child("end")?)?), closed: false, fill: false }),
+        "circle" => Some(Prim::Circle { c: point(g.child("center")?)?, r: g.child("radius")?.num(0)? / k, fill: filled, color: None, width: 0.0, dashed: Default::default(), paint: Default::default() }),
+        "arc" => Some(Prim::Poly { pts: arc(point(g.child("start")?)?, point(g.child("mid")?)?, point(g.child("end")?)?), closed: false, fill: false, color: None, width: 0.0, dashed: Default::default(), paint: Default::default() }),
         "bezier" => {
             let c: Vec<P> = g.child("pts")?.children("xy").filter_map(point).collect();
-            (c.len() == 4).then(|| Prim::Poly { pts: bezier(&c), closed: false, fill: false })
+            (c.len() == 4).then(|| Prim::Poly { pts: bezier(&c), closed: false, fill: false, color: None, width: 0.0, dashed: Default::default(), paint: Default::default() })
         }
         _ => None,
     }?;
@@ -331,7 +335,7 @@ fn text(k: f32, g: &Sexpr) -> Option<Prim> {
         _ => Anchor::Center,
     };
     let color = color(effects.and_then(|x| x.child("font")));
-    Some(Prim::Text { pos: point(k, at)?, text: g.arg(0)?.to_string(), size: text_size(g), anchor, angle, color, valign: crate::symbols::VAlign::Middle })
+    Some(Prim::Text { pos: point(k, at)?, text: g.arg(0)?.to_string(), size: text_size(g), anchor, angle, color, width_factor: 1.0 })
 }
 
 /// Unit and body style of a sub-symbol from its name (`LM358_2_1`: unit 2, style 1).
@@ -364,7 +368,7 @@ fn unit(u: &mut UserSymbol, sym: &Sexpr, wanted: u32, names_shown: bool, name_of
             let (dx, dy) = (angle.to_radians().cos(), angle.to_radians().sin());
             let (pos, end) = (local(k, x, y), local(k, x + dx * length, y + dy * length));
             if length > 0.0 {
-                u.prims.push(Prim::Line { a: pos, b: end, dashed: false });
+                u.prims.push(Prim::Line { a: pos, b: end, dashed: Default::default(), color: None, width: 0.0 });
             }
             let name = g.child("name").and_then(|n| n.arg(0)).unwrap_or_default();
             if names_shown && !name.is_empty() && name != "~" {
@@ -379,18 +383,18 @@ fn unit(u: &mut UserSymbol, sym: &Sexpr, wanted: u32, names_shown: bool, name_of
                 };
                 // KiCad centres the text on the pin; here the position is the base line.
                 let pos = if angle.is_none() { inside + p(0.0, size * 0.35) } else { inside + p(size * 0.35, 0.0) };
-                u.prims.push(Prim::Text { pos, text: name.replace(['{', '}'], "").replace('~', ""), size, anchor, angle, color: None, valign: crate::symbols::VAlign::Middle });
+                u.prims.push(Prim::Text { pos, text: name.replace(['{', '}'], "").replace('~', ""), size, anchor, angle, color: None, width_factor: 1.0 });
             }
             // Wires attach on the grid: a pin KiCad has between its grid lines gets a lead
             // to the next one.
             let grid = |v: f32| (v / crate::geom::GRID).round() * crate::geom::GRID;
             let at = p(grid(pos.x), grid(pos.y));
             if (at.x - pos.x).abs() > 0.01 || (at.y - pos.y).abs() > 0.01 {
-                u.prims.push(Prim::Line { a: pos, b: at, dashed: false });
+                u.prims.push(Prim::Line { a: pos, b: at, dashed: Default::default(), color: None, width: 0.0 });
             }
             // Pins KiCad stacks on one point are one connection point, with the first number.
             if !u.pins.iter().any(|b| b.pos.same(at)) {
-                u.pins.push(UserPin { pos: at, label: g.child("number").and_then(|n| n.arg(0)).unwrap_or_default().to_string(), internal: false });
+                u.pins.push(UserPin { pos: at, label: g.child("number").and_then(|n| n.arg(0)).unwrap_or_default().to_string(), internal: false, ..Default::default() });
             }
         }
     }

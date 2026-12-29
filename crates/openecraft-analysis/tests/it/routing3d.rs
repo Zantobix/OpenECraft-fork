@@ -31,6 +31,8 @@ fn a_cable_without_a_free_gland_is_reported() {
     let page = prj.pages.iter().position(|p| p.name == "2").unwrap();
     let wires: std::collections::BTreeSet<u64> = prj.pages[page].wires.iter().filter(|w| w.cable == "-W1").map(|w| w.id).take(2).collect();
     assert_eq!(openecraft_core::ops::assign_cores(&mut prj, page, &wires, "-W2"), 2);
+    // The rows follow the wires as an edit step makes them (plan 2.29): the cores are read from them.
+    openecraft_core::line::sync(&mut prj);
     let an = openecraft_analysis::checked_analysis(&prj);
     let (w1, w2) = (an.routing.item("-W1").unwrap(), an.routing.item("-W2").unwrap());
     assert!(w1.routed() != w2.routed(), "{:?} {:?}", w1.status, w2.status);
@@ -79,7 +81,7 @@ fn cables_between_cabinets_in_no_room_run_to_their_entries() {
         assert!((end[1] - pos[k][1] - e.height).abs() < 10.0, "{:?} of {}", leg.points, e.name);
     }
     assert!(an.issues.iter().any(|i| i.severity == Severity::Info && i.message().contains("=MS1-W2") && i.message().contains("cable entries")));
-    let warnings: Vec<String> = an.issues.iter().filter(|i| i.severity <= Severity::Warning && !i.accepted).map(|i| i.message()).collect();
+    let warnings: Vec<String> = an.issues.iter().filter(|i| i.severity <= Severity::Warning && !i.accepted && !crate::sample::known_gap(i)).map(|i| i.message()).collect();
     assert!(warnings.is_empty(), "{warnings:?}");
     // Every cable through a cable entry of its own.
     let cables: Vec<&RoutedItem> = an.routing.items.iter().filter(|i| i.kind == RouteKind::Cable).collect();

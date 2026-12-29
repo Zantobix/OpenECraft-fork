@@ -14,7 +14,7 @@ fn single() -> Enclosure {
 }
 
 fn req(ignore: &[u64]) -> Request<'_> {
-    Request { kind: RouteKind::Cable, class: Class::Signal, ignore, at: [[0.0; 3]; 2], leave: [[0.0; 3]; 2], out: [0.0; 2], straight: [0.0; 2], area: 50.0, turn: 12.5, half: 3.0 }
+    Request { kind: RouteKind::Cable, class: Class::Signal, ignore, at: [[0.0; 3]; 2], leave: [[0.0; 3]; 2], out: [0.0; 2], straight: [0.0; 2], area: 50.0, turn: 12.5, half: 3.0, avoid: &[] }
 }
 
 fn space(prj: &Project) -> Space {
@@ -56,6 +56,10 @@ fn close_bends_leave_out_the_ends_and_lane_changes() {
     let nozzle = [[0.0, 100.0, 0.0], [0.0, 50.0, 0.0], [15.0, 45.0, 0.0], [15.0, -5.0, 0.0], [60.0, -5.0, 0.0], [60.0, -5.0, 300.0], [40.0, 20.0, 310.0]];
     assert_eq!(close_bends(&nozzle, 40.0), 0);
     assert_eq!(close_bends(&nozzle, 50.0), 1);
+    // Straight on out of a nozzle (50) to the first bend: room for one bend is enough.
+    let straight_on = [[0.0, 0.0, 0.0], [50.0, 0.0, 0.0], [88.0, 0.0, 0.0], [88.0, 0.0, 300.0], [388.0, 0.0, 300.0]];
+    assert_eq!(close_bends(&straight_on, 75.0), 0);
+    assert_eq!(close_bends(&straight_on, 80.0), 1);
 }
 
 #[test]
@@ -649,7 +653,7 @@ fn a_route_does_not_run_through_itself() {
 
 /// A wire of control voltage, 3 mm thick, between `a` and `b`.
 fn wire(a: V3, b: V3) -> Request<'static> {
-    Request { kind: RouteKind::Wire, class: Class::Control, ignore: &[], at: [a, b], leave: [[0.0; 3]; 2], out: [0.0; 2], straight: [0.0; 2], area: 7.0, turn: 12.5, half: 1.5 }
+    Request { kind: RouteKind::Wire, class: Class::Control, ignore: &[], at: [a, b], leave: [[0.0; 3]; 2], out: [0.0; 2], straight: [0.0; 2], area: 7.0, turn: 12.5, half: 1.5, avoid: &[] }
 }
 
 /// The request routed and laid through the space as the routing lays a route: the ones
@@ -753,4 +757,151 @@ fn wires_without_a_cable_duct_keep_to_the_back_and_the_sides() {
     let free = Request { leave: [[0.0; 3]; 2], ..r };
     let w = s.route(a, b, &free, &RoutingRules::default()).expect("a way");
     assert!(w.points.iter().all(|q| (q[2] - 70.0).abs() < 13.0), "{:?}", w.points);
+}
+
+/// A duct down the plate at `x`, its box in the enclosure.
+fn duct_at(id: u64, x: f32) -> (PanelItem, V3, V3) {
+    (PanelItem { id, kind: ItemKind::Duct, x, y: 0.0, w: 40.0, h: 750.0, d: 60.0, ..Default::default() }, [25.0 + x, 25.0, PLATE_Z], [65.0 + x, 775.0, PLATE_Z + 60.0])
+}
+
+#[test]
+fn a_closed_duct_is_kept_out_of_but_by_frozen_routes() {
+    let rules = RoutingRules::default();
+    let (mut duct, lo, hi) = duct_at(3, 100.0);
+    let mut e = single();
+    e.items.push(duct.clone());
+    let (a, b) = ([145.0, 60.0, 45.0], [145.0, 740.0, 45.0]);
+    let s = space(&project(e.clone()));
+    let open = s.route(a, b, &req(&[]), &rules).unwrap();
+    assert!(open.free < 100.0);
+    assert!(s.line_clear(&[a, b], [false; 2], &req(&[])));
+    duct.closed = true;
+    e.items = vec![duct];
+    let s = space(&project(e.clone()));
+    assert!(s.still_free(&open.points, &req(&[])), "a frozen route stays");
+    assert!(!s.line_clear(&[a, b], [false; 2], &req(&[])), "none laid by hand");
+    let (a, b) = ([90.0, 60.0, 45.0], [250.0, 740.0, 45.0]);
+    let w = s.route(a, b, &req(&[]), &rules).expect("over the duct");
+    assert!(w.cells.iter().all(|&c| !inside(s.centre(c), lo, hi)), "{:?}", w.points);
+    // An open duct across it leads on through it.
+    e.items.insert(0, PanelItem { id: 4, kind: ItemKind::Duct, x: 0.0, y: 300.0, w: 500.0, h: 40.0, d: 60.0, ..Default::default() });
+    let s = space(&project(e));
+    let w = s.route([60.0, 345.0, 45.0], [400.0, 345.0, 45.0], &req(&[]), &rules).unwrap();
+    assert!(w.free < 20.0, "{:?}", w.points);
+}
+
+#[test]
+fn a_preferred_duct_or_path_is_worth_a_detour() {
+    let rules = RoutingRules::default();
+    let ((near, ..), (far, lo, hi)) = (duct_at(3, 150.0), duct_at(4, 300.0));
+    let (a, b) = ([245.0, 60.0, 45.0], [245.0, 740.0, 45.0]);
+    let through = |e: &Enclosure| {
+        let s = space(&project(e.clone()));
+        let w = s.route(a, b, &req(&[]), &rules).unwrap();
+        w.cells.iter().filter(|&&c| inside(s.centre(c), lo, hi)).count() > 20
+    };
+    let mut e = single();
+    e.items = vec![near.clone(), far.clone()];
+    assert!(!through(&e));
+    e.items[1].preferred = true;
+    assert!(through(&e));
+    e.items = vec![near];
+    e.paths.push(RoutingPath { id: 5, points: vec![[345.0, 40.0, 45.0], [345.0, 760.0, 45.0]], width: 40.0, ..Default::default() });
+    assert!(!through(&e));
+    e.paths[0].preferred = true;
+    assert!(through(&e));
+}
+
+#[test]
+fn a_preferred_path_in_a_preferred_duct_counts_once() {
+    let mut e = single();
+    e.items = vec![duct_at(4, 300.0).0];
+    e.items[0].preferred = true;
+    e.paths.push(RoutingPath { id: 5, points: vec![[345.0, 40.0, 45.0], [345.0, 760.0, 45.0]], width: 40.0, preferred: true, ..Default::default() });
+    let s = space(&project(e));
+    let (request, rules) = (req(&[]), RoutingRules::default());
+    let both: Vec<usize> = s.preferred.iter().copied().filter(|&i| s.path_for(i, &request).is_some()).collect();
+    assert!(!both.is_empty());
+    assert!(both.iter().all(|&i| s.factor(i, 1, &request, &rules) >= panel::PREFERRED));
+    assert_eq!(s.least_step(), panel::PREFERRED);
+}
+
+#[test]
+fn a_set_length_counts_along_the_path_only() {
+    let rules = RoutingRules::default();
+    let mut e = single();
+    e.paths.push(RoutingPath { id: 4, points: vec![[305.0, 60.0, 155.0], [305.0, 660.0, 155.0]], width: 30.0, ..Default::default() });
+    let along = ([305.0, 40.0, 155.0], [305.0, 700.0, 155.0]);
+    let across = ([100.0, 405.0, 155.0], [500.0, 405.0, 155.0]);
+    let more = |e: &Enclosure, (a, b): (V3, V3), kind| {
+        let s = space(&project(e.clone()));
+        let r = Request { kind, ..req(&[]) };
+        s.set_lengths(&s.route(a, b, &r, &rules).unwrap().points, &r).0
+    };
+    assert_eq!(more(&e, along, RouteKind::Cable), 0.0);
+    for (length, want) in [(900.0, 300.0), (400.0, -200.0)] {
+        e.paths[0].length = length;
+        let got = more(&e, along, RouteKind::Cable);
+        assert!((got - want).abs() < 1.0, "{length}: {got}");
+        assert_eq!(more(&e, across, RouteKind::Cable), 0.0);
+    }
+    e.paths[0].length = 900.0;
+    e.paths[0].kind = PathKind::Tubes;
+    assert_eq!(more(&e, along, RouteKind::Cable), 0.0, "not for it");
+    assert!((more(&e, along, RouteKind::Tube) - 300.0).abs() < 1.0);
+    // The bends of a path belong to its set length; half way along it half of it counts.
+    e.paths[0] = RoutingPath { id: 4, points: vec![[105.0, 105.0, 155.0], [105.0, 505.0, 155.0], [505.0, 505.0, 155.0]], width: 30.0, length: 1600.0, ..Default::default() };
+    let s = space(&project(e));
+    let (more, corners) = s.set_lengths(&[[105.0, 105.0, 155.0], [105.0, 505.0, 155.0], [305.0, 505.0, 155.0], [305.0, 700.0, 155.0]], &req(&[]));
+    assert!((more - 600.0).abs() < 1.0, "{more}");
+    assert_eq!(corners, vec![1]);
+}
+
+#[test]
+fn a_route_without_a_way_names_what_is_in_it() {
+    let mut e = single();
+    let (width, depth) = (e.width, e.depth);
+    // Across the whole width, with a narrow gap in front of it.
+    e.items.push(PanelItem { id: 7, kind: ItemKind::Device, tag: "-K1".into(), x: -25.0, y: 300.0, w: width, h: 100.0, d: depth - 80.0, ..Default::default() });
+    let s = space(&project(e));
+    let (a, b) = ([300.0, 150.0, 60.0], [300.0, 600.0, 60.0]);
+    let rules = RoutingRules::default();
+    let thick = Request { at: [a, b], half: 45.0, ..req(&[]) };
+    assert!(s.route(a, b, &thick, &rules).is_none());
+    let why = s.why_none(a, b, &thick, &rules);
+    assert_eq!((why.radius, why.item), (None, Some(7)), "{why:?}");
+    assert!((300.0..=450.0).contains(&why.at.unwrap()[1]), "{why:?}");
+}
+
+#[test]
+fn a_route_without_a_way_finds_the_route_that_is_in_it() {
+    let mut e = single();
+    let (width, depth) = (e.width, e.depth);
+    // Across the whole width: only the gap in front of it leads past, wide enough for one route.
+    e.items.push(PanelItem { id: 7, kind: ItemKind::Device, tag: "-K1".into(), x: -25.0, y: 300.0, w: width, h: 100.0, d: depth - 80.0, ..Default::default() });
+    let mut s = space(&project(e));
+    let (a, b) = ([300.0, 150.0, 60.0], [300.0, 600.0, 60.0]);
+    let rules = RoutingRules::default();
+    let r = Request { at: [a, b], ..req(&[]) };
+    assert!(s.route(a, b, &r, &rules).is_some());
+    // A bundle that fills the gap over the whole width, and one far from it.
+    let bundle = |label: &str, y: f32| Laid {
+        label: label.into(),
+        points: vec![[0.0, y, depth - 40.0], [width, y, depth - 40.0]],
+        diameter: 120.0,
+        reach: 5.0,
+        ends: [([0.0; 3], 0.0); 2],
+        items: Vec::new(),
+        tied: false,
+    };
+    s.lay(bundle("-W1", 350.0));
+    s.lay(bundle("-W2", 900.0));
+    assert!(s.route(a, b, &r, &rules).is_none());
+    let taken = s.taken.clone();
+    let found = s.route_in_way(a, b, &r, &rules).expect("the bundle is in the way");
+    assert_eq!((found.label.as_str(), found.alone), ("-W1", true));
+    assert_eq!(s.taken, taken, "the routes keep their room");
+    // A second one at the same place: neither alone leaves a way.
+    s.lay(bundle("-W3", 350.0));
+    assert!(!s.route_in_way(a, b, &r, &rules).unwrap().alone);
 }

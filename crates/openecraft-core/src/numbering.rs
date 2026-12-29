@@ -122,7 +122,9 @@ pub fn plan_devices(prj: &Project, opts: &DeviceNumbering) -> Vec<(String, Strin
         let dt = Dt::parse(&tag);
         let letter = letters_of(&dt.name).unwrap_or_default();
         let frame = crate::frame::of_page(prj, loc.page);
-        let (page, column, row) = (prj.pages[loc.page].name.as_str(), crate::frame::column_of(prj, loc.page, loc.pos), frame.row_of(loc.pos));
+        // The rung of a ladder frame numbered after the page names the page itself.
+        let page = if crate::frame::rungs_name_page(prj, loc.page) { "" } else { prj.pages[loc.page].name.as_str() };
+        let (column, row) = (crate::frame::column_of(prj, loc.page, loc.pos), frame.row_of(loc.pos));
         let filled = format.fill(&letter, page, &column, &row);
         let base = filled.head;
         let make = |dt: &Dt, name: String| Dt { name: format!("-{name}"), ..dt.clone() }.tag();
@@ -236,7 +238,7 @@ pub fn plan_pages(prj: &Project, opts: &PageNumbering) -> Vec<(usize, String)> {
 }
 
 /// Renumbers the pages (and the sections, see [`sections::renumber`]); returns how
-/// many pages were renamed.
+/// many pages were renamed. The new name of each is marked as given automatically.
 pub fn renumber_pages(prj: &mut Project, opts: &PageNumbering) -> usize {
     let before: Vec<String> = prj.pages.iter().map(|p| p.name.clone()).collect();
     if opts.sections {
@@ -245,7 +247,9 @@ pub fn renumber_pages(prj: &mut Project, opts: &PageNumbering) -> usize {
     for (i, name) in plan_pages(prj, opts) {
         prj.pages[i].name = name;
     }
-    prj.pages.iter().zip(&before).filter(|(p, b)| p.name != **b).count()
+    let renamed: Vec<usize> = (0..before.len()).filter(|&i| prj.pages[i].name != before[i]).collect();
+    renamed.iter().for_each(|&i| prj.page_number_given(i));
+    renamed.len()
 }
 
 #[cfg(test)]

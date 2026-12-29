@@ -3,13 +3,14 @@
 //! KBL, harness interface, wire processing list and 3D exports.
 
 use openecraft_ui::icons::{self, Icon};
+use openecraft_ui::row_menu::{self, Offered};
 use openecraft_i18n::{tr, tr_fmt};
 use super::edit_copy;
 use crate::session::Session;
 use openecraft_api::Plugins;
 use openecraft_core::engine::{FieldValue, Op, TypedOp};
 use openecraft_core::harness::topology::{self, Source, Topology};
-use openecraft_core::harness::{self, FixingKind, Harness, ProtectionKind};
+use openecraft_core::harness::{self, FixingKind, Harness, ProtectionKind, Wired};
 use openecraft_core::model::harness::End;
 use openecraft_core::model::Project;
 use openecraft_core::structure;
@@ -38,6 +39,15 @@ pub struct HarnessOut {
     pub errors: Vec<String>,
 }
 
+/// A member of a harness (D-AG26): a single wire by the key of its connection, a line by its id, or a connection of
+/// an older file that names no connection point, by its texts.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Member {
+    Wire(openecraft_core::netlist::ConnectionKey),
+    Line(u64),
+    Older([String; 2]),
+}
+
 /// A click of the pane: one undo step each. A harness is addressed by its row and id: a step refuses a row that
 /// holds another harness now.
 pub enum Step {
@@ -45,8 +55,8 @@ pub enum Step {
     Add(String),
     /// Deletes the harness (its wires are removed from it).
     Remove(usize, u64),
-    /// Takes the connection (both ends as texts) out of the harness.
-    Unassign(usize, u64, [String; 2]),
+    /// Takes a member out of the harness.
+    Unassign(usize, u64, Member),
     /// Stores the derived topology in the harness.
     Store(usize, u64),
     /// Drops the stored topology.
@@ -115,7 +125,7 @@ pub fn harness_pane(session: &mut Session, plugins: &Plugins, st: &mut HarnessUi
             .harnesses
             .iter()
             .map(|h| {
-                let ws = harness::wires(&session.prj, an, &h.tag);
+                let ws = an.harness_wires(&session.prj, h);
                 (ws.len(), harness::connectors(&ws).len(), harness::bundle_diameter(&ws))
             })
             .collect();
@@ -128,10 +138,11 @@ pub fn harness_pane(session: &mut Session, plugins: &Plugins, st: &mut HarnessUi
                         }
                         ui.end_row();
                         for (i, h) in after.iter_mut().enumerate() {
+                            let menu = row_menu::begin(ui, h.id);
                             let sel = st.sel.as_deref() == Some(session.prj.harnesses[i].tag.as_str());
                             let tag_edit = ui
                                 .horizontal(|ui| {
-                                    if ui.selectable_label(sel, "▶").on_hover_text(tr("Show connectors")).clicked() {
+                                    if ui.selectable_label(sel, "▶").on_hover_text(tr("Show connectors")).offered(tr("Show connectors")).clicked() {
                                         st.sel = Some(session.prj.harnesses[i].tag.clone());
                                     }
                                     ui.add_sized([100.0, ui.spacing().interact_size.y], egui::TextEdit::singleline(&mut h.tag).font(egui::TextStyle::Monospace))
@@ -152,6 +163,7 @@ pub fn harness_pane(session: &mut Session, plugins: &Plugins, st: &mut HarnessUi
                                 steps.push(Step::Remove(i, h.id));
                             }
                             ui.end_row();
+                            menu.end(ui);
                         }
                     });
                 });
@@ -162,7 +174,8 @@ pub fn harness_pane(session: &mut Session, plugins: &Plugins, st: &mut HarnessUi
             // Connectors of the selected harness
             if let Some(tag) = st.sel.clone().filter(|t| session.prj.harnesses.iter().any(|h| &h.tag == t)) {
                 ui.add_space(6.0);
-                let ws = harness::wires(&session.prj, an, &tag);
+                let hi = session.prj.harnesses.iter().position(|h| h.tag == tag).unwrap_or(0);
+                let ws = an.harness_wires(&session.prj, &session.prj.harnesses[hi]);
                 let total: f32 = ws.iter().map(|w| w.length).sum();
                 openecraft_ui::ui_kit::card(ui, |ui| {
                     ui.horizontal_wrapped(|ui| {
@@ -183,26 +196,40 @@ pub fn harness_pane(session: &mut Session, plugins: &Plugins, st: &mut HarnessUi
                     if ws.iter().any(|w| w.length <= 0.0) {
                         ui.colored_label(crate::style::lock(), tr("Some wires have no length: place their devices in the panel layout or set the field length."));
                     }
-                    let hi = session.prj.harnesses.iter().position(|h| h.tag == tag).unwrap_or(0);
                     let at = At { row: hi, id: session.prj.harnesses[hi].id, commands };
                     let stale = harness::stale(&session.prj, an);
-                    ui.collapsing(tr_fmt!("Connections ({})", session.prj.harnesses[hi].connections.len()), |ui| {
+                    let h = &session.prj.harnesses[hi];
+                    ui.collapsing(tr_fmt!("Connections ({})", h.wires.len() + h.lines.len() + h.connections.len()), |ui| {
                         egui::ScrollArea::vertical().id_salt("hlist").max_height(180.0).show(ui, |ui| {
-                            for k in session.prj.harnesses[hi].connections.iter().map(harness::texts) {
+                            let wires = h.wires.iter().map(|&k| {
+                                let [a, b] = harness::ends_of(&session.prj, k);
+                                (format!("{a} – {b}"), stale.iter().any(|(t, c)| *t == tag && *c == harness::key(&a, &b)), Member::Wire(k))
+                            });
+                            let lines = h.lines.iter().map(|&id| {
+                                let cable = session.prj.cables.iter().find(|c| c.id == id);
+                                (cable.map_or_else(|| id.to_string(), |c| c.tag.clone()), cable.is_none(), Member::Line(id))
+                            });
+                            let older = h.connections.iter().map(|c| {
+                                let ends = harness::texts(c);
+                                (format!("{} – {}", ends[0], ends[1]), stale.iter().any(|(t, c)| *t == tag && *c == ends), Member::Older(ends))
+                            });
+                            for (text, gone, member) in wires.chain(lines).chain(older) {
+                                let menu = row_menu::begin(ui, ("member", at.id, row_menu::content(&member)));
                                 ui.horizontal(|ui| {
-                                    ui.monospace(format!("{} – {}", k[0], k[1]));
-                                    if stale.iter().any(|(t, c)| *t == tag && *c == k) {
+                                    ui.monospace(text);
+                                    if gone {
                                         ui.colored_label(crate::style::lock(), tr("not in the schematic"));
                                     }
                                     if icons::button(ui, Icon::Delete, tr("Remove from the harness")).clicked() {
-                                        steps.push(Step::Unassign(hi, at.id, k.clone()));
+                                        steps.push(Step::Unassign(hi, at.id, member));
                                     }
                                 });
+                                menu.end(ui);
                             }
                         });
                     });
-                    let t = topology::build(&session.prj, an, &session.prj.harnesses[hi], &ws);
-                    let problems = topology::problems(&session.prj, an, &session.prj.harnesses[hi]).len();
+                    let t = an.harness_topology(&session.prj, h);
+                    let problems = topology::problems_in(&session.prj, h, &ws, &t).len();
                     let devices: Vec<String> = harness::connectors(&ws).into_iter().map(|c| c.device).collect();
                     let h = &mut after[hi];
                     ui.collapsing(tr("3D topology"), |ui| topology_section(ui, &mut st.view, h, &t, problems, at, &mut steps));
@@ -308,11 +335,34 @@ fn command_tag(prj: &Project, row: usize, id: u64) -> Result<String, String> {
     Ok(h.tag.clone())
 }
 
+/// The command that does the same as `step`, for a new harness, deleting one and taking a member out; none where it would
+/// reach something else.
+fn own_command(prj: &Project, step: &Step) -> Option<(&'static str, serde_json::Value)> {
+    match step {
+        Step::Add(structure) => Some(("create_harness", json!({ "structure": structure }))),
+        Step::Remove(row, id) => Some(("delete_harness", json!({ "harness": command_tag(prj, *row, *id).ok()? }))),
+        Step::Unassign(row, id, Member::Wire(key)) => {
+            let only = at_ref(prj, *row, *id).ok()?.wires.contains(key) && prj.harnesses.iter().filter(|h| h.wires.contains(key)).count() == 1;
+            let carried = prj.cables.iter().any(|c| c.core_of(*key).is_some());
+            (only && !carried).then(|| ("assign_harness", json!({ "harness": "", "connections": key.to_string() })))
+        }
+        Step::Unassign(row, id, Member::Line(line)) => {
+            let member = at_ref(prj, *row, *id).ok()?.lines.contains(line);
+            let tag = &prj.cables.iter().find(|c| c.id == *line)?.tag;
+            let only = tag == tag.trim() && prj.cables.iter().filter(|c| c.tag == *tag).count() == 1;
+            let harness = command_tag(prj, *row, *id).ok()?;
+            (member && only).then(|| ("set_harness_line", json!({ "harness": harness, "line": tag, "remove": true })))
+        }
+        _ => None,
+    }
+}
+
 /// Runs the click `step` as one undo step (an edit still open, a name typed, is committed first). Storing and dropping
 /// the topology and adding a protection or a fixing run the commands of the harness plugin; with the plugin switched
 /// off they give [`plugin_off`] and change nothing (the pane disables them); so does removing a protection or a fixing
-/// ([`by_command`]). The rest has no command that acts on a row (the commands find a harness by its tag, a protection by
-/// its id) and is a step of the pane. Gives the tag of the harness a step added.
+/// ([`by_command`]). A new harness, deleting one and taking a member out run their commands where these do the same; with
+/// the plugin off, or in a row no command finds (they find a harness by its tag, a protection by its id), they are steps
+/// of the pane. Gives the tag of the harness a step added.
 pub fn harness_step(session: &mut Session, plugins: &Plugins, step: Step) -> Result<Option<String>, String> {
     // Removing an entry runs a command only where the command does the same (`by_command`).
     let command_step = match &step {
@@ -332,11 +382,17 @@ pub fn harness_step(session: &mut Session, plugins: &Plugins, step: Step) -> Res
         }
         super::plugins_ui::run_named(session, plugins, name, args).map(|_| None)
     };
+    if commands_on(plugins) {
+        if let Some((name, args)) = own_command(&session.prj, &step) {
+            let made = super::plugins_ui::run_named(session, plugins, name, args)?;
+            return Ok(made["harness"].as_str().filter(|_| name == "create_harness").map(String::from));
+        }
+    }
     match step {
         Step::Add(structure) => {
             let mut added = None;
             edit_copy(session, "add_harness", |prj| {
-                let tag = prj.next_tag(&structure, "WH");
+                let tag = prj.allocate_tag(&structure, "WH");
                 let id = prj.new_id();
                 prj.harnesses.push(Harness { id, tag: tag.clone(), ..Default::default() });
                 added = Some(tag);
@@ -350,11 +406,15 @@ pub fn harness_step(session: &mut Session, plugins: &Plugins, step: Step) -> Res
             Ok(())
         })
         .map(|()| None),
-        Step::Unassign(row, id, connection) => edit_copy(session, "unassign_harness_connection", |prj| {
+        Step::Unassign(row, id, member) => edit_copy(session, "unassign_harness_connection", |prj| {
             let h = at_mut(prj, row, id)?;
-            let before = h.connections.len();
-            h.connections.retain(|c| harness::texts(c) != connection);
-            if h.connections.len() == before {
+            let before = h.wires.len() + h.lines.len() + h.connections.len();
+            match member {
+                Member::Wire(key) => h.wires.retain(|k| *k != key),
+                Member::Line(line) => h.lines.retain(|l| *l != line),
+                Member::Older(ends) => h.connections.retain(|c| harness::texts(c) != ends),
+            }
+            if h.wires.len() + h.lines.len() + h.connections.len() == before {
                 return Err(tr("Unknown connection").to_string());
             }
             Ok(())
@@ -548,6 +608,7 @@ pub fn protections_section(ui: &mut egui::Ui, h: &mut Harness, t: &Topology, at:
     let protection_ids: Vec<&str> = protection_ids.iter().map(String::as_str).collect();
     egui::Grid::new("hprot").striped(true).num_columns(6).show(ui, |ui| {
         for (i, p) in h.protections.iter_mut().enumerate() {
+            let menu = row_menu::begin(ui, ("protection", at.id, row_menu::content(p)));
             ui.monospace(&p.id);
             egui::ComboBox::from_id_salt(("hpk", i)).selected_text(p.kind.title()).show_ui(ui, |ui| {
                 for k in ProtectionKind::ALL {
@@ -562,16 +623,18 @@ pub fn protections_section(ui: &mut egui::Ui, h: &mut Harness, t: &Topology, at:
                 ui.add(egui::DragValue::new(&mut p.end).speed(0.01).range(0.0..=1.0).clamp_existing_to_range(false));
             });
             let command = by_command(&protection_ids, i);
-            if ui.add_enabled_ui(at.commands || !command, |ui| icons::button(ui, Icon::Delete, tr("Remove"))).inner.on_disabled_hover_text(plugin_off()).clicked() {
+            if ui.add_enabled_ui(at.commands || !command, |ui| icons::button(ui, Icon::Delete, tr("Remove"))).inner.refused(plugin_off()).clicked() {
                 steps.push(Step::RemoveProtection(at.row, at.id, i, p.id.clone()));
             }
             ui.end_row();
+            menu.end(ui);
         }
     });
     let fixing_ids: Vec<String> = h.fixings.iter().map(|f| f.id.clone()).collect();
     let fixing_ids: Vec<&str> = fixing_ids.iter().map(String::as_str).collect();
     egui::Grid::new("hfix").striped(true).num_columns(6).show(ui, |ui| {
         for (i, f) in h.fixings.iter_mut().enumerate() {
+            let menu = row_menu::begin(ui, ("fixing", at.id, row_menu::content(f)));
             ui.monospace(&f.id);
             egui::ComboBox::from_id_salt(("hfk", i)).selected_text(f.kind.title()).show_ui(ui, |ui| {
                 for k in FixingKind::ALL {
@@ -582,10 +645,11 @@ pub fn protections_section(ui: &mut egui::Ui, h: &mut Harness, t: &Topology, at:
             segment_combo(ui, ("hfs", i), &mut f.segment, t, false);
             ui.add(egui::DragValue::new(&mut f.location).speed(0.01).range(0.0..=1.0).clamp_existing_to_range(false)).on_hover_text(tr("Location along the segment, 0 … 1"));
             let command = by_command(&fixing_ids, i);
-            if ui.add_enabled_ui(at.commands || !command, |ui| icons::button(ui, Icon::Delete, tr("Remove"))).inner.on_disabled_hover_text(plugin_off()).clicked() {
+            if ui.add_enabled_ui(at.commands || !command, |ui| icons::button(ui, Icon::Delete, tr("Remove"))).inner.refused(plugin_off()).clicked() {
                 steps.push(Step::RemoveFixing(at.row, at.id, i, f.id.clone()));
             }
             ui.end_row();
+            menu.end(ui);
         }
     });
     ui.horizontal(|ui| {

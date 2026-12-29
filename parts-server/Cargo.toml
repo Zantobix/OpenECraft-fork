@@ -11,22 +11,25 @@ path = "src/main.rs"
 
 [dependencies]
 openecraft-parts = { path = "../crates/openecraft-parts" }
+openecraft-core = { path = "../crates/openecraft-core" }
 openecraft-i18n = { path = "../crates/openecraft-i18n" }
-axum = "0.8"
+axum = { workspace = true }
 openecraft-auth = { path = "../crates/openecraft-auth" }
 openecraft-web = { path = "../crates/openecraft-web" }
 rusqlite = { version = "0.37", features = ["bundled"] }
 zstd = "0.13"
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal"] }
-tower-http = { version = "0.7", features = ["cors"] }
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-clap = { version = "4", features = ["derive", "env"] }
-log = "0.4"
-env_logger = "0.11"
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "net", "fs", "io-util", "sync"] }
+http-body-util = { workspace = true }
+tower-http = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+clap = { workspace = true }
+log = { workspace = true }
+env_logger = { workspace = true }
 
 [dev-dependencies]
-tower = { version = "0.5", features = ["util"] }
-http-body-util = "0.1"
-ring = "0.17"
-base64 = "0.22"
+# The time limits of tests, skipped in release builds (timing).
+openecraft-base = { path = "../crates/openecraft-base" }
+tower = { workspace = true }
+ring = { workspace = true }
+base64 = { workspace = true }

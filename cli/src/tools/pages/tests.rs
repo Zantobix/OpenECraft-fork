@@ -1,5 +1,7 @@
 use super::*;
 use crate::testing::*;
+use openecraft_core::model::compare::Stored;
+use openecraft_core::model::revision::{Revision, Snapshot};
 
 #[test]
 fn pages_are_added_renamed_and_deleted() {
@@ -277,4 +279,108 @@ ENDSEC
 EOF
 ").unwrap();
     one_step(&mut s, "import_dxf", json!({ "path": file.to_str().unwrap() }), "import_dxf");
+}
+
+/// A drawing with a block whose reference has the device tag -M77.
+const TAGGED_DXF: &str = "0\nSECTION\n2\nBLOCKS\n0\nBLOCK\n8\n0\n2\nMOTOR\n10\n0\n20\n0\n0\nCIRCLE\n8\n0\n10\n0\n20\n0\n40\n5\n0\nENDBLK\n0\nENDSEC\n\
+0\nSECTION\n2\nENTITIES\n0\nINSERT\n8\n0\n66\n1\n2\nMOTOR\n10\n50\n20\n50\n0\nATTRIB\n8\n0\n10\n60\n20\n50\n40\n2.5\n1\n-M77\n2\nTAG\n0\nSEQEND\n8\n0\n0\nENDSEC\n0\nEOF\n";
+
+#[test]
+fn a_dry_run_shows_what_a_drawing_would_add() {
+    let mut s = session();
+    run(&mut s, "new_project", json!({ "demo": true })).unwrap();
+    let dir = temp_dir("dxf-dry-run");
+    let (dxf, dwg) = (dir.join("plant.dxf"), dir.join("plant.dwg"));
+    std::fs::write(&dxf, TAGGED_DXF).unwrap();
+    std::fs::write(&dwg, dwg::from_dxf(TAGGED_DXF).unwrap()).unwrap();
+    for (tool, path) in [("import_dxf", &dxf), ("import_dwg", &dwg)] {
+        let args = |dry: bool| json!({ "path": path.to_str().unwrap(), "symbols": true, "after": "1", "dry_run": dry });
+        let (before, steps) = (s.project().unwrap().clone(), s.steps());
+        let p = run(&mut s, tool, args(true)).unwrap();
+        assert!(*s.project().unwrap() == before && s.steps() == steps, "{tool}: a dry run changes nothing");
+        assert_eq!((&p["system"], &p["whole"]), (&json!("dxf"), &json!(true)));
+        let rows: Vec<_> = p["rows"].as_array().unwrap().iter().map(|r| (r["kind"].as_str().unwrap(), r["action"].as_str().unwrap())).collect();
+        assert_eq!(rows, [("document", "add"), ("symbol", "add"), ("device", "add")], "{p}");
+        let r = one_step(&mut s, tool, args(false), tool);
+        assert_eq!(p["rows"][0]["key"], r["name"]);
+        // Again: only the page is new.
+        let p = run(&mut s, tool, args(true)).unwrap();
+        let rows: Vec<_> = p["rows"].as_array().unwrap().iter().map(|r| r["action"].as_str().unwrap()).collect();
+        assert_eq!(rows, ["add", "unchanged", "unchanged"], "{p}");
+        run(&mut s, "undo", json!({})).unwrap();
+    }
+    refused(&mut s, "import_dxf", json!({ "path": dxf.to_str().unwrap(), "after": "Nope", "dry_run": true }));
+    std::fs::write(&dxf, "not a drawing").unwrap();
+    refused(&mut s, "import_dxf", json!({ "path": dxf.to_str().unwrap(), "dry_run": true }));
+}
+
+/// The user symbols the project of `file` lists for the block of [`TAGGED_DXF`], and whether its check knows them all.
+fn motors(file: &std::path::Path) -> (Vec<String>, bool) {
+    let mut s = session();
+    run(&mut s, "open_project", json!({ "path": file.to_str().unwrap() })).unwrap();
+    let found = run(&mut s, "list_symbols", json!({ "query": "motor" })).unwrap();
+    let check = run(&mut s, "check", json!({})).unwrap().to_string();
+    (found.as_array().unwrap().iter().map(|f| f["key"].as_str().unwrap().to_string()).filter(|k| k.starts_with("user:")).collect(), !check.contains("Unknown symbol"))
+}
+
+#[test]
+fn symbols_of_a_drawing_are_known_after_the_project_is_opened_again() {
+    let dir = temp_dir("dxf-symbols");
+    let dxf = dir.join("plant.dxf");
+    std::fs::write(&dxf, TAGGED_DXF).unwrap();
+    let known = (vec!["user:dxf:motor".to_string()], true);
+    for file in [dir.join("new.oec"), dir.join("new").join("new.oecproj")] {
+        let mut s = new_session();
+        run(&mut s, "import_dxf", json!({ "path": dxf.to_str().unwrap(), "symbols": true })).unwrap();
+        run(&mut s, "save_project", json!({ "path": file.to_str().unwrap() })).unwrap();
+        let mut old = s.project().unwrap().clone();
+        drop(s);
+        assert_eq!(motors(&file), known, "{}", file.display());
+
+        // The same project as version 0.1.7 left it: with keys without the prefix of user symbols (#2156).
+        old.symbols.iter_mut().for_each(|u| u.key = "dxf_motor".into());
+        old.pages.iter_mut().flat_map(|p| &mut p.symbols).for_each(|s| s.sym = "dxf_motor".into());
+        // With a release that keeps its project.
+        let then = std::sync::Arc::new(old.clone());
+        old.revisions.push(Revision { name: "A".into(), pages: Snapshot(std::sync::Arc::new(then.pages.clone())), project: Stored(then), ..Default::default() });
+        let file = file.with_file_name("old").join(file.file_name().unwrap());
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        if openecraft_core::store::layout::is_manifest(&file) {
+            openecraft_core::store::ProjectFolderStore::create(&file, &old).unwrap();
+        } else {
+            std::fs::write(&file, old.to_json()).unwrap();
+        }
+        let files = || walk_files(file.parent().unwrap()).into_iter().filter(|f| f.extension().is_some_and(|e| e == "json" || e == "oec")).map(|f| (std::fs::read_to_string(&f).unwrap(), f)).collect::<Vec<_>>();
+        let named = |key: &str| files().iter().filter(|(text, _)| text.contains(&format!("\"{key}\""))).count();
+        assert!(named("dxf_motor") > 0);
+        let before = files();
+        assert_eq!(motors(&file), known, "{}", file.display());
+        assert!(files() == before, "opening writes nothing");
+        // An edit of another page saves it; it opens again.
+        let mut s = session();
+        run(&mut s, "open_project", json!({ "path": file.to_str().unwrap() })).unwrap();
+        run(&mut s, "set_page", json!({ "page": "1", "description": "Edited" })).unwrap();
+        run(&mut s, "save_project", json!({})).unwrap();
+        drop(s);
+        assert_eq!(motors(&file), known, "{}", file.display());
+        let mut s = session();
+        run(&mut s, "open_project", json!({ "path": file.to_str().unwrap() })).unwrap();
+        let release = &s.project().unwrap().revisions[0];
+        assert!(*release.pages.0 == release.project.0.pages, "{}", file.display());
+        assert!(release.pages.0.iter().flat_map(|p| &p.symbols).all(|s| release.project.0.symbol(&s.sym).is_some()));
+    }
+}
+
+/// Numbers that are finite in the drawing and no longer once they are placed: no file holds them.
+#[test]
+fn a_drawing_whose_places_are_not_finite_is_refused() {
+    let mut s = session();
+    run(&mut s, "new_project", json!({ "demo": true })).unwrap();
+    let file = temp_dir("dxf-not-finite").join("far.dxf");
+    let line = "0\nLINE\n8\n0\n10\n3.3e38\n20\n5\n11\n-3.3e38\n21\n60\n";
+    std::fs::write(&file, format!("0\nSECTION\n2\nENTITIES\n{line}0\nENDSEC\n0\nEOF\n")).unwrap();
+    let before = s.project().unwrap().clone();
+    let e = run(&mut s, "import_dxf", json!({ "path": file.to_str().unwrap() })).unwrap_err();
+    assert!(e.contains("not a finite number"), "{e}");
+    assert!(*s.project().unwrap() == before && !s.can_undo());
 }

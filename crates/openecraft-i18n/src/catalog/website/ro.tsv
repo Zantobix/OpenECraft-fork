@@ -400,7 +400,6 @@ Step by step	Pas cu pas
 Switch the language while you work: menus, generated reports and check messages follow at once. Try it, this page and the demos switch too.	Schimbați limba în timp ce lucrați: meniurile, rapoartele generate și mesajele verificărilor se schimbă imediat. Încercați, se schimbă și această pagină și demonstrațiile.
 Symbol libraries	Biblioteci de simboluri
 Symbol library	Bibliotecă de simboluri
-Symbol: {}	Simbol: {}
 Tap to explore the panel	Atingeți pentru a explora tabloul
 Tap to work in the editor	Atingeți pentru a lucra în editor
 Teach electrical planning with free, open source CAE software that runs in the browser: a tutorial, example projects from the first circuit up and 20 languages.	Predați proiectarea electrică cu un software CAE gratuit și open source care rulează în browser: un tutorial, proiecte exemplu de la primul circuit și 20 de limbi.
@@ -543,6 +542,7 @@ within the limit	în limită
 {} electrical symbols of the category {}, drawn by OpenECraft, the free open source electrical CAE: {}	Simboluri electrice ({}) din categoria {}, desenate de OpenECraft, CAE-ul electric gratuit și open source: {}
 {} pages	Pagini: {}
 {} projects that come with OpenECraft, from a lamp circuit to a whole building. Each has its sheets, its PDF and a link that opens it in the live demo.	Proiectele livrate cu OpenECraft, {} la număr, de la un circuit de lămpi până la o clădire întreagă. Fiecare are foile sale, PDF-ul său și un link care îl deschide în demonstrația live.
+{} symbols	Simboluri: {}
 {} symbols of the category {} with their drawings, identifying letters and connection points. They come with OpenECraft, free to use in your schematics.	Simboluri ({}) din categoria {}, cu desenele, literele de identificare și punctele lor de conexiune. Sunt livrate cu OpenECraft și pot fi folosite liber în schemele dumneavoastră.
 {} – example project | OpenECraft	{} – proiect exemplu | OpenECraft
 {} – schematic symbols | OpenECraft	{} – simboluri pentru scheme | OpenECraft

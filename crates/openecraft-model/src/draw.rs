@@ -45,10 +45,23 @@ pub enum Ink {
     Paper,
 }
 
+/// Lines and areas a page may draw more than once, such as the front view of a part.
+pub struct Shapes<'a> {
+    /// Where their origin lies on the page.
+    pub at: P,
+    pub ink: Ink,
+    /// What tells them from others, equal only for equal drawings, and their bounds around the origin.
+    pub outline: &'a dyn Fn() -> (u64, R),
+}
+
 pub trait Draw {
     fn line(&mut self, a: P, b: P, width: f32, ink: Ink, dashed: bool);
     fn poly(&mut self, pts: &[P], closed: bool, width: f32, ink: Ink, fill: bool);
     fn circle(&mut self, c: P, r: f32, width: f32, ink: Ink, fill: bool);
+    /// The outline `pts` filled without its `holes`.
+    fn area(&mut self, pts: &[P], holes: &[Vec<P>], ink: Ink) {
+        self.poly(&crate::model::region::joined(pts, holes), true, 0.0, ink, true);
+    }
     fn text(&mut self, pos: P, text: &str, size: f32, h: Anchor, v: VAnchor, ink: Ink);
     /// Text with rotation and style (free texts); back ends that cannot draw them
     /// show the plain text.
@@ -91,10 +104,20 @@ pub trait Draw {
     }
     /// The symbol the next link leads to (`symbol_targets`); back ends that link to pages need it not.
     fn link_symbol(&mut self, _id: u64) {}
+    /// Whether this back end keeps links; one that does not is spared placing them over the parts
+    /// of a text (a cross reference to hundreds of points measures every part).
+    fn links(&self) -> bool {
+        true
+    }
     /// Width of `part` of the plain text `text` (a prefix or a word of it) at `size`, as
     /// this back end draws `text`; links over parts of a text are placed with it.
     fn measure(&self, part: &str, _text: &str, size: f32) -> f32 {
         crate::text::drawn_width(part, size, false)
+    }
+    /// [`Draw::measure`] of the beginnings of `text` up to the byte positions `ends` (rising), in one pass: a cross
+    /// reference to hundreds of points asks for hundreds. A back end with a `measure` of its own has its own here too.
+    fn measure_to(&self, text: &str, ends: &[usize], size: f32) -> Vec<f32> {
+        crate::text::drawn_widths(text, ends, size, false)
     }
     /// Marks the area `min`..`max` as a hyperlink (PDF and SVG export).
     fn link_url(&mut self, _min: P, _max: P, _url: &str) {}
@@ -118,11 +141,20 @@ pub trait Draw {
     /// The following elements up to [`Draw::end_symbol`] draw the placed symbol `s`
     /// with its texts (DXF / DWG: a block reference).
     fn begin_symbol(&mut self, _def: &SymbolDef, _s: &SymbolInst) {}
+    /// Draws shapes that repeat, kept once and placed at each position (PDF and SVG export); `draw` draws them around
+    /// the origin, without texts and pictures. False: the caller draws them in place.
+    fn shapes(&mut self, _shapes: &Shapes, _draw: &dyn Fn(&mut dyn Draw)) -> bool {
+        false
+    }
     fn end_symbol(&mut self) {}
     /// The following elements draw the item `id` of the page (a wire, a free text, a
     /// shape, …); None: no item of the page (frame, reports). Placed symbols say so with
     /// [`Draw::begin_symbol`].
     fn item(&mut self, _id: Option<u64>) {}
+    /// The following elements draw an item of a reference drawing `size` mm large on the page;
+    /// the canvas scene leaves it out where it is smaller than half a pixel, as [`Draw::view`]
+    /// does on screen. None: drawn at every size.
+    fn detail(&mut self, _size: Option<f32>) {}
     /// The following texts show the field `name` of the symbol, such as `TAG` or
     /// `PIN_1` (DXF / DWG: attributes); None = plain texts.
     fn field(&mut self, _name: Option<&str>) {}

@@ -22,14 +22,12 @@ impl Default for Endpoint {
 
 impl Endpoint {
     fn url(&self, path: &str) -> String {
+        crate::pins::server(&self.url);
         api::url(&self.url, path)
     }
 
-    fn authorized(&self, mut req: ehttp::Request) -> ehttp::Request {
-        if !self.token.trim().is_empty() {
-            req.headers.insert("Authorization", format!("Bearer {}", self.token.trim()));
-        }
-        req
+    fn authorized(&self, req: ehttp::Request) -> ehttp::Request {
+        with_token(req, &self.token)
     }
 
     fn json<T: serde::Serialize + ?Sized>(&self, method: ehttp::Method, path: &str, body: &T) -> ehttp::Request {
@@ -247,6 +245,17 @@ impl Endpoint {
         self.authorized(with_content_type(ehttp::Request::post(self.url(&format!("{API_PREFIX}/import")), body), content_type))
     }
 
+    /// GET /api/v1/catalogs/{id}/parts.zip: the catalog as a ZIP archive of its parts folder.
+    pub fn export_catalog(&self, id: &str) -> ehttp::Request {
+        self.authorized(ehttp::Request::get(self.url(&api::catalog_zip_path(id))))
+    }
+
+    /// POST /api/v1/catalogs/{id}/parts.zip: imports a ZIP archive of a parts folder into the
+    /// catalog → `ImportResult` with the parts that failed.
+    pub fn import_catalog(&self, id: &str, zip: Vec<u8>) -> ehttp::Request {
+        self.authorized(with_content_type(ehttp::Request::post(self.url(&api::catalog_zip_path(id)), zip), "application/zip"))
+    }
+
     /// GET /api/v1/export.csv
     pub fn export(&self) -> ehttp::Request {
         self.authorized(ehttp::Request::get(self.url(&format!("{API_PREFIX}/export.csv"))))
@@ -256,6 +265,15 @@ impl Endpoint {
 /// Bodies from this size on are sent once the server has asked for them
 /// (`Expect: 100-continue`); smaller ones fit into the buffers of the connection.
 const ASK_FIRST: usize = 64 * 1024;
+
+/// `req` with the sign-in `token` of a server; unchanged without one.
+pub(crate) fn with_token(mut req: ehttp::Request, token: &str) -> ehttp::Request {
+    let token = token.trim();
+    if !token.is_empty() {
+        req.headers.insert("Authorization", format!("Bearer {token}"));
+    }
+    req
+}
 
 /// Sets the content type. `Headers::insert` would add a second one next to the
 /// `text/plain` ehttp sets for requests with a body, and the server uses the first.

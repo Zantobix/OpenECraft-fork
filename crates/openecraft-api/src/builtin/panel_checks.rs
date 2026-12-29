@@ -3,18 +3,30 @@
 //! manufacturability ([`openecraft_core::panel::validate`]), with commands for their
 //! rules.
 
-use crate::builtin::common::{num_in, NO_MAX};
+use crate::builtin::common::{enclosure_index, num_in, NO_MAX};
 use crate::params::{optional, param, Args, Kind};
 use crate::{Ctx, Registry};
 use crate::{Info, Plugin, Text};
+use openecraft_analysis::checks::unfixed;
 use openecraft_core::model::Project;
 use openecraft_core::panel::{self, thermal, ClassRule, Enclosure, PanelRules};
 use openecraft_core::issue::Issue;
+use openecraft_core::report_queries::Area;
 use openecraft_i18n::{tr, tr_const, tr_fmt};
 use serde_json::{json, Value};
 
 const ENCLOSURE: &str = tr_const!("Enclosure (location, e.g. +CAB1)");
 const CLASS: &str = tr_const!("Collision class: power, drive, control, signal, terminal, rail, duct, busbar, cutout, accessory, an own class or * for any");
+
+/// What evaluating constraints reads: the items, and the parts and devices that tell how an item is turned.
+const CONSTRAINT_READS: &[Area] = &[Area::Layout, Area::Parts, Area::Rest];
+
+/// What the layout checks read: the layout with the devices, parts and macros of its items, and the pages.
+const LAYOUT_READS: &[Area] = &[Area::Pages, Area::Rest];
+
+fn layout_issues(prj: &Project) -> Vec<Issue> {
+    prj.layout.enclosures.iter().flat_map(|e| panel::validate(prj, e)).map(|f| Issue::plain(f.severity, f.message, None)).collect()
+}
 
 pub struct PanelChecks;
 
@@ -29,10 +41,16 @@ impl Plugin for PanelChecks {
     }
 
     fn register(&self, reg: &mut Registry) -> Result<(), String> {
-        reg.check("panel_layout", tr_const!("Panel layout checks"), |prj, _| {
-            Ok(prj.layout.enclosures.iter().flat_map(|e| panel::validate(prj, e)).map(|f| Issue::plain(f.severity, f.message, None)).collect())
-        })
-        .command_ctx(
+        reg.check("panel_layout", tr_const!("Panel layout checks"), |prj, _| Ok(layout_issues(prj)))
+            .check_reads(LAYOUT_READS, |rd| Ok(layout_issues(&rd.view(LAYOUT_READS))))
+            .check_trade("mechanical")
+            .check_stored()
+            .explain(tr_const!("The layout of an enclosure cannot be built or operated as drawn: items collide or lie outside the mounting area, a clearance for mounting, ventilation or EMC is too small, or a height or temperature is out of its limits. Fix: move the items named apart or into the mounting area, choose a larger enclosure, or correct the size and clearances of the part.")).without_fix(unfixed::of("panel_layout"));
+        reg.check("layout_constraints", tr_const!("Constraints of the panel layout"), |prj, _| Ok(panel::constraints::problems(prj)))
+            .check_reads(CONSTRAINT_READS, |rd| Ok(panel::constraints::problems(&rd.view(CONSTRAINT_READS))))
+            .check_trade("mechanical")
+            .explain(tr_const!("A constraint says how two items of an enclosure lie to each other. Items can be moved off it: nothing follows by itself. Fix: move the items back, change the value of the constraint, or delete it.")).without_fix(unfixed::of("layout_constraints"));
+        reg.command_ctx(
             "check_panel",
             tr_const!("Checks the panel layout: collisions, clearances (mounting, ventilation, EMC), service space, heights above the floor, collision classes, temperatures and manufacturability"),
             vec![optional("enclosure", Kind::Str, ENCLOSURE)],
@@ -106,10 +124,6 @@ impl Plugin for PanelChecks {
         );
         Ok(())
     }
-}
-
-fn enclosure_index(prj: &Project, name: &str) -> Result<usize, String> {
-    prj.layout.enclosures.iter().position(|e| e.name == name).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No enclosure named {}", name)))
 }
 
 fn rules_json(r: &PanelRules) -> Value {

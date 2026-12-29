@@ -14,7 +14,7 @@ fn rust_files(dir: &Path) -> Vec<PathBuf> {
     out
 }
 
-/// The split project folder is reached through `store` (`ProjectStore`, `store::split_folder`):
+/// The split project folder is reached through `store` (`ProjectStore`, `FolderStore`):
 /// only `store` itself and `storage` name the folder module, so storage logic outside fails here.
 #[test]
 fn the_storage_folder_module_is_named_only_inside_store() {
@@ -28,49 +28,98 @@ fn the_storage_folder_module_is_named_only_inside_store() {
             found.push(file.display().to_string());
         }
     }
-    assert!(found.is_empty(), "use store::split_folder instead of the storage folder module in:\n{}", found.join("\n"));
+    assert!(found.is_empty(), "use store::FolderStore instead of the storage folder module in:\n{}", found.join("\n"));
 }
 
-/// Files that still call the folder functions through the `store::split_folder` facade:
-/// `is_index` and `place` (paths) and `Tracked` / `save_tracked` / `open_tracked` (a save that
-/// compares with the files read). A project folder (`.oecproj`) goes through `ProjectFolderStore`;
-/// only the split `.oecp` format keeps these callers until it is retired (roadmap 3.2 PR 5), because
-/// `FolderStore` counts no foreign changes yet. This list may only shrink.
-const SPLIT_FOLDER_CALLERS: &[&str] = &[
-    // split `.oecp` save and open with `Tracked` foreign tracking; also `place` for a new manifest
-    "cli/src/session.rs",
-    // split `.oecp` save and open with `Tracked` foreign tracking (the editor-neutral session)
-    "crates/openecraft-session/src/session.rs",
-    // tests of the split `.oecp` foreign tracking of the session
-    "crates/openecraft-session/src/session/tests.rs",
-    // split `.oecp` open through `open_tracked` (foreign tracking)
-    "openecraft/src/app.rs",
-    // opens a split `.oecp` through `open_tracked`; `place` for the manifest of a new project folder
-    "openecraft/src/app/files.rs",
-    // split `.oecp` save through `save_tracked`
-    "crates/openecraft-panes/src/io.rs",
-    // the project server stores shared projects in the split format
-    "project-server/src/store.rs",
+/// Plan 3.6: the title blocks are read through the standards of the project (`forms::find`, `forms::names`,
+/// `Project::library_title_block`). Only these files name the field that holds General's own: they edit, count,
+/// convert or store it, or follow the rename of a property through General and every standard (`schema.rs`).
+const GENERAL_TITLE_BLOCKS: &[&str] = &[
+    "crates/openecraft-api/src/builtin/sheets.rs",
+    "crates/openecraft-core/src/forms.rs",
+    "crates/openecraft-core/src/storage/library.rs",
+    "crates/openecraft-core/src/transfer.rs",
+    "crates/openecraft-core/src/unused_items.rs",
+    "crates/openecraft-epr/src/epr/convert.rs",
+    "crates/openecraft-model/src/identity.rs",
+    "crates/openecraft-model/src/model/standards.rs",
+    "crates/openecraft-model/src/schema.rs",
+    "crates/openecraft-model/src/text_sizes.rs",
+    "crates/openecraft-panes/src/app/forms_ui.rs",
 ];
 
 #[test]
-fn the_split_folder_facade_is_used_only_by_the_pinned_callers() {
-    let needle = format!("{}{}", "split", "_folder");
-    let mut found = Vec::new();
-    for file in all_rust_files() {
-        let name = display(&file);
-        if name.starts_with("crates/openecraft-core/src/store") || name == "openecraft/src/conventions/tests.rs" || SPLIT_FOLDER_CALLERS.contains(&name.as_str()) {
-            continue;
-        }
-        let text = std::fs::read_to_string(&file).unwrap();
-        if text.lines().any(|l| !l.trim_start().starts_with("//") && l.contains(&needle)) {
-            found.push(name);
-        }
-    }
-    assert_pins_in_use(SPLIT_FOLDER_CALLERS, |text| text.lines().any(|l| !l.trim_start().starts_with("//") && l.contains(&needle)));
-    assert!(found.is_empty(), "load and save through ProjectStore (FolderStore) instead of store::split_folder in:
-{}", found.join("
-"));
+fn title_blocks_are_read_through_the_standards() {
+    let names = |text: &str| text.lines().any(|l| !l.trim_start().starts_with("//") && l.contains("forms.title_blocks"));
+    let found: Vec<String> = all_rust_files()
+        .iter()
+        .filter(|f| !is_test_file(f) && names(&std::fs::read_to_string(f).unwrap()))
+        .map(|f| display(f))
+        .filter(|n| !GENERAL_TITLE_BLOCKS.contains(&n.as_str()))
+        .collect();
+    assert_pins_in_use(GENERAL_TITLE_BLOCKS, names);
+    assert!(found.is_empty(), "read title blocks with forms::find, forms::names or Project::library_title_block in: {found:?}");
+}
+
+/// Plan 3.6: the report forms, schemes and definitions are read through the standards of the project too
+/// (`forms::report_form`, `forms::schemes`, `forms::report_definitions`, `Project::library_report_*`). Only these
+/// files name the fields that hold General's own.
+const GENERAL_REPORT_FORMS: &[&str] = &[
+    "crates/openecraft-api/src/builtin/reports.rs",
+    "crates/openecraft-core/src/forms.rs",
+    "crates/openecraft-core/src/storage/library.rs",
+    "crates/openecraft-core/src/transfer.rs",
+    "crates/openecraft-core/src/unused_items.rs",
+    "crates/openecraft-model/src/identity.rs",
+    "crates/openecraft-model/src/model/standards.rs",
+    "crates/openecraft-model/src/schema.rs",
+    "crates/openecraft-model/src/text_sizes.rs",
+    "crates/openecraft-panes/src/app/forms_ui.rs",
+];
+
+#[test]
+fn report_forms_are_read_through_the_standards() {
+    let names = |text: &str| text.lines().any(|l| !l.trim_start().starts_with("//") && ["forms.reports", "forms.schemes", "forms.report_defs"].iter().any(|f| l.contains(f)));
+    let found: Vec<String> = all_rust_files()
+        .iter()
+        .filter(|f| !is_test_file(f) && names(&std::fs::read_to_string(f).unwrap()))
+        .map(|f| display(f))
+        .filter(|n| !GENERAL_REPORT_FORMS.contains(&n.as_str()))
+        .collect();
+    assert_pins_in_use(GENERAL_REPORT_FORMS, names);
+    assert!(found.is_empty(), "read report forms with forms::report_form, forms::schemes, forms::report_definitions or Project::library_report_* in: {found:?}");
+}
+
+/// Plan 3.6: the global replacement tables, the labeling schemes, the import schemes and the export profiles are read
+/// through the standards of the project too (`tables::lookup`, `marking::schemes`, `interchange::schemes`,
+/// `interchange::profiles`, `Project::library_*`). Only these files name the fields that hold General's own.
+const GENERAL_NAMED_KINDS: &[&str] = &[
+    "crates/openecraft-api/src/builtin/management.rs",
+    "crates/openecraft-api/src/builtin/numbering.rs",
+    "crates/openecraft-api/src/builtin/wiring.rs",
+    "crates/openecraft-core/src/storage/library.rs",
+    "crates/openecraft-core/src/storage/merge.rs",
+    "crates/openecraft-core/src/unused_items.rs",
+    "crates/openecraft-design/src/interchange.rs",
+    "crates/openecraft-model/src/identity.rs",
+    "crates/openecraft-model/src/model/standards.rs",
+    // The rename of a property follows General and every standard.
+    "crates/openecraft-model/src/schema.rs",
+    "crates/openecraft-panes/src/app/engineering/steps.rs",
+];
+
+#[test]
+fn kinds_chosen_by_name_are_read_through_the_standards() {
+    let fields = ["property_db.replacements", "marking.schemes", "integration.import_schemes", "integration.export_profiles", "prj.numbering_schemes", "prj.comparison_schemes"];
+    let names = |text: &str| text.lines().any(|l| !l.trim_start().starts_with("//") && fields.iter().any(|f| l.contains(f)));
+    let found: Vec<String> = all_rust_files()
+        .iter()
+        .filter(|f| !is_test_file(f) && names(&std::fs::read_to_string(f).unwrap()))
+        .map(|f| display(f))
+        .filter(|n| !GENERAL_NAMED_KINDS.contains(&n.as_str()))
+        .collect();
+    assert_pins_in_use(GENERAL_NAMED_KINDS, names);
+    assert!(found.is_empty(), "read these kinds with tables::lookup, marking::schemes, interchange::schemes, interchange::profiles, item_numbers::schemes or Project::library_* in: {found:?}");
 }
 
 /// Plan 2.20 PR 4: the number of a connection is on its definition points. `Wire::number` and
@@ -108,7 +157,8 @@ fn wire_numbers_are_written_only_by_the_load_migration() {
 /// Files that still read and write a project folder through `ProjectFolder` itself (load,
 /// save, commit, archive, import) instead of the `ProjectStore` trait (`ProjectFolderStore`,
 /// roadmap 3.2). New code goes through the trait; this list may only shrink.
-/// What is left is the archive (`.oecz`) of a folder: it packs the `models/` and `library/`
+/// What is left is the archive (`.oecz`) of a folder (one of a project without a folder is
+/// `ArchiveStore`): it packs the `models/` and `library/`
 /// files of the folder itself, which are no part of a store's project.
 const PROJECT_FOLDER_CALLERS: &[&str] = &["cli/src/tools/management.rs", "openecraft/src/app/projects_ui.rs"];
 
@@ -197,9 +247,10 @@ fn store_modules_call_files_only_through_the_file_system_layer() {
 
 /// Functions of store modules that may read the clock of std: the writer thread of the
 /// operation journal (its batching and flush timers), which runs only where there are
-/// threads (not in the browser, where the journal writes inline). The rest of the file is
+/// threads (not in the browser, where the journal writes inline), and the deadline of the
+/// handshake of a share on its socket (the browser has none). The rest of the file is
 /// checked, its imports too.
-const STD_CLOCK_CALLERS: &[(&str, &str)] = &[("crates/openecraft-core/src/store/journal.rs", "fn run(")];
+const STD_CLOCK_CALLERS: &[(&str, &str)] = &[("crates/openecraft-core/src/store/journal.rs", "fn run("), ("crates/openecraft-core/src/store/share/wire.rs", "fn deadline(")];
 
 /// Modules outside the store that it calls and that must not read the clock of std either:
 /// the record of the computer the working copy keeps (its temporary file).
@@ -255,7 +306,7 @@ fn store_modules_read_no_clock_or_process_of_std() {
             continue;
         }
         let mut text = std::fs::read_to_string(&file).unwrap();
-        if let Some((_, function)) = STD_CLOCK_CALLERS.iter().find(|(pinned, _)| *pinned == name) {
+        for (_, function) in STD_CLOCK_CALLERS.iter().filter(|(pinned, _)| *pinned == name) {
             text = outside_function(&text, function);
         }
         found.extend(std_clock_calls(&text).into_iter().map(|c| format!("{name}: {c}")));
@@ -493,20 +544,22 @@ const CORE_RULES: &[(&str, &[&str])] = &[
     // 1 foundations: the modules of `openecraft-base` (see `base_modules`), which cannot
     // refer to core at all; the compiler enforces that
     // 2 symbols
-    ("symbols", &["geom"]),
+    // the shipped symbols are read as the symbol files of a project (`symlib::to_def`, roadmap 3.32)
+    ("symbols", &["geom", "symlib"]),
     ("symlib", &["geom", "model", "symbols", "text"]),
     // 3 the project file format (data only)
-    ("model", &["geom", "graphics", "objectid", "phases", "placements", "properties", "sort_key", "structure", "symbols", "symlib", "units", "uuid"]),
+    ("model", &["geom", "graphics", "item_number", "objectid", "options", "phases", "placements", "properties", "sort_key", "structure", "symbols", "symlib", "table", "units", "uuid"]),
     // 4 evaluation of the model
     ("index", &["changes", "frame", "geom", "model", "properties", "references", "sections", "structure", "symbols", "symlib"]),
-    ("netlist", &["changes", "device_boxes", "geom", "harness", "issue", "model", "panel", "potentials", "strips", "symbols", "symlib", "wirenum"]),
+    ("netlist", &["changes", "device_boxes", "frame", "geom", "harness", "issue", "model", "panel", "parallel", "potentials", "strips", "symbols", "symlib", "wirenum"]),
     ("structure", &["geom", "model", "ops", "sections", "sort_key"]),
     ("sections", &["model"]),
     ("placements", &["engine", "model", "representation", "symbols"]),
     ("points", &["model", "symbols", "symlib"]),
     ("representation", &["model", "settings", "symbols"]),
-    ("placement_ops", &["device_boxes", "geom", "model", "ops", "panel", "placements", "properties", "representation", "routing", "symbols"]),
-    ("engine", &["geom", "model", "objectid"]),
+    ("symbol_inputs", &["geom", "issue", "model", "netlist", "ops", "symbols", "symlib"]),
+    ("placement_ops", &["device_boxes", "geom", "model", "ops", "panel", "part_macros", "placements", "properties", "representation", "routing", "symbols", "symlib"]),
+    ("engine", &["finite", "geom", "model", "objectid", "options"]),
     ("page_tree", &["model", "sections", "structure"]),
     ("allocation", &["frame", "geom", "model"]),
     ("frame", &["geom", "model"]),
@@ -516,143 +569,195 @@ const CORE_RULES: &[(&str, &[&str])] = &[
     ("numbering", &["allocation", "frame", "index", "model", "ops", "sections", "structure"]),
     ("arrange", &["geom", "model", "ops", "routing", "symlib"]),
     ("search", &["model", "properties", "schema", "symbols"]),
-    ("unplaced", &["model", "parts", "plc", "plc_hw", "symbols"]),
+    ("unplaced", &["model", "parts", "plc", "plc_hw", "plugs", "symbols"]),
+    ("unused_items", &["block_format", "forms", "frame", "functions", "marking", "model", "preplanning", "properties"]),
     ("mounting", &["model"]),
     ("wirenum", &["frame", "model", "netlist"]),
-    ("changes", &["engine", "model"]),
+    ("changes", &["engine", "model", "options"]),
     ("history", &["changes", "model", "engine"]),
     ("translation", &["model"]),
     ("options", &["model"]),
     ("objectid", &[]),
+    // The ids an edit of pages syncs: what uses them is counted by the tags (identity) and the levels (structure).
+    ("id_use", &["identity", "model", "options", "schema", "structure"]),
     ("identity", &["model", "objectid", "options", "properties", "schema", "uuid"]),
     ("names", &["issue", "model", "structure"]),
-    ("potentials", &["functions", "model", "netlist", "wirenum"]),
-    ("functions", &["model", "parts", "properties", "props", "symbols"]),
+    // what the planning tree and the compressing of a project share (roadmap 3.23)
+    ("planning", &["model", "structure"]),
+    ("potentials", &["functions", "model", "netlist", "units", "wirenum"]),
+    ("functions", &["model", "parts", "properties", "props", "symbols", "symlib"]),
     ("families", &["model", "parts", "symbols", "symlib"]),
     ("item_schemes", &["functions", "item_number", "model", "symbols"]),
     // text: device.shown_function_text is the function text a page shows (3.20, E6).
-    ("properties", &["block_format", "families", "format_lang", "frame", "functions", "model", "parts", "placements", "props", "references", "schema", "sections", "settings", "sizing", "structure", "symbols", "text", "text_height", "units"]),
+    // geom: the place a position is shown from (`position_from`, #1813)
+    ("properties", &["block_format", "families", "format_lang", "frame", "functions", "geom", "model", "parts", "placements", "props", "references", "schema", "sections", "settings", "sizing", "structure", "symbols", "text", "text_height", "units"]),
     ("settings", &["history", "model", "properties", "representation", "text_height"]),
     ("text_sizes", &["forms", "model", "options", "settings", "symbols", "text_height"]),
     ("block_format", &["format_lang", "model", "properties", "schema"]),
-    ("schema", &["block_format", "model", "points", "properties", "units"]),
-    ("props", &["draw", "frame", "geom", "model", "properties", "references", "symbols", "symlib", "text"]),
+    // the variants of a part chosen by a rule read at the device (roadmap 4.4)
+    ("variant_rules", &["block_format", "model", "parts", "properties"]),
+    // symbols: what a signal passes through (`signal_target`, #1813)
+    ("schema", &["block_format", "model", "options", "points", "properties", "symbols", "units"]),
+    ("property_gallery", &["block_format", "format_lang", "model", "properties", "schema"]),
+    // block_format, format_lang, placements, text_height: the parts of a property text, where they are drawn and
+    // where their links lead (`props::parts`, #1813)
+    ("props", &["block_format", "draw", "format_lang", "frame", "geom", "graphics", "model", "placements", "properties", "references", "symbols", "symlib", "text", "text_height", "uuid"]),
     // 5 feature logic and page editing
-    ("ops", &["device_boxes", "document", "electrofluid", "engine", "functions", "geom", "graphics", "harness", "letter_codes", "model", "placements", "plc_hw", "properties", "sections", "structure", "symbols", "symlib", "text"]),
-    ("letter_codes", &["issue", "model", "ops", "parts", "structure", "symbols"]),
+    // ops, pinout, cabledef, conndef, tables, text_fields, epj: the core given to a wire goes onto the core row of its
+    // cable (`line::assign`), the core a wire shows is read from the rows (`line::cores_of`, `potentials::row_core`;
+    // roadmap 2.29 PR 3b-2)
+    // plugs: a placed or pasted pin takes the next open pin of the definition of its plug (F08.15)
+    ("ops", &["device_boxes", "document", "electrofluid", "engine", "functions", "geom", "graphics", "harness", "letter_codes", "line", "model", "placements", "plc_hw", "plugs", "properties", "sections", "structure", "symbol_inputs", "symbols", "symlib", "text"]),
+    ("letter_codes", &["issue", "model", "ops", "parts", "structure", "symbols", "symlib"]),
     // panel, installation, electrical, inspection, loads, emc: the kind of a placed symbol by its
     // function definition (`functions::kind_of`, `functions::residual_release`, #1065)
-    ("panel", &["climate", "electrofluid", "functions", "geom", "harness", "issue", "model", "netlist", "parts", "production", "raster", "sizing", "strips", "symbols", "wallscan"]),
-    ("climate", &["issue", "model", "panel", "parts", "sizing", "table"]),
+    ("panel", &["climate", "electrofluid", "functions", "geom", "harness", "issue", "model", "netlist", "parts", "production", "raster", "shortest", "sizing", "strips", "symbols", "wallscan"]),
+    // climate: the power loss of a device is its property `device.power_loss` (#1473)
+    ("climate", &["issue", "model", "panel", "parts", "properties", "ratings", "sizing", "strips", "table"]),
     ("manufacturing", &["geom", "model", "panel", "parts", "production"]),
-    ("routing", &["cabledef", "conndef", "device_boxes", "frame", "geom", "model", "netlist", "ops", "settings", "symbols", "symlib"]),
-    ("routing3d", &["fluid", "geom", "harness", "model", "netlist", "panel", "parallel", "parts", "plc_hw", "potentials", "production"]),
-    ("field", &["geom", "issue", "model", "netlist", "panel", "parts", "production", "render", "routing3d", "structure", "svg", "symbols"]),
+    // a pump put on a pipe is cut in at both ports (roadmap F05.2)
+    ("flow", &["fluid", "geom", "model", "symbols", "symlib"]),
+    ("placing", &["device_boxes", "geom", "model", "ops", "routing", "symbols"]),
+    ("routing", &["cabledef", "conndef", "device_boxes", "flow", "frame", "geom", "model", "netlist", "ops", "settings", "symbols", "symlib"]),
+    ("routing3d", &["engine", "fluid", "geom", "harness", "issue", "model", "netlist", "panel", "parallel", "parts", "plc_hw", "potentials", "production"]),
+    ("field", &["geom", "issue", "model", "netlist", "panel", "parts", "production", "render", "routing3d", "shortest", "structure", "svg", "symbols"]),
     // strips, plugs, tables: the potential shown, passed on through poles (`potentials::potential_at`)
     ("strips", &["frame", "model", "netlist", "parts", "potentials", "symbols", "text"]),
-    ("plugs", &["frame", "model", "netlist", "parts", "potentials", "symbols", "text"]),
-    ("pinout", &["geom", "issue", "model", "netlist", "parts", "plugs", "potentials", "render", "structure", "svg", "symbols"]),
+    // the bill of parts: the parts of the devices as the bill of materials counts them (roadmap 2.22)
+    ("bill", &["index", "model", "panel", "parts", "strips", "symbols"]),
+    // plugs: the tag of a new plug and the released pages of a renamed pin (F08.15)
+    ("plugs", &["frame", "model", "netlist", "ops", "parts", "placement_ops", "potentials", "symbols", "text"]),
+    ("pinout", &["geom", "issue", "line", "model", "netlist", "parts", "plugs", "potentials", "render", "structure", "svg", "symbols"]),
     ("harness", &["analysis", "geom", "model", "netlist", "panel", "plugs", "production", "routing3d", "symbols"]),
     ("nailboard", &["analysis", "geom", "harness", "model", "render", "svg", "symbols"]),
     ("marking", &["index", "model", "netlist", "panel", "strips", "structure", "xlsx"]),
     ("fluid", &["issue", "model", "netlist", "panel", "symbols", "wirenum"]),
+    ("interruption", &["geom", "model", "properties", "references", "symbols"]),
     ("references", &["frame", "functions", "index", "model", "netlist", "properties", "representation", "structure", "symbols"]),
     ("electrofluid", &["fluid", "index", "issue", "model", "references", "structure", "symbols"]),
     ("process", &["index", "model", "symbols"]),
-    ("plc", &["charset", "frame", "model", "netlist", "plc_hw", "symbols", "symlib", "text"]),
-    ("plc_hw", &["devdesc", "issue", "model", "ops", "parts", "plc"]),
+    ("plc", &["charset", "frame", "model", "netlist", "parts", "plc_hw", "symbols", "symlib", "text"]),
+    ("plc_hw", &["devdesc", "issue", "model", "ops", "parts", "plc", "properties"]),
     ("devdesc", &["model", "parts", "xml"]),
     ("lighting", &["installation", "issue", "loads", "model", "panel", "parallel", "parts", "table"]),
-    ("installation", &["electrical", "families", "frame", "functions", "geom", "issue", "letter_codes", "loads", "model", "netlist", "ops", "panel", "parts", "protection", "rules", "shortcircuit", "sizing", "symbols", "symlib"]),
-    ("grid", &["issue", "model", "panel", "parts"]),
-    ("electrical", &["functions", "model", "netlist", "parts", "potentials", "properties", "protection", "sizing"]),
+    ("installation", &["electrical", "families", "frame", "functions", "geom", "issue", "letter_codes", "loads", "model", "netlist", "ops", "panel", "parts", "protection", "ratings", "rules", "shortcircuit", "sizing", "symbols", "symlib"]),
+    ("grid", &["issue", "model", "panel", "parts", "rules"]),
+    ("electrical", &["functions", "model", "netlist", "parts", "potentials", "properties", "protection", "ratings", "sizing"]),
     ("protection", &["electrical", "model", "parts", "sizing"]),
+    // ratings: the rated current and power set for a device before those of its part (#1822)
+    ("ratings", &["functions", "issue", "loads", "model", "parts", "properties", "protection", "sizing"]),
     // sizing: the pairs of connection points the function definitions declare the current passes (#644)
-    ("sizing", &["electrical", "functions", "issue", "model", "netlist", "parts", "potentials", "production", "rules", "symbols", "units", "wirenum"]),
+    ("sizing", &["electrical", "functions", "issue", "model", "netlist", "parts", "potentials", "production", "ratings", "rules", "symbols", "units", "wirenum"]),
     ("inspection", &["electrical", "functions", "model", "netlist", "parts", "production", "properties", "protection", "rules", "shortcircuit", "sizing", "table", "xlsx"]),
     ("assembly", &["electrical", "issue", "loads", "model", "netlist", "panel", "protection", "shortcircuit", "sizing", "table"]),
-    ("shortcircuit", &["electrical", "issue", "loads", "model", "netlist", "panel", "parts", "production", "protection", "rules", "sizing"]),
-    ("loads", &["electrical", "functions", "issue", "model", "netlist", "parts", "potentials", "rules", "sizing", "symbols"]),
+    // beyond: the cables in series behind a protective device
+    ("beyond", &["geom", "model", "netlist", "strips", "symbols"]),
+    ("shortcircuit", &["beyond", "electrical", "issue", "loads", "model", "netlist", "panel", "parts", "production", "protection", "ratings", "rules", "sizing"]),
+    ("loads", &["electrical", "functions", "issue", "model", "netlist", "parts", "potentials", "ratings", "rules", "sizing", "symbols"]),
     ("emc", &["electrical", "functions", "issue", "model", "netlist", "parts", "potentials", "routing3d", "rules"]),
-    ("safety", &["issue", "model", "sizing"]),
-    ("rules", &["electrical", "issue", "model", "netlist", "potentials", "production", "routing3d", "sizing", "symbols"]),
+    ("safety", &["issue", "model", "parts", "sizing"]),
+    ("rules", &["climate", "electrical", "issue", "model", "netlist", "parts", "potentials", "production", "routing3d", "sizing", "symbols"]),
     ("singleline", &["fluid", "geom", "index", "issue", "model", "netlist", "ops", "structure", "symbols"]),
-    ("simulation", &["analysis", "electrical", "functions", "geom", "issue", "loads", "model", "netlist", "params", "parts", "plc", "production", "properties", "protection", "render", "sizing", "svg", "symbols", "table", "electrofluid", "fluid", "wirenum"]),
+    ("simulation", &["analysis", "electrical", "electrofluid", "fluid", "functions", "geom", "issue", "loads", "model", "netlist", "params", "parts", "plc", "potentials", "production", "properties", "protection", "ratings", "render", "sizing", "svg", "symbols", "table", "wirenum"]),
     ("snap_lines", &["geom", "model", "symbols"]),
     ("spatial", &["geom", "graphics", "model", "render"]),
-    ("cabledef", &["geom", "issue", "model", "ops", "structure"]),
+    ("cabledef", &["geom", "issue", "line", "model", "ops", "structure"]),
     ("structure_boxes", &["device_boxes", "geom", "issue", "model", "ops", "structure", "symbols"]),
-    ("conndef", &["geom", "issue", "model", "netlist", "wirenum"]),
+    ("conndef", &["geom", "issue", "line", "model", "netlist", "potentials", "wirenum"]),
+    ("line", &["model", "netlist", "potentials"]),
     ("wiring", &["model", "panel", "production"]),
     ("production", &["dxf", "dxf_header", "geom", "model", "netlist", "panel", "parts"]),
-    ("parts", &["model", "symbols"]),
-    ("tables", &["electrical", "index", "inspection", "model", "netlist", "ops", "panel", "parts", "plc", "plugs", "potentials", "properties", "schema", "sizing", "strips", "symbols", "wirenum"]),
-    ("revision", &["compare", "geom", "graphics", "model", "properties", "review", "settings", "structure"]),
+    // settings: the currency the prices are put out in (`parts::currency`, roadmap 4.4)
+    // `settings`: whether a part placed or assigned brings its required accessories, one rule for every caller;
+    // `uuid`: the keys of new accessory lists (F13.4).
+    ("parts", &["model", "settings", "symbols", "uuid"]),
+    ("tables", &["electrical", "index", "inspection", "line", "model", "netlist", "ops", "panel", "parts", "plc", "plugs", "potentials", "properties", "schema", "sizing", "strips", "symbols", "wirenum", "xlsx"]),
+    ("revision", &["compare", "geom", "graphics", "line", "model", "netlist", "properties", "review", "settings", "structure"]),
     ("review", &["geom", "model", "render", "structure", "symbols", "text"]),
-    ("compare", &["model", "objectid", "options", "panel", "placements", "properties", "revision", "settings", "structure"]),
-    ("config", &["macros", "model"]),
-    ("macros", &["device_boxes", "geom", "model", "ops", "properties", "symbols", "symlib"]),
+    ("branch", &["archive", "collab", "compare", "engine", "fsys", "model", "props", "storage", "structure"]),
+    ("compare", &["block_format", "format_lang", "line", "model", "objectid", "options", "panel", "placements", "properties", "revision", "settings", "structure"]),
+    ("config", &["macro_boxes", "macro_class", "macros", "model", "ops", "sections"]),
+    ("macro_class", &["geom", "macros", "model", "ops", "placements", "properties", "schema", "symbol_inputs", "symlib"]),
+    ("part_macros", &["macros", "model", "ops", "panel", "parts"]),
+    // macros: the baseline of a text of an EPLAN symbol that becomes a text of the page (2.49)
+    ("macros", &["device_boxes", "draw", "geom", "line", "macro_boxes", "macro_class", "model", "ops", "properties", "symbols", "symlib"]),
     ("page_templates", &["model", "ops", "structure"]),
     ("subproject", &["model", "objectid", "options", "placements", "properties", "schema", "structure", "symlib"]),
     ("transfer", &["forms", "frame", "geom", "graphics", "model", "ops", "options", "placements", "properties", "ref_drawing", "schema", "sections", "structure", "subproject", "symlib"]),
-    ("graphics", &["document", "geom", "model"]),
+    ("graphics", &["document", "geom", "model", "text"]),
     ("grips", &["device_boxes", "geom", "graphics", "model", "symbols"]),
+    ("text_fields", &["field", "forms", "geom", "index", "interruption", "line", "model", "netlist", "panel", "potentials", "properties", "props", "render", "symbols", "tables", "text_height"]),
     ("document", &["draw", "frame", "geom", "model", "ops", "render", "symbols"]),
     ("forms", &["frame", "geom", "graphics", "model", "params", "properties", "qr", "render", "revision", "schema", "structure", "symbols", "table", "text"]),
+    ("cover", &["frame", "geom", "model", "ops", "page_templates", "properties", "symbols", "text"]),
     ("report_blocks", &["analysis", "ext", "forms", "model", "ops", "sections", "strips", "symbols", "table"]),
-    ("item_numbers", &["forms", "frame", "functions", "item_number", "item_schemes", "letter_codes", "model", "page_templates", "panel", "properties", "props", "symbols"]),
-    ("testkit", &["analysis", "geom", "model", "parts", "symbols"]),
+    ("item_numbers", &["forms", "frame", "functions", "issue", "item_number", "item_schemes", "letter_codes", "model", "page_templates", "panel", "properties", "props", "symbols"]),
+    ("testkit", &["analysis", "geom", "issue", "model", "parts", "symbols"]),
     // 6 derived data, checks, reports, registry
     ("analysis", &["changes", "ext", "field", "frame", "harness", "index", "issue", "model", "netlist", "panel", "parallel", "production", "report_queries", "revision", "routing3d", "table"]),
     ("cross_select", &["analysis", "integration", "model", "netlist", "panel", "placements", "plc", "representation", "symbols"]),
     ("checks", &["issue", "model", "options"]),
-    ("maintenance", &["checks", "issue", "model", "parts", "properties", "props", "structure", "translation"]),
-    ("ext", &["analysis", "charset", "engine", "interchange", "issue", "model", "options", "params", "report_queries", "simulation", "table"]),
-    ("report_queries", &["analysis", "ext", "field", "index", "model", "netlist", "parts", "production", "routing3d", "table"]),
-    ("exporters", &["analysis", "charset", "dxf", "ext", "harness", "interchange", "lighting", "marking", "model", "nailboard", "netlist", "page_select", "params", "pinout", "plc", "plotstyle", "plugs", "production", "render", "svg", "table", "translation", "xlsx"]),
+    ("collected_files", &["document", "fsys", "model", "properties"]),
+    ("maintenance", &["checks", "issue", "model", "parts", "planning", "properties", "props", "structure", "translation"]),
+    // property_gallery: a plugin adds premade properties (#1813)
+    ("ext", &["analysis", "charset", "engine", "interchange", "issue", "model", "options", "params", "property_gallery", "report_queries", "simulation", "table"]),
+    // the issues of an analysis are an area a report can declare (`Area::Issues`, roadmap 2.4 E3);
+    // settings: the area of the parts carries the currency of their prices (roadmap 4.4)
+    ("report_queries", &["analysis", "ext", "field", "index", "issue", "model", "netlist", "panel", "parts", "production", "properties", "routing3d", "schema", "settings", "table"]),
+    ("exporters", &["analysis", "charset", "dxf", "ext", "harness", "interchange", "lighting", "marking", "model", "nailboard", "netlist", "page_select", "params", "pinout", "plc", "plotstyle", "plugs", "production", "render", "revision", "structure", "svg", "table", "translation", "working_sections", "xlsx"]),
     // 7 output and exchange formats
-    ("render", &["analysis", "cabledef", "conndef", "device_boxes", "document", "draw", "electrofluid", "export3d", "forms", "frame", "geom", "graphics", "index", "installation", "lighting", "macro_boxes", "manufacturing", "model", "modelview", "netlist", "panel", "parts", "potentials", "production", "props", "ref_drawing", "references", "report_blocks", "review", "revision", "settings", "structure", "structure_boxes", "symbols", "symlib", "text", "text_height", "wirenum"]),
+    ("render", &["analysis", "block_format", "cabledef", "conndef", "cover", "device_boxes", "document", "draw", "electrofluid", "export3d", "format_lang", "forms", "frame", "geom", "graphics", "index", "installation", "interruption", "lighting", "macro_boxes", "manufacturing", "model", "modelview", "netlist", "panel", "parts", "potentials", "production", "properties", "props", "ref_drawing", "references", "report_blocks", "review", "revision", "settings", "structure", "structure_boxes", "symbols", "symlib", "table", "text", "text_height", "wirenum"]),
     ("plotstyle", &["analysis", "frame", "geom", "graphics", "model", "render", "symbols", "text"]),
     ("svg", &["analysis", "frame", "geom", "model", "ops", "plotstyle", "render", "symbols", "text", "text_height"]),
+    ("pdf_comments", &["geom", "model", "pdf", "review"]),
     ("family_pictures", &["draw", "families", "geom", "model", "render", "svg", "symbols"]),
-    ("pdf_comments", &["geom", "model", "review"]),
     ("pdf", &["analysis", "document", "frame", "geom", "model", "page_tree", "plotstyle", "render", "structure", "symbols", "text", "text_height", "ttf"]),
-    ("dwg", &["analysis", "dxf", "dxf_import", "frame", "model", "panel", "production", "structure"]),
+    ("dwg", &["analysis", "dxf", "dxf_import", "frame", "interchange", "model", "panel", "production", "structure"]),
     ("page_select", &["model", "structure"]),
+    ("working_sections", &["analysis", "block_format", "ext", "format_lang", "forms", "model", "netlist", "properties", "table"]),
     ("settings_scheme", &["graphics", "model", "settings"]),
-    ("macro_boxes", &["geom", "macros", "model", "ops", "placements", "properties", "routing"]),
+    ("macro_boxes", &["engine", "geom", "graphics", "issue", "line", "macro_class", "macros", "model", "netlist", "ops", "placements", "properties", "routing", "symbol_inputs", "symbols", "symlib"]),
     ("device_boxes", &["geom", "model", "ops", "structure", "symbols"]),
-    ("preplanning", &["index", "issue", "macros", "model", "structure"]),
-    ("dxf", &["analysis", "dxf_header", "frame", "geom", "graphics", "model", "ref_drawing", "render", "symbols", "text", "text_height"]),
-    ("dxf_import", &["dxf", "dxf_geometry", "frame", "geom", "model", "ops", "settings", "symbols", "text"]),
+    ("preplanning", &["index", "issue", "macro_class", "macros", "model", "planning", "structure"]),
+    ("dxf", &["analysis", "dxf_geometry", "dxf_header", "frame", "geom", "graphics", "model", "ref_drawing", "render", "symbols", "text", "text_height"]),
+    ("dxf_import", &["dxf", "dxf_geometry", "frame", "geom", "interchange", "model", "ops", "settings", "structure", "symbols", "symlib", "text"]),
     ("ref_drawing", &["document", "dxf_geometry", "frame", "geom", "model", "symbols", "zip"]),
-    ("dxf_geometry", &["geom", "model", "symbols"]),
-    ("epj", &["cabledef", "frame", "geom", "macros", "model", "ops", "parts", "routing", "structure", "symbols", "symlib"]),
+    ("dxf_geometry", &["draw", "dxf_header", "geom", "graphics", "model", "symbols", "symlib"]),
+    ("epj", &["cabledef", "frame", "geom", "line", "macros", "model", "ops", "parts", "routing", "structure", "symbols", "symlib"]),
     ("epr", &["frame", "geom", "installation", "model", "panel", "structure", "symbols", "symlib"]),
+    ("visio", &["analysis", "frame", "geom", "model", "ops", "plotstyle", "render", "structure", "symbols", "xml", "zip"]),
     ("export3d", &["document", "model", "panel", "parts", "solidcraft"]),
     ("modelview", &["export3d", "model"]),
     ("kbl", &["analysis", "harness", "model", "netlist", "parts", "plugs", "production", "routing3d", "xml", "zip"]),
     ("harness_export", &["analysis", "export3d", "harness", "model", "plugs", "production"]),
-    ("wire_machines", &["analysis", "harness_export", "model", "xml"]),
+    ("wire_machines", &["analysis", "charset", "harness_export", "model", "xml"]),
     ("aml", &["devdesc", "interchange", "model", "netlist", "objectid", "parts", "plc", "plc_hw", "xml"]),
     ("kicad", &["analysis", "device_boxes", "draw", "frame", "geom", "model", "netlist", "ops", "parts", "sexpr", "symbols", "symlib"]),
-    ("symbol_image", &["geom", "graphics", "model", "symbols", "symlib"]),
+    ("symbol_svg", &["dxf", "dxf_geometry", "geom", "graphics", "model", "render", "symbols", "symlib", "text", "text_height"]),
+    ("title_block_svg", &["dxf_geometry", "forms", "frame", "geom", "graphics", "model", "render", "symbol_svg", "symbols", "text"]),
+    ("symbol_image", &["geom", "graphics", "model", "symbol_svg", "symbols", "symlib"]),
     ("freecad", &["export3d", "model", "panel", "xml", "zip"]),
     ("solidcraft", &["zip"]),
-    ("integration", &["analysis", "cross_select", "freecad", "interchange", "issue", "kicad", "model", "netlist", "panel", "parts", "structure", "wiring"]),
+    ("integration", &["analysis", "cross_select", "freecad", "interchange", "issue", "kicad", "model", "netlist", "objectid", "panel", "parts", "structure", "wiring"]),
     // 8 project files, sharing, verification
-    ("collab", &["inspection", "model", "placements", "report_blocks", "review"]),
+    // the terminal strips, plugs, PLC cards, connections and macro boxes a working section keeps (roadmap 2.39 PR 8)
+    ("collab", &["checks", "engine", "error_kind", "inspection", "macro_boxes", "macro_class", "macros", "model", "netlist", "ops", "options", "panel", "placements", "plc", "properties", "report_blocks", "review", "routing3d", "sort_key", "strips", "structure", "symlib", "tables", "wirenum", "working_sections"]),
     ("archive", &["analysis", "document", "error_kind", "ext", "fsys", "model", "pdf", "storage", "zip"]),
-    ("storage", &["archive", "document", "error_kind", "fsys", "model", "objectid", "parallel", "phases"]),
+    ("storage", &["archive", "document", "error_kind", "format_lang", "fsys", "model", "objectid", "options", "parallel", "phases", "properties", "schema"]),
     ("store", &["archive", "changes", "engine", "error_kind", "fsys", "model", "parallel", "phases", "storage", "uuid", "working_copy", "zip"]),
-    ("projects", &["archive", "index", "issue", "model", "properties", "storage", "store", "verify"]),
+    ("object_history", &["compare", "engine", "fsys", "model", "revision", "store"]),
+    ("merge_check", &["allocation", "engine", "model", "netlist", "ops", "placements", "storage", "store", "structure", "wirenum"]),
+    ("seen_file", &["archive", "engine", "error_kind", "fsys"]),
+    // a batch over a project folder is a step of its history, made by a registered working copy
+    ("projects", &["archive", "engine", "error_kind", "fsys", "index", "issue", "model", "properties", "revision", "signoff", "storage", "store", "uuid", "verify", "working_copy"]),
     ("project_copy", &["archive", "model", "projects", "store"]),
     ("share", &["archive", "model", "parts"]),
     ("project_wizard", &["geom", "grid", "model", "panel", "parts", "potentials", "sample", "sections", "sizing", "structure"]),
-    ("project_templates", &["archive", "config", "formula", "geom", "model", "panel", "parts", "potentials", "sample", "structure", "uuid"]),
-    ("verify", &["analysis", "issue", "model", "objectid", "options", "placements", "properties", "structure", "symbols"]),
+    ("design_spec", &["geom", "model", "ops", "parts", "potentials", "project_templates", "sample", "structure", "symbols", "transfer", "xlsx"]),
+    ("project_templates", &["archive", "config", "formula", "geom", "model", "panel", "parts", "potentials", "sample", "simulation", "structure", "uuid"]),
+    ("verify", &["analysis", "issue", "macro_class", "model", "objectid", "options", "placements", "properties", "structure", "symbols"]),
     ("working_copy", &["fsys", "issue", "model", "objectid"]),
-    ("sample", &["checks", "electrofluid", "geom", "harness", "installation", "issue", "lighting", "model", "netlist", "ops", "panel", "parts", "pinout", "potentials", "properties", "ref_drawing", "review", "revision", "sections", "simulation", "sizing", "structure", "symbols", "wirenum"]),
+    ("sample", &["checks", "electrofluid", "geom", "harness", "installation", "issue", "lighting", "line", "model", "netlist", "ops", "options", "panel", "parts", "pinout", "potentials", "properties", "ref_drawing", "review", "revision", "sections", "simulation", "sizing", "structure", "symbols", "wirenum"]),
 ];
 
 #[test]
@@ -678,7 +783,7 @@ fn core_modules_respect_the_layer_rules() {
 /// The rules among the modules of `openecraft-base`, which the compiler does not enforce
 /// (it only keeps them from referring to core): each refers to the modules listed, nothing
 /// else. Modules without an entry refer to none.
-const BASE_RULES: &[(&str, &[&str])] = &[("format_lang", &["units"]), ("formula", &["format_lang"]), ("params", &["error_kind"]), ("table", &["params"]), ("tag_format", &["format_lang"]), ("wallscan", &["raster"]), ("xlsx", &["xml", "zip"])];
+const BASE_RULES: &[(&str, &[&str])] = &[("format_lang", &["units"]), ("formula", &["format_lang"]), ("import_conversion", &["format_lang"]), ("params", &["error_kind"]), ("table", &["format_lang", "params"]), ("tag_format", &["format_lang"]), ("wallscan", &["raster"]), ("xlsx", &["format_lang", "xml", "zip"])];
 
 #[test]
 fn base_modules_respect_their_rules() {
@@ -699,7 +804,10 @@ fn base_modules_respect_their_rules() {
 /// never refers back.
 const FORMATS_RULES: &[(&str, &[&str])] = &[
     ("export3d", &["analysis", "document", "export3d", "harness_export", "lighting", "model", "panel", "parts", "render", "sample", "solidcraft"]),
-    ("exporters", &["crate::export3d", "dxf", "exporters", "ext", "model", "page_select", "params", "ref_drawing", "render"]),
+    ("exporters", &["analysis", "charset", "crate::export3d", "crate::page_files", "crate::page_image", "dxf", "exporters", "ext", "frame", "model", "page_select", "params", "ref_drawing", "render", "svg"]),
+    ("importers", &["exporters"]),
+    ("page_files", &["model", "page_tree", "projects", "structure", "zip"]),
+    ("page_image", &["analysis", "crate::page_files", "model", "plotstyle", "svg"]),
     ("simulation", &["analysis", "model", "simulation"]),
 ];
 
@@ -770,6 +878,56 @@ fn the_editor_names_core_modules_explicitly() {
     assert!(offending.is_empty(), "main.rs must not re-export core modules:
 {}", offending.join("
 "));
+}
+
+/// The crates `openecraft/Cargo.toml` names only for their features (the comments there).
+const NAMED_FOR_FEATURES: &[&str] = &["cc", "digest", "displaydoc", "futures-channel", "futures-core", "futures-sink", "serde_core", "time"];
+/// Those it names for Windows alone.
+const NAMED_FOR_FEATURES_ON_WINDOWS: &[&str] = &["windows-sys"];
+
+/// The lines of `cargo tree`: depth, crate with its version, features. `None` where the
+/// crates of the whole workspace are not downloaded; every other failure fails the test.
+fn cargo_tree(args: &[&str]) -> Option<Vec<(usize, String, String)>> {
+    let mut cargo = std::process::Command::new(std::env::var_os("CARGO").unwrap_or("cargo".into()));
+    let out = cargo.current_dir(root()).args(["tree", "--locked", "--offline", "--prefix", "depth", "-f", "{p}|{f}|"]).args(args).output().expect("cargo starts");
+    if !out.status.success() {
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(stderr.contains("failed to download") && stderr.contains("--offline was specified"), "cargo tree {args:?} failed:\n{stderr}");
+        return None;
+    }
+    let line = |l: &str| {
+        let digits = l.bytes().take_while(u8::is_ascii_digit).count();
+        let (krate, features) = l[digits..].split_once('|')?;
+        Some((l[..digits].parse().ok()?, krate.to_string(), features.split('|').next()?.to_string()))
+    };
+    Some(String::from_utf8(out.stdout).unwrap().lines().filter_map(line).collect())
+}
+
+/// `cargo build -p openecraft` takes these crates from a build of the workspace, with
+/// everything compiled on top of them, only while their features are the same in both.
+/// Only the crates of the lists are compared: another crate whose features differ is not
+/// noticed, nor a feature the editor alone still turns on, as it is a member itself.
+#[test]
+fn the_crates_named_for_their_features_have_those_of_the_workspace() {
+    let editor = cargo_tree(&["-p", "openecraft", "-e", "normal,build"]);
+    let workspace = cargo_tree(&["--workspace", "-e", "normal,build,dev"]);
+    let (Some(editor), Some(workspace)) = (editor, workspace) else {
+        eprintln!("not checked: the crates of the whole workspace are not downloaded");
+        return;
+    };
+    let on_windows = if cfg!(windows) { NAMED_FOR_FEATURES_ON_WINDOWS } else { &[] };
+    let expected: BTreeSet<&str> = NAMED_FOR_FEATURES.iter().chain(on_windows).copied().collect();
+    let name = |krate: &str| krate.split(' ').next().unwrap_or_default().to_string();
+    let direct: Vec<_> = editor.iter().filter(|(depth, krate, _)| *depth == 1 && expected.contains(name(krate).as_str())).collect();
+    let found: BTreeSet<String> = direct.iter().map(|(_, krate, _)| name(krate)).collect();
+    assert!(found.iter().map(String::as_str).eq(expected.iter().copied()), "openecraft/Cargo.toml names {found:?}, the lists here {expected:?}");
+    for (_, krate, features) in direct {
+        let same = workspace.iter().any(|(_, k, f)| k == krate && f == features);
+        let others: BTreeSet<&str> = workspace.iter().filter(|(_, k, _)| k == krate).map(|(_, _, f)| f.as_str()).collect();
+        assert!(same, "{krate} has the features {features} for the editor and {others:?} in the workspace: name the missing ones in openecraft/Cargo.toml");
+        let needed = editor.iter().any(|(depth, k, _)| *depth > 1 && k == krate);
+        assert!(needed, "only openecraft/Cargo.toml names {krate}: remove it there and here, or name the version the other crates use");
+    }
 }
 
 /// Text files of the repository have no UTF-8 byte order mark: tools reading the
@@ -1126,7 +1284,7 @@ fn a_ratchet_fails_a_new_site_and_a_stale_count() {
 /// The ratchet of the tag texts (`structure_text.txt`, plan 2.2 decision 6): the text of a
 /// device tag is derived from its name row, set through the setters of the holder
 /// (`SymbolInst::set_tag`); `.tag = …` assignments are counted per file (of every holder of a
-/// field `tag`, `&mut x.tag` and `x.tag.clear()` count too; the holders of later pull requests are on the list until they have setters).
+/// field `tag`, `&mut x.tag` and `x.tag.clear()` count too; the own tags of cables and harnesses, which stay texts, are on the list).
 const TAG_TEXT_WRITES: &str = include_str!("structure_text.txt");
 
 /// Writes to `x.tag` of a source text, not counting comments: assignments, `&mut x.tag`
@@ -1220,6 +1378,50 @@ fn cable_texts_are_set_through_setters_and_the_rest_is_on_the_list() {
 #[test]
 fn the_cable_text_guard_counts_assignments_and_borrows() {
     assert_eq!(field_text_writes("w.cable = x;\nif a.cable == b {}\nlet d = &mut e.cable;\nf.cable.clear();\nlet g = &h.cable;", ".cable", true), 3);
+}
+
+/// The ratchet of the core texts (`core_text.txt`, plan 2.29 PR 3): the core a connection runs on
+/// is read from the core row of its cable that carries its key (`netlist::by_core_rows`); the
+/// core of a wire is no longer a place to write it. `.core = …`, `&mut x.core` and
+/// `x.core.clear()` are counted per file, the counts may only fall.
+const CORE_TEXT_WRITES: &str = include_str!("core_text.txt");
+
+#[test]
+fn core_texts_are_not_written_beyond_the_list() {
+    let found: BTreeMap<String, usize> = all_rust_files()
+        .into_iter()
+        .filter(|p| !is_test_file(p))
+        .map(|p| (display(&p), field_text_writes(&std::fs::read_to_string(&p).unwrap(), ".core", true)))
+        .filter(|(_, n)| *n > 0)
+        .collect();
+    let problems = ratchet_problems(&found, &listed_writes(CORE_TEXT_WRITES, "core_text.txt"));
+    assert!(problems.is_empty(), "core text guard (openecraft/src/conventions/core_text.txt): put the connection on the core row of the cable (`assign_core`, `Cable::core_row_mut`), the wire fields count down:\n{}", problems.join("\n"));
+}
+
+/// The ratchet of the shields of the cables (`shield_text.txt`, plan 2.29 PR 3c): whether a cable is
+/// shielded and where its shield is connected is the shield row that decides (`Cable::overall_shield`),
+/// not a field of the cable. `.shielded = …`, `.shield_ends = …`, `&mut x.shielded` and `x.shielded.clear()`
+/// are counted per file, the counts may only fall.
+const SHIELD_TEXT_WRITES: &str = include_str!("shield_text.txt");
+
+#[test]
+fn cable_shields_are_not_written_beyond_the_list() {
+    let found: BTreeMap<String, usize> = all_rust_files()
+        .into_iter()
+        .filter(|p| !is_test_file(p))
+        .map(|p| {
+            let text = std::fs::read_to_string(&p).unwrap();
+            (display(&p), field_text_writes(&text, ".shielded", true) + field_text_writes(&text, ".shield_ends", true))
+        })
+        .filter(|(_, n)| *n > 0)
+        .collect();
+    let problems = ratchet_problems(&found, &listed_writes(SHIELD_TEXT_WRITES, "shield_text.txt"));
+    assert!(problems.is_empty(), "shield guard (openecraft/src/conventions/shield_text.txt): set the shield of a cable on its shield row (`Cable::set_shielded`, `Cable::set_shield_ends`), the field writes count down:\n{}", problems.join("\n"));
+}
+
+#[test]
+fn the_shield_guard_counts_writes_only() {
+    assert_eq!(field_text_writes("c.shielded = Some(true);\nif c.shielded == x {}\nlet e = c.shield_ends();\nc.shield_ends = e;", ".shielded", true) + field_text_writes("c.shield_ends = e;\nlet e = c.shield_ends();", ".shield_ends", true), 2);
 }
 
 /// The ratchet of the device texts of the cabinet layouts (`layout_text.txt`, plan 2.2b PR 3): the
@@ -1497,124 +1699,17 @@ fn the_harness_text_guard_reads_the_files_that_reach_ends_or_accessories() {
     assert!(!reaches_harness_holders("use openecraft_parts::field::AccessoryKind;"));
 }
 
-/// The ratchet of the query form of reports (`reads_everything.txt`): a built-in report
-/// without `Report::reads` is wrapped and counts as reading everything. One that is not
-/// on the list fails the test, so does one on the list that declares its reads now.
-const READS_EVERYTHING: &str = include_str!("reads_everything.txt");
-
-/// The entries of the list: kind, name and the measured time in milliseconds (`check cable_sizing 1199.6`).
-fn ratchet_entries(list: &str) -> Vec<(String, String, Option<f64>)> {
-    let words = |l: &str| l.split_whitespace().map(str::to_string).collect::<Vec<_>>();
-    list.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).map(words).map(|w| (w[0].clone(), w.get(1).cloned().unwrap_or_default(), w.get(2).and_then(|t| t.parse().ok()))).collect()
-}
-
-fn listed_wrapped(list: &str, kind: &str) -> BTreeSet<String> {
-    ratchet_entries(list).into_iter().filter(|e| e.0 == kind).map(|e| e.1).collect()
-}
-
-/// What is wrong with the shape of the list: a line that is not `check|report <name> <ms>`, an entry twice, a
-/// faster entry before a slower one.
-fn ratchet_shape_problems(list: &str) -> Vec<String> {
-    let entries = ratchet_entries(list);
-    let mut problems = Vec::new();
-    for (kind, name, ms) in &entries {
-        if !matches!(kind.as_str(), "check" | "report") || name.is_empty() || ms.is_none_or(|t| t < 0.0 || !t.is_finite()) {
-            problems.push(format!("{kind} {name}: a line is `check <name> <milliseconds>` or `report <name> <milliseconds>`"));
-        }
-    }
-    for (i, e) in entries.iter().enumerate() {
-        if entries[..i].iter().any(|o| o.0 == e.0 && o.1 == e.1) {
-            problems.push(format!("{} {}: listed twice", e.0, e.1));
-        }
-    }
-    // A line without a time has its own problem above; the order is of the lines with times.
-    for w in entries.windows(2) {
-        if matches!((w[0].2, w[1].2), (Some(a), Some(b)) if a < b) {
-            problems.push(format!("{} {} is listed before the slower {} {}: slowest first", w[0].0, w[0].1, w[1].0, w[1].1));
-        }
-    }
-    problems
-}
-
-fn wrapped_problems(found: &BTreeSet<String>, listed: &BTreeSet<String>, kind: &str) -> Vec<String> {
-    let mut problems: Vec<String> = found.difference(listed).map(|n| format!("{kind} {n}: reads everything, not on the list: declare its reads (`Report::reads`) instead of wrapping it")).collect();
-    problems.extend(listed.difference(found).map(|n| format!("{kind} {n}: no longer reads everything: remove the line from reads_everything.txt")));
-    problems
-}
-
+/// Every built-in check and report declares what it reads (roadmap 2.4), so an edit of something else keeps its
+/// result: a new one that is a plain function of the whole project fails here. Declare its reads with
+/// `Report::reads` and its `areas`, `Check::reading` or `Registry::check_reads` with their areas, or `Check::declared`.
 #[test]
-fn built_in_reports_that_read_everything_are_on_the_list() {
+fn no_built_in_check_or_report_reads_everything() {
     let plugins = openecraft_api::Plugins::new(Vec::<String>::new());
-    let found: BTreeSet<String> = plugins.reports().filter(|r| r.reads.is_none()).map(|r| r.name.clone()).collect();
-    let problems = wrapped_problems(&found, &listed_wrapped(READS_EVERYTHING, "report"), "report");
-    assert!(problems.is_empty(), "reads-everything ratchet (openecraft/src/conventions/reads_everything.txt):\n{}", problems.join("\n"));
-    let shape = ratchet_shape_problems(READS_EVERYTHING);
-    assert!(shape.is_empty(), "reads_everything.txt:\n{}", shape.join("\n"));
-}
-
-#[test]
-fn the_ratchet_reads_times_and_wants_them_slowest_first() {
-    let list = "# c\nreport a 12.5\ncheck b 3\nreport c 3.0\n";
-    assert_eq!(listed_wrapped(list, "report"), BTreeSet::from(["a".to_string(), "c".to_string()]));
-    assert!(ratchet_shape_problems(list).is_empty());
-    let problems = ratchet_shape_problems("report a 1.0\ncheck b 3.0\nreport a 0.5\ncheck c\nother d 1\n");
-    assert_eq!(problems.len(), 4, "{problems:?}");
-    assert!(problems.iter().any(|p| p.starts_with("report a: listed twice")));
-    assert_eq!(problems.iter().filter(|p| p.contains("slowest first")).count(), 1, "only `report a 1.0` before `check b 3.0`: {problems:?}");
-}
-
-#[test]
-fn the_reads_everything_ratchet_fails_a_new_wrapper_and_a_migrated_report() {
-    let listed = listed_wrapped("# c\nreport a\ncheck b\nreport c\n", "report");
-    assert_eq!(listed, BTreeSet::from(["a".to_string(), "c".to_string()]));
-    let found = BTreeSet::from(["a".to_string(), "new".to_string()]);
-    let problems = wrapped_problems(&found, &listed, "report");
-    assert_eq!(problems.len(), 2, "{problems:?}");
-    assert!(problems[0].starts_with("report new") && problems[1].starts_with("report c"));
-}
-
-/// The checks half of the same ratchet (B6): a built-in check that is a plain function reads
-/// everything and runs again after every change; one that declares what it reads
-/// (`Check::reading` or `Registry::check_reads` with its areas, or `Check::declared`) leaves the list.
-fn listed_reads(list: &str, kind: &str) -> Vec<String> {
-    ratchet_entries(list).into_iter().filter(|e| e.0 == kind).map(|e| format!("{} {}", e.0, e.1)).collect()
-}
-
-/// The lines of the checks that read everything (`check <name>`, without times), for the comparison with the
-/// list; `built_in_reports_that_read_everything_are_on_the_list` checks the shape of the list.
-fn wrapped_checks() -> Vec<String> {
-    let plugins = openecraft_api::Plugins::new(Vec::<String>::new());
-    let mut found: Vec<String> = plugins.checks().filter(|c| matches!(c.reads, openecraft_api::Reads::Everything)).map(|c| format!("check {}", c.name)).collect();
-    found.sort();
-    found
-}
-
-fn reads_everything_problems(found: &[String], listed: &[String]) -> Vec<String> {
-    let mut problems: Vec<String> = found.iter().filter(|l| !listed.contains(l)).map(|l| format!("{l}: reads everything and is not listed: declare its reads (`Check::declared`)")).collect();
-    problems.extend(listed.iter().filter(|l| !found.contains(l)).map(|l| format!("{l}: no longer reads everything (or is gone): remove the line from reads_everything.txt")));
-    problems
-}
-
-#[test]
-fn checks_that_read_everything_are_on_the_list() {
-    let (found, listed) = (wrapped_checks(), listed_reads(READS_EVERYTHING, "check"));
-    let problems = reads_everything_problems(&found, &listed);
-    assert!(problems.is_empty(), "reads_everything.txt (openecraft/src/conventions; a line is `check <name> <milliseconds>`, slowest first, the times from `cargo bench -p openecraft-analysis --bench reads`):
-{}", problems.join("
-"));
-}
-
-#[test]
-fn the_reads_guard_fails_an_unlisted_wrapper_and_a_stale_line() {
-    let found = vec!["check a".to_string(), "check b".to_string()];
-    let problems = reads_everything_problems(&found, &["check b".to_string(), "check c".to_string()]);
-    assert_eq!(problems.len(), 2, "{problems:?}");
-    assert!(problems[0].starts_with("check a") && problems[1].starts_with("check c"));
-    assert!(reads_everything_problems(&found, &found).is_empty());
-    assert_eq!(listed_reads("# x
-report r
-check a
-", "check"), ["check a"]);
+    let checks = plugins.checks().filter(|c| matches!(c.reads, openecraft_api::Reads::Everything)).map(|c| format!("check {}", c.name));
+    let reports = plugins.reports().filter(|r| r.reads.is_none()).map(|r| format!("report {}", r.name));
+    let found: Vec<String> = checks.chain(reports).collect();
+    assert!(plugins.checks().next().is_some() && plugins.reports().next().is_some());
+    assert!(found.is_empty(), "declare what these read, they would run again after every edit:\n{}", found.join("\n"));
 }
 
 /// The built-in checks and reports are registries of `openecraft-analysis`
@@ -1643,68 +1738,118 @@ fn core_code_does_not_call_the_builtin_checks_and_reports() {
 "));
 }
 
-/// The ratchet of panes on `App` (`panes_on_app.txt`, roadmap 2.46): a pane takes the session and its own
-/// state, not `&mut App`. A pane function on `App` that is not on the list fails the test, so does a count
-/// that rose or fell (lower the number).
-const PANES_ON_APP: &str = include_str!("panes_on_app.txt");
+/// The functions of `App` that hand the panes what they read and do what they ask (roadmap 2.46). They need the whole
+/// `App`: the answers of the panes are the work of the window. Everything else a pane draws is a function that takes
+/// the `Session` and the pane's own state, in `openecraft-panes`.
+const PANE_DISPATCHERS: [(&str, &str); 4] = [
+    ("openecraft/src/app/dock_ui.rs", "page_pane"),
+    ("openecraft/src/app/dock_ui.rs", "pane_content"),
+    ("openecraft/src/app/dock_ui.rs", "tool_pane"),
+    ("openecraft/src/app/navigator.rs", "navigator"),
+];
 
-/// Pane functions of a source text that are methods of the app: `fn <name>_pane(&mut self, ui: &mut egui::Ui`.
-/// Pane functions on `App`: `fn <name>_pane`, plus the two `pane_content` arms with other names
-/// (`navigator`, `start_page`), whatever the line breaks and the spelling of `egui::Ui`.
-fn app_panes(text: &str) -> usize {
-    let code: String = text.lines().filter(|l| !l.trim_start().starts_with("//")).collect::<Vec<_>>().join(" ");
-    let code = code.split_whitespace().collect::<Vec<_>>().join(" ").replace("( ", "(");
-    code.split("fn ")
-        .skip(1)
-        .filter(|rest| {
-            let name = rest.split('(').next().unwrap_or("");
-            (name.ends_with("_pane") || name == "navigator" || name == "start_page")
-                && (rest[name.len()..].starts_with("(&mut self, ui: &mut egui::Ui") || rest[name.len()..].starts_with("(&mut self, ui: &mut Ui"))
-        })
-        .count()
+/// Rows of buttons that run commands of the window, drawn by a dispatcher beside its pane.
+const COMMAND_ROWS: [&str; 3] = ["page_context_menu", "pages_toolbar", "simulation_toolbar"];
+
+/// The words of a piece of source text.
+fn code_words(code: &str) -> impl Iterator<Item = &str> {
+    code.split(|c: char| !c.is_alphanumeric() && c != '_').filter(|w| !w.is_empty())
 }
 
-fn pane_problems(found: &BTreeMap<String, usize>, listed: &BTreeMap<String, usize>) -> Vec<String> {
-    let mut problems = Vec::new();
-    for (path, &n) in found {
-        match listed.get(path) {
-            None => problems.push(format!("{path}: {n} pane function(s) taking `&mut App`, not on the list: take the `Session` and the pane's own state instead")),
-            Some(&l) if n > l => problems.push(format!("{path}: {n} pane functions on App, {l} listed: do not add panes that take `&mut App`")),
-            Some(&l) if n < l => problems.push(format!("{path}: only {n} pane functions on App, {l} listed: lower the count in panes_on_app.txt to {n}")),
-            _ => {}
+/// The panes on `App` in the source files `(path, text)`, each with its file: a function with the `App` and a `Ui`
+/// among its parameters under any name, a method with a `Ui` named like a pane that is no dispatcher, and in a
+/// dispatcher a method that takes a `Ui` and is neither a dispatcher nor a row of commands, the whole `App` handed on
+/// and what it draws itself (`pane_content` alone draws the frame of a pane). Whatever the order of the parameters, the
+/// line breaks and the spelling of `egui::Ui`.
+fn panes_on_app(files: &[(String, String)]) -> Vec<(String, String)> {
+    // Every function: its file, name, parameters (with what stands before the body) and body.
+    let mut functions: Vec<(&str, String, String, String)> = Vec::new();
+    for (path, text) in files {
+        let code: String = text.lines().filter(|l| !l.trim_start().starts_with("//")).collect::<Vec<_>>().join(" ");
+        let code = code.split_whitespace().collect::<Vec<_>>().join(" ").replace("( ", "(").replace(" .", ".");
+        for rest in code.split("fn ").skip(1) {
+            let (head, body) = rest.split_once('{').unwrap_or((rest, ""));
+            let name = code_words(head).next().unwrap_or("");
+            functions.push((path, name.to_string(), head[head.find(name).unwrap_or(0) + name.len()..].to_string(), body.to_string()));
         }
     }
-    problems.extend(listed.iter().filter(|(p, _)| !found.contains_key(*p)).map(|(p, l)| format!("{p}: no pane function on App left, {l} listed: remove the line from panes_on_app.txt")));
-    problems
+    let has = |params: &str, word: &str| code_words(params).any(|w| w == word);
+    let drawing: Vec<&str> = functions.iter().filter(|(_, _, params, _)| has(params, "self") && has(params, "Ui")).map(|(_, name, ..)| name.as_str()).collect();
+    let mut found = Vec::new();
+    for (path, name, params, body) in &functions {
+        let mut add = |what: String| found.push((path.to_string(), what));
+        let name = name.as_str();
+        if !PANE_DISPATCHERS.contains(&(*path, name)) || !has(params, "self") {
+            let pane = name.ends_with("_pane") || name == "navigator" || name == "start_page";
+            if has(params, "Ui") && (has(params, "App") || has(params, "self") && pane) {
+                add(name.to_string());
+            }
+            continue;
+        }
+        let word_at = |at: usize| !body[..at].ends_with(|c: char| c.is_alphanumeric() || c == '_');
+        for (at, _) in body.match_indices("self").filter(|(at, _)| word_at(*at)) {
+            let after = &body[at + "self".len()..];
+            if let Some(member) = after.strip_prefix('.') {
+                let method = code_words(member).next().unwrap_or("");
+                let known = COMMAND_ROWS.contains(&method) || PANE_DISPATCHERS.iter().any(|(_, d)| *d == method);
+                if member[method.len()..].starts_with('(') && drawing.contains(&method) && !known {
+                    add(method.to_string());
+                }
+            } else if !after.starts_with(|c: char| c.is_alphanumeric() || c == '_') {
+                add(format!("{name}, which hands on the whole App"));
+            }
+        }
+        if name != "pane_content" && body.match_indices("ui.").any(|(at, _)| word_at(at) && !body[at..].starts_with("ui.ctx()")) {
+            add(format!("{name}, which draws by itself"));
+        }
+    }
+    found
 }
 
 #[test]
-fn panes_taking_the_app_are_on_the_list() {
-    let found: BTreeMap<String, usize> = all_rust_files()
-        .into_iter()
-        .filter(|p| !is_test_file(p) && display(p).starts_with("openecraft/src/app"))
-        .map(|p| (display(&p), app_panes(&std::fs::read_to_string(&p).unwrap())))
-        .filter(|(_, n)| *n > 0)
-        .collect();
-    let problems = pane_problems(&found, &listed_writes(PANES_ON_APP, "panes_on_app.txt"));
-    assert!(problems.is_empty(), "panes on App (openecraft/src/conventions/panes_on_app.txt):\n{}", problems.join("\n"));
+fn no_pane_takes_the_app() {
+    let files: Vec<(String, String)> = all_rust_files().into_iter().filter(|p| !is_test_file(p) && display(p).starts_with("openecraft/src/")).map(|p| (display(&p), std::fs::read_to_string(&p).unwrap())).collect();
+    for (path, name) in PANE_DISPATCHERS {
+        assert!(files.iter().any(|(p, text)| p == path && text.contains(&format!("fn {name}(&mut self"))), "{path}: {name} is gone: take it off PANE_DISPATCHERS");
+    }
+    let found: Vec<String> = panes_on_app(&files).into_iter().map(|(path, name)| format!("{path}: {name}")).collect();
+    assert!(found.is_empty(), "a pane takes the `Session` and its own state, not `&mut App`; what it needs done by the window it returns:\n{}", found.join("\n"));
 }
 
 #[test]
-fn the_pane_ratchet_fails_a_new_pane_and_a_stale_count() {
-    let text = "impl App {\n    pub(super) fn a_pane(&mut self, ui: &mut egui::Ui) {}\n    // fn b_pane(&mut self, ui: &mut egui::Ui)\n}\npub(super) fn c_pane(session: &mut Session, ui: &mut egui::Ui) {}
-fn navigator(
-    &mut self,
-    ui: &mut Ui,
-    idx: &Index) {}
-fn start_page(&mut self, ui: &mut egui::Ui) {}
-fn navigator_header(&mut self, ui: &mut egui::Ui) {}";
-    assert_eq!(app_panes(text), 3);
-    let listed = listed_writes("a.rs 2\nb.rs 1\n", "panes_on_app.txt");
-    let found = BTreeMap::from([("a.rs".to_string(), 3), ("new.rs".to_string(), 1)]);
-    assert_eq!(pane_problems(&found, &listed).len(), 3);
-    assert!(pane_problems(&BTreeMap::from([("a.rs".to_string(), 1), ("b.rs".to_string(), 1)]), &listed)[0].contains("lower the count"));
-    assert!(pane_problems(&listed, &listed).is_empty());
+fn a_pane_on_the_app_is_found() {
+    let names = |files: &[(&str, &str)]| -> Vec<String> {
+        let files: Vec<(String, String)> = files.iter().map(|(p, t)| (p.to_string(), t.to_string())).collect();
+        panes_on_app(&files).into_iter().map(|(_, name)| name).collect()
+    };
+    let text = "impl App {
+    pub(super) fn a_pane(&mut self, ui: &mut egui::Ui) {}
+    // fn b_pane(&mut self, ui: &mut egui::Ui)
+    fn navigator(
+        &mut self,
+        ui: &mut Ui,
+        idx: &Index) {}
+    fn navigator_header(&mut self, ui: &mut egui::Ui) {}
+    fn d_pane(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {}
+}
+pub(super) fn c_pane(session: &mut Session, ui: &mut egui::Ui) {}
+pub(super) fn notes(app: &mut App, ui: &mut egui::Ui) {}
+fn page_pane<'a>(ui: &mut Ui, app: &'a mut super::App) {}
+fn asked(app: &mut App, ctx: &egui::Context) {}";
+    assert_eq!(names(&[("openecraft/src/app/a.rs", text)]), ["a_pane", "navigator", "d_pane", "notes", "page_pane"]);
+    let methods = "impl App {
+    fn reports(&mut self, ui: &mut egui::Ui) {}
+    fn notes(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {}
+    fn asked(&mut self, ctx: &egui::Context, out: Out) {}
+    fn simulation_toolbar(&mut self, ui: &mut egui::Ui) {}
+}";
+    let dock = |body: &str| names(&[("openecraft/src/app/a.rs", methods), ("openecraft/src/app/dock_ui.rs", &format!("fn tool_pane(&mut self, ui: &mut egui::Ui, t: ToolPane) {{ {body} }}"))]);
+    assert!(dock("self.simulation_toolbar(ui); let out = help_pane(&self.parts_ui.server, ui); self.asked(ui.ctx(), out);").is_empty());
+    assert_eq!(dock("self.reports(ui);"), ["reports"]);
+    assert_eq!(dock("self.notes(&ctx, ui);"), ["notes"]);
+    assert_eq!(dock("frame.show(ui, |inner| self.reports(inner));"), ["reports"]);
+    assert_eq!(dock("super::notes_ui::notes_pane(self, ui);"), ["tool_pane, which hands on the whole App"]);
+    assert_eq!(dock("ui.label(tr(\"Reports\"));"), ["tool_pane, which draws by itself"]);
 }
 
 /// The servers a web editor starts with are set like the legal notice: in config.js
@@ -1742,6 +1887,28 @@ fn the_workspace_has_no_sqlite_project_store() {
         }
         assert!(!manifest.lines().any(sqlite_dependency), "{} depends on SQLite", krate.display());
     }
+}
+
+/// The version of a dependency several crates take is in `[workspace.dependencies]` of the root manifest only:
+/// a crate names it with `{ workspace = true }`.
+#[test]
+fn shared_dependencies_have_their_version_once() {
+    let manifest = std::fs::read_to_string(root().join("Cargo.toml")).unwrap();
+    let shared: Vec<&str> = manifest.split("[workspace.dependencies]").nth(1).unwrap().lines().take_while(|l| !l.starts_with('[')).filter_map(|l| l.split_once(" = ").map(|(name, _)| name)).collect();
+    assert!(shared.len() > 30, "{shared:?}");
+    // The JavaScript engine of code mode takes an older `getrandom`.
+    let other_version = [("crates/openecraft-codemode/Cargo.toml", "getrandom")];
+    let mut problems = Vec::new();
+    for src in source_dirs() {
+        let path = src.parent().unwrap().join("Cargo.toml");
+        for line in std::fs::read_to_string(&path).unwrap().lines() {
+            let Some((name, value)) = line.split_once(" = ") else { continue };
+            if shared.contains(&name) && !value.contains("workspace = true") && !other_version.contains(&(display(&path).as_str(), name)) {
+                problems.push(format!("{}: {line}", display(&path)));
+            }
+        }
+    }
+    assert!(problems.is_empty(), "take the version from the workspace:\n{}", problems.join("\n"));
 }
 
 /// A manifest line outside comments that names `rusqlite` or `libsqlite3-sys`.
@@ -2169,13 +2336,20 @@ fn overviews_are_asked_of_the_placed_symbol() {
     assert!(problems.is_empty(), "use `s.func(&def)` instead of `def.func` to find overviews:\n{}", problems.join("\n"));
 }
 
-/// Roadmap 2.21 decision 5: the order of a strip or a plug is on its terminals and pins
-/// (`SymbolInst::sort_key`). `StripData::order` and `PlugData::order` of older files and clips are
-/// read where they are upgraded alone: a line that names a strip or plug and reads `.order` or
-/// builds the row with `order:`.
+/// Roadmap 2.21 decision 5: the order of a strip or a plug and the blocks of a strip are on its
+/// terminals and pins (`SymbolInst::sort_key`, `level`, `block`). `StripData::order`,
+/// `StripData::levels` and `PlugData::order` of older files and clips are read where they are
+/// upgraded alone: a line that names a strip or plug and reads `.order` or `.levels`, or builds
+/// the row with `order:` or `levels:`.
 #[test]
 fn the_order_of_strips_and_plugs_is_read_by_the_upgrade_alone() {
-    const UPGRADE: [&str; 4] = ["crates/openecraft-model/src/model.rs", "crates/openecraft-model/src/model/ops.rs", "crates/openecraft-model/src/model/terminal_order.rs", "crates/openecraft-design/src/macros.rs"];
+    const UPGRADE: [&str; 5] = [
+        "crates/openecraft-model/src/model.rs",
+        "crates/openecraft-model/src/model/ops.rs",
+        "crates/openecraft-model/src/model/terminal_order.rs",
+        "crates/openecraft-model/src/model/terminal_blocks.rs",
+        "crates/openecraft-design/src/macros.rs",
+    ];
     let problems: Vec<String> = all_rust_files()
         .into_iter()
         .filter(|p| !is_test_file(p) && !UPGRADE.contains(&display(p).as_str()))
@@ -2184,13 +2358,48 @@ fn the_order_of_strips_and_plugs_is_read_by_the_upgrade_alone() {
             text.lines().enumerate().filter(|(_, l)| reads_strip_order(&code_of(l))).map(|(i, _)| format!("{}:{}", display(&p), i + 1)).collect::<Vec<_>>()
         })
         .collect();
-    assert!(problems.is_empty(), "the order of a strip or plug is on its symbols: use `strips::terminals`, `move_before`, `set_order` or `plugs::pins`, `move_pin`:\n{}", problems.join("\n"));
+    assert!(problems.is_empty(), "the order of a strip or plug and the blocks of a strip are on its symbols: use `strips::terminals`, `move_before`, `set_order`, `set_level` or `plugs::pins`, `move_pin`:\n{}", problems.join("\n"));
 }
 
-/// Whether a line of code reads the order of a strip or plug row ([`the_order_of_strips_and_plugs_is_read_by_the_upgrade_alone`]).
+/// Whether a line of code reads the order of a strip or plug row or the levels of a strip row
+/// ([`the_order_of_strips_and_plugs_is_read_by_the_upgrade_alone`]).
 fn reads_strip_order(code: &str) -> bool {
-    let field = code.match_indices(".order").any(|(i, _)| !code[i + 6..].starts_with(|c: char| c.is_alphanumeric() || c == '_'));
-    (field && ["strips", "plugs", "StripData", "PlugData"].iter().any(|t| code.contains(t))) || (code.contains("order:") && ["StripData {", "PlugData {"].iter().any(|t| code.contains(t)))
+    let field = |name: &str| code.match_indices(name).any(|(i, _)| !code[i + name.len()..].starts_with(|c: char| c.is_alphanumeric() || c == '_'));
+    let names = |rows: &[&str]| rows.iter().any(|t| code.contains(t));
+    (field(".order") && names(&["strips", "plugs", "StripData", "PlugData"]))
+        || (field(".levels") && names(&["strips", "StripData"]))
+        || (code.contains("order:") && names(&["StripData {", "PlugData {"]))
+        || (field("levels") && names(&["StripData {"]))
+}
+
+/// Roadmap 2.21 decision 5, PR 4: the jumpers of a strip are links between its terminals
+/// (`StripData::links`). `StripData::jumpers` and `StripData::jumper_kinds` of older files and clips
+/// are read where they are upgraded alone.
+#[test]
+fn the_jumpers_by_number_are_read_by_the_upgrade_alone() {
+    const UPGRADE: [&str; 3] = ["crates/openecraft-model/src/model/jumper_links.rs", "crates/openecraft-model/src/model/terminal_blocks.rs", "crates/openecraft-design/src/macros.rs"];
+    let problems: Vec<String> = all_rust_files()
+        .into_iter()
+        .filter(|p| !is_test_file(p) && !UPGRADE.contains(&display(p).as_str()))
+        .flat_map(|p| {
+            let text = std::fs::read_to_string(&p).unwrap();
+            text.lines().enumerate().filter(|(_, l)| reads_jumper_numbers(&code_of(l))).map(|(i, _)| format!("{}:{}", display(&p), i + 1)).collect::<Vec<_>>()
+        })
+        .collect();
+    assert!(problems.is_empty(), "the jumpers of a strip are links: use `strips::chains`, `jumper_numbers`, `set_jumper` or `set_jumper_kind`:\n{}", problems.join("\n"));
+}
+
+/// Whether a line of code reads the jumpers by number of a strip row ([`the_jumpers_by_number_are_read_by_the_upgrade_alone`]).
+fn reads_jumper_numbers(code: &str) -> bool {
+    [".jumpers", ".jumper_kinds"].iter().any(|f| code.match_indices(f).any(|(i, _)| !code[i + f.len()..].starts_with(|c: char| c.is_alphanumeric() || c == '_')))
+}
+
+#[test]
+fn the_jumper_guard_finds_the_fields_alone() {
+    assert!(reads_jumper_numbers("for (k, n) in &data.jumpers {"));
+    assert!(reads_jumper_numbers("data.jumper_kinds.get(&n)"));
+    assert!(!reads_jumper_numbers("let jumpers = strips::strip_jumpers(prj, strip);"));
+    assert!(!reads_jumper_numbers("jumpers.iter().map(|j| j.number)"));
 }
 
 #[test]
@@ -2199,4 +2408,231 @@ fn the_strip_order_guard_finds_reads_and_rows_only() {
     assert!(reads_strip_order("plugs.insert(t, PlugData { order: v });"));
     assert!(!reads_strip_order("let order: Vec<String> = crate::plugs::designations(prj, plug);"));
     assert!(!reads_strip_order("prj.strips.get(t).map(|d| d.order_number)"));
+    assert!(reads_strip_order("prj.strips.entry(t).or_default().levels.insert(l, 2);"));
+    assert!(reads_strip_order("strips.insert(t, StripData { levels, ..d });"));
+    assert!(!reads_strip_order("let top = e.levels.iter().max();"));
+    assert!(!reads_strip_order("bld::level_index(b, key).map(|li| b.levels[li].id)"));
+}
+
+/// Roadmap 2.23 (D-AG05): what a switched-off option holds stays on its page, apart from what is in effect
+/// (`options::settle`). The lists of a page hold what is in effect; the rest is read by the files below alone, so the
+/// netlist, checks, reports and exports cannot take it for part of the project.
+#[test]
+fn switched_off_content_is_read_by_the_listed_files_alone() {
+    const READERS: &[(&str, &str)] = &[
+        ("crates/openecraft-api/src/builtin/devices.rs", "a device of a switched-off symbol is not left over"),
+        ("crates/openecraft-api/src/builtin/management.rs", "the commands of the options"),
+        ("crates/openecraft-api/src/builtin/pages.rs", "pages of a removed page type"),
+        ("crates/openecraft-api/src/builtin/standards.rs", "the arrangement a switched-off symbol names is in use"),
+        ("crates/openecraft-api/src/builtin/tables.rs", "the command find, when it is asked for"),
+        ("crates/openecraft-api/src/external.rs", "the report block a plugin names on a page"),
+        ("crates/openecraft-canvas/src/editor.rs", "the page shown draws it faint"),
+        ("crates/openecraft-core/src/collab.rs", "the locks and the merge of a page cover all it holds"),
+        ("crates/openecraft-core/src/collab/section_rights.rs", "the rights on a page cover all it holds"),
+        ("crates/openecraft-core/src/compare.rs", "a page taken over keeps its switched-off content"),
+        ("crates/openecraft-core/src/cross_select.rs", "the data of a device with a switched-off function stays"),
+        ("crates/openecraft-core/src/forms.rs", "a form in use on a switched-off page is in use"),
+        ("crates/openecraft-core/src/merge_check/values.rs", "the tags and numbers a merge brought onto switched-off content"),
+        ("crates/openecraft-core/src/project_copy.rs", "a copy without pages has no switched-off ones"),
+        ("crates/openecraft-core/src/render/switched_off.rs", "the faint drawing, for the editor alone"),
+        ("crates/openecraft-core/src/report_blocks.rs", "the pages of a renamed report block"),
+        ("crates/openecraft-core/src/revision.rs", "a release covers what is switched off"),
+        ("crates/openecraft-core/src/search.rs", "the search finds it when it is asked for"),
+        ("crates/openecraft-core/src/storage.rs", "the files of a project"),
+        ("crates/openecraft-core/src/subproject.rs", "a subproject takes it along"),
+        ("crates/openecraft-core/src/transfer.rs", "a copied page takes it along"),
+        ("crates/openecraft-core/src/verify.rs", "the integrity of all data"),
+        ("crates/openecraft-design/src/conndef.rs", "an end that is switched off is no orphan"),
+        ("crates/openecraft-design/src/interchange.rs", "ids in use"),
+        ("crates/openecraft-design/src/line.rs", "a wire switched off keeps the core of its freed row"),
+        ("crates/openecraft-design/src/macro_boxes.rs", "a symbol of a macro that is switched off is not missing"),
+        ("crates/openecraft-design/src/macro_boxes/change.rs", "a macro with switched-off items is not changed"),
+        ("crates/openecraft-design/src/ops.rs", "names and references follow a rename"),
+        ("crates/openecraft-design/src/strips.rs", "a jumper to a terminal that is switched off is no loose end"),
+        ("crates/openecraft-design/src/symbol_inputs.rs", "the values of placed symbols follow a renamed input"),
+        ("crates/openecraft-model/src/changes.rs", "what an edit touched"),
+        ("crates/openecraft-model/src/functions.rs", "the symbols of a removed function definition"),
+        ("crates/openecraft-model/src/graphics.rs", "layers and line types follow a rename"),
+        ("crates/openecraft-model/src/id_use.rs", "ids in use, counted per page"),
+        ("crates/openecraft-model/src/identity.rs", "ids in use"),
+        ("crates/openecraft-model/src/maintenance.rs", "what only switched-off content uses is in use"),
+        ("crates/openecraft-model/src/model.rs", "the field of a page"),
+        ("crates/openecraft-model/src/model/config.rs", "the key of a rule is not given again while a switched-off page has it"),
+        ("crates/openecraft-model/src/model/jumper_links.rs", "the upgrade of older files"),
+        ("crates/openecraft-model/src/model/macro_box.rs", "the box of a generated page is switched off with its items"),
+        ("crates/openecraft-model/src/model/options.rs", "the lists themselves"),
+        ("crates/openecraft-model/src/model/page_graphics.rs", "the drawings of all pages"),
+        ("crates/openecraft-model/src/model/potentials.rs", "connection classes follow a rename"),
+        ("crates/openecraft-model/src/model/region.rs", "the identifiers of all structure boxes"),
+        ("crates/openecraft-model/src/model/report_blocks.rs", "the pages of a report block"),
+        ("crates/openecraft-model/src/model/structure_levels.rs", "the levels of all identifiers"),
+        ("crates/openecraft-model/src/model/structure_refs.rs", "the rows of all identifiers"),
+        ("crates/openecraft-model/src/options.rs", "the filter"),
+        ("crates/openecraft-model/src/placements.rs", "a function that is switched off is not gone"),
+        ("crates/openecraft-model/src/properties.rs", "the property values of all symbols"),
+        ("crates/openecraft-model/src/props.rs", "the property arrangement of all symbols"),
+        ("crates/openecraft-model/src/props/settle.rs", "the arrangement a switched-off symbol names, at the merge of a branch"),
+        ("crates/openecraft-model/src/schema.rs", "a renamed property of all symbols"),
+        ("crates/openecraft-model/src/sections.rs", "page names follow the number of their section"),
+        ("crates/openecraft-model/src/structure.rs", "page codes follow a rename, those in use stay"),
+        ("crates/openecraft-model/src/structure/segments.rs", "the identifiers in use"),
+        ("crates/openecraft-model/src/structure/tag_fields.rs", "the tags of all symbols"),
+        ("crates/openecraft-model/src/symlib.rs", "a symbol in use on switched-off content is in use"),
+        ("crates/openecraft-model/src/symlib/dxf_keys.rs", "the upgrade of older files"),
+        ("crates/openecraft-model/src/text_sizes.rs", "the upgrade of older files"),
+        ("crates/openecraft-model/src/translation.rs", "the texts in use"),
+        ("crates/openecraft-model/src/working_copy.rs", "new ids for all objects"),
+        ("crates/openecraft-panes/src/app/switched_off_ui.rs", "the faint pages of the page list and their window"),
+        ("openecraft/src/app/switched_off_ui.rs", "the option of a faint item or page"),
+    ];
+    let reads = |text: &str| text.lines().any(|l| reads_switched_off(&code_of(l)));
+    let problems: Vec<String> = all_rust_files()
+        .into_iter()
+        .filter(|p| !is_test_file(p) && !READERS.iter().any(|(name, _)| *name == display(p)))
+        .filter(|p| reads(&std::fs::read_to_string(p).unwrap()))
+        .map(|p| display(&p))
+        .collect();
+    assert!(problems.is_empty(), "read `pages` and the lists of a page, they hold what is in effect; a file that has to know switched-off content is listed here with its reason:\n{}", problems.join("\n"));
+    assert_pins_in_use(&READERS.iter().map(|(name, _)| *name).collect::<Vec<_>>(), reads);
+}
+
+/// Whether a line of code reaches switched-off content ([`switched_off_content_is_read_by_the_listed_files_alone`]).
+fn reads_switched_off(code: &str) -> bool {
+    const NAMES: [&str; 34] = [
+        ".switched_off",
+        "switched_off_items",
+        "take_switched_off_items",
+        "fit_switched_off",
+        "leave_switched_off_out",
+        "switched_off_pages",
+        "switched_off_pages_mut",
+        "switched_off_ids",
+        "switched_off_in",
+        "each_switched_off_mut",
+        "each_symbol_mut",
+        "switched_off_members",
+        "carry_switched_off",
+        "drop_switched_off_pages",
+        "holds_switched_off",
+        "SwitchedOff::of",
+        "switched_off_alone",
+        "switched_off_by",
+        "switched_off_page_alone",
+        "switched_off_places",
+        "switched_off_apart",
+        "find_switched_off",
+        "switch_all_on",
+        "switch_all_options_on",
+        "with_all_options",
+        "option_content",
+        "whole_pages",
+        "whole_pages_mut",
+        "whole_pages_mut_if",
+        "whole_project",
+        "lost_content",
+        "lost_structures",
+        "held_structures",
+        "held_structures_mut",
+    ];
+    let word = |c: char| c.is_alphanumeric() || c == '_';
+    NAMES.iter().any(|name| code.match_indices(name).any(|(i, _)| (name.starts_with('.') || !code[..i].ends_with(word)) && !code[i + name.len()..].starts_with(word)))
+}
+
+#[test]
+fn the_guard_of_switched_off_content_finds_every_way_to_it() {
+    for code in ["for i in prj.switched_off() {", "page.switched_off.push(s);", "prj.whole_pages().count()", "pg.switched_off_items().iter()", "options::switched_off_in(&pages, o)"] {
+        assert!(reads_switched_off(code), "{code}");
+    }
+    for code in ["let switched_off = command.is_none();", "if switched_off {", "self.switched_off_hint()", "prj.pages.iter()"] {
+        assert!(!reads_switched_off(code), "{code}");
+    }
+}
+
+/// Releases and safety sign-offs stay with a person because every way of changing a project asks one gate
+/// (`openecraft_core::signoff`). A new caller that puts steps or states into a project belongs here, with how many of its
+/// calls there are and how it asks the gate or why it need not.
+#[test]
+fn every_way_of_changing_a_project_asks_the_gate_of_the_sign_offs() {
+    const WAYS: [(&str, usize, &str); 10] = [
+        ("cli/src/session.rs", 5, "edit_typed asks `settle_step`; the others take what the files or the journal of the project say, its working copy or its ID"),
+        ("cli/src/session/hosting.rs", 2, "a step of another program of this computer, which asked the gate before it sent it; what the journal and the files hold"),
+        ("crates/openecraft-api/src/host.rs", 2, "a command and a batch ask `settle_step`"),
+        ("crates/openecraft-model/src/engine.rs", 1, "the engine itself"),
+        ("crates/openecraft-model/src/history.rs", 4, "the undo history itself"),
+        ("crates/openecraft-remote/src/remote.rs", 3, "states of the project server, whose steps asked the gate where they were made"),
+        ("crates/openecraft-session/src/session.rs", 8, "commit_checked asks `settle_step`; the pages of report blocks follow a step; the others take what the files or a server say, the working copy or the ID"),
+        ("crates/openecraft-session/src/session/local.rs", 3, "states of the program that has the project open, whose steps asked the gate where they were made; the files another program changed"),
+        ("openecraft/src/app/files.rs", 1, "the files of the project another program changed"),
+        ("openecraft/src/app/remote_ui.rs", 1, "the next object ID of the project server"),
+    ];
+    let mut found: std::collections::BTreeMap<String, usize> = Default::default();
+    for p in all_rust_files().into_iter().filter(|p| !is_test_file(p)) {
+        let n = std::fs::read_to_string(&p).unwrap().lines().filter(|l| changes_a_project(&code_of(l))).count();
+        if n > 0 {
+            found.insert(display(&p), n);
+        }
+    }
+    let listed: std::collections::BTreeMap<String, usize> = WAYS.iter().map(|(file, n, _)| (file.to_string(), *n)).collect();
+    assert_eq!(found, listed, "a way of changing a project asks `openecraft_core::signoff::settle_step` before its step is made and is listed here, with the number of its calls and the reason");
+}
+
+/// Whether a line of code puts a step or a state into a project and its undo history.
+fn changes_a_project(code: &str) -> bool {
+    const CALLS: [&str; 10] = [".track_ops(", ".try_track_ops(", ".track_told(", "history.rebase(", "h.rebase(", "self.rebase(", ".rebase_over(", "ession.sync(", ".sync_others(", "ession.take_in_kept("];
+    CALLS.iter().any(|c| code.contains(c)) || code.contains("self.sync(all)") || code.contains("self.sync(|_|")
+}
+
+#[test]
+fn the_guard_of_the_sign_offs_finds_the_calls() {
+    for code in ["h.track_ops(&next, ops, command)", "self.history.try_track_ops(&self.prj, ops, command)", "h.track_told(&next, ops, command)", "session.sync(|p| p.clone());", "history.rebase_over(prj, &after, &after, None);"] {
+        assert!(changes_a_project(code), "{code}");
+    }
+    for code in ["label.rebase(&w, target.a, target.b);", "nets.sync(&prj);", "pub fn track_ops(&mut self)"] {
+        assert!(!changes_a_project(code), "{code}");
+    }
+}
+
+/// What a program writes into a project file or a setting beside the steps of a session: each place says why no sign-off is
+/// completed there. A new one compares the project before and after (`signoff::settle_file`).
+#[test]
+fn every_place_of_a_program_that_writes_a_project_file_is_listed() {
+    const PLACES: [(&str, usize, &str); 20] = [
+        ("cli/src/session.rs", 3, "the open project saved as it is: its steps asked the gate, and `may_replace` and `may_overwrite` which file an agent may write over"),
+        ("cli/src/session/hosting.rs", 1, "a file of the tests"),
+        ("cli/src/tools.rs", 1, "`write_output`: the output of tools, never over a project"),
+        ("cli/src/tools/collected_files.rs", 1, "a new file, never over one that exists"),
+        ("cli/src/tools/config.rs", 1, "a setting of the computer; the name a person signs with is refused (`signoff::persons_setting`)"),
+        ("cli/src/tools/files.rs", 5, "damaged files of a folder from its own backup and history, for an agent only as last saved; the schemas of the files"),
+        ("cli/src/tools/library.rs", 1, "the file of a symbol in a library folder"),
+        ("cli/src/tools/management.rs", 15, "batch_project_properties asks `settle_file`; merge_project_file is refused to agents; the others write a project as it is, copied, converted or reorganized, or the part taken out of it, an agent to a new file only"),
+        ("cli/src/tools/reports.rs", 1, "output_reports asks `settle_file`"),
+        ("cli/src/tools/sheets.rs", 2, "a title block, through `write_output`"),
+        ("cli/src/tools/vault.rs", 2, "a file of the vault, for an agent a new one only; the open project sent to the vault as it is"),
+        ("cli/src/tools/workspaces.rs", 7, "the window layouts, never over a project"),
+        ("crates/openecraft-api/src/builtin/routing/hand_laid.rs", 1, "a file of the tests"),
+        ("crates/openecraft-api/src/install.rs", 2, "the files of a plugin"),
+        ("crates/openecraft-assistant/src/program.rs", 1, "the settings of an agent program"),
+        ("crates/openecraft-git/src/conflicts.rs", 3, "the side a person chose for a file in conflict, in the Git pane"),
+        ("crates/openecraft-git/src/merge_check.rs", 1, "compares two states, writes nothing"),
+        ("crates/openecraft-git/src/run.rs", 1, "the input of git in a scratch folder"),
+        ("crates/openecraft-git/src/setup.rs", 1, "the hook of a repository"),
+        ("crates/openecraft-git/src/sync.rs", 1, "a scratch copy of the index of git"),
+    ];
+    let mut found: std::collections::BTreeMap<String, usize> = Default::default();
+    for dir in ["cli/src", "crates/openecraft-api/src", "crates/openecraft-assistant/src", "crates/openecraft-git/src"] {
+        for p in rust_files(&root().join(dir)).into_iter().filter(|p| !is_test_file(p) && !p.ends_with("testing.rs") && !p.ends_with("stand_in.rs")) {
+            let n = std::fs::read_to_string(&p).unwrap().lines().filter(|l| writes_a_project_file(&code_of(l))).count();
+            if n > 0 {
+                found.insert(display(&p), n);
+            }
+        }
+    }
+    let listed: std::collections::BTreeMap<String, usize> = PLACES.iter().map(|(file, n, _)| (file.to_string(), *n)).collect();
+    assert_eq!(found, listed, "a program that writes a project file asks `openecraft_core::signoff::settle_file` with the project before and after, or is listed here with the reason");
+}
+
+/// Whether a line of code writes a project file, or makes its content, or writes a setting of the computer.
+fn writes_a_project_file(code: &str) -> bool {
+    const CALLS: [&str; 17] = ["fs::write(", " write(", "write_atomic(", "save_file(", "FolderStore::create", "FolderStore::save_to(", "FolderStore::replace_at(", ".checked_json()", "write_copy(", "copy_into(", "layout::reorganize(", "merge_file(", "repair::plan(", ".apply_on_disk(", ".apply_to_file(", "output_to_file(", "places::set_setting_level("];
+    !code.contains("fn ") && CALLS.iter().any(|c| code.contains(c))
 }

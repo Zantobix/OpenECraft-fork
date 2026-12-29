@@ -1,14 +1,13 @@
-#![allow(unused_imports)]
 use openecraft_core::plc::*;
 use openecraft_core::charset::Changed;
 // uses of the module
 use openecraft_core::model::*;
-use openecraft_core::netlist::{pin_designation, Netlist};
+use openecraft_core::netlist::Netlist;
 use openecraft_core::symbols::Func;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::HashSet;
 use openecraft_core::sample::demo_project;
 
-fn nl(prj: &Project) -> Netlist {
+pub(crate) fn nl(prj: &Project) -> Netlist {
     Netlist::build(prj, true)
 }
 
@@ -104,6 +103,21 @@ fn vendor_tag_formats() {
     assert_eq!(sheets[0].1.len(), n + 1);
 }
 
+/// The global variable list of example 4 as TwinCAT 3.1.4024 took it with *Add › Existing Item*
+/// (#847): its program ran over ADS by these names. A change of the export has to be tried in
+/// TwinCAT again before this file changes.
+#[test]
+fn twincat_export_of_the_conveyor_is_the_one_tried_in_twincat() {
+    let prj = demo_project();
+    let ex = openecraft_core::exporters::builtin().into_iter().find(|e| e.name == "plc_twincat").unwrap();
+    let an = openecraft_core::analysis::Analysis::build(&prj);
+    let exported = (ex.run)(&prj, &an, &openecraft_core::params::Args(&serde_json::Map::new())).unwrap();
+    assert!(exported.changed.is_empty(), "{:?}", exported.changed);
+    let gvl = String::from_utf8(exported.content.into_bytes()).unwrap();
+    let tried = include_str!("conveyor.TcGVL").replace("\r\n", "\n");
+    assert_eq!(gvl.replace("\r\n", "\n"), tried);
+}
+
 #[test]
 fn large_nets_list_twenty_targets() {
     use openecraft_core::geom::p;
@@ -183,7 +197,7 @@ fn readdressing_keeps_the_addresses_of_analog_points() {
 }
 
 /// Places `key` like a click in the editor: on `card`, or on a new card.
-fn place(prj: &mut Project, key: &str, card: Option<&str>) -> SymbolInst {
+pub(crate) fn place(prj: &mut Project, key: &str, card: Option<&str>) -> SymbolInst {
     let mut ctx = openecraft_core::ops::PlaceCtx::default();
     if let Some(card) = card {
         ctx.last_plc.insert(key.into(), card.into());
@@ -287,7 +301,7 @@ fn readdressing_gives_analog_cards_consecutive_words() {
     prj.pages[0].symbols[0].label = "AID0".into();
     assert_eq!(readdress(&mut prj, &card), 3);
     assert_eq!(labels(&prj, &card), ["AID64", "AID68", "AID72"]);
-    let m = openecraft_core::plc_hw::modules(&prj, "").into_iter().find(|m| m.card == card).unwrap();
+    let m = openecraft_core::plc_hw::modules(&prj, 0).into_iter().find(|m| m.card == card).unwrap();
     assert_eq!((m.inputs_used, m.input_bytes, m.input_start), (3, 12, 64));
 }
 
@@ -297,7 +311,7 @@ fn analog_addresses_follow_the_scheme_of_the_station() {
     let card = place(&mut prj, "plc_ai", None).tag;
     place(&mut prj, "plc_ai", Some(&card));
     openecraft_core::plc_hw::auto_configure(&mut prj, false);
-    let module = openecraft_core::plc_hw::modules(&prj, "PLC1").into_iter().find(|m| m.card == card).unwrap();
+    let module = openecraft_core::plc_hw::modules(&prj, prj.plc.station_id("PLC1")).into_iter().find(|m| m.card == card).unwrap();
     assert_eq!((module.inputs_used, module.input_bytes), (2, 4));
     assert!(plcnext_xml(&prj, &nl(&prj)).contains("<globalVars name=\"PLC1\">"));
     prj.plc.stations[0].scheme = openecraft_core::plc_hw::Scheme::Iec;
@@ -388,7 +402,7 @@ fn plcnext_data_types_are_plcopen_elements() {
             signal_pin: Some(0),
             ..Default::default()
         }],
-        pins: vec![openecraft_core::symlib::UserPin { pos: openecraft_core::geom::p(0.0, 0.0), label: "1".into(), internal: false }],
+        pins: vec![openecraft_core::symlib::UserPin { pos: openecraft_core::geom::p(0.0, 0.0), label: "1".into(), internal: false, ..Default::default() }],
         ..Default::default()
     });
     prj.pages[0].symbols.push(SymbolInst { id: 1, sym: "user:ai".into(), tag: "-A1".into(), pos: openecraft_core::geom::p(40.0, 20.0), pins: vec!["1".into()], ..Default::default() });
@@ -485,7 +499,7 @@ fn the_channels_of_a_module_count_by_the_type_of_their_page() {
         key: "user:di".into(),
         func: Func::Plc,
         plc_channels: vec![channel(0, 0), channel(1, 1)],
-        pins: (0..2).map(|i| openecraft_core::symlib::UserPin { pos: openecraft_core::geom::p(8.0 * i as f32, 0.0), label: (i + 1).to_string(), internal: false }).collect(),
+        pins: (0..2).map(|i| openecraft_core::symlib::UserPin { pos: openecraft_core::geom::p(8.0 * i as f32, 0.0), label: (i + 1).to_string(), internal: false, ..Default::default() }).collect(),
         ..Default::default()
     });
     prj.page_types.push(PageType { key: "draft".into(), base: "schematic".into(), ..Default::default() });

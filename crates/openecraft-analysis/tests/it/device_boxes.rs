@@ -8,37 +8,7 @@ use openecraft_core::netlist::pin_designation;
 use openecraft_core::index::Index;
 use openecraft_core::netlist::Netlist;
 use std::collections::BTreeSet;
-
-/// A box -A1 from (40, 40) to (80, 64) with the points 1 and 2 on its top edge and
-/// L on its bottom edge.
-fn setup() -> (Project, u64, [u64; 3]) {
-    let mut prj = Project::default();
-    let b = add_box(&mut prj, 0, p(40.0, 40.0), p(80.0, 64.0), "", "Power supply").unwrap();
-    let p1 = place_point(&mut prj, 0, p(48.0, 40.0), 0, "", "").unwrap();
-    let p2 = place_point(&mut prj, 0, p(56.0, 40.0), 0, "", "").unwrap();
-    let l = place_point(&mut prj, 0, p(48.0, 64.0), 2, "", "L").unwrap();
-    (prj, b, [p1, p2, l])
-}
-
-fn sym(prj: &Project, id: u64) -> &SymbolInst {
-    prj.pages.iter().flat_map(|pg| pg.symbols.iter()).find(|s| s.id == id).unwrap()
-}
-
-/// The device of `setup` and an empty second page.
-fn with_second_page() -> Project {
-    let (mut prj, _, _) = setup();
-    let id = prj.new_id();
-    let mut pg = Page::default();
-    pg.id = id;
-    prj.pages.push(pg);
-    prj
-}
-
-fn continuing(prj: &mut Project, role: DeviceBoxRole) -> u64 {
-    let b = add_box(prj, 1, p(40.0, 40.0), p(80.0, 64.0), "-A1", "").unwrap();
-    set_role(prj, 1, b, role).unwrap();
-    b
-}
+use crate::design_crate::device_boxes::{continuing, setup, sym, with_second_page};
 
 fn messages(prj: &Project) -> Vec<String> {
     checks::check(prj, &Index::build(prj), &Netlist::build(prj, true)).iter().map(|i| i.message().to_string()).collect()

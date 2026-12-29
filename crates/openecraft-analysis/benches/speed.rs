@@ -1,32 +1,37 @@
 //! Speed budgets of `docs/architecture.md` ("Benchmarks"): measures opening (also of a project
-//! folder with the open cache, and one page of a drawn copy of it shown from the cache: the page and graphics files read, the drawings loaded and memory), an edit with
-//! the analysis refresh, drawing and switching a page and the full checks on the benchmark projects of
-//! `sample::bench_project` and fails when one is over its budget; before them an own edit on 500 pages
-//! (with `all` and `scaling` also on 2,000, which fails when its time grows with the project); and the device
+//! folder from its files and from its open cache, with the memory of the open project, and one page of a drawn copy of it shown from the cache: the page and graphics files read, the drawings loaded and memory), an edit with
+//! the analysis refresh, the longest frame while the analysis, the checks and a report run beside the window, drawing and switching a page and the full checks on the benchmark projects of
+//! `sample::scale_project` (the projects of the upstream `scale` example, decision 0.12) and fails when one is over its CI limit; before them an own edit on 500 pages
+//! (with `all`, `2000` and `scaling` also on 2,000, which fails when its time grows with the project); and the device
 //! view on the structured variant of the project (`sample::structured_bench_project`, roadmap 2.41): opened, brought
 //! up to date after an edit and filtered, with the grouping of the navigator today timed beside it.
 //!
-//!     cargo bench -p openecraft-analysis --bench speed               # 1,000 pages
-//!     cargo bench -p openecraft-analysis --bench speed -- all        # 1,000 and 5,000 pages
-//!     cargo bench -p openecraft-analysis --bench speed -- 5000       # one size
+//!     cargo bench -p openecraft-analysis --bench speed               # 500 pages (ci.yml, every push)
+//!     cargo bench -p openecraft-analysis --bench speed -- all        # 500, 2,000 and 5,000 pages
+//!     cargo bench -p openecraft-analysis --bench speed -- 2000       # one size (bench.yml, nightly: 2000, 5000)
 //!     cargo bench -p openecraft-analysis --bench speed -- scaling    # the own edit on 500 and 2,000 pages only
+//!     cargo bench -p openecraft-analysis --bench speed -- goal       # the goal of phase 2 only: page and open reports after an edit
+//!     cargo bench -p openecraft-analysis --bench speed -- block      # the block properties only
+//!     cargo bench -p openecraft-analysis --bench speed -- layout     # the panel layout only
 //!
 //! No benchmark crate: each measurement is the median of a few runs of a closure (one run
 //! at 5,000 pages).
 
 use openecraft_api::Plugins;
-use openecraft_core::analysis::{Analysis, QueryDb};
-use openecraft_core::engine::{Op, PropRef, TypedOp, Value};
+use openecraft_core::analysis::{Analysis, Progress, QueryDb, Step};
+use openecraft_core::engine::{Object, Op, PropRef, TypedOp, Value};
 use openecraft_core::geom::P;
 use openecraft_core::history::History;
 use openecraft_core::model::prop_value::PropValue;
-use openecraft_core::model::{Project, Shape};
+use openecraft_core::interchange;
+use openecraft_core::model::{DeviceData, Page, Project, ReportId, ReportKind, Shape, SymbolInst};
 use openecraft_core::phases;
+use openecraft_core::{frame, ops};
 use openecraft_core::render::{draw_page, Draw, Ink, Opts, VAnchor};
 use openecraft_core::symbols::Anchor;
 use openecraft_jobs::Runner;
 use openecraft_session::session::Session;
-use openecraft_core::sample::{bench_project, structured_bench_project, BENCH_SEED, BENCH_SIZES};
+use openecraft_core::sample::{scale_project, structured_bench_project, BENCH_SEED};
 use openecraft_core::index::Index;
 use openecraft_view::{device_groups_in, structure_tree, ViewParams};
 use openecraft_core::store::cache::{self, Context};
@@ -34,51 +39,122 @@ use openecraft_core::store::layout::with_open_cache;
 use openecraft_core::fsys::{self, Entry, FileSystem, Fs, Stat};
 use openecraft_core::storage::{graphics, stamps};
 use openecraft_core::store::{ProjectFolderStore, ProjectStore};
+use std::collections::BTreeSet;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicUsize, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 /// `target_ms`: the budget of `docs/architecture.md` (None: the document names none); only
-/// reported, as the editor does not reach it yet. `limit_ms`: what CI enforces for 1,000 and
-/// 5,000 pages: the measurement on a CI machine with a wide margin, to be lowered towards the
-/// target as the architecture lands (`docs/architecture.md`).
+/// reported, as the editor does not reach it yet. `limit_ms`: what CI enforces for the
+/// [`SIZES`] (roadmap 1.1, decision D-R8). The 500-page limits are the time measured ×1.5 (at
+/// least 1 ms): on a CI machine (the largest of the nightly runs of 2026-12-07 to 12-10, at 1,000
+/// pages), and those of the `scale` projects lowered to the time measured on them on 2026-12-25
+/// (Windows, i7-12700, release) where that is less, until the first times of CI replace them; the others the wide margins from before.
+/// The 2,000- and 5,000-page limits are the time measured there on 2026-12-25 (the larger of two runs,
+/// one run each at 5,000 pages) ×1.5 where that is less than the margin before, until the first times of
+/// CI replace them too; the cases over their limit kept it (page drawn and switched, full checks at 5,000
+/// pages), and so did the edit frame with the analysis inline at 5,000 pages, whose one run took 0.5 s
+/// against 40 s at 2,000 pages.
+/// Limits are only ever lowered, to the newly measured time ×1.5 as work lands, never raised to
+/// make a change pass (`docs/architecture/speed.md`); a case without a measurement yet keeps its margin.
 struct Budget {
     name: &'static str,
     target_ms: Option<f64>,
-    limit_ms: [f64; 2],
+    limit_ms: [f64; 3],
 }
 
-const OPEN: Budget = Budget { name: "open", target_ms: Some(1000.0), limit_ms: [40_000.0, 400_000.0] };
-const FOLDER_MISS: Budget = Budget { name: "open folder, cache written", target_ms: None, limit_ms: [120_000.0, 1_200_000.0] };
-const FOLDER_HIT: Budget = Budget { name: "open folder from its cache", target_ms: Some(1000.0), limit_ms: [30_000.0, 300_000.0] };
-const FOLDER_SHOW: Budget = Budget { name: "open from cache, page shown", target_ms: Some(1000.0), limit_ms: [30_000.0, 300_000.0] };
-const FOLDER_SAVE: Budget = Budget { name: "save folder, cache written", target_ms: None, limit_ms: [180_000.0, 1_800_000.0] };
-const EDIT: Budget = Budget { name: "edit + analysis refresh", target_ms: Some(100.0), limit_ms: [30_000.0, 200_000.0] };
-const EDIT_FRAME_WORKER: Budget = Budget { name: "edit frame, analysis on worker", target_ms: Some(100.0), limit_ms: [30_000.0, 200_000.0] };
-const EDIT_FRAME_INLINE: Budget = Budget { name: "edit frame, analysis inline", target_ms: None, limit_ms: [60_000.0, 400_000.0] };
-const SNAPSHOT: Budget = Budget { name: "snapshot (project + queries)", target_ms: Some(10.0), limit_ms: [5_000.0, 50_000.0] };
-const COMMIT: Budget = Budget { name: "commit one edit (tracked)", target_ms: Some(10.0), limit_ms: [1_000.0, 10_000.0] };
-const OWN_EDIT: Budget = Budget { name: "own edit (session commit)", target_ms: Some(10.0), limit_ms: [3.0, 10.0] };
-/// How many times the time of the own edit may grow for four times the pages: 4 would be in proportion to the project.
-const OWN_EDIT_GROWTH: f64 = 4.5;
-/// Below this time on 2,000 pages the growth is not judged: the median of a tenth of a millisecond is mostly noise.
-const OWN_EDIT_GROWTH_FLOOR_MS: f64 = 1.0;
-const COMMIT_WHOLE: Budget = Budget { name: "commit one edit (whole compare)", target_ms: None, limit_ms: [5_000.0, 50_000.0] };
-const PAGE: Budget = Budget { name: "page to Draw", target_ms: Some(16.0), limit_ms: [100.0, 100.0] };
-const SWITCH: Budget = Budget { name: "switch page (cold)", target_ms: Some(50.0), limit_ms: [250.0, 250.0] };
-const COLLAB: Budget = Budget { name: "collab changes (property rows)", target_ms: Some(100.0), limit_ms: [2_000.0, 20_000.0] };
-const SYNC: Budget = Budget { name: "sync ids (current)", target_ms: None, limit_ms: [1_000.0, 10_000.0] };
-const SYNC_STRUCTURE: Budget = Budget { name: "  of it: structure rows", target_ms: None, limit_ms: [500.0, 5_000.0] };
-const CHECKS: Budget = Budget { name: "full checks", target_ms: None, limit_ms: [15_000.0, 120_000.0] };
-const VIEW_OPEN: Budget = Budget { name: "open device tree", target_ms: Some(100.0), limit_ms: [LIMIT_VIEW_OPEN, 10.0 * LIMIT_VIEW_OPEN] };
-const VIEW_OPEN_TODAY: Budget = Budget { name: "  today: grouping", target_ms: None, limit_ms: [f64::INFINITY, f64::INFINITY] };
-const VIEW_EDIT: Budget = Budget { name: "edit, view updated", target_ms: Some(10.0), limit_ms: [LIMIT_VIEW_EDIT, 10.0 * LIMIT_VIEW_EDIT] };
-const VIEW_FILTER: Budget = Budget { name: "filter keystroke", target_ms: Some(16.0), limit_ms: [LIMIT_VIEW_FILTER, 10.0 * LIMIT_VIEW_FILTER] };
-const VIEW_FILTER_TODAY: Budget = Budget { name: "  today: filtered grouping", target_ms: None, limit_ms: [f64::INFINITY, f64::INFINITY] };
-/// The limits of the device view on 1,000 pages; 5,000 pages get ten times as much.
+/// The pages of the benchmark projects: 500 on every push (ci.yml), 2,000 (the typical size) and
+/// 5,000 nightly (bench.yml).
+const SIZES: [usize; 3] = [500, 2000, 5000];
+
+const OPEN: Budget = Budget { name: "open", target_ms: Some(1000.0), limit_ms: [360.0, 2510.0, 6300.0] };
+// The project folder: 2,000 and 5,000 pages had the limits measured at 5,000 (plan 3.27 PR 6: the time on 24 threads
+// under Windows plus half, times 4 for the four cores of CI's runners), lowered to the `scale` projects measured on
+// 2026-12-25 ×1.5 ([`Budget`]; the open from the cache under 1 s at 5,000 pages, the target of plan 3.27). The open from
+// the files alone was never timed on CI: on 500 pages it has the limit of the one that writes the cache too, as it does less.
+const FOLDER_MISS: Budget = Budget { name: "open folder, cache written", target_ms: None, limit_ms: [700.0, 12_800.0, 23_200.0] };
+const FOLDER_FILES: Budget = Budget { name: "open folder from its files", target_ms: None, limit_ms: [700.0, 15_500.0, 23_100.0] };
+const FOLDER_HIT: Budget = Budget { name: "open folder from its cache", target_ms: Some(1000.0), limit_ms: [69.0, 270.0, 620.0] };
+const FOLDER_SHOW: Budget = Budget { name: "open from cache, page shown", target_ms: Some(1000.0), limit_ms: [79.0, 470.0, 750.0] };
+const FOLDER_SAVE: Budget = Budget { name: "save folder, cache written", target_ms: None, limit_ms: [600.0, 16_600.0, 104_000.0] };
+const EDIT: Budget = Budget { name: "edit + analysis refresh", target_ms: Some(100.0), limit_ms: [53.0, 440.0, 4900.0] };
+const EDIT_PARTS: Budget = Budget { name: "parts edit + analysis refresh", target_ms: Some(100.0), limit_ms: [44.0, 340.0, 1000.0] };
+const EDIT_FRAME_WORKER: Budget = Budget { name: "edit frame, analysis on worker", target_ms: Some(100.0), limit_ms: [12.0, 180.0, 180.0] };
+/// The longest frame while a command (print, export, report pages) waits for the tables of [`REPORTS`]
+/// (`Session::reports_ready`, roadmap 1.3), and the time the same run takes where it holds up the window.
+const REPORT_FRAME_WORKER: Budget = Budget { name: "report run frame, on worker", target_ms: Some(100.0), limit_ms: [120.0, 200_000.0, 200_000.0] };
+const REPORT_FRAME_INLINE: Budget = Budget { name: "report run frame, inline", target_ms: None, limit_ms: [20_000.0, 400_000.0, 400_000.0] };
+const REPORTS: [ReportKind; 4] = [ReportKind::DeviceList, ReportKind::BillOfMaterials, ReportKind::TerminalDiagram, ReportKind::ConnectionList];
+/// The goal of phase 2 of the roadmap: from an edit ([`GOAL_EDITS`]) until the visible page is
+/// drawn from the analysis of the edited project, and until the tables of [`REPORTS`], open in panes, are of it too
+/// ([`goal_ms`]). The limits are the times of 2026-12-28 on a desktop with all changes of issue #2342, and half as much
+/// again; 5,000 pages and the wired symbol are not timed yet and keep a wide margin.
+const GOAL: [[Budget; 2]; 3] = [
+    [GOAL_PAGE, Budget { name: "  and the open reports", ..GOAL_PAGE }],
+    [GOAL_WIRED, Budget { name: "  and the open reports, wired", ..GOAL_WIRED }],
+    [GOAL_RETAGGED, Budget { name: "  and the open reports, retagged", ..GOAL_RETAGGED }],
+];
+/// What the edits of [`GOAL`] are, in its order.
+const GOAL_EDITS: [&str; 3] = ["symbol without wires moved (not the usual case)", "symbol moved with its wires (the usual case)", "device retagged (its symbol without wires)"];
+const GOAL_PAGE: Budget = Budget { name: "free symbol moved, page drawn", target_ms: Some(100.0), limit_ms: [255.0, 1_900.0, 100_000.0] };
+const GOAL_WIRED: Budget = Budget { name: "wired symbol moved, page drawn", limit_ms: [2_000.0, 20_000.0, 100_000.0], ..GOAL_PAGE };
+const GOAL_RETAGGED: Budget = Budget { name: "device retagged, page drawn", limit_ms: [305.0, 2_215.0, 100_000.0], ..GOAL_PAGE };
+/// How often each edit of [`GOAL`] is timed; the median counts.
+const GOAL_ROUNDS: usize = 7;
+/// How often the steps of each edit are timed ([`goal_steps`]); the median counts.
+const GOAL_STEP_ROUNDS: usize = 3;
+const EDIT_FRAME_INLINE: Budget = Budget { name: "edit frame, analysis inline", target_ms: None, limit_ms: [2_900.0, 61_000.0, 400_000.0] };
+const SNAPSHOT: Budget = Budget { name: "snapshot (project + queries)", target_ms: Some(10.0), limit_ms: [2.1, 31.0, 64.0] };
+const COMMIT: Budget = Budget { name: "commit one edit (tracked)", target_ms: Some(10.0), limit_ms: [1.0, 1.0, 2.6] };
+const OWN_EDIT: Budget = Budget { name: "own edit (session commit)", target_ms: Some(10.0), limit_ms: [2.6, 10.0, 10.0] };
+/// [`OWN_EDIT`] on a page with a wire of a cable: the limits are those of the other pages, not measured on CI yet.
+const OWN_EDIT_CABLED: Budget = Budget { name: "own edit on a page with a cable", target_ms: Some(10.0), limit_ms: [3.0, 10.0, 10.0] };
+/// How many times the time of an own edit may grow for four times the pages: 1 is an edit that costs what it changes, 4
+/// one that walks the project.
+const OWN_EDIT_GROWTH: f64 = 2.0;
+/// The growth in milliseconds that is let pass however many times the time it is. Short scans are left: the search for the
+/// page, and for a created object that its id is new (up to 0.8 ms for the 1,500 pages more, measured on a desktop computer on
+/// 2026-12-24; three times that for slower ones). A walk that syncs the ids of the project adds 80 ms and more.
+const OWN_EDIT_GROWTH_FLOOR_MS: f64 = 2.5;
+/// How often each own edit is timed; the median counts.
+const OWN_EDIT_ROUNDS: usize = 25;
+/// A device list of [`REIMPORT_ROWS`] rows imported again by the foreign keys of its system, as `import_into` applies
+/// it, and the device list written with those keys (3.22 follow-ups PR 4): the keys found by their index, not by a
+/// search through the system per row. Independent of the size of the benchmark project.
+const REIMPORT: Budget = Budget { name: "re-import 100,000 rows", target_ms: None, limit_ms: [20_000.0; 3] };
+const EXPORT_KEYS: Budget = Budget { name: "device list with keys", target_ms: None, limit_ms: [20_000.0; 3] };
+const REIMPORT_ROWS: usize = 100_000;
+const BLOCK_FULL: Budget = Budget { name: "block values, all computed", target_ms: None, limit_ms: [500.0; 3] };
+const BLOCK_ONE: Budget = Budget { name: "block values, one read edited", target_ms: None, limit_ms: [200.0; 3] };
+const BLOCK_PAGE: Budget = Budget { name: "  a page of them, all edited", target_ms: Some(100.0), limit_ms: [50.0; 3] };
+const BLOCK_ALL: Budget = Budget { name: "block values, all reads edited", target_ms: None, limit_ms: [400.0; 3] };
+/// The slowest edit while the values nobody asks for any more are dropped (roadmap 2.4 E7): one edit in 200 looks through all.
+const BLOCK_DROP: Budget = Budget { name: "block values, slowest edit dropping", target_ms: Some(16.0), limit_ms: [100.0; 3] };
+const BLOCK_TABLE_PLAIN: Budget = Budget { name: "devices table, every value computed", target_ms: None, limit_ms: [33.0, 300.0, 300.0] };
+const BLOCK_TABLE: Budget = Budget { name: "devices table, block values kept", target_ms: None, limit_ms: [23.0, 300.0, 300.0] };
+const BLOCK_TABLE_EDIT: Budget = Budget { name: "  the same after an edit of one", target_ms: None, limit_ms: [37.0, 300.0, 300.0] };
+const BLOCK_ROWS: usize = 10_000;
+/// The block properties a page shows in [`block_budgets`].
+const BLOCK_PAGE_ROWS: usize = 200;
+/// The mounting points in reach of a dragged device in an enclosure of [`LAYOUT_ITEMS`] items (roadmap 2.26, `docs/architecture/layout-3d.md`).
+const LAYOUT_CANDIDATES: Budget = Budget { name: "mounting points in reach", target_ms: Some(1.0), limit_ms: [1.0, 1.0, 1.0] };
+const LAYOUT_ITEMS: usize = 2_000;
+const COMMIT_WHOLE: Budget = Budget { name: "commit one edit (whole compare)", target_ms: None, limit_ms: [0.6, 5.3, 10.2] };
+const PAGE: Budget = Budget { name: "page to Draw", target_ms: Some(16.0), limit_ms: [7.1, 100.0, 100.0] };
+const SWITCH: Budget = Budget { name: "switch page (cold)", target_ms: Some(50.0), limit_ms: [6.9, 112.0, 250.0] };
+const COLLAB: Budget = Budget { name: "collab changes (property rows)", target_ms: Some(100.0), limit_ms: [6.0, 50.0, 109.0] };
+const SYNC: Budget = Budget { name: "sync ids (current)", target_ms: None, limit_ms: [2.9, 23.0, 75.0] };
+const SYNC_STRUCTURE: Budget = Budget { name: "  of it: structure rows", target_ms: None, limit_ms: [1.0, 3.5, 8.4] };
+const CHECKS: Budget = Budget { name: "full checks", target_ms: None, limit_ms: [2_400.0, 58_000.0, 120_000.0] };
+const VIEW_OPEN: Budget = Budget { name: "open device tree", target_ms: Some(100.0), limit_ms: [LIMIT_VIEW_OPEN, 280.0, 710.0] };
+const VIEW_OPEN_TODAY: Budget = Budget { name: "  today: grouping", target_ms: None, limit_ms: [f64::INFINITY; 3] };
+const VIEW_EDIT: Budget = Budget { name: "edit, view updated", target_ms: Some(10.0), limit_ms: [LIMIT_VIEW_EDIT, 17.0, 48.0] };
+const VIEW_FILTER: Budget = Budget { name: "filter keystroke", target_ms: Some(16.0), limit_ms: [LIMIT_VIEW_FILTER, 2.7, 7.5] };
+const VIEW_FILTER_TODAY: Budget = Budget { name: "  today: filtered grouping", target_ms: None, limit_ms: [f64::INFINITY; 3] };
+/// The limits of the device view on 500 pages (2,000 and 5,000 pages: measured, see [`Budget`]).
 const LIMIT_VIEW_OPEN: f64 = 2_000.0;
 const LIMIT_VIEW_EDIT: f64 = 500.0;
 const LIMIT_VIEW_FILTER: f64 = 500.0;
@@ -240,6 +316,40 @@ fn open_and_show(manifest: &Path) -> Shown {
     Shown { ms, read_by_open, drawings_read: fs.read().1, loaded, on_disk, held }
 }
 
+/// One open of [`opened`].
+struct Opened {
+    ms: f64,
+    /// The bytes the open project held (freed when it is dropped).
+    held: isize,
+}
+
+/// Opens the folder `manifest` and reads its project: the time and the bytes the project holds.
+fn opened(manifest: &Path) -> Opened {
+    let at = Instant::now();
+    let store = ProjectFolderStore::open(manifest).expect("open");
+    let prj = store.load().expect("load").project;
+    let ms = at.elapsed().as_secs_f64() * 1000.0;
+    Opened { ms, held: freed_by(|| drop((prj, store))) }
+}
+
+/// [`opened`] from the files of the folder `manifest`, its open cache removed, with the cache
+/// write handed to a writer of the process and dropped, as the editor's open hands it to a
+/// job: what the open waits for.
+fn from_files(manifest: &Path) -> Opened {
+    let _ = std::fs::remove_dir_all(manifest.parent().expect("folder").join(cache::DIR));
+    let writer = cache::Writer::held();
+    cache::write_in_background(Some(writer.clone()));
+    let o = opened(manifest);
+    cache::write_in_background(None);
+    assert_eq!(writer.take_held().len(), 1, "an open of the files hands its cache write over");
+    o
+}
+
+/// The bytes the last open project held, in MB.
+fn mb(opens: &[Opened]) -> String {
+    opens.last().map_or("-".into(), |o| format!("{:.1} MB", o.held as f64 / 1e6))
+}
+
 /// A Draw that only counts what it is given.
 #[derive(Default)]
 struct Count(usize);
@@ -277,10 +387,15 @@ fn median(mut t: Vec<f64>) -> f64 {
 
 /// Prints one result and returns whether it is within its CI limit.
 fn report(pages: usize, size: usize, b: &Budget, ms: f64) -> bool {
+    report_on(&format!("{pages:>5} pages"), size, b, ms)
+}
+
+/// [`report`] of a measurement on something else than the benchmark project (`on`).
+fn report_on(on: &str, size: usize, b: &Budget, ms: f64) -> bool {
     let limit = b.limit_ms[size];
     let target = b.target_ms.map_or("-".to_string(), |t| format!("{t:.0}"));
     let note = if ms > limit { "OVER LIMIT" } else if b.target_ms.is_some_and(|t| ms > t) { "over target" } else { "ok" };
-    println!("{pages:>5} pages  {:<26} {ms:>10.1} ms   target {target:>5} ms   CI limit {limit:>8.0} ms   {note}", b.name);
+    println!("{on}  {:<26} {ms:>10.1} ms   target {target:>5} ms   CI limit {limit:>8.0} ms   {note}", b.name);
     ms <= limit
 }
 
@@ -317,9 +432,11 @@ fn drawn_folder(dir: &Path, prj: &Project) -> PathBuf {
 }
 
 /// A project folder of `prj` opened and saved the way the published builds do (built with a build ID: with
-/// the open cache, `store::cache`): opened from its files, which writes the cache, opened from the cache,
-/// opened from the cache with one page shown (the drawings loaded and the memory of the open project
-/// printed), and saved whole, which writes it again. The files only, without the analysis.
+/// the open cache, `store::cache`): opened from its files, which writes the cache, opened from its files
+/// with the write handed to a writer of the process (what the editor's open waits for), opened from the
+/// cache (the memory of the open project printed for both), opened from the cache with one page shown
+/// (the drawings loaded and the memory of the open project printed), and saved whole, which writes it
+/// again. The files only, without the analysis.
 fn folder_budgets(pages: usize, size: usize, runs: usize, prj: &Project) -> bool {
     let dir = std::env::temp_dir().join(format!("openecraft-speed-{}-{pages}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -333,7 +450,13 @@ fn folder_budgets(pages: usize, size: usize, runs: usize, prj: &Project) -> bool
             open();
         }));
         assert!(cached(), "an open of the files writes the open cache");
-        ok &= report(pages, size, &FOLDER_HIT, median_ms(runs, open));
+        let files: Vec<Opened> = (0..runs).map(|_| from_files(&manifest)).collect();
+        assert!(!cached(), "the write of an open from the files is the writer's");
+        ok &= report(pages, size, &FOLDER_FILES, median(files.iter().map(|o| o.ms).collect()));
+        open();
+        let hits: Vec<Opened> = (0..runs).map(|_| opened(&manifest)).collect();
+        ok &= report(pages, size, &FOLDER_HIT, median(hits.iter().map(|o| o.ms).collect()));
+        println!("{pages:>5} pages    open project from its files {}, from its cache {}", mb(&files), mb(&hits));
         // Done-when 1, 3 and 5 together, on the project with `DRAWN_PER_PAGE` lines drawn on every
         // page (a graphics file each, whose drawn IDs and layers the cache keeps; the benchmark
         // project has none): from the cache, no page or graphics file is
@@ -342,16 +465,18 @@ fn folder_budgets(pages: usize, size: usize, runs: usize, prj: &Project) -> bool
         let drawn_dir = dir.with_extension("drawn");
         let drawn = drawn_folder(&drawn_dir, prj);
         let shown: Vec<Shown> = (0..runs).map(|_| open_and_show(&drawn)).collect();
+        let drawn_files = [from_files(&drawn)];
         let _ = std::fs::remove_dir_all(&drawn_dir);
         ok &= report(pages, size, &FOLDER_SHOW, median(shown.iter().map(|s| s.ms).collect()));
         let last = shown.last().expect("a run");
         println!(
-            "{pages:>5} pages    read by the open: {} page, {} graphics files; drawings loaded {}, on disk {}; open project {:.1} MB",
+            "{pages:>5} pages    read by the open: {} page, {} graphics files; drawings loaded {}, on disk {}; open project {:.1} MB (from its files {})",
             last.read_by_open.0,
             last.read_by_open.1,
             last.loaded,
             last.on_disk,
-            last.held as f64 / 1e6
+            last.held as f64 / 1e6,
+            mb(&drawn_files)
         );
         for s in &shown {
             assert_eq!(s.read_by_open, (0, 0), "an open from the cache reads no page or graphics file");
@@ -393,7 +518,7 @@ fn longest_frame(s: &mut Session, plugins: &Plugins, edits: usize, checks_on_wor
         let at = Instant::now();
         let x = 50.0 + 2.0 * (k as f32 + 1.0);
         let op = Op::Typed(TypedOp::set(&s.prj, sym, PropRef::SymbolPos, Value::Pos(P { x, y: 7.0 })).expect("symbol"));
-        s.edit_ops(openecraft_core::engine::Origin::default(), "move", vec![op]).expect("op");
+        s.edit_ops(openecraft_core::engine::Origin::Editor, "move", vec![op]).expect("op");
         s.refresh(plugins, false);
         longest = longest.max(at.elapsed().as_secs_f64() * 1000.0);
         // The frames while the checks run: each one only asks whether they are done.
@@ -408,6 +533,283 @@ fn longest_frame(s: &mut Session, plugins: &Plugins, edits: usize, checks_on_wor
     assert!(!checks_on_worker || waited > 0, "the analysis never ran beside the window");
     assert!(!s.checking() && s.analysis_current(), "the last frame shows the analysis of the project");
     longest
+}
+
+/// Moves one symbol and has a command wait for the tables of [`REPORTS`] of the edited project, as the editor does before
+/// it prints, exports or generates report pages; on every second run another edit comes while they are made, which
+/// cancels the run. Gives the longest time the UI thread spent in one frame, the reading of the tables at the end
+/// included; without `on_worker` that frame builds the analysis and makes the tables.
+fn longest_report_frame(s: &mut Session, plugins: &Plugins, edits: usize, on_worker: bool) -> f64 {
+    s.set_runner(on_worker.then(|| Runner::new(|work| drop(std::thread::spawn(work)), || {})));
+    let ids: Vec<ReportId> = REPORTS.iter().map(|k| (*k).into()).collect();
+    let (page, mut longest) = (s.prj.pages.len() / 2, 0.0f64);
+    let sym = s.prj.pages[page].symbols[3].id;
+    let mut x = 200.0;
+    let mut edit = |s: &mut Session| {
+        x += 2.0;
+        let op = Op::Typed(TypedOp::set(&s.prj, sym, PropRef::SymbolPos, Value::Pos(P { x, y: 7.0 })).expect("symbol"));
+        s.edit_ops(openecraft_core::engine::Origin::default(), "move", vec![op]).expect("op");
+    };
+    for k in 0..edits {
+        let (mut waited, mut again) = (0, on_worker && k % 2 == 1);
+        let mut at = Instant::now();
+        edit(s);
+        loop {
+            s.refresh(plugins, false);
+            if s.reports_ready(&ids) {
+                break;
+            }
+            waited += 1;
+            // The tables are being made (the analysis is there): an edit starts over.
+            let interrupt = again && s.analysis_current();
+            if interrupt {
+                again = false;
+                edit(s);
+            }
+            longest = longest.max(at.elapsed().as_secs_f64() * 1000.0);
+            std::thread::sleep(std::time::Duration::from_millis(2));
+            at = Instant::now();
+        }
+        for id in &ids {
+            assert!(!s.analysis.report(&s.prj, *id).expect("report").rows.is_empty(), "{id:?} has rows");
+        }
+        longest = longest.max(at.elapsed().as_secs_f64() * 1000.0);
+        assert!(!on_worker || waited > 0, "the reports never ran beside the window");
+        assert!(!again, "no edit came while the tables were made");
+        assert!(s.analysis_current(), "the tables are of the project as it is now");
+    }
+    longest
+}
+
+/// The times of [`GOAL`] on the benchmark project of `pages` pages, as the editor works: a session with a runner and every
+/// check, the four reports asked for in every frame as their panes do. Each edit comes when the page and the reports of the
+/// one before are there; it cancels the checks that still run then, which are no part of the goal. With the times what the
+/// session did in them: the phases of its frames and of its job.
+fn goal_ms(pages: usize) -> [([f64; 2], Steps); 3] {
+    let plugins = Plugins::new(Vec::<String>::new());
+    let mut s = Session::new(scale_project(pages), None);
+    s.wait_opened(&plugins);
+    let at = GoalSymbols::of(&s.prj, &s.index);
+    s.page = at.page;
+    let (done, jobs) = std::sync::mpsc::channel::<phases::Phases>();
+    let done = Mutex::new(done);
+    let spawn = move |work: openecraft_jobs::Work| {
+        let done = done.lock().expect("jobs").clone();
+        // The last jobs end after the benchmark took its times.
+        drop(std::thread::spawn(move || drop(done.send(phases::measure(work).1))));
+    };
+    s.set_runner(Some(Runner::new(spawn, || {})));
+    let mut times: [([Vec<f64>; 2], Steps); 3] = Default::default();
+    // The first round warms up: it makes the tables for the first time and takes the free symbol off its wires.
+    for round in 0..=GOAL_ROUNDS {
+        for (edit, (times, steps)) in times.iter_mut().enumerate() {
+            let ops = at.ops(&s.prj, edit, round);
+            jobs.try_iter().for_each(drop);
+            let (ms, frames) = phases::measure(|| page_and_reports_ms(&mut s, &plugins, at.page, ops));
+            // The job tells its phases after it handed the analysis over; the checks have none.
+            let job = jobs.iter().find(|p| p.get("analysis").is_some()).expect("the job of the analysis");
+            if round > 0 {
+                times.iter_mut().zip(ms).for_each(|(all, ms)| all.push(ms));
+                steps.add_phases(ms[1], &frames, &job);
+            }
+        }
+        let (devices, tag) = (s.report(ReportKind::DeviceList).expect("the device list"), goal_tag(round));
+        assert!(devices.rows.iter().flatten().any(|cell| cell.contains(&tag)), "the device list shows {tag}");
+    }
+    times.map(|(ms, steps)| (ms.map(median), steps))
+}
+
+/// The milliseconds from the edit `ops` until `page` is drawn from the analysis of the edited project, and until the tables of
+/// [`REPORTS`] are of it as well, polled frame by frame.
+fn page_and_reports_ms(s: &mut Session, plugins: &Plugins, page: usize, ops: Vec<Op>) -> [f64; 2] {
+    let at = Instant::now();
+    phases::time("edit committed", || s.edit_ops(openecraft_core::engine::Origin::Editor, "edit", ops)).expect("ops");
+    let mut drawn = None;
+    loop {
+        s.refresh(plugins, false);
+        if drawn.is_none() && s.analysis_current() {
+            let mut d = Count::default();
+            phases::time("page drawn", || draw_page(&mut d, &s.prj, &s.index, &s.analysis, page, &Opts::default()));
+            assert!(d.0 > 0, "the page draws something");
+            drawn = Some(at.elapsed().as_secs_f64() * 1000.0);
+        }
+        // Every report is asked for in every frame, also when one before it is not there yet: asking starts its job.
+        let current = phases::time("reports asked for", || REPORTS.iter().filter(|kind| s.report(**kind).is_some() && s.report_current(**kind)).count());
+        if let (Some(drawn), true) = (drawn, current == REPORTS.len()) {
+            return [drawn, at.elapsed().as_secs_f64() * 1000.0];
+        }
+        assert!(at.elapsed().as_secs() < 600, "{current} of {} reports came within ten minutes", REPORTS.len());
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+}
+
+/// The symbols the edits of [`GOAL`] change: main functions of two devices on a page in the middle, so that their tags stand
+/// in the device list.
+struct GoalSymbols {
+    page: usize,
+    /// Moved alone: from the first round on it stands without wires.
+    free: u64,
+    /// Moved with its wires.
+    wired: u64,
+    /// The way of the wired one, there and back: it stays at its page reference.
+    step: P,
+}
+
+impl GoalSymbols {
+    fn of(prj: &Project, idx: &Index) -> GoalSymbols {
+        let main = |x: &&SymbolInst| idx.devices.get(&x.tag).is_some_and(|d| d.mains.iter().any(|l| l.sym_id == x.id));
+        let table = prj.symbol_table();
+        let on = |(page, pg): (usize, &Page)| {
+            let free = pg.symbols.iter().find(main)?;
+            let wires = |x: &SymbolInst| ops::attached_wire_ends(&table, pg, &BTreeSet::from([x.id]));
+            let shared = |x: &SymbolInst| {
+                let of_free = wires(free);
+                wires(x).iter().any(|w| of_free.iter().any(|f| f.0 == w.0))
+            };
+            let steps = [P { x: 0.0, y: 2.0 }, P { x: 0.0, y: -2.0 }, P { x: 2.0, y: 0.0 }, P { x: -2.0, y: 0.0 }];
+            pg.symbols.iter().filter(main).filter(|x| x.id != free.id && x.tag != free.tag && !wires(x).is_empty() && !shared(x)).find_map(|x| {
+                let step = steps.into_iter().find(|d| frame::reference(prj, page, x.pos + *d) == frame::reference(prj, page, x.pos))?;
+                Some(GoalSymbols { page, free: free.id, wired: x.id, step })
+            })
+        };
+        prj.pages.iter().enumerate().skip(prj.pages.len() / 2).find_map(on).expect("a page with two devices, one with wires of its own")
+    }
+
+    /// The edit number `edit` of [`GOAL_EDITS`], other values in each round.
+    fn ops(&self, prj: &Project, edit: usize, round: usize) -> Vec<Op> {
+        let set = |prop, value| vec![Op::Typed(TypedOp::set(prj, self.free, prop, value).expect("symbol"))];
+        match edit {
+            0 => set(PropRef::SymbolPos, Value::Pos(P { x: 50.0 + 2.0 * round as f32, y: 7.0 })),
+            1 => {
+                let sel = BTreeSet::from([self.wired]);
+                let ends = ops::attached_wire_ends(&prj.symbol_table(), &prj.pages[self.page], &sel);
+                assert!(!ends.is_empty(), "the wires follow the symbol");
+                let way = if round.is_multiple_of(2) { self.step } else { P { x: -self.step.x, y: -self.step.y } };
+                ops::emit::move_ops(prj, self.page, &sel, &ends, way).expect("a move")
+            }
+            _ => set(PropRef::SymbolTag, Value::Text(goal_tag(round))),
+        }
+    }
+}
+
+fn goal_tag(round: usize) -> String {
+    format!("-K9{round:04}")
+}
+
+/// Named times in milliseconds, one per round, in the order the steps first ran.
+#[derive(Default)]
+struct Steps {
+    times: Vec<(String, Vec<f64>)>,
+    /// How many of [`REPORTS`] were made again in each round.
+    made: Vec<usize>,
+}
+
+impl Steps {
+    fn add(&mut self, name: &str, ms: f64) {
+        match self.times.iter_mut().find(|(n, _)| n == name) {
+            Some((_, all)) => all.push(ms),
+            None => self.times.push((name.to_string(), vec![ms])),
+        }
+    }
+
+    fn time<T>(&mut self, name: &str, f: impl FnOnce() -> T) -> T {
+        let at = Instant::now();
+        let out = f();
+        self.add(name, at.elapsed().as_secs_f64() * 1000.0);
+        out
+    }
+
+    /// The phases of the frames and of the job of one edit that took `all` milliseconds, and what is left.
+    fn add_phases(&mut self, all: f64, frames: &phases::Phases, job: &phases::Phases) {
+        let mut left = all;
+        for (place, phases) in [("window", frames), ("job", job)] {
+            for (name, time) in phases.iter() {
+                let ms = time.as_secs_f64() * 1000.0;
+                // One inside another is named `outer/inner` and is part of it.
+                left -= if name.contains('/') { 0.0 } else { ms };
+                self.add(&format!("{place}: {name}"), ms);
+            }
+        }
+        self.add("not in these lines", left);
+    }
+
+    fn print(self) {
+        for (name, ms) in self.times {
+            println!("{:>13}{name:<44} {:>9.2} ms", "", median(ms));
+        }
+        if let (Some(least), Some(most)) = (self.made.iter().min(), self.made.iter().max()) {
+            println!("{:>13}reports made again: {least} to {most} of {}", "", REPORTS.len());
+        }
+    }
+}
+
+/// Where the time of each edit of [`GOAL`] goes: the analysis with its own steps, each report and the drawing of the page, one
+/// after the other on this thread with nothing beside them. The session makes the same calls in its job; what it adds (copies
+/// of the project and the queries, handing the results over, waiting for a frame) tells [`goal_ms`].
+fn goal_steps(pages: usize) -> [Steps; 3] {
+    // It commits the edits only: never refreshed, it analyses nothing itself.
+    let mut s = Session::new(scale_project(pages), None);
+    let (reports, mut cache) = (openecraft_analysis::reports::builtin(), QueryDb::default());
+    let mut an = cache.analyse(&s.prj);
+    an.set_reports(reports.iter().cloned());
+    for kind in REPORTS {
+        assert!(!an.report(&s.prj, kind).expect("report").rows.is_empty(), "{kind:?} has rows");
+    }
+    let at = GoalSymbols::of(&s.prj, &an.index);
+    let (mut warm, mut all): ([Steps; 3], [Steps; 3]) = Default::default();
+    // The first round warms up: it takes the free symbol off its wires, which is another edit.
+    for round in 0..=GOAL_STEP_ROUNDS {
+        let of_round = if round == 0 { &mut warm } else { &mut all };
+        for (edit, steps) in of_round.iter_mut().enumerate() {
+            let (ops, rev) = (at.ops(&s.prj, edit, round), s.history.rev);
+            s.edit_ops(openecraft_core::engine::Origin::Editor, "edit", ops).expect("ops");
+            cache.set_changes(s.history.changes_since(rev));
+            let (before, begun) = (an.routing.clone(), Mutex::new(Vec::<(Step, Instant)>::new()));
+            // Each step tells once that it begins; the 3D routing tells its routes too.
+            let progress = |p: Progress| {
+                if p.total == 0 {
+                    begun.lock().expect("steps").push((p.step, Instant::now()));
+                }
+            };
+            an = steps.time("analysis", || cache.analyse_kept_progress(&s.prj, &before, &progress));
+            let (end, begun) = (Instant::now(), begun.into_inner().expect("steps"));
+            for (i, (step, at)) in begun.iter().enumerate() {
+                let until = begun.get(i + 1).map_or(end, |next| next.1);
+                steps.add(&format!("  of it {step:?}"), (until - *at).as_secs_f64() * 1000.0);
+            }
+            an.set_reports(reports.iter().cloned());
+            let made = an.reports_computed();
+            for kind in REPORTS {
+                let table = steps.time(&format!("{kind:?}"), || an.report(&s.prj, kind).expect("report"));
+                assert!(!table.rows.is_empty(), "{kind:?} has rows");
+            }
+            steps.made.push(an.reports_computed() - made);
+            steps.time("page drawn", || draw_page(&mut Count::default(), &s.prj, &an.index, &an, at.page, &Opts::default()));
+        }
+    }
+    all
+}
+
+/// The goal of phase 2 on 500 and on 2,000 pages, the typical size.
+fn goal_budgets() -> bool {
+    let mut ok = true;
+    // The steps first, on both sizes: the checks a session started may still run after it.
+    for pages in SIZES.into_iter().take(2) {
+        for (edit, steps) in GOAL_EDITS.iter().zip(goal_steps(pages)) {
+            println!("{pages:>5} pages  {edit}, step by step on one thread:");
+            steps.print();
+        }
+    }
+    for (size, pages) in SIZES.into_iter().enumerate().take(2) {
+        for ((edit, budgets), (ms, steps)) in GOAL_EDITS.iter().zip(&GOAL).zip(goal_ms(pages)) {
+            println!("{pages:>5} pages  {edit}, in the session:");
+            steps.print();
+            for (budget, ms) in budgets.iter().zip(ms) {
+                ok &= report(pages, size, budget, ms);
+            }
+        }
+    }
+    ok
 }
 
 /// The grouping of the Devices navigator today, on every frame: the tags whose tag or further designations
@@ -443,7 +845,7 @@ fn view_budgets(pages: usize, size: usize, runs: impl Fn(usize) -> usize) -> boo
     let mut times = Vec::new();
     for k in 0..runs(9) {
         let op = Op::Typed(TypedOp::set(&s.prj, sym, PropRef::SymbolPos, Value::Pos(P { x: 50.0 + 2.0 * k as f32, y: 7.0 })).expect("symbol"));
-        s.edit_ops(openecraft_core::engine::Origin::default(), "move", vec![op]).expect("op");
+        s.edit_ops(openecraft_core::engine::Origin::Editor, "move", vec![op]).expect("op");
         let evaluated = s.views_evaluated();
         let at = Instant::now();
         s.view(&plugins, name, &params).expect("view");
@@ -455,7 +857,7 @@ fn view_budgets(pages: usize, size: usize, runs: impl Fn(usize) -> usize) -> boo
     let (mut k, evaluated) = (0, s.views_evaluated());
     ok &= report(pages, size, &VIEW_FILTER, median_ms(9, || {
         k += 1;
-        let typed = ViewParams { inputs: [("text".to_string(), format!("-k{k}"))].into(), area: None };
+        let typed = ViewParams { inputs: [("text".to_string(), format!("-k{k}"))].into(), ..Default::default() };
         s.view(&plugins, name, &typed).expect("view");
     }));
     assert_eq!(s.views_evaluated(), evaluated, "typing evaluates no row");
@@ -466,52 +868,292 @@ fn view_budgets(pages: usize, size: usize, runs: impl Fn(usize) -> usize) -> boo
     ok
 }
 
+/// A project of [`REIMPORT_ROWS`] devices, each with a foreign key of the system `erp`, and its device list from that
+/// system with a new description for every device and a tenth more new devices: imported again as `import_into` applies
+/// it (proposed, applied to a copy, the ops of the difference applied to the project), and the device list written.
+fn reimport_budgets() -> bool {
+    let n = REIMPORT_ROWS;
+    let mut prj = Project { pages: Default::default(), ..Default::default() };
+    for i in 0..n {
+        prj.devices.insert(format!("-K{i}"), DeviceData { description: format!("Contactor {i}"), ..Default::default() });
+    }
+    prj.sync_device_ids();
+    for i in 0..n {
+        let id = prj.device_id(&format!("-K{i}")).expect("id");
+        prj.foreign_keys.put("erp", &format!("E{i}"), Some(id));
+    }
+    let csv: String = std::iter::once("tag;id;description\n".to_string()).chain((0..n + n / 10).map(|i| format!("-K{i};E{i};Changed {i}\n"))).collect();
+    let ms = median_ms(3, || {
+        let incoming = interchange::device_csv(&csv, "erp").expect("device list");
+        let proposal = interchange::propose(&prj, &incoming).expect("proposal");
+        assert_eq!((proposal.count(interchange::Action::Change), proposal.count(interchange::Action::Add)), (n, n / 10));
+        let mut next = prj.clone();
+        interchange::apply(&mut next, &proposal);
+        let mut out = prj.clone();
+        for op in openecraft_core::engine::diff(&prj, &next) {
+            Op::Typed(op).apply(&mut out).expect("op");
+        }
+        assert_eq!(out.foreign_keys.of_system("erp").count(), n + n / 10);
+    });
+    let mut ok = report_on("    keys", 0, &REIMPORT, ms);
+    ok &= report_on("    keys", 0, &EXPORT_KEYS, median_ms(3, || assert!(interchange::device_list_csv(&prj, "erp").len() > n)));
+    ok
+}
+
+/// [`BLOCK_ROWS`] devices with a block property each that reads the device's code and a value of the project
+/// (roadmap 2.7 PR 7): every value computed, then brought up to date by `BlockValues` after an edit of one code
+/// (one value computed again) and after an edit of the project's value (all of them), each time all asked for; the
+/// budget of speed.md is the edit of the project's value with only the values of a page asked for.
+fn block_budgets() -> bool {
+    use openecraft_core::block_format::queries::BlockValues;
+    use openecraft_core::properties::{define, set, FormatDef, Group, Object, ObjectClass, PropDef};
+    let user = |key: &str, class| PropDef { key: key.into(), name: key.into(), class, group: Group::User, ..Default::default() };
+    let mut prj = Project { pages: Default::default(), ..Default::default() };
+    define(&mut prj, user("user.code", ObjectClass::Device)).expect("define");
+    define(&mut prj, user("user.prefix", ObjectClass::Project)).expect("define");
+    let format = FormatDef { text: "project.user.prefix & \"-\" & user.code".into(), ..Default::default() };
+    define(&mut prj, PropDef { format, ..user("user.label", ObjectClass::Device) }).expect("define");
+    let objects: Vec<Object> = (0..BLOCK_ROWS).map(|i| Object::Device(format!("-K{i}"))).collect();
+    for (i, o) in objects.iter().enumerate() {
+        prj.devices.insert(format!("-K{i}"), DeviceData::default());
+        set(&mut prj, o, "user.code", &format!("C{i}")).expect("code");
+    }
+    let mut values = BlockValues::new();
+    let all = |values: &mut BlockValues, prj: &Project| objects.iter().map(|o| values.get(prj, o, "user.label").len()).sum::<usize>();
+    let mut ok = report_on("    block", 0, &BLOCK_FULL, median_ms(3, || {
+        let mut fresh = BlockValues::new();
+        assert!(all(&mut fresh, &prj) > BLOCK_ROWS);
+    }));
+    values.sync(&prj);
+    all(&mut values, &prj);
+    let mut n = 0;
+    ok &= report_on("    block", 0, &BLOCK_ONE, median_ms(5, || {
+        n += 1;
+        set(&mut prj, &Object::Device("-K7".into()), "user.code", &format!("N{n}")).expect("code");
+        let before = values.computed();
+        values.sync(&prj);
+        all(&mut values, &prj);
+        assert_eq!(values.computed(), before + 1);
+    }));
+    ok &= report_on("    block", 0, &BLOCK_PAGE, median_ms(5, || {
+        n += 1;
+        set(&mut prj, &Object::Project, "user.prefix", &format!("P{n}")).expect("prefix");
+        let before = values.computed();
+        values.sync(&prj);
+        let shown: usize = objects[..BLOCK_PAGE_ROWS].iter().map(|o| values.get(&prj, o, "user.label").len()).sum();
+        assert!(shown > BLOCK_PAGE_ROWS);
+        assert_eq!(values.computed(), before + BLOCK_PAGE_ROWS);
+    }));
+    ok &= report_on("    block", 0, &BLOCK_ALL, median_ms(3, || {
+        n += 1;
+        set(&mut prj, &Object::Project, "user.prefix", &format!("P{n}")).expect("prefix");
+        let before = values.computed();
+        values.sync(&prj);
+        all(&mut values, &prj);
+        assert_eq!(values.computed(), before + BLOCK_ROWS);
+    }));
+    let mut slowest = 0.0f64;
+    for _ in 0..2 * openecraft_query::KEEP_TURNS {
+        let at = Instant::now();
+        values.sync(&prj);
+        slowest = slowest.max(at.elapsed().as_secs_f64() * 1000.0);
+    }
+    assert_eq!(values.sizes().iter().map(|s| s.results).sum::<usize>(), 0, "every value was dropped");
+    ok &= report_on("    block", 0, &BLOCK_DROP, slowest);
+    ok & block_table_budgets()
+}
+
+/// The devices table of the tables pane drawn again (roadmap 2.7 PR 7b) on the benchmark project of 500 pages with a block
+/// property column that reads the device's code and a value of the project: every value computed as before
+/// (`tables::rows_in`) and read through the session (`tables::rows_with`), measured in turns; then after an edit
+/// of one device's code (one value computed again).
+fn block_table_budgets() -> bool {
+    use openecraft_core::properties::{define, set, FormatDef, Group, Object, ObjectClass, PropDef};
+    use openecraft_core::tables::{self, TableKind};
+    let user = |key: &str, class| PropDef { key: key.into(), name: key.into(), class, group: Group::User, ..Default::default() };
+    let mut prj = scale_project(SCALING_SIZES[0]);
+    define(&mut prj, user("user.code", ObjectClass::Device)).expect("define");
+    define(&mut prj, user("user.prefix", ObjectClass::Project)).expect("define");
+    let format = FormatDef { text: "project.user.prefix & \"-\" & user.code".into(), ..Default::default() };
+    define(&mut prj, PropDef { format, ..user("user.label", ObjectClass::Device) }).expect("define");
+    let tags = prj.all_tags();
+    for (i, tag) in tags.iter().enumerate() {
+        set(&mut prj, &Object::Device(tag.clone()), "user.code", &format!("C{i}")).expect("code");
+    }
+    let mut s = Session::new(prj, None);
+    let units = Default::default();
+    let plain = |s: &Session| tables::rows_in(&s.prj, &s.analysis.netlist, &s.analysis.open, TableKind::Devices, &units);
+    let kept = |s: &Session| {
+        let values = s.values();
+        tables::rows_with(&s.prj, &|o, k| values.get(o, k), &s.analysis.netlist, &s.analysis.open, &s.analysis.connections, TableKind::Devices, &units)
+    };
+    assert_eq!(kept(&s), plain(&s));
+    let (mut a, mut b) = (Vec::new(), Vec::new());
+    for _ in 0..7 {
+        a.push(median_ms(1, || assert!(!plain(&s).is_empty())));
+        b.push(median_ms(1, || assert!(!kept(&s).is_empty())));
+    }
+    println!("    devices table: {} devices", tags.len());
+    let mut ok = report_on("    block", 0, &BLOCK_TABLE_PLAIN, median(a));
+    ok &= report_on("    block", 0, &BLOCK_TABLE, median(b));
+    let mut n = 0;
+    let first = Object::Device(tags[0].clone());
+    let mut drawn = Vec::new();
+    for _ in 0..5 {
+        n += 1;
+        let mut after: Project = (*s.prj).clone();
+        set(&mut after, &first, "user.code", &format!("N{n}")).expect("code");
+        let ops = openecraft_core::engine::diff(&s.prj, &after).into_iter().map(Op::Typed).collect();
+        s.edit_ops(openecraft_core::engine::Origin::Editor, "set_property", ops).expect("edit");
+        let before = s.block_values_computed();
+        drawn.push(median_ms(1, || assert!(!kept(&s).is_empty())));
+        assert_eq!(s.block_values_computed(), before + 1);
+    }
+    ok & report_on("    block", 0, &BLOCK_TABLE_EDIT, median(drawn))
+}
+
+/// An enclosure of [`LAYOUT_ITEMS`] items, a tenth of them rails with nine devices each, over which a device is dragged by
+/// handles of its rail clip and of its back, with the drill holes of 500 parts: the time of one search, the mean of a hundred.
+fn layout_budgets() -> bool {
+    use openecraft_core::panel::{pairs, Enclosure, ItemKind, PanelItem};
+    use openecraft_core::parts::Part;
+    const SEARCHES: usize = 100;
+    let rails = LAYOUT_ITEMS / 10;
+    let item = |id: usize, kind, x: f32, y: f32, w: f32, h: f32, z: f32| PanelItem { id: id as u64, kind, x, y, w, h, z, d: 7.5, ..Default::default() };
+    let part = |n: usize| format!("P{}", n % 500);
+    let parts: Vec<Part> = (0..500).map(|n| Part { number: part(n), width: 40.0, height: 90.0, tech_data: "Mounting holes: M4: 5,5; 35,85".into(), ..Default::default() }).collect();
+    let mut e = Enclosure { id: 1, width: 5_000.0, height: 8_000.0, ..Default::default() };
+    for r in 0..rails {
+        let (x, y) = ((r % 4) as f32 * 1_000.0, (r / 4) as f32 * 150.0 + 60.0);
+        e.items.push(item(10 * r + 1, ItemKind::Rail, x, y, 900.0, 35.0, 0.0));
+        e.items.extend((1..10).map(|k| PanelItem { part: part(10 * r + k), ..item(10 * r + 1 + k, ItemKind::Device, x + k as f32 * 80.0, y - 27.5, 40.0, 90.0, 7.5) }));
+    }
+    assert_eq!(e.items.len(), LAYOUT_ITEMS);
+    let dragged = e.items[LAYOUT_ITEMS / 2 + 5].clone();
+    let handles = [pairs::START, "top_left", pairs::CENTER, "middle", pairs::END, "hole1"];
+    let mut found = 0;
+    let ms = median_ms(5, || {
+        for i in 0..SEARCHES {
+            let at = [(i * 37 % 3_900) as f32, (i * 71 % 7_000) as f32];
+            found += pairs::candidate_receivers(&e, &parts, &dragged, handles[i % handles.len()], at, 100.0).len();
+        }
+    });
+    assert!(found > 0);
+    report_on("   panel", 0, &LAYOUT_CANDIDATES, ms / SEARCHES as f64)
+}
+
 /// The sizes of [`own_edit_budgets`]: four times the pages.
 const SCALING_SIZES: [usize; 2] = [500, 2000];
 
-/// The time of an own edit as the editor makes it (one symbol moved by a typed op and committed with its fixups by the
-/// session, without the analysis after it) on the benchmark project of `pages` pages.
-fn own_edit_ms(pages: usize) -> f64 {
-    let mut s = Session::new(bench_project(pages, BENCH_SEED), None);
-    let sym = s.prj.pages[10..].iter().find(|pg| !pg.symbols.is_empty()).expect("a page with symbols").symbols[0].id;
-    let mut x = 0.0;
-    median_ms(9, || {
-        x += 2.0;
-        let op = Op::Typed(TypedOp::set(&s.prj, sym, PropRef::SymbolPos, Value::Pos(P { x, y: 7.0 })).expect("symbol"));
-        s.edit_ops(openecraft_core::engine::Origin::default(), "move", vec![op]).expect("op");
+/// The own edits measured: what the user does to one symbol (a move, another tag, a new one, one deleted), each committed
+/// by the session with its fixups; then the same on a page with a wire of a cable, whose core row has to follow the wire
+/// (`line::follow`).
+const OWN_EDITS: [[Budget; 4]; 2] = [
+    [
+        OWN_EDIT,
+        Budget { name: "  a symbol retagged", ..OWN_EDIT },
+        Budget { name: "  a symbol created", ..OWN_EDIT },
+        Budget { name: "  a symbol deleted", ..OWN_EDIT },
+    ],
+    [
+        OWN_EDIT_CABLED,
+        Budget { name: "  retagged beside a cable", ..OWN_EDIT_CABLED },
+        Budget { name: "  created beside a cable", ..OWN_EDIT_CABLED },
+        Budget { name: "  deleted beside a cable", ..OWN_EDIT_CABLED },
+    ],
+];
+
+/// The time of each of [`OWN_EDITS`] as the editor makes it (typed ops committed with their fixups by the session, without
+/// the analysis after them) on the benchmark project of `pages` pages; `cabled`: on a page with a wire of a cable.
+fn own_edits_ms(pages: usize, cabled: bool) -> [f64; 4] {
+    let mut s = Session::new(scale_project(pages), None);
+    // In the middle: what looks for the page or the symbol walks half of the project.
+    let page = s.prj.pages[s.prj.pages.len() / 2..].iter().find(|pg| !pg.symbols.is_empty() && cabled == pg.wires.iter().any(|w| !w.cable.is_empty())).expect("a page with symbols");
+    let (page, sym) = (page.id, page.symbols[0].clone());
+    let mut n = 0_u64;
+    let commit = |s: &mut Session, command: &str, op: TypedOp| {
+        let start = Instant::now();
+        s.edit_ops(openecraft_core::engine::Origin::Editor, command, vec![Op::Typed(op)]).expect("op");
+        start.elapsed().as_secs_f64() * 1000.0
+    };
+    let mut times: [Vec<f64>; 4] = Default::default();
+    // The first round warms up what a session makes once.
+    for round in 0..=OWN_EDIT_ROUNDS {
+        n += 1;
+        let moved = TypedOp::set(&s.prj, sym.id, PropRef::SymbolPos, Value::Pos(P { x: n as f32 * 2.0, y: 7.0 })).expect("symbol");
+        let moved = commit(&mut s, "move", moved);
+        let retagged = TypedOp::set(&s.prj, sym.id, PropRef::SymbolTag, Value::Text(format!("-K9{n:04}"))).expect("symbol");
+        let retagged = commit(&mut s, "tag", retagged);
+        let new = SymbolInst { id: 1_000_000_000 + n, tag: format!("-K8{n:04}"), ..sym.clone() };
+        let id = new.id;
+        let created = TypedOp::create(&s.prj, page, Object::Symbol(Box::new(new)));
+        let created = commit(&mut s, "place", created);
+        let deleted = TypedOp::delete(&s.prj, id).expect("symbol");
+        let deleted = commit(&mut s, "delete", deleted);
+        if round > 0 {
+            for (all, ms) in times.iter_mut().zip([moved, retagged, created, deleted]) {
+                all.push(ms);
+            }
+        }
+    }
+    times.map(|mut t| {
+        t.sort_by(f64::total_cmp);
+        t[t.len() / 2]
     })
 }
 
-/// The own edit on 500 pages and, with `scaling`, on 2,000 pages too: tracked changes (roadmap 1.2) make it cost about
-/// the same on both, where a walk of the project would cost four times as much on the larger one, which fails.
+/// The own edits on 500 pages and, with `scaling`, on 2,000 pages too: tracked changes (roadmap 1.2) make each cost the
+/// same on both but for short scans ([`OWN_EDIT_GROWTH_FLOOR_MS`]); one that syncs or compares the whole project fails.
 fn own_edit_budgets(scaling: bool) -> bool {
-    let small = own_edit_ms(SCALING_SIZES[0]);
-    let mut ok = report(SCALING_SIZES[0], 0, &OWN_EDIT, small);
-    if !scaling {
-        return ok;
+    let mut ok = true;
+    for (budgets, cabled) in OWN_EDITS.iter().zip([false, true]) {
+        let small = own_edits_ms(SCALING_SIZES[0], cabled);
+        for (budget, ms) in budgets.iter().zip(small) {
+            ok &= report(SCALING_SIZES[0], 0, budget, ms);
+        }
+        if !scaling {
+            continue;
+        }
+        let large = own_edits_ms(SCALING_SIZES[1], cabled);
+        for (budget, (small, large)) in budgets.iter().zip(small.into_iter().zip(large)) {
+            ok &= report(SCALING_SIZES[1], 1, budget, large);
+            let (times, more) = (large / small.max(1e-6), large - small);
+            let grows = times > OWN_EDIT_GROWTH && more > OWN_EDIT_GROWTH_FLOOR_MS;
+            ok &= !grows;
+            println!("{}x the pages  {:<34} {times:.2}x the time, {more:+.3} ms   {}", SCALING_SIZES[1] / SCALING_SIZES[0], budget.name, if grows { "GROWS WITH THE PAGES" } else { "ok" });
+        }
     }
-    let large = own_edit_ms(SCALING_SIZES[1]);
-    ok &= report(SCALING_SIZES[1], 1, &OWN_EDIT, large);
-    let growth = large / small.max(1e-6);
-    let judged = large >= OWN_EDIT_GROWTH_FLOOR_MS;
-    let note = if !judged { "not judged" } else if growth > OWN_EDIT_GROWTH { "OVER LIMIT" } else { "ok" };
-    println!("{}x the pages  own edit {growth:.2}x the time   CI limit {OWN_EDIT_GROWTH:.1}x (4.0: in proportion to the project)   {note}", SCALING_SIZES[1] / SCALING_SIZES[0]);
-    ok && !(judged && growth > OWN_EDIT_GROWTH)
+    ok
 }
 
 fn main() {
     let arg = std::env::args().skip(1).find(|a| !a.starts_with('-')).unwrap_or_default();
-    let sizes: Vec<(usize, usize)> = BENCH_SIZES.iter().copied().enumerate().filter(|(_, n)| arg == "all" || arg.is_empty() && *n == BENCH_SIZES[0] || arg == n.to_string()).collect();
+    let sizes: Vec<(usize, usize)> = SIZES.iter().copied().enumerate().filter(|(_, n)| arg == "all" || arg.is_empty() && *n == SIZES[0] || arg == n.to_string()).collect();
+    if arg == "block" {
+        std::process::exit(if block_budgets() { 0 } else { 1 });
+    }
+    if arg == "goal" {
+        std::process::exit(if goal_budgets() { 0 } else { 1 });
+    }
+    if arg == "layout" {
+        std::process::exit(if layout_budgets() { 0 } else { 1 });
+    }
     if sizes.is_empty() && arg != "scaling" {
-        eprintln!("unknown size '{arg}': all, scaling, {:?}", BENCH_SIZES);
+        eprintln!("unknown size '{arg}': all, scaling, goal, block, layout, {:?}", SIZES);
         std::process::exit(2);
     }
-    // The 2,000-page project runs nightly (D-R8): with `all`, or alone with `scaling`.
-    let mut ok = own_edit_budgets(arg == "all" || arg == "scaling");
+    // The 2,000-page project runs nightly (D-R8): with `all` or `2000`, or alone with `scaling`.
+    let mut ok = own_edit_budgets(arg == "all" || arg == "2000" || arg == "scaling");
+    if arg == "scaling" {
+        std::process::exit(if ok { 0 } else { 1 });
+    }
+    ok &= reimport_budgets();
+    ok &= block_budgets();
+    ok &= layout_budgets();
     for (size, pages) in sizes {
         // The large project takes minutes per run: one run each, the small ones a median.
         let runs = |n: usize| if pages > 2000 { 1 } else { n };
-        let mut prj = bench_project(pages, BENCH_SEED);
+        let mut prj = scale_project(pages);
         let json = prj.to_json();
         ok &= report(pages, size, &OPEN, median_ms(runs(3), || drop(Analysis::build(&Project::from_json(&json).expect("project")))));
         ok &= folder_budgets(pages, size, runs(3), &prj);
@@ -531,6 +1173,14 @@ fn main() {
             an = cache.analyse_kept(&prj, &an.routing);
         }));
 
+        // A device that gets one more of its part: the queries find that it moves nothing in the panel layout (this project
+        // has none) and compute no connections again (2.4 E4).
+        let tag = prj.devices.iter().find(|(_, d)| !d.parts.is_empty()).map(|(tag, _)| tag.clone()).expect("a device with parts");
+        ok &= report(pages, size, &EDIT_PARTS, median_ms(runs(5), || {
+            prj.devices.get_mut(tag.as_str()).expect("device").parts[0].count += 1;
+            an = cache.analyse_kept(&prj, &an.routing);
+        }));
+
         // The editor: the structure of an edit (netlists, wiring, index, panels) and then its checks run on a worker;
         // the frame of the edit only copies the project and the queries, the frames after it ask whether the
         // jobs are done and the frame that adopts the structure swaps it in. Without a runner `refresh` builds
@@ -541,6 +1191,8 @@ fn main() {
         ok &= report(pages, size, &SNAPSHOT, median_ms(runs(5), || drop((session.prj.clone(), session.queries().clone(), session.analysis.routing.clone()))));
         ok &= report(pages, size, &EDIT_FRAME_WORKER, longest_frame(&mut session, &plugins, runs(5), true));
         ok &= report(pages, size, &EDIT_FRAME_INLINE, longest_frame(&mut session, &plugins, runs(3), false));
+        ok &= report(pages, size, &REPORT_FRAME_WORKER, longest_report_frame(&mut session, &plugins, runs(5), true));
+        ok &= report(pages, size, &REPORT_FRAME_INLINE, longest_report_frame(&mut session, &plugins, runs(3), false));
         drop(session);
 
         // What the history costs to commit one small edit of one symbol, apart from the analysis: the edit names its page

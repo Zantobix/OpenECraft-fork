@@ -5,20 +5,25 @@ Exports PDF, DXF / DWG, SVG et 3D, import DXF / DWG, la couche d'intégration d'
 ## Sorties / échange de données
 
 **PDF** de toutes les pages ou d'une sélection de pages (`1-3, 5` ;
-également pour le document HTML d'impression ; *Fichier › Imprimer* ouvre toutes les
-pages ou la page courante dans le navigateur avec sa boîte de dialogue d'impression)
+également pour le document HTML d'impression ; *Fichier › Imprimer* propose toutes les
+pages ou la page courante dans la boîte de dialogue d'impression du système, dans le
+navigateur dans la sienne)
 avec des signets par page, des références croisées et des lignes de rapport cliquables
 (les liens vers des pages non incluses sont supprimés) ; les textes au-delà du Latin-1
 tels que le polonais, le tchèque, le turc, le grec ou le cyrillique sont écrits avec
-un sous-ensemble incorporé de la police Ubuntu, avec recherche et copie possibles,
+un sous-ensemble incorporé de la police Ubuntu, avec recherche et copie possibles, sur demande mis à l'échelle d'un format de papier avec une marge (options
+d'export `paper` et `margin`, p. ex. un projet A3 sur A4 ; les commentaires sont relus à leur place),
 **DXF** et **DWG** (AutoCAD 2004 en millimètres, le même dessin : calques par type,
 types de ligne continu et tireté, le style de texte `OEC` en Arial) par page ou
 toutes les pages côte à côte, ou en feuilles (option d'export *Sheets*, `sheets`) : une
 présentation de l'espace papier par page, nommée d'après la page, avec son format de
-papier, dans un DXF ou un DWG d'AutoCAD 2004 ; chaque symbole est une référence de bloc
+papier, dans un DXF ou un DWG d'AutoCAD 2004, ou les pages choisies en un fichier chacune dans une
+archive ZIP (`dxf_zip`, `dwg_zip`), nommé d'après la page, sur demande dans un dossier par
+identifiant de structure de l'arborescence des pages (`folders`) ; chaque symbole est une référence de bloc
 avec son repère d'appareil, son texte de fonction et ses désignations de connexion en
 attributs (option d'export *Explode*, `explode` : des lignes et des textes isolés à la
-place), SVG par page, HTML imprimable, liste de fils pour la
+place), SVG par page (`svg_zip` : les pages choisies, un fichier chacune, dans une archive ZIP), pages en images (**PNG**, **JPG**, **BMP**, **GIF** ou **TIFF** : `png`, `jpg`, `bmp`, `gif`, `tiff` une page, `png_zip` un fichier par page à son nom, du type de fichier `type` ; de 100 à 10000
+pixels de large, en couleur, en gris ou en noir et blanc ; `depth` : 24 bits couleur, 8 bits gris ou 1 bit, `quality` d'un JPG), les pages en dessin **Visio** (`vsdx`, une page du dessin par page, chaque symbole un groupe au nom de son appareil, les symboles répétés placés depuis un modèle commun ; `explode` : formes isolées ; *Fichier › Import* lit les dessins `.vsdx` et `.vdx` avec leurs modèles (gabarits) comme pages de schéma, `visio`), HTML imprimable, liste de fils pour la
 production (CSV avec numéros de fil, extrémités, couleur, section, longueur routée,
 longueur de dénudage et terminaison des deux extrémités (embout selon DIN 46228-4,
 embout double, cosse à oeil, à fourche, à broche, languette mâle ou clip femelle)
@@ -33,7 +38,12 @@ données CN des plaques de montage, l'**implantation d'armoire en 3D** en **glTF
 **STEP AP214** (MCAD ; solides facettés avec couleurs, millimètres, z vers le haut),
 **IGES 5.3** (MCAD ; solides B-rep à faces planes, coques ouvertes pour les maillages
 non fermés, couleurs et noms), **IFC4** (BIM ; un tableau de distribution par armoire
-avec ses composants sous forme d'éléments triangulés), **JT** (visionneuses PLM ;
+avec ses composants sous forme d'éléments triangulés ; le GlobalId d'une armoire et de
+chaque élément est le GUID de l'objet : un logiciel BIM le retrouve dans l'export suivant,
+même déplacé ou renommé ; le jeu de propriétés `OpenECraft_Part` d'une armoire et de chaque
+élément contient le repère d'appareil, le numéro d'article, le fabricant, le numéro
+de type, la description et le poids en kg de son article (pour un rail, une goulotte ou un jeu de barres, selon la longueur coupée), dans la mesure où le projet les
+connaît), **JT** (visionneuses PLM ;
 maillages en bandes de triangles par élément, structure JT 8.1),
 **Parasolid XT** (MCAD tels que SolidWorks, NX, Solid Edge, Onshape ; texte de
 transmission du schéma V13 en mètres, chaque pièce fermée étant un corps solide
@@ -59,6 +69,24 @@ lus (et écrits) avec la crate en pur Rust [acadrust](https://crates.io/crates/a
 également dans le navigateur. Les fichiers EDZ de l'EPLAN Data Portal sont lus comme articles (voir [gestion des articles](parts.md)) ; leurs macros de fenêtre 2D deviennent des symboles et leurs macros 3D les
 modèles 3D des articles.
 
+**Un dessin sur la page ouverte** (*Insertion › Graphiques › DXF / DWG…*) : un fichier DXF ou
+DWG se place comme une image, au clic suivant. Une boîte de dialogue montre d'abord sa taille
+et prend l'échelle, la largeur ou la hauteur ; il n'est jamais réduit sans demande, un bouton
+ajuste un grand dessin à la zone de dessin. Ses éléments sont des graphiques et des textes
+modifiables, sélectionnés après le clic, sur les calques du dessin ; les blocs deviennent des
+graphiques, pas des symboles.
+
+Un dessin dont les blocs portent un repère d'appareil comme attribut (`TAG`, `NAME`,
+`DEVICE`, `DESIGNATION` ou `BMK`) s'ouvre d'abord dans l'aperçu d'import. L'aperçu liste la
+page, les symboles et les appareils que l'import ajouterait, les appareils que le projet a
+déjà (trouvés par leur repère ; ils conservent leurs données et ne reçoivent que les articles
+et les propriétés qui leur manquent) et les entités qu'il laisse de côté. Rien ne change
+avant *Tout importer*, qui importe le dessin en une seule étape d'annulation et montre la
+nouvelle page. Les paramètres au-dessus de la liste transforment les blocs en symboles
+(cochés au départ), réduisent un grand dessin et font correspondre les attributs, p. ex.
+`BMK=tag,PN=part`. Ligne de commande / MCP : `import_dxf` et `import_dwg` avec `symbols`, et
+`dry_run` pour la proposition.
+
 **Dessins de référence** (*Insertion › Dessin de référence…* ; la section *Dessins de
 référence* des *Propriétés de la page* et, pour un niveau, de l'onglet *Plan sur papier*
 du volet *Bâtiments*) : le DXF ou DWG d'un autre corps de métier – le plan de
@@ -78,7 +106,11 @@ placement et les calques basculés restent ; *Recharger depuis…* lit une nouve
 révision depuis un autre fichier et lie celui-ci. L'export DXF / DWG d'une page avec
 l'option `reference` écrit la page dans les coordonnées de ce dessin de référence, sans
 cadre, pour que l'autre corps de métier la reprenne en référence externe ;
-`with_reference` ajoute les dessins de référence eux-mêmes sur des calques à eux. La
+`with_reference` ajoute les dessins de référence eux-mêmes sur des calques à eux.
+Trois options écrivent un fichier DXF pour les programmes qui lisent moins : `index_colors`
+(la couleur la plus proche de l'index des couleurs au lieu des couleurs vraies),
+`no_line_weights` et `utf8` (textes en UTF-8, AutoCAD 2007). Les dialogues de l'éditeur de
+symboles et des cartouches les proposent aussi ; sans elles, le fichier est écrit comme avant. La
 ligne de commande et le serveur MCP ont `add_reference_drawing`,
 `reload_reference_drawings`, `list_reference_drawings`, `set_reference_drawing` et
 `delete_reference_drawing`.
@@ -107,7 +139,15 @@ Chaque export enregistre les valeurs exportées, de sorte que les valeurs modifi
 des deux côtés depuis lors sont signalées comme conflits et que les valeurs laissées
 inchangées par l'autre système n'écrasent jamais les modifications locales. Un fichier
 d'échange neutre (`openecraft.exchange/1`, JSON) contient tout pour les systèmes sans
-connecteur ; le journal des échanges est conservé dans le projet.
+connecteur ; le journal des échanges est conservé dans le projet. Les appareils, leurs
+emplacements dans l'implantation d'armoire et les pages portent le GUID de l'objet
+(`guid`), de sorte qu'une importation retrouve un appareil ou une page renommé depuis
+l'exportation.
+
+Les mêmes fichiers sont lus par *Fichier › Import › Importer dans le projet ouvert* (ligne de
+commande et MCP : `import_into`, p. ex. `--merger plm --options profile=Nom`), qui montre ce
+qu'ils modifient dans l'aperçu d'importation et l'applique en une seule étape d'annulation ; les
+conflits restent tels qu'ils sont dans le projet.
 
 ## KiCad et FreeCAD
 

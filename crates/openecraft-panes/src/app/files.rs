@@ -6,26 +6,66 @@ use openecraft_ui::part_editor as pe;
 
 /// What an export or import on another thread brings back.
 pub enum Done {
-    /// The file name, the file type (title and extension) and the content.
-    Export { name: String, title: String, extension: String, out: Result<(Vec<u8>, Vec<openecraft_api::Changed>), String> },
+    /// The file name, the file type (title and extension), the content and the links of the
+    /// project folder an archive lacks.
+    Export { name: String, title: String, extension: String, out: Result<(Vec<u8>, Vec<openecraft_api::Changed>), String>, left_out: Vec<String> },
     /// A model file read for the part it was chosen for.
     Model { name: String, model: Result<pe::Model, String> },
     /// Parts read from a parts file; `merge`: EPLAN data (EDZ, parts XML, enclosure
     /// package), merged into the parts already known.
-    Parts { list: Result<Vec<parts::Part>, String>, merge: bool, source: openecraft_edz::report::Source },
+    Parts { list: Result<Vec<parts::Part>, String>, merge: bool, source: openecraft_edz::report::Source, found: openecraft_edz::master_data::Found },
     /// The sheets of a floor plan for a level (its id).
     FloorPlan { level: u64, name: String, sheets: Result<Vec<openecraft_scan::Sheet>, String> },
     /// Drawing files read for reference drawings.
     RefDrawings(Vec<super::ref_drawings_ui::Reading>),
+    /// What both sides of the last git merge of the folder opened touched, as `openecraft-cli check_merged` lists it.
+    Merged(String),
+    /// The files of the open project folder were rewritten.
+    Reorganized(Result<Reorganized, String>),
+    /// The files the links of the project `of` name, looked up on the disk.
+    Referenced { of: ProjectKey, found: Vec<openecraft_core::collected_files::Found> },
+    /// Files read to be taken into the project `of`, by the link that names each, and why others could not be read.
+    Collected { of: ProjectKey, files: Vec<(String, openecraft_core::document::Document)>, failed: Vec<String> },
+    /// The copy of a collected file of this name was opened, or why not.
+    Opened { name: String, result: Result<(), String> },
+}
+
+/// The project a job works for: its window and its ID, as another one may be opened there meanwhile.
+pub type ProjectKey = (u32, String);
+
+/// The choice of a working section by its name: empty for the whole project.
+pub fn section_combo(ui: &mut egui::Ui, prj: &openecraft_core::model::Project, name: &mut String) {
+    let title = |d: &openecraft_core::forms::ViewDef| if d.title.is_empty() { d.name.clone() } else { d.title.to_string() };
+    let shown = openecraft_core::working_sections::find(prj, name).map_or_else(|_| tr("Entire project").to_string(), title);
+    egui::ComboBox::from_id_salt("working_section").selected_text(shown).show_ui(ui, |ui| {
+        ui.selectable_value(name, String::new(), tr("Entire project"));
+        for d in openecraft_core::working_sections::all(prj) {
+            ui.selectable_value(name, d.name.clone(), title(d));
+        }
+    });
+}
+
+/// What a reorganisation of the project folder did.
+pub struct Reorganized {
+    /// The copy of the folder as it was.
+    pub backup: std::path::PathBuf,
+    /// Files written or removed.
+    pub changed: usize,
+    /// The errors and warnings of the data check of the files written.
+    pub findings: usize,
+    pub passed: bool,
 }
 
 /// Runs the exporter `e` on the project with its texts in `lang` (and an analysis in
 /// that language).
 pub fn export_in(prj: &Project, reports: Vec<openecraft_api::Report>, e: &openecraft_api::Exporter, lang: &str, args: &Map<String, serde_json::Value>) -> Result<openecraft_api::Exported, String> {
+    let mut args = args.clone();
+    openecraft_core::exporters::fix_section(prj, &mut args)?;
+    let lang = if e.source_texts { &prj.languages.source } else { lang };
     translation::with_language(prj, lang, |prj| {
         let mut an = Analysis::build(prj);
         an.set_reports(reports);
-        (e.run)(prj, &an, &Args(args))
+        (e.run)(prj, &an, &Args(&args))
     })
 }
 

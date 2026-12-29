@@ -3,7 +3,7 @@ use super::*;
 /// Draws a frame of a canvas without a window.
 fn frame(ctx: &egui::Context, kind: Kind, studio: &mut Studio) {
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900.0, 600.0))), ..Default::default() };
-    ctx.run_ui(input, |ui| show(ui, kind, studio, false)).drop_without_applying_deltas();
+    ctx.run_ui(input, |ui| show(ui, kind, studio, None)).drop_without_applying_deltas();
 }
 
 #[test]
@@ -26,6 +26,21 @@ fn both_views_draw_the_examples() {
         assert!(studio.session.prj == before, "{}: drawing changes nothing", example.key);
         assert!(!studio.session.history.can_undo(), "{}", example.key);
     }
+}
+
+#[test]
+fn the_page_editor_keeps_the_scene_of_a_page_that_did_not_change() {
+    let ctx = egui::Context::default();
+    setup(&ctx);
+    let mut studio = Studio::default();
+    studio.settle();
+    studio.editor.gpu_pages = true;
+    for _ in 0..3 {
+        // Without `show`, which takes the graphics card away where there is none.
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900.0, 600.0))), ..Default::default() };
+        ctx.run_ui(input, |ui| schematic(ui, &mut studio)).drop_without_applying_deltas();
+    }
+    assert!(!studio.editor.scene_stats.expect("drawn from the scene").recorded);
 }
 
 #[test]
@@ -61,7 +76,7 @@ fn right() -> egui::Event {
 /// A frame of a canvas with `events`.
 fn frame_with(ctx: &egui::Context, kind: Kind, studio: &mut Studio, events: Vec<egui::Event>) {
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900.0, 600.0))), events, ..Default::default() };
-    ctx.run_ui(input, |ui| show(ui, kind, studio, false)).drop_without_applying_deltas();
+    ctx.run_ui(input, |ui| show(ui, kind, studio, None)).drop_without_applying_deltas();
 }
 
 /// Checks that `act` made one undo step (with the name `command`, when given) that undoes and redoes exactly.

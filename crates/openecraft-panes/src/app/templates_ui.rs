@@ -12,6 +12,7 @@ use openecraft_core::model::Project;
 use openecraft_core::project_templates::{self as templates, TemplateFormula, TemplateParameter};
 use openecraft_i18n::tr;
 use openecraft_ui::icons::{self, Icon};
+use openecraft_ui::row_menu;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -41,6 +42,8 @@ pub struct Start {
     /// Created by and the date of the new project.
     pub creator: String,
     pub date: String,
+    /// The project takes up the US conventions (`openecraft_core::us::adopt`); off: metric and IEC.
+    pub us: bool,
 }
 
 /// The project to save as a template.
@@ -124,6 +127,7 @@ pub fn template_pane(session: &mut Session, ui: &mut egui::Ui) -> bool {
                     }
                     ui.end_row();
                     for (i, p) in prj.template.parameters.iter_mut().enumerate() {
+                        let menu = row_menu::begin(ui, ("parameter", row_menu::content(p)));
                         ui.add_sized([100.0, ui.spacing().interact_size.y], egui::TextEdit::singleline(&mut p.name));
                         ui.add_sized([160.0, ui.spacing().interact_size.y], egui::TextEdit::singleline(&mut p.label));
                         ui.add_sized([40.0, ui.spacing().interact_size.y], egui::TextEdit::singleline(&mut p.unit));
@@ -137,6 +141,7 @@ pub fn template_pane(session: &mut Session, ui: &mut egui::Ui) -> bool {
                             steps.push(Step::DeleteParameter(i, p.name.clone()));
                         }
                         ui.end_row();
+                        menu.end(ui);
                     }
                 });
             });
@@ -155,6 +160,7 @@ pub fn template_pane(session: &mut Session, ui: &mut egui::Ui) -> bool {
                     }
                     ui.end_row();
                     for (i, f) in prj.template.formulas.iter_mut().enumerate() {
+                        let menu = row_menu::begin(ui, ("formula", row_menu::content(f)));
                         ui.add_sized([100.0, ui.spacing().interact_size.y], egui::TextEdit::singleline(&mut f.name));
                         ui.add_sized([160.0, ui.spacing().interact_size.y], egui::TextEdit::singleline(&mut f.label));
                         ui.add_sized([40.0, ui.spacing().interact_size.y], egui::TextEdit::singleline(&mut f.unit));
@@ -164,6 +170,7 @@ pub fn template_pane(session: &mut Session, ui: &mut egui::Ui) -> bool {
                             steps.push(Step::DeleteFormula(i, f.name.clone()));
                         }
                         ui.end_row();
+                        menu.end(ui);
                     }
                 });
             });
@@ -218,8 +225,8 @@ pub fn open_template(session: &mut Session, after: Draft) -> Result<(), String> 
     if conditions_changed {
         // Only here the project is copied: the conditions are page fields, set by the pages' ids (old files may repeat them).
         let mut next = prj.clone();
-        for (pg, c) in next.pages.iter_mut().zip(after.conditions) {
-            pg.condition = c;
+        for (i, c) in after.conditions.into_iter().enumerate().take(prj.pages.len()).filter(|(i, c)| prj.pages[*i].condition != *c) {
+            next.pages[i].condition = c;
         }
         ops.extend(engine::diff(prj, &next));
     }

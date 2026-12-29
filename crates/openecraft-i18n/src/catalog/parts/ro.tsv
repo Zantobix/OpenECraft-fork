@@ -5,6 +5,7 @@
 2D front view: {} elements	Vedere frontală 2D: {} elemente
 3D model: {} triangles, {} × {} × {} mm	Model 3D: {} triunghiuri, {} × {} × {} mm
 A catalog id must not be empty or contain blanks	Un identificator de catalog nu poate fi gol sau conține spații
+A confirmed save is not in the files yet, the server keeps trying: {}	O salvare confirmată nu este încă în fișiere, serverul încearcă în continuare: {}
 A directory id must not be empty or contain blanks or ':'	Id-ul unui serviciu de director nu poate fi gol și nu poate conține spații sau ':'
 A grant needs a user or a group	O atribuire are nevoie de un utilizator sau de o grupă
 A group name must not be empty or contain ':'	Numele unei grupe nu poate fi gol și nu poate conține ':'
@@ -13,6 +14,7 @@ A part number must not be empty or start or end with blanks	Numărul de articol 
 A project names who changed it last.	Un proiect indică cine l-a modificat ultima dată.
 A role is a set of rights. Grants give a user or a group a role on projects (* and ? as wildcards, * for all); a deny grant takes the rights of the role away, whatever other grants give.	Un rol este un set de drepturi. Atribuirile dau unui utilizator sau unui grup un rol pentru proiecte (* și ? ca metacaractere, * pentru toți); o atribuire de refuz retrage drepturile rolului, indiferent ce dau alte atribuiri.
 A role is a set of rights. Grants give a user or a group a role on the parts of a manufacturer (* and ? as wildcards, * for all); a deny grant takes the rights of the role away, whatever other grants give.	Un rol este un set de drepturi. Atribuirile dau unui utilizator sau unui grup un rol pentru articolele unui producător (* și ? ca metacaractere, * pentru toți); o atribuire de refuz retrage drepturile rolului, indiferent ce dau alte atribuiri.
+A save failed, the stored project is unchanged: {}	O salvare a eșuat, proiectul salvat este neschimbat: {}
 A user name must not be empty or contain blanks	Un nume de utilizator nu poate fi gol sau conține spații
 A workspace named {} exists already	Există deja un spațiu de lucru numit {}
 A workspace needs a name	Un spațiu de lucru are nevoie de un nume
@@ -93,7 +95,6 @@ Compressed air filters	Filtre de aer comprimat
 Compressors	Compresoare
 Condensate drain	Separator de condens
 Connect to a parts server	Conectare la un server de articole
-Connection points: {}	Puncte de conexiune: {}
 Connection splicer / line connector	Distribuitor / conector de linie
 Contact block	Bloc de contacte
 Contact insert	Inserție de contacte
@@ -111,7 +112,6 @@ Couplings	Cuplaje
 Cover plates	Plăci de acoperire
 Create / update the part on the server (Ctrl+S)	Creare / actualizare articol pe server (Ctrl+S)
 Create an account on this server	Creați un cont pe acest server
-Created	Creat
 Crimp contact	Contact de sertizare
 Cross-connector	Conector transversal
 Crusher	Concasor
@@ -131,7 +131,6 @@ Delete part {}?	Ștergeți articolul {}?
 Delete parts	Ștergere articole
 Delete user {}? Their open projects are closed.	Ștergeți utilizatorul {}? Proiectele sale deschise sunt închise.
 Delete user {}? Their sessions and favorites are removed.	Ștergeți utilizatorul {}? Sesiunile și favoritele sale sunt eliminate.
-Deleted	Șters
 Device description (GSD, ESI)	Descrierea dispozitivului (GSD, ESI)
 Digital sensor, general	Senzor digital, general
 Directional control valves	Distribuitoare
@@ -164,7 +163,6 @@ Edit catalogs	Editare cataloage
 Edit directory {}	Editare serviciu de director {}
 Edit group {}	Editare grupă {}
 Edit part {}	Editare articol {}
-Edit parts	Editare articole
 Edit user {}	Editare utilizator {}
 Electrical engineering - special items	Electrotehnică - componente speciale
 Electrically-operated mechanical devices	Dispozitive mecanice acționate electric
@@ -197,9 +195,10 @@ Feed-through terminal	Bornă de trecere
 Female insert	Inserție mamă
 Field distribution device	Distribuitor de câmp
 Files and history ({} files)	Fișiere și istoric ({} fișiere)
+Files another program changed and a save changed too are to be replaced by the project of the server: {}	Fișierele modificate de alt program și de o salvare vor fi înlocuite cu proiectul serverului: {}
+Files another program changed and a save changed too were replaced by the project of the server, also where a note before this one says that its version is kept: {}	Fișierele modificate de alt program și de o salvare au fost înlocuite cu proiectul serverului, chiar dacă o notă anterioară spune că versiunea lui este păstrată: {}
 Files larger than {} MB are not stored: {}	Fișierele mai mari de {} MB nu sunt stocate: {}
 Filter fan	Ventilator cu filtru
-Filter projects…	Filtrare proiecte…
 Filter sessions…	Filtrare sesiuni…
 Filters	Filtre
 Fixed displacement pumps	Pompe cu debit constant
@@ -246,7 +245,6 @@ Imported {} parts (revision {})	{} articole importate (revizia {})
 In use by	În uz de către
 In use by {}	În uz de către {}
 Inductors	Inductoare
-Install	Instalare
 Install again	Reinstalare
 Intermediate plates	Plăci intermediare
 Isolating valves	Supape de izolare
@@ -312,7 +310,6 @@ No grants: the roles of the users apply	Nicio atribuire: se aplică rolurile uti
 No grants: users have the rights of their role	Nicio atribuire: utilizatorii au drepturile rolului lor
 No groups	Nicio grupă
 No open sessions	Nicio sesiune deschisă
-No projects found	Nu s-au găsit proiecte
 No settings file for the level {}	Niciun fișier de setări pentru nivelul {}
 No users	Niciun utilizator
 Nobody works on a project	Nimeni nu lucrează la un proiect
@@ -403,6 +400,7 @@ Progressive feeders	Distribuitoare progresive
 Project {} not found	Proiectul {} nu a fost găsit
 Projects	Proiecte
 Projects in use	Proiecte în uz
+Projects not opened	Proiecte nedeschise
 Protection devices	Dispozitive de protecție
 Proximity switches	Comutatoare de proximitate
 Pump brackets	Suporturi de pompă
@@ -432,12 +430,12 @@ Removes the history entries beyond the limits of the server and the files nothin
 Repeat password	Repetați parola
 Replace the roles and grants with those of the file?	Înlocuiți rolurile și atribuirile cu cele din fișier?
 Replaced by {}	Înlocuit de {}
+Required accessories: {}	Accesorii obligatorii: {}
 Resistors	Rezistoare
 Restore from a file	Restaurare dintr-un fișier
 Return flushing filters, all-autom.	Filtre cu spălare inversă, complet automate
 Revision {} on the server	Revizia {} pe server
 Ribbon cables	Cabluri panglică
-Roles	Roluri
 Roof hook	Cârlig de acoperiș
 Routing accessories	Accesorii de pozare
 Routing path (topology)	Traseu (topologie)
@@ -493,7 +491,6 @@ Sign-in with Cloudflare Access is not available on this system	Autentificarea cu
 Signal device	Dispozitiv de semnalizare
 Signal device, acoustic	Dispozitiv de semnalizare, acustic
 Signal device, optical	Dispozitiv de semnalizare, optic
-Signature	Semnătură
 Signed in	Conectați
 Signed in with Cloudflare Access. You can close this window and go back to OpenECraft.	Autentificat cu Cloudflare Access. Puteți închide această fereastră și reveni la OpenECraft.
 Silencers	Amortizoare de zgomot
@@ -566,6 +563,7 @@ The roles given here apply to this catalog and its parts, whatever their manufac
 The roles given here apply to this project; deny takes the rights of the role away. Only administrators lift a denial.	Rolurile date aici se aplică acestui proiect; refuzarea retrage drepturile rolului. Doar administratorii ridică un refuz.
 The roles, the grants, the groups and the access without sign-in, with the version of the server. Restoring replaces the roles and grants and adds the groups; the directories stay as set up on the server.	Rolurile, atribuirile, grupele și accesul fără autentificare, cu versiunea serverului. Restaurarea înlocuiește rolurile și atribuirile și adaugă grupele; serviciile de director rămân cum sunt configurate pe server.
 The server cannot be reached	Serverul nu poate fi accesat
+The server could not read these projects and left their files as they are.	Serverul nu a putut citi aceste proiecte și le-a lăsat fișierele neschimbate.
 The server keeps the last {} ended sessions.	Serverul păstrează ultimele {} sesiuni încheiate.
 The server offers no sign-in with Cloudflare Access ({})	Serverul nu oferă autentificare cu Cloudflare Access ({})
 The server records who changed a part and when (the history of the part).	Serverul înregistrează cine a modificat un articol și când (istoricul articolului).
@@ -669,7 +667,6 @@ you	tu
 {} has no checksum in SHA256SUMS	{} nu are sumă de control în SHA256SUMS
 {} parts in {} catalogs, revision {}	{} articole în {} cataloage, revizia {}
 {} parts, {} catalogs, {}	{} articole, {} cataloage, {}
-{} projects	{} proiecte
 {} – save to upload it	{} – salvați pentru a-l încărca
 {}: a logo has at most 512 kB	{}: un logo are cel mult 512 kB
 {}: the catalog is no longer open	{}: catalogul nu mai este deschis

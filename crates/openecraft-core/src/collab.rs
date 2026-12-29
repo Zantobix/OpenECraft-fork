@@ -35,6 +35,11 @@
 //! | GET | `/api/v1/projects/{name}/inspection?lang=de` | [`InspectionSheet`] (the inspection and test report as saved, without opening the project) |
 //! | PUT | `/api/v1/projects/{name}/inspection?lang=de` | [`InspectionUpdate`] → [`InspectionSheet`] (results of one circuit or source or the data of the report, without a lock; [`ProjectRight::Review`] or an editing right) |
 //! | GET | `/api/v1/projects/{name}/inspection.xlsx?lang=de` | the report as an Excel workbook |
+//! | PUT | `/api/v1/projects/{name}/folder` | [`ProjectMove`] → [`FolderList`] (moves the project to a folder; [`ProjectRight::EditProject`]) |
+//! | GET | `/api/v1/folders` | [`FolderList`] (the folders of the server, [`folders`]) |
+//! | POST | `/api/v1/folders` | [`FolderRequest`] → [`FolderList`] (creates a folder; [`ProjectRight::Create`] on the server) |
+//! | POST | `/api/v1/folders/rename` | [`FolderRename`] → [`FolderList`] (renames or moves a folder with what it holds) |
+//! | POST | `/api/v1/folders/delete` | [`FolderRequest`] → [`FolderList`] (deletes a folder without projects) |
 //! | POST | `/api/v1/login` | [`LoginRequest`] → [`LoginResponse`] |
 //! | GET | `/api/v1/session` | [`CurrentAccount`] (signed-in user sessions only) |
 //! | POST | `/api/v1/logout` | ends the session of the bearer token |
@@ -49,18 +54,24 @@
 //! token of a user signed in with a local account or a directory (Active Directory,
 //! LDAP). Their rights ([`ProjectRight`]) come from their built-in role
 //! ([`ProjectRole`]) and the grants of the server's policy to them and their groups
-//! (`openecraft_parts::access`); the scope of a grant is a project name. Errors are
+//! (`openecraft_parts::access`); the scope of a grant is a project name, or `project/section` for edit
+//! rights on the objects of a working section ([`SectionRights`]). Errors are
 //! returned as `openecraft_parts::api::ApiError` JSON.
 
-use crate::model::{Page, Project, ProjectInfo, SymbolInst};
+use crate::model::{Page, PageList, Project, ProjectInfo, SymbolInst};
 use openecraft_i18n::tr_const;
 pub use openecraft_parts::access::{Access, Grant, Identity, Policy, Right, Settings, Subject, SERVER};
 use openecraft_parts::api::encode_component;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
+pub mod folders;
 mod kept;
+mod section_rights;
+pub use folders::{folder_path, folders_path, valid_folder, valid_folder_name, FolderList, FolderRename, FolderRequest, ProjectMove};
 pub use kept::{keep, kept_from_json, kept_to_json, restore, Kept, KeptReason, MAX_KEPT};
+pub use section_rights::{held, check_section_grants, kept_boxes, kept_symbols, section_scope, ReadOnly, SectionRights};
 
 pub const API_PREFIX: &str = "/api/v1";
 pub const DEFAULT_PORT: u16 = 8091;
@@ -113,6 +124,14 @@ pub struct ServerInfo {
     pub access: Access<ProjectRight>,
     /// The server has a web page (`--web`).
     pub web: bool,
+    /// For administrators: the projects the server could not open at its start (damaged, or of a newer
+    /// format). It left their files as they are. Name → reason.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub skipped: BTreeMap<String, String>,
+    /// For administrators: what the server found out of order in the files of a project since its start and dealt
+    /// with (a stopped save given up, files of another program kept). Name → notes.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub notes: BTreeMap<String, Vec<String>>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -134,6 +153,9 @@ pub struct ProjectSummary {
     /// The project it was copied from.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub copied_from: Option<CopySource>,
+    /// The folder the project lies in ([`folders`]); empty at the top level and from older servers.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub folder: String,
 }
 
 /// Who created a shared project and who changed it last, as the server saw it: the
@@ -280,7 +302,6 @@ pub fn copy_of(source: &Project, info: Option<ProjectInfo>, records: bool) -> Pr
         prj.review = Default::default();
         prj.inspection = Default::default();
         prj.revisions.clear();
-        prj.baselines.clear();
     }
     prj
 }
@@ -326,6 +347,22 @@ pub struct Snapshot {
     /// may not change them.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub ignored: Vec<Target>,
+    /// The last saves up to `revision`, oldest first; nothing from older servers.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub saves: Vec<Saved>,
+}
+
+/// A save that changed a shared project, as the server saw it.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Saved {
+    /// The revision it made.
+    pub revision: u64,
+    pub user: String,
+    /// Seconds since 1970 (UTC).
+    pub at: u64,
+    /// What it changed ([`changes`]).
+    pub targets: Vec<Target>,
 }
 
 /// Answer to opening a project: a new session with its id range.
@@ -338,6 +375,9 @@ pub struct Opened {
     pub snapshot: Snapshot,
     /// What the user may do with the project; empty from older servers.
     pub rights: Vec<ProjectRight>,
+    /// The edit rights limited to working sections: the server refuses what is outside, the editor shows it as read only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sections: Option<SectionRights>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -592,6 +632,174 @@ impl ProjectRole {
             ProjectRole::Admin => ProjectRight::ALL,
         }
     }
+}
+
+impl ProjectRole {
+    /// The rights per function of the role (roadmap 4.11).
+    pub fn function_rights(self) -> &'static [FunctionRight] {
+        use FunctionRight::*;
+        match self {
+            ProjectRole::Viewer | ProjectRole::Reviewer => &[Export],
+            ProjectRole::Editor => &[EditLibrary, EditParts, Generate, Export],
+            ProjectRole::Manager | ProjectRole::Admin => FunctionRight::ALL,
+        }
+    }
+}
+
+/// What a user may do in a project beyond changing its pages and data (roadmap 4.11): rights per function, given by
+/// the same roles and grants as [`ProjectRight`]; a command names the one it needs (`openecraft_api::builtin::right`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FunctionRight {
+    /// Symbols, macros, schemes and other library items of the project.
+    EditLibrary,
+    /// Parts and the parts of devices.
+    EditParts,
+    /// Reports, generated pages and generated devices.
+    Generate,
+    /// Revisions, their marking and the protection of what is released.
+    Release,
+    /// Exports and printing.
+    Export,
+}
+
+impl Right for FunctionRight {
+    const ALL: &'static [FunctionRight] = &[FunctionRight::EditLibrary, FunctionRight::EditParts, FunctionRight::Generate, FunctionRight::Release, FunctionRight::Export];
+    const ROLES: &'static [&'static str] = ProjectRight::ROLES;
+
+    fn role(name: &str) -> Option<&'static [FunctionRight]> {
+        ProjectRole::ALL.into_iter().find(|r| r.name().eq_ignore_ascii_case(name.trim())).map(ProjectRole::function_rights)
+    }
+
+    fn name(self) -> &'static str {
+        match self {
+            FunctionRight::EditLibrary => "edit_library",
+            FunctionRight::EditParts => "edit_parts",
+            FunctionRight::Generate => "generate",
+            FunctionRight::Release => "release",
+            FunctionRight::Export => "export",
+        }
+    }
+
+    fn title(self) -> &'static str {
+        match self {
+            FunctionRight::EditLibrary => tr_const!("Edit the library"),
+            FunctionRight::EditParts => tr_const!("Edit parts"),
+            FunctionRight::Generate => tr_const!("Generate"),
+            FunctionRight::Release => tr_const!("Release"),
+            FunctionRight::Export => tr_const!("Export"),
+        }
+    }
+
+    fn server_wide(self) -> bool {
+        false
+    }
+}
+
+/// The rights of the user on the open project (roadmap 4.11), checked per operation by the plugin host. `None`: no
+/// limit, as for a project opened from a file.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Rights {
+    pub project: Option<BTreeSet<ProjectRight>>,
+    pub functions: Option<BTreeSet<FunctionRight>>,
+}
+
+impl Rights {
+    /// The rights of a built-in role.
+    pub fn of_role(role: ProjectRole) -> Rights {
+        Rights { project: Some(role.rights().iter().copied().collect()), functions: Some(role.function_rights().iter().copied().collect()) }
+    }
+
+    pub fn may(&self, right: ProjectRight) -> bool {
+        self.project.as_ref().is_none_or(|set| set.contains(&right))
+    }
+
+    pub fn may_function(&self, right: FunctionRight) -> bool {
+        self.functions.as_ref().is_none_or(|set| set.contains(&right))
+    }
+
+    /// [`Rights::may_function`] with the refusal of a missing right.
+    pub fn function(&self, right: FunctionRight) -> Result<(), String> {
+        if self.may_function(right) { Ok(()) } else { Err(refusal(right.title())) }
+    }
+
+    /// The rights on a shared project from what its server grants (`role`: of a server too old to tell the rights;
+    /// neither: no limit). The server knows no rights per function: they follow from the project rights, as the
+    /// built-in role with those has them.
+    pub fn of_server(granted: &[ProjectRight], role: Option<ProjectRole>) -> Rights {
+        let granted = match role {
+            _ if !granted.is_empty() => granted,
+            Some(role) => role.rights(),
+            None => return Rights::default(),
+        };
+        let like = if granted.contains(&ProjectRight::ManageAccess) {
+            ProjectRole::Manager
+        } else if granted.contains(&ProjectRight::EditPages) || granted.contains(&ProjectRight::EditProject) {
+            ProjectRole::Editor
+        } else {
+            ProjectRole::Viewer
+        };
+        Rights { project: Some(granted.iter().copied().collect()), functions: Some(like.function_rights().iter().copied().collect()) }
+    }
+
+    /// What both `self` and `other` allow.
+    pub fn and(&self, other: &Rights) -> Rights {
+        fn both<R: Copy + Ord>(a: &Option<BTreeSet<R>>, b: &Option<BTreeSet<R>>) -> Option<BTreeSet<R>> {
+            match (a, b) {
+                (Some(a), Some(b)) => Some(a & b),
+                (a, b) => a.clone().or_else(|| b.clone()),
+            }
+        }
+        Rights { project: both(&self.project, &other.project), functions: both(&self.functions, &other.functions) }
+    }
+
+    /// Whether something of the project may be changed: its pages, its data or its review records.
+    pub fn may_change(&self) -> bool {
+        [ProjectRight::Review, ProjectRight::EditPages, ProjectRight::EditProject].iter().any(|r| self.may(*r))
+    }
+
+    /// Why the change from `before` to `after` is not allowed: a page needs [`ProjectRight::EditPages`], everything
+    /// else [`ProjectRight::EditProject`]; review records and inspection results need one of them or
+    /// [`ProjectRight::Review`], as on the project server. A revision started, released, renamed or removed, the
+    /// revision marking (style, since, marker), the approval workflow and the protection need
+    /// [`FunctionRight::Release`], whatever did it (an open gesture too); a checkpoint is none. Coded as
+    /// [`ErrorKind::Refused`].
+    pub fn refused(&self, before: &Project, after: &Project) -> Option<String> {
+        use crate::model::revision::State;
+        fn revisions(p: &Project) -> impl Iterator<Item = (&str, bool)> {
+            p.revisions.iter().filter(|r| r.state != State::Checkpoint).map(|r| (r.name.as_str(), r.state == State::Released))
+        }
+        let marking = |a: &Project, b: &Project| {
+            let (a, b) = (&a.revision_marking, &b.revision_marking);
+            a.style != b.style || a.since != b.since || a.marker != b.marker
+        };
+        let released = || !revisions(before).eq(revisions(after)) || marking(before, after) || before.workflow != after.workflow || before.protection != after.protection;
+        if !self.may_function(FunctionRight::Release) && released() {
+            return Some(refusal(FunctionRight::Release.title()));
+        }
+        self.project.as_ref()?;
+        if !self.may_change() && (before.review != after.review || before.inspection != after.inspection) {
+            return Some(refusal(ProjectRight::Review.title()));
+        }
+        changes(before, after)
+            .into_iter()
+            .map(|t| match t {
+                Target::Project => ProjectRight::EditProject,
+                Target::Page(_) => ProjectRight::EditPages,
+            })
+            .find(|r| !self.may(*r))
+            .map(|r| refusal(r.title()))
+    }
+}
+
+/// The refusal of an operation for a missing right (its English title).
+pub fn refusal(title: &'static str) -> String {
+    crate::error_kind::coded(crate::error_kind::ErrorKind::Refused, needs(title))
+}
+
+/// Which right is missing (its English title), as shown at a command that is greyed out for it.
+pub fn needs(title: &'static str) -> String {
+    openecraft_i18n::tr_fmt!("Needs the right {}", openecraft_i18n::tr(title))
 }
 
 /// A user of the project server (without credentials).
@@ -886,13 +1094,17 @@ impl Owned {
     }
 }
 
+fn shared(prj: &Project, id: u64) -> Option<&Arc<Page>> {
+    prj.pages.as_arcs().iter().find(|p| p.id == id)
+}
+
 fn page(prj: &Project, id: u64) -> Option<&Page> {
     prj.pages.iter().find(|p| p.id == id)
 }
 
 /// The objects whose property rows belong to a page: the page and its symbols.
 fn page_objects(p: &Page) -> impl Iterator<Item = u64> + '_ {
-    std::iter::once(p.id).chain(p.symbols.iter().map(|s| s.id))
+    std::iter::once(p.id).chain(p.symbols.iter().chain(p.switched_off_items().iter().flat_map(|s| s.item.symbols())).map(|s| s.id))
 }
 
 /// The property rows of the objects of each page, in one pass over the rows.
@@ -922,18 +1134,19 @@ pub fn merge(theirs: &Project, mine: &Project, owned: &Owned) -> Project {
     let mut from_mine = BTreeSet::new();
     let pages = order
         .pages
+        .as_arcs()
         .iter()
         .map(|p| {
             let take_mine = owned.pages.contains(&p.id) || page(theirs, p.id).is_none();
-            match (take_mine, page(mine, p.id)) {
+            match (take_mine, shared(mine, p.id)) {
                 (true, Some(m)) => {
                     from_mine.insert(p.id);
                     m.clone()
                 }
-                _ => page(theirs, p.id).unwrap_or(p).clone(),
+                _ => shared(theirs, p.id).unwrap_or(p).clone(),
             }
         })
-        .collect::<Vec<Page>>();
+        .collect::<PageList>();
     let mut out = if owned.project { data_clone(mine) } else { data_clone(theirs) };
     // The values of custom properties of a page and its symbols belong to the page: the
     // rows are merged by key, each from the side its page comes from.
@@ -959,6 +1172,8 @@ pub fn merge(theirs: &Project, mine: &Project, owned: &Owned) -> Project {
     }
     // The same for the identifiers of pages added without the lock: one row each, theirs keeps its id.
     out.structures.join(&theirs.structures, &mine.structures);
+    // The pages and the options can come from different sides.
+    crate::options::settle(&mut out);
     out.sync_device_ids();
     out
 }
@@ -1011,6 +1226,13 @@ fn with_data(out: &mut Project, src: &Project) {
         structures,
         page_templates,
         page_types,
+        scripts,
+        numbering_schemes,
+        comparison_schemes,
+        collected_files,
+        component_classes,
+        record_kinds,
+        records,
         layers,
         line_types,
         default_layers,
@@ -1084,6 +1306,13 @@ fn with_data(out: &mut Project, src: &Project) {
     out.structures = structures.clone();
     out.page_templates = page_templates.clone();
     out.page_types = page_types.clone();
+    out.scripts = scripts.clone();
+    out.numbering_schemes = numbering_schemes.clone();
+    out.comparison_schemes = comparison_schemes.clone();
+    out.collected_files = collected_files.clone();
+    out.component_classes = component_classes.clone();
+    out.record_kinds = record_kinds.clone();
+    out.records = records.clone();
     out.layers = layers.clone();
     out.line_types = line_types.clone();
     out.default_layers = default_layers.clone();
@@ -1155,6 +1384,13 @@ fn same_data(a: &Project, b: &Project) -> bool {
         structures,
         page_templates,
         page_types,
+        scripts,
+        numbering_schemes,
+        comparison_schemes,
+        collected_files,
+        component_classes,
+        record_kinds,
+        records,
         layers,
         line_types,
         default_layers,
@@ -1227,6 +1463,13 @@ fn same_data(a: &Project, b: &Project) -> bool {
         && structures.same_content(&b.structures)
         && *page_templates == b.page_templates
         && *page_types == b.page_types
+        && *scripts == b.scripts
+        && *numbering_schemes == b.numbering_schemes
+        && *comparison_schemes == b.comparison_schemes
+        && *collected_files == b.collected_files
+        && *component_classes == b.component_classes
+        && *record_kinds == b.record_kinds
+        && *records == b.records
         && *layers == b.layers
         && *line_types == b.line_types
         && *default_layers == b.default_layers
@@ -1342,12 +1585,6 @@ impl Shared {
             .into_iter()
             .filter(|t| !owned.contains(*t) && !self.requested.contains(t) && !self.fresh.contains(t))
             .collect()
-    }
-
-    /// `prj` has changes the server takes on saving.
-    pub fn has_changes(&self, prj: &Project) -> bool {
-        let owned = self.owned();
-        self.base.review != prj.review || self.base.inspection != prj.inspection || changes(&self.base, prj).into_iter().any(|t| owned.contains(t))
     }
 
     /// `prj` with `targets`, and what they cannot be separated from ([`with_tied`]), set back to the server's version.

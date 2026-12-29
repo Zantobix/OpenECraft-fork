@@ -2,11 +2,15 @@
 //! scheme of `item_schemes`. Symbols have frozen numbers, function definitions a column of
 //! their table, the counted kinds (title blocks, plot frames, …) frozen numbers of their own
 //! ([`COUNTED`]); the numbers of the other kinds follow from what an item is (report of a
-//! report form, product groups of a part, name of a property). Numbers are derived and never
-//! stored, so project files do not change.
+//! report form, product groups of a part, name of a property). The numbers of the shipped
+//! items are derived and never stored; the project's own symbols and function definitions
+//! may carry one ([`STORED`], slice 2 of plan 3.7), checked by [`problems`] against the scheme
+//! the project or a standard of it has for the kind, else the shipped one ([`schemes`]).
 
+use crate::issue::{Issue, Severity};
 use crate::item_number::ItemNumber;
-use crate::model::ReportKind;
+use crate::model::numbering_schemes::{ItemScheme, Segment};
+use crate::model::{Project, ReportKind};
 use crate::{forms, frame, functions, item_schemes, letter_codes, page_templates, panel, properties, props, symbols};
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -131,6 +135,122 @@ pub fn shipped(kind: &str) -> Vec<(String, ItemNumber)> {
         out.sort_by(|a, b| a.1.cmp(&b.1).then_with(|| rank.get(a.0.as_str()).cmp(&rank.get(b.0.as_str()))));
     } else {
         out.sort_by(|a, b| a.1.cmp(&b.1));
+    }
+    out
+}
+
+/// The kinds whose items of the project keep an item number of their own: the project's
+/// symbols and function definitions.
+pub const STORED: &[&str] = &["symbol", "function_definition"];
+
+/// The scheme the numbers of `kind` ([`STORED`]) have to fit: that of the project or of the standard in front of it
+/// ([`Project::library_numbering_scheme`]), else the shipped one.
+pub fn applying(prj: &Project, kind: &str) -> Option<ItemScheme> {
+    let kind = STORED.iter().find(|k| **k == kind)?;
+    prj.library_numbering_scheme(kind).cloned().or_else(|| {
+        let segments = item_schemes::scheme(kind)?.segments.iter().map(|s| Segment { key: s.key.to_string(), name: String::new(), step: s.step }).collect();
+        Some(ItemScheme { kind: kind.to_string(), segments })
+    })
+}
+
+/// The scheme of every kind of [`STORED`] as it applies in the project ([`applying`]).
+pub fn schemes(prj: &Project) -> Vec<ItemScheme> {
+    STORED.iter().filter_map(|k| applying(prj, k)).collect()
+}
+
+/// The name of a segment as it is shown.
+pub fn segment_name(segment: &Segment) -> &str {
+    if !segment.name.trim().is_empty() {
+        return &segment.name;
+    }
+    item_schemes::builtin().iter().flat_map(|s| s.segments).find(|s| s.key == segment.key).map_or(&segment.key, |s| openecraft_i18n::tr(s.name))
+}
+
+/// An item of the project with the number it keeps, as [`stored`] reads it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Stored {
+    /// `symbol` or `function_definition` ([`STORED`]).
+    pub kind: &'static str,
+    pub key: String,
+    pub number: String,
+    /// The connection points of the item, `None` where they do not count (a single-line
+    /// symbol, a definition without designations or symbol).
+    pub points: Option<usize>,
+}
+
+/// The project's symbols and function definitions that keep an item number, each kind in the
+/// order of the project.
+pub fn stored(prj: &Project) -> Vec<Stored> {
+    let symbols = prj.symbols.iter().map(|u| ("symbol", &u.key, &u.number));
+    let defs = prj.property_db.functions.iter().map(|d| ("function_definition", &d.key, &d.number));
+    symbols.chain(defs).filter(|(_, _, number)| !number.trim().is_empty()).filter_map(|(kind, key, _)| item(prj, kind, key)).collect()
+}
+
+/// The symbol (`kind` `symbol`) or function definition of the project with the key, with the
+/// number it keeps (empty: none).
+pub fn item(prj: &Project, kind: &str, key: &str) -> Option<Stored> {
+    match kind {
+        "symbol" => prj.symbols.iter().find(|u| u.key == key).map(|u| Stored { kind: "symbol", key: u.key.clone(), number: u.number.clone(), points: (!u.single_line).then_some(u.pins.len()) }),
+        "function_definition" => prj.property_db.functions.iter().find(|d| d.key == key).map(|d| {
+            let points = if d.pins.trim().is_empty() { prj.symbol(&d.symbol).map(|s| s.pins.len()) } else { Some(d.pins.split_whitespace().count()) };
+            Stored { kind: "function_definition", key: d.key.clone(), number: d.number.clone(), points }
+        }),
+        _ => None,
+    }
+}
+
+/// The number of an item of `kind` from its text, with the segments of the scheme of the kind
+/// ([`schemes`]); the error names what is wrong.
+pub fn parse_stored(schemes: &[ItemScheme], kind: &str, text: &str) -> Result<ItemNumber, String> {
+    use openecraft_i18n::tr_fmt;
+    let scheme = schemes.iter().find(|s| s.kind == kind).ok_or_else(|| tr_fmt!("Unknown kind of library item: {}", kind))?;
+    let trimmed = text.split('.').map(str::trim).collect::<Vec<_>>().join(".");
+    let n = ItemNumber::parse(&trimmed).ok_or_else(|| tr_fmt!("Invalid item number: {}", text))?;
+    if !scheme.fits(&n) {
+        return Err(tr_fmt!("Item number {} has {} segments, the numbering scheme of its kind has {}", n, n.len(), scheme.segments.len()));
+    }
+    Ok(n)
+}
+
+/// What is wrong with the numbers of `items` ([`stored`]): a number that does not fit the
+/// scheme of its kind ([`schemes`]), one given to two items of a kind, a function definition's number that
+/// a built-in definition has, and a connection points segment that differs from the points of
+/// the item.
+pub fn problems(schemes: &[ItemScheme], items: &[Stored]) -> Vec<Issue> {
+    let mut out = Vec::new();
+    let mut seen: HashMap<(&str, String), &str> = HashMap::new();
+    let builtin: HashMap<String, &str> = functions::builtin().iter().filter_map(|d| Some((ItemNumber::parse(functions::number(&d.key)?)?.to_string(), d.key.as_str()))).collect();
+    for it in items {
+        let symbol = it.kind == "symbol";
+        let Ok(n) = parse_stored(schemes, it.kind, &it.number) else {
+            out.push(if symbol {
+                crate::issue!(Severity::Warning, None, "Item number {} of symbol {} does not fit the numbering scheme of symbols", it.number, it.key)
+            } else {
+                crate::issue!(Severity::Warning, None, "Item number {} of function definition {} does not fit the numbering scheme of function definitions", it.number, it.key)
+            });
+            continue;
+        };
+        let text = n.to_string();
+        match seen.get(&(it.kind, text.clone())) {
+            Some(first) if symbol => out.push(crate::issue!(Severity::Warning, None, "Symbols {} and {} have the same item number {}", first, it.key, text)),
+            Some(first) => out.push(crate::issue!(Severity::Warning, None, "Function definitions {} and {} have the same item number {}", first, it.key, text)),
+            None => {
+                seen.insert((it.kind, text.clone()), it.key.as_str());
+            }
+        }
+        if let Some(other) = builtin.get(&text).filter(|_| !symbol) {
+            out.push(crate::issue!(Severity::Warning, None, "Function definition {} has the item number {} of the built-in definition {}", it.key, text, other));
+        }
+        let named = schemes.iter().find(|s| s.kind == it.kind).and_then(|s| s.points(&n));
+        if let (Some(named), Some(points)) = (named, it.points) {
+            if named != points {
+                out.push(if symbol {
+                    crate::issue!(Severity::Warning, None, "Item number {} of symbol {} names {} connection points, the symbol has {}", text, it.key, named, points)
+                } else {
+                    crate::issue!(Severity::Warning, None, "Item number {} of function definition {} names {} connection points, the definition has {}", text, it.key, named, points)
+                });
+            }
+        }
     }
     out
 }

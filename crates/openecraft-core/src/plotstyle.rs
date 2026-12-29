@@ -117,7 +117,7 @@ fn parse_body(text: &str) -> PlotTable {
         .into_iter()
         .map(|(_, mut s, w)| {
             // Weight 0 is "use the object's weight".
-            s.weight = w.and_then(|i| weights.get(i).copied()).filter(|w| *w > 0.0);
+            s.weight = w.and_then(|i| weights.get(i).copied()).filter(|w| *w > 0.0 && w.is_finite());
             s
         })
         .collect();
@@ -222,6 +222,10 @@ impl Draw for PlotDraw<'_> {
         let (ink, width) = self.map(ink, width);
         self.inner.line(a, b, width, ink, dashed);
     }
+    fn area(&mut self, pts: &[P], holes: &[Vec<P>], ink: Ink) {
+        let (ink, _) = self.map(ink, 0.0);
+        self.inner.area(pts, holes, ink);
+    }
     fn poly(&mut self, pts: &[P], closed: bool, width: f32, ink: Ink, fill: bool) {
         let (ink, width) = self.map(ink, width);
         self.inner.poly(pts, closed, width, ink, fill);
@@ -255,6 +259,12 @@ impl Draw for PlotDraw<'_> {
     fn measure(&self, part: &str, text: &str, size: f32) -> f32 {
         self.inner.measure(part, text, size)
     }
+    fn measure_to(&self, text: &str, ends: &[usize], size: f32) -> Vec<f32> {
+        self.inner.measure_to(text, ends, size)
+    }
+    fn links(&self) -> bool {
+        self.inner.links()
+    }
     fn link_url(&mut self, min: P, max: P, url: &str) {
         self.inner.link_url(min, max, url);
     }
@@ -272,6 +282,27 @@ impl Draw for PlotDraw<'_> {
             prj.library_plot_table()?.styles.iter().find(|s| s.name.eq_ignore_ascii_case(plot))
         });
         self.inner.layer(name);
+    }
+    fn item(&mut self, id: Option<u64>) {
+        self.inner.item(id);
+    }
+    fn shapes(&mut self, shapes: &crate::render::Shapes, draw: &dyn Fn(&mut dyn Draw)) -> bool {
+        // The style of a layer is not part of what tells shapes apart.
+        if self.layer_style.is_some() {
+            return false;
+        }
+        let (prj, mode) = (self.prj, self.mode);
+        self.inner.group(shapes.ink);
+        self.inner.shapes(shapes, &|d| draw(&mut PlotDraw::new(d, prj, mode)))
+    }
+    fn begin_symbol(&mut self, def: &crate::symbols::SymbolDef, s: &crate::model::SymbolInst) {
+        self.inner.begin_symbol(def, s);
+    }
+    fn end_symbol(&mut self) {
+        self.inner.end_symbol();
+    }
+    fn detail(&mut self, size: Option<f32>) {
+        self.inner.detail(size);
     }
 }
 

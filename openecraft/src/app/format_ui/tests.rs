@@ -178,7 +178,7 @@ fn a_key_the_format_cannot_write_is_refused() {
 fn a_viewer_cannot_save_a_format() {
     use openecraft_core::collab::{Opened, Session, Shared, Snapshot};
     let mut app = app();
-    let opened = Opened { session: Session { user: "anna".into(), session: "s1".into() }, first_id: 100, snapshot: Snapshot::default(), rights: Vec::new() };
+    let opened = Opened { session: Session { user: "anna".into(), session: "s1".into() }, first_id: 100, snapshot: Snapshot::default(), ..Default::default() };
     app.remote.shared = Some(Shared::open("plant", opened).0);
     app.remote.role = Some(openecraft_core::collab::ProjectRole::Viewer);
     app.open_format("user.label");
@@ -290,7 +290,7 @@ fn the_sizes_of_the_sets_are_taken_once_per_state() {
     let state = app.session.history.state();
     draft.checked(&app.session.prj, state, &def);
     // A stand-in for the sizes shows they are not taken again while the state stays.
-    let fake = SetSizes { functions: 1000, connection_points: 1, target: 1, device_parts: 1 };
+    let fake = SetSizes { functions: 1000, connection_points: 1, target: 1, device_parts: 1, channels: 1, station_cards: 1 };
     draft.sizes = Some((state, fake));
     draft.text = "count(device_functions)".into();
     let kept = draft.checked(&app.session.prj, state, &def).cost;

@@ -25,8 +25,10 @@ fn all_holds_every_kind() {
         ErrorKind::OutOfRange => 5,
         ErrorKind::NeedsUpgrade => 6,
         ErrorKind::Cancelled => 7,
+        ErrorKind::Conflict => 8,
+        ErrorKind::ChangedElsewhere => 9,
     };
-    let mut seen = [false; 8];
+    let mut seen = [false; 10];
     for kind in ErrorKind::ALL {
         seen[index(kind)] = true;
     }

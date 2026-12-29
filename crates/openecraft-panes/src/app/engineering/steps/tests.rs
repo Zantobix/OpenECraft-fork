@@ -1,4 +1,5 @@
 use super::*;
+use crate::test_steps::{one_step, project, refused};
 // uses of the module
 use openecraft_core::macros::{self, MacroKind};
 use openecraft_core::marking::Column;
@@ -12,42 +13,12 @@ fn plugins() -> Plugins {
     Plugins::new(Vec::<String>::new())
 }
 
-fn project(session: &Session) -> Project {
-    Project::clone(&session.prj)
-}
-
 fn step(session: &mut Session, step: Step) -> Result<Option<String>, String> {
     step_with(session, &plugins(), step)
 }
 
 fn step_with(session: &mut Session, plugins: &Plugins, step: Step) -> Result<Option<String>, String> {
     engineering_step(session, plugins, &PartsDb::default(), &mut MacroLibrary::default(), step)
-}
-
-/// Runs `f`, checks that it wrote one undo step named `command` that takes the project back exactly, and redoes it.
-fn one_step<R>(session: &mut Session, command: &str, f: impl FnOnce(&mut Session) -> R) -> R {
-    let before = project(session);
-    let rev = session.history.rev;
-    let r = f(session);
-    let after = project(session);
-    assert_ne!(after, before, "the step changed the project");
-    assert_eq!(session.history.rev, rev + 1, "one undo step");
-    assert_eq!(session.history.log().entries().last().unwrap().txn.command, command);
-    session.undo();
-    assert_eq!(project(session), before);
-    session.redo();
-    assert_eq!(project(session), after);
-    r
-}
-
-/// Runs `f`, which is refused: nothing changed and no step was made.
-fn refused<R: std::fmt::Debug>(session: &mut Session, f: impl FnOnce(&mut Session) -> Result<R, String>) -> String {
-    let (before, rev) = (project(session), session.history.rev);
-    let e = f(session).unwrap_err();
-    assert_eq!(project(session), before);
-    assert_eq!(session.history.rev, rev);
-    assert!(!session.has_open_ops());
-    e
 }
 
 /// Makes the frames of a gesture open edits, then ends it: one undo step that takes the project back exactly.
@@ -84,8 +55,14 @@ fn the_strip_clicks_run_the_commands_of_the_terminal_strips() {
     assert_eq!(session.prj.strips["-X1"].pe_rail, !rail);
     one_step(&mut session, "set_strip", |s| step(s, Step::SameNumber { strip: "-X1".into(), on: true })).unwrap();
     assert!(session.prj.strips["-X1"].same_number);
-    one_step(&mut session, "set_jumper_kind", |s| step(s, Step::JumperKind { strip: "-X1".into(), jumper: 3, kind: JumperKind::Saddle })).unwrap();
-    assert_eq!(session.prj.strips["-X1"].jumper_kinds.get(&3), Some(&JumperKind::Saddle));
+    one_step(&mut session, "set_strip", |s| step(s, Step::ExternalBelow { strip: "-X1".into(), on: true })).unwrap();
+    assert!(session.prj.strips["-X1"].external_below);
+    for key in ["1", "2"] {
+        strips::set_jumper(&mut session.prj.test_edit(), "-X1", key, 3);
+    }
+    session.commit(true);
+    one_step(&mut session, "set_jumper_kind", |s| step(s, Step::JumperKind { strip: "-X1".into(), jumper: 1, kind: JumperKind::Saddle })).unwrap();
+    assert_eq!(strips::strip_jumpers(&session.prj, "-X1")[0].kind, JumperKind::Saddle);
     let order: Vec<String> = strips::terminals(&session.prj, "-X1").into_iter().map(|t| t.label).collect();
     one_step(&mut session, "move_terminal", |s| step(s, Step::Move { strip: "-X1".into(), terminal: order[0].clone(), before: None })).unwrap();
     let moved: Vec<String> = strips::terminals(&session.prj, "-X1").into_iter().map(|t| t.label).collect();
@@ -93,23 +70,27 @@ fn the_strip_clicks_run_the_commands_of_the_terminal_strips() {
     one_step(&mut session, "set_strip", |s| step(s, Step::Sort("-X1".into()))).unwrap();
     // Renumbering after a designation changed.
     let t = terminal(&session, "-X1", &order[0]);
-    one_step(&mut session, "set_terminal_number", |s| step(s, Step::Number { id: t.id, text: "77".into() })).unwrap();
+    one_step(&mut session, "set_terminal_number", |s| number_terminal(s, t.id, "77")).unwrap();
     let message = one_step(&mut session, "renumber_strip", |s| step(s, Step::Renumber("-X1".into()))).unwrap();
     assert!(message.unwrap().starts_with("-X1: "));
     assert!(strips::terminals(&session.prj, "-X1").iter().all(|t| t.label != "77"));
 }
 
 #[test]
-fn jumpers_are_renumbered_by_their_command() {
+fn jumpers_are_numbered_without_their_command() {
+    // The numbers follow the strip order by themselves: the command changes nothing.
     let mut session = session();
     let keys: Vec<String> = strips::terminals(&session.prj, "-X1").into_iter().map(|t| t.key).take(2).collect();
     for key in &keys {
         strips::set_jumper(&mut session.prj.test_edit(), "-X1", key, 7);
     }
     session.commit(true);
-    let message = one_step(&mut session, "renumber_jumpers", |s| step(s, Step::RenumberJumpers("-X1".into()))).unwrap();
-    assert_eq!(message.as_deref(), Some("-X1: 1 jumper renumbered"));
-    assert!(keys.iter().all(|k| session.prj.strips["-X1"].jumpers.get(k) == Some(&1)));
+    let numbers = strips::jumper_numbers(&session.prj, "-X1");
+    assert!(keys.iter().all(|k| numbers.get(k) == Some(&1)));
+    let before = project(&session);
+    let message = step(&mut session, Step::RenumberJumpers("-X1".into())).unwrap();
+    assert_eq!(message.as_deref(), Some("-X1: 0 jumpers renumbered"));
+    assert_eq!(project(&session), before);
 }
 
 #[test]
@@ -148,7 +129,7 @@ fn spares_jumpers_and_designations_are_open_edits_made_one_step() {
     assert_eq!(session.prj.strips["-X1"].spares, spares + 3);
     let key = terminal(&session, "-X1", "1").key;
     one_open_step(&mut session, (1..=4).map(|j| Open::Jumper { strip: "-X1".into(), key: key.clone(), jumper: j }).collect());
-    assert_eq!(session.prj.strips["-X1"].jumpers.get(&key), Some(&4));
+    assert_eq!(strips::jumper_numbers(&session.prj, "-X1").get(&key), Some(&1));
     let t = terminal(&session, "-X1", "1");
     let typed = ["8", "88"].map(|label| Open::Relabel { strip: "-X1".into(), page: t.page, sym: t.sym, id: t.id, label: label.into() });
     one_open_step(&mut session, typed.to_vec());
@@ -181,7 +162,7 @@ fn the_marking_settings_are_typed_and_clicked() {
 #[test]
 fn the_scheme_clicks_run_the_commands_of_wiring() {
     let mut session = session();
-    let current = openecraft_core::marking::scheme(&session.prj.marking, None).unwrap_or_default();
+    let current = openecraft_core::marking::scheme(&session.prj, None).unwrap_or_default();
     let copy = Scheme { name: "Mine".into(), bom: true, ..current };
     one_step(&mut session, "copy_marking_scheme", |s| step(s, Step::Scheme(SchemeClick::Copy(copy.clone())))).unwrap();
     assert_eq!(session.prj.marking.scheme, "Mine");
@@ -200,7 +181,7 @@ fn the_scheme_clicks_run_the_commands_of_wiring() {
     let codes: Vec<&str> = bom.columns.iter().map(|c| c.code()).collect();
     one_step(&mut session, "move_marking_column", |s| step(s, Step::Scheme(SchemeClick::Move { scheme: "Mine".into(), column: codes[0].into(), before: None }))).unwrap();
     assert_eq!(session.prj.marking.schemes.iter().find(|x| x.name == "Mine").unwrap().columns.last().map(|c| c.code()), Some(codes[0]));
-    let builtin = openecraft_core::marking::schemes(&session.prj.marking).into_iter().find(|x| x.name != "Mine").unwrap().name;
+    let builtin = openecraft_core::marking::schemes(&session.prj).into_iter().find(|x| x.name != "Mine").unwrap().name;
     one_step(&mut session, "set_marking_scheme", |s| step(s, Step::Scheme(SchemeClick::Select(builtin.clone())))).unwrap();
     assert_eq!(session.prj.marking.scheme, builtin);
     one_step(&mut session, "set_marking_scheme", |s| step(s, Step::Scheme(SchemeClick::Remove("Mine".into())))).unwrap();
@@ -211,7 +192,7 @@ fn the_scheme_clicks_run_the_commands_of_wiring() {
 fn plc_points_are_typed_and_the_card_readdressed_by_its_command() {
     let mut session = session();
     let point = plc::points(&session.prj, &openecraft_core::analysis::Analysis::build(&session.prj).netlist).into_iter().next().expect("a PLC point");
-    let typed = ["M", "Mo", "Motor"].map(|t| Open::PlcPoint { point: point.clone(), address: point.address.clone(), symbolic: point.symbolic.clone(), comment: t.into() });
+    let typed = ["M", "Mo", "Motor"].map(|t| Open::PlcPoint { point: Box::new(point.clone()), address: point.address.clone(), symbolic: point.symbolic.clone(), comment: t.into() });
     one_open_step(&mut session, typed.to_vec());
     let card = point.card.clone();
     let mut data = session.prj.plc_cards.get(&card).cloned().unwrap_or_default();
@@ -280,8 +261,19 @@ fn a_box_on_a_protected_page_goes_to_the_library_and_the_page_stays() {
 fn outdated_macro_boxes_are_updated_in_one_step() {
     let (mut session, lib, _) = boxed();
     let mut lib = lib;
-    let message = one_step(&mut session, "update_macro_boxes", |s| engineering_step(s, &plugins(), &PartsDb::default(), &mut lib, Step::UpdateBoxes)).unwrap();
-    assert_eq!(message.as_deref(), Some("1 macro boxes updated"));
+    let message = one_step(&mut session, "update_macro_boxes", |s| engineering_step(s, &plugins(), &PartsDb::default(), &mut lib, Step::UpdateBoxes { name: None, held: Default::default(), outside: None })).unwrap();
+    assert!(message.as_deref().unwrap().starts_with("1 macro boxes updated\nPages: "), "{message:?}");
+}
+
+/// A box on a page another user of the shared project has locked stays as it is, and the message says so.
+#[test]
+fn macro_boxes_on_pages_held_by_others_are_left_with_a_message() {
+    let (mut session, mut lib, at) = boxed();
+    let before = project(&session);
+    let held = std::collections::BTreeSet::from([at.page_id]);
+    let message = engineering_step(&mut session, &plugins(), &PartsDb::default(), &mut lib, Step::UpdateBoxes { name: Some("Box".into()), held, outside: None }).unwrap();
+    assert_eq!(message.as_deref(), Some("0 macro boxes updated\n1 on pages locked by other users were left as they are"));
+    assert_eq!(project(&session), before);
 }
 
 /// The demo project with its strip `-X1` tagged `-X1 `, as an old file or an import may keep a tag.
@@ -307,13 +299,17 @@ fn a_strip_whose_tag_has_blanks_around_it_takes_the_clicks() {
     one_step(&mut session, "set_strip", |s| step(s, Step::Accessories { strip: strip(), automatic: manual })).unwrap();
     assert_eq!(session.prj.strips["-X1 "].manual_accessories, !manual);
     one_step(&mut session, "set_strip", |s| step(s, Step::PeRail { strip: strip(), on: true })).unwrap();
-    one_step(&mut session, "set_jumper_kind", |s| step(s, Step::JumperKind { strip: strip(), jumper: 2, kind: JumperKind::Wire })).unwrap();
-    assert_eq!(session.prj.strips["-X1 "].jumper_kinds.get(&2), Some(&JumperKind::Wire));
+    for key in ["1", "2"] {
+        strips::set_jumper(&mut session.prj.test_edit(), "-X1 ", key, 2);
+    }
+    session.commit(true);
+    one_step(&mut session, "set_jumper_kind", |s| step(s, Step::JumperKind { strip: strip(), jumper: 1, kind: JumperKind::Wire })).unwrap();
+    assert_eq!(strips::strip_jumpers(&session.prj, "-X1 ")[0].kind, JumperKind::Wire);
     let first = strips::terminals(&session.prj, "-X1 ")[0].label.clone();
     one_step(&mut session, "move_terminal", |s| step(s, Step::Move { strip: strip(), terminal: first.clone(), before: None })).unwrap();
     one_step(&mut session, "set_strip", |s| step(s, Step::Sort(strip()))).unwrap();
     let t = strips::terminals(&session.prj, "-X1 ").into_iter().next().unwrap();
-    step(&mut session, Step::Number { id: t.id, text: "77".into() }).unwrap();
+    number_terminal(&mut session, t.id, "77").unwrap();
     one_step(&mut session, "renumber_strip", |s| step(s, Step::Renumber(strip()))).unwrap();
     assert!(!session.prj.strips.contains_key("-X1"), "no second strip without the blank");
 }
@@ -321,7 +317,7 @@ fn a_strip_whose_tag_has_blanks_around_it_takes_the_clicks() {
 #[test]
 fn a_scheme_whose_name_has_blanks_around_it_is_selected_moved_and_removed() {
     let mut prj = openecraft_core::sample::demo_project();
-    let base = openecraft_core::marking::scheme(&prj.marking, None).unwrap_or_default();
+    let base = openecraft_core::marking::scheme(&prj, None).unwrap_or_default();
     prj.marking.schemes.push(Scheme { name: "Mine ".into(), ..base });
     let mut session = Session::new(prj, None);
     let n = session.prj.marking.schemes.len();
@@ -338,7 +334,7 @@ fn a_scheme_whose_name_has_blanks_around_it_is_selected_moved_and_removed() {
 #[test]
 fn a_scheme_with_a_column_listed_twice_takes_its_settings_as_a_step_of_the_pane() {
     let mut prj = openecraft_core::sample::demo_project();
-    let base = openecraft_core::marking::scheme(&prj.marking, None).unwrap_or_default();
+    let base = openecraft_core::marking::scheme(&prj, None).unwrap_or_default();
     let before = Scheme { name: "Old".into(), columns: vec![Column::Text, Column::Text], ..base };
     prj.marking.schemes.push(before.clone());
     let mut session = Session::new(prj, None);
@@ -352,7 +348,7 @@ fn copying_a_scheme_is_refused_with_the_wiring_plugin_off() {
     let mut session = session();
     let mut plugins = plugins();
     plugins.set_enabled("wiring", false);
-    let copy = Scheme { name: "Mine".into(), ..openecraft_core::marking::scheme(&session.prj.marking, None).unwrap_or_default() };
+    let copy = Scheme { name: "Mine".into(), ..openecraft_core::marking::scheme(&session.prj, None).unwrap_or_default() };
     assert_eq!(refused(&mut session, |s| step_with(s, &plugins, Step::Scheme(SchemeClick::Copy(copy)))), wiring_off());
 }
 
@@ -365,7 +361,7 @@ fn renumbering_and_readdressing_work_in_an_old_project_whose_page_ids_repeat() {
     assert!(prj.pages.len() >= 2);
     let mut session = Session::new(prj, None);
     let t = terminal(&session, "-X1", "1");
-    step(&mut session, Step::Number { id: t.id, text: "77".into() }).unwrap();
+    number_terminal(&mut session, t.id, "77").unwrap();
     let message = one_step(&mut session, "renumber_terminals", |s| step(s, Step::Renumber("-X1".into()))).unwrap().unwrap();
     assert!(message.starts_with("-X1: "), "{message}");
     assert!(strips::terminals(&session.prj, "-X1").iter().all(|t| t.label != "77"));
@@ -376,4 +372,27 @@ fn renumbering_and_readdressing_work_in_an_old_project_whose_page_ids_repeat() {
     session.commit(true);
     let message = one_step(&mut session, "readdress_plc_card", |s| step(s, Step::Readdress(point.card.clone()))).unwrap().unwrap();
     assert!(message.starts_with(&format!("{}: ", point.card)), "{message}");
+}
+
+#[test]
+fn a_scheme_of_a_standard_is_copied_to_change_it() {
+    let mut session = session();
+    let house = Scheme { name: "House".into(), columns: vec![Column::Text], ..Scheme::default() };
+    {
+        let mut prj = session.prj.test_edit();
+        // General's own of the name is shadowed.
+        prj.marking.schemes.push(house.clone());
+        prj.marking.scheme = "House".into();
+        prj.standards.order = vec!["acme".into()];
+        prj.standards.libraries.entry("acme".into()).or_default().labeling_scheme.push(Scheme { header: false, ..house.clone() });
+    }
+    session.commit(true);
+    // With and without the byte order mark: by the command and by the pane's own step.
+    for after in [Scheme { separator: ",".into(), ..house.clone() }, Scheme { bom: !house.bom, ..house.clone() }] {
+        refused(&mut session, |s| step(s, Step::Scheme(SchemeClick::Set(house.clone(), after.clone()))));
+    }
+    let shown = openecraft_core::marking::scheme(&session.prj, None).unwrap();
+    assert!(!shown.header);
+    one_step(&mut session, "copy_marking_scheme", |s| step(s, Step::Scheme(SchemeClick::Copy(Scheme { name: "Mine".into(), ..shown.clone() })))).unwrap();
+    assert_eq!(session.prj.marking.scheme, "Mine");
 }

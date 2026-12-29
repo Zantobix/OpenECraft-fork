@@ -10,7 +10,10 @@ pub mod journal;
 pub mod log;
 pub mod object;
 pub mod op;
+mod overwrite;
+pub mod page_ids;
 pub mod replay;
+pub mod resume;
 pub mod stats;
 pub mod tables;
 pub mod txn;
@@ -23,11 +26,17 @@ use crate::model::Project;
 pub use cow::CopyOnWrite;
 pub use ctx::{diff, diff_pages, project_ops, Ctx};
 pub use tables::table_ops;
-pub use object::{copy_objects, find, id_count, page_ops, page_props, ObjectKind, Object, Place, PropRef, TypedOp, Value, PROJECT};
+pub use object::{copy_objects, find, id_count, kind_on, objects_on, page_ops, page_props, ObjectKind, Object, Place, PropRef, TypedOp, Value, PROJECT};
 pub use log::{Entry, Kind, Log};
 pub use op::{Change, EngineError, FieldValue, Op, Patch};
-pub use txn::{ClientId, Origin, Txn};
+pub use page_ids::PageIds;
+pub use txn::{Cause, ClientId, Operation, Origin, Txn};
+pub use overwrite::{meet, property_rows, Others};
+pub use resume::{Past, Who, UNKNOWN};
 pub use writes::{Conflict, Writers};
+
+/// The undo steps kept when the settings name no number.
+pub const MAX_STEPS: usize = 200;
 
 pub struct Engine {
     prj: Project,
@@ -114,6 +123,7 @@ impl Engine {
             return Ok(None);
         }
         self.check_typed(&txn);
+        refuse_not_finite(&txn.ops, &self.prj.pages)?;
         self.run(&txn)?;
         Ok(Some(self.record(txn)))
     }
@@ -132,25 +142,38 @@ impl Engine {
     /// compares the whole project.
     pub fn apply_over_in(&mut self, mut txn: Txn, working: &Project, pages: Option<&[u64]>) -> Result<Option<u64>, EngineError> {
         self.check_typed(&txn);
+        refuse_not_finite(&txn.ops, &working.pages)?;
         // Ops on what pages hold change the devices of those pages only: their tags before the ops (a tag an op took away
         // may lose its id in `working`) and after them are the rows compared. Other ops compare the device tables whole.
-        let tags = pages.filter(|_| txn.ops.iter().all(op::on_page)).map(|pages| ctx::page_tags(&self.prj, pages));
+        let held = pages.filter(|_| txn.ops.iter().all(op::on_page));
+        let tags = held.map(|pages| ctx::page_tags(&self.prj, pages));
         // A comparison of the whole project costs as much as a copy; the pages-only one must not.
         let snapshot = pages.is_none().then(|| self.prj.clone());
         self.run(&txn)?;
+        // The pages that are as in `working` now are shared with it: this comparison and those of later steps skip them.
+        let named = pages.map(|pages| pages.iter().copied().collect::<std::collections::HashSet<u64>>());
+        let share = |prj: &mut Project| stats::read(prj.pages.share_same(&working.pages, |id| named.as_ref().is_none_or(|n| n.contains(&id))));
+        share(&mut self.prj);
         let beyond = match pages {
             Some(pages) => ctx::diff_pages_with(&self.prj, working, pages, tags),
             None => diff(&self.prj, working),
         };
         let beyond: Vec<Op> = beyond.into_iter().map(Op::Typed).collect();
-        // `diff` checked its ops against the engine's own project, so they fit; a value that is not equal to itself (a NaN)
-        // makes them stale: the step is refused and the ops that ran are taken back.
-        if let Err(e) = self.prj.apply_step(&beyond) {
+        // `diff` checked its ops against the engine's own project, so they fit. Should they not, the step is refused and the
+        // ops that ran are taken back.
+        let done = refuse_not_finite(&beyond, &working.pages).and_then(|()| match held {
+            Some(pages) => self.prj.apply_step_to(&beyond, working, pages),
+            None => self.prj.apply_step(&beyond),
+        });
+        if let Err(e) = done {
             match snapshot {
                 Some(before) => self.prj = before,
                 None => _ = self.prj.apply_step(&txn.ops.iter().rev().map(Op::inverse).collect::<Vec<_>>()),
             }
             return Err(e);
+        }
+        if !beyond.is_empty() {
+            share(&mut self.prj);
         }
         txn.ops.extend(beyond);
         Ok((!txn.ops.is_empty()).then(|| self.record(txn)))
@@ -182,7 +205,9 @@ impl Engine {
     pub fn join_last(&mut self, client: ClientId) {
         if let Some(stack) = self.undo.get_mut(&client).filter(|s| s.len() > 1) {
             let last = stack.pop().expect("two steps");
-            stack.last_mut().expect("one step").ops.extend(last.ops);
+            let into = stack.last_mut().expect("one step");
+            into.ops.extend(last.ops);
+            into.overwritten.extend(last.overwritten);
         }
     }
 
@@ -190,6 +215,7 @@ impl Engine {
     pub fn name_last(&mut self, client: ClientId, command: &str) {
         if let Some(t) = self.undo.get_mut(&client).and_then(|s| s.last_mut()) {
             t.command = command.into();
+            t.operation = None;
         }
     }
 
@@ -231,9 +257,16 @@ impl Engine {
     }
 
     /// The writes of other clients that keep the last step of `client` from being undone: they
-    /// came after it and wrote what it wrote ([`Writers::conflicts`]). Empty when it can be undone.
+    /// came after it and wrote what it wrote ([`Writers::conflicts`]), or a sync brought them
+    /// ([`Txn::overwritten`]). Empty when it can be undone.
     pub fn undo_conflicts(&self, client: ClientId) -> Vec<Conflict> {
-        self.next_undo(client).map_or_else(Vec::new, |t| self.writers.conflicts(t))
+        self.next_undo(client).map_or_else(Vec::new, |t| self.conflicts(t))
+    }
+
+    fn conflicts(&self, txn: &Txn) -> Vec<Conflict> {
+        let mut out = txn.overwritten.clone();
+        self.writers.conflicts(txn).into_iter().for_each(|c| writes::note(&mut out, c));
+        out
     }
 
     /// Takes back the last transaction of `client`; `Ok(None)` when there is none.
@@ -243,11 +276,19 @@ impl Engine {
     /// client) until the other change is undone: the barrier a later rebase may replace.
     pub fn undo(&mut self, client: ClientId, time_ms: u64) -> Result<Option<u64>, EngineError> {
         let Some(txn) = self.undo.get(&client).and_then(|s| s.last()).cloned() else { return Ok(None) };
-        let conflicts = self.writers.conflicts(&txn);
+        let conflicts = self.conflicts(&txn);
         if !conflicts.is_empty() {
             return Err(stale(&conflicts));
         }
         self.take_back(txn.clone(), txn, time_ms)
+    }
+
+    /// Whether other clients changed a part of the last step of `client` and left another, which
+    /// [`Engine::undo_rest`] takes back.
+    pub fn can_undo_rest(&self, client: ClientId) -> bool {
+        let Some(txn) = self.next_undo(client).filter(|t| self.writers.shared() || !t.overwritten.is_empty()) else { return false };
+        let free = |op: &Op| self.writers.op_conflicts(client, op).is_empty();
+        txn.ops.iter().any(|op| free(op) && !is_mark(op)) && !(txn.overwritten.is_empty() && txn.ops.iter().all(free))
     }
 
     /// Undo the rest (AG-23 step 4): takes back the ops of the last step of `client` that no
@@ -256,10 +297,10 @@ impl Engine {
     pub fn undo_rest(&mut self, client: ClientId, time_ms: u64) -> Result<Option<u64>, EngineError> {
         let Some(txn) = self.undo.get(&client).and_then(|s| s.last()).cloned() else { return Ok(None) };
         let rest: Vec<Op> = txn.ops.iter().filter(|op| self.writers.op_conflicts(client, op).is_empty()).cloned().collect();
-        if rest.is_empty() {
-            return Err(stale(&self.writers.conflicts(&txn)));
+        if rest.iter().all(is_mark) {
+            return Err(stale(&self.conflicts(&txn)));
         }
-        let part = Txn { ops: rest, ..txn.clone() };
+        let part = Txn { ops: rest, overwritten: Vec::new(), ..txn.clone() };
         self.take_back(txn, part, time_ms)
     }
 
@@ -281,7 +322,11 @@ impl Engine {
     /// would overwrite. Empty when it can be redone.
     pub fn redo_conflicts(&self, client: ClientId) -> Vec<Conflict> {
         let since = self.redo_since.get(&client).and_then(|s| s.last()).copied().unwrap_or(0);
-        self.next_redo(client).map_or_else(Vec::new, |t| self.writers.redo_conflicts(t, since))
+        self.next_redo(client).map_or_else(Vec::new, |t| {
+            let mut out = t.overwritten.clone();
+            self.writers.redo_conflicts(t, since).into_iter().for_each(|c| writes::note(&mut out, c));
+            out
+        })
     }
 
     /// Applies the last undone transaction of `client` again; `Ok(None)` when there is none.
@@ -309,6 +354,16 @@ impl Engine {
     /// `f` leaves without a change (an edit the server refused). Logged as one `Op::Rebase`.
     /// Gives which undo and which redo steps of `client` stay, in the order of the stacks.
     pub fn rebase(&mut self, client: ClientId, origin: Origin, time_ms: u64, f: impl Fn(&Project) -> Project) -> (Vec<bool>, Vec<bool>) {
+        self.rebase_over(client, origin, time_ms, &f, &f, None)
+    }
+
+    /// [`Engine::rebase`] over changes of others: `now` makes the project, `then` the states before and after the
+    /// steps. `others` tells who made an op of what the project changed by (none: no change of another client, such as an
+    /// edit the server refused). What they overwrote of a step is noted in it ([`Txn::overwritten`]), so that its undo is
+    /// refused and names them, as are the writes of others in the session, which the rebase forgets
+    /// ([`Writers::clear`]); a step of which nothing else is left stays for that notice ([`Engine::drop_overwritten`]).
+    pub fn rebase_over(&mut self, client: ClientId, origin: Origin, time_ms: u64, now: &dyn Fn(&Project) -> Project, then: &dyn Fn(&Project) -> Project, others: Option<Others>) -> (Vec<bool>, Vec<bool>) {
+        self.note_overwritten(client);
         // The states before each undo step and after each redo step, newest first.
         let mut backwards = vec![self.prj.clone()];
         for t in self.undo.get(&client).into_iter().flatten().rev() {
@@ -323,36 +378,88 @@ impl Engine {
             _ = p.apply_step(&t.ops);
             forwards.push(p);
         }
-        let (backwards, forwards): (Vec<_>, Vec<_>) = (backwards.iter().map(&f).collect(), forwards.iter().map(&f).collect());
-        let steps = |txns: Option<&mut Vec<Txn>>, states: &[Project], newest_first: bool| {
+        let after = now(&self.prj);
+        let rebased = |old: &[Project]| std::iter::once(after.clone()).chain(old[1..].iter().map(then)).collect::<Vec<_>>();
+        let (old, (backwards, forwards)) = ((&backwards, &forwards), (rebased(&backwards), rebased(&forwards)));
+        let theirs = others.map(|who| overwrite::Theirs::new(diff(&self.prj, &after), who));
+        let steps = |txns: Option<&mut Vec<Txn>>, was: &[Project], states: &[Project], newest_first: bool| {
             let Some(txns) = txns else { return };
             let n = txns.len();
             for (i, t) in txns.iter_mut().enumerate() {
                 // `states` run away from the current project: step i of n lies between entries n-i-1 and n-i.
-                let (from, to) = if newest_first { (&states[n - i], &states[n - i - 1]) } else { (&states[n - i - 1], &states[n - i]) };
-                t.ops = diff(from, to).into_iter().map(Op::Typed).collect();
+                let (from, to) = if newest_first { (n - i, n - i - 1) } else { (n - i - 1, n - i) };
+                let ops = diff(&states[from], &states[to]).into_iter().map(Op::Typed).collect();
+                let before = std::mem::replace(&mut t.ops, ops);
+                if let Some(theirs) = &theirs {
+                    theirs.note(t, &before, [&was[from], &was[to]], [&states[from], &states[to]]);
+                }
             }
         };
-        steps(self.undo.get_mut(&client), &backwards, true);
-        steps(self.redo.get_mut(&client), &forwards, false);
+        steps(self.undo.get_mut(&client), old.0, &backwards, true);
+        steps(self.redo.get_mut(&client), old.1, &forwards, false);
         self.undo.retain(|c, _| *c == client);
         self.redo.retain(|c, _| *c == client);
         self.writers.clear(Some(client));
         let kept = |txns: Option<&mut Vec<Txn>>| {
             let Some(txns) = txns else { return Vec::new() };
-            let stay: Vec<bool> = txns.iter().map(|t| !t.ops.is_empty()).collect();
-            txns.retain(|t| !t.ops.is_empty());
+            let stays = |t: &Txn| !t.ops.is_empty() || !t.overwritten.is_empty();
+            let stay: Vec<bool> = txns.iter().map(stays).collect();
+            txns.retain(stays);
             stay
         };
         let stays = (kept(self.undo.get_mut(&client)), kept(self.redo.get_mut(&client)));
         let since = self.redo_since.remove(&client).unwrap_or_default();
         self.redo_since.clear();
         self.redo_since.insert(client, since.into_iter().zip(&stays.1).filter(|(_, stay)| **stay).map(|(s, _)| s).collect());
-        let after = backwards[0].clone();
         let patch = Patch::between(&self.prj, &after).unwrap_or_default();
         self.prj = after;
         self.log.push(Kind::Do, Txn::new(client, origin, "rebase", time_ms, vec![Op::Rebase(Box::new(patch))]));
         stays
+    }
+
+    /// Notes the writes of others in the steps of `client` they keep from being undone or redone, and takes the
+    /// ops they changed out of them: the writes are forgotten next.
+    fn note_overwritten(&mut self, client: ClientId) {
+        if !self.writers.shared() {
+            return;
+        }
+        let part = |t: &mut Txn, found: &dyn Fn(&Op) -> Vec<Conflict>| {
+            t.ops.retain(|op| {
+                let conflicts = found(op);
+                let free = conflicts.is_empty();
+                conflicts.into_iter().for_each(|c| writes::note(&mut t.overwritten, c));
+                free
+            });
+            // A mark alone is nothing to take back: the step is gone, so that it does not hold up those before it.
+            if !t.overwritten.is_empty() && t.ops.iter().all(is_mark) {
+                t.ops.clear();
+            }
+        };
+        let since = self.redo_since.get(&client).cloned().unwrap_or_default();
+        for (i, t) in self.redo.get_mut(&client).into_iter().flatten().enumerate() {
+            let since = since.get(i).copied().unwrap_or(0);
+            part(t, &|op| self.writers.op_redo_conflicts(client, op, since));
+        }
+        // Newest first: the write of a step under a newer one of the client is the last one again without that.
+        for t in self.undo.get_mut(&client).into_iter().flatten().rev() {
+            let whole = t.clone();
+            part(t, &|op| self.writers.op_conflicts(client, op));
+            self.writers.take_back(&whole);
+        }
+    }
+
+    /// Drops the last undo step of `client` (`redo`: its next redo step) of which others left nothing
+    /// ([`Txn::overwritten`]); whether there was one. What is left of a redo step can be redone from now on: others changed
+    /// nothing of that, and there is no choice of the rest as for an undo ([`Engine::undo_rest`]).
+    pub fn drop_overwritten(&mut self, client: ClientId, redo: bool) -> bool {
+        let stack = if redo { self.redo.get_mut(&client) } else { self.undo.get_mut(&client) };
+        let gone = stack.and_then(|s| s.pop_if(|t| t.ops.is_empty())).is_some();
+        if gone && redo {
+            self.redo_since.get_mut(&client).and_then(Vec::pop);
+        } else if let Some(left) = self.redo.get_mut(&client).and_then(|s| s.last_mut()).filter(|_| redo) {
+            left.overwritten.clear();
+        }
+        gone
     }
 
     /// Replaces the project. No step can be undone across it: the stacks and the log start
@@ -373,6 +480,11 @@ impl Engine {
     }
 }
 
+/// Whether `op` only marks a value as given automatically ([`TypedOp::is_mark`]): nothing to take back alone.
+fn is_mark(op: &Op) -> bool {
+    matches!(op, Op::Typed(t) if t.is_mark())
+}
+
 /// The error of an undo or redo refused for writes of other clients.
 fn stale(conflicts: &[Conflict]) -> EngineError {
     EngineError::Stale(conflicts.iter().map(ToString::to_string).collect::<Vec<_>>().join(", "))
@@ -382,4 +494,10 @@ fn stale(conflicts: &[Conflict]) -> EngineError {
 fn cap<T>(stack: &mut Vec<T>, steps: usize) {
     let over = stack.len().saturating_sub(steps);
     stack.drain(..over);
+}
+
+/// No file holds a number that is not finite: a step may keep or remove one, not bring one.
+fn refuse_not_finite(ops: &[Op], pages: &crate::model::PageList) -> Result<(), EngineError> {
+    let typed = ops.iter().filter_map(|op| if let Op::Typed(t) = op { Some(t) } else { None });
+    ctx::not_finite(typed).map_or(Ok(()), |odd| Err(EngineError::NotFinite(ctx::not_finite_message(pages, &odd))))
 }

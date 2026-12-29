@@ -146,8 +146,13 @@ d'Access, de sorte que le serveur prend l'utilisateur de ce jeton :
   de sorte que personne d'autre ne lui envoie de jetons.
 - Derrière cloudflared, chaque requête vient de `127.0.0.1` : démarrez chacun des serveurs avec
   `--trusted-proxy 127.0.0.1` (`trusted_proxies` dans le fichier de configuration) pour que
-  les connexions échouées soient comptées pour le client de `CF-Connecting-IP` (ou la
-  dernière adresse de `X-Forwarded-For`).
+  les connexions échouées soient comptées pour le client, la dernière adresse de
+  `X-Forwarded-For`, que Cloudflare ajoute. Avec un autre proxy entre cloudflared et le
+  serveur, cette adresse est celle de cloudflared : nommez alors l'en-tête de Cloudflare avec
+  `--client-ip-header CF-Connecting-IP` (`client_ip_header`), mais seulement si chaque
+  requête passe par Cloudflare. nginx et Caddy transmettent un `CF-Connecting-IP` tel que
+  le client l'a envoyé : un client qui les atteint directement pourrait donc choisir
+  l'adresse pour laquelle il est compté.
 - Les pages web d'autres sites ne peuvent rien modifier pour un utilisateur d'Access :
   leurs requêtes (`Sec-Fetch-Site` ou `Origin` d'une autre origine) sont refusées, afin
   que le cookie d'Access n'agisse pas pour l'utilisateur. Un proxy qui réécrit `Host`
@@ -337,6 +342,89 @@ les attributions d'un catalogue dans *Administration › Catalogues › Autorisa
 
 Les droits à l'échelle du serveur (`administer`, et `read` sur le serveur d'articles) ne
 viennent que d'attributions sur `*`. Le jeton du serveur (`--token`) garde un accès complet.
+
+## Droits par opération
+
+L'éditeur, la ligne de commande et MCP vérifient chaque modification par rapport aux droits de l'utilisateur sur le
+projet ouvert, pas seulement les routes du serveur : une modification d'une page demande *Modifier les pages*, une
+modification des données du projet *Modifier les données du projet*. Cinq droits par fonction protègent les commandes
+de leur domaine : *Modifier la bibliothèque* (`edit_library` : symboles, macros, schémas, cartouches), *Modifier les
+articles* (`edit_parts`), *Générer* (`generate` : définitions de rapports, pages générées), *Diffuser* (`release` :
+protection, marquage des révisions, verrouillage des pages, circuit d'approbation) et *Export* (`export`). Les lecteurs et les réviseurs ont *Export*, les éditeurs
+tous sauf *Diffuser*, les chefs de projet et les administrateurs tous. Une modification refusée laisse le projet tel
+qu'il était et nomme le droit manquant (type d'erreur `refused`). Un projet ouvert depuis un fichier garde tous les
+droits ; la ligne de commande et MCP prennent les droits d'un rôle avec `--as-role viewer` (il n'ajoute jamais de
+droits).
+
+Tout ce qui quitte le projet demande *Export* : exports, impressions, aperçus, rapports écrits dans un fichier, liens de
+partage, copies et modèles du projet, fichiers déposés dans le coffre et bibliothèques publiées sur le serveur
+d'articles, dans l'éditeur, en ligne de commande et dans MCP de la même façon. L'éditeur grise les commandes dont le
+droit manque et nomme ce droit dans leur infobulle.
+
+La ligne de commande et MCP ouvrent un projet partagé avec les droits que le serveur de projets y accorde :
+
+```bash
+openecraft-cli --project-server http://127.0.0.1:8091 --project-token <token> --project "Plant 1" list_pages
+```
+
+`OPENECRAFT_PROJECT_SERVER` et `OPENECRAFT_PROJECT_TOKEN` indiquent aussi le serveur et le jeton, également pour l'outil
+MCP `open_shared_project`. `--as-role` ne fait que retirer à ce que le serveur accorde. Les modifications ne sont pas
+renvoyées au serveur : une commande qui modifie le projet partagé échoue, et `save_project` avec un chemin écrit une
+copie.
+
+Ces vérifications informent l'utilisateur tôt ; c'est le serveur de projets qui refuse. Il vérifie les droits sur le
+projet (voir, réviser, modifier les pages, modifier les données du projet) à chaque requête, quoi que fasse le
+programme. Il ne connaît pas les droits par fonction : ils découlent des droits sur le projet (qui gère l'accès les a
+tous, qui modifie les pages ou les données a ceux d'un éditeur, tous les autres *Export*). Il ne peut pas non plus
+empêcher ce que quelqu'un fait d'un projet qu'il peut voir : un export, une impression ou une copie vient de la copie
+sur son ordinateur.
+
+## Droits sur une section de travail
+
+Sur le serveur de projets, la portée `project/section` limite une attribution à une section de travail du projet
+(`define_working_section`) : le projet accepte les caractères génériques, le nom de la section non. Une telle attribution
+donne les droits de modification de son rôle, `edit_pages` et `edit_project`, sur les objets de la section ; tout autre
+droit demande une attribution sur le projet, `view` aussi. Les utilisateurs sans attribution sur une section gardent les
+droits qu'ils avaient.
+
+```json
+"grants": [
+  { "subject": { "group": "corp:Contractors" }, "role": "viewer", "scope": "Plant 1" },
+  { "subject": { "group": "corp:Contractors" }, "role": "editor", "scope": "Plant 1/cabinet_a" }
+]
+```
+
+Le nom de la section est celui de `define_working_section` (`cabinet_a`), pas le titre que montre l'éditeur.
+
+Le serveur compare chaque enregistrement au projet stocké et juge chaque modification d'après les objets qu'elle touche.
+Tous doivent être dans une section des attributions de l'utilisateur avant et après la modification ; sinon
+l'enregistrement entier est refusé avec la raison, et rien n'en est stocké.
+
+- **Pages :** une page appartient à la section avec tout ce qu'elle contient. Ajouter ou supprimer une page demande
+  `edit_project`.
+- **Appareils et câbles :** une section de pages contient les appareils dont la fonction principale s'y trouve et les câbles
+  qui y sont dessinés en premier. Leurs données demandent `edit_project`. Un appareil qui n'est sur aucune page n'est dans
+  aucune section.
+- **À travers la limite :** ce qui est dessiné sur une page de la section peut y être déplacé et raccordé, même le contact
+  d'un appareil extérieur, mais ni ajouté, ni supprimé, ni renommé. Sur une page extérieure, seuls les textes des
+  appareils et câbles de la section peuvent changer, pour que renommer un appareil atteigne tous ses symboles.
+- **Les nouveaux objets** doivent être dans la section dès qu'ils existent.
+- **Déplacements :** rien d'existant ne peut entrer dans les sections ni en sortir, quelle que soit la modification.
+- **Les données du projet entier** (articles, paramètres, formulaires, implantation de l'armoire, ordre des pages) sont
+  refusées. Seul le repère d'un appareil de la section y suit quand un utilisateur qui a les deux droits de modification le
+  renomme, et les presse-étoupes que l'éditeur ajoute lui-même pour les câbles de la section sont acceptés. Retirer un tel
+  presse-étoupe est refusé.
+- **Les sections de travail elles-mêmes** ne peuvent pas être modifiées par un utilisateur qui a une attribution sur l'une
+  d'elles, même avec le droit de modifier les données du projet entier : un filtre plus large élargirait l'attribution.
+- Une section qui n'existe pas ne contient rien, et une section dont le filtre échoue refuse l'enregistrement.
+
+Les administrateurs définissent ces attributions dans le fichier de paramètres ou dans *Administration › Droits
+d'accès*. Une attribution sur une section ne peut pas refuser, et son rôle doit avoir l'un des deux droits de
+modification : la page refuse les autres réglages, et le serveur les signale dans son journal lorsqu'il démarre avec un
+fichier qui en contient. L'éditeur marque par 🔒 les pages hors de la section, et ce qui est retenu dans les listes des appareils, des câbles, des articles et de l'implantation, et l'affiche en lecture seule
+avec la raison, avant qu'un enregistrement ne soit refusé
+([Branches du projet](features/revisions-and-review.md#branches-du-projet)). Les attributions modifiées pendant que le projet
+est ouvert s'y voient une fois le projet rouvert.
 
 ## Le fichier de paramètres
 

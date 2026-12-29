@@ -1,26 +1,9 @@
 use super::*;
+use super::super::test_steps::{one_step_of_any_name, project};
+use openecraft_core::review::{Hit, Status};
 use crate::session::Session;
 use openecraft_core::geom::p;
 use openecraft_core::model::Project;
-
-fn project(session: &Session) -> Project {
-    Project::clone(&session.prj)
-}
-
-/// Runs `f`, checks that it wrote one undo step that takes the project back exactly, and redoes it.
-fn one_step<R>(session: &mut Session, f: impl FnOnce(&mut Session) -> R) -> R {
-    let before = project(session);
-    let rev = session.history.rev;
-    let r = f(session);
-    let after = project(session);
-    assert_ne!(after, before, "the step changed the project");
-    assert_eq!(session.history.rev, rev + 1, "one undo step");
-    session.undo();
-    assert_eq!(project(session), before);
-    session.redo();
-    assert_eq!(project(session), after);
-    r
-}
 
 fn session() -> Session {
     Session::new(openecraft_core::sample::demo_project(), None)
@@ -67,7 +50,7 @@ fn drawing_the_pane_writes_nothing() {
     for selected in [Hit::Comment(match comment { Target::Comment { id, .. } => id, _ => 0 }), Hit::Markup(match text { Target::Markup { id, .. } => id, _ => 0 })] {
         app.review_ui.selected = Some(selected);
         for _ in 0..2 {
-            ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200., 900.))), ..Default::default() }, |ui| app.review_tab(ui)).drop_without_applying_deltas();
+            ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200., 900.))), ..Default::default() }, |ui| _ = review_pane(&mut app.session, &mut app.editor, &mut app.review_ui, "nils", ui)).drop_without_applying_deltas();
             app.session.commit(true);
         }
     }
@@ -80,8 +63,8 @@ fn drawing_the_pane_writes_nothing() {
 #[test]
 fn every_click_is_one_step_with_exact_undo_and_redo() {
     let mut session = session();
-    let comment = one_step(&mut session, add_comment);
-    let markup = one_step(&mut session, |s| add_markup(s, MarkupKind::Text, "a"));
+    let comment = one_step_of_any_name(&mut session, add_comment);
+    let markup = one_step_of_any_name(&mut session, |s| add_markup(s, MarkupKind::Text, "a"));
     let request = session.edit(openecraft_core::engine::Origin::Editor, "add_request", |prj| review::add_request(prj, "Change", "nils", "2026-12-07"));
     let clicks = vec![
         Step::Status(comment, Status::Resolved),
@@ -95,7 +78,7 @@ fn every_click_is_one_step_with_exact_undo_and_redo() {
         Step::DeleteComment(comment),
     ];
     for click in clicks {
-        one_step(&mut session, |s| review_step(s, click)).unwrap();
+        one_step_of_any_name(&mut session, |s| review_step(s, click)).unwrap();
     }
     let r = &session.prj.review;
     assert!(r.live_comments().next().is_none() && r.live_markups().next().is_none());
@@ -186,12 +169,12 @@ fn a_repeated_id_in_an_old_file_is_addressed_by_its_row() {
     session.edit(openecraft_core::engine::Origin::Editor, "twin", |prj| prj.review.comments.push(twin));
     let id = session.prj.review.comments[0].id;
     let second = Target::Comment { id, row: 1 };
-    one_step(&mut session, |s| review_step(s, Step::Status(second, Status::Rejected))).unwrap();
+    one_step_of_any_name(&mut session, |s| review_step(s, Step::Status(second, Status::Rejected))).unwrap();
     assert_eq!((session.prj.review.comments[0].status, session.prj.review.comments[1].status), (Status::Open, Status::Rejected));
     open_text(&mut session, second, "typed").unwrap();
     assert!(session.commit(true));
     assert_eq!((session.prj.review.comments[0].text.as_str(), session.prj.review.comments[1].text.as_str()), ("", "typed"));
-    one_step(&mut session, |s| review_step(s, Step::DeleteComment(second))).unwrap();
+    one_step_of_any_name(&mut session, |s| review_step(s, Step::DeleteComment(second))).unwrap();
     assert_eq!(session.prj.review.live_comments().count(), 1);
 }
 
@@ -229,7 +212,7 @@ fn same_review(a: &review::Review, b: &review::Review) -> bool {
 }
 
 fn draw(ctx: &egui::Context, app: &mut App) {
-    ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200., 900.))), ..Default::default() }, |ui| app.review_tab(ui)).drop_without_applying_deltas();
+    ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200., 900.))), ..Default::default() }, |ui| _ = review_pane(&mut app.session, &mut app.editor, &mut app.review_ui, "nils", ui)).drop_without_applying_deltas();
     app.session.commit(true);
 }
 
@@ -361,4 +344,59 @@ fn another_project_in_the_window_starts_with_no_selection_and_no_reply() {
     app.replace_project(Project::clone(&session.prj), None);
     assert_eq!((app.review_ui.selected, app.review_ui.reply.as_str(), app.review_ui.reply_for), (None, "", None));
     assert_eq!(app.review_ui.selected_comment(&app.session.prj.review), None);
+}
+
+/// The lines of the comments the pane listed before it read the view `comments`, from the same
+/// code: number, status, page, author, first line and row.
+fn former_comments(prj: &Project, st: &ReviewUi, page: usize) -> Vec<(usize, Status, String, String, String, usize)> {
+    let page_id = prj.pages[page].id;
+    let selected = st.selected_comment(&prj.review);
+    let mut n = 0;
+    let mut out = Vec::new();
+    for (row, c) in prj.review.comments.iter().enumerate().filter(|(_, c)| !c.deleted) {
+        n += 1;
+        let this = selected == Some(Target::Comment { id: c.id, row });
+        if !st.all_pages && c.page != page_id || !st.show_done && c.status.is_done() && !this {
+            continue;
+        }
+        let at = prj.pages.iter().position(|p| p.id == c.page);
+        let page_name = at.map(|i| openecraft_core::structure::page_full_name(&prj.pages[i])).unwrap_or_default();
+        out.push((n, c.status, page_name, c.author.clone(), c.text.lines().next().unwrap_or("").to_string(), row));
+    }
+    out
+}
+
+#[test]
+fn the_switches_of_the_list_of_comments_equal_those_before_the_view() {
+    let mut session = session();
+    let pages: Vec<u64> = session.prj.pages.iter().take(3).map(|p| p.id).collect();
+    session.edit(openecraft_core::engine::Origin::Editor, "comments", |prj| {
+        for k in 0..12u32 {
+            let page = if k % 5 == 4 { 0 } else { pages[k as usize % pages.len()] };
+            let id = review::add_comment(prj, page, p(k as f32, 1.0), &format!("user {}", k % 3), "2026-12-21", &format!("Comment {k}\nmore"));
+            let c = prj.review.comments.iter_mut().find(|c| c.id == id).unwrap();
+            c.status = Status::ALL[k as usize % 4];
+            c.deleted = k % 7 == 3;
+        }
+    });
+    let plugins = openecraft_api::Plugins::new(Vec::<String>::new());
+    let mut st = ReviewUi::default();
+    let ids: Vec<(u64, usize)> = session.prj.review.comments.iter().enumerate().map(|(row, c)| (c.id, row)).collect();
+    let mut compared = 0;
+    for page in 0..pages.len() {
+        for switches in 0..4u32 {
+            for &(id, row) in ids.iter().step_by(3) {
+                (st.all_pages, st.show_done) = (switches & 1 != 0, switches & 2 != 0);
+                st.select_comment(id, row);
+                let selected = st.selected_comment(&session.prj.review);
+                st.shown_comments(page, selected);
+                st.update(&mut session, &plugins, &Default::default());
+                assert!(st.is_current(&session));
+                let now: Vec<_> = st.shown_comments(page, selected).into_iter().map(|(_, c)| (c.number, c.status, c.page_name.clone(), c.author.clone(), c.first_line().to_string(), c.row)).collect();
+                assert_eq!(now, former_comments(&session.prj, &st, page), "page {page}, switches {switches:b}, selected {id}");
+                compared += 1;
+            }
+        }
+    }
+    assert_eq!(compared, pages.len() * 4 * ids.len().div_ceil(3));
 }

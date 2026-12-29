@@ -300,6 +300,11 @@ fn the_report_tree_nests_the_levels_and_marks_frozen_pages() {
     let (p, mut prj) = blocks_at_levels();
     frozen_page(&mut prj, "B1", "B1");
     frozen_page(&mut prj, "Elsewhere", "A10");
+    // A page of the block B1 fixed for itself.
+    let mut alone = pages_of(&prj, "B1")[0].clone();
+    alone.id = prj.new_id();
+    alone.report.as_mut().unwrap().frozen = Some(Default::default());
+    prj.pages.push(alone);
     let tree = read(&p, &prj, "list_report_tree", json!({})).unwrap();
     let designations = |v: &Value| v["children"].as_array().unwrap().iter().map(|c| c["designation"].as_str().unwrap().to_string()).collect::<Vec<_>>();
     assert_eq!(designations(&tree), vec!["=A1", "=A10", "=B1"]);
@@ -310,7 +315,8 @@ fn the_report_tree_nests_the_levels_and_marks_frozen_pages() {
     assert_eq!(designations(b1), vec!["=B1+CAB1"]);
     let pages = b1["children"][0]["blocks"][0]["pages"].as_array().unwrap();
     assert!(pages.iter().any(|pg| pg["frozen"] == json!(true)) && pages.iter().any(|pg| pg["frozen"] == json!(false)));
-    // A frozen page of a block this project does not have stands at the level of its page.
+    // A page output from another project stands at the level of its page, also when a block here has the name of its.
+    assert_eq!(b1["frozen_pages"][0]["frozen"], json!(true));
     assert_eq!(tree["children"][1]["frozen_pages"][0]["frozen"], json!(true));
     // A level shows its part of the tree only.
     let a = read(&p, &prj, "list_report_tree", json!({ "function": "A1" })).unwrap();
@@ -456,7 +462,7 @@ fn a_code_step_of_a_plugin_changes_the_table_of_a_definition_everywhere_it_runs(
     p.add(&Stepper, crate::Origin::BuiltIn).unwrap();
     let tool = crate::output::find("list_report_steps").unwrap();
     let listed = (tool.run)(&p, None, &crate::Args(&serde_json::Map::new()), &mut crate::output::NoFiles).unwrap();
-    assert_eq!(listed, json!([{ "name": "count_rows", "title": "Count rows" }]));
+    assert_eq!(steps_of_plugins(listed), json!([{ "name": "count_rows", "title": "Count rows" }]));
     let mut def = parts_by_number();
     def["code"] = json!("count_rows");
     let stored = step(&p, &prj, "define_report", json!({ "definition": def.to_string() }), true, &[]);
@@ -491,6 +497,23 @@ fn a_code_step_of_a_plugin_changes_the_table_of_a_definition_everywhere_it_runs(
     assert_eq!(done["skipped"], json!(["Parts"]), "{done}");
 }
 
+/// The listed steps without those of the built-in reports.
+fn steps_of_plugins(listed: Value) -> Value {
+    let own = openecraft_analysis::reports::steps();
+    listed.as_array().unwrap().iter().filter(|s| !own.contains_key(s["name"].as_str().unwrap())).cloned().collect()
+}
+
+#[test]
+fn a_definition_of_the_project_can_be_the_step_of_a_built_in_report() {
+    let (p, prj) = setup();
+    let def = json!({ "name": "our_climate", "title": "Our climate", "code": "climate" });
+    let stored = step(&p, &prj, "define_report", json!({ "definition": def.to_string() }), true, &[]);
+    let an = openecraft_core::analysis::Analysis::build(&stored);
+    let table = |name: &str| (p.report_of(&stored, name).unwrap().run)(&stored, &an).unwrap();
+    assert!(!table("climate").headers.is_empty());
+    assert_eq!(table("our_climate"), table("climate"));
+}
+
 /// A plugin with a code step that declares it reads the printing area: it adds a row with the number of revisions.
 struct Revisions;
 
@@ -519,7 +542,7 @@ fn a_definition_with_a_declared_step_is_kept_by_an_unrelated_edit_and_computed_a
     p.add(&Stepper, crate::Origin::BuiltIn).unwrap();
     let tool = crate::output::find("list_report_steps").unwrap();
     let listed = (tool.run)(&p, None, &crate::Args(&serde_json::Map::new()), &mut crate::output::NoFiles).unwrap();
-    assert_eq!(listed, json!([{ "name": "count_revisions", "title": "Count revisions", "reads": ["printing"] }, { "name": "count_rows", "title": "Count rows" }]));
+    assert_eq!(steps_of_plugins(listed), json!([{ "name": "count_revisions", "title": "Count revisions", "reads": ["printing"] }, { "name": "count_rows", "title": "Count rows" }]));
 
     let mut declared = parts_by_number();
     declared["code"] = json!("count_revisions");
@@ -581,6 +604,11 @@ fn report_blocks_and_schemes_are_set_and_generated_in_typed_steps_that_undo() {
     let all = step(&p, &both, "generate_report_blocks", json!({}), true, &[]);
     assert_eq!(pages_of(&all, "Cables").len(), 2);
     assert!(!pages_of(&all, "Devices").is_empty());
+    // No group matches: no page, or an empty one where the block asks for it.
+    let none = step(&p, &block, "set_report_block", json!({ "name": "Cables", "groups": "-Z*", "empty_page": true }), true, &[]);
+    assert!(none.report_blocks[0].empty_page && !block.report_blocks[0].empty_page);
+    let empty = step(&p, &none, "generate_report_blocks", json!({ "name": "Cables" }), true, &[]);
+    assert_eq!(pages_of(&empty, "Cables").len(), 1);
     // Another report: its schemes are not those of the one before.
     let changed = step(&p, &block, "set_report_block", json!({ "name": "Cables", "kind": "device_list" }), true, &[]);
     assert_eq!(changed.report_blocks[0].scheme, "");
@@ -607,4 +635,239 @@ fn a_scheme_names_its_unknown_columns_and_refused_report_block_commands_change_n
         let e = refused(&p, &prj, name, args);
         assert!(e.contains(error), "{name}: {e}");
     }
+}
+
+/// The demo with a connection list block "List" of three rows a page and a page the user made of the same report.
+fn short_list() -> (crate::Plugins, Project) {
+    use openecraft_core::model::{PageKind, ReportKind};
+    let (p, mut prj) = setup();
+    let form = ReportForm { rows: 3, ..Default::default() };
+    prj.forms.schemes.push(ReportScheme { name: "Short".into(), kind: ReportKind::ConnectionList.into(), form });
+    let id = prj.new_id();
+    prj.report_blocks.push(ReportBlock { id, name: "List".into(), kind: ReportKind::ConnectionList.into(), scheme: "Short".into(), per_group: false, ..Default::default() });
+    openecraft_core::ops::add_page(&mut prj, PageKind::Report(ReportKind::ConnectionList.into()), 0);
+    (p, prj)
+}
+
+/// The states `out_of_date` of the blocks, as listed and as in the tree.
+fn stale(p: &crate::Plugins, prj: &Project) -> Vec<Value> {
+    use crate::builtin::step_testing::read;
+    let list = read(p, prj, "list_report_blocks", json!({})).unwrap();
+    let states: Vec<Value> = list.as_array().unwrap().iter().map(|b| b["out_of_date"].clone()).collect();
+    let tree = read(p, prj, "list_report_tree", json!({})).unwrap();
+    assert_eq!(tree["blocks"].as_array().unwrap().iter().map(|b| b["out_of_date"].clone()).collect::<Vec<_>>(), states);
+    states
+}
+
+/// Removes wires of the page with the most until the connection list needs fewer pages.
+fn fewer_rows(prj: &mut Project) {
+    let page = prj.pages.iter_mut().max_by_key(|p| p.wires.len()).unwrap();
+    let half = page.wires.len() / 2;
+    page.wires.truncate(half);
+}
+
+#[test]
+fn a_report_block_is_out_of_date_until_it_is_generated_again() {
+    let (p, prj) = short_list();
+    let own = prj.pages[0].clone();
+    assert_eq!(stale(&p, &prj), [json!(true)], "never generated");
+    let done = step(&p, &prj, "generate_report_blocks", json!({}), true, &[]);
+    let first: Vec<u64> = pages_of(&done, "List").iter().map(|p| p.id).collect();
+    assert!(first.len() > 2 && !done.report_blocks[0].result.is_empty());
+    assert_eq!(stale(&p, &done), [json!(false)]);
+    // Generated again unchanged: no step, neither for all blocks nor for one.
+    for args in [json!({}), json!({ "name": "List" })] {
+        let (r, work, steps) = crate::builtin::step_testing::attempt(&p, &done, "generate_report_blocks", args);
+        assert!(r.is_ok() && steps == 0 && work == done);
+    }
+    // Fewer rows: the pages at the end go, the others keep their ids and content, the user's page stays.
+    let mut changed = done.clone();
+    fewer_rows(&mut changed);
+    assert_eq!(stale(&p, &changed), [json!(true)]);
+    let again = step(&p, &changed, "generate_report_blocks", json!({ "name": "List" }), true, &[]);
+    let (before, left) = (pages_of(&changed, "List"), pages_of(&again, "List"));
+    assert!(!left.is_empty() && left.len() < before.len());
+    assert_eq!(left[..], before[..left.len()]);
+    assert_ne!(again.report_blocks[0].result, changed.report_blocks[0].result);
+    assert_eq!(stale(&p, &again), [json!(false)]);
+    assert_eq!(again.pages[0], own);
+    // The rows back: pages are added after the ones there.
+    let mut back = again.clone();
+    for page in back.pages.iter_mut() {
+        page.wires = done.pages.iter().find(|p| p.id == page.id).unwrap().wires.clone();
+    }
+    let more = step(&p, &back, "generate_report_blocks", json!({}), true, &[]);
+    let ids: Vec<u64> = pages_of(&more, "List").iter().map(|p| p.id).collect();
+    assert_eq!((ids.len(), &ids[..left.len()]), (first.len(), &first[..left.len()]));
+    assert_eq!(more.report_blocks[0].result, done.report_blocks[0].result, "the same report has the same hash");
+}
+
+#[test]
+fn a_block_is_not_out_of_date_in_another_language() {
+    use openecraft_i18n::{with_lang, Lang};
+    let (p, prj) = short_list();
+    let done = with_lang(Lang::De, || step(&p, &prj, "generate_report_blocks", json!({}), true, &[]));
+    assert!(done.report_blocks[0].result.starts_with("de:"));
+    assert_eq!(with_lang(Lang::En, || stale(&p, &done)), [json!(false)]);
+}
+
+/// The pages of a table of contents are rows of it: it is up to date after it was generated.
+#[test]
+fn a_report_of_its_own_pages_is_up_to_date_after_it_was_generated() {
+    let (p, mut prj) = setup();
+    prj.report_blocks.push(ReportBlock { name: "Contents".into(), kind: openecraft_core::model::ReportKind::TableOfContents.into(), per_group: false, ..Default::default() });
+    let done = step(&p, &prj, "generate_report_blocks", json!({ "name": "Contents" }), true, &[]);
+    assert_eq!(stale(&p, &done), [json!(false)]);
+}
+
+#[test]
+fn a_frozen_block_keeps_what_its_pages_show() {
+    use crate::builtin::step_testing::{attempt, refused};
+    let (p, prj) = short_list();
+    let done = step(&p, &prj, "generate_report_blocks", json!({}), true, &[]);
+    let rows = |prj: &Project| {
+        let an = openecraft_analysis::builtin_analysis(prj);
+        report_blocks::report_pages(prj, Some("List")).into_iter().map(|i| report_blocks::page_table(prj, &an, i).unwrap()).map(|t| (t.rows, t.targets)).collect::<Vec<_>>()
+    };
+    let mut frozen = step(&p, &done, "set_report_block", json!({ "name": "List", "frozen": true }), true, &[]);
+    assert_eq!(rows(&frozen), rows(&done), "the same rows, leading to the same places");
+    let shown = rows(&frozen);
+    fewer_rows(&mut frozen);
+    assert_eq!(rows(&frozen), shown);
+    assert_eq!(stale(&p, &frozen), [json!(false)]);
+    // Neither generated by its name nor with the others.
+    assert_eq!(refused(&p, &frozen, "generate_report_blocks", json!({ "name": "List" })), "Report block List is frozen");
+    for name in ["generate_report_blocks", "update_report_level"] {
+        let (r, work, steps) = attempt(&p, &frozen, name, json!({}));
+        assert!(r.is_ok() && steps == 0 && work == frozen, "{name}");
+    }
+    let page = pages_of(&frozen, "List")[0].name.clone();
+    assert_eq!(refused(&p, &frozen, "set_report_page", json!({ "page": page, "colors": true })), format!("The report of page {page} is frozen"));
+    // Saved with the project.
+    let read = Project::from_json(&frozen.to_json()).unwrap();
+    assert_eq!((&read.report_blocks, rows(&read)), (&frozen.report_blocks, shown));
+    // Live again: the change since shows and the block is out of date.
+    let live = step(&p, &frozen, "set_report_block", json!({ "name": "List", "frozen": false }), true, &[]);
+    assert_ne!(rows(&live), rows(&frozen));
+    assert_eq!(stale(&p, &live), [json!(true)]);
+}
+
+/// A block of an older project has no hash: it is only out of date when it lacks pages.
+#[test]
+fn a_block_without_a_hash_is_told_by_its_pages() {
+    let (p, prj) = short_list();
+    let mut done = step(&p, &prj, "generate_report_blocks", json!({}), true, &[]);
+    done.report_blocks[0].result.clear();
+    let json = done.to_json();
+    assert!(!json.contains("\"result\"") && !json.contains("\"held\""));
+    let mut old = Project::from_json(&json).unwrap();
+    assert_eq!(stale(&p, &old), [json!(false)]);
+    let last = pages_of(&old, "List").last().unwrap().id;
+    old.pages.retain(|p| p.id != last);
+    assert_eq!(stale(&p, &old), [json!(true)]);
+}
+
+/// The pages of a removed block are the user's: a new block of the same name makes its own.
+#[test]
+fn a_new_block_does_not_take_the_pages_of_a_removed_one() {
+    let (p, prj) = short_list();
+    let done = step(&p, &prj, "generate_report_blocks", json!({}), true, &[]);
+    let mut again = step(&p, &done, "remove_report_block", json!({ "name": "List" }), true, &[]);
+    let kept = again.pages.clone();
+    again.report_blocks = prj.report_blocks.clone();
+    let made = step(&p, &again, "generate_report_blocks", json!({}), true, &[]);
+    assert!(kept.iter().all(|k| made.pages.iter().any(|p| p == k)));
+    assert_eq!(made.pages.len(), kept.len() + pages_of(&done, "List").len());
+}
+
+/// A block changed to another report shows it on the pages it keeps.
+#[test]
+fn a_block_of_another_report_changes_its_pages() {
+    use openecraft_core::model::{PageKind, ReportKind};
+    let (p, prj) = short_list();
+    let done = step(&p, &prj, "generate_report_blocks", json!({}), true, &[]);
+    let set = step(&p, &done, "set_report_block", json!({ "name": "List", "kind": "device_list" }), true, &[]);
+    assert_eq!(stale(&p, &set), [json!(true)]);
+    let made = step(&p, &set, "generate_report_blocks", json!({}), true, &[]);
+    let pages = pages_of(&made, "List");
+    assert_eq!(pages[0].id, pages_of(&done, "List")[0].id);
+    assert!(pages.iter().all(|p| p.kind == PageKind::Report(ReportKind::DeviceList.into())));
+}
+
+/// [`short_list`] with its pages generated, and the pages before the change that made them out of date.
+fn stale_list() -> (crate::Plugins, Project) {
+    let (p, prj) = short_list();
+    let mut done = step(&p, &prj, "generate_report_blocks", json!({}), true, &[]);
+    let id = done.new_id();
+    done.report_blocks.push(ReportBlock { id, name: "Frozen".into(), frozen: true, per_group: false, ..Default::default() });
+    fewer_rows(&mut done);
+    (p, done)
+}
+
+/// Runs `steps` as one batch; the answers or the error, the project after it and the undo steps it made. Undo takes
+/// all of it back.
+fn batch(p: &crate::Plugins, prj: &Project, steps: &[Value]) -> (Result<Vec<Value>, String>, Project, usize) {
+    use openecraft_core::engine::Origin;
+    use openecraft_core::history::History;
+    let mut work = prj.clone();
+    let mut h = History::new(&work);
+    let done = p.run_batch(&p.batch(steps).unwrap(), &mut h, &mut work, Origin::Mcp, false, false).map(|(values, _)| values).map_err(|e| e.to_string());
+    let (after, steps) = (work.clone(), h.undo_steps());
+    if steps > 0 {
+        h.undo(&mut work);
+    }
+    assert_eq!(&work, prj);
+    (done, after, steps)
+}
+
+#[test]
+fn a_batch_brings_the_stale_blocks_up_to_date_as_its_last_step() {
+    let (p, prj) = stale_list();
+    let last = json!({ "command": "generate_report_blocks", "args": { "out_of_date": true } });
+    let text = |page: &str| json!({ "command": "add_text", "args": { "page": page, "x": 10, "y": 10, "text": "x" } });
+    let (done, after, steps) = batch(&p, &prj, &[text("2"), last.clone()]);
+    let answer = done.unwrap().pop().unwrap();
+    assert_eq!((&answer["blocks"], &answer["locked"], steps), (&json!(["List"]), &json!([]), 1), "one undo step");
+    assert_eq!(stale(&p, &after), [json!(false), json!(false)]);
+    // One that fails halfway generates nothing.
+    let (failed, after, steps) = batch(&p, &prj, &[text("2"), text("no such page"), last.clone()]);
+    assert!(failed.is_err() && steps == 0 && after == prj);
+    // A block with a locked page is named and left; the others are generated and the batch succeeds.
+    let mut locked = prj.clone();
+    let page = pages_of(&locked, "List").pop().unwrap().id;
+    locked.pages.iter_mut().filter(|pg| pg.id == page).for_each(|pg| pg.locked = true);
+    let (done, after, _) = batch(&p, &locked, &[text("2"), last]);
+    assert_eq!(done.unwrap()[1], json!({ "pages": 0, "blocks": [], "locked": ["List"] }));
+    assert_eq!(after.pages.len(), locked.pages.len());
+    assert_eq!(crate::builtin::step_testing::refused(&p, &prj, "generate_report_blocks", json!({ "name": "None", "out_of_date": true })), "No report block named None");
+    // Nothing out of date is no step.
+    let (p, prj) = short_list();
+    let fresh = step(&p, &prj, "generate_report_blocks", json!({}), true, &[]);
+    let (r, work, steps) = crate::builtin::step_testing::attempt(&p, &fresh, "generate_report_blocks", json!({ "out_of_date": true }));
+    assert!(r.is_ok() && steps == 0 && work == fresh);
+}
+
+#[test]
+fn the_page_options_of_a_block_are_set_and_listed() {
+    use crate::builtin::step_testing::{read, refused};
+    let (p, prj) = short_list();
+    let listed = |prj: &Project| read(&p, prj, "list_report_blocks", json!({})).unwrap()[0].clone();
+    assert_eq!(listed(&prj)["group_rows"], 0);
+    let set = step(&p, &prj, "set_report_block", json!({ "name": "List", "group_rows": 2 }), true, &[]);
+    assert_eq!(listed(&set)["group_rows"], 2);
+    assert!(refused(&p, &prj, "set_report_block", json!({ "name": "List", "group_rows": -1 })).contains("-1"));
+    let new = step(&p, &prj, "set_report_block", json!({ "name": "New", "kind": "device_list" }), true, &[]);
+    assert_ne!(new.report_blocks[1].id, 0);
+}
+
+#[test]
+fn detaching_the_pages_of_a_frozen_block_is_one_step() {
+    use crate::builtin::step_testing::refused;
+    let (p, prj) = short_list();
+    let done = step(&p, &prj, "generate_report_blocks", json!({}), true, &[]);
+    assert_eq!(refused(&p, &done, "detach_report_pages", json!({ "name": "List" })), "Report block List is not frozen");
+    let frozen = step(&p, &done, "set_report_block", json!({ "name": "List", "frozen": true }), true, &[]);
+    let free = step(&p, &frozen, "detach_report_pages", json!({ "name": "List" }), true, &[]);
+    assert!(pages_of(&free, "List").is_empty());
+    assert_eq!(free.pages.len(), frozen.pages.len());
 }

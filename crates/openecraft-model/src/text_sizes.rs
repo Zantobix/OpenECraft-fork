@@ -3,7 +3,7 @@
 //! project has no [`ISO_TEXT_HEIGHTS`] mark, and [`upgrade`] scales its sizes, rounds them or
 //! keeps them, and marks it.
 
-use crate::model::forms::FormItem;
+use crate::model::forms::{FormItem, ReportForm};
 use crate::model::ops::Clip;
 use crate::model::{Page, Project, SymbolInst, Wire};
 use crate::model::options::Item;
@@ -75,40 +75,36 @@ pub fn upgrade(prj: &mut Project, how: Upgrade) {
     mark(prj);
 }
 
-/// Calls `f` with every text size `prj` stores: the texts, placed properties, arranged texts and
-/// wire labels of the pages (and of the pages and items parked by model options), the frozen
+/// Calls `f` with every text size `prj` stores: the texts, placed properties, arranged texts,
+/// tag blocks set by hand and wire labels of the pages (and of the pages and items of inactive options), the frozen
 /// report tables, the project's own symbols, title blocks, report forms, plot frames and stamp,
-/// the layers, the content of the page templates, the placement schemes and the plot frames and
-/// page templates of the standards.
+/// the layers, the content of the page templates, the placement schemes, also of the standards, and the plot frames, title
+/// blocks and page templates of the standards, the labels of panel items, the texts of the floor plans of
+/// rooms and the names of the plant layout set by hand.
 pub fn each(prj: &mut Project, f: &mut dyn FnMut(&mut f32)) {
-    for pg in &mut prj.pages {
-        page(pg, f);
-    }
-    for o in &mut prj.model_options.options {
-        for parked in &mut o.parked {
-            match &mut parked.item {
-                Item::Page(pg) => page(pg, f),
-                Item::Symbol(s) => symbol(s, f),
-                Item::Wire(w) => wire(w, f),
-                Item::Text(t) => f(&mut t.size),
-                _ => {}
-            }
-        }
-    }
+    prj.pages.update(|pg| page(pg, f));
+    prj.each_switched_off_mut(&mut |item| match item {
+        Item::Page(pg) => page(pg, f),
+        Item::Symbol(s) => symbol(s, f),
+        Item::Wire(w) => wire(w, f),
+        Item::Text(t) => f(&mut t.size),
+        _ => {}
+    });
     for s in prj.symbols.iter_mut() {
         prims(&mut s.prims, f);
     }
+    let report = |form: &mut ReportForm, f: &mut dyn FnMut(&mut f32)| {
+        f(&mut form.text_size);
+        if let Some(layout) = &mut form.layout {
+            items(&mut layout.header, f);
+            items(&mut layout.row, f);
+        }
+    };
     let forms = &mut prj.forms;
     for form in &mut forms.title_blocks {
         items(&mut form.items, f);
     }
-    for report in forms.reports.values_mut().chain(forms.schemes.iter_mut().map(|s| &mut s.form)) {
-        f(&mut report.text_size);
-        if let Some(layout) = &mut report.layout {
-            items(&mut layout.header, f);
-            items(&mut layout.row, f);
-        }
-    }
+    forms.reports.values_mut().chain(forms.schemes.iter_mut().map(|s| &mut s.form)).for_each(|r| report(r, f));
     for frame in &mut forms.frames {
         prims(&mut frame.artwork, f);
     }
@@ -119,14 +115,23 @@ pub fn each(prj: &mut Project, f: &mut dyn FnMut(&mut f32)) {
     for t in &mut prj.page_templates {
         clip(&mut t.content, f);
     }
-    for s in &mut prj.property_db.schemes {
+    for s in prj.property_db.schemes.iter_mut().chain(prj.standards.libraries.values_mut().flat_map(|l| l.property_scheme.iter_mut())) {
         s.entries.iter_mut().for_each(|p| f(&mut p.size));
         s.pin_labels.iter_mut().chain(s.contact_image.iter_mut()).for_each(|t| f(&mut t.size));
     }
     for lib in prj.standards.libraries.values_mut() {
         lib.plot_frame.iter_mut().for_each(|fr| prims(&mut fr.artwork, f));
+        lib.title_block.iter_mut().for_each(|t| items(&mut t.items, f));
+        lib.report_form.values_mut().chain(lib.report_scheme.iter_mut().map(|s| &mut s.form)).for_each(|r| report(r, f));
         lib.page_template.iter_mut().for_each(|t| clip(&mut t.content, f));
     }
+    prj.layout.enclosures.update(|e| {
+        e.items.iter_mut().filter_map(|i| i.label.size.as_mut()).for_each(&mut *f);
+        e.plan_texts.iter_mut().filter_map(|t| t.label.size.as_mut()).for_each(&mut *f);
+    });
+    let fl = &mut prj.field;
+    let texts = fl.outlines.iter_mut().map(|o| &mut o.text).chain(fl.segments.iter_mut().map(|s| &mut s.text)).chain(fl.places.iter_mut().map(|p| &mut p.text));
+    texts.filter(|t| t.size > 0.0).for_each(|t| f(&mut t.size));
 }
 
 fn clip(c: &mut Clip, f: &mut dyn FnMut(&mut f32)) {
@@ -148,6 +153,9 @@ fn page(pg: &mut Page, f: &mut dyn FnMut(&mut f32)) {
 fn symbol(s: &mut SymbolInst, f: &mut dyn FnMut(&mut f32)) {
     s.props.iter_mut().for_each(|p| f(&mut p.size));
     s.pin_text.iter_mut().chain(s.contact_text.iter_mut()).for_each(|t| f(&mut t.size));
+    // 0: the usual height, nothing to scale.
+    s.tag_text.iter_mut().filter(|t| t.size > 0.0).for_each(|t| f(&mut t.size));
+    s.user_defined.texts.values_mut().filter_map(|t| t.size.as_mut()).for_each(f);
 }
 
 fn wire(w: &mut Wire, f: &mut dyn FnMut(&mut f32)) {
@@ -156,7 +164,7 @@ fn wire(w: &mut Wire, f: &mut dyn FnMut(&mut f32)) {
 
 fn prims(prims: &mut [Prim], f: &mut dyn FnMut(&mut f32)) {
     for p in prims {
-        match p {
+        match p.plain_mut() {
             Prim::Text { size, .. } | Prim::Field { size, .. } => f(size),
             Prim::PropertyBlock(b) => f(&mut b.size),
             _ => {}

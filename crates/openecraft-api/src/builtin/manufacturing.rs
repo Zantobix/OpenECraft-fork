@@ -2,6 +2,7 @@
 //! programs, drilling / milling / punching strategies, copper bars, the enclosure
 //! configurator, the hand-off of jobs to the machines and the production feedback.
 
+use openecraft_analysis::checks::unfixed;
 use openecraft_core::manufacturing::machines::ToolExt;
 use openecraft_core::manufacturing::bars::CopperBarExt;
 use openecraft_core::panel::EnclosureExt;
@@ -16,6 +17,7 @@ use openecraft_core::model::Project;
 use openecraft_core::production;
 use openecraft_core::panel::{self, Face};
 use openecraft_core::issue::{Issue, Severity};
+use openecraft_core::report_queries::Area;
 use openecraft_i18n::{tr, tr_const, tr_fmt};
 use serde_json::{json, Value};
 
@@ -26,6 +28,10 @@ const MACHINE: &str = tr_const!("Machine id (default: the machine of the face)")
 const DATE: &str = tr_const!("Date (YYYY-MM-DD)");
 
 pub struct PanelManufacturing;
+
+/// What the CNC programs and the cutting list are made from: the enclosures, machines, copper bars and jobs, and the
+/// parts with their holes and bar profiles.
+const PROGRAM_READS: &[Area] = &[Area::Layout, Area::Parts];
 
 impl Plugin for PanelManufacturing {
     fn info(&self) -> Info {
@@ -40,9 +46,15 @@ impl Plugin for PanelManufacturing {
     fn register(&self, reg: &mut Registry) -> Result<(), String> {
         add_ctx_commands(reg, CTX_COMMANDS)?;
         reg.check("panel_manufacturing", tr_const!("Panel manufacturing"), |prj, _| Ok(issues(prj)))
+            .check_reads(PROGRAM_READS, |rd| Ok(issues(&rd.view(PROGRAM_READS))))
+            .check_trade("mechanical")
+            .explain(tr_const!("The machines cannot make a part of the enclosure as planned: a cutout, hole or copper bar does not fit the machine, its tools or the material, a program changed since it was handed off, or the workshop reported a problem. Fix: change the cutout or bar, choose another machine or tool, or hand off the changed program again.")).without_fix(unfixed::of("panel_manufacturing"))
             .report("cnc_operations", tr_const!("CNC operations"), |prj, _| operations_report(prj))
+            .reads(PROGRAM_READS, None, |rd| operations_report(&rd.view(PROGRAM_READS)))
             .report("copper_bar_cutting", tr_const!("Copper bar cutting list"), |prj, _| Ok(cutting_report(prj)))
+            .reads(PROGRAM_READS, None, |rd| Ok(cutting_report(&rd.view(PROGRAM_READS))))
             .report("production_status", tr_const!("Production status"), |prj, _| Ok(status_report(prj)))
+            .reads(&[Area::Layout], None, |rd| Ok(status_report(&rd.view(&[Area::Layout]))))
             .exporter("manufacturing_package", tr_const!("Manufacturing package (CNC programs, JSON)"), "json", |prj| {
                 serde_json::to_string_pretty(&handoff::package_all(prj)?).map_err(|e| e.to_string())
             })
@@ -270,7 +282,7 @@ fn issues(prj: &Project) -> Vec<Issue> {
             Err(e) => v.push(warn(e)),
         }
     }
-    let bar_problems: Vec<String> = if m.bars.is_empty() { Vec::new() } else { bars::problems(prj) };
+    let bar_problems: Vec<String> = if m.bars.is_empty() { bars::unsized_systems(prj, None) } else { bars::problems(prj) };
     v.extend(bar_problems.into_iter().map(warn));
     v.extend(handoff::changed(prj).into_iter().map(|(job, file)| warn(tr_fmt!("{} of job {} changed since the hand-off", file, job))));
     v.extend(feedback::problems(prj).into_iter().map(warn));
@@ -582,7 +594,7 @@ fn place_bar(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let joint = |k: &str, or: String| a.str(k).map_or(or, |s| s.trim().to_string());
     let (start_joint, end_joint) = (joint("start_joint", start_joint), joint("end_joint", String::new()));
     let bar = &mut prj.layout.manufacturing.bars[bi];
-    bar.place = Some(BarPlace { face, at, along, across, pitch, start_joint, end_joint });
+    bar.place = Some(BarPlace { face, at, along, across, pitch, start_joint: start_joint.into(), end_joint: end_joint.into() });
     Ok(bar_json(prj, &prj.layout.manufacturing.bars[bi]))
 }
 
@@ -611,7 +623,8 @@ fn bar_json(prj: &Project, b: &CopperBar) -> Value {
 
 fn bars_json(prj: &Project) -> Value {
     let m = &prj.layout.manufacturing;
-    let (stock, too_long) = bars::cutting(&bars::pieces(prj), &m.bar_rules);
+    let pieces = bars::pieces(prj);
+    let (stock, too_long) = bars::cutting(&pieces, &m.bar_rules);
     json!({
         "bars": m.bars.iter().map(|b| bar_json(prj, b)).collect::<Vec<_>>(),
         "stock_bars": stock.iter().map(|s| json!({
@@ -620,6 +633,7 @@ fn bars_json(prj: &Project) -> Value {
             "rest": r1(s.rest),
         })).collect::<Vec<_>>(),
         "too_long": too_long.iter().map(|p| p.label.clone()).collect::<Vec<_>>(),
+        "unknown_profile": pieces.iter().filter(|p| !p.sized()).map(|p| p.label.clone()).collect::<Vec<_>>(),
     })
 }
 
@@ -740,7 +754,8 @@ fn operations_report(prj: &Project) -> Result<Table, String> {
 fn cutting_report(prj: &Project) -> Table {
     let m = &prj.layout.manufacturing;
     let mut t = Table::new([tr_const!("Profile"), tr_const!("Stock bar"), tr_const!("Pieces"), tr_const!("Used (mm)"), tr_const!("Rest (mm)")]);
-    let (stock, too_long) = bars::cutting(&bars::pieces(prj), &m.bar_rules);
+    let pieces = bars::pieces(prj);
+    let (stock, too_long) = bars::cutting(&pieces, &m.bar_rules);
     for (i, s) in stock.iter().enumerate() {
         let used: f32 = s.pieces.iter().map(|p| p.length).sum();
         let list = s.pieces.iter().map(|p| format!("{} ({})", p.label, mf::num(r1(p.length)))).collect::<Vec<_>>().join(", ");
@@ -748,6 +763,9 @@ fn cutting_report(prj: &Project) -> Table {
     }
     for p in too_long {
         t.push(vec![format!("{}x{}", mf::num(p.width), mf::num(p.thickness)), tr("too long").to_string(), p.label, mf::num(r1(p.length)), String::new()], None);
+    }
+    for p in pieces.iter().filter(|p| !p.sized()) {
+        t.push(vec![tr("Unknown").to_string(), String::new(), format!("{} ({})", p.label, mf::num(r1(p.length))), String::new(), String::new()], None);
     }
     t
 }

@@ -165,7 +165,7 @@ fn list_hoses(prj: &Project, _: &Args) -> Result<Value, String> {
         .map(|h| {
             let c = &h.config;
             json!({
-                "number": h.number, "net": h.net, "from": h.from, "to": h.to, "medium": h.medium.code(), "size": h.size, "color": h.color, "length_m": h.length,
+                "number": h.number, "key": h.key.to_string(), "net": h.net, "from": h.from, "to": h.to, "medium": h.medium.code(), "size": h.size, "color": h.color, "length_m": h.length,
                 "line": c.line.code(), "part": c.part, "fitting_a": c.fitting_a, "fitting_b": c.fitting_b, "max_pressure_bar": c.pressure, "bend_radius_mm": c.bend_radius,
                 "routed_m": h.routed.as_ref().map(|r| r.length), "cut_length_m": h.cut_length(f.allowance),
             })
@@ -254,6 +254,7 @@ fn set_fluid_port_role(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
         let def = prj.symbol(key).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("Unknown symbol: {}", key)))?;
         if !def.is_fluid() { return Err(tr_fmt!("Symbol {} has no fluid ports", key)); }
         if pin >= def.pins.len() { return Err(tr_fmt!("Connection point index {} is out of range", pin)); }
+        prj.refuse_shadowed("symbol", key)?;
         let symbol = prj.symbols.iter_mut().find(|s| s.key == key).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("Unknown user symbol: {}", key)))?;
         if let Some(role) = role { symbol.fluid_ports.insert(pin, role); } else { symbol.fluid_ports.remove(&pin); }
         Ok(json!({ "symbol": key, "pin": pin, "role": code }))
@@ -300,7 +301,7 @@ fn set_fluid_group(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
         let i = match prj.fluid.groups.iter().position(|g| g.tag == tag) {
             Some(i) => i,
             None => {
-                prj.fluid.groups.push(DeviceGroup { tag: tag.clone(), ..Default::default() });
+                prj.fluid.groups.push(DeviceGroup { tag: tag.as_str().into(), ..Default::default() });
                 prj.fluid.groups.len() - 1
             }
         };
@@ -317,10 +318,10 @@ fn set_fluid_group(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
             g.slots = n as u32;
         }
         if let Some(m) = a.str("members") {
-            g.members = crate::builtin::common::words(m).into_iter().map(String::from).collect();
+            openecraft_core::model::device_ref::set_texts(&mut g.members, crate::builtin::common::words(m).into_iter().map(String::from));
         }
         if let Some(new) = a.str("new_name") {
-            g.tag = new.trim().into();
+            g.tag.set(new.trim());
         }
         groups_json(prj)
     })
@@ -359,9 +360,9 @@ fn link_fluid_device(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
         }
         let devices: Vec<String> = crate::builtin::common::words(a.req("devices")).into_iter().map(String::from).collect();
         if devices.is_empty() {
-            prj.fluid.links.remove(&tag);
+            prj.fluid.links.remove(tag.as_str());
         } else {
-            prj.fluid.links.insert(tag, devices);
+            openecraft_core::model::device_ref::set_texts(prj.fluid.links.entry(tag.into()).or_default(), devices);
         }
         electro_fluid_json(prj)
     })
@@ -426,7 +427,7 @@ fn set_pct_loop(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
             }
         }
         if let Some(d) = a.str("devices") {
-            l.devices = crate::builtin::common::words(d).into_iter().map(String::from).collect();
+            openecraft_core::model::device_ref::set_texts(&mut l.devices, crate::builtin::common::words(d).into_iter().map(String::from));
         }
         if let Some(new) = a.str("new_name") {
             l.name = new.trim().into();

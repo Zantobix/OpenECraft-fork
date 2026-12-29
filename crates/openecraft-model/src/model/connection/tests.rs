@@ -125,8 +125,8 @@ fn the_check_of_contradicting_points_stays_switched_off_under_its_new_name() {
     prj.check_settings.accepted.push(crate::model::checks::Accepted { id: "connection_definitions.0a1b2c:00000001:7".into(), ..Default::default() });
     prj.normalize();
     let cs = &prj.check_settings;
-    assert_eq!(cs.disabled_checks(), ["conflicting_definition_points"]);
-    assert_eq!(cs.message_levels().keys().map(String::as_str).collect::<Vec<_>>(), ["conflicting_definition_points.0a1b2c", "orphan_definition_point.0a1b2c"], "levels and accepted messages go with it");
+    assert_eq!(prj.checks().disabled_checks(), ["conflicting_definition_points"]);
+    assert_eq!(prj.checks().message_levels().keys().map(String::as_str).collect::<Vec<_>>(), ["conflicting_definition_points.0a1b2c", "orphan_definition_point.0a1b2c"], "levels and accepted messages go with it");
     assert_eq!(cs.accepted[0].id, "conflicting_definition_points.0a1b2c:00000001:7");
 }
 
@@ -138,4 +138,22 @@ fn a_point_with_ends_on_a_line_is_bound_like_any_other() {
     let mut points = vec![ConnDef { id: 1, line: 9, ..ends.clone() }, ConnDef { id: 2, ..ends }];
     crate::model::bind_points(&mut points, &wires);
     assert_eq!(points.iter().map(|c| (c.line, c.t)).collect::<Vec<_>>(), [(9, 0.5), (0, 0.0)]);
+}
+
+#[test]
+fn the_wires_of_a_page_are_read_again_only_when_it_changed() {
+    let mut prj = two_connections();
+    let kept = KeptPages::default();
+    let first = kept.of(&prj, 0).unwrap();
+    assert!(!first.sets_values);
+    let copy = prj.clone();
+    assert!(Arc::ptr_eq(&first, &kept.of(&copy, 0).unwrap()), "a copy of the project shares the page");
+    // A write moves the page, also when no other project holds it.
+    drop(copy);
+    prj.pages[0].wires[0].color = "BU".into();
+    let second = kept.of(&prj, 0).unwrap();
+    assert!(!Arc::ptr_eq(&first, &second) && second.sets_values);
+    prj.pages[0].wires[0].color.clear();
+    assert!(!kept.of(&prj, 0).unwrap().sets_values);
+    assert!(kept.of(&prj, prj.pages.len()).is_none());
 }

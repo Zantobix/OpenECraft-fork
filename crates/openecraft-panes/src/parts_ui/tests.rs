@@ -36,10 +36,10 @@ fn imported_models_go_to_the_requested_part() {
 fn dropped_parts_come_from_the_project_the_database_the_catalog_or_the_server() {
     let mut prj = Project::default();
     // The default database holds the example catalog; this one is empty.
-    let mut db = PartsDb { parts: Vec::new() };
+    let mut db = PartsDb::new(Vec::new());
     assert_eq!(drop_source(&prj, &db, "GEN.LMP-GN-24"), DropSource::Catalog);
     assert_eq!(drop_source(&prj, &db, "SRV.ONLY-1"), DropSource::Server);
-    db.parts.push(Part { number: "SRV.ONLY-1".into(), ..Default::default() });
+    db.push(Part { number: "SRV.ONLY-1".into(), ..Default::default() });
     assert_eq!(drop_source(&prj, &db, "SRV.ONLY-1"), DropSource::Local, "imported into the database");
     prj.parts.push(Part { number: "PRJ.OWN".into(), ..Default::default() });
     assert_eq!(drop_source(&prj, &db, "PRJ.OWN"), DropSource::Local);
@@ -47,7 +47,7 @@ fn dropped_parts_come_from_the_project_the_database_the_catalog_or_the_server() 
 
 #[test]
 fn part_selection_keeps_its_size() {
-    let (prj, db) = (demo_project(), PartsDb { parts: parts::default_catalog() });
+    let (prj, db) = (demo_project(), PartsDb::new(parts::default_catalog()));
     let mut parts_ui = PartsUi::default();
     parts_ui.select_for("-K1");
     let ctx = egui::Context::default();
@@ -63,6 +63,23 @@ fn part_selection_keeps_its_size() {
     }
     // It grew by its rows above and below the list every frame, up to the screen.
     assert!(heights[39] < 700. && heights[39] == heights[20], "{heights:?}");
+}
+
+#[test]
+fn the_part_selection_keeps_the_part_it_replaces_until_it_closes() {
+    let (prj, db) = (demo_project(), PartsDb::new(parts::default_catalog()));
+    let old = prj.devices["-K1"].parts[0].number.clone();
+    let mut parts_ui = PartsUi::default();
+    parts_ui.replace_for("-K1", &old);
+    let ctx = egui::Context::default();
+    for _ in 0..3 {
+        let chosen = ctx.run_ui(egui::RawInput::default(), |ui| assert!(parts_ui.selector(&ui.ctx().clone(), &db, &prj).is_none()));
+        chosen.drop_without_applying_deltas();
+    }
+    assert_eq!(parts_ui.replacing(), Some(old.as_str()));
+    // Opened to add a part, it replaces none.
+    parts_ui.select_for("-K1");
+    assert!(parts_ui.selector_open() && parts_ui.replacing().is_none());
 }
 
 #[test]
@@ -84,7 +101,7 @@ fn the_project_tree_filters_through_the_search_index_of_the_parts() {
     let list: Vec<Part> = ["ACME.K1", "ACME.K2", "ACME.New"].iter().map(|n| Part { number: n.to_string(), description: format!("{n} contactor"), ..Default::default() }).collect();
     let mut index = PartsIndex::default();
     for p in &list[..2] {
-        index.files.insert(p.number.clone(), Entry { number: p.number.clone(), text: parts_index::text(p), ..Default::default() });
+        index.files.insert(p.number.clone(), vec![Entry { number: p.number.clone(), text: parts_index::text(p), ..Default::default() }]);
     }
     // An entry whose part differs in memory counts as unknown.
     let mut edited = list.clone();
@@ -111,7 +128,7 @@ fn part_selection_stays_on_a_small_screen() {
     // that its title bar and close button can be reached (#774).
     let long = "Contactor, 3 main contacts, 1 auxiliary contact, coil 24 V DC, screw terminals, AC-3".repeat(4);
     let part = Part { number: "SIE.3RT2015".into(), description: long.clone(), mounting: long.clone(), accessories: vec![long], ..Default::default() };
-    let (prj, db) = (demo_project(), PartsDb { parts: vec![part] });
+    let (prj, db) = (demo_project(), PartsDb::new(vec![part]));
     let mut parts_ui = PartsUi::default();
     parts_ui.select_for("-K1");
     parts_ui.sel_matching = false;
@@ -136,16 +153,16 @@ fn checked_parts_are_deleted_only_from_the_list_they_were_checked_in() {
     let mut prj = demo_project();
     let mut db = PartsDb::default();
     let part = Part { number: "TEST.CHECKED".into(), ..Default::default() };
-    db.parts.push(part.clone());
+    db.push(part.clone());
     prj.parts.push(part);
     let mut ui = PartsUi::default();
     // Checked in the database's list, then the project's parts are shown: nothing of them is deleted (#1024).
     ui.checked_parts.insert("TEST.CHECKED".into());
     ui.confirm = Some(Confirm::DeleteChecked);
     ui.source = Source::Project;
-    let (in_db, in_prj) = (db.parts.len(), prj.parts.len());
+    let (in_db, in_prj) = (db.len(), prj.parts.len());
     assert_eq!(ui.delete_checked(&mut db, &mut prj), 0);
-    assert_eq!((db.parts.len(), prj.parts.len()), (in_db, in_prj));
+    assert_eq!((db.len(), prj.parts.len()), (in_db, in_prj));
     assert!(ui.checked_parts.is_empty() && ui.confirm.is_none());
     // Checked in the project's list, the part goes from there only.
     ui.checked_parts.insert("TEST.CHECKED".into());
@@ -173,7 +190,7 @@ fn the_confirmation_of_a_bulk_delete_is_drawn_in_the_pane() {
     // confirmation centred on the screen would leave the deletion of project parts on the copy (#1024).
     let (mut prj, mut db) = (demo_project(), PartsDb::default());
     let mut parts_ui = PartsUi::default();
-    parts_ui.checked_parts.extend(db.parts.iter().take(2).map(|p| p.number.clone()));
+    parts_ui.checked_parts.extend(db.iter().take(2).map(|p| p.number.clone()));
     parts_ui.confirm = Some(Confirm::DeleteChecked);
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1400., 900.));
     let pane = egui::Rect::from_min_max(egui::pos2(950., 0.), egui::pos2(1400., 900.));
@@ -191,4 +208,90 @@ fn the_confirmation_of_a_bulk_delete_is_drawn_in_the_pane() {
     }
     let at = at.expect("confirmation shown");
     assert!(pane.contains(at), "{at:?} outside {pane:?}");
+}
+
+#[test]
+fn the_tree_marks_the_parts_of_the_project_with_findings() {
+    use openecraft_core::issue::Severity;
+    let part = |number: &str| Part { number: number.into(), group: "Relays, contactors".into(), ..Default::default() };
+    let (mut prj, mut db) = (Project { parts: vec![part("ACME.1"), part("ACME.2")], ..Default::default() }, PartsDb::new(vec![part("ACME.1")]));
+    let color = format!("{:?}", crate::style::warning());
+    let mut marked = |source, marks: &[&str]| {
+        let mut ui = PartsUi { source, marks: marks.iter().map(|n| (n.to_string(), (Severity::Warning, vec!["Faulty".to_string()]))).collect(), ..Default::default() };
+        // A filter opens the groups.
+        ui.filter.text = "ACME".into();
+        let ctx = egui::Context::default();
+        let mut shapes = 0;
+        for _ in 0..3 {
+            let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1400., 900.))), ..Default::default() };
+            let mut out = ctx.run_ui(input, |root| _ = ui.manager(root, &mut db, &mut prj, None));
+            assert!(text_at(&out.shapes, "ACME.1").is_some() || shapes == 0);
+            shapes = out.shapes.iter().filter(|s| format!("{:?}", s.shape).contains(&color)).count();
+            out.textures_delta.clear();
+        }
+        shapes
+    };
+    let (none, one, two) = (marked(Source::Project, &[]), marked(Source::Project, &["ACME.1"]), marked(Source::Project, &["ACME.1", "ACME.2"]));
+    assert!(none < one && one < two, "{none} {one} {two}");
+    assert_eq!(marked(Source::Database, &["ACME.1"]), marked(Source::Database, &[]), "the findings are about the parts of the project");
+}
+
+#[test]
+fn a_collected_datasheet_opens_for_a_part_of_the_project_and_not_for_one_of_the_database() {
+    let (mut prj, mut db) = (demo_project(), PartsDb::default());
+    let part = Part { number: "TEST.SHEET".into(), datasheet: "document:manual.pdf".into(), ..Default::default() };
+    prj.parts.push(part.clone());
+    let ctx = egui::Context::default();
+    openecraft_ui::links::offer(&ctx, 0);
+    let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1400., 900.));
+    let input = || egui::RawInput { screen_rect: Some(screen), ..Default::default() };
+    let drawn = |out: egui::FullOutput, text: &str| {
+        let at = text_at(&out.shapes, text);
+        out.drop_without_applying_deltas();
+        at.is_some()
+    };
+    let in_manager = |source: Source, db: &mut PartsDb, prj: &mut Project| {
+        let mut parts_ui = PartsUi { source, selected: Some(part.number.clone()), ..Default::default() };
+        parts_ui.editor.tab = PartTab::Links;
+        (0..3).map(|_| drawn(ctx.run_ui(input(), |ui| _ = parts_ui.manager(ui, db, prj, None)), "Open datasheet")).last().unwrap()
+    };
+    let in_selection = |db: &PartsDb, prj: &Project| {
+        let mut parts_ui = PartsUi::default();
+        parts_ui.select_for("-K1");
+        parts_ui.sel_part = Some(part.number.clone());
+        (0..3).map(|_| drawn(ctx.run_ui(input(), |ui| _ = parts_ui.selector(&ui.ctx().clone(), db, prj)), "Links")).last().unwrap()
+    };
+    assert!(in_manager(Source::Project, &mut db, &mut prj) && in_selection(&db, &prj));
+    // Transferred to the database it names a file of the project it came from, not of the one in front.
+    assert!(parts::transfer_project_to_db(&prj, &mut db) > 0 && db.get(&part.number).is_some());
+    assert!(!in_manager(Source::Database, &mut db, &mut prj) && !in_selection(&db, &prj));
+    assert!(in_manager(Source::Project, &mut db, &mut prj));
+}
+
+/// Without the network: the details of the part selected are asked for already, and the search for the successor goes to
+/// an address without encryption, which is refused before anything is sent (`openecraft_client::encryption`).
+#[test]
+fn the_menu_of_a_part_of_the_data_portal_selects_it_and_goes_to_its_successor() {
+    use crate::test_steps::{choose, row_menu};
+    use openecraft_parts::portal::SearchResult;
+    let part = |number: &str, successor: &str| Part { number: number.into(), description: "Relay".into(), successor: successor.into(), ..Default::default() };
+    let mut b = portal::Browser::default();
+    b.result = Some(SearchResult { total: 2, parts: vec![part("A.1", "B.1"), part("A.2", "B.2")], ..Default::default() });
+    b.detail = Some(("A.2".into(), None));
+    let (mut client, ctx) = (ServerClient::default(), egui::Context::default());
+    client.url = "http://parts.invalid".into();
+    assert!(openecraft_client::encryption::refused(&client.url).is_some());
+    let mut pane = |ui: &mut egui::Ui| {
+        _ = portal::browser(ui, &mut b, &mut client, &[]);
+        client.busy()
+    };
+    let menu = row_menu(&ctx, "A.2  Relay", 0, &mut pane);
+    // Once beside the details and once in the menu.
+    for entry in [tr("Add to the parts database").to_string(), tr_fmt!("Successor {}", "B.2")] {
+        assert_eq!(menu.iter().filter(|t| **t == entry).count(), 2, "{menu:?}");
+    }
+    let busy = choose(&ctx, &tr_fmt!("Successor {}", "B.2"), &mut pane);
+    assert_eq!(busy.last(), Some(&true));
+    assert_eq!((b.text.as_str(), b.selected.as_deref()), ("B.2", Some("B.2")));
+    assert_eq!(client.status, tr("Searching…"));
 }

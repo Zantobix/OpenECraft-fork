@@ -6,13 +6,17 @@ description = "The open project of an OpenECraft application: undo history, anal
 license = "MIT OR Apache-2.0"
 
 [dependencies]
+log = { workspace = true }
 openecraft-core = { path = "../openecraft-core" }
 openecraft-api = { path = "../openecraft-api" }
 openecraft-jobs = { path = "../openecraft-jobs" }
 openecraft-i18n = { path = "../openecraft-i18n" }
 openecraft-view = { path = "../openecraft-view" }
-serde = { version = "1", features = ["derive"] }
-serde_json = { version = "1", features = ["raw_value"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true, features = ["raw_value"] }
+
+[dev-dependencies]
+openecraft-base = { path = "../openecraft-base" }
 
 [features]
 # The setup of tests in other crates: `Prj::test_edit` and `Session::edit` (enabled by dev-dependencies only).
@@ -22,3 +26,8 @@ test-support = []
 # Edits through `Session::edit`, the setup of tests.
 name = "history"
 required-features = ["test-support"]
+
+# A Save of a session that follows a host (roadmap 3.14).
+[[bench]]
+name = "guest"
+harness = false

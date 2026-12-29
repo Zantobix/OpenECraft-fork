@@ -10,7 +10,7 @@ use openecraft_canvas::panel_ui::{has_site, PanelUi, View};
 use openecraft_core::params::{cli_words, CliWord};
 use openecraft_core::parts::PartsDb;
 use openecraft_core::geom::P;
-use openecraft_core::sample;
+use openecraft_core::sample::{self, plain_title};
 use openecraft_core::simulation::probe::Reading;
 use openecraft_core::simulation::scenario;
 use openecraft_i18n::{tr, tr_const, tr_fmt, Lang};
@@ -30,8 +30,8 @@ pub const SYMBOLS: [(&str, &str); 6] = [("no", "no"), ("nc", "nc"), ("coil", "co
 /// The groups the page shows the exports in, each with the exporters it holds (the
 /// last one takes the rest).
 pub const EXPORT_GROUPS: [(&str, &[&str]); 9] = [
-    (tr_const!("Documents"), &["html", "pdf", "dictionary", "device_tags", "device_list", "lighting_report", "lighting_report_pdf"]),
-    (tr_const!("Drawings"), &["dxf", "dwg", "kicad_symbols"]),
+    (tr_const!("Documents"), &["html", "pdf", "dictionary", "missing_words", "missing_words_xlsx", "device_tags", "device_list", "lighting_report", "lighting_report_pdf"]),
+    (tr_const!("Drawings"), &["png_zip", "svg_zip", "dxf", "dxf_zip", "dwg", "dwg_zip", "vsdx", "kicad_symbols"]),
     (tr_const!("3D models"), &["gltf", "step", "iges", "ifc", "jt", "parasolid", "solidcraft", "freecad"]),
     (tr_const!("PLC and automation"), &["plc_table", "plc_variables", "plc_tia", "plc_rockwell", "plc_step7", "plc_twincat", "plc_mitsubishi", "plc_schneider", "plc_plcnext", "aml"]),
     (tr_const!("Wiring and harnesses"), &["wire_list", "kicad_netlist", "pinouts", "kbl", "kbl_zip", "harness_json", "harness_processing", "wire_komax", "wire_schleuniger", "wire_rittal", "harness_gltf", "harness_jt", "harness_solidcraft"]),
@@ -559,16 +559,6 @@ impl Studio {
         };
         self.repaint();
         result.unwrap_or_else(|e| json!({ "error": e }))
-    }
-}
-
-/// The title of an example without its number in the gallery of the editor
-/// ("4 · Conveyor …"): the page shows the examples as chips, not as a numbered list.
-pub fn plain_title(title: &str) -> &str {
-    let rest = title.trim_start_matches(|c: char| c.is_ascii_digit());
-    match rest.len() < title.len() {
-        true => rest.trim_start_matches(|c: char| c.is_whitespace() || matches!(c, '·' | '.' | ':' | '-' | '–')),
-        false => title,
     }
 }
 

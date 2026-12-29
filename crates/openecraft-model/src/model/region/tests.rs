@@ -142,7 +142,7 @@ fn of_two_equal_regions_structure_and_values_come_from_the_same_one() {
         // The lower id wins, whatever the order of the list.
         assert_eq!(pg.regions_at(p(100.0, 40.0))[0].id, 3);
         assert_eq!(structure::scope(pg, p(100.0, 40.0)).location, "Z2");
-        assert_eq!(structure::innermost_giver(pg, p(100.0, 40.0)), Some(structure::Giver::Region(3)));
+        assert_eq!(structure::listed_under(pg, p(100.0, 40.0)), Some(structure::Giver::Region(3)));
         assert_eq!(properties::get(&prj, &Object::Function(id), "user.zone"), "2");
     }
     // A region and a structure box of the same size: the region is the inner one.
@@ -164,8 +164,8 @@ fn the_source_of_an_aspect_given_by_a_region_is_the_region() {
     assert_eq!(sources[0].2, structure::Source::Page);
     assert_eq!(structure::sources(&pg, p(100.0, 100.0), "=SYS+CAB2-K1")[1].2, structure::Source::Box(1));
     // The device belongs to the region nested in the box, not to the box.
-    assert_eq!(structure::innermost_giver(&pg, p(30.0, 30.0)), Some(structure::Giver::Region(2)));
-    assert_eq!(structure::innermost_giver(&pg, p(100.0, 100.0)), Some(structure::Giver::Box(1)));
+    assert_eq!(structure::listed_under(&pg, p(30.0, 30.0)), Some(structure::Giver::Region(2)));
+    assert_eq!(structure::listed_under(&pg, p(100.0, 100.0)), Some(structure::Giver::Box(1)));
 }
 
 #[test]
@@ -175,7 +175,7 @@ fn a_region_with_values_only_gives_no_structure() {
     r.values.insert("user.zone".into(), "Z1".into());
     pg.regions.push(r);
     assert!(!structure::has_givers(&pg));
-    assert_eq!(structure::innermost_giver(&pg, p(5.0, 5.0)), None);
+    assert_eq!(structure::listed_under(&pg, p(5.0, 5.0)), None);
     pg.regions[0].assigns.location = "FIELD".into();
     assert!(structure::has_givers(&pg));
 }
@@ -237,7 +237,7 @@ fn of_two_equal_structure_boxes_the_later_one_wins_as_before_regions() {
     let b = |id: u64, location: &str| StructureBox { id, a: p(0.0, 0.0), b: p(50.0, 50.0), structure: Dt { location: location.into(), ..Default::default() }, ..Default::default() };
     pg.structure_boxes = vec![b(10, "A"), b(20, "B")];
     assert_eq!(structure::scope(&pg, p(25.0, 25.0)).location, "B");
-    assert_eq!(structure::innermost_giver(&pg, p(25.0, 25.0)), Some(structure::Giver::Box(20)));
+    assert_eq!(structure::listed_under(&pg, p(25.0, 25.0)), Some(structure::Giver::Box(20)));
     // The order of the list decides, not the id.
     pg.structure_boxes.reverse();
     assert_eq!(structure::scope(&pg, p(25.0, 25.0)).location, "A");
@@ -263,7 +263,6 @@ fn a_box_without_identifiers_lists_what_lies_in_it() {
     use crate::structure::StructureBox;
     let mut pg = Project::default().pages.remove(0);
     pg.structure_boxes = vec![StructureBox { id: 10, a: p(0.0, 0.0), b: p(100.0, 80.0), ..Default::default() }];
-    assert_eq!(structure::innermost_giver(&pg, p(50.0, 40.0)), None);
     assert_eq!(structure::listed_under(&pg, p(50.0, 40.0)), Some(structure::Giver::Box(10)));
     // A region with values only lists nothing: the box stays.
     let mut r = region(5, square(40.0, 30.0, 20.0), "");
@@ -451,4 +450,24 @@ fn the_structure_of_a_region_is_not_the_one_of_a_region_nested_at_its_label() {
     ];
     let s = structure::region_scope(&pg, &outer);
     assert_eq!((s.function.as_str(), s.location.as_str()), ("F", "A"));
+}
+
+#[test]
+fn an_outline_joined_with_its_holes_fills_what_is_between() {
+    let square = |x: f32, y: f32, s: f32| vec![p(x, y), p(x + s, y), p(x + s, y + s), p(x, y + s)];
+    let filled = |pts: &[P]| triangles(pts).iter().map(|t| area(&t.map(|k| pts[k]))).sum::<f32>();
+    // Two holes side by side, one above them and one in the arm of an L.
+    let l = vec![p(0.0, 0.0), p(60.0, 0.0), p(60.0, 20.0), p(30.0, 20.0), p(30.0, 50.0), p(0.0, 50.0)];
+    let holes = vec![square(5.0, 5.0, 8.0), square(18.0, 5.0, 8.0), square(10.0, 30.0, 10.0), square(45.0, 5.0, 10.0)];
+    for outline in [l.clone(), l.iter().rev().copied().collect()] {
+        assert!((filled(&outline) - 2100.0).abs() < 0.1);
+        let one = joined(&outline, &holes);
+        assert_eq!(one.len(), 6 + 4 * 6);
+        assert!((area(&one) - 1772.0).abs() < 0.1, "{}", area(&one));
+        assert!((filled(&one) - 1772.0).abs() < 0.1, "{}", filled(&one));
+    }
+    // Rings of many corners.
+    let ring = |r: f32| (0..100).map(|i| p(r, 0.0).turned(i as f32 * 3.6)).collect::<Vec<P>>();
+    let one = joined(&ring(20.0), &[ring(10.0)]);
+    assert!((filled(&one) - area(&ring(20.0)) + area(&ring(10.0))).abs() < 0.5);
 }

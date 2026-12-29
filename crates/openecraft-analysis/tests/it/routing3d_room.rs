@@ -1,58 +1,10 @@
 use openecraft_core::routing3d::room::*;
-use openecraft_core::analysis::Analysis;
-use openecraft_core::geom::p;
-use openecraft_core::model::routing3d::RouteKind;
-use openecraft_core::panel::{SitePlace, ENCLOSURE_PART};
-use openecraft_core::parts::FnKind;
-use openecraft_core::routing3d::{freeze, FrozenRoute, RoutedItem, Status};
-use openecraft_core::testkit::Kit;
+use openecraft_core::panel::SitePlace;
+use openecraft_core::routing3d::{freeze, FrozenRoute, Status};
 
-use openecraft_core::model::Project;
 use openecraft_core::panel::{self, Face};
-use openecraft_core::parts::vec3::{add, manhattan, sub, V3};
-
-/// Room +ROOM1 (4 x 3 m, 2.8 m high) with the cabinet +CAB1 (600 x 800 x 250) against
-/// its rear wall at x 500. Ball valve -QM1 in the cabinet, -QM2 and -QM3 on the right
-/// wall; hoses -QM1:2 – -QM2:1 and -QM2:2 – -QM3:1. Returns the project, the room and
-/// the cabinet.
-fn pump_room() -> (Project, usize, usize) {
-    let mut k = Kit::new();
-    let q1 = k.sym("fl_shutoff", 100.0, 40.0, "-QM1", "");
-    let q2 = k.sym("fl_shutoff", 100.0, 80.0, "-QM2", "");
-    let q3 = k.sym("fl_shutoff", 100.0, 120.0, "-QM3", "");
-    k.wire((q1, "2"), (q2, "1"));
-    k.wire((q2, "2"), (q3, "1"));
-    k.part("-QM1", FnKind::FluidComponent, "1 2", |p| (p.width, p.height, p.depth) = (40.0, 60.0, 50.0));
-    for tag in ["-QM2", "-QM3"] {
-        k.part(tag, FnKind::FluidComponent, "1 2", |p| {
-            (p.width, p.height, p.depth) = (160.0, 120.0, 140.0);
-            p.mounting_data.wall_mount = true;
-        });
-    }
-    let mut prj = k.prj;
-    let room = panel::new_room(&mut prj, "+ROOM1", 4000.0, 3000.0, 2800.0);
-    prj.layout.enclosures.push(room);
-    let cab = panel::new_enclosure(&mut prj, ENCLOSURE_PART, "+CAB1");
-    prj.layout.enclosures.push(cab);
-    let (r, c) = (0, 1);
-    panel::set_room(&mut prj, c, Some(r), Some(SitePlace { x: 500.0, z: 0.0, angle: 0.0 })).unwrap();
-    panel::place_device_on(&mut prj, c, "-QM1", p(250.0, 300.0), Face::Plate).unwrap();
-    panel::mount_on_wall(&mut prj, r, "-QM2", Face::Wall(1), p(1000.0, 1200.0)).unwrap();
-    panel::mount_on_wall(&mut prj, r, "-QM3", Face::Wall(1), p(2400.0, 1200.0)).unwrap();
-    (prj, r, c)
-}
-
-fn with_roof_gland(prj: &mut Project, c: usize) -> u64 {
-    panel::place_accessory(prj, c, "GEN.GLAND-M25", Face::Roof, p(282.0, 107.0)).unwrap()
-}
-
-fn tube<'a>(an: &'a Analysis, tag: &str) -> &'a RoutedItem {
-    an.routing.items.iter().find(|i| i.kind == RouteKind::Tube && i.key.contains(tag)).unwrap_or_else(|| panic!("hose at {tag}"))
-}
-
-fn grid_length(points: &[V3]) -> f32 {
-    openecraft_core::routing3d::grid::length(points)
-}
+use openecraft_core::parts::vec3::{add, manhattan, sub};
+use crate::design_crate::routing3d_room::{grid_length, pump_room, tube, with_roof_gland};
 
 #[test]
 fn a_hose_from_a_cabinet_to_the_wall_runs_through_its_gland() {

@@ -1,11 +1,7 @@
-#![allow(unused_imports)]
 use openecraft_core::macros::*;
 // uses of the module
-use openecraft_core::ops::ClipExt;
-use openecraft_i18n::tr_fmt;
 use openecraft_core::model::*;
-use openecraft_core::ops::{self, Clip};
-use serde::{Deserialize, Serialize};
+use openecraft_core::ops;
 use std::collections::{BTreeMap, BTreeSet};
 use openecraft_core::geom::p;
 use openecraft_core::sample::demo_project;
@@ -75,7 +71,7 @@ fn function_part_references_resolve_and_survive_merging_terminal_parts() {
     assert_eq!(m.placeholders(), ["ARTICLE", "MAKER"]);
     let clip = m.resolve(&BTreeMap::from([("ARTICLE".into(), "A123".into()), ("MAKER".into(), "Vendor".into())]));
     let mut prj = Project::default();
-    prj.devices.entry("-X1".into()).or_default().parts.push(openecraft_core::model::PartRef { number: "EXISTING".into(), count: 1, total:false });
+    prj.devices.entry("-X1".into()).or_default().parts.push(openecraft_core::model::PartRef { number: "EXISTING".into(), count: 1, total:false, ..Default::default() });
     let ids = ops::paste(&mut prj, 0, &clip, p(40., 40.));
     let id = *ids.iter().find(|id| prj.pages[0].symbols.iter().any(|s| s.id == **id)).unwrap();
     let function = openecraft_core::properties::Object::Function(id);
@@ -89,7 +85,7 @@ fn portable_device_and_catalog_placeholders_resolve_together() {
     let m: Macro = serde_json::from_value(serde_json::json!({
         "clip": {
             "devices": {"-K{UNIT}": {"description": "{LOAD}", "parts": [{"number": "{ARTICLE}", "quantity": 1}]}},
-            "parts": [{"number": "{ARTICLE}", "description": "{LOAD}"}]
+            "parts": [{"number": "{ARTICLE}", "description": "{LOAD}", "descriptions": {"de": "{LOAD} de"}}]
         }
     })).unwrap();
     assert_eq!(m.placeholders(), ["ARTICLE", "LOAD", "UNIT"]);
@@ -99,6 +95,7 @@ fn portable_device_and_catalog_placeholders_resolve_together() {
     assert_eq!(clip.devices["-K7"].parts[0].number, "A123");
     assert_eq!(clip.devices["-K7"].description, "Pump");
     assert_eq!((clip.parts[0].number.as_str(), clip.parts[0].description.as_str()), ("A123", "Pump"));
+    assert_eq!(clip.parts[0].descriptions["de"], "Pump de");
 }
 
 /// Window macro of the motor feeder on page 2 with placeholders.
@@ -148,7 +145,7 @@ fn page_macros_create_a_page() {
     m.page_description = "Control {NAME}".into();
     assert_eq!(m.kind, MacroKind::Page);
     let pages = prj.pages.len();
-    let at = insert_page(&mut prj, 3, &m, &BTreeMap::from([("NAME".into(), "pump".into())]));
+    let at = insert_page(&mut prj, 3, &m, &BTreeMap::from([("NAME".into(), "pump".into())])).unwrap();
     assert_eq!((at, prj.pages.len()), (4, pages + 1));
     let new = &prj.pages[at];
     assert_eq!((new.description.as_str(), new.function.as_str(), new.name.as_str()), ("Control pump", "CONV", "9"));
@@ -156,6 +153,41 @@ fn page_macros_create_a_page() {
     // Same positions as on the source page.
     let pos = |pg: &Page| pg.symbols.iter().map(|s| (s.pos.x as i32, s.pos.y as i32)).collect::<Vec<_>>();
     assert_eq!(pos(new), pos(&prj.pages[2]));
+}
+
+#[test]
+fn a_page_macro_with_a_single_line_drawing_becomes_an_overview_page_after_one() {
+    let mut prj = demo_project();
+    let m = {
+        let mut m = from_page(&prj.pages[2], "Motor");
+        let mut single = from_page(&prj.pages[3], "single").clip;
+        single.symbols.truncate(1);
+        assert!(!m.set_representation(MacroRepresentation { kind: SINGLE_LINE.into(), clip: single, ..Default::default() }).unwrap());
+        m
+    };
+    let single = m.representations[0].clip.symbols.len();
+    assert_ne!(single, m.clip.symbols.len());
+    prj.pages[0].kind = PageKind::Overview;
+    let at = insert_page(&mut prj, 0, &m, &BTreeMap::new()).unwrap();
+    assert_eq!((prj.pages[at].kind, prj.pages[at].symbols.len()), (PageKind::Overview, single));
+    // After a schematic page the macro's own multi-line drawing makes a schematic page.
+    let last = prj.pages.len() - 1;
+    prj.pages[last].kind = PageKind::Schematic;
+    let at = insert_page(&mut prj, last, &m, &BTreeMap::new()).unwrap();
+    assert_eq!((prj.pages[at].kind, prj.pages[at].symbols.len()), (PageKind::Schematic, m.clip.symbols.len()));
+    // A macro whose own drawing is single-line makes an overview page after any page.
+    let own = Macro { representation: SINGLE_LINE.into(), representations: Vec::new(), ..m.clone() };
+    let at = insert_page(&mut prj, at, &own, &BTreeMap::new()).unwrap();
+    assert_eq!(prj.pages[at].kind, PageKind::Overview);
+    // Without a single-line drawing a page macro stays a schematic page after an overview page.
+    let plain = from_page(&prj.pages[2], "Plain");
+    let at = insert_page(&mut prj, 0, &plain, &BTreeMap::new()).unwrap();
+    assert_eq!(prj.pages[at].kind, PageKind::Schematic);
+    // A generated page goes behind the last page and stays a schematic page, also after an overview page.
+    let last = prj.pages.len() - 1;
+    prj.pages[last].kind = PageKind::Overview;
+    let at = append_page(&mut prj, &m, &BTreeMap::new()).unwrap();
+    assert_eq!((at, prj.pages[at].kind, prj.pages[at].symbols.len()), (last + 1, PageKind::Schematic, m.clip.symbols.len()));
 }
 
 #[test]

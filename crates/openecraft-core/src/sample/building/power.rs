@@ -5,7 +5,7 @@ use super::*;
 /// Overview of the power flow: house connection, busbar, the three NH feeders with
 /// their meters, the inverters with PV generators and batteries.
 pub(super) fn single_line(prj: &mut Project, section: u64) {
-    let page = sec_page(prj, section, "3", "Single-line diagram", PageKind::Overview, "", "");
+    let page = section_page(prj, section, "3", "Single-line diagram", PageKind::Overview, "", "");
     let mut g = Pg { prj, page };
     g.text(48.0, 30.0, "3/PEN AC 400 V 50 Hz, TN-C-S", 2.5).text(48.0, 36.0, "-W1 NAYY-J 4 x 150 from the utility", 2.5);
     g.sym("sl_fuse", 40.0, 52.0, 0, "=GRID+HAK-F1", "", "House connection box").tag_at(3.7, -3.0);
@@ -40,7 +40,7 @@ pub(super) fn single_line(prj: &mut Project, section: u64) {
 /// The utility cable from the street cabinet to the house connection box, the main
 /// cable to the busbar of the main distribution, feeders Q1 and Q2 with their meters.
 pub(super) fn house_connection(prj: &mut Project, section: u64) {
-    let page = sec_page(prj, section, "1", "House connection and busbar", PageKind::Schematic, "GRID", "HR");
+    let page = section_page(prj, section, "1", "House connection and busbar", PageKind::Schematic, "GRID", "HR");
     let mut g = Pg { prj, page };
     for (x, key, label) in [(60.0, "pot_l1", "L1"), (68.0, "pot_l2", "L2"), (76.0, "pot_l3", "L3"), (92.0, "pot", "PEN")] {
         g.sym(key, x, 20.0, 0, "", label, "");
@@ -81,7 +81,7 @@ pub(super) fn house_connection(prj: &mut Project, section: u64) {
 /// connection room, joined to the PE busbar of the main distribution by the main bonding
 /// conductor and to the foundation earth electrode by its connection lug.
 pub(super) fn earthing(prj: &mut Project, section: u64) {
-    let page = sec_page(prj, section, "2", "Earthing and equipotential bonding", PageKind::Schematic, "GRID", "HR");
+    let page = section_page(prj, section, "2", "Earthing and equipotential bonding", PageKind::Schematic, "GRID", "HR");
     let mut g = Pg { prj, page };
     // Its two cross references across, clear of the column strip.
     g.link(60.0, 40.0, "MD-PE").xref_at(4.0, -10.0).w(60.0, 40.0, 60.0, 56.0);
@@ -158,7 +158,7 @@ fn feeder(g: &mut Pg, x: f32, q: &str, text: &str, meter: &str, cable: &str, pe:
 /// Feeder Q3 with transformer-operated metering, the surge arrester of the main
 /// distribution.
 pub(super) fn feeder_q3(prj: &mut Project, section: u64) {
-    let page = sec_page(prj, section, "1", "Feeder pumps, metering and surge protection", PageKind::Schematic, "MD", "MD");
+    let page = section_page(prj, section, "1", "Feeder pumps, metering and surge protection", PageKind::Schematic, "MD", "MD");
     let mut g = Pg { prj, page };
     let rails = [(24.0, "L1"), (32.0, "L2"), (40.0, "L3"), (48.0, "N"), (56.0, "PE")];
     for (i, (y, name)) in rails.into_iter().enumerate() {
@@ -257,7 +257,7 @@ pub(super) fn rails_from(g: &mut Pg, prefix: &str) {
 /// Supply of the automation cabinet: main switch, socket, heater with thermostat, the
 /// 24 V power supply fed from the backup output of the battery storage.
 pub(super) fn control_supply(prj: &mut Project, section: u64) {
-    let page = sec_page(prj, section, "1", "Supply automation cabinet", PageKind::Schematic, "CTL", "CC1");
+    let page = section_page(prj, section, "1", "Supply automation cabinet", PageKind::Schematic, "CTL", "CC1");
     let mut g = Pg { prj, page };
     incoming(&mut g, "-X0", "W11", "disc3", "-Q1", "Main switch");
     g.sym("cb1", 140.0, 128.0, 0, "-F1", "", "Service socket").w(140.0, 80.0, 140.0, 124.0).w(140.0, 132.0, 140.0, 176.0);
@@ -283,7 +283,7 @@ pub(super) fn control_supply(prj: &mut Project, section: u64) {
 
 /// PLC CPU and the EtherCAT coupler of the pump cabinet; inputs, outputs, analog values.
 pub(super) fn plc(prj: &mut Project, section: u64) {
-    let page = sec_page(prj, section, "2", "PLC CPU and EtherCAT coupler", PageKind::Schematic, "CTL", "CC1");
+    let page = section_page(prj, section, "2", "PLC CPU and EtherCAT coupler", PageKind::Schematic, "CTL", "CC1");
     let mut g = Pg { prj, page };
     g.dc_rails();
     g.sym("box1", 60.0, 120.0, 0, "-A1", "", "PLC CPU").pins(&["L+", "M"]).w(60.0, 24.0, 60.0, 112.0).w(60.0, 128.0, 60.0, 236.0);
@@ -294,7 +294,7 @@ pub(super) fn plc(prj: &mut Project, section: u64) {
     g.text(200.0, 114.0, "Cards -A2 (DI), -A3 (DO), -A4 (AI) in the CPU rack: pages 3.3 to 3.5.", 2.5);
 
     // Digital inputs.
-    let page = sec_page(g.prj, section, "3", "PLC digital inputs", PageKind::Schematic, "CTL", "CC1");
+    let page = section_page(g.prj, section, "3", "PLC digital inputs", PageKind::Schematic, "CTL", "CC1");
     let mut g = Pg { prj: g.prj, page };
     g.dc_rails();
     for (x, tag, pins, addr, text) in [
@@ -329,7 +329,7 @@ pub(super) fn plc(prj: &mut Project, section: u64) {
     g.path(&[(164.0, 164.0), (164.0, 170.0), (200.0, 170.0), (200.0, 180.0)]).sym("plc_in", 200.0, 184.0, 0, "-A2", "I1.2", "SPD PV string 2:\nOK");
 
     // Digital outputs: the valve actuator, fault lamp and horn on the door.
-    let page = sec_page(g.prj, section, "4", "PLC digital outputs", PageKind::Schematic, "CTL", "CC1");
+    let page = section_page(g.prj, section, "4", "PLC digital outputs", PageKind::Schematic, "CTL", "CC1");
     let mut g = Pg { prj: g.prj, page };
     g.dc_rails();
     // The valve actuator through the field terminals -X3.
@@ -346,7 +346,7 @@ pub(super) fn plc(prj: &mut Project, section: u64) {
     }
 
     // Analog inputs: level of the storage tank, pressure behind the pumps.
-    let page = sec_page(g.prj, section, "5", "PLC analog inputs", PageKind::Schematic, "CTL", "CC1");
+    let page = section_page(g.prj, section, "5", "PLC analog inputs", PageKind::Schematic, "CTL", "CC1");
     let mut g = Pg { prj: g.prj, page };
     g.dc_rails();
     for (x, tag, addr, text) in [(60.0, "=WAT+TR-BL1", "IW64", "Level storage tank\n0 - 2 m"), (160.0, "=WAT+TR-BP1", "IW66", "Supply pressure\n0 - 10 bar")] {
@@ -359,7 +359,7 @@ pub(super) fn plc(prj: &mut Project, section: u64) {
 /// Power circuits of the pump cabinet: incoming fuse switch, two pumps direct on line;
 /// their control through the EtherCAT terminals.
 pub(super) fn pump_power(prj: &mut Project, section: u64) {
-    let page = sec_page(prj, section, "1", "Power pumps", PageKind::Schematic, "WAT", "CC2");
+    let page = section_page(prj, section, "1", "Power pumps", PageKind::Schematic, "WAT", "CC2");
     let mut g = Pg { prj, page };
     incoming(&mut g, "-X0", "W13", "fuse_swdisc3", "-Q1", "Incoming\nNH00 3 x 50 A");
     // The wires to the incoming fuses carry their rated current: they are protected
@@ -394,7 +394,7 @@ pub(super) fn pump_power(prj: &mut Project, section: u64) {
         g.sym("motor3", x, 220.0, 0, &format!("+TR-M{n}"), "", &format!("Pump motor {n}\n2.2 kW"));
     }
 
-    let page = sec_page(g.prj, section, "2", "Control pumps", PageKind::Schematic, "WAT", "CC2");
+    let page = section_page(g.prj, section, "2", "Control pumps", PageKind::Schematic, "WAT", "CC2");
     let mut g = Pg { prj: g.prj, page };
     g.dc_rails();
     for (k, x) in [40.0, 120.0].into_iter().enumerate() {

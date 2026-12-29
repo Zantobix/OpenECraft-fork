@@ -112,6 +112,10 @@ expect -K1 current > 0.05
 
 Les étapes sont séparées par `;` ou des retours à la ligne ; une ligne qui commence
 par `#` est un commentaire.
+Les attentes d'un scénario, et celles d'un appel de la ligne de commande, durent
+ensemble au plus 3600 s de temps simulé. Un scénario qui va au-delà, ou dont le circuit
+et le programme de l'automate ont trop à calculer, se termine à l'étape concernée, et
+le contrôle du projet la nomme.
 
 ## L'automate et son programme
 
@@ -144,6 +148,36 @@ END_IF;
 - Sans programme, les sorties sont ce qui est réglé à la main.
 - Le contrôle du projet signale un programme illisible, avec sa ligne.
 
+## Un automate externe
+
+Au lieu du programme du projet, la simulation peut tourner avec un automate hors
+d'elle : TwinCAT 3 sur cet ordinateur ou un autre, PLCSIM Advanced, un automate
+logiciel. Un plugin le relie par une **passerelle d'automate** ([Passerelles
+d'automate](../plugins.md#passerelles-dautomate)) ; le plugin d'exemple
+`examples/plugins/plc_gateway_twincat` relie TwinCAT 3 par ADS.
+
+- *Commande de la simulation › API* choisit l'automate : *Programme intégré* ou une
+  passerelle d'un plugin, avec ses réglages (comme l'AMS Net ID). Le choix reste avec
+  l'ordinateur, pas avec le projet.
+- *Au pas* fait un cycle de l'automate par cycle de la simulation, si bien qu'un
+  scénario donne le même résultat qu'avec le programme intégré. *Sur sa propre horloge*
+  laisse l'automate tourner seul : la simulation suit l'horloge de l'ordinateur en temps
+  réel, et *Vitesse de la simulation* reste au temps réel.
+- Avant qu'une passerelle ne lance son programme pour la première fois, l'éditeur
+  demande, et il demande de nouveau quand le programme change.
+- L'éditeur attend l'automate à côté de sa fenêtre, qui reste réactive pendant que
+  l'automate se connecte, répond lentement ou ne répond pas. Une ligne sous l'automate
+  dit ce qu'il fait : les cycles et le temps de chacun, depuis combien de temps il est
+  attendu, les noms qu'il ne connaît pas, l'erreur qui l'a arrêté. Le panneau
+  *Programme d'automate* indique que son programme n'est pas celui qui tourne.
+- *Jouer* joue un scénario avec l'automate à côté de la fenêtre, avec sa progression et
+  *Annuler*.
+- En ligne de commande, `simulate` prend `plc`, `plc_args` et `all_scenarios` et joue
+  chaque scénario du projet avec l'automate ; `list_plc_backends` liste les automates et
+  leurs réglages. Le serveur MCP ne lance une passerelle qu'avec `mcp --allow-plc
+  <names>`. La vérification du projet joue les scénarios avec le programme intégré, pour
+  donner le même résultat sur chaque ordinateur.
+
 ## Appareils de protection et défauts
 
 Un disjoncteur, un fusible ou un disjoncteur moteur avec un article déclenche comme
@@ -160,7 +194,8 @@ déclenché à quel courant.
 
 Un chemin sans résistance entre deux potentiels de tension différente, ou aux bornes
 d'une alimentation ou d'un transformateur, est un court-circuit : un bouton-poussoir
-entre deux phases, un contact qui relie +24V et 0V, un appareil avec un défaut.
+entre deux phases, un contact qui relie +24V et 0V, un appareil avec un défaut,
+ou des fils seuls, qui en sont un dès le début.
 L'éditeur le signale avec les potentiels qu'il relie et les appareils qui le forment,
 et la page montre ces appareils en magenta tant qu'il dure. Un appareil de protection
 sur le chemin déclenche ; sans lui le court-circuit dure jusqu'à ce que le chemin

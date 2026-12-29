@@ -4,6 +4,8 @@ Regletas de bornes con bornes de varios niveles y accesorios, conectores, tarjet
 
 Un borne nuevo se añade con el número siguiente a la regleta del último borne colocado o seleccionado; sin él comienza con el número 1 una regleta nueva con el siguiente identificador libre (`-X2` cuando existe `-X1`), nombrada según el formato de los identificadores de dispositivo del proyecto.
 
+Con una **dirección de búsqueda** (Izquierda, Derecha, Arriba o Abajo), un borne nuevo se añade en cambio a la regleta del borne más cercano en esa dirección desde donde se coloca, y un contacto u otra función sin identificador propio toma el identificador del dispositivo más cercano con su letra; si no hay ninguno en esa dirección comienza una regleta o un dispositivo nuevo, y mientras cuelga del cursor muestra el identificador que tomará o `-X?`. El proyecto la fija con el ajuste *Dirección de búsqueda de la adopción de regleta y identificador* (`set_setting search_direction Left`, también en el nivel de la empresa, del puesto de trabajo o del usuario), una página la sustituye con la propiedad del mismo nombre (`set_properties` con `page.search_direction`; vacía: como el proyecto). Sin dirección de búsqueda, los bornes y los contactos se añaden como antes a la última regleta o dispositivo colocado.
+
 ## Editor de regletas de bornes
 
 Orden de los bornes (subir / bajar, ordenar; `move_terminal` coloca un borne delante de otro, y un borne nuevo ocupa su lugar entre sus vecinos según su designación), renumeración 1 … n,
@@ -15,7 +17,7 @@ longitud de la regleta en el armario, puntos de conexión por borne); **accesori
 automáticos** a partir de los datos técnicos de los artículos de borne
 (`End bracket: …`, `End plate: …`, `Jumper: …` con artículos de puente `Poles: n`; un artículo de soporte final en la
 lista de artículos de la regleta, grupo de productos `End bracket`, sustituye al de los
-datos técnicos): un
+datos técnicos, esté donde esté en la lista): un
 soporte final en ambos extremos, una tapa final después del último borne de cada
 artículo, puentes enchufables de la longitud más corta que encaje (cortados si son más
 largos, con los dientes partidos en los bornes intermedios) – en la lista de
@@ -25,7 +27,7 @@ tiene un interruptor para los accesorios automáticos.
 **Bornes de varios niveles**: un borne en el nivel 2 o superior se asienta en el bloque
 del borne anterior (un artículo por bloque, dato técnico `Levels: 2`); el diagrama de
 bornes lista cada nivel, la disposición del carril y la lista de materiales cuentan
-bloques, y la comprobación notifica más niveles de los que tiene el artículo. El nivel también puede fijarse en el propio símbolo del borne (`set_terminal` con `id`,
+bloques, y la comprobación notifica más niveles de los que tiene el artículo. En la disposición del armario, un borne de un nivel superior se cablea a los puntos de conexión de su bloque, también con una designación propia. El nivel también puede fijarse en el propio símbolo del borne (`set_terminal` con `id`,
 el id del símbolo que da `get_strip`; un número de borne como `3@2` en la tabla de
 bornes, las propiedades, la ventana de regletas de bornes, `set_properties` o la
 etiqueta de `place_symbol` / `update_symbol`; el campo *Nivel de borne* de las
@@ -48,9 +50,10 @@ que los mezclaría, o un cambio de nivel que daría una misma clave a dos símbo
 rechaza con el motivo, y solo los bornes en páginas de esquema tienen niveles. La
 comprobación notifica una designación con niveles de ambos sitios, un bloque con dos
 bornes en un nivel y un nivel en el archivo del proyecto que no es de 1 a 9 (cuenta como ningún nivel, igual
-que 0; uno que no es un número entero hasta 255 se pierde al guardar). Un puente pertenece a la clave de un borne y une exactamente los bornes
-de sus claves, también en un mismo nivel de un bloque a otro; sigue a su borne a otro
-nivel salvo que otro símbolo conserve la clave antigua. En la ventana de regletas de bornes y en el campo *Nivel de borne*, un borne cuya
+que 0; uno que no es un número entero hasta 255 se pierde al guardar). Un puente es una cadena de enlaces entre
+bornes: une exactamente los bornes que enlaza, también en un mismo nivel de un bloque a
+otro, y se queda en ellos cuando cambian de designación, nivel o lugar; borrar un borne en
+medio de un puente une a sus vecinos. En la ventana de regletas de bornes y en el campo *Nivel de borne*, un borne cuya
 designación tiene también otro borne del esquema recibe el nuevo nivel en su propio
 símbolo, de modo que bornes colocados como `3`, `3`, `3` pasan a ser uno a uno los
 niveles de un bloque (una colocación adicional de un borne es el mismo borne); una
@@ -68,7 +71,11 @@ su bloque (los artículos no tienen puntos por nivel), y un cable entre dos nive
 designación se trata como uno entre dos bornes de la regleta. **Tipos
 de puente**: puentes enchufables (dato técnico `Jumper`), puentes de silleta
 (`Saddle jumper`) y puentes de cable (cualquier nivel, sin artículo); los puentes
-enchufables y los de silleta deben quedarse en un mismo nivel. Comandos:
+enchufables y los de silleta deben quedarse en un mismo nivel. **Sin cables
+donde hay un puente**: los bornes en un puente (que no sea de cable), en una barra o en el
+carril de montaje ya están unidos; una línea entre dos de ellos figura por eso en la lista
+de conexiones como ese puente y no se cablea, corta ni marca, y una cadena de dispositivos
+no recibe un segundo cable hacia ellos; un conductor de cable sigue siendo un conductor. Un cable entre dos bornas de una misma regleta (un puente de cable, o una línea sin puente) se cablea: figura con su longitud en la lista de control del cableado, como unión dentro de la regleta que no se tiende por los canales. Comandos:
 `list_strips`, `add_strip`, `add_spare_terminal`, `get_strip`, `set_terminal`, `set_jumper_kind`, `set_strip`,
 `move_terminal`, `renumber_strip`, `renumber_jumpers`.
 
@@ -94,8 +101,10 @@ permitidos, sin artículo de puente; una barra N interrumpida es una barra por t
 Una barra toca cada borne sobre el que descansa: una que pasa un borne que no le pertenece
 la señala la verificación de las regletas; la lista de materiales cuenta su longitud en
 metros (dato técnico `Busbar` del artículo de borne: el artículo de la barra, los anchos
-de los bornes su longitud). *Renumerar puentes 1 … n* en la ventana de la regleta numera
-los puentes en el orden de la regleta desde 1.
+de los bornes su longitud). Los números de
+puente no se guardan: las cadenas se numeran 1 … n por sí solas en el orden de la regleta,
+así que *Renumerar puentes 1 … n* en la ventana de la regleta (`renumber_jumpers`) no
+cambia nada.
 **PE por el carril de montaje** (ventana de la regleta, `set_strip pe_rail=true`): los
 bornes PE de la regleta tocan el carril de montaje y están unidos entre sí y con los de
 las demás regletas así del mismo cuadro (el armario donde están colocadas, si no sus
@@ -114,6 +123,10 @@ ellos; un número puesto a mano en un lado lo toman los demás. Con *Un número 
 (entre dos puntos de conexión)* un lado que continúa hacia otro hilo conserva sus propios
 números. La verificación *Cables y números de hilo* avisa cuando los lados llevan números
 distintos, p. ej. tras activar la opción y antes de volver a numerar las conexiones.
+
+**Lado externo abajo** (ventana de la regleta, `set_strip external_side=bottom`): el lado superior
+de un borne es el externo en el plano de bornes y en las conexiones de bornes. En una regleta
+dibujada entre los aparatos del armario arriba y el campo abajo es el lado inferior.
 
 Las **designaciones de los puntos de conexión** de una borna (p. ej. `a` / `b`, `a` … `d` en
 la borna con cuatro puntos de conexión) se introducen en *Propiedades › Puntos de conexión*
@@ -136,6 +149,41 @@ artículos con funciones `Plug pin` dan el número de pines (los pines no usados
 como reserva). La comprobación notifica los pines colocados dos veces y más pines de los
 que tienen los artículos del conector; la exportación KBL nombra el artículo de carcasa
 de los conectores con todas las cavidades del artículo.
+
+**Conector complementario de otra identificación.** Se elige en *Conector complementario* en la ventana de conectores
+(*ninguno* lo desacopla) o con `couple_plugs`. El conector de un dispositivo lleva la identificación del dispositivo
+delante de la suya (`-A1-X1`) y se acopla igual con un conector como `-X5`. Cada pin muestra la identificación del
+complementario y el lugar del pin con el que se acopla (`-X5 /2.4`), un enlace en el editor y en el PDF. Un pin que la
+definición del complementario tiene y ninguna página muestra se nombra solo con la identificación; un pin sin pareja no
+muestra nada. En una fila de pines el primero nombra el complementario, como la identificación, y los demás
+muestran solo el lugar (`/2.4`). La
+visualización y el aspecto de la referencia siguen los ajustes de las demás referencias cruzadas. Los pines macho y
+hembra de una misma identificación no muestran ninguna.
+
+**Definición de un conector.** Un conector se puede definir antes de colocar un pin: escriba su identificador en
+*Nuevo conector* en la ventana de conectores (`define_plug`), o pulse *Definir* en un conector con pines colocados, que la
+definición recoge. La definición dice si es un conector, un acoplador o una base, y si sus pines son macho, hembra o
+ambos, y contiene un texto de función y los pines (`add_plug_pins`, `remove_plug_pins`, `rename_plug_pin`). Una carcasa
+añadida aporta los pines de sus definiciones de función; su `Gender` da el lado. Los pines sin símbolo aparecen como no
+colocados en la ventana de conectores, en el navegador de regletas y conectores y en *No colocados*: haga clic en uno o
+arrástrelo a la página. Un pin colocado con el identificador del conector toma el primero que encaja; si no hay ninguno,
+es un pin más del conector. Al borrar el último pin colocado el conector se queda; al borrar el dispositivo desaparece.
+La copia de un pin es un conector nuevo con toda la definición; un pin cortado vuelve a ocupar su lugar.
+
+Los contactos son artículos en pines sueltos (`set_plug_contacts`, o la columna *Contactos* de la ventana de conectores).
+La lista de artículos cuenta la carcasa una vez y cada contacto una vez por pin, estén o no colocados los pines. Los
+conectores definidos con pines del mismo lado, los dos macho o los dos hembra, no se pueden acoplar, y la comprobación
+notifica más pines definidos de los que tiene la carcasa. Los conectores sin definición funcionan como antes. *Eliminar* en la
+ventana de conectores (`delete_device`) elimina el conector con sus símbolos y artículos.
+
+**Una línea por lado.** La ventana de conectores muestra cada lado de un pin en una línea propia, macho y hembra, con la
+carcasa, los contactos, el destino, el potencial, el hilo de cable y el texto de función de ese lado; los pines de un
+conector acoplado están junto a los del conector. *Contactos* en una línea fija los contactos de su lado
+(`set_plug_contacts` con `side`); los del otro lado se conservan. Un contacto fijado para ambos lados aparece en el lado
+que indica su `Gender`, sin indicación en el lado macho, y se cuenta una vez. *Columnas* elige las columnas, y *Añadir
+propiedad* añade una con una propiedad del pin o del conector. La elección se guarda con una vista del proyecto
+(`plug_sides`), en un solo paso de deshacer: una vista integrada se copia primero al proyecto.
+Una propiedad del pin queda vacía en un lado sin símbolo.
 
 ## Asignación de pines de conectores y cables planos
 
@@ -192,6 +240,11 @@ pines no usados se arrastran a la página. El botón junto a *Regletas de bornes
 ventana de regletas) crea una regleta sin bornes; **Añadir un borne de reserva** en el
 menú de una regleta añade uno al final, listo para arrastrarlo a la página.
 
+*Mostrar como lista* junto a *Conectores* muestra los lados de los pines de todos los conectores en lugar del árbol: el
+campo de arriba los filtra, un clic en un encabezado ordena, *Columnas* elige las columnas y *Elegir vista* toma otra
+vista de la raíz `plug_side`, con su propio filtro, orden y grupos. La lista y la ventana de conectores muestran las
+mismas columnas.
+
 ## Navegador de PLC
 
 **Navegador de PLC** (pestaña de navegador *PLC*): las tarjetas con sus canales en el
@@ -225,7 +278,10 @@ notifican las direcciones usadas en varias tarjetas. Cada exportación escribe l
 las variables en los caracteres y la longitud que acepta su herramienta (`ä` como `ae`, un
 espacio como `_`; como máximo 24 caracteres para STEP 7, 32 para Control Expert, 40 para
 Studio 5000, 128 para TIA Portal), los mantiene únicos y lista tras la exportación cada nombre
-simbólico que cambió.
+simbólico que cambió. La lista para TwinCAT 3 se probó con TwinCAT 3.1.4024: *Agregar ›
+Elemento existente* la toma sin cambios, y como es `qualified_only`, el programa nombra sus
+variables con el nombre de la lista, `GVL_IO.Start`. La simulación puede funcionar con el
+propio TwinCAT ([Un PLC externo](simulation.md#un-plc-externo)).
 
 ## Marcado
 
@@ -243,6 +299,5 @@ Los **esquemas de marcado** eligen los marcadores, las columnas y su orden, el
 separador, el encabezado y una fila por etiqueta impresa, para la exportación CSV /
 texto y Excel; tablas de importación integradas para Phoenix Contact CLIP PROJECT,
 Weidmüller M-Print PRO, Brady, Murrplastik y Partex (puntos de partida – cópielos y
-ajústelos a la versión del programa), los esquemas propios se guardan en el proyecto
-(comandos `marking_schemes`, `set_marking_scheme`, `move_marking_column`,
+ajústelos a la versión del programa), los esquemas propios se guardan en el proyecto; el de una norma del proyecto tiene prioridad y se copia para cambiarlo (comandos `marking_schemes`, `set_marking_scheme`, `move_marking_column`,
 exportadores `marking` / `marking_xlsx` con `scheme`).

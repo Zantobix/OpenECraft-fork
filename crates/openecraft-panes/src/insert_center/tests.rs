@@ -5,6 +5,11 @@ fn entries(node: &CatalogNode) -> Vec<Entry> {
     node.children.iter().flat_map(entries).chain(node.items.iter().map(|(_, e)| e.clone())).collect()
 }
 
+/// The macros of a library, as the panes hand them over.
+fn all(lib: &openecraft_core::macros::MacroLibrary) -> Vec<&Macro> {
+    lib.macros.iter().collect()
+}
+
 /// The prefixes of the nodes from the top to the one that holds `entry`.
 fn path_of(nodes: &[CatalogNode], entry: &Entry) -> Option<Vec<String>> {
     for n in nodes {
@@ -20,7 +25,7 @@ fn path_of(nodes: &[CatalogNode], entry: &Entry) -> Option<Vec<String>> {
 }
 
 fn no_parts() -> PartsDb {
-    PartsDb { parts: vec![] }
+    PartsDb::new(vec![])
 }
 
 fn user_project() -> Project {
@@ -111,14 +116,14 @@ fn search_finds_the_start_of_a_number() {
     assert!(found.contains(&Entry::Symbol("no".into())), "the NO contact is 1.10.20.10.2.0.1.A");
     assert!(!found.contains(&Entry::Symbol("coil".into())));
     // Whole segments only: `1.1` is no start of `1.10`.
-    assert!(!InsertCenter { query: "1.1".into(), ..Default::default() }.matches_number(&ItemNumber::parse("1.10.20").unwrap()));
+    assert!(!InsertCenter { query: "1.1".into(), ..Default::default() }.matches_entry(&[], Some(&ItemNumber::parse("1.10.20").unwrap())));
 }
 
 /// A digit alone is no number search: `3` would bring the whole trade 3 (process engineering).
 #[test]
 fn a_digit_alone_finds_texts_only() {
     let center = InsertCenter { query: "3".into(), ..Default::default() };
-    assert!(!center.matches_number(&ItemNumber::parse("3.10.10.10.2.0.1.A").unwrap()));
+    assert!(!center.matches_entry(&[], Some(&ItemNumber::parse("3.10.10.10.2.0.1.A").unwrap())));
     let found: Vec<Entry> = symbol_tree(&Project::default(), &no_parts(), &center).iter().flat_map(entries).collect();
     assert!(!found.contains(&Entry::Symbol("pid_pump".into())), "3.10.10.10.2.0.1.A, no 3 in its texts");
     assert!(found.iter().all(|e| match e {
@@ -132,15 +137,15 @@ fn a_digit_alone_finds_texts_only() {
 fn a_number_is_one_word_of_the_search() {
     let n = ItemNumber::parse("1.10.20.10.2.0.1.A").unwrap();
     for query in ["1.10.20", "1.10.20.", "1.10.*", "1.?0.20", "1.10.20.10.2.0.1.a"] {
-        assert!(InsertCenter { query: query.into(), ..Default::default() }.matches_number(&n), "{query}");
+        assert!(InsertCenter { query: query.into(), ..Default::default() }.matches_entry(&[], Some(&n)), "{query}");
     }
-    assert!(!InsertCenter { query: "1.".into(), ..Default::default() }.matches_number(&ItemNumber::parse("2.10").unwrap()));
+    assert!(!InsertCenter { query: "1.".into(), ..Default::default() }.matches_entry(&[], Some(&ItemNumber::parse("2.10").unwrap())));
     let center = InsertCenter { query: "1.10.20 nc".into(), ..Default::default() };
     let found: Vec<Entry> = symbol_tree(&Project::default(), &no_parts(), &center).iter().flat_map(entries).collect();
     assert!(found.contains(&Entry::Symbol("nc".into())) && !found.contains(&Entry::Symbol("no".into())), "{found:?}");
     let mut lib = openecraft_core::macros::MacroLibrary::default();
     lib.macros.push(openecraft_core::macros::Macro { name: "M1".into(), category: "Motors".into(), ..Default::default() });
-    let tree = macro_tree(&lib, &InsertCenter { query: "motors.m1".into(), ..Default::default() });
+    let tree = macro_tree(&all(&lib), &InsertCenter { query: "motors.m1".into(), ..Default::default() });
     assert_eq!(tree.count, 1);
 }
 
@@ -165,7 +170,21 @@ fn searching_a_node_title_lists_its_symbols() {
     }
     let center = InsertCenter { query: openecraft_core::symbols::Category::Nfpa.title().into(), ..Default::default() };
     let found: Vec<Entry> = symbol_tree(&Project::default(), &no_parts(), &center).iter().flat_map(entries).collect();
-    assert!(found.contains(&Entry::Symbol("nfpa_no".into())));
+    assert!(found.contains(&Entry::Symbol("nfpa_ol".into())), "an NFPA symbol without an IEC twin keeps its key");
+    assert!(!found.contains(&Entry::Symbol("nfpa_no".into())), "an alias is not offered");
+}
+
+/// The old keys of the national sets and of NFPA are not offered (roadmap 3.32); the project's
+/// standards draw the IEC keys.
+#[test]
+fn the_aliases_of_the_standards_are_not_offered() {
+    let found: Vec<Entry> = symbol_tree(&Project::default(), &no_parts(), &InsertCenter::default()).iter().flat_map(entries).collect();
+    for alias in ["gb_coil_km", "gost_no", "jis_lamp", "ch_term", "nfpa_no"] {
+        assert!(!found.contains(&Entry::Symbol(alias.into())), "{alias}");
+    }
+    for key in ["coil", "term", "no", "nfpa_ol"] {
+        assert!(found.contains(&Entry::Symbol(key.into())), "{key}");
+    }
 }
 
 /// The single-line symbols of overview pages have a node of their own, closed at first.
@@ -193,7 +212,7 @@ fn macros_grouped_by_category() {
     use openecraft_core::macros::{Macro, MacroLibrary};
     let m = |name: &str, category: &str| Macro { name: name.into(), category: category.into(), ..Default::default() };
     let lib = MacroLibrary { macros: vec![m("Fan", "Motors / Star-delta"), m("Pump", "Motors / Star-delta"), m("Feed", "Motors / Direct"), m("Loose", "")] };
-    let root = macro_tree(&lib, &InsertCenter::default());
+    let root = macro_tree(&all(&lib), &InsertCenter::default());
     assert_eq!(root.count, 4);
     assert_eq!(root.items.iter().map(|(_, e)| e.clone()).collect::<Vec<_>>(), [Entry::Macro("Loose".into())]);
     let motors = &root.children[0];
@@ -201,7 +220,7 @@ fn macros_grouped_by_category() {
     let titles: Vec<&str> = motors.children.iter().map(|n| n.title.as_str()).collect();
     assert_eq!(titles, ["Direct", "Star-delta"]);
     assert_eq!(entries(&motors.children[1]), [Entry::Macro("Fan".into()), Entry::Macro("Pump".into())]);
-    let found = macro_tree(&lib, &InsertCenter { query: "pump".into(), ..Default::default() });
+    let found = macro_tree(&all(&lib), &InsertCenter { query: "pump".into(), ..Default::default() });
     assert_eq!(entries(&found), [Entry::Macro("Pump".into())]);
     // One category of one subcategory: one node with both names.
     assert_eq!(found.children[0].title, "Motors / Star-delta");
@@ -213,7 +232,7 @@ fn flat_macro_categories_with_a_slash_stay_one_node() {
     use openecraft_core::macros::{Macro, MacroLibrary};
     let m = |name: &str, category: &str| Macro { name: name.into(), category: category.into(), ..Default::default() };
     let lib = MacroLibrary { macros: vec![m("DI 16", "I/O modules"), m("DO 16", "I/O modules"), m("PSU", "AC/DC converters")] };
-    let root = macro_tree(&lib, &InsertCenter::default());
+    let root = macro_tree(&all(&lib), &InsertCenter::default());
     let titles: Vec<&str> = root.children.iter().map(|n| n.title.as_str()).collect();
     assert_eq!(titles, ["AC/DC converters", "I/O modules"]);
     assert_eq!(root.children[1].count, 2);
@@ -225,7 +244,7 @@ fn macros_in_natural_order() {
     use openecraft_core::macros::{Macro, MacroLibrary};
     let m = |name: &str| Macro { name: name.into(), category: "Motors".into(), ..Default::default() };
     let lib = MacroLibrary { macros: vec![m("Motor 10 kW"), m("Motor 2 kW"), m("Motor 2.2 kW")] };
-    let root = macro_tree(&lib, &InsertCenter::default());
+    let root = macro_tree(&all(&lib), &InsertCenter::default());
     assert_eq!(entries(&root), [Entry::Macro("Motor 2 kW".into()), Entry::Macro("Motor 2.2 kW".into()), Entry::Macro("Motor 10 kW".into())]);
 }
 
@@ -234,10 +253,10 @@ fn macros_in_natural_order() {
 fn unnamed_macros_stay_listed() {
     use openecraft_core::macros::{Macro, MacroLibrary};
     let lib = MacroLibrary { macros: vec![Macro { name: "Fan".into(), category: "Motors".into(), ..Default::default() }, Macro { name: " ".into(), category: "EPLAN".into(), ..Default::default() }] };
-    let root = macro_tree(&lib, &InsertCenter::default());
+    let root = macro_tree(&all(&lib), &InsertCenter::default());
     assert_eq!(root.count, 2);
     assert!(root.items.iter().any(|(n, e)| n.is_none() && *e == Entry::Macro(" ".into())));
-    let found = macro_tree(&lib, &InsertCenter { query: "Motors.Fan".into(), ..Default::default() });
+    let found = macro_tree(&all(&lib), &InsertCenter { query: "Motors.Fan".into(), ..Default::default() });
     assert_eq!(entries(&found), [Entry::Macro("Fan".into())], "found by its number");
 }
 
@@ -247,13 +266,40 @@ fn macro_tree_is_cached_until_the_library_or_the_search_changes() {
     let mut lib = MacroLibrary { macros: vec![Macro { name: "Fan".into(), category: "Motors".into(), ..Default::default() }] };
     let mut center = InsertCenter::default();
     let mut cache = CatalogCache::default();
-    let first = cache.macros(&lib, &center);
-    assert!(Arc::ptr_eq(&first, &cache.macros(&lib, &center)), "a frame without changes reuses the tree");
+    let first = cache.macros(&all(&lib), &center);
+    assert!(Arc::ptr_eq(&first, &cache.macros(&all(&lib), &center)), "a frame without changes reuses the tree");
     lib.macros[0].category = "Pumps".into();
-    let renamed = cache.macros(&lib, &center);
+    let renamed = cache.macros(&all(&lib), &center);
     assert_eq!(renamed.children[0].title, "Pumps");
+    lib.macros[0].value_sets.push(openecraft_core::macros::ValueSet { name: "Small".into(), ..Default::default() });
+    assert_eq!(entries(&cache.macros(&all(&lib), &center)).len(), 2);
+    lib.macros[0].value_sets[0].name = "Large".into();
+    assert!(entries(&cache.macros(&all(&lib), &center)).contains(&Entry::Preset("Fan".into(), "Large".into())));
     center.query = "nothing".into();
-    assert_eq!(cache.macros(&lib, &center).count, 0);
+    assert_eq!(cache.macros(&all(&lib), &center).count, 0);
+}
+
+#[test]
+fn the_presets_of_a_macro_are_listed_below_it() {
+    use openecraft_core::macros::{Macro, MacroLibrary, ValueSet};
+    let m = |name: &str, category: &str, presets: &[&str]| {
+        let value_sets = presets.iter().map(|p| ValueSet { name: p.to_string(), ..Default::default() }).collect();
+        Macro { name: name.into(), category: category.into(), value_sets, ..Default::default() }
+    };
+    let lib = MacroLibrary { macros: vec![m("Socket", "Outlets", &["Triple", " ", "Double"]), m("Switch", "Outlets", &[]), m("Loose", "", &["Red"])] };
+    let find = |query: &str| {
+        let root = macro_tree(&all(&lib), &InsertCenter { query: query.into(), ..Default::default() });
+        (root.count, entries(&root))
+    };
+    let (socket, switch) = (Entry::Macro("Socket".into()), Entry::Macro("Switch".into()));
+    let preset = |name: &str| Entry::Preset("Socket".into(), name.into());
+    let root = macro_tree(&all(&lib), &InsertCenter::default());
+    assert_eq!((root.count, entries(&root.children[0])), (3, vec![socket.clone(), preset("Triple"), preset("Double"), switch]), "presets are not counted");
+    assert_eq!(root.items.iter().map(|(_, e)| e.clone()).collect::<Vec<_>>(), [Entry::Macro("Loose".into()), Entry::Preset("Loose".into(), "Red".into())]);
+    // Found by its preset the macro is there with that one, found by itself with all.
+    assert_eq!(find("double"), (1, vec![socket.clone(), preset("Double")]));
+    assert_eq!(find("socket triple"), (1, vec![socket.clone(), preset("Triple")]));
+    assert_eq!(find("socket"), (1, vec![socket, preset("Triple"), preset("Double")]));
 }
 
 #[test]
@@ -261,7 +307,7 @@ fn favorite_keys_still_resolve() {
     let prj = user_project();
     let nodes = symbol_tree(&prj, &no_parts(), &InsertCenter::default());
     let all: Vec<Entry> = nodes.iter().flat_map(entries).collect();
-    assert!(all.len() > 500);
+    assert!(all.len() > 400);
     for e in &all {
         assert_eq!(Entry::from_key(&e.key()).as_ref(), Some(e));
         let Entry::Symbol(k) = e else { panic!("{e:?}") };
@@ -274,7 +320,7 @@ fn favorite_keys_still_resolve() {
 fn catalog_scrolling_reuses_groups_and_edits_refresh_search_results() {
     use openecraft_core::{parts::Part, symlib::UserSymbol};
     let mut prj = Project::default();
-    let mut db = PartsDb { parts: vec![] };
+    let mut db = PartsDb::new(vec![]);
     prj.symbols.push(UserSymbol { key: "user:scroll".into(), name: "Scroll relay".into(), library: "Scroll library".into(), ..Default::default() });
     let mut center = InsertCenter { query: "Scroll".into(), ..Default::default() };
     let mut cache = CatalogCache::default();
@@ -294,7 +340,7 @@ fn catalog_scrolling_reuses_groups_and_edits_refresh_search_results() {
     prj.parts.push(Part { number: "local".into(), ..Default::default() });
     let local = cache.get(&prj, &db, &center);
     assert!(!Arc::ptr_eq(&local, &renamed));
-    db.parts.push(Part { number: "global".into(), ..Default::default() });
+    db.push(Part { number: "global".into(), ..Default::default() });
     let catalog = cache.get(&prj, &db, &center);
     assert!(!Arc::ptr_eq(&catalog, &local));
     openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || {
@@ -302,44 +348,6 @@ fn catalog_scrolling_reuses_groups_and_edits_refresh_search_results() {
     });
     let replacement = Project::default();
     assert!(cache.get(&replacement, &db, &center).is_empty());
-}
-
-#[test]
-fn unplaced_results_are_reused_and_invalidated_by_edits_undo_replacement_and_catalog() {
-    use openecraft_core::{history::History, model::potentials::PotentialDef};
-    let mut prj = Project::default();
-    let mut history = History::new(&prj);
-    let mut db = PartsDb { parts: vec![] };
-    let mut cache = UnplacedCache::default();
-    let original = cache.get(&prj, &db, history.rev).to_vec();
-    let allocation = cache.entries.as_ptr();
-    assert_eq!(cache.get(&prj, &db, history.rev).as_ptr(), allocation);
-    prj.potentials.push(PotentialDef { name: "+48V".into(), ..Default::default() });
-    commit(&mut history, &prj);
-    assert!(cache.get(&prj, &db, history.rev).iter().any(|u| u.label == "+48V"));
-    history.undo(&mut prj);
-    assert_eq!(cache.get(&prj, &db, history.rev), original);
-    history.redo(&mut prj);
-    assert!(cache.get(&prj, &db, history.rev).iter().any(|u| u.label == "+48V"));
-    // Session::replace advances the history revision even for a new project.
-    assert_eq!(cache.get(&Project::default(), &db, history.rev + 1), original);
-    prj.devices.insert("-K99".into(), openecraft_core::model::DeviceData {
-        parts: vec![openecraft_core::parts::PartRef { number: "catalog-relay".into(), ..Default::default() }],
-        ..Default::default()
-    });
-    commit(&mut history, &prj);
-    assert!(!cache.get(&prj, &db, history.rev).iter().any(|u| u.tag == "-K99"));
-    db.parts.push(openecraft_core::parts::Part {
-        number: "catalog-relay".into(),
-        functions: vec![openecraft_core::parts::FunctionTemplate::new(openecraft_core::parts::FnKind::No, "13 14")],
-        ..Default::default()
-    });
-    assert!(cache.get(&prj, &db, history.rev).iter().any(|u| u.tag == "-K99" && u.pins == ["13", "14"]));
-    assert_eq!(cache.key.as_ref().unwrap().2, db);
-    openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || {
-        cache.get(&prj, &db, history.rev);
-        assert_eq!(cache.key.as_ref().unwrap().1, openecraft_i18n::Lang::De);
-    });
 }
 
 #[test]
@@ -368,17 +376,17 @@ fn card_variants_form_one_loose_entry_or_one_catalog_device() {
     }
     p.symbols.push(UserSymbol { key: "user:ema:EL1008:4:0".into(), ..Default::default() });
     part.eplan_variants.push(serde_json::json!({"symbol":{"key":"user:ema:EL1008:4:0"}}).into());
-    let mut db = PartsDb { parts: vec![] };
+    let mut db = PartsDb::new(vec![]);
     let loose = listed_user_symbols(&p, &db);
     assert_eq!(loose.len(), 1);
     assert_eq!(loose[0].key, "user:ema:EL1008:1:0");
-    db.parts.push(part);
+    db.push(part);
     assert!(listed_user_symbols(&p, &db).is_empty());
 }
 
 #[test]
 fn keys_round_trip() {
-    for e in [Entry::Symbol("coil".into()), Entry::Macro("Motor star-delta".into()), Entry::Part("3RT2016:1BB41".into()), Entry::Family("socket.schuko".into()), Entry::Preset("socket.schuko".into(), "outdoor".into())] {
+    for e in [Entry::Symbol("coil".into()), Entry::Macro("Motor star-delta".into()), Entry::Preset("Pump: 2".into(), "1.5 kW: DOL".into()), Entry::Part("3RT2016:1BB41".into()), Entry::Family("socket.schuko".into()), Entry::FamilyPreset("socket.schuko".into(), "outdoor".into())] {
         assert_eq!(Entry::from_key(&e.key()), Some(e));
     }
     assert_eq!(Entry::from_key("symbol:"), None);
@@ -436,7 +444,7 @@ fn search_finds_abbreviations_and_synonyms() {
     assert!(ic.matches(&["Leitungsschutzschalter B16", "Hager"]));
     // The built-in symbols are found by their abbreviations too.
     ic.query = "RCD".into();
-    let nodes = symbol_tree(&Project::default(), &PartsDb { parts: vec![] }, &ic);
+    let nodes = symbol_tree(&Project::default(), &PartsDb::new(vec![]), &ic);
     assert!(nodes.iter().flat_map(entries).any(|e| e == Entry::Symbol("rcd4".into())));
 }
 
@@ -502,11 +510,67 @@ fn drawings_of_device_families_are_no_loose_symbols() {
     let mut p = Project::default();
     openecraft_core::families::drawings::ensure(&mut p, "socket.schuko", openecraft_core::families::drawings::Drawing::Schematic, &|_, _| None).unwrap();
     assert!(!p.symbols.is_empty());
-    assert!(listed_user_symbols(&p, &PartsDb { parts: vec![] }).is_empty());
+    assert!(listed_user_symbols(&p, &no_parts()).is_empty());
 }
 
-/// Makes what `prj` changed since the committed project one step of `h`, as the typed ops of the change.
-fn commit(h: &mut openecraft_core::history::History, prj: &Project) -> bool {
-    let ops = openecraft_core::engine::diff(h.committed(), prj).into_iter().map(openecraft_core::engine::Op::Typed).collect();
-    h.track_ops(prj, ops, "")
+#[test]
+fn builtin_tree_has_the_paths_of_the_insert_center() {
+    // The symbol editor's *Copy built-in…* finds a symbol where the Insert center shows it.
+    let center = InsertCenter::default();
+    let heater = Entry::Symbol("heater".into());
+    let all = symbol_tree(&Project::default(), &no_parts(), &center);
+    let builtin = builtin_symbol_tree(&center, &[], &Default::default());
+    assert_eq!(path_of(&builtin, &heater), path_of(&all, &heater));
+    assert!(path_of(&builtin, &heater).is_some_and(|p| p.iter().any(|s| s == "1.180.10")));
+    let center = InsertCenter { query: "heating".into(), ..Default::default() };
+    let found: Vec<Entry> = builtin_symbol_tree(&center, &[], &Default::default()).iter().flat_map(entries).collect();
+    assert!(found.contains(&heater) && found.iter().all(|e| matches!(e, Entry::Symbol(_))));
+}
+
+#[test]
+fn the_copy_of_a_built_in_symbol_is_listed_beside_it() {
+    let mut prj = Project::default();
+    let mut copy = openecraft_core::symlib::from_def(openecraft_core::symbols::builtin("heater").unwrap(), &prj.symbols);
+    copy.name = "Heater 1 kW".into();
+    let key = copy.key.clone();
+    prj.symbols.push(copy);
+    let tree = builtin_symbol_tree(&InsertCenter::default(), &prj.symbols, &Default::default());
+    let heater = Entry::Symbol("heater".into());
+    assert_eq!(path_of(&tree, &Entry::Symbol(key.clone())), path_of(&tree, &heater));
+    let center = InsertCenter { query: "1 kW".into(), ..Default::default() };
+    let found: Vec<Entry> = builtin_symbol_tree(&center, &prj.symbols, &Default::default()).iter().flat_map(entries).collect();
+    assert!(found.contains(&Entry::Symbol(key)));
+}
+
+#[test]
+fn a_project_symbol_shows_its_item_number_and_is_found_by_it() {
+    let mut prj = user_project();
+    prj.symbols.iter_mut().find(|u| u.key == "user:valve").unwrap().number = "2.10.10.10.0.10.1.A".into();
+    let valve = |nodes: &[CatalogNode]| nodes.iter().find(|n| n.prefix == "user:Plant").and_then(|n| n.items.iter().find(|(_, e)| *e == Entry::Symbol("user:valve".into())).cloned());
+    let (number, _) = valve(&symbol_tree(&prj, &no_parts(), &InsertCenter::default())).expect("listed in its library");
+    assert_eq!(number.map(|n| n.to_string()).as_deref(), Some("2.10.10.10.0.10.1.A"));
+    let search = |query: &str| valve(&symbol_tree(&prj, &no_parts(), &InsertCenter { query: query.into(), ..Default::default() }));
+    assert!(search("2.10.10").is_some(), "found by the start of its number");
+    assert!(search("2.20.10").is_none());
+}
+
+#[test]
+fn a_retired_symbol_is_not_offered_also_by_its_exact_name() {
+    let mut prj = user_project();
+    let mut copy = openecraft_core::symlib::from_def(openecraft_core::symbols::builtin("heater").unwrap(), &prj.symbols);
+    copy.name = "Heater 1 kW".into();
+    prj.symbols.push(copy);
+    let mut cache = CatalogCache::default();
+    let mut shown = |prj: &Project, query: &str| -> Vec<Entry> { cache.get(prj, &no_parts(), &InsertCenter { query: query.into(), ..Default::default() }).iter().flat_map(entries).collect() };
+    let keys: Vec<Entry> = prj.symbols.iter().map(|u| Entry::Symbol(u.key.clone())).collect();
+    assert!(keys.iter().all(|k| shown(&prj, "").contains(k)));
+    for u in prj.symbols.iter_mut() {
+        u.retired = true;
+    }
+    for query in ["", "Valve block", "Heater 1 kW"] {
+        assert!(!shown(&prj, query).iter().any(|e| keys.contains(e)), "{query}");
+    }
+    assert!(shown(&prj, "").contains(&Entry::Symbol("heater".into())), "the built-in symbol stays");
+    prj.symbols[0].retired = false;
+    assert!(shown(&prj, "Valve block").contains(&keys[0]), "offered again");
 }

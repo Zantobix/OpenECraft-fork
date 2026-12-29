@@ -19,32 +19,61 @@ settings or from their project template. For example:
 looks the key up in the first standard, then in the next, down to General; the first standard that has it wins. So
 the client's standard only has to hold what differs, NFPA supplies the rest, and General catches everything else.
 
-- **The same for every kind:** symbols, macros, plot frames, forms, title blocks, report definitions, tables,
-  schemes, property arrangements and parts all resolve the same way. A kind can have a list of its own, for example
-  the client's plot frames with IEC symbols; otherwise it uses the project's list.
+- **The same for every kind that belongs to a standard:** symbols, macros, plot frames, forms, title blocks, report definitions, tables,
+  schemes and property arrangements all resolve the same way. A kind can have a list of its own, for example
+  the client's plot frames with IEC symbols; otherwise it uses the project's list. Parts and nine other kinds stay
+  General's alone ([plan 3.6](../roadmap/plans/3-6-standards.md#which-kinds-belong-to-a-standard) gives the reasons).
 - **Built (3.6):** `Project::standards` holds the list (`order`), the lists of single kinds (`kinds`), the pins
   and the items of the standards other than General; General's items are the project's own fields. A standard
-  other than General holds plot frames, 3D macros, page templates and the plot style table so far
-  (`standards::HELD`): every path reads them through `Project::resolve_with` and `Project::resolved_items`
+  other than General (its items are the files `library/<standard>/<kind>/` of a project folder, each with a hidden ID in
+  `Standards::ids`) holds plot frames, title blocks, report forms,
+  report schemes (key `<report>/<name>`), report definitions, 3D macros, page templates, the plot style table, global
+  replacement tables, labeling schemes, import schemes, export profiles, numbering schemes, property arrangements, check
+  schemes, revision styles, the numbering schemes of the revision index, symbols and window and page macros
+  (`standards::HELD`, made with `Library` and `Shelf` from the one table `held_kinds!`): every path reads them through `Project::resolve_with` and `Project::resolved_items`
   (`openecraft_model::model::standards`), the pinned standard while it is in the kind's list and has the key,
   else the first of the kind's list that has it, General last, and an edit of General's item a standard
-  shadows is refused (`Project::refuse_shadowed`). The other kinds stay General's alone until each is read
-  that way on every path; the commands refuse them. A project without a list resolves everything from General
+  shadows is refused (`Project::refuse_shadowed`). Ten kinds stay General's alone for good (`standards::GENERAL_ONLY`),
+  the others until each is read that way on every path; the commands refuse them. A project without a list resolves everything from General
   as before. The commands of the built-in plugin `standards` (`list_standards`, `set_standards`,
   `pin_library_item`, `copy_library_item`, `remove_library_item`, `resolve_library_item`) read and change
-  them. The check `standards` lists only items the project uses (the plot frames of its pages; the plot
+  them. The check `standards` lists only items the project uses (the plot frames and title blocks of its pages, the forms, schemes and definitions of its report pages and report blocks; the plot
   style table has one key and always comes from the first standard holding it) that come from further down: in the ACME-over-NFPA setup above the NFPA items nobody places, and the
-  pinned ones, give no warning; macros and page templates are copied where they are used and are not listed.
+  pinned ones, give no warning; 3D macros and page templates are copied where they are used and are not listed, window
+  macros are, by their macro boxes.
+  Property arrangements, check schemes, revision styles and the numbering schemes of the revision index are referred to by library ID: `Project::key_of_id` turns the ID of an item of any standard into its
+  key, which is resolved, and `Project::id_of_key` gives a reference General's ID while General has the item, so that it
+  outlives a standard taken off the list. When a command of the standards or a sync takes the item away, a reference to it
+  gets the ID of the item its key is found as then (`follow` in the plugin `standards`), and a rename keeps the ID. One that no
+  standard finds any more, as after a file deleted by hand, is reported by the check `standards` (`lost_choices` in `checks.rs`). The check settings are read with the scheme that applies (`Project::checks`) and
+  changed through `Project::check_settings_mut`, which refuses a scheme of another standard. The texts an arrangement
+  places are kept at the symbols, so the commands of the standards place them again (`props::reapply`). The merge of a branch does both, too
+  (`props::settle_choices`); released pages and a merge of the files by git keep what they have, and the check
+  names the arrangements that place other texts than their symbols show on pages that can change (`props::placed_otherwise`). Deleting General's item
+  with its own command also takes the choice of it and its pin to General away, even when another standard has an item of
+  that name; `remove_library_item` moves the choice to that item instead.
   A pin holds for every use of its key, not yet per placed object. A change of the list or a removal from a
-  standard that would leave a page without the plot frame it uses is refused, naming the pages; an import of
+  standard that would leave a page without the plot frame, title block, report scheme or report definition it
+  uses is refused, naming the pages; the commands answer with the items that change, their pages, which of these are
+  released, and their report blocks; an import of
   company forms or page templates takes everything but the items a standard shadows and names those. Renaming a
   title block or a plot frame of General follows into the standards' frames and page templates and moves a pin.
   The file format follows the content (`Project::file_format`): the project server, the requests of its client
   and the manifest of a project folder carry 9 while a standard holds items, 8 otherwise, and unknown fields and
   kinds of the standards are kept for a newer version (`extra`).
+- **A master library per standard.** `Standards::masters` and `followed` hold a folder and the follow mode for each
+  standard. A sync (`store::library_sync`) is of one standard: both of its sides hold the items of that standard only,
+  so the list, the pins and the items of the others stay as they are, and the editor shows one dialog after the
+  other. A row of a standard other than General that would change where the project finds an item it uses is left to
+  the user, with the pages (`library_sync::ask_for_used`). The uses are found above the store, in
+  `builtin::standards::moved`, and handed in, because the store does not know the forms and tables.
 - **Macros work like symbols.** A macro belongs to a standard and is found by its name, a path such as
   `motors/direct_on_line/3_kw`. Where a standard needs a different circuit, its library has a macro of the same name;
-  a macro in General is drawn with whatever symbols the project's standards give it.
+  a macro in General is drawn with whatever symbols the project's standards give it. Built for window and page macros
+  (kind `component_class`, plan 3.6 PR 9) with one lookup, `macros::find` (`crates/openecraft-design/src/macros.rs`): the
+  standards of the project (another than General, or the one the macro is pinned to), then the macro library of the
+  application, then the copy General keeps. The library comes before that copy because the copy follows it (plan 2.49).
+  A macro is not replaced on a page when the list changes: its box is told as changed, and an update draws it anew.
 - **Switching standards** is editing the list. Every placed item resolves again at once: symbols are redrawn, macros
   are replaced by the macro of the same name, plot frames and forms change. Connection points are matched by their
   designations, so wires stay connected (below); an item whose connection points differ is kept as it was and
@@ -132,7 +161,7 @@ is reproduced, and anything that cannot be confirmed without the document is mar
 copy checks it before a library, check or label format is said to follow the standard. OpenECraft claims no
 certification against any of them.
 
-**Defaults.** A new project lists `IEC` then `General` (see the list above). IEC is the default for symbols, device
+**Defaults.** A new project has an empty list, which resolves the shipped symbols as `IEC` then `General` does. IEC is the default for symbols, device
 letters, structure identifiers, conductor colours and rules. NFPA, GB, GOST and JIS are selectable alternatives: a
 project picks them by editing its ordered list, and a client's standard goes in front. Which of them ship with the
 first release is [open question 3](open-questions.md). EPLAN's own scope is
@@ -177,10 +206,35 @@ Public descriptions only; the exact content of each is **not confirmed**.
   example `=`, `location`, `document`); `crates/openecraft-core/src/page_tree.rs` builds the tree and sorts pages from
   it, the command `set_page_tree` in `crates/openecraft-api/src/builtin/structure.rs` sets it, and PDF bookmarks follow
   it (`pdf.rs`).
-- **Symbol sets.** `crates/openecraft-model/src/symbols.rs` holds IEC, NFPA, GB / GOST / JIS / CH, fluid power, P&ID and
-  single-line sets as built-in libraries. The ordered list of standards and its resolving, described above, is built
-  for plot frames, 3D macros, page templates and the plot style table (`crates/openecraft-model/src/model/standards.rs`);
-  the symbol sets are not yet items of standards.
+- **Notation of structure identifiers.** `Structures::notation` (`crates/openecraft-model/src/structure/notation.rs`)
+  holds the prefixes and level separators that differ from EPLAN's defaults, and `notation::check` refuses one that
+  breaks the rules above; the commands `structure_notation` and `set_structure_notation` read and set it. Tags stay
+  stored in the default notation: `Notation::show` writes them in the project's notation where pages draw them (tag
+  lines, the tag fields of symbols, cross references, cable labels, installation plans, panel layouts, so SVG, PDF
+  and DXF too), in the navigator and in the properties, whose device field reads a typed tag back with
+  `Notation::read`. The characters of the notation are reserved where an identifier or a tag is typed
+  (`check_identifier_in`, `ops::check_tag_in`) and listed by the check `structure` where stored ones hold them.
+  Commands, reports and files keep the default notation.
+- **Symbol sets.** The shipped symbols are library files of their standards in `crates/openecraft-model/library/`
+  (roadmap 3.32): `iec` (IEC 60617, single-line included), `nfpa` (the NFPA drawings, 19 of them under the key of
+  their IEC twin with the same connection points), `ch` (the square terminals under the IEC keys `term`, `term_pe`,
+  `term_n`, `term_4`) and `general` (black boxes, fluid power, P&ID). The ordered list of standards and its resolving,
+  described above, is built for plot frames, 3D macros, page templates and the plot style table
+  (`crates/openecraft-model/src/model/standards.rs`) and for symbols: a placed key resolves through the project's
+  list for symbols, the pinned standard first, and without a drawing in the list as without a list (`iec`, `nfpa`,
+  `ch`, `general`), so a list of `nfpa` alone still finds every IEC symbol and the check `standards` names it. A
+  project's standard holds symbols of its own under `user:` keys or in place of shipped ones, and is asked before the
+  shipped standard of its name (`SymbolStandards::own_standard`); their definitions are kept with the list until it
+  or a symbol changes. One with other connection points than the symbol it replaces, or the same ones in another order
+  (a placed symbol keeps its designations by their order), is refused
+  (`symlib::refuse_other_points`). Only the drawing and what the nets read of it (points, function, bridges) are the
+  company's: what the symbol is in calculations and the simulation, its function kind and whether it latches, stays that
+  of the shipped key (`parts::kind_of_symbol`). What differs beside the drawing is named by the commands
+  (`symbol_differences`) and the check `standards` (`symlib::other_than_shipped`), so also after a comparison, a merge
+  or a file changed by hand. GB, GOST and JIS draw like IEC; their device letters are the letter-code schemes
+  `gb_7159`, `gost_2_710` and `jis_c_0401`. The old keys (`gb_coil_km`, `ch_term`, `nfpa_no`) stay readable as
+  aliases that draw as if pinned to their standard; the command `adopt_standard_keys` rewrites them for a project of
+  one set.
 - **Rules.** `crates/openecraft-design/src/rules.rs` has the rule set `iec60204-1`; the user documentation also names
   IEC 61439-1 and UL 508A / NFPA 79 rule sets (`docs/features/calculations.md`; not verified in code).
 

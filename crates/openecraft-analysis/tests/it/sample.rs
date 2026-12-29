@@ -2,6 +2,7 @@ use openecraft_core::sample::*;
 use openecraft_core::index::Index;
 use openecraft_core::analysis::Analysis;
 use openecraft_core::issue::Severity;
+pub(crate) use openecraft_core::testkit::known_gap;
 
 use openecraft_core::model::*;
 
@@ -9,6 +10,63 @@ fn checked(key: &str) -> (Project, Analysis) {
     let prj = example(key).unwrap_or_else(|| panic!("example {key}"));
     let an = openecraft_analysis::checked_analysis(&prj);
     (prj, an)
+}
+
+/// How many errors of the project are [`known_gap`]s.
+pub(crate) fn known_gaps(prj: &Project) -> usize {
+    openecraft_analysis::checked_analysis(prj).issues.iter().filter(|i| i.severity == Severity::Error && known_gap(i)).count()
+}
+
+/// Nothing but known gaps, each by name: a new one, or one that is gone, is looked at.
+#[test]
+fn the_demo_and_the_examples_lack_only_data_their_parts_do_not_state() {
+    let (mut found, mut gaps) = (Vec::new(), Vec::new());
+    for (key, prj) in std::iter::once(("demo", demo_project())).chain(EXAMPLES.iter().map(|e| (e.key, (e.build)()))) {
+        let an = openecraft_analysis::checked_analysis(&prj);
+        let shown = |i: &openecraft_core::issue::Issue| format!("{key}: {}", i.message());
+        let open: Vec<_> = an.issues.iter().filter(|i| i.severity <= Severity::Warning && !i.accepted).collect();
+        found.extend(open.iter().filter(|i| !known_gap(i)).map(|i| shown(i)));
+        gaps.extend(open.iter().filter(|i| known_gap(i)).map(|i| shown(i)));
+    }
+    assert!(found.is_empty(), "{found:#?}");
+    assert_eq!(
+        gaps,
+        [
+            "building_services: =AIR+CC2-Q1: not verified, breaking capacity missing",
+            "building_services: =AIR+CC2-Q1: not verified, let-through energy for cable =AIR-W1 missing",
+            "building_services: =HEAT+CC2-Q1: not verified, let-through energy for cable =HEAT-W1 missing",
+            "building_services: =GRID+HAK-F1: not verified, no current-carrying capacity known for the cross-section 150 mm² behind it",
+            "building_services: =GRID+HAK-F1: not verified, no current-carrying capacity known for the cross-section 300 mm² behind it",
+            "building_services: =ESS+TR-F1: not verified, rated current missing: the wires behind it are not checked",
+            "building_services: =ESS+TR-F2: not verified, rated current missing: the wires behind it are not checked",
+            "building_services: =ESS+TR-F3: not verified, rated current missing: the wires behind it are not checked",
+            "building_services: =GRID-W1: voltage drop not verified, =GRID+HAK-F1 may be fed over it, the current is not known",
+            "building_services: =GRID-W2: voltage drop not verified, =MD+MD-Q1, =MD+MD-Q2, =MD+MD-Q3 may be fed over it, the current is not known",
+            "building_services: =MD-W11: voltage drop not verified, =CTL+CC1-F1, =CTL+CC1-F2 may be fed over it, the current is not known",
+            "building_services: =MD-W12: voltage drop not verified, =ESS+ACD-Q1 may be fed over it, the current is not known",
+            "building_services: =MD-W13: voltage drop not verified, =WAT+CC2-Q1 may be fed over it, the current is not known",
+            "building_services: =PV-W51: voltage drop not verified, =PV+GAK-F1 may be fed over it, the current is not known",
+            "building_services: =PV-W51: voltage drop not verified, voltage of the load =PV+ROOF-G1 missing",
+            "building_services: =PV-W52: voltage drop not verified, =PV+GAK-F2 may be fed over it, the current is not known",
+            "building_services: =PV-W52: voltage drop not verified, voltage of the load =PV+ROOF-G2 missing",
+            "building_services: =PV-W55: voltage drop not verified, =ESS+ACD-F21 may be fed over it, the current is not known",
+            "building_services: =PV-W56: voltage drop not verified, =ESS+ACD-F22 may be fed over it, the current is not known",
+            "building_services: =ESS+TR-F1: drawn as a protective device, but none of its parts is one with a rated current, the protection calculations leave it out",
+            "building_services: =ESS+TR-F2: drawn as a protective device, but none of its parts is one with a rated current, the protection calculations leave it out",
+            "building_services: =ESS+TR-F3: drawn as a protective device, but none of its parts is one with a rated current, the protection calculations leave it out",
+            "pv_transformer_metering: =GRID-W1: voltage drop not verified, =GRID+HV-F2, =MS1+HV-F10 may be fed over it, the current is not known",
+            "pv_transformer_metering: =NA-W30: not verified, what =NA+HV-K32, =NA+HV-Q30 draws is not stated",
+            "industrial_main_distribution: =NA+HV1-Q31: not verified, let-through energy for cable =PV-W43 missing",
+            "industrial_main_distribution: =GRID+HAK1-F1: not verified, no current-carrying capacity known for the cross-section 240 mm² behind it",
+            "industrial_main_distribution: =GRID+HAK1-F1: not verified, no current-carrying capacity known for the cross-section 300 mm² behind it",
+            "industrial_main_distribution: =GRID+HAK1-F1: not verified, no current-carrying capacity known for the cross-section 150 mm² behind it",
+            "industrial_main_distribution: =GRID+HAK2-F1: not verified, no current-carrying capacity known for the cross-section 240 mm² behind it",
+            "industrial_main_distribution: =GRID+HAK2-F1: not verified, no current-carrying capacity known for the cross-section 300 mm² behind it",
+            "industrial_main_distribution: =GRID+HAK2-F1: not verified, no current-carrying capacity known for the cross-section 150 mm² behind it",
+            "industrial_main_distribution: =GRID-W1: voltage drop not verified, =DIST+HV2-F21, =DIST+HV2-F22, =DIST+HV2-F23, =DIST+HV2-F24, =DIST+HV2-Q21, … (16) may be fed over it, the current is not known",
+            "industrial_main_distribution: =GRID-W2: voltage drop not verified, =DIST+HV2-F21, =DIST+HV2-F22, =DIST+HV2-F23, =DIST+HV2-F24, =DIST+HV2-Q21, … (16) may be fed over it, the current is not known",
+        ]
+    );
 }
 
 #[test]
@@ -35,8 +93,8 @@ fn cabinets_stand_in_a_line_up() {
 #[test]
 fn connectors_show_their_pin_outs_and_the_ribbon_cable() {
     let (prj, an) = checked("connector_handling");
-    assert_eq!(openecraft_core::plugs::plug_tags(&prj), ["-X11", "-X12", "-X13", "-X14", "-X15", "-X20", "-X21"]);
-    let po = |plug: &str| openecraft_core::pinout::pinout(&prj, plug, &an.netlist, &an.open);
+    assert_eq!(openecraft_core::plugs::plug_tags(&prj), ["-X2", "-X3", "-X11", "-X12", "-X13", "-X14", "-X15", "-X20", "-X21"]);
+    let po = |plug: &str| openecraft_core::pinout::pinout(&prj, plug, &an.netlist, &an.open, &an.connections);
     // M12: the field cable's core colours on the socket side, pins 2 and 3 spare.
     let m12 = po("-X11");
     assert_eq!(m12.layout.as_ref().map(|l| l.text()), Some("circle 4".to_string()));
@@ -70,7 +128,7 @@ fn connectors_show_their_pin_outs_and_the_ribbon_cable() {
 fn demo_is_consistent() {
     let prj = demo_project();
     let an = openecraft_analysis::checked_analysis(&prj);
-    let errors: Vec<_> = an.issues.iter().filter(|i| i.severity == Severity::Error).collect();
+    let errors: Vec<_> = an.issues.iter().filter(|i| i.severity == Severity::Error && !known_gap(i)).collect();
     assert!(errors.is_empty(), "{errors:#?}");
     let idx = Index::build(&prj);
     assert_eq!(idx.devices["-K1"].mains.len(), 1);
@@ -79,7 +137,7 @@ fn demo_is_consistent() {
     let lamp = prj.pages[2].symbols.iter().find(|s| s.tag == "-P1").unwrap();
     let net = an.netlist.pin_net[&(lamp.id, 1)];
     assert_eq!(an.netlist.nets[net].name, "0V");
-    let warnings: Vec<_> = an.issues.iter().filter(|i| i.severity == Severity::Warning).map(|i| i.message()).collect();
+    let warnings: Vec<_> = an.issues.iter().filter(|i| i.severity == Severity::Warning && !known_gap(i)).map(|i| i.message()).collect();
     assert!(warnings.is_empty(), "{warnings:#?}");
     // Unused contacts of contactor + auxiliary block are reserves (2 NC of the block).
     let reserve = openecraft_core::parts::reserve_functions(&prj, None, "-K1");
@@ -181,7 +239,7 @@ fn relay_holds_itself_through_the_strip() {
 #[test]
 fn star_delta_cable_uses_all_cores() {
     let (prj, an) = checked("star_delta_starter");
-    let mut cores: Vec<&str> = prj.pages.iter().flat_map(|p| &p.wires).filter(|w| w.cable == "-W1").map(|w| w.core.as_str()).collect();
+    let mut cores: Vec<String> = openecraft_core::line::cores_of(&prj, "-W1").into_iter().map(|w| w.2).collect();
     cores.sort();
     assert_eq!(cores, ["1", "2", "3", "4", "5", "6", "GNYE"]);
     let idx = Index::build(&prj);
@@ -238,5 +296,66 @@ fn every_accepted_message_of_the_examples_is_still_reported() {
         let (prj, an) = checked(e.key);
         let stale: Vec<&str> = openecraft_core::checks::stale_accepted(&prj, &an.issues).iter().map(|a| a.message.as_str()).collect();
         assert!(stale.is_empty(), "{}: {stale:#?}", e.key);
+    }
+}
+
+/// Roadmap 2.21: the free clamps of a terminal a jumper feeds are no open ends, but the check
+/// `jumpered_open_points` lists them where the check scheme switches it on.
+#[test]
+fn the_free_clamps_of_a_terminal_on_a_jumper_are_listed_only_where_a_scheme_asks() {
+    let open = |an: &Analysis| -> Vec<String> { an.issues.iter().map(|i| i.message()).filter(|m| m.starts_with("Open connection point -X1:")).collect() };
+    let (mut prj, an) = checked("connector_handling");
+    assert!(open(&an).is_empty(), "{:?}", open(&an));
+    prj.check_settings.set_enabled("jumpered_open_points", true);
+    let an = openecraft_analysis::checked_analysis(&prj);
+    assert_eq!(open(&an), ["Open connection point -X1:2 (/5.4)", "Open connection point -X1:2- (/5.5)"]);
+    assert!(an.issues.iter().filter(|i| i.message().starts_with("Open connection point")).all(|i| i.code().starts_with("jumpered_open_points")));
+}
+
+/// The terminals on a jumper are found by place in one walk of the pages: exactly those whose
+/// keys the jumpers of the example join, the upper levels `1-` and `2-` among them.
+#[test]
+fn the_terminals_on_a_jumper_are_those_of_its_keys() {
+    let prj = openecraft_core::sample::example("connector_handling").unwrap();
+    let mut keys: Vec<(String, String)> = openecraft_core::strips::jumpered_terminals(&prj).into_iter().map(|(pi, si)| &prj.pages[pi].symbols[si]).map(|s| (s.tag.clone(), prj.terminal_key(s))).collect();
+    keys.sort();
+    let mut want: Vec<(String, String)> = openecraft_core::strips::jumper_groups(&prj).into_iter().flat_map(|(strip, keys)| keys.into_iter().map(move |k| (strip.clone(), k))).collect();
+    want.sort();
+    assert_eq!(keys, want);
+    assert_eq!(want.iter().map(|(_, k)| k.as_str()).collect::<Vec<_>>(), ["1", "1-", "2", "2-"]);
+}
+
+/// Roadmap 2.21 (done-when): a terminal strip with two three-level blocks, a plug-in and a wire jumper
+/// and a plug coupled to its counterpart are stored and reloaded, as a file and as a project folder, and their checks pass.
+#[test]
+fn a_strip_of_three_level_blocks_jumpers_and_a_coupled_plug_are_stored_and_reloaded() {
+    use openecraft_core::strips::{chains, level_problems, link_problems, strip_layout, ElementKind};
+    let (prj, an) = checked("connector_handling");
+    let blocks = |p: &Project| -> Vec<Vec<String>> {
+        strip_layout(p, "-X1").iter().filter(|e| matches!(e.kind, ElementKind::Terminal(_))).map(|e| e.designations().into_iter().map(String::from).collect()).collect()
+    };
+    let coupled = |p: &Project| openecraft_core::model::plugs::coupled(p);
+    let jumpers = |p: &Project| -> Vec<(u32, JumperKind, Vec<String>)> { chains(p, "-X1").into_iter().map(|c| (c.number, c.kind, c.keys)).collect() };
+    assert_eq!(jumpers(&prj), [(1, JumperKind::PlugIn, vec!["1".to_string(), "2".to_string()]), (2, JumperKind::Wire, vec!["1-".to_string(), "2-".to_string()])]);
+    assert!(link_problems(&prj, "-X1").is_empty());
+    // The jumpers carry +24V and 0V to the second block, which has no wire from the rails.
+    let potential = |key: &str| openecraft_core::strips::rows(&prj, "-X1", &an.netlist, &an.open).into_iter().find(|r| r.terminal.as_ref().is_some_and(|t| t.key == key)).map(|r| r.potential);
+    assert_eq!((potential("2").as_deref(), potential("2-").as_deref()), (Some("+24V"), Some("0V")));
+    // The incremental netlist of the editor and the analysis joins them as a whole build does: it
+    // scans a page alone, and keyed `1-` of the block `1` as `1-@3`, which no jumper names.
+    let mut q = openecraft_core::netlist::queries::NetQueries::default();
+    q.sync(&prj);
+    assert!(*q.netlists(&prj).0 == openecraft_core::netlist::Netlist::build(&prj, true));
+    assert_eq!(blocks(&prj), [["1", "1+", "1-"], ["2", "2+", "2-"]]);
+    assert_eq!(coupled(&prj), [("-X2".to_string(), "-X3".to_string())]);
+    assert!(level_problems(&prj, "-X1").is_empty(), "{:?}", level_problems(&prj, "-X1"));
+    let found: Vec<String> = an.issues.iter().filter(|i| i.severity <= Severity::Warning).map(|i| i.message()).collect();
+    assert!(found.is_empty(), "{found:#?}");
+    let file = Project::from_json(&prj.to_json()).unwrap();
+    let (folder, _) = openecraft_core::storage::join(&openecraft_core::storage::split(&prj).unwrap()).unwrap();
+    for (how, again) in [("file", file), ("folder", folder)] {
+        assert!(openecraft_core::storage::other_fields(&prj, &again).is_empty(), "{how}: {:?}", openecraft_core::storage::other_fields(&prj, &again));
+        assert_eq!((blocks(&again), coupled(&again), jumpers(&again)), (blocks(&prj), coupled(&prj), jumpers(&prj)), "{how}");
+        assert_eq!(serde_json::to_string(&again.pages).unwrap(), serde_json::to_string(&prj.pages).unwrap(), "{how}: the pages");
     }
 }

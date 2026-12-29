@@ -9,16 +9,21 @@ A separate model of the mounting plate (such as the CAD_MPL file of Rittal's CAD
 A short title for the problem (optional)	Rövid cím a problémához (nem kötelező)
 Accessories of this part	A cikk tartozékai
 Accessories only work together with the parts they fit. A part lists its accessories, an accessory the parts it fits; either side is enough.	A tartozékok csak azokkal a cikkekkel működnek, amelyekhez illeszkednek. A cikk felsorolja a tartozékait, a tartozék azokat a cikkeket, amelyekhez illeszkedik; elég az egyik oldal.
+Accessory list: {}	Tartozéklista: {}
+Accessory lists	Tartozéklisták
 Accessory, mounted: {}	Tartozék, szerelés: {}
 Add connection point	Csatlakozási pont hozzáadása
+Add currency	Pénznem hozzáadása
 Add cutout	Kivágás hozzáadása
 Add function	Funkció hozzáadása
+Add language	Nyelv hozzáadása
 Add marked parts to the parts database ({})	Megjelölt alkatrészek felvétele az alkatrész-adatbázisba ({})
 Add restricted area	Tiltott terület hozzáadása
 Add to the parts database	Felvétel az alkatrész-adatbázisba
 Adds the macros of the file to the macro library	Hozzáadja a fájl makróit a makrókönyvtárhoz
 All parts are up to date	Minden alkatrész naprakész
 Already in the parts database	Már szerepel az alkatrész-adatbázisban
+An accessory cannot have accessories of its own.	Egy tartozéknak nem lehet saját tartozéka.
 Apply {} updates	{} frissítés alkalmazása
 Areas of the enclosure kept free of devices (placing) or of cutouts and holes (cut-out); place and size in the coordinates of the face, as its items have them.	A szekrény eszközöktől (elhelyezés) vagy kivágásoktól és furatoktól (kivágás) mentes területei; hely és méret a felület koordinátáiban, ahogy elemeinél.
 Check the parts database for updates	Az alkatrész-adatbázis frissítéseinek keresése
@@ -61,6 +66,7 @@ Floor mounting	Padlóra szerelés
 Front cutout	Előlapi kivágás
 Front cutouts	Előlapi kivágások
 Functions the part provides. Used for device selection, the contact image (reserve contacts), the project check and to assign connection designations. Designations are listed in symbol connection order, separated by blanks.	Az alkatrész által biztosított funkciók. A készülékválasztáshoz, az érintkezőtükörhöz (tartalék érintkezők), a projektellenőrzéshez és a csatlakozásmegnevezések kiosztásához használatos. A megnevezések a szimbólum csatlakozási sorrendjében, szóközzel elválasztva szerepelnek.
+Further prices	További árak
 Generate from function template	Generálás funkciósablonból
 Group by	Csoportosítás e szerint
 Hides this form and takes a screenshot of the window as it is now	Elrejti ezt az űrlapot, és képernyőképet készít az ablak mostani állapotáról
@@ -71,6 +77,7 @@ Import SVG…	SVG importálása…
 Import its model…	Modelljének importálása…
 In the door in front of the part when it is mounted on the mounting plate	Az ajtóban a cikk előtt, ha a szerelőlapra van szerelve
 In the door, when they differ from the cutouts	Az ajtóban, ha eltérnek a kivágásoktól
+Insert the list complete	A teljes lista beszúrása
 Internal values of the EPLAN part exchange (0: undefined)	Az EPLAN-alkatrészcsere belső értékei (0: nem definiált)
 Isometric view, everything shown	Izometrikus nézet, minden látható
 It connects only to the parts server you name, which receives your requests, your sign-in and the parts you save. Its operator has a privacy notice of their own.	Csak az Ön által megadott alkatrészszerverhez csatlakozik, amely megkapja az Ön kéréseit, bejelentkezését és az Ön által mentett alkatrészeket. Üzemeltetőjének saját adatvédelmi tájékoztatója van.
@@ -104,6 +111,7 @@ Open in the browser	Megnyitás a böngészőben
 OpenECraft uses no tracking and no analytics. Your projects stay where you save them; nothing is sent to the makers of OpenECraft.	Az OpenECraft nem használ nyomkövetést és analitikát. Az Ön projektjei ott maradnak, ahová menti őket; az OpenECraft készítőinek semmi sem kerül elküldésre.
 Opens your browser and copies the report for you to paste into the GitHub issue form.	Megnyitja a böngészőt, és kimásolja a jelentést, hogy beillessze a GitHub issue-űrlapjába.
 Opens your browser with the report filled in and copies it. Review and submit it on GitHub.	Megnyitja a böngészőt a kitöltött jelentéssel, és kimásolja azt. Ellenőrizze, és küldje be a GitHubon.
+Other languages	További nyelvek
 Outside the face	A felületen kívül
 Pan and zoom together	Mozgatás és nagyítás együtt
 Pan only	Csak mozgatás
@@ -118,13 +126,14 @@ Remember sign-in	Bejelentkezés megjegyzése
 Remove all	Összes eltávolítása
 Remove picture	Kép eltávolítása
 Remove screenshot	Képernyőkép eltávolítása
+Remove the price	Ár eltávolítása
+Remove the texts of this language	A nyelv szövegeinek eltávolítása
 Removing the file…	A fájl eltávolítása…
 Replaces the connection points by the IEC convention: odd designations at the top, even ones at the bottom	A csatlakozási pontokat az IEC-konvenció szerint cseréli le: páratlan megnevezések felül, párosak alul
 Report copied. Keep it to submit on GitHub when you are online.	Jelentés kimásolva. Őrizze meg, hogy a GitHubon beküldhesse, amikor újra online lesz.
 Report copied. Paste it into the GitHub issue form and submit it there.	Jelentés kimásolva. Illessze be a GitHub issue-űrlapjába, és ott küldje be.
 Reporting a bug opens GitHub in your browser with the details the form shows; nothing is sent before.	Hiba bejelentésekor a GitHub megnyílik az Ön böngészőjében az űrlapon látható adatokkal; előtte semmi sem kerül elküldésre.
 Reports are public. A GitHub account is needed to submit them.	A jelentések nyilvánosak. A beküldésükhöz GitHub-fiók kell.
-Reset filter	Szűrő alaphelyzetbe állítása
 Restricted areas: {}	Tiltott területek: {}
 Retake screenshot	Képernyőkép újrakészítése
 Review your report on GitHub and submit it there.	Ellenőrizze a jelentést a GitHubon, és ott küldje be.
@@ -163,7 +172,6 @@ The one exception is the preset parts server: the public parts server of the Ope
 The parts manager sets no cookies. It keeps the address of the server and your settings in the storage of your browser; clearing the site data of the browser removes them. The access token and your password are not stored.	Az alkatrészkezelő nem helyez el sütiket. A szerver címét és az Ön beállításait a böngészője tárhelyén tartja; a böngészőben a webhelyadatok törlése eltávolítja őket. A hozzáférési token és az Ön jelszava nem kerül tárolásra.
 The parts manager uses no tracking and no analytics; nothing is sent to the makers of OpenECraft.	Az alkatrészkezelő nem használ nyomkövetést és analitikát; az OpenECraft készítőinek semmi sem kerül elküldésre.
 The parts server has no library {} yet	Az alkatrészkiszolgálón még nincs {} könyvtár
-The price refers to this many units	Az ár ennyi egységre vonatkozik
 The report includes the version, the system and counts of what the open project holds, but no project contents. Review the details before sharing them.	A jelentés tartalmazza a verziót, a rendszert és a nyitott projekt elemeinek számát, de a projekt tartalmát nem. Megosztás előtt ellenőrizze az adatokat.
 The screenshot is not attached by itself: copy or save it, then add it to the GitHub issue form.	A képernyőkép nem csatolódik magától: másolja ki vagy mentse el, majd adja hozzá a GitHub issue-űrlapjához.
 The successor is not in this parts list	Az utód nem szerepel ebben az alkatrészlistában
@@ -181,6 +189,7 @@ Uploading {} parts…	{} alkatrész feltöltése…
 Use generated connection points again	Ismét a generált csatlakozási pontok használata
 Use macros	Makrók átvétele
 Use model size as mounting data	Modellméret átvétele szerelési adatként
+Variant rule	Változatszabály
 Voltage / current	Feszültség / áram
 WALL	FAL
 Wall mounting	Falra szerelés

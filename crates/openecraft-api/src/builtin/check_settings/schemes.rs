@@ -6,7 +6,7 @@
 use crate::params::{optional, param, Args, Kind};
 use crate::Ctx;
 use super::super::CtxSpec;
-use openecraft_core::model::checks::CheckScheme;
+use openecraft_core::model::checks::{CheckScheme, KIND};
 use openecraft_core::model::Project;
 use openecraft_i18n::{tr_const, tr_fmt};
 use serde_json::{json, Value};
@@ -36,6 +36,15 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         run: use_scheme,
     },
     CtxSpec {
+        name: "set_check_scheme_trades",
+        help: tr_const!("Sets the trades whose checks a check scheme runs; the checks of other trades find nothing under it"),
+        params: &[
+            param("name", Kind::Str, tr_const!("Name or ID of the check scheme")),
+            param("trades", Kind::Str, tr_const!("Trades separated by commas (electrical, fluid, process, installation, mechanical); empty: every trade")),
+        ],
+        run: set_trades,
+    },
+    CtxSpec {
         name: "delete_check_scheme",
         help: tr_const!("Deletes a check scheme; a project that used it uses none"),
         params: &[param("name", Kind::Str, tr_const!("Name or ID of the check scheme"))],
@@ -43,20 +52,21 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
     },
 ];
 
-fn scheme_json(s: &CheckScheme) -> Value {
+fn scheme_json(prj: &Project, s: &CheckScheme) -> Value {
     let checks: serde_json::Map<String, Value> = s
         .checks
         .iter()
         .map(|(name, e)| (name.clone(), json!({ "enabled": e.enabled, "severity": e.severity.map(|l| l.key()), "category": e.category })))
         .collect();
     let levels: serde_json::Map<String, Value> = s.levels.iter().map(|(code, l)| (code.clone(), json!(l.key()))).collect();
-    json!({ "id": s.id, "name": s.name, "origin": s.origin, "description": s.description, "checks": checks, "levels": levels })
+    let standard = prj.resolve(KIND, &s.name).map(|r| r.standard);
+    json!({ "id": prj.id_of_key(KIND, &s.name), "standard": standard, "name": s.name, "origin": s.origin, "description": s.description, "checks": checks, "levels": levels, "trades": s.trades })
 }
 
 fn list(prj: &Project) -> Value {
-    let s = &prj.check_settings;
-    let active = s.active();
-    json!({ "scheme": active.map(|a| a.name.as_str()).unwrap_or_default(), "scheme_id": active.map(|a| a.id.as_str()).unwrap_or_default(), "schemes": s.schemes.iter().map(scheme_json).collect::<Vec<_>>() })
+    let active = prj.checks().scheme.map(|a| a.name.as_str()).unwrap_or_default();
+    let schemes = prj.resolved_items(KIND, |s| s.check_scheme.as_slice());
+    json!({ "scheme": active, "scheme_id": prj.id_of_key(KIND, active).unwrap_or_default(), "schemes": schemes.into_iter().map(|s| scheme_json(prj, s)).collect::<Vec<_>>() })
 }
 
 fn name_of(a: &Args) -> Result<String, String> {
@@ -74,18 +84,23 @@ fn unknown(name: &str) -> String {
 fn define(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
     ctx.edit(|prj| {
         let name = name_of(a)?;
+        let copy_of = a.str("copy_of").map(str::trim).filter(|c| !c.is_empty());
+        let copied = copy_of.map(|from| prj.find_check_scheme(from).and_then(|n| prj.check_scheme(&n)).cloned().ok_or_else(|| unknown(from))).transpose();
+        let exists = prj.check_scheme(&name).is_some();
+        if copy_of.is_none() {
+            prj.refuse_shadowed(KIND, &name)?;
+        }
         let s = &mut prj.check_settings;
         s.upgrade();
-        let copy_of = a.str("copy_of").map(str::trim).filter(|c| !c.is_empty());
-        let exists = s.schemes.iter().any(|x| x.name == name);
-        if let Some(from) = copy_of {
+        if copy_of.is_some() {
             if exists {
                 return Err(crate::coded(crate::ErrorKind::NameConflict, tr_fmt!("A check scheme named {} exists already", name)));
             }
-            let mut copy = s.find(from).cloned().ok_or_else(|| unknown(from))?;
-            copy.name = name.clone();
-            copy.origin.clear();
-            s.add(copy);
+            if let Some(mut copy) = copied? {
+                copy.name = name.clone();
+                copy.origin.clear();
+                s.add(copy);
+            }
         } else if !exists {
             s.add(CheckScheme { name: name.clone(), ..CheckScheme::default() });
         }
@@ -96,33 +111,60 @@ fn define(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
         if let Some(o) = a.str("origin") {
             scheme.origin = o.trim().to_string();
         }
-        Ok(scheme_json(scheme))
+        let scheme = scheme.clone();
+        Ok(scheme_json(prj, &scheme))
     })
+}
+
+/// The name of the project's own scheme `key` (name or ID), to be changed: refused while a standard has it.
+fn own_scheme(prj: &mut Project, key: &str) -> Result<String, String> {
+    prj.check_settings.upgrade();
+    let name = prj.find_check_scheme(key).ok_or_else(|| unknown(key))?;
+    prj.refuse_shadowed(KIND, &name)?;
+    Ok(name)
 }
 
 fn use_scheme(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
     ctx.edit(|prj| {
         let name = a.req("name").trim().to_string();
-        let s = &mut prj.check_settings;
-        s.upgrade();
-        s.scheme_id = match name.as_str() {
+        prj.check_settings.upgrade();
+        prj.check_settings.scheme_id = match name.as_str() {
             "" => String::new(),
-            _ => s.find(&name).ok_or_else(|| unknown(&name))?.id.clone(),
+            _ => prj.find_check_scheme(&name).and_then(|n| prj.id_of_key(KIND, &n)).ok_or_else(|| unknown(&name))?,
         };
         Ok(list(prj))
+    })
+}
+
+fn set_trades(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
+    ctx.edit(|prj| {
+        let name = name_of(a)?;
+        let mut trades: Vec<String> = a.req("trades").split(',').map(|t| t.trim().to_ascii_lowercase()).filter(|t| !t.is_empty()).collect();
+        if let Some(bad) = trades.iter().find(|t| !crate::is_snake_case(t)) {
+            return Err(tr_fmt!("{} is no trade (e.g. electrical, fluid)", bad));
+        }
+        trades.sort();
+        trades.dedup();
+        let name = own_scheme(prj, &name)?;
+        let s = &mut prj.check_settings;
+        let scheme = s.schemes.iter_mut().find(|x| x.name == name).ok_or_else(|| unknown(&name))?;
+        scheme.trades = trades;
+        let scheme = scheme.clone();
+        Ok(scheme_json(prj, &scheme))
     })
 }
 
 fn delete(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
     ctx.edit(|prj| {
         let name = name_of(a)?;
+        let name = own_scheme(prj, &name)?;
+        let chosen = prj.key_of_id(KIND, &prj.check_settings.scheme_id).is_some_and(|n| n == name);
         let s = &mut prj.check_settings;
-        s.upgrade();
-        let id = s.find(&name).ok_or_else(|| unknown(&name))?.id.clone();
-        s.schemes.retain(|x| x.id != id);
-        if s.scheme_id == id {
+        s.schemes.retain(|x| x.name != name);
+        if chosen {
             s.scheme_id.clear();
         }
+        prj.drop_general_pin(KIND, &name);
         Ok(list(prj))
     })
 }

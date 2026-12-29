@@ -23,15 +23,33 @@ fn place_of(c: &Circuit, step: &Step) -> Option<(usize, u64)> {
     scenario::device_of(step).and_then(|d| c.find_device(d)).and_then(|d| place(c, d))
 }
 
-/// What the scenarios of the project found that they did not expect.
+/// The first motor of a project with a contactor (its coil and main contacts are drawn).
+fn switched_motor(prj: &Project) -> Option<(&str, (usize, u64))> {
+    use openecraft_parts::FnKind as K;
+    let kinds = || {
+        let placed = prj.pages.iter().enumerate().filter(|(_, p)| prj.analysed(p)).flat_map(|(i, p)| p.symbols.iter().map(move |s| (i, s)));
+        placed.filter(|(_, s)| !s.tag.is_empty()).filter_map(|(i, s)| crate::functions::kind_of(prj, s).map(|k| (i, s, k)))
+    };
+    let (_, motor, _) = kinds().find(|(_, _, k)| matches!(k, K::Motor3 | K::Motor1 | K::MotorDc))?;
+    let main: std::collections::HashSet<&str> = kinds().filter(|(_, _, k)| matches!(k, K::MainContacts3 | K::MainContacts4 | K::MainContact)).map(|(_, s, _)| s.tag.as_str()).collect();
+    let coil = |s: &crate::model::SymbolInst| crate::functions::kind_of(prj, s) == Some(K::Coil);
+    let contactor = prj.pages.iter().filter(|p| prj.analysed(p)).flat_map(|p| &p.symbols).any(|s| main.contains(s.tag.as_str()) && coil(s));
+    let page = prj.pages.iter().position(|p| p.symbols.iter().any(|s| s.id == motor.id))?;
+    contactor.then_some((motor.tag.as_str(), (page, motor.id)))
+}
+
+/// What the scenarios of the project found that they did not expect. Without a scenario, a note that nothing
+/// tests how a contactor switches a motor: the other checks find no missing self-holding contact.
 pub fn scenario_issues(prj: &Project, nl: &Netlist, models: &[Model]) -> Vec<Issue> {
     if prj.simulation.scenarios.is_empty() {
-        return Vec::new();
+        let note = |(tag, target): (&str, (usize, u64))| crate::issue!(Severity::Info, Some(target), "No simulation scenario tests that {} starts and stops as intended", tag);
+        return switched_motor(prj).map(note).into_iter().collect();
     }
     let circuit = Circuit::build_with(prj, nl, models);
     let mut out = Vec::new();
-    for s in &prj.simulation.scenarios {
-        let outcome = scenario::play(circuit.clone(), &s.steps);
+    // The scenarios do not depend on each other: played side by side.
+    let outcomes = crate::analysis::par_map(&prj.simulation.scenarios, |s| scenario::play(circuit.clone(), &s.steps));
+    for (s, outcome) in prj.simulation.scenarios.iter().zip(&outcomes) {
         for (i, (step, played)) in s.steps.iter().zip(&outcome.steps).enumerate() {
             if let Some(failure) = played.failure {
                 out.push(scenario::failure_issue(&s.name, i + 1, step, failure, place_of(&circuit, step)));
@@ -55,7 +73,7 @@ pub fn program_issues(prj: &Project, nl: &Netlist, models: &[Model]) -> Vec<Issu
         return Vec::new();
     }
     let run = Run::new(Circuit::build_with(prj, nl, models));
-    run.plc().error().map(|e| crate::issue!(Severity::Error, None, "PLC program, line {}: {}", e.line, e.message)).into_iter().collect()
+    run.plc().error().map(|e| crate::issue!(Severity::Error, None, "PLC program, line {}: {}", e.line.unwrap_or_default(), e.message)).into_iter().collect()
 }
 
 /// How an element stands: a load works or not, a contact is actuated or not.

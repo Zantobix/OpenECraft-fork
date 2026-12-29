@@ -4,18 +4,22 @@
 
 use openecraft_client::{decode, decode_failure, ehttp, ProjectEndpoint};
 use openecraft_core::collab::{
-    self, CurrentAccount, Failed, Failure, Grant, Kept, KeptReason, LoginResponse, Opened, ProjectAccess, ProjectProperties, ProjectRight, ProjectRole, ProjectSummary, Shared, Snapshot,
+    self, CurrentAccount, Failed, Failure, Grant, Kept, KeptReason, LoginResponse, Opened, ProjectAccess, ProjectProperties, ProjectRight, ProjectRole, ProjectSummary, ReadOnly, SectionRights, Shared, Snapshot,
     Status, Target,
 };
 use crate::session::Session;
 use openecraft_core::model::Project;
-use openecraft_i18n::{tr, tr_fmt};
+use openecraft_i18n::{lang, tr, tr_fmt, Lang};
 use openecraft_ui::io::Store;
+use std::cell::RefCell;
 use std::sync::{Arc, Mutex};
+use others::{over_steps, OthersSaves};
 
 mod cloudflare;
 mod credentials;
 mod draft;
+pub mod folders;
+mod others;
 mod sign_in;
 pub use draft::{Blocked, Draft, NameError, Refusal};
 use sign_in::{After, SignIn, RestoreFailure};
@@ -65,6 +69,11 @@ pub struct Sent {
 /// Answer of a request. Answers for a session that is no longer open are dropped.
 pub enum Reply {
     List(Result<Vec<ProjectSummary>, String>),
+    /// Internal: the folders of the server (listed with the projects); an error from servers
+    /// without folders.
+    Folders(Result<openecraft_core::collab::FolderList, String>),
+    /// Internal: the folders were changed or a project moved; the list is loaded again.
+    Organized(Result<openecraft_core::collab::FolderList, String>),
     /// Internal: who the server takes the caller for (listed with the projects).
     Info(Result<openecraft_core::collab::ServerInfo, String>),
     /// Name on the server and the opened project.
@@ -97,7 +106,7 @@ impl Reply {
             Reply::Saved(sent, _) => Some(&sent.session),
             Reply::Snapshot(s, _) | Reply::Status(s, _) | Reply::Locked(s, _, _) | Reply::Access(s, _) | Reply::Reopened(s, _) => Some(s),
             Reply::List(_) | Reply::Info(_) | Reply::Opened(..) | Reply::Login(_) | Reply::Restored(..) | Reply::SignedOut(_) | Reply::Closed(_) => None,
-            Reply::Properties(..) | Reply::PropertiesSaved(..) | Reply::Copied(..) => None,
+            Reply::Properties(..) | Reply::PropertiesSaved(..) | Reply::Copied(..) | Reply::Folders(_) | Reply::Organized(_) => None,
         }
     }
 
@@ -109,7 +118,7 @@ impl Reply {
             Reply::Status(_, r) | Reply::Locked(_, _, r) => Some(r.as_ref().map(|_| ())),
             Reply::Access(_, r) => Some(r.as_ref().map(|_| ())),
             Reply::List(_) | Reply::Info(_) | Reply::Opened(..) | Reply::Login(_) | Reply::Restored(..) | Reply::SignedOut(_) | Reply::Closed(_) => None,
-            Reply::Properties(..) | Reply::PropertiesSaved(..) | Reply::Copied(..) => None,
+            Reply::Properties(..) | Reply::PropertiesSaved(..) | Reply::Copied(..) | Reply::Folders(_) | Reply::Organized(_) => None,
         }
     }
 
@@ -141,6 +150,9 @@ pub struct Answer {
     reply: Reply,
 }
 
+/// What is read only, of a revision seen by a session in a language.
+type ReadOnlyOf = ((String, u64, Lang), Arc<ReadOnly>);
+
 pub struct Remote {
     pub url: String,
     /// Access token of the server (kept in memory only).
@@ -159,10 +171,18 @@ pub struct Remote {
     pub identity: Option<String>,
     /// What the user may do with the open project; empty from older servers.
     pub rights: Vec<ProjectRight>,
+    /// The rights on the open project limited to working sections; none without such a limit or from older servers.
+    pub sections: Option<SectionRights>,
+    /// [`Remote::read_only`] of the session, the revision and the language it was made for.
+    read_only: RefCell<Option<ReadOnlyOf>>,
     /// Grants on the open project, as edited by a project manager.
     pub access: Option<ProjectAccess>,
     /// Projects on the server (last list).
     pub projects: Vec<ProjectSummary>,
+    /// The folders of the server (last list); `None` from servers without folders.
+    pub folders: Option<Vec<String>>,
+    /// How the projects are shown in their folders.
+    pub folder_view: folders::FolderView,
     /// The open shared project.
     pub shared: Option<Shared>,
     /// Name for uploading the current project.
@@ -233,8 +253,12 @@ impl Default for Remote {
             role: None,
             identity: None,
             rights: Vec::new(),
+            sections: None,
+            read_only: RefCell::default(),
             access: None,
             projects: Vec::new(),
+            folders: None,
+            folder_view: folders::FolderView::default(),
             shared: None,
             new_name: String::new(),
             selected: None,
@@ -405,9 +429,11 @@ impl Remote {
             })
             .unwrap_or_default();
         let base = sh.base.clone();
+        let others = OthersSaves::of(sh, &snapshot, saved);
         let (lost, apply) = sh.update_keeping(snapshot, &relock);
         let before = session.prj.clone();
-        session.sync(apply);
+        let steps = over_steps(session.history.committed(), &apply);
+        session.sync_others(&apply, steps, &|op| others.who(op));
         if !relock.is_empty() {
             self.lock(relock);
         }
@@ -439,11 +465,13 @@ impl Remote {
     pub fn take_reopened(&mut self, session: &mut Session, opened: Opened, time: String) -> Taken {
         let Some(old) = self.shared.take() else { return Taken::default() };
         let clean = !session.dirty();
-        self.rights = opened.rights.clone();
+        (self.rights, self.sections) = (opened.rights.clone(), opened.sections.clone());
         self.access = None;
+        let others = OthersSaves::of(&old, &opened.snapshot, false);
         let (shared, apply) = old.reopen(opened, &session.prj);
         let before = session.prj.clone();
-        session.sync(apply);
+        let steps = over_steps(session.history.committed(), &apply);
+        session.sync_others(&apply, steps, &|op| others.who(op));
         self.shared = Some(shared);
         let kept = self.keep(&old.base, &before, &session.prj, KeptReason::Changed, time);
         self.unconfirmed = None;
@@ -505,6 +533,25 @@ impl Remote {
         self.rights.contains(&right)
     }
 
+    /// The rights on the open project the editor checks every change against (roadmap 4.11): without a shared project
+    /// none are limited.
+    pub fn project_rights(&self) -> openecraft_core::collab::Rights {
+        use openecraft_core::collab::Rights;
+        if self.shared.is_none() { Rights::default() } else { Rights::of_server(&self.rights, self.role) }
+    }
+
+    /// What of the open project is outside the working sections the user may change, by the state of the server a save is
+    /// judged against: made once per state.
+    pub fn read_only(&self) -> Option<Arc<ReadOnly>> {
+        let (sh, sections) = (self.shared.as_ref()?, self.sections.as_ref()?);
+        let key = (sh.session.session.clone(), sh.revision, lang());
+        let mut kept = self.read_only.borrow_mut();
+        if kept.as_ref().is_none_or(|(of, _)| *of != key) {
+            *kept = Some((key, Arc::new(sections.read_only(&sh.base))));
+        }
+        kept.as_ref().map(|(_, found)| found.clone())
+    }
+
     /// A viewer (or reviewer) may not change shared projects.
     pub fn viewer(&self) -> bool {
         self.shared.is_some() && !self.may(ProjectRight::EditPages) && !self.may(ProjectRight::EditProject)
@@ -537,6 +584,15 @@ impl Remote {
             watch(&result);
             receive(Reply::Info(decode(result)))
         });
+        let receive = self.answer_receiver(false);
+        openecraft_client::fetch(self.endpoint().folders(), move |result| receive(Reply::Folders(decode(result))));
+    }
+
+    /// The user asks for the projects: [`Self::list`], and a certificate answered with
+    /// Cancel is asked about again.
+    pub fn list_again(&mut self) {
+        openecraft_client::pins::connect_again(&self.url);
+        self.list();
     }
 
     /// Locks are named: by the user name, or by the server, which knows the user.
@@ -853,7 +909,7 @@ impl Remote {
                 Reply::Locked(_, _, Ok(_)) => String::new(),
                 Reply::SignedOut(Ok(())) => tr("Signed out on the project server.").into(),
                 Reply::SignedOut(Err(_)) => tr("Signed out on this device. The server sign-in could not be ended; check the connection.").into(),
-                Reply::List(Err(e)) | Reply::Opened(_, Err(e)) => tr_fmt!("Project server: {}", e),
+                Reply::List(Err(e)) | Reply::Opened(_, Err(e)) | Reply::Organized(Err(e)) => tr_fmt!("Project server: {}", e),
                 Reply::Access(_, Err(e))
                 | Reply::Reopened(_, Err(e))
                 | Reply::Snapshot(_, Err(e))
@@ -874,6 +930,14 @@ impl Remote {
             if let Reply::List(Ok(list)) = &reply {
                 self.projects = list.clone();
             }
+            match &reply {
+                Reply::Folders(result) => self.folders = result.as_ref().ok().map(|l| l.folders.clone()),
+                Reply::Organized(Ok(l)) => {
+                    self.folders = Some(l.folders.clone());
+                    self.list();
+                }
+                _ => {}
+            }
             if let Reply::Info(Ok(info)) = &reply {
                 self.identity = info.user.as_ref().map(|u| u.name.clone());
             }
@@ -881,7 +945,7 @@ impl Remote {
                 self.accept_login(r, restored);
             }
             if let Reply::Opened(_, Ok(o)) = &reply {
-                self.rights = o.rights.clone();
+                (self.rights, self.sections) = (o.rights.clone(), o.sections.clone());
                 self.access = None;
             }
             if let Reply::Access(_, Ok(a)) = &reply {

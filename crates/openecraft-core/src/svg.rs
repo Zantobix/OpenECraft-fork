@@ -10,7 +10,14 @@ use std::fmt::Write;
 
 pub struct SvgDraw {
     out: String,
+    /// No line is thinner, in mm.
+    min_line: f32,
+    /// The ids of the shapes drawn so far, by what tells them apart.
+    shapes: std::collections::HashMap<u64, String>,
 }
+
+/// Lines of no width, too.
+const MIN_LINE: f32 = 0.1;
 
 fn color(ink: Ink) -> String {
     match ink {
@@ -26,17 +33,37 @@ fn color(ink: Ink) -> String {
 }
 
 fn esc(s: &str) -> String {
-    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+    // XML has no way to write these, and one of them makes the whole picture unreadable.
+    let not_xml = |c: char| (c < ' ' && !matches!(c, '\t' | '\n' | '\r')) || matches!(c, '\u{fffe}' | '\u{ffff}');
+    s.replace(not_xml, " ").replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
 impl SvgDraw {
     fn stroke(&mut self, width: f32, ink: Ink, dashed: bool) -> String {
         let dash = if dashed { " stroke-dasharray=\"1.5 1\"" } else { "" };
-        format!("stroke=\"{}\" stroke-width=\"{:.2}\" stroke-linecap=\"round\"{dash}", color(ink), width.max(0.1))
+        format!("stroke=\"{}\" stroke-width=\"{:.2}\" stroke-linecap=\"round\"{dash}", color(ink), width.max(self.min_line))
     }
 }
 
 impl Draw for SvgDraw {
+    fn shapes(&mut self, shapes: &crate::render::Shapes, draw: &dyn Fn(&mut dyn Draw)) -> bool {
+        let (key, _) = (shapes.outline)();
+        let P { x, y } = shapes.at;
+        if let Some(id) = self.shapes.get(&key) {
+            let _ = writeln!(self.out, "<use href=\"#{id}\" transform=\"translate({x:.2} {y:.2})\"/>");
+            return true;
+        }
+        let mut d = SvgDraw { out: String::new(), min_line: self.min_line, shapes: Default::default() };
+        draw(&mut d);
+        // Named by its content: several drawings may stand in one HTML page.
+        let mut hash = std::hash::DefaultHasher::new();
+        std::hash::Hash::hash(&d.out, &mut hash);
+        let id = format!("shapes-{:016x}", std::hash::Hasher::finish(&hash));
+        let _ = writeln!(self.out, "<g transform=\"translate({x:.2} {y:.2})\"><g id=\"{id}\">\n{}</g></g>", d.out);
+        self.shapes.insert(key, id);
+        true
+    }
+
     fn line(&mut self, a: P, b: P, width: f32, ink: Ink, dashed: bool) {
         let s = self.stroke(width, ink, dashed);
         let _ = writeln!(self.out, "<line x1=\"{:.2}\" y1=\"{:.2}\" x2=\"{:.2}\" y2=\"{:.2}\" {s}/>", a.x, a.y, b.x, b.y);
@@ -167,7 +194,7 @@ impl Draw for SvgDraw {
 
 /// A free drawing of `w` × `h` mm on white.
 pub fn drawing_svg(w: f32, h: f32, f: impl FnOnce(&mut SvgDraw)) -> String {
-    let mut d = SvgDraw { out: String::new() };
+    let mut d = SvgDraw { out: String::new(), min_line: MIN_LINE, shapes: Default::default() };
     let _ = writeln!(
         d.out,
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w:.0}mm\" height=\"{h:.0}mm\" viewBox=\"0 0 {w:.2} {h:.2}\" font-family=\"Arial, Helvetica, sans-serif\">"
@@ -186,6 +213,12 @@ pub fn page_svg_with(prj: &Project, an: &Analysis, page_i: usize) -> String {
 /// One page as SVG in the output mode, through the plot style table of the project.
 pub fn page_svg_mode(prj: &Project, an: &Analysis, page_i: usize, mode: OutputMode) -> String {
     page_svg_in(prj, an, page_i, mode, &Opts::default(), &|_| {}, None)
+}
+
+/// One page as SVG in the output mode for a picture `pixels` wide: no line is thinner than a pixel.
+pub fn page_svg_pixels(prj: &Project, an: &Analysis, page_i: usize, mode: OutputMode, pixels: u32) -> String {
+    let opts = Opts { min_line: crate::frame::of_page(prj, page_i).size().0 / pixels as f32, ..Opts::default() };
+    page_svg_in(prj, an, page_i, mode, &opts, &|_| {}, None)
 }
 
 /// One page as SVG, drawn with `opts` and with what `over` draws on top of it.
@@ -236,7 +269,7 @@ pub fn page_preview(prj: &Project, an: &Analysis, page_i: usize, preview: &Previ
 
 fn page_svg_in(prj: &Project, an: &Analysis, page_i: usize, mode: OutputMode, opts: &Opts, over: &dyn Fn(&mut dyn Draw), view: Option<R>) -> String {
     let idx = &an.index;
-    let mut d = SvgDraw { out: String::new() };
+    let mut d = SvgDraw { out: String::new(), min_line: MIN_LINE.max(opts.min_line), shapes: Default::default() };
     let (w, h) = crate::frame::of_page(prj, page_i).size();
     let (x, y, vw, vh) = view.map_or((0.0, 0.0, w, h), |r| (r.min.x, r.min.y, r.width(), r.height()));
     let _ = writeln!(
@@ -254,11 +287,6 @@ fn page_svg_in(prj: &Project, an: &Analysis, page_i: usize, mode: OutputMode, op
     }
     d.out.push_str("</svg>\n");
     d.out
-}
-
-/// All pages as HTML, drawn with the host's analysis.
-pub fn print_document_with(prj: &Project, an: &Analysis) -> String {
-    print_document_pages(prj, an, &(0..prj.pages.len()).collect::<Vec<_>>(), OutputMode::Colour)
 }
 
 /// The print document of the pages `sel` (indices in project order) in the output mode.

@@ -1,21 +1,7 @@
 use openecraft_core::index::*;
-use openecraft_core::geom::p;
-use openecraft_core::model::{Page, SymbolInst};
 
-use openecraft_core::model::{InterruptionMode, PageKind, Project};
-
-/// Four interruption points named `A` on two pages, and a coil on page 2.
-fn project() -> Project {
-    let mut prj = Project::default();
-    let id = prj.new_id();
-    prj.pages.push(Page::new(id, "2", "", PageKind::Schematic));
-    prj.pages[1].function = "A2".into();
-    for (page, x) in [(0, 300.0), (0, 60.0), (1, 60.0), (1, 200.0)] {
-        let id = prj.new_id();
-        prj.pages[page].symbols.push(SymbolInst { id, sym: "intr".into(), pos: p(x, 100.0), label: "A".into(), ..Default::default() });
-    }
-    prj
-}
+use openecraft_core::model::{InterruptionMode, Project};
+use crate::design_crate::index::project;
 
 fn targets(prj: &Project, idx: &Index, page: usize, n: usize) -> Vec<String> {
     let me = prj.pages[page].symbols[n].id;
@@ -71,4 +57,33 @@ fn interruption_references_and_checks_respect_the_connection_scope() {
     prj.pages[1].symbols.pop();
     let an = openecraft_analysis::checked_analysis(&prj);
     assert!(an.issues.iter().any(|i| i.message() == "Interruption point 'A' has no counterpart"));
+}
+
+#[test]
+fn the_pages_of_a_device_follow_the_project_while_the_index_stays() {
+    let mut prj = openecraft_core::sample::demo_project();
+    let idx = Index::build(&prj);
+    let check = |prj: &Project, what: &str| {
+        for tag in prj.devices.keys() {
+            let on: Vec<usize> = (0..prj.pages.len()).filter(|i| prj.pages[*i].symbols.iter().any(|s| s.tag == *tag)).collect();
+            assert_eq!(idx.pages_of(prj, tag), on, "{what}: {tag}");
+            let reserve = openecraft_core::parts::reserve_functions(prj, None, tag);
+            assert_eq!(openecraft_core::parts::reserve_functions_on(prj, None, tag, &on), reserve, "{what}: {tag}");
+        }
+    };
+    check(&prj, "as built");
+    let from = prj.pages.iter().position(|pg| pg.symbols.iter().any(|s| prj.devices.contains_key(&s.tag))).unwrap();
+    let at = prj.pages[from].symbols.iter().position(|s| prj.devices.contains_key(&s.tag)).unwrap();
+    let moved = prj.pages[from].symbols.remove(at);
+    check(&prj, "a symbol deleted");
+    let to = (from + 1) % prj.pages.len();
+    prj.pages[to].symbols.push(moved);
+    check(&prj, "put on another page");
+    prj.pages.remove(from);
+    check(&prj, "a page deleted");
+    prj.pages.reverse();
+    check(&prj, "the pages in another order");
+    let last = prj.pages.iter().rposition(|pg| pg.symbols.iter().any(|s| prj.devices.contains_key(&s.tag))).unwrap();
+    prj.pages.truncate(last);
+    check(&prj, "the last pages deleted");
 }

@@ -8,7 +8,7 @@ use crate::model::simulation::Fault;
 use crate::parts::FnKind;
 use super::devices::{Drive, Follow};
 use super::phasor::Phasor;
-use super::plc::{self, Controller, Variable, Watch};
+use super::plc::{self, Controller, PlcError, PlcProgram, ScanRequest, Variable, Watch};
 use super::pressure::{self, Piston};
 use super::solve::System;
 use super::st::Value;
@@ -38,6 +38,21 @@ const MIN_OHMS: f64 = 1e-6;
 const AGAIN: f64 = 0.05;
 /// Changes of state one call of [`Run::advance`] follows at most.
 const MAX_EVENTS: usize = 10_000;
+/// What a change of state counts more than a cycle of the PLC ([`Run::allow`]): the
+/// circuit is solved anew.
+const SETTLE: u64 = 20;
+/// What a pass through a loop of the program counts.
+const PASS: u64 = 5;
+
+/// Where [`Run::advance_until_scan`] stopped.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Advance {
+    /// At the end of the time asked for.
+    Done,
+    /// At a cycle of a PLC outside the simulation: its outputs are given with
+    /// [`Run::complete_scan`].
+    Scan(ScanRequest),
+}
 
 /// A device changed its state.
 #[derive(Clone, Debug, PartialEq)]
@@ -98,6 +113,9 @@ pub struct Run {
     /// Counts the times the circuit was solved anew.
     changes: u64,
     plc: Controller,
+    /// What was computed so far and up to where it may go ([`Run::allow`]).
+    work: u64,
+    allowed: u64,
 }
 
 impl Run {
@@ -105,6 +123,25 @@ impl Run {
     /// disconnectors closed, nothing operated, the relays that are fed picked up and
     /// their delayed contacts followed.
     pub fn new(circuit: Circuit) -> Run {
+        let plc = Controller::new(&circuit.points, &circuit.program, circuit.cycle);
+        Run::with_controller(circuit, plc)
+    }
+
+    /// [`Run::new`] with another program in the PLC than the one of the project; none:
+    /// the outputs are what is forced; an error: the PLC is stopped with it.
+    pub fn with_program(circuit: Circuit, program: Result<Option<Box<dyn PlcProgram>>, PlcError>) -> Run {
+        let plc = Controller::with_program(&circuit.points, program, circuit.cycle);
+        Run::with_controller(circuit, plc)
+    }
+
+    /// [`Run::new`] with a PLC outside the simulation: [`Run::advance_until_scan`] stops
+    /// at each of its cycles, [`Run::complete_scan`] takes its outputs.
+    pub fn linked(circuit: Circuit) -> Run {
+        let plc = Controller::linked(&circuit.points, circuit.cycle);
+        Run::with_controller(circuit, plc)
+    }
+
+    fn with_controller(circuit: Circuit, plc: Controller) -> Run {
         let on: Vec<bool> = circuit.devices.iter().map(|d| d.drive == Drive::Protection).collect();
         let (devices, nodes, branches) = (circuit.devices.len(), circuit.nodes.len(), circuit.branches.len());
         let mut run = Run {
@@ -134,7 +171,9 @@ impl Run {
             fluid: pressure::State::default(),
             pistons: (0..circuit.motions.len()).map(|m| circuit.fluid.cylinders.iter().position(|c| c.motion == Some(m) && c.driven && circuit.motions[m].derived)).collect(),
             changes: 0,
-            plc: Controller::new(&circuit.points, &circuit.program, circuit.cycle),
+            plc,
+            work: 0,
+            allowed: u64::MAX,
             time: 0.0,
             circuit,
         };
@@ -483,24 +522,66 @@ impl Run {
         self.events.push(Event { time: self.time, device, on });
     }
 
+    /// Limits what is computed from now on; when it is used up the time stands still
+    /// ([`Run::exhausted`]). Counted, not measured: the same steps end at the same time on
+    /// every computer. A cycle of the PLC counts the devices and paths of the circuit, a
+    /// change of state twenty times that, a pass through a loop of the program five.
+    pub fn allow(&mut self, work: u64) {
+        self.allowed = self.work().saturating_add(work);
+    }
+
+    /// Ends the limit of [`Run::allow`].
+    pub fn allow_all(&mut self) {
+        self.allowed = u64::MAX;
+    }
+
+    /// What was computed so far, counted as [`Run::allow`] says.
+    pub fn work(&self) -> u64 {
+        self.work.saturating_add(self.plc.passes().saturating_mul(PASS))
+    }
+
+    /// What [`Run::allow`] allowed is used up.
+    pub fn exhausted(&self) -> bool {
+        self.work() > self.allowed
+    }
+
     /// Lets the time pass: relays pick up and drop out, timers run down.
     pub fn advance(&mut self, seconds: f64) {
         self.advance_observed(seconds, &mut |_| {});
     }
 
     /// Lets the time pass and shows `seen` the circuit after every change on the way,
-    /// at the time of the change.
+    /// at the time of the change. A PLC outside the simulation stops: nothing answers its
+    /// cycles here ([`Run::advance_until_scan`]).
     pub fn advance_observed(&mut self, seconds: f64, seen: &mut dyn FnMut(&Run)) {
         let end = self.time + seconds.max(0.0);
+        while let Advance::Scan(_) = self.advance_until_scan(end, seen) {
+            self.complete_scan(Err(PlcError::new(openecraft_i18n::tr("No PLC is linked to the simulation"))), seen);
+        }
+    }
+
+    /// Lets the time pass up to the time `end`, like [`Run::advance_observed`], and stops at
+    /// a cycle of a PLC outside the simulation with what it reads. The time stays there
+    /// until [`Run::complete_scan`] gives its outputs; a further call without them lets
+    /// the outputs stay as they were. The time stops short of `end` once what
+    /// [`Run::allow`] allowed is used up.
+    pub fn advance_until_scan(&mut self, end: f64, seen: &mut dyn FnMut(&Run)) -> Advance {
+        let end = end.max(self.time);
         let mut budget = MAX_EVENTS;
+        let size = (1 + self.circuit.devices.len() + self.circuit.branches.len()) as u64;
         while budget > 0 {
+            if self.exhausted() {
+                return Advance::Done;
+            }
             let event = self.next_event().filter(|t| *t <= end + EPS);
             let cycle = self.plc.next_scan().filter(|t| *t <= end + EPS);
             let Some(next) = [event, cycle].into_iter().flatten().min_by(f64::total_cmp) else { break };
             self.pass(next - self.time);
             self.time = next.max(self.time);
+            self.work += size;
             let mut changed = event.is_some_and(|t| t <= self.time + EPS);
             if changed {
+                self.work += SETTLE * size;
                 budget -= 1;
                 for d in 0..self.due.len() {
                     if self.due[d].is_some_and(|t| t <= self.time + EPS) {
@@ -513,9 +594,19 @@ impl Run {
                 self.settle();
             }
             // The PLC reads what the relays just did.
-            if cycle.is_some_and(|t| t <= self.time + EPS) && self.scan() {
-                self.settle();
-                changed = true;
+            if cycle.is_some_and(|t| t <= self.time + EPS) {
+                if self.plc.is_linked() {
+                    if changed {
+                        seen(self);
+                    }
+                    let inputs = self.inputs();
+                    return Advance::Scan(self.plc.begin(&self.circuit.points, &inputs, self.time));
+                }
+                if self.scan() {
+                    self.work += SETTLE * size;
+                    self.settle();
+                    changed = true;
+                }
             }
             if changed {
                 seen(self);
@@ -523,6 +614,24 @@ impl Run {
         }
         self.pass(end - self.time);
         self.time = self.time.max(end);
+        Advance::Done
+    }
+
+    /// Stops the PLC with an error (a PLC outside that cannot be reached): its outputs go
+    /// off unless forced.
+    pub fn stop_plc(&mut self, error: PlcError) {
+        if self.plc.stop(&self.circuit.points, error) {
+            self.settle();
+        }
+    }
+
+    /// The outputs of the cycle [`Run::advance_until_scan`] stopped at, or why the PLC
+    /// outside the simulation stopped; the circuit follows them.
+    pub fn complete_scan(&mut self, outputs: Result<Vec<Value>, PlcError>, seen: &mut dyn FnMut(&Run)) {
+        if self.plc.finish(&self.circuit.points, outputs) {
+            self.settle();
+            seen(self);
+        }
     }
 
     /// The PLC of the circuit.
@@ -538,8 +647,13 @@ impl Run {
 
     /// One cycle of the PLC. True if an output changed.
     fn scan(&mut self) -> bool {
-        let inputs: Vec<Value> = (0..self.circuit.points.len()).map(|i| self.measured(i)).collect();
+        let inputs = self.inputs();
         self.plc.scan(&self.circuit.points, &inputs, self.time)
+    }
+
+    /// What every input of the PLC measures.
+    fn inputs(&self) -> Vec<Value> {
+        (0..self.circuit.points.len()).map(|i| self.measured(i)).collect()
     }
 
     /// The value of an input or output of the PLC now.

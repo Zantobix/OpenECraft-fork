@@ -6,7 +6,7 @@
 use crate::frame::{attribute, escape, files, hero, shortened, File, Kind, Langs, Page, Place, DESCRIPTION};
 use openecraft_api::{params, Plugins};
 use openecraft_core::model::Project;
-use openecraft_core::sample::{Example, EXAMPLES};
+use openecraft_core::sample::{plain_title, Example, EXAMPLES};
 use openecraft_core::svg::page_svg_with;
 use openecraft_i18n::{tr, tr_fmt, Lang};
 
@@ -15,16 +15,6 @@ pub const FOLDER: &str = "examples";
 
 /// At most this many sheets of an example are shown as pictures.
 pub const SHEETS: usize = 6;
-
-/// The title of an example without its number in the gallery of the editor
-/// ("4 · Conveyor …").
-pub fn plain_title(title: &str) -> &str {
-    let rest = title.trim_start_matches(|c: char| c.is_ascii_digit());
-    match rest.len() < title.len() {
-        true => rest.trim_start_matches(|c: char| c.is_whitespace() || matches!(c, '·' | '.' | ':' | '-' | '–')),
-        false => title,
-    }
-}
 
 /// The folder of an example below [`FOLDER`]: its key with dashes.
 pub fn slug(example: &Example) -> String {

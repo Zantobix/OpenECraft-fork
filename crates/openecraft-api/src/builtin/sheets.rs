@@ -7,15 +7,20 @@ use crate::params::{optional, param, Args, Kind};
 use crate::{Ctx, Info, Plugin, Registry};
 use super::{add_ctx_commands, info, CtxSpec};
 use openecraft_dxf::dxf_import::title_block;
+use openecraft_analysis::checks::unfixed;
 use openecraft_core::forms::{self, Form};
 use openecraft_core::frame::{self, ColumnNumbering, Labels, Paper, PlotFrame};
 use openecraft_core::issue::{Issue, Severity};
 use openecraft_core::model::Project;
 use openecraft_core::page_templates;
+use openecraft_core::report_queries::Area;
 use openecraft_core::ref_drawing::{self, Owner, RefDrawing, RefLayer};
 use super::buildings::{BUILDING, LEVEL};
 use openecraft_i18n::{tr, tr_const, tr_fmt};
 use serde_json::{json, Value};
+
+/// The pages, their plot frames and the title blocks of the project.
+const TITLE_BLOCK_READS: &[Area] = &[Area::Pages, Area::Rest, Area::Forms];
 
 pub struct Sheets;
 
@@ -25,7 +30,9 @@ impl Plugin for Sheets {
     }
 
     fn register(&self, reg: &mut Registry) -> Result<(), String> {
-        reg.check("title_blocks", tr_const!("Title blocks and plot frames"), |prj, _| Ok(title_block_issues(prj)));
+        reg.check("title_blocks", tr_const!("Title blocks and plot frames"), |prj, _| Ok(title_block_issues(prj)))
+            .check_reads(TITLE_BLOCK_READS, |rd| Ok(title_block_issues(&rd.view(TITLE_BLOCK_READS))))
+            .explain(tr_const!("A title block is higher than the space its plot frame keeps for it, so its lower rows lie over the drawing area. Fix: make the title block lower, or give the plot frame more height for it.")).without_fix(unfixed::of("title_blocks"));
         add_ctx_commands(reg, CTX_COMMANDS)
     }
 }
@@ -87,12 +94,17 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("margin_y", Kind::Num, tr_const!("Distance of the border from the top and bottom paper edges in mm; null or equal to margin: margin on all sides")),
             optional("columns", Kind::Int, tr_const!("Number of columns")),
             optional("rows", Kind::Int, tr_const!("Number of rows")),
+            optional("column_areas", Kind::Str, tr_const!("Path areas of the columns of a freely drawn frame as left edge:width in paper mm, separated by commas (20:40,60:25); empty: the even columns")),
+            optional("row_areas", Kind::Str, tr_const!("Path areas of the rows as top edge:height in paper mm, separated by commas; empty: the even rows")),
             optional("column_labels", Kind::Str, tr_const!("numbers or letters")),
             optional("row_labels", Kind::Str, tr_const!("numbers or letters")),
             optional("column_numbering", Kind::Str, tr_const!("Columns per page (page), continued over the project (project) or over the pages of the same structure (the key of an aspect: function, location …)")),
             optional("strips", Kind::Bool, tr_const!("Column and row strips")),
             optional("right_strip", Kind::Bool, tr_const!("Row labels also on the right of the drawing area")),
             optional("bottom_strip", Kind::Bool, tr_const!("Column labels also below the drawing area")),
+            optional("ladder", Kind::Bool, tr_const!("The rows are numbered rungs of a ladder diagram, one ladder per column (NFPA 79): cross references and device numbers name the rung")),
+            optional("first_rung", Kind::Int, tr_const!("The number of the first rung of a page: 0 or 1")),
+            optional("rungs_after_page", Kind::Bool, tr_const!("The rung numbers start with the page name (page 20: 2001)")),
             optional("artwork", Kind::Object, tr_const!("Frame drawing primitives in paper millimetres in an items array")),
             optional("title_block", Kind::Str, tr_const!("Title block of the pages with this frame that do not choose one; empty: the project default")),
             optional("title_height", Kind::Num, tr_const!("Height of the title block in mm on a 400 mm wide border; 0: the standard 32 mm")),
@@ -126,10 +138,11 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         help: tr_const!("Makes a title block of the project from a DXF drawing: the lines and texts of a block (or of the drawing) inside a rectangle, attributes as placeholders, layers not plotted left out; a rectangle lower than the title block area sits at its bottom, a higher one needs the height as title_height of the plot frames (set_frame)"),
         params: &[
             param("name", Kind::Str, tr_const!("Name of the title block (one of the project's own is replaced)")),
-            param("content", Kind::Str, tr_const!("The DXF drawing: the content of a .dxf file")),
+            param("content", Kind::Str, tr_const!("The DXF drawing: the content of a .dxf file, or of an .svg file title_block_to_file wrote")).no_file(),
             optional("block", Kind::Str, tr_const!("Block of the drawing that holds the title block (default: the drawing itself)")),
             optional("map", Kind::Str, tr_const!("Attribute tags or texts with their placeholders: TAG={placeholder};… (attributes without one are left out)")),
             optional("area", Kind::Str, tr_const!("Rectangle of the title block in drawing units: x1,y1,x2,y2 (default: the extents of what is read)")),
+            optional("scale", Kind::Num, tr_const!("Scale of the drawing: 20 for one at 1:20, whose title block is drawn 20 times its size (default: 1)")),
         ],
         run: |c, a| c.edit(|p| title_block_from_dxf(p, a)),
     },
@@ -187,6 +200,18 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         run: save_page_template,
     },
     CtxSpec {
+        name: "copy_page_template",
+        help: tr_const!("Copies a page template, a built-in one too, as a template of the project under a new name, to be changed: a copy of a cover sheet with the built-in layout gets that layout as texts and a box that are edited like any other (their values special texts such as {company})"),
+        params: &[param("name", Kind::Str, tr_const!("Name of the template")), param("new_name", Kind::Str, tr_const!("Name of the copy"))],
+        run: copy_page_template,
+    },
+    CtxSpec {
+        name: "edit_cover_layout",
+        help: tr_const!("Puts the built-in layout of a cover sheet on the page as texts and a box to edit, move or delete like any other (their values special texts that follow the project) and switches the built-in layout off (page property page.cover_layout)"),
+        params: &[PAGE],
+        run: edit_cover_layout,
+    },
+    CtxSpec {
         name: "delete_page_template",
         help: tr_const!("Deletes a page template of the project"),
         params: &[param("name", Kind::Str, tr_const!("Name of the template"))],
@@ -226,11 +251,11 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         help: tr_const!("Puts a drawing of another trade, given as DXF text, under a page or a level as a reference drawing (the tool add_reference_drawing reads it from a DXF or DWG file)"),
         params: &[
             param("dxf", Kind::Str, DXF),
-            param("file", Kind::Str, tr_const!("The linked file, relative to the project folder or absolute")),
+            param("file", Kind::Str, tr_const!("The linked file, relative to the project folder or absolute")).file(),
             optional("page", Kind::Str, tr_const!("Page to put it under")),
             optional("building", Kind::Str, BUILDING),
             optional("level", Kind::Str, LEVEL),
-            optional("name", Kind::Str, tr_const!("Name (default: the name of the file)")),
+            optional("name", Kind::Str, tr_const!("Name (default: the name of the file)")).no_file(),
             optional("modified", Kind::Int, MODIFIED),
             optional("size", Kind::Int, SIZE),
         ],
@@ -242,7 +267,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         params: &[
             param("reference", Kind::Str, REFERENCE),
             param("dxf", Kind::Str, DXF),
-            optional("file", Kind::Str, tr_const!("The file the new revision was read from, to link instead (default: the linked file stays)")),
+            optional("file", Kind::Str, tr_const!("The file the new revision was read from, to link instead (default: the linked file stays)")).file(),
             optional("modified", Kind::Int, MODIFIED),
             optional("size", Kind::Int, SIZE),
         ],
@@ -269,12 +294,15 @@ fn frame_json(f: &PlotFrame) -> Value {
         "margin_y": f.margin_y,
         "columns": f.columns,
         "rows": f.rows,
+        "column_areas": f.column_areas,
+        "row_areas": f.row_areas,
         "column_labels": snake(f.column_labels),
         "row_labels": snake(f.row_labels),
         "column_numbering": f.column_numbering.key(),
         "strips": f.strips,
         "right_strip": f.right_strip,
         "bottom_strip": f.bottom_strip,
+        "ladder": f.ladder.map(|l| json!({ "first_rung": l.first, "rungs_after_page": l.page_prefix })),
         "artwork": f.artwork,
         "title_block": f.title_block,
         "title_height": f.title_height(),
@@ -287,6 +315,19 @@ fn labels(s: &str) -> Result<Labels, String> {
         "letters" => Ok(Labels::Letters),
         _ => Err(crate::coded(crate::ErrorKind::NotFound, tr_fmt!("Unknown labels: {}", s))),
     }
+}
+
+/// `20:40,60:25`: path areas as `[start, size]` in mm.
+fn path_areas(s: &str) -> Result<Vec<[f32; 2]>, String> {
+    let areas = s.split(',').map(str::trim).filter(|t| !t.is_empty()).map(|t| {
+        let (at, size) = t.split_once(':').and_then(|(a, b)| Some((a.trim().parse::<f32>().ok()?, b.trim().parse::<f32>().ok()?))).filter(|(a, b)| (0.0..=5000.0).contains(a) && *b > 0.0 && *b <= 5000.0).ok_or_else(|| tr_fmt!("Invalid path area: {}", t))?;
+        Ok([at, size])
+    });
+    let areas = areas.collect::<Result<Vec<_>, String>>()?;
+    if areas.len() > 60 {
+        return Err(tr("A frame has at most 60 path areas per direction").into());
+    }
+    Ok(areas)
 }
 
 fn list_frames(prj: &Project, _: &Args) -> Result<Value, String> {
@@ -334,6 +375,12 @@ fn set_frame(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
         if let Some(r) = int_in(a, "rows", 1, 40)? {
             f.rows = r as usize;
         }
+        if let Some(v) = a.str("column_areas") {
+            f.column_areas = path_areas(v)?;
+        }
+        if let Some(v) = a.str("row_areas") {
+            f.row_areas = path_areas(v)?;
+        }
         if let Some(l) = a.str("column_labels") {
             f.column_labels = labels(l)?;
         }
@@ -345,6 +392,16 @@ fn set_frame(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
         }
         if let Some(st) = a.value("strips").and_then(Value::as_bool) {
             f.strips = st;
+        }
+        if let Some(on) = a.value("ladder").and_then(Value::as_bool) {
+            f.ladder = on.then(|| f.ladder.unwrap_or_default());
+        }
+        if let Some(first) = a.value("first_rung").and_then(Value::as_u64) {
+            let ladder = f.ladder.as_mut().ok_or_else(|| tr("The frame has no ladder rungs: give ladder true").to_string())?;
+            ladder.first = u32::try_from(first).ok().filter(|n| *n <= 1).ok_or_else(|| tr("The first rung is 0 or 1").to_string())?;
+        }
+        if let Some(after) = a.value("rungs_after_page").and_then(Value::as_bool) {
+            f.ladder.as_mut().ok_or_else(|| tr("The frame has no ladder rungs: give ladder true").to_string())?.page_prefix = after;
         }
         if let Some(st) = a.value("right_strip").and_then(Value::as_bool) {
             f.right_strip = st;
@@ -401,7 +458,8 @@ fn title_block_json(prj: &Project, f: &Form) -> Value {
     let used = (0..prj.pages.len()).filter(|&i| forms::title_block(prj, i).name == f.name).count();
     json!({
         "name": f.name,
-        "builtin": !prj.forms.title_blocks.iter().any(|x| x.name == f.name),
+        "builtin": prj.library_title_block(&f.name).is_none(),
+        "standard": prj.resolve("title_block", &f.name).map(|r| r.standard),
         "pages": used,
         "height": forms::height(f),
         "items": f.items,
@@ -428,6 +486,7 @@ fn set_title_block_in(prj: &mut Project, a: &Args) -> Result<Value, String> {
         if name.is_empty() {
             return Err(tr("The name must not be empty").into());
         }
+        prj.refuse_shadowed("title_block", name)?;
         let own = prj.forms.title_blocks.iter().position(|f| f.name == name);
         if own.is_none() && forms::names(prj).iter().any(|n| n == name) {
             return Err(tr_fmt!("{} is a built-in title block; give the title block a new name", name));
@@ -468,6 +527,7 @@ pub fn add_title_block_image(prj: &mut Project, a: &Args, picture: Option<forms:
         return Err(tr("Width and height must be greater than 0").into());
     }
     let name = a.req("title_block");
+    prj.refuse_shadowed("title_block", name)?;
     let Some(f) = prj.forms.title_blocks.iter_mut().find(|f| f.name == name) else {
         return Err(crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No title block of the project named {}", name)));
     };
@@ -479,13 +539,30 @@ pub fn add_title_block_image(prj: &mut Project, a: &Args, picture: Option<forms:
 /// A title block read from a DXF drawing goes in through `set_title_block`, which
 /// checks its name; the answer adds the size of the area and what was left out.
 pub fn title_block_from_dxf(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    title_block_from_dxf_beside(prj, a, &|_| None)
+}
+
+/// [`title_block_from_dxf`] with the pictures next to the drawing ([`title_block::read_beside`]).
+pub fn title_block_from_dxf_beside(prj: &mut Project, a: &Args, beside: &dyn Fn(&str) -> Option<Vec<u8>>) -> Result<Value, String> {
+    let content = a.req("content");
+    if content.trim_start_matches('\u{feff}').trim_start().starts_with('<') {
+        let tb = openecraft_core::title_block_svg::title_block_items(content)?;
+        let args = json!({ "name": a.req("name"), "items": { "items": tb.items } });
+        let mut v = set_title_block_in(prj, &Args(args.as_object().expect("an object")))?;
+        v["not_imported"] = json!(tb.skipped);
+        return Ok(v);
+    }
     let area = a.str("area").filter(|x| !x.trim().is_empty()).map(title_block::area).transpose()?;
     let block = a.str("block").filter(|b| !b.trim().is_empty());
-    let tb = title_block::read(a.req("content"), block, &title_block::mapping(a.str("map").unwrap_or_default()), area)?;
+    let tb = title_block::read_beside(content, block, &title_block::mapping(a.str("map").unwrap_or_default()), area, a.num("scale").unwrap_or(1.0), beside)?;
     let args = json!({ "name": a.req("name"), "items": { "items": tb.items } });
     let mut v = set_title_block_in(prj, &Args(args.as_object().expect("an object")))?;
     v["width"] = json!(tb.width);
     v["height"] = json!(tb.height);
+    let scale = title_block::suggested_scale(&tb);
+    if scale != 1.0 && a.num("scale").is_none() {
+        v["suggested_scale"] = json!(scale);
+    }
     v["unmapped"] = json!(tb.unmapped);
     v["not_imported"] = json!(tb.skipped);
     Ok(v)
@@ -503,7 +580,7 @@ fn delete_title_block(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
     ctx.edit(|prj| {
         let name = a.req("name");
         let pages = prj.pages.iter().filter(|pg| pg.title_block == name).count();
-        if !forms::delete_title_block(prj, name) {
+        if !forms::delete_title_block(prj, name)? {
             return Err(crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No title block of the project named {}", name)));
         }
         Ok(json!({ "deleted": name, "pages": pages }))
@@ -621,6 +698,24 @@ fn save_page_template(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
         let items = t.content.symbols.len() + t.content.wires.len() + t.content.texts.len() + t.content.shapes.len();
         page_templates::save(prj, t)?;
         Ok(json!({ "name": name, "items": items }))
+    })
+}
+
+fn copy_page_template(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
+    ctx.edit(|prj| {
+        let t = openecraft_core::cover::copy_template(prj, a.req("name"), a.req("new_name")).map_err(|e| crate::coded(crate::ErrorKind::NameConflict, e))?;
+        let items = t.content.symbols.len() + t.content.wires.len() + t.content.texts.len() + t.content.shapes.len();
+        let name = t.name.clone();
+        page_templates::save(prj, t)?;
+        Ok(json!({ "name": name, "items": items }))
+    })
+}
+
+fn edit_cover_layout(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
+    ctx.edit(|prj| {
+        let i = page_index(prj, a.req("page"))?;
+        let ids = openecraft_core::cover::edit_layout(prj, i)?;
+        Ok(json!({ "page": prj.pages[i].name, "items": ids }))
     })
 }
 

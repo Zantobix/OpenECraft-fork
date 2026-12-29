@@ -24,11 +24,5 @@ pub fn thumbnail(data: &[u8]) -> Option<String> {
     Some(openecraft_parts::base64::encode(&out))
 }
 
-/// Picture files by their extension.
-pub fn is_picture(name: &str) -> bool {
-    let name = name.to_ascii_lowercase();
-    [".png", ".jpg", ".jpeg"].iter().any(|e| name.ends_with(e))
-}
-
 #[cfg(test)]
 mod tests;

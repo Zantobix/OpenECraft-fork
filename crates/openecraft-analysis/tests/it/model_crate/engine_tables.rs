@@ -1,13 +1,9 @@
-#![allow(unused_imports)]
 use openecraft_core::engine::tables::*;
 // uses of the module
-use std::collections::BTreeSet;
-use openecraft_core::model::name_table::NameTable;
-use openecraft_core::model::{ByDevice, DeviceData, Project};
+use openecraft_core::model::{DeviceData, Project};
 use openecraft_parts::Part;
 use openecraft_core::engine::object::TypedOp;
 use openecraft_core::engine::op::EngineError;
-use openecraft_core::engine::stats;
 use openecraft_core::engine::diff;
 
 fn part(n: &str) -> Part {
@@ -47,7 +43,7 @@ fn device_rows_and_parts_round_trip() {
 #[test]
 fn stale_rows_are_refused() {
     let mut p = Project::default();
-    let op = TypedOp::Device { tag: "K1".into(), before: Some(Box::default()), after: None };
+    let op = TypedOp::Device { tag: "K1".into(), id: None, before: Some(Box::default()), after: None };
     assert!(op.apply(&mut p).is_err());
     let op = TypedOp::PartRow { at: 0, before: Some(Box::new(part("A"))), after: None };
     assert!(op.apply(&mut p).is_err());

@@ -82,7 +82,8 @@ fn letter_schemes_are_listed_chosen_and_converted() {
     let mut s = new_session();
     let v = run(&mut s, "letter_schemes", json!({ "codes": true })).unwrap();
     let names: Vec<&str> = v["schemes"].as_array().unwrap().iter().map(|l| l["name"].as_str().unwrap()).collect();
-    assert_eq!(names, ["iec_81346_2009", "iec_81346_2009_two_letters", "iec_81346_2019", "din_40719"]);
+    assert_eq!(names, ["iec_81346_2009", "iec_81346_2009_two_letters", "iec_81346_2019", "din_40719", "gb_7159", "gost_2_710", "jis_c_0401"]);
+    assert_eq!(v["schemes"][4]["codes"]["contactor"], "KM");
     assert_eq!(v["schemes"][2]["codes"]["contactor"], "QA");
     assert!(v["classes"].as_array().unwrap().iter().any(|c| c["class"] == "relay"));
     assert!(run(&mut s, "letter_schemes", json!({ "scheme": "klingon" })).unwrap_err().contains("Unknown letter code scheme"));
@@ -101,7 +102,10 @@ fn letter_schemes_are_listed_chosen_and_converted() {
 fn converting_letter_codes_on_released_pages_needs_start_revision() {
     let mut s = new_session();
     run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "lamp", "x": 40, "y": 40, "tag": "-H1" })).unwrap();
+    // A person releases, in the editor.
+    s.origin = openecraft_core::engine::Origin::Editor;
     s.edit("release", |prj| openecraft_core::revision::create(prj, "A", "2026-10-01", "T. Tester", "First release", true)).unwrap();
+    s.origin = openecraft_core::engine::Origin::Cli;
     let before = s.project().unwrap().clone();
     let e = run(&mut s, "letter_schemes", json!({ "scheme": "iec_81346_2019", "convert": true })).unwrap_err();
     assert!(e.contains("start_revision") && e.contains(&before.pages[0].name), "{e}");

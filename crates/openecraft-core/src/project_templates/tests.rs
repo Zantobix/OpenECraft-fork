@@ -27,7 +27,7 @@ fn templates_drop_what_belongs_to_one_project() {
     let t = as_template(&prj);
     assert!(t.info.id.is_empty(), "the ID belongs to the project");
     assert!(t.wiring_marks.is_empty() && t.check_settings.accepted.is_empty() && t.revisions.is_empty());
-    assert_eq!(t.check_settings.disabled_checks(), ["emc"], "settings stay");
+    assert_eq!(t.checks().disabled_checks(), ["emc"], "settings stay");
     assert!(t.pages.iter().all(|p| !p.locked));
     let new = from_template(&t, "Line 2", "2026-10-25");
     assert_eq!((new.info.name.as_str(), new.info.date.as_str()), ("Line 2", "2026-10-25"));
@@ -144,6 +144,37 @@ fn started_projects_pass_the_checks() {
     }
 }
 
+/// Issue #1824: a starter brings scenarios that find a missing self-holding contact and swapped phases.
+#[test]
+fn started_projects_pass_their_scenarios() {
+    use crate::simulation::reports::scenario_issues;
+    let issues = |prj: &Project| -> Vec<String> {
+        let nl = crate::netlist::Netlist::build(prj, true);
+        scenario_issues(prj, &nl, &crate::simulation::models::builtin()).iter().map(|i| i.message()).collect()
+    };
+    for name in ["Motor starter direct on line", "Motor starter star-delta", "Motor starter reversing"] {
+        let prj = instantiate(&builtin(name).unwrap(), "", "", &BTreeMap::new()).unwrap();
+        assert!(!prj.simulation.scenarios.is_empty() && prj.simulation.scenarios.iter().all(|s| s.steps.len() > 5), "{name}");
+        assert!(issues(&prj).is_empty(), "{name}: {:#?}", issues(&prj));
+        assert!(starter_feeder(name).unwrap().simulation.scenarios.is_empty(), "a feeder is simulated with its supply");
+    }
+    let started = instantiate(&builtin("Motor starter direct on line").unwrap(), "", "", &BTreeMap::new()).unwrap();
+    let mut open = started.clone();
+    open.pages[2].symbols.retain(|s| s.sym != "no" || s.tag != "-K1");
+    assert!(issues(&open).iter().any(|m| m.contains("-K1")), "{:?}", issues(&open));
+    let mut swapped = started;
+    // L1 and L2 exchanged at the terminals.
+    let motor = swapped.pages[1].symbols.iter_mut().find(|s| s.tag == "-M1").unwrap();
+    motor.pins.swap(0, 1);
+    let nl = crate::netlist::Netlist::build(&swapped, true);
+    let found = crate::electrical::reversed_motors(&swapped, &nl);
+    assert_eq!(found.iter().map(|m| (m.tag.as_str(), m.phases.each_ref().map(String::as_str))).collect::<Vec<_>>(), [("-M1", ["L2", "L1", "L3"])]);
+    for name in ["Motor starter direct on line", "Motor starter star-delta", "Motor starter reversing"] {
+        let prj = instantiate(&builtin(name).unwrap(), "", "", &BTreeMap::new()).unwrap();
+        assert!(crate::electrical::reversed_motors(&prj, &crate::netlist::Netlist::build(&prj, true)).is_empty(), "{name}");
+    }
+}
+
 #[test]
 fn wrong_values_are_refused() {
     let t = builtin("Motor starter reversing").unwrap();
@@ -212,4 +243,14 @@ fn templates_are_kept_in_a_folder() {
     assert_eq!(remove_from_folder(&dir, "motor starter direct on line").unwrap(), path);
     assert!(remove_from_folder(&dir, "Motor starter direct on line").unwrap_err().contains("No template"));
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_template_leaves_the_placeholders_of_the_macros_it_keeps() {
+    let mut t = builtin("Motor starter direct on line").unwrap();
+    let text = format!("{{{}}}", t.template.parameters[0].name);
+    let m: crate::macros::Macro = serde_json::from_value(serde_json::json!({"name": "Socket", "description": text, "parameters": [{"name": "outlets"}]})).unwrap();
+    t.component_classes.push(m.into());
+    let new = instantiate(&t, "Line 1", "2026-12-20", &BTreeMap::new()).unwrap();
+    assert_eq!(new.component_classes, t.component_classes);
 }

@@ -3,6 +3,7 @@
 
 use crate::geom::{p, P};
 use crate::model::*;
+use crate::panel::{self, ItemKind};
 use crate::parts::PartsDb;
 use openecraft_i18n::tr_const;
 
@@ -26,7 +27,7 @@ mod site;
 mod star_delta;
 mod workflow;
 
-pub use bench::{big_page_project, bench_project, structured_bench_project, BENCH_SEED, BENCH_SIZES, BIG_PAGE_ENTITIES};
+pub use bench::{big_page_project, bench_project, layout_bench_project, scale_project, structured_bench_project, BENCH_SEED, BENCH_SIZES, BIG_PAGE_ENTITIES, LAYOUT_BENCH_PAGES};
 
 /// An example project of the gallery.
 pub struct Example {
@@ -180,7 +181,23 @@ pub const EXAMPLES: [Example; 19] = [
 /// The project with the hidden ids of its devices.
 fn synced(mut prj: Project) -> Project {
     prj.sync_device_ids();
+    // The values the builders wrote into the maps are rows, as a file read keeps them.
+    prj.move_values_to_rows();
+    // The cores of the wires are on the rows of their cables, as an opened file has them (plan 2.29, PR 2 / 3b-2).
+    crate::line::migrate(&mut prj);
+    // In the format it is written in: part references need the newest (roadmap 2.22).
+    prj.format = prj.format.max(prj.file_format());
     prj
+}
+
+/// The title of an example without its number in the gallery of the editor
+/// ("4 · Conveyor …"): the page shows the examples as chips, not as a numbered list.
+pub fn plain_title(title: &str) -> &str {
+    let rest = title.trim_start_matches(|c: char| c.is_ascii_digit());
+    match rest.len() < title.len() {
+        true => rest.trim_start_matches(|c: char| c.is_whitespace() || matches!(c, '·' | '.' | ':' | '-' | '–')),
+        false => title,
+    }
 }
 
 /// The example project of a name of [`EXAMPLES`].
@@ -191,7 +208,7 @@ pub fn example(key: &str) -> Option<Project> {
 /// Device data with the parts of each tag; the parts are copied into the project.
 fn assign_parts(prj: &mut Project, db: &PartsDb, devices: &[(&str, &[&str])]) {
     for (tag, parts) in devices {
-        let refs = parts.iter().map(|n| PartRef { number: n.to_string(), count: 1, total:false }).collect();
+        let refs = parts.iter().map(|n| PartRef { number: n.to_string(), count: 1, total:false, ..Default::default() }).collect();
         prj.devices.insert(tag.to_string(), DeviceData { parts: refs, ..Default::default() });
         for n in *parts {
             crate::parts::ensure_in_project(prj, db, n);
@@ -211,7 +228,7 @@ pub(crate) fn bare_large_conductors(prj: &mut Project) {
         if c.cross_section.trim_end_matches("mm²").trim().parse::<f32>().is_ok_and(|cs| cs > 16.0) {
             let (a, b) = (crate::netlist::pin_designation(prj, c.a), crate::netlist::pin_designation(prj, c.b));
             for (at, to) in [(a.clone(), b.clone()), (b, a)] {
-                prj.layout.terminations.push(WireTermination { at, to, kind: Termination::Bare });
+                prj.layout.terminations.push(WireTermination { at: at.into(), to: to.into(), kind: Termination::Bare, sleeve: 0.0, cut: 0.0 });
             }
         }
     }
@@ -328,8 +345,44 @@ pub(crate) fn add_page(prj: &mut Project, name: &str, desc: &str, kind: PageKind
     prj.pages.len() - 1
 }
 
+/// A page of a section with its structure; the name starts with the section number.
+fn section_page(prj: &mut Project, section: u64, n: &str, desc: &str, kind: PageKind, function: &str, location: &str) -> usize {
+    let name = format!("{}.{n}", crate::sections::full_number(prj, section));
+    let i = add_page(prj, &name, desc, kind);
+    let page = &mut prj.pages[i];
+    page.section = section;
+    page.function = function.into();
+    page.location = location.into();
+    i
+}
+
+/// A duct, rail or busbar of enclosure `enc` from `a` to `b`; its id.
+fn profile(prj: &mut Project, enc: usize, kind: ItemKind, part: &str, a: (f32, f32), b: (f32, f32)) -> u64 {
+    let item = panel::new_profile(prj, kind, part, p(a.0, a.1), p(b.0, b.1));
+    let id = item.id;
+    prj.layout.enclosures[enc].items.push(item);
+    id
+}
+
+/// Devices side by side from `x` on the rail at height `rail_y`.
+fn on_rail(prj: &mut Project, enc: usize, rail_y: f32, x: f32, tags: &[&str]) {
+    let mut x = x;
+    for tag in tags {
+        let (w, h) = panel::device_size(prj, tag).map(|d| (d.w, d.h)).unwrap_or((40.0, 40.0));
+        panel::place_device(prj, enc, tag, p(x, rail_y - h / 2.0));
+        x += panel::snap(w + 10.0);
+    }
+}
+
+/// The +24V and 0V rails of a control circuit page.
+pub(crate) fn control_rails(g: &mut Pg) {
+    // The cross reference of +24V above its name: the circuits drop from the rail.
+    g.sym("intr", 20.0, 24.0, 1, "", "+24V", "").xref_at(0.0, -5.0).w(20.0, 24.0, 400.0, 24.0);
+    g.sym("intr", 20.0, 236.0, 1, "", "0V", "").w(20.0, 236.0, 400.0, 236.0);
+}
+
 pub fn demo_project() -> Project {
-    let mut prj = Project { pages: Vec::new(), ..Default::default() };
+    let mut prj = Project { pages: Default::default(), ..Default::default() };
     prj.info = ProjectInfo {
         name: "Demo conveyor".into(),
         description: "Direct-on-line motor starter\nwith PLC controlled valve".into(),
@@ -427,7 +480,7 @@ pub fn demo_project() -> Project {
         &mut prj,
         &db,
         &[
-            ("-Q1", &["GEN.MPS-2.5-4A", "GEN.MPS-AUX-1NO1NC"][..]),
+            ("-Q1", &["GEN.MPS-1.6-2.5A", "GEN.MPS-AUX-1NO1NC"][..]),
             ("-K1", &["GEN.CT-9A-24DC", "GEN.AUX-2NO2NC"]),
             ("-M1", &["GEN.MOT-0.75KW"]),
             ("-X1", &["GEN.TB-2.5", "GEN.TB-PE-2.5"]),
@@ -451,6 +504,8 @@ pub fn demo_project() -> Project {
     add_door_harness(&mut prj);
     add_simulation(&mut prj);
     prj.sync_device_ids();
+    prj.move_values_to_rows();
+    crate::line::migrate(&mut prj);
     prj
 }
 
@@ -522,13 +577,13 @@ fn add_door_harness(prj: &mut Project) {
     let nl = crate::netlist::Netlist::build(prj, true);
     let open = crate::netlist::Netlist::build(prj, false);
     let door: Vec<&str> = DOOR_DEVICES.iter().map(|d| d.0).collect();
-    let ends: Vec<(String, String)> = crate::netlist::connections(prj, &nl, &open)
+    let keys: Vec<_> = crate::netlist::connections(prj, &nl, &open)
         .into_iter()
         .filter(|c| [c.a, c.b].iter().any(|p| door.contains(&prj.pages[p.page].symbols[p.sym].tag.as_str())))
-        .map(|c| (crate::netlist::pin_designation(prj, c.a), crate::netlist::pin_designation(prj, c.b)))
+        .map(|c| c.key)
         .collect();
-    for (a, b) in ends {
-        crate::harness::assign(prj, &a, &b, "-WH1");
+    for key in keys {
+        crate::harness::assign(prj, key, "-WH1");
     }
 }
 
@@ -550,7 +605,8 @@ fn add_motor_cable(prj: &mut Project, db: &PartsDb) {
     crate::parts::ensure_in_project(prj, db, "GEN.CBL-4G1.5");
     let page = prj.pages.iter().position(|p| p.name == "2").expect("page 2");
     let wires = prj.pages[page].wires.iter().filter(|w| w.a.y == 144.0 && w.b.y == 168.0).map(|w| w.id).collect();
-    crate::ops::assign_cores(prj, page, &wires, "-W1");
+    let cores = crate::ops::cores_for(prj, page, &wires, "-W1");
+    crate::line::put_cores(prj, &cores);
 }
 
 /// Enclosure +CAB1: cable duct frame, three mounting rails and the cabinet devices.

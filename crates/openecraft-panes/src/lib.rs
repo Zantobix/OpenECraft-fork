@@ -4,7 +4,7 @@
 
 use openecraft_canvas::{editor, handles, jobs, panel_ui};
 use openecraft_session::session;
-use openecraft_shell::{commands, dock, gestures, monitors, page_views, pane_windows, ribbon, style, workspaces};
+use openecraft_shell::{commands, dock, gestures, monitors, page_views, pane_windows, projects, ribbon, shortcuts, style, workspaces};
 use openecraft_remote::{remote, server_save, startup};
 
 pub mod app;
@@ -21,5 +21,8 @@ pub mod vault;
 pub mod assistant;
 pub mod updater;
 pub mod autosave;
+pub mod parts_folders;
 pub mod browser_projects;
 pub mod shutdown;
+#[cfg(any(test, feature = "test-support"))]
+pub mod test_steps;

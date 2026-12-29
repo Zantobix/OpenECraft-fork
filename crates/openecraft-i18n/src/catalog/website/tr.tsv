@@ -400,7 +400,6 @@ Step by step	Adım adım
 Switch the language while you work: menus, generated reports and check messages follow at once. Try it, this page and the demos switch too.	Çalışırken dili değiştirin: menüler, üretilen raporlar ve kontrol mesajları hemen değişir. Deneyin, bu sayfa ve demolar da değişir.
 Symbol libraries	Sembol kitaplıkları
 Symbol library	Sembol kütüphanesi
-Symbol: {}	Sembol: {}
 Tap to explore the panel	Panoyu keşfetmek için dokunun
 Tap to work in the editor	Düzenleyicide çalışmak için dokunun
 Teach electrical planning with free, open source CAE software that runs in the browser: a tutorial, example projects from the first circuit up and 20 languages.	Tarayıcıda çalışan ücretsiz, açık kaynaklı CAE yazılımıyla elektrik planlama öğretin: bir eğitim, ilk devreden başlayan örnek projeler ve 20 dil.
@@ -543,6 +542,7 @@ within the limit	sınır içinde
 {} electrical symbols of the category {}, drawn by OpenECraft, the free open source electrical CAE: {}	{} elektrik sembolü, {} kategorisinden, ücretsiz ve açık kaynaklı elektrik CAE'si OpenECraft tarafından çizildi: {}
 {} pages	{} sayfa
 {} projects that come with OpenECraft, from a lamp circuit to a whole building. Each has its sheets, its PDF and a link that opens it in the live demo.	OpenECraft ile gelen {} proje; bir lamba devresinden bütün bir binaya kadar. Her birinin paftaları, PDF'i ve onu canlı demoda açan bir bağlantısı vardır.
+{} symbols	{} sembol
 {} symbols of the category {} with their drawings, identifying letters and connection points. They come with OpenECraft, free to use in your schematics.	{} sembol, {} kategorisinden; çizimleri, tanıtma harfleri ve bağlantı noktalarıyla. OpenECraft ile gelirler ve şemalarınızda serbestçe kullanılabilirler.
 {} – example project | OpenECraft	{} – örnek proje | OpenECraft
 {} – schematic symbols | OpenECraft	{} – şema sembolleri | OpenECraft

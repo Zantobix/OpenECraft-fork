@@ -53,7 +53,7 @@ impl PanelUi {
     /// The grips shown with what they belong to: of the reservation or routing path
     /// selected over the plate, else of the one selected cutout of the face shown.
     fn grip_handles(&self, prj: &Project, ei: usize, to_screen: impl Fn(P) -> Pos2) -> Option<(Handles, Target)> {
-        if self.tool != super::Tool::Select {
+        if self.tool != super::Tool::Select || self.shut.is_some() {
             return None;
         }
         let e = &prj.layout.enclosures[ei];

@@ -6,11 +6,11 @@ description = "Foundation modules of the OpenECraft project model (geometry, XML
 license = "MIT OR Apache-2.0"
 
 [dependencies]
-serde = { version = "1", features = ["derive", "rc"] }
-serde_json = { version = "1", features = ["raw_value"] }
+serde = { workspace = true, features = ["derive", "rc"] }
+serde_json = { workspace = true, features = ["raw_value"] }
 openecraft-parts = { path = "../openecraft-parts" }
 openecraft-i18n = { path = "../openecraft-i18n" }
-miniz_oxide = "0.8"
+miniz_oxide = { workspace = true }
 libm = "0.2"
 # Regular expressions of the format language. Without the default features, so that only the
 # Unicode tables a pattern needs are in the web build (`\w`, `\d`, `\s`, case folding and the
@@ -18,11 +18,15 @@ libm = "0.2"
 fancy-regex = { version = "0.20", default-features = false, features = ["std"] }
 regex-automata = { version = "0.4", default-features = false, features = ["unicode-word-boundary"] }
 regex-syntax = { version = "0.8", default-features = false, features = ["std", "unicode-perl", "unicode-case", "unicode-gencat"] }
-png = "0.18"
+png = { workspace = true }
 
-[target.'cfg(target_vendor = "apple")'.dependencies]
-# `fsync` where `F_FULLFSYNC` is refused (`fsys::Native::flush`).
+[target.'cfg(unix)'.dependencies]
+# `fsync` where `F_FULLFSYNC` is refused (`fsys::Native::flush`); a process group is stopped (`child`).
 libc = "0.2"
 
+[target.'cfg(windows)'.dependencies]
+# A program is stopped with those it started (`child`).
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects"] }
+
 [dev-dependencies]
-epaint_default_fonts = "0.37"
+epaint_default_fonts = { workspace = true }

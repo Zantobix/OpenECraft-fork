@@ -5,11 +5,13 @@
 //!
 //!     cargo bench -p openecraft-canvas --bench frame               # 1,000 pages
 //!     cargo bench -p openecraft-canvas --bench frame -- 5000       # one size: 1000, 5000, big
-//!     cargo bench -p openecraft-canvas --bench frame -- all        # all three
+//!     cargo bench -p openecraft-canvas --bench frame -- all        # all three, and the hit tests
+//!     cargo bench -p openecraft-canvas --bench frame -- hit        # hit tests and object snaps only
 //!     cargo bench -p openecraft-canvas --bench frame -- big drag   # one scenario of one size
 //!
 //! Scenarios: 120 frames panning, 60 zooming, 120 dragging a symbol one grid step each (the
-//! session's refresh after each, measured apart as the app runs it) and 60 alternating
+//! session's commit and refresh after each, measured apart as the app runs them: the commit, the look
+//! for a new analysis and the device index, and both parts together as the whole frame) and 60 alternating
 //! between 1.0 and 1.5 pixels per point (two windows of different scale); on the big page,
 //! whose frames take seconds with the painter, a twelfth of these. Per frame: the
 //! processor time of the canvas (UI pass and tessellation; median and 95th percentile), the
@@ -17,24 +19,36 @@
 //! glow painter would make of the tessellated output. The time of the graphics card itself
 //! is not measured here: no runner has one; the frame statistics of the editor
 //! (`frame_stats`) are to gain it for a run by hand.
+//!
+//! The project of 5,000 pages is opened without the checks: they are no part of a frame and take hours on it.
+//!
+//! `hit` (also run by `all` and without a size): 2,000 hit tests of the pointer (`Editor::hit`) and 2,000 object snaps of all
+//! kinds on a page of 50,000 objects, each timed on its own (roadmap 1.5: under 1 ms).
+//!
+//! The page is drawn from the retained scene (`scene2d`), as the editor does by default: the bytes and
+//! draw calls of its `SceneStats` are added to those of the painter's meshes. `OEC_GPU_PAGES=0` measures
+//! the painter, for which the limits are too low. `pages` turns through 120 pages (of the big project: its
+//! one) and back, with the memory of the pages kept.
 
 use egui::epaint::{Primitive, Vertex};
 use egui::{pos2, vec2, Event, Pos2, RawInput, Rect, Vec2, ViewportId, ViewportInfo};
 use openecraft_api::Plugins;
 use openecraft_canvas::editor::Editor;
+use openecraft_core::geom::{p, P};
 use openecraft_core::sample::{bench_project, big_page_project, BENCH_SEED, BENCH_SIZES};
+use openecraft_core::spatial::{PageIndex, SnapKind, SnapKinds};
 use openecraft_session::session::{HeldCopy, Session};
 use std::time::Instant;
 
 const SCREEN: Vec2 = vec2(1920.0, 1080.0);
 /// The scenarios a second word on the command line may name.
-const SCENARIOS: [&str; 4] = ["pan", "zoom", "scale", "drag"];
+const SCENARIOS: [&str; 5] = ["pan", "zoom", "scale", "drag", "pages"];
 
 /// `target`: the budget (60 fps: 16 ms per frame), only reported. `limit`: what CI enforces per
-/// size (1,000 pages, 5,000 pages, the big page): the first measurement on a desktop × 1.5 for
-/// the big page and about × 2 for the 1,000 pages, whose limits CI enforces on every push on slower
-/// runners; the 5,000 pages take the canvas limits of the 1,000 until measured nightly. Lowered as
-/// the retained scene of roadmap 1.4 lands.
+/// size (1,000 pages, 5,000 pages, the big page), with the retained scene: a few times what a
+/// desktop measured, as CI runs on slower machines, and in milliseconds a page that is recorded in
+/// a pan or a zoom again still exceeds. The drag records the page in every frame, and its limits are
+/// still those of the painter.
 struct Budget {
     name: &'static str,
     unit: &'static str,
@@ -43,26 +57,39 @@ struct Budget {
 }
 
 /// The 95th percentile of the processor time of a frame of the canvas.
-const PAN: Budget = Budget { name: "pan, canvas", unit: "ms", target: Some(16.0), limit: [30.0, 30.0, 35_000.0] };
-const ZOOM: Budget = Budget { name: "zoom, canvas", unit: "ms", target: Some(16.0), limit: [50.0, 50.0, 35_000.0] };
-const DRAG: Budget = Budget { name: "drag, canvas", unit: "ms", target: Some(16.0), limit: [35.0, 35.0, 35_000.0] };
-/// The session's commit and refresh of a drag frame; on 5,000 pages its history and analysis
-/// grow with the project (plan question 1), so that limit stays wide until measured nightly.
-const DRAG_SESSION: Budget = Budget { name: "drag, session", unit: "ms", target: None, limit: [60.0, 10_000.0, 100.0] };
-const SCALE: Budget = Budget { name: "scale 1/1.5, canvas", unit: "ms", target: Some(16.0), limit: [35.0, 35.0, 30_000.0] };
+const PAN: Budget = Budget { name: "pan, canvas", unit: "ms", target: Some(16.0), limit: [5.0, 5.0, 16.0] };
+const ZOOM: Budget = Budget { name: "zoom, canvas", unit: "ms", target: Some(16.0), limit: [5.0, 5.0, 30.0] };
+const DRAG: Budget = Budget { name: "drag, canvas", unit: "ms", target: Some(16.0), limit: [35.0, 35.0, 5_000.0] };
+/// The session's commit and refresh of a drag frame. Nothing is committed or analysed while the mouse is
+/// down; the device index is brought up to date in place, a copy of it exceeds the limit on 5,000 pages.
+const DRAG_SESSION: Budget = Budget { name: "drag, session", unit: "ms", target: None, limit: [10.0, 10.0, 100.0] };
+/// Canvas and session of the same drag frame together: what the 60 fps of roadmap 1.4 are about.
+const DRAG_FRAME: Budget = Budget { name: "drag, whole frame", unit: "ms", target: Some(16.0), limit: [25.0, 25.0, 5_100.0] };
+const SCALE: Budget = Budget { name: "scale 1/1.5, canvas", unit: "ms", target: Some(16.0), limit: [10.0, 10.0, 1_500.0] };
 /// The median of the bytes a pan frame uploads: the target of the retained scene is none of geometry.
-const PAN_BYTES: Budget = Budget { name: "pan, upload per frame,", unit: "KB", target: Some(0.0), limit: [2_000.0, 2_000.0, 90_000.0] };
+const PAN_BYTES: Budget = Budget { name: "pan, upload per frame,", unit: "KB", target: Some(0.0), limit: [2_000.0, 2_000.0, 100.0] };
 const PAN_CALLS: Budget = Budget { name: "pan, draw calls,", unit: "", target: None, limit: [10.0, 10.0, 10.0] };
+
+/// The 95th percentile of one hit test and of one object snap: the promise of roadmap 1.5 is the limit too.
+const HIT: Budget = Budget { name: "hit test", unit: "µs", target: Some(1000.0), limit: [1000.0; 3] };
+const SNAP: Budget = Budget { name: "object snap", unit: "µs", target: Some(1000.0), limit: [1000.0; 3] };
 
 /// What the frames of a scenario measured.
 #[derive(Default)]
 struct Frames {
     canvas: Vec<f64>,
     session: Vec<f64>,
+    /// The parts of the session's time: the commit, the look for a new analysis, the device index.
+    parts: [Vec<f64>; 3],
     bytes: Vec<f64>,
     calls: Vec<f64>,
     /// Font textures uploaded whole after the first frame: atlas rebuilds.
     atlas: usize,
+    /// Of the bytes, those of the retained scene; the texts it laid out, all frames together.
+    scene: Vec<f64>,
+    texts: usize,
+    /// The frames in which the scene was recorded.
+    recorded: usize,
 }
 
 fn percentile(v: &[f64], p: f64) -> f64 {
@@ -95,12 +122,23 @@ struct Harness {
 
 impl Harness {
     fn new(prj: openecraft_core::model::Project, page: usize) -> Harness {
-        let plugins = Plugins::new(Vec::<String>::new());
+        Harness::drawn(prj, page, openecraft_canvas::scene2d::gpu::wanted(true))
+    }
+
+    /// [`Harness::new`] with the retained scene (`gpu_pages`) or the painter.
+    fn drawn(prj: openecraft_core::model::Project, page: usize, gpu_pages: bool) -> Harness {
+        let mut plugins = Plugins::new(Vec::<String>::new());
+        if prj.pages.len() >= BENCH_SIZES[1] {
+            let checking: Vec<String> = plugins.list().iter().filter(|l| !l.registry.checks.is_empty()).map(|l| l.info.id.clone()).collect();
+            checking.iter().for_each(|id| plugins.set_enabled(id, false));
+            assert_eq!(plugins.checks().count(), 0);
+        }
         let mut session = Session::new(prj, None);
         session.wait_opened(&plugins);
         let ctx = egui::Context::default();
         openecraft_ui::fonts::install(&ctx, &[]);
         let mut h = Harness { ctx, ed: Editor::default(), session, held: HeldCopy::default(), plugins, page, time: 0.0, first: true };
+        h.ed.gpu_pages = gpu_pages;
         // The view fits the page; the font atlas is filled.
         for _ in 0..3 {
             h.frame(Vec::new(), 1.0, None, None);
@@ -121,6 +159,7 @@ impl Harness {
         // As the app draws the page: read in place, a frame that writes gives its change as ops.
         let mut out = self.ctx.run_ui(input, |ui| {
             let mut prj = openecraft_core::engine::CopyOnWrite::with_copy(&session.prj, held.take(&session.prj));
+            ed.shown_state = Some(session.shown_state());
             ed.ui(ui, &mut prj, page, &idx, &session.analysis);
             let ops = prj.ops();
             let copy = prj.into_copy().filter(|_| ed.busy());
@@ -130,19 +169,29 @@ impl Harness {
         let prims = self.ctx.tessellate(out.shapes, out.pixels_per_point);
         let canvas = at.elapsed().as_secs_f64() * 1000.0;
         self.session.index = idx;
-        let at = Instant::now();
+        let mut parts = [0.0; 3];
         if let Some(editing) = editing {
+            let mut at = Instant::now();
+            let mut lap = |part: &mut f64| *part = std::mem::replace(&mut at, Instant::now()).elapsed().as_secs_f64() * 1000.0;
             self.session.commit(!editing);
+            lap(&mut parts[0]);
+            // The refresh looks for a new analysis first and finds this one: what is left of it is the index.
+            self.session.refresh_analysis(&self.plugins);
+            lap(&mut parts[1]);
             self.session.refresh(&self.plugins, editing);
+            lap(&mut parts[2]);
         }
-        let session = at.elapsed().as_secs_f64() * 1000.0;
+        let session = parts.iter().sum();
         let (mut bytes, mut calls, mut atlas) = (0, 0, 0);
+        let scene = self.ed.scene_stats.unwrap_or_default();
         for p in &prims {
             if let Primitive::Mesh(m) = &p.primitive {
                 bytes += m.vertices.len() * std::mem::size_of::<Vertex>() + m.indices.len() * 4;
                 calls += 1;
             }
         }
+        bytes += scene.bytes;
+        calls += scene.draw_calls;
         for (id, deltas) in &out.textures_delta.set {
             for d in deltas {
                 bytes += d.image.width() * d.image.height() * 4;
@@ -154,8 +203,12 @@ impl Harness {
         if let Some(f) = f {
             f.canvas.push(canvas);
             f.session.push(session);
+            f.parts.iter_mut().zip(parts).for_each(|(all, part)| all.push(part));
             f.bytes.push(bytes as f64 / 1024.0);
             f.calls.push(calls as f64);
+            f.scene.push(scene.bytes as f64 / 1024.0);
+            f.texts += scene.texts.texts;
+            f.recorded += usize::from(scene.recorded);
             f.atlas += atlas;
         }
     }
@@ -240,6 +293,71 @@ fn drag(h: &mut Harness, n: usize) -> Frames {
     f
 }
 
+/// The pages from the middle of the project on, 120 at most, turned through and back to the first; prints
+/// the bytes of a page and of all that are kept (none without the retained scene).
+fn pages(h: &mut Harness, what: &str) {
+    let first = h.page;
+    let shown: Vec<usize> = (first..h.session.prj.pages.len()).take(120).collect();
+    let mut f = Frames::default();
+    let mut bytes = Vec::new();
+    for page in shown.iter().chain(shown.iter().rev()) {
+        h.page = *page;
+        h.frame(Vec::new(), 1.0, None, Some(&mut f));
+        bytes.push(h.ed.scene_stats.unwrap_or_default().page_bytes as f64 / 1024.0);
+    }
+    h.page = first;
+    let kept = h.ed.scene_stats.unwrap_or_default();
+    let there = &f.canvas[..shown.len()];
+    let back = &f.canvas[shown.len()..];
+    println!(
+        "{what:<10} {} pages turned through: median {:.1} ms, back {:.1} ms; {} of {} frames recorded; {:.0} KB per page (largest {:.0}), {} pages kept with {:.1} MB",
+        shown.len(), median(there), median(back), f.recorded, f.canvas.len(), median(&bytes), percentile(&bytes, 1.0), kept.kept_pages, kept.kept_bytes as f64 / f64::from(1 << 20)
+    );
+}
+
+/// The page of 50,000 objects of the hit tests: 10,000 symbols, 30,000 wires and 10,000 texts of the big page.
+fn page_of_50_000() -> openecraft_core::model::Project {
+    let mut prj = big_page_project(BENCH_SEED);
+    let page = &mut prj.pages[0];
+    page.wires.truncate(30_000);
+    page.texts.truncate(10_000);
+    page.graphics_mut().ref_drawings_mut().clear();
+    assert_eq!(page.symbols.len() + page.wires.len() + page.texts.len(), 50_000);
+    prj
+}
+
+/// Hit tests of the editor and object snaps at 2,000 places of the page of 50,000 objects, half of them on a wire.
+fn hits() -> bool {
+    // The retained scene: the painter takes seconds for a frame of this page, and no frame is measured.
+    let h = Harness::drawn(page_of_50_000(), 0, true);
+    let prj = &h.session.prj;
+    let page = &prj.pages[0];
+    let at = |i: usize| -> P {
+        let w = &page.wires[i * 7919 % page.wires.len()];
+        if i.is_multiple_of(2) { w.a + (w.b - w.a) * 0.5 } else { w.a + p(3.1, 2.3) }
+    };
+    let on = [SnapKind::Endpoint, SnapKind::Midpoint, SnapKind::Intersection, SnapKind::Centre, SnapKind::Perpendicular, SnapKind::Tangent].into_iter().fold(SnapKinds::default(), SnapKinds::toggled);
+    let index = PageIndex::of_page(prj, 0);
+    let (mut hit, mut snap, mut found) = (Vec::new(), Vec::new(), [0, 0]);
+    // The first call builds the index of the page, as the first move of the pointer after an edit does.
+    let started = Instant::now();
+    std::hint::black_box(h.ed.hit(prj, 0, at(0)));
+    let first = started.elapsed().as_secs_f64() * 1000.0;
+    for i in 0..2000 {
+        let q = at(i);
+        let t = Instant::now();
+        found[0] += usize::from(std::hint::black_box(h.ed.hit(prj, 0, q)).is_some());
+        hit.push(t.elapsed().as_secs_f64() * 1e6);
+        let t = Instant::now();
+        found[1] += usize::from(std::hint::black_box(index.snap(q, 2.0, Some(p(400.0, 400.0)), on)).is_some());
+        snap.push(t.elapsed().as_secs_f64() * 1e6);
+    }
+    assert!(found[0] >= 1000 && found[1] >= 1000, "found {found:?} of 2000");
+    let extra = |v: &[f64]| format!("   (median {:.1} µs, slowest {:.1} µs)", median(v), percentile(v, 1.0));
+    let hit_ok = report("50,000 obj", 0, &HIT, stat(&hit), &format!("{}   first with the index: {first:.1} ms", extra(&hit)));
+    report("50,000 obj", 0, &SNAP, stat(&snap), &extra(&snap)) && hit_ok
+}
+
 /// Prints one result, `stat` naming its statistic, and returns whether it is within its CI limit.
 fn report(what: &str, size: usize, b: &Budget, (value, stat): (f64, &str), extra: &str) -> bool {
     let limit = b.limit[size];
@@ -251,9 +369,9 @@ fn report(what: &str, size: usize, b: &Budget, (value, stat): (f64, &str), extra
 }
 
 /// The extra text of a scenario's line: median canvas time, upload and draw calls per frame, and
-/// the atlas rebuilds.
+/// the atlas rebuilds, and the scene's part of the upload and the texts it laid out.
 fn times(f: &Frames) -> String {
-    format!("   (median {:.1} ms, upload {:.0} KB, {:.0} draw calls, {} atlas rebuilds)", median(&f.canvas), median(&f.bytes), median(&f.calls), f.atlas)
+    format!("   (median {:.1} ms, upload {:.0} KB, {:.0} draw calls, {} atlas rebuilds; scene: upload {:.0} KB, {} texts laid out, {} of {} frames recorded)", median(&f.canvas), median(&f.bytes), median(&f.calls), f.atlas, median(&f.scene), f.texts, f.recorded, f.canvas.len())
 }
 
 fn main() {
@@ -265,15 +383,16 @@ fn main() {
     // The sizes in the order of the limits: the benchmark projects, then the big page.
     let names: Vec<String> = BENCH_SIZES.iter().map(|n| n.to_string()).chain(["big".to_string()]).collect();
     let sizes: Vec<usize> = (0..names.len()).filter(|&i| arg == "all" || arg.is_empty() && i == 0 || arg == names[i]).collect();
-    if sizes.is_empty() {
-        eprintln!("unknown size '{arg}': all, {}", names.join(", "));
+    let hit = arg.is_empty() || arg == "all" || arg == "hit";
+    if sizes.is_empty() && !hit {
+        eprintln!("unknown size '{arg}': all, hit, {}", names.join(", "));
         std::process::exit(2);
     }
     if let Some(o) = only.as_deref().filter(|o| !SCENARIOS.contains(o)) {
         eprintln!("unknown scenario '{o}': {}", SCENARIOS.join(", "));
         std::process::exit(2);
     }
-    let mut ok = true;
+    let mut ok = !hit || hits();
     for size in sizes {
         let big = size == BENCH_SIZES.len();
         let (prj, page, what) = if big {
@@ -298,10 +417,16 @@ fn main() {
             let f = scale(&mut h, n(60));
             ok &= report(&what, size, &SCALE, stat(&f.canvas), &times(&f));
         }
+        if run("pages") {
+            pages(&mut h, &what);
+        }
         if run("drag") {
             let f = drag(&mut h, n(120));
             ok &= report(&what, size, &DRAG, stat(&f.canvas), &times(&f));
-            ok &= report(&what, size, &DRAG_SESSION, stat(&f.session), &format!("   (median {:.1} ms)", median(&f.session)));
+            let [commit, analysis, index] = f.parts.each_ref().map(|part| median(part));
+            ok &= report(&what, size, &DRAG_SESSION, stat(&f.session), &format!("   (median {:.1} ms: commit {commit:.2}, analysis {analysis:.2}, device index {index:.2})", median(&f.session)));
+            let whole: Vec<f64> = f.canvas.iter().zip(&f.session).map(|(canvas, session)| canvas + session).collect();
+            ok &= report(&what, size, &DRAG_FRAME, stat(&whole), &format!("   (median {:.1} ms)", median(&whole)));
         }
     }
     if !ok {

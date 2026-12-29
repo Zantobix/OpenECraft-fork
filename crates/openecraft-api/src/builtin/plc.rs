@@ -6,8 +6,10 @@ use crate::params::{optional, param, Args, Kind};
 use crate::{Ctx, Info, Plugin, Registry};
 use super::{add_ctx_commands, info, CtxSpec};
 use openecraft_core::model::Project;
-use openecraft_core::plc_hw::{self, BusKind, BusSystem, DeviceDescription, PortRef, Scheme, Station, StationKind};
-use openecraft_i18n::{tr_const, tr_fmt};
+use openecraft_core::plc_hw::{self, BusKind, BusPort, BusSystem, DeviceDescription, PortRef, Scheme, Station, StationKind};
+use openecraft_core::report_queries::Area;
+use openecraft_core::table::Table;
+use openecraft_i18n::{tr, tr_const, tr_fmt};
 use serde_json::{json, Value};
 
 pub struct Plc;
@@ -18,8 +20,26 @@ impl Plugin for Plc {
     }
 
     fn register(&self, reg: &mut Registry) -> Result<(), String> {
-        add_ctx_commands(reg, CTX_COMMANDS)
+        add_ctx_commands(reg, CTX_COMMANDS)?;
+        // The descriptions of the cards come from the parts.
+        reg.report("plc_racks", tr_const!("PLC racks"), |prj, _| Ok(rack_report(prj)))
+            .reads(&[Area::Rest, Area::Parts], None, |rd| Ok(rack_report(&rd.view(&[Area::Rest, Area::Parts]))));
+        Ok(())
     }
+}
+
+/// The cards of every rack in the order of its table (E-10-083).
+fn rack_report(prj: &Project) -> Table {
+    let mut table = Table::new([tr_const!("Station"), tr_const!("Rack"), tr_const!("Slot"), tr_const!("Card"), tr_const!("Type designation"), tr_const!("Card name"), tr_const!("Roles")]);
+    for st in &prj.plc.stations {
+        for r in &st.racks {
+            for row in plc_hw::rack_rows(prj, r.id) {
+                let roles: Vec<&str> = row.roles.iter().map(|t| tr(t)).collect();
+                table.push(vec![st.name.clone(), r.number.clone(), row.slot, row.card, row.type_designation, row.name, roles.join(", ")], None);
+            }
+        }
+    }
+    table
 }
 
 /// The commands of the area, run through a [`Ctx`]: those that read take `ctx.project()`, the
@@ -75,6 +95,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("device_number", Kind::Int, tr_const!("Device number on the bus")),
             optional("controller", Kind::Str, tr_const!("Remote I/O: station of the controller")),
             optional("comment", Kind::Str, tr_const!("Comment")),
+            optional("configuration", Kind::Str, tr_const!("Configuration project name (empty: none)")),
         ],
         run: set_station,
     },
@@ -94,10 +115,136 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("slot", Kind::Int, tr_const!("Slot number")),
             optional("start_byte", Kind::Int, tr_const!("First byte of the inputs (and outputs)")),
             optional("output_byte", Kind::Int, tr_const!("First byte of the outputs if it differs; -1 removes it")),
+            optional("areas", Kind::Str, tr_const!("Address areas as I0:16, Q4:8 (inputs or outputs, start byte, size in bits); they set the start bytes; empty: from the start bytes and the description")),
             optional("device", Kind::Str, tr_const!("Device description id (empty: from the parts)")),
+            optional("description", Kind::Str, tr_const!("Card name")),
             optional("readdress", Kind::Bool, tr_const!("Rebuild channel addresses from the card configuration")),
+            optional("cpu", Kind::Bool, tr_const!("The card holds the CPU of its station")),
+            optional("cpu_name", Kind::Str, tr_const!("CPU identifier of a CPU card, without a period")),
+            optional("bus_coupler", Kind::Bool, tr_const!("The card is the bus coupler of its station")),
+            optional("power_supply", Kind::Bool, tr_const!("The card is a power supply")),
+            optional("bus_distributor", Kind::Bool, tr_const!("The card is a bus distribution device")),
+            optional("on_head", Kind::Bool, tr_const!("The card is placed on or integrated in the head station of its rack")),
         ],
         run: set_plc_card,
+    },
+    CtxSpec {
+        name: "set_plc_subdevice",
+        help: tr_const!("Creates, changes or removes a subdevice of a PLC card: an integrated module with an address range of its own"),
+        params: &[
+            param("card", Kind::Str, tr_const!("Card tag, e.g. -A1")),
+            param("index", Kind::Int, tr_const!("Index of the subdevice, 1 to 12")),
+            optional("name", Kind::Str, tr_const!("Name")),
+            optional("position", Kind::Str, tr_const!("Slot or module position")),
+            optional("input_start", Kind::Int, tr_const!("First byte of the inputs; -1 removes it")),
+            optional("output_start", Kind::Int, tr_const!("First byte of the outputs; -1 removes it")),
+            optional("input_bits", Kind::Int, tr_const!("Data length of the inputs in bits")),
+            optional("output_bits", Kind::Int, tr_const!("Data length of the outputs in bits")),
+            optional("safety_source", Kind::Str, tr_const!("Safety source address")),
+            optional("safety_target", Kind::Str, tr_const!("Safety target address")),
+            optional("type_designation", Kind::Str, tr_const!("PLC type designation of an independent subdevice")),
+            optional("file_index", Kind::Str, tr_const!("Index in the device description file with its prefix D/, R/, DAP/ or M/, e.g. M/1000")).no_file(),
+            optional("remove", Kind::Bool, tr_const!("Removes the subdevice")),
+        ],
+        run: set_plc_subdevice,
+    },
+    CtxSpec {
+        name: "set_plc_point",
+        help: tr_const!("Sets the function definition group of a PLC point and the subdevice of its card that addresses it"),
+        params: &[
+            param("symbol", Kind::Int, tr_const!("Symbol ID")),
+            optional("group", Kind::Str, tr_const!("Function definition group: io, power_supply, card_supply or variable")),
+            optional("subdevice", Kind::Int, tr_const!("Index of the subdevice of the card, 1 to 12; 0: the card itself")),
+            optional("channel", Kind::Str, tr_const!("Channel designation (empty: that of the function template of the card's part)")),
+            optional("signal_type", Kind::Str, tr_const!("Signal type: DI, DO, AI, AO, F-DI, F-DO, or two of them for a multi-function point, e.g. DI/DO")),
+            optional("signal_range", Kind::Str, tr_const!("Signal range, e.g. 0-10 V or 4-20 mA")),
+            optional("data_type", Kind::Str, tr_const!("Data type, which sets the data length: BOOL, BYTE, WORD, DWORD, INT, DINT, REAL")),
+            optional("readdress", Kind::Bool, tr_const!("Rebuild channel addresses from the card configuration")),
+        ],
+        run: set_plc_point,
+    },
+    CtxSpec {
+        name: "set_plc_card_point",
+        help: tr_const!("Creates, changes or removes a point a PLC card keeps without a placed symbol; it is listed as unplaced until a point of the card with its designation is placed, which takes the channel data it lacks from it"),
+        params: &[
+            param("card", Kind::Str, tr_const!("Card tag, e.g. -A1")),
+            param("designation", Kind::Str, tr_const!("Connection point designation, unique on the card")),
+            optional("channel", Kind::Str, tr_const!("Channel designation")),
+            optional("signal_type", Kind::Str, tr_const!("Signal type: DI, DO, AI, AO, F-DI, F-DO, or two of them for a multi-function point, e.g. DI/DO")),
+            optional("signal_range", Kind::Str, tr_const!("Signal range, e.g. 0-10 V or 4-20 mA")),
+            optional("data_type", Kind::Str, tr_const!("Data type, which sets the data length: BOOL, BYTE, WORD, DWORD, INT, DINT, REAL")),
+            optional("address", Kind::Str, tr_const!("PLC address, e.g. I0.3")),
+            optional("symbolic", Kind::Str, tr_const!("Symbolic address")),
+            optional("comment", Kind::Str, tr_const!("Function text")),
+            optional("remove", Kind::Bool, tr_const!("Removes the point")),
+        ],
+        run: set_plc_card_point,
+    },
+    CtxSpec {
+        name: "set_drive",
+        help: tr_const!("Puts a function into a drive or takes it out of one (drive names 1 to 64 of the function) and sets its device type"),
+        params: &[
+            param("symbol", Kind::Int, tr_const!("Symbol ID")),
+            optional("drive", Kind::Str, tr_const!("Drive name; empty: takes the function out of the drive of the index")),
+            optional("index", Kind::Int, tr_const!("Index of the drive name, 1 to 64 (default: the one of the drive, else the first free one)")),
+            optional("device_type", Kind::Str, tr_const!("Device type of the function, e.g. synchronous motor, converter, encoder (empty: that of its part)")),
+        ],
+        run: set_drive,
+    },
+    CtxSpec {
+        name: "get_drives",
+        help: tr_const!("Lists the drives with their functions and device types"),
+        params: &[],
+        run: |c, a| get_drives(c.project(), a),
+    },
+    CtxSpec {
+        name: "move_plc_card",
+        help: tr_const!("Moves a PLC card in the table of its rack; number_rack then numbers the slots in that order"),
+        params: &[
+            param("card", Kind::Str, tr_const!("Card tag, e.g. -A1")),
+            optional("before", Kind::Str, tr_const!("Card of the same rack to put it before (empty: at the end)")),
+        ],
+        run: move_plc_card,
+    },
+    CtxSpec {
+        name: "number_rack",
+        help: tr_const!("Numbers the slots of the cards of a rack in the order of its table"),
+        params: &[
+            param("station", Kind::Str, STATION),
+            param("number", Kind::Str, tr_const!("Rack number")),
+            optional("start", Kind::Int, tr_const!("First slot (default 0)")),
+            optional("step", Kind::Int, tr_const!("Increment (default 1)")),
+            optional("cards", Kind::Str, tr_const!("Only these cards, separated by commas")),
+        ],
+        run: number_rack,
+    },
+    CtxSpec {
+        name: "set_configuration_project",
+        help: tr_const!("Creates, renames or removes a configuration project, which groups PLC stations for an exchange"),
+        params: &[
+            param("name", Kind::Str, tr_const!("Configuration project name, without a period")),
+            optional("new_name", Kind::Str, tr_const!("Renames the configuration project")),
+            optional("comment", Kind::Str, tr_const!("Comment")),
+            optional("remove", Kind::Bool, tr_const!("Removes the configuration project; its stations stay without one")),
+        ],
+        run: set_configuration_project,
+    },
+    CtxSpec {
+        name: "set_rack",
+        help: tr_const!("Creates or changes a rack of a PLC station"),
+        params: &[
+            param("station", Kind::Str, STATION),
+            param("number", Kind::Str, tr_const!("Rack number")),
+            optional("slots", Kind::Int, tr_const!("Number of slots (0: no limit)")),
+            optional("part", Kind::Str, tr_const!("Part number")),
+        ],
+        run: set_rack,
+    },
+    CtxSpec {
+        name: "remove_rack",
+        help: tr_const!("Removes a rack of a PLC station; its cards stay on the station without rack"),
+        params: &[param("station", Kind::Str, STATION), param("number", Kind::Str, tr_const!("Rack number"))],
+        run: remove_rack,
     },
     CtxSpec {
         name: "set_bus_system",
@@ -106,16 +253,36 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             param("name", Kind::Str, tr_const!("Bus system name, e.g. PN/IE_1")),
             optional("kind", Kind::Str, tr_const!("profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp or canopen")),
             optional("subnet", Kind::Str, tr_const!("First address of the subnet, e.g. 192.168.0.0")),
+            optional("new_name", Kind::Str, tr_const!("Renames the bus system")),
             optional("remove", Kind::Bool, tr_const!("Removes the bus system with its connections")),
         ],
         run: set_bus_system,
     },
     CtxSpec {
-        name: "connect_ports",
-        help: tr_const!("Connects two ports of stations with a network cable; connections already on these ports are replaced"),
+        name: "set_bus_port",
+        help: tr_const!("Creates or changes a bus port of a device that is no PLC station (drive, valve terminal, converter), so that it joins a bus system"),
         params: &[
-            param("a", Kind::Str, tr_const!("First port as station:port, e.g. PLC1:X1 P2")),
-            param("b", Kind::Str, tr_const!("Second port as station:port")),
+            param("device", Kind::Str, tr_const!("Device tag, e.g. -T1")),
+            param("port", Kind::Str, tr_const!("Port designation, e.g. X1 P1")),
+            optional("new_name", Kind::Str, tr_const!("Renames the port")),
+            optional("kind", Kind::Str, tr_const!("profinet, ethercat, ethernet_ip, profibus_dp, modbus_tcp or canopen; empty: the kind of the bus system")),
+            optional("network", Kind::Str, tr_const!("Bus system name")),
+            optional("address", Kind::Str, tr_const!("IP address or bus address")),
+        ],
+        run: set_bus_port,
+    },
+    CtxSpec {
+        name: "remove_bus_port",
+        help: tr_const!("Removes a bus port of a device with its bus connections"),
+        params: &[param("device", Kind::Str, tr_const!("Device tag, e.g. -T1")), param("port", Kind::Str, tr_const!("Port designation, e.g. X1 P1"))],
+        run: remove_bus_port,
+    },
+    CtxSpec {
+        name: "connect_ports",
+        help: tr_const!("Connects two ports of stations or devices with a network cable; connections already on these ports are replaced"),
+        params: &[
+            param("a", Kind::Str, tr_const!("First port as station:port or device:port, e.g. PLC1:X1 P2")),
+            param("b", Kind::Str, tr_const!("Second port as station:port or device:port")),
             optional("cable", Kind::Str, tr_const!("Cable tag")),
             optional("create_cable", Kind::Bool, tr_const!("Creates a bus cable for the connection (without cable tag)")),
         ],
@@ -136,7 +303,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
     CtxSpec {
         name: "disconnect_port",
         help: tr_const!("Removes the bus connection of a port"),
-        params: &[param("port", Kind::Str, tr_const!("Port as station:port"))],
+        params: &[param("port", Kind::Str, tr_const!("Port as station:port or device:port"))],
         run: disconnect_port,
     },
 ];
@@ -160,16 +327,31 @@ pub fn description_json(d: &DeviceDescription) -> Value {
     })
 }
 
+/// The structure data of a card (F10.1): its roles and CPU, only those set, and its subdevices.
+fn structure_json(c: &openecraft_core::model::PlcCard, row: &mut Value) {
+    for (key, on) in [("cpu", c.cpu), ("bus_coupler", c.bus_coupler), ("power_supply", c.power_supply), ("bus_distributor", c.bus_distributor), ("on_head", c.on_head)] {
+        if on {
+            row[key] = true.into();
+        }
+    }
+    if !c.cpu_name.is_empty() {
+        row["cpu_name"] = c.cpu_name.clone().into();
+    }
+    if !c.subdevices.is_empty() {
+        row["subdevices"] = serde_json::to_value(&c.subdevices).unwrap_or_default();
+    }
+}
+
 pub fn hardware_json(prj: &Project) -> Value {
     let hw = &prj.plc;
     let stations: Vec<Value> = hw
         .stations
         .iter()
         .map(|st| {
-            let modules: Vec<Value> = plc_hw::modules(prj, &st.name)
+            let modules: Vec<Value> = plc_hw::modules(prj, st.id)
                 .iter()
                 .map(|m| {
-                    json!({
+                    let mut row = json!({
                         "card": m.card,
                         "rack": m.rack,
                         "slot": m.slot,
@@ -178,7 +360,12 @@ pub fn hardware_json(prj: &Project) -> Value {
                         "outputs": [m.outputs_used, m.description.as_ref().map(|d| d.outputs)],
                         "input_range": [m.input_start, m.input_bytes],
                         "output_range": [m.output_start, m.output_bytes],
-                    })
+                        "areas": m.areas.iter().map(ToString::to_string).collect::<Vec<_>>(),
+                    });
+                    if let Some(c) = prj.plc_cards.get(&m.card) {
+                        structure_json(c, &mut row);
+                    }
+                    row
                 })
                 .collect();
             json!({
@@ -187,12 +374,14 @@ pub fn hardware_json(prj: &Project) -> Value {
                 "tag": st.tag,
                 "device": plc_hw::station_description(prj, st).map(|d| d.id),
                 "scheme": st.scheme.key(),
-                "network": st.network,
+                "network": if st.network_name.is_empty() { prj.plc.bus_name(st.bus) } else { &st.network_name },
                 "address": st.address,
                 "device_number": st.device_number,
-                "controller": st.controller,
+                "controller": hw.controller_name(st),
                 "comment": st.comment,
                 "ports": plc_hw::ports(prj, st).iter().map(|p| p.name.clone()).collect::<Vec<_>>(),
+                "configuration": hw.station_configuration(st),
+                "racks": st.racks.iter().map(|r| json!({ "number": r.number, "slots": r.slots, "part": r.part, "cards": plc_hw::rack_cards(prj, r.id) })).collect::<Vec<_>>(),
                 "modules": modules,
             })
         })
@@ -201,8 +390,10 @@ pub fn hardware_json(prj: &Project) -> Value {
     json!({
         "stations": stations,
         "unassigned_cards": unassigned,
+        "configurations": hw.configurations.iter().map(|c| json!({ "name": c.name, "comment": c.comment, "stations": hw.stations.iter().filter(|s| s.configuration == c.id).map(|s| s.name.clone()).collect::<Vec<_>>() })).collect::<Vec<_>>(),
         "bus_systems": hw.networks.iter().map(|n| json!({ "name": n.name, "kind": n.kind.key(), "subnet": n.subnet })).collect::<Vec<_>>(),
-        "connections": hw.connections.iter().map(|c| json!({ "network": c.network, "a": c.a.to_string(), "b": c.b.to_string(), "cable": c.cable })).collect::<Vec<_>>(),
+        "bus_ports": hw.ports.iter().map(|p| json!({ "device": p.device, "port": p.name, "kind": p.kind.key(), "network": if p.network_name.is_empty() { hw.bus_name(p.bus) } else { &p.network_name }, "address": p.address })).collect::<Vec<_>>(),
+        "connections": hw.connections.iter().map(|c| json!({ "network": if c.network_name.is_empty() { hw.bus_name(c.bus) } else { &c.network_name }, "a": hw.port_text(&c.a), "b": hw.port_text(&c.b), "cable": c.cable })).collect::<Vec<_>>(),
         "bus_cables": prj.cables.iter().filter(|c| c.bus.is_some() || !plc_hw::cable_links(prj, &c.tag).is_empty()).map(|c| json!({
             "cable": c.tag,
             "type": c.cable_type,
@@ -227,10 +418,71 @@ fn get_plc_points(prj:&Project,a:&Args)->Result<Value,String> {
         let pins=p.channel_index.and_then(|i|channels.get(i)).map(|c|c.pins.clone()).unwrap_or_default();
         json!({"symbol":p.id,"channel":p.channel_index,"card":p.card,"address":p.address,"input":p.direction,
                "kind":p.io_kind(),"designation":p.channel,"terminal":p.terminal,"pins":pins,"comment":p.function_text,
-               "symbolic":p.symbolic,"data_type":p.data_type,"connected":p.connected,"page":prj.pages[p.page].name,
+               "symbolic":p.symbolic,"data_type":p.data_type,"signal_type":p.signal_type,"signal_range":p.signal_range,"placed":true,"group":p.group.code(),"subdevice":p.subdevice,"connected":p.connected,"page":prj.pages[p.page].name,
                "binding":p.channel_index.and_then(|index|prj.pages[p.page].symbols[p.sym].plc_bindings.get(&index)),
                "hardware_index":p.channel_index.and_then(|index|openecraft_core::model::plc_hw::bindings::index(prj,p.id,index))})
-    }).collect::<Vec<_>>()))
+    }).chain(openecraft_core::plc::unplaced_points(prj).into_iter().map(|(card,p)| card_point_json(card,p))).collect::<Vec<_>>()))
+}
+
+/// A point a card keeps without a placed symbol (F10.2).
+fn card_point_json(card: &str, p: &plc_hw::CardPoint) -> Value {
+    json!({"card": card, "designation": p.designation, "placed": false, "channel": p.channel, "signal_type": p.signal_type,
+           "signal_range": p.signal_range, "data_type": p.data_type, "address": p.address, "symbolic": p.symbolic, "comment": p.comment})
+}
+
+/// A signal type of one or two functions (E-10-013) as the property lists it (`di / do`: `DI/DO`), or none.
+fn signal_type(a: &Args) -> Result<Option<String>, String> {
+    let Some(t) = a.str("signal_type").map(str::trim) else { return Ok(None) };
+    let functions = plc_hw::signal_functions(t);
+    let known = match functions[..] {
+        [] => t.is_empty(),
+        [_] => true,
+        [a, b] => a != b,
+        _ => false,
+    };
+    if !known || !t.is_empty() && functions.len() != t.split('/').count() {
+        return Err(crate::coded(crate::ErrorKind::OutOfRange, tr_fmt!("Unknown signal type: {}", t)));
+    }
+    let mut names: Vec<String> = t.split('/').map(|n| n.trim().to_ascii_uppercase()).collect();
+    // The input first.
+    names.sort_by_key(|n| n.ends_with('O'));
+    Ok(Some(names.join("/")))
+}
+
+fn set_plc_card_point(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
+    ctx.edit(|prj| {
+        let card = card_of(prj, a)?.to_string();
+        let designation = a.req("designation").trim().to_string();
+        if designation.is_empty() {
+            return Err(tr_fmt!("Missing parameter: {}", "designation"));
+        }
+        let kind = signal_type(a)?;
+        let points = &mut prj.plc_cards.entry(card.clone()).or_default().points;
+        let at = points.iter().position(|p| p.designation.trim() == designation);
+        if a.flag("remove") {
+            let at = at.ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No connection point {}", format!("{card}:{designation}"))))?;
+            points.remove(at);
+            return Ok(json!({"card": card, "designation": designation, "removed": true}));
+        }
+        let at = at.unwrap_or_else(|| {
+            points.push(plc_hw::CardPoint { designation: designation.clone(), ..Default::default() });
+            points.len() - 1
+        });
+        let p = &mut points[at];
+        if let Some(t) = kind {
+            p.signal_type = t;
+        }
+        for (key, field) in [("channel", &mut p.channel), ("signal_range", &mut p.signal_range), ("data_type", &mut p.data_type), ("address", &mut p.address), ("symbolic", &mut p.symbolic), ("comment", &mut p.comment)] {
+            if let Some(v) = a.str(key) {
+                *field = v.trim().to_string();
+            }
+        }
+        let p = p.clone();
+        let placed = !openecraft_core::plc::unplaced_points(prj).iter().any(|(c, q)| *c == card && q.designation == p.designation);
+        let mut v = card_point_json(&card, &p);
+        v["placed"] = placed.into();
+        Ok(v)
+    })
 }
 
 fn set_plc_channel(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
@@ -270,12 +522,28 @@ fn set_station(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
                 return Err(crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No device description {}", d)));
             }
         }
+        let bus = match a.str("network") {
+            Some(n) if n.trim().is_empty() => Some(0),
+            Some(n) => Some(prj.plc.network(n).or_else(|| prj.plc.network(n.trim())).map(|n| n.id).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No bus system {}", n)))?),
+            None => None,
+        };
         let new_name = a.str("new_name").map(str::trim).filter(|n| !n.is_empty() && *n != name);
         if let Some(new) = new_name.filter(|n| prj.plc.station(n).is_some()) {
             return Err(crate::coded(crate::ErrorKind::NameConflict, tr_fmt!("Station {} exists already", new)));
         }
+        let controller = match a.str("controller") {
+            Some(c) if c.trim().is_empty() => Some(0),
+            Some(c) => Some(prj.plc.station(c).or_else(|| prj.plc.station(c.trim())).map(|s| s.id).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No station {}", c)))?),
+            None => None,
+        };
+        let configuration = match a.str("configuration") {
+            Some(c) if c.trim().is_empty() => Some(0),
+            Some(c) => Some(prj.plc.configuration(c.trim()).map(|c| c.id).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No configuration project {}", c.trim())))?),
+            None => None,
+        };
         if prj.plc.station(&name).is_none() {
-            prj.plc.stations.push(Station { name: name.clone(), ..Default::default() });
+            let id = prj.new_id();
+            prj.plc.stations.push(Station { id, name: name.clone(), ..Default::default() });
         }
         let i = prj.plc.stations.iter().position(|st| st.name == name).unwrap();
         let old_scheme = prj.plc.stations[i].scheme;
@@ -283,12 +551,24 @@ fn set_station(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
             let st = &mut prj.plc.stations[i];
             st.kind = kind.unwrap_or(st.kind);
             st.scheme = scheme.unwrap_or(st.scheme);
+            if let Some(bus) = bus {
+                st.bus = bus;
+                st.network_name.clear();
+            }
+            if let Some(v) = a.str("tag").filter(|v| st.tag != *v) {
+                st.tag.set(v);
+            }
+            if let Some(c) = controller {
+                st.controller = c;
+                st.controller_name.clear();
+            }
+            if let Some(c) = configuration {
+                st.configuration = c;
+                st.configuration_name.clear();
+            }
             for (key, field) in [
-                ("tag", &mut st.tag),
                 ("device", &mut st.device),
-                ("network", &mut st.network),
                 ("address", &mut st.address),
-                ("controller", &mut st.controller),
                 ("comment", &mut st.comment),
             ] {
                 if let Some(v) = a.str(key) {
@@ -300,9 +580,14 @@ fn set_station(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
             }
         }
         let converted = if prj.plc.stations[i].scheme != old_scheme { plc_hw::convert_addresses(prj) } else { 0 };
+        // Cards, remote I/O and connections refer to the ID: a rename changes only the name.
         if let Some(new) = new_name {
-            plc_hw::rename_station(prj, &name, new);
+            prj.plc.stations[i].name = new.to_string();
         }
+        // Those an older file put on a station of this name, which did not exist then, are on it now.
+        prj.plc.resolve_own_names();
+        prj.plc.resolve_cards(&mut prj.plc_cards);
+        prj.settle_racks();
         let mut v = hardware_json(prj);
         v["addresses_changed"] = converted.into();
         Ok(v)
@@ -323,6 +608,11 @@ fn remove_station(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
 fn set_plc_card(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
     ctx.edit(|prj| {
         let card = a.req("card").to_string();
+        plc_device(prj, &card)?;
+        let cpu_name = a.str("cpu_name").map(str::trim);
+        if let Some(n) = cpu_name.filter(|n| n.contains('.')) {
+            return Err(crate::coded(crate::ErrorKind::OutOfRange, tr_fmt!("The name {} must not contain a period", n)));
+        }
         if let Some(st) = a.str("station").filter(|st| !st.is_empty()) {
             if prj.plc.station(st).is_none() {
                 return Err(crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No station {}", st)));
@@ -333,15 +623,20 @@ fn set_plc_card(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
                 return Err(crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No device description {}", d)));
             }
         }
+        let areas = a.str("areas").map(plc_hw::AddressArea::parse_list).transpose()?;
+        let station = prj.plc.station_id(a.str("station").unwrap_or(""));
         let c = prj.plc_cards.entry(card.clone()).or_default();
-        if let Some(v) = a.str("station") {
-            c.station = v.to_string();
+        let old = c.clone();
+        if a.str("station").is_some() {
+            c.station = station;
+            c.station_name.clear();
         }
         if let Some(v) = a.str("device") {
             c.device = v.to_string();
         }
         if let Some(v) = int_in(a, "rack", 0, NO_LIMIT)? {
-            c.rack = v.to_string();
+            c.rack = 0;
+            c.rack_number = v.to_string();
         }
         if let Some(v) = int_in(a, "slot", 0, NO_LIMIT)? {
             c.slot = v.to_string();
@@ -352,12 +647,300 @@ fn set_plc_card(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
         if let Some(v) = a.int("output_byte") {
             c.output_byte = (v >= 0).then_some(v as u32);
         }
-        let readdress=a.flag("readdress") || a.int("start_byte").is_some() || a.int("output_byte").is_some()
+        match areas {
+            Some(areas) => c.set_areas(areas),
+            None => c.follow_starts(&old),
+        }
+        if let Some(n) = cpu_name {
+            c.cpu_name = n.to_string();
+        }
+        if let Some(d) = a.str("description") {
+            c.description = d.trim().to_string();
+        }
+        for (key, field) in [("cpu", &mut c.cpu), ("bus_coupler", &mut c.bus_coupler), ("power_supply", &mut c.power_supply), ("bus_distributor", &mut c.bus_distributor), ("on_head", &mut c.on_head)] {
+            if let Some(v) = a.value(key).and_then(Value::as_bool) {
+                *field = v;
+            }
+        }
+        // The rack of that number of the card's station, made where it has none.
+        prj.settle_racks();
+        // Its place in the table of the rack it left says nothing about another one.
+        if let Some(c) = prj.plc_cards.get_mut(&card).filter(|c| c.rack != old.rack) {
+            c.sort_key.clear();
+        }
+        let readdress=a.flag("readdress") || a.int("start_byte").is_some() || a.int("output_byte").is_some() || a.str("areas").is_some_and(|t| !t.trim().is_empty())
             || a.int("slot").is_some() && plc_hw::scheme_of(prj,&card)==Scheme::Rockwell;
         let n = if readdress {openecraft_core::plc::readdress(prj, &card)} else {0};
         let mut v = hardware_json(prj);
         v["addresses_changed"] = n.into();
         Ok(v)
+    })
+}
+
+/// `card` is a PLC device (E-10-004): a PLC box of the schematic, a card already configured or a
+/// device with a PLC part, placed or not.
+fn plc_device(prj: &Project, card: &str) -> Result<(), String> {
+    if plc_hw::is_plc_device(prj, card) { Ok(()) } else { Err(crate::coded(crate::ErrorKind::NotFound, tr_fmt!("{} is not a PLC device", card))) }
+}
+
+/// The card `card` of `a`, which has to be a PLC device.
+fn card_of<'a>(prj: &Project, a: &'a Args) -> Result<&'a str, String> {
+    let card = a.req("card");
+    plc_device(prj, card)?;
+    Ok(card)
+}
+
+fn set_plc_subdevice(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
+    ctx.edit(|prj| {
+        let card = card_of(prj, a)?.to_string();
+        let index = int_in(a, "index", 1, plc_hw::MAX_SUBDEVICES.into())?.unwrap_or(1) as u8;
+        if let Some(f) = a.str("file_index").map(str::trim).filter(|f| !f.is_empty() && !plc_hw::Subdevice::FILE_PREFIXES.iter().any(|p| f.starts_with(p))) {
+            return Err(crate::coded(crate::ErrorKind::OutOfRange, tr_fmt!("Index in file {} needs the prefix D/, R/, DAP/ or M/", f)));
+        }
+        let (input_bits, output_bits) = (int_in(a, "input_bits", 0, u32::MAX.into())?, int_in(a, "output_bits", 0, u32::MAX.into())?);
+        let c = prj.plc_cards.entry(card.clone()).or_default();
+        if a.flag("remove") {
+            let before = c.subdevices.len();
+            c.subdevices.retain(|s| s.index != index);
+            if c.subdevices.len() == before {
+                return Err(crate::coded(crate::ErrorKind::NotFound, tr_fmt!("PLC card {} has no subdevice {}", card, index)));
+            }
+            return Ok(hardware_json(prj));
+        }
+        if !c.subdevices.iter().any(|s| s.index == index) {
+            c.subdevices.push(plc_hw::Subdevice { index, ..Default::default() });
+            c.subdevices.sort_by_key(|s| s.index);
+        }
+        let s = c.subdevices.iter_mut().find(|s| s.index == index).unwrap();
+        for (key, field) in [
+            ("name", &mut s.name), ("position", &mut s.position), ("safety_source", &mut s.safety_source), ("safety_target", &mut s.safety_target),
+            ("type_designation", &mut s.type_designation), ("file_index", &mut s.file_index),
+        ] {
+            if let Some(v) = a.str(key) {
+                *field = v.trim().to_string();
+            }
+        }
+        for (key, field) in [("input_start", &mut s.input_start), ("output_start", &mut s.output_start)] {
+            if let Some(v) = a.int(key) {
+                *field = u32::try_from(v).ok();
+            }
+        }
+        s.input_bits = input_bits.map_or(s.input_bits, |n| n as u32);
+        s.output_bits = output_bits.map_or(s.output_bits, |n| n as u32);
+        Ok(hardware_json(prj))
+    })
+}
+
+/// The page and the symbol of an ID, refused on a released page.
+fn editable_symbol(prj: &Project, id: u64) -> Result<(usize, usize), String> {
+    let at = prj.pages.iter().enumerate().find_map(|(pi, p)| p.symbols.iter().position(|s| s.id == id).map(|si| (pi, si)));
+    let (pi, si) = at.ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No symbol with id {}", id)))?;
+    if prj.pages[pi].locked {
+        return Err(openecraft_core::model::released::Refusal::of(prj, [prj.pages[pi].id]).refuse());
+    }
+    Ok((pi, si))
+}
+
+fn set_plc_point(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
+    ctx.edit(|prj| {
+        let id = int_in(a, "symbol", 1, NO_LIMIT)?.unwrap_or(0) as u64;
+        let (pi, si) = editable_symbol(prj, id)?;
+        let s = &prj.pages[pi].symbols[si];
+        if !openecraft_core::plc::is_plc(&prj.symbol_table(), s) || prj.symbol(&s.sym).is_some_and(|d| !d.plc_channels.is_empty()) {
+            return Err(crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No connection point {}", id)));
+        }
+        let card = s.tag.clone();
+        let subdevice = int_in(a, "subdevice", 0, plc_hw::MAX_SUBDEVICES.into())?;
+        if let Some(code) = a.str("group").map(str::trim) {
+            let group = plc_hw::PointGroup::ALL.into_iter().find(|g| g.code() == code || code.is_empty() && *g == plc_hw::PointGroup::Io)
+                .ok_or_else(|| crate::coded(crate::ErrorKind::OutOfRange, tr_fmt!("Unknown function definition group: {}", code)))?;
+            prj.put_function_value(id, "plc.function_group", if group == plc_hw::PointGroup::Io { "" } else { group.value() });
+        }
+        if let Some(n) = subdevice {
+            prj.put_function_value(id, "plc.subdevice", &if n == 0 { String::new() } else { n.to_string() });
+        }
+        if let Some(t) = signal_type(a)? {
+            prj.put_function_value(id, "plc.signal_type", &t);
+        }
+        for (param, key) in [("channel", "plc.channel_designation"), ("signal_range", "plc.signal_range"), ("data_type", "plc.data_type")] {
+            if let Some(v) = a.str(param) {
+                prj.put_function_value(id, key, v.trim());
+            }
+        }
+        openecraft_core::plc::clear_supply_address(prj, pi, si);
+        let changed = if a.flag("readdress") { openecraft_core::plc::readdress(prj, &card) } else { 0 };
+        let s = &prj.pages[pi].symbols[si];
+        let pin = prj.symbol(&s.sym).and_then(|d| d.plc_channel.as_ref().and_then(|c| c.signal_terminal()).and_then(|t| d.pins.iter().position(|p| p.label == t))).unwrap_or(0);
+        let template = openecraft_core::parts::pair_templates(prj, None, &card).pairs.into_iter().find(|(f, _)| f.id == id && f.channel.is_none()).map(|(_, t)| t);
+        let data = openecraft_core::plc::channel_data(prj, s, s.pins.get(pin).map_or("", String::as_str), template.as_ref());
+        Ok(json!({"symbol": id, "card": card, "group": openecraft_core::plc::point_group(prj, s).code(),
+                  "subdevice": openecraft_core::plc::point_subdevice(prj, s), "address": s.label, "addresses_changed": changed,
+                  "channel": data.channel, "signal_type": data.signal_type, "signal_range": data.signal_range, "data_type": data.data_type}))
+    })
+}
+
+fn set_drive(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
+    ctx.edit(|prj| {
+        let id = int_in(a, "symbol", 1, NO_LIMIT)?.unwrap_or(0) as u64;
+        let (pi, si) = editable_symbol(prj, id)?;
+        let index = int_in(a, "index", 1, plc_hw::MAX_DRIVES.into())?.map(|i| i as u16);
+        let drive = a.str("drive").map(str::trim);
+        let own = |prj: &Project, i: u16| prj.pages[pi].symbols[si].own(prj, &format!("function.drive[{i}]")).map(|v| v.trim().to_string()).unwrap_or_default();
+        let index = match (index, drive) {
+            (Some(i), _) => Some(i),
+            (None, Some(d)) if !d.is_empty() => {
+                let i = (1..=plc_hw::MAX_DRIVES).find(|&i| own(prj, i) == d).or_else(|| (1..=plc_hw::MAX_DRIVES).find(|&i| own(prj, i).is_empty()));
+                Some(i.ok_or_else(|| crate::coded(crate::ErrorKind::OutOfRange, tr_fmt!("Function {} is in {} drives already", id, plc_hw::MAX_DRIVES)))?)
+            }
+            (None, Some(_)) => return Err(tr_fmt!("Missing parameter: {}", "index")),
+            (None, None) => None,
+        };
+        if index.is_some() && drive.is_none() {
+            return Err(tr_fmt!("Missing parameter: {}", "drive"));
+        }
+        if let (Some(i), Some(d)) = (index, drive) {
+            prj.put_function_value(id, &format!("function.drive[{i}]"), d);
+        }
+        if let Some(t) = a.str("device_type") {
+            prj.put_function_value(id, "function.drive_device_type", t.trim());
+        }
+        let drives: Vec<Value> = (1..=plc_hw::MAX_DRIVES).filter_map(|i| Some(own(prj, i)).filter(|d| !d.is_empty()).map(|d| json!({"index": i, "drive": d}))).collect();
+        let device_type = openecraft_core::properties::get(prj, &openecraft_core::properties::Object::Function(id), "function.drive_device_type");
+        Ok(json!({"symbol": id, "drives": drives, "device_type": device_type}))
+    })
+}
+
+fn get_drives(prj: &Project, _: &Args) -> Result<Value, String> {
+    let mut out: Vec<Value> = Vec::new();
+    for f in plc_hw::drives(prj) {
+        let row = json!({"symbol": f.function, "tag": f.tag, "index": f.index, "device_type": f.device_type, "page": prj.pages[f.page].name});
+        match out.last_mut().filter(|d| d["drive"] == f.drive.as_str()) {
+            Some(d) => d["functions"].as_array_mut().unwrap().push(row),
+            None => out.push(json!({"drive": f.drive, "functions": [row]})),
+        }
+    }
+    Ok(json!(out))
+}
+
+fn move_plc_card(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
+    ctx.edit(|prj| {
+        let card = card_of(prj, a)?.to_string();
+        plc_hw::move_card(prj, &card, a.str("before").map(str::trim).filter(|b| !b.is_empty()))?;
+        Ok(hardware_json(prj))
+    })
+}
+
+fn number_rack(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
+    ctx.edit(|prj| {
+        let (i, number) = rack_of(prj, a)?;
+        let st = &prj.plc.stations[i];
+        let Some(rack) = st.racks.iter().find(|r| r.number == number).map(|r| r.id) else {
+            return Err(crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No rack {} in station {}", number, st.name)));
+        };
+        let start = int_in(a, "start", 0, u32::MAX.into())?.unwrap_or(0) as u32;
+        let step = int_in(a, "step", 1, u32::MAX.into())?.unwrap_or(1) as u32;
+        let only: Vec<String> = a.str("cards").unwrap_or("").split(',').map(str::trim).filter(|t| !t.is_empty()).map(String::from).collect();
+        let on_rack = plc_hw::rack_cards(prj, rack);
+        if let Some(card) = only.iter().find(|c| !on_rack.contains(*c)) {
+            return Err(crate::coded(crate::ErrorKind::NotFound, tr_fmt!("PLC card {} is not on rack {}", card, number)));
+        }
+        let n = plc_hw::number_rack(prj, rack, start, step, &only);
+        // Rockwell addresses count from the slot.
+        let mut changed = 0;
+        let rockwell: Vec<String> = plc_hw::rack_cards(prj, rack).into_iter().filter(|c| plc_hw::scheme_of(prj, c) == Scheme::Rockwell).collect();
+        for card in rockwell {
+            changed += openecraft_core::plc::readdress(prj, &card);
+        }
+        let mut v = hardware_json(prj);
+        v["numbered"] = n.into();
+        v["addresses_changed"] = changed.into();
+        Ok(v)
+    })
+}
+
+fn set_configuration_project(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
+    ctx.edit(|prj| {
+        let name = a.req("name").trim().to_string();
+        if name.is_empty() {
+            return Err(tr_fmt!("Missing parameter: {}", "name"));
+        }
+        if a.flag("remove") {
+            let Some(id) = prj.plc.configuration(&name).map(|c| c.id) else {
+                return Err(crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No configuration project {}", name)));
+            };
+            prj.plc.configurations.retain(|c| c.id != id);
+            for st in prj.plc.stations.iter_mut().filter(|s| s.configuration == id) {
+                st.configuration = 0;
+            }
+            return Ok(hardware_json(prj));
+        }
+        let new_name = a.str("new_name").map(str::trim).filter(|n| !n.is_empty() && *n != name);
+        if let Some(n) = [Some(name.as_str()), new_name].into_iter().flatten().find(|n| n.contains('.')) {
+            return Err(crate::coded(crate::ErrorKind::OutOfRange, tr_fmt!("The name {} must not contain a period", n)));
+        }
+        if let Some(new) = new_name.filter(|n| prj.plc.configuration(n).is_some()) {
+            return Err(crate::coded(crate::ErrorKind::NameConflict, tr_fmt!("Configuration project {} exists already", new)));
+        }
+        if prj.plc.configuration(&name).is_none() {
+            let id = prj.new_id();
+            prj.plc.configurations.push(plc_hw::Configuration { id, name: name.clone(), ..Default::default() });
+        }
+        let c = prj.plc.configurations.iter_mut().find(|c| c.name == name).unwrap();
+        // Stations refer to the ID: a rename changes only the name.
+        if let Some(new) = new_name {
+            c.name = new.to_string();
+        }
+        if let Some(v) = a.str("comment") {
+            c.comment = v.to_string();
+        }
+        prj.plc.resolve_own_names();
+        Ok(hardware_json(prj))
+    })
+}
+
+/// The index of the station `name` and the rack number of `a`.
+fn rack_of(prj: &Project, a: &Args) -> Result<(usize, String), String> {
+    let name = a.req("station");
+    let i = prj.plc.stations.iter().position(|s| s.name == name).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No station {}", name)))?;
+    match a.req("number").trim() {
+        "" => Err(tr_fmt!("Missing parameter: {}", "number")),
+        n => Ok((i, n.to_string())),
+    }
+}
+
+fn set_rack(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
+    ctx.edit(|prj| {
+        let (i, number) = rack_of(prj, a)?;
+        let slots = int_in(a, "slots", 0, u32::MAX.into())?;
+        if !prj.plc.stations[i].racks.iter().any(|r| r.number == number) {
+            let id = prj.new_id();
+            prj.plc.stations[i].racks.push(plc_hw::Rack { id, number: number.clone(), ..Default::default() });
+        }
+        let r = prj.plc.stations[i].racks.iter_mut().find(|r| r.number == number).unwrap();
+        if let Some(n) = slots {
+            r.slots = n as u32;
+        }
+        if let Some(p) = a.str("part") {
+            r.part = p.to_string();
+        }
+        // Cards that name the rack by number are on it now.
+        prj.settle_racks();
+        Ok(hardware_json(prj))
+    })
+}
+
+fn remove_rack(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
+    ctx.edit(|prj| {
+        let (i, number) = rack_of(prj, a)?;
+        let st = &mut prj.plc.stations[i];
+        let Some(id) = st.racks.iter().find(|r| r.number == number).map(|r| r.id) else {
+            return Err(crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No rack {} in station {}", number, st.name)));
+        };
+        st.racks.retain(|r| r.id != id);
+        for c in prj.plc_cards.values_mut().filter(|c| c.rack == id) {
+            c.rack = 0;
+        }
+        Ok(hardware_json(prj))
     })
 }
 
@@ -376,30 +959,105 @@ fn set_bus_system(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
             return Ok(hardware_json(prj));
         }
         let kind = a.str("kind").map(|k| BusKind::parse(k).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("Unknown bus system: {}", k)))).transpose()?;
+        let new_name = a.str("new_name").map(str::trim).filter(|n| !n.is_empty() && *n != name);
+        if let Some(new) = new_name.filter(|n| prj.plc.network(n).is_some()) {
+            return Err(crate::coded(crate::ErrorKind::NameConflict, tr_fmt!("Bus system {} exists already", new)));
+        }
         if prj.plc.network(&name).is_none() {
             let kind = kind.unwrap_or_default();
             let subnet = if kind.ethernet() { "192.168.0.0".to_string() } else { String::new() };
-            prj.plc.networks.push(BusSystem { name: name.clone(), kind, subnet });
+            let id = prj.new_id();
+            prj.plc.networks.push(BusSystem { id, name: name.clone(), kind, subnet });
         }
         let net = prj.plc.networks.iter_mut().find(|n| n.name == name).unwrap();
+        // Stations and connections refer to the ID: a rename changes only the name.
+        if let Some(new) = new_name {
+            net.name = new.to_string();
+        }
         if let Some(k) = kind {
             net.kind = k;
         }
         if let Some(v) = a.str("subnet") {
             net.subnet = v.to_string();
         }
+        // Stations an older file put on a bus system of this name, which did not exist then, are on it now.
+        prj.plc.resolve_own_names();
         Ok(hardware_json(prj))
     })
 }
 
-fn port(s: &str) -> Result<PortRef, String> {
+fn set_bus_port(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
+    ctx.edit(|prj| {
+        let (tag, name) = (a.req("device").trim().to_string(), a.req("port").trim().to_string());
+        if name.is_empty() {
+            return Err(tr_fmt!("Missing parameter: {}", "port"));
+        }
+        if !prj.all_tags().contains(&tag) && !prj.unplaced_tags().any(|t| t == tag) {
+            return Err(crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No device {}", tag)));
+        }
+        if let Some(st) = prj.plc.stations.iter().find(|s| s.tag == tag) {
+            return Err(tr_fmt!("Device {} is the station {}, which has ports of its own", tag, st.name));
+        }
+        let kind = a.str("kind").filter(|k| !k.trim().is_empty()).map(|k| BusKind::parse(k).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("Unknown bus system: {}", k)))).transpose()?;
+        let bus = match a.str("network") {
+            Some(n) if n.trim().is_empty() => Some(0),
+            Some(n) => Some(prj.plc.network(n).or_else(|| prj.plc.network(n.trim())).map(|n| n.id).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No bus system {}", n)))?),
+            None => None,
+        };
+        let new_name = a.str("new_name").map(str::trim).filter(|n| !n.is_empty() && *n != name);
+        if let Some(new) = new_name.filter(|n| prj.plc.port_of(&tag, n).is_some()) {
+            return Err(crate::coded(crate::ErrorKind::NameConflict, tr_fmt!("Device {} has a bus port {} already", tag, new)));
+        }
+        if prj.plc.port_of(&tag, &name).is_none() {
+            let id = prj.new_id();
+            prj.plc.ports.push(BusPort { id, device: tag.as_str().into(), name: name.clone(), ..Default::default() });
+        }
+        let net_kind = bus.and_then(|id| prj.plc.bus(id)).map(|n| n.kind);
+        let p = prj.plc.ports.iter_mut().find(|p| p.device == tag && p.name == name).unwrap();
+        // Connections refer to the ID: a rename changes only the name.
+        if let Some(new) = new_name {
+            p.name = new.to_string();
+        }
+        if let Some(id) = bus {
+            p.bus = id;
+            p.network_name.clear();
+        }
+        if let Some(k) = kind.or(net_kind) {
+            p.kind = k;
+        }
+        if let Some(v) = a.str("address") {
+            p.address = v.trim().to_string();
+        }
+        // A connection that names this port, which did not exist then, is on it now.
+        prj.plc.resolve_own_names();
+        Ok(hardware_json(prj))
+    })
+}
+
+fn remove_bus_port(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
+    ctx.edit(|prj| {
+        let (tag, name) = (a.req("device").trim(), a.req("port").trim());
+        let Some(id) = prj.plc.port_of(tag, name).map(|p| p.id) else {
+            return Err(crate::coded(crate::ErrorKind::NotFound, tr_fmt!("Device {} has no bus port {}", tag, name)));
+        };
+        prj.plc.remove_port(id);
+        Ok(hardware_json(prj))
+    })
+}
+
+/// A port given as `station:port` or `device:port`, by the ID of its station or its own.
+fn port(prj: &Project, s: &str) -> Result<PortRef, String> {
     let (st, p) = s.split_once(':').ok_or_else(|| tr_fmt!("Port must be given as station:port: {}", s))?;
-    Ok(PortRef::new(st.trim(), p.trim()))
+    let (st, p) = (st.trim(), p.trim());
+    prj.plc.find_port(st, p).ok_or_else(|| {
+        let device = prj.plc.ports.iter().any(|d| d.device == st);
+        crate::coded(crate::ErrorKind::NotFound, if device { tr_fmt!("Device {} has no bus port {}", st, p) } else { tr_fmt!("No station {}", st) })
+    })
 }
 
 fn connect_ports(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
     ctx.edit(|prj| {
-        let (pa, pb) = (port(a.req("a"))?, port(a.req("b"))?);
+        let (pa, pb) = (port(prj, a.req("a"))?, port(prj, a.req("b"))?);
         plc_hw::connect(prj, pa.clone(), pb.clone(), a.str("cable").unwrap_or(""))?;
         let i = prj.plc.connections.iter().position(|c| c.a == pa && c.b == pb).unwrap();
         if a.flag("create_cable") && prj.plc.connections[i].cable.is_empty() {
@@ -420,11 +1078,11 @@ fn create_bus_cables(ctx: &mut Ctx, _: &Args) -> Result<Value, String> {
 
 fn disconnect_port(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
     ctx.edit(|prj| {
-        let p = port(a.req("port"))?;
+        let p = port(prj, a.req("port"))?;
         let before = prj.plc.connections.len();
         prj.plc.connections.retain(|c| c.a != p && c.b != p);
         if prj.plc.connections.len() == before {
-            return Err(tr_fmt!("Port {} is not connected", p));
+            return Err(tr_fmt!("Port {} is not connected", prj.plc.port_text(&p)));
         }
         Ok(hardware_json(prj))
     })

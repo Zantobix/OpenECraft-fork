@@ -5,6 +5,7 @@
 2D front view: {} elements	2D čelní pohled: prvky: {}
 3D model: {} triangles, {} × {} × {} mm	3D model: trojúhelníky: {}, {} × {} × {} mm
 A catalog id must not be empty or contain blanks	Identifikátor katalogu nesmí být prázdný ani obsahovat mezery
+A confirmed save is not in the files yet, the server keeps trying: {}	Potvrzené uložení ještě není v souborech, server to zkouší dál: {}
 A directory id must not be empty or contain blanks or ':'	Id adresářové služby nesmí být prázdné ani obsahovat mezery nebo ':'
 A grant needs a user or a group	Přidělení potřebuje uživatele nebo skupinu
 A group name must not be empty or contain ':'	Název skupiny nesmí být prázdný ani obsahovat ':'
@@ -13,6 +14,7 @@ A part number must not be empty or start or end with blanks	Číslo artiklu nesm
 A project names who changed it last.	Projekt uvádí, kdo jej naposledy změnil.
 A role is a set of rights. Grants give a user or a group a role on projects (* and ? as wildcards, * for all); a deny grant takes the rights of the role away, whatever other grants give.	Role je sada práv. Přidělení dávají uživateli nebo skupině roli pro projekty (* a ? jako zástupné znaky, * pro všechny); odepírající přidělení práva role odebere bez ohledu na jiná přidělení.
 A role is a set of rights. Grants give a user or a group a role on the parts of a manufacturer (* and ? as wildcards, * for all); a deny grant takes the rights of the role away, whatever other grants give.	Role je sada práv. Přidělení dávají uživateli nebo skupině roli pro artikly výrobce (* a ? jako zástupné znaky, * pro všechny); odepírající přidělení práva role odebere bez ohledu na jiná přidělení.
+A save failed, the stored project is unchanged: {}	Uložení se nezdařilo, uložený projekt je beze změny: {}
 A user name must not be empty or contain blanks	Uživatelské jméno nesmí být prázdné ani obsahovat mezery
 A workspace named {} exists already	Pracovní prostor s názvem {} již existuje
 A workspace needs a name	Pracovní prostor potřebuje název
@@ -93,7 +95,6 @@ Compressed air filters	Filtry stlačeného vzduchu
 Compressors	Kompresory
 Condensate drain	Odvaděč kondenzátu
 Connect to a parts server	Připojit k serveru artiklů
-Connection points: {}	Přípojné body: {}
 Connection splicer / line connector	Rozbočovač / spojka vedení
 Contact block	Kontaktní prvek
 Contact insert	Kontaktní vložka
@@ -111,7 +112,6 @@ Couplings	Spojky
 Cover plates	Krycí desky
 Create / update the part on the server (Ctrl+S)	Vytvořit / aktualizovat artikl na serveru (Ctrl+S)
 Create an account on this server	Vytvořit účet na tomto serveru
-Created	Vytvořeno
 Crimp contact	Krimpovací kontakt
 Cross-connector	Příčná propojka
 Crusher	Drtič
@@ -131,7 +131,6 @@ Delete part {}?	Smazat artikl {}?
 Delete parts	Odstraňovat artikly
 Delete user {}? Their open projects are closed.	Odstranit uživatele {}? Jeho otevřené projekty budou zavřeny.
 Delete user {}? Their sessions and favorites are removed.	Odstranit uživatele {}? Jeho relace a oblíbené položky budou odebrány.
-Deleted	Odstraněno
 Device description (GSD, ESI)	Popis zařízení (GSD, ESI)
 Digital sensor, general	Digitální senzor, obecně
 Directional control valves	Rozváděcí ventily
@@ -164,7 +163,6 @@ Edit catalogs	Upravovat katalogy
 Edit directory {}	Upravit adresářovou službu {}
 Edit group {}	Upravit skupinu {}
 Edit part {}	Upravit artikl {}
-Edit parts	Upravovat artikly
 Edit user {}	Upravit uživatele {}
 Electrical engineering - special items	Elektrotechnika – speciální součásti
 Electrically-operated mechanical devices	Elektricky ovládaná mechanická zařízení
@@ -197,9 +195,10 @@ Feed-through terminal	Průchozí svorka
 Female insert	Dutinková vložka
 Field distribution device	Polní rozbočovač
 Files and history ({} files)	Soubory a historie (soubory: {})
+Files another program changed and a save changed too are to be replaced by the project of the server: {}	Soubory, které změnil jiný program i uložení, budou nahrazeny projektem serveru: {}
+Files another program changed and a save changed too were replaced by the project of the server, also where a note before this one says that its version is kept: {}	Soubory, které změnil jiný program i uložení, byly nahrazeny projektem serveru, i když dřívější poznámka uvádí, že jeho verze zůstává: {}
 Files larger than {} MB are not stored: {}	Soubory větší než {} MB se neukládají: {}
 Filter fan	Filtrační ventilátor
-Filter projects…	Filtrovat projekty…
 Filter sessions…	Filtrovat relace…
 Filters	Filtry
 Fixed displacement pumps	Čerpadla s konstantním průtokem
@@ -246,7 +245,6 @@ Imported {} parts (revision {})	Importováno artiklů: {} (revize {})
 In use by	Používá
 In use by {}	Používá {}
 Inductors	Induktory
-Install	Nainstalovat
 Install again	Znovu nainstalovat
 Intermediate plates	Mezidesky
 Isolating valves	Uzavírací ventily
@@ -312,7 +310,6 @@ No grants: the roles of the users apply	Žádná přidělení: platí role uživ
 No grants: users have the rights of their role	Žádná přidělení: uživatelé mají práva své role
 No groups	Žádné skupiny
 No open sessions	Žádné otevřené relace
-No projects found	Nebyly nalezeny žádné projekty
 No settings file for the level {}	Žádný soubor nastavení pro úroveň {}
 No users	Žádní uživatelé
 Nobody works on a project	Na žádném projektu nikdo nepracuje
@@ -403,6 +400,7 @@ Progressive feeders	Progresivní rozdělovače
 Project {} not found	Projekt {} nebyl nalezen
 Projects	Projekty
 Projects in use	Používané projekty
+Projects not opened	Neotevřené projekty
 Protection devices	Ochranná zařízení
 Proximity switches	Přibližovací spínače
 Pump brackets	Konzoly čerpadel
@@ -432,12 +430,12 @@ Removes the history entries beyond the limits of the server and the files nothin
 Repeat password	Zopakovat heslo
 Replace the roles and grants with those of the file?	Nahradit role a přidělení těmi ze souboru?
 Replaced by {}	Nahrazeno artiklem {}
+Required accessories: {}	Povinné příslušenství: {}
 Resistors	Rezistory
 Restore from a file	Obnovit ze souboru
 Return flushing filters, all-autom.	Samočisticí filtry se zpětným proplachem, plně automatické
 Revision {} on the server	Revize {} na serveru
 Ribbon cables	Plochý kabel
-Roles	Role
 Roof hook	Střešní hák
 Routing accessories	Příslušenství pro uložení
 Routing path (topology)	Úsek trasy (topologie)
@@ -493,7 +491,6 @@ Sign-in with Cloudflare Access is not available on this system	Přihlášení p�
 Signal device	Signalizační přístroj
 Signal device, acoustic	Signalizační zařízení, akustické
 Signal device, optical	Signalizační zařízení, optické
-Signature	Podpis
 Signed in	Přihlášeni
 Signed in with Cloudflare Access. You can close this window and go back to OpenECraft.	Přihlášeno přes Cloudflare Access. Můžete zavřít toto okno a vrátit se do OpenECraft.
 Silencers	Tlumiče hluku
@@ -566,6 +563,7 @@ The roles given here apply to this catalog and its parts, whatever their manufac
 The roles given here apply to this project; deny takes the rights of the role away. Only administrators lift a denial.	Zde přidělené role platí pro tento projekt; odepřít odebírá práva role. Odepření ruší jen správci.
 The roles, the grants, the groups and the access without sign-in, with the version of the server. Restoring replaces the roles and grants and adds the groups; the directories stay as set up on the server.	Role, přidělení, skupiny a přístup bez přihlášení, s verzí serveru. Obnovení nahradí role a přidělení a přidá skupiny; adresářové služby zůstanou, jak jsou nastaveny na serveru.
 The server cannot be reached	Server není dostupný
+The server could not read these projects and left their files as they are.	Server nemohl tyto projekty přečíst a ponechal jejich soubory beze změny.
 The server keeps the last {} ended sessions.	Server uchovává poslední ukončené relace, nejvýše {}.
 The server offers no sign-in with Cloudflare Access ({})	Server nenabízí přihlášení přes Cloudflare Access ({})
 The server records who changed a part and when (the history of the part).	Server zaznamenává, kdo a kdy artikl změnil (historie artiklu).
@@ -669,7 +667,6 @@ you	vy
 {} has no checksum in SHA256SUMS	{} nemá kontrolní součet v SHA256SUMS
 {} parts in {} catalogs, revision {}	Artikly: {}, katalogy: {}, revize {}
 {} parts, {} catalogs, {}	Artikly: {}, katalogy: {}, {}
-{} projects	Projekty: {}
 {} – save to upload it	{} – uložením jej nahrajete
 {}: a logo has at most 512 kB	{}: logo má nejvýše 512 kB
 {}: the catalog is no longer open	{}: katalog již není otevřen

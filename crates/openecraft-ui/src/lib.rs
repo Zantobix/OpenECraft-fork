@@ -7,6 +7,7 @@
 //! - [`portal`] – data portal browser (faceted search, files, favorites, update check)
 //! - [`io`] – file dialogs on desktop, file picker and downloads in the browser
 //! - [`language`] – language menu (UI texts are translated with `openecraft-i18n`)
+//! - [`links`] – links that open: web addresses and the files collected in the open project
 //! - [`nav`] – zoom and pan of the views by mouse wheel, trackpad and touch screen
 //! - [`pictures`] – bitmaps as textures, shrunk to what the graphics card takes
 //! - [`stepper`] – a whole number with up and down arrows
@@ -18,6 +19,7 @@
 
 pub mod bug_report;
 pub mod client;
+pub mod encryption;
 pub mod faces;
 pub mod fields;
 pub mod fonts;
@@ -25,12 +27,14 @@ pub mod icons;
 pub mod io;
 pub mod language;
 pub mod legal;
+pub mod links;
 pub mod logos;
 pub mod nav;
 pub mod part_editor;
 pub mod pictures;
 pub mod portal;
 pub mod stepper;
+pub mod row_menu;
 pub mod style;
 pub mod tabs;
 pub mod theme;

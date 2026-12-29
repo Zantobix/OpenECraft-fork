@@ -1,4 +1,5 @@
 use super::*;
+use super::super::test_steps::project;
 // uses of the module
 use crate::session::Session;
 use openecraft_api::Plugins;
@@ -60,10 +61,6 @@ fn plugins() -> Plugins {
     Plugins::new(Vec::<String>::new())
 }
 
-fn project(session: &Session) -> Project {
-    Project::clone(&session.prj)
-}
-
 fn command(session: &Session) -> String {
     session.history.log().entries().last().unwrap().txn.command.clone()
 }
@@ -102,7 +99,10 @@ fn app() -> (App, egui::Context) {
 }
 
 fn draw(app: &mut App, ctx: &egui::Context) {
-    ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200., 900.))), ..Default::default() }, |ui| app.property_db_pane(ui)).drop_without_applying_deltas();
+    ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200., 900.))), ..Default::default() }, |ui| {
+        let out = property_db_pane(&mut app.session, &app.plugins, &mut app.properties_ui, ui);
+        assert!(out.notices.is_empty() && out.action.is_none());
+    }).drop_without_applying_deltas();
 }
 
 #[test]
@@ -112,7 +112,7 @@ fn drawing_every_tab_writes_nothing() {
     app.properties_ui.function = "user.relay".into();
     app.properties_ui.scheme = "Plate".into();
     let (before, rev, writes) = (project(&app.session), app.session.history.rev, app.session.prj.writes());
-    for tab in [Tab::Definitions, Tab::Functions, Tab::Schemes, Tab::Values] {
+    for tab in [Tab::Definitions, Tab::Functions, Tab::Schemes, Tab::Values, Tab::Gallery] {
         app.properties_ui.tab = tab;
         for _ in 0..2 {
             draw(&mut app, &ctx);
@@ -340,6 +340,7 @@ fn a_row_of_the_grid_asks_for_the_step_of_its_object() {
     let obj = Object::Device("-K1".into());
     assert!(matches!(GridEdit::Set("device.note".into(), "x".into()).step(&obj), Step::Set(o, k, v) if o == obj && k == "device.note" && v == "x"));
     assert!(matches!(GridEdit::Freeze("device.note".into()).step(&obj), Step::Freeze(o, k) if o == obj && k == "device.note"));
+    assert!(matches!(GridEdit::Project("device.note".into(), "x".into()).step(&obj), Step::Project(k, v) if k == "device.note" && v == "x"));
 }
 
 #[test]
@@ -476,4 +477,81 @@ fn a_circuit_breaker_definition_gets_a_residual_current_release_in_one_step_that
     assert!(releases(&session));
     session.undo();
     assert!(!releases(&session));
+}
+
+/// Roadmap 2.14: the menu of a row sets the value for the whole project in one undo step; every object without a
+/// value of its own shows it, one with its own keeps it, and clearing the project value is one step too.
+#[test]
+fn a_value_set_for_the_project_from_the_grid_shows_on_every_object_without_its_own() {
+    let (mut session, mut st) = (session(), PropertiesUi::default());
+    let tags: Vec<String> = session.prj.devices.keys().take(2).cloned().collect();
+    let (own, other) = (Object::Device(tags[0].clone()), Object::Device(tags[1].clone()));
+    one_step(&mut session, &mut st, "set_property_value", Step::Set(own.clone(), "user.note".into(), "Mine".into()));
+    one_step(&mut session, &mut st, "set_project_value", Step::Project("user.note".into(), "Plant".into()));
+    assert_eq!(properties::get_origin(&session.prj, &other, "user.note"), ("Plant".to_string(), properties::Origin::Project));
+    assert_eq!(properties::get(&session.prj, &own, "user.note"), "Mine");
+    assert_eq!(properties::inherited_origin(&session.prj, &own, "user.note"), Some(("Plant".to_string(), properties::Origin::Project)));
+    one_step(&mut session, &mut st, "set_project_value", Step::Project("user.note".into(), String::new()));
+    assert_eq!(properties::get(&session.prj, &other, "user.note"), "");
+    // A definition that does not allow the project level refuses it, and the grid shows why.
+    let mut d = properties::def(&session.prj, "user.note").unwrap().clone();
+    d.override_levels = vec!["object".into()];
+    let mut prj = project(&session);
+    properties::define(&mut prj, d).unwrap();
+    let mut session = Session::new(prj, None);
+    let (before, rev) = (project(&session), session.history.rev);
+    run_steps(&mut session, &plugins(), &mut st, Out { steps: vec![Step::Project("user.note".into(), "Plant".into())], ..Default::default() });
+    assert!(st.values_grid.error.is_some());
+    assert_eq!((project(&session), session.history.rev), (before, rev));
+}
+
+#[test]
+fn a_click_for_the_window_is_given_back_and_a_change_is_a_step_of_the_pane() {
+    use super::super::test_steps::click;
+    let ctx = egui::Context::default();
+    let mut session = session();
+    let mut st = PropertiesUi { tab: Tab::Schemes, scheme: "Plate".into(), ..Default::default() };
+    let before = project(&session);
+    let out = click(&ctx, tr("Import library…"), |ui| property_db_pane(&mut session, &plugins(), &mut st, ui));
+    assert!(matches!(out.action, Some(Action::Import)));
+    let out = click(&ctx, tr("Export library…"), |ui| property_db_pane(&mut session, &plugins(), &mut st, ui));
+    assert!(matches!(out.action, Some(Action::Export)));
+    assert_eq!(project(&session), before);
+}
+
+#[test]
+fn the_item_number_of_a_definition_is_one_step_and_one_of_a_built_in_definition_is_refused() {
+    let mut session = session();
+    let mut st = PropertiesUi::default();
+    let number = |s: &Session| functions::get(&s.prj, "user.relay").unwrap().number.clone();
+    let shipped = functions::builtin().iter().find_map(|d| functions::number(&d.key)).unwrap();
+    let step = |n: &str| Step::Number("user.relay".into(), n.into());
+    refused(&mut session, &plugins(), &mut st, step(shipped));
+    refused(&mut session, &plugins(), &mut st, step("1"));
+    let own = format!("{}.990", shipped.rsplit_once('.').unwrap().0);
+    one_step(&mut session, &mut st, "set_item_number", step(&own));
+    assert_eq!(number(&session), own);
+    one_step(&mut session, &mut st, "set_item_number", step(""));
+    assert!(number(&session).is_empty());
+}
+
+#[test]
+fn an_item_number_is_given_when_its_field_is_left() {
+    let session = session();
+    let ctx = egui::Context::default();
+    let (mut field, mut given) = (None, Vec::new());
+    let key = |key| egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE };
+    for events in [vec![], vec![], vec![egui::Event::Text("1.2".into())], vec![key(egui::Key::Enter)], vec![]] {
+        if let Some(id) = field.take() {
+            ctx.memory_mut(|m| m.request_focus(id));
+        }
+        ctx.run_ui(egui::RawInput { events, ..Default::default() }, |ui| {
+            if given.is_empty() {
+                field = Some(ui.scope_id().with(("item_number", "symbol", "k")).with("field"));
+            }
+            given.push(number_row(ui, &session.prj, "symbol", "k", ""));
+        })
+        .drop_without_applying_deltas();
+    }
+    assert_eq!(given.into_iter().flatten().collect::<Vec<_>>(), ["1.2"]);
 }

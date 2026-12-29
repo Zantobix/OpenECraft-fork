@@ -88,13 +88,13 @@ Until functions have connection points of their own, `replace_symbol` compares t
 - `placements_of(function)`, `functions_on(container)`, `placements_of_type(function, type)`.
 - **Cross references.** For a function, its placements of types with `counts_for_cross_reference`, ordered by `sort_key`. "First reference per type" is the first row of each type; a pair reference ([E-07-015](https://github.com/Wildness7471/OpenECraft/blob/docs/eplan-reference/docs/eplan-reference/07-cross-references.md)) is a placement of the pair type that shows the placements of the other type. They are queries, so moving a placement updates every display.
 - **Analysis.** Net, connection and device queries read only placements whose type is `analysed` on pages that are analysed ([Page kinds](#page-kinds)).
-- **Content per type.** A symbol or macro that holds a drawing for several types is a library item with one drawing per type key; `place_function` picks the drawing of the type. Parameterised macros follow [ADR 0017](../adr/0017-macros-as-component-classes.md) (proposed): a macro is a component class with parameters, and a symbol declares the parameters it reads and shows each element by a condition on them.
+- **Content per type.** A symbol or macro that holds a drawing for several types is a library item with one drawing per type key; `place_function` picks the drawing of the type. Parameterised macros follow [ADR 0017](../adr/0017-macros-as-component-classes.md) (accepted 2026-12-22): a macro is a component class with parameters, and a symbol declares the parameters it reads and shows each element by a condition on them.
 
 **Invariants**
 
 - *Rejected:* at most one placement per (function, type) unless the type is `repeatable`.
 - *Rejected:* a placement's container kind equals the type's `surface`.
-- *Checked:* every device has exactly one main function and it has a placement of a type with `main_allowed` ([E-04-036](https://github.com/Wildness7471/OpenECraft/blob/docs/eplan-reference/docs/eplan-reference/04-devices.md)).
+- *Checked:* every device has exactly one main function and it has a placement of a type with `main_allowed` ([E-04-036](https://github.com/Wildness7471/OpenECraft/blob/docs/eplan-reference/docs/eplan-reference/04-devices.md)). The check `main_functions` lists a device whose main function is placed nowhere, `devices` one with contacts alone or with several main functions on schematic pages.
 - *Checked:* a function with no placement and no template slot (an orphan).
 
 ## Connection points
@@ -157,6 +157,8 @@ Resolves [AG-02](../roadmap/decisions.md#d-ag02): as in EPLAN, a connection is g
 
 **Invariants.** *Rejected:* `t` outside 0 to 1; a point on a line that does not exist. *Checked:* a point beside no line, two points setting the same property on one connection, a bundle point with no connection below it.
 
+**Drawn wires and classes** ([ADR 0009 amendment](../adr/0009-connections-on-definition-points.md#amendment-2026-12-19-drawn-wires-embed-their-point), [D-W1](../roadmap/decisions.md#d-w1); proposed, not built). On pages whose type has `autoconnect` the data stays on a placed definition point. A drawn wire carries the same data as an embedded point and is read and written through the same functions, so it never has a placed point as well. A connection class (colour, cross-section, optional part, line look, numbering group) is referenced from a point by ID; the order is project < potential < signal < net < the point's class < the point's own value. The place of the cable definition line in this order, and how a drawn wire is told from an autoconnected line, are open in the amendment.
+
 ## Compound devices
 
 Resolves [AG-03](coverage.md#ag-03-compound-devices-terminal-strips-multi-level-and-distributed-terminals-jumpers-plugs).
@@ -168,7 +170,7 @@ A **strip** and a **plug** are devices; a **terminal** is a function of its stri
 | Kind (class) | Extra columns | Children |
 | --- | --- | --- |
 | `strip` | `definition` properties: orientation, label rules, forms | Terminals: functions of the strip device, by `sort_key` |
-| `plug` | `mate_id` (null, the counterpart plug) | Pins: functions of the plug device, by `sort_key` |
+| `plug` | `mate_id` (null, the counterpart plug); `definition`: plug, coupling or receptacle, side, function text and the pins by designation (F08.15, built as `PlugData::definition`) | Pins: functions of the plug device, by `sort_key` |
 
 A terminal function has `level` (1 to n), `block` (the function its block stands on; null: it starts a block or stands alone), `role` (`main`, `accessory`) and `area_start` (bool).
 
@@ -203,6 +205,8 @@ A terminal function has `level` (1 to n), `block` (the function its block stands
 | `add_jumper(a, b, kind)`, `remove_jumper(jumper)` | Adds or removes the link |
 | `delete(terminal)` | Deletes its jumper links in the same step; in a chain `a-b`, `b-c`, deleting `b` leaves `a-c` |
 | `couple_plugs(plug, mate)`, `uncouple_plugs(plug)` | Sets or clears `mate_id` on both |
+| `define_plug(plug)`, `add_plug_pins`, `remove_plug_pins`, `rename_plug_pin` | Makes or changes the definition of a plug, which exists with it without a placed pin |
+| `set_plug_contacts(plug, pins, parts, side)` | The parts on pins of the definition, or on one side of them: part references of the device with the pins they are on |
 | `sort_strip(strip, rule)` | Applies a sort rule once, as new sort keys; an automatic order stays a rule |
 
 **Invariants**
@@ -229,6 +233,7 @@ A **part reference** says which part a device (or terminal, cable, plug) is made
 | `quantity` | decimal | Number or length (the unit comes from the part) |
 | `role` | enum | `main` (the part the device's data comes from), `accessory`, `member` (of an assembly) |
 | `accessory_of` | ID, null | The `part_refs` row it accompanies |
+| `side` | enum, null | `male` or `female`: the side of the pins the part is on, of a contact of a pin with both |
 | `sort_key` | text | Order in lists |
 
 A device has any number of part references and at most one with `role = main`. Replacing the main part is one operation that keeps the ID. A reference has no name; a part's name is its part number.
@@ -240,7 +245,7 @@ A device has any number of part references and at most one with `role = main`. R
 | `templates` | Function templates, ordered by `sort_key` |
 | `accessories` | Rows of `part_key`, `quantity`, `required` (bool), `placement` (`none`, `beside`, `within`) |
 | `assembly` | Rows of `part_key`, `quantity`, and for a module the `position` it fills ([E-13-026](https://github.com/Wildness7471/OpenECraft/blob/docs/eplan-reference/docs/eplan-reference/13-parts.md)) |
-| `variants` | `variant_of` (a part key) and the fields that differ; a variant is a part of its own that inherits the rest |
+| `variants` | in the part file of the base: a variant ID, a part key and the fields that differ; in memory a whole part with `variant_of` and `variant` |
 | `patterns` | Connection point patterns and mounting data ([AG-08](coverage.md#ag-08-3d-layout-space-assemblies-mates-mounting-logic-drilling-and-nc-data-adr)) |
 
 **Function templates.** Each has `definition_key` (exact), an optional `designation`, an optional `level`, `is_main` and a `sort_key`.

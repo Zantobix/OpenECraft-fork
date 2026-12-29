@@ -141,11 +141,6 @@ impl Calculation {
         if self.area > 0.0 { self.power / self.area } else { 0.0 }
     }
 
-    /// Share of the average illuminance that comes straight from the luminaires.
-    pub fn direct_share(&self) -> f64 {
-        if self.average > 0.0 { (1.0 - self.reflected / self.average).clamp(0.0, 1.0) } else { 0.0 }
-    }
-
     /// Whether the room reaches `target`: the illuminance on average and the uniformity.
     pub fn meets(&self, target: &Target) -> bool {
         self.average >= f64::from(target.lux) && self.uniformity >= f64::from(target.uniformity)

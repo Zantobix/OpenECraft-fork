@@ -46,6 +46,7 @@ impl VaultEndpoint {
     }
 
     fn url(&self, path: &str) -> String {
+        crate::pins::server(self.server());
         format!("{}{API_PATH}{path}", self.server())
     }
 
@@ -53,11 +54,8 @@ impl VaultEndpoint {
         format!("/vaults/{}{rest}", encode_component(self.vault.trim()))
     }
 
-    fn authorized(&self, mut req: ehttp::Request) -> ehttp::Request {
-        if !self.token.trim().is_empty() {
-            req.headers.insert("Authorization", format!("Bearer {}", self.token.trim()));
-        }
-        req
+    fn authorized(&self, req: ehttp::Request) -> ehttp::Request {
+        crate::endpoint::with_token(req, &self.token)
     }
 
     fn get(&self, path: &str) -> ehttp::Request {

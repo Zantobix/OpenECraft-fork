@@ -1,17 +1,11 @@
-#![allow(unused_imports)]
 use openecraft_core::production::*;
 // uses of the module
 use openecraft_core::panel::EnclosureExt;
-use openecraft_core::panel::fastening::FasteningExt;
-use openecraft_core::geom::{p, P, R};
-use openecraft_core::model::{natural_cmp, Project};
-use openecraft_core::panel::{doors, DoorLeaf, Enclosure, Face, Fastening, ItemKind, PanelItem, PanelRotation, Sheet};
-use openecraft_core::parts::vec3::{add, cross, dot, norm, scale, sub, Tri, V3};
+use openecraft_core::geom::p;
+use openecraft_core::model::Project;
+use openecraft_core::panel::{Enclosure, Face, ItemKind, PanelItem, PanelRotation, Sheet};
 use openecraft_core::parts::{Cutout, Part, PlacedCutout};
-use openecraft_core::model::panel::{FerruleCode, Termination, WireTermination};
-use openecraft_i18n::{tr, tr_const, tr_fmt};
-use std::collections::{HashMap, HashSet};
-use std::fmt::Write;
+use openecraft_core::model::panel::{FerruleCode, Termination};
 use openecraft_core::panel::collisions;
 use openecraft_core::analysis::Analysis;
 use openecraft_core::sample::demo_project;
@@ -195,6 +189,10 @@ fn nc_export() {
 fn wire_end_treatment() {
     assert_eq!(cross_section_mm2("1.5 mm²"), Some(1.5));
     assert_eq!(cross_section_mm2("2,5mm2"), Some(2.5));
+    // The cross-section of a conductor, not their number.
+    for (text, mm2) in [("5G1.5", Some(1.5)), ("3x1.5 mm²", Some(1.5)), ("2 x 35 mm²", Some(35.0)), ("4 × 2,5", Some(2.5)), ("3x120+70", None), ("2x3x1.5", None), ("5G", None)] {
+        assert_eq!(cross_section_mm2(text), mm2, "{text}");
+    }
     let t = end_treatment("1.5 mm²", true, FerruleCode::Din).unwrap();
     assert_eq!((t.strip, t.ferrule.unwrap().color, t.ferrule.unwrap().part), (8.0, "black", "GEN.FER-1.5"));
     assert_eq!(end_treatment("6 mm²", false, FerruleCode::Din).unwrap(), EndTreatment { kind: Termination::Bare, strip: 10.0, ferrule: None, crimp: None, shared: false });
@@ -277,10 +275,10 @@ fn ferrule_colour_codes() {
     }
     // The project setting reaches the ends, the default is not written to the file.
     let mut prj = demo_project();
-    assert_eq!(end_at(&prj, "-X9:1", "-X9:2", "1.5 mm²").unwrap().part(), "GEN.FER-1.5");
+    assert_eq!(Ends::default().end(&prj, "-X9:1", "-X9:2", "1.5 mm²").unwrap().part(), "GEN.FER-1.5");
     assert!(!serde_json::to_string(&prj.layout).unwrap().contains("ferrule_code"));
     prj.layout.ferrule_code = FerruleCode::French;
-    assert_eq!(end_at(&prj, "-X9:1", "-X9:2", "1.5 mm²").unwrap().part(), "GEN.FERF-1.5");
+    assert_eq!(Ends::default().end(&prj, "-X9:1", "-X9:2", "1.5 mm²").unwrap().part(), "GEN.FERF-1.5");
     assert!(serde_json::to_string(&prj.layout).unwrap().contains("\"ferrule_code\":\"french\""));
 }
 
@@ -391,7 +389,7 @@ fn an_assembly_has_no_door_to_cut_for_front_cutouts() {
     assert!(!drilling(&e, &parts).iter().any(|d| d.face == Face::Door));
     let mut prj = demo_project();
     prj.parts.extend(parts);
-    prj.layout.enclosures = vec![e];
+    prj.layout.enclosures = vec![e].into();
     let programs = openecraft_core::manufacturing::handoff::programs(&prj, 0).unwrap();
     assert!(!programs.iter().any(|p| p.face == Some(Face::Door)), "{:?}", programs.iter().map(|p| &p.name).collect::<Vec<_>>());
 }
@@ -424,7 +422,7 @@ fn the_leaves_of_a_double_door_are_drilled_apart() {
     // The NC data of a leaf: its outline and its cutouts.
     let mut prj = Project::new_default();
     prj.parts.push(lamp.clone());
-    prj.layout.enclosures = vec![e];
+    prj.layout.enclosures = vec![e].into();
     let csv = nc_csv(&prj, 0, door[1]);
     assert_eq!(csv.lines().count(), 1 + 2);
     assert!(csv.lines().skip(1).all(|l| l.contains(";Right door leaf;")) && csv.contains(";215.0;785.0;22.5;"), "{csv}");
@@ -449,7 +447,7 @@ fn a_cutout_over_the_joint_of_the_leaves_is_cut_on_each_leaf() {
     assert!(!over_edge(&o[0], 500.0) && over_edge(&o[1], 500.0));
     // The machine leaves the round one to the hand.
     let mut prj = Project::new_default();
-    prj.layout.enclosures = vec![e];
+    prj.layout.enclosures = vec![e].into();
     let m = openecraft_core::manufacturing::machines::get(&prj, openecraft_core::manufacturing::machines::DEFAULT_SHEET).unwrap();
     let plan = openecraft_core::manufacturing::strategy::plan(&prj, 0, right, &m, &Default::default());
     assert!(plan.problems.iter().any(|p| p.contains("reaches over the joint")), "{:?}", plan.problems);
@@ -488,7 +486,7 @@ fn cutouts_sit_where_the_part_has_them_and_turn_with_the_item() {
     // The NC data carry the turn and the corner radius, the DXF the outline.
     let mut prj = Project::new_default();
     prj.parts.push(part.clone());
-    prj.layout.enclosures = vec![e];
+    prj.layout.enclosures = vec![e].into();
     let csv = nc_csv(&prj, 0, Face::Door);
     assert!(csv.lines().next().unwrap().ends_with(";Angle;Radius"));
     assert!(csv.lines().any(|l| l.contains("Cutout rectangular") && l.ends_with(";30.0;3.0")), "{csv}");
@@ -544,7 +542,7 @@ fn terminations_are_chosen_per_wire_end() {
     let cs = w.cross_section.clone();
     // Without a choice: the layout setting.
     assert_eq!(termination_of(&prj, &w.from, &w.to), None);
-    assert_eq!(end_at(&prj, &w.from, &w.to, &cs).unwrap().kind, Termination::Ferrule);
+    assert_eq!(Ends::default().end(&prj, &w.from, &w.to, &cs).unwrap().kind, Termination::Ferrule);
     // For the device, for the connection point, for the one wire: the nearest counts.
     let device = w.from.rsplit_once(':').unwrap().0.to_string();
     set_termination(&mut prj, &device, "", Some(Termination::Pin));
@@ -679,4 +677,77 @@ fn twin_ferrules_by_default_where_two_wires_meet() {
     // Without ferrules, no twin ferrules either.
     prj.layout.ferrules = false;
     assert_eq!(ends.kind(&prj, "-X1:1", "-K2:13"), Termination::Bare);
+}
+
+#[test]
+fn a_busbar_system_variant_has_the_bars_and_the_profile_of_its_base() {
+    // Roadmap 2.22: the variant stores only what differs; its base is in the catalog.
+    let parts = vec![Part { number: "X.BB-185".into(), variant_of: "GEN.BB-3X30X10-185".into(), description: "Busbar system, tin-plated".into(), ..Default::default() }];
+    assert_eq!(bar_count(&parts, "X.BB-185"), 3);
+    assert_eq!(bar_centres(&parts, "X.BB-185", 400.0), vec![15.0, 200.0, 385.0]);
+    // A section 215 mm long of the 400 mm wide system lies along its bars.
+    let bar = PanelItem { kind: ItemKind::Busbar, part: "X.BB-185".into(), w: 215.0, h: 400.0, ..Default::default() };
+    assert!(openecraft_core::panel::bars_along_x(&parts, &bar));
+}
+
+#[test]
+fn a_ferrule_is_chosen_for_the_opening_it_goes_into() {
+    use openecraft_core::production::{set_sleeve, Ends, FerruleCodeExt};
+    let part = |cs: &str, depth: f32| {
+        let f = FerruleCode::Din.ferrule_for(cross_section_mm2(cs).unwrap(), false).unwrap();
+        f.fitting(false, depth)
+    };
+    // The longest one that goes in, the shortest where none does, 8 mm where it is not known.
+    assert_eq!([0.0, 7.0, 10.0, 12.0, 15.0, 30.0].map(|d| part("1.5", d)), [8.0, 8.0, 10.0, 12.0, 12.0, 18.0]);
+    assert_eq!([0.0, 6.0, 12.0].map(|d| part("4", d)), [10.0, 10.0, 12.0]);
+    // As sold it is the part it was: the length of the opening not known is the usual one.
+    for code in FerruleCode::ALL {
+        for f in code.ferrules() {
+            assert_eq!(f.fitting(false, 0.0), f.length, "{}", f.part);
+            for l in f.lengths(false).into_iter().filter(|l| *l != f.length) {
+                let part = format!("{}-{l}", f.part);
+                assert!(openecraft_core::parts::catalog().iter().any(|p| p.number == part), "{part}");
+                assert_eq!(FerruleCode::of_part(&part).map(|(c, x)| (c, x.cross_section, x.length)), Some((code, f.cross_section, l)));
+            }
+        }
+    }
+    // The part of the device tells the depth: for every wire that ends there.
+    let mut prj = demo_project();
+    let an = Analysis::build(&prj);
+    let w = an.wiring.iter().find(|w| w.from.starts_with("-K1:") && cross_section_mm2(&w.cross_section) == Some(1.5)).or_else(|| an.wiring.iter().find(|w| w.from.starts_with("-K1:"))).unwrap().clone();
+    let mut p = openecraft_core::panel::part_by_number(&prj, &prj.layout.enclosures[0].items.iter().find(|i| i.tag == "-K1").unwrap().part.clone()).unwrap().into_owned();
+    p.connection_points = openecraft_core::parts::default_connection_points(&p);
+    p.connection_points.iter_mut().for_each(|c| c.depth = 12.5);
+    prj.parts.retain(|x| x.number != p.number);
+    prj.parts.push(p);
+    let an = Analysis::build(&prj);
+    let ends: &Ends = &an.ends;
+    assert_eq!((ends.depth(&w.from), ends.depth(&w.to)), (12.5, 0.0));
+    let end = |prj: &openecraft_core::model::Project| ends.end(prj, &w.from, &w.to, "1.5 mm²").unwrap();
+    assert_eq!((end(&prj).part(), end(&prj).strip), ("GEN.FER-1.5-12".to_string(), 12.0));
+    // Another length, shortened, and the fitting one again.
+    let set = |prj: &mut openecraft_core::model::Project, sleeve, cut| set_sleeve(prj, ends, &w.from, &w.to, "1.5 mm²", sleeve, cut);
+    set(&mut prj, 18.0, 0.0).unwrap();
+    assert_eq!((end(&prj).part(), end(&prj).looks_out(12.5)), ("GEN.FER-1.5-18".to_string(), 5.5));
+    set(&mut prj, 18.0, 12.0).unwrap();
+    assert_eq!((end(&prj).part(), end(&prj).strip, end(&prj).looks_out(12.5)), ("GEN.FER-1.5-18".to_string(), 12.0, 0.0));
+    assert!(end(&prj).describe().contains("shortened to 12 mm"), "{}", end(&prj).describe());
+    assert!(set(&mut prj, 9.0, 0.0).unwrap_err().contains("8, 10, 12, 18"));
+    assert!(set(&mut prj, 0.0, 1.0).is_err());
+    set(&mut prj, 0.0, 0.0).unwrap();
+    assert_eq!(end(&prj).part(), "GEN.FER-1.5-12");
+    assert!(prj.layout.terminations.is_empty(), "{:?}", prj.layout.terminations);
+}
+
+#[test]
+fn the_cutout_of_a_resized_accessory_follows_its_size() {
+    let fan = |w, h| PanelItem { id: 1, kind: ItemKind::Accessory, part: "GEN.FAN-OUTLET-120".into(), face: Face::Door, x: 100.0, y: 100.0, w, h, ..Default::default() };
+    let cutout = |it: PanelItem| {
+        let found = openings(&Enclosure { items: vec![it], ..Default::default() }, &[], Face::Door);
+        assert_eq!(found.len(), 1);
+        (found[0].w, found[0].h)
+    };
+    assert_eq!(cutout(fan(204.0, 204.0)), (177.0, 177.0));
+    let (w, h) = cutout(fan(250.0, 100.0));
+    assert!((w - 177.0 * 250.0 / 204.0).abs() < 0.1 && (h - 177.0 * 100.0 / 204.0).abs() < 0.1, "{w} x {h}");
 }

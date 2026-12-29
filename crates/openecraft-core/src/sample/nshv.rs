@@ -16,13 +16,13 @@
 //! inverters sits on their busbar. Cable entry flanges in the roof and the bottom take
 //! the large cables.
 
-use super::metering::{cables, core, cross_section, feeder, gland_at, link, metering, on_rail, page, profile, push, rails, Metering, TAP};
+use super::metering::{cables, core, cross_section, feeder, gland_at, link, metering, push, rails, Metering, TAP};
 use super::*;
 use crate::panel::{self, Face, ItemKind};
 use crate::structure::Aspect;
 
 pub(super) fn project() -> Project {
-    let mut prj = Project { pages: Vec::new(), ..Default::default() };
+    let mut prj = Project { pages: Default::default(), ..Default::default() };
     prj.info = ProjectInfo {
         name: "Main LV distribution industrial plant".into(),
         description: "NSHV with transformer metering, measured feeders,\nNA protection, PV and battery storage".into(),
@@ -69,8 +69,8 @@ pub(super) fn project() -> Project {
     let layout = crate::sections::add(&mut prj, 0, "Panel layout");
     let reports = crate::sections::add(&mut prj, 0, "Reports");
 
-    page(&mut prj, general, "1", "Cover sheet", PageKind::Cover, "", "");
-    page(&mut prj, general, "2", "Table of contents", PageKind::Report(ReportKind::TableOfContents.into()), "", "");
+    section_page(&mut prj, general, "1", "Cover sheet", PageKind::Cover, "", "");
+    section_page(&mut prj, general, "2", "Table of contents", PageKind::Report(ReportKind::TableOfContents.into()), "", "");
     single_line(&mut prj, general);
     supplies(&mut prj, supply);
     metering(&mut prj, supply, &METERING);
@@ -89,10 +89,10 @@ pub(super) fn project() -> Project {
         ("4", "Cable overview", ReportKind::CableOverview),
         ("5", "Panel legend", ReportKind::PanelLegend),
     ] {
-        page(&mut prj, reports, n, desc, PageKind::Report(kind.into()), "", "");
+        section_page(&mut prj, reports, n, desc, PageKind::Report(kind.into()), "", "");
     }
 
-    let db = PartsDb { parts: crate::parts::bundled::default_parts() };
+    let db = PartsDb::new(crate::parts::bundled::default_parts());
     assign_parts(&mut prj, &db, DEVICES);
     for (tag, part, count) in COUNTED {
         crate::parts::add_to_device(&mut prj, &db, tag, part, *count);
@@ -101,7 +101,7 @@ pub(super) fn project() -> Project {
     enclosures(&mut prj, &db);
     let ids: Vec<(u64, String)> = prj.layout.enclosures.iter().map(|e| (e.id, e.name.clone())).collect();
     for (n, (id, name)) in ids.iter().enumerate() {
-        page(&mut prj, layout, &(n + 1).to_string(), &format!("Mounting layout {name}"), PageKind::Mounting(*id), "", "");
+        section_page(&mut prj, layout, &(n + 1).to_string(), &format!("Mounting layout {name}"), PageKind::Mounting(*id), "", "");
     }
     crate::sections::sort_pages(&mut prj);
     crate::sizing::size_wires(&mut prj);
@@ -282,7 +282,7 @@ fn bus(g: &mut Pg, from: &str, to: &str) {
 }
 
 fn single_line(prj: &mut Project, section: u64) {
-    let i = page(prj, section, "3", "Single-line diagram", PageKind::Overview, "", "");
+    let i = section_page(prj, section, "3", "Single-line diagram", PageKind::Overview, "", "");
     let mut g = Pg { prj, page: i };
     g.text(40.0, 20.0, "3/PEN AC 400 V 50 Hz; 2 x NAYY-J 4 x 240 from house connection boxes 1 and 2 (a third prepared)", 2.5);
     for x in [40.0, 80.0] {
@@ -323,7 +323,7 @@ fn single_line(prj: &mut Project, section: u64) {
 /// Two aluminium supply cables on the busbars (busbar terminals for Al conductors),
 /// the PEN split into N and PE, the surge arrester.
 fn supplies(prj: &mut Project, section: u64) {
-    let i = page(prj, section, "1", "Supplies and surge protection", PageKind::Schematic, "GRID", "HV1");
+    let i = section_page(prj, section, "1", "Supplies and surge protection", PageKind::Schematic, "GRID", "HV1");
     let mut g = Pg { prj, page: i };
     for (k, (x0, hak, cable)) in [(60.0, "+HAK1-F1", "=GRID-W1"), (140.0, "+HAK2-F1", "=GRID-W2")].into_iter().enumerate() {
         // The PEN one pitch further: the pin number of the last phase terminal and the
@@ -377,7 +377,7 @@ fn supplies(prj: &mut Project, section: u64) {
 /// connection point: its transformers in the busbar after the strip tell the battery
 /// storage how much flows into the grid.
 fn zero_export(prj: &mut Project, section: u64) {
-    let i = page(prj, section, "3", "Zero export of the battery storage", PageKind::Schematic, "EMS", "HV2");
+    let i = section_page(prj, section, "3", "Zero export of the battery storage", PageKind::Schematic, "EMS", "HV2");
     let mut g = Pg { prj, page: i };
     rails(&mut g, "ML", [120.0, 128.0, 136.0, 0.0, 0.0], Some("EX"));
     // The conductors from the strip on the supply busbar come to its cable lugs at the
@@ -388,9 +388,13 @@ fn zero_export(prj: &mut Project, section: u64) {
         g.w(x, y, x, 68.0);
         cross_section(&mut g, LINK);
     }
+    // The transformers sit in the distribution busbar after the strip.
     g.w(120.0, 76.0, 120.0, 112.0);
+    cross_section(&mut g, BUSBAR);
     g.path(&[(128.0, 76.0), (128.0, 80.0), (152.0, 80.0), (152.0, 136.0)]);
+    cross_section(&mut g, BUSBAR);
     g.path(&[(136.0, 76.0), (136.0, 84.0), (184.0, 84.0), (184.0, 160.0)]);
+    cross_section(&mut g, BUSBAR);
     transformers(&mut g, "-T5", "400/5 A");
     for (x, y, to) in [(120.0, 96.0, 300.0), (152.0, 100.0, 308.0), (184.0, 104.0, 316.0)] {
         g.path(&[(x, y), (to, y), (to, 116.0)]);
@@ -440,7 +444,7 @@ fn consumer(g: &mut Pg, xs: [f32; 5], from: f32, y: f32, cable: &str, target: &s
 /// The heat pumps: NH00 strips, residual current devices of type B and the terminals
 /// of their cables.
 fn heat_pumps(prj: &mut Project, section: u64) {
-    let i = page(prj, section, "1", "Heat pumps", PageKind::Schematic, "DIST", "HV2");
+    let i = section_page(prj, section, "1", "Heat pumps", PageKind::Schematic, "DIST", "HV2");
     let mut g = Pg { prj, page: i };
     bus(&mut g, BUS[0], BUS[1]);
     for (x, n) in [(80.0, "25"), (220.0, "26")] {
@@ -465,7 +469,7 @@ fn heat_pumps(prj: &mut Project, section: u64) {
 /// meter (Tree bus to the Miniserver) with its measuring voltages, the cable to the
 /// consumer.
 fn measured_feeder(prj: &mut Project, section: u64, n: &str, f: &Feeder) {
-    let i = page(prj, section, n, f.desc, PageKind::Schematic, "DIST", "HV2");
+    let i = section_page(prj, section, n, f.desc, PageKind::Schematic, "DIST", "HV2");
     let mut g = Pg { prj, page: i };
     let k: usize = n.parse().unwrap_or(2);
     bus(&mut g, BUS[k - 1], BUS[k]);
@@ -512,7 +516,7 @@ fn measured_feeder(prj: &mut Project, section: u64, n: &str, f: &Feeder) {
 /// battery storage; the voltage and frequency relay at the grid side, the supply of
 /// the protection circuit.
 fn coupling_switches(prj: &mut Project, section: u64) {
-    let i = page(prj, section, "1", "Coupling switches and NA protection relay", PageKind::Schematic, "NA", "HV1");
+    let i = section_page(prj, section, "1", "Coupling switches and NA protection relay", PageKind::Schematic, "NA", "HV1");
     let mut g = Pg { prj, page: i };
     for (i, (name, end)) in [("L1", 280.0), ("L2", 188.0), ("L3", 196.0), ("N", 288.0), ("PE", 132.0)].into_iter().enumerate() {
         let y = 24.0 + 8.0 * i as f32;
@@ -595,7 +599,7 @@ fn coupling_switches(prj: &mut Project, section: u64) {
 /// The relay holds the undervoltage releases of both coupling switches; the motor
 /// operators close them again in turn, the lamps show the trip and both closed.
 fn na_control(prj: &mut Project, section: u64) {
-    let i = page(prj, section, "2", "Releases and motor operators", PageKind::Schematic, "NA", "HV1");
+    let i = section_page(prj, section, "2", "Releases and motor operators", PageKind::Schematic, "NA", "HV1");
     let mut g = Pg { prj, page: i };
     link(&mut g, 20.0, 24.0, "NA-L");
     g.w(20.0, 24.0, 60.0, 24.0).w(60.0, 24.0, 60.0, 56.0);
@@ -629,7 +633,7 @@ fn na_control(prj: &mut Project, section: u64) {
 
 /// The feeders of the PV inverters behind the coupling switch.
 fn inverter_feeders(prj: &mut Project, section: u64) {
-    let i = page(prj, section, "1", "Inverter feeders", PageKind::Schematic, "PV", "HV1");
+    let i = section_page(prj, section, "1", "Inverter feeders", PageKind::Schematic, "PV", "HV1");
     let mut g = Pg { prj, page: i };
     for (i, (name, end)) in [("L1", 216.0), ("L2", 224.0), ("L3", 232.0), ("N", 240.0), ("PE", 248.0)].into_iter().enumerate() {
         let y = 24.0 + 8.0 * i as f32;

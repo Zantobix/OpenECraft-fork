@@ -154,12 +154,6 @@ pub fn occupied_on(e: &Enclosure, face: Face) -> Vec<(u32, u32, u64)> {
     v
 }
 
-/// The highest `n` free units on the front of a rack (their lowest unit), leaving out
-/// item `skip`.
-pub fn free_units(e: &Enclosure, n: u32, skip: u64) -> Option<u32> {
-    free_units_on(e, Face::Plate, n, skip)
-}
-
 /// The highest `n` free units on a face of a rack (their lowest unit), leaving out
 /// item `skip`.
 pub fn free_units_on(e: &Enclosure, face: Face, n: u32, skip: u64) -> Option<u32> {

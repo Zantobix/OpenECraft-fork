@@ -163,6 +163,9 @@ impl PanelUi {
         for [a, b] in cab.edges(panel::sheet_box(e, pl)) {
             painter.line_segment([a, b], Stroke::new(2.0, PLANE_MARK));
         }
+        if self.shut.is_some() {
+            return;
+        }
         let grips = panel::plane_grips(e, pl);
         let centre = grips.iter().find(|g| g.0 == PlaneGrip::Move).and_then(|g| cab.screen(g.1));
         for (grip, at) in grips {
@@ -285,15 +288,17 @@ impl PanelUi {
         if !e.planes.is_empty() {
             ui.separator();
         }
+        // The faces are chosen in a kept layout too.
+        let open = self.shut.is_none();
         for kind in PlaneKind::ALL {
-            if icons::text_button(ui, Icon::Plus, new_title(kind)).clicked() {
+            if ui.add_enabled_ui(open, |ui| icons::text_button(ui, Icon::Plus, new_title(kind))).inner.clicked() {
                 write = Some(MenuWrite::AddPlane { enclosure: ei, kind, base: self.plane_base(kind) });
                 ui.close();
             }
         }
         if let Some(pl) = panel::plane_of(&prj.layout.enclosures[ei], self.face) {
             ui.separator();
-            if icons::text_button(ui, Icon::Delete, &tr_fmt!("Remove {}", pl.name)).on_hover_text(tr("Removes the mounting plane with everything mounted on it")).clicked() {
+            if ui.add_enabled_ui(open, |ui| icons::text_button(ui, Icon::Delete, &tr_fmt!("Remove {}", pl.name))).inner.on_hover_text(tr("Removes the mounting plane with everything mounted on it")).clicked() {
                 write = Some(MenuWrite::RemovePlane { enclosure: ei, id: pl.id, name: pl.name.clone() });
                 ui.close();
             }
@@ -369,7 +374,7 @@ impl PanelUi {
                             ui.label(tr("Stand-offs"));
                             ui.horizontal(|ui| {
                                 let auto = openecraft_core::parts::mechanics::plate_standoff_number(pl.distance).unwrap_or_default();
-                                ui.add(egui::TextEdit::singleline(&mut pl.standoff).desired_width(110.0).hint_text(auto))
+                                ui.add(openecraft_ui::ui_kit::text_field(ui, &mut pl.standoff, 110.0).hint_text(auto))
                                     .on_hover_text(tr("Part number of the stand-offs for the bill of materials; empty: the stand-off of the catalog as long as the distance"));
                                 ui.weak(format!("{} ×", panel::standoff_points(&pl).len()));
                             });

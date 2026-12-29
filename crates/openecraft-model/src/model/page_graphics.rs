@@ -17,6 +17,7 @@ use super::{Dimension, ImageItem, Page, RefDrawing, Shape};
 use serde::{Deserialize, Serialize};
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
 /// The drawn fields of a page, for reading.
@@ -219,6 +220,13 @@ pub trait GraphicsSource: Send + Sync {
         true
     }
 
+    /// Whether its loads wait for the front end, between frames (the browser, plan 3.27 PR 12):
+    /// [`Page::graphics_ready`] of a page not loaded then asks for the load ([`load_requested`])
+    /// instead of making it in the frame.
+    fn deferred(&self) -> bool {
+        false
+    }
+
     /// The cells of the pages on disk it reads that something still holds (pages, undo steps,
     /// copies): what [`DiskCell::rebind`] moves to another folder after Save as.
     fn cells(&self) -> Vec<Arc<DiskCell>> {
@@ -244,6 +252,8 @@ pub struct DiskCell {
     /// a save loads the cell before it writes the file over ([`DiskCell::load`]), so a read on
     /// another thread gets the file as it was, never the one written after.
     reading: std::sync::Mutex<()>,
+    /// A read that kept nothing found another file than the one of the stamp ([`DiskCell::reread`]).
+    reread: AtomicBool,
 }
 
 /// The source that reads the file of a [`DiskCell`] and the hash of the file when the cell was
@@ -262,7 +272,7 @@ impl std::fmt::Debug for DiskCell {
 impl DiskCell {
     /// The cell of a page put on disk, not loaded ([`GraphicsSource::register`]).
     fn new(source: Arc<dyn GraphicsSource>, page: u64, hash: String, summary: Summary) -> Arc<DiskCell> {
-        let cell = Arc::new(DiskCell { bound: RwLock::new(Bound { source: source.clone(), hash }), page, summary, state: OnceLock::new(), reading: std::sync::Mutex::new(()) });
+        let cell = Arc::new(DiskCell { bound: RwLock::new(Bound { source: source.clone(), hash }), page, summary, state: OnceLock::new(), reading: std::sync::Mutex::new(()), reread: AtomicBool::new(false) });
         source.register(cell)
     }
 
@@ -314,7 +324,7 @@ impl DiskCell {
             drop(reading);
             return f(state.as_ref().map(|(drawing, _)| drawing).map_err(String::as_str));
         }
-        match self.read_file() {
+        match self.read_unkept() {
             Ok((drawing, _)) => {
                 drop(reading);
                 f(Ok(&drawing))
@@ -332,8 +342,23 @@ impl DiskCell {
         let _reading = self.reading.lock().unwrap_or_else(|e| e.into_inner());
         match self.state.get() {
             Some(state) => state.clone(),
-            None => self.read_file(),
+            None => self.read_unkept(),
         }
+    }
+
+    /// [`DiskCell::read_file`] for a reader that keeps nothing: notes when the file is not that of the stamp.
+    fn read_unkept(&self) -> Result<(Drawing, String), String> {
+        let read = self.read_file()?;
+        if read.1 != self.stamp() {
+            self.reread.store(true, Ordering::SeqCst);
+        }
+        Ok(read)
+    }
+
+    /// Something read a drawing from a file changed since the cell was made and did not keep it: what it made of
+    /// the drawing is not of the file [`DiskCell::file_hash`] names.
+    pub fn reread(&self) -> bool {
+        self.reread.load(Ordering::SeqCst)
     }
 
     fn read_file(&self) -> Result<(Drawing, String), String> {
@@ -421,6 +446,40 @@ thread_local! {
     static LEFT_ON: Cell<usize> = const { Cell::new(0) };
     /// While [`drawings_read`] runs: the first page whose drawing was read and could not be.
     static UNREADABLE: RefCell<Option<Option<String>>> = const { RefCell::new(None) };
+    /// The drawings [`Page::graphics_ready`] asked for of deferred sources, loaded by
+    /// [`load_requested`] (on the thread that draws).
+    static REQUESTED: RefCell<Vec<std::sync::Weak<DiskCell>>> = const { RefCell::new(Vec::new()) };
+}
+
+/// Loads the drawings [`Page::graphics_ready`] asked for on this thread since the last call (of
+/// pages still held and not loaded meanwhile); the front end calls it between frames and draws
+/// them in the next. Returns how many it loaded.
+pub fn load_requested() -> usize {
+    let asked = REQUESTED.with(|r| std::mem::take(&mut *r.borrow_mut()));
+    let mut loaded = 0;
+    for cell in asked.iter().filter_map(std::sync::Weak::upgrade) {
+        if !cell.is_loaded() {
+            cell.load();
+            loaded += 1;
+        }
+    }
+    loaded
+}
+
+/// Whether [`Page::graphics_ready`] asked for a drawing on this thread that [`load_requested`]
+/// has not loaded yet: the front end draws again.
+pub fn loads_requested() -> bool {
+    REQUESTED.with(|r| r.borrow().iter().any(|cell| cell.upgrade().is_some_and(|cell| !cell.is_loaded())))
+}
+
+fn request(cell: &Arc<DiskCell>) {
+    REQUESTED.with(|r| {
+        let mut asked = r.borrow_mut();
+        asked.retain(|c| c.strong_count() > 0);
+        if !asked.iter().any(|c| std::ptr::eq(c.as_ptr(), Arc::as_ptr(cell))) {
+            asked.push(Arc::downgrade(cell));
+        }
+    });
 }
 
 /// Runs `work` (an export) and fails, naming the page, when it read a drawing whose graphics
@@ -501,6 +560,16 @@ impl<'a> PageGraphicsMut<'a> {
     }
 }
 
+impl super::Project {
+    /// The files the drawings on disk are read from, those of the inactive model options and the revisions too:
+    /// another list after a run that read one from a file changed since the open, kept or not ([`DiskCell::reread`]),
+    /// or that could not read one.
+    pub fn drawing_files(&self) -> Vec<Option<(String, bool, bool)>> {
+        let revisions = self.revisions.iter().flat_map(|r| r.pages.0.iter());
+        self.whole_pages().chain(revisions).map(|page| page.graphics_on_disk().map(|cell| (cell.file_hash(), cell.reread(), cell.failed().is_some()))).collect()
+    }
+}
+
 impl Serialize for Page {
     /// The form of `Page::serialize`; a page on disk is written with its drawing (loaded for
     /// the call, [`Page::with_graphics`]) unless the drawing is left out (`graphics_apart`). One
@@ -553,7 +622,7 @@ impl Page {
     }
 
     /// The cell of a page on disk whose drawing is not loaded.
-    fn unloaded(&self) -> Option<&DiskCell> {
+    pub(crate) fn unloaded(&self) -> Option<&DiskCell> {
         self.disk.as_deref().filter(|cell| !cell.is_loaded())
     }
 
@@ -586,10 +655,17 @@ impl Page {
     }
 
     /// The drawn fields if they are loaded, else none and a load requested, after which the
-    /// front end repaints: what drawing uses. For now it loads at once (one graphics file; the
-    /// load in the background comes with the browser's file system, plan 3.27 PR 12).
+    /// front end repaints: what drawing uses. A source that loads at once (the desktop) loads
+    /// here (one graphics file); a deferred one (the browser, [`GraphicsSource::deferred`]) is
+    /// asked, and the front end loads between frames ([`load_requested`]).
     pub fn graphics_ready(&self) -> Option<PageGraphics<'_>> {
-        Some(self.graphics())
+        match self.disk.as_ref().filter(|cell| !cell.is_loaded() && cell.source().deferred()) {
+            Some(cell) => {
+                request(cell);
+                None
+            }
+            None => Some(self.graphics()),
+        }
     }
 
     /// The drawn fields if they are loaded, without loading them; none for a page on disk not
@@ -798,6 +874,17 @@ impl Page {
         matches!((self.disk.as_deref(), other.disk.as_deref()), (Some(a), Some(b)) if a.same_file(b) && a.failed().is_none() && b.failed().is_none())
     }
 
+    /// Whether one of the pages can stand for the other: the same, also in what `==` leaves out (the devices
+    /// and cables the holders are bound to, and where the drawing is).
+    pub(crate) fn interchangeable(&self, other: &Page) -> bool {
+        let same_place = match (self.disk.as_deref(), other.disk.as_deref()) {
+            (None, None) => true,
+            (Some(a), Some(b)) => std::ptr::eq(a, b),
+            _ => false,
+        };
+        same_place && self.same_refs(other) && super::shared_list::same(self, other)
+    }
+
     /// The same drawing: by the cell when both are the same file, else by content (the edits of
     /// a page whose file failed are in its fields, on either side).
     fn same_graphics(&self, other: &Page) -> bool {
@@ -837,6 +924,7 @@ impl Page {
             designation,
             locked,
             generated,
+            made_by,
             condition,
             title_block,
             frame,
@@ -864,6 +952,7 @@ impl Page {
             structure_boxes,
             regions,
             moved_lines,
+            switched_off,
             extra,
             disk: _,
         } = self;
@@ -880,6 +969,7 @@ impl Page {
             && *designation == other.designation
             && *locked == other.locked
             && *generated == other.generated
+            && *made_by == other.made_by
             && *condition == other.condition
             && *title_block == other.title_block
             && *frame == other.frame
@@ -902,6 +992,7 @@ impl Page {
             && *structure_boxes == other.structure_boxes
             && *regions == other.regions
             && *moved_lines == other.moved_lines
+            && *switched_off == other.switched_off
             && *extra == other.extra
     }
 }
@@ -910,7 +1001,7 @@ impl super::Project {
     /// Drops the loaded drawings of the pages on disk for which `keep` is false
     /// ([`Page::unload_graphics`]); returns how many.
     pub fn unload_graphics(&mut self, of: &Arc<dyn GraphicsSource>, keep: impl Fn(u64) -> bool) -> usize {
-        self.pages.iter_mut().filter(|pg| !keep(pg.id)).map(|pg| usize::from(pg.unload_graphics(of))).sum()
+        self.pages.iter_mut().filter(|pg| !keep(pg.id) && pg.disk.as_deref().is_some_and(|cell| cell.is_loaded() && cell.is_of(of))).map(|pg| usize::from(pg.unload_graphics(of))).sum()
     }
 
     /// Puts the drawings the pages hold in memory on disk where `binder` names a file that holds
@@ -918,9 +1009,10 @@ impl super::Project {
     /// stays loaded); returns how many.
     pub fn bind_graphics(&mut self, binder: &Binder<'_>) -> usize {
         let mut bound = 0;
-        for pg in self.pages.iter_mut().filter(|pg| pg.disk.is_none()) {
-            if let Some((source, hash, keep)) = binder(pg) {
-                bound += usize::from(pg.bind_graphics(source, hash, keep));
+        for i in 0..self.pages.len() {
+            // Asked before the page is taken to change: most have no file and stay shared.
+            if let Some((source, hash, keep)) = self.pages.get(i).filter(|pg| pg.disk.is_none()).and_then(binder) {
+                bound += usize::from(self.pages[i].bind_graphics(source, hash, keep));
             }
         }
         bound
@@ -979,11 +1071,11 @@ impl RecentPages {
 
 impl super::Project {
     /// For a project an external plugin answered with, `sent` the project it was sent as:
-    /// [`Page::keep_drawing_of`] of every page, those parked by model options and those of
-    /// revisions and baselines too, matched with the page sent by id (pages and parked pages
-    /// across both, in their order where ids repeat; the pages of a revision or baseline with
+    /// [`Page::keep_drawing_of`] of every page, those switched off by model options and those of
+    /// revisions and their projects too, matched with the page sent by id (pages and switched-off pages
+    /// across both, in their order where ids repeat; the pages of a revision or its project with
     /// those of the one sent it is paired with ([`pairs`]), only those, and the pages of a new
-    /// one with the pages sent). Revisions and baselines that
+    /// one with the pages sent). Revisions and projects that
     /// stay as sent share theirs again. Loads nothing. In the engineering form an answered page
     /// with a drawing of its own whose page was sent without one is an error: the name of the page.
     pub fn keep_drawings_of(&mut self, sent: &super::Project, engineering: bool) -> Result<(), String> {
@@ -1013,21 +1105,6 @@ impl<'a> Pool<'a> {
     }
 }
 
-/// The pages of a project and those parked by its model options.
-fn live(prj: &super::Project) -> impl Iterator<Item = &Page> {
-    prj.pages.iter().chain(prj.model_options.options.iter().flat_map(|o| &o.parked).filter_map(|p| match &p.item {
-        super::options::Item::Page(pg) => Some(&**pg),
-        _ => None,
-    }))
-}
-
-fn live_mut(prj: &mut super::Project) -> impl Iterator<Item = &mut Page> {
-    prj.pages.iter_mut().chain(prj.model_options.options.iter_mut().flat_map(|o| &mut o.parked).filter_map(|p| match &mut p.item {
-        super::options::Item::Page(pg) => Some(&mut **pg),
-        _ => None,
-    }))
-}
-
 fn keep_page(pg: &mut Page, sent: Option<&Page>, engineering: bool) -> Result<(), String> {
     match sent {
         Some(sent) if !pg.keep_drawing_of(sent, engineering) && engineering => Err(pg.name.clone()),
@@ -1038,9 +1115,9 @@ fn keep_page(pg: &mut Page, sent: Option<&Page>, engineering: bool) -> Result<()
 /// [`super::Project::keep_drawings_of`] of `prj`, `outer` the pages sent of the project whose
 /// baseline it is (none: the project itself or a baseline that was sent).
 fn keep_in(prj: &mut super::Project, sent: &super::Project, outer: &Pool<'_>, engineering: bool) -> Result<(), String> {
-    let here = Pool::of(live(sent));
-    let mut pool = Pool::of(live(sent));
-    for pg in live_mut(prj) {
+    let here = Pool::of(sent.whole_pages());
+    let mut pool = Pool::of(sent.whole_pages());
+    for pg in prj.whole_pages_mut() {
         let id = pg.id;
         keep_page(pg, pool.take(id).or_else(|| outer.first(id)), engineering)?;
     }
@@ -1058,10 +1135,11 @@ fn keep_in(prj: &mut super::Project, sent: &super::Project, outer: &Pool<'_>, en
             rev.pages = was.pages.clone();
         }
     }
-    let both = Pool::of(live(sent).chain(outer.0.values().flatten().copied()));
-    let paired = pairs(prj.baselines.iter().map(|b| b.name.as_str()), sent.baselines.iter().map(|b| b.name.as_str()));
-    for (b, was) in prj.baselines.iter_mut().zip(paired) {
-        let was = was.map(|i| &sent.baselines[i]);
+    let both = Pool::of(sent.whole_pages().chain(outer.0.values().flatten().copied()));
+    // The project of a revision (#1178) is matched like a project of its own.
+    let paired = pairs(prj.revisions.iter().map(|r| r.name.as_str()), sent.revisions.iter().map(|r| r.name.as_str()));
+    for (b, was) in prj.revisions.iter_mut().zip(paired).filter(|(r, _)| !r.project.is_default()) {
+        let was = was.map(|i| &sent.revisions[i]);
         let empty;
         let (from, around) = match was {
             Some(w) => (&*w.project.0, &Pool::default()),
@@ -1078,7 +1156,7 @@ fn keep_in(prj: &mut super::Project, sent: &super::Project, outer: &Pool<'_>, en
     Ok(())
 }
 
-/// For every revision or baseline answered, the index of the one sent it stands for: the next
+/// For every revision answered, the index of the one sent it stands for: the next
 /// one sent of its name not yet taken, else (renamed) the next one sent not taken by name; none
 /// for one the plugin added. Names repeat, so a name alone does not say which one it is.
 fn pairs<'a>(answered: impl Iterator<Item = &'a str>, sent: impl Iterator<Item = &'a str>) -> Vec<Option<usize>> {

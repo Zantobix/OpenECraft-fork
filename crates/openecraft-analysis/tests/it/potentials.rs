@@ -1,42 +1,8 @@
 use openecraft_core::potentials::*;
-use openecraft_core::geom::p;
 use openecraft_core::issue::Severity;
 
 use openecraft_core::model::*;
-
-fn sym(prj: &mut Project, key: &str, x: f32, y: f32, tag: &str, label: &str) {
-    let def = prj.symbol(key).unwrap();
-    let id = prj.new_id();
-    prj.pages[0].symbols.push(SymbolInst {
-        id,
-        sym: key.into(),
-        pos: p(x, y),
-        tag: tag.into(),
-        label: label.into(),
-        pins: def.pins.iter().map(|x| x.label.to_string()).collect(),
-        ..Default::default()
-    });
-}
-
-fn wire(prj: &mut Project, x1: f32, y1: f32, x2: f32, y2: f32) -> u64 {
-    let id = prj.new_id();
-    prj.pages[0].wires.push(Wire { id, a: p(x1, y1), b: p(x2, y2), ..Default::default() });
-    id
-}
-
-fn wire_mut(prj: &mut Project, id: u64) -> &mut Wire {
-    prj.pages[0].wires.iter_mut().find(|w| w.id == id).unwrap()
-}
-
-/// `name` potential at (100, 100) with a wire down to a terminal -X1:1 and a wire
-/// from the terminal on to (100, 140); returns (wire to the terminal, wire behind it).
-fn feed(prj: &mut Project, key: &str, name: &str) -> (u64, u64) {
-    sym(prj, key, 100.0, 96.0, "", name);
-    let w1 = wire(prj, 100.0, 100.0, 100.0, 116.0);
-    sym(prj, "term", 100.0, 120.0, "-X1", "1");
-    let w2 = wire(prj, 100.0, 124.0, 100.0, 140.0);
-    (w1, w2)
-}
+use crate::design_crate::potentials::{feed, sym, wire, wire_mut};
 
 fn messages(prj: &Project) -> Vec<(Severity, String)> {
     openecraft_analysis::checked_analysis(prj).issues.into_iter().map(|i| (i.severity, i.message())).collect()
@@ -183,6 +149,31 @@ fn the_connection_list_shows_the_potential_passed_on() {
     assert_ne!(c.net, "L1", "still a net of its own");
     let table = an.report(&prj, ReportKind::ConnectionList).unwrap();
     assert!(table.rows.iter().any(|r| r[1] == "L1" && r[5] == "BK" && (r[2] == "-F3:2" || r[3] == "-F3:2")), "{:?}", table.rows);
+}
+
+/// Issue #1825: the wire from a potential symbol to the only device on it.
+#[test]
+fn the_connection_list_shows_the_supply_of_a_device_alone_on_its_potential() {
+    let mut prj = Project::new_default();
+    sym(&mut prj, "pot_l2", 100.0, 96.0, "", "L2");
+    let feed = wire(&mut prj, 100.0, 100.0, 100.0, 116.0);
+    wire_mut(&mut prj, feed).cross_section = "2.5".into();
+    sym(&mut prj, "cb1", 100.0, 120.0, "-F3", "");
+    // L1 joins two devices: their connection is listed, no supply beside it.
+    sym(&mut prj, "pot_l1", 200.0, 96.0, "", "L1");
+    wire(&mut prj, 200.0, 100.0, 200.0, 116.0);
+    sym(&mut prj, "cb1", 200.0, 120.0, "-F4", "");
+    wire(&mut prj, 200.0, 108.0, 240.0, 108.0);
+    wire(&mut prj, 240.0, 108.0, 240.0, 116.0);
+    sym(&mut prj, "cb1", 240.0, 120.0, "-F5", "");
+    let an = openecraft_analysis::checked_analysis(&prj);
+    let table = an.report(&prj, ReportKind::ConnectionList).unwrap();
+    let ends: Vec<[&str; 3]> = table.rows.iter().map(|r| [r[1].as_str(), r[2].as_str(), r[3].as_str()]).collect();
+    assert_eq!(ends, [["L1", "-F4:1", "-F5:1"], ["L2", "L2", "-F3:1"]]);
+    assert_eq!(table.rows[1][6], "2.5");
+    let breaker = prj.pages[0].symbols.iter().find(|s| s.tag == "-F3").unwrap().id;
+    assert_eq!(table.targets[1], Some((0, breaker)), "the row leads to the device");
+    assert_eq!(an.connections.len(), 1, "a potential is no end of a wire of the panel");
 }
 
 /// Issue #1141: the columns of the potential show the one passed on through the poles of a

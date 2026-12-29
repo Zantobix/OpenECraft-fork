@@ -28,8 +28,20 @@ pub const ARCHIVE_EXT: &str = "oecz";
 /// view definitions (folder layout 15), which version 9 would read without them; 11 the snapshots
 /// of the revisions and baselines in `revisions/` (folder layout 16), whose records version 10 would
 /// read without their pages and projects; 12 those of the revision styles (folder layout 17), which
-/// version 11 would read without them.
-pub const ARCHIVE_VERSION: u32 = 12;
+/// version 11 would read without them; 13 the released revisions naming the snapshot of the
+/// whole project at release (folder layout 18), whose pages version 12 would read without their
+/// property rows; 14 the
+/// revisions keeping the whole project, the baselines gone (folder layout 19, #1178), which
+/// version 13 would read without their projects and checkpoints; 15 those of the import schemes and
+/// export profiles (folder layout 20), which version 14 would read without them; 16 the numbering schemes of the
+/// revision index (folder layout 22), which version 15 would read without them; 17 the segment definitions
+/// (folder layout 24), which version 16 would read without them; 18 the stored scripts
+/// (folder layout 25), which version 17 would read without them; 19 the numbering schemes of the library items
+/// (folder layout 28), which version 18 would read without them; 20 the items of the standards other than General
+/// (folder layout 29), which version 19 would read without them; 21 the comparison schemes and the symbols of those
+/// standards (folder layout 30), which version 20 would read without them; 22 the macros with parameters
+/// (folder layout 31), which version 21 would read without them.
+pub const ARCHIVE_VERSION: u32 = 22;
 /// The first version of the archives of a project folder.
 pub const FOLDER_ARCHIVE: u32 = 3;
 /// Version of the archives of a project without a folder: the files of a split project.
@@ -51,8 +63,10 @@ pub struct ArchiveOptions {
     /// Adds a PDF of all pages, written by this function (`openecraft_pdf::pdf::document_with`;
     /// core draws no PDF itself).
     pub pdf: Option<PdfWriter>,
-    /// Leaves out stored baselines and wiring marks.
+    /// Leaves out the checkpoints, the projects the releases keep and the wiring marks.
     pub compact: bool,
+    /// Leaves out the `history/` of a project folder (who changed what and when).
+    pub no_history: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -122,9 +136,33 @@ pub fn keep_bytes(path: &std::path::Path, bytes: &[u8], from: FileFormat) -> Res
 fn keep_bytes_in(fs: &dyn crate::fsys::FileSystem, path: &std::path::Path, bytes: &[u8], from: FileFormat) -> Result<std::path::PathBuf, String> {
     let backup = backup_path_in(fs, path, from, bytes);
     if !fs.exists(&backup) {
-        fs.write(&backup, bytes).map_err(|e| tr_fmt!("Cannot write {}: {}", backup.display(), openecraft_i18n::io_error(&e)))?;
+        fs.save(&backup, bytes).map_err(|e| tr_fmt!("Cannot write {}: {}", backup.display(), openecraft_i18n::io_error(&e)))?;
     }
     Ok(backup)
+}
+
+/// Writes the project file or archive `path` as a whole ([`crate::fsys::save_file`]).
+pub fn write_file(path: &std::path::Path, bytes: &[u8]) -> Result<(), String> {
+    crate::fsys::save_file(path, bytes).map_err(|e| tr_fmt!("Cannot write {}: {}", path.display(), openecraft_i18n::io_error(&e)))
+}
+
+/// The error `error` of the project file `path` that cannot be read, with the copies of unsaved content beside it.
+pub fn with_copies(path: &std::path::Path, error: String) -> String {
+    let copies: Vec<String> = crate::fsys::unsaved_copies(path).iter().map(|copy| copy.display().to_string()).collect();
+    if copies.is_empty() {
+        return error;
+    }
+    tr_fmt!("{}. A save was stopped; its content is kept in {}: rename the copy to open it", error, copies.join(", "))
+}
+
+/// Tells the copies beside the project file `path`: of unsaved content, which is newer than the file, and of what other
+/// programs had written before it was overwritten.
+pub fn copies_note(path: &std::path::Path) -> Vec<String> {
+    let names = |copies: Vec<std::path::PathBuf>| copies.iter().map(|copy| copy.display().to_string()).collect::<Vec<_>>();
+    let (copies, replaced) = (names(crate::fsys::unsaved_copies(path)), names(crate::fsys::replaced_copies(path)));
+    let unsaved = (!copies.is_empty()).then(|| tr_fmt!("A save of {} was stopped. Beside it lies content that may not be in it: {}. Compare it, then delete the copy", path.display(), copies.join(", ")));
+    let replaced = (!replaced.is_empty()).then(|| tr_fmt!("{} was once written over although another program had changed it. What that program had written is kept in {}. Compare it, then delete the copy", path.display(), replaced.join(", ")));
+    unsaved.into_iter().chain(replaced).collect()
 }
 
 /// Where the original `bytes` of the file `path` of the format `from` are kept:
@@ -222,7 +260,7 @@ pub fn convert(text: &str) -> Result<(Project, Conversion), String> {
             steps.push(tr_fmt!("{} report references converted to report names", kinds));
         }
     }
-    let mut prj = Project::from_json(text)?;
+    let prj = Project::from_json(text)?;
     if from < 3 {
         // Format 3 gives every device a hidden id; the other
         // objects of older files have ids already.
@@ -233,8 +271,9 @@ pub fn convert(text: &str) -> Result<(Project, Conversion), String> {
         }
     }
     if from < 4 {
-        // Format 4 keeps the values of custom and unit properties as property rows.
-        let moved = prj.move_values_to_rows();
+        // Format 4 keeps the values of custom properties as property rows (moved by `normalize`, with
+        // the built-in ones of format 11); a file before it has none.
+        let moved = prj.property_rows.count(|p| !p.is_builtin());
         if moved > 0 {
             steps.push(tr_fmt!("{} custom property values moved to property rows", moved));
         }
@@ -265,6 +304,20 @@ pub fn convert(text: &str) -> Result<(Project, Conversion), String> {
         let names = prj.names().len();
         if names > 0 {
             steps.push(tr_fmt!("{} device, cable and harness names saved as rows", names));
+        }
+    }
+    if from < FORMAT {
+        // 2026.12.24 holds the points of routes laid by hand in the routing rules (roadmap 2.27).
+        let laid = prj.layout.route_rules.iter().filter(|r| r.lays()).count();
+        if laid > 0 {
+            steps.push(tr_fmt!("{} routes laid by hand saved as routing rules", laid));
+        }
+        // 2026.12.22 writes the device or cable a holder names by its id (roadmap 2.2b PR 5c).
+        let mut bound = prj.complete().into_owned();
+        bound.bind_devices();
+        let held = bound.bound_ids().into_iter().filter(|id| *id != 0).count();
+        if held > 0 {
+            steps.push(tr_fmt!("{} device and cable references saved as ids", held));
         }
     }
     Ok((prj, Conversion { from, steps }))
@@ -305,19 +358,14 @@ pub fn archive_with(prj: &Project, opts: &ArchiveOptions, reports: Vec<crate::ex
     prj.sync_device_ids();
     prj.format = prj.file_format();
     if opts.compact {
-        prj.baselines.clear();
+        prj.leave_out_kept_states();
         prj.wiring_marks.clear();
     }
     let mut zip = ZipWriter::new(&opts.date);
     let mut files = Vec::new();
     let version = match storage::split(&prj) {
         Ok(split) => {
-            // The index first: it says what the other files are.
-            let index = split.get_key_value(storage::INDEX).into_iter();
-            for (name, content) in index.chain(split.iter().filter(|(name, _)| *name != storage::INDEX)) {
-                zip.add(name, content);
-                files.push(name.clone());
-            }
+            files = add_split(&mut zip, &split);
             SPLIT_VERSION
         }
         // Never an archive without the project: as one project file (version 1).
@@ -331,45 +379,113 @@ pub fn archive_with(prj: &Project, opts: &ArchiveOptions, reports: Vec<crate::ex
         zip.add(PDF_FILE, pdf_with(pdf, &prj, reports).as_bytes());
         files.push(PDF_FILE.to_string());
     }
-    let manifest = Manifest {
+    let manifest = describe(&prj, version, &opts.date, &opts.comment, files);
+    zip.add(MANIFEST_FILE, serde_json::to_string_pretty(&manifest).unwrap_or_default().as_bytes());
+    Ok(zip.finish())
+}
+
+/// Adds the files of a split project to an archive, the index first: it says what the other
+/// files are. Returns their names in this order.
+fn add_split(zip: &mut ZipWriter, split: &storage::Files) -> Vec<String> {
+    let index = split.get_key_value(storage::INDEX).into_iter();
+    let files = index.chain(split.iter().filter(|(name, _)| *name != storage::INDEX));
+    files
+        .map(|(name, content)| {
+            zip.add(name, content);
+            name.clone()
+        })
+        .collect()
+}
+
+/// The manifest of an archive of `prj` that holds `files`.
+fn describe(prj: &Project, version: u32, date: &str, comment: &str, files: Vec<String>) -> Manifest {
+    Manifest {
         generator: format!("OpenECraft {}", env!("CARGO_PKG_VERSION")),
         version,
         format: prj.file_format(),
         name: prj.info.name.clone(),
         description: prj.info.description.clone(),
         revision: prj.info.revision.clone(),
-        archived: opts.date.clone(),
-        comment: opts.comment.clone(),
+        archived: date.into(),
+        comment: comment.into(),
         pages: prj.pages.len(),
         files,
         keep_until: String::new(),
-    };
+    }
+}
+
+/// An archive of the files of a split project, in place of one that said `was` of itself: its date and
+/// comment stay. An error for more than an archive can be read back with.
+pub(crate) fn packed(split: &storage::Files, was: &Manifest) -> Result<(Vec<u8>, Manifest), String> {
+    let most = usize::from(u16::MAX) - 1;
+    if split.len() > most {
+        return Err(tr_fmt!("The archive would hold {} files, more than {}", split.len(), most));
+    }
+    if split.values().map(Vec::len).sum::<usize>() > crate::zip::MAX_UNPACKED {
+        return Err(tr_fmt!("The archive unpacks to more than {} MB", crate::zip::MAX_UNPACKED >> 20));
+    }
+    let (prj, _) = storage::join(split)?;
+    let mut zip = ZipWriter::new(&was.archived);
+    let files = add_split(&mut zip, split);
+    let manifest = describe(&prj, SPLIT_VERSION, &was.archived, &was.comment, files);
     zip.add(MANIFEST_FILE, serde_json::to_string_pretty(&manifest).unwrap_or_default().as_bytes());
-    Ok(zip.finish())
+    Ok((zip.finish(), manifest))
+}
+
+/// How an archive holds its project.
+pub(crate) enum Held {
+    /// One project file (version 1): its text.
+    File(String),
+    /// The files of a split project.
+    Split,
+    /// The files of a project folder: all it holds, as the snapshots of its revisions are read from it.
+    Folder(Vec<(String, Vec<u8>)>),
 }
 
 /// Reads the project of an archive.
 pub fn restore(bytes: &[u8]) -> Result<(Project, Manifest, Conversion), String> {
-    let entries = read_zip(bytes)?;
-    let get = |name: &str| entries.iter().find(|(n, _)| n == name).map(|(_, b)| b);
-    let manifest: Manifest = get(MANIFEST_FILE).and_then(|m| serde_json::from_slice(m).ok()).unwrap_or_default();
+    let (manifest, held, files) = unpacked(bytes)?;
+    let (prj, conv) = project_of(&held, &files)?;
+    Ok((prj, manifest, conv))
+}
+
+/// What an archive holds: its manifest, how it holds the project and the project's files as the split
+/// format names them (none for one project file).
+pub(crate) fn unpacked(bytes: &[u8]) -> Result<(Manifest, Held, storage::Files), String> {
+    let mut entries = read_zip(bytes)?;
+    let at = |entries: &[(String, Vec<u8>)], name: &str| entries.iter().position(|(n, _)| n == name);
+    let manifest: Manifest = at(&entries, MANIFEST_FILE).and_then(|i| serde_json::from_slice(&entries[i].1).ok()).unwrap_or_default();
     if manifest.version > ARCHIVE_VERSION {
         return Err(crate::error_kind::coded(crate::error_kind::ErrorKind::NeedsUpgrade, tr_fmt!("The archive was written by a newer version (archive version {})", manifest.version)));
     }
     let folder = folder_files(&entries)?;
-    let (prj, conv) = match get(PROJECT_FILE) {
-        Some(text) => convert(&String::from_utf8_lossy(text))?,
+    if let Some(i) = at(&entries, PROJECT_FILE) {
+        let text = String::from_utf8_lossy(&entries[i].1).into_owned();
+        return Ok((manifest, Held::File(text), storage::Files::new()));
+    }
+    if let Some((_, files)) = folder {
+        return Ok((manifest, Held::Folder(entries), files));
+    }
+    if at(&entries, storage::INDEX).is_none() {
+        return Err(tr("The archive contains no project").to_string());
+    }
+    entries.retain(|(name, _)| name != MANIFEST_FILE && name != PDF_FILE);
+    Ok((manifest, Held::Split, entries.into_iter().collect()))
+}
+
+/// The project of an archive [`unpacked`] gave.
+pub(crate) fn project_of(held: &Held, files: &storage::Files) -> Result<(Project, Conversion), String> {
+    match held {
+        Held::File(text) => convert(text),
+        Held::Split => storage::join(files),
         // The daily backup of a folder: its records name the snapshots it holds (`storage::snapshots`).
-        None if folder.is_some() => {
-            let (mut prj, conv) = storage::join(&folder.map(|f| f.1).unwrap_or_default())?;
-            let read = |name: &str| get(name).cloned();
+        Held::Folder(entries) => {
+            let (mut prj, conv) = storage::join(files)?;
+            let read = |name: &str| entries.iter().find(|(n, _)| n == name).map(|(_, content)| content.clone());
             storage::snapshots::fill(&mut prj, &read, &|files| storage::join(files).map(|(kept, _)| kept));
-            (prj, conv)
+            Ok((prj, conv))
         }
-        None if get(storage::INDEX).is_some() => storage::join(&entries.into_iter().collect())?,
-        None => return Err(tr("The archive contains no project").to_string()),
-    };
-    Ok((prj, manifest, conv))
+    }
 }
 
 /// What an archive of a project folder holds of the project: `None` without a manifest
@@ -381,11 +497,12 @@ pub(crate) fn folder_files(entries: &[(String, Vec<u8>)]) -> Result<Option<(Stri
             return Err(tr_fmt!("The archive holds the file name {}, which leaves the folder", name));
         }
     }
-    let Some((manifest, _)) = entries.iter().find(|(n, _)| !n.contains('/') && n.to_ascii_lowercase().ends_with(".oecproj")) else { return Ok(None) };
+    let Some((manifest, content)) = entries.iter().find(|(n, _)| !n.contains('/') && n.to_ascii_lowercase().ends_with(".oecproj")) else { return Ok(None) };
+    let named = storage::library::Named::of_manifest(content);
     let mut files = storage::Files::new();
     let mut items = storage::Files::new();
     for (name, content) in entries {
-        if crate::storage::library::is_file(name) {
+        if named.is_file(name) {
             items.insert(name.clone(), content.clone());
             continue;
         }

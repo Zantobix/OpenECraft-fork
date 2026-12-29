@@ -1,10 +1,6 @@
-#![allow(unused_imports)]
 use openecraft_core::panel::fastening::*;
 // uses of the module
 use openecraft_core::panel::{Face, ItemKind, PanelItem};
-use openecraft_core::model::Project;
-use openecraft_core::parts::mechanics::{nut_number, rivet_nut_number, rivet_number, rivet_size, screw_number, thread, washer_number};
-use openecraft_core::parts::Part;
 use openecraft_core::model::panel::Fastening;
 use openecraft_core::panel::Enclosure;
 use openecraft_core::production::{holes_on, item_holes, nc_csv, nc_dxf};
@@ -94,7 +90,7 @@ fn weld_studs_in_the_nc_data() {
     let mut prj = demo_project();
     let mut e = Enclosure { name: "+S1".into(), ..Default::default() };
     e.items.push(rail(Face::Rear, Fastening::Stud));
-    prj.layout.enclosures = vec![e];
+    prj.layout.enclosures = vec![e].into();
     let studs = holes_on(&prj.layout.enclosures[0], &prj.parts, Face::Rear);
     assert!(!studs.is_empty() && studs.iter().all(|h| h.fastening == Fastening::Stud));
     let csv = nc_csv(&prj, 0, Face::Rear);

@@ -84,3 +84,60 @@ fn a_project_symbol_stands_for_a_part_with_the_same_connection_points() {
     part.functions.clear();
     assert!(part_symbol_as(&prj, &part, "user:three").is_ok(), "a part without connection points takes any symbol");
 }
+
+/// The channels of each card in a project with the symbols of that card alone.
+fn channels_card_by_card(prj: &Project) -> Vec<Unplaced> {
+    crate::plc::cards(prj)
+        .into_iter()
+        .flat_map(|card| {
+            let mut alone = prj.clone();
+            for pg in &mut alone.pages {
+                pg.symbols.retain(|s| s.tag == card);
+            }
+            plc_channels(&alone).into_iter().filter(move |u| u.tag == card).collect::<Vec<_>>()
+        })
+        .collect()
+}
+
+#[test]
+fn the_channels_of_a_card_do_not_depend_on_the_other_cards() {
+    let samples = std::iter::once(demo_project()).chain(crate::sample::EXAMPLES.iter().map(|e| (e.build)()));
+    let mut found = 0;
+    for (i, prj) in samples.enumerate() {
+        let channels = plc_channels(&prj);
+        found += channels.len();
+        assert_eq!(channels, channels_card_by_card(&prj), "sample {i}");
+    }
+    assert!(found > 5, "{found}");
+}
+
+#[test]
+fn the_time_for_the_channels_grows_with_the_number_of_cards_only() {
+    let prj = crate::sample::bench_project(2000, 2026);
+    let start = std::time::Instant::now();
+    assert!(plc_channels(&prj).len() > 50_000);
+    assert!(start.elapsed() < openecraft_base::timing::limit(std::time::Duration::from_secs(3)), "{:?}", start.elapsed());
+}
+
+/// The pins of a plug's definition are unplaced functions until a symbol shows them; the plug is no
+/// leftover of the data check, and goes with its device alone.
+#[test]
+fn defined_pins_are_unplaced_functions_and_the_plug_is_kept() {
+    use crate::plugs::{add_pins, define, Definition};
+    let mut prj = demo_project();
+    let (before, issues) = (plug_pins(&prj), crate::verify::verify_data(&prj).findings.len());
+    assert!(before.is_empty(), "plugs without a definition have none");
+    define(&mut prj, "-X90", Definition { side: Some(crate::symbols::PinKind::Male), ..Default::default() }).unwrap();
+    add_pins(&mut prj, "-X90", &["1".into(), "10".into(), "2".into()], None).unwrap();
+    prj.devices.entry("-X90".into()).or_default().description = "Motor".into();
+    prj.sync_device_ids();
+    let list = plug_pins(&prj);
+    assert_eq!(list.iter().map(|u| (u.tag.as_str(), u.symbol, u.label.as_str())).collect::<Vec<_>>(), [("-X90", "plug_m", "1"), ("-X90", "plug_m", "2"), ("-X90", "plug_m", "10")]);
+    let found = crate::verify::verify_data(&prj).findings;
+    assert_eq!(found.len(), issues, "{:?}", found.iter().map(|f| &f.message).collect::<Vec<_>>());
+    crate::verify::repair(&mut prj);
+    assert!(prj.plugs.contains_key("-X90") && prj.devices.contains_key("-X90"));
+    crate::cross_select::delete_device(&mut prj, "-X90");
+    assert!(!prj.plugs.contains_key("-X90") && !prj.devices.contains_key("-X90"));
+    assert!(plug_pins(&prj).is_empty());
+}

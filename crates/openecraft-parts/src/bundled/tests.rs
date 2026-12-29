@@ -16,19 +16,21 @@ fn bundled_catalogs_are_consistent() {
         for p in &bundle.parts {
             assert!(!numbers.contains(&p.number), "duplicate {}", p.number);
             numbers.push(p.number.clone());
-            // MANUFACTURER.ORDER, or a number made from the type if the order number is unknown.
+            // MANUFACTURER.ORDER: the order number is required, and the type number too.
             let (prefix, rest) = p.number.split_once('.').unwrap_or_default();
-            assert!(!prefix.is_empty() && (rest == p.order_number || p.order_number.is_empty()), "{}: number is not MANUFACTURER.ORDER", p.number);
-            assert!(!rest.is_empty() && !rest.contains(['/', ' ']), "{}: number", p.number);
+            assert!(!prefix.is_empty() && !p.order_number.is_empty() && rest == p.order_number, "{}: number is not MANUFACTURER.ORDER", p.number);
+            assert!(!p.type_number.trim().is_empty(), "{}: type number", p.number);
+            assert!(!rest.is_empty() && !rest.contains(' '), "{}: number", p.number);
+            assert!(crate::quality::number_problems(&p.number).is_empty(), "{}: number", p.number);
             assert_eq!(p.manufacturer, c.manufacturer, "{}", p.number);
             assert_eq!(p.catalog, c.id, "{}", p.number);
             assert!(group_id(&p.group).is_some(), "{}: unknown group {}", p.number, p.group);
             // Mounting material (ducts) is placed without a device tag.
             let mounting = p.group == "Mounting";
             assert!(!p.description.is_empty() && (mounting || !p.identifier.is_empty()), "{}", p.number);
-            // Terminals take their designation from the device tag; accessories have no functions.
+            // Terminals take their designation from the device tag; accessories and jumpers have no functions.
             assert!(p.functions.iter().all(|f| f.kind == FnKind::Terminal || !f.pin_list().is_empty()), "{}: function template", p.number);
-            assert!(!p.functions.is_empty() || mounting || matches!(p.subgroup.as_str(), "Accessories" | "End bracket"), "{}: no functions", p.number);
+            assert!(!p.functions.is_empty() || mounting || matches!(p.subgroup.as_str(), "Accessories" | "End bracket" | "Jumper"), "{}: no functions", p.number);
             // Accessories pair with parts of their catalog or of the generic one (a
             // module carrying the transformers the distribution system operator brings).
             for a in p.accessories.iter().chain(&p.fits) {
@@ -42,6 +44,24 @@ fn bundled_catalogs_are_consistent() {
             assert!(!texts.contains(" mm2") && !texts.contains(".0 mm²"), "{}: write cross-sections as 2.5 mm²", p.number);
         }
     }
+}
+
+/// The subgroup gives a PLC part its letter code and its model: one the table does not know has neither.
+#[test]
+fn plc_parts_have_a_subgroup_of_the_table() {
+    let known = crate::PRODUCT_GROUPS.iter().find(|(group, _)| *group == "PLC").unwrap().1;
+    for p in all().unwrap().iter().flat_map(|b| &b.parts).filter(|p| p.group == "PLC") {
+        assert!(p.subgroup == "Accessories" || known.contains(&p.subgroup.as_str()), "{}: {}", p.number, p.subgroup);
+    }
+}
+
+/// A strip takes its jumpers from the technical data of the terminal: the parts named there are jumpers with their poles.
+#[test]
+fn terminals_name_jumpers_of_their_catalog() {
+    let weidmueller = load("weidmueller").unwrap();
+    let get = |n: &str| weidmueller.parts.iter().find(|p| p.number == n).unwrap_or_else(|| panic!("{n}"));
+    let jumper = get(get("WEI.1547610000").tech_value("Jumper").unwrap());
+    assert_eq!((jumper.subgroup.as_str(), jumper.tech_value("Poles")), ("Jumper", Some("10")));
 }
 
 #[test]
@@ -69,6 +89,16 @@ fn hager_signal_contact_fits_several_rccbs() {
     assert!(cz.accessory && cz.accessory_mount == crate::AccessoryMount::Left);
     let mains: Vec<&str> = crate::accessory::mains_of(&hager.parts, cz).iter().map(|p| p.number.as_str()).collect();
     assert_eq!(mains, ["HAG.CCA216D", "HAG.CDA440D", "HAG.CDA463D"]);
+}
+
+#[test]
+fn schneider_contacts_are_accessories_of_their_devices() {
+    let schneider = load("schneider_electric").unwrap();
+    for (number, mount, mains) in [("SE.A9A26904", crate::AccessoryMount::Left, 8), ("SE.LA1KN11M", crate::AccessoryMount::Front, 1)] {
+        let p = schneider.parts.iter().find(|p| p.number == number).unwrap();
+        assert!(p.accessory && p.accessory_mount == mount, "{number}");
+        assert_eq!(crate::accessory::mains_of(&schneider.parts, p).len(), mains, "{number}");
+    }
 }
 
 #[test]
@@ -290,10 +320,29 @@ fn bundled_catalogs_link_to_the_manufacturer() {
     let siemens = load("siemens").unwrap();
     let contactor = siemens.parts.iter().find(|p| p.order_number == "3RT2015-1BB41").unwrap();
     assert_eq!(contactor.links[0], crate::PartLink::new(crate::LinkKind::ProductPage, "https://sieportal.siemens.com/en-ww/products-services/detail/3RT2015-1BB41"));
-    // Parts without an order number get no link that needs one.
     let weidmueller = load("weidmueller").unwrap();
-    assert!(weidmueller.parts.iter().filter(|p| p.order_number.is_empty()).all(|p| p.links.is_empty()));
+    assert!(weidmueller.parts.iter().all(|p| !p.order_number.is_empty() && p.links.iter().any(|l| l.url.contains(&p.order_number))), "every Weidmüller part has its order number in a product link");
     let gira = load("gira").unwrap();
     assert_eq!(gira.parts[0].datasheet_url(), format!("https://api.katalog.gira.de/api/datasheet/getPDF/de_DE/{}", gira.parts[0].order_number));
     assert!(load("dehn").unwrap().catalog.links.iter().any(|l| l.kind == crate::LinkKind::Edz));
+}
+
+/// #1071: every bundled part passes the quality gate, warnings included, checked together so
+/// that a manufacturer has one spelling in all of them.
+#[test]
+fn bundled_catalogs_pass_the_quality_gate() {
+    let parts: Vec<Part> = all().unwrap().into_iter().flat_map(|b| b.parts).collect();
+    let found: Vec<String> = crate::quality::check_parts(&parts, true).into_iter().map(|(i, f)| format!("{}: {} ({})", parts[i].number, f.message, f.check)).collect();
+    assert!(found.is_empty(), "{}", found.join("\n"));
+}
+
+#[test]
+fn a_part_without_a_licence_gets_that_of_its_catalog() {
+    let mut bundle = load("abb").unwrap();
+    assert!(!bundle.catalog.licence.is_empty() && bundle.parts.iter().all(|p| !p.licence.is_empty()));
+    bundle.parts.truncate(2);
+    bundle.parts[0].licence.clear();
+    bundle.parts[1].licence = "Its own".into();
+    fill(&mut bundle);
+    assert_eq!([&bundle.parts[0].licence, &bundle.parts[1].licence], [&bundle.catalog.licence, "Its own"]);
 }

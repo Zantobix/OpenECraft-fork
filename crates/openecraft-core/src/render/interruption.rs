@@ -151,7 +151,8 @@ pub fn interruption_xref(prj: &Project, idx: &Index, page_i: usize, def: &Symbol
     if others.is_empty() {
         return Some(("?".to_string(), Ink::Error, Vec::new()));
     }
-    let targets: XrefTargets = others.iter().map(|l| (references::interruption_text(prj, idx, page_i, s, l), l.page, l.sym_id)).collect();
+    let texts = references::interruption_texts(prj, idx, page_i, s, &others);
+    let targets: XrefTargets = others.iter().zip(texts).map(|(l, text)| (text, l.page, l.sym_id)).collect();
     let txt = targets.iter().map(|t| t.0.as_str()).collect::<Vec<_>>().join(" ");
     Some((txt, Ink::CrossRef, targets))
 }
@@ -186,6 +187,9 @@ pub(super) fn draw_xref(d: &mut dyn Draw, prj: &Project, idx: &Index, page_i: us
     let (_, xref) = interruption_places(def, s);
     let q = s.pos + xref.offset;
     put_text(d, q, &txt, SMALL_SIZE, xref, ink);
+    if !d.links() {
+        return;
+    }
     if let [(_, page, id)] = targets[..] {
         d.link_symbol(id);
         if xref.angle == 0.0 {
@@ -202,15 +206,23 @@ pub(super) fn draw_xref(d: &mut dyn Draw, prj: &Project, idx: &Index, page_i: us
         Anchor::Center => q.x - total / 2.0,
         Anchor::Right => q.x - total,
     };
-    let mut start = 0;
-    for (part, page, id) in &targets {
-        let x0 = left + d.measure(&txt[..start], &txt, SMALL_SIZE);
+    // Where each part begins, measured in one pass over the text: a potential has hundreds of parts.
+    let mut next = 0;
+    let starts: Vec<usize> = targets.iter().map(|(part, ..)| { let start = next; next += part.len() + 1; start }).collect();
+    let before = d.measure_to(&txt, &starts, SMALL_SIZE);
+    for ((part, page, id), before) in targets.iter().zip(before) {
+        let x0 = left + before;
         let x1 = x0 + d.measure(part, &txt, SMALL_SIZE);
         let area = turned_area(q, R::from_points(p(x0, q.y - SMALL_SIZE * 0.7), p(x1, q.y + SMALL_SIZE * 0.7)), xref.angle);
         d.link_symbol(*id);
         d.link(area.min, area.max, *page);
-        start += part.len() + 1;
     }
+}
+
+/// How the name or the cross reference at `place` is drawn.
+pub fn interruption_text_style(def: &SymbolDef, t: IntrText, place: TextPlace) -> TextStyle {
+    let size = if t == IntrText::Label { label_size(def) } else { SMALL_SIZE };
+    TextStyle { angle: place.angle, ..TextStyle::plain(size, place.anchor, VAnchor::Middle) }
 }
 
 /// Areas of the name and the cross reference, to pick and drag them.
@@ -218,6 +230,7 @@ pub fn interruption_text_bounds(prj: &Project, idx: &Index, page_i: usize, def: 
     if def.func != Func::Interruption {
         return Vec::new();
     }
+    let def = crate::interruption::drawn_def(prj, def, s);
     let (label, xref) = interruption_places(def, s);
     let mut v = Vec::new();
     if !s.label.is_empty() {

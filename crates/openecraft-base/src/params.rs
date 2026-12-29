@@ -70,7 +70,7 @@ impl Kind {
         match self {
             Kind::Str => Some(Value::String(raw.into())),
             Kind::Int => raw.trim().parse::<i64>().ok().map(Value::from),
-            Kind::Num => raw.trim().parse::<f64>().ok().map(Value::from),
+            Kind::Num => finite(raw).map(Value::from),
             Kind::Bool => match raw.trim().to_ascii_lowercase().as_str() {
                 "true" | "yes" | "1" => Some(Value::Bool(true)),
                 "false" | "no" | "0" => Some(Value::Bool(false)),
@@ -85,13 +85,18 @@ impl Kind {
                 .split_whitespace()
                 .map(|pt| {
                     let (x, y) = pt.split_once(',')?;
-                    Some(json!([x.trim().parse::<f64>().ok()?, y.trim().parse::<f64>().ok()?]))
+                    Some(json!([finite(x)?, finite(y)?]))
                 })
                 .collect::<Option<Vec<_>>>()
                 .map(Value::Array),
             _ => serde_json::from_str(raw).ok().filter(|v| self.fits(v)),
         }
     }
+}
+
+/// A typed number; `nan` and `inf` are none: JSON has no value for them, so they would count as left out.
+fn finite(raw: &str) -> Option<f64> {
+    raw.trim().parse::<f64>().ok().filter(|v| v.is_finite())
 }
 
 /// An integer, also written as a number without fraction (`90.0`).
@@ -120,6 +125,10 @@ pub struct Param {
     /// The value used when the parameter is left out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub default: Option<Value>,
+    /// Whether a text parameter names a file or folder ([`Param::file`], [`Param::no_file`]). Not declared: a host that
+    /// keeps files in a folder goes by the name of the parameter.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<bool>,
 }
 
 /// The fixed set of values of a text parameter: named in the code, or read from
@@ -164,6 +173,19 @@ impl Param {
         self
     }
 
+    /// The text names a file or folder, whatever the parameter is called: an MCP server keeps it in its folder.
+    pub const fn file(mut self) -> Param {
+        self.file = Some(true);
+        self
+    }
+
+    /// The text names no file, though the parameter is called like one (`base`, `target`) or its help speaks of files: an
+    /// MCP server passes it on as it was sent. Only for a text that is never opened as a path.
+    pub const fn no_file(mut self) -> Param {
+        self.file = Some(false);
+        self
+    }
+
     /// The value used when the parameter is left out.
     pub fn default(mut self, value: Value) -> Param {
         self.default = Some(value);
@@ -200,6 +222,7 @@ pub const fn param(name: &'static str, kind: Kind, help: &'static str) -> Param 
         minimum: None,
         maximum: None,
         default: None,
+        file: None,
     }
 }
 
@@ -214,6 +237,7 @@ pub const fn param_values(name: &'static str, help: &'static str, values: &'stat
         minimum: None,
         maximum: None,
         default: None,
+        file: None,
     }
 }
 
@@ -228,6 +252,7 @@ pub const fn optional_values(name: &'static str, help: &'static str, values: &'s
         minimum: None,
         maximum: None,
         default: None,
+        file: None,
     }
 }
 
@@ -241,6 +266,7 @@ pub const fn optional(name: &'static str, kind: Kind, help: &'static str) -> Par
         minimum: None,
         maximum: None,
         default: None,
+        file: None,
     }
 }
 
@@ -270,8 +296,24 @@ impl Kind {
     }
 }
 
+/// The first number in the parameter `name` with the value `v`, at any depth, that no field of the project can hold
+/// (`1e39` would become infinite, and a project with it could not be opened again), with the name it stands under.
+fn unheld<'a>(name: &'a str, v: &'a Value) -> Option<(&'a str, &'a Value)> {
+    match v {
+        Value::Number(n) => n.as_f64().is_some_and(|n| !(n as f32).is_finite()).then_some((name, v)),
+        Value::Array(a) => a.iter().find_map(|v| unheld(name, v)),
+        Value::Object(o) => o.iter().find_map(|(name, v)| unheld(name, v)),
+        _ => None,
+    }
+}
+
+/// The refusal of the number `value` under `name`, finite as JSON but too large to be kept (an infinite `f32`).
+fn too_large(name: &str, value: &Value) -> String {
+    crate::error_kind::coded(crate::error_kind::ErrorKind::OutOfRange, tr_fmt!("{}: {} is too large", name, value))
+}
+
 /// Checks JSON arguments against the parameters: no unknown ones (`not_found`), all required ones,
-/// each of the declared type, value set and range. An optional parameter may be left out or null.
+/// each of the declared type, value set and range, and no number too large to be kept. An optional parameter may be left out or null.
 pub fn check(params: &[Param], values: &Map<String, Value>) -> Result<(), String> {
     for name in values.keys() {
         if !params.iter().any(|p| p.name == name.as_str()) {
@@ -292,6 +334,9 @@ pub fn check(params: &[Param], values: &Map<String, Value>) -> Result<(), String
                 return Err(tr_fmt!("Parameter {} must be {} (got {})", p.name, p.kind.type_name(), type_name(v)));
             }
             Some(v) => {
+                if let Some((name, n)) = unheld(&p.name, v) {
+                    return Err(too_large(name, n));
+                }
                 if let (Some(allowed), Some(given)) = (&p.values, v.as_str()) {
                     if !allowed.contains(given) {
                         return Err(crate::error_kind::coded(

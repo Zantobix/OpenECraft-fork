@@ -32,5 +32,4 @@ fn transparency_becomes_white() {
 #[test]
 fn other_data_is_no_picture() {
     assert!(thumbnail(b"PNG").is_none());
-    assert!(is_picture("a/LOGO.PNG") && is_picture("x.jpeg") && !is_picture("macro.ema"));
 }

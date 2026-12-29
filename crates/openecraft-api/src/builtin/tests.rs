@@ -1,5 +1,6 @@
 use super::*;
 use crate::{Args, Origin, Plugins};
+use openecraft_core::analysis::{Analysis, QueryDb};
 use openecraft_core::sample::demo_project;
 use serde_json::Map;
 
@@ -193,13 +194,119 @@ fn statistics_counts_the_demo_project() {
     let mut prj = demo_project();
     let out = p.run(p.command("project_statistics").unwrap(), &mut prj, &Map::new()).unwrap();
     assert_eq!(out["pages"], prj.pages.len());
-    assert_eq!(out["errors"], 0);
+    assert_eq!(out["errors"], crate::builtin::testing::known_gaps(&prj).0);
     let table = (p.report("project_statistics").unwrap().run)(&prj, &openecraft_analysis::checked_analysis(&prj)).unwrap();
     assert_eq!(table.rows.len(), 8);
     let tags = (p.exporter("device_tags").unwrap().run)(&prj, &Analysis::build(&prj), &Args(&Map::new())).unwrap().text().unwrap();
     assert_eq!(tags.lines().count(), openecraft_core::structure::device_tags(&prj).len());
     assert!(p.exporter("pdf").is_some() && p.exporter("dwg").is_some_and(|e| e.binary), "built-in exports are offered");
     assert!(p.list().iter().any(|l| l.info.id == "statistics" && l.origin == Origin::BuiltIn));
+}
+
+#[test]
+fn the_statistics_are_kept_by_an_unrelated_edit_and_follow_the_project_and_the_checks() {
+    let p = Plugins::new(Vec::<String>::new());
+    let id = openecraft_core::model::ReportId::new("project_statistics");
+    let mut cache = QueryDb::default();
+    let mut analysed = |prj: &Project, issues: &[Issue]| {
+        let mut an = cache.analyse(prj);
+        an.set_reports(p.reports().cloned());
+        an.issues = issues.to_vec();
+        an
+    };
+    let mut prj = demo_project();
+    let mut an = analysed(&prj, &[]);
+    let first = an.report(&prj, id).unwrap();
+    assert_eq!(first.rows[6][1], "0");
+    // The checks end after the analysis was built.
+    let found = [Issue::plain(Severity::Error, "Found".to_string(), None)];
+    an.issues = found.to_vec();
+    let checked = an.report(&prj, id).unwrap();
+    assert_eq!((checked.rows[6][1].as_str(), an.reports_computed()), ("1", 2));
+    prj.info.name.push('x');
+    prj.revisions.push(Default::default());
+    let an = analysed(&prj, &found);
+    assert!(std::sync::Arc::ptr_eq(&checked, &an.report(&prj, id).unwrap()));
+    assert_eq!(an.reports_computed(), 2);
+    prj.pages.pop();
+    let an = analysed(&prj, &found);
+    assert_eq!(an.report(&prj, id).unwrap().rows[0][1], prj.pages.len().to_string());
+    assert_eq!(an.reports_computed(), 3);
+    assert!(an.reports_undeclared().is_empty());
+}
+
+/// Projects in which each check of the plugins beside `project_checks` that declares its areas finds something.
+fn with_findings(p: &Plugins) -> Vec<(String, Project)> {
+    let run = |prj: &mut Project, name: &str, args: serde_json::Value| p.run(p.command(name).unwrap(), prj, args.as_object().unwrap()).unwrap();
+    // A title block higher than its frame keeps, a door changed after the hand-off, two devices on each other.
+    let mut panel = demo_project();
+    run(&mut panel, "set_frame", serde_json::json!({ "name": "Low", "title_height": 16.0 }));
+    run(&mut panel, "set_default_frame", serde_json::json!({ "name": "Low" }));
+    run(&mut panel, "manufacturing_handoff", serde_json::json!({ "enclosure": "+CAB1", "date": "2026-12-23" }));
+    panel.layout.enclosures[0].items.retain(|i| i.face != openecraft_core::panel::Face::Door);
+    let mut twice = panel.layout.enclosures[0].items.iter().find(|i| i.kind == openecraft_core::panel::ItemKind::Device).expect("a device").clone();
+    (twice.id, twice.tag) = (panel.new_id(), "-ZZ1".into());
+    panel.layout.enclosures[0].items.push(twice);
+    // An expectation that fails, a program that cannot be read, a motion of a device that is not there.
+    let mut relay = openecraft_core::sample::example("self_holding_relay").unwrap();
+    run(&mut relay, "set_simulation_scenario", serde_json::json!({ "name": "Start", "steps": "expect -K1 on" }));
+    run(&mut relay, "set_simulation_motion", serde_json::json!({ "name": "Slide", "forward": "-MB9" }));
+    relay.simulation.program = "this is no program".into();
+    vec![("panel".into(), panel), ("relay".into(), relay)]
+}
+
+const AREA_CHECKS: [&str; 6] = ["title_blocks", "panel_layout", "panel_manufacturing", "simulation_scenarios", "simulation_program", "simulation_motions"];
+
+#[test]
+fn the_checks_of_the_plugins_find_through_their_areas_what_they_find_on_the_whole_project() {
+    let p = Plugins::new(Vec::<String>::new());
+    let checks: Vec<_> = AREA_CHECKS.iter().map(|n| p.checks().find(|c| c.name == *n).unwrap()).collect();
+    let mut projects = with_findings(&p);
+    projects.extend(openecraft_core::sample::EXAMPLES.iter().map(|e| (e.key.to_string(), (e.build)())));
+    let mut found = std::collections::BTreeMap::new();
+    for (key, prj) in &projects {
+        let an = Analysis::build(prj);
+        let mut queries = openecraft_core::ext::CheckQueries::default();
+        for c in &checks {
+            let whole = (c.run)(prj, &an).unwrap();
+            assert_eq!(queries.issues(c, prj, &an).unwrap(), whole, "{} on {key}", c.name);
+            *found.entry(c.name.as_str()).or_insert(0) += whole.len();
+        }
+        assert!(queries.undeclared().is_empty(), "{key}: {:?}", queries.undeclared());
+    }
+    assert!(found.len() == checks.len() && found.values().all(|n| *n > 0), "each finds something: {found:?}");
+}
+
+#[test]
+fn the_checks_of_the_plugins_are_kept_by_an_unrelated_edit_and_run_again_after_an_edit_of_what_they_read() {
+    let p = Plugins::new(Vec::<String>::new());
+    let projects = with_findings(&p);
+    for name in AREA_CHECKS {
+        let check = p.checks().find(|c| c.name == name).unwrap();
+        let mut prj = projects[usize::from(name.starts_with("simulation"))].1.clone();
+        let mut cache = QueryDb::default();
+        let mut ask = |prj: &Project| {
+            let an = cache.analyse(prj);
+            let found = cache.checks_mut().issues(check, prj, &an).unwrap();
+            assert!(cache.checks_mut().undeclared().is_empty(), "{:?}", cache.checks_mut().undeclared());
+            (found, cache.checks_mut().recomputed())
+        };
+        let first = ask(&prj);
+        prj.info.name.push('x');
+        prj.revisions.push(Default::default());
+        prj.report_blocks.push(Default::default());
+        prj.next_id += 10;
+        assert_eq!(ask(&prj), first, "{name}: nothing it reads changed");
+        match name {
+            "title_blocks" => prj.forms.default_frame.clear(),
+            "panel_layout" => prj.layout.enclosures.clear(),
+            "panel_manufacturing" => prj.layout.manufacturing.jobs.clear(),
+            _ => prj.simulation = Default::default(),
+        }
+        let (found, ran) = ask(&prj);
+        assert_ne!(found, first.0, "{name}: the edit changes its issues");
+        assert_eq!(ran, first.1 + 1, "{name}");
+    }
 }
 
 #[test]
@@ -251,7 +358,7 @@ fn macro_boxes_are_listed() {
     let sel: std::collections::BTreeSet<u64> = [prj.pages[1].symbols[0].id].into();
     let m = openecraft_core::macros::from_selection(&prj.pages[1], &sel, "One");
     let values = [("NAME".to_string(), "X".to_string())].into();
-    openecraft_core::macro_boxes::place(&mut prj, 1, &m, &values, openecraft_core::geom::p(200.0, 150.0));
+    openecraft_core::macro_boxes::place(&mut prj, 1, &m, &values, openecraft_core::geom::p(200.0, 150.0)).unwrap();
     let list = p.run(p.command("list_macro_boxes").unwrap(), &mut prj, &Map::new()).unwrap();
     assert_eq!(list[0]["macro"], "One");
     assert_eq!(list[0]["items"], 1);
@@ -305,8 +412,9 @@ fn values_out_of_range_are_refused_not_corrected() {
     let mut prj = demo_project();
     let mut run = |name: &str, args: serde_json::Value| p.run(p.command(name).unwrap(), &mut prj, args.as_object().unwrap());
     assert_eq!(run("set_frame", serde_json::json!({ "name": "Tiny", "columns": 0 })).unwrap_err(), "columns must be between 1 and 60");
-    assert_eq!(run("set_wire_numbering", serde_json::json!({ "start": -5 })).unwrap_err(), "start must not be negative");
-    assert_eq!(run("set_wire_numbering", serde_json::json!({ "step": 0 })).unwrap_err(), "step must be at least 1");
+    // The ranges of the parameters refuse before the command runs (#1260).
+    assert_eq!(run("set_wire_numbering", serde_json::json!({ "start": -5 })).unwrap_err(), "Parameter start must be between 0 and 4294967295 (got -5)");
+    assert_eq!(run("set_wire_numbering", serde_json::json!({ "step": 0 })).unwrap_err(), "Parameter step must be between 1 and 4294967295 (got 0)");
     assert!(run("set_wire_numbering", serde_json::json!({ "format": "{bogus}" })).unwrap_err().starts_with("Unknown placeholder {bogus}"));
     assert!(run("set_wire_numbering", serde_json::json!({ "format": "{page}.{n}" })).is_ok());
     assert!(run("renumber_devices", serde_json::json!({ "format": "{letter}{x}" })).is_err());
@@ -697,6 +805,23 @@ fn frames_take_strips_on_all_sides_and_margins_of_their_own() {
 }
 
 #[test]
+fn frames_take_path_areas_of_their_own() {
+    let p = Plugins::new(Vec::<String>::new());
+    let mut prj = openecraft_core::model::Project::default();
+    let mut run = |name: &str, args: serde_json::Value| p.run(p.command(name).unwrap(), &mut prj, args.as_object().unwrap());
+    let f = run("set_frame", serde_json::json!({ "name": "Free", "column_areas": "20:200, 220:40,260:140", "row_areas": "20:30,50:200" })).unwrap();
+    assert_eq!(f["column_areas"], serde_json::json!([[20.0, 200.0], [220.0, 40.0], [260.0, 140.0]]));
+    assert_eq!(f["row_areas"].as_array().map(Vec::len), Some(2));
+    for bad in ["20", "20:0", "x:5", "-1:5"] {
+        assert!(run("set_frame", serde_json::json!({ "name": "Free", "column_areas": bad })).is_err(), "{bad}");
+    }
+    let f = run("set_frame", serde_json::json!({ "name": "Free", "column_areas": "" })).unwrap();
+    assert_eq!(f["column_areas"], serde_json::json!([]));
+    let frame = prj.forms.frames.iter().find(|f| f.name == "Free").unwrap();
+    assert_eq!((frame.column_count(), frame.row_count()), (10, 2));
+}
+
+#[test]
 fn the_statistics_run_through_a_context_and_change_nothing() {
     use crate::builtin::step_testing::attempt;
     let p = Plugins::new(Vec::<String>::new());
@@ -708,7 +833,7 @@ fn the_statistics_run_through_a_context_and_change_nothing() {
     let out = out.unwrap();
     let keys: Vec<&str> = out.as_object().unwrap().keys().map(String::as_str).collect();
     assert_eq!(keys.len(), 8, "{keys:?}");
-    assert_eq!((out["pages"].as_u64(), out["errors"].as_u64()), (Some(prj.pages.len() as u64), Some(0)));
+    assert_eq!((out["pages"].as_u64(), out["errors"].as_u64()), (Some(prj.pages.len() as u64), Some(crate::builtin::testing::known_gaps(&prj).0 as u64)));
 }
 
 #[test]
@@ -741,4 +866,202 @@ fn bring_to_front_and_send_to_back_order_the_placements_and_keep_their_order() {
     let saved = openecraft_core::model::Project::from_json(&prj.to_json()).unwrap();
     assert_eq!(ids(&saved), ids(&prj), "the order is saved");
     assert_eq!((report(&mut prj), messages(&prj)), (devices, issues), "the order of drawing changes no report and no check");
+}
+
+#[test]
+fn every_built_in_check_explains_its_messages() {
+    let p = Plugins::new(Vec::<String>::new());
+    let missing: Vec<&str> = p.checks().filter(|c| c.explanation.is_none()).map(|c| c.name.as_str()).collect();
+    assert!(missing.is_empty(), "built-in checks without an explanation: {missing:?}");
+    // An explanation says how to fix the messages, in the catalog like every text.
+    for c in p.checks().filter_map(|c| c.explanation.as_ref().map(|e| (c.name.as_str(), e))) {
+        assert!(c.1.contains("Fix: "), "{}: {}", c.0, c.1);
+    }
+}
+
+#[test]
+fn every_message_found_has_an_explanation_of_its_kind_or_its_check() {
+    use openecraft_core::issue::Issue;
+    let p = Plugins::new(Vec::<String>::new());
+    // The kinds are templates of messages, each under one explanation of its check.
+    for c in p.checks() {
+        let mut keys: Vec<&str> = c.kinds.iter().flat_map(|(keys, _)| keys.iter().copied()).collect();
+        let all = keys.len();
+        keys.sort_unstable();
+        keys.dedup();
+        assert_eq!(keys.len(), all, "{}: a kind of message with two explanations", c.name);
+        let unknown: Vec<&str> = keys.into_iter().filter(|k| openecraft_i18n::catalog_key(k).is_none()).collect();
+        assert!(unknown.is_empty(), "{}: no message reads {unknown:?}", c.name);
+        assert!(c.kinds.iter().all(|(_, text)| text.contains("Fix: ")), "{}", c.name);
+    }
+    let examples = openecraft_core::sample::EXAMPLES.iter().map(|e| (e.build)());
+    let projects = projects_with_a_quick_fix().into_iter().map(|(_, _, prj)| prj).chain(examples).chain([openecraft_core::model::Project::default()]);
+    let mut kinds: std::collections::BTreeMap<String, Issue> = std::collections::BTreeMap::new();
+    for prj in projects {
+        let an = openecraft_analysis::builtin_analysis(&prj);
+        for i in p.check(&prj, &an) {
+            kinds.entry(i.code()).or_insert(i);
+        }
+    }
+    assert!(kinds.len() > 20, "{}", kinds.len());
+    for (code, i) in &kinds {
+        assert!(p.explanation(i).is_some(), "{code} of {}: {}", i.check, i.message());
+    }
+    // Each kind has a quick fix or says why it has none.
+    let reasons: std::collections::BTreeMap<&str, String> = p.checks().filter_map(|c| Some((c.name.as_str(), crate::params::text(c.unfixed.as_ref()?).to_string()))).collect();
+    let silent: Vec<&str> = p.checks().map(|c| c.name.as_str()).filter(|c| !reasons.contains_key(c)).collect();
+    assert!(silent.is_empty(), "checks without a reason: {silent:?}");
+    for (code, i) in &kinds {
+        let says = p.explanation(i).unwrap().ends_with(&reasons[i.check.as_str()]);
+        assert_eq!(says, i.fix.is_none(), "{code} of {}: {}", i.check, i.message());
+    }
+    // A kind has its own text, another message of the check that of the check.
+    let general = |check: &str| p.checks().find(|c| c.name == check).and_then(|c| c.explanation.clone()).unwrap();
+    let twice = kinds.values().find(|i| i.check == "devices" && i.message().contains("main function placed")).unwrap();
+    assert!(!p.explanation(twice).unwrap().starts_with(general("devices").as_ref()));
+    let plain = Issue { text: openecraft_core::issue::IssueText::Plain("Anything".into()), ..twice.clone() };
+    assert!(p.explanation(&plain).unwrap().starts_with(general("devices").as_ref()));
+}
+
+/// Projects with a message each quick fix of the built-in checks removes: what the case is, the check and the project.
+fn projects_with_a_quick_fix() -> Vec<(&'static str, &'static str, openecraft_core::model::Project)> {
+    use openecraft_core::geom::p;
+    use openecraft_core::model::{Junction, JunctionKind, PageKind, PartRef, Project, SymbolInst, Wire};
+    use openecraft_core::parts::Part;
+    use openecraft_core::properties::{define, set_project_default, ObjectClass, PropDef};
+    use openecraft_core::references::DIRECTION_PROPERTY;
+    let mut out = Vec::new();
+    let mut add = |what, check, change: &dyn Fn(&mut Project)| {
+        let mut prj = demo_project();
+        change(&mut prj);
+        prj.normalize();
+        out.push((what, check, prj));
+    };
+    let drawing = |prj: &Project| prj.pages.iter().position(|pg| pg.kind == PageKind::Schematic && !pg.locked && prj.analysed(pg)).expect("a schematic page");
+    let part = |number: &str| Part { number: number.into(), ..Default::default() };
+    add("a main function drawn twice", "devices", &|prj| {
+        let pi = prj.pages.iter().position(|pg| pg.symbols.iter().any(|s| s.tag == "-F1")).unwrap();
+        let first = prj.pages[pi].symbols.iter().find(|s| s.tag == "-F1").unwrap().clone();
+        let second = SymbolInst { id: prj.new_id(), pos: p(360.0, 200.0), ..first };
+        prj.pages[pi].symbols.push(second);
+    });
+    add("two joined wires that reach nothing, with the corner between them", "open_wire_ends", &|prj| {
+        let pi = drawing(prj);
+        let ids = [prj.new_id(), prj.new_id(), prj.new_id()];
+        prj.pages[pi].wires.push(Wire { id: ids[0], a: p(300.0, 200.0), b: p(320.0, 200.0), ..Default::default() });
+        prj.pages[pi].wires.push(Wire { id: ids[1], a: p(320.0, 200.0), b: p(320.0, 220.0), ..Default::default() });
+        prj.pages[pi].junctions.push(Junction { id: ids[2], pos: p(320.0, 200.0), kind: JunctionKind::Corner, ..Default::default() });
+    });
+    add("a definition point on no line", "orphan_definition_point", &|prj| {
+        let pi = drawing(prj);
+        let id = prj.new_id();
+        prj.pages[pi].conn_defs.push(openecraft_core::model::ConnDef { id, pos: p(300.0, 200.0), color: "BU".into(), ..Default::default() });
+    });
+    add("a property arrangement nothing uses", "property_arrangements", &|prj| {
+        openecraft_core::props::define_scheme(prj, openecraft_core::props::Scheme { name: "Unused".into(), ..Default::default() }).unwrap();
+    });
+    for (what, direction) in [("the first interruption point set to incoming", "Incoming"), ("the last interruption point set to outgoing", "Outgoing")] {
+        add(what, "interruption_directions", &|prj| {
+            prj.xref.interruptions = openecraft_core::model::InterruptionMode::Chain;
+            let mut at: Vec<(usize, usize)> = Vec::new();
+            for (pi, pg) in prj.pages.iter().enumerate() {
+                at.extend(pg.symbols.iter().enumerate().filter(|(_, s)| s.sym == "intr").map(|(si, _)| (pi, si)));
+            }
+            // The points of a name on two pages or more.
+            let label = |at: &(usize, usize)| prj.pages[at.0].symbols[at.1].label.clone();
+            let name = at.iter().map(label).find(|n| at.iter().filter(|a| label(a) == *n).map(|a| a.0).collect::<std::collections::BTreeSet<_>>().len() > 1).expect("a name on two pages");
+            at.retain(|a| label(a) == name);
+            // One point on its first and one on its last page, both of the same direction.
+            for (n, &(pi, si)) in at.iter().enumerate() {
+                let s = &mut prj.pages[pi].symbols[si];
+                if n == 0 || n == at.len() - 1 {
+                    s.values.insert(DIRECTION_PROPERTY.into(), direction.into());
+                } else {
+                    s.label = format!("ZZ{n}");
+                }
+            }
+        });
+    }
+    add("two pages of one name", "page_numbers", &|prj| {
+        prj.pages[2].name = prj.pages[1].name.clone();
+    });
+    add("a part number in another case", "part_number_case", &|prj| {
+        prj.parts.extend([part("ZZ.K1"), part("zz.k1")]);
+        let id = prj.new_id();
+        prj.devices.entry("-ZZ-K1".into()).or_default().parts.push(PartRef { number: "ZZ.K1".into(), id, ..Default::default() });
+    });
+    add("a part without its required accessory", "required_accessories", &|prj| {
+        prj.parts.push(Part { required_accessories: vec!["ZZ.AUX".into()], ..part("ZZ.K") });
+        prj.parts.push(Part { accessory: true, fits: vec!["ZZ.K".into()], ..part("ZZ.AUX") });
+        let id = prj.new_id();
+        prj.devices.entry("-ZZ-K1".into()).or_default().parts.push(PartRef { number: "ZZ.K".into(), id, ..Default::default() });
+    });
+    add("a wiring mark without its wire", "wiring_marks", &|prj| {
+        prj.wiring_marks.push(openecraft_core::model::wiring::WiringMark { from: "-ZZ1:1".into(), to: "-ZZ2:1".into(), ..Default::default() });
+    });
+    add("a mounting mark without its item", "mounting_marks", &|prj| {
+        prj.mounting_marks.push(openecraft_core::mounting::MountingMark { item: 999_999, mark: openecraft_core::model::wiring::Mark::Done, note: String::new(), x: 0.0, y: 0.0, part: String::new() });
+    });
+    add("a value at a level no longer allowed", "values_at_disallowed_levels", &|prj| {
+        let d = PropDef { key: "user.zone".into(), name: "Zone".into(), class: ObjectClass::Device, ..Default::default() };
+        define(prj, d.clone()).unwrap();
+        set_project_default(prj, "user.zone", "P").unwrap();
+        define(prj, PropDef { override_levels: vec!["object".into()], ..d }).unwrap();
+    });
+    out
+}
+
+/// Roadmap 6.10: every quick fix of the built-in checks removes its message in one step, and undo brings it back.
+#[test]
+fn every_quick_fix_removes_its_message_and_one_undo_brings_it_back() {
+    use openecraft_core::engine::Origin as EngineOrigin;
+    let p = Plugins::new(Vec::<String>::new());
+    let mut commands = std::collections::BTreeSet::new();
+    for (what, check, prj) in projects_with_a_quick_fix() {
+        let run = |prj: &openecraft_core::model::Project| -> Vec<openecraft_core::issue::Issue> { p.check(prj, &Analysis::build(prj)).into_iter().filter(|i| i.check == check).collect() };
+        let before = run(&prj);
+        let (issue, fix) = before.iter().find_map(|i| i.fix.as_ref().map(|f| (i, f))).unwrap_or_else(|| panic!("{what}: no quick fix in {:?}", before.iter().map(|i| i.message()).collect::<Vec<_>>()));
+        let command = p.command(&fix.command).unwrap_or_else(|| panic!("{what}: no command {}", fix.command));
+        let (mut work, mut h) = (prj.clone(), openecraft_core::history::History::new(&prj));
+        p.run_txn(command, &mut h, &mut work, EngineOrigin::Editor, true, fix.args.as_object().unwrap()).unwrap_or_else(|e| panic!("{what}: {e}"));
+        assert_eq!(h.log().entries().len(), 1, "{what}: one step");
+        let after = run(&work);
+        assert!(after.iter().all(|i| i.finding_key() != issue.finding_key()), "{what}: {} is still there", issue.message());
+        assert!(after.len() < before.len(), "{what}: another message came in its place: {:?}", after.iter().map(|i| i.message()).collect::<Vec<_>>());
+        h.undo(&mut work);
+        assert!(work == prj, "{what}: undo");
+        assert_eq!(run(&work), before, "{what}: undo brings the message back");
+        commands.insert(fix.command.clone());
+    }
+    // The commands the sources of the checks name in a quick fix.
+    let source = include_str!("../../../openecraft-analysis/src/checks.rs");
+    let named: std::collections::BTreeSet<String> = source.match_indices("\", json!(").filter_map(|(at, _)| source[..at].rsplit('"').next()).map(String::from).collect();
+    assert!(named.len() > 5 && named.is_subset(&commands), "quick fixes no case runs: {:?}", named.difference(&commands).collect::<Vec<_>>());
+}
+
+/// A message whose repair would lose something of the user or cannot be made gets no quick fix.
+#[test]
+fn a_repair_that_is_the_users_choice_is_no_quick_fix() {
+    use openecraft_core::geom::p;
+    let plugins = Plugins::new(Vec::<String>::new());
+    let fixes = |prj: &openecraft_core::model::Project, check: &str| -> Vec<bool> { plugins.check(prj, &Analysis::build(prj)).into_iter().filter(|i| i.check == check).map(|i| i.fix.is_some()).collect() };
+    let case = |check: &str| projects_with_a_quick_fix().into_iter().find(|c| c.1 == check).unwrap().2;
+    // A line with a connection definition point keeps the data of the user.
+    let mut prj = case("open_wire_ends");
+    let pi = prj.pages.iter().position(|pg| pg.wires.iter().any(|w| w.a == p(300.0, 200.0))).unwrap();
+    let id = prj.new_id();
+    prj.pages[pi].conn_defs.push(openecraft_core::model::ConnDef { id, pos: p(310.0, 200.0), color: "BU".into(), ..Default::default() });
+    assert_eq!(fixes(&prj, "open_wire_ends"), [false, false]);
+    // A released page.
+    let mut prj = case("open_wire_ends");
+    prj.pages[pi].locked = true;
+    assert_eq!(fixes(&prj, "open_wire_ends"), [false, false]);
+    let mut prj = case("page_numbers");
+    prj.pages[2].locked = true;
+    assert_eq!(fixes(&prj, "page_numbers"), [false]);
+    // Devices have both spellings of the part number.
+    let mut prj = case("part_number_case");
+    let id = prj.new_id();
+    prj.devices.entry("-ZZ-K2".into()).or_default().parts.push(openecraft_core::model::PartRef { number: "zz.k1".into(), id, ..Default::default() });
+    assert_eq!(fixes(&prj, "part_number_case"), [false]);
 }

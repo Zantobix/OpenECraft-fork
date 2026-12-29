@@ -8,6 +8,7 @@ use super::common::{report_named, section_id};
 use super::{add_ctx_commands, info, CtxSpec};
 use openecraft_core::analysis::Analysis;
 use openecraft_core::forms::{self, ReportDef, ReportForm, ReportScheme};
+use openecraft_core::model::standards::scheme_key;
 use openecraft_core::model::{Page, PageKind, Project};
 use openecraft_core::report_blocks::{self, BlockLevel, ReportBlock};
 use openecraft_core::structure::Aspect;
@@ -43,6 +44,20 @@ impl Plugin for ReportBlocks {
         // These know the reports of every plugin, also those a plugin offers for the project.
         let r = self.reports.clone();
         reg.command_ctx(
+            "list_report_blocks",
+            tr_const!("Lists the report blocks with their report, scheme, groups and generated pages, whether they are frozen and whether they are out of date"),
+            vec![],
+            move |c, _| Ok(list_report_blocks(c.project(), &current(&r))),
+        );
+        let r = self.reports.clone();
+        reg.command_ctx(
+            "list_report_tree",
+            tr_const!("Lists the report blocks as a tree by structure level (function, then location) with their pages and whether they are out of date; pages with fixed content (output from another project or of a frozen block) are marked frozen"),
+            vec![LEVEL_FUNCTION, LEVEL_LOCATION],
+            move |c, a| Ok(list_report_tree(c.project(), a, &current(&r))),
+        );
+        let r = self.reports.clone();
+        reg.command_ctx(
             "set_report_block",
             tr_const!("Creates or changes a report block (report pages generated together, e.g. one terminal diagram per strip)"),
             vec![
@@ -50,18 +65,24 @@ impl Plugin for ReportBlocks {
                 optional("kind", Kind::Str, tr_const!("Report, e.g. terminal_diagram, terminal_lineup, cable_connections (required for a new block)")),
                 optional("scheme", Kind::Str, tr_const!("Report scheme; empty: the form of the report")),
                 optional("per_group", Kind::Bool, tr_const!("New pages for every value of the group column (default true)")),
+                optional("empty_page", Kind::Bool, tr_const!("With pages for every group: one page without rows while no group has any (default false)")),
                 optional("groups", Kind::Str, tr_const!("Groups to generate, wildcards allowed (-X*, -W1); empty: all")),
+                optional("group_rows", Kind::Int, tr_const!("Several groups on one page (per_group false): a group starts on a page only where at least this many of its rows, or all of them, fit; 0: the rows run on whatever their group")),
                 optional("function", Kind::Str, tr_const!("Function (=) of the generated pages")),
                 optional("location", Kind::Str, tr_const!("Location (+) of the generated pages")),
                 optional("section", Kind::Str, tr_const!("Section of the generated pages (list_sections); empty: the section of the block's first page")),
+                optional("frozen", Kind::Bool, tr_const!("The block is not generated again and its pages keep the content they show now; false: they follow the report again")),
             ],
             move |c, a| set_report_block(c, a, &current(&r)),
         );
         let r = self.reports.clone();
         reg.command_ctx(
             "generate_report_blocks",
-            tr_const!("Generates the pages of the report blocks again (replacing the pages they generated before)"),
-            vec![optional("name", Kind::Str, tr_const!("Only this block"))],
+            tr_const!("Generates the pages of the report blocks again: pages that still fit stay as they are, others are added or removed; frozen blocks are left alone"),
+            vec![
+                optional("name", Kind::Str, tr_const!("Only this block")),
+                optional("out_of_date", Kind::Bool, tr_const!("Only the blocks that are out of date, without those that have a locked or protected page (named in the answer); as the last step of a batch it brings the reports up to date with it")),
+            ],
             move |c, a| generate_report_blocks(c, a, &current(&r)),
         );
         let r = self.reports.clone();
@@ -110,12 +131,6 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         run: |c, a| c.edit(|prj| continue_report_page(prj, a)),
     },
     CtxSpec {
-        name: "list_report_blocks",
-        help: tr_const!("Lists the report blocks with their report, scheme, groups and generated pages"),
-        params: &[],
-        run: |c, a| list_report_blocks(c.project(), a),
-    },
-    CtxSpec {
         name: "list_report_schemes",
         help: tr_const!("Lists the report schemes (named report forms) with their settings"),
         params: &[],
@@ -128,10 +143,10 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         run: remove_report_block,
     },
     CtxSpec {
-        name: "list_report_tree",
-        help: tr_const!("Lists the report blocks as a tree by structure level (function, then location) with their pages; fixed pages output from another project are marked frozen"),
-        params: &[LEVEL_FUNCTION, LEVEL_LOCATION],
-        run: |c, a| list_report_tree(c.project(), a),
+        name: "detach_report_pages",
+        help: tr_const!("Detaches the pages of a frozen report block: they become pages of their own that keep their content, and the block has none until it is unfrozen and generated"),
+        params: &[param("name", Kind::Str, tr_const!("Name of the block"))],
+        run: detach_report_pages,
     },
     CtxSpec {
         name: "update_report_level",
@@ -165,20 +180,20 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
     CtxSpec {
         name: "run_report_definition",
         help: tr_const!("Runs a report definition without storing it: the objects of one kind that a filter keeps, sorted, with a column per format"),
-        params: &[param("definition", Kind::Str, tr_const!("The definition as JSON: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip or strip_element), filter, each, sorts (format, descending) and columns (header, format, width, optional, aggregate, tags, device_links), groups, total"))],
+        params: &[param("definition", Kind::Str, tr_const!("The definition as JSON: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip, strip_element, safety, rule_check, inspection_circuit, inspection_source, inspection_item, load, power_supply_load or assembly), filter, each, sorts (format, descending) and columns (header, format, width, optional, aggregate, tags, device_links), groups, total"))],
         run: |c, a| run_report_definition(c.project(), a),
     },
     CtxSpec {
         name: "define_report",
         help: tr_const!("Stores a report definition in the project, a report of its name beside the built-in ones; a definition of the same name is replaced"),
-        params: &[param("definition", Kind::Str, tr_const!("The definition as JSON with its name (snake_case) and title: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip or strip_element), filter, each, sorts (format, descending) and columns (header, format, width, optional, aggregate, tags, device_links), groups, total, code (a step of list_report_steps)"))],
+        params: &[param("definition", Kind::Str, tr_const!("The definition as JSON with its name (snake_case) and title: root (page, device, function, cable, part, net, plc_channel, hose, tubing, pct_loop, marker, connection, terminal, plug_pin, connection_point, cable_core, route, bundle, field_cable, bonding, terminal_strip, strip_element, safety, rule_check, inspection_circuit, inspection_source, inspection_item, load, power_supply_load or assembly), filter, each, sorts (format, descending) and columns (header, format, width, optional, aggregate, tags, device_links), groups, total, code (a step of list_report_steps)"))],
         run: define_report,
     },
     CtxSpec {
         name: "list_report_definitions",
         help: tr_const!("Lists the report definitions stored in the project"),
         params: &[],
-        run: |c, _| Ok(json!(c.project().forms.report_defs)),
+        run: |c, _| list_report_definitions(c.project()),
     },
     CtxSpec {
         name: "delete_report",
@@ -187,6 +202,16 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         run: delete_report,
     },
 ];
+
+/// The definitions with the standard each comes from.
+fn list_report_definitions(prj: &Project) -> Result<Value, String> {
+    let one = |d: &ReportDef| {
+        let mut v = serde_json::to_value(d).map_err(|e| e.to_string())?;
+        v["standard"] = json!(prj.resolve("report_definition", &d.name).map(|r| r.standard));
+        Ok(v)
+    };
+    forms::report_definitions(prj).into_iter().map(one).collect::<Result<Vec<_>, String>>().map(Value::Array)
+}
 
 /// Stores a definition after running it once, so that one which does not parse or names an
 /// unknown property is refused before it is kept.
@@ -224,18 +249,25 @@ pub fn check_item(prj: &Project, def: &ReportDef) -> Result<(), String> {
 
 /// Stores a checked definition in the place of the one named `replacing` (`define_report`, the report designer):
 /// that one renamed and changed, else a definition of the same name, else a new one at the end. Another
-/// definition of the new name is refused, and so is renaming one that report blocks or pages use.
+/// definition of the new name is refused, and so are renaming one that report blocks or pages use and one a standard
+/// shadows ([`Project::refuse_shadowed`]).
 pub fn store_definition(prj: &mut Project, replacing: &str, def: ReportDef) -> Result<(), String> {
+    prj.refuse_shadowed("report_definition", &def.name)?;
     if def.name != replacing && prj.forms.report_defs.iter().any(|d| d.name == replacing) {
+        prj.refuse_shadowed("report_definition", replacing)?;
         unused(prj, replacing)?;
     }
     let defs = &mut prj.forms.report_defs;
     if def.name != replacing && defs.iter().any(|d| d.name == def.name) {
         return Err(tr_fmt!("A report definition named {} exists already", def.name));
     }
+    let name = def.name.clone();
     match defs.iter().position(|d| d.name == replacing).or_else(|| defs.iter().position(|d| d.name == def.name)) {
         Some(i) => defs[i] = def,
         None => defs.push(def),
+    }
+    if name != replacing {
+        prj.move_pin("report_definition", replacing, &name);
     }
     Ok(())
 }
@@ -257,7 +289,7 @@ fn is_fixed(name: &str) -> bool {
 fn users_of_report(prj: &Project, name: &str) -> Vec<String> {
     let blocks = prj.report_blocks.iter().filter(|b| b.kind.as_str() == name).map(|b| b.name.clone());
     let pages = prj.pages.iter().filter(|p| matches!(p.kind, PageKind::Report(id) if id.as_str() == name));
-    let own = |p: &&Page| p.report.as_ref().is_none_or(|r| r.frozen.is_none() && !prj.report_blocks.iter().any(|b| b.name == r.block));
+    let own = |p: &&Page| p.report.as_ref().is_none_or(|r| r.frozen.is_none() && !prj.report_blocks.iter().any(|b| r.names(b)));
     blocks.chain(pages.filter(own).map(|p| p.name.clone())).collect()
 }
 
@@ -271,11 +303,16 @@ fn unused(prj: &Project, name: &str) -> Result<(), String> {
     }
 }
 
-/// Deletes the definition `name` (`delete_report`, the report designer); one that report blocks or pages use is refused.
+/// Deletes the project's definition `name` (`delete_report`, the report designer); one that report blocks or pages use
+/// is refused unless a standard has one of the name, which they take then, and so is one a standard shadows.
 pub fn delete_definition(prj: &mut Project, name: &str) -> Result<(), String> {
-    unused(prj, name)?;
+    prj.refuse_shadowed("report_definition", name)?;
+    if !prj.in_other_standard("report_definition", name) {
+        unused(prj, name)?;
+    }
     let i = prj.forms.report_defs.iter().position(|d| d.name == name).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No report definition named {}", name)))?;
     prj.forms.report_defs.remove(i);
+    prj.drop_general_pin("report_definition", name);
     Ok(())
 }
 
@@ -300,21 +337,42 @@ pub fn block_json(prj: &openecraft_core::model::Project, b: &ReportBlock) -> Val
         "kind": b.kind.as_str(),
         "scheme": b.scheme,
         "per_group": b.per_group,
+        "empty_page": b.empty_page,
         "groups": b.groups,
+        "group_rows": b.group_rows,
         "function": b.function,
         "location": b.location,
         "section": openecraft_core::sections::get(prj, b.section).map(|s| openecraft_core::sections::full_number(prj, s.id)).unwrap_or_default(),
         "auto": b.auto,
+        "frozen": b.frozen,
         "pages": pages,
     })
 }
 
-fn list_report_blocks(prj: &Project, _: &Args) -> Result<Value, String> {
-    Ok(Value::Array(prj.report_blocks.iter().map(|b| block_json(prj, b)).collect()))
+/// Whether each report block is out of date, with the reports of the host (null: its report is not there).
+fn out_of_date(prj: &Project, list: &ReportList) -> Vec<Option<bool>> {
+    report_blocks::out_of_date_blocks(prj, || analysis_with(prj, list.of(prj)))
+}
+
+/// The analysis of the project with the reports `reports`.
+fn analysis_with(prj: &Project, reports: Vec<openecraft_core::ext::Report>) -> Analysis {
+    let mut an = Analysis::build(prj);
+    an.set_reports(reports);
+    an
+}
+
+fn list_report_blocks(prj: &Project, list: &ReportList) -> Value {
+    let blocks = prj.report_blocks.iter().zip(out_of_date(prj, list)).map(|(b, stale)| {
+        let mut v = block_json(prj, b);
+        v["out_of_date"] = json!(stale);
+        v
+    });
+    Value::Array(blocks.collect())
 }
 
 fn set_report_block(ctx: &mut Ctx, a: &Args, list: &ReportList) -> Result<Value, String> {
-    let kind = a.str("kind").map(|k| report_named(&list.of(ctx.project()), k).map(|r| openecraft_core::model::ReportId::new(&r.name))).transpose()?;
+    let reports = list.of(ctx.project());
+    let kind = a.str("kind").map(|k| report_named(&reports, k).map(|r| openecraft_core::model::ReportId::new(&r.name))).transpose()?;
     ctx.edit(|prj| {
         let name = a.req("name").trim().to_string();
         let section = a.str("section").map(|v| section_id(prj, v)).transpose()?;
@@ -322,7 +380,8 @@ fn set_report_block(ctx: &mut Ctx, a: &Args, list: &ReportList) -> Result<Value,
             Some(i) => i,
             None => {
                 let kind = kind.ok_or_else(|| tr_fmt!("New report block {} needs a kind", name))?;
-                prj.report_blocks.push(ReportBlock { name: name.clone(), kind, ..Default::default() });
+                let id = prj.new_id();
+                prj.report_blocks.push(ReportBlock { id, name: name.clone(), kind, ..Default::default() });
                 prj.report_blocks.len() - 1
             }
         };
@@ -337,10 +396,16 @@ fn set_report_block(ctx: &mut Ctx, a: &Args, list: &ReportList) -> Result<Value,
         if a.value("per_group").is_some() {
             b.per_group = a.flag("per_group");
         }
+        if a.value("empty_page").is_some() {
+            b.empty_page = a.flag("empty_page");
+        }
         for (field, value) in [("groups", &mut b.groups), ("function", &mut b.function), ("location", &mut b.location)] {
             if let Some(v) = a.str(field) {
                 *value = v.trim_start_matches(['=', '+']).to_string();
             }
+        }
+        if let Some(rows) = a.value("group_rows").and_then(Value::as_i64) {
+            b.group_rows = usize::try_from(rows).map_err(|_| tr_fmt!("{} is no number of rows", rows))?;
         }
         if let Some(id) = section {
             b.section = id;
@@ -349,19 +414,37 @@ fn set_report_block(ctx: &mut Ctx, a: &Args, list: &ReportList) -> Result<Value,
         if !b.scheme.is_empty() && !forms::scheme_names(prj, b.kind).contains(&b.scheme) {
             return Err(crate::coded(crate::ErrorKind::NotFound, tr_fmt!("Unknown report scheme: {}", b.scheme)));
         }
-        Ok(block_json(prj, &b))
+        if a.value("frozen").is_some() && a.flag("frozen") != b.frozen {
+            let an = analysis_with(prj, reports);
+            report_blocks::set_frozen(prj, &an, index, a.flag("frozen"))?;
+        }
+        Ok(block_json(prj, &prj.report_blocks[index]))
     })
 }
 
 fn generate_report_blocks(ctx: &mut Ctx, a: &Args, list: &ReportList) -> Result<Value, String> {
     let reports = list.of(ctx.project());
+    if a.flag("out_of_date") {
+        let (mut names, mut locked) = report_blocks::stale_blocks(ctx.project(), || analysis_with(ctx.project(), reports.clone()));
+        if let Some(name) = a.str("name") {
+            if !ctx.project().report_blocks.iter().any(|b| b.name == name) {
+                return Err(crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No report block named {}", name)));
+            }
+            [&mut names, &mut locked].into_iter().for_each(|list| list.retain(|n| n == name));
+        }
+        if names.is_empty() {
+            return Ok(json!({ "pages": 0, "blocks": names, "locked": locked }));
+        }
+        return ctx.edit(|prj| {
+            let done = report_blocks::generate_blocks(prj, &analysis_with(prj, reports), &names)?;
+            Ok(json!({ "pages": done.blocks.iter().map(|(_, n)| n).sum::<usize>(), "blocks": names, "locked": locked }))
+        });
+    }
     ctx.edit(|prj| {
         let pages = match a.str("name") {
             Some(name) => {
                 let i = prj.report_blocks.iter().position(|b| b.name == name).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No report block named {}", name)))?;
-                let mut an = Analysis::build(prj);
-                an.set_reports(reports);
-                report_blocks::generate(prj, &an, i)?
+                report_blocks::generate(prj, &analysis_with(prj, reports), i)?
             }
             None => report_blocks::generate_all_with(prj, reports)?,
         };
@@ -376,6 +459,7 @@ fn set_report_scheme(ctx: &mut Ctx, a: &Args, list: &ReportList) -> Result<Value
     let form: ReportForm = serde_json::from_value(a.value("form").cloned().unwrap_or_default()).map_err(|e| tr_fmt!("Invalid form: {}", e))?;
     let scheme = ReportScheme { name: name.clone(), kind, form: form.clone() };
     let mut out = ctx.edit(|prj| {
+        prj.refuse_shadowed("report_scheme", &scheme_key(kind, &name))?;
         match prj.forms.schemes.iter_mut().find(|s| s.kind == kind && s.name == name) {
             Some(s) => *s = scheme,
             None => prj.forms.schemes.push(scheme),
@@ -397,8 +481,16 @@ fn remove_report_block(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
     ctx.edit(|prj| {
         let name = a.req("name");
         let i = prj.report_blocks.iter().position(|b| b.name == name).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No report block named {}", name)))?;
-        prj.report_blocks.remove(i);
+        report_blocks::remove_block(prj, i);
         Ok(json!({ "removed": name }))
+    })
+}
+
+fn detach_report_pages(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
+    ctx.edit(|prj| {
+        let name = a.req("name");
+        let i = prj.report_blocks.iter().position(|b| b.name == name).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No report block named {}", name)))?;
+        Ok(json!({ "detached": report_blocks::detach_pages(prj, i)? }))
     })
 }
 
@@ -410,7 +502,7 @@ fn block_level(a: &Args) -> BlockLevel {
     BlockLevel::new(a.str("function").unwrap_or_default(), a.str("location").unwrap_or_default())
 }
 
-fn node_json(prj: &Project, node: &report_blocks::BlockNode) -> Value {
+fn node_json(prj: &Project, node: &report_blocks::BlockNode, stale: &[Option<bool>]) -> Value {
     let l = &node.level;
     let description = [(Aspect::Location, &l.location), (Aspect::Function, &l.function)].into_iter().find(|(_, id)| !id.is_empty()).and_then(|(a, id)| prj.structures.entry(a, id)).map(|e| e.description.clone()).unwrap_or_default();
     let page = |i: usize| {
@@ -423,7 +515,7 @@ fn node_json(prj: &Project, node: &report_blocks::BlockNode) -> Value {
         .map(|&i| {
             let b = &prj.report_blocks[i];
             let pages: Vec<Value> = report_blocks::report_pages(prj, Some(&b.name)).into_iter().map(page).collect();
-            json!({ "name": b.name, "kind": b.kind.as_str(), "scheme": b.scheme, "auto": b.auto, "pages": pages })
+            json!({ "name": b.name, "kind": b.kind.as_str(), "scheme": b.scheme, "auto": b.auto, "frozen": b.frozen, "out_of_date": stale[i], "pages": pages })
         })
         .collect();
     json!({
@@ -433,19 +525,19 @@ fn node_json(prj: &Project, node: &report_blocks::BlockNode) -> Value {
         "description": description,
         "blocks": blocks,
         "frozen_pages": node.fixed.iter().map(|&i| page(i)).collect::<Vec<_>>(),
-        "children": node.children.iter().map(|c| node_json(prj, c)).collect::<Vec<_>>(),
+        "children": node.children.iter().map(|c| node_json(prj, c, stale)).collect::<Vec<_>>(),
     })
 }
 
-fn list_report_tree(prj: &Project, a: &Args) -> Result<Value, String> {
-    Ok(node_json(prj, &report_blocks::block_tree(prj, &block_level(a))))
+fn list_report_tree(prj: &Project, a: &Args, list: &ReportList) -> Value {
+    node_json(prj, &report_blocks::block_tree(prj, &block_level(a)), &out_of_date(prj, list))
 }
 
 fn update_report_level(prj: &mut Project, level: &BlockLevel) -> Result<Value, String> {
     let an = openecraft_analysis::builtin_analysis(prj);
     let done = report_blocks::generate_at(prj, &an, level)?;
     let blocks: Vec<Value> = done.blocks.iter().map(|(name, pages)| json!({ "name": name, "pages": pages })).collect();
-    Ok(json!({ "level": level.designation(), "blocks": blocks, "skipped": done.skipped }))
+    Ok(json!({ "level": level.designation(), "blocks": blocks, "skipped": done.skipped, "frozen": done.frozen }))
 }
 
 fn delete_report_level(prj: &mut Project, level: &BlockLevel) -> Result<Value, String> {
@@ -464,8 +556,10 @@ fn move_report_column(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
     let before = a.str("before").map(str::trim).filter(|b| !b.is_empty());
     ctx.edit(|prj| {
         let form = if scheme.is_empty() {
+            prj.refuse_shadowed("report_form", id.as_str())?;
             prj.forms.reports.entry(id).or_default()
         } else {
+            prj.refuse_shadowed("report_scheme", &scheme_key(id, &scheme))?;
             &mut prj.forms.schemes.iter_mut().find(|s| s.kind == id && s.name == scheme).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("Unknown report scheme: {}", scheme)))?.form
         };
         forms::move_report_column(form, &table, a.req("column").trim(), before)?;
@@ -478,7 +572,8 @@ fn move_report_column(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
 }
 
 fn list_report_schemes(prj: &Project, _: &Args) -> Result<Value, String> {
-    Ok(Value::Array(prj.forms.schemes.iter().map(|s| json!({ "name": s.name, "kind": s.kind.as_str(), "form": s.form })).collect()))
+    let standard = |s: &ReportScheme| prj.resolve("report_scheme", &scheme_key(s.kind, &s.name)).map(|r| r.standard);
+    Ok(Value::Array(forms::schemes(prj).into_iter().map(|s| json!({ "name": s.name, "kind": s.kind.as_str(), "standard": standard(s), "form": s.form })).collect()))
 }
 
 fn report_page(prj: &Project, a: &Args) -> Result<(usize, openecraft_core::model::ReportId), String> {
@@ -492,6 +587,7 @@ fn report_page(prj: &Project, a: &Args) -> Result<(usize, openecraft_core::model
 fn view_json(prj: &Project, i: usize) -> Value {
     let part = prj.pages[i].report.clone().unwrap_or_default();
     let v = &part.view;
+    let block = report_blocks::block_of(prj, i).map(|b| &prj.report_blocks[b]);
     let parts: Option<Vec<&str>> = v.tag_parts.map(|t| openecraft_core::structure::Aspect::ALL.into_iter().filter(|a| t.get(*a)).map(|a| a.key()).collect());
     json!({
         "page": prj.pages[i].name,
@@ -505,8 +601,8 @@ fn view_json(prj: &Project, i: usize) -> Value {
         "colors": v.colors,
         "direct": !v.potential,
         "jumper_numbers": !v.hide_jumper_numbers,
-        "per_group": prj.report_blocks.iter().find(|b| !part.block.is_empty() && b.name == part.block).map(|b| b.per_group),
-        "follow": prj.report_blocks.iter().find(|b| !part.block.is_empty() && b.name == part.block).map(|b| b.auto),
+        "per_group": block.map(|b| b.per_group),
+        "follow": block.map(|b| b.auto),
     })
 }
 
@@ -516,9 +612,7 @@ fn set_report_page(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let (i, kind) = report_page(prj, a)?;
     let page_id = prj.pages[i].id;
     let mut part = prj.pages[i].report.clone().unwrap_or_default();
-    if part.frozen.is_some() {
-        return Err(tr_fmt!("Page {} is a fixed page output from another project", prj.pages[i].name));
-    }
+    report_blocks::refuse_fixed(&prj.pages[i])?;
     // Every value checked before the page changes.
     if let Some(g) = a.str("groups") {
         part.groups = g.trim().to_string();
@@ -574,7 +668,7 @@ fn set_report_page(prj: &mut Project, a: &Args) -> Result<Value, String> {
         };
     }
     // A page of a report block: every group on pages of its own, following the project.
-    let block = prj.report_blocks.iter().position(|b| !part.block.is_empty() && b.name == part.block);
+    let block = report_blocks::block_of(prj, i);
     let per_group = a.value("per_group").and_then(Value::as_bool);
     let follow = a.value("follow").and_then(Value::as_bool);
     if block.is_none() && (per_group.is_some() || follow.is_some()) {

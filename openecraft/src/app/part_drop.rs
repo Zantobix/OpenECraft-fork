@@ -18,7 +18,7 @@ impl App {
                 let Some(page) = self.session.prj.pages.get(page_i).map(|p| p.id) else { return };
                 self.parts_ui.server.fetch(ctx, std::slice::from_ref(&number));
                 self.notify(ctx, tr_fmt!("Importing {} from the parts server…", number));
-                self.pending_drop = Some(PendingDrop { number, page, at });
+                self.pending_drop = Some(PendingDrop { number, page, at, asked: Vec::new() });
             }
         }
     }
@@ -45,6 +45,16 @@ impl App {
         self.finish_enclosure_drop(ctx);
         let Some(pending) = self.pending_drop.clone() else { return };
         if self.parts_db.get(&pending.number).is_some() {
+            // The accessories it requires and its accessory lists are downloaded too, as the command line does.
+            if self.parts_ui.server.busy() {
+                return;
+            }
+            let unknown = parts::unknown_accessories(&self.session.prj, &self.parts_db, &pending.number);
+            if !unknown.is_empty() && unknown != pending.asked && !self.parts_ui.server.read_only() {
+                self.parts_ui.server.fetch(ctx, &unknown);
+                self.pending_drop = Some(PendingDrop { asked: unknown, ..pending });
+                return;
+            }
             self.pending_drop = None;
             match self.session.prj.pages.iter().position(|p| p.id == pending.page) {
                 Some(page_i) => self.place_dropped(ctx, page_i, &pending.number, pending.at, true),
@@ -77,6 +87,10 @@ impl App {
     /// Places the main function of a local part as a new device with the part.
     fn place_dropped(&mut self, ctx: &egui::Context, page_i: usize, number: &str, at: P, imported: bool) {
         let Some(page) = self.session.prj.pages.get(page_i).map(|p| p.id) else { return };
+        // The macro of its maker follows the pointer: the next click places it.
+        if openecraft_core::part_macros::schematic(&self.session.prj, &self.parts_db, number).is_some() {
+            return self.arm_part(ctx, number, None);
+        }
         let id = match place_part_step(&mut self.session, &mut self.editor, &self.parts_db, (page_i, page), number, at) {
             Ok(id) => id,
             Err(PlaceError::NoSymbol) => return self.notify_warning(ctx, tr_fmt!("{} has no function with a symbol; assign it to a device in its properties", number)),
@@ -86,6 +100,7 @@ impl App {
         let tag = self.session.prj.pages[page_i].symbols.iter().find(|s| s.id == id).map(|s| s.tag.clone()).unwrap_or_default();
         let msg = if imported { tr_fmt!("{} imported into the parts database and placed as {}", number, tag) } else { tr_fmt!("{} placed as {}", number, tag) };
         self.notify_ok(ctx, msg);
+        self.offer_accessories(ctx, page_i, id);
     }
 }
 
@@ -135,9 +150,11 @@ fn place_part_step(session: &mut Session, editor: &mut Editor, db: &parts::Parts
             missed = Some(PlaceError::NoSymbol);
             return Err(String::new());
         };
-        placed = editor.place_part_at(prj, page_i, symbol, pins, number, at).placed;
+        let out = editor.place_part_at(prj, page_i, symbol, pins, number, at);
+        placed = out.placed;
         let Some(id) = placed else {
-            missed = Some(PlaceError::Nothing);
+            // The message names the symbol that lies there.
+            missed = Some(out.message.map_or(PlaceError::Nothing, PlaceError::Refused));
             return Err(String::new());
         };
         parts::assign_placed_function_part(prj, db, page_i, id, number);

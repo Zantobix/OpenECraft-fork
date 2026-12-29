@@ -415,6 +415,8 @@ impl LightingUi {
     /// with `routes`, their results, and handles the pointer.
     pub fn show(&mut self, ui: &mut egui::Ui, prj: &Project, maps: &[RoomMap], routes: &[RouteResult]) -> Option<Action> {
         let pal = Palette::new(ui.visuals().dark_mode);
+        // What stands on the canvas instead of the sheet: the notes, the rooms in 3D.
+        let bare = Palette::on_ui(ui.visuals().dark_mode);
         let (resp, painter) = ui.allocate_painter(ui.available_size(), Sense::click_and_drag());
         let rect = resp.rect;
         painter.rect_filled(rect, 0.0, pal.canvas);
@@ -425,7 +427,7 @@ impl LightingUi {
             self.drag = None;
             self.route_drag = None;
             let text = tr("No rooms: draw the rooms in the layout space and place luminaires on their ceilings");
-            painter.text(rect.center(), Align2::CENTER_CENTER, text, FontId::proportional(14.0), pal.text);
+            painter.text(rect.center(), Align2::CENTER_CENTER, text, FontId::proportional(14.0), bare.text);
             return None;
         }
         if self.delete_pressed(ui) {
@@ -434,8 +436,8 @@ impl LightingUi {
             return Some(Action::Delete);
         }
         if self.space {
-            self.show_space(ui, &resp, &painter, &pal, prj, &sheets, maps);
-            return None;
+            self.show_space(ui, &resp, &painter, &bare, prj, &sheets, maps);
+            return self.menu(&resp);
         }
         if self.fit_pending && rect.width() > 100.0 && rect.height() > 100.0 {
             // With their names above when there are several.
@@ -448,6 +450,14 @@ impl LightingUi {
 
         let origin = rect.min + self.offset;
         let picked = self.picked.and_then(Picked::thing);
+        let drawn = sheets.iter().filter_map(|s| {
+            let (lo, hi) = plan::extent(prj, &s.rooms)?;
+            let top = if self.all { CAPTION * 2.0 } else { 0.0 };
+            Some(Rect::from_two_pos(self.on_screen(rect, s.map.at(lo) - p(0.0, top)), self.on_screen(rect, s.map.at(hi))))
+        });
+        if let Some(sheet) = drawn.reduce(Rect::union) {
+            pal.lay_sheet(&painter, sheet.expand(20.0));
+        }
         let mut d = EguiDraw { painter: &painter, origin, zoom: self.zoom, pal: &pal, force: None, mirror: None, textures: None, links: Vec::new() };
         for sheet in &sheets {
             plan::draw(&mut d, prj, &sheet.rooms, maps, &sheet.map, self.show, picked);
@@ -490,10 +500,10 @@ impl LightingUi {
             let local = poses[drag.room].local([drag.at[0], 0.0, drag.at[1]]);
             self.status = tr_fmt!("x {} mm, z {} mm", format!("{:.0}", local[0]), format!("{:.0}", local[2]));
         } else if let Some(at) = resp.hover_pos() {
-            self.value_under(&painter, &pal, prj, &sheets, maps, rect, at);
+            self.value_under(&painter, &bare, prj, &sheets, maps, rect, at);
         }
         if self.show.colours && !maps.is_empty() {
-            legend(&painter, &pal, rect, self.show.scene);
+            legend(&painter, rect, self.show.scene);
         }
         action
     }
@@ -638,11 +648,13 @@ impl LightingUi {
                 });
             }
         }
-        if resp.clicked() {
+        if resp.clicked() || resp.secondary_clicked() {
             self.picked = pointer.and_then(|s| {
                 let hits: Vec<Picked> = self.hits(rect, &spots, s).into_iter().map(|i| spots[i].picked(prj)).collect();
                 match hits.iter().position(|h| Some(*h) == self.picked) {
                     // A click on what is picked picks what lies below it: the desk under its task area.
+                    // A right click opens its menu.
+                    Some(i) if resp.secondary_clicked() => Some(hits[i]),
                     Some(i) => Some(hits[(i + 1) % hits.len()]),
                     // An escape route lies over the floor of its rooms.
                     None => {
@@ -667,6 +679,25 @@ impl LightingUi {
         if !self.dragging() && under == Some(true) {
             ui.ctx().set_cursor_icon(egui::CursorIcon::Grab);
         }
+        self.menu(resp).or(action)
+    }
+
+    /// The menu of a right click, which picks what lies under it.
+    fn menu(&mut self, resp: &egui::Response) -> Option<Action> {
+        let deletable = matches!(self.picked, Some(Picked::Furniture(..) | Picked::TaskArea(..) | Picked::Observer(..) | Picked::Route(..)));
+        // In 3D nothing is fitted: without something to delete there is no menu.
+        if self.space && !deletable {
+            return None;
+        }
+        let mut action = None;
+        resp.context_menu(|ui| {
+            if deletable && ui.button(tr("Delete")).clicked() {
+                action = Some(Action::Delete);
+            }
+            if !self.space && ui.button(tr("Fit")).clicked() {
+                self.fit_pending = true;
+            }
+        });
         action
     }
 
@@ -823,7 +854,7 @@ impl LightingUi {
         let eye_at = |s: Pos2| eyes.iter().filter(|d| d.0.distance(s) <= NEAR).min_by(|a, b| a.0.distance(s).total_cmp(&b.0.distance(s)));
         let dot_at = |s: Pos2| dots.iter().filter(|d| d.0.distance(s) <= NEAR).min_by(|a, b| a.0.distance(s).total_cmp(&b.0.distance(s)));
         let surface = |seen: &Seen, s: Pos2| seen.face_at(&faces, s).and_then(|(i, _)| self.lit.as_ref().and_then(|l| l.of.get(i).copied()));
-        if resp.clicked() {
+        if resp.clicked() || resp.secondary_clicked() {
             let at = resp.interact_pointer_pos();
             self.picked = at.and_then(|s| {
                 if let Some((_, ri, item)) = dot_at(s) {
@@ -833,7 +864,7 @@ impl LightingUi {
                     return Some(Picked::Observer(id_of(*ri), *id));
                 }
                 // A click on the task area picked picks what lies under it.
-                let area = areas.iter().find(|a| away(&a.0, s) <= 0.0).map(|(_, ri, id)| Picked::TaskArea(id_of(*ri), *id)).filter(|a| Some(*a) != self.picked);
+                let area = areas.iter().find(|a| away(&a.0, s) <= 0.0).map(|(_, ri, id)| Picked::TaskArea(id_of(*ri), *id)).filter(|a| resp.secondary_clicked() || Some(*a) != self.picked);
                 area.or_else(|| surface(&seen, s).map(|(ri, _, own)| if own == 0 { Picked::Room(id_of(ri)) } else { Picked::Furniture(id_of(ri), own) }))
             });
         }
@@ -841,13 +872,15 @@ impl LightingUi {
             let at = resp.hover_pos().unwrap_or_default();
             self.tell(painter, pal, prj, ri, self.show.scene, self.show.scene.written(f64::from(lux)), at);
         }
-        legend(painter, pal, resp.rect, self.show.scene);
+        legend(painter, resp.rect, self.show.scene);
     }
 }
 
 /// The legend of the colours in the lower right corner of the view: the same from above
 /// and in 3D.
-fn legend(painter: &egui::Painter, pal: &Palette, rect: Rect, scene: SceneKind) {
+fn legend(painter: &egui::Painter, rect: Rect, scene: SceneKind) {
+    // On paper of its own, as a sheet.
+    let pal = &Palette::new(painter.ctx().global_style().visuals.dark_mode);
     let (w, h) = plan::legend_size(LEGEND_ROW);
     let mut l = EguiDraw { painter, origin: rect.right_bottom() - vec2(w + 10.0, h + 10.0), zoom: 1.0, pal, force: None, mirror: None, textures: None, links: Vec::new() };
     plan::legend(&mut l, p(0.0, 0.0), LEGEND_ROW, scene);

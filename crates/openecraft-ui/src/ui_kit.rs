@@ -3,6 +3,7 @@
 
 use egui::{Color32, CornerRadius, Frame, Margin, RichText, Sense, Stroke, StrokeKind, Ui, Vec2};
 use crate::icons::{self, Icon};
+use openecraft_i18n::tr;
 use crate::style::{self, Level};
 
 /// Elevated tonal card with a 1 px border and calm inner spacing.
@@ -310,6 +311,203 @@ pub fn collapse_toggle(ui: &mut Ui, id: egui::Id, summary: &str, badge: &str, hi
         ui.painter().galley(egui::pos2(brect.left() + 6.0, brect.center().y - g.size().y / 2.0), g, fg);
     }
     open
+}
+
+/// The widest a single-line text field grows to show its text ([`field_width`]), px.
+pub const FIELD_MAX_WIDTH: f32 = 480.0;
+
+/// The width of a single-line text field that shows `text` whole: at least `min`, growing with
+/// the text up to [`FIELD_MAX_WIDTH`] (or `min` when that is wider) and the room left.
+pub fn field_width(ui: &Ui, text: &str, min: f32) -> f32 {
+    let font = egui::TextStyle::Body.resolve(ui.style());
+    let text_width = ui.fonts_mut(|f| f.layout_no_wrap(text.to_owned(), font, Color32::PLACEHOLDER).size().x);
+    // The margin of the field and room for the cursor behind the last character.
+    let wanted = text_width + 2.0 * ui.spacing().button_padding.x + 12.0;
+    let max = FIELD_MAX_WIDTH.min(ui.available_width()).max(min);
+    wanted.clamp(min, max)
+}
+
+/// A single-line text field at least `min` wide that grows with its text ([`field_width`]).
+pub fn text_field<'t>(ui: &Ui, text: &'t mut String, min: f32) -> egui::TextEdit<'t> {
+    let width = field_width(ui, text, min);
+    egui::TextEdit::singleline(text).desired_width(width)
+}
+
+/// The colours the menu of [`color_button`] offers: greys, then strong colours.
+const COLORS: [[u8; 3]; 12] = [
+    [0, 0, 0], [96, 96, 96], [160, 160, 160], [255, 255, 255], [200, 30, 30], [235, 120, 0],
+    [240, 200, 0], [0, 140, 60], [0, 160, 180], [0, 80, 200], [120, 50, 170], [130, 80, 40],
+];
+
+/// A button with the colour of an item and its name. Its menu has "Default" (none: the item is drawn in `default`), a
+/// small palette and the colour picker. Gives whether the colour changed.
+pub fn color_button(ui: &mut Ui, color: &mut Option<[u8; 3]>, default: Color32) -> bool {
+    paint_button(ui, None, None, color, (default, tr("Default")), false)
+}
+
+/// A [`color_button`] for an outline or a fill, whose menu also has "None" when `drawn` is given: it is not drawn then.
+/// Any colour draws it again. `locked` says why "None" cannot be chosen now. `varies`: it stands for several items with
+/// different colours; then every choice counts as a change, also the one of the colour it is given. `default`: the colour
+/// without one of its own and what the menu calls it.
+pub fn paint_button(ui: &mut Ui, drawn: Option<&mut bool>, locked: Option<&str>, color: &mut Option<[u8; 3]>, (default, default_name): (Color32, &str), varies: bool) -> bool {
+    let rgb = |c: [u8; 3]| Color32::from_rgb(c[0], c[1], c[2]);
+    let swatch = |ui: &Ui, rect: egui::Rect, fill: Color32| {
+        ui.painter().rect(rect, 2.0, fill, ui.visuals().widgets.noninteractive.fg_stroke, StrokeKind::Inside);
+    };
+    let can_be_none = drawn.is_some();
+    let mut always = true;
+    let drawn = drawn.unwrap_or(&mut always);
+    let before = (*drawn, *color);
+    let mut picked = false;
+    let name = match color {
+        _ if varies => tr("(several)").to_string(),
+        _ if !*drawn => tr("None").to_string(),
+        None => default_name.to_string(),
+        Some([r, g, b]) => format!("#{r:02X}{g:02X}{b:02X}"),
+    };
+    let size = Vec2::splat(12.0);
+    // The room of the swatch is part of the text.
+    let button = ui.add(egui::Button::new((egui::Atom::custom(egui::IdSalt::new("swatch"), size), name.as_str())).min_size(Vec2::new(96.0, 0.0)));
+    let at = egui::pos2(button.rect.left() + ui.spacing().button_padding.x + size.x / 2.0, button.rect.center().y);
+    let rect = egui::Rect::from_center_size(at, size);
+    if varies {
+        ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, "?", egui::FontId::proportional(12.0), ui.visuals().text_color());
+    } else if *drawn {
+        swatch(ui, rect, color.map_or(default, rgb));
+    } else {
+        swatch(ui, rect, Color32::TRANSPARENT);
+        let (cross, stroke) = (rect.shrink(3.0), Stroke::new(1.0, ui.visuals().weak_text_color()));
+        ui.painter().line_segment([cross.left_bottom(), cross.right_top()], stroke);
+        ui.painter().line_segment([cross.left_top(), cross.right_bottom()], stroke);
+    }
+    egui::Popup::menu(&button).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
+        if can_be_none {
+            let none = ui.add_enabled(locked.is_none(), egui::Button::selectable(!varies && !*drawn, tr("None")));
+            if none.on_disabled_hover_text(locked.unwrap_or_default()).clicked() {
+                *drawn = false;
+                picked = true;
+                ui.close();
+            }
+        }
+        if ui.selectable_label(!varies && *drawn && color.is_none(), default_name).clicked() {
+            (*drawn, *color) = (true, None);
+            picked = true;
+            ui.close();
+        }
+        for row in COLORS.chunks(6) {
+            ui.horizontal(|ui| {
+                for &c in row {
+                    let (rect, response) = ui.allocate_exact_size(Vec2::splat(20.0), Sense::click());
+                    swatch(ui, rect, rgb(c));
+                    if (!varies && *drawn && *color == Some(c)) || response.hovered() {
+                        ui.painter().rect_stroke(rect, 2.0, Stroke::new(2.0, ui.visuals().selection.bg_fill), StrokeKind::Outside);
+                    }
+                    if response.clicked() {
+                        (*drawn, *color) = (true, Some(c));
+                        picked = true;
+                        ui.close();
+                    }
+                }
+            });
+        }
+        ui.collapsing(tr("Custom"), |ui| {
+            let mut picked = color.map_or(default, rgb);
+            if egui::color_picker::color_picker_color32(ui, &mut picked, egui::color_picker::Alpha::Opaque) {
+                (*drawn, *color) = (true, Some([picked.r(), picked.g(), picked.b()]));
+            }
+        });
+    });
+    (varies && picked) || (*drawn, *color) != before
+}
+
+/// The line widths of ISO 128 the menu of [`width_button`] offers, mm.
+const LINE_WIDTHS: [f32; 9] = [0.13, 0.18, 0.25, 0.35, 0.5, 0.7, 1.0, 1.4, 2.0];
+
+/// A button with the line width of an item (mm). Its menu has the default (0: the item is drawn that wide) by its name, the usual
+/// widths with a line of each and a field for any other. Gives whether the width changed; `varies` as in [`paint_button`].
+pub fn width_button(ui: &mut Ui, width: &mut f32, (default, default_name): (f32, &str), varies: bool) -> bool {
+    let sample = |ui: &Ui, right: f32, y: f32, w: f32| {
+        // 1 mm is 4 px here, so that the usual widths differ.
+        ui.painter().hline(right - 36.0..=right, y, Stroke::new((w * 4.0).clamp(0.5, 8.0), ui.visuals().text_color()));
+    };
+    let before = *width;
+    let mut picked = false;
+    let name = if varies { tr("(several)").to_string() } else if *width > 0.0 { format!("{width} mm") } else { default_name.to_string() };
+    let button = ui.add(egui::Button::new(name).right_text("").min_size(Vec2::new(124.0, 0.0)));
+    if !varies {
+        sample(ui, button.rect.right() - 8.0, button.rect.center().y, if *width > 0.0 { *width } else { default });
+    }
+    egui::Popup::menu(&button).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
+        ui.set_min_width(140.0);
+        if ui.selectable_label(!varies && *width <= 0.0, format!("{default_name} ({default} mm)")).clicked() {
+            *width = 0.0;
+            picked = true;
+            ui.close();
+        }
+        for w in LINE_WIDTHS {
+            let row = ui.selectable_label(!varies && *width == w, format!("{w} mm"));
+            sample(ui, row.rect.right() - 8.0, row.rect.center().y, w);
+            if row.clicked() {
+                *width = w;
+                picked = true;
+                ui.close();
+            }
+        }
+        ui.separator();
+        ui.horizontal(|ui| {
+            ui.label(tr("Custom"));
+            let mut own = if *width > 0.0 { *width } else { default };
+            if ui.add(egui::DragValue::new(&mut own).speed(0.05).range(0.01..=10.0).clamp_existing_to_range(false).max_decimals(2).suffix(" mm")).changed() {
+                *width = own;
+            }
+        });
+    });
+    (varies && picked) || *width != before
+}
+
+/// A button with the line type of an item, one of `types`: its name and its pattern in mm (strokes positive, gaps
+/// negative, a dot 0; empty: solid). The button and each row of its menu show a line of the type. Gives whether another
+/// one was chosen; `varies` as in [`paint_button`].
+pub fn line_type_button(ui: &mut Ui, chosen: &mut usize, types: &[(String, &[f32])], varies: bool) -> bool {
+    let sample = |ui: &Ui, right: f32, y: f32, pattern: &[f32]| {
+        // Two patterns of the longest type fit; 1 mm is 4 px as in [`width_button`].
+        let (left, stroke) = (right - 80.0, Stroke::new(1.5, ui.visuals().text_color()));
+        if !pattern.iter().any(|v| *v < 0.0) {
+            ui.painter().hline(left..=right, y, stroke);
+            return;
+        }
+        let mut x = left;
+        for v in pattern.iter().cycle() {
+            if x >= right {
+                break;
+            }
+            let length = if *v == 0.0 { 1.5 } else { v.abs() * 4.0 };
+            if *v >= 0.0 {
+                ui.painter().hline(x..=(x + length).min(right), y, stroke);
+            }
+            x += length;
+        }
+    };
+    let before = *chosen;
+    let mut picked = false;
+    let Some((name, pattern)) = types.get(*chosen) else { return false };
+    let button = ui.add(egui::Button::new(if varies { tr("(several)") } else { name.as_str() }).right_text("").min_size(Vec2::new(190.0, 0.0)));
+    if !varies {
+        sample(ui, button.rect.right() - 8.0, button.rect.center().y, pattern);
+    }
+    egui::Popup::menu(&button).show(|ui| {
+        ui.set_min_width(206.0);
+        for (i, (name, pattern)) in types.iter().enumerate() {
+            let row = ui.selectable_label(!varies && *chosen == i, name);
+            sample(ui, row.rect.right() - 8.0, row.rect.center().y, pattern);
+            if row.clicked() {
+                *chosen = i;
+                picked = true;
+                ui.close();
+            }
+        }
+    });
+    (varies && picked) || *chosen != before
 }
 
 #[cfg(test)]

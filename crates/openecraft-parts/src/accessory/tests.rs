@@ -14,8 +14,6 @@ fn either_side_makes_a_pair() {
     assert_eq!(mains, ["HAG.CCA216D", "HAG.CDA440D"]);
     assert_eq!(accessories_of(&parts, cca).len(), 1);
     assert!(accessories_of(&parts, mbn).is_empty());
-    let (acc, of) = related_numbers(&parts, cz);
-    assert!(acc.is_empty() && of == ["HAG.CCA216D", "HAG.CDA440D"]);
     // A part is never its own accessory.
     assert!(!fits(&part("A", &["A"], &[]), &part("A", &["A"], &[])));
 }
@@ -39,4 +37,31 @@ fn mounts_read_keys_and_names() {
     assert!(AccessoryMount::Right.is_side() && !AccessoryMount::Front.is_side());
     assert_eq!(AccessoryMount::from_key("Behind"), Some(AccessoryMount::Behind));
     assert!(!AccessoryMount::Behind.is_side() && !AccessoryMount::Inside.is_side());
+}
+
+#[test]
+fn a_list_fits_its_accessories_to_the_parts_that_refer_to_it() {
+    let list = Part { components: vec![crate::Component { number: "A".into(), quantity: 2.0 }], ..new_list("LIST.1".into(), "Contacts") };
+    let parts = vec![part("M1", &["LIST.1"], &[]), part("M2", &["LIST.1"], &[]), part("M3", &[], &[]), part("A", &[], &[]), list];
+    let find = |n: &str| parts.iter().find(|p| p.number == n);
+    assert!(fits_with(&parts[3], &parts[0], &find) && !fits_with(&parts[3], &parts[2], &find) && !fits(&parts[3], &parts[0]));
+    assert_eq!(mains_of(&parts, &parts[3]).iter().map(|p| p.number.as_str()).collect::<Vec<_>>(), ["M1", "M2"]);
+    assert_eq!(list_positions(&parts[4]).collect::<Vec<_>>(), [("A", 2)]);
+    // Neither a list nor an accessory holds accessories; what an accessory names in `fits` stays.
+    let acc = Part { accessory: true, ..part("M", &["A"], &[]) };
+    assert!(!can_hold(&parts[4]) && !can_hold(&acc) && can_hold(&parts[0]));
+    assert!(accessories_of(&parts, &acc).is_empty());
+    assert_eq!(accessories_of(&[part("B", &[], &["M"])], &acc).len(), 1);
+}
+
+#[test]
+fn a_list_is_kept_in_json_and_csv_and_a_part_of_an_older_file_is_none() {
+    let old: Part = serde_json::from_str(r#"{"number":"A","accessories":["B"]}"#).unwrap();
+    assert!(!old.is_accessory_list() && !serde_json::to_string(&old).unwrap().contains("accessory_list"));
+    let list = Part { accessory_list: AccessoryList::Complete, components: vec![crate::Component { number: "A".into(), quantity: 1.0 }], ..new_list("LIST.1".into(), "Contacts") };
+    let back: Part = serde_json::from_str(&serde_json::to_string(&list).unwrap()).unwrap();
+    assert_eq!(back, list);
+    let back = crate::from_csv(&crate::to_csv(&[list.clone(), old])).unwrap();
+    assert_eq!((back[0].accessory_list, back[0].description.as_str(), &back[0].components), (AccessoryList::Complete, "Contacts", &list.components));
+    assert!(!back[1].is_accessory_list());
 }

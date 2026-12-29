@@ -1,10 +1,6 @@
-#![allow(unused_imports)]
 use openecraft_core::sections::*;
 // uses of the module
-use openecraft_core::model::structure::PageNumbers;
-use openecraft_core::model::{Page, Project, Section};
-use openecraft_i18n::tr_const;
-use std::collections::{HashMap, HashSet};
+use openecraft_core::model::{Page, Project};
 use openecraft_core::model::PageKind;
 
 fn names(prj: &Project) -> Vec<&str> {
@@ -180,7 +176,7 @@ fn new_pages_continue_numeric_stems_of_imported_alphabetic_subpages() {
     assert_eq!(next_page_name(&prj,0),"21");
     let before=prj.pages.clone();
     let added=openecraft_core::ops::add_page_in(&mut prj,PageKind::Schematic,0);
-    assert_eq!(prj.pages[added].name,"21");assert_eq!(&prj.pages[..before.len()],&before);
+    assert_eq!(prj.pages[added].name,"21");assert_eq!(&prj.pages[..before.len()],before.as_arcs());
     assert_eq!(next_page_name(&prj,0),"22");
 }
 

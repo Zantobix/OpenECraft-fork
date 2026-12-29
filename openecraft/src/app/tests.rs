@@ -229,6 +229,15 @@ fn the_unsaved_state_is_stored_with_the_shell() {
 }
 
 #[test]
+fn the_checklist_setting_is_stored_with_the_shell() {
+    let shell = ShellState { checklist_follows: false, ..Default::default() };
+    let stored: ShellState = serde_json::from_str(&serde_json::to_string(&shell).unwrap()).unwrap();
+    assert!(!stored.checklist_follows);
+    let old: ShellState = serde_json::from_str("{}").unwrap();
+    assert!(old.checklist_follows, "on unless switched off");
+}
+
+#[test]
 fn the_schematic_crosshair_setting_is_stored_with_the_shell() {
     let shell = ShellState { full_crosshair: true, ..Default::default() };
     let stored: ShellState = serde_json::from_str(&serde_json::to_string(&shell).unwrap()).unwrap();
@@ -238,12 +247,40 @@ fn the_schematic_crosshair_setting_is_stored_with_the_shell() {
 }
 
 #[test]
+fn the_choice_for_switched_off_options_is_stored_with_the_shell() {
+    let shell = ShellState { hide_switched_off: true, ..Default::default() };
+    let stored: ShellState = serde_json::from_str(&serde_json::to_string(&shell).unwrap()).unwrap();
+    assert!(stored.hide_switched_off);
+    let old: ShellState = serde_json::from_str("{}").unwrap();
+    assert!(!old.hide_switched_off, "drawn faint unless the user hides it");
+}
+
+#[test]
+fn the_dark_theme_keeps_white_sheets_unless_switched_off() {
+    assert!(ShellState::default().white_sheets);
+    let old: ShellState = serde_json::from_str("{}").unwrap();
+    assert!(old.white_sheets, "stores written before get white sheets too");
+    let shell = ShellState { white_sheets: false, ..Default::default() };
+    let stored: ShellState = serde_json::from_str(&serde_json::to_string(&shell).unwrap()).unwrap();
+    assert!(!stored.white_sheets);
+}
+
+#[test]
 fn catalog_logos_are_shown_unless_switched_off() {
     let shell = ShellState { catalog_logos: false, ..Default::default() };
     let stored: ShellState = serde_json::from_str(&serde_json::to_string(&shell).unwrap()).unwrap();
     assert!(!stored.catalog_logos);
     let old: ShellState = serde_json::from_str("{}").unwrap();
     assert!(old.catalog_logos, "stores written before show the logos");
+}
+
+#[test]
+fn encryption_is_required_unless_switched_off() {
+    let shell = ShellState { require_encryption: false, ..Default::default() };
+    let stored: ShellState = serde_json::from_str(&serde_json::to_string(&shell).unwrap()).unwrap();
+    assert!(!stored.require_encryption);
+    let old: ShellState = serde_json::from_str("{}").unwrap();
+    assert!(old.require_encryption, "stores written before require it");
 }
 
 #[test]
@@ -370,7 +407,7 @@ fn a_new_desktop_project_is_saved_as_a_project_folder() {
 }
 
 /// The editor with the demo project open.
-fn demo_app() -> (App, egui::Context) {
+pub(super) fn demo_app() -> (App, egui::Context) {
     let ctx = egui::Context::default();
     let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
     app.session = crate::session::Session::new(openecraft_core::sample::demo_project(), None);
@@ -401,7 +438,7 @@ fn a_folder_that_fails_to_open_at_the_start_is_detached() {
 
 /// The storage of eframe in memory.
 #[derive(Default)]
-struct Memory(HashMap<String, String>);
+pub(super) struct Memory(HashMap<String, String>);
 
 impl eframe::Storage for Memory {
     fn get_string(&self, key: &str) -> Option<String> {
@@ -676,7 +713,7 @@ fn placing_app() -> (App, SymbolInst, SymbolInst) {
     let mut card = openecraft_core::parts::Part { number: "BEC.EL3174".into(), ..Default::default() };
     card.eplan_variants.push(serde_json::json!({"symbol":{"key":key}}).into());
     let relay = openecraft_core::parts::Part { number: "REL.1".into(), ..Default::default() };
-    app.parts_db = PartsDb { parts: vec![card, relay] };
+    app.parts_db = PartsDb::new(vec![card, relay]);
     app.session = crate::session::Session::new(prj, None);
     app.closed = false;
     let id = app.session.prj.next_id + 100;
@@ -816,7 +853,7 @@ fn with_unassigned_plc_part() -> (Project, PartsDb) {
     prj.pages[0].symbols.push(SymbolInst { id: 2, sym: key.clone(), tag: "-A3".into(), ..Default::default() });
     let mut card = Part { number: "BEC.EL3174".into(), ..Default::default() };
     card.eplan_variants.push(serde_json::json!({"symbol":{"key":key}}).into());
-    (prj, PartsDb { parts: vec![card] })
+    (prj, PartsDb::new(vec![card]))
 }
 
 #[test]
@@ -835,6 +872,29 @@ fn opening_a_project_with_an_unassigned_plc_part_links_it_in_one_named_step() {
     assert!(!app.session.dirty());
 }
 
+/// The window of a file closes after a look at it; a folder gets the links as a step.
+#[test]
+fn the_links_made_on_opening_a_window_leave_a_file_saved_and_are_a_step_of_a_folder() {
+    let dir = std::env::temp_dir().join(format!("openecraft-app-{}-linked-window", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let index = dir.join("plant").join("Plant.oecproj");
+    let (prj, db) = with_unassigned_plc_part();
+    openecraft_core::store::ProjectFolderStore::create(&index, &prj).unwrap();
+    let (mut app, _ctx) = demo_app();
+    app.parts_db = db;
+    let single = dir.join("plant.oec").display().to_string();
+    for (file, step) in [(single, false), (index.display().to_string(), true)] {
+        app.open_project_window(prj.clone(), Some(file));
+        let n = *app.projects.ids().last().unwrap();
+        let session = app.session_of(n).unwrap();
+        assert_eq!(session.prj.devices["-A3"].parts[0].number, "BEC.EL3174", "linked");
+        assert_eq!(session.can_undo(), step);
+        assert!(step || !session.dirty(), "nothing to save");
+    }
+    drop(app);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn the_links_made_on_opening_a_project_folder_are_written_to_it() {
     let dir = std::env::temp_dir().join(format!("openecraft-app-{}-linked-folder", std::process::id()));
@@ -847,6 +907,8 @@ fn the_links_made_on_opening_a_project_folder_are_written_to_it() {
     app.parts_db = db;
     app.replace_project(prj, Some(index.display().to_string()));
     app.session.commit(true);
+    // The folder is already in the newest file format (roadmap 2.2b PR 5c): no consent to wait for.
+    assert!(app.session.raised_from().is_none());
     // The operation journal's transactions reach the files with a fold.
     app.session.fold_now();
     let stored = openecraft_core::store::ProjectFolderStore::open(&index).unwrap().load().unwrap().project;
@@ -1206,4 +1268,36 @@ fn no_dialogs_open_over_the_demo_in_place_of_a_stored_copy_that_could_not_be_rea
     eframe::App::save(&mut refused, &mut storage);
     let shell: ShellState = serde_json::from_str(&storage.get_string(UI_KEY).unwrap()).unwrap();
     assert_eq!(shell.open_dialogs, [Kept::RenumberPages.key()]);
+}
+
+/// The editor with the demo project opened as a file is.
+pub(super) fn opened_demo() -> (egui::Context, App) {
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    app.replace_project(openecraft_core::sample::demo_project(), None);
+    (ctx, app)
+}
+
+pub(super) fn snapshot(app: &App) -> Project {
+    Project::clone(&app.session.prj)
+}
+
+pub(super) fn errors(app: &App) -> Vec<String> {
+    app.messages.iter().filter(|m| m.level == crate::style::Level::Error).map(|m| m.text.clone()).collect()
+}
+
+/// Checks that `f` changed the project as one undo step named `command` whose undo and redo are exact.
+pub(super) fn one_named_step(app: &mut App, command: &str, f: impl FnOnce(&mut App)) {
+    let (before, rev) = (snapshot(app), app.session.history.rev);
+    app.messages.clear();
+    f(app);
+    assert_eq!(errors(app), Vec::<String>::new(), "{command}");
+    let after = snapshot(app);
+    assert_ne!(after, before, "{command} changed nothing");
+    assert_eq!(app.session.history.rev, rev + 1, "{command}: one undo step");
+    assert_eq!(app.session.history.log().entries().last().unwrap().txn.command, command);
+    app.session.undo();
+    assert_eq!(snapshot(app), before, "{command}: undo");
+    app.session.redo();
+    assert_eq!(snapshot(app), after, "{command}: redo");
 }

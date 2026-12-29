@@ -13,21 +13,14 @@
 //! table acts as a list without pairs (its fallback is asked, otherwise the value passes). A table that
 //! is no table at any level is an error.
 
-use super::eval::{weight_of, Eval, Fail, ResolveError, Res, WEIGHT_PER_STEP};
-use super::functions::{function, Function};
+use super::eval::{Eval, Fail, ResolveError, Res};
+use super::functions::{function, scan, Function};
 use super::parse::{children, Expr, Kind};
 use super::regex::never;
 use super::value::Value;
 use openecraft_i18n::tr_fmt;
 
-pub(super) const FUNCTIONS: &[Function] = &[function("replace", 2, Some(3), cost, never)];
-
-/// The steps a call pays: one for the lookup and one for every 100 characters of the
-/// value and of a table written in the format.
-fn cost(values: &[Value]) -> u64 {
-    let weight = values.iter().fold(0usize, |sum, v| sum.saturating_add(weight_of(v)));
-    1 + (weight / WEIGHT_PER_STEP) as u64
-}
+pub(super) const FUNCTIONS: &[Function] = &[function("replace", 2, Some(3), scan, never)];
 
 /// Runs `replace`; `None` when the name is another one.
 pub(super) fn call(ev: &mut Eval, name: &str, a: &[Value]) -> Option<Res> {

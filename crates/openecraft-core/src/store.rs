@@ -2,19 +2,21 @@
 //! [`Changeset`]s of files and hands out single pages and embedded files. The units
 //! are those of the split format (`storage`): pages, records, embedded files.
 //! [`MemoryStore`] keeps them in memory (the browser and the website); [`FolderStore`]
-//! also keeps a split project folder (`storage::folder`) up to date;
-//! [`ProjectFolderStore`] keeps a project folder. Every store runs the same
-//! [`conformance`] suite.
+//! is a split project folder (`storage::folder`), [`ProjectFolderStore`] a project folder,
+//! [`ArchiveStore`] an archive (`.oecz`). Every store runs the same [`conformance`] suite.
 
 use crate::archive::Conversion;
 use crate::changes::{ChangeSet, Input};
+use crate::error_kind::{coded, ErrorKind};
 use crate::fsys::{self, Fs};
 use crate::model::{FileFormat, Page, Project, FORMAT, NEWEST_FORMAT};
 use crate::storage::{self, folder, Files};
 use openecraft_i18n::tr_fmt;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
+mod archive_store;
 pub mod cache;
 pub mod conformance;
 pub mod fold;
@@ -23,28 +25,60 @@ pub mod journal_history;
 pub mod integrity;
 pub mod journal;
 pub mod layout;
+pub mod lease;
+pub mod library_send;
 pub mod library_sync;
+pub mod local;
+pub mod library_watch;
+pub mod parts_folder;
 pub mod parts_index;
+pub mod parts_zip;
+pub mod redo;
+pub mod repair;
 pub mod replay;
+pub mod results;
+pub mod share;
+pub mod undecided;
 
-pub use crate::storage::folder::Saved;
+pub use crate::storage::folder::{Saved, Tracked};
+pub use archive_store::ArchiveStore;
 pub use layout::{ProjectFolder, ProjectFolderStore};
 
-/// The split project folder with the tracking of foreign changes (`Tracked`). The one
-/// place that names `storage::folder`: callers reach it here (a convention test). A save
-/// that compares with the files read (`save_tracked`) is not a commit of the trait yet.
-/// shortcut: facade over the folder functions, fold `Tracked` into `FolderStore` with the session commit (PR 5)
-pub use crate::storage::folder as split_folder;
+/// A split project whose files a front end holds itself, without a disk: the folder the user picked
+/// in the browser. Its project is read with [`MemoryStore::of_files`].
+pub mod picked {
+    pub use crate::storage::folder::{changed_by_both, changes, pick, read_picked, reformed, save_stopped, JOURNAL};
+}
 
 /// The path names the index file of a split project (`.oecp`).
 pub fn is_split_index(path: &Path) -> bool {
     folder::is_index(path)
 }
 
+/// Where a split project saved as `chosen` goes: there, if the folder is empty or holds this
+/// project already, otherwise into a new folder named like the project.
+pub fn split_place(chosen: &Path) -> PathBuf {
+    folder::place(chosen)
+}
+
 /// The files of the split project of `index` as its reader lists them, read without finishing
 /// a save that was stopped: for tools that check the files themselves.
 pub fn split_files(index: &Path) -> Result<Files, String> {
     folder::files_of(index)
+}
+
+/// The file of git that says that a merge waits in the work tree the project file `path` lies in; none without one. Read
+/// without git, which is asked nothing before the user allowed what a repository names.
+pub fn merge_under_way(path: &Path) -> Option<PathBuf> {
+    let fs = fsys::native();
+    let path = std::path::absolute(path).ok()?;
+    let (top, git) = path.ancestors().skip(1).map(|dir| (dir, dir.join(".git"))).find(|(_, git)| fs.exists(git))?;
+    // A linked work tree and a submodule have a file that names their folder of git.
+    let folder = match fs.read(&git) {
+        Ok(content) => top.join(String::from_utf8(content).ok()?.strip_prefix("gitdir:")?.trim()),
+        Err(_) => git,
+    };
+    Some(folder.join("MERGE_HEAD")).filter(|head| fs.exists(head))
 }
 
 /// The journal of a save of the split project of `index` that was stopped (its name in the
@@ -82,7 +116,7 @@ pub fn backup_path(path: &Path, from: FileFormat, read: &[u8]) -> Result<PathBuf
     if is_folder(path) { layout::backup_path(path, from) } else { Ok(crate::archive::backup_path(path, from, read)) }
 }
 
-/// Whether writing `prj` over a file of the format `from` raises it to the newest format, which
+/// Whether writing `prj` over a file of the format `from` raises it to a dated format, which
 /// the versions that wrote it cannot open. A file older than [`FORMAT`] was asked about when it
 /// was opened ([`Conversion::converted`]) and does not count.
 pub fn raises(from: FileFormat, prj: &Project) -> bool {
@@ -91,14 +125,14 @@ pub fn raises(from: FileFormat, prj: &Project) -> bool {
 
 /// [`raises`] for a project written in `written` by a build whose newest format is `newest`.
 fn raises_to(from: FileFormat, written: FileFormat, newest: FileFormat) -> bool {
-    (FORMAT..newest).contains(&from) && written == newest
+    (FORMAT..written).contains(&from) && written.is_dated() && written <= newest
 }
 
 /// The format the project at `path` has on the disk when writing `prj` there raises it
 /// ([`raises`]); none when it does not, or there is no project yet.
 pub fn raised_from(fs: &dyn fsys::FileSystem, path: &Path, prj: &Project) -> Option<FileFormat> {
-    // The disk is read only for a project that needs the newest format.
-    if prj.file_format() != NEWEST_FORMAT {
+    // The disk is read only for a project that needs a dated format.
+    if !prj.file_format().is_dated() {
         return None;
     }
     let from = if layout::is_manifest(path) {
@@ -193,22 +227,46 @@ impl Changeset {
     }
 
     /// [`Changeset::between_in`] after operations that changed the inputs `set` since the store
-    /// held `old` (a fold of the operation journal, plan 3.26 PR 2): only the pages they touched
-    /// are compared and written, and only those pages and the fields that differ of `old` are
-    /// split to find the files that go, so the cost follows what changed, not the project. The
-    /// whole project is compared when `set` does not name the pages ([`touched_pages`]).
+    /// held `old` (a fold of the operation journal, plan 3.26 PR 2 and PR 6): only the pages, fields
+    /// and device rows that changed are split, of `new` to write them and of `old` to find the files
+    /// that go. After operations on what pages hold alone, only the pages they touched are compared.
+    /// The device table is split whole when the rows changed are not known for certain
+    /// ([`device_rows`]); the whole project is compared when `set` does not name the pages
+    /// ([`touched_pages`]) or a project lacks ids of its devices.
     pub fn touched_in(old: &Project, new: &Project, set: &ChangeSet, present: storage::Present) -> Result<Changeset, String> {
-        let Some(pages) = touched_pages(old, new, set) else { return Changeset::between_in(Some(old), new, false, present) };
-        let (changed, kept) = storage::split_touched_in(new, old, &pages, present)?;
-        let fields = storage::other_fields(new, old);
-        let before = storage::split_scope(old, &pages, &fields, present)?;
+        let has_ids = |prj: &Project| prj.device_ids_current() && prj.device_tables_agree();
+        let Some(pages) = touched_pages(old, new, set).filter(|_| has_ids(old) && has_ids(new)) else {
+            return Changeset::between_in(Some(old), new, false, present);
+        };
+        let mut scope = storage::Scope { pages, ..Default::default() };
+        // What shows a tag whose id is another now is written again, though its text stays.
+        let moved = new.refs_moved_from(old);
+        // A step with any other operation ends by settling the texts bound to the devices and cables
+        // (`Project::settle_device_refs`), on pages and in fields that no operation names.
+        if !moved.is_empty() || set.iter().any(|input| !matches!(input, Input::Page(_))) {
+            let was: HashMap<u64, &Page> = old.pages.iter().map(|pg| (pg.id, pg)).collect();
+            scope.pages.extend(new.pages.iter().filter(|pg| moved.on(pg) || was.get(&pg.id).is_none_or(|was| *was != *pg)).map(|pg| pg.id));
+            scope.fields = storage::other_fields(new, old);
+            if !moved.is_empty() {
+                // The tables by device are keyed by the ids: the file of the id a tag had goes.
+                scope.fields.extend(Project::REF_FIELDS.into_iter().filter(|field| *field != "pages").chain(storage::BY_DEVICE));
+            }
+            if scope.fields.contains(&"devices") {
+                scope.devices = device_rows(old, new, set, present);
+                scope.fields.retain(|field| *field != "devices" || scope.devices.is_none());
+            }
+        }
+        let (changed, kept) = storage::split_scope(new, Some(old), &scope, present)?;
+        let (before, _) = storage::split_scope(old, None, &scope, present)?;
         Ok(Changeset::assemble(Some(old), new, changed, &kept, before, present))
     }
 
     /// The changeset of the files `changed` of `new` (the others `kept`) over those `before` of
     /// `old` that the split of `old` gave for them.
     fn assemble(old: Option<&Project>, new: &Project, mut changed: Files, kept: &storage::Kept, before: Files, present: storage::Present) -> Changeset {
-        let mut gone: BTreeSet<String> = before.keys().filter(|name| !changed.contains_key(*name) && !kept.covers(name)).cloned().collect();
+        // The counter of ids is a file of client 0 only, and files read again give client 0: a working copy of another
+        // number has none, which is no removal.
+        let mut gone: BTreeSet<String> = before.keys().filter(|name| !changed.contains_key(*name) && !kept.covers(name) && *name != storage::NEXT_ID_FILE).cloned().collect();
         // Files of the grouped kinds the store has that the split of `old` does not name: a copy of a
         // record a merge left in another file, a record file of an older layout.
         let projects: Vec<&Project> = old.into_iter().chain([new]).collect();
@@ -266,6 +324,27 @@ pub fn touched_pages(old: &Project, new: &Project, set: &ChangeSet) -> Option<BT
     Some(pages)
 }
 
+/// The ids of the device rows that `set` names ([`ChangeSet::records`]); none when the table is to be split
+/// whole: `set` does not name the rows, a row beside them differs or has another id, or the store holds the
+/// table as one file.
+fn device_rows(old: &Project, new: &Project, set: &ChangeSet, present: storage::Present) -> Option<BTreeSet<u64>> {
+    let ids = set.records("devices")?;
+    // A row missed would never be written: those not named are compared.
+    fn beside<'a>(prj: &'a Project, ids: &'a BTreeSet<u64>) -> impl Iterator<Item = (Option<u64>, &'a crate::model::DeviceData)> {
+        prj.devices.iter().map(|(tag, row)| (prj.devices.id_of(tag.as_str()), row)).filter(|(id, _)| id.is_none_or(|id| !ids.contains(&id)))
+    }
+    if !beside(old, &ids).eq(beside(new, &ids)) || present("data/devices.json") {
+        return None;
+    }
+    // The last row of a group file went: a row that stays is written beside it, since a commit that removes
+    // files of the table and writes none has emptied it (`storage::kind_written`).
+    let mut ids = ids;
+    if !storage::has_rows_beside(new, &ids) {
+        ids.extend(new.devices.keys().next().and_then(|tag| new.names.get(tag.as_str()).copied()));
+    }
+    Some(ids)
+}
+
 pub trait ProjectStore {
     /// The stored project.
     fn load(&self) -> Result<Loaded, String>;
@@ -274,7 +353,15 @@ pub trait ProjectStore {
     /// The page with this id, if the store has it.
     fn read_page(&self, id: u64) -> Result<Option<Page>, String>;
     /// Stores an embedded file; returns its hash (SHA-256, hex).
-    fn put_file(&mut self, ext: &str, bytes: &[u8]) -> Result<String, String>;
+    fn put_file(&mut self, ext: &str, bytes: &[u8]) -> Result<String, String> {
+        let (hash, path) = storage::embedded_path(ext, bytes);
+        if self.get_file(&hash)?.is_none() {
+            let mut set = Changeset::default();
+            set.files.insert(path, bytes.to_vec());
+            self.commit(&set)?;
+        }
+        Ok(hash)
+    }
     fn get_file(&self, hash: &str) -> Result<Option<Vec<u8>>, String>;
     /// The content of a stored file by its path in the split format.
     fn read_file(&self, path: &str) -> Result<Option<Vec<u8>>, String>;
@@ -325,6 +412,26 @@ pub trait ProjectStore {
         let result = self.save(prj);
         counted(result, self.saved())
     }
+}
+
+/// The end of a commit that did `saved`: one that kept files of another program is refused as
+/// [`ProjectStore::commit_counted`] says, any other is a new revision.
+fn finished(saved: Saved, revision: &mut Revision) -> Result<Revision, String> {
+    if saved.foreign > 0 {
+        return Err(kept_as_they_are(saved.foreign));
+    }
+    *revision += 1;
+    Ok(*revision)
+}
+
+/// An error for a save that is recorded but not finished.
+fn pending(seen: Option<&Tracked>) -> Result<(), String> {
+    seen.and_then(Tracked::pending).map_or(Ok(()), |error| Err(folder::recorded(error)))
+}
+
+/// The error for `n` files of another program a save or commit kept.
+fn kept_as_they_are(n: usize) -> String {
+    coded(ErrorKind::ChangedElsewhere, tr_fmt!("{} files were changed by another program and kept as they are", n))
 }
 
 fn counted(result: Result<Revision, String>, saved: Saved) -> Result<Saved, String> {
@@ -403,14 +510,30 @@ impl MemoryStore {
     pub fn new(prj: &Project) -> Result<MemoryStore, String> {
         Core::from_project(prj).map(MemoryStore)
     }
+
+    /// The store of the files of a split project read elsewhere (a folder picked in the browser).
+    pub fn of_files(files: Files) -> MemoryStore {
+        MemoryStore(Core { files, ..Default::default() })
+    }
+
+    /// The files of the store.
+    pub fn into_files(self) -> Files {
+        self.0.files
+    }
 }
 
-/// A store backed by a split project folder: every commit makes the folder hold
-/// the files of the store (`storage::folder::write` writes only what differs).
+/// A split project folder (`.oecp`). Reads go to the files of the folder. The store remembers
+/// them as it read or last wrote them ([`Tracked`]): a commit or save keeps what another program
+/// changed since and counts it ([`Saved::foreign`]).
 pub struct FolderStore {
     fs: Fs,
     index: PathBuf,
-    core: Core,
+    /// The files as [`ProjectStore::load`] read them or the last save left them.
+    seen: Mutex<Option<Tracked>>,
+    /// What opening the folder noted ([`Tracked::notes`]).
+    notes: Vec<String>,
+    revision: Revision,
+    last: Saved,
 }
 
 impl FolderStore {
@@ -421,7 +544,12 @@ impl FolderStore {
 
     /// [`FolderStore::open`] on the file system `fs`.
     pub fn open_in(fs: &Fs, index: &Path) -> Result<FolderStore, String> {
-        Ok(FolderStore { fs: fs.clone(), index: index.to_path_buf(), core: Core { files: folder::read_in(&**fs, index)?, ..Default::default() } })
+        let notes = folder::ready(&**fs, index)?;
+        Ok(FolderStore { notes, ..FolderStore::with(fs, index, None) })
+    }
+
+    fn with(fs: &Fs, index: &Path, seen: Option<Tracked>) -> FolderStore {
+        FolderStore { fs: fs.clone(), index: index.to_path_buf(), seen: Mutex::new(seen), notes: Vec::new(), revision: 0, last: Saved::default() }
     }
 
     /// Writes the project into the folder of the index file and opens it.
@@ -431,9 +559,62 @@ impl FolderStore {
 
     /// [`FolderStore::create`] on the file system `fs`.
     pub fn create_in(fs: &Fs, index: &Path, prj: &Project) -> Result<FolderStore, String> {
-        let core = Core::from_project(prj)?;
-        folder::write_in(&**fs, index, &core.files)?;
-        Ok(FolderStore { fs: fs.clone(), index: index.to_path_buf(), core })
+        let (_, seen) = folder::write_whole(&**fs, index, &storage::split(prj)?)?;
+        Ok(FolderStore::with(fs, index, Some(seen)))
+    }
+
+    /// Saves `prj` as the project of `index` for a session that keeps what it saw of the files
+    /// (`seen`, [`FolderStore::into_seen`]) between its saves: files another program changed since
+    /// are kept and counted, a file changed by both is an error and nothing is written. What was
+    /// seen of another project, or nothing, makes the folder hold `prj`.
+    /// A save that is recorded but not finished ([`Tracked::pending`]) is an error that says so.
+    pub fn save_to(index: &Path, prj: &Project, seen: &mut Option<Tracked>) -> Result<Saved, String> {
+        let saved = FolderStore::save_recorded(index, prj, seen)?;
+        pending(seen.as_ref())?;
+        Ok(saved)
+    }
+
+    /// [`FolderStore::save_to`] that counts a save as done once it is recorded: `seen` then tells why it is not
+    /// finished ([`Tracked::pending`]).
+    pub fn save_recorded(index: &Path, prj: &Project, seen: &mut Option<Tracked>) -> Result<Saved, String> {
+        folder::save_tracked_in(&fsys::Native, index, prj, seen)
+    }
+
+    /// [`FolderStore::save_recorded`] for the project of a server, which counts before its files: those changed by both are
+    /// replaced and named in `seen` ([`Tracked::replaced`]), after `keep` got them as they are. An error is never such a
+    /// file: nothing was written.
+    pub fn save_replacing(index: &Path, prj: &Project, seen: &mut Option<Tracked>, keep: folder::Keep) -> Result<Saved, String> {
+        folder::save_replacing_in(&fsys::Native, index, prj, seen, keep)
+    }
+
+    /// Finishes a save that is recorded only ([`Tracked::pending`]) without another one; after an error it still is.
+    pub fn finish_recorded(index: &Path, seen: &mut Option<Tracked>) -> Result<(), String> {
+        folder::finish_in(&fsys::Native, index, seen)
+    }
+
+    /// The project as [`ProjectStore::load`] reads it, without remembering its files for a save:
+    /// for tools that only read.
+    pub fn peek(&self) -> Result<Loaded, String> {
+        let (project, conversion) = storage::join(&folder::read_in(&*self.fs, &self.index)?)?;
+        Ok(Loaded { project, conversion, changed: Vec::new() })
+    }
+
+    /// The project with what was seen of its files, for a session that keeps both and saves
+    /// with [`FolderStore::save_to`].
+    pub fn read(index: &Path) -> Result<(Loaded, Tracked), String> {
+        let store = FolderStore::open(index)?;
+        let loaded = store.load()?;
+        Ok((loaded, store.into_seen().unwrap_or_default()))
+    }
+
+    /// What the store knows of the files, for a session that saves later
+    /// ([`FolderStore::save_to`]); none before a load or save.
+    pub fn into_seen(self) -> Option<Tracked> {
+        self.seen.into_inner().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn is_file(&self, name: &str) -> bool {
+        self.fs.is_file(&folder::path_of(&self.index, name))
     }
 }
 
@@ -470,38 +651,59 @@ impl ProjectStore for MemoryStore {
 
 impl ProjectStore for FolderStore {
     fn load(&self) -> Result<Loaded, String> {
-        self.core.load()
+        let (project, conversion, mut seen) = folder::open_tracked_in(&*self.fs, &self.index)?;
+        seen.note_first(self.notes.clone());
+        *self.seen.lock().unwrap_or_else(|e| e.into_inner()) = Some(seen);
+        Ok(Loaded { project, conversion, changed: Vec::new() })
     }
     fn commit(&mut self, changes: &Changeset) -> Result<Revision, String> {
-        // Write first: a failed write leaves the store as it was.
-        let mut next = Core { files: self.core.files.clone(), revision: self.core.revision, last: Saved::default() };
-        let revision = next.apply(changes);
-        self.core.last = Saved::default();
-        folder::write_in(&*self.fs, &self.index, &next.files).map_err(|e| tr_fmt!("The commit failed: {}", e))?;
-        self.core = next;
-        Ok(revision)
+        self.last = Saved::default();
+        let mut removed = changes.removed.clone();
+        // The empty group files of a kind that has no records left go with its order.
+        removed.extend(storage::groups_of_emptied_kinds(&folder::names(&*self.fs, &self.index)?, &changes.removed, &changes.records));
+        let seen = self.seen.get_mut().unwrap_or_else(|e| e.into_inner());
+        let writes = [&changes.pages, &changes.records, &changes.files];
+        self.last = folder::commit_tracked_in(&*self.fs, &self.index, &writes, &removed, seen).map_err(|e| tr_fmt!("The commit failed: {}", e))?;
+        pending(seen.as_ref())?;
+        finished(self.last, &mut self.revision)
     }
+    fn save(&mut self, prj: &Project) -> Result<Revision, String> {
+        self.last = Saved::default();
+        let seen = self.seen.get_mut().unwrap_or_else(|e| e.into_inner());
+        self.last = folder::save_tracked_in(&*self.fs, &self.index, prj, seen)?;
+        pending(seen.as_ref())?;
+        finished(self.last, &mut self.revision)
+    }
+    fn changes(&self, old: Option<&Project>, new: &Project, upgrade: bool) -> Result<Changeset, String> {
+        Changeset::between_in(old, new, upgrade, &|name| self.is_file(name))
+    }
+    fn touched(&self, old: &Project, new: &Project, set: &ChangeSet) -> Result<Changeset, String> {
+        Changeset::touched_in(old, new, set, &|name| self.is_file(name))
+    }
+    // shortcut: reads the whole project for one page, as the project folder does
     fn read_page(&self, id: u64) -> Result<Option<Page>, String> {
-        self.core.read_page(id)
-    }
-    fn put_file(&mut self, ext: &str, bytes: &[u8]) -> Result<String, String> {
-        let (hash, set) = self.core.file_changes(ext, bytes);
-        if let Some(set) = set {
-            self.commit(&set)?;
-        }
-        Ok(hash)
+        Ok(self.peek()?.project.pages.into_iter().find(|pg| pg.id == id))
     }
     fn get_file(&self, hash: &str) -> Result<Option<Vec<u8>>, String> {
-        Ok(self.core.get_file(hash))
+        let prefix = format!("{}{hash}.", storage::EMBEDDED);
+        match folder::names(&*self.fs, &self.index)?.into_iter().find(|name| name.starts_with(&prefix)) {
+            Some(name) => self.read_file(&name),
+            None => Ok(None),
+        }
     }
     fn read_file(&self, path: &str) -> Result<Option<Vec<u8>>, String> {
-        Ok(self.core.read_file(path))
+        let file = folder::path_of(&self.index, path);
+        match self.fs.read(&file) {
+            Ok(bytes) => Ok(Some(bytes)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(tr_fmt!("Cannot read {}: {}", file.display(), openecraft_i18n::io_error(&e))),
+        }
     }
     fn meta(&self) -> Meta {
-        self.core.meta()
+        Meta { revision: self.revision, layout: storage::LAYOUT, files: folder::names(&*self.fs, &self.index).map_or(0, |names| names.len()) }
     }
     fn saved(&self) -> Saved {
-        self.core.last
+        self.last
     }
 }
 

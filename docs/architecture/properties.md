@@ -176,6 +176,7 @@ the format; a text or a pattern that is blank gives a blank.
 | Empty values | `is_empty`, `coalesce` (the first value that is set), `default(value, fallback)` |
 | Aggregates | `count`, `sum`, `avg`, `min`, `max`, `median`, `mode`, `stddev`, `distinct_count` over indexed values and navigated sets |
 | Conditions | `if`, `match`, and `on_error(value, fallback)` when a calculation fails |
+| Parts of a text | `style(text, bold: true, italic: true, underline: true, color: "#c00000", bigger: 0.2, scale: 1.5)`: only that part looks so, its size relative to that of the property (`bigger` in millimetres, `scale` as a factor). `link(text, target)`: the part leads to an object (`function`, `device`, `page`, the first of a set such as `connection_points.target`) or to a web address. `tab(5)`: what follows starts at one position in every line, five blanks after the widest text before it; `tab(at: 40 mm)` at a position, `align: "right"` or `"center"` for the texts after it. A drawing shows the parts, and so do the columns of a report on its pages (`Table::parts`; a `tab` is a blank there, frozen pages and drawn forms have the plain text); filters, sorting, CSV and formats that read the property get the plain text |
 | Lookups | `lookup(table, key)` in a table of values, `step(x, limit, value, …)` for the first band `x` falls in, such as a cable size for a current |
 | Dates | Differences, adding days, months and years, parts of a date, formatting; from project and revision dates, never from the clock, so results stay cached and the same everywhere |
 | Units | Values carry their unit (`10 A`, `2.5 mm²`); `convert(value, unit)`, `unit_of`, `value_of`; values are converted to SI before calculating and the result keeps its unit |
@@ -196,6 +197,51 @@ the format; a text or a pattern that is blank gives a blank.
   the same last digit natively, in the browser and on the server.
 - The date of printing is not a block property; it is a placeholder filled when a page is output, so it never makes
   cached results stale.
+
+**List properties.** A format that begins with `each` gives no single value but a list of entries, each with the
+same named parts. The definition is the text of the format, so it is stored, bound to the properties it reads,
+renamed with them, exported and checked like any other:
+
+```text
+each point in connection_points
+each t in point.target
+key:     point.name
+device:  link(t.device.tag, t)
+from:    point.name
+```
+
+- Every `each name in set` is a step that is counted; the ones after it and the parts read what it stands at by its
+  name. A step that is not to be counted takes one element by position (`target[1]`) or joins all of them in a part.
+  A list has at most four such steps, and the parts come after them.
+- The value of a part has the key `user.wiring[4, 2].device`: a place for each step, then the part. `key` names the
+  entries of the innermost step it reads, `user.wiring["14", 2].device`; an entry without a name, or with one an
+  entry before it has, keeps its number. The position is always understood too. An entry that does not exist is
+  empty, not an error.
+- The values are texts and nothing of them is stored: a list allows no value at an object or for the project.
+- Only the entries that are shown are computed. What a list counts is found once for all entries read together: for
+  the texts of a symbol that is drawn, a property list and a table (`block_format::lists::keep`). A property list only
+  counts the entries, it does not compute them to find the empty ones.
+- Another format cannot read the entries of a list yet, and a list has no value of its own.
+
+**Automatic function text.** The function text holds only what the user entered. `function.automatic_text` is that text,
+else the result of the format `function.automatic_text_format`, which the project, a function definition or a single
+function sets and without which it is the path function text of the column. A format can follow the signal:
+`connection_points.signal_target` leads through terminals, plugs and interruption points, on every page, to the first
+functions that break it, while `target` stops at the first connection point of a device on the page. A potential
+connection point ends the way.
+
+**Gallery.** Texts that not every project needs are no built-in properties but entries of the gallery
+(`property_gallery`): premade formats, searched in the tab *Gallery* of the property database with a preview at an
+object of the project. An entry is not part of a project, in none of its lists and never computed, until the user
+adds it; then it is a custom property like any other. Plugins add entries of their own (`Registry::gallery`). A property is built in only when nearly every project uses it
+or no format can give it.
+
+The channels of a PLC module whose symbol has all of them are the set `channels`, with `name`, `number`, `kind`
+(`input`, `output`), `address`, `symbol`, `comment` and `data_type`; a free channel keeps its place in it.
+
+The cards of a PLC station are the set `station_cards` of its CPU or bus coupler, rack by rack in the order of the rack
+tables, with `rack`, `slot` and `description`; `device`, `function` and `page` lead on from each. At a card the set is
+the head of its station.
 
 **Where a format is defined.** In a library, in the project, per function category, on the symbol or on the object
 itself; the most specific one wins, at the levels the property's override field allows. Defining a format once and
@@ -356,6 +402,8 @@ Arrangements themselves:
 - Connection point designations and descriptions and the contact image have arrangement entries of their own.
 - Several arrangements with the same settings can be edited together.
 - Arrangements are library items: versioned, shared and updated like symbols. Unused ones can be found and removed.
+- A placed object, a variant's default and a function definition name an arrangement by its library ID, so a rename
+  changes nothing else ([plan 2.8](../roadmap/plans/2-8-property-arrangements.md)).
 
 ## Property catalog
 

@@ -9,6 +9,7 @@
 //!
 //! Shapes are separated by `;`.
 
+use crate::row_menu::Offered;
 use egui::{pos2, vec2, Color32, Id, Mesh, Painter, Pos2, Rect, Response, Sense, Shape, Stroke, Ui, Vec2, WidgetInfo, Role};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -95,6 +96,7 @@ pub enum Icon {
     Pins,
     RevisionMarks,
     MacroBoxes,
+    SwitchedOffOptions,
     WireColours,
     Panes,
     Workspace,
@@ -138,6 +140,10 @@ pub enum Icon {
     Busbar,
     Cutout,
     RoutingPath,
+    RouteByHand,
+    FollowRoute,
+    SlantRoute,
+    RouteAutomatically,
     Reservation,
     Cube,
     Cylinder,
@@ -219,11 +225,16 @@ pub enum Icon {
     CollapseAll,
     /// A rule: a way that forks ("when … then …, otherwise …"), the mark at a field (review R61.5).
     Branch,
+    ReplaceSymbol,
+    HalfCircle,
+    ConnectionPoint,
+    LabelField,
+    TextMode,
 }
 
 impl Icon {
     /// Every icon, for the tests.
-    pub const ALL: [Icon; 198] = [
+    pub const ALL: [Icon; 208] = [
         Icon::File, Icon::FileNew, Icon::SchematicPage, Icon::FolderOpen, Icon::Save, Icon::SaveAs, Icon::Download, Icon::Upload, Icon::Print, Icon::Template,
         Icon::Info, Icon::Settings, Icon::Help, Icon::Quit, Icon::Home, Icon::Undo, Icon::Redo, Icon::Cut, Icon::Copy, Icon::Paste,
         Icon::Delete, Icon::Rotate, Icon::Mirror, Icon::Align, Icon::Distribute, Icon::Move, Icon::MultiCopy, Icon::Find, Icon::Select,
@@ -231,13 +242,13 @@ impl Icon {
         Icon::Device, Icon::InsertCenter, Icon::Wire, Icon::ConnDef, Icon::Junction, Icon::Corner, Icon::Crossing, Icon::Bridge, Icon::CableDef, Icon::Interruption, Icon::Potential, Icon::Macro,
         Icon::Text, Icon::PathText, Icon::SpecialText, Icon::Line, Icon::Rect, Icon::Circle, Icon::Ellipse, Icon::Arc, Icon::Sector, Icon::Spline, Icon::Polyline,
         Icon::Polygon, Icon::Image, Icon::Dimension, Icon::Comment, Icon::Markup, Icon::AutoConnect, Icon::KeepConnections, Icon::Route, Icon::SnapEndpoint, Icon::SnapMidpoint, Icon::SnapIntersection, Icon::SnapPerpendicular, Icon::SnapTangent, Icon::SnapCentre, Icon::Join, Icon::Layer,
-        Icon::Properties, Icon::Fit, Icon::Grid, Icon::Pins, Icon::RevisionMarks, Icon::MacroBoxes, Icon::WireColours, Icon::Panes,
+        Icon::Properties, Icon::Fit, Icon::Grid, Icon::Pins, Icon::RevisionMarks, Icon::MacroBoxes, Icon::SwitchedOffOptions, Icon::WireColours, Icon::Panes,
         Icon::Workspace, Icon::Theme, Icon::Scale, Icon::Language, Icon::Numbering, Icon::Terminal, Icon::Plug, Icon::Plc, Icon::Parts,
         Icon::Database, Icon::Server, Icon::Vault, Icon::Structure, Icon::Preplanning, Icon::SingleLine, Icon::Cable, Icon::Harness,
         Icon::Field, Icon::Marking, Icon::CrossRef, Icon::Check, Icon::Warning, Icon::Error, Icon::Clock, Icon::Compare,
         Icon::ChangeRequest, Icon::Languages, Icon::Configurator, Icon::Management, Icon::Calculator, Icon::Fluid, Icon::Integration,
         Icon::Plugin, Icon::SymbolEditor, Icon::Forms, Icon::Enclosure, Icon::Rail, Icon::Duct, Icon::Busbar, Icon::Cutout,
-        Icon::RoutingPath, Icon::Reservation, Icon::Cube, Icon::Cylinder, Icon::Pyramid, Icon::Front, Icon::Door, Icon::Wall, Icon::Planes, Icon::PlatePlane, Icon::Partition, Icon::Barrier, Icon::SwingFrame, Icon::Accessory, Icon::Drill, Icon::Wiring,
+        Icon::RoutingPath, Icon::RouteByHand, Icon::FollowRoute, Icon::SlantRoute, Icon::RouteAutomatically, Icon::Reservation, Icon::Cube, Icon::Cylinder, Icon::Pyramid, Icon::Front, Icon::Door, Icon::Wall, Icon::Planes, Icon::PlatePlane, Icon::Partition, Icon::Barrier, Icon::SwingFrame, Icon::Accessory, Icon::Drill, Icon::Wiring,
         Icon::Mounting, Icon::Tablet, Icon::Star, Icon::StarFilled, Icon::Pin, Icon::Close, Icon::Filter, Icon::Tree, Icon::List,
         Icon::Lock, Icon::Unlock, Icon::Freeze, Icon::Plus, Icon::ChevronDown, Icon::ChevronRight, Icon::ChevronUp, Icon::ChevronLeft, Icon::ToFront, Icon::ToBack, Icon::Float,
         Icon::Dot, Icon::Dots, Icon::Grip, Icon::Keyboard, Icon::Book, Icon::Unplaced, Icon::Heat, Icon::Eye, Icon::ZoomIn,
@@ -270,6 +281,11 @@ impl Icon {
         Icon::ExpandAll,
         Icon::CollapseAll,
         Icon::Branch,
+        Icon::ReplaceSymbol,
+        Icon::HalfCircle,
+        Icon::ConnectionPoint,
+        Icon::LabelField,
+        Icon::TextMode,
     ];
 
     /// The path of the icon (see the module documentation).
@@ -303,6 +319,7 @@ impl Icon {
             Icon::Pause => "R 4 3 2.5 10 ; R 9.5 3 2.5 10",
             Icon::StepForward => "F 3.5 3 10 8 3.5 13 ; M 12.5 3 12.5 13",
             Icon::Timing => "M 1.5 6.5 5 6.5 5 3 9.5 3 9.5 6.5 14.5 6.5 ; M 1.5 13 8 13 8 9.5 12 9.5 12 13 14.5 13",
+            Icon::ReplaceSymbol => "R 1.5 5 5 6 ; M 4 2 4 5 ; M 4 11 4 14 ; M 8.5 5 14 5 ; M 12 3 14 5 12 7 ; M 14 11 8.5 11 ; M 10.5 9 8.5 11 10.5 13",
             Icon::Lighting => "C 8 8 3 ; M 8 1.5 8 3.3 ; M 8 12.7 8 14.5 ; M 1.5 8 3.3 8 ; M 12.7 8 14.5 8 ; M 3.4 3.4 4.7 4.7 ; M 11.3 11.3 12.6 12.6 ; M 3.4 12.6 4.7 11.3 ; M 11.3 4.7 12.6 3.4",
             Icon::ExpandAll => "R 4.5 4.5 10 10 ; M 1.5 11.5 1.5 1.5 11.5 1.5 ; M 9.5 6.8 9.5 12.2 ; M 6.8 9.5 12.2 9.5",
             Icon::CollapseAll => "R 4.5 4.5 10 10 ; M 1.5 11.5 1.5 1.5 11.5 1.5 ; M 6.8 9.5 12.2 9.5",
@@ -352,6 +369,10 @@ impl Icon {
             Icon::Circle => "C 8 8 6",
             Icon::Ellipse => "E 8 8 6.5 4",
             Icon::Arc => "A 8 11 6 180 360",
+            Icon::HalfCircle => "A 8 11 6 180 360 ; M 2 11 4.5 11 ; M 6.75 11 9.25 11 ; M 11.5 11 14 11",
+            Icon::ConnectionPoint => "M 1.5 8 8 8 ; C 11 8 3",
+            Icon::LabelField => "R 1.5 4 13 8 ; M 4.5 6.5 4.5 9.5 ; M 7 8 11.5 8",
+            Icon::TextMode => "M 2 5 2 2 5 2 ; M 11 2 14 2 14 5 ; M 14 11 14 14 11 14 ; M 5 14 2 14 2 11 ; M 5 5 11 5 ; M 8 5 8 11.5",
             Icon::Sector => "A 3 13 10 270 360 ; M 3 3 3 13 13 13",
             Icon::Spline => "A 4.75 8 3.25 180 360 ; A 11.25 8 3.25 0 180 ; D 1.5 8 1 ; D 4.75 4.75 1 ; D 11.25 11.25 1 ; D 14.5 8 1",
             Icon::Polyline => "M 2 13 5 4 10 11 14 3",
@@ -376,6 +397,8 @@ impl Icon {
             Icon::Grid => "D 3 3 0.9 ; D 8 3 0.9 ; D 13 3 0.9 ; D 3 8 0.9 ; D 8 8 0.9 ; D 13 8 0.9 ; D 3 13 0.9 ; D 8 13 0.9 ; D 13 13 0.9",
             Icon::Pins => "R 5 5 6 6 ; D 8 2.5 1.1 ; D 8 13.5 1.1 ; M 8 3.5 8 5 ; M 8 11 8 12.5",
             Icon::RevisionMarks => "P 8 2.5 14 13.5 2 13.5 ; M 6 10.5 10 10.5",
+            // A symbol outlined in dashes behind a full one.
+            Icon::SwitchedOffOptions => "R 2 7 6 7 ; M 7 2 8 2 ; M 10 2 11 2 ; M 13 2 14 2 14 3 ; M 14 5 14 6 ; M 14 8 14 9 11 9 ; M 7 2 7 4",
             Icon::MacroBoxes => "M 2 5 2 2 5 2 ; M 11 2 14 2 14 5 ; M 14 11 14 14 11 14 ; M 5 14 2 14 2 11 ; M 7 2 9 2 ; M 7 14 9 14 ; M 2 7 2 9 ; M 14 7 14 9",
             Icon::WireColours => "C 8 8 6.5 ; D 5.5 6 1.1 ; D 9 4.5 1.1 ; D 11.5 7.5 1.1 ; D 6 10.5 1.1",
             Icon::Panes => "R 1.5 2.5 13 11 ; M 6 2.5 6 13.5 ; M 6 7.5 14.5 7.5",
@@ -420,6 +443,10 @@ impl Icon {
             Icon::Busbar => "R 1.5 3 13 2 ; R 1.5 7 13 2 ; R 1.5 11 13 2",
             Icon::Cutout => "R 1.5 1.5 13 13 ; C 8 8 3.5",
             Icon::RoutingPath => "M 2 14 2 9 8 9 8 4 14 4 ; D 2 14 1.1 ; D 14 4 1.1",
+            Icon::RouteByHand => "P 6 10 6 3 7 2 8 3 8 7 9.5 6.6 10 7.3 11.3 7 12 7.8 13 7.8 13.5 8.8 13.5 11 12.5 14.5 7 14.5 2.5 9.3 3.3 8.2 4.5 8.5 ; M 8 7 8 9 ; M 10 7.3 10 9.2 ; M 12 7.8 12 9.4",
+            Icon::FollowRoute => "M 4.5 1.5 4.5 14.5 ; M 14 3.5 10 3.5 8 5.5 8 14.5",
+            Icon::SlantRoute => "M 2 13 5 13 11 4 14 4 ; C 5 13 1.6 ; C 11 4 1.6",
+            Icon::RouteAutomatically => "M 13.5 8 13 10.5 11 12.8 8 13.5 5 12.8 3 10.5 2.5 8 3 5.5 5 3.2 8 2.5 11 3.2 12.5 4.8 ; M 13 1.5 13 5 9.5 5 ; M 5.5 10 5.5 7 10.5 7 ; D 5.5 10 1.1 ; D 10.5 7 1.1",
             Icon::Reservation => "R 2 2 12 12 ; M 2 7 7 2 ; M 2 12 12 2 ; M 7 14 14 7 ; M 12 14 14 12",
             Icon::Cube => "P 8 1.5 14 4.5 14 11.5 8 14.5 2 11.5 2 4.5 ; M 2 4.5 8 7.5 14 4.5 ; M 8 7.5 8 14.5",
             Icon::Cylinder => "E 8 4 5.5 2 ; M 2.5 4 2.5 12 ; M 13.5 4 13.5 12 ; M 2.5 12 3.5 13.2 5.5 13.8 8 14 10.5 13.8 12.5 13.2 13.5 12",
@@ -608,8 +635,23 @@ pub fn toggle_button(ui: &mut Ui, icon: Icon, label: &str, on: bool) -> Response
     if label.is_empty() {
         resp
     } else {
-        resp.on_hover_text(label)
+        resp.offered(label).on_hover_text(label)
     }
+}
+
+/// Room for an icon before the text of a menu entry or button; [`before_text`] paints the icon there.
+pub fn room<'a>(ui: &Ui) -> egui::Atom<'a> {
+    use egui::AtomExt as _;
+    egui::Atom::default().atom_size(Vec2::splat(ui.text_style_height(&egui::TextStyle::Button)))
+}
+
+/// Paints the icon of a menu entry or button (drawn as pressed when `on`) whose first part is [`room`].
+pub fn before_text(ui: &Ui, resp: &Response, icon: Icon, on: bool) {
+    let size = ui.text_style_height(&egui::TextStyle::Button);
+    let left = resp.rect.left() + ui.spacing().button_padding.x;
+    let rect = Rect::from_min_size(egui::pos2(left, resp.rect.center().y - size / 2.0), Vec2::splat(size));
+    let color = if resp.enabled() { ui.style().interact_selectable(resp, on).fg_stroke.color } else { ui.visuals().weak_text_color() };
+    paint(ui.painter(), rect, icon, color);
 }
 
 /// A button with an icon and a text beside it.
@@ -646,7 +688,7 @@ pub fn text_button_key(ui: &mut Ui, icon: Icon, text: &str, key: &str) -> Respon
         let pos = pos2(rect.max.x - ui.spacing().button_padding.x - g.size().x, rect.center().y - g.size().y / 2.0);
         ui.painter().galley_with_override_text_color(pos, g, ui.visuals().weak_text_color());
     }
-    resp
+    resp.offered(text)
 }
 
 /// The colour of the Discord brand.

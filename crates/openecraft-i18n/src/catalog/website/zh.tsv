@@ -295,7 +295,6 @@ Step by step	分步说明
 Switch the language while you work: menus, generated reports and check messages follow at once. Try it, this page and the demos switch too.	工作时切换语言：菜单、生成的报表和检查消息立即跟随。试试看，本页面和演示也会切换。
 Symbol libraries	符号库
 Symbol library	符号库
-Symbol: {}	符号：{}
 Tap to explore the panel	点按以浏览机柜
 Tap to work in the editor	点按以在编辑器中工作
 Teams and revisions	团队和修订
@@ -412,6 +411,7 @@ within the limit	在限值内
 {} electrical symbols of the category {}, drawn by OpenECraft, the free open source electrical CAE: {}	{} 个电气符号，属于类别“{}”，由免费开源电气 CAE OpenECraft 绘制：{}
 {} pages	{} 页
 {} projects that come with OpenECraft, from a lamp circuit to a whole building. Each has its sheets, its PDF and a link that opens it in the live demo.	OpenECraft 自带的 {} 个项目，从照明电路到整座建筑。每个项目都有图纸、PDF 以及在在线演示中打开它的链接。
+{} symbols	{} 个符号
 {} symbols of the category {} with their drawings, identifying letters and connection points. They come with OpenECraft, free to use in your schematics.	{} 个符号，属于类别“{}”，附带图形、标识字母和连接点。它们随 OpenECraft 提供，可在您的原理图中免费使用。
 {} – example project | OpenECraft	{} – 示例项目 | OpenECraft
 {} – schematic symbols | OpenECraft	{} – 原理图符号 | OpenECraft

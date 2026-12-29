@@ -519,3 +519,31 @@ fn the_import_of_3d_data_resolves_from_the_levels_of_this_computer_and_takes_its
     assert_eq!(set_in(&mut Values::new(), "import_tessellation", "FINE"), Ok(IMPORT_TESSELLATION));
     assert!(set_in(&mut Values::new(), IMPORT_UNIT, "ft").is_err(), "a unit that is no choice");
 }
+
+#[test]
+fn the_highest_planning_level_takes_a_whole_number_in_its_range() {
+    let mut prj = Project::default();
+    assert_eq!(max_planning_level(&prj), MAX_PLANNING_LEVEL_DEFAULT);
+    set(&mut prj, "max_planning_level", "1").unwrap();
+    assert_eq!(max_planning_level(&prj), 1);
+    assert!(set(&mut prj, MAX_PLANNING_LEVEL, "100").is_err());
+}
+
+#[test]
+fn the_placing_of_the_designations_is_the_pages_else_the_projects() {
+    let mut prj = Project::default();
+    assert_eq!(pin_label_placing(&prj, 0), PinLabelPlacing::default());
+    set(&mut prj, PIN_LABEL_SIDE, "Right").unwrap();
+    set(&mut prj, "pin_label_offset_x", "1,5").unwrap();
+    set(&mut prj, "pin_label_offset_y", "-2").unwrap();
+    assert_eq!(pin_label_placing(&prj, 0), PinLabelPlacing { right: Some(true), offset: [1.5, -2.0] });
+    for (key, value) in [(PIN_LABEL_OFFSET_X, "51"), (PIN_LABEL_OFFSET_Y, "far"), (PIN_LABEL_SIDE, "Middle")] {
+        assert!(set(&mut prj, key, value).is_err(), "{key} {value}");
+    }
+    // Each value of the page wins alone, a zero too.
+    let page = Object::Page(prj.pages[0].id);
+    properties::set(&mut prj, &page, "page.pin_label_offset_x", "0").unwrap();
+    assert_eq!(pin_label_placing(&prj, 0), PinLabelPlacing { right: Some(true), offset: [0.0, -2.0] });
+    properties::set(&mut prj, &page, "page.pin_label_side", "Left").unwrap();
+    assert_eq!(pin_label_placing(&prj, 0).right, Some(false));
+}

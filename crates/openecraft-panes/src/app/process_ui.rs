@@ -3,18 +3,20 @@
 //! loops of the pre-planning with their engineering status.
 
 use openecraft_ui::icons::{self, Icon};
+use openecraft_ui::row_menu::{self, Offered};
 use openecraft_i18n::{tr, tr_fmt};
 use super::typed_text::{parse_tags, typed_text};
 use crate::session::Session;
 use openecraft_api::Plugins;
-use openecraft_core::electrofluid::{self, DeviceGroup, GroupKind};
-use openecraft_core::engine::{FieldValue, Op, Origin, TypedOp};
-use openecraft_core::fluid::{self, Medium};
+use openecraft_core::electrofluid::{self, GroupKind};
+use openecraft_core::engine::{self, FieldValue, Op, Origin, TypedOp};
+use openecraft_core::fluid::{self, LineType, Medium};
+use openecraft_core::model::device_ref::DeviceText;
 use openecraft_core::model::{Project, ReportId, ReportKind, Wire};
 use openecraft_core::netlist::Net;
 use openecraft_core::process::{self, PctLoop, Status};
 use openecraft_core::symbols::Category;
-use egui::Color32;
+use egui::{Color32, RichText};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Tab {
@@ -56,9 +58,10 @@ pub fn trimmed(text: &str) -> String {
     text.trim().to_string()
 }
 
-pub fn tags_edit(ui: &mut egui::Ui, salt: impl std::hash::Hash + std::fmt::Debug, tags: &mut Vec<String>, hint: &str, width: f32) {
+/// A list of device tags typed as one text: the tags that stay keep their device.
+pub fn tags_edit(ui: &mut egui::Ui, salt: impl std::hash::Hash + std::fmt::Debug, tags: &mut Vec<DeviceText>, hint: &str, width: f32) {
     if let (_, Some(text)) = typed_text(ui, salt, &tags.join(" "), |t| parse_tags(t).join(" "), hint, width) {
-        *tags = parse_tags(&text);
+        openecraft_core::model::device_ref::set_texts(tags, parse_tags(&text));
     }
 }
 
@@ -136,10 +139,12 @@ pub fn process_action(session: &mut Session, plugins: &Plugins, st: &mut Process
     let (mut fluid, mut loops) = (fluid_now.clone(), loops_now.clone());
     match action {
         Action::AddGroup => {
-            let used = |t: &str| prj.fluid.groups.iter().any(|g| g.tag == t) || prj.all_tags().iter().any(|x| x == t);
-            let tag = (1..).map(|n| format!("-KH{n}")).find(|t| !used(t)).unwrap_or_default();
-            fluid.groups.push(DeviceGroup { tag, ..Default::default() });
-            step(session, "set_fluid_group", FieldValue::fluid(fluid_now), FieldValue::fluid(fluid));
+            // The group and the mark of its tag are one step; made from the project itself: the ops fit.
+            _ = session.edit_typed(Origin::Editor, "set_fluid_group", |prj| {
+                let mut next = Project::clone(prj);
+                electrofluid::add_group(&mut next);
+                Ok(engine::diff(prj, &next))
+            });
         }
         Action::RemoveGroup(i) => {
             if i < fluid.groups.len() {
@@ -263,16 +268,18 @@ pub fn hoses_tab(session: &mut Session, ui: &mut egui::Ui, jump: &mut Option<(us
             openecraft_ui::ui_kit::table("fluidnets").num_columns(6).spacing([10.0, 4.0]).show(ui, |ui| {
                 openecraft_ui::ui_kit::table_header(ui, &[tr("Net"), tr("Hose no."), tr("Line"), tr("Medium"), tr("Nominal size"), tr("Ports")]);
                 for n in &nets {
+                    let menu = row_menu::begin(ui, ("net", &n.net, &n.number));
                     ui.label(&n.net);
                     ui.label(&n.number);
                     ui.label(n.line.title());
                     ui.label(n.medium.title());
                     ui.label(&n.size);
                     let ports: Vec<String> = n.ports.iter().map(|p| format!("{} ({})", p.designation, p.kind.title())).collect();
-                    if ui.link(ports.join(", ")).clicked() {
+                    if ui.link(ports.join(", ")).offered(tr("Show")).clicked() {
                         *jump = n.ports.first().map(|p| (p.pin.page, session.prj.pages[p.pin.page].symbols[p.pin.sym].id));
                     }
                     ui.end_row();
+                    menu.end(ui);
                 }
             });
         });
@@ -296,13 +303,17 @@ pub fn groups_tab(session: &mut Session, ui: &mut egui::Ui, report: &mut Option<
             openecraft_ui::ui_kit::table_header(ui, &[tr("Group"), tr("Kind"), tr("Description"), tr("Places"), tr("Devices"), tr("Part"), ""]);
             let mut fluid = session.prj.fluid.clone();
             for (i, g) in fluid.groups.iter_mut().enumerate() {
-                ui.add(egui::TextEdit::singleline(&mut g.tag).desired_width(60.0));
+                let menu = row_menu::begin(ui, ("group", row_menu::content(g)));
+                let mut tag = g.tag.to_string();
+                if ui.add(egui::TextEdit::singleline(&mut tag).desired_width(60.0)).changed() {
+                    g.tag.set(tag);
+                }
                 egui::ComboBox::from_id_salt(("gkind", i)).selected_text(g.kind.title()).show_ui(ui, |ui| {
                     for k in GroupKind::ALL {
                         ui.selectable_value(&mut g.kind, k, k.title());
                     }
                 });
-                ui.add(egui::TextEdit::singleline(&mut g.description).desired_width(160.0));
+                ui.add(openecraft_ui::ui_kit::text_field(ui, &mut g.description, 160.0));
                 ui.add(egui::DragValue::new(&mut g.slots).range(0..=128).clamp_existing_to_range(false)).on_hover_text(tr("0 = not limited"));
                 tags_edit(ui, ("gmembers", i), &mut g.members, "-QM1 -QM2", 200.0);
                 ui.add(egui::TextEdit::singleline(&mut g.part).desired_width(100.0));
@@ -310,6 +321,7 @@ pub fn groups_tab(session: &mut Session, ui: &mut egui::Ui, report: &mut Option<
                     *action = Some(Action::RemoveGroup(i));
                 }
                 ui.end_row();
+                menu.end(ui);
             }
             open_fluid(session, fluid);
         });
@@ -345,21 +357,22 @@ pub fn electro_fluid_tab(session: &mut Session, st: &mut ProcessUi, ui: &mut egu
             openecraft_ui::ui_kit::table_header(ui, &[tr("Fluid device"), tr("Function"), tr("Electrical devices"), tr("Status")]);
             let mut fluid = session.prj.fluid.clone();
             for (tag, function, solenoids, target) in rows {
-                if ui.link(&tag).clicked() {
+                let menu = row_menu::begin(ui, ("electrofluid", &tag));
+                if ui.link(&tag).offered(tr("Show")).clicked() {
                     *jump = Some(target);
                 }
                 ui.label(function);
-                let mut els = fluid.links.get(&tag).cloned().unwrap_or_default();
+                let mut els = fluid.links.get(tag.as_str()).cloned().unwrap_or_default();
                 let before = els.clone();
                 tags_edit(ui, ("links", &tag), &mut els, "-MB1", 160.0);
                 if els != before {
                     if els.is_empty() {
-                        fluid.links.remove(&tag);
+                        fluid.links.remove(tag.as_str());
                     } else {
-                        fluid.links.insert(tag.clone(), els.clone());
+                        fluid.links.insert(tag.as_str().into(), els.clone());
                     }
                 }
-                let missing: Vec<&String> = els.iter().filter(|e| !idx.devices.contains_key(*e)).collect();
+                let missing: Vec<&str> = els.iter().map(|e| e.as_str()).filter(|e| !idx.devices.contains_key(*e)).collect();
                 if solenoids > 0 && els.is_empty() {
                     ui.colored_label(crate::style::warning(), tr("Solenoid not linked"));
                 } else if !missing.is_empty() {
@@ -370,6 +383,7 @@ pub fn electro_fluid_tab(session: &mut Session, st: &mut ProcessUi, ui: &mut egu
                     ui.label("");
                 }
                 ui.end_row();
+                menu.end(ui);
             }
             open_fluid(session, fluid);
         });
@@ -395,17 +409,18 @@ pub fn loops_tab(session: &mut Session, ui: &mut egui::Ui, jump: &mut Option<(us
             openecraft_ui::ui_kit::table_header(ui, &[tr("PCT loop"), tr("Description"), tr("Range"), tr("Further devices"), tr("Functions"), tr("Devices"), tr("Status"), ""]);
             let mut defined = session.prj.pct_loops.clone();
             for l in &loops {
+                let menu = row_menu::begin(ui, ("loop", &l.name));
                 match defined.iter().position(|d| d.name == l.name) {
                     Some(i) => {
                         let d = &mut defined[i];
                         ui.add(egui::TextEdit::singleline(&mut d.name).desired_width(60.0));
-                        ui.add(egui::TextEdit::singleline(&mut d.description).desired_width(200.0));
+                        ui.add(openecraft_ui::ui_kit::text_field(ui, &mut d.description, 200.0));
                         ui.add(egui::TextEdit::singleline(&mut d.range).desired_width(100.0));
                         tags_edit(ui, ("ldevices", i), &mut d.devices, "-KF101", 120.0);
                     }
                     None => {
                         ui.label(&l.name);
-                        if ui.button(tr("Add to the pre-planning")).clicked() {
+                        if ui.button(tr("Add to the pre-planning")).offered(tr("Add to the pre-planning")).clicked() {
                             *action = Some(Action::DefineLoop(l.name.clone()));
                         }
                         ui.label("");
@@ -413,7 +428,7 @@ pub fn loops_tab(session: &mut Session, ui: &mut egui::Ui, jump: &mut Option<(us
                     }
                 }
                 let funcs = l.functions.join(", ");
-                if l.target.is_some() && ui.link(&funcs).clicked() {
+                if l.target.is_some() && ui.link(&funcs).offered(tr("Show")).clicked() {
                     *jump = l.target;
                 } else if l.target.is_none() {
                     ui.weak(tr("not in the P&ID"));
@@ -425,8 +440,89 @@ pub fn loops_tab(session: &mut Session, ui: &mut egui::Ui, jump: &mut Option<(us
                     *action = Some(Action::RemoveLoop(l.name.clone()));
                 }
                 ui.end_row();
+                menu.end(ui);
             }
             open_loops(session, defined);
         });
+    });
+}
+
+/// Properties of a wire of a fluid net (hose / pipe); they apply to the whole hose.
+pub fn hose_properties(session: &mut Session, ui: &mut egui::Ui, id: u64) {
+    let Some(net) = session.analysis.open.net_of_wire(id).cloned() else { return };
+    let (medium, size, color, length) = openecraft_core::fluid::props_of(&session.prj, &net);
+    ui.label(RichText::new(tr_fmt!("Hose / pipe {}", net.name)).strong());
+    let hoses: Vec<fluid::Hose> = fluid::hoses(&session.prj, &session.analysis.open).into_iter().filter(|h| h.net == net.name).collect();
+    if !hoses.is_empty() {
+        let lines: Vec<String> = hoses.iter().map(|h| format!("{} – {}", h.from, h.to)).collect();
+        ui.label(RichText::new(lines.join("\n")).monospace());
+    }
+    if let Some(line) = fluid::fluid_nets(&session.prj, &session.analysis.open).into_iter().find(|n| n.net == net.name).map(|n| n.line) {
+        ui.weak(line.title());
+    }
+    ui.separator();
+    let number_now = openecraft_core::wirenum::number_of(&session.prj, &net);
+    let mut number = None;
+    let first = openecraft_core::wirenum::wires_of(&session.prj, &net).first().map(|w| (w.medium, w.cross_section.clone(), w.color.clone(), w.length));
+    let (mut m, mut s, mut c, mut l) = first.clone().unwrap_or((None, String::new(), String::new(), 0.0));
+    let config_now = fluid::config_of(&session.prj, &net);
+    let mut cfg = config_now.clone();
+    let defaults = session.prj.fluid.clone();
+    egui::Grid::new("hoseprops").num_columns(2).show(ui, |ui| {
+        ui.label(tr("Hose number"));
+        number = typed_text(ui, "hnumber", &number_now, trimmed, tr("not numbered"), 90.0).1;
+        ui.end_row();
+        ui.label(tr("Type"));
+        egui::ComboBox::from_id_salt("hline").selected_text(cfg.line.title()).show_ui(ui, |ui| {
+            for t in LineType::ALL {
+                ui.selectable_value(&mut cfg.line, t, t.title());
+            }
+        });
+        ui.end_row();
+        ui.label(tr("Medium"));
+        medium_combo(ui, "hmedium", &mut m, defaults.medium);
+        ui.end_row();
+        ui.label(tr("Nominal size"));
+        let (r, typed) = typed_text(ui, "hsize", &s, trimmed, &defaults.size, 90.0);
+        r.on_hover_text(tr("Outer diameter (e.g. 8 mm) or DN"));
+        s = typed.map_or(s.clone(), |t| trimmed(&t));
+        ui.end_row();
+        ui.label(tr("Colour"));
+        c = typed_text(ui, "hcolor", &c, trimmed, &defaults.color, 90.0).1.map_or(c.clone(), |t| trimmed(&t));
+        ui.end_row();
+        ui.label(tr("Length"));
+        ui.add(egui::DragValue::new(&mut l).speed(0.05).range(0.0..=1000.0).clamp_existing_to_range(false).suffix(" m"));
+        ui.end_row();
+        ui.label(tr("Part"));
+        ui.add(openecraft_ui::ui_kit::text_field(ui, &mut cfg.part, 110.0)).on_hover_text(tr("Hose / tube / pipe, sold by the metre"));
+        ui.end_row();
+        ui.label(tr("Fitting at the start"));
+        ui.add(egui::TextEdit::singleline(&mut cfg.fitting_a).hint_text("QS-1/8-8").desired_width(110.0));
+        ui.end_row();
+        ui.label(tr("Fitting at the end"));
+        ui.add(egui::TextEdit::singleline(&mut cfg.fitting_b).hint_text("QS-1/8-8").desired_width(110.0));
+        ui.end_row();
+        ui.label(tr("Max. pressure"));
+        ui.add(egui::DragValue::new(&mut cfg.pressure).speed(0.5).range(0.0..=1000.0).clamp_existing_to_range(false).suffix(" bar"));
+        ui.end_row();
+        ui.label(tr("Min. bend radius"));
+        ui.add(egui::DragValue::new(&mut cfg.bend_radius).speed(1.0).range(0.0..=5000.0).clamp_existing_to_range(false).suffix(" mm"));
+        ui.end_row();
+    });
+    ui.weak(tr_fmt!("Resulting: {} · {} · {} · {} m", medium.title(), size, color, format!("{length:.2}")));
+    for h in &hoses {
+        if let Some(r) = &h.routed {
+            ui.weak(tr_fmt!("Routed in {}: {} m, {} bends", r.enclosure, format!("{:.2}", r.length), r.bends));
+        }
+    }
+    let props = (first != Some((m, s.clone(), c.clone(), l)) || cfg != config_now).then(|| HoseProps { medium: m, size: s, color: c, length: l, hose: (!cfg.is_default()).then_some(cfg) });
+    let number = number.filter(|n| n.trim() != number_now);
+    if props.is_none() && number.is_none() {
+        return;
+    }
+    // The hose and its number as one change, open while the user types or drags.
+    _ = super::open_copy(session, |prj| {
+        edit_hose(prj, &net, props.as_ref(), number.as_deref());
+        Ok(())
     });
 }

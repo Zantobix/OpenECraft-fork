@@ -1,4 +1,5 @@
 use super::*;
+use super::super::tests::opened_demo;
 // uses of the module
 use super::super::App;
 use super::super::test_steps::{one_step, refused};
@@ -7,20 +8,13 @@ use openecraft_api::Plugins;
 use openecraft_core::model::Project;
 use openecraft_core::numbering::{DeviceNumbering, PageNumbering};
 
-fn app() -> (egui::Context, App) {
-    let ctx = egui::Context::default();
-    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
-    app.replace_project(openecraft_core::sample::demo_project(), None);
-    (ctx, app)
-}
-
 fn devices() -> DeviceNumbering {
     DeviceNumbering { start: 5, ..Default::default() }
 }
 
 #[test]
 fn drawing_the_windows_writes_nothing() {
-    let (ctx, mut app) = app();
+    let (ctx, mut app) = opened_demo();
     app.numbering_ui.show_devices = true;
     app.numbering_ui.show_pages = true;
     let (rev, writes) = (app.session.history.rev, app.session.prj.writes());
@@ -95,7 +89,7 @@ fn a_refused_numbering_changes_nothing_and_makes_no_step() {
 
 #[test]
 fn the_window_draws_with_the_plugin_switched_off_and_writes_nothing() {
-    let (ctx, mut app) = app();
+    let (ctx, mut app) = opened_demo();
     app.plugins.set_enabled("devices", false);
     app.numbering_ui.show_devices = true;
     app.numbering_ui.devices = devices();
@@ -178,7 +172,7 @@ fn a_blank_format_is_the_default_in_the_preview_and_in_the_command() {
 
 #[test]
 fn the_device_tag_settings_are_written_once_they_can_be_read_and_follow_undo() {
-    let (ctx, mut app) = app();
+    let (ctx, mut app) = opened_demo();
     let frame = |app: &mut App| {
         ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200., 900.))), ..Default::default() }, |ui| {
             app.device_tags_body(ui);

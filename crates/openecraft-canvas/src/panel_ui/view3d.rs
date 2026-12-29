@@ -8,10 +8,11 @@ use openecraft_core::engine::CopyOnWrite;
 use openecraft_i18n::{tr, tr_fmt};
 use super::gpu3d::{Camera, Frame, NEAR};
 use super::nav3d;
+use super::pairs_ui::Seen3d;
 use crate::commands::Cmd;
 use crate::gestures::{MouseAction, Role};
 use super::routing_ui::{ControlDrag, RouteMenu, RouteRef, PICK};
-use super::scene3d::{Scene3d, EQUIPMENT, ON_TOP};
+use super::scene3d::{Highlight, Scene3d, SceneFace, EQUIPMENT, FACE_RUN, ON_TOP};
 use super::{PanelUi, RoofTarget, Tool, DOOR_ANGLES, OUTER_WALLS};
 use openecraft_core::geom::p;
 use openecraft_core::model::Project;
@@ -20,6 +21,11 @@ use openecraft_core::parts::vec3::{self, dot, sub, Orbit, V3};
 use openecraft_core::analysis::Analysis;
 use openecraft_ui::view_cube::{self, Action, ViewCube};
 use egui::{vec2, Color32, PointerButton, Pos2, Rect, Sense, Stroke, Vec2};
+
+/// The tools behind the view settings in the row of buttons of the 3D view.
+const ROUTE_TOOLS: [Cmd; 2] = [Cmd::LayoutRouteByHand, Cmd::LayoutFollowRoute];
+/// The space with the line before them.
+const TOOL_GAP: f32 = 9.0;
 
 impl PanelUi {
     /// Opens or closes the door in the 3D view.
@@ -34,11 +40,58 @@ impl PanelUi {
         }
     }
 
+    /// Whether the 3D view draws item `id` of enclosure `k` as a cable duct with a cover.
+    pub(super) fn covered_duct(prj: &Project, (k, id): (usize, u64)) -> bool {
+        let e = &prj.layout.enclosures[k];
+        !e.is_room() && e.item(id).is_some_and(|i| i.kind == ItemKind::Duct)
+    }
+
+    /// The entry of the context menu of a cable duct for the covers of all ducts
+    /// (Layout space › Show › Open cable ducts).
+    fn covers_entry(&mut self, ui: &mut egui::Ui) {
+        if !self.menu_on_duct {
+            return;
+        }
+        let text = if self.open_ducts { tr("Show all duct covers") } else { tr("Hide all duct covers") };
+        if ui.button(text).clicked() {
+            self.toggle_view_setting(Cmd::LayoutOpenDucts);
+            ui.close();
+        }
+        ui.separator();
+    }
+
     /// 3D view of the current enclosure without the toolbar (wiring assistant).
     pub fn view_3d_current(&mut self, ui: &mut egui::Ui, prj: &mut Project, an: &Analysis) {
         if let Some(ei) = self.enclosure_index(prj) {
+            self.look_only = true;
             self.view_3d(ui, &mut CopyOnWrite::direct(prj), ei, an);
+            self.look_only = false;
         }
+    }
+
+    /// The item under `ptr` in the 3D view of the current enclosure drawn in `rect`, seen
+    /// with its camera: what a click there picks before wires and mounting planes (the
+    /// boxes of the equipment through the tree of the scene). `None` before the view was
+    /// shown. The 3D view benchmark measures picking with it.
+    pub fn item_at_3d(&mut self, ctx: &egui::Context, prj: &Project, an: &Analysis, rect: Rect, ptr: Pos2) -> Option<(usize, u64)> {
+        let ei = self.enclosure_index(prj)?;
+        let (eye, right, up, fwd) = self.cam?.basis();
+        let shown = self.shown_3d(prj, ei);
+        let scene = self.scene_3d(ctx, prj, an, ei, &shown);
+        pick_face(&scene, &Camera { eye, right, up, fwd, f: rect.height() * 1.3 }, rect, ptr).and_then(|t| t.0)
+    }
+
+    /// The wires, cables and tubes of the 3D scene are being laid out on their thread: it is
+    /// built again when that is done. The 3D view benchmark waits for it.
+    pub fn laying_out_3d(&self) -> bool {
+        self.layouts.progress().is_some()
+    }
+
+    /// The bytes of the vertices the graphics card gets for the 3D scene shown last: with
+    /// the models drawn as instances of their meshes, and without (a graphics card without
+    /// instances); 0 before one was shown. The 3D view benchmark reports them.
+    pub fn vertex_bytes_3d(&self) -> (usize, usize) {
+        self.scene.as_ref().map_or((0, 0), |s| (super::gpu3d::vertex_bytes(s, true), super::gpu3d::vertex_bytes(s, false)))
     }
 
     /// Enclosures shown in the 3D view with their poses in view coordinates (x right,
@@ -153,6 +206,20 @@ impl PanelUi {
                 self.start_plane_drag(prj, ei, origin);
             }
         }
+        // A selected item dragged moves too, with no modifier held (those pan and orbit).
+        let pose = shown.iter().find(|s| s.0 == ei).map(|s| s.1);
+        if let (true, Some(pose), Some(origin)) = (resp.drag_started_by(PointerButton::Primary) && self.plane_drag.is_none() && !self.look_only && self.shut.is_none() && !self.selection.is_empty() && ui.input(|i| i.modifiers.is_none()), pose, ui.input(|i| i.pointer.press_origin())) {
+            let (eye, right, up, fwd) = self.cam.unwrap_or(fitted).basis();
+            let camera = Camera { eye, right, up, fwd, f };
+            let hit = pick_face(&scene, &camera, rect, origin).and_then(|t| Some((t.0?, t.2)));
+            let seen = Seen3d { pose, eye, f, forward: fwd, through: &|q| camera.unproject(q - rect.center(), 1000.0), screen: &|v| camera.project(rect.center(), v) };
+            self.start_drag_3d(prj, ei, &seen, hit, origin);
+        }
+        let hanging = matches!(self.tool, Tool::PlaceDevice(_)) && !self.look_only && !self.whole_site() && !prj.layout.enclosures[ei].is_room();
+        // The keys of a control point selected or of a tool go first.
+        let marker = self.marker_selected(prj, an).is_some();
+        let keys = (self.keys_active || resp.hovered()) && !ui.ctx().egui_wants_keyboard_input();
+        let taken = keys && self.selection.is_empty() && self.selected_plane.is_none() && matches!(self.tool, Tool::Select | Tool::RouteByHand | Tool::FollowRoute) && self.hand_keys(ui, prj, an);
         let cam = self.cam.get_or_insert(fitted);
         let mut moved = false;
         // Orbit and pan by the gestures chosen (left button; right or middle button or
@@ -163,14 +230,18 @@ impl PanelUi {
         let gesture = openecraft_ui::nav::read(ui, &resp);
         // A control point of the selected wire, cable or tube dragged (where it was drawn in the
         // last frame) moves instead of the camera.
-        if resp.drag_started_by(PointerButton::Primary) && self.control_drag.is_none() {
+        if resp.drag_started_by(PointerButton::Primary) && self.control_drag.is_none() && self.shut.is_none() {
             let origin = ui.input(|i| i.pointer.press_origin());
             let near = origin.and_then(|o| self.handles_3d.iter().filter(|(s, ..)| s.distance(o) <= super::routing_ui::pick()).min_by(|a, b| a.0.distance(o).total_cmp(&b.0.distance(o))));
             if let (Some((_, h, v, z)), Some(key)) = (near.cloned(), control_key) {
-                self.control_drag = Some(ControlDrag { key, index: h.index, at: h.at, from: h.at, view: Some((v, z)) });
+                self.control_drag = Some(ControlDrag { key, index: h.index, at: h.at, from: h.at, view: Some((v, z)), point: None });
             }
         }
-        let drag = if gesture.touch || self.control_drag.is_some() || self.plane_drag.is_some() { None } else { gestures.drag_of(&[MouseAction::Pan3d, MouseAction::Orbit3d], &resp, mods) };
+        if gesture.touch && !self.look_only {
+            // Fingers navigating end a move of the first one: nothing is moved.
+            self.drag_3d = None;
+        }
+        let drag = if gesture.touch || self.drag_3d.is_some() || self.control_drag.is_some() || self.plane_drag.is_some() { None } else { gestures.drag_of(&[MouseAction::Pan3d, MouseAction::Orbit3d], &resp, mods) };
         match drag {
             Some(MouseAction::Pan3d) => nav3d::pan(cam, resp.drag_delta(), f),
             Some(_) => nav3d::orbit(cam, self.prefs_3d.orbit_drag(resp.drag_delta())),
@@ -184,7 +255,10 @@ impl PanelUi {
         if (self.keys_active || resp.hovered()) && !ui.ctx().egui_wants_keyboard_input() {
             let sc = crate::shortcuts::get(ui.ctx());
             let ((dir, fast), home, del) = ui.input(|i| (nav3d::held(i, &sc, gestures.modifier(Role::Faster3d)), sc.cmd_pressed(i, Cmd::FitPage), sc.cmd_pressed(i, Cmd::Delete)));
-            delete = del;
+            delete = del && !taken;
+            // The key of the next handle does not move the eye, nor any while an item is dragged.
+            let dir = if self.drag_3d.is_some() || hanging && ui.input(|i| sc.action_down(i, crate::shortcuts::Action::NextHandle, i.modifiers)) { [0.0; 4] } else { dir };
+            let dir = if marker { nav3d::without_arrows(&ui.input(|i| i.clone()), dir) } else { dir };
             if dir.iter().any(|d| *d != 0.0) {
                 nav3d::keys(cam, dir, fast, dt, &surface);
                 moved = true;
@@ -217,7 +291,8 @@ impl PanelUi {
 
         let picking = resp.clicked_by(PointerButton::Primary);
         let menu_pick = resp.secondary_clicked();
-        let focusing = gestures.double_clicked(MouseAction::Focus3d, &resp, mods);
+        // (Selecting a route to follow and setting the start on it may come as quickly as a double-click.)
+        let focusing = gestures.double_clicked(MouseAction::Focus3d, &resp, mods) && self.tool != Tool::FollowRoute;
         // A part of the installation menu goes where a wall or the ceiling of a room shown
         // is clicked.
         let rooms: Vec<usize> = shown.iter().map(|s| s.0).filter(|&k| prj.layout.enclosures[k].is_room()).collect();
@@ -228,15 +303,17 @@ impl PanelUi {
         let hover = resp.hover_pos().filter(|_| placing.is_some());
         // The tool that places a mounting plane needs the face under the pointer too.
         let planning = matches!(self.tool, Tool::Plane(_));
+        let highlight = self.highlight_3d(an, &shown);
+        let tints = self.tints_3d(&scene, ei, &highlight);
         let prims = if self.gpu_3d && !self.gpu.failed() {
-            painter.add(self.gpu.shape(ui.ctx(), rect, scene.clone(), Frame { camera, opacity, hide_front, background }));
+            painter.add(self.gpu.shape(ui.ctx(), rect, scene.clone(), Frame { camera, opacity, hide_front, background, tints: tints.clone(), highlight: highlight.clone() }));
             // The faces under the pointer are only needed to focus on one, for the part
             // shown where it would go, for the tool that places a mounting plane and for the
             // sheets of the mounting planes clicked (a click picks through the tree of the boxes).
             let sheets = picking && !prj.layout.enclosures[ei].planes.is_empty();
-            if focusing || hover.is_some() || (picking && placing.is_some()) || planning || sheets { project(&scene, &camera, rect, opacity, hide_front) } else { Vec::new() }
+            if focusing || hover.is_some() || (picking && placing.is_some()) || planning || sheets || self.hand_needs_faces() { project(&scene, &tints, &highlight, &camera, rect, opacity, hide_front) } else { Vec::new() }
         } else {
-            let prims = project(&scene, &camera, rect, opacity, hide_front);
+            let prims = project(&scene, &tints, &highlight, &camera, rect, opacity, hide_front);
             paint(&painter, &prims);
             prims
         };
@@ -246,8 +323,11 @@ impl PanelUi {
                 painter.line_segment([pa.0, pb.0], stroke);
             }
         }
+        // Only names that land in the view are laid out (thousands in a large layout);
+        // warnings are readable from anywhere.
+        let in_view = rect.expand(100.0);
         for label in &scene.labels {
-            if let Some((q, z)) = project_view(label.at) {
+            if let Some((q, z)) = project_view(label.at).filter(|(q, _)| label.warning || in_view.contains(*q)) {
                 let size = (label.size * 0.25 * camera.f / z).clamp(0.0, 18.0);
                 if label.warning {
                     // Readable from anywhere: on a pale box, in the colour of errors.
@@ -260,7 +340,10 @@ impl PanelUi {
                 }
             }
         }
-        for q in scene.branches.iter().filter_map(|q| project_view(*q)) {
+        // The branch points near enough to tell apart (level of detail): thousands of
+        // them in a large layout seen from afar cost more to draw than the whole scene.
+        let near = |(q, z): &(Pos2, f32)| *z <= BRANCH_DEPTH * camera.f && in_view.contains(*q);
+        for q in scene.branches.iter().filter_map(|q| project_view(*q)).filter(near) {
             painter.circle(q.0, 3.5, Color32::WHITE, Stroke::new(1.5, Color32::from_rgb(60, 60, 60)));
         }
         // While the 3D routing is searched again after a change, the routes shown are
@@ -351,6 +434,20 @@ impl PanelUi {
                 }
             }
         }
+        // The selected item dragged, or the device to place hanging on the pointer.
+        let mut aim = None;
+        if let Some(pose) = pose {
+            let seen = Seen3d { pose, eye, f, forward: fwd, through: &|q| camera.unproject(q - rect.center(), 1000.0), screen: &project_view };
+            // Not in the view of an assistant beside the one the item is dragged in.
+            if self.drag_3d.is_some() && !self.look_only {
+                aim = self.drag_in_3d(ui, &resp, &painter, prj, an, ei, &seen);
+            } else if hanging {
+                aim = self.place_in_3d(ui, &resp, &painter, prj, ei, &seen, picking);
+                if picking {
+                    return;
+                }
+            }
+        }
         // An accessory dragged from the parts management: where it fits.
         if let Some(pose) = shown.iter().find(|s| s.0 == ei).map(|s| s.1) {
             self.accessory_drop_3d(ui, &resp, prj, ei, &pose, &project_view);
@@ -368,40 +465,129 @@ impl PanelUi {
         }
         // The control points of the selected wire, cable or tube; one dragged follows the pointer
         // at the depth it had, the route is searched through it where it is dropped.
+        self.hand_asked(prj, an);
         let pos = panel::positions(&prj.layout);
         let to_view = |room: Option<usize>, q: V3| super::scene3d::layout_to_view(prj, &shown, &pos, ei, room, q);
-        let room_of = |k: usize| prj.layout.enclosures[k].is_room().then_some(k);
-        if let Some(d) = self.control_drag.as_mut() {
+        // A control point goes through its own enclosure, and so do its rays, however far they
+        // reach.
+        let door_angle = self.door_angle;
+        let through = |k: Option<usize>, leaf: Option<usize>, q: V3| match k.and_then(|k| shown.iter().find(|s| s.0 == k)) {
+            Some(&(k, pose)) => {
+                let e = &prj.layout.enclosures[k];
+                let q = [q[0] - pos[k][0], e.height - (q[1] - pos[k][1]), q[2] - pos[k][2]];
+                // On the door as far as that is open.
+                pose.apply(match leaf.and_then(|l| panel::doors::leaves(e).get(l).cloned()) {
+                    Some(leaf) => super::door_swing(e, &leaf, door_angle, q),
+                    None => q,
+                })
+            }
+            None => to_view(None, q),
+        };
+        let from = self.ray_origin(prj, an).map(|h| (h.enclosure, h.leaf));
+        let hand_view = |q: V3| through(from.map(|f| f.0), from.and_then(|f| f.1), q);
+        let hand_screen = |v: V3| project_view(v);
+        let space = |ptr: Pos2| super::hand_ui::Space3d { to_view: &hand_view, through: &through, door_angle, shown: &shown, screen: &hand_screen, eye, toward: vec3::norm(sub(camera.unproject(ptr - rect.center(), 1000.0), eye)) };
+        if let Some(d) = self.control_drag.clone() {
             let ptr = ui.input(|i| i.pointer.hover_pos()).or_else(|| resp.interact_pointer_pos());
-            let room = prj.layout.controls.iter().find(|c| c.key == d.key).and_then(|c| c.points.get(d.index)).and_then(|p| prj.layout.enclosures.iter().position(|e| e.id == p.enclosure)).and_then(room_of);
+            let dragged = prj.layout.control(&d.key).and_then(|c| c.points.get(d.index).copied());
+            let within = dragged.and_then(|p| prj.layout.enclosures.iter().position(|e| e.id == p.enclosure));
+            let leaf = dragged.and_then(|p| super::routing_ui::leaf_of(prj, &p));
             if let (Some((v0, z)), Some(ptr)) = (d.view, ptr) {
                 let moved = sub(camera.unproject(ptr - rect.center(), z), v0);
                 // Back to layout coordinates along the axes of the view there.
-                let base = to_view(room, d.from);
+                let base = through(within, leaf, d.from);
                 let axis = |k: usize| {
                     let mut q = d.from;
                     q[k] += 1.0;
-                    sub(to_view(room, q), base)
+                    sub(through(within, leaf, q), base)
                 };
-                d.at = std::array::from_fn(|k| d.from[k] + dot(moved, axis(k)));
-                let shift = sub(d.at, d.from);
-                self.status = format!("ΔX {:.0}  ΔY {:.0}  ΔZ {:.0} mm", shift[0], shift[1], shift[2]);
+                let level = std::array::from_fn(|k| d.from[k] + dot(moved, axis(k)));
+                let view = |q: V3| through(within, leaf, q);
+                self.drag_marker_3d(prj, an, &super::hand_ui::Space3d { to_view: &view, ..space(ptr) }, ptr, under(ptr), Some(level));
                 ui.ctx().request_repaint();
             }
         }
         let dropped = self.control_drag.is_some() && !ui.input(|i| i.pointer.button_down(PointerButton::Primary));
         self.handles_3d.clear();
         for h in self.control_handles(prj, an) {
-            let v = to_view(room_of(h.enclosure), h.at);
+            let v = through(Some(h.enclosure), h.leaf, h.at);
             if let Some((s, z)) = project_view(v) {
                 super::routing_ui::draw_handle(&painter, s, &h);
                 self.handles_3d.push((s, h, v, z));
             }
         }
+        // Where a route runs nearest to the pointer on the screen.
+        let on_route = |prj: &Project, key: &str, ptr: Pos2| {
+            type Part = (Option<usize>, Option<(usize, usize)>);
+            let flat = |(leg, door): Part, v: V3| project_view(door.map_or_else(|| to_view(leg, v), |(k, leaf)| through(Some(k), Some(leaf), v))).map(|s| p(s.0.x, s.0.y));
+            let ways = an.routing.item(key).map(|it| it.ways(&prj.layout, &pos)).unwrap_or_default();
+            let near = super::routing_ui::nearest_on(ways.iter().flat_map(|w| w.points.windows(2).map(move |s| ((w.leg, w.door), s[0], s[1]))), flat, p(ptr.x, ptr.y));
+            near
+        };
+        // The one followed, while a place on it is set.
+        for way in self.open_leader().and_then(|k| an.routing.item(&k)).map(|it| it.ways(&prj.layout, &pos)).unwrap_or_default() {
+            let at = |v: V3| project_view(way.door.map_or_else(|| to_view(way.leg, v), |(k, leaf)| through(Some(k), Some(leaf), v))).map(|s| s.0);
+            for (a, b) in way.points.windows(2).filter_map(|s| at(s[0]).zip(at(s[1]))) {
+                painter.line_segment([a, b], Stroke::new(3.0, super::follow_ui::leader_color()));
+            }
+        }
+        // Laying a route by hand: a click on a control point selects it, one on a surface or
+        // a ray sets the next one, one on a route picks it.
+        let pointer = resp.hover_pos().or_else(|| resp.interact_pointer_pos());
+        self.draw_hand_3d(&painter, prj, an, &space(pointer.unwrap_or(rect.center())), pointer, pointer.filter(|_| self.hand_needs_faces()).and_then(under));
+        if let Some(ptr) = resp.interact_pointer_pos().filter(|_| picking && placing.is_none()) {
+            let shown: Vec<(Pos2, super::routing_ui::Handle)> = self.handles_3d.iter().map(|(s, h, ..)| (*s, h.clone())).collect();
+            if self.tool != Tool::FollowRoute && self.click_marker(super::routing_ui::handle_near(&shown, ptr).as_ref(), prj, an) {
+                return;
+            }
+            if self.tool == Tool::RouteByHand && self.control_key(an).is_some() {
+                let point = self.aimed_3d(prj, an, &space(ptr), ptr, under(ptr));
+                self.hand_3d(prj, an, point.map(|p| p.0));
+                return;
+            }
+            if self.tool == Tool::FollowRoute {
+                let more = ui.input(|i| i.modifiers.command || i.modifiers.shift);
+                self.take_followers(prj, an);
+                self.deselect();
+                // Not one of those that follow: the next one lying there.
+                // The one it runs beside now goes first: in a bundle others lie beside that.
+                let open = self.open_leader().filter(|k| !more && on_route(prj, k, ptr).is_some_and(|(_, d)| d <= PICK));
+                let mut picked = open.clone();
+                for _ in 0..if open.is_some() { 0 } else { 8 } {
+                    self.pick_3d(prj, an, &scene, &camera, rect, &project_view, ptr);
+                    picked = self.control_key(an);
+                    if more || !picked.as_ref().is_some_and(|k| self.follows_now(k)) {
+                        break;
+                    }
+                }
+                let on = picked.and_then(|k| on_route(prj, &k, ptr).map(|(at, _)| (k, at)));
+                self.follow_click(prj, an, on, more);
+                return;
+            }
+            if self.tool == Tool::LayUnder {
+                self.take_follower(an);
+                let follower = self.hand.follower.clone();
+                self.deselect();
+                self.pick_3d(prj, an, &scene, &camera, rect, &project_view, ptr);
+                let mut picked = self.control_key(an);
+                if picked.is_some() && picked == follower {
+                    // Not itself: the next one lying there.
+                    self.pick_3d(prj, an, &scene, &camera, rect, &project_view, ptr);
+                    picked = self.control_key(an);
+                }
+                self.follow_3d(prj, an, picked);
+                return;
+            }
+        }
         // A right click selects what is under the pointer for the context menu: a control
         // point of the selected wire, cable or tube, or a wire, cable or tube to add one to.
         if let Some(ptr) = resp.interact_pointer_pos().filter(|_| menu_pick && placing.is_none()) {
-            self.route_menu = None;
+            (self.route_menu, self.ferrule_clicked) = (None, None);
+            if self.tool == Tool::FollowRoute {
+                self.take_followers(prj, an);
+            }
+            // The duct itself, also where a wire in it is picked.
+            self.menu_on_duct = pick_face(&scene, &camera, rect, ptr).and_then(|t| t.0).is_some_and(|at| Self::covered_duct(prj, at));
             let shown: Vec<(Pos2, super::routing_ui::Handle)> = self.handles_3d.iter().map(|(s, h, ..)| (*s, h.clone())).collect();
             let near = super::routing_ui::handle_near(&shown, ptr);
             match (near, self.control_key(an)) {
@@ -409,10 +595,10 @@ impl PanelUi {
                 _ => {
                     // The route selected stays where it is drawn under the pointer (the
                     // wires of a duct lie side by side there: the one chosen by clicking);
-                    // otherwise what is under the pointer is picked.
+                    // otherwise what is under the pointer is picked, but while one is laid by hand.
                     let drawn_here = |ui: &PanelUi| {
                         let (wire, route) = (ui.wire_index(an), ui.selected_route.as_deref());
-                        scene.picks.iter().any(|(a, b, target)| {
+                        scene.picks_near(&camera, rect, ptr, PICK).into_iter().map(|i| &scene.picks[i]).any(|(a, b, target)| {
                             let mine = match target {
                                 RouteRef::Wire(wi) => wire == Some(*wi),
                                 RouteRef::Item(key) => route == Some(key.as_str()),
@@ -422,22 +608,26 @@ impl PanelUi {
                             openecraft_core::geom::dist_to_segment(p(ptr.x, ptr.y), p(pa.0.x, pa.0.y), p(pb.0.x, pb.0.y)) <= PICK
                         })
                     };
-                    if !(self.control_key(an).is_some() && drawn_here(self)) {
+                    if self.control_key(an).is_none() || !(drawn_here(self) || self.tool == Tool::RouteByHand) {
                         self.pick_3d(prj, an, &scene, &camera, rect, &project_view, ptr);
                     }
+                    self.ferrule_clicked = self.ferrule_near(an, &scene.ferrules, |v| project_view(v).map(|s| p(s.0.x, s.0.y)), p(ptr.x, ptr.y));
                     if let Some(key) = self.control_key(an).filter(|_| drawn_here(self)) {
-                        // Onto the route where it runs nearest to the pointer on the screen.
-                        let flat = |leg: Option<usize>, v: V3| project_view(to_view(leg, v)).map(|s| p(s.0.x, s.0.y));
-                        let near = an.routing.item(&key).and_then(|it| super::routing_ui::nearest_on(it.stretches().into_iter().flat_map(|(leg, pts)| pts.windows(2).map(move |s| (leg, s[0], s[1]))), flat, p(ptr.x, ptr.y)));
-                        self.route_menu = near.map(|n| RouteMenu { key, at: n.0, handle: None });
+                        self.route_menu = on_route(prj, &key, ptr).map(|(at, _)| RouteMenu { key, at, handle: None });
                     }
                 }
             }
         }
+        if menu_pick && self.tool == Tool::FollowRoute {
+            // The menu of another one leaves those that follow selected.
+            self.show_followers(an);
+        }
         if dropped {
             self.drop_control(prj.write(), an);
         }
-        self.control_feedback(an);
+        self.control_feedback(prj, an);
+        // (Esc closes the menu in there, and only that.)
+        let menu_open = egui::Popup::is_any_open(ui.ctx());
         if placing.is_none() {
             egui::Popup::context_menu(&resp).show(|ui| self.menu_3d(ui, prj, an));
         }
@@ -451,7 +641,10 @@ impl PanelUi {
                 self.pick_plane_3d(prj, ei, cab, under(ptr));
             }
         }
-        let help = self.help_3d(ui, &resp, placing.is_some());
+        let help = if self.hand_tool() { self.hand_line(an) } else { self.help_3d(ui, &resp, placing.is_some(), hanging).to_string() };
+        if (self.hand_tool() || self.hand_marker()) && (resp.hovered() || self.keys_active) && ui.input(|i| i.key_pressed(egui::Key::Escape)) && !menu_open {
+            self.stop_hand();
+        }
         painter.text(
             rect.left_bottom() + vec2(10.0, -10.0),
             egui::Align2::LEFT_BOTTOM,
@@ -459,7 +652,7 @@ impl PanelUi {
             egui::FontId::proportional(12.0),
             if dark { Color32::GRAY } else { Color32::DARK_GRAY },
         );
-        if self.selected_wire.is_none() && placing.is_none() {
+        if !self.route_selected() && !self.hand_tool() && placing.is_none() {
             let e = &prj.layout.enclosures[self.enclosure.min(prj.layout.enclosures.len() - 1)];
             // A room as in the list: width × depth × height; an enclosure width × height × depth.
             self.status = if e.is_room() {
@@ -467,11 +660,14 @@ impl PanelUi {
             } else {
                 format!("{}  {:.0} × {:.0} × {:.0} mm", e.name, e.width, e.height, e.depth)
             };
+            if let Some(aim) = aim {
+                self.status = aim;
+            }
         }
     }
 
     /// The help line of the 3D view; Esc stops placing a part or a mounting plane.
-    fn help_3d(&mut self, ui: &egui::Ui, resp: &egui::Response, placing: bool) -> &'static str {
+    fn help_3d(&mut self, ui: &egui::Ui, resp: &egui::Response, placing: bool, hanging: bool) -> &'static str {
         if matches!(self.tool, Tool::Plane(_)) {
             if resp.hovered() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
                 self.set_tool(Tool::Select);
@@ -479,8 +675,18 @@ impl PanelUi {
             }
             return tr("Click on the mounting plate, a wall, the roof or the bottom: place the mounting plane in front of it · Esc: stop · drag: orbit · wheel: zoom");
         }
-        if self.selected_plane.is_some() {
+        if self.selected_plane.is_some() && self.shut.is_none() {
             return tr("Drag the square: move the mounting plane · the grip in front of it: its distance · the grips on its edges: its size · Del: remove it · click elsewhere: deselect");
+        }
+        if hanging {
+            if (resp.hovered() || self.keys_active) && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                self.set_tool(Tool::Select);
+                self.status.clear();
+            }
+            return tr("Click on a face of the cabinet: place the device · A: next handle · Esc: stop · drag: orbit · wheel: zoom");
+        }
+        if !placing && !self.selection.is_empty() && !self.look_only && self.shut.is_none() {
+            return tr("Drag what is selected: move it on its face · A: next handle · drag elsewhere: orbit · right/middle or Shift+drag: pan · wheel: zoom at the pointer");
         }
         if !placing {
             return tr("Drag: orbit · right/middle or Shift+drag: pan · wheel: zoom at the pointer · double-click: look there · W A S D / arrows, Q E: move · click: select");
@@ -527,7 +733,12 @@ impl PanelUi {
 
     /// The context menu of the 3D view: what was right-clicked.
     fn menu_3d(&mut self, ui: &mut egui::Ui, prj: &mut CopyOnWrite<'_>, an: &Analysis) {
-        self.control_menu(ui, prj, an);
+        let open = self.shut.is_none();
+        ui.add_enabled_ui(open, |ui| {
+            self.ferrule_menu(ui, prj, an);
+            self.control_menu(ui, prj, an);
+        });
+        self.covers_entry(ui);
         // A room has no door to swing.
         if !self.in_room && !self.whole_site() {
             ui.horizontal(|ui| self.door_button(ui));
@@ -535,14 +746,14 @@ impl PanelUi {
         }
         // The selection is of the current enclosure (picking an item makes its enclosure
         // the current one).
-        self.fittings_menu(ui, prj, self.enclosure);
+        ui.add_enabled_ui(open, |ui| self.fittings_menu(ui, prj, self.enclosure));
         self.schematic_entry(ui);
         let any = !self.selection.is_empty();
         if ui.add_enabled(any, egui::Button::new(tr("Properties"))).clicked() {
             self.open_properties = true;
             ui.close();
         }
-        let delete = ui.add_enabled(any, egui::Button::new(tr("Delete")).shortcut_text("Del")).on_hover_text(tr("Devices go back to the devices to place"));
+        let delete = ui.add_enabled(open && any, egui::Button::new(tr("Delete")).shortcut_text("Del")).on_hover_text(tr("Devices go back to the devices to place"));
         if delete.clicked() {
             self.delete_selected_3d(prj.write());
             ui.close();
@@ -566,28 +777,47 @@ impl PanelUi {
         }
     }
 
+    /// How wide the row of buttons is with buttons of `size`.
+    pub(super) fn view_bar_width(&self, size: f32) -> f32 {
+        (self.view_bar_commands().len() + ROUTE_TOOLS.len()) as f32 * (size + 2.0) + TOOL_GAP + 6.0
+    }
+
     /// The row of buttons at the top middle of `rect` that switch the view settings of
-    /// Layout space › Show, as the ribbon does.
+    /// Layout space › Show, as the ribbon does, and behind a line those of the tools that lay routes.
     fn view_bar(&mut self, ui: &mut egui::Ui, rect: Rect) {
         let cmds = self.view_bar_commands();
         let size = ui.spacing().interact_size.y;
         let gap = 2.0;
         let pad = 4.0;
-        let width = cmds.len() as f32 * (size + gap) - gap + 2.0 * pad;
-        let at = bar_rect(rect, vec2(width, size + 2.0 * pad), ViewCube::full().size());
+        let at = bar_rect(rect, vec2(self.view_bar_width(size), size + 2.0 * pad), ViewCube::full().size());
         let visuals = ui.visuals();
         ui.painter().rect(at, 6.0, visuals.window_fill.gamma_multiply(0.85), visuals.window_stroke, egui::StrokeKind::Inside);
         let mut bar = ui.new_child(egui::UiBuilder::new().max_rect(at.shrink(pad)).layout(egui::Layout::left_to_right(egui::Align::Center)));
         bar.spacing_mut().item_spacing.x = gap;
-        for &cmd in cmds {
+        for (n, &cmd) in cmds.iter().chain(&ROUTE_TOOLS).enumerate() {
+            if n == cmds.len() {
+                let (line, _) = bar.allocate_exact_size(vec2(TOOL_GAP - gap, size), egui::Sense::hover());
+                bar.painter().vline(line.center().x, line.y_range().shrink(3.0), bar.visuals().widgets.noninteractive.bg_stroke);
+            }
             let def = crate::commands::def(cmd);
-            let on = self.view_setting(cmd).unwrap_or(false);
-            let mut r = openecraft_ui::icons::toggle_button(&mut bar, def.icon, tr(def.title), on);
+            let tool = match cmd {
+                Cmd::LayoutRouteByHand => Some(Tool::RouteByHand),
+                Cmd::LayoutFollowRoute => Some(Tool::FollowRoute),
+                _ => None,
+            };
+            let on = tool.as_ref().map_or_else(|| self.view_setting(cmd).unwrap_or(false), |t| self.tool == *t);
+            let can = tool.is_none() || self.can_lay();
+            let mut r = bar.add_enabled_ui(can, |ui| openecraft_ui::icons::toggle_button(ui, def.icon, tr(def.title), on)).inner;
+            r = r.on_disabled_hover_text(tr("Select a wire, cable or tube first"));
             if !def.tip.is_empty() {
                 r = r.on_hover_text(tr(def.tip));
             }
             if r.clicked() {
-                self.toggle_view_setting(cmd);
+                match tool {
+                    Some(_) if on => self.stop_hand(),
+                    Some(tool) => self.choose_tool(tool),
+                    None => _ = self.toggle_view_setting(cmd),
+                }
             }
         }
     }
@@ -639,10 +869,10 @@ impl PanelUi {
         let hit = hit.map(|(item, _)| item);
         let mut candidates: Vec<(usize, f32)> = Vec::new();
         let mut near_route: Option<(&str, f32)> = None;
-        for (a, b, target) in &scene.picks {
+        for (a, b, target) in scene.picks_near(camera, rect, ptr, WIRE_REACH).into_iter().map(|i| &scene.picks[i]) {
             let (Some(pa), Some(pb)) = (project_view(*a), project_view(*b)) else { continue };
             let d = openecraft_core::geom::dist_to_segment(p(ptr.x, ptr.y), p(pa.0.x, pa.0.y), p(pb.0.x, pb.0.y));
-            if d > 6.0 {
+            if d > WIRE_REACH {
                 continue;
             }
             let ab = pb.0 - pa.0;
@@ -669,7 +899,7 @@ impl PanelUi {
             let d = openecraft_core::geom::dist_to_segment(p(ptr.x, ptr.y), p(pa.0.x, pa.0.y), p(pb.0.x, pb.0.y));
             let ab = pb.0 - pa.0;
             let t = if ab.length_sq() > 0.0 { ((ptr - pa.0).dot(ab) / ab.length_sq()).clamp(0.0, 1.0) } else { 0.0 };
-            if d > 6.0 || device_depth.is_some_and(|dz| pa.1 + (pb.1 - pa.1) * t > dz - 1.0) {
+            if d > WIRE_REACH || device_depth.is_some_and(|dz| pa.1 + (pb.1 - pa.1) * t > dz - 1.0) {
                 continue;
             }
             if near_earthing.is_none_or(|(_, n)| d < n) {
@@ -712,12 +942,20 @@ impl PanelUi {
     }
 }
 
+/// How far (points) from a wire, cable, tube or earthing line a click picks it.
+const WIRE_REACH: f32 = 6.0;
+
+/// The branch points of the bundles are drawn closer to the eye than this many focal
+/// lengths: where 50 mm are at least 10 points.
+pub(super) const BRANCH_DEPTH: f32 = 5.0;
+
 /// Item, PV array and depth of what a pointer is on.
 type Picked = (Option<(usize, u64)>, Option<u64>, f32);
 
 /// The item or PV array nearest to the eye on the ray through `ptr` and its depth: the
 /// boxes of the equipment through the tree of the scene, the faces of what has no box
-/// (rails, cutouts, PV arrays) one by one. Items only; walls and wires never block.
+/// (rails, cutouts, PV arrays) through the tree of their groups. Items only; walls and
+/// wires never block.
 pub(super) fn pick_face(scene: &Scene3d, camera: &Camera, rect: Rect, ptr: Pos2) -> Option<Picked> {
     let dir = camera.ray(ptr - rect.center());
     // The step along the ray is one in depth: `t` is the depth `project` gives. The
@@ -735,9 +973,18 @@ pub(super) fn pick_face(scene: &Scene3d, camera: &Camera, rect: Rect, ptr: Pos2)
             best = Some((scene.object_item[i], None, t));
         }
     }
-    for f in scene.loose_faces.iter().map(|&i| &scene.faces[i]) {
-        if let Some(t) = ray_face(camera.eye, dir, f).filter(|t| best.is_none_or(|b| *t < b.2)) {
-            best = Some((f.item, f.pv, t));
+    // The faces of no object (rails, cutouts, PV arrays): the groups of them the ray
+    // meets, nearest box first, as long as a box begins before the nearest face found.
+    tried.clear();
+    while let Some((g, t)) = scene.loose_bvh.ray(camera.eye, dir, |g| !tried.contains(&g)) {
+        if best.is_some_and(|b| t >= b.2) {
+            break;
+        }
+        tried.push(g);
+        for f in scene.loose_faces[g].iter().map(|&i| &scene.faces[i as usize]) {
+            if let Some(t) = ray_face(camera.eye, dir, f).filter(|t| best.is_none_or(|b| *t < b.2)) {
+                best = Some((f.item(), f.pv(), t));
+            }
         }
     }
     best
@@ -775,7 +1022,7 @@ pub(super) struct Target {
 
 /// Part `it` of enclosure `k` (shown at `pose`) drawn see-through on top: its model, or
 /// its box where its part has none.
-fn draw_ghost(painter: &egui::Painter, prj: &Project, k: usize, it: &panel::PanelItem, pose: &SitePose, project_view: &dyn Fn(V3) -> Option<(Pos2, f32)>) {
+pub(super) fn draw_ghost(painter: &egui::Painter, prj: &Project, k: usize, it: &panel::PanelItem, pose: &SitePose, project_view: &dyn Fn(V3) -> Option<(Pos2, f32)>) {
     let e = &prj.layout.enclosures[k];
     let model = openecraft_core::installation::find_part(prj, &it.part).and_then(|p| p.model_3d.clone());
     let tris = match model {
@@ -944,8 +1191,10 @@ pub(super) fn overlapping_pairs(rects: &[Option<Rect>]) -> Vec<(usize, usize)> {
 
 /// The scene projected for the camera, in painting order: layer by layer, far to near,
 /// the equipment object by object in the order of their boxes (walls and plate are
-/// always behind the equipment when looking through the open door).
-pub(super) fn project(scene: &Scene3d, camera: &Camera, rect: Rect, opacity: f32, hide_front: bool) -> Vec<Prim> {
+/// always behind the equipment when looking through the open door). The faces of the
+/// `tints` that have a colour ([`PanelUi::tints_3d`]) are drawn in it, the wires, cables,
+/// tubes and earthing lines as `h` highlights them.
+pub(super) fn project(scene: &Scene3d, tints: &[Option<Color32>], h: &Highlight, camera: &Camera, rect: Rect, opacity: f32, hide_front: bool) -> Vec<Prim> {
     let eye = camera.eye;
     let project_view = |q: V3| camera.project(rect.center(), q);
     // Equipment outside the view is neither ordered nor projected; the order of those in
@@ -985,14 +1234,14 @@ pub(super) fn project(scene: &Scene3d, camera: &Camera, rect: Rect, opacity: f32
         prims.push(prim);
     };
     for face in &scene.faces {
-        let layer = match face.side {
+        let layer = match face.side() {
             Some(s) => match scene.sides[s].layer(eye, hide_front) {
                 Some(layer) => layer,
                 None => continue,
             },
             None => face.layer,
         };
-        if dot(face.normal, sub(eye, face.pts[0])) <= 0.0 || face.obj.is_some_and(|o| !in_view[o]) {
+        if dot(face.normal, sub(eye, face.pts[0])) <= 0.0 || face.obj().is_some_and(|o| !in_view[o]) {
             continue; // back face, or outside the view
         }
         let n = face.n as usize;
@@ -1008,12 +1257,16 @@ pub(super) fn project(scene: &Scene3d, camera: &Camera, rect: Rect, opacity: f32
         if !seen {
             continue;
         }
-        let glass = face.side.is_some_and(|s| scene.sides[s].glass);
-        let color = if glass { face.color.gamma_multiply(super::scene3d::GLASS_ALPHA) } else if layer == OUTER_WALLS { face.color.gamma_multiply(opacity) } else { face.color };
-        let k = key(layer, face.obj.map(|o| (o, 1)), depth / n as f32);
-        push(&mut prims, k, Prim::Face { pts, z: zs, n: face.n, color, item: face.item, outline: face.outline, pv: face.pv });
+        let glass = face.side().is_some_and(|s| scene.sides[s].glass);
+        let own = match tints.get(face.tint as usize) {
+            Some(Some(tint)) => super::scene3d::lit(*tint, face.normal),
+            _ => face.color,
+        };
+        let color = if glass { own.gamma_multiply(super::scene3d::GLASS_ALPHA) } else if layer == OUTER_WALLS { own.gamma_multiply(opacity) } else { own };
+        let k = key(layer, face.obj().map(|o| (o, 1)), depth / n as f32);
+        push(&mut prims, k, Prim::Face { pts, z: zs, n: face.n, color, item: face.item(), outline: face.outline, pv: face.pv() });
     }
-    for l in &scene.lines {
+    for l in scene.lines.iter().chain(&scene.top_lines(h)) {
         if let (Some(pa), Some(pb)) = (project_view(l.a), project_view(l.b)) {
             let z = (pa.1 + pb.1) / 2.0;
             let width = line_px(l.diameter, z, l.least, camera.f);
@@ -1027,10 +1280,11 @@ pub(super) fn project(scene: &Scene3d, camera: &Camera, rect: Rect, opacity: f32
     let mut near = Vec::new();
     for (stamp, w) in (1u32..).zip(&scene.wires) {
         let l = &w.line;
+        let Some((color, stripe, least)) = scene.look(l, h) else { continue };
         let (Some(pa), Some(pb)) = (project_view(l.a), project_view(l.b)) else { continue };
         let piece = ([0, 1, 2].map(|k| l.a[k].min(l.b[k])), [0, 1, 2].map(|k| l.a[k].max(l.b[k])));
         let z = (pa.1 + pb.1) / 2.0;
-        let width = line_px(l.diameter, z, l.least, camera.f);
+        let width = line_px(l.diameter, z, least, camera.f);
         let on_screen = Rect::from_two_pos(pa.0, pb.0).expand(width);
         grid.candidates(on_screen, &mut seen, stamp, &mut near);
         let hiders = near
@@ -1043,9 +1297,9 @@ pub(super) fn project(scene: &Scene3d, camera: &Camera, rect: Rect, opacity: f32
             Some((i, false)) => Some((i, 0)),
             None => order.last().map(|&i| (i, 3)),
         };
-        push(&mut prims, key(EQUIPMENT, obj, z), Prim::Line { a: pa.0, b: pb.0, color: l.color, width });
+        push(&mut prims, key(EQUIPMENT, obj, z), Prim::Line { a: pa.0, b: pb.0, color, width });
         // A two-colour wire (green-yellow) with its second colour along the middle.
-        if let Some(stripe) = l.stripe {
+        if let Some(stripe) = stripe {
             push(&mut prims, key(EQUIPMENT, obj, z), Prim::Line { a: pa.0, b: pb.0, color: stripe, width: width * 0.45 });
         }
     }
@@ -1144,34 +1398,44 @@ pub(super) fn solid_depth_at(scene: &Scene3d, camera: &Camera, at: Vec2, opacity
     let eye = camera.eye;
     let dir = camera.ray(at);
     let mut best: Option<f32> = None;
-    for face in &scene.faces {
-        let layer = match face.side.map(|s| &scene.sides[s]) {
-            Some(side) if side.glass => continue,
-            Some(side) => match side.layer(eye, hide_front) {
-                Some(layer) => layer,
-                None => continue,
-            },
-            None => face.layer,
-        };
-        if face.color.a() < 255 || layer == OUTER_WALLS && opacity < 1.0 {
-            continue;
+    // The runs of faces the ray enters before the nearest face found.
+    let runs = scene.face_runs.len() == scene.faces.len().div_ceil(FACE_RUN);
+    let mut visit = |faces: &[SceneFace]| {
+        for face in faces {
+            let layer = match face.side().map(|s| &scene.sides[s]) {
+                Some(side) if side.glass => continue,
+                Some(side) => match side.layer(eye, hide_front) {
+                    Some(layer) => layer,
+                    None => continue,
+                },
+                None => face.layer,
+            };
+            if face.color.a() < 255 || layer == OUTER_WALLS && opacity < 1.0 {
+                continue;
+            }
+            let a = face.pts[0];
+            let towards = dot(face.normal, dir);
+            if towards >= 0.0 || dot(face.normal, sub(eye, a)) <= 0.0 {
+                continue; // back face
+            }
+            let t = dot(face.normal, sub(a, eye)) / towards;
+            if best.is_some_and(|b| t >= b) {
+                continue;
+            }
+            let hit = vec3::add(eye, vec3::scale(dir, t));
+            let pts = &face.pts[..face.n as usize];
+            let sides = (0..pts.len()).map(|i| dot(vec3::cross(sub(pts[(i + 1) % pts.len()], pts[i]), sub(hit, pts[i])), face.normal));
+            let (lo, hi) = sides.fold((0.0f32, 0.0f32), |(lo, hi), d| (lo.min(d), hi.max(d)));
+            if (lo >= 0.0 || hi <= 0.0) && hi > lo {
+                best = Some(t);
+            }
         }
-        let a = face.pts[0];
-        let towards = dot(face.normal, dir);
-        if towards >= 0.0 || dot(face.normal, sub(eye, a)) <= 0.0 {
-            continue; // back face
-        }
-        let t = dot(face.normal, sub(a, eye)) / towards;
-        if best.is_some_and(|b| t >= b) {
-            continue;
-        }
-        let hit = vec3::add(eye, vec3::scale(dir, t));
-        let pts = &face.pts[..face.n as usize];
-        let sides = (0..pts.len()).map(|i| dot(vec3::cross(sub(pts[(i + 1) % pts.len()], pts[i]), sub(hit, pts[i])), face.normal));
-        let (lo, hi) = sides.fold((0.0f32, 0.0f32), |(lo, hi), d| (lo.min(d), hi.max(d)));
-        if (lo >= 0.0 || hi <= 0.0) && hi > lo {
-            best = Some(t);
-        }
+        best.unwrap_or(f32::INFINITY)
+    };
+    if runs {
+        scene.face_runs.ray_each(eye, dir, f32::INFINITY, |r, _| visit(&scene.faces[r * FACE_RUN..((r + 1) * FACE_RUN).min(scene.faces.len())]));
+    } else {
+        visit(&scene.faces);
     }
     best
 }
@@ -1263,3 +1527,4 @@ fn bar_rect(rect: Rect, size: Vec2, cube: Vec2) -> Rect {
 
 #[cfg(test)]
 mod tests;
+

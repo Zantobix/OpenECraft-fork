@@ -305,14 +305,14 @@ pub fn placed(prj: &Project, poses: &[SitePose], ri: usize, it: &PanelItem) -> O
     if !matches!(it.kind, ItemKind::Device | ItemKind::Accessory) {
         return None;
     }
-    let kind = panel::part_by_number(prj, &it.part).and_then(kind_of)?;
+    let kind = panel::part_by_number(prj, &it.part).and_then(|p| kind_of(&p))?;
     let e = &prj.layout.enclosures[ri];
     let (at, height) = spot(prj, poses, ri, it)?;
     let facing = panel::side(e, it.face).and_then(|w| {
         let v = poses.get(ri)?.turn([w.normal[0], 0.0, w.normal[1]]);
         Some([v[0], v[2]])
     });
-    let mut symbol = panel::part_by_number(prj, &it.part).map_or_else(|| default_plan_symbol(kind, None).to_string(), |p| plan_symbol(prj, p, kind));
+    let mut symbol = panel::part_by_number(prj, &it.part).map_or_else(|| default_plan_symbol(kind, None).to_string(), |p| plan_symbol(prj, &p, kind));
     let choice = crate::families::of_item(prj, it);
     let (mut marks, mut variant, mut options) = (Vec::new(), String::new(), Vec::new());
     let mut values = std::collections::BTreeMap::new();
@@ -337,26 +337,42 @@ pub fn items(prj: &Project, poses: &[SitePose]) -> Vec<Placed> {
 }
 
 /// The parts of the bundled manufacturer catalogs that are parts of the installation
-/// (read once).
+/// (read once), as they are stored: a variant is one when it is one with the fields of its base.
 pub fn bundled_parts() -> &'static [Part] {
     static PARTS: std::sync::OnceLock<Vec<Part>> = std::sync::OnceLock::new();
-    PARTS.get_or_init(|| crate::parts::bundled::all().unwrap_or_default().into_iter().flat_map(|b| b.parts).filter(|p| kind_of(p).is_some()).collect())
+    PARTS.get_or_init(|| {
+        let all: Vec<Part> = crate::parts::bundled::all().unwrap_or_default().into_iter().flat_map(|b| b.parts).collect();
+        let find = |n: &str| all.iter().find(|p| p.number == n);
+        all.iter().filter(|p| kind_of(&crate::parts::variant::resolve(p, &find)).is_some()).cloned().collect()
+    })
 }
 
-/// Part `number` of the project, the generic catalog or a bundled manufacturer catalog.
-pub fn find_part<'a>(prj: &'a Project, number: &str) -> Option<&'a Part> {
-    panel::part_by_number(prj, number).or_else(|| bundled_parts().iter().find(|p| p.number == number))
+fn bundled_part(number: &str) -> Option<&'static Part> {
+    bundled_parts().iter().find(|p| p.number == number)
+}
+
+/// Part `number` of the project, the generic catalog or a bundled manufacturer catalog, a
+/// variant resolved along its bases in all three (roadmap 2.22).
+pub fn find_part<'a>(prj: &'a Project, number: &str) -> Option<std::borrow::Cow<'a, Part>> {
+    crate::parts::stored_part(prj, None, number).or_else(|| bundled_part(number)).map(|p| resolved(prj, p))
+}
+
+/// `part` with the fields of its bases filled in, from the project, the generic catalog or a
+/// bundled manufacturer catalog (roadmap 2.22); a part that is no variant stays borrowed.
+pub fn resolved<'a>(prj: &'a Project, part: &'a Part) -> std::borrow::Cow<'a, Part> {
+    let find = |n: &str| crate::parts::stored_part(prj, None, n).or_else(|| bundled_part(n));
+    crate::parts::variant::resolve(part, &find)
 }
 
 /// Part `number` of the project or the generic catalog, or of a bundled manufacturer
-/// catalog, which then goes into the project.
+/// catalog, which then goes into the project: a variant as it is stored, with the bases
+/// it takes from a bundled catalog.
 pub fn take_part(prj: &mut Project, number: &str) -> Option<Part> {
-    if let Some(p) = panel::part_by_number(prj, number) {
-        return Some(p.clone());
+    let generic = !prj.parts.iter().any(|p| p.number == number) && crate::parts::catalog().iter().any(|p| p.number == number);
+    if !generic {
+        crate::parts::copy_with_bases(prj, number, &|n| bundled_part(n).cloned());
     }
-    let p = bundled_parts().iter().find(|p| p.number == number)?.clone();
-    prj.parts.push(p.clone());
-    Some(p)
+    find_part(prj, number).map(std::borrow::Cow::into_owned)
 }
 
 /// Part `number` into the project's own parts (from the generic or a bundled catalog),
@@ -402,7 +418,7 @@ pub fn place(prj: &mut Project, ri: usize, part: &str, at: [f32; 2]) -> Result<u
 /// given then.
 pub fn place_at(prj: &mut Project, ri: usize, part: &str, at: [f32; 2], height: Option<f32>) -> Result<u64, String> {
     let id = mount(prj, ri, part, at, height)?;
-    if find_part(prj, part).is_some_and(is_box_enclosure) {
+    if find_part(prj, part).is_some_and(|p| is_box_enclosure(&p)) {
         return into_box(prj, ri, id);
     }
     Ok(id)
@@ -548,7 +564,7 @@ pub const SNAP_HEIGHT: f32 = 200.0;
 /// room: its mounting height near it ([`SNAP_HEIGHT`]), otherwise the point's (`None`:
 /// its mounting height).
 pub fn height_for(prj: &Project, part: &str, clicked: f32) -> Option<f32> {
-    let pd = find_part(prj, part)?;
+    let pd = &*find_part(prj, part)?;
     if on_ceiling(pd) {
         return None;
     }
@@ -619,8 +635,8 @@ fn beyond_walls(e: &panel::Enclosure, q: [f32; 2]) -> bool {
 pub fn feed_of(prj: &Project, tag: &str) -> Option<(String, String)> {
     prj.cables
         .iter()
-        .find(|c| c.values.get("cable.target").is_some_and(|t| t == tag))
-        .map(|c| (c.tag.clone(), c.values.get("cable.source").cloned().unwrap_or_default()))
+        .find(|c| c.own(prj, "cable.target").is_some_and(|t| t == tag))
+        .map(|c| (c.tag.clone(), c.own(prj, "cable.source").map(|v| v.into_owned()).unwrap_or_default()))
 }
 
 /// A point of a cable run: x, z of the plant, height above its floor, its floor above
@@ -912,7 +928,7 @@ fn device_kind(prj: &Project, tag: &str) -> Option<(Kind, Option<String>)> {
     use crate::parts::FnKind as F;
     let refs = prj.devices.get(tag).map(|d| d.parts.clone()).unwrap_or_default();
     if !refs.is_empty() {
-        return refs.iter().find_map(|r| find_part(prj, &r.number).and_then(kind_of).map(|k| (k, Some(r.number.clone()))));
+        return refs.iter().find_map(|r| find_part(prj, &r.number).and_then(|p| kind_of(&p)).map(|k| (k, Some(r.number.clone()))));
     }
     let letters = tag.rsplit('-').next().unwrap_or("");
     let kinds: Vec<Kind> = prj
@@ -921,8 +937,8 @@ fn device_kind(prj: &Project, tag: &str) -> Option<(Kind, Option<String>)> {
         .filter(|pg| prj.analysed(pg))
         .flat_map(|pg| pg.symbols.iter())
         .filter(|s| s.tag == tag)
-        .filter_map(|s| match (s.sym.as_str(), crate::functions::kind_of(prj, s)) {
-            ("inst_socket2" | "socket3", _) | (_, Some(F::SocketOutlet)) => Some(Kind::Socket),
+        .filter_map(|s| match (s.library_key(), crate::functions::kind_of(prj, s)) {
+            ("inst_socket2" | "inst_socket_outlet" | "socket3", _) | (_, Some(F::SocketOutlet)) => Some(Kind::Socket),
             ("jbox" | "jbox3" | "inst_junction", _) => Some(Kind::Junction),
             ("conn_box" | "conn_box3", _) => Some(Kind::Connection),
             ("heater3", _) | (_, Some(F::Heater)) => Some(Kind::Heater),
@@ -990,7 +1006,7 @@ fn legs(prj: &Project, nl: &Netlist, conns: &[Connection], routes: Routes, poses
             }
             Some(leg(&pa, &pb) / 1000.0 + BOX_RESERVE)
         };
-        let known = cable.filter(|x| x.length > 0.0 && x.values.get(FIXED_LENGTH).is_some_and(|v| v == "true")).map(|x| x.length);
+        let known = cable.filter(|x| x.length > 0.0 && x.own(prj, FIXED_LENGTH).is_some_and(|v| v == "true")).map(|x| x.length);
         let length = known.or(routed).or_else(estimate);
         out.push(Leg { cable_type: cable.map(|x| x.cable_type.clone()).unwrap_or_default(), cable: c.cable.clone(), mm2, length, routed: routed.is_some(), from, to });
     }
@@ -1176,7 +1192,9 @@ pub fn write_cables(prj: &mut Project, list: &[Circuit]) -> usize {
     let mut n = 0;
     for l in list.iter().flat_map(|c| &c.legs) {
         let (Some(length), false) = (l.length, l.cable.is_empty()) else { continue };
-        if let Some(cable) = prj.cables.iter_mut().find(|x| x.tag == l.cable && x.values.get(FIXED_LENGTH).is_none_or(|v| v != "true")) {
+        let fixed = |x: &crate::model::Cable| x.own(prj, FIXED_LENGTH).is_some_and(|v| v == "true");
+        let Some(i) = prj.cables.iter().position(|x| x.tag == l.cable && !fixed(x)) else { continue };
+        if let Some(cable) = prj.cables.get_mut(i) {
             cable.length = (length * 2.0).ceil() / 2.0;
             n += 1;
         }
@@ -1193,13 +1211,11 @@ fn adopt(prj: &mut Project, tag: &str, id: u64, old: Option<(usize, u64)>) -> Re
         it.kind = ItemKind::Device;
         it.set_tag(tag);
     }
-    if !prj.parts.iter().any(|x| x.number == part) {
-        if let Some(x) = find_part(prj, &part).cloned() {
-            prj.parts.push(x);
-        }
-    }
+    // A variant as it is stored, with its bases (roadmap 2.22).
+    let catalogs = |n: &str| crate::parts::catalog().iter().find(|p| p.number == n).or_else(|| bundled_part(n)).cloned();
+    crate::parts::copy_with_bases(prj, &part, &catalogs);
     if prj.devices.get(tag).is_none_or(|d| d.parts.is_empty()) {
-        let description = find_part(prj, &part).map(|x| x.description.clone()).unwrap_or_default();
+        let description = find_part(prj, &part).map(|x| x.description_in(&prj.languages.source).to_string()).unwrap_or_default();
         let data = prj.devices.entry(tag.to_string()).or_default();
         data.parts.push(crate::parts::PartRef { number: part, ..Default::default() });
         if data.description.is_empty() {
@@ -1221,7 +1237,7 @@ pub fn place_device(prj: &mut Project, sc: &Circuit, tag: &str, ri: usize, part:
         Some(p) => p.clone(),
         None if !part.trim().is_empty() => {
             let pd = find_part(prj, part.trim()).ok_or_else(|| tr_fmt!("Unknown device or part: {}", part))?;
-            if kind_of(pd) != Some(d.kind) {
+            if kind_of(&pd) != Some(d.kind) {
                 return Err(tr_fmt!("{} does not fit {}: choose a part of its kind", part, tag));
             }
             part.trim().to_string()
@@ -1512,14 +1528,17 @@ fn cable_used(prj: &Project, t: &str) -> bool {
     prj.cables.iter().any(|c| c.tag == t) || prj.pages.iter().any(|pg| pg.wires.iter().any(|w| w.cable == t))
 }
 
-/// A device tag not used yet: `prefix` and the first free number.
-fn free_tag(prj: &Project, prefix: &str) -> String {
-    (1..).map(|n| format!("{prefix}{n}")).find(|t| !tag_used(prj, t)).unwrap_or_default()
+/// Gives the next tag of the devices of `letter` in the room `room`, marked as given automatically.
+fn allocate_tag(prj: &mut Project, room: &str, letter: &str) -> String {
+    let placed = prj.layout.enclosures.iter().flat_map(|e| &e.items).map(|i| i.tag.to_string());
+    let reserved = prj.devices.keys().cloned().chain(placed).collect();
+    prj.allocate_tag_reserved(room, letter, &reserved)
 }
 
-/// A cable tag not used yet: `-W` and the first free number.
-fn free_cable(prj: &Project) -> String {
-    (1..).map(|n| format!("-W{n}")).find(|t| !cable_used(prj, t)).unwrap_or_default()
+/// Gives the next cable tag (`-W1`), marked as given automatically.
+fn allocate_cable(prj: &mut Project) -> String {
+    let reserved = prj.pages.iter().flat_map(|pg| &pg.wires).map(|w| w.cable.clone()).collect();
+    prj.allocate_tag_reserved("", "W", &reserved)
 }
 
 // ------------------------------------------------------------- installation pages
@@ -1576,7 +1595,9 @@ fn continuation(prj: &mut Project, k: usize) -> usize {
     page.location = src.location.clone();
     page.product = src.product.clone();
     page.values = src.values.clone();
+    page.values.extend(prj.row_values(src.id));
     let at = crate::ops::insert_page(prj, k + 1, page);
+    prj.page_number_given(at);
     prj.layout.installation_pages.push(id);
     at
 }
@@ -1695,8 +1716,8 @@ fn travel_of(sym: &str, part: Option<&Part>) -> bool {
 }
 
 /// The part of device `tag`.
-fn part_of_device<'a>(prj: &'a Project, tag: &str) -> Option<&'a Part> {
-    prj.devices.get(tag).and_then(|d| d.parts.first()).and_then(|r| find_part(prj, &r.number))
+fn part_of_device<'a>(prj: &'a Project, tag: &str) -> Option<std::borrow::Cow<'a, Part>> {
+    prj.devices.get(tag).and_then(|d| d.first_part()).and_then(|r| find_part(prj, &r.number))
 }
 
 /// The switches of the two-way circuit before `tag` (itself first, back to the one fed
@@ -1757,7 +1778,7 @@ fn drawn_kind(sym: &str) -> Kind {
 /// schematic ([`into_schematic`]). Gives the device tag; nothing is placed when it
 /// cannot go into the schematic.
 pub fn add_device(prj: &mut Project, breaker: &str, part: &str, ri: usize, at: [f32; 2], opts: &Options) -> Result<String, String> {
-    match find_part(prj, part).and_then(kind_of) {
+    match find_part(prj, part).and_then(|p| kind_of(&p)) {
         None => return Err(tr_fmt!("{} is no socket outlet, switch, light or heating element", part)),
         Some(k) if !k.mains() => return Err(tr_fmt!("{} is not connected to the mains: place it without a protective device", part)),
         Some(_) => {}
@@ -1805,21 +1826,28 @@ fn core_of(cores: &[String], n: usize, k: usize) -> String {
 /// it (a light from the first switch of its room, after the lights behind it), or from
 /// the protective device; the cable's source and target stored with it (`cable.source`,
 /// `cable.target`), which the connections follow. A three-phase device needs a
-/// three-phase circuit. Gives the device tag.
+/// three-phase circuit. Tags `opts` does not name are allocated and marked as given
+/// automatically. Gives the device tag.
 pub fn into_schematic(prj: &mut Project, breaker: &str, item: u64, opts: &Options) -> Result<String, String> {
+    let numbering = prj.numbering.clone();
+    draw_into(prj, breaker, item, opts).inspect_err(|_| prj.numbering = numbering)
+}
+
+/// [`into_schematic`]; one that fails may have given tags already.
+fn draw_into(prj: &mut Project, breaker: &str, item: u64, opts: &Options) -> Result<String, String> {
     let nl = Netlist::build(prj, true);
     let b = electrical::circuits(prj, &nl).into_iter().find(|c| c.is_final() && c.device == breaker).ok_or_else(|| tr_fmt!("{} is no protective device of a final circuit in the schematic", breaker))?;
     let (ri, it, part) = installed(prj, item).ok_or_else(|| tr_fmt!("No socket outlet, switch or light {}", item))?;
     if !it.tag.is_empty() {
         return Err(tr_fmt!("{} is device {} already", item, it.tag));
     }
-    let kind = find_part(prj, &part).and_then(kind_of).ok_or_else(|| tr_fmt!("{} is no socket outlet, switch, light or heating element", part))?;
+    let kind = find_part(prj, &part).and_then(|p| kind_of(&p)).ok_or_else(|| tr_fmt!("{} is no socket outlet, switch, light or heating element", part))?;
     if !kind.mains() {
         return Err(tr_fmt!("{} is not connected to the mains: place it without a protective device", part));
     }
     let room = prj.layout.enclosures[ri].name.clone();
     let finals = finals(prj, &nl);
-    let (def, pins) = symbol_for(prj, kind, find_part(prj, &part)).ok_or_else(|| tr("Unknown symbol").to_string())?;
+    let (def, pins) = symbol_for(prj, kind, find_part(prj, &part).as_deref()).ok_or_else(|| tr("Unknown symbol").to_string())?;
     let pages = pages_of(prj, &finals, breaker);
     let first = match pages.first() {
         Some(&k) => k,
@@ -1841,7 +1869,7 @@ pub fn into_schematic(prj: &mut Project, breaker: &str, item: u64, opts: &Option
         None => default_source(prj, &everyone, &from_all, breaker, kind, ri),
     };
     // A switch joined by travellers to the one it comes from goes onto that one's page.
-    let travel = travel_of(def.key, find_part(prj, &part));
+    let travel = travel_of(def.key, find_part(prj, &part).as_deref());
     let joins = travel && travellers_free(&everyone, &from_all, &from);
     let last = *pages.last().unwrap_or(&first);
     let page = match pages.iter().copied().find(|&k| joins && drawn_on(prj, k).iter().any(|d| d.tag == from)) {
@@ -1854,12 +1882,15 @@ pub fn into_schematic(prj: &mut Project, breaker: &str, item: u64, opts: &Option
     let tag = match opts.tag.as_deref().map(str::trim).filter(|t| !t.is_empty()) {
         Some(t) if tag_used(prj, t) => return Err(tr_fmt!("{} is used already", t)),
         Some(t) => t.to_string(),
-        None => free_tag(prj, &format!("{}-{}", room, code(prj, kind))),
+        None => {
+            let letter = code(prj, kind);
+            allocate_tag(prj, &room, &letter)
+        }
     };
     let cable = match opts.cable.as_deref().map(str::trim).filter(|t| !t.is_empty()) {
         Some(c) if cable_used(prj, c) => return Err(tr_fmt!("{} is used already", c)),
         Some(c) => c.to_string(),
-        None => free_cable(prj),
+        None => allocate_cable(prj),
     };
     // Between the switches of a two-way circuit: the two travellers, the neutral and the
     // protective conductor for the lights behind the last one.
@@ -1900,11 +1931,9 @@ pub fn into_schematic(prj: &mut Project, breaker: &str, item: u64, opts: &Option
         for d in drawn.iter_mut().filter(|d| chain.contains(&d.from) && d.kind == Kind::Light) {
             d.from = tag.clone();
         }
-        for x in prj.cables.iter_mut() {
-            let moves = x.values.get("cable.source").is_some_and(|s| chain.contains(s)) && x.values.get("cable.target").is_some_and(|t| lights.contains(&t.as_str()));
-            if moves {
-                x.values.insert("cable.source".into(), tag.clone());
-            }
+        let moved: Vec<String> = prj.cables.iter().filter(|x| x.own(prj, "cable.source").is_some_and(|s| chain.iter().any(|c| *c == *s)) && x.own(prj, "cable.target").is_some_and(|t| lights.contains(&&*t))).map(|x| x.tag.clone()).collect();
+        for x in moved {
+            prj.put_cable_value(&x, "cable.source", &tag);
         }
     }
     prj.cables.push(c);
@@ -1916,10 +1945,10 @@ pub fn into_schematic(prj: &mut Project, breaker: &str, item: u64, opts: &Option
         .0
         .iter()
         .chain(std::iter::once(&tag))
-        .filter_map(|t| prj.devices.get(t))
-        .flat_map(|d| d.parts.iter())
-        .filter_map(|r| find_part(prj, &r.number))
-        .filter_map(|x| crate::sizing::parse_current(&x.current))
+        .filter_map(|t| {
+            let of_parts = || prj.devices.get(t)?.parts.iter().filter_map(|r| crate::protection::stated_current(&*find_part(prj, &r.number)?)).reduce(f32::max);
+            crate::ratings::counted_current(prj, t).or_else(of_parts)
+        })
         .fold(b.protection.rated, f32::max);
     let mm2 = size_for(prj, need);
     let last = drawn.last().map(|d| d.cable.clone()).unwrap_or_default();
@@ -1988,10 +2017,11 @@ fn new_page(prj: &mut Project, c: &electrical::Circuit, labels: &[String]) -> Re
     page.location = src.location.clone();
     page.product = src.product.clone();
     // Each device its own cable from the one before it.
-    page.values.insert("page.cable_per_connection".into(), "true".into());
+    page.values.set_cable_per_connection(true);
     // The labels the page is drawn with.
     page.values.insert(LABELS.into(), labels.join(" "));
     let k = crate::ops::insert_page(prj, c.page + 1, page);
+    prj.page_number_given(k);
     prj.layout.installation_pages.push(id);
     Ok(k)
 }
@@ -2021,12 +2051,12 @@ pub fn drawn_on(prj: &Project, page: usize) -> Vec<Drawn> {
         let at: Vec<P> = (0..def.pins.len()).map(|i| def.pin_world(i, s.pos, s.rot, s.mirror)).collect();
         // Its cable: the one ending at it, else the first at its connection points (the
         // lights behind a switch hang on one of them with their own cables).
-        let own = prj.cables.iter().find(|c| c.values.get("cable.target").is_some_and(|t| *t == s.tag)).map(|c| c.tag.clone());
+        let own = prj.cables.iter().find(|c| c.own(prj, "cable.target").is_some_and(|t| t == s.tag)).map(|c| c.tag.clone());
         let cable = own.or_else(|| at.iter().find_map(|q| pg.wires.iter().find(|w| !w.cable.is_empty() && (w.a.same(*q) || w.b.same(*q)))).map(|w| w.cable.clone())).unwrap_or_default();
-        let from = prj.cables.iter().find(|c| !cable.is_empty() && c.tag == cable).and_then(|c| c.values.get("cable.source")).cloned().unwrap_or_default();
+        let from = prj.cables.iter().find(|c| !cable.is_empty() && c.tag == cable).and_then(|c| c.own(prj, "cable.source")).map(|v| v.into_owned()).unwrap_or_default();
         // A device drawn with the drawing of a device family: wired as the symbol of its part.
         let look = plain_symbol(prj, &s.sym, &s.tag);
-        let travel = travel_of(&look, part_of_device(prj, &s.tag));
+        let travel = travel_of(&look, part_of_device(prj, &s.tag).as_deref());
         out.push((s.pos.x, Drawn { id: s.id, function: s.function, tag: s.tag.clone(), sym: s.sym.clone(), pins: s.pins.clone(), text: s.function_text.clone(), kind: drawn_kind(&look), cable, from, travel }));
     }
     out.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -2257,9 +2287,9 @@ fn pins_of(def: &SymbolRef, kind: Kind, at: P, n: usize) -> (P, u8, Vec<Option<P
 fn draw(prj: &mut Project, page: usize, drawn: &[Drawn], breaker: &str, labels: &[String]) {
     let from = sources(prj, drawn, breaker);
     for (d, f) in drawn.iter().zip(&from) {
-        if let Some(c) = prj.cables.iter_mut().find(|c| !d.cable.is_empty() && c.tag == d.cable) {
-            c.values.insert("cable.source".into(), f.clone());
-            c.values.insert("cable.target".into(), d.tag.clone());
+        if !d.cable.is_empty() && prj.cable(&d.cable).is_some() {
+            prj.put_cable_value(&d.cable, "cable.source", f);
+            prj.put_cable_value(&d.cable, "cable.target", &d.tag);
         }
     }
     let n = labels.len().max(3);
@@ -2370,10 +2400,10 @@ fn draw(prj: &mut Project, page: usize, drawn: &[Drawn], breaker: &str, labels: 
     // two-way switch working alone (its output the lights hang on). Those of an
     // intermediate switch at the end of the circuit stay open: its last switch is missing.
     for t in travellers.iter().filter(|t| !t.used && t.out.is_some()) {
-        let s = &mut prj.pages[page].symbols[t.sym];
+        let s = &prj.pages[page].symbols[t.sym];
         let free: Vec<String> = t.ends.iter().zip(&t.pins).filter(|(e, _)| !t.out.is_some_and(|o| o.same(**e))).filter_map(|(_, &i)| s.pins.get(i).cloned()).collect();
         if !free.is_empty() {
-            s.values.insert(crate::netlist::UNUSED_PINS.into(), free.join(" "));
+            prj.pages[page].symbols[t.sym].values.set_unused_pins(&free.join(" "));
         }
     }
 }

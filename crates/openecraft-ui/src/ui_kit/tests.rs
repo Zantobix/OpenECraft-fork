@@ -146,3 +146,125 @@ fn collapse_toggle_rect(ui: &mut Ui) -> f32 {
     collapse_toggle(ui, ui.make_persistent_id("toggle"), "Default", "", false);
     ui.cursor().top() - top
 }
+
+#[test]
+fn a_text_field_grows_with_its_text_up_to_a_limit() {
+    let ctx = egui::Context::default();
+    let mut widths = (0.0, 0.0, 0.0, 0.0);
+    ctx.run_ui(egui::RawInput::default(), |ui| {
+        widths = (
+            field_width(ui, "", 200.0),
+            field_width(ui, "Extension of the production hall, building 2, second floor", 200.0),
+            field_width(ui, &"W".repeat(400), 200.0),
+            field_width(ui, &"W".repeat(400), 600.0),
+        );
+    })
+    .textures_delta
+    .clear();
+    let (empty, long, huge, wide) = widths;
+    assert_eq!(empty, 200.0, "an empty field keeps its width");
+    assert!(long > 300.0 && long < FIELD_MAX_WIDTH, "a long name is shown whole: {long}");
+    assert_eq!(huge, FIELD_MAX_WIDTH, "but not wider than the limit");
+    assert_eq!(wide, 600.0, "a field asked wider than the limit keeps its width");
+}
+
+#[test]
+fn a_colour_button_shows_a_colour_and_leaves_it() {
+    for before in [None, Some([200, 30, 30])] {
+        let ctx = egui::Context::default();
+        let mut color = before;
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            assert!(!color_button(ui, &mut color, Color32::BLACK));
+        });
+        out.textures_delta.clear();
+        assert_eq!(color, before);
+    }
+}
+
+#[test]
+fn a_width_button_shows_a_width_and_leaves_it() {
+    for before in [0.0, 0.35, 0.42] {
+        let ctx = egui::Context::default();
+        let mut width = before;
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            assert!(!width_button(ui, &mut width, (0.25, "Default"), false));
+        });
+        out.textures_delta.clear();
+        assert_eq!(width, before);
+    }
+}
+
+#[test]
+fn the_menu_of_a_paint_switches_it_off_and_on() {
+    fn texts(shape: &egui::Shape, out: &mut Vec<(String, egui::Pos2)>) {
+        match shape {
+            egui::Shape::Vec(all) => all.iter().for_each(|s| texts(s, out)),
+            egui::Shape::Text(t) => out.push((t.galley.text().to_string(), t.visual_bounding_rect().center())),
+            _ => {}
+        }
+    }
+    let ctx = egui::Context::default();
+    let (mut on, mut color) = (true, Some([200, 30, 30]));
+    // Clicks the last text `label` on the screen, the one of an open menu.
+    let mut click = |label: &str, locked: Option<&str>| {
+        let mut frame = |events: Vec<egui::Event>| {
+            let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(600.0, 600.0))), events, ..Default::default() };
+            let mut out = ctx.run_ui(input, |ui| _ = paint_button(ui, Some(&mut on), locked, &mut color, (Color32::BLACK, "Default"), false));
+            out.textures_delta.clear();
+            let mut all = Vec::new();
+            out.shapes.iter().for_each(|s| texts(&s.shape, &mut all));
+            all
+        };
+        frame(Vec::new());
+        let all = frame(Vec::new());
+        let at = all.iter().rev().find(|(text, _)| text == label).unwrap_or_else(|| panic!("{label} in {all:?}")).1;
+        let button = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+        frame(vec![egui::Event::PointerMoved(at)]);
+        frame(vec![button(true)]);
+        frame(vec![button(false)]);
+        (on, color)
+    };
+    click("#C81E1E", None);
+    assert_eq!(click("None", Some("why")), (true, Some([200, 30, 30])), "locked");
+    assert_eq!(click("None", None), (false, Some([200, 30, 30])), "the colour is kept");
+    click("None", None);
+    assert_eq!(click("Default", None), (true, None));
+}
+
+#[test]
+fn a_line_type_button_shows_the_types_and_takes_one() {
+    fn count(shape: &egui::Shape, texts: &mut Vec<(String, egui::Pos2)>, lines: &mut usize) {
+        match shape {
+            egui::Shape::Vec(all) => all.iter().for_each(|s| count(s, texts, lines)),
+            egui::Shape::Text(t) => texts.push((t.galley.text().to_string(), t.visual_bounding_rect().center())),
+            egui::Shape::LineSegment { .. } => *lines += 1,
+            _ => {}
+        }
+    }
+    let ctx = egui::Context::default();
+    let types: [(String, &[f32]); 2] = [("Solid".into(), &[]), ("Dotted".into(), &[0.0, -1.0])];
+    let mut chosen = 0;
+    let mut frame = |events: Vec<egui::Event>| {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(600.0, 600.0))), events, ..Default::default() };
+        let mut changed = false;
+        let mut out = ctx.run_ui(input, |ui| changed |= line_type_button(ui, &mut chosen, &types, false));
+        out.textures_delta.clear();
+        let (mut texts, mut lines) = (Vec::new(), 0);
+        out.shapes.iter().for_each(|s| count(&s.shape, &mut texts, &mut lines));
+        (texts, lines, changed)
+    };
+    let mut click = |label: &str| {
+        frame(Vec::new());
+        let (texts, lines, _) = frame(Vec::new());
+        let pos = texts.iter().rfind(|t| t.0 == label).unwrap_or_else(|| panic!("no {label}: {texts:?}")).1;
+        let button = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+        let down = frame(vec![egui::Event::PointerMoved(pos), button(true)]).2;
+        (lines, down | frame(vec![button(false)]).2)
+    };
+    // One unbroken line on the closed button.
+    assert_eq!(click("Solid"), (1, false));
+    // The menu is open: the dots of the other type are drawn too.
+    let (lines, changed) = click("Dotted");
+    assert!(lines > 10 && changed, "{lines} {changed}");
+    assert_eq!(chosen, 1);
+}

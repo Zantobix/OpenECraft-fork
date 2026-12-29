@@ -37,6 +37,10 @@ fn drawing_commands_make_only_typed_ops() {
     go(&mut prj, "align_items", json!({"page": pg, "ids": [sym, text], "align": "left"}));
     go(&mut prj, "bring_to_front", json!({"page": pg, "ids": [sym]}));
     go(&mut prj, "send_to_back", json!({"page": pg, "ids": [sym]}));
+    // A copy over it: a step passes only what overlaps.
+    go(&mut prj, "copy_items", json!({"page": pg, "ids": [sym], "dx": 2, "dy": 0}));
+    go(&mut prj, "bring_forward", json!({"page": pg, "ids": [sym]}));
+    go(&mut prj, "send_backward", json!({"page": pg, "ids": [sym]}));
     go(&mut prj, "add_cable_definition", json!({"page": pg, "points": [[50, 0], [50, 20]]}));
     go(&mut prj, "add_connection_definition", json!({"page": pg, "x": 70, "y": 10}));
     go(&mut prj, "place_definition_point", json!({"page": pg, "line": wire, "t": 0.25}));
@@ -167,7 +171,7 @@ fn cable_definition_preview_and_apply_report_shortage_without_partial_changes() 
 #[test]
 fn macro_accessory_intent_resolves_parameters_and_preserves_existing_material() {
     let mut s=new_session();
-    s.project_mut().unwrap().devices.insert("-X7".into(),openecraft_core::model::DeviceData {parts:vec![openecraft_core::model::PartRef {number:"LOCAL".into(),count:3,total:false}],..Default::default()});
+    s.project_mut().unwrap().devices.insert("-X7".into(),openecraft_core::model::DeviceData {parts:vec![openecraft_core::model::PartRef {number:"LOCAL".into(),count:3,total:false, ..Default::default()}],..Default::default()});
     let m=json!({"name":"Accessories","clip":{
         "symbols":[{"id":1,"sym":"term","tag":"-X{UNIT}","label":"1"}],
         "devices":{"-X{UNIT}":{"parts":[{"number":"INCOMING","count":1},{"number":"EXTRA-{SIZE}","count":2,"total":true}]}},
@@ -526,7 +530,7 @@ fn ambiguous_connection_points_need_an_id() {
     assert!(err.contains("ambiguous"), "{err}");
     let by_id = format!("#{}:{pin}", a["id"]);
     let prj = s.project().unwrap();
-    assert!(pin_position(&prj.symbol_table(), &prj.pages[0], &by_id).is_ok());
+    assert!(pin_position(prj, &prj.symbol_table(), &prj.pages[0], &by_id).is_ok());
 }
 
 #[test]
@@ -540,6 +544,41 @@ fn a_connection_point_of_a_terminal_is_found_as_the_reports_name_it() {
     run(&mut s, "connect", json!({ "page": "1", "from": "-X1:1:2", "to": "-X1:2:2" })).unwrap();
     let w = &s.project().unwrap().pages[0].wires[0];
     assert_eq!((w.a.x.min(w.b.x), w.a.x.max(w.b.x)), (40.0, 80.0));
+}
+
+#[test]
+fn a_terminal_on_a_block_is_found_by_its_key_alone() {
+    // 1 and 1@2 on its block: -X1:1 is the bottom terminal, -X1:1@2 the one on level 2.
+    let mut s = new_session();
+    for x in [40, 80] {
+        run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "term", "x": x, "y": 40, "tag": "-X1" })).unwrap();
+    }
+    let prj = s.project_mut().unwrap();
+    let base = prj.pages[0].symbols[0].id;
+    let up = &mut prj.pages[0].symbols[1];
+    (up.label, up.level, up.block) = ("1".into(), Some(2), base);
+    let prj = s.project().unwrap();
+    let at = |spec: &str| pin_position(prj, &prj.symbol_table(), &prj.pages[0], spec).map(|p| p.pos.x);
+    assert_eq!((at("-X1:1:2"), at("-X1:1@2:2")), (Ok(40.0), Ok(80.0)));
+}
+
+/// Plan 2.29, PR 3b-2: a wire shows the cable and core of the row that carries its connection,
+/// also where it names none.
+#[test]
+fn get_page_shows_the_core_of_the_row_that_carries_the_connection_of_a_wire() {
+    let mut s = new_session();
+    let a = run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "coil", "x": 100, "y": 100 })).unwrap();
+    let b = run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "coil", "x": 160, "y": 100 })).unwrap();
+    let at = |v: &Value| [v["pins"][0]["x"].as_f64().unwrap(), v["pins"][0]["y"].as_f64().unwrap()];
+    run(&mut s, "add_wire", json!({ "page": "1", "points": [at(&a), [at(&a)[0], 40.0], [at(&b)[0], 40.0], at(&b)] })).unwrap();
+    let key = run(&mut s, "list_connections", json!({})).unwrap()[0]["key"].as_str().unwrap().to_string();
+    let prj = s.project_mut().unwrap();
+    prj.cables.push(openecraft_core::model::Cable { id: 900, tag: "-W1".into(), cores: "1 2".into(), ..Default::default() });
+    let wire = &prj.pages[0].wires[0];
+    assert!(wire.cable.is_empty() && wire.core.is_empty());
+    run(&mut s, "assign_core", json!({ "cable": "-W1", "core": "2", "connection": key })).unwrap();
+    let page = run(&mut s, "get_page", json!({ "page": "1" })).unwrap();
+    assert_eq!((page["wires"][0]["cable"].clone(), page["wires"][0]["core"].clone()), (json!("-W1"), json!("2")));
 }
 
 #[test]
@@ -831,7 +870,7 @@ fn positions_are_named_as_given_and_items_stay_on_the_page() {
     let err = run(&mut s, "add_wire", json!({ "page": "1", "points": [[10, 10], [900, 10]] })).unwrap_err();
     assert!(err.contains("900 / 10 mm"), "{err}");
     let err = run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "coil", "x": 1e308, "y": 100 })).unwrap_err();
-    assert!(err.contains("1e308") && !err.contains("inf"), "{err}");
+    assert!(err.contains("x: 1e+308 is too large"), "{err}");
     let coil = run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "coil", "x": 100, "y": 100 })).unwrap();
     let ids = json!([coil["id"]]);
     let before = s.project().unwrap().clone();
@@ -1096,7 +1135,7 @@ fn designations_of_poles_on_one_point_are_placed_together() {
     let (top, bottom) = (p(0.0, -4.0), p(0.0, 4.0));
     prj.symbols.push(UserSymbol {
         key: "user:poles".into(),
-        pins: [top, bottom, top, bottom].iter().enumerate().map(|(i, q)| UserPin { pos: *q, label: (i + 1).to_string(), internal: false }).collect(),
+        pins: [top, bottom, top, bottom].iter().enumerate().map(|(i, q)| UserPin { pos: *q, label: (i + 1).to_string(), internal: false, ..Default::default() }).collect(),
         ..Default::default()
     });
     prj.pages[0].symbols.push(SymbolInst { id: 999999, sym: "user:poles".into(), pos: p(100.0, 100.0), pins: ["1", "2", "3", "4"].map(String::from).to_vec(), ..Default::default() });
@@ -1236,8 +1275,8 @@ fn imported_symbols_are_scaled_with_their_wires_and_keep_their_texts() {
     let mut s = new_session();
     s.project_mut().unwrap().symbols.push(UserSymbol {
         key: "user:big".into(),
-        prims: vec![Prim::Line { a: p(0., -16.), b: p(0., 16.), dashed: false }, Prim::Text { pos: p(4., 0.), text: "BIG".into(), size: 2.5, anchor: Anchor::Left, angle: None, color: None, valign: openecraft_core::symbols::VAlign::Middle }],
-        pins: vec![UserPin { pos: p(0., -16.), label: "1".into(), internal: false }, UserPin { pos: p(0., 16.), label: "2".into(), internal: false }],
+        prims: vec![Prim::Line { a: p(0., -16.), b: p(0., 16.), dashed: Default::default(), color: None, width: 0.0 }, Prim::Text { pos: p(4., 0.), text: "BIG".into(), size: 2.5, anchor: Anchor::Left, angle: None, color: None, width_factor: 1.0, valign: openecraft_core::symbols::VAlign::Middle }],
+        pins: vec![UserPin { pos: p(0., -16.), label: "1".into(), internal: false, ..Default::default() }, UserPin { pos: p(0., 16.), label: "2".into(), internal: false, ..Default::default() }],
         ..Default::default()
     });
     let placed = run(&mut s, "place_symbol", json!({"page":"1","symbol":"user:big","x":80,"y":80,"tag":"-A1"})).unwrap();
@@ -1812,6 +1851,10 @@ fn a_symbol_made_from_a_picture_can_be_placed_and_wired() {
     assert_eq!(boxed["problems"].as_array().map(Vec::len), Some(1), "{boxed}");
     let marked = format!("\u{feff}{svg}");
     assert!(run(&mut s, "create_symbol_from_image", json!({"name": "Box", "file": "box.svg", "data": marked, "width": 20})).is_ok());
+    // A DXF drawing as base64.
+    let dxf = openecraft_core::document::Document::new("a.dxf", b"0\nSECTION\n2\nENTITIES\n0\nLINE\n8\n0\n10\n0\n20\n0\n11\n100\n21\n50\n0\nENDSEC\n0\nEOF\n").data.to_string();
+    let drawn = run(&mut s, "create_symbol_from_image", json!({"name": "Drawn", "file": "a.dxf", "data": dxf, "width": 20})).unwrap();
+    assert_eq!(drawn["graphics"], 1, "{drawn}");
     assert!(run(&mut s, "create_symbol_from_image", json!({"name": "Notes", "file": "notes.txt", "data": "bm90ZXM=", "width": 20})).is_err());
 }
 
@@ -2258,6 +2301,9 @@ fn shapes_are_updated_by_typed_steps() {
     prj = step(&pl, &prj, "add_shape", json!({ "page": pg, "kind": "polygon", "points": [[20, 200], [60, 200], [40, 240]] }), true, &[page]);
     let poly = prj.pages[0].graphics().shapes()[2].id;
     prj = step(&pl, &prj, "update_shape", json!({ "page": pg, "id": poly, "points": [[20, 200], [60, 200], [60, 240], [20, 240]], "fill": true }), true, &[page]);
+    prj = step(&pl, &prj, "update_shape", json!({ "page": pg, "id": poly, "fill_color": "#0000FF", "outline": false }), true, &[page]);
+    let filled = prj.pages.iter().find(|pg| pg.id == page).unwrap().graphics_ready().unwrap().shapes().iter().find(|s| json!(s.id) == json!(poly)).unwrap();
+    assert_eq!((filled.fill, filled.fill_color, filled.no_stroke), (true, Some([0, 0, 255]), true));
     let s = &prj.pages[0].graphics().shapes()[2];
     assert_eq!((s.pts.len(), s.fill), (4, true));
     // A shape of no size (read from an old or imported file) still takes a new pen.
@@ -2287,7 +2333,7 @@ fn shape_commands_refuse_invalid_input_without_a_change() {
         ("add_shape", add(json!({ "points": [] })), "Two points needed"),
         ("add_shape", add(json!({ "points": [[20, 40]] })), "Two points needed"),
         ("add_shape", add(json!({ "points": [[20, 40], [21, 41]] })), "no size"),
-        ("add_shape", add(json!({ "points": [[20, 40], [1e39, 80]] })), "outside the page"),
+        ("add_shape", add(json!({ "points": [[20, 40], [1e39, 80]] })), "too large"),
         ("add_shape", add(json!({ "points": [[20, 40], [500, 80]] })), "outside the page"),
         ("add_shape", add(json!({ "kind": "polyline", "points": [[20, 40], [20, 40]] })), "at least two points"),
         ("add_shape", add(json!({ "kind": "polygon", "points": [[20, 40], [40, 40]] })), "at least three points"),
@@ -2559,7 +2605,7 @@ fn the_label_of_a_terminals_placement_goes_to_the_terminal_with_its_level() {
 /// and a contact (402).
 fn placements_project() -> Project {
     let page = |id: u64, kind: PageKind| Page::new(id, &id.to_string(), "", kind);
-    let mut prj = Project { pages: vec![page(1, PageKind::Schematic), page(2, PageKind::Schematic), page(3, PageKind::Overview), page(4, PageKind::Graphic), page(5, PageKind::Schematic)], next_id: 1000, ..Default::default() };
+    let mut prj = Project { pages: vec![page(1, PageKind::Schematic), page(2, PageKind::Schematic), page(3, PageKind::Overview), page(4, PageKind::Graphic), page(5, PageKind::Schematic)].into(), next_id: 1000, ..Default::default() };
     let symbol = |id: u64, sym: &str, tag: &str, x: f32| {
         let def = symbols::builtin(sym).unwrap();
         let mut s = SymbolInst { id, sym: sym.into(), pos: p(x, 100.0), pins: def.pins.iter().map(|x| x.label.to_string()).collect(), ..Default::default() };
@@ -2602,6 +2648,16 @@ fn placement_commands_make_only_typed_ops() {
     // The function drawn in single-line gets its multi-line symbol again.
     go(&mut prj, "place_function", json!({"id": 200, "page": "1", "symbol": "cb3", "x": 100, "y": 100}));
     assert_eq!(openecraft_core::placements::faults(&prj), []);
+}
+
+#[test]
+fn place_function_rounds_to_the_grid_unless_the_position_is_exact() {
+    let prj = placements_project();
+    let plugins = setup().0;
+    let at = |exact: bool| json!({"id": 100, "page": "3", "symbol": "cb3", "x": 61, "y": 62.5, "exact": exact});
+    let placed = |args: Value| step(&plugins, &prj, "place_function", args, true, &[]).pages[2].symbols[0].pos;
+    assert_eq!(placed(at(true)), openecraft_core::geom::p(61.0, 62.5));
+    assert_eq!(placed(at(false)), openecraft_core::geom::p(61.0, 62.5).snap(openecraft_core::geom::GRID));
 }
 
 #[test]
@@ -2849,7 +2905,7 @@ fn a_copied_auxiliary_function_is_the_main_one_of_its_copy() {
     use openecraft_core::ops;
     let (plugins, _) = setup();
     let mut prj = step(&plugins, &placements_project(), "set_main_function", json!({"id": 401}), true, &[1]);
-    prj.devices.entry("-K1".into()).or_default().parts.push(openecraft_core::model::PartRef { number: "R1".into(), count: 1, total: false });
+    prj.devices.entry("-K1".into()).or_default().parts.push(openecraft_core::model::PartRef { number: "R1".into(), count: 1, total: false, ..Default::default() });
     let clip = ops::copy_with_data(&prj, 0, &[400].into());
     let pasted = ops::paste_mapped(&mut prj, 4, &clip, p(60.0, 60.0));
     let copy = sym(&prj, *pasted.items.first().unwrap()).1;
@@ -2879,12 +2935,14 @@ fn one_function_on_a_schematic_page_in_single_line_and_in_the_panel_is_edited_on
     let row = panel_row(&p, &prj, "-Q1");
     assert_eq!((row["function"].as_u64(), row["main"].as_bool(), row["enclosure"].as_str()), (Some(100), Some(true), Some("CAB")));
     let prj = step(&p, &prj, "update_symbol", json!({"page": "2", "id": 200, "function_text": "Booster pump"}), true, &[1]);
-    let prj = step(&p, &prj, "set_properties", json!({"object": "function:200", "values": {"function.supplementary[2]": "Hall 3"}}), true, &[1]);
+    // A value is a property row, which names no page (#1211).
+    let prj = step(&p, &prj, "set_properties", json!({"object": "function:200", "values": {"function.supplementary[2]": "Hall 3"}}), true, &[]);
     let prj = step(&p, &prj, "rename_device", json!({"tag": "-Q1", "new_tag": "-Q7"}), true, &[1, 2]);
     let row = panel_row(&p, &prj, "-Q7");
     let shown = sym(&prj, row["function"].as_u64().unwrap()).1;
     assert_eq!((shown.id, shown.tag.as_str(), shown.function_text.as_str()), (100, "-Q7", "Booster pump"));
-    assert!(serde_json::to_string(&shown).unwrap().contains("Hall 3"));
+    // The value is a row of the function the panel shows.
+    assert_eq!(openecraft_core::properties::stored(&prj, &openecraft_core::properties::Object::Function(shown.id), "function.supplementary[2]").as_deref(), Some("Hall 3"));
     assert!(!serde_json::to_string(&sym(&prj, 200).1).unwrap().contains("Hall 3"));
     let single = sym(&prj, 200).1;
     assert_eq!((single.tag.as_str(), prj.function_of(&single).id), ("-Q7", 100));
@@ -3086,4 +3144,726 @@ fn place_function_refuses_a_device_mounted_with_its_fluid_group_or_valve() {
     member.fluid.groups.push(openecraft_core::electrofluid::DeviceGroup { tag: "-QM1".into(), members: vec!["-K1".into()], ..Default::default() });
     assert!(refused(&p, &member, "place_function", args.clone()).contains(placed));
     step(&p, &prj, "place_function", args, true, &[]);
+}
+
+/// Roadmap 3.9: updating a macro changes every placement of it in the project in one step
+/// and lists the pages touched; the device tags of the placements stay, and the boxes of
+/// another macro changed in the same library are left as they are.
+#[test]
+fn updating_a_macro_changes_every_placement_and_lists_the_pages_touched() {
+    use crate::builtin::testing::{run, with_project};
+    let (plugins, mut prj) = setup();
+    let free: Vec<usize> = (0..prj.pages.len()).filter(|&i| prj.pages[i].is_editable() && !prj.pages[i].locked).take(3).collect();
+    let src = prj.pages.iter().position(|pg| pg.symbols.iter().any(|s| !s.tag.is_empty())).unwrap();
+    let one = BTreeSet::from([prj.pages[src].symbols.iter().find(|s| !s.tag.is_empty()).unwrap().id]);
+    let motor = macros::from_selection(&prj.pages[src], &one, "Motor");
+    let other = macros::Macro { name: "Other".into(), ..motor.clone() };
+    for (i, m) in [(free[0], &motor), (free[1], &motor), (free[2], &other)] {
+        macro_boxes::place(&mut prj, i, m, &Default::default(), p(300.0, 200.0)).unwrap();
+    }
+    let tags = |prj: &Project, i: usize| -> Vec<String> {
+        let b = &prj.pages[i].macro_boxes[0];
+        prj.pages[i].symbols.iter().filter(|s| b.items.contains(&s.id)).map(|s| s.tag.clone()).collect()
+    };
+    let before: Vec<Vec<String>> = free.iter().map(|&i| tags(&prj, i)).collect();
+    let mut lib = MacroLibrary::default();
+    for m in [&motor, &other] {
+        let mut newer = m.clone();
+        // Inside the old area, so that the content does not move.
+        let pos = newer.clip.symbols[0].pos;
+        newer.clip.texts.push(TextItem { id: 1, pos, text: "NEW".into(), size: 3.0, ..Default::default() });
+        lib.upsert(newer);
+    }
+    let args = json!({"macro": lib.to_json(), "name": "Motor"});
+    let keys: Vec<u64> = free[..2].iter().map(|&i| prj.pages[i].id).collect();
+    let after = step(&plugins, &prj, "update_macro", args.clone(), true, &keys);
+    let new = |i: usize| after.pages[i].texts.iter().any(|t| t.text == "NEW");
+    assert_eq!(free.iter().map(|&i| new(i)).collect::<Vec<_>>(), [true, true, false]);
+    assert_eq!(free.iter().map(|&i| tags(&after, i)).collect::<Vec<_>>(), before);
+    assert_eq!(after.pages[free[2]].macro_boxes, prj.pages[free[2]].macro_boxes);
+
+    let mut s = with_project(prj.clone());
+    let out = run(&mut s, "update_macro", args).unwrap();
+    let names: Vec<&str> = free[..2].iter().map(|&i| prj.pages[i].name.as_str()).collect();
+    assert_eq!((out["updated"].clone(), out["pages"].clone()), (json!(2), json!(names)));
+    // Up to date now: nothing more to do.
+    assert_eq!(run(&mut s, "update_macro", json!({"macro": lib.to_json(), "name": "Motor"})).unwrap()["pages"], json!([]));
+    assert!(run(&mut s, "update_macro", json!({"macro": lib.to_json(), "name": "Pump"})).is_err());
+}
+
+#[test]
+fn link_placement_makes_a_second_drawing_a_pair_cross_reference_or_a_function_again() {
+    use crate::builtin::step_testing::refused;
+    let (p, _) = setup();
+    let mut prj = placements_project();
+    let mut again = prj.pages[0].symbols[0].clone();
+    again.id = 500;
+    again.function_text.clear();
+    prj.pages[4].symbols.push(again);
+    let run = |prj: &Project, args: serde_json::Value| p.run(p.command("link_placement").unwrap(), &mut prj.clone(), args.as_object().unwrap()).unwrap();
+    assert_eq!(run(&prj, json!({"id": 500, "function": 100}))["type"], "pair_cross_reference");
+    let linked = step(&p, &prj, "link_placement", json!({"id": 500, "function": 100}), true, &[5]);
+    assert_eq!(linked.function_id(500), Ok(100));
+    // And a function of its own again.
+    let own = step(&p, &linked, "link_placement", json!({"id": 500, "function": 0}), true, &[5]);
+    assert_eq!(own.function_id(500), Ok(500));
+    assert!(refused(&p, &prj, "link_placement", json!({"id": 402, "function": 100})).contains("further placement"));
+    refused(&p, &prj, "link_placement", json!({"id": 9999, "function": 100}));
+}
+
+/// A page "1" with two coils of -K1 and a potential.
+fn two_coils() -> Project {
+    let mut prj = Project::new_default();
+    let mut page = Page::new(prj.new_id(), "1", "", PageKind::Schematic);
+    for (x, sym, tag) in [(60.0, "coil", "-K1"), (120.0, "coil", "-K1"), (180.0, "pot_24", "")] {
+        page.symbols.push(SymbolInst { id: prj.new_id(), sym: sym.into(), pos: p(x, 100.0), tag: tag.into(), pins: vec!["A1".into(), "A2".into()], ..Default::default() });
+    }
+    prj.pages = vec![page].into();
+    prj
+}
+
+#[test]
+fn list_symbol_replacements_names_the_symbols_all_of_them_take() {
+    use crate::builtin::step_testing::{attempt, read};
+    let (p, _) = setup();
+    // The hand-made page as a transaction leaves it: with the rows of its devices.
+    let (_, prj, _) = attempt(&p, &two_coils(), "list_symbol_replacements", json!({"page": "1", "ids": []}));
+    let ids: Vec<u64> = prj.pages[0].symbols.iter().map(|s| s.id).collect();
+    let list = read(&p, &prj, "list_symbol_replacements", json!({"page": "1", "ids": [ids[0], ids[1]]})).unwrap();
+    let keys: Vec<&str> = list.as_array().unwrap().iter().filter_map(|r| r["key"].as_str()).collect();
+    assert!(keys.contains(&"coil_on") && !keys.contains(&"coil") && !keys.contains(&"pot"), "{keys:?}");
+    assert_eq!(list.as_array().unwrap().iter().find(|r| r["key"] == "coil_on").unwrap()["pins"], 2);
+    // A coil and a potential share no symbol they could both take.
+    assert_eq!(read(&p, &prj, "list_symbol_replacements", json!({"page": "1", "ids": [ids[0], ids[2]]})).unwrap(), json!([]));
+}
+
+#[test]
+fn list_symbol_types_counts_the_placements_of_every_symbol_of_the_project() {
+    use crate::builtin::step_testing::{attempt, read};
+    let (plugins, _) = setup();
+    let mut prj = two_coils();
+    let mut released = Page::new(prj.new_id(), "2", "", PageKind::Schematic);
+    released.locked = true;
+    released.symbols.push(SymbolInst { id: prj.new_id(), sym: "coil".into(), pos: p(60.0, 100.0), tag: "-K2".into(), pins: vec!["A1".into(), "A2".into()], ..Default::default() });
+    released.symbols.push(SymbolInst { id: prj.new_id(), sym: openecraft_core::symbols::DEVICE_BOX.into(), pos: p(120.0, 100.0), tag: "-K3".into(), ..Default::default() });
+    prj.pages.push(released);
+    // The hand-made pages as a transaction leaves them: with the rows of their devices.
+    let (_, prj, _) = attempt(&plugins, &prj, "list_symbol_types", json!({}));
+    let list = read(&plugins, &prj, "list_symbol_types", json!({})).unwrap();
+    let keys: Vec<&str> = list.as_array().unwrap().iter().filter_map(|r| r["key"].as_str()).collect();
+    assert_eq!(keys, ["coil", "pot_24"], "device boxes are not exchanged");
+    let coil = &list[0];
+    assert_eq!((coil["placements"].as_u64(), coil["editable"].as_u64(), coil["on_released_pages"].as_u64(), coil["pins"].as_u64()), (Some(3), Some(2), Some(1), Some(2)));
+    let found = read(&plugins, &prj, "list_symbol_types", json!({"query": "POT"})).unwrap();
+    assert_eq!(found.as_array().unwrap().len(), 1);
+}
+
+#[test]
+fn copy_symbol_to_project_draws_the_symbols_with_a_copy_of_their_symbol() {
+    use crate::builtin::step_testing::{refused, step};
+    let (p, _) = setup();
+    let prj = two_coils();
+    let ids: Vec<u64> = prj.pages[0].symbols.iter().map(|s| s.id).collect();
+    let after = step(&p, &prj, "copy_symbol_to_project", json!({"page": "1", "ids": [ids[0], ids[1]]}), true, &[prj.pages[0].id]);
+    let copy = after.symbols.iter().find(|u| !prj.symbols.iter().any(|v| v.key == u.key)).expect("the copy");
+    assert_eq!((copy.name.as_str(), copy.library.as_str(), copy.pins.len()), ("Relay / contactor coil (copy)", "User", 2));
+    assert!(after.pages[0].symbols[..2].iter().all(|s| s.sym == copy.key && s.tag == "-K1"));
+    assert_eq!(after.pages[0].symbols[2].sym, "pot_24");
+    assert!(refused(&p, &prj, "copy_symbol_to_project", json!({"page": "1", "ids": [ids[0], ids[2]]})).contains("different symbols"));
+    assert!(refused(&p, &prj, "copy_symbol_to_project", json!({"page": "1", "ids": []})).contains("Select a placed symbol"));
+}
+
+#[test]
+fn copy_symbol_for_all_draws_every_placement_with_the_copy() {
+    use crate::builtin::step_testing::{refused, step};
+    let mut prj = two_coils();
+    let mut second = Page::new(prj.new_id(), "2", "", PageKind::Schematic);
+    second.symbols.push(SymbolInst { id: prj.new_id(), sym: "coil".into(), pos: p(60.0, 100.0), tag: "-K2".into(), pins: vec!["A1".into(), "A2".into()], ..Default::default() });
+    prj.pages.push(second);
+    let (p, _) = setup();
+    let pages = [prj.pages[0].id, prj.pages[1].id];
+    let after = step(&p, &prj, "copy_symbol_for_all", json!({"symbol": "coil", "name": "Coil 24 V"}), true, &pages);
+    let copy = after.symbols.iter().find(|u| !prj.symbols.iter().any(|v| v.key == u.key)).expect("the copy");
+    assert_eq!((copy.name.as_str(), copy.based_on.as_str()), ("Coil 24 V", "coil"));
+    let drawn: Vec<&str> = after.pages.iter().flat_map(|pg| pg.symbols.iter().map(|s| s.sym.as_str())).collect();
+    assert_eq!(drawn, [copy.key.as_str(), copy.key.as_str(), "pot_24", copy.key.as_str()]);
+    assert!(refused(&p, &prj, "copy_symbol_for_all", json!({"symbol": "no_such_symbol"})).contains("no_such_symbol"));
+}
+
+#[test]
+fn replace_symbol_for_all_draws_every_placement_with_the_other_symbol() {
+    use crate::builtin::step_testing::{refused, step};
+    let mut prj = two_coils();
+    let mut second = Page::new(prj.new_id(), "2", "", PageKind::Schematic);
+    second.symbols.push(SymbolInst { id: prj.new_id(), sym: "coil".into(), pos: p(60.0, 100.0), tag: "-K2".into(), pins: vec!["A1".into(), "A2".into()], ..Default::default() });
+    prj.pages.push(second);
+    let mut released = Page::new(prj.new_id(), "3", "", PageKind::Schematic);
+    released.locked = true;
+    released.symbols.push(SymbolInst { id: prj.new_id(), sym: "coil".into(), pos: p(60.0, 100.0), tag: "-K3".into(), pins: vec!["A1".into(), "A2".into()], ..Default::default() });
+    prj.pages.push(released);
+    let (p, _) = setup();
+    let pages = [prj.pages[0].id, prj.pages[1].id];
+    let after = step(&p, &prj, "replace_symbol_for_all", json!({"symbol": "coil", "replacement": "coil_on"}), true, &pages);
+    let drawn: Vec<&str> = after.pages.iter().flat_map(|pg| pg.symbols.iter().map(|s| s.sym.as_str())).collect();
+    assert_eq!(drawn, ["coil_on", "coil_on", "pot_24", "coil_on", "coil"]);
+    assert!(refused(&p, &prj, "replace_symbol_for_all", json!({"symbol": "coil", "replacement": "no_such_symbol"})).contains("no_such_symbol"));
+    assert!(refused(&p, &after, "replace_symbol_for_all", json!({"symbol": "coil", "replacement": "coil_on"})).contains("released pages"));
+}
+
+#[test]
+fn replace_symbol_for_all_leaves_out_what_a_working_section_keeps() {
+    use openecraft_core::{collab::held, forms::{ReportRoot, ViewDef}};
+    let mut s = crate::builtin::testing::new_session();
+    let prj = s.project_mut().unwrap();
+    *prj = two_coils();
+    let mut second = Page::new(prj.new_id(), "2", "", PageKind::Schematic);
+    second.symbols.push(SymbolInst { id: prj.new_id(), sym: "coil".into(), pos: p(60.0, 100.0), tag: "-K2".into(), pins: vec!["A1".into(), "A2".into()], ..Default::default() });
+    prj.pages.push(second);
+    prj.forms.view_defs.push(ViewDef { name: "Kept".into(), root: ReportRoot::Page, filter: "page.name = \"2\"".into(), working_section: true, ..Default::default() });
+    prj.sync_device_ids();
+    let limit = held::take(prj, "sub", "Kept").unwrap();
+    held::hold(&mut prj.subprojects, limit);
+    let done = run(&mut s, "replace_symbol_for_all", json!({"symbol": "coil", "replacement": "coil_on"})).unwrap();
+    assert_eq!((&done["replaced"], &done["kept_by_working_sections"]), (&json!(2), &json!(1)), "{done}");
+    assert!(done["kept_because"].as_str().unwrap().contains("Kept (sub)"), "{done}");
+    assert_eq!(s.project_mut().unwrap().pages[1].symbols[0].sym, "coil");
+    let err = run(&mut s, "replace_symbol_for_all", json!({"symbol": "coil", "replacement": "coil_on"})).unwrap_err();
+    assert!(err.to_string().contains("Kept (sub)"), "{err}");
+}
+
+#[test]
+fn a_symbol_copied_into_the_project_keeps_what_its_functions_are() {
+    let (p, _) = setup();
+    let prj = openecraft_core::sample::demo_project();
+    let issues = |prj: &Project| -> Vec<String> { crate::run_checks(p.checks(), prj, &Analysis::build(prj)).iter().map(|i| format!("{:?} {}", i.severity, i.message())).collect() };
+    let pi = prj.pages.iter().position(|pg| pg.name == "3").unwrap();
+    let coil = prj.pages[pi].symbols.iter().find(|s| s.tag == "-K1" && s.sym == "coil").unwrap().id;
+    let after = step(&p, &prj, "copy_symbol_to_project", json!({"page": "3", "ids": [coil]}), true, &[prj.pages[pi].id]);
+    let s = after.pages[pi].symbols.iter().find(|s| s.id == coil).unwrap();
+    assert_eq!((s.sym.starts_with("user:"), s.function_def.as_str()), (true, "fn.coil"));
+    // The simulation still switches -K1 with the copy.
+    assert_eq!(issues(&after), issues(&prj));
+}
+
+/// Issue #745: the compact interruption point is an interruption point like the classic one: they
+/// pair by name across pages, and replacing one by the other keeps the pair.
+#[test]
+fn the_compact_interruption_point_pairs_with_the_classic_one() {
+    let mut s = crate::builtin::testing::new_session();
+    let prj = s.project_mut().unwrap();
+    let id = prj.new_id();
+    prj.pages.push(openecraft_core::model::Page::new(id, "2", "", openecraft_core::model::PageKind::Schematic));
+    let def = openecraft_core::symbols::library().iter().find(|d| d.key == "intr_compact").unwrap();
+    assert_eq!((def.func, def.name), (openecraft_core::symbols::Func::Interruption, "Interruption point, compact"));
+    // Outgoing with its arrow down, incoming with its arrow up.
+    let place = |s: &mut crate::builtin::testing::Session, page: &str, symbol: &str, rotation: i32| {
+        run(s, "place_symbol", json!({ "page": page, "symbol": symbol, "label": "L1", "x": 40, "y": 40, "rotation": rotation })).unwrap()["id"].as_u64().unwrap()
+    };
+    let out = place(&mut s, "1", "intr_compact", 0);
+    let inc = place(&mut s, "2", "intr", 180);
+    let refs = |s: &mut crate::builtin::testing::Session, id: u64| run(s, "list_cross_references", json!({ "id": id })).unwrap()[0]["references"].as_array().unwrap().iter().map(|r| r["id"].as_u64()).collect::<Vec<_>>();
+    assert_eq!((refs(&mut s, out), refs(&mut s, inc)), (vec![Some(inc)], vec![Some(out)]));
+    run(&mut s, "update_symbol", json!({ "page": "2", "id": inc, "symbol": "intr_compact" })).unwrap();
+    assert_eq!(refs(&mut s, out), vec![Some(inc)]);
+}
+
+#[test]
+fn inputs_of_symbols_are_defined_and_set_by_commands() {
+    use crate::builtin::step_testing::{refused, step};
+    use openecraft_core::symlib::{UserPin, UserSymbol};
+    let (p, _) = setup();
+    let mut prj = Project::new_default();
+    let page = prj.pages[0].id;
+    let pin = |x: f32, label: &str| UserPin { pos: openecraft_core::geom::p(x, -8.0), label: label.into(), ..Default::default() };
+    let line = symbols::Prim::Line { a: openecraft_core::geom::p(0.0, -8.0), b: openecraft_core::geom::p(0.0, 0.0), dashed: Default::default(), color: None, width: 0.0 };
+    prj.symbols.push(UserSymbol { key: "user:socket".into(), name: "Socket".into(), letter: "X".into(), func: Func::Main { mirror: false }, prims: vec![line], pins: vec![pin(0.0, "L"), pin(4.0, "D")], ..Default::default() });
+    prj.pages[0].symbols.push(SymbolInst { id: 20, sym: "user:socket".into(), tag: "-X1".into(), pos: openecraft_core::geom::p(60.0, 100.0), pins: vec!["L".into(), "D".into()], ..Default::default() });
+    prj.fix_next_id();
+    let inputs = json!({"items": [{"name": "usb", "kind": "bool", "default": false}, {"name": "outlets", "kind": "number", "default": 1, "values": [1, 2, 3, 4]}]});
+    let prj = step(&p, &prj, "define_symbol_inputs", json!({"symbol": "user:socket", "inputs": inputs, "pins": {"1": "usb"}, "graphics": {"0": "outlets >= 2"}}), true, &[page]);
+    assert_eq!(prj.pages[0].symbols[0].pins, ["L"]);
+    assert_eq!((prj.symbols[0].inputs[1].default.as_deref(), prj.symbols[0].inputs[1].values.len()), (Some("1"), 4));
+
+    let prj = step(&p, &prj, "set_symbol_inputs", json!({"id": 20, "values": {"usb": true, "outlets": 3}}), true, &[page]);
+    assert_eq!((prj.pages[0].symbols[0].sym.as_str(), &prj.pages[0].symbols[0].pins[..]), ("user:socket?outlets=3&usb=true", &["L".to_string(), "D".to_string()][..]));
+    let mut s = new_session();
+    *s.project_mut().unwrap() = prj.clone();
+    let listed = run(&mut s, "define_symbol_inputs", json!({"symbol": "user:socket"})).unwrap();
+    assert_eq!((&listed["pins"][1]["when"], &listed["graphics"][0]["when"]), (&json!("usb"), &json!("outlets >= 2")));
+    assert_eq!(run(&mut s, "list_symbols", json!({"query": "user:socket"})).unwrap()[0]["inputs"][0]["name"], "usb");
+    let set = run(&mut s, "set_symbol_inputs", json!({"id": 20, "values": {"usb": null}})).unwrap();
+    assert_eq!((&set["inputs"], set["pins"].as_array().unwrap().len()), (&json!({"outlets": "3"}), 1));
+
+    assert!(refused(&p, &prj, "set_symbol_inputs", json!({"id": 20, "values": {"outlets": 5}})).contains("1, 2, 3, 4"));
+    assert!(refused(&p, &prj, "set_symbol_inputs", json!({"id": 20, "values": {"usb": [1]}})).contains("[1]"));
+    assert!(refused(&p, &prj, "define_symbol_inputs", json!({"symbol": "user:socket", "pins": {"0": "gone"}})).contains("gone"));
+    let mut released = prj;
+    released.pages[0].locked = true;
+    refused(&p, &released, "set_symbol_inputs", json!({"id": 20, "values": {"usb": false}}));
+}
+
+#[test]
+fn one_macro_holds_four_representation_types_and_each_page_kind_draws_its_own() {
+    use openecraft_core::preplanning::{self as pp, PlannedDevice};
+    let mut prj = openecraft_core::sample::demo_project();
+    let id = prj.new_id();
+    let overview = (prj.pages.len() + 1).to_string();
+    prj.pages.push(Page::new(id, &overview, "Single-line", PageKind::Overview));
+    let seg = pp::add_segment(&mut prj, 0, "Plant");
+    pp::segment_mut(&mut prj, seg).unwrap().devices.push(PlannedDevice { tag: "{TAG}".into(), kind: "motor".into(), ..Default::default() });
+    let mut s = crate::builtin::testing::with_project(prj);
+    let prj = s.project().unwrap();
+    let schematic = prj.pages[1].name.clone();
+    let motor = prj.pages[1].symbols.iter().find(|x| x.tag == "-M1").unwrap().clone();
+    let mounting = prj.pages.iter().find(|p| matches!(p.kind, PageKind::Mounting(_))).unwrap().name.clone();
+    let item = prj.layout.enclosures[0].items.iter().find(|i| !i.tag.is_empty()).unwrap().clone();
+    let placed = run(&mut s, "place_symbol", json!({"page": overview, "symbol": "sl_cb", "x": 100, "y": 100, "tag": "-Q9"})).unwrap();
+
+    let plain = run(&mut s, "make_macro", json!({"page": schematic, "ids": [motor.id], "name": "Motor"})).unwrap()["macro"].to_string();
+    let before = s.project().unwrap().clone();
+    let mut m = plain.clone();
+    for (kind, args) in [
+        ("single_line", json!({"page": overview, "ids": [placed["id"]]})),
+        ("panel_2d", json!({"page": mounting, "ids": [item.id]})),
+        ("preplanning", json!({"segment": "Plant"})),
+    ] {
+        let mut a = args;
+        a["macro"] = json!(m);
+        a["representation"] = json!(kind);
+        let out = run(&mut s, "set_macro_representation", a).unwrap();
+        assert_eq!(out["replaced"], false);
+        m = out["macro"].to_string();
+    }
+    assert_eq!(*s.project().unwrap(), before);
+    let held: openecraft_core::macros::Macro = serde_json::from_str(&m).unwrap();
+    assert_eq!(held.representation_keys(), ["multi_line", "single_line", "panel_2d", "preplanning"]);
+    assert!(run(&mut s, "set_macro_representation", json!({"macro": m, "representation": "pid", "page": schematic})).is_err());
+    assert!(run(&mut s, "set_macro_representation", json!({"macro": m, "representation": "panel_2d", "page": schematic, "ids": [motor.id]})).is_err());
+
+    let page_of = |s: &Session, name: &str| s.project().unwrap().pages.iter().find(|p| p.name == name).unwrap().clone();
+    let out = run(&mut s, "insert_macro", json!({"page": schematic, "macro": m, "x": 300, "y": 200})).unwrap();
+    assert_eq!(out["representation"], "multi_line");
+    assert!(page_of(&s, &schematic).symbols.iter().filter(|x| x.sym == motor.sym).count() >= 2);
+
+    let out = run(&mut s, "insert_macro", json!({"page": overview, "macro": m, "x": 200, "y": 100})).unwrap();
+    assert_eq!(out["representation"], "single_line");
+    let page = page_of(&s, &overview);
+    assert_eq!(page.symbols.iter().filter(|x| x.sym == "sl_cb").count(), 2);
+    assert!(!page.symbols.iter().any(|x| x.sym == motor.sym));
+    assert_eq!(page.macro_boxes.iter().find(|b| json!(b.id) == out["macro_box"]).unwrap().representation, "single_line");
+
+    let items = s.project().unwrap().layout.enclosures[0].items.len();
+    let out = run(&mut s, "insert_macro", json!({"page": mounting, "macro": m, "x": 20, "y": 20})).unwrap();
+    assert_eq!((out["representation"].as_str(), out["items"].as_array().map(Vec::len)), (Some("panel_2d"), Some(1)));
+    let e = &s.project().unwrap().layout.enclosures[0];
+    assert_eq!(e.items.len(), items + 1);
+    assert!(e.items.iter().filter(|i| i.part == item.part).count() >= 2);
+
+    let out = run(&mut s, "insert_macro", json!({"segment": "Plant", "macro": m, "values": {"TAG": "-M9"}})).unwrap();
+    assert_eq!((out["representation"].as_str(), out["planned"].clone()), (Some("preplanning"), json!(["-M9"])));
+    let planned = &pp::segment(s.project().unwrap(), seg).unwrap().devices;
+    assert!(planned.iter().any(|d| d.tag == "-M9" && d.kind == "motor"));
+
+    // A macro without further types: placed with its own drawing on every drawing page, refused elsewhere.
+    let out = run(&mut s, "insert_macro", json!({"page": overview, "macro": plain, "x": 300, "y": 100})).unwrap();
+    assert_eq!(out["representation"], "multi_line");
+    assert!(page_of(&s, &overview).macro_boxes.iter().any(|b| json!(b.id) == out["macro_box"] && b.representation.is_empty()));
+    assert!(run(&mut s, "insert_macro", json!({"page": mounting, "macro": plain})).unwrap_err().contains("panel layout"));
+    assert!(run(&mut s, "insert_macro", json!({"segment": "Plant", "macro": plain})).unwrap_err().contains("pre-planning"));
+    assert!(run(&mut s, "insert_macro", json!({"page": schematic, "segment": "Plant", "macro": m})).is_err());
+    assert!(run(&mut s, "insert_macro", json!({"macro": m})).is_err());
+}
+
+#[test]
+fn copy_symbol_for_all_and_update_macro_leave_out_what_a_working_section_keeps() {
+    use openecraft_core::macros::{self, MacroLibrary};
+    use openecraft_core::{collab::held, forms::{ReportRoot, ViewDef}, model::macro_box::MacroBox};
+    let mut s = crate::builtin::testing::new_session();
+    let prj = s.project_mut().unwrap();
+    *prj = two_coils();
+    let mut second = Page::new(prj.new_id(), "2", "", PageKind::Schematic);
+    second.symbols.push(SymbolInst { id: prj.new_id(), sym: "coil".into(), pos: p(60.0, 100.0), tag: "-K2".into(), pins: vec!["A1".into(), "A2".into()], ..Default::default() });
+    prj.pages.push(second);
+    // An outdated box around the first coil of each page.
+    let mut lib = MacroLibrary::default();
+    lib.upsert(macros::from_selection(&prj.pages[0], &[prj.pages[0].symbols[0].id].into(), "Box"));
+    for page in 0..2 {
+        let (id, items) = (prj.new_id(), vec![prj.pages[page].symbols[0].id]);
+        prj.pages[page].macro_boxes.push(MacroBox { id, name: "Box".into(), items, source: 1, ..Default::default() });
+    }
+    prj.forms.view_defs.push(ViewDef { name: "Kept".into(), root: ReportRoot::Page, filter: "page.name = \"2\"".into(), working_section: true, ..Default::default() });
+    prj.sync_device_ids();
+    let limit = held::take(prj, "sub", "Kept").unwrap();
+    held::hold(&mut prj.subprojects, limit);
+    let done = run(&mut s, "update_macro", json!({"macro": lib.to_json(), "name": "Box"})).unwrap();
+    assert_eq!((&done["updated"], &done["kept_by_working_sections"]), (&json!(1), &json!(1)), "{done}");
+    assert!(done["kept_because"].as_str().unwrap().contains("Kept (sub)"), "{done}");
+    let done = run(&mut s, "copy_symbol_for_all", json!({"symbol": "coil", "name": "Mine"})).unwrap();
+    assert_eq!((&done["drawn"], &done["kept_by_working_sections"]), (&json!(2), &json!(1)), "{done}");
+    assert!(done["kept_because"].as_str().unwrap().contains("Kept (sub)"), "{done}");
+    assert_eq!(s.project_mut().unwrap().pages[1].symbols[0].sym, "coil");
+}
+
+#[test]
+fn a_macro_with_parameters_is_defined_and_inserted() {
+    let mut s = demo_session();
+    let page = s.project().unwrap().pages[1].name.clone();
+    let plain = json!({
+        "name": "Socket",
+        "clip": {
+            "symbols": [{"id": 1, "sym": "inst_socket_outlet", "tag": "-X90", "pins": ["1"]}],
+            "texts": [{"id": 4, "text": "{ROOM}", "size": 2.5}]
+        }
+    });
+    let shown = run(&mut s, "define_macro", json!({"macro": plain.to_string()})).unwrap();
+    assert_eq!((shown["children"][0]["key"].as_str(), shown["parameters"].as_array().map(Vec::len)), (Some("x90"), Some(0)));
+    let change = json!({
+        "macro": plain.to_string(),
+        "parameters": {"items": [{"name": "outlets", "kind": "number", "default": 1, "values": [1, 3]}, {"name": "usb", "kind": "bool", "default": false}]},
+        "combinations": {"items": [{"values": {"outlets": 1, "usb": false}, "part": "SO-1"}, {"values": {"outlets": 3, "usb": true}, "part": "SO-3U"}]},
+        "bindings": {"items": [{"child": "note", "property": "text", "value": "outlets & \"x\""}]},
+        "presets": {"items": [{"name": "Triple with USB", "values": {"outlets": 3}}]}
+    });
+    // The binding needs its child.
+    assert!(run(&mut s, "define_macro", change.clone()).unwrap_err().contains("note"));
+    let mut change = change;
+    change["children"] = json!({"note": 4});
+    let before = s.project().unwrap().clone();
+    let made = run(&mut s, "define_macro", change).unwrap();
+    assert_eq!(*s.project().unwrap(), before);
+    assert_eq!(made["presets"], json!(["Triple with USB"]));
+    let m = made["macro"].to_string();
+
+    let part = |s: &Session, ids: &Value| {
+        let sym = s.project().unwrap().pages[1].symbols.iter().find(|x| ids.as_array().unwrap().contains(&json!(x.id))).unwrap().clone();
+        (sym.sym, s.project().unwrap().devices[&sym.tag].parts[0].number.clone())
+    };
+    let single = run(&mut s, "insert_macro", json!({"page": page, "macro": m, "x": 40, "y": 40})).unwrap();
+    assert_eq!(part(&s, &single["ids"]), ("inst_socket_outlet?outlets=1&usb=false".to_string(), "SO-1".to_string()));
+    let triple = run(&mut s, "insert_macro", json!({"page": page, "macro": m, "preset": "Triple with USB", "x": 80, "y": 40})).unwrap();
+    assert_eq!(part(&s, &triple["ids"]), ("inst_socket_outlet?outlets=3&usb=true".to_string(), "SO-3U".to_string()));
+    let before = s.project().unwrap().clone();
+    for (values, told) in [(json!({"outlets": 3, "usb": false}), "usb=false"), (json!({"colour": "red"}), "colour")] {
+        assert!(run(&mut s, "insert_macro", json!({"page": page, "macro": m, "values": values})).unwrap_err().contains(told));
+    }
+    assert!(run(&mut s, "insert_macro", json!({"page": page, "macro": m, "preset": "Quad"})).unwrap_err().contains("Quad"));
+    assert_eq!(*s.project().unwrap(), before);
+    // The project keeps the macro once; a dry run tells what a newer one changes and leaves the project alone.
+    assert_eq!(before.component_classes.iter().map(|m| m.name.as_str()).collect::<Vec<_>>(), ["Socket"]);
+    let newer = m.replace("SO-3U", "SO-3V");
+    let dry = run(&mut s, "update_macro", json!({"macro": newer, "dry_run": true})).unwrap();
+    assert_eq!((dry["updated"].clone(), dry["differences"][0]["path"].clone()), (json!(2), json!("combinations[1].part")), "{dry}");
+    assert_eq!(*s.project().unwrap(), before);
+    let done = run(&mut s, "update_macro", json!({"macro": newer})).unwrap();
+    assert_eq!(done["differences"], dry["differences"]);
+    assert_eq!(s.project().unwrap().component_classes[0].combinations[1].part, "SO-3V");
+    assert_eq!(run(&mut s, "update_macro", json!({"macro": newer, "dry_run": true})).unwrap()["differences"], json!([]));
+}
+
+#[test]
+fn a_macro_is_inserted_by_its_name_from_the_first_standard_that_has_it() {
+    let mut s = demo_session();
+    let page = s.project().unwrap().pages[1].name.clone();
+    let socket = |part: &str| {
+        json!({
+            "name": "installation/socket",
+            "clip": {"symbols": [{"id": 1, "sym": "inst_socket_outlet", "tag": "-X90", "pins": ["1"]}]},
+            "parameters": [{"name": "outlets", "kind": "number", "default": "1"}],
+            "combinations": [{"values": {"outlets": "1"}, "part": part}]
+        })
+        .to_string()
+    };
+    let part = |s: &Session, answer: &Value| {
+        let prj = s.project().unwrap();
+        let sym = prj.pages[1].symbols.iter().find(|x| answer["ids"].as_array().unwrap().contains(&json!(x.id))).unwrap();
+        prj.devices[&sym.tag].parts[0].number.clone()
+    };
+    let by_name = json!({"page": page, "name": "installation/socket", "x": 40, "y": 40});
+    assert!(run(&mut s, "insert_macro", json!({"page": page})).unwrap_err().contains("name"));
+    assert!(run(&mut s, "insert_macro", by_name.clone()).unwrap_err().contains("installation/socket"));
+    // The one given, then the copy the project keeps of it.
+    let given = run(&mut s, "insert_macro", json!({"page": page, "macro": socket("SO-1"), "x": 80, "y": 40})).unwrap();
+    assert_eq!((given["standard"].clone(), part(&s, &given)), (Value::Null, "SO-1".to_string()));
+    let kept = run(&mut s, "insert_macro", by_name.clone()).unwrap();
+    assert_eq!((kept["standard"].clone(), part(&s, &kept)), (json!("general"), "SO-1".to_string()));
+    // Copied into acme and changed there: acme's comes first, also before the one given.
+    run(&mut s, "set_standards", json!({"order": "acme"})).unwrap();
+    run(&mut s, "copy_library_item", json!({"kind": "component_class", "key": "installation/socket", "standard": "acme"})).unwrap();
+    let acme = serde_json::from_str(&socket("SO-A")).unwrap();
+    s.project_mut().unwrap().standards.libraries.get_mut("acme").unwrap().put("component_class", "installation/socket", Some(acme)).unwrap();
+    for args in [by_name.clone(), json!({"page": page, "macro": socket("SO-1"), "x": 120, "y": 40})] {
+        let placed = run(&mut s, "insert_macro", args).unwrap();
+        assert_eq!((placed["standard"].clone(), part(&s, &placed)), (json!("acme"), "SO-A".to_string()));
+    }
+    let general = s.project().unwrap().component_classes.clone();
+    assert_eq!(general[0].combinations[0].part, "SO-1");
+    // The boxes of before follow by an update by name; it tells the difference and leaves General's copy.
+    let done = run(&mut s, "update_macro", json!({"name": "installation/socket"})).unwrap();
+    assert_eq!((done["updated"].clone(), done["differences"][0]["path"].clone()), (json!(2), json!("combinations[0].part")), "{done}");
+    assert_eq!((&done["standard"], part(&s, &given_again(&s, &given))), (&json!("acme"), "SO-A".to_string()));
+    assert_eq!(s.project().unwrap().component_classes, general);
+    // Neither the one given nor General's copy says what a further update does.
+    let again = run(&mut s, "update_macro", json!({"macro": socket("SO-9"), "name": "installation/socket"})).unwrap();
+    assert_eq!((&again["standard"], &again["updated"], &again["differences"]), (&json!("acme"), &json!(0), &json!([])));
+    // Pinned to General, its copy comes before acme's.
+    run(&mut s, "pin_library_item", json!({"kind": "component_class", "key": "installation/socket", "standard": "general"})).unwrap();
+    let pinned = run(&mut s, "insert_macro", by_name).unwrap();
+    assert_eq!((pinned["standard"].clone(), part(&s, &pinned)), (json!("general"), "SO-1".to_string()));
+}
+
+/// The items the macro box of the answer `placed` has now.
+fn given_again(s: &Session, placed: &Value) -> Value {
+    let b = s.project().unwrap().pages[1].macro_boxes.iter().find(|b| json!(b.id) == placed["macro_box"]).unwrap();
+    json!({ "ids": b.items })
+}
+
+#[test]
+fn a_symbol_can_be_placed_without_a_tag() {
+    let mut s = new_session();
+    let bare = run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "cb3", "x": 100, "y": 100, "untagged": true })).unwrap();
+    assert_eq!(bare["tag"], "", "{bare}");
+    let next = run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "cb3", "x": 160, "y": 100, "tag": "" })).unwrap();
+    assert_ne!(next["tag"], "", "an empty tag is still the next free one");
+    assert!(run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "cb3", "x": 220, "y": 100, "tag": "-Q9", "untagged": true })).is_err());
+    assert_eq!(s.project().unwrap().pages[0].symbols.len(), 2);
+}
+
+#[test]
+fn added_symbols_of_a_name_in_use_are_named() {
+    let mut s = new_session();
+    let items = |key: &str| json!({ "definitions": { "items": [{ "key": key, "name": "Pump", "pins": [{ "label": key }] }] } });
+    let first = run(&mut s, "merge_symbol_definitions", items("user:a")).unwrap();
+    assert!(first.get("same_name").is_none(), "{first}");
+    let second = run(&mut s, "merge_symbol_definitions", items("user:b")).unwrap();
+    assert_eq!((second["added"].as_u64(), &second["same_name"][0]["name"], &second["same_name"][0]["others"][0]), (Some(1), &json!("Pump"), &json!("user:a")), "{second}");
+}
+
+#[test]
+fn place_symbol_places_a_row() {
+    let mut s = new_session();
+    let place = |s: &mut Session, args: Value| {
+        let mut all = json!({ "page": "1", "symbol": "term", "x": 100, "y": 100 });
+        all.as_object_mut().unwrap().extend(args.as_object().unwrap().clone());
+        run(s, "place_symbol", all)
+    };
+    let of = |v: &Value, key: &str| v["symbols"].as_array().unwrap().iter().map(|s| s[key].clone()).collect::<Vec<_>>();
+    // Terminals of one strip side by side, joined by the command for it.
+    let row = place(&mut s, json!({ "count": 3 })).unwrap();
+    assert_eq!((of(&row, "label"), of(&row, "tag")), (vec![json!("1"), json!("2"), json!("3")], vec![json!("-X1"); 3]));
+    let at: Vec<P> = s.project().unwrap().pages[0].symbols.iter().map(|s| s.pos).collect();
+    assert_eq!(at, [p(100.0, 100.0), p(108.0, 100.0), p(116.0, 100.0)]);
+    // Devices number on, down the page at the pitch given.
+    let coils = place(&mut s, json!({ "symbol": "coil", "count": 2, "pitch": 20, "down": true, "x": 200 })).unwrap();
+    assert_eq!(of(&coils, "tag"), [json!("-K1"), json!("-K2")]);
+    assert_eq!(s.project().unwrap().pages[0].symbols.last().unwrap().pos, p(200.0, 120.0));
+    // Contacts of one device.
+    let contacts = place(&mut s, json!({ "symbol": "no", "count": 2, "x": 240, "tag": "-K1" })).unwrap();
+    assert_eq!(of(&contacts, "tag"), vec![json!("-K1"); 2]);
+
+    // All or none: a taken point, the edge of the page, and what a row does not take.
+    let before = s.project().unwrap().to_json();
+    assert!(place(&mut s, json!({ "x": 84, "count": 3 })).unwrap_err().contains("-X1"));
+    assert!(place(&mut s, json!({ "x": 400, "y": 200, "count": 9 })).unwrap_err().contains("outside the page"));
+    for bad in [json!({ "count": 0 }), json!({ "count": 2, "label": "7" }), json!({ "count": 2, "pins": "1,2" }), json!({ "count": 2, "pitch": 6 }), json!({ "count": 2, "pitch": 0 }), json!({ "pitch": 8 })] {
+        let mut args = bad.clone();
+        args["y"] = json!(200);
+        assert!(place(&mut s, args).is_err(), "{bad}");
+    }
+    assert_eq!(s.project().unwrap().to_json(), before);
+}
+
+/// A card in one symbol is a device of its own, and a full card is followed by the next.
+#[test]
+fn place_symbol_gives_a_row_of_plc_symbols_new_cards() {
+    use openecraft_core::symbols::{PlcChannel, PlcChannelDef};
+    use openecraft_core::symlib::UserSymbol;
+    let symbol = |key: &str| UserSymbol { key: format!("user:{key}"), letter: "K".into(), func: Func::Plc, ..Default::default() };
+    let channel = |index: u16| UserSymbol {
+        plc_channel: Some(PlcChannel { family: "two".into(), input: true, index, designation: String::new(), address: String::new(), function_text: String::new(), analog: None, digital_terminal: None }),
+        ..symbol(&format!("c{index}"))
+    };
+    let card = UserSymbol { plc_channels: vec![PlcChannelDef { key: "c0".into(), input: Some(true), ..Default::default() }], ..symbol("card") };
+    let mut prj = Project::new_default();
+    *prj.symbols = vec![card, channel(0), channel(1)];
+    let mut s = crate::builtin::testing::with_project(prj);
+    let mut tags = |symbol: &str, y: i32, tag: Option<&str>| {
+        let row = run(&mut s, "place_symbol", json!({ "page": "1", "symbol": symbol, "x": 100, "y": y, "count": 3, "tag": tag })).unwrap();
+        row["symbols"].as_array().unwrap().iter().map(|s| s["tag"].as_str().unwrap().to_string()).collect::<Vec<_>>()
+    };
+    let cards = tags("user:card", 60, None);
+    assert_eq!(cards.iter().collect::<BTreeSet<_>>().len(), 3, "{cards:?}");
+    let row = tags("user:c0", 120, None);
+    assert!(row[0] == row[1] && row[1] != row[2], "{row:?}");
+    let given = tags("user:c0", 180, Some("-K20"));
+    assert!(given[..2] == ["-K20", "-K20"] && given[2] != "-K20", "{given:?}");
+    let row: Vec<_> = s.project().unwrap().pages[0].symbols[3..].iter().map(|s| s.sym.clone()).collect();
+    assert_eq!(row[..3], ["user:c0", "user:c1", "user:c0"]);
+}
+
+#[test]
+fn place_symbol_refuses_a_taken_point_and_follows_a_pipe() {
+    let mut s = new_session();
+    let place = |s: &mut Session, symbol: &str, x: i32, y: i32, rotation: Option<i32>| run(s, "place_symbol", json!({ "page": "1", "symbol": symbol, "x": x, "y": y, "rotation": rotation }));
+    place(&mut s, "coil", 100, 60, None).unwrap();
+    assert!(place(&mut s, "no", 100, 60, None).unwrap_err().contains("-K1"));
+    // In line it touches the point that faces it: a direct connection.
+    place(&mut s, "no", 100, 68, None).unwrap();
+
+    // A pipe drawn from the supply to the right, then from right to left.
+    for (y, from, to) in [(120, 100, 240), (160, 240, 100)] {
+        place(&mut s, "fl_source", from, y - 4, None).unwrap();
+        run(&mut s, "add_wire", json!({ "page": "1", "points": [[from, y], [to, y]] })).unwrap();
+        place(&mut s, "pid_pump", 160, y, None).unwrap();
+        let rot = s.project().unwrap().pages[0].symbols.last().unwrap().rot;
+        assert_eq!(rot, if from < to { 0 } else { 2 });
+    }
+    // A rotation given stays.
+    place(&mut s, "pid_valve", 200, 120, Some(180)).unwrap();
+    assert_eq!(s.project().unwrap().pages[0].symbols.last().unwrap().rot, 2);
+}
+
+#[test]
+fn new_wires_take_a_colour() {
+    let mut s = new_session();
+    run(&mut s, "add_wire", json!({ "page": "1", "points": [[40, 40], [80, 40]], "color": "BU" })).unwrap();
+    run(&mut s, "add_wire", json!({ "page": "1", "points": [[40, 60], [80, 60]] })).unwrap();
+    let colors: Vec<_> = s.project().unwrap().pages[0].wires.iter().map(|w| w.color.clone()).collect();
+    assert_eq!(colors, ["BU", ""]);
+}
+
+#[test]
+fn own_symbols_are_renamed_and_deleted_while_not_placed() {
+    let mut s = new_session();
+    run(&mut s, "merge_symbol_definitions", json!({ "definitions": { "items": [{ "key": "user:a", "name": "Pump", "pins": [{ "label": "1" }] }] } })).unwrap();
+    run(&mut s, "rename_symbol_definition", json!({ "symbol": "user:a", "name": "Pump 2" })).unwrap();
+    assert_eq!(s.project().unwrap().symbols[0].name, "Pump 2");
+    let placed = run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "user:a", "x": 100, "y": 100 })).unwrap();
+    assert!(run(&mut s, "delete_symbol_definition", json!({ "symbol": "user:a" })).is_err());
+    run(&mut s, "delete_items", json!({ "page": "1", "ids": [placed["id"]] })).unwrap();
+    run(&mut s, "delete_symbol_definition", json!({ "symbol": "user:a" })).unwrap();
+    assert!(s.project().unwrap().symbols.is_empty());
+    assert!(run(&mut s, "delete_symbol_definition", json!({ "symbol": "coil" })).is_err(), "a built-in symbol stays");
+}
+
+#[test]
+fn a_retired_symbol_is_listed_by_its_exact_name_only_and_still_placed_and_copied() {
+    let mut s = new_session();
+    run(&mut s, "merge_symbol_definitions", json!({ "definitions": { "items": [{ "key": "user:old", "name": "Old lamp", "pins": [{ "label": "1" }] }] } })).unwrap();
+    let placed = run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "user:old", "x": 100, "y": 100 })).unwrap();
+    let done = run(&mut s, "retire_symbol_definition", json!({ "symbol": "user:old" })).unwrap();
+    assert_eq!(done, json!({ "symbol": "user:old", "retired": true, "placements": 1 }));
+    let listed = |s: &mut Session, query: &str| run(s, "list_symbols", json!({ "query": query })).unwrap();
+    assert_eq!(listed(&mut s, "old"), json!([]), "not offered by a part of its name");
+    assert!(listed(&mut s, "").as_array().unwrap().iter().all(|d| d["key"] != "user:old"));
+    assert_eq!(listed(&mut s, "old LAMP")[0]["retired"], true);
+    assert_eq!(listed(&mut s, "user:old")[0]["pins"].as_array().unwrap().len(), 1);
+    // What is placed stays and is copied; a command that names the symbol takes it.
+    run(&mut s, "copy_items", json!({ "page": "1", "ids": [placed["id"]], "dx": 40, "dy": 0 })).unwrap();
+    run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "user:old", "x": 180, "y": 100 })).unwrap();
+    assert_eq!(s.project().unwrap().pages[0].symbols.iter().filter(|x| x.sym == "user:old").count(), 3);
+    assert_eq!(s.project().unwrap().symbols.len(), 1);
+    run(&mut s, "retire_symbol_definition", json!({ "symbol": "user:old", "retired": false })).unwrap();
+    assert!(listed(&mut s, "old")[0].get("retired").is_none());
+    assert!(run(&mut s, "retire_symbol_definition", json!({ "symbol": "coil" })).is_err(), "a built-in symbol is not of the project");
+}
+
+#[test]
+fn a_contact_exchanged_for_another_keeps_its_function_and_its_connections() {
+    let mut s = new_session();
+    run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "coil", "x": 60, "y": 100, "tag": "-K1" })).unwrap();
+    let id = run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "no", "x": 120, "y": 100, "tag": "-K1", "function_text": "Pump on" })).unwrap()["id"].clone();
+    let ends = |s: &Session| -> Vec<_> {
+        let prj = s.project().unwrap();
+        let x = prj.pages[0].symbols.iter().find(|x| x.id == id.as_u64().unwrap()).unwrap();
+        let def = prj.symbol(&x.sym).unwrap();
+        (0..def.pins.len()).map(|i| def.pin_world(i, x.pos, x.rot, x.mirror)).collect()
+    };
+    for (end, y) in ends(&s).into_iter().zip([60.0, 140.0]) {
+        run(&mut s, "add_wire", json!({ "page": "1", "points": [[end.x, end.y], [end.x, y]] })).unwrap();
+    }
+    let kept = |s: &Session| {
+        let prj = s.project().unwrap();
+        let x = prj.pages[0].symbols.iter().find(|x| x.id == id.as_u64().unwrap()).unwrap();
+        (x.tag.clone(), x.pins.clone(), x.function_text.clone(), openecraft_core::functions::of_symbol(prj, x).unwrap().category)
+    };
+    let before = kept(&s);
+    assert_eq!((before.0.as_str(), before.2.as_str()), ("-K1", "Pump on"));
+    let offered = run(&mut s, "list_symbol_replacements", json!({ "page": "1", "ids": [id] })).unwrap();
+    let row = |key: &str| offered.as_array().unwrap().iter().find(|r| r["key"] == key);
+    assert_eq!(row("nc").unwrap()["same_category"], true);
+    assert_eq!(row("coil").unwrap()["same_category"], false);
+    assert!(row("co").is_none(), "it has more connection points");
+    for symbol in ["nc", "no_on", "no"] {
+        run(&mut s, "update_symbol", json!({ "page": "1", "id": id, "symbol": symbol })).unwrap();
+        assert_eq!(kept(&s), before, "{symbol}");
+        let ends = ends(&s);
+        let wires = &s.project().unwrap().pages[0].wires;
+        assert!(ends.iter().all(|end| wires.iter().any(|w| w.a.same(*end) || w.b.same(*end))), "{symbol}: a wire at each connection point");
+    }
+}
+
+#[test]
+fn the_values_of_a_placed_macro_are_changed_by_command() {
+    let mut s = demo_session();
+    let page = s.project().unwrap().pages[1].name.clone();
+    let m = json!({
+        "name": "Socket",
+        "clip": {
+            "symbols": [{"id": 1, "sym": "inst_socket_outlet", "tag": "-X90", "pins": ["1"]}],
+            "parts": [{"number": "SO-1"}, {"number": "SO-3U"}]
+        },
+        "parameters": [{"name": "outlets", "kind": "number", "default": "1", "values": ["1", "3"]}, {"name": "usb", "kind": "bool", "default": "false"}],
+        "combinations": [{"values": {"outlets": "1", "usb": "false"}, "part": "SO-1"}, {"values": {"outlets": "3", "usb": "true"}, "part": "SO-3U"}]
+    });
+    let placed = run(&mut s, "insert_macro", json!({"page": page, "macro": m.to_string(), "x": 40, "y": 40})).unwrap();
+    let (id, symbol) = (placed["macro_box"].clone(), placed["ids"][0].clone());
+    let find = |s: &Session| s.project().unwrap().pages[1].symbols.iter().find(|x| json!(x.id) == symbol).unwrap().clone();
+    let (first, before) = (find(&s), s.project().unwrap().clone());
+    let done = run(&mut s, "set_macro_values", json!({"macro_box": id, "values": {"outlets": 3}})).unwrap();
+    let now = find(&s);
+    assert_eq!((&now.tag, now.sym.as_str()), (&first.tag, "inst_socket_outlet?outlets=3&usb=true"));
+    assert_eq!(s.project().unwrap().devices[&now.tag].parts[0].number, "SO-3U");
+    assert_eq!((&done["values"], &done["overwritten"]), (&json!({"outlets": "3"}), &json!([])));
+    let listed = run(&mut s, "list_macro_boxes", json!({})).unwrap();
+    assert!(listed.as_array().unwrap().iter().any(|b| b["id"] == id && b["values"] == done["values"]), "{listed}");
+    // The macro gives its inputs: they are not set at the symbol.
+    let e = run(&mut s, "set_symbol_inputs", json!({"id": symbol, "values": {"usb": false}})).unwrap_err();
+    assert!(e.contains("Socket"), "{e}");
+    run(&mut s, "set_symbol_inputs", json!({"id": symbol, "values": {"ip44": true}})).unwrap();
+    // One step, which undo takes back whole.
+    let (p, _) = crate::builtin::step_testing::setup();
+    crate::builtin::step_testing::step(&p, &before, "set_macro_values", json!({"macro_box": id, "values": {"outlets": 3}}), true, &[before.pages[1].id]);
+    assert!(run(&mut s, "set_macro_values", json!({"macro_box": 999_999, "values": {}})).is_err());
+    // The page is that of the box, whatever others are called.
+    let prj = s.project_mut().unwrap();
+    prj.pages[0].name = prj.pages[1].name.clone();
+    prj.pages[0].locked = true;
+    run(&mut s, "set_macro_values", json!({"macro_box": id, "values": {"outlets": 1}})).unwrap();
+    s.project_mut().unwrap().pages[1].locked = true;
+    assert!(run(&mut s, "set_macro_values", json!({"macro_box": id, "values": {"outlets": 3}})).is_err());
+}
+
+#[test]
+fn the_variants_and_value_sets_of_an_eplan_macro_are_inserted_by_value() {
+    let mut s = new_session();
+    let drawing = |id: u32| {
+        format!(
+            r#"<MacroVariant MacroFuncType="1" VariantId="{id}" ReferencePoint="0/0/0"><ESymLib ID="0" Name="SPECIAL"/>
+<O17 A1="17/1" A185="1" A1261="0" A1262="13" A1263="0"><P11 P20006="-K1" P20100_1="F.1"/><S61x183 A1061="1"/><S40x1201 A762="{id}/-8"/></O17>
+<O106 A1="106/1" A1892="Load" A1896="Number"><P11 P19301="Fan"/><S114x1894 A2011="Pump" A2012="P.1"/><S114x1894 A2011="Fan" A2012="F.1"/>
+<S109x1895 R1906="17/1"><S115x1904 A1911="20100" A1912="1" A1913="&lt;Number&gt;"/></S109x1895></O106></MacroVariant>"#
+        )
+    };
+    let xml = format!(r#"<EplanPxfRoot Name="Motor" Type="WindowMacro">{}</EplanPxfRoot>"#, (0..4).map(drawing).collect::<String>());
+    let imported = run(&mut s, "import_ema", json!({"xml": xml})).unwrap();
+    let macros = imported["macros"].as_array().unwrap();
+    assert_eq!((macros.len(), macros[0]["combinations"].as_array().unwrap().len()), (1, 2));
+    let text = macros[0].to_string();
+    let listed = run(&mut s, "define_macro", json!({"macro": text})).unwrap();
+    assert_eq!(listed["parameters"][0]["values"], json!(["A", "B", "C", "D"]));
+    let inserted = run(&mut s, "insert_macro", json!({"page": "1", "macro": text, "values": {"variant": "C", "load": "Pump"}, "x": 80, "y": 80})).unwrap();
+    assert_eq!(inserted["variant"], "C");
+    let prj = s.project().unwrap();
+    let placed = &prj.pages[0].symbols[0];
+    assert_eq!((placed.sym.as_str(), prj.devices[&placed.tag].parts[0].number.as_str()), ("user:ema:Motor:1:2", "P.1"));
 }

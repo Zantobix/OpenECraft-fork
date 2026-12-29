@@ -88,25 +88,12 @@ impl Shape {
     }
 }
 
-fn contact_fn(kind: ContactKind) -> FnKind {
-    match kind {
-        ContactKind::No => FnKind::No,
-        ContactKind::Nc => FnKind::Nc,
-        ContactKind::Changeover => FnKind::Changeover,
-        ContactKind::MainNo => FnKind::MainContact,
-        ContactKind::NoOnDelay => FnKind::NoOnDelay,
-        ContactKind::NcOnDelay => FnKind::NcOnDelay,
-        ContactKind::NoOffDelay => FnKind::NoOffDelay,
-        ContactKind::NcOffDelay => FnKind::NcOffDelay,
-    }
-}
-
 /// The function kind of a placed symbol: of the function definition assigned to it,
 /// otherwise of its symbol.
 pub(super) fn kind_of(prj: &Project, s: &SymbolInst, def: &SymbolDef) -> Option<FnKind> {
     let assigned = if s.function_def.is_empty() { None } else { crate::functions::get(prj, &s.function_def).map(|d| d.kind).filter(|k| *k != FnKind::Generic) };
     assigned.or_else(|| kind_of_symbol(&s.sym)).or(match s.func(def) {
-        Func::Aux(k) => Some(contact_fn(k)),
+        Func::Aux(k) => Some(k.function()),
         _ => None,
     })
 }
@@ -238,8 +225,8 @@ pub fn contacts(prj: &Project, s: &SymbolInst, def: &SymbolDef) -> Option<Shape>
         None => Follow::Direct,
     };
     let key = symbols::iec_equivalent(&s.sym).unwrap_or(&s.sym);
-    let kind = kind_of(prj, s, def).unwrap_or(contact_fn(k));
-    Shape { follow, trip: key == "ol_nc", ..Shape::new(kind, contact(def, k), Drive::None) }.usable()
+    let kind = kind_of(prj, s, def).unwrap_or(k.function());
+    Shape { follow, trip: matches!(key, "ol_nc" | "ol_no"), ..Shape::new(kind, contact(def, k), Drive::None) }.usable()
 }
 
 /// Push buttons, switches and sensors.
@@ -295,14 +282,16 @@ pub fn sources(prj: &Project, s: &SymbolInst, def: &SymbolDef) -> Option<Shape> 
 }
 
 /// Diodes and LEDs.
-pub fn semiconductors(_: &Project, s: &SymbolInst, def: &SymbolDef) -> Option<Shape> {
+pub fn semiconductors(prj: &Project, s: &SymbolInst, def: &SymbolDef) -> Option<Shape> {
     if def.pins.len() != 2 {
         return None;
     }
-    match symbols::iec_equivalent(&s.sym).unwrap_or(&s.sym) {
-        "diode" => Some(Shape::new(FnKind::Generic, vec![Path::Diode { anode: 0, cathode: 1 }], Drive::None)),
+    // By the symbol or by the function definition (a copy of the symbol in the project).
+    let function = crate::functions::of_symbol(prj, s).map_or("", |d| d.key.as_str());
+    match (symbols::iec_equivalent(&s.sym).unwrap_or(&s.sym), function) {
+        ("diode", _) | (_, "fn.diode") => Some(Shape::new(FnKind::Generic, vec![Path::Diode { anode: 0, cathode: 1 }], Drive::None)),
         // About 20 mA.
-        "led" => Some(Shape { power: Some(0.5), ..Shape::new(FnKind::Signal, vec![Path::Led { anode: 0, cathode: 1 }], Drive::None) }),
+        ("led", _) | (_, "fn.led") => Some(Shape { power: Some(0.5), ..Shape::new(FnKind::Signal, vec![Path::Led { anode: 0, cathode: 1 }], Drive::None) }),
         _ => None,
     }
 }

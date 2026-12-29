@@ -5,6 +5,83 @@ Roadmap item [1.4](../phase-1-speed.md#1-4) (retained GPU scene with instanced s
 Cited code is `master` at `d7ec8a225` and the egui crates of
 `Cargo.lock`, read and not run. **Assumption** marks what was not verified in code. Revised after the review of #614.
 
+**Status.** PR 1 merged (#624). PR 2 (scene recorder) built: `crates/openecraft-canvas/src/scene2d.rs`. The hook
+`object` of [1](#1-scene-per-page-chunks-per-object) is the existing `Draw::item` with `begin_symbol` / `end_symbol`
+(already called before each item of `draw_sheet`); new is `Draw::detail(Option<f32>)`, called by `ref_drawing.rs`
+per item and forwarded by `Clip`, `Scaled` (scaled) and `PlotDraw` with `item` and the symbol hooks. Circles are
+expanded by the twin as egui tessellates them without its prepared discs (the coverage of the fragment shader's
+distance); texts and pictures are drawn by the painter in both pictures until PR 3.
+PR 4 (GL renderer) built: `crates/openecraft-canvas/src/scene2d/gpu.rs`, drawn by `Editor::ui` when `gpu_pages` is on
+(`OEC_GPU_PAGES=1` and `frame.gl()`). Circles are quads finished by the fragment shader's distance, dashes cut by the
+distance along the line (`flag::DASHED`, the distance in `radius`); texts and pictures between the ranges stay the
+painter's, so a page is as many callbacks as runs between them. Still open of PR 4: the GL test in both contexts
+(EGL, Mesa in the Linux job) and the GPU time in `frame_stats`.
+PR 3 (texts) built after PR 4: `crates/openecraft-canvas/src/scene2d/texts.rs`, `Scene::lay_out`. Texts are quads of
+their chunk in drawing order, so only pictures still split the draw calls. The assumption of
+[5](#5-glyph-atlas) holds, by another sign than expected: egui clears its cache of laid out texts together with the
+atlas, so a small text laid out in every frame that is another `Galley` than before says that the atlas was rebuilt
+(or the scale changed), in the same pass and before anything is drawn. The atlas coordinates are kept in texels, so a
+growing atlas voids nothing; the shader divides by the size of the texture. Every window has an editor and a scene of
+its own, so quads are kept per scale without a key for it. A run of more than 512 calls is cut into chunks, so that a
+large reference drawing is laid out and sent in parts. A vertex has 40 bytes (4 for the place in the atlas).
+Recording only on change built after PR 3: `crates/openecraft-canvas/src/scene2d/state.rs` (what a page is recorded
+from). Recording was nearly the whole frame (82 of 87 ms in a pan, hash, texts and buffer 0.1 ms). Now a pan or zoom
+records nothing: the median pan frame of the 1,000 pages takes 0.4 ms instead of 57 ms, that of the 100,000 entities
+0.6 ms instead of 31 s (the painter: 51 ms and 34 s, on a busy desktop). A drag still records the whole page in every
+frame (49 to 60 ms, the painter 58 to 60 ms).
+PR 5 is not built: a pan and a zoom record no symbols any more, and in a drag the time goes into recording the page,
+not into the geometry instancing saves. PR 5 is left for the memory of many cached pages, if PR 6 measures a need.
+PR 7 built otherwise than planned: a drag still records the whole page in every frame. The profile of a drag frame
+showed that the recording did not go into the objects of the page (about 21 symbols) but into its potentials: the
+colours and numbers of its wires were read from every wire of their nets, on all pages, and `wire_colors` did so for
+every net of the project. They now give the values of the page alone and find the wires of a net in one pass; a
+potential on many pages is still read whole for its colour, so a part of the frame grows with the project. The
+median drag frame of the 1,000 pages went from 58 to 17 ms (95th percentile 70 to 24 ms, on a busy desktop), with and
+without the scene, and moved wires would need the same values in a partial recording. `Opts::only` is left: what an
+object that stays still is drawn from (its neighbours, references, structure boxes, placed properties, the core labels
+of the page) is not a set known for sure, and a missed one is drawn stale. The rest of the frame, by the profile: about
+half still the recording, 4 ms finding and writing the changed objects as ops (`TypedOp::apply` looks for each on all
+pages), 3 ms the cores of the page (`wire_cores_on_page` walks all connections in every frame although a drag keeps
+the analysis).
+The budget of a drag built after that: what a frame read of all pages is kept, each with an owner that drops it. The
+analysis keeps the cores of the wires by page (`Analysis::wire_cores`), the netlist its nets by page and what the
+wires and points of a page give (`Netlist::nets_on`, `KeptPages`); both go with the next analysis. The index keeps the
+pages of each device tag (`Index::pages_of`), for the contact image of a coil, which read all pages; the session keeps
+the ids on each page (`engine::PageIds`), so that a step is applied to its own pages alone. What is kept of a page is
+read again when the page changed, which its address tells. A step that takes an ID (a drag that splits a wire, one
+frame in ten) no longer settles the devices of the whole project. The canvas of a drag frame went from a median of 9
+to 11 ms to 2 to 3 ms on the 1,000 pages (95th percentile 20 to 24 ms, now 3 ms) and from 57 to 77 ms to 5 to 7 ms on
+the 5,000 pages (132 to 187 ms, now 7 to 9 ms), four runs each with and without the scene. These runs had the checks
+of the project switched off, which are no part of a frame: with them the 5,000 pages take over two hours to open. The
+canvas of a drag is under the 16 ms on both. Left of it: a potential on many pages, one of
+which has any wire with a colour, cross-section or class of its own: it is still read whole for its colours in a project
+that draws the wires in them.
+The session's part of a drag frame built after that (#2231). The benchmark splits it into the commit, the look for a new
+analysis and the device index, and checks canvas and session together against the 16 ms (`drag, whole frame`); the
+project of 5,000 pages is opened without the checks. While the mouse is down nothing is committed or analysed: the time
+was the device index, which every frame brought up to date and then copied whole. The maps of the index are shared now
+(`index::Shared`), and the session gives up its index before the next one is built, so a step is written into the index
+kept; one that is still held elsewhere stays as it was. On the 5,000 pages the session's part went from a median of
+20.3 to 0.8 ms (95th percentile 25.2 to 1.1 ms), nearly all of it the device index, and the whole frame from 24.4 to
+3.4 ms (95th percentile 30.0 to 4.4 ms): one round each, Windows desktop, no other build running, before master
+3192a6c01 was merged. On the 1,000 pages the whole frame went from 3.0 to 1.2 ms. So a drag on the 5,000 pages is under the 16 ms as a whole. The frame that releases the mouse,
+which commits the drag and starts the analysis, is one of the 121 and does not show in these numbers.
+PR 6 built: on by default, in the editor and on the website; *Settings › Appearance › Graphics card* (`shell.gpu_3d`,
+the stored name unchanged) governs the pages and the 3D views, `OEC_GPU_PAGES` (1 or 0) overrides it for the pages in
+tests. The pages shown before are kept up to 64 MB per editor, 16 MB in the browser, also on phones and tablets.
+Buffers are made and filled while the UI runs, so a frame whose shader or buffers the graphics card refuses is the painter's
+(after an error of the draw call itself, the next one), and the renderer stays off until the next start with one line in the log. Measured on a busy desktop (scene, painter in brackets; 95th
+percentile, on the big page the median): a pan frame of the 1,000 pages 0.3 ms (12.5), of the 5,000 pages 0.4 ms (75),
+of the 100,000 entities 1.2 ms; turning back to a page of the 5,000 pages 16 ms (88). Memory of the scene and its
+buffers: 420 KB for a page of the benchmark project (1.7 MB the largest), 183 MB for the 100,000 entities, six times the
+estimate of [9](#9-memory-browsers-phones-and-tablets): such a page is not kept when another one is shown. With the
+budget of a drag above, the canvas of a drag takes 5 ms on the 1,000 pages and 10 ms on the 5,000 pages. On the 100,000
+entities, measured before it, a drag frame takes 223 s (258), and the page about as long to record once when it is opened. PR 5 is not needed for the memory of ordinary
+pages. After that the drag on the 100,000 entities no longer compares all pairs of wires in every step, and drawing a page
+finds the wires and symbols near a symbol through a lookup of the page (`model/lookup.rs`): the median canvas part of a
+frame went from 167 s (a busy Windows desktop) to 1.0 s (a Linux server). What is left is recording the whole page in every
+frame (PR 7). Still open of the plan: this drag under 16 ms, the GL test in both contexts, the GPU time in `frame_stats`.
+
 ## Goal and done-when
 
 A page is drawn by the graphics card from data that stays on it between frames. Panning and zooming send a few
@@ -174,7 +251,8 @@ and `skewed` do; texts under 3 points are dropped in the shader.
   size in pixels changed are laid out again (changed chunks only).
 - When egui rebuilds its atlas (cleared when full, new fonts), the laid-out texts are laid out again, at most once per
   resting period; the zoom benchmark counts rebuilds. **Assumption:** the rebuild is visible to the canvas
-  (`Fonts::font_image_size` or a full `TexturesDelta` of `TextureId::default()`); checked in PR 3.
+  (`Fonts::font_image_size` or a full `TexturesDelta` of `TextureId::default()`); checked in PR 3: it is, by the cache
+  of laid out texts (see the status).
 - Text quads are kept per `pixels_per_point`: two windows of different scale showing one page each keep theirs,
   laid out at their scale, instead of rebuilding each other's.
 - The GL texture comes from `egui_glow::Painter::texture(TextureId::default())`.
@@ -221,7 +299,7 @@ repaints with the painter.
   tooltip names pages and the 3D view, and the warning shows when either renderer's `failed()` is set (catalog entries
   in the four required and the further languages). The website sets the editor's flag from `gl` beside
   `studio.panel.gpu_3d = gl`. Users who turned the setting off for the 3D view keep the painter for pages too; the
-  changelog fragment says so.
+  changelog fragment says so. Built so.
 
 ### 9. Memory, browsers, phones and tablets
 
@@ -321,6 +399,7 @@ done-when is measured here.
 
 **PR 7 (S, only if PR 6 misses the drag budget).** During a drag, record only the moving objects and their wires
 (`Opts::only`), the whole page again when the drag ends.
+Built before PR 6 as faster recording of the whole page instead (Status above).
 
 ## Order and parallelism
 
@@ -370,7 +449,8 @@ where `gl` is set; the done-when numbers. Every PR:
 
 1. **Drag and 1.2:** a drag frame changes the project, so at 5,000 pages its time includes the history and analysis
    of the session. Default: 1.4 is done when the canvas part of the drag frame meets 16 ms; the whole drag frame at
-   5,000 pages is checked again when 1.2 lands, and row 1.4's "Needs" stays "–".
+   5,000 pages is checked again when 1.2 lands, and row 1.4's "Needs" stays "–". Checked since 1.2: the benchmark holds
+   the whole frame to a limit of its own (Status above).
 2. **Picture tolerance:** default as in [11](#11-picture-tests) (0.5 % over 24, no 3 × 3 block over 64).
 3. **Glyph atlas:** default egui's atlas; an own SDF atlas only if PR 6's zoom scenario shows atlas rebuilds costing
    more than a frame.

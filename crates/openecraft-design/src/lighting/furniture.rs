@@ -105,7 +105,8 @@ pub fn lies_on(o: &Obstruction, t: &TaskArea) -> bool {
     (t.height - (o.lift + o.height)).abs() <= 1.0 && within([o.x, o.z], o.angle, [o.width, o.depth], [t.x, t.z])
 }
 
-fn room(prj: &Project, ri: usize) -> Result<&Enclosure, String> {
+/// Room `ri` of the project.
+pub(super) fn room(prj: &Project, ri: usize) -> Result<&Enclosure, String> {
     let e = prj.layout.enclosures.get(ri).ok_or_else(|| tr_fmt!("No enclosure {}", ri))?;
     if e.is_room() { Ok(e) } else { Err(tr_fmt!("{} is not a room", e.name)) }
 }

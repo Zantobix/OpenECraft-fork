@@ -1,15 +1,7 @@
-#![allow(unused_imports)]
 use openecraft_core::loads::*;
 // uses of the module
-use openecraft_core::electrical::{circuits, mains, value_with_unit};
-use openecraft_core::model::*;
-use openecraft_core::netlist::Netlist;
-use openecraft_core::parts::{kind_of_symbol, FnKind, Part};
-use openecraft_core::potentials::PotentialKind;
-use openecraft_core::issue::{Issue, Severity};
-use openecraft_core::sizing::{device_parts, is_protective, parse_current, parse_voltage, passes_current};
-use openecraft_core::symbols::Func;
-use std::collections::{BTreeMap, BTreeSet};
+use openecraft_core::netlist::Netlist;
+use openecraft_core::parts::{FnKind, Part};
 use openecraft_core::testkit::Kit;
 
 #[test]
@@ -23,7 +15,7 @@ fn powers_and_diversity() {
 }
 
 /// L1 L2 L3 → -Q1 → motor -M1 (1.9 A); L1 → -F1 → heater -E1 (1 kW) → N.
-fn machine(heater: &str) -> Kit {
+pub(crate) fn machine(heater: &str) -> Kit {
     let mut k = Kit::new();
     let pots: Vec<u64> = ["L1", "L2", "L3"].iter().enumerate().map(|(i, l)| k.sym(&format!("pot_{}", l.to_lowercase()), 100.0 + 8.0 * i as f32, 20.0, "", l)).collect();
     let q1 = k.sym("mps3", 100.0, 40.0, "-Q1", "");
@@ -146,4 +138,17 @@ fn a_load_between_two_phases_counts_on_both() {
     assert!((c.phases["L1"] - (i1 + i2)).abs() < 1e-3 && (c.phases["L2"] - i1).abs() < 1e-3, "{:?}", c.phases);
     let q = c.feeders.iter().find(|f| f.device == "-Q1").unwrap();
     assert!((q.current - (i1 + i2) * diversity(&k.prj.electrical, 2)).abs() < 1e-3, "{}", q.current);
+}
+
+#[test]
+fn an_overload_names_the_diversity_factor_it_is_reduced_by() {
+    let messages = |on| {
+        let mut k = heaters(on);
+        k.prj.parts.last_mut().unwrap().current = "4 A".into();
+        problems(&k.prj, &Netlist::build(&k.prj, true)).into_iter().map(|i| i.message()).filter(|m| m.starts_with("-Q1: load")).collect::<Vec<_>>()
+    };
+    let (alone, together) = (messages([0, 1, 2]), messages([0, 0, 0]));
+    assert!(alone.len() == 1 && !alone[0].contains("diversity"), "{alone:?}");
+    let factor = diversity(&heaters([0, 0, 0]).prj.electrical, 3);
+    assert!(factor < 1.0 && together.len() == 1 && together[0].contains(&format!("A with the diversity factor {factor} above the usable")), "{together:?}");
 }

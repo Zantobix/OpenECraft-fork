@@ -106,6 +106,9 @@ expect -K1 current > 0.05
 | `set -MM1 100`, `expect -MM1 on`, `expect Part > 50` | Puts a motion (percent of its way) and expects where it is |
 
 Steps are separated by `;` or line breaks; a line that begins with `#` is a comment.
+The waits of a scenario, and of one call of the command line, together take at most
+3600 s of simulated time. A scenario beyond that, or one whose circuit and PLC program
+have too much to compute, ends at the step concerned, and the project check names it.
 
 ## The PLC and its program
 
@@ -138,6 +141,35 @@ END_IF;
 - Without a program the outputs are what is set by hand.
 - The project check reports a program that cannot be read, with its line.
 
+## An external PLC
+
+Instead of the program of the project the simulation can run with a PLC outside it:
+TwinCAT 3 on this computer or another one, PLCSIM Advanced, a soft PLC. A plugin links
+it through a **PLC gateway** ([PLC gateways](../plugins.md#plc-gateways)); the example
+plugin `examples/plugins/plc_gateway_twincat` links TwinCAT 3 over ADS.
+
+- *Simulation control › PLC* chooses the PLC: *Built-in program* or a gateway of a
+  plugin, with its settings (such as the AMS Net ID). The choice is kept with the
+  computer, not with the project.
+- *In step* runs one cycle of the PLC per cycle of the simulation, so a scenario gives
+  the same result as with the built-in program. *On its own clock* lets the PLC run by
+  itself: the simulation follows the clock of the computer in real time, and *Simulation
+  speed* stays at real time.
+- Before a gateway starts its program for the first time the editor asks, and asks
+  again when the program changes.
+- The editor waits for the PLC beside its window, which stays responsive while the PLC
+  connects, answers slowly or not at all. A line under the PLC says what it does: the
+  cycles and the time each takes, how long it has been waiting, the names it does not
+  know, the error that stopped it. The pane *PLC program* says that its program is not
+  the one running.
+- *Play* plays a scenario with the PLC beside the window, with its progress and
+  *Cancel*.
+- On the command line `simulate` takes `plc`, `plc_args` and `all_scenarios` and plays
+  every scenario of the project with the PLC; `list_plc_backends` lists the PLCs and
+  their settings. The MCP server starts a gateway only with `mcp --allow-plc <names>`.
+  The project check plays the scenarios with the built-in program, so it gives the same
+  result on every computer.
+
 ## Protective devices and faults
 
 A circuit breaker, a fuse or a motor protection switch with a part trips as its
@@ -153,7 +185,8 @@ magenta, and the editor tells which protective device tripped at which current.
 
 A path without resistance between two potentials of different voltage, or across a
 power supply or a transformer, is a short circuit: a push button between two phases,
-a contact that bridges +24V and 0V, a device with a fault. The editor tells it with
+a contact that bridges +24V and 0V, a device with a fault, or wires alone, which are one
+from the start. The editor tells it with
 the potentials it joins and the devices that make it, and the page shows these
 devices in magenta while it lasts. A protective device on the path trips; without
 one the short circuit lasts until the path opens.

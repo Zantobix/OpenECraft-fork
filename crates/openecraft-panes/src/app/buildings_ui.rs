@@ -13,7 +13,7 @@
 use openecraft_core::panel::solar::PvMountingExt;
 use openecraft_core::panel::EnclosureExt;
 use super::{edit_copy, plugins_ui};
-use crate::panel_ui::SiteTool;
+use crate::panel_ui::{PanelUi, SiteTool};
 use crate::session::Session;
 use egui::RichText;
 use openecraft_api::Plugins;
@@ -27,6 +27,7 @@ use openecraft_core::wallscan::Scan;
 use openecraft_i18n::{tr, tr_fmt};
 use openecraft_ui::icons::{self, Icon};
 use openecraft_ui::ui_kit;
+use openecraft_ui::row_menu::{self, Offered};
 use serde_json::json;
 use std::collections::HashMap;
 use std::fmt::Debug;
@@ -336,11 +337,11 @@ pub fn buildings_step(session: &mut Session, plugins: &Plugins, step: Step) -> R
             done.added = Some(prj.layout.enclosures[ri].id);
             Ok(())
         })?,
-        Step::PutRoom(room, level) => edit_copy(session, command, |prj| match room.find(&prj.layout.enclosures, |e| e.id) {
+        Step::PutRoom(room, level) => edit_copy(session, command, |prj| match room.find(prj.layout.enclosures.as_arcs(), |e| e.id) {
             Some(ri) => bld::set_room_level(prj, ri, Some(level), None),
             None => Ok(()),
         })?,
-        Step::TakeOutRoom(room) => edit_copy(session, command, |prj| match room.find(&prj.layout.enclosures, |e| e.id) {
+        Step::TakeOutRoom(room) => edit_copy(session, command, |prj| match room.find(prj.layout.enclosures.as_arcs(), |e| e.id) {
             Some(ri) => bld::set_room_level(prj, ri, None, None),
             None => Ok(()),
         })?,
@@ -494,12 +495,12 @@ pub fn buildings_step(session: &mut Session, plugins: &Plugins, step: Step) -> R
         Step::PlaceDevice { circuit, tag, at } => edit_copy(session, command, |prj| match at {
             Target::Item(item) => inst::link_device(prj, &circuit, &tag, item),
             Target::Room { room, part, at } => {
-                let ri = room.find(&prj.layout.enclosures, |e| e.id).ok_or_else(|| tr("Click in a room").to_string())?;
+                let ri = room.find(prj.layout.enclosures.as_arcs(), |e| e.id).ok_or_else(|| tr("Click in a room").to_string())?;
                 inst::place_device(prj, &circuit, &tag, ri, &part, at).map(|_| ())
             }
         })?,
         Step::PutIn { part, room, at, breaker, from } => edit_copy(session, command, |prj| {
-            let ri = room.find(&prj.layout.enclosures, |e| e.id).ok_or_else(|| tr("Click in a room").to_string())?;
+            let ri = room.find(prj.layout.enclosures.as_arcs(), |e| e.id).ok_or_else(|| tr("Click in a room").to_string())?;
             done.note = match breaker {
                 Some(breaker) => {
                     let opts = inst::Options { from, ..Default::default() };
@@ -712,7 +713,7 @@ pub fn buildings_pane(session: &mut Session, plugins: &Plugins, st: &mut Buildin
                 ui_kit::toolbar(ui, |ui| {
                     ui.horizontal_wrapped(|ui| {
                         for (bi, b) in prj.layout.buildings.iter().enumerate() {
-                            if ui.selectable_label(st.sel == bi, b.name.as_str()).clicked() {
+                            if ui.selectable_label(st.sel == bi, b.name.as_str()).opens("building", b.id, st.sel == bi).clicked() {
                                 st.sel = bi;
                                 st.level = 0;
                             }
@@ -860,17 +861,18 @@ pub fn pv_strings(ui: &mut egui::Ui, a: &mut panel::PvArray, inverters: &[String
     let mut gone = None;
     let id = a.id;
     for (s_k, s) in a.strings.iter_mut().enumerate() {
+        let menu = row_menu::begin(ui, ("string", s.id));
         let was = s.clone();
         ui.horizontal_wrapped(|ui| {
             ui.add_space(42.0);
             ui.add(egui::TextEdit::singleline(&mut s.name).desired_width(30.0));
             ui.add(egui::DragValue::new(&mut s.series).range(1..=200).clamp_existing_to_range(false).suffix(" ×")).on_hover_text(tr("Modules in series"));
             ui.add(egui::DragValue::new(&mut s.parallel).range(1..=50).clamp_existing_to_range(false)).on_hover_text(tr("Strings of this kind in parallel"));
-            let shown = if s.inverter.is_empty() { tr("No inverter").to_string() } else { s.inverter.clone() };
+            let shown = if s.inverter.is_empty() { tr("No inverter").to_string() } else { s.inverter.to_string() };
             egui::ComboBox::from_id_salt(("bldpvstring", id, s_k)).selected_text(shown).width(90.0).show_ui(ui, |ui| {
-                ui.selectable_value(&mut s.inverter, String::new(), tr("No inverter"));
+                ui.selectable_value(&mut s.inverter, Default::default(), tr("No inverter"));
                 for t in inverters {
-                    ui.selectable_value(&mut s.inverter, t.clone(), t.as_str());
+                    ui.selectable_value(&mut s.inverter, t.as_str().into(), t.as_str());
                 }
             })
             .response
@@ -882,6 +884,7 @@ pub fn pv_strings(ui: &mut egui::Ui, a: &mut panel::PvArray, inverters: &[String
             }
         });
         checked_if_changed(s, &was, strings::checked_string);
+        menu.end(ui);
     }
     (add, gone)
 }
@@ -891,10 +894,12 @@ pub fn pv_strings(ui: &mut egui::Ui, a: &mut panel::PvArray, inverters: &[String
 pub fn pv_arrays(ui: &mut egui::Ui, arrays: &mut [panel::PvArray], freestanding: bool, view: &PvView) -> Vec<(At, ArrayAsks)> {
     let mut out = Vec::new();
     for (a_k, a) in arrays.iter_mut().enumerate() {
+        let menu = row_menu::begin(ui, ("pv", a.id));
         let asks = pv_array(ui, a, freestanding, view);
         if asks.any() {
             out.push((At::new(a_k, a.id), asks));
         }
+        menu.end(ui);
     }
     out
 }
@@ -992,26 +997,29 @@ pub fn pv_array(ui: &mut egui::Ui, a: &mut panel::PvArray, freestanding: bool, v
         .response
         .on_hover_text(hint);
         ui.label(tr("Device"));
-        ui.add(egui::TextEdit::singleline(&mut a.device).desired_width(90.0)).on_hover_text(tr("Device (PV generator) the modules belong to; its parts then count them in the bill of materials"));
+        let mut device = a.device.to_string();
+        if ui.add(egui::TextEdit::singleline(&mut device).desired_width(90.0)).on_hover_text(tr("Device (PV generator) the modules belong to; its parts then count them in the bill of materials")).changed() {
+            a.device.set(device);
+        }
     });
     ui.horizontal_wrapped(|ui| {
         ui.add_space(28.0);
         ui.label(tr("Earthing busbar"));
-        let shown = if a.earthing.is_empty() { tr("None").to_string() } else { a.earthing.clone() };
+        let shown = if a.earthing.is_empty() { tr("None").to_string() } else { a.earthing.to_string() };
         egui::ComboBox::from_id_salt(("bldpvearth", id)).selected_text(shown).width(120.0).show_ui(ui, |ui| {
-            ui.selectable_value(&mut a.earthing, String::new(), tr("None"));
+            ui.selectable_value(&mut a.earthing, Default::default(), tr("None"));
             for t in &view.busbars {
-                ui.selectable_value(&mut a.earthing, t.clone(), t.as_str());
+                ui.selectable_value(&mut a.earthing, t.as_str().into(), t.as_str());
             }
         })
         .response
         .on_hover_text(tr("Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none"));
         ui.label(tr("Generator junction box"));
-        let shown = if a.combiner.is_empty() { tr("None").to_string() } else { a.combiner.clone() };
+        let shown = if a.combiner.is_empty() { tr("None").to_string() } else { a.combiner.to_string() };
         egui::ComboBox::from_id_salt(("bldpvgak", id)).selected_text(shown).width(120.0).show_ui(ui, |ui| {
-            ui.selectable_value(&mut a.combiner, String::new(), tr("None"));
+            ui.selectable_value(&mut a.combiner, Default::default(), tr("None"));
             for t in &view.junction_boxes {
-                ui.selectable_value(&mut a.combiner, t.clone(), t.as_str());
+                ui.selectable_value(&mut a.combiner, t.as_str().into(), t.as_str());
             }
         })
         .response
@@ -1088,6 +1096,7 @@ pub fn earthing_section(ui: &mut egui::Ui, prj: &Project, site: &mut Layout, b: 
         ui.weak(tr("No earth electrode yet: a foundation earth electrode in the foundation slab, a ring earth electrode round the walls or earth rods."));
     }
     for (k, e) in bd.electrodes.iter_mut().enumerate() {
+        let menu = row_menu::begin(ui, ("electrode", e.id));
         let was = e.clone();
         ui.horizontal_wrapped(|ui| {
             ui.add_space(14.0);
@@ -1112,11 +1121,11 @@ pub fn earthing_section(ui: &mut egui::Ui, prj: &Project, site: &mut Layout, b: 
             if e.kind != ElectrodeKind::Rod {
                 ui.weak(format!("{:.1} m", lengths.get(k).copied().unwrap_or_default() / 1000.0));
             }
-            let shown = if e.busbar.is_empty() { tr("No busbar").to_string() } else { e.busbar.clone() };
+            let shown = if e.busbar.is_empty() { tr("No busbar").to_string() } else { e.busbar.to_string() };
             egui::ComboBox::from_id_salt(("bldelectrode", k)).selected_text(shown).width(110.0).show_ui(ui, |ui| {
-                ui.selectable_value(&mut e.busbar, String::new(), tr("No busbar"));
+                ui.selectable_value(&mut e.busbar, Default::default(), tr("No busbar"));
                 for t in &busbars {
-                    ui.selectable_value(&mut e.busbar, t.clone(), t.as_str());
+                    ui.selectable_value(&mut e.busbar, t.as_str().into(), t.as_str());
                 }
             })
             .response
@@ -1126,6 +1135,7 @@ pub fn earthing_section(ui: &mut egui::Ui, prj: &Project, site: &mut Layout, b: 
             }
         });
         checked_if_changed(e, &was, earthing::checked);
+        menu.end(ui);
     }
     // The lightning protection system.
     let was = bd.lightning.clone();
@@ -1150,6 +1160,7 @@ pub fn earthing_section(ui: &mut egui::Ui, prj: &Project, site: &mut Layout, b: 
     });
     let (Some(lp), Some(was)) = (bd.lightning.as_mut(), was) else { return };
     for (k, r) in lp.rods.iter_mut().enumerate() {
+        let menu = row_menu::begin(ui, ("rod", r.id));
         ui.horizontal_wrapped(|ui| {
             ui.add_space(14.0);
             ui.add(egui::TextEdit::singleline(&mut r.name).desired_width(30.0));
@@ -1160,6 +1171,7 @@ pub fn earthing_section(ui: &mut egui::Ui, prj: &Project, site: &mut Layout, b: 
                 steps.push(Step::RemoveAirRod(b, At::new(k, r.id)));
             }
         });
+        menu.end(ui);
     }
     checked_if_changed(lp, &was, lightning::checked);
     if let Some(g) = lightning::geometry(prj, &poses, bi) {
@@ -1296,12 +1308,14 @@ pub fn plot_section(ui: &mut egui::Ui, prj: &Project, site: &mut Layout, steps: 
 }
 
 pub fn building_section(ui: &mut egui::Ui, site: &mut Layout, b: At, steps: &mut Vec<Step>) {
+    let menu = row_menu::actions(ui, "building").named(&site.buildings[b.row].name);
     ui.horizontal(|ui| {
         ui.label(RichText::new(tr("Building")).strong());
         if icons::button(ui, Icon::Delete, tr("Delete building; its rooms stay where they stand")).clicked() {
             steps.push(Step::RemoveBuilding(b));
         }
     });
+    menu.end_actions(ui.ctx());
     let bd = &mut site.buildings[b.row];
     egui::Grid::new("bldprops").num_columns(2).spacing([10.0, 5.0]).show(ui, |ui| {
         ui.label(tr("Location"));
@@ -1345,6 +1359,7 @@ pub fn levels_section(ui: &mut egui::Ui, prj: &Project, site: &mut Layout, b: At
             ui.label("");
             ui.end_row();
             for (k, l) in levels.iter().enumerate().rev() {
+                let menu = row_menu::begin(ui, ("level", l.id));
                 // The name is edited in place (designations, not checked while typing).
                 ui.add(egui::TextEdit::singleline(&mut site.buildings[bi].levels[k].name).desired_width(60.0));
                 let mut elevation = l.elevation;
@@ -1379,6 +1394,7 @@ pub fn levels_section(ui: &mut egui::Ui, prj: &Project, site: &mut Layout, b: At
                     steps.push(Step::RemoveLevel(b, l.id));
                 }
                 ui.end_row();
+                menu.end(ui);
             }
         });
     });
@@ -1410,6 +1426,7 @@ pub fn shafts_section(ui: &mut egui::Ui, prj: &Project, site: &mut Layout, b: At
             }
             ui.end_row();
             for (k, s) in bd.shafts.iter_mut().enumerate() {
+                let menu = row_menu::begin(ui, ("shaft", s.id));
                 ui.add(egui::TextEdit::singleline(&mut s.name).desired_width(50.0));
                 ui.horizontal(|ui| {
                     ui.add(egui::DragValue::new(&mut s.x).speed(10.0).prefix("x ").suffix(" mm"));
@@ -1437,6 +1454,7 @@ pub fn shafts_section(ui: &mut egui::Ui, prj: &Project, site: &mut Layout, b: At
                     steps.push(Step::RemoveShaft(b, At::new(k, s.id)));
                 }
                 ui.end_row();
+                menu.end(ui);
             }
         });
     });
@@ -1488,6 +1506,7 @@ pub fn stairs_section(ui: &mut egui::Ui, prj: &Project, site: &mut Layout, st: &
             }
             ui.end_row();
             for (k, s) in bd.stairs.iter_mut().enumerate() {
+                let menu = row_menu::begin(ui, ("stair", s.id));
                 ui.add(egui::TextEdit::singleline(&mut s.name).desired_width(40.0));
                 ui.horizontal(|ui| {
                     egui::ComboBox::from_id_salt(("bldstair", k)).selected_text(tr(s.kind.title())).width(120.0).show_ui(ui, |ui| {
@@ -1523,6 +1542,7 @@ pub fn stairs_section(ui: &mut egui::Ui, prj: &Project, site: &mut Layout, st: &
                     steps.push(Step::RemoveStair(b, At::new(k, s.id)));
                 }
                 ui.end_row();
+                menu.end(ui);
             }
         });
     });
@@ -1558,10 +1578,12 @@ pub fn roofs_section(ui: &mut egui::Ui, prj: &Project, site: &mut Layout, st: &m
         .collect();
     let view = PvView::of(prj);
     for (k, r) in site.buildings[bi].roofs.iter_mut().enumerate() {
+        let menu = row_menu::begin(ui, ("roof", r.id));
         let was = r.clone();
         let asks = ui.group(|ui| roof_editor(ui, r, k, &view, false)).inner;
         checked_if_changed(r, &was, roofs::checked_roof);
         steps.extend(asks.steps(RoofAt { building: b, roof: At::new(k, r.id) }, None));
+        menu.end(ui);
     }
     if prj.layout.buildings.iter().flat_map(|b| &b.roofs).any(|r| !r.solar.is_empty()) {
         pv_design_row(ui, &mut site.pv_design);
@@ -1665,6 +1687,7 @@ pub fn roof_editor(ui: &mut egui::Ui, r: &mut panel::Roof, k: usize, view: &PvVi
         }
     });
     for (w_k, w) in r.windows.iter_mut().enumerate() {
+        let menu = row_menu::begin(ui, ("roof window", w.id));
         ui.horizontal(|ui| {
             ui.add_space(14.0);
             ui.add(egui::DragValue::new(&mut w.x).speed(10.0).prefix("x ").suffix(" mm"));
@@ -1676,6 +1699,7 @@ pub fn roof_editor(ui: &mut egui::Ui, r: &mut panel::Roof, k: usize, view: &PvVi
                 asks.remove_window = Some(At::new(w_k, w.id));
             }
         });
+        menu.end(ui);
     }
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(tr("PV arrays")).weak());
@@ -1700,6 +1724,7 @@ pub fn links_section(ui: &mut egui::Ui, prj: &Project, site: &mut Layout, st: &m
                 }
                 ui.end_row();
                 for (k, l) in site.site_links.iter_mut().enumerate() {
+                    let menu = row_menu::begin(ui, ("link", l.id));
                     ui.add(egui::TextEdit::singleline(&mut l.name).desired_width(50.0));
                     egui::ComboBox::from_id_salt(("bldlinkkind", k)).selected_text(l.kind.title()).show_ui(ui, |ui| {
                         for kind in LinkKind::ALL {
@@ -1723,6 +1748,7 @@ pub fn links_section(ui: &mut egui::Ui, prj: &Project, site: &mut Layout, st: &m
                         steps.push(Step::RemoveLink(At::new(k, l.id)));
                     }
                     ui.end_row();
+                    menu.end(ui);
                 }
             });
         });
@@ -2046,4 +2072,66 @@ pub fn material_rows(ui: &mut egui::Ui, id_source: impl std::hash::Hash + std::f
             ui.end_row();
         }
     });
+}
+
+/// Runs the clicks of a properties window, each one undo step; an error is shown in
+/// the layout's status. Gives what the steps that went through did.
+pub fn properties_steps(session: &mut Session, plugins: &Plugins, panel_ui: &mut PanelUi, steps: Vec<Step>) -> Vec<(&'static str, Done)> {
+    let mut done = Vec::new();
+    for step in steps {
+        let command = step.command();
+        match buildings_step(session, plugins, step) {
+            Ok(d) => done.push((command, d)),
+            Err(e) => panel_ui.status = e,
+        }
+    }
+    done
+}
+
+/// The roof picked in the 3D view in the layout properties: its settings, its roof
+/// windows and PV arrays; a new roof window or PV array goes where it was clicked
+/// and the new array is selected. False when no roof is picked.
+pub fn roof_properties(session: &mut Session, plugins: &Plugins, panel_ui: &mut PanelUi, ui: &mut egui::Ui) -> bool {
+    let Some(t) = panel_ui.selected_roof else { return false };
+    let prj = &session.prj;
+    let Some(k) = prj.layout.buildings.get(t.building).and_then(|b| b.roofs.iter().position(|r| r.id == t.roof)) else {
+        panel_ui.selected_roof = None;
+        return false;
+    };
+    let bi = t.building;
+    let view = PvView::of(prj);
+    let b = &prj.layout.buildings[bi];
+    let roof_title = tr_fmt!("Roof {} of building {}", b.roofs[k].name, b.name);
+    let clicked_info = tr_fmt!("Clicked at x {} mm, z {} mm in the floor plan of the building: a new roof window or PV array goes there.", format!("{:.0}", t.at[0]), format!("{:.0}", t.at[1]));
+    let roof = RoofAt { building: At::new(bi, b.id), roof: At::new(k, b.roofs[k].id) };
+    let was = b.roofs[k].clone();
+    let mut r = was.clone();
+    let on = buildings_on(plugins);
+    let asks = ui_kit::card(ui, |ui| {
+        ui_kit::card_header(ui, &roof_title);
+        ui.weak(&clicked_info);
+        if !on {
+            ui.weak(plugin_off());
+        }
+        ui.add_enabled_ui(on, |ui| ui.push_id("roofprops", |ui| roof_editor(ui, &mut r, k, &view, true)).inner).inner
+    });
+    checked_if_changed(&mut r, &was, roofs::checked_roof);
+    // Without input nothing was typed or dragged.
+    if ui.input(|i| !i.events.is_empty()) {
+        if let Err(e) = open_edit(session, |l| {
+            if let Some(x) = l.buildings.get_mut(bi).and_then(|b| b.roofs.get_mut(k)) {
+                *x = r;
+            }
+        }) {
+            panel_ui.status = e;
+        }
+    }
+    for (command, done) in properties_steps(session, plugins, panel_ui, asks.steps(roof, Some(t.at))) {
+        match command {
+            "add_pv_array" => panel_ui.selected_array = done.added,
+            "remove_roof" => panel_ui.selected_roof = None,
+            _ => {}
+        }
+    }
+    true
 }

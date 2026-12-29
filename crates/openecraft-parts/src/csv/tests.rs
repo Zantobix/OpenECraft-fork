@@ -29,10 +29,47 @@ OWN.K1;OWN.AUX
 }
 
 #[test]
+fn required_accessories_and_variants_in_csv() {
+    let base = Part { number: "OWN.K1".into(), description: "Contactor".into(), accessories: vec!["OWN.AUX".into(), "OWN.SUP".into()], required_accessories: vec!["OWN.SUP".into()], ..Default::default() };
+    let variant = Part { number: "OWN.K1-24V".into(), variant_of: "OWN.K1".into(), voltage: "24 V".into(), ..Default::default() };
+    let back = from_csv(&to_csv(&[base.clone(), variant.clone()])).unwrap();
+    assert_eq!((back[0].accessories.clone(), back[0].required_accessories.clone()), (base.accessories, base.required_accessories));
+    assert_eq!((back[1].variant_of.as_str(), back[1].voltage.as_str()), ("OWN.K1", "24 V"));
+    // The variant row keeps what it leaves empty at its default, so it takes it from its base.
+    assert_eq!(&crate::variant::resolve(&back[1], &|n| back.iter().find(|p| p.number == n)).description, "Contactor");
+    assert_eq!(back[1], variant, "a sparse variant reads back as it was written");
+    // A required accessory is an accessory, also when the file lists it in one column only.
+    let only = from_csv("Part number;Accessories;Required accessories\nOWN.K2;OWN.AUX;OWN.SUP, OWN.AUX\n").unwrap();
+    assert_eq!((only[0].accessories.clone(), only[0].required_accessories.clone()), (vec!["OWN.AUX".to_string(), "OWN.SUP".to_string()], vec!["OWN.SUP".to_string(), "OWN.AUX".to_string()]));
+    // Files without the columns (older exports) have neither.
+    let old = from_csv("Part number;Accessories\nOWN.K3;OWN.AUX\n").unwrap();
+    assert!(old[0].required_accessories.is_empty() && old[0].variant_of.is_empty());
+}
+
+#[test]
+fn part_numbers_with_a_comma_keep_it_in_csv() {
+    let part = Part { number: "PXC.T".into(), accessories: vec!["PXC.UT2,5-BU".into(), "PXC.D".into()], required_accessories: vec!["PXC.UT2,5-BU".into()], fits: vec!["PXC.UT2,5".into()], ..Default::default() };
+    let back = from_csv(&to_csv(std::slice::from_ref(&part))).unwrap();
+    assert_eq!((&back[0].accessories, &back[0].required_accessories, &back[0].fits), (&part.accessories, &part.required_accessories, &part.fits));
+    // Without a comma in a number the cells stay as older versions write them.
+    assert!(to_csv(&[Part { number: "X".into(), accessories: vec!["A".into(), "B".into()], ..Default::default() }]).contains(";A,B;"));
+}
+
+#[test]
+fn a_variant_that_only_requires_an_accessory_keeps_the_accessories_of_its_base() {
+    let base = Part { number: "OWN.K1".into(), accessories: vec!["OWN.A".into(), "OWN.B".into()], ..Default::default() };
+    let variant = Part { number: "OWN.K1-24V".into(), variant_of: "OWN.K1".into(), required_accessories: vec!["OWN.A".into()], ..Default::default() };
+    let back = from_csv(&to_csv(&[base, variant.clone()])).unwrap();
+    assert_eq!(back[1], variant, "the variant row reads back as it was written");
+    let resolved = crate::variant::resolve(&back[1], &|n| back.iter().find(|p| p.number == n));
+    assert_eq!((resolved.accessories.clone(), resolved.required_accessories.clone()), (vec!["OWN.A".to_string(), "OWN.B".to_string()], vec!["OWN.A".to_string()]));
+}
+
+#[test]
 fn json_import() {
     let db = PartsDb::default();
     let json = serde_json::to_string(&db).unwrap();
-    assert_eq!(import(&json).unwrap().len(), db.parts.len());
+    assert_eq!(import(&json).unwrap().len(), db.len());
 }
 
 #[test]
@@ -44,7 +81,7 @@ fn connection_points_in_csv() {
     ];
     let csv = to_csv(std::slice::from_ref(&part));
     let header = csv.lines().next().unwrap();
-    assert!(header.contains(";Connection points;Catalog;Lifecycle;Successor;Clearance top;") && header.ends_with(";Terminal type;Wall mounting;Floor mounting;Restricted areas;Components;Accessory;Accessory mounting;Fits;Links"));
+    assert!(header.contains(";Connection points;Catalog;Lifecycle;Successor;Clearance top;") && header.ends_with(";Terminal type;Wall mounting;Floor mounting;Restricted areas;Mounting points;Components;Accessory;Accessory mounting;Fits;Links;Required accessories;Variant of;Variant;Archive links;Accessory list;Descriptions;Notes;Prices;Variant rule"));
     assert!(csv.contains("A1:5.5/0/60/up|14:40/74/55.25/down"));
     assert_eq!(from_csv(&csv).unwrap()[0].connection_points, part.connection_points);
     // Files without the column (older exports) have no points.
@@ -103,6 +140,72 @@ fn links_in_csv() {
 }
 
 #[test]
+fn archive_links_in_csv() {
+    const WAYBACK: &str = "https://web.archive.org/web/20261223194350/https://example.com/l1.pdf";
+    let mut part = Part { number: "L.1".into(), ..Default::default() };
+    part.links = vec![
+        crate::PartLink::new(crate::LinkKind::Datasheet, "https://example.com/l1.pdf").archived(WAYBACK),
+        crate::PartLink::new(crate::LinkKind::ProductPage, "https://example.com/p/L1"),
+        crate::PartLink::new(crate::LinkKind::Edz, "https://example.com/L1.edz").titled("EPLAN macro").archived("https://web.archive.org/web/2026/https://example.com/L1.edz"),
+    ];
+    let csv = to_csv(std::slice::from_ref(&part));
+    // The Links column stays as older versions write it.
+    assert!(csv.contains("Datasheet https://example.com/l1.pdf | ProductPage https://example.com/p/L1 | Edz https://example.com/L1.edz EPLAN macro"), "{csv}");
+    assert!(csv.contains(&format!("https://example.com/l1.pdf {WAYBACK} | https://example.com/L1.edz https://web.archive.org/web/2026/https://example.com/L1.edz")), "{csv}");
+    let back = &from_csv(&csv).unwrap()[0];
+    assert_eq!(&back.links, &part.links);
+}
+
+#[test]
+fn archive_links_match_by_address_when_links_are_reordered() {
+    let text = "Part number;Links;Archive links\nL.2;ProductPage https://example.com/p | Datasheet https://example.com/a.pdf;https://example.com/a.pdf https://archive.example.com/a.pdf | https://example.com/p https://archive.example.com/p\n";
+    let back = &from_csv(text).unwrap()[0];
+    assert_eq!(back.links[0].archive(), Some("https://archive.example.com/p"));
+    assert_eq!(back.links[1].archive(), Some("https://archive.example.com/a.pdf"));
+}
+
+/// A link to the address of the datasheet field holds the archived copy of the datasheet: import keeps it.
+#[test]
+fn the_archived_copy_of_the_datasheet_field_survives_csv() {
+    const SHEET: &str = "https://example.com/a.pdf";
+    let link = crate::PartLink::new(crate::LinkKind::Datasheet, SHEET).titled("Data").archived("https://archive.example.com/a.pdf");
+    let part = Part { number: "L.6".into(), datasheet: SHEET.into(), links: vec![link], ..Default::default() };
+    let back = &from_csv(&to_csv(std::slice::from_ref(&part))).unwrap()[0];
+    assert_eq!((back.datasheet.as_str(), &back.links), (SHEET, &part.links));
+    assert_eq!(back.all_links()[0].archive(), Some("https://archive.example.com/a.pdf"));
+    // Without an archived copy the link says nothing the field does not.
+    let plain = Part { links: vec![crate::PartLink::new(crate::LinkKind::Datasheet, SHEET)], ..part };
+    assert!(from_csv(&to_csv(std::slice::from_ref(&plain))).unwrap()[0].links.is_empty());
+}
+
+#[test]
+fn a_bar_in_an_archive_address_does_not_cut_it() {
+    let link = crate::PartLink::new(crate::LinkKind::Datasheet, "https://example.com/a.pdf").archived("https://archive.example.com/?q=a|b");
+    let part = Part { number: "L.7".into(), links: vec![link], ..Default::default() };
+    let back = &from_csv(&to_csv(std::slice::from_ref(&part))).unwrap()[0];
+    assert_eq!(back.links[0].archive(), Some("https://archive.example.com/?q=a%7Cb"));
+}
+
+#[test]
+fn csv_without_archive_links_leaves_them_empty() {
+    let old = from_csv("Part number;Links\nL.3;Datasheet https://example.com/a.pdf\n").unwrap();
+    assert_eq!(old[0].links, [crate::PartLink::new(crate::LinkKind::Datasheet, "https://example.com/a.pdf")]);
+    assert_eq!(old[0].links[0].archive_url, None);
+}
+
+#[test]
+fn malformed_or_unmatched_archive_links_are_ignored() {
+    let text = "Part number;Links;Archive links\nL.4;Datasheet https://example.com/a.pdf | ProductPage https://example.com/p;only-one-token | https://example.com/missing https://archive.example.com/missing | https://example.com/a.pdf https://archive.example.com/a.pdf extra | https://example.com/a.pdf https://archive.example.com/a.pdf\n";
+    let back = &from_csv(text).unwrap()[0];
+    assert_eq!(back.links[0].archive(), Some("https://archive.example.com/a.pdf"));
+    assert_eq!(back.links[1].archive_url, None);
+    // Like the Links column, an address that is no web address is kept and refused later.
+    let kept = from_csv("Part number;Links;Archive links\nL.5;Datasheet https://example.com/a.pdf;https://example.com/a.pdf javascript:alert(1)\n").unwrap();
+    assert_eq!(kept[0].links[0].archive(), Some("javascript:alert(1)"));
+    assert!(!kept[0].links[0].archive_is_web());
+}
+
+#[test]
 fn comment_lines_before_the_header_are_skipped() {
     let parts = [Part { number: "A-1".into(), description: "Relay".into(), ..Default::default() }];
     let text = format!("# format=openecraft-parts;server_version=0.1.2\n#second\n{}", to_csv(&parts));
@@ -119,4 +222,36 @@ OWN.K1;NaN;inf;-inf;nan;1,5
     let p = &back[0];
     assert_eq!((p.price, p.width, p.height, p.depth, p.weight), (0.0, 0.0, 0.0, 0.0, 1.5));
     assert_eq!(*p, back[0].clone(), "a part equals its clone");
+}
+
+#[test]
+fn a_slash_in_the_part_number_is_kept_in_csv() {
+    let part = Part { number: "WAGO.750-306/000-005".into(), description: "End module".into(), accessories: vec!["TB.LNPG/M63".into()], ..Default::default() };
+    let csv = to_csv(std::slice::from_ref(&part));
+    assert!(csv.contains("WAGO.750-306/000-005"), "{csv}");
+    let back = from_csv(&csv).unwrap();
+    assert_eq!(back[0].number, "WAGO.750-306/000-005");
+    assert_eq!(back[0].accessories, ["TB.LNPG/M63"]);
+}
+
+#[test]
+fn a_whole_variant_comes_back_whole() {
+    let base = Part { number: "OWN.K1".into(), accessories: vec!["OWN.A".into()], weight: 2.0, ..Default::default() };
+    let variant = Part { number: "OWN.K1-24V".into(), variant_of: "OWN.K1".into(), variant: "24V".into(), ..Default::default() };
+    let back = from_csv(&to_csv(&[base, variant])).unwrap();
+    assert_eq!((back[1].variant_of.as_str(), back[1].variant.as_str()), ("OWN.K1", "24V"));
+    let whole = crate::variant::resolve(&back[1], &|n| back.iter().find(|p| p.number == n));
+    assert!(whole.accessories.is_empty() && whole.weight == 0.0, "nothing is taken from the base");
+}
+
+#[test]
+fn erp_and_pdm_numbers_have_columns_only_when_a_part_has_one() {
+    let plain = Part { number: "ACME.1".into(), ..Default::default() };
+    assert!(!to_csv(std::slice::from_ref(&plain)).contains("ERP number"), "a file without them is written as before");
+    let numbered = Part { number: "ACME.2".into(), erp_number: "100-200".into(), pdm_number: "D 7".into(), ..Default::default() };
+    let back = from_csv(&to_csv(&[plain.clone(), numbered.clone()])).unwrap();
+    assert_eq!(back.iter().map(|p| (p.erp_number.as_str(), p.pdm_number.as_str())).collect::<Vec<_>>(), [("", ""), ("100-200", "D 7")]);
+    let json = serde_json::to_string(&plain).unwrap();
+    assert!(!json.contains("erp_number") && !json.contains("pdm_number"), "{json}");
+    assert_eq!(serde_json::from_str::<Part>(&serde_json::to_string(&numbered).unwrap()).unwrap(), numbered);
 }

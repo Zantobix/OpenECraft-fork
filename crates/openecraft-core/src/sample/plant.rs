@@ -8,7 +8,7 @@ use crate::structure::Aspect;
 const PHASES: [(f32, &str); 5] = [(24.0, "L1"), (32.0, "L2"), (40.0, "L3"), (48.0, "N"), (56.0, "PE")];
 
 pub(super) fn project() -> Project {
-    let mut prj = Project { pages: Vec::new(), ..Default::default() };
+    let mut prj = Project { pages: Default::default(), ..Default::default() };
     prj.info = ProjectInfo {
         name: "Pump station".into(),
         description: "Two pumps with PLC control\nstructured after IEC 81346".into(),
@@ -37,7 +37,7 @@ pub(super) fn project() -> Project {
     let plc = crate::sections::add(&mut prj, 0, "PLC");
     let reports = crate::sections::add(&mut prj, 0, "Reports");
 
-    sec_page(&mut prj, general, "1", "Cover sheet", PageKind::Cover, "", "");
+    section_page(&mut prj, general, "1", "Cover sheet", PageKind::Cover, "", "");
     single_line(&mut prj, general);
     supply(&mut prj, infeed);
     pump_dol(&mut prj, pump1);
@@ -51,7 +51,7 @@ pub(super) fn project() -> Project {
         ("5", "Device list", ReportKind::DeviceList),
         ("6", "Bill of materials", ReportKind::BillOfMaterials),
     ] {
-        sec_page(&mut prj, reports, n, desc, PageKind::Report(kind.into()), "", "");
+        section_page(&mut prj, reports, n, desc, PageKind::Report(kind.into()), "", "");
     }
 
     let db = PartsDb::default();
@@ -63,7 +63,7 @@ pub(super) fn project() -> Project {
             ("=SUP+CAB1-T1", &["GEN.PS-24DC-5A"]),
             ("=SUP+FLD-BP1", &["GEN.PT-10BAR-420"]),
             ("=SUP+FLD-X10", &["GEN.CON-M12-4"]),
-            ("=P1+CAB1-Q1", &["GEN.MPS-2.5-4A", "GEN.MPS-AUX-1NO1NC"]),
+            ("=P1+CAB1-Q1", &["GEN.MPS-1.6-2.5A", "GEN.MPS-AUX-1NO1NC"]),
             ("=P1+CAB1-Q2", &["GEN.CT-9A-24DC"]),
             ("=P1+CAB1-X1", &["GEN.TB-2.5", "GEN.TB-PE-2.5"]),
             ("=P1+CAB1-P1", &["GEN.LMP-RD-24"]),
@@ -81,27 +81,16 @@ pub(super) fn project() -> Project {
         ],
     );
     for (card, start) in [("=PLC+CAB1-A1", 0), ("=PLC+CAB1-A2", 0), ("=PLC+CAB1-A3", 64)] {
-        prj.plc_cards.insert(card.into(), PlcCard { start_byte: start, rack: "0".into(), ..Default::default() });
+        prj.plc_cards.insert(card.into(), PlcCard { start_byte: start, rack_number: "0".into(), ..Default::default() });
     }
     number_wires(&mut prj);
     prj
 }
 
-/// A page of a section with its structure; the name starts with the section number.
-fn sec_page(prj: &mut Project, section: u64, n: &str, desc: &str, kind: PageKind, function: &str, location: &str) -> usize {
-    let name = format!("{}.{n}", crate::sections::full_number(prj, section));
-    let i = add_page(prj, &name, desc, kind);
-    let page = &mut prj.pages[i];
-    page.section = section;
-    page.function = function.into();
-    page.location = location.into();
-    i
-}
-
 /// Overview of the power distribution: planned with single-line symbols, engineered
 /// on the multi-line pages (same device tags; the check compares both).
 fn single_line(prj: &mut Project, section: u64) {
-    let page = sec_page(prj, section, "2", "Single-line diagram", PageKind::Overview, "", "");
+    let page = section_page(prj, section, "2", "Single-line diagram", PageKind::Overview, "", "");
     let mut g = Pg { prj, page };
     g.w(80.0, 60.0, 260.0, 60.0);
     g.text(80.0, 54.0, "3/N/PE AC 400 V 50 Hz", 2.5);
@@ -121,14 +110,8 @@ fn rails_in(g: &mut Pg) {
     }
 }
 
-fn dc_rails(g: &mut Pg) {
-    // The cross reference of +24V above its name: the circuits drop from the rail.
-    g.sym("intr", 20.0, 24.0, 1, "", "+24V", "").xref_at(0.0, -5.0).w(20.0, 24.0, 400.0, 24.0);
-    g.sym("intr", 20.0, 236.0, 1, "", "0V", "").w(20.0, 236.0, 400.0, 236.0);
-}
-
 fn supply(prj: &mut Project, section: u64) {
-    let page = sec_page(prj, section, "1", "Infeed and 24 V supply", PageKind::Schematic, "SUP", "CAB1");
+    let page = section_page(prj, section, "1", "Infeed and 24 V supply", PageKind::Schematic, "SUP", "CAB1");
     let mut g = Pg { prj, page };
     for ((y, name), key) in PHASES.into_iter().zip(["pot_l1", "pot_l2", "pot_l3", "pot_n", "pot_pe"]) {
         g.sym(key, 20.0, y, 3, "", "", "").w(24.0, y, 400.0, y).sym("intr", 400.0, y, 3, "", name, "");
@@ -152,7 +135,7 @@ fn supply(prj: &mut Project, section: u64) {
 
 /// Pump 1: motor protection switch, contactor, terminals, motor in the field.
 fn pump_dol(prj: &mut Project, section: u64) {
-    let page = sec_page(prj, section, "1", "Power pump 1", PageKind::Schematic, "P1", "CAB1");
+    let page = section_page(prj, section, "1", "Power pump 1", PageKind::Schematic, "P1", "CAB1");
     let mut g = Pg { prj, page };
     rails_in(&mut g);
     g.sym("mps3", 68.0, 80.0, 0, "-Q1", "", "Pump 1");
@@ -163,9 +146,9 @@ fn pump_dol(prj: &mut Project, section: u64) {
     g.sym("main3", 68.0, 112.0, 0, "-Q2", "", "Pump 1");
     feeder_to_motor(&mut g, 92.0, 116.0);
 
-    let page = sec_page(g.prj, section, "2", "Control pump 1", PageKind::Schematic, "P1", "CAB1");
+    let page = section_page(g.prj, section, "2", "Control pump 1", PageKind::Schematic, "P1", "CAB1");
     let mut g = Pg { prj: g.prj, page };
-    dc_rails(&mut g);
+    control_rails(&mut g);
     g.sym("no", 60.0, 60.0, 0, "-Q1", "", "").pins(&["13", "14"]).w(60.0, 24.0, 60.0, 56.0);
     g.sym("plc_in", 60.0, 84.0, 0, "=PLC-A1", "I0.0", "Pump 1 ready").w(60.0, 64.0, 60.0, 80.0);
     g.sym("no", 110.0, 60.0, 0, "-Q2", "", "").pins(&["13", "14"]).w(110.0, 24.0, 110.0, 56.0);
@@ -180,7 +163,7 @@ fn pump_dol(prj: &mut Project, section: u64) {
 
 /// Pump 2: circuit breaker, frequency converter, terminals, motor in the field.
 fn pump_vfd(prj: &mut Project, section: u64) {
-    let page = sec_page(prj, section, "1", "Power pump 2", PageKind::Schematic, "P2", "CAB1");
+    let page = section_page(prj, section, "1", "Power pump 2", PageKind::Schematic, "P2", "CAB1");
     let mut g = Pg { prj, page };
     rails_in(&mut g);
     g.sym("cb3", 68.0, 80.0, 0, "-F1", "", "Pump 2");
@@ -192,9 +175,9 @@ fn pump_vfd(prj: &mut Project, section: u64) {
     g.w(92.0, 56.0, 92.0, 92.0);
     feeder_to_motor(&mut g, 100.0, 112.0);
 
-    let page = sec_page(g.prj, section, "2", "Control pump 2", PageKind::Schematic, "P2", "CAB1");
+    let page = section_page(g.prj, section, "2", "Control pump 2", PageKind::Schematic, "P2", "CAB1");
     let mut g = Pg { prj: g.prj, page };
-    dc_rails(&mut g);
+    control_rails(&mut g);
     // Relay output of the frequency converter: 14 ready, 12 fault.
     g.sym("co", 60.0, 60.0, 2, "-T1", "", "").pins(&["11", "12", "14"]).mirror().w(60.0, 24.0, 60.0, 56.0);
     g.sym("plc_in", 60.0, 84.0, 0, "=PLC-A1", "I0.3", "Pump 2 ready").w(60.0, 64.0, 60.0, 80.0);
@@ -231,9 +214,9 @@ fn feeder_to_motor(g: &mut Pg, pe: f32, from: f32) {
 
 /// Pressure transmitter in the field on the analog input card, through plug -X10.
 fn plc_page(prj: &mut Project, section: u64) {
-    let page = sec_page(prj, section, "1", "Analog inputs", PageKind::Schematic, "PLC", "CAB1");
+    let page = section_page(prj, section, "1", "Analog inputs", PageKind::Schematic, "PLC", "CAB1");
     let mut g = Pg { prj, page };
-    dc_rails(&mut g);
+    control_rails(&mut g);
     g.sym("plug_pair", 60.0, 48.0, 0, "=SUP+FLD-X10", "1", "").w(60.0, 24.0, 60.0, 44.0).w(60.0, 52.0, 60.0, 76.0);
     g.sym("transmitter", 60.0, 80.0, 0, "=SUP+FLD-BP1", "", "Pressure line\n0 - 10 bar");
     g.path(&[(68.0, 76.0), (68.0, 68.0), (100.0, 68.0), (100.0, 88.0)]);

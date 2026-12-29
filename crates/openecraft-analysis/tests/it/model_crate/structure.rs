@@ -1,17 +1,7 @@
-#![allow(unused_imports)]
-use std::fs::rename;
 use openecraft_core::structure::*;
 // uses of the module
-use openecraft_i18n::{tr, tr_const, tr_fmt};
-use openecraft_core::geom::{P as Pt, R};
-use openecraft_core::model::structure::{in_places, split_level};
-use openecraft_core::model::{natural_cmp, Page, PageKind, Project};
-use openecraft_core::sort_key;
-use std::collections::{BTreeMap, BTreeSet};
-use openecraft_core::model::structure_levels::page_aspect_mut;
-use openecraft_core::structure::Aspect::{Assignment as FA, Function as F, Installation as I, Location as L, Other as O, Product as P};
-use openecraft_core::model::structure_levels::renamed;
-use openecraft_core::model::structure::{Aspect, BoxCorner, BoxLine, Code, Dt, IdentifierOrder, PageAspect, Rank, PageNumbers, StructureBox, StructureSegment, Structures, WorkArea};
+use openecraft_core::model::{Page, PageKind, Project};
+use openecraft_core::model::structure::{Aspect, Dt, PageAspect, PageNumbers, Structures, WorkArea};
 
 fn page(function: &str, location: &str) -> Page {
     let mut p = Page::new(1, "3", "", PageKind::Schematic);
@@ -187,6 +177,60 @@ fn identifiers_keep_no_blanks_or_separators() {
     assert_eq!(check_identifier(Aspect::Location, "").unwrap(), "");
 }
 
+/// `\\` and `?` are reserved (EPLAN E-03-010): refused where identifiers, codes and tags
+/// are typed, listed where they were stored, but not in the program's own marks (`?12`).
+#[test]
+fn reserved_characters_occur_only_in_the_marks_of_the_program() {
+    for bad in ["CAB\\1", "CAB?"] {
+        assert!(check_identifier(Aspect::Location, bad).unwrap_err().contains("reserved"), "{bad}");
+        assert!(check_code(document(), bad).unwrap_err().contains("reserved"), "{bad}");
+        assert!(openecraft_core::ops::check_tag(&format!("-{bad}")).unwrap_err().contains("reserved"), "{bad}");
+    }
+    assert_eq!(reserved_in("=A1-K1"), None);
+    // A leading `~` marks a key by id in the store form (roadmap 2.2b PR 5); a device tag starts with its prefix.
+    assert!(check_identifier(Aspect::Location, "+~12").unwrap_err().contains("reserved character ~"));
+    assert_eq!(check_identifier(Aspect::Location, "CAB~1").unwrap(), "CAB~1");
+    assert!(openecraft_core::ops::check_tag("~12").is_err());
+
+    let mut prj = project();
+    assert!(problems(&prj).is_empty());
+    prj.pages[0].symbols[1].tag = "=A2+CAB1-K?1".into();
+    prj.pages[0].designation.insert("document".into(), "E\\S".into());
+    prj.pages.push(Page::new(9, "4", "", PageKind::Schematic));
+    prj.pages[1].location = "CAB?".into();
+    prj.pages[1].function = openecraft_core::model::structure_refs::missing_row_text(12);
+    let id = prj.new_id();
+    prj.pages[1].symbols.push(openecraft_core::model::SymbolInst { id, sym: "coil".into(), tag: "=?12-K2".into(), ..Default::default() });
+    let found = problems(&prj);
+    assert_eq!(
+        found,
+        [
+            "Structure identifier +CAB? must not contain the reserved character ?",
+            "Structure identifier &E\\S must not contain the reserved character \\",
+            "Device tag =A2+CAB1-K?1 must not contain the reserved character ?",
+        ],
+        "{found:?}"
+    );
+}
+
+/// Stored identifiers with a reserved character can still be named to rename, move or remove them;
+/// a rename in the Structure pane refuses them as a new identifier.
+#[test]
+fn stored_reserved_characters_can_be_renamed_away_but_not_typed() {
+    assert_eq!(existing_identifier(Aspect::Location, "+CAB?"), Ok("CAB?".to_string()));
+    assert!(existing_identifier(Aspect::Location, "CAB 1").is_err());
+    assert_eq!(existing_code(document(), "&E\\S"), Ok("E\\S".to_string()));
+    assert!(existing_code(document(), "E/S").is_err());
+    let mut prj = project();
+    for bad in ["A?", "A\\1", "A/1"] {
+        assert!(openecraft_core::ops::rename_level(&mut prj, Aspect::Function, "A1", bad).is_err(), "{bad}");
+    }
+    assert_eq!(prj.pages[0].function, "A1");
+    prj.pages[0].function = "A?".into();
+    assert!(openecraft_core::ops::rename_level(&mut prj, Aspect::Function, "A?", "A3").is_ok());
+    assert_eq!(prj.pages[0].function, "A3");
+}
+
 fn document() -> &'static PageAspectKind {
     page_aspect("document").unwrap()
 }
@@ -333,13 +377,13 @@ fn page_numbers_count_per_designation_when_chosen() {
 
 #[test]
 fn a_page_name_several_pages_share_is_refused_unless_it_is_a_full_name() {
-    let mut prj = Project { pages: Vec::new(), ..Default::default() };
+    let mut prj = Project { pages: Default::default(), ..Default::default() };
     for (id, function, name) in [(1, "A1", "1"), (2, "A2", "1"), (3, "A2", "2")] {
         let mut pg = Page::new(id, name, "", PageKind::Schematic);
         pg.function = function.into();
         prj.pages.push(pg);
     }
-    let err = find_page(&prj, "1").unwrap_err();
+    let err = find_page(&prj, "1").unwrap_err().to_string();
     assert!(err.contains("=A1/1") && err.contains("=A2/1"), "{err}");
     assert_eq!(find_page(&prj, "=A2/1").unwrap(), Some(1));
     assert_eq!(find_page(&prj, " 2 ").unwrap(), Some(2), "a name only one page has");
@@ -349,7 +393,7 @@ fn a_page_name_several_pages_share_is_refused_unless_it_is_a_full_name() {
     assert_eq!(find_page(&prj, "1").unwrap(), Some(0));
     // A full name several pages have (two projects without structure merged) is refused.
     prj.pages[1].function.clear();
-    let err = find_page(&prj, "1").unwrap_err();
+    let err = find_page(&prj, "1").unwrap_err().to_string();
     assert!(err.contains("rename"), "{err}");
 }
 
@@ -413,6 +457,16 @@ fn a_device_can_have_a_type_of_its_own() {
 }
 
 #[test]
+fn a_device_with_a_part_variant_takes_the_type_of_its_base() {
+    use openecraft_core::parts::Part;
+    let mut prj = Project::default();
+    prj.parts.push(Part { number: "SIE.3RT2015".into(), type_number: "3RT2015".into(), ..Default::default() });
+    prj.parts.push(Part { number: "SIE.3RT2015-V".into(), variant_of: "SIE.3RT2015".into(), ..Default::default() });
+    prj.devices.entry("-Q1".into()).or_default().parts.push(openecraft_core::model::PartRef { number: "SIE.3RT2015-V".into(), ..Default::default() });
+    assert_eq!(type_designation(&prj, "-Q1").as_deref(), Some("%3RT2015"));
+}
+
+#[test]
 fn a_device_can_have_further_designations() {
     use openecraft_core::properties::{set, Object};
     assert!(is_designation("=B2-K5") && is_designation("=B2") && is_designation("+CAB2"));
@@ -441,7 +495,7 @@ fn identifiers_with_levels_form_a_tree() {
     assert_eq!(levels(Aspect::Function, "A-1"), ["A-1"], "only a product splits at -");
     let st: Vec<(String, String)> = steps("=A1.P2+CAB1").into_iter().map(|s| (s.structure, s.label)).collect();
     assert_eq!(st, [("=A1".into(), "=A1".into()), ("=A1.P2".into(), ".P2".into()), ("=A1.P2+CAB1".into(), "+CAB1".into())]);
-    let mut prj = Project { pages: vec![page("A1.P2", "CAB1"), page("A1.P10", "CAB1"), page("A1", "")], ..Default::default() };
+    let mut prj = Project { pages: vec![page("A1.P2", "CAB1"), page("A1.P10", "CAB1"), page("A1", "")].into(), ..Default::default() };
     prj.structures.define(Aspect::Function, "A1", "Plant");
     assert_eq!(description(&prj, Aspect::Function, "A1.P2"), "Plant", "taken from the level above");
     prj.pages.push(page("B", ""));
@@ -451,7 +505,7 @@ fn identifiers_with_levels_form_a_tree() {
         tree,
         [(0, "A1".into(), true), (1, "A1.P2".into(), true), (1, "A1.P10".into(), true), (0, "B".into(), true), (0, "CAB1".into(), true)]
     );
-    let prj = Project { pages: vec![page("X.Y", "")], ..Default::default() };
+    let prj = Project { pages: vec![page("X.Y", "")].into(), ..Default::default() };
     let tree: Vec<(usize, String, bool)> = tree_rows(&overview(&prj)).into_iter().map(|(d, _, id, row)| (d, id, row.is_some())).collect();
     assert_eq!(tree, [(0, "X".into(), false), (1, "X.Y".into(), true)], "a missing level is a row of its own");
 }
@@ -472,7 +526,7 @@ fn the_sector_templates_use_levels() {
 
 #[test]
 fn renaming_a_level_renames_the_levels_below() {
-    let mut prj = Project { pages: vec![page("A1.P2", "CAB1"), page("A10", "CAB1")], ..Default::default() };
+    let mut prj = Project { pages: vec![page("A1.P2", "CAB1"), page("A10", "CAB1")].into(), ..Default::default() };
     prj.pages[0].symbols.push(openecraft_core::model::SymbolInst { id: 5, sym: "coil".into(), tag: "=A1.P2+CAB1-K1".into(), ..Default::default() });
     prj.structures.define(Aspect::Function, "A1", "Plant");
     prj.structures.define(Aspect::Function, "A1.P2", "Pump 2");
@@ -487,7 +541,7 @@ fn renaming_a_level_renames_the_levels_below() {
 
 #[test]
 fn newer_aspects_are_stored_where_older_versions_do_not_read_them() {
-    let mut prj = Project { pages: vec![page("A1", "CAB1")], ..Default::default() };
+    let mut prj = Project { pages: vec![page("A1", "CAB1")].into(), ..Default::default() };
     assert_eq!(prj.file_format(), openecraft_core::model::FORMAT); // forward-only file versions: one format
     prj.structures.aspects = vec![Aspect::Assignment, Aspect::Function, Aspect::Other];
     prj.structures.define(Aspect::Assignment, "PRD", "Production");
@@ -499,7 +553,7 @@ fn newer_aspects_are_stored_where_older_versions_do_not_read_them() {
     assert_eq!(json["more_entries"][0]["aspect"], "assignment");
     assert_eq!(Structures::from_json(&prj.structures.to_json()).unwrap(), prj.structures, "read back as written");
     assert_eq!(prj.file_format(), openecraft_core::model::FORMAT, "older versions warn that they lose them");
-    let mut plain = Project { pages: vec![page("A1", "")], ..Default::default() };
+    let mut plain = Project { pages: vec![page("A1", "")].into(), ..Default::default() };
     plain.pages[0].other = "S1".into();
     assert_eq!(plain.file_format(), openecraft_core::model::FORMAT);
     plain.pages[0].other.clear();

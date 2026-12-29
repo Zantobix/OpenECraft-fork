@@ -23,6 +23,12 @@ fn stair(prj: &Project, bi: usize, kind: StairKind) -> StairGeometry {
     geometry(b, &s).unwrap()
 }
 
+/// Lowest and highest corner of what a stair covers in the floor plan.
+fn plan_bounds(g: &StairGeometry) -> ([f32; 2], [f32; 2]) {
+    let pts = g.pieces.iter().flat_map(|p| p.outline.iter());
+    pts.fold(([f32::INFINITY; 2], [f32::NEG_INFINITY; 2]), |(lo, hi), q| ([lo[0].min(q[0]), lo[1].min(q[1])], [hi[0].max(q[0]), hi[1].max(q[1])]))
+}
+
 #[test]
 fn steps_rise_evenly_from_floor_to_floor() {
     let (prj, bi, _) = building();

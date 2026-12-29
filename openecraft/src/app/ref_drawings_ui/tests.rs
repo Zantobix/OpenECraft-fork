@@ -1,17 +1,10 @@
 use super::*;
+use super::super::tests::demo_app;
 use openecraft_core::model::Project;
 
 /// A floor plan of another trade: one wall on the layer WALLS, 10 m long.
 fn plan() -> String {
     "0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nLINE\n8\nWALLS\n10\n0\n20\n0\n11\n10000\n21\n0\n0\nENDSEC\n0\nEOF\n".into()
-}
-
-fn demo_app() -> (App, egui::Context) {
-    let ctx = egui::Context::default();
-    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
-    app.session = crate::session::Session::new(openecraft_core::sample::demo_project(), None);
-    app.closed = false;
-    (app, ctx)
 }
 
 fn read(target: Target, file: &str) -> Reading {

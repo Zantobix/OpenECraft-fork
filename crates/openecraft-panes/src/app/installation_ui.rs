@@ -6,6 +6,7 @@
 //! (`openecraft_core::installation`).
 
 use super::buildings_ui::{At, Step, Target};
+use openecraft_ui::row_menu::{self, Offered};
 use crate::panel_ui::site_plan;
 use egui::{vec2, RichText};
 use openecraft_core::analysis::Analysis;
@@ -38,7 +39,9 @@ pub struct InstallationUi {
 pub fn choices(prj: &Project) -> Vec<(String, inst::Kind, String)> {
     let mut out: Vec<(String, inst::Kind, String)> = Vec::new();
     for p in prj.parts.iter().chain(openecraft_core::parts::catalog()).chain(inst::bundled_parts()) {
-        if let Some(k) = inst::kind_of(p) {
+        // A variant is chosen by what it takes from its bases too (roadmap 2.22).
+        let p = inst::resolved(prj, p);
+        if let Some(k) = inst::kind_of(&p) {
             if !out.iter().any(|c| c.0 == p.number) {
                 out.push((p.number.clone(), k, p.description.clone()));
             }
@@ -152,9 +155,11 @@ impl InstallationUi {
         });
         egui::Grid::new("instschemedev").num_columns(4).striped(true).spacing([8.0, 2.0]).show(ui, |ui| {
             for d in &sc.devices {
+                let menu = row_menu::begin(ui, ("device", d.tag.as_str()));
                 let on = self.device.as_deref() == Some(d.tag.as_str());
+                let mut placing = on;
                 let tip = tr("Click in a room of the site plan below to place it there (again: to move it); a click on a socket outlet, switch, light or heating element placed without a device tag makes it this device");
-                if ui.selectable_label(on, d.tag.as_str()).on_hover_text(tip).clicked() {
+                if ui.selectable_label(on, d.tag.as_str()).on_hover_text(tip).offered_switch(tr("Place"), &mut placing).clicked() {
                     self.device = if on { None } else { Some(d.tag.clone()) };
                     self.placing = false;
                 }
@@ -168,6 +173,7 @@ impl InstallationUi {
                     None => ui.weak(tr("Not placed")),
                 };
                 ui.end_row();
+                menu.end(ui);
             }
         });
         if self.device.as_ref().is_some_and(|t| sc.device(t).is_none()) {
@@ -198,11 +204,12 @@ impl InstallationUi {
             }
             ui.end_row();
             for (k, c) in self.circuits.iter().enumerate() {
+                let menu = row_menu::begin(ui, ("circuit", &c.breaker));
                 let r = inst::run(prj, &supply, c);
                 ui.horizontal(|ui| {
                     let (rect, _) = ui.allocate_exact_size(vec2(10.0, 10.0), egui::Sense::hover());
                     ui.painter().circle_filled(rect.center(), 4.0, site_plan::circuit_color(k));
-                    if ui.selectable_label(self.breaker == c.breaker, c.title()).on_hover_text(format!("{} {:.0} A", c.characteristic, c.rated)).clicked() {
+                    if ui.selectable_label(self.breaker == c.breaker, c.title()).on_hover_text(format!("{} {:.0} A", c.characteristic, c.rated)).offered(tr("Select")).clicked() {
                         self.breaker = c.breaker.clone();
                         self.device = None;
                     }
@@ -231,6 +238,7 @@ impl InstallationUi {
                     None => ui.weak("–"),
                 };
                 ui.end_row();
+                menu.end(ui);
             }
         });
     }
@@ -286,7 +294,7 @@ impl InstallationUi {
                 return;
             };
             // Data and antenna outlets and smoke alarms only into the room.
-            let mains = inst::find_part(prj, &self.part).and_then(inst::kind_of).is_none_or(inst::Kind::mains);
+            let mains = inst::find_part(prj, &self.part).and_then(|p| inst::kind_of(&p)).is_none_or(inst::Kind::mains);
             steps.push(Step::PutIn {
                 part: self.part.clone(),
                 room: At::new(ri, prj.layout.enclosures[ri].id),
@@ -304,3 +312,6 @@ impl InstallationUi {
         site_plan::paint_installation(ui, size, prj, &plan, &self.circuits, None);
     }
 }
+
+#[cfg(test)]
+mod tests;

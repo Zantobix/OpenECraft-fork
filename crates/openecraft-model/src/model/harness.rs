@@ -3,6 +3,7 @@
 
 use openecraft_parts::vec3::V3;
 use serde::{Deserialize, Serialize};
+use super::connection::ConnectionKey;
 use super::device_ref::{DeviceRef, DeviceText};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
@@ -20,9 +21,18 @@ pub struct Harness {
     /// Part number of the finished harness (bill of materials).
     #[serde(skip_serializing_if = "crate::model::stored_default")]
     pub part: String,
-    /// Connections of the harness: both ends as connection point designations
-    /// (`-S1:13`, the device tag and the pin), in [`crate::harness::key`] order; each end
-    /// holds the device of its tag by id in memory ([`DeviceText`]).
+    /// The lines the harness owns (D-AG26, `docs/architecture/harness.md`): ids of
+    /// [`crate::model::Project::cables`]; the connections their cores carry are wires of the harness.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub lines: Vec<u64>,
+    /// The single wires of the harness: connections no line of it carries, by their key (a wire
+    /// is a line of one core in the domain model, which has no row of its own yet).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub wires: Vec<ConnectionKey>,
+    /// The connections of a file written before the members: both ends as connection point
+    /// designations (`-S1:13`), in [`crate::harness::key`] order, each end holding the device of
+    /// its tag by id in memory ([`DeviceText`]). `crate::line::migrate` moves them onto
+    /// [`Harness::lines`] and [`Harness::wires`]; one whose ends name no connection point stays.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub connections: Vec<[DeviceText; 2]>,
     /// Stored 3D topology: nodes and the segments between them. Empty: the topology
@@ -81,6 +91,18 @@ impl Harness {
     /// [`Harness::same`] for two lists of harnesses.
     pub fn same_list(a: &[Harness], b: &[Harness]) -> bool {
         a.len() == b.len() && a.iter().zip(b).all(|(x, y)| x.same(y))
+    }
+
+    /// After symbols got new ids: the wires name the symbols `new` gives for the old ones; a wire
+    /// whose end it gives none for leaves the harness (as [`crate::model::Cable::remap_connections`]).
+    pub fn remap_wires(&mut self, new: impl Fn(u64) -> Option<u64>) {
+        self.wires = std::mem::take(&mut self.wires)
+            .into_iter()
+            .filter_map(|key| {
+                let [a, b] = ConnectionKey::ends(&key);
+                new(a.0).zip(new(b.0)).map(|(x, y)| ConnectionKey::new((x, a.1), (y, b.1)))
+            })
+            .collect();
     }
 }
 
@@ -163,9 +185,10 @@ pub struct Fixing {
 
 /// End treatment of a connector (`pin` empty) or of one of its pins.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
-#[serde(default)]
+#[serde(default, remote = "Self")]
 pub struct End {
-    /// Device tag of the connector.
+    /// Device tag of the connector; the store form writes the id of the device.
+    #[serde(serialize_with = "super::device_ref::pair::first", deserialize_with = "super::device_ref::pair::read_first")]
     pub device: String,
     /// The device of `device` by id, in memory only (set the text with [`End::set_device`]).
     #[serde(skip)]
@@ -183,6 +206,10 @@ pub struct End {
     /// KBL connector usage: "", "no end", "ring terminal", "splice" or "dangler".
     pub usage: String,
 }
+
+super::device_ref::ref_pairs!(End, |e| [super::device_ref::pair::device(e.device_ref, &e.device), 0], |e, [id, _]| if id != 0 {
+    e.device_ref = DeviceRef(id);
+});
 
 impl End {
     /// Sets the device tag. The end is unbound until [`crate::Project::bind_devices`] (which every

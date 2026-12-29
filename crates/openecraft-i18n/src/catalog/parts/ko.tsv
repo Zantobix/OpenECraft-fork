@@ -5,6 +5,7 @@
 2D front view: {} elements	2D 정면도: 요소 {}개
 3D model: {} triangles, {} × {} × {} mm	3D 모델: 삼각형 {}개, {} × {} × {} mm
 A catalog id must not be empty or contain blanks	카탈로그 ID는 비어 있거나 공백을 포함할 수 없습니다
+A confirmed save is not in the files yet, the server keeps trying: {}	확정된 저장이 아직 파일에 없습니다. 서버가 계속 시도합니다: {}
 A directory id must not be empty or contain blanks or ':'	디렉터리 서비스 ID는 비워 둘 수 없으며 공백이나 ':'를 포함할 수 없습니다
 A grant needs a user or a group	권한 부여에는 사용자 또는 그룹이 필요합니다
 A group name must not be empty or contain ':'	그룹 이름은 비워 둘 수 없으며 ':'를 포함할 수 없습니다
@@ -13,6 +14,7 @@ A part number must not be empty or start or end with blanks	부품 번호는 비
 A project names who changed it last.	프로젝트에는 마지막으로 변경한 사람이 표시됩니다.
 A role is a set of rights. Grants give a user or a group a role on projects (* and ? as wildcards, * for all); a deny grant takes the rights of the role away, whatever other grants give.	역할은 권한의 집합입니다. 권한 부여는 사용자 또는 그룹에 프로젝트에 대한 역할을 제공합니다(* 및 ?는 와일드카드, *는 전체). 거부 권한 부여는 다른 권한 부여와 관계없이 역할의 권한을 회수합니다.
 A role is a set of rights. Grants give a user or a group a role on the parts of a manufacturer (* and ? as wildcards, * for all); a deny grant takes the rights of the role away, whatever other grants give.	역할은 권한의 집합입니다. 권한 부여는 사용자 또는 그룹에 제조업체의 부품에 대한 역할을 제공합니다(* 및 ?는 와일드카드, *는 전체). 거부 권한 부여는 다른 권한 부여와 관계없이 역할의 권한을 회수합니다.
+A save failed, the stored project is unchanged: {}	저장에 실패했습니다. 저장된 프로젝트는 변경되지 않았습니다: {}
 A user name must not be empty or contain blanks	사용자 이름은 비어 있거나 공백을 포함할 수 없습니다
 A workspace named {} exists already	{}(이)라는 작업 공간이 이미 있습니다
 A workspace needs a name	작업 공간에는 이름이 필요합니다
@@ -92,7 +94,6 @@ Compressed air filters	압축 공기 필터
 Compressors	압축기
 Condensate drain	응축수 배출기
 Connect to a parts server	부품 서버에 연결
-Connection points: {}	연결 지점: {}
 Connection splicer / line connector	연결 스플라이서 / 라인 커넥터
 Contact block	접점 블록
 Contact insert	접점 인서트
@@ -110,7 +111,6 @@ Couplings	커플링
 Cover plates	커버 플레이트
 Create / update the part on the server (Ctrl+S)	서버에서 부품 생성 / 업데이트(Ctrl+S)
 Create an account on this server	이 서버에 계정 만들기
-Created	생성됨
 Crimp contact	압착 접점
 Cross-connector	크로스 커넥터
 Crusher	파쇄기
@@ -130,7 +130,6 @@ Delete part {}?	부품 {}을(를) 삭제하시겠습니까?
 Delete parts	부품 삭제
 Delete user {}? Their open projects are closed.	사용자 {}을(를) 삭제하시겠습니까? 해당 사용자가 연 프로젝트가 닫힙니다.
 Delete user {}? Their sessions and favorites are removed.	사용자 {}을(를) 삭제하시겠습니까? 해당 사용자의 세션과 즐겨찾기가 제거됩니다.
-Deleted	삭제됨
 Device description (GSD, ESI)	장치 설명 (GSD, ESI)
 Digital sensor, general	디지털 센서, 일반
 Directional control valves	방향 제어 밸브
@@ -163,7 +162,6 @@ Edit catalogs	카탈로그 편집
 Edit directory {}	디렉터리 서비스 {} 편집
 Edit group {}	그룹 {} 편집
 Edit part {}	부품 {} 편집
-Edit parts	부품 편집
 Edit user {}	사용자 {} 편집
 Electrical engineering - special items	전기 공학 - 특수 품목
 Electrically-operated mechanical devices	전기 작동식 기계 장치
@@ -196,9 +194,10 @@ Feed-through terminal	관통 단자
 Female insert	암 인서트
 Field distribution device	필드 분배 장치
 Files and history ({} files)	파일 및 기록(파일 {}개)
+Files another program changed and a save changed too are to be replaced by the project of the server: {}	다른 프로그램과 저장이 모두 변경한 파일은 서버의 프로젝트로 바뀔 예정입니다: {}
+Files another program changed and a save changed too were replaced by the project of the server, also where a note before this one says that its version is kept: {}	다른 프로그램과 저장이 모두 변경한 파일은 이전 메모에 해당 버전이 유지된다고 되어 있더라도 서버의 프로젝트로 바뀌었습니다: {}
 Files larger than {} MB are not stored: {}	{}MB보다 큰 파일은 저장되지 않습니다: {}
 Filter fan	필터 팬
-Filter projects…	프로젝트 필터…
 Filter sessions…	세션 필터…
 Filters	필터
 Fixed displacement pumps	정용량 펌프
@@ -245,7 +244,6 @@ Imported {} parts (revision {})	부품 {}개를 가져왔습니다(개정 {})
 In use by	사용 중인 사용자
 In use by {}	{}이(가) 사용 중
 Inductors	인덕터
-Install	설치
 Install again	다시 설치
 Intermediate plates	중간 플레이트
 Isolating valves	차단 밸브
@@ -311,7 +309,6 @@ No grants: the roles of the users apply	권한 부여 없음: 사용자의 역�
 No grants: users have the rights of their role	권한 부여 없음: 사용자는 자신의 역할 권한을 가집니다
 No groups	그룹 없음
 No open sessions	열린 세션 없음
-No projects found	프로젝트를 찾을 수 없음
 No settings file for the level {}	{} 수준의 설정 파일이 없음
 No users	사용자 없음
 Nobody works on a project	프로젝트에서 작업 중인 사람이 없습니다
@@ -431,12 +428,12 @@ Removes the history entries beyond the limits of the server and the files nothin
 Repeat password	암호 확인
 Replace the roles and grants with those of the file?	역할과 권한 부여를 파일의 내용으로 바꾸시겠습니까?
 Replaced by {}	{}(으)로 대체됨
+Required accessories: {}	필수 부속품: {}
 Resistors	저항기
 Restore from a file	파일에서 복원
 Return flushing filters, all-autom.	역세척 필터, 전자동
 Revision {} on the server	서버의 개정 {}
 Ribbon cables	리본 케이블
-Roles	역할
 Roof hook	지붕 후크
 Routing accessories	경로 부속품
 Routing path (topology)	경로(토폴로지)
@@ -492,7 +489,6 @@ Sign-in with Cloudflare Access is not available on this system	이 시스템에�
 Signal device	신호 장치
 Signal device, acoustic	신호 장치, 음향
 Signal device, optical	신호 장치, 광학
-Signature	서명
 Signed in	로그인됨
 Signed in with Cloudflare Access. You can close this window and go back to OpenECraft.	Cloudflare Access(으)로 로그인했습니다. 이 창을 닫고 OpenECraft로 돌아가도 됩니다.
 Silencers	소음기
@@ -666,7 +662,6 @@ you	나
 {} has no checksum in SHA256SUMS	SHA256SUMS에 {}의 SHA-256 값이 없습니다
 {} parts in {} catalogs, revision {}	부품 {}개, 카탈로그 {}개, 개정 {}
 {} parts, {} catalogs, {}	부품 {}개, 카탈로그 {}개, {}
-{} projects	프로젝트 {}개
 {} – save to upload it	{} – 업로드하려면 저장하세요
 {}: a logo has at most 512 kB	{}: 로고는 최대 512 kB입니다
 {}: the catalog is no longer open	{}: 카탈로그가 더 이상 열려 있지 않습니다

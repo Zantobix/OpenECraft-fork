@@ -4,6 +4,7 @@
 //! repaired without a decision.
 
 use openecraft_i18n::{tr, tr_fmt};
+use crate::macro_class::instances;
 use crate::model::*;
 use crate::options::Item;
 use crate::properties::{self, Object};
@@ -58,19 +59,13 @@ fn ids(prj: &Project) -> Vec<(u64, Option<usize>)> {
     v
 }
 
-/// Device tags something in the project refers to.
+/// Device tags something in the project refers to, and those of the plugs with a definition, which
+/// need no symbol.
 fn used_tags(prj: &Project) -> BTreeSet<String> {
     let mut tags: BTreeSet<String> = prj.pages.iter().flat_map(|p| p.symbols.iter()).map(|s| s.tag.clone()).collect();
-    for p in prj.model_options.options.iter().flat_map(|o| &o.parked) {
-        match &p.item {
-            Item::Symbol(s) => {
-                tags.insert(s.tag.clone());
-            }
-            Item::Page(pg) => tags.extend(pg.symbols.iter().map(|s| s.tag.clone())),
-            _ => {}
-        }
-    }
+    tags.extend(prj.switched_off().flat_map(|item| item.symbols()).map(|s| s.tag.clone()));
     tags.extend(prj.layout.enclosures.iter().flat_map(|e| e.items.iter()).map(|i| i.tag.clone()));
+    tags.extend(prj.plugs.iter().filter(|(_, d)| d.definition.is_some()).map(|(t, _)| t.clone()));
     tags.remove("");
     tags
 }
@@ -137,11 +132,8 @@ pub fn verify_with(prj: &Project, an: &Analysis) -> Verification {
         };
         push(severity, fault.message(&tag), Some((pi, id)), repairable);
     }
-    // Parked pages of model options are written like the pages: they can name a lost row too.
-    for pg in prj.model_options.options.iter().flat_map(|o| &o.parked).filter_map(|p| match &p.item {
-        crate::model::options::Item::Page(pg) => Some(pg),
-        _ => None,
-    }) {
+    // Switched-off pages are written like the pages: they can name a lost row too.
+    for pg in prj.whole_pages().skip(prj.pages.len()) {
         for id in crate::model::structure_refs::missing_rows(pg) {
             push(Severity::Warning, tr_fmt!("Page {}: a structure identifier of the page, of a structure box or of a region names row {}, which the file lacks: set it again", pg.name, id), None, false);
         }
@@ -161,14 +153,22 @@ pub fn verify_with(prj: &Project, an: &Analysis) -> Verification {
     if !devices_agree {
         push(Severity::Warning, tr("A symbol shows a tag other than the name of its device").to_string(), None, true);
     }
-    if !cables_agree {
-        push(Severity::Warning, tr("A wire, cable symbol, connection definition or cable definition shows a tag other than the name of its cable").to_string(), None, true);
+    // A cable named by an id the file lacks (a merge) is no cable of the project.
+    let missing = crate::model::structure_refs::is_missing_row;
+    let lost_cable = |pg: &crate::model::Page| pg.wires.iter().any(|w| missing(&w.cable)) || pg.conn_defs.iter().any(|c| missing(&c.cable)) || pg.cable_defs.iter().any(|c| missing(&c.cable));
+    if prj.whole_pages().any(lost_cable) {
+        push(Severity::Warning, tr("A wire, cable symbol, connection definition, cable definition, bus connection or field cable shows a tag other than the name of its cable").to_string(), None, false);
+    } else if !cables_agree {
+        push(Severity::Warning, tr("A wire, cable symbol, connection definition, cable definition, bus connection or field cable shows a tag other than the name of its cable").to_string(), None, true);
     }
     if !layout_agrees {
         push(Severity::Warning, tr("An enclosure or panel item shows a tag other than the name of its device").to_string(), None, true);
     }
     if !harnesses_agree {
         push(Severity::Warning, tr("A harness or a cable accessory shows a tag other than the name of its device").to_string(), None, true);
+    }
+    if !prj.side_refs_agree() {
+        push(Severity::Warning, tr("A list of devices outside the pages shows a tag other than the name of its device").to_string(), None, true);
     }
 
     // Device data.
@@ -197,20 +197,32 @@ pub fn verify_with(prj: &Project, an: &Analysis) -> Verification {
     }
 
     // Options.
+    let off: BTreeSet<u64> = prj.switched_off_ids().into_iter().collect();
     for o in &prj.model_options.options {
         if !o.condition.is_empty() {
             if let Err(e) = prj.configuration.holds(&o.condition) {
                 push(Severity::Error, tr_fmt!("Option {}: {}", o.name, e), None, false);
             }
         }
-        let parked: BTreeSet<u64> = o.parked.iter().map(|p| p.item.id()).collect();
-        let missing = o.members.iter().filter(|id| !parked.contains(id) && !crate::options::in_pages(prj, **id) && !in_parked_page(o, **id)).count();
+        let missing = o.members.iter().filter(|id| !off.contains(id) && !crate::options::in_pages(prj, **id)).count();
         if missing > 0 {
             push(Severity::Warning, tr_fmt!("Option {}: {} assigned objects no longer exist", o.name, missing), None, true);
         }
         if !o.active {
             push(Severity::Info, tr_fmt!("Option {} is inactive: its content is hidden", o.name), None, false);
         }
+    }
+    for (item, page) in prj.lost_content() {
+        let name = match item {
+            Item::Symbol(s) if !s.tag.is_empty() => s.tag.clone(),
+            Item::Page(pg) => pg.name.clone(),
+            item => item.id().to_string(),
+        };
+        let message = match page {
+            0 => tr_fmt!("Option content {} is kept without a page: the project holds another state of it", name),
+            page => tr_fmt!("Option content {} is kept without a page: its page {} no longer exists", name, page),
+        };
+        push(Severity::Warning, message, None, false);
     }
 
     // Subprojects.
@@ -227,12 +239,31 @@ pub fn verify_with(prj: &Project, an: &Analysis) -> Verification {
         push(Severity::Info, tr_fmt!("This is subproject {} of {}", p.name, p.project), None, false);
     }
 
+    v.extend(configurations(prj));
+
     let count = |sev| an.issues.iter().filter(|i| i.severity == sev).count();
     Verification { findings: v, check_errors: count(Severity::Error), check_warnings: count(Severity::Warning) }
 }
 
-fn in_parked_page(o: &crate::options::ModelOption, id: u64) -> bool {
-    o.parked.iter().any(|p| matches!(&p.item, Item::Page(pg) if crate::options::item_ids(pg).contains(&id)))
+/// What the configurations (roadmap 2.24) and the pages generated from them lack.
+fn configurations(prj: &Project) -> Vec<Finding> {
+    let found = |severity, message, target| Finding { severity, message, target, repairable: false };
+    let mut v = Vec::new();
+    for i in &prj.configuration.instances {
+        v.extend(instances::missing(prj, i).into_iter().map(|name| found(Severity::Error, tr_fmt!("Configuration {}: the project does not have the macro {}", i.name, name), None)));
+        // A tree that fails as a whole says nothing about a pin.
+        let tree = instances::tree(prj, i).unwrap_or_default();
+        if !tree.is_empty() {
+            v.extend(instances::gone_pins(&tree, i).into_iter().map(|path| found(Severity::Warning, tr_fmt!("Configuration {}: there is no component {} any more, but it is pinned", i.name, path), None)));
+        }
+    }
+    for (n, pg) in prj.whole_pages().enumerate() {
+        if let Some(by) = pg.made_by.as_ref().filter(|by| by.instance != 0 && prj.configuration.instance(by.instance).is_none()) {
+            let at = (n < prj.pages.len()).then_some((n, 0));
+            v.push(found(Severity::Warning, tr_fmt!("Page {} was generated as {} by a configuration that no longer exists", pg.name, by.path), at));
+        }
+    }
+    v
 }
 
 /// Repairs the repairable findings. Returns what was done.
@@ -244,12 +275,13 @@ pub fn repair(prj: &mut Project) -> Vec<String> {
     let mut renumbered = 0;
     // The new ids of renumbered symbols, for their further placements.
     let mut new = std::collections::BTreeMap::new();
-    let client = prj.client;
+    let (client, floor) = (prj.client, prj.id_floor.clone());
     for pi in 0..prj.pages.len() {
         let mut fresh = |id: &mut u64, next: &mut u64| {
             if !seen.insert(*id) {
-                *id = crate::objectid::make(client, *next);
-                *next += 1;
+                let n = floor.fit(client, *next);
+                *id = crate::objectid::make(client, n);
+                *next = n + 1;
                 seen.insert(*id);
                 renumbered += 1;
             }
@@ -259,7 +291,13 @@ pub fn repair(prj: &mut Project) -> Vec<String> {
         let pg = &mut prj.pages[pi];
         fresh(&mut pg.id, &mut next);
         let old: Vec<u64> = pg.symbols.iter().map(|s| s.id).collect();
+        let before = crate::options::item_ids(pg);
         crate::options::item_ids_mut(pg, |id| fresh(id, &mut next));
+        // The lines a move left on this page are those of its own objects.
+        let own: std::collections::BTreeMap<u64, u64> = before.into_iter().zip(crate::options::item_ids(pg)).filter(|(old, id)| old != id).collect();
+        let kept: BTreeSet<u64> = crate::options::item_ids(pg).into_iter().collect();
+        let own = |id: u64| own.get(&id).copied().filter(|_| !kept.contains(&id)).unwrap_or(id);
+        pg.moved_lines.iter_mut().for_each(|l| (l.wire, l.symbol) = (own(l.wire), own(l.symbol)));
         for (old, s) in old.into_iter().zip(&pg.symbols).filter(|(old, s)| *old != s.id) {
             new.entry(old).or_insert(s.id);
         }
@@ -282,20 +320,24 @@ pub fn repair(prj: &mut Project) -> Vec<String> {
         done.push(tr("Rows of the device tables moved under the ids of their device names").to_string());
     }
     let (devices, cables, layout, harnesses) = prj.refs_agree();
-    if !devices || !cables || !layout || !harnesses {
+    let side = prj.side_refs_agree();
+    if !devices || !cables || !layout || !harnesses || !side {
         prj.bind_devices();
     }
     if !devices {
         done.push(tr("Symbols bound to the device of their tag").to_string());
     }
     if !cables {
-        done.push(tr("Wires, cable symbols, connection definitions and cable definitions bound to the cable of their tag").to_string());
+        done.push(tr("Wires, cable symbols, connection definitions, cable definitions, bus connections and field cables bound to the cable of their tag").to_string());
     }
     if !layout {
         done.push(tr("Enclosures and panel items bound to the device of their tag").to_string());
     }
     if !harnesses {
         done.push(tr("Harnesses and cable accessories bound to the device of their tag").to_string());
+    }
+    if !side {
+        done.push(tr("Lists of devices outside the pages bound to the device of their tag").to_string());
     }
 
     let tags = used_tags(prj);
@@ -316,11 +358,12 @@ pub fn repair(prj: &mut Project) -> Vec<String> {
     }
 
     let mut members = 0;
+    let off: BTreeSet<u64> = prj.switched_off_ids().into_iter().collect();
     let exists: Vec<BTreeSet<u64>> = prj
         .model_options
         .options
         .iter()
-        .map(|o| o.members.iter().copied().filter(|id| o.parked.iter().any(|p| p.item.id() == *id) || crate::options::in_pages(prj, *id) || in_parked_page(o, *id)).collect())
+        .map(|o| o.members.iter().copied().filter(|id| off.contains(id) || crate::options::in_pages(prj, *id)).collect())
         .collect();
     for (o, keep) in prj.model_options.options.iter_mut().zip(exists) {
         members += o.members.len() - keep.len();

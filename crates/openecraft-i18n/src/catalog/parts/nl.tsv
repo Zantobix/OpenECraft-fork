@@ -5,6 +5,7 @@
 2D front view: {} elements	2D-vooraanzicht: {} elementen
 3D model: {} triangles, {} × {} × {} mm	3D-model: {} driehoeken, {} × {} × {} mm
 A catalog id must not be empty or contain blanks	Een catalogus-id mag niet leeg zijn of spaties bevatten
+A confirmed save is not in the files yet, the server keeps trying: {}	Een bevestigde opslag staat nog niet in de bestanden, de server blijft het proberen: {}
 A directory id must not be empty or contain blanks or ':'	Een directory-id mag niet leeg zijn en geen spaties of ':' bevatten
 A grant needs a user or a group	Een toekenning heeft een gebruiker of een groep nodig
 A group name must not be empty or contain ':'	Een groepsnaam mag niet leeg zijn en geen ':' bevatten
@@ -13,6 +14,7 @@ A part number must not be empty or start or end with blanks	Een artikelnummer ma
 A project names who changed it last.	Een project vermeldt wie het als laatste heeft gewijzigd.
 A role is a set of rights. Grants give a user or a group a role on projects (* and ? as wildcards, * for all); a deny grant takes the rights of the role away, whatever other grants give.	Een rol is een set rechten. Toekenningen geven een gebruiker of groep een rol op projecten (* en ? als jokertekens, * voor alle); een weigerende toekenning neemt de rechten van de rol weer weg, wat andere toekenningen ook geven.
 A role is a set of rights. Grants give a user or a group a role on the parts of a manufacturer (* and ? as wildcards, * for all); a deny grant takes the rights of the role away, whatever other grants give.	Een rol is een set rechten. Toekenningen geven een gebruiker of groep een rol op de artikelen van een fabrikant (* en ? als jokertekens, * voor alle); een weigerende toekenning neemt de rechten van de rol weer weg, wat andere toekenningen ook geven.
+A save failed, the stored project is unchanged: {}	Een opslag is mislukt, het opgeslagen project is ongewijzigd: {}
 A user name must not be empty or contain blanks	Een gebruikersnaam mag niet leeg zijn of spaties bevatten
 A workspace named {} exists already	Er bestaat al een werkruimte met de naam {}
 A workspace needs a name	Een werkruimte heeft een naam nodig
@@ -93,7 +95,6 @@ Compressed air filters	Persluchtfilters
 Compressors	Compressoren
 Condensate drain	Condensaatafleider
 Connect to a parts server	Verbinden met een artikelserver
-Connection points: {}	Aansluitpunten: {}
 Connection splicer / line connector	Leidingverdeler / -verbinder
 Contact block	Contactelement
 Contact insert	Contactinsert
@@ -111,7 +112,6 @@ Couplings	Koppelingen
 Cover plates	Afdekplaten
 Create / update the part on the server (Ctrl+S)	Het artikel op de server maken / bijwerken (Ctrl+S)
 Create an account on this server	Een account op deze server aanmaken
-Created	Gemaakt
 Crimp contact	Krimpcontact
 Cross-connector	Dwarsverbinder
 Crusher	Breker
@@ -131,7 +131,6 @@ Delete part {}?	Artikel {} verwijderen?
 Delete parts	Artikelen verwijderen
 Delete user {}? Their open projects are closed.	Gebruiker {} verwijderen? De geopende projecten van deze gebruiker worden gesloten.
 Delete user {}? Their sessions and favorites are removed.	Gebruiker {} verwijderen? De sessies en favorieten van deze gebruiker worden verwijderd.
-Deleted	Verwijderd
 Device description (GSD, ESI)	Apparaatbeschrijving (GSD, ESI)
 Digital sensor, general	Digitale sensor, algemeen
 Directional control valves	Wegventielen
@@ -164,7 +163,6 @@ Edit catalogs	Catalogi bewerken
 Edit directory {}	Directoryservice {} bewerken
 Edit group {}	Groep {} bewerken
 Edit part {}	Artikel {} bewerken
-Edit parts	Artikelen bewerken
 Edit user {}	Gebruiker {} bewerken
 Electrical engineering - special items	Elektrotechniek - speciale onderdelen
 Electrically-operated mechanical devices	Elektrisch bediende mechanische apparaten
@@ -197,9 +195,10 @@ Feed-through terminal	Doorgangsklem
 Female insert	Bussen-insert
 Field distribution device	Veldverdeler
 Files and history ({} files)	Bestanden en geschiedenis ({} bestanden)
+Files another program changed and a save changed too are to be replaced by the project of the server: {}	Bestanden die zowel een ander programma als een opslag had gewijzigd, worden nog vervangen door het project van de server: {}
+Files another program changed and a save changed too were replaced by the project of the server, also where a note before this one says that its version is kept: {}	Bestanden die zowel een ander programma als een opslag had gewijzigd, zijn vervangen door het project van de server, ook waar een eerdere opmerking zegt dat zijn versie blijft: {}
 Files larger than {} MB are not stored: {}	Bestanden groter dan {} MB worden niet opgeslagen: {}
 Filter fan	Filterventilator
-Filter projects…	Projecten filteren…
 Filter sessions…	Sessies filteren…
 Filters	Filters
 Fixed displacement pumps	Constantpompen
@@ -246,7 +245,6 @@ Imported {} parts (revision {})	{} artikelen geïmporteerd (revisie {})
 In use by	In gebruik door
 In use by {}	In gebruik door {}
 Inductors	Spoelen
-Install	Installeren
 Install again	Opnieuw installeren
 Intermediate plates	Tussenplaten
 Isolating valves	Afsluitventielen
@@ -312,7 +310,6 @@ No grants: the roles of the users apply	Geen toekenningen: de rollen van de gebr
 No grants: users have the rights of their role	Geen toekenningen: gebruikers hebben de rechten van hun rol
 No groups	Geen groepen
 No open sessions	Geen open sessies
-No projects found	Geen projecten gevonden
 No settings file for the level {}	Geen instellingenbestand voor het niveau {}
 No users	Geen gebruikers
 Nobody works on a project	Niemand werkt aan een project
@@ -403,6 +400,7 @@ Progressive feeders	Progressieve verdelers
 Project {} not found	Project {} niet gevonden
 Projects	Projecten
 Projects in use	Projecten in gebruik
+Projects not opened	Niet geopende projecten
 Protection devices	Beveiligingsapparaten
 Proximity switches	Naderingsschakelaars
 Pump brackets	Pompdragers
@@ -432,12 +430,12 @@ Removes the history entries beyond the limits of the server and the files nothin
 Repeat password	Wachtwoord herhalen
 Replace the roles and grants with those of the file?	De rollen en toekenningen vervangen door die van het bestand?
 Replaced by {}	Vervangen door {}
+Required accessories: {}	Verplichte toebehoren: {}
 Resistors	Weerstanden
 Restore from a file	Herstellen uit een bestand
 Return flushing filters, all-autom.	Terugspoelfilters, volautomatisch
 Revision {} on the server	Revisie {} op de server
 Ribbon cables	Flatcables
-Roles	Rollen
 Roof hook	Dakhaak
 Routing accessories	Routeringstoebehoren
 Routing path (topology)	Traject (topologie)
@@ -493,7 +491,6 @@ Sign-in with Cloudflare Access is not available on this system	Aanmelden met Clo
 Signal device	Signaleringsapparaat
 Signal device, acoustic	Signaalapparaat, akoestisch
 Signal device, optical	Signaalapparaat, optisch
-Signature	Handtekening
 Signed in	Aangemeld
 Signed in with Cloudflare Access. You can close this window and go back to OpenECraft.	Aangemeld met Cloudflare Access. U kunt dit venster sluiten en teruggaan naar OpenECraft.
 Silencers	Geluiddempers
@@ -566,6 +563,7 @@ The roles given here apply to this catalog and its parts, whatever their manufac
 The roles given here apply to this project; deny takes the rights of the role away. Only administrators lift a denial.	De hier gegeven rollen gelden voor dit project; weigeren neemt de rechten van de rol weg. Alleen beheerders heffen een weigering op.
 The roles, the grants, the groups and the access without sign-in, with the version of the server. Restoring replaces the roles and grants and adds the groups; the directories stay as set up on the server.	De rollen, de toekenningen, de groepen en de toegang zonder aanmelding, met de versie van de server. Herstellen vervangt de rollen en toekenningen en voegt de groepen toe; de directoryservices blijven zoals ingesteld op de server.
 The server cannot be reached	De server is niet bereikbaar
+The server could not read these projects and left their files as they are.	De server kon deze projecten niet lezen en heeft hun bestanden ongewijzigd gelaten.
 The server keeps the last {} ended sessions.	De server bewaart de laatste {} beëindigde sessies.
 The server offers no sign-in with Cloudflare Access ({})	De server biedt geen aanmelding met Cloudflare Access ({})
 The server records who changed a part and when (the history of the part).	De server legt vast wie een artikel heeft gewijzigd en wanneer (de geschiedenis van het artikel).
@@ -669,7 +667,6 @@ you	u
 {} has no checksum in SHA256SUMS	{} heeft geen controlesom in SHA256SUMS
 {} parts in {} catalogs, revision {}	{} artikelen in {} catalogi, revisie {}
 {} parts, {} catalogs, {}	{} artikelen, {} catalogi, {}
-{} projects	{} projecten
 {} – save to upload it	{} – opslaan om te uploaden
 {}: a logo has at most 512 kB	{}: een logo is hoogstens 512 kB
 {}: the catalog is no longer open	{}: de catalogus is niet meer geopend

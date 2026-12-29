@@ -1,9 +1,12 @@
 use super::*;
+use super::super::test_steps::project;
+use super::super::{App, test_steps::click};
 // uses of the module
-use openecraft_core::field::{Accessory, Bond, Node, Outline, Place, Segment};
+use openecraft_core::field::{Accessory, AccessoryKind, Bond, BondKind, Node, Outline, Place, Segment, SegmentKind};
 use crate::session::Session;
 use openecraft_api::Plugins;
-use openecraft_core::model::Project;
+use openecraft_core::model::{Project, ReportKind};
+use openecraft_i18n::tr;
 
 /// An app with the demo and a plant layout: +CAB1 – tray T1 – motor -M1, an outline, a bond and an accessory of -W1;
 /// the node of the cabinet and the cable -W1 are selected.
@@ -14,8 +17,8 @@ fn app_with_plant() -> (App, egui::Context, [u64; 2]) {
     let (cab, m, segment, outline, bond, accessory) = (prj.new_id(), prj.new_id(), prj.new_id(), prj.new_id(), prj.new_id(), prj.new_id());
     prj.field.nodes = vec![Node { id: cab, name: "CAB".into(), ..Default::default() }, Node { id: m, x: 20.0, z: 3.0, ..Default::default() }];
     prj.field.segments = vec![Segment { id: segment, a: cab, b: m, width: 200.0, height: 60.0, ..Default::default() }];
-    prj.field.places = vec![Place { tag: "+CAB1".into(), node: cab, drop: 0.0 }, Place { tag: "-M1".into(), node: m, drop: 1.0 }];
-    prj.field.outlines = vec![Outline { id: outline, name: "+M1".into(), points: vec![[0.0, 0.0], [5.0, 0.0], [5.0, 5.0]], conductive: true }];
+    prj.field.places = vec![Place { tag: "+CAB1".into(), node: cab, drop: 0.0, ..Default::default() }, Place { tag: "-M1".into(), node: m, drop: 1.0, ..Default::default() }];
+    prj.field.outlines = vec![Outline { id: outline, name: "+M1".into(), points: vec![[0.0, 0.0], [5.0, 0.0], [5.0, 5.0]], conductive: true, ..Default::default() }];
     prj.field.bonds = vec![Bond { id: bond, a: "MET".into(), b: "+M1".into(), cross_section: "6".into(), ..Default::default() }];
     prj.field.accessories = vec![Accessory { id: accessory, cable: "-W1".into(), count: 2, ..Default::default() }];
     app.replace_project(prj, None);
@@ -27,7 +30,9 @@ fn app_with_plant() -> (App, egui::Context, [u64; 2]) {
 }
 
 fn frame(app: &mut App, ctx: &egui::Context) {
-    ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200., 900.))), ..Default::default() }, |ui| app.field_pane(ui)).drop_without_applying_deltas();
+    ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200., 900.))), ..Default::default() }, |ui| {
+        field_pane(&mut app.session, &app.plugins, &mut app.field_ui, ui);
+    }).drop_without_applying_deltas();
     app.session.commit(true);
 }
 
@@ -67,7 +72,7 @@ fn the_drawing_tool_goes_back_to_select_when_the_plugin_is_off() {
 
 #[test]
 fn a_step_that_fails_leaves_the_pane_as_it_was() {
-    let (mut app, ctx, [cab, _]) = app_with_plant();
+    let (mut app, _, [cab, _]) = app_with_plant();
     let missing = 999_999;
     let outline = vec![[0.0, 0.0], [1.0, 0.0]];
     app.field_ui.outline = outline.clone();
@@ -76,27 +81,30 @@ fn a_step_that_fails_leaves_the_pane_as_it_was() {
     app.field_ui.start = Some(cab);
     let (before, rev) = (app_project(&app), app.session.history.rev);
     let field = app.session.prj.field.clone();
-    app.write_field(&ctx, field, vec![Step::AddOutline(outline.clone()), Step::Place(missing, "+X".into()), Step::AddSegment(cab, missing, SegmentKind::Tray), Step::RemoveNode(missing)]);
+    let notices = write_field(&mut app.session, &app.plugins, &mut app.field_ui, field, vec![Step::AddOutline(outline.clone()), Step::Place(missing, "+X".into()), Step::AddSegment(cab, missing, SegmentKind::Tray), Step::RemoveNode(missing)]);
+    assert_eq!(notices.len(), 4, "every step says why: {notices:?}");
     assert_eq!((app.field_ui.outline.clone(), app.field_ui.tag.as_str(), app.field_ui.node, app.field_ui.start), (outline, "+X", Some(missing), Some(cab)));
     assert_eq!((app_project(&app), app.session.history.rev), (before, rev));
 }
 
 #[test]
 fn a_step_that_is_done_updates_the_pane() {
-    let (mut app, ctx, [cab, m]) = app_with_plant();
+    let (mut app, _, [cab, m]) = app_with_plant();
     app.field_ui.outline = vec![[0.0, 0.0], [1.0, 0.0], [1.0, 1.0]];
     app.field_ui.tag = "+X".into();
     app.field_ui.start = Some(cab);
     let field = app.session.prj.field.clone();
-    app.write_field(&ctx, field, vec![Step::AddOutline(app.field_ui.outline.clone()), Step::Place(cab, "+X".into()), Step::AddSegment(cab, m, SegmentKind::Ladder), Step::AddNode(2.0, 3.0)]);
+    let outline = app.field_ui.outline.clone();
+    let notices = write_field(&mut app.session, &app.plugins, &mut app.field_ui, field, vec![Step::AddOutline(outline), Step::Place(cab, "+X".into()), Step::AddSegment(cab, m, SegmentKind::Ladder), Step::AddNode(2.0, 3.0)]);
+    assert!(notices.is_empty(), "{notices:?}");
     assert!(app.field_ui.outline.is_empty() && app.field_ui.tag.is_empty());
     assert_eq!(app.field_ui.start, Some(m));
-    let node = app.session.prj.field.nodes.last().unwrap();
+    let node = app.session.prj.field.nodes.last().unwrap().clone();
     assert_eq!((node.x, node.y), (2.0, 3.0));
     assert_eq!(app.field_ui.node, Some(node.id));
     let rev = app.session.history.rev;
     let field = app.session.prj.field.clone();
-    app.write_field(&ctx, field, vec![Step::RemoveNode(node.id)]);
+    write_field(&mut app.session, &app.plugins, &mut app.field_ui, field, vec![Step::RemoveNode(node.id)]);
     assert_eq!((app.field_ui.node, app.session.history.rev), (None, rev + 1));
 }
 
@@ -137,15 +145,11 @@ fn plant() -> (Session, [u64; 6]) {
         Segment { id: ids[3], name: "T1".into(), a: ids[0], b: ids[1], width: 200.0, height: 60.0, ..Default::default() },
         Segment { id: ids[4], name: "F1".into(), a: ids[1], b: ids[2], kind: SegmentKind::Free, ..Default::default() },
     ];
-    prj.field.places = vec![Place { tag: "+CAB1".into(), node: ids[0], drop: 0.0 }, Place { tag: "-M1".into(), node: ids[2], drop: 1.0 }];
-    prj.field.outlines = vec![Outline { id: ids[5], name: "+M1".into(), points: vec![[0.0, 0.0], [5.0, 0.0], [5.0, 5.0]], conductive: true }];
+    prj.field.places = vec![Place { tag: "+CAB1".into(), node: ids[0], drop: 0.0, ..Default::default() }, Place { tag: "-M1".into(), node: ids[2], drop: 1.0, ..Default::default() }];
+    prj.field.outlines = vec![Outline { id: ids[5], name: "+M1".into(), points: vec![[0.0, 0.0], [5.0, 0.0], [5.0, 5.0]], conductive: true, ..Default::default() }];
     prj.field.bonds = vec![Bond { id: bond, a: "MET".into(), b: "+M1".into(), cross_section: "6".into(), ..Default::default() }];
     prj.field.accessories = vec![Accessory { id: accessory, cable: "-W1".into(), count: 2, ..Default::default() }];
     (Session::new(prj, None), [ids[0], ids[1], ids[2], ids[3], ids[4], ids[5]])
-}
-
-fn project(session: &Session) -> Project {
-    Project::clone(&session.prj)
 }
 
 /// Runs `step`, checks that it wrote one undo step that takes the project back exactly, and redoes it.
@@ -324,7 +328,7 @@ fn a_row_whose_id_another_row_has_is_refused_and_the_plugin_removes_an_outline_b
     // An outline named like the id of another goes by its id.
     let mut prj = project(&session);
     let second = prj.new_id();
-    prj.field.outlines.push(Outline { id: second, name: outline.to_string(), points: vec![[0.0, 0.0]; 3], conductive: false });
+    prj.field.outlines.push(Outline { id: second, name: outline.to_string(), points: vec![[0.0, 0.0]; 3], conductive: false, ..Default::default() });
     let mut named = Session::new(prj, None);
     one_step(&mut named, Step::RemoveOutline(0, outline));
     assert_eq!(named.prj.field.outlines.iter().map(|o| o.id).collect::<Vec<_>>(), [second]);
@@ -340,7 +344,7 @@ fn a_place_whose_tag_has_blanks_around_it_is_removed_and_never_another() {
     assert_eq!(blanks.prj.field.places.iter().map(|p| p.tag.as_str()).collect::<Vec<_>>(), ["+CAB1"]);
     // Another place answers to the same tag: neither is removed.
     let node = prj.field.places[0].node;
-    prj.field.places.push(Place { tag: "-M1".into(), node, drop: 0.0 });
+    prj.field.places.push(Place { tag: "-M1".into(), node, drop: 0.0, ..Default::default() });
     let mut clash = Session::new(prj, None);
     let error = refused(&mut clash, &plugins(), Step::RemovePlace(1, " -M1 ".into()));
     assert!(error.contains("-M1"), "{error}");
@@ -385,28 +389,39 @@ fn typing_and_dragging_are_one_step_when_they_end() {
 }
 
 #[test]
-fn a_number_typed_that_is_no_number_does_not_break_undo() {
+fn a_number_typed_that_is_no_number_is_refused_and_one_of_before_does_not_break_undo() {
     let (mut session, [cab, ..]) = plant();
-    let (before, rev) = (project(&session), session.history.rev);
+    let (before, steps) = (project(&session), session.history.undo_steps());
     let mut field = session.prj.field.clone();
     field.nodes.iter_mut().find(|n| n.id == cab).unwrap().x = f32::NAN;
     open_field(&mut session, field.clone()).unwrap();
     // Drawn again with the value in the project: no new write.
     open_field(&mut session, field).unwrap();
     session.commit(true);
-    assert_eq!(session.history.rev, rev + 1);
-    assert!(session.prj.field.node(cab).unwrap().x.is_nan());
-    // Another frame of the pane with it is no edit.
+    assert_eq!((session.history.undo_steps(), session.take_notes().len()), (steps, 1), "refused and told");
+    assert_eq!(project(&session), before);
+    // One that others brought: another frame of the pane with it is no edit.
+    session.sync(|prj| {
+        let mut prj = prj.clone();
+        prj.field.nodes.iter_mut().find(|n| n.id == cab).unwrap().x = f32::NAN;
+        prj
+    });
     let writes = session.prj.writes();
     let same = session.prj.field.clone();
     open_field(&mut session, same).unwrap();
     assert_eq!((session.prj.writes(), session.has_open_ops()), (writes, false));
+    let (before, steps) = (format!("{:?}", session.prj.field), session.history.undo_steps());
+    let mut field = session.prj.field.clone();
+    field.rules.reserve = 3.0;
+    open_field(&mut session, field).unwrap();
+    session.commit(true);
+    assert_eq!((session.history.undo_steps(), session.take_notes().len()), (steps + 1, 0));
     session.undo();
-    assert_eq!(project(&session), before);
+    assert_eq!(format!("{:?}", session.prj.field), before);
     session.redo();
-    assert!(session.prj.field.node(cab).unwrap().x.is_nan());
+    assert!(session.prj.field.node(cab).unwrap().x.is_nan() && session.prj.field.rules.reserve == 3.0);
     session.undo();
-    assert_eq!(project(&session), before);
+    assert_eq!(format!("{:?}", session.prj.field), before);
 }
 
 #[test]
@@ -424,4 +439,25 @@ fn what_is_typed_before_a_click_is_a_step_of_its_own() {
     session.undo();
     assert_eq!(session.prj.field.rules.reserve, 0.5);
     assert!(session.prj.field.node(cab).is_some());
+}
+
+#[test]
+fn the_pane_draws_without_the_app_writes_its_clicks_and_gives_back_the_rest() {
+    let ctx = egui::Context::default();
+    let (mut session, _) = plant();
+    let plugins = plugins();
+    session.refresh(&plugins, false);
+    let (before, rev) = (project(&session), session.history.rev);
+    let mut fu = FieldUi::default();
+    let out = click(&ctx, tr("Export SVG…"), |ui| field_pane(&mut session, &plugins, &mut fu, ui));
+    assert!(out.svg.is_some_and(|svg| svg.contains("<svg")) && out.report.is_none() && out.notices.is_empty());
+    for (tab, kind) in [(Tab::Cables, ReportKind::FieldRouting), (Tab::Bonding, ReportKind::Bonding)] {
+        fu.tab = tab;
+        let out = click(&ctx, tr("Report"), |ui| field_pane(&mut session, &plugins, &mut fu, ui));
+        assert!(out.report == Some(kind.into()) && out.svg.is_none() && out.notices.is_empty());
+    }
+    assert_eq!((project(&session), session.history.rev), (before, rev));
+    let out = click(&ctx, tr("Bonding conductor"), |ui| field_pane(&mut session, &plugins, &mut fu, ui));
+    assert!(out.notices.is_empty());
+    assert_eq!((session.prj.field.bonds.len(), session.history.rev), (2, rev + 1));
 }

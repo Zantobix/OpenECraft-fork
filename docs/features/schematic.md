@@ -8,6 +8,23 @@ Pages, devices and their structure, live cross references, editing tools, naviga
 
 Multi-line schematic pages (A3, 10 columns / 6 rows, title block),
 cover sheet and generated report pages. Page navigator with reordering.
+A plot frame drawn freely can declare its own path areas (columns and rows of any
+width); its texts, the cross references and the path numbers follow them.
+In the plot frame tab, **Path areas** › **Set one by one** turns the even columns
+and rows into areas whose edges and sizes can be changed and are shown over the
+preview; **Even** goes back to the grid.
+The check *Path areas of the plot frames* (`plot_frame_areas`) warns about areas that
+overlap, lie outside the border or have no width or height.
+
+The built-in cover sheet (title, description and a box with company, creator, date, revision
+and number of pages) is edited like any page: *Edit cover sheet layout* in the *Page templates*
+tab of the *Forms and frames* pane, shown while a cover sheet is open (command `edit_cover_layout`),
+puts its texts and its box on the page as items to move, change or delete and switches the
+built-in layout off for that page (page property *Cover sheet layout*); the texts keep
+special texts such as `{company}` as their values, so they still follow the project. The copy
+button of a row of the *Page templates* tab makes a template of the project from any page
+template, a built-in one too (command `copy_page_template`); a copy of the cover sheet gets
+the same items, so a company's own cover sheet is laid out once and inserted from there.
 
 ## Device-oriented engineering
 
@@ -36,6 +53,33 @@ cutting, deleting and saving as a macro take a box with its points; copies becom
 new device with their own points. Commands: `add_device_box`, `update_device_box`,
 `add_device_connections` (several at a distance, designations given or numbered on),
 `update_device_connection`, `list_device_boxes`.
+
+A box need not be a rectangle: *Insert › Device box with corners* draws its outline corner by
+corner (double click, Enter or right click ends it), on the grid. Points on any of its edges
+belong to it and lead away from the edge, what lies in a notch of the outline is outside the
+box, and connections may be routed through the notch. A selected box has a grip at every
+corner: the points on the two edges that move go to the nearest free place of the grid on
+them, their wires follow. A point whose edge has no such place, or an outline with other
+corners, leaves the point where it was: it keeps its device and shows its tag. An outline
+that crosses itself or holds no area is refused. Turning a box turns its outline, mirroring
+leaves it as it is, as with a rectangular box. Command line and MCP take the corners as
+`outline` of `add_device_box` and `update_device_box`.
+
+A connection point can be entered with its device: `-A1:L` in its *Belongs to device* field, or as a
+designation of `add_device_connections` and `update_device_connection`, gives it to the
+device `-A1` with the designation `L`. The first colon ends the tag, unless a device whose
+tag holds a colon exists. Text without a device tag before the colon (`+24V:1`) stays a
+designation.
+
+*Texts in the page scale* in the properties of a box (`scale_texts`) draws its tag, function
+text and other texts in the scale of the page on schematic pages: at 1 : 2 half as large. On
+other pages, and for the boxes of older projects, they keep their size. The readability check
+measures the texts as they are drawn and reports those that get too small.
+
+A box inside another one is a device of its own. *Nested in -A1* in its properties (`nested`)
+puts the tag of the smallest box around it before its own, `-X1` becomes `-A1-X1`, and takes
+it away again; the device is renamed everywhere, with the devices nested in it. Renaming or
+moving the outer box later leaves the inner tag as it is.
 
 A box can also continue a device placed elsewhere: give it the device's tag and choose
 its *Role* in the properties (`role` of `add_device_box` and `update_device_box`). An
@@ -227,6 +271,8 @@ if there are any) and the cross references of the contacts below it in their col
 changeover contact in both. Commands:
 `set_cross_references --contact_image_place --contact_image_form`, `place_contact_image`.
 
+Besides the interruption point with its open arrow the library has a compact one (*Interruption point, compact*, `intr_compact`): a short stem with a small filled arrow and its name beside the tip, for dense distribution drawings. It behaves as the other in every way: direction, chains and cross references come from its function, not from its drawing, and replacing one by the other keeps them.
+
 In a chain an outgoing interruption point (its arrow points right or down) refers only
 to the incoming points of the next page with the same name, an incoming point (arrow
 left or up) only to the outgoing points of the previous such page, so that a `+24V`
@@ -245,6 +291,17 @@ point `1:a`). `{device.short}:{pin} {ref}` shows `-XD1:1:a /3.2`. A placeholder 
 a value takes the text up to the next one along, so that a point whose conductor reaches
 no device shows only `/3.2`. An interruption point can have a text of its own in its
 property *Cross reference text*. Command: `set_cross_references --interruption_text`.
+
+An interruption point is *incoming* or *outgoing*. The properties show both types as
+pictures, for the point being placed (Tab: the other type) and for placed ones, one or
+several at once. The shipped symbol draws them with a filled arrow in the direction of
+flow: an incoming point has its connection point at the tip of the arrow, an outgoing one
+behind it, so that an incoming point at the left end of a conductor and an outgoing one at
+its right end both point to the right and connect. Changing the type keeps name, wires and
+connection point. *From the arrow* takes the type away again. Command:
+`set_interruption_direction`.
+With several points selected, the properties give all of them one name or each its own
+(Enter: the next one). Command: `rename_interruption_points`.
 
 The name and the cross reference of an interruption point follow the arrow: for
 horizontal points the name above and the cross reference below the conductor, ending at
@@ -332,7 +389,9 @@ centres), *Distribute* (evenly, horizontally or vertically), *Move selection by�
 and *Multiple copy…* (n copies at a fixed distance, new tags and terminal numbers);
 attached wire ends follow. Commands: `align_items`, `distribute_items`, `copy_items`.
 *Home › Bring to front* and *Send to back* draw the selected symbols, texts, pictures and
-shapes over or under the others of their kind (commands `bring_to_front`, `send_to_back`).
+shapes over or under the others of their kind (commands `bring_to_front`, `send_to_back`); *Bring
+forward* and *Send backward* pass only the next one that overlaps them (`bring_forward`,
+`send_backward`). The context menu of the page has all four under *Order*.
 
 **Coordinates** (*Edit › Coordinates*): *Enter coordinates…* (F8) opens a small
 window while a placing or drawing tool, or *Set base point*, waits for a point on the page
@@ -358,6 +417,18 @@ zoom, and are not saved in the project; opening or creating a project forgets th
 point. F8 and the window work for a page in the main window and are off while the page
 worked in is in a window of its own; there, use the coordinate field of the status bar.
 
+**Dynamic input** (*Edit › Coordinates › Dynamic input*, on unless switched off): while a
+wire or a shape is drawn, its length and angle, its size, its radius or the angle of an arc
+stand beside the cursor. A number typed over the page opens a field there, and the preview
+follows what is typed. It is measured from the point the wire or shape goes on from: `50`
+is 50 mm towards the cursor (a wire runs along the axis), `50<30` 50 mm at 30 degrees, `<30`
+at 30 degrees as far as the cursor, `40 20` 40 mm to the right and 20 mm down. For a
+rectangle, an ellipse or a box `40 20` is its width and height towards the cursor, for the
+end of an arc `90` is the angle it runs over. `@dx dy` and `!x y` are those of the
+coordinate window, as is every entry before the first point. Tab goes on to the second
+value, Enter places the point, Esc or a click on the page closes the field and keeps the
+shape. A character that is the key of a command stays with the command.
+
 **Keyboard cursor** (*Edit › Coordinates › Keyboard cursor*, F9): a point on the page
 that the keys move, drawn as a square with four arms, apart from the crosshair of the
 pointer. The arrow keys move it by the increment. While something is selected and the
@@ -382,13 +453,19 @@ strip), left / centred / right alignment, a vertical anchor, word wrap at a set
 width, a width factor of the letters (0.8: narrow lettering; drawn so on screen and in
 the SVG, PDF and DXF / DWG exports), bold / italic / underline, a border and an opaque
 background, and a hyperlink
-(Ctrl + click opens it; clickable in the PDF and SVG export). **Special texts** show
+(Ctrl + click opens it; clickable in the PDF and SVG export). A file named by a path is no
+link that opens; *Project data › Project maintenance › Find linked files* takes such files
+into the project, and the link then opens a copy of the file (a type that may run something
+is only saved). A double-click on a free text
+edits it on the page: Enter or a click beside it keeps the text (one undo step),
+Shift + Enter breaks the line, Esc leaves it as it was. **Special texts** show
 project and page properties anywhere on a page: placeholders such as `{page}`,
 `{project}` or `{prop:Name}` (the same as in title blocks, Insert › Special text) are
 filled in when the page is drawn. A **path function text** (Insert › Path function
 text) is the function text of all functions in its column that have none of their
 own; the device list, terminal, plug and PLC diagrams use it. Texts turn with a
-rotated selection; DXF / DWG import keeps text rotation and alignment. Command line /
+rotated selection; DXF / DWG import keeps text rotation, alignment and width factor. The texts of a symbol
+have a width factor too, set in the properties of the symbol editor. Command line /
 MCP: `add_text`, `update_text`.
 
 ## Schematic graphics
@@ -404,7 +481,9 @@ scale, unit), PNG / JPEG images (also in the PDF and SVG export). **Layers**
 bold / italic, transparency and plot style name; new items land on the default layer of their kind;
 DXF / DWG export per layer. *Move up* and *Move down* change the order of the list (command
 `move_layer`; renaming and deleting are `rename_layer` and `remove_layer`); the order is for
-display only and does not change what draws on top.
+display only and does not change what draws on top. The texts of symbols and wires (device tag,
+placed properties, connection point designations, contact image, wire labels) can be put on a layer in the
+text mode and take its colour, text style, transparency and visibility.
 *Export…* and *Import…* of the Layers pane carry the layers with their settings to
 other projects as a settings scheme (the whole scheme carries them too).
 
@@ -484,6 +563,18 @@ symbols are placed or moved; while a symbol is placed or moved with the mouse, f
 dotted lines show the wires it would draw; the wire tool can route around symbols and other wires
 (A); collinear wire pieces can be joined. Also as `route` / `autoconnect` commands.
 
+A drag with a symbol on the cursor places a row: copies follow the pointer across or
+down the page, at the width of the symbol in steps of 8 mm (terminals 8 mm apart, like
+the poles of a device), and on release all are placed and joined in one undo step.
+Terminals number on in their strip, contacts in their device, devices take the next tag.
+The row ends at the edge of the page; Esc gives it up and keeps the tool. A symbol is not
+placed on the insertion point of another symbol, nor where a connection point would lie
+on one that leads the same way: a message names the symbol there, and of a row nothing is
+placed. Connection points that face each other may touch and connect their symbols. A
+pump, a valve or another symbol with two ports put on a pipe turns to its flow, from a
+pump or supply towards a suction port; where the page does not tell the flow it only turns
+into the line. Command: `place_symbol` (`count`, `pitch`, `down`).
+
 ## Property placement
 
 Drag the tag block of a selected symbol; place further device
@@ -498,6 +589,14 @@ in *Property placement*; *Reset* returns it to automatic placement. The placemen
 turns and mirrors with the symbol and never moves the connection point. Command:
 `place_pin_label`. The designation of a symbol with a single connection point (such as a
 device connection point) is dragged freely and keeps its alignment.
+
+*File › Settings › Further project settings › Connection point designations* moves the
+automatically placed designations of the whole project: *Side* tries them to the left of
+the leads (above horizontal ones) or to the right (below horizontal ones) first, and the
+two shifts move them in mm to the right and downwards (negative: to the left and
+upwards). A page takes values of its own among its properties (`page.pin_label_side`,
+`page.pin_label_offset_x`, `page.pin_label_offset_y`). A designation placed by hand, or
+one whose symbol has a shift of its own for them, stays where it is.
 
 A symbol of your own can name the side each designation is tried on first: select a
 connection point in the symbol editor and choose *Designation side*. Give the upper
@@ -531,6 +630,72 @@ PLC inputs and outputs write their card tag and their address in fields of their
 their tag block holds their function text and is placed, dragged and set in *Property
 placement* (*Display* in the properties) like that of the other symbols.
 
+The strip tag and number of a terminal and the card tag and address of a PLC point are dragged
+like the tag of a coil: select the symbol, then drag the text. *Edit › Reset text position*
+(also in the context menu) takes the tag, the label or name and the cross reference of the
+selected symbols back to their automatic place, a text of the symbol to its field; commands:
+`move_text`, `reset_text`. In the page file `tag_offset` and `label_place` place these texts too.
+Where the tag block of a PLC point shows a function text, `tag_offset` places that block and the
+card tag stays in its field; it is then moved by dragging it or with `move_text`.
+
+## Text mode
+
+*Edit › Text mode* (Shift + T) shows every text of the selected symbols and wires in a
+dashed frame: the tag block, the placed
+properties, the connection point designations, the texts of interruption points, the
+contact image, the texts the symbol itself writes from its device (number and strip tag of a terminal, label; only what is changed is kept as user defined at this symbol, the rest follows the symbol), the placed wire labels (number, colour, cross-section, core, cable) and the
+cable core texts. A field without a value is framed too and shows its name in grey above it; a
+click into it types its value in place, a double-click does so for any field that holds
+a value of its own. A click gives a field a handle: drag it and the baseline of its first line lands on the grid of the page (Alt: freely; for a text at an angle the grid is turned with it, so that texts at the same angle line up),
+turn it by its turning handle (as the handle of a symbol: steps of 15°, 1° with Alt held), make its box
+narrower or wider by its side grips, and the text wraps at the box. The bar below it
+sets the text height, bold and italic, the alignment, the angle, the layer and the box
+width, as far as the text keeps them, and *Reset* takes it back to its automatic place.
+A click on another symbol or wire shows its texts instead, a click beside every object none;
+Ctrl + click on another symbol or wire shows its texts too. Ctrl + click or a frame gives several fields a handle, which then move and are formatted
+together; the arrow keys move them so that the baseline of the first line lands on the next
+grid line, Alt + arrow by 0.1 mm; Ctrl + A gives every text shown that has a value a handle, and wherever the group is taken hold of, the first text of the object selected first is the one that lands on the grid; *Apply to selection* in the bar gives every selected object with the same symbol the places and settings of all texts of the object selected first; Tab and Shift + Tab move the handle to the next and the previous text in
+reading order. While texts are dragged a thin line leads from each to its symbol or
+wire: a placed wire label goes to the middle of the straight wire of its connection
+nearest to where it is dropped, also to another wire of the same connection. Text mode is
+switched on and off: it also begins with nothing selected and stays on until Esc or
+*Edit › Text mode* ends it (another tool ends it too). The places are saved with the project, so every
+print and export shows them.
+
+Several fields with a handle have a frame around them. They move together, the text taken hold
+of landing on the grid; the turning handle on that frame turns them as a group about its middle,
+while the angle in the bar turns each about its own place; they get
+the same box width and take the same setting of the bar together; a click on one of them
+keeps the others and puts the handles on it. The tag block keeps a text height (its other
+lines in proportion), bold and italic, an alignment, an angle and a box width of its own,
+and every export draws it so. *Discard* takes the texts with a handle back to how they
+were when text mode began (or when their symbol or wire joined it); *Reset* takes them to
+their automatic place and settings.
+
+Text mode works in the front view of the panel layout too (*Edit › Text mode*, Shift + T,
+or *Text mode* in the context menu of the selection): it frames the labels of the selected
+items, then of the item clicked (the tag of a device, the cross-section and cut length of a rail, duct or busbar, the
+part number of an accessory), which are dragged on the grid of the layout, turned, sized,
+given a box width, formatted, discarded and reset in the same way; the pages of the layout
+draw them so.
+
+The other drawn views have the same text mode, from a *Text mode* button of their own or
+Shift + T over the drawing: the symbol editor (the texts, fields and attribute blocks of
+the symbol: place, height, alignment and angle), the title block editor (the texts of the
+title block, fixed and with placeholders: place, height, bold, italic, alignment and angle)
+and the plant layout of field wiring (the names of the outlines and segments and the tags
+of the places: place, height, bold, italic and angle, the height in metres of the plant).
+Frames, handles, turning steps, the bar, Ctrl + click, frames around several, Tab, the
+arrow keys and *Discard* work as above; the texts of a symbol and of a title block have no
+automatic place, so their bar has no *Reset*. The rows of an attribute block keep following
+each other across its text when it is turned.
+
+In the floor plan of a room *Edit › Text mode* (Shift + T) frames the numbers and lengths of
+the walls and inner walls, the names of the cabinets standing in it and the tags of the
+parts on its floor: place, height, bold, italic and angle, with *Discard* and *Reset*. A text
+given a height keeps it in mm of the room; the others stay as high on the screen at every
+zoom.
+
 ## Find
 
 **Find** (*Home › Find…*, `Ctrl+F`): searches the whole project (page names and
@@ -548,14 +713,14 @@ their order with their wires, *Move up* / *Move down*, cable definitions, draw a
 The *Unplaced* tab lists what the project data has but the schematic does not: the
 channels of PLC cards with a device description that have no input / output symbol
 (with their address), and the functions of the assigned parts that no symbol uses
-(coils, contacts with their designations), and the potentials defined in the project
+(coils, contacts with their designations), the defined pins of plugs that have no symbol, and the potentials defined in the project
 that no potential connection point carries yet; drag one into the page (or click it, then
 into the page) to place it with tag, address and designations. Command:
 `list_unplaced`.
 
 Where a device appears, the command `list_placements` lists: its symbols on the pages and
 its items in the panel layout, each with its representation type (`multi_line`,
-`single_line`, `overview`, `pid`, `fluid`, `graphics`, `panel_2d`), its position and
+`single_line`, `overview`, `pid`, `fluid`, `graphics`, `panel_2d`, `layout_3d`), its position and
 whether its connection points are evaluated (`analysed`); a device placed nowhere has an
 empty list.
 
@@ -580,6 +745,42 @@ with `language`) puts out the documentation per language – project texts from 
 dictionary, reports and title blocks in that language (English, German, French,
 Spanish; other languages get English report headings).
 
+**Display languages** show a project in several languages at once: choose them in *Project data ›
+Project languages…*, in the order of the pages (command line: `set_project_languages` with `display`).
+Function texts, free texts, page and project descriptions, the fields of the title block and the headings of the
+reports then stand in the first language with the others below it, or on one line with a separator. A text without a
+translation is shown in the source language, equal texts once; device tags and other designations stay as they are.
+A field of the title block keeps to its place: its languages are written smaller around the line there was. A free text
+or a placed property can show one language only (*Languages* in its properties): one of the project, the
+language of the user interface, or display language 1 to 5, which follows the order chosen. An export in one language
+leaves the others out, except in texts limited to another language and on frozen report pages, which keep what they
+show. The words a report writes into its rows (types, states) stay in the language of the user interface, in an export
+in its language. Without display languages the pages show the source language as before.
+
+One entry covers all texts that differ only in their numbers: in the source line and its
+translation, `%0` to `%99` each stand for one run of digits. `Motor %0` translates
+"Motor 1" and "Motor 40", and "1.3kw" is `%0.%1kw`, a decimal number being two, so that the
+German text can be `%0,%1 kW`. The translation may name them in another order or more than
+once. The entry of the text itself wins, then the one with the fewest placeholders. A
+translation that names a placeholder its line does not have is refused. The project's texts
+that differ only in their numbers are listed as one line to translate, `Motor %0`, by
+*Collect texts from the project*, the missing words and the check; a text whose form no other
+shares stays as it is.
+
+Product names, type numbers and the like that stay as they are go on the list *Texts that
+are not translated* of the same window (or right-click a line of the dictionary and choose
+*Do not translate*); `OEC-%0` stands for every number of a series. A listed text is left
+unchanged in every language, even if the dictionary has a translation for it, is not
+reported as missing and is not sent to a machine translation.
+
+A part of the project is translated by its pages (or a working section) in the same window:
+*Preview translation* looks the open texts up in the system dictionary, asks the translator of
+a plugin for the rest and shows the result; *Apply* takes it as one undo step. A text used on
+other pages too is translated there as well, and the preview says so. For a translator outside,
+the missing words of these pages go out as CSV or Excel with a column per language, and *Import
+list…* shows what the filled list would change. The bin beside a target language removes it with
+all its translations.
+
 ## Project templates
 
 **Project templates** (in the spirit of EPLAN's basic projects): *File › New › New project
@@ -587,7 +788,7 @@ from template* starts from a built-in template (empty IEC 60204-1 project; machi
 with cover sheet, table of contents, structured schematic pages and report pages;
 distribution board with single-line overview, climate and short-circuit reports) or
 from any project file; *Save as project template…* writes the current project
-without revisions, baselines, review, wiring marks and accepted check messages.
+without revisions, checkpoints, review, wiring marks and accepted check messages.
 Command line: `new_project --template Machine` (or a file); `new_project --example
 <name>` starts from an [example project](../../README.md#example-projects).
 

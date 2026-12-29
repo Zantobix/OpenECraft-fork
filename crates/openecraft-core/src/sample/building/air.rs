@@ -17,7 +17,7 @@ pub(super) const OUTLETS: [(&[(&str, &str)], &str); 4] = [
 
 /// The compressor motor in the pump cabinet: motor protection, contactor, terminals.
 pub(super) fn power(prj: &mut Project, section: u64) {
-    let page = sec_page(prj, section, "1", "Power compressor", PageKind::Schematic, "AIR", "CC2");
+    let page = section_page(prj, section, "1", "Power compressor", PageKind::Schematic, "AIR", "CC2");
     let mut g = Pg { prj, page };
     super::power::rails_from(&mut g, "CC2");
     g.sym("mps3", 140.0, 140.0, 0, "-Q1", "", "Compressor\n7 - 10 A");
@@ -40,7 +40,7 @@ pub(super) fn power(prj: &mut Project, section: u64) {
 /// Ready and running to the EtherCAT inputs, the contactor from an output, the pressure
 /// of the air receiver to the PLC.
 pub(super) fn control(prj: &mut Project, section: u64) {
-    let page = sec_page(prj, section, "2", "Control compressor", PageKind::Schematic, "AIR", "CC2");
+    let page = section_page(prj, section, "2", "Control compressor", PageKind::Schematic, "AIR", "CC2");
     let mut g = Pg { prj, page };
     g.dc_rails();
     for (x, tag, ch, text) in [(40.0, "-Q1", "DI5", "Compressor ready"), (80.0, "-K1", "DI6", "Compressor running")] {
@@ -57,7 +57,7 @@ pub(super) fn control(prj: &mut Project, section: u64) {
 /// P&ID: intake filter, compressor, receiver, refrigeration dryer, the distribution
 /// line and its outlets.
 pub(super) fn pid(prj: &mut Project, section: u64) {
-    let page = sec_page(prj, section, "3", "Compressed air P&ID", PageKind::Schematic, "AIR", "TR");
+    let page = section_page(prj, section, "3", "Compressed air P&ID", PageKind::Schematic, "AIR", "TR");
     let mut g = Pg { prj, page };
     // Far enough from the edge for the texts left of the receiver.
     g.sym("fl_silencer", 44.0, 224.0, 0, "-RN1", "", "Intake filter").pins(&["1"]).w(44.0, 208.0, 44.0, 220.0);

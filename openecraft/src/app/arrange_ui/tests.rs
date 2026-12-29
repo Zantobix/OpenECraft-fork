@@ -1,21 +1,14 @@
 use super::*;
+use super::super::tests::demo_app;
+use super::super::test_steps::{no_step, one_step};
 // uses of the module
 use crate::dock::Pane;
 use crate::editor::Tool;
 use openecraft_core::geom::p;
 
-/// The editor with the demo project open.
-fn app() -> (App, egui::Context) {
-    let ctx = egui::Context::default();
-    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
-    app.session = crate::session::Session::new(openecraft_core::sample::demo_project(), None);
-    app.closed = false;
-    (app, ctx)
-}
-
 #[test]
 fn the_coordinate_window_waits_only_while_the_page_is_worked_in() {
-    let (mut app, ctx) = app();
+    let (mut app, ctx) = demo_app();
     app.active_doc = Pane::Page;
     app.set_tool(Tool::Line);
     assert!(app.cmd_enabled(Cmd::EnterCoordinates));
@@ -33,7 +26,7 @@ fn the_coordinate_window_waits_only_while_the_page_is_worked_in() {
 
 #[test]
 fn a_text_that_is_no_point_keeps_the_field_and_its_keys() {
-    let (mut app, ctx) = app();
+    let (mut app, ctx) = demo_app();
     app.active_doc = Pane::Page;
     app.set_tool(Tool::Line);
     let mut text = "@10 x".to_string();
@@ -49,7 +42,7 @@ fn a_text_that_is_no_point_keeps_the_field_and_its_keys() {
 
 #[test]
 fn set_base_point_shows_as_on_while_it_waits_for_the_point() {
-    let (mut app, ctx) = app();
+    let (mut app, ctx) = demo_app();
     app.active_doc = Pane::Page;
     assert_eq!(app.cmd_checked(Cmd::SetBasePoint), Some(false));
     app.run(&ctx, Cmd::SetBasePoint);
@@ -76,7 +69,7 @@ fn window_frame(app: &mut App, ctx: &egui::Context, keys: &[egui::Key]) {
 
 #[test]
 fn esc_in_the_coordinate_window_cancels_the_shape_then_closes_it() {
-    let (mut app, ctx) = app();
+    let (mut app, ctx) = demo_app();
     app.active_doc = Pane::Page;
     app.set_tool(Tool::Polyline);
     app.run(&ctx, Cmd::EnterCoordinates);
@@ -108,7 +101,7 @@ fn page_frame(app: &mut App, ctx: &egui::Context, prj: &mut openecraft_core::mod
 
 #[test]
 fn enter_in_the_status_bar_field_reaches_only_the_field() {
-    let (mut app, ctx) = app();
+    let (mut app, ctx) = demo_app();
     app.active_doc = Pane::Page;
     app.set_tool(Tool::Wire);
     let mut prj = openecraft_core::model::Project::default();
@@ -134,7 +127,7 @@ fn enter_in_the_status_bar_field_reaches_only_the_field() {
 
 #[test]
 fn picking_the_base_point_needs_the_page_and_ends_without_it() {
-    let (mut app, ctx) = app();
+    let (mut app, ctx) = demo_app();
     app.active_doc = Pane::LayoutView;
     assert!(!app.cmd_enabled(Cmd::SetBasePoint), "no page is worked in");
     app.active_doc = Pane::Page;
@@ -158,7 +151,7 @@ fn picking_the_base_point_needs_the_page_and_ends_without_it() {
 
 #[test]
 fn coordinates_are_not_entered_for_a_page_in_a_window_of_its_own() {
-    let (mut app, ctx) = app();
+    let (mut app, ctx) = demo_app();
     app.own_windows = true;
     app.active_doc = Pane::Page;
     app.set_tool(Tool::Line);
@@ -195,34 +188,6 @@ fn project() -> Project {
         w.core = name.into();
     }
     prj
-}
-
-fn project_of(session: &Session) -> Project {
-    Project::clone(&session.prj)
-}
-
-/// Runs `f`, checks that it wrote the one undo step `name` that takes the project back exactly, and redoes it.
-fn one_step<R>(session: &mut Session, name: &str, f: impl FnOnce(&mut Session) -> R) -> R {
-    let (before, rev) = (project_of(session), session.history.rev);
-    let r = f(session);
-    let after = project_of(session);
-    assert_ne!(after, before, "the step changed the project");
-    assert_eq!(session.history.rev, rev + 1, "one undo step");
-    assert_eq!(session.history.log().entries().last().map(|e| e.txn.command.as_str()), Some(name));
-    session.undo();
-    assert_eq!(project_of(session), before);
-    session.redo();
-    assert_eq!(project_of(session), after);
-    r
-}
-
-/// Runs `f`, checks that nothing changed and no step was recorded.
-fn no_step<R>(session: &mut Session, f: impl FnOnce(&mut Session) -> R) -> R {
-    let (before, rev) = (project_of(session), session.history.rev);
-    let r = f(session);
-    assert_eq!(project_of(session), before);
-    assert_eq!(session.history.rev, rev);
-    r
 }
 
 fn ids(session: &Session) -> (u64, u64) {

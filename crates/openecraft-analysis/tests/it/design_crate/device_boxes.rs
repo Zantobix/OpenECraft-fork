@@ -1,11 +1,9 @@
-#![allow(unused_imports)]
 use openecraft_core::device_boxes::*;
 // uses of the module
-use openecraft_i18n::{tr, tr_fmt};
-use openecraft_core::geom::{dist_to_segment, p, P, R, GRID};
-use openecraft_core::model::{DeviceBoxRole, Page, PageKind, Project, SymbolInst};
-use openecraft_core::ops;
-use openecraft_core::symbols::{Func, DEVICE_BOX, DEVICE_POINT};
+use openecraft_core::geom::{p, R};
+use openecraft_core::model::{DeviceBoxRole, Page, Project, SymbolInst};
+use openecraft_core::ops;
+use openecraft_core::symbols::{DEVICE_BOX, DEVICE_POINT};
 use std::collections::BTreeSet;
 use openecraft_core::analysis::Analysis;
 use openecraft_core::model::{PinLabel, Wire};
@@ -14,7 +12,7 @@ use openecraft_core::symbols::Anchor;
 
 /// A box -A1 from (40, 40) to (80, 64) with the points 1 and 2 on its top edge and
 /// L on its bottom edge.
-fn setup() -> (Project, u64, [u64; 3]) {
+pub(crate) fn setup() -> (Project, u64, [u64; 3]) {
     let mut prj = Project::default();
     let b = add_box(&mut prj, 0, p(40.0, 40.0), p(80.0, 64.0), "", "Power supply").unwrap();
     let p1 = place_point(&mut prj, 0, p(48.0, 40.0), 0, "", "").unwrap();
@@ -23,7 +21,7 @@ fn setup() -> (Project, u64, [u64; 3]) {
     (prj, b, [p1, p2, l])
 }
 
-fn sym(prj: &Project, id: u64) -> &SymbolInst {
+pub(crate) fn sym(prj: &Project, id: u64) -> &SymbolInst {
     prj.pages.iter().flat_map(|pg| pg.symbols.iter()).find(|s| s.id == id).unwrap()
 }
 
@@ -162,13 +160,13 @@ fn boxes_and_points_survive_saving_and_export() {
 
 #[test]
 fn only_the_outline_of_a_box_is_hit() {
-    let r = R::from_points(p(0.0, 0.0), p(40.0, 20.0));
-    assert!(outline_hit(r, p(20.0, 0.3), 0.5));
-    assert!(outline_hit(r, p(40.2, 10.0), 0.5));
-    assert!(!outline_hit(r, p(20.0, 10.0), 0.5));
+    let o = [p(0.0, 0.0), p(40.0, 0.0), p(40.0, 20.0), p(0.0, 20.0)];
+    assert!(outline_hit(&o, p(20.0, 0.3), 0.5));
+    assert!(outline_hit(&o, p(40.2, 10.0), 0.5));
+    assert!(!outline_hit(&o, p(20.0, 10.0), 0.5));
 }
 /// The device of `setup` and an empty second page.
-fn with_second_page() -> Project {
+pub(crate) fn with_second_page() -> Project {
     let (mut prj, _, _) = setup();
     let id = prj.new_id();
     let mut pg = Page::default();
@@ -177,7 +175,7 @@ fn with_second_page() -> Project {
     prj
 }
 
-fn continuing(prj: &mut Project, role: DeviceBoxRole) -> u64 {
+pub(crate) fn continuing(prj: &mut Project, role: DeviceBoxRole) -> u64 {
     let b = add_box(prj, 1, p(40.0, 40.0), p(80.0, 64.0), "-A1", "").unwrap();
     set_role(prj, 1, b, role).unwrap();
     b

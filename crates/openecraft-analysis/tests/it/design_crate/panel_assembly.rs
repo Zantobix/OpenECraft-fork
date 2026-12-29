@@ -1,7 +1,6 @@
-#![allow(unused_imports)]
 use openecraft_core::panel::assembly::*;
 // uses of the module
-use openecraft_core::panel::{Face, ItemKind, PanelItem};
+use openecraft_core::panel::PanelItem;
 use openecraft_core::model::Project;
 use openecraft_core::parts::{AccessoryMount, Part};
 use openecraft_core::parts::{bundled, PartsDb};
@@ -30,7 +29,7 @@ fn explicit_half_turn_reverses_side_accessories_and_their_connection_points() {
 /// A project with an enclosure and devices of the given parts.
 fn project(devices: &[(&str, &[&str])]) -> Project {
     let mut prj = Project::default();
-    let db = PartsDb { parts: bundled::default_parts() };
+    let db = PartsDb::new(bundled::default_parts());
     for (tag, parts) in devices {
         for n in *parts {
             openecraft_core::parts::add_to_device(&mut prj, &db, tag, n, 1);
@@ -77,7 +76,7 @@ fn motor_protection_switches_take_their_auxiliary_switch_on_the_left() {
     // The demo's -Q1: the lateral auxiliary switch (9 mm) left of the switch (45 mm).
     let prj = openecraft_core::sample::demo_project();
     let a = assembly(&prj, "-Q1").unwrap();
-    assert_eq!((a.main.part.number.as_str(), a.main.at, a.w, a.d), ("GEN.MPS-2.5-4A", 9.0, 54.0, 97.0));
+    assert_eq!((a.main.part.number.as_str(), a.main.at, a.w, a.d), ("GEN.MPS-1.6-2.5A", 9.0, 54.0, 97.0));
     let (_, it) = openecraft_core::panel::locate(&prj, "-Q1").unwrap();
     assert_eq!(it.w, 54.0);
     let points = device_points(&prj, it);

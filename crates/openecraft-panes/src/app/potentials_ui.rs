@@ -3,13 +3,17 @@
 //! presets. Fields of the wire properties that fall back to these automatic values.
 
 use openecraft_ui::icons::{self, Icon};
+use openecraft_ui::row_menu;
 use openecraft_i18n::{tr, tr_fmt};
 use crate::session::Session;
+use super::remote_ui::{kept, kept_note};
 use super::{edit_copy, keep_refusal, show_refusal, stale_list};
+use openecraft_core::collab::ReadOnly;
 use openecraft_core::engine::{FieldValue, Op, TypedOp};
-use openecraft_core::potentials::{self, ColorCode, ConnectionClass, Palette, PotentialDef, PotentialKind, Preset, Source, WireProps};
+use openecraft_core::potentials::{self, ColorCode, ConnectionClass, Palette, PotentialDef, PotentialKind, Preset};
 use egui::{Color32, RichText};
 use std::collections::HashMap;
+use std::sync::Arc;
 
 /// Small colour swatch of a colour code, two halves for two colours (nothing for unknown codes).
 pub fn swatch(ui: &mut egui::Ui, palette: Palette, code: &str) {
@@ -47,62 +51,8 @@ pub fn color_field(ui: &mut egui::Ui, palette: Palette, value: &mut String, auto
     });
 }
 
-/// Colour and cross-section fields of the wire properties: empty fields show the
-/// automatic value; ⟲ removes a manual value.
-pub fn wire_fields(ui: &mut egui::Ui, palette: Palette, color: &mut String, cross_section: &mut String, auto: &WireProps) {
-    let hint = |value: &str, source: &Source, fallback: &str| {
-        let h = WireProps::hint(value, source);
-        if h.is_empty() { fallback.to_string() } else { h }
-    };
-    ui.label(tr("Colour"));
-    ui.horizontal(|ui| {
-        let h = hint(&auto.color, &auto.color_source, tr("e.g. BU, BK, GNYE"));
-        color_field(ui, palette, color, &auto.color, &h, 120.0);
-        if ui.add_enabled_ui(!color.is_empty(), |ui| icons::button(ui, Icon::Undo, tr("Automatic (from the potential definition)"))).inner.clicked() {
-            color.clear();
-        }
-    });
-    ui.end_row();
-    ui.label(tr("Cross-section"));
-    ui.horizontal(|ui| {
-        ui.add_space(16.0);
-        let h = hint(&auto.cross_section, &auto.cross_section_source, tr("e.g. 1.5 mm²"));
-        let resp = ui.add(egui::TextEdit::singleline(cross_section).hint_text(h.as_str()).desired_width(120.0));
-        if cross_section.is_empty() {
-            resp.on_hover_text(h);
-        }
-        if ui.add_enabled_ui(!cross_section.is_empty(), |ui| icons::button(ui, Icon::Undo, tr("Automatic (from the potential definition)"))).inner
-            .clicked()
-        {
-            cross_section.clear();
-        }
-    });
-    ui.end_row();
-}
-
-/// Connection class field of the wire properties: a menu of the classes of the project and
-/// none; a class the project lacks is shown as it is.
-pub fn class_field(ui: &mut egui::Ui, value: &mut String, classes: &[ConnectionClass]) {
-    ui.label(tr("Connection class"));
-    let shown = if value.is_empty() { tr("(none)").to_string() } else { value.clone() };
-    egui::ComboBox::from_id_salt("connection_class").selected_text(shown).show_ui(ui, |ui| {
-        if ui.selectable_label(value.is_empty(), tr("(none)")).clicked() {
-            value.clear();
-        }
-        for c in classes {
-            let r = ui.selectable_label(*value == c.name, &c.name);
-            if r.on_hover_text(class_values(c)).clicked() {
-                value.clone_from(&c.name);
-            }
-        }
-    })
-    .response
-    .on_hover_text(tr("Colour, cross-section and wire type where the wire has none (Connections › Connection classes)"));
-    ui.end_row();
-}
-
 /// The values of a class as one line: `BU  0.75 mm²  H07V-K`.
-fn class_values(c: &ConnectionClass) -> String {
+pub fn class_values(c: &ConnectionClass) -> String {
     [&c.color, &c.cross_section, &c.wire_type].into_iter().filter(|v| !v.is_empty()).map(String::as_str).collect::<Vec<_>>().join("  ")
 }
 
@@ -136,9 +86,12 @@ pub const NEW_CODE_RGB: [u8; 3] = [90, 170, 230];
 
 /// Draws the pane; true when the potential overview report is asked for. The fields edit a copy that
 /// becomes an edit of the session while it is typed (one undo step when the typing ends); the clicks that
-/// change the list are steps of their own, a refused one shows its reason on top of the pane.
-pub fn potentials_pane(session: &mut Session, ui: &mut egui::Ui) -> bool {
+/// change the list are steps of their own, a refused one shows its reason on top of the pane. `sections`: what working
+/// sections keep off the project; the potentials are data of the whole project, read only then.
+pub fn potentials_pane(session: &mut Session, sections: &[Arc<ReadOnly>], ui: &mut egui::Ui) -> bool {
     show_refusal(ui, ERROR_KEY);
+    let shut = kept(sections, |l| l.potentials());
+    kept_note(ui, shut);
     let mut wires: HashMap<&str, usize> = HashMap::new();
     for net in session.analysis.netlist.nets.iter().filter(|n| n.named) {
         *wires.entry(net.name.as_str()).or_default() += net.wires.len();
@@ -152,27 +105,35 @@ pub fn potentials_pane(session: &mut Session, ui: &mut egui::Ui) -> bool {
     ui.scope(|ui| {
         openecraft_ui::ui_kit::toolbar(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
-                if icons::text_button(ui, Icon::Plus, tr("New potential")).clicked() {
-                    steps.push(Step::Add);
-                }
-                ui.menu_button(tr("Load preset"), |ui| {
-                    for p in Preset::ALL {
-                        if ui.button(p.title()).clicked() {
-                            steps.push(Step::Preset(p));
-                            ui.close();
-                        }
+                ui.add_enabled_ui(shut.is_none(), |ui| {
+                    if icons::text_button(ui, Icon::Plus, tr("New potential")).clicked() {
+                        steps.push(Step::Add);
                     }
+                    ui.menu_button(tr("Load preset"), |ui| {
+                        for p in Preset::ALL {
+                            if ui.button(p.title()).clicked() {
+                                steps.push(Step::Preset(p));
+                                ui.close();
+                            }
+                        }
+                    });
                 });
                 if icons::text_button(ui, Icon::Report, tr("Potential overview")).clicked() {
                     overview = true;
                 }
                 ui.separator();
+                if shut.is_some() {
+                    ui.disable();
+                }
                 ui.checkbox(&mut prj.wire_colors, tr("Wire colours"))
                     .on_hover_text(tr("Draw wires in their colour (also in PDF and SVG); saved with the project"));
             });
             ui.weak(tr("Wires without their own colour or cross-section take them from the potential of their connection; cable cores keep the values of the cable."));
         });
         egui::ScrollArea::vertical().id_salt("potentials_pane").auto_shrink([false, false]).show(ui, |ui| {
+            if shut.is_some() {
+                ui.disable();
+            }
             openecraft_ui::ui_kit::card(ui, |ui| {
                 egui::ScrollArea::horizontal().id_salt("potentials_scroll").auto_shrink([false, true]).show(ui, |ui| {
                     egui::Grid::new("potentials").striped(true).num_columns(8).spacing([10.0, 4.0]).show(ui, |ui| {
@@ -181,6 +142,7 @@ pub fn potentials_pane(session: &mut Session, ui: &mut egui::Ui) -> bool {
                         }
                         ui.end_row();
                         for (i, d) in prj.potentials.iter_mut().enumerate() {
+                            let menu = row_menu::begin(ui, ("potential", row_menu::content(d)));
                             ui.add(egui::TextEdit::singleline(&mut d.name).desired_width(70.0));
                             egui::ComboBox::from_id_salt(("potkind", i)).selected_text(d.kind.title()).show_ui(ui, |ui| {
                                 for k in PotentialKind::ALL {
@@ -190,12 +152,13 @@ pub fn potentials_pane(session: &mut Session, ui: &mut egui::Ui) -> bool {
                             ui.add(egui::TextEdit::singleline(&mut d.voltage).hint_text(tr("e.g. 400 V AC")).desired_width(110.0));
                             ui.horizontal(|ui| color_field(ui, palette, &mut d.color, "", "", 60.0));
                             ui.add(egui::TextEdit::singleline(&mut d.cross_section).hint_text(tr("e.g. 1.5 mm²")).desired_width(80.0));
-                            ui.add(egui::TextEdit::singleline(&mut d.description).desired_width(180.0));
+                            ui.add(openecraft_ui::ui_kit::text_field(ui, &mut d.description, 180.0));
                             ui.label(wires.get(d.name.as_str()).copied().unwrap_or(0).to_string());
                             if icons::button(ui, Icon::Delete, tr("Delete")).clicked() {
                                 steps.push(Step::Remove(i, d.name.clone()));
                             }
                             ui.end_row();
+                            menu.end(ui);
                         }
                     });
                 });
@@ -226,6 +189,7 @@ pub fn potentials_pane(session: &mut Session, ui: &mut egui::Ui) -> bool {
                         ui.end_row();
                         let height = ui.spacing().interact_size.y;
                         for (i, c) in prj.wire_defaults.colors.iter_mut().enumerate() {
+                            let menu = row_menu::begin(ui, ("colour code", row_menu::content(c)));
                             ui.add_sized([60.0, height], egui::TextEdit::singleline(&mut c.code).hint_text(tr("e.g. LBU")));
                             ui.add_sized([140.0, height], egui::TextEdit::singleline(&mut c.name).hint_text(tr("e.g. light blue")));
                             ui.color_edit_button_srgb(&mut c.rgb);
@@ -238,6 +202,7 @@ pub fn potentials_pane(session: &mut Session, ui: &mut egui::Ui) -> bool {
                                 steps.push(Step::RemoveCode(i, c.code.clone()));
                             }
                             ui.end_row();
+                            menu.end(ui);
                         }
                     });
                 });

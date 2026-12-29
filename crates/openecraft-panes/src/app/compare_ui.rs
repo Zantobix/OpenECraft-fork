@@ -1,15 +1,25 @@
-//! Compare window: the changes of the project from a baseline, a revision or another
+//! Compare window: the changes of the project from a revision, a checkpoint or another
 //! project file, one row per object with its changed properties (`compare::changes`,
 //! objects paired by id, so a renamed device is changed); selected rows are taken over.
+//! Projects without a common history are compared by a comparison scheme (`compare::matching`): their ids say nothing
+//! about each other, so nothing can be taken over then.
+//! In a project folder an object only the other state has is shown with who deleted it and when
+//! (`object_history::deletions`), once the changes are saved.
+//! The project of a file is checked as an incoming one on request ([`incoming`]).
 //! The comparison runs as a job beside the window, one kind of object after the other,
-//! and can be stopped. Baselines are created and deleted here.
+//! and can be stopped. Checkpoints are created and deleted here.
 
 use openecraft_ui::icons::{self, Icon};
+use openecraft_ui::row_menu::{self, Offered};
 use super::edit_copy;
+use super::library_items_ui::time_text;
+use super::library_sync_ui::folder_of;
 use crate::session::Session;
 use openecraft_core::compare::changes::{self as records, Kind, ObjectChange};
+use openecraft_core::compare::matching::{self, Ambiguous};
 use openecraft_core::compare::{self, Difference, Item};
 use openecraft_core::model::Project;
+use openecraft_core::object_history::{deletions, Deletion, Deletions};
 use openecraft_core::revision::ChangeKind;
 use egui::{Color32, RichText};
 use openecraft_i18n::{tr, tr_fmt};
@@ -17,14 +27,46 @@ use openecraft_jobs::{Ctx, Handle, Outcome, Progress, Runner};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-/// The comparison running beside the window: the differences, with the change records as partial results.
-type Running = Handle<Vec<Difference>, Vec<ObjectChange>>;
+pub mod incoming;
 
+/// The comparison running beside the window, with the change records as partial results; an error is why its scheme cannot
+/// be used.
+type Running = Handle<Result<Found, String>, Vec<ObjectChange>>;
+
+/// What a comparison finds beside its change records.
+#[derive(Default)]
+struct Found {
+    /// By id: the differences to take over.
+    diffs: Vec<Difference>,
+    /// By a scheme: the objects its keys could not tell apart.
+    ambiguous: Vec<Ambiguous>,
+    /// By a scheme: how many objects of each kind were paired.
+    paired: Vec<(&'static str, usize)>,
+}
+
+/// Who deleted the objects only the source has, read from the history of the project folder after the comparison.
+#[derive(Default)]
+struct Deleted {
+    /// It was looked up for what the comparison found.
+    asked: bool,
+    job: Option<Handle<Deletions>>,
+    told: Deletions,
+    error: Option<String>,
+}
+
+/// The state of the pane, of one open project ([`CompareUi::project_replaced`]).
 #[derive(Default)]
 pub struct CompareUi {
     pub open: bool,
     /// Name and project compared with.
     pub source: Option<(String, Arc<Project>)>,
+    /// The source is a state of the open project, whatever its project id (Save as gives a new one).
+    own: bool,
+    /// The name of the comparison scheme that pairs the objects; none: by their ids ([`CompareUi::set_scheme`]).
+    scheme: Option<String>,
+    /// By a scheme: the objects not paired for a key several of them have, and how many of each kind were paired.
+    pub ambiguous: Vec<Ambiguous>,
+    pub paired: Vec<(&'static str, usize)>,
     /// The differences the ticks and the take-over are of.
     pub diffs: Vec<Difference>,
     /// The changes from the source to the project (`changes(source, project)`: added is only in
@@ -38,12 +80,17 @@ pub struct CompareUi {
     job: Option<(u64, Running)>,
     /// The revision whose comparison was stopped or failed, with the error: not started again by itself.
     stopped: Option<(u64, String)>,
+    deleted: Deleted,
+    /// The check of the project of a file.
+    pub incoming: incoming::Incoming,
     /// The rows with the differences their ticks take over, built once per state of `changes` and `diffs`.
     layout: Option<Vec<(At, Vec<Item>)>>,
     /// The differences ticked, by the element: a tick follows its difference when the differences are found again.
     pub checked: BTreeSet<Item>,
-    pub baseline_name: String,
-    pub baseline_description: String,
+    /// The object (its kind, id and name) whose row is opened and scrolled to once it is found.
+    pub show: Option<(&'static str, Option<u64>, String)>,
+    pub checkpoint_name: String,
+    pub checkpoint_description: String,
 }
 
 impl CompareUi {
@@ -53,23 +100,110 @@ impl CompareUi {
         self.open = true;
     }
 
-    /// Compares with a kept version of local changes of a shared project.
+    /// Compares with a kept version of local changes of a shared project, or another state of this one: by id.
     pub fn set_kept(&mut self, name: String, prj: Project) {
-        self.set_source(name, prj);
+        self.set_state(name, prj);
         self.open = true;
+    }
+
+    /// Compares with another state of this project, such as a revision: by id, also when a scheme was chosen for the
+    /// project compared with before.
+    pub fn set_state(&mut self, name: String, prj: Project) {
+        self.scheme = None;
+        self.set_source(name, prj);
+        self.own = true;
     }
 
     pub fn set_source(&mut self, name: String, prj: Project) {
         self.source = Some((name, Arc::new(prj)));
+        self.own = false;
+        self.incoming = Default::default();
+        self.show = None;
+        self.forget();
+    }
+
+    /// Another project was opened in place of the one shown: what it was compared with goes, unless it is the `same` one
+    /// read again.
+    pub fn project_replaced(&mut self, same: bool) {
+        self.forget();
+        // A check took the project before as its reference.
+        self.incoming = Default::default();
+        if !same {
+            (self.source, self.own, self.scheme, self.show) = (None, false, None, None);
+        }
+    }
+
+    /// The comparison scheme the objects are paired by; none: by their ids.
+    pub fn scheme(&self) -> Option<&str> {
+        self.scheme.as_deref()
+    }
+
+    /// Pairs the objects by the comparison scheme `name` of the project from now on, or by their ids.
+    pub fn set_scheme(&mut self, name: Option<String>) {
+        if self.scheme != name {
+            self.scheme = name;
+            self.forget();
+        }
+    }
+
+    /// Drops what was found: the next update compares anew.
+    fn forget(&mut self) {
         self.diff_rev = 0;
         self.checked.clear();
         self.diffs.clear();
         self.changes.clear();
+        self.ambiguous.clear();
+        self.paired.clear();
         self.layout = None;
         self.stopped = None;
+        self.forget_deleted();
         if let Some((_, job)) = self.job.take() {
             job.cancel();
         }
+    }
+
+    fn forget_deleted(&mut self) {
+        if let Some(job) = std::mem::take(&mut self.deleted).job {
+            job.cancel();
+        }
+    }
+
+    /// Whether the history of the project folder can say who deleted the objects of the comparison: it is over, went by
+    /// id, and an object is only in the source, a state of the same project `prj` (the ids of another one say nothing here).
+    fn has_deleted(&self, prj: &Project) -> bool {
+        let same = |other: &Project| !prj.info.id.is_empty() && other.info.id == prj.info.id;
+        (self.own || self.source.as_ref().is_some_and(|(_, other)| same(other))) && self.scheme.is_none() && self.job.is_none() && self.stopped.is_none() && self.changes.iter().any(|c| deleted_id(c).is_some())
+    }
+
+    /// Looks up who deleted the objects only the source has, once per comparison and beside the window. Not before the
+    /// changes are saved: the history of the folder lacks a deletion until then, and could name an earlier one.
+    fn follow_deleted(&mut self, session: &Session) {
+        if !self.deleted.asked && self.diff_rev == session.history.rev && self.has_deleted(&session.prj) && !session.dirty() {
+            let Some(dir) = folder_of(session) else { return };
+            self.deleted.asked = true;
+            let removed: Vec<(u64, &'static str)> = self.changes.iter().filter_map(|c| Some((deleted_id(c)?, c.object))).collect();
+            let runner = self.runner.clone().unwrap_or_else(Runner::inline);
+            let fs = session.file_system();
+            self.deleted.job = Some(runner.start(tr("Reading the history"), move |ctx: &Ctx<()>| deletions(&*fs, &dir, removed, &|| ctx.cancelled())));
+        }
+        let Some(outcome) = self.deleted.job.as_ref().and_then(Handle::take) else { return };
+        self.deleted.job = None;
+        match outcome {
+            Outcome::Done(told) => self.deleted.told = told,
+            Outcome::Failed(e) => self.deleted.error = Some(e),
+            Outcome::Cancelled => {}
+        }
+    }
+
+    /// Who deleted the object of `c`, and when; none when the history of the project folder does not say so.
+    pub fn deletion(&self, c: &ObjectChange) -> Option<&Deletion> {
+        self.deleted.told.found.get(&deleted_id(c)?)
+    }
+
+    /// The day before which a clean-up dropped the history, when that can be why an object is without its deletion.
+    fn cleaned_before(&self) -> Option<String> {
+        let day = self.deleted.told.cleaned.as_ref()?;
+        self.changes.iter().any(|c| deleted_id(c).is_some() && self.deletion(c).is_none()).then(|| day.clone())
     }
 
     /// Starts the comparison of `current` at history revision `rev` when there is none of it, and takes
@@ -84,8 +218,16 @@ impl CompareUi {
             let (current, other) = (Arc::new(current.clone()), other.clone());
             let runner = self.runner.clone().unwrap_or_else(Runner::inline);
             self.changes.clear();
+            self.ambiguous.clear();
+            self.paired.clear();
             self.layout = None;
-            self.job = Some((rev, runner.start(tr("Comparing the project"), move |ctx: &Ctx<Vec<ObjectChange>>| compare_job(ctx, &current, &other))));
+            self.forget_deleted();
+            let scheme = self.scheme.clone();
+            let work = move |ctx: &Ctx<Vec<ObjectChange>>| match &scheme {
+                None => Ok(Found { diffs: compare_job(ctx, &current, &other), ..Default::default() }),
+                Some(name) => scheme_job(ctx, &current, &other, name),
+            };
+            self.job = Some((rev, runner.start(tr("Comparing the project"), work)));
         }
         let Some((r, job)) = &self.job else { return };
         let r = *r;
@@ -98,10 +240,14 @@ impl CompareUi {
         }
         match outcome {
             None => {}
-            Some(Outcome::Done(diffs)) => {
+            Some(Outcome::Done(Err(e))) => {
+                self.job = None;
+                self.stopped = Some((r, e));
+            }
+            Some(Outcome::Done(Ok(found))) => {
                 self.job = None;
                 self.layout = None;
-                self.diffs = diffs;
+                (self.diffs, self.ambiguous, self.paired) = (found.diffs, found.ambiguous, found.paired);
                 self.diff_rev = r;
                 let items: BTreeSet<&Item> = self.diffs.iter().map(|d| &d.item).collect();
                 self.checked.retain(|i| items.contains(i));
@@ -133,6 +279,11 @@ impl CompareUi {
     /// The comparison was stopped (empty) or failed (the error).
     pub fn stopped(&self) -> Option<&str> {
         self.stopped.as_ref().map(|(_, e)| e.as_str())
+    }
+
+    /// The comparison ended early with something found: the rows are not all there are.
+    pub fn incomplete(&self) -> bool {
+        self.stopped.is_some() && !(self.changes.is_empty() && self.diffs.is_empty())
     }
 
     /// Starts a stopped comparison again at the next update.
@@ -219,7 +370,7 @@ pub enum Row<'a> {
 
 /// The records of one row: those of one object, of a moved one also its changed properties that follow
 /// the move (their tick has to take the page it left over too, or the object would be gone).
-fn same_object(a: &ObjectChange, b: &ObjectChange) -> bool {
+pub(crate) fn same_object(a: &ObjectChange, b: &ObjectChange) -> bool {
     (a.kind == b.kind || (a.kind, b.kind) == (Kind::Moved, Kind::Changed)) && (a.object, a.id, &a.name, a.page) == (b.object, b.id, &b.name, b.page)
 }
 
@@ -239,6 +390,44 @@ pub fn compare_job(ctx: &Ctx<Vec<ObjectChange>>, current: &Project, other: &Proj
     }
     ctx.progress((n - 1.0) / n, tr("Differences"));
     compare::diff(current, other)
+}
+
+/// The comparison of the job by the scheme `name` of the current project: the change records one kind of object after the
+/// other as partial results, then what it could not pair; it stops between the kinds once cancelled.
+fn scheme_job(ctx: &Ctx<Vec<ObjectChange>>, current: &Project, other: &Project, name: &str) -> Result<Found, String> {
+    let scheme = matching::scheme(current, name).ok_or_else(|| tr_fmt!("The comparison scheme {} is not there any more", name))?;
+    let n = (scheme.kinds.len() + usize::from(scheme.settings)).max(1) as f32;
+    let mut i = 0.0;
+    let done = matching::matched_by_steps(other, current, &scheme, |label, found| {
+        ctx.partial(std::mem::take(found));
+        ctx.progress(i / n, tr(label));
+        i += 1.0;
+        !ctx.cancelled()
+    })?;
+    ctx.partial(done.changes);
+    Ok(Found { ambiguous: done.ambiguous, paired: done.paired, ..Default::default() })
+}
+
+/// The id of an object only the source has.
+fn deleted_id(c: &ObjectChange) -> Option<u64> {
+    c.id.filter(|_| c.kind == Kind::Removed)
+}
+
+/// A deletion as shown beside its object; `uncertain`: a part of the history is missing ([`Deletions::incomplete`]).
+pub fn deletion_text(d: &Deletion, uncertain: bool) -> String {
+    let time = time_text(&d.time);
+    let text = if d.author.is_empty() { tr_fmt!("Deleted on {}", time) } else { tr_fmt!("Deleted by {} on {}", d.author, time) };
+    if uncertain {
+        tr_fmt!("{} (uncertain)", text)
+    } else {
+        text
+    }
+}
+
+/// The page of the project a row leads to, by id: that of its object, or the page it is itself. By a scheme an object only
+/// the other project has leads nowhere: its ids are of that project, where they can be those of another page here.
+pub fn page_of(c: &ObjectChange, by_scheme: bool) -> Option<u64> {
+    c.page.or(c.id.filter(|_| c.object == "Page")).filter(|_| !by_scheme || c.kind != Kind::Removed)
 }
 
 /// The differences taking `c` over changes: those of its page for an object on a page (of a moved one
@@ -306,7 +495,7 @@ pub fn take_text(k: ChangeKind) -> &'static str {
 /// What the pane asks of the app after drawing.
 #[derive(Default, Debug, PartialEq)]
 pub struct CompareOut {
-    /// Message about a baseline or a take-over.
+    /// Message about a checkpoint or a take-over.
     pub notice: Option<String>,
     /// Ask for a project file to compare with.
     pub open_file: bool,
@@ -319,19 +508,21 @@ pub struct CompareOut {
 /// A click of the pane: one undo step each.
 #[derive(Debug, PartialEq)]
 pub enum Step {
-    /// A baseline of the name, the date, the author and the description.
-    AddBaseline { name: String, date: String, author: String, description: String },
-    /// Deletes the baseline of the row, the name and the date.
-    DeleteBaseline(usize, String, String),
+    /// A checkpoint of the name, the date, the author and the description.
+    AddCheckpoint { name: String, date: String, author: String, description: String },
+    /// Deletes the checkpoint of the revision index, the name and the date.
+    DeleteCheckpoint(usize, String, String),
     /// Takes the items over from the source; the number is the revision of the history the differences were found at.
     TakeOver(u64, Vec<Item>),
 }
 
-/// Draws the pane; `user` is the author of a new baseline.
+/// Draws the pane; `user` is the author of a new checkpoint.
 #[allow(clippy::too_many_lines)]
 pub fn compare_pane(session: &mut Session, st: &mut CompareUi, user: &str, ui: &mut egui::Ui) -> CompareOut {
     st.update(&session.prj, session.history.rev);
+    st.follow_deleted(session);
     let mut source = None;
+    let mut scheme = None;
     let mut open_file = false;
     let mut steps = Vec::new();
     let mut jump = None;
@@ -343,16 +534,14 @@ pub fn compare_pane(session: &mut Session, st: &mut CompareUi, user: &str, ui: &
                 let shown = current_name.clone().unwrap_or_else(|| tr("(choose)").to_string());
                 let combo_w = (ui.available_width() - 180.0).clamp(140.0, 260.0);
                 egui::ComboBox::from_id_salt("compare_source").selected_text(shown).width(combo_w).show_ui(ui, |ui| {
-                    for (i, b) in session.prj.baselines.iter().enumerate() {
-                        let label = tr_fmt!("Baseline {}", b.name);
-                        if ui.selectable_label(current_name.as_deref() == Some(label.as_str()), tr_fmt!("Baseline {} {}", b.name, b.date)).clicked() {
-                            source = Some((label, Some(i), None));
-                        }
-                    }
                     for (i, r) in session.prj.revisions.iter().enumerate() {
-                        let label = tr_fmt!("Pages of revision {}", r.name);
-                        if ui.selectable_label(current_name.as_deref() == Some(label.as_str()), &label).clicked() {
-                            source = Some((label, None, Some(i)));
+                        let label = match (r.is_revision(), r.project.is_default()) {
+                            (false, _) => tr_fmt!("Checkpoint {}", r.name),
+                            (true, false) => tr_fmt!("Revision {}", r.name),
+                            (true, true) => tr_fmt!("Pages of revision {}", r.name),
+                        };
+                        if ui.selectable_label(current_name.as_deref() == Some(label.as_str()), format!("{label} {}", r.date)).clicked() {
+                            source = Some((label, i));
                         }
                     }
                 });
@@ -360,44 +549,68 @@ pub fn compare_pane(session: &mut Session, st: &mut CompareUi, user: &str, ui: &
                     open_file = true;
                 }
             });
+            ui.horizontal_wrapped(|ui| {
+                ui.label(RichText::new(tr("Pair objects by")).strong());
+                let by_id = tr("ID (states of one project)");
+                let shown = st.scheme().map_or_else(|| by_id.to_string(), |s| tr_fmt!("Comparison scheme {}", s));
+                let hint = tr("A comparison scheme pairs the objects of projects without a common history by their names and properties. Nothing can be taken over then.");
+                egui::ComboBox::from_id_salt("compare_scheme").selected_text(shown).width((ui.available_width() - 20.0).clamp(140.0, 260.0)).show_ui(ui, |ui| {
+                    if ui.selectable_label(st.scheme().is_none(), by_id).clicked() {
+                        scheme = Some(None);
+                    }
+                    for s in matching::schemes(&session.prj) {
+                        if ui.selectable_label(st.scheme() == Some(s.name.as_str()), tr_fmt!("Comparison scheme {}", s.name)).clicked() {
+                            scheme = Some(Some(s.name));
+                        }
+                    }
+                })
+                .response
+                .on_hover_text(hint);
+            });
         });
         openecraft_ui::ui_kit::card(ui, |ui| {
-            egui::CollapsingHeader::new(RichText::new(tr_fmt!("Baselines ({})", session.prj.baselines.len())).strong()).id_salt("baselines").show(ui, |ui| {
-                ui.weak(tr("A baseline stores the whole project (pages, devices, parts, settings). Releasing a revision stores one."));
-                egui::ScrollArea::horizontal().id_salt("baseline_list_scroll").auto_shrink([false, true]).show(ui, |ui| {
-                    egui::Grid::new("baseline_list").striped(true).num_columns(5).spacing([10.0, 4.0]).show(ui, |ui| {
+            let checkpoints: Vec<(usize, &openecraft_core::revision::Revision)> = session.prj.revisions.iter().enumerate().filter(|(_, r)| !r.is_revision()).collect();
+            egui::CollapsingHeader::new(RichText::new(tr_fmt!("Checkpoints ({})", checkpoints.len())).strong()).id_salt("checkpoints").show(ui, |ui| {
+                ui.weak(tr("A checkpoint keeps the whole project (pages, devices, parts, settings) without releasing a revision. Releasing a revision keeps it too."));
+                egui::ScrollArea::horizontal().id_salt("checkpoint_list_scroll").auto_shrink([false, true]).show(ui, |ui| {
+                    egui::Grid::new("checkpoint_list").striped(true).num_columns(5).spacing([10.0, 4.0]).show(ui, |ui| {
                         for h in [tr("Name"), tr("Date"), tr("Author"), tr("Description"), ""] {
                             ui.label(RichText::new(h).strong());
                         }
                         ui.end_row();
-                        for (i, b) in session.prj.baselines.iter().enumerate() {
-                            ui.label(&b.name);
-                            ui.label(&b.date);
-                            ui.label(&b.author);
-                            ui.label(&b.description);
+                        for (i, r) in &checkpoints {
+                            let menu = row_menu::begin(ui, ("checkpoint", &r.name, &r.date, &r.author, &r.description));
+                            ui.label(&r.name);
+                            ui.label(&r.date);
+                            ui.label(&r.author);
+                            ui.label(&r.description);
                             if icons::button(ui, Icon::Delete, tr("Delete")).clicked() {
-                                steps.push(Step::DeleteBaseline(i, b.name.clone(), b.date.clone()));
+                                steps.push(Step::DeleteCheckpoint(*i, r.name.clone(), r.date.clone()));
                             }
                             ui.end_row();
+                            menu.end(ui);
                         }
                     });
                 });
                 ui.horizontal_wrapped(|ui| {
-                    ui.add(egui::TextEdit::singleline(&mut st.baseline_name).hint_text(tr("Name")).desired_width(120.0));
-                    ui.add(egui::TextEdit::singleline(&mut st.baseline_description).hint_text(tr("Description")).desired_width(200.0));
-                    if ui.add_enabled(!st.baseline_name.trim().is_empty(), egui::Button::new(tr("Create baseline"))).clicked() {
-                        let (name, description) = (st.baseline_name.trim().to_string(), st.baseline_description.trim().to_string());
-                        steps.push(Step::AddBaseline { name, date: openecraft_ui::io::today(), author: user.to_string(), description });
+                    ui.add(egui::TextEdit::singleline(&mut st.checkpoint_name).hint_text(tr("Name")).desired_width(120.0));
+                    ui.add(egui::TextEdit::singleline(&mut st.checkpoint_description).hint_text(tr("Description")).desired_width(200.0));
+                    if ui.add_enabled(!st.checkpoint_name.trim().is_empty(), egui::Button::new(tr("Create checkpoint"))).clicked() {
+                        let (name, description) = (st.checkpoint_name.trim().to_string(), st.checkpoint_description.trim().to_string());
+                        steps.push(Step::AddCheckpoint { name, date: openecraft_ui::io::today(), author: user.to_string(), description });
                     }
                 });
             });
         });
         ui.add_space(6.0);
-        let Some((name, _)) = &st.source else {
-            ui.weak(tr("Choose a baseline, a revision or a project file to compare the project with."));
+        let Some((name, other)) = &st.source else {
+            ui.weak(tr("Choose a revision, a checkpoint or a project file to compare the project with."));
             return;
         };
         let name = name.clone();
+        if !st.own {
+            st.incoming.show(other, &session.prj, session.history.rev, st.runner.as_ref(), ui);
+        }
         if let Some(p) = st.progress() {
             ui.horizontal_wrapped(|ui| {
                 ui.add(egui::ProgressBar::new(p.fraction).desired_width(160.0).text(p.label));
@@ -418,6 +631,24 @@ pub fn compare_pane(session: &mut Session, st: &mut CompareUi, user: &str, ui: &
             });
         }
         let current = st.diff_rev == session.history.rev && st.progress().is_none();
+        let (by_scheme, incomplete) = (st.scheme.is_some(), st.incomplete());
+        if by_scheme && current {
+            let paired: Vec<String> = st.paired.iter().map(|(object, n)| format!("{} {n}", tr(object))).collect();
+            ui.weak(tr_fmt!("Paired objects: {}", paired.join(", ")));
+        }
+        if !st.ambiguous.is_empty() {
+            openecraft_ui::ui_kit::card(ui, |ui| {
+                egui::CollapsingHeader::new(RichText::new(tr_fmt!("Not paired, the matching key is not unique ({})", st.ambiguous.len())).strong()).id_salt("ambiguous").show(ui, |ui| {
+                    egui::ScrollArea::vertical().id_salt("ambiguous_scroll").max_height(160.0).show(ui, |ui| {
+                        for g in &st.ambiguous {
+                            ui.label(tr_fmt!("{} {}: here {}; there {}", tr(g.object), g.key, g.b.join(", "), g.a.join(", ")));
+                        }
+                    });
+                });
+            });
+        }
+        let unsaved = !st.deleted.asked && st.has_deleted(&session.prj) && folder_of(session).is_some();
+        let cleaned = st.cleaned_before();
         st.lay_out();
         let rows = shown(st.layout.as_deref().unwrap_or_default(), &st.changes, &st.diffs);
         if rows.is_empty() {
@@ -431,6 +662,12 @@ pub fn compare_pane(session: &mut Session, st: &mut CompareUi, user: &str, ui: &
         openecraft_ui::ui_kit::card(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
                 openecraft_ui::ui_kit::card_header(ui, &tr_fmt!("{} differences to {}", rows.len(), name));
+                if incomplete {
+                    ui.colored_label(crate::style::error(), tr("The list is not complete."));
+                }
+                if by_scheme {
+                    return;
+                }
                 ui.add_enabled_ui(current, |ui| {
                     if ui.small_button(tr("All")).clicked() {
                         st.checked = st.diffs.iter().map(|d| d.item.clone()).collect();
@@ -449,26 +686,48 @@ pub fn compare_pane(session: &mut Session, st: &mut CompareUi, user: &str, ui: &
                     }
                 });
             });
+            if let Some(e) = &st.deleted.error {
+                ui.colored_label(crate::style::error(), tr_fmt!("The history could not be read: {}", e));
+            }
+            if st.deleted.job.is_some() {
+                ui.weak(tr("Reading the history"));
+            } else if unsaved {
+                ui.weak(tr("Who deleted an object is shown once the changes are saved"));
+            }
+            if st.deleted.told.incomplete {
+                ui.colored_label(crate::style::warning(), tr("A part of the history is damaged or cannot be read, so who deleted an object is uncertain"));
+            }
+            if let Some(day) = &cleaned {
+                ui.weak(tr_fmt!("The changes before {} were dropped by a clean-up of the history", day));
+            }
             egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                 for (i, (row, items)) in rows.iter().enumerate() {
+                    let menu = row_menu::begin(ui, ("difference", row_menu::content(row)));
                     let (kind, object, name, page, title) = match row {
                         Row::Object(records) => {
                             let c = records[0];
-                            (record_kind(c.kind), tr(c.object), c.name.as_str(), c.page.or(c.id.filter(|_| c.object == "Page")), record_title(c.kind))
+                            (record_kind(c.kind), tr(c.object), c.name.as_str(), page_of(c, by_scheme), record_title(c.kind))
                         }
                         Row::Difference(d) => (d.kind, d.item.kind_title(), d.name.as_str(), None, d.kind.title()),
                     };
-                    ui.horizontal(|ui| {
-                        let mut on = !items.is_empty() && items.iter().all(|i| st.checked.contains(i));
-                        let enabled = current && !items.is_empty();
-                        if ui.add_enabled(enabled, egui::Checkbox::without_text(&mut on)).on_hover_text(take_text(kind)).changed() {
-                            tick = Some((items.to_vec(), on));
+                    let deletion = match row {
+                        Row::Object(records) => deleted_id(records[0]).and_then(|id| st.deleted.told.found.get(&id)),
+                        Row::Difference(_) => None,
+                    };
+                    let found = matches!((row, &st.show), (Row::Object(records), Some((object, id, name))) if (records[0].object, records[0].id, &records[0].name) == (object, *id, name));
+                    let line = ui.horizontal(|ui| {
+                        if !by_scheme {
+                            let mut on = !items.is_empty() && items.iter().all(|i| st.checked.contains(i));
+                            let enabled = current && !items.is_empty();
+                            if ui.add_enabled(enabled, egui::Checkbox::without_text(&mut on)).on_hover_text(take_text(kind)).changed() {
+                                tick = Some((items.to_vec(), on));
+                            }
                         }
                         ui.label(RichText::new(title).color(kind_color(kind)));
                         ui.label(RichText::new(object).weak());
                         match page.and_then(|id| page_at.get(&id).copied()) {
                             Some(pi) => {
-                                if ui.link(name).clicked() {
+                                if ui.link(name).offered(tr("Show")).clicked() {
                                     jump = Some(pi);
                                 }
                             }
@@ -476,18 +735,26 @@ pub fn compare_pane(session: &mut Session, st: &mut CompareUi, user: &str, ui: &
                                 ui.label(name);
                             }
                         }
+                        if let Some(d) = deletion {
+                            ui.weak(deletion_text(d, st.deleted.told.incomplete)).on_hover_text(&d.command);
+                        }
                     });
                     let lines: Vec<String> = match row {
                         Row::Object(records) => records.iter().filter(|c| !c.property.is_empty()).map(|c| format!("{}: {} -> {}", openecraft_i18n::translation(&c.property, openecraft_i18n::lang()).unwrap_or(&c.property), c.old, c.new)).collect(),
                         Row::Difference(d) => d.details.clone(),
                     };
+                    if found {
+                        line.response.scroll_to_me(Some(egui::Align::Center));
+                        st.show = None;
+                    }
                     if !lines.is_empty() {
-                        egui::CollapsingHeader::new(tr_fmt!("{} details", lines.len())).id_salt(("diff", i)).show(ui, |ui| {
+                        egui::CollapsingHeader::new(tr_fmt!("{} details", lines.len())).id_salt(("diff", i)).open(found.then_some(true)).show(ui, |ui| {
                             for t in &lines {
                                 ui.label(t);
                             }
                         });
                     }
+                    menu.end(ui);
                 }
             });
         });
@@ -501,13 +768,13 @@ pub fn compare_pane(session: &mut Session, st: &mut CompareUi, user: &str, ui: &
             }
         }
     });
-    if let Some((name, baseline, rev)) = source {
-        let prj = match (baseline, rev) {
-            (Some(i), _) => session.prj.baselines[i].project.0.as_ref().clone(),
-            (_, Some(i)) => compare::with_revision_pages(&session.prj, &session.prj.revisions[i].pages),
-            _ => return CompareOut::default(),
-        };
-        st.set_source(name, prj);
+    if let Some((name, i)) = source {
+        // The project the revision keeps, otherwise its pages in the project of now.
+        let prj = compare::at_revision(&session.prj, i).map(|p| (*p).clone()).unwrap_or_default();
+        st.set_state(name, prj);
+    }
+    if let Some(name) = scheme {
+        st.set_scheme(name);
     }
     let mut out = CompareOut { open_file, jump, ..Default::default() };
     for step in steps {
@@ -519,34 +786,28 @@ pub fn compare_pane(session: &mut Session, st: &mut CompareUi, user: &str, ui: &
     out
 }
 
-/// Runs the click `step` as one undo step named like the click did before (`add_baseline`, `delete_baseline`,
-/// `take_over_differences`); gives the message of a baseline created or of a take-over. A step whose row changed
+/// Runs the click `step` as one undo step (`add_checkpoint`, `delete_checkpoint`,
+/// `take_over_differences`); gives the message of a checkpoint created or of a take-over. A step whose row changed
 /// meanwhile is refused with the reason and changes nothing; the pane keeps its fields and ticks then.
 pub fn compare_step(session: &mut Session, st: &mut CompareUi, step: Step) -> Result<Option<String>, String> {
     match step {
-        Step::AddBaseline { name, date, author, description } => {
-            if name.trim().is_empty() {
-                return Err(tr("A baseline needs a name").to_string());
-            }
-            edit_copy(session, "add_baseline", |prj| {
-                compare::add_baseline(prj, &name, &date, &author, &description);
-                Ok(())
-            })?;
-            st.baseline_name.clear();
-            st.baseline_description.clear();
-            Ok(Some(tr_fmt!("Baseline {} created", name)))
+        Step::AddCheckpoint { name, date, author, description } => {
+            edit_copy(session, "add_checkpoint", |prj| openecraft_core::revision::add_checkpoint(prj, &name, &date, &author, &description))?;
+            st.checkpoint_name.clear();
+            st.checkpoint_description.clear();
+            Ok(Some(tr_fmt!("Checkpoint {} created", name.trim())))
         }
-        Step::DeleteBaseline(i, name, date) => edit_copy(session, "delete_baseline", |prj| {
-            if !prj.baselines.get(i).is_some_and(|b| b.name == name && b.date == date) {
-                return Err(tr("The baselines changed meanwhile").to_string());
+        Step::DeleteCheckpoint(i, name, date) => edit_copy(session, "delete_checkpoint", |prj| {
+            if !prj.revisions.get(i).is_some_and(|r| !r.is_revision() && r.name == name && r.date == date) {
+                return Err(tr("The checkpoints changed meanwhile").to_string());
             }
-            prj.baselines.remove(i);
+            openecraft_core::revision::discard(prj, i);
             Ok(())
         })
         .map(|()| None),
         Step::TakeOver(rev, items) => {
             let Some((_, other)) = &st.source else { return Err(tr("The differences changed meanwhile").to_string()) };
-            if rev != st.diff_rev || st.diff_rev != session.history.rev || !items.iter().all(|i| st.diffs.iter().any(|d| d.item == *i)) {
+            if st.scheme.is_some() || rev != st.diff_rev || st.diff_rev != session.history.rev || !items.iter().all(|i| st.diffs.iter().any(|d| d.item == *i)) {
                 return Err(tr("The differences changed meanwhile").to_string());
             }
             let mut msg = String::new();

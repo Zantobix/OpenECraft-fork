@@ -1,23 +1,10 @@
-#![allow(unused_imports)]
 use std::collections::BTreeSet;
-use openecraft_core::ops::emit::*;
 // uses of the parents
 use openecraft_core::ops::*;
-use openecraft_i18n::{tr, tr_const, tr_fmt};
-use openecraft_core::geom::{on_segment_interior, P, R, GRID};
 use openecraft_core::model::*;
-use openecraft_core::model::released::Refusal;
-use openecraft_core::model::structure::Aspect;
-use openecraft_core::sections;
-use openecraft_core::symlib::Symbols;
-use openecraft_core::symbols::{ContactKind, Func, PinKind, SymbolDef};
-use std::collections::BTreeMap;
-use std::collections::HashMap;
-use openecraft_core::model::ops::Clip;
-use openecraft_core::ops::emit::{delete_ops, emit, move_ops, paste_ops, place_symbol_ops, rotate_ops};
+use openecraft_core::ops::emit::{delete_ops, move_ops, paste_ops, place_symbol_ops, rotate_ops};
 // uses of the module
-use openecraft_core::ops::*;
-use openecraft_core::engine::{copy_objects, diff, page_ops, Op};
+use openecraft_core::engine::Op;
 use openecraft_core::engine::TypedOp;
 use openecraft_core::geom::p;
 use openecraft_core::testkit::Kit;
@@ -120,14 +107,14 @@ fn pasted_objects_keep_their_ids_through_undo_and_redo() {
 fn pasted_parts_are_undone_exactly() {
     let (mut prj, ids) = kit();
     prj.parts.push(Part { number: "X.1".into(), ..Default::default() });
-    let parts = vec![PartRef { number: "X.1".into(), count: 1, total: false }];
+    let parts = vec![PartRef { number: "X.1".into(), count: 1, total: false, ..Default::default() }];
     prj.devices.insert("-F1".into(), DeviceData { parts: parts.clone(), ..Default::default() });
     let clip = copy_with_data(&prj, 0, &BTreeSet::from([ids[0]]));
     let before = Project::default();
     let (_, ops) = paste_ops(&before, 0, &clip, p(300.0, 40.0)).unwrap();
     let mut done = before.clone();
     run(&mut done, &ops);
-    assert_eq!(done.devices.get("-F1").map(|d| &d.parts), Some(&parts));
+    assert_eq!(done.devices.get("-F1").map(|d| PartRef::materials(&d.parts)), Some(PartRef::materials(&parts)));
     assert!(done.parts.iter().any(|p| p.number == "X.1"));
     ops.iter().rev().for_each(|o| o.inverse().apply(&mut done).unwrap());
     assert_eq!(done, before);

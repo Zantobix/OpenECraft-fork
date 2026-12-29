@@ -1,29 +1,11 @@
 use super::*;
+use super::super::test_steps::{one_step_of_any_name, project};
 // uses of the module
 use crate::session::Session;
 use openecraft_api::Plugins;
 use openecraft_core::model::Project;
 use openecraft_core::page_tree::Level;
-use openecraft_core::structure::{Dt, PageNumbers, WorkArea};
-
-fn project(session: &Session) -> Project {
-    Project::clone(&session.prj)
-}
-
-/// Runs `f`, checks that it wrote one undo step that takes the project back exactly, and redoes it.
-fn one_step<R>(session: &mut Session, f: impl FnOnce(&mut Session) -> R) -> R {
-    let before = project(session);
-    let rev = session.history.rev;
-    let r = f(session);
-    let after = project(session);
-    assert_ne!(after, before, "the step changed the project");
-    assert_eq!(session.history.rev, rev + 1, "one undo step");
-    session.undo();
-    assert_eq!(project(session), before);
-    session.redo();
-    assert_eq!(project(session), after);
-    r
-}
+use openecraft_core::structure::{Dt, PageAspectKind, PageNumbers, WorkArea, PAGE_ASPECTS};
 
 /// The demo with the functions A1 and A2 on its first pages and the document kind EFS on the first, which no page
 /// aspect of the structures defines.
@@ -54,22 +36,23 @@ fn step(session: &mut Session, step: Step) -> Result<Option<String>, String> {
 #[test]
 fn drawing_the_pane_writes_nothing() {
     let ctx = egui::Context::default();
-    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
     let mut prj = demo();
     prj.structures.define(Aspect::Function, "A1", "Feed");
     prj.structures.work_areas.push(WorkArea { name: "Cabinet".into(), filter: Dt::default() });
     assert!(prj.structures.page_aspect("document").is_none());
-    app.replace_project(prj, None);
-    let (before, rev) = (project(&app.session), app.session.history.rev);
+    let mut session = Session::new(prj, None);
+    let mut st = StructureUi::default();
+    let (before, rev) = (project(&session), session.history.rev);
     for _ in 0..2 {
         ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200., 900.))), ..Default::default() }, |ui| {
-            app.structure_pane(ui);
+            let out = structure_pane(&mut session, &plugins(), &mut st, ui);
+            assert!(out.error.is_none() && out.action.is_none());
         })
         .drop_without_applying_deltas();
-        app.session.commit(true);
+        session.commit(true);
     }
-    assert_eq!(app.session.history.rev, rev);
-    assert_eq!(project(&app.session), before);
+    assert_eq!(session.history.rev, rev);
+    assert_eq!(project(&session), before);
 }
 
 #[test]
@@ -128,7 +111,7 @@ fn every_click_is_one_step() {
         Step::Template(0),
     ];
     for click in clicks {
-        one_step(&mut session, |s| step(s, click)).unwrap();
+        one_step_of_any_name(&mut session, |s| step(s, click)).unwrap();
     }
     let s = &session.prj.structures;
     assert!(s.entry(Aspect::Function, "Z9").is_none());
@@ -163,20 +146,20 @@ fn work_areas_sharing_a_name_are_told_apart_by_their_row() {
     };
     prj.structures.work_areas = vec![area("A1"), area("A2")];
     let mut session = Session::new(prj, None);
-    one_step(&mut session, |s| step(s, Step::DeleteWorkArea(1, "Same".into()))).unwrap();
+    one_step_of_any_name(&mut session, |s| step(s, Step::DeleteWorkArea(1, "Same".into()))).unwrap();
     assert_eq!(session.prj.structures.work_areas.iter().map(|w| w.filter.get(Aspect::Function)).collect::<Vec<_>>(), ["A1"]);
     // A row that is gone: the work area of the name.
-    one_step(&mut session, |s| step(s, Step::DeleteWorkArea(5, "Same".into()))).unwrap();
+    one_step_of_any_name(&mut session, |s| step(s, Step::DeleteWorkArea(5, "Same".into()))).unwrap();
     assert!(session.prj.structures.work_areas.is_empty());
 }
 
 #[test]
 fn renames_are_one_step_and_a_refused_one_changes_nothing() {
     let mut session = session();
-    let text = one_step(&mut session, |s| step(s, Step::Rename(Aspect::Function, "A1".into(), "B1".into()))).unwrap();
+    let text = one_step_of_any_name(&mut session, |s| step(s, Step::Rename(Aspect::Function, "A1".into(), "B1".into()))).unwrap();
     assert!(text.is_some());
     assert_eq!(session.prj.pages[0].function, "B1");
-    one_step(&mut session, |s| step(s, Step::RenameCode(document(), "EFS".into(), "EFX".into()))).unwrap();
+    one_step_of_any_name(&mut session, |s| step(s, Step::RenameCode(document(), "EFS".into(), "EFX".into()))).unwrap();
     assert_eq!(document().of(&session.prj.pages[0]), "EFX");
     let (before, rev) = (project(&session), session.history.rev);
     assert!(step(&mut session, Step::RenameCode(document(), "EFX".into(), "E F!".into())).is_err());
@@ -194,7 +177,7 @@ fn converting_the_letter_codes_is_one_step() {
     });
     let scheme = scheme.expect("a scheme the demo's tags do not fit");
     step(&mut session, Step::Letters(Some(scheme.clone()))).unwrap();
-    let text = one_step(&mut session, |s| step(s, Step::ConvertLetters(scheme))).unwrap();
+    let text = one_step_of_any_name(&mut session, |s| step(s, Step::ConvertLetters(scheme))).unwrap();
     assert!(text.is_some());
     assert!(letter_codes::problems(&session.prj).is_empty());
 }
@@ -202,19 +185,19 @@ fn converting_the_letter_codes_is_one_step() {
 #[test]
 fn the_commands_of_the_structure_plugin_are_one_step_each() {
     let mut session = session();
-    one_step(&mut session, |s| step(s, Step::DefineUsed)).unwrap();
+    one_step_of_any_name(&mut session, |s| step(s, Step::DefineUsed)).unwrap();
     assert!(session.prj.structures.entry(Aspect::Function, "A1").is_some());
     assert!(session.prj.structures.entry(Aspect::Function, "A2").is_some());
-    one_step(&mut session, |s| step(s, Step::Move(Aspect::Function, "A2".into(), Some("A1".into())))).unwrap();
+    one_step_of_any_name(&mut session, |s| step(s, Step::Move(Aspect::Function, "A2".into(), Some("A1".into())))).unwrap();
     assert_eq!(session.prj.structures.identifier_order().cmp(Aspect::Function, "A2", "A1"), std::cmp::Ordering::Less);
     step(&mut session, Step::Define(Aspect::Function, "Z9".into(), String::new())).unwrap();
-    one_step(&mut session, |s| step(s, Step::RemoveUnused)).unwrap();
+    one_step_of_any_name(&mut session, |s| step(s, Step::RemoveUnused)).unwrap();
     assert!(session.prj.structures.entry(Aspect::Function, "Z9").is_none());
     let class = letter_codes::classes(&session.prj)[0].0.clone();
-    one_step(&mut session, |s| step(s, Step::LetterCode(class.clone(), "XY".into()))).unwrap();
+    one_step_of_any_name(&mut session, |s| step(s, Step::LetterCode(class.clone(), "XY".into()))).unwrap();
     assert_eq!(letter_codes::scheme(&session.prj).unwrap().codes.get(&class).map(String::as_str), Some("XY"));
     // An empty code takes the code away again.
-    one_step(&mut session, |s| step(s, Step::LetterCode(class.clone(), String::new()))).unwrap();
+    one_step_of_any_name(&mut session, |s| step(s, Step::LetterCode(class.clone(), String::new()))).unwrap();
     assert!(letter_codes::scheme(&session.prj).is_none_or(|s| !s.codes.contains_key(&class)));
 }
 
@@ -255,7 +238,7 @@ fn a_loaded_template_is_one_step() {
     let mut file = openecraft_core::structure::Structures::default();
     file.define(Aspect::Function, "T1", "From the file");
     file.work_areas.push(WorkArea { name: "Loaded".into(), filter: Dt::default() });
-    let text = one_step(&mut session, |s| step(s, Step::MergeTemplate(Box::new(file)))).unwrap();
+    let text = one_step_of_any_name(&mut session, |s| step(s, Step::MergeTemplate(Box::new(file)))).unwrap();
     assert!(text.is_some());
     assert_eq!(session.prj.structures.entry(Aspect::Function, "T1").unwrap().description, "From the file");
     assert!(session.prj.structures.work_area("Loaded").is_some());
@@ -265,12 +248,25 @@ fn a_loaded_template_is_one_step() {
 fn switching_a_page_aspect_keeps_the_aspects_and_switching_aspects_keeps_the_page_aspects() {
     let mut session = session();
     let kind = document();
-    one_step(&mut session, |s| step(s, Step::PageAspect(kind, true))).unwrap();
+    one_step_of_any_name(&mut session, |s| step(s, Step::PageAspect(kind, true))).unwrap();
     assert!(session.prj.structures.aspects.is_empty(), "no aspects stored: still function and location");
-    one_step(&mut session, |s| step(s, Step::Aspects(vec![Aspect::Function, Aspect::Product]))).unwrap();
+    one_step_of_any_name(&mut session, |s| step(s, Step::Aspects(vec![Aspect::Function, Aspect::Product]))).unwrap();
     assert!(session.prj.structures.page_aspect("document").is_some());
     assert_eq!(session.prj.structures.aspects, [Aspect::Function, Aspect::Product]);
-    one_step(&mut session, |s| step(s, Step::PageAspect(kind, false))).unwrap();
+    one_step_of_any_name(&mut session, |s| step(s, Step::PageAspect(kind, false))).unwrap();
     assert!(session.prj.structures.page_aspect("document").is_none());
     assert_eq!(session.prj.structures.aspects, [Aspect::Function, Aspect::Product]);
+}
+
+#[test]
+fn a_click_is_given_back_and_writes_nothing_itself() {
+    let ctx = egui::Context::default();
+    let mut session = session();
+    let mut st = StructureUi::default();
+    let before = project(&session);
+    let mut clicked = |text: &str| super::super::test_steps::click(&ctx, text, |ui| structure_pane(&mut session, &plugins(), &mut st, ui)).action;
+    assert!(matches!(clicked(tr("Load template…")), Some(Action::LoadTemplate)));
+    assert!(matches!(clicked(tr("Save as template…")), Some(Action::SaveTemplate)));
+    assert!(matches!(clicked(tr("Apply template")), Some(Action::Edit(Step::Template(0)))));
+    assert_eq!(project(&session), before);
 }

@@ -16,6 +16,7 @@ use serde_json::{json, Value};
 
 use super::super::plugins_ui::{move_args, run_named};
 use super::super::{edit_copy, stale_list};
+use super::super::replace_symbol::Outside;
 use super::{wiring_off, SchemeClick};
 
 /// A macro box addressed by the position and id of its page and its own id.
@@ -51,20 +52,22 @@ impl Material {
 /// A click of an engineering pane: one undo step each.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Step {
-    /// The macro boxes whose macro changed in the library take its new content.
-    UpdateBoxes,
+    /// The macro boxes whose macro changed in the library take its new content: those of
+    /// the macro `name`, of every macro without one; the boxes `held` (their ids, or those of pages locked by
+    /// another user of a shared project) stay as they are, `outside` of them for working sections.
+    UpdateBoxes { name: Option<String>, held: std::collections::BTreeSet<u64>, outside: Option<Outside> },
     /// The content of the box is saved as its macro in the library.
     SaveBox(BoxAt),
     /// The box is removed (its items stay).
     RemoveBox(BoxAt),
-    /// A number left typed for the terminal symbol `id` whose field is no longer shown.
-    Number { id: u64, text: String },
     /// End brackets and end plates from the parts of the terminals, or not.
     Accessories { strip: String, automatic: bool },
     /// The PE terminals contact the mounting rail, or not.
     PeRail { strip: String, on: bool },
     /// The wires on both sides of a terminal get one wire number (feed-through terminals), or not.
     SameNumber { strip: String, on: bool },
+    /// The external side of the terminals is the lower one, or the upper one.
+    ExternalBelow { strip: String, on: bool },
     JumperKind { strip: String, jumper: u32, kind: JumperKind },
     RenumberJumpers(String),
     /// A terminal (by its designation) moved before another one (none: to the end).
@@ -95,7 +98,7 @@ pub enum Open {
     Relabel { strip: String, page: usize, sym: usize, id: u64, label: String },
     /// The marking settings with what was typed (materials, the name of a scheme).
     Marking(Settings),
-    PlcPoint { point: plc::Point, address: String, symbolic: String, comment: String },
+    PlcPoint { point: Box<plc::Point>, address: String, symbolic: String, comment: String },
 }
 
 /// The commands of the terminal strip plugin the strip pane runs are there.
@@ -198,6 +201,11 @@ fn by_command(before: &Scheme, after: &Scheme) -> bool {
         && after.columns.iter().enumerate().all(|(i, c)| !after.columns[..i].contains(c))
 }
 
+/// Gives the terminal symbol `id` the number left typed whose field is no longer shown, as one undo step.
+pub fn number_terminal(session: &mut Session, id: u64, text: &str) -> Result<(), String> {
+    edit_copy(session, "set_terminal_number", |prj| super::commit_number(prj, id, text))
+}
+
 /// Runs the click `step` as one undo step (an edit still open, a text typed, is committed first). Gives the message to
 /// show for it, if any; a step that is refused gives the reason and changes nothing. The terminal strip clicks with a
 /// command of their own run it, so do the scheme clicks and readdressing a card; they give the reason and change
@@ -208,31 +216,48 @@ pub fn engineering_step(session: &mut Session, plugins: &Plugins, parts_db: &Par
     let terminals = |plugins: &Plugins| if terminals_on(plugins) { Ok(()) } else { Err(terminals_off()) };
     let wiring = |plugins: &Plugins| if wiring_on(plugins) { Ok(()) } else { Err(wiring_off().to_string()) };
     match step {
-        Step::UpdateBoxes => {
+        Step::UpdateBoxes { name, held, outside } => {
             let mut done = macro_boxes::Updated::default();
             edit_copy(session, "update_macro_boxes", |prj| {
-                done = macro_boxes::update(prj, lib);
+                done = macro_boxes::update_except(prj, lib, name.as_deref(), &held);
                 Ok(())
             })?;
             let mut msg = tr_fmt!("{} macro boxes updated", done.updated);
+            if !done.pages.is_empty() {
+                msg = format!("{msg}\n{}", tr_fmt!("Pages: {}", done.pages.join(", ")));
+            }
             if done.locked > 0 {
                 msg = format!("{msg}\n{}", tr_fmt!("{} on released pages were left as they are", done.locked));
+            }
+            let locked = done.held.saturating_sub(outside.as_ref().map_or(0, |o| o.count));
+            if locked > 0 {
+                msg = format!("{msg}\n{}", tr_fmt!("{} on pages locked by other users were left as they are", locked));
+            }
+            if let Some(outside) = outside {
+                msg = format!("{msg}\n{}", outside.done());
+            }
+            for reason in &done.refused {
+                msg = format!("{msg}\n{reason}");
             }
             Ok(Some(msg))
         }
         // The library takes the macro once the box was read; a page that may not change (protected) keeps its box as
         // it was, the reason shown with the message, as the commit always took that part back.
         Step::SaveBox(at) => {
-            let mut next = None;
+            let (mut next, mut only_here) = (None, false);
             let step = edit_copy(session, "save_macro_box", |prj| {
                 box_page(prj, at)?;
                 let mut saved = lib.clone();
-                macro_boxes::save_to_library(prj, at.page, at.id, &mut saved)?;
-                next = Some(saved);
+                if macro_boxes::save_to_library(prj, at.page, at.id, &mut saved)? {
+                    next = Some(saved);
+                } else {
+                    only_here = true;
+                }
                 Ok(())
             });
             let Some(saved) = next else {
-                return step.map(|()| None);
+                let text = tr("Macro saved in the project only: it is pinned to General, and the macro library has another one of this name");
+                return step.map(|()| only_here.then(|| text.to_string()));
             };
             *lib = saved;
             let msg = tr("Macro saved to the library").to_string();
@@ -250,7 +275,6 @@ pub fn engineering_step(session: &mut Session, plugins: &Plugins, parts_db: &Par
             }
         })
         .map(|()| None),
-        Step::Number { id, text } => edit_copy(session, "set_terminal_number", |prj| super::commit_number(prj, id, &text)).map(|()| None),
         Step::Accessories { strip, automatic } => {
             terminals(plugins)?;
             run_named(session, plugins, "set_strip", json!({ "strip": strip, "automatic_accessories": automatic })).map(|_| None)
@@ -262,6 +286,10 @@ pub fn engineering_step(session: &mut Session, plugins: &Plugins, parts_db: &Par
         Step::SameNumber { strip, on } => {
             terminals(plugins)?;
             run_named(session, plugins, "set_strip", json!({ "strip": strip, "same_number": on })).map(|_| None)
+        }
+        Step::ExternalBelow { strip, on } => {
+            terminals(plugins)?;
+            run_named(session, plugins, "set_strip", json!({ "strip": strip, "external_side": if on { "bottom" } else { "top" } })).map(|_| None)
         }
         Step::JumperKind { strip, jumper, kind } => {
             terminals(plugins)?;
@@ -377,6 +405,7 @@ fn scheme_step(session: &mut Session, plugins: &Plugins, click: SchemeClick, wir
                 return run_named(session, plugins, "set_marking_scheme", scheme_args(&after)).map(|_| None);
             }
             edit_copy(session, "edit_marking_scheme", |prj| {
+                prj.refuse_shadowed("labeling_scheme", &before.name)?;
                 let x = prj.marking.schemes.iter_mut().find(|x| **x == before).ok_or_else(|| stale_list().to_string())?;
                 *x = after;
                 Ok(())
@@ -395,7 +424,7 @@ fn repeating(error: &str) -> bool {
 
 /// The names of the labeling schemes there are.
 fn marking_names(prj: &Project) -> Vec<String> {
-    openecraft_core::marking::schemes(&prj.marking).into_iter().map(|s| s.name).collect()
+    openecraft_core::marking::schemes(prj).into_iter().map(|s| s.name).collect()
 }
 
 #[cfg(test)]

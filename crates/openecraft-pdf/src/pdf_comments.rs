@@ -2,7 +2,7 @@
 //! Acrobat or another PDF viewer to a PDF export of the project (notes, text boxes,
 //! highlights, shapes and their replies) become review comments on the page they were
 //! made on; rectangles, ellipses and lines also become markups. Pages are matched by
-//! their order, positions by the page size of the PDF. Comments imported before are
+//! the page id the export writes ([`crate::pdf::PAGE_KEY`]), in a PDF without any by their order, positions by the page size of the PDF. Comments imported before are
 //! skipped, so the same PDF can be imported again after more comments were added.
 //!
 //! The reader understands what PDF viewers write: plain objects, incremental updates
@@ -455,6 +455,17 @@ fn date_of(s: &str) -> String {
     }
 }
 
+/// Which page of the project a page of a PDF shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Shows {
+    /// The PDF does not say it of any page (an older export): the one at the same place.
+    SamePlace,
+    /// The page with this id.
+    Page(u64),
+    /// None: a page the export added or somebody put into the PDF.
+    Nothing,
+}
+
 /// A comment (annotation) of a PDF page.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Annotation {
@@ -462,6 +473,8 @@ pub struct Annotation {
     pub id: u32,
     /// Page index in the PDF.
     pub page: usize,
+    /// The page of the project it shows.
+    pub shows: Shows,
     /// Subtype: Text, FreeText, Highlight, Square, …
     pub kind: String,
     /// Rectangle in millimetres from the top left corner of the page: left, top, right, bottom.
@@ -488,13 +501,29 @@ pub fn read(pdf: &[u8]) -> Result<Vec<Annotation>, String> {
     if pages.is_empty() {
         return Err(tr("The PDF has no pages that can be read").into());
     }
+    let id_of = |page: &Obj| match page.get(crate::pdf::PAGE_KEY).map(|v| doc.resolve(v)) {
+        Some(Obj::Str(s)) => text_of(s).parse::<u64>().ok(),
+        _ => None,
+    };
+    let ids: Vec<Option<u64>> = pages.iter().map(|p| id_of(p)).collect();
+    let told = ids.iter().any(Option::is_some);
     let mut out = Vec::new();
     for (pi, page) in pages.iter().enumerate() {
+        let shows = if told { ids[pi].map_or(Shows::Nothing, Shows::Page) } else { Shows::SamePlace };
         let height = match page.get("MediaBox").map(|m| doc.resolve(m)) {
             Some(Obj::Array(a)) if a.len() == 4 => (a[3].num().unwrap_or(0.0) - a[1].num().unwrap_or(0.0)) as f32,
             _ => 842.0,
         };
-        let mm = |x: f64, y: f64| (x as f32 / K, (height - y as f32) / K);
+        // A page scaled to a paper: from the sheet back to the drawing.
+        let fit = match page.get(crate::pdf::FIT_KEY).map(|f| doc.resolve(f)) {
+            Some(Obj::Array(a)) if a.len() == 4 => {
+                let v: Vec<f32> = a.iter().filter_map(|n| Some(doc.resolve(n).num()? as f32)).collect();
+                <[f32; 4]>::try_from(v).ok().filter(|f| f[0] > 0.0)
+            }
+            _ => None,
+        };
+        let [scale, left, bottom, height] = fit.unwrap_or([1.0, 0.0, 0.0, height]);
+        let mm = |x: f64, y: f64| ((x as f32 - left) / scale / K, (height - (y as f32 - bottom) / scale) / K);
         let annots: Vec<(u32, &Obj)> = match page.get("Annots").map(|a| doc.resolve(a)) {
             Some(Obj::Array(a)) => a
                 .iter()
@@ -519,12 +548,16 @@ pub fn read(pdf: &[u8]) -> Result<Vec<Annotation>, String> {
                 }
                 _ => continue,
             };
+            // A number too large for the project file, which could not be opened again.
+            if !rect.iter().all(|v| v.is_finite()) {
+                continue;
+            }
             let line = match a.get("L").map(|l| doc.resolve(l)) {
                 Some(Obj::Array(l)) if l.len() == 4 => {
                     let v: Vec<f64> = l.iter().map(|x| x.num().unwrap_or(0.0)).collect();
                     let (x1, y1) = mm(v[0], v[1]);
                     let (x2, y2) = mm(v[2], v[3]);
-                    Some([x1, y1, x2, y2])
+                    Some([x1, y1, x2, y2]).filter(|l| l.iter().all(|v| v.is_finite()))
                 }
                 _ => None,
             };
@@ -537,7 +570,7 @@ pub fn read(pdf: &[u8]) -> Result<Vec<Annotation>, String> {
                 Some(Obj::Ref(r)) => Some(*r),
                 _ => None,
             };
-            out.push(Annotation { id, page: pi, kind: kind.to_string(), rect, line, text: string("Contents"), author: string("T"), date, reply_to });
+            out.push(Annotation { id, page: pi, shows, kind: kind.to_string(), rect, line, text: string("Contents"), author: string("T"), date, reply_to });
         }
     }
     Ok(out)
@@ -576,7 +609,12 @@ pub fn import(prj: &mut Project, pdf: &[u8], author: &str, also: &[String], date
     // The author of an earlier import of `a`: its own, or without one a default name.
     let same_author = |a: &Annotation, earlier: &str| if a.author.is_empty() { defaults.iter().any(|d| d == earlier.trim()) } else { earlier == a.author };
     for a in tops {
-        let Some(page) = prj.pages.get(a.page).map(|pg| pg.id) else {
+        let page = match a.shows {
+            Shows::SamePlace => prj.pages.get(a.page).map(|pg| pg.id),
+            Shows::Page(id) => prj.pages.iter().find(|pg| pg.id == id).map(|pg| pg.id),
+            Shows::Nothing => None,
+        };
+        let Some(page) = page else {
             res.outside += 1;
             continue;
         };

@@ -1,9 +1,9 @@
 use super::*;
+use super::super::test_steps::project;
 // uses of the module
 use crate::session::Session;
 use openecraft_api::Plugins;
 use openecraft_core::macros::{MacroKind, MacroLibrary};
-use openecraft_core::model::Project;
 use openecraft_core::preplanning::{self as pp};
 use openecraft_i18n::tr;
 use openecraft_core::macros::from_page;
@@ -27,10 +27,6 @@ fn setup() -> (Session, u64, MacroLibrary) {
     let plant = pp::add_segment(&mut prj, 0, "Plant");
     pp::segment_mut(&mut prj, plant).unwrap().devices.push(PlannedDevice { tag: "-M50".into(), macro_name: "Motor DOL".into(), ..Default::default() });
     (Session::new(prj, None), plant, MacroLibrary { macros: vec![m] })
-}
-
-fn project(session: &Session) -> Project {
-    Project::clone(&session.prj)
 }
 
 /// Runs `action`, checks that it wrote one undo step that takes the project back exactly, and redoes it.
@@ -80,7 +76,11 @@ fn every_action_is_one_undo_step() {
     assert_eq!(pp::path(&session.prj, sub), format!("Plant/{}", tr_fmt!("Segment {}", 1)));
     run(&mut session, &mut st, Action::AddDevice(plant));
     let tags = |s: &Session, id| pp::segment(&s.prj, id).unwrap().devices.iter().map(|d| d.tag.clone()).collect::<Vec<_>>();
-    assert_eq!(tags(&session, plant), ["-M50", "-M1"]);
+    // The project has a device -M1: marking that tag would mark one that may be typed.
+    assert!(session.prj.tags_in_use().any(|t| t == "-M1"));
+    assert_eq!(tags(&session, plant), ["-M50", "-M2"]);
+    let marked = |op: &openecraft_core::engine::Op| matches!(op, openecraft_core::engine::Op::Typed(openecraft_core::engine::TypedOp::Allocate { value, .. }) if value == "-M2");
+    assert!(session.history.next_undo().unwrap().ops.iter().any(marked), "marked as given automatically");
     // A tag cleared in its field: the row is still removed.
     let mut pre = session.prj.preplanning.clone();
     pre.segments[0].devices[1].tag.clear();

@@ -15,6 +15,7 @@ use openecraft_core::properties;
 use openecraft_core::symbols::Func;
 use openecraft_core::{device_boxes, harness, ops, panel, routing, strips, tables, wirenum};
 use openecraft_i18n::{tr, tr_fmt};
+use std::collections::BTreeMap;
 
 use super::super::{edit_copy, open_copy};
 use super::super::plugins_ui::run_named;
@@ -80,8 +81,9 @@ impl SymbolFields {
     fn put(self, before: &SymbolFields, prj: &mut Project, pi: usize, si: usize) -> Result<(), String> {
         if self.label != before.label || self.function_text != before.function_text {
             let f = function_mut(prj, pi, si)?;
-            f.label = self.label;
+            let (id, label) = (f.id, std::mem::replace(&mut f.label, self.label));
             f.function_text = self.function_text;
+            openecraft_core::model::plugs::relabelled(prj, id, &label);
         }
         let s = &mut prj.pages[pi].symbols[si];
         s.pins = self.pins;
@@ -140,6 +142,16 @@ impl WireFields {
             && self.labels.iter().zip(&other.labels).all(|(a, b)| same_label(a, b))
     }
 
+    /// The fields of wire `wi` of page `pi`, with the core it shows: that of the row of its
+    /// connection (plan 2.29 PR 3b-2), else its own.
+    pub fn shown(prj: &Project, pi: usize, wi: usize) -> WireFields {
+        let w = &prj.pages[pi].wires[wi];
+        let core = openecraft_core::line::cores_of(prj, &w.cable).into_iter().find(|c| c.0 == pi && c.1 == w.id).map_or_else(|| w.core.clone(), |c| c.2);
+        WireFields { core, ..WireFields::of(w) }
+    }
+
+    /// Writes the fields onto `w` but the core, which goes onto the row of its connection
+    /// ([`openecraft_core::line::assign`]).
     fn put(self, w: &mut Wire) {
         w.color = self.color;
         w.cross_section = self.cross_section;
@@ -151,7 +163,6 @@ impl WireFields {
         if w.cable != self.cable {
             w.set_cable(self.cable);
         }
-        w.core = self.core;
         w.core_offset = self.core_offset;
         w.cable_offset = self.cable_offset;
         w.labels = self.labels;
@@ -167,6 +178,10 @@ pub enum BoxEdit {
     /// The connection points a pin view shows.
     Pins(Vec<String>),
     Resize(R),
+    /// Its texts in the scale of the page.
+    ScaleTexts(bool),
+    /// The tag of the box around it before its own.
+    Nested(bool),
 }
 
 /// A page as the pane drew it: its position and its id. Old files repeat page ids, so an edit
@@ -190,10 +205,6 @@ pub enum Open {
     PageDescription { page: PageRef, text: String },
     /// The function text of several symbols.
     FunctionText { page: PageRef, symbols: Vec<u64>, text: String },
-    /// The mirror of several symbols, written as it is (their wires stay).
-    Mirror { page: PageRef, symbols: Vec<u64>, mirror: bool },
-    /// Colour, cross-section, type and class of several wires: only the fields given, the others stay as each wire has them.
-    Wires { page: PageRef, wires: Vec<u64>, color: Option<String>, cross_section: Option<String>, wire_type: Option<String>, class: Option<String> },
     Wire { page: PageRef, wire: u64, before: Box<WireFields>, after: Box<WireFields> },
     /// The number of a connection: its wires as (page, wire id).
     WireNumber { wires: Vec<(PageRef, u64)>, number: String },
@@ -214,6 +225,8 @@ pub enum Open {
     Property { object: properties::Object, key: String, value: String },
     /// The value of a property frozen as a value of its own (it followed a format).
     Freeze { object: properties::Object, key: String },
+    /// The value of a property for the whole project (empty: none).
+    ProjectValue { key: String, value: String },
 }
 
 /// A click of the pane: one named undo step each.
@@ -228,17 +241,29 @@ pub enum Step {
     ResetCoreLabels { page: PageRef, wire: u64 },
     /// Turns the symbol with its wires to `rot` quarter turns.
     Rotate { page: PageRef, symbol: u64, rot: u8 },
+    /// Sets the value of an input of the symbol (none: its default) by the command `set_symbol_inputs` of the
+    /// drawing plugin.
+    SymbolInput { symbol: u64, name: String, value: Option<String> },
+    /// Changes the values of a placed macro in place (none: not given any more) by the command `set_macro_values` of
+    /// the drawing plugin.
+    MacroValues { macro_box: u64, values: BTreeMap<String, Option<String>> },
     /// Moves the function to the device with the complete tag.
     MoveToDevice { page: PageRef, symbol: u64, tag: String },
     RenumberContact { page: PageRef, symbol: u64 },
     /// Removes the part of the row `index` of the device, which must be `number`.
-    RemovePart { tag: String, index: usize, number: String },
+    /// Removes the part reference `id` with its accessories (roadmap 2.22).
+    RemovePart { tag: String, id: u64 },
     AddAccessory { tag: String, number: String },
     ApplyDesignations { tag: String },
     /// Runs the command `rename_symbol_device` of the devices plugin.
     RenameDevice { symbol: u64, tag: String },
     /// Runs the command `assign_function_definition` of the properties plugin.
     FunctionDefinition { symbol: u64, key: String },
+    /// Runs the command `name` of a plugin with `args`, as the PLC tab does with those of the plugin `plc`.
+    Command { name: &'static str, args: serde_json::Value },
+    /// A suggestion of the dictionaries chosen under a text field: `text` sets the field, the translations of
+    /// `chosen` the project dictionary has not yet go into it.
+    Suggestion { text: Open, chosen: openecraft_core::translation::Suggestion },
 }
 
 /// What the pane collected while it was drawn.
@@ -277,7 +302,7 @@ fn function_mut(prj: &mut Project, pi: usize, si: usize) -> Result<&mut SymbolIn
         return Ok(&mut prj.pages[pi].symbols[si]);
     }
     let function = prj.editable_function(id)?;
-    prj.pages.iter_mut().flat_map(|p| &mut p.symbols).find(|s| s.id == function).ok_or_else(|| tr_fmt!("No symbol with id {}", id))
+    prj.pages.iter_mut().filter(move |p| p.symbols.iter().any(|s| s.id == function)).flat_map(|p| &mut p.symbols).find(|s| s.id == function).ok_or_else(|| tr_fmt!("No symbol with id {}", id))
 }
 
 fn wire_at(prj: &Project, page: PageRef, id: u64) -> Result<(usize, usize), String> {
@@ -289,8 +314,8 @@ fn assign_harness(prj: &mut Project, ends: &[(String, String)], tag: &str) -> Re
     if !tag.is_empty() && prj.harnesses.iter().all(|h| h.tag != tag) {
         return Err(tr_fmt!("No harness {}", tag));
     }
-    for (a, b) in ends {
-        harness::assign(prj, a, b, tag);
+    for key in openecraft_core::netlist::keys_of(prj, ends) {
+        harness::assign(prj, key.ok_or_else(|| tr("Unknown connection").to_string())?, tag);
     }
     Ok(())
 }
@@ -309,29 +334,16 @@ impl Open {
                     function_mut(prj, pi, si)?.function_text.clone_from(&text);
                 }
             }
-            Open::Mirror { page, symbols, mirror } => {
-                for id in symbols {
-                    let (pi, si) = symbol_at(prj, page, id)?;
-                    prj.pages[pi].symbols[si].mirror = mirror;
-                }
-            }
-            Open::Wires { page, wires, color, cross_section, wire_type, class } => {
-                for id in wires {
-                    let (pi, wi) = wire_at(prj, page, id)?;
-                    let w = &mut prj.pages[pi].wires[wi];
-                    for (field, value) in [(&mut w.color, &color), (&mut w.cross_section, &cross_section), (&mut w.wire_type, &wire_type), (&mut w.class, &class)] {
-                        if let Some(v) = value {
-                            field.clone_from(v);
-                        }
-                    }
-                }
-            }
             Open::Wire { page, wire, before, after } => {
                 let (pi, wi) = wire_at(prj, page, wire)?;
-                if !WireFields::of(&prj.pages[pi].wires[wi]).same(&before) {
+                if !WireFields::shown(prj, pi, wi).same(&before) {
                     return Err(changed().to_string());
                 }
+                let core = (after.core != before.core || after.cable != before.cable).then(|| after.core.clone());
                 after.put(&mut prj.pages[pi].wires[wi]);
+                if let Some(core) = core {
+                    openecraft_core::line::assign(prj, &[(pi, wire, core)]);
+                }
             }
             Open::WireNumber { wires, number } => {
                 let mut at = Vec::new();
@@ -385,6 +397,8 @@ impl Open {
                     BoxEdit::Tag(tag) => device_boxes::set_tag(prj, pi, id, &tag),
                     BoxEdit::Pins(pins) => device_boxes::show_pins(prj, pi, id, &pins)?,
                     BoxEdit::Resize(to) => device_boxes::resize(prj, pi, id, to)?,
+                    BoxEdit::ScaleTexts(on) => device_boxes::set_scale_texts(prj, pi, id, on)?,
+                    BoxEdit::Nested(nested) => device_boxes::nest(prj, pi, id, nested)?,
                 }
             }
             Open::PointBox { page, id, device_box } => {
@@ -399,6 +413,7 @@ impl Open {
             }
             Open::Property { object, key, value } => tables::set_property(prj, &object, &key, &value)?,
             Open::Freeze { object, key } => properties::freeze(prj, &object, &key).map(|_| ())?,
+            Open::ProjectValue { key, value } => properties::set_project_default(prj, &key, &value)?,
         }
         Ok(())
     }
@@ -436,17 +451,24 @@ pub fn properties_step(session: &mut Session, plugins: &Plugins, parts_db: &Part
             Ok(Some(tr_fmt!("{} of {} wires assigned to cores of {}", n, total, cable)))
         }
         Step::LeaveCable { page, wires } => edit_copy(session, "remove_wires_from_cable", |prj| {
+            let mut cores = Vec::new();
             for id in wires {
                 let (pi, wi) = wire_at(prj, page, id)?;
-                let w = &mut prj.pages[pi].wires[wi];
-                w.set_cable("");
-                w.core.clear();
+                prj.pages[pi].wires[wi].set_cable("");
+                cores.push((pi, id, String::new()));
             }
+            openecraft_core::line::assign(prj, &cores);
             Ok(())
         })
         .map(|()| None),
         Step::Harness { ends, tag } => {
-            edit_copy(session, "assign_connections_to_harness", |prj| assign_harness(prj, &ends, &tag))?;
+            // The command trims the tag: a harness with blanks around its own is out of its reach.
+            if tag == tag.trim() && plugins.command("assign_harness").is_some() {
+                let keys = openecraft_core::netlist::keys_of(&session.prj, &ends).into_iter().map(|k| k.map(|k| k.to_string())).collect::<Option<Vec<_>>>().ok_or_else(|| tr("Unknown connection").to_string())?;
+                run_named(session, plugins, "assign_harness", serde_json::json!({ "harness": tag, "connections": keys.join(";") }))?;
+            } else {
+                edit_copy(session, "assign_connections_to_harness", |prj| assign_harness(prj, &ends, &tag))?;
+            }
             Ok(Some(if tag.is_empty() { tr_fmt!("{} connections removed from their harness", ends.len()) } else { tr_fmt!("{} connections assigned to {}", ends.len(), tag) }))
         }
         Step::ResetCoreLabels { page, wire } => edit_copy(session, "reset_core_labels", |prj| {
@@ -471,12 +493,7 @@ pub fn properties_step(session: &mut Session, plugins: &Plugins, parts_db: &Part
             if prj.symbol(&s.sym).is_some_and(|d| s.func(&d) == Func::Terminal) {
                 strips::check_strip_change(prj, pi, si, &tag)?;
             }
-            let points = if device_boxes::is_box(&s) { device_boxes::points_of(prj, &prj.pages[pi], s.id) } else { Vec::new() };
-            prj.pages[pi].symbols[si].set_tag(tag.clone());
-            for p in prj.pages[pi].symbols.iter_mut().filter(|p| points.contains(&p.id)) {
-                p.tag.clone_from(&tag);
-            }
-            Ok(())
+            openecraft_core::placement_ops::retag(prj, symbol, &tag).map(|_| ())
         })
         .map(|()| None),
         Step::RenumberContact { page, symbol } => edit_copy(session, "renumber_contact", |prj| {
@@ -488,10 +505,12 @@ pub fn properties_step(session: &mut Session, plugins: &Plugins, parts_db: &Part
             Ok(())
         })
         .map(|()| None),
-        Step::RemovePart { tag, index, number } => edit_copy(session, "remove_device_part", |prj| {
-            let data = prj.devices.get_mut(&tag).filter(|d| d.parts.get(index).is_some_and(|p| p.number == number)).ok_or_else(|| changed().to_string())?;
-            data.parts.remove(index);
-            Ok(())
+        Step::RemovePart { tag, id } => edit_copy(session, "remove_device_part", |prj| {
+            let data = prj.devices.get_mut(&tag).ok_or_else(|| changed().to_string())?;
+            match openecraft_core::model::part_refs::remove(&mut data.parts, id).is_empty() {
+                true => Err(changed().to_string()),
+                false => Ok(()),
+            }
         })
         .map(|()| None),
         Step::AddAccessory { tag, number } => edit_copy(session, "add_device_accessory", |prj| parts::add_accessory(prj, parts_db, &tag, &number, 1).map(|_| ())).map(|()| None),
@@ -500,9 +519,44 @@ pub fn properties_step(session: &mut Session, plugins: &Plugins, parts_db: &Part
             Ok(())
         })
         .map(|()| None),
+        Step::SymbolInput { symbol, name, value } => run_named(session, plugins, "set_symbol_inputs", serde_json::json!({ "id": symbol, "values": { name: value } })).map(|_| None),
+        Step::MacroValues { macro_box, values } => {
+            let done = run_named(session, plugins, "set_macro_values", serde_json::json!({ "macro_box": macro_box, "values": values }))?;
+            let title = |key: &str| properties::valid_key(&session.prj, key).map_or(key.to_string(), |d| d.title().to_string());
+            let text = |o: &serde_json::Value, key: &str| o[key].as_str().unwrap_or_default().to_string();
+            let lost: Vec<String> = done["overwritten"].as_array().into_iter().flatten().map(|o| format!("{} {}: {}", text(o, "device"), title(&text(o, "property")), text(o, "value")).trim().to_string()).collect();
+            let mut notes = Vec::new();
+            if !lost.is_empty() {
+                notes.push(tr_fmt!("The macro wrote over values changed by hand: {}", lost.join("; ")));
+            }
+            let left: Vec<u64> = done["left"].as_array().into_iter().flatten().filter_map(serde_json::Value::as_u64).collect();
+            if !left.is_empty() {
+                notes.push(tr_fmt!("Did not follow the new values, check them: {}", left_items(&session.prj, &left)));
+            }
+            Ok((!notes.is_empty()).then(|| notes.join("\n")))
+        }
         Step::RenameDevice { symbol, tag } => run_named(session, plugins, "rename_symbol_device", serde_json::json!({ "id": symbol, "new_tag": tag })).map(|_| None),
         Step::FunctionDefinition { symbol, key } => run_named(session, plugins, "assign_function_definition", serde_json::json!({ "id": symbol, "function": key })).map(|_| None),
+        Step::Command { name, args } => run_named(session, plugins, name, args).map(|_| None),
+        Step::Suggestion { text, chosen } => edit_copy(session, "take_translation_suggestion", |prj| {
+            text.write(prj)?;
+            openecraft_core::translation::take(&mut prj.languages, &chosen);
+            Ok(())
+        })
+        .map(|()| None),
     }
+}
+
+/// What `left` of `set_macro_values` lists, to read: the symbols by their designations, wires and
+/// graphics by their number.
+fn left_items(prj: &Project, left: &[u64]) -> String {
+    let symbols = prj.pages.iter().flat_map(|p| &p.symbols).filter(|s| left.contains(&s.id));
+    let mut out: Vec<String> = symbols.map(|s| if s.label.is_empty() { s.tag.to_string() } else { format!("{}:{}", s.tag, s.label) }).collect();
+    let others = left.len() - out.len();
+    if others > 0 {
+        out.push(tr_fmt!("wires and graphics changed by hand ({})", others));
+    }
+    out.join("; ")
 }
 
 /// Writes what the pane collected: the open edits, then the steps. Every refusal is an error of

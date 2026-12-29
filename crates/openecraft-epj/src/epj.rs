@@ -43,7 +43,7 @@
 use crate::cabledef;
 use crate::frame::{self, Paper, PlotFrame};
 use crate::geom::p;
-use crate::macros;
+use crate::macros::{self, MacroExt};
 use crate::model::Project;
 use crate::parts::{self, PartsDb};
 use crate::routing;
@@ -410,11 +410,13 @@ fn name_cores(project: &mut Project, at: usize, line: &ema::CableLine, tag: &str
             (!name.is_empty()).then_some((i, name))
         })
     };
+    // The cores the wires show: on the rows of their connections (plan 2.29 PR 3b-2).
+    let shown = crate::line::cores_of(project, tag);
     let page = &project.pages[at];
     let crossed: Vec<Crossed> = cabledef::crossed_wires(page, line.a, line.b)
         .into_iter()
         .filter_map(|id| page.wires.iter().find(|w| w.id == id && w.cable == tag))
-        .map(|w| Crossed { wire: w.id, core: w.core.clone(), named: cabledef::wire_crossing(w, line.a, line.b).and_then(|(t, _)| name_at(line.a + (line.b - line.a) * t)) })
+        .map(|w| Crossed { wire: w.id, core: shown.iter().find(|s| s.0 == at && s.1 == w.id).map_or_else(|| w.core.clone(), |s| s.2.clone()), named: cabledef::wire_crossing(w, line.a, line.b).and_then(|(t, _)| name_at(line.a + (line.b - line.a) * t)) })
         .collect();
     if crossed.iter().all(|c| c.named.is_none()) {
         return Vec::new();
@@ -438,11 +440,8 @@ fn name_cores(project: &mut Project, at: usize, line: &ema::CableLine, tag: &str
     }
     list.extend(crossed.iter().map(|c| given[&c.wire].clone()));
     cable.cores = list.join(" ");
-    for w in &mut project.pages[at].wires {
-        if let Some(core) = given.remove(&w.id) {
-            w.core = core;
-        }
-    }
+    let cores: Vec<(usize, u64, String)> = given.into_iter().map(|(id, core)| (at, id, core)).collect();
+    crate::line::put_cores(project, &cores);
     used
 }
 
@@ -463,7 +462,7 @@ fn insert_page(project: &mut Project, after: usize, variant: &ema::Variant, key:
         objects.push(device.map_or("", |d| d.object.as_str()));
         symbol.set_tag("");
     }
-    let at = macros::insert_page(project, after, &page, &BTreeMap::new());
+    let at = macros::insert_clip_page(project, after, &page.resolve(&BTreeMap::new()), &page.page_description, crate::model::PageKind::Schematic);
     // The tag of a function has the structure texts of the box its place lies in (the
     // page itself names none), then its designation.
     let page = &mut project.pages[at];
@@ -525,7 +524,7 @@ fn add_cores(project: &mut Project, tag: &str, n: usize) {
 /// comes from the built-in catalog, if it has it.
 fn add_parts(project: &mut Project, tag: &str, named: &[PartRef]) {
     // Empty: `add_to_device` falls back to the built-in catalog by itself.
-    let db = PartsDb { parts: Vec::new() };
+    let db = PartsDb::new(Vec::new());
     for part in named {
         if !project.devices.get(tag).is_some_and(|d| d.parts.iter().any(|p| p.number == part.number)) {
             parts::add_to_device(project, &db, tag, &part.number, part.count);
@@ -540,7 +539,7 @@ fn one_main_function(project: &mut Project) {
     let mut seen = BTreeSet::new();
     let mut auxiliary = BTreeSet::new();
     for s in project.pages.iter().flat_map(|p| &p.symbols) {
-        let key = crate::symlib::scale_of(&s.sym).0;
+        let key = crate::symlib::library_key(&s.sym);
         if !s.tag.is_empty() && key.contains(":device:") && !seen.insert(s.tag.clone()) {
             auxiliary.insert(key.to_string());
         }

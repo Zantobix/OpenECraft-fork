@@ -35,6 +35,12 @@ pub struct Incoming {
 }
 
 impl Incoming {
+    /// A message with where its answer goes.
+    pub fn new(message: Value) -> (Incoming, Receiver<Option<Value>>) {
+        let (reply, answer) = channel();
+        (Incoming { message, reply }, answer)
+    }
+
     /// Answers the message; `None` for a notification.
     pub fn answer(self, reply: Option<Value>) {
         let _ = self.reply.send(reply);
@@ -45,6 +51,8 @@ pub struct Endpoint {
     port: u16,
     stop: Arc<AtomicBool>,
     incoming: Receiver<Incoming>,
+    /// The thread that listens; it holds the port until it ends.
+    listening: Option<std::thread::JoinHandle<()>>,
 }
 
 impl Endpoint {
@@ -57,19 +65,26 @@ impl Endpoint {
         let (tx, incoming) = channel();
         let stop = Arc::new(AtomicBool::new(false));
         let stopped = stop.clone();
-        std::thread::spawn(move || {
+        let listening = std::thread::spawn(move || {
             while !stopped.load(Ordering::Relaxed) {
                 match listener.accept() {
                     Ok((stream, _)) => {
                         let (tx, token, wake, stopped) = (tx.clone(), token.clone(), wake.clone(), stopped.clone());
-                        std::thread::spawn(move || serve(stream, port, &token, &tx, &wake, &stopped));
+                        std::thread::spawn(move || {
+                            let connection = stream.try_clone();
+                            serve(stream, port, &token, &tx, &wake, &stopped);
+                            // On Windows a program started meanwhile holds the connection too: closing it here does not end it.
+                            if let Ok(connection) = connection {
+                                let _ = connection.shutdown(std::net::Shutdown::Write);
+                            }
+                        });
                     }
                     Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => std::thread::sleep(Duration::from_millis(40)),
                     Err(_) => std::thread::sleep(Duration::from_millis(200)),
                 }
             }
         });
-        Ok(Endpoint { port, stop, incoming })
+        Ok(Endpoint { port, stop, incoming, listening: Some(listening) })
     }
 
     pub fn port(&self) -> u16 {
@@ -87,9 +102,15 @@ impl Endpoint {
     }
 }
 
+/// Stops listening and waits until the port is free, so that an endpoint started right
+/// after (a new token, the same port) can listen on it. Connections being served end on
+/// their own.
 impl Drop for Endpoint {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Relaxed);
+        if let Some(listening) = self.listening.take() {
+            let _ = listening.join();
+        }
     }
 }
 
@@ -325,6 +346,10 @@ fn headers_match(req: &Request, message: &Value) -> Result<(), (i64, String)> {
 }
 
 fn serve(stream: TcpStream, port: u16, token: &str, tx: &Sender<Incoming>, wake: &Wake, stopped: &AtomicBool) {
+    // Windows hands the non-blocking mode of the listener on to its connections.
+    if stream.set_nonblocking(false).is_err() {
+        return;
+    }
     let _ = stream.set_read_timeout(Some(Duration::from_secs(300)));
     let Ok(mut out) = stream.try_clone() else {
         return;

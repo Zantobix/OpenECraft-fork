@@ -44,6 +44,8 @@ pub struct FolderGraphics {
     /// A step of a fold stopped after its journal (`fold::Stopped::journaled`): the files seen
     /// are those it leaves, not those on the disk yet.
     stopped: AtomicBool,
+    /// A fold writes the files beside the window ([`FolderGraphics::set_folding`]).
+    folding: AtomicBool,
     /// The embedded files the graphics file of a page names, by page, with the hash of the
     /// file: kept from the open for the open cache ([`FolderGraphics::drawings`]).
     embedded: Mutex<BTreeMap<u64, (String, BTreeSet<String>)>>,
@@ -54,6 +56,11 @@ pub struct FolderGraphics {
     /// [`Project::share_drawn_ids`]: crate::model::Project::share_drawn_ids
     /// [`Project::new_id`]: crate::model::Project::new_id
     ids: DrawnIds,
+    /// Those of the projects saved into the folder instead of read from it
+    /// ([`FolderGraphics::share_ids`]).
+    joined: Mutex<Vec<DrawnIds>>,
+    /// Its loads wait for the front end ([`FolderGraphics::defer_loads`]).
+    deferred: AtomicBool,
 }
 
 impl std::fmt::Debug for FolderGraphics {
@@ -86,7 +93,7 @@ impl ProjectFolder {
     /// A source of the folder that no other open shares.
     pub(super) fn new_graphics(&self) -> Arc<FolderGraphics> {
         let (fs, dir, key) = (self.fs.clone(), self.dir().to_path_buf(), self.key());
-        Arc::new(FolderGraphics { fs, dir, key, loads: AtomicUsize::new(0), compared: AtomicUsize::new(0), cells: Mutex::default(), changed: Mutex::default(), embedded: Mutex::default(), ids: DrawnIds::default(), stopped: AtomicBool::new(false) })
+        Arc::new(FolderGraphics { fs, dir, key, loads: AtomicUsize::new(0), compared: AtomicUsize::new(0), cells: Mutex::default(), changed: Mutex::default(), embedded: Mutex::default(), ids: DrawnIds::default(), joined: Mutex::default(), deferred: AtomicBool::new(false), stopped: AtomicBool::new(false), folding: AtomicBool::new(false) })
     }
 
     /// Puts the pages of `prj` whose graphics file is in `drawn` (by page: what the file
@@ -145,6 +152,24 @@ impl FolderGraphics {
             }
         }
         out
+    }
+
+    /// Its pages shown load between frames instead of in the frame (`Page::graphics_ready`,
+    /// `page_graphics::load_requested`): a folder of the browser (plan 3.27 PR 12).
+    pub fn defer_loads(&self, on: bool) {
+        self.deferred.store(on, Ordering::Relaxed);
+    }
+
+    /// From now on the drawn IDs of the files another program changed reach the counter of `prj`
+    /// (and of its clones) too, whose pages this folder holds without having put them on disk
+    /// itself: saved into it, or restored with unsaved changes. Nothing of `prj` changes, and the
+    /// IDs of the folder it came from still reach it.
+    pub fn share_ids(&self, prj: &Project) {
+        let ids = &prj.id_floor.1;
+        let mut joined = self.joined.lock().unwrap_or_else(|e| e.into_inner());
+        if !self.ids.is(ids) && !joined.iter().any(|known| known.is(ids)) {
+            joined.push(ids.clone());
+        }
     }
 
     /// How many times a graphics file was read for a page (done-when 3 of plan 3.27).
@@ -216,6 +241,7 @@ impl FolderGraphics {
     /// kept for undo) is loaded, so that the folder it came from may go. `from`: the folder the
     /// project was saved to before, whose drawings undo steps may hold when no page does.
     pub fn adopt(self: &Arc<Self>, prj: &Project, from: Option<&Arc<FolderGraphics>>) -> Adopted {
+        self.share_ids(prj);
         let me: Arc<dyn GraphicsSource> = self.clone();
         let others = sources_of(prj, from, Some(&me));
         let mut adopted = Adopted::default();
@@ -249,6 +275,10 @@ impl FolderGraphics {
     pub fn binder<'a>(self: &'a Arc<Self>, keep: &'a dyn Fn(u64) -> bool) -> impl Fn(&Page) -> Option<(Arc<dyn GraphicsSource>, String, bool)> + 'a {
         let stamps = self.stamps();
         move |pg: &Page| {
+            // The files seen are not those on the disk until the fold is over.
+            if self.folding.load(Ordering::SeqCst) {
+                return None;
+            }
             let stamp = stamps.get(&pg.id)?;
             let graphics = pg.graphics_if_loaded()?;
             self.compared.fetch_add(1, Ordering::SeqCst);
@@ -271,6 +301,13 @@ impl FolderGraphics {
         self.stopped.store(stopped, Ordering::SeqCst);
     }
 
+    /// A fold beside the window begins (`true`) or is over, told by the thread that drops
+    /// drawings: meanwhile none is dropped nor put on disk, since the fold loads those whose files
+    /// it writes over ([`FolderGraphics::keep`]) and writes the files after that.
+    pub fn set_folding(&self, folding: bool) {
+        self.folding.store(folding, Ordering::SeqCst);
+    }
+
     /// Whether the folder has the page of the graphics file `rel`: that file alone is gone.
     fn has_page(&self, rel: &str) -> bool {
         self.fs.is_file(&self.dir.join(INDEX_FILE)) && graphics::page_file(rel).is_some_and(|page| self.fs.is_file(&self.dir.join(page)))
@@ -279,7 +316,7 @@ impl FolderGraphics {
     /// Notes what the folder now holds of `rel` (read by a load): the save takes it as read.
     fn seen(&self, rel: &str, content: Option<&[u8]>) {
         let Ok(mut all) = SEEN.lock() else { return };
-        let Some(seen) = all.get_mut(&self.key) else { return };
+        let Some(seen) = all.get_mut(&self.key).map(Arc::make_mut) else { return };
         match content {
             Some(content) => {
                 let path = self.dir.join(rel);
@@ -303,15 +340,19 @@ impl GraphicsSource for FolderGraphics {
             Err(e) => return Err(cannot_read(&path, &e)),
         };
         let now = content.as_deref().map(stamps::hash).unwrap_or_default();
+        // What the open read is what it holds still; another content may lie behind a link made since.
+        if now != hash {
+            storage::refuse_links(&*self.fs, &self.dir, [rel.as_str()])?;
+        }
         let drawing = match &content {
             None => Drawing::default(),
             Some(content) => {
                 let mut embedded = Files::new();
                 for named in storage::named_embedded(content) {
                     let name = &named[EMBEDDED.len()..];
-                    if let Ok(bytes) = self.fs.read(&self.dir.join(DOCUMENTS).join(name)) {
+                    if let Ok(bytes) = storage::read_embedded(&*self.fs, &self.dir.join(DOCUMENTS).join(name)) {
                         embedded.insert(named.clone(), bytes);
-                        if let Some(seen) = SEEN.lock().ok().as_mut().and_then(|all| all.get_mut(&self.key)) {
+                        if let Some(seen) = SEEN.lock().ok().as_mut().and_then(|all| all.get_mut(&self.key).map(Arc::make_mut)) {
                             seen.name(format!("{DOCUMENTS}/{name}"));
                         }
                     }
@@ -320,7 +361,11 @@ impl GraphicsSource for FolderGraphics {
             }
         };
         if now != hash {
-            self.ids.pass(drawing.graphics().summary().ids);
+            let ids = drawing.graphics().summary().ids;
+            for joined in self.joined.lock().unwrap_or_else(|e| e.into_inner()).iter() {
+                joined.pass(ids.iter().copied());
+            }
+            self.ids.pass(ids);
             self.seen(&rel, content.as_deref());
             let mut changed = self.changed.lock().unwrap_or_else(|e| e.into_inner());
             if !changed.contains(&rel) {
@@ -334,17 +379,26 @@ impl GraphicsSource for FolderGraphics {
         storage::graphics_file(g).ok().map(|file| stamps::hash(&file))
     }
 
-    // The folder's record of the file: what it last read or wrote of it.
+    // The folder's record of the file: what it last read or wrote of it. The host of the folder in
+    // another program may have removed the file since (a deleted page brought back by an undo here).
     fn holds(&self, page: u64, hash: &str) -> bool {
-        if self.stopped.load(Ordering::SeqCst) {
+        if self.stopped.load(Ordering::SeqCst) || self.folding.load(Ordering::SeqCst) {
             return false;
         }
-        let Ok(all) = SEEN.lock() else { return true };
-        let Some(seen) = all.get(&self.key) else { return true };
-        match seen.stamps.get(&graphics::path(page)) {
-            Some(stamp) => stamp.hash == hash,
+        let rel = graphics::path(page);
+        let stamp = {
+            let Ok(all) = SEEN.lock() else { return true };
+            let Some(seen) = all.get(&self.key) else { return true };
+            seen.stamps.get(&rel).map(|stamp| stamp.hash.clone())
+        };
+        match stamp {
+            Some(stamp) => stamp == hash && self.fs.is_file(&self.dir.join(rel)),
             None => hash.is_empty(),
         }
+    }
+
+    fn deferred(&self) -> bool {
+        self.deferred.load(Ordering::Relaxed)
     }
 
     fn register(&self, cell: Arc<DiskCell>) -> Arc<DiskCell> {

@@ -56,12 +56,12 @@ fn linked_devices_show_cross_references_in_both_schematics() {
     let mut prj = project();
     synchronize(&mut prj);
     let idx = Index::build(&prj);
-    let at_valve = cross_refs(&prj, &idx, 0, "-QM1");
+    let at_valve = crate::references::fluid(&prj, &idx, 0, "-QM1");
     assert_eq!(at_valve.len(), 1);
     assert!(at_valve[0].0.starts_with("-MB1 /1."), "{at_valve:?}");
     assert_eq!(at_valve[0].1, Some(0));
-    assert!(cross_refs(&prj, &idx, 0, "-MB1")[0].0.starts_with("-QM1 /1."));
-    assert!(cross_refs(&prj, &idx, 0, "-KF1").is_empty());
+    assert!(crate::references::fluid(&prj, &idx, 0, "-MB1")[0].0.starts_with("-QM1 /1."));
+    assert!(crate::references::fluid(&prj, &idx, 0, "-KF1").is_empty());
     let e = entries(&prj, &idx);
     assert_eq!(e.len(), 1);
     assert_eq!((e[0].tag.as_str(), e[0].solenoids, e[0].electrical[0].0.as_str()), ("-QM1", 1, "-MB1"));

@@ -317,6 +317,95 @@ fn sources_facing_each_other_wire_a_loop_that_is_reported() {
 }
 
 #[test]
+fn a_junction_whose_source_is_a_wire_end_joins_its_targets() {
+    for (gone, variant, left) in [("-K3", 3, ["-K1:A1", "-K2:A1"]), ("-K3", 4, ["-K1:A1", "-K2:A1"]), ("-K1", 1, ["-K2:A1", "-K3:A1"]), ("-K2", 2, ["-K1:A1", "-K3:A1"])] {
+        let mut prj = three_devices();
+        prj.pages[0].symbols.retain(|s| s.tag != gone);
+        tee(&mut prj, 0, p(100.0, 60.0), TeeDir::Down, variant);
+        let got: BTreeSet<String> = pairs(&prj).into_iter().flat_map(|(a, b)| [a, b]).collect();
+        assert_eq!(pairs(&prj).len(), 1, "variant {variant} without {gone}");
+        assert_eq!(got, left.map(String::from).into(), "variant {variant} without {gone}");
+        assert!(problems(&prj, &Netlist::build(&prj, false)).is_empty());
+    }
+}
+
+#[test]
+fn a_junction_whose_source_is_a_potential_joins_its_targets() {
+    let mut prj = three_devices();
+    prj.pages[0].symbols.retain(|s| s.tag != "-K3");
+    let pin = crate::symbols::builtin("pot_l1").unwrap().pins[0].pos;
+    sym(&mut prj, 0, "pot_l1", p(100.0 - pin.x, 86.0 - pin.y), "", "L1");
+    tee(&mut prj, 0, p(100.0, 60.0), TeeDir::Down, 3);
+    let open = Netlist::build(&prj, false);
+    assert!(open.nets.iter().any(|n| n.pins.len() == 3), "the potential is on the net of both devices");
+    let got = pairs(&prj);
+    assert_eq!(got.len(), 1);
+    assert_eq!(BTreeSet::from([got[0].0.as_str(), got[0].1.as_str()]), BTreeSet::from(["-K1:A1", "-K2:A1"]));
+}
+
+#[test]
+fn a_junction_without_a_source_hands_its_other_target_on() {
+    // -K3 starts the first junction, which reaches the second one at a target: its
+    // source is a wire end, so the wire from -K3 goes on to -K5.
+    let mut prj = two_junctions(3, 1);
+    prj.pages[0].symbols.retain(|s| s.tag != "-K4");
+    let got: BTreeSet<(String, String)> = pairs(&prj).into_iter().collect();
+    assert_eq!(got, BTreeSet::from([pair("-K3:A1", "-K1:A1"), pair("-K3:A1", "-K5:A1")]));
+}
+
+#[test]
+fn a_junction_without_a_source_joins_two_groups_with_one_wire() {
+    // The sources of the outer junctions face each other over the middle one, whose
+    // own source is a wire end: four devices need three wires, not one for each pair.
+    let mut prj = Project::default();
+    for (tag, x, y) in [("-K1", 60.0, 70.0), ("-K2", 100.0, 90.0), ("-K3", 180.0, 90.0), ("-K4", 220.0, 70.0)] {
+        sym(&mut prj, 0, "coil", p(x, y), tag, "");
+    }
+    for (a, b) in [
+        (p(60.0, 60.0), p(60.0, 66.0)),
+        (p(60.0, 60.0), p(100.0, 60.0)),
+        (p(100.0, 60.0), p(100.0, 86.0)),
+        (p(100.0, 60.0), p(140.0, 60.0)),
+        (p(140.0, 60.0), p(140.0, 40.0)),
+        (p(140.0, 60.0), p(180.0, 60.0)),
+        (p(180.0, 60.0), p(180.0, 86.0)),
+        (p(180.0, 60.0), p(220.0, 60.0)),
+        (p(220.0, 60.0), p(220.0, 66.0)),
+    ] {
+        wire(&mut prj, 0, a, b);
+    }
+    tee(&mut prj, 0, p(100.0, 60.0), TeeDir::Down, 2);
+    tee(&mut prj, 0, p(140.0, 60.0), TeeDir::Up, 3);
+    tee(&mut prj, 0, p(180.0, 60.0), TeeDir::Down, 1);
+    let got = pairs(&prj);
+    assert_eq!(got.len(), 3, "{got:?}");
+    let devices: BTreeSet<&str> = got.iter().flat_map(|(a, b)| [a.as_str(), b.as_str()]).collect();
+    assert_eq!(devices, BTreeSet::from(["-K1:A1", "-K2:A1", "-K3:A1", "-K4:A1"]));
+    let msgs: Vec<String> = problems(&prj, &Netlist::build(&prj, false)).into_iter().map(|i| i.message()).collect();
+    assert!(msgs.iter().all(|m| !m.contains("in a loop")), "{msgs:?}");
+}
+
+#[test]
+fn an_arrow_inside_a_wire_carries_its_connection_over_a_junction() {
+    // The arrow lies at the end of the wire (y 86) and in its middle (y 72).
+    for (y, explicit, joined) in [(86.0, true, true), (72.0, true, true), (72.0, false, false)] {
+        let mut prj = three_devices();
+        prj.pages[0].symbols.retain(|s| s.tag != "-K3");
+        prj.pages[0].values.set_explicit_wire_junctions(explicit);
+        let pin = crate::symbols::builtin("intr").unwrap().pins[0].pos;
+        sym(&mut prj, 0, "intr", p(100.0 - pin.x, y - pin.y), "", "A");
+        prj.pages.push(crate::model::Page::default());
+        prj.pages[1].values.set_explicit_wire_junctions(explicit);
+        sym(&mut prj, 1, "intr", p(100.0 - pin.x, 80.0 - pin.y), "", "A");
+        sym(&mut prj, 1, "coil", p(100.0, 40.0), "-K9", "");
+        wire(&mut prj, 1, p(100.0, 44.0), p(100.0, 80.0));
+        tee(&mut prj, 0, p(100.0, 60.0), TeeDir::Down, 1);
+        let to_k9 = pairs(&prj).iter().any(|(a, b)| a.starts_with("-K9") || b.starts_with("-K9"));
+        assert_eq!(to_k9, joined, "arrow at {y}, explicit junctions {explicit}");
+    }
+}
+
+#[test]
 fn the_connections_of_a_junction_are_those_of_its_net() {
     let mut prj = two_junctions(3, 3);
     // An unrelated connection elsewhere.
@@ -526,4 +615,84 @@ fn next_choice_cycles_through_every_routing_of_a_kind() {
     // A T-junction keeps its direction; only the routing changes.
     let t = Junction { dir: TeeDir::Left, ..Junction::new(JunctionKind::Tee, P::default()) };
     assert!(choices(&t).iter().all(|c| c.dir == TeeDir::Left));
+}
+
+#[test]
+fn the_arms_of_many_places_are_those_of_each() {
+    let mut seed = 5u32;
+    let mut below = |n: u32| {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (seed >> 16) % n
+    };
+    let (mut found, mut slanted) = (0, 0);
+    for _ in 0..200 {
+        let mut page = Page::new(1, "1", "", PageKind::Schematic);
+        // Some places are a little off the grid, about as far as a wire reaches.
+        let mut place = || p(4.0 * below(8) as f32, 4.0 * below(8) as f32) + p([0.0, 0.0, 0.004, -0.009][below(4) as usize], 0.0);
+        let at: Vec<P> = (0..40).map(|_| place()).collect();
+        for id in 1..=20 {
+            let (a, b) = (place(), place());
+            let b = [p(b.x, a.y), p(a.x, b.y), b][if id == 20 { 2 } else { id as usize % 2 }];
+            let bend = (id % 7 == 0).then_some([p(2.0, 0.0), p(0.0, 2.0)]);
+            page.wires.push(Wire { id, a, b, bend, ..Default::default() });
+        }
+        let each: Vec<_> = at.iter().map(|q| arms(&page, *q)).collect();
+        assert_eq!(arms_at(&page, &at), each);
+        found += each.iter().flatten().filter(|a| a.len() > 1).count();
+        slanted += each.iter().filter(|a| a.is_none()).count();
+    }
+    assert!(found > 500 && slanted > 50, "{found} {slanted}");
+    assert!(arms_at(&Page::new(1, "1", "", PageKind::Schematic), &[]).is_empty());
+}
+
+/// Two coils on each of three pages, joined by interruption points named by `names`:
+/// from page 1 to page 2 and to page 3, from the first page or on from the second one.
+fn arrows_over_three_pages(names: [&str; 2], chained: bool) -> Project {
+    let mut prj = Project::default();
+    let pin = crate::symbols::builtin("intr").unwrap().pins[0].pos;
+    let arrow = |prj: &mut Project, page: usize, x: f32, y: f32, name: &str| _ = sym(prj, page, "intr", p(x - pin.x, y - pin.y), "", name);
+    for page in 0..3 {
+        if page > 0 {
+            prj.pages.push(Page::new(page as u64 + 1, &(page + 1).to_string(), "", PageKind::Schematic));
+        }
+        // The first page has its coils at the left, the others at the right.
+        let coils = if page == 0 { [40.0, 80.0] } else { [80.0, 120.0] };
+        wire(&mut prj, page, p(40.0, 80.0), p(80.0, 80.0));
+        wire(&mut prj, page, p(80.0, 80.0), p(120.0, 80.0));
+        for (i, x) in coils.into_iter().enumerate() {
+            sym(&mut prj, page, "coil", p(x, 120.0), &format!("-K{}", 2 * page + i + 1), "");
+            wire(&mut prj, page, p(x, 80.0), p(x, 116.0));
+        }
+        tee(&mut prj, page, p(80.0, 80.0), TeeDir::Down, 1);
+    }
+    let first: &[&str] = if chained || names[0] == names[1] { &names[..1] } else { &names };
+    for (i, name) in first.iter().enumerate() {
+        let y = 80.0 - 20.0 * i as f32;
+        arrow(&mut prj, 0, 120.0, y, name);
+        if i > 0 {
+            wire(&mut prj, 0, p(120.0, 80.0), p(120.0, y));
+        }
+    }
+    arrow(&mut prj, 1, 40.0, 80.0, names[0]);
+    arrow(&mut prj, 2, 40.0, 80.0, names[1]);
+    if chained {
+        wire(&mut prj, 1, p(120.0, 80.0), p(160.0, 80.0));
+        tee(&mut prj, 1, p(120.0, 80.0), TeeDir::Down, 1);
+        arrow(&mut prj, 1, 160.0, 80.0, names[1]);
+    }
+    prj
+}
+
+#[test]
+fn arrows_of_one_name_on_three_pages_give_each_device_one_wire() {
+    for (names, chained) in [(["A", "A"], false), (["A", "A"], true), (["A", "B"], false), (["A", "B"], true)] {
+        let prj = arrows_over_three_pages(names, chained);
+        let got = pairs(&prj);
+        assert_eq!(got.len(), 5, "{names:?} {chained} {got:?}");
+        let devices: BTreeSet<&str> = got.iter().flat_map(|(a, b)| [a.as_str(), b.as_str()]).collect();
+        assert_eq!(devices.len(), 6, "{names:?} {chained} {got:?}");
+        assert!(got.iter().all(|(a, b)| a == "-K1:A1" || b == "-K1:A1"), "-K1 feeds all of them: {names:?} {chained} {got:?}");
+        let msgs: Vec<String> = problems(&prj, &Netlist::build(&prj, false)).into_iter().map(|i| i.message()).collect();
+        assert!(msgs.iter().all(|m| !m.contains("in a loop")), "{names:?} {chained} {msgs:?}");
+    }
 }

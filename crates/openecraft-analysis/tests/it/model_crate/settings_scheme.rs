@@ -1,13 +1,7 @@
-#![allow(unused_imports)]
 use openecraft_core::settings_scheme::*;
 // uses of the module
-use openecraft_core::model::checks::Level;
-use openecraft_core::model::graphics::{DefaultLayers, Layer};
-use openecraft_core::model::potentials::{PotentialDef, WireDefaults};
-use openecraft_core::model::{CrossRefs, Project, WireNumbering, WireSettings};
-use openecraft_i18n::{tr_const, tr_fmt};
-use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use openecraft_core::model::graphics::Layer;
+use openecraft_core::model::Project;
 use openecraft_core::sample::demo_project;
 
 #[test]
@@ -30,7 +24,7 @@ fn settings_go_from_one_project_to_another() {
     assert!(b.wire_colors);
     assert_eq!(b.wire_settings, a.wire_settings);
     assert_eq!(b.marking.wire_material, "SHOP.WIRE");
-    assert_eq!(b.check_settings.disabled_checks(), vec!["cables".to_string()]);
+    assert_eq!(b.checks().disabled_checks(), vec!["cables".to_string()]);
 }
 
 #[test]

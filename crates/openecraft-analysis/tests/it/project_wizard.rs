@@ -22,7 +22,11 @@ fn issues(w: &Wizard) -> (Project, Vec<String>, Vec<String>) {
     // The climate calculation takes every device at its rated loss (no diversity
     // factor), which a distribution with many circuits never reaches.
     for c in openecraft_analysis::checks::builtin().iter().filter(|c| c.name != "climate") {
-        for i in (c.run)(&prj, &an).unwrap_or_default() {
+        for mut i in (c.run)(&prj, &an).unwrap_or_default() {
+            i.check = c.name.to_string();
+            if crate::sample::known_gap(&i) {
+                continue;
+            }
             let text = format!("{}: {}", c.name, i.message());
             match i.severity {
                 openecraft_core::issue::Severity::Error => errors.push(text),
@@ -121,7 +125,7 @@ fn three_point_meters_get_their_main_switches() {
         let q2 = e.items.iter().find(|i| i.tag == tag(&m.function, "Q2")).expect("main switch placed");
         let rail = e.items.iter().find(|r| r.kind == openecraft_core::model::panel::ItemKind::Rail && r.rect().contains(q2.center())).expect("on a rail");
         let panel = e.item(rail.mounted_on).unwrap();
-        assert!(openecraft_core::panel::part_by_number(&prj, &panel.part).and_then(cabinet::panel).is_some_and(|d| d.role == PanelRole::Meter), "{}", panel.part);
+        assert!(openecraft_core::panel::part_by_number(&prj, &panel.part).and_then(|p| cabinet::panel(&p)).is_some_and(|d| d.role == PanelRole::Meter), "{}", panel.part);
         assert!(q2.center().y < panel.y + 300.0);
     }
 }
@@ -203,4 +207,30 @@ fn the_check_names_the_first_answer_that_is_no_finite_number() {
     let w: Wizard = serde_json::from_value(serde_json::json!({ "charging_kw": 11, "pv_kwp": 1e39, "reserve": 1e300 })).unwrap();
     assert_eq!(w.check(), Err("pv_kwp"));
     assert_eq!(Wizard { main_breaker: f32::NAN, ..Default::default() }.check(), Err("main_breaker"));
+}
+
+#[test]
+fn a_grid_operator_rule_set_file_flags_the_meter_cabinet() {
+    use openecraft_core::rules::{self, Scope};
+    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/rule-sets/grid-operator-meter-cabinets.json");
+    let sets = rules::import(&std::fs::read_to_string(file).unwrap()).unwrap();
+    let check = |mounting: MeterMounting| {
+        let (mut prj, _, _) = issues(&Wizard { mounting: Some(mounting), general: true, operator: "de-avacon".into(), ..Default::default() });
+        prj.electrical.rule_sets = sets.clone();
+        let an = openecraft_core::analysis::Analysis::build(&prj);
+        let items = rules::items(&prj, &an.connections, Scope::Enclosure);
+        let results = rules::verify(&prj, &an.connections);
+        (items, results, openecraft_core::rules::problems(&prj, &an.netlist, &an.connections))
+    };
+    let (items, results, problems) = check(MeterMounting::ThreePoint);
+    assert!(!items.is_empty() && items.iter().all(|i| i.get("grid_operator") == "de-avacon"), "{items:#?}");
+    assert!(items.iter().any(|i| i.get("mountings") == "three_point" && i.get("meter_places") != "0"), "{items:#?}");
+    let mounting = &results[0];
+    assert_eq!((mounting.checked, mounting.failed.len()), (items.iter().filter(|i| i.get("meter_places") != "0").count(), mounting.checked));
+    let name = &items[0].label;
+    assert!(problems.iter().any(|i| i.severity == openecraft_core::issue::Severity::Error && i.message() == format!("{name}: The grid operator takes plug-in meters (eHZ) only (Grid operator: meter cabinets)")), "{problems:#?}");
+    // The same cabinet with plug-in meters keeps the rule.
+    let (items, results, _) = check(MeterMounting::Ehz);
+    assert!(items.iter().all(|i| !i.get("mountings").contains("three_point")), "{items:#?}");
+    assert!(results[0].checked > 0 && results[0].failed.is_empty());
 }

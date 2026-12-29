@@ -3,10 +3,12 @@
 //! the shared [`Studio`].
 
 use crate::studio::Studio;
+use eframe::glow;
 use openecraft_canvas::simulation::reading_ui;
 use openecraft_core::engine::{CopyOnWrite, Origin};
 use openecraft_i18n::tr;
 use openecraft_shell::{shortcuts, style};
+use std::sync::Arc;
 
 /// What a canvas shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,7 +40,7 @@ pub fn setup(ctx: &egui::Context) {
 
 /// Draws a canvas: what the editor does around its views every frame (keys and
 /// gestures, the analysis before, the undo step after) with the view in between.
-pub fn show(ui: &mut egui::Ui, kind: Kind, studio: &mut Studio, gl: bool) {
+pub fn show(ui: &mut egui::Ui, kind: Kind, studio: &mut Studio, gl: Option<&Arc<glow::Context>>) {
     let ctx = ui.ctx().clone();
     style::set_dark(ui.visuals().dark_mode);
     openecraft_ui::nav::set(&ctx, studio.editor.gestures.nav(Default::default()));
@@ -54,9 +56,12 @@ pub fn show(ui: &mut egui::Ui, kind: Kind, studio: &mut Studio, gl: bool) {
             return;
         }
         match kind {
-            Kind::Schematic => schematic(ui, studio),
+            Kind::Schematic => {
+                studio.editor.use_graphics_card(gl);
+                schematic(ui, studio);
+            }
             Kind::Layout => {
-                studio.panel.gpu_3d = gl;
+                studio.panel.gpu_3d = gl.is_some();
                 studio.panel.keys_active = true;
                 let s = &mut studio.session;
                 let mut prj = CopyOnWrite::new(&s.prj);
@@ -104,7 +109,10 @@ fn schematic(ui: &mut egui::Ui, studio: &mut Studio) {
     let index = std::mem::take(&mut s.index);
     // As in the editor: a frame that writes the page gives its change as an edit that stays open.
     let mut prj = CopyOnWrite::with_copy(&s.prj, studio.page_copy.take(&s.prj));
+    studio.editor.shown_state = Some(s.shown_state());
+    s.analysis.behind = !s.analysis_current();
     let out = studio.editor.ui(ui, &mut prj, s.page, &index, &s.analysis);
+    s.analysis.behind = false;
     let ops = prj.ops();
     let copy = prj.into_copy().filter(|_| studio.editor.busy());
     s.index = index;

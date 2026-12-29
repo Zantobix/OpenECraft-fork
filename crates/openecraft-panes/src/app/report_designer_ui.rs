@@ -12,11 +12,12 @@ use openecraft_api::builtin::reports;
 use openecraft_api::Plugins;
 use openecraft_core::analysis::Analysis;
 use openecraft_core::ext::ReportSteps;
-use openecraft_core::forms::{Aggregate, ReportColumn, ReportDef, ReportRoot, ReportSort};
+use openecraft_core::forms::{report_definitions, Aggregate, ReportColumn, ReportDef, ReportRoot, ReportSort};
 use openecraft_core::model::Project;
 use openecraft_core::table::Table;
 use openecraft_i18n::{lang, tr, tr_const, tr_fmt, with_lang, Lang};
 use openecraft_ui::icons::{self, Icon};
+use openecraft_ui::row_menu;
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -38,7 +39,7 @@ impl ReportDesignerUi {
     pub fn edit_of(&mut self, project: u32, prj: &Project) -> &mut Edit {
         self.edits.entry(project).or_insert_with(|| {
             let mut edit = Edit::default();
-            edit.load(prj, prj.forms.report_defs.first().map(|d| d.name.as_str()).unwrap_or_default());
+            edit.load(prj, report_definitions(prj).first().map(|d| d.name.as_str()).unwrap_or_default());
             edit
         })
     }
@@ -104,7 +105,7 @@ impl Edit {
         if let Some((_, job)) = &self.job {
             job.cancel();
         }
-        let stored = prj.forms.report_defs.iter().find(|d| !name.is_empty() && d.name == name).cloned();
+        let stored = prj.library_report_definition(name).filter(|_| !name.is_empty()).cloned();
         let from = stored.as_ref().map(|d| d.name.clone()).unwrap_or_default();
         let draft = stored.unwrap_or_else(|| new_definition(prj));
         // The job stays until it ends, so that only one runs at a time.
@@ -128,12 +129,12 @@ impl Edit {
     /// Follows the project: undo, another user or an agent may have changed the stored definition. A draft without
     /// changes shows it as it is now, one with changes is kept.
     pub fn follow(&mut self, prj: &Project) {
-        let defs = &prj.forms.report_defs;
-        if !self.draft.name.is_empty() && (self.from.is_empty() || self.from == self.draft.name) && defs.contains(&self.draft) {
+        let same = |name: &str| prj.library_report_definition(name) == Some(&self.draft);
+        if !self.draft.name.is_empty() && (self.from.is_empty() || self.from == self.draft.name) && same(&self.draft.name) {
             (self.from, self.base, self.outside) = (self.draft.name.clone(), self.draft.clone(), false);
         } else if self.from.is_empty() {
             self.outside = false;
-        } else if let Some(stored) = defs.iter().find(|d| d.name == self.from) {
+        } else if let Some(stored) = prj.library_report_definition(&self.from) {
             if self.changed() {
                 self.outside = *stored != self.base;
             } else {
@@ -195,7 +196,7 @@ impl Edit {
 fn preview(prj: &Project, def: &ReportDef, steps: &ReportSteps, known: Option<Arc<DerivedRows>>, keep: &dyn Fn(Arc<DerivedRows>), cancelled: &dyn Fn() -> bool) -> Result<Preview, String> {
     report_def::check(prj, def)?;
     openecraft_core::frame::with_column_offsets(prj, || {
-        let needed = known.is_none() && def.root.analysed();
+        let needed = known.is_none() && def.root.analysed() && !def.is_step();
         let an = needed.then(|| openecraft_analysis::builtin_analysis(prj));
         let made = an.as_ref().and_then(|an| DerivedRows::of(prj, an, &def.root)).map(Arc::new);
         if let Some(rows) = &made {
@@ -213,6 +214,8 @@ fn preview(prj: &Project, def: &ReportDef, steps: &ReportSteps, known: Option<Ar
         if rows > PREVIEW_ROWS {
             table.rows.drain(PREVIEW_ROWS..rows);
             table.targets.drain(PREVIEW_ROWS..rows);
+            // The preview shows the plain texts.
+            table.parts.clear();
         }
         Ok(Preview { table, rows })
     })
@@ -220,14 +223,16 @@ fn preview(prj: &Project, def: &ReportDef, steps: &ReportSteps, known: Option<Ar
 
 /// A new definition: a free name, a list of the pages with their names.
 pub fn new_definition(prj: &Project) -> ReportDef {
-    let name = (1..).map(|i| format!("report_{i}")).find(|n| !prj.forms.report_defs.iter().any(|d| &d.name == n)).unwrap_or_default();
+    let name = (1..).map(|i| format!("report_{i}")).find(|n| prj.library_report_definition(n).is_none()).unwrap_or_default();
     ReportDef { name, columns: vec![ReportColumn { header: Cow::Owned(tr("Page").to_string()), format: "page.name".into(), ..ReportColumn::default() }], ..ReportDef::default() }
 }
 
-/// Stores the draft in the place of the definition it was loaded from, as `define_report` does.
+/// Stores the draft in the place of the definition it was loaded from, as `define_report` does; one loaded from a
+/// standard stays there, and the draft becomes the project's own under another name.
 pub fn save(prj: &mut Project, st: &Edit) -> Result<(), String> {
     reports::check_item(prj, &st.draft)?;
-    reports::store_definition(prj, &st.from, st.draft.clone())
+    let replacing = if prj.shadowed("report_definition", &st.from).is_some() { "" } else { st.from.as_str() };
+    reports::store_definition(prj, replacing, st.draft.clone())
 }
 
 /// Draws the pane for the window `project`; `view_only`: its project is only viewed here. Gives the page and item of
@@ -235,12 +240,14 @@ pub fn save(prj: &mut Project, st: &Edit) -> Result<(), String> {
 pub fn report_designer_pane(session: &mut Session, st: &mut ReportDesignerUi, plugins: &Plugins, project: u32, view_only: bool, ui: &mut egui::Ui) -> Option<(usize, u64)> {
     let st = st.edit_of(project, &session.prj);
     st.follow(&session.prj);
-    let names: Vec<String> = session.prj.forms.report_defs.iter().map(|d| d.name.clone()).filter(|n| !n.is_empty()).collect();
+    let names: Vec<String> = report_definitions(&session.prj).into_iter().map(|d| d.name.clone()).filter(|n| !n.is_empty()).collect();
+    let shadowed = session.prj.shadowed("report_definition", &st.from).map(str::to_string);
     ui.horizontal_wrapped(|ui| {
         let shown = if st.from.is_empty() { tr("New report definition").to_string() } else { st.from.clone() };
         egui::ComboBox::from_id_salt("report_designer_pick").selected_text(shown).show_ui(ui, |ui| {
             for n in &names {
-                if ui.selectable_label(*n == st.from, n.as_str()).clicked() && *n != st.from {
+                let label = session.prj.shadowed("report_definition", n).map_or_else(|| n.clone(), |standard| tr_fmt!("{} (standard {})", n, standard));
+                if ui.selectable_label(*n == st.from, label).clicked() && *n != st.from {
                     st.open(&session.prj, n);
                 }
             }
@@ -257,7 +264,7 @@ pub fn report_designer_pane(session: &mut Session, st: &mut ReportDesignerUi, pl
                 (st.from, st.base, st.outside, st.ask) = (st.draft.name.clone(), st.draft.clone(), false, None);
             }
         }
-        let can_delete = !view_only && !st.from.is_empty();
+        let can_delete = !view_only && !st.from.is_empty() && shadowed.is_none();
         if why(ui.add_enabled_ui(can_delete, |ui| icons::button(ui, Icon::Delete, tr("Delete report definition"))).inner).clicked() {
             match edit_copy(session, "delete_report", |prj| reports::delete_definition(prj, &st.from)) {
                 Ok(()) => st.load(&session.prj, ""),
@@ -265,6 +272,9 @@ pub fn report_designer_pane(session: &mut Session, st: &mut ReportDesignerUi, pl
             }
         }
     });
+    if let Some(standard) = &shadowed {
+        ui.colored_label(crate::style::lock(), tr_fmt!("The report definition comes from the standard {}: give it another name to store it as the project's own", standard));
+    }
     if let Some(name) = st.ask.clone() {
         ui.horizontal_wrapped(|ui| {
             ui.colored_label(ui.visuals().warn_fg_color, tr_fmt!("Discard the unsaved changes of {}?", st.draft.name));
@@ -292,7 +302,10 @@ pub fn report_designer_pane(session: &mut Session, st: &mut ReportDesignerUi, pl
     egui::ScrollArea::vertical()
         .id_salt("report_designer_scroll")
         .show(ui, |ui| {
-            definition_ui(ui, &mut st.draft, plugins);
+            {
+                let _parent = row_menu::within(("report", &st.from));
+                definition_ui(ui, &mut st.draft, plugins);
+            }
             ui.separator();
             let now = ui.input(|i| i.time);
             let current = st.refresh(&session.prj, session.prj.generation(), plugins, ui.ctx(), now);
@@ -377,11 +390,13 @@ fn definition_ui(ui: &mut egui::Ui, d: &mut ReportDef, plugins: &Plugins) {
     let mut remove = None;
     egui::Grid::new("report_designer_groups").num_columns(2).show(ui, |ui| {
         for (i, g) in d.groups.iter_mut().enumerate() {
+            let menu = row_menu::begin(ui, ("group", &*g));
             field(ui, g);
             if icons::button(ui, Icon::Delete, tr("Remove")).clicked() {
                 remove = Some(i);
             }
             ui.end_row();
+            menu.end(ui);
         }
     });
     if let Some(i) = remove {
@@ -396,12 +411,14 @@ fn definition_ui(ui: &mut egui::Ui, d: &mut ReportDef, plugins: &Plugins) {
     egui::ScrollArea::horizontal().id_salt("report_designer_sorts_scroll").show(ui, |ui| {
         egui::Grid::new("report_designer_sorts").num_columns(3).show(ui, |ui| {
             for (i, s) in d.sorts.iter_mut().enumerate() {
-                ui.add(egui::TextEdit::singleline(&mut s.format).desired_width(220.0));
+                let menu = row_menu::begin(ui, ("sort", row_menu::content(s)));
+                ui.add(openecraft_ui::ui_kit::text_field(ui, &mut s.format, 220.0));
                 ui.checkbox(&mut s.descending, tr("Descending"));
                 if icons::button(ui, Icon::Delete, tr("Remove")).clicked() {
                     remove = Some(i);
                 }
                 ui.end_row();
+                menu.end(ui);
             }
         });
     });
@@ -431,8 +448,9 @@ fn columns_ui(ui: &mut egui::Ui, columns: &mut Vec<ReportColumn>) {
         ui.label("");
         ui.end_row();
         for (i, c) in columns.iter_mut().enumerate() {
+            let menu = row_menu::begin(ui, ("column", row_menu::content(c)));
             let mut header = c.header.to_string();
-            if ui.add(egui::TextEdit::singleline(&mut header).desired_width(140.0)).changed() {
+            if ui.add(openecraft_ui::ui_kit::text_field(ui, &mut header, 140.0)).changed() {
                 c.header = Cow::Owned(header);
             }
             ui.add(egui::TextEdit::singleline(&mut c.format).code_editor().desired_width(220.0));
@@ -454,6 +472,7 @@ fn columns_ui(ui: &mut egui::Ui, columns: &mut Vec<ReportColumn>) {
                 remove = Some(i);
             }
             ui.end_row();
+            menu.end(ui);
         }
     };
     // Wider than a pane at the side of the window.

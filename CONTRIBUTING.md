@@ -3,6 +3,7 @@
 Thank you for helping. Bug reports, parts and symbols, translations, documentation and
 code are all welcome. The rules below are the short version of [AGENTS.md](AGENTS.md),
 which holds every convention of the code base (for people and AI agents alike).
+Everyone who takes part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## The clean room pledge
 
@@ -50,6 +51,8 @@ A contribution that breaks the pledge is removed, also after it was merged.
 
 ## Reporting bugs and asking for features
 
+- **Vulnerabilities:** never in a public issue; report them in private as the
+  [security policy](SECURITY.md) says.
 - **Bugs:** open an issue with the *Bug report* form. Name the version
   (*Help › About OpenECraft*, or `openecraft-cli --version`), the platform and whether
   it happened in the desktop app or the web editor. A small project file (`.oec`,
@@ -60,6 +63,8 @@ A contribution that breaks the pledge is removed, also after it was merged.
 - **Parts and catalogs:** the *Parts or catalog request* form asks for the
   manufacturer, the part numbers and the public data sheets. The bundled catalogs
   (`crates/openecraft-parts/catalogs/`) are compiled from public data sheets only.
+  Manufacturer prefix codes, how to claim a new one and how acquisitions keep published
+  part numbers: [Manufacturer prefixes](docs/features/parts.md#manufacturer-prefixes).
 - For larger changes, open an issue first, so that the design can be agreed before the
   work starts.
 
@@ -108,6 +113,28 @@ cargo clippy -p openecraft -p openecraft-parts-manager -p openecraft-website --t
   (`crates/openecraft-shell/src/commands.rs`, `ribbon.rs`), icons are vector paths in
   `openecraft_ui::icons`.
 - **Style:** match the surrounding code, keep comments as sparse as the existing ones.
+
+## Contributing a symbol
+
+A shipped symbol is one JSON file in `crates/openecraft-model/library/<standard>/symbol/`
+and needs no Rust change: draw it in the symbol editor of a project, save it with
+**Export as shipped symbol…** (or `openecraft-cli -p <project> export_symbol_file`),
+put the file into the folder of its standard, give it its item number
+(`cargo run -p openecraft-model --example number_items`) and its name in the four
+languages (a catalog line), and open a pull request with that. The clean room pledge holds for drawings as for code: draw the symbol from the
+standard, never trace a vendor's library. Details:
+[Contributing a symbol](docs/features/symbols.md#contributing-a-symbol).
+
+## Contributing a catalog
+
+A bundled catalog is a folder under `crates/openecraft-parts/catalogs/` with
+`catalog.json` and one file per part. Part numbers are `<prefix>.<rest>`, with the
+manufacturer prefix claimed as [Manufacturer prefixes](docs/features/parts.md#manufacturer-prefixes)
+describes: a short, unambiguous uppercase ASCII code registered in
+`crates/openecraft-parts/src/tidy.rs` in the same pull request. An EPLAN Data Portal
+code can be a useful reference for interoperability. The
+clean room pledge holds: compile the catalog from public data sheets, never from an
+export of a commercial parts database.
 
 ## Pull requests
 

@@ -20,6 +20,10 @@ pub struct Point {
     pub input: bool,
     pub analog_type: Option<String>,
     pub data_type: String,
+    /// DI, DO, AI, AO, or two of them for a multi-function point (`DI/DO`, E-10-013); empty: none given.
+    pub signal_type: String,
+    /// E.g. `4-20 mA` (E-10-011).
+    pub signal_range: String,
     pub channel: String,
     pub terminal: String,
     pub function_text: String,
@@ -30,10 +34,24 @@ pub struct Point {
     pub channel_index: Option<usize>,
     pub symbolic: String,
     pub direction: Option<bool>,
+    /// Function definition group (E-10-175): a supply point has no direction and no address.
+    pub group: crate::model::plc_hw::PointGroup,
+    /// Index of the subdevice of the card the point belongs to (E-10-157); 0: the card itself.
+    pub subdevice: u8,
 }
 
 impl Point {
     pub fn io_kind(&self) -> &'static str {
+        match self.group {
+            crate::model::plc_hw::PointGroup::PowerSupply => return "PS",
+            crate::model::plc_hw::PointGroup::CardSupply => return "CS",
+            _ => {}
+        }
+        let functions = crate::model::plc_hw::signal_functions(&self.signal_type);
+        if functions.len() > 1 {
+            // In either order (`DO/DI`).
+            return MULTI_KINDS.iter().find(|(f, _)| f.iter().all(|f| functions.contains(f))).map_or("IO", |(_, k)| k);
+        }
         if self.direction.is_none() { return "IO"; }
         match (self.analog_type.is_some(), self.input) {
             (true, true) => "AI", (true, false) => "AO",
@@ -42,7 +60,121 @@ impl Point {
     }
 }
 
-pub(crate) fn is_plc(symbols: &crate::symlib::Symbols, s: &SymbolInst) -> bool {
+/// The kinds of the multi-function points of two functions (E-10-013): input and analog of each.
+const MULTI_KINDS: [([(bool, bool); 2], &str); 2] = [([(true, false), (false, false)], "DI/DO"), ([(true, true), (false, true)], "AI/AO")];
+
+/// The channel data of a PLC point (F10.2): channel designation, signal type, signal range and data type.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ChannelData {
+    pub channel: String,
+    pub signal_type: String,
+    pub signal_range: String,
+    pub data_type: String,
+}
+
+impl ChannelData {
+    /// Fills what is empty from `other`.
+    fn or(mut self, other: ChannelData) -> ChannelData {
+        for (own, other) in [(&mut self.channel, other.channel), (&mut self.signal_type, other.signal_type), (&mut self.signal_range, other.signal_range), (&mut self.data_type, other.data_type)] {
+            if own.trim().is_empty() {
+                *own = other;
+            }
+        }
+        self
+    }
+
+    fn of_template(t: &crate::parts::FunctionTemplate) -> ChannelData {
+        ChannelData { channel: t.channel.clone(), signal_type: t.signal_type.clone(), signal_range: t.signal_range.clone(), data_type: t.data_type.clone() }
+    }
+
+    fn of_kept(p: &crate::model::plc_hw::CardPoint) -> ChannelData {
+        ChannelData { channel: p.channel.clone(), signal_type: p.signal_type.clone(), signal_range: p.signal_range.clone(), data_type: p.data_type.clone() }
+    }
+}
+
+/// The function templates of the cards' parts by the points they fill (F10.2), paired once per card.
+#[derive(Default)]
+pub(crate) struct Templates(HashMap<String, Vec<(crate::parts::PlacedFn, crate::parts::FunctionTemplate)>>);
+
+impl Templates {
+    /// The template the point `id` (the channel `channel` of a module symbol) of `card` fills.
+    pub(crate) fn of(&mut self, prj: &Project, card: &str, id: u64, channel: Option<usize>) -> Option<&crate::parts::FunctionTemplate> {
+        let pairs = self.0.entry(card.to_string()).or_insert_with(|| {
+            if prj.devices.get(card).is_some_and(|d| !d.parts.is_empty()) { crate::parts::pair_templates(prj, None, card).pairs } else { Vec::new() }
+        });
+        pairs.iter().find(|(f, _)| f.id == id && f.channel == channel).map(|(_, t)| t)
+    }
+}
+
+/// The channel data of a single PLC point: its own values, else those of the point its card keeps with the
+/// designation `terminal`, else those of the function template of the card's part it fills.
+pub fn channel_data(prj: &Project, s: &SymbolInst, terminal: &str, template: Option<&crate::parts::FunctionTemplate>) -> ChannelData {
+    let own = |key: &str| s.own(prj, key).map(|v| v.trim().to_string()).unwrap_or_default();
+    let mut data = ChannelData { channel: own("plc.channel_designation"), signal_type: own("plc.signal_type"), signal_range: own("plc.signal_range"), data_type: own("plc.data_type") };
+    if let Some(kept) = kept_point(prj, &s.tag, terminal) {
+        data = data.or(ChannelData::of_kept(kept));
+    }
+    match template {
+        Some(t) => data.or(ChannelData::of_template(t)),
+        None => data,
+    }
+}
+
+/// The point the card `card` keeps with the designation `designation` (F10.2).
+pub fn kept_point<'a>(prj: &'a Project, card: &str, designation: &str) -> Option<&'a crate::model::plc_hw::CardPoint> {
+    let designation = designation.trim();
+    prj.plc_cards.get(card)?.points.iter().find(|p| !designation.is_empty() && p.designation.trim() == designation)
+}
+
+/// The points cards keep that no placed point of their card has the designation of (F10.2): card and point, by card.
+pub fn unplaced_points(prj: &Project) -> Vec<(&str, &crate::model::plc_hw::CardPoint)> {
+    if prj.plc_cards.values().all(|c| c.points.is_empty()) {
+        return Vec::new();
+    }
+    let symbols = prj.symbol_table();
+    let mut placed: HashSet<(&str, &str)> = HashSet::new();
+    for s in prj.pages.iter().flat_map(|p| &p.symbols).filter(|s| prj.plc_cards.get(&s.tag).is_some_and(|c| !c.points.is_empty()) && is_plc(&symbols, s)) {
+        placed.extend(s.pins.iter().map(|pin| (s.tag.as_str(), pin.trim())));
+    }
+    let mut out: Vec<(&str, &crate::model::plc_hw::CardPoint)> = prj.plc_cards.iter()
+        .flat_map(|(card, c)| c.points.iter().map(move |p| (card.as_str(), p)))
+        .filter(|(card, p)| !placed.contains(&(*card, p.designation.trim())))
+        .collect();
+    out.sort_by(|a, b| natural_cmp(a.0, b.0).then_with(|| natural_cmp(&a.1.designation, &b.1.designation)));
+    out
+}
+
+/// The function definition group of a single PLC point (`plc.function_group`).
+pub fn point_group(prj: &Project, s: &SymbolInst) -> crate::model::plc_hw::PointGroup {
+    s.own(prj, "plc.function_group").map_or_else(Default::default, |v| crate::model::plc_hw::PointGroup::of(&v))
+}
+
+/// The subdevice a single PLC point names (`plc.subdevice`, E-10-157); 0: none.
+pub fn point_subdevice(prj: &Project, s: &SymbolInst) -> u8 {
+    s.own(prj, "plc.subdevice").and_then(|v| v.trim().parse().ok()).unwrap_or(0)
+}
+
+/// The subdevice whose own start byte a single PLC point counts from; 0: it counts with the points of its card,
+/// as one of a subdevice without a start byte and one whose address names the slot (Rockwell) do.
+pub(crate) fn counted_subdevice(prj: &Project, s: &SymbolInst, input: bool) -> u8 {
+    let sub = point_subdevice(prj, s);
+    let own = prj.plc_cards.get(&s.tag).and_then(|c| c.subdevices.iter().find(|d| d.index == sub)).and_then(|d| if input { d.input_start } else { d.output_start });
+    if own.is_some() && crate::plc_hw::scheme_of(prj, &s.tag) != crate::plc_hw::Scheme::Rockwell { sub } else { 0 }
+}
+
+/// Takes the address of a supply point away, which has none; tells whether it had one.
+pub fn clear_supply_address(prj: &mut Project, page: usize, sym: usize) -> bool {
+    let s = &prj.pages[page].symbols[sym];
+    let addressed = crate::plc_hw::parse_address(&s.label).is_some() || word_address(&s.label);
+    if !addressed || !point_group(prj, s).is_supply() {
+        return false;
+    }
+    prj.pages[page].symbols[sym].label = String::new();
+    true
+}
+
+/// A PLC point or module symbol (not an overview or graphic of one).
+pub fn is_plc(symbols: &crate::symlib::Symbols, s: &SymbolInst) -> bool {
     symbols.get(&s.sym).is_some_and(|d|s.func(&d)==Func::Plc || !d.plc_channels.is_empty() && !matches!(s.func(&d),Func::Overview|Func::Graphic))
 }
 
@@ -96,6 +228,7 @@ pub fn representations(prj: &Project, nl: &Netlist) -> Vec<Point> {
     // Designations of the pins of each net, built once (nets of potentials can have
     // thousands of pins on large projects).
     let mut by_net: HashMap<usize, Vec<(String, PinAt)>> = HashMap::new();
+    let mut templates = Templates::default();
     for (pi, pg) in prj.pages.iter().enumerate() {
         if !prj.analysed(pg) {
             continue;
@@ -103,7 +236,7 @@ pub fn representations(prj: &Project, nl: &Netlist) -> Vec<Point> {
         for (si, s) in pg.symbols.iter().enumerate() {
             let Some(def) = symbols.get(&s.sym).filter(|_|is_plc(&symbols,s)) else { continue };
             if !def.plc_channels.is_empty() {
-                v.extend(channels::points(prj,nl,pi,si,&def,&mut by_net));
+                v.extend(channels::points(prj,nl,pi,si,&def,&mut by_net,&mut templates));
                 continue;
             }
             let channel = def.plc_channel.as_ref();
@@ -141,6 +274,12 @@ pub fn representations(prj: &Project, nl: &Netlist) -> Vec<Point> {
                 .unwrap_or_default();
             let analog_type = analog.map(|a| a.data_type.clone()).or_else(|| def.analog_input().map(|_| word_type(&s.label)));
             let input = channel.map(|c| c.input).or_else(|| def.digital_input()).or_else(|| def.analog_input()).unwrap_or(false);
+            let group = point_group(prj, s);
+            let terminal = s.pins.get(signal_pin).cloned().unwrap_or_default();
+            let data = channel_data(prj, s, &terminal, templates.of(prj, &s.tag, s.id, None));
+            // The exports write the type of an analog point: the one chosen for it, as for a channel of a module.
+            let chosen = Some(&data.data_type).filter(|t| !t.is_empty() && !t.eq_ignore_ascii_case("BOOL"));
+            let analog_type = analog_type.map(|t| chosen.cloned().unwrap_or(t));
             v.push(Point {
                 page: pi,
                 sym: si,
@@ -148,16 +287,20 @@ pub fn representations(prj: &Project, nl: &Netlist) -> Vec<Point> {
                 card: s.tag.clone(),
                 address: s.label.clone(),
                 input,
-                data_type: analog_type.clone().unwrap_or_else(|| "Bool".into()),
+                data_type: Some(data.data_type).filter(|t| !t.is_empty()).or_else(|| analog_type.clone()).unwrap_or_else(|| "Bool".into()),
                 analog_type,
-                channel: def.plc_channel.as_ref().map(|c| c.designation.clone()).unwrap_or_default(),
-                terminal: s.pins.get(signal_pin).cloned().unwrap_or_default(),
+                signal_type: data.signal_type,
+                signal_range: data.signal_range,
+                channel: Some(data.channel).filter(|c| !c.is_empty()).or_else(|| def.plc_channel.as_ref().map(|c| c.designation.clone())).unwrap_or_default(),
+                terminal,
                 function_text: crate::text::function_text(prj, pi, s).replace('\n', " "),
                 connected,
                 location: crate::frame::reference(prj, pi, s.pos),
                 channel_index: None,
-                symbolic: s.values.get("plc.symbolic").cloned().unwrap_or_default(),
-                direction: Some(input),
+                symbolic: s.own(prj, "plc.symbolic").map(|v| v.into_owned()).unwrap_or_default(),
+                direction: (!group.is_supply()).then_some(input),
+                group,
+                subdevice: point_subdevice(prj, s),
             });
         }
     }
@@ -235,7 +378,7 @@ pub(crate) fn convert_analog(prj: &mut Project) -> usize {
 pub(crate) fn single_points(prj: &Project, symbols: &crate::symlib::Symbols, card: &str, input: bool, analog: bool) -> Vec<(usize, usize)> {
     let mut list = Vec::new();
     for (pi, pg) in prj.pages.iter().enumerate() {
-        for (si, s) in pg.symbols.iter().enumerate().filter(|(_, s)| s.tag == card) {
+        for (si, s) in pg.symbols.iter().enumerate().filter(|(_, s)| s.tag == card && !point_group(prj, s).is_supply()) {
             let Some(def) = symbols.get(&s.sym).filter(|d| d.plc_channels.is_empty()) else { continue };
             if (if analog { def.analog_input() } else { def.digital_input() }) == Some(input) {
                 list.push((pi, si));
@@ -249,6 +392,10 @@ pub(crate) fn single_points(prj: &Project, symbols: &crate::symlib::Symbols, car
 /// that name it) readdresses it. Returns the number of changed addresses.
 pub fn set_card(prj: &mut Project, card: &str, data: PlcCard) -> usize {
     let old = prj.plc_cards.get(card).cloned().unwrap_or_default();
+    let mut data = data;
+    if data.areas == old.areas {
+        data.follow_starts(&old);
+    }
     prj.plc_cards.insert(card.into(), data.clone());
     let rockwell = crate::plc_hw::scheme_of(prj, card) == crate::plc_hw::Scheme::Rockwell;
     let moved = (old.start_byte, old.output_byte) != (data.start_byte, data.output_byte) || (rockwell && old.slot != data.slot);
@@ -262,6 +409,19 @@ pub fn set_card(prj: &mut Project, card: &str, data: PlcCard) -> usize {
 pub fn readdress(prj: &mut Project, card: &str) -> usize {
     let symbols = prj.symbol_table();
     let mut changed = channels::readdress(prj,card);
+    let mut own = Vec::new();
+    for (pi, pg) in prj.pages.iter().enumerate() {
+        for (si, s) in pg.symbols.iter().enumerate() {
+            if s.tag == card && is_plc(&symbols, s) {
+                own.push((pi, si));
+            }
+        }
+    }
+    for (pi, si) in own {
+        if clear_supply_address(prj, pi, si) {
+            changed += 1;
+        }
+    }
     for (input, analog) in [(true, false), (false, false), (true, true), (false, true)] {
         let mut list = single_points(prj, &symbols, card, input, analog);
         if analog {
@@ -278,24 +438,32 @@ pub fn readdress(prj: &mut Project, card: &str) -> usize {
             let (sa, sb) = (&prj.pages[a.0].symbols[a.1], &prj.pages[b.0].symbols[b.1]);
             a.0.cmp(&b.0).then(sa.pos.x.total_cmp(&sb.pos.x)).then(sa.pos.y.total_cmp(&sb.pos.y))
         });
-        let reserved: HashSet<_> = list.iter().filter_map(|&(pi, si)| {
-            let def = symbols.get(&prj.pages[pi].symbols[si].sym)?;
-            def.plc_channel.as_ref().map(|c| u32::from(c.index))
-        }).collect();
-        let mut next = (0..).filter(|n| !reserved.contains(n));
         let prefix = list.iter().find_map(|&(pi, si)| crate::plc_hw::parse_word_address(&prj.pages[pi].symbols[si].label)).map(|(p, _)| p).filter(|p| own_prefix(p));
-        for (pi, si) in list {
-            let def = symbols.get(&prj.pages[pi].symbols[si].sym);
-            let ordinal = def.as_ref().and_then(|d| d.plc_channel.as_ref()).map_or_else(|| next.next().unwrap(), |c| u32::from(c.index));
-            let addr = if analog {
-                crate::plc_hw::card_word_address(prj, card, input, ordinal, prefix.as_deref())
-            } else {
-                crate::plc_hw::card_address(prj, card, input, ordinal)
-            };
-            let s = &mut prj.pages[pi].symbols[si];
-            if s.label != addr {
-                s.label = addr;
-                changed += 1;
+        // The points of a subdevice count from its own start byte (E-10-157).
+        let points: Vec<((usize, usize), u8)> = list.into_iter().map(|(pi, si)| ((pi, si), counted_subdevice(prj, &prj.pages[pi].symbols[si], input))).collect();
+        let mut subs: Vec<u8> = points.iter().map(|p| p.1).collect();
+        subs.sort_unstable();
+        subs.dedup();
+        for sub in subs {
+            let list: Vec<(usize, usize)> = points.iter().filter(|p| p.1 == sub).map(|p| p.0).collect();
+            let reserved: HashSet<_> = list.iter().filter_map(|&(pi, si)| {
+                let def = symbols.get(&prj.pages[pi].symbols[si].sym)?;
+                def.plc_channel.as_ref().map(|c| u32::from(c.index))
+            }).collect();
+            let mut next = (0..).filter(|n| !reserved.contains(n));
+            for (pi, si) in list {
+                let def = symbols.get(&prj.pages[pi].symbols[si].sym);
+                let ordinal = def.as_ref().and_then(|d| d.plc_channel.as_ref()).map_or_else(|| next.next().unwrap(), |c| u32::from(c.index));
+                let addr = if analog {
+                    crate::plc_hw::sub_word_address(prj, card, sub, input, ordinal, prefix.as_deref())
+                } else {
+                    crate::plc_hw::sub_address(prj, card, sub, input, ordinal)
+                };
+                let s = &mut prj.pages[pi].symbols[si];
+                if s.label != addr {
+                    s.label = addr;
+                    changed += 1;
+                }
             }
         }
     }
@@ -739,7 +907,7 @@ fn apply_legacy_texts(prj:&mut Project,domain:Option<&str>,texts:&[(String,Strin
         }
     }
     let mut n = 0;
-    for s in prj.pages.iter_mut().flat_map(|p| &mut p.symbols).filter(|s| cards.contains(&s.tag) && is_plc(&symbols, s) && symbols.get(&s.sym).is_some_and(|d|d.plc_channels.is_empty())) {
+    for s in prj.pages.iter_mut().filter(|p| p.symbols.iter().any(|s| cards.contains(&s.tag))).flat_map(|p| &mut p.symbols).filter(|s| cards.contains(&s.tag) && is_plc(&symbols, s) && symbols.get(&s.sym).is_some_and(|d|d.plc_channels.is_empty())) {
         let text = if analog(s) {
             local.get(&(local_key(&s.label), s.tag.clone())).copied()
         } else {
@@ -765,6 +933,16 @@ pub fn duplicate_addresses(prj: &Project, nl: &Netlist) -> Vec<(String, Vec<Poin
     by.into_values().filter(|v| v.len() > 1).map(|v| (v[0].address.clone(), v)).collect()
 }
 
+/// Symbolic addresses used by more than one point of an address space (E-10-036), compared
+/// without case as PLC tools do.
+pub fn duplicate_symbols(prj: &Project, nl: &Netlist) -> Vec<(String, Vec<Point>)> {
+    let mut by: BTreeMap<(String, String), Vec<Point>> = BTreeMap::new();
+    for p in points(prj, nl).into_iter().filter(|p| !p.symbolic.trim().is_empty()) {
+        by.entry((crate::plc_hw::card_domain(prj, &p.card), p.symbolic.trim().to_lowercase())).or_default().push(p);
+    }
+    by.into_values().filter(|v| v.len() > 1).map(|v| (v[0].symbolic.trim().to_string(), v)).collect()
+}
+
 /// Apply a PLC overview row without changing the other channels of its module.
 pub fn edit_point(prj:&mut Project,point:&Point,address:&str,symbolic:&str,comment:&str)->Result<bool,String> {
     use openecraft_i18n::tr_fmt;
@@ -782,10 +960,11 @@ pub fn edit_point(prj:&mut Project,point:&Point,address:&str,symbolic:&str,comme
     if !is_plc(&prj.symbol_table(),s) || prj.symbol(&s.sym).is_some_and(|d|!d.plc_channels.is_empty()) {
         return Err(tr_fmt!("No connection point {}",point.id));
     }
+    let (id, own) = (s.id, s.own(prj, "plc.symbolic").map(|v| v.into_owned()).unwrap_or_default());
     let s=&mut prj.pages[pi].symbols[si];
-    let changed=s.label!=address || s.function_text!=comment || s.values.get("plc.symbolic").map(String::as_str).unwrap_or_default()!=symbolic;
+    let changed=s.label!=address || s.function_text!=comment || own!=symbolic;
     s.label=address.into();s.function_text=comment.into();
-    if symbolic.is_empty() {s.values.remove("plc.symbolic");} else {s.values.insert("plc.symbolic".into(),symbolic.into());}
+    if own != symbolic {prj.put_function_value(id, "plc.symbolic", symbolic);}
     Ok(changed)
 }
 

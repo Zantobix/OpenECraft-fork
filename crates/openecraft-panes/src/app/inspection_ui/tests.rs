@@ -1,14 +1,6 @@
 use super::*;
+use crate::test_steps::{one_step, project, refused};
 use openecraft_core::analysis::Analysis;
-use openecraft_core::model::Project;
-
-fn project(session: &Session) -> Project {
-    Project::clone(&session.prj)
-}
-
-fn last_command(session: &Session) -> String {
-    session.history.log().entries().last().unwrap().txn.command.clone()
-}
 
 /// The demo with its analysis, and the report the pane shows.
 fn demo() -> (Session, Report) {
@@ -17,31 +9,6 @@ fn demo() -> (Session, Report) {
     let report = Report::of(&session.prj, &session.analysis.netlist, &session.analysis.connections);
     assert!(!report.circuits.is_empty(), "the demo has circuits fed from the mains");
     (session, report)
-}
-
-/// Runs `f`, checks that it wrote one undo step named `edit_inspection` that takes the project back exactly, and redoes it.
-fn one_step<R>(session: &mut Session, f: impl FnOnce(&mut Session) -> R) -> R {
-    let before = project(session);
-    let rev = session.history.rev;
-    let r = f(session);
-    let after = project(session);
-    assert_ne!(after, before, "the step changed the project");
-    assert_eq!(session.history.rev, rev + 1, "one undo step");
-    assert_eq!(last_command(session), "edit_inspection");
-    session.undo();
-    assert_eq!(project(session), before);
-    session.redo();
-    assert_eq!(project(session), after);
-    r
-}
-
-/// Checks that `f` was refused and left the project and the history as they were.
-fn refused(session: &mut Session, f: impl FnOnce(&mut Session) -> Result<(), String>) -> String {
-    let (before, rev, writes) = (project(session), session.history.rev, session.prj.writes());
-    let error = f(session).expect_err("refused");
-    assert_eq!((project(session), session.history.rev, session.prj.writes()), (before, rev, writes));
-    assert!(!session.has_open_ops());
-    error
 }
 
 #[test]
@@ -67,7 +34,7 @@ fn a_first_value_of_a_circuit_is_one_step_with_who_tests_the_date_and_the_voltag
     let (mut session, report) = demo();
     let circuit = report.circuits[0].circuit.clone();
     assert!(session.prj.inspection.result(&circuit).is_none());
-    one_step(&mut session, |s| inspection_step(s, &report, "Ann", Change::Circuit(circuit.clone(), Field::Continuity, "0,2".into()))).unwrap();
+    one_step(&mut session, "edit_inspection", |s| inspection_step(s, &report, "Ann", Change::Circuit(circuit.clone(), Field::Continuity, "0,2".into()))).unwrap();
     let result = session.prj.inspection.result(&circuit).unwrap();
     assert_eq!(Field::Continuity.get(result), "0,2");
     assert_eq!(Field::Tester.get(result), "Ann");
@@ -77,9 +44,9 @@ fn a_first_value_of_a_circuit_is_one_step_with_who_tests_the_date_and_the_voltag
 #[test]
 fn the_report_data_and_the_signature_are_one_step_each() {
     let (mut session, report) = demo();
-    one_step(&mut session, |s| inspection_step(s, &report, "Ann", Change::Header("client".into(), "ACME".into()))).unwrap();
+    one_step(&mut session, "edit_inspection", |s| inspection_step(s, &report, "Ann", Change::Header("client".into(), "ACME".into()))).unwrap();
     assert_eq!(session.prj.inspection.header.client, "ACME");
-    one_step(&mut session, |s| inspection_step(s, &report, "Ann", Change::Sign)).unwrap();
+    one_step(&mut session, "edit_inspection", |s| inspection_step(s, &report, "Ann", Change::Sign)).unwrap();
     assert_eq!(session.prj.inspection.header.signed_by, "Ann");
 }
 
@@ -121,4 +88,20 @@ fn a_step_commits_an_edit_still_open_first() {
     inspection_step(&mut session, &report, "Ann", Change::Header("client".into(), "ACME".into())).unwrap();
     assert_eq!(session.history.rev, rev + 2);
     assert!(!session.has_open_ops());
+}
+
+#[test]
+fn a_circuit_is_shown_by_its_menu_and_not_by_a_left_click_on_its_name() {
+    use crate::test_steps::{choose, click, row_menu};
+    let (_, report) = demo();
+    let c = &report.circuits[0];
+    let (mut st, ctx) = (InspectionUi::default(), egui::Context::default());
+    let mut pane = |ui: &mut egui::Ui| {
+        let mut jump = None;
+        circuit_card(ui, &mut st, c, &mut Vec::new(), &mut jump);
+        jump
+    };
+    assert_eq!(click(&ctx, &c.circuit, &mut pane), None);
+    assert_eq!(row_menu(&ctx, &c.circuit, 0, &mut pane), [tr("Show in the schematic")]);
+    assert_eq!(choose(&ctx, tr("Show in the schematic"), &mut pane).into_iter().flatten().collect::<Vec<_>>(), [c.target]);
 }

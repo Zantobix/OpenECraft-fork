@@ -42,6 +42,19 @@ pub struct Variant {
     /// structure boxes as native objects ([`crate::macros::eplan_window`] places them).
     #[serde(default, skip_serializing_if = "Connections::is_empty")]
     pub connections: Connections,
+    /// The device tag of a variant read as one symbol; known only where the file is read.
+    #[serde(skip)]
+    pub sole_device: String,
+    /// The drawn texts the placeholder objects assign, also in the symbols; known only where the file is read.
+    #[serde(skip)]
+    pub bound_texts: Vec<BoundText>,
+}
+
+/// A drawn text a placeholder object assigns ([`placeholder::Binding::place`]), in the coordinates of the variant.
+#[derive(Debug)]
+pub struct BoundText {
+    pub place: placeholder::Place,
+    pub prim: Prim,
 }
 
 /// The kind of the connection marker that stops automatic connections.
@@ -142,7 +155,7 @@ pub fn part_refs(el: &Element) -> Vec<PartRef> {
                 return None;
             }
             let count = props.attribute(&format!("P20101_{n}")).and_then(|c| c.trim().parse::<u32>().ok()).filter(|c| *c > 0).unwrap_or(1);
-            Some((n, PartRef { number: number.to_string(), count, total: false }))
+            Some((n, PartRef { number: number.to_string(), count, total: false, ..Default::default() }))
         })
         .collect();
     refs.sort_by_key(|(n, _)| *n);
@@ -253,6 +266,10 @@ struct Reader<'a> {
     logic: transfer::Logic,
     /// The directions each interruption point may connect in (empty: any).
     interruption_directions: Vec<Vec<crate::model::TeeDir>>,
+    /// The plug designations drawn (field 20406): text index, plug, connection point.
+    plug_texts: Vec<(usize, String, String)>,
+    /// What the placeholder objects of a window macro assign.
+    bound: BTreeSet<placeholder::Place>,
 }
 
 impl Reader<'_> {
@@ -300,9 +317,9 @@ impl Reader<'_> {
         }
         let width = width.unwrap_or(0.25);
         match primitive {
-            Prim::Line { a, b, .. } => Prim::Path { pts: vec![a, b], closed: false, fill: false, width, color, dashed },
-            Prim::Poly { pts, closed, fill } => Prim::Path { pts, closed, fill, width, color, dashed },
-            Prim::Text { pos, text, size, anchor, angle, valign, .. } => Prim::Text { pos, text, size, anchor, angle, color, valign },
+            Prim::Line { a, b, .. } => Prim::Path { pts: vec![a, b], closed: false, fill: false, width, color, dashed: dashed.into(), paint: Default::default() },
+            Prim::Poly { pts, closed, fill, .. } => Prim::Path { pts, closed, fill, width, color, dashed: dashed.into(), paint: Default::default() },
+            Prim::Text { pos, text, size, anchor, angle, width_factor, valign, .. } => Prim::Text { pos, text, size, anchor, angle, color, width_factor, valign },
             other => other,
         }
     }
@@ -316,12 +333,12 @@ impl Reader<'_> {
         };
         match el.name.as_str() {
             "S31x5" | "O31" if el.attribute("A531").is_some() || el.attribute("A532").is_some() => {
-                Some(Prim::Line { a: f.at(local_point("A531")?), b: f.at(local_point("A532")?), dashed: false })
+                Some(Prim::Line { a: f.at(local_point("A531")?), b: f.at(local_point("A532")?), dashed: Default::default(), color: None, width: 0.0 })
             }
             "S89x5" | "O89" => {
                 let a = local_point("A1651")?;
                 let b = local_point("A1652")?;
-                Some(Prim::Poly { pts: [a, p(b.x, a.y), b, p(a.x, b.y)].map(|q| f.at(q)).to_vec(), closed: true, fill: false })
+                Some(Prim::Poly { pts: [a, p(b.x, a.y), b, p(a.x, b.y)].map(|q| f.at(q)).to_vec(), closed: true, fill: false, color: None, width: 0.0, dashed: Default::default(), paint: Default::default() })
             }
             "S34x5" | "O34" => {
                 let pts = el
@@ -331,7 +348,7 @@ impl Reader<'_> {
                     .map(|s| Some(f.at(if s.is_empty() { P::default() } else { xy(s)? })))
                     .collect::<Option<Vec<_>>>()?;
                 // A623 = 0: an open polyline (rounded corners, edges of vendor drawings).
-                Some(Prim::Poly { pts, closed: el.attribute("A623") != Some("0"), fill: false })
+                Some(Prim::Poly { pts, closed: el.attribute("A623") != Some("0"), fill: false, color: None, width: 0.0, dashed: Default::default(), paint: Default::default() })
             }
             "S90x5" | "O90" => {
                 let a = local_point("A1661")?;
@@ -347,7 +364,7 @@ impl Reader<'_> {
                         f.at(center + p(c * radius.x, s * radius.y))
                     })
                     .collect();
-                Some(Prim::Poly { pts, closed: true, fill: false })
+                Some(Prim::Poly { pts, closed: true, fill: false, color: None, width: 0.0, dashed: Default::default(), paint: Default::default() })
             }
             "S30x5" | "O30" | "O83" => {
                 let style = el.child("S54x505");
@@ -371,6 +388,7 @@ impl Reader<'_> {
                     color: None,
                     angle: Some((-axis.y).atan2(axis.x).to_degrees()),
                     valign: crate::symbols::VAlign::Middle,
+                    width_factor: 1.0,
                 })
             }
             "S32x5" | "O32" => {
@@ -396,7 +414,7 @@ impl Reader<'_> {
                         f.at(center + radius * c + minor * s)
                     })
                     .collect();
-                Some(Prim::Poly { pts, closed: false, fill: false })
+                Some(Prim::Poly { pts, closed: false, fill: false, color: None, width: 0.0, dashed: Default::default(), paint: Default::default() })
             }
             _ => None,
         }
@@ -456,8 +474,17 @@ impl Reader<'_> {
         if lib == "SPECIAL" && (id != "40" || self.result.function_type == 4) && contact::decode(el, f, id, variant, &mut self.result.symbol) {
             return;
         }
-        // These variable boxes and the 2D part placement embed their own frame.
-        if lib == "SPECIAL" && matches!(id, "0" | "1" | "12") && pin.is_empty() && el.child("S89x5").is_some() {
+        if lib == "IEC_symbol" && contact::iec_point(el, f, &mut self.result.symbol) {
+            return;
+        }
+        // A function without a connection point (the main function of a PLC box, SPECIAL
+        // 14) has nothing to connect: its part data is all it carries.
+        if lib == "SPECIAL" && contact::no_point(el) {
+            return;
+        }
+        // These variable boxes and the 2D part placement embed their own frame; a black box
+        // whose points are left open (`n`, as Festo's sensors) has no point of its own either.
+        if lib == "SPECIAL" && matches!(id, "0" | "1" | "12") && (pin.is_empty() || open_points(el)) && el.child("S89x5").is_some() {
             return;
         }
         let reason = match (lib, id) {
@@ -510,6 +537,7 @@ impl Reader<'_> {
     }
 
     fn mapped_symbol(&mut self, symbol: &UserSymbol, el: &Element, f: Frame) {
+        let symbol = &*super::inputs::resolve(symbol, &Default::default()).0;
         // Native definitions use Y down. EMA drawing frames use Y up.
         let pt = |q: P| f.at(p(q.x, -q.y));
         let target = &mut self.result.symbol;
@@ -517,10 +545,10 @@ impl Reader<'_> {
             let transformed = match g {
                 Prim::Image { name, data, corners } => Prim::Image { name: name.clone(), data: data.clone(), corners: corners.map(pt) },
                 Prim::PartPicture { source, name, data, corners } => Prim::PartPicture { source: *source, name: name.clone(), data: data.clone(), corners: corners.map(pt) },
-                Prim::Line { a, b, dashed } => Prim::Line { a: pt(*a), b: pt(*b), dashed: *dashed },
-                Prim::Poly { pts, closed, fill } => Prim::Poly { pts: pts.iter().copied().map(pt).collect(), closed: *closed, fill: *fill },
+                Prim::Line { a, b, dashed, color, width } => Prim::Line { a: pt(*a), b: pt(*b), dashed: *dashed, color: *color, width: *width },
+                Prim::Poly { pts, closed, fill, color, width, dashed, paint } => Prim::Poly { pts: pts.iter().copied().map(pt).collect(), closed: *closed, fill: *fill, color: *color, width: *width, dashed: *dashed, paint: *paint },
                 Prim::Curve { pts, handles, closed, fill, style } => Prim::Curve { pts: pts.iter().copied().map(pt).collect(), handles: handles.iter().map(|h| h.map(pt)).collect(), closed: *closed, fill: *fill, style: *style },
-                Prim::Circle { c, r, fill, color } => Prim::Path {
+                Prim::Circle { c, r, fill, color, width, dashed, paint } => Prim::Path {
                     pts: (0..64)
                         .map(|i| {
                             let (s, cos) = (std::f32::consts::TAU * i as f32 / 64.).sin_cos();
@@ -529,19 +557,21 @@ impl Reader<'_> {
                         .collect(),
                     closed: true,
                     fill: *fill,
-                    width: 0.25,
-                    dashed: false,
+                    width: if *width > 0.0 { *width } else { 0.25 },
+                    dashed: *dashed,
                     color: *color,
+                    paint: *paint,
                 },
-                Prim::Path { pts, closed, fill, width, color, dashed } => Prim::Path {
+                Prim::Path { pts, closed, fill, width, color, dashed, paint } => Prim::Path {
                     pts: pts.iter().copied().map(pt).collect(),
                     closed: *closed,
                     fill: *fill,
                     width: *width,
                     color: *color,
                     dashed: *dashed,
+                    paint: *paint,
                 },
-                Prim::Text { pos, text, size, anchor, angle, color, valign } => {
+                Prim::Text { pos, text, size, anchor, angle, color, width_factor, valign } => {
                     let (s, c) = angle.unwrap_or_default().to_radians().sin_cos();
                     let axis = f.x * c + f.y * s;
                     Prim::Text {
@@ -552,6 +582,7 @@ impl Reader<'_> {
                         angle: Some((-axis.y).atan2(axis.x).to_degrees()),
                         color: *color,
                         valign: *valign,
+                        width_factor: *width_factor,
                     }
                 }
                 Prim::Field { kind, pos, size, anchor, angle } => Prim::Field {
@@ -571,6 +602,7 @@ impl Reader<'_> {
                     transformed.angle = (-axis.y).atan2(axis.x).to_degrees();
                     Prim::PropertyBlock(transformed)
                 }
+                Prim::When { .. } => continue,
             };
             target.prims.push(transformed);
         }
@@ -598,7 +630,7 @@ impl Reader<'_> {
             let pin = &symbol.pins[i % k];
             let name = if label.is_empty() { pin.label.as_str() } else { label };
             let label = if plug.is_empty() { name.to_string() } else { format!("{plug}.{name}") };
-            target.pins.push(UserPin { pos: pt(pin.pos), label, internal: false });
+            target.pins.push(UserPin { pos: pt(pin.pos), label, internal: false, ..Default::default() });
         }
         for pole in 0..poles {
             for &(a, b) in &symbol.bridges {
@@ -695,7 +727,7 @@ impl Reader<'_> {
             "O17" => {
                 self.function(el, f);
                 let static_contact = el.attribute("A1261").and_then(|id| self.libraries.get(id)).copied() == Some("SPECIAL")
-                    && matches!(el.attribute("A1262"), Some("13" | "17" | "20" | "22" | "34" | "35" | "37" | "40" | "391" | "392"));
+                    && matches!(el.attribute("A1262"), Some("13" | "17" | "20" | "22" | "34" | "35" | "37" | "40" | "391" | "392" | "393"));
                 self.logic.collect(el, &self.result.symbol, initial_pins, static_contact);
             }
             "O42" | "O59" | "O93" | "O33" | "O70" | "O106" => {
@@ -709,11 +741,20 @@ impl Reader<'_> {
                             self.unresolved(el, f, "visible connection-definition glyph unavailable");
                         }
                     }
-                    ("O93", Some("SPECIAL"), Some("18")) => {
+                    ("O93", Some("SPECIAL"), Some(id @ ("18" | "25"))) => {
                         self.marker(el, f, "potential connection point");
-                        self.unresolved(el, f, "potential master anchor unavailable");
+                        // The point lies on the wire: of its definition only the glyph is drawn.
+                        let key = format!("user:eplan-lib:SPECIAL:{id}:{}", el.attribute("A1263").unwrap_or(""));
+                        match self.mappings.iter().find(|s| s.key == key) {
+                            Some(mapping) => {
+                                let glyph = UserSymbol { pins: Vec::new(), ..mapping.clone() };
+                                self.mapped_symbol(&glyph, el, f);
+                            }
+                            None => self.unresolved(el, f, "potential master anchor unavailable"),
+                        }
                     }
-                    ("O106", Some("SPECIAL"), Some("323")) => {
+                    // A placeholder object: of SPECIAL 323, or without a symbol (Pilz).
+                    ("O106", Some("SPECIAL"), Some("323")) | ("O106", None, None) => {
                         self.result.placeholders.push(placeholder::read(el));
                         self.result.warnings.insert("placeholder alternatives retained; placement uses the saved state".into());
                     }
@@ -757,6 +798,7 @@ impl Reader<'_> {
                         return Ok(());
                     }
                     let g = self.styled(el, g);
+                    self.bound_text(placeholder::text_of(el), &g);
                     self.result.symbol.prims.push(g);
                 } else {
                     self.result.warnings.insert(el.name.clone());
@@ -769,7 +811,8 @@ impl Reader<'_> {
         }
         for c in &el.children {
             if c.name == "S53x5" {
-                self.property(el, c, f, el.name == "O17" && self.result.symbol.pins.len() > initial_pins);
+                let pins = if el.name == "O17" { initial_pins..self.result.symbol.pins.len() } else { 0..0 };
+                self.property(el, c, f, pins);
             } else {
                 self.walk(c, f, depth + 1)?;
             }
@@ -777,7 +820,15 @@ impl Reader<'_> {
         Ok(())
     }
 
-    fn property(&mut self, owner: &Element, field: &Element, f: Frame, native_pins: bool) {
+    /// Keeps the text `drawn` when a placeholder object assigns what it shows.
+    fn bound_text(&mut self, place: placeholder::Place, drawn: &Prim) {
+        if matches!(drawn, Prim::Text { .. }) && self.bound.contains(&place) {
+            self.result.bound_texts.push(BoundText { place, prim: drawn.clone() });
+        }
+    }
+
+    fn property(&mut self, owner: &Element, field: &Element, f: Frame, pins: std::ops::Range<usize>) {
+        let native_pins = !pins.is_empty();
         if field.attribute("A406") == Some("1") {
             return;
         }
@@ -786,8 +837,14 @@ impl Reader<'_> {
         let key = if sub == "0" { format!("P{id}") } else { format!("P{id}_{sub}") };
         let pos = field.attribute("A501").and_then(xy);
         let size = field.child("S54x505").and_then(|s| s.attribute("A961")).and_then(number).filter(|v| *v > 0.).unwrap_or(2.);
-        // Native pin labels follow the instance and stay editable after placement.
-        if id == "20038" && native_pins && self.result.symbol.show_pin_labels {
+        // Native pin labels follow the instance and stay editable after placement, on the
+        // side of the field (20036: the designation beside the point, as Festo's macros have it).
+        if matches!(id, "20038" | "20036" | "20028") && native_pins && self.result.symbol.show_pin_labels {
+            if let Some(side) = pos.filter(|_| id == "20036").and_then(|at| label_side(f.at(at) - f.origin)) {
+                for pin in pins {
+                    self.result.symbol.pin_label_sides.insert(pin, side);
+                }
+            }
             return;
         }
         let stored = owner.child("P11").and_then(|p| p.attribute(&key));
@@ -800,23 +857,45 @@ impl Reader<'_> {
             }
             return;
         }
-        let source = if stored.is_none() && sub == "0" {
-            match id {
-                "20038" => owner.attribute("A185"),
-                "20039" => owner.attribute("A186"),
-                "20406" => Some(plug(owner)),
-                _ => None,
-            }
-        } else {
-            None
+        // The designation and description of the n-th connection point (20028, 20029).
+        fn nth<'a>(list: Option<&'a str>, sub: &str) -> Option<&'a str> {
+            list?.split(';').nth(sub.parse::<usize>().ok()?.checked_sub(1)?)
+        }
+        let source = match (stored, id, sub) {
+            (Some(_), ..) => None,
+            (None, "20038", "0") => owner.attribute("A185"),
+            (None, "20039", "0") => owner.attribute("A186"),
+            (None, "20406", "0") => Some(plug(owner)),
+            (None, "20028", _) => nth(owner.attribute("A185"), sub),
+            (None, "20029", _) => nth(owner.attribute("A186"), sub),
+            _ => None,
         };
-        if let (Some(pos), Some(value)) = (pos, stored.or(source)) {
+        // The automatic function text (20031) shows the one that is assigned (20011).
+        let shown = if id == "20031" { "20011" } else { id };
+        let place = (owner.attribute("A1").unwrap_or("").to_string(), shown.to_string(), sub.to_string());
+        // The saved value set can leave it blank where another one does not. A tag has a field of its own.
+        let blank = (id != "20010" && self.bound.contains(&place)).then_some("");
+        if let (Some(pos), Some(value)) = (pos, stored.or(source).or(blank)) {
             let text = display_text(value);
             let text = if stored.is_none() && matches!(id, "20038" | "20039") { text.split(';').collect::<Vec<_>>().join("\n") } else { text };
-            if !text.trim().is_empty() {
-                let (anchor, below) = justification(field.child("S54x505"));
-                let pos = f.at(pos) + p(0., below * size);
-                let g = self.styled(field, Prim::Text { pos, text, size, anchor, angle: None, color: None, valign: crate::symbols::VAlign::Middle });
+            if !text.trim().is_empty() || blank.is_some() {
+                // Turned as its style says (the vertical function texts of Siemens' terminals).
+                let style = field.child("S54x505");
+                let turn = style.and_then(|s| s.attribute("A962")).and_then(number).unwrap_or_default();
+                let axis = f.x * turn.cos() + f.y * turn.sin();
+                let (anchor, below) = justification(style);
+                let pos = f.at(pos) + p(-axis.y, axis.x) * (below * size / axis.len().max(f32::EPSILON));
+                let degrees = (-axis.y).atan2(axis.x).to_degrees();
+                let angle = (degrees.abs() > 0.01).then_some(degrees);
+                let blank = text.trim().is_empty();
+                let g = self.styled(field, Prim::Text { pos, text, size, anchor, angle, color: None, width_factor: 1.0, valign: crate::symbols::VAlign::Middle });
+                self.bound_text(place, &g);
+                if blank {
+                    return;
+                }
+                if id == "20406" {
+                    self.plug_texts.push((self.result.symbol.prims.len(), plug(owner).into(), terminal_name(owner)));
+                }
                 self.result.symbol.prims.push(g);
             }
         } else if id == "20010" && owner.attribute("A1262") == Some("1") && pos.is_some() {
@@ -943,6 +1022,10 @@ pub fn decode_variant(v: &Element, source: &Source, which: Which) -> Result<Vari
     });
     let mut files = Vec::new();
     v.descendants("ExternalFile", &mut files);
+    let mut controls = Vec::new();
+    if !source.per_function {
+        v.descendants("O106", &mut controls);
+    }
     let mut r = Reader {
         definitions: defs.into_iter().filter_map(|e| Some((e.attribute("A1")?, e))).collect(),
         files: files.into_iter().filter_map(|e| Some((e.attribute("Path")?, e))).collect(),
@@ -964,10 +1047,14 @@ pub fn decode_variant(v: &Element, source: &Source, which: Which) -> Result<Vari
             placeholders: Vec::new(),
             cable_lines: Vec::new(),
             connections: Connections::default(),
+            sole_device: String::new(),
+            bound_texts: Vec::new(),
         },
         budget: 250_000,
         logic: Default::default(),
         interruption_directions: Vec::new(),
+        plug_texts: Vec::new(),
+        bound: controls.into_iter().flat_map(|el| placeholder::read(el).bindings).map(|b| b.place()).collect(),
     };
     let mut channel_pins = Vec::new();
     if function_type == 1 && !r.split_devices {
@@ -982,7 +1069,11 @@ pub fn decode_variant(v: &Element, source: &Source, which: Which) -> Result<Vari
     }
     if matches!(function_type, 1 | 2 | 4 | 6) {
         r.walk(v, Frame { origin: p(-origin.x, origin.y), x: p(1., 0.), y: p(0., -1.) }, 0)?;
+        once_per_plug(&mut r.result.symbol, std::mem::take(&mut r.plug_texts));
         connections::orient(&mut r.result, &r.interruption_directions);
+        if !source.per_function {
+            placeholder::link(&mut r.result, &functions, r.split_devices);
+        }
     } else {
         r.result.warnings.insert(format!("representation {function_type}"));
     }
@@ -995,6 +1086,9 @@ pub fn decode_variant(v: &Element, source: &Source, which: Which) -> Result<Vari
             r.result.symbol.plc_channel = None;
             r.result.warnings.insert("PLC channel requires an identifiable mapped signal terminal".into());
         }
+    }
+    if function_type == 1 && !r.split_devices && r.result.symbol.plc_channel.is_none() {
+        r.result.symbol.plc_channels = module_channels(&functions, &r.result.symbol.pins);
     }
     r.logic.finish(&mut r.result);
     for device in &mut r.result.devices {
@@ -1017,6 +1111,47 @@ pub fn decode_variant(v: &Element, source: &Source, which: Which) -> Result<Vari
     }
     r.result.symbol.ema_revision = Some(revision(&r.result.symbol));
     Ok(r.result)
+}
+
+/// EPLAN names a plug once, at its first connection point: of the plug designations the
+/// functions of one plug place, the one of the first connection point (in natural order)
+/// stays.
+fn once_per_plug(symbol: &mut UserSymbol, texts: Vec<(usize, String, String)>) {
+    let mut first = BTreeMap::<&str, (usize, &str)>::new();
+    for (index, plug, point) in &texts {
+        let e = first.entry(plug).or_insert((*index, point));
+        if openecraft_parts::natural_cmp(point, e.1).is_lt() {
+            *e = (*index, point);
+        }
+    }
+    let keep: BTreeSet<usize> = first.values().map(|(i, _)| *i).collect();
+    let drop: BTreeSet<usize> = texts.iter().map(|(i, _, _)| *i).filter(|i| !keep.contains(i)).collect();
+    let mut i = 0;
+    symbol.prims.retain(|_| {
+        i += 1;
+        !drop.contains(&(i - 1))
+    });
+}
+
+/// Whether the logic of a function leaves its connection points open: one point `n`.
+fn open_points(el: &Element) -> bool {
+    let points: Vec<_> = el.child("S61x183").into_iter().flat_map(|s| s.all("S16x1062")).collect();
+    matches!(points[..], [point] if point.attribute("A161") == Some("n"))
+}
+
+/// The side of a connection point a field at offset `d` from it is on (Y down).
+fn label_side(d: P) -> Option<crate::model::LabelSide> {
+    use crate::model::LabelSide;
+    if d.x.abs() < 0.01 && d.y.abs() < 0.01 {
+        return None;
+    }
+    Some(if d.x.abs() >= d.y.abs() {
+        if d.x > 0. { LabelSide::Right } else { LabelSide::Left }
+    } else if d.y > 0. {
+        LabelSide::Below
+    } else {
+        LabelSide::Above
+    })
 }
 
 /// Stamps a decoded definition changed by its importer with the revision of its new
@@ -1047,6 +1182,64 @@ fn unedited(symbol: &UserSymbol) -> bool {
             })
         }
     })
+}
+
+/// The channels of a PLC box (`A1381` 301) drawn with its connection points, as a complete
+/// module symbol has them: each point with a data type (`P20405`) and a direction (`A1383`
+/// 2 digital input, 3 digital output, 4 analog input, 5 analog output) is a channel, numbered
+/// per direction and signal in the order of its channel designation (`P20407`).
+fn module_channels(functions: &[&Element], pins: &[UserPin]) -> Vec<crate::symbols::PlcChannelDef> {
+    if !functions.iter().any(|el| el.attribute("A1381") == Some("301")) {
+        return Vec::new();
+    }
+    let number = |s: &str| -> u32 { s.rsplit(|c: char| !c.is_ascii_digit()).next().and_then(|n| n.parse().ok()).unwrap_or(u32::MAX) };
+    let mut channels: Vec<(bool, u32, crate::symbols::PlcChannelDef)> = functions
+        .iter()
+        .filter(|el| el.attribute("A1381") == Some("300") && matches!(el.attribute("A1382"), Some("1" | "99")))
+        .filter_map(|el| {
+            let (input, analog) = match el.attribute("A1383")? {
+                "2" => (true, false),
+                "3" => (false, false),
+                "4" => (true, true),
+                "5" => (false, true),
+                _ => return None,
+            };
+            let props = el.child("P11")?;
+            let data_type = props.attribute("P20405")?.trim();
+            let name = terminal_name(el);
+            let mut at = pins.iter().enumerate().filter(|(_, p)| !name.is_empty() && p.label == name).map(|(i, _)| i);
+            let pin = at.next().filter(|_| at.next().is_none())?;
+            let designation = props.attribute("P20407").unwrap_or("").trim().to_string();
+            let data_type = match data_type.to_ascii_uppercase().as_str() {
+                "" if analog => "Int".to_string(),
+                "" | "BOOL" => "Bool".to_string(),
+                "INT" => "Int".to_string(),
+                "WORD" => "Word".to_string(),
+                _ => data_type.to_string(),
+            };
+            Some((input, number(&designation), crate::symbols::PlcChannelDef {
+                key: format!("{}{name}", if input { "i" } else { "q" }),
+                index: 0,
+                input: Some(input),
+                analog,
+                data_type,
+                designation,
+                pins: vec![pin],
+                signal_pin: Some(pin),
+            }))
+        })
+        .collect();
+    channels.sort_by_key(|(input, n, c)| (!*input, c.analog, *n));
+    let mut next = [0u16; 4];
+    channels
+        .into_iter()
+        .map(|(input, _, mut c)| {
+            let space = usize::from(input) * 2 + usize::from(c.analog);
+            c.index = next[space];
+            next[space] += 1;
+            c
+        })
+        .collect()
 }
 
 fn digital_point(contacts: &[&Element], family: &str, libraries: &BTreeMap<&str, &str>) -> Option<crate::symbols::PlcChannel> {
@@ -1243,7 +1436,7 @@ pub fn import_project(project: &mut crate::model::Project, variants: &[Variant])
         {
             continue;
         }
-        let used = project.pages.iter().any(|page| page.symbols.iter().any(|s| super::scale_of(&s.sym).0 == new.key));
+        let used = project.pages.iter().any(|page| page.symbols.iter().any(|s| super::library_key(&s.sym) == new.key));
         if used {
             let map: Option<Vec<_>> = old
                 .pins
@@ -1263,7 +1456,7 @@ pub fn import_project(project: &mut crate::model::Project, variants: &[Variant])
             {
                 continue;
             }
-            for inst in project.pages.iter_mut().flat_map(|p| &mut p.symbols).filter(|i| super::scale_of(&i.sym).0 == new.key) {
+            for inst in project.pages.iter_mut().filter(|p| p.symbols.iter().any(|i| super::library_key(&i.sym) == new.key)).flat_map(|p| &mut p.symbols).filter(|i| super::library_key(&i.sym) == new.key) {
                 let mut labels: Vec<_> = new.pins.iter().map(|p| p.label.clone()).collect();
                 for (&index, label) in map.iter().zip(&inst.pins) {
                     labels[index] = label.clone();
@@ -1273,10 +1466,10 @@ pub fn import_project(project: &mut crate::model::Project, variants: &[Variant])
         }
         old.replace_with(new.clone());
         if let Some(channel) = &new.plc_channel {
-            let tags: BTreeSet<_> = project.pages.iter().flat_map(|p| &p.symbols).filter(|s| super::scale_of(&s.sym).0 == new.key).map(|s| s.tag.clone()).collect();
+            let tags: BTreeSet<_> = project.pages.iter().flat_map(|p| &p.symbols).filter(|s| super::library_key(&s.sym) == new.key).map(|s| s.tag.clone()).collect();
             for tag in tags {
                 let address = channel.address_for(project, &tag);
-                for s in project.pages.iter_mut().flat_map(|p| &mut p.symbols).filter(|s| super::scale_of(&s.sym).0 == new.key && s.tag == tag) {
+                for s in project.pages.iter_mut().filter(|p| p.symbols.iter().any(|s| s.tag == tag)).flat_map(|p| &mut p.symbols).filter(|s| super::library_key(&s.sym) == new.key && s.tag == tag) {
                     if s.label.is_empty() {
                         s.label = address.clone();
                     }

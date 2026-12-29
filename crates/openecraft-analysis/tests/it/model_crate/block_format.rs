@@ -1,17 +1,12 @@
-#![allow(unused_imports)]
-use std::collections::HashMap;
 use std::rc::Rc;
 use openecraft_core::block_format::*;
 // uses of the module
-use openecraft_core::format_lang::{self, Dialect, Elem, Expr, FormatError, Options, Program, Resolve, ResolveError, Seg, Step, Value};
+use openecraft_core::format_lang::{self, Options, Value};
 use openecraft_core::model::properties::{Binding, FormatDef, ObjectClass, PropDef, PropId};
 use openecraft_core::model::Project;
 use openecraft_core::properties::{self, Object, PropValue};
-use openecraft_core::schema::path::{self, Located, Node};
-use openecraft_core::schema::{self, Schema};
-use openecraft_i18n::tr_fmt;
-use openecraft_query::Fnv;
-use std::cell::{Cell, RefCell};
+use openecraft_core::schema::path;
+use openecraft_core::schema;
 use openecraft_core::model::properties::{DataType, Group, Library};
 use openecraft_core::model::DeviceData;
 use openecraft_core::properties::{define, get, origin, set, Origin};
@@ -798,7 +793,7 @@ fn the_sum_of_the_cross_sections_behind_the_connection_points_of_a_device() {
     let terms = terminals(&prj);
     assert!(terms.len() >= 6, "the terminals of -X1");
     for id in &terms {
-        set(&mut prj, &Object::Function(*id), "terminal.cross_section", "1.5").unwrap();
+        set(&mut prj, &Object::Function(*id), "terminal.cross_section", "1.5 mm2").unwrap();
     }
     let wired = eval(&prj, &motor(), "count(connection_points.target)").value.num().unwrap();
     let sum = eval(&prj, &motor(), "sum(connection_points.target.cross_section)");
@@ -809,7 +804,7 @@ fn the_sum_of_the_cross_sections_behind_the_connection_points_of_a_device() {
     def.unit_group = "area".into();
     def.unit = "mm²".into();
     define(&mut prj, def).unwrap();
-    assert_eq!(properties::display(&prj, &motor(), "user.wired"), format!("{} mm2", wired * 1.5));
+    assert_eq!(properties::display(&prj, &motor(), "user.wired"), format!("{} mm²", wired * 1.5));
     assert_eq!(error(&prj, &motor(), "user.wired"), None);
 }
 
@@ -931,7 +926,7 @@ fn a_format_with_sets_is_checked_and_its_cost_grows_with_the_project() {
     let unknown = check(&prj, ObjectClass::Device, "count(connection_pointz)");
     assert_eq!(unknown.errors.len(), 1, "{:?}", unknown.errors);
     // A set weighs by the largest one of the project.
-    let (small, big) = (SetSizes { functions: 1, connection_points: 1, target: 1, device_parts: 1 }, SetSizes::of(&prj));
+    let (small, big) = (SetSizes { functions: 1, connection_points: 1, target: 1, device_parts: 1, channels: 1, station_cards: 1 }, SetSizes::of(&prj));
     assert!(big.connection_points >= 6 && big.functions >= 1, "{big:?}");
     let program = program("sum(connection_points.target.cross_section)", &[]).unwrap();
     assert!(estimate_sets(&program, &big) > estimate_sets(&program, &small));
@@ -1035,7 +1030,7 @@ fn pin_symbol(node: &path::Node) -> u64 {
 }
 
 fn reader<'a>(prj: &'a Project, obj: &'a Object) -> Reader<'a> {
-    Reader { prj, obj, at: None, derived: None, bindings: &[], reads: Vec::new(), pending: 0, nodes: Vec::new(), handles: HashMap::new() }
+    Reader::new(prj, obj, &[])
 }
 
 #[test]

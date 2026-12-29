@@ -6,10 +6,15 @@
 //! sheets: a paper space layout per page in one DXF or DWG drawing ([`sheets`]). The
 //! symbols are block references with their fields as attributes, unless exploded.
 
+use openecraft_core::model::forms::FormItem;
 use openecraft_dxf::dxf_import::{self, DxfImport, DxfOptions};
+use openecraft_core::dxf::{DxfStyle, Guides, PictureFile};
+use openecraft_core::interchange::Proposal;
+use openecraft_core::model::symlib::UserSymbol;
 use openecraft_core::model::Project;
+use acadrust::io::dwg::{checksum::magic_sequence, crc::crc32};
 use acadrust::io::dxf::code_page::{self, LegacyEncoding};
-use acadrust::objects::ObjectType;
+use acadrust::objects::{Dictionary, ImageDefinitionReactor, ObjectType};
 use acadrust::types::{DxfVersion, Handle};
 use acadrust::{BlockRecord, CadDocument, DwgReadOptions, DwgReader, DwgWriter, DxfReader, DxfWriter, EntityType, Layer};
 use openecraft_i18n::{tr, tr_fmt};
@@ -28,7 +33,46 @@ pub fn is_dwg(bytes: &[u8]) -> bool {
 pub fn from_dxf(dxf: &str) -> Result<Vec<u8>, String> {
     let mut doc = DxfReader::from_reader(Cursor::new(dxf.as_bytes().to_vec())).and_then(|r| r.read()).map_err(|e| tr_fmt!("DWG export failed: {}", e))?;
     doc.version = VERSION;
-    DwgWriter::write_to_vec(&doc).map_err(|e| tr_fmt!("DWG export failed: {}", e))
+    written_dwg(&doc)
+}
+
+/// A drawing as a DWG file.
+fn written_dwg(doc: &CadDocument) -> Result<Vec<u8>, String> {
+    DwgWriter::write_to_vec(doc).map(with_second_header).map_err(|e| tr_fmt!("DWG export failed: {}", e))
+}
+
+/// Length of the encrypted file header of a drawing of AutoCAD 2004 and later: at 0x80
+/// and again at the end of the file, where its "second header address" points.
+const FILE_HEADER: usize = 0x6C;
+
+/// The empty system page header in front of the second copy of the file header.
+const EMPTY_PAGE: [u8; 20] = [0x3B, 0x0E, 0x63, 0x41, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0];
+
+/// The end of a drawing of AutoCAD 2004 and later as the ODA readers expect it (#1421):
+/// `acadrust` writes the second copy of the file header without the empty page header
+/// in front of it, which nanoCAD then reports as a drawing to repair. Inserts it and
+/// moves the address of the copy in both copies; other bytes are returned unchanged.
+fn with_second_header(mut dwg: Vec<u8>) -> Vec<u8> {
+    let magic = magic_sequence();
+    let xor = |bytes: &[u8]| bytes.iter().zip(magic).map(|(b, m)| b ^ m).collect::<Vec<u8>>();
+    let at = dwg.len().saturating_sub(FILE_HEADER);
+    if at < 0x100 + EMPTY_PAGE.len() || dwg[0x80..0x80 + FILE_HEADER] != dwg[at..] || dwg[at - EMPTY_PAGE.len()..at] == EMPTY_PAGE {
+        return dwg;
+    }
+    let mut header = xor(&dwg[at..]);
+    if !header.starts_with(b"AcFssFcAJMB\0") || header[0x34..0x3C] != (at as u64).to_le_bytes() {
+        return dwg;
+    }
+    header[0x34..0x3C].copy_from_slice(&((at + EMPTY_PAGE.len()) as u64).to_le_bytes());
+    header[0x68..].fill(0);
+    let crc = crc32(&header);
+    header[0x68..].copy_from_slice(&crc.to_le_bytes());
+    let header = xor(&header);
+    dwg[0x80..0x80 + FILE_HEADER].copy_from_slice(&header);
+    dwg.truncate(at);
+    dwg.extend_from_slice(&EMPTY_PAGE);
+    dwg.extend_from_slice(&header);
+    dwg
 }
 
 /// A DWG drawing as ASCII DXF text.
@@ -104,39 +148,99 @@ fn written_dxf(doc: &CadDocument) -> Result<String, acadrust::DxfError> {
     Ok(decode(&bytes, legacy_encoding(doc.version, &doc.header.code_page)).replace("\r\n", "\n"))
 }
 
-/// Pages as one drawing of AutoCAD 2004 in millimetres, side by side in model space as
-/// [`openecraft_core::dxf::pages_dxf_with`] draws them (`blocks`: the symbols as block references).
-pub fn pages_drawing(prj: &Project, an: &openecraft_core::analysis::Analysis, pages: &[usize], blocks: bool) -> Result<CadDocument, String> {
-    let dxf = openecraft_core::dxf::pages_dxf_with(prj, an, pages, blocks);
+/// A DXF drawing of [`openecraft_core::dxf`] as a drawing of AutoCAD 2004 in millimetres.
+fn drawing_2004(dxf: String) -> Result<CadDocument, String> {
     let mut doc = DxfReader::from_reader(Cursor::new(dxf.into_bytes())).and_then(|r| r.read()).map_err(|e| tr_fmt!("DXF export failed: {}", e))?;
     doc.version = VERSION;
     (doc.header.insertion_units, doc.header.measurement) = (4, 1);
     Ok(doc)
+}
+
+/// The user symbol `u` as an ASCII DXF drawing of AutoCAD 2004 ([`openecraft_core::dxf::symbol_dxf`]): its hatches, true
+/// colours and line weights are no part of older versions.
+/// `pictures`: the files its IMAGE objects name ([`openecraft_core::dxf::symbol_pictures`]), to be written beside it.
+/// `grid`: with the points of the grid ([`openecraft_core::dxf::symbol_dxf_with`]).
+pub fn symbol_dxf_2004(u: &UserSymbol, pictures: &[PictureFile], grid: bool, style: DxfStyle) -> Result<String, String> {
+    let mut doc = drawing_2004(openecraft_core::dxf::symbol_dxf_with(u, pictures, grid))?;
+    link_pictures(&mut doc);
+    dxf_in(doc, style)
+}
+
+/// The elements of a title block as a drawing of AutoCAD 2004 ([`openecraft_core::dxf::title_block_dxf`]): DXF text, or
+/// a DWG file.
+fn title_block_2004(items: &[FormItem], pictures: &[PictureFile], guides: Option<Guides>) -> Result<CadDocument, String> {
+    let mut doc = drawing_2004(openecraft_core::dxf::title_block_dxf(items, pictures, guides))?;
+    link_pictures(&mut doc);
+    Ok(doc)
+}
+
+pub fn title_block_dxf_2004(items: &[FormItem], pictures: &[PictureFile], guides: Option<Guides>, style: DxfStyle) -> Result<String, String> {
+    dxf_in(title_block_2004(items, pictures, guides)?, style)
+}
+
+pub fn title_block_dwg(items: &[FormItem], pictures: &[PictureFile], guides: Option<Guides>) -> Result<Vec<u8>, String> {
+    written_dwg(&title_block_2004(items, pictures, guides)?)
+}
+
+/// Enters the picture definitions into the dictionary of the drawing and links each picture with its definition, as
+/// AutoCAD expects them.
+fn link_pictures(doc: &mut CadDocument) {
+    let mut defs: Vec<Handle> = doc.objects.iter().filter(|(_, o)| matches!(o, ObjectType::ImageDefinition(_))).map(|(h, _)| *h).collect();
+    if defs.is_empty() {
+        return;
+    }
+    defs.sort_by_key(|h| h.value());
+    let root = doc.header.named_objects_dict_handle;
+    let mut names = Dictionary::new();
+    (names.handle, names.owner) = (doc.allocate_handle(), root);
+    for def in defs {
+        if let Some(ObjectType::ImageDefinition(d)) = doc.objects.get_mut(&def) {
+            d.owner = names.handle;
+            names.add_entry(d.file_name.rsplit_once('.').map_or(d.file_name.as_str(), |(stem, _)| stem), def);
+        }
+    }
+    if let Some(ObjectType::Dictionary(root)) = doc.objects.get_mut(&root) {
+        root.add_entry("ACAD_IMAGE_DICT", names.handle);
+    }
+    doc.objects.insert(names.handle, ObjectType::Dictionary(names));
+    let images: Vec<Handle> = doc.entities().filter(|e| matches!(e, EntityType::RasterImage(_))).map(|e| e.common().handle).collect();
+    for image in images {
+        let mut reactor = ImageDefinitionReactor::new(image);
+        (reactor.handle, reactor.owner) = (doc.allocate_handle(), image);
+        if let Some(EntityType::RasterImage(i)) = doc.get_entity_mut(image) {
+            i.definition_reactor_handle = Some(reactor.handle);
+        }
+        doc.objects.insert(reactor.handle, ObjectType::ImageDefinitionReactor(reactor));
+    }
+}
+
+/// Pages as one drawing of AutoCAD 2004 in millimetres, side by side in model space as
+/// [`openecraft_core::dxf::pages_dxf_with`] draws them (`blocks`: the symbols as block references).
+pub fn pages_drawing(prj: &Project, an: &openecraft_core::analysis::Analysis, pages: &[usize], blocks: bool) -> Result<CadDocument, String> {
+    let dxf = openecraft_core::dxf::pages_dxf_with(prj, an, pages, blocks);
+    drawing_2004(dxf)
 }
 
 /// The page `page` in the coordinates of its reference drawing `id` as a drawing of
 /// AutoCAD 2004 ([`openecraft_core::dxf::page_dxf_in_reference`]).
 pub fn reference_drawing(prj: &Project, an: &openecraft_core::analysis::Analysis, page: usize, id: u64, with_reference: bool, blocks: bool) -> Result<CadDocument, String> {
     let dxf = openecraft_core::dxf::page_dxf_in_reference(prj, an, page, id, with_reference, blocks)?;
-    let mut doc = DxfReader::from_reader(Cursor::new(dxf.into_bytes())).and_then(|r| r.read()).map_err(|e| tr_fmt!("DXF export failed: {}", e))?;
-    doc.version = VERSION;
-    (doc.header.insertion_units, doc.header.measurement) = (4, 1);
-    Ok(doc)
+    drawing_2004(dxf)
 }
 
 /// [`reference_drawing`] as a DWG file.
 pub fn reference_dwg(prj: &Project, an: &openecraft_core::analysis::Analysis, page: usize, id: u64, with_reference: bool, blocks: bool) -> Result<Vec<u8>, String> {
-    DwgWriter::write_to_vec(&reference_drawing(prj, an, page, id, with_reference, blocks)?).map_err(|e| tr_fmt!("DWG export failed: {}", e))
+    written_dwg(&reference_drawing(prj, an, page, id, with_reference, blocks)?)
 }
 
 /// [`pages_drawing`] as an ASCII DXF drawing of AutoCAD 2004.
-pub fn pages_dxf_2004(prj: &Project, an: &openecraft_core::analysis::Analysis, pages: &[usize], blocks: bool) -> Result<String, String> {
-    ascii_dxf(&pages_drawing(prj, an, pages, blocks)?)
+pub fn pages_dxf_2004(prj: &Project, an: &openecraft_core::analysis::Analysis, pages: &[usize], blocks: bool, style: DxfStyle) -> Result<String, String> {
+    dxf_in(pages_drawing(prj, an, pages, blocks)?, style)
 }
 
 /// [`pages_drawing`] as a DWG drawing.
 pub fn pages_dwg_with(prj: &Project, an: &openecraft_core::analysis::Analysis, pages: &[usize], blocks: bool) -> Result<Vec<u8>, String> {
-    DwgWriter::write_to_vec(&pages_drawing(prj, an, pages, blocks)?).map_err(|e| tr_fmt!("DWG export failed: {}", e))
+    written_dwg(&pages_drawing(prj, an, pages, blocks)?)
 }
 
 /// An entity of another drawing, to be added to this one: without its handles.
@@ -164,7 +268,7 @@ fn copy_blocks(doc: &mut CadDocument, page: &CadDocument) -> Result<(), String> 
         (own.handle, own.block_entity_handle, own.block_end_handle) = (doc.allocate_handle(), doc.allocate_handle(), doc.allocate_handle());
         (own.flags.has_attributes, own.base_point) = (record.flags.has_attributes, record.base_point);
         let owner = own.handle;
-        doc.block_records.add(own)?;
+        doc.block_records.add(own).map_err(|e| e.to_string())?;
         for e in page.entities_in_block(&record.name).filter(|e| !matches!(e, EntityType::Block(_) | EntityType::BlockEnd(_))) {
             let mut e = detached(e);
             e.common_mut().owner_handle = owner;
@@ -262,30 +366,55 @@ fn rename_layout(doc: &mut CadDocument, old: &str, new: &str) {
 }
 
 /// [`sheets`] as an ASCII DXF drawing.
-pub fn sheets_dxf(prj: &Project, an: &openecraft_core::analysis::Analysis, pages: &[usize], blocks: bool) -> Result<String, String> {
-    ascii_dxf(&sheets(prj, an, pages, blocks)?)
+pub fn sheets_dxf(prj: &Project, an: &openecraft_core::analysis::Analysis, pages: &[usize], blocks: bool, style: DxfStyle) -> Result<String, String> {
+    dxf_in(sheets(prj, an, pages, blocks)?, style)
+}
+
+/// `doc` as a DXF file in the style `style`.
+pub fn dxf_in(mut doc: CadDocument, style: DxfStyle) -> Result<String, String> {
+    let dxf = if style.utf8 {
+        doc.version = DxfVersion::AC1021;
+        written_dxf(&doc).map_err(|e| tr_fmt!("DXF export failed: {}", e))?
+    } else {
+        ascii_dxf(&doc)?
+    };
+    Ok(if style.index_colors || style.no_line_weights { openecraft_core::dxf::plainer(&dxf, style) } else { dxf })
 }
 
 /// A drawing as an ASCII DXF file: characters beyond ASCII as `\U+XXXX`, so the text
-/// means the same in the code page the drawing names.
+/// means the same in the code page the drawing names. The blanks at the ends of a text
+/// (group code 1) are written as their code too: readers trim the values.
 pub fn ascii_dxf(doc: &CadDocument) -> Result<String, String> {
     let dxf = written_dxf(doc).map_err(|e| tr_fmt!("DXF export failed: {}", e))?;
     let mut out = String::with_capacity(dxf.len());
-    for c in dxf.chars() {
-        if c.is_ascii() {
-            out.push(c);
-        } else {
-            for unit in c.encode_utf16(&mut [0; 2]) {
-                out.push_str(&format!("\\U+{unit:04X}"));
+    let mut lines = dxf.lines();
+    while let Some(code) = lines.next() {
+        out.push_str(code);
+        out.push('\n');
+        let Some(value) = lines.next() else { break };
+        let body = value.trim_matches(' ');
+        let blanks = |n: usize| if code.trim() == "1" && !body.is_empty() { "\\U+0020".repeat(n) } else { " ".repeat(n) };
+        out.push_str(&blanks(value.len() - value.trim_start_matches(' ').len()));
+        for c in body.chars() {
+            if c.is_ascii() {
+                out.push(c);
+            } else {
+                for unit in c.encode_utf16(&mut [0; 2]) {
+                    out.push_str(&format!("\\U+{unit:04X}"));
+                }
             }
         }
+        if !body.is_empty() {
+            out.push_str(&blanks(value.len() - value.trim_end_matches(' ').len()));
+        }
+        out.push('\n');
     }
     Ok(out)
 }
 
 /// [`sheets`] as a DWG drawing.
 pub fn sheets_dwg(prj: &Project, an: &openecraft_core::analysis::Analysis, pages: &[usize], blocks: bool) -> Result<Vec<u8>, String> {
-    DwgWriter::write_to_vec(&sheets(prj, an, pages, blocks)?).map_err(|e| tr_fmt!("DWG export failed: {}", e))
+    written_dwg(&sheets(prj, an, pages, blocks)?)
 }
 
 /// NC data of a sheet of an enclosure (face or leaf of the door) as DWG, like
@@ -318,6 +447,11 @@ pub fn read_linked(path: &std::path::Path) -> Result<(String, u64, u64), String>
     let bytes = std::fs::read(path).map_err(|e| tr_fmt!("Cannot read {}: {}", path.display(), openecraft_i18n::io_error(&e)))?;
     let (modified, size) = file_stamp(path);
     Ok((drawing_dxf(&bytes)?, modified, size))
+}
+
+/// What [`import_drawing`] would change ([`dxf_import::propose`]).
+pub fn propose_drawing(prj: &Project, bytes: &[u8], description: &str, after: usize, opts: DxfOptions) -> Result<Proposal, String> {
+    dxf_import::propose(prj, &drawing_dxf(bytes)?, description, after, opts)
 }
 
 /// Imports a DXF or DWG drawing, told apart by the content.

@@ -217,7 +217,7 @@ fn a_replacement_starts_a_new_segment_and_the_numbers_go_on() {
 fn whole_objects_are_journaled_as_field_names() {
     let (fs, dir) = folder();
     let mut journal = Journal::start(FolderSink::new(fs.clone(), &dir), 1, "s", 0, Timing::default());
-    let pages = TypedOp::set_field(FieldValue::pages(Vec::new()), FieldValue::pages(vec![Page::default(); 50]));
+    let pages = TypedOp::set_field(FieldValue::pages(Default::default()), FieldValue::pages(vec![Page::default(); 50].into()));
     journal.record(&Txn::new(ClientId(1), Origin::Editor, "paste", TIME, vec![Op::Typed(pages)])).unwrap();
     journal.flush().unwrap();
     let segment = &list(&*fs, &dir)[0];
@@ -234,6 +234,18 @@ fn a_transaction_without_a_time_gets_the_time_of_the_clock() {
     journal.flush().unwrap();
     let segment = &list(&*disk.fs, &disk.dir)[0];
     assert_eq!((segment.name.as_str(), segment.lines[0].time.as_str()), ("1-2026-12-04-s.jsonl", "2026-12-04T14:05:09.120Z"));
+}
+
+#[test]
+fn lines_name_the_author_set_from_then_on() {
+    let disk = Disk::new();
+    let mut journal = Journal::start(disk.clone(), 1, "s", 0, Timing::default());
+    journal.record(&txn("before")).unwrap();
+    journal.set_author("Ann");
+    journal.record(&txn("after")).unwrap();
+    journal.flush().unwrap();
+    let authors: Vec<String> = list(&*disk.fs, &disk.dir)[0].lines.iter().map(|l| l.author.clone()).collect();
+    assert_eq!(authors, ["", "Ann"]);
 }
 
 #[test]
@@ -255,7 +267,7 @@ fn the_caller_never_waits_for_a_slow_writer() {
     for i in 0..20 {
         journal.record(&txn(&format!("edit {i}"))).unwrap();
     }
-    assert!(started.elapsed() < Duration::from_millis(200), "recording took {:?}", started.elapsed());
+    assert!(started.elapsed() < openecraft_base::timing::limit(Duration::from_millis(200)), "recording took {:?}", started.elapsed());
     journal.flush().unwrap();
     assert_eq!(disk.seqs(), (1..=20).collect::<Vec<_>>());
 }
@@ -281,7 +293,7 @@ fn appended_lines_reach_the_disk_within_the_sync_time() {
     journal.record(&txn("one")).unwrap();
     let started = Instant::now();
     while journal.status().synced < 1 {
-        assert!(started.elapsed() < Duration::from_millis(500), "not flushed within the sync time");
+        assert!(started.elapsed() < openecraft_base::timing::limit(Duration::from_millis(500)), "not flushed within the sync time");
         std::thread::sleep(Duration::from_millis(5));
     }
 }
@@ -323,7 +335,7 @@ fn a_failed_flush_writes_the_lines_again_and_a_retry_clears_it() {
     journal.retry();
     let started = Instant::now();
     while journal.is_read_only() {
-        assert!(started.elapsed() < Duration::from_secs(5), "retry() did not flush");
+        assert!(started.elapsed() < openecraft_base::timing::limit(Duration::from_secs(5)), "retry() did not flush");
         std::thread::sleep(Duration::from_millis(5));
     }
     assert_eq!(journal.status().synced, 1);
@@ -340,7 +352,7 @@ fn a_journal_folder_removed_before_its_flush_gets_the_lines_again() {
     journal.record(&txn("one")).unwrap();
     let started = Instant::now();
     while journal.status().written < 1 {
-        assert!(started.elapsed() < Duration::from_secs(5), "never appended");
+        assert!(started.elapsed() < openecraft_base::timing::limit(Duration::from_secs(5)), "never appended");
         std::thread::sleep(Duration::from_millis(5));
     }
     for file in fs.list(&dir.join(DIR)).unwrap() {
@@ -363,7 +375,7 @@ fn the_writer_tries_failed_lines_again_by_itself() {
     *disk.full.lock().unwrap() = false;
     let started = Instant::now();
     while journal.is_read_only() {
-        assert!(started.elapsed() < Duration::from_secs(5), "never retried");
+        assert!(started.elapsed() < openecraft_base::timing::limit(Duration::from_secs(5)), "never retried");
         std::thread::sleep(Duration::from_millis(5));
     }
     assert_eq!(disk.seqs(), vec![1]);
@@ -624,7 +636,7 @@ fn a_file_held_for_a_moment_is_tried_again_in_the_same_part_without_an_error() {
     journal.record(&txn("two")).unwrap();
     let started = Instant::now();
     while journal.status().written < 2 {
-        assert!(started.elapsed() < Duration::from_secs(5), "not tried again before the retry time");
+        assert!(started.elapsed() < openecraft_base::timing::limit(Duration::from_secs(5)), "not tried again before the retry time");
         assert!(!journal.is_read_only(), "a held file is tried again before its error is shown");
         std::thread::sleep(Duration::from_millis(5));
     }
@@ -687,13 +699,13 @@ fn lines_written_again_after_a_failed_flush_are_flushed_by_the_thread() {
     journal.record(&txn("one")).unwrap();
     let started = Instant::now();
     while journal.status().written < 1 {
-        assert!(started.elapsed() < Duration::from_secs(5), "never appended");
+        assert!(started.elapsed() < openecraft_base::timing::limit(Duration::from_secs(5)), "never appended");
         std::thread::sleep(Duration::from_millis(1));
     }
     // The first try to write the line again, after the flush failed, fails too.
     *disk.busy.lock().unwrap() = 1;
     while *disk.syncs.lock().unwrap() < 2 || journal.status().synced < 1 {
-        assert!(started.elapsed() < Duration::from_secs(5), "the line written again was never flushed");
+        assert!(started.elapsed() < openecraft_base::timing::limit(Duration::from_secs(5)), "the line written again was never flushed");
         std::thread::sleep(Duration::from_millis(5));
     }
     assert!(!journal.is_read_only());
@@ -706,7 +718,7 @@ fn lines_written_again_after_a_failed_flush_are_flushed_by_the_thread() {
 /// that loads the disk reads the same journal.
 #[test]
 fn the_journal_tests_pass_on_the_mirror_of_the_browser() {
-    let tests: [(&str, fn()); 30] = [
+    let tests: [(&str, fn()); 34] = [
         ("lines_go_to_the_segment_of_client_day_and_session", lines_go_to_the_segment_of_client_day_and_session),
         ("the_sequence_goes_on_after_a_reopen", the_sequence_goes_on_after_a_reopen),
         ("the_session_is_named_by_a_random_number", the_session_is_named_by_a_random_number),
@@ -714,7 +726,9 @@ fn the_journal_tests_pass_on_the_mirror_of_the_browser() {
         ("lines_of_a_newer_build_count_for_the_sequence", lines_of_a_newer_build_count_for_the_sequence),
         ("a_replacement_starts_a_new_segment_and_the_numbers_go_on", a_replacement_starts_a_new_segment_and_the_numbers_go_on),
         ("whole_objects_are_journaled_as_field_names", whole_objects_are_journaled_as_field_names),
+        ("the_content_of_embedded_files_is_made_into_text_by_the_writer_only", the_content_of_embedded_files_is_made_into_text_by_the_writer_only),
         ("a_transaction_without_a_time_gets_the_time_of_the_clock", a_transaction_without_a_time_gets_the_time_of_the_clock),
+        ("lines_name_the_author_set_from_then_on", lines_name_the_author_set_from_then_on),
         ("a_clock_set_back_keeps_the_day_of_the_segment", a_clock_set_back_keeps_the_day_of_the_segment),
         ("the_caller_never_waits_for_a_slow_writer", the_caller_never_waits_for_a_slow_writer),
         ("lines_that_arrive_together_are_appended_and_flushed_together", lines_that_arrive_together_are_appended_and_flushed_together),
@@ -737,11 +751,14 @@ fn the_journal_tests_pass_on_the_mirror_of_the_browser() {
         ("times_too_long_for_the_clock_mean_never", times_too_long_for_the_clock_mean_never),
         ("lines_written_again_after_a_failed_flush_count_as_flushed_only_once_they_are", lines_written_again_after_a_failed_flush_count_as_flushed_only_once_they_are),
         ("lines_written_again_after_a_failed_flush_are_flushed_by_the_thread", lines_written_again_after_a_failed_flush_are_flushed_by_the_thread),
+        ("a_flush_beside_the_caller_covers_the_lines_recorded_before_it", a_flush_beside_the_caller_covers_the_lines_recorded_before_it),
+        ("a_segment_without_a_whole_line_yet_is_not_dropped_with_the_folded_ones", a_segment_without_a_whole_line_yet_is_not_dropped_with_the_folded_ones),
     ];
     // Every test of this file is above or named here with the reason, so that a new one
     // is not left out of the run on mirrors unnoticed.
     let not_on_a_mirror = [
         // A file system of its own: a fault, a link or the folders it flushed.
+        "a_segment_behind_a_link_that_leads_out_of_the_folder_is_not_read",
         "an_unreadable_segment_refuses_the_journal",
         "a_journal_folder_removed_meanwhile_is_made_again_and_flushed",
         "a_new_segment_flushes_its_folder",
@@ -872,4 +889,72 @@ fn an_inline_journal_of_a_folder_goes_on_after_its_numbers() {
     assert_eq!(again.record(&txn("six")).unwrap(), 6);
     assert_eq!(again.status().synced, 6, "written and flushed before it returned");
     assert_eq!(commands(&*mirror, &dir).last().map(|(seq, _)| *seq), Some(6));
+}
+
+/// #1736: the lines of the journal go into the project.
+#[test]
+fn a_segment_behind_a_link_that_leads_out_of_the_folder_is_not_read() {
+    let dir = PathBuf::from("/Plant A");
+    let memory = MemoryFs::shared();
+    memory.create_dir_all(&dir.join(DIR)).unwrap();
+    let name = "1-2026-12-03-a.jsonl";
+    for (at, unreadable) in [(PathBuf::from("/other.jsonl"), true), (dir.join("kept.jsonl"), false)] {
+        memory.write(&at, line(300, "a", "x").to_json().as_bytes()).unwrap();
+        memory.link(&dir.join(DIR).join(name), &at).unwrap();
+        let found = segments(&*memory, &dir).unwrap();
+        assert_eq!((found.segments.len(), found.unreadable.len()), if unreadable { (0, 1) } else { (1, 0) });
+        assert!(found.unreadable.iter().all(|(_, e)| e.to_string().contains("leads out")));
+        memory.remove_file(&dir.join(DIR).join(name)).unwrap();
+    }
+}
+
+#[test]
+fn a_flush_beside_the_caller_covers_the_lines_recorded_before_it() {
+    let (fs, dir) = folder();
+    let mut journal = Journal::open(fs.clone(), &dir, 1).unwrap();
+    journal.record(&txn("a")).unwrap();
+    let flush = journal.flush_beside();
+    assert!(std::thread::spawn(move || flush.wait()).join().unwrap());
+    assert_eq!(journal.status().synced, 1);
+    // One nobody waits for is made all the same.
+    journal.record(&txn("b")).unwrap();
+    drop(journal.flush_beside());
+    journal.flush().unwrap();
+    assert_eq!(journal.status().synced, 2);
+}
+
+#[test]
+fn a_segment_without_a_whole_line_yet_is_not_dropped_with_the_folded_ones() {
+    let (fs, dir) = folder();
+    let mut journal = Journal::open(fs.clone(), &dir, 1).unwrap();
+    journal.record(&txn("a")).unwrap();
+    journal.flush().unwrap();
+    // The writer is making the next segment: its line is not there yet.
+    let next = dir.join(DIR).join(segment_name(1, "2026-12-23", journal.session(), 9));
+    fs.write(&next, b"").unwrap();
+    assert_eq!(drop_folded(&*fs, &dir, 1, journal.session(), 1), 1);
+    assert!(fs.exists(&next));
+}
+
+#[test]
+fn the_content_of_embedded_files_is_made_into_text_by_the_writer_only() {
+    let file = crate::document::Document::new("scan.pdf", b"the content of the file");
+    let files = Op::Typed(TypedOp::set_field(FieldValue::collected_files(Vec::new()), FieldValue::collected_files(vec![file.clone()])));
+    let step = |ops: Vec<Op>| Txn::new(ClientId(1), Origin::Editor, "embed_referenced_files", TIME, ops);
+    let (json, large) = Line::at(1, 1, "s", &step(vec![files.clone()]), TIME).encode_beside_files().unwrap();
+    assert!(large && json.contains("scan.pdf") && !json.contains(file.data.as_str()), "{json}");
+    assert_eq!(line(1, "s", "rename").encode_beside_files().unwrap(), (line(1, "s", "rename").to_json(), false));
+
+    let (fs, dir) = folder();
+    let mut journal = Journal::start(FolderSink::new(fs.clone(), &dir), 1, "s", 0, Timing::default());
+    // What does not read back beside the content is refused as ever, without a number.
+    let scale = Op::Typed(TypedOp::SetProp { object: 1, page: 1, prop: PropRef::PageScale, before: Value::Num(1.0), after: Value::Num(f32::NAN) });
+    assert!(journal.record(&step(vec![files.clone(), scale])).is_err());
+    assert_eq!(journal.record(&txn("before")).unwrap(), 1);
+    assert_eq!(journal.record(&step(vec![files.clone()])).unwrap(), 2);
+    assert_eq!(journal.record(&txn("after")).unwrap(), 3);
+    journal.flush().unwrap();
+    let lines = &list(&*fs, &dir)[0].lines;
+    assert_eq!(lines.iter().map(|l| l.seq).collect::<Vec<_>>(), [1, 2, 3]);
+    assert_eq!(lines[1].ops, vec![lines::LineOp::of(&files)], "with its content");
 }

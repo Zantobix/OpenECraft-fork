@@ -67,6 +67,16 @@ los muestran.
   colocar" con sus dimensiones reales tomadas de los datos de artículos (contactor +
   bloque auxiliar se suman en profundidad, los regleteros son tan largos como sus bornes
   y reservas) y se ajustan a los carriles; girar, eliminar.
+- **Punto de agarre y punto de montaje.** Un elemento arrastrado solo o colocado se sujeta por
+  uno de sus puntos, el *punto de agarre* (rojo): los bordes y el centro del clip de carril de
+  un dispositivo, las esquinas, los centros de los bordes y el centro de su parte trasera, o
+  los taladros y puntos de agarre de su artículo. `A` toma el siguiente (*Ajustes › Teclas y gestos*). Los puntos
+  de montaje al alcance (azules) se marcan: los extremos y el centro de un carril, los puntos
+  de una cara, de una placa de montaje o del frente de un elemento, los taladros. Soltado
+  sobre uno, el elemento se monta allí; lo que está montado en él se mueve con él. Funciona en
+  la vista frontal y en la vista 3D, donde el elemento seleccionado se arrastra en su cara y
+  un dispositivo por colocar va a la cara en la que se hace clic. Las propiedades muestran y
+  cambian *Punto de agarre* y *Punto de montaje*; elegir un punto mueve el elemento allí.
 - Cortar, copiar y pegar en la vista frontal: haga clic con el botón derecho en un
   elemento para *Cortar*, *Copiar*, *Pegar*, *Propiedades* y *Quitar* (los dispositivos
   vuelven a los dispositivos por colocar), o `Ctrl+X` / `Ctrl+C` / `Ctrl+V`. Los
@@ -116,7 +126,12 @@ los muestran.
   la de 2,5 mm², 18 AWG la de 0,75 mm². La comprobación *Tamaños de punteras* nombra
   los extremos de hilo a los que no les sirve ninguna puntera (por encima de 50 mm², las
   punteras dobles por encima de 16 mm²); terminado desnudo a propósito (*Conductor
-  desnudo*), un extremo así ya no se notifica; faltan en la lista de materiales. Una puntera
+  desnudo*), un extremo así ya no se notifica; faltan en la lista de materiales.
+  Su longitud es la normalizada más larga que cabe en el alojamiento del punto de
+  conexión, tan profundo como lo indica el artículo (8 mm si no lo indica); una más larga
+  sobresale en la vista 3D. *Longitud de la puntera*, en el menú contextual de una puntera
+  de la vista 3D y en los extremos de hilo de las propiedades, elige otra longitud,
+  *Acortar la puntera* la corta a la profundidad del alojamiento (`set_ferrule_length`). Una puntera
   o un terminal engastado no se dobla: el hilo o
   el conductor sale recto de su punto de conexión hasta donde llega (con su collar o su
   manguito aislado) y solo se curva detrás. El tendido 3D planifica esa salida recta
@@ -369,10 +384,16 @@ para evitar los tramos que llenarían por encima del límite; los cables y los t
 tendidos en 3D hacen lo mismo alrededor de los tramos que ya llenan los hilos y los
 cables anteriores; el dispositivo seleccionado muestra sus puntos de conexión.
 
+*Ocultar todas las tapas de canaleta* en el menú contextual de una canaleta en la vista 3D omite las
+tapas de todas las canaletas, de modo que se ven los cables que contienen, y *Mostrar todas las tapas
+de canaleta* las vuelve a poner, como *Abrir las canaletas* en la fila de botones y en la cinta.
+
 ## Climatización
 
 IEC/TR 60890, en las propiedades de la envolvente: potencia disipada de los dispositivos
-colocados a partir de los datos técnicos de sus artículos (`Power loss: 7.5 W`) más una
+colocados a partir de los datos de montaje o técnicos de sus artículos (`Power loss: 7.5 W`), o la
+*Potencia disipada* indicada en las propiedades del dispositivo (p. ej. una fuente a media
+carga), cada borne de una regleta una vez, en la envolvente donde está colocado, más una
 pérdida adicional, superficie efectiva según el tipo de instalación (individual, en
 fila, exenta, mural, con el techo cubierto), material (coeficiente de transmisión
 térmica), temperatura ambiente y temperatura interior admisible
@@ -1256,7 +1277,11 @@ compruébelos con los documentos actuales de la distribuidora y de los fabricant
 
 Una empresa añade sus propios perfiles como archivos JSON (`import_grid_profiles`; un
 perfil o una lista, en lugar de uno incluido del mismo id) y los comparte en el servidor
-de artículos como biblioteca `grid_operators`. Comandos: `grid_settings` (con
+de artículos como biblioteca `grid_operators`. Un perfil lleva también reglas más allá
+de sus campos fijos como comprobaciones de conjunto de reglas (`checks`, escritas como en
+un conjunto de reglas del cliente, por ejemplo con el ámbito `Enclosure`); la comprobación
+*Reglas de la distribuidora* ejecuta las del perfil nacional y después las de la
+distribuidora. Comandos: `grid_settings` (con
 `operator_name` para una distribuidora sin perfil), `grid_operators` (también por código
 postal o localidad), `grid_requirements`, `import_grid_profiles`,
 `export_grid_profiles`, `module_fill`, `parts_company_forms --library grid_operators`,
@@ -1418,6 +1443,104 @@ están hasta que dejan de ser válidos.
 Una ruta de tendido o una reserva seleccionadas en su lista muestran tiradores en la
 vista frontal de la placa de montaje: las esquinas de una ruta, las esquinas y los puntos
 medios de los bordes de una reserva.
+
+Una ruta de tendido une las canaletas en las que se encuentra o a las que se acerca a menos
+de 5 mm (también en altura), y las demás rutas que encuentra. Canaletas y rutas forman
+entonces una sola red: los hilos y las mangueras que discurren por canaletas toman una ruta
+de una canaleta a la siguiente, donde su tipo y sus clases los admiten, y las longitudes de
+los hilos y el llenado de las canaletas siguen cada cambio. Siguen saliendo de sus
+dispositivos hacia una canaleta, no hacia una ruta. Las rutas se dibujan sobre la placa de
+montaje, en el interior de la puerta, en las paredes laterales y en los planos de montaje.
+En la puerta, una ruta une las canaletas de la puerta. Una ruta que lleva de una canaleta de
+la placa de montaje a una de una pared lateral o de un plano de montaje conduce los hilos
+también por esa canaleta.
+
+Una canaleta o una ruta se puede *bloquear*: no se tiende nada por ella, tampoco los cables
+en 3D, que evitan una canaleta bloqueada. Un recorrido congelado se queda donde está hasta
+que se libera. Una canaleta o una ruta puede ser *preferida*: al elegir el recorrido cuenta
+la mitad de su longitud, de modo que el tendido acepta un recorrido más largo por ella; el
+hilo recibe su longitud real. Una *longitud fijada* de una ruta cuenta en lugar de la
+dibujada, para los hilos y las mangueras y para los cables tendidos en 3D. Los comandos
+`edit_routing_path` y `set_panel_item` cambian rutas y canaletas.
+
+**Reglas de tendido para un hilo.** Una regla guía un hilo por canaletas y rutas de tendido
+elegidas de la placa de montaje, o hace que las evite. Las reglas son una lista ordenada en
+el proyecto (hoja de ruta 2.27):
+
+```
+1  wire -K1:2 -> -X1:1    through duct B
+2  wire -K1:4 -> -X1:2    avoid duct A, through path "P1"
+```
+
+El hilo pasa por las canaletas y rutas de su regla en su orden, y el tendido pone lo que hay
+entre ellas; allí cuenta en el llenado de las canaletas. El orden de la lista es la
+prioridad: las reglas que no se contradicen se aplican todas, y donde dos se contradicen gana
+la más alta. Las rutas bloqueadas y las clases que una ruta rechaza valen para todo hilo, diga
+lo que diga una regla. Una regla nombra canaletas y rutas por su ID y sigue a un dispositivo
+renombrado. Un paso cuya canaleta se ha eliminado, o por el que no pasa ningún camino del
+hilo, se omite: los demás pasos siguen valiendo y la comprobación *Reglas de tendido* nombra
+el paso y el motivo. Un hilo guiado por una regla se queda en las canaletas cuando los hilos
+se tienden en 3D, y sus puntos de paso no se usan. Los conductores de un cable, los hilos
+solo en la puerta y los hilos de un armario sin canaletas no se guían. Los comandos
+`add_route_rule`, `edit_route_rule`, `move_route_rule`, `remove_route_rule` y
+`list_route_rules` escriben y listan las reglas.
+
+**Reglas de tendido generales.** Una regla también puede aplicarse a un potencial, a una clase
+(potencia, control o señal), a todos los cables o a todos los hilos, y entonces vale también
+para lo que se añada después:
+
+```
+1  wire -K1:2 -> -X1:1    through duct B
+2  potential 24V          avoid duct A
+3  class signal           avoid duct C
+4  all cables             through path "cable entry"
+```
+
+Están en la misma lista, y su orden decide también aquí: el hilo de la regla 1 tomaría la
+canaleta A si la regla 1 lo dijera, aunque lleve 24 V. Una regla afecta a lo que pasa por la
+fila de armarios (o la sala) donde está su canaleta o ruta, y a nada en otra parte. Un
+potencial es el que muestra el cableado, y un cable pertenece a él cuando todos sus
+conductores lo llevan. Los cables siguen estas reglas en el tendido 3D. Los hilos y cables con
+puntos de paso, o que siguen otro recorrido, no los guían las reglas generales, y una ruta
+congelada se queda como está hasta que se libera; las mangueras no se guían. La comprobación
+nombra cada paso omitido una vez por motivo, con los primeros hilos y cables para los que se
+omite.
+
+**La red y las reglas en el editor.** Espacio de montaje › Mostrar › *Red de tendido* dibuja
+las canaletas y rutas de tendido de la placa de montaje como una red, en la vista frontal y en
+la vista 3D: cada tramo en el color de su llenado, las uniones y las rutas bloqueadas en rojo.
+El camino del hilo seleccionado se marca en la vista frontal. Las propiedades de un hilo dicen
+qué regla decidió su camino; *Llevar por* y *Mantener fuera de* lo ponen en otro: elegir una
+canaleta o ruta en el menú o hacer clic en ella en la placa de montaje, y el hilo recibe una
+regla de tendido al principio de la lista. Las propiedades del armario listan las *Reglas de
+tendido* en su orden, para moverlas, eliminarlas y darles más pasos, con lo que no se pudo
+seguir; *Nueva regla* añade una general.
+**Pasos de puerta.** Una hoja de puerta puede tener pasos: los lugares donde los hilos, cables
+y tubos deben cruzar su bisagra, varios por hoja, por ejemplo los cables abajo y los hilos en
+el centro. Un paso tiene su altura en la bisagra, su ancho, la longitud de su bucle, para qué
+sirve (hilos, cables, tubos o todos) y las clases que admite. Los comandos
+`add_door_crossing`, `edit_door_crossing`, `remove_door_crossing` y `list_door_crossings` los
+escriben y listan, y la comprobación *Pasos de puerta* notifica el que sobresale de su hoja,
+se solapa con otro o cuya hoja ya no existe. Cuando cambian las hojas de la
+puerta, un paso conserva su bisagra. Lo que va a un aparato de la puerta
+recorre la puerta hasta el paso de su hoja previsto para su tipo o clase, y si no hay ninguno,
+hasta uno abierto a todos; de varios, hasta el más cercano. Allí cruza tan cerca de su aparato
+como lo permite el ancho, y la longitud fijada para el bucle cuenta en la longitud del hilo
+(0: como sin paso). Si ningún paso lo admite, cruza como en una puerta sin pasos. Un camino
+llevado a mano por la puerta cruza a la altura de su último punto en ella. Los pasos de los
+tubos cuentan en su longitud calculada; el camino de un tubo en 3D todavía no los sigue (hoja
+de ruta 2.27).
+
+Una regla de tendido puede nombrar un paso como una canaleta: *por* él o *no por* él, para un
+hilo, un potencial, una clase, todos los cables o todos los hilos. Elige entre los pasos de la
+hoja que admiten el hilo o el cable: de varios en una regla se toma el previsto para él o el más
+cercano, y gana la regla más alta. Si una regla evita todos los pasos, el hilo cruza como en una
+puerta sin pasos. Los conductores de un cable siguen las reglas de su cable, y un camino llevado a
+mano por la puerta cruza donde está tendido. La comprobación *Reglas de tendido* nombra un paso de
+la regla que no se pudo seguir. La vista frontal de la puerta muestra cada paso como una zona
+rayada en la bisagra con su nombre, a trazos porque está en el interior; la vista 3D, las páginas
+impresas y las vistas del modelo 3D con puertas también lo muestran. Los modelos 3D exportados (STEP, IFC y
+otros) omiten los pasos.
 
 Los hilos de un armario con canaletas en su placa de montaje discurren por las canaletas
 (el ajuste de diseño *Tender los cables en 3D* los tiende como cables en su lugar). En un
@@ -1581,35 +1704,158 @@ así conserva sus tramos.
 **Puntos de paso.** Un hilo, cable o tubo se lleva por otro camino mediante puntos de
 paso: clic derecho en su recorrido sobre la placa de montaje, en una pared de una sala
 (la vista frontal de una sala muestra los recorridos vistos desde la cara, también sus
-hilos) o en la vista 3D y elija *Añadir punto de paso*; el punto se pone en el recorrido
-donde se hizo clic, numerado a lo largo de él. Un clic
-derecho mantiene el hilo, cable o tubo seleccionado donde pasa por ahí: en una
-canaleta, donde los hilos se superponen, haga clic primero en el hilo (otra vez para el
-siguiente) y luego clic derecho. Un hilo con puntos de paso se tiende en
-3D de punto de conexión a punto de conexión como un cable (uno en las canaletas sale de
-ellas), sin ellos vuelve a las canaletas; un hilo a la puerta no admite ninguno (el
-enrutado informa de un error para él). Arrastre un punto de paso para moverlo: en la
-vista frontal sobre la cara mostrada (mantiene su distancia a la cara), en la vista 3D
-paralelo a la pantalla. Donde se suelta, el recorrido se busca de nuevo desde su inicio
-a través de cada punto de paso en orden hasta su final: cada punto se pasa por el centro
-de su celda de enrutado, el recorrido sale de él como entró, mantiene la mitad de su
-grosor libre de todo y apartado de los demás recorridos, solo se curva con su radio y no
-vuelve sobre sí mismo. Donde no es posible (el punto está dentro de un aparato o fuera
-de la envolvente, ningún camino hasta él queda libre curvándose con el radio, los puntos
-no dejan sitio para los arcos de las curvas entre ellos, el camino vuelve sobre sí mismo,
-o el punto no está en ningún armario ni sala por los que pasa el recorrido), el enrutado
-informa de un error que nombra el punto de paso, lo dibuja en rojo y tiende el
-recorrido sin sus puntos de paso hasta que se mueva; la línea de estado
-indica si el recorrido pasa por sus puntos de paso o por qué no. Solo el recorrido
-cuyos puntos de paso cambiaron se busca de nuevo enseguida, entre los demás recorridos
-donde están (mientras tanto un arco gira alrededor de su punto de paso); todo el
-enrutado sigue en segundo plano. Un punto dado en una esquina del recorrido retrocede a
-lo largo de él el radio de curvatura, y el camino de vuelta desde un punto se mantiene
-apartado del de ida (en una canaleta puede cruzarlo). Un clic derecho en un punto de paso
-lo elimina, o todos (también en las propiedades del recorrido o del hilo). Un recorrido
-con puntos de paso no está congelado. Comandos `add_control_point`,
+hilos) o en la vista 3D y elija *Añadir punto de paso*; el punto se pone en la
+superficie sobre la que pasa ahí el recorrido (una cara de la envolvente, un plano de
+montaje, una ranura de la pared de una canaleta), numerado a lo largo de él. Un clic
+derecho mantiene el hilo, cable o tubo seleccionado donde pasa por ahí: en una canaleta,
+donde los hilos se superponen, haga clic primero en el hilo (otra vez para el siguiente)
+y luego clic derecho. Un hilo con puntos de paso se tiende en 3D de punto de conexión a
+punto de conexión como un cable, sin ellos vuelve a las canaletas. Un recorrido tendido por
+el enrutado automático conserva su trazado cuando recibe aquí su primer punto: unos puntos
+de paso en sus esquinas mantienen el resto en su sitio. El hilo de un aparato de la puerta se lleva por la puerta con los puntos de
+paso que hay en ella, y por el armario con los del armario: entre ellos hace un bucle
+alrededor de la bisagra, a la altura del último punto de la puerta, suficiente para la
+puerta girada del todo. Con *Calcular el bucle en la bisagra de la puerta* en las reglas de
+tendido (`hinge_loop` de `routing_rules`, desactivado en un proyecto nuevo) cada hilo a la
+puerta sale allí recto de su borne y hace ese bucle; sin ello, el bucle de un hilo no
+tendido a mano cuenta como 150 mm. Un cable a un aparato de la puerta pasa del mismo modo por la
+puerta y alrededor de la bisagra, por las canaletas que hay en ella, y su cubierta se puede quitar
+en la puerta. En la vista 3D, los puntos de la puerta se ponen, se añaden y se arrastran sobre
+ella con la puerta abierta. Los puntos en el armario no son posibles si sigue a otra envolvente
+(el enrutado informa de un error para él). Arrastre un punto de paso para moverlo: en la vista frontal sobre la cara
+mostrada (mantiene su distancia a la cara), en la vista 3D sobre las superficies bajo el
+puntero. Un punto de paso libre en el espacio (dado por un comando sin cara, o de un
+proyecto anterior) se mueve paralelo a la pantalla, y un recorrido solo con tales puntos
+se busca desde su inicio a través de cada punto de paso en orden hasta su final: cada
+punto se pasa por el centro de su celda de enrutado, el recorrido sale de él como entró,
+mantiene la mitad de su grosor libre de todo y apartado de los demás recorridos, solo se
+curva con su radio y no vuelve sobre sí mismo. Donde no es posible (el punto está dentro
+de un aparato o fuera de la envolvente, ningún camino hasta él queda libre curvándose
+con el radio, los puntos no dejan sitio para los arcos de las curvas entre ellos, el
+camino vuelve sobre sí mismo, o el punto no está en ningún armario ni sala por los que
+pasa el recorrido), el enrutado informa de un error que nombra el punto de paso, lo
+dibuja en rojo y tiende el recorrido sin sus puntos de paso hasta que se mueva; la línea
+de estado indica si el recorrido pasa por sus puntos de paso o por qué no. Solo el
+recorrido cuyos puntos de paso cambiaron se busca de nuevo enseguida, entre los demás
+recorridos donde están (mientras tanto un arco gira alrededor de su punto de paso); todo
+el enrutado sigue en segundo plano. Un punto dado en una esquina del recorrido retrocede
+a lo largo de él el radio de curvatura, y el camino de vuelta desde un punto se mantiene
+apartado del de ida (en una canaleta puede cruzarlo). Un clic derecho en un punto de
+paso lo elimina, o todos (también en las propiedades del recorrido o del hilo). Un
+recorrido con puntos de paso no está congelado. Comandos `add_control_point`,
 `move_control_point` y `remove_control_point` (puntos en las coordenadas de una
 envolvente; un hilo por `from|to`, sus puntos de conexión); `list_routing` los lista.
+
+**Recorridos tendidos a mano.** Lo que no tiene ningún punto de paso y no sigue a nada lo
+tiende el enrutado automático; lo tendido a mano va antes, y los demás recorridos hacen
+sitio. Esto vale para hilos, cables, mangueras neumáticas y tuberías hidráulicas, en
+armarios y en salas. *Espacio de montaje › Tendido › Enrutar a mano* pone los puntos de
+paso uno tras otro, en la vista frontal y en la vista 3D: seleccione primero el hilo, cable o
+tubo y luego haga clic en las superficies por las que pasa. El
+recorrido se tiende desde el aparato cuyo camino hasta el primer punto es el más corto, por los
+puntos en su orden y hasta el otro aparato; la línea al pie de la vista nombra los dos (*Inicio*,
+*destino*), y los puntos se numeran desde ese aparato. Entre los puntos y a partir del último,
+el enrutado automático tiende el recorrido de nuevo, por las canaletas donde las toma y recto al
+salir de cada punto, sin volver por el trazado que tenía. Elegida de nuevo, la herramienta deja
+los puntos puestos antes donde están: el siguiente entra en el tramo que le queda más cerca, y
+el inicio y el destino son los puntos o aparatos en los dos extremos de ese tramo. *Enrutar
+automáticamente* los quita todos.
+
+- **Sobre una superficie:** un punto de paso está sobre una cara de la envolvente, sobre
+  un plano de montaje, sobre el fondo de una canaleta o en una ranura de su pared, y la
+  acompaña cuando el plano o la canaleta se mueve. La ranura por la que un recorrido entra en
+  una canaleta junto a su aparato lo acompaña cuando el aparato se mueve a lo largo de la
+  canaleta. Sobre la pared de una canaleta se ajusta a
+  la ranura más cercana. La vista 3D dibuja el recorrido donde están sus puntos de paso; los
+  recorridos tendidos por el programa le dejan sitio. Al salir por el lado de una canaleta
+  sube por encima del borde cerrado de la pared.
+- **Entre dos puntos de paso** puestos uno tras otro, el enrutado automático tiende el
+  recorrido. Entre puntos dados por un comando o añadidos sobre el recorrido (*Añadir punto de
+  paso*), va en ángulos rectos con dos curvas como
+  máximo, mantiene su radio de curvatura y queda libre de los aparatos. Con *Espacio de
+  montaje › Tendido › Inclinado* (o *Tramo inclinado* en el menú contextual) un tramo va
+  recto en cualquier ángulo. Donde un tramo no encuentra un camino así, el enrutado
+  automático tiende solo ese tramo, se dibuja en naranja y se informa de ello; un punto de
+  paso que está dentro de algo o demasiado cerca de un extremo del recorrido se omite y
+  se informa.
+- **Rayos:** del punto de paso seleccionado salen rayos a lo largo de los ejes de la
+  envolvente. Cerca de uno de ellos el puntero queda atrapado y el punto se mueve
+  exactamente a lo largo de ese eje, en la vista 3D también alejándose de la superficie.
+- **Cuadrícula:** los puntos de paso se ajustan a una cuadrícula común a todas las
+  caras de una envolvente y a las dos vistas; así se tienden recorridos paralelos. Su paso
+  vale para todos los recorridos del proyecto: 2 mm, o el de *Reglas de tendido ›
+  Cuadrícula de los puntos de paso* (0: ninguna). En
+  la pared de una canaleta cuentan en su lugar las ranuras; sobre un rayo el punto queda
+  alineado con aquel del que sale el rayo.
+- **Teclas:** las flechas mueven el punto de paso seleccionado un paso de la cuadrícula en
+  el plano de su cara, con Mayús cinco, en la pared de una canaleta de ranura en ranura. Supr lo elimina.
+  Mientras se tiende, Retroceso quita el último, Intro o Esc termina la herramienta.
+- **De vuelta al enrutado automático:** *Espacio de montaje › Tendido › Enrutar
+  automáticamente* elimina los puntos de paso y lo que sigue el recorrido.
+
+**Seguir otro recorrido.** *Espacio de montaje › Tendido › Seguir un recorrido* (también
+en el menú contextual y como botón de la vista 3D) tiende el hilo, cable o tubo seleccionado junto
+a otro: haga clic en el que debe seguir y luego, sobre este, en el lugar donde se acerca a él y en
+el lugar donde lo deja. Con más clics continúa junto a otro siguiente. Ctrl+clic hace que otro
+recorrido también siga, Retroceso deshace el último clic, Intro o Esc termina la herramienta. El
+recorrido va junto al otro por el carril libre más cercano. Después del lugar donde lo deja, el
+tendido automático sigue el camino; sin ese lugar permanece a su lado hasta cerca de su propio
+final. Cuando el otro se tiende de otra manera, lo acompaña. Un recorrido puede
+seguir a uno que a su vez sigue a otro, pero no en círculo. Cuando se elimina el recorrido seguido, el primero de los que lo seguían
+hereda sus puntos de paso y los demás siguen a ese; deshacer lo restablece todo. Un hilo
+que sigue a uno en las canaletas toma las mismas canaletas. *Seguir desde aquí* y *Seguir
+hasta aquí* en el menú contextual hacen que un recorrido vaya junto al otro solo en una
+parte de su camino. Los dos lugares son puntos de paso que se mueven como los demás; están
+donde el otro recorrido pasa más cerca de ellos, también cuando se tiende de otra manera.
+Los puntos de paso de antes y después son suyos. Uno en el tramo junto al otro recorrido
+pone fin al seguimiento: conserva su camino como puntos de paso. Un hilo o un cable a la
+puerta puede seguir a otro en la puerta, en el armario o en ambos.
+
+Comandos: `add_control_point` y `move_control_point` admiten `face` (y `z`, cuánto está
+separado el punto de ella) o `duct` y `side`, `add_control_point` también `before` y `slant`; `set_route_slant`
+cambia un tramo, `follow_route` tiende un recorrido junto a su `leader`, en todo su
+camino o de `from` a `to` (sus propios puntos de paso de antes y después se conservan), y sin estos datos lo suelta. `show_route` muestra esquina por esquina cómo pasa un recorrido, con las caras y
+canaletas en las que pueden estar sus puntos; `lay_route` lo tiende en un paso por una
+lista de `points`, con `followers` a su lado, en la cuadrícula de los puntos de paso salvo
+con `exact`; con `auto` en un punto y `auto_end`, el enrutado automático tiende el tramo
+hasta él y el que va hasta el extremo, como *Enrutar a mano*. Cada una de estas órdenes responde con la `route` resultante: longitud y
+camino, `missed_points`, `automatic_stretches`, `in_front` (puntos en una cara donde hay
+un aparato: el recorrido pasa por delante) y `problem`. `list_routing` con `by_hand`
+lista solo los recorridos tendidos a mano y los que siguen a otro; `ways` añade el camino
+de cada uno. Un hilo se nombra por sus extremos en cualquier orden o por su número.
+
+También se puede tender a mano un hilo o un cable para el que el enrutado automático no
+encuentra camino. Donde falta sitio para su radio de curvatura, o solo queda un largo rodeo, se tiende con uno menor y
+un mensaje lo indica (`laid_radius_mm` en las respuestas de los comandos). Si aun así un tramo da un
+rodeo, porque las curvas de sus puntos de paso no tienen sitio en el camino corto, un mensaje nombra ese tramo.
+
+**Quitar la cubierta de un cable.** Un cable demasiado grueso para las ranuras de una canaleta
+puede terminar antes del aparato: *Quitar la cubierta desde aquí* en el menú contextual de un
+cable termina su cubierta donde se hizo clic derecho, en el extremo del cable más cercano a ese
+lugar. Desde ahí sus conductores van uno a uno a sus conexiones, en sus colores, también por
+las ranuras. Salen de la cubierta en la dirección en que llega el cable y se doblan después. Cada uno se puede tender a mano y seguir otro recorrido como un hilo. La misma
+entrada en otro lugar desplaza el final de la cubierta, *Cubierta hasta el aparato* lo deshace.
+La longitud pelada es la del conductor más largo con la reserva de un hilo, redondeada hacia
+arriba al paso de corte de los hilos (1 cm si no se ajusta otra cosa); forma parte de la
+longitud de corte del cable. Un mensaje nombra los cables más gruesos que una ranura por la que
+pasan, y los cables apantallados sin riel de pantalla cerca del final de su cubierta. Si los
+conductores de un cable van a varios aparatos en un extremo, cada uno va al suyo en cuanto el
+cable está pelado ahí; sin pelar, el cable termina en el aparato al que va la mayoría de sus
+conductores, y un mensaje nombra las conexiones de los demás. Comando:
+`strip_cable` con `key`, `end` (1 o 2) y `point`; sin punto deshace el pelado.
+
+**Capas en las canaletas.** Los hilos están en una canaleta a la altura a la que
+atraviesan sus paredes. Con *Llenar las canaletas desde el fondo* en las reglas de tendido
+(`fill_from_floor` de `routing_rules`, desactivado en un proyecto nuevo) se apoyan en su
+fondo, fila sobre fila; donde un recorrido atraviesa una pared de la canaleta, sube por encima del borde cerrado. *Capa en la
+canaleta* en el menú contextual de un hilo, cable o tubo lo pone *Abajo del todo*, *Arriba
+del todo* o, con *Debajo de otro…*, debajo del que se haga clic a continuación;
+*Automático* lo deshace. Una canaleta con un recorrido así se llena siempre desde
+su fondo. Cada capa empieza una fila propia mientras la canaleta sea lo bastante
+profunda para todas; en una canaleta más llena solo queda el orden. La capa vale en todas las canaletas por
+las que pasa el recorrido y se mantiene cuando se tiende de otra manera. Un recorrido tendido a mano
+está donde lo llevan sus puntos de paso o el recorrido al que sigue; su capa vale donde lo tiende el tendido automático: antes del primer punto, después del último y desde el lugar en que deja el recorrido seguido. Un recorrido guiado en todo su camino no tiene capa. Comando: `stack_route` con `place`
+(`bottom`, `top`, `under` u `over` con `other`, `automatic`).
 
 **Empotrado en las salas.** Cada cable, hilo y tubo se tiende en las salas *en
 superficie* (como arriba), *empotrado en la pared* o *empotrado en el suelo*: como dicen

@@ -1,68 +1,8 @@
 use super::*;
-use super::navigator::PageAction;
-use super::page_dnd::{Dragged, Probe};
 use openecraft_core::sections;
 pub(crate) use openecraft_panes::app::sections_ui::*;
 
 impl App {
-    /// The pages of the top level, then the sections with their pages and subsections.
-    pub(super) fn section_tree(&self, ui: &mut egui::Ui, shown: &[usize], probe: &mut Probe) -> PageAction {
-        let prj = &self.session.prj;
-        let mut action = PageAction::None;
-        let pages: Vec<usize> = shown.iter().copied().filter(|&i| sections::of_page(prj, i) == 0).collect();
-        action = action.or(self.page_rows(ui, &pages, probe));
-        for id in sections::children(prj, 0) {
-            action = action.or(self.section_node(ui, id, shown, probe));
-        }
-        action
-    }
-
-    fn section_node(&self, ui: &mut egui::Ui, id: u64, shown: &[usize], probe: &mut Probe) -> PageAction {
-        let prj = &self.session.prj;
-        let title = RichText::new(sections::title(prj, id));
-        let title = if probe.dragged == Some(Dragged::Section(id)) { title.weak() } else { title.strong() };
-        let header = egui::CollapsingHeader::new(title).id_salt(("section", id)).default_open(true).show(ui, |ui| {
-            let mut action = PageAction::None;
-            let pages: Vec<usize> = shown.iter().copied().filter(|&i| sections::of_page(prj, i) == id).collect();
-            action = action.or(self.page_rows(ui, &pages, probe));
-            for c in sections::children(prj, id) {
-                action = action.or(self.section_node(ui, c, shown, probe));
-            }
-            action
-        });
-        let mut action = header.body_returned.unwrap_or(PageAction::None);
-        let r = header.header_response.interact(egui::Sense::drag());
-        r.dnd_set_drag_payload(Dragged::Section(id));
-        let bottom = header.body_response.as_ref().map_or(r.rect.bottom(), |b| b.rect.bottom());
-        probe.section(prj, &header.header_response, bottom, id);
-        let siblings = sections::get(prj, id).map(|s| sections::children(prj, s.parent)).unwrap_or_default();
-        let (first, last) = (siblings.first() == Some(&id), siblings.last() == Some(&id));
-        r.context_menu(|ui| {
-            let mut pick = |ui: &mut egui::Ui, enabled: bool, text: &str, a: SectionAction| {
-                if ui.add_enabled(enabled, egui::Button::new(text)).clicked() {
-                    action = std::mem::replace(&mut action, PageAction::None).or(PageAction::Section(a));
-                    ui.close();
-                }
-            };
-            pick(ui, true, tr("New page in this section"), SectionAction::NewPage(id));
-            pick(ui, true, tr("New subsection"), SectionAction::NewSubsection(id));
-            pick(ui, true, tr("Section properties…"), SectionAction::Properties(id));
-            ui.separator();
-            pick(ui, !first, tr("Move up"), SectionAction::Move(id, true));
-            pick(ui, !last, tr("Move down"), SectionAction::Move(id, false));
-            pick(ui, true, tr("Delete section"), SectionAction::Delete(id));
-        });
-        action
-    }
-
-    /// The sections a page can move to: (id, indented title); 0 is the top level.
-    pub(super) fn section_choices(&self) -> Vec<(u64, String)> {
-        let prj = &self.session.prj;
-        let mut out = vec![(0, tr("(top level)").to_string())];
-        out.extend(sections::tree(prj).into_iter().map(|(id, depth)| (id, format!("{}{}", "    ".repeat(depth), sections::title(prj, id)))));
-        out
-    }
-
     /// Carries out a section action as one undo step ([`section_step`]); the current page stays the same page.
     pub(super) fn section_action(&mut self, ctx: &egui::Context, a: SectionAction) {
         if let SectionAction::Properties(id) = a {
@@ -133,7 +73,7 @@ impl App {
         };
         let choices: Vec<(u64, String)> = {
             let below = sections::subtree(&self.session.prj, id);
-            self.section_choices().into_iter().filter(|(c, _)| !below.contains(c)).collect()
+            section_choices(&self.session.prj).into_iter().filter(|(c, _)| !below.contains(c)).collect()
         };
         let (window, esc) = self.dialogs.window(ctx, tr("Section properties"), "section_properties", None);
         let mut open = !esc;

@@ -89,7 +89,10 @@ The rows are in processing order: by cross-section, colour and the terminals and
 seals of both ends (fewest changeovers), longest wire first. Terminals and stripping
 lengths come from the end treatment of the harness (`set_harness_end`, harness window
 › *End treatment of the connectors*); device ends without one get the ferrule of
-their cross-section when the panel layout uses ferrules.
+their cross-section when the panel layout uses ferrules. The report *Harness data*
+shows the same terminals and stripping lengths where the harness sets them, and
+otherwise the end treatment of the panel wiring, which also knows twin ferrules, a
+termination chosen for one wire and ferrules fitted to the opening.
 
 ## Wire machine formats
 
@@ -99,13 +102,22 @@ specification, so map them in the machine's import profile). Wire numbers repeat
 connection looped through several devices, harnesses that reuse numbers, wires without
 a number), so every row names its harness and both ends; the Komax and Schleuniger
 formats also give each row a unique name, its harness and number in the list
-(`-WH1-3`), and carry the wire number as the marking.
+(`-WH1-3`), and carry the wire number as the marking. Every format carries the stable
+ID of each wire (`WireId`): a GUID derived from the project ID and the wire's connection
+(its two connection points and its cable core), which renumbering the wire or renaming its
+devices and cables keeps; it is empty in a project without an ID.
+
+Each exporter declares the characters its machine takes in wire names and markings
+(printable ASCII; the CSV formats without `;` and `"`). An export profile with other
+characters (`set_export_profile`, File › Export) writes the harness, the wire number, both
+ends, the name and the marking in those and lists what it changed; without a profile they are written
+as the project has them.
 
 | Exporter | Format | Columns |
 | --- | --- | --- |
-| `wire_komax` | CSV (`;`), first row the column names | `Nr;Wire;Harness;From;To;Color;CrossSection;Length;StripLeft;TerminalLeft;SealLeft;StripRight;TerminalRight;SealRight;Marking` |
-| `wire_schleuniger` | XML | `<WireProcessingList>` with a `<Wire Nr Name Harness From To Color CrossSection Length Marking>` per wire, holding `<Left Strip Terminal Seal/>` and `<Right Strip Terminal Seal/>` |
-| `wire_rittal` | CSV (`;`), first row the column names | `Nr;Wire;Color;CrossSection;Length;From;FerruleFrom;To;FerruleTo;Marking` |
+| `wire_komax` | CSV (`;`), first row the column names | `Nr;Wire;Harness;From;To;Color;CrossSection;Length;StripLeft;TerminalLeft;SealLeft;StripRight;TerminalRight;SealRight;Marking;WireId` |
+| `wire_schleuniger` | XML | `<WireProcessingList>` with a `<Wire Nr Name Harness From To Color CrossSection Length Marking WireId>` per wire, holding `<Left Strip Terminal Seal/>` and `<Right Strip Terminal Seal/>` |
+| `wire_rittal` | CSV (`;`), first row the column names | `Nr;Wire;Color;CrossSection;Length;From;FerruleFrom;To;FerruleTo;Marking;WireId` |
 
 `Left` / `From` is the `from` end of the processing list, `Right` / `To` its `to` end;
 `Length` is the cut length in mm, `CrossSection` in mm².
@@ -145,6 +157,8 @@ the `Specified_…` occurrences of assembly parts.
 | Command | Does |
 | --- | --- |
 | `list_harnesses` | harnesses with wires, connectors, length, bundle diameter, topology source |
+| `create_harness`, `edit_harness`, `delete_harness` | make a harness (with the next free tag unless one is given), change its tag, description, part number and field length, delete it |
+| `assign_harness` | puts connections into a harness, each by its two ends (`-S1:13\|-K1:A1`) or its key, separated by semicolons; with an empty `harness` takes them out |
 | `harness_data` | the harness interface document (one or all harnesses) |
 | `harness_topology` | nodes, segments, the way of each wire, problems |
 | `store_harness_topology`, `clear_harness_topology` | store the derived topology for editing, drop it |
@@ -152,4 +166,5 @@ the `Specified_…` occurrences of assembly parts.
 | `set_harness_protection`, `set_harness_fixing` | protections and fixings |
 | `set_harness_end` | terminal, seal, cavity plug, stripping length and KBL usage of a connector or pin |
 | `set_harness_part` | accessories, co-pack parts, assemblies, components |
+| `set_harness_line` | a line (cable, conduit, hose …) as a member of the harness: the connections its cores carry are its wires |
 | `harness_nailboard` | the nailboard layout (plugin `wiring`) |

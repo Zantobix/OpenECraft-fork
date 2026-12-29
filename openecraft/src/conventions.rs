@@ -3,6 +3,8 @@
 
 use std::path::PathBuf;
 
+mod steps;
+
 /// Workspace root (the parent of the editor crate).
 pub fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).parent().expect("workspace root").to_path_buf()
@@ -109,6 +111,7 @@ pub const CORE_FAMILY: &[&str] = &[
     "openecraft-integration",
     "openecraft-pdf",
     "openecraft-dwg",
+    "openecraft-visio",
 ];
 
 /// Source directories of the crates of [`CORE_FAMILY`].

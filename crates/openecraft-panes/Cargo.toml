@@ -6,25 +6,14 @@ description = "OpenECraft - the panes, dialogs and tools of the editor outside i
 license = "MIT OR Apache-2.0"
 
 [dependencies]
-eframe = { version = "0.37", default-features = false, features = [
-    "accesskit",
-    "clipboard",
-    "default_fonts",
-    "glow",
-    "links",
-    "persistence",
-    "wayland",
-    "x11",
-] }
-egui = { version = "0.37", features = ["monochrome_emoji_fonts"] }
-egui_tiles = { version = "0.18", features = ["serde"] }
-serde = { version = "1", features = ["derive", "rc"] }
-serde_json = "1"
-log = "0.4"
-image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+eframe = { workspace = true }
+egui = { workspace = true }
+egui_tiles = { workspace = true }
+serde = { workspace = true, features = ["derive", "rc"] }
+serde_json = { workspace = true }
+log = { workspace = true }
 openecraft-edz = { path = "../openecraft-edz" }
 openecraft-scan = { path = "../openecraft-scan" }
-openecraft-step = { path = "../openecraft-step" }
 openecraft-parts = { path = "../openecraft-parts" }
 openecraft-i18n = { path = "../openecraft-i18n" }
 openecraft-ui = { path = "../openecraft-ui" }
@@ -33,20 +22,28 @@ openecraft-analysis = { path = "../openecraft-analysis" }
 openecraft-formats = { path = "../openecraft-formats" }
 openecraft-client = { path = "../openecraft-client" }
 openecraft-api = { path = "../openecraft-api" }
+openecraft-plugin-trust = { path = "../openecraft-plugin-trust" }
 openecraft-assistant = { path = "../openecraft-assistant" }
 openecraft-view = { path = "../openecraft-view" }
 openecraft-shell = { path = "../openecraft-shell" }
 openecraft-session = { path = "../openecraft-session" }
 openecraft-canvas = { path = "../openecraft-canvas" }
 openecraft-jobs = { path = "../openecraft-jobs" }
-openecraft-kicad = { path = "../openecraft-kicad" }
+openecraft-git = { path = "../openecraft-git" }
 openecraft-aml = { path = "../openecraft-aml" }
 openecraft-integration = { path = "../openecraft-integration" }
-openecraft-pdf = { path = "../openecraft-pdf" }
 openecraft-dwg = { path = "../openecraft-dwg" }
+openecraft-dxf = { path = "../openecraft-dxf" }
 openecraft-remote = { path = "../openecraft-remote" }
 
 [dev-dependencies]
+# HTTPS servers with certificates of their own (`tls::self_signed_test_server`).
+openecraft-auth = { path = "../openecraft-auth", features = ["test-support"] }
+axum = { workspace = true }
+# The time limits of tests, skipped in release builds (timing).
+openecraft-base = { path = "../openecraft-base" }
+# The stand-in for gh.
+openecraft-git = { path = "../openecraft-git", features = ["test-support"] }
 # Their tests get a store of their own, never the user's (`stored::app_store`), and
 # `Remote::deliver_for_test`.
 openecraft-remote = { path = "../openecraft-remote", features = ["test-support"] }

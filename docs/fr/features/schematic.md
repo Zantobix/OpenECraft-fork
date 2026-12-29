@@ -8,6 +8,25 @@ Pages, appareils et leur structure, renvois en direct, outils d'édition, naviga
 
 Pages de schéma multifilaires (A3, 10 colonnes / 6 lignes, cartouche),
 page de garde et pages de rapport générées. Navigateur de pages avec réorganisation.
+Un cadre dessiné librement peut définir ses propres zones de chemin (colonnes et lignes de
+largeur quelconque) ; ses textes, les renvois et les numéros de chemin les suivent.
+Dans l'onglet du cadre, **Zones de chemin** › **Définir un par un** change les colonnes
+et lignes régulières en zones dont les bords et tailles se modifient et s'affichent
+sur l'aperçu ; **Régulier** revient à la grille.
+La vérification *Zones de chemin des cadres* (`plot_frame_areas`) avertit des zones qui
+se chevauchent, sont hors de la bordure ou n'ont pas de largeur ni de hauteur.
+
+La page de garde intégrée (titre, description et un cadre avec société, auteur, date,
+révision et nombre de pages) se modifie comme toute page : *Modifier la mise en page de la
+page de garde* dans l'onglet *Modèles de page* du volet *Formulaires et cadres*, affiché tant qu'une page de garde est
+ouverte (commande `edit_cover_layout`), place ses textes et son cadre sur la page comme
+éléments à déplacer, modifier ou supprimer et désactive la mise en page intégrée pour cette
+page (propriété de page *Mise en page de la page de garde*) ; les textes gardent des textes
+spéciaux comme `{company}` comme valeurs et suivent donc toujours le projet. Le bouton de
+copie d'une ligne de l'onglet *Modèles de page* fait de tout modèle de page, intégré aussi, un modèle
+du projet (commande `copy_page_template`) ; une copie de la page de garde reçoit les mêmes
+éléments, ainsi la page de garde propre à une société est mise en page une fois et insérée
+de là.
 
 ## Conception orientée appareil
 
@@ -40,6 +59,36 @@ une boîte avec ses points ; les copies deviennent un nouvel appareil avec leurs
 points. Commandes : `add_device_box`, `update_device_box`,
 `add_device_connections` (plusieurs à une distance donnée, désignations données ou
 numérotées à la suite), `update_device_connection`, `list_device_boxes`.
+
+Une boîte n'est pas forcément un rectangle : *Insertion › Boîte d'appareil à coins* dessine son
+contour coin par coin (double-clic, Entrée ou clic droit l'achève), sur la grille. Les points sur
+chacun de ses bords lui appartiennent et partent du bord, ce qui se trouve dans un renfoncement
+du contour est hors de la boîte, et les liaisons peuvent passer par le renfoncement. Une boîte
+sélectionnée a une poignée à chaque coin : les points des deux bords qui bougent vont à la place
+libre de la grille la plus proche sur ceux-ci, leurs fils suivent. Un point dont le bord n'a pas
+de telle place, ou un contour avec d'autres coins, laisse le point où il était : il garde son
+appareil et en montre le repère. Un contour qui se croise lui-même ou n'entoure aucune surface est
+refusé. Tourner une boîte tourne son contour, la mettre en miroir le laisse tel quel, comme pour
+une boîte rectangulaire. La ligne de commande et MCP prennent les coins comme `outline` de
+`add_device_box` et `update_device_box`.
+
+Un point de connexion peut être saisi avec son appareil : `-A1:L` dans son champ
+*Appartient à l'appareil*, ou
+comme désignation de `add_device_connections` et `update_device_connection`, l'affecte à
+l'appareil `-A1` avec la désignation `L`. Le premier deux-points termine le repère, sauf s'il
+existe un appareil dont le repère contient un deux-points. Un texte sans repère d'appareil devant
+le deux-points (`+24V:1`) reste une désignation.
+
+*Textes à l'échelle de la page* dans les propriétés d'une boîte (`scale_texts`) dessine son
+repère, son texte de fonction et ses autres textes à l'échelle de la page sur les pages de
+schéma : à 1 : 2 deux fois plus petits. Sur les autres pages, et pour les boîtes des projets plus
+anciens, ils gardent leur taille. La vérification de lisibilité mesure les textes tels qu'ils
+sont dessinés et signale ceux qui deviennent trop petits.
+
+Une boîte dans une autre est un appareil à part entière. *Imbriqué dans -A1* dans ses propriétés
+(`nested`) place le repère de la plus petite boîte qui l'entoure devant le sien, `-X1` devient
+`-A1-X1`, et le retire à nouveau ; l'appareil est renommé partout, avec les appareils qui y sont
+imbriqués. Renommer ou déplacer ensuite la boîte extérieure laisse le repère intérieur tel quel.
 
 Une boîte peut aussi prolonger un appareil placé ailleurs : donnez-lui le repère de
 l'appareil et choisissez son *Rôle* dans les propriétés (`role` de `add_device_box` et
@@ -259,6 +308,8 @@ ligne (les contacts principaux à leur gauche, s'il y en a) et, en dessous, les 
 contacts dans leurs colonnes, un contact inverseur dans les deux. Commandes :
 `set_cross_references --contact_image_place --contact_image_form`, `place_contact_image`.
 
+Outre le point d'interruption à flèche ouverte, la bibliothèque en a un compact (*Point d'interruption, compact*, `intr_compact`) : une tige courte avec une petite flèche pleine et son nom à côté de la pointe, pour les schémas de distribution denses. Il se comporte en tout comme l'autre : la direction, les chaînes et les renvois viennent de sa fonction, non de son dessin, et remplacer l'un par l'autre les conserve.
+
 En chaîne, un point d'interruption sortant (sa flèche pointe à droite ou vers le bas) ne
 renvoie qu'aux points entrants de la page suivante portant le même nom, un point entrant
 (flèche à gauche ou vers le haut) qu'aux points sortants de la page précédente : un `+24V`
@@ -278,6 +329,17 @@ repère sans la structure égale à celle du point, `{pin}` son point de raccord
 emporte le texte jusqu'au suivant, de sorte qu'un point dont le conducteur n'atteint
 aucun appareil n'affiche que `/3.2`. Un point d'interruption peut avoir son propre texte
 dans sa propriété *Texte du renvoi*. Commande : `set_cross_references --interruption_text`.
+
+Un point d'interruption est *entrant* ou *sortant*. Les propriétés montrent les deux types
+en images, pour le point à placer (Tab : l'autre type) et pour les points placés, un ou
+plusieurs à la fois. Le symbole fourni les dessine avec une flèche pleine dans le sens du
+flux : un point entrant a son point de connexion à la pointe de la flèche, un point sortant
+derrière elle, si bien qu'un point entrant à l'extrémité gauche d'un conducteur et un point
+sortant à droite pointent tous deux vers la droite et se relient. Changer le type garde le
+nom, les fils et le point de connexion. *Selon la flèche* retire le type. Commande :
+`set_interruption_direction`.
+Avec plusieurs points sélectionnés, les propriétés donnent un nom à tous ou à chacun le
+sien (Entrée : le suivant). Commande : `rename_interruption_points`.
 
 Le nom et le renvoi d'un point d'interruption suivent la flèche : pour les points
 horizontaux, le nom au-dessus et le renvoi au-dessous du conducteur, se terminant au
@@ -378,7 +440,8 @@ numéros de bornes) ;
 les extrémités de fil attachées suivent. Commandes : `align_items`, `distribute_items`,
 `copy_items`. *Accueil › Mettre au premier plan* et *Mettre à l'arrière-plan* dessinent
 les symboles, textes, images et formes sélectionnés au-dessus ou en dessous des autres de
-leur type (commandes `bring_to_front`, `send_to_back`).
+leur type (commandes `bring_to_front`, `send_to_back`) ; *Avancer* et *Reculer* ne dépassent que le
+prochain qui les chevauche (`bring_forward`, `send_backward`). Le menu contextuel de la page a les quatre sous *Ordre*.
 
 **Coordonnées** (*Édition › Coordonnées*) : *Saisir des coordonnées…* (F8) ouvre une
 petite fenêtre pendant qu'un outil de placement ou de dessin, ou *Définir le point de
@@ -408,6 +471,18 @@ fenêtre agissent pour une page de la fenêtre principale et sont désactivés t
 page en cours est dans sa propre fenêtre ; là, utilisez le champ de coordonnées de la
 barre d'état.
 
+**Saisie dynamique** (*Édition › Coordonnées › Saisie dynamique*, active tant qu’elle n’est pas
+désactivée) : pendant le tracé d’un fil ou d’une forme, sa longueur et son angle, sa taille, son
+rayon ou l’angle d’un arc sont affichés à côté du curseur. Un nombre tapé sur la page y ouvre un
+champ, et l’aperçu suit la saisie. La mesure part du point d’où le fil ou la forme continue : `50`
+vaut 50 mm vers le curseur (un fil suit l’axe), `50<30` 50 mm à 30 degrés, `<30` à 30 degrés
+aussi loin que le curseur, `40 20` 40 mm vers la droite et 20 mm vers le bas. Pour un rectangle,
+une ellipse ou un cadre, `40 20` est sa largeur et sa hauteur vers le curseur ; pour la fin d’un
+arc, `90` est l’angle parcouru. `@dx dy` et `!x y` sont ceux de la fenêtre des coordonnées, comme
+toute saisie avant le premier point. Tab passe à la seconde valeur, Entrée place le point, Échap
+ou un clic sur la page ferme le champ et garde la forme. Un caractère qui est la touche d’une
+commande reste à cette commande.
+
 **Curseur clavier** (*Édition › Coordonnées › Curseur clavier*, F9) : un point de la page
 que les touches déplacent, dessiné comme un carré à quatre branches, distinct du
 réticule du pointeur. Les touches fléchées le déplacent de l'incrément. Tant que quelque
@@ -433,15 +508,21 @@ bornier), alignement à gauche / centré / à droite, un ancrage vertical, retou
 à une largeur fixée, un facteur de largeur des lettres (0,8 : écriture étroite ; dessinée
 ainsi à l'écran et dans les exports SVG, PDF et DXF / DWG), gras / italique / souligné,
 une bordure et un arrière-plan opaque, et un hyperlien
-(Ctrl + clic l'ouvre ; cliquable dans l'export PDF et SVG). Les **textes spéciaux**
+(Ctrl + clic l'ouvre ; cliquable dans l'export PDF et SVG). Un fichier nommé par
+un chemin n'est pas un lien qui s'ouvre ; *Données de projet › Maintenance du projet ›
+Rechercher les fichiers liés* reprend ces fichiers dans le projet, et le lien ouvre alors une
+copie du fichier (un type qui peut exécuter quelque chose est seulement enregistré). Un double-clic sur un texte
+libre le modifie sur la page : Entrée ou un clic à côté garde le texte (une étape
+d'annulation), Maj + Entrée coupe la ligne, Échap le laisse tel qu'il était. Les **textes spéciaux**
 montrent des propriétés du projet et de la page n'importe où sur une page : les
 espaces réservés tels que `{page}`, `{project}` ou `{prop:Name}` (les mêmes que dans les
 cartouches, Insertion › Texte spécial) sont remplis quand la page est dessinée. Un
 **texte de fonction de chemin** (Insertion › Texte de fonction de chemin) est le texte de
 fonction de toutes les fonctions de sa colonne qui n'en ont pas en propre ; la liste des
 appareils, les plans de bornes, de connecteurs et de l'API l'utilisent. Les textes
-tournent avec une sélection pivotée ; l'import DXF / DWG conserve la rotation et
-l'alignement des textes. Ligne de commande /
+tournent avec une sélection pivotée ; l'import DXF / DWG conserve la rotation,
+l'alignement et le facteur de largeur des textes. Les textes d'un symbole ont eux aussi un
+facteur de largeur, réglé dans les propriétés de l'éditeur de symboles. Ligne de commande /
 MCP : `add_text`, `update_text`.
 
 ## Graphiques de schéma
@@ -457,7 +538,9 @@ verticales, échelle, unité), images PNG / JPEG (aussi dans l'export PDF et SVG
 gras / italique, transparence et nom du style de tracé ; les nouveaux éléments vont sur le calque par
 défaut de leur type ; export DXF / DWG par calque. *Monter* et *Descendre* changent l'ordre de la liste (commande
 `move_layer` ; renommer et supprimer sont `rename_layer` et `remove_layer`) ; l'ordre ne sert qu'à
-l'affichage et ne change pas ce qui est dessiné au-dessus. *Exporter…* et *Importer…* du volet Calques transmettent les calques avec
+l'affichage et ne change pas ce qui est dessiné au-dessus. Les textes des symboles et des
+fils (repère d'appareil, propriétés placées, désignations des points de connexion, image de contacts, étiquettes des fils) peuvent être mis sur un
+calque en mode texte et en prennent la couleur, le style de texte, la transparence et la visibilité. *Exporter…* et *Importer…* du volet Calques transmettent les calques avec
 leurs paramètres à d'autres projets sous forme de schéma de paramètres (le schéma complet
 les contient aussi).
 
@@ -547,6 +630,20 @@ peut contourner les symboles et les autres fils
 (A) ; les tronçons de fil colinéaires peuvent être réunis. Aussi sous forme de commandes
 `route` / `autoconnect`.
 
+Faire glisser avec un symbole au curseur place une rangée : des copies suivent le pointeur
+en travers ou le long de la page, à l'écartement de la largeur du symbole par pas de 8 mm
+(les bornes à 8 mm, comme les pôles d'un appareil), et au relâchement toutes sont placées et
+reliées en une seule étape d'annulation. Les bornes continuent la numérotation de leur
+bornier, les contacts celle de leur appareil, les appareils prennent le repère suivant. La
+rangée s'arrête au bord de la page ; Échap l'abandonne et garde l'outil. Un symbole n'est pas
+placé sur le point d'insertion d'un autre symbole, ni là où un point de connexion tomberait
+sur un autre de même direction : un message nomme le symbole présent, et rien de la rangée
+n'est placé. Des points de connexion qui se font face peuvent se toucher et relient leurs
+symboles. Une pompe, une vanne ou un autre symbole à deux ports placé sur un tuyau se tourne
+dans le sens de l'écoulement, d'une pompe ou d'une alimentation vers un orifice
+d'aspiration ; si la page n'indique pas l'écoulement, il se tourne seulement dans la ligne.
+Commande : `place_symbol` (`count`, `pitch`, `down`).
+
 ## Placement des propriétés
 
 Faites glisser le bloc de repère d'un symbole sélectionné ; placez d'autres propriétés
@@ -562,6 +659,15 @@ propriétés* ; *Réinitialiser* la ramène au placement automatique. Le placeme
 se reflète avec le symbole et ne déplace jamais le point de connexion. Commande :
 `place_pin_label`. La désignation d'un symbole à un seul point de connexion (tel qu'un
 point de connexion d'appareil) se glisse librement et garde son alignement.
+
+*Fichier › Paramètres › Autres paramètres du projet › Désignations de connexion* déplace les
+désignations placées automatiquement dans tout le projet : le *Côté* les essaie d'abord à
+gauche des traits (au-dessus des traits horizontaux) ou à droite (en dessous des traits
+horizontaux), et les deux décalages les déplacent en mm vers la droite et vers le bas
+(négatif : vers la gauche et vers le haut). Une page prend ses propres valeurs parmi ses
+propriétés (`page.pin_label_side`, `page.pin_label_offset_x`, `page.pin_label_offset_y`).
+Une désignation placée à la main, ou dont le symbole a son propre décalage pour elles,
+reste où elle est.
 
 Un symbole personnel peut indiquer le côté où chaque désignation est essayée d'abord :
 sélectionnez un point de connexion dans l'éditeur de symboles et choisissez *Côté de la
@@ -600,6 +706,75 @@ Les entrées et sorties API écrivent leur repère de carte et leur adresse dans
 se règle dans *Placement des propriétés* (*Affichage* dans les propriétés) comme celui
 des autres symboles.
 
+Le repère de bornier et le numéro d'une borne, le repère de carte et l'adresse d'un point API
+se font glisser comme le repère d'une bobine : sélectionnez le symbole, puis faites glisser le
+texte. *Édition › Réinitialiser la position du texte* (aussi dans le menu contextuel) remet le
+repère, la désignation ou le nom et la référence croisée des symboles sélectionnés à leur place
+automatique, un texte du symbole dans son champ ; commandes : `move_text`, `reset_text`. Dans
+le fichier de page, `tag_offset` et `label_place` placent aussi ces textes. Quand le bloc de
+repère d'un point API montre un texte de fonction, `tag_offset` place ce bloc et le repère de
+carte reste dans son champ ; on le déplace alors en le faisant glisser ou avec `move_text`.
+
+## Mode texte
+
+*Édition › Mode texte* (Maj + T) affiche chaque texte des symboles et fils sélectionnés
+dans un cadre en tirets : le bloc de
+repère, les propriétés placées, les désignations des points de connexion, les textes des
+points d'interruption, l'image de contacts, les textes que le symbole écrit lui-même d'après son appareil (numéro et repère de bornier d'une borne, désignation ; seul ce qui est modifié est conservé comme défini par l'utilisateur à ce symbole, le reste suit le symbole), les étiquettes placées des fils (numéro,
+couleur, section, âme, câble) et les textes des âmes. Un champ sans valeur a aussi un cadre
+et affiche son nom en gris au-dessus ; un clic dedans saisit sa valeur sur place, un double-clic le
+fait pour tout champ qui a une valeur propre. Un clic donne une poignée à un champ : faites-le
+glisser et la ligne de base de sa première ligne tombe sur la grille de la page (Alt : librement ; pour un texte incliné, la grille tourne avec lui, si bien que les textes de même angle s'alignent), tournez-le par sa poignée de rotation (comme la poignée d'un symbole : pas de 15°, 1° avec Alt), rendez son cadre plus étroit ou plus large par ses poignées
+latérales, et le texte revient à la ligne au cadre. La barre en dessous règle la hauteur du
+texte, gras et italique, l'alignement, l'angle, le calque et la largeur du cadre, pour
+autant que le texte les ait, et *Réinitialiser* le remet à sa place automatique. Ctrl + clic sur un autre symbole ou fil montre aussi ses textes. Ctrl + clic
+ou un cadre donne une poignée à plusieurs champs, qui sont alors déplacés et mis en forme
+ensemble ; les flèches les déplacent pour que la ligne de base de la première ligne tombe
+sur la ligne de grille suivante, Alt + flèche de 0,1 mm ; Ctrl + A donne une poignée à tous les textes affichés qui ont une valeur, et où que l'on saisisse le groupe, c'est le premier texte de l'objet sélectionné en premier qui tombe sur la grille ; *Appliquer à la sélection* dans la barre donne à chaque objet sélectionné du même symbole les emplacements et réglages de tous les textes de l'objet sélectionné en premier ; Tab et Maj + Tab passent la poignée au texte suivant et au précédent dans l'ordre
+de lecture. Pendant le glissement, une ligne fine relie chaque texte à son symbole ou à son
+fil : une étiquette placée d'un fil va au milieu du fil droit de sa connexion le plus proche
+de l'endroit où elle est déposée, aussi sur un autre fil de la même connexion. Un clic sur
+un autre symbole ou fil affiche ses textes à la place, un clic à côté de tous les objets
+aucun. Le mode texte s'active et se désactive : il commence aussi sans sélection et reste
+actif jusqu'à ce qu'Échap ou *Édition › Mode texte* le termine (un autre outil le termine
+aussi). Les places sont enregistrées avec le projet,
+chaque impression et chaque export les montre.
+
+Plusieurs champs avec poignée ont un cadre commun. Ils sont déplacés ensemble, le texte saisi
+tombant sur la grille ; la poignée de rotation de ce cadre les tourne en groupe autour de son
+milieu, l'angle de la barre tourne chacun autour de sa propre place. Ils sont mis à la même largeur de cadre et réglés ensemble par la barre ; un clic sur
+l'un d'eux garde les autres et y met les poignées. Le bloc de repère a sa propre hauteur de
+texte (les autres lignes en proportion), gras et italique, alignement, angle et largeur de
+cadre, et chaque export le dessine ainsi. *Abandonner* ramène les textes avec
+poignée à leur état au début du mode texte (ou quand leur symbole ou fil l'a rejoint) ;
+*Réinitialiser* les remet à leur place et à leurs réglages automatiques.
+
+Le mode texte agit aussi dans la vue de face de l'implantation de l'armoire (*Édition ›
+Mode texte*, Maj + T, ou *Mode texte* dans le menu contextuel de la sélection) : il encadre
+les étiquettes des éléments sélectionnés, puis de l'élément cliqué (le repère d'un appareil, la section et la longueur
+de coupe d'un rail, d'une goulotte ou d'une barre, la référence d'un accessoire), qui sont
+glissées sur la grille de l'implantation, tournées, dimensionnées, dotées d'une largeur de
+cadre, mises en forme, ramenées et réinitialisées de la même façon ; les pages de
+l'implantation les dessinent ainsi.
+
+Les autres vues dessinées ont le même mode texte, par un bouton *Mode texte* qui leur est
+propre ou Maj + T sur le dessin : l'éditeur de symboles (les textes, champs et blocs
+d'attributs du symbole : place, hauteur, alignement et angle), l'éditeur de cartouches (les
+textes du cartouche, fixes et à champs : place, hauteur, gras, italique, alignement et
+angle) et le plan d'installation du câblage de terrain (les noms des contours et des
+tronçons et les repères des emplacements : place, hauteur, gras, italique et angle, la
+hauteur en mètres de l'installation). Cadres, poignées, pas de rotation, barre, Ctrl + clic,
+cadre autour de plusieurs, Tab, flèches et *Abandonner* agissent comme ci-dessus ; les
+textes d'un symbole et d'un cartouche n'ont pas de place automatique, leur barre n'a donc
+pas de *Réinitialiser*. Les lignes d'un bloc d'attributs tourné continuent de se suivre en
+travers de son texte.
+
+Dans le plan d'une pièce, *Édition › Mode texte* (Maj + T) encadre les numéros et longueurs
+des murs et des cloisons, les noms des armoires qui s'y trouvent et les repères des éléments
+posés au sol : place, hauteur, gras, italique et angle, avec *Abandonner* et
+*Réinitialiser*. Un texte dont la hauteur est fixée la garde en mm de la pièce ; les autres
+restent aussi hauts à l'écran à tout zoom.
+
 ## Rechercher
 
 **Rechercher** (*Accueil › Rechercher…*, `Ctrl+F`) : cherche dans tout le projet (noms et
@@ -619,7 +794,7 @@ tracer une définition de câble), calques et le contrôle.
 L'onglet *Non placés* liste ce que les données du projet possèdent mais pas le schéma :
 les canaux des cartes API ayant une description d'appareil qui n'ont pas de symbole
 d'entrée / de sortie (avec leur adresse), les fonctions des articles affectés qu'aucun
-symbole n'utilise (bobines, contacts avec leurs désignations), et les potentiels définis
+symbole n'utilise (bobines, contacts avec leurs désignations), les broches définies des connecteurs sans symbole, et les potentiels définis
 dans le projet qu'aucun point de connexion de potentiel ne porte encore ; faites-en
 glisser un dans la page (ou cliquez dessus, puis dans la page) pour le placer avec
 repère, adresse et désignations. Commande :
@@ -627,7 +802,7 @@ repère, adresse et désignations. Commande :
 
 La commande `list_placements` liste où un appareil apparaît : ses symboles sur les pages et
 ses éléments dans l'implantation d'armoire, chacun avec son type de représentation
-(`multi_line`, `single_line`, `overview`, `pid`, `fluid`, `graphics`, `panel_2d`), sa
+(`multi_line`, `single_line`, `overview`, `pid`, `fluid`, `graphics`, `panel_2d`, `layout_3d`), sa
 position et si ses points de connexion sont évalués (`analysed`) ; un appareil placé nulle
 part a une liste vide.
 
@@ -655,6 +830,42 @@ par langue – les textes du projet à partir du dictionnaire, les rapports et l
 cartouches dans cette langue (anglais, allemand, français, espagnol ; les autres langues
 reçoivent des titres de rapport en anglais).
 
+**Les langues d'affichage** montrent un projet en plusieurs langues à la fois : choisissez-les dans *Données de projet ›
+Langues du projet…*, dans l'ordre des pages (ligne de commande : `set_project_languages` avec `display`).
+Les textes de fonction, les textes libres, les descriptions de page et de projet, les champs du cartouche et les titres
+des rapports sont alors dans la première langue, les autres en dessous, ou sur une ligne avec un séparateur. Un texte
+sans traduction s'affiche dans la langue source, des textes égaux une seule fois ; les repères d'appareils et les autres
+désignations restent tels quels. Un champ du cartouche garde sa place : ses langues sont écrites plus petit autour de la
+ligne d'origine. Un texte libre ou une propriété placée peut n'afficher qu'une langue (*Langues* dans ses propriétés) :
+une du projet, la langue de l'interface ou la langue d'affichage 1 à 5, qui suit l'ordre choisi. Un export dans une
+langue omet les autres, sauf dans les textes limités à une autre langue et sur les pages de rapport figées, qui gardent
+ce qu'elles montrent. Les mots qu'un rapport écrit dans ses lignes (types, états) restent dans la langue de l'interface,
+dans un export dans la langue de celui-ci. Sans langue d'affichage, les pages montrent la langue source comme avant.
+
+Une entrée couvre tous les textes qui ne diffèrent que par leurs nombres : dans la ligne
+source et sa traduction, `%0` à `%99` représentent chacun une suite de chiffres. `Motor %0`
+traduit « Motor 1 » et « Motor 40 », et « 1.3kw » est `%0.%1kw`, un nombre décimal en étant
+deux ; le texte allemand peut ainsi être `%0,%1 kW`. La traduction peut les nommer dans un
+autre ordre ou plusieurs fois. L'entrée du texte lui-même l'emporte, puis celle qui a le
+moins d'espaces réservés. Une traduction qui nomme un espace réservé que sa ligne n'a pas est
+refusée. Les textes du projet qui ne diffèrent que par leurs nombres sont une seule ligne à
+traduire, `Motor %0`, pour *Collecter les textes du projet*, les mots manquants et le
+contrôle ; un texte dont aucun autre n'a la forme reste tel quel.
+
+Les noms de produits, références et autres textes qui restent tels quels vont dans la liste
+*Textes qui ne sont pas traduits* de la même fenêtre (ou clic droit sur une ligne du
+dictionnaire et *Ne pas traduire*) ; `OEC-%0` représente chaque numéro d'une série. Un texte
+de la liste reste inchangé dans chaque langue, même si le dictionnaire en a une traduction,
+n'est pas signalé comme manquant et n'est pas envoyé à une traduction automatique.
+
+Une partie du projet se traduit par ses pages (ou une section de travail) dans la même fenêtre :
+*Aperçu de la traduction* cherche les textes ouverts dans le dictionnaire système, demande le
+reste au traducteur d'un plugin et montre le résultat ; *Appliquer* le reprend en une étape
+d'annulation. Un texte utilisé aussi sur d'autres pages y est traduit également, et l'aperçu le
+dit. Pour un traducteur externe, les mots manquants de ces pages sortent en CSV ou Excel avec une
+colonne par langue, et *Importer la liste…* montre ce que la liste remplie changerait. La
+corbeille à côté d'une langue cible la retire avec toutes ses traductions.
+
 ## Modèles de projet
 
 **Modèles de projet** (dans l'esprit des projets de base d'EPLAN) : *Fichier › Nouveau ›
@@ -662,7 +873,7 @@ Nouveau projet à partir d'un modèle* part d'un modèle intégré (projet IEC 6
 machine avec page de garde, table des matières, pages de schéma structurées et pages de
 rapport ; tableau de distribution avec vue d'ensemble unifilaire, rapports de
 climatisation et de court-circuit) ou de n'importe quel fichier de projet ; *Enregistrer
-comme modèle de projet…* écrit le projet courant sans révisions, références, révision,
+comme modèle de projet…* écrit le projet courant sans révisions, points de contrôle, révision,
 marques de câblage ni messages de vérification acceptés.
 Ligne de commande : `new_project --template Machine` (ou un fichier) ; `new_project
 --example <name>` part d'un [projet d'exemple](../../../README.md#example-projects).

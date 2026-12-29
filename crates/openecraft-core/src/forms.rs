@@ -6,6 +6,7 @@
 
 use openecraft_i18n::{tr, tr_const, tr_fmt};
 use crate::geom::{p, P};
+use crate::model::standards::scheme_key;
 use crate::model::{PageKind, Project, ReportId};
 use crate::params::Text;
 use crate::render::{Draw, Ink, VAnchor};
@@ -14,6 +15,8 @@ use crate::symbols::Anchor;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use std::collections::BTreeMap;
+pub use crate::graphics::{fitted_image, picture, picture_id};
+pub use crate::model::forms::PLACEHOLDERS;
 pub use crate::model::forms::{
     Aggregate, FilterOp, Form, FormItem, FormLayout, Forms, LevelKey, Picture, ReportColumn, ReportDef, ReportForm, ReportRoot, ReportScheme, ReportSort, RowFilter, Show, SortKey, Stamp, ViewDef, ViewInput,
     ViewLevel,
@@ -77,7 +80,7 @@ impl FormLibrary {
 }
 
 /// What [`merge`] took: the numbers of title blocks, report schemes, report definitions and plot frames, and the
-/// names of the plot frames it left out because a standard of the project shadows them
+/// names (report schemes: `<report>/<name>`) of the items it left out because a standard of the project shadows them
 /// ([`Project::shadowed`]).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Merged {
@@ -89,10 +92,10 @@ pub struct Merged {
 }
 
 /// Adds the title blocks, report schemes, report definitions and plot frames of a library to the
-/// project; ones with the same name (schemes: of the same report) are replaced. A plot frame
+/// project; ones with the same name (schemes: of the same report) are replaced. One
 /// a standard of the project shadows is left out (and named), the rest is taken.
 pub fn merge(prj: &mut Project, lib: FormLibrary) -> Merged {
-    let mut n = Merged { title_blocks: lib.title_blocks.len(), schemes: lib.schemes.len(), report_defs: lib.report_defs.len(), ..Default::default() };
+    let mut n = Merged::default();
     for f in lib.frames {
         if prj.shadowed("plot_frame", &f.name).is_some() {
             n.shadowed.push(f.name);
@@ -101,18 +104,34 @@ pub fn merge(prj: &mut Project, lib: FormLibrary) -> Merged {
         }
     }
     for f in lib.title_blocks {
+        if prj.shadowed("title_block", &f.name).is_some() {
+            n.shadowed.push(f.name);
+            continue;
+        }
+        n.title_blocks += 1;
         match prj.forms.title_blocks.iter_mut().find(|x| x.name == f.name) {
             Some(x) => *x = f,
             None => prj.forms.title_blocks.push(f),
         }
     }
     for s in lib.schemes {
+        let key = scheme_key(s.kind, &s.name);
+        if prj.shadowed("report_scheme", &key).is_some() {
+            n.shadowed.push(key);
+            continue;
+        }
+        n.schemes += 1;
         match prj.forms.schemes.iter_mut().find(|x| x.name == s.name && x.kind == s.kind) {
             Some(x) => *x = s,
             None => prj.forms.schemes.push(s),
         }
     }
     for d in lib.report_defs {
+        if prj.shadowed("report_definition", &d.name).is_some() {
+            n.shadowed.push(d.name);
+            continue;
+        }
+        n.report_defs += 1;
         match prj.forms.report_defs.iter_mut().find(|x| x.name == d.name) {
             Some(x) => *x = d,
             None => prj.forms.report_defs.push(d),
@@ -121,61 +140,65 @@ pub fn merge(prj: &mut Project, lib: FormLibrary) -> Merged {
     n
 }
 
-/// Report form of a report: the scheme of that name, otherwise the report's form.
+/// Report form of a report: the scheme of that name, otherwise the report's form, each as the project's standards
+/// have it.
 pub fn report_form<'a>(prj: &'a Project, kind: impl Into<ReportId>, scheme: &str) -> Option<&'a ReportForm> {
     let kind = kind.into();
-    let named = prj.forms.schemes.iter().find(|s| !scheme.is_empty() && s.kind == kind && s.name == scheme);
-    named.map(|s| &s.form).or_else(|| prj.forms.reports.get(&kind))
+    let named = if scheme.is_empty() { None } else { prj.library_report_scheme(kind, scheme) };
+    named.map(|s| &s.form).or_else(|| prj.library_report_form(kind))
 }
 
 /// The places that choose a scheme of the report `kind` by name: its report blocks and report pages (also those
-/// parked in model options).
+/// of inactive options).
 fn scheme_refs(prj: &mut Project, kind: ReportId) -> impl Iterator<Item = &mut String> {
-    use crate::model::options::Item;
-    let parked = prj.model_options.options.iter_mut().flat_map(|o| &mut o.parked).filter_map(|p| match &mut p.item {
-        Item::Page(pg) => Some(&mut **pg),
-        _ => None,
-    });
-    let pages = prj.pages.iter_mut().chain(parked).filter(move |p| p.kind == PageKind::Report(kind)).filter_map(|p| p.report.as_mut().map(|r| &mut r.scheme));
+    let pages = prj.pages.iter_mut().filter(move |p| p.kind == PageKind::Report(kind)).chain(prj.model_options.switched_off_pages_mut()).filter(move |p| p.kind == PageKind::Report(kind)).filter_map(|p| p.report.as_mut().map(|r| &mut r.scheme));
     prj.report_blocks.iter_mut().filter(move |b| b.kind == kind).map(|b| &mut b.scheme).chain(pages)
 }
 
-/// Renames a scheme together with the report blocks and pages that use it. Fails for
-/// empty names and names the report already has.
-pub fn rename_scheme(prj: &mut Project, kind: impl Into<ReportId>, old: &str, new: &str) -> bool {
+/// Renames a scheme of the project together with the report blocks and pages that use it and its pin to General.
+/// Refuses, saying why, empty names, names the report already has and a scheme a standard shadows
+/// ([`Project::refuse_shadowed`]).
+pub fn rename_scheme(prj: &mut Project, kind: impl Into<ReportId>, old: &str, new: &str) -> Result<(), String> {
     let kind = kind.into();
     let new = new.trim();
-    if new.is_empty() || prj.forms.schemes.iter().any(|s| s.kind == kind && s.name == new) {
-        return false;
+    if new.is_empty() {
+        return Err(tr("The scheme needs a name").into());
     }
-    let Some(s) = prj.forms.schemes.iter_mut().find(|s| s.kind == kind && s.name == old) else { return false };
+    prj.refuse_shadowed("report_scheme", &scheme_key(kind, old))?;
+    if prj.library_report_scheme(kind, new).is_some() {
+        return Err(tr_fmt!("{} exists already", new));
+    }
+    let s = prj.forms.schemes.iter_mut().find(|s| s.kind == kind && s.name == old).ok_or_else(|| tr_fmt!("Unknown scheme: {}", old))?;
     s.name = new.to_string();
+    prj.move_pin("report_scheme", &scheme_key(kind, old), &scheme_key(kind, new));
     scheme_refs(prj, kind).filter(|r| *r == old).for_each(|r| *r = new.to_string());
-    true
+    Ok(())
 }
 
-/// Deletes the scheme `name` of the report `kind`; the report blocks and pages that chose it take the report's
-/// form. Fails when the report has no scheme of that name.
-pub fn delete_scheme(prj: &mut Project, kind: impl Into<ReportId>, name: &str) -> bool {
+/// Deletes the project's scheme `name` of the report `kind`; the report blocks and pages that chose it take the
+/// report's form, unless a standard has one of the name, which they take then. Refuses, saying why, when the report
+/// has no scheme of that name and for one a standard shadows ([`Project::refuse_shadowed`]).
+pub fn delete_scheme(prj: &mut Project, kind: impl Into<ReportId>, name: &str) -> Result<(), String> {
     let kind = kind.into();
+    let key = scheme_key(kind, name);
+    prj.refuse_shadowed("report_scheme", &key)?;
     let n = prj.forms.schemes.len();
     prj.forms.schemes.retain(|s| !(s.kind == kind && s.name == name));
     if prj.forms.schemes.len() == n {
-        return false;
+        return Err(tr_fmt!("Unknown scheme: {}", name));
     }
-    scheme_refs(prj, kind).filter(|r| *r == name).for_each(String::clear);
-    true
+    prj.drop_general_pin("report_scheme", &key);
+    if prj.shadowed("report_scheme", &key).is_none() {
+        scheme_refs(prj, kind).filter(|r| *r == name).for_each(String::clear);
+    }
+    Ok(())
 }
 
-/// The places that choose a title block by name: pages (also those parked in model options), page
-/// templates and plot frames (also those of the standards), page types and the project default.
-fn title_block_refs(prj: &mut Project) -> impl Iterator<Item = &mut String> {
-    use crate::model::options::Item;
-    let parked = prj.model_options.options.iter_mut().flat_map(|o| &mut o.parked).filter_map(|p| match &mut p.item {
-        Item::Page(pg) => Some(&mut pg.title_block),
-        _ => None,
-    });
-    let pages = prj.pages.iter_mut().map(|pg| &mut pg.title_block).chain(parked);
+/// The places that choose a title block by name: pages (also those of inactive options), page
+/// templates and plot frames (also those of the standards), page types and the project default. Of the pages in
+/// effect only those that choose `name`.
+fn title_block_refs<'a>(prj: &'a mut Project, name: &'a str) -> impl Iterator<Item = &'a mut String> {
+    let pages = prj.pages.iter_mut().filter(move |pg| pg.title_block == name).chain(prj.model_options.switched_off_pages_mut()).map(|pg| &mut pg.title_block);
     let templates = prj.page_templates.iter_mut().map(|t| &mut t.title_block);
     let frames = prj.forms.frames.iter_mut().map(|f| &mut f.title_block);
     let types = prj.forms.page_type_title_blocks.values_mut();
@@ -187,35 +210,53 @@ fn title_block_refs(prj: &mut Project) -> impl Iterator<Item = &mut String> {
 }
 
 /// Renames the project's title block `old` (the first of that name) to `new`, trimmed, together with the places
-/// that choose it. Refuses, saying why, empty names and names of title blocks there are, built-in ones too.
+/// that choose it and its pin to General. Refuses, saying why, empty names, names of title blocks there are, built-in
+/// ones too, and one a standard shadows ([`Project::refuse_shadowed`]).
 pub fn rename_title_block(prj: &mut Project, old: &str, new: &str) -> Result<(), String> {
     let new = new.trim();
     if new.is_empty() {
         return Err(tr("A title block needs a name").into());
     }
+    prj.refuse_shadowed("title_block", old)?;
     if names(prj).iter().any(|n| n == new) {
         return Err(tr_fmt!("{} exists already", new));
     }
     let f = prj.forms.title_blocks.iter_mut().find(|f| f.name == old).ok_or_else(|| tr_fmt!("No title block of the project named {}", old))?;
     f.name = new.to_string();
-    title_block_refs(prj).filter(|r| *r == old).for_each(|r| *r = new.to_string());
+    prj.move_pin("title_block", old, new);
+    title_block_refs(prj, old).filter(|r| *r == old).for_each(|r| *r = new.to_string());
     Ok(())
 }
 
 /// Deletes the project's title block `name` (the first of that name); the places that chose it
-/// take the default. Fails when the project has none of that name.
-pub fn delete_title_block(prj: &mut Project, name: &str) -> bool {
-    let Some(i) = prj.forms.title_blocks.iter().position(|f| f.name == name) else { return false };
+/// take the default, unless a standard has one of the name, which they take then. False when the
+/// project has none of that name; refused for one a standard shadows ([`Project::refuse_shadowed`]).
+pub fn delete_title_block(prj: &mut Project, name: &str) -> Result<bool, String> {
+    let Some(i) = prj.forms.title_blocks.iter().position(|f| f.name == name) else { return Ok(false) };
+    prj.refuse_shadowed("title_block", name)?;
     prj.forms.title_blocks.remove(i);
-    title_block_refs(prj).filter(|r| *r == name).for_each(String::clear);
-    prj.forms.page_type_title_blocks.retain(|_, n| !n.is_empty());
-    true
+    prj.drop_general_pin("title_block", name);
+    if prj.shadowed("title_block", name).is_none() {
+        title_block_refs(prj, name).filter(|r| *r == name).for_each(String::clear);
+        prj.forms.page_type_title_blocks.retain(|_, n| !n.is_empty());
+    }
+    Ok(true)
+}
+
+/// The report schemes of the project's standards, General's first.
+pub fn schemes(prj: &Project) -> Vec<&ReportScheme> {
+    prj.resolved_items("report_scheme", |s| s.report_scheme)
 }
 
 /// Names of the schemes of a report.
 pub fn scheme_names(prj: &Project, kind: impl Into<ReportId>) -> Vec<String> {
     let kind = kind.into();
-    prj.forms.schemes.iter().filter(|s| s.kind == kind).map(|s| s.name.clone()).collect()
+    schemes(prj).into_iter().filter(|s| s.kind == kind).map(|s| s.name.clone()).collect()
+}
+
+/// The report definitions of the project's standards, General's first.
+pub fn report_definitions(prj: &Project) -> Vec<&ReportDef> {
+    prj.resolved_items("report_definition", |s| s.report_definition)
 }
 
 fn label(items: &mut Vec<FormItem>, x: f32, y: f32, text: &'static str) {
@@ -291,9 +332,9 @@ pub fn builtin() -> Vec<Form> {
     ]
 }
 
-/// Names of all title blocks of a project (custom ones first).
+/// Names of all title blocks of a project (its own first, those of its standards with them).
 pub fn names(prj: &Project) -> Vec<String> {
-    let mut v: Vec<String> = prj.forms.title_blocks.iter().map(|f| f.name.clone()).collect();
+    let mut v: Vec<String> = prj.resolved_items("title_block", |s| s.title_block).into_iter().map(|f| f.name.clone()).collect();
     for f in builtin() {
         if !v.contains(&f.name) {
             v.push(f.name);
@@ -311,10 +352,10 @@ pub fn set_default_title_block(prj: &mut Project, name: &str) -> Result<(), Stri
     Ok(())
 }
 
-/// A title block by name: the project's own ones take precedence over the built-in
-/// ones; unknown names give the standard title block.
+/// A title block by name as the list of standards finds it (the first standard that has it, or its
+/// pin), before the built-in ones; unknown names give the standard title block.
 pub fn find<'a>(prj: &'a Project, name: &str) -> Cow<'a, Form> {
-    if let Some(f) = prj.forms.title_blocks.iter().find(|f| f.name == name) {
+    if let Some(f) = prj.library_title_block(name) {
         return Cow::Borrowed(f);
     }
     let mut all = builtin();
@@ -327,10 +368,11 @@ pub fn find<'a>(prj: &'a Project, name: &str) -> Cow<'a, Form> {
 pub fn title_block_name(prj: &Project, page_i: usize) -> String {
     let page = &prj.pages[page_i];
     let by_type = prj.forms.page_type_title_blocks.get(page_type(page.kind));
-    let frame = crate::frame::of_page(prj, page_i).title_block;
-    let names = [Some(&page.title_block), by_type, Some(&frame), Some(&prj.forms.default_title_block)];
-    let name = names.into_iter().flatten().find(|n| !n.is_empty()).cloned();
-    name.unwrap_or_else(|| STANDARD.into())
+    if let Some(name) = [Some(&page.title_block), by_type].into_iter().flatten().find(|n| !n.is_empty()) {
+        return name.clone();
+    }
+    let names = [crate::frame::of_page(prj, page_i).title_block, prj.forms.default_title_block.clone(), STANDARD.into()];
+    names.into_iter().find(|n| !n.is_empty()).unwrap_or_default()
 }
 
 /// Title block used on a page.
@@ -345,6 +387,7 @@ pub fn height(form: &Form) -> f32 {
         FormItem::Line { a, b, .. } | FormItem::Rect { a, b, .. } | FormItem::Image { a, b, .. } => a.y.max(b.y),
         FormItem::Text { pos, .. } => pos.y,
         FormItem::Qr { a, size, .. } => a.y + size,
+        FormItem::Area { pts, .. } => pts.iter().map(|q| q.y).fold(0.0, f32::max),
     }).fold(0.0, f32::max)
 }
 
@@ -357,10 +400,11 @@ pub fn placeholder(prj: &Project, page_i: usize, name: &str) -> Option<String> {
     let info = &prj.info;
     let page = &prj.pages[page_i];
     let rev = crate::revision::last_released(prj);
+    let langs = &prj.languages;
     let v = match name {
         "project" => info.name.clone(),
-        "project.description" => info.description.clone(),
-        "project.description.line" => info.description.lines().collect::<Vec<_>>().join(" "),
+        "project.description" => langs.shown(&info.description),
+        "project.description.line" => langs.one_line(&|l| langs.translate(&info.description, l).lines().collect::<Vec<_>>().join(" ")),
         "company" => info.company.clone(),
         "creator" => info.creator.clone(),
         "date" => info.date.clone(),
@@ -368,7 +412,7 @@ pub fn placeholder(prj: &Project, page_i: usize, name: &str) -> Option<String> {
         "software" => "OpenECraft".into(),
         "page" => crate::structure::page_full_name(page),
         "page.name" => page.name.clone(),
-        "page.description" => page.description.clone(),
+        "page.description" => langs.shown(&page.description),
         "page.structure" => crate::structure::page_structure(page),
         "page.function" => page.function.clone(),
         "page.location" => page.location.clone(),
@@ -393,8 +437,8 @@ pub fn placeholder(prj: &Project, page_i: usize, name: &str) -> Option<String> {
         "frame" => crate::frame::display_name(crate::frame::page_frame_name(prj, page_i)),
         "frame.paper" => crate::frame::of_page(prj, page_i).paper.name().into(),
         "frame.size" => crate::frame::of_page(prj, page_i).summary(),
-        "frame.columns" => crate::frame::of_page(prj, page_i).columns.to_string(),
-        "frame.rows" => crate::frame::of_page(prj, page_i).rows.to_string(),
+        "frame.columns" => crate::frame::of_page(prj, page_i).column_count().to_string(),
+        "frame.rows" => crate::frame::of_page(prj, page_i).row_count().to_string(),
         "frame.column.first" => crate::frame::column_range(prj, page_i).0,
         "frame.column.last" => crate::frame::column_range(prj, page_i).1,
         "sheet" => (page_i + 1).to_string(),
@@ -404,7 +448,7 @@ pub fn placeholder(prj: &Project, page_i: usize, name: &str) -> Option<String> {
         "rev.name" => rev.map(|r| r.name.clone()).unwrap_or_default(),
         "rev.date" => rev.map(|r| r.date.clone()).unwrap_or_default(),
         "rev.author" => rev.map(|r| r.author.clone()).unwrap_or_default(),
-        "rev.description" => rev.map(|r| r.description.clone()).unwrap_or_default(),
+        "rev.description" => rev.map(|r| langs.shown(&r.description)).unwrap_or_default(),
         "rev.status" => revision_status(prj),
         "rev.approved_by" | "rev.approved_date" => revision_placeholder(prj, &format!("1.{}", &name[4..]))?,
         _ => match name.strip_prefix("prop:") {
@@ -433,7 +477,7 @@ fn revision_placeholder(prj: &Project, name: &str) -> Option<String> {
         "name" => v(|r| &r.name),
         "date" => v(|r| &r.date),
         "author" => v(|r| &r.author),
-        "description" => v(|r| &r.description),
+        "description" => prj.languages.shown(&v(|r| &r.description)),
         "approved_by" => i.map(|i| approvals(prj, i).0).unwrap_or_default(),
         "approved_date" => i.map(|i| approvals(prj, i).1).unwrap_or_default(),
         _ => return None,
@@ -469,7 +513,7 @@ pub fn stamp_text(prj: &Project) -> Option<&str> {
         Some(Status::Draft) => &s.draft,
         Some(Status::InReview | Status::Rejected) => &s.review,
         Some(Status::Approved) => &s.approved,
-        Some(Status::Released) => &s.released,
+        Some(Status::Released | Status::Checkpoint) => &s.released,
         None if crate::revision::last_released(prj).is_some() => &s.released,
         None => &s.draft,
     };
@@ -505,64 +549,16 @@ fn prop_placeholder(prj: &Project, page: &crate::model::Page, key: &str) -> Stri
     // A free project property of that name wins over a short name of the registry.
     let by_short = |class| if prj.info.properties.contains_key(key) { None } else { Schema::of(prj).by_short_name(class, key).ok().flatten() };
     let def = properties::valid_key(prj, key).or_else(|| by_short(ObjectClass::Project)).or_else(|| by_short(ObjectClass::Page));
+    let shown = |d: &properties::PropDef, object: &Object| {
+        let value = properties::display(prj, object, &d.key);
+        if d.is_project_text() { prj.languages.shown(&value) } else { value }
+    };
     match def {
-        Some(d) if applies(d, ObjectClass::Project) => properties::display(prj, &Object::Project, &d.key),
-        Some(d) if applies(d, ObjectClass::Page) => properties::display(prj, &Object::Page(page.id), &d.key),
+        Some(d) if applies(d, ObjectClass::Project) => shown(d, &Object::Project),
+        Some(d) if applies(d, ObjectClass::Page) => shown(d, &Object::Page(page.id)),
         _ => prj.info.properties.get(key).cloned().unwrap_or_default(),
     }
 }
-
-/// Placeholders offered in the title block editor: (placeholder, meaning).
-pub const PLACEHOLDERS: [(&str, &str); 48] = [
-    ("{project}", tr_const!("Project name")),
-    ("{project.description}", tr_const!("Project description")),
-    ("{project.description.line}", tr_const!("Project description on one line")),
-    ("{company}", tr_const!("Company")),
-    ("{creator}", tr_const!("Created by")),
-    ("{date}", tr_const!("Date")),
-    ("{revision}", tr_const!("Project revision")),
-    ("{software}", tr_const!("OpenECraft")),
-    ("{page}", tr_const!("Full page name (=A1+CAB1&EFS/3)")),
-    ("{page.name}", tr_const!("Page number")),
-    ("{page.description}", tr_const!("Page description")),
-    ("{page.structure}", tr_const!("Page structure (=A1+CAB1)")),
-    ("{page.function}", tr_const!("Function of the page")),
-    ("{page.location}", tr_const!("Location of the page")),
-    ("{page.installation}", tr_const!("Installation site of the page")),
-    ("{page.product}", tr_const!("Higher-level product of the page")),
-    ("{page.function.description}", tr_const!("Description of the page's function (structure management)")),
-    ("{page.location.description}", tr_const!("Description of the page's location (structure management)")),
-    ("{page.document}", tr_const!("Document kind of the page (EFS)")),
-    ("{page.document.description}", tr_const!("Description of the page's document kind (structure management)")),
-    ("{page.designation}", tr_const!("Page designation (=A1+CAB1&EFS)")),
-    ("{page.type}", tr_const!("Page type")),
-    ("{frame}", tr_const!("Plot frame of the page")),
-    ("{frame.paper}", tr_const!("Paper format of the plot frame")),
-    ("{frame.size}", tr_const!("Paper format, orientation and size of the plot frame")),
-    ("{frame.columns}", tr_const!("Number of columns of the plot frame")),
-    ("{frame.rows}", tr_const!("Number of rows of the plot frame")),
-    ("{frame.column.first}", tr_const!("First column of the page (continues over the project or the structure)")),
-    ("{frame.column.last}", tr_const!("Last column of the page")),
-    ("{sheet}", tr_const!("Sheet number")),
-    ("{sheets}", tr_const!("Number of sheets")),
-    ("{page.previous}", tr_const!("Previous page")),
-    ("{page.next}", tr_const!("Next page")),
-    ("{rev.name}", tr_const!("Last revision")),
-    ("{rev.date}", tr_const!("Date of the last revision")),
-    ("{rev.author}", tr_const!("Author of the last revision")),
-    ("{rev.description}", tr_const!("Description of the last revision")),
-    ("{rev.1.name}", tr_const!("Revision table: index of the last revision (2: the one before …)")),
-    ("{rev.1.date}", tr_const!("Revision table: date of the last revision (2: the one before …)")),
-    ("{rev.1.author}", tr_const!("Revision table: author of the last revision (2: the one before …)")),
-    ("{rev.1.description}", tr_const!("Revision table: description of the last revision (2: the one before …)")),
-    ("{rev.approved_by}", tr_const!("Who approved the last revision (review); {rev.2.approved_by}: the one before")),
-    ("{rev.approved_date}", tr_const!("Date of the approval of the last revision")),
-    ("{rev.status}", tr_const!("State of the project: draft, in review, approved, released")),
-    ("{prop:Name}", "Project property \"Name\""),
-    ("{prop:project.customer}", tr_const!("Project property of the property database (by key)")),
-    ("{prop:page.drawing_number}", tr_const!("Page property of the property database (by key)")),
-    ("{{ }}", tr_const!("Literal braces")),
-];
 
 /// Replaces the placeholders of a text; unknown ones stay as they are.
 pub fn fill(text: &str, prj: &Project, page_i: usize) -> String {
@@ -622,7 +618,44 @@ pub fn draw(d: &mut dyn Draw, form: &Form, prj: &Project, page_i: usize) {
 /// Draws a title block with its top left corner at `o`, scaled by `k`.
 pub fn draw_at(d: &mut dyn Draw, form: &Form, prj: &Project, page_i: usize, o: P, k: f32) {
     let page_type = Some(page_type(prj.pages[page_i].kind));
-    draw_items(d, &form.items, o, k, &Context { logo: prj.info.logo.as_ref(), page_type, value: &|text| fill(text, prj, page_i) });
+    let value = |text: &str| fill(text, prj, page_i);
+    let items = in_languages(&form.items, prj, &value);
+    draw_items(d, &items, o, k, &Context { logo: prj.info.logo.as_ref(), page_type, value: &|text| prj.languages.first(&|_| value(text)) });
+}
+
+/// The texts of a form a field of the project fills (`value`) in the display languages. They keep to the place of the one
+/// line there was: smaller and one below the other around it, or on one line, which shrinks to the width of its field.
+fn in_languages<'a>(items: &'a [FormItem], prj: &Project, value: &dyn Fn(&str) -> String) -> Cow<'a, [FormItem]> {
+    let langs = &prj.languages;
+    if langs.display.len() < 2 {
+        return Cow::Borrowed(items);
+    }
+    let mut out = items.to_vec();
+    for item in &mut out {
+        let FormItem::Text { pos, text, size, angle, .. } = item else { continue };
+        if !text.contains('{') {
+            continue;
+        }
+        let versions = langs.versions(&crate::model::PropLanguages::Source, &|_| value(text));
+        if versions.len() < 2 {
+            continue;
+        }
+        let shown = if langs.separator.is_empty() {
+            let count = |t: &str| t.lines().count().max(1) as f32;
+            let small = (*size * 1.25 / versions.len() as f32).max(1.0).min(*size);
+            let shown = versions.join("\n");
+            // The middle of the lines stays where it was.
+            let down = ((count(&versions[0]) - 1.0) * *size - (count(&shown) - 1.0) * small) * 0.7;
+            let (sin, cos) = angle.to_radians().sin_cos();
+            *pos = *pos + p(down * sin, down * cos);
+            *size = small;
+            shown
+        } else {
+            langs.one_line(&|_| value(text))
+        };
+        *text = shown.replace('{', "{{").replace('}', "}}");
+    }
+    Cow::Owned(out)
 }
 
 /// What the elements of a form are drawn with.
@@ -660,39 +693,6 @@ pub fn draw_qr(d: &mut dyn Draw, a: P, size: f32, text: &str, ink: Ink) {
             d.rect(a + p(start as f32 * m, y as f32 * m), a + p(x as f32 * m, (y + 1) as f32 * m), 0.0, ink, true);
         }
     }
-}
-
-/// Texture id of a picture: the same for the same file, apart from the ids of the
-/// images placed on pages (counted up from 1).
-pub fn picture_id(pic: &Picture) -> u64 {
-    // FNV-1a over the length and both ends of the data (cheap for large files).
-    let data = pic.file.data.as_bytes();
-    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    let ends = data.iter().take(512).chain(data.iter().rev().take(512));
-    for b in data.len().to_le_bytes().iter().chain(ends) {
-        h = (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3);
-    }
-    h | 1 << 63
-}
-
-/// The picture as an image fitted into `a`..`b` (keeping its aspect ratio, centred).
-pub fn fitted_image(pic: &Picture, a: P, b: P) -> crate::model::ImageItem {
-    let r = crate::geom::R::from_points(a, b);
-    let (w, h) = (r.width(), r.height());
-    let size = if pic.px[0] == 0 || pic.px[1] == 0 {
-        p(w, h)
-    } else {
-        let k = (w / pic.px[0] as f32).min(h / pic.px[1] as f32);
-        p(pic.px[0] as f32 * k, pic.px[1] as f32 * k)
-    };
-    let min = r.center() - size * 0.5;
-    crate::model::ImageItem { id: picture_id(pic), a: min, b: min + size, file: pic.file.clone(), px: pic.px, layer: String::new(), angle: 0.0 }
-}
-
-/// A picture from a PNG or JPEG file; `None` for other files.
-pub fn picture(name: &str, bytes: &[u8]) -> Option<Picture> {
-    let px = crate::graphics::image_pixels(bytes)?;
-    Some(Picture { file: crate::model::document::Document::new(name, bytes), px })
 }
 
 /// The pictures drawn on a page by its title block, its drawn report form and the
@@ -742,6 +742,11 @@ pub fn draw_items(d: &mut dyn Draw, items: &[FormItem], o: P, k: f32, ctx: &Cont
                 } else if *width > 0.0 {
                     d.rect(at(*a), at(*b), width * k, ink, false);
                 }
+            }
+            FormItem::Area { pts, holes, color, .. } => {
+                let ring = |ring: &[P]| ring.iter().map(|q| at(*q)).collect::<Vec<P>>();
+                let holes: Vec<Vec<P>> = holes.iter().map(|h| ring(h)).collect();
+                d.area(&ring(pts), &holes, color.map(Ink::Color).unwrap_or(Ink::Frame));
             }
             FormItem::Text { pos, text, size, anchor, label, max_width, width_factor, bold, italic, angle, color, .. } => {
                 let ink = color.map(Ink::Color).unwrap_or(if *label { Ink::FrameText } else { Ink::Text });
@@ -814,11 +819,12 @@ pub fn fill_row(text: &str, keys: &[String], headers: &[String], row: &[String])
 pub fn draw_layout(d: &mut dyn Draw, layout: &FormLayout, t: &crate::model::report_blocks::PageTable, prj: &Project, page_i: usize, o: P) {
     let page_value = |text: &str| fill(&text.replace("{report}", &t.title.replace('{', "{{").replace('}', "}}")), prj, page_i);
     let (logo, page_type) = (prj.info.logo.as_ref(), Some(page_type(prj.pages[page_i].kind)));
-    draw_items(d, &layout.header, o, 1.0, &Context { logo, page_type, value: &page_value });
+    let first = |text: &str| prj.languages.first(&|_| page_value(text));
+    draw_items(d, &in_languages(&layout.header, prj, &page_value), o, 1.0, &Context { logo, page_type, value: &first });
     let bounds = items_bounds(&layout.row);
     for (ri, row) in t.rows.iter().enumerate() {
         let at = o + layout.first_row + layout.step * ri as f32;
-        draw_items(d, &layout.row, at, 1.0, &Context { logo, page_type, value: &|text| page_value(&fill_row(text, &t.keys, &t.headers, row)) });
+        draw_items(d, &layout.row, at, 1.0, &Context { logo, page_type, value: &|text| prj.languages.one_line(&|_| page_value(&fill_row(text, &t.keys, &t.headers, row))) });
         if let (Some(Some((page, _))), Some((a, b))) = (t.targets.get(ri), bounds) {
             d.link(at + a, at + b, *page);
         }
@@ -832,6 +838,7 @@ pub fn items_bounds(items: &[FormItem]) -> Option<(P, P)> {
         match it {
             FormItem::Line { a, b, .. } | FormItem::Rect { a, b, .. } | FormItem::Image { a, b, .. } => pts.extend([*a, *b]),
             FormItem::Qr { a, size, .. } => pts.extend([*a, *a + p(*size, *size)]),
+            FormItem::Area { pts: outline, .. } => pts.extend(outline),
             FormItem::Text { pos, text, size, anchor, width_factor, bold, .. } => {
                 let w = text_width(text, *size, *bold) * crate::model::width_factor(*width_factor);
                 let x = match anchor {
@@ -995,6 +1002,13 @@ impl FormItemExt for FormItem {
             FormItem::Rect { a, b, .. } => {
                 let c = [*a, p(b.x, a.y), *b, p(a.x, b.y), *a];
                 c.windows(2).map(|s| crate::geom::dist_to_segment(q, s[0], s[1])).fold(f32::INFINITY, f32::min)
+            }
+            FormItem::Area { pts, holes, .. } => {
+                use crate::model::region::contains;
+                let to = |ring: &[P]| (0..ring.len()).map(|i| crate::geom::dist_to_segment(q, ring[i], ring[(i + 1) % ring.len()])).fold(f32::INFINITY, f32::min);
+                let near = holes.iter().map(|h| to(h)).fold(to(pts), f32::min);
+                // What is drawn on the area comes first.
+                if contains(pts, q) && !holes.iter().any(|h| contains(h, q)) { near.min(0.1) } else { near }
             }
             FormItem::Image { .. } | FormItem::Qr { .. } => {
                 let (lo, hi) = self.area().unwrap_or_default();

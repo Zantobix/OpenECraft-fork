@@ -48,7 +48,7 @@ fn ducts_and_rails_are_summed_per_part_with_the_bars_to_order() {
     prj.layout.enclosures = vec![
         cab("+CAB1", vec![profile(1, ItemKind::Duct, "DUCT", 1200.0), profile(2, ItemKind::Duct, "DUCT", 900.0), profile(3, ItemKind::Rail, "RAIL", 450.0), profile(4, ItemKind::Device, "DUCT", 900.0)]),
         cab("+CAB2", vec![profile(5, ItemKind::Duct, "DUCT", 700.0), profile(6, ItemKind::Rail, "RAIL", 2300.0), profile(7, ItemKind::Duct, "", 500.0)]),
-    ];
+    ].into();
     let t = ducts_rails_totals(&prj);
     assert_eq!(t.header_texts(), ["Part number", "Description", "Pieces", "Total length (mm)", "Stock length (mm)", "Bars needed"]);
     let rows: Vec<Vec<&str>> = t.rows.iter().map(|r| r.iter().map(String::as_str).collect()).collect();
@@ -62,7 +62,7 @@ fn ducts_and_rails_are_summed_per_part_with_the_bars_to_order() {
 #[test]
 fn the_generic_ducts_come_in_bars_of_their_length() {
     let mut prj = Project::default();
-    prj.layout.enclosures = vec![Enclosure { name: "+CAB1".into(), no_implicit_plate: true, items: vec![profile(1, ItemKind::Duct, panel::DUCT_PART, 1500.0), profile(2, ItemKind::Rail, panel::RAIL_PART, 600.0)], ..Default::default() }];
+    prj.layout.enclosures = vec![Enclosure { name: "+CAB1".into(), no_implicit_plate: true, items: vec![profile(1, ItemKind::Duct, panel::DUCT_PART, 1500.0), profile(2, ItemKind::Rail, panel::RAIL_PART, 600.0)], ..Default::default() }].into();
     let t = ducts_rails_totals(&prj);
     assert_eq!((t.rows[0][0].as_str(), t.rows[0][4].as_str(), t.rows[0][5].as_str()), (panel::DUCT_PART, "2000", "1"));
     // Rails sold by the metre: the stock length of the panel rules.
@@ -73,7 +73,7 @@ fn the_generic_ducts_come_in_bars_of_their_length() {
 fn busbar_systems_are_listed_when_the_panel_rules_say_so() {
     let mut prj = Project::default();
     let items = vec![profile(1, ItemKind::Busbar, "BUSBAR", 900.0), profile(2, ItemKind::Rail, "RAIL", 600.0), profile(3, ItemKind::Duct, "DUCT", 800.0)];
-    prj.layout.enclosures = vec![Enclosure { name: "+CAB1".into(), no_implicit_plate: true, items, ..Default::default() }];
+    prj.layout.enclosures = vec![Enclosure { name: "+CAB1".into(), no_implicit_plate: true, items, ..Default::default() }].into();
     let parts = |prj: &Project| ducts_rails_totals(prj).rows.into_iter().map(|r| r[0].clone()).collect::<Vec<_>>();
     assert_eq!(parts(&prj), ["DUCT", "RAIL"]);
     prj.layout.checks.busbars_in_totals = true;

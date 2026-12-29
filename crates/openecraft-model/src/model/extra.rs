@@ -25,6 +25,25 @@ impl Extra {
     pub fn get(&self, name: &str) -> Option<&Value> {
         self.0.as_ref()?.get(name)
     }
+
+    /// Removes the field `name` and gives its value.
+    pub fn take(&mut self, name: &str) -> Option<Value> {
+        let map = self.0.as_mut()?;
+        let value = map.remove(name);
+        if map.is_empty() {
+            self.0 = None;
+        }
+        value
+    }
+
+    /// Takes the fields of `other` this object lacks.
+    pub fn fill(&mut self, other: Extra) {
+        let Some(other) = other.0 else { return };
+        let own = self.0.get_or_insert_with(Default::default);
+        for (name, value) in *other {
+            own.entry(name).or_insert(value);
+        }
+    }
 }
 
 impl Serialize for Extra {

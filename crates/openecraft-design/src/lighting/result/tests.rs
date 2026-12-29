@@ -91,7 +91,7 @@ fn a_room_is_summed_up_from_its_points() {
     assert!((c.uniformity - c.minimum / c.average).abs() < 1e-12);
     // Every point has reflected light, less than it has in all.
     assert!(c.reflected > 0.0 && c.minimum > c.reflected * 0.5 && c.average > c.reflected);
-    assert!(c.direct_share() > 0.5 && c.direct_share() < 1.0);
+    assert!(c.reflected < 0.5 * c.average);
     // 4000 lm in 12 m² could give 333 lx at best; 8 of 10 lm are maintained.
     assert!(c.average > 100.0 && c.average < 0.8 * 4000.0 / 12.0, "{}", c.average);
     assert!((c.flux - 4000.0).abs() < 1.0 && c.power == 36.0 && (c.area - 12.0).abs() < 1e-9);
@@ -116,7 +116,7 @@ fn the_maintenance_factor_scales_everything() {
     // Dark surfaces: only the direct light is left.
     scene.reflectances = [0.0; 3];
     let dark = calculate(&scene);
-    assert!(dark.reflected == 0.0 && dark.average < new.average && dark.direct_share() == 1.0);
+    assert!(dark.reflected == 0.0 && dark.average < new.average);
 }
 
 #[test]
@@ -136,7 +136,7 @@ fn a_room_without_light_or_without_points_has_zeros() {
     scene.dark = 2;
     let c = calculate(&scene);
     assert_eq!((c.average, c.minimum, c.maximum, c.uniformity, c.reflected, c.lights, c.dark), (0.0, 0.0, 0.0, 0.0, 0.0, 0, 2));
-    assert_eq!((c.power_density(), c.direct_share()), (0.0, 0.0));
+    assert_eq!(c.power_density(), 0.0);
     // The sums of no luminaires are 0 and print as such, not as "-0".
     assert!(c.flux.is_sign_positive() && c.power.is_sign_positive());
     assert_eq!((format!("{:.0}", c.flux), format!("{:.0}", c.power)), ("0".to_string(), "0".to_string()));

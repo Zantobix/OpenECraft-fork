@@ -1,13 +1,9 @@
-#![allow(unused_imports)]
 use std::sync::Mutex;
 use openecraft_core::working_copy::*;
 // uses of the module
-use openecraft_core::fsys::{FileSystem, Native};
 use openecraft_core::model::Project;
 use openecraft_core::objectid::{Client, Clients};
-use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-use std::path::Path;
 use openecraft_core::history::History;
 use openecraft_core::model::{ConnDef, Page, PageKind, SymbolInst, TextItem};
 use openecraft_core::objectid::{counter_of, make};
@@ -61,6 +57,11 @@ fn clash(ours: &Project, theirs: &Project, own: &str) -> Vec<u16> {
     ours.clone().resolve_clash(&json(theirs), None, own, &BTreeMap::new(), &BTreeSet::new()).unwrap().map(|r| r.from).unwrap_or_default()
 }
 
+/// The number the computer is registered under.
+fn number_of(prj: &Project, computer: &str) -> Option<u16> {
+    prj.clients.0.iter().find(|c| c.computer == computer).map(|c| c.number)
+}
+
 fn unique(prj: &Project) -> bool {
     let ids = prj.object_ids();
     ids.iter().collect::<BTreeSet<_>>().len() == ids.len()
@@ -72,7 +73,7 @@ fn a_working_copy_takes_a_number_of_its_own_and_counts_from_zero() {
     let c = computer(1);
     assert!(prj.work_as(&c, KEY, 41), "registered");
     assert_eq!(prj.client, 42);
-    assert_eq!(prj.clients.of_computer(&c.id_in(KEY)).map(|c| c.number), Some(42));
+    assert_eq!(number_of(&prj, &c.id_in(KEY)), Some(42));
     assert_eq!((prj.new_id(), prj.new_id()), (make(42, 0), make(42, 1)));
     // Opened again on the same computer: the same number, registered once.
     assert!(!prj.work_as(&c, KEY, 999));
@@ -182,6 +183,45 @@ fn a_second_session_goes_on_where_the_first_stopped() {
     assert_eq!(second.new_id(), lost[2] + 1, "the counter comes from the record");
     // The files alone would give the ids of the lost objects again.
     assert_eq!(checkout(&written, &computer(1), 7).new_id(), lost[0]);
+}
+
+#[test]
+fn a_second_session_continues_the_open_group_files() {
+    // The group files of the cables of the working copy, with the ids in each.
+    let groups = |files: &Files, client: u16| -> BTreeMap<String, Vec<String>> {
+        let own = format!("data/cables/{client}.");
+        let ids = |bytes: &[u8]| serde_json::from_slice::<serde_json::Map<String, serde_json::Value>>(bytes).unwrap().keys().cloned().collect();
+        files.iter().filter(|(path, _)| path.starts_with(&own)).map(|(path, bytes)| (path.clone(), ids(bytes))).collect()
+    };
+    let cables = |prj: &mut Project, n: usize| (0..n).for_each(|_| _ = openecraft_core::ops::add_cable(prj, ""));
+    let mut record = computer(1);
+    let mut first = checkout(&split(&demo_project()).unwrap(), &record, 100);
+    let client = first.client;
+    cables(&mut first, 3);
+    first.keep_counter(&mut record, KEY);
+    let written = split(&first).unwrap();
+    let open = format!("data/cables/{client}.0-15.json");
+    let key = |n: u64| format!("{client}.{n}");
+    assert_eq!(groups(&written, client), BTreeMap::from([(open.clone(), (0..3).map(key).collect())]));
+
+    // The next run, with the record from the settings folder: its cables go into the same file.
+    let record = Computer::parse(Some(&record.to_json())).unwrap();
+    let mut second = checkout(&written, &record, 7);
+    assert_eq!(second.client, client);
+    cables(&mut second, 2);
+    let continued = split(&second).unwrap();
+    let ids = |bytes: &[u8]| serde_json::from_slice::<BTreeMap<String, serde_json::Value>>(bytes).unwrap();
+    assert_eq!(groups(&continued, client).keys().collect::<Vec<_>>(), [&open], "no new group file");
+    let (before, after) = (ids(&written[&open]), ids(&continued[&open]));
+    assert_eq!(after.len(), 5);
+    assert!(before.iter().all(|(id, cable)| after.get(id) == Some(cable)), "the cables of the first session stay as they were");
+    assert!((3..5).all(|n| after.contains_key(&key(n))));
+
+    // Only a full file is followed by the next one.
+    cables(&mut second, 12);
+    let full = groups(&split(&second).unwrap(), client);
+    let next = format!("data/cables/{client}.16-31.json");
+    assert_eq!(full.iter().map(|(path, ids)| (path.as_str(), ids.len())).collect::<BTreeMap<_, _>>(), BTreeMap::from([(open.as_str(), 16), (next.as_str(), 1)]));
 }
 
 #[test]
@@ -325,7 +365,7 @@ fn a_clash_on_pull_renumbers_the_local_copy_and_the_merge_succeeds() {
     assert_eq!(mounting.kind.enclosure(), Some(enclosure));
     assert!(a.layout.enclosures.iter().any(|e| e.id == enclosure && e.name == "+A"));
     // The computer is registered under the new number; the old one is left to the other side.
-    assert_eq!(a.clients.of_computer(&one.id_in(KEY)).map(|c| c.number), Some(done.to));
+    assert_eq!(number_of(&a, &one.id_in(KEY)), Some(done.to));
     assert!(a.clients.get(number).is_none());
     assert_eq!(openecraft_core::objectid::client_of(a.new_id()), done.to);
     assert_eq!(counter_of(a.new_id()), 7, "goes on after the renumbered ids");
@@ -341,6 +381,30 @@ fn a_clash_on_pull_renumbers_the_local_copy_and_the_merge_succeeds() {
     // After the merge the clash is gone, and a reclone finds the new number.
     assert_eq!(clash(&a, &merged, &one.id_in(KEY)), Vec::<u16>::new());
     assert_eq!(checkout(&split(&merged).unwrap(), &one, 5).client, done.to);
+}
+
+#[test]
+fn a_line_left_by_a_move_names_its_point_after_a_merge_that_renumbered_the_symbol() {
+    use openecraft_core::model::{MovedLine, Wire};
+    let (one, two) = (computer(1), computer(2));
+    let base = split(&demo_project()).unwrap();
+    let mut a = checkout(&base, &one, 100);
+    let mut b = checkout(&base, &two, 100);
+    add(&mut b, "B", 4);
+    let page = add(&mut a, "A", 0)[0];
+    let (symbol, wire) = (a.new_id(), a.new_id());
+    let pg = a.pages.iter_mut().find(|p| p.id == page).unwrap();
+    pg.symbols.push(SymbolInst { id: symbol, sym: "coil".into(), ..Default::default() });
+    pg.wires.push(Wire { id: wire, ..Default::default() });
+    pg.moved_lines.push(MovedLine { wire, symbol, point: 2, ..Default::default() });
+    let theirs = join(&split(&b).unwrap()).unwrap().0;
+    let done = resolve(&mut a, &theirs, Some(&join(&base).unwrap().0), &one).unwrap().unwrap();
+    let (merged, conflicts) = merge_files(&base, &split(&a).unwrap(), &split(&b).unwrap());
+    assert!(conflicts.is_empty(), "{conflicts:?}");
+    let merged = join(&merged).unwrap().0;
+    let pg = merged.pages.iter().find(|p| p.id == done.ids[&page]).unwrap();
+    assert_ne!(pg.symbols[0].id, symbol);
+    assert_eq!(pg.moved_lines, [MovedLine { wire: pg.wires[0].id, symbol: pg.symbols[0].id, point: 2, ..Default::default() }]);
 }
 
 #[test]
@@ -700,13 +764,13 @@ fn custom_properties_defined_under_the_clashing_number_are_renumbered() {
     };
     let (mine, theirs) = (define(&mut a, "Mine"), define(&mut b, "Theirs"));
     assert_eq!(mine, theirs, "the same id on both sides");
-    assert_eq!(mine.0 >> 16, u32::from(number) + 1);
+    assert_eq!((mine.client(), mine.counter()), (number, PropId::FIRST_CUSTOM));
     let page = add(&mut a, "A", 0)[0];
     a.property_rows.set(page, mine, 0, Some(PropValue::Text("x".into())));
     add(&mut b, "B", 0);
     let done = resolve(&mut a, &b, Some(&base), &computer(1)).unwrap().unwrap();
-    let moved = PropId(done.props[&mine.0]);
-    assert_eq!(moved.0 >> 16, u32::from(done.to) + 1);
+    let moved = done.props[&mine];
+    assert_eq!(moved.client(), done.to);
     let def = a.property_db.properties.iter().find(|d| d.key == "Mine").unwrap();
     assert_eq!(def.id, moved);
     assert_eq!(a.property_rows.get(done.ids[&page], moved, 0), Some(&PropValue::Text("x".into())));
@@ -719,7 +783,7 @@ fn custom_properties_defined_under_the_clashing_number_are_renumbered() {
     theirs_now.clients.0.retain(|c| c.number != pushed.client);
     theirs_now.clients.add(Client { number: pushed.client, name: NAME.into(), computer: "other".into() });
     let again = resolve(&mut pushed.clone(), &theirs_now, Some(&pushed), &computer(1)).unwrap().unwrap();
-    assert!(!again.props.contains_key(&shared.0));
+    assert!(!again.props.contains_key(&shared));
 }
 
 #[test]
@@ -815,4 +879,23 @@ fn a_planned_connection_follows_its_symbols_when_a_clash_is_resolved() {
     let done = resolve(&mut a, &b, Some(&base), &computer(1)).unwrap().unwrap();
     let pg = a.pages.iter().find(|p| p.id == done.ids[&page]).unwrap();
     assert_eq!(pg.conn_defs[0].planned(), Some((PinKey(done.ids[&ends[0]], 0), PinKey(done.ids[&ends[1]], 1))));
+}
+
+/// Regression: the connection a cable core carries is kept as text and follows its symbols too.
+#[test]
+fn a_cable_core_follows_its_symbols_when_a_clash_is_resolved() {
+    use openecraft_core::model::connection::ConnectionKey;
+    let (base, mut a, mut b) = same_number(100);
+    add(&mut b, "B", 4);
+    let page = add(&mut a, "A", 0)[0];
+    let ends = [a.new_id(), a.new_id()];
+    let (cable, row) = (a.new_id(), a.new_id());
+    let pg = a.pages.iter_mut().find(|p| p.id == page).unwrap();
+    pg.symbols.extend(ends.map(|id| SymbolInst { id, sym: "lamp".into(), ..Default::default() }));
+    a.cables.push(openecraft_core::model::Cable { id: cable, tag: "-W9".into(), cores: "1 2".into(), ..Default::default() });
+    a.cables.last_mut().unwrap().core_row_mut("1", || row).unwrap().connection = Some(ConnectionKey::new((ends[0], 0), (ends[1], 1)));
+    let done = resolve(&mut a, &b, Some(&base), &computer(1)).unwrap().unwrap();
+    let core = a.cable("-W9").unwrap().core_row("1").unwrap();
+    assert_eq!(core.connection, Some(ConnectionKey::new((done.ids[&ends[0]], 0), (done.ids[&ends[1]], 1))));
+    assert_eq!(core.id, done.ids[&row], "the row is renumbered with the other objects");
 }

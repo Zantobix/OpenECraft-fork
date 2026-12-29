@@ -5,7 +5,9 @@
 //! survives a language change and clients can tell issues apart by their key; plain
 //! texts (plugins, generated texts) are kept as they are.
 
-use openecraft_i18n::tr_args;
+use openecraft_i18n::{tr, tr_args};
+/// Writes the arguments of a [`Fix`].
+pub use serde_json::{json, Value};
 use std::fmt::Display;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -36,6 +38,43 @@ impl Severity {
     }
 }
 
+/// The result of a calculation: missing data is never a pass.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Verdict {
+    Pass,
+    Fail,
+    /// Data the result needs is missing.
+    NotVerified,
+}
+
+impl Verdict {
+    /// `failed` first: a requirement missed with the data there is stays missed, whatever else is missing.
+    pub fn of(failed: bool, missing: bool) -> Verdict {
+        match (failed, missing) {
+            (true, _) => Verdict::Fail,
+            (_, true) => Verdict::NotVerified,
+            _ => Verdict::Pass,
+        }
+    }
+
+    /// Machine readable name ("pass", "fail", "not_verified").
+    pub fn key(self) -> &'static str {
+        match self {
+            Verdict::Pass => "pass",
+            Verdict::Fail => "fail",
+            Verdict::NotVerified => "not_verified",
+        }
+    }
+
+    pub fn title(self) -> &'static str {
+        match self {
+            Verdict::Pass => tr("OK"),
+            Verdict::Fail => tr("Not OK"),
+            Verdict::NotVerified => tr("Not verified"),
+        }
+    }
+}
+
 /// The text of an issue.
 #[derive(Clone, Debug, PartialEq)]
 pub enum IssueText {
@@ -43,6 +82,58 @@ pub enum IssueText {
     Template { key: &'static str, args: Vec<String> },
     /// A finished text.
     Plain(String),
+}
+
+impl IssueText {
+    /// A catalog entry (`tr_const!`) with its arguments.
+    pub fn new(key: &'static str, args: &[&dyn Display]) -> IssueText {
+        IssueText::Template { key, args: args.iter().map(|a| a.to_string()).collect() }
+    }
+
+    /// An issue with this text.
+    pub fn issue(self, severity: Severity, target: Option<(usize, u64)>) -> Issue {
+        Issue { text: self, ..Issue::plain(severity, "", target) }
+    }
+
+    /// The text as an identity, the same in every language.
+    pub fn stable(&self) -> String {
+        match self {
+            IssueText::Template { key, args } => format!("{key}|{}", args.join("|")),
+            IssueText::Plain(text) => text.clone(),
+        }
+    }
+
+    /// The text in the current language.
+    pub fn text(&self) -> String {
+        match self {
+            IssueText::Template { key, args } => {
+                let args: Vec<&dyn Display> = args.iter().map(|a| a as &dyn Display).collect();
+                tr_args(key, &args)
+            }
+            IssueText::Plain(text) => text.clone(),
+        }
+    }
+}
+
+/// A quick fix of a finding: a command of the plugins with its arguments, and what it does.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Fix {
+    pub text: IssueText,
+    pub command: String,
+    pub args: serde_json::Value,
+}
+
+impl Fix {
+    /// The fix that runs `command` with the item ids `ids` (name and id) as its arguments.
+    pub fn with_ids(text: IssueText, command: impl Into<String>, ids: &[(&str, u64)]) -> Fix {
+        let args = ids.iter().map(|(name, id)| (name.to_string(), serde_json::Value::from(*id))).collect();
+        Fix { text, command: command.into(), args: serde_json::Value::Object(args) }
+    }
+
+    /// What the fix does, in the current language.
+    pub fn title(&self) -> String {
+        self.text.text()
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -57,9 +148,14 @@ pub struct Issue {
     /// The objects the finding is about besides the item of its target, as ids: with that item
     /// they are part of its key ([`Issue::finding_key`]).
     pub objects: Vec<u64>,
+    /// The numbers of the project's parts the finding is about (roadmap F13.9): the part tree marks them and
+    /// a click on the message opens the first; not part of its key.
+    pub parts: Vec<String>,
     /// What tells findings of one check about the same objects apart in the key; none: the
     /// arguments of the message (or its text).
     pub discriminator: Option<String>,
+    /// A command that removes the finding.
+    pub fix: Option<Box<Fix>>,
 }
 
 /// FNV-1a hash of a text (stable across versions and platforms).
@@ -71,12 +167,12 @@ impl Issue {
     /// An issue with a translatable message (`key` is an English catalog entry, see the
     /// [`issue!`](crate::issue!) macro).
     pub fn new(severity: Severity, key: &'static str, args: Vec<String>, target: Option<(usize, u64)>) -> Issue {
-        Issue { severity, text: IssueText::Template { key, args }, target, check: String::new(), accepted: false, objects: Vec::new(), discriminator: None }
+        Issue { severity, text: IssueText::Template { key, args }, target, check: String::new(), accepted: false, objects: Vec::new(), parts: Vec::new(), discriminator: None, fix: None }
     }
 
     /// An issue with a finished text.
     pub fn plain(severity: Severity, message: impl Into<String>, target: Option<(usize, u64)>) -> Issue {
-        Issue { severity, text: IssueText::Plain(message.into()), target, check: String::new(), accepted: false, objects: Vec::new(), discriminator: None }
+        Issue { severity, text: IssueText::Plain(message.into()), target, check: String::new(), accepted: false, objects: Vec::new(), parts: Vec::new(), discriminator: None, fix: None }
     }
 
     /// Code of the kind of message, e.g. `wires.3f9a1c`: the check and a hash of the
@@ -96,10 +192,22 @@ impl Issue {
         self
     }
 
+    /// The finding is about the project's parts of the numbers `numbers`.
+    pub fn of_parts(mut self, numbers: impl IntoIterator<Item = String>) -> Issue {
+        self.parts.extend(numbers);
+        self
+    }
+
     /// Tells this finding apart from others of its check about the same objects by `by` instead of by
     /// its arguments, so that its key stays when an argument (a name, a place) changes.
     pub fn discriminated(mut self, by: impl Into<String>) -> Issue {
         self.discriminator = Some(by.into());
+        self
+    }
+
+    /// Offers the command `fix` as a quick fix of the finding.
+    pub fn fixed_by(mut self, fix: Fix) -> Issue {
+        self.fix = Some(Box::new(fix));
         self
     }
 
@@ -126,6 +234,17 @@ impl Issue {
         key_of(&self.code(), hash(&what), &self.object_ids())
     }
 
+    /// What the message says, the same in every language: the hash of its arguments (or of its
+    /// text), as hex. An acceptance records it, so that a message whose text changed comes back when
+    /// the project asks for it (`CheckSettings::reopen_changed`, #1150).
+    pub fn content_key(&self) -> String {
+        let what = match &self.text {
+            IssueText::Template { args, .. } => args.join("|"),
+            IssueText::Plain(text) => text.clone(),
+        };
+        format!("{:08x}", hash(&what))
+    }
+
     /// The key the finding had before its check named its objects and gave a discriminator of its
     /// own: the arguments (or the text) and the item of its target. `None` while it is
     /// [`Issue::finding_key`]. A state stored by it is taken once and rewritten
@@ -144,13 +263,7 @@ impl Issue {
 
     /// The message in the current language.
     pub fn message(&self) -> String {
-        match &self.text {
-            IssueText::Template { key, args } => {
-                let args: Vec<&dyn Display> = args.iter().map(|a| a as &dyn Display).collect();
-                tr_args(key, &args)
-            }
-            IssueText::Plain(text) => text.clone(),
-        }
+        self.text.text()
     }
 
     /// The English template of the message (stable across languages); `None` for a

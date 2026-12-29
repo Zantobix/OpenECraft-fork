@@ -1,4 +1,5 @@
 use super::*;
+use super::super::test_steps::{one_step_of_any_name, project};
 // uses of the module
 use crate::session::Session;
 use openecraft_api::Plugins;
@@ -15,10 +16,6 @@ fn office() -> Session {
 
 fn plugins() -> Plugins {
     Plugins::new(Vec::<String>::new())
-}
-
-fn project(session: &Session) -> Project {
-    Project::clone(&session.prj)
 }
 
 /// The building with a roof and its row.
@@ -71,24 +68,9 @@ fn draw_all(session: &mut Session, plugins: &Plugins) {
     assert!(project(session).layout.same(&before.layout));
 }
 
-/// Runs `f`, checks that it wrote one undo step that takes the project back exactly, and redoes it.
-fn one_step<R>(session: &mut Session, f: impl FnOnce(&mut Session) -> R) -> R {
-    let before = project(session);
-    let rev = session.history.rev;
-    let r = f(session);
-    let after = project(session);
-    assert_ne!(after, before, "the step changed the project");
-    assert_eq!(session.history.rev, rev + 1, "one undo step");
-    session.undo();
-    assert_eq!(project(session), before);
-    session.redo();
-    assert_eq!(project(session), after);
-    r
-}
-
 fn step(session: &mut Session, plugins: &Plugins, step: Step) -> Done {
     let name = step.command();
-    let done = one_step(session, |s| {
+    let done = one_step_of_any_name(session, |s| {
         let done = buildings_step(s, plugins, step).unwrap_or_else(|e| panic!("{name}: {e}"));
         assert_eq!(s.history.log().entries().last().map(|e| e.txn.command.to_string()), Some(name.to_string()), "the step is named");
         done
@@ -356,7 +338,7 @@ fn the_properties_windows_shown_with_no_change_write_nothing() {
                 ctx.run_ui(input(), |ui| {
                     let ctx = ui.ctx().clone();
                     app.pv_properties(&ctx);
-                    app.roof_properties(ui);
+                    roof_properties(&mut app.session, &app.plugins, &mut app.panel_ui, ui);
                     app.earthing_properties(&ctx);
                 })
                 .drop_without_applying_deltas();
@@ -395,7 +377,7 @@ fn new_building_of_the_navigator_runs_the_command_of_the_plugin() {
         app.plugins.set_enabled("buildings", on);
         let (before, rev) = (project(&app.session), app.session.history.rev);
         app.panel_ui.new_building = true;
-        ctx.run_ui(input(), |ui| app.layout_spaces_pane(ui)).drop_without_applying_deltas();
+        ctx.run_ui(input(), |ui| super::super::layout_panes::layout_spaces_pane(&mut app.session, &app.plugins, &mut app.view_copy, &mut app.panel_ui, &app.parts_db, ui)).drop_without_applying_deltas();
         assert!(!app.panel_ui.new_building);
         assert!(app.panel_ui.buildings_off != on);
         if on {

@@ -61,8 +61,8 @@ pub fn export(prj: &Project) -> String {
         marking: Some(prj.marking.clone()),
         fluid: Some(prj.fluid.clone()),
         cross_references: Some(prj.xref.clone()),
-        checks_off: Some(prj.check_settings.disabled_checks()),
-        message_levels: Some(prj.check_settings.message_levels()),
+        checks_off: Some(prj.checks().disabled_checks()),
+        message_levels: Some(prj.checks().message_levels()),
         layers: Some(prj.layers.clone()),
         line_types: (!prj.line_types.is_empty()).then(|| prj.line_types.clone()),
         default_layers: Some(prj.default_layers.clone()),
@@ -77,14 +77,28 @@ pub fn export_layers(prj: &Project) -> String {
     serde_json::to_string_pretty(&s).unwrap_or_default()
 }
 
+/// Why the checks and message levels of the scheme file `json` are left out of `prj`: the check scheme it uses comes from
+/// a standard other than General. None when they are taken, or the file has none.
+pub fn left_out(prj: &Project, json: &str) -> Option<String> {
+    let value: serde_json::Value = serde_json::from_str(json).ok()?;
+    if ["checks_off", "message_levels"].iter().all(|k| value.get(k).is_none_or(|v| v.is_null())) {
+        return None;
+    }
+    let name = prj.key_of_id(crate::model::checks::KIND, &prj.check_settings.scheme_id)?;
+    prj.refuse_shadowed(crate::model::checks::KIND, &name).err()
+}
+
 /// Takes the settings a scheme file carries; returns the names of the parts taken
-/// (English, translate where shown).
+/// (English, translate where shown). Checks a standard sets are left out ([`left_out`]);
+/// a file with nothing else is refused.
 pub fn apply(prj: &mut Project, json: &str) -> Result<Vec<&'static str>, String> {
     let value: serde_json::Value = serde_json::from_str(json).map_err(|e| tr_fmt!("Not a settings scheme: {}", e))?;
     if !value.is_object() {
         return Err(tr_fmt!("Not a settings scheme: {}", "JSON object expected"));
     }
     let s: SettingsScheme = serde_json::from_value(value).map_err(|e| tr_fmt!("Not a settings scheme: {}", e))?;
+    let left_out = left_out(prj, json);
+    let default_layers = s.default_layers.is_some();
     // The settings are checked before anything is taken, so a value they refuse leaves the
     // project as it was; keys that are no setting are left out (a newer program may have
     // written them), as unknown parts of the file are.
@@ -141,12 +155,12 @@ pub fn apply(prj: &mut Project, json: &str) -> Result<Vec<&'static str>, String>
         prj.xref = v;
         taken.push(tr_const!("Cross references"));
     }
-    if let Some(v) = s.checks_off {
-        prj.check_settings.set_disabled(&v);
+    if let Some(v) = s.checks_off.filter(|_| left_out.is_none()) {
+        prj.check_settings_mut()?.set_disabled(&v);
         taken.push(tr_const!("Checks"));
     }
-    if let Some(v) = s.message_levels {
-        prj.check_settings.set_levels(v);
+    if let Some(v) = s.message_levels.filter(|_| left_out.is_none()) {
+        prj.check_settings_mut()?.set_levels(v);
         taken.push(tr_const!("Message levels"));
     }
     // Line types of the file likewise (before the layers that name them), defined as by the
@@ -178,7 +192,10 @@ pub fn apply(prj: &mut Project, json: &str) -> Result<Vec<&'static str>, String>
         }
         taken.push(tr_const!("Settings"));
     }
-    Ok(taken)
+    match left_out {
+        Some(why) if taken.is_empty() && !default_layers => Err(why),
+        _ => Ok(taken),
+    }
 }
 
 #[cfg(test)]

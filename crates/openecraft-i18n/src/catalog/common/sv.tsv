@@ -1,10 +1,10 @@
 # English<TAB>Svenska – texts shown by several areas (texts without a line are shown in English). Sorted by the English text: cargo run -p openecraft-i18n --example tidy
 (all)	(alla)
 (no entries)	(inga poster)
-(no part)	(ingen artikel)
 (no structure)	(ingen struktur)
 (none)	(ingen)
 (optional)	(valfritt)
+(several)	(flera)
 --json needs a JSON object	--json kräver ett JSON-objekt
 3D	3D
 3D model	3D-modell
@@ -45,6 +45,7 @@ Area	Område
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Som på alla webbplatser får servern som levererar sidan din enhets IP-adress för att kunna svara.
 Aspect	Aspekt
 At rest	I vila
+Author	Författare
 Automatic	Automatisk
 Automation	Automatisering
 Aux	Hjälp
@@ -67,8 +68,10 @@ Building	Byggnad
 Buildings	Byggnader
 Built-in scheme: copy it to change it.	Inbyggt schema: kopiera det för att ändra det.
 Bundles	Knippen
+Bus coupler	Busskopplare
 Busbar	Samlingsskena
 Busbar holder	Samlingsskenhållare
+CPU	CPU
 Cable	Kabel
 Cable clamp rail	Kabelfästskena
 Cable core	Kabelledare
@@ -81,8 +84,10 @@ Calculate	Beräkna
 Calculating …	Beräknar …
 Cancel	Avbryt
 Cannot read {}: {}	Det går inte att läsa {}: {}
+Cannot run git: {}	Kan inte köra git: {}
 Cannot start {}: {}	Det går inte att starta {}: {}
 Cannot write {}: {}	Det går inte att skriva {}: {}
+Card	Kort
 Catalog	Katalog
 Catalog id	Katalog-ID
 Category	Kategori
@@ -96,6 +101,7 @@ Change	Ändring
 Changing the data or the results afterwards takes the signature away.	Ändras data eller resultat i efterhand tas signaturen bort.
 Channel	Kanal
 Characteristic	Karakteristik
+Check	Kontroll
 Check settings	Kontrollinställningar
 Check {} failed: {}	Kontrollen {} misslyckades: {}
 Checking the project	Projektet kontrolleras
@@ -112,6 +118,7 @@ Clearances	Avstånd
 Client	Beställare
 Close	Stäng
 Closed	Stängd
+Closed: nothing is routed along it	Spärrad: inget dras längs den
 Cloudflare Access asks for a sign-in: use Sign in with Cloudflare Access	Cloudflare Access kräver inloggning: använd Logga in med Cloudflare Access
 Code	Kod
 Coding: {}	Kodning: {}
@@ -124,10 +131,12 @@ Compacting the database…	Komprimerar databasen…
 Company	Företag
 Component	Enskild del
 Components (assembly)	Komponenter (byggrupp)
+Condition	Villkor
 Conductor	Ledare
 Conductor material	Ledarmaterial
 Configurator	Konfigurator
 Connect	Anslut
+Connected devices	Anslutna apparater
 Connected to	Ansluten till
 Connecting…	Ansluter…
 Connection class	Förbindelseklass
@@ -135,8 +144,10 @@ Connection class {} already exists	Förbindelseklassen {} finns redan
 Connection point	Anslutningspunkt
 Connection point {}	Anslutningspunkt {}
 Connection points	Anslutningspunkter
+Connection points: {}	Anslutningspunkter: {}
 Connections	Förbindelser
 Connector	Kontaktdon
+Contact image	Kontaktavbildning
 Contact voltage UB (V)	Beröringsspänning UB (V)
 Contactor	Kontaktor
 Contacts bounce when they close	Kontakterna studsar när de sluter
@@ -152,6 +163,7 @@ Cores	Ledare
 Corner	Hörn
 Cost of running closer than the segregation distance	Kostnad för att gå närmare än separationsavståndet
 Count	Antal
+Counterpart	Motstycke
 Cover sheet	Försättsblad
 Created by	Skapad av
 Cross reference text	Korsreferenstext
@@ -178,7 +190,9 @@ Data type	Datatyp
 Datasheet	Datablad
 Date	Datum
 Daylight factor	Dagsljusfaktor
+Default	Standard
 Default value	Standardvärde
+Definition	Definition
 Degree of protection	Kapslingsklass
 Delete	Ta bort
 Density	Densitet
@@ -186,11 +200,11 @@ Deny	Neka
 Depth	Djup
 Descending	Fallande
 Description	Beskrivning
-Description (page macros: default the page description)	Beskrivning (sidmakron: standard är sidbeskrivningen)
+Description (for a whole page: default the page description)	Beskrivning (för en hel sida: standard är sidbeskrivningen)
 Designation	Beteckning
 Device	Apparat
 Device (PV generator) the modules belong to; its parts then count them in the bill of materials	Enhet (solcellsgenerator) som modulerna tillhör; dess artiklar räknar dem då i materiallistan
-Device connection box three-phase	Apparatanslutningsdosa trefas
+Device box	Apparatbox
 Device connection point	Apparatanslutningspunkt
 Device description	Enhetsbeskrivning
 Device families	Enhetsfamiljer
@@ -198,6 +212,7 @@ Device tag	Apparatbeteckning
 Device tag of the board (default: the next free one)	Kretskortets apparatbeteckning (standard: nästa lediga)
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	Apparat som stativets jordledare går till (jordnings- eller potentialutjämningsskena); tom: ingen
 Device {}	Apparat {}
+Device {} already exists	Apparat {} finns redan
 Devices	Apparater
 Diameter (mm)	Diameter (mm)
 Dimensions	Mått
@@ -221,8 +236,11 @@ Downloading {}…	Laddar ned {}…
 Drag to turn the model	Dra för att vrida modellen
 Drawing	Ritning
 Drawings	Ritningar
+Drive	Drivenhet
+Drives	Drivsystem
 EMC clearance	EMC-avstånd
 EPLAN, TIA Portal and other names are trademarks of their owners. OpenECraft is an independent project.	EPLAN, TIA Portal och andra namn är varumärken som tillhör sina ägare. OpenECraft är ett fristående projekt.
+ERP number	ERP-nummer
 Earth electrode resistance RA (Ω)	Jordtagsresistans RA (Ω)
 Edit	Redigera
 Editor	Redigerare
@@ -239,14 +257,17 @@ Enclosure	Kapsling
 Enclosures	Kapslingar
 Engineering	Teknik
 Enterprise integration	Företagsintegration
+Entire project	Hela projektet
 Equipotential bonding	Potentialutjämning
 Error	Fel
 Errors	Fel
 Escape route	Utrymningsväg
 Expert	Expert
+Export	Export
 Export as CSV…	Exportera som CSV…
 Export as JSON…	Exportera som JSON…
 Export failed: {}	Exporten misslyckades: {}
+External	Extern
 External (top)	Extern (ovan)
 External loop impedance Ze (Ω)	Extern slingimpedans Ze (Ω)
 Face	Yta
@@ -261,7 +282,9 @@ Fill	Fyll
 Fill level	Fyllnadsgrad
 Filter	Filter
 Filter circuits…	Filtrera kretsar…
+Filter connections…	Filtrera förbindelser…
 Filter devices…	Filtrera apparater…
+Filter projects…	Filtrera projekt…
 First fault current Id (A)	Felström vid första fel Id (A)
 Fit	Anpassa
 Fits	Passar till
@@ -281,6 +304,7 @@ Full page name	Fullständigt sidnamn
 Function	Funktion
 Function (=)	Funktion (=)
 Function definition	Funktionsdefinition
+Function definitions	Funktionsdefinitioner
 Function template	Funktionsmall
 Function test	Funktionsprov
 Function text	Funktionstext
@@ -288,11 +312,14 @@ Functional safety	Funktionssäkerhet
 Functions	Funktioner
 Fuse	Säkring
 General	Allmänt
+Generate	Generera
 Generator junction box (device) the strings run to, from there a DC main cable to each inverter; empty: none	Generatoranslutningslåda (apparat) som strängarna går till, därifrån en DC-huvudkabel till varje växelriktare; tom: ingen
+Geometry	Geometri
 Gives up a subproject: its pages are unlocked again	Överger ett delprojekt: dess sidor låses upp igen
 Gland plate	Genomföringsplåt
 Glare rating	Bländningsvärdering
 Graphics	Grafik
+Grid	Rutnät
 Group	Grupp
 Group the pages by structure	Gruppera sidorna efter struktur
 Groups	Grupper
@@ -305,6 +332,7 @@ Harnesses	Kabelstammar
 Heating	Värme
 Height	Höjd
 Height above floor	Höjd över golv
+Height above the mounting plate	Höjd över monteringsplåten
 Highest short-circuit current	Högsta kortslutningsström
 History	Historik
 Hose no.	Slangnr
@@ -324,6 +352,7 @@ Input	Ingång
 Insert after this page (default: at the end)	Infoga efter den här sidan (standard: i slutet)
 Inspection and test report	Besiktnings- och provningsprotokoll
 Inspector	Besiktningsman
+Install	Installera
 Installation	Uppställning
 Installation plan symbol	Installationsplanens symbol
 Installation site	Uppställningsplats
@@ -340,16 +369,17 @@ Integration	Integration
 Internal (bottom)	Intern (nedan)
 Internal separation	Inre uppdelning
 Interruption point	Avbrottspunkt
+Invalid item number: {}	Ogiltigt objektnummer: {}
+Invalid segment name: {}	Ogiltigt segmentnamn: {}
 It is not affiliated with, endorsed by or sponsored by the owners of these names.	Det är inte anslutet till, godkänt av eller sponsrat av ägarna till dessa namn.
 Italic	Kursiv
-Item ids (default: the whole page as a page macro)	Objekt-ID:n (standard: hela sidan som sidmakro)
+Item ids (default: the whole page)	Objekt-ID:n (standard: hela sidan)
+Items	Objekt
 Its MPP tracker (input), from 1	Dess MPP-spårare (ingång), från 1
 Job	Order
 Join	Sammanfoga
 Join the Discord server	Gå med i Discord-servern
 Jumper	Bygel
-Junction box with terminals	Kopplingsdosa med plintar
-Junction box with terminals three-phase	Kopplingsdosa med plintar trefas
 Key	Nyckel
 Key of the setting, e.g. project.warn_moved or warn_moved	Inställningens nyckel, t.ex. project.warn_moved eller warn_moved
 Kind	Typ
@@ -363,13 +393,14 @@ Last changed	Senast ändrad
 Last changed by	Senast ändrad av
 Layer	Lager
 Layers	Lager
-Leave out stored baselines and wiring marks	Utelämna sparade baslinjer och inkopplingsmarkeringar
+Leave out checkpoints, release projects and wiring marks	Utelämna kontrollpunkter, frisläppningars projekt och inkopplingsmarkeringar
 Left	Vänster
 Left side	Vänster sida
 Legal and privacy	Juridisk information och integritet
 Legal notice	Juridisk information
 Legal notice of the operator, disclaimer and privacy notice	Operatörens juridiska information, ansvarsfriskrivning och integritetsmeddelande
 Length	Längd
+Length counted for what runs along it, in mm (0: as drawn)	Längd i mm som räknas för allt som dras längs den (0: som ritad)
 Letter-code class	Bokstavskodsklass
 Letters A to Z, further accepted codes after | (QA|FC); empty: the letters of the symbols	Bokstäverna A till Z, fler godtagna koder efter | (QA|FC); tomt: symbolernas bokstäver
 Level	Nivå
@@ -393,19 +424,23 @@ Links to the manufacturer's pages and files: product page, manuals, certificates
 Load	Last
 Loaded circuits bunched together	Belastade kretsar förlagda tillsammans
 Loading…	Läser in…
+Loads	Laster
 Location	Placering
 Location (+)	Placering (+)
 Locked	Låst
 Locked by {}	Låst av {}
 Logo	Logotyp
+Loop	Slinga
 Loop impedance Zs (Ω)	Slingimpedans Zs (Ω)
 Luminaires	Armaturer
 Luminaires without a light distribution and without a luminous flux stay dark: {}	Armaturer utan ljusfördelning och utan ljusflöde förblir mörka: {}
 Luminous flux	Ljusflöde
 MTTFd (years)	MTTFd (år)
 Machine	Maskin
+Macro	Makro
 Macro name	Makronamn
 Macro of the library (default: its only macro)	Bibliotekets makro (standard: dess enda makro)
+Macros	Makron
 Main	Huvud
 Main earthing busbar (device) it is connected to; empty: none	Huvudjordningsskena (apparat) som det är anslutet till; tom: ingen
 Main earthing terminal	Huvudjordningsskena
@@ -421,6 +456,8 @@ Material	Material
 Measured at the origin	Uppmätt vid matningspunkten
 Median {} %	Median {} %
 Medium	Medium
+Message	Meddelande
+Messages	Meddelanden
 Metal carriers meeting at a node are connected	Metalliska kabelbärare som möts vid en nod är förbundna
 Metre	Meter
 Millimetre	Millimeter
@@ -450,11 +487,14 @@ Name of the copy	Kopians namn
 Name of the plot, e.g. the cadastral parcel	Tomtens namn, t.ex. fastighetsbeteckningen
 Name of the point, e.g. a survey point	Punktens namn, t.ex. en mätpunkt
 Name of the template	Mallens namn
+Name of the title block	Namnrutans namn
 Net	Nät
 Never	Aldrig
+New accessory list	Ny tillbehörslista
 New group	Ny grupp
 New installation	Ny installation
 New name	Nytt namn
+New part number	Nytt artikelnummer
 Next	Nästa
 Next inspection	Nästa besiktning
 Next page	Nästa sida
@@ -464,6 +504,8 @@ No cable {}	Ingen kabel {}
 No circuit {}	Ingen krets {}
 No circuits found	Inga kretsar hittades
 No connection point {}	Ingen anslutningspunkt {}
+No connection {}	Ingen förbindelse {}
+No core {} on cable {}	Ingen ledare {} i kabeln {}
 No device {}	Ingen apparat {}
 No enclosure {}	Ingen kapsling {}
 No escape route {}	Ingen utrymningsväg {}
@@ -486,12 +528,15 @@ No parts found	Inga artiklar hittades
 No planned device {}	Ingen planerad apparat {}
 No plug {}	Inget kontaktdon {}
 No project is open: use open_project or new_project first	Inget projekt är öppet: använd först open_project eller new_project
+No projects found	Inga projekt hittades
 No protection {}	Inget skydd {}
 No protective measure of its own	Ingen egen skyddsåtgärd
 No report block named {}	Inget rapportblock med namnet {}
 No report block {}	Inget rapportblock {}
+No revision {}	Ingen revision {}
 No room named {}	Inget rum med namnet {}
 No routed wire {} – {}	Ingen dragen ledning {} – {}
+No routed wire, cable or tube {}	Ingen dragen ledning, kabel eller rör {}
 No rule {}	Ingen regel {}
 No scenario named {}	Inget scenario med namnet {}
 No segment {}	Inget segment {}
@@ -522,13 +567,16 @@ Not a number: {}	Inte ett tal: {}
 Not a settings file: {}	Ingen inställningsfil: {}
 Not a symbol id: {}	Inget symbol-ID: {}
 Not a title block file: {}	Inte en namnrutefil: {}
+Not a valid part: {}	Inte en giltig artikel: {}
 Not a valid rule set file: {}	Inte en giltig regelverksfil: {}
 Not applicable	Ej tillämplig
 Not in the schematic	Inte i schemat
 Not passed	Underkänd
+Not placed	Inte placerad
 Not rated	Ej värderad
 Not signed	Inte signerad
 Not tested	Inte provad
+Not verified	Ej verifierat
 Note	Obs!
 Notes	Anteckningar
 Number	Nummer
@@ -538,14 +586,19 @@ Number of pieces	Antal delar
 Number the sections 1, 2, 3 … on every level first	Numrera först avsnitten 1, 2, 3 … på varje nivå
 Numbers the device tags per structure and identifying letter in schematic order (page, column, top to bottom)	Numrerar apparatbeteckningarna per struktur och kodbokstav i schemaordning (sida, kolumn, uppifrån och ned)
 OK	OK
+Object	Objekt
 Off	Av
+Older versions of OpenECraft, also those of colleagues, cannot open the upgraded project.	Äldre versioner av OpenECraft, även kollegors, kan inte öppna det konverterade projektet.
 On	På
 Once	En gång
 Only rows containing this text	Endast rader som innehåller den här texten
 Only web and e-mail addresses (http, https, mailto) are links	Endast webb- och e-postadresser (http, https, mailto) är länkar
+Open	Öppen
+Open link	Öppna länk
 Open the dialogs again that were open at exit in the reopened project	Öppna dialogrutorna som var öppna vid avslut igen i det återöppnade projektet
 OpenECraft	OpenECraft
 OpenECraft comes without warranty. Its calculations and checks support the planning; a qualified person has to verify the results against the standards and regulations that apply.	OpenECraft levereras utan garanti. Dess beräkningar och kontroller stöder projekteringen; en kvalificerad person måste kontrollera resultaten mot gällande standarder och föreskrifter.
+Opening	Öppning
 Operating pressure	Drifttryck
 Option {}: {} is not one of its choices	Alternativ {}: {} är inte ett av dess val
 Order number	Beställningsnummer
@@ -561,6 +614,7 @@ Overview	Översikt
 Own item of the visual inspection	Egen punkt i den okulära besiktningen
 PCT loop	Instrumentslinga
 PCT loop overview	Översikt över instrumentslingor
+PDM number	PDM-nummer
 PELV	PELV
 PL	PL
 PLC	PLC
@@ -582,6 +636,7 @@ Page templates	Sidmallar
 Page to put it under	Sida som den läggs under
 Page type	Sidtyp
 Page {}	Sida {}
+Page {} is generated and cannot be edited	Sida {} genereras och kan inte redigeras
 Page {} of {}	Sida {} av {}
 Page {}: {}	Sida {}: {}
 Pages	Sidor
@@ -611,8 +666,8 @@ Picture	Bild
 Pieces	Antal
 Pin	Stift
 Pin layout: {}	Stiftlayout: {}
-Pin side	Stiftsida
 Place	Plats
+Placed	Placerad
 Placement	Placering
 Placement scheme	Placeringsschema
 Plan symbol	Planens symbol
@@ -621,6 +676,7 @@ Plate standoff	Plåtdistans
 Plinth	Sockel
 Plot	Tomt
 Plot frame	Ritningsram
+Plot frames	Ritningsramar
 Plug	Kontaktdon
 Plug diagram	Kontaktdonsschema
 Plugins	Plugins
@@ -638,15 +694,19 @@ Potentials	Potentialer
 Power	Effekt
 Power (kW)	Effekt (kW)
 Power loss	Effektförlust
+Power supply	Matning
 Power supply unit	Nätaggregat
 Pre-planning	Förplanering
+Preferred: the routing takes a longer way along it	Föredragen: dragningen tar en längre väg längs den
 Press	Press
 Previous page	Föregående sida
 Price	Pris
 Price unit	Prisenhet
+Printing failed: {}	Utskriften misslyckades: {}
 Privacy	Integritet
 Problem	Problem
 Problems	Problem
+Problems in the files of the project ({}):\n{}	Problem i projektets filer ({}):\n{}
 Process engineering	Processteknik
 Product	Produkt
 Product group	Produktgrupp
@@ -703,6 +763,7 @@ Reject	Avvisa
 Relative humidity	Relativ luftfuktighet
 Relay	Relä
 Relay, time relay, counter	Relä, tidrelä, räknare
+Release	Frisläpp
 Released	Frisläppt
 Released pages cannot be moved	Frisläppta sidor kan inte flyttas
 Remark	Anmärkning
@@ -713,19 +774,23 @@ Remove the level	Ta bort nivån
 Remove the lightning protection system	Ta bort åskskyddet
 Remove the reference point	Ta bort referenspunkten
 Removed {} history entries and {} files; the database has {} MB instead of {} MB	Tog bort {} historikposter och {} filer; databasen är {} MB i stället för {} MB
+Removes the point	Tar bort punkten
 Rename the devices whose letters do not fit the scheme	Döp om apparaterna vars bokstäver inte passar schemat
 Repair	Reparation
 Repeat	Upprepa
 Report	Rapport
 Report blocks	Rapportblock
 Report data and visual inspection	Protokolldata och okulär besiktning
+Report forms	Rapportformulären
 Report: {}	Rapport: {}
 Reports	Rapporter
+Representation types	Representationstyper
 Represented by	Företrädd av
 Required	Krävs
 Required illuminance	Krävd belysningsstyrka
 Required uniformity	Krävd jämnhet
 Reserve	Reserv
+Reset filter	Återställ filter
 Resistor	Motstånd
 Resolution	Upplösning
 Responsible for the content	Ansvarig för innehållet
@@ -737,14 +802,15 @@ Rework	Omarbetning
 Right	Höger
 Right side	Höger sida
 Role	Roll
+Roles	Roller
 Roof	Tak
 Room	Rum
 Room (location, e.g. +ROOM1); without: every room	Rum (plats, t.ex. +ROOM1); utan: alla rum
 Rooms	Rum
-Rotation	Vridning
 Round	Rund
 Route	Dra runt
 Routing	Dragning
+Routing rules	Dragningsregler
 Rows of modules (east-west: rows of pairs)	Modulrader (öst-väst: rader av par)
 Rule	Regel
 Rule set	Regelverk
@@ -757,6 +823,7 @@ Saved catalog {}	Katalog {} sparad
 Saved user {}	Användare {} sparad
 Saved {}	{} sparad
 Scale	Skala
+Scale of the drawing: 20 for one at 1:20, whose title block is drawn 20 times its size (default: 1)	Ritningens skala: 20 för en i 1:20, vars ritningshuvud är ritat 20 gånger så stort (standard: 1)
 Scenarios	Scenarier
 Schematic	Kretsschema
 Schematic symbol	Kopplingsschemats symbol
@@ -766,6 +833,7 @@ Search parts	Sök artiklar
 Searching…	Söker…
 Section	Avsnitt
 Segment	Avsnitt
+Segment {} already exists	Segmentet {} finns redan
 Select	Markera
 Select a part in the tree or create a new one.	Välj en artikel i trädet eller skapa en ny.
 Selection list	Vallista
@@ -789,7 +857,9 @@ Sign in with Cloudflare Access in the web browser…	Inloggning med Cloudflare A
 Sign out	Logga ut
 Sign the report	Signera protokollet
 Signal lamp	Signallampa
+Signal range	Signalområde
 Signal type	Signaltyp
+Signature	Signatur
 Signed	Signerad
 Signed by {} on {}	Signerad av {} den {}
 Signed in as {}	Inloggad som {}
@@ -807,10 +877,13 @@ Size (mm)	Storlek (mm)
 Smallest illuminance	Minsta belysningsstyrka
 Socket outlet	Vägguttag
 Socket side	Hylssida
+Slot	Kortplats
+Smallest illuminance	Minsta belysningsstyrka
 Solenoid not linked	Magnetspole inte länkad
 Solid	Heldragen
 Sort by	Sortera efter
 Source	Källa
+Spare	Reserv
 Stairs	Trappor
 Stand-offs	Distanser
 Standard	Standard
@@ -818,10 +891,12 @@ Standards	Standarder
 Start	Start
 Started	Påbörjad
 State	Tillstånd
+Station	Station
 Status	Status
 Step (mm)	Steg (mm)
 Step {} of the batch ({}) failed, the batch was taken back: {}	Steg {} i batchen ({}) misslyckades, batchen togs tillbaka: {}
 Stop	Stopp
+Stored scripts	Lagrade skript
 String	Sträng
 Strip	Plint
 Structure	Struktur
@@ -836,6 +911,7 @@ Surge protection	Överspänningsskydd
 Swing frame	Svängram
 Symbol	Symbol
 Symbol key	Symbolnyckel
+Symbol: {}	Symbol: {}
 Symbolic address	Symbolisk adress
 Symbols	Symboler
 System	System
@@ -860,10 +936,13 @@ Test instruments (IEC 61557)	Mätinstrument (IEC 61557)
 Tested by	Provad av
 Text	Text
 Text size	Textstorlek
+Text height in mm	Texthöjd i mm
 Text to find	Text att söka efter
 Texts	Texter
 The PLC plugin is switched off	PLC-pluginet är avstängt
 The change could not be made an undo step and was not made	Ändringen kunde inte bli ett ångra-steg och gjordes inte
+The changes are listed as files only: {}	Ändringarna listas bara som filer: {}
+The commands in their order: [{\"command\": \"set_page\", \"args\": {\"page\": \"1\", \"description\": \"Power\"}}, …]	Kommandona i sin ordning: [{\"command\": \"set_page\", \"args\": {\"page\": \"1\", \"description\": \"Power\"}}, …]
 The doors shown closed (otherwise they are left out and the inside shows)	Dörrarna visas stängda (annars utelämnas de och insidan syns)
 The first {} of {} rows	De första {} av {} rader
 The freestanding PV array {} stands outside the plot boundary	Det markmonterade solcellsfältet {} står utanför tomtgränsen
@@ -874,18 +953,24 @@ The long side of the modules along the rows	Modulernas långsida längs raderna
 The macro needs a name	Makrot behöver ett namn
 The month is 1 to 12 and the day one of that month	Månaden är 1 till 12 och dagen en av den månadens dagar
 The overall width and height dimensioned (the depth in a top view; not in an isometric view)	Total bredd och höjd måttsatta (djupet i en vy uppifrån; inte i en isometrisk vy)
+The part number must not be empty	Artikelnumret får inte vara tomt
 The plugin Project management is switched off	Tillägget Projekthantering är avstängt
 The plugin Sheets is switched off	Tillägget Blad är avstängt
 The plugin of the lighting calculation is switched off	Pluginet för belysningsberäkningen är avstängt
+The price refers to this many units	Priset avser så här många enheter
 The project changed: the simulation starts at rest again	Projektet har ändrats: simuleringen börjar om i vila
 The project has no circuits fed from the mains	Projektet har inga kretsar som matas från nätet
+The project has no collected file {}	Projektet har ingen insamlad fil {}
+The project is in no commit yet	Projektet finns inte i någon commit än
+The project is not a project folder or split project	Projektet är varken en projektmapp eller ett delat projekt
 The project name is empty	Projektnamnet är tomt
+The project was renamed or moved since the last commit, which has it as {}	Projektet har bytt namn eller flyttats sedan den senaste commiten, där det finns som {}
 The reference drawing {} has no linked file	Referensritningen {} har ingen länkad fil
 The reference point of the plot has no latitude and longitude: the sun cannot be placed	Tomtens referenspunkt saknar latitud och longitud: solen kan inte placeras
 The required values are not reached	De krävda värdena uppnås inte
 The required values are reached	De krävda värdena uppnås
-The scheme needs a name	Schemat behöver ett namn
 The sign-in was cancelled	Inloggningen avbröts
+The symbol is placed in the project	Symbolen är placerad i projektet
 The template has no parameter {}	Mallen har ingen parameter {}
 There is a connection symbol at this point already	Det finns redan en förbindelsesymbol i den här punkten
 Thermal	Termik
@@ -894,6 +979,7 @@ Through	Genomgående
 Thyristor, triac, transistor	Tyristor, triac, transistor
 Time	Tid
 Title block	Namnruta
+Title blocks	Namnrutor
 To	Till
 To check	Att kontrollera
 Tools	Verktyg
@@ -920,16 +1006,21 @@ Unknown face: {}	Okänd yta: {}
 Unknown field: {}	Okänt fält: {}
 Unknown format: {}	Okänt format: {}
 Unknown function definition: {}	Okänd funktionsdefinition: {}
+Unknown kind of library item: {}	Okänd typ av biblioteksobjekt: {}
 Unknown kind of library item: {} (kinds: {})	Okänd typ av biblioteksobjekt: {} (typer: {})
 Unknown language: {}	Okänt språk: {}
+Unknown macro	Okänt makro
 Unknown macro box	Okänd makroruta
+Unknown name {} in the formula	Okänt namn {} i formeln
 Unknown node: {}	Okänd nod: {}
+Unknown object class: {}	Okänd objektklass: {}
 Unknown option {}	Okänt alternativ {}
 Unknown parameter: {}	Okänd parameter: {}
 Unknown part: {}	Okänd artikel: {}
 Unknown property: {}	Okänd egenskap: {}
 Unknown report step: {}	Okänt rapportsteg: {}
 Unknown report: {}	Okänd rapport: {}
+Unknown representation type: {}	Okänd representationstyp: {}
 Unknown scheme: {}	Okänt schema: {}
 Unknown segment	Okänt segment
 Unknown segment: {}	Okänt avsnitt: {}
@@ -937,7 +1028,9 @@ Unknown setting: {}	Okänd inställning: {}
 Unknown symbol {}	Okänd symbol {}
 Unknown symbol: {}	Okänd symbol: {}
 Unknown view: {}	Okänd vy: {}
+Unplaced	Oplacerade
 Update	Uppdatera
+Upload	Ladda upp
 Uploading {}…	Laddar upp {}…
 Use	Användning
 User	Användare
@@ -948,6 +1041,7 @@ Value	Värde
 Variant	Variant
 Variant of the macro (default: its first)	Makrots variant (standard: den första)
 Version	Version
+View	Visa
 Viewer	Visare
 Visible	Synligt
 Visual inspection	Okulär besiktning
@@ -961,6 +1055,7 @@ Warning	Varning
 Warnings	Varningar
 Weather file (EPW)	Väderfil (EPW)
 Weight	Vikt
+Why the message is accepted	Varför meddelandet godkänns
 Width	Bredd
 Width and height must be greater than 0	Bredd och höjd måste vara större än 0
 Window	Fönster
@@ -974,8 +1069,8 @@ Wires	Ledningar
 Wiring	Inkoppling
 Work that is dangerous in the dark is done there: the area keeps a tenth of its illuminance, at least 15 lx, in emergency operation	Arbete som är farligt i mörker utförs där: området behåller en tiondel av sin belysningsstyrka, minst 15 lx, vid nöddrift
 Working plane	Arbetsplan
-X position in mm (window macros)	X-position i mm (fönstermakron)
-Y position in mm, downwards (window macros)	Y-position i mm, nedåt (fönstermakron)
+X position in mm (not for a whole page)	X-position i mm (inte för en hel sida)
+Y position in mm, downwards (not for a whole page)	Y-position i mm, nedåt (inte för en hel sida)
 Yes	Ja
 Yes / no	Ja / nej
 Zero point	Nollpunkt
@@ -988,12 +1083,15 @@ built-in	inbyggd
 file or folder not found	filen eller mappen hittades inte
 is none of	är ingen av
 is one of	är en av
+female	hona
+file or folder not found	filen eller mappen hittades inte
+git {} failed: {}	git {} misslyckades: {}
 landscape	liggande
 left	vänster
+male	hane
 missing	saknas
 mm	mm
 none	inget
-normal	normal
 not bonded	inte ansluten
 not connected	inte ansluten
 open	öppen
@@ -1013,27 +1111,31 @@ white	vit
 yes	ja
 {} %	{} %
 {} (copy)	{} (kopia)
+{} (spare)	{} (reserv)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} har redan ett monteringsplan {}
 {} cannot be operated by hand	{} kan inte manövreras manuellt
+{} changes of the operation journal were not in the files yet: they were replayed	{} ändringar i operationsjournalen fanns ännu inte i filerna: de har tillämpats igen
 {} circuits	{} kretsar
 {} does not stand on the floor: choose a part marked for floor mounting	{} står inte på golvet: välj en artikel som är märkt för golvmontage
 {} exists already	{} finns redan
 {} exists already: pass overwrite to replace it	{} finns redan: ange overwrite för att ersätta den
 {} is missing at this revision	{} saknas i denna revision
 {} is not a PNG or JPEG image	{} är inte en PNG- eller JPEG-bild
+{} is not a number	{} är inget tal
 {} is not defined	{} är inte definierad
 {} is used by: {}	{} används av: {}
 {} lx	{} lx
 {} lx, uniformity {}	{} lx, jämnhet {}
 {} mm	{} mm
 {} must not be negative	{} får inte vara negativ
+{} on page {}	{} på sida {}
 {} parts	{} artiklar
-{} symbols	{} symboler
+{} projects	{} projekt
 {} users	{} användare
-{} wires	{} ledningar
 {} × {} × {} mm	{} × {} × {} mm
 {}, together with the wire to {}	{}, tillsammans med ledaren till {}
 {}: {}	{}: {}
 {}: {} does not stand on the floor, choose a floor-standing part	{}: {} står inte på golvet, välj en golvstående artikel
+{}: {} is too large	{}: {} är för stort
 ➕ Add accessory	➕ Lägg till tillbehör

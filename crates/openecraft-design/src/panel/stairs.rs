@@ -150,12 +150,6 @@ fn place(s: &Stair, pieces: Vec<(Vec<[f32; 2]>, usize, bool)>, walk: Vec<[f32; 2
     StairGeometry { pieces, walk: walk.into_iter().map(|q| to_plan(s, q)).collect(), risers, rise, from, to }
 }
 
-/// Lowest and highest corner of what a stair covers in the floor plan.
-pub fn plan_bounds(g: &StairGeometry) -> ([f32; 2], [f32; 2]) {
-    let pts = g.pieces.iter().flat_map(|p| p.outline.iter());
-    pts.fold(([f32::INFINITY; 2], [f32::NEG_INFINITY; 2]), |(lo, hi), q| ([lo[0].min(q[0]), lo[1].min(q[1])], [hi[0].max(q[0]), hi[1].max(q[1])]))
-}
-
 /// A new stair of building `bi` from level `bottom` up to level `top` (the next level
 /// above `bottom` without one) with its foot at `x`, `z`; its id.
 pub fn add_stair(prj: &mut Project, bi: usize, kind: StairKind, x: f32, z: f32, bottom: u64, top: Option<u64>) -> Result<u64, String> {

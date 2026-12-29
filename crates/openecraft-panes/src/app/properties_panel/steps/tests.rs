@@ -1,4 +1,5 @@
 use super::*;
+use crate::test_steps::{one_step, project, refused};
 // uses of the module
 use openecraft_core::model::{DeviceBoxRole, PartRef, PinLabel};
 use openecraft_core::model::harness::Harness;
@@ -11,38 +12,8 @@ fn plugins() -> Plugins {
     Plugins::new(Vec::<String>::new())
 }
 
-fn project(session: &Session) -> Project {
-    Project::clone(&session.prj)
-}
-
 fn step(session: &mut Session, step: Step) -> Result<Option<String>, String> {
     properties_step(session, &plugins(), &PartsDb::default(), step)
-}
-
-/// Runs `f`, checks that it wrote one undo step named `command` that takes the project back exactly, and redoes it.
-fn one_step<R>(session: &mut Session, command: &str, f: impl FnOnce(&mut Session) -> R) -> R {
-    let before = project(session);
-    let rev = session.history.rev;
-    let r = f(session);
-    let after = project(session);
-    assert_ne!(after, before, "the step changed the project");
-    assert_eq!(session.history.rev, rev + 1, "one undo step");
-    assert_eq!(session.history.log().entries().last().unwrap().txn.command, command);
-    session.undo();
-    assert_eq!(project(session), before);
-    session.redo();
-    assert_eq!(project(session), after);
-    r
-}
-
-/// Runs `f`, which is refused: nothing changed and no step was made.
-fn refused<R: std::fmt::Debug>(session: &mut Session, f: impl FnOnce(&mut Session) -> Result<R, String>) -> String {
-    let (before, rev) = (project(session), session.history.rev);
-    let e = f(session).unwrap_err();
-    assert_eq!(project(session), before);
-    assert_eq!(session.history.rev, rev);
-    assert!(!session.has_open_ops());
-    e
 }
 
 /// A page that is not there.
@@ -65,6 +36,18 @@ fn find_symbol(session: &Session, page: PageRef, id: u64) -> &SymbolInst {
 
 fn find_wire(session: &Session, page: PageRef, id: u64) -> &Wire {
     session.prj.pages[page.index].wires.iter().find(|w| w.id == id).unwrap()
+}
+
+/// The ends of a connection of `prj` that no line carries.
+fn free_connection(prj: &Project) -> (String, String) {
+    let an = openecraft_analysis::checked_analysis(prj);
+    let mut ends = an.connections.iter().filter(|c| c.harness.is_empty() && prj.cables.iter().all(|l| l.core_of(c.key).is_none())).map(|c| (c.key, openecraft_core::harness::ends_of(prj, c.key)));
+    ends.find_map(|(key, [a, b])| (openecraft_core::netlist::keys_of(prj, &[(a.clone(), b.clone())]) == [Some(key)]).then_some((a, b))).unwrap()
+}
+
+/// The fields of a wire as the pane draws them: with the core it shows (plan 2.29 PR 3b-2).
+fn shown_fields(session: &Session, page: PageRef, id: u64) -> WireFields {
+    WireFields::shown(&session.prj, page.index, session.prj.pages[page.index].wires.iter().position(|w| w.id == id).unwrap())
 }
 
 #[test]
@@ -110,13 +93,21 @@ fn connections_go_to_a_harness_and_back() {
     let mut prj = openecraft_core::sample::demo_project();
     prj.harnesses.push(Harness { tag: "-WH1".into(), ..Default::default() });
     let mut session = Session::new(prj, None);
-    let ends = vec![("-K1:1".to_string(), "-X1:1".to_string())];
-    let message = one_step(&mut session, "assign_connections_to_harness", |s| step(s, Step::Harness { ends: ends.clone(), tag: "-WH1".into() })).unwrap();
+    let ends = vec![free_connection(&session.prj)];
+    let message = one_step(&mut session, "assign_harness", |s| step(s, Step::Harness { ends: ends.clone(), tag: "-WH1".into() })).unwrap();
     assert_eq!(message.as_deref(), Some("1 connections assigned to -WH1"));
-    assert_eq!(openecraft_core::harness::of(&session.prj, "-X1:1", "-K1:1"), "-WH1");
-    let message = one_step(&mut session, "assign_connections_to_harness", |s| step(s, Step::Harness { ends: ends.clone(), tag: String::new() })).unwrap();
+    assert_eq!(openecraft_core::harness::of(&session.prj, openecraft_core::netlist::keys_of(&session.prj, &ends)[0].unwrap()), "-WH1");
+    let message = one_step(&mut session, "assign_harness", |s| step(s, Step::Harness { ends: ends.clone(), tag: String::new() })).unwrap();
     assert_eq!(message.as_deref(), Some("1 connections removed from their harness"));
     refused(&mut session, |s| step(s, Step::Harness { ends: ends.clone(), tag: "-WH9".into() }));
+    // With the plugin of the harnesses switched off it is a step of the panel.
+    let mut off = plugins();
+    off.set_enabled("harnesses", false);
+    one_step(&mut session, "assign_connections_to_harness", |s| properties_step(s, &off, &PartsDb::default(), Step::Harness { ends: ends.clone(), tag: "-WH1".into() })).unwrap();
+    // So is a harness with blanks around its tag, which the command does not find.
+    session.prj.test_edit().harnesses.push(Harness { tag: "-WH2 ".into(), ..Default::default() });
+    session.commit(true);
+    one_step(&mut session, "assign_connections_to_harness", |s| step(s, Step::Harness { ends: ends.clone(), tag: "-WH2 ".into() })).unwrap();
 }
 
 #[test]
@@ -131,6 +122,25 @@ fn a_symbol_turns_with_its_wires_and_moves_to_another_device() {
     assert_eq!(find_symbol(&session, page, id).tag, other);
     refused(&mut session, |s| step(s, Step::Rotate { page, symbol: 999_999, rot: 1 }));
     refused(&mut session, |s| step(s, Step::MoveToDevice { page: GONE, symbol: id, tag: "-K7".into() }));
+}
+
+/// Issue #1053: the main function moved to another device in the properties takes the parts and the panel item along.
+#[test]
+fn the_main_function_moved_to_another_device_takes_its_parts_and_panel_item() {
+    use openecraft_core::placements::{item_function, main_candidates};
+    let mut session = session();
+    let prj = &session.prj;
+    let shared = |t: &str| prj.pages.iter().flat_map(|pg| &pg.symbols).filter(|s| s.tag == t).count() > 1;
+    let item = prj.layout.enclosures.iter().flat_map(|e| &e.items).find(|it| prj.devices.get(&*it.tag).is_some_and(|d| !d.parts.is_empty()) && item_function(prj, it).is_some() && shared(&it.tag)).unwrap();
+    let (tag, item) = (item.tag.to_string(), item.id);
+    let main = main_candidates(prj, &tag)[0];
+    let (index, pg) = prj.pages.iter().enumerate().find(|(_, pg)| pg.symbols.iter().any(|s| s.id == main)).unwrap();
+    let page = PageRef { index, id: pg.id };
+    let parts = prj.devices.get(&tag).unwrap().parts.clone();
+    one_step(&mut session, "move_function_to_device", |s| step(s, Step::MoveToDevice { page, symbol: main, tag: "-Z99".into() })).unwrap();
+    assert_eq!(session.prj.devices.get("-Z99").map(|d| d.parts.clone()), Some(parts));
+    assert!(session.prj.devices.get(&tag).is_none_or(|d| d.parts.is_empty()));
+    assert_eq!(session.prj.layout.enclosures.iter().flat_map(|e| &e.items).find(|it| it.id == item).unwrap().tag, "-Z99");
 }
 
 #[test]
@@ -149,13 +159,19 @@ fn contacts_are_renumbered_in_one_step() {
 fn parts_and_designations_are_steps_of_their_device() {
     let mut prj = openecraft_core::sample::demo_project();
     let part = prj.parts.first().map(|p| p.number.clone()).unwrap_or_else(|| "P1".into());
-    prj.devices.entry("-K1".into()).or_default().parts = vec![PartRef { number: part.clone(), count: 1, total: false }, PartRef { number: "X2".into(), count: 2, total: false }];
+    prj.parts.push(openecraft_core::parts::Part { number: "X2".into(), accessories: vec!["X2.AUX".into()], ..Default::default() });
+    prj.parts.push(openecraft_core::parts::Part { number: "X2.AUX".into(), accessory: true, fits: vec!["X2".into()], ..Default::default() });
+    let row = |number: &str, id: u64| PartRef { number: number.into(), id, ..Default::default() };
+    let mut aux = row("X2.AUX", 9_000_092);
+    (aux.role, aux.accessory_of) = (openecraft_core::parts::PartRole::Accessory, 9_000_091);
+    prj.devices.entry("-K1".into()).or_default().parts = vec![row(&part, 9_000_090), row("X2", 9_000_091), aux];
     let mut session = Session::new(prj, None);
-    // A row that is not the one drawn is refused.
-    refused(&mut session, |s| step(s, Step::RemovePart { tag: "-K1".into(), index: 1, number: part.clone() }));
-    refused(&mut session, |s| step(s, Step::RemovePart { tag: "-K9".into(), index: 0, number: part.clone() }));
-    one_step(&mut session, "remove_device_part", |s| step(s, Step::RemovePart { tag: "-K1".into(), index: 1, number: "X2".into() })).unwrap();
-    assert_eq!(session.prj.devices["-K1"].parts.len(), 1);
+    // A row that is not there any more is refused.
+    refused(&mut session, |s| step(s, Step::RemovePart { tag: "-K1".into(), id: 999 }));
+    refused(&mut session, |s| step(s, Step::RemovePart { tag: "-K9".into(), id: 9_000_091 }));
+    // A row goes with its accessory, in one step: the accessory is not put under another part (roadmap 2.22).
+    one_step(&mut session, "remove_device_part", |s| step(s, Step::RemovePart { tag: "-K1".into(), id: 9_000_091 })).unwrap();
+    assert_eq!(session.prj.devices["-K1"].parts.iter().map(|r| r.id).collect::<Vec<_>>(), [9_000_090]);
     // An accessory that fits no part of the device says why and changes nothing.
     refused(&mut session, |s| step(s, Step::AddAccessory { tag: "-K1".into(), number: "NO-SUCH-PART".into() }));
 }
@@ -222,8 +238,6 @@ fn a_page_symbol_or_wire_that_is_gone_refuses_the_edit() {
     for open in [
         Open::PageDescription { page: GONE, text: "x".into() },
         Open::FunctionText { page: spage, symbols: vec![sid, 999_999], text: "x".into() },
-        Open::Mirror { page: spage, symbols: vec![999_999], mirror: true },
-        Open::Wires { page, wires: vec![wires[0], 999_999], color: Some("RD".into()), cross_section: None, wire_type: None, class: None },
         Open::Wire { page, wire: 999_999, before: Box::new(wf.clone()), after: Box::new(wf.clone()) },
         Open::WireNumber { wires: vec![(page, wires[0]), (page, 999_999)], number: "7".into() },
         Open::Symbol { page: spage, symbol: 999_999, before: Box::new(sf.clone()), after: Box::new(sf.clone()) },
@@ -243,7 +257,7 @@ fn a_field_that_changed_since_it_was_drawn_is_refused() {
     let mut session = session();
     let (page, wires) = cable_wires(&session);
     let (spage, sid) = symbol_of(&session, "-K1");
-    let wf = WireFields::of(find_wire(&session, page, wires[0]));
+    let wf = shown_fields(&session, page, wires[0]);
     let mut after = wf.clone();
     after.color = "RD".into();
     let mut stale = wf.clone();
@@ -294,7 +308,7 @@ fn the_open_edits_of_a_frame_apply_one_by_one_and_the_refused_one_is_reported() 
     let rev = session.history.rev;
     let edits = Edits {
         opens: vec![Open::PageDescription { page: GONE, text: "x".into() }, Open::PageDescription { page, text: "Motor".into() }, Open::Scale { page, symbol: 999_999, factor: 2.0 }],
-        steps: vec![Step::ResetCoreLabels { page, wire: 999_999 }, Step::Harness { ends: vec![("-K1:1".into(), "-X1:1".into())], tag: String::new() }],
+        steps: vec![Step::ResetCoreLabels { page, wire: 999_999 }, Step::Harness { ends: vec![free_connection(&session.prj)], tag: String::new() }],
     };
     let done = apply(&mut session, &plugins(), &PartsDb::default(), edits);
     assert_eq!(done.errors.len(), 2, "{:?}", done.errors);
@@ -328,10 +342,8 @@ fn every_kind_of_open_edit_is_one_step_with_exact_undo_and_redo() {
     let (page, wires) = cable_wires(&session);
     let (spage, sid) = symbol_of(&session, "-K1");
     let on_page: Vec<u64> = session.prj.pages[spage.index].symbols.iter().filter(|s| !s.tag.is_empty()).map(|s| s.id).take(2).collect();
-    one_open(&mut session, Open::FunctionText { page: spage, symbols: on_page.clone(), text: "Both".into() });
-    one_open(&mut session, Open::Mirror { page: spage, symbols: on_page, mirror: true });
-    one_open(&mut session, Open::Wires { page, wires: wires.clone(), color: Some("RD".into()), cross_section: Some("2.5 mm²".into()), wire_type: Some("H07".into()), class: Some("Safety".into()) });
-    let wf = WireFields::of(find_wire(&session, page, wires[0]));
+    one_open(&mut session, Open::FunctionText { page: spage, symbols: on_page, text: "Both".into() });
+    let wf = shown_fields(&session, page, wires[0]);
     let after = WireFields { hide_labels: true, explicit_junctions: Some(true), core_offset: Some(openecraft_core::geom::p(1.0, 1.0)), labels: vec![WireLabel::default()], ..wf.clone() };
     one_open(&mut session, Open::Wire { page, wire: wires[0], before: Box::new(wf), after: Box::new(after) });
     one_open(&mut session, Open::WireNumber { wires: vec![(page, wires[0])], number: "77".into() });
@@ -344,6 +356,9 @@ fn every_kind_of_open_edit_is_one_step_with_exact_undo_and_redo() {
     let (tpage, term) = session.prj.pages.iter().enumerate().find_map(|(i, pg)| pg.symbols.iter().find(|s| s.tag == "-X1" && s.label == "1").map(|s| (PageRef { index: i, id: pg.id }, s.id))).unwrap();
     one_open(&mut session, Open::TerminalKey { page: tpage, symbol: term, tag: "-X1".into(), key: "7".into() });
     one_open(&mut session, Open::Property { object: properties::Object::Device("-K1".into()), key: "device.board_overview".into(), value: "Show".into() });
+    // The menu of a row sets the value for the whole project: a device without its own shows it.
+    one_open(&mut session, Open::ProjectValue { key: "device.board_overview".into(), value: "Show".into() });
+    assert_eq!(properties::get_origin(&session.prj, &properties::Object::Device("-X1".into()), "device.board_overview"), ("Show".to_string(), properties::Origin::Project));
     let data = session.prj.devices.get("-K1").cloned().unwrap_or_default();
     one_open(&mut session, Open::DeviceData { tag: "-K1".into(), before: Box::new(data.clone()), after: Box::new(DeviceData { description: "Main".into(), ..data }) });
     refused(&mut session, |s| open_edit(s, Open::Freeze { object: properties::Object::Device("-K1".into()), key: "device.board_overview".into() }));
@@ -358,7 +373,9 @@ fn a_device_box_is_edited_by_id_in_open_edits() {
     let (page, id) = (PageRef::of(&session.prj, page), answer["id"].as_u64().unwrap());
     let r = device_boxes::rect(&session.prj, session.prj.pages[page.index].symbols.iter().find(|s| s.id == id).unwrap()).unwrap();
     one_open(&mut session, Open::DeviceBox { page, id, edit: BoxEdit::Resize(R::from_points(r.min, r.min + openecraft_core::geom::p(60.0, 30.0))) });
+    one_open(&mut session, Open::DeviceBox { page, id, edit: BoxEdit::ScaleTexts(true) });
     refused(&mut session, |s| open_edit(s, Open::DeviceBox { page, id: 999_999, edit: BoxEdit::Resize(r) }));
+    refused(&mut session, |s| open_edit(s, Open::DeviceBox { page, id, edit: BoxEdit::Nested(true) }));
 }
 
 #[test]
@@ -415,46 +432,44 @@ fn a_function_definition_is_picked_by_the_command_and_is_one_step() {
 fn project_with_a_main_part(db: &PartsDb) -> Project {
     let prj = project(&session());
     let main = db
-        .parts
         .iter()
         .filter(|p| !p.accessory && !p.functions.is_empty())
         .find(|p| {
             let mut trial = prj.clone();
-            trial.devices.entry("-K1".into()).or_default().parts = vec![PartRef { number: p.number.clone(), count: 1, total: false }];
+            trial.devices.entry("-K1".into()).or_default().parts = vec![PartRef { number: p.number.clone(), count: 1, total: false, ..Default::default() }];
             parts::apply_designations(&mut trial, Some(db), "-K1") > 0
         })
         .expect("a part that renames the pins of -K1")
         .number
         .clone();
     let mut prj = prj;
-    prj.devices.entry("-K1".into()).or_default().parts = vec![PartRef { number: main, count: 1, total: false }];
+    prj.devices.entry("-K1".into()).or_default().parts = vec![PartRef { number: main, count: 1, total: false, ..Default::default() }];
     prj
 }
 
 #[test]
 fn designations_come_from_the_parts_of_the_device_in_one_step() {
-    let db = PartsDb { parts: parts::bundled::default_parts() };
+    let db = PartsDb::new(parts::bundled::default_parts());
     let mut session = Session::new(project_with_a_main_part(&db), None);
     one_step(&mut session, "apply_part_designations", |s| properties_step(s, &plugins(), &db, Step::ApplyDesignations { tag: "-K1".into() })).unwrap();
 }
 
 #[test]
 fn an_accessory_that_fits_the_part_is_added_in_one_step() {
-    let db = PartsDb { parts: parts::bundled::default_parts() };
+    let db = PartsDb::new(parts::bundled::default_parts());
     let prj = project(&session());
     // A part of the database with an accessory that fits it.
     let (main, number) = db
-        .parts
         .iter()
         .filter(|p| !p.accessory)
         .find_map(|p| {
             let mut trial = prj.clone();
-            trial.devices.entry("-K1".into()).or_default().parts = vec![PartRef { number: p.number.clone(), count: 1, total: false }];
+            trial.devices.entry("-K1".into()).or_default().parts = vec![PartRef { number: p.number.clone(), count: 1, total: false, ..Default::default() }];
             parts::accessory_choices(&trial, Some(&db), "-K1").into_iter().next().map(|(a, _)| (p.number.clone(), a.number.clone()))
         })
         .expect("a part of the bundled database with an accessory");
     let mut prj = prj;
-    prj.devices.entry("-K1".into()).or_default().parts = vec![PartRef { number: main, count: 1, total: false }];
+    prj.devices.entry("-K1".into()).or_default().parts = vec![PartRef { number: main, count: 1, total: false, ..Default::default() }];
     let mut session = Session::new(prj, None);
     one_step(&mut session, "add_device_accessory", |s| properties_step(s, &plugins(), &db, Step::AddAccessory { tag: "-K1".into(), number: number.clone() })).unwrap();
     assert!(session.prj.devices["-K1"].parts.iter().any(|p| p.number == number));
@@ -500,23 +515,6 @@ fn a_terminal_is_edited_on_the_page_and_the_strip_it_was_drawn_with() {
     refused(&mut session, |s| open_edit(s, Open::TerminalKey { page: GONE, symbol: term, tag: "-X1".into(), key: "7".into() }));
 }
 
-
-#[test]
-fn an_edit_of_several_wires_changes_only_the_field_edited() {
-    let mut session = session();
-    let (page, wires) = cable_wires(&session);
-    let pi = page.index;
-    for (w, class) in wires.iter().take(2).zip(["Safety", "Analog"]) {
-        let at = session.prj.pages[pi].wires.iter().position(|x| x.id == *w).unwrap();
-        session.prj.test_edit().pages[pi].wires[at].class = class.into();
-    }
-    session.commit(true);
-    let two = wires[..2].to_vec();
-    one_open(&mut session, Open::Wires { page, wires: two.clone(), color: Some("RD".into()), cross_section: None, wire_type: None, class: None });
-    let classes: Vec<&str> = two.iter().map(|&w| find_wire(&session, page, w).class.as_str()).collect();
-    assert_eq!(classes, ["Safety", "Analog"], "each wire keeps its class");
-    assert!(two.iter().all(|&w| find_wire(&session, page, w).color == "RD"));
-}
 
 #[test]
 fn fields_of_a_further_placement_are_shown_and_written_at_its_function() {
@@ -574,4 +572,68 @@ fn texts_go_to_the_symbol_of_the_page_where_an_id_is_there_twice() {
     Open::FunctionText { page, symbols: vec![id], text: "Twin".into() }.write(&mut prj).unwrap();
     assert_eq!(prj.pages[page.index].symbols[0].function_text, "Twin");
     assert_eq!(prj.pages[at].symbols.iter().find(|s| s.id == id).unwrap().function_text, text);
+}
+
+#[test]
+fn a_chosen_suggestion_sets_the_text_and_takes_its_new_translations_in_one_step() {
+    let mut prj = openecraft_core::sample::demo_project();
+    prj.languages.targets = vec!["de".into(), "fr".into()];
+    prj.languages.set("Main motor", "de", "Hauptmotor");
+    let mut session = Session::new(prj, None);
+    let (page, id) = symbol_of(&session, "-K1");
+    let chosen = openecraft_core::translation::Suggestion {
+        text: "Main motor".into(),
+        translations: [("de".to_string(), "Motor".to_string()), ("fr".to_string(), "Moteur principal".to_string())].into(),
+        system: true,
+    };
+    one_step(&mut session, "take_translation_suggestion", |s| step(s, Step::Suggestion { text: Open::FunctionText { page, symbols: vec![id], text: "Main motor".into() }, chosen: chosen.clone() })).unwrap();
+    let langs = &session.prj.languages;
+    assert_eq!((langs.lookup("Main motor", "de").as_deref(), langs.lookup("Main motor", "fr").as_deref()), (Some("Hauptmotor"), Some("Moteur principal")), "the project's own stays");
+    assert_eq!(SymbolFields::shown(&session.prj, find_symbol(&session, page, id)).function_text, "Main motor");
+    refused(&mut session, |s| step(s, Step::Suggestion { text: Open::FunctionText { page: GONE, symbols: vec![id], text: "x".into() }, chosen }));
+}
+
+#[test]
+fn the_value_of_a_symbol_input_is_one_step_of_the_command() {
+    use openecraft_core::symlib::{SymbolInput, UserSymbol};
+    let mut session = session();
+    let (page, sid) = symbol_of(&session, "-K1");
+    let mut prj = project(&session);
+    let s = prj.pages[page.index].symbols.iter_mut().find(|s| s.id == sid).unwrap();
+    s.sym = "user:inputs".into();
+    prj.symbols.push(UserSymbol { key: "user:inputs".into(), inputs: vec![SymbolInput { name: "usb".into(), default: Some("false".into()), ..Default::default() }], ..Default::default() });
+    session = Session::new(prj, None);
+    let rev = session.history.rev;
+    step(&mut session, Step::SymbolInput { symbol: sid, name: "usb".into(), value: Some("true".into()) }).unwrap();
+    assert_eq!(session.history.rev, rev + 1);
+    assert_eq!(find_symbol(&session, page, sid).sym, "user:inputs?usb=true");
+    assert!(step(&mut session, Step::SymbolInput { symbol: sid, name: "gone".into(), value: None }).is_err());
+    step(&mut session, Step::SymbolInput { symbol: sid, name: "usb".into(), value: None }).unwrap();
+    assert_eq!(find_symbol(&session, page, sid).sym, "user:inputs");
+}
+
+/// A terminal keeps the number the insertion gave it: the values of the macro say another one, so it is named.
+#[test]
+fn what_does_not_follow_the_values_of_a_macro_is_named() {
+    let mut prj = openecraft_core::sample::demo_project();
+    let mut m: openecraft_core::macros::Macro = serde_json::from_value(serde_json::json!({
+        "name": "Strip",
+        "clip": {"symbols": [{"id": 1, "sym": "term", "tag": "-X90", "label": "1", "pos": {"x": 10, "y": 10}, "pins": ["1", "2"]}]},
+        "parameters": [{"name": "first", "kind": "number", "default": "1"}],
+        "bindings": [{"child": "x90_1", "property": "terminal.number", "value": "first"}]
+    }))
+    .unwrap();
+    openecraft_core::macro_class::MacroClassExt::name_children(&mut m);
+    m.bindings[0].child = m.children.keys().next().unwrap().clone();
+    let place = |prj: &mut Project, x| openecraft_core::macro_boxes::place(prj, 1, &m, &Default::default(), openecraft_core::geom::p(x, 250.0)).unwrap();
+    place(&mut prj, 40.0);
+    place(&mut prj, 90.0);
+    let kept = prj.pages[1].symbols.last().unwrap().clone();
+    assert_ne!(kept.label, "1");
+    let id = prj.pages[1].macro_boxes.last().unwrap().id;
+    let mut session = Session::new(prj, None);
+    let values = [("first".to_string(), Some("10".to_string()))].into();
+    let note = step(&mut session, Step::MacroValues { macro_box: id, values }).unwrap().expect("a notice");
+    assert_eq!(session.prj.pages[1].symbols.last().unwrap().label, kept.label);
+    assert!(note.contains(&format!("{}:{}", kept.tag, kept.label)), "{note}");
 }

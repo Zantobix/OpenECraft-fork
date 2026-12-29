@@ -10,7 +10,7 @@ fn imported_fluid_roles_override_numbers_without_changing_designations() {
     let mut prj = Project::default();
     prj.symbols.push(UserSymbol {
         key: "user:silencer".into(), domain: SymbolDomain::Fluid,
-        pins: vec![UserPin { pos: p(0., 0.), label: "1".into(), internal: false }],
+        pins: vec![UserPin { pos: p(0., 0.), label: "1".into(), internal: false, ..Default::default() }],
         fluid_ports: [(0, PortKind::Exhaust)].into_iter().collect(), ..Default::default()
     });
     prj.pages[0].symbols.push(SymbolInst { id: 1, sym: "user:silencer".into(), pins: vec!["1".into()], ..Default::default() });
@@ -219,7 +219,7 @@ fn pneumatics_in_line_up() -> Project {
     use crate::panel::{bay_right_of, new_enclosure, place_device_on, Face};
     let mut prj = pneumatics();
     crate::parts::ensure_in_project(&mut prj, &crate::parts::PartsDb::default(), "GEN.VLV-52-24DC");
-    let part = crate::parts::PartRef { number: "GEN.VLV-52-24DC".into(), count: 1, total:false };
+    let part = crate::parts::PartRef { number: "GEN.VLV-52-24DC".into(), count: 1, total:false, ..Default::default() };
     prj.devices.insert("-QM1".into(), DeviceData { parts: vec![part], ..Default::default() });
     prj.fluid.groups.push(crate::electrofluid::DeviceGroup { tag: "-KH1".into(), members: vec!["-QM1".into()], ..Default::default() });
     prj.fluid.links.insert("-QM1".into(), vec!["-MB1".into()]);
@@ -270,4 +270,20 @@ fn tubing_adds_up_cut_lengths_and_fittings() {
     let back = Project::from_json(&prj.to_json()).unwrap();
     assert_eq!(back.pages[0].wires[0].hose, prj.pages[0].wires[0].hose);
     assert_eq!(LineType::from_code("pipe"), Some(LineType::Pipe));
+}
+
+#[test]
+fn a_hose_on_a_core_the_line_no_longer_has_keeps_the_number_of_its_net() {
+    use crate::model::line::LineMedia;
+    let mut prj = pneumatics();
+    let nl = Netlist::build(&prj, false);
+    let keys = hose_keys(&prj, &nl);
+    let plain = hoses(&prj, &nl);
+    prj.cables.push(crate::model::Cable { id: 50, tag: "-H1".into(), cores: "1 2".into(), media: LineMedia::Hose, ..Default::default() });
+    prj.cables[0].core_row_mut("1", || 51).unwrap().connection = Some(keys[0]);
+    prj.cables[0].core_row_mut("2", || 52).unwrap().connection = Some(keys[1]);
+    let numbers = |prj: &Project| -> Vec<String> { hoses(prj, &nl).into_iter().map(|h| h.number).collect() };
+    assert_eq!(numbers(&prj)[..2], ["-H1:1", "-H1:2"]);
+    prj.cables[0].cores = "1".into();
+    assert_eq!(numbers(&prj)[..2], ["-H1".to_string(), plain[1].number.clone()]);
 }

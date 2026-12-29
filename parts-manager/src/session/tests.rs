@@ -64,6 +64,30 @@ fn existing_or_empty_numbers_cannot_be_saved() {
     assert!(s.save_problem().is_some());
     s.draft.as_mut().unwrap().part.number = "A".into();
     assert_eq!(s.save_problem(), None);
+    s.draft.as_mut().unwrap().part.number = "TB.LNPG/M63".into();
+    assert_eq!(s.save_problem(), None);
+    s.draft.as_mut().unwrap().part.number = "TB.LNPG\\M63".into();
+    assert!(s.save_problem().is_some());
+    s.draft.as_mut().unwrap().part.number = "TB.LNPG/../M63".into();
+    assert!(s.save_problem().is_some());
+}
+
+#[test]
+fn incomplete_parts_can_be_saved_and_are_warned() {
+    let mut s = loaded(&["A"]);
+    s.select("A");
+    assert_eq!(s.save_problem(), None);
+    let found = s.consistency_findings();
+    assert!(found.iter().any(|f| f.template.contains("order number is missing")), "{found:?}");
+    assert!(found.iter().any(|f| f.template.contains("type number is missing")), "{found:?}");
+    assert!(found.iter().all(|f| f.severity == openecraft_parts::quality::Severity::Warning), "{found:?}");
+    s.draft.as_mut().unwrap().part.order_number = "A".into();
+    s.draft.as_mut().unwrap().part.type_number = "A".into();
+    s.draft.as_mut().unwrap().part.manufacturer = "ACME".into();
+    s.draft.as_mut().unwrap().part.description = "Contactor".into();
+    s.draft.as_mut().unwrap().part.number = "ACME.A".into();
+    assert_eq!(s.save_problem(), None);
+    assert!(s.consistency_findings().is_empty(), "{:?}", s.consistency_findings());
 }
 
 #[test]
@@ -116,7 +140,7 @@ fn reloading_keeps_unsaved_changes() {
     // Without changes the editor shows the new server state.
     s.revert();
     assert_eq!(s.draft.as_ref().unwrap().part.description, "theirs");
-    assert_eq!(s.apply(&Reply::Imported(Ok(ImportResult { imported: 3, revision: 6 }))), Some(FollowUp::Reload));
+    assert_eq!(s.apply(&Reply::Imported(Ok(ImportResult { imported: 3, revision: 6, ..Default::default() }))), Some(FollowUp::Reload));
 }
 
 fn catalog(id: &str, name: &str) -> Catalog {
@@ -247,6 +271,14 @@ fn files_of_an_edz_file_are_attached_after_its_parts_are_uploaded() {
     s.pending_parts = vec![batch("D")];
     assert_eq!(s.apply(&Reply::Imported(Err("denied".into()))), None);
     assert!(s.pending_parts.is_empty(), "a failed upload drops the other batches");
+}
+
+/// Regression: the server lets a stored variant follow a part of a later batch (#1489).
+#[test]
+fn the_variants_of_an_import_are_uploaded_after_their_parts() {
+    let xml = br#"<partsmanagement><part P_ARTICLE_PARTNR="ACME.K1"><variant P_ARTICLE_VARIANT="2" P_ARTICLE_VOLTAGE="230 V"/><variant P_ARTICLE_VARIANT="1" P_ARTICLE_VOLTAGE="24 V"/></part></partsmanagement>"#;
+    let parts = Session::default().import_package("parts.xml", xml).unwrap();
+    assert_eq!(parts.iter().map(|p| p.number.as_str()).collect::<Vec<_>>(), ["ACME.K1", "ACME.K1-V2"]);
 }
 
 #[test]

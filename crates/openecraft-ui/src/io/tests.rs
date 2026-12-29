@@ -418,3 +418,110 @@ fn the_worker_of_the_private_file_system_is_asked_for_by_the_build() {
     assert_eq!(opfs_script(Some(" ")), "opfs.js");
     assert_eq!(opfs_script(None), "opfs.js");
 }
+
+/// The file is replaced, never written over: a save stopped half way leaves the old one whole.
+#[test]
+fn a_save_to_a_known_file_replaces_it_whole() {
+    let dir = std::env::temp_dir().join(format!("openecraft-save-to-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (file, witness) = (dir.join("a.oec"), dir.join("witness"));
+    std::fs::write(&file, "old").unwrap();
+    std::fs::hard_link(&file, &witness).unwrap();
+    FileIo::<()>::default().save_to(file.to_str().unwrap(), "new").unwrap();
+    assert_eq!((std::fs::read_to_string(&file).unwrap(), std::fs::read_to_string(&witness).unwrap()), ("new".into(), "old".into()));
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn files_beside_a_saved_one_replace_no_other_file() {
+    let dir = std::env::temp_dir().join(format!("openecraft-ui-beside-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("part_1.png"), b"of the user").unwrap();
+    let save = || {
+        write_with_files(&dir.join("part.dxf"), |stem, taken| {
+            let name = (1..).map(|i| format!("{stem}_{i}.png")).find(|name| !taken(name, b"picture")).unwrap();
+            Ok(FileSet { content: name.clone().into_bytes(), beside: vec![(name, b"picture".to_vec())] })
+        })
+    };
+    // Saved again, its own file is no other one.
+    for _ in 0..2 {
+        save().unwrap();
+        assert_eq!(std::fs::read(dir.join("part.dxf")).unwrap(), b"part_2.png");
+    }
+    assert_eq!(std::fs::read(dir.join("part_1.png")).unwrap(), b"of the user");
+    assert_eq!(std::fs::read(dir.join("part_2.png")).unwrap(), b"picture");
+    assert!(!dir.join("part_3.png").exists());
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn only_files_of_the_same_folder_are_read_beside_one() {
+    let dir = std::env::temp_dir().join(format!("openecraft-ui-read-beside-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("sub")).unwrap();
+    std::fs::write(dir.join("logo.png"), b"picture").unwrap();
+    std::fs::write(dir.join("sub/part.dxf"), b"").unwrap();
+    let read = |drawing: &str, name: &str, max| read_beside(&dir.join(drawing).to_string_lossy(), name, max);
+    assert_eq!(read("part.dxf", "logo.png", 7).as_deref(), Some(&b"picture"[..]));
+    assert_eq!(read("part.dxf", "logo.png", 6), None);
+    assert_eq!(read("sub/part.dxf", "logo.png", 7), None);
+    assert_eq!(read("sub/part.dxf", "../logo.png", 7), None);
+    assert_eq!(read("part.dxf", "sub", 7), None);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_file_of_a_project_is_opened_as_a_copy_only_when_it_is_no_program() {
+    for name in ["manual.pdf", "Plan.PDF", "a.b.png", "list.xlsx"] {
+        assert!(opens_copy(name), "{name}");
+    }
+    for name in ["setup.exe", "a.pdf.bat", "a.pdf.lnk", "macro.xlsm", "old.doc", "page.html", "drawing.svg", "a.pdf ", "a.pdf.", "pdf", ""] {
+        assert!(!opens_copy(name) && open_as_copy(name, b"").is_err(), "{name}");
+    }
+}
+
+#[test]
+fn the_copy_of_a_file_stays_in_its_own_folder_whatever_its_name() {
+    for (name, plain) in [
+        ("manual (2).pdf", "manual (2).pdf"),
+        ("../../etc/passwd.txt", "passwd.txt"),
+        (r"C:\Windows\a.pdf", "a.pdf"),
+        ("a.exe:b.pdf", "a.exe_b.pdf"),
+        ("a\u{202e}fdp.exe", "a_fdp.exe"),
+        ("Pl\u{e4}ne.pdf", "Pl\u{e4}ne.pdf"),
+        ("..", "file"),
+        ("", "file"),
+    ] {
+        assert_eq!(plain_file_name(name), plain);
+    }
+    assert!(plain_file_name(&format!("{}.pdf", "x".repeat(400))).ends_with("x.pdf"));
+    let paths = ["../nul.pdf", "../nul.pdf"].map(|name| write_copy(name, b"%PDF").unwrap());
+    assert_ne!(paths[0], paths[1], "a folder of its own");
+    for path in paths {
+        assert!(path.starts_with(std::env::temp_dir()) && path.file_name().is_some_and(|n| n == "copy of nul.pdf"), "{path:?}");
+        assert!(std::fs::read(&path).unwrap() == b"%PDF" && std::fs::metadata(&path).unwrap().permissions().readonly());
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+}
+
+/// A dialog without the window it belongs to can go behind it, while the program waits for the dialog (#2101).
+#[test]
+fn file_dialogs_belong_to_the_window() {
+    use raw_window_handle::{DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, RawDisplayHandle, RawWindowHandle, WindowHandle, XlibDisplayHandle, XlibWindowHandle};
+    struct Window;
+    impl HasWindowHandle for Window {
+        fn window_handle(&self) -> Result<WindowHandle<'_>, HandleError> {
+            Ok(unsafe { WindowHandle::borrow_raw(RawWindowHandle::Xlib(XlibWindowHandle::new(2101))) })
+        }
+    }
+    impl HasDisplayHandle for Window {
+        fn display_handle(&self) -> Result<DisplayHandle<'_>, HandleError> {
+            Ok(unsafe { DisplayHandle::borrow_raw(RawDisplayHandle::Xlib(XlibDisplayHandle::new(None, 0))) })
+        }
+    }
+    assert!(format!("{:?}", dialog(None)).contains("parent: None"));
+    dialogs_over(&Window);
+    for folder in [None, Some(env!("CARGO_MANIFEST_DIR"))] {
+        let made = format!("{:?}", dialog(folder));
+        assert!(made.contains("window: 2101") && made.contains("parent_display: Some"), "{made}");
+    }
+}

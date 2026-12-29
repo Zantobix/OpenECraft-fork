@@ -10,29 +10,37 @@ use crate::model::*;
 /// checks before running them ([`is_enabled`]).
 pub fn apply_settings(prj: &Project, issues: Vec<Issue>) -> Vec<Issue> {
     use crate::model::checks::Level;
-    let s = &prj.check_settings;
+    let (s, checks) = (&prj.check_settings, prj.checks());
     issues
         .into_iter()
         .filter_map(|mut i| {
-            match s.level(&i.code()) {
+            match checks.level(&i.code()) {
                 Some(Level::Off) => return None,
                 Some(Level::Error) => i.severity = Severity::Error,
                 Some(Level::Warning) => i.severity = Severity::Warning,
                 Some(Level::Info) => i.severity = Severity::Info,
                 None => {}
             }
-            if !s.accepted.is_empty() {
-                let (id, former) = (i.finding_key(), i.former_key());
-                i.accepted = s.accepted.iter().any(|a| a.id == id || former.as_ref() == Some(&a.id));
+            if let Some(a) = acceptance(s, &i) {
+                i.accepted = a.holds_for(&i.content_key(), s.reopen_changed);
             }
             Some(i)
         })
         .collect()
 }
 
+/// The acceptance stored for the finding `issue` (by its key or the key it had before), whether it
+/// still holds or not.
+pub fn acceptance<'a>(settings: &'a crate::model::checks::CheckSettings, issue: &Issue) -> Option<&'a crate::model::checks::Accepted> {
+    if settings.accepted.is_empty() {
+        return None;
+    }
+    settings.acceptance_of(&issue.finding_key(), issue.former_key().as_deref())
+}
+
 /// The check runs (not switched off in the project's check settings).
 pub fn is_enabled(prj: &Project, check: &str) -> bool {
-    prj.check_settings.is_enabled(check)
+    prj.checks().is_enabled(check)
 }
 
 /// Accepts a message as checked (or takes the acceptance back with `accept` false).
@@ -41,7 +49,8 @@ pub fn accept(prj: &mut Project, issue: &Issue, accept: bool, note: &str, user: 
     prj.check_settings.accepted.retain(|a| a.id != id);
     if accept {
         let keyed = issue.former_key().is_some();
-        prj.check_settings.accepted.push(crate::model::checks::Accepted { id, message: issue.message(), note: note.into(), user: user.into(), date: date.into(), keyed });
+        let content = issue.content_key();
+        prj.check_settings.accepted.push(crate::model::checks::Accepted { id, message: issue.message(), note: note.into(), user: user.into(), date: date.into(), keyed, content });
     }
 }
 
@@ -49,7 +58,7 @@ pub fn accept(prj: &mut Project, issue: &Issue, accept: bool, note: &str, user: 
 /// levels (the accepted messages belong to the project and stay out), the form every
 /// version reads.
 pub fn scheme_json(prj: &Project) -> String {
-    let s = &prj.check_settings;
+    let s = prj.checks();
     let scheme = crate::model::checks::CheckSettings { disabled: s.disabled_checks(), levels: s.message_levels(), ..Default::default() };
     serde_json::to_string_pretty(&scheme).unwrap_or_default()
 }
@@ -58,8 +67,9 @@ pub fn scheme_json(prj: &Project) -> String {
 /// project uses (made when it has none); the accepted messages of the project stay.
 pub fn apply_scheme(prj: &mut Project, json: &str) -> Result<(), String> {
     let scheme = scheme_file(json)?;
-    prj.check_settings.active_mut();
-    take_scheme(&mut prj.check_settings, scheme);
+    let s = prj.check_settings_mut()?;
+    s.active_mut();
+    take_scheme(s, scheme);
     Ok(())
 }
 
@@ -68,6 +78,7 @@ pub fn apply_scheme(prj: &mut Project, json: &str) -> Result<(), String> {
 /// lets the project use it.
 pub fn import_scheme(prj: &mut Project, name: &str, json: &str) -> Result<(), String> {
     let scheme = scheme_file(json)?;
+    prj.refuse_shadowed(crate::model::checks::KIND, name)?;
     let s = &mut prj.check_settings;
     s.upgrade();
     s.scheme_id = match s.schemes.iter().find(|x| x.name == name) {
@@ -144,7 +155,8 @@ pub fn follow_former_keys(prj: &mut Project, issues: &[Issue]) -> usize {
 /// Whether [`follow_former_keys`] would change the accepted messages of `prj`.
 pub fn former_keys_to_follow(prj: &Project, issues: &[Issue]) -> bool {
     let accepted = &prj.check_settings.accepted;
-    if accepted.is_empty() {
+    // Data of the whole project: a branch limited to a working section leaves it to the project.
+    if accepted.is_empty() || prj.branch_limit().is_some() {
         return false;
     }
     let ids: std::collections::HashSet<&str> = accepted.iter().map(|a| a.id.as_str()).collect();

@@ -5,6 +5,7 @@
 2D front view: {} elements	2D-frontvy: {} element
 3D model: {} triangles, {} × {} × {} mm	3D-modell: {} trianglar, {} × {} × {} mm
 A catalog id must not be empty or contain blanks	Ett katalog-id får inte vara tomt eller innehålla blanksteg
+A confirmed save is not in the files yet, the server keeps trying: {}	En bekräftad lagring finns ännu inte i filerna, servern fortsätter att försöka: {}
 A directory id must not be empty or contain blanks or ':'	Ett katalogtjänst-id får inte vara tomt eller innehålla mellanslag eller ':'
 A grant needs a user or a group	En tilldelning behöver en användare eller en grupp
 A group name must not be empty or contain ':'	Ett gruppnamn får inte vara tomt eller innehålla ':'
@@ -13,6 +14,7 @@ A part number must not be empty or start or end with blanks	Ett artikelnummer f�
 A project names who changed it last.	Ett projekt anger vem som senast ändrade det.
 A role is a set of rights. Grants give a user or a group a role on projects (* and ? as wildcards, * for all); a deny grant takes the rights of the role away, whatever other grants give.	En roll är en uppsättning rättigheter. Tilldelningar ger en användare eller grupp en roll för projekt (* och ? som jokertecken, * för alla); en nekande tilldelning tar bort rollens rättigheter, oavsett vad andra tilldelningar ger.
 A role is a set of rights. Grants give a user or a group a role on the parts of a manufacturer (* and ? as wildcards, * for all); a deny grant takes the rights of the role away, whatever other grants give.	En roll är en uppsättning rättigheter. Tilldelningar ger en användare eller grupp en roll för en tillverkares artiklar (* och ? som jokertecken, * för alla); en nekande tilldelning tar bort rollens rättigheter, oavsett vad andra tilldelningar ger.
+A save failed, the stored project is unchanged: {}	En lagring misslyckades, det sparade projektet är oförändrat: {}
 A user name must not be empty or contain blanks	Ett användarnamn får inte vara tomt eller innehålla blanksteg
 A workspace named {} exists already	Det finns redan en arbetsyta med namnet {}
 A workspace needs a name	En arbetsyta behöver ett namn
@@ -93,7 +95,6 @@ Compressed air filters	Tryckluftsfilter
 Compressors	Kompressorer
 Condensate drain	Kondensavledare
 Connect to a parts server	Anslut till en artikelserver
-Connection points: {}	Anslutningspunkter: {}
 Connection splicer / line connector	Ledningsfördelare / ledningsskarv
 Contact block	Kontaktblock
 Contact insert	Kontaktinsats
@@ -111,7 +112,6 @@ Couplings	Kopplingar
 Cover plates	Täckplattor
 Create / update the part on the server (Ctrl+S)	Skapa / uppdatera artikeln på servern (Ctrl+S)
 Create an account on this server	Skapa ett konto på den här servern
-Created	Skapad
 Crimp contact	Krympkontakt
 Cross-connector	Tvärbygel
 Crusher	Krossanordning
@@ -131,7 +131,6 @@ Delete part {}?	Ta bort artikel {}?
 Delete parts	Ta bort artiklar
 Delete user {}? Their open projects are closed.	Vill du ta bort användaren {}? Användarens öppna projekt stängs.
 Delete user {}? Their sessions and favorites are removed.	Vill du ta bort användaren {}? Användarens sessioner och favoriter tas bort.
-Deleted	Borttagen
 Device description (GSD, ESI)	Enhetsbeskrivning (GSD, ESI)
 Digital sensor, general	Digital givare, allmän
 Directional control valves	Riktningsventiler
@@ -164,7 +163,6 @@ Edit catalogs	Redigera kataloger
 Edit directory {}	Redigera katalogtjänsten {}
 Edit group {}	Redigera grupp {}
 Edit part {}	Redigera artikel {}
-Edit parts	Redigera artiklar
 Edit user {}	Redigera användaren {}
 Electrical engineering - special items	Elektroteknik – specialkomponenter
 Electrically-operated mechanical devices	Elektriskt manövrerade mekaniska anordningar
@@ -197,9 +195,10 @@ Feed-through terminal	Genomgångsplint
 Female insert	Hylsinsats
 Field distribution device	Fältfördelare
 Files and history ({} files)	Filer och historik ({} filer)
+Files another program changed and a save changed too are to be replaced by the project of the server: {}	Filer som både ett annat program och en lagring hade ändrat kommer att ersättas av serverns projekt: {}
+Files another program changed and a save changed too were replaced by the project of the server, also where a note before this one says that its version is kept: {}	Filer som både ett annat program och en lagring hade ändrat ersattes av serverns projekt, även där en tidigare anmärkning säger att dess version behålls: {}
 Files larger than {} MB are not stored: {}	Filer större än {} MB sparas inte: {}
 Filter fan	Filterfläkt
-Filter projects…	Filtrera projekt…
 Filter sessions…	Filtrera sessioner…
 Filters	Filter
 Fixed displacement pumps	Konstantpumpar
@@ -246,7 +245,6 @@ Imported {} parts (revision {})	{} artiklar importerade (revision {})
 In use by	Används av
 In use by {}	Används av {}
 Inductors	Induktorer
-Install	Installera
 Install again	Installera igen
 Intermediate plates	Mellanplattor
 Isolating valves	Spärrventiler
@@ -312,7 +310,6 @@ No grants: the roles of the users apply	Inga tilldelningar: användarnas roller 
 No grants: users have the rights of their role	Inga tilldelningar: användarna har sin rolls rättigheter
 No groups	Inga grupper
 No open sessions	Inga öppna sessioner
-No projects found	Inga projekt hittades
 No settings file for the level {}	Ingen inställningsfil för nivån {}
 No users	Inga användare
 Nobody works on a project	Ingen arbetar med något projekt
@@ -403,6 +400,7 @@ Progressive feeders	Progressiva fördelare
 Project {} not found	Projektet {} hittades inte
 Projects	Projekt
 Projects in use	Projekt som används
+Projects not opened	Projekt som inte öppnats
 Protection devices	Skyddsanordningar
 Proximity switches	Närhetsbrytare
 Pump brackets	Pumpfästen
@@ -432,12 +430,12 @@ Removes the history entries beyond the limits of the server and the files nothin
 Repeat password	Upprepa lösenordet
 Replace the roles and grants with those of the file?	Vill du ersätta rollerna och tilldelningarna med dem i filen?
 Replaced by {}	Ersatt av {}
+Required accessories: {}	Obligatoriska tillbehör: {}
 Resistors	Resistorer
 Restore from a file	Återställ från en fil
 Return flushing filters, all-autom.	Backspolningsfilter, helautomatiska
 Revision {} on the server	Revision {} på servern
 Ribbon cables	Flatkablar
-Roles	Roller
 Roof hook	Takkrok
 Routing accessories	Förläggningstillbehör
 Routing path (topology)	Förläggningssträcka (topologi)
@@ -493,7 +491,6 @@ Sign-in with Cloudflare Access is not available on this system	Inloggning med Cl
 Signal device	Signalapparat
 Signal device, acoustic	Signaldon, akustiskt
 Signal device, optical	Signaldon, optiskt
-Signature	Signatur
 Signed in	Inloggade
 Signed in with Cloudflare Access. You can close this window and go back to OpenECraft.	Inloggad med Cloudflare Access. Du kan stänga det här fönstret och gå tillbaka till OpenECraft.
 Silencers	Ljuddämpare
@@ -566,6 +563,7 @@ The roles given here apply to this catalog and its parts, whatever their manufac
 The roles given here apply to this project; deny takes the rights of the role away. Only administrators lift a denial.	Rollerna som ges här gäller detta projekt; neka tar bort rollens rättigheter. Endast administratörer häver ett nekande.
 The roles, the grants, the groups and the access without sign-in, with the version of the server. Restoring replaces the roles and grants and adds the groups; the directories stay as set up on the server.	Rollerna, tilldelningarna, grupperna och åtkomsten utan inloggning, med serverns version. Återställning ersätter rollerna och tilldelningarna och lägger till grupperna; katalogtjänsterna förblir som de är inställda på servern.
 The server cannot be reached	Servern kan inte nås
+The server could not read these projects and left their files as they are.	Servern kunde inte läsa dessa projekt och lämnade deras filer oförändrade.
 The server keeps the last {} ended sessions.	Servern behåller de senaste {} avslutade sessionerna.
 The server offers no sign-in with Cloudflare Access ({})	Servern erbjuder ingen inloggning med Cloudflare Access ({})
 The server records who changed a part and when (the history of the part).	Servern registrerar vem som ändrade en artikel och när (artikelns historik).
@@ -669,7 +667,6 @@ you	du
 {} has no checksum in SHA256SUMS	{} har ingen kontrollsumma i SHA256SUMS
 {} parts in {} catalogs, revision {}	{} artiklar i {} kataloger, revision {}
 {} parts, {} catalogs, {}	{} artiklar, {} kataloger, {}
-{} projects	{} projekt
 {} – save to upload it	{} – spara för att ladda upp den
 {}: a logo has at most 512 kB	{}: en logotyp är högst 512 kB
 {}: the catalog is no longer open	{}: katalogen är inte längre öppen

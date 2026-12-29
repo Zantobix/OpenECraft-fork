@@ -17,7 +17,8 @@ fn projects_start_from_a_parametric_template() {
     assert!(s.project().is_err(), "nothing started");
 
     let info = run(&mut s, "new_project", json!({ "template": "Motor starter direct on line", "values": { "POWER_KW": 7.5, "REPORTS": false }, "name": "Line 3" })).unwrap();
-    assert_eq!((info["name"].as_str(), info["pages"].as_u64(), info["errors"].as_u64(), info["warnings"].as_u64()), (Some("Line 3"), Some(3), Some(0), Some(0)));
+    assert_eq!((info["name"].as_str(), info["pages"].as_u64(), info["errors"].as_u64(), info["warnings"].as_u64()), (Some("Line 3"), Some(3), Some(0), Some(1)));
+    assert_eq!(known_gaps(s.project().unwrap()), (0, 1), "the motor has no part that states its current");
     assert_eq!(s.project().unwrap().devices["-K1"].parts[0].number, "GEN.CT-18A-24DC");
     let err = run(&mut s, "new_project", json!({ "template": "Motor starter direct on line", "values": { "SPEED": 3 }, "discard": true })).unwrap_err();
     assert!(err.contains("no parameter SPEED"), "{err}");
@@ -85,4 +86,21 @@ fn a_template_of_the_user_passes_its_letter_codes_on() {
     let coil = run(&mut s, "place_symbol", json!({ "page": page, "symbol": "coil", "x": 40, "y": 40 })).unwrap();
     let pb = run(&mut s, "place_symbol", json!({ "page": page, "symbol": "pb_no", "x": 80, "y": 40 })).unwrap();
     assert_eq!((coil["tag"].as_str(), pb["tag"].as_str()), (Some("-QA1"), Some("-SJ1")));
+}
+
+#[test]
+fn a_specification_file_replaces_the_project() {
+    let dir = temp_dir("design-spec");
+    let mut s = session();
+    run(&mut s, "new_project", json!({})).unwrap();
+    let sheet = dir.join("line3.csv");
+    std::fs::write(&sheet, openecraft_core::design_spec::SAMPLE_SHEET).unwrap();
+    let r = run(&mut s, "generate_from_specification_file", json!({ "path": sheet.to_str().unwrap() })).unwrap();
+    assert_eq!(r["name"], "Conveyor line 3");
+    assert!(s.project().unwrap().devices.contains_key("=PLC-A2"));
+    run(&mut s, "undo", json!({})).unwrap();
+    assert!(!s.project().unwrap().devices.contains_key("=PLC-A2"), "one step to undo");
+    let bad = dir.join("bad.csv");
+    std::fs::write(&bad, "tag;kind\nM1;pump\n").unwrap();
+    assert!(run(&mut s, "generate_from_specification_file", json!({ "path": bad.to_str().unwrap() })).unwrap_err().contains("pump"));
 }

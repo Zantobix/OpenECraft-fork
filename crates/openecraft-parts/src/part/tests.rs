@@ -1,10 +1,11 @@
 use super::*;
+use crate::PartsDb;
 
 #[test]
 fn literal_part_counts_preserve_zero_and_default_legacy_counts() {
     let old:PartRef=serde_json::from_str(r#"{"number":"LEGACY","count":0}"#).unwrap();
     assert_eq!(old.quantity(),1);assert!(!old.total);
-    let literal=PartRef {number:"ZERO".into(),count:0,total:true};
+    let literal=PartRef {number:"ZERO".into(),count:0,total:true, ..Default::default()};
     assert_eq!(literal.quantity(),0);
     assert_eq!(serde_json::from_str::<PartRef>(&serde_json::to_string(&literal).unwrap()).unwrap(),literal);
     assert!(!serde_json::to_string(&old).unwrap().contains("total"));
@@ -12,7 +13,7 @@ fn literal_part_counts_preserve_zero_and_default_legacy_counts() {
 
 #[test]
 fn merge_adds_and_updates() {
-    let mut db = PartsDb { parts: vec![Part { number: "A".into(), description: "old".into(), ..Default::default() }] };
+    let mut db = PartsDb::new(vec![Part { number: "A".into(), description: "old".into(), ..Default::default() }]);
     let incoming = vec![
         Part { number: "A".into(), description: "new".into(), ..Default::default() },
         Part { number: "B".into(), ..Default::default() },
@@ -26,12 +27,13 @@ fn merge_adds_and_updates() {
 #[test]
 fn reset_and_bulk_delete_of_an_overfilled_database() {
     let mut db = PartsDb::default();
-    let catalog = db.parts.len();
+    let catalog = db.len();
     db.merge((0..1000).map(|i| Part { number: format!("IMPORTED.{i}"), ..Default::default() }).collect());
-    assert_eq!(db.parts.len(), catalog + 1000);
+    assert_eq!(db.len(), catalog + 1000);
     // Bulk delete takes exactly the named parts, unknown numbers are ignored.
     let checked: std::collections::BTreeSet<String> = ["IMPORTED.1".into(), "IMPORTED.999".into(), "NOPE".into()].into();
-    assert_eq!(db.remove_parts(&checked), 2);
+    db.retain(|p| !checked.contains(&p.number));
+    assert_eq!(db.len(), catalog + 998);
     assert!(db.get("IMPORTED.1").is_none() && db.get("IMPORTED.2").is_some());
     // Reset drops the import and restores the example catalog a fresh database holds.
     assert_eq!(db.reset(), catalog + 998);
@@ -104,7 +106,7 @@ fn catalog_uses_the_function_kinds() {
 
 #[test]
 fn the_stored_database_is_read_back() {
-    let db = PartsDb { parts: vec![Part { number: "A.1".to_string(), ..Default::default() }] };
+    let db = PartsDb::new(vec![Part { number: "A.1".to_string(), ..Default::default() }]);
     assert_eq!(PartsDb::from_json(&db.to_json()), Some(db));
     assert_eq!(PartsDb::from_json(""), None);
     assert_eq!(PartsDb::from_json("(parts:[])"), None, "not JSON");
@@ -141,4 +143,20 @@ fn the_text_fields_are_those_their_names_give_in_order() {
     }
     p = serde_json::from_value(serde_json::Value::Object(v)).unwrap();
     assert_eq!(p.text_fields().map(String::from), TEXT_FIELDS.map(|n| format!("<{n}>")));
+}
+
+#[test]
+fn a_plc_template_keeps_its_channel_data_and_one_without_writes_none() {
+    let t = FunctionTemplate { channel: "CH0".into(), signal_type: "AI".into(), signal_range: "4-20 mA".into(), data_type: "INT".into(), ..FunctionTemplate::new(FnKind::PlcAnalogInput, "1 2") };
+    assert_eq!(serde_json::from_str::<FunctionTemplate>(&serde_json::to_string(&t).unwrap()).unwrap(), t);
+    let plain = serde_json::to_string(&FunctionTemplate::new(FnKind::PlcInput, "1")).unwrap();
+    assert!(!plain.contains("signal") && !plain.contains("channel"), "{plain}");
+}
+
+#[test]
+fn a_component_has_no_quantity_that_is_not_finite() {
+    for text in ["A:nan", "A:inf", "A:1e39"] {
+        let read = components_from_text(text);
+        assert!(read.len() == 1 && read[0].quantity == 1.0 && read[0].number == text, "{text}");
+    }
 }

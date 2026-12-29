@@ -68,25 +68,114 @@ En conteneur : `docker run -d -p 127.0.0.1:8091:8091 -e OPENECRAFT_PROJECT_TOKEN
   (`<name>/<name>.oecp` avec un petit fichier par page, appareil et article ; il s'ouvre
   dans l'éditeur de bureau et peut être placé sous gestion de versions) à côté de
   `<name>.state.json` (révision, compteur d'identifiants, qui a créé et modifié en dernier
-  le projet) dans le répertoire de données. Un enregistrement n'écrit que les fichiers qui ont changé. Les fichiers de projet de versions antérieures (`<name>.oec`) sont convertis au
+  le projet, les 50 derniers enregistrements : qui, quand et ce qu'ils ont modifié) dans le répertoire de données. Un enregistrement n'écrit que les fichiers qui ont changé. Un fichier qu'un autre programme a modifié entre-temps
+  reste tel quel jusqu'au prochain démarrage du serveur, sauf si l'enregistrement le modifie aussi : le projet du serveur compte alors,
+  le fichier est remplacé et les administrateurs voient son nom dans la *Vue d'ensemble* de la page web. Quand un fichier ne peut
+  pas être lu ou écrit, l'enregistrement échoue et rien n'est remplacé : enregistrez de nouveau. Une page et son dessin comptent ici comme un seul fichier. Quand un autre
+  programme retient un fichier d'un enregistrement déjà confirmé, le serveur réessaie de lui-même, d'abord après 10 secondes, puis à des intervalles croissants jusqu'à 10 minutes. La *Vue
+  d'ensemble* indique ce qui n'est pas encore dans les fichiers, ce qui a été remplacé et ce qui a échoué, chaque fois avec la
+  date, jusqu'au redémarrage du serveur ; le journal le conserve. Les fichiers de projet de versions antérieures (`<name>.oec`) sont convertis au
   premier démarrage et conservés comme `<name>.oec.bak`.
+- **Projets que le serveur ne peut pas ouvrir :** un projet dont les fichiers sont endommagés, ou d'un
+  format de fichier plus récent, est ignoré au démarrage : le serveur laisse ses fichiers tels
+  quels, garde son nom occupé, écrit la raison dans son journal et sert les autres projets.
+  Les administrateurs voient les noms et les raisons dans la *Vue d'ensemble* de la page web. Restaurez le
+  projet depuis une sauvegarde : copiez-le d'abord dans un autre dossier du même lecteur, puis déplacez le dossier
+  complet et son `<name>.state.json` à leur place. Le serveur réessaie un projet ignoré après 10 secondes, puis à
+  intervalles croissants jusqu'à 10 minutes, dès que ses fichiers ne changent plus, et à chaque démarrage.
+  S'il a servi un projet avant la fin d'une restauration lente, redémarrez le serveur une fois celle-ci terminée. Si `folders.json` ne peut pas
+  être lu, tous les projets sont au niveau supérieur et le serveur refuse les modifications des
+  dossiers jusqu'à ce que le fichier soit restauré ou supprimé et le serveur redémarré ; les
+  droits d'accès restent tels quels.
+- **Plusieurs projets à la fois :** un projet est écrit pendant que les autres sont servis ; seul celui qui ouvre ou modifie le
+  même projet attend son enregistrement. Un enregistrement se poursuit quand son éditeur perd la connexion. À son arrêt, le
+  serveur attend jusqu'à 30 secondes les enregistrements en cours et nomme dans son journal les projets qu'il n'a pas
+  attendus : un enregistrement consigné est terminé au prochain démarrage, tout autre n'a pas eu lieu.
+- **Projets d'un ancien format de fichier :** le serveur lit un tel projet tel quel et
+  l'écrit dans le format actuel au premier enregistrement qui le modifie. Dès lors, les
+  versions antérieures d'OpenECraft, sur le serveur comme sur chaque ordinateur, ne peuvent
+  plus ouvrir le projet. Juste avant cet enregistrement, le serveur conserve une fois le
+  projet tel qu'il était, dans `.backups/<name>/format<N>/` dans le répertoire de données
+  (`<N>` est l'ancien format ; `format<N>.1` quand ce nom contient un autre état), et
+  indique l'emplacement dans son journal. Si la copie ne peut pas être faite (disque plein,
+  droits manquants), l'enregistrement est refusé et le projet reste tel qu'il était. Les
+  copies ne sont pas des projets du serveur : aucune liste, page ou requête ne les montre,
+  seul qui peut lire le répertoire de données y accède. Supprimer un projet supprime aussi
+  ses copies. Un administrateur peut supprimer une copie dont personne n'a plus besoin.
+- **Fichiers qu'un autre programme a modifiés :** avant qu'un enregistrement remplace de tels fichiers, le serveur les
+  conserve tels qu'ils sont, avec leurs chemins, dans `.backups/<name>/changed-<revision>/` dans le répertoire de données
+  (`<revision>` est celle de l'enregistrement ; `changed-<revision>.1` quand ce nom contient d'autres fichiers). La *Vue
+  d'ensemble* indique l'emplacement et la taille. Si la copie ne peut pas être faite, l'enregistrement échoue et rien n'est
+  remplacé. Seule une version écrite à l'instant même où les fichiers prennent leur place est remplacée sans copie. La copie ne contient que les fichiers remplacés, ce n'est pas un projet : pour en reprendre quelque chose,
+  comparez-les à ceux du projet. Le serveur ne supprime aucune de ces copies tant que le projet existe : un administrateur
+  supprime celles dont personne n'a plus besoin.
+- **Restaurer une copie d'avant un nouveau format de fichier :** arrêtez le serveur, déplacez `<name>` et `<name>.state.json`
+  hors du répertoire de données, copiez le dossier `<name>` et le fichier
+  `<name>.state.json` (s'il existe) de `.backups/<name>/format<N>/` dans le répertoire de
+  données et démarrez la version du serveur utilisée auparavant. Toutes les modifications
+  faites depuis la copie manquent alors. La version actuelle ouvre aussi le projet restauré
+  et le convertit de nouveau à la modification suivante.
 - Avec `--token` (ou `OPENECRAFT_PROJECT_TOKEN`), chaque requête a besoin de
   `Authorization: Bearer <token>` ; sans lui, sans comptes d'utilisateurs et sans annuaires,
   quiconque atteint le serveur peut modifier ses projets, mais seuls les clients de la
   propre machine du serveur peuvent créer des utilisateurs et modifier les paramètres
   d'accès (ainsi personne d'autre ne s'empare du serveur en créant le premier
   administrateur).
-- Le serveur parle en HTTP simple, les jetons et les mots de passe traversent donc le réseau
-  sans chiffrement. Gardez-le sur `127.0.0.1` derrière un proxy inverse TLS lorsqu'il est
-  accessible depuis d'autres machines, p. ex. avec [Caddy](https://caddyserver.com/), qui
-  obtient le certificat :
+- **HTTPS** : `--tls-cert <cert.pem> --tls-key <key.pem>` (`OPENECRAFT_PROJECT_TLS_CERT`,
+  `OPENECRAFT_PROJECT_TLS_KEY`, `tls_cert` / `tls_key` dans le fichier de configuration) sert HTTPS
+  avec un certificat et sa clé privée (PEM, p. ex. de Let's Encrypt) ; il les lit au
+  démarrage, redémarrez-le donc après leur renouvellement. `--tls-self-signed` (`tls_self_signed = true`) crée au premier
+  démarrage un certificat auto-signé et le garde dans le dossier `.tls` du répertoire de données ; le serveur
+  écrit son empreinte dans le journal à chaque démarrage
+  (`certificate AB12-CD34-EF56-7890-1122-3344 (SHA-256 …)`) pour que les utilisateurs la comparent.
+  Sans option TLS, le serveur parle en HTTP simple, les jetons et les mots de passe
+  traversent donc le réseau sans chiffrement : gardez-le alors sur `127.0.0.1` derrière un
+  proxy inverse TLS lorsqu'il est accessible depuis d'autres machines, p. ex. avec
+  [Caddy](https://caddyserver.com/), qui obtient le certificat :
   `caddy reverse-proxy --from projects.example.com --to 127.0.0.1:8091`. L'éditeur
   utilise alors `https://projects.example.com`.
+- **Exiger le chiffrement** : l'éditeur, le gestionnaire d'articles et la ligne de
+  commande n'envoient du `http://` simple qu'à cet ordinateur (`localhost`, `127.0.0.1`,
+  `::1`) et le refusent vers les autres serveurs avec un message. Il se désactive pour
+  les tests et les réseaux de laboratoire fermés dans *Paramètres › Serveurs › Avancé*
+  (gestionnaire d'articles : *Avancé* à côté de *Connecter* ; ligne de commande :
+  `OPENECRAFT_REQUIRE_ENCRYPTION=false`). L'éditeur web suit aussi le réglage, même s'il est
+  lui-même ouvert en `http://`.
+- **Certificats** : les programmes de bureau et la ligne de commande acceptent les
+  certificats des autorités de certification publiques. À la première connexion à un
+  serveur qui en a un autre, auto-signé ou de l'autorité propre d'une entreprise,
+  l'éditeur et le gestionnaire d'articles affichent son code (*Première connexion à … Code
+  du certificat AB12-CD34-EF56-7890-1122-3344*) : comparez-le avec le code du journal du
+  serveur et choisissez *Faire confiance*. La ligne de commande refuse en indiquant le
+  code et accepte `--trust <code>` (ou `OPENECRAFT_TRUST`). Ce certificat, et non
+  l'autorité qui l'a émis, est ensuite approuvé pour cette adresse (épinglé), quel que
+  soit le nom pour lequel il est établi, jusqu'à son expiration. Un certificat modifié
+  dont aucune autorité publique ne se porte garante, y compris un certificat renouvelé de
+  l'autorité d'une entreprise, est refusé avec l'ancien et le nouveau code : retirez
+  l'épinglage sous *Paramètres › Serveurs › Avancé › Certificats approuvés* (gestionnaire
+  d'articles : *Avancé*) et reconnectez-vous, ou donnez le nouveau code à la ligne de
+  commande. Un navigateur, et l'éditeur web qu'il affiche, fait confiance à ce que son
+  ordinateur accepte, et à un certificat auto-signé après son avertissement. Seuls les
+  serveurs que vous saisissez posent la question (serveur d'articles et de projets, Vault,
+  votre propre service d'IA) ; les services publics intégrés aux programmes et les mises à
+  jour exigent un certificat d'une autorité publique. La question indique aussi si le
+  certificat a été émis pour un autre nom ou par une autorité inconnue. *Annuler* vaut
+  jusqu'à la fermeture du programme ou jusqu'à ce que vous vous connectiez vous-même à
+  nouveau (*Se connecter*, *Lister les projets*). Les programmes d'un utilisateur
+  partagent les certificats épinglés (`trusted-certificates.json` dans le dossier de
+  données).
 - Derrière un proxy inverse qui transmet l'adresse entière, comme un Cloudflare Tunnel
   avec `https://example.com/projects`, démarrez le serveur avec `--base-path /projects`
   (`OPENECRAFT_PROJECT_BASE_PATH`, `base_path` dans le fichier de configuration) : il
   répond sous ce chemin et toujours à la racine ; l'éditeur utilise alors
   `https://example.com/projects`.
+- Derrière un proxy inverse, chaque requête vient de l'adresse du proxy : nommez-la avec
+  `--trusted-proxy 127.0.0.1` (`trusted_proxies` dans le fichier de configuration), pour
+  que les connexions échouées soient comptées par client. Le client est la dernière adresse
+  de `X-Forwarded-For`, qu'ajoutent nginx (avec
+  `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for`), Caddy et un Cloudflare
+  Tunnel ; `--client-ip-header` (`client_ip_header`) nomme un autre en-tête, que le proxy
+  doit définir lui-même ([Cloudflare](access-control.md#cloudflare-access-serveur-darticles)).
 - **Comptes d'utilisateurs** (`users.json` dans le répertoire de données, hachages de mots
   de passe Argon2) : les lecteurs ouvrent les projets en lecture seule, les réviseurs
   enregistrent aussi des commentaires, des annotations et des approbations, les éditeurs
@@ -133,6 +222,12 @@ En conteneur : `docker run -d -p 127.0.0.1:8091:8091 -e OPENECRAFT_PROJECT_TOKEN
   (`409`). Le serveur garde en mémoire les 16 dernières révisions par projet ; un
   enregistrement à partir d'une révision plus ancienne (ou sans `base_revision`)
   n'enregistre que ce qui est verrouillé.
+- **Annuler** n'annule que vos propres étapes, aussi sur les pages que vous avez libérées depuis (le verrou est alors
+  demandé comme pour toute modification). Si un autre utilisateur a enregistré depuis une modification de la même
+  propriété, l'annulation et le rétablissement sont refusés et nomment l'utilisateur et l'heure ;
+  *Accueil › Édition › Annuler le reste* annule ce que personne d'autre n'a modifié dans l'étape. Le serveur envoie les
+  derniers enregistrements avec le projet (`saves`) ; sans eux (un serveur plus ancien ou plus de 50 enregistrements
+  depuis), le message ne nomme aucun utilisateur. Un projet rouvert depuis le serveur commence sans étapes à annuler.
 - Chaque session reçoit sa propre plage d'identifiants d'objets, de sorte que les
   utilisateurs ne créent jamais le même identifiant.
 - **Historique des sessions** : chaque session terminée (utilisateur, projet, début,
@@ -209,8 +304,8 @@ En conteneur : `docker run -d -p 127.0.0.1:8091:8091 -e OPENECRAFT_PROJECT_TOKEN
   droits d'accès ne sont pas copiés : la copie est ouverte dans une nouvelle session et un
   utilisateur connecté la gère comme tout projet qu'il crée. Les commentaires, les
   annotations, les approbations (avec leurs signatures), les demandes de modification, les
-  révisions diffusées et les références sont laissés de côté, sauf si *Copier aussi les
-  révisions, les références et les notes de révision* est coché ; les approbateurs du flux
+  révisions diffusées et les points de contrôle sont laissés de côté, sauf si *Copier aussi les
+  révisions, les points de contrôle et les notes de révision* est coché ; les approbateurs du flux
   de diffusion restent, comme tous les paramètres. Le serveur consigne qui a créé la copie,
   quand, et à partir de quel projet et de quelle révision.
 - *Fichier › Paramètres › Au démarrage* décide de ce que l'éditeur ouvre à son démarrage :
@@ -238,6 +333,20 @@ En conteneur : `docker run -d -p 127.0.0.1:8091:8091 -e OPENECRAFT_PROJECT_TOKEN
   boîte de dialogue propose de réessayer, de se connecter, de choisir un autre projet ou de
   continuer avec la copie locale ; les modifications non enregistrées de la copie sont
   d'abord enregistrées ou abandonnées, jamais écrasées en silence.
+- **Dossiers** : les projets du serveur sont rangés dans des dossiers et sous-dossiers
+  que tous les utilisateurs et clients partagent (`folders.json` dans le répertoire de
+  données). Dans le volet *Serveur de projets*, *Nouveau dossier…* crée un dossier au
+  premier niveau et le menu d'un dossier en crée un dedans (*Nouveau dossier dedans…*),
+  le renomme (*Renommer le dossier…*, ce qui le déplace aussi avec son contenu) ou le
+  supprime (*Supprimer le dossier*, seulement lorsqu'il ne reste aucun projet en lui ou
+  dans ses sous-dossiers). Un projet se déplace en le glissant sur un dossier ou sur
+  *Premier niveau*, ou avec *Déplacer vers* dans son menu ; un dossier se glisse de la
+  même façon. Les dossiers s'ouvrent et se ferment d'un clic, et le champ de recherche
+  cherche dans tous les dossiers (noms des dossiers compris). La page d'accueil et la
+  page web montrent aussi les dossiers. Modifier les dossiers demande le droit de créer
+  des projets sur tout le serveur, déplacer un projet le droit de modifier ses données
+  de projet ; les droits d'accès des projets restent tels quels, et une copie se place
+  à côté de son original. Les projets des versions antérieures sont au premier niveau.
 - API REST (`/api/v1`) : `GET /info` (nom, version et nombre de projets que l'appelant peut
   voir ; répond aussi sans jeton), `GET|POST /projects` (`POST` a besoin du
   `project`), `GET|PUT|DELETE /projects/{name}`,
@@ -251,6 +360,10 @@ En conteneur : `docker run -d -p 127.0.0.1:8091:8091 -e OPENECRAFT_PROJECT_TOKEN
   `revision` que la source doit encore avoir – `412` sinon –, ses `info` et `records` ;
   a besoin du droit de voir la source et de créer le nouveau nom, répond comme l'ouverture
   d'un projet),
+  `PUT /projects/{name}/folder` (`folder` : déplace le projet, vide pour le premier
+  niveau), `GET|POST /folders`, `POST /folders/rename` (`from`, `to`), `POST
+  /folders/delete` (`path` ; `POST /folders` prend le `path` du nouveau dossier, dossiers
+  séparés par `/` ; tous répondent avec les `folders` du serveur, `FolderList`),
   `GET|PUT /projects/{name}/inspection?lang=de` (le rapport de vérification tel qu'il est
   enregistré : les données du rapport, l'examen visuel, les circuits avec les données du
   schéma, leurs limites, résultats et verdicts, et le verdict du rapport,
@@ -269,7 +382,7 @@ En conteneur : `docker run -d -p 127.0.0.1:8091:8091 -e OPENECRAFT_PROJECT_TOKEN
   terminées, `SessionList`) (voir
   `openecraft_core::collab`). `GET /info` indique aussi le `user` connecté (le jeton du
   serveur se connecte comme `admin`), ce que l'appelant peut faire (`access`) et si la page
-  web est activée (`web`). Avec `--web` aussi `GET /texts?lang=de` (les textes de la page),
+  web est activée (`web`), et aux administrateurs les projets qui n'ont pas pu être ouverts (`skipped`) et des remarques sur les enregistrements (`notes`). Avec `--web` aussi `GET /texts?lang=de` (les textes de la page),
   `GET /projects/{name}/view?lang=de` (pages, sections, structures, appareils, verrous et
   droits de l'appelant, de `openecraft_view`) et `GET /projects/{name}/pages/{id}/svg`
   (une page en SVG) ; les deux ont besoin du droit de voir le projet et sont dessinés à

@@ -1,21 +1,8 @@
-#![allow(unused_imports)]
 use openecraft_core::index::query::*;
 // uses of the module
 use openecraft_core::changes::ChangeSet;
-
-use openecraft_core::index::{DeviceEntry, Index, Loc};
-
-use openecraft_core::model::{DeviceBoxRole, Page, PageKind, Project};
-
-use openecraft_core::symbols::Func;
-
-use openecraft_core::symlib::Symbols;
-
-use openecraft_query::{Db, Durability, Error, Query};
-
-use std::collections::BTreeMap;
-
-use std::sync::Arc;
+use openecraft_core::index::Index;
+use openecraft_core::model::{PageKind, Project};
 use openecraft_core::sample;
 
 fn assert_same(prj: &Project, idx: &Index, what: &str) {
@@ -117,6 +104,32 @@ fn edits_keep_the_result_equal_to_a_full_build() {
     let mut copy = db.clone();
     assert_same(&prj, &copy.build(&prj), "clone");
     assert_eq!((copy.recomputed("page_index"), copy.merges()), (pages, merged));
+}
+
+/// Roadmap 1.4: a drag has an index built in every frame, which copies the one before only while it is held.
+#[test]
+fn an_edit_writes_into_the_index_given_up_and_leaves_one_still_held_alone() {
+    let mut prj = sample::bench_project(20, 1);
+    let mut db = IndexDb::default();
+    let place = |idx: &Index| (std::ptr::from_ref(&*idx.devices), std::ptr::from_ref(&*idx.interruptions));
+    let idx = db.build(&prj);
+    let first = place(&idx);
+    drop(idx);
+    let page = prj.pages.iter().position(|p| p.symbols.iter().any(|s| s.tag.starts_with("-K"))).unwrap();
+    let at = prj.pages[page].symbols.iter().position(|s| s.tag.starts_with("-K")).unwrap();
+    for step in 1..4 {
+        prj.pages[page].symbols[at].pos.x += 4.0;
+        let idx = db.build(&prj);
+        assert_same(&prj, &idx, "moved");
+        assert_eq!(place(&idx), first, "step {step} copied the index");
+    }
+    // One that is held stays as it was built.
+    let (held, before) = (db.build(&prj), Index::build(&prj));
+    prj.pages[page].symbols[at].tag = "-K999".into();
+    let idx = db.build(&prj);
+    assert_same(&prj, &idx, "renamed");
+    assert_eq!(held, before);
+    assert_ne!(held, idx);
 }
 
 #[test]

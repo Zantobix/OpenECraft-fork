@@ -1,6 +1,6 @@
 use openecraft_i18n::{tr, tr_fmt};
 use crate::commands::Cmd;
-use crate::editor::{symbol_icon, Editor, Tool};
+use crate::editor::{Editor, Tool};
 use crate::session::Session;
 use crate::stored;
 use crate::workspaces::Workspace;
@@ -12,12 +12,10 @@ use crate::mounting_ui::MountingUi;
 use crate::wiring_ui::WiringUi;
 use crate::parts_ui::{PartsAction, PartsUi};
 use openecraft_core::model::*;
-use openecraft_core::netlist::{pin_designation, PinRef};
 use openecraft_core::ops;
 use openecraft_core::issue::Severity;
-use openecraft_core::structure::{self, Dt};
-use openecraft_core::symbols::Func;
-use openecraft_core::{potentials, properties, sample, translation, wirenum};
+use openecraft_core::structure;
+use openecraft_core::{sample, translation};
 use openecraft_ui::icons::{self, Icon};
 use openecraft_ui::logos;
 use egui::{Key, RichText};
@@ -32,8 +30,10 @@ mod assistant_ui;
 mod backstage;
 mod cables_ui;
 mod cable_rename;
+mod replace_symbol;
 mod format_ui;
 mod released_ui;
+mod switched_off_ui;
 mod bug_report_ui;
 mod parts_import_ui;
 mod check_ui;
@@ -54,6 +54,8 @@ mod insert_center_ui;
 mod layout_panes;
 mod navigator;
 mod maintenance_ui;
+mod collected_files_ui;
+mod repair_ui;
 mod numbering_ui;
 mod properties_panel;
 mod ribbon_ui;
@@ -67,6 +69,8 @@ mod wires_ui;
 mod compare_ui;
 mod import_preview_ui;
 mod library_items_ui;
+mod standards_ui;
+mod replay_ui;
 mod library_sync_ui;
 mod engineering;
 mod field_ui;
@@ -87,6 +91,7 @@ mod plugs_ui;
 mod tables_ui;
 mod pages_ui;
 mod page_dnd;
+mod after_files;
 mod part_drop;
 mod sections_ui;
 mod potentials_ui;
@@ -97,20 +102,23 @@ mod preplanning_ui;
 mod workspaces_ui;
 mod window_frame_ui;
 mod process_ui;
-mod typed_text;
 mod simulation_ui;
 mod lighting_ui;
 mod singleline_ui;
 mod remote_ui;
+mod read_only;
+mod branches_ui;
+mod git_ui;
 mod requests_ui;
 mod review_ui;
 mod revisions_ui;
+use openecraft_panes::app::history_ui;
 mod report_blocks_ui;
-use openecraft_panes::app::report_designer_ui;
-mod report_page_ui;
+use openecraft_panes::app::{report_designer_ui, working_sections_ui};
 mod symbol_editor;
 mod update_ui;
 mod vault_ui;
+mod waiting;
 mod whats_new;
 
 pub struct App {
@@ -125,7 +133,11 @@ pub struct App {
     current: u32,
     /// The files of the split project that was just read, until it becomes the open
     /// project (`replace_project`).
-    opened: Option<openecraft_core::store::split_folder::Tracked>,
+    opened: Option<openecraft_core::store::Tracked>,
+    /// The project file just read, for the session that takes its project.
+    opened_file: Option<openecraft_core::seen_file::SeenFile>,
+    /// Projects whose file another program changed: the user is asked before a save writes over it.
+    changed_files: Vec<files::ChangedFile>,
     editor: Editor,
     /// The copy of the project a drag on the page writes, kept between its frames.
     page_copy: crate::session::HeldCopy,
@@ -169,17 +181,32 @@ pub struct App {
     page_tabs: Vec<u64>,
     /// The second pages and the page panes that wait (`page_views_ui`).
     views: page_views_ui::Views,
-    lib_filter: String,
-    device_filter: String,
-    connection_filter: String,
+    /// The Devices pane (roadmap 2.41 PR 3).
+    devices_pane: openecraft_panes::app::devices_pane::DevicesPane,
+    /// The Connections pane (roadmap 2.41 PR 5).
+    connections_pane: openecraft_panes::app::connections_pane::ConnectionsPane,
+    /// The Cables pane (roadmap 2.41 PR 5).
+    cables_pane: openecraft_panes::app::cables_pane::CablesPane,
+    /// The PLC pane (roadmap 2.41 PR 6).
+    plc_pane: openecraft_panes::app::plc_pane::PlcPane,
+    /// The Strips / plugs pane (roadmap 2.41 PR 6).
+    strips_pane: openecraft_panes::app::strips_pane::StripsPane,
+    /// The Unplaced pane (roadmap 2.41 PR 7), whose rows the insert center lists too.
+    unplaced_pane: openecraft_panes::app::unplaced_pane::UnplacedPane,
     report_filter: String,
     /// Rename device dialog: old tag and the tag entered.
     rename_device: Option<(String, String)>,
     rename_cable: Option<cable_rename::Draft>,
+    /// The picker of Replace symbol, while it is open.
+    replace_symbol: Option<replace_symbol::Picker>,
+    /// The pane Bulk replace symbols.
+    bulk_replace: replace_symbol::BulkReplace,
     /// The format dialog of a block property.
     format: Option<format_ui::Draft>,
     /// An edit of released pages waits for the answer whether to start the next revision.
     released: Option<released_ui::Prompt>,
+    /// The content of switched-off options: the item clicked, the page shown, their rows in the page list.
+    switched_off_ui: switched_off_ui::SwitchedOffUi,
     /// Report a bug: the form and its screenshot.
     bug_report: openecraft_ui::bug_report::Report,
     /// Report a bug was chosen: the form opens when the frame's windows are drawn.
@@ -188,6 +215,9 @@ pub struct App {
     bug_report_about: Option<openecraft_edz::report::Issue>,
     /// The dialog of the last import of parts.
     parts_import: Option<parts_import_ui::PartsImport>,
+    /// The folder of the EPLAN symbol library exports imports take missing definitions from (desktop), and its
+    /// index, locked by an import for as long as it reads.
+    master_data: Option<(std::path::PathBuf, std::sync::Arc<std::sync::Mutex<openecraft_edz::master_data::MasterData>>)>,
     /// Active work area (name); empty = the whole project.
     work_area: String,
     structure_ui: structure_ui::StructureUi,
@@ -196,6 +226,8 @@ pub struct App {
     pages_ui: pages_ui::PagesUi,
     show_reports: bool,
     report_kind: ReportId,
+    /// The working section the exported reports are limited to; empty: the entire project.
+    report_section: String,
     show_project: bool,
     parts_db: PartsDb,
     parts_ui: PartsUi,
@@ -221,10 +253,23 @@ pub struct App {
     manage_layouts: Option<workspaces_ui::ManageLayouts>,
     /// What waits for the user to keep or drop the unsaved changes.
     discard: crate::session::Guard<Replace>,
+    /// What leaves a project and waits for its folder, with the project it was asked for ([`App::go_on_leaving`]).
+    leaving: Option<(u32, Replace)>,
+    /// What waits for the files of a project with its last edits ([`App::go_on_after_files`]).
+    after_files: Vec<after_files::AfterFiles>,
+    /// Opens a project over one edited since the user agreed to leave it, once that is agreed too ([`Replace::Opened`]).
+    opening: Option<files::OpenUpgraded>,
+    /// How many failures were told.
+    failures: u64,
+    /// How many saves to another file and copies were not made, and how many when closing was asked for.
+    unmade: u64,
+    unmade_before: u64,
     /// A project of an older file format that waits for the user to agree to upgrade it.
     upgrade: crate::session::Guard<files::Upgrade>,
     /// Projects whose save waits for the user to agree to the newest file format.
     raised: Vec<files::Raised>,
+    /// Projects whose Save as waits for the user to give up the project that is in its place.
+    replaces: Vec<files::Replaces>,
     /// Recovery data is ready: the next close request is not cancelled.
     closing: bool,
     /// File › Close project: no project is open, the start page takes the place of the
@@ -233,8 +278,13 @@ pub struct App {
     shutdown: Option<crate::shutdown::Shutdown>,
     /// Page (id) whose deletion waits for the confirmation, with its items counted when the command ran.
     confirm_delete_page: Option<(u64, usize)>,
+    /// A file read into a table, waiting for the answer whether the cells working sections keep are left out: the project
+    /// and its table, the file and what is told.
+    import_kept: Option<((u32, openecraft_core::tables::TableKind), Vec<u8>, String)>,
     /// The window Project maintenance, when open.
     maintenance: Option<maintenance_ui::Maintenance>,
+    /// Project folders that did not open and their repair, planned, asked about or made, one after the other.
+    repairs: Vec<repair_ui::Repair>,
     /// The index of a split project picked in the browser: its folder is asked for.
     pick_folder: Option<(String, Option<openecraft_ui::io::Handle>)>,
     /// The file or folder the browser opened the project from: Save writes there.
@@ -266,6 +316,8 @@ pub struct App {
     deferred: Vec<Deferred>,
     /// Exports and imports running on another thread.
     jobs: Vec<crate::jobs::Job<files::Done>>,
+    /// Commands that wait for the analysis ([`App::when_analysed`]).
+    waiting: Vec<waiting::Waiting>,
     /// A project folder being read beside the window (its files or its open cache).
     reading: Option<files::Reading>,
     /// The folder of the last session whose read again a close stopped, and whether the
@@ -286,10 +338,6 @@ pub struct App {
     arrange_ui: arrange_ui::ArrangeUi,
     show_xref: bool,
     find_ui: find_ui::FindUi,
-    /// Pages tab grouped by structure.
-    page_tree: bool,
-    /// Devices tab grouped by type (%) instead of by structure.
-    devices_by_type: bool,
     /// A page or section dragged in the Pages tab.
     page_drag: page_dnd::DragState,
     /// Macros, terminal strips, PLC overview, revisions.
@@ -301,6 +349,7 @@ pub struct App {
     forms_ui: forms_ui::FormsUi,
     report_blocks_ui: report_blocks_ui::ReportBlocksUi,
     report_designer_ui: report_designer_ui::ReportDesignerUi,
+    working_sections_ui: working_sections_ui::WorkingSectionsUi,
     harness_ui: harness_ui::HarnessUi,
     buildings_ui: buildings_ui::BuildingsUi,
     field_ui: field_ui::FieldUi,
@@ -322,8 +371,6 @@ pub struct App {
     page_props: Option<usize>,
     /// The pages marked in the page list with the current one.
     page_marks: navigator::PageMarks,
-    /// The pages of the page list in the order of its rows, as last drawn (Shift+click).
-    page_rows_shown: std::cell::RefCell<Vec<usize>>,
     /// The pages copied in the page list (Ctrl+C there).
     page_clip: Option<transfer_ui::PageClip>,
     /// Section whose properties are shown.
@@ -352,9 +399,27 @@ pub struct App {
     revisions_ui: revisions_ui::RevisionsUi,
     compare_ui: compare_ui::CompareUi,
     import_preview: import_preview_ui::ImportPreviewUi,
+    /// The drawing whose size is asked before it is placed on the page.
+    drawing_insert: Option<drawing_ui::DrawingInsert>,
+    /// The conflicts of the replay of the operation journal (plan 3.26).
+    replay_ui: replay_ui::ReplayUi,
     library_items: library_items_ui::LibraryItemsUi,
+    standards_ui: standards_ui::StandardsUi,
     library_sync: library_sync_ui::LibrarySyncUi,
+    /// Those of the other open projects with something to answer, by their numbers.
+    library_syncs: std::collections::BTreeMap<u32, library_sync_ui::LibrarySyncUi>,
+    /// The time of the input at the last look at the library files of the project folder.
+    library_polled: f64,
+    /// The projects just opened whose master library is to be looked at (roadmap 3.5 PR 2).
+    library_master_due: BTreeSet<u32>,
+    /// The master libraries read without asking (app settings, not the project).
+    library_masters: library_sync_ui::MasterTrust,
     requests_ui: requests_ui::RequestsUi,
+    branches_ui: branches_ui::BranchesUi,
+    history_ui: history_ui::HistoryUi,
+    /// The state of the git repository of the project (roadmap 3.29).
+    git_ui: git_ui::GitUi,
+    git_clone: git_ui::CloneUi,
     /// Built-in and external plugins (`openecraft_api`).
     plugins: openecraft_api::Plugins,
     assistant: crate::assistant::Assistant,
@@ -394,8 +459,10 @@ pub struct App {
     settings: settings_ui::SettingsUi,
     search: command_search::SearchUi,
     insert_center: crate::insert_center::InsertCenter,
-    unplaced_cache: crate::insert_center::UnplacedCache,
     insert_catalog: crate::insert_center::CatalogCache,
+    /// The symbols of a part put into the project to place it, while nothing is placed: the redo steps before them
+    /// and the state of the history after them (`App::end_symbol_trial`).
+    symbol_trial: Option<(openecraft_core::history::BatchMark, u64)>,
     /// Favorite and recently used plugin commands.
     plugin_cmds: crate::plugin_commands::PluginCommands,
     help: help_pane::HelpUi,
@@ -486,6 +553,7 @@ impl App {
         let mut prj: Option<Project> = None;
         let mut file_name = None;
         let mut parts_db: Option<PartsDb> = None;
+        let mut parts_folders: Option<crate::parts_folders::Folders> = None;
         // A web editor starts with the servers its operator set (config.js).
         let mut server_url: Option<String> = openecraft_ui::io::site_server("partsServer");
         let mut eplan_url: Option<String> = None;
@@ -495,10 +563,14 @@ impl App {
             remote.url = url;
         }
         let mut vault = crate::vault::Vault::default();
+        let mut master_data: Option<String> = None;
         let mut macro_lib = None;
         let mut stored_templates: Vec<Project> = Vec::new();
         let mut disabled_plugins: Vec<String> = Vec::new();
+        let mut trusted_masters = std::collections::BTreeSet::new();
         let mut plugin_folders: Vec<String> = Vec::new();
+        let mut script_triggers: Vec<String> = Vec::new();
+        let mut git_answers = git_ui::Answers::new();
         let mut language: Option<String> = None;
         let mut shortcuts = crate::shortcuts::Shortcuts::default();
         let mut gestures = crate::gestures::Gestures::default();
@@ -512,9 +584,11 @@ impl App {
         let mut insert_center = crate::insert_center::InsertCenter::default();
         let mut plugin_cmds = crate::plugin_commands::PluginCommands::default();
         let mut assistant = crate::assistant::Settings::default();
+        let mut plc = simulation_ui::StoredPlc::default();
         let mut stored = false;
         let mut recovery = None;
         let mut tracked = None;
+        let mut seen_file: Option<openecraft_core::seen_file::SeenFile> = None;
         let mut foreign_copy = false;
         let mut refused = None;
         if let Some(storage) = cc.storage {
@@ -530,7 +604,9 @@ impl App {
             foreign_copy = packed.is_some() && prj.is_none();
             file_name = stored::get(storage, "file_name").flatten().filter(|_| !foreign_copy);
             tracked = stored::get(storage, TRACKED_KEY).flatten();
+            seen_file = stored::get(storage, SEEN_FILE_KEY).flatten();
             parts_db = stored::get_as(storage, "parts_db", PartsDb::from_json);
+            parts_folders = stored::get(storage, crate::parts_folders::KEY);
             let default_parts = openecraft_client::Endpoint::default().url;
             server_url = openecraft_ui::io::site_or_stored(server_url, stored::get(storage, "parts_server_url"), &default_parts);
             eplan_url = stored::get(storage, "eplan_portal_url");
@@ -542,7 +618,10 @@ impl App {
                 projects_ui.db = db;
             }
             disabled_plugins = stored::get(storage, plugins_ui::STORAGE_KEY).unwrap_or_default();
+            trusted_masters = stored::get(storage, library_sync_ui::TRUSTED_KEY).unwrap_or_default();
             plugin_folders = stored::get(storage, plugins_ui::FOLDERS_KEY).unwrap_or_default();
+            script_triggers = stored::get(storage, plugins_ui::TRIGGERS_KEY).unwrap_or_default();
+            git_answers = stored::get(storage, git_ui::ANSWERS_KEY).unwrap_or_default();
             if let Some(stored) = stored::get(storage, crate::shortcuts::STORAGE_KEY) {
                 shortcuts = crate::shortcuts::Shortcuts::from_storage(&stored);
             }
@@ -553,12 +632,14 @@ impl App {
             dock = storage.get_string(crate::dock::STORAGE_KEY).and_then(|s| crate::dock::from_json(&s));
             recent = crate::recent::load(stored::get(storage, crate::recent::KEY), stored::get(storage, RECENT_KEY));
             shell = stored::get(storage, UI_KEY).unwrap_or_default();
+            openecraft_client::encryption::set_required(shell.require_encryption);
             if let Some(c) = storage.get_string(crate::ribbon::STORAGE_KEY).and_then(|s| crate::ribbon::Custom::from_json(&s).ok()) {
                 ribbon.custom = c;
             }
             insert_center = stored::get(storage, crate::insert_center::STORAGE_KEY).unwrap_or_default();
             plugin_cmds = stored::get(storage, crate::plugin_commands::STORAGE_KEY).unwrap_or_default();
             assistant = stored::get(storage, crate::assistant::STORAGE_KEY).unwrap_or_default();
+            plc = stored::get(storage, simulation_ui::PLC_KEY).unwrap_or_default();
             let default_projects = openecraft_client::ProjectEndpoint::default().url;
             let preset = openecraft_ui::io::site_server("projectServer");
             if let Some(url) = openecraft_ui::io::site_or_stored(preset, stored::get(storage, "project_server_url"), &default_projects) {
@@ -569,6 +650,7 @@ impl App {
             }
             // The restored project is only a copy of the server project of the last session.
             recovery = stored::get::<Option<crate::startup::ServerProject>>(storage, SERVER_PROJECT_KEY).flatten().filter(|_| file_name.is_none());
+            master_data = stored::get::<String>(storage, parts_import_ui::MASTER_DATA_KEY).filter(|d| !d.is_empty());
             if let Some(url) = stored::get(storage, "vault_url") {
                 vault.url = url;
             }
@@ -588,7 +670,9 @@ impl App {
         let parts_db = parts_db.unwrap_or_default();
         // In the browser the project goes to a folder on its private file system (none on the desktop).
         let folder = crate::autosave::folder::Folder::start(&cc.egui_ctx);
-        let mut autosave = crate::autosave::Autosave::start(stored::app_store(), &cc.egui_ctx, &parts_db).with_folder(folder);
+        // The parts database in parts folders; the first start of this version moves the stored one there.
+        let parts_folders = crate::parts_folders::PartsFolders::start(&cc.egui_ctx, parts_folders);
+        let mut autosave = crate::autosave::Autosave::start(stored::app_store(), &cc.egui_ctx, &parts_db).with_folder(folder).with_parts_folders(parts_folders);
         let browser = crate::browser_projects::BrowserProjects::start(&cc.egui_ctx);
         autosave.foreign_copy = foreign_copy;
         autosave.refused = refused.filter(|_| foreign_copy);
@@ -609,12 +693,19 @@ impl App {
             shell.docks.iter().filter_map(|(k, json)| Some((Workspace::from_key(k)?, crate::dock::from_json(json)?))).filter(|(w, _)| *w != workspace).collect();
         // The tools of the AI assistant beside the commands keep their names.
         let mut plugins = openecraft_session::worker::plugins(Some(openecraft_ui::io::today));
-        plugins.load_env();
-        for folder in &plugin_folders {
-            plugins.load_dir(std::path::Path::new(folder));
+        let mut asks = plugins_ui::trust::Asks::default();
+        let gate = asks.gate();
+        plugins.load_env(&gate);
+        if let Some(dir) = openecraft_client::places::plugins_dir().filter(|d| d.is_dir()) {
+            plugins.load_dir(&dir, &gate);
         }
-        for id in &disabled_plugins {
-            plugins.set_enabled(id, false);
+        for folder in &plugin_folders {
+            plugins.load_dir(std::path::Path::new(folder), &gate);
+        }
+        asks.switch_off(&disabled_plugins, &mut plugins);
+        plugins.asks_for_triggers = true;
+        for key in &script_triggers {
+            plugins.trust_trigger(key.clone());
         }
         let first_start = !shell.started && !stored;
         let whats_new = whats_new::at_start(first_start, &shell.seen_version);
@@ -624,6 +715,8 @@ impl App {
             parked: Vec::new(),
             current: crate::projects::MAIN,
             opened: None,
+            opened_file: None,
+            changed_files: Vec::new(),
             editor: {
                 let mut editor = Editor::default();
                 editor.shortcuts = shortcuts;
@@ -651,18 +744,25 @@ impl App {
             active_pane: None,
             page_tabs: Vec::new(),
             views: Default::default(),
-            lib_filter: String::new(),
-            device_filter: String::new(),
-            connection_filter: String::new(),
+            devices_pane: Default::default(),
+            connections_pane: Default::default(),
+            cables_pane: Default::default(),
+            plc_pane: Default::default(),
+            strips_pane: Default::default(),
+            unplaced_pane: Default::default(),
             report_filter: String::new(),
             rename_device: None,
             rename_cable: None,
+            replace_symbol: None,
+            bulk_replace: Default::default(),
             format: None,
             released: None,
+            switched_off_ui: Default::default(),
             bug_report: Default::default(),
             bug_report_wanted: false,
             bug_report_about: None,
             parts_import: None,
+            master_data: master_data.filter(|_| openecraft_ui::io::has_file_system()).map(|d| (std::path::PathBuf::from(&d), std::sync::Arc::new(std::sync::Mutex::new(openecraft_edz::master_data::MasterData::new(d))))),
             work_area: String::new(),
             structure_ui: Default::default(),
             properties_ui: Default::default(),
@@ -670,6 +770,7 @@ impl App {
             pages_ui: Default::default(),
             show_reports: false,
             report_kind: ReportKind::DeviceList.into(),
+            report_section: String::new(),
             show_project: false,
             parts_db,
             parts_ui,
@@ -687,13 +788,22 @@ impl App {
             layout_description: String::new(),
             manage_layouts: None,
             discard: Default::default(),
+            leaving: None,
+            after_files: Vec::new(),
+            opening: None,
+            failures: 0,
+            unmade: 0,
+            unmade_before: 0,
             upgrade: Default::default(),
             raised: Vec::new(),
+            replaces: Vec::new(),
             closing: false,
             closed,
             shutdown: None,
             confirm_delete_page: None,
+            import_kept: None,
             maintenance: None,
+            repairs: Vec::new(),
             pick_folder: None,
             web_target: None,
             web_saving: None,
@@ -708,6 +818,7 @@ impl App {
             ribbon_window: false,
             deferred: Vec::new(),
             jobs: Vec::new(),
+            waiting: Vec::new(),
             reading: None,
             stopped_reopen: None,
             frame_stats: crate::frame_stats::FrameStats::default(),
@@ -721,8 +832,6 @@ impl App {
             arrange_ui: Default::default(),
             show_xref: false,
             find_ui: Default::default(),
-            page_tree: false,
-            devices_by_type: false,
             page_drag: Default::default(),
             eng: Default::default(),
             macro_lib: macro_lib.unwrap_or_default(),
@@ -731,6 +840,7 @@ impl App {
             forms_ui: Default::default(),
             report_blocks_ui: Default::default(),
             report_designer_ui: Default::default(),
+            working_sections_ui: Default::default(),
             harness_ui: Default::default(),
             buildings_ui: Default::default(),
             field_ui: Default::default(),
@@ -750,7 +860,6 @@ impl App {
             numbering_overwrite: false,
             page_props: None,
             page_marks: Default::default(),
-            page_rows_shown: Default::default(),
             page_clip: None,
             section_props: None,
             message: None,
@@ -767,12 +876,23 @@ impl App {
             revisions_ui: Default::default(),
             compare_ui: Default::default(),
             import_preview: Default::default(),
+            drawing_insert: None,
+            replay_ui: Default::default(),
             library_items: Default::default(),
+            standards_ui: Default::default(),
             library_sync: Default::default(),
+            library_syncs: Default::default(),
+            library_polled: 0.0,
+            library_master_due: BTreeSet::new(),
+            library_masters: library_sync_ui::MasterTrust { trusted: trusted_masters, asking: Vec::new() },
             requests_ui: Default::default(),
+            branches_ui: Default::default(),
+            history_ui: Default::default(),
+            git_ui: git_ui::GitUi::with_answers(git_answers),
+            git_clone: Default::default(),
             plugins,
             assistant: crate::assistant::Assistant::new(assistant),
-            plugins_ui: plugins_ui::PluginsUi::with_folders(plugin_folders),
+            plugins_ui: plugins_ui::PluginsUi::with_folders(plugin_folders).with_trusted(script_triggers).with_store(stored::app_store(), &cc.egui_ctx, disabled_plugins).with_asks(asks),
             autosave,
             browser,
             browser_read_only: false,
@@ -791,8 +911,8 @@ impl App {
             settings: Default::default(),
             search: Default::default(),
             insert_center,
-            unplaced_cache: Default::default(),
             insert_catalog: Default::default(),
+            symbol_trial: None,
             plugin_cmds,
             help: Default::default(),
             dialogs: Default::default(),
@@ -817,12 +937,17 @@ impl App {
             dark: cc.egui_ctx.theme() == egui::Theme::Dark,
         };
         app.panel_ui.prefs_3d = app.shell.view_3d;
+        // A PLC outside the simulation is talked to beside the window.
+        (app.simulation.sim.plc, app.simulation.allowed) = (plc.choice, plc.allowed);
+        app.simulation.sim.set_runner(crate::jobs::runner(&cc.egui_ctx));
         crate::style::apply(&cc.egui_ctx);
         app.remote.attach(&cc.egui_ctx);
         // A split project: its files as the last run read them tell what another
         // program changed while the app was closed (a `git pull`). Without unsaved
         // changes the project is read again, so that it shows them.
         app.session.restore_tracked(tracked);
+        // Changed while the app was closed: the next save asks.
+        app.session.seen_file = seen_file.filter(|_| app.session.file_name.is_some());
         // Asked once: on an offline network drive every question can take long.
         app.gone_at_start = app.restored_gone();
         let gone = app.gone_at_start.clone();
@@ -834,11 +959,14 @@ impl App {
                 app.reopen_folder(&cc.egui_ctx, path, true);
             }
         } else if let Some(path) = app.session.file_name.clone().filter(|f| io::is_split(f) && there(f)) {
-            match openecraft_core::store::split_folder::open_tracked(std::path::Path::new(&path)) {
-                Ok((prj, conv, read)) => {
+            match openecraft_core::store::FolderStore::read(std::path::Path::new(&path)) {
+                Ok((openecraft_core::store::Loaded { project: prj, conversion: conv, .. }, read)) => {
                     let (name, keep) = (path.clone(), files::Keep::Backup(path.clone(), Vec::new()));
-                    let open = Box::new(move |app: &mut App, _: &egui::Context| app.session.replace(prj, Some(path), Some(read)));
-                    app.ask_upgrade(&cc.egui_ctx, files::Upgrade { name, conv, keep, question: String::new(), note: None, handle: None, open, decline: App::detach });
+                    let open = Box::new(move |app: &mut App, ctx: &egui::Context| {
+                        app.check_last_merge(ctx, &path);
+                        app.session.replace(prj, Some(path), Some(read));
+                    });
+                    app.ask_upgrade(&cc.egui_ctx, files::Upgrade { name, conv, keep, question: String::new(), note: None, handle: None, open, leaves: None, decline: App::detach });
                 }
                 // A newer format, say: the copy of the last session is not attached to it.
                 Err(e) => {
@@ -857,7 +985,7 @@ impl App {
             match older_file(&path) {
                 Ok(Some((conv, read))) => {
                     let keep = files::Keep::Backup(path.clone(), read);
-                    let up = files::Upgrade { name: path, conv, keep, question: String::new(), note: None, handle: None, open: Box::new(|_, _| {}), decline: App::detach };
+                    let up = files::Upgrade { name: path, conv, keep, question: String::new(), note: None, handle: None, open: Box::new(|_, _| {}), leaves: None, decline: App::detach };
                     app.ask_upgrade(&cc.egui_ctx, up);
                 }
                 Ok(None) => {}
@@ -1162,6 +1290,8 @@ impl App {
         use crate::startup::Origin;
         if let Some(sh) = &self.remote.shared {
             Origin::Server { url: &self.remote.url, name: &sh.name, link: self.remote.link }
+        } else if let Some(name) = self.session.branch_name() {
+            Origin::Branch(name)
         } else if let Some(f) = &self.session.file_name {
             Origin::File(f)
         } else if let Some(p) = &self.recovery {
@@ -1169,18 +1299,6 @@ impl App {
         } else {
             Origin::New
         }
-    }
-
-    /// The reports of the registry (built-in and of plugins) and of the project: id and title.
-    /// The reports a search finds (all for an empty one), with their titles. They are those of
-    /// the analysis, which took them from `Plugins::reports_of` once: this is called every frame.
-    fn report_list(&self, query: &str) -> Vec<(ReportId, String)> {
-        self.session.analysis.reports().iter().map(|r| (r, text(&r.title).to_string())).filter(|(r, t)| r.matches(t, query)).map(|(r, t)| (ReportId::new(&r.name), t)).collect()
-    }
-
-    /// Title of a report: from the registry, otherwise of the built-in kind or the name.
-    pub(super) fn report_title(&self, id: ReportId) -> String {
-        self.session.analysis.reports().iter().find(|r| r.name == id.as_str()).or_else(|| self.plugins.report(id.as_str())).map(|r| text(&r.title).to_string()).unwrap_or_else(|| id.title())
     }
 
     /// The project folder of the last run read again at the start; `unsaved`: the project
@@ -1200,6 +1318,7 @@ impl App {
                 let merged = io::changed_note(&loaded.project, &loaded.changed);
                 let (conv, project, name, keep) = (loaded.conversion, loaded.project, path.clone(), files::Keep::Backup(path.clone(), Vec::new()));
                 let open = Box::new(move |app: &mut App, ctx: &egui::Context| {
+                    app.check_last_merge(ctx, &path);
                     if unsaved {
                         app.session.attach_store_to(project);
                     } else {
@@ -1209,12 +1328,13 @@ impl App {
                         app.notify_warning(ctx, merged);
                     }
                 });
-                self.ask_upgrade(ctx, files::Upgrade { name, conv, keep, question: String::new(), note: None, handle: None, open, decline: App::detach });
+                self.ask_upgrade(ctx, files::Upgrade { name, conv, keep, question: String::new(), note: None, handle: None, open, leaves: None, decline: App::detach });
             }
             Err(e) => {
-                self.session.file_name = None;
-                self.session.attach_store();
-                self.notify_failure(ctx, tr_fmt!("{} could not be opened as an OpenECraft project.", io::short_name(&path)), e);
+                // The copy may be the only one of what the folder lost: nothing replaces it unasked.
+                self.detach();
+                self.notify_failure(ctx, tr_fmt!("{} could not be opened as an OpenECraft project.", io::short_name(&path)), e.clone());
+                self.offer_repair(ctx, path, e, &files::AfterReading::Reopened { unsaved });
             }
         }
     }
@@ -1249,23 +1369,62 @@ impl App {
         self.post(ctx, Message { text: msg.into(), detail: String::new(), level: crate::style::Level::Warning });
     }
 
+    /// What a pane gives back: the messages of what was done, the errors of what was refused.
+    fn tell(&mut self, ctx: &egui::Context, told: impl IntoIterator<Item = Result<String, String>>) {
+        for t in told {
+            match t {
+                Ok(msg) => self.notify(ctx, msg),
+                Err(e) => self.notify_error(ctx, e),
+            }
+        }
+    }
+
     /// A message of something that failed.
     fn notify_error(&mut self, ctx: &egui::Context, msg: impl Into<String>) {
         self.post(ctx, Message { text: msg.into(), detail: String::new(), level: crate::style::Level::Error });
     }
 
+    /// The rows of the panes that show views of the project, before they are drawn.
+    fn update_panes(&mut self, ctx: &egui::Context) {
+        self.devices_pane.update(ctx, &mut self.session, &self.plugins, &self.shell.pane_views, &self.work_area);
+        self.connections_pane.update(&mut self.session, &self.plugins, &self.shell.pane_views);
+        self.cables_pane.update(&mut self.session, &self.plugins, &self.shell.pane_views);
+        self.plc_pane.update(&mut self.session, &self.plugins, &self.shell.pane_views);
+        self.strips_pane.update(&mut self.session, &self.plugins, &self.shell.pane_views);
+        self.unplaced_pane.update(&mut self.session, &self.plugins, &self.shell.pane_views, &self.parts_db);
+        self.check_ui.update(&mut self.session, &self.plugins, &self.shell.pane_views);
+        self.review_ui.update(&mut self.session, &self.plugins, &self.shell.pane_views);
+    }
+
     /// Tells the notes, the failed save and the files changed by another program of the
     /// last commit.
     fn tell_session_notes(&mut self, ctx: &egui::Context) {
-        for note in self.session.take_notes() {
-            self.notify_warning(ctx, note);
+        self.tell_notes(ctx);
+        // An opening that replayed the journal with conflicts asks which values win.
+        if self.replay_ui.notice(&self.session) {
+            self.show_pane(Pane::Tool(ToolPane::ReplayConflicts));
         }
-        if let Some(e) = self.session.take_save_error() {
+        let (journal, save) = (self.session.take_journal_error(), self.session.take_save_error());
+        let outage = status_bar::Outage::of(&self.session);
+        if self.session.folder_lost() || (self.session.folder_failed() && self.session.journal_error().is_some()) {
+            // Neither the journal nor the files take the changes: one message says so.
+            if let Some(e) = save.or(journal) {
+                self.notify_failure(ctx, outage.text(), e);
+            }
+            return;
+        }
+        if let Some(e) = journal {
+            self.notify_failure(ctx, outage.text(), e);
+        }
+        if let Some(e) = save {
             self.notify_error(ctx, tr_fmt!("The changes could not be saved: {}", e));
         }
-        let foreign = self.session.take_store_foreign();
-        if foreign > 0 {
-            self.notify_warning(ctx, tr_fmt!("Another program changed files of the project meanwhile ({}): they were kept and your changes to them are not written; open the project again to see them", foreign));
+    }
+
+    /// Tells the notes of the project shown, also before it is left: files of another program it read in.
+    pub(super) fn tell_notes(&mut self, ctx: &egui::Context) {
+        for note in self.session.take_notes() {
+            self.notify_warning(ctx, note);
         }
     }
 
@@ -1280,6 +1439,7 @@ impl App {
 
     /// [`App::post`] at the time `time` of the input (0 before the first frame).
     fn post_at(&mut self, time: f64, msg: Message) {
+        self.failures += u64::from(msg.level == crate::style::Level::Error);
         self.messages.push(msg.clone());
         if self.messages.len() > 50 {
             self.messages.remove(0);
@@ -1289,6 +1449,7 @@ impl App {
 
     /// Every action that replaces the project (or closes the window) comes here: with
     /// unsaved changes the discard dialog asks first.
+    /// While a project folder is written or read beside the window it waits for that ([`App::go_on_leaving`]).
     fn request_replace(&mut self, ctx: &egui::Context, r: Replace) {
         // A server or vault project replaces the main project: it comes to the front, so
         // the question about unsaved changes and a save before it are about that project.
@@ -1296,7 +1457,6 @@ impl App {
             self.projects.focus(&self.shell.windows, None);
             self.activate(crate::projects::MAIN);
         }
-        self.fold_projects();
         let close = matches!(r, Replace::Close { .. });
         // Unsaved changes of the library in the symbol editor: its own question first, then
         // the window closes (with the question about the project, if any).
@@ -1307,7 +1467,20 @@ impl App {
                 return;
             }
         }
-        let dirty = self.session.dirty() || (close && self.parked.iter().any(|p| p.session.dirty()));
+        if !self.folders_settled() || !self.after_files.is_empty() {
+            if close || !matches!(self.leaving, Some((_, Replace::Close { .. }))) {
+                self.leaving = Some((self.current, r));
+                self.unmade_before = self.unmade;
+            }
+            ctx.request_repaint();
+            return;
+        }
+        self.stay();
+        self.fold_projects();
+        if !self.copies_done(ctx, close) {
+            return;
+        }
+        let dirty = self.session.leaves_unsaved() || (close && self.parked.iter().any(|p| p.session.leaves_unsaved()));
         if let Some(r) = self.discard.request(dirty, r) {
             self.perform(ctx, r);
         } else if close {
@@ -1345,14 +1518,34 @@ impl App {
             }
             Replace::Shared(name) => self.remote.open(&name),
             Replace::Copy => self.remote.copy(),
+            Replace::Opened(project) => {
+                let Some(open) = self.opening.take() else { return };
+                if self.session_of(project).is_none() {
+                    return self.tell_dropped(ctx);
+                }
+                self.bring_to_front(project);
+                open(self, ctx);
+            }
             Replace::Vault(file) => self.vault.download(*file, crate::vault::Use::Project),
             Replace::Close { restart } => {
+                // One the question about unsaved changes was asked over.
+                if !self.copies_done(ctx, true) {
+                    return;
+                }
                 self.activate(crate::projects::MAIN);
+                // The project, not a branch of it, is reopened at the next start.
+                if self.session.branch_name().is_some() {
+                    let _ = self.switch_branch(ctx, None);
+                }
                 self.updater.restart = restart;
                 self.keep_reopen_folder();
                 if self.shutdown.is_none() {
+                    // The last fold is over before the caches of its folder are written.
+                    self.finish_folds();
                     // Unsaved changes here were discarded in the dialog.
                     self.shell.discarded = self.session.dirty();
+                    // Told of the copy made now: the folder gets a step of another program that comes since.
+                    self.shell.dirty = self.session.needs_copy();
                     // The open caches of the projects of the other windows are written too.
                     let others: Vec<&crate::session::Session> = self.parked.iter().map(|p| &p.session).collect();
                     self.shutdown = Some(crate::shutdown::Shutdown::start(&mut self.autosave, &self.session, &others, &self.parts_db, &self.macro_lib, ctx));
@@ -1424,11 +1617,92 @@ impl App {
         }
     }
 
-    /// A save of the main project is under way: the unsaved-changes question waits for it
+    /// A save is under way (on a server, of the main project; into a folder, of any): the unsaved-changes question waits for it
     /// ([`crate::session::Guard::after_save`]).
     pub(super) fn saves_under_way(&self) -> bool {
         // A folder kept in the browser is saved once its worker confirmed the last write.
-        !self.raised.is_empty() || self.remote.busy() || self.vault.busy() || self.session_of(crate::projects::MAIN).is_some_and(crate::session::Session::awaiting_disk)
+        !self.raised.is_empty() || !self.replaces.is_empty() || !self.changed_files.is_empty() || self.remote.busy() || self.vault.busy() || self.session_of(crate::projects::MAIN).is_some_and(crate::session::Session::awaiting_disk)
+            || self.session.is_folding() || self.parked.iter().any(|p| p.session.is_folding())
+            // The host of the folder makes the save.
+            || self.session.is_saving() || self.parked.iter().any(|p| p.session.is_saving())
+            // One that was not made may lead to a question (`ask_changed`).
+            || self.save_untold()
+    }
+
+    /// Tells what the autosave in the browser moved or could not keep.
+    fn tell_autosave(&mut self, ctx: &egui::Context) {
+        if self.autosave.take_moved() {
+            self.notify_ok(ctx, tr("The project of the last session is now kept in the browser's file system."));
+        }
+        match self.autosave.take_trouble() {
+            Some(crate::autosave::Trouble::Unsaved(why)) => {
+                // Not at the next autosave: the page may be closed before.
+                self.with_main(|app| app.autosave.save(&app.session, &app.parts_db));
+                self.notify_failure(ctx, tr("The project can no longer be kept in the browser's file system; it is kept in the browser's database from now on."), why);
+            }
+            Some(crate::autosave::Trouble::Unread(why)) => {
+                self.notify_failure(ctx, tr("The project of the last session could not be read from the browser's file system. It stays there and is shown again at the next start that can read it; download what you draw until then."), why);
+            }
+            None => {}
+        }
+    }
+
+    /// What came of a save beside the window is told in the next frame ([`App::tell_saves`]).
+    fn save_untold(&self) -> bool {
+        self.session.save_untold() || self.parked.iter().any(|p| p.session.save_untold())
+    }
+
+    /// Shows the branch `name` of the project folder, or the project again (roadmap 3.12): the views of the project
+    /// shown before are dropped as on opening.
+    pub(super) fn switch_branch(&mut self, ctx: &egui::Context, name: Option<&str>) -> Result<(), String> {
+        self.leave_project_state();
+        self.finish_saves(ctx);
+        match name {
+            Some(name) => self.session.enter_branch(name)?,
+            None => _ = self.session.leave_branch()?,
+        }
+        self.show_project_state();
+        Ok(())
+    }
+
+    /// Shows the project of the branch git switched to (roadmap 3.29) once its job is over: the views of the one before
+    /// are dropped as on opening.
+    pub(super) fn follow_git_switch(&mut self, ctx: &egui::Context) {
+        if self.session.take_switched() {
+            self.leave_project_state();
+            self.show_project_state();
+            ctx.request_repaint();
+        } else if self.session.has_switched() {
+            // Files that cannot be read are tried again.
+            ctx.request_repaint_after(std::time::Duration::from_secs(1));
+        }
+    }
+
+    /// Drops what the views hold of the project shown, before another state of it comes in its place.
+    fn leave_project_state(&mut self) {
+        self.drop_waiting();
+        self.rename_cable = None;
+        self.replace_symbol = None;
+        self.forms_ui.forget_typed(self.current);
+        self.report_designer_ui.forget_project(self.current);
+        self.assistant.programs.forget_project(self.current);
+        self.working_sections_ui.forget_project(self.current);
+        self.review_ui.forget_project();
+        self.languages_ui.forget_project();
+        self.close_format(self.current);
+        self.views_reset();
+        self.find_ui.clear_results();
+        self.editor.cancel();
+    }
+
+    /// The views start on the state of the project that came in its place.
+    fn show_project_state(&mut self) {
+        openecraft_ui::row_menu::close_all();
+        self.bulk_replace = Default::default();
+        self.editor.selection.clear();
+        self.editor.project_replaced();
+        self.simulation_follows_project();
+        self.lighting.clear();
     }
 
     fn replace_project(&mut self, prj: Project, file_name: Option<String>) {
@@ -1440,10 +1714,17 @@ impl App {
     /// `read_only`: another tab of the browser edits the folder; it is shown, never written, and
     /// takes no edit on opening.
     fn replace_project_in(&mut self, fs: Option<openecraft_core::fsys::Fs>, read_only: bool, prj: Project, file_name: Option<String>) {
+        openecraft_ui::row_menu::close_all();
+        self.drop_waiting();
         self.rename_cable = None;
+        self.replace_symbol = None;
+        self.bulk_replace = Default::default();
         self.forms_ui.forget_typed(self.current);
         self.report_designer_ui.forget_project(self.current);
+        self.assistant.programs.forget_project(self.current);
+        self.working_sections_ui.forget_project(self.current);
         self.review_ui.forget_project();
+        self.languages_ui.forget_project();
         self.close_format(self.current);
         self.views_reset();
         // The server, the vault and the reconnect offer belong to the main project.
@@ -1456,17 +1737,13 @@ impl App {
             self.vault.origin = None;
             self.forget_reopen();
         }
-        // A folder of the browser's file system is listed on File › Open, not among the recent files.
-        if let Some(path) = file_name.as_ref().filter(|_| fs.is_none()) {
-            self.remember_recent(path);
-        }
         // A question about the project of the start-up is no longer about the open one.
         self.upgrade.cancel();
         // Nor is one about saving the project replaced.
         let current = self.current;
         self.raised.retain(|r| r.project != current);
-        // The files of a split project as they were just read, if this is that project.
-        let tracked = self.opened.take();
+        self.replaces.retain(|r| r.project != current);
+        self.changed_files.retain(|c| c.project != current);
         self.web_target = None;
         self.web_saving = None;
         // The copy dialog of the project replaced copies no other.
@@ -1477,11 +1754,10 @@ impl App {
         if self.current == crate::projects::MAIN {
             self.browser_read_only = read_only;
         }
-        self.session.replace_in(fs, prj, file_name, tracked);
-        if read_only {
-            // Before any edit: its step would be written to the folder the other tab holds.
-            self.session.detach_store();
-        }
+        // The files of the project shown, read again.
+        let same = file_name.is_some() && self.session.file_name == file_name && self.session.prj.info.id == prj.info.id;
+        self.take_project(fs, read_only, prj, file_name);
+        self.compare_ui.project_replaced(same);
         if !own && self.current == crate::projects::MAIN {
             if let Some(browser) = &mut self.browser {
                 browser.close();
@@ -1493,6 +1769,35 @@ impl App {
         }
         self.example = None;
         self.find_ui.clear_results();
+        self.page_tabs.clear();
+        self.backstage = None;
+        self.simulation_follows_project();
+        self.lighting.clear();
+    }
+
+    /// Opens `prj` in the session shown, for the main window ([`App::replace_project_in`]) and one of its own
+    /// ([`App::open_project_window`]) alike: a project folder is saved with every change from now on, as its host or
+    /// with the program that has it open, and gets back what its journal holds.
+    pub(super) fn take_project(&mut self, fs: Option<openecraft_core::fsys::Fs>, read_only: bool, prj: Project, file_name: Option<String>) {
+        // A folder of the browser's file system is listed on File › Open, not among the recent files.
+        if let Some(path) = file_name.as_ref().filter(|_| fs.is_none()) {
+            self.remember_recent(path);
+        }
+        // The files of a split project as they were just read, if this is that project.
+        let tracked = self.opened.take();
+        let seen_file = self.opened_file.take();
+        let own = fs.is_some();
+        self.session.replace_in(fs, prj, file_name, tracked);
+        self.session.seen_file = seen_file;
+        if !own && !read_only {
+            self.library_master_due.insert(self.current);
+        } else {
+            self.library_master_due.remove(&self.current);
+        }
+        if read_only {
+            // Before any edit: its step would be written to the folder the other tab holds.
+            self.session.detach_store();
+        }
         // One step when it links something (then the project is unsaved and a project folder writes the links): `can_undo` tells callers that mark it saved afterwards.
         // Looked for first, so that opening a project with nothing to link copies and compares nothing.
         if !read_only && !parts::unassigned_plc_links(&self.session.prj, &self.parts_db, None).is_empty() {
@@ -1513,21 +1818,32 @@ impl App {
         self.editor.cancel();
         self.editor.project_replaced();
         self.editor.fit_pending = true;
-        self.page_tabs.clear();
-        self.backstage = None;
-        self.simulation_follows_project();
-        self.lighting.clear();
     }
 
     /// Folds the edits the project folders of all open projects lack into their files now:
-    /// before a question about unsaved changes, before a folder is read and before the state of
-    /// the app is stored, so that an edit of the last seconds does not count as unsaved.
+    /// before a question about unsaved changes and before a folder is read, so that an edit of the
+    /// last seconds does not count as unsaved.
     pub(super) fn fold_projects(&mut self) {
         self.session.fold_committed();
         for parked in &mut self.parked {
             parked.session.fold_committed();
         }
         self.send_to_browser();
+    }
+
+    /// Before the state of the app is stored: the project folders of all open projects have every
+    /// edit, in their files or their journals ([`crate::session::Session::keep_committed`]).
+    fn keep_projects(&mut self) {
+        self.session.keep_committed();
+        self.parked.iter_mut().for_each(|p| p.session.keep_committed());
+        self.send_to_browser();
+    }
+
+    /// Waits for the folds being written of all open projects: before files are read that may be
+    /// those of an open project folder.
+    pub(super) fn finish_folds(&mut self) {
+        self.session.finish_fold();
+        self.parked.iter_mut().for_each(|p| p.session.finish_fold());
     }
 
     /// Hands what was folded into a folder kept in the browser to its worker at once: the next
@@ -1542,14 +1858,30 @@ impl App {
     /// whether edits could be committed (no input in progress).
     fn commit_frame(&mut self, ctx: &egui::Context) -> bool {
         let can_commit = !self.input_busy(ctx);
+        let in_folder = self.session.in_folder();
         if self.session.commit(can_commit) {
             // Undo, the title and the status bar show the change at once.
             ctx.request_repaint();
         }
+        // A drawing of a page shown loads before the next frame, which draws it (the browser).
+        if self.session.drawings_wanted() {
+            ctx.request_repaint();
+        }
+        if can_commit {
+            self.watch_library(ctx);
+        }
+        // Requests that waited for the end of an edit; also from `logic`.
+        self.serve_other_programs(ctx);
+        // In the background the system may end the app without notice: the journal is flushed and folded.
+        self.session.window_focused(ctx.input(|i| i.focused));
         // The journal's transactions are folded into the project folders when it is time, also
         // those of projects in other windows and while a text field has the focus.
         if !can_commit {
             self.session.fold_when_due();
+        }
+        // The panes drawn before show what the folder holds now.
+        if self.session.in_folder() != in_folder {
+            ctx.request_repaint();
         }
         for parked in &mut self.parked {
             parked.session.fold_when_due();
@@ -1564,6 +1896,8 @@ impl App {
         for project in raised {
             self.with_project(project, |app| app.ask_raised(ctx));
         }
+        // Nothing is edited behind the question that waits for a save.
+        self.tell_saves(ctx, can_commit || self.discard.saving());
         self.tell_session_notes(ctx);
         can_commit
     }
@@ -1611,6 +1945,11 @@ impl App {
     /// Builds what the edits changed: the routing and the checks go to the workers of the
     /// page where there are, the rest is built here.
     fn refresh_session(&mut self, ctx: &egui::Context, editing: bool) {
+        if self.plugins_ui.load_kept(&mut self.plugins) {
+            self.session.plugins_changed();
+            // One of them may ask.
+            ctx.request_repaint();
+        }
         self.route_elsewhere();
         self.check_elsewhere(ctx);
         // The second pages keep their drawings loaded like the page worked in.
@@ -2000,8 +2339,11 @@ impl App {
             (&mut self.templates_ui.open, Pane::Tool(T::ProjectTemplate)),
             (&mut self.compare_ui.open, Pane::Tool(T::Compare)),
             (&mut self.import_preview.open, Pane::Tool(T::ImportPreview)),
+            (&mut self.replay_ui.open, Pane::Tool(T::ReplayConflicts)),
             (&mut self.library_items.open, Pane::Tool(T::LibraryItems)),
+            (&mut self.standards_ui.open, Pane::Tool(T::Standards)),
             (&mut self.requests_ui.open, Pane::Tool(T::ChangeRequests)),
+            (&mut self.branches_ui.open, Pane::Tool(T::Branches)),
             (&mut self.structure_ui.open, Pane::Tool(T::Structure)),
             (&mut self.properties_ui.open, Pane::Tool(T::PropertyDatabase)),
             (&mut self.projects_ui.open, Pane::Tool(T::Projects)),
@@ -2108,11 +2450,26 @@ impl App {
     }
 }
 
+impl App {
+    /// The rights on the project in `session` (roadmap 4.11) given to the commands and the direct edits alike: the
+    /// project server limits the main project only.
+    pub(crate) fn follow_rights(&mut self) {
+        let rights = if self.current == crate::projects::MAIN { self.remote.project_rights() } else { Default::default() };
+        if *self.plugins.rights() != rights {
+            self.plugins.set_rights(rights.clone());
+        }
+        // A project opened in between has a session of its own.
+        if self.session.rights != rights {
+            self.session.rights = rights;
+        }
+    }
+}
+
 impl eframe::App for App {
-    /// Tab picks the next routing of the connection symbol tool while no widget has
+    /// Tab picks the next routing of the connection symbol tool, or the other type of the interruption point tool, while no widget has
     /// the keyboard focus, instead of moving the focus to the first widget.
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw_input: &mut egui::RawInput) {
-        if matches!(self.editor.tool, crate::editor::Tool::Junction(_)) && ctx.memory(|m| m.focused().is_none()) {
+        if (matches!(self.editor.tool, crate::editor::Tool::Junction(_)) || self.editor.places_point()) && ctx.memory(|m| m.focused().is_none()) {
             for _ in 0..self.editor.shortcuts.take_tab(raw_input, crate::shortcuts::Action::NextRouting) {
                 self.editor.next_routing();
             }
@@ -2122,6 +2479,9 @@ impl eframe::App for App {
     /// Runs also while the main window is minimized, `ui` does not.
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.main_window.watch(ctx);
+        self.serve_other_programs(ctx);
+        self.go_on_leaving(ctx);
+        self.leave_hidden(ctx);
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
@@ -2131,45 +2491,47 @@ impl eframe::App for App {
             self.pending_page = None;
         }
         self.frame_stats.record(ctx.input(|i| i.time), frame.info().cpu_usage);
+        self.follow_rights();
+        self.end_symbol_trial();
         self.dark = ui.visuals().dark_mode;
         self.own_windows = !ctx.embed_viewports();
         self.read_graphics(frame.gl().map(|gl| gl.as_ref()));
         self.follow_title_bar(&ctx);
         self.follow_monitors(&ctx);
         crate::style::set_dark(self.dark);
+        openecraft_canvas::env::set_dark_sheets(!self.shell.white_sheets);
         self.apply_scale(&ctx);
         self.panel_ui.wall_opacity = self.shell.wall_opacity;
         self.panel_ui.double_click_other = self.shell.double_click_other;
-        self.panel_ui.gpu_3d = self.shell.gpu_3d && frame.gl().is_some();
-        self.lighting.view.gpu_3d = self.panel_ui.gpu_3d;
+        self.follow_graphics_card(frame.gl());
         openecraft_ui::nav::set(&ctx, self.editor.gestures.nav(self.shell.nav));
         crate::shortcuts::set(&ctx, &self.editor.shortcuts);
         crate::gestures::set(&ctx, &self.editor.gestures);
         // Only the windows drawn this frame count; they are drawn after the refresh.
         let windows_were_busy = std::mem::take(&mut self.windows_busy);
         // Ask about unsaved changes, then keep the window until recovery is ready.
-        if ctx.input(|i| i.viewport().close_requested()) && !self.closing {
-            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-            if self.shutdown.is_none() {
-                self.request_replace(&ctx, Replace::Close { restart: false });
-            }
-        }
+        self.close_asked(&ctx);
         if self.shutdown.is_some() {
             self.closing_window(ui);
             return;
         }
         self.follow_focused_window(&ctx);
         self.follow_front_window(&ctx);
+        openecraft_ui::links::offer(&ctx, self.current);
         let dropped = ctx.input(|i| i.raw.dropped_files.clone());
         self.take_opens(&ctx, dropped);
         self.poll_browser_projects(&ctx);
         self.poll_written(&ctx);
         // While a project folder is read nothing changes the project it is to replace: the
         // question about unsaved changes was asked before the read. Jobs and agents wait.
-        if self.reading.is_none() {
+        if self.reading.is_none() && self.opens_after_files().is_none() {
             self.poll_jobs(&ctx);
+            self.run_waiting(&ctx, windows_were_busy);
         }
         self.poll_reading(&ctx);
+        if self.reading.is_none() {
+            self.poll_repair(&ctx);
+        }
         self.with_main(|app| {
             app.poll_remote(&ctx);
             app.poll_vault(&ctx);
@@ -2178,23 +2540,15 @@ impl eframe::App for App {
         self.autosave.poll(&mut self.session, &mut self.parts_db);
         self.tell_refused_copy(&ctx);
         self.library.poll();
-        if self.autosave.take_moved() {
-            self.notify_ok(&ctx, tr("The project of the last session is now kept in the browser's file system."));
-        }
-        match self.autosave.take_trouble() {
-            Some(crate::autosave::Trouble::Unsaved(why)) => {
-                // Not at the next autosave: the page may be closed before.
-                self.with_main(|app| app.autosave.save(&app.session, &app.parts_db));
-                self.notify_failure(&ctx, tr("The project can no longer be kept in the browser's file system; it is kept in the browser's database from now on."), why);
-            }
-            Some(crate::autosave::Trouble::Unread(why)) => {
-                self.notify_failure(&ctx, tr("The project of the last session could not be read from the browser's file system. It stays there and is shown again at the next start that can read it; download what you draw until then."), why);
-            }
-            None => {}
+        openecraft_ui::encryption::trust_dialog(&ctx);
+        self.tell_autosave(&ctx);
+        self.parts_ui.in_folder = self.autosave.parts_folders().is_some_and(|f| f.in_folder());
+        if let Some(why) = self.autosave.take_parts_trouble() {
+            self.notify_failure(&ctx, tr("The parts database could not be kept in its parts folder."), why);
         }
         let actions = self.parts_ui.poll_server(&ctx, &mut self.parts_db);
         self.parts_actions(&ctx, actions);
-        if self.reading.is_none() {
+        if self.reading.is_none() && self.opens_after_files().is_none() {
             self.assistant_frame(&ctx);
         }
 
@@ -2209,8 +2563,8 @@ impl eframe::App for App {
             self.opening_window(ui, progress);
             return;
         }
-        // A project folder being read: no edit of the project it replaces meanwhile.
-        if let Some(name) = self.reading.as_ref().map(|r| r.name.clone()) {
+        // A project folder being read, or waiting for the files of those open: no edit of the project it replaces meanwhile.
+        if let Some(name) = self.reading.as_ref().map(|r| r.name.as_str()).or(self.opens_after_files()).map(str::to_string) {
             self.reading_window(ui, &name);
             return;
         }
@@ -2223,6 +2577,8 @@ impl eframe::App for App {
         let now = (self.session.page, self.editor.selection.iter().copied().collect::<Vec<u64>>());
         self.scroll_nav = now != self.last_selection;
         self.last_selection = now;
+        // While the index is in the session: the panes drawn last frame ask for their views.
+        self.update_panes(&ctx);
         let idx = std::mem::take(&mut self.session.index);
 
         self.load_languages(&ctx);
@@ -2257,12 +2613,13 @@ impl eframe::App for App {
         self.cross_select_frame();
         self.session.index = idx;
         self.windows(&ctx);
+        self.open_collected_links(&ctx);
         self.probe_repaint(&ctx);
 
         let can_commit = self.commit_frame(&ctx);
-        let close = matches!(self.discard.pending(), Some(Replace::Close { .. }));
-        if let Some(r) = self.discard.after_save(!self.unsaved_projects(close).is_empty(), self.saves_under_way()) {
-            self.perform(&ctx, r);
+        self.go_on_after_save(&ctx);
+        if self.save_untold() {
+            ctx.request_repaint();
         }
         self.with_main(|app| {
             app.check_locks(&ctx);
@@ -2295,31 +2652,42 @@ impl eframe::App for App {
         self.activate(crate::projects::MAIN);
         // Changes stored as unsaved are written over the folder at the next start.
         if self.shutdown.is_none() {
-            self.fold_projects();
+            self.keep_projects();
         }
         self.main_window.keep(storage);
         // Large values go to the app's store, with eframe storage as a fallback.
         // During closing the worker prepares them and this callback only copies them.
         // A stored copy this version could not read stays, with its file (`Autosave::keeps_stored`).
-        let keep = self.autosave.keeps_stored(&self.session);
+        // A branch shown is in its folder already: the copy kept is the project's, written when the branch is left.
+        let branch = self.session.branch_name().is_some();
+        let keep = branch || self.autosave.keeps_stored(&self.session);
         if let Some(shutdown) = &self.shutdown {
             let Some(prepared) = &shutdown.prepared else { return };
             prepared.apply(storage);
-        } else if self.autosave.save(&self.session, &self.parts_db) {
+        } else if !branch && self.autosave.save(&self.session, &self.parts_db) {
             if !keep {
                 storage.set_string("project_packed", String::new());
             }
-            storage.set_string("parts_db", String::new());
+            // The value of an earlier version stays beside the parts folder (plan 3.10, decision 10).
+            if self.autosave.parts_in_store() {
+                storage.set_string("parts_db", String::new());
+            }
         } else {
             if !keep {
                 storage.set_string("project_packed", crate::autosave::packed(&self.session.prj, crate::autosave::in_folder(&self.session)));
             }
-            storage.set_string("parts_db", self.parts_db.to_json());
+            if self.autosave.parts_in_store() {
+                storage.set_string("parts_db", self.parts_db.to_json());
+            }
+        }
+        if let Some(folders) = self.autosave.parts_folders().and_then(|f| f.kept().cloned()) {
+            stored::set(storage, crate::parts_folders::KEY, &folders);
         }
         if !keep {
             storage.set_string("project", String::new());
             stored::set(storage, "file_name", &self.session.file_name);
             stored::set(storage, TRACKED_KEY, &self.session.tracked);
+            stored::set(storage, SEEN_FILE_KEY, &self.session.seen_file);
         }
         stored::set(storage, "parts_server_url", &self.parts_ui.server.url_of(PortalKind::OpenECraft));
         stored::set(storage, "eplan_portal_url", &self.parts_ui.server.url_of(PortalKind::Eplan));
@@ -2333,10 +2701,14 @@ impl eframe::App for App {
         stored::set(storage, "project_server_user", &self.remote.user);
         stored::set(storage, SERVER_PROJECT_KEY, &self.remote.project().or_else(|| self.recovery.clone()));
         stored::set(storage, "vault_url", &self.vault.url);
+        stored::set(storage, parts_import_ui::MASTER_DATA_KEY, &self.master_data_dir().map(|d| d.display().to_string()).unwrap_or_default());
         stored::set(storage, "vault_name", &self.vault.vault_name);
         stored::set(storage, "vault_user", &self.vault.user);
-        stored::set(storage, plugins_ui::STORAGE_KEY, &self.plugins.disabled());
+        stored::set(storage, plugins_ui::STORAGE_KEY, &self.plugins_ui.disabled(&self.plugins));
+        stored::set(storage, library_sync_ui::TRUSTED_KEY, &self.library_masters.trusted);
         stored::set(storage, plugins_ui::FOLDERS_KEY, &self.plugins_ui.folders());
+        stored::set(storage, plugins_ui::TRIGGERS_KEY, &self.plugins_ui.trusted);
+        stored::set(storage, git_ui::ANSWERS_KEY, &self.git_ui.answers);
         stored::set(storage, crate::shortcuts::STORAGE_KEY, &self.editor.shortcuts.to_storage());
         stored::set(storage, crate::gestures::STORAGE_KEY, &self.editor.gestures.to_storage());
         stored::set(storage, crate::workspaces::STORAGE_KEY, &self.layouts);
@@ -2345,12 +2717,15 @@ impl eframe::App for App {
         stored::set(storage, crate::insert_center::STORAGE_KEY, &self.insert_center);
         stored::set(storage, crate::plugin_commands::STORAGE_KEY, &self.plugin_cmds);
         stored::set(storage, crate::assistant::STORAGE_KEY, &self.assistant.settings);
+        stored::set(storage, simulation_ui::PLC_KEY, &simulation_ui::StoredPlc { choice: self.simulation.sim.plc.clone(), allowed: self.simulation.allowed.clone() });
         stored::set(storage, crate::recent::KEY, &self.recent);
         stored::set(storage, RECENT_KEY, &crate::recent::plain_paths(&self.recent));
         stored::set(storage, crate::recent::TEMPLATES_KEY, &self.templates_ui.recent);
         let mut shell = self.shell.clone();
         shell.update_check = shell.updates.looks_at_start();
-        shell.dirty = self.session.dirty();
+        if self.shutdown.is_none() {
+            shell.dirty = self.session.needs_copy();
+        }
         shell.closed = self.closed;
         shell.view_3d = self.panel_ui.prefs_3d;
         shell.workspace = self.workspace.key().to_string();
@@ -2425,7 +2800,7 @@ fn older_file(path: &str) -> Result<Option<(openecraft_core::archive::Conversion
         return Ok(None);
     }
     if io::is_split(path) {
-        let (_, conv, _) = openecraft_core::store::split_folder::open_tracked(p)?;
+        let conv = openecraft_core::store::FolderStore::open(p)?.peek()?.conversion;
         return Ok(conv.converted().then_some((conv, Vec::new())));
     }
     let bytes = openecraft_ui::io::read_file(path)?;
@@ -2442,6 +2817,6 @@ fn ordered_page_tabs(prj: &Project, opened: &[u64]) -> Vec<u64> {
 }
 
 #[cfg(test)]
-mod test_steps;
+use openecraft_panes::test_steps;
 #[cfg(test)]
 mod tests;

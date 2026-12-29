@@ -111,6 +111,10 @@ expect -K1 current > 0.05
 
 Schritte werden durch `;` oder Zeilenumbrüche getrennt; eine Zeile, die mit `#`
 beginnt, ist ein Kommentar.
+Die Wartezeiten eines Szenarios, und die eines Aufrufs der Kommandozeile, dauern
+zusammen höchstens 3600 s simulierter Zeit. Ein Szenario, das darüber hinausgeht oder
+dessen Schaltung und SPS-Programm zu viel zu berechnen haben, endet beim betreffenden
+Schritt, und die Projektprüfung nennt ihn.
 
 ## Die SPS und ihr Programm
 
@@ -145,6 +149,35 @@ END_IF;
 - Die Projektprüfung meldet ein Programm, das sich nicht lesen lässt, mit seiner
   Zeile.
 
+## Eine externe SPS
+
+Statt mit dem Programm des Projekts kann die Simulation mit einer SPS außerhalb von ihr
+laufen: TwinCAT 3 auf diesem oder einem anderen Rechner, PLCSIM Advanced, eine Soft-SPS.
+Ein Plugin bindet sie über ein **SPS-Gateway** an ([SPS-Gateways](../plugins.md#sps-gateways));
+das Beispiel-Plugin `examples/plugins/plc_gateway_twincat` bindet TwinCAT 3 über ADS an.
+
+- *Simulationssteuerung › SPS* wählt die SPS: *Eingebautes Programm* oder ein Gateway
+  eines Plugins, mit seinen Einstellungen (etwa der AMS Net ID). Die Wahl bleibt beim
+  Rechner, nicht beim Projekt.
+- *Im Gleichschritt* läuft ein Zyklus der SPS je Zyklus der Simulation, sodass ein
+  Szenario dasselbe Ergebnis gibt wie mit dem eingebauten Programm. *Mit eigener Uhr*
+  lässt die SPS für sich laufen: die Simulation folgt der Uhr des Computers in Echtzeit,
+  und *Simulationsgeschwindigkeit* bleibt bei Echtzeit.
+- Bevor ein Gateway sein Programm zum ersten Mal startet, fragt der Editor, und er fragt
+  wieder, wenn sich das Programm ändert.
+- Der Editor wartet neben seinem Fenster auf die SPS, das bedienbar bleibt, während die
+  SPS sich verbindet, langsam oder gar nicht antwortet. Eine Zeile unter der SPS sagt,
+  was sie tut: die Zyklen und die Zeit, die jeder braucht, wie lange schon gewartet
+  wird, die Namen, die sie nicht kennt, den Fehler, der sie angehalten hat. Das Fenster
+  *SPS-Programm* sagt, dass sein Programm nicht das laufende ist.
+- *Abspielen* spielt ein Szenario mit der SPS neben dem Fenster ab, mit seinem
+  Fortschritt und *Abbrechen*.
+- Auf der Kommandozeile nimmt `simulate` die Parameter `plc`, `plc_args` und
+  `all_scenarios` und spielt jedes Szenario des Projekts mit der SPS ab;
+  `list_plc_backends` listet die SPSen und ihre Einstellungen. Der MCP-Server startet ein
+  Gateway nur mit `mcp --allow-plc <names>`. Die Projektprüfung spielt die Szenarien mit
+  dem eingebauten Programm, damit sie auf jedem Rechner dasselbe Ergebnis gibt.
+
 ## Schutzgeräte und Fehler
 
 Ein Leitungsschutzschalter, eine Sicherung oder ein Motorschutzschalter mit einem
@@ -161,7 +194,8 @@ Editor meldet, welches Schutzgerät bei welchem Strom ausgelöst hat.
 
 Ein Weg ohne Widerstand zwischen zwei Potentialen verschiedener Spannung oder über ein
 Netzteil oder einen Transformator ist ein Kurzschluss: ein Taster zwischen zwei
-Phasen, ein Kontakt, der +24V und 0V verbindet, ein Betriebsmittel mit einem Fehler.
+Phasen, ein Kontakt, der +24V und 0V verbindet, ein Betriebsmittel mit einem Fehler
+oder Drähte allein, die es von Beginn an sind.
 Der Editor meldet ihn mit den Potentialen, die er verbindet, und den Betriebsmitteln,
 die ihn bilden, und die Seite zeigt diese Betriebsmittel in Magenta, solange er
 besteht. Ein Schutzgerät auf dem Weg löst aus; ohne eines besteht der Kurzschluss,

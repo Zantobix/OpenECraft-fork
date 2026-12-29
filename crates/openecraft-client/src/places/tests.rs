@@ -13,6 +13,7 @@ fn templates_are_in_the_data_folder_unless_the_variable_names_one() {
 fn what_belongs_to_the_computer_is_kept_out_of_the_roaming_profile() {
     let dir = machine_data_dir("OpenECraft");
     assert!(dir.as_ref().is_none_or(|d| d.ends_with("OpenECraft/data")));
+    assert!(env(INSTALLED_PLUGINS_VAR).is_some() || plugins_dir() == dir.as_ref().map(|d| d.join("plugins")));
     match env("LOCALAPPDATA") {
         Some(local) if cfg!(target_os = "windows") => assert!(dir.is_some_and(|d| d.starts_with(local))),
         _ if !cfg!(target_os = "windows") => assert_eq!(dir, data_dir("OpenECraft")),
@@ -90,4 +91,11 @@ fn the_dictionary_is_written_whole_by_a_rename_and_its_variable_names_an_absolut
     assert!(absolute_dictionary(PathBuf::from("dictionary.csv")).unwrap_err().contains(DICTIONARY_VAR));
     assert_eq!(absolute_dictionary(path.clone()), Ok(path));
     let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn the_plugins_of_the_company_lie_beside_its_settings_file() {
+    let settings = std::env::temp_dir().join("company").join("settings.json");
+    assert_eq!(company_plugins_beside(&settings), Some(std::env::temp_dir().join("company").join("plugins.json")));
+    assert_eq!(company_plugins_beside(Path::new("settings.json")), None, "it would be read from the folder of the project");
 }

@@ -39,12 +39,6 @@ impl<T: 'static> Call<T> {
         Call { request, handler: Handler::Follow(Box::new(follow)) }
     }
 
-    /// Sends `other` instead of decoding when the answer has this status (e.g. `401`
-    /// for a saved sign-in that ended). Only for calls that decode their answer.
-    pub fn or_on_status(self, status: u16, other: impl FnOnce() -> Call<T> + Send + 'static) -> Call<T> {
-        self.or_when(move |response| has_status(response, status), other)
-    }
-
     /// Sends `other` instead of decoding when `test` holds for the answer (e.g. a
     /// challenge of Cloudflare Access). Only for calls that decode their answer.
     pub fn or_when(self, test: impl Fn(&ehttp::Result<ehttp::Response>) -> bool + Send + 'static, other: impl FnOnce() -> Call<T> + Send + 'static) -> Call<T> {
@@ -79,10 +73,6 @@ impl<T: 'static> Call<T> {
             Handler::Instead(_, decode, _) => done(decode(response)),
         });
     }
-}
-
-fn has_status(response: &ehttp::Result<ehttp::Response>, status: u16) -> bool {
-    matches!(response, Ok(r) if r.status == status)
 }
 
 /// Kind of the server a parts connection talks to.

@@ -5,6 +5,7 @@
 2D front view: {} elements	Вид спереди 2D: элементов: {}
 3D model: {} triangles, {} × {} × {} mm	3D-модель: треугольников: {}, {} × {} × {} мм
 A catalog id must not be empty or contain blanks	Идентификатор каталога не может быть пустым или содержать пробелы
+A confirmed save is not in the files yet, the server keeps trying: {}	Подтверждённого сохранения ещё нет в файлах, сервер продолжает попытки: {}
 A directory id must not be empty or contain blanks or ':'	Id службы каталогов не может быть пустым или содержать пробелы или ':'
 A grant needs a user or a group	Назначению нужен пользователь или группа
 A group name must not be empty or contain ':'	Имя группы не может быть пустым или содержать ':'
@@ -13,6 +14,7 @@ A part number must not be empty or start or end with blanks	Номер изде�
 A project names who changed it last.	В проекте указано, кто изменил его последним.
 A role is a set of rights. Grants give a user or a group a role on projects (* and ? as wildcards, * for all); a deny grant takes the rights of the role away, whatever other grants give.	Роль — это набор прав. Назначения дают пользователю или группе роль для проектов (* и ? как подстановочные знаки, * для всех); запрещающее назначение отнимает права роли, что бы ни давали другие назначения.
 A role is a set of rights. Grants give a user or a group a role on the parts of a manufacturer (* and ? as wildcards, * for all); a deny grant takes the rights of the role away, whatever other grants give.	Роль — это набор прав. Назначения дают пользователю или группе роль для изделий производителя (* и ? как подстановочные знаки, * для всех); запрещающее назначение отнимает права роли, что бы ни давали другие назначения.
+A save failed, the stored project is unchanged: {}	Сохранение не удалось, сохранённый проект не изменён: {}
 A user name must not be empty or contain blanks	Имя пользователя не может быть пустым или содержать пробелы
 A workspace named {} exists already	Рабочее пространство с именем {} уже существует
 A workspace needs a name	Рабочему пространству нужно имя
@@ -93,7 +95,6 @@ Compressed air filters	Фильтры сжатого воздуха
 Compressors	Компрессоры
 Condensate drain	Конденсатоотводчик
 Connect to a parts server	Подключиться к серверу изделий
-Connection points: {}	Точки подключения: {}
 Connection splicer / line connector	Распределитель / соединитель линий
 Contact block	Контактный блок
 Contact insert	Контактная вставка
@@ -111,7 +112,6 @@ Couplings	Муфты
 Cover plates	Заглушающие плиты
 Create / update the part on the server (Ctrl+S)	Создать / обновить изделие на сервере (Ctrl+S)
 Create an account on this server	Создать учётную запись на этом сервере
-Created	Создано
 Crimp contact	Обжимной контакт
 Cross-connector	Поперечная перемычка
 Crusher	Дробилка
@@ -131,7 +131,6 @@ Delete part {}?	Удалить изделие {}?
 Delete parts	Удаление изделий
 Delete user {}? Their open projects are closed.	Удалить пользователя {}? Его открытые проекты будут закрыты.
 Delete user {}? Their sessions and favorites are removed.	Удалить пользователя {}? Его сеансы и избранное будут удалены.
-Deleted	Удалено
 Device description (GSD, ESI)	Описание устройства (GSD, ESI)
 Digital sensor, general	Дискретный датчик, общий
 Directional control valves	Распределители
@@ -164,7 +163,6 @@ Edit catalogs	Редактирование каталогов
 Edit directory {}	Изменить службу каталогов {}
 Edit group {}	Изменить группу {}
 Edit part {}	Изменить изделие {}
-Edit parts	Редактирование изделий
 Edit user {}	Изменить пользователя {}
 Electrical engineering - special items	Электротехника – специальные изделия
 Electrically-operated mechanical devices	Электрически управляемые механические устройства
@@ -197,9 +195,10 @@ Feed-through terminal	Проходная клемма
 Female insert	Вставка с гнездами
 Field distribution device	Полевой распределитель
 Files and history ({} files)	Файлы и история (файлов: {})
+Files another program changed and a save changed too are to be replaced by the project of the server: {}	Файлы, изменённые и другой программой, и сохранением, будут заменены проектом сервера: {}
+Files another program changed and a save changed too were replaced by the project of the server, also where a note before this one says that its version is kept: {}	Файлы, изменённые и другой программой, и сохранением, заменены проектом сервера, даже если в более раннем замечании сказано, что её версия оставлена: {}
 Files larger than {} MB are not stored: {}	Файлы больше {} МБ не сохраняются: {}
 Filter fan	Фильтрующий вентилятор
-Filter projects…	Фильтр проектов…
 Filter sessions…	Фильтр сеансов…
 Filters	Фильтры
 Fixed displacement pumps	Нерегулируемые насосы
@@ -246,7 +245,6 @@ Imported {} parts (revision {})	Импортировано изделий: {} (�
 In use by	Используется
 In use by {}	Используется: {}
 Inductors	Катушки индуктивности
-Install	Установить
 Install again	Установить заново
 Intermediate plates	Промежуточные плиты
 Isolating valves	Запорные клапаны
@@ -312,7 +310,6 @@ No grants: the roles of the users apply	Нет назначений: дейст�
 No grants: users have the rights of their role	Нет назначений: у пользователей права их роли
 No groups	Нет групп
 No open sessions	Нет открытых сеансов
-No projects found	Проекты не найдены
 No settings file for the level {}	Нет файла настроек для уровня {}
 No users	Нет пользователей
 Nobody works on a project	Никто не работает над проектами
@@ -403,6 +400,7 @@ Progressive feeders	Прогрессивные распределители
 Project {} not found	Проект {} не найден
 Projects	Проекты
 Projects in use	Используемые проекты
+Projects not opened	Неоткрытые проекты
 Protection devices	Защитные устройства
 Proximity switches	Бесконтактные выключатели
 Pump brackets	Кронштейны насосов
@@ -432,12 +430,12 @@ Removes the history entries beyond the limits of the server and the files nothin
 Repeat password	Повторите пароль
 Replace the roles and grants with those of the file?	Заменить роли и назначения данными из файла?
 Replaced by {}	Заменено на {}
+Required accessories: {}	Обязательные принадлежности: {}
 Resistors	Резисторы
 Restore from a file	Восстановить из файла
 Return flushing filters, all-autom.	Фильтры с обратной промывкой, полностью автом.
 Revision {} on the server	Ревизия {} на сервере
 Ribbon cables	Плоские ленточные кабели
-Roles	Роли
 Roof hook	Кровельный крюк
 Routing accessories	Принадлежности для прокладки
 Routing path (topology)	Участок трассы (топология)
@@ -493,7 +491,6 @@ Sign-in with Cloudflare Access is not available on this system	Вход чере
 Signal device	Сигнальное устройство
 Signal device, acoustic	Сигнальное устройство, звуковое
 Signal device, optical	Сигнальное устройство, световое
-Signature	Подпись
 Signed in	Вошли
 Signed in with Cloudflare Access. You can close this window and go back to OpenECraft.	Выполнен вход через Cloudflare Access. Можно закрыть это окно и вернуться в OpenECraft.
 Silencers	Глушители
@@ -566,6 +563,7 @@ The roles given here apply to this catalog and its parts, whatever their manufac
 The roles given here apply to this project; deny takes the rights of the role away. Only administrators lift a denial.	Заданные здесь роли действуют для этого проекта; запрет отнимает права роли. Снять запрет могут только администраторы.
 The roles, the grants, the groups and the access without sign-in, with the version of the server. Restoring replaces the roles and grants and adds the groups; the directories stay as set up on the server.	Роли, назначения, группы и доступ без входа, с версией сервера. Восстановление заменяет роли и назначения и добавляет группы; службы каталогов остаются такими, как настроены на сервере.
 The server cannot be reached	Сервер недоступен
+The server could not read these projects and left their files as they are.	Сервер не смог прочитать эти проекты и оставил их файлы без изменений.
 The server keeps the last {} ended sessions.	Сервер хранит последние завершённые сеансы, не более {}.
 The server offers no sign-in with Cloudflare Access ({})	Сервер не предлагает вход через Cloudflare Access ({})
 The server records who changed a part and when (the history of the part).	Сервер записывает, кто и когда изменил изделие (история изделия).
@@ -669,7 +667,6 @@ you	вы
 {} has no checksum in SHA256SUMS	Для {} нет контрольной суммы в SHA256SUMS
 {} parts in {} catalogs, revision {}	Изделий: {}, каталогов: {}, ревизия {}
 {} parts, {} catalogs, {}	Изделий: {}, каталогов: {}, {}
-{} projects	Проектов: {}
 {} – save to upload it	{} – сохраните, чтобы выгрузить
 {}: a logo has at most 512 kB	{}: логотип не больше 512 кБ
 {}: the catalog is no longer open	{}: каталог больше не открыт

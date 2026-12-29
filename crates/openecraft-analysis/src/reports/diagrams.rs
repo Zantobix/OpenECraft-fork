@@ -7,6 +7,7 @@ use openecraft_core::model::*;
 use openecraft_core::netlist::{pin_designation, Connection, PinRef};
 use openecraft_core::panel::ItemKind;
 use openecraft_i18n::tr_const;
+use std::collections::HashMap;
 
 /// The conductor a terminal carries: `PE` and `N` for PE and N terminals (also those of
 /// the national sets), otherwise by
@@ -40,9 +41,13 @@ fn conductor(prj: &Project, sym: &str, potential: &str) -> &'static str {
 pub(super) fn phases_by_net(prj: &Project, nl: &openecraft_core::netlist::Netlist) -> std::collections::BTreeMap<usize, String> {
     let mut out = std::collections::BTreeMap::new();
     let turned = openecraft_core::sizing::fed_at_even(prj, nl);
+    let mut by_tag: HashMap<&str, Vec<&SymbolInst>> = HashMap::new();
+    for s in prj.pages.iter().filter(|p| prj.analysed(p)).flat_map(|p| p.symbols.iter()) {
+        by_tag.entry(s.tag.as_str()).or_default().push(s);
+    }
     for f in openecraft_core::electrical::feeds(prj, nl) {
         let phases: Vec<&String> = f.phases.iter().collect();
-        for s in prj.pages.iter().filter(|p| prj.analysed(p)).flat_map(|p| p.symbols.iter()).filter(|s| s.tag == f.device) {
+        for s in by_tag.get(f.device.as_str()).into_iter().flatten().copied() {
             for pin in 0..s.pins.len() {
                 let load = openecraft_core::sizing::on_line_side(s, pin, &turned) == Some(false);
                 let Some(d) = openecraft_core::sizing::designation_number(s, pin).filter(|d| *d > 0 && load) else { continue };
@@ -55,12 +60,38 @@ pub(super) fn phases_by_net(prj: &Project, nl: &openecraft_core::netlist::Netlis
     out
 }
 
+/// The connections by the connection points they end at.
+pub(super) struct ByPin<'a> {
+    conns: &'a [Connection],
+    /// The places in `conns`.
+    at: HashMap<PinRef, Vec<usize>>,
+}
+
+impl<'a> ByPin<'a> {
+    pub(super) fn new(conns: &'a [Connection]) -> Self {
+        let mut at: HashMap<PinRef, Vec<usize>> = HashMap::new();
+        for (i, c) in conns.iter().enumerate() {
+            at.entry(c.a).or_default().push(i);
+            at.entry(c.b).or_default().push(i);
+        }
+        ByPin { conns, at }
+    }
+
+    /// The connections with an end at one of `pins`, each once, in their order.
+    fn at(&self, pins: &[PinRef]) -> Vec<&'a Connection> {
+        let mut places: Vec<usize> = pins.iter().filter_map(|p| self.at.get(p)).flatten().copied().collect();
+        places.sort_unstable();
+        places.dedup();
+        places.into_iter().map(|i| &self.conns[i]).collect()
+    }
+}
+
 /// What the terminal diagram adds to a row of a strip: the kind of its jumper (code of
 /// [`JumperKind`]; [`JumperKind::RAIL`] for a PE terminal on the rail), its conductor (`L1`, `N`,
 /// `PE` …) and the device and connection point wired directly to its external and
 /// internal side with cable and core (`-F11:2 -W1 BN`, not every device of the
 /// potential). These columns are read by the graphic, the table form leaves them out.
-pub(super) fn terminal_extras(prj: &Project, conns: &[Connection], strip: &str, r: &openecraft_core::strips::Row, jumpers: &[openecraft_core::strips::Jumper], phase: Option<&str>) -> [String; 4] {
+pub(super) fn terminal_extras(prj: &Project, conns: &ByPin, strip: &str, r: &openecraft_core::strips::Row, jumpers: &[openecraft_core::strips::Jumper], phase: Option<&str>) -> [String; 4] {
     let kind = match jumpers.iter().find(|j| r.jumper > 0 && j.number == r.jumper) {
         Some(j) => j.kind.code().to_string(),
         None if r.terminal.as_ref().is_some_and(|t| openecraft_core::strips::on_rail(prj, strip, &t.key)) => JumperKind::RAIL.to_string(),
@@ -73,7 +104,8 @@ pub(super) fn terminal_extras(prj: &Project, conns: &[Connection], strip: &str, 
     let side = |bottom: bool| -> String {
         let ats: Vec<PinRef> = pins(bottom).into_iter().map(|pin| PinRef { page: term.page, sym: term.sym, pin }).collect();
         conns
-            .iter()
+            .at(&ats)
+            .into_iter()
             .filter_map(|c| if ats.contains(&c.a) { Some((c.b, c)) } else if ats.contains(&c.b) { Some((c.a, c)) } else { None })
             .filter(|(other, _)| (other.page, other.sym) != (term.page, term.sym))
             .map(|(other, c)| [pin_designation(prj, other), c.cable.clone(), c.core.clone()].iter().filter(|s| !s.is_empty()).cloned().collect::<Vec<_>>().join(" "))
@@ -82,15 +114,16 @@ pub(super) fn terminal_extras(prj: &Project, conns: &[Connection], strip: &str, 
     };
     let named = conductor(prj, sym, &r.potential);
     let conductor = if named.is_empty() { phase.unwrap_or("").to_string() } else { named.to_string() };
-    [kind, conductor, side(false), side(true)]
+    let below = prj.strips.get(strip).is_some_and(|d| d.external_below);
+    [kind, conductor, side(below), side(!below)]
 }
 
 /// Legend of the panel layout: the devices of every enclosure numbered top to bottom,
 /// left to right, with description, part and position.
 pub(super) fn panel_legend(prj: &Project, idx: &Index) -> Table {
-    let find = |number: &str| prj.parts.iter().chain(openecraft_core::parts::catalog()).find(|p| p.number == number);
+    let find = |number: &str| openecraft_core::parts::find_part(prj, None, number);
     let listed = || prj.layout.enclosures.iter().flat_map(|e| &e.items).filter(|i| i.kind == ItemKind::Device || i.kind.is_profile()).filter_map(|i| find(&i.part));
-    let part_cols: Vec<_> = super::PART_COLUMNS.iter().filter(|c| listed().any(|p| !(c.2)(p).trim().is_empty())).collect();
+    let part_cols: Vec<_> = super::PART_COLUMNS.iter().filter(|c| listed().any(|p| !(c.2)(&p).trim().is_empty())).collect();
     let mut cols = vec![(tr_const!("Enclosure"), 0.7), (tr_const!("Pos"), 0.4), (tr_const!("Device tag"), 0.9), (tr_const!("Description"), 2.0), (tr_const!("Part number"), 1.4)];
     cols.extend(part_cols.iter().map(|c| (c.0, c.1)));
     cols.extend([(tr_const!("Mounting"), 0.8), (tr_const!("Position (mm)"), 0.9), (tr_const!("Size (mm)"), 0.9), (tr_const!("Length (mm)"), 0.7)]);
@@ -105,7 +138,8 @@ pub(super) fn panel_legend(prj: &Project, idx: &Index) -> Table {
         profiles.sort_by(|a, b| a.kind.layer().cmp(&b.kind.layer()).then(order(a, b)));
         for (n, it) in devices.into_iter().chain(profiles).enumerate() {
             let part = find(&it.part);
-            let part_text = || part.map(|p| p.description.clone()).filter(|d| !d.is_empty());
+            let part = part.as_deref();
+            let part_text = || part.map(|p| p.description_in(&prj.languages.source).to_string()).filter(|d| !d.is_empty());
             let (description, target, size, length) = if it.kind == ItemKind::Device {
                 let data = prj.devices.get(&it.tag);
                 let description = data.map(|d| d.description.clone()).filter(|d| !d.is_empty()).or_else(part_text).unwrap_or_default();

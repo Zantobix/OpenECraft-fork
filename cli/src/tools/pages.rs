@@ -6,7 +6,7 @@ use crate::session::Session;
 use openecraft_dwg::dwg;
 use openecraft_pdf::pdf_comments;
 use openecraft_dxf::dxf_import;
-use openecraft_core::ref_drawing;
+use openecraft_core::{model::Project, ref_drawing};
 use openecraft_i18n::{tr, tr_const, tr_fmt};
 use serde_json::{json, Value};
 
@@ -21,6 +21,7 @@ pub static TOOLS: &[Tool] = &[
             optional("fit", Kind::Bool, tr_const!("Scale drawings down that do not fit on the page (default: true)")),
             optional("symbols", Kind::Bool, tr_const!("Turn blocks into symbols and their attributes into device tag and properties (default: false)")),
             optional("attributes", Kind::Str, tr_const!("Attribute mapping for symbols, e.g. NAME=tag,DESC=function_text,PN=part,RATING=device.technical (default: TAG/NAME to the tag, DESC to the function text, …)")),
+            optional("dry_run", Kind::Bool, tr_const!("Only show what the import would add and change: page, symbols and devices (default: false)")),
         ],
         needs_project: true,
         run: import_drawing,
@@ -35,6 +36,7 @@ pub static TOOLS: &[Tool] = &[
             optional("fit", Kind::Bool, tr_const!("Scale drawings down that do not fit on the page (default: true)")),
             optional("symbols", Kind::Bool, tr_const!("Turn blocks into symbols and their attributes into device tag and properties (default: false)")),
             optional("attributes", Kind::Str, tr_const!("Attribute mapping for symbols, e.g. NAME=tag,DESC=function_text,PN=part,RATING=device.technical (default: TAG/NAME to the tag, DESC to the function text, …)")),
+            optional("dry_run", Kind::Bool, tr_const!("Only show what the import would add and change: page, symbols and devices (default: false)")),
         ],
         needs_project: true,
         run: import_drawing,
@@ -47,7 +49,7 @@ pub static TOOLS: &[Tool] = &[
             optional("page", Kind::Str, tr_const!("Page to put it under")),
             optional("building", Kind::Str, tr_const!("Building (location, e.g. +B1)")),
             optional("level", Kind::Str, tr_const!("Level: its name or number (1 = the lowest)")),
-            optional("name", Kind::Str, tr_const!("Name (default: the name of the file)")),
+            optional("name", Kind::Str, tr_const!("Name (default: the name of the file)")).no_file(),
         ],
         needs_project: true,
         run: add_reference_drawing,
@@ -117,12 +119,19 @@ fn reload_reference_drawings(s: &mut Session, a: &Args) -> Result<Value, String>
         Some(key) => Some(openecraft_api::builtin::sheets::ref_arg(prj, key)?),
         None => None,
     };
-    let todo: Vec<(u64, String, Option<std::path::PathBuf>, bool)> = ref_drawing::all(prj)
+    // The kind of an error is taken where it happens: the commands that follow forget it.
+    let coded = |e: String| (openecraft_api::kind_of(&e), e);
+    let todo: Vec<_> = ref_drawing::all(prj)
         .into_iter()
         .filter(|(_, r)| only.is_none_or(|id| id == r.id))
         .map(|(_, r)| {
             let file = ref_drawing::file_path(r, folder.as_deref());
+            // A refused file is not looked at: whether it changed stays unknown and its error is always listed.
+            if let Some(Err(e)) = file.as_deref().map(|f| s.may_use(f)) {
+                return (r.id, r.name.clone(), Err(coded(e)), true);
+            }
             let (modified, size) = file.as_deref().map_or((0, 0), dwg::file_stamp);
+            let file = file.ok_or_else(|| tr_fmt!("The reference drawing {} has no linked file", r.name)).map_err(coded);
             (r.id, r.name.clone(), file, ref_drawing::changed(r, modified, size))
         })
         .collect();
@@ -131,34 +140,43 @@ fn reload_reference_drawings(s: &mut Session, a: &Args) -> Result<Value, String>
         if a.flag("changed") && !changed {
             continue;
         }
-        let read = file.ok_or_else(|| tr_fmt!("The reference drawing {} has no linked file", name)).and_then(|f| dwg::read_linked(&f));
-        match read.and_then(|(dxf, modified, size)| run_sheets(s, "update_reference_drawing", json!({ "reference": id.to_string(), "dxf": dxf, "modified": modified, "size": size }))) {
+        let read = file.and_then(|f| dwg::read_linked(&f).map_err(coded));
+        match read.and_then(|(dxf, modified, size)| run_sheets(s, "update_reference_drawing", json!({ "reference": id.to_string(), "dxf": dxf, "modified": modified, "size": size })).map_err(coded)) {
             Ok(v) => out.push(v),
-            Err(e) => out.push(json!({ "id": id, "name": name, "error": e })),
+            Err((kind, e)) => out.push(json!({ "id": id, "name": name, "code": kind.code(), "error": e })),
         }
     }
     Ok(json!(out))
 }
 
 /// `import_dxf` and `import_dwg`: the format is told apart by the content.
+/// With `dry_run` the rows of what the import would change (`interchange::Proposal`, applied as
+/// a whole), the project stays as it is.
 fn import_drawing(s: &mut Session, a: &Args) -> Result<Value, String> {
     let path = a.req("path");
     let bytes = std::fs::read(path).map_err(|e| tr_fmt!("Cannot read {}: {}", path, openecraft_i18n::io_error(&e)))?;
     let step = if dwg::is_dwg(&bytes) { "import_dwg" } else { "import_dxf" };
+    let file = path.rsplit(['/', '\\']).next().unwrap_or(path);
+    let description = a.str("description").map(String::from).unwrap_or_else(|| file.rsplit_once('.').map(|x| x.0).unwrap_or(file).to_string());
+    let fit = a.0.get("fit").and_then(Value::as_bool).unwrap_or(true);
+    let symbols = match (a.0.get("symbols").and_then(Value::as_bool).unwrap_or(false), a.str("attributes")) {
+        (_, Some(map)) => Some(dxf_import::AttMap::parse(map)?),
+        (true, None) => Some(dxf_import::AttMap::default()),
+        (false, None) => None,
+    };
+    let opts = dxf_import::DxfOptions { fit, symbols };
+    let after = |prj: &Project| match a.str("after") {
+        Some(n) => page_index(prj, n),
+        None => Ok(prj.pages.len() - 1),
+    };
+    if a.flag("dry_run") {
+        let prj = s.project()?;
+        let p = dwg::propose_drawing(prj, &bytes, &description, after(prj)?, opts)?;
+        return serde_json::to_value(p).map_err(|e| e.to_string());
+    }
     edit_copy(s, step, |prj| {
-        let after = match a.str("after") {
-            Some(n) => page_index(prj, n)?,
-            None => prj.pages.len() - 1,
-        };
-        let file = path.rsplit(['/', '\\']).next().unwrap_or(path);
-        let description = a.str("description").map(String::from).unwrap_or_else(|| file.rsplit_once('.').map(|x| x.0).unwrap_or(file).to_string());
-        let fit = a.0.get("fit").and_then(Value::as_bool).unwrap_or(true);
-        let symbols = match (a.0.get("symbols").and_then(Value::as_bool).unwrap_or(false), a.str("attributes")) {
-            (_, Some(map)) => Some(dxf_import::AttMap::parse(map)?),
-            (true, None) => Some(dxf_import::AttMap::default()),
-            (false, None) => None,
-        };
-        let r = dwg::import_drawing(prj, &bytes, &description, after, dxf_import::DxfOptions { fit, symbols })?;
+        let after = after(prj)?;
+        let r = dwg::import_drawing(prj, &bytes, &description, after, opts)?;
         let mut v = page_json(&prj.pages[r.page]);
         v["lines"] = json!(r.lines);
         v["shapes"] = json!(r.shapes);

@@ -5,6 +5,7 @@
 2D front view: {} elements	2D-фронтальний вигляд: елементів: {}
 3D model: {} triangles, {} × {} × {} mm	3D-модель: трикутників: {}, {} × {} × {} мм
 A catalog id must not be empty or contain blanks	Ідентифікатор каталогу не може бути порожнім або містити пробіли
+A confirmed save is not in the files yet, the server keeps trying: {}	Підтвердженого збереження ще немає у файлах, сервер продовжує спроби: {}
 A directory id must not be empty or contain blanks or ':'	Id служби каталогів не може бути порожнім або містити пробіли чи ':'
 A grant needs a user or a group	Призначенню потрібен користувач або група
 A group name must not be empty or contain ':'	Назва групи не може бути порожньою або містити ':'
@@ -13,6 +14,7 @@ A part number must not be empty or start or end with blanks	Номер виро�
 A project names who changed it last.	У проєкті зазначено, хто змінив його останнім.
 A role is a set of rights. Grants give a user or a group a role on projects (* and ? as wildcards, * for all); a deny grant takes the rights of the role away, whatever other grants give.	Роль — це набір прав. Призначення надають користувачу або групі роль для проєктів (* і ? як символи підстановки, * для всіх); забороняльне призначення забирає права ролі, незалежно від інших призначень.
 A role is a set of rights. Grants give a user or a group a role on the parts of a manufacturer (* and ? as wildcards, * for all); a deny grant takes the rights of the role away, whatever other grants give.	Роль — це набір прав. Призначення надають користувачу або групі роль для виробів виробника (* і ? як символи підстановки, * для всіх); забороняльне призначення забирає права ролі, незалежно від інших призначень.
+A save failed, the stored project is unchanged: {}	Збереження не вдалося, збережений проєкт не змінено: {}
 A user name must not be empty or contain blanks	Ім’я користувача не може бути порожнім або містити пробіли
 A workspace named {} exists already	Робочий простір з назвою {} вже існує
 A workspace needs a name	Робочому простору потрібна назва
@@ -93,7 +95,6 @@ Compressed air filters	Фільтри стисненого повітря
 Compressors	Компресори
 Condensate drain	Конденсатовідвідник
 Connect to a parts server	Підключитися до сервера виробів
-Connection points: {}	Точки підключення: {}
 Connection splicer / line connector	Розгалужувач / з’єднувач ліній
 Contact block	Контактний блок
 Contact insert	Контактна вставка
@@ -111,7 +112,6 @@ Couplings	Муфти
 Cover plates	Кришки
 Create / update the part on the server (Ctrl+S)	Створити / оновити виріб на сервері (Ctrl+S)
 Create an account on this server	Створити обліковий запис на цьому сервері
-Created	Створено
 Crimp contact	Обтискний контакт
 Cross-connector	Поперечна перемичка
 Crusher	Подрібнювач
@@ -131,7 +131,6 @@ Delete part {}?	Видалити виріб {}?
 Delete parts	Видаляти вироби
 Delete user {}? Their open projects are closed.	Видалити користувача {}? Його відкриті проєкти буде закрито.
 Delete user {}? Their sessions and favorites are removed.	Видалити користувача {}? Його сеанси та вибране буде вилучено.
-Deleted	Видалено
 Device description (GSD, ESI)	Опис пристрою (GSD, ESI)
 Digital sensor, general	Цифровий датчик, загальний
 Directional control valves	Розподільники
@@ -164,7 +163,6 @@ Edit catalogs	Редагувати каталоги
 Edit directory {}	Змінити службу каталогів {}
 Edit group {}	Змінити групу {}
 Edit part {}	Змінити виріб {}
-Edit parts	Редагувати вироби
 Edit user {}	Редагувати користувача {}
 Electrical engineering - special items	Електротехніка – спеціальні вироби
 Electrically-operated mechanical devices	Механічні пристрої з електричним приводом
@@ -197,9 +195,10 @@ Feed-through terminal	Прохідна клема
 Female insert	Вставка з гніздами
 Field distribution device	Польовий розподільник
 Files and history ({} files)	Файли та журнал (файлів: {})
+Files another program changed and a save changed too are to be replaced by the project of the server: {}	Файли, які змінила інша програма, а також збереження, буде замінено проєктом сервера: {}
+Files another program changed and a save changed too were replaced by the project of the server, also where a note before this one says that its version is kept: {}	Файли, які змінила інша програма, а також збереження, замінено проєктом сервера, навіть якщо попередня примітка каже, що її версію збережено: {}
 Files larger than {} MB are not stored: {}	Файли, більші за {} МБ, не зберігаються: {}
 Filter fan	Фільтрувальний вентилятор
-Filter projects…	Фільтрувати проєкти…
 Filter sessions…	Фільтрувати сеанси…
 Filters	Фільтри
 Fixed displacement pumps	Насоси постійної подачі
@@ -246,7 +245,6 @@ Imported {} parts (revision {})	Імпортовано виробів: {} (ре�
 In use by	Використовує
 In use by {}	Використовує {}
 Inductors	Котушки індуктивності
-Install	Встановити
 Install again	Встановити знову
 Intermediate plates	Проміжні плити
 Isolating valves	Запірні клапани
@@ -312,7 +310,6 @@ No grants: the roles of the users apply	Немає призначень: дію�
 No grants: users have the rights of their role	Немає призначень: користувачі мають права своєї ролі
 No groups	Немає груп
 No open sessions	Немає відкритих сеансів
-No projects found	Проєктів не знайдено
 No settings file for the level {}	Немає файлу налаштувань для рівня {}
 No users	Немає користувачів
 Nobody works on a project	Ніхто не працює над проєктами
@@ -403,6 +400,7 @@ Progressive feeders	Прогресивні розподільники
 Project {} not found	Проєкт {} не знайдено
 Projects	Проєкти
 Projects in use	Проєкти у використанні
+Projects not opened	Невідкриті проєкти
 Protection devices	Захисні пристрої
 Proximity switches	Безконтактні вимикачі
 Pump brackets	Кронштейни насосів
@@ -432,12 +430,12 @@ Removes the history entries beyond the limits of the server and the files nothin
 Repeat password	Повторіть пароль
 Replace the roles and grants with those of the file?	Замінити ролі та призначення даними з файлу?
 Replaced by {}	Замінено на {}
+Required accessories: {}	Обов'язкові аксесуари: {}
 Resistors	Резистори
 Restore from a file	Відновити з файлу
 Return flushing filters, all-autom.	Фільтри зворотного промивання, повністю автомат.
 Revision {} on the server	Ревізія {} на сервері
 Ribbon cables	Плоскі шлейфові кабелі
-Roles	Ролі
 Roof hook	Покрівельний гак
 Routing accessories	Аксесуари для прокладання
 Routing path (topology)	Ділянка прокладання (топологія)
@@ -493,7 +491,6 @@ Sign-in with Cloudflare Access is not available on this system	Вхід чере
 Signal device	Сигнальний пристрій
 Signal device, acoustic	Сигнальний пристрій, звуковий
 Signal device, optical	Сигнальний пристрій, світловий
-Signature	Підпис
 Signed in	Увійшли
 Signed in with Cloudflare Access. You can close this window and go back to OpenECraft.	Виконано вхід через Cloudflare Access. Можна закрити це вікно й повернутися до OpenECraft.
 Silencers	Глушники
@@ -566,6 +563,7 @@ The roles given here apply to this catalog and its parts, whatever their manufac
 The roles given here apply to this project; deny takes the rights of the role away. Only administrators lift a denial.	Задані тут ролі діють для цього проєкту; заборона відбирає права ролі. Зняти заборону можуть лише адміністратори.
 The roles, the grants, the groups and the access without sign-in, with the version of the server. Restoring replaces the roles and grants and adds the groups; the directories stay as set up on the server.	Ролі, призначення, групи та доступ без входу, з версією сервера. Відновлення замінює ролі та призначення й додає групи; служби каталогів залишаються такими, як налаштовано на сервері.
 The server cannot be reached	Сервер недоступний
+The server could not read these projects and left their files as they are.	Сервер не зміг прочитати ці проєкти і залишив їхні файли без змін.
 The server keeps the last {} ended sessions.	Сервер зберігає останні завершені сеанси, не більше {}.
 The server offers no sign-in with Cloudflare Access ({})	Сервер не пропонує вхід через Cloudflare Access ({})
 The server records who changed a part and when (the history of the part).	Сервер записує, хто і коли змінив виріб (журнал виробу).
@@ -669,7 +667,6 @@ you	ви
 {} has no checksum in SHA256SUMS	Для {} немає контрольної суми в SHA256SUMS
 {} parts in {} catalogs, revision {}	Виробів: {}, каталогів: {}, ревізія {}
 {} parts, {} catalogs, {}	Виробів: {}, каталогів: {}, {}
-{} projects	Проєктів: {}
 {} – save to upload it	{} – збережіть, щоб вивантажити
 {}: a logo has at most 512 kB	{}: логотип не більше 512 кБ
 {}: the catalog is no longer open	{}: каталог більше не відкрито

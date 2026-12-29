@@ -19,6 +19,9 @@
 //! function, `1e3` is a number, `e` alone is the constant, and `3 in` is not 3 inches
 //! (`in` is a keyword). A `--` always starts a comment: write `5 - -3`, not `5--3`.
 //!
+//! A text that begins with `each` defines a list of values ([`parse_list`]): what is
+//! counted and the parts of every entry, each an expression of the language.
+//!
 //! Texts and lists are bounded in size ([`MAX_SIZE`]) and trees in depth ([`MAX_DEPTH`]).
 //! The template dialect ([`Dialect::Template`]) has none of this syntax: the formulas of
 //! templates are read as they always were.
@@ -26,6 +29,7 @@
 mod compile;
 mod cost;
 mod elements;
+mod entries;
 mod eval;
 mod functions;
 mod lex;
@@ -33,12 +37,14 @@ mod parse;
 mod print;
 mod regex;
 mod replace;
+mod rich;
 mod sets;
 mod value;
 
 pub use compile::{compile, Program};
 pub use cost::estimate;
 pub use elements::{Element, ElementKind, Elements, Form, List};
+pub use entries::{entry_text, is_list, parse_list, split_entry, At, Clause, Each, ListFormat};
 pub use eval::{evaluate, Elem, Options, Outcome, Resolve, ResolveError, Step, DEFAULT_BUDGET, LAZY_FUNCTIONS, MAX_SIZE};
 pub use sets::{element_arguments, members};
 pub use functions::{find as find_function, functions, Builtin, Function};
@@ -47,6 +53,7 @@ pub use parse::{parse, parse_dialect, Arg, Arm, Bin, Expr, Kind, Pattern, Seg, U
 pub use print::print;
 pub use regex::{matches_whole, MAX_PATTERN};
 pub use replace::replacement_tables;
+pub use rich::{Align, Link, Look, Rich, Run, Tab};
 pub use value::{civil_from_days, date_text, days_from_civil, number_text, Value};
 
 /// The version of the language; stored formats say which one they were written for, so
@@ -65,35 +72,50 @@ pub fn names(expr: &Expr) -> Vec<String> {
     out
 }
 
+/// The format `source` with the name `from` read as `to`, everything else as it was written; a
+/// text that is no format stays as it is.
+pub fn renamed(source: &str, from: &str, to: &str) -> String {
+    let mut out = source.to_string();
+    for token in lex::lex_with(source, Dialect::Format).unwrap_or_default().iter().rev() {
+        let (before, after) = (source[..token.span.start].trim_end(), source[token.span.end..].trim_start());
+        if matches!(&token.tok, lex::Tok::Name(name) if name == from) && !before.ends_with('.') && !after.starts_with('(') {
+            out.replace_range(token.span.start..token.span.end, to);
+        }
+    }
+    out
+}
+
+/// The expressions an expression is made of.
+fn children(e: &Expr) -> Vec<&Expr> {
+    match &e.kind {
+        Kind::Num(_) | Kind::Quantity(..) | Kind::Text(_) | Kind::Bool(_) | Kind::Empty => Vec::new(),
+        Kind::Path(segs) => segs.iter().filter_map(|s| s.index.as_deref()).collect(),
+        Kind::List(items) => items.iter().collect(),
+        Kind::Unary(_, x) => vec![x],
+        Kind::Binary(_, a, b) | Kind::In(a, b) | Kind::Let(_, a, b) => vec![a, b],
+        Kind::Between(a, b, c) => vec![a, b, c],
+        Kind::Call(_, args) => args.iter().map(|a| &a.value).collect(),
+        Kind::If(c, t, o) => [Some(&**c), Some(&**t), o.as_deref()].into_iter().flatten().collect(),
+        Kind::Match(v, arms) => {
+            let mut out = vec![&**v];
+            for arm in arms {
+                out.push(&arm.body);
+                for p in &arm.patterns {
+                    match p {
+                        Pattern::Any => {}
+                        Pattern::Value(x) | Pattern::Cmp(_, x) => out.push(x),
+                        Pattern::Range(a, b) => out.extend([a, b]),
+                    }
+                }
+            }
+            out
+        }
+    }
+}
+
 /// The depth of a tree, counted without recursion: the levels of the evaluator's own
 /// recursion one evaluation of it nests (at most [`MAX_DEPTH`] for a parsed format).
 pub fn depth(expr: &Expr) -> usize {
-    fn children(e: &Expr) -> Vec<&Expr> {
-        match &e.kind {
-            Kind::Num(_) | Kind::Quantity(..) | Kind::Text(_) | Kind::Bool(_) | Kind::Empty => Vec::new(),
-            Kind::Path(segs) => segs.iter().filter_map(|s| s.index.as_deref()).collect(),
-            Kind::List(items) => items.iter().collect(),
-            Kind::Unary(_, x) => vec![x],
-            Kind::Binary(_, a, b) | Kind::In(a, b) | Kind::Let(_, a, b) => vec![a, b],
-            Kind::Between(a, b, c) => vec![a, b, c],
-            Kind::Call(_, args) => args.iter().map(|a| &a.value).collect(),
-            Kind::If(c, t, o) => [Some(&**c), Some(&**t), o.as_deref()].into_iter().flatten().collect(),
-            Kind::Match(v, arms) => {
-                let mut out = vec![&**v];
-                for arm in arms {
-                    out.push(&arm.body);
-                    for p in &arm.patterns {
-                        match p {
-                            Pattern::Any => {}
-                            Pattern::Value(x) | Pattern::Cmp(_, x) => out.push(x),
-                            Pattern::Range(a, b) => out.extend([a, b]),
-                        }
-                    }
-                }
-                out
-            }
-        }
-    }
     let (mut deepest, mut stack) = (0, vec![(expr, 1)]);
     while let Some((e, d)) = stack.pop() {
         deepest = deepest.max(d);
@@ -120,7 +142,7 @@ pub fn scoped_paths(expr: &Expr) -> Vec<(&str, &[Seg])> {
 
 /// The name of the set an expression gives, as its last hop: the last name of a path, that
 /// of the set a function that keeps elements (`filter`, `sort`, `first`, …) works on.
-fn set_name(e: &Expr) -> &str {
+pub fn set_name(e: &Expr) -> &str {
     match &e.kind {
         Kind::Path(segs) => segs.last().map_or("", |s| s.name.as_str()),
         Kind::Call(name, args) if sets::is_set_call(name, args) && matches!(name.as_str(), "filter" | "sort" | "distinct" | "first" | "last" | "nth") => {

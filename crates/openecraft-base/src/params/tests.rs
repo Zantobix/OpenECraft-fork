@@ -103,4 +103,36 @@ fn values_ranges_and_defaults_are_declared_and_checked() {
     // A plugin may declare them in JSON; without them the parameter is as before.
     let p: Param = serde_json::from_value(json!({ "name": "format", "kind": "str", "values": ["json"] })).unwrap();
     assert_eq!(p.values.as_ref().map(|v| v.list()), Some(vec!["json"]));
+    assert_eq!(p.file, None, "not declared");
+    assert!(serde_json::to_value(&p).unwrap().get("file").is_none());
+    let p: Param = serde_json::from_value(json!({ "name": "sketch", "kind": "str", "file": true })).unwrap();
+    assert_eq!((p.file, param("base", Kind::Str, "Base").no_file().file), (Some(true), Some(false)));
+}
+
+#[test]
+fn a_typed_number_is_finite() {
+    assert_eq!(Kind::Num.parse(" 2.5 "), Some(json!(2.5)));
+    assert_eq!(Kind::Points.parse("1,2 3,4"), Some(json!([[1.0, 2.0], [3.0, 4.0]])));
+    for raw in ["nan", "NaN", "inf", "-inf", "infinity", "1e999"] {
+        assert_eq!(Kind::Num.parse(raw), None, "{raw}");
+        assert_eq!(Kind::Points.parse(&format!("1,{raw}")), None, "{raw}");
+    }
+}
+
+#[test]
+fn a_number_no_field_can_hold_is_refused_wherever_it_stands() {
+    use crate::error_kind::{kind_of, ErrorKind};
+    let params = [optional("x", Kind::Num, ""), optional("points", Kind::Points, ""), optional("set", Kind::Object, ""), optional("rows", Kind::List, "")];
+    for (args, name) in [
+        (json!({ "x": 1e39 }), "x"),
+        (json!({ "x": -1e39 }), "x"),
+        (json!({ "points": [[0, 0], [1, 1e39]] }), "points"),
+        (json!({ "set": { "supply": { "ik_max": 1e39 } } }), "ik_max"),
+        (json!({ "rows": [{ "length": [1, 1e39] }] }), "length"),
+    ] {
+        let e = check(&params, &map(args)).unwrap_err();
+        assert!(e.contains(&format!("{name}: ")) && e.contains("1e+39 is too large"), "{e}");
+        assert_eq!(kind_of(&e), ErrorKind::OutOfRange);
+    }
+    assert!(check(&params, &map(json!({ "x": f32::MAX, "points": [[-1e38, 1e-300]], "set": { "id": u64::MAX, "text": "1e39" } }))).is_ok());
 }

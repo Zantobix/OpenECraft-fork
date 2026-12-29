@@ -10,24 +10,14 @@ name = "openecraft-website"
 path = "src/main.rs"
 
 [dependencies]
-eframe = { version = "0.37", default-features = false, features = [
-    "accesskit",
-    "clipboard",
-    "default_fonts",
-    "glow",
-    "links",
-    "persistence",
-    "wayland",
-    "x11",
-] }
-egui = { version = "0.37", features = ["monochrome_emoji_fonts"] }
-serde_json = "1"
-log = "0.4"
+eframe = { workspace = true }
+egui = { workspace = true }
+serde_json = { workspace = true }
+log = { workspace = true }
 openecraft-api = { path = "../crates/openecraft-api" }
 openecraft-canvas = { path = "../crates/openecraft-canvas" }
 openecraft-core = { path = "../crates/openecraft-core" }
 openecraft-analysis = { path = "../crates/openecraft-analysis" }
-openecraft-formats = { path = "../crates/openecraft-formats" }
 openecraft-edz = { path = "../crates/openecraft-edz" }
 openecraft-i18n = { path = "../crates/openecraft-i18n" }
 openecraft-parts = { path = "../crates/openecraft-parts" }
@@ -40,14 +30,16 @@ openecraft-pdf = { path = "../crates/openecraft-pdf" }
 openecraft-dwg = { path = "../crates/openecraft-dwg" }
 
 [dev-dependencies]
+# The findings the parts of the examples leave open (`testkit::known_gap`).
+openecraft-core = { path = "../crates/openecraft-core", features = ["testkit"] }
 openecraft-site = { path = "../crates/openecraft-site" }
 # The setup of the open project in the tests (`Prj::test_edit`).
 openecraft-session = { path = "../crates/openecraft-session", features = ["test-support"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-env_logger = "0.11"
+env_logger = { workspace = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-wasm-bindgen = "0.2"
-wasm-bindgen-futures = "0.4"
-web-sys = { version = "0.3", features = ["Window", "Document", "Element", "HtmlCanvasElement", "Navigator"] }
+wasm-bindgen = { workspace = true }
+wasm-bindgen-futures = { workspace = true }
+web-sys = { workspace = true, features = ["Window", "Document", "Element", "HtmlCanvasElement", "Navigator"] }

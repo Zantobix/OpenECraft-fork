@@ -110,3 +110,11 @@ fn points_within_a_tolerance_stay_on_the_curve_and_get_fewer() {
     assert_eq!(cubic_points_within(&straight, 0.1).len(), 2);
     assert_eq!(cubic_points_within(&straight, 0.0).last(), Some(&p(10.0, 0.0)));
 }
+
+#[test]
+fn a_point_is_inside_a_polygon_or_beside_it() {
+    let l = [p(0.0, 0.0), p(20.0, 0.0), p(20.0, 10.0), p(10.0, 10.0), p(10.0, 20.0), p(0.0, 20.0)];
+    assert!(inside_polygon(&l, p(5.0, 15.0)) && inside_polygon(&l, p(15.0, 5.0)));
+    assert!(!inside_polygon(&l, p(15.0, 15.0)), "in the notch of the L");
+    assert!(!inside_polygon(&[], p(0.0, 0.0)));
+}

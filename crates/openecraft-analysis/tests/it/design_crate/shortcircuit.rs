@@ -1,16 +1,13 @@
-#![allow(unused_imports)]
 use openecraft_core::shortcircuit::*;
 // uses of the module
-use openecraft_i18n::tr;
-use openecraft_core::electrical::{circuits, Circuit, Coordination, Earthing, Supply};
-use openecraft_core::model::*;
-use openecraft_core::netlist::{Connection, Netlist};
-use openecraft_core::parts::FnKind;
-use openecraft_core::protection::{Protection, NO_TRIP};
-use openecraft_core::issue::{Issue, Severity};
-use std::collections::{BTreeMap, BTreeSet};
+use openecraft_core::electrical::{circuits, Circuit};
+use openecraft_core::model::*;
+use openecraft_core::netlist::{Connection, Netlist};
+use openecraft_core::parts::FnKind;
+use openecraft_core::protection::Protection;
 use openecraft_core::parts::Part;
 use openecraft_core::analysis::Analysis;
+use openecraft_core::issue::{Issue, Severity};
 use openecraft_core::testkit::Kit;
 
 /// L1 → -F1 → cable -W1 (one core) → heater -E1.
@@ -44,7 +41,9 @@ fn short_circuit_currents_at_the_device_and_the_end_of_the_cable() {
     let z = C_MAX * 400.0 / (3f32.sqrt() * 10000.0);
     assert!((f.ik_min_end - C_MIN * 400.0 / 3f32.sqrt() / (2.0 * z)).abs() < 1.0, "{}", f.ik_min_end);
     assert_eq!(f.breaks(), Some(true));
-    assert!(f.disconnects() && f.withstands());
+    // Without a length nothing is known of the way through the cable.
+    assert!(f.disconnects() && f.disconnection().is_none() && f.withstands().is_none());
+    assert_eq!(f.verdict(), openecraft_core::issue::Verdict::NotVerified);
 
     let k = feeder((FnKind::Breaker1, "16 A", "Characteristic: C\nBreaking capacity: 10 kA"), "2.5 mm²", 50.0);
     let f = &faults_of(&k)[0];
@@ -67,7 +66,7 @@ fn disconnection_times_by_voltage() {
 }
 
 /// L1 → -F0 → cable -W0 → -F1 → cable -W1 → heater -E1.
-fn chain(w0: f32, w1: f32) -> Kit {
+pub(crate) fn chain(w0: f32, w1: f32) -> Kit {
     let mut k = Kit::new();
     let l1 = k.sym("pot_l1", 100.0, 20.0, "", "L1");
     let f0 = k.sym("cb1", 100.0, 40.0, "-F0", "");
@@ -293,7 +292,7 @@ fn busbars_withstand_the_short_circuit_currents_at_them() {
     assert!(messages[0].starts_with("+HV1: peak short-circuit current"), "{}", messages[0]);
     // A system rated for a short time only: the energy the fuse lets through counts.
     let mut prj = openecraft_core::sample::example("industrial_main_distribution").unwrap();
-    let mut bar = openecraft_core::sizing::part(&prj, "GEN.BB-3X30X10-185").unwrap().clone();
+    let mut bar = openecraft_core::sizing::part(&prj, "GEN.BB-3X30X10-185").unwrap().into_owned();
     bar.tech_data = "Bars: 3\nCentre distance: 185 mm\nRated current: 800 A\nIcw: 5 kA 0.01 s".into();
     prj.parts.retain(|p| p.number != bar.number);
     prj.parts.push(bar);
@@ -305,12 +304,17 @@ fn busbars_withstand_the_short_circuit_currents_at_them() {
     assert!(messages.iter().any(|m| m.starts_with("+HV2: =GRID+HAK1-F1 lets through ")), "{messages:#?}");
     // Behind the coupling switch, which states no energy, the current is compared.
     assert!(messages.contains(&"+HV1: short-circuit current 9.19 kA at the busbar system GEN.BB-3X30X10-185 above its rated short-time withstand current 5.00 kA".to_string()), "{messages:#?}");
-    // No data: one note.
+    // No data: each system and each rating it lacks.
     let mut prj = openecraft_core::sample::example("industrial_main_distribution").unwrap();
     for p in prj.parts.iter_mut().filter(|p| p.number.starts_with("GEN.BB-")) {
         p.tech_data = p.tech_data.lines().filter(|l| !l.contains("withstand")).collect::<Vec<_>>().join("\n");
     }
-    assert_eq!(busbar_messages(&prj), ["4 busbar systems have no short-circuit withstand data"]);
+    let messages = busbar_messages(&prj);
+    let missing = |place: &str, rating: &str| messages.iter().filter(|m| **m == format!("{place}: not verified, rated {rating} of the busbar system GEN.BB-3X30X10-185 missing")).count();
+    for rating in ["short-time withstand current (Icw)", "peak withstand current (Ipk)"] {
+        assert_eq!((missing("+HV1", rating), missing("+HV2", rating)), (3, 1), "{messages:#?}");
+    }
+    assert_eq!(messages.len(), 8);
 }
 
 #[test]
@@ -340,7 +344,7 @@ fn faults_are_traced_through_fuse_switches_and_current_transformers() {
     assert_eq!(dist.len(), 10);
     for (c, f) in dist {
         assert_eq!(c.parent.map(|p| cs[p].device.as_str()), Some("=GRID+HAK1-F1"), "{}", c.device);
-        assert_eq!(f.feeders, ["=GRID-W2"], "{}", c.device);
+        assert_eq!(f.feeders, ["=GRID-W1"], "{}", c.device);
         assert_eq!(f.ik_max, f11.ik_max, "{}", c.device);
     }
     assert!(selectivity(&prj, &nl, &conns).iter().any(|s| s.upstream == "=GRID+HAK1-F1" && s.downstream == "=DIST+HV2-Q21"));
@@ -376,4 +380,17 @@ fn faults_reach_the_devices_behind_a_switch_fed_at_its_even_connection_points() 
     let uses = openecraft_core::panel::busbars::uses(&prj, &nl);
     let supply = uses.iter().find(|u| u.devices.iter().any(|d| d == "=MS1+HV-F10")).unwrap();
     assert!(supply.incoming.is_empty(), "{:?}", supply.incoming);
+}
+
+#[test]
+fn a_busbar_system_without_withstand_data_is_not_verified() {
+    let mut prj = distribution_with("=MS+HV1-F10", "GEN.BB-3X12X5");
+    let mut part = openecraft_core::sizing::part(&prj, "GEN.BB-3X12X5").unwrap().into_owned();
+    part.tech_data = "Rated current: 200 A\nIcw: 30 kA".into();
+    prj.parts.retain(|p| p.number != part.number);
+    prj.parts.push(part);
+    let (nl, conns) = netlist(&prj);
+    let found = busbar_problems(&prj, &nl, &conns, &busbar_systems(&prj, &nl));
+    let missing: Vec<&Issue> = found.iter().filter(|i| i.message().contains("not verified")).collect();
+    assert!(!missing.is_empty() && missing.iter().all(|i| i.severity == Severity::Error && i.message().ends_with("rated peak withstand current (Ipk) of the busbar system GEN.BB-3X12X5 missing")), "{found:#?}");
 }

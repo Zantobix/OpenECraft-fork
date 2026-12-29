@@ -9,7 +9,7 @@ use crate::properties::DerivedKind;
 use crate::symbols::Anchor;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-use openecraft_i18n::tr;
+use openecraft_i18n::{tr, tr_const};
 use crate::geom::p;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -330,6 +330,17 @@ pub enum FormItem {
         #[serde(default, skip_serializing_if = "Show::is_always")]
         show: Show,
     },
+    /// A filled outline without the `holes` in it (a drawn logo, a HATCH of a CAD program), in the
+    /// frame colour without a `color`.
+    Area {
+        pts: Vec<P>,
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        holes: Vec<Vec<P>>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        color: Option<[u8; 3]>,
+        #[serde(default, skip_serializing_if = "Show::is_always")]
+        show: Show,
+    },
 }
 
 /// An embedded bitmap (PNG, JPEG) with its size in pixels.
@@ -396,6 +407,7 @@ impl FormItem {
             FormItem::Image { picture: Some(_), .. } => tr("Image"),
             FormItem::Image { picture: None, .. } => tr("Project logo"),
             FormItem::Qr { .. } => tr("QR code"),
+            FormItem::Area { .. } => tr("Filled area"),
         }
     }
 
@@ -432,13 +444,13 @@ impl FormItem {
     /// Where the element is drawn.
     pub fn show(&self) -> &Show {
         match self {
-            FormItem::Line { show, .. } | FormItem::Rect { show, .. } | FormItem::Text { show, .. } | FormItem::Image { show, .. } | FormItem::Qr { show, .. } => show,
+            FormItem::Line { show, .. } | FormItem::Rect { show, .. } | FormItem::Text { show, .. } | FormItem::Image { show, .. } | FormItem::Qr { show, .. } | FormItem::Area { show, .. } => show,
         }
     }
 
     pub fn show_mut(&mut self) -> &mut Show {
         match self {
-            FormItem::Line { show, .. } | FormItem::Rect { show, .. } | FormItem::Text { show, .. } | FormItem::Image { show, .. } | FormItem::Qr { show, .. } => show,
+            FormItem::Line { show, .. } | FormItem::Rect { show, .. } | FormItem::Text { show, .. } | FormItem::Image { show, .. } | FormItem::Qr { show, .. } | FormItem::Area { show, .. } => show,
         }
     }
 
@@ -458,6 +470,7 @@ impl FormItem {
                 *b = *b + d;
             }
             FormItem::Text { pos, .. } | FormItem::Qr { a: pos, .. } => *pos = *pos + d,
+            FormItem::Area { pts, holes, .. } => pts.iter_mut().chain(holes.iter_mut().flatten()).for_each(|q| *q = *q + d),
         }
     }
 }
@@ -488,12 +501,19 @@ pub struct ReportDef {
     /// below no rows.
     pub total: bool,
     /// The name of a code step of a plugin that turns the table of the definition into the
-    /// table shown; empty: none.
+    /// table shown; empty: none. The step makes the whole table of a definition that has nothing
+    /// else ([`ReportDef::is_step`]).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub code: String,
 }
 
 impl ReportDef {
+    /// Whether its code step makes the whole table: it has a step and no columns, formats or total row. Such a
+    /// definition lists no objects and reads only what its step does.
+    pub fn is_step(&self) -> bool {
+        !self.code.is_empty() && !self.total && self.columns.is_empty() && self.formats().all(|f| f.trim().is_empty())
+    }
+
     /// Its formats: the filter, the set of `each`, the sorts, the groups, the columns.
     pub fn formats(&self) -> impl Iterator<Item = &String> {
         [&self.filter, &self.each].into_iter().chain(self.sorts.iter().map(|s| &s.format)).chain(&self.groups).chain(self.columns.iter().map(|c| &c.format))
@@ -570,6 +590,22 @@ pub enum ReportRoot {
     TerminalStrip,
     /// The elements of the terminal strips on the rail, as the terminal line-up lists them.
     StripElement,
+    /// The subsystems of the safety functions, each function closing with a row of its own, as the safety functions list them.
+    Safety,
+    /// The rules of the active rule sets with what they checked and what violates them, as the verification lists them.
+    RuleCheck,
+    /// The circuits of the inspection and test report, as it lists them.
+    InspectionCircuit,
+    /// The sources of SELV, PELV and separated circuits, as the inspection and test report lists them.
+    InspectionSource,
+    /// The data, the visual inspection and the verdict of the inspection and test report, as its summary lists them.
+    InspectionItem,
+    /// The loads of the mains, the load of each protective device, then the sums, as the load calculation lists them.
+    Load,
+    /// The devices each power supply feeds, each supply closing with its sum, as the load budget lists them.
+    PowerSupplyLoad,
+    /// The switchgear assemblies of the layout, as the assembly ratings list them.
+    Assembly,
     /// The wires, cables and tubes routed in 3D, as the routing list lists them.
     Route,
     /// The bundles of the 3D routing, as the bundle list lists them.
@@ -578,6 +614,33 @@ pub enum ReportRoot {
     FieldCable,
     /// The bonding conductors, then the bonding points, as the equipotential bonding lists them.
     Bonding,
+    /// The numbering units of the connections (`wirenum::units`), each by its first wire
+    /// ([`crate::properties::Object::Wire`]): what the Connections pane lists. Views only, so not in
+    /// [`ReportRoot::ALL`].
+    WireUnit,
+    /// The messages of the project check, each by the key of its finding
+    /// ([`crate::properties::Object::Issue`]): what the Messages pane lists. Views only.
+    Issue,
+    /// The comments of the review that are not deleted, each by its id
+    /// ([`crate::properties::Object::Comment`]): what the Review pane lists. Views only.
+    Comment,
+    /// The places of the PLC cards: the channels placed and those no symbol stands for
+    /// ([`crate::properties::Object::Place`], as the rows of the next two), what the PLC pane
+    /// lists. Views only.
+    PlcPoint,
+    /// The terminals and the spare terminals of the terminal strips, what the Strips / plugs pane
+    /// lists. Views only.
+    StripTerminal,
+    /// The pins of the plugs and the unused pins of their parts, what the Strips / plugs pane
+    /// lists. Views only.
+    PlugContact,
+    /// The sides of the pins of the plugs, one row for the male and one for the female side, what the
+    /// list of the Strips / plugs pane and the plug window show. Views only.
+    PlugSide,
+    /// What the project defines and no symbol stands for yet: free PLC channels, functions of the
+    /// parts, potentials (keyed by [`crate::properties::Object::Place`]), what the Unplaced pane
+    /// lists. Views only.
+    Unplaced,
     /// The name of a kind of a newer version, saved as it was read: refusing it would keep the whole
     /// project from being opened for one definition. New kinds therefore are plain names.
     #[serde(untagged)]
@@ -587,7 +650,7 @@ pub enum ReportRoot {
 impl ReportRoot {
     /// The kinds this version knows, in the order they are offered; a new one is entered here and in
     /// [`ReportRoot::title`].
-    pub const ALL: &'static [ReportRoot] = &[ReportRoot::Page, ReportRoot::Device, ReportRoot::Function, ReportRoot::Cable, ReportRoot::Part, ReportRoot::Net, ReportRoot::PlcChannel, ReportRoot::Hose, ReportRoot::Tubing, ReportRoot::PctLoop, ReportRoot::Marker, ReportRoot::Connection, ReportRoot::Terminal, ReportRoot::PlugPin, ReportRoot::ConnectionPoint, ReportRoot::CableCore, ReportRoot::Route, ReportRoot::Bundle, ReportRoot::FieldCable, ReportRoot::Bonding, ReportRoot::TerminalStrip, ReportRoot::StripElement];
+    pub const ALL: &'static [ReportRoot] = &[ReportRoot::Page, ReportRoot::Device, ReportRoot::Function, ReportRoot::Cable, ReportRoot::Part, ReportRoot::Net, ReportRoot::PlcChannel, ReportRoot::Hose, ReportRoot::Tubing, ReportRoot::PctLoop, ReportRoot::Marker, ReportRoot::Connection, ReportRoot::Terminal, ReportRoot::PlugPin, ReportRoot::ConnectionPoint, ReportRoot::CableCore, ReportRoot::Route, ReportRoot::Bundle, ReportRoot::FieldCable, ReportRoot::Bonding, ReportRoot::TerminalStrip, ReportRoot::StripElement, ReportRoot::Safety, ReportRoot::RuleCheck, ReportRoot::InspectionCircuit, ReportRoot::InspectionSource, ReportRoot::InspectionItem, ReportRoot::Load, ReportRoot::PowerSupplyLoad, ReportRoot::Assembly];
 
     /// The name of the kind as it is shown; that of a newer version as it is stored.
     pub fn title(&self) -> &str {
@@ -610,10 +673,26 @@ impl ReportRoot {
             ReportRoot::CableCore => tr("Cores"),
             ReportRoot::TerminalStrip => tr("Terminal strips"),
             ReportRoot::StripElement => tr("Strip elements"),
+            ReportRoot::Safety => tr("Safety functions"),
+            ReportRoot::RuleCheck => tr("Rule checks"),
+            ReportRoot::InspectionCircuit => tr("Inspection and test report"),
+            ReportRoot::InspectionSource => tr("SELV, PELV and separation"),
+            ReportRoot::InspectionItem => tr("Inspection and test report: summary"),
+            ReportRoot::Load => tr("Loads"),
+            ReportRoot::PowerSupplyLoad => tr("Power supply load budget"),
+            ReportRoot::Assembly => tr("Assembly ratings (IEC 61439)"),
             ReportRoot::Route => tr("Wires, cables and tubes"),
             ReportRoot::Bundle => tr("Bundles"),
             ReportRoot::FieldCable => tr("Field cables"),
             ReportRoot::Bonding => tr("Equipotential bonding"),
+            ReportRoot::WireUnit => tr("Numbering units"),
+            ReportRoot::Issue => tr("Messages"),
+            ReportRoot::Comment => tr("Comments"),
+            ReportRoot::PlcPoint => tr("PLC channels"),
+            ReportRoot::StripTerminal => tr("Terminals"),
+            ReportRoot::PlugContact => tr("Plug pins"),
+            ReportRoot::PlugSide => tr("Plug sides"),
+            ReportRoot::Unplaced => tr("Unplaced"),
             ReportRoot::Unknown(name) => name,
         }
     }
@@ -635,6 +714,22 @@ impl ReportRoot {
             | ReportRoot::Bonding
             | ReportRoot::TerminalStrip
             | ReportRoot::StripElement
+            | ReportRoot::Safety
+            | ReportRoot::RuleCheck
+            | ReportRoot::InspectionCircuit
+            | ReportRoot::InspectionSource
+            | ReportRoot::InspectionItem
+            | ReportRoot::Load
+            | ReportRoot::PowerSupplyLoad
+            | ReportRoot::Assembly
+            | ReportRoot::WireUnit
+            | ReportRoot::Issue
+            | ReportRoot::Comment
+            | ReportRoot::PlcPoint
+            | ReportRoot::StripTerminal
+            | ReportRoot::PlugContact
+            | ReportRoot::PlugSide
+            | ReportRoot::Unplaced
             | ReportRoot::Unknown(_) => return None,
         })
     }
@@ -660,6 +755,14 @@ impl ReportRoot {
             ReportRoot::CableCore => Some(DerivedKind::CableCore),
             ReportRoot::TerminalStrip => Some(DerivedKind::TerminalStrip),
             ReportRoot::StripElement => Some(DerivedKind::StripElement),
+            ReportRoot::Safety => Some(DerivedKind::Safety),
+            ReportRoot::RuleCheck => Some(DerivedKind::RuleCheck),
+            ReportRoot::InspectionCircuit => Some(DerivedKind::InspectionCircuit),
+            ReportRoot::InspectionSource => Some(DerivedKind::InspectionSource),
+            ReportRoot::InspectionItem => Some(DerivedKind::InspectionItem),
+            ReportRoot::Load => Some(DerivedKind::Load),
+            ReportRoot::PowerSupplyLoad => Some(DerivedKind::PowerSupplyLoad),
+            ReportRoot::Assembly => Some(DerivedKind::Assembly),
             ReportRoot::Route => Some(DerivedKind::Route),
             ReportRoot::Bundle => Some(DerivedKind::Bundle),
             ReportRoot::FieldCable => Some(DerivedKind::FieldCable),
@@ -753,6 +856,31 @@ pub struct ViewDef {
     /// Only the header, the format and the width are read.
     pub columns: Vec<ReportColumn>,
     pub inputs: Vec<ViewInput>,
+    /// A working section (roadmap 2.39): the objects listed are a part of the project that exports and
+    /// reports can be limited to.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub working_section: bool,
+}
+
+impl ViewDef {
+    /// Its formats: the filter, the levels by a format, the title of a row, the sorts, the
+    /// columns, the formats of the inputs.
+    pub fn formats(&self) -> impl Iterator<Item = &String> {
+        let levels = self.levels.iter().filter_map(|l| match &l.by {
+            LevelKey::Format(f) => Some(f),
+            _ => None,
+        });
+        std::iter::once(&self.filter).chain(levels).chain([&self.leaf]).chain(self.sorts.iter().map(|s| &s.format)).chain(self.columns.iter().map(|c| &c.format)).chain(self.inputs.iter().flat_map(|i| &i.of))
+    }
+
+    /// [`ViewDef::formats`] to change, in the same order.
+    pub fn formats_mut(&mut self) -> impl Iterator<Item = &mut String> {
+        let levels = self.levels.iter_mut().filter_map(|l| match &mut l.by {
+            LevelKey::Format(f) => Some(f),
+            _ => None,
+        });
+        std::iter::once(&mut self.filter).chain(levels).chain([&mut self.leaf]).chain(self.sorts.iter_mut().map(|s| &mut s.format)).chain(self.columns.iter_mut().map(|c| &mut c.format)).chain(self.inputs.iter_mut().flat_map(|i| &mut i.of))
+    }
 }
 
 /// A level of the tree of a [`ViewDef`].
@@ -771,6 +899,13 @@ pub enum LevelKey {
     Structure,
     /// The type designation of a device.
     Type,
+    /// The page tree of the structure management (`Structures::page_tree`), the groups in the
+    /// order their first page occurs.
+    PageTree,
+    /// The sections of the pages, nested; the pages outside any first.
+    Section,
+    /// The pages of the panel layout gathered by enclosure, at the place of the first one.
+    PanelLayout,
     /// The text of a format.
     Format(String),
 }
@@ -785,6 +920,58 @@ pub struct ViewInput {
     pub label: std::borrow::Cow<'static, str>,
     pub of: Vec<String>,
 }
+
+/// Placeholders offered in the title block editor: (placeholder, meaning).
+pub const PLACEHOLDERS: [(&str, &str); 48] = [
+    ("{project}", tr_const!("Project name")),
+    ("{project.description}", tr_const!("Project description")),
+    ("{project.description.line}", tr_const!("Project description on one line")),
+    ("{company}", tr_const!("Company")),
+    ("{creator}", tr_const!("Created by")),
+    ("{date}", tr_const!("Date")),
+    ("{revision}", tr_const!("Project revision")),
+    ("{software}", tr_const!("OpenECraft")),
+    ("{page}", tr_const!("Full page name (=A1+CAB1&EFS/3)")),
+    ("{page.name}", tr_const!("Page number")),
+    ("{page.description}", tr_const!("Page description")),
+    ("{page.structure}", tr_const!("Page structure (=A1+CAB1)")),
+    ("{page.function}", tr_const!("Function of the page")),
+    ("{page.location}", tr_const!("Location of the page")),
+    ("{page.installation}", tr_const!("Installation site of the page")),
+    ("{page.product}", tr_const!("Higher-level product of the page")),
+    ("{page.function.description}", tr_const!("Description of the page's function (structure management)")),
+    ("{page.location.description}", tr_const!("Description of the page's location (structure management)")),
+    ("{page.document}", tr_const!("Document kind of the page (EFS)")),
+    ("{page.document.description}", tr_const!("Description of the page's document kind (structure management)")),
+    ("{page.designation}", tr_const!("Page designation (=A1+CAB1&EFS)")),
+    ("{page.type}", tr_const!("Page type")),
+    ("{frame}", tr_const!("Plot frame of the page")),
+    ("{frame.paper}", tr_const!("Paper format of the plot frame")),
+    ("{frame.size}", tr_const!("Paper format, orientation and size of the plot frame")),
+    ("{frame.columns}", tr_const!("Number of columns of the plot frame")),
+    ("{frame.rows}", tr_const!("Number of rows of the plot frame")),
+    ("{frame.column.first}", tr_const!("First column of the page (continues over the project or the structure)")),
+    ("{frame.column.last}", tr_const!("Last column of the page")),
+    ("{sheet}", tr_const!("Sheet number")),
+    ("{sheets}", tr_const!("Number of sheets")),
+    ("{page.previous}", tr_const!("Previous page")),
+    ("{page.next}", tr_const!("Next page")),
+    ("{rev.name}", tr_const!("Last revision")),
+    ("{rev.date}", tr_const!("Date of the last revision")),
+    ("{rev.author}", tr_const!("Author of the last revision")),
+    ("{rev.description}", tr_const!("Description of the last revision")),
+    ("{rev.1.name}", tr_const!("Revision table: index of the last revision (2: the one before …)")),
+    ("{rev.1.date}", tr_const!("Revision table: date of the last revision (2: the one before …)")),
+    ("{rev.1.author}", tr_const!("Revision table: author of the last revision (2: the one before …)")),
+    ("{rev.1.description}", tr_const!("Revision table: description of the last revision (2: the one before …)")),
+    ("{rev.approved_by}", tr_const!("Who approved the last revision (review); {rev.2.approved_by}: the one before")),
+    ("{rev.approved_date}", tr_const!("Date of the approval of the last revision")),
+    ("{rev.status}", tr_const!("State of the project: draft, in review, approved, released")),
+    ("{prop:Name}", "Project property \"Name\""),
+    ("{prop:project.customer}", tr_const!("Project property of the property database (by key)")),
+    ("{prop:page.drawing_number}", tr_const!("Page property of the property database (by key)")),
+    ("{{ }}", tr_const!("Literal braces")),
+];
 
 #[cfg(test)]
 mod tests;

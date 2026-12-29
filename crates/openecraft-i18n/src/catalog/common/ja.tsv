@@ -1,10 +1,10 @@
 # English<TAB>日本語 – texts shown by several areas (texts without a line are shown in English). Sorted by the English text: cargo run -p openecraft-i18n --example tidy
 (all)	(すべて)
 (no entries)	(エントリなし)
-(no part)	(部品なし)
 (no structure)	(構造なし)
 (none)	(なし)
 (optional)	(省略可能)
+(several)	(複数)
 --json needs a JSON object	--json には JSON オブジェクトが必要です
 3D	3D
 3D model	3D モデル
@@ -45,6 +45,7 @@ Area	領域
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	すべてのウェブサイトと同様に、このページを配信するサーバーは、応答するためにお使いのデバイスの IP アドレスを受け取ります。
 Aspect	アスペクト
 At rest	初期状態
+Author	作成者
 Automatic	自動
 Automation	自動化
 Aux	補助
@@ -65,8 +66,10 @@ Bridge	ブリッジ
 Buildings	建物
 Built-in scheme: copy it to change it.	組み込みのスキーム: 変更するにはコピーしてください。
 Bundles	束
+Bus coupler	バスカプラー
 Busbar	ブスバー
 Busbar holder	ブスバーホルダー
+CPU	CPU
 Cable	ケーブル
 Cable clamp rail	ケーブルクランプレール
 Cable core	ケーブル心線
@@ -81,6 +84,7 @@ Cancel	キャンセル
 Cannot read {}: {}	{} を読み取れません: {}
 Cannot start {}: {}	{} を起動できません: {}
 Cannot write {}: {}	{} に書き込めません: {}
+Card	カード
 Catalog	カタログ
 Catalog id	カタログ ID
 Category	カテゴリ
@@ -94,6 +98,7 @@ Change	変更
 Changing the data or the results afterwards takes the signature away.	後からデータや結果を変更するとサインは取り消されます。
 Channel	チャンネル
 Characteristic	特性
+Check	チェック
 Check settings	チェックの設定
 Check {} failed: {}	チェック {} が失敗しました: {}
 Checking the project	プロジェクトをチェック中
@@ -110,6 +115,7 @@ Clearances	クリアランス
 Client	依頼者
 Close	閉じる
 Closed	クローズ済み
+Closed: nothing is routed along it	閉止: ここには何も配線されません
 Code	コード
 Coding: {}	コーディング: {}
 Coil voltage	コイル電圧
@@ -121,10 +127,12 @@ Compacting the database…	データベースを圧縮しています…
 Company	会社
 Component	単品部品
 Components (assembly)	構成部品 (アセンブリ)
+Condition	条件
 Conductor	導体
 Conductor material	導体材質
 Configurator	コンフィギュレーター
 Connect	接続
+Connected devices	接続されたデバイス
 Connected to	接続先
 Connecting…	接続中…
 Connection class	接続クラス
@@ -132,8 +140,10 @@ Connection class {} already exists	接続クラス {} は既に存在します
 Connection point	接続ポイント
 Connection point {}	接続ポイント {}
 Connection points	接続ポイント
+Connection points: {}	接続ポイント: {}
 Connections	接続
 Connector	コネクター
+Contact image	接点イメージ
 Contact voltage UB (V)	接触電圧 UB (V)
 Contactor	電磁接触器
 Contacts bounce when they close	接点は閉じるときにバウンスする
@@ -175,7 +185,9 @@ Data type	データ型
 Datasheet	データシート
 Date	日付
 Daylight factor	昼光率
+Default	既定
 Default value	既定値
+Definition	定義
 Degree of protection	保護等級
 Delete	削除
 Density	密度
@@ -183,17 +195,18 @@ Deny	拒否
 Depth	奥行き
 Descending	降順
 Description	説明
-Description (page macros: default the page description)	説明 (ページマクロ: 既定はページの説明)
+Description (for a whole page: default the page description)	説明 (ページ全体の場合: 既定はページの説明)
 Designation	名称
 Device	デバイス
 Device (PV generator) the modules belong to; its parts then count them in the bill of materials	モジュールが属する機器（PV発電機）。その部品が部品表でモジュールを数えます
-Device connection box three-phase	三相機器接続ボックス
+Device box	機器ボックス
 Device connection point	機器接続ポイント
 Device description	デバイス記述
 Device families	機器ファミリ
 Device tag	デバイスタグ
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	架台の接地導体の接続先デバイス (接地ブスバーまたは等電位ボンディングブスバー)。空欄: なし
 Device {}	デバイス {}
+Device {} already exists	デバイス {} は既に存在します
 Devices	デバイス
 Diameter (mm)	直径 (mm)
 Dimensions	寸法
@@ -217,8 +230,11 @@ Downloading {}…	{} をダウンロードしています…
 Drag to turn the model	ドラッグしてモデルを回転
 Drawing	図面
 Drawings	図面
+Drive	ドライブ
+Drives	駆動
 EMC clearance	EMC クリアランス
 EPLAN, TIA Portal and other names are trademarks of their owners. OpenECraft is an independent project.	EPLAN、TIA Portal、その他の名称は各所有者の商標です。OpenECraft は独立したプロジェクトです。
+ERP number	ERP 番号
 Earth electrode resistance RA (Ω)	接地極抵抗 RA (Ω)
 Edit	編集
 Editor	編集者
@@ -235,14 +251,17 @@ Enclosure	エンクロージャー
 Enclosures	エンクロージャー
 Engineering	エンジニアリング
 Enterprise integration	エンタープライズ統合
+Entire project	プロジェクト全体
 Equipotential bonding	等電位ボンディング
 Error	エラー
 Errors	エラー
 Escape route	避難経路
 Expert	エキスパート
+Export	エクスポート
 Export as CSV…	CSV としてエクスポート…
 Export as JSON…	JSON としてエクスポート…
 Export failed: {}	エクスポートに失敗しました: {}
+External	外部
 External (top)	外部 (上)
 External loop impedance Ze (Ω)	外部ループインピーダンス Ze (Ω)
 Face	面
@@ -257,7 +276,9 @@ Fill	入力
 Fill level	充填率
 Filter	フィルター
 Filter circuits…	回路を絞り込む…
+Filter connections…	接続をフィルター…
 Filter devices…	デバイスをフィルター…
+Filter projects…	プロジェクトをフィルター…
 First fault current Id (A)	一線地絡電流 Id (A)
 Fit	全体表示
 Fits	適合先
@@ -277,6 +298,7 @@ Full page name	完全なページ名
 Function	機能
 Function (=)	機能 (=)
 Function definition	機能定義
+Function definitions	機能定義
 Function template	機能テンプレート
 Function test	動作試験
 Function text	機能テキスト
@@ -284,11 +306,14 @@ Functional safety	機能安全
 Functions	機能
 Fuse	ヒューズ
 General	全般
+Generate	生成
 Generator junction box (device) the strings run to, from there a DC main cable to each inverter; empty: none	ストリングの接続先の接続箱 (デバイス)。そこから各インバーターへ直流幹線が通ります。空欄: なし
+Geometry	ジオメトリ
 Gives up a subproject: its pages are unlocked again	サブプロジェクトを破棄します。そのページのロックが再び解除されます
 Gland plate	グランドプレート
 Glare rating	グレア評価
 Graphics	図形
+Grid	グリッド
 Group	グループ
 Group the pages by structure	ページを構造でグループ化
 Groups	グループ
@@ -301,6 +326,7 @@ Harnesses	ハーネス
 Heating	ヒーター
 Height	高さ
 Height above floor	床面からの高さ
+Height above the mounting plate	取付板からの高さ
 Highest short-circuit current	最大短絡電流
 History	履歴
 Hose no.	ホース番号
@@ -320,6 +346,7 @@ Input	入力
 Insert after this page (default: at the end)	このページの後に挿入 (既定: 末尾)
 Inspection and test report	点検・試験報告書
 Inspector	点検者
+Install	インストール
 Installation	設置方法
 Installation site	設置場所
 Installer	施工者
@@ -334,16 +361,17 @@ Insulation test voltage (V)	絶縁試験電圧 (V)
 Integration	統合
 Internal (bottom)	内部 (下)
 Interruption point	中断ポイント
+Invalid item number: {}	無効な項目番号: {}
+Invalid segment name: {}	無効なセグメント名: {}
 It is not affiliated with, endorsed by or sponsored by the owners of these names.	これらの名称の所有者と提携しておらず、承認や後援も受けていません。
 Italic	斜体
-Item ids (default: the whole page as a page macro)	アイテム ID (既定: ページ全体をページマクロとして)
+Item ids (default: the whole page)	アイテム ID (既定: ページ全体)
+Items	アイテム
 Its MPP tracker (input), from 1	そのMPPトラッカー（入力）、1から
 Job	ジョブ
 Join	結合
 Join the Discord server	Discord サーバーに参加
 Jumper	ジャンパー
-Junction box with terminals	端子付きジャンクションボックス
-Junction box with terminals three-phase	端子付き三相ジャンクションボックス
 Key	キー
 Key of the setting, e.g. project.warn_moved or warn_moved	設定のキー（例: project.warn_moved または warn_moved）
 Kind	種類
@@ -357,13 +385,14 @@ Last changed	最終変更
 Last changed by	最終変更者
 Layer	レイヤー
 Layers	レイヤー
-Leave out stored baselines and wiring marks	保存されたベースラインと配線マークを除外
+Leave out checkpoints, release projects and wiring marks	チェックポイント、リリースのプロジェクト、配線マークを除外
 Left	左
 Left side	左側
 Legal and privacy	法的情報とプライバシー
 Legal notice	法的表示
 Legal notice of the operator, disclaimer and privacy notice	運営者の法的表示、免責事項、およびプライバシーに関する通知
 Length	長さ
+Length counted for what runs along it, in mm (0: as drawn)	ここを通るすべてのものに数える長さ (mm、0: 作図どおり)
 Letter-code class	英字コードのクラス
 Letters A to Z, further accepted codes after | (QA|FC); empty: the letters of the symbols	A から Z の文字。ほかに認めるコードは | の後に (QA|FC)。空: シンボルの文字
 Level	レベル
@@ -387,19 +416,23 @@ Links to the manufacturer's pages and files: product page, manuals, certificates
 Load	負荷
 Loaded circuits bunched together	束ねられた負荷回路数
 Loading…	読み込み中…
+Loads	負荷
 Location	取付場所
 Location (+)	取付場所 (+)
 Locked	ロック
 Locked by {}	{} がロック中
 Logo	ロゴ
+Loop	ループ
 Loop impedance Zs (Ω)	ループインピーダンス Zs (Ω)
 Luminaires	照明器具
 Luminaires without a light distribution and without a luminous flux stay dark: {}	配光も光束もない照明器具は消灯のままです: {}
 Luminous flux	光束
 MTTFd (years)	MTTFd (年)
 Machine	機械
+Macro	マクロ
 Macro name	マクロ名
 Macro of the library (default: its only macro)	ライブラリのマクロ (既定: ライブラリ内の 1 つだけのマクロ)
+Macros	マクロ
 Main	メイン
 Main earthing busbar (device) it is connected to; empty: none	接続先の主接地ブスバー (デバイス)。空欄: なし
 Main earthing terminal	主接地端子
@@ -415,6 +448,8 @@ Material	材質
 Measured at the origin	引込口で測定
 Median {} %	中央値 {} %
 Medium	媒体
+Message	メッセージ
+Messages	メッセージ
 Metal carriers meeting at a node are connected	ノードで接する金属製支持材は接続されているとみなす
 Metre	メートル
 Millimetre	ミリメートル
@@ -444,11 +479,13 @@ Name of the copy	コピーの名前
 Name of the plot, e.g. the cadastral parcel	敷地の名前（例：地番）
 Name of the point, e.g. a survey point	点の名前（例：測量点）
 Name of the template	テンプレートの名前
+Name of the title block	表題欄の名前
 Net	ネット
 Never	表示しない
 New group	新しいグループ
 New installation	新設
 New name	新しい名前
+New part number	新しい部品番号
 Next	次へ
 Next inspection	次回の点検
 Next page	次のページ
@@ -458,6 +495,8 @@ No cable {}	ケーブル {} はありません
 No circuit {}	回路 {} がありません
 No circuits found	回路が見つかりません
 No connection point {}	接続点 {} がありません
+No connection {}	接続 {} はありません
+No core {} on cable {}	ケーブル {1} に心線 {0} がありません
 No device {}	デバイス {} はありません
 No enclosure {}	エンクロージャー {} はありません
 No escape route {}	避難経路 {} はありません
@@ -480,12 +519,15 @@ No parts found	部品が見つかりません
 No planned device {}	計画済みデバイス {} がありません
 No plug {}	プラグ {} はありません
 No project is open: use open_project or new_project first	プロジェクトが開かれていません: 最初に open_project または new_project を使用してください
+No projects found	プロジェクトが見つかりません
 No protection {}	保護 {} がありません
 No protective measure of its own	独自の保護方式なし
 No report block named {}	{} という名前のレポートブロックはありません
 No report block {}	レポートブロック {} はありません
+No revision {}	リビジョン {} はありません
 No room named {}	{} という名前の部屋はありません
 No routed wire {} – {}	配線ルートが設定された電線 {} – {} はありません
+No routed wire, cable or tube {}	配線済みの電線、ケーブル、チューブ {} はありません
 No rule {}	ルール {} はありません
 No scenario named {}	{} という名前のシナリオはありません
 No segment {}	セグメント {} がありません
@@ -516,13 +558,16 @@ Not a number: {}	数値ではありません: {}
 Not a settings file: {}	設定ファイルではありません: {}
 Not a symbol id: {}	シンボル ID ではありません: {}
 Not a title block file: {}	表題欄ファイルではありません: {}
+Not a valid part: {}	有効な部品ではありません: {}
 Not a valid rule set file: {}	有効なルールセットファイルではありません: {}
 Not applicable	該当なし
 Not in the schematic	回路図にありません
 Not passed	不合格
+Not placed	未配置
 Not rated	評価なし
 Not signed	未サイン
 Not tested	未試験
+Not verified	未検証
 Note	注記
 Notes	メモ
 Number	番号
@@ -532,14 +577,19 @@ Number of pieces	部品の数
 Number the sections 1, 2, 3 … on every level first	最初に各レベルのセクションを 1, 2, 3 … と番号付けする
 Numbers the device tags per structure and identifying letter in schematic order (page, column, top to bottom)	デバイスタグを構造と識別文字ごとに回路図の順序 (ページ、列、上から下) で番号付けします
 OK	OK
+Object	オブジェクト
 Off	オフ
+Older versions of OpenECraft, also those of colleagues, cannot open the upgraded project.	以前のバージョンの OpenECraft では、チームの他のメンバーが使用しているものも含め、変換後のプロジェクトを開けません。
 On	オン
 Once	1回
 Only rows containing this text	このテキストを含む行のみ
 Only web and e-mail addresses (http, https, mailto) are links	リンクにできるのは Web アドレスとメールアドレス（http、https、mailto）だけです
+Open	未完了
+Open link	リンクを開く
 Open the dialogs again that were open at exit in the reopened project	再び開いたプロジェクトで終了時に開いていたダイアログを再び開く
 OpenECraft	OpenECraft
 OpenECraft comes without warranty. Its calculations and checks support the planning; a qualified person has to verify the results against the standards and regulations that apply.	OpenECraft は無保証で提供されます。計算とチェックは設計を支援するものであり、結果は有資格者が適用される規格と規制に照らして確認する必要があります。
+Opening	開口部
 Operating pressure	使用圧力
 Option {}: {} is not one of its choices	オプション {}: {} は選択肢にありません
 Order number	注文番号
@@ -555,6 +605,7 @@ Overview	概要
 Own item of the visual inspection	目視点検の独自項目
 PCT loop	計装ループ
 PCT loop overview	計装ループ概要
+PDM number	PDM 番号
 PELV	PELV
 PL	PL
 PLC	PLC
@@ -576,6 +627,7 @@ Page templates	ページテンプレート
 Page to put it under	下に置くページ
 Page type	ページタイプ
 Page {}	ページ {}
+Page {} is generated and cannot be edited	ページ {} は生成されたページのため編集できません
 Page {} of {}	{} / {} ページ
 Page {}: {}	ページ {}: {}
 Pages	ページ
@@ -605,8 +657,8 @@ Picture	画像
 Pieces	個数
 Pin	ピン
 Pin layout: {}	ピン配置: {}
-Pin side	ピン側
 Place	位置
+Placed	配置済み
 Placement	配置
 Placement scheme	配置スキーム
 Plan symbol	平面図記号
@@ -615,6 +667,7 @@ Plate standoff	板用スペーサー
 Plinth	台座
 Plot	敷地
 Plot frame	図枠
+Plot frames	図枠
 Plug	プラグ
 Plug diagram	プラグ図
 Plugins	プラグイン
@@ -632,15 +685,19 @@ Potentials	電位
 Power	電力
 Power (kW)	電力 (kW)
 Power loss	損失電力
+Power supply	電源供給
 Power supply unit	電源装置
 Pre-planning	事前計画
+Preferred: the routing takes a longer way along it	優先: 遠回りになってもここを通って配線します
 Press	プレス
 Previous page	前のページ
 Price	価格
 Price unit	価格単位
+Printing failed: {}	印刷に失敗しました: {}
 Privacy	プライバシー
 Problem	問題
 Problems	問題
+Problems in the files of the project ({}):\n{}	プロジェクトのファイルの問題 ({}):\n{}
 Process engineering	プロセス工学
 Product	製品
 Product group	製品グループ
@@ -696,6 +753,7 @@ Reject	却下
 Relative humidity	相対湿度
 Relay	リレー
 Relay, time relay, counter	リレー、タイマーリレー、カウンター
+Release	リリース
 Released	リリース済み
 Released pages cannot be moved	リリース済みのページは移動できません
 Remark	備考
@@ -712,13 +770,16 @@ Repeat	繰り返し
 Report	レポート
 Report blocks	レポートブロック
 Report data and visual inspection	報告書データと目視点検
+Report forms	レポートフォーム
 Report: {}	レポート: {}
 Reports	レポート
+Representation types	表現タイプ
 Represented by	代表者
 Required	必要
 Required illuminance	必要照度
 Required uniformity	必要均斉度
 Reserve	予備
+Reset filter	フィルターをリセット
 Resistor	抵抗器
 Resolution	分解能
 Responsible for the content	コンテンツ担当者
@@ -730,14 +791,15 @@ Rework	手直し
 Right	右
 Right side	右側
 Role	ロール
+Roles	ロール
 Roof	天板
 Room	部屋
 Room (location, e.g. +ROOM1); without: every room	部屋(ロケーション、例: +ROOM1)。省略時: すべての部屋
 Rooms	部屋
-Rotation	回転
 Round	円形
 Route	ルート
 Routing	配線ルート
+Routing rules	配線ルール
 Rows of modules (east-west: rows of pairs)	モジュールの列（東西向き：ペアの列）
 Rule	ルール
 Rule set	ルールセット
@@ -750,6 +812,7 @@ Saved catalog {}	カタログ {} を保存しました
 Saved user {}	ユーザー {} を保存しました
 Saved {}	{} を保存しました
 Scale	尺度
+Scale of the drawing: 20 for one at 1:20, whose title block is drawn 20 times its size (default: 1)	図面の尺度：表題欄が 20 倍の大きさで描かれた 1:20 の図面では 20（既定：1）
 Scenarios	シナリオ
 Schematic	回路図
 Schematic symbol	回路図記号
@@ -759,6 +822,7 @@ Search parts	部品を検索
 Searching…	検索しています…
 Section	セクション
 Segment	区間
+Segment {} already exists	セグメント {} はすでに存在します
 Select	選択
 Select a part in the tree or create a new one.	ツリーで部品を選択するか、新しい部品を作成してください。
 Selection list	選択リスト
@@ -782,7 +846,9 @@ Sign in with Cloudflare Access in the web browser…	Web ブラウザーで Clou
 Sign out	サインアウト
 Sign the report	報告書にサイン
 Signal lamp	表示灯
+Signal range	信号範囲
 Signal type	信号の種類
+Signature	サイン
 Signed	サイン済み
 Signed by {} on {}	{} が {} にサイン
 Signed in as {}	{} としてサインイン中
@@ -800,10 +866,13 @@ Size (mm)	サイズ (mm)
 Smallest illuminance	最小照度
 Socket outlet	コンセント
 Socket side	ソケット側
+Slot	長穴
+Smallest illuminance	最小照度
 Solenoid not linked	ソレノイド未リンク
 Solid	実線
 Sort by	並べ替え
 Source	ソース
+Spare	予備
 Stairs	階段
 Stand-offs	スペーサー
 Standard	規格
@@ -811,10 +880,12 @@ Standards	規格
 Start	開始
 Started	開始済み
 State	状態
+Station	ステーション
 Status	ステータス
 Step (mm)	ステップ (mm)
 Step {} of the batch ({}) failed, the batch was taken back: {}	バッチの手順 {} ({}) が失敗したため、バッチ全体を取り消しました: {}
 Stop	停止
+Stored scripts	保存済みスクリプト
 String	ストリング
 Strip	被覆剥き
 Structure	構造
@@ -829,6 +900,7 @@ Surge protection	サージ保護
 Swing frame	スイングフレーム
 Symbol	シンボル
 Symbol key	シンボルキー
+Symbol: {}	シンボル: {}
 Symbolic address	シンボリックアドレス
 Symbols	シンボル
 System	システム
@@ -853,10 +925,12 @@ Test instruments (IEC 61557)	測定器 (IEC 61557)
 Tested by	試験者
 Text	テキスト
 Text size	テキストサイズ
+Text height in mm	テキストの高さ (mm)
 Text to find	検索するテキスト
 Texts	テキスト
 The PLC plugin is switched off	PLCのプラグインがオフになっています
 The change could not be made an undo step and was not made	この変更は元に戻すステップにできなかったため、実行されませんでした
+The commands in their order: [{\"command\": \"set_page\", \"args\": {\"page\": \"1\", \"description\": \"Power\"}}, …]	順番に並べたコマンド: [{\"command\": \"set_page\", \"args\": {\"page\": \"1\", \"description\": \"Power\"}}, …]
 The doors shown closed (otherwise they are left out and the inside shows)	扉を閉じた状態で表示（そうでない場合は省略され内部が見えます）
 The first {} of {} rows	最初の {} 行（全 {} 行）
 The freestanding PV array {} stands outside the plot boundary	野立てPVアレイ {} は敷地境界の外にあります
@@ -867,18 +941,21 @@ The long side of the modules along the rows	モジュールの長辺を列に沿
 The macro needs a name	マクロには名前が必要です
 The month is 1 to 12 and the day one of that month	月は1～12で、日はその月の日です
 The overall width and height dimensioned (the depth in a top view; not in an isometric view)	全幅と全高を寸法表示（上面図では奥行き。等角図では表示しません）
+The part number must not be empty	部品番号は空にできません
 The plugin Project management is switched off	プラグイン プロジェクト管理はオフです
 The plugin Sheets is switched off	プラグイン シートはオフです
 The plugin of the lighting calculation is switched off	照明計算のプラグインがオフになっています
+The price refers to this many units	価格はこの数量に対するものです
 The project changed: the simulation starts at rest again	プロジェクトが変更されました: シミュレーションは初期状態から再開します
 The project has no circuits fed from the mains	プロジェクトに電源から給電される回路がありません
+The project has no collected file {}	取り込んだファイル {} はプロジェクトにありません
 The project name is empty	プロジェクト名が空です
 The reference drawing {} has no linked file	参照図面 {} にリンクされたファイルがありません
 The reference point of the plot has no latitude and longitude: the sun cannot be placed	敷地の基準点に緯度と経度がありません: 太陽の位置を決められません
 The required values are not reached	求められた値に達していません
 The required values are reached	求められた値に達しています
-The scheme needs a name	スキームには名前が必要です
 The sign-in was cancelled	サインインはキャンセルされました
+The symbol is placed in the project	シンボルはプロジェクト内で使用されています
 The template has no parameter {}	テンプレートにパラメーター {} はありません
 There is a connection symbol at this point already	この点にはすでに接続シンボルがあります
 Thermal	熱
@@ -887,6 +964,7 @@ Through	貫通
 Thyristor, triac, transistor	サイリスター、トライアック、トランジスター
 Time	時間
 Title block	表題欄
+Title blocks	表題欄
 To	接続先
 To check	要確認
 Tools	工具
@@ -913,16 +991,21 @@ Unknown face: {}	不明な面: {}
 Unknown field: {}	不明なフィールド: {}
 Unknown format: {}	不明な形式: {}
 Unknown function definition: {}	不明な機能定義: {}
+Unknown kind of library item: {}	不明なライブラリ項目の種類: {}
 Unknown kind of library item: {} (kinds: {})	不明なライブラリ項目の種類: {}（種類: {}）
 Unknown language: {}	不明な言語: {}
+Unknown macro	不明なマクロ
 Unknown macro box	不明なマクロボックス
+Unknown name {} in the formula	数式に不明な名前 {} があります
 Unknown node: {}	不明なノード: {}
+Unknown object class: {}	不明なオブジェクトクラス: {}
 Unknown option {}	不明なオプション {}
 Unknown parameter: {}	不明なパラメーター: {}
 Unknown part: {}	不明な部品: {}
 Unknown property: {}	不明なプロパティ: {}
 Unknown report step: {}	不明なレポートステップ: {}
 Unknown report: {}	不明なレポート: {}
+Unknown representation type: {}	不明な表現タイプ: {}
 Unknown scheme: {}	不明なスキーム: {}
 Unknown segment	不明なセグメント
 Unknown segment: {}	不明な区間: {}
@@ -930,7 +1013,9 @@ Unknown setting: {}	不明な設定: {}
 Unknown symbol {}	不明なシンボル {}
 Unknown symbol: {}	不明なシンボル: {}
 Unknown view: {}	不明なビュー: {}
+Unplaced	未配置
 Update	更新
+Upload	アップロード
 Uploading {}…	{} をアップロードしています…
 Use	用途
 User	ユーザー
@@ -941,6 +1026,7 @@ Value	値
 Variant	バリアント
 Variant of the macro (default: its first)	マクロのバリアント (既定: 最初のバリアント)
 Version	バージョン
+View	表示
 Viewer	ビューアー
 Visible	表示
 Visual inspection	目視点検
@@ -954,6 +1040,7 @@ Warning	警告
 Warnings	警告
 Weather file (EPW)	気象ファイル (EPW)
 Weight	重量
+Why the message is accepted	メッセージを承認する理由
 Width	幅
 Width and height must be greater than 0	幅と高さは 0 より大きくなければなりません
 Wire	電線
@@ -966,8 +1053,8 @@ Wires	電線
 Wiring	配線作業
 Work that is dangerous in the dark is done there: the area keeps a tenth of its illuminance, at least 15 lx, in emergency operation	暗い場所で危険な作業が行われます: 非常時、この領域はその照度の10分の1、少なくとも 15 lx を保ちます
 Working plane	作業面
-X position in mm (window macros)	X 位置 (mm、ウィンドウマクロ)
-Y position in mm, downwards (window macros)	Y 位置 (mm、下向き、ウィンドウマクロ)
+X position in mm (not for a whole page)	X 位置 (mm、ページ全体には使用しません)
+Y position in mm, downwards (not for a whole page)	Y 位置 (mm、下向き、ページ全体には使用しません)
 Yes	はい
 Yes / no	はい / いいえ
 Zero point	ゼロ点
@@ -977,14 +1064,15 @@ always	常に
 approved	承認済み
 bonded	ボンディング済み
 built-in	組み込み
+female	メス
 file or folder not found	ファイルまたはフォルダーが見つかりません
 is none of	のいずれでもない
 is one of	のいずれか
 landscape	横
 left	左
+male	オス
 missing	なし
 mm	mm
-normal	標準
 not bonded	未ボンディング
 not connected	未接続
 open	開
@@ -1004,6 +1092,7 @@ white	白
 yes	はい
 {} %	{} %
 {} (copy)	{} (コピー)
+{} (spare)	{} (予備)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} にはすでに取付面 {} があります
 {} cannot be operated by hand	{} は手動で操作できません
@@ -1012,18 +1101,20 @@ yes	はい
 {} exists already	{} は既に存在します
 {} exists already: pass overwrite to replace it	{} は既に存在します。置き換えるには overwrite を指定してください
 {} is not a PNG or JPEG image	{} は PNG または JPEG 画像ではありません
+{} is not a number	{} は数値ではありません
 {} is not defined	{} は定義されていません
 {} is used by: {}	{} は次で使用されています: {}
 {} lx	{} lx
 {} lx, uniformity {}	{} lx、均斉度 {}
 {} mm	{} mm
 {} must not be negative	{} に負の値は指定できません
+{} on page {}	ページ {1} 上の {0}
 {} parts	{} 個の部品
-{} symbols	{} 個のシンボル
+{} projects	{} 件のプロジェクト
 {} users	ユーザー {} 人
-{} wires	{} 本の電線
 {} × {} × {} mm	{} × {} × {} mm
 {}, together with the wire to {}	{}、{} への電線と共用
 {}: {}	{}: {}
 {}: {} does not stand on the floor, choose a floor-standing part	{}: {} は床置きではありません。床置き部品を選択してください
+{}: {} is too large	{}: {} は大きすぎます
 ➕ Add accessory	➕ 付属品を追加

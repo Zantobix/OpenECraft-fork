@@ -11,18 +11,30 @@ pub struct Disk;
 
 impl openecraft_api::output::Files for Disk {
     fn write(&mut self, path: &str, bytes: &[u8]) -> Result<(), String> {
-        std::fs::write(path, bytes).map_err(|e| tr_fmt!("Cannot write {}: {}", path, openecraft_i18n::io_error(&e)))
+        super::write_output(path, bytes)
     }
 
     fn read(&mut self, path: &str) -> Result<Vec<u8>, String> {
         std::fs::read(path).map_err(|e| tr_fmt!("Cannot read {}: {}", path, openecraft_i18n::io_error(&e)))
+    }
+
+    fn file_system(&self) -> Option<&dyn openecraft_core::fsys::FileSystem> {
+        Some(&openecraft_core::fsys::Native)
+    }
+}
+
+/// The company library is read for a profile the project lacks: refused outside the folder of the MCP server.
+pub(super) fn may_read_profile(s: &Session, a: &Args) -> Result<(), String> {
+    match a.str("profile") {
+        Some(p) if openecraft_core::interchange::profile(s.project()?, p).is_err() => s.may_use_master(),
+        _ => Ok(()),
     }
 }
 
 /// Runs the exporter `format` of `a` on the open project; `file` is the name of the
 /// file it goes to.
 pub(super) fn export_content(s: &Session, a: &Args, file: Option<&str>) -> Result<openecraft_api::Exported, String> {
-    openecraft_api::output::export_content(&s.plugins, s.project()?, a, file)
+    openecraft_api::output::export_content(&s.plugins, Some(&openecraft_core::fsys::Native), s.project()?, a, file)
 }
 
 #[cfg(test)]

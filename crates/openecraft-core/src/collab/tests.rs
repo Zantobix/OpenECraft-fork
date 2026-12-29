@@ -146,7 +146,7 @@ fn shared(locks: Vec<Lock>) -> (Shared, Project) {
         session: Session { user: "me".into(), session: "s1".into() },
         first_id: 2_000_000,
         snapshot: Snapshot { revision: 3, project: project(), locks, ..Default::default() },
-        rights: Vec::new(),
+        ..Default::default()
     };
     Shared::open("plant", opened)
 }
@@ -172,7 +172,7 @@ fn unlocked_changes_skip_owned_and_requested() {
     assert!(sh.holder(Target::Page(a)).is_none());
     sh.requested.insert(Target::Project);
     assert_eq!(sh.unlocked_changes(&prj), vec![Target::Page(b)]);
-    assert!(sh.has_changes(&prj));
+    assert!(!sh.in_sync(&prj));
 }
 
 #[test]
@@ -295,7 +295,7 @@ fn review_records_need_no_lock() {
     let page = prj.pages[0].id;
     crate::review::add_comment(&mut prj, page, crate::geom::p(1.0, 1.0), "me", "", "check fuse");
     assert!(sh.unlocked_changes(&prj).is_empty());
-    assert!(sh.has_changes(&prj));
+    assert!(!sh.in_sync(&prj));
     // Saved without any lock, kept next to a comment of another user.
     let mut theirs = sh.base.clone();
     crate::review::add_comment(&mut theirs, page, crate::geom::p(2.0, 2.0), "ben", "", "other");
@@ -312,7 +312,7 @@ fn inspection_results_need_no_lock() {
     let (sh, mut prj) = shared(Vec::new());
     set(&mut prj, "-F1", Field::Insulation, "250").unwrap();
     assert!(sh.unlocked_changes(&prj).is_empty());
-    assert!(sh.has_changes(&prj) && !sh.in_sync(&prj));
+    assert!(!sh.in_sync(&prj));
     let mut theirs = sh.base.clone();
     set(&mut theirs, "-F2", Field::LoopImpedance, "0.4").unwrap();
     let out = merge(&theirs, &prj, &Owned::default());
@@ -404,7 +404,7 @@ fn reopening_keeps_local_changes_nobody_else_made() {
         session: Session { user: "me".into(), session: "s2".into() },
         first_id: 5_000_000,
         snapshot: Snapshot { revision: 7, project: theirs, locks: vec![lock(Target::Page(a), "s9")], ..Default::default() },
-        rights: Vec::new(),
+        ..Default::default()
     };
     let (new, apply) = sh.reopen(opened, &prj);
     assert_eq!((new.name.as_str(), new.session.session.as_str(), new.revision, new.id_end), ("plant", "s2", 7, 5_000_000 + ID_BLOCK));
@@ -425,7 +425,6 @@ fn a_copy_starts_without_the_records_of_the_source() {
     source.info.name = "Source".into();
     source.workflow.approvers = vec!["anna".into()];
     source.revisions.push(crate::model::revision::Revision { name: "A".into(), ..Default::default() });
-    source.baselines.push(Default::default());
     source.review.comments.push(crate::model::review::Comment { id: 9, text: "check".into(), ..Default::default() });
     crate::inspection::set(&mut source, "-F1", crate::inspection::Field::Insulation, "250").unwrap();
 
@@ -434,7 +433,7 @@ fn a_copy_starts_without_the_records_of_the_source() {
     let copy = copy_of(&source, Some(info), false);
     assert_eq!(copy.info.name, "Copy");
     assert_eq!(copy.pages, source.pages);
-    assert!(copy.review.is_empty() && copy.inspection.is_empty() && copy.revisions.is_empty() && copy.baselines.is_empty());
+    assert!(copy.review.is_empty() && copy.inspection.is_empty() && copy.revisions.is_empty());
     assert_eq!(copy.workflow, source.workflow, "settings stay");
     // The same but for the info and the records.
     let mut same = copy.clone();
@@ -442,7 +441,6 @@ fn a_copy_starts_without_the_records_of_the_source() {
     same.review = source.review.clone();
     same.inspection = source.inspection.clone();
     same.revisions = source.revisions.clone();
-    same.baselines = source.baselines.clone();
     assert_eq!(same, source);
 
     assert_eq!(copy_of(&source, None, true), source);
@@ -601,4 +599,112 @@ fn equal_names_with_two_ids_are_joined_into_the_id_of_theirs() {
     assert_eq!((out.devices.id_of("-K90"), out.strips.id_of("-K90")), (Some(theirs_id), Some(theirs_id)));
     assert!(out.device_tables_agree());
     assert_eq!(out.devices.len(), 1);
+}
+
+#[test]
+fn roles_give_their_rights_per_function() {
+    use FunctionRight::*;
+    assert_eq!(ProjectRole::Viewer.function_rights(), [Export]);
+    assert_eq!(ProjectRole::Reviewer.function_rights(), [Export]);
+    assert_eq!(ProjectRole::Editor.function_rights(), [EditLibrary, EditParts, Generate, Export]);
+    assert_eq!(ProjectRole::Manager.function_rights(), FunctionRight::ALL);
+    assert_eq!(ProjectRole::Admin.function_rights(), FunctionRight::ALL);
+    for role in ProjectRole::ALL {
+        assert_eq!(FunctionRight::role(role.name()), Some(role.function_rights()));
+        assert_eq!(FunctionRight::role(&format!(" {} ", role.name().to_uppercase())), Some(role.function_rights()), "the name of a role in any case");
+        let rights = Rights::of_role(role);
+        assert!(FunctionRight::ALL.iter().all(|r| rights.may_function(*r) == role.function_rights().contains(r)));
+        assert!(ProjectRight::ALL.iter().all(|r| rights.may(*r) == role.rights().contains(r)));
+    }
+    assert_eq!(FunctionRight::ROLES, ProjectRight::ROLES);
+    assert!(FunctionRight::role("nobody").is_none());
+    assert!(FunctionRight::ALL.iter().all(|r| !r.server_wide()));
+}
+
+#[test]
+fn function_rights_are_found_by_their_names() {
+    for r in FunctionRight::ALL {
+        assert_eq!(FunctionRight::from_name(r.name()), Some(*r));
+        assert_eq!(serde_json::to_string(r).unwrap(), format!("\"{}\"", r.name()), "stored by the name it is found by");
+        assert_eq!(serde_json::from_str::<FunctionRight>(&format!("\"{}\"", r.name())).unwrap(), *r);
+    }
+    assert!(FunctionRight::from_name("no_such_right").is_none());
+}
+
+#[test]
+fn rights_by_default_allow_everything() {
+    let rights = Rights::default();
+    assert!(ProjectRight::ALL.iter().all(|r| rights.may(*r)));
+    assert!(FunctionRight::ALL.iter().all(|r| rights.may_function(*r)));
+    let before = project();
+    let mut after = before.clone();
+    after.info.name = "Changed".into();
+    after.pages[0].description = "Changed".into();
+    assert!(rights.refused(&before, &after).is_none());
+}
+
+#[test]
+fn a_change_needs_the_right_of_what_it_changes() {
+    let only = |r: &[ProjectRight]| Rights { project: Some(r.iter().copied().collect()), functions: None };
+    let before = project();
+    let mut page = before.clone();
+    page.pages[0].description = "Changed".into();
+    let mut info = before.clone();
+    info.info.name = "Changed".into();
+    let pages = only(&[ProjectRight::EditPages]);
+    let data = only(&[ProjectRight::EditProject]);
+    assert!(pages.refused(&before, &page).is_none());
+    assert!(data.refused(&before, &info).is_none());
+    let e = data.refused(&before, &page).expect("a page needs edit_pages");
+    assert_eq!(crate::error_kind::kind_of(&e), crate::error_kind::ErrorKind::Refused);
+    assert!(pages.refused(&before, &info).is_some(), "the project data needs edit_project");
+    assert!(only(&[]).refused(&before, &before).is_none(), "no change needs no right");
+    let mut reviewed = before.clone();
+    let page = reviewed.pages[0].id;
+    crate::review::add_comment(&mut reviewed, page, crate::geom::p(1.0, 1.0), "me", "", "check fuse");
+    assert!(only(&[ProjectRight::View]).refused(&before, &reviewed).is_some(), "a comment needs the right to review");
+    assert!(only(&[ProjectRight::Review]).refused(&before, &reviewed).is_none());
+    assert!(pages.refused(&before, &reviewed).is_none(), "who edits may review");
+    let mut marked = before.clone();
+    crate::revision::add_checkpoint(&mut marked, "before the test", "2026-01-01", "me", "").unwrap();
+    assert!(Rights::of_role(ProjectRole::Editor).refused(&before, &marked).is_none(), "a checkpoint releases nothing");
+    marked.revisions.push(crate::revision::Revision { name: "Z".into(), ..Default::default() });
+    assert!(Rights::of_role(ProjectRole::Editor).refused(&before, &marked).is_some(), "a revision needs the right to release");
+    assert!(Rights::of_role(ProjectRole::Manager).refused(&before, &marked).is_none());
+    assert_eq!(crate::error_kind::kind_of(&refusal(FunctionRight::Export.title())), crate::error_kind::ErrorKind::Refused);
+}
+
+/// Roadmap 4.11: the revision marking and the approval workflow need the right to release by what changed, also when
+/// no command names them (the marker look and the workflow are open gestures of the editor).
+#[test]
+fn the_marking_and_the_workflow_need_the_right_to_release() {
+    let (editor, manager) = (Rights::of_role(ProjectRole::Editor), Rights::of_role(ProjectRole::Manager));
+    let before = project();
+    let mut marker = before.clone();
+    marker.revision_marking.marker.size = 5.0;
+    let mut workflow = before.clone();
+    workflow.workflow.approvers.push("Kim".into());
+    for after in [&marker, &workflow] {
+        let e = editor.refused(&before, after).expect("needs the right to release");
+        assert_eq!(crate::error_kind::kind_of(&e), crate::error_kind::ErrorKind::Refused);
+        assert!(manager.refused(&before, after).is_none());
+    }
+}
+
+/// Roadmap 4.11: the rights per function follow from what the server grants, not from the role of the user, which may
+/// belong to other projects; two limits together allow what both allow.
+#[test]
+fn the_rights_of_a_server_and_of_a_role_only_take_away() {
+    use ProjectRight::*;
+    let functions = |granted: &[ProjectRight]| Rights::of_server(granted, Some(ProjectRole::Admin)).functions.unwrap().into_iter().collect::<Vec<_>>();
+    assert_eq!(functions(&[View]), ProjectRole::Viewer.function_rights());
+    assert_eq!(functions(&[View, Review]), ProjectRole::Reviewer.function_rights());
+    assert_eq!(functions(&[View, EditPages]).len(), ProjectRole::Editor.function_rights().len());
+    assert!(functions(ProjectRole::Manager.rights()).contains(&FunctionRight::Release));
+    assert_eq!(Rights::of_server(&[], None), Rights::default(), "an old server without accounts");
+    assert_eq!(Rights::of_server(&[], Some(ProjectRole::Viewer)), Rights::of_role(ProjectRole::Viewer));
+    let (viewer, admin) = (Rights::of_role(ProjectRole::Viewer), Rights::of_role(ProjectRole::Admin));
+    assert_eq!(admin.and(&viewer), viewer);
+    assert_eq!(viewer.and(&admin), viewer);
+    assert_eq!(Rights::default().and(&viewer), viewer);
 }

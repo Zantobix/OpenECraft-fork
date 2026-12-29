@@ -1,15 +1,9 @@
-#![allow(unused_imports)]
 use openecraft_core::manufacturing::strategy::*;
 // uses of the module
-use openecraft_core::production::SheetExt;
-use openecraft_core::panel::EnclosureExt;
-use openecraft_core::manufacturing::machines::{Machine, MachineKind, Tool, ToolKind};
-use openecraft_core::geom::{p, P};
+use openecraft_core::manufacturing::machines::{Machine, ToolKind};
 use openecraft_core::model::Project;
-use openecraft_core::panel::{Face, Fastening, ItemKind, Sheet, PLATE_THICKNESS};
-use openecraft_core::production::{sheet_holes, sheet_openings};
-use openecraft_i18n::{tr, tr_fmt};
-use openecraft_core::model::manufacturing::{Method, OpKind, Operation, Strategy};
+use openecraft_core::panel::{Face, ItemKind};
+use openecraft_core::model::manufacturing::{Method, OpKind, Strategy};
 use openecraft_core::manufacturing::machines::{builtin, find};
 use openecraft_core::panel::{Enclosure, PanelItem};
 use openecraft_core::sample::demo_project;
@@ -83,7 +77,7 @@ fn limits_of_the_machine() {
     m.tools.retain(|t| t.kind != ToolKind::Mill);
     let p = plan(&prj, 0, Face::Door, &m, &Strategy::default());
     assert_eq!(p.count("manual"), 3);
-    assert_eq!(p.machined(), 0);
+    assert!(p.ops.iter().all(|o| o.tool.is_none()));
     // Working area, thickness and three openings.
     assert_eq!(p.problems.len(), 5, "{:?}", p.problems);
     assert!(!plan(&prj, 0, Face::Plate, &machine("busbar_cnc"), &Strategy::default()).problems.is_empty());

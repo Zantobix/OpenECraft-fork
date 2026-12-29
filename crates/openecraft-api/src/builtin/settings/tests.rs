@@ -42,11 +42,11 @@ fn a_setting_of_this_computer_is_not_set_for_the_project() {
     let e = run(&mut s, "set_setting", json!({ "key": "reopen_last_project", "value": "true" })).unwrap_err();
     assert!(e.contains("set_setting_level"), "{e}");
     // Nor as a value for the whole project: skipped and named with the reason, the other values are set.
-    let out = run(&mut s, "set_project_defaults", json!({ "values": { "project.reopen_last_project": "false", "project.reopen_last_page": "true", "device.rated_power": "5.5" } })).unwrap();
+    let out = run(&mut s, "set_project_defaults", json!({ "values": { "project.reopen_last_project": "false", "project.reopen_last_page": "true", "device.rated_power": "5.5 kW" } })).unwrap();
     let skipped: Vec<&str> = out["skipped"].as_array().unwrap().iter().map(|v| v["key"].as_str().unwrap()).collect();
     assert_eq!(skipped, ["project.reopen_last_page", "project.reopen_last_project"]);
     assert!(out["skipped"][0]["reason"].as_str().unwrap().contains("set_setting_level"), "{out}");
-    assert_eq!(out["defaults"]["device.rated_power"], "5.5");
+    assert_eq!(out["defaults"]["device.rated_power"], "5500");
     assert!(out["defaults"].get("project.reopen_last_project").is_none());
     // One stored by hand (an older build) gives the project no value either.
     let prj = s.project_mut().unwrap();
@@ -83,4 +83,15 @@ fn upgrade_text_heights_is_one_undoable_step_that_marks_the_project() {
     // Keep: the numbers stay, the mark is set.
     go(&mut prj, &mut h, "keep").unwrap();
     assert_eq!((prj.pages[0].texts.last().unwrap().size, is_iso(&prj)), (2.0, true));
+}
+
+#[test]
+fn the_search_direction_of_the_project_and_of_a_page_undo() {
+    use crate::builtin::step_testing::{setup, step};
+    let (p, prj) = setup();
+    let set = step(&p, &prj, "set_setting", json!({ "key": "search_direction", "value": "up" }), true, &[]);
+    assert_eq!(openecraft_core::settings::resolve(&set, openecraft_core::settings::SEARCH_DIRECTION).0, "Up");
+    let page = step(&p, &set, "set_properties", json!({ "object": "page:1", "values": { "page.search_direction": "Left" } }), true, &[]);
+    assert_eq!(openecraft_core::ops::search_direction(&page, 0), Some(openecraft_core::geom::p(-1.0, 0.0)));
+    assert!(run(&mut demo_session(), "set_setting", json!({ "key": "search_direction", "value": "sideways" })).is_err());
 }

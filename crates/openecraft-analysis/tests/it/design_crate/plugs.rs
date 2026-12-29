@@ -1,18 +1,14 @@
-#![allow(unused_imports)]
 use openecraft_core::plugs::*;
 // uses of the module
-use openecraft_i18n::tr_fmt;
 use openecraft_core::model::*;
 use openecraft_core::netlist::{pin_designation, Netlist};
 use openecraft_core::parts::FnKind;
-use openecraft_core::symbols::{Func, PinKind};
-use openecraft_core::model::plugs::{Pin, PlugData};
 use openecraft_core::geom::p;
 use openecraft_core::ops::{self, PlaceCtx};
 use openecraft_core::parts::{FunctionTemplate, Part, PartRef};
 use openecraft_core::analysis::Analysis;
 
-fn sym(prj: &mut Project, key: &str, x: f32, y: f32, tag: &str, label: &str) -> u64 {
+pub(crate) fn sym(prj: &mut Project, key: &str, x: f32, y: f32, tag: &str, label: &str) -> u64 {
     let def = prj.symbol(key).unwrap();
     let id = prj.new_id();
     prj.pages[0].symbols.push(SymbolInst {
@@ -34,7 +30,7 @@ fn wire(prj: &mut Project, x1: f32, y1: f32, x2: f32, y2: f32) -> u64 {
 }
 
 /// +24V → pin pair -X10:1 → coil -K1 at x = 100.
-fn pair_circuit(prj: &mut Project) -> (u64, u64) {
+pub(crate) fn pair_circuit(prj: &mut Project) -> (u64, u64) {
     sym(prj, "pot_24", 100.0, 76.0, "", "+24V");
     let w1 = wire(prj, 100.0, 80.0, 100.0, 96.0);
     sym(prj, "plug_pair", 100.0, 100.0, "-X10", "1");
@@ -43,12 +39,12 @@ fn pair_circuit(prj: &mut Project) -> (u64, u64) {
     (w1, w2)
 }
 
-fn plug_part(number: &str, pins: usize) -> Part {
+pub(crate) fn plug_part(number: &str, pins: usize) -> Part {
     Part { number: number.into(), functions: (1..=pins).map(|i| FunctionTemplate::new(FnKind::PlugPin, &i.to_string())).collect(), ..Default::default() }
 }
 
-fn assign(prj: &mut Project, tag: &str, part: Part) {
-    prj.devices.entry(tag.into()).or_default().parts.push(PartRef { number: part.number.clone(), count: 1, total:false });
+pub(crate) fn assign(prj: &mut Project, tag: &str, part: Part) {
+    prj.devices.entry(tag.into()).or_default().parts.push(PartRef { number: part.number.clone(), count: 1, total:false, ..Default::default() });
     prj.parts.push(part);
 }
 
@@ -202,7 +198,7 @@ fn a_plug_coupled_to_its_counterpart_joins_the_potential_pin_by_pin() {
     // The queries of the editor join them too.
     let mut q = openecraft_core::netlist::queries::NetQueries::default();
     q.sync(&prj);
-    assert!(q.netlists(&prj).0 == nl);
+    assert!(*q.netlists(&prj).0 == nl);
     // A sort of the pins and a rename keep the coupling.
     move_pin(&mut prj, "-X2", "2", Some("1")).unwrap();
     sort(&mut prj, "-X2");
@@ -211,14 +207,14 @@ fn a_plug_coupled_to_its_counterpart_joins_the_potential_pin_by_pin() {
     assert_eq!(counterpart(&prj, "-X2").as_deref(), Some("-X4"));
     assert_eq!(net_name(&prj, w1), "+24V");
     q.sync(&prj);
-    assert!(q.netlists(&prj).0 == Netlist::build(&prj, true));
+    assert!(*q.netlists(&prj).0 == Netlist::build(&prj, true));
 
     assert_eq!(uncouple(&mut prj, "-X4").as_deref(), Some("-X2"));
     assert_eq!((counterpart(&prj, "-X2"), counterpart(&prj, "-X4")), (None, None));
     assert!(prj.plugs.get("-X2").is_none() && prj.plugs.get("-X4").is_none(), "empty rows go");
     assert_ne!(net_name(&prj, w1), "+24V");
     q.sync(&prj);
-    assert!(q.netlists(&prj).0 == Netlist::build(&prj, true));
+    assert!(*q.netlists(&prj).0 == Netlist::build(&prj, true));
     assert_eq!(uncouple(&mut prj, "-X4"), None);
 }
 
@@ -272,12 +268,10 @@ fn deleting_a_coupled_plug_is_reported_once_and_uncoupling_clears_both_rows() {
 }
 
 #[test]
-fn a_coupled_plug_is_saved_in_format_11_and_read_back() {
+fn a_coupled_plug_is_saved_and_read_back() {
     let mut prj = Project::default();
     two_plugs(&mut prj);
-    assert!(prj.file_format() < openecraft_core::model::NEWEST_FORMAT);
     couple(&mut prj, "-X2", "-X3").unwrap();
-    assert_eq!(prj.file_format(), openecraft_core::model::NEWEST_FORMAT);
     let back = Project::from_json(&prj.to_json()).unwrap();
     assert_eq!(counterpart(&back, "-X2").as_deref(), Some("-X3"));
     assert_eq!(coupled(&back), coupled(&prj));

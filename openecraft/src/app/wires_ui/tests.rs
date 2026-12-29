@@ -1,23 +1,12 @@
 use super::*;
+use super::super::tests::opened_demo;
+use super::super::test_steps::project;
 // uses of the module
-use super::super::App;
 use crate::session::Session;
-use openecraft_core::model::Project;
-
-fn app() -> (egui::Context, App) {
-    let ctx = egui::Context::default();
-    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
-    app.replace_project(openecraft_core::sample::demo_project(), None);
-    (ctx, app)
-}
-
-fn project(session: &Session) -> Project {
-    Project::clone(&session.prj)
-}
 
 #[test]
 fn drawing_the_pane_writes_nothing() {
-    let (ctx, mut app) = app();
+    let (ctx, mut app) = opened_demo();
     let (rev, writes) = (app.session.history.rev, app.session.prj.writes());
     let before = project(&app.session);
     for _ in 0..2 {

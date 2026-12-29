@@ -54,12 +54,29 @@ PCT* muestra si cada lazo está planificado, en ingeniería o diseñado en el es
 **Preplanificación** (*Dispositivos › Preplanificación…*): la planta como árbol de
 segmentos (planta, área, unidad, …) con la función y el lugar heredados árbol abajo y los
 dispositivos planificados en ellos (designación, tipo, descripción, potencia, tensión,
-artículo, macro de página); la potencia planificada por segmento, plantillas de
+artículo, macro); la potencia planificada por segmento, plantillas de
 segmentos, el estado de cada dispositivo planificado frente al esquema (planificado,
 diseñado, artículo distinto; también una comprobación y el informe *Preplanificación*),
-páginas de esquema generadas a partir de las macros de página de los dispositivos aún no
+páginas de esquema generadas a partir de las macros de los dispositivos aún no
 diseñados, y el intercambio como CSV / Excel (comandos `preplanning`, `add_segment`,
 `plan_device`, …; herramientas `import_preplanning`, `generate_preplanning_pages`).
+Un dispositivo generado, o el que nombra el comando `refine_planned_device`, es el
+detalle de su dispositivo planificado: el dispositivo planificado conserva su ID, queda
+vinculado al dispositivo por ID (también tras renombrar el dispositivo) y le da su
+descripción y su artículo donde el dispositivo no los tiene.
+Los objetos de planificación son los tramos y, en un tramo, funciones, lazos, contenedores
+de planificación y planes de conexiones (`create_planning_object`; un objeto va en un tramo
+o en uno de sus contenedores, nunca en una función). Cada uno tiene un nivel de detalle
+(`set_planning_level`, 0 para el más grueso); la comprobación `preplanning` informa de un
+nivel por encima del ajuste `project.max_planning_level` (3 sin valor).
+Un objeto de planificación puede crearse a partir de una definición de tramo
+(`create_planning_object` con `definition`), un elemento de biblioteca con el tipo de
+objeto, valores predeterminados e hijos anidados; las definiciones integradas, una por tipo,
+tienen el tipo como clave (`segment`, `function`, …). Tras un detallado, `refinement_diff`
+lista los valores de planificación (descripción, artículo) cambiados desde la transferencia;
+un valor cambiado a mano en el equipo es un conflicto. `apply_refinement_update` aplica los
+demás en un paso y conserva los conflictos. La comprobación `preplanning` informa de un
+equipo que ya no existe, que no se vuelve a generar.
 
 ## Ingeniería unifilar / multifilar
 

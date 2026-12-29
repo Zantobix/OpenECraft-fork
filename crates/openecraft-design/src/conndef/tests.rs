@@ -269,7 +269,7 @@ fn a_number_on_a_point_takes_away_the_points_placed_for_others() {
     cd.bind(&prj.pages[0].wires);
     prj.pages[0].conn_defs.push(cd);
     let open = Netlist::build(&prj, false);
-    assert_eq!(crate::wirenum::numbers_of(&prj, &open.nets[open.wire_net[&10]]), ["W7"]);
+    assert_eq!(crate::wirenum::numbers_in(&prj, &Index::all(&prj), &open.nets[open.wire_net[&10]]), ["W7"]);
     assert_eq!(apply(&mut prj, &open, 0, 1), 0, "no wire changes");
     assert_eq!(prj.pages[0].conn_defs.iter().map(|c| c.id).collect::<Vec<_>>(), [23, 1]);
     let shown = crate::wirenum::wire_numbers(&prj, &open, Some(0));

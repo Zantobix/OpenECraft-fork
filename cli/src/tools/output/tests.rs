@@ -92,6 +92,21 @@ fn check_reports_the_template_and_arguments_of_an_issue() {
 }
 
 #[test]
+fn check_fails_on_the_severity_asked_for() {
+    let mut s = new_session();
+    assert!(run(&mut s, "check", json!({ "fail_on": "warning" })).is_ok());
+    run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "coil", "x": 100, "y": 100, "tag": "-K1" })).unwrap();
+    let c = run(&mut s, "check", json!({})).unwrap();
+    let (errors, warnings) = (c["errors"].as_u64().unwrap(), c["warnings"].as_u64().unwrap());
+    assert!(errors + warnings > 0, "{c}");
+    let failed = run(&mut s, "check", json!({ "fail_on": "warning" })).unwrap_err();
+    let last: Value = serde_json::from_str(failed.lines().last().unwrap()).unwrap();
+    assert_eq!((last["errors"].as_u64(), last["warnings"].as_u64()), (Some(errors), Some(warnings)));
+    assert_eq!(run(&mut s, "check", json!({ "fail_on": "error" })).is_err(), errors > 0);
+    assert!(run(&mut s, "check", json!({ "fail_on": "info" })).unwrap_err().contains("info"));
+}
+
+#[test]
 fn exporter_parameters_are_passed_as_options() {
     let mut s = session();
     run(&mut s, "new_project", json!({ "demo": true })).unwrap();
@@ -171,7 +186,7 @@ fn the_check_runs_on_a_scope_with_a_scheme() {
     // A scheme for this run only, as JSON or as a file; the project keeps its own.
     let off = json!({ "disabled": ["readability"] }).to_string();
     assert!(readability(&run(&mut s, "check", json!({ "scheme": off })).unwrap()).is_empty());
-    let file = temp_dir("check-scheme").join("scheme.json");
+    let file = temp_dir("check-scheme-of-a-run").join("scheme.json");
     std::fs::write(&file, &off).unwrap();
     assert!(readability(&run(&mut s, "check", json!({ "scheme": file.to_str().unwrap(), "pages": schematic[1] })).unwrap()).is_empty());
     assert!(openecraft_core::checks::is_enabled(s.project().unwrap(), "readability"));

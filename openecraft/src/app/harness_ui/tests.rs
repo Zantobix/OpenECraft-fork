@@ -1,10 +1,10 @@
 use super::*;
+use super::super::test_steps::{last_step, one_step, project};
 // uses of the module
 use crate::session::Session;
 use openecraft_api::Plugins;
 use openecraft_core::harness::topology;
 use openecraft_core::harness::{self, End, Fixing, Harness, Protection};
-use openecraft_core::model::Project;
 
 fn plugins() -> Plugins {
     Plugins::new(Vec::<String>::new())
@@ -14,37 +14,12 @@ fn session() -> Session {
     Session::new(openecraft_core::sample::demo_project(), None)
 }
 
-fn project(session: &Session) -> Project {
-    Project::clone(&session.prj)
-}
-
 fn pane_context() -> egui::Context {
     egui::Context::default()
 }
 
 fn input() -> egui::RawInput {
     egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 700.))), ..Default::default() }
-}
-
-/// The name of the last undo step.
-fn last_step(session: &Session) -> String {
-    session.history.log().entries().last().unwrap().txn.command.clone()
-}
-
-/// Runs `f`, checks that it wrote one undo step named `name` that takes the project back exactly, and redoes it.
-fn one_step<R>(session: &mut Session, name: &str, f: impl FnOnce(&mut Session) -> R) -> R {
-    let before = project(session);
-    let rev = session.history.rev;
-    let r = f(session);
-    let after = project(session);
-    assert_ne!(after, before, "the step changed the project");
-    assert_eq!(session.history.rev, rev + 1, "one undo step");
-    assert_eq!(last_step(session), name);
-    session.undo();
-    assert_eq!(project(session), before);
-    session.redo();
-    assert_eq!(project(session), after);
-    r
 }
 
 fn step(session: &mut Session, step: Step) -> Result<Option<String>, String> {
@@ -116,7 +91,7 @@ fn draw_sections(session: &mut Session, tag: &str, commands: bool) -> (Harness, 
 #[test]
 fn the_sections_change_a_copy_of_the_harness_only_by_what_the_user_does() {
     let mut session = session();
-    assert!(!session.prj.harnesses[0].connections.is_empty());
+    assert!(!session.prj.harnesses[0].wires.is_empty());
     let source = session.prj.harnesses[0].clone();
     let (h, steps) = draw_sections(&mut session, "-WH1", true);
     assert_eq!(h, source);
@@ -134,12 +109,14 @@ fn the_sections_change_a_copy_of_the_harness_only_by_what_the_user_does() {
 fn a_new_harness_is_one_named_step_and_gives_its_tag() {
     let mut session = session();
     let n = session.prj.harnesses.len();
-    let tag = one_step(&mut session, "add_harness", |s| step(s, Step::Add(String::new()))).unwrap().unwrap();
-    let again = one_step(&mut session, "add_harness", |s| step(s, Step::Add(String::new()))).unwrap().unwrap();
+    let tag = one_step(&mut session, "create_harness", |s| step(s, Step::Add(String::new()))).unwrap().unwrap();
+    let again = one_step(&mut session, "create_harness", |s| step(s, Step::Add(String::new()))).unwrap().unwrap();
     assert_ne!(tag, again);
     assert_eq!(session.prj.harnesses.len(), n + 2);
     let (a, b) = (harness(&session, &tag), harness(&session, &again));
     assert!(a.id != 0 && a.id != b.id);
+    // The tag counts as given automatically: its counter moved on (#1476).
+    assert!(session.prj.numbering.counters.values().flat_map(|c| c.keys()).any(|scope| scope.contains("-WH")), "{:?}", session.prj.numbering.counters);
 }
 
 #[test]
@@ -148,7 +125,7 @@ fn deleting_a_harness_is_one_named_step_and_a_stale_row_is_refused() {
     let (i, id) = row(&session, "-WH1");
     refused(&mut session, Step::Remove(i, id + 1));
     refused(&mut session, Step::Remove(i + 7, id));
-    one_step(&mut session, "remove_harness", |s| step(s, Step::Remove(i, id))).unwrap();
+    one_step(&mut session, "delete_harness", |s| step(s, Step::Remove(i, id))).unwrap();
     assert!(session.prj.harnesses.iter().all(|h| h.tag != "-WH1"));
     refused(&mut session, Step::Remove(i, id));
 }
@@ -157,12 +134,13 @@ fn deleting_a_harness_is_one_named_step_and_a_stale_row_is_refused() {
 fn taking_a_connection_out_is_one_named_step_and_a_connection_that_is_gone_is_refused() {
     let mut session = session();
     let (i, id) = row(&session, "-WH1");
-    let n = session.prj.harnesses[i].connections.len();
-    let k = harness::texts(&session.prj.harnesses[i].connections[0]);
+    let n = session.prj.harnesses[i].wires.len();
+    let k = Member::Wire(session.prj.harnesses[i].wires[0]);
     refused(&mut session, Step::Unassign(i, id + 1, k.clone()));
-    refused(&mut session, Step::Unassign(i, id, ["-nobody:1".into(), "-nobody:2".into()]));
-    one_step(&mut session, "unassign_harness_connection", |s| step(s, Step::Unassign(i, id, k.clone()))).unwrap();
-    assert_eq!(session.prj.harnesses[i].connections.len(), n - 1);
+    refused(&mut session, Step::Unassign(i, id, Member::Wire("999001:0-999002:1".parse().unwrap())));
+    refused(&mut session, Step::Unassign(i, id, Member::Line(999_001)));
+    one_step(&mut session, "assign_harness", |s| step(s, Step::Unassign(i, id, k.clone()))).unwrap();
+    assert_eq!(session.prj.harnesses[i].wires.len(), n - 1);
     refused(&mut session, Step::Unassign(i, id, k));
 }
 
@@ -291,10 +269,14 @@ fn typing_in_the_sections_is_one_step_when_it_ends() {
 #[test]
 fn a_length_that_is_not_a_number_neither_stops_the_edits_nor_the_steps() {
     let mut session = session();
-    let other = Harness { id: 77, tag: "-WH7".into(), length: f32::NAN, ..Default::default() };
-    session.prj.test_edit().harnesses.push(other);
-    session.prj.test_edit().harnesses[0].nodes.push(openecraft_core::model::harness::Node { id: "N1".into(), pos: [f32::NAN, 1.0, 2.0], ..Default::default() });
     session.commit(true);
+    // Others brought them: an edit made here cannot.
+    session.sync(|prj| {
+        let mut prj = prj.clone();
+        prj.harnesses.push(Harness { id: 77, tag: "-WH7".into(), length: f32::NAN, ..Default::default() });
+        prj.harnesses[0].nodes.push(openecraft_core::model::harness::Node { id: "N1".into(), pos: [f32::NAN, 1.0, 2.0], ..Default::default() });
+        prj
+    });
     let rev = session.history.rev;
     // Drawn and handed back as it is: nothing to write.
     let same = session.prj.harnesses.clone();
@@ -311,9 +293,9 @@ fn a_length_that_is_not_a_number_neither_stops_the_edits_nor_the_steps() {
     let (i, id) = row(&session, "-WH1");
     let n = session.prj.harnesses.len();
     step(&mut session, Step::Add(String::new())).unwrap();
-    assert_eq!((session.history.rev, last_step(&session)), (rev + 2, "add_harness".to_string()));
+    assert_eq!((session.history.rev, last_step(&session)), (rev + 2, "create_harness".to_string()));
     step(&mut session, Step::Remove(i, id)).unwrap();
-    assert_eq!((session.history.rev, last_step(&session)), (rev + 3, "remove_harness".to_string()));
+    assert_eq!((session.history.rev, last_step(&session)), (rev + 3, "delete_harness".to_string()));
     assert_eq!(session.prj.harnesses.len(), n);
     session.undo();
     session.undo();
@@ -382,4 +364,41 @@ fn a_tag_with_blanks_around_it_of_a_file_gets_its_own_message() {
     let (i, id) = row(&session, "-WH2 ");
     let err = step(&mut session, Step::Store(i, id)).unwrap_err();
     assert!(err.contains("blanks"), "{err}");
+}
+
+#[test]
+fn a_connection_of_an_older_file_that_names_nothing_is_taken_out() {
+    let mut session = session();
+    let (i, id) = row(&session, "-WH1");
+    let ends = ["-K99:1".to_string(), "-X99:2".to_string()];
+    session.prj.test_edit().harnesses[i].connections.push(ends.clone().map(Into::into));
+    session.commit(true);
+    one_step(&mut session, "unassign_harness_connection", |s| step(s, Step::Unassign(i, id, Member::Older(ends.clone())))).unwrap();
+    assert!(session.prj.harnesses[i].connections.is_empty());
+    refused(&mut session, Step::Unassign(i, id, Member::Older(ends)));
+}
+
+#[test]
+fn of_two_members_with_the_same_text_the_menu_removes_the_one_clicked() {
+    use super::super::test_steps::{choose, click, row_menu};
+    use openecraft_i18n::{tr, tr_fmt};
+    let mut prj = openecraft_core::sample::demo_project();
+    // Two cables of the same tag, as a merge may leave them.
+    let lines = [prj.new_id(), prj.new_id()];
+    let cable = prj.cables[0].clone();
+    prj.cables.extend(lines.map(|id| openecraft_core::model::Cable { id, tag: "-W900".into(), ..cable.clone() }));
+    let id = prj.new_id();
+    prj.harnesses = vec![Harness { id, tag: "-WH7".into(), lines: lines.to_vec(), ..Default::default() }];
+    let mut session = Session::new(prj, None);
+    session.analysis_now(&plugins());
+    assert_eq!(session.prj.harnesses[0].lines, lines);
+    let mut st = HarnessUi { sel: Some("-WH7".into()), ..Default::default() };
+    let ctx = pane_context();
+    let mut pane = |ui: &mut egui::Ui| {
+        harness_pane(&mut session, &plugins(), &mut st, ui);
+        session.prj.harnesses[0].lines.clone()
+    };
+    click(&ctx, &tr_fmt!("Connections ({})", 2), &mut pane);
+    assert_eq!(row_menu(&ctx, "-W900", 1, &mut pane), [tr("Remove from the harness")]);
+    assert_eq!(choose(&ctx, tr("Remove from the harness"), &mut pane).last(), Some(&vec![lines[0]]));
 }

@@ -76,10 +76,25 @@ tested.
 
 ## Later slices
 
-- **Slice 2:** a `numbering_scheme` library kind; optional `number` on user symbols, function definitions and
-  macros; `set_item_number`, `set_numbering_scheme` and a check `item_numbers` (duplicates, fit, points); a
-  `Registry` field for schemes of plugins; a format change with conversion tests; the project feature
-  `item_numbers` with the stored field.
+- **Slice 2, part 1 (3.7 PR 2):** optional `number` on the project's symbols and function definitions (left out
+  when empty); a project that holds one is written in format 2026.12.21, since 0.1.7 would drop it on a save,
+  every other project keeps its format;
+  `set_item_number` and `list_item_numbers` (plugin `numbering`); the check `item_numbers` (fit, duplicates per
+  kind, a function definition with a shipped definition's number, connection points); `define_function` and
+  `list_function_definitions` show the number; the Insert center shows and finds the numbers of project symbols.
+- **Slice 2, part 2 (3.7 PR 3, #1725):** the library kind `numbering_scheme` (`Project::numbering_schemes`, a row of
+  `held_kinds!`, folder layout 28) and `set_numbering_scheme`. Only the kinds whose items keep a number can have one
+  (`symbol`, `function_definition`): the numbers of the others are derived. A new scheme changes no number; the command
+  names the items that no longer fit and the check reports them, since refusing it would leave no way to change over.
+  Without a scheme of the project or its standards the shipped one applies.
+- **Slice 2, part 3 (built):** `Registry::numbering_schemes` (`numbering_schemes` of `describe`): schemes of plugins,
+  data only, listed by `list_numbering_schemes` under `offered` and copied into the project by `set_numbering_scheme`
+  with `scheme`, so that no project depends on a plugin for its numbers.
+- **Slice 2, part 4 (built):** the item number in the properties of the Symbol editor and of a project function
+  definition, set with `set_item_number`.
+- **Slice 2, part 5:** numbers of macros (their library is the user's, not
+  the project's); the project feature `item_numbers`; editing a scheme in the generic editor of the scheme kinds
+  (#1126).
 - **Slice 3:** the device list by product group; the Forms pane by frame and form numbers.
 - **Slice 4:** sort keys for drag-to-reorder in the tree; the item number as the key 3.6 resolves by.
 - **Slice 5:** the website's symbol pages by segment, with redirects from the old addresses.

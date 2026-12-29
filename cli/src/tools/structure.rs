@@ -33,7 +33,7 @@ pub static TOOLS: &[Tool] = &[
         name: "apply_structure_template",
         help: tr_const!("Applies a structure template: the aspects of the pages, its identifiers and the codes of its page aspects (document kinds)"),
         params: &[
-            optional("template", Kind::Str, tr_const!("Name of a built-in template (list_structure_templates)")),
+            optional("template", Kind::Str, tr_const!("Name of a built-in template (list_structure_templates)")).no_file(),
             optional("path", Kind::Str, tr_const!("Template file written by export_structure_template")),
         ],
         needs_project: true,
@@ -137,7 +137,7 @@ fn export_template(s: &mut Session, a: &Args) -> Result<Value, String> {
     let content = s.project()?.structures.to_json();
     match a.str("path") {
         Some(path) => {
-            std::fs::write(path, &content).map_err(|e| tr_fmt!("Cannot write {}: {}", path, openecraft_i18n::io_error(&e)))?;
+            super::write_output(path, &content)?;
             Ok(json!({ "path": path, "bytes": content.len() }))
         }
         None => serde_json::from_str(&content).map_err(|e| e.to_string()),

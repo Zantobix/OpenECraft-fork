@@ -400,7 +400,6 @@ Step by step	Krok po kroku
 Switch the language while you work: menus, generated reports and check messages follow at once. Try it, this page and the demos switch too.	Zmieniaj język podczas pracy: menu, generowane raporty i komunikaty kontroli zmieniają się natychmiast. Wypróbuj, ta strona i dema też się przełączają.
 Symbol libraries	Biblioteki symboli
 Symbol library	Biblioteka symboli
-Symbol: {}	Symbol: {}
 Tap to explore the panel	Dotknij, aby obejrzeć szafę
 Tap to work in the editor	Dotknij, aby pracować w edytorze
 Teach electrical planning with free, open source CAE software that runs in the browser: a tutorial, example projects from the first circuit up and 20 languages.	Ucz projektowania elektrycznego z bezpłatnym oprogramowaniem CAE open source działającym w przeglądarce: samouczek, projekty przykładowe od pierwszego obwodu i 20 języków.
@@ -543,6 +542,7 @@ within the limit	w granicach limitu
 {} electrical symbols of the category {}, drawn by OpenECraft, the free open source electrical CAE: {}	Symbole elektryczne ({}) kategorii {}, narysowane przez OpenECraft, bezpłatny elektryczny CAE open source: {}
 {} pages	Strony: {}
 {} projects that come with OpenECraft, from a lamp circuit to a whole building. Each has its sheets, its PDF and a link that opens it in the live demo.	Projekty dostarczane z OpenECraft ({}): od obwodu lampy po cały budynek. Każdy ma swoje arkusze, plik PDF i link, który otwiera go w demo na żywo.
+{} symbols	Symbole: {}
 {} symbols of the category {} with their drawings, identifying letters and connection points. They come with OpenECraft, free to use in your schematics.	Symbole ({}) kategorii {} z rysunkami, literami kodu i punktami połączeń. Są dostarczane z OpenECraft i można ich swobodnie używać we własnych schematach.
 {} – example project | OpenECraft	{} – projekt przykładowy | OpenECraft
 {} – schematic symbols | OpenECraft	{} – symbole schematów | OpenECraft

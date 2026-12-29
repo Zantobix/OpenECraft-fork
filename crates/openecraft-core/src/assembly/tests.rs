@@ -23,7 +23,7 @@ fn metering(ratings: AssemblyRatings) -> Project {
 fn line_ups_are_assemblies_with_the_ratings_of_their_left_enclosure() {
     let mut prj = Project::default();
     let cabinet = |id: u64, name: &str, bayed_to: u64| Enclosure { id, name: name.into(), bayed_to, ..Enclosure::default() };
-    prj.layout.enclosures = vec![cabinet(1, "+A1", 0), cabinet(2, "+A2", 1), cabinet(3, "+B1", 0)];
+    prj.layout.enclosures = vec![cabinet(1, "+A1", 0), cabinet(2, "+A2", 1), cabinet(3, "+B1", 0)].into();
     prj.layout.enclosures[0].ratings.current = 630.0;
     prj.layout.enclosures[1].ratings.current = 100.0;
     let room = crate::panel::new_room(&mut prj, "+R1", 4000.0, 3000.0, 2500.0);

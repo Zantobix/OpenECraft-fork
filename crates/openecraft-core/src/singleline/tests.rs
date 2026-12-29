@@ -12,7 +12,7 @@ fn wire(id: u64, a: P, b: P) -> Wire {
 /// Single-line diagram -Q1 → -K1 → -M1 on an overview page; the motor is shifted to
 /// the right so its conductors need a step.
 fn single_line_project() -> Project {
-    let mut prj = Project { pages: vec![Page::new(1, "1", "Feeder", PageKind::Overview)], next_id: 100, ..Default::default() };
+    let mut prj = Project { pages: vec![Page::new(1, "1", "Feeder", PageKind::Overview)].into(), next_id: 100, ..Default::default() };
     let pg = &mut prj.pages[0];
     pg.symbols.push(inst(2, "sl_cb", 40.0, 40.0, "-Q1"));
     pg.symbols.push(inst(3, "sl_contactor", 40.0, 64.0, "-K1"));
@@ -59,6 +59,11 @@ fn single_line_symbols_on_overview_pages_belong_to_the_devices() {
     assert_eq!(pairs, [("-Q1", "-K1"), ("-K1", "-M1")]);
 }
 
+/// The step marked the number of the page at `page` as given automatically.
+fn numbered(prj: &Project, page: usize) -> bool {
+    prj.numbering.given.iter().any(|g| g.group == crate::allocation::PAGE && g.scope == prj.pages[page].id.to_string() && g.value == prj.pages[page].name)
+}
+
 #[test]
 fn the_schematic_is_generated_from_the_single_line_diagram() {
     let mut prj = single_line_project();
@@ -66,6 +71,7 @@ fn the_schematic_is_generated_from_the_single_line_diagram() {
     let g = to_multiline(&mut prj, 0).unwrap();
     assert_eq!(g.page, 1);
     assert_eq!(prj.pages[1].kind, PageKind::Schematic);
+    assert!(numbered(&prj, 1));
     // Breaker, main contacts, motor and the contactor coil.
     assert_eq!(g.symbols, 4);
     assert!(g.skipped.is_empty());
@@ -93,7 +99,7 @@ fn the_schematic_is_generated_from_the_single_line_diagram() {
 
 #[test]
 fn the_single_line_diagram_is_generated_from_the_schematic() {
-    let mut prj = Project { pages: vec![Page::new(1, "1", "", PageKind::Schematic)], next_id: 100, ..Default::default() };
+    let mut prj = Project { pages: vec![Page::new(1, "1", "", PageKind::Schematic)].into(), next_id: 100, ..Default::default() };
     let pg = &mut prj.pages[0];
     pg.symbols.push(inst(2, "cb3", 40.0, 40.0, "-Q1"));
     pg.symbols.push(inst(3, "main3", 40.0, 60.0, "-K1"));
@@ -115,6 +121,7 @@ fn the_single_line_diagram_is_generated_from_the_schematic() {
     let g = to_singleline(&mut prj, 0).unwrap();
     assert_eq!(g.page, 1);
     assert_eq!(prj.pages[1].kind, PageKind::Overview);
+    assert!(numbered(&prj, 1));
     assert_eq!(g.symbols, 4);
     let sl = &prj.pages[1];
     let k1 = sl.symbols.iter().find(|s| s.tag == "-K1").unwrap();
@@ -170,7 +177,7 @@ fn function_texts_are_synchronized() {
 /// two points (1/3/5 on top, 2/4/6 below) and multi-line with a point per designation.
 fn imported_breakers(prj: &mut Project) {
     use crate::symlib::{UserPin, UserSymbol};
-    let pin = |x: f32, y: f32, label: &str| UserPin { pos: p(x, y), label: label.into(), internal: false };
+    let pin = |x: f32, y: f32, label: &str| UserPin { pos: p(x, y), label: label.into(), internal: false, ..Default::default() };
     let designations = ["1", "2", "3", "4", "5", "6"];
     prj.symbols.push(UserSymbol {
         key: "user:ema:breaker:2:0".into(),
@@ -205,7 +212,7 @@ fn stacked_pole_project() -> Project {
     for (i, x) in [40.0, 44.0, 48.0].into_iter().enumerate() {
         schematic.wires.push(wire(8 + i as u64, p(x, 48.0), p(x, 60.0)));
     }
-    prj.pages = vec![overview, schematic];
+    prj.pages = vec![overview, schematic].into();
     prj
 }
 
@@ -259,4 +266,23 @@ fn single_line_symbols_of_an_analysed_page_type_are_linked() {
     (prj.pages[0].kind, prj.pages[0].type_key) = (PageKind::Schematic, "draft".into());
     assert_eq!(single_line_links(&prj).len(), 2);
     assert_eq!(Index::build(&prj).devices.len(), 3);
+}
+
+#[test]
+fn devices_with_symbols_of_the_project_are_taken_over_or_named() {
+    let mut prj = Project { pages: vec![Page::new(1, "1", "Power", PageKind::Schematic)].into(), next_id: 100, ..Default::default() };
+    for (id, x, tag) in [(2, 40.0, "-Q1"), (3, 100.0, "-Q2"), (4, 160.0, "-Q3")] {
+        prj.pages[0].symbols.push(inst(id, "cb3", x, 80.0, tag));
+    }
+    let copy = crate::ops::copy_symbol_to_project(&mut prj, 0, &[3]).unwrap();
+    // A symbol drawn from nothing: what it is, nobody said.
+    let mut own = prj.symbols[0].clone();
+    own.key = "user:own".into();
+    prj.symbols.push(own);
+    prj.pages[0].symbols[2].sym = "user:own".into();
+    assert_ne!(prj.pages[0].symbols[1].sym, "cb3", "{copy:?}");
+    let made = to_singleline(&mut prj, 0).unwrap();
+    let drawn: Vec<_> = prj.pages[1].symbols.iter().map(|s| (s.tag.as_str(), s.sym.as_str())).collect();
+    assert_eq!(drawn, [("-Q1", "sl_cb"), ("-Q2", "sl_cb")]);
+    assert_eq!(made.skipped, ["-Q3"]);
 }

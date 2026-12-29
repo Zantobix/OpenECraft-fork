@@ -6,38 +6,15 @@
 
 use crate::ops::ClipExt;
 use openecraft_i18n::tr_fmt;
+use crate::macro_class::MacroClassExt;
+pub use crate::model::macros::{page_representation, Macro, MacroKind, MacroRepresentation, MacroVariant, ValueSet, FIRST_VARIANT, MULTI_LINE, PANEL_2D, PREPLANNING, REPRESENTATIONS, SINGLE_LINE};
 use crate::model::*;
 use crate::ops::{self, Clip};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
-pub enum MacroKind {
-    #[default]
-    Window,
-    Page,
-}
-
-/// Named values for the placeholders of a macro (e.g. "Pump 1.5 kW").
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
-#[serde(default)]
-pub struct ValueSet {
-    pub name: String,
-    pub values: BTreeMap<String, String>,
-}
-
-/// A further variant of a macro.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
-#[serde(default)]
-pub struct MacroVariant {
-    pub name: String,
-    pub description: String,
-    pub clip: Clip,
-    pub page_description: String,
-}
-
-/// Name of the variant a macro holds in its own items when none is given.
-pub const FIRST_VARIANT: &str = "A";
+mod eplan;
+pub use eplan::eplan_macros;
 
 /// A PXF window with several identified devices, or with connection symbols,
 /// interruption points, connection definition points or structure boxes, becomes a
@@ -77,15 +54,24 @@ fn native_items(prims: &mut Vec<crate::symbols::Prim>) -> (Vec<Shape>, Vec<TextI
         id += 1;
         id
     };
+    let typed = |mut shape: Shape, dash: crate::symbols::Dash| {
+        shape.dashed = !dash.is_solid();
+        // Dashed is the flag alone, as for a shape drawn on a page.
+        if shape.dashed && dash != crate::symbols::Dash::Dashed {
+            shape.line_type = dash.name().into();
+        }
+        shape
+    };
+    *prims = prims.iter().flat_map(Prim::one_coloured).collect();
     prims.retain(|prim| {
         match prim {
-            Prim::Line { a, b, dashed } => shapes.push(Shape { id: next(), kind: ShapeKind::Line, a: *a, b: *b, dashed: *dashed, ..Default::default() }),
-            Prim::Poly { pts, closed, fill } => shapes.push(poly(next(), pts, *closed, *fill, 0.0, None, false)),
-            Prim::Path { pts, closed, fill, color, width, dashed } => shapes.push(poly(next(), pts, *closed, *fill, *width, *color, *dashed)),
-            Prim::Circle { c, r, fill, color } => {
-                shapes.push(Shape { id: next(), kind: ShapeKind::Circle, a: *c, b: *c + crate::geom::p(*r, 0.0), fill: *fill, color: *color, ..Default::default() })
+            Prim::Line { a, b, dashed, color, width } => shapes.push(typed(Shape { id: next(), kind: ShapeKind::Line, a: *a, b: *b, color: *color, width: *width, ..Default::default() }, *dashed)),
+            Prim::Poly { pts, closed, fill, color, width, dashed, .. } => shapes.push(typed(poly(next(), pts, *closed, *fill, *width, *color), *dashed)),
+            Prim::Path { pts, closed, fill, color, width, dashed, .. } => shapes.push(typed(poly(next(), pts, *closed, *fill, *width, *color), *dashed)),
+            Prim::Circle { c, r, fill, color, width, dashed, .. } => {
+                shapes.push(typed(Shape { id: next(), kind: ShapeKind::Circle, a: *c, b: *c + crate::geom::p(*r, 0.0), fill: *fill, color: *color, width: *width, ..Default::default() }, *dashed))
             }
-            Prim::Text { pos, text, size, anchor, angle, color, .. } => {
+            Prim::Text { pos, text, size, anchor, angle, color, width_factor, .. } => {
                 // Upside-down text is turned half a turn and anchored on the other side,
                 // as a symbol draws its texts.
                 let mut angle = ((angle.unwrap_or_default() + 180.0).rem_euclid(360.0)) - 180.0;
@@ -100,7 +86,7 @@ fn native_items(prims: &mut Vec<crate::symbols::Prim>) -> (Vec<Shape>, Vec<TextI
                     };
                     valign = VAnchor::Bottom;
                 }
-                texts.push(TextItem { id: next(), pos: *pos, text: text.clone(), size: *size, align, valign, angle, color: *color, ..Default::default() })
+                texts.push(TextItem { id: next(), pos: *pos, text: text.clone(), size: *size, align, valign, angle, color: *color, width_factor: *width_factor, ..Default::default() })
             }
             _ => return true,
         }
@@ -109,13 +95,13 @@ fn native_items(prims: &mut Vec<crate::symbols::Prim>) -> (Vec<Shape>, Vec<TextI
     (shapes, texts)
 }
 
-fn poly(id: u64, pts: &[crate::geom::P], closed: bool, fill: bool, width: f32, color: Option<[u8; 3]>, dashed: bool) -> Shape {
+fn poly(id: u64, pts: &[crate::geom::P], closed: bool, fill: bool, width: f32, color: Option<[u8; 3]>) -> Shape {
     let kind = if closed && fill { ShapeKind::Polygon } else { ShapeKind::Polyline };
     let mut pts = pts.to_vec();
     if closed && !fill {
         pts.extend(pts.first().copied());
     }
-    Shape { id, kind, pts, width, color, dashed, fill: closed && fill, ..Default::default() }
+    Shape { id, kind, pts, width, color, fill: closed && fill, ..Default::default() }
 }
 
 fn window(v: &crate::symlib::ema::Variant) -> Macro {
@@ -161,32 +147,6 @@ pub fn eplan_window_of(value: &serde_json::Value) -> Option<(crate::symlib::ema:
     let v: crate::symlib::ema::Variant = serde::Deserialize::deserialize(value).ok()?;
     let m = eplan_window(&v)?;
     Some((v, m))
-}
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
-#[serde(default)]
-pub struct Macro {
-    pub name: String,
-    pub category: String,
-    pub description: String,
-    pub kind: MacroKind,
-    pub clip: Clip,
-    /// Page macros: description of the inserted page.
-    pub page_description: String,
-    pub value_sets: Vec<ValueSet>,
-    /// Name of the variant held in `clip` (empty: [`FIRST_VARIANT`]).
-    #[serde(skip_serializing_if = "String::is_empty")]
-    pub variant: String,
-    /// The other variants.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub variants: Vec<MacroVariant>,
-    /// User defined property definitions the values of the clip use.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub properties: Vec<crate::properties::PropDef>,
-    /// Inserting it draws the automatic connections of its items (EPLAN window macros
-    /// hold no wires).
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub autoconnect: bool,
 }
 
 /// The macro library (stored with the application, like the parts database).
@@ -332,6 +292,12 @@ fn each_named_tag(clip: &mut Clip, mut f: impl FnMut(&mut String)) {
     }
 }
 
+/// The texts of a planned device besides its tag that may hold placeholders (a tag is no
+/// `&mut` text: `conventions/structure_text.txt`).
+fn planned_texts(d: &mut crate::model::preplanning::PlannedDevice) -> [&mut String; 5] {
+    [&mut d.kind, &mut d.description, &mut d.voltage, &mut d.part, &mut d.macro_name]
+}
+
 /// Every other text of a clip that may hold placeholders.
 fn texts_mut(clip: &mut Clip) -> Vec<&mut String> {
     let mut v: Vec<&mut String> = Vec::new();
@@ -346,7 +312,7 @@ fn texts_mut(clip: &mut Clip) -> Vec<&mut String> {
         v.extend(definition.default_values.values_mut());
         v.extend(definition.pins.iter_mut().map(|pin|&mut pin.label));
         for primitive in &mut definition.prims {
-            match primitive {
+            match primitive.plain_mut() {
                 crate::symbols::Prim::Text {text,..}=>v.push(text),
                 crate::symbols::Prim::PropertyBlock(block)=>{
                     v.extend(block.rows.iter_mut().filter_map(|row|match row {
@@ -380,33 +346,138 @@ fn texts_mut(clip: &mut Clip) -> Vec<&mut String> {
     for part in &mut clip.parts {
         v.push(&mut part.number);
         v.push(&mut part.description);
+        v.extend(part.descriptions.values_mut());
     }
     v
 }
 
-impl Macro {
+/// Behaviour of [`Macro`] that needs more than the model.
+pub trait MacroExt {
     /// Placeholders used in the macro, sorted.
-    pub fn placeholders(&self) -> Vec<String> {
-        let mut clip = self.clip.clone();
+    fn placeholders(&self) -> Vec<String>;
+
+    /// Those of `values` the macro reads: its parameters and what fills a placeholder of it, in any of
+    /// its variants, or of a value it reads.
+    fn values_read(&self, values: &BTreeMap<String, String>) -> BTreeMap<String, String>;
+
+    /// The macro's items with the placeholders filled in (unknown ones stay); also in the
+    /// orders by designation of an older macro, which the paste turns into keys.
+    fn resolve(&self, values: &BTreeMap<String, String>) -> Clip;
+
+    /// Sets the items of a variant (adds it if new); the keys of its children go to the new items
+    /// ([`crate::macro_class::rematch`]). Returns whether it existed.
+    fn set_variant(&mut self, name: &str, description: String, clip: Clip, page_description: String) -> bool;
+
+    /// The panel layout representation with the placeholders of its tags and parts filled in.
+    fn panel(&self, values: &BTreeMap<String, String>) -> Option<crate::model::panel::PanelMacro>;
+
+    /// The planned devices of the pre-planning representation with the placeholders filled in.
+    fn planned(&self, values: &BTreeMap<String, String>) -> Option<Vec<crate::model::preplanning::PlannedDevice>>;
+
+    /// Sets the further representation `r` (or the macro's own items if they are of its type).
+    /// Returns whether the macro held that type.
+    fn set_representation(&mut self, r: MacroRepresentation) -> Result<bool, String>;
+
+    /// Takes over the user defined definitions of `prj` whose keys the values of the
+    /// clip use, so that inserting the macro into another project can bring them along.
+    fn include_properties(&mut self, prj: &Project);
+}
+
+impl MacroExt for Macro {
+    fn placeholders(&self) -> Vec<String> {
         let mut set = BTreeSet::new();
-        for t in texts_mut(&mut clip) {
-            scan(t, &mut set);
+        for clip in std::iter::once(&self.clip).chain(self.representations.iter().map(|r| &r.clip)) {
+            let mut clip = clip.clone();
+            for t in texts_mut(&mut clip) {
+                scan(t, &mut set);
+            }
+            each_named_tag(&mut clip, |t| scan(t, &mut set));
+            for tag in clip.devices.keys() {
+                scan(tag, &mut set);
+            }
+            for (tag,numbers) in &clip.device_part_additions {
+                scan(tag,&mut set);
+                for number in numbers {scan(number,&mut set);}
+            }
         }
-        each_named_tag(&mut clip, |t| scan(t, &mut set));
-        for tag in clip.devices.keys() {
-            scan(tag, &mut set);
-        }
-        for (tag,numbers) in &clip.device_part_additions {
-            scan(tag,&mut set);
-            for number in numbers {scan(number,&mut set);}
+        for r in &self.representations {
+            for i in r.panel.iter().flat_map(|p| &p.items) {
+                scan(&i.tag, &mut set);
+                scan(&i.part, &mut set);
+            }
+            for d in &r.planned {
+                scan(&d.tag, &mut set);
+                for t in planned_texts(&mut d.clone()) {
+                    scan(t, &mut set);
+                }
+            }
         }
         scan(&self.page_description, &mut set);
         set.into_iter().collect()
     }
 
-    /// The macro's items with the placeholders filled in (unknown ones stay); also in the
-    /// orders by designation of an older macro, which the paste turns into keys.
-    pub fn resolve(&self, values: &BTreeMap<String, String>) -> Clip {
+    fn panel(&self, values: &BTreeMap<String, String>) -> Option<crate::model::panel::PanelMacro> {
+        let mut m = self.representations.iter().find(|r| r.kind == PANEL_2D)?.panel.clone().filter(|p| !p.items.is_empty())?;
+        m.name = self.name.clone();
+        for i in &mut m.items {
+            let tag = fill(&i.tag, values);
+            i.set_tag(tag);
+            i.part = fill(&i.part, values);
+        }
+        Some(m)
+    }
+
+    fn planned(&self, values: &BTreeMap<String, String>) -> Option<Vec<crate::model::preplanning::PlannedDevice>> {
+        let r = self.representations.iter().find(|r| r.kind == PREPLANNING && !r.planned.is_empty())?;
+        Some(r.planned.iter().map(|d| {
+            let mut d = crate::model::preplanning::PlannedDevice { tag: fill(&d.tag, values), ..d.clone() };
+            for t in planned_texts(&mut d) {
+                *t = fill(t, values);
+            }
+            d
+        }).collect())
+    }
+
+    fn set_representation(&mut self, r: MacroRepresentation) -> Result<bool, String> {
+        if !REPRESENTATIONS.contains(&r.kind.as_str()) {
+            return Err(tr_fmt!("Unknown representation type: {}", r.kind));
+        }
+        if r.is_empty() {
+            return Err(tr_fmt!("The representation {} holds nothing", r.kind));
+        }
+        if r.kind == self.representation_key() {
+            let (own, page) = (self.main_variant().to_string(), self.page_description.clone());
+            return Ok(self.set_variant(&own, String::new(), r.clip, page));
+        }
+        let had = self.representations.iter().any(|x| x.kind == r.kind);
+        self.representations.retain(|x| x.kind != r.kind);
+        self.representations.push(r);
+        self.representations.sort_by_key(|x| REPRESENTATIONS.iter().position(|k| *k == x.kind));
+        Ok(had)
+    }
+
+    fn values_read(&self, values: &BTreeMap<String, String>) -> BTreeMap<String, String> {
+        // As [`fill`] finds them: any name in braces, wherever the drawings have it.
+        let mut texts = serde_json::to_string(&(&self.clip, &self.variants, &self.page_description)).unwrap_or_default();
+        let parameters = self.parameter_list();
+        let mut read = BTreeMap::new();
+        loop {
+            let more: Vec<_> = values
+                .iter()
+                .filter(|(k, _)| !read.contains_key(*k))
+                .filter(|(k, _)| parameters.iter().any(|p| p.name == **k) || texts.contains(serde_json::json!(format!("{{{k}}}")).to_string().trim_matches('"')))
+                .collect();
+            if more.is_empty() {
+                return read;
+            }
+            for (k, v) in more {
+                texts.push_str(&serde_json::json!(v).to_string());
+                read.insert(k.clone(), v.clone());
+            }
+        }
+    }
+
+    fn resolve(&self, values: &BTreeMap<String, String>) -> Clip {
         let mut clip = self.clip.clone();
         for t in texts_mut(&mut clip) {
             *t = fill(t, values);
@@ -420,85 +491,55 @@ impl Macro {
             levels: s.levels.into_iter().map(|(l, n)| (fill(&l, values), n)).collect(),
             ..s
         })).collect();
-        clip.plugs = clip.plugs.into_iter().map(|(tag, p)| (fill(&tag, values), crate::model::plugs::PlugData { order: labels(p.order), mate: None })).collect();
+        clip.plugs = clip.plugs.into_iter().map(|(tag, p)| (fill(&tag, values), crate::model::plugs::PlugData {
+            order: labels(p.order),
+            mate: None,
+            definition: p.definition.map(|d| crate::model::plugs::PlugDef {
+                text: fill(&d.text, values),
+                pins: d.pins.into_iter().map(|(l, k)| (fill(&l, values), k)).collect(),
+                ..d
+            }),
+        })).collect();
         clip.plc_cards = clip.plc_cards.into_iter().map(|(tag, card)| (fill(&tag, values), card)).collect();
         clip.device_part_additions=clip.device_part_additions.into_iter().map(|(tag,numbers)|(fill(&tag,values),numbers.into_iter().map(|number|fill(&number,values)).collect())).collect();
         clip
     }
 
-    /// Name of the variant held in the macro's own items.
-    pub fn main_variant(&self) -> &str {
-        if self.variant.is_empty() { FIRST_VARIANT } else { &self.variant }
-    }
-
-    /// All variant names, the macro's own first.
-    pub fn variant_names(&self) -> Vec<String> {
-        std::iter::once(self.main_variant().to_string()).chain(self.variants.iter().map(|v| v.name.clone())).collect()
-    }
-
-    /// The macro as variant `name` (its items, page and variant description); `None`
-    /// if there is no such variant. An empty name is the macro's own variant.
-    pub fn with_variant(&self, name: &str) -> Option<Macro> {
-        if name.is_empty() || name == self.main_variant() {
-            return Some(Macro { variants: Vec::new(), ..self.clone() });
+    fn set_variant(&mut self, name: &str, description: String, mut clip: Clip, page_description: String) -> bool {
+        if let Some(old) = self.drawn(name) {
+            crate::macro_class::bring_parts(self, &old.clip, &mut clip);
         }
-        let v = self.variants.iter().find(|v| v.name == name)?;
-        Some(Macro {
-            clip: v.clip.clone(),
-            page_description: v.page_description.clone(),
-            description: if v.description.is_empty() { self.description.clone() } else { v.description.clone() },
-            variant: v.name.clone(),
-            variants: Vec::new(),
-            ..self.clone()
-        })
-    }
-
-    /// Sets the items of a variant (adds it if new). Returns whether it existed.
-    pub fn set_variant(&mut self, name: &str, description: String, clip: Clip, page_description: String) -> bool {
         if name == self.main_variant() {
+            self.children = crate::macro_class::rematch(&self.clip, &self.children, &clip);
             self.clip = clip;
             self.page_description = page_description;
             return true;
         }
         match self.variants.iter_mut().find(|v| v.name == name) {
             Some(v) => {
+                v.children = crate::macro_class::rematch(&v.clip, &v.children, &clip);
                 v.clip = clip;
                 v.page_description = page_description;
                 v.description = description;
                 true
             }
             None => {
-                self.variants.push(MacroVariant { name: name.to_string(), description, clip, page_description });
+                let v = MacroVariant { name: name.to_string(), description, clip, page_description, ..Default::default() };
+                self.variants.push(crate::macro_class::keyed(v, &self.clip, &self.children));
                 self.variants.sort_by(|a, b| natural_cmp(&a.name, &b.name));
                 false
             }
         }
     }
 
-    /// Removes a further variant (the macro's own variant stays).
-    pub fn remove_variant(&mut self, name: &str) -> bool {
-        let n = self.variants.len();
-        self.variants.retain(|v| v.name != name);
-        n != self.variants.len()
-    }
-
-    /// Number of symbols / wires / texts and graphics.
-    pub fn summary(&self) -> String {
-        let c = &self.clip;
-        tr_fmt!("{} symbols, {} wires, {} texts / graphics", c.symbols.len(), c.wires.len(), c.texts.len() + c.shapes.len())
-    }
-}
-
-impl Macro {
-    /// Takes over the user defined definitions of `prj` whose keys the values of the
-    /// clip use, so that inserting the macro into another project can bring them along.
-    pub fn include_properties(&mut self, prj: &Project) {
+    fn include_properties(&mut self, prj: &Project) {
         let used: BTreeSet<&str> = std::iter::once(&self.clip)
             .chain(self.variants.iter().map(|v| &v.clip))
             .flat_map(|clip| {
                 clip.symbols
                     .iter()
-                    .flat_map(|s| s.values.keys())
+                    // The keys of the fields of a symbol are built in.
+                    .flat_map(|s| s.values.rest().keys())
                     .chain(clip.devices.values().flat_map(|d| d.values.keys()))
                     .chain(clip.cables.iter().flat_map(|c| c.values.keys()))
                     .chain(clip.regions.iter().flat_map(|r| r.values.keys()))
@@ -603,21 +644,138 @@ pub fn capture(prj: &Project, page_i: usize, items: Option<&BTreeSet<u64>>, name
         }
     };
     m.clip.include_project_data(prj);
+    crate::line::give_shown(prj, &mut m.clip.wires);
     m.include_properties(prj);
     Ok(m)
 }
 
+/// The macro `name` the project keeps: one with parameters, or one a configuration can contain.
+pub fn kept<'a>(prj: &'a Project, name: &str) -> Option<&'a Macro> {
+    prj.component_classes.iter().find(|m| m.name == name).map(|m| &**m)
+}
+
+/// The library kind of the window and page macros (`openecraft_model::model::standards`).
+pub const LIBRARY_KIND: &str = "component_class";
+
+/// The macro `name` the standards of the project decide on, whatever the macro library holds: that of a standard
+/// other than General, or the one it is pinned to.
+pub fn of_standards<'a>(prj: &'a Project, name: &str) -> Option<&'a Macro> {
+    prj.resolve(LIBRARY_KIND, name).filter(|r| r.pinned || r.standard != standards::GENERAL)?;
+    prj.library_component_class(name)
+}
+
+/// The macro `name` the project has itself, whatever the macro library holds: that of its standards, else its copy.
+pub fn of_project<'a>(prj: &'a Project, name: &str) -> Option<&'a Macro> {
+    of_standards(prj, name).or_else(|| kept(prj, name))
+}
+
+/// The macro `name`, the one lookup of everything that inserts, updates or generates by name: that of the project's
+/// standards ([`of_standards`]), else that of the macro library `lib`, else the copy the project keeps ([`kept`]). The
+/// library comes before the copy, so that a macro changed there reaches the project that uses it.
+pub fn find<'a>(prj: &'a Project, lib: &'a MacroLibrary, name: &str) -> Option<&'a Macro> {
+    of_standards(prj, name).or_else(|| lib.get(name)).or_else(|| kept(prj, name))
+}
+
+/// Every macro that can be inserted, each as [`find`] gives it: those of `lib` in their order, then those only the
+/// project has.
+pub fn available<'a>(prj: &'a Project, lib: &'a MacroLibrary) -> Vec<&'a Macro> {
+    let own = prj.resolved_items(LIBRARY_KIND, |s| s.component_class);
+    if own.is_empty() {
+        return lib.macros.iter().collect();
+    }
+    let listed: BTreeSet<&str> = lib.macros.iter().map(|m| m.name.as_str()).collect();
+    // As `of_standards` tells, without looking every name up in every standard: panes ask for this each frame.
+    let general: BTreeSet<*const Macro> = prj.component_classes.iter().map(|m| std::ptr::from_ref(&**m)).collect();
+    let decided = |m: &&Macro| !general.contains(&std::ptr::from_ref(*m)) || prj.standards.pin(LIBRARY_KIND, &m.name) == Some(standards::GENERAL);
+    let first: BTreeMap<&str, &Macro> = own.iter().map(|m| &***m).filter(decided).map(|m| (m.name.as_str(), m)).collect();
+    let library = lib.macros.iter().map(|m| first.get(m.name.as_str()).copied().unwrap_or(m));
+    library.chain(own.into_iter().map(|m| &**m).filter(|m| !listed.contains(m.name.as_str()))).collect()
+}
+
+/// Keeps the macro `m` in the project that uses it if it has parameters, in place of the one of its name. One of
+/// another standard stays there alone, and a copy the project is pinned to is not replaced.
+pub fn keep(prj: &mut Project, m: &Macro) {
+    if m.is_class() && of_standards(prj, &m.name).is_none() {
+        put(prj, m);
+    }
+}
+
+/// The macro `m` as a project keeps it: whatever variant or representation type was asked for, and one without parameters with a key for
+/// each of its symbols.
+pub fn as_kept(m: &Macro) -> Macro {
+    let mut m = Macro { wanted: String::new(), shown: String::new(), ..m.clone() };
+    if !m.is_class() {
+        m.name_children();
+    }
+    m
+}
+
+/// Keeps the macro `m`, which has all its variants, in the project in place of the one of its name. One of another
+/// standard stays there alone: General's copy is the project's own.
+pub(crate) fn put(prj: &mut Project, m: &Macro) {
+    if prj.shadowed(LIBRARY_KIND, &m.name).is_some() {
+        return;
+    }
+    let m = as_kept(m);
+    match prj.component_classes.iter_mut().find(|k| k.name == m.name) {
+        Some(k) if **k == m => {}
+        Some(k) => *k = m.into(),
+        None => prj.component_classes.push(m.into()),
+    }
+}
+
 /// Inserts a page macro as a new schematic page after page `after`, in the structure
-/// of the macro's page. Returns the index of the new page.
-pub fn insert_page(prj: &mut Project, after: usize, m: &Macro, values: &BTreeMap<String, String>) -> usize {
-    let clip = m.resolve(values);
+/// of the macro's page; one with parameters gets a macro box. Its single-line drawing, inserted after an overview page or
+/// as the macro's own type, becomes an overview page (roadmap 4.2). Returns the index
+/// of the new page; refused for values the macro does not take ([`MacroClassExt::placed`]).
+pub fn insert_page(prj: &mut Project, after: usize, m: &Macro, values: &BTreeMap<String, String>) -> Result<usize, String> {
+    let after_overview = prj.pages.get(after).is_some_and(|p| p.kind == PageKind::Overview);
+    insert_drawing(prj, after, m, values, after_overview)
+}
+
+/// Adds a page macro as a new last page, for pages that are generated: whatever page is the last
+/// one now, the macro's own type decides the kind of the new one. Returns its index.
+pub fn append_page(prj: &mut Project, m: &Macro, values: &BTreeMap<String, String>) -> Result<usize, String> {
+    let last = prj.pages.len().saturating_sub(1);
+    insert_drawing(prj, last, m, values, false)
+}
+
+/// [`insert_page`] with the single-line drawing of the macro if it has one and `overview` asks for it.
+fn insert_drawing(prj: &mut Project, after: usize, m: &Macro, values: &BTreeMap<String, String>, overview: bool) -> Result<usize, String> {
+    let single = (overview || m.representation_key() == SINGLE_LINE).then(|| m.as_representation(SINGLE_LINE)).flatten();
+    let kind = if single.is_some() { PageKind::Overview } else { PageKind::Schematic };
+    let m = single.as_ref().unwrap_or(m);
+    let crate::macro_class::Placed { clip, page_description, .. } = m.placed(prj, values)?;
+    let at = insert_clip_page(prj, after, &clip, &page_description, kind);
+    if m.is_class() {
+        let ids = ops::all_ids(&prj.pages[at]).into_iter().collect();
+        crate::macro_boxes::record(prj, at, m, values, &ids);
+    }
+    Ok(at)
+}
+
+/// [`insert_page`] with the items `clip` as they are, on a page of the kind `kind`.
+pub fn insert_clip_page(prj: &mut Project, after: usize, clip: &Clip, page_description: &str, kind: PageKind) -> usize {
     let at = (after + 1).min(prj.pages.len());
     let id = prj.new_id();
-    let mut page = Page::new(id, &ops::next_page_name(prj, at), &fill(&m.page_description, values), PageKind::Schematic);
-    clip.structure().apply_to(&mut page);
+    let page = Page::new(id, &ops::next_page_name(prj, at), "", kind);
     ops::insert_page(prj, at, page);
+    prj.page_number_given(at);
+    fill_page(prj, at, clip, page_description);
+    at
+}
+
+/// The kind of a page made of the own items of the page macro `m`.
+pub fn page_kind(m: &Macro) -> PageKind {
+    if m.representation_key() == SINGLE_LINE { PageKind::Overview } else { PageKind::Schematic }
+}
+
+/// Puts the items `clip` of a page macro on the empty page `at` and gives it their structure.
+pub fn fill_page(prj: &mut Project, at: usize, clip: &Clip, page_description: &str) {
+    let page = &mut prj.pages[at];
+    page.description = page_description.into();
+    clip.structure().apply_to(page);
     // Items keep their position on the page.
     let origin = clip.bounds().min;
-    ops::paste(prj, at, &clip, origin);
-    at
+    ops::paste(prj, at, clip, origin);
 }

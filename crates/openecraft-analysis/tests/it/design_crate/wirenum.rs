@@ -1,12 +1,7 @@
-#![allow(unused_imports)]
 use openecraft_core::wirenum::*;
 // uses of the module
 use openecraft_core::model::*;
-
-use openecraft_core::netlist::{Net, Netlist, PinRef};
-
-use std::borrow::Cow;
-
+use openecraft_core::netlist::{Net, Netlist};
 use std::collections::{HashMap, HashSet};
 use openecraft_core::sample::demo_project;
 use openecraft_core::symbols::{Func};
@@ -37,8 +32,9 @@ fn sequential_numbers_are_unique_per_connection() {
     let n = renumber(&mut prj, &open, &bridged, false);
     assert_eq!(n, numbered(&open).len());
     let mut seen = HashSet::new();
+    let points = openecraft_core::model::connection::Index::all(&prj);
     for net in numbered(&open) {
-        let numbers = numbers_of(&prj, net);
+        let numbers = numbers_in(&prj, &points, net);
         assert_eq!(numbers.len(), 1, "one number for all wires of a connection");
         assert!(seen.insert(numbers[0].clone()), "{} used twice", numbers[0]);
     }
@@ -153,7 +149,7 @@ fn format_digits_step_and_skipped_kinds() {
 
 /// -K1:A1 looped over -K2:A1 to -K3:A1, with -K4:A1 on a T-junction of the first
 /// wire.
-fn looped() -> Project {
+pub(crate) fn looped() -> Project {
     use openecraft_core::geom::p;
     let mut prj = Project::default();
     let page = &mut prj.pages[0];
@@ -306,7 +302,7 @@ fn feed_through_terminals_pass_the_number_on() {
     let total = renumber(&mut prj, &open, &bridged, false);
     assert_ne!(number_at(&prj, terminal, 0), number_at(&prj, terminal, 1));
     let warned = |prj: &Project| {
-        openecraft_analysis::checks::check_wires(prj, &bridged, &open).iter().filter(|i| i.message().contains("through the terminals of")).count()
+        openecraft_analysis::checks::check_wires(prj, &bridged, &open, &[]).iter().filter(|i| i.message().contains("through the terminals of")).count()
     };
     assert_eq!(warned(&prj), 0);
 
@@ -339,4 +335,78 @@ fn feed_through_terminals_pass_the_number_on() {
     prj.wire_numbering.per = NumberPer::Connection;
     renumber(&mut prj, &open, &bridged, true);
     assert_ne!(number_at(&prj, terminal, 0), number_at(&prj, terminal, 1));
+}
+
+#[test]
+fn the_wires_of_a_net_are_found_in_any_order() {
+    let prj = openecraft_core::sample::demo_project();
+    let mut net = openecraft_core::netlist::Net { wires: prj.pages.iter().enumerate().flat_map(|(i, pg)| pg.wires.iter().map(move |w| (i, w.id))).collect(), ..Default::default() };
+    let mut ids: Vec<u64> = net.wires.iter().map(|w| w.1).collect();
+    ids.sort_unstable();
+    // A wire deleted since the netlist was built is left out.
+    net.wires.insert(1, (0, u64::MAX));
+    for _ in 0..2 {
+        assert_eq!(openecraft_core::wirenum::wires_of(&prj, &net).iter().map(|w| w.id).collect::<Vec<_>>(), ids);
+        net.wires.reverse();
+    }
+}
+
+#[test]
+#[allow(deprecated)]
+fn a_number_comes_from_a_point_on_the_wire_else_from_the_wire_of_the_lowest_id() {
+    let p = openecraft_core::geom::p;
+    let mut prj = Project::default();
+    for (id, number) in [(8, "W8"), (7, "W7"), (9, "W9")] {
+        prj.pages[0].wires.push(Wire { id, a: p(10., 10. * id as f32), b: p(50., 10. * id as f32), number: number.into(), ..Default::default() });
+    }
+    let net = Net { wires: vec![(0, 8), (0, 7), (0, 9)], ..Default::default() };
+    assert_eq!(number_of(&prj, &net), "W7");
+    // A point that names a wire it does not lie on gives nothing.
+    prj.pages[0].conn_defs.push(ConnDef { id: 20, pos: p(30., 200.), line: 8, t: 0.5, number: "P".into(), ..Default::default() });
+    assert_eq!(number_of(&prj, &net), "W7");
+    prj.pages[0].conn_defs[0].pos = p(30., 80.);
+    assert_eq!(number_of(&prj, &net), "P");
+}
+
+#[test]
+fn the_wire_numbers_of_a_page_are_those_of_the_project_while_the_netlist_stays() {
+    let mut prj = openecraft_core::sample::demo_project();
+    let open = Netlist::build(&prj, false);
+    let check = |prj: &Project, what: &str| {
+        let all = wire_numbers(prj, &open, None);
+        for i in 0..prj.pages.len() {
+            let of_page: HashMap<u64, String> = prj.pages[i].wires.iter().filter_map(|w| all.get_key_value(&w.id)).map(|(id, n)| (*id, n.clone())).collect();
+            assert_eq!(wire_numbers(prj, &open, Some(i)), of_page, "{what}: page {i}");
+        }
+        for (i, _) in prj.pages.iter().enumerate() {
+            let on: Vec<&Net> = open.nets.iter().filter(|n| n.wires.iter().any(|w| w.0 == i)).collect();
+            assert!(open.nets_on(i).eq(on), "the nets of page {i} in their order");
+        }
+    };
+    check(&prj, "as built");
+    let net = open.nets.iter().find(|n| n.wires.windows(2).any(|w| w[0].0 != w[1].0)).expect("a net on several pages");
+    let pages: HashSet<usize> = net.wires.iter().map(|w| w.0).collect();
+    for &(page, line) in &net.wires {
+        let pos = prj.pages[page].wires.iter().find(|w| w.id == line).unwrap().point_at(0.5);
+        let id = prj.new_id();
+        prj.pages[page].conn_defs.push(ConnDef { id, pos, line, t: 0.5, number: format!("N{id}"), ..Default::default() });
+        check(&prj, "a point on a wire");
+        assert!(wire_numbers(&prj, &open, Some(page)).contains_key(&line));
+    }
+    for &page in &pages {
+        prj.pages[page].conn_defs.clear();
+    }
+    check(&prj, "no points");
+    #[allow(deprecated)]
+    let number = |prj: &mut Project, (page, id): (usize, u64)| prj.pages[page].wires.iter_mut().find(|w| w.id == id).unwrap().number = "W1".into();
+    number(&mut prj, *net.wires.last().unwrap());
+    check(&prj, "a number on a wire");
+    assert_eq!(wire_numbers(&prj, &open, Some(net.wires[0].0))[&net.wires[0].1], "W1");
+}
+
+#[test]
+fn a_net_whose_wires_come_back_to_a_page_is_on_it_once() {
+    let mut open = Netlist::default();
+    open.nets.push(Net { wires: vec![(0, 1), (1, 2), (0, 3)], ..Default::default() });
+    assert_eq!([0, 1, 2].map(|page| open.nets_on(page).count()), [1, 1, 0]);
 }

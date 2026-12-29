@@ -124,9 +124,9 @@ pub(super) fn stroke(pens: &[Pen], pen: i32) -> (f32, Option<[u8; 3]>, bool) {
 fn outline(pts: Vec<P>, closed: bool, fill: bool, pens: &[Pen], pen: i32) -> Prim {
     let (width, color, dashed) = stroke(pens, pen);
     if width > 0.0 || color.is_some() || dashed {
-        Prim::Path { pts, closed, fill, color, width, dashed }
+        Prim::Path { pts, closed, fill, color, width, dashed: dashed.into(), paint: Default::default() }
     } else {
-        Prim::Poly { pts, closed, fill }
+        Prim::Poly { pts, closed, fill, color: None, width: 0.0, dashed: Default::default(), paint: Default::default() }
     }
 }
 
@@ -162,9 +162,9 @@ pub(super) fn draw(sym: &Symbol, variant: i32, options: u32, alternative: i32, p
             kind::LINE => {
                 let (width, color, dashed) = stroke(pens, r.pen);
                 out.prims.push(if width > 0.0 || color.is_some() {
-                    Prim::Path { pts: vec![at(0), at(1)], closed: false, fill: false, color, width, dashed }
+                    Prim::Path { pts: vec![at(0), at(1)], closed: false, fill: false, color, width, dashed: dashed.into(), paint: Default::default() }
                 } else {
-                    Prim::Line { a: at(0), b: at(1), dashed }
+                    Prim::Line { a: at(0), b: at(1), dashed: dashed.into(), color: None, width: 0.0 }
                 });
             }
             kind::CURVE => out.prims.push(outline(bezier(at(0), at(1), at(2), at(3)), false, false, pens, r.pen)),
@@ -175,7 +175,7 @@ pub(super) fn draw(sym: &Symbol, variant: i32, options: u32, alternative: i32, p
                 let (w, h) = ((b.x - a.x).abs(), (b.y - a.y).abs());
                 let plain = stroke(pens, r.pen) == (0.0, None, false);
                 out.prims.push(if (w - h).abs() < 0.05 && plain {
-                    Prim::Circle { c: (a + b) * 0.5, r: w / 2.0, fill: r.filled, color: None }
+                    Prim::Circle { c: (a + b) * 0.5, r: w / 2.0, fill: r.filled, color: None, width: 0.0, dashed: Default::default(), paint: Default::default() }
                 } else {
                     outline(ellipse(a, b), true, r.filled, pens, r.pen)
                 });
@@ -194,7 +194,7 @@ pub(super) fn draw(sym: &Symbol, variant: i32, options: u32, alternative: i32, p
                 if r.angle != 0 && r.turn == 2 {
                     // Written upwards from the lower end of the rectangle.
                     let pos = p(a.x.min(b.x) + height / 2.0, a.y.max(b.y));
-                    out.prims.push(Prim::Text { pos, text: t, size, anchor: Anchor::Left, angle: Some(90.0), color: None, valign: crate::symbols::VAlign::Middle });
+                    out.prims.push(Prim::Text { pos, text: t, size, anchor: Anchor::Left, angle: Some(90.0), color: None, width_factor: 1.0 });
                     continue;
                 }
                 let x = match align {
@@ -204,12 +204,12 @@ pub(super) fn draw(sym: &Symbol, variant: i32, options: u32, alternative: i32, p
                 };
                 for (i, line) in t.lines().enumerate().filter(|(_, l)| !l.trim().is_empty()) {
                     let pos = p(x, a.y.min(b.y) + height / lines * (i as f32 + 0.5));
-                    out.prims.push(Prim::Text { pos, text: line.trim().to_string(), size, anchor: align, angle: (r.turn == 2).then_some(0.0), color: None, valign: crate::symbols::VAlign::Middle });
+                    out.prims.push(Prim::Text { pos, text: line.trim().to_string(), size, anchor: align, angle: (r.turn == 2).then_some(0.0), color: None, width_factor: 1.0 });
                 }
             }
             kind::PIN => {
                 if r.pts[0] != r.pts[1] {
-                    out.prims.push(Prim::Line { a: at(0), b: at(1), dashed: false });
+                    out.prims.push(Prim::Line { a: at(0), b: at(1), dashed: Default::default(), color: None, width: 0.0 });
                 }
                 out.pins.push(Pin { number: r.pin, pos: at(0), name: text(r.text) });
             }

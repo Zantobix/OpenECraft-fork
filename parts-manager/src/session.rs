@@ -107,14 +107,22 @@ impl Session {
         })
     }
 
+    /// Part-number consistency of the draft. A server of one's own only warns: the part
+    /// can still be saved. A server of the shared parts refuses the same findings.
+    pub fn consistency_findings(&self) -> Vec<openecraft_parts::quality::Finding> {
+        self.draft.as_ref().map(|d| openecraft_parts::quality::consistency(&d.part, false)).unwrap_or_default()
+    }
+
     /// Why the draft cannot be saved, if it cannot.
     pub fn save_problem(&self) -> Option<&'static str> {
         let d = self.draft.as_ref()?;
         if d.part.number.trim().is_empty() {
             Some("The part number must not be empty")
+        } else if !openecraft_parts::quality::number_problems(&d.part.number).is_empty() {
+            Some("The part number is not allowed")
         } else if self.number_taken() {
             Some("Part number already exists")
-        } else if d.part.links.iter().any(|l| !l.is_web()) {
+        } else if d.part.links.iter().any(|l| !l.is_web() || !l.archive_is_web()) {
             Some(openecraft_i18n::tr_const!("Every link needs a web address (http, https)"))
         } else {
             None
@@ -155,18 +163,23 @@ impl Session {
         self.draft = Some(Draft { original: None, part: Part { number, manufacturer: "NEW".into(), ..Default::default() } });
     }
 
+    /// Starts a new shared accessory list (roadmap F13.4).
+    pub fn new_accessory_list(&mut self) {
+        self.draft = Some(Draft { original: None, part: openecraft_ui::part_editor::new_accessory_list(openecraft_core::parts::new_list_key()) });
+    }
+
     /// Starts a new part as a copy of the draft.
     pub fn copy_part(&mut self) {
         if let Some(d) = &self.draft {
             let mut part = d.part.clone();
-            part.number = unique_number(&self.parts, &format!("{}_COPY", part.number));
+            part.number = if part.is_accessory_list() { openecraft_core::parts::new_list_key() } else { unique_number(&self.parts, &format!("{}_COPY", part.number)) };
             self.draft = Some(Draft { original: None, part });
         }
     }
 
     /// All parts as a parts database (export).
     pub fn database(&self) -> PartsDb {
-        PartsDb { parts: self.parts.clone() }
+        PartsDb::new(self.parts.clone())
     }
 
     /// Opens a server catalog, or starts a new one (`None`) for `manufacturer`.
@@ -200,7 +213,7 @@ impl Session {
             return Err("A catalog with this id exists already");
         }
         c.links.retain(|l| !l.url.trim().is_empty());
-        if c.links.iter().any(|l| !l.is_web()) {
+        if c.links.iter().any(|l| !l.is_web() || !l.archive_is_web()) {
             return Err(openecraft_i18n::tr_const!("Every link needs a web address (http, https)"));
         }
         Ok(c)
@@ -254,7 +267,10 @@ impl Session {
         }).partition(|f| f.data.len() <= openecraft_parts::api::MAX_BODY);
         self.pending_files = files;
         self.skipped_files = skipped.into_iter().map(|f| f.name).collect();
-        let mut batches = openecraft_parts::api::import_batches(merged.parts).into_iter();
+        // Variants after the parts they belong to: the server lets a stored variant follow a part that comes in a later batch.
+        let mut parts = merged.parts;
+        parts.sort_by_key(Part::is_variant);
+        let mut batches = openecraft_parts::api::import_batches(parts).into_iter();
         let first = batches.next().unwrap_or_default();
         self.pending_parts = batches.rev().collect();
         Ok(first)

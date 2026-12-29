@@ -147,8 +147,13 @@ gestionado de Access, de modo que el servidor toma el usuario de ese token:
   `127.0.0.1`, para que nadie más le envíe tokens.
 - Detrás de cloudflared todas las peticiones proceden de `127.0.0.1`: inicie cada servidor
   con `--trusted-proxy 127.0.0.1` (`trusted_proxies` en el archivo de configuración) para
-  que los inicios de sesión fallidos se cuenten para el cliente de `CF-Connecting-IP` (o la
-  última dirección de `X-Forwarded-For`).
+  que los inicios de sesión fallidos se cuenten para el cliente, la última dirección de
+  `X-Forwarded-For`, que añade Cloudflare. Con otro proxy entre cloudflared y el servidor,
+  esa dirección es la de cloudflared: indique entonces la cabecera de Cloudflare con
+  `--client-ip-header CF-Connecting-IP` (`client_ip_header`), pero solo si todas las
+  peticiones pasan por Cloudflare. nginx y Caddy transmiten un `CF-Connecting-IP` tal como
+  lo envió el cliente, así que un cliente que llegue a ellos directamente podría elegir la
+  dirección para la que se le cuenta.
 - Las páginas web de otros sitios no pueden cambiar nada para un usuario de Access: sus
   peticiones (`Sec-Fetch-Site` u `Origin` de otro origen) se rechazan, para que la cookie
   de Access no actúe por el usuario. Un proxy que reescribe `Host` (`httpHostHeader` de
@@ -338,6 +343,85 @@ el servidor.
 Los derechos de todo el servidor (`administer`, y `read` en el servidor de artículos) solo
 proceden de asignaciones sobre `*`. El token del servidor (`--token`) conserva el acceso
 completo.
+
+## Derechos por operación
+
+El editor, la línea de comandos y MCP comprueban cada cambio frente a los derechos del usuario sobre el proyecto
+abierto, no solo las rutas del servidor: un cambio de una página necesita *Editar páginas*, un cambio de los datos del
+proyecto *Editar datos del proyecto*. Cinco derechos por función protegen los comandos de su área: *Editar la
+biblioteca* (`edit_library`: símbolos, macros, esquemas, cajetines), *Editar artículos* (`edit_parts`), *Generar*
+(`generate`: definiciones de informes, páginas generadas), *Liberar* (`release`: protección, marcado de revisiones, bloqueo de páginas, flujo de aprobación) y
+*Exportación* (`export`). Los lectores y los revisores tienen *Exportación*, los editores todos salvo *Liberar*, los
+jefes de proyecto y los administradores todos. Un cambio rechazado deja el proyecto como estaba y nombra el derecho
+que falta (tipo de error `refused`). Un proyecto abierto desde un archivo conserva todos los derechos; la línea de
+comandos y MCP toman los derechos de un rol con `--as-role viewer` (nunca añade derechos).
+
+Todo lo que sale del proyecto necesita *Exportación*: exportaciones, impresiones, vistas previas, informes escritos en un
+archivo, enlaces para compartir, copias y plantillas del proyecto, archivos puestos en el almacén y bibliotecas
+publicadas en el servidor de artículos, en el editor, en la línea de comandos y en MCP por igual. El editor atenúa los
+comandos cuyo derecho falta y nombra el derecho en su descripción emergente.
+
+La línea de comandos y MCP abren un proyecto compartido con los derechos que el servidor de proyectos concede sobre él:
+
+```bash
+openecraft-cli --project-server http://127.0.0.1:8091 --project-token <token> --project "Plant 1" list_pages
+```
+
+`OPENECRAFT_PROJECT_SERVER` y `OPENECRAFT_PROJECT_TOKEN` también indican el servidor y el token, igualmente para la
+herramienta MCP `open_shared_project`. `--as-role` solo quita de lo que concede el servidor. Los cambios no se devuelven
+al servidor: un comando que cambia el proyecto compartido falla, y `save_project` con una ruta escribe una copia.
+
+Estas comprobaciones avisan pronto al usuario; quien rechaza es el servidor de proyectos. Comprueba los derechos sobre el
+proyecto (ver, revisar, editar páginas, editar datos del proyecto) en cada petición, haga lo que haga el programa. No
+conoce los derechos por función: se deducen de los derechos sobre el proyecto (quien gestiona su acceso los tiene todos,
+quien edita sus páginas o datos los de un editor, todos los demás *Exportación*). Tampoco puede impedir lo que alguien
+haga con un proyecto que puede ver: una exportación, una impresión o una copia sale de la copia de su ordenador.
+
+## Derechos sobre una sección de trabajo
+
+En el servidor de proyectos, el ámbito `project/section` limita una asignación a una sección de trabajo del proyecto
+(`define_working_section`): el proyecto admite comodines, el nombre de la sección no. Una asignación así da los derechos
+de edición de su rol, `edit_pages` y `edit_project`, sobre los objetos de la sección; cualquier otro derecho necesita una
+asignación sobre el proyecto, también `view`. Los usuarios sin asignación sobre una sección conservan los derechos que
+tenían.
+
+```json
+"grants": [
+  { "subject": { "group": "corp:Contractors" }, "role": "viewer", "scope": "Plant 1" },
+  { "subject": { "group": "corp:Contractors" }, "role": "editor", "scope": "Plant 1/cabinet_a" }
+]
+```
+
+El nombre de la sección es el de `define_working_section` (`cabinet_a`), no el título que muestra el editor.
+
+El servidor compara cada guardado con el proyecto almacenado y juzga cada cambio por los objetos que toca. Todos tienen
+que estar en una sección de las asignaciones del usuario antes y después del cambio; si no, se rechaza el guardado entero
+con el motivo y no se almacena nada de él.
+
+- **Páginas:** una página pertenece a la sección con todo lo que contiene. Añadir o eliminar una página necesita
+  `edit_project`.
+- **Dispositivos y cables:** una sección de páginas contiene los dispositivos cuya función principal está en ellas y los
+  cables dibujados primero en ellas. Sus datos necesitan `edit_project`. Un dispositivo que no está en ninguna página no
+  está en ninguna sección.
+- **A través del límite:** lo dibujado en una página de la sección se puede mover y conectar allí, también el contacto de un
+  dispositivo de fuera, pero no añadir, eliminar ni renombrar. En una página de fuera solo pueden cambiar los textos de
+  los dispositivos y cables propios de la sección, para que renombrar un dispositivo llegue a todos sus símbolos.
+- **Los objetos nuevos** tienen que estar en la sección en cuanto existen.
+- **Movimientos:** nada de lo existente puede entrar en las secciones ni salir de ellas, sea cual sea el cambio.
+- **Los datos de todo el proyecto** (artículos, ajustes, formularios, disposición del armario, el orden de las páginas) se
+  rechazan. Solo la designación de un dispositivo de la sección cambia también allí cuando lo renombra un usuario con los
+  dos derechos de edición, y se aceptan los
+  prensaestopas que el propio editor añade para los cables de la sección. Volver a quitar uno de ellos se rechaza.
+- **Las propias secciones de trabajo** no las puede cambiar un usuario con una asignación sobre una de ellas, ni siquiera
+  con el derecho a editar los datos de todo el proyecto: un filtro más amplio ampliaría la asignación.
+- Una sección que no existe no contiene nada, y una cuyo filtro falla rechaza el guardado.
+
+Los administradores establecen estas asignaciones en el archivo de ajustes o en *Administración › Derechos de acceso*. Una
+asignación sobre una sección no puede denegar, y su rol necesita uno de los dos derechos de edición: la página rechaza
+otros ajustes, y el servidor avisa de ellos en su registro cuando arranca con un archivo que los contiene. El editor
+marca con 🔒 las páginas de fuera de la sección, y lo retenido en las listas de dispositivos, cables, artículos y el diseño del armario, y lo muestra de solo lectura con el motivo, antes de que se rechace un
+guardado ([Ramas del proyecto](features/revisions-and-review.md#ramas-del-proyecto)). Las asignaciones que cambian mientras el
+proyecto está abierto se ven allí cuando se vuelve a abrir.
 
 ## El archivo de ajustes
 

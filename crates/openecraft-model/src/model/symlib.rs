@@ -81,13 +81,25 @@ impl SymbolList {
 }
 
 impl UserSymbol {
-    /// Becomes `new`, its definition read again, and keeps its place in the library it stays in.
+    /// Becomes `new`, its definition read again, and keeps its place in the library it stays in
+    /// and the item number the project gave it when `new` brings none (roadmap 3.7). A retired one stays retired.
     pub fn replace_with(&mut self, mut new: UserSymbol) {
         if new.library == self.library {
             new.sort_key = std::mem::take(&mut self.sort_key);
         }
+        if new.number.is_empty() {
+            new.number = std::mem::take(&mut self.number);
+        }
+        new.retired |= self.retired;
         *self = new;
     }
+}
+
+/// Whether the shipped symbol file of `key` in the standard `standard` has the ID a project file of
+/// the key gets (roadmap 3.32): in `iec` and `general`, unless the other of the two draws the key.
+pub fn shipped_file_has_project_id(standard: &str, key: &str) -> bool {
+    let plain = |s: &str| s == "general" || s == "iec";
+    plain(standard) && !crate::symbols::standards_of(key).into_iter().any(|other| other != standard && plain(other))
 }
 
 /// The order of two symbols of a library: by sort key, those without one after, by name.
@@ -111,6 +123,9 @@ pub struct UserSymbol {
     /// Stable source identifiers and vendor properties retained by importers.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub source_data: Option<Shared<serde_json::Value>>,
+    /// The key of the built-in symbol this one is a copy of (empty: none): the Insert center lists it beside that one.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub based_on: String,
     pub name: String,
     /// Library (group in the symbol list), e.g. the company name.
     pub library: String,
@@ -118,6 +133,9 @@ pub struct UserSymbol {
     /// ones, by name (roadmap 2.15).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub sort_key: String,
+    /// Item number given in the project (roadmap 3.7, `crate::item_schemes`); empty: none.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub number: String,
     /// Identifying letter(s) for new device tags.
     pub letter: String,
     /// Letter-code class of its devices (`crate::letter_codes`); empty: none.
@@ -145,6 +163,9 @@ pub struct UserSymbol {
     pub auto_number: bool,
     pub show_tag: bool,
     pub show_pin_labels: bool,
+    /// The parameters the conditions of its elements read (roadmap 2.48, [`crate::symlib::inputs`]).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub inputs: Vec<SymbolInput>,
     pub prims: Vec<Prim>,
     /// Names of the elements of `prims`, one each (`e1`, `e2`, …): an option of a device
     /// family hides or changes an element by its name (`symbols::layers::Element`), so
@@ -184,6 +205,20 @@ pub struct UserSymbol {
     /// drawing of a file from before (taken as it is, `families::drawings::inherit::settle`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub inherited: Option<crate::symbols::layers::Inherited>,
+    /// Category of the Insert center; absent: from `domain` and `single_line` (shipped symbols
+    /// name theirs, roadmap 3.32).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub category: Option<crate::symbols::Category>,
+    /// Kind of function it stands for (parts and function templates).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub function_kind: Option<openecraft_parts::FnKind>,
+    /// A hand-operated switch that stays in its position ([`crate::symbols::latching`]).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub latching: bool,
+    /// No longer offered for new placements (F05.4); what is placed stays drawn. No part of its drawing: left out of
+    /// `crate::symlib::fingerprint`, so that an imported definition stays unedited.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub retired: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -195,6 +230,36 @@ pub struct UserPin {
     /// Internal bridge attachment rather than a physical device connection point.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub internal: bool,
+    /// The condition over the inputs of the symbol it is there on; empty: always.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub when: String,
+}
+
+/// What an input of a symbol takes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum InputKind {
+    /// `true` or `false`.
+    #[default]
+    Bool,
+    /// A number, also with a unit (`16 A`).
+    Number,
+    Text,
+}
+
+/// A parameter a symbol reads (roadmap 2.48, ADR 0017).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SymbolInput {
+    /// The name its conditions read it by.
+    pub name: String,
+    pub kind: InputKind,
+    /// The value of a placement that gives none; missing: every placement has to give one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub default: Option<String>,
+    /// The values it takes; empty: every one of its kind.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub values: Vec<String>,
 }
 
 impl UserSymbol {
@@ -231,6 +296,7 @@ impl super::Project {
         let next = self
             .symbols
             .iter()
+            .filter(|s| !s.retired || s.key == key)
             .filter_map(|s| {
                 let point = s.plc_channel.as_ref().filter(|point| point.family == c.family)?;
                 Some(((used.contains(&(point.input, point.index)), point.index), s))
@@ -269,6 +335,23 @@ pub fn layer_pins(old: &[crate::symbols::layers::LayerPin], pins: Vec<UserPin>) 
             crate::symbols::layers::LayerPin { pos: x.pos, label: x.label, internal: x.internal, step }
         })
         .collect()
+}
+
+/// What the DXF drawing of a symbol says in its field `PROPERTIES`: the settings with no field of their own.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SymbolProperties {
+    pub default_values: BTreeMap<String, String>,
+    pub auto_number: bool,
+    pub plc_point: Option<crate::symbols::PlcPoint>,
+    pub plc_channel: Option<crate::symbols::PlcChannel>,
+    pub plc_channels: Vec<crate::symbols::PlcChannelDef>,
+    pub based_on: String,
+    pub ema_revision: Option<String>,
+    pub source_data: Option<Shared<serde_json::Value>>,
+    pub inputs: Vec<SymbolInput>,
+    /// The bridges, drawn as lines too: they tell connection points in the same place apart.
+    pub bridges: Vec<(usize, usize)>,
 }
 
 #[cfg(test)]

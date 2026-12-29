@@ -1,4 +1,5 @@
 use super::*;
+use crate::test_steps::{last_step, project, refused, text_sizes, texts_seen};
 
 #[test]
 fn filters_split_the_checklist() {
@@ -13,14 +14,6 @@ fn filters_split_the_checklist() {
 fn every_status_has_its_own_icon() {
     let badges: std::collections::BTreeSet<StepBadge> = [Status::Open, Status::Done, Status::Changed, Status::Problem].into_iter().map(badge_of).collect();
     assert_eq!(badges.len(), 4);
-}
-
-fn project(session: &Session) -> Project {
-    Project::clone(&session.prj)
-}
-
-fn last_command(session: &Session) -> String {
-    session.history.log().entries().last().unwrap().txn.command.clone()
 }
 
 fn plugins() -> Plugins {
@@ -49,21 +42,12 @@ fn one_step(session: &mut Session, command: &str, f: impl FnOnce(&mut Session) -
     let after = project(session);
     assert_ne!(after, before, "the step changed the project");
     assert_eq!(session.history.rev, rev + 1, "one undo step");
-    assert_eq!(last_command(session), command);
+    assert_eq!(last_step(session), command);
     session.undo();
     assert_eq!(project(session), before);
     session.redo();
     assert_eq!(project(session), after);
     after
-}
-
-/// Checks that `f` was refused and left the project and the history as they were.
-fn refused(session: &mut Session, f: impl FnOnce(&mut Session) -> Result<(), String>) -> String {
-    let (before, rev, writes) = (project(session), session.history.rev, session.prj.writes());
-    let error = f(session).expect_err("refused");
-    assert_eq!((project(session), session.history.rev, session.prj.writes()), (before, rev, writes));
-    assert!(!session.has_open_ops());
-    error
 }
 
 fn frame(f: impl FnMut(&mut egui::Ui)) {
@@ -176,24 +160,6 @@ fn a_mark_and_an_edit_of_the_3d_view_of_one_frame_both_stay() {
     assert_eq!(mounting::mark_of(&session.prj, s.id).map(|m| m.mark), Some(Mark::Done));
 }
 
-/// The sizes of the texts a frame of `f` draws, and the size of the heading of the theme.
-fn text_sizes(f: impl FnMut(&mut egui::Ui)) -> (Vec<f32>, f32) {
-    fn walk(shape: &egui::Shape, sizes: &mut Vec<f32>) {
-        match shape {
-            egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| walk(s, sizes)),
-            egui::Shape::Text(t) => sizes.extend(t.galley.job.sections.iter().map(|s| s.format.font_id.size)),
-            _ => {}
-        }
-    }
-    let ctx = egui::Context::default();
-    let heading = ctx.global_style().text_styles[&egui::TextStyle::Heading].size;
-    let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1000., 900.))), ..Default::default() }, f);
-    let mut sizes = Vec::new();
-    std::mem::take(&mut out.shapes).iter().for_each(|s| walk(&s.shape, &mut sizes));
-    out.drop_without_applying_deltas();
-    (sizes, heading)
-}
-
 /// Issue #811: the workbench writes in the text styles of the theme, as the other panes do; its title is a heading.
 #[test]
 fn the_workbench_writes_no_larger_than_a_heading() {
@@ -206,4 +172,28 @@ fn the_workbench_writes_no_larger_than_a_heading() {
     });
     assert!(sizes.iter().all(|&s| s <= heading), "{sizes:?} larger than the heading {heading}");
     assert!(sizes.contains(&heading), "the title is a heading");
+}
+
+/// Issue #1657: the list scrolls to an item picked in the 2D or 3D view, unless the setting is off.
+#[test]
+fn the_checklist_scrolls_to_an_item_picked_in_the_view() {
+    let session = demo(demo_project());
+    for follow in [true, false] {
+        let (mut st, mut panel) = (MountingUi { active: true, filter: Filter::All, follow, ..Default::default() }, PanelUi::default());
+        let steps = st.steps(&session.prj);
+        let last = steps.last().unwrap();
+        let it = item_of(&session.prj, last);
+        let (title, place) = (format!("{}\n", mounting::item_title(it)), format!("X {:.0} · Y {:.0} ·", it.x, it.y));
+        let ctx = egui::Context::default();
+        let mut seen = |panel: &mut PanelUi| {
+            let texts = texts_seen(&ctx, |ui| {
+                st.sync(&session.prj, panel);
+                st.checklist(ui, &session.prj, panel);
+            });
+            texts.iter().any(|t| t.starts_with(&title) && t.contains(&place))
+        };
+        assert!(!seen(&mut panel), "the last item is below the list");
+        panel.selection = [last.id].into_iter().collect();
+        assert_eq!(seen(&mut panel), follow);
+    }
 }

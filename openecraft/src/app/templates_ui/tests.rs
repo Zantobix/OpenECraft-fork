@@ -1,4 +1,5 @@
 use super::*;
+use super::super::test_steps::{one_step, project};
 // uses of the module
 use crate::session::Session;
 use openecraft_panes::app::keep_refusal;
@@ -16,14 +17,6 @@ fn the_pane_asks_to_save_only_when_the_button_is_used() {
     assert!(!save);
 }
 
-fn project(session: &Session) -> Project {
-    Project::clone(&session.prj)
-}
-
-fn last_command(session: &Session) -> String {
-    session.history.log().entries().last().unwrap().txn.command.clone()
-}
-
 /// The demo with two parameters and two formulas.
 fn parametric() -> Session {
     let mut prj = openecraft_core::sample::demo_project();
@@ -34,22 +27,6 @@ fn parametric() -> Session {
 
 fn draft(session: &Session) -> Draft {
     Draft { template: session.prj.template.clone(), conditions: session.prj.pages.iter().map(|p| p.condition.clone()).collect() }
-}
-
-/// Runs `f`, checks that it wrote one undo step named `name` that takes the project back exactly, and redoes it.
-fn one_step<R>(session: &mut Session, name: &str, f: impl FnOnce(&mut Session) -> R) -> R {
-    let before = project(session);
-    let rev = session.history.rev;
-    let r = f(session);
-    let after = project(session);
-    assert_ne!(after, before, "the step changed the project");
-    assert_eq!(session.history.rev, rev + 1, "one undo step");
-    assert_eq!(last_command(session), name);
-    session.undo();
-    assert_eq!(project(session), before);
-    session.redo();
-    assert_eq!(project(session), after);
-    r
 }
 
 fn draw(session: &mut Session) -> bool {
@@ -327,4 +304,25 @@ fn a_project_from_a_template_without_a_creator_is_by_the_order_of_signers_and_a_
     app.remote.sign_in.signed_in = true;
     with_levels(levels(), || app.ask_start(t));
     assert_eq!(app.templates_ui.start.take().unwrap().creator, "bob");
+}
+
+#[test]
+fn a_new_project_is_metric_unless_the_us_conventions_are_chosen() {
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    app.ask_start(templates::builtin("Machine").unwrap());
+    let s = app.templates_ui.start.take().unwrap();
+    assert!(!s.us, "metric by default");
+    app.start_from_template(&ctx, &s);
+    assert!(!openecraft_core::us::inches(&app.session.prj));
+    assert!(app.session.prj.standards.order.is_empty());
+
+    app.ask_start(templates::builtin("Machine").unwrap());
+    let mut s = app.templates_ui.start.take().unwrap();
+    s.us = true;
+    app.start_from_template(&ctx, &s);
+    let prj = &app.session.prj;
+    assert!(openecraft_core::us::inches(prj));
+    assert_eq!(prj.standards.order, ["nfpa"]);
+    assert_eq!(prj.forms.default_frame, openecraft_core::frame::LADDER);
 }

@@ -16,8 +16,8 @@ pub fn material(prj: &Project) -> Vec<(String, f32, Vec<String>)> {
     for a in prj.field.accessories.iter().filter(|a| !a.part.is_empty()) {
         let e = m.entry(a.part.clone()).or_default();
         e.0 += (a.count.max(1) * a.ends()) as f32;
-        if !e.1.contains(&a.cable) {
-            e.1.push(a.cable.clone());
+        if !e.1.iter().any(|c| *c == *a.cable) {
+            e.1.push(a.cable.to_string());
         }
     }
     m.into_iter().map(|(k, (q, u))| (k, q, u)).collect()
@@ -49,7 +49,7 @@ pub fn problems(prj: &Project, plan: &Plan) -> Vec<Issue> {
     for fc in plan.cables.iter().filter(|c| c.shielded && c.routed()) {
         let Some(c) = prj.cable(&fc.cable) else { continue };
         for k in 0..2 {
-            if !fc.in_enclosure[k] || !c.shield_ends.connects(k) {
+            if !fc.in_enclosure[k] || !c.shield_ends().connects(k) {
                 continue;
             }
             let tag = &fc.ends[k];

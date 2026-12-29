@@ -10,7 +10,7 @@ and computed off the UI thread.
 | Incremental queries | Compute nets, cross references, checks, reports, routing and computed properties, in the style of `salsa`. Each query depends on individual properties. Libraries are marked durable, so page edits skip them |
 | Immutable snapshots | Let workers, plugins and servers read the project without copying or locking it: pages and record groups are shared (`Arc`, copied on write), so a snapshot costs one pointer per page and group, not a copy |
 | Jobs | Run heavy work locally or on a server through one API. They can be cancelled and report progress and partial results |
-| Results cache | `.cache/` in the project folder, one cache layer with the open cache ([storage.md](storage.md#storage)): the results of a page (its scan, index entries, local findings) are keyed by the hash of its engineering file, the engine version and the language, so a reopen recomputes only changed pages; global results are rebuilt from the cached page results. Filled in the background; can always be rebuilt. The visible page is always computed locally first |
+| Results cache | `.cache/` in the project folder, one cache layer with the open cache ([storage.md](storage.md#storage)): the results of a page (its scan, index entries, local findings) are keyed by the hash of its engineering file, the engine version and the language, so a reopen recomputes only changed pages; global results are rebuilt from the cached page results. Built so far: page scans and, for the project as a whole, the findings of the built-in checks ([storage.md](storage.md#the-results-cache-roadmap-211)). Filled in the background; can always be rebuilt. The visible page is always computed locally first |
 | Determinism | Shared results are identical on native, WASM and server |
 | Analyses and plugins | Incremental queries in Rust or sandboxed WASM. Units are part of the schema. New properties appear in tables, reports, filters and MCP without code |
 
@@ -72,7 +72,7 @@ Navigators, filters, tree views and property overviews are one stored item, the 
 | --- | --- |
 | Root kind | The kind of object listed: pages, devices, functions, terminals, connections, parts and so on |
 | Filter | A format expression over the root object, or a reference to a `schemes/filters` item. The editor shows it as lines of criteria (property, operator, value, active, negated, language), joined by AND with an OR line starting an alternative ([E-23-052](https://github.com/Wildness7471/OpenECraft/blob/docs/eplan-reference/docs/eplan-reference/23-ui.md)); lines and expression are the same parsed tree |
-| Grouping | Ordered levels, each a built-in key (`structure`, nested by the identifiers of the structure, or `type`, the type designation), which runs no format, or a format that gives the group key, and a block format for the group node; a leaf format per object type ([E-23-063](https://github.com/Wildness7471/OpenECraft/blob/docs/eplan-reference/docs/eplan-reference/23-ui.md)). No levels is a list view |
+| Grouping | Ordered levels, each a built-in key (`structure`, nested by the identifiers of the structure, or `type`, the type designation, for devices; `page_tree`, `section` and `panel_layout` for pages), which runs no format, or a format that gives the group key, and a block format for the group node; a leaf format per object type ([E-23-063](https://github.com/Wildness7471/OpenECraft/blob/docs/eplan-reference/docs/eplan-reference/23-ui.md)). No levels is a list view |
 | Sort | Formats with direction, per level |
 | Columns | A format and a width each, in order; the property configuration scheme of the property overview is a view with columns only ([E-23-070](https://github.com/Wildness7471/OpenECraft/blob/docs/eplan-reference/docs/eplan-reference/23-ui.md)) |
 | Quick inputs | Named parameters of the filter that the pane shows as input boxes; several may be used at once ([E-23-130](https://github.com/Wildness7471/OpenECraft/blob/docs/eplan-reference/docs/eplan-reference/23-ui.md)) |
@@ -86,13 +86,41 @@ Navigators, filters, tree views and property overviews are one stored item, the 
   level. Filters run on indexes where the criterion is a plain property comparison, otherwise on the objects in view
   order, visible first.
 - **Deltas.** A session keeps the rows of each view asked for and brings them up to date only when it is asked
-  again, so a view no pane shows costs nothing (`Session::view`). The device index patches its merge with the pages
+  again, so a view no pane shows costs nothing (`Session::view`). The maps of the device index are shared by its copies
+  (`index::Shared`), and the session gives its index up before the next is built, so that a frame of a drag writes into the one
+  kept instead of a copy (1.4). The device index patches its merge with the pages
   that changed and names the tags whose entries differ (`IndexDb::changed_tags`; another list of pages or other
   symbols merge in full, as `Loc::page` is a position); a change set names the rows of the device table by the hash
   of their tag (`Input::Device`, beside `Area("devices")`). A *local* view, whose levels, filter and inputs read
   nothing but the device's tag, its row and the parts (`is_local`: the shipped ones), evaluates the rows of those
   tags only; any other view evaluates all its rows once after a change, until formats record their reads
   ([plan 2.41](../roadmap/plans/2-41-views.md), PR 9).
+- **Drawing.** The Devices pane (`openecraft_panes::app::devices_pane`) asks for its view only when the project
+  (`Prj::generation`), the filter, the work area or the language changed, and only when it was drawn the frame
+  before; it flattens the tree into lines of one height (groups, devices, the places of an open device) and draws
+  only those on screen, so an idle frame evaluates no row and makes no title. The project server's page groups its
+  devices with the same view.
+- **Choosing.** A navigator pane draws the view its user chose among those of its root (`PaneViews`, `Choose view` in
+  the pane menu): shipped, of plugins or of the project. The choice is in the user's shell state by the name of the
+  view; in a project without that view the pane draws the shipped one. The Pages pane drags rows only in a view that
+  lists all pages by section. The other panes put the levels they do not group by themselves above their lists as headings.
+- **Views of the analysis.** The root `wire_unit` lists the numbering units of the connections (`wirenum::units`),
+  each the object of its first wire (`wire:<id>`) with its number, connection points and net name read without the
+  interpreter (`wire.number`, `wire.points`, `wire.name`). The session builds such a view once per analysis
+  (`Analysis::id`), whatever else changed; the Connections pane draws the shipped view `connections`. The Cables
+  pane draws the view `cables` (root `cable`) and takes the cores of a cable open from the device index
+  (`Index::cable_cores`), not from the pages. The root `issue` lists the messages of the check (`Analysis::issues`),
+  each the object of its finding (`issue:<key>`, `Issue::finding_key`) with the page, object, check title and
+  category read without the interpreter; the session makes it again when the messages, the project or the language
+  changed, since a check run of a part replaces the messages of the same analysis. The root `comment` lists the
+  comments of the review (`comment:<id>`) and is made again after any change. The roots `plc_point` (once per analysis),
+  `strip_terminal` (after any change), `plug_contact` and `plug_side` (once per analysis, the sides as `side:<plug>:<pin> <side>`; all three also after any change while an analysis is still built) list the channels of the PLC cards, the
+  terminals of the strips and the pins of the plugs with those no symbol stands for, each the object
+  `place:<kind>:<tag>:<designation>`, which stays when it is placed; their rows are made with a fixed number of walks
+  through the pages, whatever the number of cards and strips (`crates/openecraft-view/src/places.rs`). The root `unplaced` lists what no symbol stands for yet; it reads the parts
+  database given with `ViewParams::parts` and is made again when that changed. The Messages pane draws the view
+  `messages` and keeps its switches (severity, accepted, page) and the column sorted by; the Review pane lists the
+  view `comments` and keeps its switches (all pages, done ones).
 - **Written once.** Names in a view are bound to property IDs, as formats are, so renaming a property does not break
   a stored view.
 
@@ -111,13 +139,24 @@ a, key in b, property ID, old value, new value). Kinds of change are added, dele
   ([E-19-044](https://github.com/Wildness7471/OpenECraft/blob/docs/eplan-reference/docs/eplan-reference/19-revisions.md)). Objects with a foreign key
   ([storage.md](storage.md#interchange)) in both pair by that first. An unpaired object in a is deleted, in b added.
   Pairs of an ambiguous key are reported as such and not paired.
+  Built so far (`openecraft_core::compare::matching`, the scheme in `model/comparison.rs`): pages, devices, functions
+  (terminals and PLC points included), cables and parts, with the shipped scheme `standard`; a key can hold within the
+  paired parent only (a device on its page, a function in its device). An object whose key was ambiguous is reported,
+  not added or deleted. `compare_projects` and `verify_incoming` take the scheme as `scheme`.
+  A project or a standard of it keeps schemes of its own (`Project::comparison_schemes`, library kind
+  `comparison_scheme`, keyed by the name), set with `set_comparison_scheme`; one named `standard` goes before the
+  shipped one.
+  The Compare pane offers these schemes beside pairing by ID; it takes nothing over then, as `compare::take` goes by ID.
 - **What is compared.** The same scheme lists per kind the properties compared and whether added and deleted
   objects of that kind count as changes ([E-19-043](https://github.com/Wildness7471/OpenECraft/blob/docs/eplan-reference/docs/eplan-reference/19-revisions.md)). It may list project
   settings too: project settings are properties of the project record ([storage.md](storage.md#settings-and-maintenance)),
   so settings and data use one mechanism ([E-15-004](https://github.com/Wildness7471/OpenECraft/blob/docs/eplan-reference/docs/eplan-reference/15-checks.md),
   [E-15-005](https://github.com/Wildness7471/OpenECraft/blob/docs/eplan-reference/docs/eplan-reference/15-checks.md)).
 - **Deleted objects.** A deletion is in the operation log and the snapshots, so the comparison and the revision
-  overview list deleted pages without a table of their own.
+  overview list deleted pages without a table of their own. The revision overview takes them from the snapshot of the
+  revision; who deleted an object and when is in the history of the project folder, which a report cannot read:
+  `list_deletions` looks it up there by the ID of each object the comparison misses
+  (`openecraft_core::object_history::deletions`), and the Compare pane shows it beside such an object once the changes are saved.
 - **Cost.** Matching is a hash join on the keys, linear in objects; property comparison is per matched pair on the
   scheme's properties only. It runs as a job with partial results (one kind after the other), cancellable.
 
@@ -200,6 +239,26 @@ Length and route properties (`route.length`, `route.segments`) are read-only blo
 result. Routing a whole project is a job with partial results (by component) and progress; the page on screen is
 served from the cache first.
 
+### Today's records
+
+The project already holds most of these tables. Item 2.27 extends its records instead of adding a second network beside
+them ([plan](../roadmap/plans/2-27-routing-networks.md)). Where the text above and the table below differ, the table says
+what is built; the text above is the target.
+
+| Table or column here | Record today (`openecraft-model`) | Difference |
+| --- | --- | --- |
+| `route_segment` in a cabinet | Cable duct: `PanelItem` of the kind `Duct`; drawn path: `RoutingPath` in `Enclosure::paths` | The edge of a duct is its centre line and is not stored. A path is a chain of stretches with one ID |
+| `route_node` in a cabinet | Computed: ends and junctions of ducts, corners of a path | Not stored, so it cannot be named by a pin |
+| `route_node`, `route_segment` of the plant | `Field::nodes`, `Field::segments` | Coordinates in metres on no page; places of devices are `Field::places` |
+| `route_segment` between buildings | `Layout::site_links` | Joins two building entries; 2.27 leaves it as it is |
+| Medium class, cross-section | `RoutingPath::kind`, `classes`, `width`, `reserve`; `Segment::classes`, `width`, `height`, `reserve` | |
+| Length override | `Segment::length`, `SiteLink::length` | `RoutingPath::length` too: for wires and hoses in ducts, for cables in 3D |
+| Closed flag | `RoutingPath::closed`, `Segment::closed`, `PanelItem::closed` of a duct | `preferred` of a path or duct counts half its length in the search |
+| `route_pin` of a cable of the plant | `RouteDef` (`via`, `avoid`) | `via` names nodes in order, `avoid` segments |
+| `route_pin` in a cabinet | `Layout::route_rules`, `Layout::controls`, `Layout::frozen` | The rules, in the order of their priority, name ducts and paths to take or avoid by ID, or lay one route through points in space; `controls` keeps its layer and stripped ends, `frozen` the points of a route kept as it is |
+| `route`, `fill` | The queries `wiring_of`, `rerouted`, `duct_fill`, `field_plan` with `field_routes` for each part of the plant network that hangs together, and those of the 3D router | In the plant ties are broken by segment ID, in a cabinet by the order of the records |
+| `joint_path` | None | F09.13 |
+
 ## Regions
 
 Resolves [AG-19](coverage.md#ag-19-regions-that-assign-structure-and-names-by-geometry).
@@ -263,6 +322,20 @@ the scope (an object set, such as a structure level), options and a state.
   on the revision records ([operations.md](operations.md#revisions)).
 - **Labels and files** are report definitions with a file output and an export profile
   ([E-14-066](https://github.com/Wildness7471/OpenECraft/blob/docs/eplan-reference/docs/eplan-reference/14-reports-forms.md)).
+
+**Built** (roadmap 2.33): the result hash (`ReportBlock::result`, with the language its rows are texts of), the derived
+out-of-date flag (`report_blocks::out_of_date_blocks`; `Session::outdated_blocks` derives it once per analysis),
+regeneration as one operation, and live or frozen (`ReportBlock::frozen`). The pages of a live block draw the current rows;
+only their number and page breaks wait for a regeneration. A frozen block keeps the tables in its pages
+(`ReportPart::held`); `report_blocks::detach_pages` makes them ordinary pages. A page is linked to its block by
+`ReportPart::block_id`; the name it holds beside it is what older builds and plugins read. A block with pages for every
+group can keep a page for an empty result (`ReportBlock::empty_page`); a block with several groups on one page can ask for
+a least number of rows of a group (`ReportBlock::group_rows`), and a page that ends early for it keeps its number of rows
+(`ReportPart::rows`), so that every row stays on one page until the next generation.
+A setting (`project.regenerate_report_blocks`, off by default) regenerates stale blocks at the end
+of a batch, in its undo step (`report_blocks::regenerate_outdated`): the command line right after it, the editor in a job
+once the analysis is there (`Session::regenerate_after_batch`), unless another change came first. Without the setting,
+`generate_report_blocks out_of_date` as the last step of a batch does it, and names the blocks a locked page keeps out of date.
 
 ## Future capabilities
 

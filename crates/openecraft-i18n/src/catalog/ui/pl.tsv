@@ -9,16 +9,21 @@ A separate model of the mounting plate (such as the CAD_MPL file of Rittal's CAD
 A short title for the problem (optional)	Krótki tytuł problemu (opcjonalnie)
 Accessories of this part	Akcesoria tej części
 Accessories only work together with the parts they fit. A part lists its accessories, an accessory the parts it fits; either side is enough.	Akcesoria działają tylko razem z częściami, do których pasują. Część wymienia swoje akcesoria, akcesorium części, do których pasuje; wystarczy jedna strona.
+Accessory list: {}	Lista akcesoriów: {}
+Accessory lists	Listy akcesoriów
 Accessory, mounted: {}	Akcesorium, montaż: {}
 Add connection point	Dodaj punkt połączenia
+Add currency	Dodaj walutę
 Add cutout	Dodaj wycięcie
 Add function	Dodaj funkcję
+Add language	Dodaj język
 Add marked parts to the parts database ({})	Dodaj oznaczone artykuły do bazy danych artykułów ({})
 Add restricted area	Dodaj obszar zastrzeżony
 Add to the parts database	Dodaj do bazy danych artykułów
 Adds the macros of the file to the macro library	Dodaje makra z pliku do biblioteki makr
 All parts are up to date	Wszystkie artykuły są aktualne
 Already in the parts database	Już w bazie danych artykułów
+An accessory cannot have accessories of its own.	Akcesorium nie może mieć własnych akcesoriów.
 Apply {} updates	Zastosuj aktualizacje ({})
 Areas of the enclosure kept free of devices (placing) or of cutouts and holes (cut-out); place and size in the coordinates of the face, as its items have them.	Obszary obudowy wolne od urządzeń (montaż) lub od wycięć i otworów (wycięcie); położenie i rozmiar we współrzędnych powierzchni, jak jej elementy.
 Check the parts database for updates	Sprawdź aktualizacje bazy danych artykułów
@@ -61,6 +66,7 @@ Floor mounting	Montaż na podłodze
 Front cutout	Wycięcie frontowe
 Front cutouts	Wycięcia frontowe
 Functions the part provides. Used for device selection, the contact image (reserve contacts), the project check and to assign connection designations. Designations are listed in symbol connection order, separated by blanks.	Funkcje udostępniane przez artykuł. Używane do wyboru urządzenia, obrazu styków (styki rezerwowe), kontroli projektu i nadawania oznaczeń przyłączy. Oznaczenia są podane w kolejności przyłączy symbolu, oddzielone spacjami.
+Further prices	Dalsze ceny
 Generate from function template	Generuj z szablonu funkcji
 Group by	Grupuj według
 Hides this form and takes a screenshot of the window as it is now	Ukrywa ten formularz i robi zrzut ekranu okna w obecnym stanie
@@ -71,6 +77,7 @@ Import SVG…	Importuj SVG…
 Import its model…	Importuj jej model…
 In the door in front of the part when it is mounted on the mounting plate	W drzwiach przed artykułem, gdy jest zamontowany na płycie montażowej
 In the door, when they differ from the cutouts	W drzwiach, gdy różnią się od wycięć
+Insert the list complete	Wstaw całą listę
 Internal values of the EPLAN part exchange (0: undefined)	Wartości wewnętrzne wymiany artykułów EPLAN (0: niezdefiniowane)
 Isometric view, everything shown	Widok izometryczny, wszystko widoczne
 It connects only to the parts server you name, which receives your requests, your sign-in and the parts you save. Its operator has a privacy notice of their own.	Łączy się tylko z serwerem artykułów, który Państwo wskażą; serwer ten otrzymuje Państwa żądania, dane logowania i artykuły, które Państwo zapisują. Jego operator ma własną informację o ochronie prywatności.
@@ -104,6 +111,7 @@ Open in the browser	Otwórz w przeglądarce
 OpenECraft uses no tracking and no analytics. Your projects stay where you save them; nothing is sent to the makers of OpenECraft.	OpenECraft nie stosuje śledzenia ani analityki. Państwa projekty pozostają tam, gdzie je Państwo zapisują; nic nie jest wysyłane do twórców OpenECraft.
 Opens your browser and copies the report for you to paste into the GitHub issue form.	Otwiera przeglądarkę i kopiuje zgłoszenie, aby wkleić je do formularza zgłoszenia na GitHubie.
 Opens your browser with the report filled in and copies it. Review and submit it on GitHub.	Otwiera przeglądarkę z wypełnionym zgłoszeniem i kopiuje je. Sprawdź je i wyślij na GitHubie.
+Other languages	Inne języki
 Outside the face	Poza powierzchnią
 Pan and zoom together	Przesuwanie i powiększanie razem
 Pan only	Tylko przesuwanie
@@ -118,13 +126,14 @@ Remember sign-in	Zapamiętaj logowanie
 Remove all	Usuń wszystko
 Remove picture	Usuń obraz
 Remove screenshot	Usuń zrzut ekranu
+Remove the price	Usuń cenę
+Remove the texts of this language	Usuń teksty w tym języku
 Removing the file…	Usuwanie pliku…
 Replaces the connection points by the IEC convention: odd designations at the top, even ones at the bottom	Zastępuje punkty połączeń zgodnie z konwencją IEC: oznaczenia nieparzyste u góry, parzyste u dołu
 Report copied. Keep it to submit on GitHub when you are online.	Zgłoszenie skopiowane. Zachowaj je, aby wysłać je na GitHubie po połączeniu z siecią.
 Report copied. Paste it into the GitHub issue form and submit it there.	Zgłoszenie skopiowane. Wklej je do formularza zgłoszenia na GitHubie i wyślij je tam.
 Reporting a bug opens GitHub in your browser with the details the form shows; nothing is sent before.	Zgłoszenie błędu otwiera GitHub w Państwa przeglądarce ze szczegółami widocznymi w formularzu; wcześniej nic nie jest wysyłane.
 Reports are public. A GitHub account is needed to submit them.	Zgłoszenia są publiczne. Do ich wysłania potrzebne jest konto GitHub.
-Reset filter	Resetuj filtr
 Restricted areas: {}	Obszary zastrzeżone: {}
 Retake screenshot	Zrób zrzut ekranu ponownie
 Review your report on GitHub and submit it there.	Sprawdź zgłoszenie na GitHubie i wyślij je tam.
@@ -163,7 +172,6 @@ The one exception is the preset parts server: the public parts server of the Ope
 The parts manager sets no cookies. It keeps the address of the server and your settings in the storage of your browser; clearing the site data of the browser removes them. The access token and your password are not stored.	Menedżer artykułów nie ustawia plików cookie. Przechowuje adres serwera i Państwa ustawienia w pamięci przeglądarki; wyczyszczenie danych witryny w przeglądarce je usuwa. Token dostępu i Państwa hasło nie są zapisywane.
 The parts manager uses no tracking and no analytics; nothing is sent to the makers of OpenECraft.	Menedżer artykułów nie stosuje śledzenia ani analityki; nic nie jest wysyłane do twórców OpenECraft.
 The parts server has no library {} yet	Serwer części nie ma jeszcze biblioteki {}
-The price refers to this many units	Cena odnosi się do tej liczby jednostek
 The report includes the version, the system and counts of what the open project holds, but no project contents. Review the details before sharing them.	Zgłoszenie zawiera wersję, system i liczby elementów otwartego projektu, ale żadnej treści projektu. Sprawdź dane, zanim je udostępnisz.
 The screenshot is not attached by itself: copy or save it, then add it to the GitHub issue form.	Zrzut ekranu nie jest dołączany sam: skopiuj go lub zapisz, a potem dodaj do formularza zgłoszenia na GitHubie.
 The successor is not in this parts list	Następcy nie ma na tej liście artykułów
@@ -181,6 +189,7 @@ Uploading {} parts…	Przesyłanie artykułów ({})…
 Use generated connection points again	Ponownie użyj wygenerowanych punktów połączeń
 Use macros	Użyj makr
 Use model size as mounting data	Przejmij rozmiar modelu jako dane montażowe
+Variant rule	Reguła wariantu
 Voltage / current	Napięcie / prąd
 WALL	ŚCIANA
 Wall mounting	Montaż naścienny

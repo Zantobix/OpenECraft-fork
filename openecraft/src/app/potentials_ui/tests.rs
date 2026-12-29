@@ -1,4 +1,5 @@
 use super::*;
+use super::super::test_steps::{one_step, project};
 // uses of the module
 use crate::session::Session;
 use openecraft_panes::app::keep_refusal;
@@ -9,7 +10,7 @@ fn frame(session: &mut Session) -> bool {
     let ctx = egui::Context::default();
     let mut overview = false;
     ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 700.))), ..Default::default() }, |ui| {
-        overview = potentials_pane(session, ui);
+        overview = potentials_pane(session, &[], ui);
     })
     .drop_without_applying_deltas();
     overview
@@ -27,14 +28,6 @@ fn drawing_the_potentials_of_a_session_is_no_edit() {
     assert_eq!(session.prj.potentials, defs);
 }
 
-fn project(session: &Session) -> Project {
-    Project::clone(&session.prj)
-}
-
-fn last_command(session: &Session) -> String {
-    session.history.log().entries().last().unwrap().txn.command.clone()
-}
-
 fn with_potentials() -> Session {
     let mut prj = Project::default();
     prj.apply_preset(Preset::ALL[0]);
@@ -43,22 +36,6 @@ fn with_potentials() -> Session {
 
 fn draft(session: &Session) -> Draft {
     Draft { potentials: session.prj.potentials.clone(), wire_colors: session.prj.wire_colors, wire_defaults: session.prj.wire_defaults.clone() }
-}
-
-/// Runs `f`, checks that it wrote one undo step named `edit_potentials` that takes the project back exactly, and redoes it.
-fn one_step<R>(session: &mut Session, f: impl FnOnce(&mut Session) -> R) -> R {
-    let before = project(session);
-    let rev = session.history.rev;
-    let r = f(session);
-    let after = project(session);
-    assert_ne!(after, before, "the step changed the project");
-    assert_eq!(session.history.rev, rev + 1, "one undo step");
-    assert_eq!(last_command(session), "edit_potentials");
-    session.undo();
-    assert_eq!(project(session), before);
-    session.redo();
-    assert_eq!(project(session), after);
-    r
 }
 
 #[test]
@@ -74,14 +51,14 @@ fn drawing_the_pane_twice_writes_nothing() {
 #[test]
 fn the_clicks_are_one_named_step_each() {
     let mut session = Session::new(Project::default(), None);
-    one_step(&mut session, |s| potentials_step(s, Step::Preset(Preset::ALL[0]))).unwrap();
+    one_step(&mut session, "edit_potentials", |s| potentials_step(s, Step::Preset(Preset::ALL[0]))).unwrap();
     let n = session.prj.potentials.len();
     assert!(n > 0);
-    one_step(&mut session, |s| potentials_step(s, Step::Add)).unwrap();
+    one_step(&mut session, "edit_potentials", |s| potentials_step(s, Step::Add)).unwrap();
     assert_eq!(session.prj.potentials.len(), n + 1);
     assert_eq!(session.prj.potentials[n].name, format!("P{}", n + 1));
     let name = session.prj.potentials[1].name.clone();
-    one_step(&mut session, |s| potentials_step(s, Step::Remove(1, name.clone()))).unwrap();
+    one_step(&mut session, "edit_potentials", |s| potentials_step(s, Step::Remove(1, name.clone()))).unwrap();
     assert_eq!(session.prj.potentials.len(), n);
     assert!(session.prj.potentials.iter().all(|d| d.name != name));
 }
@@ -103,7 +80,7 @@ fn a_removal_of_a_row_that_changed_is_refused_and_changes_nothing() {
 fn colour_codes_of_the_project_are_added_typed_and_removed_unless_used() {
     // Issue #889.
     let mut session = with_potentials();
-    one_step(&mut session, |s| potentials_step(s, Step::AddCode)).unwrap();
+    one_step(&mut session, "edit_potentials", |s| potentials_step(s, Step::AddCode)).unwrap();
     assert_eq!(session.prj.wire_defaults.colors, vec![ColorCode { rgb: NEW_CODE_RGB, ..Default::default() }]);
     let mut d = draft(&session);
     d.wire_defaults.colors[0].code = "LBU".into();
@@ -122,7 +99,7 @@ fn colour_codes_of_the_project_are_added_typed_and_removed_unless_used() {
     d.potentials.iter_mut().find(|p| p.name == "N").unwrap().color = "BU".into();
     open_potentials(&mut session, d).unwrap();
     session.commit(true);
-    one_step(&mut session, |s| potentials_step(s, Step::RemoveCode(0, "LBU".into()))).unwrap();
+    one_step(&mut session, "edit_potentials", |s| potentials_step(s, Step::RemoveCode(0, "LBU".into()))).unwrap();
     assert!(session.prj.wire_defaults.colors.is_empty());
 }
 
@@ -181,7 +158,7 @@ fn a_refusal_stays_on_top_of_the_pane_through_idle_frames_until_the_user_acts() 
     keep_refusal(&ctx, ERROR_KEY, Some(refusal.clone()), true);
     for n in 0..3 {
         ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 700.))), time: Some(f64::from(n) * 0.1), ..Default::default() }, |ui| {
-            potentials_pane(&mut session, ui);
+            potentials_pane(&mut session, &[], ui);
         })
         .drop_without_applying_deltas();
         assert_eq!(shown(&ctx), Some(refusal.clone()), "frame {n}");

@@ -46,6 +46,7 @@ pub enum Cmd {
     ProjectProperties,
     ProjectMaintenance,
     NewProjectId,
+    ReplayConflicts,
     Settings,
     Quit,
     // Home
@@ -71,11 +72,14 @@ pub enum Cmd {
     SavePageAsTemplate,
     Undo,
     Redo,
+    UndoRest,
     Delete,
     DeleteCompletely,
     Rotate,
     Mirror,
     BringToFront,
+    BringForward,
+    SendBackward,
     SendToBack,
     Align,
     Distribute,
@@ -102,6 +106,7 @@ pub enum Cmd {
     InterruptionPoint,
     PotentialPoint,
     DeviceBoxTool,
+    DeviceBoxOutlineTool,
     DeviceConnectionTool,
     InsertMacro,
     SaveSelectionAsMacro,
@@ -116,6 +121,7 @@ pub enum Cmd {
     PolylineTool,
     PolygonTool,
     InsertImage,
+    InsertDrawing,
     DimAligned,
     DimHorizontal,
     DimVertical,
@@ -136,7 +142,10 @@ pub enum Cmd {
     ResetBasePoint,
     Increment,
     GridUnits,
+    DynamicInput,
     KeyboardCursor,
+    TextMode,
+    ResetTextPosition,
     AutoConnectSelection,
     JoinCollinear,
     ApplyConnDefs,
@@ -175,6 +184,7 @@ pub enum Cmd {
     ConnectionPoints,
     RevisionMarks,
     MacroBoxes,
+    SwitchedOffOptions,
     WireColours,
     HighlightDevice,
     Panes,
@@ -192,6 +202,7 @@ pub enum Cmd {
     ImportWorkspaces,
     ExportWorkspaces,
     ResetLayout,
+    PaneInWindow,
     View3dInWindow,
     PageInWindow,
     PageToMainWindow,
@@ -252,8 +263,17 @@ pub enum Cmd {
     FieldWiring,
     Buildings,
     Revisions,
+    History,
     Compare,
     ChangeRequests,
+    Branches,
+    Git,
+    GitSetUp,
+    GitCommit,
+    GitSync,
+    GitBranches,
+    GitPullRequest,
+    GitClone,
     Preplanning,
     SingleLine,
     Process,
@@ -269,14 +289,23 @@ pub enum Cmd {
     EditFormat,
     SymbolEditor,
     EditSymbol,
+    ReplaceSymbol,
+    BulkReplaceSymbols,
+    PlaceInAnotherRepresentation,
+    CopySymbolToProject,
     Forms,
     LibraryItems,
+    Standards,
     SyncLibrary,
+    CheckLibraryFiles,
     ReportBlocks,
     ReportDesigner,
+    WorkingSections,
     PartsManagement,
+    PartsFolders,
     DataPortal,
     ProjectServer,
+    KnownComputers,
     Vault,
     ManagePlugins,
     PluginCommands,
@@ -320,6 +349,10 @@ pub enum Cmd {
     LayoutSwingFrame,
     LayoutRoutingPath,
     LayoutReservation,
+    LayoutRouteByHand,
+    LayoutFollowRoute,
+    LayoutSlantRoute,
+    LayoutRouteAutomatically,
     LayoutAccessory,
     Layout3dMacro,
     LayoutWallPart,
@@ -342,6 +375,7 @@ pub enum Cmd {
     Layout3d,
     LayoutWires,
     LayoutDuctFill,
+    LayoutNetwork,
     LayoutHeat,
     LayoutLineup,
     LayoutDoorOpen,
@@ -420,6 +454,7 @@ const WITHOUT_PROJECT: &[Cmd] = &[
     Cmd::OpenExample,
     Cmd::Open,
     Cmd::ImportProject,
+    Cmd::GitClone,
     Cmd::Settings,
     Cmd::Quit,
     Cmd::CommandSearch,
@@ -436,8 +471,10 @@ const WITHOUT_PROJECT: &[Cmd] = &[
     Cmd::ExportWorkspaces,
     Cmd::ProjectManagement,
     Cmd::PartsManagement,
+    Cmd::PartsFolders,
     Cmd::DataPortal,
     Cmd::ProjectServer,
+    Cmd::KnownComputers,
     Cmd::Vault,
     Cmd::ManagePlugins,
     Cmd::Help,
@@ -470,10 +507,14 @@ pub fn changes_page(cmd: Cmd) -> bool {
         cmd,
         Cmd::Cut
             | Cmd::Paste
+            | Cmd::ReplaceSymbol
+            | Cmd::CopySymbolToProject
             | Cmd::Delete
             | Cmd::Rotate
             | Cmd::Mirror
             | Cmd::BringToFront
+            | Cmd::BringForward
+            | Cmd::SendBackward
             | Cmd::SendToBack
             | Cmd::MoveBy
             | Cmd::MultipleCopy
@@ -486,6 +527,8 @@ pub fn changes_page(cmd: Cmd) -> bool {
             | Cmd::PathFunctionText
             | Cmd::WireTool
             | Cmd::TextTool
+            | Cmd::TextMode
+            | Cmd::ResetTextPosition
             | Cmd::ConnDefTool
             | Cmd::CableDefTool
             | Cmd::StructureBoxTool
@@ -497,6 +540,7 @@ pub fn changes_page(cmd: Cmd) -> bool {
             | Cmd::InterruptionPoint
             | Cmd::PotentialPoint
             | Cmd::DeviceBoxTool
+            | Cmd::DeviceBoxOutlineTool
             | Cmd::DeviceConnectionTool
             | Cmd::LineTool
             | Cmd::RectTool
@@ -508,6 +552,7 @@ pub fn changes_page(cmd: Cmd) -> bool {
             | Cmd::PolylineTool
             | Cmd::PolygonTool
             | Cmd::InsertImage
+            | Cmd::InsertDrawing
             | Cmd::DimAligned
             | Cmd::DimHorizontal
             | Cmd::DimVertical
@@ -618,7 +663,7 @@ pub static ALL: &[Def] = &[
     d(C::SaveAsSplit, "save_as_split", tr_const!("Save as split project…"), I::SaveAs)
         .tip(tr_const!("A folder with one small file per page, device and part instead of one project file, for version control such as git")),
     d(C::SaveAsProjectTemplate, "save_as_project_template", tr_const!("Save as project template…"), I::Template)
-        .tip(tr_const!("Saves the project without revisions, baselines, review and wiring marks as a template for new projects, in the templates folder beside the bundled ones")),
+        .tip(tr_const!("Saves the project without revisions, checkpoints, review and wiring marks as a template for new projects, in the templates folder beside the bundled ones")),
     d(C::CopyProject, "copy_project", tr_const!("Copy project…"), I::Copy)
         .tip(tr_const!("Saves a copy of the project under another name: the whole project, without reports, the header data only or the header data with the interactive pages")),
     d(C::ShareLink, "share_link", tr_const!("Copy share link"), I::Copy)
@@ -648,13 +693,15 @@ pub static ALL: &[Def] = &[
     d(C::ImportMacros, "import_macros", tr_const!("Import macros…"), I::Macro),
     d(C::ImportSymbols, "import_symbols", tr_const!("Import symbol library…"), I::Symbol),
     d(C::ImportPageTemplates, "import_page_templates", tr_const!("Import page templates…"), I::Template),
-    d(C::PrintAll, "print_all", tr_const!("Print all pages…"), I::Print).keys("Ctrl+P").tip(tr_const!("Opens the pages for printing in the browser with its print dialog")),
+    d(C::PrintAll, "print_all", tr_const!("Print all pages…"), I::Print).keys("Ctrl+P").tip(tr_const!("Opens the print dialog of the system with the pages; in the browser, the browser's")),
     d(C::PrintPage, "print_page", tr_const!("Print current page…"), I::Print),
     d(C::ProjectProperties, "project_properties", tr_const!("Project properties…"), I::Info),
     d(C::ProjectMaintenance, "project_maintenance", tr_const!("Project maintenance…"), I::Settings)
         .tip(tr_const!("Removes what the project no longer uses and the accepted check messages no finding matches any more")),
     d(C::NewProjectId, "new_project_id", tr_const!("New project ID"), I::Info)
         .tip(tr_const!("Gives the project folder a new project ID, e.g. a folder copied by hand that is to be a project of its own")),
+    d(C::ReplayConflicts, "replay_conflicts", tr_const!("Conflicts of the operation journal"), I::Warning).tool(ToolPane::ReplayConflicts)
+        .tip(tr_const!("Changes of the operation journal that conflict with changes made to the files meanwhile, such as a git pull: keep the files' value or take the journal's, property by property")),
     d(C::Settings, "settings", tr_const!("Settings…"), I::Settings).tip(tr_const!("Project and user settings in one dialog")),
     d(C::Quit, "quit", tr_const!("Quit"), I::Quit),
     // ---------------------------------------------------------------- home
@@ -686,15 +733,20 @@ pub static ALL: &[Def] = &[
     d(C::SavePageAsTemplate, "save_page_as_template", tr_const!("Save page as template…"), I::Template),
     d(C::Undo, "undo", tr_const!("Undo"), I::Undo).keys("Ctrl+Z"),
     d(C::Redo, "redo", tr_const!("Redo"), I::Redo).keys("Ctrl+Y|Ctrl+Shift+Z"),
+    d(C::UndoRest, "undo_rest", tr_const!("Undo the rest"), I::Undo).tip(tr_const!("When another user changed a part of the last step: takes back what nobody else changed")),
     d(C::Delete, "delete", tr_const!("Delete"), I::Delete).keys("Delete|Backspace").canvas(),
     d(C::DeleteCompletely, "delete_completely", tr_const!("Delete completely"), I::Delete)
         .keys("Ctrl+Delete")
         .tip(tr_const!("Deletes the selected devices from the whole project: their functions on all pages, their places in the panel layout and the 3D view, their device data; a selected terminal goes alone")),
     d(C::Rotate, "rotate", tr_const!("Rotate"), I::Rotate).keys("R").canvas().tip(tr_const!("Rotate (selection or symbol being placed)")),
     d(C::Mirror, "mirror", tr_const!("Mirror"), I::Mirror).keys("M").canvas().tip(tr_const!("Mirror (selection or symbol being placed)")),
-    d(C::BringToFront, "bring_to_front", tr_const!("Bring to front"), I::ChevronUp)
+    d(C::BringToFront, "bring_to_front", tr_const!("Bring to front"), I::ToFront)
         .tip(tr_const!("Draws the selected symbols, texts, pictures and shapes over the others of their kind")),
-    d(C::SendToBack, "send_to_back", tr_const!("Send to back"), I::ChevronDown)
+    d(C::BringForward, "bring_forward", tr_const!("Bring forward"), I::ChevronUp)
+        .tip(tr_const!("Draws the selected symbols, texts, pictures and shapes over the next one of their kind that overlaps them")),
+    d(C::SendBackward, "send_backward", tr_const!("Send backward"), I::ChevronDown)
+        .tip(tr_const!("Draws the selected symbols, texts, pictures and shapes under the next one of their kind that overlaps them")),
+    d(C::SendToBack, "send_to_back", tr_const!("Send to back"), I::ToBack)
         .tip(tr_const!("Draws the selected symbols, texts, pictures and shapes under the others of their kind")),
     d(C::Align, "align", tr_const!("Align"), I::Align).menu(),
     d(C::Distribute, "distribute", tr_const!("Distribute"), I::Distribute).menu(),
@@ -733,6 +785,8 @@ pub static ALL: &[Def] = &[
     d(C::PotentialPoint, "potential_point", tr_const!("Potential"), I::Potential),
     d(C::DeviceBoxTool, "device_box", tr_const!("Device box"), I::DeviceBox)
         .tip(tr_const!("Device box: draw a box of any size as a device (power supply, measuring instrument, control module)")),
+    d(C::DeviceBoxOutlineTool, "device_box_outline", tr_const!("Device box with corners"), I::DeviceBox)
+        .tip(tr_const!("Device box with corners: draw a device box with an outline of any shape, corner by corner")),
     d(C::DeviceConnectionTool, "device_connection_point", tr_const!("Device connection point"), I::DeviceConnection)
         .tip(tr_const!("Device connection point: placed on a device box it is a connection of its device, numbered on")),
     d(C::InsertMacro, "insert_macro", tr_const!("Macro…"), I::Macro),
@@ -748,6 +802,7 @@ pub static ALL: &[Def] = &[
     d(C::PolylineTool, "polyline_tool", tr_const!("Polyline"), I::Polyline),
     d(C::PolygonTool, "polygon_tool", tr_const!("Polygon"), I::Polygon),
     d(C::InsertImage, "image", tr_const!("Image…"), I::Image).tip(tr_const!("PNG or JPEG bitmap, e.g. a logo or a photo")),
+    d(C::InsertDrawing, "insert_drawing", tr_const!("DXF / DWG…"), I::Download).tip(tr_const!("A DXF or DWG drawing as graphics on the open page, at the scale you choose")),
     d(C::DimAligned, "dimension_aligned", tr_const!("Aligned"), I::Dimension),
     d(C::DimHorizontal, "dimension_horizontal", tr_const!("Horizontal"), I::Dimension),
     d(C::DimVertical, "dimension_vertical", tr_const!("Vertical"), I::Dimension),
@@ -776,10 +831,19 @@ pub static ALL: &[Def] = &[
     d(C::ResetBasePoint, "reset_base_point", tr_const!("Reset base point"), I::Home).tip(tr_const!("The coordinates start from the page origin again")),
     d(C::Increment, "increment", tr_const!("Increment"), I::Move).menu().tip(tr_const!("The step of the arrow keys that move the selection or the keyboard cursor: the grid size or a step of its own")),
     d(C::GridUnits, "grid_units", tr_const!("Coordinates in grid units"), I::Grid).toggle().tip(tr_const!("The status bar counts the coordinates in steps of the grid instead of mm")),
+    d(C::DynamicInput, "dynamic_input", tr_const!("Dynamic input"), I::Dimension)
+        .toggle()
+        .tip(tr_const!("Shows the length and the angle or the size beside the cursor while a wire or a shape is drawn; a number typed over the page opens a field there: 50 towards the cursor, 50<30 at an angle, 40 20 across and down, Enter places the point")),
     d(C::KeyboardCursor, "keyboard_cursor", tr_const!("Keyboard cursor"), I::Select)
         .toggle()
         .keys("F9")
         .tip(tr_const!("A cursor on the page for the keys: the arrow keys move it by the increment, Shift with an arrow jumps to the next insertion or connection point, Enter clicks there with the tool; the arrow keys also show it when nothing is selected, moving the mouse hides it")),
+    d(C::TextMode, "text_mode", tr_const!("Text mode"), I::Text)
+        .toggle()
+        .keys("Shift+T")
+        .tip(tr_const!("Switches text mode on or off: every text of the selected symbol or wire, and then of the one clicked, is shown with a frame, empty ones too; drag a text to move it, turn it by its handle, make its box narrower or wider by its side grips and format it in the bar below it. Text mode stays on until Esc or this command ends it")),
+    d(C::ResetTextPosition, "reset_text_position", tr_const!("Reset text position"), I::Undo)
+        .tip(tr_const!("Takes the tag, the terminal number, address or name and the cross reference of the selected symbols back from where they were dragged to their automatic place; their height and style stay")),
     d(C::AutoConnectSelection, "auto_connect_selection", tr_const!("Auto-connect selection"), I::AutoConnect)
         .tip(tr_const!("Connects free connection points of the selected symbols with facing ones")),
     d(C::JoinCollinear, "join_collinear", tr_const!("Join collinear wires"), I::Join).tip(tr_const!("Joins wire pieces in a line where nothing else connects (current page)")),
@@ -830,7 +894,10 @@ pub static ALL: &[Def] = &[
     d(C::GridSize, "grid_size", tr_const!("Grid size"), I::Grid).menu(),
     d(C::ConnectionPoints, "connection_points", tr_const!("Connection points"), I::Pins).toggle(),
     d(C::RevisionMarks, "revision_marks", tr_const!("Revision marks"), I::RevisionMarks).toggle(),
-    d(C::MacroBoxes, "macro_boxes", tr_const!("Macro boxes"), I::MacroBoxes).toggle().tip(tr_const!("Window macros placed on the pages (not printed)")),
+    d(C::MacroBoxes, "macro_boxes", tr_const!("Macro boxes"), I::MacroBoxes).toggle().tip(tr_const!("Macros placed on the pages (not printed)")),
+    d(C::SwitchedOffOptions, "switched_off_options", tr_const!("Switched-off options"), I::SwitchedOffOptions)
+        .toggle()
+        .tip(tr_const!("Draws what switched-off options keep on the pages faint, else it is hidden; it is never printed")),
     d(C::WireColours, "wire_colours", tr_const!("Wire colours"), I::WireColours)
         .toggle()
         .tip(tr_const!("Draw wires in their colour (also in PDF and SVG); saved with the project")),
@@ -861,6 +928,8 @@ pub static ALL: &[Def] = &[
         .tip(tr_const!("Adds the workspaces of a file exported on this or another computer; a name in use gets a number")),
     d(C::ExportWorkspaces, "workspace_export", tr_const!("Export workspaces…"), I::Upload).tip(tr_const!("Writes the saved workspaces to a file for another computer")),
     d(C::ResetLayout, "reset_layout", tr_const!("Reset pane layout"), I::Panes).tip(tr_const!("Puts the panes of this workspace back at their default places and closes its floating panes")),
+    d(C::PaneInWindow, "pane_in_window", tr_const!("Pane in new window"), I::Float)
+        .tip(tr_const!("Shows the pane clicked last (properties, a navigator, a tool, …) in a window of its own, to move to another monitor; dragging its tab out of the window does the same")),
     d(C::View3dInWindow, "view_3d_in_window", tr_const!("3D view in new window"), I::Float)
         .tip(tr_const!("Shows the 3D view of the panel layout in a window of its own, to move to another monitor and maximize")),
     d(C::PageInWindow, "page_in_window", tr_const!("Page in new window"), I::Float)
@@ -948,10 +1017,31 @@ pub static ALL: &[Def] = &[
         .tool(ToolPane::FieldWiring)
         .tip(tr_const!("Plant layout, route network, field cable planning, equipotential bonding and cable accessories")),
     d(C::Revisions, "revisions", tr_const!("Revisions"), I::Clock).tool(ToolPane::Revisions).tip(tr_const!("Revisions, approval and release")),
-    d(C::Compare, "compare", tr_const!("Compare and baselines"), I::Compare)
+    d(C::History, "history", tr_const!("Change history"), I::Clock)
+        .tool(ToolPane::History)
+        .tip(tr_const!("Who changed what and when: the history of the project folder by author, object, page and revision")),
+    d(C::Compare, "compare", tr_const!("Compare and checkpoints"), I::Compare)
         .tool(ToolPane::Compare)
-        .tip(tr_const!("Compare with a baseline, a revision or another project file and take differences over")),
+        .tip(tr_const!("Compare with a revision, a checkpoint or another project file and take differences over")),
     d(C::ChangeRequests, "change_requests", tr_const!("Change requests"), I::ChangeRequest).tool(ToolPane::ChangeRequests),
+    d(C::Branches, "branches", tr_const!("Project branches"), I::Compare)
+        .tool(ToolPane::Branches)
+        .tip(tr_const!("Branches of the project folder: changes kept apart, reviewed and merged")),
+    d(C::Git, "git", tr_const!("Git"), I::Tree)
+        .tool(ToolPane::Git)
+        .tip(tr_const!("The git repository of the project folder: its branch and the changes not committed, by page and object (desktop only)")),
+    d(C::GitSetUp, "git_set_up", tr_const!("Set up git"), I::Tree)
+        .tip(tr_const!("Shows the set-up of the project folder's git repository in the Git pane: a repository where there is none, the merge driver, the hooks and a GitHub workflow (desktop only)")),
+    d(C::GitCommit, "git_commit", tr_const!("Commit to git"), I::Tree)
+        .tip(tr_const!("Shows the changes of the project in the Git pane, to commit them with a message (desktop only)")),
+    d(C::GitSync, "git_sync", tr_const!("Pull and push"), I::Tree)
+        .tip(tr_const!("Shows in the Git pane how far the branch is ahead of its upstream branch and behind it, to fetch, pull and push (desktop only)")),
+    d(C::GitBranches, "git_branches", tr_const!("Git branches"), I::Tree)
+        .tip(tr_const!("Shows the branches of the project folder's git repository in the Git pane, to create one, switch to it or delete it (desktop only)")),
+    d(C::GitPullRequest, "git_pull_request", tr_const!("Pull request"), I::Tree)
+        .tip(tr_const!("Shows the pull request of the branch at GitHub in the Git pane, with its checks and page pictures, or makes one (desktop only)")),
+    d(C::GitClone, "git_clone", tr_const!("Clone git repository…"), I::Tree)
+        .tip(tr_const!("Clones a git repository into a new folder and opens the project in it (desktop only)")),
     d(C::Preplanning, "preplanning", tr_const!("Pre-planning"), I::Preplanning)
         .tool(ToolPane::Preplanning)
         .tip(tr_const!("Plant segments with planned devices before the schematic")),
@@ -971,7 +1061,7 @@ pub static ALL: &[Def] = &[
     d(C::ProjectLanguages, "project_languages", tr_const!("Project languages"), I::Languages)
         .tool(ToolPane::Languages)
         .tip(tr_const!("Translate the project texts; documentation per language")),
-    d(C::Configurator, "configurator", tr_const!("Configurator"), I::Configurator).tool(ToolPane::Configurator).tip(tr_const!("Generate pages from page macros by options and rules")),
+    d(C::Configurator, "configurator", tr_const!("Configurator"), I::Configurator).tool(ToolPane::Configurator).tip(tr_const!("Generate pages from macros by options and rules")),
     d(C::ProjectManagement, "project_management", tr_const!("Project management"), I::Management)
         .tool(ToolPane::Projects)
         .tip(tr_const!("Project database, batch changes of project properties, subprojects, options, archives and verification")),
@@ -985,19 +1075,40 @@ pub static ALL: &[Def] = &[
     d(C::SymbolEditor, "symbol_editor", tr_const!("Symbol editor"), I::SymbolEditor).tool(ToolPane::SymbolEditor),
     d(C::EditSymbol, "edit_symbol", tr_const!("Edit symbol"), I::SymbolEditor)
         .tip(tr_const!("Edits the definition of the symbol the selection is placed with")),
+    d(C::ReplaceSymbol, "replace_symbol", tr_const!("Replace symbol…"), I::ReplaceSymbol)
+        .tip(tr_const!("Draws the selected symbols with another symbol: their data stay and their wires follow the connection points")),
+    d(C::BulkReplaceSymbols, "bulk_replace_symbols", tr_const!("Bulk replace symbols"), I::ReplaceSymbol)
+        .tool(ToolPane::BulkReplace)
+        .tip(tr_const!("Draws chosen placements of a symbol throughout the project with another symbol in one undo step, without selecting them on the pages")),
+    d(C::PlaceInAnotherRepresentation, "place_in_another_representation", tr_const!("Place in another representation"), I::SingleLine)
+        .tip(tr_const!("Draws the function of the selected symbol once more, e.g. on a single-line or overview page: the new symbol shows its data")),
+    d(C::CopySymbolToProject, "copy_symbol_to_project", tr_const!("Copy symbol into project and edit"), I::SymbolEditor)
+        .tip(tr_const!("Copies the built-in symbol of the selection into the symbols of the project, draws the selected symbols with the copy and opens it in the symbol editor")),
     d(C::Forms, "forms", tr_const!("Forms and frames"), I::Forms).tool(ToolPane::Forms).tip(tr_const!("Title blocks, plot frames and page templates")),
     d(C::LibraryItems, "library_items", tr_const!("Library items"), I::Clock)
         .tool(ToolPane::LibraryItems)
         .tip(tr_const!("The library items of the project with their hashes, changed dates and revisions")),
+    d(C::Standards, "standards", tr_const!("Standards"), I::List)
+        .tool(ToolPane::Standards)
+        .tip(tr_const!("The ordered standards the library items of the project are looked up in, the lists of single kinds, and every item with its standard and pin")),
     d(C::SyncLibrary, "sync_library", tr_const!("Synchronize library…"), I::Compare)
-        .tip(tr_const!("Synchronizes the library items of the project from another project folder by their hashes and histories: newer items are taken, older ones kept (desktop only)")),
+        .tip(tr_const!("Synchronizes the library items of the project from its master library or another project folder by their hashes and histories, with the fields each item changes: newer items are taken, older ones kept (desktop only)")),
+    d(C::CheckLibraryFiles, "check_library_files", tr_const!("Check library files"), I::Check)
+        .tip(tr_const!("Reads every library file of the project folder and applies those another program changed, added or removed as one undo step; the editor also looks every 2 seconds, this check finds every change (desktop only)")),
     d(C::ReportBlocks, "report_blocks", tr_const!("Report blocks"), I::Report).tool(ToolPane::ReportBlocks).tip(tr_const!("Generate report pages per strip, plug, cable or device")),
     d(C::ReportDesigner, "report_designer", tr_const!("Report designer"), I::Table).tool(ToolPane::ReportDesigner).tip(tr_const!("Make reports of your own from formats: the objects, filter, groups, sorts and columns, with a preview")),
+    d(C::WorkingSections, "working_sections", tr_const!("Working sections"), I::Structure)
+        .tool(ToolPane::WorkingSections)
+        .tip(tr_const!("Parts of the project as saved filters, which exports and reports can be limited to")),
     d(C::PartsManagement, "parts_management", tr_const!("Parts management"), I::Parts).tool(ToolPane::Parts),
+    d(C::PartsFolders, "parts_folders", tr_const!("Parts folders…"), I::Database)
+        .tip(tr_const!("The parts folders the parts database is kept in: switch, add a folder, start a new database")),
     d(C::DataPortal, "data_portal", tr_const!("Data portal"), I::Database)
         .tool(ToolPane::DataPortal)
         .tip(tr_const!("Search the parts server by catalog, product group and technical data, add parts and check the database for updates")),
     d(C::ProjectServer, "project_server", tr_const!("Project server"), I::Server).tool(ToolPane::ProjectServer).tip(tr_const!("Open and save shared projects, lock pages")),
+    d(C::KnownComputers, "known_computers", tr_const!("Known computers"), I::Lock)
+        .tip(tr_const!("The users and computers met over a project folder on a share, with their keys, and the readers this computer lets in without asking: remove a key, a user or a reader")),
     d(C::Vault, "vault", tr_const!("Autodesk Vault"), I::Vault)
         .tool(ToolPane::Vault)
         .tip(tr_const!("Open projects and files from Autodesk Vault, put the project, exports and 3D models into the vault")),
@@ -1076,6 +1187,17 @@ pub static ALL: &[Def] = &[
     d(C::LayoutRoutingPath, "layout_routing_path", tr_const!("Routing path"), I::RoutingPath)
         .toggle()
         .tip(tr_const!("Path for cables, tubes or wires over the plate: click the corners, double-click or Enter to finish")),
+    d(C::LayoutRouteByHand, "layout_route_by_hand", tr_const!("Route by hand"), I::RouteByHand)
+        .toggle()
+        .tip(tr_const!("Lay the route selected through points: click the surfaces it is to pass, one after the other")),
+    d(C::LayoutFollowRoute, "layout_follow_route", tr_const!("Follow a route"), I::FollowRoute)
+        .toggle()
+        .tip(tr_const!("The route selected follows the course of another one: set the start and end point of following on that one")),
+    d(C::LayoutSlantRoute, "layout_slant_route", tr_const!("Slanted"), I::SlantRoute)
+        .toggle()
+        .tip(tr_const!("While a route is laid by hand the next stretches run straight at any angle instead of in right angles, otherwise the stretch to the control point selected does")),
+    d(C::LayoutRouteAutomatically, "layout_route_automatically", tr_const!("Route automatically"), I::RouteAutomatically)
+        .tip(tr_const!("Remove the control points of the wire, cable, hose or pipe selected and what it follows: the automatic routing lays it again")),
     d(C::LayoutReservation, "layout_reservation", tr_const!("Reservation"), I::Reservation)
         .toggle()
         .tip(tr_const!("Space kept free of routes, or for one class only: click two corners")),
@@ -1149,6 +1271,7 @@ pub static ALL: &[Def] = &[
     d(C::Layout3d, "layout_3d", tr_const!("3D view"), I::Cube).toggle(),
     d(C::LayoutWires, "layout_wires", tr_const!("Wires"), I::Wire).toggle(),
     d(C::LayoutDuctFill, "layout_duct_fill", tr_const!("Duct fill"), I::Duct).toggle().tip(tr_const!("Colour the cable ducts by their fill level")),
+    d(C::LayoutNetwork, "layout_network", tr_const!("Routing network"), I::RoutingPath).toggle().tip(tr_const!("Show the cable ducts and routing paths as a network: junctions, load and closed paths")),
     d(C::LayoutHeat, "layout_heat_map", tr_const!("Heat map"), I::Heat)
         .toggle()
         .tip(tr_const!("Estimated air temperature in front of the mounting plate (power loss of the devices, climate)")),
@@ -1295,6 +1418,10 @@ pub fn acts_in_layout_view(cmd: Cmd) -> bool {
             | C::LayoutSwingFrame
             | C::LayoutRoutingPath
             | C::LayoutReservation
+            | C::LayoutRouteByHand
+            | C::LayoutFollowRoute
+            | C::LayoutSlantRoute
+            | C::LayoutRouteAutomatically
             | C::LayoutFloorPlan
             | C::LayoutDrawWalls
             | C::LayoutInnerWalls
@@ -1309,6 +1436,7 @@ pub fn acts_in_layout_view(cmd: Cmd) -> bool {
             | C::Layout3d
             | C::LayoutWires
             | C::LayoutDuctFill
+            | C::LayoutNetwork
             | C::LayoutHeat
             | C::LayoutLineup
             | C::LayoutDoorOpen

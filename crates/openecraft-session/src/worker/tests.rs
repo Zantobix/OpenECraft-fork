@@ -20,7 +20,8 @@ fn issues_come_back_as_they_were_sent() {
     let mut accepted = Issue::new(Severity::Warning, key, vec!["-K1".into(), "3".into()], Some((2, 77)));
     accepted.check = "wires".into();
     accepted.accepted = true;
-    let named = Issue::new(Severity::Error, key, vec!["-K2".into(), "4".into()], Some((1, 5))).about([9, 7]).discriminated("pin 3");
+    let fix = openecraft_core::issue::Fix { text: IssueText::Template { key, args: vec!["-K2".into(), "5".into()] }, command: "link_placement".into(), args: serde_json::json!({ "id": 5, "function": 9 }) };
+    let named = Issue::new(Severity::Error, key, vec!["-K2".into(), "4".into()], Some((1, 5))).about([9, 7]).of_parts(["ACME.1".to_string()]).discriminated("pin 3").fixed_by(fix);
     let issues = vec![Issue::new(Severity::Error, key, vec!["a".into(), "b".into()], None), accepted, named, Issue::plain(Severity::Info, "A finished text {}", Some((0, u64::MAX)))];
     let back = read_issues(&write_issues(&issues).unwrap()).unwrap();
     assert_eq!(back, issues);
@@ -63,6 +64,37 @@ fn the_worker_leaves_out_the_checks_of_plugins_switched_off() {
     let (expected, queries) = here(&prj, &plugins, Lang::En);
     assert_ne!(expected, all, "switching the plugin off changes what is found");
     assert_eq!(in_worker(&prj, &plugins, &queries, Lang::En), expected);
+}
+
+/// The editor's plugins with the WASM sample, loaded from an archive.
+fn with_sample() -> Plugins {
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/plugins/wasm_sample");
+    let mut zip = openecraft_core::zip::ZipWriter::new("2026-01-01");
+    for name in ["plugin.json", "wasm_sample.wasm"] {
+        zip.add(name, &std::fs::read(dir.join(name)).unwrap());
+    }
+    let mut plugins = plugins(None);
+    plugins.load_archive("wasm_sample.zip", zip.finish(), &|_| Ok(openecraft_api::trust::Signature::None)).unwrap();
+    plugins
+}
+
+#[test]
+fn a_wasm_plugin_gives_the_same_issues_in_the_worker() {
+    let mut plugins = with_sample();
+    let mut prj = demo_project();
+    prj.parts[0].manufacturer.clear();
+    let found = |issues: &[Issue]| issues.iter().filter(|i| i.check == "parts_without_manufacturer").count();
+    // Twice: the second job has the plugins of the first.
+    for _ in 0..2 {
+        let (expected, queries) = here(&prj, &plugins, Lang::En);
+        assert_eq!(found(&expected), 1);
+        assert_eq!(in_worker(&prj, &plugins, &queries, Lang::En), expected);
+        prj.pages.pop();
+    }
+    plugins.set_enabled("wasm_sample", false);
+    let (expected, queries) = here(&prj, &plugins, Lang::En);
+    assert_eq!(found(&expected), 0);
+    assert_eq!(in_worker(&prj, &plugins, &queries, Lang::En), expected, "switched off, the worker has none of it");
 }
 
 #[test]

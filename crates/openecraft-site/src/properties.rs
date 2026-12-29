@@ -6,6 +6,7 @@
 //! property has its page with the next build.
 
 use crate::frame::{attribute, escape, files, hero, shortened, File, Kind, Langs, Page, Place, DESCRIPTION};
+use crate::symbols::actions;
 use openecraft_core::properties::{builtin, Group, ObjectClass, PropDef};
 use openecraft_i18n::{tr, tr_fmt, Lang};
 
@@ -45,15 +46,6 @@ fn fact(label: &str, value: &str) -> String {
 
 fn link(place: Place, def: &PropDef) -> String {
     format!("<a href=\"{}\">{}</a>", place.to(&format!("{}/", folder(def))), escape(&def.title()))
-}
-
-fn actions(place: Place) -> String {
-    format!(
-        "<a class=\"button primary\" href=\"{}\">{}</a><a class=\"button\" data-link=\"editor\" href=\"#\">{}</a>",
-        place.to("#studio"),
-        escape(tr("Try the live demo")),
-        escape(tr("Open the web editor"))
-    )
 }
 
 /// The overview in `lang`: the properties of every object class, by category.

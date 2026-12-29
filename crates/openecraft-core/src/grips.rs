@@ -43,6 +43,8 @@ enum Item {
     /// The corners of its outline.
     Region(Vec<P>),
     DeviceBox(R),
+    /// One with corners of its own.
+    DeviceBoxOutline(device_boxes::Shape),
     Dimension(P, P),
 }
 
@@ -71,6 +73,9 @@ fn item(prj: &Project, page: &Page, id: u64) -> Option<Item> {
         return Some(Item::Dimension(d.a, d.b));
     }
     let s = page.symbols.iter().find(|s| s.id == id && device_boxes::is_box(s))?;
+    if s.page_outline().is_some() {
+        return device_boxes::Shape::of(prj, page, id).ok().map(Item::DeviceBoxOutline);
+    }
     device_boxes::rect(prj, s).map(Item::DeviceBox)
 }
 
@@ -141,7 +146,7 @@ pub fn grips(prj: &Project, page_i: usize, id: u64) -> Vec<(Grip, P)> {
         Some(Item::Image(r, angle)) => turned(frame(r, false), r, angle),
         Some(Item::StructureBox(r) | Item::DeviceBox(r)) => frame(r, true),
         Some(Item::Dimension(a, b)) => vec![(Grip::Point(0), a), (Grip::Point(1), b)],
-        Some(Item::Region(poly)) => poly.into_iter().enumerate().map(|(i, q)| (Grip::Point(i), q)).collect(),
+        Some(Item::Region(poly) | Item::DeviceBoxOutline(device_boxes::Shape { corners: poly, .. })) => poly.into_iter().enumerate().map(|(i, q)| (Grip::Point(i), q)).collect(),
         None => Vec::new(),
     }
 }
@@ -304,6 +309,14 @@ pub fn drag(prj: &mut Project, page_i: usize, g: &Grab, to: P) -> Result<(), Str
                 device_boxes::resize(prj, page_i, g.id, r)?;
             }
         }
+        (Item::DeviceBoxOutline(from), Grip::Point(i)) if i < from.corners.len() => {
+            let mut next = from.corners.clone();
+            next[i] = to;
+            // As the corner of a region: it stays where the outline was last valid.
+            if device_boxes::check_outline(&next).is_ok() {
+                device_boxes::reshape(prj, page_i, g.id, from, &next)?;
+            }
+        }
         (Item::Dimension(..), Grip::Point(i)) => {
             if let Some(d) = prj.pages[page_i].graphics_mut().dimensions_mut().iter_mut().find(|d| d.id == g.id) {
                 if i == 0 { d.a = to } else { d.b = to }
@@ -324,7 +337,7 @@ pub struct Turning {
 
 #[derive(Clone, Debug, PartialEq)]
 enum Turned {
-    Shape(Shape),
+    Shape(Box<Shape>),
     Image(f32),
     Text(f32),
 }
@@ -358,7 +371,7 @@ pub fn turn_handle(page: &Page, id: u64) -> Option<(P, P)> {
 pub fn start_turn(page: &Page, id: u64) -> Option<Turning> {
     let (pivot, _) = turn_handle(page, id)?;
     let from = if let Some(s) = page.graphics().shapes().iter().find(|s| s.id == id) {
-        Turned::Shape(s.clone())
+        Turned::Shape(Box::new(s.clone()))
     } else if let Some(i) = page.graphics().images().iter().find(|i| i.id == id) {
         Turned::Image(i.angle)
     } else {

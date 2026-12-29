@@ -1,0 +1,19 @@
+[package]
+name = "openecraft-git"
+version.workspace = true
+edition = "2021"
+description = "The git repository of a project folder of openecraft-core, through the git installed on the computer: the project at a revision, the state of the repository and the changes not committed"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+openecraft-core = { path = "../openecraft-core" }
+openecraft-i18n = { path = "../openecraft-i18n" }
+openecraft-parts = { path = "../openecraft-parts" }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+openecraft-base = { path = "../openecraft-base" }
+
+[features]
+# The stand-in for gh (`stand_in`), for the tests of the panes.
+test-support = []

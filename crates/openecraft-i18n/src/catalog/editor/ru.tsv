@@ -13,7 +13,6 @@
 (project default)	(по умолчанию для проекта)
 (repairable)	(исправимо)
 (set, type to replace)	(задан, введите для замены)
-(several)	(разные)
 (standard columns)	(стандартные столбцы)
 (top level)	(верхний уровень)
 (whole project)	(весь проект)
@@ -66,9 +65,9 @@
 3D view in new window	3D-вид в новом окне
 =A1+CAB1	=A1+CAB1
 ? = not in the schematic yet	? = пока нет на схеме
+A DXF or DWG drawing as graphics on the open page, at the scale you choose	Чертёж DXF или DWG как графика на открытой странице, в выбранном масштабе
 A DXF or DWG of another trade under the drawing: linked to its file, kept as an embedded copy, placed by its origin	Файл DXF или DWG другой специальности под чертежом: связан со своим файлом, хранится как встроенная копия, размещается по своему началу координат
-A baseline needs a name	Базовой версии нужно имя
-A baseline stores the whole project (pages, devices, parts, settings). Releasing a revision stores one.	Базовая версия хранит весь проект (листы, устройства, изделия, настройки). При выпуске ревизии она создаётся автоматически.
+A WASM plugin runs without access to files and the network. It is loaded from a ZIP file with its plugin.json and its module, and is kept for the next sessions.	Плагин WASM работает без доступа к файлам и сети. Он загружается из ZIP-файла со своим plugin.json и модулем и сохраняется для следующих сеансов.
 A board designed in KiCad as a device box with a connection point for every pin of its connectors, from its netlist	Плата, разработанная в KiCad, как блок устройства с точкой подключения для каждого контакта её разъёмов, по её списку цепей
 A box that shades the light and reflects it	Короб, который затеняет свет и отражает его
 A bug report takes along what the import knows about the file; the file itself is not sent.	Сообщение об ошибке содержит то, что импорт знает о файле; сам файл не отправляется.
@@ -76,6 +75,8 @@ A cable gland for every cable that leaves an enclosure and finds no free gland t
 A cable of the bus type for every connection without cable	Кабель шинного типа для каждого соединения без кабеля
 A cable that leaves an enclosure and finds no free gland gets one of its size: in the roof for a device in the room, in the bottom for the field or a cabinet hanging on the wall	Кабель, выходящий из шкафа и не находящий свободного ввода, получает ввод своего размера: в крыше для устройства в помещении, в днище для поля или шкафа, висящего на стене
 A changed code makes the scheme the project's own; a project template passes it on. Devices keep their tags until they are renamed.	Изменённый код делает систему собственной системой проекта; шаблон проекта передаёт её дальше. Устройства сохраняют обозначения, пока их не переименуют.
+A checkpoint keeps the whole project (pages, devices, parts, settings) without releasing a revision. Releasing a revision keeps it too.	Контрольная точка хранит весь проект (листы, устройства, изделия, настройки) без выпуска ревизии. Выпуск ревизии тоже его сохраняет.
+A comparison scheme pairs the objects of projects without a common history by their names and properties. Nothing can be taken over then.	Схема сравнения сопоставляет объекты проектов без общей истории по именам и свойствам. Перенести изменения при этом нельзя.
 A connection point set as source or target is that end of each of its connections, whatever the project option says	Точка подключения, заданная как источник или цель, является этим концом каждого из своих соединений независимо от параметра проекта
 A connection point set as source or target wins; Exchange source and target on a wire turns one connection round.	Точка подключения, заданная как источник или цель, имеет приоритет; Поменять источник и цель на проводе разворачивает одно соединение.
 A conveyor: direct-on-line motor starter with control circuit and PLC inputs and outputs.	Конвейер: прямой пуск двигателя с цепью управления и входами и выходами ПЛК.
@@ -105,6 +106,8 @@ A new release is downloaded in the background and replaces this installation; it
 A new release is shown in the status bar; Install update downloads and installs it.	Новая версия показывается в строке состояния; Установить обновление загружает и устанавливает её.
 A numbered section that holds pages like a directory; the page names start with its number (2.3.1)	Нумерованный раздел, содержащий листы как папка; имена листов начинаются с его номера (2.3.1)
 A page for every level that has none yet	Лист для каждого уровня, у которого его ещё нет
+A page without rows while no group has any	Лист без строк, пока ни в одной группе их нет
+A part of the history is damaged or cannot be read, so who deleted an object is uncertain	Часть истории повреждена или не читается, поэтому неясно, кто удалил объект
 A picture kept in the form, e.g. the company logo	Изображение, хранящееся в форме, например логотип компании
 A profile maps the neutral fields to the column names of a particular system (e.g. MATNR for the ERP number in SAP). Without a mapping, common names in English and German are recognized.	Профиль сопоставляет нейтральные поля с именами столбцов конкретной системы (например, MATNR для номера ERP в SAP). Без сопоставления распознаются распространенные английские и немецкие имена.
 A profile needs a name that no other profile has	Профилю нужно имя, которого нет ни у одного другого профиля
@@ -118,7 +121,7 @@ A row for	Строка для
 A row per element of	Строка на элемент множества
 A scenario operates devices, lets time pass and says what is expected; the project check plays every scenario.	Сценарий приводит устройства в действие, выжидает время и задаёт, что ожидается; проверка проекта воспроизводит каждый сценарий.
 A schematic page 3.1, 3.2, … after the current page, kept as sub-page when renumbering	Лист схемы 3.1, 3.2, … после текущего листа, при перенумерации остаётся подлистом
-A schematic page per planned device with a page macro that is not in the schematic yet (selected segment, otherwise all)	Лист схемы для каждого запланированного устройства с макросом листа, которого ещё нет на схеме (выбранный сегмент, иначе все)
+A schematic page per planned device with a macro that is not in the schematic yet (selected segment, otherwise all)	Лист схемы для каждого запланированного устройства с макросом, которого ещё нет на схеме (выбранный сегмент, иначе все)
 A set of each object, such as connection_points or device_parts; empty: a row per object	Множество каждого объекта, например connection_points или device_parts; пусто: строка на объект
 A sheet that divides the cabinet: click a wall, the roof or the bottom in the 3D view (or the face shown) to put it parallel to it, then drag its grips to move it	Лист, разделяющий шкаф: щёлкните в 3D-виде по стенке, крыше или дну (или по показанной поверхности), чтобы разместить его параллельно ей, затем перетащите маркеры, чтобы переместить
 A split project (.oecp) is a folder with one small file per page, device, part and embedded file, for version control such as git: File › Save as split project.	Разделённый проект (.oecp) — это папка с одним небольшим файлом на каждую страницу, устройство, изделие и встроенный файл, для систем контроля версий, таких как git: Файл › Сохранить как разделённый проект.
@@ -131,6 +134,7 @@ A terminal strip without terminals: add spare terminals to it, or place terminal
 A value more	Ещё одно значение
 A variant more	Ещё один вариант
 A way through free air costs this many times the way in a duct or routing path	Путь по открытому пространству стоит во столько раз дороже пути в канале или по пути прокладки
+A wire or component clicked in the 2D or 3D view of the panel layout is brought into view in the checklist of the Wiring workspace	Провод или компонент, выбранный щелчком в 2D- или 3D-виде шкафа, становится видимым в контрольном списке
 A work area limits the pages and devices in the navigator to a part of the project. Filters: empty = any, * = any characters; A1 also covers A1.2.	Рабочая область ограничивает листы и устройства в навигаторе частью проекта. Фильтры: пусто = любой, * = любые символы; A1 охватывает также A1.2.
 AI agents on this computer (MCP)	ИИ-агенты на этом компьютере (MCP)
 AI assistant	ИИ-помощник
@@ -145,10 +149,12 @@ Accepted messages ({})	Принятые сообщения ({})
 Accepted messages that are no longer found disappear; the other messages stay as they are	Принятые сообщения, которые больше не найдены, исчезают; остальные сообщения остаются как есть
 Active	Активна
 Actuators on the door	Органы управления на двери
+Add I/O point texts	Добавить тексты точки ввода-вывода
 Add a command	Добавить команду
 Add a level	Добавить уровень
 Add a property …	Добавить свойство …
 Add a spare terminal	Добавить резервную клемму
+Add a standard	Добавить стандарт
 Add a target language to translate the project texts.	Добавьте целевой язык, чтобы переводить тексты проекта.
 Add an AI service	Добавить ИИ-службу
 Add connection	Добавить подключение
@@ -172,11 +178,13 @@ Add task area	Добавить рабочую зону
 Add the facing cutout in {}	Добавить ответный вырез в {}
 Add the missing ones	Добавить недостающие
 Add to device	Добавить к устройству
+Add to the device's parts	Добавить к изделиям устройства
 Add to the pre-planning	Добавить в предварительное проектирование
 Add user	Добавить пользователя
 Add view	Добавить вид
 Added to both ends of the length for the cut length (insertion depth)	Прибавляется к длине на обоих концах для длины отрезка (глубина вставки)
 Added to each cable end in the enclosure	Прибавляется к каждому концу кабеля в шкафу
+Added to the device with the part	Добавляется к устройству вместе с изделием
 Added {} to Vault	{} добавлен в Vault
 Addition	Сложение
 Additional power loss	Дополнительные потери мощности
@@ -191,6 +199,7 @@ Adds an escape route to the level of the room picked in the lighting view, from 
 Adds new parts and updates existing ones in the local parts database	Добавляет новые изделия и обновляет существующие в локальной базе данных изделий
 Adds parts that only exist in the project to the database	Добавляет в базу данных изделия, которые есть только в проекте
 Adds the identifiers used on pages and in device tags	Добавляет идентификаторы, используемые на листах и в обозначениях устройств
+Adds the planned devices of the macro to the segment; a tag the segment has is left out	Добавляет запланированные устройства макроса в сегмент; обозначение, которое уже есть в сегменте, пропускается
 Adds the project files and archives of a folder and its subfolders	Добавляет файлы проектов и архивы папки и её вложенных папок
 Adds the workspaces of a file exported on this or another computer; a name in use gets a number	Добавляет рабочие пространства из файла, экспортированного на этом или другом компьютере; занятое имя получает номер
 Adds up the prices per currency in the total row below the last row of the report	Суммирует цены по валютам в итоговой строке под последней строкой отчёта
@@ -223,6 +232,7 @@ All levels	Все уровни
 All levels of {}	Все уровни здания {}
 All objects	Все объекты
 All other points of the name	Все остальные точки с этим именем
+All own title blocks as library file	Все собственные основные надписи как файл библиотеки
 All pages	Все листы
 All pages in the simulated state (PDF)	Все листы с состоянием симуляции (PDF)
 All report pages	Все листы отчётов
@@ -235,7 +245,7 @@ Allow	Разрешить
 Allow in this chat	Разрешить в этом чате
 Allow until the editor closes	Разрешить до закрытия редактора
 Along:	Вместе с:
-Also copy revisions, baselines and review records	Копировать также ревизии, базовые версии и записи проверок
+Also copy revisions, checkpoints and review records	Копировать также ревизии, контрольные точки и записи проверок
 Also for other devices with auxiliary contacts	Также для других устройств со вспомогательными контактами
 Also the groups that do not fit the function definition	Также группы, не соответствующие определению функции
 Alt+click follows this value in the timing diagram	Alt+щелчок отслеживает это значение на временной диаграмме
@@ -249,6 +259,7 @@ An archive (.oecz) is a ZIP file with the project, a manifest and the embedded d
 An estimate for sizing fans and coolers (linear heat balance), not the temperature-rise verification of IEC 61439-1, 10.10	Оценка для подбора вентиляторов и холодильных агрегатов (линейный тепловой баланс), а не проверка превышения температуры по IEC 61439-1, 10.10
 An input or output stays as it is set until it is let go, also with a click on its symbol on the page; a variable of the program is written once.	Вход или выход остаётся таким, каким задан, пока его не освободят, в том числе щелчком по его символу на листе; переменная программы записывается один раз.
 An interruption point can have its own in its property Cross reference text	Точка разрыва может иметь собственный текст в свойстве Текст перекрёстной ссылки
+An item is taken from the first standard that has it, down to General. Drag a standard to reorder the list.	Элемент берётся из первого стандарта, в котором он есть, вплоть до General. Перетащите стандарт, чтобы изменить порядок списка.
 An old drawing as graphics on a new schematic page (lines, arcs, texts, blocks)	Старый чертёж как графика на новом листе схемы (линии, дуги, тексты, блоки)
 An open electrical CAE editor in the spirit of EPLAN Electric P8.	Открытый электротехнический САПР-редактор в духе EPLAN Electric P8.
 Another gesture for the same function	Ещё один жест для той же функции
@@ -258,6 +269,9 @@ Another variant of an existing macro with this name (e.g. B), chosen when insert
 Answer the open question first, then drop the project again	Сначала ответьте на открытый вопрос, затем снова перетащите проект
 Any project file: its settings, forms, structure, potentials and pages start the new project	Любой файл проекта: его настройки, формы, структура, потенциалы и листы становятся основой нового проекта
 Any variant	Любой вариант
+Anywhere along the rail	Любое место рейки
+Appearance	Оформление
+Append to the open symbol	Добавить к открытому символу
 Applies to all wires of this connection; automatic numbering keeps manual numbers	Применяется ко всем проводам этого соединения; автоматическая нумерация сохраняет ручные номера
 Applies to report pages, the PDF and the print export.	Применяется к листам отчётов, PDF и экспорту для печати.
 Apply conditions	Применить условия
@@ -274,7 +288,6 @@ Approving needs an approver; you are \"{}\".	Утверждать может т�
 Arc	Дуга
 Archive and version	Архив и версия
 Archive project…	Архивировать проект…
-Arms	Плечи
 Arrange	Расставить
 Array	Поле
 Arrow at the end	Стрелка в конце
@@ -282,6 +295,8 @@ Arrow at the start	Стрелка в начале
 As a click on the page: a switch changes over, a push button is pressed for a moment	Как щелчок на листе: выключатель переключается, кнопка нажимается на мгновение
 As default	Как по умолчанию
 As defined by the check	Как задано проверкой
+As files beside the drawing	Файлами рядом с чертежом
+As in the project	Как в проекте
 As set all year	Как задано, весь год
 As set for the device	Как задано для устройства
 As set for the project	Как задано для проекта
@@ -293,6 +308,7 @@ Ask again before this change	Снова спрашивать перед этим
 Ask or tell the assistant… # names a page or device, / a prompt	Спросите помощника или дайте ему задание… # называет лист или устройство, / промпт
 Ask the AI assistant	Спросить ИИ-помощника
 Ask the AI assistant about the selection	Спросить ИИ-помощника о выделенном
+Asks before the two devices are joined	Спрашивает перед объединением двух устройств
 Aspects of the pages	Аспекты листов
 Aspects, identifiers and work areas as a file for other projects	Аспекты, идентификаторы и рабочие области в виде файла для других проектов
 Assembly {}	Сборка {}
@@ -317,7 +333,6 @@ At the supply point: Ik3 max {} kA, Ik1 min {} kA	В точке питания: 
 At the top level	На верхнем уровне
 At this level:	На этом уровне:
 Attach an enclosure here	Пристроить здесь шкаф
-Author	Автор
 Auto-connect	Автосоединение
 Auto-connect found no free connection point facing its arms: draw the missing wires to it, or place it in line with free connection points	Автосоединение не нашло свободных точек подключения напротив его ветвей: проведите к нему недостающие провода или поставьте его на одной линии со свободными точками подключения
 Auto-connect selection	Автосоединение выделенного
@@ -348,10 +363,6 @@ Base form	Базовая форма
 Base form and values	Базовая форма и значения
 Base point: page origin	Базовая точка: начало страницы
 Base point: {} / {} mm	Базовая точка: {} / {} mm
-Baseline {}	Базовая версия {}
-Baseline {} created	Базовая версия {} создана
-Baseline {} {}	Базовая версия {} {}
-Baselines ({})	Базовые версии ({})
 Basement	Подвал
 Bayed	В ряду
 Bayed to the neighbouring enclosure: no side panel, a baying kit instead	Пристыкован к соседнему корпусу: без боковой стенки, вместо неё соединительный комплект
@@ -371,6 +382,7 @@ Blinds	Жалюзи
 Blinds as set	Жалюзи как заданы
 Blinds lowered	Жалюзи опущены
 Blinds over the year	Жалюзи в течение года
+Block	Блок
 Block {}	Блок {}
 Blocked	Заблокирован
 Bodies	Тела
@@ -382,12 +394,15 @@ Border distance (mm)	Отступ рамки (мм)
 Both sides are open: the wires need no cutout	Обе стороны открыты: проводам не нужен вырез
 Bottom edges	По нижнему краю
 Bottom left	Слева снизу
+Bottom left corner	Левый нижний угол
 Bottom of the enclosure (without plinth) above the floor; heights are checked when it is known or the enclosure stands on a plinth	Нижний край корпуса (без цоколя) над полом; высоты проверяются, если он известен или корпус стоит на цоколе
 Bottom right	Справа снизу
+Bottom right corner	Правый нижний угол
 Boundary	Граница
 Boxes	Коробки
 Breaking capacity against the short-circuit current at each protective device of the mains, disconnection at the lowest fault current at the end of its circuit, short-circuit withstand of the cables and selectivity with the device upstream.	Отключающая способность по отношению к току короткого замыкания на каждом защитном устройстве сети, отключение при наименьшем токе замыкания в конце его цепи, стойкость кабелей к короткому замыканию и селективность с вышестоящим устройством.
 Bridge: four wires; the connection comes in at one side and goes to the three others, the opposite side first	Мост: четыре провода; соединение приходит с одной стороны и идёт к трём другим, сначала к противоположной
+Bring forward	Переместить вперёд
 Bring to front	На передний план
 Brings the windows of the panes onto the monitor of the main window (after a monitor was disconnected)	Переносит окна панелей на монитор главного окна (после отключения монитора)
 Build on	Построить на основе
@@ -398,7 +413,9 @@ Building {} at x {} m, z {} m	Здание {} в x {} м, z {} м
 Building {} at x {} m, z {} m, turned {}°	Здание {} в x {} м, z {} м, повёрнуто на {}°
 Building {} at x {} m, z {} m, turned {}°: it stands outside the plot boundary	Здание {} в x {} м, z {} м, повёрнуто на {}°: оно стоит за границей участка
 Built-in frames cannot be changed; copy one to adapt it.	Встроенные рамки изменить нельзя; скопируйте рамку, чтобы адаптировать её.
+Built-in style	Встроенный стиль
 Built-in title blocks are read only – use “Copy as new” to make your own.	Встроенные основные надписи доступны только для чтения – используйте «Копировать как новую», чтобы создать собственную.
+Bulk replace symbols	Массовая замена символов
 Bundle Ø	Ø пучка
 Bus	Шина
 Bus system	Шинная система
@@ -408,6 +425,8 @@ Busbar systems in the duct and rail totals	Системы сборных шин 
 By placement: the end placed first	По размещению: конец, размещённый первым
 By tag order: the end whose device tag comes first	По порядку обозначений: конец, обозначение устройства которого идёт первым
 Byte order mark	Метка порядка байтов (BOM)
+CAD programs show a box in place of a picture, OpenECraft reads the picture back	Программы САПР показывают рамку вместо изображения, OpenECraft снова считывает изображение
+CAD programs show the pictures and can move them	Программы САПР показывают изображения и могут их перемещать
 CCF	CCF
 CSV or Excel	CSV или Excel
 CSV or JSON from another system; known numbers are updated	CSV или JSON из другой системы; известные номера обновляются
@@ -421,7 +440,6 @@ Cable ends	Концы кабеля
 Cable from	Кабель от
 Cable markers	Маркировка кабелей
 Cable passage to {}	Кабельный проход к {}
-Cable {}: {} cores assigned	Кабель {}: назначено жил – {}
 Cables and pipes are routed again in the background; until then the 3D view shows their earlier routes.	Кабели и трубы прокладываются заново в фоновом режиме; до этого 3D-вид показывает их прежние трассы.
 Cables and tubes	Кабели и трубки
 Cables…	Кабели…
@@ -432,9 +450,12 @@ Calculation	Расчёт
 Calculations	Расчёты
 Calling {}…	Вызов {}…
 Cancel / select tool / clear selection	Отмена / выбрать инструмент / снять выделение
-Card	Плата
+Cannot be recovered	Невозможно восстановить
 Cards without station: {}	Платы без станции: {}
 Cell temperatures of the strings	Температуры элементов цепочек
+Centre	По центру
+Centre on horizontal axis	Центрировать на горизонтальной оси
+Centre on vertical axis	Центрировать на вертикальной оси
 Chain: outgoing points to the next page, incoming points to the previous one	Цепочка: исходящие точки на следующую страницу, входящие на предыдущую
 Change project properties of the selected projects	Изменить свойства выбранных проектов
 Change request	Запрос на изменение
@@ -455,17 +476,19 @@ Changes	Изменения
 Changes not saved on the project server yet: finished changes are saved automatically within {} s	Изменения ещё не сохранены на сервере проектов: завершённые изменения сохраняются автоматически в течение {} с
 Changes not saved on the project server: save them when the server answers again.	Изменения не сохранены на сервере проектов: сохраните их, когда сервер снова ответит.
 Changes not saved on the project server: they are saved as soon as the server answers again.	Изменения не сохранены на сервере проектов: они будут сохранены, как только сервер снова ответит.
+Changes not written	Изменения не записаны
 Changes of agents run without asking	Выполнять изменения агентов без запроса
 Changes since revision {}	Изменения с ревизии {}
 Changes the page order; the name stays	Меняет порядок листов; имя сохраняется
 Changes the tag of all functions of this device	Изменяет обозначение всех функций этого устройства
 Chat with an AI model of your choice that reads the project and changes it with your approval	Чат с выбранной вами ИИ-моделью, которая читает проект и изменяет его с вашего согласия
 Chats	Чаты
-Check	Проверка
 Check ({} errors)	Проверка (ошибок: {})
 Check again	Проверить снова
 Check all	Отметить все
 Check cancelled: the results shown are those of an earlier state	Проверка отменена: показаны результаты для более раннего состояния
+Check findings that this project does not have: {}	Сообщения проверок, которых нет в этом проекте: {}
+Check findings: {}	Сообщения проверок: {}
 Check for updates	Проверить обновления
 Check in project as new version of {}	Вернуть проект как новую версию {}
 Check in to Vault	Поместить в Vault
@@ -479,6 +502,7 @@ Check settings: checks, message levels, accepted messages	Настройки п�
 Check settings…	Настройки проверки…
 Check the entire project	Проверить весь проект
 Check the project as it is now	Проверить проект в текущем состоянии
+Check the project of the file	Проверить проект из файла
 Check the selection	Проверить выделение
 Check this page	Проверить этот лист
 Checked in {} as version {}	{} возвращён как версия {}
@@ -487,15 +511,17 @@ Checklist	Контрольный список
 Checklist with the mounting state	Контрольный список с состоянием монтажа
 Checklist with the wiring state	Контрольный список с состоянием монтажа
 Checks switched off and message levels as a file for other projects	Отключённые проверки и уровни сообщений в виде файла для других проектов
+Checks the data of the project in the file and lists its check findings that this project does not have and the planning rules it violates. Neither project is changed.	Проверяет данные проекта в файле и показывает его сообщения проверок, которых нет в этом проекте, и нарушенные правила проектирования. Ни один из проектов не изменяется.
 Checks the project data (ids, references, device data, options, subprojects) together with the engineering checks.	Проверяет данные проекта (идентификаторы, ссылки, данные устройств, опции, подпроекты) вместе с инженерными проверками.
 Choice: at most one	Выбор: не более одного
 Choice: exactly one	Выбор: ровно один
 Choices	Варианты выбора
 Choices (separated by commas)	Варианты выбора (через запятую)
 Choose	Выбрать
-Choose a baseline, a revision or a project file to compare the project with.	Выберите базовую версию, ревизию или файл проекта для сравнения с проектом.
 Choose a cabinet first: mounting planes divide its inside.	Сначала выберите шкаф: монтажные плоскости делят его внутреннее пространство.
+Choose a fill first: a shape without a fill needs its outline	Сначала выберите заливку: фигуре без заливки нужен контур
 Choose a model of the service	Выберите модель службы
+Choose a revision, a checkpoint or a project file to compare the project with.	Выберите ревизию, контрольную точку или файл проекта для сравнения с проектом.
 Choose a room first: floor-standing parts go on its floor.	Сначала выберите помещение: напольные изделия ставятся на его пол.
 Choose another project	Выбрать другой проект
 Choose file…	Выбрать файл…
@@ -503,7 +529,10 @@ Choose image…	Выбрать изображение…
 Choose layer ⏷	Выбрать слой ⏷
 Choose pages	Выбрать листы
 Choose the building.	Выберите здание.
+Choose the symbol to draw instead	Выберите символ, который будет нарисован вместо него
+Choose the symbol to replace	Выберите заменяемый символ
 Chooses the pages whose structure starts with this	Выбирает листы, структура которых начинается с этого
+Chosen: the item is written into the target with its revisions	Выбрано: элемент записывается в целевую папку вместе со своими ревизиями
 Circle	Окружность
 Circuits of a generic manifold	Контуры типового распределителя
 Circuits of the schematic	Цепи схемы
@@ -516,10 +545,14 @@ Clearance	Зазор
 Click	Щелчок
 Click a text or a cross reference: follow its link	Щелчок по тексту или перекрёстной ссылке: перейти по его ссылке
 Click an element in the drawing to edit it.	Щёлкните элемент на чертеже, чтобы изменить его.
+Click both ends of the diameter, then the side of the semicircle	Щёлкните оба конца диаметра, затем сторону полуокружности
+Click centre, then a point on the circle	Щёлкните центр, затем точку на окружности
 Click in a room to place {}	Щёлкните в помещении, чтобы разместить {}
 Click in the panel layout: a single item of an assembly	Щелчок в компоновке шкафа: отдельный элемент сборки
 Click into the page to place the image	Щёлкните на листе, чтобы разместить изображение
 Click into the page to place {}	Щёлкните на листе, чтобы разместить {}
+Click on a face of the cabinet: place the device · A: next handle · Esc: stop · drag: orbit · wheel: zoom	Щёлкните по поверхности шкафа: разместить устройство · A: следующая точка захвата · Esc: завершить · перетаскивание: вращение · колесо: масштаб
+Click on a page to draw the function once more, e.g. on a single-line or overview page · {} rotate · {} mirror · Esc or right click to cancel	Щёлкните на листе, чтобы начертить функцию ещё раз, например на однолинейном или обзорном листе · {} повернуть · {} отразить · Esc или правый щелчок отменяет
 Click on a roof of building {}	Щёлкните по крыше здания {}
 Click on a wall	Щёлкните по стене
 Click on a wire to place the connection definition point	Щёлкните провод, чтобы разместить точку определения соединения
@@ -530,7 +563,10 @@ Click on the wall: the part goes there at its mounting height	Щёлкните �
 Click or type the base point the coordinates are shown relative to (typed x y from the current base point, !x y on the page) · Esc to cancel	Щёлкните или введите базовую точку, от которой отсчитываются координаты (введённые x y от текущей базовой точки, !x y на странице) · Esc для отмены
 Click or window: add to the selection or take out of it	Щелчок или рамка: добавить к выбору или убрать из него
 Click start and end point	Щёлкните начальную и конечную точки
+Click start and end point, then a point on the arc	Щёлкните начальную и конечную точки, затем точку на дуге
 Click the centre, the start point and the end point of the sector (counter-clockwise) · Esc or right click to finish	Щёлкните центр, начальную точку и конечную точку сектора (против часовой стрелки) · Esc или правый щелчок для завершения
+Click the corner points; double click, Enter or right click ends the line, a click on its first point closes it	Щёлкните по вершинам; двойной щелчок, Enter или щелчок правой кнопкой завершает линию, щелчок по первой точке замыкает её
+Click the corner points; double click, Enter, right click or a click on its first point closes the polygon	Щёлкните вершины; двойной щелчок, Enter, щелчок правой кнопкой или щелчок по первой точке замыкает многоугольник
 Click the corners of a machine or building, double-click to finish	Щёлкните углы машины или здания, дважды щёлкните для завершения
 Click the corners of the plot boundary · click the first one, double-click or Enter: close · Backspace: back · Esc: stop	Щёлкайте по углам границы участка · по первому, двойной щелчок или Enter: замкнуть · Backspace: назад · Esc: стоп
 Click the ends of the inner walls; every click starts the next one, ends near a wall snap onto it. Esc, Enter or a double-click ends the chain, Esc again the tool.	Щёлкайте по концам внутренних стен; каждый щелчок начинает следующую, концы у стены притягиваются к ней. Esc, Enter или двойной щелчок завершают цепочку, повторный Esc — инструмент.
@@ -558,6 +594,7 @@ Click where four wires meet: the bridge leads the connection from one side to th
 Click where it is in the site plan	Щёлкните по его месту на генплане
 Click where the air-termination rods go on the roofs in the site plan	Щёлкните на ситуационном плане, где стоят молниеприёмные стержни на крышах
 Click where the earth rods go in the site plan	Щёлкните на ситуационном плане, где находятся вертикальные заземлители
+Click where the macro {} goes	Щёлкните, куда поместить макрос {}
 Click where the middle of a freestanding PV array goes in the site plan	Щёлкните на генплане, где находится середина наземного фотоэлектрического поля
 Click where the middle of a freestanding PV array goes · Esc: stop	Щёлкните, где находится середина наземного фотоэлектрического поля · Esc: стоп
 Click where the reference point is	Щёлкните там, где находится опорная точка
@@ -573,9 +610,10 @@ Close door	Закрыть дверь
 Close page tab	Закрыть вкладку листа
 Close project	Закрыть проект
 Close shared project	Закрыть общий проект
-Closed / filled	Замкнутый / с заливкой
 Closed arrow	Закрытая стрелка
 Closed curve	Замкнутая кривая
+Closed segment	Закрытый участок
+Closed shape	Замкнутая фигура
 Closed {} on the project server	{} закрыт на сервере проектов
 Closes OpenECraft, installs the downloaded update and starts it again	Закрывает OpenECraft, устанавливает загруженное обновление и снова запускает программу
 Closes the project, asking to save unsaved changes, and shows the welcome page	Закрывает проект, предлагая сохранить несохранённые изменения, и показывает начальную страницу
@@ -614,13 +652,14 @@ Comments a reviewer made in a PDF export of the project (Acrobat or another PDF 
 Comments and markup	Комментарии и пометки
 Company library	Библиотека компании
 Compare	Сравнить
-Compare and baselines	Сравнение и базовые версии
+Compare and checkpoints	Сравнение и контрольные точки
 Compare with	Сравнить с
-Compare with a baseline, a revision or another project file and take differences over	Сравнить с базовой версией, ревизией или другим файлом проекта и принять различия
+Compare with a revision, a checkpoint or another project file and take differences over	Сравнить с ревизией, контрольной точкой или другим файлом проекта и принять различия
+Comparison scheme {}	Схема сравнения {}
 Compartments: {}	Отсеки: {}
 Complete tag: {}\nAspects missing here are taken from the page (=function +location) or the structure box the symbol lies in.	Полное обозначение: {}\nНедостающие аспекты берутся из листа (=функц. назначение +место установки) или из рамки структуры, в которой лежит символ.
+Completed planning data ({})	Завершённые данные планирования ({})
 Concrete base	Бетонное основание
-Condition	Условие
 Condition (OPTION=value & …)	Условие (OPTION=значение & …)
 Condition: {}	Условие: {}
 Conditions	Условия
@@ -629,7 +668,6 @@ Conflicts	Конфликты
 Connect an AI service in the settings first.	Сначала подключите ИИ-службу в настройках.
 Connect an AI service…	Подключить ИИ-службу…
 Connect the AI service of your choice: Anthropic (Claude), OpenAI, Google Gemini, Mistral, OpenRouter, a model on this computer (Ollama, LM Studio) or any service with the OpenAI interface.	Подключите ИИ-службу на ваш выбор: Anthropic (Claude), OpenAI, Google Gemini, Mistral, OpenRouter, модель на этом компьютере (Ollama, LM Studio) или любую службу с интерфейсом OpenAI.
-Connected devices	Подключённые устройства
 Connected to:	Соединено с:
 Connection	Подключение
 Connection classes	Классы соединений
@@ -647,11 +685,10 @@ Connectors	Разъёмы
 Connects free connection points of the selected symbols with facing ones	Соединяет свободные точки подключения выбранных символов с обращёнными к ним
 Connects to the project server and shows its projects, without the project of the last session	Подключается к серверу проектов и показывает его проекты, без проекта последнего сеанса
 Consecutive addresses from the start byte, in schematic order	Последовательные адреса от начального байта, в порядке схемы
-Contact image	Зеркало контактов
 Contact image of coils and overload relays	Зеркало контактов катушек и тепловых реле
 Contact image placed by hand	Зеркало контактов размещено вручную
 Contacts with connection points	Контакты с точками подключения
-Content of an inactive option is hidden: it is not drawn, evaluated, reported or exported.	Содержимое неактивной опции скрыто: оно не отображается, не обрабатывается, не включается в отчёты и не экспортируется.
+Content of an inactive option is not evaluated, reported or exported. On its page it is drawn faint or hidden (View › Switched-off options).	Содержимое неактивной опции не обрабатывается, не включается в отчёты и не экспортируется. На своём листе оно нарисовано бледно или скрыто (Вид › Отключённые опции).
 Context	Контекст
 Control point {} added to {}: routing again…	Опорная точка {} добавлена к {}: повторная прокладка…
 Control point {} of {} moved: routing again…	Опорная точка {} для {} перемещена: повторная прокладка…
@@ -670,6 +707,7 @@ Copies in rows and columns	Копии в строках и столбцах
 Copies the report pages as fixed pages into another project file; pages output from this project before are replaced	Копирует листы отчётов как постоянные листы в другой файл проекта; листы, ранее выведенные из этого проекта, заменяются
 Copies the saved workspaces, describes them, exports them one by one or puts a built-in workspace in their place	Копирует сохранённые рабочие пространства, описывает их, экспортирует по одному или заменяет встроенным рабочим пространством
 Copies the selected projects into a folder, each stored as its original	Копирует выбранные проекты в папку, каждый в том виде, в каком хранится оригинал
+Copies the selection for the following I/O points of the card	Копирует выделение для следующих точек ввода-вывода платы
 Copies the selection of the page, or the current page without one, into another open project with new ids, drawn in that project's standard; the selection goes onto the page shown in the other project's window (a schematic, overview or graphics page), where it was on its own page; a page can also be dragged from the page list onto the window of the other project. Needs a second project in a window of its own (View › Windows › Open project in new window…)	Копирует выделение листа, а без выделения — текущий лист, в другой открытый проект с новыми идентификаторами, отрисовывая его по стандарту этого проекта; выделение помещается на лист, показанный в окне другого проекта (лист схемы, обзора или графики), на то же место, что и на своём листе; лист также можно перетащить из списка листов в окно другого проекта. Требуется второй проект в отдельном окне (Вид › Окна › Открыть проект в новом окне…)
 Copies the selection several times; devices get new tags, terminals new numbers.	Копирует выделенное несколько раз; устройства получают новые обозначения, клеммы – новые номера.
 Copies the symbols of the plugins into the project library, where the Insert center offers them; the project then draws them without the plugins	Копирует символы плагинов в библиотеку проекта, где их предлагает Центр вставки; затем проект рисует их без плагинов
@@ -704,10 +742,10 @@ Create a building with rooms in the layout first.	Сначала создайт�
 Create an enclosure in the panel layout first.	Сначала создайте корпус в компоновке шкафа.
 Create an enclosure or a room (Layout space › New enclosure, New room) to start the panel layout.	Создайте корпус или помещение (Монтажное пространство › Новый корпус, Новое помещение), чтобы начать компоновку.
 Create and open	Создать и открыть
-Create baseline	Создать базовую версию
 Create bus cables	Создать шинные кабели
 Create draft	Создать черновик
 Create revision	Создать ревизию
+Created	Создано
 Created on the server	Создан на сервере
 Created {}	Создано {}
 Created {} as a copy of {} and opened it	{} создан как копия {} и открыт
@@ -722,6 +760,7 @@ Crossed wires	Пересекаемые провода
 Ctrl + click on the text opens it as well	Ctrl + щелчок по тексту также открывает его
 Ctrl+A	Ctrl+A
 Current at maximum power	Ток при максимальной мощности
+Current page only	Только текущая страница
 Current passes through	Ток проходит через
 Current-carrying capacity: {} × IEC 60204-1, table 6	Допустимый ток: {} × IEC 60204-1, таблица 6
 Current: {} A	Ток: {} A
@@ -744,9 +783,13 @@ DRAFT, FOR APPROVAL and APPROVED in the current language; nothing once released	
 DWG import failed: {}	Сбой импорта DWG: {}
 DWG imported as page {}: {} drawing elements, {} texts	DWG импортирован как лист {}: элементов чертежа: {}, текстов: {}
 DWG imported as page {}: {} drawing elements, {} texts (not imported: {})	DWG импортирован как лист {}: элементов чертежа: {}, текстов: {} (не импортировано: {})
+DXF / DWG…	DXF / DWG…
 DXF import failed: {}	Ошибка импорта DXF: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF импортирован как лист {}: элементов чертежа – {}, текстов – {}
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF импортирован как лист {}: элементов чертежа – {}, текстов – {} (не импортировано: {})
+Dash-dot	Штрихпунктирная
+Dashed	Штриховая
+Data of the project: {}	Данные проекта: {}
 Day	День
 Daylight	Дневной свет
 Daylight at the moment	Дневной свет в момент времени
@@ -755,7 +798,6 @@ Daylight of the plot	Дневной свет участка
 Daylight over the year	Дневной свет за год
 Dead	Без напряжения
 Decimals	Знаков после запятой
-Default	По умолчанию
 Default ({})	По умолчанию ({})
 Default for new projects	По умолчанию для новых проектов
 Default label	Подпись по умолчанию
@@ -777,6 +819,7 @@ Delete device family	Удалить семейство аппаратов
 Delete earth electrode	Удалить заземлитель
 Delete element	Удалить элемент
 Delete elements	Удалить элементы
+Delete earth electrode	Удалить заземлитель
 Delete enclosure	Удалить корпус
 Delete enclosure {} with everything placed in it?	Удалить корпус {} со всем, что в нём размещено?
 Delete entirely	Удалить полностью
@@ -807,8 +850,11 @@ Delete this workspace	Удалить это рабочее пространст�
 Delete value	Удалить значение
 Delete variant	Удалить вариант
 Delete zone	Удалить зону
+Deleted	Удалено
+Deleted by {} on {}	Удалил(а) {} {}
 Deleted completely: {} items of the layout, {} functions on the pages	Удалено полностью: {} элементов компоновки, {} функций на страницах
 Deleted completely: {} items of the layout, {} functions on the pages; {} functions stay on pages that cannot be edited	Удалено полностью: {} элементов компоновки, {} функций на страницах; {} функций остаются на страницах, которые нельзя редактировать
+Deleted on {}	Удалено {}
 Deletes the report blocks at and below this level with the pages they generated	Удаляет блоки отчётов на этом уровне и ниже вместе с созданными ими страницами
 Deletes the selected devices from the whole project: their functions on all pages, their places in the panel layout and the 3D view, their device data; a selected terminal goes alone	Удаляет выбранные устройства из всего проекта: их функции на всех страницах, их места в компоновке шкафа и в 3D-виде, их данные устройства; выбранная клемма удаляется отдельно
 Deletes this copy of your changes for good	Окончательно удаляет эту копию ваших изменений
@@ -820,6 +866,7 @@ Depth in the floor	Глубина в полу
 Depth of its top below the ground	Глубина верхнего конца под землёй
 Derive project definition	Создать производное определение проекта
 Describe a problem with a screenshot and the technical details and open it as a new issue on GitHub	Описать проблему со снимком экрана и техническими данными и открыть её как новый issue на GitHub
+Description {}	Описание {}
 Descriptions	Описания
 Deselect	Снять выбор
 Designation side	Сторона обозначения
@@ -827,6 +874,7 @@ Designations separated by blanks; empty: those of the symbol	Обозначен�
 Destination: each end shows the connection point at the other end	Адресная: каждый конец показывает точку подключения на другом конце
 Device box	Блок устройства
 Device connections	Подключения аппарата
+Device box with corners	Блок устройства с углами
 Device description (GSDML, ESI)	Описание устройства (GSDML, ESI)
 Device descriptions	Описания устройств
 Device descriptions of PROFINET (GSDML) and EtherCAT (ESI) devices	Описания устройств PROFINET (GSDML) и EtherCAT (ESI)
@@ -841,6 +889,7 @@ Device numbering…	Нумерация устройств…
 Device properties	Свойства устройства
 Device selection	Выбор устройства
 Device tags, separated by commas	Обозначения устройств через запятую
+Device {} exists: {} joins it with its functions, parts and places.	Устройство {} существует: {} объединяется с ним вместе с функциями, изделиями и местами.
 Device, terminal, wire and cable markers for marking software	Маркировка устройств, клемм, проводов и кабелей для программ маркировки
 Devices ({})	Устройства ({})
 Devices are not copied: a device is placed once.	Устройства не копируются: устройство размещается один раз.
@@ -850,7 +899,6 @@ Devices by their tags, separated by spaces: a motor that turns in reverse moves 
 Devices go back to the devices to place	Устройства возвращаются в устройства для размещения
 Devices in the box: {}	Устройства в рамке: {}
 Devices of a channel	Устройства канала
-Devices of the second channel; empty = like the first	Устройства второго канала; пусто = как у первого
 Devices of {}	Устройства {}
 Devices placed on the page get its structure; their tags are shown without it.	Устройства, размещённые на листе, получают его структуру; их обозначения показываются без неё.
 Devices to place	Устройства для размещения
@@ -867,7 +915,6 @@ Dimension	Размер
 Direct selection	Прямое выделение
 Directed T-junction: where three wires meet, names the device the two wires of the connection start from and the order of their targets	Направленный Т-образный узел: где сходятся три провода, задаёт устройство, от которого идут два провода соединения, и порядок их целей
 Directed crossing: connects the two wires crossing there; each end of its line is wired straight on first and across second	Направленное пересечение: соединяет два пересекающихся там провода; каждый конец его линии соединяется сначала прямо, затем поперёк
-Direction in a chain	Направление в цепочке
 Direction of grid north, counter-clockwise seen from above from the rear of the plant (-z)	Направление севера сетки, против часовой стрелки при виде сверху от задней стороны установки (-z)
 Direction of view	Направление взгляда
 Direction the modules face, counter-clockwise seen from above (0: towards the front)	Направление, в которое обращены модули, против часовой стрелки при виде сверху (0: вперёд)
@@ -892,6 +939,7 @@ Distributed neutral	Распределённая нейтраль
 Diversity factor	Коэффициент одновременности
 Divider	Перегородка
 Do not look for updates	Не искать обновления
+Do not trust	Не доверять
 Do the gesture…	Выполните жест…
 Dock	Закрепить
 Dock left	Закрепить слева
@@ -936,10 +984,10 @@ Drag an end of a selected wire to move only that end. Alt-drag reverses Keep con
 Drag an entry into the page, or click it and then click into the page.	Перетащите запись на лист или щёлкните её, а затем щёлкните на листе.
 Drag the contact image of a selected symbol to place it by hand.	Перетащите зеркало контактов выбранного символа, чтобы разместить его вручную.
 Drag the contact image of the selected symbol to place it.	Перетащите зеркало контактов выбранного символа, чтобы разместить его.
-Drag the core designation or the cable tag of the selected wire to place it.	Перетащите обозначение жилы или обозначение кабеля выбранного провода, чтобы разместить их.
 Drag the name or the cross reference of the selected point to place it.	Перетащите имя или перекрёстную ссылку выбранной точки, чтобы разместить их.
 Drag the square: move the mounting plane · the grip in front of it: its distance · the grips on its edges: its size · Del: remove it · click elsewhere: deselect	Перетаскивание квадрата: перемещение монтажной плоскости · маркер перед ней: расстояние · маркеры на краях: размер · Del: удалить · щелчок в стороне: снять выбор
 Drag the tag of the selected symbol to place it.	Перетащите обозначение выбранного символа, чтобы разместить его.
+Drag what is selected: move it on its face · A: next handle · drag elsewhere: orbit · right/middle or Shift+drag: pan · wheel: zoom at the pointer	Перетаскивание выбранного: перемещение по его поверхности · A: следующая точка захвата · перетаскивание в другом месте: вращение · правой/средней кнопкой или с Shift: сдвиг · колесо: масштаб у указателя
 Drag: orbit · right/middle or Shift+drag: pan · wheel: zoom at the pointer · double-click: look there · W A S D / arrows, Q E: move · click: select	Перетаскивание: вращение · перетаскивание правой/средней кнопкой или с Shift: сдвиг · колесо: масштаб у указателя · двойной щелчок: посмотреть туда · W A S D / стрелки, Q E: движение · щелчок: выбор
 Draw	Рисовать
 Draw a line across the wires that are cores of this cable	Проведите линию через провода, которые являются жилами этого кабеля
@@ -959,12 +1007,19 @@ Draw wires in their colour (also in PDF and SVG); saved with the project	Рис�
 Drawing (DXF, DWG)	Чертёж (DXF, DWG)
 Drawing area {} x {} mm, column width {} mm	Область чертежа {} x {} мм, ширина столбца {} мм
 Drawing as new page	Чертёж как новый лист
+Drawing or image (DXF, DWG, SVG, PNG, JPEG)…	Чертёж или изображение (DXF, DWG, SVG, PNG, JPEG)…
+Drawings and images (DXF, DWG, SVG, PNG, JPEG)	Чертежи и изображения (DXF, DWG, SVG, PNG, JPEG)
 Drawn as a connection dot; the routing stays	Рисуется как точка соединения; маршрут сохраняется
 Drawn form	Нарисованная форма
+Draws chosen placements of a symbol throughout the project with another symbol in one undo step, without selecting them on the pages	Рисует выбранные размещения символа во всём проекте другим символом за один шаг отмены, без выделения их на страницах
+Draws the function of the selected symbol once more, e.g. on a single-line or overview page: the new symbol shows its data	Чертит функцию выбранного символа ещё раз, например на однолинейном или обзорном листе: новый символ показывает её данные
+Draws the pages and the 3D views with OpenGL 3 / WebGL 2, much faster for large pages and rooms; off: drawn by the processor	Рисует страницы и 3D-виды с помощью OpenGL 3 / WebGL 2, намного быстрее для больших страниц и помещений; выкл.: рисует процессор
 Draws the selected symbols, texts, pictures and shapes over the others of their kind	Рисует выделенные символы, тексты, изображения и фигуры поверх других того же вида
 Draws the selected symbols, texts, pictures and shapes under the others of their kind	Рисует выделенные символы, тексты, изображения и фигуры под другими того же вида
 Draws the strip with its terminals and jumpers, the cables with their cores, or the copper bars for the workshop, instead of a table; the columns of the form are not used	Рисует клеммную колодку с клеммами и перемычками, кабели с их жилами или медные шины для цеха вместо таблицы; столбцы формы не используются
 Draws the symbol larger or smaller; its texts keep their size and connected wires follow	Рисует символ крупнее или мельче; его тексты сохраняют размер, подключенные провода следуют за ним
+Draws what switched-off options keep on the pages faint, else it is hidden; it is never printed	Бледно рисует то, что отключённые опции хранят на листах, иначе оно скрыто; никогда не печатается
+Drill hole {}	Отверстие {}
 Drilling list (CSV)	Список отверстий (CSV)
 Drilling list of this face (CSV)	Список сверления этой поверхности (CSV)
 Drilling pattern of the face shown as DXF, DWG or CSV	Схема сверления показанной стороны в DXF, DWG или CSV
@@ -974,7 +1029,6 @@ Drop between the rows or onto a section	Отпустите между строк
 Drop between two buildings to move it there	Отпустите между двумя зданиями, чтобы переместить его туда
 Drop between two rows to move the enclosure there; a bayed one moves within its line-up, or with it	Отпустите между двумя строками, чтобы переместить туда корпус; корпус в ряду перемещается внутри ряда или вместе с ним
 Drop between two rows to move the room there, onto a level to put it on that level	Отпустите между двумя строками, чтобы переместить туда помещение, на уровне — чтобы поставить его на этот уровень
-Drop onto a level to put the room on it	Отпустите на уровне, чтобы поставить на него помещение
 Drop {} here	Отпустите {} здесь
 Drop {} onto one of the highlighted places	Отпустите {} на одно из выделенных мест
 Drop {} onto {} to add it to the device	Отпустите {} на {}, чтобы добавить к устройству
@@ -987,7 +1041,7 @@ Each point-to-point connection can belong to a harness	Каждое соедин
 Each request can still be taken back with one undo or Restore	Каждый запрос по-прежнему можно отменить одной отменой или кнопкой «Восстановить»
 Each yes or no	Каждое да или нет
 Earlier in the order of the pages	Раньше в порядке листов
-Earlier versions of OpenECraft cannot open the upgraded project.	Более ранние версии OpenECraft не могут открыть преобразованный проект.
+Earlier state of the target	Прежнее состояние цели
 Earth electrodes	Заземлители
 Earth electrodes of a building (foundation and ring earth electrodes, earth rods clicked into the site plan) and its lightning protection with the air-termination rods clicked onto its roofs	Заземлители здания (фундаментный и кольцевой, вертикальные заземлители щелчком на ситуационном плане) и его молниезащита с молниеприёмными стержнями, установленными щелчком на крышах
 Earth fault	Замыкание на землю
@@ -1042,6 +1096,10 @@ Enter a user name: other users see it on your locks.	Введите имя по�
 Enter coordinates	Ввести координаты
 Enter coordinates…	Ввести координаты…
 Entry	Запись
+Equal centre distances horizontally	Равные расстояния между центрами по горизонтали
+Equal centre distances vertically	Равные расстояния между центрами по вертикали
+Equal gaps horizontally	Равные промежутки по горизонтали
+Equal gaps vertically	Равные промежутки по вертикали
 Esc	Esc
 Estimated air temperature in front of the mounting plate (power loss of the devices, climate)	Расчётная температура воздуха перед монтажной панелью (потери мощности устройств, климат)
 Estimated from the luminous flux of its part	Оценено по световому потоку его изделия
@@ -1049,7 +1107,9 @@ Evenness	Равномерность
 Every change of the assistant is an undo step of its own	Каждое изменение помощника – отдельный шаг отмены
 Every command of the editor and of the plugins by name	Любая команда редактора и плагинов по имени
 Every connection gets one number for all its wires; the two sides of a terminal are separate connections.	Каждое соединение получает один номер для всех своих проводов; две стороны клеммы – это отдельные соединения.
+Every file the repair changes is copied beside the project folder first. All other files stay as they are.	Каждый файл, который изменяется при исправлении, сначала копируется рядом с папкой проекта. Все остальные файлы остаются без изменений.
 Every item of the scope that meets the conditions must meet the requirement.	Каждый элемент области применения, удовлетворяющий условиям, должен удовлетворять требованию.
+Every library item that can be judged is used.	Все элементы библиотеки, которые можно оценить, используются.
 Every project without a value of its own takes this one	Каждый проект без собственного значения берёт это
 Every start begins without a project: recent projects, the demo and example projects and the tutorial	Каждый запуск начинается без проекта: последние проекты, демонстрационный проект и примеры и учебник
 Every tool is a pane: drag its tab beside the page, into the navigators or out as a window.	Каждый инструмент — это панель: перетащите её вкладку рядом с листом, к навигаторам или наружу как окно.
@@ -1066,7 +1126,6 @@ Exchange with ERP, PDM, PLM, ECAD, MCAD, procurement and wiring machines	Обм�
 Explain the selected items and how they are connected.	Объясни выделенные элементы и то, как они соединены.
 Explain this message of the project check and how to fix it: {}	Объясни это сообщение проверки проекта и как его устранить: {}
 Explain this message of the project check on page {} and how to fix it: {}	Объясни это сообщение проверки проекта на листе {} и как его устранить: {}
-Export	Экспорт
 Export AutomationML…	Экспортировать AutomationML…
 Export CSV	Экспортировать CSV
 Export CSV…	Экспортировать CSV…
@@ -1119,9 +1178,12 @@ File of another system (connector)	Файл другой системы (кон�
 File {}	Файл {}
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Файлы других систем (CSV, JSON, KiCad, FreeCAD)
 Fill colour	Цвет заливки
+Fill	Заполнить
+Fill and stroke	Заливка и обводка
+Fill:	Заливка:
 Filled	С заливкой
 Filled arrow	Залитая стрелка
-Filter connections…	Фильтр соединений…
+Filter by kind, key or standard	Фильтр по виду, ключу или стандарту
 Filter…	Фильтр…
 Find	Найти
 Find a command	Найти команду
@@ -1129,15 +1191,18 @@ Find a command ({})	Найти команду ({})
 Find a command…	Найти команду…
 Find and replace in the whole project	Найти и заменить во всём проекте
 Find results	Результаты поиска
+Find unused library items	Найти неиспользуемые элементы библиотеки
 Finds the Vault items of the project parts by item number or Part Number property and shows the changes of item ID, revision and lifecycle state for review	Ищет элементы Vault для изделий проекта по номеру элемента или свойству Part Number и показывает изменения ID позиции, ревизии и состояния жизненного цикла для проверки
 Find…	Найти…
 Fine	Точное
 Finish a wire, polyline, polygon or wall	Завершить провод, полилинию, многоугольник или стену
 Finish or cancel the drawing, then back to selecting	Завершить или отменить рисование и вернуться к выбору
 Finished changes of a project opened from the project server are saved to it by themselves; input under way is saved once it is finished. Locks are kept. Save (Ctrl+S) still saves at once.	Завершённые изменения проекта, открытого с сервера проектов, сохраняются на нём сами; незавершённый ввод сохраняется после его завершения. Блокировки остаются. Сохранить (Ctrl+S) по-прежнему сохраняет сразу.
+First of the list	Первый из списка
 First row	Первая строка
 First value	Первое значение
 Fit all plastic covers	Установить все пластиковые крышки
+Fit into the drawing area	Вписать в область чертежа
 Fit level	Вписать по уровню
 Fit page	По размеру листа
 Fits {}	Подходит к {}
@@ -1159,6 +1224,7 @@ For pages that choose none; before the plot frame's title block and the project 
 For parts without Stock length; longer profiles have to be joined	Для изделий без Stock length; более длинные профили требуют стыковки
 For parts without temperature data (Max temperature, Operating temperature); 0: not checked	Для изделий без температурных данных (Max temperature, Operating temperature); 0: не проверяется
 For the daylight at a moment; the daylight factor is calculated without them	Для дневного света в момент времени; коэффициент естественной освещённости рассчитывается без них
+For the designations placed automatically: Left is above and Right below a horizontal lead. A page can have its own values among its properties; a designation placed by hand or shifted at its symbol stays where it is.	Для обозначений, размещённых автоматически: Слева — над, а Справа — под горизонтальным выводом. Лист может иметь собственные значения среди своих свойств; обозначение, размещённое вручную или сдвинутое у своего символа, остаётся на месте.
 For the import into EPLAN parts management (P_ARTICLE_* attributes, texts in en_US)	Для импорта в управление изделиями EPLAN (атрибуты P_ARTICLE_*, тексты на en_US)
 For the pages of all sections: . gives C.1, nothing C1	Для листов всех разделов: . даёт C.1, ничего даёт C1
 Form	Форма
@@ -1170,6 +1236,7 @@ Formula	Формула
 Formulas	Формулы
 Form…	Форма…
 Forward	Прямое вращение
+Found in	Найдено в
 Frame of all pages that do not choose one	Рамка всех листов, для которых она не выбрана
 Free air	Открытая прокладка
 Free air factor	Коэффициент открытой прокладки
@@ -1203,7 +1270,6 @@ From – to	От – до
 From: {}	Из: {}
 Full screen	Полноэкранный режим
 Fullest stretch	Наиболее заполненный участок
-Function definitions	Определения функций
 Function properties	Свойства функции
 Function text of the functions in this column that have none of their own (device list, terminal, plug and PLC diagrams)	Текст функции для функций в этом столбце, у которых нет собственного (список устройств, схемы клемм, штекеров и ПЛК)
 Function texts	Тексты функций
@@ -1219,10 +1285,9 @@ Further views	Другие виды
 Gap	Зазор
 Gap between devices	Зазор между устройствами
 Gather windows	Собрать окна
-Generate	Создать
 Generate all	Создать все
 Generate pages	Создать листы
-Generate pages from page macros by options and rules	Создание листов из макросов листов по параметрам и правилам
+Generate pages from macros by options and rules	Создание листов из макросов по параметрам и правилам
 Generate report pages per strip, plug, cable or device	Создание листов отчёта для каждой колодки, штекера, кабеля или устройства
 Generate schematic from this page	Создать схему из этого листа
 Generate single-line diagram	Создать однолинейную схему
@@ -1255,11 +1320,12 @@ Goes to the next of all open panes: tabs behind others, floating panes, panes in
 Graphic line	Графическая линия
 Graphic rectangle	Графический прямоугольник
 Graphical form	Графическая форма
+Graphics card	Видеокарта
 Greatest distance of the conductor holders on the roof and on the walls	Наибольшее расстояние между держателями проводника на крыше и на стенах
 Greatest distance of the posts along a table	Наибольшее расстояние между стойками вдоль стола
 Greatest distance of the roof hooks along a rail	Наибольшее расстояние кровельных крюков вдоль рейки
-Grid	Сетка
 Grid north	Север сетки
+Grid points	Точки сетки
 Grid size	Шаг сетки
 Grid size ({} mm)	Шаг сетки ({} mm)
 Grid {} mm	Сетка {} мм
@@ -1268,8 +1334,11 @@ Group column	Столбец группировки
 Group in the symbol list, e.g. your company	Группа в списке символов, например ваша организация
 Group the devices by their type (%, the type number of their part)	Группировать устройства по типу (%, номер типа их изделия)
 Groups shown	Показанные группы
+Guides (not imported)	Направляющие (не импортируются)
 HEATER=yes	НАГРЕВАТЕЛЬ=да
 Half down	Наполовину вниз
+Handle	Точка захвата
+Handle: {} · {}: next handle	Точка захвата: {} · {}: следующая точка
 Hardware configuration and PLC tags for TIA Portal and other PLC tools	Аппаратная конфигурация и теги ПЛК для TIA Portal и других средств ПЛК
 Harness {} cannot be told from another one by its tag: rename it	Жгут {} нельзя отличить от другого по обозначению: переименуйте его
 Harness {} has blanks around its tag: remove them	Вокруг обозначения жгута {} есть пробелы: удалите их
@@ -1279,10 +1348,8 @@ Header row	Строка заголовка
 Heat map	Тепловая карта
 Heated to {} % of what trips it	Нагрев: {} % от порога срабатывания
 Heating elements, heating circuit manifolds and control boxes	Нагревательные элементы, распределители отопления и регулирующие коробки
-Height (mm)	Высота (мм)
 Height above sea level	Высота над уровнем моря
 Height above the floor	Высота над полом
-Height above the mounting plate	Высота над монтажной панелью
 Height above the plate	Высота над панелью
 Height of its lower edge above the floor: a shelf on a wall, a cabinet that hangs	Высота его нижнего края над полом: полка на стене, подвесной шкаф
 Height of the eyes	Высота глаз
@@ -1343,6 +1410,8 @@ How the leaf opens: hinged at its left or right edge (seen from inside the room)
 How the wire is terminated at this end; by default as chosen for the connection point or its device, otherwise as the layout sets ferrules	Как провод оконцован на этом конце; по умолчанию как выбрано для точки подключения или её устройства, иначе по настройке наконечников компоновки
 How thick the outer walls of the room are: the openings of its windows are as deep and hide part of the sky	Какой толщины наружные стены помещения: проёмы его окон так же глубоки и скрывают часть неба
 How wires jump over the wires they cross, how T-connections are marked, which end of a connection is its source and whether moved items route their connections anew	Как провода перескакивают через пересекаемые провода, как обозначаются T-соединения, какой конец соединения является его источником и прокладываются ли соединения перемещённых элементов заново
+I/O points	Точки ввода-вывода
+ID (states of one project)	ID (состояния одного проекта)
 IP / bus address	IP-адрес / адрес на шине
 ISO 639-1 language code	Код языка по ISO 639-1
 Identifiers	Идентификаторы
@@ -1361,6 +1430,7 @@ Import GSDML / ESI…	Импортировать GSDML / ESI…
 Import KiCad board as device…	Импортировать плату KiCad как устройство…
 Import PDF comments…	Импортировать комментарии PDF…
 Import a file of another system to see what it changes in the project.	Импортируйте файл другой системы, чтобы увидеть, что он изменит в проекте.
+Import as new symbol	Импортировать как новый символ
 Import changes	Изменения импорта
 Import check scheme…	Импортировать схему проверки…
 Import failed: {}	Ошибка импорта: {}
@@ -1376,19 +1446,22 @@ Import project of another program…	Импортировать проект д�
 Import settings…	Импортировать настройки…
 Import symbol library…	Импорт библиотеки символов…
 Import symbol table…	Импортировать таблицу символов…
+Import title block	Импорт основной надписи
 Import workspaces…	Импорт рабочих пространств…
 Imported	Импортировано
+Imported the title block {}	Импортирована основная надпись {}
 Imported {}	Импортировано: {}
 Imported {} entries of the property library	Импортировано записей библиотеки свойств: {}
+Imported {} entries of the property library; kept the project's newer revisions of {}	Импортировано записей библиотеки свойств: {}; сохранены более новые ревизии проекта: {}
 Imported {} into the parts database	Импортировано в базу изделий: {}
 Imported {} macros	Импортировано макросов: {}
 Imported {} page templates	Импортировано шаблонов листов: {}
 Imported {} parts into the database	Импортировано изделий в базу данных: {}
 Imported {} rule sets	Импортировано наборов правил: {}
-Imported {} stations, {} modules, {} bus systems, {} connections; {} addresses and {} texts changed	Импортировано станций: {}, модулей: {}, шинных систем: {}, соединений: {}; изменено адресов: {} и текстов: {}
 Imported {} title blocks, {} report schemes and {} report definitions	Импортировано основных надписей: {}, схем отчётов: {} и определений отчётов: {}
 Imported {}. Not imported: {}	Импортировано: {}. Не импортировано: {}
 Importing {} from the parts server…	Импорт {} с сервера изделий…
+Imports a drawing (DXF, DWG, SVG) or a picture (PNG, JPEG) in the size you choose, as a new symbol or into the open one; its connection points are added afterwards	Импортирует чертёж (DXF, DWG, SVG) или изображение (PNG, JPEG) в выбранном размере как новый символ или в открытый; точки подключения добавляются потом
 Import…	Импортировать…
 In a chain an incoming point refers to the previous page, an outgoing one to the next. From the arrow: to the right or down is outgoing.	В цепочке входящая точка ссылается на предыдущую страницу, исходящая на следующую. По стрелке: вправо или вниз значит исходящая.
 In conditions	В условиях
@@ -1396,6 +1469,7 @@ In development: not released yet	В разработке: ещё не выпущ
 In emergency operation	В аварийном режиме
 In every section counting starts again after the section number (2.3.1).	В каждом разделе счёт начинается заново после номера раздела (2.3.1).
 In half of the hours	В половине часов
+In one file with placeholders	В одном файле с заполнителями
 In review	На проверке
 In strip order; PE and other non-numeric terminals keep their designation	В порядке колодки; PE и другие нечисловые клеммы сохраняют своё обозначение
 In the browser only services that allow requests from web pages work (Anthropic does; for Ollama set OLLAMA_ORIGINS).	В браузере работают только службы, которые разрешают запросы с веб-страниц (Anthropic разрешает; для Ollama задайте OLLAMA_ORIGINS).
@@ -1405,7 +1479,6 @@ In the middle of the front or right slope, on a flat roof tilted towards the fro
 In the project	В проекте
 In the structure of the current page	В структуре текущего листа
 Include manually set numbers	Включить номера, заданные вручную
-Incoming point	Входящая точка
 Increment	Шаг перемещения
 Index	Индекс
 Indices	Индексы
@@ -1420,6 +1493,7 @@ Insert a group of items (anchored items go to their place, the others where you 
 Insert as report page	Вставить как лист отчёта
 Insert center	Центр вставки
 Insert edited subproject…	Вставить отредактированный подпроект…
+Insert macro	Вставить макрос
 Insert mounting layout page	Вставить лист монтажного плана
 Insert page	Вставить лист
 Insert placeholder…	Вставить заполнитель…
@@ -1453,6 +1527,7 @@ Inverter or charge controller (devices with PV input data)	Инвертор ил
 Isolines	Изолинии
 It stands through the working plane: the points in it are no part of the plane	Он стоит сквозь рабочую плоскость: точки в нём не входят в плоскость
 It takes the place of the bundled template of this name.	Он заменяет поставляемый шаблон с этим именем.
+Item number	Номер элемента
 Items copied: {}	Скопировано элементов: {}
 Items copied: {} (devices left out: {}, a device is placed once)	Скопировано элементов: {} (пропущено устройств: {}, устройство размещается только один раз)
 Items cut: {}	Вырезано элементов: {}
@@ -1489,6 +1564,7 @@ Keeps the page where it is: cross references and jumps from the navigators open 
 Kept changes	Сохранённые изменения
 Kept in the settings file of the user and used by every project.	Хранится в файле настроек пользователя и используется всеми проектами.
 Kept in the settings file of the user. A project may set its own number of undo steps; the name and the recent projects are settings of this computer.	Хранятся в файле настроек пользователя. Проект может задать собственное число шагов отмены; имя и последние проекты являются настройками этого компьютера.
+Kept plugins that do not load	Сохранённые плагины, которые не загружаются
 Key tips of the ribbon	Клавиши доступа ленты
 Key: {}	Ключ: {}
 Keyboard cursor	Клавиатурный курсор
@@ -1502,6 +1578,7 @@ Keys	Клавиши
 Keys and gestures	Клавиши и жесты
 Keys of the 3D view	Клавиши 3D-вида
 Keys of the commands	Клавиши команд
+Keys of the panel layout	Клавиши компоновки шкафа
 Keywords: {}	Ключевые слова: {}
 KiCad board imported as device {} on page {}: {} connection points	Плата KiCad импортирована как устройство {} на листе {}: точек подключения: {}
 KiCad import failed: {}	Ошибка импорта KiCad: {}
@@ -1514,9 +1591,11 @@ Labeling scheme	Схема маркировки
 Landscape	Альбомная
 Large dot	Крупная точка
 Larger texts and buttons for a touch screen at the workbench	Более крупные тексты и кнопки для сенсорного экрана на рабочем месте
+Larger than the drawing area of the page ({} x {} mm)	Больше области чертежа страницы ({} x {} мм)
 Largest	Наибольшее
 Largest mesh	Наибольшая ячейка
 Largest number	Наибольшее число
+Last released revision	Последняя выпущенная ревизия
 Last save confirmed by the project server: {}	Последнее сохранение, подтверждённое сервером проектов: {}
 Last {} s	Последние {} s
 Later in the order of the pages	Позже в порядке листов
@@ -1541,6 +1620,7 @@ Left / top edge	Левый / верхний край
 Left button	Левая кнопка
 Left edges	По левому краю
 Left leaf	Левая створка
+Left or top end	Левый или верхний конец
 Left out when it is empty in every row	Опускается, если пуст во всех строках
 Legend plates (door devices)	Шильдики (устройства на двери)
 Length from the node to the device	Длина от узла до устройства
@@ -1564,6 +1644,7 @@ Level {} of building {}	Этаж {} здания {}
 Levels	Уровни
 Library	Библиотека
 Library saved	Библиотека сохранена
+Library files changed by another program were applied ({}): {}	Применены файлы библиотеки, изменённые другой программой ({}): {}
 Lighting calculation: the rooms of a level with their luminaires and the calculated illuminance as a map	Расчёт освещения: помещения уровня с их светильниками и рассчитанная освещённость в виде карты
 Lighting data	Данные освещения
 Lighting results	Результаты освещения
@@ -1581,9 +1662,11 @@ Linked file	Связанный файл
 Linked to this request	Связано с этим запросом
 Links between buildings	Связи между зданиями
 Links solenoid valves with the coil of the same number (-QM3 › -MB3) and copies function texts	Связывает электромагнитные клапаны с катушкой с тем же номером (-QM3 › -MB3) и копирует тексты функций
+List for	Список для
 List projects	Список проектов
 Listening on {}	Прослушивание {}
 Live	Под напряжением
+Load WASM plugin…	Загрузить плагин WASM…
 Load losses	Потери короткого замыкания
 Load models	Загрузить модели
 Load preset	Загрузить шаблон
@@ -1592,7 +1675,6 @@ Load template…	Загрузить шаблон…
 Loading changes…	Загрузка изменений…
 Loading the project access…	Загрузка доступа к проекту…
 Loading the properties of {}…	Загрузка свойств {}…
-Loads	Нагрузки
 Local file	Локальный файл
 Local file: {}	Локальный файл: {}
 Local recovery copy of server project: {}	Локальная копия восстановления проекта сервера: {}
@@ -1611,7 +1693,6 @@ Logo on the cover page	Логотип на титульном листе
 Longer values are drawn smaller (0 = no limit)	Более длинные значения рисуются мельче (0 = без ограничения)
 Looking for updates…	Поиск обновлений…
 Looks for a new release of OpenECraft on GitHub; Settings › Updates decides whether it is installed in the background	Ищет новую версию OpenECraft на GitHub; Настройки › Обновления определяют, устанавливается ли она в фоне
-Loop	Контур
 Lower edge	Нижний край
 Lowered	Опущены
 Lowest fault current	Наименьший ток замыкания
@@ -1624,10 +1705,13 @@ Luminance of the background	Яркость фона
 Luminous flux this luminaire gives in emergency operation with an emergency unit of its own, whatever its part says; 0: as its part says	Световой поток, который этот светильник даёт в аварийном режиме с собственным аварийным блоком, независимо от его изделия; 0: как у его изделия
 Macro boxes	Рамки макросов
 Macro boxes ({})	Рамки макросов ({})
+Macro saved in the project only: it is pinned to General, and the macro library has another one of this name	Макрос сохранён только в проекте: он закреплён за General, а в библиотеке макросов есть другой с этим именем
 Macro saved to the library	Макрос сохранён в библиотеке
+Macro {} inserted as page {}	Макрос {} вставлен как лист {}
 Macro {} saved	Макрос {} сохранён
-Macros	Макросы
 Macros ({})	Макросы ({})
+Macros inserted from now on are recorded as macro boxes.	Макросы, вставленные с этого момента, записываются как рамки макросов.
+Macros placed on the pages (not printed)	Макросы, размещённые на листах (не печатаются)
 Macro…	Макрос…
 Main earthing busbar	Главная заземляющая шина
 Main page	Главная страница
@@ -1655,6 +1739,7 @@ Marker material	Материал маркировки
 Marking…	Маркировка…
 Marks of items that no longer exist	Отметки элементов, которых больше нет
 Marks of wires that no longer exist	Отметки проводов, которых больше нет
+Marks since	Отметки с
 Marks the window in use as the main working window, where the pages you open go; when a window of panes is marked, Page in new window puts the page there too	Отмечает используемое окно как главное рабочее окно, куда попадают открываемые страницы; если отмечено окно панелей, Лист в новом окне тоже помещает лист туда
 Markup	Пометки
 Markup on this page	Пометки на этом листе
@@ -1671,9 +1756,8 @@ Measured	Измерено
 Measures against common cause failure (at least 65 points)	Меры против отказов по общей причине (не менее 65 баллов)
 Median illuminance outside	Медианная освещённость снаружи
 Merge a symbol library file	Объединить с файлом библиотеки символов
+Merge devices	Объединить устройства
 Merged with the parts already known: {}	Объединено с уже известными изделиями: {}
-Message	Сообщение
-Messages	Сообщения
 Messages ({})	Сообщения ({})
 Messages of this session	Сообщения этого сеанса
 Middle	Посередине
@@ -1681,6 +1765,10 @@ Middle band	Средняя полоса
 Middle button	Средняя кнопка
 Middle of the PV array in the floor plan of the building	Середина фотоэлектрического поля на плане здания
 Middle of the PV array in the plant	Середина фотоэлектрического поля в установке
+Middle of the bottom edge	Середина нижнего края
+Middle of the left edge	Середина левого края
+Middle of the right edge	Середина правого края
+Middle of the top edge	Середина верхнего края
 Millimetres of the drawing per millimetre of the page	Миллиметры чертежа на миллиметр страницы
 Min. bend radius	Мин. радиус изгиба
 Minimize	Свернуть
@@ -1709,6 +1797,7 @@ Mounting height: {}	Высота монтажа: {}
 Mounting of its own	Собственный монтаж
 Mounting planes	Монтажные плоскости
 Mounting plate: {} holes, {} cutouts	Монтажная панель: отверстий – {}, вырезов – {}
+Mounting point	Точка монтажа
 Mounting system	Монтажная система
 Mouse	Мышь
 Move	Переместить
@@ -1748,6 +1837,7 @@ Moves forward	Движется вперёд
 Moves to the top level as page {}	Переходит на верхний уровень как лист {}
 Moves to {} as page {}	Переходит в {} как лист {}
 Moving	Перемещение
+Multi-line	Многолинейная
 Multi-line power symbols and conductors for the single-line symbols of the current page, on a new page	Многолинейные силовые символы и проводники для однолинейных символов текущего листа на новом листе
 Multiple copy	Многократное копирование
 Multiple copy…	Многократное копирование…
@@ -1767,9 +1857,11 @@ Name, parameters, formulas and page conditions of the project as a template	Им
 Name; Data Type; Logical Address; Comment – for PLC programming tools	Имя; тип данных; логический адрес; комментарий – для средств программирования ПЛК
 Named copy of this form, for report blocks	Именованная копия этой формы для блоков отчётов
 Names:	Имена:
+Names as its author	Указывает автором
 Names: letter (identifying letters), n (counter), page, column and row (where the device is placed), joined with &; pad_digits(page, 2) writes page 9 as 09. Without n, a second device in the same place gets .2.	Имена: letter (буквенный код), n (счётчик), page, column и row (место размещения устройства), соединённые знаком &; pad_digits(page, 2) записывает страницу 9 как 09. Без n второе устройство в том же месте получает .2.
 Names: letter (identifying letters), n (counter), page, column and row (where the main function stands), joined with &	Имена: letter (буквенный код), n (счётчик), page, column и row (место главной функции), соединённые знаком &
 Navigators	Навигаторы
+Nested in {}	Вложено в {}
 Neutral exchange file…	Нейтральный файл обмена…
 New	Создать
 New barrier	Новое ограждение
@@ -1831,18 +1923,24 @@ New scheme	Новая схема
 New section	Новый раздел
 New shaft	Новая шахта
 New stair	Новая лестница
+New standard, e.g. acme	Новый стандарт, напр. acme
 New sub-page	Новый подлист
 New subsection	Новый подраздел
 New swing frame	Новая поворотная рама
+New symbol	Новый символ
 New tag for {}	Новое обозначение для {}
 New terminal strip	Новая клеммная колодка
 New terminal strip…	Новая клеммная колодка…
+New title block	Новая основная надпись
 New token	Новый маркер
 New variant	Новый вариант
 New zone	Новая зона
 New, empty placement scheme	Новая пустая схема размещения
+Newer in the project	Новее в проекте
+Newer in the target	Новее в целевой папке
 Newer version: {}	Более новая версия: {}
 Next free contact numbers on this device	Следующие свободные номера контактов на этом устройстве
+Next handle of the layout item being moved or placed	Следующая точка захвата перемещаемого или размещаемого элемента компоновки
 Next item	Следующий элемент
 Next open pane	Следующая открытая панель
 Next page tab	Следующая вкладка листа
@@ -1863,7 +1961,7 @@ No cable passage to {}: wires to it are not routed	Нет кабельного �
 No cables defined.	Кабели не определены.
 No cables yet. Draw a cable definition across wires or add a cable.	Кабелей пока нет. Нарисуйте определение кабеля через провода или добавьте кабель.
 No change requests yet.	Запросов на изменение пока нет.
-No changes since the last revision.	Нет изменений с последней ревизии.
+No changes since revision {}.	Нет изменений с ревизии {}.
 No data of other systems imported yet.	Данные других систем ещё не импортированы.
 No device has its main function in the box.	Ни у одного устройства главная функция не находится в рамке.
 No device has mounting data yet: assign parts with dimensions to the devices (Properties › Parts).	Ни у одного устройства пока нет монтажных данных: назначьте устройствам изделия с размерами (Свойства › Изделия).
@@ -1890,6 +1988,7 @@ No luminaire for the ceiling with a light distribution or a luminous flux is kno
 No macros yet. Select items in a schematic and save them as a macro.	Макросов пока нет. Выберите элементы на схеме и сохраните их как макрос.
 No modules: plug in PLC cards of the schematic.	Модулей нет: установите платы ПЛК со схемы.
 No numbers for	Без номеров для
+No other symbol fits these placements	Ни один другой символ не подходит для этих размещений
 No panel items: place the devices in the panel layout.	Нет элементов компоновки: разместите устройства в компоновке шкафа.
 No part yet	Артикула пока нет
 No parts marked for floor mounting yet. Mark one in the parts management: part editor › Mounting data › Floor mounting.	Пока нет изделий с отметкой напольного монтажа. Отметьте изделие в управлении изделиями: редактор изделий › Монтажные данные › Напольный монтаж.
@@ -1898,11 +1997,10 @@ No parts of the product group Cables in the parts database.	В базе данн
 No parts of the product group Marking in the parts database.	В базе данных изделий нет изделий группы продуктов Marking.
 No parts: assign the housings in the properties of a pin (parts with the function Plug pin give the pin count).	Нет изделий: назначьте корпуса в свойствах контакта разъёма (изделия с функцией «Контакт штекера» задают число контактов).
 No pin layout in the technical data of the part: the pins are shown in a row (Pin layout: circle 4, circle 7+1, row 8, zigzag 10, grid 2x8+PE, dsub 9).	В технических данных изделия нет расположения контактов: контакты показаны в ряд (Pin layout: circle 4, circle 7+1, row 8, zigzag 10, grid 2x8+PE, dsub 9).
+No placement to replace is checked	Не отмечено ни одного размещения для замены
 No plugin adds a pane.	Ни один плагин не добавляет панель.
-No plugs: place plug pins (symbol group Plugs) in a schematic first.	Нет штекеров: сначала разместите на схеме контакты штекеров (группа символов «Штекеры»).
 No problems found	Проблем не найдено
 No program: the outputs are what is set by hand.	Программы нет: выходы принимают значения, заданные вручную.
-No project is open: open or create one	Нет открытого проекта: откройте или создайте проект
 No projects. Add a folder with project files.	Нет проектов. Добавьте папку с файлами проектов.
 No report pages to output	Нет листов отчётов для вывода
 No revision yet. Changes are tracked from the first revision on.	Ревизий пока нет. Изменения отслеживаются начиная с первой ревизии.
@@ -1912,10 +2010,14 @@ No saved workspaces yet.	Сохранённых рабочих простран�
 No segments yet: add one, or import a CSV / Excel file.	Сегментов пока нет: добавьте сегмент или импортируйте файл CSV / Excel.
 No segments yet: draw them in the plant layout.	Участков пока нет: нарисуйте их на плане установки.
 No shortcut	Нет сочетания клавиш
+No signature	Без подписи
 No single-line symbols and no power devices in the schematic.	Нет однолинейных символов и силовых устройств на схеме.
 No stations: add one or use the automatic configuration.	Станций нет: добавьте станцию или используйте автоматическую конфигурацию.
 No string yet: the modules are not connected.	Строк ещё нет: модули не соединены.
 No subprojects were taken out of this project.	Из этого проекта не выносилось подпроектов.
+No symbol found	Символ не найден
+No symbol found. Change the search or switch a filter off.	Символ не найден. Измените поиск или отключите фильтр.
+No symbol that can be replaced is placed in the project.	В проекте не размещено ни одного заменяемого символа.
 No terminal strips: place terminals in a schematic first.	Нет клеммных колодок: сначала разместите клеммы на схеме.
 No text	Нет текста
 No user symbols yet. Create one or copy a built-in symbol.	Пользовательских символов пока нет. Создайте символ или скопируйте встроенный.
@@ -1938,11 +2040,14 @@ Not declared	Не указана
 Not every setting of the settings files of this computer could be read	Не все настройки из файлов настроек этого компьютера удалось прочитать
 Not found: {}	Не найдено: {}
 Not imported, as a standard of the project has them: {}	Не импортировано, так как они есть в стандарте проекта: {}
+Not imported, as the project has newer revisions of them: {}	Не импортировано, так как в проекте есть их более новые ревизии: {}
+Not imported: {}	Не импортировано: {}
+Not imported: {} objects	Не импортировано объектов: {}
 Not in the project parts – synchronize in parts management	Нет в изделиях проекта – синхронизируйте в управлении изделиями
 Not known until the project is checked again	Неизвестно, пока проект не будет проверен снова
 Not led through its control points: see the messages	Не проходит через свои опорные точки: см. сообщения
 Not on a wire	Не на проводе
-Not placed	Не размещено
+Not paired, the matching key is not unique ({})	Не сопоставлено, ключ не уникален ({})
 Not saved yet	Ещё не сохранено
 Not saved, locked or changed by another user	Не сохранено, заблокировано или изменено другим пользователем
 Not set	Не задано
@@ -1951,23 +2056,27 @@ Not the shared project: changes are saved locally until it is opened on the proj
 Not this time	Не сейчас
 Not working	Не работает
 Nothing drawn yet.	Пока ничего не нарисовано.
+Nothing can be written to the project folder: the changes are only in the memory of this program. Keep it open and free space on the drive, allow writing to the folder or restore the connection to it: the program tries again by itself. Or save the project in another place with Save as; if a drawing cannot be read for that, keep the program open until the folder is back.	В папку проекта ничего нельзя записать: изменения есть только в памяти этой программы. Не закрывайте её и освободите место на диске, разрешите запись в папку или восстановите соединение с ней: программа сама повторяет попытки. Или сохраните проект в другом месте командой «Сохранить как»; если для этого не удаётся прочитать чертёж, не закрывайте программу, пока папка снова не станет доступна.
 Nothing exchanged yet.	Обмена ещё не было.
 Nothing has changed yet. Operate a device, or Alt+click a wire or a symbol on the page to follow its voltage or current.	Пока ничего не изменилось. Приведите устройство в действие или щёлкните с Alt по проводу или символу на листе, чтобы отслеживать его напряжение или ток.
+Nothing in the project refers to these items, but they are used by hand or take the place of a built-in item.	Ничто в проекте не ссылается на эти элементы, но они используются вручную или заменяют встроенный элемент.
 Nothing is measured here	Здесь ничего не измеряется
+Nothing is ticked or followed until the history of the project can be read whole again: {}	Ничего не отмечается и не берётся автоматически, пока историю проекта нельзя снова прочитать полностью: {}
 Nothing left in this list.	В этом списке больше ничего нет.
+Nothing to send: the target has every library item of the project as it is.	Нечего отправлять: в целевой папке есть каждый элемент библиотеки проекта в его текущем виде.
 Nothing to show	Нет данных для отображения
 Nothing to show.	Нечего показать.
 Now {}	Сейчас {}
 Number contacts automatically (13/14, 21/22 …)	Нумеровать контакты автоматически (13/14, 21/22 …)
 Number cores	Нумеровать жилы
 Number devices	Пронумеровать устройства
+Number of points	Количество точек
 Number prefix	Префикс номера
 Number wires	Нумеровать провода
 Number within the section if the target is in the same section	Номер в разделе, если цель в том же разделе
 Numbering	Нумерация
 Numbers removed from {} wires	Номера удалены у проводов: {}
 Numeric	Числовой
-Object	Объект
 Observer	Наблюдатель
 Of the outer diameter, as laid fixed	От наружного диаметра, при стационарной прокладке
 Of the outer diameter; pipes are bent with elbows of one and a half diameters	От наружного диаметра; трубы гнутся отводами в полтора диаметра
@@ -1977,6 +2086,7 @@ Offer it again	Предлагать снова
 Offset from one row to the next: downwards for lists, sideways for rows side by side	Смещение от одной строки к следующей: вниз для списков, вбок для строк, расположенных рядом
 Older version: {}	Более старая версия: {}
 Ollama (on this computer)	Ollama (на этом компьютере)
+On a locked layer that is not plotted and not imported	На заблокированном слое, который не печатается и не импортируется
 On a touch screen and a trackpad. Pan only: pinching does not zoom; zoom only: scrolling with two fingers on a trackpad zooms too, where the system tells trackpads apart. One finger works like the left mouse button.	На сенсорном экране и тачпаде. Только сдвиг: щипок не масштабирует; только масштабирование: прокрутка двумя пальцами на тачпаде тоже масштабирует, если система различает тачпады. Один палец работает как левая кнопка мыши.
 On a touch screen; trackpads leave three-finger gestures to the system.	На сенсорном экране; тачпады оставляют жесты тремя пальцами системе.
 On a wall: it is moved in the layout space	На стене: он перемещается в пространстве компоновки
@@ -1997,7 +2107,9 @@ Only a join has separators	Разделители есть только у join
 Only a project folder (.oecproj) has a project ID	ID проекта есть только у папки проекта (.oecproj)
 Only devices on the current page	Только устройства на текущем листе
 Only frames no page uses can be deleted	Удалять можно только рамки, которые не используются ни одним листом
+Only in the project	Только в проекте
 Only messages of the current page	Только сообщения текущего листа
+Only of the same function category	Только той же категории функций
 Only on pages of these types (none ticked: on all)	Только на листах этих типов (ничего не отмечено: на всех)
 Only parts whose function template provides the device's main function	Только изделия, шаблон функций которых предоставляет главную функцию устройства
 Only rows that pass all filters are shown	Показываются только строки, удовлетворяющие всем фильтрам
@@ -2005,6 +2117,7 @@ Only the largest body	Только самое большое тело
 Only when filled	Только если заполнено
 Only while the messages are of an earlier state and the project as it is now is analysed	Только пока сообщения относятся к прежнему состоянию, а проект в нынешнем виде проанализирован
 Only with this value	Только с этим значением
+Only within the structure	Только в пределах структуры
 Open a specific project	Открыть определённый проект
 Open and save shared projects, lock pages	Открытие и сохранение общих проектов, блокировка листов
 Open archive…	Открыть архив…
@@ -2015,7 +2128,6 @@ Open demo project	Открыть демонстрационный проект
 Open door	Открыть дверь
 Open in a new page tab	Открыть в новой вкладке листа
 Open in new window	Открыть в новом окне
-Open link	Открыть ссылку
 Open local recovery copy	Открыть локальную копию восстановления
 Open or create a project first	Сначала откройте или создайте проект
 Open project	Открыть проект
@@ -2060,7 +2172,6 @@ OpenECraft {} is up to date	Установлена актуальная верс
 Opened {}	Открыто: {}
 Opened {} from Vault (version {})	{} открыт из Vault (версия {})
 Opened {} from the project server	{} открыт с сервера проектов
-Opening	Проём
 Opening angle of the door in the 3D view	Угол открывания двери в 3D-виде
 Opening in the mounting plate / door: click two corners (round: in the properties)	Проём в монтажной панели / двери: щёлкните два угла (круглый – в свойствах)
 Opening {}…	Открытие {}…
@@ -2069,16 +2180,18 @@ Opens	Открывание
 Opens its properties (in the 3D view: turns the view to it)	Открывает его свойства (в 3D-виде: поворачивает вид к нему)
 Opens the downloaded disk image: drag OpenECraft into Applications	Открывает загруженный образ диска: перетащите OpenECraft в «Программы»
 Opens the page of the release	Открывает страницу выпуска
-Opens the pages for printing in the browser with its print dialog	Открывает листы для печати в браузере с его диалогом печати
+Opens the print dialog of the system with the pages; in the browser, the browser's	Открывает системный диалог печати с листами; в браузере диалог браузера
 Opens the project file of another program, such as Elektroplanung (.epr), as a new project	Открывает файл проекта другой программы, например Elektroplanung (.epr), как новый проект
 Open…	Открыть…
 Operate	Привести в действие
 Operations / year	Срабатываний / год
 Option	Параметр
+Option {}	Параметр {}
 Optional	Необязательный
 Options	Параметры
 Orbit direction	Направление вращения
 Orbit the 3D view	Вращать 3D-вид
+Order	Порядок
 Ordinary cable	Обычный кабель
 Origin	Источник
 Origin of the plant	Начало координат установки
@@ -2092,7 +2205,6 @@ Out of the group	Из группы
 Out since {} (pages locked)	Вынесен с {} (листы заблокированы)
 Outer diameter (e.g. 8 mm) or DN	Наружный диаметр (например, 8 мм) или DN
 Outer walls	Наружные стены
-Outgoing point	Исходящая точка
 Outlets	Розетки
 Outlets, switches, heating	Розетки, выключатели, отопление
 Outlines	Контуры
@@ -2129,13 +2241,11 @@ PV arrays	Фотоэлектрические поля
 Page back to main window	Лист обратно в главное окно
 Page beside the 3D view	Страница рядом с 3D-видом
 Page conditions	Условия листов
+Page frame and placeholders	Рамка страницы и заполнители
 Page graphics	Графика листа
 Page heading	Заголовок листа
 Page in new window	Лист в новом окне
 Page list, devices, parts, panel layout and settings	Список листов, устройства, изделия, компоновка шкафа и настройки
-Page macro	Макрос листа
-Page macro {} inserted as page {}	Макрос листа {} вставлен как лист {}
-Page macro: {}	Макрос листа: {}
 Page name / number	Имя / номер листа
 Page numbers count	Нумерация листов
 Page of the target	Страница цели
@@ -2145,20 +2255,23 @@ Page templates (JSON) from another project	Шаблоны листов (JSON) и
 Page tree	Дерево листов
 Page {} (deleted)	Лист {} (удалён)
 Page {} ({})	Лист {} ({})
+Page {} belongs to option {}, which is switched off.	Лист {} относится к опции {}, которая отключена.
 Page {} cannot be told apart by its name, rename it first	Страницу {} нельзя отличить по имени, сначала переименуйте её
 Page {} is locked by {}: nothing can be copied onto it.	Лист {} заблокирован пользователем {}: на него ничего нельзя скопировать.
 Page {} is now page {}	Лист {} теперь лист {}
 Page {} locked	Лист {} заблокирован
-Page {} – {}	Лист {} – {}
 Pages and templates using the frame follow	Листы и шаблоны с этой рамкой следуют за ней
 Pages of revision {}	Листы ревизии {}
 Pages of the panel layout and of buildings stay in their project	Листы компоновки шкафа и зданий остаются в своём проекте
 Pages of the selected block	Листы выбранного блока
 Pages sorted by designation	Листы отсортированы по обозначению
 Pages, panel layout and plans	Страницы, компоновка шкафа и планы
+Pair objects by	Сопоставлять объекты по
+Paired objects: {}	Сопоставлено объектов: {}
 Pairs in schematic order (1-2, 3-4 …)	Пары в порядке схемы (1-2, 3-4 …)
 Pan the 3D view	Сдвигать 3D-вид
 Pan the page, the panel layout and the plans	Сдвигать страницу, компоновку шкафа и планы
+Pane in new window	Панель в новом окне
 Pane menu	Меню панели
 Panel wiring report	Отчёт о монтаже проводов шкафа
 Panes	Панели
@@ -2173,6 +2286,7 @@ Part of the device by position	Изделие устройства по пози
 Part of the page designation only (=A1+CAB1&EFS/3): devices do not inherit it. Switching it off removes its codes	Только часть обозначения листа (=A1+CAB1&EFS/3): устройства его не наследуют. Отключение удаляет его коды
 Part of the profile: generic types or parts from the parts store	Изделие профиля: универсальные типы или изделия из базы изделий
 Part of this function	Изделие этой функции
+Part prices	Цены изделий
 Part selection from the parts database	Выбор изделия из базы данных изделий
 Part selection – {}	Выбор изделия – {}
 Part selection…	Выбор изделия…
@@ -2207,10 +2321,14 @@ Pick a room or a luminaire in the lighting view	Выберите помещен�
 Pick zero point	Выбрать нулевую точку
 Picks it in the lighting view	Выбирает его на виде освещения
 Picture of	Изображение из
+Pictures of the symbol	Изображения символа
+Pictures of the title block	Изображения основной надписи
 Pie of a circle: centre, start point and end point	Сектор круга: центр, начальная точка и конечная точка
 Pieces side by side	Части рядом
 Pin to the top of the list	Закрепить вверху списка
+Pin to {}	Закрепить за {}
 Pin-out	Распиновка
+Pinned at the project's revision	Закреплено на ревизии проекта
 Pipe run	Трасса трубопровода
 Pipe run on a wall, the ceiling or the floor of the room, along which hoses, tubes and pipes are routed: click the corners, double-click or Enter to finish	Трасса трубопровода на стене, потолке или полу помещения, вдоль которой прокладываются шланги, трубки и трубы: щёлкните углы, двойной щелчок или Enter – завершить
 Pipe run {} mm – double-click or Enter to finish	Трасса трубопровода {} мм – двойной щелчок или Enter – завершить
@@ -2225,6 +2343,7 @@ Place an enclosure, device or machine location at this node	Разместить
 Place connection definition point	Разместить точку определения соединения
 Place connection points	Разместить точки подключения
 Place functions of this device	Разместить функции этого устройства
+Place in another representation	Разместить в другом представлении
 Place in schematic	Разместить на схеме
 Place in the building	Место в здании
 Place in the plant	Место на объекте
@@ -2233,7 +2352,6 @@ Place in the site plan	Разместить на генплане
 Place text	Разместить текст
 Place the georeferenced point everything is measured from	Разместить геопривязанную точку, от которой всё измеряется
 Place the georeferenced point of the plant in the site plan; its coordinates go into the Buildings pane, every point is then measured from it	Разместить геопривязанную точку установки на генплане; её координаты вводятся на панели Здания, каждая точка измеряется от неё
-Placed	Размещено
 Placed by hand	Размещено вручную
 Placed by hand; choosing a side places them anew.	Размещены вручную; выбор стороны размещает их заново.
 Placed from	Размещено от
@@ -2248,11 +2366,13 @@ Placeholders like {MOTOR} in tags, texts and function texts are filled in when i
 Placeholders: {n} counter (counted per value of the rest), {page}, {column}, {row}, {potential}, {kind}, {color}, {cross_section}. Without {n}, connections with the same text share the number.	Заполнители: {n} счётчик (отдельно для каждого значения остального текста), {page}, {column}, {row}, {potential}, {kind}, {color}, {cross_section}. Без {n} соединения с одинаковым текстом получают общий номер.
 Placeholders: {ref}, {page}, {column}, {device}, {device.short}, {pin}, {label}	Заполнители: {ref}, {page}, {column}, {device}, {device.short}, {pin}, {label}
 Placement schemes	Схемы размещения
+Placements: {} of {} checked	Размещения: отмечено {} из {}
 Places	Места
 Placing symbols	Размещение символов
 Placing {}	Размещение {}
 Plan	План
 Plan devices in the single-line diagram, generate the schematic and keep both in sync	Планирование устройств на однолинейной схеме, создание схемы и их синхронизация
+Planned devices refined into a device that has their values, and the containers and segments with nothing else in them. The devices stay; the planned power and voltage go too.	Запланированные устройства, уточнённые до устройства с их значениями, а также контейнеры и сегменты, в которых больше ничего нет. Устройства остаются; запланированные мощность и напряжение также удаляются.
 Plant layout	План установки
 Plant layout, route network, field cable planning, equipotential bonding and cable accessories	План установки, сеть трасс, планирование полевых кабелей, уравнивание потенциалов и кабельные принадлежности
 Plant segments with planned devices before the schematic	Сегменты установки с запланированными устройствами до создания схемы
@@ -2264,12 +2384,14 @@ Play	Воспроизвести
 Plot boundary	Граница участка
 Plot boundary drawn: {} m²	Граница участка нарисована: {} м²
 Plot boundary drawn: {} m²; outside it: {}	Граница участка нарисована: {} м²; за ней: {}
-Plot frames	Рамки листов
 Plot, {}	Участок, {}
 Plug in card	Установить плату
+Plugin	Плагин
 Plugin commands	Команды плагинов
 Plugin panes	Панели плагинов
+Plugin {} loaded	Плагин {} загружен
 Plugins add commands, checks, reports and exports. External plugins are loaded from the folders in the environment variable {} (one subfolder with a plugin.json per plugin).	Плагины добавляют команды, проверки, отчёты и экспорты. Внешние плагины загружаются из папок, указанных в переменной среды {} (по одной вложенной папке с plugin.json на плагин).
+Plugins of an earlier session	Плагины более раннего сеанса
 Plus and minus leads from the modules to the inverter	Плюсовой и минусовой кабели от модулей к инвертору
 Point	Точка
 Point {}	Точка {}
@@ -2277,7 +2399,6 @@ Points	Точки
 Points of the centre line	Точки осевой линии
 Polygon	Многоугольник
 Polyline	Полилиния
-Polyline / rectangle	Полилиния / прямоугольник
 Port	Порт
 Port A	Порт A
 Port B	Порт B
@@ -2318,7 +2439,6 @@ Print all pages…	Печать всех листов…
 Print current page…	Печать текущего листа…
 Printed	Печатается
 Printing and export	Печать и экспорт
-Printing failed: {}	Сбой печати: {}
 Priority	Приоритет
 Problems ({})	Проблемы ({})
 Product overview	Обзор продуктов
@@ -2327,6 +2447,7 @@ Production wire list and bill of materials	Производственный сп
 Products	Продукты
 Profile name	Имя профиля
 Profiles	Профили
+Project (stays unless chosen)	Проект (остаётся, если не выбрано)
 Project access	Доступ к проекту
 Project and user settings in one dialog	Настройки проекта и пользователя в одном диалоге
 Project database	База данных проектов
@@ -2377,9 +2498,14 @@ Puts the DXF / DWG drawing of another trade under the page, linked to its file a
 Puts the page back into the main window	Возвращает лист в главное окно
 Puts the project into the folder it was opened from	Помещает проект в папку, из которой он был открыт
 Puts the smallest regular field of this luminaire that reaches the required illuminance on the ceiling of the room	Ставит на потолок помещения наименьшее правильное поле этого светильника, достигающее требуемой освещённости
+Quick fix: one undo step	Быстрое исправление: один шаг отмены
 Quick guide	Краткое руководство
 Quit	Выход
 R/X of the supply	R/X питающей сети
+Radius	Радиус
+Rail clip, left or top edge	Реечное крепление, левый или верхний край
+Rail clip, middle	Реечное крепление, середина
+Rail clip, right or bottom edge	Реечное крепление, правый или нижний край
 Rail raised on standoffs above the plate (devices on it move up)	Рейка, поднятая на стойках над панелью (устройства на ней поднимаются вместе с ней)
 Rails, ducts and busbars shorter than this are hard to cut	Рейки, каналы и сборные шины короче этого значения трудно отрезать
 Raised	Подняты
@@ -2422,7 +2548,6 @@ Region	Область
 Rejected and closed ones too	Также отклонённые и закрытые
 Relative column width	Относительная ширина столбца
 Relative to the project folder where the file lies in it or beside it	Относительно папки проекта, если файл лежит в ней или рядом
-Release	Выпустить
 Release all	Освободить все
 Release page	Страница выпуска
 Release route	Освободить трассу
@@ -2430,9 +2555,10 @@ Release without saving	Снять блокировку без сохранени
 Release: lock all pages	Выпуск: заблокировать все листы
 Released on {}	Выпущена {}
 Released page – read only	Выпущенный лист – только чтение
+Released pages drawn otherwise now: {}	Выпущенные страницы, которые теперь рисуются иначе: {}
 Released pages in it keep their names	Выпущенные листы в нём сохраняют свои имена
 Released pages keep their name.	Выпущенные листы сохраняют своё имя.
-Released revisions, baselines, comments, markup, approvals and change requests of the source. Without them the copy starts as a new project.	Выпущенные ревизии, базовые версии, комментарии, пометки, согласования и запросы на изменение оригинала. Без них копия начинается как новый проект.
+Released revisions, checkpoints, comments, markup, approvals and change requests of the source. Without them the copy starts as a new project.	Выпущенные ревизии, контрольные точки, комментарии, пометки, согласования и запросы на изменение оригинала. Без них копия начинается как новый проект.
 Releases all locks; the project stays open as a local copy	Снимает все блокировки; проект остаётся открытым как локальная копия
 Releasing…	Снятие блокировки…
 Reload from…	Загрузить заново из…
@@ -2468,11 +2594,13 @@ Remove unused entries	Удалить неиспользуемые записи
 Remove unused project parts	Удалить неиспользуемые изделия проекта
 Remove {}	Удалить: {}
 Remove {} from the browser? The copy kept there is deleted with the changes made to it; this cannot be undone.	Удалить {} из браузера? Хранящаяся там копия будет удалена вместе с внесёнными в неё изменениями; это нельзя отменить.
+Remove {} library items	Удалить элементы библиотеки: {}
 Remove {} old marks	Удалить старые отметки ({})
+Removed in the target	Удалён в целевой папке
 Removes the definitions no page or device uses	Удаляет определения, которые не используются ни одним листом или устройством
+Removes the list of this kind: its items are looked up in the project's list again	Удаляет список этого вида: его элементы снова ищутся в списке проекта
 Removes the mounting plane with everything mounted on it	Удаляет монтажную плоскость со всем, что на ней смонтировано
 Removes the option; its content stays in the project	Удаляет опцию; её содержимое остаётся в проекте
-Removes the point	Удаляет точку
 Rename	Переименовать
 Rename device	Переименовать устройство
 Rename devices	Переименовать устройства
@@ -2482,22 +2610,27 @@ Rename property	Переименовать свойство
 Renames the code on all pages	Переименовывает код на всех листах
 Renames the devices (all their functions, also on other pages)	Переименовывает устройства (все их функции, в том числе на других листах)
 Renames the identifier and the levels below it on all pages and in all device tags	Переименовывает идентификатор и уровни под ним на всех листах и во всех обозначениях устройств
-Renames the identifier on all pages and in all device tags	Переименовывает идентификатор на всех листах и во всех обозначениях устройств
 Rename…	Переименовать…
 Renumber 1 … n	Перенумеровать 1 … n
 Renumber contact	Перенумеровать контакт
 Renumber pages	Перенумеровать листы
 Renumber pages…	Перенумеровать листы…
 Reopen last project	Открыть последний проект снова
+Repair project folder	Исправить папку проекта
 Repair {} findings	Исправить замечания ({})
 Repeat for the group	Повторять для группы
 Repeat per piece	Повторять на часть
+Repairing the project folder	Исправление папки проекта
+Repeat	Повторить
 Replace	Заменить
 Replace all	Заменить все
+Replace part…	Заменить изделие…
 Replace text	Заменить текст
 Replace with	Заменить на
+Replace {}	Заменить {}
+Replace {} symbols	Заменить символы: {}
 Replaced by the version on the project server: {}. Your version is kept in the Project server pane.	Заменено версией с сервера проектов: {}. Ваша версия сохранена на панели «Сервер проектов».
-Replaced when the configurator generates again; switch off to keep the page	Заменяется при следующем создании конфигуратором; выключите, чтобы сохранить лист
+Replaced when the configurator generates again and its rule gives something else; switch off to keep the page	Заменяется при следующем создании конфигуратором, если правило листа даёт другой результат; выключите, чтобы сохранить лист
 Replaced while you held no lock	Заменено, пока у вас не было блокировки
 Replaces in free texts, function texts, page, device and cable descriptions; released pages stay	Заменяет в свободных текстах, текстах функций, описаниях листов, устройств и кабелей; выпущенные листы не изменяются
 Replaces the GEN.* parts in the database with the current example catalog (including models)	Заменяет изделия GEN.* в базе данных текущим примером каталога (включая модели)
@@ -2505,6 +2638,7 @@ Replaces the company library with the project's own title blocks, report schemes
 Replaces the content of the macro boxes whose macro changed in the library	Заменяет содержимое рамок макросов, макрос которых изменился в библиотеке
 Replaces the current version with yours as a change you can undo; the next save stores it	Заменяет текущую версию вашей как изменение, которое можно отменить; следующее сохранение запишет её
 Replaces the pages of this block	Заменяет листы этого блока
+Replaces the symbol of many placements throughout the project in one undo step: choose a placed symbol, check its placements and choose the symbol to draw them with.	Заменяет символ многих размещений во всём проекте за один шаг отмены: выберите размещённый символ, отметьте его размещения и выберите символ, которым их рисовать.
 Reply	Ответить
 Reply…	Ответить…
 Report a bug	Сообщить об ошибке
@@ -2516,12 +2650,14 @@ Report blocks start new pages for every value of this column	Блоки отчё
 Report blocks updated: {} pages	Блоки отчётов обновлены: листов – {}
 Report blocks…	Блоки отчётов…
 Report designer	Конструктор отчётов
-Report forms	Формы отчётов
 Report name (page heading)	Имя отчёта (заголовок листа)
 Report with all harness wires	Отчёт со всеми проводами жгута
 Representation	Изображение
+Representation {} added to macro {}	Представление {} добавлено в макрос {}
+Representation {} of macro {} replaced	Представление {} макроса {} заменено
 Requester	Инициатор
 Required in the surroundings	Требуется в окружении
+Required: it comes with the part	Обязательно: добавляется вместе с изделием
 Reservation	Резервирование
 Reservations	Резервирования
 Reserve per cable end	Запас на конец кабеля
@@ -2529,6 +2665,7 @@ Reset	Сбросить
 Reset all to the defaults	Сбросить все к значениям по умолчанию
 Reset base point	Сбросить базовую точку
 Reset pane layout	Сбросить расположение панелей
+Reset text position	Сбросить положение текста
 Reset the ribbon	Сбросить ленту
 Reset to automatic placement	Вернуть автоматическое размещение
 Reset to built-in	Сбросить до встроенного
@@ -2537,9 +2674,14 @@ Reset to standard	Сбросить к стандартным
 Restart and update	Перезапустить и обновить
 Restore	Восстановить
 Restore down	Восстановить
+Restored as it was last saved	Восстановлено в последнем сохранённом виде
+Restored without the changes of the other side of the merge: the copy has both sides	Восстановлено без изменений другой стороны слияния: в копии есть обе стороны
+Restored, but later changes are missing	Восстановлено, но более поздние изменения отсутствуют
+Restored; whether later changes are missing is not known	Восстановлено; неизвестно, отсутствуют ли более поздние изменения
 Resulting: {} · {} · {} · {} m	Итог: {} · {} · {} · {} м
 Results of an earlier state: the project changed since it was last checked	Результаты более раннего состояния: проект изменился после последней проверки
 Results of the project check	Результаты проверки проекта
+Retired: not offered for new placements	Выведен из употребления: не предлагается для новых размещений
 Retry connection	Повторить подключение
 Return path	Обратный проводник
 Reverse	Обратное вращение
@@ -2547,6 +2689,7 @@ Review	Рецензирование
 Review ({})	Рецензирование ({})
 Revision marks	Отметки ревизий
 Revision overview	Обзор ревизий
+Revision style	Стиль ревизии
 Revision {} approved by {}	Ревизия {} утверждена пользователем {}
 Revision {} created	Ревизия {} создана
 Revision {} rejected by {}	Ревизия {} отклонена пользователем {}
@@ -2562,6 +2705,7 @@ Right button	Правая кнопка
 Right click for more	Щёлкните правой кнопкой для других действий
 Right edges	По правому краю
 Right neighbour	Сосед справа
+Right or bottom end	Правый или нижний конец
 Right-click the route to add a control point, then drag it	Щёлкните трассу правой кнопкой, чтобы добавить опорную точку, затем перетащите её
 Rights	Права
 Risers	Подъёмы
@@ -2594,7 +2738,6 @@ Routing around symbols	Обход символов
 Routing path	Путь прокладки
 Routing path {} mm – double-click or Enter to finish	Путь прокладки {} мм – двойной щелчок или Enter – завершить
 Routing paths	Пути прокладки
-Routing rules	Правила прокладки
 Routing the cables and wires again… the routes shown are from before the last change	Кабели и провода прокладываются заново… показаны трассы до последнего изменения
 Row	Строка
 Row distance	Расстояние между рядами
@@ -2609,7 +2752,7 @@ Rule libraries	Библиотеки правил
 Rule set {}	Набор правил {}
 Rule sets and verification	Наборы правил и проверка
 Rules	Правила
-Rules insert page macros when their condition holds. Generating replaces the pages generated before; option values fill {OPTION} placeholders.	Правила вставляют макросы листов, если их условие выполнено. Создание заменяет ранее созданные листы; значения параметров заполняют заполнители {OPTION}.
+Rules insert macros when their condition holds. Generating replaces the generated pages whose rule gives something else now; option values fill {OPTION} placeholders.	Правила вставляют макросы, если их условие выполнено. Создание заменяет созданные листы, правило которых теперь даёт другой результат; значения параметров заполняют заполнители {OPTION}.
 Run	Выполнить
 Run every change of the assistant without asking	Выполнять каждое изменение помощника без запроса
 Run the simulation first	Сначала запустите симуляцию
@@ -2669,8 +2812,7 @@ Saves a copy of the project under another name: the whole project, without repor
 Saves the layers with their settings as a settings scheme for other projects	Сохраняет слои с их настройками как схему настроек для других проектов
 Saves the pages in the simulated state, the timing diagram or the recorded values	Сохраняет листы с состоянием симуляции, временную диаграмму или записанные значения
 Saves the placed properties as a placement scheme of the project	Сохраняет размещённые свойства как схему размещения проекта
-Saves the project without revisions, baselines, review and wiring marks as a template for new projects	Сохраняет проект без ревизий, базовых версий, рецензирования и отметок проводки как шаблон для новых проектов
-Saves the project without revisions, baselines, review and wiring marks as a template for new projects, in the templates folder beside the bundled ones	Сохраняет проект без ревизий, базовых версий, рецензирования и отметок проводки как шаблон для новых проектов в папку шаблонов рядом с поставляемыми
+Saves the project without revisions, checkpoints, review and wiring marks as a template for new projects, in the templates folder beside the bundled ones	Сохраняет проект без ревизий, контрольных точек, рецензирования и отметок проводки как шаблон для новых проектов в папку шаблонов рядом со встроенными
 Saves the project's own properties, function definitions and schemes for other projects	Сохраняет собственные свойства, определения функций и схемы проекта для других проектов
 Saves the workspace, the arrangement of the panels and the open windows	Сохраняет рабочее пространство, расположение панелей и открытые окна
 Saves your version of the whole project as a project file	Сохраняет вашу версию всего проекта в файл проекта
@@ -2688,6 +2830,7 @@ Scheme name	Имя схемы
 Scheme placed again at {} symbols	Схема заново размещена у символов: {}
 Scheme {}	Схема {}
 Screws, nuts, washers and rivet nuts of the fixing points	Винты, гайки, шайбы и заклёпочные гайки точек крепления
+Scroll to the selected wire or component	Прокручивать к выбранному проводу или компоненту
 Scrolling	Прокрутка
 Scrolling pans in every direction; pinch or Ctrl + scroll to zoom.	Прокрутка сдвигает вид в любом направлении; для масштабирования сведите пальцы или используйте Ctrl + прокрутку.
 Scrolling up and down pans sideways	Прокрутка вверх и вниз сдвигает вбок
@@ -2727,10 +2870,12 @@ Select a file to import it	Выберите файл, чтобы импорти�
 Select a function definition. Project definitions (bold) can be changed and are kept in property libraries.	Выберите определение функции. Определения проекта (полужирные) можно изменять, они сохраняются в библиотеках свойств.
 Select a macro.	Выберите макрос.
 Select a part. Double click adds it to the device.	Выберите изделие. Двойной щелчок добавляет его к устройству.
+Select a part. Double click puts it in place of {}.	Выберите изделие. Двойной щелчок ставит его вместо {}.
 Select a placement scheme. A scheme places properties beside symbols; symbols using it are updated when it changes.	Выберите схему размещения. Схема размещает свойства рядом с символами; использующие её символы обновляются при её изменении.
 Select a project in the list	Выберите проект в списке
 Select a report block.	Выберите блок отчёта.
 Select a request.	Выберите запрос.
+Select a segment in the pre-planning pane	Выберите сегмент на панели предварительного планирования
 Select a segment.	Выберите сегмент.
 Select a wire in the list or in the 3D view.	Выберите провод в списке или в 3D-виде.
 Select all	Выделить все
@@ -2747,10 +2892,14 @@ Select wires on this page	Выделить провода на этом лист
 Selected element	Выбранный элемент
 Selection	Выделение
 Selection ({})	Выделение ({})
+Selection: {}	Выделение: {}
 Selective up to (kA)	Селективно до (kA)
 Selectivity and back-up protection of device pairs as tested by the manufacturer, by part number. They replace the estimate from the time-current curves.	Селективность и резервная защита пар устройств, проверенные производителем, по номеру изделия. Они заменяют оценку по время-токовым характеристикам.
+Semicircle	Полуокружность
 Semicolon	Точка с запятой
 Send	Отправить
+Send backward	Переместить назад
+Send back…	Отправить обратно…
 Send to back	На задний план
 Separator	Сепаратор
 Separator text	Текст-разделитель
@@ -2762,6 +2911,7 @@ Servers	Серверы
 Service space in front	Зона обслуживания спереди
 Set base point	Задать базовую точку
 Set by hand	Задать вручную
+Set length	Заданная длина
 Set the cable lengths to the planned cut lengths	Установить длины кабелей равными запланированным длинам отрезков
 Set value	Задать значение
 Sets the aspects of the pages and adds the template's identifiers	Задаёт аспекты листов и добавляет идентификаторы шаблона
@@ -2770,6 +2920,7 @@ Settings scheme	Схема настроек
 Settings scheme (JSON)	Схема настроек (JSON)
 Settings taken over: {}	Приняты настройки: {}
 Settings…	Настройки…
+Several windows lie under the pointer: click the one to drop the objects into and drag them again.	Под указателем находится несколько окон: щёлкните то, в которое нужно перенести объекты, и перетащите их снова.
 Several windows lie under the pointer: click the one to drop the page into and drag the page again.	Под указателем находится несколько окон: щёлкните то, в которое нужно перенести лист, и перетащите лист снова.
 Shade every second row	Затенять каждую вторую строку
 Shafts	Шахты
@@ -2847,6 +2998,7 @@ Shows the escape route in the lighting view	Показывает эвакуац�
 Shows the glare rating (UGR) at the assumed seats of the rooms without observers, each looking the way the luminaires glare most	Показывает оценку блескости (UGR) на предполагаемых местах помещений без наблюдателей, каждое из которых смотрит в сторону, где светильники слепят сильнее всего
 Shows the illuminance at the points of the calculation, lx	Показывает освещённость в точках расчёта, lx
 Shows the illuminance on the working plane as bands of colour	Показывает освещённость на рабочей плоскости полосами цвета
+Shows the items of the project that are newer than in this folder, to send them there	Показывает элементы проекта, которые новее, чем в этой папке, чтобы отправить их туда
 Shows the levels beside each other, in 3D as they stand	Показывает уровни рядом, в 3D как они стоят
 Shows the lines of equal illuminance between the bands	Показывает линии равной освещённости между полосами
 Shows the next tab of the tabs the pane in use is one of	Показывает следующую вкладку из вкладок, к которым относится используемая панель
@@ -2854,6 +3006,7 @@ Shows the observer in the lighting view	Показывает наблюдате�
 Shows the page and the 3D view side by side in this workspace	Показывает страницу и 3D-вид рядом в этой рабочей области
 Shows the page as a second page in a window of its own, to move to another monitor	Показывает лист как второй лист в отдельном окне, которое можно перенести на другой монитор
 Shows the page in a window of its own with the ribbon, to move to another monitor; edits stay in step with the main window	Показывает лист в отдельном окне с лентой, которое можно перенести на другой монитор; изменения остаются согласованными с главным окном
+Shows the pane clicked last (properties, a navigator, a tool, …) in a window of its own, to move to another monitor; dragging its tab out of the window does the same	Показывает последнюю выбранную щелчком панель (свойства, навигатор, инструмент, …) в отдельном окне, которое можно перенести на другой монитор; перетаскивание её вкладки за пределы окна делает то же самое
 Shows the properties saved on the project server; you change them here if you may and nobody has locked the project data	Показывает свойства, сохранённые на сервере проектов; вы изменяете их здесь, если имеете право и никто не заблокировал данные проекта
 Shows the room in the lighting view	Показывает помещение на виде освещения
 Shows the rooms by day at the moment of the plot, the luminaires off: the illuminance on their working planes under the sun where it stands then and the sky of that hour, with the patches of sunlight on floors and walls	Показывает помещения днём в момент времени участка, светильники выключены: освещённость на их рабочих плоскостях при солнце там, где оно стоит в этот момент, и небе этого часа, с пятнами солнечного света на полах и стенах
@@ -2873,6 +3026,8 @@ Sign out of Cloudflare Access	Выйти из Cloudflare Access
 Signed in to {} as {}	Вход в {} выполнен как {}
 Signed out of Cloudflare Access	Выполнен выход из Cloudflare Access
 Signed out of Vault	Выход из Vault выполнен
+Signed with a key that nobody here confirmed: {}	Подписано ключом, который здесь никто не подтвердил: {}
+Signed with a trusted key: {}	Подписано доверенным ключом: {}
 Signs in with Cloudflare Access in the web browser and saves the sign-in for this Windows user; signing out removes it.	Выполняет вход через Cloudflare Access в браузере и сохраняет вход для этого пользователя Windows; выход удаляет его.
 Simulate the circuits of the project: operate the buttons and switches on the page and watch the wires, lamps and relays	Симулировать цепи проекта: приводить в действие кнопки и выключатели на листе и наблюдать за проводами, лампами и реле
 Simulation control	Управление симуляцией
@@ -2890,7 +3045,6 @@ Skip this version	Пропустить эту версию
 Sky	Небо
 Slat distance	Расстояние между ламелями
 Slat width	Ширина ламелей
-Slot	Паз
 Slot depth	Глубина штробы
 Slots	Слоты
 Smallest	Наименьшее
@@ -2928,6 +3082,7 @@ Standard form of the report	Стандартная форма отчёта
 Standard size	Стандартный размер
 Standard symbols	Стандартные символы
 Standard workspaces	Стандартные рабочие пространства
+Standards of the project, first match first: {}	Стандарты проекта, первое совпадение первым: {}
 Standing	Стоя
 Standoff height	Высота стоек
 Star a command in Plugin commands to pin it here	Отметьте команду звёздочкой в окне «Команды плагинов», чтобы закрепить её здесь
@@ -2940,7 +3095,6 @@ Start of a move: Keep connections the other way round	Начало переме�
 Start of the arc	Начало дуги
 Start point	Начальная точка
 Starts the simulation of the project at rest, again ends it; while it runs the pages cannot be edited	Запускает симуляцию проекта из состояния покоя, повторный вызов завершает её; пока она идёт, листы нельзя редактировать
-Station	Станция
 Stations and racks	Станции и стойки
 Stations for CPUs and bus couplers, bus systems, slots, start addresses, point addresses, IP addresses and a line topology	Станции для CPU и шинных соединителей, шинные системы, слоты, начальные адреса, адреса точек, IP-адреса и линейная топология
 Stations, modules, addresses, subnets and tag comments from a PLC tool	Станции, модули, адреса, подсети и комментарии тегов из средства ПЛК
@@ -2963,6 +3117,7 @@ Strip along the walls that is no part of the working plane	Полоса вдол
 Strip on the rail	Колодка на монтажной рейке
 Strip {} mm	Зачистка {} мм
 Strips / plugs	Колодки / штекеры
+Stroke:	Обводка:
 Structure (IEC 81346)	Структура (IEC 81346)
 Structure (function / location)…	Структура (функц. назначение / место установки)…
 Structure box	Рамка структуры
@@ -2981,6 +3136,7 @@ Subproject saved as {}: its pages are locked until it is inserted	Подпрое
 Subproject {} inserted: {} pages replaced by {}	Подпроект {0} вставлен: листы ({1}) заменены на {2}
 Subprojects	Подпроекты
 Subsystem {}	Подсистема {}
+Such as =A1+CAB1 or =A*, with the levels below. Parts, translations, property arrangements and page codes have no place in the structure and stay then.	Например, =A1+CAB1 или =A*, вместе с нижними уровнями. Изделия, переводы, наборы свойств и коды страниц не имеют места в структуре и поэтому остаются.
 Suggested texts	Предлагаемые тексты
 Sum of the prices	Сумма цен
 Sums the column in a row below the last row of the report	Суммирует столбец в строке под последней строкой отчёта
@@ -3000,15 +3156,19 @@ Switch over	Переключить
 Switch to Advanced	Переключить на «Расширенный»
 Switch to Basic	Переключить на «Базовый»
 Switch ⏷	Переключить ⏷
+Switch the option on	Включить опцию
 Switched off for this installation ({})	Отключено для этой установки ({})
 Switched off on this computer ({})	Отключено на этом компьютере ({})
+Switched-off option	Отключённая опция
+Switched-off options	Отключённые опции
 Switches	Выключатели
 Switches the options with a condition by the configurator options	Переключает опции с условием по параметрам конфигуратора
 Switches to this workspace with its panes at their default places	Переключает на это рабочее пространство с панелями на их местах по умолчанию
 Switches, push buttons and room thermostats	Выключатели, кнопки и комнатные термостаты
 Symbol editor	Редактор символов
-Symbol library (JSON, EMA, EDZ, KiCad)	Библиотека символов (JSON, EMA, EDZ, KiCad)
+Symbol library (JSON, EMA, EDZ, KiCad, EPLAN ESL / EPJ, DXF, DWG)	Библиотека символов (JSON, EMA, EDZ, KiCad, EPLAN ESL / EPJ, DXF, DWG)
 Symbol table import failed: {}	Ошибка импорта таблицы символов: {}
+Symbol to replace	Заменяемый символ
 Symbols and wires on this page are drawn but not evaluated (no devices, connections or reports).	Символы и провода на этом листе рисуются, но не обрабатываются (нет устройств, соединений и отчётов).
 Symbols placed next get this device tag (contacts are numbered on)	Следующие размещаемые символы получают это обозначение устройства (контакты нумеруются далее)
 Symbols using it go back to their built-in definition	Использующие его символы снова получают встроенное определение
@@ -3017,17 +3177,18 @@ Symbols, macros, devices and unplaced functions: search, favorites, recently use
 Synchronize	Синхронизировать
 Synchronize function texts	Синхронизировать тексты функций
 Synchronize project parts from database	Синхронизировать изделия проекта из базы данных
-T Text	T Текст
 T-connections	T-соединения
 Tab	Табуляция
 Table import failed: {}	Ошибка импорта таблицы: {}
 Tablet mode	Режим планшета
 Tag field	Поле обозначения
 Tag placed by hand	Обозначение размещено вручную
+Take multi-line from the open page	Взять многолинейную с открытой страницы
 Take off all plastic covers	Снять все пластиковые крышки
 Take off the plastic covers of all panels of the field grids of every enclosure: the frames, the rails and the wiring behind them are seen; again to fit them all	Снять пластиковые крышки всех полей сеток полей каждого шкафа: видны рамы, рейки и проводка за ними; повторно, чтобы установить все
 Take out a subproject	Вынести подпроект
 Take out of the building	Вывести из здания
+Take out of the list (its items stay)	Убрать из списка (его элементы остаются)
 Take out {} pages…	Вынести листы ({})…
 Take over again	Перенять снова
 Take over built-in	Принять встроенное
@@ -3035,9 +3196,12 @@ Take over cut lengths	Принять длины отрезков
 Take over selected ({})	Перенести выбранные ({})
 Take over {} changes	Принять изменения ({})
 Take page out of its option	Исключить лист из опции
+Take pre-planning from the selected segment	Взять предварительное планирование из выбранного сегмента
 Take selection out of its option	Исключить выделенное из опции
+Take single-line from the open page	Взять однолинейную с открытой страницы
 Take the acceptance back	Отменить принятие
 Take the group away	Убрать группу
+Take the panel layout from the open mounting layout	Взять компоновку шкафа с открытого монтажного плана
 Take the room out of the building; it stays where it stands	Вывести помещение из здания; оно остаётся на своём месте
 Taken into the drawing: drawn faded	Перенесено в чертёж: отображается бледно
 Taken over	Принято
@@ -3050,7 +3214,9 @@ Takes the point out of the route	Убирает точку из пути
 Takes the rights of the role away, whatever other grants give	Отнимает права роли независимо от того, что дают другие назначения
 Takes the way with the least weight: its length in grid steps, 1.2 per bend and 1.5 per wire crossed. Off: the wires stretch and keep their corners.	Выбирает путь с наименьшим весом: его длина в шагах сетки, 1,2 за изгиб и 1,5 за пересечённый провод. Выкл.: провода растягиваются и сохраняют свои углы.
 Takes the year of weather out of the project	Убирает год погоды из проекта
+Target folder	Целевая папка
 Target languages	Целевые языки
+Target: {}	Цель: {}
 Task area on it	Рабочая зона на нём
 Tell me of new releases, install them when I say so	Сообщать о новых версиях, устанавливать по моему решению
 Temperature rise at the roof against the middle (IEC/TR 60890)	Повышение температуры у крыши относительно середины (IEC/TR 60890)
@@ -3072,6 +3238,9 @@ Text (2D, label)	Текст (2D, метка)
 Text at the symbol	Текст у символа
 Text contrast	Контраст текста
 Text offset	Смещение текста
+Text size	Размер текста
+Texts in the page scale	Тексты в масштабе страницы
+That project was changed while this question was open.	Тот проект был изменён, пока этот вопрос был открыт.
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal позволяет только искать и читать изделия: откройте окно портала данных, чтобы добавить его изделия.
 The Insert center finds symbols, macros, devices and unplaced functions; favorites and recently used ones come first.	Центр вставки находит символы, макросы, устройства и неразмещённые функции; избранные и недавно использованные идут первыми.
 The PLC runs: {} cycles of {} ms	ПЛК работает: {} циклов по {} ms
@@ -3086,20 +3255,27 @@ The assistant sends your requests, what goes along with them (page, selection, m
 The assistant uses the AI service you connect, with your own key. Keys are kept in the credential store of the system (Windows) or for this session only; never in the settings or the project.	Помощник использует подключённую вами ИИ-службу с вашим собственным ключом. Ключи хранятся в хранилище учётных данных системы (Windows) или только в течение этого сеанса; никогда в настройках или в проекте.
 The assistant wants to change the project: {}	Помощник хочет изменить проект: {}
 The band of 500 mm around the task area, as far as it lies in the room	Полоса 500 mm вокруг рабочей зоны, насколько она лежит в помещении
-The baselines changed meanwhile	Базовые версии тем временем изменились
+The browser cannot store the project any more, and it is not tried again: the changes are only in the memory of this page. Keep it open and use Save, which downloads the project as a file.	Браузер больше не может сохранить проект, и попытки не повторяются: изменения есть только в памяти этой страницы. Не закрывайте её и используйте команду «Сохранить», которая скачивает проект как файл.
 The browser keeps no settings file: the environment keeps the program default.	Браузер не хранит файл настроек: среда сохраняет значения программы по умолчанию.
 The browser keeps no settings file: the name and the recent projects keep the program default; the number of undo steps comes from the project or the program default.	Браузер не хранит файл настроек: имя и последние проекты сохраняют значение программы по умолчанию; число шагов отмены берётся из проекта или из значения программы по умолчанию.
 The browser's file system cannot be used	Файловую систему браузера нельзя использовать
 The change request is gone	Запроса на изменение больше нет
 The changes are written in English.	Изменения описаны на английском языке.
+The check failed: {}	Проверка не удалась: {}
+The check found errors in the project of the file	Проверка нашла ошибки в проекте из файла
+The check found no errors in the project of the file	Проверка не нашла ошибок в проекте из файла
+The check found no new errors in the project of the file	Проверка не нашла новых ошибок в проекте из файла
 The check warns about cable ducts filled above this level	Проверка предупреждает о кабельных каналах, заполненных сверх этого уровня
+The checkpoints changed meanwhile	Контрольные точки тем временем изменились
 The checks keep the distances between classes and let classes overlap as set in Layout checks	Проверки соблюдают расстояния между классами и допускают перекрытие классов, как задано в «Проверках компоновки»
 The column holds device tags	Столбец содержит обозначения устройств
 The commands of all plugins by plugin, with a search; the star pins a command to the Plugins tab	Команды всех плагинов по плагинам, с поиском; звёздочка закрепляет команду на вкладке «Плагины»
 The comment or markup is no longer in the project	Комментария или пометки больше нет в проекте
+The comparison scheme {} is not there any more	Схемы сравнения {} больше нет
 The connection runs from {} to {} now	Соединение теперь идёт от {} к {}
 The coordinates start from the page origin again	Координаты снова отсчитываются от начала страницы
 The copy is created from the state saved on the project server. Changes other users have not saved yet are not part of it. Sessions, locks and access rights are not copied; the original stays as it is.	Копия создаётся из состояния, сохранённого на сервере проектов. Изменения, которые другие пользователи ещё не сохранили, в неё не входят. Сеансы, блокировки и права доступа не копируются; оригинал остаётся как есть.
+The copy of the last session may hold changes the repaired folder lacks: it stays open, and the repaired project opens in a window of its own.	Копия последнего сеанса может содержать изменения, которых нет в исправленной папке: она остаётся открытой, а исправленный проект откроется в отдельном окне.
 The crossed wires get free cores of the cable in order	Пересекаемые провода по порядку получают свободные жилы кабеля
 The current page belongs to option {}.	Текущий лист относится к опции {}.
 The darkest point on the edges of the band half as wide as the route: half of what the centre line asks for	Самая тёмная точка на краях полосы вдвое уже пути: половина того, что требует осевая линия
@@ -3111,6 +3287,7 @@ The daylight of the rooms over the year of weather of the plot is calculated sky
 The daylight of the rooms over the year of weather of the plot: the share of the hours of use in which it alone reaches the required illuminance, the hours too dark and too bright, the hours of sun, and every hour of the year of the room picked	Дневной свет помещений за год погоды участка: доля часов использования, в которые он один достигает требуемой освещённости, слишком тёмные и слишком яркие часы, часы солнца и каждый час года выбранного помещения
 The days from left to right, the hours of each from the bottom up, in the colours of the illuminance on average over the working plane; the lines mark the hours of use	Дни слева направо, часы каждого снизу вверх, в цветах освещённости в среднем по рабочей плоскости; линии отмечают часы использования
 The definition was changed meanwhile: Save replaces that version	Определение тем временем изменилось: «Сохранить» заменит эту версию
+The description and the values of the existing device stay; only missing ones are filled in.	Описание и значения существующего устройства сохраняются; дополняются только недостающие.
 The device or junction box of the circuit the cable of the next device comes from: a circuit branches there	Устройство или распределительная коробка цепи, от которой идёт кабель следующего устройства: там цепь разветвляется
 The devices do not fit onto the rail	Устройства не помещаются на рейку
 The devices of the simulation with their state, voltage and current, and the scenarios of the project	Устройства симуляции с их состоянием, напряжением и током, а также сценарии проекта
@@ -3132,22 +3309,28 @@ The file is none of the formats parts are read from: CSV, JSON, BMEcat, EPLAN XM
 The first main function and device box, not a list of all; the auxiliary contacts of a main function are always listed	Первая главная функция и блок устройства, а не список всех; вспомогательные контакты главной функции перечисляются всегда
 The folder holds no project folder (.oecproj file).	В папке нет папки проекта (файла .oecproj).
 The folder holds several project folders: choose the folder of one of them.	В папке несколько папок проектов: выберите папку одного из них.
+The form comes from the standard {}: make a new scheme of it to change it	Форма взята из стандарта {}: чтобы изменить её, создайте из неё новую схему
 The format changed while this dialog was open. Reopen it to edit the format.	Формат изменился, пока это окно было открыто. Откройте его снова, чтобы изменить формат.
 The format is empty: add its first part.	Формат пуст: добавьте его первую часть.
 The glare rating of the luminaires at the seat where they glare most	Оценка блескости светильников на месте, где они слепят сильнее всего
+The history could not be read: {}	Не удалось прочитать историю: {}
 The horizontal wire	Горизонтальный провод
 The hours of a year the room is in use, by its use	Часы года, в которые помещение используется, по его назначению
 The hours of a year the sun shines on the working plane through the bare windows: on average over its points, and at the point with the most	Часы года, в которые солнце светит на рабочую плоскость через голые окна: в среднем по её точкам и в точке с наибольшим значением
 The hours of use with the blinds as they are set	Часы использования с жалюзи, как они заданы
 The illuminance outside that half of the daylight hours of a year reach at the place; 0: not known, the rooms ask for the daylight factor of their use	Освещённость снаружи, которой достигает половина светлых часов года в этом месте; 0: неизвестна, помещения требуют коэффициент естественной освещённости своего назначения
 The illuminance under the open, overcast sky at which the rooms are shown with their luminaires and the daylight together	Освещённость под открытым пасмурным небом, при которой помещения показаны со светильниками и дневным светом вместе
+The import scheme comes from the standard {}: give it another name to store it as the project's own	Схема импорта взята из стандарта {}: дайте ей другое имя, чтобы сохранить её как собственную схему проекта
 The input reads its connection again, the output follows the program	Вход снова считывает своё подключение, выход управляется программой
 The installation file {} could not be read and switches nothing	Файл установки {} не удалось прочитать, он ничего не переключает
 The installation file {} has a value of update_check OpenECraft does not know: {}	Файл установки {} содержит значение update_check, которого OpenECraft не знает: {}
 The installation file {} has settings OpenECraft does not know: {}	Файл установки {} содержит настройки, которых OpenECraft не знает: {}
+The item or its support was changed: choose the point again to put the item back on it	Элемент или его опора изменены: выберите точку снова, чтобы вернуть на неё элемент
 The items are selected and moved together	Элементы выделяются и перемещаются вместе
+The items are written into this folder for everyone who uses it. Undo does not take them back there.	Элементы записываются в эту папку для всех, кто её использует. Отмена не убирает их оттуда.
 The items selected on the page go along with the request	Выделенные на листе элементы прилагаются к запросу
 The key {} cannot be written in a format.	Ключ {} нельзя записать в формате.
+The labeling scheme comes from the standard {}: copy it to change it	Схема маркировки взята из стандарта {}: чтобы изменить, скопируйте её
 The last save failed: {}. Your changes are not saved on the project server; the automatic save tries again.	Последнее сохранение не удалось: {}. Ваши изменения не сохранены на сервере проектов; автоматическое сохранение повторит попытку.
 The level whose rooms the lighting view shows, or all levels beside each other	Уровень, помещения которого показывает вид освещения, или все уровни рядом
 The levels of the pages grouped by structure: navigator, PDF bookmarks, table of contents and sorting. Without levels the pages are grouped by their whole designation.	Уровни листов, сгруппированных по структуре: навигатор, закладки PDF, содержание и сортировка. Без уровней листы группируются по полному обозначению.
@@ -3159,14 +3342,17 @@ The linked file is not found; the embedded copy is drawn	Связанный фа
 The list changed since it was shown	Список изменился с момента показа
 The list changed since it was shown. Try again.	Список изменился с момента показа. Повторите попытку.
 The list changed since it was shown; nothing was changed.	Список изменился с момента показа; ничего не изменено.
+The list is not complete.	Список неполный.
 The local recovery copy is of {}: your latest changes are not in it yet	Локальная копия восстановления от {}: ваших последних изменений в ней ещё нет
 The lock was refused	Блокировка отклонена
 The logo is fitted into this area keeping its aspect ratio	Логотип вписывается в эту область с сохранением пропорций
 The logo of the project properties, e.g. the customer's	Логотип из свойств проекта, например логотип заказчика
 The logos of the manufacturers' catalogs on the parts server, beside the details of a part	Логотипы каталогов производителей на сервере изделий, рядом со сведениями об изделии
-The macro library has no page macros (Macros › Save page as macro…).	В библиотеке макросов нет макросов листов (Макросы › Сохранить лист как макрос…).
-The macro {} is not a page macro	Макрос {} — не макрос листа
+The macro library has no macro of a whole page (Macros › Save page as macro…).	В библиотеке макросов нет макроса всего листа (Макросы › Сохранить лист как макрос…).
+The macro wrote over values changed by hand: {}	Макрос перезаписал значения, изменённые вручную: {}
+The macro {} does not hold a whole page	Макрос {} не содержит весь лист
 The main project is closed: nothing can be copied into it.	Основной проект закрыт: в него ничего нельзя скопировать.
+The merge or update of a branch of {} needs your answer in the Project branches pane	Слияние или обновление ветки проекта {} требует вашего ответа на панели Project branches
 The messages are those of an earlier state: check the project again before exporting them	Сообщения относятся к более раннему состоянию: перед экспортом проверьте проект снова
 The messages of the project check go along with the request	Сообщения проверки проекта прилагаются к запросу
 The middle of the view on the page in mm from the top left corner of the drawing area; otherwise beside the other views	Середина вида на странице в мм от левого верхнего угла области чертежа; иначе рядом с другими видами
@@ -3180,13 +3366,19 @@ The name {} is used twice: rename one of them	Имя {} используется
 The names of its pages follow	Имена его листов меняются вместе с ним
 The names of the pages follow	Имена листов меняются вместе с этим
 The new features of every version of OpenECraft, one page per version	Новые функции каждой версии OpenECraft, по странице на версию
+The new symbol cuts {} wires	Проводов, разрезанных новым символом: {}
 The next click or typed point becomes the base point of this page: the status bar shows the coordinates relative to it and typed x y start from it; !x y types a page point	Следующий щелчок или введённая точка становится базовой точкой этой страницы: строка состояния показывает координаты относительно неё, введённые x y отсчитываются от неё; !x y вводит точку страницы
+The object belongs to option {}, which is switched off.	Объект относится к опции {}, которая отключена.
 The object has changed in the meantime	Объект тем временем изменился
 The open project already has your version	Открытый проект уже содержит вашу версию
 The open project has changes that are not saved on the project server yet. You are asked whether to save them first; only saved changes are part of the copy.	В открытом проекте есть изменения, ещё не сохранённые на сервере проектов. Вас спросят, сохранить ли их сначала; в копию входят только сохранённые изменения.
 The open project is a local recovery copy of this project. Its changes are not on the project server and not part of the copy.	Открытый проект — локальная копия восстановления этого проекта. Его изменений нет на сервере проектов, и в копию они не входят.
 The open project is a local recovery copy. Its changes are not saved on the project server; before the shared project opens, you decide whether to save them locally or discard them.	Открытый проект – локальная копия восстановления. Его изменения не сохранены на сервере проектов; перед открытием общего проекта вы решаете, сохранить их локально или отбросить.
 The open project keeps its own number of undo steps: {}	Открытый проект хранит собственное число шагов отмены: {}
+The open symbol has objects: import the drawing as a new symbol or append it to the open symbol?	Открытый символ содержит объекты: импортировать чертёж как новый символ или добавить его к открытому символу?
+The operation journal of the project cannot be written, and the files of the project wait: for your answer about the newest file format, or for the end of a job or a merge in the folder. The changes are only in the memory of this program until then. Keep it open; Save says what the files wait for.	Журнал операций проекта нельзя записать, а файлы проекта ждут: вашего ответа о новейшем формате файла или окончания задания либо слияния в папке. До тех пор изменения есть только в памяти этой программы. Не закрывайте её; команда «Сохранить» сообщает, чего ждут файлы.
+The ordered standards the library items of the project are looked up in, the lists of single kinds, and every item with its standard and pin	Упорядоченные стандарты, в которых ищутся элементы библиотеки проекта, списки отдельных видов и каждый элемент с его стандартом и закреплением
+The page belongs to a switched-off option – read only	Лист относится к отключённой опции – только чтение
 The page has changed	Страница изменилась
 The page keeps this grid size; the other pages use yours	Лист сохраняет этот шаг сетки; остальные листы используют ваш
 The page name gets the section number	Имя листа получает номер раздела
@@ -3212,10 +3404,15 @@ The plugin Properties is switched off	Плагин «Свойства» откл
 The plugin of integration is switched off	Плагин интеграции отключён
 The plugin of process engineering is switched off	Плагин технологии процессов отключён
 The plugin of properties is switched off	Плагин свойств отключён
+The plugin of the quick fix is switched off	Плагин быстрого исправления выключен
 The plugin of the simulation is switched off	Плагин симуляции отключён
 The plugin of this command is switched off	Плагин этой команды отключён
 The plugin of wiring is switched off	Плагин монтажа проводов отключён
 The plugin {} is switched off	Плагин «{}» отключён
+The plugins kept from earlier sessions could not be read. They are left as they are; plugins loaded from a file now are for this session only.	Не удалось прочитать плагины, сохранённые из прежних сеансов. Они остаются как есть; плагины, загруженные сейчас из файла, действуют только в этом сеансе.
+The plugins of the last session are still being read. Try again in a moment.	Плагины последнего сеанса ещё считываются. Повторите попытку чуть позже.
+The point the handle is on; choosing one moves the item there	Точка, на которой лежит точка захвата; выбор перемещает элемент туда
+The point the item is held by when it is moved or mounted	Точка, за которую элемент держат при перемещении или монтаже
 The point's coordinates in the coordinate reference system	Координаты точки в системе координат
 The post; its accessories are the table beams, rails and clamps	Стойка; её принадлежности — балки стола, рейки и зажимы
 The pre-planning plugin is switched off	Плагин предварительного планирования отключён
@@ -3235,11 +3432,14 @@ The project has no reference drawings	В проекте нет опорных ч
 The project has no rooms	В проекте нет помещений
 The project is analysed and checked in the background; the results shown are those of an earlier state until that ends. After pages, devices or wires were added or deleted, the views that need the analysis stay empty until it is done.	Проект анализируется и проверяется в фоновом режиме; до завершения показаны результаты для более раннего состояния. После добавления или удаления страниц, устройств или проводов виды, которым нужен анализ, остаются пустыми до его завершения.
 The project is checked in a worker beside the page; the results shown are those of an earlier state until it ends. After pages, devices or wires were added or deleted, messages that point at a place are hidden until the project is checked again.	Проект проверяется в воркере рядом со страницей; до завершения показаны результаты для более раннего состояния. После добавления или удаления страниц, устройств или проводов сообщения, указывающие на место, скрыты до повторной проверки проекта.
+The project keeps its revision of this item: unpin it to take the source's	Проект сохраняет свою ревизию этого элемента: открепите его, чтобы принять ревизию источника
 The project of the last session could not be read from the browser's file system. It stays there and is shown again at the next start that can read it; download what you draw until then.	Не удалось прочитать проект последнего сеанса из файловой системы браузера. Он остаётся там и появится снова при следующем запуске, который сможет его прочитать; скачайте то, что начертите до этого.
 The project of the last session is now kept in the browser's file system.	Проект последнего сеанса теперь хранится в файловой системе браузера.
 The project server does not answer: changes are not saved on it until the connection is back	Сервер проектов не отвечает: изменения не сохраняются на нём, пока соединение не восстановится
 The project server has confirmed no save of this session yet	Сервер проектов ещё не подтвердил ни одного сохранения в этом сеансе
 The project server {} could not open {}.	Сервер проектов {} не смог открыть {}.
+The project would be saved as {}. There is a project already, which would be replaced.	Проект будет сохранён как {}. Там уже есть проект, он будет заменён.
+The project's list; a change here gives the kind a list of its own.	Список проекта; изменение здесь даёт виду собственный список.
 The project's own page templates as a file	Собственные шаблоны листов проекта в виде файла
 The project's own title blocks	Собственные основные надписи проекта
 The project's own title blocks and report schemes	Собственные основные надписи и схемы отчётов проекта
@@ -3249,9 +3449,11 @@ The properties were changed on the project server meanwhile. Reload shows them; 
 The rail or mounting base; its accessories are the hooks, clamps and ballast	Рейка или монтажное основание; его принадлежности — крюки, зажимы и балласт
 The recalculation keeps frozen routes as long as they are still possible	При пересчёте зафиксированные трассы сохраняются, пока это возможно
 The recovery copy of the last session could not be opened; it is kept until the open project changes.	Не удалось открыть копию восстановления последнего сеанса; она сохраняется, пока открытый проект не изменится.
+The repair takes the damaged files from the backup of {} and makes the changes kept in the history after it again:	При исправлении повреждённые файлы берутся из резервной копии от {}, а более поздние изменения из истории выполняются снова:
 The report Duct and rail totals (stock bars) lists the bars of the busbar systems too	Отчёт «Итоги по каналам и рейкам (хлысты)» также перечисляет шины систем сборных шин
 The report as tables and report pages	Протокол в виде таблиц и страниц отчётов
 The report block has changed	Блок отчёта изменился
+The report definition comes from the standard {}: give it another name to store it as the project's own	Определение отчёта взято из стандарта {}: дайте ему другое имя, чтобы сохранить его как собственное определение проекта
 The ribbon with the File tab replaces the menus; Ctrl+Shift+P finds any command.	Лента с вкладкой Файл заменяет меню; Ctrl+Shift+P находит любую команду.
 The room has no window to the sky	У помещения нет окна на небо
 The room or luminaire picked in the lighting view: use, required illuminance, working plane and reflectances of a room; place, suspension, turn and light of a luminaire	Помещение или светильник, выбранные на виде освещения: назначение, требуемая освещённость, рабочая плоскость и коэффициенты отражения помещения; место, подвес, поворот и свет светильника
@@ -3261,6 +3463,10 @@ The rooms with the illuminance and uniformity asked for and reached; a click sho
 The second fault is checked at the line-to-earth voltage	Двойное замыкание проверяется при напряжении между фазой и землёй
 The selected device is highlighted on every page: a coil with all its contacts, the other functions of the device	Выбранное устройство выделяется на всех страницах: катушка со всеми её контактами, остальные функции устройства
 The selected devices side by side on the selected rail, from its left end	Выбранные устройства рядом друг с другом на выбранной рейке, начиная с её левого конца
+The selected symbol as DXF drawing	Выбранный символ как чертёж DXF
+The selected title block as DWG drawing	Выбранная основная надпись как чертёж DWG
+The selected title block as DXF drawing	Выбранная основная надпись как чертёж DXF
+The selection, or the whole page when nothing is selected	Выделение или вся страница, если ничего не выделено
 The service answered with an error ({}): {}	Служба ответила ошибкой ({}): {}
 The service answered with an error: {}	Служба ответила ошибкой: {}
 The service cannot be reached: {}	Служба недоступна: {}
@@ -3279,6 +3485,7 @@ The share of the light the slats reflect	Доля света, которую о�
 The share of the opening its frame and bars take	Доля проёма, которую занимают рама и переплёты
 The share of the working plane where the daylight alone is enough in at least half of the hours of use	Доля рабочей плоскости, где одного дневного света достаточно не менее чем в половине часов использования
 The side of {} is open	Сторона {} открыта
+The standard {} has a macro of this name: that one is inserted.	В стандарте {} есть макрос с этим именем: вставляется он.
 The standard {} has a template of this name: choose another name	В стандарте {} есть шаблон с этим именем: выберите другое имя
 The state of the save shows in the status bar and in the Project server pane: saved, not saved yet, saving, waiting for the server, failed or partly saved. The local recovery copy is kept besides; it is no save on the project server.	Состояние сохранения показано в строке состояния и на панели «Сервер проектов»: сохранено, ещё не сохранено, сохранение, ожидание сервера, сбой или сохранено частично. Локальная копия восстановления ведётся дополнительно; она не является сохранением на сервере проектов.
 The states of the devices and the values at the probes over the time of the simulation	Состояния устройств и значения в точках измерения по времени симуляции
@@ -3288,14 +3495,16 @@ The sun does not rise or set on this day	Солнце в этот день не 
 The sun is below the horizon	Солнце ниже горизонта
 The sun is seen from a seat	Солнце видно с места
 The symbol is no longer in the library	Символа больше нет в библиотеке
-The symbol is placed in the project	Символ используется в проекте
 The system does not tell where the windows are: copy the page with its right-click menu › Copy to project.	Система не сообщает, где находятся окна: скопируйте лист через его контекстное меню › Копировать в проект.
 The tables the plugins show of the open project, up to date after every change	Таблицы, которые плагины показывают по открытому проекту, актуальные после каждого изменения
 The target languages changed meanwhile	Целевые языки тем временем изменились
+The target's state is never overwritten: synchronize the item first	Состояние целевой папки никогда не перезаписывается: сначала синхронизируйте элемент
 The terminal parts name no end brackets or end plates (tech data End bracket, End plate).	В изделиях клемм не указаны концевые держатели или концевые крышки (технические данные End bracket, End plate).
 The text has an error: correct it on the Text tab to edit its elements.	В тексте ошибка: исправьте её на вкладке «Текст», чтобы изменить его элементы.
 The time on the clocks of the place: drag it through the day	Время по часам места: перетащите его по дню
 The timing diagram follows this value now	Временная диаграмма теперь отслеживает это значение
+The title block comes from the standard {}: copy it to change it	Основная надпись взята из стандарта {}: скопируйте её, чтобы изменить
+The two projects have no IDs in common, so the check findings are not compared: all of the project of the file are listed	У двух проектов нет общих ID, поэтому сообщения проверок не сравниваются: показаны все сообщения проекта из файла
 The unified glare rating (UGR) of the luminaires at the seat where they glare most	Унифицированная оценка блескости (UGR) светильников на месте, где они слепят сильнее всего
 The unified glare rating (UGR) of the luminaires the observer sees, as new	Унифицированная оценка блескости (UGR) светильников, которые видит наблюдатель, как новая
 The update failed	Не удалось выполнить обновление
@@ -3317,15 +3526,20 @@ There are several segments {}: rename one of them	Есть несколько с
 These options came along without their configurator condition, which the target does not have or does not meet: {}	Эти опции скопированы без условия конфигуратора, которого в цели нет или которое там не выполняется: {}
 These settings are edited in their panes:	Эти настройки изменяются в их панелях:
 They stay and shine with the field; otherwise the field takes their place	Они остаются и светят вместе с полем; иначе поле занимает их место
+They stay kept and are tried again at the next start.	Они остаются сохранёнными, и при следующем запуске попытка повторится.
 Thickness	Толщина
 Thinner air needs more air flow	Разреженный воздух требует большего расхода воздуха
+This drawing is no exported title block. Export one as DXF or DWG first, place your own in it with a CAD program and import that file.	Этот чертёж не является экспортированной основной надписью. Сначала экспортируйте её в DXF или DWG, вставьте туда свою в программе САПР и импортируйте этот файл.
+This editor has the project open: close it, then try again	Проект открыт в этом редакторе: закройте его и повторите попытку
 This format is saved when the property is saved in the property database.	Этот формат сохраняется, когда свойство сохраняется в базе данных свойств.
 This graphics driver draws a window without the title bar of the system shifted against the mouse pointer: OpenECraft keeps it	Этот графический драйвер рисует окно без системного заголовка со смещением относительно указателя мыши: OpenECraft оставляет заголовок
 This installation is updated by its package manager or by hand: OpenECraft only tells of a new release.	Эта установка обновляется менеджером пакетов или вручную: OpenECraft только сообщает о новой версии.
 This page	Этот лист
 This page contains schematic content which is not evaluated on non-schematic pages.	Этот лист содержит элементы схемы, которые не обрабатываются на листах, не являющихся схемами.
 This page in the simulated state (SVG)	Этот лист с состоянием симуляции (SVG)
+This plugin is not started before you allow it. What it says about itself is not proven.	Этот плагин не запускается, пока вы не разрешите. То, что он сообщает о себе, не подтверждено.
 This project folder looks like a copy of {}. Give it a new project ID?	Эта папка проекта похожа на копию {}. Присвоить ей новый ID проекта?
+This project has changed since the check	Этот проект изменился после проверки
 This project is subproject {} of {} (taken out {}). Save it and insert it into the main project when the work is done.	Этот проект – подпроект {} проекта {} (вынесен {}). Сохраните его и после завершения работы вставьте в основной проект.
 This project was made before text sizes were heights of the capitals (ISO 3098): its texts now print about 11 % larger. What becomes of its text sizes?	Этот проект создан до того, как размеры текстов стали высотами прописных букв (ISO 3098): его тексты теперь печатаются примерно на 11 % крупнее. Что сделать с размерами его текстов?
 This value is no longer followed	Это значение больше не отслеживается
@@ -3344,20 +3558,23 @@ Timing diagram (SVG)	Временная диаграмма (SVG)
 Title	Заголовок
 Title block by page type	Основная надпись по типу листа
 Title block of the pages with this frame that choose none, e.g. a narrower one for A4 portrait	Основная надпись листов с этой рамкой, которые не выбирают свою, например более узкая для A4 книжной
-Title blocks	Основные надписи
+Title blocks and report schemes (JSON, DXF, DWG, SVG)	Основные надписи и схемы отчётов (JSON, DXF, DWG, SVG)
 Title blocks, plot frames and page templates	Основные надписи, рамки листов и шаблоны листов
 Title blocks, report schemes and plot frames shared by all projects on the parts server (Parts › Parts server)	Основные надписи, схемы отчётов и рамки, общие для всех проектов на сервере изделий (Изделия › Сервер изделий)
 Title or standard, e.g. VDE 0100-600	Название или стандарт, например VDE 0100-600
 To do	Осталось
 To the base form	К базовой форме
 To the rule	К правилу
+To the element selected first	По элементу, выбранному первым
 Toggle corner direction while drawing wires	Переключать направление угла при рисовании проводов
 Toggle routing around symbols (wire tool)	Обход символов вкл. / выкл. (инструмент «Соединение»)
 Too bright	Слишком ярко
 Too dark	Слишком темно
 Top edges	По верхнему краю
 Top left	Слева сверху
+Top left corner	Левый верхний угол
 Top right	Справа сверху
+Top right corner	Правый верхний угол
 Total row	Строка итога
 Total selectivity	Полная селективность
 Touch screen	Сенсорный экран
@@ -3366,6 +3583,9 @@ Translate the project texts; documentation per language	Перевод текс�
 Translate the values	Переводить значения
 Translation	Перевод
 Transmittance	Коэффициент пропускания
+Trust and start	Доверять и запустить
+Trust it only if you know who made it. It is then kept for the next sessions; another version of it asks again.	Доверяйте ему, только если знаете, кто его создал. Тогда он сохраняется для следующих сеансов; для другой версии вопрос будет задан снова.
+Trust this plugin?	Доверять этому плагину?
 Try again	Повторить
 Turn about the vertical, counter-clockwise seen from above (90 °: the fronts face to the right)	Поворот вокруг вертикальной оси, против часовой стрелки при виде сверху (90 °: лицевые стороны обращены вправо)
 Turn along a vertical conductor	Повернуть вдоль вертикального проводника
@@ -3400,7 +3620,6 @@ Unknown connection	Неизвестное соединение
 Unknown harness	Неизвестный жгут
 Unlock all	Разблокировать все
 Unpin from the top of the list	Открепить от верха списка
-Unplaced	Неразмещённые
 Unplaced ({})	Неразмещённые ({})
 Up: wins a tie	Выше: побеждает при равенстве
 Update all	Обновить все
@@ -3415,7 +3634,6 @@ Upgrade	Преобразовать
 Upgrade {} from file format {} to {}? Saving writes over the original: no backup is kept.	Преобразовать {} из формата файла {} в {}? Сохранение перезапишет оригинал: резервная копия не создаётся.
 Upgrade {} from file format {} to {}? The original is kept as {}.	Преобразовать {} из формата файла {} в {}? Оригинал сохраняется как {}.
 Upgrade {} from file format {} to {}? The original stays as it is.	Преобразовать {} из формата файла {} в {}? Оригинал остаётся без изменений.
-Upload	Выгрузить
 Upload database ({})	Выгрузить базу данных ({})
 Upload selected part	Выгрузить выбранное изделие
 Upload the current project as a new shared project:	Выгрузить текущий проект как новый общий проект:
@@ -3426,6 +3644,7 @@ Use as project default	Использовать по умолчанию для �
 Use for all pages	Использовать для всех листов
 Use in the project	Использовать в проекте
 Use key	Использовать ключ
+Use the project's list	Использовать список проекта
 Use the title bar of the system	Использовать заголовок окна системы
 Used	Используется
 Used by {} pages	Используется листами: {}
@@ -3465,18 +3684,20 @@ Vertical centres	По центру вертикально
 Vertical position	Положение по вертикали
 Vertically	По вертикали
 Via:	Через:
-View	Вид
 View back	Предыдущий вид
 View buttons	Кнопки вида
 View forward	Следующий вид
 View of the family	Вид семейства
 View {}	Вид {}
 Visible when	Видно, когда
+Violated planning rules: {}	Нарушенные правила проектирования: {}
+Visible	Видимый
 Voltage (line to line)	Напряжение (линейное)
 Voltage at maximum power	Напряжение при максимальной мощности
 Voltage drop: {} V ({} %)	Падение напряжения: {} V ({} %)
 Voltage: {} V AC	Напряжение: {} V AC
 Voltage: {} V DC	Напряжение: {} V DC
+WASM plugin (ZIP)	Плагин WASM (ZIP)
 WGS 84, written into the site of IFC exports	WGS 84, записывается в участок при экспорте IFC
 Waiting for the model…	Ожидание модели…
 Waiting for the server	Ожидание сервера
@@ -3493,12 +3714,16 @@ Web at cutouts	Перемычка у вырезов
 Web between holes	Перемычка между отверстиями
 Welcome page	Начальная страница
 Welcome to OpenECraft	Добро пожаловать в OpenECraft
+What cannot be recovered is missing from the project afterwards; what is left of it stays in the copies.	То, что невозможно восстановить, затем будет отсутствовать в проекте; то, что от него осталось, хранится в копиях.
 What is new	Что нового
 What is selected in the panel layout or the 3D view on its page of the schematic: the main function of a device, the wires of a connection, the cores of a cable	Выбранное в компоновке шкафа или в 3D-виде на его странице схемы: главная функция устройства, провода соединения, жилы кабеля
 What is selected in the schematic is selected in the panel layout and the 3D view too, and the other way round: devices, terminals, wires and cables	Выбранное на схеме выбирается и в компоновке шкафа и в 3D-виде, и наоборот: устройства, клеммы, провода и кабели
+What it may do	Что ему разрешено
 What its devices are for (IEC 81346-2): gives them the letters of the project's scheme and lets the check compare their tags	Для чего служат его устройства (IEC 81346-2): даёт им буквы схемы проекта и позволяет проверке сравнивать их обозначения
 What should be checked or changed?	Что нужно проверить или изменить?
 What the copy holds	Что содержит копия
+What waited for the files of the project was not done: another project or branch is shown there now	То, что ожидало файлов проекта, не выполнено: там теперь показан другой проект или другая ветка
+What waited for the files of the project was not done: the window closes	То, что ожидало файлов проекта, не выполнено: окно закрывается
 What's new in OpenECraft {}	Что нового в OpenECraft {}
 Wheel and touch	Колесо и касание
 Wheel: zoom · drag: move · click on a room: its floor plan	Колесо: масштаб · перетаскивание: сдвиг · щелчок по помещению: его план
@@ -3516,8 +3741,12 @@ Where the wire starts and ends: a connection point from the part data, one gener
 Whether the columns start again on every page or continue over the pages of the project or of the same structure	Начинаются ли столбцы заново на каждой странице или продолжаются по страницам проекта или одной структуры
 While a tool waits for a point: type it in mm as x y from the base point, @dx dy or @length<angle from the last point, or !x y on the page; it acts like a click	Пока инструмент ждёт точку: введите её в мм как x y от базовой точки, @dx dy или @длина<угол от последней точки либо !x y на странице; действует как щелчок
 Who created the project on the project server and when; not the drawing author below	Кто и когда создал проект на сервере проектов; это не автор чертежа ниже
+Who deleted an object is shown once the changes are saved	Кто удалил объект, показывается после сохранения изменений
+Whole accessory list: {}	Весь список принадлежностей: {}
 Whole building	Всё здание
 Whole line-up	Весь ряд
+Whole page	Весь лист
+Whole page: {}	Весь лист: {}
 Whole words	Слова целиком
 Width / going	Ширина / проступь
 Width / height (mm)	Ширина / высота (мм)
@@ -3528,9 +3757,6 @@ Width × depth	Ширина × глубина
 Width × height	Ширина × высота
 Width × height (mm)	Ширина × высота (мм)
 Width × height × depth	Ширина × высота × глубина
-Window macro: {}	Макрос окна: {}
-Window macros inserted from now on are recorded as macro boxes.	Оконные макросы, вставленные с этого момента, записываются как рамки макросов.
-Window macros placed on the pages (not printed)	Оконные макросы, размещённые на листах (не печатаются)
 Window {}	Окно {}
 Windows	Окна
 Windows of the room	Окна помещения
@@ -3572,6 +3798,7 @@ Withdraw	Отозвать
 Without a reference point the plant is measured from its origin, north towards the rear.	Без опорной точки установка измеряется от начала координат, север — назад.
 Without approvers a new revision is released directly.	Без утверждающих новая ревизия выпускается сразу.
 Without bus system	Без шинной системы
+Without it, a report with no rows has no page. A block without groups always has one.	Без него у отчёта без строк нет листа. У блока без групп он есть всегда.
 Without picture	Без изображения
 Without power loss data: {}	Без данных о потерях мощности: {}
 Work area	Рабочая область
@@ -3613,10 +3840,13 @@ Zoom in in the 3D view (held)	Приблизить 3D-вид (удерживат
 Zoom out in the 3D view (held)	Отдалить 3D-вид (удерживать)
 all	все
 all cards	все платы
+all kinds without a list of their own	все виды без собственного списка
 all lines	все строки
 all, or e.g. -X*, -W1	все или, например, -X*, -W1
 all, or e.g. K, Q	все или, например, K, Q
 along z	вдоль z
+always	всегда
+always last	всегда последний
 any	любое
 both ends	оба конца
 by hand	вручную
@@ -3653,7 +3883,6 @@ e.g. light blue	например голубой
 e.g. round(POWER_KW * 2, 1)	например round(POWER_KW * 2, 1)
 e.g. wire too short, terminal missing	например, провод слишком короткий, нет клеммы
 empty	пусто
-female	гнездо
 from the definition point on page {}	из точки определения на странице {}
 from the parts	из изделий
 from the wire	из провода
@@ -3670,7 +3899,6 @@ kW	kW
 known	известна
 low side at the rear	низкая сторона сзади
 macOS does not let OpenECraft replace {}: allow OpenECraft in System Settings › Privacy & Security › App Management, or install the downloaded version by hand	macOS не позволяет OpenECraft заменить {}: разрешите OpenECraft в Системных настройках › Конфиденциальность и безопасность › Управление приложениями или установите загруженную версию вручную
-male	штырь
 manual	вручную
 max. {} °C	макс. {} °C
 may overlap	могут перекрываться
@@ -3682,11 +3910,13 @@ no electrical data of the module	нет электрических данных 
 no rooms	нет помещений
 no valid levels	нет допустимых уровней
 no wires	нет проводов
+none (pinned to {})	нет (закреплён за {})
 not defined	не определено
 not in the P&ID	нет на P&ID
 not in the library	нет в библиотеке
 not in the schematic	нет на схеме
 not numbered	не пронумеровано
+not on it any more	больше не на ней
 not translated into {}	не переведено на {}
 only here: taking over removes it	только здесь: при переносе удаляется
 only there: taking over adds it	только там: при переносе добавляется
@@ -3741,13 +3971,17 @@ x y from the base point · @dx dy or @length<angle from the last point · !x y o
 {} (locked by {})	{} (заблокировано пользователем {})
 {} (no such device)	{} (нет такого устройства)
 {} (not placed in the layout)	{} (не размещено в компоновке)
+{} (own list)	{} (собственный список)
+{} (pinned to {}, which does not have it)	{} (закреплён за {}, в котором его нет)
+{} (pinned)	{} (закреплён)
+{} (profile of the standard {})	{} (профиль стандарта {})
 {} (project server, revision {})	{} (сервер проектов, ревизия {})
+{} (retired)	{} (выведен из употребления)
 {} (revision {})	{} (ревизия {})
-{} (spare)	{} (резерв)
 {} (standard {})	{} (стандарт {})
 {} (subproject of {})	{} (подпроект {})
 {} (template of the user)	{} (пользовательский шаблон)
-{} (unused)	{} (не используется)
+{} (uncertain)	{} (неточно)
 {} ({} open)	{} (открыто: {})
 {} / {} mm  (column {})	{} / {} мм  (столбец {})
 {} PLC function texts updated	Обновлено текстов функций ПЛК: {}
@@ -3760,11 +3994,13 @@ x y from the base point · @dx dy or @length<angle from the last point · !x y o
 {} addresses changed	Изменено адресов: {}
 {} air-termination rods	Молниеприёмных стержней: {}
 {} already exists on the project server.	{} уже существует на сервере проектов.
+{} and the shipped symbols	{} и поставляемые символы
 {} are not project files: drop a project file (.oec, .oecz) to open one, a folder opens with File › Open	{} не являются файлами проекта: перетащите файл проекта (.oec, .oecz), чтобы открыть его; папка открывается через Файл › Открыть
 {} are not projects: drop a project file or folder to open one	{} не являются проектами: перетащите файл или папку проекта, чтобы открыть его
 {} at {}, {}	{} в {}, {}
 {} attached to {}	{} пристроен к {}
 {} belongs to a project folder. Choose that folder: the browser asks to read its files, keeps a copy of the project in its own file system and opens it there. The folder on your computer stays as it is.	{} относится к папке проекта. Выберите эту папку: браузер попросит разрешения прочитать её файлы, сохранит копию проекта в своей файловой системе и откроет её там. Папка на вашем компьютере останется без изменений.
+{} belongs to option {}, which is switched off.	{} относится к опции {}, которая отключена.
 {} bundles, {} branch points	Пучков: {}, точек ответвления: {}
 {} bundles, {} branch points, {} cable ties	Пучков: {}, точек ответвления: {}, кабельных стяжек: {}
 {} bus cables created	Создано шинных кабелей: {}
@@ -3776,6 +4012,7 @@ x y from the base point · @dx dy or @length<angle from the last point · !x y o
 {} cable passages to {}	Кабельных проходов к {1}: {0}
 {} cables	Кабелей: {}
 {} cables, {} %	Кабелей: {}, {} %
+{} cannot be repaired from its backup.	{} невозможно восстановить из резервной копии.
 {} catalog parts added	Добавлено изделий каталога: {}
 {} cells changed	Изменено ячеек: {}
 {} cells changed, {} problems: {}	Изменено ячеек: {}, проблем: {}: {}
@@ -3800,6 +4037,7 @@ x y from the base point · @dx dy or @length<angle from the last point · !x y o
 {} could not be imported as parts.	Не удалось импортировать {} как изделия.
 {} could not be imported.	Не удалось импортировать {}.
 {} could not be removed from the browser: {}	Не удалось удалить {} из браузера: {}
+{} could not be repaired.	Не удалось исправить {}.
 {} details	{} – подробности
 {} device descriptions imported	Импортировано описаний устройств: {}
 {} devices	Устройства: {}
@@ -3825,7 +4063,7 @@ x y from the base point · @dx dy or @length<angle from the last point · !x y o
 {} found	Найдено: {}
 {} from {} to {} o'clock: {} lx	{} с {} до {} ч: {} lx
 {} function texts copied	Скопировано текстов функций: {}
-{} generated pages in the project (changes on them are replaced)	Созданных листов в проекте: {} (изменения на них будут заменены)
+{} generated pages in the project (one whose rule gives something else now is replaced, with the changes on it)	Созданных листов в проекте: {} (лист, правило которого теперь даёт другой результат, будет заменён вместе с изменениями на нём)
 {} grants on the project	Назначений для проекта: {}
 {} h	{} h
 {} h of sunshine, {} kWh/m² a year on the ground	{} h солнечного сияния, {} kWh/m² в год на земле
@@ -3844,6 +4082,7 @@ x y from the base point · @dx dy or @length<angle from the last point · !x y o
 {} is in the schematic: cable {} from {}	{} на схеме: кабель {} от {}
 {} is kept in the browser and saved with every change.	{} хранится в браузере и сохраняется при каждом изменении.
 {} is neither in the parts database nor on the parts server	{} нет ни в базе данных изделий, ни на сервере изделий
+{} is no plugin that can be loaded.	{} не является плагином, который можно загрузить.
 {} is not a project file: drop a project file (.oec, .oecz) to open it, a folder opens with File › Open	{} не является файлом проекта: перетащите файл проекта (.oec, .oecz), чтобы открыть его; папка открывается через Файл › Открыть
 {} is not a project kept in the browser	{} – не проект, хранящийся в браузере
 {} is not a project: drop a project file or folder to open it	{} не является проектом: перетащите файл или папку проекта, чтобы открыть его
@@ -3858,6 +4097,8 @@ x y from the base point · @dx dy or @length<angle from the last point · !x y o
 {} items deleted	Удалено элементов: {}
 {} items selected	Выбрано элементов: {}
 {} items, {} %	Элементов: {}, {} %
+{} library items removed	Удалено элементов библиотеки: {}
+{} library items sent	Отправлено элементов библиотеки: {}
 {} links created, {} function texts copied	Создано связей: {}, скопировано текстов функций: {}
 {} lm	{} lm
 {} lm, an emergency luminaire: dark while the mains are there	{} lm, аварийный светильник: тёмный, пока есть сеть
@@ -3896,14 +4137,17 @@ x y from the base point · @dx dy or @length<angle from the last point · !x y o
 {} of {} wires	{} из {} проводов
 {} of {} wires assigned to cores of {}	{} из {} проводов назначены жилам {}
 {} of {} wires numbered	Пронумеровано проводов: {} из {}
+{} on generated pages were left as they are	На создаваемых листах оставлено без изменений: {}
+{} on released or generated pages or on pages locked by other users stay as they are	{} на выпущенных или сгенерированных страницах или на страницах, заблокированных другими пользователями, остаются без изменений
 {} on released pages were left as they are	На выпущенных листах оставлено без изменений: {}
 {} on {}	{} на {}
+{} on {}: {}	{} на {}: {}
 {} options switched	Переключено опций: {}
 {} pages copied to {}	Листы ({}) скопированы в {}
 {} pages copied to {}, with 1 definition it lacked	Листы ({}) скопированы в {} вместе с 1 определением, которого там не было
 {} pages copied to {}, with {} definitions it lacked	Листы ({}) скопированы в {} вместе с определениями, которых там не было ({})
 {} pages generated	Создано листов: {}
-{} pages generated; page macros not found: {}	Создано листов: {}; макросы листов не найдены: {}
+{} pages generated; macros not found: {}	Создано листов: {}; макросы не найдены: {}
 {} pages get a new name	Листов с новым именем: {}
 {} pages removed, {} pages generated	Удалено листов: {}, создано листов: {}
 {} pages renamed	Переименовано листов: {}
@@ -3935,6 +4179,7 @@ x y from the base point · @dx dy or @length<angle from the last point · !x y o
 {} rows of tables of {} × {} = {}, {}	{} рядов столов по {} × {} = {}, {}
 {} segments created, {} devices added, {} updated	Создано сегментов: {}, добавлено устройств: {}, обновлено: {}
 {} stations, {} bus systems, {} cards assigned, {} addresses changed, {} connections, {} cables	Станций: {}, шинных систем: {}, назначено плат: {}, изменено адресов: {}, соединений: {}, кабелей: {}
+{} stay because their use cannot be judged	{} остаются, так как их использование нельзя оценить
 {} stopped with an error: {}	{} остановлено с ошибкой: {}
 {} structure identifiers added	Добавлено идентификаторов структуры: {}
 {} symbols added, {} replaced	Символов добавлено: {}, заменено: {}
@@ -3953,16 +4198,21 @@ x y from the base point · @dx dy or @length<angle from the last point · !x y o
 {} was changed on the project server meanwhile. Your entries are kept; create the copy again to copy the current saved state.	Тем временем {} был изменён на сервере проектов. Введённое вами сохранено; создайте копию ещё раз, чтобы скопировать текущее сохранённое состояние.
 {} was imported into the parts database; its page no longer exists	{} импортировано в базу данных изделий; его страница больше не существует
 {} was not opened: the original could not be kept.	{} не открыт: не удалось сохранить оригинал.
+{} was repaired. The files as they were: {}	{}: исправлено. Файлы в прежнем виде: {}
 {} was taken there and is now {}.	{} там уже было занято и теперь называется {}.
+{} was written without what another program changed, and the project stays where it was: {}	{} записан без изменений, внесённых другой программой, и проект остаётся на прежнем месте: {}
 {} windows	Окон: {}
 {} wire pieces joined	Объединено отрезков проводов: {}
-{} wires are cores of the cable	Проводов, являющихся жилами кабеля: {}
 {} wires changed	Изменено проводов: {}
 {} wires numbered	Пронумеровано проводов: {}
 {} wires, {} cables and {} tubes routed	Проложено проводов: {}, кабелей: {}, трубок: {}
 {} wires, {} – {} mm	Проводов: {}, {} – {} мм
 {} {} is led through its control points: {} mm	{} {} проходит через свои опорные точки: {} мм
 {} {} of building {}	{} {} здания {}
+{} {}: here {}; there {}	{} {}: здесь {}; там {}
+{} {}: {} instead of {}	{} {}: {} вместо {}
+{} {}: {} instead of {}, in the report blocks {}	{} {}: {} вместо {}, в блоках отчётов {}
+{} {}: {} instead of {}, on the pages {}	{} {}: {} вместо {}, на страницах {}
 {} °C (max. {} °C)	{} °C (макс. {} °C)
 {} °C (max.)	{} °C (макс.)
 {} × {} = {}, {}	{} × {} = {}, {}
@@ -3971,7 +4221,6 @@ x y from the base point · @dx dy or @length<angle from the last point · !x y o
 {} – {} ({} pages)	{} – {} (листов: {})
 {} – {} ({} pages, {} frozen)	{} – {} (страниц: {}, замороженных: {})
 {} – {} here (Esc cancels)	{} – {} здесь (Esc отменяет)
-{} – {} of {} placed	{} – размещено {} из {}
 {}, freestanding	{}, наземное
 {}, {} (copy of {}, revision {})	{}, {} (копия {}, ревизия {})
 {}: a year made up of typical days	{}: год из типовых дней
@@ -4014,7 +4263,6 @@ x y from the base point · @dx dy or @length<angle from the last point · !x y o
 ➕ QR code	➕ QR-код
 ➕ Rectangle	➕ Прямоугольник
 ➕ Text	➕ Текст
-⬉ Select	⬉ Выбрать
 🌐 Parts server	🌐 Сервер изделий
 📁 Project parts ({})	📁 Изделия проекта ({})
 📊 Fluid netlist	📊 Список цепей гидропневматики

@@ -30,6 +30,51 @@ fn set_page_gives_the_functional_assignment_and_the_other_aspect_in_a_typed_undo
     assert_eq!((after.pages[0].assignment.as_str(), after.pages[0].other.as_str()), ("PRD.L1", "S1.2"));
 }
 
+/// The page numbers the step `name` marks as given automatically: the page's id and name.
+fn marks(p: &crate::Plugins, prj: &Project, name: &str, args: serde_json::Value) -> (Project, Vec<(u64, String)>) {
+    let (mut work, mut h) = (prj.clone(), History::new(prj));
+    p.run_txn(p.command(name).unwrap(), &mut h, &mut work, EngineOrigin::Cli, true, args.as_object().unwrap()).unwrap();
+    let marks = h.log().entries().last().unwrap().txn.ops.iter().filter_map(|op| match op {
+        openecraft_core::engine::Op::Typed(openecraft_core::engine::TypedOp::Allocate { group, scope, value, .. }) if group == openecraft_core::allocation::PAGE => {
+            Some((scope.parse().unwrap(), value.clone()))
+        }
+        _ => None,
+    });
+    let marks = marks.collect();
+    // The tags of copied devices move theirs.
+    assert!(!work.numbering.counters.contains_key(openecraft_core::allocation::PAGE), "{name}: pages have no counter");
+    (work, marks)
+}
+
+/// Roadmap 2.31: a number the program gives is marked in the history, one the user types is not.
+#[test]
+fn page_numbers_given_by_commands_are_marked_and_typed_names_are_not() {
+    let (p, prj) = setup();
+    let new = |before: &Project, after: &Project| {
+        after.pages.iter().filter(|a| !before.pages.iter().any(|b| b.id == a.id)).map(|a| (a.id, a.name.clone())).collect::<Vec<_>>()
+    };
+    // `add_page` is a tool of the command line and MCP: it changes the project, the host makes the step.
+    let add = |args: serde_json::Value| {
+        let mut work = prj.clone();
+        let tool = crate::output::find("add_page").unwrap();
+        crate::output::run(tool, &p, Some(&mut work), &Args(args.as_object().unwrap()), &mut crate::output::NoFiles).unwrap();
+        let given = std::mem::take(&mut work.numbering.given);
+        let given: Vec<_> = given.into_iter().filter(|g| g.group == openecraft_core::allocation::PAGE).map(|g| (g.scope.parse().unwrap(), g.value)).collect();
+        (work, given)
+    };
+    let (added, given) = add(json!({}));
+    assert_eq!((given.len(), &given), (1, &new(&prj, &added)));
+    let (typed, given) = add(json!({ "name": "Pump" }));
+    assert!(given.is_empty() && new(&prj, &typed)[0].1 == "Pump");
+    let (copied, given) = marks(&p, &prj, "duplicate_pages", json!({ "pages": prj.pages[1].name }));
+    assert_eq!((given.len(), &given), (1, &new(&prj, &copied)));
+    let last = added.pages.last().unwrap().name.clone();
+    let (renamed, given) = marks(&p, &added, "set_page", json!({ "page": last, "name": "Valve" }));
+    assert!(given.is_empty());
+    let (_, given) = marks(&p, &renamed, "renumber_pages", json!({}));
+    assert!(given.iter().any(|(id, name)| *id == renamed.pages.last().unwrap().id && name != "Valve"), "{given:?}");
+}
+
 #[test]
 fn set_page_changes_its_fields_as_property_ops() {
     let (p, prj) = setup();
@@ -419,4 +464,59 @@ fn the_reference_rules_are_set_by_commands() {
     assert_eq!(listed(&mut s), 1);
     run(&mut s, "set_properties", json!({ "object": "function:12", "values": { (references::DISPLAY_PROPERTY): "Never" } })).unwrap();
     assert_eq!(listed(&mut s), 0);
+}
+
+#[test]
+fn set_page_refuses_a_page_name_with_the_kind_of_its_failure() {
+    use crate::builtin::step_testing::refused;
+    let (p, mut prj) = setup();
+    let (first, second) = (prj.pages[0].name.clone(), prj.pages[1].name.clone());
+    let e = refused(&p, &prj, "set_page", json!({ "page": first, "name": second }));
+    assert!(e.contains(&second), "{e}");
+    assert_eq!(crate::kind_of(&e), crate::ErrorKind::NameConflict);
+    let e = refused(&p, &prj, "set_page", json!({ "page": first, "name": ".a" }));
+    assert_eq!(crate::kind_of(&e), crate::ErrorKind::OutOfRange);
+    // Two pages of one name and other structures: naming them fails with their full names.
+    prj.pages[0].function = "X8".into();
+    prj.pages[1].name = first.clone();
+    prj.pages[1].function = "X9".into();
+    let e = refused(&p, &prj, "set_page", json!({ "page": first, "description": "d" }));
+    assert!(e.contains(&format!("=X9/{first}")), "{e}");
+    assert_eq!(crate::kind_of(&e), crate::ErrorKind::NameConflict);
+}
+
+#[test]
+fn the_continuation_of_a_report_goes_with_its_first_page() {
+    use openecraft_core::model::ReportKind;
+    use openecraft_core::report_blocks::{ReportBlock, ReportPart};
+    let (p, mut prj) = setup();
+    prj.report_blocks.push(ReportBlock { name: "R1".into(), kind: ReportKind::BillOfMaterials.into(), auto: true, ..Default::default() });
+    for (name, first) in [("R1", 0), ("R1.1", 30), ("R1.2", 60)] {
+        let id = prj.new_id();
+        let mut page = Page::new(id, name, "", PageKind::Report(ReportKind::BillOfMaterials.into()));
+        page.report = Some(ReportPart { block: "R1".into(), first, ..Default::default() });
+        prj.pages.push(page);
+    }
+    let names = |prj: &Project| prj.pages.iter().map(|p| p.name.clone()).filter(|n| n.starts_with("R1")).collect::<Vec<_>>();
+    let one = step(&p, &prj, "delete_page", json!({ "page": "R1.1" }), true, &[]);
+    assert_eq!(names(&one), ["R1", "R1.2"], "a later page goes alone");
+    let all = step(&p, &prj, "delete_page", json!({ "page": "R1" }), true, &[]);
+    assert!(names(&all).is_empty() && all.report_blocks.is_empty(), "{:?}", names(&all));
+    // A fixed page output from another project has the name of a block there.
+    prj.pages.iter_mut().filter_map(|p| p.report.as_mut()).filter(|r| r.block == "R1" && r.first == 0).for_each(|r| r.frozen = Some(Default::default()));
+    let fixed = step(&p, &prj, "delete_page", json!({ "page": "R1" }), true, &[]);
+    assert_eq!((names(&fixed), fixed.report_blocks.len()), (vec!["R1.1".to_string(), "R1.2".to_string()], 1));
+}
+
+#[test]
+fn a_page_gets_the_next_free_number_by_its_id() {
+    use crate::builtin::step_testing::refused;
+    let (p, mut prj) = setup();
+    prj.pages[2].name = prj.pages[1].name.clone();
+    let id = prj.pages[2].id;
+    let after = step(&p, &prj, "renumber_page", json!({ "id": id }), true, &[id]);
+    assert!(after.pages.iter().enumerate().all(|(i, pg)| i == 2 || pg.name != after.pages[2].name), "{}", after.pages[2].name);
+    assert!(refused(&p, &prj, "renumber_page", json!({ "id": 999_999 })).contains("999999"));
+    prj.pages[2].locked = true;
+    refused(&p, &prj, "renumber_page", json!({ "id": id }));
 }

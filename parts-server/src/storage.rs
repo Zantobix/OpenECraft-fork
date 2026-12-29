@@ -2,13 +2,17 @@
 //! libraries (JSON documents shared by all projects, e.g. the company's forms) and
 //! submissions (part proposals awaiting approval).
 //! [`Store`] holds the rules (revisions, history, attachments); a [`Backend`] only
-//! persists them: SQLite (default) or JSON files.
+//! persists them: SQLite (default) or JSON files, the parts and catalogs in parts folders
+//! ([`catalog_folders`]) beside them.
 
+pub mod catalog_folders;
 mod json;
+pub mod outside;
 pub mod sqlite;
 
 use crate::auth::{sha256_hex, Account};
 use crate::bundled::{self, Bundle};
+use openecraft_auth::unix_now;
 use openecraft_parts::accessory::{accessories_of, mains_of};
 use openecraft_parts::api::{Accessories, ExportInfo, HistoryRetention, Installed, PartQuery};
 use openecraft_parts::portal::{brief, content, Attachment, AttachmentKind, Has, Catalog, ChangeKind, HistoryEntry, SearchResult, Submission};
@@ -152,6 +156,11 @@ pub trait Backend: Send {
     fn same_number_any_case(&self, number: &str) -> io::Result<Vec<String>> {
         numbers_found_by_search(self, number)
     }
+    /// The whole variants of the parts `bases` as (base, number); none where only the search index of
+    /// the store tells them.
+    fn variants_of(&self, _bases: &HashSet<&str>) -> Option<Vec<(String, String)>> {
+        None
+    }
     /// Number of parts per catalog id.
     fn catalog_counts(&self) -> io::Result<HashMap<String, usize>>;
     fn catalogs(&self) -> io::Result<Vec<Catalog>>;
@@ -205,6 +214,16 @@ pub trait Backend: Send {
     fn compact(&mut self) -> io::Result<()> {
         Ok(())
     }
+    /// Reads again what other programs changed of the stored parts (the part files of
+    /// [`catalog_folders`]); a database has nothing to read.
+    fn refresh(&mut self) -> io::Result<Vec<catalog_folders::Outside>> {
+        Ok(Vec::new())
+    }
+    /// The parts folders of a backend that keeps its parts there: what the looks for outside
+    /// changes ([`outside`]) work on.
+    fn folders(&mut self) -> Option<&mut catalog_folders::FolderBackend> {
+        None
+    }
 }
 
 pub fn open_backend(kind: StorageKind, path: &Path) -> io::Result<Box<dyn Backend>> {
@@ -216,10 +235,6 @@ pub fn open_backend(kind: StorageKind, path: &Path) -> io::Result<Box<dyn Backen
 
 pub(crate) fn now_nanos() -> u128 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0)
-}
-
-pub fn now() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
 }
 
 /// The numbers of the parts a text search for `number` finds: the candidates of
@@ -417,6 +432,8 @@ fn slim(p: &Part) -> Part {
         group: p.group.clone(),
         subgroup: p.subgroup.clone(),
         catalog: p.catalog.clone(),
+        variant_of: p.variant_of.clone(),
+        variant: p.variant.clone(),
         lifecycle: p.lifecycle,
         revision: p.revision,
         modified: p.modified,
@@ -429,6 +446,9 @@ fn slim(p: &Part) -> Part {
         // For finding accessories (`Store::accessories`).
         accessories: p.accessories.clone(),
         fits: p.fits.clone(),
+        accessory: p.accessory,
+        accessory_list: p.accessory_list,
+        components: if p.is_accessory_list() { p.components.clone() } else { Vec::new() },
         // For the dashboard (`Store::dashboard`).
         width: p.width,
         height: p.height,
@@ -438,10 +458,20 @@ fn slim(p: &Part) -> Part {
 
 impl Store {
     /// Opens the database; a new one is filled with the example catalog and the
-    /// bundled manufacturer catalogs.
+    /// bundled manufacturer catalogs (tests: the server keeps its parts in parts folders).
+    #[cfg(test)]
     pub fn open(kind: StorageKind, path: &Path) -> io::Result<Store> {
-        let backend = open_backend(kind, path)?;
-        let new = backend.revision() == 0;
+        Store::open_with_parts(kind, path, None)
+    }
+
+    /// [`Store::open`] with the parts and catalogs in the parts folders below `parts`
+    /// ([`catalog_folders::attach`]: the parts of an existing database are copied there first).
+    pub fn open_with_parts(kind: StorageKind, path: &Path, parts: Option<&Path>) -> io::Result<Store> {
+        let mut backend = open_backend(kind, path)?;
+        if let Some(dir) = parts {
+            backend = catalog_folders::attach(backend, dir)?;
+        }
+        let new = backend.revision() == 0 && backend.count()? == 0;
         let mut store = Store::with_backend(backend, default_catalog())?;
         if new {
             for bundle in bundled::all().map_err(io::Error::other)? {
@@ -454,8 +484,9 @@ impl Store {
     /// Opens a backend; seeds it with `seed` if it is new.
     pub fn with_backend(backend: Box<dyn Backend>, seed: Vec<Part>) -> io::Result<Store> {
         let mut store = Store { revision: backend.revision(), accounts: backend.accounts()?, backend, retention: HistoryRetention::default(), slim: Default::default(), keep_index: true };
-        if store.revision == 0 {
-            let time = now();
+        // A new database beside parts folders that hold parts (a checkout) takes them as they are.
+        if store.revision == 0 && store.backend.count()? == 0 {
+            let time = unix_now();
             let parts = seed.into_iter().map(|p| Part { revision: 1, modified: time, ..p }).collect();
             store.backend.commit(Change { revision: 1, parts, ..Default::default() })?;
             store.revision = 1;
@@ -503,7 +534,7 @@ impl Store {
     pub fn trim_history(&mut self, retention: HistoryRetention) -> io::Result<(usize, usize)> {
         // Removing history entries keeps the revision: the next clean-up must not be
         // skipped if the files they used are not removed here (an error, a stop).
-        let trimmed = match self.backend.trim_history(HistoryLimit::new(retention, now())) {
+        let trimmed = match self.backend.trim_history(HistoryLimit::new(retention, unix_now())) {
             Ok(t) => t,
             Err(e) => {
                 let _ = self.backend.set_note(GARBAGE_NOTE, "");
@@ -619,6 +650,79 @@ impl Store {
         Ok(d)
     }
 
+    /// Reads again the part files other programs changed (an edit, a `git pull`), as one
+    /// revision: each changed, added or removed part gets a history entry that names no user,
+    /// and a changed or added part the revision and time of it (written to its file), so that
+    /// the update checks of the clients find it. Returns their number.
+    pub fn reindex(&mut self) -> io::Result<usize> {
+        let outside = self.backend.refresh();
+        *self.slim.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        let outside = outside?;
+        let n = self.store_outside(outside)?;
+        if n > 0 {
+            *self.slim.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        }
+        Ok(n)
+    }
+
+    /// Stores the changes other programs made to the part files as one revision
+    /// ([`Store::reindex`]).
+    fn store_outside(&mut self, outside: Vec<catalog_folders::Outside>) -> io::Result<usize> {
+        if outside.is_empty() {
+            return Ok(0);
+        }
+        let revision = self.revision + 1;
+        let time = unix_now();
+        let mut change = Change::default();
+        for o in &outside {
+            let (kind, part) = match &o.part {
+                Some(p) => (if o.known { ChangeKind::Changed } else { ChangeKind::Created }, Some(Part { revision, modified: time, ..p.clone() })),
+                // As a deletion through the server: the part as it was.
+                None => (ChangeKind::Deleted, self.backend.history(&o.number)?.into_iter().next().and_then(|s| s.part)),
+            };
+            change.parts.extend(part.clone().filter(|_| o.part.is_some()));
+            change.files.extend(o.files.iter().cloned());
+            if o.part.is_none() {
+                change.deleted.push(o.number.clone());
+            }
+            change.history.push(Snapshot { number: o.number.clone(), entry: HistoryEntry { revision, time, change: kind, ..Default::default() }, part });
+        }
+        self.commit(change, true)?;
+        Ok(outside.len())
+    }
+
+    /// The folder of the parts folders, none on a database ([`outside::look`]).
+    fn parts_dir(&mut self) -> Option<std::path::PathBuf> {
+        self.backend.folders().map(|f| f.dir().to_path_buf())
+    }
+
+    /// The files of `listed` that are not as the server last read or wrote them, by their part.
+    fn outside_groups(&mut self, listed: &outside::Seen) -> Vec<outside::Group> {
+        self.backend.folders().map(|f| f.changed(listed)).unwrap_or_default()
+    }
+
+    /// Leaves out the groups whose files the server wrote as they are now.
+    fn drop_own(&mut self, groups: &mut Vec<outside::Group>) {
+        if let Some(folders) = self.backend.folders() {
+            groups.retain(|g| !folders.own(g));
+        }
+    }
+
+    /// Stores what other programs changed of the parts read by [`outside::look`]; returns the
+    /// number of parts changed, added and removed. A change that is not stored is found again by
+    /// the next look. The search index stays: the commit brings it up to date.
+    fn take_outside(&mut self, read: Vec<(outside::Group, outside::Content)>) -> io::Result<usize> {
+        let paths: Vec<String> = read.iter().flat_map(|(g, _)| g.files.iter().map(|(rel, _)| rel.clone())).collect();
+        let Some(folders) = self.backend.folders() else { return Ok(0) };
+        let done = folders.take(read).and_then(|outside| self.store_outside(outside));
+        if done.is_err() {
+            if let Some(folders) = self.backend.folders() {
+                folders.unsee(paths);
+            }
+        }
+        done
+    }
+
     /// Notes the model flags of parts stored by an earlier version (see
     /// [`Backend::fill_model_flags`]); returns their number.
     pub fn fill_model_flags(&mut self) -> io::Result<usize> {
@@ -693,7 +797,7 @@ impl Store {
     /// removes the files the changed parts no longer use (see [`Store::remove_unused`]).
     fn commit(&mut self, mut change: Change, new_revision: bool) -> io::Result<()> {
         change.revision = if new_revision { self.revision + 1 } else { self.revision };
-        change.history_limit = HistoryLimit::new(self.retention, now());
+        change.history_limit = HistoryLimit::new(self.retention, unix_now());
         let mut files = Vec::new();
         for number in change.parts.iter().map(|p| &p.number).chain(&change.deleted) {
             files.extend(self.file_refs(number)?);
@@ -800,12 +904,19 @@ impl Store {
     /// Inserts or replaces parts as one revision. Parts equal to the stored version
     /// are left as they are. Returns the stored parts, with whether each was created.
     pub fn put_parts(&mut self, user: &str, parts: Vec<Part>) -> io::Result<Vec<(Part, bool)>> {
+        self.put_parts_with_files(user, parts, Vec::new())
+    }
+
+    /// [`Store::put_parts`] with the files the parts' attachments name, stored in the same
+    /// revision (an import of a parts folder).
+    pub fn put_parts_with_files(&mut self, user: &str, parts: Vec<Part>, files: Vec<StoredFile>) -> io::Result<Vec<(Part, bool)>> {
         let revision = self.revision + 1;
-        let time = now();
+        let time = unix_now();
         let mut change = Change::default();
         let mut out = Vec::new();
         let mut seen: HashMap<String, usize> = HashMap::new();
-        for part in parts {
+        let given = parts.len();
+        for part in self.with_variants(parts)? {
             let old = match seen.get(&part.number) {
                 Some(&i) => Some(change.parts[i].clone()),
                 None => self.backend.part(&part.number)?,
@@ -831,15 +942,67 @@ impl Store {
             out.push((stored, old.is_none()));
         }
         if !change.parts.is_empty() {
+            let used: HashSet<&str> = change.parts.iter().flat_map(|p| p.attachments.iter().map(|a| a.id.as_str())).collect();
+            change.files = files.into_iter().filter(|f| used.contains(f.id.as_str())).collect();
             self.commit(change, true)?;
         }
+        out.truncate(given);
         Ok(out)
+    }
+
+    /// `parts` as they are stored: one that takes fields from a base the server knows is a whole
+    /// variant of it (`openecraft_parts::variant`), and after them the variants of the changed ones
+    /// that are not among `parts`, following their base within its catalog.
+    fn with_variants(&self, mut parts: Vec<Part>) -> io::Result<Vec<Part>> {
+        if parts.iter().any(Part::inherits) {
+            let mut bases: HashMap<String, Part> = HashMap::new();
+            let own: HashMap<&str, &Part> = parts.iter().map(|p| (p.number.as_str(), p)).collect();
+            let mut wanted: Vec<String> = parts.iter().filter(|p| p.inherits()).map(|p| p.variant_of.clone()).collect();
+            while let Some(number) = wanted.pop() {
+                if own.contains_key(number.as_str()) || bases.contains_key(&number) {
+                    continue;
+                }
+                if let Some(base) = self.backend.part(&number)? {
+                    wanted.extend(base.inherits().then(|| base.variant_of.clone()));
+                    bases.insert(number, base);
+                }
+            }
+            let find = |n: &str| own.get(n).copied().or_else(|| bases.get(n));
+            let mut whole = Vec::new();
+            for (i, p) in parts.iter().enumerate().filter(|(_, p)| p.inherits()) {
+                if let Some(mut variant) = openecraft_parts::variant::adopt(p, &find) {
+                    // The ID it has on the server stays.
+                    if let Some(old) = self.backend.part(&p.number)?.filter(|old| old.is_variant() && old.variant_of == variant.variant_of) {
+                        variant.variant = old.variant;
+                    }
+                    whole.push((i, variant));
+                }
+            }
+            for (i, variant) in whole {
+                parts[i] = variant;
+            }
+        }
+        let given: HashSet<&str> = parts.iter().map(|p| p.number.as_str()).collect();
+        let listed = match self.backend.variants_of(&given) {
+            Some(list) => list,
+            None => self.with_slim(|all| all.iter().filter(|p| p.is_variant() && given.contains(p.variant_of.as_str())).map(|p| (p.variant_of.clone(), p.number.clone())).collect())?,
+        };
+        let mut following = Vec::new();
+        for (base, number) in listed.into_iter().filter(|(_, number)| !given.contains(number.as_str())) {
+            let (Some(old), Some(new), Some(variant)) = (self.backend.part(&base)?, parts.iter().rev().find(|p| p.number == base), self.backend.part(&number)?) else { continue };
+            if content(&old) != content(new) && variant.catalog.eq_ignore_ascii_case(&old.catalog) {
+                following.push(openecraft_parts::variant::follow(&old, new, &variant, &|_| false));
+            }
+        }
+        following.sort_by(|a, b| a.number.cmp(&b.number));
+        parts.extend(following);
+        Ok(parts)
     }
 
     /// Removes a part. Returns false if it did not exist.
     pub fn delete(&mut self, user: &str, number: &str) -> io::Result<bool> {
         let Some(old) = self.backend.part(number)? else { return Ok(false) };
-        let entry = HistoryEntry { revision: self.revision + 1, time: now(), user: user.into(), change: ChangeKind::Deleted, ..Default::default() };
+        let entry = HistoryEntry { revision: self.revision + 1, time: unix_now(), user: user.into(), change: ChangeKind::Deleted, ..Default::default() };
         let change = Change { deleted: vec![number.into()], history: vec![Snapshot { number: number.into(), entry, part: Some(old) }], ..Default::default() };
         self.commit(change, true)?;
         Ok(true)
@@ -851,7 +1014,7 @@ impl Store {
         if self.backend.part(number)?.is_none() {
             return Ok(false);
         }
-        let entry = HistoryEntry { revision: self.revision + 1, time: now(), user: user.into(), change: ChangeKind::Removed, reason: reason.into() };
+        let entry = HistoryEntry { revision: self.revision + 1, time: unix_now(), user: user.into(), change: ChangeKind::Removed, reason: reason.into() };
         let history = vec![Snapshot { number: number.into(), entry, part: None }];
         self.commit(Change { deleted: vec![number.into()], purged: vec![number.into()], history, ..Default::default() }, true)?;
         Ok(true)
@@ -897,7 +1060,7 @@ impl Store {
     /// Stores a catalog; its logo stays as it is ([`Store::set_logo`] changes it).
     pub fn put_catalog(&mut self, catalog: Catalog) -> io::Result<Catalog> {
         let logo = self.catalog(&catalog.id)?.and_then(|c| c.logo);
-        let stored = Catalog { modified: now(), parts: 0, logo, ..catalog };
+        let stored = Catalog { modified: unix_now(), parts: 0, logo, ..catalog };
         self.commit(Change { catalogs: vec![stored.clone()], ..Default::default() }, true)?;
         Ok(self.catalog(&stored.id)?.unwrap_or(stored))
     }
@@ -920,7 +1083,7 @@ impl Store {
             catalog.logo = Some(Attachment { id: file_id.clone(), name: name.into(), kind: AttachmentKind::Image, size: data.len() as u64 });
             files.push(StoredFile { id: file_id, name: name.into(), data });
         }
-        let stored = Catalog { modified: now(), parts: 0, ..catalog };
+        let stored = Catalog { modified: unix_now(), parts: 0, ..catalog };
         self.commit(Change { catalogs: vec![stored.clone()], files, ..Default::default() }, true)?;
         self.remove_unused(old.into_iter().map(|l| l.id).collect())?;
         self.catalog(&stored.id)
@@ -1046,15 +1209,17 @@ impl Store {
         Ok(true)
     }
 
-    /// Stores a file and attaches it to a part (a file of the same name is replaced).
+    /// Stores a file and attaches it to a part (a file of the same name, in any case, is
+    /// replaced). The name is made one a parts folder can hold ([`catalog_folders::safe_name`]).
     /// `None` if the part does not exist.
     pub fn attach(&mut self, user: &str, number: &str, name: &str, kind: Option<AttachmentKind>, data: Vec<u8>) -> io::Result<Option<Part>> {
         let Some(mut part) = self.backend.part(number)? else { return Ok(None) };
+        let name = catalog_folders::safe_name(name);
         let id = sha256_hex(&data);
-        let attachment = Attachment { id: id.clone(), name: name.into(), kind: kind.unwrap_or_else(|| AttachmentKind::guess(name)), size: data.len() as u64 };
-        part.attachments.retain(|a| a.name != name);
+        let attachment = Attachment { id: id.clone(), name: name.clone(), kind: kind.unwrap_or_else(|| AttachmentKind::guess(&name)), size: data.len() as u64 };
+        part.attachments.retain(|a| a.name.to_lowercase() != name.to_lowercase());
         part.attachments.push(attachment);
-        let file = StoredFile { id, name: name.into(), data };
+        let file = StoredFile { id, name, data };
         self.put_with_files(user, part, vec![file])
     }
 
@@ -1071,7 +1236,7 @@ impl Store {
 
     fn put_with_files(&mut self, user: &str, part: Part, files: Vec<StoredFile>) -> io::Result<Option<Part>> {
         let revision = self.revision + 1;
-        let time = now();
+        let time = unix_now();
         let stored = Part { revision, modified: time, ..part };
         let entry = HistoryEntry { revision, time, user: user.into(), change: ChangeKind::Changed, ..Default::default() };
         let change = Change {
@@ -1097,6 +1262,8 @@ pub(crate) struct ModelsRef<'a> {
     model_2d: &'a Option<Shared<Model2d>>,
     model_3d: &'a Option<Shared<Mesh3d>>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    native_macro: &'a Option<Shared<serde_json::Value>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     photometry: &'a Option<Shared<Photometry>>,
 }
 
@@ -1107,13 +1274,14 @@ struct Models {
     eplan_variants: Vec<Shared<serde_json::Value>>,
     model_2d: Option<Shared<Model2d>>,
     model_3d: Option<Shared<Mesh3d>>,
+    native_macro: Option<Shared<serde_json::Value>>,
     photometry: Option<Shared<Photometry>>,
 }
 
 /// Part data without the models, and the models (stored apart, so lists stay small).
 pub(crate) fn split_models(part: &Part) -> (Part, Option<ModelsRef<'_>>) {
-    let models = (part.model_2d.is_some() || part.model_3d.is_some() || part.photometry.is_some() || !part.connection_points.is_empty() || !part.eplan_variants.is_empty()).then(|| {
-        ModelsRef { connection_points: &part.connection_points, eplan_variants: &part.eplan_variants, model_2d: &part.model_2d, model_3d: &part.model_3d, photometry: &part.photometry }
+    let models = (part.model_2d.is_some() || part.model_3d.is_some() || part.photometry.is_some() || part.native_macro.is_some() || !part.connection_points.is_empty() || !part.eplan_variants.is_empty()).then(|| {
+        ModelsRef { connection_points: &part.connection_points, eplan_variants: &part.eplan_variants, model_2d: &part.model_2d, model_3d: &part.model_3d, native_macro: &part.native_macro, photometry: &part.photometry }
     });
     (brief(part), models)
 }
@@ -1122,11 +1290,12 @@ pub(crate) fn join_models(mut part: Part, models: Option<&str>) -> Part {
     let Some(models) = models else { return part };
     // At once; a model this version cannot read is left out alone.
     if let Ok(m) = serde_json::from_str::<Models>(models) {
-        (part.connection_points, part.eplan_variants, part.model_2d, part.model_3d, part.photometry) = (m.connection_points, m.eplan_variants, m.model_2d, m.model_3d, m.photometry);
+        (part.connection_points, part.eplan_variants, part.model_2d, part.model_3d, part.native_macro, part.photometry) = (m.connection_points, m.eplan_variants, m.model_2d, m.model_3d, m.native_macro, m.photometry);
     } else if let Ok(m) = serde_json::from_str::<serde_json::Value>(models) {
         part.model_2d = serde_json::from_value(m["model_2d"].clone()).unwrap_or(None);
         part.model_3d = serde_json::from_value(m["model_3d"].clone()).unwrap_or(None);
         part.photometry = serde_json::from_value(m["photometry"].clone()).unwrap_or(None);
+        part.native_macro = serde_json::from_value(m["native_macro"].clone()).unwrap_or(None);
         part.connection_points = serde_json::from_value(m["connection_points"].clone()).unwrap_or_default();
         part.eplan_variants = serde_json::from_value(m["eplan_variants"].clone()).unwrap_or_default();
     }
@@ -1135,7 +1304,8 @@ pub(crate) fn join_models(mut part: Part, models: Option<&str>) -> Part {
 
 /// Lower case text the search words are looked up in.
 pub(crate) fn search_text(p: &Part) -> String {
-    [&p.number, &p.type_number, &p.order_number, &p.manufacturer, &p.description, &p.group, &p.subgroup, &p.catalog]
+    let name = openecraft_parts::tidy::manufacturer_name(&p.manufacturer).unwrap_or("");
+    [p.number.as_str(), &p.type_number, &p.order_number, &p.manufacturer, &p.description, &p.group, &p.subgroup, &p.catalog, name]
         .iter()
         .map(|s| s.to_lowercase())
         .collect::<Vec<_>>()

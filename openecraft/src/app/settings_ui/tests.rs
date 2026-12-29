@@ -1,4 +1,5 @@
 use super::*;
+use super::super::test_steps::project;
 // uses of the module
 use openecraft_panes::app::settings_ui::Section;
 use crate::gestures::MouseAction;
@@ -242,10 +243,6 @@ fn origin_text_names_the_level() {
     });
 }
 
-fn project(session: &crate::session::Session) -> openecraft_core::model::Project {
-    openecraft_core::model::Project::clone(&session.prj)
-}
-
 #[test]
 fn drawing_the_project_tools_twice_writes_nothing() {
     for plugin_on in [true, false] {
@@ -295,6 +292,52 @@ fn the_choice_with_the_management_plugin_switched_off_is_refused_and_changes_not
     assert_ne!(session.prj.accept_properties_from_macros, accept);
     assert!(set_accept_properties(&mut session, &plugins, accept).is_err());
     assert_eq!((project(&session), session.history.rev, session.prj.writes()), (before, rev, writes));
+}
+
+/// The texts drawn by `output`.
+fn drawn_texts(output: &egui::FullOutput) -> String {
+    let mut texts = String::new();
+    let mut shapes: Vec<&egui::Shape> = output.shapes.iter().map(|c| &c.shape).collect();
+    while let Some(shape) = shapes.pop() {
+        match shape {
+            egui::Shape::Text(t) => texts.push_str(t.galley.text()),
+            egui::Shape::Vec(v) => shapes.extend(v.iter()),
+            _ => {}
+        }
+        texts.push('\n');
+    }
+    texts
+}
+
+#[test]
+fn the_general_page_shows_the_eplan_symbol_library_folder_and_removes_it() {
+    let ctx = Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    let dir = std::path::PathBuf::from("eplan-symbols");
+    app.set_master_data(Some(dir.clone()));
+    // The card of the general page, drawn alone: the page may be taller than the dialog.
+    let output = ctx.run_ui(RawInput::default(), |ui| {
+        egui::CentralPanel::default().show(ui, |ui| app.master_data_setting(ui));
+    });
+    let texts = drawn_texts(&output);
+    output.drop_without_applying_deltas();
+    assert!(texts.contains(tr("EPLAN symbol libraries")), "{texts}");
+    assert!(texts.contains(&tr_fmt!("EPLAN master data: {}", dir.display())), "{texts}");
+    app.choose_master_data(false);
+    assert_eq!(app.master_data_dir(), None);
+}
+
+#[test]
+fn the_eplan_symbol_library_folder_is_read_while_an_import_uses_it() {
+    let ctx = Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    let dir = std::path::PathBuf::from("eplan-symbols");
+    app.set_master_data(Some(dir.clone()));
+    // An import job holds the index for as long as it reads; the dialog, the settings
+    // and the saving of the window ask for the folder meanwhile.
+    let index = app.master_data.as_ref().unwrap().1.clone();
+    let _reading = index.lock().unwrap();
+    assert_eq!(app.master_data_dir(), Some(dir));
 }
 
 #[test]

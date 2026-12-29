@@ -5,6 +5,8 @@ use crate::symlib::UserSymbol;
 use crate::symbols::{Anchor, BlockAlign, ContactKind, FieldKind, PropertyBlock};
 
 fn circuit() -> Project {
+    // Else done by the first index, which a test may not have built yet.
+    install();
     let mut prj = Project::default();
     prj.symbols.extend([
         UserSymbol { key: "user:main".into(), func: Func::Main { mirror: false }, ..Default::default() },
@@ -12,7 +14,7 @@ fn circuit() -> Project {
             prims: vec![Prim::PropertyBlock(PropertyBlock { rows: vec![BlockRow::Field(FieldKind::Tag), BlockRow::Property(PROPERTY.into())],
                 pos:p(0.,0.),step:p(0.,3.),size:2.,anchor:Anchor::Left,angle:0.,align:BlockAlign::Start,color:None })], ..Default::default() },
     ]);
-    prj.pages = vec![Page::new(0, "11", "", crate::model::PageKind::Schematic), Page::new(0, "12", "", crate::model::PageKind::Schematic)];
+    prj.pages = vec![Page::new(0, "11", "", crate::model::PageKind::Schematic), Page::new(0, "12", "", crate::model::PageKind::Schematic)].into();
     prj.pages[0].symbols = vec![SymbolInst { id: 1, sym: "user:main".into(), tag: "-K1".into(), pos: p(40., 40.), ..Default::default() }];
     prj.pages[1].symbols = vec![SymbolInst { id: 2, sym: "user:aux".into(), tag: "-K1".into(), pos: p(80., 40.), ..Default::default() }];
     prj
@@ -22,15 +24,15 @@ fn circuit() -> Project {
 fn fields_follow_page_edits_and_missing_main_functions_after_reopen() {
     let mut prj = circuit();
     let expected = Index::build(&prj).devices["-K1"].mains[0].reference_from(&prj, 1);
-    assert_eq!(property(&prj, 1, &prj.pages[1].symbols[0]), expected);
+    assert_eq!(property(&prj, 1, &prj.pages[1].symbols[0], PROPERTY), expected);
     let def = prj.symbol("user:aux").unwrap();
     assert!(has_field(&def, &prj.pages[1].symbols[0]));
     prj.pages[0].name = "37a".into();
     prj = Project::from_json(&prj.to_json()).unwrap();
-    let current = property(&prj, 1, &prj.pages[1].symbols[0]);
+    let current = property(&prj, 1, &prj.pages[1].symbols[0], PROPERTY);
     assert!(current.contains("37a"));assert!(!current.contains("/11."));
     prj.pages[0].symbols.clear();
-    assert_eq!(property(&prj, 1, &prj.pages[1].symbols[0]), "?");
+    assert_eq!(property(&prj, 1, &prj.pages[1].symbols[0], PROPERTY), "?");
 }
 
 #[test]
@@ -38,7 +40,7 @@ fn computed_property_cannot_be_frozen_by_stored_values_or_written() {
     let mut prj = circuit();
     prj.pages[1].symbols[0].values.insert(PROPERTY.into(), "old cached sheet".into());
     let object = crate::properties::Object::Function(2);
-    assert_eq!(crate::properties::get(&prj, &object, PROPERTY), property(&prj, 1, &prj.pages[1].symbols[0]));
+    assert_eq!(crate::properties::get(&prj, &object, PROPERTY), property(&prj, 1, &prj.pages[1].symbols[0], PROPERTY));
     assert!(crate::properties::set(&mut prj, &object, PROPERTY, "stale").is_err());
 }
 
@@ -164,7 +166,7 @@ fn contactor(contacts: &[(&str, &[&str], f32)]) -> Project {
     (first.name, second.name) = ("1".into(), "2".into());
     first.symbols = vec![SymbolInst { id: 1, sym: "coil".into(), tag: "-K1".into(), pos: p(40., 60.), ..Default::default() }];
     let pages = vec![first, second];
-    let mut prj = Project { pages, ..Default::default() };
+    let mut prj = Project { pages: pages.into(), ..Default::default() };
     for (i, (sym, pins, x)) in contacts.iter().enumerate() {
         prj.pages[1].symbols.push(SymbolInst { id: 10 + i as u64, sym: (*sym).into(), tag: "-K1".into(), pos: p(*x, 60.), pins: pins.iter().map(|p| p.to_string()).collect(), ..Default::default() });
     }
@@ -195,6 +197,16 @@ fn auxiliary_functions_of_the_device_definition_come_first_in_its_order() {
     prj.parts.push(crate::model::Part { number: "K".into(), functions: vec![FunctionTemplate::new(FnKind::Coil, "A1 A2"), FunctionTemplate::new(FnKind::Nc, "21 22"), FunctionTemplate::new(FnKind::No, "53 54"), FunctionTemplate::new(FnKind::No, "13 14")], ..Default::default() });
     prj.devices.insert("-K1".into(), crate::model::DeviceData { parts: vec![crate::model::PartRef { number: "K".into(), ..Default::default() }], ..Default::default() });
     // 21, 53, 13 as defined, then 43 outside the definition.
+    assert_eq!(aux_ids(&prj), [11, 12, 10, 13]);
+}
+
+#[test]
+fn a_variant_defines_the_auxiliary_functions_of_its_base() {
+    use openecraft_parts::{FnKind, FunctionTemplate};
+    let mut prj = contactor(&[("no", &["13", "14"], 60.), ("nc", &["21", "22"], 80.), ("no", &["53", "54"], 100.), ("no", &["43", "44"], 120.)]);
+    prj.parts.push(crate::model::Part { number: "K".into(), functions: vec![FunctionTemplate::new(FnKind::Coil, "A1 A2"), FunctionTemplate::new(FnKind::Nc, "21 22"), FunctionTemplate::new(FnKind::No, "53 54"), FunctionTemplate::new(FnKind::No, "13 14")], ..Default::default() });
+    prj.parts.push(crate::model::Part { number: "K.24V".into(), variant_of: "K".into(), voltage: "24 V".into(), ..Default::default() });
+    prj.devices.insert("-K1".into(), crate::model::DeviceData { parts: vec![crate::model::PartRef { number: "K.24V".into(), ..Default::default() }], ..Default::default() });
     assert_eq!(aux_ids(&prj), [11, 12, 10, 13]);
 }
 
@@ -255,10 +267,10 @@ fn a_huge_part_count_does_not_stall_the_order() {
     use openecraft_parts::{FnKind, FunctionTemplate};
     let mut prj = contactor(&[("no", &["43", "44"], 60.), ("no", &["13", "14"], 80.)]);
     prj.parts.push(crate::model::Part { number: "K".into(), functions: vec![FunctionTemplate::new(FnKind::No, "43 44")], ..Default::default() });
-    prj.devices.insert("-K1".into(), crate::model::DeviceData { parts: vec![crate::model::PartRef { number: "K".into(), count: u32::MAX, total: true }], ..Default::default() });
+    prj.devices.insert("-K1".into(), crate::model::DeviceData { parts: vec![crate::model::PartRef { number: "K".into(), count: u32::MAX, total: true, ..Default::default() }], ..Default::default() });
     let started = std::time::Instant::now();
     assert_eq!(aux_ids(&prj), [10, 11]);
-    assert!(started.elapsed().as_secs() < 2);
+    assert!(started.elapsed() < openecraft_base::timing::limit(std::time::Duration::from_secs(2)));
 }
 
 #[test]
@@ -349,7 +361,7 @@ fn drawn_again() -> Project {
         page("2", Schematic, vec![symbol(200, "sl_cb", "-Q1", 60., 100)]),
         page("3", Overview, vec![symbol(300, "sl_cb", "-Q1", 200., 100), symbol(301, "sl_cb", "-Q1", 60., 100), symbol(302, "no", "-K1", 100., 111), symbol(303, "coil", "-K1", 140., 110)]),
     ];
-    Project { pages, ..Default::default() }
+    Project { pages: pages.into(), ..Default::default() }
 }
 
 /// The symbols the references of symbol `id` lead to: all and those of its tag block.
@@ -431,4 +443,133 @@ fn each_function_of_a_strip_finds_its_placements_among_many() {
         want.extend((n == 5).then_some(4000));
         assert_eq!(found, want, "{n}");
     }
+}
+
+#[test]
+fn the_io_points_of_a_card_are_numbered_by_address_and_located() {
+    use crate::properties::{self, Object, IO_ADDRESS, IO_DESCRIPTION, IO_LOCATION};
+    let mut prj = plc_card();
+    for (id, x, label, text) in [(13, 100., "I0.10", ""), (14, 140., "I0.2", "Stop"), (15, 180., "", "Spare")] {
+        prj.pages[1].symbols.push(SymbolInst { id, sym: "plc_in".into(), tag: "-A1".into(), label: label.into(), function_text: text.into(), pos: p(x, 180.), ..Default::default() });
+    }
+    let idx = Index::build(&prj);
+    let card = &prj.pages[0].symbols[0];
+    assert_eq!(io_points(&prj, &idx, card).iter().map(|l| l.sym_id).collect::<Vec<_>>(), [12, 14, 13, 11, 15]);
+    let show = |key: &str, n: usize| io_reference(&prj, &idx, 0, card, &format!("{key}[{n}]")).unwrap();
+    assert_eq!((show(IO_ADDRESS, 2).text.as_str(), show(IO_DESCRIPTION, 2).text.as_str()), ("I0.2", "Stop"));
+    let at = idx.devices["-A1"].plc_points.iter().find(|l| l.sym_id == 14).unwrap().reference_from(&prj, 0);
+    assert_eq!(show(IO_LOCATION, 2), Reference { text: at.clone(), page: Some(1), sym_id: 14 });
+    // Fewer points than the symbol has texts.
+    assert_eq!(show(IO_LOCATION, 6), Reference { text: String::new(), page: None, sym_id: 0 });
+    assert_eq!(io_reference(&prj, &idx, 0, card, PROPERTY), None);
+    // The properties read the same, at the card alone, and are not written.
+    let get = |id: u64, key: &str| properties::get(&prj, &Object::Function(id), key);
+    assert_eq!((get(10, "function.io_address[2]"), get(10, "function.io_location[2]")), ("I0.2".into(), at));
+    assert_eq!(get(12, "function.io_address[2]"), "");
+    assert!(properties::set(&mut prj.clone(), &Object::Function(10), "function.io_address[2]", "I9.9").is_err());
+}
+
+#[test]
+fn a_complete_module_shows_the_values_of_its_own_channels() {
+    use crate::{properties::{self, Object}, symbols::PlcChannelDef, symlib::UserSymbol};
+    for func in [Func::Main { mirror: false }, Func::Plc] {
+        let mut prj = Project::default();
+        prj.symbols.push(UserSymbol { key: "user:di".into(), func, plc_channels: (0..3).map(|i| PlcChannelDef { key: format!("c{i}"), index: i, input: Some(true), ..Default::default() }).collect(), ..Default::default() });
+        prj.pages[0].symbols.push(SymbolInst { id: 10, sym: "user:di".into(), tag: "-A1".into(), pos: p(60., 80.), ..Default::default() });
+        let card = Object::Function(10);
+        for (key, value) in [("function.plc_address[1]", "I0.7"), ("function.plc_comment[1]", "Start"), ("function.plc_address[3]", "I0.0")] {
+            properties::set(&mut prj, &card, key, value).unwrap();
+        }
+        let idx = Index::build(&prj);
+        let symbol = &prj.pages[0].symbols[0];
+        for (key, text) in [("function.io_address[1]", "I0.7"), ("function.io_description[1]", "Start"), ("function.io_location[1]", ""), ("function.io_address[2]", ""),
+            ("function.io_address[3]", "I0.0"), ("function.io_address[4]", "")] {
+            assert_eq!(io_reference(&prj, &idx, 0, symbol, key), Some(Reference { text: text.into(), page: None, sym_id: 0 }), "{func:?} {key}");
+            assert_eq!(properties::get(&prj, &card, key), text, "{func:?} {key}");
+        }
+    }
+}
+
+/// The plug `-A1-X1` of a device, pins 1 and 2, on page 1 and the connector `-X5`, socket 1, on page 2, coupled; the
+/// definition of `-X5` has pin 2 too.
+fn mated() -> Project {
+    install();
+    let pages = vec![Page::new(100, "1", "", crate::model::PageKind::Schematic), Page::new(101, "2", "", crate::model::PageKind::Schematic)];
+    let mut prj = Project { pages: pages.into(), ..Default::default() };
+    for (page, id, sym, tag, label, x) in [(0, 1, "plug_m", "-A1-X1", "1", 60.0), (0, 2, "plug_m", "-A1-X1", "2", 200.0), (0, 3, "plug_m", "-A1-X1", "3", 340.0), (1, 4, "plug_f", "-X5", "1", 60.0)] {
+        prj.pages[page].symbols.push(SymbolInst { id, sym: sym.into(), tag: tag.into(), label: label.into(), pos: p(x, 100.0), ..Default::default() });
+    }
+    prj.next_id = 1000;
+    crate::plugs::define(&mut prj, "-X5", Default::default()).unwrap();
+    crate::plugs::add_pins(&mut prj, "-X5", &["2".to_string()], None).unwrap();
+    crate::plugs::couple(&mut prj, "-A1-X1", "-X5").unwrap();
+    prj
+}
+
+/// The references the symbol `id` shows: text and symbol.
+fn mates(prj: &Project, id: u64) -> Vec<(String, u64)> {
+    let (page, s) = prj.pages.iter().enumerate().find_map(|(i, p)| Some((i, p.symbols.iter().find(|s| s.id == id)?))).unwrap();
+    super::shown(prj, &Index::build(prj), page, &prj.symbol(&s.sym).unwrap(), s).into_iter().map(|r| (r.text, r.sym_id)).collect()
+}
+
+#[test]
+fn mated_pins_of_two_tags_refer_to_each_other() {
+    let mut prj = mated();
+    let at = |prj: &Project, page: usize, sym: usize, from: usize| crate::properties::position_from(prj, page, prj.pages[page].symbols[sym].pos, from);
+    assert_eq!(mates(&prj, 1), [(format!("-X5 {}", at(&prj, 1, 0, 0)), 4)]);
+    assert_eq!(mates(&prj, 4), [(format!("-A1-X1 {}", at(&prj, 0, 0, 1)), 1)]);
+    // Pin 2 is only defined, a pin 3 the counterpart does not have.
+    assert_eq!((mates(&prj, 2), mates(&prj, 3)), (vec![("-X5".to_string(), 0)], vec![]));
+    // The coupling follows a new tag of the plug and a new designation of the pin.
+    crate::ops::rename_device(&mut prj, "-X5", "-X6");
+    assert!(mates(&prj, 1)[0].0.starts_with("-X6 "));
+    prj.pages[1].symbols[0].label = "3".into();
+    crate::model::plugs::relabelled(&mut prj, 4, "1");
+    assert_eq!((mates(&prj, 1).len(), mates(&prj, 3)[0].1), (0, 4));
+    // Named by one side only it does not mate, uncoupled neither.
+    let one_sided = { let mut p = prj.clone(); p.plugs.get_mut("-X6").unwrap().mate = None; p };
+    assert!(mates(&one_sided, 3).is_empty() && mates(&one_sided, 4).is_empty());
+    crate::plugs::uncouple(&mut prj, "-X6");
+    assert!(mates(&prj, 3).is_empty() && mates(&prj, 4).is_empty());
+}
+
+#[test]
+fn a_mating_pin_placed_several_times_is_listed_in_schematic_order() {
+    let mut prj = mated();
+    let mut add = |page: usize, id: u64, sym: &str, x: f32| {
+        prj.pages[page].symbols.push(SymbolInst { id, sym: sym.into(), tag: "-X5".into(), label: "1".into(), pos: p(x, 100.0), ..Default::default() });
+    };
+    // Its male side does not mate with a male pin.
+    add(1, 5, "plug_m", 100.0);
+    add(0, 6, "plug_f", 380.0);
+    let ids = |prj: &Project, id: u64| mates(prj, id).into_iter().map(|m| m.1).collect::<Vec<_>>();
+    assert_eq!(ids(&prj, 1), [6, 4]);
+    prj.xref.first_only = true;
+    assert_eq!(ids(&prj, 1), [6]);
+    prj.pages[0].symbols[0].values.insert(DISPLAY_PROPERTY.into(), "Never".into());
+    assert_eq!((ids(&prj, 1), ids(&prj, 4)), (vec![], vec![1]), "each side has its own switch");
+}
+
+#[test]
+fn plugs_without_a_coupling_and_the_two_sides_of_one_tag_show_no_references() {
+    let mut prj = mated();
+    crate::plugs::uncouple(&mut prj, "-X5");
+    prj.pages[1].symbols[0].tag = "-A1-X1".into();
+    assert!((1..=4).all(|id| mates(&prj, id).is_empty()));
+}
+
+/// Each pin asks in every frame: the pages of the counterpart are read once for all of them.
+#[test]
+fn thousands_of_mated_pins_are_found_at_once() {
+    let mut prj = mated();
+    for i in 0..5000u64 {
+        for (page, sym, tag, first) in [(0, "plug_m", "-A1-X1", 10_000), (1, "plug_f", "-X5", 20_000)] {
+            prj.pages[page].symbols.push(SymbolInst { id: first + i, sym: sym.into(), tag: tag.into(), label: format!("P{i}"), pos: p((i % 100) as f32 * 4.0, (i / 100) as f32 * 4.0), ..Default::default() });
+        }
+    }
+    let idx = Index::build(&prj);
+    let started = std::time::Instant::now();
+    let found = prj.pages[0].symbols.iter().filter(|s| s.id >= 10_000).filter(|s| super::shown(&prj, &idx, 0, &prj.symbol(&s.sym).unwrap(), s).iter().any(|r| r.sym_id == s.id + 10_000)).count();
+    assert_eq!(found, 5000);
+    assert!(started.elapsed() < openecraft_base::timing::limit(std::time::Duration::from_secs(2)));
 }

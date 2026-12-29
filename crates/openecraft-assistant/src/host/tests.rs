@@ -167,8 +167,17 @@ fn the_editor_host_offers_the_library_tools_with_a_folder_and_answers_as_the_sha
 
     // The answers are those of the shared functions the command line calls.
     let history = host.call("library_history", &args(json!({ "kind": "symbol" }))).unwrap();
-    let expected = openecraft_core::store::history::answer(Some(&openecraft_core::store::history::library(&*fs, &dir)), &prj, Some("symbol"), None).unwrap();
+    let expected = openecraft_core::store::history::answer(Some(&openecraft_core::store::history::library(&*fs, &dir)), &prj, Some("symbol"), None, None).unwrap();
     assert_eq!(history, expected);
+    assert!(names.contains(&"project_history".to_string()));
+    assert_eq!(host.effect("project_history", &args(json!({}))), Some(Effect::Read));
+    let operations = host.call("project_history", &args(json!({ "limit": 5 }))).unwrap();
+    let query = openecraft_core::store::journal_history::Query { limit: 5, ..Default::default() };
+    assert_eq!(operations, openecraft_core::store::journal_history::query(&*fs, &dir, &query));
+    assert!(names.contains(&"list_deletions".to_string()));
+    assert_eq!(host.effect("list_deletions", &args(json!({}))), Some(Effect::Read));
+    let deleted = host.call("list_deletions", &args(json!({ "other": serde_json::to_value(&prj).unwrap() }))).unwrap();
+    assert_eq!(deleted["deleted"], json!([]), "{deleted}");
     let source = company.parent().unwrap().display().to_string();
     let dry = host.call("sync_library", &args(json!({ "source": source, "dry_run": true }))).unwrap();
     assert_eq!(dry, library_sync::sync(&*fs, &prj, Some(&dir), Path::new(&source), true, &[]).unwrap().answer);
@@ -178,6 +187,34 @@ fn the_editor_host_offers_the_library_tools_with_a_folder_and_answers_as_the_sha
     assert!(host.project.changed);
     assert!(work.prj.symbols.iter().any(|s| s.key == "user:new"));
     assert_eq!(work.notes.len(), 1, "the notes for the save are left before the take");
+}
+
+#[test]
+fn an_agent_of_the_editor_sends_library_items_only_to_the_master_of_the_project() {
+    use openecraft_core::model::symlib::UserSymbol;
+    use openecraft_core::store::layout::ProjectFolderStore;
+    use openecraft_core::store::ProjectStore;
+    let plugins = Plugins::new(Vec::<String>::new());
+    let fs: Fs = openecraft_core::fsys::MemoryFs::shared();
+    let (plant, company) = (PathBuf::from("/mem/publish/plant/Plant.oecproj"), PathBuf::from("/mem/publish/company/Company.oecproj"));
+    let mut prj = demo_project();
+    ProjectFolderStore::create_in(&fs, &company, &prj).unwrap();
+    prj.symbols.push(UserSymbol { key: "user:new".into(), name: "New".into(), ..Default::default() });
+    let target = company.parent().unwrap().display().to_string();
+    prj.standards.masters.insert("general".into(), target.clone());
+    ProjectFolderStore::create_in(&fs, &plant, &prj).unwrap();
+    let mut work = Folder { prj, fs: fs.clone(), dir: plant.parent().unwrap().to_path_buf(), notes: Vec::new() };
+    let mut host = EditorHost::new(&plugins, &mut work, 0, Vec::new());
+    assert!(editor_offer().offers("publish_library"));
+    assert_eq!(host.effect("publish_library", &Map::new()), Some(Effect::Read), "a list unless told otherwise");
+    assert_eq!(host.effect("publish_library", &args(json!({ "dry_run": false }))), Some(Effect::Change));
+    let refused = host.call("publish_library", &args(json!({ "target": "/mem/elsewhere", "dry_run": false }))).unwrap_err();
+    assert_eq!(openecraft_api::kind_of(&refused), openecraft_api::ErrorKind::Refused);
+    let sent = host.call("publish_library", &args(json!({ "target": target, "items": "symbol:user:new", "dry_run": false }))).unwrap();
+    assert_eq!(sent["sent"], 1, "{sent}");
+    assert!(!host.project.changed, "the project stays as it is");
+    let master = ProjectFolderStore::open_in(&fs, &company).unwrap().load().unwrap().project;
+    assert!(master.symbols.iter().any(|s| s.key == "user:new"));
 }
 
 #[test]
@@ -301,16 +338,24 @@ fn the_editor_preview_draws_the_open_page_even_when_others_share_its_name() {
     }
 }
 
-/// The editor reads no check scheme file: it offers the scheme as JSON and refuses a file name.
+/// The editor reads no check scheme file: it takes a scheme of the project by its name or ID, or the JSON of one.
 #[test]
-fn the_check_scheme_is_json_in_the_editor() {
+fn the_check_scheme_is_one_of_the_project_or_json_in_the_editor() {
     let args = |v: Value| v.as_object().unwrap().clone();
-    assert!(names_file("check", &args(serde_json::json!({ "scheme": "strict.json" }))));
+    assert!(!names_file("check", &args(serde_json::json!({ "scheme": "strict" }))), "a scheme of the project by its name");
     assert!(!names_file("check", &args(serde_json::json!({ "scheme": "{\"disabled\": []}" }))));
     assert!(!names_file("check", &args(serde_json::json!({ "pages": "1" }))));
     let check = output::find("check").unwrap();
     let scheme = host_params("check", check.params).into_iter().find(|p| p.name == "scheme").unwrap();
-    assert!(scheme.help.contains("headless server"));
+    assert!(scheme.help.contains("headless server") && scheme.help.contains("name or ID"));
+    let plugins = Plugins::new(Vec::<String>::new());
+    let mut prj = demo_project();
+    prj.check_settings.add(openecraft_core::model::checks::CheckScheme { name: "strict".into(), ..Default::default() });
+    let mut host = ProjectHost::new(&plugins, &mut prj);
+    assert!(host.call("check", &args(json!({ "scheme": "strict" }))).unwrap()["issues"].is_array());
+    assert_eq!(host.effect("check", &args(json!({ "scheme": "strict.json" }))), Some(Effect::Read));
+    let unknown = host.call("check", &args(json!({ "scheme": "strict.json" }))).unwrap_err();
+    assert!(unknown.contains("strict.json"), "{unknown}");
 }
 
 #[test]
@@ -328,4 +373,115 @@ fn the_editor_host_sets_and_generates_report_blocks() {
     assert_eq!(host.call("generate_report_blocks", &Map::new()).unwrap(), json!({ "pages": 2 }));
     assert!(host.project.changed);
     assert_eq!(prj.pages.iter().filter(|p| p.report.as_ref().is_some_and(|r| r.block == "Cables")).count(), 2);
+}
+
+/// `close_page` closes the tab of the page named or shown, or the other tabs; the last tab
+/// stays, and a page without a tab is no tab to close (#1151).
+#[test]
+fn the_editor_host_closes_page_tabs() {
+    let plugins = Plugins::new(Vec::<String>::new());
+    let mut prj = demo_project();
+    let ids: Vec<u64> = prj.pages.iter().take(4).map(|p| p.id).collect();
+    let names: Vec<String> = prj.pages.iter().map(openecraft_core::structure::page_full_name).collect();
+    let mut host = EditorHost::new(&plugins, &mut prj, 1, Vec::new()).with_tabs(ids[..3].to_vec());
+    assert_eq!(host.effect("close_page", &Map::new()), Some(Effect::Read));
+    assert!(editor_offer().offers("close_page"));
+    // A page that is not shown: the page shown stays.
+    let closed = host.call("close_page", &args(json!({ "page": names[2] }))).unwrap();
+    assert_eq!(closed, json!({ "closed": [names[2]], "open": [names[0], names[1]], "page": names[1] }));
+    assert_eq!((host.tabs.clone(), host.closed.clone(), host.show.clone()), (vec![ids[0], ids[1]], vec![ids[2]], None));
+    // The page shown: the tab in its place is shown, here the one before it.
+    host.call("close_page", &Map::new()).unwrap();
+    assert_eq!((host.page, host.show.clone(), host.tabs.clone()), (0, Some((0, Vec::new())), vec![ids[0]]));
+    let last = host.call("close_page", &Map::new()).unwrap_err();
+    assert_eq!(openecraft_api::kind_of(&last), openecraft_api::ErrorKind::Refused);
+    let none = host.call("close_page", &args(json!({ "page": names[3] }))).unwrap_err();
+    assert_eq!(openecraft_api::kind_of(&none), openecraft_api::ErrorKind::NotFound);
+    // Every other tab.
+    host.tabs = ids.clone();
+    let kept = host.call("close_page", &args(json!({ "page": names[2], "others": true }))).unwrap();
+    assert_eq!((host.tabs.clone(), host.page), (vec![ids[2]], 2), "the page kept is shown");
+    assert_eq!(kept["open"], json!([names[2]]));
+    assert!(host.call("close_page", &args(json!({ "page": names[2], "others": true }))).is_err(), "no other tab to close");
+}
+
+/// `save_project` of the editor is a change to allow; a project without a file of its own is
+/// not saved (#1151).
+#[test]
+fn the_editor_host_saves_only_a_project_with_its_file() {
+    let plugins = Plugins::new(Vec::<String>::new());
+    let mut prj = demo_project();
+    let mut host = EditorHost::new(&plugins, &mut prj, 0, Vec::new());
+    assert_eq!(host.effect("save_project", &Map::new()), Some(Effect::Change));
+    assert!(host.tools().iter().any(|t| t.name == "save_project"));
+    assert_eq!(elsewhere(host.elsewhere(), "save_project"), None);
+    assert_eq!(host.call("save_project", &Map::new()).unwrap_err(), NO_FILE);
+    assert!(!host.save);
+    assert!(host.call("save_project", &args(json!({ "path": "x.oec" }))).is_err(), "no other file");
+    assert!(host.instructions().contains("save_project") && host.instructions().contains("close_page"));
+}
+
+/// The user is editing: no page tab closes under the edit.
+#[test]
+fn the_editor_host_closes_no_tab_while_the_user_is_editing() {
+    let plugins = Plugins::new(Vec::<String>::new());
+    let mut work = Editing(demo_project());
+    let ids: Vec<u64> = work.0.pages.iter().take(2).map(|p| p.id).collect();
+    let mut host = EditorHost::new(&plugins, &mut work, 0, Vec::new()).with_tabs(ids);
+    assert!(host.call("close_page", &Map::new()).unwrap_err().contains("editing"));
+    assert!(host.closed.is_empty());
+}
+
+/// A plugin whose translator must not be asked.
+struct NeverAsked;
+
+impl openecraft_api::Plugin for NeverAsked {
+    fn info(&self) -> openecraft_api::Info {
+        openecraft_api::Info { id: "never".into(), name: openecraft_api::Text::Owned("Never".into()), version: "1".into(), description: openecraft_api::Text::Owned(String::new()) }
+    }
+
+    fn register(&self, reg: &mut openecraft_api::Registry) -> Result<(), String> {
+        reg.translator("never", "Never", "", |_, _, _| panic!("a translator asked on the window's thread"));
+        Ok(())
+    }
+}
+
+/// A translator may wait for a service: the editor's agents do not run it on the window's thread, also not in a batch.
+#[test]
+fn the_editor_host_runs_no_translator() {
+    let mut plugins = Plugins::new(Vec::<String>::new());
+    plugins.add(&NeverAsked, Origin::External("never".into())).unwrap();
+    let mut prj = demo_project();
+    prj.languages.source = "en".into();
+    prj.languages.targets = vec!["de".into()];
+    let mut host = EditorHost::new(&plugins, &mut prj, 0, Vec::new());
+    assert!(!host.tools().iter().any(|t| t.name == "machine_translate"));
+    let e = host.call("machine_translate", &args(json!({ "language": "de" }))).unwrap_err();
+    assert_eq!(openecraft_api::kind_of(&e), openecraft_api::ErrorKind::Refused);
+    assert!(e.contains("Languages pane"), "{e}");
+    assert!(host.call("run_translation", &args(json!({ "translator": "never" }))).unwrap_err().contains("fill_translations"));
+    let batch = args(json!({ "steps": [{ "command": "machine_translate", "args": { "language": "de" } }] }));
+    assert_eq!(openecraft_api::kind_of(&host.call("batch", &batch).unwrap_err()), openecraft_api::ErrorKind::Refused);
+    // Nor in a program, whose other calls stay allowed.
+    for code in ["oec.run_translation({ translator: 'never', dry_run: true })", "oec.machine_translate({ language: 'de' })"] {
+        let e = host.call("run_code", &args(json!({ "code": code }))).unwrap_err();
+        assert!(openecraft_api::kind_of(&e) == openecraft_api::ErrorKind::Refused && e.contains("Languages pane"), "{e}");
+    }
+    host.call("run_code", &args(json!({ "code": "oec.run_translation({ dry_run: true })" }))).unwrap();
+}
+
+/// Only the user says which plugins start: an agent has no tool that answers the question or opens it, also not as a step.
+#[test]
+fn the_editor_host_has_no_way_to_answer_for_a_plugin() {
+    let plugins = Plugins::new(Vec::<String>::new());
+    let mut prj = demo_project();
+    let mut host = EditorHost::new(&plugins, &mut prj, 0, Vec::new());
+    let named: Vec<String> = host.tools().iter().map(|t| t.name.clone()).filter(|n| n.contains("trust") || n.starts_with("plugin")).collect();
+    assert!(named.is_empty(), "{named:?}");
+    for tool in ["plugin_trust", "plugin_install", "plugin_update", "plugin_sign", "plugin_key", "plugins"] {
+        assert!(plugins.command(tool).is_none() && elsewhere(host.elsewhere(), tool).is_some(), "{tool}");
+        assert!(host.call(tool, &args(json!({ "id": "notes", "digest": "00" }))).is_err(), "{tool}");
+        let batch = args(json!({ "steps": [{ "command": tool, "args": { "id": "notes", "digest": "00" } }] }));
+        assert!(host.call("batch", &batch).is_err(), "{tool}");
+    }
 }

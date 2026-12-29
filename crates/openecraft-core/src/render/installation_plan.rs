@@ -243,7 +243,7 @@ fn draw(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &Page, level: u64,
         let up = i.facing.map(|f| p(-f[0], -f[1]));
         // Devices of circuits the legend does not list (in neighbouring rooms) stay black.
         symbol_filled(d, prj, (&i.symbol, &i.variant, &i.options), &i.values, c, up, ink_of(k.filter(|k| shown.contains(k))), sym);
-        write_device_lines(d, view, i, c, up, sym);
+        write_device_lines(d, prj, view, i, c, up, sym);
         if let Some(page) = k.and_then(|k| circuits[k].page) {
             d.link(p(c.x - sym, c.y - sym), p(c.x + sym, c.y + sym), page);
         }
@@ -261,10 +261,10 @@ fn draw(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &Page, level: u64,
 
 /// The lines written beside a device: its tag (when the page shows tags), the marks of
 /// its option values and its text.
-pub(crate) fn device_lines(view: &PlanView, i: &installation::Placed) -> Vec<String> {
+pub(crate) fn device_lines(prj: &Project, view: &PlanView, i: &installation::Placed) -> Vec<String> {
     let mut out = Vec::new();
     if view.tags && !i.tag.is_empty() {
-        out.push(view.tag_parts.apply(&i.tag));
+        out.push(prj.structures.notation.show(&view.tag_parts.apply(&i.tag)));
     }
     if !i.marks.is_empty() {
         out.push(i.marks.join(" "));
@@ -276,8 +276,8 @@ pub(crate) fn device_lines(view: &PlanView, i: &installation::Placed) -> Vec<Str
 }
 
 /// Writes the [`device_lines`] of `i` beside its symbol of radius `sym` at `c` facing `up`.
-fn write_device_lines(d: &mut dyn Draw, view: &PlanView, i: &installation::Placed, c: P, up: Option<P>, sym: f32) {
-    let lines = device_lines(view, i);
+fn write_device_lines(d: &mut dyn Draw, prj: &Project, view: &PlanView, i: &installation::Placed, c: P, up: Option<P>, sym: f32) {
+    let lines = device_lines(prj, view, i);
     if lines.is_empty() {
         return;
     }
@@ -647,8 +647,26 @@ impl Draw for Clip<'_> {
     fn measure(&self, part: &str, text: &str, size: f32) -> f32 {
         self.d.measure(part, text, size)
     }
+    fn measure_to(&self, text: &str, ends: &[usize], size: f32) -> Vec<f32> {
+        self.d.measure_to(text, ends, size)
+    }
+    fn links(&self) -> bool {
+        self.d.links()
+    }
     fn layer(&mut self, name: Option<&str>) {
         self.d.layer(name);
+    }
+    fn item(&mut self, id: Option<u64>) {
+        self.d.item(id);
+    }
+    fn begin_symbol(&mut self, def: &SymbolDef, s: &SymbolInst) {
+        self.d.begin_symbol(def, s);
+    }
+    fn end_symbol(&mut self) {
+        self.d.end_symbol();
+    }
+    fn detail(&mut self, size: Option<f32>) {
+        self.d.detail(size);
     }
 }
 
@@ -682,6 +700,18 @@ impl Draw for Scaled<'_> {
     fn text(&mut self, pos: P, text: &str, size: f32, h: Anchor, v: VAnchor, ink: Ink) {
         let pos = self.at(pos);
         self.d.text(pos, text, size * self.k, h, v, ink);
+    }
+    fn item(&mut self, id: Option<u64>) {
+        self.d.item(id);
+    }
+    fn begin_symbol(&mut self, def: &SymbolDef, s: &SymbolInst) {
+        self.d.begin_symbol(def, s);
+    }
+    fn end_symbol(&mut self) {
+        self.d.end_symbol();
+    }
+    fn detail(&mut self, size: Option<f32>) {
+        self.d.detail(size.map(|s| s * self.k));
     }
 }
 

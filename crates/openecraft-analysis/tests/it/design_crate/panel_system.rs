@@ -1,13 +1,8 @@
-#![allow(unused_imports)]
 use openecraft_core::panel::system::*;
 // uses of the module
 use openecraft_core::panel::EnclosureExt;
-use openecraft_core::panel::{Enclosure, Face, ItemKind, PLATE_THICKNESS};
+use openecraft_core::panel::{Enclosure, Face};
 use openecraft_core::climate::Material;
-use openecraft_core::parts::mechanics::{self, SystemData};
-use openecraft_core::parts::vec3::V3;
-use openecraft_i18n::tr;
-use openecraft_core::model::panel::Build;
 use openecraft_core::panel::{layout_material, new_enclosure};
 use openecraft_core::sample::demo_project;
 
@@ -115,7 +110,7 @@ fn a_makers_enclosure_keeps_its_part() {
 #[test]
 fn a_plinth_delivered_with_the_enclosure_is_no_part_of_its_own() {
     let mut prj = openecraft_core::model::Project::default();
-    let db = openecraft_core::parts::PartsDb { parts: openecraft_core::parts::bundled::default_parts() };
+    let db = openecraft_core::parts::PartsDb::new(openecraft_core::parts::bundled::default_parts());
     openecraft_core::parts::ensure_in_project(&mut prj, &db, "HAG.FR25S2");
     let e = new_enclosure(&mut prj, "HAG.FR25S2", "+HV");
     assert_eq!((e.part.as_str(), e.width, e.height, e.depth), ("HAG.FR25S2", 1300.0, 1850.0, 275.0));

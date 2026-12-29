@@ -33,6 +33,39 @@ impl Level {
     }
 }
 
+/// The type of check of a kind of message (F15.2): when its messages are looked for.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CheckType {
+    /// Not looked for: folded into the level [`Level::Off`] on load ([`CheckScheme::fold_none`]).
+    None,
+    /// After every edit, in the background.
+    Online,
+    /// An edit that makes such a message is refused.
+    Prevent,
+    /// Only by the run of its module (panel layout, harness, fluid).
+    Module,
+    /// On a check run (the type of a kind without one); a type of a newer build is taken as this one.
+    #[default]
+    #[serde(other)]
+    Offline,
+}
+
+impl CheckType {
+    pub const ALL: [CheckType; 5] = [CheckType::None, CheckType::Offline, CheckType::Online, CheckType::Prevent, CheckType::Module];
+
+    /// The word of the type in the command `set_message_type`.
+    pub fn key(self) -> &'static str {
+        match self {
+            CheckType::None => "none",
+            CheckType::Offline => "offline",
+            CheckType::Online => "online",
+            CheckType::Prevent => "prevent",
+            CheckType::Module => "module",
+        }
+    }
+}
+
 /// A finding accepted as checked, the state record of its key (roadmap 2.34): hidden from
 /// the open messages as long as the check finds it with the same key (same check, objects
 /// and discriminator, by default the arguments of the message).
@@ -55,11 +88,104 @@ pub struct Accepted {
     /// project is written in [`crate::model::NEWEST_FORMAT`].
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub keyed: bool,
+    /// What the message said when it was accepted (`Issue::content_key`); empty: not known. With
+    /// [`CheckSettings::reopen_changed`] a message that says something else now is open again.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub content: String,
+}
+
+impl Accepted {
+    /// The acceptance holds for `issue`, found with the key of this record: also when the message
+    /// says something else now, unless `reopen_changed` asks otherwise.
+    pub fn holds_for(&self, issue_content: &str, reopen_changed: bool) -> bool {
+        !reopen_changed || self.content.is_empty() || self.content == issue_content
+    }
+}
+
+/// What programs (scripts, plugins, AI agents) may change of the check settings
+/// (`openecraft_core::signoff`). Only a person changes it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AgentPolicy {
+    /// Everything; each change is recorded ([`AgentChange`]).
+    #[default]
+    All,
+    /// The safety checks and rule sets only by a suggestion a person confirms, the rest as [`AgentPolicy::All`].
+    SuggestSafety,
+    /// Nothing, only suggestions; a value of a newer build is taken as this one.
+    #[serde(other)]
+    None,
+}
+
+impl AgentPolicy {
+    pub const ALL: [AgentPolicy; 3] = [AgentPolicy::All, AgentPolicy::SuggestSafety, AgentPolicy::None];
+
+    /// The word of the setting in the command `set_agent_check_policy`.
+    pub fn key(self) -> &'static str {
+        match self {
+            AgentPolicy::All => "all",
+            AgentPolicy::SuggestSafety => "suggest_safety",
+            AgentPolicy::None => "none",
+        }
+    }
+
+    fn is_default(&self) -> bool {
+        *self == AgentPolicy::default()
+    }
+}
+
+/// A change of the check settings a program made: written by `openecraft_core::signoff`, never by the program.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AgentChange {
+    /// A random number, so that a merge keeps the changes of both sides.
+    pub id: u64,
+    /// What kind of setting: `check`, `level`, `type`, `trades`, `scheme`, `scheme_in_use`, `reopen_changed`,
+    /// `rule_set`, `safety_function` (its required performance level) or `accepted`.
+    pub setting: String,
+    /// The check, message code, scheme, rule set or finding.
+    pub name: String,
+    /// It changed what a safety check or safety function finds, or the rule sets: shown first.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub safety: bool,
+    /// The values as the commands write them; empty: none.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub before: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub after: String,
+    /// The plugin, script or front end that made it.
+    pub by: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub date: String,
+}
+
+/// A change of the check settings or an acceptance a program suggests: a command a person lets run.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Suggestion {
+    /// A random number, so that a merge keeps the suggestions of both sides.
+    pub id: u64,
+    pub command: String,
+    pub args: serde_json::Map<String, serde_json::Value>,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub reason: String,
+    pub by: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub date: String,
 }
 
 /// The name of the scheme the checks switched off and the message levels of a project of an
 /// earlier version become, and of the one a change of a project without a scheme makes.
 pub const OWN: &str = "project";
+
+/// Built-in checks that run only where the scheme the project uses switches them on.
+// shortcut: a list of built-in names, plugins cannot declare such a check; give `Check` a flag when one needs it.
+pub const OFF_BY_DEFAULT: &[&str] = &["jumpered_open_points"];
+
+/// The check runs where no scheme says anything about it.
+pub fn on_by_default(check: &str) -> bool {
+    !OFF_BY_DEFAULT.contains(&check)
+}
 
 /// What a check scheme says about one check.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -107,12 +233,43 @@ pub struct CheckScheme {
     /// Message code (`Issue::code`) → level it is shown with.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub levels: BTreeMap<String, Level>,
+    /// Message code or check name → type of check (F15.2); missing: [`CheckType::Offline`]. Builds without it run
+    /// every kind offline.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub types: BTreeMap<String, CheckType>,
+    /// The trades whose checks run (F15.2, `Check::trade`: `electrical`, `fluid`, …); empty: every trade. A check
+    /// of no trade runs under every scheme.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub trades: Vec<String>,
 }
 
 impl CheckScheme {
+    /// The type of check of the messages of code `code` (`check.hash`): that of the kind, else that of its check.
+    pub fn check_type(&self, code: &str) -> CheckType {
+        self.types.get(code).or_else(|| self.types.get(code.split('.').next().unwrap_or_default())).copied().unwrap_or_default()
+    }
+
+    /// Some kind of message of `check`, or the check itself, is set to prevent errors.
+    pub fn prevents(&self, check: &str) -> bool {
+        self.types.iter().any(|(key, t)| *t == CheckType::Prevent && key.split('.').next() == Some(check))
+    }
+
+    /// The kinds set to [`CheckType::None`] become the level [`Level::Off`], so that one field says "not shown".
+    pub fn fold_none(&mut self) {
+        let none: Vec<String> = self.types.iter().filter(|(_, t)| **t == CheckType::None).map(|(k, _)| k.clone()).collect();
+        for key in none {
+            self.types.remove(&key);
+            if key.contains('.') {
+                self.levels.insert(key, Level::Off);
+            } else {
+                self.change(&key, |e| e.severity = Some(Level::Off));
+            }
+        }
+    }
+
     /// The check runs under this scheme.
     pub fn enabled(&self, check: &str) -> bool {
-        self.checks.get(check).is_none_or(|e| e.enabled)
+        self.checks.get(check).map_or(on_by_default(check), |e| e.enabled)
     }
 
     /// The level of the messages of code `code` (`check.hash`): that of the kind of message,
@@ -123,9 +280,10 @@ impl CheckScheme {
 
     /// Changes the entry of `check`; an entry that says nothing goes.
     pub fn change(&mut self, check: &str, f: impl FnOnce(&mut CheckEntry)) {
-        let entry = self.checks.entry(check.to_string()).or_default();
+        let default = CheckEntry { enabled: on_by_default(check), ..CheckEntry::default() };
+        let entry = self.checks.entry(check.to_string()).or_insert_with(|| default.clone());
         f(entry);
-        if *entry == CheckEntry::default() {
+        if *entry == default {
             self.checks.remove(check);
         }
     }
@@ -160,21 +318,31 @@ pub struct CheckSettings {
     pub schemes: Vec<CheckScheme>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub accepted: Vec<Accepted>,
+    /// An accepted message comes back as open when its text changes (a device or pin renamed, a
+    /// value changed), instead of staying accepted while its check finds it about the same
+    /// objects (#1150). Builds without it keep such a message accepted.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub reopen_changed: bool,
+    /// What programs may change here. Builds without it drop it, and what is below, when they save.
+    #[serde(skip_serializing_if = "AgentPolicy::is_default")]
+    pub agents: AgentPolicy,
+    /// What programs changed here, oldest first.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub agent_changes: Vec<AgentChange>,
+    /// What programs suggest and nobody decided yet.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub suggestions: Vec<Suggestion>,
 }
 
 impl CheckSettings {
     pub fn is_default(&self) -> bool {
-        self.disabled.is_empty() && self.levels.is_empty() && self.scheme_id.is_empty() && self.scheme_name.is_empty() && self.schemes.is_empty() && self.accepted.is_empty()
+        self.disabled.is_empty() && self.levels.is_empty() && self.scheme_id.is_empty() && self.scheme_name.is_empty() && self.schemes.is_empty() && self.accepted.is_empty() && !self.reopen_changed && self.agents.is_default() && self.agent_changes.is_empty() && self.suggestions.is_empty()
     }
 
-    /// The scheme the project uses, none when it names none or one it lacks.
-    pub fn active(&self) -> Option<&CheckScheme> {
-        (!self.scheme_id.is_empty()).then(|| self.schemes.iter().find(|s| s.id == self.scheme_id)).flatten()
-    }
-
-    /// The scheme with the ID `key`, else the one named `key`.
-    pub fn find(&self, key: &str) -> Option<&CheckScheme> {
-        self.schemes.iter().find(|s| s.id == key).or_else(|| self.schemes.iter().find(|s| s.name == key))
+    /// The acceptance stored for the finding of the key `id` or the key `former` it had before
+    /// (`Issue::finding_key`, `Issue::former_key`), whether it still holds or not.
+    pub fn acceptance_of(&self, id: &str, former: Option<&str>) -> Option<&Accepted> {
+        self.accepted.iter().find(|a| a.id == id || former == Some(a.id.as_str()))
     }
 
     /// An ID for a new scheme named `name`: a UUIDv7, as every library item added gets; the
@@ -255,38 +423,6 @@ impl CheckSettings {
         }
     }
 
-    /// The check runs.
-    pub fn is_enabled(&self, check: &str) -> bool {
-        !self.disabled.iter().any(|d| d == check) && self.active().is_none_or(|s| s.enabled(check))
-    }
-
-    /// The level messages of code `code` are shown with, none: their own.
-    pub fn level(&self, code: &str) -> Option<Level> {
-        let check = || self.active().and_then(|s| s.checks.get(code.split('.').next().unwrap_or_default())).and_then(|e| e.severity);
-        self.active().and_then(|s| s.levels.get(code).copied()).or_else(|| self.levels.get(code).copied()).or_else(check)
-    }
-
-    /// The names of the checks switched off, sorted.
-    pub fn disabled_checks(&self) -> Vec<String> {
-        let mut out = self.active().map(CheckScheme::disabled).unwrap_or_default();
-        out.extend(self.disabled.iter().cloned());
-        out.sort();
-        out.dedup();
-        out
-    }
-
-    /// The levels of the kinds of messages.
-    pub fn message_levels(&self) -> BTreeMap<String, Level> {
-        let mut out = self.levels.clone();
-        out.extend(self.active().map(|s| s.levels.clone()).unwrap_or_default());
-        out
-    }
-
-    /// The category of the messages of `check`; empty: none.
-    pub fn category(&self, check: &str) -> &str {
-        self.active().and_then(|s| s.checks.get(check)).map(|e| e.category.as_str()).unwrap_or_default()
-    }
-
     /// Switches a check on or off in the scheme the project uses.
     pub fn set_enabled(&mut self, check: &str, on: bool) {
         self.upgrade();
@@ -301,6 +437,18 @@ impl CheckSettings {
             Some(l) => levels.insert(code.to_string(), l),
             None => levels.remove(code),
         };
+    }
+
+    /// Changes the type of check of a kind of message or a check in the scheme the project uses; none and
+    /// [`CheckType::Offline`] take the change back, [`CheckType::None`] becomes the level [`Level::Off`].
+    pub fn set_check_type(&mut self, code: &str, t: Option<CheckType>) {
+        self.upgrade();
+        let scheme = self.active_mut();
+        match t {
+            None | Some(CheckType::Offline) => scheme.types.remove(code),
+            Some(t) => scheme.types.insert(code.to_string(), t),
+        };
+        scheme.fold_none();
     }
 
     /// Switches off exactly the checks `names` in the scheme the project uses.
@@ -321,6 +469,95 @@ impl CheckSettings {
         self.active_mut().levels = levels;
     }
 }
+
+/// The check settings as they apply: with the scheme the project uses, whichever standard it comes from
+/// ([`super::Project::checks`]).
+#[derive(Clone, Copy, Debug)]
+pub struct Checks<'a> {
+    pub settings: &'a CheckSettings,
+    /// The scheme the project uses; none when it names none or one no standard has.
+    pub scheme: Option<&'a CheckScheme>,
+}
+
+impl<'a> Checks<'a> {
+    /// The check runs.
+    pub fn is_enabled(&self, check: &str) -> bool {
+        !self.settings.disabled.iter().any(|d| d == check) && self.scheme.map_or(on_by_default(check), |s| s.enabled(check))
+    }
+
+    /// The checks of `trade` run under the scheme the project uses ([`CheckScheme::trades`]); a check of no trade always does.
+    pub fn keeps_trade(&self, trade: &str) -> bool {
+        trade.is_empty() || self.scheme.is_none_or(|s| s.trades.is_empty() || s.trades.iter().any(|t| t == trade))
+    }
+
+    /// The level messages of code `code` are shown with, none: their own.
+    pub fn level(&self, code: &str) -> Option<Level> {
+        let check = || self.scheme.and_then(|s| s.checks.get(code.split('.').next().unwrap_or_default())).and_then(|e| e.severity);
+        self.scheme.and_then(|s| s.levels.get(code).copied()).or_else(|| self.settings.levels.get(code).copied()).or_else(check)
+    }
+
+    /// The names of the checks switched off, sorted.
+    pub fn disabled_checks(&self) -> Vec<String> {
+        let mut out = self.scheme.map(CheckScheme::disabled).unwrap_or_default();
+        out.extend(self.settings.disabled.iter().cloned());
+        out.sort();
+        out.dedup();
+        out
+    }
+
+    /// The levels of the kinds of messages.
+    pub fn message_levels(&self) -> BTreeMap<String, Level> {
+        let mut out = self.settings.levels.clone();
+        out.extend(self.scheme.map(|s| s.levels.clone()).unwrap_or_default());
+        out
+    }
+
+    /// The category of the messages of `check`; empty: none.
+    pub fn category(&self, check: &str) -> &'a str {
+        self.scheme.and_then(|s| s.checks.get(check)).map(|e| e.category.as_str()).unwrap_or_default()
+    }
+
+    /// The type of check of the messages of code `code` in the scheme the project uses.
+    pub fn check_type(&self, code: &str) -> CheckType {
+        self.scheme.map(|s| s.check_type(code)).unwrap_or_default()
+    }
+}
+
+impl super::Project {
+    /// The check settings with the scheme the project uses. Looked up once: a loop over messages keeps it.
+    pub fn checks(&self) -> Checks<'_> {
+        let settings = &self.check_settings;
+        let scheme = self.key_of_id(KIND, &settings.scheme_id).and_then(|name| self.check_scheme(&name));
+        Checks { settings, scheme }
+    }
+
+    /// The check scheme `name`, from the standard it resolves from.
+    pub fn check_scheme(&self, name: &str) -> Option<&CheckScheme> {
+        self.resolve_with(KIND, name, |s| s.check_scheme.iter().find(|x| x.name == name))
+    }
+
+    /// The name of the check scheme with the ID `key`, else of the one named `key`; none for one only a standard has
+    /// that is not on the list.
+    pub fn find_check_scheme(&self, key: &str) -> Option<String> {
+        self.key_of_id(KIND, key).filter(|name| self.check_scheme(name).is_some()).or_else(|| self.check_scheme(key).map(|s| s.name.clone()))
+    }
+
+    /// The check settings to change the scheme the project uses ([`CheckSettings::active_mut`]); refused while that
+    /// scheme comes from a standard other than General, as the change would show nowhere.
+    pub fn check_settings_mut(&mut self) -> Result<&mut CheckSettings, String> {
+        if let Some(name) = self.key_of_id(KIND, &self.check_settings.scheme_id) {
+            self.refuse_shadowed(KIND, &name)?;
+            // Chosen by the ID another standard gives it: General's scheme of that name is the one used.
+            if let Some(own) = self.check_settings.schemes.iter().find(|s| s.name == name) {
+                self.check_settings.scheme_id = own.id.clone();
+            }
+        }
+        Ok(&mut self.check_settings)
+    }
+}
+
+/// The library kind of the check schemes (`storage::library`).
+pub const KIND: &str = "check_scheme";
 
 #[cfg(test)]
 mod tests;

@@ -20,6 +20,7 @@
 //! rated ([`Unrated`]) rather than given a wrong number.
 
 use super::direct::pieces;
+use super::furniture::room;
 use super::grid::{distance, free, inside};
 use super::indirect::Radiosity;
 use super::scene::{Light, Scene, V2};
@@ -323,11 +324,6 @@ pub fn rate(scene: &Scene, room: &Radiosity, cancelled: &(dyn Fn() -> bool + Syn
     let seats: Vec<SeatGlare> = rated.into_iter().flatten().collect();
     let unrated = seats.is_empty().then_some(if places.is_empty() { Unrated::NoSeat } else { Unrated::Dark });
     Some(Glare { seats, assumed, unrated, limit })
-}
-
-fn room(prj: &Project, ri: usize) -> Result<&Enclosure, String> {
-    let e = prj.layout.enclosures.get(ri).ok_or_else(|| tr_fmt!("No enclosure {}", ri))?;
-    if e.is_room() { Ok(e) } else { Err(tr_fmt!("{} is not a room", e.name)) }
 }
 
 /// Checks an observer of room `e` before it is kept.

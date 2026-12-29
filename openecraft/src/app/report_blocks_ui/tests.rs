@@ -1,4 +1,5 @@
 use super::*;
+use super::super::test_steps::{one_step, project};
 // uses of the module
 use super::super::App;
 use crate::session::Session;
@@ -14,7 +15,7 @@ fn the_pane_lists_blocks_without_writing() {
     let mut out = ReportBlocksOut::default();
     let ctx = egui::Context::default();
     ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 700.))), ..Default::default() }, |ui| {
-        out = report_blocks_pane(&mut session, &mut st, &[], ui);
+        out = report_blocks_pane(&mut session, &mut st, &[], &[], ui);
     })
     .drop_without_applying_deltas();
     assert!(out.notice.is_none() && !out.generate_all && !out.output_target);
@@ -113,30 +114,6 @@ fn a_block_gone_from_its_row_or_a_locked_page_changes_nothing_and_makes_no_step(
     assert_eq!((snapshot(&session), session.history.rev, session.prj.writes()), (before, rev, writes));
 }
 
-fn project(session: &Session) -> openecraft_core::model::Project {
-    openecraft_core::model::Project::clone(&session.prj)
-}
-
-fn last_command(session: &Session) -> String {
-    session.history.log().entries().last().unwrap().txn.command.clone()
-}
-
-/// Runs `f`, checks that it wrote one undo step named `command` that takes the project back exactly, and redoes it.
-fn one_step<R>(session: &mut Session, command: &str, f: impl FnOnce(&mut Session) -> R) -> R {
-    let before = project(session);
-    let rev = session.history.rev;
-    let r = f(session);
-    let after = project(session);
-    assert_ne!(after, before, "the step changed the project");
-    assert_eq!(session.history.rev, rev + 1, "one undo step");
-    assert_eq!(last_command(session), command);
-    session.undo();
-    assert_eq!(project(session), before);
-    session.redo();
-    assert_eq!(project(session), after);
-    r
-}
-
 fn with_blocks(names: &[&str]) -> Session {
     let mut prj = openecraft_core::sample::demo_project();
     prj.report_blocks = names.iter().map(|n| ReportBlock { name: (*n).into(), ..Default::default() }).collect();
@@ -156,7 +133,7 @@ fn drawing_the_pane_twice_writes_nothing() {
     for _ in 0..2 {
         let mut out = ReportBlocksOut::default();
         ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 700.))), ..Default::default() }, |ui| {
-            out = report_blocks_pane(&mut session, &mut st, &[], ui);
+            out = report_blocks_pane(&mut session, &mut st, &[], &[], ui);
         })
         .drop_without_applying_deltas();
         assert!(out.notice.is_none());
@@ -168,7 +145,7 @@ fn drawing_the_pane_twice_writes_nothing() {
 #[test]
 fn a_rename_takes_the_pages_along_in_one_named_step_and_a_refused_one_changes_nothing() {
     let mut session = with_blocks(&["Strips", "Plugs"]);
-    session.edit(Origin::Editor, "test", |prj| prj.pages[0].report = Some(report_blocks::ReportPart { block: "Strips".into(), ..Default::default() }));
+    session.edit(Origin::Editor, "test", |prj| prj.pages[0].report = Some(report_blocks::ReportPart { block: "Strips".into(), block_id: prj.report_blocks[0].id, ..Default::default() }));
     one_step(&mut session, "rename_report_block", |s| report_blocks_step(s, Step::Rename(0, "Strips".into(), "Terminals".into()))).unwrap();
     assert_eq!(names(&session), ["Terminals", "Plugs"]);
     assert_eq!(session.prj.pages[0].report.as_ref().unwrap().block, "Terminals");
@@ -244,14 +221,15 @@ fn a_rename_after_typing_commits_the_typing_first() {
 fn frame(session: &mut Session, st: &mut ReportBlocksUi) {
     let ctx = egui::Context::default();
     ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 700.))), ..Default::default() }, |ui| {
-        report_blocks_pane(session, st, &[], ui);
+        report_blocks_pane(session, st, &[], &[], ui);
     })
     .drop_without_applying_deltas();
 }
 
 #[test]
 fn a_rename_acts_on_the_row_chosen_also_where_blocks_share_a_name() {
-    let mut session = with_blocks(&["Terminals", "Terminals"]);
+    let mut session = with_blocks(&["Terminals", "Strips"]);
+    session.edit(Origin::Editor, "test", |prj| prj.report_blocks[1].name = "Terminals".into());
     one_step(&mut session, "rename_report_block", |s| report_blocks_step(s, Step::Rename(1, "Terminals".into(), "Plugs".into()))).unwrap();
     assert_eq!(names(&session), ["Terminals", "Plugs"]);
 }
@@ -347,7 +325,7 @@ fn the_pane_draws_the_tree_of_levels_without_writing() {
     for _ in 0..2 {
         let mut out = ReportBlocksOut::default();
         ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 700.))), ..Default::default() }, |ui| {
-            out = report_blocks_pane(&mut session, &mut st, &[], ui);
+            out = report_blocks_pane(&mut session, &mut st, &[], &[], ui);
         })
         .drop_without_applying_deltas();
         assert!(out.notice.is_none() && out.generate_level.is_none());
@@ -398,9 +376,95 @@ fn the_buttons_of_a_level_act_on_the_blocks_shown_below_it_only() {
 
 #[test]
 fn the_notice_of_a_level_names_the_blocks_it_skipped() {
-    let done = report_blocks::Generated { blocks: vec![("Strips".into(), 3)], skipped: vec!["Lamps".into()] };
+    let done = report_blocks::Generated { blocks: vec![("Strips".into(), 3)], skipped: vec!["Lamps".into()], ..Default::default() };
     let notice = level_notice("=A1", &done);
     assert!(notice.contains("=A1") && notice.contains('3') && notice.contains("Lamps"), "{notice}");
-    let all = level_notice("=A1", &report_blocks::Generated { blocks: vec![("Strips".into(), 3)], skipped: Vec::new() });
+    let all = level_notice("=A1", &report_blocks::Generated { blocks: vec![("Strips".into(), 3)], skipped: Vec::new(), ..Default::default() });
     assert!(!all.contains("Lamps") && all.contains('3'));
+}
+
+/// The blocks out of date once the analysis of the project as it is now is there, 3D routing included.
+fn outdated(session: &mut Session, plugins: &openecraft_api::Plugins) -> Vec<bool> {
+    for _ in 0..3000 {
+        session.refresh(plugins, false);
+        session.opening_shown();
+        if session.analysis.id != 0 && session.analysis_current() && !session.analysis.routes_pending {
+            return session.outdated_blocks(plugins);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    panic!("no analysis");
+}
+
+#[test]
+fn the_session_tells_which_blocks_are_out_of_date() {
+    let plugins = openecraft_api::Plugins::new(Vec::<String>::new());
+    let mut session = with_two_blocks();
+    assert_eq!(outdated(&mut session, &plugins), [true, true], "never generated");
+    generate_all(&mut session).unwrap();
+    assert_eq!(outdated(&mut session, &plugins), [false, false]);
+    // A device gone: the device list is out of date, asking writes nothing.
+    let page = session.prj.pages.iter().position(|p| p.symbols.iter().any(|s| s.tag == "-K1")).unwrap();
+    session.edit(Origin::Editor, "delete", |prj| prj.pages[page].symbols.retain(|s| s.tag != "-K1"));
+    assert!(outdated(&mut session, &plugins)[0]);
+    let (before, rev) = (project(&session), session.history.rev);
+    assert!(session.outdated_blocks(&plugins)[0]);
+    assert_eq!((project(&session), session.history.rev), (before, rev));
+    generate_all(&mut session).unwrap();
+    assert_eq!(outdated(&mut session, &plugins), [false, false]);
+    session.undo();
+    assert!(outdated(&mut session, &plugins)[0], "the hash is taken back with the pages");
+}
+
+#[test]
+fn freezing_a_block_is_one_step() {
+    let mut session = with_two_blocks();
+    generate_all(&mut session).unwrap();
+    let analysis = openecraft_analysis::checked_analysis(&session.prj);
+    one_step(&mut session, "set_report_block", |s| freeze_block(s, &analysis, 0, "Devices", true)).unwrap();
+    assert!(session.prj.report_blocks[0].frozen);
+    assert!(freeze_block(&mut session, &analysis, 0, "Strips", true).is_err(), "another block at the row");
+    // Generating all leaves it alone, removing its level takes its pages.
+    let held: Vec<_> = report_blocks::report_pages(&session.prj, Some("Devices")).iter().map(|&i| session.prj.pages[i].clone()).collect();
+    generate_all(&mut session).unwrap();
+    assert!(held.iter().all(|p| session.prj.pages.iter().any(|q| q == p)));
+    report_blocks_step(&mut session, Step::DeleteLevel(LevelBlocks { designation: String::new(), names: vec!["Devices".into()] })).unwrap();
+    assert!(report_blocks::report_pages(&session.prj, Some("Devices")).is_empty());
+}
+
+#[test]
+fn a_block_that_stops_following_the_project_is_told_out_of_date() {
+    let plugins = openecraft_api::Plugins::new(Vec::<String>::new());
+    let mut session = with_two_blocks();
+    generate_all(&mut session).unwrap();
+    let analysis = openecraft_analysis::checked_analysis(&session.prj);
+    one_step(&mut session, "set_report_block_pages", |s| follow_block(s, &analysis, 0, "Devices", true)).unwrap();
+    let rename = |session: &mut Session, from: &str, to: &str| {
+        session.edit(Origin::Editor, "rename", |prj| prj.pages.iter_mut().flat_map(|p| &mut p.symbols).filter(|s| s.tag == from).for_each(|s| s.tag = to.into()));
+    };
+    // Opened and shown, as in the editor: from then on a block that follows gets its pages after each edit.
+    assert!(!outdated(&mut session, &plugins)[0]);
+    // The rows change, not their number: a block that follows is up to date, also when it stops.
+    rename(&mut session, "-K1", "-K91");
+    assert!(!outdated(&mut session, &plugins)[0]);
+    let analysis = openecraft_analysis::checked_analysis(&session.prj);
+    one_step(&mut session, "set_report_block_pages", |s| follow_block(s, &analysis, 0, "Devices", false)).unwrap();
+    assert!(!outdated(&mut session, &plugins)[0]);
+    rename(&mut session, "-K91", "-K92");
+    assert!(outdated(&mut session, &plugins)[0]);
+}
+
+#[test]
+fn detaching_the_pages_of_a_frozen_block_is_one_step_and_the_pane_names_them_fixed() {
+    let mut session = with_two_blocks();
+    generate_all(&mut session).unwrap();
+    assert!(report_blocks_step(&mut session, Step::Detach(0, "Devices".into())).is_err(), "not frozen");
+    let analysis = openecraft_analysis::checked_analysis(&session.prj);
+    freeze_block(&mut session, &analysis, 0, "Devices", true).unwrap();
+    assert!(report_blocks_step(&mut session, Step::Detach(1, "Devices".into())).is_err(), "another block at the row");
+    let pages = report_blocks::report_pages(&session.prj, Some("Devices"));
+    one_step(&mut session, "detach_report_pages", |s| report_blocks_step(s, Step::Detach(0, "Devices".into()))).unwrap();
+    assert!(report_blocks::report_pages(&session.prj, Some("Devices")).is_empty());
+    assert!(pages.iter().all(|&i| !session.prj.pages[i].report.as_ref().unwrap().is_output()));
+    frame(&mut session, &mut ReportBlocksUi { selected: Some(0), ..Default::default() });
 }

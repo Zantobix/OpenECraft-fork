@@ -4,6 +4,7 @@
 
 use crate::ext::{Imported, Importer, Merger, Registry};
 use crate::params::{optional, Kind, Param};
+use openecraft_core::exporters::missing_words;
 use openecraft_i18n::tr_const;
 
 const FIT: Param = optional("fit", Kind::Bool, tr_const!("Scale sheets whose drawing is larger than the drawing area of the page down to fit"));
@@ -22,6 +23,10 @@ pub fn builtin() -> Vec<Importer> {
     reg.importer_with("epj", tr_const!("EPLAN project export (.epj)"), &["epj"], vec![], |bytes, _| {
         crate::epj::import(bytes).map(|i| Imported { project: i.project, left_out: i.left_out })
     });
+    reg.importer_with("visio", tr_const!("Visio drawing (.vsdx, .vdx)"), &["vsdx", "vdx"], vec![FIT], |bytes, a| {
+        let options = crate::visio::Options { fit: a.flag("fit") };
+        crate::visio::import_with(bytes, options).map(|i| Imported { project: i.project, left_out: i.left_out })
+    });
     reg.importers
 }
 
@@ -32,6 +37,10 @@ pub fn mergers() -> Vec<Merger> {
     let mut reg = Registry::default();
     reg.merger("device_list", tr_const!("Device list (.csv): tag, ID, description, part"), &["csv"], vec![SYSTEM], |bytes, a| {
         openecraft_core::interchange::device_csv(&String::from_utf8_lossy(bytes), a.str("system").filter(|s| !s.trim().is_empty()).unwrap_or("csv"))
+    });
+    reg.own_merger("missing_words", tr_const!("Missing words with their translations (.csv, .xlsx)"), &["csv", "xlsx"], vec![], |prj, _, bytes, _| missing_words::propose(prj, bytes), |prj, _, proposal, _| {
+        missing_words::apply(prj, proposal);
+        Ok(())
     });
     reg.mergers
 }

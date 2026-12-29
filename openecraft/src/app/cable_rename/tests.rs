@@ -153,7 +153,7 @@ fn live_http_multiuser_rename_is_atomic_and_preserves_other_users_changes() {
 
 fn project() -> Project {
     let mut prj = Project {
-        pages: vec![Page::new(1, "1", "", PageKind::Schematic), Page::new(2, "2", "", PageKind::Schematic)],
+        pages: vec![Page::new(1, "1", "", PageKind::Schematic), Page::new(2, "2", "", PageKind::Schematic)].into(),
         cables: vec![Cable { id: 10, tag: "=A+CC-W1".into(), cores: "BN BU GNYE".into(), ..Default::default() }, Cable { id: 11, tag: "-W2".into(), ..Default::default() }],
         ..Default::default()
     };
@@ -176,7 +176,7 @@ fn remote(prj: &Project) -> Remote {
 fn selection_resolves_definitions_wires_and_cable_symbols_but_not_ambiguous_selections() {
     let mut prj = project();
     for id in [20, 30] { assert_eq!(selected(&prj, 0, &BTreeSet::from([id])), Some(10)); }
-    prj.pages[0].symbols.push(SymbolInst { id: 40, values: std::collections::BTreeMap::from([("function.cable".into(), "=A+CC-W1".into())]), ..Default::default() });
+    prj.pages[0].symbols.push(SymbolInst { id: 40, values: std::collections::BTreeMap::from([("function.cable".into(), "=A+CC-W1".into())]).into(), ..Default::default() });
     assert_eq!(selected(&prj, 0, &BTreeSet::from([40])), Some(10));
     for ids in [BTreeSet::new(), BTreeSet::from([20, 30]), BTreeSet::from([999])] { assert_eq!(selected(&prj, 0, &ids), None); }
     prj.cables.clear();

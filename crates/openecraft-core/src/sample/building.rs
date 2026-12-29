@@ -28,7 +28,7 @@ mod power;
 mod water;
 
 pub(super) fn project() -> Project {
-    let mut prj = Project { pages: Vec::new(), ..Default::default() };
+    let mut prj = Project { pages: Default::default(), ..Default::default() };
     prj.info = ProjectInfo {
         name: "Building services".into(),
         description: "House connection, main distribution, water supply\nand PV system with battery storage".into(),
@@ -84,8 +84,8 @@ pub(super) fn project() -> Project {
     let layout = crate::sections::add(&mut prj, 0, "Panel layout");
     let reports = crate::sections::add(&mut prj, 0, "Reports");
 
-    sec_page(&mut prj, general, "1", "Cover sheet", PageKind::Cover, "", "");
-    sec_page(&mut prj, general, "2", "Table of contents", PageKind::Report(ReportKind::TableOfContents.into()), "", "");
+    section_page(&mut prj, general, "1", "Cover sheet", PageKind::Cover, "", "");
+    section_page(&mut prj, general, "2", "Table of contents", PageKind::Report(ReportKind::TableOfContents.into()), "", "");
     power::single_line(&mut prj, general);
     power::house_connection(&mut prj, house);
     power::earthing(&mut prj, house);
@@ -118,7 +118,7 @@ pub(super) fn project() -> Project {
         ("9", "Hose list", ReportKind::HoseList),
         ("10", "19-inch rack elevation", ReportKind::RackElevation),
     ] {
-        sec_page(&mut prj, reports, n, desc, PageKind::Report(kind.into()), "", "");
+        section_page(&mut prj, reports, n, desc, PageKind::Report(kind.into()), "", "");
     }
 
     let db = server_parts();
@@ -127,10 +127,10 @@ pub(super) fn project() -> Project {
         crate::parts::add_to_device(&mut prj, &db, tag, part, *count);
     }
     for (card, start) in [("=CTL+CC1-A2", 0), ("=CTL+CC1-A3", 0), ("=CTL+CC1-A4", 64)] {
-        prj.plc_cards.insert(card.into(), PlcCard { start_byte: start, rack: "0".into(), ..Default::default() });
+        prj.plc_cards.insert(card.into(), PlcCard { start_byte: start, rack_number: "0".into(), ..Default::default() });
     }
     for (card, slot) in [("=CTL+CC2-A11", "1"), ("=CTL+CC2-A12", "2"), ("=CTL+CC2-A13", "3"), ("=CTL+CC2-A14", "4")] {
-        prj.plc_cards.insert(card.into(), PlcCard { rack: "1".into(), slot: slot.into(), description: "EtherCAT -A10".into(), ..Default::default() });
+        prj.plc_cards.insert(card.into(), PlcCard { rack_number: "1".into(), slot: slot.into(), description: "EtherCAT -A10".into(), ..Default::default() });
     }
     // The valve actuator turns the motor valve, the motors drive the pumps.
     for (fluid, electric) in [("=WAT+HR-QM2", "=WAT+HR-MA1"), ("=WAT+TR-GP1", "=WAT+TR-M1"), ("=WAT+TR-GP2", "=WAT+TR-M2"), ("=AIR+TR-GQ1", "=AIR+TR-M1")] {
@@ -148,7 +148,7 @@ pub(super) fn project() -> Project {
 /// The parts a new parts server starts with: the generic catalog and the bundled
 /// manufacturer catalogs.
 fn server_parts() -> PartsDb {
-    PartsDb { parts: crate::parts::bundled::default_parts() }
+    PartsDb::new(crate::parts::bundled::default_parts())
 }
 
 /// Device tags and their parts.
@@ -278,9 +278,9 @@ const DEVICES: &[(&str, &[&str])] = &[
     ("=ESS+TR-T3", &["VIC.PMP482505010"]),
     ("=ESS+TR-K1", &["VIC.BPP900450100"]),
     ("=ESS+TR-P1", &["VIC.SHU050150050"]),
-    ("=ESS+TR-F1", &["VIC.LYNX-DISTRIBUTOR-M10"]),
-    ("=ESS+TR-F2", &["VIC.LYNX-DISTRIBUTOR-M10"]),
-    ("=ESS+TR-F3", &["VIC.LYNX-DISTRIBUTOR-M10"]),
+    ("=ESS+TR-F1", &["VIC.LYN060102010"]),
+    ("=ESS+TR-F2", &["VIC.LYN060102010"]),
+    ("=ESS+TR-F3", &["VIC.LYN060102010"]),
     ("=ESS+TR-F4", &["GEN.FUSE-5X20-2A"]),
     ("=ESS+RACK-G1", &["PYL.US5000"]),
     ("=ESS+RACK-G2", &["PYL.US5000"]),
@@ -349,17 +349,6 @@ const COUNTED: &[(&str, &str, u32)] = &[
     ("=ESS+ACD-X2", "GEN.TB-N-2.5", 2),
     ("=ESS+ACD-X2", "GEN.TB-PE-2.5", 2),
 ];
-
-/// A page of a section with its structure; the name starts with the section number.
-fn sec_page(prj: &mut Project, section: u64, n: &str, desc: &str, kind: PageKind, function: &str, location: &str) -> usize {
-    let name = format!("{}.{n}", crate::sections::full_number(prj, section));
-    let i = add_page(prj, &name, desc, kind);
-    let page = &mut prj.pages[i];
-    page.section = section;
-    page.function = function.into();
-    page.location = location.into();
-    i
-}
 
 impl Pg<'_> {
     /// Wire carrying core `core` of cable `cable`.

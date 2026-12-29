@@ -12,9 +12,9 @@ mod conventions;
 #[cfg(test)]
 mod glyphs;
 
-use openecraft_canvas::{editor, handles, jobs, panel_ui};
+use openecraft_canvas::{editor, jobs, panel_ui};
 use openecraft_session::session;
-use openecraft_panes::{io, mounting_ui, wiring_ui, parts_ui, insert_center, plugin_commands, frame_stats, recent, stored, vault, assistant, updater, autosave, browser_projects, shutdown};
+use openecraft_panes::{io, mounting_ui, wiring_ui, parts_ui, insert_center, plugin_commands, frame_stats, recent, stored, vault, assistant, updater, autosave, parts_folders, browser_projects, shutdown};
 use openecraft_remote::{remote, startup, server_save};
 use openecraft_shell::{commands, dock, gestures, monitors, page_views, pane_windows, projects, ribbon, shortcuts, style, workspaces};
 
@@ -23,6 +23,7 @@ fn main() -> eframe::Result {
     env_logger::init();
     io::install_computer();
     io::install_ids();
+    openecraft_client::pins::install();
     io::install_settings();
     // `--system-title-bar` keeps the title bar of the system from the start and turns its
     // setting on: for graphics drivers that draw the window shifted without it (#339).
@@ -50,6 +51,7 @@ fn main() -> eframe::Result {
         "OpenECraft",
         options,
         Box::new(move |cc| {
+            openecraft_ui::io::dialogs_over(cc);
             app::App::write_caches_beside(&cc.egui_ctx);
             Ok(Box::new(app::App::new(cc).link(&cc.egui_ctx, None).start(wiring, system_title_bar, file).open_shared(&cc.egui_ctx, shared.as_deref()).open_workspace_of_command_line(&cc.egui_ctx)))
         }),
@@ -153,5 +155,63 @@ pub fn language_loaded(lang: &str) -> bool {
 pub fn install_language(lang: &str, catalog: String) {
     if let Some(lang) = openecraft_i18n::Lang::from_code(lang) {
         openecraft_i18n::install(lang, catalog);
+    }
+}
+
+/// The check job of the editor on a generated project, for the measurement in a browser
+/// (`openecraft/jobs-test.js`, roadmap 1.6): the input written on the page's thread as
+/// after an edit, the job run and cancelled by the editor's [`openecraft_ui::io::JobWorker`].
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub struct JobProbe {
+    worker: openecraft_ui::io::JobWorker,
+    prj: openecraft_core::model::Project,
+    input: String,
+    job: u64,
+}
+
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen::prelude::wasm_bindgen]
+impl JobProbe {
+    /// A benchmark project of `pages` pages (`sample::bench_project`).
+    #[wasm_bindgen::prelude::wasm_bindgen(constructor)]
+    pub fn new(pages: usize) -> Result<JobProbe, wasm_bindgen::JsValue> {
+        let worker = openecraft_ui::io::JobWorker::new(&egui::Context::default()).ok_or("no worker")?;
+        let prj = openecraft_core::sample::bench_project(pages, openecraft_core::sample::BENCH_SEED);
+        Ok(JobProbe { worker, prj, input: String::new(), job: 0 })
+    }
+
+    /// Writes the input of the check job as the editor does after an edit; its length.
+    pub fn write_input(&mut self) -> Result<usize, wasm_bindgen::JsValue> {
+        let plugins = openecraft_session::worker::plugins(Some(openecraft_ui::io::today));
+        let queries = openecraft_core::analysis::QueryDb::default();
+        self.input = openecraft_session::worker::check_input(&self.prj, &plugins, &queries, openecraft_i18n::Lang::En)?;
+        Ok(self.input.len())
+    }
+
+    /// Sends the check job to the worker.
+    pub fn start(&mut self) {
+        self.job += 1;
+        self.worker.run(self.job, openecraft_session::worker::CHECK, "en", &self.input, false);
+    }
+
+    /// The number of issues the job found once it answered, none before; an error if the
+    /// worker could not start or stopped.
+    pub fn answer(&mut self) -> Result<Option<usize>, wasm_bindgen::JsValue> {
+        match self.worker.take(self.job) {
+            None if self.worker.failed() => Err("the worker stopped".into()),
+            None => Ok(None),
+            Some(answer) => Ok(Some(openecraft_session::worker::read_issues(&answer?)?.len())),
+        }
+    }
+
+    /// Cancel of the status bar: stops the worker with the job it runs.
+    pub fn cancel(&mut self) {
+        self.worker.cancel();
+    }
+
+    /// The job is running or answered (false once cancelled).
+    pub fn checking(&self) -> bool {
+        self.worker.knows(self.job)
     }
 }

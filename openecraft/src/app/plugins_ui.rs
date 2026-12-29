@@ -1,19 +1,21 @@
 use super::App;
 use egui::RichText;
 use openecraft_api::params::{text, Kind};
-use openecraft_api::{Command, Origin, PLUGIN_PATH_VAR};
+use openecraft_api::Command;
 use openecraft_i18n::{tr, tr_fmt};
 use openecraft_ui::icons::{self, Icon};
-use openecraft_ui::ui_kit::{card, chip, row_from_right, toolbar};
 use serde_json::Value;
 pub(crate) use openecraft_panes::app::plugins_ui::*;
 
 impl App {
-    /// The commands of the plugins act on the open project: without one they are greyed out
-    /// (the welcome page), except those that need none (`Command::needs_project`), which run on
-    /// the empty project behind the welcome page.
+    /// Whether a command of a plugin runs now ([`command_enabled`]).
     pub(super) fn plugin_command_enabled(&self, c: &Command) -> bool {
-        !self.closed || !c.needs_project
+        command_enabled(&self.plugins, self.closed, c)
+    }
+
+    /// Why a command of a plugin is greyed out.
+    pub(super) fn plugin_command_refusal(&self, c: &Command) -> String {
+        command_refusal(&self.plugins, self.closed, c)
     }
 
     /// Opens the parameter form of a command (runs it at once when it has none).
@@ -22,7 +24,13 @@ impl App {
             return;
         }
         self.plugin_cmds.used(&c.name);
-        let texts = vec![String::new(); c.params.len()];
+        // Opened beside the page editor (from its ribbon or a tool pane such as Plugin commands):
+        // its page and selection fill in the parameters naming them.
+        let beside_page = matches!(self.active_doc, crate::dock::Pane::Page | crate::dock::Pane::PageView(_) | crate::dock::Pane::Tool(_));
+        let pg = self.session.prj.pages.get(self.session.page).filter(|_| beside_page);
+        let page = pg.map(openecraft_core::structure::page_full_name);
+        let selection: Vec<u64> = pg.map(|_| self.editor.selection.iter().copied().collect()).unwrap_or_default();
+        let texts = prefill(&c.params, page.as_deref(), &selection);
         self.plugins_ui.result = None;
         if c.params.is_empty() {
             self.run_plugin_command(&c, &[]);
@@ -31,10 +39,34 @@ impl App {
     }
 
     fn run_plugin_command(&mut self, c: &Command, texts: &[String]) {
-        let result = form_args(&c.params, texts).and_then(|args| self.session.run_command(&self.plugins, c, openecraft_core::engine::Origin::Editor, &args));
+        // A translator may call a service: the Languages pane runs it beside the window, never on its thread.
+        if c.name == openecraft_api::builtin::languages::MACHINE_TRANSLATE {
+            let result = form_args(&c.params, texts).map(|args| {
+                let text = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
+                self.languages_ui.asked = Some((text("language"), text("translator")));
+                self.languages_ui.open = true;
+                tr("The machine translation runs beside the window; the Languages pane shows when it is done").to_string()
+            });
+            self.plugins_ui.result = Some(result);
+            return;
+        }
+        let args = form_args(&c.params, texts);
+        if let Some(args) = args.as_ref().ok().filter(|args| openecraft_api::builtin::languages::asks_translator(&c.name, args)) {
+            self.languages_ui.asked_run = Some(args.clone());
+            self.languages_ui.open = true;
+            self.plugins_ui.result = Some(Ok(tr("The translation runs beside the window; the Languages pane shows it before it is applied").to_string()));
+            return;
+        }
+        let result = args.and_then(|args| {
+            let done = self.session.run_command(&self.plugins, c, openecraft_core::engine::Origin::Editor, &args)?;
+            // The user named this master here: it is read without asking.
+            if let (true, Some(folder)) = (c.name == "set_library_master", args.get("folder").and_then(|v| v.as_str())) {
+                self.library_masters.trust(folder);
+            }
+            Ok(done)
+        });
         if result.is_ok() {
             self.find_ui.clear_results();
-            self.unplaced_cache = Default::default();
         }
         self.plugins_ui.result = Some(result.map(|v| match v {
             Value::String(s) => s,
@@ -43,13 +75,13 @@ impl App {
         }));
     }
 
-    fn show_plugin_report(&mut self, name: String, title: String) {
-        self.session.analysis_now(&self.plugins);
-        let table = match self.plugins.report(&name) {
-            Some(r) => (r.run)(&self.session.prj, &self.session.analysis),
-            None => return,
-        };
-        self.plugins_ui.report = Some((name, title, table));
+    fn show_plugin_report(&mut self, ctx: &egui::Context, name: String, title: String) {
+        self.when_analysed(ctx, format!("plugin_report {name}"), Vec::new(), move |app, _| {
+            app.session.analysis_now(&app.plugins);
+            let Some(r) = app.plugins.report(&name) else { return };
+            let table = (r.run)(&app.session.prj, &app.session.analysis);
+            app.plugins_ui.report = Some((name, title, table));
+        });
     }
 
     /// Plugins whose checks, reports or menu entries changed: the analysis is rebuilt.
@@ -57,141 +89,91 @@ impl App {
         self.session.plugins_changed();
     }
 
-    pub(super) fn plugins_windows(&mut self, ctx: &egui::Context) {
-        self.plugin_command_window(ctx);
-        self.plugin_report_window(ctx);
+    /// Loads the WASM plugin of a file the user chose, or asks about it first.
+    pub(super) fn load_plugin_file(&mut self, ctx: &egui::Context, file: &str, bytes: Vec<u8>) {
+        let result = self.plugins_ui.choose_file(&mut self.plugins, file, bytes);
+        // Those kept may have been loaded before it.
+        self.plugins_changed();
+        if let Some(loaded) = result.transpose() {
+            self.tell_plugin_file(ctx, file, loaded);
+        }
     }
 
-    /// Manage plugins: the plugins with what they add, switched on and off.
-    pub(super) fn plugins_pane(&mut self, ui: &mut egui::Ui) {
-        let mut toggled = Vec::new();
-        let mut loaded = false;
-        ui.scope(|ui| {
-            card(ui, |ui| {
-                ui.weak(tr_fmt!("Plugins add commands, checks, reports and exports. External plugins are loaded from the folders in the environment variable {} (one subfolder with a plugin.json per plugin).", PLUGIN_PATH_VAR));
-                ui.add_space(4.0);
-                ui.label(tr("Plugin folder"));
-                row_from_right(ui, |ui| {
-                    if ui.add_enabled(!self.plugins_ui.folder.trim().is_empty(), egui::Button::new(tr("Load plugins"))).clicked() {
-                        loaded = self.plugins_ui.load_folder(&mut self.plugins);
-                    }
-                    let w = ui.available_width().max(120.0);
-                    ui.add(egui::TextEdit::singleline(&mut self.plugins_ui.folder).desired_width(w))
-                        .on_hover_text(tr("Folder containing plugin subfolders with plugin.json files"));
-                });
-            });
-            ui.add_space(6.0);
-            egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-                for l in self.plugins.list() {
-                    card(ui, |ui| {
-                        ui.horizontal_wrapped(|ui| {
-                            let mut on = l.enabled;
-                            if ui.checkbox(&mut on, RichText::new(text(&l.info.name)).strong()).changed() {
-                                toggled.push((l.info.id.clone(), on));
-                            }
-                            if !l.info.version.is_empty() {
-                                chip(ui, &l.info.version);
-                            }
-                            match &l.origin {
-                                Origin::BuiltIn => {
-                                    chip(ui, tr("built-in"));
-                                }
-                                Origin::External(dir) => {
-                                    ui.weak(dir.display().to_string());
-                                }
-                            }
-                        });
-                        if !l.info.description.is_empty() {
-                            ui.label(text(&l.info.description));
-                        }
-                        let r = &l.registry;
-                        ui.weak(tr_fmt!("{} commands, {} checks, {} reports, {} exports", r.commands.len(), r.checks.len(), r.reports.len(), r.exporters.len()));
-                    });
-                    ui.add_space(6.0);
-                }
-                for e in &self.plugins.errors {
-                    ui.label(RichText::new(e).color(crate::style::error()));
-                }
-            });
-        });
-        if loaded || !toggled.is_empty() {
-            for (id, on) in toggled {
-                self.plugins.set_enabled(&id, on);
-            }
+    /// Asks about the WASM plugin of a file; whether it is asked about one.
+    fn plugin_file_window(&mut self, ctx: &egui::Context) -> bool {
+        let Some(asked) = self.plugins_ui.asked_file() else { return false };
+        let Some(trusted) = trust::file_ask_window(asked, ctx) else { return true };
+        if let Some((file, loaded)) = self.plugins_ui.answer_file(&mut self.plugins, trusted) {
+            self.plugins_changed();
+            self.tell_plugin_file(ctx, &file, loaded);
+        }
+        true
+    }
+
+    fn tell_plugin_file(&mut self, ctx: &egui::Context, file: &str, loaded: Result<String, String>) {
+        match loaded {
+            Ok(id) => self.notify(ctx, loaded_text(&self.plugins, &id)),
+            Err(e) => self.notify_failure(ctx, tr_fmt!("{} is no plugin that can be loaded.", crate::io::short_name(file)), e),
+        }
+    }
+
+    pub(super) fn plugins_windows(&mut self, ctx: &egui::Context) {
+        if let Some(company) = self.plugins_ui.trust.company_due() {
+            self.plugins_ui.installs.start(installs::Step::Company(company), &mut self.plugins, &mut self.plugins_ui.trust, ctx);
+        }
+        if self.plugins_ui.installs.finish(&mut self.plugins, &mut self.plugins_ui.trust) {
             self.plugins_changed();
         }
+        self.tell_trust_error(ctx);
+        for note in self.plugins_ui.installs.take_notes() {
+            self.notify_warning(ctx, note);
+        }
+        self.plugin_command_window(ctx);
+        self.plugin_report_window(ctx);
+        // One question at a time.
+        if !self.plugin_file_window(ctx) && !self.plugin_trust_window(ctx) {
+            self.script_trigger_window(ctx);
+        }
     }
 
-    /// Plugin commands: every command of the plugins by plugin, with a search; the star
-    /// pins a command to the Plugins tab.
-    pub(super) fn plugin_commands_pane(&mut self, ui: &mut egui::Ui) {
-        let mut start = None;
-        let mut star = None;
-        let mut moved = None;
-        // The favorites as the Plugins tab shows them: of the plugins switched on.
-        let groups = self.plugin_groups();
-        let all: Vec<&Command> = groups.iter().flat_map(|(_, c)| c).collect();
-        let favorites: Vec<String> = crate::plugin_commands::pick(&self.plugin_cmds.favorites, &all, |c| &c.name).into_iter().map(|c| c.name.clone()).collect();
-        toolbar(ui, |ui| {
-            ui.horizontal(|ui| {
-                icons::show(ui, Icon::Find, 16.0);
-                ui.add(egui::TextEdit::singleline(&mut self.plugin_cmds.query).hint_text(tr("Search (* and ? as placeholders)…")).desired_width(f32::INFINITY));
-            });
-        });
-        ui.add_space(6.0);
-        let searching = !self.plugin_cmds.query.trim().is_empty();
-        let mut found = 0;
-        card(ui, |ui| {
-            egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-                for (plugin, commands) in &groups {
-                    let hits: Vec<&Command> = commands
-                        .iter()
-                        .filter(|c| self.plugin_cmds.matches(&[&super::ribbon_ui::humanize(&c.name), text(&c.help), plugin, &c.name]))
-                        .collect();
-                    if hits.is_empty() {
-                        continue;
-                    }
-                    found += hits.len();
-                    let header = format!("{plugin} ({})", hits.len());
-                    egui::CollapsingHeader::new(header).id_salt(("plugin_commands", &plugin)).open(searching.then_some(true)).show(ui, |ui| {
-                        for c in hits {
-                            ui.horizontal(|ui| {
-                                let fav = self.plugin_cmds.is_favorite(&c.name);
-                                let tip = if fav { tr("Remove from favorites") } else { tr("Add to favorites") };
-                                if icons::toggle_button(ui, if fav { Icon::StarFilled } else { Icon::Star }, tip, fav).clicked() {
-                                    star = Some(c.name.clone());
-                                }
-                                if let Some(i) = favorites.iter().position(|f| *f == c.name) {
-                                    for (up, icon, tip) in [(true, Icon::Upload, tr("Move up")), (false, Icon::Download, tr("Move down"))] {
-                                        let step = openecraft_core::model::list_step(&favorites, i, up);
-                                        if ui.add_enabled_ui(step.is_some(), |ui| icons::button(ui, icon, tip)).inner.clicked() {
-                                            moved = step;
-                                        }
-                                    }
-                                }
-                                let enabled = self.plugin_command_enabled(c);
-                                let r = ui.add_enabled_ui(enabled, |ui| icons::text_button(ui, Icon::Plugin, &super::ribbon_ui::humanize(&c.name))).inner;
-                                if r.on_hover_text(text(&c.help)).on_disabled_hover_text(tr("Open or create a project first")).clicked() {
-                                    start = Some(c.clone());
-                                }
-                                ui.add(egui::Label::new(RichText::new(text(&c.help)).weak()).truncate());
-                            });
-                        }
-                    });
-                }
-                if found == 0 {
-                    ui.weak(tr("(no entries)"));
-                }
-            });
-        });
-        if let Some(name) = star {
-            self.plugin_cmds.toggle_favorite(&name);
+    /// Asks for an external plugin that was not started; whether it is asked about one.
+    fn plugin_trust_window(&mut self, ctx: &egui::Context) -> bool {
+        let Some(held) = self.plugins_ui.trust.asked(&self.plugins).cloned() else { return false };
+        let source = self.plugins_ui.installs.source_of(&held.plugin.dir);
+        if let Some(trusted) = trust::plugin_ask_window(&held, source.as_deref(), ctx) {
+            if self.plugins_ui.trust.answer(&held, trusted, &mut self.plugins) {
+                self.plugins_changed();
+            }
         }
-        if let Some((name, before)) = moved {
-            self.plugin_cmds.move_favorite(&name, before.as_deref());
+        true
+    }
+
+    /// Tells why the last answer about a plugin could not be kept.
+    pub(super) fn tell_trust_error(&mut self, ctx: &egui::Context) {
+        if let Some(e) = self.plugins_ui.trust.take_error() {
+            self.notify_error(ctx, e);
         }
-        if let Some(c) = start {
-            self.start_plugin_command(c);
+    }
+
+    /// Asks for a stored script that was to run by itself after a change.
+    fn script_trigger_window(&mut self, ctx: &egui::Context) {
+        if self.closed {
+            return;
+        }
+        let Some(script) = trigger_to_allow(&self.plugins, &self.plugins_ui, &self.session.prj) else { return };
+        let Some(changes) = self.plugins.script_changes(&self.session.prj, &script.command()) else { return };
+        if let Some(allowed) = trigger_ask_window(&script, &changes, ctx) {
+            self.answer_script_trigger(&script, allowed);
+        }
+    }
+
+    fn answer_script_trigger(&mut self, script: &openecraft_core::model::scripts::Script, allowed: bool) {
+        let key = openecraft_api::trigger_key(script);
+        if allowed {
+            self.plugins.trust_trigger(key.clone());
+            self.plugins_ui.trusted.push(key);
+        } else {
+            self.plugins_ui.declined.push(key);
         }
     }
 
@@ -299,10 +281,11 @@ impl App {
         if let Some((pg, id)) = jump {
             self.goto(pg, id);
         }
+        if open || refresh {
+            self.plugins_ui.report = Some((name.clone(), title.clone(), table));
+        }
         if refresh {
-            self.show_plugin_report(name, title);
-        } else if open {
-            self.plugins_ui.report = Some((name, title, table));
+            self.show_plugin_report(ctx, name, title);
         }
     }
 }

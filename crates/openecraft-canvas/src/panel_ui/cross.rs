@@ -56,6 +56,7 @@ impl PanelUi {
             let e = &prj.layout.enclosures[ei];
             self.selection = pick.items.iter().filter(|i| i.0 == ei && e.item(i.1).is_some()).map(|i| i.1).collect();
             if let Some(it) = e.item(first).filter(|it| self.view != View::ThreeD && it.face != self.face) {
+                self.path_points.clear();
                 self.face = it.face;
                 self.fit_pending = true;
             }
@@ -140,7 +141,7 @@ impl PanelUi {
     pub(super) fn delete_completely_entry(&mut self, ui: &mut egui::Ui) {
         let def = crate::commands::def(Cmd::DeleteCompletely);
         let keys = crate::shortcuts::get(ui.ctx()).cmd_text(Cmd::DeleteCompletely);
-        if ui.add_enabled(!self.selection.is_empty(), egui::Button::new(tr(def.title)).shortcut_text(keys)).on_hover_text(tr(def.tip)).clicked() {
+        if ui.add_enabled(self.shut.is_none() && !self.selection.is_empty(), egui::Button::new(tr(def.title)).shortcut_text(keys)).on_hover_text(tr(def.tip)).clicked() {
             self.request_delete();
             ui.close();
         }

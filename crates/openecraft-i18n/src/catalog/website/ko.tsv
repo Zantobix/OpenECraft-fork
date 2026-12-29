@@ -295,7 +295,6 @@ Step by step	단계별 안내
 Switch the language while you work: menus, generated reports and check messages follow at once. Try it, this page and the demos switch too.	작업 중에 언어를 바꿔 보세요. 메뉴, 생성된 보고서, 검사 메시지가 즉시 따라갑니다. 이 페이지와 데모도 함께 바뀝니다.
 Symbol libraries	심볼 라이브러리
 Symbol library	심볼 라이브러리
-Symbol: {}	심볼: {}
 Tap to explore the panel	탭하여 패널 살펴보기
 Tap to work in the editor	탭하여 편집기에서 작업
 Teams and revisions	팀과 리비전
@@ -412,6 +411,7 @@ within the limit	한계 이내
 {} electrical symbols of the category {}, drawn by OpenECraft, the free open source electrical CAE: {}	전기 심볼 {}개(범주 {}), 무료 오픈 소스 전기 CAE인 OpenECraft가 그림: {}
 {} pages	페이지 {}개
 {} projects that come with OpenECraft, from a lamp circuit to a whole building. Each has its sheets, its PDF and a link that opens it in the live demo.	OpenECraft에 포함된 프로젝트 {}개로, 램프 회로부터 건물 전체까지 있습니다. 각각 시트, PDF, 라이브 데모에서 여는 링크가 있습니다.
+{} symbols	심볼 {}개
 {} symbols of the category {} with their drawings, identifying letters and connection points. They come with OpenECraft, free to use in your schematics.	심볼 {}개(범주 {})와 그 그림, 식별 문자, 연결 지점. OpenECraft에 포함되어 있으며 회로도에서 자유롭게 사용할 수 있습니다.
 {} – example project | OpenECraft	{} – 예제 프로젝트 | OpenECraft
 {} – schematic symbols | OpenECraft	{} – 회로도 심볼 | OpenECraft

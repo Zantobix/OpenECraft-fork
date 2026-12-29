@@ -6,7 +6,7 @@ use openecraft_core::block_format::{check_report_format, describe, elements, eva
 use openecraft_core::ext::{ReadsFn, Report, ReportSteps, StampFn, StepReads};
 use openecraft_core::fluid;
 use openecraft_core::frame::with_column_offsets;
-use openecraft_core::format_lang::{find_function, Value};
+use openecraft_core::format_lang::{find_function, Rich, Value};
 use openecraft_core::forms::{Aggregate, ReportColumn, ReportDef, ReportRoot};
 use openecraft_core::index::Index;
 use openecraft_core::marking;
@@ -19,7 +19,7 @@ use openecraft_core::properties::{device_place, find_symbol, keep_device_symbols
 use openecraft_core::report_queries::{Area, Reader};
 use openecraft_core::schema::path::Node;
 use openecraft_core::settings;
-use openecraft_core::table::Table;
+use openecraft_core::table::{CellParts, Table};
 use openecraft_core::units::UnitGroup;
 use openecraft_i18n::{tr_const, tr_fmt};
 use std::cmp::Ordering;
@@ -27,6 +27,8 @@ use std::collections::{HashMap, HashSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
 
+mod electrical;
+mod inspection;
 mod points;
 mod strips;
 mod routes;
@@ -43,18 +45,24 @@ pub fn root_areas(root: &ReportRoot) -> &'static [Area] {
         None | Some(DerivedKind::Bonding) => &[],
         Some(DerivedKind::Route | DerivedKind::Bundle) => &[Area::Routing],
         Some(DerivedKind::FieldCable) => &[Area::Field],
-        Some(DerivedKind::Net | DerivedKind::PlcChannel) => &[Area::Netlist],
+        Some(DerivedKind::Net | DerivedKind::PlcChannel | DerivedKind::Load | DerivedKind::PowerSupplyLoad) => &[Area::Netlist],
         Some(DerivedKind::Hose | DerivedKind::Tubing) => &[Area::Open],
         Some(DerivedKind::Loop) => &[Area::Index],
         Some(DerivedKind::Marker) => &[Area::Index, Area::Connections],
         Some(DerivedKind::Connection | DerivedKind::Terminal | DerivedKind::PlugPin | DerivedKind::ConnectionPoint | DerivedKind::CableCore) => &[Area::Connections],
         Some(DerivedKind::TerminalStrip) => &[Area::Netlist, Area::Open],
-        Some(DerivedKind::StripElement) => &[],
+        Some(DerivedKind::StripElement | DerivedKind::Safety | DerivedKind::InspectionSource) => &[],
+        Some(DerivedKind::RuleCheck) => &[Area::Connections],
+        Some(DerivedKind::InspectionCircuit | DerivedKind::InspectionItem | DerivedKind::Assembly) => &[Area::Netlist, Area::Connections],
     }
 }
 
-/// The areas a definition without a code step declares ([`Report::areas`]).
+/// The areas a definition declares without those of its code step ([`Report::areas`]): none when the step makes the
+/// whole table.
 pub fn areas(def: &ReportDef) -> Vec<Area> {
+    if def.is_step() {
+        return Vec::new();
+    }
     PROJECT.iter().chain(root_areas(&def.root)).copied().collect()
 }
 
@@ -82,7 +90,7 @@ pub(crate) fn declared(def: &ReportDef, step: Option<StepReads>) -> (Arc<ReadsFn
     (reads, areas, key)
 }
 
-/// The report definitions of a project as reports named by them, for
+/// The report definitions of a project, each as its standards have it, as reports named by them, for
 /// [`openecraft_core::ext::Registry::report_source`]; `steps` are the code steps they may
 /// name. `run` looks its definition up by name in the project it runs on, so a later version of
 /// the project runs the later definition; `reads` holds the definition as this version of the
@@ -93,9 +101,8 @@ pub(crate) fn declared(def: &ReportDef, step: Option<StepReads>) -> (Arc<ReadsFn
 /// step that no plugin has or that failed) gives a table that says why ([`Table::failed`]):
 /// an error would be shown as an empty report.
 pub fn reports(prj: &Project, steps: &ReportSteps) -> Vec<Report> {
-    prj.forms
-        .report_defs
-        .iter()
+    openecraft_core::forms::report_definitions(prj)
+        .into_iter()
         .filter(|d| !d.name.is_empty())
         .map(|d| {
             let (name, steps) = (d.name.clone(), steps.clone());
@@ -107,7 +114,7 @@ pub fn reports(prj: &Project, steps: &ReportSteps) -> Vec<Report> {
                 title: Text::Owned(title),
                 keywords: Vec::new(),
                 run: Arc::new(move |prj: &Project, an: &Analysis| {
-                    let table = match prj.forms.report_defs.iter().find(|d| d.name == name) {
+                    let table = match prj.library_report_definition(&name) {
                         Some(d) => run_with(prj, an, d, &steps),
                         None => Err(tr_fmt!("Unknown report: {}", name)),
                     };
@@ -177,7 +184,7 @@ fn fitted(step: &str, mut t: Table, pages: usize) -> Result<Table, String> {
 
 /// [`run`] on a project without its analysis: it is built only when the root needs it.
 pub fn run_alone(prj: &Project, def: &ReportDef) -> Result<Table, String> {
-    let an = if def.root.analysed() { Analysis::build(prj) } else { Analysis::default() };
+    let an = if def.root.analysed() && !def.is_step() { Analysis::build(prj) } else { Analysis::default() };
     run(prj, &an, def)
 }
 
@@ -185,22 +192,37 @@ pub fn run_alone(prj: &Project, def: &ReportDef) -> Result<Table, String> {
 /// the objects of the root do not have is refused. `an` is the analysis of `prj`, read by roots that are
 /// [`ReportRoot::analysed`].
 pub fn run(prj: &Project, an: &Analysis, def: &ReportDef) -> Result<Table, String> {
-    run_until(prj, DerivedRows::of(prj, an, &def.root).as_ref(), def, &|| false)
+    let derived = if def.is_step() { None } else { DerivedRows::of(prj, an, &def.root) };
+    run_until(prj, derived.as_ref(), def, &|| false)
 }
 
 /// [`run`] through a reader of the queries: the project as [`PROJECT`] has it and the areas of
 /// the analysis the root reads.
 fn run_in(rd: &Reader, def: &ReportDef) -> Result<Table, String> {
+    if def.is_step() {
+        return Ok(Table::default());
+    }
     let prj = rd.view(&PROJECT);
     // Found by the address of the project: the scope of the caller is not that of the view.
     with_column_offsets(&prj, || run_until(&prj, DerivedRows::read(&prj, rd, &def.root).as_ref(), def, &|| false))
+}
+
+/// What checking the targets of the rows of `step` reads: the pages, but nothing for a definition that is only a step
+/// that does not read them, or reads them without the places ([`Area::PagesRead`], another when a page comes or goes). Its targets come from the analysis (the index has the pages of the devices), which is
+/// another when these pages move, and the definition is not to be computed again for the other edits of a page.
+fn target_reads(def: &ReportDef, step: &StepReads) -> &'static [Area] {
+    if def.is_step() && !step.areas.contains(&Area::Pages) { &[] } else { &[Area::Pages] }
 }
 
 /// [`run_in`] and its code step `step`, as [`run_with`] runs them.
 fn run_stepped(rd: &Reader, def: &ReportDef, step: Option<&StepReads>) -> Result<Table, String> {
     let table = run_in(rd, def)?;
     match step {
-        Some(step) => fitted(&def.code, (step.run)(rd, table)?, rd.project(&[Area::Pages]).pages.len()),
+        Some(step) => {
+            let table = (step.run)(rd, table)?;
+            let pages = rd.project(target_reads(def, step)).pages.len();
+            fitted(&def.code, table, pages)
+        }
         None => Ok(table),
     }
 }
@@ -229,6 +251,9 @@ pub fn check(prj: &Project, def: &ReportDef) -> Result<(), String> {
 /// the project and the language are the same.
 pub fn run_until(prj: &Project, derived: Option<&DerivedRows>, def: &ReportDef, cancelled: &dyn Fn() -> bool) -> Result<Table, String> {
     check(prj, def)?;
+    if def.is_step() {
+        return Ok(Table::default());
+    }
     // The rows of an analysis reach no device.
     let _kept = (!def.root.analysed()).then(|| keep_device_symbols(prj));
     // A format that only names a property of a row is its value: most columns of the shipped definitions, for which the
@@ -319,6 +344,21 @@ pub fn run_until(prj: &Project, derived: Option<&DerivedRows>, def: &ReportDef, 
             Some(a) => combine(a.clone(), values().collect()).text(),
         }
     };
+    // The cell of a column again as a text with parts, for those that have some.
+    let parts = |i: usize, objs: &[&At]| -> Option<CellParts> {
+        let c = &def.columns[i];
+        let values: Vec<Value> = match &c.aggregate {
+            None => objs.first().map(|o| eval(o, &c.format)).into_iter().collect(),
+            Some(Aggregate::List) => {
+                let mut seen: HashSet<String> = HashSet::new();
+                items(objs.iter().map(|o| eval(o, &c.format))).into_iter().filter(|v| seen.insert(key(v))).collect()
+            }
+            Some(_) => return None,
+        };
+        let rich = Rich::list(values)?;
+        Some(CellParts { column: i, targets: openecraft_core::props::parts::targets(prj, &rich), rich })
+    };
+    let with_parts: Vec<usize> = (0..def.columns.len()).filter(|&i| openecraft_core::block_format::gives_parts(&def.columns[i].format)).collect();
     let mut cells: Vec<Vec<String>> = groups.iter().map(|(_, objs)| def.columns.iter().map(|c| cell(c, objs, false)).collect()).collect();
     let mut targets: Vec<Option<(usize, u64)>> = groups.iter().map(|g| g.0).collect();
     // A report without rows has nothing to add up.
@@ -331,8 +371,16 @@ pub fn run_until(prj: &Project, derived: Option<&DerivedRows>, def: &ReportDef, 
     let shown: Vec<usize> = (0..def.columns.len()).filter(|&i| !def.columns[i].optional || cells.iter().any(|r| !r[i].is_empty())).collect();
     let mut t = Table::new(shown.iter().map(|&i| def.columns[i].header.clone()));
     t.widths = shown.iter().map(|&i| if def.columns[i].width > 0.0 { def.columns[i].width } else { 1.0 }).collect();
-    for (target, row) in targets.into_iter().zip(cells) {
+    for (r, (target, row)) in targets.into_iter().zip(cells).enumerate() {
         t.push(shown.iter().map(|&i| row[i].clone()).collect(), target);
+        // The total has no parts.
+        if let Some((_, objs)) = groups.get(r).filter(|_| !with_parts.is_empty()) {
+            let found = with_parts.iter().filter_map(|&i| {
+                let column = shown.iter().position(|&k| k == i)?;
+                Some(CellParts { column, ..parts(i, objs)? })
+            });
+            t.set_parts(found.collect());
+        }
     }
     t.tag_columns = shown.iter().enumerate().filter(|(_, &i)| def.columns[i].tags).map(|(k, _)| k).collect();
     t.device_link_columns = shown.iter().enumerate().filter(|(_, &i)| def.columns[i].device_links).map(|(k, _)| k).collect();
@@ -387,8 +435,8 @@ fn key(v: &Value) -> String {
 /// The place a row about an element of a set jumps to, if it has one of its own.
 fn element_place(prj: &Project, element: &Node) -> Target {
     match element {
-        Node::Pin { symbol: id, .. } | Node::Object(Object::Function(id)) => find_symbol(prj, *id).map(|(page, s)| (page, s.id)),
-        Node::Object(Object::Device(tag)) => device_place(prj, tag),
+        Node::Pin { symbol: id, .. } | Node::Channel { symbol: id, .. } | Node::Object(Object::Function(id)) => find_symbol(prj, *id).map(|(page, s)| (page, s.id)),
+        Node::Object(Object::Device(tag)) | Node::Card { device: tag } => device_place(prj, tag),
         Node::Object(Object::Page(id)) => prj.pages.iter().position(|p| p.id == *id).map(|i| (i, 0)),
         Node::Object(_) | Node::PartReference { .. } => None,
     }
@@ -416,7 +464,7 @@ fn objects(prj: &Project, root: &ReportRoot, derived: Option<&DerivedRows>) -> V
             }
             prj.cables.iter().map(|c| (Object::Cable(c.tag.clone()), lines.get(c.tag.as_str()).copied())).collect()
         }
-        ReportRoot::Part => prj.parts.iter().map(|p| (Object::Part(p.number.clone()), None)).collect(),
+        ReportRoot::Part => prj.parts.iter().filter(|p| !p.is_accessory_list()).map(|p| (Object::Part(p.number.clone()), None)).collect(),
         // The rows of an analysis; nothing for a root of a newer version.
         _ => derived.map(DerivedRows::objects).unwrap_or_default(),
     }
@@ -459,6 +507,14 @@ impl DerivedRows {
             DerivedKind::CableCore => points::cores(prj, rd.connections()),
             DerivedKind::TerminalStrip => strips::strips(prj, rd.netlist(), rd.open()),
             DerivedKind::StripElement => strips::strip_elements(prj),
+            DerivedKind::Safety => electrical::safety(prj),
+            DerivedKind::RuleCheck => electrical::rule_checks(prj, rd.connections()),
+            DerivedKind::InspectionCircuit => inspection::circuits(prj, rd.netlist(), rd.connections()),
+            DerivedKind::InspectionSource => inspection::sources(prj),
+            DerivedKind::InspectionItem => inspection::items(prj, rd.netlist(), rd.connections()),
+            DerivedKind::Load => electrical::loads(prj, rd.netlist()),
+            DerivedKind::PowerSupplyLoad => electrical::power_supply_loads(prj, rd.netlist()),
+            DerivedKind::Assembly => electrical::assemblies(prj, rd.netlist(), rd.connections()),
             DerivedKind::Route => routes::routes(prj, rd.routing()),
             DerivedKind::Bundle => routes::bundles(rd.routing()),
             DerivedKind::FieldCable => routes::field_cables(prj, rd.field()),
@@ -484,10 +540,11 @@ impl DerivedRows {
             .into_iter()
             .map(|net| {
                 let (pins, pages) = crate::reports::potential_cells(prj, net);
-                let defined = prj.potential(&net.name);
+                let name = crate::reports::potential_name(prj, net);
+                let defined = prj.potential(&name);
                 let def = defined.cloned().unwrap_or_default();
                 let values = vec![
-                    text_value(&net.name),
+                    text_value(&name),
                     Value::Bool(net.named),
                     text_value(defined.map(|d| d.kind.title()).unwrap_or_default()),
                     // The names of the variants are what the file has.
@@ -520,9 +577,9 @@ impl DerivedRows {
                     text_value(&p.data_type),
                     text_value(&p.channel),
                     text_value(&p.terminal),
-                    text_value(&card.station),
+                    text_value(prj.plc.card_station(&card)),
                     text_value(&plc_hw::card_domain(prj, &p.card)),
-                    number_value(&card.rack),
+                    number_value(prj.plc.card_rack(&card)),
                     number_value(&card.slot),
                     byte,
                     bit,

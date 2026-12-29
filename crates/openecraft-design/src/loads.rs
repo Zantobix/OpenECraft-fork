@@ -3,7 +3,8 @@
 //! protective device, the demand of the whole supply with the rated diversity factor
 //! (IEC 61439-1, table 101), the phase balance and the load budget of the power
 //! supplies (control voltage). Data from the parts: `Power`, `Current`, tech data
-//! `Power factor`, `Efficiency`, `Coil power`, `Current consumption`.
+//! `Power factor`, `Efficiency`, `Coil power`, `Current consumption`; the rated current and power set for a device
+//! come before those of its part ([`crate::ratings`]).
 
 use crate::electrical::{circuits, mains, value_with_unit};
 use crate::model::*;
@@ -12,12 +13,14 @@ use crate::functions::kind_of;
 use crate::parts::{FnKind, Part};
 use crate::potentials::PotentialKind;
 use crate::issue::{Issue, Severity};
-use crate::sizing::{device_parts, is_protective, parse_current, parse_voltage, passes_current};
+use crate::ratings::{drawn_as, keep_symbols, part_of, rated_part, OwnRatings, DC_LOADS};
+use crate::sizing::{device_parts, is_protective, parse_current, passes_current};
 use crate::symbols::Func;
+pub use crate::sizing::output_voltage;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Functions that draw power from the mains.
-const MAINS_LOADS: [FnKind; 8] =
+pub(crate) const MAINS_LOADS: [FnKind; 8] =
     [FnKind::Motor3, FnKind::Motor1, FnKind::Heater, FnKind::FrequencyConverter, FnKind::SoftStarter, FnKind::PowerSupply, FnKind::Transformer, FnKind::SocketOutlet];
 
 /// A load of the mains.
@@ -48,6 +51,8 @@ pub struct Feeder {
     pub loads: usize,
     /// Current with the diversity factor, A.
     pub current: f32,
+    /// The diversity factor `current` is reduced by (1: none, a single load on the phase).
+    pub diversity: f32,
 }
 
 /// The load budget of a power supply.
@@ -121,11 +126,6 @@ pub fn parse_apparent(text: &str) -> Option<f32> {
     value_with_unit(text, "kVA").map(|v| v * 1000.0).or_else(|| value_with_unit(text, "VA"))
 }
 
-/// Second voltage of a text: the output of "230 V AC / 24 V DC".
-pub fn output_voltage(text: &str) -> Option<f32> {
-    text.split_once('/').and_then(|(_, b)| parse_voltage(b.trim()))
-}
-
 /// Active and apparent power (W, VA) of a mains load.
 pub fn demand(p: &Part, kind: FnKind, u: f32, three_phase: bool) -> Option<(f32, f32)> {
     let (cos, eta) = match kind {
@@ -145,7 +145,7 @@ pub fn demand(p: &Part, kind: FnKind, u: f32, three_phase: bool) -> Option<(f32,
                 let s = va / eta;
                 return Some((s * cos, s));
             }
-            let out = parse_power(&p.power).or_else(|| Some(output_voltage(&p.voltage)? * parse_current(&p.current)?))?;
+            let out = parse_power(&p.power).or_else(|| Some(output_voltage(&p.voltage)? * crate::ratings::stated_current(p)?))?;
             let w = out / eta;
             Some((w, w / cos))
         }
@@ -155,7 +155,7 @@ pub fn demand(p: &Part, kind: FnKind, u: f32, three_phase: bool) -> Option<(f32,
         }
         FnKind::SocketOutlet => parse_power(&p.power).map(|w| (w, w)),
         _ => {
-            if let Some(i) = parse_current(&p.current) {
+            if let Some(i) = crate::ratings::stated_current(p) {
                 let va = root * u * i;
                 return Some((va * cos, va));
             }
@@ -165,14 +165,12 @@ pub fn demand(p: &Part, kind: FnKind, u: f32, three_phase: bool) -> Option<(f32,
     }
 }
 
-/// The part of a device with a function of this kind.
-fn part_with<'a>(prj: &'a Project, tag: &str, kind: FnKind) -> Option<&'a Part> {
-    let parts = device_parts(prj, tag);
-    parts.iter().find(|p| p.functions.iter().any(|f| f.kind == kind)).or(parts.first()).copied()
-}
-
 /// Consumption of a device on a power supply in A, at the voltage `u`.
-fn consumption(prj: &Project, tag: &str, u: f32) -> Option<f32> {
+pub(crate) fn consumption(prj: &Project, tag: &str, u: f32) -> Option<f32> {
+    let own = DC_LOADS.into_iter().map(|k| (k, OwnRatings::of(prj, tag, k))).find(|(k, own)| own.any() && drawn_as(prj, tag, *k));
+    if let Some((_, va)) = own.and_then(|(k, own)| demand(&*own.on(part_of(prj, tag, k))?, k, u.max(1.0), false)) {
+        return Some(va / u.max(1.0));
+    }
     for p in device_parts(prj, tag) {
         if let Some(v) = p.tech_value("Current consumption") {
             if let Some(ma) = value_with_unit(v, "mA") {
@@ -184,7 +182,7 @@ fn consumption(prj: &Project, tag: &str, u: f32) -> Option<f32> {
         }
         let kinds: Vec<FnKind> = p.functions.iter().map(|f| f.kind).collect();
         if kinds.contains(&FnKind::MotorDc) {
-            if let Some(i) = parse_current(&p.current) {
+            if let Some(i) = crate::ratings::stated_current(&p) {
                 return Some(i);
             }
         }
@@ -204,7 +202,7 @@ fn is_consumer(prj: &Project, tag: &str) -> bool {
 }
 
 /// Symbols the control voltage passes through: contacts, switches, protective devices.
-fn switches(prj: &Project, s: &SymbolInst) -> bool {
+pub(crate) fn switches(prj: &Project, s: &SymbolInst) -> bool {
     passes_current(prj, s)
         || is_protective(prj, s)
         || prj.symbol(&s.sym).is_some_and(|d| matches!(s.func(&d), Func::Aux(_)))
@@ -237,8 +235,8 @@ fn budgets(prj: &Project, nl: &Netlist) -> Vec<Budget> {
             if kind_of(prj, s) != Some(FnKind::PowerSupply) || s.tag.is_empty() || out.iter().any(|b| b.device == s.tag) {
                 continue;
             }
-            let Some(p) = part_with(prj, &s.tag, FnKind::PowerSupply) else { continue };
-            let Some(rated) = parse_current(&p.current) else { continue };
+            let Some(p) = rated_part(prj, &s.tag, FnKind::PowerSupply) else { continue };
+            let Some(rated) = crate::ratings::stated_current(&p) else { continue };
             let voltage = output_voltage(&p.voltage).unwrap_or(24.0);
             let mut todo: Vec<usize> = (0..s.pins.len())
                 .filter(|&i| {
@@ -286,6 +284,7 @@ fn budgets(prj: &Project, nl: &Netlist) -> Vec<Budget> {
 
 /// Loads, feeders, demand and power supply budgets of the project.
 pub fn calculate(prj: &Project, nl: &Netlist) -> LoadCalc {
+    let _kept = keep_symbols(prj);
     let el = &prj.electrical;
     let mains = mains(prj, nl);
     let cs = circuits(prj, nl);
@@ -299,11 +298,11 @@ pub fn calculate(prj: &Project, nl: &Netlist) -> LoadCalc {
             if s.tag.is_empty() || phases.is_empty() || !seen.insert(s.tag.clone()) {
                 continue;
             }
-            let Some(part) = part_with(prj, &s.tag, kind) else { continue };
+            let Some(part) = rated_part(prj, &s.tag, kind) else { continue };
             let three_phase = matches!(kind, FnKind::Motor3 | FnKind::FrequencyConverter | FnKind::SoftStarter) || phases.len() >= 3;
             // Between two phases: the line-to-line voltage; it counts on both.
             let u = if three_phase || phases.len() == 2 { el.supply.voltage } else { el.supply.u0() };
-            let Some((w, va)) = demand(part, kind, u, three_phase) else { continue };
+            let Some((w, va)) = demand(&part, kind, u, three_phase) else { continue };
             let root = if three_phase { 3f32.sqrt() } else { 1.0 };
             let feeder = cs.iter().find(|c| nets.iter().any(|n| c.nets.contains(n))).map(|c| c.device.clone()).unwrap_or_default();
             calc.loads.push(Load {
@@ -353,8 +352,11 @@ pub fn calculate(prj: &Project, nl: &Netlist) -> LoadCalc {
                 *e = (e.0 + l.current, e.1 + 1);
             }
         }
-        let current = phases.values().map(|&(sum, n)| sum * if n > 1 { diversity(n) } else { 1.0 }).fold(0.0, f32::max);
-        calc.feeders.push(Feeder { device: c.device.clone(), target: (c.page, c.symbol), rated: c.protection.rated, loads: loads.len(), current });
+        let (current, factor) = phases
+            .values()
+            .map(|&(sum, n)| if n > 1 { (sum * diversity(n), diversity(n)) } else { (sum, 1.0) })
+            .fold((0.0, 1.0), |a, b| if b.0 > a.0 { b } else { a });
+        calc.feeders.push(Feeder { device: c.device.clone(), target: (c.page, c.symbol), rated: c.protection.rated, loads: loads.len(), current, diversity: factor });
     }
     // The sum of no loads is -0.0, shown as "-0.00": fold from +0.0.
     calc.installed = (calc.loads.iter().map(|l| l.power).fold(0.0, |a, b| a + b), calc.loads.iter().map(|l| l.apparent).fold(0.0, |a, b| a + b));
@@ -382,10 +384,15 @@ pub fn problems(prj: &Project, nl: &Netlist) -> Vec<Issue> {
     let limits = crate::rules::limits(prj);
     let usable = limits.usable();
     let calc = calculate(prj, nl);
-    let mut out = Vec::new();
+    let mut out = crate::ratings::problems(prj);
     for f in &calc.feeders {
         if f.current > f.rated * usable + 0.01 {
-            out.push(crate::issue!(Severity::Warning, Some(f.target), "{}: load {} A above the usable {} A", f.device, format!("{:.1}", f.current), format!("{:.1}", f.rated * usable)));
+            let (load, usable) = (format!("{:.1}", f.current), format!("{:.1}", f.rated * usable));
+            out.push(if f.diversity < 1.0 {
+                crate::issue!(Severity::Warning, Some(f.target), "{}: load {} A with the diversity factor {} above the usable {} A", f.device, load, f.diversity, usable)
+            } else {
+                crate::issue!(Severity::Warning, Some(f.target), "{}: load {} A above the usable {} A", f.device, load, usable)
+            });
         }
     }
     let rated = prj.electrical.supply.rated_current;

@@ -54,8 +54,6 @@ fn points_of_the_drawing_land_at_the_origin_plus_their_scaled_coordinates() {
     let q = r.place(p(5000.0, 0.0));
     let (sin, cos) = 30f32.to_radians().sin_cos();
     assert!((q.x - (100.0 + 100.0 * cos)).abs() < 1e-3 && (q.y - (200.0 - 100.0 * sin)).abs() < 1e-3, "{q:?}");
-    let back = r.unplace(q);
-    assert!((back.x - 5000.0).abs() < 1e-2 && back.y.abs() < 1e-2, "{back:?}");
     assert_eq!(RefDrawing::default().place(p(10.0, 20.0)), p(10.0, -20.0), "y runs up in the drawing, down on the page");
 }
 
@@ -184,7 +182,7 @@ fn the_list_loads_only_the_pages_with_a_reference_drawing() {
     let mut with = Page::default();
     with.graphics_mut().ref_drawings_mut().push(RefDrawing { id: 7, ..Default::default() });
     let summary = with.graphics().summary();
-    let mut prj = Project { pages: vec![Page::default(); 3], ..Default::default() };
+    let mut prj = Project { pages: vec![Page::default(); 3].into(), ..Default::default() };
     for (i, pg) in prj.pages.iter_mut().enumerate() {
         pg.id = i as u64 + 1;
         let summary = if i == 1 { summary.clone() } else { Default::default() };

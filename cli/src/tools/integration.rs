@@ -36,7 +36,7 @@ pub static TOOLS: &[Tool] = &[
         params: &[
             param("connector", Kind::Str, tr_const!("erp, pdm, plm, ecad, mcad, procurement, wiring_machine, kicad or freecad")),
             optional("path", Kind::Str, tr_const!("CSV or JSON file, KiCad netlist (.net) or FreeCAD document (.FCStd)")),
-            optional("text", Kind::Str, tr_const!("File content instead of a file")),
+            optional("text", Kind::Str, tr_const!("File content instead of a file")).no_file(),
             optional("profile", Kind::Str, tr_const!("Profile whose column mapping is used")),
             optional("mapping", Kind::Object, tr_const!("Column mapping {field code: column name} (added to the profile's)")),
             optional("apply", Kind::Bool, tr_const!("Take the changes over (otherwise only a preview)")),
@@ -50,7 +50,7 @@ pub static TOOLS: &[Tool] = &[
         name: "import_kicad",
         help: tr_const!("Reads a file of KiCad: the netlist of a board (.net) adds the board as a device (as import_kicad_board), a symbol library (.kicad_sym) adds its symbols to the project (as import_kicad_symbols)"),
         params: &[
-            param("path", Kind::Str, tr_const!("KiCad netlist (.net) or symbol library (.kicad_sym)")),
+            param("path", Kind::Str, tr_const!("KiCad netlist (.net) or symbol library (.kicad_sym)")).file(),
             optional("board", Kind::Str, tr_const!("KiCad board file (.kicad_pcb) of the netlist: its outline gives the size of the part")),
             optional("tag", Kind::Str, tr_const!("Device tag of the board (default: the next free one)")),
             optional("connectors", Kind::Str, tr_const!("References (J1) or reference prefixes (J) of the components whose pins become connection points, separated by commas (default: the connectors)")),
@@ -88,7 +88,7 @@ fn connectors(s: &mut Session, _: &Args) -> Result<Value, String> {
 fn write_or_return(a: &Args, content: String) -> Result<Value, String> {
     match a.str("path") {
         Some(path) => {
-            std::fs::write(path, &content).map_err(|e| tr_fmt!("Cannot write {}: {}", path, openecraft_i18n::io_error(&e)))?;
+            super::write_output(path, &content)?;
             Ok(json!({ "path": path, "bytes": content.len() }))
         }
         None => Ok(Value::String(content)),

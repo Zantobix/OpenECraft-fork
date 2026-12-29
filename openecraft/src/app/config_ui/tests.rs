@@ -3,6 +3,7 @@ use super::*;
 use super::super::App;
 use super::super::test_steps::{one_step, project, refused};
 use crate::session::Session;
+use openecraft_i18n::tr;
 use openecraft_api::Plugins;
 use openecraft_core::config::{ConfigOption, Configuration, Rule};
 use openecraft_core::macros::{from_page, MacroLibrary};
@@ -21,7 +22,7 @@ fn option(name: &str, choices: &[&str], value: &str) -> ConfigOption {
 }
 
 fn rule(m: &str, values: &str, condition: &str) -> Rule {
-    Rule { macro_name: m.into(), variant: String::new(), values: values.into(), condition: condition.into() }
+    Rule { macro_name: m.into(), variant: String::new(), values: values.into(), condition: condition.into(), ..Default::default() }
 }
 
 fn configured() -> Session {
@@ -29,6 +30,7 @@ fn configured() -> Session {
     prj.configuration = Configuration {
         options: vec![option("STARTER", &["DOL", "SD"], "DOL"), option("LINE", &[], "L3")],
         rules: vec![rule("Motor", "NAME=Conveyor {LINE}", "STARTER=DOL"), rule("Control", "", "")],
+        ..Default::default()
     };
     Session::new(prj, None)
 }
@@ -45,7 +47,7 @@ fn app() -> (egui::Context, App) {
 
 fn draw(ctx: &egui::Context, app: &mut App) {
     ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200., 900.))), ..Default::default() }, |ui| {
-        app.config_pane(ui);
+        config_pane(&mut app.session, &app.plugins, &app.macro_lib, ui);
     })
     .drop_without_applying_deltas();
 }
@@ -122,7 +124,7 @@ fn rules_are_added_and_removed_by_the_commands() {
     let plugins = Plugins::new(Vec::<String>::new());
     let mut session = configured();
     one_step(&mut session, "add_rule", |s| config_step(s, &plugins, Step::AddRule("Motor".into()))).unwrap();
-    assert_eq!(session.prj.configuration.rules.last().unwrap(), &rule("Motor", "", ""));
+    assert_eq!(session.prj.configuration.rules.last().unwrap(), &Rule { key: "rule1".into(), ..rule("Motor", "", "") });
     let shown = session.prj.configuration.rules[1].clone();
     one_step(&mut session, "delete_rule", |s| config_step(s, &plugins, Step::RemoveRule(1, shown.clone()))).unwrap();
     assert!(session.prj.configuration.rules.iter().all(|r| r != &shown));
@@ -188,4 +190,15 @@ fn the_pane_with_the_plugin_switched_off_draws_and_writes_nothing() {
     }
     assert_eq!((app.session.history.rev, app.session.prj.writes()), (rev, writes));
     assert!(!app.session.has_open_ops());
+}
+
+#[test]
+fn the_pane_runs_its_clicks_without_the_app_and_gives_back_the_rest() {
+    use super::super::test_steps::click;
+    let (ctx, plugins, lib) = (egui::Context::default(), Plugins::new(Vec::<String>::new()), library());
+    let mut session = configured();
+    let out = one_step(&mut session, "add_config_option", |s| click(&ctx, tr("Option"), |ui| config_pane(s, &plugins, &lib, ui)));
+    assert!(out.told.is_empty() && !out.generated);
+    let out = one_step(&mut session, "generate_pages", |s| click(&ctx, tr("Generate pages"), |ui| config_pane(s, &plugins, &lib, ui)));
+    assert!(matches!(out.told[..], [Ok(_)]) && out.generated);
 }

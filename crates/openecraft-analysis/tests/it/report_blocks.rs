@@ -24,6 +24,7 @@ fn group_filter_and_whole_report_blocks() {
     let mut prj = demo_project();
     prj.report_blocks.push(ReportBlock { groups: "-Y*".into(), ..block("None", ReportKind::TerminalDiagram) });
     prj.report_blocks.push(ReportBlock { per_group: false, ..block("All", ReportKind::DeviceList) });
+    prj.settle_report_blocks();
     let pages = generate_all(&mut prj).unwrap();
     assert_eq!(pages, 1, "no strip matches -Y*, the device list fits one page");
     let all = block_pages_of(&prj, "All");
@@ -34,6 +35,69 @@ fn group_filter_and_whole_report_blocks() {
     let back = Project::from_json(&prj.to_json()).unwrap();
     assert_eq!(back.report_blocks, prj.report_blocks);
     assert_eq!(back.pages[all[0]].report, prj.pages[all[0]].report);
+}
+
+#[test]
+fn a_block_keeps_an_empty_page_while_no_group_has_rows() {
+    let mut prj = demo_project();
+    prj.report_blocks.push(ReportBlock { groups: "-Y*".into(), ..block("Strips", ReportKind::TerminalDiagram) });
+    prj.settle_report_blocks();
+    let an = openecraft_analysis::checked_analysis(&prj);
+    assert_eq!(generate(&mut prj, &an, 0), Ok(0), "no page without the option");
+    prj.report_blocks[0].empty_page = true;
+    assert_eq!(out_of_date_blocks(&prj, || openecraft_analysis::checked_analysis(&prj)), [Some(true)]);
+    assert_eq!(generate(&mut prj, &an, 0), Ok(1));
+    let page = block_pages_of(&prj, "Strips")[0];
+    let (id, name) = (prj.pages[page].id, prj.pages[page].name.clone());
+    // It shows the groups of the block only, not the rows of every other strip.
+    let an = openecraft_analysis::checked_analysis(&prj);
+    assert!(!an.report(&prj, ReportKind::TerminalDiagram).unwrap().rows.is_empty());
+    assert!(page_table(&prj, &an, page).unwrap().rows.is_empty());
+    assert!(page_svg(&prj, page).contains("Terminal diagram"));
+    assert_eq!(out_of_date_blocks(&prj, || openecraft_analysis::checked_analysis(&prj)), [Some(false)]);
+    assert_eq!(Project::from_json(&prj.to_json()).unwrap().report_blocks, prj.report_blocks);
+
+    // The first group with rows takes the page over, and the last one leaves it.
+    assert_eq!(set_groups(&mut prj, &an, "Strips", "-X1"), Ok(1));
+    let part = prj.pages[page].report.clone().unwrap();
+    assert_eq!((prj.pages[page].id, &prj.pages[page].name, part.group.as_deref(), part.groups.as_str()), (id, &name, Some("-X1"), ""));
+    let an = openecraft_analysis::checked_analysis(&prj);
+    assert!(!page_table(&prj, &an, page).unwrap().rows.is_empty());
+    assert_eq!(set_groups(&mut prj, &an, "Strips", "-Y*"), Ok(1));
+    let part = prj.pages[page].report.clone().unwrap();
+    assert_eq!((prj.pages[page].id, &prj.pages[page].name, part.group, part.groups.as_str()), (id, &name, None, "-Y*"));
+    // Other groups without rows: the page has to follow, though nothing it shows changed.
+    prj.report_blocks[0].groups = "-Z*".into();
+    let now = |prj: &Project| out_of_date_blocks(prj, || openecraft_analysis::checked_analysis(prj));
+    assert_eq!(now(&prj), [Some(true)]);
+    assert_eq!(generate(&mut prj, &an, 0), Ok(1));
+    assert_eq!((prj.pages[page].id, prj.pages[page].report.as_ref().unwrap().groups.as_str()), (id, "-Z*"));
+    assert_eq!(now(&prj), [Some(false)]);
+    // Without the option the page goes again.
+    prj.report_blocks[0].empty_page = false;
+    assert_eq!(generate(&mut prj, &an, 0), Ok(0));
+    assert!(block_pages_of(&prj, "Strips").is_empty());
+}
+
+#[test]
+fn a_block_that_follows_the_project_keeps_its_page_when_the_last_group_goes() {
+    let mut prj = demo_project();
+    prj.report_blocks.push(ReportBlock { auto: true, empty_page: true, ..block("Cables", ReportKind::CableConnections) });
+    let an = openecraft_analysis::checked_analysis(&prj);
+    assert_eq!(follow(&mut prj, &an), 1);
+    let ids = |prj: &Project| block_pages_of(prj, "Cables").into_iter().map(|i| prj.pages[i].id).collect::<Vec<_>>();
+    let first = ids(&prj);
+    prj.report_blocks[0].groups = "none".into();
+    let an = openecraft_analysis::checked_analysis(&prj);
+    assert!(outdated(&prj, &an));
+    assert_eq!(follow(&mut prj, &an), 1);
+    assert_eq!(ids(&prj), first[..1], "one page stays");
+    assert!(!outdated(&prj, &an), "and is not generated again");
+    prj.report_blocks[0].groups = "neither".into();
+    let an = openecraft_analysis::checked_analysis(&prj);
+    assert!(outdated(&prj, &an), "it is limited to the groups before");
+    assert_eq!((follow(&mut prj, &an), ids(&prj)), (1, first[..1].to_vec()));
+    assert!(!outdated(&prj, &an));
 }
 
 #[test]
@@ -97,8 +161,8 @@ fn renaming_keeps_blocks_schemes_and_pages_together() {
     assert!(rename_block(&mut prj, "Strips", "Terminals"));
     assert_eq!(report_pages(&prj, Some("Terminals")).len(), 1);
     assert!(report_pages(&prj, Some("Strips")).is_empty());
-    assert!(forms::rename_scheme(&mut prj, ReportKind::TerminalDiagram, "A", "Workshop"));
-    assert!(!forms::rename_scheme(&mut prj, ReportKind::DeviceList, "Workshop", "B"), "scheme of another report");
+    forms::rename_scheme(&mut prj, ReportKind::TerminalDiagram, "A", "Workshop").unwrap();
+    assert!(forms::rename_scheme(&mut prj, ReportKind::DeviceList, "Workshop", "B").is_err(), "scheme of another report");
     assert_eq!(prj.report_blocks[0].scheme, "Workshop");
     let page = report_pages(&prj, Some("Terminals"))[0];
     assert_eq!(prj.pages[page].report.as_ref().unwrap().scheme, "Workshop");
@@ -259,9 +323,9 @@ fn a_page_shows_some_groups_and_columns() {
 #[test]
 fn the_terminal_diagram_page_chooses_form_targets_and_columns() {
     let mut prj = demo_project();
-    let data = prj.strips.entry("-X1".into()).or_default();
-    data.jumpers.insert("1".into(), 1);
-    data.jumpers.insert("2".into(), 1);
+    for t in ["1", "2"] {
+        openecraft_core::strips::set_jumper(&mut prj, "-X1", t, 1);
+    }
     let pi = report_page(&mut prj, ReportKind::TerminalDiagram);
     let an = openecraft_analysis::checked_analysis(&prj);
     let view = &mut prj.pages[pi].report.get_or_insert_with(Default::default).view;
@@ -472,7 +536,129 @@ fn the_pages_of_a_block_stay_together_in_one_section() {
     let devices = block_pages_of(&prj, "Devices");
     assert_eq!(sections::of_page(&prj, devices[0]), r);
     assert_eq!(prj.pages[devices[0]].name, "2.1");
-    // Saved with the project.
+    // Saved with the project, with the IDs its blocks have once it is opened.
+    prj.settle_report_blocks();
     let back = Project::from_json(&prj.to_json()).unwrap();
     assert_eq!(back.report_blocks, prj.report_blocks);
+}
+
+/// After an edit of the layout the editor holds an analysis whose cables are not routed yet: what is kept of a report
+/// is that of the complete routing.
+#[test]
+fn a_report_is_not_kept_from_an_interim_routing() {
+    let mut prj = demo_project();
+    prj.forms.schemes.push(ReportScheme { name: "Short".into(), kind: ReportKind::RoutingList.into(), form: ReportForm { rows: 3, ..Default::default() } });
+    prj.report_blocks.push(ReportBlock { per_group: false, scheme: "Short".into(), ..block("Routes", ReportKind::RoutingList) });
+    generate_all(&mut prj).unwrap();
+    let mut cache = openecraft_core::analysis::QueryDb::default();
+    let full = cache.analyse(&prj);
+    prj.layout.enclosures[0].items.iter_mut().find(|i| i.tag == "-K1").unwrap().x += 25.0;
+    let mut interim = cache.analyse_kept(&prj, &full.routing);
+    interim.set_reports(builtin_reports(&prj));
+    let done = openecraft_analysis::checked_analysis(&prj);
+    let rows = |prj: &Project, an: &openecraft_core::analysis::Analysis| block_pages_of(prj, "Routes").into_iter().map(|i| page_table(prj, an, i).unwrap().rows).collect::<Vec<_>>();
+    let wanted = rows(&prj, &done);
+    assert!(interim.routes_pending && wanted.len() > 1 && rows(&prj, &interim) != wanted);
+
+    // Generated, alone or by its level: all its pages stay and it is up to date once the routing is there.
+    for level in [false, true] {
+        let mut made = prj.clone();
+        if level {
+            generate_at(&mut made, &interim, &BlockLevel::default()).unwrap();
+        } else {
+            generate(&mut made, &interim, 0).unwrap();
+        }
+        assert_eq!(rows(&made, &done), wanted);
+        assert_eq!(out_of_date_blocks(&made, || openecraft_analysis::checked_analysis(&made)), [Some(false)]);
+    }
+    let mut frozen = prj.clone();
+    set_frozen(&mut frozen, &interim, 0, true).unwrap();
+    assert_eq!(rows(&frozen, &interim), wanted);
+    // A block that follows the project lost pages to the interim routing: it is frozen with all of them.
+    prj.report_blocks[0].auto = true;
+    assert_eq!(follow(&mut prj, &interim), 1);
+    assert!(block_pages_of(&prj, "Routes").len() < wanted.len());
+    set_frozen(&mut prj, &interim, 0, true).unwrap();
+    assert_eq!(rows(&prj, &interim), wanted);
+    // Output into another project.
+    let mut target = Project::default();
+    let mut live = frozen.clone();
+    set_frozen(&mut live, &done, 0, false).unwrap();
+    output_to_project(&live, &interim, &block_pages_of(&live, "Routes"), &mut target).unwrap();
+    let output: Vec<_> = target.pages.iter().filter_map(|p| p.report.as_ref()?.frozen.as_ref()).map(|f| f.rows.clone()).collect();
+    assert_eq!(output, wanted);
+}
+
+#[test]
+fn continued_pages_look_like_the_first() {
+    let mut prj = demo_project();
+    let pi = report_page(&mut prj, ReportKind::ConnectionList);
+    let page = &mut prj.pages[pi];
+    (page.description, page.frame, page.title_block) = ("Bağlantı listesi".into(), "A3 own".into(), "Own block".into());
+    page.report.get_or_insert_with(Default::default).scheme = "Short".into();
+    prj.forms.schemes.push(ReportScheme { name: "Short".into(), kind: ReportKind::ConnectionList.into(), form: ReportForm { rows: 3, ..Default::default() } });
+    let an = openecraft_analysis::checked_analysis(&prj);
+    let name = continue_page(&mut prj, &an, pi, false).unwrap();
+    let pages = report_pages(&prj, Some(&name));
+    assert!(pages.len() > 1);
+    for i in pages {
+        let page = &prj.pages[i];
+        assert_eq!((page.description.as_str(), page.frame.as_str(), page.title_block.as_str()), ("Bağlantı listesi", "A3 own", "Own block"), "{}", page.name);
+    }
+}
+
+/// A device list of two rows per page for each name, generated.
+fn short_lists(names: &[&str]) -> Project {
+    let mut prj = demo_project();
+    prj.forms.schemes.push(ReportScheme { name: "Short".into(), kind: ReportKind::DeviceList.into(), form: ReportForm { rows: 2, ..Default::default() } });
+    prj.report_blocks = names.iter().map(|name| ReportBlock { per_group: false, scheme: "Short".into(), ..block(name, ReportKind::DeviceList) }).collect();
+    generate_all(&mut prj).unwrap();
+    prj
+}
+
+fn delete_device(prj: &mut Project, tag: &str) {
+    prj.pages.iter_mut().for_each(|p| p.symbols.retain(|s| s.tag != tag));
+}
+
+#[test]
+fn only_blocks_out_of_date_that_may_change_are_generated_again() {
+    use openecraft_core::model::protection::Source;
+    let mut prj = short_lists(&["Devices", "Frozen", "Locked", "Protected", "Follows"]);
+    let an = openecraft_analysis::checked_analysis(&prj);
+    set_frozen(&mut prj, &an, 1, true).unwrap();
+    let locked = block_pages_of(&prj, "Locked")[0];
+    prj.pages[locked].locked = true;
+    let protected = block_pages_of(&prj, "Protected")[0];
+    let id = prj.pages[protected].id;
+    prj.protection.objects.insert(id, Source::Manual);
+    prj.report_blocks[4].auto = true;
+    let current = prj.clone();
+    assert_eq!(regenerate_outdated(&mut prj, openecraft_analysis::checked_analysis), Regenerated::default());
+    assert!(prj == current, "nothing is out of date");
+
+    delete_device(&mut prj, "-K1");
+    // The protected page would take the other form.
+    prj.report_blocks[3].scheme.clear();
+    let before = prj.clone();
+    let done = regenerate_outdated(&mut prj, openecraft_analysis::checked_analysis);
+    assert_eq!(done.blocks, ["Devices"]);
+    assert_eq!(done.refused.len(), 2);
+    assert!(done.refused[0].contains("Locked") && done.refused[1].contains("Protected"), "{:?}", done.refused);
+    let states = out_of_date_blocks(&prj, || openecraft_analysis::checked_analysis(&prj));
+    assert_eq!(states[..4], [Some(false), Some(false), Some(true), Some(true)]);
+    assert_eq!(prj.report_blocks[1..], before.report_blocks[1..]);
+    let pages = |prj: &Project, name: &str| block_pages_of(prj, name).into_iter().map(|i| prj.pages[i].clone()).collect::<Vec<_>>();
+    for name in ["Frozen", "Locked", "Protected", "Follows"] {
+        assert!(pages(&prj, name) == pages(&before, name), "{name}");
+    }
+}
+
+#[test]
+fn a_block_is_generated_again_in_the_language_of_its_pages() {
+    use openecraft_i18n::{with_lang, Lang};
+    let mut prj = with_lang(Lang::De, || short_lists(&["Devices"]));
+    delete_device(&mut prj, "-K1");
+    let done = with_lang(Lang::En, || regenerate_outdated(&mut prj, openecraft_analysis::checked_analysis));
+    assert_eq!(done, Regenerated { blocks: vec!["Devices".into()], refused: Vec::new() });
+    assert!(prj.report_blocks[0].result.starts_with("de:"), "{}", prj.report_blocks[0].result);
 }

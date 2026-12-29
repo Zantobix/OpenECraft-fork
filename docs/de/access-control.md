@@ -146,8 +146,13 @@ Benutzer diesem Token:
   damit niemand sonst ihm Token sendet.
 - Hinter cloudflared kommt jede Anfrage von `127.0.0.1`: Beide Server mit
   `--trusted-proxy 127.0.0.1` starten (`trusted_proxies` in der Konfigurationsdatei),
-  damit fehlgeschlagene Anmeldungen dem Client in `CF-Connecting-IP` (oder der letzten
-  Adresse von `X-Forwarded-For`) angerechnet werden.
+  damit fehlgeschlagene Anmeldungen dem Client angerechnet werden, der letzten Adresse
+  von `X-Forwarded-For`, die Cloudflare anfügt. Mit einem weiteren Proxy zwischen
+  cloudflared und dem Server ist diese Adresse die von cloudflared: Nennen Sie dort den
+  Header von Cloudflare mit `--client-ip-header CF-Connecting-IP` (`client_ip_header`),
+  aber nur, wenn jede Anfrage über Cloudflare kommt. nginx und Caddy geben ein
+  `CF-Connecting-IP` so weiter, wie der Client es gesendet hat; ein Client, der sie direkt
+  erreicht, könnte also die Adresse wählen, der er angerechnet wird.
 - Webseiten anderer Websites können für einen Benutzer von Access nichts ändern: Ihre
   Anfragen (`Sec-Fetch-Site` oder `Origin` eines anderen Ursprungs) werden abgewiesen,
   damit das Cookie von Access nicht für den Benutzer handelt. Ein Proxy, der `Host`
@@ -339,6 +344,88 @@ Recht des ganzen Servers.
 
 Serverweite Rechte (`administer` und `read` auf dem Artikelserver) kommen nur aus
 Zuweisungen auf `*`. Das Servertoken (`--token`) behält den vollen Zugriff.
+
+## Rechte je Operation
+
+Der Editor, die Kommandozeile und MCP prüfen jede Änderung gegen die Rechte des Benutzers am offenen Projekt, nicht nur
+die Routen des Servers: Eine Änderung einer Seite braucht *Seiten bearbeiten*, eine Änderung der Projektdaten
+*Projektdaten bearbeiten*. Fünf Rechte je Funktion schützen die Befehle ihres Bereichs: *Bibliothek bearbeiten*
+(`edit_library`: Symbole, Makros, Schemata, Schriftfelder), *Artikel bearbeiten* (`edit_parts`), *Erzeugen*
+(`generate`: Berichtsdefinitionen, erzeugte Seiten), *Freigeben* (`release`: Schutz, Revisionsmarkierung, Seitensperren, Genehmigungsablauf) und
+*Export* (`export`). Betrachter und Prüfer haben *Export*, Bearbeiter alle außer *Freigeben*, Projektleiter und
+Administratoren alle. Eine abgelehnte Änderung lässt das Projekt, wie es war, und nennt das fehlende Recht (Fehlerart
+`refused`). Ein aus einer Datei geöffnetes Projekt behält jedes Recht; die Kommandozeile und MCP nehmen mit
+`--as-role viewer` die Rechte einer Rolle an (sie fügt nie Rechte hinzu).
+
+Alles, was das Projekt verlässt, braucht *Export*: Exporte, Ausdrucke, Vorschauen, in eine Datei geschriebene Berichte,
+Freigabelinks, Kopien und Vorlagen des Projekts, in den Vault gelegte Dateien und auf dem Artikelserver veröffentlichte
+Bibliotheken, im Editor, in der Kommandozeile und in MCP gleich. Der Editor graut die Befehle aus, deren Recht fehlt,
+und nennt das Recht in ihrem Tooltip.
+
+Die Kommandozeile und MCP öffnen ein geteiltes Projekt mit den Rechten, die der Projektserver darauf gibt:
+
+```bash
+openecraft-cli --project-server http://127.0.0.1:8091 --project-token <token> --project "Plant 1" list_pages
+```
+
+`OPENECRAFT_PROJECT_SERVER` und `OPENECRAFT_PROJECT_TOKEN` nennen Server und Token ebenso, auch für das MCP-Werkzeug
+`open_shared_project`. `--as-role` nimmt von dem, was der Server gibt, nur weg. Änderungen werden nicht an den Server
+zurückgesendet: Ein Befehl, der das geteilte Projekt ändert, schlägt fehl, und `save_project` mit einem Pfad schreibt
+eine Kopie.
+
+Diese Prüfungen sagen es dem Benutzer früh; ablehnen tut der Projektserver. Er prüft die Rechte am Projekt (ansehen,
+prüfen, Seiten bearbeiten, Projektdaten bearbeiten) bei jeder Anfrage, was auch immer das Programm tut. Die Rechte je
+Funktion kennt er nicht: Sie folgen aus den Rechten am Projekt (wer den Zugriff verwaltet, hat alle, wer Seiten oder
+Daten bearbeitet, die eines Bearbeiters, alle anderen *Export*). Er kann auch nicht verhindern, was jemand aus einem
+Projekt macht, das er ansehen darf: Ein Export, ein Ausdruck oder eine Kopie entsteht aus der Kopie auf seinem Rechner.
+
+## Rechte an einem Arbeitsabschnitt
+
+Auf dem Projektserver beschränkt der Geltungsbereich `project/section` eine Zuweisung auf einen Arbeitsabschnitt des
+Projekts (`define_working_section`): Das Projekt nimmt Platzhalter an, der Name des Abschnitts nicht. Eine solche
+Zuweisung gibt die Bearbeitungsrechte ihrer Rolle, `edit_pages` und `edit_project`, an den Objekten des Abschnitts; jedes
+andere Recht braucht eine Zuweisung auf das Projekt, auch `view`. Benutzer ohne Zuweisung auf einen Abschnitt behalten
+die Rechte, die sie hatten.
+
+```json
+"grants": [
+  { "subject": { "group": "corp:Contractors" }, "role": "viewer", "scope": "Plant 1" },
+  { "subject": { "group": "corp:Contractors" }, "role": "editor", "scope": "Plant 1/cabinet_a" }
+]
+```
+
+Der Name des Abschnitts ist der von `define_working_section` (`cabinet_a`), nicht der Titel, den der Editor zeigt.
+
+Der Server vergleicht jedes Speichern mit dem abgelegten Projekt und beurteilt jede Änderung nach den Objekten, die sie
+berührt. Alle müssen vor und nach der Änderung in einem Abschnitt der Zuweisungen des Benutzers liegen; sonst wird das
+ganze Speichern mit dem Grund abgelehnt, und nichts davon wird abgelegt.
+
+- **Seiten:** Eine Seite gehört mit allem, was darauf ist, zum Abschnitt. Eine Seite hinzuzufügen oder zu löschen braucht
+  `edit_project`.
+- **Betriebsmittel und Kabel:** Ein Abschnitt von Seiten enthält die Betriebsmittel, deren Hauptfunktion darauf liegt, und
+  die Kabel, die zuerst darauf gezeichnet sind. Ihre Daten brauchen `edit_project`. Ein Betriebsmittel auf keiner Seite
+  liegt in keinem Abschnitt.
+- **Über die Grenze:** Was auf einer Seite des Abschnitts gezeichnet ist, darf dort verschoben und verbunden werden, auch
+  der Kontakt eines Betriebsmittels außerhalb, aber nicht hinzugefügt, gelöscht oder umbenannt. Auf einer Seite außerhalb
+  dürfen sich nur die Texte der eigenen Betriebsmittel und Kabel des Abschnitts ändern, damit das Umbenennen eines
+  Betriebsmittels alle seine Symbole erreicht.
+- **Neue Objekte** müssen im Abschnitt liegen, sobald es sie gibt.
+- **Verschieben:** Nichts Vorhandenes darf in die Abschnitte kommen oder sie verlassen, gleich durch welche Änderung.
+- **Daten des ganzen Projekts** (Artikel, Einstellungen, Formulare, Schaltschrankaufbau, die Reihenfolge der Seiten)
+  werden abgelehnt. Nur das Kennzeichen eines Betriebsmittels des Abschnitts zieht dort mit, wenn ein Benutzer mit beiden
+  Bearbeitungsrechten es umbenennt, und die Kabelverschraubungen, die der Editor für die Kabel des Abschnitts selbst
+  hinzufügt, werden angenommen. Eine solche Verschraubung wieder zu entfernen wird abgelehnt.
+- **Die Arbeitsabschnitte selbst** kann ein Benutzer mit einer Zuweisung auf einen davon nicht ändern, auch nicht mit dem
+  Recht, die Daten des ganzen Projekts zu bearbeiten: Ein weiterer Filter würde die Zuweisung erweitern.
+- Ein Abschnitt, den es nicht gibt, enthält nichts, und einer, dessen Filter fehlschlägt, lehnt das Speichern ab.
+
+Administratoren setzen diese Zuweisungen in der Einstellungsdatei oder unter *Verwaltung › Zugriffsrechte*. Eine Zuweisung
+auf einen Abschnitt kann nichts verweigern, und ihre Rolle braucht eines der beiden Bearbeitungsrechte: Andere
+Einstellungen lehnt die Seite ab, und der Server warnt im Protokoll vor ihnen, wenn er mit einer Datei startet, die sie
+enthält. Der Editor markiert die Seiten außerhalb des Abschnitts und in den Listen der Betriebsmittel, Kabel, Artikel und des Schaltschrankaufbaus, was bleiben muss, mit 🔒 und zeigt es mit dem Grund
+schreibgeschützt, bevor ein Speichern abgelehnt wird
+([Projektzweige](features/revisions-and-review.md#projektzweige)). Zuweisungen, die geändert werden, während das Projekt
+geöffnet ist, zeigen sich dort, sobald es erneut geöffnet wird.
 
 ## Die Einstellungsdatei
 

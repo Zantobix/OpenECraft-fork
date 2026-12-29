@@ -313,5 +313,18 @@ fn flatten(pieces: &[Cubic], steps: impl Fn(&Cubic, f32) -> usize) -> Vec<P> {
     v
 }
 
+/// Whether `q` lies inside the closed polygon `pts`.
+pub fn inside_polygon(pts: &[P], q: P) -> bool {
+    let mut odd = false;
+    let n = pts.len();
+    for i in 0..n {
+        let (a, b) = (pts[i], pts[(i + n - 1) % n]);
+        if (a.y > q.y) != (b.y > q.y) && q.x < (b.x - a.x) * (q.y - a.y) / (b.y - a.y) + a.x {
+            odd = !odd;
+        }
+    }
+    odd
+}
+
 #[cfg(test)]
 mod tests;

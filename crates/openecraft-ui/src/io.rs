@@ -25,7 +25,7 @@ pub fn threads() -> bool {
 /// The browser cannot wait: there it fails.
 pub fn fetch_blocking(request: &openecraft_client::ehttp::Request) -> openecraft_client::ehttp::Result<openecraft_client::ehttp::Response> {
     #[cfg(not(target_arch = "wasm32"))]
-    return openecraft_client::ehttp::fetch_blocking(request);
+    return openecraft_client::pinned::fetch_blocking(request);
     #[cfg(target_arch = "wasm32")]
     {
         let _ = request;
@@ -47,7 +47,7 @@ pub trait FileKind: Copy + Send + 'static {
     fn filter(self) -> (&'static str, &'static [&'static str]);
 
     /// A file of this kind can be saved back where it was opened: a browser that
-    /// allows it ([`can_write_back`]) hands over a [`Handle`] with it.
+    /// allows it hands over a [`Handle`] with it.
     fn writable(self) -> bool {
         false
     }
@@ -64,12 +64,53 @@ pub fn existing_folder(folder: Option<&str>) -> Option<&str> {
     folder.map(str::trim).filter(|f| !f.is_empty() && std::path::Path::new(f).is_dir())
 }
 
-/// A file dialog of the system that starts in `folder` when it is there.
+/// The window of the program, which the file dialogs belong to.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Clone, Copy)]
+struct Owner(raw_window_handle::RawWindowHandle, raw_window_handle::RawDisplayHandle);
+
+#[cfg(not(target_arch = "wasm32"))]
+impl raw_window_handle::HasWindowHandle for Owner {
+    fn window_handle(&self) -> Result<raw_window_handle::WindowHandle<'_>, raw_window_handle::HandleError> {
+        // Safety: `dialogs_over` is given the main window, which is there until the program ends.
+        Ok(unsafe { raw_window_handle::WindowHandle::borrow_raw(self.0) })
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl raw_window_handle::HasDisplayHandle for Owner {
+    fn display_handle(&self) -> Result<raw_window_handle::DisplayHandle<'_>, raw_window_handle::HandleError> {
+        // Safety: as for the window.
+        Ok(unsafe { raw_window_handle::DisplayHandle::borrow_raw(self.1) })
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+thread_local! {
+    /// Of the thread of the window alone: the handles are used on no other.
+    static OWNER: std::cell::Cell<Option<Owner>> = const { std::cell::Cell::new(None) };
+}
+
+/// Keeps the file dialogs in front of `window`, the main window of the program: the program waits
+/// for a dialog, and one behind the window looks like a program that hangs (#2101). Called once
+/// at the start, with a window that is there until the program ends.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn dialogs_over(window: &(impl raw_window_handle::HasWindowHandle + raw_window_handle::HasDisplayHandle)) {
+    if let (Ok(handle), Ok(display)) = (window.window_handle(), window.display_handle()) {
+        OWNER.set(Some(Owner(handle.as_raw(), display.as_raw())));
+    }
+}
+
+/// A file dialog of the system over the window of the program that starts in `folder` when it is there.
 #[cfg(not(target_arch = "wasm32"))]
 fn dialog(folder: Option<&str>) -> rfd::FileDialog {
-    match existing_folder(folder) {
-        Some(f) => rfd::FileDialog::new().set_directory(f),
+    let dialog = match OWNER.get() {
+        Some(owner) => rfd::FileDialog::new().set_parent(&owner),
         None => rfd::FileDialog::new(),
+    };
+    match existing_folder(folder) {
+        Some(f) => dialog.set_directory(f),
+        None => dialog,
     }
 }
 
@@ -135,14 +176,6 @@ pub fn keep_handles(keep: &[Handle]) {
     let _ = keep;
 }
 
-/// The browser lets the program write back to the files and folders it opens.
-pub fn can_write_back() -> bool {
-    #[cfg(target_arch = "wasm32")]
-    return web_files::can_pick();
-    #[cfg(not(target_arch = "wasm32"))]
-    false
-}
-
 pub struct Loaded<K> {
     pub purpose: K,
     /// Native: full path. Web: file name.
@@ -166,7 +199,8 @@ pub struct FileIo<K> {
     inbox: Arc<Mutex<Vec<Loaded<K>>>>,
     /// Writes back that finished ([`FileIo::write_back`]).
     written: Arc<Mutex<Vec<Written>>>,
-    /// Why opening failed in the browser (not when the user cancelled).
+    /// Why opening failed in the browser (not when the user cancelled), or a print
+    /// after its dialog.
     failed: Arc<Mutex<Vec<String>>>,
 }
 
@@ -387,7 +421,7 @@ impl<K> FileIo<K> {
         self.inbox.lock().ok()?.pop()
     }
 
-    /// Takes the message of an open that failed in the browser.
+    /// Takes the message of an open that failed in the browser or of a print.
     pub fn poll_failed(&self) -> Option<String> {
         self.failed.lock().ok()?.pop()
     }
@@ -447,11 +481,6 @@ impl<K> FileIo<K> {
         self.save_bytes_as(suggested, filter, content.as_bytes())
     }
 
-    /// [`FileIo::save_as`] whose dialog starts in `folder` (a default folder of the user).
-    pub fn save_as_in(&self, folder: Option<&str>, suggested: &str, filter: (&str, &str), content: &str) -> Result<Option<String>, String> {
-        self.save_bytes_as_in(folder, suggested, filter, content.as_bytes())
-    }
-
     /// Like [`FileIo::save_as`] for binary content.
     pub fn save_bytes_as(&self, suggested: &str, filter: (&str, &str), content: &[u8]) -> Result<Option<String>, String> {
         self.save_bytes_as_in(None, suggested, filter, content)
@@ -463,7 +492,7 @@ impl<K> FileIo<K> {
         else {
             return Ok(None);
         };
-        std::fs::write(&path, content).map_err(|e| e.to_string())?;
+        openecraft_base::fsys::save_file(&path, content).map_err(|e| e.to_string())?;
         Ok(Some(path.display().to_string()))
     }
 
@@ -472,6 +501,27 @@ impl<K> FileIo<K> {
     fn save_bytes_as_in(&self, _folder: Option<&str>, suggested: &str, filter: (&str, &str), content: &[u8]) -> Result<Option<String>, String> {
         download(suggested, mime_type(filter.1), content).map_err(|e| format!("{e:?}"))?;
         Ok(Some(suggested.to_string()))
+    }
+
+    /// Asks where to save a file that refers to others beside it and writes them all; in the browser each is a download.
+    /// `make` gets the name of the file without its extension and whether a name is taken by a file with other content.
+    pub fn save_with_files(&self, suggested: &str, filter: (&str, &str), make: impl FnOnce(&str, &dyn Fn(&str, &[u8]) -> bool) -> Result<FileSet, String>) -> Result<Option<String>, String> {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let Some(path) = self.pick_save(suggested, filter) else { return Ok(None) };
+            write_with_files(std::path::Path::new(&path), make)?;
+            Ok(Some(path))
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            let stem = suggested.rsplit_once('.').map_or(suggested, |(stem, _)| stem);
+            let set = make(stem, &|_, _| false)?;
+            download(suggested, mime_type(filter.1), &set.content).map_err(|e| format!("{e:?}"))?;
+            for (name, content) in &set.beside {
+                download(name, mime_type(name.rsplit('.').next().unwrap_or_default()), content).map_err(|e| format!("{e:?}"))?;
+            }
+            Ok(Some(suggested.to_string()))
+        }
     }
 
     /// Asks where to save without writing anything (desktop only): for content that
@@ -497,7 +547,7 @@ impl<K> FileIo<K> {
     pub fn save_to(&self, path: &str, content: &str) -> Result<(), String> {
         #[cfg(not(target_arch = "wasm32"))]
         {
-            std::fs::write(path, content).map_err(|e| e.to_string())
+            openecraft_base::fsys::save_file(path.as_ref(), content.as_bytes()).map_err(|e| e.to_string())
         }
         #[cfg(target_arch = "wasm32")]
         {
@@ -515,6 +565,27 @@ impl<K> FileIo<K> {
     }
 }
 
+/// A file and those it refers to by name.
+pub struct FileSet {
+    pub content: Vec<u8>,
+    pub beside: Vec<(String, Vec<u8>)>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn write_with_files(path: &std::path::Path, make: impl FnOnce(&str, &dyn Fn(&str, &[u8]) -> bool) -> Result<FileSet, String>) -> Result<(), String> {
+    let stem = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    // The dialog asked about replacing `path` only.
+    let taken = |name: &str, content: &[u8]| {
+        let file = path.with_file_name(name);
+        file.exists() && std::fs::read(&file).ok().as_deref() != Some(content)
+    };
+    let set = make(&stem, &taken)?;
+    for (name, content) in &set.beside {
+        std::fs::write(path.with_file_name(name), content).map_err(|e| e.to_string())?;
+    }
+    std::fs::write(path, &set.content).map_err(|e| e.to_string())
+}
+
 /// MIME type of a download by file extension.
 pub fn mime_type(ext: &str) -> &'static str {
     match ext {
@@ -527,7 +598,7 @@ pub fn mime_type(ext: &str) -> &'static str {
         "igs" | "iges" => "model/iges",
         "x_t" => "model/vnd.parasolid.transmit.text",
         "x_b" => "model/vnd.parasolid.transmit.binary",
-        "doc" | "docx" | "xls" | "xlsx" | "ppt" | "pptx" | "odt" | "ods" | "png" | "jpg" | "jpeg" | "zip" | "jt" | "ifc" | "oecz" | "sc" => "application/octet-stream",
+        "doc" | "docx" | "xls" | "xlsx" | "ppt" | "pptx" | "odt" | "ods" | "png" | "jpg" | "jpeg" | "bmp" | "gif" | "tiff" | "zip" | "jt" | "ifc" | "oecz" | "sc" => "application/octet-stream",
         _ => "application/json",
     }
 }
@@ -548,6 +619,50 @@ fn download(name: &str, mime: &str, content: &[u8]) -> Result<(), wasm_bindgen::
     a.click();
     web_sys::Url::revoke_object_url(&url)?;
     Ok(())
+}
+
+/// What File › Print prints: the pages offered in the print dialog, each drawn only
+/// when it is chosen.
+pub struct PrintJob<'a> {
+    /// The name of the print job (the project).
+    pub title: String,
+    /// The pages offered, as the caller counts them (its page indices).
+    pub pages: Vec<usize>,
+    /// The position in `pages` of the page shown (the dialog's current page).
+    pub current: usize,
+    /// The SVG of a page of `pages` and its size in mm (Windows).
+    pub svg: &'a dyn Fn(usize) -> Result<(String, (f32, f32)), String>,
+    /// The PDF of all of `pages` (Linux, macOS).
+    pub pdf: &'a dyn Fn() -> Result<Vec<u8>, String>,
+    /// The HTML print document of all of `pages` (the browser).
+    pub html: &'a dyn Fn() -> Result<String, String>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+mod print;
+
+impl<K> FileIo<K> {
+    /// Prints `job`: through the print dialog of the system on the desktop, through the
+    /// browser's on the web and where the system has none. A print that fails after the
+    /// dialog comes from [`FileIo::poll_failed`].
+    pub fn print(&self, ctx: &egui::Context, job: &PrintJob) -> Result<(), String> {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let (failed, repaint) = (self.failed.clone(), ctx.clone());
+            let report: print::Report = Box::new(move |e| {
+                if let Ok(mut failed) = failed.lock() {
+                    failed.push(e);
+                }
+                repaint.request_repaint();
+            });
+            match print::native(job, report)? {
+                print::Outcome::Unavailable(why) => log::info!("no print dialog of the system ({why}), printing through the browser"),
+                print::Outcome::Started | print::Outcome::Cancelled => return Ok(()),
+            }
+        }
+        let _ = ctx;
+        print_html(&(job.html)()?)
+    }
 }
 
 /// Script added to a print document: opens the print dialog once the page is loaded.
@@ -601,6 +716,57 @@ fn open_command(file: &str) -> (&'static str, Vec<String>) {
     }
 }
 
+/// The types a copy of a file from a project is opened as: documents and pictures, no program, no script and no
+/// document with macros. A project may come from somebody else.
+const SHOWN: [&str; 14] = ["pdf", "png", "jpg", "jpeg", "gif", "bmp", "tif", "tiff", "webp", "txt", "log", "docx", "xlsx", "pptx"];
+
+/// Whether [`open_as_copy`] opens a file of this name; any other is only saved.
+pub fn opens_copy(name: &str) -> bool {
+    has_file_system() && name.rsplit_once('.').is_some_and(|(_, ext)| SHOWN.iter().any(|s| s.eq_ignore_ascii_case(ext)))
+}
+
+/// `name` as the name of a file in the folder it is written to, whatever the project says: without a folder, a drive or
+/// a character file systems or people read otherwise.
+pub fn plain_file_name(name: &str) -> String {
+    let name = name.rsplit(['/', '\\']).next().unwrap_or_default();
+    let plain: Vec<char> = name.chars().map(|c| if c.is_alphanumeric() || " -_.()".contains(c) { c } else { '_' }).collect();
+    // The end has the extension.
+    let plain: String = plain[plain.len().saturating_sub(100)..].iter().collect();
+    let plain = plain.trim_matches([' ', '.']);
+    if plain.is_empty() { "file".into() } else { plain.into() }
+}
+
+/// Writes a copy of a file into a new folder of the temporary files, for reading only. The system clears that folder.
+#[cfg(not(target_arch = "wasm32"))]
+fn write_copy(name: &str, content: &[u8]) -> std::io::Result<std::path::PathBuf> {
+    let folder = std::env::temp_dir().join(format!("openecraft-{:016x}{:016x}", random(), random()));
+    // Fails when it is there: nobody else has prepared it. Nor can other users of the computer read it.
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut std::fs::DirBuilder::new(), 0o700).create(&folder)?;
+    #[cfg(not(unix))]
+    std::fs::create_dir(&folder)?;
+    // With words before it, a name such as `nul.pdf` is no device.
+    let path = folder.join(format!("copy of {}", plain_file_name(name)));
+    std::fs::write(&path, content)?;
+    let mut rights = std::fs::metadata(&path)?.permissions();
+    rights.set_readonly(true);
+    std::fs::set_permissions(&path, rights)?;
+    Ok(path)
+}
+
+/// Opens a copy of a file with the program the system has for its type; only one of [`opens_copy`].
+pub fn open_as_copy(name: &str, content: &[u8]) -> Result<(), String> {
+    #[cfg(not(target_arch = "wasm32"))]
+    if opens_copy(name) {
+        let failed = |e: std::io::Error| openecraft_i18n::io_error(&e);
+        let path = write_copy(name, content).map_err(failed)?;
+        let (program, args) = open_command(&path.to_string_lossy());
+        return std::process::Command::new(program).args(args).spawn().map(|_| ()).map_err(failed);
+    }
+    let _ = content;
+    Err(openecraft_i18n::tr_fmt!("Files like {} are not opened from a project", name))
+}
+
 #[cfg(target_arch = "wasm32")]
 fn open_in_tab(html: &str) -> Result<(), wasm_bindgen::JsValue> {
     let parts = js_sys::Array::new();
@@ -618,6 +784,10 @@ fn open_in_tab(html: &str) -> Result<(), wasm_bindgen::JsValue> {
 /// keeps its own, since it resizes a window without a frame only by its frame; the
 /// browser has none.
 pub const OWN_TITLE_BAR: bool = cfg!(any(target_os = "windows", target_os = "linux"));
+
+/// The bytes of drawn pages a page editor keeps beside the page it shows (`openecraft_canvas::editor`):
+/// 64 MB, in the browser, also of phones and tablets, 16 MB.
+pub const KEPT_PAGES_BYTES: usize = if cfg!(target_arch = "wasm32") { 16 << 20 } else { 64 << 20 };
 
 /// Sets the title of the window (the browser tab on the web, where eframe does not).
 pub fn set_title(ctx: &egui::Context, title: &str) {
@@ -948,7 +1118,7 @@ pub fn write_setting(name: &str, value: &[u8]) -> Result<(), String> {
 pub fn pick_folder() -> Option<String> {
     #[cfg(not(target_arch = "wasm32"))]
     {
-        rfd::FileDialog::new().pick_folder().map(|p| p.display().to_string())
+        dialog(None).pick_folder().map(|p| p.display().to_string())
     }
     #[cfg(target_arch = "wasm32")]
     {
@@ -981,6 +1151,17 @@ pub fn files_in(folder: &str, keep: impl Fn(&str) -> bool) -> Vec<String> {
         let _ = (folder, keep);
         Vec::new()
     }
+}
+
+/// The file `name` in the folder of the file `path`, up to `max` bytes; none in the browser, which has no folder.
+pub fn read_beside(path: &str, name: &str, max: usize) -> Option<Vec<u8>> {
+    let folder = std::path::Path::new(path).parent()?;
+    if !has_file_system() || std::path::Path::new(name).components().count() != 1 {
+        return None;
+    }
+    let file = folder.join(name);
+    let found = std::fs::metadata(&file).ok()?;
+    (found.is_file() && found.len() <= max as u64).then(|| std::fs::read(&file).ok()).flatten()
 }
 
 /// Reads a file by path (desktop only).
@@ -1033,6 +1214,8 @@ struct StoreQueue {
     last_ok: Option<bool>,
     /// Keys whose last write succeeded.
     stored: Vec<String>,
+    /// Keys whose value could not be read.
+    unread: Vec<String>,
 }
 
 impl Store {
@@ -1056,7 +1239,16 @@ impl Store {
         #[cfg(not(target_arch = "wasm32"))]
         {
             let _ = ctx;
-            let value = std::fs::read(self.path(key)).ok();
+            let value = match std::fs::read(self.path(key)) {
+                Ok(v) => Some(v),
+                Err(e) => {
+                    if e.kind() != std::io::ErrorKind::NotFound {
+                        log::warn!("Could not read {key} from the store: {e}");
+                        self.not_read(key);
+                    }
+                    None
+                }
+            };
             if let Ok(mut inbox) = self.inbox.lock() {
                 inbox.push((key.to_string(), value));
             }
@@ -1069,6 +1261,7 @@ impl Store {
                     Ok(v) => v,
                     Err(e) => {
                         log::warn!("Could not read {key} from IndexedDB: {e:?}");
+                        store.not_read(&key);
                         None
                     }
                 };
@@ -1078,6 +1271,17 @@ impl Store {
                 ctx.request_repaint();
             });
         }
+    }
+
+    fn not_read(&self, key: &str) {
+        if let Ok(mut q) = self.queue.lock() {
+            q.unread.push(key.to_string());
+        }
+    }
+
+    /// Whether reading `key` failed: [`Store::poll`] gave `None`, but there may be a value, which a write would replace.
+    pub fn unread(&self, key: &str) -> bool {
+        self.queue.lock().is_ok_and(|q| q.unread.iter().any(|k| k == key))
     }
 
     /// A value that finished loading: (key, value).

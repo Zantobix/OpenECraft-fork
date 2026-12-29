@@ -27,16 +27,24 @@
 //! copy does not have. Before the merge the local copy takes a new number and renumbers
 //! the objects the merge base does not have, with every reference to them
 //! ([`Project::resolve_clash`], [`resolve_here`]); what was pushed keeps its id.
-//! shortcut: copies on one computer share its number; two edited at the same time each go on from the counter read when they were opened and can give the same ids, a number per open session is left to a later pull request of 3.28
+//! A linked work tree of git has a number of its own ([`trees`]).
+//! Programs of one computer share its number. So that no two give the same id, each takes blocks of counters for itself
+//! ([`Reserved`]): when it gives its first id and again when a block is used up, the counter in the record goes on by the
+//! block at once, under the lock of the record. What is left of a block is skipped. A program that gives no id writes none.
+//! The record belongs to the computer and counts by project ID: two windows, a folder copied by hand and one opened by two
+//! programs share it, a linked work tree of git has a counter of its own.
 
 use crate::fsys::{FileSystem, Native};
 use crate::model::options::Item;
-use crate::model::{ConnDef, Page, Project};
-use crate::objectid::{Client, Clients};
+use crate::model::{ConnDef, PageList, Project};
+use crate::model::properties::PropId;
+use crate::objectid::{Client, Clients, Numbers};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
+
+mod trees;
 
 /// Name of the record file in the local data folder of the apps.
 pub const FILE: &str = "computer.json";
@@ -76,6 +84,12 @@ pub struct Computer {
     /// reclone at the same place finds them again, two folders never share one.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub copies: BTreeMap<String, BTreeMap<String, CopyRecord>>,
+    /// The linked work trees of git by project, then slot ([`trees`]): their git folders.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub trees: BTreeMap<String, BTreeMap<String, String>>,
+    /// The slots [`Installed::tree_key`] took since the record was last written.
+    #[serde(skip)]
+    pub claims: Vec<trees::Claim>,
     /// The places [`Computer::place`] and [`Computer::accept`] recorded since the record
     /// was last written.
     #[serde(skip)]
@@ -216,8 +230,11 @@ impl Computer {
         for (project, counters) in &other.counters {
             for (client, next) in counters {
                 self.keep(project, *client, *next);
+                // One a work tree only reserved ([`trees`]) has none yet.
+                self.counters.entry(project.clone()).or_default().entry(*client).or_insert(*next);
             }
         }
+        self.merge_trees(other);
         for (project, numbers) in &other.retired {
             self.retired.entry(project.clone()).or_default().extend(numbers);
         }
@@ -440,6 +457,82 @@ pub struct WorkingCopy {
     client: u16,
     clients: Clients,
     floor: u64,
+    reserved: Option<Arc<dyn Numbers>>,
+}
+
+/// The counters of a client number that one program of the computer has for itself. The clones of a project share them, so
+/// that the same edit tried twice gives the same ids; what is edited beside it has its own ([`Numbers::apart`]).
+#[derive(Debug)]
+pub struct Reserved {
+    project: String,
+    client: u16,
+    blocks: Mutex<Blocks>,
+}
+
+#[derive(Debug, Default)]
+struct Blocks {
+    /// The end of each block by its first counter.
+    given: BTreeMap<u64, u64>,
+    /// The counters given although the record could not be written: the first and the end.
+    open: Option<(u64, u64)>,
+}
+
+/// The size of the first block; every further one is twice the one before, up to [`LARGEST`].
+const BLOCK: u64 = 64;
+const LARGEST: u64 = 1 << 16;
+
+impl Reserved {
+    fn new(project: &str, client: u16) -> Reserved {
+        Reserved { project: project.into(), client, blocks: Mutex::default() }
+    }
+}
+
+impl Numbers for Reserved {
+    fn apart(&self) -> Arc<dyn Numbers> {
+        Arc::new(Reserved::new(&self.project, self.client))
+    }
+
+    /// The first counter from `n` on that is this program's: one of its blocks, or of a new one. When the record cannot be
+    /// written it is `n`, and no file with it is written before the record is ([`Numbers::settle`]).
+    fn fit(&self, client: u16, n: u64) -> u64 {
+        if client != self.client {
+            return n;
+        }
+        let mut blocks = self.blocks.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some((start, _)) = blocks.given.iter().find(|(_, end)| **end > n) {
+            return n.max(*start);
+        }
+        if let Some((_, end)) = &mut blocks.open {
+            *end = (*end).max(n + 1);
+            return n;
+        }
+        let size = (BLOCK << blocks.given.len().min(16)).min(LARGEST);
+        match with_installed(|record| record.reserve_ids(&self.project, client, n, size)) {
+            Some(Ok(start)) => {
+                blocks.given.insert(start, start + size);
+                start
+            }
+            Some(Err(_)) => {
+                blocks.open = Some((n, n + 1));
+                n
+            }
+            None => n,
+        }
+    }
+
+    /// Takes the counters given while the record could not be written there now, if nobody has them: before every write of
+    /// the files. The record is locked after this, as by [`Numbers::fit`].
+    fn settle(&self) -> Result<(), String> {
+        let mut blocks = self.blocks.lock().unwrap_or_else(|e| e.into_inner());
+        let Some((first, end)) = blocks.open else { return Ok(()) };
+        let taken = with_installed(|record| record.reserve_ids(&self.project, self.client, first, end - first)).transpose()?;
+        if taken.is_some_and(|taken| taken != first) {
+            return Err(openecraft_i18n::tr("Another program on this computer gave the same object numbers while its record could not be written: open the project again").into());
+        }
+        blocks.given.insert(first, end);
+        blocks.open = None;
+        Ok(())
+    }
 }
 
 impl Project {
@@ -453,7 +546,13 @@ impl Project {
         }
         let own = computer.id_in(project);
         let retired = computer.retired.get(project).cloned().unwrap_or_default();
-        let Some(number) = choose_without(&self.clients, &own, &retired, random) else { return false };
+        let registered = self.clients.0.iter().any(|c| c.computer == own && !retired.contains(&c.number));
+        let known = if registered { None } else { computer.counted(project, &self.clients) };
+        let mut taken = retired;
+        if !registered {
+            taken.extend(computer.beside(project, &self.clients));
+        }
+        let Some(number) = known.or_else(|| choose_without(&self.clients, &own, &taken, random)) else { return false };
         let new = self.clients.get(number).is_none();
         if new {
             self.clients.add(Client { number, name: NAME.into(), computer: own });
@@ -501,7 +600,7 @@ impl Project {
 
     /// The working copy this project is, for [`Project::go_on_as`].
     pub fn working_copy(&self) -> WorkingCopy {
-        WorkingCopy { client: self.client, clients: self.clients.clone(), floor: self.next_id.max(self.id_floor.0) }
+        WorkingCopy { client: self.client, clients: self.clients.clone(), floor: self.next_id.max(self.id_floor.0), reserved: self.id_floor.2.clone() }
     }
 
     /// Goes on as the working copy `copy` (a command replaced the whole project, the undo
@@ -515,6 +614,9 @@ impl Project {
         }
         if self.client != copy.client {
             self.use_client(copy.client);
+        }
+        if self.id_floor.2.is_none() {
+            self.id_floor.2 = copy.reserved.clone();
         }
         self.id_floor.0 = self.id_floor.0.max(copy.floor);
     }
@@ -550,7 +652,7 @@ pub struct Renumbered {
     pub from: Vec<u16>,
     pub to: u16,
     pub ids: BTreeMap<u64, u64>,
-    pub props: BTreeMap<u32, u32>,
+    pub props: BTreeMap<PropId, PropId>,
 }
 
 /// The lowest id of a client other than 0.
@@ -590,14 +692,14 @@ fn read_side(json: &serde_json::Value) -> Result<(Project, BTreeSet<u64>), Strin
     Ok((prj, ids))
 }
 
-/// The custom property ids of the client number `client` ([`crate::properties::PropId`]).
-fn prop_range(client: u16) -> std::ops::Range<u32> {
-    ((u32::from(client) + 1) << 16)..((u32::from(client) + 2) << 16)
+/// The client number of a custom property id ([`crate::properties::PropId`]); none for a built-in one.
+fn prop_client(id: PropId) -> Option<u16> {
+    (!id.is_builtin() && !id.is_none()).then(|| id.client())
 }
 
 /// The property ids a project defines or has values of.
-fn prop_ids(prj: &Project) -> BTreeSet<u32> {
-    prj.property_db.properties.iter().map(|d| d.id.0).chain(prj.property_rows.props().into_iter().map(|p| p.0)).collect()
+fn prop_ids(prj: &Project) -> BTreeSet<PropId> {
+    prj.property_db.properties.iter().map(|d| d.id).chain(prj.property_rows.props()).collect()
 }
 
 /// The fields of a property value ([`crate::model::prop_rows`]): what they hold is the
@@ -605,7 +707,7 @@ fn prop_ids(prj: &Project) -> BTreeSet<u32> {
 const VALUE_FIELDS: [&str; 7] = ["text", "int", "real", "bool", "date", "datetime", "quantity"];
 
 /// The maps of a project file keyed by the id of an object.
-const ID_KEYED: [&str; 1] = ["page_links"];
+const ID_KEYED: [&str; 2] = ["page_links", "records"];
 
 /// The end of the keys of the export baseline that hold the id of a page as text
 /// (`integration::baseline`, written by `openecraft-integration`).
@@ -643,12 +745,12 @@ fn renumber_json(v: &mut serde_json::Value, map: &BTreeMap<u64, u64>, keyed: boo
 /// Replaces the custom property ids of `map` in the JSON of a project where the model keeps
 /// them: the definitions (`property_db.properties[].id`), the names bound in their formats
 /// (`format.bindings[].id`) and the value rows (`property_rows[].prop`).
-fn renumber_props(json: &mut serde_json::Value, map: &BTreeMap<u32, u32>) {
+fn renumber_props(json: &mut serde_json::Value, map: &BTreeMap<PropId, PropId>) {
     use serde_json::Value;
     let swap = |v: Option<&mut Value>| {
         if let Some(v) = v {
-            if let Some(new) = v.as_u64().and_then(|p| u32::try_from(p).ok()).and_then(|p| map.get(&p)) {
-                *v = Value::from(*new);
+            if let Some(new) = serde_json::from_value::<PropId>(v.clone()).ok().and_then(|p| map.get(&p)) {
+                *v = Value::from(new.to_string());
             }
         }
     };
@@ -667,8 +769,9 @@ fn renumber_props(json: &mut serde_json::Value, map: &BTreeMap<u32, u32>) {
 
 /// Replaces the ids of `map` where the project keeps one as text: the page ids of the export
 /// baseline ([`BASELINE_PAGE_ID`]), the objects a check message accepted was about (the
-/// last part of `Issue::finding_key`, `code:hash:items`) and the symbols a pre-planned definition
-/// point connects ([`ConnDef::planned`]).
+/// last part of `Issue::finding_key`, `code:hash:items`), the symbols a pre-planned definition
+/// point connects ([`ConnDef::planned`]) and those of the connections cable cores carry and
+/// harnesses own as wires.
 fn renumber_texts(prj: &mut Project, map: &BTreeMap<u64, u64>) {
     // The protections are keyed by id (roadmap 2.36).
     for m in [&mut prj.protection.objects, &mut prj.protection.devices] {
@@ -686,21 +789,30 @@ fn renumber_texts(prj: &mut Project, map: &BTreeMap<u64, u64>) {
         accepted.id = crate::issue::renumber_key(&accepted.id, |id| map.get(&id).copied());
     }
     let plan = |c: &mut ConnDef| [&mut c.from, &mut c.to].into_iter().flatten().for_each(|end| end.0 = map.get(&end.0).copied().unwrap_or(end.0));
-    let plans = |pages: &[Page]| pages.iter().any(|pg| pg.conn_defs.iter().any(|c| c.from.is_some()));
-    let in_pages = |pages: &mut [Page]| pages.iter_mut().flat_map(|pg| &mut pg.conn_defs).for_each(plan);
+    let plans = |pages: &PageList| pages.iter().any(|pg| pg.conn_defs.iter().any(|c| c.from.is_some()));
+    let in_pages = |pages: &mut PageList| pages.iter_mut().filter(|pg| pg.conn_defs.iter().any(|c| c.from.is_some() || c.to.is_some())).flat_map(|pg| &mut pg.conn_defs).for_each(plan);
     in_pages(&mut prj.pages);
-    for parked in prj.model_options.options.iter_mut().flat_map(|o| &mut o.parked) {
-        match &mut parked.item {
-            Item::Page(pg) => pg.conn_defs.iter_mut().for_each(plan),
-            Item::ConnDef(c) => plan(c),
-            _ => {}
-        }
-    }
+    let cores = |cables: &mut [crate::model::Cable]| cables.iter_mut().for_each(|c| c.remap_connections(|id| Some(map.get(&id).copied().unwrap_or(id))));
+    let carry = |p: &Project| p.cables.iter().any(|c| c.core_rows.iter().any(|r| r.connection.is_some()));
+    let wires = |harnesses: &mut [crate::model::harness::Harness]| harnesses.iter_mut().for_each(|h| h.remap_wires(|id| Some(map.get(&id).copied().unwrap_or(id))));
+    cores(&mut prj.cables);
+    wires(&mut prj.harnesses);
+    prj.each_switched_off_mut(&mut |item| match item {
+        Item::Page(pg) => pg.conn_defs.iter_mut().for_each(plan),
+        Item::ConnDef(c) => plan(c),
+        _ => {}
+    });
     for r in prj.revisions.iter_mut().filter(|r| plans(&r.pages.0)) {
-        in_pages(std::sync::Arc::make_mut(&mut r.pages.0).as_mut_slice());
+        in_pages(std::sync::Arc::make_mut(&mut r.pages.0));
     }
-    for b in prj.baselines.iter_mut().filter(|b| plans(&b.project.0.pages)) {
-        in_pages(&mut std::sync::Arc::make_mut(&mut b.project.0).pages);
+    for r in prj.revisions.iter_mut().filter(|r| plans(&r.project.0.pages)) {
+        in_pages(&mut std::sync::Arc::make_mut(&mut r.project.0).pages);
+    }
+    for r in prj.revisions.iter_mut().filter(|r| carry(&r.project.0)) {
+        cores(&mut std::sync::Arc::make_mut(&mut r.project.0).cables);
+    }
+    for r in prj.revisions.iter_mut().filter(|r| r.project.0.harnesses.iter().any(|h| !h.wires.is_empty())) {
+        wires(&mut std::sync::Arc::make_mut(&mut r.project.0).harnesses);
     }
 }
 
@@ -755,7 +867,7 @@ impl Project {
                         taken.add(Client { number: *number, ..Default::default() });
                     }
                 }
-                let props = ours_props.iter().chain(&theirs_props).filter(|p| **p >= 1 << 16).map(|p| ((p >> 16) - 1) as u16);
+                let props = ours_props.iter().chain(&theirs_props).filter_map(|p| prop_client(*p));
                 for number in ours_ids.iter().chain(&theirs_ids).map(|id| client_of(*id)).chain(props) {
                     if taken.get(number).is_none() {
                         taken.add(Client { number, ..Default::default() });
@@ -774,10 +886,9 @@ impl Project {
         let used = ours_ids.iter().chain(&theirs_ids).filter(|id| client_of(**id) == to).filter_map(|id| Some(given_counter(*id)? + 1)).max();
         let start = counters.get(&to).copied().unwrap_or(0).max(used.unwrap_or(0));
         let ids: BTreeMap<u64, u64> = ours_ids.iter().filter(|id| from.contains(&client_of(**id)) && !pushed.contains(id)).zip(start..).map(|(old, counter)| (*old, make(to, counter))).collect();
-        let range = prop_range(to);
-        let first = ours_props.iter().chain(&theirs_props).filter(|p| range.contains(p)).max().map_or(range.start, |p| p + 1);
-        let moved = ours_props.iter().filter(|p| from.iter().any(|n| prop_range(*n).contains(p)) && !pushed_props.contains(p));
-        let props: BTreeMap<u32, u32> = moved.zip(first..range.end).map(|(old, new)| (*old, new)).collect();
+        let first = ours_props.iter().chain(&theirs_props).filter(|p| prop_client(**p) == Some(to)).map(|p| p.counter() + 1).max().unwrap_or(0).max(PropId::FIRST_CUSTOM);
+        let moved = ours_props.iter().filter(|p| prop_client(**p).is_some_and(|n| from.contains(&n)) && !pushed_props.contains(p));
+        let props: BTreeMap<PropId, PropId> = moved.zip(first..).map(|(old, counter)| (*old, PropId::make(to, counter))).collect();
         // The file of a subproject taken out keeps the old ids: inserted later it would bring them back.
         for child in self.subprojects.children.iter().filter(|c| c.out) {
             let first = (child.first_id >= FIRST_ID).then(|| client_of(child.first_id));
@@ -822,7 +933,9 @@ pub fn resolve_here(prj: &mut Project, theirs: &serde_json::Value, base: Option<
             *c = (*c).max(next);
         }
     }
-    let retired = key.as_deref().and_then(|key| with_installed(|r| r.computer().retired.get(key).cloned().unwrap_or_default())).unwrap_or_default();
+    let mut retired = key.as_deref().and_then(|key| with_installed(|r| r.computer().retired.get(key).cloned().unwrap_or_default())).unwrap_or_default();
+    // Those of the other work trees are no more free than those given up.
+    retired.extend(key.as_deref().and_then(|key| with_installed(|r| r.computer().beside(key, &prj.clients))).unwrap_or_default());
     let mut next = prj.clone();
     let Some(done) = next.resolve_clash(theirs, base, own, &counters, &retired)? else { return Ok(None) };
     if let Some(key) = &key {
@@ -849,11 +962,13 @@ pub struct Installed {
     store: Option<Store>,
     /// The last write failed: the next keep writes again.
     unsaved: bool,
+    /// The file of the record, if it is one ([`install_file`]).
+    file: Option<std::path::PathBuf>,
 }
 
 impl Installed {
     pub fn new(computer: Computer, store: Option<Store>) -> Installed {
-        Installed { computer, store, unsaved: false }
+        Installed { computer, store, unsaved: false, file: None }
     }
 
     /// The random ID of the computer when its record is kept (none for a record of this
@@ -879,7 +994,7 @@ impl Installed {
     /// them. Not for split projects ([`SHARED`]): they share one key, so a number given up
     /// by one would stop all the others; their open sessions are not stopped.
     pub fn retire(&mut self, project: &str, numbers: &[u16]) -> Result<(), String> {
-        if project == SHARED || project.is_empty() {
+        if trees::project_in(project) == SHARED || project.is_empty() {
             return Ok(());
         }
         self.reread();
@@ -926,6 +1041,32 @@ impl Installed {
         Ok(())
     }
 
+    /// Takes `count` counters of `client` of `project` from `from` on, behind those any program of the computer took, and
+    /// writes the record at once, under its lock. Returns the first.
+    fn reserve_ids(&mut self, project: &str, client: u16, from: u64, count: u64) -> Result<u64, String> {
+        let _lock = self.file.as_deref().map(lock).transpose()?;
+        self.reread();
+        let before = self.computer.next(project, client);
+        let first = before.max(from);
+        // Enough for 2^40 programs that give one id each; the bit above marks derived ids.
+        if first + count > crate::objectid::COUNTER_MAX / 2 {
+            return Err(openecraft_i18n::tr_fmt!("Client number {} of this working copy has no object number left", client));
+        }
+        self.computer.keep(project, client, first + count);
+        let written = match &self.file {
+            Some(file) => self.computer.write(file),
+            None => self.store.as_ref().map_or(Ok(()), |store| (store.write)(&self.computer)),
+        };
+        if let Err(e) = written {
+            if let Some(counters) = self.computer.counters.get_mut(project) {
+                counters.insert(client, before);
+            }
+            return Err(e);
+        }
+        self.wrote();
+        Ok(first)
+    }
+
     /// The working copy of `project` at `folder` ([`Computer::copy`]), from the record read
     /// again first.
     pub fn copy(&mut self, project: &str, folder: &str) -> Option<CopyRecord> {
@@ -947,10 +1088,16 @@ impl Installed {
         let written = (store.write)(&self.computer);
         self.unsaved = written.is_err();
         if written.is_ok() {
-            self.computer.added.clear();
-            self.computer.forgotten.clear();
+            self.wrote();
         }
         written
+    }
+
+    fn wrote(&mut self) {
+        self.unsaved = false;
+        self.computer.claims.clear();
+        self.computer.added.clear();
+        self.computer.forgotten.clear();
     }
 
     /// [`Computer::place`] on the record read again first (another program of the
@@ -1003,8 +1150,9 @@ pub fn install_file(path: Option<std::path::PathBuf>) -> Result<(), String> {
     let loaded = path.as_deref().map(Computer::load);
     match (path, loaded) {
         (Some(path), Some(Ok(computer))) => {
-            let read = path.clone();
+            let (read, file) = (path.clone(), path.clone());
             install(computer, Some(Store { read: Box::new(move || Native.read(&read).ok()), write: Box::new(move |c| c.save(&path)) }));
+            with_installed(|record| record.file = Some(file));
             Ok(())
         }
         (_, loaded) => {
@@ -1027,7 +1175,12 @@ impl Project {
         if let Some(stored) = Computer::parse((store.read)().as_deref()).filter(|c| c.id == record.computer.id) {
             record.computer.merge(&stored);
         }
-        self.work_as(&record.computer, project, random)
+        let registered = self.work_as(&record.computer, project, random);
+        record.reserve(project, self.client);
+        if self.client != 0 {
+            self.id_floor.2 = Some(Arc::new(Reserved::new(project, self.client)));
+        }
+        registered
     }
 
     /// [`Project::work_with`] the record put in place by [`install`].
@@ -1047,6 +1200,9 @@ pub fn with_installed<R>(f: impl FnOnce(&mut Installed) -> R) -> Option<R> {
 /// written when the counter changed: an error means the files with the new ids must not
 /// be written.
 pub fn keep_here(prj: &Project, project: &str) -> Result<(), String> {
+    if let Some(reserved) = &prj.id_floor.2 {
+        reserved.settle()?;
+    }
     let Ok(mut this) = THIS.lock() else { return Ok(()) };
     match this.as_mut() {
         Some(i) => i.keep(prj, project),

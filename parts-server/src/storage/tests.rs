@@ -11,11 +11,19 @@ fn part(number: &str) -> Part {
     Part { number: number.into(), description: format!("Test {number}"), ..Default::default() }
 }
 
-/// The same store rules on both backends.
+/// A JSON file store without the bundled catalogs that `Store::open` installs into a new
+/// file: their many saves of the whole file take most of a minute on Windows.
+fn json_file_store(path: &std::path::Path) -> Store {
+    Store::with_backend(Box::new(JsonBackend::open(path).unwrap()), default_catalog()).unwrap()
+}
+
+/// The same store rules on both backends, and with the parts in parts folders.
 fn stores() -> Vec<Store> {
+    let folders = catalog_folders::attach(Box::new(SqliteBackend::in_memory().unwrap()), &temp_file("parts")).unwrap();
     vec![
         Store::with_backend(Box::new(JsonBackend::in_memory()), default_catalog()).unwrap(),
         Store::with_backend(Box::new(SqliteBackend::in_memory().unwrap()), default_catalog()).unwrap(),
+        Store::with_backend(folders, default_catalog()).unwrap(),
     ]
 }
 
@@ -465,11 +473,12 @@ fn libraries_are_stored_by_name() {
     // The JSON file keeps them.
     let path = temp_file("libraries.json");
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    let mut store = Store::open(StorageKind::Json, &path).unwrap();
+    let mut store = json_file_store(&path);
     store.put_library("forms", r#"{"frames":[]}"#.into()).unwrap();
     drop(store);
-    let store = Store::open(StorageKind::Json, &path).unwrap();
+    let store = json_file_store(&path);
     assert_eq!(store.library("forms").unwrap().as_deref(), Some(r#"{"frames":[]}"#));
+    std::fs::remove_dir_all(path.parent().unwrap()).ok();
 }
 
 #[test]
@@ -502,10 +511,10 @@ fn submissions_round_trip() {
     // The JSON file keeps them.
     let path = temp_file("submissions.json");
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-    let mut store = Store::open(StorageKind::Json, &path).unwrap();
+    let mut store = json_file_store(&path);
     store.put_submission(Submission { id: "s".into(), user: "ann".into(), ..Default::default() }).unwrap();
     drop(store);
-    let store = Store::open(StorageKind::Json, &path).unwrap();
+    let store = json_file_store(&path);
     assert_eq!(store.submissions().unwrap().len(), 1);
     std::fs::remove_dir_all(path.parent().unwrap()).ok();
 }
@@ -709,7 +718,7 @@ pub(crate) fn dashboard_parts() -> Vec<Part> {
         Part { model_2d: front, model_3d: mesh, datasheet: "https://example.com/d3.pdf".into(), ..part("D-3") },
         Part { model_2d: Some(Model2d::default().into()), attachments: vec![file(AttachmentKind::Image, 50), file(AttachmentKind::Other, 7)], ..part("D-4") },
         // A datasheet only as a link.
-        Part { links: vec![openecraft_parts::PartLink { kind: openecraft_parts::LinkKind::Datasheet, url: "https://example.com/d5.pdf".into(), title: String::new() }], ..part("D-5") },
+        Part { links: vec![openecraft_parts::PartLink::new(openecraft_parts::LinkKind::Datasheet, "https://example.com/d5.pdf")], ..part("D-5") },
     ]
 }
 
@@ -719,14 +728,14 @@ pub(crate) fn dashboard_parts() -> Vec<Part> {
 fn the_dashboard_from_the_index_matches_the_whole_parts() {
     for mut store in stores() {
         let figures = |store: &Store| {
-            let d = store.dashboard(now()).unwrap();
+            let d = store.dashboard(unix_now()).unwrap();
             (d.coverage.model_2d, d.coverage.model_3d, d.coverage.datasheet, d.files, d.coverage.links)
         };
         let (m2, m3, ds, files, links) = figures(&store);
         store.put_parts("test", dashboard_parts()).unwrap();
         let check = |store: &Store| {
-            let whole = openecraft_parts::dashboard::dashboard(&store.all().unwrap(), now());
-            assert_eq!(store.dashboard(now()).unwrap(), whole);
+            let whole = openecraft_parts::dashboard::dashboard(&store.all().unwrap(), unix_now());
+            assert_eq!(store.dashboard(unix_now()).unwrap(), whole);
         };
         check(&store);
         assert_eq!(figures(&store), (m2 + 2, m3 + 2, ds + 3, files + 3, links + 1), "an empty front view is no model, a datasheet link is a datasheet");
@@ -791,4 +800,16 @@ fn light_distributions_are_stored_with_the_models() {
         let brief = PartQuery { numbers: vec!["LAMP.1".into()], brief: true, ..Default::default() };
         assert!(store.search(&brief).unwrap().parts[0].photometry.is_none());
     }
+}
+
+#[test]
+fn the_macro_of_a_part_is_stored() {
+    let full = Part { native_macro: Some(serde_json::json!({ "name": "M" }).into()), ..part("MACRO.1") };
+    for mut store in stores() {
+        store.put_parts("u", vec![full.clone(), part("PLAIN.1")]).unwrap();
+        assert_eq!(store.get("MACRO.1").unwrap().unwrap().native_macro, full.native_macro);
+    }
+    // A part without one stores no key for it.
+    let plain = Part { eplan_variants: vec![serde_json::json!({ "symbol": "S" }).into()], ..part("PLAIN.1") };
+    assert!(!serde_json::to_string(&split_models(&plain).1).unwrap().contains("native_macro"));
 }

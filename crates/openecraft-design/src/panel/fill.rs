@@ -69,13 +69,20 @@ pub fn duct_lanes(width: f32, depth: f32, diameters: &[f32]) -> (Vec<[f32; 2]>, 
 /// [`duct_lanes`] with the wires laid in the rows in the `order` given (indices into
 /// `diameters`) instead of the thickest first.
 pub fn duct_lanes_in_order(width: f32, depth: f32, diameters: &[f32], order: &[usize]) -> (Vec<[f32; 2]>, bool) {
+    duct_lanes_in_layers(width, depth, diameters, order, &[])
+}
+
+/// [`duct_lanes_in_order`] with a new row where the layer (`layers`, one per wire; none: all
+/// in one) of the next wire is another one.
+pub fn duct_lanes_in_layers(width: f32, depth: f32, diameters: &[f32], order: &[usize], layers: &[i32]) -> (Vec<[f32; 2]>, bool) {
+    let layer = |i: usize| layers.get(i).copied().unwrap_or(0);
     let mut out = vec![[0.0f32; 2]; diameters.len()];
     // Rows: the wires in them, their width, height and base.
     let mut rows: Vec<(Vec<usize>, f32, f32, f32)> = Vec::new();
     for &i in order {
         let d = diameters[i] + LANE_GAP;
         match rows.last_mut() {
-            Some(row) if row.1 + d <= width + 1e-3 => {
+            Some(row) if row.1 + d <= width + 1e-3 && row.0.last().is_none_or(|&l| layer(l) == layer(i)) => {
                 row.0.push(i);
                 row.1 += d;
                 row.2 = row.2.max(d);
@@ -143,6 +150,14 @@ pub struct DuctRuns {
     pub duct: u64,
     pub stretches: Vec<Stretch>,
     pub diameters: Vec<f32>,
+}
+
+impl DuctRuns {
+    /// The highest load (mm²) between two places along the duct's axis.
+    pub fn load_between(&self, from: f32, to: f32) -> f32 {
+        let within: Vec<Stretch> = self.stretches.iter().map(|s| Stretch { from: s.from.max(from), to: s.to.min(to), area: s.area }).collect();
+        fullest(within.iter()).0
+    }
 }
 
 /// What runs through the ducts of each enclosure, ducts by id; enclosures and ducts

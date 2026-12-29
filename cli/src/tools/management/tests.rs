@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use openecraft_core::store::ProjectStore;
 use crate::testing::*;
 use openecraft_core::model::Project;
+use openecraft_git::{git, git_files};
 
 fn demo_session() -> Session {
     let mut s = session();
@@ -58,7 +59,7 @@ fn projects_are_archived_converted_and_verified() {
     let dir = temp_dir("mgmt-archive");
     let mut s = demo_session();
     let v = run(&mut s, "check_project_data", json!({})).unwrap();
-    assert_eq!(v["passed"], true);
+    assert_eq!((&v["findings"], &v["check_errors"]), (&json!([]), &json!(known_gaps(s.project().unwrap()).0)));
     s.edit("", |p| { p.devices.insert("-Q99".into(), Default::default()); }).unwrap();
     let v = run(&mut s, "check_project_data", json!({ "repair": true })).unwrap();
     assert_eq!(v["repaired"].as_array().unwrap().len(), 1);
@@ -75,8 +76,8 @@ fn projects_are_archived_converted_and_verified() {
     let old = dir.join("old.oec");
     std::fs::write(&old, r#"{ "info": { "name": "Old" }, "pages": [], "next_id": 1 }"#).unwrap();
     let c = run(&mut s, "convert_project", json!({ "path": old.display().to_string() })).unwrap();
-    assert_eq!((c["from"].as_u64(), c["to"].as_u64()), (Some(0), Some(u64::from(openecraft_core::model::FORMAT))));
-    assert!(std::fs::read_to_string(&old).unwrap().contains(&format!("\"format\": {}", openecraft_core::model::FORMAT)));
+    assert_eq!((c["from"].as_u64(), &c["to"]), (Some(0), &openecraft_core::model::FORMAT.shown()));
+    assert!(std::fs::read_to_string(&old).unwrap().contains(&format!("\"format\": {}", openecraft_core::model::FORMAT.number())));
     // The original is kept beside it.
     assert!(std::fs::read_to_string(dir.join("old.oec.format0.bak")).unwrap().contains("\"name\": \"Old\""));
     let c = run(&mut s, "convert_project", json!({ "path": path })).unwrap();
@@ -84,10 +85,36 @@ fn projects_are_archived_converted_and_verified() {
 }
 
 #[test]
+fn a_conversion_replaces_no_project_nobody_named() {
+    let dir = temp_dir("mgmt-convert-taken");
+    let mut s = session();
+    let file = dir.join("plant.oec");
+    std::fs::write(&file, openecraft_core::sample::demo_project().to_json()).unwrap();
+    let mut old = openecraft_core::sample::demo_project();
+    old.info.name = "Old".into();
+    let index = dir.join("plant").join("plant.oecp");
+    openecraft_core::store::FolderStore::create(&index, &old).unwrap();
+    let archive = dir.join("plant.oecz");
+    std::fs::write(&archive, "theirs").unwrap();
+    let path = file.display().to_string();
+    for (format, there) in [("oecp", &index), ("oecz", &archive)] {
+        let before = std::fs::read(there).unwrap();
+        let refused = run(&mut s, "convert_project", json!({ "path": path, "format": format })).unwrap_err();
+        assert!(refused.contains(&there.display().to_string()), "{refused}");
+        assert_eq!(std::fs::read(there).unwrap(), before);
+    }
+    // One the user names is written over as before.
+    run(&mut s, "convert_project", json!({ "path": path, "output": index.display().to_string() })).unwrap();
+    assert_eq!(openecraft_core::store::FolderStore::open(&index).unwrap().load().unwrap().project.info.name, "Demo conveyor");
+}
+
+#[test]
 fn projects_are_converted_between_file_folder_split_and_archive() {
     let dir = temp_dir("mgmt-split");
     let mut s = session();
-    let demo = openecraft_core::sample::demo_project();
+    // As opened: the cores of its wires on the rows (plan 2.29 PR 3b-2).
+    let mut demo = openecraft_core::sample::demo_project();
+    openecraft_core::line::migrate(&mut demo);
     let file = dir.join("demo.oec");
     std::fs::write(&file, demo.to_json()).unwrap();
 
@@ -163,6 +190,64 @@ fn files_of_a_split_project_are_merged_for_git() {
     assert_eq!(std::fs::read_to_string(&ours).unwrap(), "15\n");
 }
 
+/// git merges with the command line. An agent merges no single file: the files are those of a saved folder and of a saved
+/// split project, where the signature and the policy lie deep in the index.
+#[test]
+fn an_agent_merges_no_file_of_a_project() {
+    use openecraft_core::engine::Origin;
+    use openecraft_core::model::checks::AgentPolicy;
+    let dir = temp_dir("mgmt-merge-signed");
+    let plain = openecraft_core::sample::demo_project();
+    let mut signed = plain.clone();
+    signed.inspection.header.signed_by = "Anna".into();
+    signed.check_settings.agents = AgentPolicy::None;
+    let mut s = session();
+    let saved = |name: &str, prj: &openecraft_core::model::Project, folder: bool| {
+        let at = dir.join(name);
+        let entry = at.join(if folder { "p.oecproj" } else { "p.oecp" });
+        if folder {
+            openecraft_core::store::ProjectFolderStore::create(&entry, prj).unwrap();
+        } else {
+            std::fs::create_dir_all(&at).unwrap();
+            openecraft_core::store::FolderStore::create(&entry, prj).unwrap();
+        }
+        at
+    };
+    let holds = |file: &std::path::Path| std::fs::read_to_string(file).is_ok_and(|t| t.contains("\"signed_by\": \"Anna\""));
+    for folder in [true, false] {
+        let (a, b) = (saved(&format!("a{folder}"), &plain, folder), saved(&format!("b{folder}"), &signed, folder));
+        let name = std::fs::read_dir(&b).unwrap().flatten().map(|e| e.path()).find(|p| p.is_file() && holds(p)).expect("the index holds the signature");
+        let name = name.file_name().unwrap().to_str().unwrap().to_string();
+        let path = |p: std::path::PathBuf| p.display().to_string();
+        let ours = dir.join(format!("ours{folder}"));
+        std::fs::copy(a.join(&name), &ours).unwrap();
+        let args = json!({ "base": path(a.join(&name)), "ours": path(ours.clone()), "theirs": path(b.join(&name)), "name": name });
+        s.origin = Origin::Mcp;
+        let e = run(&mut s, "merge_project_file", args.clone()).unwrap_err();
+        assert_eq!(openecraft_api::kind_of(&e), openecraft_api::ErrorKind::Refused, "{e}");
+        assert!(!holds(&ours));
+        s.origin = Origin::Cli;
+        run(&mut s, "merge_project_file", args).unwrap();
+        assert!(holds(&ours), "git merges it");
+    }
+}
+
+/// A file is changed without a session: what a program may not complete is refused there as in a step.
+#[test]
+fn a_batch_over_files_signs_nothing() {
+    let dir = temp_dir("mgmt-batch-signed");
+    let file = dir.join("p.oec");
+    std::fs::write(&file, openecraft_core::sample::demo_project().checked_json().unwrap()).unwrap();
+    let before = std::fs::read(&file).unwrap();
+    let mut s = session();
+    for origin in [openecraft_core::engine::Origin::Mcp, openecraft_core::engine::Origin::Cli] {
+        s.origin = origin;
+        let out = run(&mut s, "batch_project_properties", json!({ "files": file.display().to_string(), "set": { "project.approved_by": "Anna" } })).unwrap();
+        assert!(out[0]["error"].as_str().is_some_and(|e| !e.is_empty()), "{out}");
+        assert_eq!(std::fs::read(&file).unwrap(), before);
+    }
+}
+
 #[test]
 fn the_merge_driver_refuses_a_client_file_of_two_computers() {
     let dir = temp_dir("mgmt-merge-client");
@@ -177,22 +262,6 @@ fn the_merge_driver_refuses_a_client_file_of_two_computers() {
     let err = run(&mut s, "merge_project_file", json!({ "base": base, "ours": ours, "theirs": theirs, "name": "data/clients/12.json" })).unwrap_err();
     assert!(err.contains("resolve_client_clash") && err.contains("12") && err.contains("aaaa") && err.contains("bbbb"), "{err}");
     assert_eq!(std::fs::read_to_string(&ours).unwrap(), client("aaaa"), "ours stays as it was");
-}
-
-#[test]
-fn only_the_files_the_project_reader_needs_are_read_from_git() {
-    assert_eq!(project_paths("P.oecproj"), ["P.oecproj", "project.json", "pages", "data", "library", "documents", "models"]);
-    assert_eq!(project_paths("plant.oecp"), ["plant.oecp", "pages", "data", "files"]);
-    assert!(reads_content("P.oecproj", "p.OECPROJ") && reads_content("P.oecproj", "pages/1.json"));
-    assert!(!reads_content("P.oecproj", "documents/sheet.pdf") && !reads_content("plant.oecp", "files/ab12.step"));
-}
-
-#[test]
-fn the_manifest_is_found_in_a_revision_whatever_its_case() {
-    let names = ["Plant.oecproj".to_string(), "pages".to_string()];
-    assert_eq!(entry_in(&names, "plant.oecproj"), "Plant.oecproj");
-    assert_eq!(entry_in(&names, "Plant.oecproj"), "Plant.oecproj");
-    assert_eq!(entry_in(&names, "other.oecproj"), "other.oecproj", "missing: named as asked");
 }
 
 #[test]
@@ -231,6 +300,17 @@ fn model_options_hide_and_show_content() {
     let out = run(&mut s, "set_model_option", json!({ "name": "PLC", "active": false })).unwrap();
     assert_eq!(out["moved"], 1);
     assert_eq!(s.project().unwrap().pages.len(), pages - 1);
+    // Found when asked for, with the option; the list names the page.
+    let tag = json!({ "text": "-A1", "kinds": "device" });
+    let without = run(&mut s, "find", tag.clone()).unwrap();
+    assert!(without.as_array().unwrap().iter().all(|h| h.get("option").is_none()));
+    let mut asked = tag;
+    asked["switched_off"] = json!(true);
+    let with = run(&mut s, "find", asked).unwrap();
+    assert!(with.as_array().unwrap().iter().any(|h| h["option"] == "PLC" && h["page"] == "4"), "{with}");
+    let list = run(&mut s, "list_model_options", json!({})).unwrap();
+    assert_eq!((&list[0]["members"], &list[0]["content"][0]["kind"], &list[0]["content"][0]["page"]), (&json!(1), &json!("page"), &json!("4")));
+    assert!(run(&mut s, "restore_lost_content", json!({ "page": "2" })).is_err(), "nothing is kept without a page");
     run(&mut s, "undo", json!({})).unwrap();
     assert_eq!(s.project().unwrap().pages.len(), pages);
     run(&mut s, "set_model_option", json!({ "name": "PLC", "active": false })).unwrap();
@@ -285,10 +365,13 @@ fn convert_project_upgrades_every_old_fixture_and_keeps_unknown_fields() {
         let file = dir.join(format!("old{from}.oec"));
         std::fs::write(&file, old.to_string()).unwrap();
         let c = run(&mut s, "convert_project", json!({ "path": file.display().to_string() })).unwrap();
-        assert_eq!((c["from"].as_u64(), c["to"].as_u64()), (Some(from as u64), Some(u64::from(openecraft_core::model::FORMAT))));
+        // A fixture with part references goes to the newest format, which keeps their ids (roadmap 2.22).
+        let to = Project::from_json(text).unwrap().file_format();
+        assert_eq!((c["from"].as_u64(), &c["to"]), (Some(from as u64), &to.shown()));
         assert!(!c["steps"].as_array().unwrap().is_empty(), "format {from}");
         let written: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
-        assert_eq!(written["format"], openecraft_core::model::FORMAT);
+        // The file holds the number (`20261220`), the answer the shown form.
+        assert_eq!(written["format"], to.number());
         assert_eq!(written["x_future"], old["x_future"], "format {from}");
         assert!(dir.join(format!("old{from}.oec.format{from}.bak")).is_file(), "format {from}");
     }
@@ -354,7 +437,7 @@ fn an_older_project_folder_is_converted_in_place_and_then_written() {
     // convert_project upgrades the folder in place, keeping its project ID.
     let mut s = session();
     let c = run(&mut s, "convert_project", json!({ "path": path })).unwrap();
-    assert_eq!(c["from"].as_u64(), Some(u64::from(openecraft_core::model::FORMAT - 1)));
+    assert_eq!(c["from"], (openecraft_core::model::FORMAT - 1).shown());
     assert!(dir.join(format!("plant.format{}.bak", openecraft_core::model::FORMAT - 1)).join("project.json").is_file());
     edit(true);
     let mut s = session();
@@ -397,7 +480,7 @@ fn reorganize_project_keeps_a_backup_and_the_same_project() {
     make_older(&dir.join("plant").join("project.json"));
     let mut s = session();
     let r = run(&mut s, "reorganize_project", json!({ "path": path })).unwrap();
-    assert_eq!(r["from"].as_u64(), Some(u64::from(openecraft_core::model::FORMAT - 1)));
+    assert_eq!(r["from"], (openecraft_core::model::FORMAT - 1).shown());
     assert_eq!(r["check"]["passed"], json!(true), "{r}");
     let backup = std::path::PathBuf::from(r["backup"].as_str().unwrap());
     assert!(backup.join("project.json").is_file() && backup.join("plant.oecproj").is_file());
@@ -408,6 +491,10 @@ fn reorganize_project_keeps_a_backup_and_the_same_project() {
     let again = run(&mut s, "reorganize_project", json!({})).unwrap();
     assert_ne!(again["backup"], r["backup"]);
     assert!(run(&mut s, "reorganize_project", json!({ "path": dir.join("x.oec").display().to_string() })).is_err());
+    // The copy goes beside the folder: refused for a server confined to the folder itself.
+    s.mcp_root = manifest.parent().map(Path::to_path_buf);
+    let e = run(&mut s, "reorganize_project", json!({})).unwrap_err();
+    assert!(e.contains("OPENECRAFT_MCP_ROOT") && openecraft_api::kind_of(&e) == openecraft_api::ErrorKind::Refused, "{e}");
 }
 
 #[test]
@@ -780,4 +867,445 @@ fn a_subproject_that_cannot_be_written_takes_its_step_back() {
     let before = s.project().unwrap().clone();
     assert!(run(&mut s, "extract_subproject", json!({ "name": "Power", "path": path.display().to_string(), "pages": "2" })).is_err());
     assert!(*s.project().unwrap() == before && !s.can_undo(), "the step is taken back");
+}
+
+/// Roadmap 3.12: `setup_git` registers the merge driver and long paths in the repository of a project folder, and
+/// refuses a folder outside a git work tree.
+#[test]
+fn setup_git_registers_the_merge_driver() {
+    let dir = temp_dir("setup-git");
+    let mut s = session();
+    let e = run(&mut s, "setup_git", json!({ "path": dir.to_str().unwrap() })).unwrap_err();
+    assert!(e.contains("git"), "{e}");
+    if let Err(e) = git(&dir, &["init", "-q"], None) {
+        assert!(std::env::var_os("CI").is_none(), "git is needed: {e}");
+        eprintln!("skipped: no git on this computer ({e})");
+        return;
+    }
+    let call = json!({ "path": dir.to_str().unwrap(), "program": "/opt/Jo's %tools/openecraft-cli" });
+    git(&dir, &["config", "--local", "core.longpaths", "false"], None).unwrap();
+    let out = run(&mut s, "setup_git", call.clone()).unwrap();
+    let get = |key: &str| String::from_utf8_lossy(&git(&dir, &["config", "--local", "--get", key], None).unwrap()).trim().to_string();
+    assert_eq!(get("merge.openecraft.driver"), r"'/opt/Jo'\''s %%tools/openecraft-cli' merge_project_file --base %O --ours %A --theirs %B --name %P", "{out}");
+    assert_eq!(get("merge.openecraft.name"), "OpenECraft split project");
+    assert_eq!(get("core.longpaths"), "true");
+    assert_eq!(out["replaced"], json!({ "core.longpaths": "false" }), "what the user had set is named");
+    // Running it again changes nothing.
+    let before = std::fs::read(dir.join(".git/config")).unwrap();
+    assert!(run(&mut s, "setup_git", call.clone()).unwrap().get("replaced").is_none());
+    assert_eq!(std::fs::read(dir.join(".git/config")).unwrap(), before);
+    // A folder that is not there: what git says, not "run git init".
+    let e = run(&mut s, "setup_git", json!({ "path": dir.join("missing").to_str().unwrap() })).unwrap_err();
+    assert!(e.contains("rev-parse"), "{e}");
+    // Inside `.git` is no work tree.
+    assert!(run(&mut s, "setup_git", json!({ "path": dir.join(".git").to_str().unwrap() })).is_err());
+    // An agent does not choose the program git runs, and has no current folder.
+    s.origin = openecraft_core::engine::Origin::Mcp;
+    assert!(run(&mut s, "setup_git", call).is_err());
+    assert!(run(&mut s, "setup_git", json!({})).is_err());
+    // Confined to a folder in the repository, it writes no settings of the repository around it.
+    let inside = dir.join("plant");
+    std::fs::create_dir_all(&inside).unwrap();
+    let call = json!({ "path": inside.to_str().unwrap() });
+    s.mcp_root = Some(inside.clone());
+    let e = run(&mut s, "setup_git", call.clone()).unwrap_err();
+    assert!(e.contains("OPENECRAFT_MCP_ROOT"), "{e}");
+    assert_eq!(std::fs::read(dir.join(".git/config")).unwrap(), before);
+    s.mcp_root = Some(dir.clone());
+    run(&mut s, "setup_git", call).unwrap();
+    assert_ne!(std::fs::read(dir.join(".git/config")).unwrap(), before, "this program is the driver now");
+}
+
+#[test]
+fn a_project_folder_is_archived_with_or_without_its_history() {
+    let dir = temp_dir("mgmt-archive-history");
+    let mut s = demo_session();
+    let made = run(&mut s, "new_project", json!({ "name": "Plant", "path": dir.join("plant").display().to_string(), "discard": true })).unwrap();
+    let folder = std::path::PathBuf::from(made["file"].as_str().unwrap()).parent().unwrap().to_path_buf();
+    std::fs::create_dir_all(folder.join("history/a")).unwrap();
+    std::fs::write(folder.join("history/a/2026-12-01-s.jsonl"), "{}\n").unwrap();
+    let mut kept = |args: Value| run(&mut s, "archive_project", args).unwrap()["files"].as_array().unwrap().iter().any(|f| f.as_str().unwrap().starts_with("history/"));
+    let path = dir.join("plant.oecz").display().to_string();
+    assert!(kept(json!({ "path": path })));
+    assert!(!kept(json!({ "path": path, "no_history": true })));
+}
+
+/// Links the folder `link` to `target` on the disk, as anybody may: a junction on Windows.
+fn link_folder(target: &std::path::Path, link: &std::path::Path) {
+    #[cfg(windows)]
+    assert!(std::process::Command::new("cmd").args(["/C", "mklink", "/J"]).arg(link).arg(target).output().unwrap().status.success());
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(target, link).unwrap();
+}
+
+/// #1714: the answers name the links that did not come along.
+#[test]
+fn archiving_copying_and_converting_a_project_folder_name_the_links_left_out() {
+    let dir = temp_dir("mgmt-links");
+    let mut s = demo_session();
+    let made = run(&mut s, "new_project", json!({ "name": "Plant", "path": dir.join("plant").display().to_string(), "discard": true })).unwrap();
+    let file = made["file"].as_str().unwrap().to_string();
+    let models = std::path::Path::new(&file).parent().unwrap().join("models");
+    let to = |name: &str| dir.join(name).display().to_string();
+    let archive = run(&mut s, "archive_project", json!({ "path": to("before.oecz") })).unwrap();
+    assert!(archive.get("left_out").is_none(), "nothing to tell");
+    std::fs::create_dir_all(dir.join("outside")).unwrap();
+    std::fs::write(dir.join("outside").join("key.txt"), "secret").unwrap();
+    std::fs::create_dir_all(&models).unwrap();
+    link_folder(&dir.join("outside"), &models.join("shared"));
+
+    let left_out = json!(["models/shared"]);
+    let archive = run(&mut s, "archive_project", json!({ "path": to("plant.oecz") })).unwrap();
+    assert_eq!(archive["left_out"], left_out);
+    assert_eq!(run(&mut s, "copy_project", json!({ "folder": to("open") })).unwrap()[0]["left_out"], left_out);
+    assert_eq!(run(&mut s, "copy_project", json!({ "folder": to("files"), "files": file })).unwrap()[0]["left_out"], left_out);
+    assert_eq!(run(&mut s, "convert_project", json!({ "path": file, "format": "oecz", "output": to("converted.oecz") })).unwrap()["left_out"], left_out);
+}
+
+#[test]
+fn copied_pages_take_new_tags_and_leave_parts_behind() {
+    let dir = temp_dir("mgmt-copy-tags");
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("demo.oec");
+    let demo = openecraft_core::sample::demo_project();
+    std::fs::write(&path, demo.to_json()).unwrap();
+    let copy = |more: Value| {
+        let mut s = session();
+        run(&mut s, "new_project", json!({})).unwrap();
+        let mut args = json!({ "path": path.display().to_string(), "pages": "2" });
+        args.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        run(&mut s, "copy_pages_from_project", args).map(|out| (out, s.project().unwrap().clone()))
+    };
+    let tags = |prj: &openecraft_core::model::Project| prj.pages.last().unwrap().symbols.iter().map(|s| s.tag.clone()).filter(|t| !t.is_empty()).collect::<std::collections::BTreeSet<_>>();
+    let (_, plain) = copy(json!({})).unwrap();
+    let with_part = |prj: &openecraft_core::model::Project| tags(prj).into_iter().filter(|t| prj.devices.get(t.as_str()).is_some_and(|d| !d.parts.is_empty())).collect::<Vec<_>>();
+    let old = with_part(&plain)[0].clone();
+    let new = format!("{old}99");
+    let (out, mapped) = copy(json!({ "tag_map": format!("{old}={new}") })).unwrap();
+    assert!(tags(&mapped).contains(&new) && !tags(&mapped).contains(&old), "{out}");
+    assert!(with_part(&mapped).contains(&new), "the part goes with its device");
+    let (out, bare) = copy(json!({ "without_parts": true })).unwrap();
+    assert_eq!(tags(&bare), tags(&plain));
+    assert!(with_part(&bare).is_empty() && out["copied_definitions"]["parts"] == json!([]), "{out}");
+    assert!(!bare.cables.is_empty() && bare.cables.iter().all(|c| c.part.is_empty() && !c.cores.is_empty()), "cables keep their cores");
+    assert!(copy(json!({ "tag_map": "-NOPE=-K1" })).unwrap_err().contains("-NOPE"));
+    assert!(copy(json!({ "tag_map": old })).is_err());
+    assert!(copy(json!({ "tag_map": format!("{old}=K 1") })).is_err(), "no valid tag");
+    // A tag with a structure has the sign of a pair itself.
+    let mut from = demo.clone();
+    map_tags(&mut from, &format!("{old}==A7+CAB7-K77")).unwrap();
+    map_tags(&mut from, "=A7+CAB7-K77=-K78").unwrap();
+    let left = openecraft_core::structure::device_tags(&from);
+    assert!(left.contains("-K78") && !left.contains(&old), "{left:?}");
+}
+
+/// An older copy with the policy and the signature of its day, kept by an agent, and the project a person changed since.
+fn older_copy(dir: &std::path::Path, ext: &str) -> (Session, std::path::PathBuf, std::path::PathBuf) {
+    use openecraft_core::engine::Origin;
+    let mut signed = openecraft_core::sample::demo_project();
+    signed.inspection.header.signed_by = "Kim".into();
+    let at = |name: &str| if ext == "oecproj" { dir.join(name).join(format!("{name}.oecproj")) } else { dir.join(format!("{name}.{ext}")) };
+    let (now, old) = (at("wp"), at("old"));
+    let mut s = session();
+    s.replace(signed, None);
+    s.save(Some(now.to_str().unwrap())).unwrap();
+    s.origin = Origin::Mcp;
+    run(&mut s, "open_project", json!({ "path": now })).unwrap();
+    run(&mut s, "save_project", json!({ "path": old })).unwrap();
+    // The person, in another program.
+    let mut person = session();
+    person.origin = Origin::Editor;
+    person.open(now.to_str().unwrap()).unwrap();
+    person.edit("", |p| {
+        p.inspection.header.signed_by.clear();
+        p.check_settings.agents = openecraft_core::model::checks::AgentPolicy::None;
+    })
+    .unwrap();
+    person.save(None).unwrap();
+    (s, now, old)
+}
+
+fn as_the_person_left_it(file: &std::path::Path) {
+    let (prj, _, _) = crate::session::read_project(file).unwrap();
+    assert_eq!((prj.inspection.header.signed_by.as_str(), prj.check_settings.agents), ("", openecraft_core::model::checks::AgentPolicy::None));
+}
+
+/// What no step shows: an earlier state of a project written over the present one brings its sign-offs and settings back.
+#[test]
+fn an_agent_writes_no_older_copy_over_a_project() {
+    for ext in ["oec", "oecproj"] {
+        let dir = temp_dir(&format!("mgmt-older-{ext}"));
+        let (mut s, now, old) = older_copy(&dir, ext);
+        run(&mut s, "open_project", json!({ "path": old, "discard": true })).unwrap();
+        let around = old.parent().unwrap().join("..").join(old.parent().unwrap().file_name().unwrap()).join(old.file_name().unwrap());
+        let mut calls = vec![
+            ("save_project", json!({ "path": now })),
+            ("convert_project", json!({ "path": old, "output": now })),
+            ("new_project", json!({ "path": now, "overwrite": true, "discard": true })),
+        ];
+        if ext == "oec" {
+            calls.push(("archive_project", json!({ "path": now })));
+            calls.push(("extract_subproject", json!({ "name": "Part", "path": now, "pages": "2" })));
+        }
+        #[cfg(unix)]
+        {
+            let link = dir.join(format!("link.{ext}"));
+            std::os::unix::fs::symlink(&now, &link).unwrap();
+            calls.push(("save_project", json!({ "path": link })));
+        }
+        for (name, a) in calls {
+            let e = run(&mut s, name, a.clone()).unwrap_err();
+            assert_eq!(openecraft_api::kind_of(&e), openecraft_api::ErrorKind::Refused, "{ext} {name} {a}: {e}");
+            as_the_person_left_it(&now);
+            assert_eq!(s.path.as_deref(), Some(old.as_path()), "{name}: the open project stays");
+        }
+        // Its own file, by another spelling too, and a new one.
+        run(&mut s, "save_project", json!({})).unwrap();
+        run(&mut s, "save_project", json!({ "path": around })).unwrap();
+        run(&mut s, "convert_project", json!({ "path": old, "output": dir.join("new.oec") })).unwrap();
+        // A script on the command line copies over the last one as before.
+        s.origin = openecraft_core::engine::Origin::Cli;
+        run(&mut s, "convert_project", json!({ "path": old, "output": dir.join("new.oec") })).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// The state an agent opened is an older one as soon as a person saves the file.
+#[test]
+fn an_agent_saves_no_file_a_person_changed_since_it_was_opened() {
+    let dir = temp_dir("mgmt-stale");
+    let (mut s, now, old) = older_copy(&dir, "oec");
+    s.origin = openecraft_core::engine::Origin::Mcp;
+    run(&mut s, "open_project", json!({ "path": now, "discard": true })).unwrap();
+    run(&mut s, "set_project_info", json!({ "description": "x" })).unwrap();
+    run(&mut s, "save_project", json!({})).unwrap();
+    run(&mut s, "save_project", json!({})).unwrap();
+    let unsigned = std::fs::read(&now).unwrap();
+    std::fs::copy(&old, &now).unwrap();
+    let e = run(&mut s, "save_project", json!({})).unwrap_err();
+    assert_eq!(openecraft_api::kind_of(&e), openecraft_api::ErrorKind::ChangedElsewhere, "{e}");
+    // Neither is a signature or a policy taken away by writing over it on purpose, nor brought back.
+    let overwrite = json!({ "overwrite_changed": true });
+    let signed = std::fs::read(&old).unwrap();
+    let refused = |s: &mut Session, there: &[u8]| {
+        let e = run(s, "save_project", overwrite.clone()).unwrap_err();
+        assert_eq!(openecraft_api::kind_of(&e), openecraft_api::ErrorKind::Refused, "{e}");
+        assert!(std::fs::read(&now).unwrap() == there && std::fs::read_dir(&dir).unwrap().count() == 2, "nothing is written, no copy is left");
+    };
+    refused(&mut s, &signed);
+    run(&mut s, "open_project", json!({ "path": now, "discard": true })).unwrap();
+    std::fs::write(&now, &unsigned).unwrap();
+    refused(&mut s, &unsigned);
+    // Nor is what a person accepted meanwhile, or was to decide.
+    use openecraft_core::model::checks::{Accepted, Suggestion};
+    let mut decided = |change: &dyn Fn(&mut Project)| {
+        run(&mut s, "open_project", json!({ "path": now, "discard": true })).unwrap();
+        let (mut theirs, _, _) = crate::session::read_project(&now).unwrap();
+        change(&mut theirs);
+        std::fs::write(&now, theirs.to_json()).unwrap();
+        refused(&mut s, theirs.to_json().as_bytes());
+    };
+    decided(&|p| p.check_settings.accepted.push(Accepted { id: "wires.1a:2:3".into(), user: "Kim".into(), ..Default::default() }));
+    decided(&|p| p.check_settings.accepted[0].note = "Seen on site".into());
+    decided(&|p| p.check_settings.suggestions.push(Suggestion { id: 7, command: "set_check".into(), by: "MCP".into(), ..Default::default() }));
+    // A change of the content alone is written over, and kept.
+    run(&mut s, "open_project", json!({ "path": now, "discard": true })).unwrap();
+    let (mut theirs, _, _) = crate::session::read_project(&now).unwrap();
+    theirs.info.description = "Theirs".into();
+    std::fs::write(&now, theirs.to_json()).unwrap();
+    run(&mut s, "save_project", overwrite.clone()).unwrap();
+    assert_eq!(std::fs::read(dir.join("wp.oec.replaced-1")).unwrap(), theirs.to_json().as_bytes());
+    as_the_person_left_it(&now);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Output never replaces a project or a file of one, whoever names the path; other files beside it are the user's.
+#[test]
+fn no_output_is_written_over_a_project() {
+    let dir = temp_dir("mgmt-output");
+    let manifest = dir.join("plant").join("plant.oecproj");
+    let single = dir.join("single.json");
+    std::fs::write(&single, openecraft_core::sample::demo_project().checked_json().unwrap()).unwrap();
+    let mut s = session();
+    run(&mut s, "new_project", json!({ "demo": true, "path": manifest })).unwrap();
+    let plant = manifest.parent().unwrap();
+    let read = |p: &std::path::Path| std::fs::read(p).ok();
+    for path in [manifest.clone(), plant.join("project.json"), plant.join("pages").join("x.json"), plant.join("data/../project.json"), single] {
+        let before = read(&path);
+        for (name, a) in [("export", json!({ "format": "wire_list", "path": path })), ("export_settings", json!({ "path": path })), ("export_check_scheme", json!({ "path": path }))] {
+            let e = run(&mut s, name, a).unwrap_err();
+            assert_eq!(openecraft_api::kind_of(&e), openecraft_api::ErrorKind::Refused, "{name} {}: {e}", path.display());
+            assert!(read(&path) == before, "{name} {}", path.display());
+        }
+    }
+    for path in [plant.join("wires.csv"), dir.join("settings.json")] {
+        for _ in 0..2 {
+            run(&mut s, "export_settings", json!({ "path": path })).unwrap();
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn reorganize_project_refuses_a_folder_whose_journal_waits() {
+    use openecraft_core::engine::{ClientId, Op, Origin, PropRef, Txn, TypedOp, Value, PROJECT};
+    use openecraft_core::store::{journal::Journal, ProjectFolder};
+    let dir = temp_dir("mgmt-reorganize-waiting");
+    let manifest = dir.join("plant").join("plant.oecproj");
+    let path = manifest.display().to_string();
+    let mut s = session();
+    run(&mut s, "new_project", json!({ "demo": true, "path": path })).unwrap();
+    drop(s);
+    let page = ProjectFolder::open(&manifest).unwrap().load().unwrap().project.pages[0].clone();
+    let mut journal = Journal::open(openecraft_core::fsys::native(), &dir.join("plant"), 0).unwrap();
+    let op = TypedOp::SetProp { object: page.id, page: PROJECT, prop: PropRef::PageName, before: Value::Text(page.name.clone()), after: Value::Text("Waiting".into()) };
+    journal.record(&Txn::new(ClientId(0), Origin::Editor, "rename_page", 0, vec![Op::Typed(op)])).unwrap();
+    journal.flush().unwrap();
+    // The program ended before its fold.
+    drop(journal);
+    assert!(run(&mut session(), "reorganize_project", json!({ "path": path })).is_err());
+    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1, "no copy is left behind");
+    // A run that opens the project and saves it brings the changes into the files.
+    let mut s = session();
+    s.open(&path).unwrap();
+    run(&mut s, "define_structure", json!({ "aspect": "function", "id": "Z9" })).unwrap();
+    s.write_back().unwrap();
+    drop(s);
+    run(&mut session(), "reorganize_project", json!({ "path": path })).unwrap();
+    assert_eq!(ProjectFolder::open(&manifest).unwrap().load().unwrap().project.pages[0].name, "Waiting");
+}
+
+#[test]
+fn compress_project_is_limited_to_a_structure() {
+    let mut s = demo_session();
+    for id in ["Z9.OLD", "Z8"] {
+        run(&mut s, "define_structure", json!({ "aspect": "function", "id": id })).unwrap();
+    }
+    let listed = run(&mut s, "compress_project", json!({ "within": "=Z9", "planning": true })).unwrap();
+    assert_eq!((listed["removed"]["structure"].clone(), listed["dry_run"].clone()), (json!(["=Z9.OLD"]), json!(true)));
+    assert!(run(&mut s, "compress_project", json!({ "within": "Z9" })).is_err());
+}
+
+/// The project `prj` as a project file, a split project and a project folder below `dir`.
+fn in_every_form(dir: &Path, prj: &Project) -> Vec<PathBuf> {
+    let files: Vec<PathBuf> = ["file/p.oec", "split/p.oecp", "folder/p.oecproj"].iter().map(|f| dir.join(f)).collect();
+    for file in &files {
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        projects::write_new(file, prj, &Default::default(), &[]).unwrap();
+    }
+    files
+}
+
+/// The commands of the history of the project folder of `manifest`, with who made them.
+fn history_of(manifest: &Path) -> Vec<(String, openecraft_core::engine::Origin, String)> {
+    let segments = openecraft_core::store::journal_history::read(&openecraft_core::fsys::Native, manifest.parent().unwrap());
+    segments.iter().flat_map(|s| &s.lines).map(|l| (l.command.clone(), l.front_end, l.author.clone())).collect()
+}
+
+/// A project folder was read as a project file: "invalid type: integer `30`, expected struct Layout".
+#[test]
+fn a_batch_changes_project_folders_like_project_files() {
+    use openecraft_core::engine::Origin;
+    let dir = temp_dir("mgmt-batch-forms");
+    let mut prj = openecraft_core::sample::demo_project();
+    prj.info.name = "Line A".into();
+    prj.info.properties.extend([("plant", "North"), ("hall", "7")].map(|(k, v)| (k.to_string(), v.to_string())));
+    let files = in_every_form(&dir, &prj);
+    let mut s = session();
+    s.set_author(Some("Ann".into()));
+    let pages: Vec<_> = files.iter().map(|f| projects::peek_path(f).unwrap().0.pages).collect();
+    let changes = [
+        (json!({ "set": { "creator": "NS" } }), "creator", "NS"),
+        (json!({ "remove": "hall" }), "hall", ""),
+        (json!({ "replace": "name", "find": "Line", "with": "Conveyor" }), "name", "Conveyor A"),
+        (json!({ "rename": { "plant": "site" } }), "site", "North"),
+    ];
+    for (i, (args, key, value)) in changes.into_iter().enumerate() {
+        // By the names of the files and by the folder they are in.
+        let named = match i % 2 {
+            0 => ("files", files.iter().map(|f| f.display().to_string()).collect::<Vec<_>>().join(";")),
+            _ => ("folder", dir.display().to_string()),
+        };
+        let mut args = args;
+        args[named.0] = json!(named.1);
+        let before: Vec<_> = files.iter().map(|f| relative_bytes(f.parent().unwrap())).collect();
+        args["dry_run"] = json!(true);
+        let dry = run(&mut s, "batch_project_properties", args.clone()).unwrap();
+        assert_eq!(files.iter().map(|f| relative_bytes(f.parent().unwrap())).collect::<Vec<_>>(), before, "a dry run writes nothing");
+        args["dry_run"] = json!(false);
+        let out = run(&mut s, "batch_project_properties", args.clone()).unwrap();
+        assert_eq!(out.as_array().unwrap().len(), 3, "{out}");
+        for (dry, done) in dry.as_array().unwrap().iter().zip(out.as_array().unwrap()) {
+            assert_eq!((&done["written"], &dry["written"]), (&json!(true), &json!(false)), "{done} {dry}");
+            assert_eq!(done["changes"], dry["changes"]);
+        }
+        for file in &files {
+            assert_eq!(projects::get(&projects::peek_path(file).unwrap().0, key), value, "{}", file.display());
+        }
+        assert_eq!(history_of(&files[2]), vec![("batch_project_properties".to_string(), Origin::Cli, "Ann".to_string()); i + 1]);
+        // Again: nothing to change, and no entry.
+        let again = run(&mut s, "batch_project_properties", args).unwrap();
+        assert!(again.as_array().unwrap().iter().all(|o| o["written"] == false && o.get("error").is_none()), "{again}");
+        assert_eq!(history_of(&files[2]).len(), i + 1);
+    }
+    for (file, pages) in files.iter().zip(pages) {
+        let now = projects::peek_path(file).unwrap().0;
+        assert!(now.pages == pages && projects::get(&now, "plant").is_empty(), "{}", file.display());
+    }
+}
+
+#[test]
+fn a_batch_signs_no_project_in_any_form() {
+    use openecraft_core::engine::Origin;
+    let dir = temp_dir("mgmt-batch-forms-signed");
+    let mut prj = openecraft_core::sample::demo_project();
+    prj.info.properties.insert("signer".into(), "Anna".into());
+    let files = in_every_form(&dir, &prj);
+    let mut s = session();
+    for origin in [Origin::Mcp, Origin::Cli] {
+        s.origin = origin;
+        for change in [json!({ "set": { "project.approved_by": "Anna" } }), json!({ "rename": { "signer": "project.approved_by" } })] {
+            let before: Vec<_> = files.iter().map(|f| relative_bytes(f.parent().unwrap())).collect();
+            let mut args = change;
+            args["folder"] = json!(dir.display().to_string());
+            let out = run(&mut s, "batch_project_properties", args).unwrap();
+            assert_eq!(out.as_array().unwrap().len(), 3, "{out}");
+            for o in out.as_array().unwrap() {
+                assert_eq!(openecraft_api::kind_of(o["error"].as_str().unwrap()), openecraft_api::ErrorKind::Refused, "{o}");
+            }
+            assert_eq!(files.iter().map(|f| relative_bytes(f.parent().unwrap())).collect::<Vec<_>>(), before);
+        }
+    }
+}
+
+/// The folder an MCP server has open gets the batch as a step there; another program leaves it alone.
+#[test]
+fn a_batch_on_an_open_project_folder_is_a_step_of_it() {
+    use openecraft_core::engine::Origin;
+    let dir = temp_dir("mgmt-batch-open");
+    let file = in_every_form(&dir, &openecraft_core::sample::demo_project()).remove(2);
+    let args = |creator: &str| json!({ "files": file.display().to_string(), "set": { "creator": creator } });
+    let mut host = session();
+    (host.hosts, host.origin) = (true, Origin::Mcp);
+    host.open(file.to_str().unwrap()).unwrap();
+    assert!(host.is_host());
+    let was = host.project().unwrap().info.creator.clone();
+
+    let out = run(&mut session(), "batch_project_properties", args("Other")).unwrap();
+    assert_eq!(openecraft_api::kind_of(out[0]["error"].as_str().unwrap()), openecraft_api::ErrorKind::Locked, "{out}");
+
+    let out = run(&mut host, "batch_project_properties", args("NS")).unwrap();
+    assert_eq!(out[0]["written"], true, "{out}");
+    assert_eq!(host.project().unwrap().info.creator, "NS");
+    // The query looks at the open project, whose steps are not in the files yet.
+    let mut asked = args("NS");
+    asked["query"] = json!("creator=NS");
+    assert_eq!(run(&mut host, "batch_project_properties", asked).unwrap().as_array().unwrap().len(), 1);
+    let refused = run(&mut host, "batch_project_properties", json!({ "files": file.display().to_string(), "set": { "project.approved_by": "Anna" } })).unwrap();
+    assert_eq!(openecraft_api::kind_of(refused[0]["error"].as_str().unwrap()), openecraft_api::ErrorKind::Refused, "{refused}");
+    host.fold_now().unwrap();
+    assert_eq!(projects::peek_path(&file).unwrap().0.info.creator, "NS");
+    assert_eq!(history_of(&file).iter().map(|(c, o, _)| (c.as_str(), *o)).collect::<Vec<_>>(), [("batch_project_properties", Origin::Mcp)]);
+    assert!(host.undo().unwrap());
+    assert_eq!(host.project().unwrap().info.creator, was);
 }

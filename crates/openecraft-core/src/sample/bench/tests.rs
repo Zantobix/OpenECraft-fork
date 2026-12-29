@@ -48,3 +48,46 @@ fn the_structured_project_has_the_same_devices_with_structure() {
     let tags: std::collections::BTreeSet<&String> = structured.pages.iter().flat_map(|p| &p.symbols).map(|s| &s.tag).filter(|t| !t.is_empty()).collect();
     assert!(tags.iter().all(|t| structured.devices.get(t.as_str()).is_some()), "the symbols name the devices");
 }
+
+#[test]
+fn layout_bench_places_every_device_in_line_ups() {
+    let prj = layout_bench_project(120, 1);
+    let placed: Vec<&str> = prj.layout.enclosures.iter().flat_map(|e| &e.items).filter(|it| it.kind == crate::panel::ItemKind::Device).map(|it| it.tag.as_str()).collect();
+    let mut unique = placed.clone();
+    unique.sort_unstable();
+    unique.dedup();
+    assert_eq!(unique.len(), placed.len(), "each device once");
+    assert_eq!(placed.len(), prj.devices.len());
+    assert!(prj.layout.enclosures.len() > LAYOUT_LINEUP, "{} enclosures", prj.layout.enclosures.len());
+    let lineups = crate::panel::lineups(&prj.layout);
+    assert_eq!(lineups.len(), prj.layout.enclosures.len().div_ceil(LAYOUT_LINEUP));
+    for e in &prj.layout.enclosures {
+        for it in e.items.iter().filter(|it| it.kind == crate::panel::ItemKind::Device) {
+            assert!(it.x >= 0.0 && it.x + it.w <= LAYOUT_PLATE && it.y >= 0.0 && it.y + it.h <= e.height, "{} at {}, {}", it.tag, it.x, it.y);
+        }
+    }
+    let problems: Vec<String> = Analysis::build(&prj).issues.iter().filter(|i| i.severity <= Severity::Error).map(|i| i.message()).collect();
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+#[test]
+fn scale_projects_have_the_pages_and_devices_of_each_size() {
+    let demo = demo_project();
+    let templates = demo.pages.iter().filter(|p| p.kind == PageKind::Schematic).count();
+    assert_eq!((demo.pages.len(), templates, demo.all_tags().len()), (8, 3, 16));
+    // 500, 2,000 and 5,000 pages: whole copies of the 3 schematic pages, each with 16 device tags of its own.
+    for (pages, tags, symbols) in [(500, 2_640, 6_600), (2_000, 10_640, 26_600), (5_000, 26_640, 66_600)] {
+        let prj = scale_project(pages);
+        assert_eq!(prj.pages.len(), pages);
+        assert_eq!(prj.all_tags().len(), tags, "{pages} pages");
+        assert_eq!(prj.pages.iter().map(|p| p.symbols.len()).sum::<usize>(), symbols, "{pages} pages");
+        let mut ids: Vec<u64> = prj.pages.iter().flat_map(|p| crate::options::item_ids(p).into_iter().chain([p.id])).collect();
+        let all = ids.len();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), all, "every copy has ids of its own");
+        let points = prj.pages.iter().flat_map(|p| p.conn_defs.iter().filter(|c| c.line != 0).map(move |c| p.wires.iter().any(|w| w.id == c.line))).collect::<Vec<_>>();
+        assert!(!points.is_empty() && points.iter().all(|on| *on), "a definition point is on a wire of its own page");
+    }
+    assert_eq!(scale_project(500).to_json(), scale_project(500).to_json());
+}

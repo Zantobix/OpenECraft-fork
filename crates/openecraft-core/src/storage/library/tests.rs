@@ -4,6 +4,16 @@ use crate::model::Project;
 use crate::storage;
 
 #[test]
+fn a_library_file_names_the_record_its_item_is_taken_out_of() {
+    let of = |rel: &str| record_of(rel);
+    assert_eq!(of("library/general/part/SIE/3RT2015.json").as_deref(), Some("data/parts/"));
+    assert_eq!(of("library/general/part.order.json").as_deref(), Some("data/parts/"));
+    assert_eq!(of("library/general/title_block/a.json").as_deref(), Some("data/forms.json"));
+    assert_eq!(of("library/general/layer/a.json").as_deref(), Some(INDEX));
+    assert_eq!(of("data/parts/a.json"), None);
+}
+
+#[test]
 fn only_files_of_known_kinds_and_the_standard_are_library_files() {
     // A part in the folder of its prefix (and as a folder written before named it).
     for yes in ["library/general/part/a~1.json", "library/general/part/SIE/a.json", "library/general/title_block.order.json", "library/general/symbol/x.json"] {
@@ -93,6 +103,13 @@ fn with_every_kind() -> Project {
     with_check_schemes(&mut prj);
     with_view_definitions(&mut prj);
     with_revision_styles(&mut prj);
+    with_interchange(&mut prj);
+    with_index_schemes(&mut prj);
+    with_segment_definitions(&mut prj);
+    prj.scripts.push(stored_script());
+    prj.numbering_schemes.push(numbering_scheme());
+    prj.comparison_schemes.push(comparison_scheme());
+    prj.component_classes.push(socket_macro().into());
     prj.normalize();
     prj.sync_library_ids(&Project::default());
     prj
@@ -151,7 +168,7 @@ fn with_view_definitions(prj: &mut Project) {
         inputs: vec![ViewInput { name: "text".into(), label: "Filter".into(), of: vec!["device.tag".into()] }],
         ..Default::default()
     });
-    prj.forms.view_defs.push(ViewDef { name: "all_devices".into(), root: ReportRoot::Device, ..Default::default() });
+    prj.forms.view_defs.push(ViewDef { name: "all_devices".into(), root: ReportRoot::Device, working_section: true, ..Default::default() });
 }
 
 /// Gives `prj` two revision styles, the kind of folder layout 17 (roadmap 3.19). The project names
@@ -163,6 +180,69 @@ fn with_revision_styles(prj: &mut Project) {
     red.rules.get_mut(&Change::Added).unwrap().objects.insert(Object::Wire, Mark { color: Some([255, 0, 0]), ..Mark::default() });
     prj.revision_marking.styles.push(red);
     prj.revision_marking.styles.push(RevisionStyle { name: "Clouds".into(), rules: [(Change::Changed, Rule { mark: Mark { cloud: Some(true), ..Mark::default() }, ..Rule::default() })].into(), ..RevisionStyle::default() });
+}
+
+/// Gives `prj` two import schemes and an export profile, the kinds of folder layout 20 (plan 3.22
+/// follow-ups PR 2).
+fn with_interchange(prj: &mut Project) {
+    use crate::model::integration::{ColumnMap, ExportProfile, ImportScheme};
+    let column = |c: &str| ColumnMap { column: c.into(), convert: String::new() };
+    prj.integration.import_schemes.push(ImportScheme { name: "ERP".into(), system: "erp".into(), key: column("Tag"), id: column("No"), ..ImportScheme::default() });
+    prj.integration.import_schemes.push(ImportScheme { name: "PLM".into(), key: column("BMK"), ..ImportScheme::default() });
+    prj.integration.export_profiles.push(ExportProfile { name: "Device list for ERP".into(), exporter: "device_list".into(), options: [("system".to_string(), "erp".to_string())].into(), ..ExportProfile::default() });
+}
+
+/// Gives `prj` two numbering schemes of the revision index, the kind of folder layout 22 (roadmap F19.4).
+fn with_index_schemes(prj: &mut Project) {
+    use crate::model::revision_index::{Element, IndexScheme};
+    let counter = |characters: &str, width| Element::Counter { characters: characters.into(), width, filler: String::new() };
+    prj.revision_marking.index_schemes.push(IndexScheme { name: "AKS".into(), elements: vec![counter("AKS", 0)], ..IndexScheme::default() });
+    prj.revision_marking.index_schemes.push(IndexScheme { name: "Numbers".into(), elements: vec![Element::Separator { text: "Rev. ".into() }, counter("", 2)], ..IndexScheme::default() });
+}
+
+/// The kind of folder layout 25 (roadmap 2.44).
+fn stored_script() -> crate::model::scripts::Script {
+    use crate::model::scripts::{Script, Step};
+    Script { name: "tidy".into(), help: "Tidies".into(), steps: vec![Step { command: "sort_pages".into(), ..Default::default() }], ..Default::default() }
+}
+
+/// The kind of folder layout 28 (roadmap 3.7).
+fn numbering_scheme() -> crate::model::numbering_schemes::ItemScheme {
+    use crate::model::numbering_schemes::{ItemScheme, Segment};
+    ItemScheme { kind: "symbol".into(), segments: vec![Segment { key: "plant".into(), name: "Plant".into(), step: 10 }, Segment { key: "symbol".into(), ..Segment::default() }] }
+}
+
+/// The kind of folder layout 30 (roadmap 2.25).
+fn comparison_scheme() -> crate::model::comparison::ComparisonScheme {
+    use crate::model::comparison::ComparisonScheme;
+    ComparisonScheme { name: "Retrofit".into(), ..ComparisonScheme::standard() }
+}
+
+/// A macro with a parameter, two variants and the tag of a device of the demo project: the kind of folder layout 31
+/// (roadmap 2.49).
+pub(super) fn socket_macro() -> crate::model::macros::Macro {
+    serde_json::from_value(serde_json::json!({
+        "name": "Socket",
+        "clip": {
+            "symbols": [{"id": 1, "sym": "inst_socket_outlet", "tag": "-K1", "pos": {"x": 10, "y": 10}, "pins": ["1"]}],
+            "parts": [{"number": "SO-1"}],
+            "symbol_defs": [{"key": "user:own", "name": "Own"}]
+        },
+        "value_sets": [{"name": "Triple", "values": {"outlets": "3"}}],
+        "parameters": [{"name": "outlets", "kind": "number", "default": "1", "values": ["1", "3"]}],
+        "combinations": [{"values": {"outlets": "1"}, "part": "SO-1"}],
+        "bindings": [{"child": "x1", "property": "function.function_text", "value": "outlets"}],
+        "children": {"x1": {"kind": "symbol", "item": 1}},
+        "variants": [{"name": "B", "clip": {"symbols": [{"id": 1, "sym": "inst_socket_outlet", "tag": "-K1", "pos": {"x": 10, "y": 10}, "pins": ["1"]}]}}]
+    })).unwrap()
+}
+
+/// Gives `prj` two segment definitions, the kind of folder layout 24 (roadmap 2.28), one nesting the other.
+fn with_segment_definitions(prj: &mut Project) {
+    use crate::model::preplanning::{DefinitionChild, PlanningKind, SegmentDefinition};
+    let child = DefinitionChild { key: "segment.2".into(), count: 2, sort_key: String::new() };
+    prj.preplanning.definitions.push(SegmentDefinition { key: "segment.1".into(), name: "Line".into(), kind: PlanningKind::Segment, children: vec![child], user_defined: true, ..Default::default() });
+    prj.preplanning.definitions.push(SegmentDefinition { key: "segment.2".into(), name: "-M".into(), kind: PlanningKind::Function, user_defined: true, ..Default::default() });
 }
 
 /// `with_every_kind` choosing its revision style "Red wires" by its ID.
@@ -369,11 +449,11 @@ fn the_ids_of_a_kind_left_in_its_record_stay_in_the_index() {
     // A commit without the record of the kind: its ids stay in the index unless the folder has its files.
     let mut some = storage::split(&prj).unwrap();
     some.remove("data/layout.json");
-    extract_with(&mut some, |_| false).unwrap();
+    extract_with(&mut some, |_| false, &Default::default()).unwrap();
     assert!(std::str::from_utf8(&some[storage::INDEX]).unwrap().contains(&m1));
     let mut some = storage::split(&prj).unwrap();
     some.remove("data/layout.json");
-    extract_with(&mut some, |dir| dir.ends_with("/macro/")).unwrap();
+    extract_with(&mut some, |dir| dir.ends_with("/macro/"), &Default::default()).unwrap();
     assert!(!std::str::from_utf8(&some[storage::INDEX]).unwrap().contains(&m1));
 }
 
@@ -395,7 +475,7 @@ fn the_ids_of_parts_kept_in_one_record_stay_in_the_index() {
     // A commit without the parts: their ids stay in the index unless the folder has their files.
     let mut some = storage::split(&prj).unwrap();
     some.remove("data/parts.json");
-    extract_with(&mut some, |_| false).unwrap();
+    extract_with(&mut some, |_| false, &Default::default()).unwrap();
     assert!(std::str::from_utf8(&some[storage::INDEX]).unwrap().contains(&id));
 }
 
@@ -496,6 +576,22 @@ fn the_library_file_of_a_part_has_the_name_of_its_part_file_and_holds_it() {
 }
 
 #[test]
+fn the_index_written_once_is_in_the_form_of_the_split() {
+    for prj in [demo_project(), with_every_kind()] {
+        let mut files = storage::split(&prj).unwrap();
+        extract(&mut files).unwrap();
+        let index: Index = serde_json::from_slice(&files[INDEX]).unwrap();
+        assert_eq!(index.library, INDEX_LIBRARY);
+        assert!(canonical(&index).unwrap() == files[INDEX]);
+        // Nothing left to move: the index stays as it is, without the keys filed before.
+        let mut again = Files::from([(INDEX.to_string(), canonical(&Index { filed: Filed::new(), ..index }).unwrap())]);
+        let before = again.clone();
+        extract(&mut again).unwrap();
+        assert!(again == before);
+    }
+}
+
+#[test]
 fn library_files_of_parts_by_their_older_names_are_read() {
     // A folder of layout 8 named the library file of a part as its record file of split layout 5.
     let prj = storage::with_odd_parts(demo_project());
@@ -510,7 +606,7 @@ fn library_files_of_parts_by_their_older_names_are_read() {
     let mut new = storage::split(&prj).unwrap();
     let changed = new.clone();
     extract(&mut new).unwrap();
-    let gone = stale(&new, &changed, &BTreeSet::new(), old.keys());
+    let gone = stale(&new, &changed, &BTreeSet::new(), |start| old.keys().filter(|rel| rel.starts_with(start)).cloned().collect());
     assert!(gone.contains(&format!("library/general/part/{name}")) && gone.iter().all(|p| p.starts_with("library/general/part/")), "{gone:?}");
     assert_eq!(gone.len(), prj.parts.len());
     // Removed records name the library file of their part.
@@ -854,6 +950,35 @@ fn a_view_definition_is_a_file_of_its_own_that_leaves_the_forms() {
 }
 
 #[test]
+fn a_numbering_scheme_of_the_revision_index_is_a_file_of_its_own_that_leaves_the_index_which_names_the_one_used_by_id() {
+    let mut prj = with_every_kind();
+    let id = prj.library_id("revision_index_scheme", "Numbers");
+    assert!(crate::uuid::is_v7(&id), "{id}");
+    prj.choose_revision_index_scheme(&id).unwrap();
+    let mut files = storage::split(&prj).unwrap();
+    extract(&mut files).unwrap();
+    for (key, holds) in [("AKS", "\"AKS\""), ("Numbers", "\"Rev. \"")] {
+        let envelope: Envelope = serde_json::from_slice(&files[&item_path("revision_index_scheme", key)]).unwrap();
+        assert_eq!((envelope.kind.as_str(), envelope.key.as_str()), ("revision_index_scheme", key));
+        assert_eq!(envelope.id, prj.library_id("revision_index_scheme", key));
+        assert!(envelope.item.get().contains(holds), "{}", envelope.item.get());
+    }
+    let order: Vec<String> = serde_json::from_slice(&files["library/general/revision_index_scheme.order.json"]).unwrap();
+    assert_eq!(order, ["AKS", "Numbers"].map(storage::file_stem));
+    let index: serde_json::Value = serde_json::from_slice(&files[storage::INDEX]).unwrap();
+    let marking = &index["project"]["revision_marking"];
+    assert_eq!(marking["index_scheme"], id.as_str(), "the project names its scheme in the index by its ID");
+    assert!(marking.get("index_schemes").is_none(), "{marking}");
+    let mut back: Files = files.iter().filter(|(p, _)| !is_file(p)).map(|(p, c)| (p.clone(), c.clone())).collect();
+    restore(&mut back, &library_of(&files)).unwrap();
+    let read = storage::join(&back).unwrap().0;
+    assert_eq!(read.revision_marking, prj.revision_marking);
+    assert_eq!(read.library_ids["revision_index_scheme"], prj.library_ids["revision_index_scheme"]);
+    assert_eq!(read.revision_index_scheme().unwrap().name, "Numbers");
+    assert_eq!(crate::revision::next_name(&read), "Rev. 01");
+}
+
+#[test]
 fn a_revision_style_is_a_file_of_its_own_that_leaves_the_index_which_names_the_one_used_by_id() {
     let prj = chosen_style();
     let id = prj.library_id("revision_style", "Red wires");
@@ -878,6 +1003,70 @@ fn a_revision_style_is_a_file_of_its_own_that_leaves_the_index_which_names_the_o
     assert_eq!(read.revision_marking, prj.revision_marking);
     assert_eq!(read.library_ids["revision_style"], prj.library_ids["revision_style"]);
     assert_eq!(read.revision_style().name, "Red wires");
+}
+
+fn integration_of(files: &Files) -> serde_json::Value {
+    let index: serde_json::Value = serde_json::from_slice(&files[storage::INDEX]).unwrap();
+    index["project"]["integration"].clone()
+}
+
+#[test]
+fn import_schemes_and_export_profiles_are_files_of_their_own_that_leave_the_integration() {
+    let prj = with_every_kind();
+    let mut files = storage::split(&prj).unwrap();
+    extract(&mut files).unwrap();
+    for (kind, key, holds) in [("import_scheme", "ERP", "\"Tag\""), ("import_scheme", "PLM", "\"BMK\""), ("export_profile", "Device list for ERP", "\"device_list\"")] {
+        let envelope: Envelope = serde_json::from_slice(&files[&item_path(kind, key)]).unwrap();
+        assert_eq!((envelope.kind.as_str(), envelope.key.as_str()), (kind, key));
+        assert_eq!(envelope.id, prj.library_id(kind, key));
+        assert!(crate::uuid::is_v7(&envelope.id), "{}", envelope.id);
+        assert!(envelope.item.get().contains(holds), "{}", envelope.item.get());
+    }
+    let order: Vec<String> = serde_json::from_slice(&files["library/general/import_scheme.order.json"]).unwrap();
+    assert_eq!(order, ["ERP", "PLM"].map(storage::file_stem));
+    let integration = integration_of(&files);
+    assert!(integration.get("import_schemes").is_none() && integration.get("export_profiles").is_none(), "{integration}");
+    let mut back: Files = files.iter().filter(|(p, _)| !is_file(p)).map(|(p, c)| (p.clone(), c.clone())).collect();
+    restore(&mut back, &library_of(&files)).unwrap();
+    let read = storage::join(&back).unwrap().0;
+    assert_eq!(read.integration, prj.integration);
+    for kind in ["import_scheme", "export_profile"] {
+        assert_eq!(read.library_ids[kind], prj.library_ids[kind]);
+    }
+}
+
+#[test]
+fn the_files_of_layout_19_hold_the_import_schemes_and_export_profiles_in_the_integration() {
+    let prj = with_every_kind();
+    let old = layout_19_files(&prj);
+    assert!(old.keys().any(|p| p.starts_with("library/general/revision_style/")));
+    assert!(!old.keys().any(|p| p.starts_with("library/general/import_scheme") || p.starts_with("library/general/export_profile")));
+    let integration = integration_of(&old);
+    assert_eq!(integration["import_schemes"].as_array().map(Vec::len), Some(2));
+    assert_eq!(integration["export_profiles"].as_array().map(Vec::len), Some(1));
+    // Read back: the project as it was, without IDs of its own for the schemes and profiles (nor for
+    // the numbering schemes of the revision index, files from layout 22, and the segment definitions, from 24).
+    let mut back: Files = old.iter().filter(|(p, _)| !is_file(p)).map(|(p, c)| (p.clone(), c.clone())).collect();
+    restore(&mut back, &library_of(&old)).unwrap();
+    let read = storage::join(&back).unwrap().0;
+    let mut without = prj.clone();
+    without.library_ids.remove("import_scheme");
+    without.library_ids.remove("export_profile");
+    without.library_ids.remove("revision_index_scheme");
+    without.library_ids.remove("segment_definition");
+    without.library_ids.remove("script");
+    without.library_ids.remove("numbering_scheme");
+    without.library_ids.remove("comparison_scheme");
+    without.library_ids.remove("component_class");
+    assert!(read == without);
+    // The next save moves them into files of their own, with the IDs derived from their names.
+    let mut new = storage::split(&read).unwrap();
+    extract(&mut new).unwrap();
+    let envelope: Envelope = serde_json::from_slice(&new[&item_path("import_scheme", "ERP")]).unwrap();
+    assert_eq!(envelope.id, derived_id(&KINDS[22], "ERP"));
+    assert!(new.contains_key(&item_path("export_profile", "Device list for ERP")));
+    let integration = integration_of(&new);
+    assert!(integration.get("import_schemes").is_none() && integration.get("export_profiles").is_none(), "{integration}");
 }
 
 #[test]
@@ -985,6 +1174,14 @@ fn the_files_of_layout_10_hold_the_labeling_schemes_in_the_marking_settings() {
     without.library_ids.remove("check_scheme");
     without.library_ids.remove("view_definition");
     without.library_ids.remove("revision_style");
+    without.library_ids.remove("import_scheme");
+    without.library_ids.remove("export_profile");
+    without.library_ids.remove("revision_index_scheme");
+    without.library_ids.remove("segment_definition");
+    without.library_ids.remove("script");
+    without.library_ids.remove("numbering_scheme");
+    without.library_ids.remove("comparison_scheme");
+    without.library_ids.remove("component_class");
     assert!(read == without);
     let mut new = storage::split(&read).unwrap();
     extract(&mut new).unwrap();
@@ -1338,7 +1535,7 @@ fn a_symbol_with_an_empty_key_is_skipped() {
     prj.symbols.push(crate::model::symlib::UserSymbol { key: String::new(), name: "Nameless".into(), ..Default::default() });
     let listed = items(&prj).unwrap();
     assert!(!listed.items.iter().any(|i| i.key.is_empty()), "{:?}", listed.items.iter().filter(|i| i.key.is_empty()).collect::<Vec<_>>());
-    assert_eq!(listed.skipped, [Skipped { kind: "symbol".into(), key: String::new(), reason: "empty_key" }]);
+    assert_eq!(listed.skipped, [Skipped { standard: "general".into(), kind: "symbol".into(), key: String::new(), reason: "empty_key" }]);
     // The other symbol is still listed.
     assert!(listed.items.iter().any(|i| i.kind == "symbol" && i.key == "user:x"));
 }
@@ -1373,4 +1570,359 @@ fn the_normal_form_writes_numbers_in_the_documented_form() {
     }
     // -0.0 keeps its sign, so its hash is not that of 0.
     assert_ne!(item_hash(&serde_json::from_str("[-0.0]").unwrap()), item_hash(&serde_json::from_str("[0]").unwrap()));
+}
+
+#[test]
+fn a_dictionary_taken_from_the_library_keeps_only_the_machine_marks_of_translations_it_left_as_they_were() {
+    let mut prj = Project::default();
+    prj.languages.dictionary.insert("Motor".into(), BTreeMap::from([("de".to_string(), "Maschine".to_string()), ("fr".to_string(), "Moteur".to_string())]));
+    prj.languages.dictionary.insert("Pump".into(), BTreeMap::from([("de".to_string(), "Pumpe".to_string())]));
+    prj.languages.machine.insert("Motor".into(), BTreeSet::from(["de".to_string(), "fr".to_string()]));
+    prj.languages.machine.insert("Pump".into(), BTreeSet::from(["de".to_string()]));
+    let mut from = prj.clone();
+    from.languages.machine.clear();
+    from.languages.dictionary.get_mut("Motor").unwrap().insert("de".into(), "Motor".into());
+    from.languages.dictionary.remove("Pump");
+    take_kind(&mut prj, &from, "dictionary");
+    assert_eq!(prj.languages.dictionary, from.languages.dictionary);
+    assert_eq!(prj.languages.machine, BTreeMap::from([("Motor".to_string(), BTreeSet::from(["fr".to_string()]))]), "the replaced and the dropped translations lose their marks");
+}
+
+#[test]
+fn a_symbol_file_of_a_project_reads_as_a_shipped_symbol() {
+    let mut prj = Project::default();
+    let symbol = crate::symlib::UserSymbol { key: "user:lamp".into(), name: "Lamp".into(), library: "ACME".into(), letter: "P".into(), ..crate::symlib::from_def(crate::symbols::builtin("lamp").unwrap(), &[]) };
+    prj.symbols.push(symbol.clone());
+    let mut files = storage::split(&prj).unwrap();
+    extract(&mut files).unwrap();
+    let (path, text) = files.iter().find(|(path, _)| path.starts_with("library/general/symbol/") && !path.ends_with(".order.json")).expect("the symbol's library file");
+    let (standard, item) = crate::symbols::read_file(std::str::from_utf8(text).unwrap()).unwrap_or_else(|e| panic!("{path}: {e}"));
+    assert_eq!(standard, "general");
+    assert_eq!(item, symbol);
+}
+
+/// A project with the user symbol `user:acme_lamp`, a copy of the lamp in the library ACME.
+fn project_with_a_lamp() -> Project {
+    let mut prj = Project::default();
+    let lamp = crate::symlib::from_def(crate::symbols::builtin("lamp").unwrap(), &[]);
+    prj.symbols.push(crate::symlib::UserSymbol { key: "user:acme_lamp".into(), name: "ACME lamp".into(), library: "ACME".into(), based_on: "lamp".into(), sort_key: "m".into(), ..lamp });
+    prj
+}
+
+/// The shipped symbol file of the symbol `key` of `prj`, as the editor and the command line save it.
+fn ship(prj: &Project, key: &str, standard: &str, shipped_key: Option<&str>, category: Option<crate::symbols::Category>) -> Result<(String, Vec<u8>), String> {
+    shipped_symbol_file(&crate::symlib::shipped_symbol(prj, key, shipped_key, standard, category, None)?, standard)
+}
+
+#[test]
+fn a_symbol_saved_as_a_shipped_file_is_the_project_file_of_its_shipped_key() {
+    let prj = project_with_a_lamp();
+    let (path, bytes) = ship(&prj, "user:acme_lamp", "general", None, Some(crate::symbols::Category::Loads)).unwrap();
+    // The file a project folder writes for the symbol under its shipped key, outside a library.
+    let mut symbol = prj.symbols[0].clone();
+    symbol.key = "acme_lamp".into();
+    symbol.library.clear();
+    symbol.sort_key.clear();
+    symbol.based_on.clear();
+    symbol.category = Some(crate::symbols::Category::Loads);
+    // The function kind and class of the built-in symbol it copies.
+    symbol.function_kind = Some(crate::parts::FnKind::Signal);
+    symbol.class = crate::symbols::shipped_class("lamp").unwrap_or_default().to_string();
+    let mut alone = Project::default();
+    alone.symbols.push(symbol.clone());
+    let project_files = files(&alone).unwrap();
+    assert_eq!(project_files.get(&format!("library/{path}")), Some(&bytes), "{path}");
+    assert!(path.starts_with("general/symbol/acme_lamp~"), "{path}");
+    let (standard, item) = crate::symbols::read_file(std::str::from_utf8(&bytes).unwrap()).unwrap();
+    assert_eq!((standard.as_str(), &item), ("general", &symbol));
+    assert_eq!(format!("{:?}", crate::symlib::to_def(&item)), format!("{:?}", crate::symlib::to_def(&symbol)));
+}
+
+#[test]
+fn a_shipped_symbol_file_of_another_standard_has_its_id_and_category() {
+    let prj = project_with_a_lamp();
+    let (path, bytes) = ship(&prj, "user:acme_lamp", "nfpa", Some("nfpa_acme_lamp"), Some(crate::symbols::Category::Nfpa)).unwrap();
+    assert!(path.starts_with("nfpa/symbol/nfpa_acme_lamp~"), "{path}");
+    let envelope: Envelope<Value> = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!((envelope.standard.as_str(), envelope.key.as_str()), ("nfpa", "nfpa_acme_lamp"));
+    assert_eq!(envelope.id, Project::derived_standard_library_id("nfpa", "symbol", "nfpa_acme_lamp"));
+    let (_, item) = crate::symbols::read_file(std::str::from_utf8(&bytes).unwrap()).unwrap();
+    assert_eq!(item.category, Some(crate::symbols::Category::Nfpa));
+    let (_, iec) = ship(&prj, "user:acme_lamp", "iec", None, Some(crate::symbols::Category::Loads)).unwrap();
+    let envelope: Envelope<Value> = serde_json::from_slice(&iec).unwrap();
+    assert_eq!(envelope.id, Project::derived_library_id("symbol", "acme_lamp"), "iec has the ID a project file of the key gets");
+}
+
+#[test]
+fn a_symbol_is_not_saved_as_a_shipped_file_under_a_taken_or_bad_key() {
+    let mut prj = project_with_a_lamp();
+    assert!(ship(&prj, "user:other", "general", None, None).is_err(), "not in the project");
+    let taken = ship(&prj, "user:acme_lamp", "iec", Some("lamp"), Some(crate::symbols::Category::Loads)).unwrap_err();
+    assert!(taken.contains("iec") && taken.contains("lamp"), "a key of the standard: {taken}");
+    assert!(ship(&prj, "user:acme_lamp", "nfpa", Some("nfpa_no"), Some(crate::symbols::Category::Nfpa)).is_err(), "an old key of NFPA");
+    assert!(ship(&prj, "user:acme_lamp", "ch", Some("gb_coil_km"), Some(crate::symbols::Category::Ch)).is_err(), "an old key of a national set");
+    assert!(ship(&prj, "user:acme_lamp", "general", Some("user:lamp"), None).is_err(), "a key of a user symbol");
+    assert!(ship(&prj, "user:acme_lamp", "IEC", None, Some(crate::symbols::Category::Loads)).is_err(), "no standard");
+    assert!(ship(&prj, "user:acme_lamp", "general", None, None).is_err(), "the category of the symbols of a project");
+    assert!(ship(&prj, "user:acme_lamp", "general", None, Some(crate::symbols::Category::User)).is_err(), "the category of the symbols of a project");
+    prj.symbols[0].based_on.clear();
+    assert!(ship(&prj, "user:acme_lamp", "general", None, Some(crate::symbols::Category::Loads)).is_err(), "a device symbol without a function kind");
+    assert!(ship(&prj, "user:acme_lamp", "general", None, Some(crate::symbols::Category::Passive)).is_ok(), "no device");
+    prj.symbols[0].pins.clear();
+    assert!(ship(&prj, "user:acme_lamp", "general", None, Some(crate::symbols::Category::Loads)).is_err(), "a symbol with problems");
+    assert_eq!(crate::symlib::shipped_key_of("user:ACME Lamp-2"), "acme_lamp_2");
+}
+
+/// A key a shipped symbol has in other standards is saved as another drawing of it (3.32 PR 5): with its connection
+/// points, its function kind and its class; a standard that draws the key already refuses it.
+#[test]
+fn a_symbol_is_saved_as_another_drawing_of_a_key_of_other_standards() {
+    let mut prj = Project::default();
+    let coil = crate::symlib::from_def(crate::symbols::builtin("coil").unwrap(), &[]);
+    prj.symbols.push(crate::symlib::UserSymbol { key: "user:coil".into(), name: "Relay coil (CH)".into(), based_on: "coil".into(), class: String::new(), function_kind: None, ..coil });
+    let (path, bytes) = ship(&prj, "user:coil", "ch", None, Some(crate::symbols::Category::Ch)).unwrap();
+    assert!(path.starts_with("ch/symbol/coil~"), "{path}");
+    let envelope: Envelope<Value> = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!((envelope.standard.as_str(), envelope.key.as_str()), ("ch", "coil"));
+    assert_eq!(envelope.id, Project::derived_standard_library_id("ch", "symbol", "coil"));
+    let (_, item) = crate::symbols::read_file(std::str::from_utf8(&bytes).unwrap()).unwrap();
+    assert_eq!((item.function_kind, item.class.as_str()), (Some(crate::parts::FnKind::Coil), "relay"), "those of the key");
+    // IEC beside General: not the ID of the General file, which a project file of the key has.
+    let black_box = crate::symbols::library().iter().find(|d| crate::symbols::standards_of(d.key) == ["general"] && !d.pins.is_empty()).expect("a symbol of General alone");
+    let general = crate::symlib::from_def(black_box, &[]);
+    prj.symbols.push(crate::symlib::UserSymbol { key: format!("user:{}", black_box.key), name: "IEC drawing".into(), ..general });
+    let (path, iec) = ship(&prj, &format!("user:{}", black_box.key), "iec", None, Some(black_box.category)).unwrap();
+    assert!(path.starts_with(&format!("iec/symbol/{}~", black_box.key)), "{path}");
+    let envelope: Envelope<Value> = serde_json::from_slice(&iec).unwrap();
+    assert_eq!(envelope.id, Project::derived_standard_library_id("iec", "symbol", black_box.key));
+    assert_ne!(envelope.id, Project::derived_library_id("symbol", black_box.key));
+    prj.symbols.pop();
+    // Standards that draw the key, and General, which holds the keys no other standard draws.
+    for standard in ["iec", "nfpa", "general"] {
+        let error = ship(&prj, "user:coil", standard, None, Some(crate::symbols::Category::Coils)).unwrap_err();
+        assert!(error.to_lowercase().contains(standard) && error.contains("coil"), "{standard}: {error}");
+    }
+    let term = crate::symlib::from_def(crate::symbols::builtin("term").unwrap(), &[]);
+    prj.symbols.push(crate::symlib::UserSymbol { key: "user:term".into(), name: "Terminal".into(), ..term });
+    assert!(ship(&prj, "user:term", "ch", None, Some(crate::symbols::Category::Ch)).is_err(), "ch draws term");
+    assert!(ship(&prj, "user:term", "nfpa", None, Some(crate::symbols::Category::Nfpa)).is_ok());
+    // Another function kind, or other connection points, would change the projects that switch their standard.
+    let error = crate::symlib::shipped_symbol(&prj, "user:coil", None, "ch", Some(crate::symbols::Category::Ch), Some(crate::parts::FnKind::Signal)).unwrap_err();
+    assert!(error.contains("Coil") && error.contains("Signal"), "{error}");
+    prj.symbols[0].pins[0].label = "X1".into();
+    assert!(ship(&prj, "user:coil", "ch", None, Some(crate::symbols::Category::Ch)).unwrap_err().contains("connection points"));
+    prj.symbols[0].pins[0].label = crate::symbols::builtin("coil").unwrap().pins[0].label.into();
+    prj.symbols[0].pins[0].pos.x += 1.0;
+    assert!(ship(&prj, "user:coil", "ch", None, Some(crate::symbols::Category::Ch)).is_err(), "a connection point moved");
+}
+
+/// Another drawing of a 4-pole main switch keeps its function kind: the shipped file names it as a 3-pole one, the
+/// connection points make it a 4-pole one, and either is the kind of the key.
+#[test]
+fn another_drawing_of_a_four_pole_main_switch_is_not_refused_for_its_function_kind() {
+    let mut prj = Project::default();
+    let isol4 = crate::symlib::from_def(crate::symbols::builtin("isol4").unwrap(), &[]);
+    prj.symbols.push(crate::symlib::UserSymbol { key: "user:isol4".into(), name: "Main switch (CH)".into(), based_on: "isol4".into(), class: String::new(), function_kind: None, ..isol4 });
+    let shipped = crate::symbols::iec_kind("isol4");
+    for given in [None, Some(crate::parts::FnKind::Disconnector3), Some(crate::parts::FnKind::Disconnector4)] {
+        let symbol = crate::symlib::shipped_symbol(&prj, "user:isol4", None, "ch", Some(crate::symbols::Category::Ch), given).unwrap_or_else(|e| panic!("{given:?}: {e}"));
+        assert_eq!(symbol.function_kind, shipped, "{given:?}");
+    }
+    assert!(crate::symlib::shipped_symbol(&prj, "user:isol4", None, "ch", Some(crate::symbols::Category::Ch), Some(crate::parts::FnKind::Coil)).is_err());
+}
+
+/// Every file of the shipped symbols, those contributed as files included: canonical, of the kind
+/// symbol, of the standard of its folder and named as a project names the file of its key.
+#[test]
+fn every_shipped_symbol_file_is_canonical_and_named_by_its_key() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../openecraft-model/library");
+    let mut problems = Vec::new();
+    let mut read = 0;
+    for folder in std::fs::read_dir(&root).unwrap().map(|e| e.unwrap().path()) {
+        let standard = folder.file_name().unwrap().to_string_lossy().to_string();
+        let Ok(entries) = std::fs::read_dir(folder.join("symbol")) else { continue };
+        for path in entries.map(|e| e.unwrap().path()) {
+            let bytes = std::fs::read(&path).unwrap();
+            let name = format!("{standard}/symbol/{}", path.file_name().unwrap().to_string_lossy());
+            let Ok(envelope) = serde_json::from_slice::<Envelope>(&bytes) else {
+                problems.push(format!("{name} is no library file"));
+                continue;
+            };
+            read += 1;
+            if canonical(&envelope).unwrap() != bytes {
+                problems.push(format!("{name} is not canonical"));
+            }
+            if envelope.kind != "symbol" || envelope.standard != standard {
+                problems.push(format!("{name} is of the kind {} and the standard {}", envelope.kind, envelope.standard));
+            }
+            if path.file_stem().unwrap().to_string_lossy() != stem_of(&envelope.key) {
+                problems.push(format!("{name} is not named as the file of {}: {}.json", envelope.key, stem_of(&envelope.key)));
+            }
+        }
+    }
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+    assert!(read > 400, "{read}");
+}
+
+/// An NFPA drawing moved to the key of its IEC twin (roadmap 3.32 PR 3) keeps the ID it had
+/// under its old key: what goes by ID (property arrangements, revision pins, library sync)
+/// still finds it.
+#[test]
+fn the_nfpa_drawings_under_iec_keys_keep_the_ids_of_their_old_keys() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../openecraft-model/library/nfpa/symbol");
+    let twins: Vec<_> = crate::symbols::aliases().iter().filter(|a| a.standard == "nfpa").collect();
+    assert_eq!(twins.len(), 19);
+    for &&crate::symbols::Alias { alias: old, key, .. } in &twins {
+        let bytes = std::fs::read(root.join(format!("{}.json", stem_of(key)))).unwrap_or_else(|e| panic!("{key}: {e}"));
+        let envelope: Envelope<Value> = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!((envelope.key.as_str(), envelope.id), (key, Project::derived_standard_library_id("nfpa", "symbol", old)), "{old}");
+        assert!(!root.join(format!("{}.json", stem_of(old))).exists(), "{old} has one file only");
+    }
+}
+
+#[test]
+fn a_stored_script_is_a_file_of_its_own_that_leaves_the_index() {
+    let prj = with_every_kind();
+    let mut files = storage::split(&prj).unwrap();
+    extract(&mut files).unwrap();
+    let envelope: Envelope = serde_json::from_slice(&files[&item_path("script", "tidy")]).unwrap();
+    assert_eq!((envelope.kind.as_str(), envelope.key.as_str()), ("script", "tidy"));
+    assert_eq!(envelope.id, prj.library_id("script", "tidy"));
+    assert!(!String::from_utf8_lossy(&files[INDEX]).contains("sort_pages"));
+    let mut back: Files = files.iter().filter(|(p, _)| !is_file(p)).map(|(p, c)| (p.clone(), c.clone())).collect();
+    restore(&mut back, &library_of(&files)).unwrap();
+    let read = storage::join(&back).unwrap().0;
+    assert_eq!((&read.scripts, &read.library_ids["script"]), (&prj.scripts, &prj.library_ids["script"]));
+}
+
+#[test]
+fn a_numbering_scheme_is_a_file_of_its_own_that_leaves_the_index() {
+    let prj = with_every_kind();
+    let mut files = storage::split(&prj).unwrap();
+    extract(&mut files).unwrap();
+    let envelope: Envelope = serde_json::from_slice(&files[&item_path("numbering_scheme", "symbol")]).unwrap();
+    assert_eq!((envelope.kind.as_str(), envelope.key.as_str()), ("numbering_scheme", "symbol"));
+    assert!(!String::from_utf8_lossy(&files[INDEX]).contains("\"Plant\""));
+    let mut back: Files = files.iter().filter(|(p, _)| !is_file(p)).map(|(p, c)| (p.clone(), c.clone())).collect();
+    restore(&mut back, &library_of(&files)).unwrap();
+    let read = storage::join(&back).unwrap().0;
+    assert_eq!((&read.numbering_schemes, &read.library_ids["numbering_scheme"]), (&prj.numbering_schemes, &prj.library_ids["numbering_scheme"]));
+}
+
+#[test]
+fn a_comparison_scheme_is_a_file_of_its_own_that_leaves_the_index() {
+    let prj = with_every_kind();
+    let mut files = storage::split(&prj).unwrap();
+    extract(&mut files).unwrap();
+    let envelope: Envelope = serde_json::from_slice(&files[&item_path("comparison_scheme", "Retrofit")]).unwrap();
+    assert_eq!((envelope.kind.as_str(), envelope.key.as_str()), ("comparison_scheme", "Retrofit"));
+    assert!(!String::from_utf8_lossy(&files[INDEX]).contains("Retrofit"));
+    let mut back: Files = files.iter().filter(|(p, _)| !is_file(p)).map(|(p, c)| (p.clone(), c.clone())).collect();
+    restore(&mut back, &library_of(&files)).unwrap();
+    let read = storage::join(&back).unwrap().0;
+    assert_eq!((&read.comparison_schemes, &read.library_ids["comparison_scheme"]), (&prj.comparison_schemes, &prj.library_ids["comparison_scheme"]));
+}
+
+/// A project without a scheme names its kind nowhere in its files.
+#[test]
+fn a_project_without_a_numbering_or_comparison_scheme_writes_none() {
+    let mut files = storage::split(&crate::sample::demo_project()).unwrap();
+    extract(&mut files).unwrap();
+    for kind in ["numbering_scheme", "comparison_scheme"] {
+        assert!(files.iter().all(|(path, content)| !path.contains(kind) && !String::from_utf8_lossy(content).contains(&format!("{kind}s"))), "{kind}");
+    }
+}
+
+#[test]
+fn a_macro_with_parameters_is_a_file_of_its_own_that_names_no_device_of_the_project() {
+    let prj = with_every_kind();
+    assert!(prj.devices.keys().any(|t| t == "-K1"));
+    let mut files = storage::split(&prj).unwrap();
+    extract(&mut files).unwrap();
+    let envelope: Envelope = serde_json::from_slice(&files[&item_path("component_class", "Socket")]).unwrap();
+    assert_eq!((envelope.kind.as_str(), envelope.key.as_str(), envelope.id), ("component_class", "Socket", prj.library_id("component_class", "Socket")));
+    let item: serde_json::Value = serde_json::from_str(envelope.item.get()).unwrap();
+    assert_eq!(item["clip"]["symbols"][0]["tag"], "-K1");
+    assert!(!String::from_utf8_lossy(&files[INDEX]).contains("component_classes"));
+    let mut back: Files = files.iter().filter(|(p, _)| !is_file(p)).map(|(p, c)| (p.clone(), c.clone())).collect();
+    restore(&mut back, &library_of(&files)).unwrap();
+    let read = storage::join(&back).unwrap().0;
+    assert!(read == prj);
+    // The one file and the archive hold it too.
+    let text = prj.to_json();
+    assert_eq!(Project::from_json(&text).unwrap().component_classes, prj.component_classes);
+    let bytes = crate::archive::archive_with(&prj, &Default::default(), Vec::new()).unwrap();
+    assert_eq!(crate::archive::read_project(&bytes).unwrap().0.component_classes, prj.component_classes);
+    // A project without one is written as before.
+    let mut none = prj.clone();
+    none.component_classes.clear();
+    none.sync_library_ids(&prj);
+    let mut files = storage::split(&none).unwrap();
+    extract(&mut files).unwrap();
+    assert!(!none.library_ids.contains_key("component_class") && !files.keys().any(|p| p.contains("component_class")));
+    assert!(!none.to_json().contains("component_class") && !files.values().any(|c| String::from_utf8_lossy(c).contains("component_class")));
+}
+
+#[test]
+fn a_segment_definition_is_a_file_of_its_own_that_leaves_the_preplanning() {
+    let prj = with_every_kind();
+    let mut files = storage::split(&prj).unwrap();
+    extract(&mut files).unwrap();
+    for (key, holds) in [("segment.1", "\"Line\""), ("segment.2", "\"-M\"")] {
+        let envelope: Envelope = serde_json::from_slice(&files[&item_path("segment_definition", key)]).unwrap();
+        assert_eq!((envelope.kind.as_str(), envelope.key.as_str()), ("segment_definition", key));
+        assert_eq!(envelope.id, prj.library_id("segment_definition", key));
+        assert!(envelope.item.get().contains(holds), "{}", envelope.item.get());
+    }
+    let record = String::from_utf8_lossy(&files["data/preplanning.json"]).to_string();
+    assert!(!record.contains("segment.1"), "{record}");
+    let mut back: Files = files.iter().filter(|(p, _)| !is_file(p)).map(|(p, c)| (p.clone(), c.clone())).collect();
+    restore(&mut back, &library_of(&files)).unwrap();
+    let read = storage::join(&back).unwrap().0;
+    assert_eq!(read.preplanning, prj.preplanning);
+    assert_eq!(read.library_ids["segment_definition"], prj.library_ids["segment_definition"]);
+}
+
+/// The item numbers of a symbol and a function definition are part of their library files, and
+/// the project folder names the format that keeps them.
+#[test]
+fn item_numbers_are_kept_in_the_files_of_their_items() {
+    let mut prj = project_with_a_lamp();
+    prj.symbols[0].number = "1.50.10.10.2.10.1.A".into();
+    prj.property_db.functions.push(crate::model::functions::FunctionDef { key: "user.own".into(), name: "Own".into(), symbol: "user:acme_lamp".into(), number: "1.50.10.10.2.990".into(), ..Default::default() });
+    prj.sync_device_ids();
+    let mut moved = storage::split(&prj).unwrap();
+    extract(&mut moved).unwrap();
+    let library: Files = moved.iter().filter(|(p, _)| is_file(p)).map(|(p, c)| (p.clone(), c.clone())).collect();
+    let holds = |kind: &str, number: &str| library.iter().any(|(p, c)| p.contains(&format!("/{kind}/")) && String::from_utf8_lossy(c).contains(number));
+    assert!(holds("symbol", "1.50.10.10.2.10.1.A") && holds("function_definition", "1.50.10.10.2.990"));
+    let mut back: Files = moved.into_iter().filter(|(p, _)| !is_file(p)).collect();
+    restore(&mut back, &library).unwrap();
+    let (read, _) = storage::join(&back).unwrap();
+    assert_eq!(read.symbols[0].number, "1.50.10.10.2.10.1.A");
+    assert_eq!(read.property_db.functions[0].number, "1.50.10.10.2.990");
+    assert_eq!(crate::item_numbers::stored(&read), crate::item_numbers::stored(&prj));
+    assert_eq!(read.file_format(), crate::model::NEWEST_FORMAT);
+    // Shipped symbols have their numbers in a table of their own.
+    let shipped = crate::symlib::shipped_symbol(&prj, "user:acme_lamp", None, "general", Some(crate::symbols::Category::Loads), None).unwrap();
+    assert!(shipped.number.is_empty());
+}
+
+/// A library file an older version wrote gives the symbol the key it has in the project (#2156).
+#[test]
+fn a_symbol_file_with_the_older_key_of_a_dxf_symbol_is_repaired() {
+    let mut prj = demo_project();
+    prj.symbols.push(crate::model::symlib::UserSymbol { key: "user:dxf:demo".into(), name: "DEMO".into(), ..Default::default() });
+    let mut changed = 0;
+    let next = with_files(&prj, &BTreeSet::from(["symbol".to_string()]), |files| {
+        for content in files.values_mut() {
+            let text = String::from_utf8(content.clone()).unwrap();
+            changed += text.matches("\"user:dxf:demo\"").count();
+            *content = text.replace("\"user:dxf:demo\"", "\"dxf_demo\"").into_bytes();
+        }
+        Ok(())
+    })
+    .unwrap();
+    assert!(changed > 0);
+    assert!(next.symbols == prj.symbols);
 }

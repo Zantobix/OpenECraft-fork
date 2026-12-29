@@ -1,4 +1,5 @@
 use super::*;
+use super::super::tests::{errors, one_named_step, snapshot};
 // uses of the module
 
 #[test]
@@ -355,30 +356,6 @@ fn app_with(prj: Project) -> (App, egui::Context) {
     (app, ctx)
 }
 
-fn snapshot(app: &App) -> Project {
-    Project::clone(&app.session.prj)
-}
-
-fn errors(app: &App) -> Vec<String> {
-    app.messages.iter().filter(|m| m.level == crate::style::Level::Error).map(|m| m.text.clone()).collect()
-}
-
-/// Checks that `f` changed the project as one undo step named `command` whose undo and redo are exact.
-fn one_named_step(app: &mut App, command: &str, f: impl FnOnce(&mut App)) {
-    let (before, rev) = (snapshot(app), app.session.history.rev);
-    app.messages.clear();
-    f(app);
-    assert_eq!(errors(app), Vec::<String>::new(), "{command}");
-    let after = snapshot(app);
-    assert_ne!(after, before, "{command} changed nothing");
-    assert_eq!(app.session.history.rev, rev + 1, "{command}: one undo step");
-    assert_eq!(app.session.history.log().entries().last().unwrap().txn.command, command);
-    app.session.undo();
-    assert_eq!(snapshot(app), before, "{command}: undo");
-    app.session.redo();
-    assert_eq!(snapshot(app), after, "{command}: redo");
-}
-
 /// Checks that `f` told an error and changed nothing, not even by a step.
 fn changes_nothing(app: &mut App, what: &str, f: impl FnOnce(&mut App)) {
     let (before, rev, writes) = (snapshot(app), app.session.history.rev, app.session.prj.writes());
@@ -476,6 +453,27 @@ fn drawing_project() -> (Project, usize) {
     pg.conn_defs.push(ConnDef { id: 9003, pos: p(60.0, 200.0), color: "RD".into(), ..Default::default() });
     prj.fix_next_id();
     (prj, page)
+}
+
+#[test]
+fn reset_text_position_is_one_step_and_offered_where_a_text_was_placed() {
+    let (mut prj, page) = drawing_project();
+    let p = openecraft_core::geom::p;
+    for (id, sym) in [(9101, "term"), (9102, "coil")] {
+        prj.pages[page].symbols.push(openecraft_core::model::SymbolInst { id, sym: sym.into(), pos: p(id as f32 - 9001.0, 100.0), tag: format!("-T{id}"), label: "1".into(), ..Default::default() });
+    }
+    prj.fix_next_id();
+    let plain = prj.pages[page].symbols.clone();
+    prj.pages[page].symbols.iter_mut().for_each(|s| s.tag_offset = Some(p(-20.0, 4.0)));
+    let (mut app, ctx) = app_with(prj);
+    app.session.page = page;
+    app.active_doc = Pane::Page;
+    assert!(!app.cmd_enabled(Cmd::ResetTextPosition), "nothing selected");
+    app.editor.selection = std::collections::BTreeSet::from([9101, 9102]);
+    assert!(app.cmd_enabled(Cmd::ResetTextPosition));
+    one_named_step(&mut app, "reset_text", |app| app.exec(&ctx, Cmd::ResetTextPosition));
+    assert!(app.session.prj.pages[page].symbols.iter().zip(&plain).all(|(s, was)| s.tag_offset == was.tag_offset && s.user_defined == was.user_defined));
+    assert!(!app.cmd_enabled(Cmd::ResetTextPosition), "all at their automatic place");
 }
 
 #[test]
@@ -805,4 +803,189 @@ fn edit_symbol_opens_the_symbol_editor_on_the_selected_symbol() {
     assert!(app.symed.drawn.first.is_none(), "an element of the symbol shown before is not selected");
     assert!(app.library.prj.symbols.iter().any(|u| u.key == "user:b"), "the symbol is taken into the library of the editor");
     assert!(app.symed.open, "the editor takes the window");
+}
+
+#[test]
+fn replace_symbol_opens_the_picker_and_replaces_the_selected_symbols() {
+    use openecraft_core::model::{Page, PageKind, SymbolInst};
+    let mut prj = Project::new_default();
+    let mut page = Page::new(prj.new_id(), "1", "", PageKind::Schematic);
+    for x in [60.0, 120.0] {
+        page.symbols.push(SymbolInst { id: prj.new_id(), sym: "coil".into(), pos: openecraft_core::geom::p(x, 100.0), tag: "-K1".into(), ..Default::default() });
+    }
+    let ids: Vec<u64> = page.symbols.iter().map(|s| s.id).collect();
+    prj.pages = vec![page].into();
+    let (mut app, ctx) = app_with(prj);
+    app.session.page = 0;
+    assert!(!app.cmd_enabled(Cmd::ReplaceSymbol), "nothing selected");
+    app.editor.selection = ids.iter().copied().collect();
+    assert!(app.cmd_enabled(Cmd::ReplaceSymbol));
+    no_step(&mut app, "replace_symbol", |app| app.exec(&ctx, Cmd::ReplaceSymbol));
+    let picker = app.replace_symbol.take().expect("the picker is open");
+    assert_eq!(picker.ids, ids);
+    let (before, steps) = (snapshot(&app), app.session.history.undo_steps());
+    assert_eq!(replace_symbol::replace_step(&mut app.session, &app.plugins, &picker, "coil_on"), Ok(2));
+    assert!(app.session.prj.pages[0].symbols.iter().all(|s| s.sym == "coil_on" && s.tag == "-K1"));
+    assert_eq!(app.session.history.undo_steps(), steps + 1, "both in one undo step");
+    app.session.undo();
+    assert_eq!(snapshot(&app), before);
+}
+
+#[test]
+fn place_in_another_representation_arms_the_place_tool_with_the_counterpart() {
+    use openecraft_core::model::SymbolInst;
+    let mut prj = Project::default();
+    prj.pages[0].symbols.push(SymbolInst { id: 7, sym: "cb3".into(), tag: "-Q1".into(), ..Default::default() });
+    prj.pages[0].symbols.push(SymbolInst { id: 8, sym: "coil".into(), tag: "-K1".into(), ..Default::default() });
+    let (mut app, ctx) = app_with(prj);
+    app.session.page = 0;
+    assert!(!app.cmd_enabled(Cmd::PlaceInAnotherRepresentation), "nothing selected");
+    app.editor.selection = [7, 8].into();
+    assert!(!app.cmd_enabled(Cmd::PlaceInAnotherRepresentation), "one function at a time");
+    app.editor.selection = [7].into();
+    assert!(app.cmd_enabled(Cmd::PlaceInAnotherRepresentation));
+    no_step(&mut app, "place_in_another_representation", |app| app.exec(&ctx, Cmd::PlaceInAnotherRepresentation));
+    assert_eq!((app.editor.tool.clone(), app.editor.place_function), (Tool::Place("sl_cb"), Some(7)), "the single-line symbol of a breaker");
+    app.editor.selection = [8].into();
+    app.exec(&ctx, Cmd::PlaceInAnotherRepresentation);
+    assert_eq!((app.editor.tool.clone(), app.editor.place_function), (Tool::Place("coil"), Some(8)), "no counterpart: its own symbol");
+}
+
+#[test]
+fn place_in_another_representation_runs_place_function_as_one_step() {
+    use openecraft_core::model::{Page, PageKind, SymbolInst};
+    let mut prj = Project { pages: vec![Page::new(1, "1", "", PageKind::Schematic), Page::new(2, "2", "", PageKind::Schematic)].into(), next_id: 1000, ..Default::default() };
+    let mut q1 = SymbolInst { id: 100, sym: "cb3".into(), pos: openecraft_core::geom::p(100.0, 100.0), ..Default::default() };
+    q1.set_tag("-Q1");
+    prj.pages[0].symbols.push(q1);
+    prj.normalize();
+    let (mut app, ctx) = app_with(prj);
+    let req = |at: f32| crate::editor::PlaceFunction { function: 100, page: 1, symbol: "sl_cb".into(), at: openecraft_core::geom::p(at, 60.0), rot: 0, mirror: false };
+    let steps = app.session.history.undo_steps();
+    app.place_function(&ctx, req(60.0));
+    let placed = app.session.prj.pages[1].symbols.first().expect("placed").clone();
+    assert_eq!((placed.sym.as_str(), placed.function), ("sl_cb", 100));
+    assert_eq!(app.editor.selection, [placed.id].into());
+    assert_eq!(app.session.history.undo_steps(), steps + 1, "one undo step");
+    let before = snapshot(&app);
+    app.place_function(&ctx, req(120.0));
+    assert_eq!(snapshot(&app), before, "a second single-line symbol is refused and changes nothing");
+    assert!(errors(&app).iter().any(|e| e.contains("-Q1")), "and says why");
+}
+
+#[test]
+fn place_in_another_representation_places_where_the_pointer_snapped() {
+    use openecraft_core::model::{Page, PageKind, SymbolInst};
+    let mut prj = Project { pages: vec![Page::new(1, "1", "", PageKind::Schematic), Page::new(2, "2", "", PageKind::Schematic)].into(), next_id: 1000, ..Default::default() };
+    let mut q1 = SymbolInst { id: 100, sym: "cb3".into(), pos: openecraft_core::geom::p(100.0, 100.0), ..Default::default() };
+    q1.set_tag("-Q1");
+    prj.pages[0].symbols.push(q1);
+    prj.normalize();
+    let (mut app, ctx) = app_with(prj);
+    let at = openecraft_core::geom::p(61.0, 62.0);
+    app.place_function(&ctx, crate::editor::PlaceFunction { function: 100, page: 1, symbol: "sl_cb".into(), at, rot: 0, mirror: false });
+    assert_eq!(app.session.prj.pages[1].symbols.first().map(|s| s.pos), Some(at), "a page with a grid of 1 mm");
+}
+
+/// The multi-line symbol takes the function over from the single-line one: its page changes too.
+#[test]
+fn place_in_another_representation_leaves_a_function_on_a_page_another_user_holds() {
+    use openecraft_core::collab::{Lock, Opened, Shared, Target};
+    use openecraft_core::model::{Page, PageKind, SymbolInst};
+    let mut prj = Project { pages: vec![Page::new(1, "1", "", PageKind::Schematic), Page::new(2, "2", "", PageKind::Schematic)].into(), next_id: 1000, ..Default::default() };
+    let mut q1 = SymbolInst { id: 100, sym: "sl_cb".into(), pos: openecraft_core::geom::p(100.0, 100.0), ..Default::default() };
+    q1.set_tag("-Q1");
+    prj.pages[0].symbols.push(q1);
+    prj.normalize();
+    let (mut app, ctx) = app_with(prj);
+    app.remote.shared = Some(Shared::open("plant", Opened::default()).0);
+    app.remote.shared.as_mut().unwrap().locks.push(Lock { target: Target::Page(1), user: "ben".into(), session: "s2".into() });
+    let req = || crate::editor::PlaceFunction { function: 100, page: 1, symbol: "cb3".into(), at: openecraft_core::geom::p(60.0, 60.0), rot: 0, mirror: false };
+    let before = snapshot(&app);
+    app.place_function(&ctx, req());
+    assert_eq!(snapshot(&app), before);
+    assert!(errors(&app).iter().any(|e| e.contains("ben")), "{:?}", errors(&app));
+    app.remote.shared.as_mut().unwrap().locks.clear();
+    app.place_function(&ctx, req());
+    assert_eq!(app.session.prj.pages[1].symbols.first().map(|s| s.function), Some(0), "the new symbol holds the function");
+}
+
+/// The page clicked is meant, also when pages of other structures have its name.
+#[test]
+fn place_in_another_representation_finds_its_page_among_pages_of_one_name() {
+    use openecraft_core::model::{Page, PageKind, SymbolInst};
+    let mut prj = Project { pages: vec![Page::new(1, "1", "", PageKind::Schematic), Page::new(2, "1", "", PageKind::Schematic), Page::new(3, "1", "", PageKind::Schematic)].into(), next_id: 1000, ..Default::default() };
+    (prj.pages[1].location, prj.pages[2].location) = ("A1".into(), "A2".into());
+    let mut q1 = SymbolInst { id: 100, sym: "cb3".into(), pos: openecraft_core::geom::p(100.0, 100.0), ..Default::default() };
+    q1.set_tag("-Q1");
+    prj.pages[0].symbols.push(q1);
+    prj.normalize();
+    let (mut app, ctx) = app_with(prj);
+    app.place_function(&ctx, crate::editor::PlaceFunction { function: 100, page: 2, symbol: "sl_cb".into(), at: openecraft_core::geom::p(60.0, 60.0), rot: 0, mirror: false });
+    assert_eq!(app.session.prj.pages.iter().map(|p| p.symbols.len()).collect::<Vec<_>>(), [1, 0, 1]);
+}
+
+#[test]
+fn bulk_replace_symbols_opens_its_pane_without_a_selection() {
+    use openecraft_core::model::{Page, PageKind, SymbolInst};
+    let mut prj = Project::new_default();
+    let mut page = Page::new(prj.new_id(), "1", "", PageKind::Schematic);
+    page.symbols.push(SymbolInst { id: prj.new_id(), sym: "coil".into(), pos: openecraft_core::geom::p(60.0, 100.0), tag: "-K1".into(), ..Default::default() });
+    prj.pages = vec![page].into();
+    let (mut app, ctx) = app_with(prj);
+    assert!(app.editor.selection.is_empty());
+    assert!(app.cmd_enabled(Cmd::BulkReplaceSymbols));
+    no_step(&mut app, "bulk_replace_symbols", |app| app.run(&ctx, Cmd::BulkReplaceSymbols));
+    assert!(app.pane_shown(Pane::Tool(ToolPane::BulkReplace)));
+    // A project opened afterwards starts with nothing chosen.
+    app.bulk_replace.choose(Some("coil".into()));
+    app.replace_project(Project::new_default(), None);
+    assert_eq!(app.bulk_replace.source, None);
+}
+
+#[test]
+fn copy_symbol_to_project_copies_a_built_in_symbol_and_opens_the_copy() {
+    use openecraft_core::model::SymbolInst;
+    let mut prj = Project::default();
+    prj.pages[0].symbols.push(SymbolInst { id: 7, sym: "coil".into(), tag: "-K1".into(), ..Default::default() });
+    prj.pages[0].symbols.push(SymbolInst { id: 8, sym: "no".into(), tag: "-K1".into(), ..Default::default() });
+    let (mut app, ctx) = app_with(prj);
+    app.editor.selection = [7, 8].into();
+    assert!(!app.cmd_enabled(Cmd::CopySymbolToProject), "two symbols");
+    app.editor.selection = [7].into();
+    assert!(app.cmd_enabled(Cmd::CopySymbolToProject));
+    one_named_step(&mut app, "copy_symbol_to_project", |app| app.exec(&ctx, Cmd::CopySymbolToProject));
+    let key = app.session.prj.pages[0].symbols[0].sym.clone();
+    assert!(key.starts_with("user:"));
+    assert_eq!(app.symed.sel.as_deref(), Some(key.as_str()));
+    assert!(app.pane_shown(Pane::Tool(ToolPane::SymbolEditor)));
+    // A project symbol is edited, not copied.
+    assert!(!app.cmd_enabled(Cmd::CopySymbolToProject));
+    assert!(app.cmd_enabled(Cmd::EditSymbol));
+}
+
+#[test]
+fn undo_the_rest_can_be_chosen_once_another_user_changed_a_part_of_the_last_step() {
+    use openecraft_core::engine::{ClientId, Who};
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    app.replace_project(openecraft_core::sample::demo_project(), None);
+    let second = app.session.prj.pages[1].name.clone();
+    app.session.edit(openecraft_core::engine::Origin::Editor, "rename", |p| {
+        p.pages[0].name = "Mine 1".into();
+        p.pages[1].name = "Mine 2".into();
+    });
+    assert!(app.cmd_enabled(Cmd::Undo) && !app.cmd_enabled(Cmd::UndoRest));
+    let theirs = |p: &openecraft_core::model::Project| {
+        let mut p = p.clone();
+        p.pages.iter_mut().take(1).for_each(|p| p.name = "Theirs".into());
+        p
+    };
+    app.session.sync_others(theirs, theirs, &|_| Some((ClientId(0), Who { author: "Ann".into(), time: String::new() })));
+    app.run(&ctx, Cmd::Undo);
+    assert_eq!(app.session.prj.pages[1].name, "Mine 2", "refused");
+    assert!(app.cmd_enabled(Cmd::UndoRest));
+    app.run(&ctx, Cmd::UndoRest);
+    assert_eq!((app.session.prj.pages[0].name.as_str(), app.session.prj.pages[1].name.as_str()), ("Theirs", second.as_str()));
+    assert!(!app.cmd_enabled(Cmd::UndoRest));
 }

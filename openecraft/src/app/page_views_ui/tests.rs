@@ -1,14 +1,6 @@
 use super::*;
+use super::super::tests::demo_app;
 // uses of the module
-
-/// The editor with the demo project open.
-fn app() -> (App, egui::Context) {
-    let ctx = egui::Context::default();
-    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
-    app.session = crate::session::Session::new(openecraft_core::sample::demo_project(), None);
-    app.closed = false;
-    (app, ctx)
-}
 
 fn page_of(app: &App, n: u32) -> u64 {
     app.views_to_store().into_iter().find(|s| s.0 == n).map(|s| s.1).expect("a page pane with a page")
@@ -16,7 +8,7 @@ fn page_of(app: &App, n: u32) -> u64 {
 
 #[test]
 fn a_second_page_opens_beside_the_page_and_the_page_stays_the_one_worked_in() {
-    let (mut app, ctx) = app();
+    let (mut app, ctx) = demo_app();
     assert!(app.session.prj.pages.len() > 2);
     app.goto_page(1, 0);
     app.run(&ctx, Cmd::SecondPageRight);
@@ -34,7 +26,7 @@ fn a_second_page_opens_beside_the_page_and_the_page_stays_the_one_worked_in() {
 
 #[test]
 fn a_frozen_page_sends_cross_references_to_the_second_page() {
-    let (mut app, ctx) = app();
+    let (mut app, ctx) = demo_app();
     app.goto_page(0, 0);
     app.run(&ctx, Cmd::FreezePage);
     assert!(app.page_frozen() && app.cmd_checked(Cmd::FreezePage) == Some(true));
@@ -58,14 +50,14 @@ fn a_frozen_page_sends_cross_references_to_the_second_page() {
 
 #[test]
 fn second_pages_keep_their_pages_and_a_new_project_forgets_them() {
-    let (mut app, ctx) = app();
+    let (mut app, ctx) = demo_app();
     app.goto_page(1, 0);
     app.run(&ctx, Cmd::SecondPageBelow);
     app.goto_page(2, 0);
     let stored = app.views_to_store();
     assert_eq!(stored, vec![(1, app.session.prj.pages[1].id)]);
     // At the next start the second page shows its page again.
-    let (mut next, _) = self::app();
+    let (mut next, _) = demo_app();
     next.views.stored = stored.clone();
     next.goto_page(2, 0);
     next.swap_view(1, true);

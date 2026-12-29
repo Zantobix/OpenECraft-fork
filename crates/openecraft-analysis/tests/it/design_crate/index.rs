@@ -1,16 +1,6 @@
-#![allow(unused_imports)]
 use openecraft_core::index::*;
 // uses of the module
-use openecraft_core::geom::P;
-
-use openecraft_core::model::{natural_cmp, DeviceBoxRole, InterruptionMode, PageKind, Project, XrefPage, XrefStructure};
-
-use openecraft_core::structure;
-
-use openecraft_core::symbols::Func;
-
-use std::collections::{BTreeMap, HashMap};
-
+use openecraft_core::model::{InterruptionMode, PageKind, Project, XrefPage, XrefStructure};
 use openecraft_core::index::query::IndexDb;
 use openecraft_core::geom::p;
 use openecraft_core::model::{Page, SymbolInst};
@@ -34,7 +24,7 @@ fn cross_references_name_the_document_kind_of_the_target_page() {
 }
 
 /// Four interruption points named `A` on two pages, and a coil on page 2.
-fn project() -> Project {
+pub(crate) fn project() -> Project {
     let mut prj = Project::default();
     let id = prj.new_id();
     prj.pages.push(Page::new(id, "2", "", PageKind::Schematic));
@@ -160,7 +150,7 @@ fn the_direction_property_makes_a_point_incoming_or_outgoing_whatever_its_arrow(
     for (id, value) in [(in2, "incoming"), (out2, "outgoing"), (in3, "Incoming")] {
         openecraft_core::tables::set_property(&mut prj, &Object::Function(id), DIRECTION_PROPERTY, value).unwrap();
     }
-    let stored = |prj: &Project, id: u64| prj.pages.iter().flat_map(|pg| &pg.symbols).find(|s| s.id == id).unwrap().values[DIRECTION_PROPERTY].clone();
+    let stored = |prj: &Project, id: u64| prj.pages.iter().flat_map(|pg| &pg.symbols).find(|s| s.id == id).unwrap().own(prj, DIRECTION_PROPERTY).unwrap().into_owned();
     assert_eq!(stored(&prj, in2), "Incoming", "the choice as the property lists it");
     assert_eq!(targets(&prj, out1), [in2]);
     assert_eq!(targets(&prj, in2), [out1]);
@@ -248,6 +238,21 @@ fn cross_references_lead_to_the_functions_on_pages_of_an_analysed_type() {
     let coil = &prj.pages[0].symbols[0];
     let image = openecraft_core::render::contact_image(&prj, &idx, 0, &prj.symbol(&coil.sym).unwrap(), coil).expect("a contact");
     assert_eq!(image.rows.iter().filter_map(|r| r.reference.as_ref()).map(|r| r.1).collect::<Vec<_>>(), [2], "and the coil only that contact");
+}
+
+#[test]
+fn a_contact_on_another_page_is_not_in_reserve_in_the_contact_image() {
+    use openecraft_core::model::PartRef;
+    use openecraft_core::parts::{FnKind, FunctionTemplate, Part};
+    let mut prj = typed_pages();
+    let functions = ["13 14", "23 24"].map(|pins| FunctionTemplate::new(FnKind::No, pins)).into();
+    prj.parts.push(Part { number: "T.K1".into(), functions, ..Default::default() });
+    prj.devices.entry("-K1".into()).or_default().parts.push(PartRef { number: "T.K1".into(), count: 1, ..Default::default() });
+    // One of the two contacts is drawn, on the third page.
+    prj.pages[1].symbols.retain(|s| s.tag != "-K1");
+    let coil = &prj.pages[0].symbols[0];
+    let image = openecraft_core::render::contact_image(&prj, &Index::build(&prj), 0, &prj.symbol(&coil.sym).unwrap(), coil).expect("two contacts");
+    assert_eq!(image.rows.iter().map(|r| r.reference.as_ref().map(|r| r.1)).collect::<Vec<_>>(), [Some(2), None], "the drawn contact and the one left");
 }
 
 #[test]

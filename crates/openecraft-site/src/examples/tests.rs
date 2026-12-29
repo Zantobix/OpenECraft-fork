@@ -12,8 +12,6 @@ fn every_example_has_a_folder_of_its_own() {
     for folder in folders {
         assert!(folder.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-'), "{folder}");
     }
-    assert_eq!(plain_title("4 · Conveyor with PLC"), "Conveyor with PLC");
-    assert_eq!(plain_title("Conveyor"), "Conveyor");
 }
 
 #[test]

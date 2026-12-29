@@ -26,8 +26,8 @@ fn plant() -> (Project, [u64; 4], [u64; 4]) {
     let f1 = segment(&mut prj, "F1", j, m, SegmentKind::Free);
     let l1 = segment(&mut prj, "L1", cab, d, SegmentKind::Ladder);
     let l2 = segment(&mut prj, "L2", d, j, SegmentKind::Ladder);
-    prj.field.places.push(Place { tag: "+CAB1".into(), node: cab, drop: 0.0 });
-    prj.field.places.push(Place { tag: "-M1".into(), node: m, drop: 1.0 });
+    prj.field.places.push(Place { tag: "+CAB1".into(), node: cab, drop: 0.0, ..Default::default() });
+    prj.field.places.push(Place { tag: "-M1".into(), node: m, drop: 1.0, ..Default::default() });
     (prj, [cab, j, m, d], [t1, f1, l1, l2])
 }
 
@@ -98,12 +98,17 @@ fn classes_fill_and_dividers() {
     // A shielded cable is a signal cable: with power in the same tray it needs a divider.
     let mut w2 = prj.cables[0].clone();
     w2.tag = "-W2".into();
-    w2.shielded = Some(true);
+    w2.set_shielded(true, || 90);
+    // A cable of its own: the rows of -W1 stay with -W1.
+    w2.core_rows.clear();
     prj.cables.push(w2);
-    let wires: Vec<u64> = prj.pages.iter().flat_map(|p| p.wires.iter()).filter(|w| w.cable == "-W1").map(|w| w.id).take(1).collect();
-    for w in prj.pages.iter_mut().flat_map(|p| p.wires.iter_mut()).filter(|w| wires.contains(&w.id)) {
-        w.cable = "-W2".into();
-    }
+    // The first wire of -W1 goes onto -W2 with the core it shows; the rows follow as an edit step
+    // makes them (plan 2.29): the cores are read from them.
+    let (pi, id, core) = crate::line::cores_of(&prj, "-W1").remove(0);
+    let before = prj.clone();
+    prj.pages[pi].wires.iter_mut().find(|w| w.id == id).unwrap().cable = "-W2".into();
+    crate::line::follow(&mut prj, &before, None);
+    crate::line::assign(&mut prj, &[(pi, id, core)]);
     let t = prj.field.segments.iter_mut().find(|x| x.id == s[0]).unwrap();
     t.width = 0.0;
     let plan = planned(&prj);
@@ -113,6 +118,27 @@ fn classes_fill_and_dividers() {
         x.divider = true;
     }
     assert!(!planned(&prj).issues.iter().any(|i| i.message().contains("divider")));
+}
+
+#[test]
+fn a_closed_segment_is_never_used() {
+    let (mut prj, _, s) = plant();
+    let before = planned(&prj);
+    let close = |prj: &mut Project, id: u64, closed: bool| prj.field.segments.iter_mut().find(|x| x.id == id).unwrap().closed = closed;
+    close(&mut prj, s[0], true);
+    let plan = planned(&prj);
+    assert_eq!(plan.cable("-W1").unwrap().segments, vec![s[2], s[3], s[1]]);
+    assert!(plan.segment(s[0]).is_none() && plan.islands == 1);
+    let back: Project = serde_json::from_str(&serde_json::to_string(&prj).unwrap()).unwrap();
+    assert!(back.field == prj.field && planned(&back) == plan);
+    // Without another way the cable has none, and the network falls apart.
+    close(&mut prj, s[2], true);
+    let plan = planned(&prj);
+    assert_eq!((&plan.cable("-W1").unwrap().status, plan.islands), (&Status::NoPath, 2));
+    close(&mut prj, s[0], false);
+    close(&mut prj, s[2], false);
+    assert!(planned(&prj) == before);
+    assert!(!serde_json::to_string(&prj.field).unwrap().contains("closed"), "left out when open");
 }
 
 #[test]
@@ -137,11 +163,11 @@ fn unplaced_ends_and_broken_references() {
     assert_eq!(plan.cable("-W1").unwrap().status, Status::NotPlaced("-M1".into()));
     assert!(plan.issues.iter().any(|i| i.message().contains("-M1")));
     // A machine location places all its devices.
-    prj.field.places.push(Place { tag: "+M1".into(), node: n[2], drop: 0.0 });
+    prj.field.places.push(Place { tag: "+M1".into(), node: n[2], drop: 0.0, ..Default::default() });
     assert_eq!(place_of(&prj, "+M1-M1"), Some((1, false)));
     assert_eq!(place_of(&prj, "-M1"), None);
     prj.field.route_mut("-W9").via.push(999);
-    prj.field.places.push(Place { tag: "-Q9".into(), node: 998, drop: 0.0 });
+    prj.field.places.push(Place { tag: "-Q9".into(), node: 998, drop: 0.0, ..Default::default() });
     let msgs: Vec<String> = planned(&prj).issues.into_iter().map(|i| i.message()).collect();
     assert!(msgs.iter().any(|m| m.contains("-W9")));
     assert!(msgs.iter().any(|m| m.contains("998")));
@@ -161,7 +187,7 @@ fn accessories_material_glands_and_shields() {
     let misfit = plan.issues.iter().any(|i| i.message().contains("clamping range"));
     assert_eq!(misfit, !(13.0..=21.0).contains(&d));
     // A shielded cable needs a shield contact at its enclosure end only.
-    prj.cables[0].shielded = Some(true);
+    prj.cables[0].set_shielded(true, || 90);
     let plan = planned(&prj);
     let shield: Vec<&Issue> = plan.issues.iter().filter(|i| i.message().contains("Shielded cable")).collect();
     assert_eq!(shield.len(), 1);

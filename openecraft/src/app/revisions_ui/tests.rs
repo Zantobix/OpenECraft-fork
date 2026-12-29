@@ -1,6 +1,8 @@
 use super::*;
+use super::super::test_steps::project;
 // uses of the module
 use crate::session::Session;
+use openecraft_core::model::revision_style::MarkerLook;
 use openecraft_core::model::Project;
 use openecraft_core::revision::{self, Status};
 use openecraft_i18n::tr_fmt;
@@ -20,10 +22,6 @@ fn the_pane_fills_the_new_revision_form_without_writing() {
     assert!(out.notice.is_none() && out.jump.is_none() && !out.overview);
     assert_eq!(st.name, revision::next_name(&session.prj));
     assert_eq!(session.history.rev, rev);
-}
-
-fn project(session: &Session) -> Project {
-    Project::clone(&session.prj)
 }
 
 /// The demo, and the demo as an old file has it, with the page ids 0.
@@ -59,13 +57,12 @@ fn a_revision_without_workflow_is_released_in_one_step() {
     for prj in projects() {
         let mut session = Session::new(prj, None);
         let mut st = RevisionsUi { name: "Z".into(), date: "2026-01-02".into(), author: "me".into(), description: "first".into(), lock: true, ..Default::default() };
-        let baselines = session.prj.baselines.len();
         let notice = one_step(&mut session, &mut st, "tester", Step::Create);
         assert_eq!(notice, Some(Ok(tr_fmt!("Revision {} created", "Z"))));
         let r = session.prj.revisions.last().unwrap();
         assert_eq!((r.name.as_str(), r.state), ("Z", revision::State::Released));
         assert_eq!(session.prj.info.revision, "Z");
-        assert_eq!(session.prj.baselines.len(), baselines + 1);
+        assert!(!r.project.is_default());
         assert!(session.prj.pages.iter().all(|p| p.locked));
         assert!(st.name.is_empty() && st.description.is_empty());
     }
@@ -174,4 +171,196 @@ fn a_decision_after_an_open_edit_is_recorded() {
     session.undo();
     assert!(revision::decisions(&session.prj, i).is_empty());
     assert!(session.prj.all_tags().iter().any(|t| t == "-QNEW99"));
+}
+
+#[test]
+fn the_style_and_the_revision_the_changes_are_marked_since_are_chosen_in_one_step_each() {
+    let mut prj = openecraft_core::sample::demo_project();
+    revision::create(&mut prj, "A", "2026-12-18", "ann", "first", false);
+    revision::create(&mut prj, "B", "2026-12-19", "ann", "second", false);
+    let was = prj.clone();
+    prj.revision_marking.styles.push(openecraft_core::model::revision_style::RevisionStyle { name: "Red".into(), ..Default::default() });
+    prj.sync_library_ids(&was);
+    let mut session = Session::new(prj, None);
+    let mut st = RevisionsUi::default();
+    assert_eq!(one_step(&mut session, &mut st, "tester", Step::Style("Red".into())), None);
+    assert_eq!(session.prj.revision_style().name, "Red");
+    assert_eq!(one_step(&mut session, &mut st, "tester", Step::Since("A".into())), None);
+    assert_eq!(revision::marked_index(&session.prj), Some(0));
+    assert_eq!(one_step(&mut session, &mut st, "tester", Step::Style(String::new())), None);
+    assert_eq!(session.prj.revision_style().name, "");
+}
+
+/// The pane lists the styles of every standard: one General does not have is chosen too.
+#[test]
+fn a_style_only_a_standard_has_is_chosen() {
+    let mut prj = openecraft_core::sample::demo_project();
+    let style = openecraft_core::model::revision_style::RevisionStyle { name: "Client".into(), ..Default::default() };
+    prj.standards.order = vec!["acme".into()];
+    prj.standards.libraries.entry("acme".into()).or_default().revision_style.push(style);
+    let mut session = Session::new(prj, None);
+    let mut st = RevisionsUi::default();
+    assert_eq!(one_step(&mut session, &mut st, "tester", Step::Style("Client".into())), None);
+    assert_eq!(session.prj.revision_style().name, "Client");
+}
+
+#[test]
+fn the_numbering_scheme_is_chosen_in_one_step_and_a_typed_index_off_its_sequence_is_warned_about_once() {
+    use openecraft_core::model::revision_index::{Element, IndexScheme};
+    let mut prj = openecraft_core::sample::demo_project();
+    let was = prj.clone();
+    prj.revision_marking.index_schemes.push(IndexScheme { name: "AKS".into(), elements: vec![Element::Counter { characters: "AKS".into(), width: 0, filler: String::new() }], ..Default::default() });
+    prj.sync_library_ids(&was);
+    revision::create(&mut prj, "A", "2026-12-20", "ann", "", false);
+    let mut session = Session::new(prj, None);
+    let mut st = RevisionsUi { name: "typed".into(), ..Default::default() };
+    assert_eq!(one_step(&mut session, &mut st, "tester", Step::IndexScheme("AKS".into())), None);
+    assert_eq!(session.prj.revision_index_scheme().unwrap().name, "AKS");
+    assert!(st.name.is_empty(), "the form takes the index the scheme suggests");
+    assert_eq!(revision::next_name(&session.prj), "K");
+    // S instead of K: warned the first time, created the second.
+    st.name = "S".into();
+    assert!(!confirm_index(&session.prj, &mut st));
+    assert_eq!(st.warned, "S");
+    assert!(confirm_index(&session.prj, &mut st));
+    st.name = "K".into();
+    assert!(confirm_index(&session.prj, &mut st), "the suggestion needs no warning");
+    assert_eq!(one_step(&mut session, &mut st, "tester", Step::IndexScheme(String::new())), None);
+    assert!(session.prj.revision_index_scheme().is_none());
+    st.name = "S".into();
+    assert!(confirm_index(&session.prj, &mut st), "no warning without a scheme");
+}
+
+/// #1362: a released revision is corrected and deleted in the pane, each as one undo step.
+#[test]
+fn a_released_revision_is_edited_and_deleted_in_one_step_each() {
+    let mut session = Session::new(openecraft_core::sample::demo_project(), None);
+    let mut st = RevisionsUi::default();
+    for name in ["A", "B"] {
+        st.name = name.into();
+        one_step(&mut session, &mut st, "tester", Step::Create);
+    }
+    let edit = RevisionEdit { index: 1, date: "2026-12-21".into(), author: "Ann".into(), description: "Corrected".into() };
+    st.editing = Some(edit.clone());
+    let notice = one_step(&mut session, &mut st, "tester", Step::Edit(edit));
+    assert_eq!(notice, Some(Ok(tr_fmt!("Revision {} changed", "B"))));
+    assert!(st.editing.is_none());
+    let b = &session.prj.revisions[1];
+    assert_eq!((b.date.as_str(), b.author.as_str(), b.description.as_str()), ("2026-12-21", "Ann", "Corrected"));
+    st.deleting = Some(1);
+    let notice = one_step(&mut session, &mut st, "tester", Step::Delete(1));
+    assert_eq!(notice, Some(Ok(tr_fmt!("Revision {} deleted", "B"))));
+    assert_eq!(session.prj.revisions.len(), 1);
+    assert_eq!(session.prj.info.revision, "A");
+    assert!(st.deleting.is_none());
+}
+
+/// #1362: the look of the revision markers is one undo step once the gesture ends.
+#[test]
+fn the_marker_look_is_one_undo_step() {
+    let mut session = Session::new(openecraft_core::sample::demo_project(), None);
+    let before = project(&session);
+    open_marker_look(&mut session, MarkerLook { size: 5.0, ..MarkerLook::default() });
+    open_marker_look(&mut session, MarkerLook { size: 6.0, color: Some([0, 0, 255]), ..MarkerLook::default() });
+    session.commit(true);
+    assert_eq!(session.prj.revision_marking.marker, MarkerLook { size: 6.0, color: Some([0, 0, 255]), ..MarkerLook::default() });
+    session.undo();
+    assert_eq!(project(&session), before);
+}
+
+/// The texts drawn in `shape`.
+fn texts(shape: &egui::Shape, out: &mut Vec<String>) {
+    match shape {
+        egui::Shape::Text(t) => out.push(t.galley.text().to_string()),
+        egui::Shape::Vec(v) => v.iter().for_each(|s| texts(s, out)),
+        _ => {}
+    }
+}
+
+/// Off since before the last release and by a person: it is in the pane all the same, without being recorded.
+#[test]
+fn the_pane_always_shows_a_safety_check_that_is_off() {
+    let mut prj = openecraft_core::sample::demo_project();
+    prj.workflow = Default::default();
+    prj.check_settings.set_enabled("safety", false);
+    revision::create(&mut prj, "Z", "", "", "", false);
+    let mut session = Session::new(prj, None);
+    session.refresh_analysis(&openecraft_api::Plugins::new(Vec::<String>::new()));
+    let (mut st, mut marks, ctx, mut shown) = (RevisionsUi::default(), false, egui::Context::default(), Vec::new());
+    for _ in 0..2 {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900., 900.))), ..Default::default() };
+        let mut full = ctx.run_ui(input, |ui| _ = revisions_pane(&mut session, &mut st, "tester", &mut marks, ui));
+        full.shapes.iter().for_each(|c| texts(&c.shape, &mut shown));
+        full.textures_delta.clear();
+    }
+    assert!(shown.iter().any(|t| t.contains("safety check safety is switched off")), "{shown:?}");
+    assert!(session.prj.check_settings.agent_changes.is_empty());
+}
+
+/// Which check is off is seen at once; the number comes from a job, one at a time, and never from an earlier state.
+#[test]
+fn the_findings_of_a_weakened_check_are_counted_beside_the_window() {
+    use std::sync::{Arc, Mutex};
+    let queue: Arc<Mutex<Vec<openecraft_jobs::Work>>> = Default::default();
+    let q = queue.clone();
+    let mut prj = openecraft_core::sample::demo_project();
+    prj.electrical.safety = vec![openecraft_core::model::safety::SafetyFunction { name: "Stop".into(), ..Default::default() }];
+    prj.check_settings.set_enabled("safety", false);
+    let mut session = Session::new(prj, None);
+    let mut weak = WeakChecks::default();
+    weak.runner = Some(openecraft_jobs::Runner::new(move |w| q.lock().unwrap().push(w), || {}));
+    let found = |weak: &mut WeakChecks, session: &Session| weak.of(session).iter().map(|w| (w.check, w.findings)).collect::<Vec<_>>();
+    let run = || queue.lock().unwrap().drain(..).collect::<Vec<_>>().into_iter().map(|w| w()).count();
+    assert_eq!(found(&mut weak, &session), [("safety", None)]);
+    // The project changes while it counts: no second job beside the first, whose number is not taken.
+    session.prj.test_edit().electrical.safety.push(openecraft_core::model::safety::SafetyFunction { name: "Door".into(), ..Default::default() });
+    session.commit(true);
+    assert_eq!(found(&mut weak, &session), [("safety", None)]);
+    assert_eq!(run(), 1);
+    assert_eq!(found(&mut weak, &session), [("safety", None)]);
+    assert_eq!(run(), 1);
+    assert_eq!(found(&mut weak, &session), [("safety", Some(2))]);
+    assert_eq!(run(), 0, "counted once");
+    // Another project at the same revision of its history is another state.
+    let other = Session::new(openecraft_core::sample::demo_project(), None);
+    assert!(found(&mut weak, &other).is_empty());
+}
+
+/// A project whose only check scheme is a standard's: the pane asks again when that one changes, General having none.
+#[test]
+fn a_scheme_of_a_standard_changed_outside_is_named_in_the_pane() {
+    use openecraft_core::fsys::{Fs, MemoryFs};
+    use openecraft_core::store::{ProjectFolderStore, ProjectStore};
+    let fs: Fs = MemoryFs::shared();
+    let manifest = std::path::PathBuf::from("/projects/plant/plant.oecproj");
+    ProjectFolderStore::create_in(&fs, &manifest, &openecraft_core::sample::demo_project()).unwrap();
+    let open = || {
+        let loaded = ProjectFolderStore::open_in(&fs, &manifest).unwrap().load().unwrap();
+        let mut s = Session::new(Project::default(), None);
+        s.replace_in(Some(fs.clone()), loaded.project, Some(manifest.display().to_string()), None);
+        s
+    };
+    let mut s = open();
+    let mut outside = Outside::default();
+    assert!(outside.of(&s).is_empty());
+    let scheme = |on: bool| serde_json::json!({ "name": "House", "checks": { "safety": { "enabled": on } } });
+    s.prj.test_edit().standards.order = vec!["acme".into()];
+    s.prj.test_edit().standards.libraries.entry("acme".into()).or_default().put("check_scheme", "House", Some(scheme(true))).unwrap();
+    s.commit(true);
+    s.fold_now();
+    assert!(s.prj.check_settings.schemes.is_empty() && outside.of(&s).is_empty());
+    let mut stack = vec![manifest.parent().unwrap().join("library/acme/check_scheme")];
+    while let Some(at) = stack.pop() {
+        for e in fs.list(&at).unwrap() {
+            if e.stat.is_dir {
+                stack.push(e.path);
+            } else {
+                let mut file: serde_json::Value = serde_json::from_slice(&fs.read(&e.path).unwrap()).unwrap();
+                file["item"]["checks"]["safety"]["enabled"] = false.into();
+                fs.write(&e.path, &serde_json::to_vec_pretty(&file).unwrap()).unwrap();
+            }
+        }
+    }
+    drop(s);
+    assert_eq!(outside.of(&open()), ["House"], "the same pane, which knew the scheme as it was");
 }

@@ -11,8 +11,39 @@ Eine globale **Artikeldatenbank**, die sich alle Projekte teilen (Baum aus
 Produkthauptgruppe / Gruppe / Untergruppe, Filter), mit allgemeinen, kaufmännischen
 (Preis, Preiseinheit, Verpackungseinheit, Mengeneinheit), technischen und Montagedaten
 (Abmessungen, Gewicht), Zubehör und einer **Funktionsvorlage** je Artikel (z. B. Spule
-A1/A2, Hauptkontakte, 13/14 Schließer). Die Datenbank wird
-im App-Speicher (Desktop) / lokalen Speicher (Browser) gespeichert.
+A1/A2, Hauptkontakte, 13/14 Schließer). Die Datenbank liegt
+in einem **Artikelordner**: eine Datei je Artikel, sein Bild und 3D-Modell daneben (der
+Ordner `parts/default/` der App-Daten auf dem Desktop, ein Ordner des privaten
+Dateisystems im Browser). Eine Artikelnummer bleibt genau so, wie sie angegeben ist,
+auch mit einem `/`, das Herstellerartikelnummern oft haben (`TB.LNPG/M63`,
+`WAGO.750-306/000-005`). Die Datei des Artikels schreibt dieses `/` als `%2F`
+(`parts/TB/LNPG%2FM63.json`); gelesen wird die Nummer aus der Datei, nie aus ihrem
+Namen. Eine Nummer darf keinen `\` enthalten, nicht mit `/` beginnen oder enden, kein
+`//` und kein Pfadsegment `.` oder `..` haben. Hat der Hersteller einen bekannten Code
+(`PXC` für Phoenix Contact, `WAGO`, `SE` für Schneider Electric), beginnt die Nummer mit
+diesem Code. Bestellnummer und Typnummer sind beide erforderlich: die Nummer ist dieses
+Präfix, ein Punkt und die Bestellnummer. Jeder Hersteller hat eine eindeutige Bestellnummer,
+den Bestellcode, daher ist die Artikelnummer immer dieses Präfix, ein Punkt und die
+Bestellnummer. Manche Hersteller, etwa Phoenix Contact, WAGO und Balluff, geben zusätzlich
+eine eigene Typnummer an, die beschreibende Produktbezeichnung, die oft Produkteigenschaften
+kodiert und sehr lang werden kann, allerdings nicht immer. Hat ein Hersteller nur eine
+Kennung, wiederholt die Typnummer die Bestellnummer. Beschriftungen, Stücklistensummen,
+die Auswertung von Baureihe und Auslösekurve sowie IFC- und EPLAN-Exporte können die
+Bestellnummer, die Typnummer oder beide verwenden, daher ist es sicherer, den Wert in
+beide Felder zu kopieren, statt `type_number` leer zu lassen. Eine leere `type_number`
+kann außerdem wie fehlende oder unbekannte Daten wirken, während das Kopieren von
+`order_number` klar macht, dass der Hersteller keine eigene Typnummer hat. Die
+Qualitätsprüfung der gemeinsamen Kataloge lehnt einen Artikel ab, der dem nicht folgt.
+Eigene Artikel dürfen unvollständig bleiben;
+die Prüfung warnt dann, und der Artikel lässt sich weiter eingeben und speichern. Die
+OpenECraft-Artikelverwaltung zeigt diese Warnungen, während der Artikel bearbeitet wird. *Einstellungen › Artikeldatenbank* listet die Artikelordner:
+einer ist aktiv, ein weiterer (ein Git-Checkout, eine Freigabe) lässt sich hinzufügen und
+aktivieren. *Artikeldatenbank zurücksetzen…* beginnt einen neuen leeren Ordner und behält
+den bisherigen. Der erste Start einer Version mit Artikelordnern verschiebt die Datenbank,
+die eine frühere Version hielt, dorthin. Ein Artikelordner öffnet sich aus seinem
+Suchindex (`.cache/parts-index.json`, aus den Artikeldateien neu gebaut, wenn er fehlt):
+eine Artikeldatei wird gelesen, wenn der Artikel gezeigt, bearbeitet oder verwendet
+wird, so öffnet sich auch eine große Datenbank schnell.
 
 - **Zubehör**, das nur mit anderen Artikeln funktioniert (Hilfs- und Meldekontakte,
   Kontaktblöcke, Registerkarte *Zubehör*): Ein Artikel listet sein Zubehör, ein Zubehör
@@ -37,23 +68,97 @@ im App-Speicher (Desktop) / lokalen Speicher (Browser) gespeichert.
   sitzt; seine Funktionen kommen zu den Kontakten des Betriebsmittels hinzu; die Prüfung
   `accessories` meldet ein Zubehör an einem Betriebsmittel ohne einen Artikel, zu dem es
   passt; der Schaltschrankaufbau und die 3D-Ansicht zeichnen es an seinem Platz mit
-  eigenen Klemmen, und das Betriebsmittel wird breiter oder tiefer. Befehlszeile / MCP:
-  `list_accessories`, `add_accessory`; Artikelserver: `GET /parts/{number}/accessories`;
-  CSV-Spalten `Accessory`, `Accessory mounting`, `Fits`; BMEcat-Referenzen der Arten
-  `accessories` und `base_product`; EPLAN-XML `P_ARTICLE_ISACCESSORY`.
+  eigenen Klemmen, und das Betriebsmittel wird breiter oder tiefer. Zubehör, ohne das der
+  Artikel nicht arbeitet, ist als *Gefordert* markiert: Die Auswahl des Artikels für ein
+  Betriebsmittel fügt es hinzu, außer die Einstellung `project.skip_required_accessories`
+  ist an, und die Prüfung `required_accessories` meldet ein Betriebsmittel, dem es fehlt.
+  Das Platzieren des Artikels
+  als neues Betriebsmittel fügt es im selben Rückgängig-Schritt ebenfalls hinzu und meldet, wie viel
+  optionales Zubehör wählbar ist; die Artikelauswahl listet beides neben dem Artikel. Eine
+  **Zubehörliste** (*Neue Zubehörliste*) ist ein benannter Datensatz im Artikelbaum, der Zubehör mit
+  Mengen enthält und auf den viele Artikel verweisen, sodass sie einmal bearbeitet wird. Eine
+  erforderliche Liste mit *Liste komplett einfügen* bringt ihr gesamtes Zubehör mit, jede andere
+  erforderliche Liste verlangt eines davon, und die Wahl der Liste fügt alles hinzu. Erforderliches
+  Zubehör wird für die Menge hinzugefügt, die der Artikel beim Platzieren oder Wählen hat; eine spätere
+  Änderung der Menge lässt es unverändert. Ein Zubehör und
+  eine Zubehörliste können kein eigenes Zubehör haben. Befehlszeile / MCP:
+  `list_accessories`, `add_accessory`, `add_accessories`, `list_accessory_lists`,
+  `set_accessory_list`, `set_part_accessory`, `remove_part_accessory`; Artikelserver: `GET /parts/{number}/accessories`;
+  CSV-Spalten `Accessory`, `Accessory mounting`, `Fits`, `Required accessories`, `Accessory list`
+  (Artikelnummern durch `,` getrennt, durch ` | `, wenn eine ein Komma enthält);
+  BMEcat-Referenzen der Arten `accessories` und `base_product`; EPLAN-XML und EDZ
+  `P_ARTICLE_ISACCESSORY` und `<accessoryposition>` (`necessary`: erforderlich; eine
+  Zubehörliste gibt ihre Artikel, erforderlich, wenn sie komplett eingefügt wird).
 - **Links** zu Seiten und Dateien des Herstellers (Reiter *Links*): das Datenblatt und
   eine Liste von Links, jeder mit seiner Art (Produktseite, Datenblatt, Handbuch,
   Zertifikat, Zeichnung, 3D-Modell, EPLAN-Daten (EDZ), Gerätebeschreibung (GSD, ESI),
-  Download-Seite) und einem optionalen Namen. Die Dateien bleiben auf der Seite des
-  Herstellers und sind so immer aktuell; die Artikeldetails, das Datenportal und die
-  Webseite des Artikelservers öffnen sie im Browser. Ein Katalog des Artikelservers hat
-  eigene Links (die Download-Seiten des Herstellers). Die mitgelieferten Kataloge geben
-  ihren Artikeln die Produktseite des Herstellers. CSV-Spalte `Links` (`Art Adresse
-  [Name]`, ` | ` dazwischen); BMEcat-Dokumente mit Webadresse und die externen Dokumente
-  von EPLAN (`P_ARTICLE_EXTERNAL_DOCUMENT_1` …) werden als Links gelesen und geschrieben.
+  Download-Seite) und einem optionalen Namen. Ein Link kann außerdem eine archivierte
+  Kopie seiner Adresse halten (`archive_url`, eine http- oder https-Aufnahme wie eine
+  Seite der Wayback Machine), falls die Adresse des Herstellers später ausfällt. Die
+  Dateien bleiben auf der Seite des Herstellers und sind so immer aktuell; die
+  Artikeldetails, das Datenportal und die Webseite des Artikelservers öffnen sie im
+  Browser und daneben die archivierte Kopie, wenn eine angegeben ist. Ein Katalog des
+  Artikelservers hat eigene Links (die Download-Seiten des Herstellers). Die
+  mitgelieferten Kataloge geben ihren Artikeln die Produktseite des Herstellers.
+  CSV-Spalte `Links` (`Art Adresse [Name]`, ` | ` dazwischen) und CSV-Spalte `Archive links`
+  (`Adresse Archiv`, ` | ` dazwischen, nur Links mit einer archivierten Kopie); BMEcat-Dokumente mit
+  Webadresse und die externen Dokumente von EPLAN (`P_ARTICLE_EXTERNAL_DOCUMENT_1` …)
+  werden als Links gelesen und geschrieben.
 - **Baugruppen**: Ein Artikel kann aus Komponentenartikeln mit Mengen bestehen
   (Registerkarte *Zubehör*, CSV-Spalte `Components`: `NUM:2|NUM2`); die Stückliste führt
-  sie unter der Baugruppe auf (verschachtelte Baugruppen aufgelöst, im Preis enthalten).
+  sie unter der Baugruppe auf (verschachtelte Baugruppen in jeder Tiefe aufgelöst, im Preis
+  enthalten). Sie nimmt die Artikel der Betriebsmittel aus der Artikelaufstellung, eine Zeile
+  je Artikelreferenz mit ihrem Betriebsmittel über dessen ID und darunter die Komponenten
+  einer Baugruppe; die Prüfung `assembly_cycle` meldet einen Artikel, der sich über seine
+  Baugruppen selbst enthält. EPLAN-XML- und EDZ-Dateien liefern die Komponenten aus
+  `<assemblyposition>` und `<moduleposition>` (`count`); der EPLAN-XML-Export schreibt sie
+  als `<assemblyposition>`.
+- **Varianten**: Ein Artikel kann eine Variante eines anderen sein (*Variante von* auf der
+  Registerkarte *Data Portal*, `variant_of` in den Artikeldaten, mit der *Varianten-ID*
+  `variant`). Die Datei des Basisartikels enthält alle seine Varianten, jede mit ihrer ID,
+  ihrer Artikelnummer und nur den Feldern, die abweichen; dazu gehört auch ein Feld, das eine
+  Variante leer oder auf null hat, wo der Basisartikel einen Wert hat. Im Baum, in der Suche
+  und auf dem Artikelserver ist jede Variante ein ganzer Artikel unter ihrer eigenen Nummer.
+  Ändert sich der Basisartikel, folgen ihm die Felder, die in der Variante gleich waren.
+  Eine Variante, deren Basisartikel in einem anderen Artikelordner liegt oder gelöscht ist,
+  hat eine ganze Artikeldatei für sich. Ein Artikel, der einen Basisartikel ohne
+  Varianten-ID nennt (ältere Dateien, eine CSV-Datei ohne die Spalte `Variant`), übernimmt
+  die Felder, die er leer lässt, von seinem Basisartikel; in der Artikeldatenbank wird er
+  beim Öffnen eine ganze Variante, und seine nächste Änderung bringt ihn in die Datei des
+  Basisartikels. Die Prüfung `variant_cycle` meldet einen solchen Artikel, der eine Variante
+  seiner selbst ist. CSV-Spalten `Variant of` und `Variant`. In EPLAN-XML- und EDZ-Dateien
+  behält Variante 1 eines Artikels (`<variant>`; die erste, wenn keine 1 ist) die
+  Artikelnummer und ist der Basisartikel, die anderen werden seine Varianten: Eine ohne
+  eigene Artikelnummer wird `<Artikelnummer>-V<P_ARTICLE_VARIANT>` nummeriert (`-V2`, `-V3`,
+  …), eine mit eigener `P_ARTICLE_PARTNR` behält diese. Mit einer älteren Version
+  importierte Artikel werden gruppiert, wenn sie erneut importiert werden.
+  Der EPLAN-XML-Export schreibt einen Artikel und seine Varianten als einen `<part>` mit
+  seinen `<variant>`, mit ihren Zubehörpositionen, sodass importierte Artikel so
+  zurückgelesen werden, wie sie waren; eine Variante, deren Basisartikel nicht im Export ist,
+  ist ein eigener `<part>`.
+- **Varianten nach Regel**: Die *Variantenregel* einer Variante (Registerkarte *Data Portal*) sagt,
+  wann sie zu nehmen ist, als Ausdruck der Formatsprache, der am Gerät gelesen wird
+  (`device.location = "A1"`). Wird der Basisartikel für ein Gerät gewählt oder ihm zugewiesen, wird
+  die Variante genommen, deren Regel zutrifft, oder der Basisartikel, wenn keine zutrifft; treffen
+  die Regeln mehrerer zu, wird die Auswahl abgelehnt und nennt sie. `select_variants`
+  (Kommandozeile / MCP) folgt den Regeln erneut, nachdem sich das Projekt geändert hat; eine
+  Variante ohne Regel wurde von Hand gewählt und bleibt. Der Basisartikel und seine Varianten mit
+  Regel kommen gemeinsam in das Projekt. CSV-Spalte `Variant rule`.
+- **Texte je Sprache**: Beschreibung und Hinweis können für jede Sprache einen Text haben
+  (Registerkarte *Allgemein*, *Weitere Sprachen*). Auswertungen, die Stückliste und Exporte zeigen
+  den der Quellsprache des Projekts, eine Ausgabe in einer anderen Sprache den ihrer Sprache; ohne
+  einen stehen Beschreibung und Hinweis des Artikels dafür. Seiten mit Anzeigesprachen zeigen den Text
+  in jeder davon, einen, den der Artikel nicht hat, aus dem Übersetzungswörterbuch. EPLAN-XML- und EDZ-Dateien bringen und
+  behalten alle ihre Sprachen. CSV-Spalten `Descriptions` und `Notes` (ein JSON-Objekt nach
+  Sprachcode).
+- **Preise in mehreren Währungen**: Neben seinem Preis kann ein Artikel für jede weitere Währung
+  einen haben, jeweils mit eigener Preiseinheit (Registerkarte *Preise / Sonstiges*, *Weitere Preise*).
+  Die Projekteinstellung `project.part_currency` (*Währung der Artikelpreise* in den Einstellungen)
+  wählt den, den Auswertungen, die Stückliste und Exporte zeigen; ohne sie zeigt jeder Artikel
+  seinen eigenen. Preise werden nie umgerechnet: Ein Artikel ohne Preis in der gewählten Währung
+  zeigt `?`, ebenso die Summen, zu denen er gehört. CSV-Spalte `Prices` (ein JSON-Objekt nach
+  Währung). Auf der Kommandozeile / MCP setzt `set_part_data` die Texte, die Preise und die
+  Variantenregel eines Projektartikels.
 - **Typisierte Montagedaten** je Artikel (Registerkarte *Montage*): Abstände (oben, unten,
   links, rechts, vorne, EMV, Serviceraum), Befestigungsbohrungen mit Gewinde, Tür-, Front- und
   Flächenausschnitte (mehrere je Artikel, jeder rund oder rechteckig mit seiner Mitte ab
@@ -66,6 +171,17 @@ im App-Speicher (Desktop) / lokalen Speicher (Browser) gespeichert.
   funktionieren weiterhin; Importe und der mitgelieferte Katalog verschieben solche
   Zeilen in die typisierten Felder, der Artikeleditor bietet es für vorhandene Artikel
   an.
+- **Montagepunkte und Platzierungsflächen** des Herstellers (Registerkarte *Montage*, *Montagepunkte*;
+  CSV-Spalte `Mounting points`): `handle foot 10/95/0; receiver front 0/0/60 45 x 90`. Ein `handle` ist ein
+  Anfasspunkt, an dem der Artikel gehalten wird, ein `receiver` ein Montagepunkt, der den Anfasspunkt eines anderen
+  Artikels aufnimmt, jeweils mit einem Namen und dem Ort von der linken oberen Kante der Rückseite des Artikels
+  (x nach rechts, y nach unten, z nach vorn, mm); einer mit einer Größe ist eine Platzierungsfläche mit ihren Ecken,
+  Kantenmitten und ihrer Mitte. Der Schaltschrankaufbau bietet sie neben den eingebauten Punkten an (Befehl
+  `set_part_mounting`).
+- **Makro des Herstellers** (Registerkarte *Grafik*, *Makro*): eine Makrodatei mit einem Fenstermakro. Wird der
+  Artikel auf einer Seite platziert, wird das Makro gezeichnet, als neues Gerät mit dem Artikel und seinem
+  erforderlichen Zubehör. Hat das Makro einen Schaltschrankaufbau, sind dessen Elemente das 3D-Makro des Artikels: In ein
+  Gehäuse platziert, bringt der Artikel die übrigen in einer Gruppe mit (Befehl `set_part_macro`).
 - **Anschlusspunkte** je Artikel (Bezeichnung, Position in der Frontansicht, die
   Richtung, in der der Draht abgeht); Artikel ohne eigene erhalten sie aus den
   Funktionsvorlagen nach der IEC-Konvention (ungerade Bezeichnungen oben, gerade unten,
@@ -77,6 +193,11 @@ im App-Speicher (Desktop) / lokalen Speicher (Browser) gespeichert.
   (Registerkarte *Anschlusspunkte*: Tabelle, in die Frontansicht klicken, um einen zu
   platzieren); der Schaltschrankaufbau
   verdrahtet zu ihnen; CSV-Spalte `Connection points`: `A1:22.5/0/55/up|A2:…`.
+  Ein schräger Anschluss ist in der Frontansicht aus seiner Richtung *Gedreht* und nach
+  vorn *Gekippt*, in Grad; so geht der Draht in der 3D-Ansicht ab, auch an der Tür.
+  *Öffnung* ist, wie tief der Leiter hineingeht: Danach richtet sich die Länge der
+  Aderendhülsen. In der CSV-Spalte stehen sie hinter den Grenzen der Drähte:
+  `L:44/23/33/up/0.75/2.5/2/9/-30/0`.
 
 ## Grafik und 3D-Modelle
 
@@ -133,9 +254,16 @@ importierte nehmen die Farbe, die die 3D-Ansicht dem Betriebsmittel gibt. Bodens
 - Dialog **Artikelauswahl** mit *Gerätewahl* (nur Artikel, die die Hauptfunktion des
   Betriebsmittels bereitstellen); mehrere Artikel je Betriebsmittel mit Menge (Schütz +
   Hilfsschalterblock).
+- **Artikel ersetzen:** *Artikelauswahl…* im Kontextmenü eines Betriebsmittels ersetzt
+  seinen Hauptartikel, *Artikel ersetzen…* neben einem Artikel im Register Artikel der
+  Eigenschaften diesen Artikel; eine Liste im Dialog wechselt zwischen Ersetzen und
+  Hinzufügen. Der neue Artikel behält den Platz, die Menge und die an den alten
+  gebundenen Funktionen; die Anschlussbezeichnungen bleiben („Bezeichnungen übernehmen“
+  nimmt die des neuen Artikels). Auf der Kommandozeile / MCP: `replace_part`.
 - Funktionsvorlagen steuern **Reservekontakte** im Kontaktspiegel, „Bezeichnungen
   übernehmen“ (Anschlussnummern aus dem Artikel) und die Projektprüfung (mehr
   Funktionen platziert, als die Artikel bereitstellen, im Projekt fehlende Artikel).
+  Ein Symbol des Projekts zählt als das eingebaute, von dem es eine Kopie ist, ein selbst gezeichneter Kontakt als Kontakt seiner Art.
 - **Gerätewahl auf der Kommandozeile / MCP:** `select_part` macht einen Artikel zum
   Hauptartikel eines Betriebsmittels und ordnet seine Funktionsvorlagen den platzierten
   Funktionen zu: eine Funktion behält die Vorlage ihrer Anschlussbezeichnungen, die
@@ -143,9 +271,37 @@ importierte nehmen die Farbe, die die 3D-Ansicht dem Betriebsmittel gibt. Bodens
   offenen Vorlagen (Reservefunktionen zum Platzieren) und die Funktionen, die keine
   Vorlage bereitstellt. Zubehör eines Artikels und die Artikel einer Baugruppe kommen
   mit ihm ins Projekt. Funktionen, deren eigene Bezeichnungen es ersetzt, listet es mit
-  den Bezeichnungen, die sie hatten.
+  den Bezeichnungen, die sie hatten. Eine Funktion behält die Vorlage, mit der sie gepaart
+  wurde; `open_templates`, `unpaired_functions` und `place_open_template` listen die offenen
+  Vorlagen und die Funktionen ohne eine und platzieren eine Funktion aus einer offenen Vorlage.
+- **Geräte mit Kanälen (KNX-Aktoren und ähnliche):** Eine Funktionsvorlage kann den Kanal nennen,
+  für den sie steht (ihre Beschreibung, `Channel A`); eine aus ihr platzierte Funktion, mit
+  `place_open_template` oder mit *Bezeichnungen übernehmen*, erhält diesen Namen als
+  Funktionstext, und die Liste der nicht platzierten Funktionen zeigt ihn. So ist ein Aktor ein
+  Gerät: seine Übersicht mit dem Busanschluss auf einer Seite, jeder Kanal auf der Seite seines
+  Stromkreises mit einem Querverweis zur Übersicht und zurück, eine Zeile in der Stückliste. Die
+  generischen Artikel `GEN.KNX-…` (Spannungsversorgungen, Linienkoppler, IP-Router und
+  -Schnittstelle, USB-Schnittstelle, Schaltaktoren mit 4 bis 24 Kanälen, Dimmer, Jalousie-,
+  Heizungs- und RGBW-Aktoren, Binäreingänge) und die KNX-Geräte der mitgelieferten Kataloge (ABB,
+  Gira, Hager, Jung, MDT, Schneider Electric, Siemens, Theben) tragen solche Vorlagen.
+- **KNX-Bus:** Ein Gerät ist ein KNX-Gerät, wenn einer seiner Artikel `Bus: KNX` in seinen
+  technischen Daten hat (oder sein Feldbus KNX ist). Seine physikalische Adresse ist die
+  Geräteeigenschaft *Busadresse* (`1.1.5`; eine Spannungsversorgung erhält ihre Linie, `1.1`). Die
+  Prüfung `knx` meldet Adressen, die keine sind oder doppelt vergeben, Linien ohne
+  KNX-Spannungsversorgung, Linien, deren Geräte mehr Busstrom ziehen, als ihre Versorgungen
+  liefern (`Bus current: 10 mA` in den technischen Daten, 10 mA, wo er fehlt), und Linien mit
+  mehr als 64 Geräten; die Auswertung *KNX-Geräte* listet sie nach Linie. Auf der Kommandozeile /
+  MCP: `list_knx_devices`, und `number_knx_addresses` nummeriert eine Linie in
+  Schaltplanreihenfolge.
 - **Artikelnummern, die sich nur in der Groß-/Kleinschreibung unterscheiden**
   (`SIE.3RT2015` und `Sie.3rt2015`): die Prüfung `part_number_case` warnt vor ihnen.
+- **Prüfungen der Artikel:** die Projektprüfung sieht jeden Artikel des Projekts an, ob verwendet oder nicht: eine
+  doppelt vergebene Artikelnummer (`part_number_twice`), eine fehlende oder fehlerhafte Eigenschaft wie ein negatives
+  Maß oder eine Spannung ohne Einheit (`part_properties`), eine *ERP-Nummer* oder *PDM-Nummer* an mehreren Artikeln
+  (`part_system_numbers`; auch die Nummer, die ein ERP-Import dem Artikel gab, zählt) und abgekündigte Artikel mit
+  ihrem Nachfolger (`part_lifecycle`). Das Prüfschema sagt, welche davon laufen und mit welcher Stufe, und eine als
+  geprüft akzeptierte Meldung bleibt beim nächsten Lauf akzeptiert. Der Artikelbaum der Projektartikel markiert die
+  Artikel mit offenen Meldungen, und ein Klick auf die Meldung im Bereich Meldungen öffnet den Artikel.
 
 ## Import und Export
 
@@ -237,7 +393,7 @@ importierte nehmen die Farbe, die die 3D-Ansicht dem Betriebsmittel gibt. Bodens
   zusammengeführt, statt ihn zu ersetzen (Editor, Parts Manager und `parts_import`).
   Der bekannte Artikel ist der mit derselben Nummer, sonst der mit derselben
   Bestellnummer vom selben Hersteller (oder der einzige Artikel mit dieser
-  Bestellnummer); er behält seine Nummer, und die Dateien und Verweise des Imports
+  Bestellnummer; eine Variante wird nur an ihrer Nummer erkannt); er behält seine Nummer, und die Dateien und Verweise des Imports
   folgen ihm. Die Werte des Imports gewinnen; was ihm fehlt, bleibt, etwa die
   Artikeldaten `Fields`, `Rows` und `Module spaces` der Schränke und Felder von
   Striebel & John. Gruppe und Untergruppe bleiben, die technischen Daten werden Zeile
@@ -252,9 +408,9 @@ importierte nehmen die Farbe, die die 3D-Ansicht dem Betriebsmittel gibt. Bodens
 
 **Artikel importieren** öffnen und die EDZ-Datei oder das Artikel-XML des Herstellers auswählen; ein Dialog meldet das Ergebnis: für jeden Artikel, was er bekommen hat (Funktionsvorlagen, Anschlusspunkte, Bohrbild, Bild, 2D-Frontansicht, 3D-Modell, die Darstellungen seines EPLAN-Makros) und was nicht gelesen werden konnte, und **In der Artikelverwaltung zeigen** öffnet den Artikel dort. Schlägt der Import fehl, nennt der Dialog den Grund; **Fehler melden…** öffnet dann den Fehlerbericht, ausgefüllt mit dem, was der Import über die Datei weiß (auch wenn der Import etwas ausgelassen hat). Auf dem Desktop kann das Artikel-XML ein begleitendes EMA aus demselben Verzeichnis laden. Unter **Einfügezentrum → Betriebsmittel** den Artikel suchen, auswählen und dann vor dem Platzieren die Variante wählen. Jede Zeile hat eine Vorschau und listet nicht aufgelöste Eigenschaften oder Bibliotheksverweise. Ein loses EMA lässt sich auch mit **Symbolbibliothek importieren** öffnen. Ausdrücklich gekennzeichnete Fenster mit mehreren Betriebsmitteln lassen sich als native Makros platzieren.
 
-Der Decoder liest PXF-Fenstermakros, eingebettete Zeichnungsblöcke, affine Transformationen, einfache Vektorgrafik, Text, eingebettete Bilder (bis 1 MB je Bild) und ausgewählte Eigenschaftsfelder. Seine eingebauten SPECIAL-Zuordnungen decken die SPS- und Gerätekontakte 13, 17 und 20, die Stecker- und Buskontaktformen 34, 35 und 37, die zweiseitige Form 22 mit gemeinsamer Bezeichnung und die Übersichtsform 40 ab. Diese Formen verwenden die Kontaktzeichnungen der EPLAN-IEC-Symbolübersicht von 2007, S. 1–2. Die Geräteanschlusspunkte 391 und 392 neuerer Makros (Festo, EPLAN 2025), die diese Übersicht nicht enthält, sind einzelne Anschlüsse, gezeichnet wie Form 17. Physische XYZ-Anschlusspunkte gehören weiterhin zum Schaltschrankmodell.
+Der Decoder liest PXF-Fenstermakros, eingebettete Zeichnungsblöcke, affine Transformationen, einfache Vektorgrafik, Text, eingebettete Bilder (bis 1 MB je Bild) und ausgewählte Eigenschaftsfelder. Seine eingebauten SPECIAL-Zuordnungen decken die SPS- und Gerätekontakte 13, 17 und 20, die Stecker- und Buskontaktformen 34, 35 und 37, die zweiseitige Form 22 mit gemeinsamer Bezeichnung und die Übersichtsform 40 ab; der zweiseitige Geräteanschlusspunkt 393 erhält wie Form 22 zwei Anschlüsse. Diese Formen verwenden die Kontaktzeichnungen der EPLAN-IEC-Symbolübersicht von 2007, S. 1–2. Die Geräteanschlusspunkte 391 und 392 neuerer Makros (Festo, EPLAN 2025), die diese Übersicht nicht enthält, sind einzelne Anschlüsse, gezeichnet wie Form 17. Ein SPS- oder Geräteanschlusspunkt der IEC-Symbolbibliothek mit einem Anschluss (die Punkte L+, M und SH der ET-200SP-Makros von Siemens) ist ein Anschluss an seinem Einfügepunkt, und eine Funktion ganz ohne Anschlusspunkt (die Hauptfunktion eines SPS-Kastens, SPECIAL 14) hat nichts anzuschließen, ebenso wenig eine Blackbox, deren Anschlusspunkte offen bleiben (`n`, die Sensoren der Ventile von Festo); sie zeichnet nur ihren Rahmen. Ein zweiseitiger Steckerkontakt dieser Bibliothek (die Buchsen und Stifte der Servoregler von Festo, außen `2:1` und innen `2:1i` bezeichnet) erhält für seine Außenseite einen Anschluss am Einfügepunkt; seine Innenseite, die das Makro nicht verdrahtet, erhält keinen. Ein SPS-Kasten, der mit seinen Kanalpunkten gezeichnet ist, wird zu einer vollständigen SPS-Baugruppe: Jeder Punkt mit Datentyp und Richtung ist ein Kanal der Karte, je Richtung und Signal in der Reihenfolge seiner Kanalbezeichnung nummeriert, sodass die Baugruppe im SPS-Navigator erscheint. Physische XYZ-Anschlusspunkte gehören weiterhin zum Schaltschrankmodell.
 
-Verbindungssymbole eines Fenstermakros werden zu nativen Objekten: T-Knoten (SPECIAL 64, 67 und 72), Winkel (70) und Doppelabzweige (69) werden zu T-Abzweigen, Ecken und Kreuzungen, Unterbrechungsstellen (8) zum Symbol der Unterbrechungsstelle mit ihrem Namen, zum Anschlusspunkt in ihrer Linie gedreht, Verbindungsdefinitionspunkte ohne Grafik (45) zu Verbindungsdefinitionspunkten und Strukturkästen (2) zu Strukturkästen mit ihrem Rechteck und ihren Aspekten. Die Arme eines Verbindungssymbols sind die Richtungen der Anschlusspunkte seiner Definition `user:eplan-lib:SPECIAL:NUMBER:VARIANT` (aus einem Projektexport), mit der Platzierung gedreht; ihre Reihenfolge ergibt die Quelle und die beiden Ziele eines T-Abzweigs. Ohne diese Definition bleibt ein Verbindungssymbol eine nicht aufgelöste Platzierung. Ein Makro mit solchen Objekten ist ein Fenstermakro, auch mit nur einem Betriebsmittel, und sein Einfügen zeichnet die automatischen Verbindungen zwischen seinen Objekten, sodass seine Verbindungen erscheinen; sie gehören zu seinem Makrokasten, sodass das Aktualisieren des Kastens sie neu zeichnet und das Zurückspeichern sie behält. Mit *Autoverbinden* verbindet der Editor auch die noch freien Anschlusspunkte mit dem Rest der Seite.
+Verbindungssymbole eines Fenstermakros werden zu nativen Objekten: T-Knoten (SPECIAL 64, 66, 67 und 72), Winkel (70) und Doppelabzweige (69) werden zu T-Abzweigen, Ecken und Kreuzungen, Unterbrechungsstellen (8) zum Symbol der Unterbrechungsstelle mit ihrem Namen, zum Anschlusspunkt in ihrer Linie gedreht, Verbindungsdefinitionspunkte ohne Grafik (45) zu Verbindungsdefinitionspunkten und Strukturkästen (2) zu Strukturkästen mit ihrem Rechteck und ihren Aspekten. Die Arme eines Verbindungssymbols sind die Richtungen der Anschlusspunkte seiner Definition `user:eplan-lib:SPECIAL:NUMBER:VARIANT` (aus einem Projektexport), mit der Platzierung gedreht; ihre Reihenfolge ergibt die Quelle und die beiden Ziele eines T-Abzweigs. Ein Winkel ohne diese Definition verbindet so, wie die Makros von Festo ihn zeichnen (Varianten A bis D: rechts und unten, rechts und oben, oben und links, links und unten); jedes andere Verbindungssymbol ohne sie bleibt eine nicht aufgelöste Platzierung. Ein Makro mit solchen Objekten ist ein Fenstermakro, auch mit nur einem Betriebsmittel, und sein Einfügen zeichnet die automatischen Verbindungen zwischen seinen Objekten, sodass seine Verbindungen erscheinen; sie gehören zu seinem Makrokasten, sodass das Aktualisieren des Kastens sie neu zeichnet und das Zurückspeichern sie behält. Mit *Autoverbinden* verbindet der Editor auch die noch freien Anschlusspunkte mit dem Rest der Seite.
 
 Der Importer liest lokale Pin-Slot-Verweise und in Anführungszeichen gesetzte Verweise zur Potenzialweiterleitung über Stecker/Bezeichnung. Wechselseitige, eindeutige Verweise zwischen zugeordneten statischen Kontakten desselben Betriebsmittels erzeugen native Brücken. Einseitige Regeln, fehlende Ziele, unsichere Betriebsmittelidentitäten und nicht unterstütztes Betriebsmittelverhalten bleiben Diagnosen. Der Importer hält Autoverbinden-Unterbrechungen, Kabel-/Schirm-Metadaten und Verbindungsdefinitionspunkte getrennt von Leitungsstücken. Das Quell-XML enthält nicht unbedingt eine verlegte Drahtliste von Quelle zu Ziel. [EPLAN-Anschlusslogik](https://www.eplan.help/en-us/Infoportal/Content/Plattform/2022/Content/htm/xfctdefbrowsergui_d_anschlusslogik.htm)
 
@@ -262,4 +418,174 @@ Der Importer liest lokale Pin-Slot-Verweise und in Anführungszeichen gesetzte V
 
 Unvollständige Varianten lassen sich prüfen und platzieren. Fehlende Mastersymbole, nicht unterstützte Eigenschaften, Platzhalterzustände und andere nicht behandelte Objekte werden gemeldet. Eingebettete Ebeneneinstellungen sowie ausdrückliche Stiftbreiten und vordefinierte Farben werden übernommen. Eigene Paletten, exakte Strichmuster und Füllungen können von EPLAN abweichen. Die automatische Rekonstruktion der Verdrahtung eines vollständigen EPLAN-Projekts und die Umwandlung von 3D-Modellen liegen außerhalb des 2D-Decoders. Ein erneuter Import aktualisiert unbearbeitete Grafik mit kompatiblen Endpunkten. Lokale Änderungen und vorhandene Pin-Geometrien haben Vorrang vor einer widersprechenden Revision.
 
-Die Definitionen `user:eplan-lib:LIBRARY:NUMBER:VARIANT` müssen nicht von Hand gezeichnet werden: `import_eplan_symbols --path <export.epj>` liest sie aus einem Projektexport (PXF) von EPLAN (am Inhalt erkannt, gleich welche Endung die Datei hat), der die Symbolbibliotheken der Stammdaten des Projekts enthält: die Anschlusspunkte (mit ihren Richtungen) und die Grafik jeder Variante. `--symbols` nennt die zu lesenden Symbole (`IEC_symbol/20/0` oder `IEC_symbol/20` für alle Varianten); ohne Angabe liest das Werkzeug die Master, die die Makros seiner Artikel nicht zuordnen konnten und für die das Projekt keine Definition hat, sodass von Hand gezeichnete oder korrigierte Definitionen bleiben; `--refresh` liest auch die Definitionen des Projekts erneut. Eine Definition mit demselben Schlüssel wird ersetzt, sodass ein geändertes Bibliothekssymbol aktualisiert wird, und das Ergebnis nennt die ersetzten Schlüssel. Derselbe Import ist der Befehl `import_eplan_symbol_definitions` des Zeichnungs-Plugins, der den Text des Exports annimmt (`xml`). Nur die gewünschten Symbole werden gelesen, sodass auch ein großer Export in Sekunden eingelesen ist. Zuvor importierte Fenstermakros und Artikel behalten ihre nicht aufgelösten Platzierungen: Importieren Sie sie erneut, um sie mit den neuen Definitionen abzubilden.
+Die Definitionen `user:eplan-lib:LIBRARY:NUMBER:VARIANT` müssen nicht von Hand gezeichnet werden: `import_eplan_symbols --path <export.epj>` liest sie aus einem Projektexport (PXF) von EPLAN (am Inhalt erkannt, gleich welche Endung die Datei hat), der die Symbolbibliotheken der Stammdaten des Projekts enthält: die Anschlusspunkte (mit ihren Richtungen) und die Grafik jeder Variante. Es liest auch den Export einer einzelnen Symbolbibliothek (`.esl`, *Stammdaten › Symbole › Exportieren* in EPLAN), die ihre Wurzel benennt; ein Projektexport ohne Stammdaten führt die Bibliotheken ohne ihre Symbole auf. `--symbols` nennt die zu lesenden Symbole (`IEC_symbol/20/0` oder `IEC_symbol/20` für alle Varianten); ohne Angabe liest das Werkzeug die Master, die die Makros seiner Artikel nicht zuordnen konnten und für die das Projekt keine Definition hat, sodass von Hand gezeichnete oder korrigierte Definitionen bleiben; `--refresh` liest auch die Definitionen des Projekts erneut. Eine Definition mit demselben Schlüssel wird ersetzt, sodass ein geändertes Bibliothekssymbol aktualisiert wird, und das Ergebnis nennt die ersetzten Schlüssel. Derselbe Import ist der Befehl `import_eplan_symbol_definitions` des Zeichnungs-Plugins, der den Text des Exports annimmt (`xml`). Nur die gewünschten Symbole werden gelesen, sodass auch ein großer Export in Sekunden eingelesen ist. Zuvor importierte Fenstermakros und Artikel behalten ihre nicht aufgelösten Platzierungen: Importieren Sie sie erneut, um sie mit den neuen Definitionen abzubilden.
+
+Auf dem Desktop nimmt der Editor diese Definitionen selbst aus einem Ordner mit solchen Exporten von Symbolbibliotheken: *Einstellungen › Allgemein › EPLAN-Symbolbibliotheken › Ordner wählen…* (oder dieselbe Zeile im Dialog *Artikelimport*). Ein Import einer EDZ-Datei, einer Artikeldatei oder eines Fenstermakros fügt dann die Definitionen, die seinen Makros fehlen, aus diesem Ordner dem Projekt hinzu. OpenECraft liefert keine EPLAN-Symbolbibliotheken mit; der Ordner enthält die Exporte Ihres eigenen EPLAN, und `parts_import --master_data <Ordner>` macht dasselbe auf der Kommandozeile.
+
+## Herstellerpräfixe
+
+Eine Artikelnummer wird als `<prefix>.<rest>` geschrieben: das Herstellerpräfix, ein Punkt
+und der Rest der Nummer (`SIE.3RT2015-1BB41`, `WAGO.221-412`, `PXC.2904600`). Das Präfix
+ist der Text vor dem ersten `.`. Eine Nummer ohne `.` hat kein Präfix, und ihre Datei liegt
+im Ordner `_`. Die Datei des Artikels ist `<prefix>/<rest>.json` unter dem Artikelordner
+(`crates/openecraft-parts/src/part_file.rs`). Der Präfixordner wird in Großbuchstaben
+geschrieben und fasst höchstens 16 ASCII-Zeichen, sodass `sie.x` und `SIE.y` den Ordner
+`SIE` teilen. Gelesen wird die Nummer aus der Datei, nie aus ihrem Namen.
+
+Das Herstellerfeld eines Artikels aus einer EPLAN-Artikeldatei wird als EPLAN-Herstellercode
+geschrieben (`SIE` für Siemens). `MANUFACTURERS` und `ALIASES` in
+`crates/openecraft-parts/src/tidy.rs` halten diese Codes, die Namen, die die Suche findet,
+und andere Schreibweisen, die zum Code werden (`Moeller` und `Eaton` werden `MOE`). Ein
+BMEcat-Import baut eine neue Nummer aus dem ersten Wort des Hersteller- oder
+Lieferantennamens, nur ASCII-Buchstaben und Ziffern, in Großbuchstaben
+(`Phoenix Contact GmbH` ergibt `PHOENIX.2904600`). Ein Katalog, der zum Repository
+beigetragen wird, verwendet das beanspruchte Präfix des Herstellers.
+
+### Verwendete Codes
+
+| Code | Hersteller |
+| --- | --- |
+| `A-B` | Allen-Bradley |
+| `ABB` | ABB |
+| `AVE` | AVENTICS |
+| `BAL` | Balluff |
+| `BEL` | Belden |
+| `BEN` | Bender |
+| `CDF` | Cardiff Cable |
+| `CG` | Carlo Gavazzi |
+| `CHT` | Chint |
+| `DAN` | Danfoss |
+| `DOLD` | E. Dold & Söhne |
+| `EKF` | EKF Elektrotechnica |
+| `FBK` | Faber Kabel |
+| `FES` | Festo |
+| `FIN` | Finder |
+| `GCC` | General Cable |
+| `GE` | General Electric |
+| `HELU` | Helukabel |
+| `ISK` | Iskra |
+| `JAN` | Janitza electronics |
+| `JFC` | Jinfeng Cable |
+| `KLM` | Klemsan |
+| `LAPP` | Lapp Kabel |
+| `LOV` | Lovato Electric |
+| `LSIS` | LS Industrial Systems |
+| `MIT` | Mitsubishi Electric |
+| `MOE` | Eaton (Moeller) |
+| `MOL` | Molex |
+| `NEX` | Nexans |
+| `OEZ` | OEZ |
+| `OMR` | Omron |
+| `P+F` | Pepperl+Fuchs |
+| `PILZ` | Pilz |
+| `PXC` | Phoenix Contact |
+| `RIT` | Rittal |
+| `RXT` | Roxtec |
+| `SAN` | Sassin |
+| `SBA` | SBA-TrafoTech |
+| `SCHM` | Schmersal |
+| `SCHR` | Schrack Technik |
+| `SE` | Schneider Electric |
+| `SEW` | SEW-Eurodrive |
+| `SICK` | SICK |
+| `SIE` | Siemens |
+| `SIG` | Sigmatek |
+| `SIN` | Sinomags |
+| `SKF` | SKF |
+| `SMC` | SMC Corporation |
+| `SNK` | Schunk |
+| `STA` | R. Stahl |
+| `TE` | TE Connectivity |
+| `VAC` | Vacon |
+| `VEGA` | VEGA |
+| `VSY` | Vishay ESTA |
+| `WAGO` | WAGO |
+| `WEI` | Weidmüller |
+| `WIE` | Wieland Electric |
+| `ZIE` | Ziehl industrie-elektronik |
+
+| Schreibweise | Code |
+| --- | --- |
+| Schneider | `SE` |
+| Weidmueller | `WEI` |
+| Moeller | `MOE` |
+| Eaton | `MOE` |
+| Pepperl Fuchs | `P+F` |
+| Dold | `DOLD` |
+| Stahl | `STA` |
+| Lapp | `LAPP` |
+| Iskra MIS | `ISK` |
+
+Die mitgelieferten Kataloge (`crates/openecraft-parts/catalogs/`) verwenden diese Präfixe
+in ihren Artikelnummern: `ABB`, `BECK`, `COSMO`, `DEH`, `GIRA`, `HAG`, `JAN`, `JINKO`,
+`JUNG`, `LDV`, `LONGI`, `LOX`, `MDT`, `MEN`, `MER`, `PXC`, `PYL`, `SCH`, `SIE`, `SIG`,
+`SJ`, `SPE`, `THEB`, `VIC`, `WAGO`, `WEI`. Die generischen Beispielartikel verwenden
+`GEN`. Ein dort schon verwendetes Präfix ist vergeben, auch wenn `MANUFACTURERS` es
+nicht aufführt. Schneider Electric ist `SE` in `MANUFACTURERS`; die Artikelnummern des
+mitgelieferten Katalogs verwenden `SCH`. Der mitgelieferte Signify-Katalog verwendet
+`SIG`; `MANUFACTURERS` führt `SIG` als Sigmatek. Diese veröffentlichten Nummern bleiben,
+wie sie sind.
+
+### Ein Präfix wählen
+
+Ein Hersteller, der noch nicht aufgeführt ist, erhält ein Präfix im selben Pull Request,
+der seine ersten Artikel hinzufügt:
+
+1. Einen kurzen, eindeutigen ASCII-Code in Großbuchstaben wählen, den `tidy.rs`, die
+   mitgelieferten Kataloge, `GEN` und `_` frei lassen. Ein Code soll eine Marke
+   bezeichnen.
+2. Ein etablierter Herstellercode des EPLAN Data Portal, wenn es einen gibt (`SIE`,
+   `PXC`, `WAGO`), kann eine nützliche Referenz für die Interoperabilität sein. Im
+   Prinzip kann OpenECraft zwischen den Herstellercodes von EPLAN-`.edz`-Dateien und
+   den eigenen Codes übersetzen. EPLAN-Behelfslösungen wie `A-B_N` bleiben ungenutzt.
+3. Den Code und den Herstellernamen zu `MANUFACTURERS` hinzufügen. Eine übernommene
+   Marke oder eine Untermarke als `<Brand> by <Parent>` benennen, auch bei einer
+   mehrstufigen Kette (`Allen-Bradley by Rockwell Automation`,
+   `SolaHD by Appleton by Emerson`). Andere Schreibweisen desselben Herstellers zu
+   `ALIASES` hinzufügen, wenn importierte Artikel sie tragen, auch den Namen der Marke
+   allein (`SolaHD`): Aus `MANUFACTURERS` wird nur der ganze Name erkannt.
+4. Dieses Präfix in jeder neuen Artikelnummer des Herstellers verwenden (`HAG.HTG911H`).
+
+Der Präfixordner fasst höchstens 16 ASCII-Zeichen. Buchstaben und Ziffern bevorzugen.
+Einen Bindestrich oder ein Plus behalten, wenn der gewählte Code eines hat (`A-B`,
+`P+F`).
+
+### Übernahmen, Fusionen und Untermarken
+
+Wenn ein Hersteller einen anderen übernimmt, bleiben die Präfixe bereits veröffentlichter
+Artikelnummern. `MOE.…` in ein neues Eaton-Präfix umzubenennen würde jedes Projekt und
+jede EDZ-, CSV- und JSON-Datei zurücklassen, die schon die alte Nummer nennt.
+
+Eine übernommene Marke oder eine Untermarke als `<Brand> by <Parent>` benennen, auch bei
+einer mehrstufigen Kette: `Allen-Bradley by Rockwell Automation`, `Moeller by Eaton`,
+`Tripp-Lite by Eaton`, `SolaHD by Appleton by Emerson`, `Red Dot by ABB`,
+`Thomas & Betts by ABB`, `Pass & Seymour by Legrand`.
+
+Ein Herstellercode soll eine Marke bezeichnen, sodass eine Untermarke von ihrem
+Mutterkonzern unterscheidbar bleibt. Eaton verkauft auch Artikel unter eigenem Namen
+(zum Beispiel `ETN.2050A11G25`). Die bestehenden Einträge in `tidy.rs` (`Allen-Bradley`,
+`Eaton (Moeller)` und die Abbildung von `Moeller` und `Eaton` auf `MOE`) sind die
+heutigen Legacy-Einträge; neue Codes folgen der Konvention oben.
+
+- Andere Schreibweisen desselben Herstellers gehören in `ALIASES`. Die veröffentlichten
+  Moeller-Artikel tragen schon `MOE`, deshalb werden die Legacy-Schreibweisen `Moeller`
+  und `Eaton` weiter auf `MOE` abgebildet.
+- Eine Marke, die weiter aktiv unter eigenem Namen verkauft wird, erhält ein eigenes
+  Präfix. Merten-Artikel des mitgelieferten Katalogs sind `MER.…`;
+  Schneider-Electric-Artikel dieses Katalogs sind `SCH.…`. Dasselbe gilt für Red Dot by
+  ABB, Thomas & Betts by ABB, Pass & Seymour by Legrand, Tripp-Lite by Eaton und
+  SolaHD by Appleton by Emerson.
+- Nur Artikel, die wirklich allein unter dem Namen des Mutterkonzerns veröffentlicht
+  werden, verwenden das Präfix des Mutterkonzerns.
+- Historische Schreibweisen des übernommenen Namens werden weiter über `ALIASES` auf den
+  Code abgebildet, den die Artikel verwenden.
+
+### Lesbare Codes
+
+OpenECraft behält lesbare Herstellercodes wie `WAGO`, `SIE` und `PXC` in der
+Artikelnummer. Wer eine Stückliste, eine CSV-Datei oder einen Artikelordner liest, sieht
+den Hersteller auf einen Blick, und wer beiträgt, kann ein Präfix prüfen, ohne eine
+Kennung nachzuschlagen. Undurchsichtige GUIDs würden ein späteres Umbenennen eines Codes
+billiger machen, und sie würden jede Artikeldatei schwerer lesbar machen. Wenn sich ein
+Code je ändert, behalten alte Forks und EDZ-, CSV- und JSON-Dateien ihr historisches
+Präfix. Die Dateien lesbar und einfach zu halten, ist für jetzt das richtige Gleichgewicht.

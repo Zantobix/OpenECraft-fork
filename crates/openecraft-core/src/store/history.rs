@@ -87,9 +87,20 @@ pub struct Line {
     pub library: Vec<Entry>,
 }
 
+fn general() -> String {
+    library::STANDARD.into()
+}
+
+fn is_general(standard: &str) -> bool {
+    standard == library::STANDARD
+}
+
 /// The revision of one item.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Entry {
+    /// The standard that holds the item; left out in the line for General.
+    #[serde(default = "general", skip_serializing_if = "is_general")]
+    pub standard: String,
     pub kind: String,
     pub id: String,
     pub key: String,
@@ -109,8 +120,8 @@ pub fn revisions(old: &[Item], new: &[Item]) -> Vec<Entry> {
     ids.into_iter()
         .filter_map(|id| match (old.get(id), new.get(id)) {
             (Some(o), Some(n)) if o.hash == n.hash && o.key == n.key => None,
-            (o, Some(n)) => Some(Entry { kind: n.kind.clone(), id: n.id.clone(), key: n.key.clone(), hash: Some(n.hash.clone()), prev: o.map(|o| vec![o.hash.clone()]).unwrap_or_default() }),
-            (Some(o), None) => Some(Entry { kind: o.kind.clone(), id: o.id.clone(), key: o.key.clone(), hash: None, prev: vec![o.hash.clone()] }),
+            (o, Some(n)) => Some(Entry { standard: n.standard.clone(), kind: n.kind.clone(), id: n.id.clone(), key: n.key.clone(), hash: Some(n.hash.clone()), prev: o.map(|o| vec![o.hash.clone()]).unwrap_or_default() }),
+            (Some(o), None) => Some(Entry { standard: o.standard.clone(), kind: o.kind.clone(), id: o.id.clone(), key: o.key.clone(), hash: None, prev: vec![o.hash.clone()] }),
             (None, None) => None,
         })
         .collect()
@@ -261,6 +272,8 @@ pub struct Writer {
     pending: Vec<(Line, Option<Box<Line>>)>,
     /// What the take of a library sync leaves for the entries of the next save ([`Writer::note_sync`]).
     synced: Vec<Synced>,
+    /// The command of the entries of [`Writer::note_sync`].
+    pub(crate) sync_command: &'static str,
     notes: Vec<Note>,
     dropped: usize,
 }
@@ -301,6 +314,7 @@ impl Writer {
             bound: None,
             pending: Vec::new(),
             synced: Vec::new(),
+            sync_command: SYNC_COMMAND,
             notes: Vec::new(),
             dropped: 0,
         }
@@ -388,6 +402,27 @@ impl Writer {
         std::mem::take(&mut self.notes)
     }
 
+    /// Gives this writer away for a fold beside the window and leaves one without lines of the
+    /// same author in its place, until [`Writer::take_back`].
+    pub fn lend(&mut self) -> Writer {
+        let rest = self.beside();
+        std::mem::replace(self, rest)
+    }
+
+    /// A writer without lines of the same front end and author, for another folder (`store::library_send`).
+    pub fn beside(&self) -> Writer {
+        let mut rest = Writer::new(self.host, self.name.clone());
+        (rest.record, rest.author, rest.client) = (self.record.clone(), self.author.clone(), self.client);
+        (rest.wait, rest.now_ms) = (self.wait, self.now_ms);
+        rest
+    }
+
+    /// Puts the writer `lent` back ([`Writer::lend`]); the author set meanwhile stays.
+    pub fn take_back(&mut self, mut lent: Writer) {
+        lent.author.clone_from(&self.author);
+        *self = lent;
+    }
+
     /// Puts `next` in place of this writer (another project opened): the lines still pending
     /// are written first, and what is still to be told goes on with `next`.
     pub fn replace(&mut self, next: Writer) {
@@ -456,7 +491,7 @@ impl Writer {
             self.named = false;
         }
         if !taken.is_empty() {
-            let line = self.line(SYNC_COMMAND.into(), taken);
+            let line = self.line(self.sync_command.into(), taken);
             self.pending.push((line, None));
             self.named = false;
         }
@@ -692,6 +727,9 @@ pub struct Revision {
     pub author: String,
     pub front_end: String,
     pub command: String,
+    /// The standard that holds the item; left out for General.
+    #[serde(skip_serializing_if = "is_general")]
+    pub standard: String,
     /// The key the item had after the revision.
     pub key: String,
     pub hash: Option<String>,
@@ -718,6 +756,7 @@ pub struct LibraryHistory {
 /// What the history says of one item of the project.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct ItemHistory {
+    pub standard: String,
     pub kind: String,
     pub key: String,
     pub id: String,
@@ -743,7 +782,7 @@ impl LibraryHistory {
         let revisions = self.revisions(&item.kind, &item.id).to_vec();
         let changed = revisions.iter().rev().find(|r| r.hash.as_deref() == Some(item.hash.as_str())).map(|r| r.time.clone());
         let outside = !self.unsaved && !revisions.is_empty() && changed.is_none();
-        ItemHistory { kind: item.kind.clone(), key: item.key.clone(), id: item.id.clone(), hash: item.hash.clone(), changed, outside, revisions }
+        ItemHistory { standard: item.standard.clone(), kind: item.kind.clone(), key: item.key.clone(), id: item.id.clone(), hash: item.hash.clone(), changed, outside, revisions }
     }
 
     /// Every hash the item `id` of `kind` had or replaced in the history.
@@ -770,6 +809,17 @@ impl LibraryHistory {
         }
         notes
     }
+}
+
+/// The check schemes of `prj` in the project folder `dir` that no line of its history knows as they are: written by another
+/// program. `unsaved`: the folder lacks changes of the project, so that nothing is told.
+pub fn schemes_changed_outside(fs: &dyn FileSystem, dir: &Path, prj: &crate::model::Project, unsaved: bool) -> Vec<String> {
+    if prj.check_settings.schemes.is_empty() && prj.standards.libraries.values().all(|l| l.check_scheme.is_empty()) {
+        return Vec::new();
+    }
+    let history = LibraryHistory { unsaved, ..library(fs, dir) };
+    let Ok(items) = crate::storage::library::items(prj) else { return Vec::new() };
+    items.items.iter().filter(|i| i.kind == "check_scheme" && history.of(i).outside).map(|i| i.key.clone()).collect()
 }
 
 /// Reads the library entries of every segment of the history of the folder `dir`,
@@ -811,7 +861,7 @@ pub fn library(fs: &dyn FileSystem, dir: &Path) -> LibraryHistory {
                             if !seen.insert((line.copy.clone(), line.seq, e.kind.clone(), e.id.clone())) {
                                 continue;
                             }
-                            let revision = Revision { copy: line.copy.clone(), seq: line.seq, client: line.client.clone(), session: line.session.clone(), time: line.time.clone(), at, author: line.author.clone(), front_end: line.front_end.clone(), command: line.command.clone(), key: e.key, hash: e.hash, prev: e.prev };
+                            let revision = Revision { copy: line.copy.clone(), seq: line.seq, client: line.client.clone(), session: line.session.clone(), time: line.time.clone(), at, author: line.author.clone(), front_end: line.front_end.clone(), command: line.command.clone(), standard: e.standard, key: e.key, hash: e.hash, prev: e.prev };
                             found.entry((e.kind, e.id)).or_default().push(revision);
                         }
                     }
@@ -944,16 +994,17 @@ pub fn parse_time(text: &str) -> Option<i64> {
 }
 
 /// The tool `library_history` on the project `prj` and the history of its folder (none: not in
-/// one): the items of `kind`, or of every kind; with `key` (which needs `kind`) the revisions of
-/// that item ([`history_json`]). The same for the command line and the editor's host.
-pub fn answer(history: Option<&LibraryHistory>, prj: &crate::model::Project, kind: Option<&str>, key: Option<&str>) -> Result<serde_json::Value, String> {
+/// one): the items of `kind`, or of every kind, those of `standard` or of all; with `key` (which needs `kind`) the
+/// revisions of that item, General's first ([`history_json`]). The same for the command line and the editor's host.
+pub fn answer(history: Option<&LibraryHistory>, prj: &crate::model::Project, kind: Option<&str>, key: Option<&str>, standard: Option<&str>) -> Result<serde_json::Value, String> {
+    let standard = standard.filter(|s| !s.is_empty());
     let kind = kind.filter(|k| !k.is_empty());
     let key = key.filter(|k| !k.is_empty());
     let kinds = library::kinds();
     if let Some(kind) = kind.filter(|k| !kinds.contains(k)) {
         return Err(tr_fmt!("Unknown kind of library item: {} (kinds: {})", kind, kinds.join(", ")));
     }
-    let items: Vec<Item> = library::items(prj)?.items.into_iter().filter(|i| kind.is_none_or(|k| i.kind == k)).collect();
+    let items: Vec<Item> = library::items(prj)?.items.into_iter().filter(|i| kind.is_none_or(|k| i.kind == k) && standard.is_none_or(|s| i.standard == s)).collect();
     let select = match (kind, key) {
         (Some(kind), Some(key)) => Some((kind, key)),
         (None, Some(_)) => return Err(openecraft_i18n::tr("The key of a library item needs its kind").to_string()),
@@ -974,14 +1025,14 @@ pub fn history_json(history: Option<&LibraryHistory>, items: &[Item], select: Op
         Some((kind, key)) => {
             let item = items.iter().find(|i| i.kind == kind && i.key == key).ok_or_else(|| tr_fmt!("No library item {} of the kind {}", key, kind))?;
             let i = h.of(item);
-            json!({ "kind": i.kind, "key": i.key, "id": i.id, "hash": i.hash, "changed": i.changed, "outside_history": i.outside, "revisions": i.revisions })
+            json!({ "standard": i.standard, "kind": i.kind, "key": i.key, "id": i.id, "hash": i.hash, "changed": i.changed, "outside_history": i.outside, "revisions": i.revisions })
         }
         None => {
             let list: Vec<serde_json::Value> = items
                 .iter()
                 .map(|item| {
                     let i = h.of(item);
-                    json!({ "kind": i.kind, "key": i.key, "id": i.id, "hash": i.hash, "changed": i.changed, "outside_history": i.outside, "revisions": i.revisions.len() })
+                    json!({ "standard": i.standard, "kind": i.kind, "key": i.key, "id": i.id, "hash": i.hash, "changed": i.changed, "outside_history": i.outside, "revisions": i.revisions.len() })
                 })
                 .collect();
             json!({ "items": list })

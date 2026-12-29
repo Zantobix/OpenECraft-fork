@@ -1,22 +1,15 @@
-#![allow(unused_imports)]
 use openecraft_core::installation::*;
 // uses of the module
 use openecraft_core::panel::EnclosureExt;
-use openecraft_core::electrical;
-use openecraft_core::geom::{p, P, GRID};
+use openecraft_core::geom::{p, P};
 use openecraft_core::issue::{Issue, Severity};
-use openecraft_core::model::{Page, PageKind, Project, SymbolInst, Wire};
-use openecraft_core::netlist::{Connection, Netlist, PinRef};
-use openecraft_core::panel::{self, Face, ItemKind, PanelItem, SitePose};
-use openecraft_core::parts::Part;
-use openecraft_core::shortcircuit::FeederCable;
-use openecraft_core::symbols::SymbolRef;
-use openecraft_i18n::{tr, tr_fmt};
-use std::collections::{BTreeSet, HashMap};
+use openecraft_core::model::{Page, PageKind, Project, SymbolInst};
+use openecraft_core::netlist::Netlist;
+use openecraft_core::panel::{self, Face, ItemKind};
 
 /// The electrical room example: room +ER1 with the line-up +CAB1, whose -F2 (10 A)
 /// feeds a service socket.
-fn room() -> (Project, usize) {
+pub(crate) fn room() -> (Project, usize) {
     let prj = openecraft_core::sample::example("electrical_room").unwrap();
     let ri = prj.layout.enclosures.iter().position(|e| e.is_room() && e.name.ends_with("ER1")).unwrap();
     (prj, ri)
@@ -31,7 +24,7 @@ fn inside(prj: &Project, ri: usize, fx: f32, fz: f32) -> [f32; 2] {
 }
 
 /// A point of the plant `off` mm in front of the middle of wall `n` of the room.
-fn before_wall(prj: &Project, ri: usize, n: u16, off: f32) -> [f32; 2] {
+pub(crate) fn before_wall(prj: &Project, ri: usize, n: u16, off: f32) -> [f32; 2] {
     let e = &prj.layout.enclosures[ri];
     let w = panel::side(e, Face::Wall(n)).unwrap();
     let mid = [(w.a[0] + w.b[0]) / 2.0 + w.normal[0] * off, (w.a[1] + w.b[1]) / 2.0 + w.normal[1] * off];
@@ -89,7 +82,7 @@ fn breaker(prj: &mut Project, page: usize, x: f32, tag: &str, text: &str, to: f3
 
 /// The electrical room with three more circuits in the schematic: -F5 a socket outlet
 /// (no part), -F6 a light behind its switch, -F7 a heating element.
-fn with_schematic() -> (Project, usize) {
+pub(crate) fn with_schematic() -> (Project, usize) {
     let (mut prj, ri) = room();
     let page = prj.pages.iter().position(|p| p.function == "SUP" && p.kind == openecraft_core::model::PageKind::Schematic).unwrap();
     breaker(&mut prj, page, 200.0, "=SUP+CAB1-F5", "Kitchen sockets", 180.0);
@@ -109,7 +102,7 @@ fn schematic(prj: &Project) -> Vec<Circuit> {
 }
 
 /// The protective device of the service socket of the electrical room.
-fn f2(prj: &Project) -> String {
+pub(crate) fn f2(prj: &Project) -> String {
     breakers(prj, &Netlist::build(prj, true)).into_iter().find(|b| b.tag.ends_with("-F2")).unwrap().tag
 }
 
@@ -696,7 +689,7 @@ fn a_junction_box_is_no_load_of_its_cable() {
     let f2 = f2(&prj);
     let q = before_wall(&prj, ri, 0, 200.0);
     let tag = add_device(&mut prj, &f2, "GEN.JBOX-UP", ri, q, &Options::default()).unwrap();
-    let cable = prj.cables.iter().find(|c| c.values.get("cable.target").is_some_and(|t| *t == tag)).unwrap().tag.clone();
+    let cable = prj.cables.iter().find(|c| c.own(&prj, "cable.target").is_some_and(|t| *t == tag)).unwrap().tag.clone();
     let (nl, open) = (Netlist::build(&prj, true), Netlist::build(&prj, false));
     let conns = openecraft_core::netlist::connections(&prj, &nl, &open);
     let d = openecraft_core::sizing::cable_drops(&prj, &conns).into_iter().find(|d| d.cable == cable).unwrap();
@@ -712,9 +705,9 @@ fn two_two_way_switches_are_joined_by_their_travellers() {
     let opts = Options { from: Some(a.clone()), ..Default::default() };
     let b = { let q = before_wall(&prj, ri, 3, 200.0); add_device(&mut prj, &f2, "GEN.SW-2WAY-UP", ri, q, &opts) }.unwrap();
     let l = { let q = inside(&prj, ri, 0.5, 0.5); add_device(&mut prj, &f2, "GEN.LAMP-CEILING-LED", ri, q, &Options::default()) }.unwrap();
-    let cable = |t: &str| prj.cables.iter().find(|c| c.values.get("cable.target").is_some_and(|x| x == t)).unwrap().clone();
+    let cable = |t: &str| prj.cables.iter().find(|c| c.own(&prj, "cable.target").is_some_and(|x| x == t)).unwrap().clone();
     // The light hangs on the second switch.
-    assert_eq!(cable(&l).values["cable.source"], b);
+    assert_eq!(cable(&l).own(&prj, "cable.source").unwrap().into_owned(), b);
     // The cable between the switches carries the two travellers.
     let w = cable(&b).tag;
     let (nl, open) = (Netlist::build(&prj, true), Netlist::build(&prj, false));
@@ -727,6 +720,46 @@ fn two_two_way_switches_are_joined_by_their_travellers() {
     assert!(mine.is_empty(), "{mine:?}");
 }
 
+/// Plan 2.29 PR 3b-2: the connections of cables looped from device to device are paired from
+/// the core rows (their cables name source and target), without the cable and core of the wires.
+#[test]
+fn looped_cables_pair_their_connections_from_the_core_rows() {
+    let (mut prj, ri) = room();
+    let f2 = f2(&prj);
+    let a = { let q = before_wall(&prj, ri, 2, 200.0); add_device(&mut prj, &f2, "GEN.SW-2WAY-UP", ri, q, &Options::default()) }.unwrap();
+    let opts = Options { from: Some(a), ..Default::default() };
+    let b = { let q = before_wall(&prj, ri, 3, 200.0); add_device(&mut prj, &f2, "GEN.SW-2WAY-UP", ri, q, &opts) }.unwrap();
+    { let q = inside(&prj, ri, 0.5, 0.5); add_device(&mut prj, &f2, "GEN.LAMP-CEILING-LED", ri, q, &Options { from: Some(b), ..Default::default() }) }.unwrap();
+    openecraft_core::line::sync(&mut prj);
+    let read = |prj: &Project| {
+        let (nl, open) = (Netlist::build(prj, true), Netlist::build(prj, false));
+        let mut v: Vec<_> = openecraft_core::netlist::connections(prj, &nl, &open).into_iter().filter(|c| !c.cable.is_empty()).map(|c| (c.key, c.cable, c.core)).collect();
+        v.sort();
+        v
+    };
+    let before = read(&prj);
+    assert!(before.len() > 2, "{before:?}");
+    // The row of a core a wire elsewhere names is out of date: its cable is none of the net.
+    let mut stale = prj.clone();
+    let mut cable = stale.cables.iter().find(|c| c.core_rows.iter().any(|r| r.connection.is_some_and(|k| before.iter().any(|b| b.0 == k)))).unwrap().clone();
+    cable.core_rows.retain(|r| r.connection.is_some_and(|k| before.iter().any(|b| b.0 == k)));
+    cable.core_rows.truncate(1);
+    (cable.id, cable.tag) = (stale.new_id(), "-WX".into());
+    let id = stale.new_id();
+    let pg = stale.pages.iter_mut().find(|pg| pg.wires.iter().any(|w| !w.cable.is_empty())).unwrap();
+    let mut w = pg.wires.iter().find(|w| !w.cable.is_empty()).unwrap().clone();
+    let far = openecraft_core::geom::p(10_000.0, 10_000.0);
+    (w.id, w.a, w.b, w.cable, w.core) = (id, w.a + far, w.b + far, cable.tag.clone(), cable.core_rows[0].name.clone());
+    (w.bend, w.cable_ref) = (None, Default::default());
+    pg.wires.push(w);
+    stale.cables.push(cable);
+    assert_eq!(read(&stale), before);
+    for w in prj.pages.iter_mut().flat_map(|pg| &mut pg.wires) {
+        (w.cable, w.core) = Default::default();
+    }
+    assert_eq!(read(&prj), before);
+}
+
 #[test]
 fn a_junction_box_passes_on_the_loads_behind_it() {
     let (mut prj, ri) = room();
@@ -734,12 +767,15 @@ fn a_junction_box_passes_on_the_loads_behind_it() {
     let j = { let q = before_wall(&prj, ri, 0, 200.0); add_device(&mut prj, &f2, "GEN.JBOX-UP", ri, q, &Options::default()) }.unwrap();
     let opts = Options { from: Some(j.clone()), ..Default::default() };
     let s = { let q = before_wall(&prj, ri, 1, 200.0); add_device(&mut prj, &f2, "GEN.SOCKET-F-UP", ri, q, &opts) }.unwrap();
-    let to_box = prj.cables.iter().find(|c| c.values.get("cable.target").is_some_and(|t| *t == j)).unwrap().tag.clone();
+    let to_box = prj.cables.iter().find(|c| c.own(&prj, "cable.target").is_some_and(|t| *t == j)).unwrap().tag.clone();
     let (nl, open) = (Netlist::build(&prj, true), Netlist::build(&prj, false));
     let conns = openecraft_core::netlist::connections(&prj, &nl, &open);
     let d = openecraft_core::sizing::cable_drops(&prj, &conns).into_iter().find(|d| d.cable == to_box).unwrap();
     assert_eq!(d.load, s);
-    assert_eq!(d.current, Some(16.0));
+    // The outlet carries 16 A, the breaker in front lets 10 A through.
+    assert_eq!((d.current, openecraft_core::sizing::protective_current(&prj, &f2)), (Some(10.0), Some(10.0)));
+    // The wires of both cables are one net, but each states its source and target.
+    assert!(!d.untraced && d.carries == Some(true), "{d:?}");
 }
 
 #[test]
@@ -756,10 +792,10 @@ fn an_intermediate_switch_sits_between_two_two_way_switches() {
     assert_eq!(syms.iter().find(|s| s.tag == k).unwrap().sym, "co_inter");
     // No connection point is left free.
     assert!(syms.iter().filter(|s| [&a, &k, &b].contains(&&s.tag)).all(|s| !s.values.contains_key(openecraft_core::netlist::UNUSED_PINS)));
-    let cable = |t: &str| prj.cables.iter().find(|c| c.values.get("cable.target").is_some_and(|x| x == t)).unwrap().clone();
+    let cable = |t: &str| prj.cables.iter().find(|c| c.own(&prj, "cable.target").is_some_and(|x| x == t)).unwrap().clone();
     // The light hangs on the last switch; each cable between the switches carries two
     // travellers.
-    assert_eq!(cable(&l).values["cable.source"], b);
+    assert_eq!(cable(&l).own(&prj, "cable.source").unwrap().into_owned(), b);
     let (nl, open) = (Netlist::build(&prj, true), Netlist::build(&prj, false));
     let conns = openecraft_core::netlist::connections(&prj, &nl, &open);
     for t in [&k, &b] {
@@ -773,7 +809,7 @@ fn an_intermediate_switch_sits_between_two_two_way_switches() {
 
 /// The device `t` is placed at: the source of the cable ending at it.
 fn source_of(prj: &Project, t: &str) -> String {
-    prj.cables.iter().find(|c| c.values.get("cable.target").is_some_and(|x| x == t)).and_then(|c| c.values.get("cable.source")).cloned().unwrap_or_default()
+    prj.cables.iter().find(|c| c.own(prj, "cable.target").is_some_and(|x| x == t)).and_then(|c| c.own(prj, "cable.source")).map(|v| v.into_owned()).unwrap_or_default()
 }
 
 /// The problems (not infos) of the check that name one of `tags`.
@@ -794,7 +830,7 @@ fn the_closing_two_way_switch_takes_the_lights_placed_before_it() {
     assert_eq!(source_of(&prj, &l), b);
     // The cable between the switches has the two travellers, the neutral and the
     // protective conductor for the light; it carries the neutral on.
-    let w = prj.cables.iter().find(|c| c.values.get("cable.target").is_some_and(|x| *x == b)).unwrap().clone();
+    let w = prj.cables.iter().find(|c| c.own(&prj, "cable.target").is_some_and(|x| *x == b)).unwrap().clone();
     assert_eq!(w.core_list().len(), 4);
     let (nl, open) = (Netlist::build(&prj, true), Netlist::build(&prj, false));
     let conns = openecraft_core::netlist::connections(&prj, &nl, &open);
@@ -814,8 +850,36 @@ fn a_blind_switch_keeps_both_outputs() {
     // A two-way switch after it is no partner: no travellers to it.
     let opts = Options { from: Some(t.clone()), ..Default::default() };
     let b = { let q = before_wall(&prj, ri, 3, 200.0); add_device(&mut prj, &f2, "GEN.SW-2WAY-UP", ri, q, &opts) }.unwrap();
-    let w = prj.cables.iter().find(|c| c.values.get("cable.target").is_some_and(|x| *x == b)).unwrap();
+    let w = prj.cables.iter().find(|c| c.own(&prj, "cable.target").is_some_and(|x| *x == b)).unwrap();
     assert_eq!(w.core_list().len(), 3);
+}
+
+/// The wires of the cables at a junction box are one net: which is which is told only between the ends each states.
+#[test]
+fn a_cable_at_a_junction_box_is_told_only_between_its_stated_ends() {
+    let (mut prj, ri) = room();
+    let f2 = f2(&prj);
+    let j = { let q = before_wall(&prj, ri, 0, 200.0); add_device(&mut prj, &f2, "GEN.JBOX-UP", ri, q, &Options::default()) }.unwrap();
+    let opts = Options { from: Some(j.clone()), ..Default::default() };
+    let s = { let q = before_wall(&prj, ri, 1, 200.0); add_device(&mut prj, &f2, "GEN.SOCKET-F-UP", ri, q, &opts) }.unwrap();
+    let to = |t: &str| prj.cables.iter().find(|c| c.own(&prj, "cable.target").is_some_and(|x| *x == *t)).unwrap().tag.clone();
+    let cables = [to(&j), to(&s)];
+    let drop = |prj: &Project, tag: &str| {
+        let (nl, open) = (Netlist::build(prj, true), Netlist::build(prj, false));
+        let conns = openecraft_core::netlist::connections(prj, &nl, &open);
+        openecraft_core::sizing::cable_drops(prj, &conns).into_iter().find(|d| d.cable == tag).unwrap()
+    };
+    let of = |tag: &String| openecraft_core::properties::Object::Cable(tag.clone());
+    for tag in &cables {
+        let d = drop(&prj, tag);
+        assert!(!d.untraced && d.load == s && d.current == Some(10.0) && d.carries == Some(true), "as placed: {d:?}");
+        for (key, value) in [("cable.target", "-X99"), ("cable.source", "-X99"), ("cable.target", ""), ("cable.source", "")] {
+            let mut other = prj.clone();
+            openecraft_core::properties::set(&mut other, &of(tag), key, value).unwrap();
+            let d = drop(&other, tag);
+            assert!(d.untraced && d.current.is_none() && d.carries.is_none() && d.drop.is_none(), "{tag} {key} {value:?}: {d:?}");
+        }
+    }
 }
 
 #[test]
@@ -830,10 +894,10 @@ fn loads_pass_a_junction_box_only_downstream() {
     let (nl, open) = (Netlist::build(&prj, true), Netlist::build(&prj, false));
     let conns = openecraft_core::netlist::connections(&prj, &nl, &open);
     let drops = openecraft_core::sizing::cable_drops(&prj, &conns);
-    let to = |t: &String| prj.cables.iter().find(|c| c.values.get("cable.target").is_some_and(|v| v == t)).unwrap().tag.clone();
-    // The light's cable carries no load of the socket; the box's feeder does.
+    let to = |t: &String| prj.cables.iter().find(|c| c.own(&prj, "cable.target").is_some_and(|v| v == t.as_str())).unwrap().tag.clone();
+    // The light's cable carries no load of the socket; the box's feeder carries both.
     assert_ne!(drops.iter().find(|d| d.cable == to(&l)).unwrap().load, x);
-    assert_eq!(drops.iter().find(|d| d.cable == to(&j)).unwrap().load, x);
+    assert_eq!(drops.iter().find(|d| d.cable == to(&j)).unwrap().load, format!("{l}, {x}"));
 }
 
 #[test]
@@ -852,7 +916,7 @@ fn a_third_two_way_switch_leaves_a_closed_pair_alone() {
     let opts = Options { from: Some(b.clone()), ..Default::default() };
     let d = { let q = before_wall(&prj, ri, 0, 200.0); add_device(&mut prj, &f2, "GEN.SW-2WAY-UP", ri, q, &opts) }.unwrap();
     assert_eq!(source_of(&prj, &l), b);
-    let w = prj.cables.iter().find(|x| x.values.get("cable.target").is_some_and(|t| *t == d)).unwrap();
+    let w = prj.cables.iter().find(|x| x.own(&prj, "cable.target").is_some_and(|t| *t == d)).unwrap();
     assert_eq!(w.core_list().len(), 3);
     let mine = problems_of(&prj, &[&a, &b, &l]);
     assert!(mine.is_empty(), "{mine:?}");
@@ -1269,4 +1333,67 @@ fn swiss_socket_outlets_are_placed_like_the_others() {
     let an = openecraft_analysis::checked_analysis(&prj);
     let bom = an.report(&prj, openecraft_core::model::ReportKind::BillOfMaterials).unwrap();
     assert!(bom.rows.iter().any(|r| r[3] == "GEN.SOCKET-T13-UP"), "{:?}", bom.rows);
+}
+
+/// The values the step from `before` to `after` marks as given automatically, in its history.
+fn marked(before: &Project, after: &Project) -> Vec<String> {
+    use openecraft_core::engine::{diff, TypedOp};
+    let value = |op: TypedOp| match op {
+        TypedOp::Allocate { group, value, .. } if group == openecraft_core::allocation::DEVICE && !value.is_empty() => Some(value),
+        _ => None,
+    };
+    diff(before, after).into_iter().filter_map(value).collect()
+}
+
+#[test]
+fn the_pages_an_installation_circuit_adds_are_marked_as_numbered_automatically() {
+    use crate::page_numbers::{marked, named};
+    let (prj, ri) = room();
+    let mut after = prj.clone();
+    add_device(&mut after, &f2(&prj), "GEN.SOCKET-F-UP", ri, before_wall(&prj, ri, 3, 200.0), &Options::default()).unwrap();
+    let new: Vec<usize> = (0..after.pages.len()).filter(|&i| !prj.pages.iter().any(|p| p.id == after.pages[i].id)).collect();
+    assert!(!new.is_empty());
+    assert_eq!(marked(&after), named(&after, &new));
+}
+
+#[test]
+fn the_tags_an_installation_circuit_gives_are_marked_as_automatic_and_typed_ones_are_not() {
+    let (prj, ri) = room();
+    let f2 = f2(&prj);
+    let add = |prj: &Project, n: u16, opts: &Options| {
+        let mut after = prj.clone();
+        let tag = add_device(&mut after, &f2, "GEN.SOCKET-F-UP", ri, before_wall(prj, ri, n, 200.0), opts).unwrap();
+        let cable = feed_of(&after, &tag).unwrap().0;
+        (after, tag, cable)
+    };
+    let (first, tag, cable) = add(&prj, 0, &Options::default());
+    assert_eq!(marked(&prj, &first), [tag.clone(), cable.clone()]);
+    // The step gives the project and its counters, and its inverse takes them back.
+    let ops = openecraft_core::engine::diff(&prj, &first);
+    let mut done = prj.clone();
+    ops.iter().try_for_each(|op| op.apply(&mut done)).unwrap();
+    assert_eq!(done.numbering, first.numbering);
+    ops.iter().rev().try_for_each(|op| op.inverse().apply(&mut done)).unwrap();
+    assert_eq!(done, prj);
+
+    let typed = Options { tag: Some("+ER1-XD40".into()), cable: Some("-W40".into()), ..Default::default() };
+    let (second, tag, cable) = add(&first, 1, &typed);
+    assert_eq!((tag.as_str(), cable.as_str()), ("+ER1-XD40", "-W40"));
+    assert_eq!(marked(&first, &second), Vec::<String>::new());
+    // Only what was not typed.
+    let half = Options { cable: Some("-W41".into()), ..Default::default() };
+    let (third, tag, _) = add(&first, 1, &half);
+    assert_eq!(marked(&first, &third), [tag]);
+}
+
+#[test]
+fn a_device_that_does_not_get_into_the_schematic_uses_up_no_tag() {
+    let (mut prj, ri) = room();
+    let f2 = f2(&prj);
+    let q = before_wall(&prj, ri, 0, 200.0);
+    let id = place(&mut prj, ri, "GEN.SOCKET-F-UP", q).unwrap();
+    let before = prj.numbering.clone();
+    // The cable has too few cores: found after the tags were given.
+    assert!(into_schematic(&mut prj, &f2, id, &Options { cores: Some(1), ..Default::default() }).is_err());
+    assert_eq!((&prj.numbering, prj.numbering.given.len()), (&before, before.given.len()));
 }

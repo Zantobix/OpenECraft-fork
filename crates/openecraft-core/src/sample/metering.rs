@@ -20,7 +20,7 @@ use crate::panel::{self, Face, ItemKind};
 use crate::structure::Aspect;
 
 pub(super) fn project() -> Project {
-    let mut prj = Project { pages: Vec::new(), ..Default::default() };
+    let mut prj = Project { pages: Default::default(), ..Default::default() };
     prj.info = ProjectInfo {
         name: "Transformer-rated metering with PV".into(),
         description: "Distribution cabinet of an apartment building\nwith consumption and generation metering and NA protection".into(),
@@ -66,8 +66,8 @@ pub(super) fn project() -> Project {
     let layout = crate::sections::add(&mut prj, 0, "Panel layout");
     let reports = crate::sections::add(&mut prj, 0, "Reports");
 
-    page(&mut prj, general, "1", "Cover sheet", PageKind::Cover, "", "");
-    page(&mut prj, general, "2", "Table of contents", PageKind::Report(ReportKind::TableOfContents.into()), "", "");
+    section_page(&mut prj, general, "1", "Cover sheet", PageKind::Cover, "", "");
+    section_page(&mut prj, general, "2", "Table of contents", PageKind::Report(ReportKind::TableOfContents.into()), "", "");
     single_line(&mut prj, general);
     supply_page(&mut prj, supply);
     metering(&mut prj, supply, &CONSUMPTION);
@@ -86,10 +86,10 @@ pub(super) fn project() -> Project {
         ("4", "Cable overview", ReportKind::CableOverview),
         ("5", "Panel legend", ReportKind::PanelLegend),
     ] {
-        page(&mut prj, reports, n, desc, PageKind::Report(kind.into()), "", "");
+        section_page(&mut prj, reports, n, desc, PageKind::Report(kind.into()), "", "");
     }
 
-    let db = PartsDb { parts: crate::parts::bundled::default_parts() };
+    let db = PartsDb::new(crate::parts::bundled::default_parts());
     assign_parts(&mut prj, &db, DEVICES);
     for (tag, part, count) in COUNTED {
         crate::parts::add_to_device(&mut prj, &db, tag, part, *count);
@@ -98,7 +98,7 @@ pub(super) fn project() -> Project {
     enclosures(&mut prj, &db);
     let ids: Vec<(u64, String)> = prj.layout.enclosures.iter().map(|e| (e.id, e.name.clone())).collect();
     for (n, (id, name)) in ids.iter().enumerate() {
-        page(&mut prj, layout, &(n + 1).to_string(), &format!("Mounting layout {name}"), PageKind::Mounting(*id), "", "");
+        section_page(&mut prj, layout, &(n + 1).to_string(), &format!("Mounting layout {name}"), PageKind::Mounting(*id), "", "");
     }
     crate::sections::sort_pages(&mut prj);
     crate::sizing::size_wires(&mut prj);
@@ -190,17 +190,6 @@ pub(super) const TAP: &str = "2.5 mm²";
 /// even ones, at the top of the symbol): power flows upwards through it.
 pub(super) const TURNED: [&str; 6] = ["2", "4", "6", "1", "3", "5"];
 
-/// A page of a section with its structure; the name starts with the section number.
-pub(super) fn page(prj: &mut Project, section: u64, n: &str, desc: &str, kind: PageKind, function: &str, location: &str) -> usize {
-    let name = format!("{}.{n}", crate::sections::full_number(prj, section));
-    let i = add_page(prj, &name, desc, kind);
-    let page = &mut prj.pages[i];
-    page.section = section;
-    page.function = function.into();
-    page.location = location.into();
-    i
-}
-
 /// Wire carrying core `core` of cable `cable`; a plain wire without a cable.
 pub(super) fn core(g: &mut Pg, (x1, y1): (f32, f32), (x2, y2): (f32, f32), cable: &str, core: &str) {
     g.w(x1, y1, x2, y2);
@@ -273,7 +262,7 @@ pub(super) fn rails(g: &mut Pg, from: &str, ends: [f32; 5], to: Option<&str>) {
 /// Overview: supply, consumption metering, distribution busbar with its feeders,
 /// coupling switch, generation metering and the busbar of the inverters.
 fn single_line(prj: &mut Project, section: u64) {
-    let i = page(prj, section, "3", "Single-line diagram", PageKind::Overview, "", "");
+    let i = section_page(prj, section, "3", "Single-line diagram", PageKind::Overview, "", "");
     let mut g = Pg { prj, page: i };
     g.text(48.0, 22.0, "3/PEN AC 400 V 50 Hz, TN-C-S; -W1 NYY-J 4 x 120 from the house connection box", 2.5);
     g.w(60.0, 28.0, 60.0, 40.0);
@@ -306,7 +295,7 @@ fn single_line(prj: &mut Project, section: u64) {
 /// The supply cable on the busbars, the PEN split into N and PE, the surge arrester
 /// tapped straight from the bars, the supply of the connection point zone.
 fn supply_page(prj: &mut Project, section: u64) {
-    let i = page(prj, section, "1", "Supply, surge protection and connection point zone", PageKind::Schematic, "GRID", "HV");
+    let i = section_page(prj, section, "1", "Supply, surge protection and connection point zone", PageKind::Schematic, "GRID", "HV");
     let mut g = Pg { prj, page: i };
     for (x, key, label) in [(60.0, "pot_l1", "L1"), (68.0, "pot_l2", "L2"), (76.0, "pot_l3", "L3"), (92.0, "pot", "PEN")] {
         g.sym(key, x, 20.0, 0, "", label, "");
@@ -452,7 +441,7 @@ const GENERATION: Metering = Metering {
 };
 
 pub(super) fn metering(prj: &mut Project, section: u64, m: &Metering) {
-    let i = page(prj, section, m.n, m.desc, PageKind::Schematic, m.function, m.location);
+    let i = section_page(prj, section, m.n, m.desc, PageKind::Schematic, m.function, m.location);
     let mut g = Pg { prj, page: i };
     rails(&mut g, m.input, [120.0, 128.0, 136.0, 0.0, 0.0], Some(m.output));
     // The phases spread to the transformers: from a fuse switch disconnector before
@@ -573,7 +562,7 @@ pub(super) fn feeder(g: &mut Pg, x: f32, q: &str, text: &str, strip: &str, cable
 /// The distribution busbar after the consumption metering: heat pumps and general
 /// consumers (lift, staircase lighting), on to the coupling switch.
 fn distribution(prj: &mut Project, section: u64) {
-    let i = page(prj, section, "1", "Heat pumps and general consumers", PageKind::Schematic, "DIST", "HV");
+    let i = section_page(prj, section, "1", "Heat pumps and general consumers", PageKind::Schematic, "DIST", "HV");
     let mut g = Pg { prj, page: i };
     for (i, name) in ["L1", "L2", "L3", "N", "PE"].into_iter().enumerate() {
         let y = 24.0 + 8.0 * i as f32;
@@ -593,7 +582,7 @@ fn distribution(prj: &mut Project, section: u64) {
 /// frequency relay measuring at the grid side, the buffered 24 V supply and the supply
 /// of the motor operator.
 fn coupling_switch(prj: &mut Project, section: u64) {
-    let i = page(prj, section, "1", "Coupling switch and NA protection relay", PageKind::Schematic, "NA", "HV");
+    let i = section_page(prj, section, "1", "Coupling switch and NA protection relay", PageKind::Schematic, "NA", "HV");
     let mut g = Pg { prj, page: i };
     for (i, (name, end)) in [("L1", 280.0), ("L2", 148.0), ("L3", 156.0), ("N", 288.0), ("PE", 236.0)].into_iter().enumerate() {
         let y = 24.0 + 8.0 * i as f32;
@@ -663,7 +652,7 @@ fn coupling_switch_issue(prj: &Project) -> Option<crate::issue::Issue> {
 /// the trip, the locked and the closed switch. The changeovers are turned over: their
 /// common terminal is fed from above.
 fn na_control(prj: &mut Project, section: u64) {
-    let i = page(prj, section, "2", "Release, motor operator and fire brigade switch", PageKind::Schematic, "NA", "HV");
+    let i = section_page(prj, section, "2", "Release, motor operator and fire brigade switch", PageKind::Schematic, "NA", "HV");
     let mut g = Pg { prj, page: i };
     g.sym("intr", 20.0, 24.0, 1, "", "+24V", "").xref_at(0.0, -5.0).w(20.0, 24.0, 100.0, 24.0);
     g.sym("intr", 20.0, 236.0, 1, "", "0V", "").w(20.0, 236.0, 160.0, 236.0);
@@ -709,7 +698,7 @@ fn na_control(prj: &mut Project, section: u64) {
 /// The busbar of the inverters after the generation metering: two feeders the PV
 /// installer connects the inverters to.
 fn inverter_feeders(prj: &mut Project, section: u64) {
-    let i = page(prj, section, "2", "Inverter feeders", PageKind::Schematic, "PV", "HV");
+    let i = section_page(prj, section, "2", "Inverter feeders", PageKind::Schematic, "PV", "HV");
     let mut g = Pg { prj, page: i };
     for (i, (name, end)) in [("L1", 296.0), ("L2", 304.0), ("L3", 312.0), ("N", 320.0), ("PE", 328.0)].into_iter().enumerate() {
         let y = 24.0 + 8.0 * i as f32;
@@ -741,23 +730,6 @@ pub(super) fn cables(prj: &mut Project, db: &PartsDb, list: &[(&str, &str, f32, 
             description: desc.to_string(),
             ..Default::default()
         });
-    }
-}
-
-pub(super) fn profile(prj: &mut Project, enc: usize, kind: ItemKind, part: &str, a: (f32, f32), b: (f32, f32)) -> u64 {
-    let item = panel::new_profile(prj, kind, part, p(a.0, a.1), p(b.0, b.1));
-    let id = item.id;
-    prj.layout.enclosures[enc].items.push(item);
-    id
-}
-
-/// Devices side by side from `x` on the rail at height `rail_y`.
-pub(super) fn on_rail(prj: &mut Project, enc: usize, rail_y: f32, x: f32, tags: &[&str]) {
-    let mut x = x;
-    for tag in tags {
-        let (w, h) = panel::device_size(prj, tag).map(|d| (d.w, d.h)).unwrap_or((40.0, 40.0));
-        panel::place_device(prj, enc, tag, p(x, rail_y - h / 2.0));
-        x += panel::snap(w + 10.0);
     }
 }
 

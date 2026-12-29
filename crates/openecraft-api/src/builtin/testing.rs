@@ -21,9 +21,16 @@ impl Session {
     }
 }
 
+/// The built-in plugins as a person at a terminal uses them, who answers yes to every sign-off.
+pub fn signing() -> Plugins {
+    let mut plugins = Plugins::new(Vec::<String>::new());
+    plugins.ask_sign_off = Some(|_| true);
+    plugins
+}
+
 /// Session without a project.
 pub fn session() -> Session {
-    Session { plugins: Plugins::new(Vec::<String>::new()), project: None }
+    Session { plugins: signing(), project: None }
 }
 
 /// Session with `prj` open.
@@ -37,6 +44,13 @@ pub fn new_session() -> Session {
     let mut prj = Project::new_default();
     prj.info.name = "Test".into();
     with_project(prj)
+}
+
+/// How many errors and warnings of the project are data the shipped parts do not state (`testkit::known_gap`).
+pub fn known_gaps(prj: &openecraft_core::model::Project) -> (usize, usize) {
+    let issues = openecraft_analysis::checked_analysis(prj).issues;
+    let of = |s| issues.iter().filter(|i| i.severity == s && openecraft_core::testkit::known_gap(i)).count();
+    (of(openecraft_core::issue::Severity::Error), of(openecraft_core::issue::Severity::Warning))
 }
 
 /// Session with the demo project.

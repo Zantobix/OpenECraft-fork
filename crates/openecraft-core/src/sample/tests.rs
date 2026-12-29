@@ -76,7 +76,7 @@ fn workflow_marks_the_change_since_the_release() {
     assert_eq!(changed, ["3"]);
     assert!(prj.pages.iter().filter(|p| p.name != "3").all(|p| p.locked));
     assert_eq!(prj.review.requests[0].number, "CR-001");
-    assert_eq!(prj.baselines.len(), 1);
+    assert!(!prj.revisions[0].project.is_default() && prj.revisions[1].project.is_default());
 }
 
 #[test]
@@ -641,4 +641,13 @@ fn office_lighting_example_has_the_sun_of_a_morning_in_march() {
     assert_eq!(notes[1], "Blinds are lowered at 3 of the 4 windows to the sky");
     assert!(notes[2].starts_with("The glare from the windows at the seat with the most: DGP 0.") && notes[2].ends_with(", imperceptible"), "{notes:?}");
     assert_eq!(crate::lighting::report::moment_notes(&prj, room("+MR1")).len(), 2);
+}
+
+#[test]
+fn the_title_of_an_example_is_shown_without_its_number() {
+    assert_eq!(plain_title("4 · Conveyor with PLC"), "Conveyor with PLC");
+    assert_eq!(plain_title("16. Office building"), "Office building");
+    assert_eq!(plain_title("3D models"), "D models", "a number is taken off; no title of an example starts like this");
+    assert_eq!(plain_title("Conveyor 2"), "Conveyor 2");
+    assert_eq!(plain_title("Conveyor"), "Conveyor");
 }

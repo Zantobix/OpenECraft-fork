@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 fn project(page: &str) -> Project {
     let mut prj = Project::default();
     let id = prj.new_id();
-    prj.pages = vec![Page::new(id, page, "", PageKind::Schematic)];
+    prj.pages = vec![Page::new(id, page, "", PageKind::Schematic)].into();
     prj
 }
 
@@ -113,18 +113,6 @@ fn settings_of_the_old_syntax_are_converted_when_read() {
     target.device_tags.format = "letter & pad_digits(page, 2) & \".\" & column & row".into();
     op.apply(&mut target).unwrap();
     assert!(target.device_tags.is_default());
-}
-
-#[test]
-fn settings_of_their_own_need_the_newest_file_format() {
-    let mut prj = project("1");
-    let plain = prj.file_format();
-    assert!(plain < crate::model::NEWEST_FORMAT);
-    prj.device_tags.by_format = true;
-    // The builds before read the formats in the syntax of #952 only.
-    assert_eq!(prj.file_format(), crate::model::NEWEST_FORMAT);
-    prj.device_tags = DeviceTags::default();
-    assert_eq!(prj.file_format(), plain);
 }
 
 #[test]
@@ -243,6 +231,55 @@ fn every_value_given_is_an_allocate_op_that_undo_takes_back() {
     let mut moved = prj.clone();
     moved.numbering.set_counter(DEVICE, "-K{n}", Some(7));
     assert!(ops.iter().find(|op| matches!(op, TypedOp::Allocate { .. })).unwrap().apply(&mut moved).is_err());
+}
+
+/// The marks of page numbers in `ops`: the page's id, its name and the counter before and after.
+fn page_marks(ops: &[TypedOp]) -> Vec<(String, String, Option<u64>, Option<u64>)> {
+    ops.iter().filter_map(|op| match op {
+        TypedOp::Allocate { group, scope, value, before, after } if group == PAGE => Some((scope.clone(), value.clone(), *before, *after)),
+        _ => None,
+    }).collect()
+}
+
+#[test]
+fn a_page_number_is_marked_without_a_counter_in_steps_undo_and_redo() {
+    let prj = project("1");
+    let id = prj.pages[0].id;
+    let mut history = History::new(&prj);
+    let mut working = prj.clone();
+    working.give_page_number(0, "7".into());
+    let ops = diff(&prj, &working);
+    assert_eq!(page_marks(&ops), [(id.to_string(), "7".to_string(), None, None)]);
+    assert!(ops.iter().filter(|op| op.is_mark()).count() == 1 && history.track_ops(&working, Vec::new(), "number"));
+    working.numbering.given.clear();
+    let numbered = working.clone();
+    for _ in 0..2 {
+        assert_eq!(history.undo(&mut working), None);
+        assert!(working == prj && working.numbering.is_empty());
+        assert_eq!(history.redo(&mut working), None);
+        assert!(working == numbered && working.numbering.is_empty());
+    }
+    // Typed over: a change of the name without a mark.
+    working.type_page_name(0, "Pump".into());
+    assert!(page_marks(&diff(&numbered, &working)).is_empty());
+}
+
+#[test]
+fn a_step_marks_the_last_number_it_gave_and_none_that_was_typed_or_did_not_change() {
+    let prj = project("1");
+    let id = prj.pages[0].id.to_string();
+    let mut twice = prj.clone();
+    twice.give_page_number(0, "2".into());
+    twice.give_page_number(0, "3".into());
+    assert_eq!(page_marks(&diff(&prj, &twice)), [(id.clone(), "3".to_string(), None, None)]);
+    twice.follow_page_name(0, "1.3".into());
+    assert_eq!(page_marks(&diff(&prj, &twice)), [(id, "1.3".to_string(), None, None)]);
+    twice.type_page_name(0, "4".into());
+    assert!(page_marks(&diff(&prj, &twice)).is_empty());
+    let mut same = prj.clone();
+    same.give_page_number(0, "1".into());
+    same.follow_page_name(0, "1".into());
+    assert!(diff(&prj, &same).is_empty(), "no step that only marks");
 }
 
 #[test]

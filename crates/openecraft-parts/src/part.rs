@@ -2,7 +2,7 @@
 //! data and the parts database container.
 
 use crate::portal::{Attachment, Lifecycle};
-use crate::{natural_cmp, AccessoryMount, ConnectionPoint, Mesh3d, Model2d, MountingData, Shared};
+use crate::{AccessoryList, AccessoryMount, ConnectionPoint, Mesh3d, Model2d, MountingData, Shared};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -52,10 +52,10 @@ pub const PRODUCT_GROUPS: &[(&str, &[&str])] = &[
     ("Motors", &["Three-phase motor", "Single-phase motor", "Brake motor", "DC motor"]),
     ("Drives", &["Frequency converter", "Soft starter"]),
     ("Power supplies, transformers", &["Power supply", "Control transformer", "Battery", "DC-DC converter", "Inverter / charger", "Solar charge controller", "PV module"]),
-    ("Installation devices", &["Socket outlet", "Enclosure heater", "KNX actuator", "KNX system device"]),
+    ("Installation devices", &["Socket outlet", "Enclosure heater", "KNX actuator", "KNX sensor", "KNX system device"]),
     ("Terminals", &["Feed-through terminal", "PE terminal", "N terminal", "Disconnect terminal", "Fuse terminal", "End bracket", "Jumper", "Accessories"]),
     ("Connectors", &["Plug connector"]),
-    ("PLC", &["Digital input module", "Digital output module", "Analog input module", "Analog output module", "CPU", "Bus coupler"]),
+    ("PLC", &["Digital input module", "Digital output module", "Digital input/output module", "Analog input module", "Analog output module", "CPU", "Bus coupler"]),
     ("Valves", &["Solenoid valve", "Directional valve"]),
     ("Fluid power components", &["Cylinder", "Pump", "Service unit"]),
     ("Passive components", &["Resistor", "Capacitor", "Varistor"]),
@@ -357,11 +357,23 @@ pub struct FunctionTemplate {
     /// Connection point designations in symbol order, separated by blanks ("13 14").
     pub pins: String,
     pub description: String,
+    /// The channel of a PLC point (F10.2, E-10-011), offered to the point the template fills.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub channel: String,
+    /// Signal type of a PLC point: DI, DO, AI, AO, or two of them for a multi-function point (DI/DO).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub signal_type: String,
+    /// Signal range of a PLC point, e.g. 4-20 mA (E-10-012).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub signal_range: String,
+    /// Data type of a PLC point, which sets its data length (BOOL, WORD, ...).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub data_type: String,
 }
 
 impl FunctionTemplate {
     pub fn new(kind: FnKind, pins: &str) -> FunctionTemplate {
-        FunctionTemplate { kind: kind.for_points(pins.split_whitespace()), pins: pins.into(), description: String::new() }
+        FunctionTemplate { kind: kind.for_points(pins.split_whitespace()), pins: pins.into(), ..Default::default() }
     }
 
     pub fn pin_list(&self) -> Vec<String> {
@@ -376,11 +388,16 @@ struct StoredTemplate {
     kind: FnKind,
     pins: String,
     description: String,
+    channel: String,
+    signal_type: String,
+    signal_range: String,
+    data_type: String,
 }
 
 impl From<StoredTemplate> for FunctionTemplate {
     fn from(t: StoredTemplate) -> FunctionTemplate {
-        FunctionTemplate { description: t.description, ..FunctionTemplate::new(t.kind, &t.pins) }
+        let StoredTemplate { kind, pins, description, channel, signal_type, signal_range, data_type } = t;
+        FunctionTemplate { description, channel, signal_type, signal_range, data_type, ..FunctionTemplate::new(kind, &pins) }
     }
 }
 
@@ -408,7 +425,7 @@ pub fn components_from_text(s: &str) -> Vec<Component> {
         .map(str::trim)
         .filter(|x| !x.is_empty())
         .map(|x| match x.rsplit_once(':') {
-            Some((n, q)) if q.trim().replace(',', ".").parse::<f32>().is_ok() => Component { number: n.trim().to_string(), quantity: q.trim().replace(',', ".").parse().unwrap_or(1.0) },
+            Some((n, q)) if q.trim().replace(',', ".").parse::<f32>().is_ok_and(f32::is_finite) => Component { number: n.trim().to_string(), quantity: q.trim().replace(',', ".").parse().unwrap_or(1.0) },
             _ => Component { number: x.to_string(), quantity: 1.0 },
         })
         .collect()
@@ -426,16 +443,32 @@ pub struct Part {
     pub supplier: String,
     pub description: String,
     pub note: String,
+    /// The description and the note in further languages, by language code (`de`, `pt-br`), roadmap
+    /// 4.4: `description` and `note` are the texts of every language without one ([`crate::localized`]).
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub descriptions: BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub notes: BTreeMap<String, String>,
     pub top_group: TopGroup,
     pub group: String,
     pub subgroup: String,
     /// Identifying letter of devices using this part (device selection).
     pub identifier: String,
+    /// The number of the part in the ERP system (roadmap F13.9); one number belongs to one part.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub erp_number: String,
+    /// The number of the part in the PDM system; one number belongs to one part.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub pdm_number: String,
     // Commercial
     pub price: f32,
     pub currency: String,
     /// The price refers to this many units.
     pub price_unit: u32,
+    /// The prices of the lists in further currencies, by currency (`CHF`); never converted from
+    /// one another (roadmap 4.4).
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub prices: BTreeMap<String, crate::ListPrice>,
     pub pack_quantity: u32,
     pub quantity_unit: String,
     // Technical
@@ -477,12 +510,25 @@ pub struct Part {
     /// Portable EPLAN representations including the native graphics and conversion diagnostics.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub eplan_variants: Vec<Shared<serde_json::Value>>,
+    /// The maker's macro of the part (roadmap 4.5), a macro of this program (`openecraft_design::macros`)
+    /// as JSON: what is drawn when the part is placed on a page and, as its panel layout
+    /// representation, its 3D macro: the items that come with the part in an enclosure.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub native_macro: Option<Shared<serde_json::Value>>,
     /// Product picture: a small JPEG in base64 ([`crate::base64`]), shown with the
     /// part's data (imported from the picture of an EDZ file).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub picture: String,
     /// Part numbers of accessories.
     pub accessories: Vec<String>,
+    /// The accessories the part does not work without (roadmap 2.22): selecting the part for a
+    /// device adds them, and a check reports a device that lacks one.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub required_accessories: Vec<String>,
+    /// The record is a shared accessory list, not a part: its components are the accessories in it
+    /// ([`crate::accessory::AccessoryList`]).
+    #[serde(skip_serializing_if = "AccessoryList::is_no")]
+    pub accessory_list: AccessoryList,
     /// The part is an accessory: it only works attached to one of the parts it fits
     /// (see [`crate::accessory`]).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -523,6 +569,19 @@ pub struct Part {
     /// Part number of the part replacing this one.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub successor: String,
+    /// The part this one is a variant of (roadmap 2.22). With an ID ([`Part::variant`]) this part is
+    /// whole; without one it takes every field left at its default from the base
+    /// ([`crate::variant`]).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub variant_of: String,
+    /// The ID of the variant among those of its base, whose part file keeps it (`2` of
+    /// `SIE.3RT2015-V2`).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub variant: String,
+    /// When this variant is the one to take (roadmap 4.4): an expression of the format language read
+    /// at the device the base is selected for; empty: only when it is chosen itself.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub variant_rule: String,
     /// Files stored on the parts server (datasheets, images, models, macros).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub attachments: Vec<Attachment>,
@@ -539,6 +598,10 @@ pub struct Part {
     /// The licence or the source of the data, as whoever added the part states it.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub licence: String,
+    /// Device type of a drive part (E-10-008: synchronous motor, converter, encoder …), which a function of
+    /// the part shows while it has none of its own (`function.drive_device_type`).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub drive_device_type: String,
 }
 
 /// The symbols of installation plans (IEC 60617-11) of the built-in symbol library:
@@ -551,6 +614,7 @@ pub const PLAN_SYMBOLS: &[(&str, &str)] = &[
     ("inst_socket_switched", "Socket outlet with switch"),
     ("inst_socket_ip44", "Socket outlet, splash-proof"),
     ("inst_socket_cee", "CEE socket outlet, three-phase"),
+    ("inst_socket_outlet", "Socket outlet, 1 to 4 outlets"),
     ("inst_switch", "Switch, 1-pole (installation)"),
     ("inst_switch2", "Two-way switch (installation)"),
     ("inst_switch_inter", "Intermediate switch (installation)"),
@@ -594,13 +658,18 @@ impl Default for Part {
             supplier: String::new(),
             description: String::new(),
             note: String::new(),
+            descriptions: BTreeMap::new(),
+            notes: BTreeMap::new(),
             top_group: TopGroup::Electrical,
             group: String::new(),
             subgroup: String::new(),
             identifier: String::new(),
+            erp_number: String::new(),
+            pdm_number: String::new(),
             price: 0.0,
             currency: "EUR".into(),
             price_unit: 1,
+            prices: BTreeMap::new(),
             pack_quantity: 1,
             quantity_unit: "pcs".into(),
             voltage: String::new(),
@@ -622,8 +691,11 @@ impl Default for Part {
             source_data: None,
             eplan_macro: String::new(),
             eplan_variants: Vec::new(),
+            native_macro: None,
             picture: String::new(),
             accessories: Vec::new(),
+            required_accessories: Vec::new(),
+            accessory_list: AccessoryList::No,
             accessory: false,
             accessory_mount: AccessoryMount::Auto,
             fits: Vec::new(),
@@ -635,13 +707,22 @@ impl Default for Part {
             catalog: String::new(),
             lifecycle: Lifecycle::Active,
             successor: String::new(),
+            variant_of: String::new(),
+            variant: String::new(),
+            variant_rule: String::new(),
             attachments: Vec::new(),
             revision: 0,
             modified: 0,
             portal_id: String::new(),
             licence: String::new(),
+            drive_device_type: String::new(),
         }
     }
+}
+
+/// A part of the catalog nobody makes (`GEN.`, "Generic"): its data are example values, not from a data sheet.
+pub fn is_invented(number: &str) -> bool {
+    number.starts_with("GEN.")
 }
 
 impl Part {
@@ -654,6 +735,22 @@ impl Part {
         let mut m = Mesh3d::default();
         m.add_box([0.0; 3], [self.width, self.height, self.depth]);
         Some(m)
+    }
+
+    /// Whether the record is a shared accessory list (`accessory_list`), not a part.
+    pub fn is_accessory_list(&self) -> bool {
+        !self.accessory_list.is_no()
+    }
+
+    /// Whether the part takes the fields it leaves at their default from a base
+    /// ([`crate::variant::resolve`]); a variant with an ID is whole.
+    pub fn inherits(&self) -> bool {
+        !self.variant_of.is_empty() && self.variant.is_empty()
+    }
+
+    /// Whether the part is a whole variant, which the part file of its base keeps.
+    pub fn is_variant(&self) -> bool {
+        !self.variant_of.is_empty() && !self.variant.is_empty()
     }
 
     /// Source values take precedence. The supplied Beckhoff XML uses zero even
@@ -713,7 +810,9 @@ impl Part {
             return true;
         }
         let f = f.to_lowercase();
-        self.text_fields().iter().any(|s| s.to_lowercase().contains(&f))
+        // The name of the manufacturer is found too (`Siemens` for `SIE`).
+        let name = crate::tidy::manufacturer_name(&self.manufacturer);
+        self.text_fields().iter().copied().chain(name).any(|s| s.to_lowercase().contains(&f))
     }
 
     /// The fields [`Part::matches_text`] looks in (and the search index of the parts), named
@@ -761,7 +860,8 @@ impl Part {
     }
 }
 
-/// Reference from a device to a part.
+/// Reference from a device to a part: a row of the device with an id of its own (roadmap 2.22,
+/// `docs/architecture/domain-model.md#part-references-and-function-templates`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct PartRef {
@@ -770,96 +870,108 @@ pub struct PartRef {
     /// Literal quantity for the whole device or strip, without per-terminal expansion.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub total: bool,
+    /// Stable id of the row, unique among the part references of the project; 0 until the
+    /// project gives it one (`Project::sync_device_ids`), which also sets `role` and
+    /// `accessory_of` from the part data then.
+    #[serde(skip_serializing_if = "is_no_id")]
+    pub id: u64,
+    #[serde(skip_serializing_if = "PartRole::is_main")]
+    pub role: PartRole,
+    /// The id of the row this accessory accompanies; 0 for none.
+    #[serde(skip_serializing_if = "is_no_id")]
+    pub accessory_of: u64,
+    /// The pins of a plug the part is on, by their designations (a contact, F08.15): it is
+    /// counted once for each. Empty for a part of the whole device.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub pins: Vec<String>,
+    /// The side of the pins it is on, of pins that have both (F08.17); `None`: what its `Gender` says.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub side: Option<PinSide>,
+}
+
+/// One side of a plug pin.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PinSide {
+    Male,
+    Female,
+}
+
+impl PinSide {
+    pub const ALL: [PinSide; 2] = [PinSide::Male, PinSide::Female];
+
+    /// The name of the side in files, commands and views.
+    pub fn name(self) -> &'static str {
+        match self {
+            PinSide::Male => "male",
+            PinSide::Female => "female",
+        }
+    }
+}
+
+fn is_no_id(id: &u64) -> bool {
+    *id == 0
+}
+
+/// What a part reference is to its device.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PartRole {
+    /// The part the device's data comes from; at most one per device.
+    #[default]
+    Main,
+    /// A further part of the device (a second module, the parts of a terminal strip).
+    Further,
+    /// An accessory of another row of the device (`accessory_of`).
+    Accessory,
+}
+
+impl PartRole {
+    pub fn is_main(&self) -> bool {
+        *self == PartRole::Main
+    }
+
+    /// The name of the role in files and command results.
+    pub fn name(self) -> &'static str {
+        match self {
+            PartRole::Main => "main",
+            PartRole::Further => "further",
+            PartRole::Accessory => "accessory",
+        }
+    }
 }
 
 impl Default for PartRef {
     fn default() -> Self {
-        PartRef { number: String::new(), count: 1, total:false }
+        PartRef { number: String::new(), count: 1, total: false, id: 0, role: PartRole::Main, accessory_of: 0, pins: Vec::new(), side: None }
     }
 }
 
 impl PartRef {
+    /// What the rows count, without their ids and roles: part number, count and counting mode.
+    /// A copy of a device's rows counts the same with new ids.
+    pub fn materials(rows: &[PartRef]) -> Vec<(&str, u32, bool)> {
+        rows.iter().map(|r| (r.number.as_str(), r.count, r.total)).collect()
+    }
+
     pub fn quantity(&self)->u32 {
-        if self.total {self.count} else {self.count.max(1)}
+        if self.total {self.pieces()} else {self.pieces().max(1)}
+    }
+
+    /// The count as entered, of a part on the pins of a plug times the pins.
+    pub fn pieces(&self) -> u32 {
+        self.count.saturating_mul(self.pins.len().max(1) as u32)
+    }
+
+    /// Whether the part belongs to the device as a whole, not to pins of a plug.
+    pub fn of_device(&self) -> bool {
+        self.pins.is_empty()
     }
 }
 
 /// The names of the fields of [`Part::text_fields`], in their order: the search index of the
 /// parts names them in its header, so that an index of other fields is built anew.
 pub const TEXT_FIELDS: [&str; 8] = ["number", "type_number", "order_number", "manufacturer", "description", "group", "subgroup", "catalog"];
-
-/// The global parts database.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct PartsDb {
-    pub parts: Vec<Part>,
-}
-
-impl Default for PartsDb {
-    fn default() -> Self {
-        PartsDb { parts: crate::default_catalog() }
-    }
-}
-
-impl PartsDb {
-    /// The database as the applications store it between sessions.
-    pub fn to_json(&self) -> String {
-        serde_json::to_string(self).unwrap_or_default()
-    }
-
-    /// The database of [`PartsDb::to_json`]; none for something else.
-    pub fn from_json(text: &str) -> Option<PartsDb> {
-        serde_json::from_str(text).ok()
-    }
-
-    pub fn get(&self, number: &str) -> Option<&Part> {
-        self.parts.iter().find(|p| p.number == number)
-    }
-
-    /// Inserts or replaces a part (by part number).
-    pub fn upsert(&mut self, part: Part) {
-        upsert(&mut self.parts, part);
-    }
-
-    /// Back to the example catalog a fresh database starts with: every imported or
-    /// edited part is dropped. Returns how many parts the database held before.
-    pub fn reset(&mut self) -> usize {
-        let before = self.parts.len();
-        self.parts = crate::default_catalog();
-        before
-    }
-
-    /// Removes every part whose number is in `numbers`. Returns how many were removed.
-    pub fn remove_parts(&mut self, numbers: &std::collections::BTreeSet<String>) -> usize {
-        let before = self.parts.len();
-        self.parts.retain(|p| !numbers.contains(&p.number));
-        before - self.parts.len()
-    }
-
-    pub fn sort(&mut self) {
-        self.parts.sort_by(|a, b| natural_cmp(&a.number, &b.number));
-    }
-
-    /// Adds / replaces parts (e.g. downloaded from a parts server). Returns (added, updated).
-    pub fn merge(&mut self, parts: Vec<Part>) -> (usize, usize) {
-        let (mut added, mut updated) = (0, 0);
-        for part in parts {
-            match self.parts.iter_mut().find(|p| p.number == part.number) {
-                Some(existing) if *existing != part => {
-                    *existing = part;
-                    updated += 1;
-                }
-                Some(_) => {}
-                None => {
-                    self.parts.push(part);
-                    added += 1;
-                }
-            }
-        }
-        self.sort();
-        (added, updated)
-    }
-}
 
 pub fn upsert(list: &mut Vec<Part>, part: Part) {
     match list.iter_mut().find(|p| p.number == part.number) {

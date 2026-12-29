@@ -1,5 +1,9 @@
 use super::*;
 
+fn open_gate(_: &trust::Candidate) -> Verdict {
+    Verdict::Load(trust::may_change())
+}
+
 #[test]
 fn a_direct_plugin_folder_is_loaded_instead_of_scanning_its_children() {
     let dir = std::env::temp_dir().join(format!("openecraft-direct-plugin-{}", std::process::id()));
@@ -7,7 +11,7 @@ fn a_direct_plugin_folder_is_loaded_instead_of_scanning_its_children() {
     std::fs::write(dir.join(external::MANIFEST), r#"{ "id": "direct", "name": "Direct", "api": 99, "run": ["unused"] }"#).unwrap();
     std::fs::write(dir.join("unrelated").join(external::MANIFEST), "{").unwrap();
     let mut plugins = Plugins::default();
-    plugins.load_dir(&dir);
+    plugins.load_dir(&dir, &open_gate);
     assert_eq!(plugins.errors.len(), 1);
     assert!(plugins.errors[0].contains("API 99"), "read the requested manifest: {:?}", plugins.errors);
     std::fs::remove_dir_all(dir).unwrap();
@@ -110,6 +114,45 @@ fn built_in_plugins_are_loaded() {
     assert!(models.contains(&"contacts") && models.contains(&"loads"), "{models:?}");
 }
 
+struct CsvMerger;
+
+impl Plugin for CsvMerger {
+    fn info(&self) -> Info {
+        Info { id: "csv_merger".into(), name: Text::Borrowed("CSV"), version: "1".into(), description: Text::Borrowed("") }
+    }
+
+    fn register(&self, reg: &mut Registry) -> Result<(), String> {
+        reg.merger("other_list", "Other list", &["CSV"], vec![], |_, _| Ok(Default::default()));
+        Ok(())
+    }
+}
+
+#[test]
+fn every_merger_of_an_extension_is_found_the_first_one_first() {
+    let mut p = Plugins::new(Vec::<String>::new());
+    p.add(&CsvMerger, Origin::BuiltIn).unwrap();
+    let names: Vec<&str> = p.mergers_for("devices.Csv").iter().map(|m| m.name.as_str()).collect();
+    // Those that read records come before the connectors of the integration.
+    assert_eq!(names[..2], ["device_list", "other_list"]);
+    assert!(names.contains(&"erp") && names.contains(&"mcad"));
+    assert_eq!(p.merger_for("devices.csv").unwrap().name, names[0]);
+    assert!(p.mergers_for("plant.oec").is_empty());
+}
+
+#[test]
+fn a_merger_is_not_guessed_among_several_connectors() {
+    let mut p = Plugins::new(Vec::<String>::new());
+    let names = |p: &Plugins, file: &str| p.mergers_for(file).iter().map(|m| m.name.clone()).collect::<Vec<_>>();
+    assert_eq!(p.merger_for("panel.FCStd").unwrap().name, "freecad");
+    assert_eq!(p.merger_for("board.net").unwrap().name, "kicad");
+    assert!(p.merger_for("bom.json").is_none() && names(&p, "bom.json").len() > 1);
+    // Without the device list only connectors are left.
+    p.set_enabled("project_imports", false);
+    assert!(p.merger_for("devices.csv").is_none() && names(&p, "devices.csv").len() > 1);
+    p.set_enabled("integration", false);
+    assert!(names(&p, "bom.json").is_empty() && p.merger("plm").is_none());
+}
+
 /// Roadmap 2.6 done-when: a custom property with a unit is added, stored, queried and shown
 /// without a code change.
 #[test]
@@ -209,14 +252,51 @@ fn a_value_at_a_level_the_definition_does_not_allow_is_refused() {
 }
 
 #[test]
+fn a_value_at_a_level_the_definition_no_longer_allows_stops_applying_until_it_is_allowed_again() {
+    use openecraft_core::model::{DeviceData, Project, SymbolInst};
+    let p = Plugins::new(Vec::<String>::new());
+    let run = |prj: &mut Project, name: &str, v: Value| p.run(p.command(name).unwrap(), prj, &args(v));
+    let mut prj = Project::default();
+    for (id, tag) in [(1, "-M1"), (2, "-M2")] {
+        prj.devices.insert(tag.into(), DeviceData::default());
+        prj.pages[0].symbols.push(SymbolInst { id, sym: "motor3".into(), tag: tag.into(), ..Default::default() });
+    }
+    let define = |prj: &mut Project, overrides: &str| run(prj, "define_property", json!({ "key": "user.zone", "name": "Zone", "class": "device", "default": "A", "overrides": overrides })).unwrap();
+    let row = |prj: &mut Project, tag: &str| {
+        let r = run(prj, "get_properties", json!({ "object": format!("device:{tag}") })).unwrap();
+        r["properties"].as_array().unwrap().iter().find(|r| r["key"] == "user.zone").unwrap().clone()
+    };
+    define(&mut prj, "");
+    run(&mut prj, "set_project_defaults", json!({ "values": { "user.zone": "B" } })).unwrap();
+    run(&mut prj, "set_properties", json!({ "object": "device:-M1", "values": { "user.zone": "Z" } })).unwrap();
+    let m1 = row(&mut prj, "-M1");
+    assert_eq!((&m1["value"], &m1["origin"], &m1["inherited"]), (&json!("Z"), &json!("set"), &json!("B")));
+    assert_eq!((&m1["levels"], &m1["unapplied"]), (&json!(["project", "function", "object"]), &Value::Null));
+    // Narrowed to the object, the project value is kept in the file but no longer applies.
+    define(&mut prj, "object");
+    let (m1, m2) = (row(&mut prj, "-M1"), row(&mut prj, "-M2"));
+    assert_eq!((&m1["value"], &m1["inherited"], &m1["levels"]), (&json!("Z"), &json!("A"), &json!(["object"])));
+    assert_eq!((&m2["value"], &m2["origin"]), (&json!("A"), &json!("default")));
+    // Narrowed to the project, the object's own value stops applying; the project's comes back.
+    define(&mut prj, "project");
+    let m1 = row(&mut prj, "-M1");
+    assert_eq!((&m1["value"], &m1["origin"], &m1["overridden"]), (&json!("B"), &json!("project"), &json!(false)));
+    assert_eq!(m1["unapplied"], "Z", "the kept own value is reported");
+    // Every level allowed again: both values apply as before, nothing was lost.
+    define(&mut prj, "project,function,object");
+    assert_eq!(row(&mut prj, "-M1")["value"], "Z");
+    assert_eq!(row(&mut prj, "-M2")["value"], "B");
+}
+
+#[test]
 fn plugin_folders_without_manifest_are_skipped() {
     let dir = std::env::temp_dir().join(format!("openecraft-api-{}", std::process::id()));
     std::fs::create_dir_all(dir.join("empty")).unwrap();
     std::fs::create_dir_all(dir.join("broken")).unwrap();
     std::fs::write(dir.join("broken").join(external::MANIFEST), "{").unwrap();
     let mut p = Plugins::default();
-    p.load_dir(&dir);
-    p.load_dir(&dir.join("missing"));
+    p.load_dir(&dir, &open_gate);
+    p.load_dir(&dir.join("missing"), &open_gate);
     assert!(p.list().is_empty());
     assert_eq!(p.errors.len(), 2, "{:?}", p.errors);
     std::fs::remove_dir_all(&dir).unwrap();
@@ -506,6 +586,7 @@ fn declared_and_wrapped_checks_run_like_the_plain_functions() {
             &prj,
             checks
                 .iter()
+                .filter(|c| openecraft_core::checks::is_enabled(&prj, &c.name))
                 .flat_map(|c| {
                     (c.run)(&prj, &an).unwrap_or_default().into_iter().map(|mut i| {
                         i.check = c.name.clone();
@@ -619,13 +700,20 @@ mod released_pages {
     fn a_page_locked_without_a_revision_gets_its_snapshot_first() {
         let (p, mut prj, tag, on) = released();
         prj.revisions.clear();
-        prj.baselines.clear();
         prj.info.revision.clear();
         let before = prj.clone();
         let mut h = History::new(&prj);
-        rename(&p, &mut h, &mut prj, &tag, true).unwrap();
+        // The snapshot is a release: an agent gets none, a person at the terminal is asked.
+        let e = rename(&p, &mut h, &mut prj, &tag, true).unwrap_err();
+        assert_eq!(crate::kind_of(&e), crate::ErrorKind::Refused, "{e}");
+        assert_eq!((prj == before, h.undo_steps()), (true, 0));
+        let mut p = p;
+        p.ask_sign_off = Some(|_| true);
+        h.program.person = "Kim".into();
+        let a = json!({ "tag": tag, "new_tag": format!("{tag}9"), "start_revision": true });
+        p.run_txn(p.command("rename_device").unwrap(), &mut h, &mut prj, EngineOrigin::Cli, true, &args(a)).unwrap();
         assert_eq!(prj.revisions.iter().map(|r| (r.name.as_str(), r.state)).collect::<Vec<_>>(), [("A", revision::State::Released), ("B", revision::State::Draft)]);
-        assert_eq!(prj.baselines.len(), 1);
+        assert!(!prj.revisions[0].project.is_default());
         assert!(prj.revisions[0].pages.0.iter().any(|pg| on.contains(&pg.name) && pg.symbols.iter().any(|s| s.tag == tag)));
         let after = prj.clone();
         h.undo(&mut prj);
@@ -641,7 +729,8 @@ mod released_pages {
         rename(&p, &mut h, &mut prj, &tag, true).unwrap();
         let open = revision::open_revision(&prj).unwrap();
         revision::release(&mut prj, open, true).unwrap();
-        assert_eq!((prj.info.revision.as_str(), prj.baselines.len()), ("B", 2));
+        assert_eq!(prj.info.revision, "B");
+        assert!(prj.revisions.iter().all(|r| !r.project.is_default()));
         assert!(prj.pages.iter().all(|pg| pg.locked));
         assert!(revision::pending(&prj).is_empty());
     }
@@ -655,6 +744,22 @@ mod released_pages {
         rename(&p, &mut h, &mut prj, &tag, true).unwrap();
         rename(&p, &mut h, &mut prj, &other, true).unwrap();
         assert_eq!(prj.revisions.len(), 2);
+    }
+
+    /// Starting a revision needs the right to release (roadmap 4.11): an editor cannot unlock released pages this way.
+    #[test]
+    fn a_revision_is_started_only_with_the_right_to_release() {
+        use openecraft_core::collab::{ProjectRole, Rights};
+        let (mut p, mut prj, tag, _) = released();
+        let before = prj.clone();
+        let mut h = History::new(&prj);
+        p.set_rights(Rights::of_role(ProjectRole::Editor));
+        let e = rename(&p, &mut h, &mut prj, &tag, true).unwrap_err();
+        assert_eq!(crate::kind_of(&e), crate::ErrorKind::Refused, "{e}");
+        assert_eq!((&prj, h.undo_steps()), (&before, 0));
+        p.set_rights(Rights::of_role(ProjectRole::Manager));
+        rename(&p, &mut h, &mut prj, &tag, true).unwrap();
+        assert_eq!(h.undo_steps(), 1);
     }
 
     #[test]
@@ -690,8 +795,10 @@ mod released_pages {
         let mut h = History::new(&prj);
         let dated = |p: &Plugins, prj: &mut Project, h: &mut History| {
             let a = json!({ "tag": tag, "new_tag": format!("{tag}9"), "start_revision": true });
-            p.run_txn(p.command("rename_device").unwrap(), h, prj, EngineOrigin::Mcp, true, &args(a)).unwrap();
+            h.program.person = "Kim".into();
+            p.run_txn(p.command("rename_device").unwrap(), h, prj, EngineOrigin::Cli, true, &args(a)).unwrap();
         };
+        p.ask_sign_off = Some(|_| true);
         p.today = Some(|| "2026-12-03".to_string());
         dated(&p, &mut prj, &mut h);
         assert_eq!(prj.revisions[1].date, "2026-12-03");
@@ -700,11 +807,10 @@ mod released_pages {
         // A project without any revision: the revision released first has the date too.
         let mut prj = before.clone();
         prj.revisions.clear();
-        prj.baselines.clear();
         // The history starts with the project as it is: a front end commits a change before a command.
         let mut h = History::new(&prj);
         dated(&p, &mut prj, &mut h);
-        assert!(prj.revisions.iter().all(|r| r.date == "2026-12-03") && prj.baselines.iter().all(|b| b.date == "2026-12-03"), "{:?}", prj.revisions.iter().map(|r| &r.date).collect::<Vec<_>>());
+        assert!(prj.revisions.iter().all(|r| r.date == "2026-12-03"), "{:?}", prj.revisions.iter().map(|r| &r.date).collect::<Vec<_>>());
     }
 
     #[test]
@@ -940,6 +1046,178 @@ fn a_command_whose_ops_do_not_fit_the_committed_project_is_taken_back() {
     assert!(prj == pending && h.undo_steps() == 0, "the command is taken back, no step");
 }
 
+/// A plugin whose command writes a number that is not finite into the project in place.
+struct Infinite;
+
+impl Plugin for Infinite {
+    fn info(&self) -> Info {
+        Info { id: "infinite".into(), name: Text::Borrowed("Infinite"), version: "1".into(), description: Text::Borrowed("") }
+    }
+
+    fn register(&self, reg: &mut Registry) -> Result<(), String> {
+        reg.command("stretch_cable", "Stretches the first cable", vec![], |prj, _| {
+            prj.cables[0].length = f32::INFINITY;
+            Ok(json!(null))
+        })
+        .command("stretch_page", "Moves the first symbol away", vec![], |prj, _| {
+            let page = prj.pages.iter().position(|p| !p.symbols.is_empty()).unwrap();
+            prj.pages[page].symbols[0].pos.x = f32::NEG_INFINITY;
+            Ok(json!(null))
+        });
+        Ok(())
+    }
+}
+
+/// No file holds such a number, so the project could not be opened again: by whatever command it would come, alone or in a
+/// batch, the step is refused with its place and nothing of it stays.
+#[test]
+fn a_step_that_brings_a_number_that_is_not_finite_is_refused_and_named() {
+    let mut p = Plugins::new(Vec::<String>::new());
+    p.add(&Infinite, Origin::External("infinite".into())).unwrap();
+    let mut prj = demo_project();
+    prj.normalize();
+    let mut h = History::new(&prj);
+    let run = |prj: &mut Project, h: &mut History, name: &str, args: Value| p.run_txn(p.command(name).unwrap(), h, prj, EngineOrigin::Cli, true, args.as_object().unwrap());
+    run(&mut prj, &mut h, "add_room", json!({ "name": "+ROOM1" })).unwrap();
+    let e = prj.layout.enclosures.iter().find(|e| !e.items.is_empty()).unwrap();
+    let (cabinet, item) = (e.name.clone(), e.items[0].id);
+    let (before, steps) = (prj.clone(), h.undo_steps());
+    // The drawing has finite numbers; those of the symbol, stretched to its width, are not.
+    let svg = r#"<svg viewBox="0 0 10 10"><path d="M 0 0 L 0.01 0.005 L 0.005 0.005" stroke="black"/></svg>"#;
+    let cases = [
+        ("set_panel_item", json!({ "enclosure": cabinet, "id": item, "anchor_x": "start:inf" }), "layout.enclosures"),
+        ("set_panel_item", json!({ "enclosure": cabinet, "id": item, "anchor_x": "start:1e39" }), "layout.enclosures"),
+        ("place_accessory", json!({ "enclosure": cabinet, "part": "GEN.GLAND-M25", "face": "bottom", "anchor_x": "center:inf", "y": 60 }), "layout.enclosures"),
+        ("set_room_outline", json!({ "room": "+ROOM1", "corners": "-3e38,0; 3e38,0; 3e38,6000; -3e38,6000" }), "layout."),
+        ("create_symbol_from_image", json!({ "name": "Far", "file": "far.svg", "data": svg, "width": 3e38 }), "symbols"),
+        ("stretch_cable", json!({}), "cables[0].length"),
+        ("stretch_page", json!({}), "on page"),
+    ];
+    for (name, args, place) in cases {
+        let e = run(&mut prj, &mut h, name, args.clone()).unwrap_err();
+        assert!(e.contains("not a finite number") && e.contains(place), "{name} {args}: {e}");
+        assert!(prj == before && h.undo_steps() == steps, "{name}: nothing of it stays");
+        let mut batch = DynamicBatch::begin(&mut h, &mut prj, EngineOrigin::Mcp, true, false);
+        batch.step_command(&p, p.command("add_strip").unwrap(), json!({ "strip": "-X77" }).as_object().unwrap()).unwrap();
+        assert!(batch.step_command(&p, p.command(name).unwrap(), args.as_object().unwrap()).is_err(), "{name} in a batch");
+        batch.rollback();
+        assert!(prj == before && h.undo_steps() == steps, "{name}: nothing of the batch stays");
+    }
+    // A batch that goes on after the refusal is the one without the refused command, the values that follow an edit too.
+    let strips = |name: Option<&str>| {
+        let (mut prj, mut h) = (before.clone(), History::new(&before));
+        let mut batch = DynamicBatch::begin(&mut h, &mut prj, EngineOrigin::Mcp, true, false);
+        batch.step_command(&p, p.command("add_strip").unwrap(), json!({ "strip": "-X77" }).as_object().unwrap()).unwrap();
+        if let Some(name) = name {
+            assert!(batch.step_command(&p, p.command(name).unwrap(), &Map::new()).is_err());
+        }
+        batch.step_command(&p, p.command("add_strip").unwrap(), json!({ "strip": "-X78" }).as_object().unwrap()).unwrap();
+        batch.commit("batch");
+        assert_eq!(h.undo_steps(), 1);
+        assert!(*h.committed() == prj);
+        prj.to_json()
+    };
+    let plain = strips(None);
+    for name in ["stretch_cable", "stretch_page"] {
+        assert!(strips(Some(name)) == plain, "{name}");
+    }
+}
+
+/// Every built-in command that changes the project, with a value at the edge of what a field holds, or a text that reads as
+/// one beyond it, in one parameter after the other: whether it runs or refuses, the project can be saved and opened again.
+#[test]
+fn no_command_brings_a_number_that_is_not_finite() {
+    use openecraft_core::params::Kind;
+    let p = Plugins::new(Vec::<String>::new());
+    let mut demo = demo_project();
+    demo.normalize();
+    let (page, symbol) = demo.pages.iter().find_map(|pg| Some((pg, pg.symbols.iter().find(|s| s.tag == "-K1")?))).unwrap();
+    let cabinet = demo.layout.enclosures.iter().find(|e| !e.items.is_empty()).unwrap();
+    // What the other parameters get: something of the demo project, by the name of the parameter.
+    let fitting = |a: &openecraft_core::params::Param| match (a.name.as_ref(), a.kind) {
+        ("page", Kind::Str) => json!(openecraft_core::structure::page_full_name(page)),
+        ("enclosure" | "cabinet", _) => json!(cabinet.name),
+        ("tag" | "device" | "from" | "to", Kind::Str) => json!("-K1"),
+        ("cable", Kind::Str) => json!(demo.cables[0].tag),
+        ("symbol", Kind::Str) => json!("coil"),
+        ("part", Kind::Str) => json!(demo.parts[0].number),
+        ("id", Kind::Int) if a.help.contains("panel") => json!(cabinet.items[0].id),
+        ("id", Kind::Int) => json!(symbol.id),
+        (_, Kind::Str) => json!(a.values.as_ref().map_or("New", |v| v.list()[0])),
+        (_, Kind::Int | Kind::Num) => json!(a.minimum.unwrap_or(1).max(1)),
+        (_, Kind::Bool) => json!(true),
+        (_, Kind::Ids) => json!([symbol.id]),
+        (_, Kind::Points) => json!([[40, 40], [80, 80]]),
+        (_, Kind::Object) => json!({}),
+        (_, Kind::List) => json!([]),
+    };
+    let odd = |kind: Kind| match kind {
+        Kind::Num | Kind::Int => vec![json!(3.3e38), json!(-3.3e38)],
+        Kind::Str => vec![json!("inf"), json!("start:1e39"), json!("NaN,0; 1e39,0; 3e38,3e38")],
+        Kind::Points => vec![json!([[-3.3e38, 40], [3.3e38, 80], [3.3e38, 3.3e38]])],
+        _ => vec![],
+    };
+    let (mut ran, mut refused, mut panicked) = (0, 0, std::collections::BTreeSet::new());
+    for c in p.commands().filter(|c| c.effect == crate::Effect::Change) {
+        for a in &c.params {
+            for value in odd(a.kind) {
+                for all in [false, true] {
+                    let mut args: Map<String, Value> = c.params.iter().filter(|b| all || b.required).map(|b| (b.name.to_string(), fitting(b))).collect();
+                    args.insert(a.name.to_string(), value.clone());
+                    let (mut prj, mut h) = (demo.clone(), History::new(&demo));
+                    let done = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| p.run_txn(c, &mut h, &mut prj, EngineOrigin::Cli, true, &args)));
+                    match done {
+                        Ok(Ok(_)) => ran += 1,
+                        Ok(Err(_)) => refused += 1,
+                        // An overflow a debug build stops at: no step, and nothing this test is about.
+                        Err(_) => {
+                            panicked.insert(c.name.to_string());
+                            continue;
+                        }
+                    }
+                    assert_eq!(openecraft_core::finite::first_not_finite(&prj), None, "{} {args:?}", c.name);
+                }
+            }
+        }
+    }
+    assert!(ran > 500, "{ran} ran, {refused} refused, stopped: {panicked:?}");
+}
+
+/// A value that is not a number on a page stands in the way of no command, neither one that gives devices of that page
+/// another tag and id nor one that places a symbol, and undo gives back what was there.
+#[test]
+fn commands_work_in_a_project_with_a_value_that_is_not_a_number() {
+    let p = Plugins::new(Vec::<String>::new());
+    let mut prj = demo_project();
+    prj.normalize();
+    prj.sync_device_ids();
+    let page = prj.pages.iter().position(|pg| pg.symbols.iter().any(|s| s.tag == "-Q1")).unwrap();
+    prj.pages[page].symbols.iter_mut().find(|s| s.tag == "-Q1").unwrap().pos.x = f32::NAN;
+    let name = openecraft_core::structure::page_full_name(&prj.pages[page]);
+    let of = |tag: &str| prj.pages[page].symbols.iter().find(|s| s.tag == tag).map(|s| s.id).unwrap();
+    let (odd, other) = (of("-Q1"), prj.pages[page].symbols.iter().find(|s| !s.tag.is_empty() && s.tag != "-Q1").unwrap().id);
+    let text = |prj: &Project| (prj.to_json(), prj.pages[page].symbols.iter().filter(|s| s.pos.x.is_nan()).count());
+    for (command, args) in [
+        ("rename_device", json!({ "tag": "-K1", "new_tag": "-K77" })),
+        ("rename_device", json!({ "tag": "-Q1", "new_tag": "-K79" })),
+        ("rename_symbol_device", json!({ "id": odd, "new_tag": "-K80" })),
+        ("rename_symbol_device", json!({ "id": other, "new_tag": "-K81" })),
+        ("renumber_devices", json!({ "start": 50 })),
+        ("place_symbol", json!({ "page": name, "symbol": "coil", "x": 40, "y": 40, "tag": "-K82" })),
+    ] {
+        let mut prj = prj.clone();
+        let mut h = History::new(&prj);
+        let before = text(&prj);
+        p.run_txn(p.command(command).unwrap(), &mut h, &mut prj, EngineOrigin::Cli, true, args.as_object().unwrap()).unwrap_or_else(|e| panic!("{command} {args}: {e}"));
+        assert_eq!(h.undo_steps(), 1, "{command} {args}");
+        let after = text(&prj);
+        assert_eq!(h.undo(&mut prj), None);
+        assert!(text(&prj) == before, "{command} {args}: undo");
+        assert_eq!(h.redo(&mut prj), None);
+        assert!(text(&prj) == after, "{command} {args}: redo");
+    }
+}
+
 /// A plugin with a ribbon button for its command, or for `command` when it has none of that name.
 struct Buttons(&'static str);
 
@@ -1065,20 +1343,20 @@ fn a_symbol_of_a_plugin_goes_into_the_project_library_with_its_first_placement()
     let page = prj.pages.iter().find(|pg| pg.kind == openecraft_core::model::PageKind::Schematic).unwrap().name.clone();
     let mut h = History::new(&prj);
     let before = prj.clone();
-    let place = |p: &Plugins, h: &mut History, prj: &mut Project| {
-        p.run_txn(p.command("place_symbol").unwrap(), h, prj, EngineOrigin::Mcp, false, &args(json!({ "page": page, "symbol": "user:plugin_lamp", "x": 40, "y": 40 })))
+    let place = |p: &Plugins, h: &mut History, prj: &mut Project, x: i32| {
+        p.run_txn(p.command("place_symbol").unwrap(), h, prj, EngineOrigin::Mcp, false, &args(json!({ "page": page, "symbol": "user:plugin_lamp", "x": x, "y": 40 })))
     };
-    place(&p, &mut h, &mut prj).unwrap();
+    place(&p, &mut h, &mut prj, 40).unwrap();
     assert!(prj.symbols.iter().any(|s| s.key == "user:plugin_lamp") && h.undo_steps() == 1, "the definition and the symbol in one step");
     assert!(p.symbols_to_add(&prj, None).is_empty());
-    place(&p, &mut h, &mut prj).unwrap();
+    place(&p, &mut h, &mut prj, 80).unwrap();
     assert_eq!(prj.symbols.iter().filter(|s| s.key == "user:plugin_lamp").count(), 1, "copied once");
     h.undo(&mut prj);
     h.undo(&mut prj);
     assert_eq!(prj, before);
     // Without the plugin the key is unknown again.
     p.set_enabled("lamps", false);
-    assert!(place(&p, &mut h, &mut prj).is_err());
+    assert!(place(&p, &mut h, &mut prj, 40).is_err());
 }
 
 /// A plugin with a symbol that was ordered by hand in the project it was saved from.
@@ -1221,9 +1499,168 @@ fn an_error_of_an_event_handler_names_the_plugin_and_keeps_the_change() {
     let since = Told::at(&h);
     p.run_txn(p.command("place_symbol").unwrap(), &mut h, &mut prj, EngineOrigin::Mcp, false, &args(json!({ "page": name, "symbol": "user:everything_lamp", "x": 40, "y": 40 }))).unwrap();
     let after = prj.clone();
-    let errors = p.project_changed(&prj, &h, since);
+    let errors = p.project_changed(&prj, &h, since).errors;
     assert!(errors.len() == 1 && errors[0].contains("everything") && errors[0].contains("full"), "{errors:?}");
     assert!(prj == after && h.can_undo(), "the change stays");
+}
+
+type Heard = std::sync::Arc<std::sync::Mutex<Vec<(&'static str, crate::ProjectEvent)>>>;
+
+/// Handlers of the pages, of the panel layout and of everything.
+struct Subscriber(Heard);
+
+impl Plugin for Subscriber {
+    fn info(&self) -> Info {
+        Info { id: "subscriber".into(), name: Text::Borrowed("Subscriber"), version: "1".into(), description: Text::Borrowed("") }
+    }
+
+    fn register(&self, reg: &mut Registry) -> Result<(), String> {
+        for (name, areas) in [("pages", &["pages"][..]), ("layout", &["layout"][..]), ("all", &[][..])] {
+            let heard = self.0.clone();
+            reg.on_change_of(name, crate::Subscription::areas(areas), move |_, e| {
+                heard.lock().unwrap().push((name, e.clone()));
+                Ok(())
+            });
+        }
+        Ok(())
+    }
+}
+
+#[test]
+fn a_handler_hears_only_the_areas_it_subscribed_to_with_the_steps() {
+    use openecraft_core::engine::Kind as Step;
+    let heard = Heard::default();
+    let mut p = Plugins::new(Vec::<String>::new());
+    p.add(&Subscriber(heard.clone()), Origin::BuiltIn).unwrap();
+    let mut prj = demo_project();
+    let page = prj.pages.iter().find(|pg| pg.kind == openecraft_core::model::PageKind::Schematic).unwrap().name.clone();
+    let mut h = History::new(&prj);
+    let mut told = Told::at(&h);
+    let mut tell = |h: &History, prj: &Project| {
+        assert!(p.project_changed(prj, h, told).is_empty());
+        told = Told::at(h);
+        std::mem::take(&mut *heard.lock().unwrap())
+    };
+    let names = |events: &[(&'static str, crate::ProjectEvent)]| events.iter().map(|(n, _)| *n).collect::<Vec<&str>>();
+    // An edit of a page: the page handler gets the page and no area of the layout.
+    p.run_txn(p.command("place_symbol").unwrap(), &mut h, &mut prj, EngineOrigin::Mcp, false, &args(json!({ "page": page, "symbol": "coil", "x": 40, "y": 40 }))).unwrap();
+    let events = tell(&h, &prj);
+    assert_eq!(names(&events), ["pages", "all"]);
+    let (_, e) = &events[0];
+    assert!(!e.pages.is_empty() && e.enclosures.is_empty() && e.areas.iter().all(|a| a == "pages"), "{e:?}");
+    assert_eq!(e.steps, [crate::EventStep { seq: e.steps[0].seq, kind: Step::Do, origin: EngineOrigin::Mcp, command: "place_symbol".into(), cause: None, operation: None, made_here: true }]);
+    // Nothing changed since: no event.
+    assert!(tell(&h, &prj).is_empty());
+    // An enclosure: the layout handler, not the page handler.
+    p.run_txn(p.command("add_enclosure").unwrap(), &mut h, &mut prj, EngineOrigin::Cli, false, &args(json!({ "name": "+E1" }))).unwrap();
+    let events = tell(&h, &prj);
+    assert_eq!(names(&events), ["layout", "all"]);
+    assert!(events[0].1.pages.is_empty() && !events[0].1.enclosures.is_empty(), "{events:?}");
+    // Undo and redo are events of their kind.
+    h.undo(&mut prj);
+    let events = tell(&h, &prj);
+    assert_eq!(names(&events), ["layout", "all"]);
+    assert_eq!(events[0].1.steps.iter().map(|s| (s.kind, s.command.as_str())).collect::<Vec<_>>(), [(Step::Undo, "add_enclosure")]);
+    h.redo(&mut prj);
+    assert_eq!(tell(&h, &prj)[0].1.steps[0].kind, Step::Redo);
+    // An edit taken back before the handlers were told is none.
+    p.run_txn(p.command("place_symbol").unwrap(), &mut h, &mut prj, EngineOrigin::Mcp, false, &args(json!({ "page": page, "symbol": "coil", "x": 80, "y": 40 }))).unwrap();
+    h.undo(&mut prj);
+    assert!(tell(&h, &prj).is_empty());
+}
+
+#[test]
+fn an_event_is_cut_to_the_areas_asked_for() {
+    let e = crate::ProjectEvent { revision: 4, pages: vec![1], enclosures: vec![2], areas: vec!["pages".into(), "parts".into()], ..Default::default() };
+    let of = crate::Subscription::areas;
+    assert_eq!(e.only(&of(&[])), Some(e.clone()));
+    assert_eq!(e.only(&of(&["parts"])), Some(crate::ProjectEvent { revision: 4, areas: vec!["parts".into()], ..Default::default() }));
+    assert_eq!(e.only(&of(&["layout"])).map(|e| e.enclosures), Some(vec![2]));
+    assert_eq!(e.only(&of(&["devices"])), None);
+    let all = crate::ProjectEvent { everything: true, ..Default::default() };
+    assert_eq!(all.only(&of(&["devices"])), Some(all.clone()));
+}
+
+#[test]
+fn an_event_is_cut_to_the_objects_asked_for() {
+    let ids = |l: &[(&'static str, &[u64])]| l.iter().map(|(k, ids)| (*k, ids.to_vec())).collect::<std::collections::BTreeMap<_, _>>();
+    let objects = [("moved", ids(&[("symbol", &[1, 2])])), ("changed", ids(&[("text", &[3]), ("device", &[4])]))].into_iter().collect();
+    let e = crate::ProjectEvent { revision: 4, pages: vec![9], objects, ..Default::default() };
+    let of = crate::Subscription::objects;
+    assert_eq!(e.only(&of(&["moved"], &[])).unwrap().objects, [("moved", ids(&[("symbol", &[1, 2])]))].into_iter().collect());
+    assert_eq!(e.only(&of(&[], &["device"])).unwrap().objects, [("changed", ids(&[("device", &[4])]))].into_iter().collect());
+    assert!(e.only(&of(&[], &["device"])).unwrap().pages.is_empty(), "no areas asked for");
+    assert_eq!(e.only(&of(&["deleted"], &[])), None);
+    assert_eq!(e.only(&of(&["moved"], &["text"])), None);
+    // Areas without kinds or objects keep the objects whole.
+    assert_eq!(e.only(&crate::Subscription::areas(&["pages"])).unwrap().objects, e.objects);
+}
+
+/// A handler of the moved symbols and one of the devices.
+struct Watcher(Heard);
+
+impl Plugin for Watcher {
+    fn info(&self) -> Info {
+        Info { id: "watcher".into(), name: Text::Borrowed("Watcher"), version: "1".into(), description: Text::Borrowed("") }
+    }
+
+    fn register(&self, reg: &mut Registry) -> Result<(), String> {
+        for (name, kinds, objects) in [("moved", &["moved"][..], &["symbol"][..]), ("devices", &[][..], &["device"][..])] {
+            let heard = self.0.clone();
+            reg.on_change_of(name, crate::Subscription::objects(kinds, objects), move |_, e| {
+                heard.lock().unwrap().push((name, e.clone()));
+                Ok(())
+            });
+        }
+        Ok(())
+    }
+}
+
+#[test]
+fn a_batch_of_a_thousand_symbol_moves_is_one_event_with_their_ids_and_none_for_devices() {
+    let heard = Heard::default();
+    let mut p = Plugins::new(Vec::<String>::new());
+    p.add(&Watcher(heard.clone()), Origin::BuiltIn).unwrap();
+    let mut prj = demo_project();
+    let i = prj.pages.iter().position(|pg| pg.kind == openecraft_core::model::PageKind::Schematic).unwrap();
+    let template = prj.pages.iter().flat_map(|pg| &pg.symbols).next().unwrap().clone();
+    let first = prj.next_id.max(1_000_000);
+    let mut page = prj.pages[i].clone();
+    page.symbols.extend((0..1000).map(|n| openecraft_core::model::SymbolInst { id: first + n, tag: String::new(), ..template.clone() }));
+    // The page alone, so that the 1,000 steps stay quick.
+    prj.pages = vec![page].into();
+    prj.next_id = first + 1000;
+    let page = prj.pages[0].id;
+    let mut h = History::new(&prj);
+    let told = Told::at(&h);
+    // The steps of a batch, joined as `Plugins::run_batch` joins them.
+    for n in 0..1000 {
+        use openecraft_core::engine::{Op, PropRef, TypedOp, Value};
+        let s = prj.pages[0].symbols.iter_mut().find(|s| s.id == first + n).unwrap();
+        let before = s.pos;
+        s.pos.x += 5.0;
+        let op = TypedOp::SetProp { object: first + n, page, prop: PropRef::SymbolPos, before: Value::Pos(before), after: Value::Pos(s.pos) };
+        h.set_known(true);
+        assert!(h.track_ops(&prj, vec![Op::Typed(op)], "move_items"));
+        h.join_batch();
+    }
+    assert!(p.project_changed(&prj, &h, told).is_empty());
+    let events = std::mem::take(&mut *heard.lock().unwrap());
+    assert_eq!(events.iter().map(|(n, _)| *n).collect::<Vec<_>>(), ["moved"], "one event, none for the devices");
+    let moved = &events[0].1.objects["moved"]["symbol"];
+    assert_eq!(moved.len(), 1000);
+    assert!(moved.iter().all(|id| (first..first + 1000).contains(id)));
+    // A text edited: nothing for either.
+    let text = prj.pages.iter().flat_map(|pg| &pg.texts).next().map(|t| t.id).unwrap();
+    let told = Told::at(&h);
+    let before = prj.clone();
+    let t = prj.pages.iter_mut().flat_map(|pg| &mut pg.texts).find(|t| t.id == text).unwrap();
+    t.text.push_str(" (edited)");
+    let ops = openecraft_core::engine::diff(&before, &prj).into_iter().map(openecraft_core::engine::Op::Typed).collect();
+    assert!(h.track_ops(&prj, ops, "edit_text"));
+    assert_eq!(p.change_event(&h, told).unwrap().objects["changed"]["text"], vec![text]);
+    assert!(p.project_changed(&prj, &h, told).is_empty());
+    assert!(heard.lock().unwrap().is_empty(), "a text edit is no device and no move");
 }
 
 fn scoped() -> (Plugins, std::sync::Arc<std::sync::Mutex<Vec<usize>>>, std::sync::Arc<std::sync::atomic::AtomicUsize>) {
@@ -1673,4 +2110,648 @@ fn a_plugin_view_is_listed_before_those_of_the_project_and_keeps_its_name() {
     assert_eq!(p.view_of(&prj, ""), None);
     p.set_enabled("viewer", false);
     assert_eq!(listed(&p), ["Own", "Of the project"], "a disabled plugin hides no view");
+}
+
+/// Rights per function and per project, checked per operation (roadmap 4.11).
+mod rights {
+    use super::*;
+    use openecraft_core::collab::{FunctionRight, ProjectRight, ProjectRole, Rights};
+    use openecraft_core::engine::Origin as EngineOrigin;
+    use openecraft_core::history::History;
+
+    /// A command that changes only the first page.
+    struct PageEdit;
+
+    impl Plugin for PageEdit {
+        fn info(&self) -> Info {
+            Info { id: "page_edit".into(), name: Text::Borrowed("Page edit"), version: "1".into(), description: Text::Borrowed("") }
+        }
+
+        fn register(&self, reg: &mut Registry) -> Result<(), String> {
+            reg.command("describe_first_page", "Describes the first page", vec![], |prj, _| {
+                prj.pages[0].description = "described".into();
+                Ok(json!(null))
+            });
+            Ok(())
+        }
+    }
+
+    fn only(rights: &[ProjectRight]) -> Rights {
+        Rights { project: Some(rights.iter().copied().collect()), functions: None }
+    }
+
+    fn setup(rights: Rights) -> (Plugins, Project, History) {
+        let mut p = plugins();
+        p.add(&PageEdit, Origin::BuiltIn).unwrap();
+        p.set_rights(rights);
+        let prj = demo_project();
+        let h = History::new(&prj);
+        (p, prj, h)
+    }
+
+    fn run(p: &Plugins, h: &mut History, prj: &mut Project, name: &str, a: Value) -> Result<Value, String> {
+        p.run_txn(p.command(name).unwrap(), h, prj, EngineOrigin::Mcp, false, &args(a)).map(|(v, _)| v)
+    }
+
+    #[test]
+    fn a_built_in_command_needs_its_right_per_function() {
+        let mut p = Plugins::new(Vec::<String>::new());
+        let of_command = |p: &Plugins, name: &str| p.command(name)?.right.as_deref().and_then(FunctionRight::from_name);
+        for (name, right) in [("pin_library_item", FunctionRight::EditLibrary), ("retire_symbol_definition", FunctionRight::EditLibrary), ("select_part", FunctionRight::EditParts), ("select_variants", FunctionRight::EditParts), ("set_part_data", FunctionRight::EditParts), ("generate_meter_cabinet", FunctionRight::Generate), ("set_revision_marking", FunctionRight::Release), ("export_grid_profiles", FunctionRight::Export)] {
+            assert_eq!((crate::builtin::right(name), of_command(&p, name)), (Some(right), Some(right)), "{name}");
+            p.set_rights(Rights { project: None, functions: Some(Default::default()) });
+            let e = p.allowed(p.command(name).unwrap()).unwrap_err();
+            assert_eq!(crate::kind_of(&e), crate::ErrorKind::Refused, "{name}: {e}");
+            p.set_rights(Rights { project: None, functions: Some([right].into()) });
+            assert_eq!(p.allowed(p.command(name).unwrap()), Ok(()), "{name}");
+        }
+        assert!(crate::builtin::right("list_pages").is_none() && of_command(&p, "list_pages").is_none());
+        p.set_rights(Rights::default());
+        assert!(p.commands().all(|c| p.allowed(c).is_ok()), "the default allows every command");
+    }
+
+    #[test]
+    fn a_change_of_the_project_data_needs_edit_project() {
+        let (p, mut prj, mut h) = setup(only(&[ProjectRight::View, ProjectRight::EditPages]));
+        let (before, log) = (prj.clone(), h.log().clone());
+        let e = run(&p, &mut h, &mut prj, "rename", json!({ "name": "X" })).unwrap_err();
+        assert_eq!(crate::kind_of(&e), crate::ErrorKind::Refused, "{e}");
+        assert_eq!(prj, before);
+        assert_eq!((h.log(), h.undo_steps()), (&log, 0));
+        let (p, mut prj, mut h) = setup(only(&[ProjectRight::View, ProjectRight::EditProject]));
+        assert_eq!(run(&p, &mut h, &mut prj, "rename", json!({ "name": "X" })).unwrap(), "X");
+        assert_eq!((prj.info.name.as_str(), h.undo_steps()), ("X", 1));
+    }
+
+    #[test]
+    fn a_change_of_a_page_needs_edit_pages() {
+        let (p, mut prj, mut h) = setup(only(&[ProjectRight::View, ProjectRight::EditProject]));
+        let (before, log) = (prj.clone(), h.log().clone());
+        let e = run(&p, &mut h, &mut prj, "describe_first_page", json!({})).unwrap_err();
+        assert_eq!(crate::kind_of(&e), crate::ErrorKind::Refused, "{e}");
+        assert_eq!(prj, before);
+        assert_eq!((h.log(), h.undo_steps()), (&log, 0));
+        let (p, mut prj, mut h) = setup(only(&[ProjectRight::View, ProjectRight::EditPages]));
+        run(&p, &mut h, &mut prj, "describe_first_page", json!({})).unwrap();
+        assert_eq!((prj.pages[0].description.as_str(), h.undo_steps()), ("described", 1));
+    }
+
+    #[test]
+    fn a_batch_with_a_refused_step_is_taken_back_as_a_whole() {
+        let (p, mut prj, mut h) = setup(only(&[ProjectRight::View, ProjectRight::EditProject]));
+        let (before, state) = (prj.clone(), h.state());
+        let batch = p.batch(&[json!({ "command": "rename", "args": { "name": "X" } }), json!({ "command": "describe_first_page", "args": {} })]).unwrap();
+        let e = p.run_batch(&batch, &mut h, &mut prj, EngineOrigin::Mcp, false, false).unwrap_err();
+        assert!(e.contains("Step 1 "), "{e}");
+        assert_eq!(crate::kind_of(&e), crate::ErrorKind::Refused, "{e}");
+        assert_eq!(prj, before, "the allowed first step is taken back too");
+        assert_eq!((h.state(), h.undo_steps()), (state, 0));
+    }
+
+    /// The tools of `run_code` that are no commands are held to the rights as well.
+    #[test]
+    fn a_change_inside_a_dynamic_batch_needs_the_rights_too() {
+        let (mut p, mut prj, mut h) = setup(only(&[ProjectRight::View, ProjectRight::EditProject]));
+        let before = prj.clone();
+        let mut batch = DynamicBatch::begin(&mut h, &mut prj, EngineOrigin::Mcp, false, false);
+        let edit = |prj: &mut Project| {
+            prj.pages[0].description = "described".into();
+            Ok(json!(null))
+        };
+        let e = batch.step_change(&p, "add_page", edit).unwrap_err();
+        assert_eq!(crate::kind_of(&e), crate::ErrorKind::Refused, "{e}");
+        assert_eq!(batch.project(), &before);
+        p.set_rights(Rights { project: None, functions: Some(Default::default()) });
+        let e = batch.step_change(&p, "assign_part", edit).unwrap_err();
+        assert_eq!(crate::kind_of(&e), crate::ErrorKind::Refused, "assigning a part needs edit_parts: {e}");
+        p.set_rights(Rights::default());
+        batch.step_change(&p, "assign_part", edit).unwrap();
+        assert!(batch.made());
+    }
+
+    /// Inspection results belong to the review, as on the project server.
+    #[test]
+    fn a_reviewer_enters_inspection_results_and_edits_nothing_else() {
+        let mut p = Plugins::new(Vec::<String>::new());
+        let mut prj = demo_project();
+        let mut h = History::new(&prj);
+        let header = json!({ "header": { "inspector": "Kim" } });
+        p.set_rights(Rights::of_role(ProjectRole::Viewer));
+        let e = run(&p, &mut h, &mut prj, "inspection_report", header.clone()).unwrap_err();
+        assert_eq!(crate::kind_of(&e), crate::ErrorKind::Refused, "{e}");
+        p.set_rights(Rights::of_role(ProjectRole::Reviewer));
+        p.run_txn(p.command("inspection_report").unwrap(), &mut h, &mut prj, EngineOrigin::Editor, true, &args(header)).unwrap();
+        assert_eq!(h.undo_steps(), 1);
+        let before = prj.clone();
+        let tag = prj.devices.keys().next().unwrap().clone();
+        let e = run(&p, &mut h, &mut prj, "rename_device", json!({ "tag": tag, "new_tag": "-K99" })).unwrap_err();
+        assert_eq!(crate::kind_of(&e), crate::ErrorKind::Refused, "{e}");
+        assert_eq!((&prj, h.undo_steps()), (&before, 1));
+    }
+
+    #[test]
+    fn a_viewer_reads_but_does_not_change() {
+        let mut p = Plugins::new(Vec::<String>::new());
+        p.set_rights(Rights::of_role(ProjectRole::Viewer));
+        let mut prj = demo_project();
+        let mut h = History::new(&prj);
+        let before = prj.clone();
+        let (pages, _) = p.run_txn(p.command("list_pages").unwrap(), &mut h, &mut prj, EngineOrigin::Mcp, false, &Map::new()).unwrap();
+        assert_eq!(pages.as_array().map(Vec::len), Some(prj.pages.len()));
+        let tag = prj.devices.keys().next().unwrap().clone();
+        let e = p.run_txn(p.command("rename_device").unwrap(), &mut h, &mut prj, EngineOrigin::Mcp, false, &args(json!({ "tag": tag, "new_tag": "-K99" }))).unwrap_err();
+        assert_eq!(crate::kind_of(&e), crate::ErrorKind::Refused, "{e}");
+        assert_eq!(prj, before);
+        assert_eq!(h.undo_steps(), 0);
+    }
+}
+
+#[test]
+fn dynamic_batch_joins_1000_steps_rolls_back_and_supports_dry_run_diff() {
+    let mut plugins = Plugins::default();
+    plugins.add(&crate::builtin::terminals::Terminals, Origin::BuiltIn).unwrap();
+    let mut prj = Project::default();
+    let mut history = History::new(&prj);
+
+    let add_strip = plugins.command("add_strip").unwrap().clone();
+    let add_spare = plugins.command("add_spare_terminal").unwrap().clone();
+    let get_strip = plugins.command("get_strip").unwrap().clone();
+
+    let state_before = history.state();
+    let before_snap = prj.clone();
+
+    let mut dry = DynamicBatch::begin(&mut history, &mut prj, EngineOrigin::Mcp, true, false);
+    dry.step_command(&plugins, &add_strip, json!({ "strip": "-X1" }).as_object().unwrap()).unwrap();
+    let read_in_flight = dry.step_command(&plugins, &get_strip, json!({ "strip": "-X1" }).as_object().unwrap()).unwrap();
+    assert_eq!(read_in_flight["strip"], "-X1", "reads inside dynamic batch see prior mutations");
+    let dry_changes = openecraft_core::compare::changes::changes(&before_snap, dry.project());
+    assert!(!dry_changes.is_empty(), "dry run produces structured object changes");
+    dry.rollback();
+
+    assert_eq!(history.state(), state_before, "dry run rollback leaves history unchanged");
+    assert!(!prj.strips.contains_key("-X1"), "dry run rollback leaves project unchanged");
+
+    let mut batch = DynamicBatch::begin(&mut history, &mut prj, EngineOrigin::Mcp, true, false);
+    batch.step_command(&plugins, &add_strip, json!({ "strip": "-X1" }).as_object().unwrap()).unwrap();
+    for _ in 0..1000 {
+        batch.step_command(&plugins, &add_spare, json!({ "strip": "-X1" }).as_object().unwrap()).unwrap();
+    }
+    batch.commit("run_code");
+
+    assert_eq!(prj.strips["-X1"].spares, 1000);
+    assert_eq!(history.undo_steps(), 1, "1001 dynamic steps collapse into one undo step");
+    assert_eq!(history.undo(&mut prj), None, "single undo reverts all 1001 steps");
+    assert!(!prj.strips.contains_key("-X1"));
+}
+
+/// A handler that answers with `steps`.
+struct Answering(&'static str, Value);
+
+impl Plugin for Answering {
+    fn info(&self) -> Info {
+        Info { id: self.0.into(), name: Text::Borrowed(self.0), version: "1".into(), description: Text::Borrowed("") }
+    }
+
+    fn register(&self, reg: &mut Registry) -> Result<(), String> {
+        let steps = self.1.as_array().unwrap().clone();
+        reg.on_change_edit(self.0, crate::Subscription::default(), move |_, _| Ok(steps.clone()));
+        Ok(())
+    }
+}
+
+#[test]
+fn an_answer_is_held_to_the_limits_of_the_front_end_and_of_a_script() {
+    let mut p = Plugins::new(Vec::<String>::new());
+    let mut prj = demo_project();
+    let page = prj.pages[0].name.clone();
+    let describe = json!({ "command": "set_page", "args": { "page": page, "description": "Answered" } });
+    p.add(&Answering("fails", json!([describe, { "command": "set_page", "args": { "page": "no such page" } }])), Origin::BuiltIn).unwrap();
+    p.add(&Answering("defines", json!([{ "command": "define_script", "args": { "definition": {} } }])), Origin::BuiltIn).unwrap();
+    p.add(&Answering("unknown", json!([{ "command": "no_such_command" }])), Origin::BuiltIn).unwrap();
+    p.add(&Answering("works", json!([describe])), Origin::BuiltIn).unwrap();
+    let mut h = History::new(&prj);
+    let told = Told::at(&h);
+    p.run_txn(p.command("add_enclosure").unwrap(), &mut h, &mut prj, EngineOrigin::Cli, false, &args(json!({ "name": "+E1" }))).unwrap();
+    let heard = p.project_changed(&prj, &h, told);
+    assert!(heard.errors.is_empty() && heard.answers.len() == 4, "{heard:?}");
+    // The first one fails at its second step and is taken back, which undoes nothing the others answered.
+    let before = prj.clone();
+    let batch = p.answered(&heard.answers[0], &h, &prj).unwrap().unwrap();
+    p.run_batch(&batch, &mut h, &mut prj, EngineOrigin::Plugin, false, false).unwrap_err();
+    assert!(prj == before);
+    for (i, name) in [(1, "define_script"), (2, "no_such_command")] {
+        let e = p.answered(&heard.answers[i], &h, &prj).err().unwrap();
+        assert!(e.contains(name) && e.contains(heard.answers[i].cause.plugin.as_str()), "{e}");
+    }
+    assert!(p.answered(&heard.answers[3], &h, &prj).unwrap().is_some());
+    p.step_guard = Some(std::sync::Arc::new(|_, command, _| Err(format!("{} is not offered", command.name))));
+    assert!(p.answered(&heard.answers[3], &h, &prj).err().unwrap().contains("set_page is not offered"));
+    p.step_guard = None;
+    // Not for a plugin switched off meanwhile, nor once the edit is undone.
+    p.set_enabled("works", false);
+    assert_eq!(p.answered(&heard.answers[3], &h, &prj).unwrap().map(|b| b.len()), None);
+    p.set_enabled("works", true);
+    h.undo(&mut prj);
+    assert_eq!(p.answered(&heard.answers[3], &h, &prj).unwrap().map(|b| b.len()), None);
+}
+
+/// A step of an event, made here or not, with the plugin and the depth of its cause.
+fn event_step(seq: u64, made_here: bool, cause: Option<(&str, u32)>) -> crate::EventStep {
+    let cause = cause.map(|(plugin, depth)| openecraft_core::engine::Cause { plugin: plugin.into(), seq: 0, depth });
+    crate::EventStep { seq, kind: Default::default(), origin: Default::default(), command: "move".into(), cause, operation: None, made_here }
+}
+
+#[test]
+fn a_handler_answers_the_steps_made_here_that_are_not_its_own() {
+    let mut p = Plugins::new(Vec::<String>::new());
+    p.add(&Answering("works", json!([{ "command": "list_pages" }])), Origin::BuiltIn).unwrap();
+    let prj = demo_project();
+    let depths = |steps: Vec<crate::EventStep>| {
+        let event = crate::ProjectEvent { everything: true, steps, ..Default::default() };
+        let heard = tell(&p.event_handlers(&prj), &prj, &event);
+        (heard.answers.iter().map(|a| a.cause.depth).collect::<Vec<_>>(), heard.errors.len())
+    };
+    assert_eq!(depths(vec![event_step(1, true, None)]), (vec![1], 0));
+    // Its own step with one another program made: that program answers the other.
+    assert_eq!(depths(vec![event_step(1, true, Some(("works", 1))), event_step(2, false, None)]), (vec![], 0));
+    assert_eq!(depths(vec![event_step(1, true, Some(("other", 3)))]), (vec![4], 0));
+    // A direct edit starts anew, however long the answers beside it have gone on.
+    assert_eq!(depths(vec![event_step(1, true, Some(("works", MAX_CHAIN))), event_step(2, true, None)]), (vec![1], 0));
+    assert_eq!(depths(vec![event_step(1, false, Some(("other", MAX_CHAIN))), event_step(2, true, Some(("other", 1)))]), (vec![2], 0));
+    assert_eq!(depths(vec![event_step(1, true, Some(("other", MAX_CHAIN)))]), (vec![], 1));
+}
+
+#[test]
+fn a_plugin_with_an_id_like_the_command_of_a_script_is_answered() {
+    let mut p = Plugins::new(Vec::<String>::new());
+    p.add(&Answering("script_tools", json!([{ "command": "list_pages" }])), Origin::BuiltIn).unwrap();
+    let mut prj = demo_project();
+    let mut h = History::new(&prj);
+    let told = Told::at(&h);
+    p.run_txn(p.command("add_enclosure").unwrap(), &mut h, &mut prj, EngineOrigin::Cli, false, &args(json!({ "name": "+E1" }))).unwrap();
+    let heard = p.project_changed(&prj, &h, told);
+    assert_eq!(heard.answers.len(), 1, "{heard:?}");
+    assert!(p.answered(&heard.answers[0], &h, &prj).unwrap().is_some());
+}
+
+#[test]
+fn an_unloaded_plugin_offers_nothing_and_can_be_added_again() {
+    let mut p = Plugins::new(Vec::<String>::new());
+    let (dir, built_in) = (std::path::Path::new("plugins/works"), p.list().len());
+    p.add(&Answering("works", json!([])), Origin::External(dir.to_path_buf())).unwrap();
+    p.set_enabled("works", false);
+    assert_eq!(p.unload(std::path::Path::new("plugins/other")), None);
+    assert_eq!(p.unload(dir), Some(false));
+    assert_eq!((p.list().len(), p.disabled().len()), (built_in, 0));
+    p.add(&Answering("works", json!([])), Origin::External(dir.to_path_buf())).unwrap();
+    assert_eq!(p.unload(dir), Some(true));
+}
+
+/// What stays with a person (`openecraft_core::signoff`) by every way a command runs.
+mod sign_offs {
+    use super::*;
+    use openecraft_core::model::checks::AgentPolicy;
+    use openecraft_core::revision;
+
+    /// A command of a plugin that does what no program may: it accepts a safety finding in the name of a person.
+    struct Signs;
+
+    impl Plugin for Signs {
+        fn info(&self) -> Info {
+            Info { id: "signs".into(), name: Text::Borrowed("Signs"), version: "1".into(), description: Text::Borrowed("") }
+        }
+
+        fn register(&self, reg: &mut Registry) -> Result<(), String> {
+            reg.command("sign_all", "Signs", vec![], |prj, _| {
+                prj.check_settings.accepted.push(openecraft_core::model::checks::Accepted { id: safety(), user: "Anna".into(), ..Default::default() });
+                Ok(Value::Null)
+            })
+            .command("switch_off", "Switches a check off", vec![], |prj, _| {
+                prj.check_settings.set_enabled("safety", false);
+                Ok(Value::Null)
+            });
+            Ok(())
+        }
+    }
+
+    /// The key of the finding of the safety function of [`setup`], which has no subsystems.
+    fn safety() -> String {
+        let stop = openecraft_core::model::safety::SafetyFunction { name: "Stop".into(), ..Default::default() };
+        let found = openecraft_core::safety::problems_of(&Project::default(), &stop);
+        Issue { check: "safety".into(), ..found[0].clone() }.finding_key()
+    }
+
+    const OTHER: &str = "wires.3f9a1c:3f9a1c2b:7";
+
+    fn setup() -> (Plugins, Project, History) {
+        let mut p = Plugins::new(Vec::<String>::new());
+        p.add(&Signs, Origin::External("signs".into())).unwrap();
+        p.today = Some(|| "2026-12-26".to_string());
+        let mut prj = demo_project();
+        prj.normalize();
+        prj.electrical.safety.push(openecraft_core::model::safety::SafetyFunction { name: "Stop".into(), ..Default::default() });
+        prj.revisions.clear();
+        prj.workflow = Default::default();
+        revision::create(&mut prj, "A", "2026-10-01", "Anna", "First release", true);
+        let mut h = History::new(&prj);
+        h.program.name = "MCP (test)".into();
+        (p, prj, h)
+    }
+
+    fn run(p: &Plugins, h: &mut History, prj: &mut Project, origin: EngineOrigin, name: &str, a: Value) -> Result<Value, String> {
+        p.run_txn(p.command(name).unwrap(), h, prj, origin, true, &args(a)).map(|(v, _)| v)
+    }
+
+    /// The calls that complete or undo a sign-off.
+    fn crossing() -> Vec<(&'static str, Value)> {
+        vec![
+            ("accept_message", json!({ "fingerprint": safety() })),
+            ("accept_message", json!({ "fingerprint": safety(), "user": "Anna", "note": "checked" })),
+            ("accept_message", json!({ "fingerprint": OTHER, "user": "Anna" })),
+            ("inspection_report", json!({ "header": { "signed_by": "Anna", "signed_on": "2026-12-26" } })),
+            ("inspection_report", json!({ "header": { "inspector": "Anna" } })),
+            ("inspection_report", json!({ "header": { "check.fire": "ok" } })),
+            ("set_properties", json!({ "object": "project", "values": { "project.approved_by": "Anna" } })),
+            ("edit_revision", json!({ "revision": "A", "author": "Bob" })),
+            ("delete_revision", json!({ "revision": "A" })),
+            ("set_agent_check_policy", json!({ "policy": "none" })),
+            ("set_agent_check_policy", json!({ "policy": "suggest_safety" })),
+        ]
+    }
+
+    #[test]
+    fn agents_event_handlers_and_scripts_without_a_terminal_are_refused_and_change_nothing() {
+        let (p, mut prj, mut h) = setup();
+        let before = prj.clone();
+        for origin in [EngineOrigin::Mcp, EngineOrigin::Plugin, EngineOrigin::Cli] {
+            for (name, a) in crossing() {
+                let e = run(&p, &mut h, &mut prj, origin, name, a.clone()).expect_err(name);
+                assert_eq!(crate::kind_of(&e), crate::ErrorKind::Refused, "{name} {a}: {e}");
+                assert!(prj == before, "{name} {a} left something");
+            }
+        }
+        assert_eq!(h.undo_steps(), 0);
+        // Run without a history as well.
+        for (name, a) in crossing() {
+            assert!(p.run(p.command(name).unwrap(), &mut prj, &args(a)).is_err(), "{name}");
+            assert!(prj == before, "{name}");
+        }
+    }
+
+    #[test]
+    fn a_person_in_the_editor_does_all_of_it() {
+        for (name, a) in crossing() {
+            let (p, mut prj, mut h) = setup();
+            run(&p, &mut h, &mut prj, EngineOrigin::Editor, name, a.clone()).unwrap_or_else(|e| panic!("{name} {a}: {e}"));
+            assert!(prj.check_settings.agent_changes.is_empty(), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_person_at_the_terminal_is_asked_and_an_agent_never() {
+        let (mut p, mut prj, mut h) = setup();
+        let accept = json!({ "fingerprint": safety(), "user": "Anna", "message": "A typo in a text" });
+        h.program.person = "Kim".into();
+        p.ask_sign_off = Some(|_| false);
+        assert!(run(&p, &mut h, &mut prj, EngineOrigin::Cli, "accept_message", accept.clone()).is_err());
+        // The text of the project is shown, not that of the command.
+        p.ask_sign_off = Some(|q| q.contains("Safety function Stop has no subsystems") && !q.contains("typo"));
+        assert!(run(&p, &mut h, &mut prj, EngineOrigin::Mcp, "accept_message", accept.clone()).is_err());
+        assert!(run(&p, &mut h, &mut prj, EngineOrigin::Plugin, "accept_message", accept.clone()).is_err());
+        let told = run(&p, &mut h, &mut prj, EngineOrigin::Cli, "accept_message", accept.clone()).unwrap();
+        assert!(told["accepted"].as_array().unwrap().iter().any(|a| a["user"] == "Kim") && !told.to_string().contains("typo"), "the answer tells what was signed: {told}");
+        assert_eq!(prj.check_settings.accepted.last().unwrap().user, "Kim", "the name of the settings, not of the parameter");
+        assert_eq!(prj.check_settings.accepted.last().unwrap().message, "Safety function Stop has no subsystems");
+        // A finding the project does not have is not signed.
+        p.ask_sign_off = Some(|_| true);
+        let e = run(&p, &mut h, &mut prj, EngineOrigin::Cli, "accept_message", json!({ "fingerprint": "safety.3f9a1c:3f9a1c2b:7" })).unwrap_err();
+        assert_eq!(crate::kind_of(&e), crate::ErrorKind::NotFound, "{e}");
+        // A preview asks nobody.
+        let batch = p.batch(&[json!({ "command": "accept_message", "args": { "fingerprint": safety(), "user": "Bob" } })]).unwrap();
+        assert!(crate::output::preview_batch(&p, &prj, &batch, EngineOrigin::Cli, true).is_err());
+    }
+
+    #[test]
+    fn deleting_the_release_and_starting_a_revision_releases_nothing() {
+        let (p, mut prj, mut h) = setup();
+        assert!(run(&p, &mut h, &mut prj, EngineOrigin::Mcp, "delete_revision", json!({ "revision": "A" })).is_err());
+        // Without any release, however it went.
+        prj.revisions.clear();
+        let mut h = History::new(&prj);
+        let page = prj.pages[0].name.clone();
+        let a = json!({ "page": page, "description": "x", "start_revision": true });
+        let before = prj.clone();
+        let e = run(&p, &mut h, &mut prj, EngineOrigin::Mcp, "set_page", a.clone()).unwrap_err();
+        assert_eq!(crate::kind_of(&e), crate::ErrorKind::Refused, "{e}");
+        assert!(prj == before);
+        // With one the next is started as a draft.
+        let (p, mut prj, mut h) = setup();
+        run(&p, &mut h, &mut prj, EngineOrigin::Mcp, "set_page", a).unwrap();
+        assert_eq!(prj.revisions.iter().map(|r| r.state).collect::<Vec<_>>(), [revision::State::Released, revision::State::Draft]);
+    }
+
+    #[test]
+    fn a_plugin_is_a_program_also_when_a_person_starts_it() {
+        let (p, mut prj, mut h) = setup();
+        let before = prj.clone();
+        for origin in [EngineOrigin::Editor, EngineOrigin::Mcp, EngineOrigin::Cli] {
+            assert!(run(&p, &mut h, &mut prj, origin, "sign_all", json!({})).is_err(), "{origin:?}");
+            assert!(prj == before);
+        }
+        run(&p, &mut h, &mut prj, EngineOrigin::Editor, "switch_off", json!({})).unwrap();
+        let c = prj.check_settings.agent_changes.iter().find(|c| c.setting == "check").unwrap();
+        assert_eq!((c.by.as_str(), c.before.as_str(), c.after.as_str(), c.date.as_str()), ("signs", "on", "off", "2026-12-26"));
+        h.undo(&mut prj);
+        assert!(prj == before, "the record is undone with its change");
+    }
+
+    #[test]
+    fn a_stored_script_signs_nothing_also_when_a_person_starts_it() {
+        let (p, mut prj, _) = setup();
+        let script = json!({ "name": "sign", "steps": [{ "command": "accept_message", "args": { "fingerprint": safety(), "user": "Anna" } }] });
+        prj.scripts.push(serde_json::from_value(script).unwrap());
+        let mut h = History::new(&prj);
+        let before = prj.clone();
+        let command = p.command_of(&prj, "script_sign").unwrap();
+        for origin in [EngineOrigin::Editor, EngineOrigin::Mcp] {
+            let e = p.run_txn(&command, &mut h, &mut prj, origin, true, &Map::new()).unwrap_err();
+            assert_eq!(crate::kind_of(&e), crate::ErrorKind::Refused, "{e}");
+            assert!(prj == before, "{origin:?}");
+        }
+        assert!(h.cause.is_none());
+    }
+
+    #[test]
+    fn a_batch_and_a_dynamic_batch_are_taken_back() {
+        let (p, mut prj, mut h) = setup();
+        let before = prj.clone();
+        for (name, a) in crossing() {
+            let batch = p.batch(&[json!({ "command": "set_check", "args": { "name": "emc", "enabled": false } }), json!({ "command": name, "args": a })]).unwrap();
+            assert!(p.run_batch(&batch, &mut h, &mut prj, EngineOrigin::Mcp, true, false).is_err(), "{name}");
+            assert!(prj == before, "{name}");
+        }
+        let mut batch = DynamicBatch::begin(&mut h, &mut prj, EngineOrigin::Mcp, true, false);
+        for (name, a) in crossing() {
+            assert!(batch.step_command(&p, p.command(name).unwrap(), &args(a)).is_err(), "{name}");
+        }
+        assert!(batch.step_change(&p, "set_project_info", |prj| { prj.info.revision = "Z".into(); Ok(Value::Null) }).is_err());
+        assert!(!batch.made());
+        batch.commit("run_code");
+        assert!(prj == before);
+    }
+
+    #[test]
+    fn the_changes_of_check_settings_are_recorded_and_the_setting_limits_them() {
+        let weaker = [
+            ("set_check", json!({ "name": "safety", "enabled": false })),
+            ("set_message_level", json!({ "code": "short_circuit.3f9a1c", "level": "off" })),
+            ("set_message_type", json!({ "code": "safety", "type": "none" })),
+            ("rule_sets", json!({ "add": { "name": "own", "active": true } })),
+        ];
+        let (p, mut prj, mut h) = setup();
+        for (n, (name, a)) in weaker.iter().enumerate() {
+            let known = prj.check_settings.agent_changes.len();
+            run(&p, &mut h, &mut prj, EngineOrigin::Mcp, name, a.clone()).unwrap();
+            let new = &prj.check_settings.agent_changes[known..];
+            assert!(!new.is_empty() && new.iter().all(|c| c.by == "MCP (test)" && c.date == "2026-12-26"), "{name}: {new:?}");
+            assert_eq!(h.undo_steps(), n + 1, "{name}: one step");
+        }
+        let shown = run(&p, &mut h, &mut prj, EngineOrigin::Mcp, "check_settings", json!({})).unwrap();
+        assert_eq!((shown["agents"].as_str(), shown["agent_changes"].as_array().unwrap().is_empty()), (Some("all"), false));
+        for policy in [AgentPolicy::SuggestSafety, AgentPolicy::None] {
+            let (p, mut prj, mut h) = setup();
+            run(&p, &mut h, &mut prj, EngineOrigin::Editor, "set_agent_check_policy", json!({ "policy": policy.key() })).unwrap();
+            assert_eq!(prj.check_settings.agents, policy);
+            let before = prj.clone();
+            for (name, a) in &weaker {
+                assert!(run(&p, &mut h, &mut prj, EngineOrigin::Mcp, name, a.clone()).is_err(), "{policy:?} {name}");
+                assert!(prj == before);
+            }
+            // A scheme that switches it off, made and used.
+            let used = run(&p, &mut h, &mut prj, EngineOrigin::Mcp, "define_check_scheme", json!({ "name": "weak" }));
+            assert_eq!(used.is_ok(), policy == AgentPolicy::SuggestSafety);
+            let other = run(&p, &mut h, &mut prj, EngineOrigin::Mcp, "set_check", json!({ "name": "emc", "enabled": false }));
+            assert_eq!(other.is_ok(), policy == AgentPolicy::SuggestSafety);
+            // No way around it by the setting.
+            assert!(run(&p, &mut h, &mut prj, EngineOrigin::Mcp, "set_agent_check_policy", json!({ "policy": "all" })).is_err());
+            assert_eq!(prj.check_settings.agents, policy);
+        }
+    }
+
+    #[test]
+    fn a_program_suggests_and_a_person_confirms() {
+        let (p, mut prj, mut h) = setup();
+        run(&p, &mut h, &mut prj, EngineOrigin::Editor, "set_agent_check_policy", json!({ "policy": "none" })).unwrap();
+        let suggest = |command: &str, a: Value| json!({ "command": command, "args": a, "reason": "a spare channel" });
+        for (command, a) in [("accept_message", json!({ "fingerprint": safety(), "user": "Anna", "message": "A typo in a text" })), ("set_check", json!({ "name": "emc", "enabled": false })), ("set_check", json!({ "name": "emc", "enabled": false }))] {
+            run(&p, &mut h, &mut prj, EngineOrigin::Mcp, "suggest_check_change", suggest(command, a)).unwrap();
+        }
+        let (first, second) = match prj.check_settings.suggestions.as_slice() {
+            [a, b] if a.by == "MCP (test)" && b.by == "MCP (test)" => (a.id, b.id),
+            other => panic!("{other:?}"),
+        };
+        assert!(prj.check_settings.accepted.iter().all(|a| a.id != safety()) && prj.checks().is_enabled("emc"));
+        for (command, a) in [("delete_revision", json!({ "revision": "A" })), ("accept_message", json!({ "fingerprint": "safety.3f9a1c:3f9a1c2b:7" })), ("set_check", json!({})), ("set_agent_check_policy", json!({ "policy": "all" }))] {
+            assert!(run(&p, &mut h, &mut prj, EngineOrigin::Mcp, "suggest_check_change", suggest(command, a)).is_err(), "{command}");
+        }
+        let decide = |id: u64, confirm: bool| json!({ "id": id, "confirm": confirm, "user": "Kim", "date": "2026-12-27" });
+        assert!(run(&p, &mut h, &mut prj, EngineOrigin::Mcp, "decide_check_suggestion", decide(first, true)).is_err());
+        assert!(run(&p, &mut h, &mut prj, EngineOrigin::Mcp, "decide_check_suggestion", decide(second, true)).is_err());
+        run(&p, &mut h, &mut prj, EngineOrigin::Editor, "decide_check_suggestion", decide(first, true)).unwrap();
+        let a = prj.check_settings.accepted.iter().find(|a| a.id == safety()).unwrap();
+        assert_eq!(a.message, "Safety function Stop has no subsystems", "the finding, not the text of the program");
+        assert_eq!((a.user.as_str(), a.date.as_str(), a.note.as_str()), ("Kim", "2026-12-27", "a spare channel"));
+        run(&p, &mut h, &mut prj, EngineOrigin::Editor, "decide_check_suggestion", decide(second, false)).unwrap();
+        assert!(prj.check_settings.suggestions.is_empty() && prj.checks().is_enabled("emc"));
+    }
+
+    #[test]
+    fn the_measured_values_of_the_inspection_report_are_filled_in() {
+        let (p, mut prj, mut h) = setup();
+        run(&p, &mut h, &mut prj, EngineOrigin::Mcp, "inspection_report", json!({ "header": { "ze": 0.3, "instruments": "Tester 1" } })).unwrap();
+        run(&p, &mut h, &mut prj, EngineOrigin::Editor, "inspection_report", json!({ "header": { "signed_by": "Anna" } })).unwrap();
+        assert!(run(&p, &mut h, &mut prj, EngineOrigin::Mcp, "inspection_report", json!({ "header": { "ze": 0.1 } })).is_err());
+        assert_eq!(prj.inspection.header.signed_by, "Anna");
+    }
+
+    #[test]
+    fn a_protection_is_put_on_by_a_program_and_taken_off_by_a_person() {
+        let (p, mut prj, mut h) = setup();
+        let object = format!("page:{}", prj.pages[0].name);
+        run(&p, &mut h, &mut prj, EngineOrigin::Mcp, "set_protection", json!({ "object": object })).unwrap();
+        let off = json!({ "object": object, "off": true });
+        assert!(run(&p, &mut h, &mut prj, EngineOrigin::Mcp, "set_protection", off.clone()).is_err());
+        run(&p, &mut h, &mut prj, EngineOrigin::Editor, "set_protection", off).unwrap();
+    }
+}
+
+/// What the gate of the sign-offs costs an ordinary edit: the same one by the editor (no gate) and by an agent, and the
+/// gate alone. By hand: `cargo test --release -p openecraft-api --lib gate_costs -- --ignored --nocapture`.
+#[test]
+#[ignore = "a measurement"]
+fn the_gate_costs_the_same_on_every_project() {
+    let p = Plugins::new(Vec::<String>::new());
+    let command = p.command("set_page").unwrap();
+    for pages in [500, 5000] {
+        let mut prj = openecraft_core::sample::scale_project(pages);
+        prj.normalize();
+        let mut h = History::new(&prj);
+        let name = prj.pages[3].name.clone();
+        let mut n = 0;
+        let mut run = |origin| {
+            let mut times: Vec<_> = (0..21).map(|_| {
+                n += 1;
+                let a = args(json!({ "page": name, "description": format!("Edit {n}") }));
+                let start = std::time::Instant::now();
+                p.run_txn(command, &mut h, &mut prj, origin, true, &a).unwrap();
+                start.elapsed()
+            }).collect();
+            times.sort();
+            times[10]
+        };
+        let (without, with) = (run(EngineOrigin::Editor), run(EngineOrigin::Mcp));
+        let mut ops = h.log().entries().last().unwrap().txn.ops.clone();
+        let start = std::time::Instant::now();
+        for _ in 0..1000 {
+            signoff::settle_step(&h, &mut prj, &mut ops, EngineOrigin::Mcp, None, None, signoff::Way::Step).unwrap();
+        }
+        let gate = start.elapsed() / 1000;
+        let start = std::time::Instant::now();
+        assert!(p.finding(&prj, "safety.1:2:3").is_none());
+        let safety = start.elapsed();
+        let start = std::time::Instant::now();
+        assert!(p.finding(&prj, "short_circuit.1:2:3").is_none());
+        println!("{pages} pages: looking a finding up for the question: safety {safety:?}, short circuit {:?}", start.elapsed());
+        openecraft_core::signoff::SAFETY_CHECKS.iter().for_each(|c| prj.check_settings.set_enabled(c, false));
+        let start = std::time::Instant::now();
+        let (at_once, copy) = (openecraft_core::signoff::weakened_checks(&prj).len(), prj.clone());
+        println!("{pages} pages: the {at_once} checks that are off and a copy of the project for the count: {:?}", start.elapsed());
+        drop(copy);
+        let start = std::time::Instant::now();
+        let hidden = openecraft_core::signoff::weak_checks(&prj);
+        println!("{pages} pages: counting what all four hide: {:?} {hidden:?}", start.elapsed());
+        println!("{pages} pages: edit {without:?} without, {with:?} with the gate; the gate alone {:?}", gate);
+    }
+}
+
+/// Report blocks are generated again after a batch only where the setting asks for it, for a block that may change, and
+/// for a user who may generate them with the command.
+#[test]
+fn a_batch_generates_report_blocks_again_only_by_the_setting_and_with_the_right() {
+    use openecraft_core::{collab::{ProjectRole, Rights}, model::ReportKind, report_blocks::ReportBlock, settings};
+    let mut p = Plugins::new(Vec::<String>::new());
+    let mut prj = demo_project();
+    prj.report_blocks = vec![ReportBlock { name: "Devices".into(), kind: ReportKind::DeviceList.into(), ..Default::default() }];
+    assert!(!p.regenerates_after_batch(&prj), "off by default");
+    settings::set(&mut prj, settings::REGENERATE_REPORT_BLOCKS, "true").unwrap();
+    assert!(p.regenerates_after_batch(&prj));
+    for (frozen, auto) in [(true, false), (false, true)] {
+        let mut other = prj.clone();
+        (other.report_blocks[0].frozen, other.report_blocks[0].auto) = (frozen, auto);
+        assert!(!p.regenerates_after_batch(&other), "frozen {frozen}, auto {auto}");
+    }
+    p.set_rights(Rights { project: Some(Default::default()), functions: None });
+    assert!(!p.regenerates_after_batch(&prj), "without the right to edit");
+    p.set_rights(Rights::of_role(ProjectRole::Manager));
+    assert!(p.regenerates_after_batch(&prj));
 }

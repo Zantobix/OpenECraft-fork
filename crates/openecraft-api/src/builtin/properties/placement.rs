@@ -32,7 +32,7 @@ pub const PARAMS: &[Param] = &[
     optional("angle", Kind::Num, tr_const!("Angle in degrees, counter-clockwise")),
     optional("line_spacing", Kind::Num, tr_const!("Distance of the lines in text heights")),
     optional("dock_gap", Kind::Num, tr_const!("Gap between docked texts in mm")),
-    optional("languages", Kind::Str, tr_const!("Languages shown: source, stacked, side_by_side, neutral or a language code")),
+    optional("languages", Kind::Str, crate::builtin::languages::TEXT_LANGUAGES),
     optional("box_size", Kind::Str, tr_const!("Text box size: project (with the margin of the project) or fitted")),
     optional("frame", Kind::Bool, tr_const!("Frame around the text")),
     optional("fill", Kind::Bool, tr_const!("Opaque background in the colour of the paper")),
@@ -49,7 +49,7 @@ pub const PARAMS: &[Param] = &[
     optional("dock_to", Kind::Str, tr_const!("Property key of the text this one is docked to (empty: not docked)")),
     optional("dock_side", Kind::Str, tr_const!("Side of that text: above, below, left or right")),
     optional("centring", Kind::Int, tr_const!("How many of the first texts docked to this one are centred on it (0 to 3)")),
-    optional("base", Kind::Str, tr_const!("Base point of the offset: insertion, centre or pin:<number>")),
+    optional("base", Kind::Str, tr_const!("Base point of the offset: insertion, centre or pin:<number>")).no_file(),
     optional("x_from_column", Kind::Bool, tr_const!("X is the middle of the column of the page path")),
     optional("y_from_row", Kind::Bool, tr_const!("Y is the middle of the row of the page path")),
 ];
@@ -153,14 +153,7 @@ pub fn apply(pp: &mut PlacedProp, a: &Args) -> Result<(), String> {
         pp.format.dock_gap = g;
     }
     if let Some(l) = a.str("languages") {
-        let l = l.trim();
-        pp.format.languages = match l.to_ascii_lowercase().as_str() {
-            "" | "source" => PropLanguages::Source,
-            "stacked" => PropLanguages::Stacked,
-            "side_by_side" => PropLanguages::SideBySide,
-            "neutral" => PropLanguages::Neutral,
-            _ => PropLanguages::One(l.into()),
-        };
+        pp.format.languages = crate::builtin::languages::text_languages(l);
     }
     if let Some(s) = choice(a, "box_size", &[("project", PropBoxSize::Project), ("fitted", PropBoxSize::Fitted)])? {
         pp.text_box.size = s;
@@ -226,3 +219,6 @@ pub fn settings_json(pp: &PlacedProp) -> Value {
     }
     v
 }
+
+#[cfg(test)]
+mod tests;

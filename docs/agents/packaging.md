@@ -3,24 +3,48 @@
 Commands beyond the three checks of `AGENTS.md`: the programs, the web pages, the benchmarks,
 the installers, the Docker images, CI and releases.
 
+- **GitHub Actions CI is off** ([D-H3](../roadmap/decisions.md#d-h3)): the checks of `AGENTS.md` are run locally. What this
+  page says CI, its job `bench` or `bench.yml` runs describes the workflows as written; run the benchmarks by hand.
 - Test profile: `cargo test` builds the workspace crates with `opt-level = 1` (`[profile.test]`
   of the root `Cargo.toml`, debug assertions kept), `cargo build` / `cargo run` with 0: a
   test run after a debug build compiles the workspace crates once more
+- Patched crates (`vendor/`, each with its `PATCHED.md`) are no members of the workspace, so the three checks
+  do not run their tests. **After every change under `vendor/snow`** (the encryption of shared folders) run
+  `cargo test --manifest-path vendor/snow/Cargo.toml` too: only its `tests/zeroize.rs` checks that keys are overwritten
+- Dependencies in debug and test builds: `opt-level = 2`, except `cadmpeg-ir`, `cadmpeg-codec-iges`,
+  `cadmpeg-codec-step`, `monstertruck-io` and `acadrust` (STEP, IGES and DWG) with 0
+  (`[profile.dev.package.…]` of the root `Cargo.toml`); reading such a file is slower in a debug
+  build, the release profiles do not change
+- One program after the workspace: Cargo resolves the features of the dependencies for the packages it
+  builds, so `cargo build -p openecraft` after a build of the workspace compiles again what differs, with
+  everything above it. `openecraft/Cargo.toml` names the features that made the most of it, for
+  the editor only; the command line still compiles most of its dependencies again. A conventions test
+  compares the features of the crates named there and of no others, and does not notice a named feature
+  that only the editor still turns on
+- Measured for the two points above (2026-12-26, Linux, 4 cores, Rust 1.100.1, `--locked`, nothing else
+  running, one run each). Cold `cargo build --workspace --all-targets`: 24 min before, 19 min with both.
+  `cargo build -p openecraft` straight after that build: 12 min 44 s before, 4 min 42 s with the features
+  named except `parallel` of `cc`; 3 min 3 s with it, in a second run (cold build 20 min 35 s) with other work
+  on the machine. Packages it compiles again: 182 before, 77 without `parallel`, 47 with it (30 of the workspace: tests turn on
+  features of `openecraft-core` and others; 17 external), 22 after a build without `--all-targets`
 - Speed budgets: `cargo bench -p openecraft-analysis --bench speed` measures open, edit + analysis
-  refresh, drawing and switching a page and the full checks on the generated 1,000-page project and exits
-  with an error over a limit (`-- all` or `-- 5000` adds the 5,000-page one, minutes and several
-  GB of memory); CI's job `bench` runs the 1,000-page one, `bench.yml` both nightly and on the
-  label `bench-5000` (`docs/architecture.md`, "Benchmarks")
+  refresh, drawing and switching a page and the full checks on the generated 500-page project and exits
+  with an error over a limit (`-- 2000`, `-- 5000` or `-- all` for the larger ones, minutes and several
+  GB of memory); CI's job `bench` runs the 500-page one, `bench.yml` the 2,000- and 5,000-page ones
+  nightly and on the label `bench-5000` (`docs/architecture.md`, "Benchmarks")
 - Frame budgets: `cargo bench -p openecraft-canvas --bench frame` measures a frame of the page editor
   (`Editor::ui` and egui's tessellation; pan, zoom, drag and two scales) on a page of the 1,000-page
   project and exits with an error over a limit (`-- 5000`, `-- big`: the page of 100,000 entities,
   `-- all`); CI's job `bench` runs the 1,000-page one, `bench.yml` all three nightly
-- `cargo bench -p openecraft-analysis --bench reads` times every built-in check and report that still reads
-  everything on the 2,000-page project: the lines of `openecraft/src/conventions/reads_everything.txt`,
-  slowest first
+- 3D view budgets: `cargo bench -p openecraft-canvas --bench view3d` measures the 3D view of the panel
+  layout of 500 pages (scene build, orbit, picking, clicks) and exits with an error over a limit
+  (`-- 2000`: of another number of pages, only reported); CI's job `bench` runs the 500 pages
+- `cargo bench -p openecraft-analysis --bench reads` measures what the declared reads of the checks and reports
+  cost and save on the 2,000-page project (first run, and again after an edit of what they do not read); no limits
 - `cargo bench -p openecraft-core --bench storage -- 500 2000 5000` measures the project files on disk
-  (today's split format, the line format, kind blocks) saved, opened and committed to git; no limits,
-  not run by CI, over an hour at all three sizes (`docs/architecture/storage.md`)
+  (today's split format, the line format, kind blocks) saved, opened and committed to git, without limits,
+  over an hour at all three sizes; `-- journal 500 2000 5000` only the fold and the save of a project folder (a few minutes),
+  with an error over a limit; not run by CI (`docs/architecture/storage.md`)
 - Desktop: `cargo run --release -p openecraft`
 - Parts server: `cargo run -p openecraft-parts-server -- --token <secret>` (http://127.0.0.1:8090)
 - Project server: `cargo run -p openecraft-project-server -- --token <secret>` (http://127.0.0.1:8091;

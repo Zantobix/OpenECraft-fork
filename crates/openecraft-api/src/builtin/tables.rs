@@ -3,13 +3,17 @@
 
 use crate::params::{optional, param, Args, Kind, Param};
 use crate::{Ctx, Info, Plugin, Registry};
+use super::common::page_index;
 use super::{add_ctx_commands, info, CtxSpec};
+use openecraft_core::collab::held;
 use openecraft_core::model::Project;
+use openecraft_core::netlist::shorts::{self, Joint};
 use openecraft_core::netlist::Netlist;
 use openecraft_core::search::{self, Query};
 use openecraft_core::tables::{self, TableKind};
 use openecraft_i18n::{tr_const, tr_fmt};
 use serde_json::{json, Value};
+use std::collections::BTreeSet;
 
 pub struct Tables;
 
@@ -41,8 +45,18 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
     CtxSpec {
         name: "list_nets",
         help: tr_const!("Lists native net membership by symbol ID and pin index"),
-        params: &[optional("bridge_terminals", Kind::Bool, tr_const!("Include internal terminal bridges"))],
+        params: &[
+            optional("bridge_terminals", Kind::Bool, tr_const!("Include internal terminal bridges")),
+            optional("page", Kind::Str, tr_const!("Only the nets with a connection point on this page")),
+            optional("potential", Kind::Str, tr_const!("Only the nets of this potential, e.g. L1")),
+        ],
         run: |c, a| list_nets(c.project(), a),
+    },
+    CtxSpec {
+        name: "find_shorts",
+        help: tr_const!("Finds what joins potentials in the wiring (the check reports \"Short circuit between potentials\"): the wires, symbols and jumpers without which the potentials are apart. With together false each of them joins the potentials alone; with together true there are several ways and all of them have to go"),
+        params: &[],
+        run: |c, _| Ok(find_shorts(c.project())),
     },
     CtxSpec {
         name: "find",
@@ -54,6 +68,7 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             optional("kinds", Kind::Str, tr_const!("Only these kinds, separated by commas: page, device, function_text, text, wire_number, terminal, cable, part, description, property")),
             optional("property", Kind::Str, tr_const!("Only the values of this property, by key or name")),
             optional("compare", Kind::Str, tr_const!("With property: operator and value in a unit of the property instead of the text, e.g. \"> 2 kW\"")),
+            optional("switched_off", Kind::Bool, tr_const!("Also what inactive project options switch off; these hits name their option")),
         ],
         run: |c, a| find(c.project(), a),
     },
@@ -126,14 +141,49 @@ fn trace_wire_routes(prj:&Project,a:&Args)->Result<Value,String> {
 
 fn list_nets(prj: &Project, a: &Args) -> Result<Value, String> {
     let netlist = Netlist::build(prj, a.value("bridge_terminals").and_then(Value::as_bool).unwrap_or(true));
-    let mut pins: Vec<_> = netlist.pin_net.iter().map(|(&(symbol, pin), &net)| (symbol, pin, net)).collect();
+    let on_page: Option<BTreeSet<usize>> = match a.str("page") {
+        Some(name) => {
+            let ids: BTreeSet<u64> = prj.pages[page_index(prj, name)?].symbols.iter().map(|s| s.id).collect();
+            Some(netlist.pin_net.iter().chain(&netlist.connection_point_net).filter(|((symbol, _), _)| ids.contains(symbol)).map(|(_, net)| *net).collect())
+        }
+        None => None,
+    };
+    let wanted: Option<BTreeSet<usize>> = (on_page.is_some() || a.str("potential").is_some()).then(|| {
+        let touches = |net: usize| on_page.as_ref().is_none_or(|nets| nets.contains(&net));
+        let carries = |net: usize| a.str("potential").is_none_or(|p| openecraft_core::potentials::potential_at(prj, &netlist, net).as_deref() == Some(p));
+        (0..netlist.nets.len()).filter(|&net| touches(net) && carries(net)).collect()
+    });
+    let shown = |net: usize| wanted.as_ref().is_none_or(|w| w.contains(&net));
+    let mut pins: Vec<_> = netlist.pin_net.iter().filter(|(_, net)| shown(**net)).map(|(&(symbol, pin), &net)| (symbol, pin, net)).collect();
     pins.sort_unstable();
-    let mut points: Vec<_> = netlist.connection_point_net.iter().map(|(&(symbol, pin), &net)| (symbol, pin, net)).collect();
+    let mut points: Vec<_> = netlist.connection_point_net.iter().filter(|(_, net)| shown(**net)).map(|(&(symbol, pin), &net)| (symbol, pin, net)).collect();
     points.sort_unstable();
     Ok(json!({
         "pins": pins.into_iter().map(|(symbol,pin,net)| json!({"symbol":symbol,"pin":pin,"net":net})).collect::<Vec<_>>(),
         "connection_points": points.into_iter().map(|(symbol,pin,net)| json!({"symbol":symbol,"pin":pin,"net":net})).collect::<Vec<_>>()
     }))
+}
+
+fn find_shorts(prj: &Project) -> Value {
+    let joint = |j: &Joint| match j {
+        Joint::Wire(page, id) => {
+            let page = &prj.pages[*page];
+            let ends = page.wires.iter().find(|w| w.id == *id).map(|w| [[w.a.x, w.a.y], [w.b.x, w.b.y]]);
+            json!({ "kind": "wire", "page": page.name, "id": id, "ends": ends })
+        }
+        Joint::Symbol(page, id) => {
+            let page = &prj.pages[*page];
+            let s = page.symbols.iter().find(|s| s.id == *id);
+            json!({ "kind": "symbol", "page": page.name, "id": id, "tag": s.map(|s| &s.tag), "label": s.map(|s| &s.label), "symbol": s.map(|s| &s.sym) })
+        }
+        Joint::Jumper(strip, i) => {
+            let ends = prj.strips.get(strip).and_then(|s| s.links.get(*i)).map(|l| [l.a.symbol, l.b.symbol]);
+            let label = |id: u64| prj.pages.iter().flat_map(|p| &p.symbols).find(|s| s.id == id).map(|s| s.label.clone());
+            json!({ "kind": "jumper", "strip": strip, "terminals": ends.map(|e| e.map(label)) })
+        }
+    };
+    let found: Vec<Value> = shorts::shorts(prj).iter().map(|s| json!({ "potentials": s.potentials, "together": s.together, "joints": s.joints.iter().map(joint).collect::<Vec<_>>() })).collect();
+    json!({ "shorts": found })
 }
 
 pub fn kind(a: &Args) -> Result<TableKind, String> {
@@ -161,12 +211,21 @@ fn table_replace(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
         let (nl, open) = (Netlist::build(prj, true), Netlist::build(prj, false));
         let all = tables::rows_in(prj, &nl, &open, kind, &Default::default());
         let rows: Vec<tables::Row> = tables::filter_rows(prj, kind, &all, a.str("filter").unwrap_or(""))?.into_iter().cloned().collect();
-        let (n, problems, refused) = tables::replace(prj, &open, kind, &rows, col, a.str("find").unwrap_or(""), a.req("replace"), &Default::default());
+        // What a branch holds, or what is outside the section of this one, stays as it is.
+        let sections = held::read_only(prj);
+        let find = a.str("find").unwrap_or("");
+        let keeps = |prj: &Project, row: &tables::Row, column: usize, value: &str| sections.entry(prj, &open, kind, row, column, value).map(str::to_string);
+        let (done, refused) = tables::replace(prj, &open, kind, &rows, col, find, a.req("replace"), &Default::default(), &keeps);
         // Rows on released pages: one refusal for all of them, so that nothing changes and one revision takes every row.
         if !refused.is_empty() {
             return Err(refused.refuse());
         }
-        Ok(json!({ "changed": n, "problems": problems }))
+        let mut out = json!({ "changed": done.changed, "problems": done.problems });
+        if let Some((n, why)) = done.kept {
+            out["kept_by_working_sections"] = json!(n);
+            out["kept_because"] = json!(why);
+        }
+        Ok(out)
     })
 }
 
@@ -190,12 +249,13 @@ fn query(a: &Args) -> Result<Query, String> {
 fn find(prj: &Project, a: &Args) -> Result<Value, String> {
     let q = query(a)?;
     search::check(prj, &q)?;
-    let hits = search::find(prj, &q);
-    Ok(Value::Array(
-        hits.into_iter()
-            .map(|h| json!({ "kind": h.kind.code(), "page": h.page.map(|p| prj.pages[p].name.clone()), "id": Some(h.item).filter(|i| *i != 0), "text": h.text }))
-            .collect(),
-    ))
+    let mut hits = search::find(prj, &q);
+    let off = if a.flag("switched_off") { search::find_switched_off(prj, &q) } else { Vec::new() };
+    // The data of a device that is on switched-off content alone: the hit with the place says more.
+    hits.retain(|h| h.page.is_some() || !off.iter().any(|o| o.kind == h.kind && o.text == h.text));
+    let id = |item: u64| Some(item).filter(|i| *i != 0);
+    let shown = hits.into_iter().map(|h| json!({ "kind": h.kind.code(), "page": h.page.map(|p| prj.pages[p].name.clone()), "id": id(h.item), "text": h.text }));
+    Ok(Value::Array(shown.chain(off.into_iter().map(|h| json!({ "kind": h.kind.code(), "page": h.page, "id": id(h.item), "text": h.text, "option": h.option }))).collect()))
 }
 
 fn replace_text(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {

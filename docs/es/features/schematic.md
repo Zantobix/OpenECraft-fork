@@ -8,6 +8,24 @@ Páginas, dispositivos y su estructura, referencias cruzadas en vivo, herramient
 
 Páginas de esquema multifilar (A3, 10 columnas / 6 filas, cajetín),
 portada y páginas de informe generadas. Navegador de páginas con reordenación.
+Un marco dibujado libremente puede definir sus propias áreas de ruta (columnas y filas de
+cualquier ancho); sus textos, las referencias cruzadas y los números de ruta las siguen.
+En la pestaña del marco, **Áreas de ruta** › **Definir uno por uno** convierte las
+columnas y filas uniformes en áreas cuyos bordes y tamaños se pueden cambiar y se
+muestran sobre la vista previa; **Uniforme** vuelve a la cuadrícula.
+La comprobación *Áreas de ruta de los marcos* (`plot_frame_areas`) avisa de áreas que
+se solapan, están fuera del borde o no tienen ancho ni alto.
+
+La portada integrada (título, descripción y un recuadro con empresa, autor, fecha, revisión y
+número de páginas) se edita como cualquier página: *Editar el diseño de la portada* en la
+pestaña *Plantillas de página* del panel *Formularios y marcos*, que se muestra mientras hay una portada abierta
+(comando `edit_cover_layout`), coloca sus textos y su recuadro en la página como elementos
+para mover, cambiar o eliminar y desactiva el diseño integrado para esa página (propiedad de
+página *Diseño de la portada*); los textos conservan textos especiales como `{company}` como
+valores, así que siguen al proyecto. El botón de copia de una fila de la pestaña *Plantillas de página*
+hace de cualquier plantilla de página, también una integrada, una plantilla del proyecto
+(comando `copy_page_template`); una copia de la portada recibe los mismos elementos, así la
+portada propia de una empresa se diseña una vez y se inserta desde allí.
 
 ## Ingeniería orientada a dispositivos
 
@@ -40,6 +58,36 @@ guardar como macro toman una caja con sus puntos; las copias se convierten en un
 dispositivo nuevo con sus propios puntos. Comandos: `add_device_box`,
 `update_device_box`, `add_device_connections` (varios a una distancia, con designaciones
 dadas o numeradas en serie), `update_device_connection`, `list_device_boxes`.
+
+Una caja no tiene que ser un rectángulo: *Insertar › Caja de dispositivo con esquinas* dibuja su
+contorno esquina a esquina (doble clic, Intro o clic derecho lo completa), en la cuadrícula. Los
+puntos en cualquiera de sus bordes le pertenecen y salen del borde, lo que está en un entrante del
+contorno queda fuera de la caja, y las conexiones pueden pasar por el entrante. Una caja
+seleccionada tiene un tirador en cada esquina: los puntos de los dos bordes que se mueven van al
+lugar libre de la cuadrícula más cercano en ellos, sus hilos los siguen. Un punto cuyo borde no
+tiene tal lugar, o un contorno con otras esquinas, deja el punto donde estaba: conserva su
+dispositivo y muestra su identificador. Se rechaza un contorno que se cruza a sí mismo o no
+encierra superficie. Girar una caja gira su contorno, reflejarla lo deja como está, igual que con
+una caja rectangular. La línea de comandos y MCP toman las esquinas como `outline` de
+`add_device_box` y `update_device_box`.
+
+Un punto de conexión se puede introducir con su dispositivo: `-A1:L` en su campo *Pertenece al dispositivo*,
+o como designación de `add_device_connections` y `update_device_connection`, lo asigna al
+dispositivo `-A1` con la designación `L`. Los primeros dos puntos terminan el identificador, salvo
+que exista un dispositivo cuyo identificador contenga dos puntos. Un texto sin identificador de
+dispositivo antes de los dos puntos (`+24V:1`) sigue siendo una designación.
+
+*Textos a la escala de la página* en las propiedades de una caja (`scale_texts`) dibuja su
+identificador, su texto de función y sus demás textos a la escala de la página en las páginas de
+esquema: a 1 : 2 la mitad de grandes. En las demás páginas, y en las cajas de proyectos
+anteriores, conservan su tamaño. La comprobación de legibilidad mide los textos tal como se
+dibujan y notifica los que quedan demasiado pequeños.
+
+Una caja dentro de otra es un dispositivo propio. *Anidado en -A1* en sus propiedades (`nested`)
+antepone el identificador de la caja más pequeña que la rodea al propio, `-X1` pasa a ser
+`-A1-X1`, y lo quita de nuevo; el dispositivo se renombra en todas partes, con los dispositivos
+anidados en él. Renombrar o mover después la caja exterior deja el identificador interior como
+está.
 
 Una caja también puede continuar un dispositivo colocado en otro lugar: dele el
 identificador del dispositivo y elija su *Rol* en las propiedades (`role` de
@@ -258,6 +306,8 @@ los hay) y debajo las referencias cruzadas de los contactos en sus columnas, un 
 conmutado en ambas. Comandos:
 `set_cross_references --contact_image_place --contact_image_form`, `place_contact_image`.
 
+Además del punto de interrupción con flecha abierta, la biblioteca tiene uno compacto (*Punto de interrupción, compacto*, `intr_compact`): un vástago corto con una pequeña flecha rellena y su nombre junto a la punta, para esquemas de distribución densos. Se comporta en todo como el otro: la dirección, las cadenas y las referencias cruzadas vienen de su función, no de su dibujo, y sustituir uno por otro las conserva.
+
 En una cadena, un punto de interrupción saliente (su flecha apunta a la derecha o hacia
 abajo) remite solo a los puntos entrantes de la página siguiente con el mismo nombre, y
 un punto entrante (flecha a la izquierda o hacia arriba) solo a los puntos salientes de
@@ -278,6 +328,17 @@ el borne `3@2`, con su punto de conexión `1:a`). `{device.short}:{pin} {ref}` m
 un punto cuyo conductor no llega a ningún dispositivo solo muestra `/3.2`. Un punto de
 interrupción puede tener un texto propio en su propiedad *Texto de la referencia
 cruzada*. Comando: `set_cross_references --interruption_text`.
+
+Un punto de interrupción es *entrante* o *saliente*. Las propiedades muestran ambos tipos
+como imágenes, para el punto que se coloca (Tab: el otro tipo) y para los colocados, uno o
+varios a la vez. El símbolo incluido los dibuja con una flecha rellena en el sentido del
+flujo: un punto entrante tiene su punto de conexión en la punta de la flecha y uno saliente
+detrás, de modo que uno entrante en el extremo izquierdo de un conductor y uno saliente en
+el derecho apuntan ambos a la derecha y se conectan. Cambiar el tipo conserva el nombre,
+los hilos y el punto de conexión. *Según la flecha* quita el tipo. Comando:
+`set_interruption_direction`.
+Con varios puntos seleccionados, las propiedades dan un nombre a todos o a cada uno el
+suyo (Intro: el siguiente). Comando: `rename_interruption_points`.
 
 El nombre y la referencia cruzada de un punto de interrupción siguen a la flecha: en los
 puntos horizontales, el nombre encima y la referencia cruzada debajo del conductor,
@@ -376,7 +437,8 @@ selección…* y *Copia múltiple…* (n copias a una distancia fija, identifica
 números de borne nuevos); los extremos de hilo unidos siguen. Comandos: `align_items`,
 `distribute_items`, `copy_items`. *Inicio › Traer al frente* y *Enviar al fondo* dibujan
 los símbolos, textos, imágenes y formas seleccionados sobre o debajo de los demás de su
-tipo (comandos `bring_to_front`, `send_to_back`).
+tipo (comandos `bring_to_front`, `send_to_back`); *Traer adelante* y *Enviar atrás* solo pasan el siguiente que se
+solapa con ellos (`bring_forward`, `send_backward`). El menú contextual de la página tiene los cuatro en *Orden*.
 
 **Coordenadas** (*Edición › Coordenadas*): *Introducir coordenadas…* (F8) abre una
 pequeña ventana mientras una herramienta de colocar o dibujar, o *Fijar punto base*,
@@ -405,6 +467,18 @@ en el proyecto; abrir o crear un proyecto olvida el punto base. F8 y la ventana 
 para una página de la ventana principal y están desactivados mientras la página en uso
 está en una ventana propia; allí, use el campo de coordenadas de la barra de estado.
 
+**Entrada dinámica** (*Edición › Coordenadas › Entrada dinámica*, activa mientras no se
+desactive): mientras se dibuja un hilo o una forma, su longitud y su ángulo, su tamaño, su radio o
+el ángulo de un arco aparecen junto al cursor. Un número escrito sobre la página abre allí un
+campo, y la vista previa sigue lo escrito. Se mide desde el punto en que continúa el hilo o la
+forma: `50` son 50 mm hacia el cursor (un hilo sigue el eje), `50<30` 50 mm a 30 grados, `<30` a 30
+grados hasta donde llega el cursor, `40 20` 40 mm a la derecha y 20 mm hacia abajo. En un
+rectángulo, una elipse o un cuadro, `40 20` es su ancho y su alto hacia el cursor; en el final de
+un arco, `90` es el ángulo que recorre. `@dx dy` y `!x y` son los de la ventana de coordenadas,
+igual que toda entrada antes del primer punto. Tab pasa al segundo valor, Intro coloca el punto,
+Esc o un clic en la página cierra el campo y conserva la forma. Un carácter que es la tecla de un
+comando sigue siendo de ese comando.
+
 **Cursor de teclado** (*Edición › Coordenadas › Cursor de teclado*, F9): un punto de la
 página que mueven las teclas, dibujado como un cuadrado con cuatro brazos, distinto de la
 cruz del puntero. Las teclas de flecha lo mueven el incremento. Mientras haya algo
@@ -430,15 +504,21 @@ regleta de bornes), alineación a la izquierda / centrada / a la derecha, un anc
 vertical, ajuste de línea a una anchura fijada, un factor de anchura de las letras
 (0,8: rotulación estrecha; se dibuja así en pantalla y en las exportaciones SVG, PDF y
 DXF / DWG), negrita / cursiva / subrayado, un borde y un fondo opaco, y un hipervínculo
-(Ctrl + clic lo abre; se puede pulsar en la exportación PDF y SVG). Los **textos
+(Ctrl + clic lo abre; se puede pulsar en la exportación PDF y SVG). Un archivo
+nombrado por una ruta no es un enlace que se abra; *Datos de proyecto › Mantenimiento del
+proyecto › Buscar archivos enlazados* incorpora esos archivos al proyecto, y el enlace abre
+entonces una copia del archivo (un tipo que puede ejecutar algo solo se guarda). Un doble clic en un
+texto libre lo edita en la página: Intro o un clic al lado conserva el texto (un paso de
+deshacer), Mayús + Intro parte la línea, Esc lo deja como estaba. Los **textos
 especiales** muestran propiedades del proyecto y de la página en cualquier lugar de una
 página: los marcadores de posición como `{page}`, `{project}` o `{prop:Name}` (los
 mismos que en los cajetines, Insertar › Texto especial) se rellenan cuando se dibuja la
 página. Un **texto de función de camino** (Insertar › Texto de función de camino) es el
 texto de función de todas las funciones de su columna que no tienen uno propio; lo usan
 la lista de dispositivos y los diagramas de bornes, de conectores y de PLC. Los textos
-giran con una selección girada; la importación DXF / DWG conserva el giro y la
-alineación de los textos. Línea de comandos /
+giran con una selección girada; la importación DXF / DWG conserva el giro, la
+alineación y el factor de anchura de los textos. Los textos de un símbolo también tienen
+un factor de anchura, que se ajusta en las propiedades del editor de símbolos. Línea de comandos /
 MCP: `add_text`, `update_text`.
 
 ## Gráficos del esquema
@@ -454,7 +534,9 @@ verticales, escala, unidad), imágenes PNG / JPEG (también en la exportación P
 negrita / cursiva, transparencia y nombre del estilo de trazado; los elementos nuevos van a la capa
 predeterminada de su tipo; exportación DXF / DWG por capa. *Subir* y *Bajar* cambian el orden de la lista (comando
 `move_layer`; renombrar y eliminar son `rename_layer` y `remove_layer`); el orden solo sirve para
-mostrarlas y no cambia lo que se dibuja encima. *Exportar…* e *Importar…* del panel Capas llevan las capas con sus ajustes a
+mostrarlas y no cambia lo que se dibuja encima. Los textos de símbolos y
+conexiones (designación de dispositivo, propiedades colocadas, designaciones de los puntos de conexión, imagen de contactos, etiquetas de las conexiones) se pueden
+poner en una capa en el modo de texto y toman su color, estilo de texto, transparencia y visibilidad. *Exportar…* e *Importar…* del panel Capas llevan las capas con sus ajustes a
 otros proyectos como esquema de ajustes (el esquema completo también las incluye).
 
 **Extremos en flecha:** las líneas, arcos, polilíneas y splines abiertos llevan una punta
@@ -540,6 +622,20 @@ puede trazar rodeando símbolos y otros hilos
 (A); los tramos de hilo colineales se pueden unir. También como comandos `route` /
 `autoconnect`.
 
+Arrastrar con un símbolo en el cursor coloca una fila: las copias siguen al puntero a lo
+ancho o a lo largo de la página, separadas por el ancho del símbolo en pasos de 8 mm (los
+bornes a 8 mm, como los polos de un equipo), y al soltar se colocan y se unen todas en un
+solo paso de deshacer. Los bornes siguen la numeración de su regletero, los contactos la de
+su equipo, y los equipos toman el siguiente identificador. La fila termina en el borde de la
+página; Esc la abandona y conserva la herramienta. Un símbolo no se coloca sobre el punto de
+inserción de otro símbolo ni donde un punto de conexión quedaría sobre otro de la misma
+dirección: un mensaje nombra el símbolo que hay allí, y de una fila no se coloca nada. Los
+puntos de conexión enfrentados pueden tocarse y conectan sus símbolos. Una bomba, una válvula
+u otro símbolo con dos conexiones puesto sobre una tubería se gira según el sentido del
+flujo, de una bomba o una alimentación hacia una conexión de aspiración; si la página no
+indica el flujo, solo se gira para quedar en la línea. Comando: `place_symbol` (`count`,
+`pitch`, `down`).
+
 ## Colocación de propiedades
 
 Arrastre el bloque de identificador de un símbolo seleccionado; coloque junto a él otras
@@ -555,6 +651,15 @@ izquierda, derecha, arriba o abajo para cada una en *Colocación de propiedades*
 con el símbolo y nunca mueve el punto de conexión. Comando:
 `place_pin_label`. La designación de un símbolo con un único punto de conexión (como un
 punto de conexión del dispositivo) se arrastra libremente y conserva su alineación.
+
+*Archivo › Ajustes › Más ajustes del proyecto › Designaciones de conexión* mueve las
+designaciones colocadas automáticamente de todo el proyecto: el *Lado* las prueba primero a
+la izquierda de los trazos (encima de los horizontales) o a la derecha (debajo de los
+horizontales), y los dos desplazamientos las mueven en mm hacia la derecha y hacia abajo
+(negativo: hacia la izquierda y hacia arriba). Una página toma valores propios entre sus
+propiedades (`page.pin_label_side`, `page.pin_label_offset_x`, `page.pin_label_offset_y`).
+Una designación colocada a mano, o cuyo símbolo tiene un desplazamiento propio para ellas,
+se queda donde está.
 
 Un símbolo propio puede indicar el lado en que se prueba primero cada designación:
 seleccione un punto de conexión en el editor de símbolos y elija *Lado de la designación*.
@@ -594,6 +699,78 @@ campos propios; su bloque de identificador contiene su texto de función y se co
 arrastra y se ajusta en *Colocación de propiedades* (*Presentación* en las propiedades)
 como el de los demás símbolos.
 
+El identificador de regleta y el número de un borne, y el identificador de tarjeta y la
+dirección de un punto de PLC, se arrastran como el identificador de una bobina: seleccione el
+símbolo y arrastre el texto. *Edición › Restablecer la posición del texto* (también en el menú
+contextual) devuelve el identificador, la designación o el nombre y la referencia cruzada de los
+símbolos seleccionados a su posición automática, y un texto del símbolo a su campo; comandos:
+`move_text`, `reset_text`. En el archivo de página, `tag_offset` y `label_place` colocan también
+estos textos. Si el bloque de identificador de un punto de PLC muestra un texto de función,
+`tag_offset` coloca ese bloque y el identificador de tarjeta queda en su campo; entonces se mueve
+arrastrándolo o con `move_text`.
+
+## Modo de texto
+
+*Edición › Modo de texto* (Mayús + T) muestra cada texto de los símbolos y conexiones
+seleccionados en un marco discontinuo: el bloque de identificación, las propiedades colocadas, las designaciones de
+los puntos de conexión, los textos de los puntos de interrupción, la imagen de contactos, los textos que el propio símbolo escribe de su aparato (número e identificador de regleta de un borne, designación; solo lo que se cambia queda definido por el usuario en este símbolo, el resto sigue al símbolo),
+las etiquetas colocadas de las conexiones (número, color, sección, núcleo, cable) y los
+textos de los núcleos. Un campo sin valor también tiene marco y muestra su nombre en gris encima;
+un clic en él escribe su valor en el sitio, un doble clic lo hace en cualquier campo con un
+valor propio. Un clic da a un campo un asa: al arrastrarlo, la línea base de su primera línea cae en la rejilla de la página (Alt: libremente; con un texto inclinado la rejilla gira con él, de modo que los textos con el mismo ángulo quedan alineados),
+gírelo con su asa de giro (como el asa de un símbolo: pasos de 15°, 1° con Alt pulsada), estreche o ensanche su
+cuadro con las asas laterales, y el texto se ajusta al cuadro. La barra inferior fija la
+altura del texto, negrita y cursiva, la alineación, el ángulo, la capa y el ancho del
+cuadro, en la medida en que el texto los tenga, y *Restablecer* lo devuelve a su posición
+automática. Ctrl + clic en otro símbolo o conexión muestra también sus textos. Ctrl + clic o un marco da un asa a varios campos, que se mueven y se formatean
+juntos; las flechas los mueven para que la línea base de la primera línea caiga en la
+siguiente línea de la rejilla, Alt + flecha en 0,1 mm; Ctrl + A da un asa a todos los textos mostrados que tienen un valor y, se agarre donde se agarre el grupo, el primer texto del objeto seleccionado primero es el que cae en la rejilla; *Aplicar a la selección* en la barra da a cada objeto seleccionado con el mismo símbolo los lugares y ajustes de todos los textos del objeto seleccionado primero; Tab y Mayús + Tab pasan el asa al texto siguiente y al anterior en orden de
+lectura. Mientras se arrastran textos, una línea fina lleva de cada uno a su símbolo o
+conexión: una etiqueta colocada de una conexión va al centro de la conexión recta de su
+conexión más cercana al punto donde se suelta, también a otra conexión de la misma conexión.
+Un clic en otro símbolo u otra conexión muestra sus textos en su lugar, un clic junto a
+todos los objetos ninguno. El modo de texto se activa y se desactiva: empieza también sin
+selección y sigue activo hasta que Esc o *Edición › Modo de texto* lo termina (otra
+herramienta también lo termina). Las posiciones se guardan con
+el proyecto, así que toda impresión y toda exportación las muestran.
+
+Varios campos con asa tienen un marco común. Se mueven juntos y el texto agarrado cae en la
+rejilla; el asa de giro de ese marco los gira como grupo alrededor de su centro, mientras que el
+ángulo de la barra gira cada uno sobre su propio sitio;
+reciben el mismo ancho de cuadro y el mismo ajuste de la barra juntos; un clic en uno de
+ellos conserva los demás y le pone las asas. El bloque de identificación tiene su propia
+altura de texto (las demás líneas en proporción), negrita y cursiva, alineación, ángulo y
+ancho de cuadro, y cada exportación lo dibuja así. *Descartar* devuelve los textos con asa
+a como estaban al empezar el modo de texto (o cuando su símbolo o conexión se unió a él);
+*Restablecer* los lleva a su posición y ajustes automáticos.
+
+El modo de texto funciona también en la vista frontal de la disposición del armario
+(*Edición › Modo de texto*, Mayús + T, o *Modo de texto* en el menú contextual de la
+selección): enmarca los rótulos de los elementos seleccionados, luego del elemento
+pulsado (la identificación de un
+aparato, la sección y la longitud de corte de un carril, canal o barra, el número de
+artículo de un accesorio), que se arrastran en la rejilla de la disposición, se giran, se
+dimensionan, reciben un ancho de cuadro, se formatean, se descartan y se restablecen del
+mismo modo; las páginas de la disposición los dibujan así.
+
+Las demás vistas dibujadas tienen el mismo modo de texto, con un botón *Modo de texto*
+propio o Mayús + T sobre el dibujo: el editor de símbolos (los textos, campos y bloques de
+atributos del símbolo: lugar, altura, alineación y ángulo), el editor de cajetines (los
+textos del cajetín, fijos y con marcadores: lugar, altura, negrita, cursiva, alineación y
+ángulo) y el plano de la instalación del cableado de campo (los nombres de los contornos y
+tramos y las identificaciones de las posiciones: lugar, altura, negrita, cursiva y ángulo,
+la altura en metros de la instalación). Marcos, asas, pasos de giro, la barra, Ctrl + clic,
+el marco alrededor de varios, Tab, las flechas y *Descartar* actúan como arriba; los textos
+de un símbolo y de un cajetín no tienen lugar automático, por eso su barra no tiene
+*Restablecer*. Las filas de un bloque de atributos girado siguen sucediéndose a través de su
+texto.
+
+En la planta de un local, *Edición › Modo de texto* (Mayús + T) enmarca los números y
+longitudes de las paredes y tabiques, los nombres de los armarios que hay en él y las
+identificaciones de las piezas sobre su suelo: lugar, altura, negrita, cursiva y ángulo, con
+*Descartar* y *Restablecer*. Un texto con altura fijada la conserva en mm del local; los
+demás quedan igual de altos en pantalla con cualquier zoom.
+
 ## Buscar
 
 **Buscar** (*Inicio › Buscar…*, `Ctrl+F`): busca en todo el proyecto (nombres y
@@ -613,7 +790,7 @@ dibujar una definición de cable), capas y la comprobación.
 La pestaña *No colocados* lista lo que los datos del proyecto tienen y el esquema no:
 los canales de las tarjetas de PLC con descripción de dispositivo que no tienen símbolo
 de entrada / salida (con su dirección), las funciones de los artículos asignados que
-ningún símbolo usa (bobinas, contactos con sus designaciones) y los potenciales
+ningún símbolo usa (bobinas, contactos con sus designaciones), los pines definidos de los conectores sin símbolo y los potenciales
 definidos en el proyecto que ningún punto de conexión de potencial lleva todavía;
 arrastre uno a la página (o haga clic en él y después en la página) para colocarlo con
 identificador, dirección y designaciones. Comando:
@@ -621,7 +798,7 @@ identificador, dirección y designaciones. Comando:
 
 El comando `list_placements` enumera dónde aparece un dispositivo: sus símbolos en las
 páginas y sus elementos en el diseño del armario, cada uno con su tipo de representación
-(`multi_line`, `single_line`, `overview`, `pid`, `fluid`, `graphics`, `panel_2d`), su
+(`multi_line`, `single_line`, `overview`, `pid`, `fluid`, `graphics`, `panel_2d`, `layout_3d`), su
 posición y si se evalúan sus puntos de conexión (`analysed`); un dispositivo que no está
 colocado en ninguna parte tiene una lista vacía.
 
@@ -648,6 +825,43 @@ por idioma – los textos del proyecto a partir del diccionario, los informes y 
 cajetines en ese idioma (inglés, alemán, francés, español; los demás idiomas reciben
 los encabezados de informe en inglés).
 
+**Los idiomas de visualización** muestran un proyecto en varios idiomas a la vez: elíjalos en *Datos de proyecto ›
+Idiomas del proyecto…*, en el orden de las páginas (línea de comandos: `set_project_languages` con `display`).
+Los textos de función, los textos libres, las descripciones de página y de proyecto, los campos del cajetín y los
+encabezados de los informes aparecen entonces en el primer idioma con los demás debajo, o en una línea con un separador.
+Un texto sin traducción se muestra en el idioma de origen, los textos iguales una sola vez; las marcas de dispositivos y
+otras designaciones quedan como están. Un campo del cajetín conserva su sitio: sus idiomas se escriben más pequeños
+alrededor de la línea que había. Un texto libre o una propiedad colocada puede mostrar un solo idioma (*Idiomas* en
+sus propiedades): uno del proyecto, el idioma de la interfaz o el idioma de visualización 1 a 5, que sigue el orden
+elegido. Una exportación en un idioma omite los demás, salvo en los textos limitados a otro idioma y en las
+páginas de informe congeladas, que conservan lo que muestran. Las palabras que un informe escribe en sus filas (tipos,
+estados) quedan en el idioma de la interfaz, en una exportación en el de esta. Sin idiomas de visualización, las páginas muestran el idioma de
+origen como antes.
+
+Una entrada cubre todos los textos que solo difieren en sus números: en la línea de origen
+y su traducción, `%0` a `%99` representan cada uno una serie de dígitos. `Motor %0` traduce
+«Motor 1» y «Motor 40», y «1.3kw» es `%0.%1kw`, pues un número decimal son dos; así el texto
+alemán puede ser `%0,%1 kW`. La traducción puede nombrarlos en otro orden o varias veces. La
+entrada del propio texto gana, después la que tiene menos marcadores. Una traducción que
+nombra un marcador que su línea no tiene se rechaza. Los textos del proyecto que solo
+se diferencian en sus números son una sola línea por traducir, `Motor %0`, en *Recopilar los
+textos del proyecto*, las palabras que faltan y la comprobación; un texto cuya forma no tiene
+ningún otro queda tal cual.
+
+Los nombres de productos, las referencias y similares que quedan tal cual van a la lista
+*Textos que no se traducen* de la misma ventana (o clic derecho en una línea del diccionario
+y *No traducir*); `OEC-%0` representa cada número de una serie. Un texto de la lista queda sin
+cambios en todos los idiomas, aunque el diccionario tenga una traducción, no se señala como
+pendiente y no se envía a una traducción automática.
+
+Una parte del proyecto se traduce por sus páginas (o una sección de trabajo) en la misma ventana:
+*Vista previa de la traducción* busca los textos pendientes en el diccionario del sistema, pide el
+resto al traductor de un plugin y muestra el resultado; *Aplicar* lo toma como un paso de
+deshacer. Un texto usado también en otras páginas se traduce allí también, y la vista previa lo
+dice. Para un traductor externo, las palabras que faltan en estas páginas salen como CSV o Excel
+con una columna por idioma, e *Importar lista…* muestra lo que cambiaría la lista rellenada. La
+papelera junto a un idioma de destino lo quita con todas sus traducciones.
+
 ## Plantillas de proyecto
 
 **Plantillas de proyecto** (en el espíritu de los proyectos básicos de EPLAN):
@@ -656,7 +870,7 @@ los encabezados de informe en inglés).
 esquema estructuradas y páginas de informe; cuadro de distribución con vista general
 unifilar e informes de climatización y de cortocircuito) o de cualquier archivo de
 proyecto; *Guardar como plantilla de proyecto…* escribe el proyecto actual sin
-revisiones, líneas base, comentarios, marcas de cableado ni mensajes de comprobación
+revisiones, puntos de control, comentarios, marcas de cableado ni mensajes de comprobación
 aceptados. Línea de comandos: `new_project --template Machine` (o un archivo);
 `new_project --example <name>` parte de un
 [proyecto de ejemplo](../../../README.md#example-projects).

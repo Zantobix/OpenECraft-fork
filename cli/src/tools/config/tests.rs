@@ -61,7 +61,7 @@ fn macro_boxes_are_updated_from_a_library_file() {
         .edit("", |prj| {
             let sel: std::collections::BTreeSet<u64> = [prj.pages[1].symbols[0].id].into();
             let m = openecraft_core::macros::from_selection(&prj.pages[1], &sel, "One");
-            openecraft_core::macro_boxes::place(prj, 1, &m, &Default::default(), openecraft_core::geom::p(200.0, 150.0));
+            openecraft_core::macro_boxes::place(prj, 1, &m, &Default::default(), openecraft_core::geom::p(200.0, 150.0)).unwrap();
             m
         })
         .unwrap();
@@ -69,9 +69,19 @@ fn macro_boxes_are_updated_from_a_library_file() {
     changed.clip.texts.push(openecraft_core::model::TextItem { id: 1, text: "NEW".into(), size: 3.0, ..Default::default() });
     let lib = dir.join("macros.json");
     std::fs::write(&lib, serde_json::to_string(&MacroLibrary { macros: vec![changed] }).unwrap()).unwrap();
-    let r = run(&mut s, "update_macro_boxes", json!({ "macros": lib.to_str().unwrap() })).unwrap();
-    assert_eq!(r["updated"], 1);
+    assert!(run(&mut s, "update_macro_boxes", json!({ "macros": lib.to_str().unwrap(), "name": "Two" })).is_err());
+    let r = run(&mut s, "update_macro_boxes", json!({ "macros": lib.to_str().unwrap(), "name": "One" })).unwrap();
+    assert_eq!((r["updated"].clone(), r["pages"].clone()), (json!(1), json!([s.project().unwrap().pages[1].name])));
     assert!(s.project().unwrap().pages[1].texts.iter().any(|t| t.text == "NEW"));
+    // One only a standard of the project has is updated by its name too.
+    s.edit("", |prj| {
+        prj.standards.libraries.entry("acme".into()).or_default().component_class.push(m.clone().into());
+        prj.standards.order = vec!["acme".into()];
+    })
+    .unwrap();
+    std::fs::write(&lib, r#"{"macros": []}"#).unwrap();
+    let r = run(&mut s, "update_macro_boxes", json!({ "macros": lib.to_str().unwrap(), "name": "One" })).unwrap();
+    assert_eq!(r["updated"], json!(1));
 }
 
 #[test]
@@ -215,4 +225,107 @@ fn an_identity_set_on_the_user_level_names_the_next_lines_of_the_open_project() 
         s.follow_author();
         assert_eq!(s.writer.author, "Bob", "--author wins");
     });
+}
+
+#[test]
+fn a_library_macro_names_its_representation_types_and_reaches_a_segment() {
+    let mut s = session();
+    run(&mut s, "new_project", json!({ "demo": true })).unwrap();
+    let file = temp_dir("library-representations").join("macros.json");
+    let path = file.to_str().unwrap();
+    let page = s.project().unwrap().pages[1].clone();
+    let motor = page.symbols.iter().find(|x| x.tag == "-M1").unwrap().id;
+    run(&mut s, "save_macro", json!({ "macros": path, "page": page.name, "ids": [motor], "name": "Motor" })).unwrap();
+    run(&mut s, "add_segment", json!({ "name": "Plant" })).unwrap();
+    run(&mut s, "add_segment", json!({ "name": "Hall" })).unwrap();
+    run(&mut s, "plan_device", json!({ "segment": "Plant", "tag": "-M{N}", "kind": "motor" })).unwrap();
+    let text = std::fs::read_to_string(&file).unwrap();
+    let out = run(&mut s, "set_macro_representation", json!({ "macro": text, "representation": "preplanning", "segment": "Plant" })).unwrap();
+    std::fs::write(&file, json!({ "macros": [out["macro"]] }).to_string()).unwrap();
+
+    let list = run(&mut s, "list_macros", json!({ "macros": path })).unwrap();
+    assert_eq!(list["macros"][0]["representations"], json!(["multi_line", "preplanning"]));
+    assert_eq!(list["macros"][0]["placeholders"], json!(["N"]));
+
+    let placed = run(&mut s, "insert_library_macro", json!({ "macros": path, "segment": "Hall", "values": { "N": "7" } })).unwrap();
+    assert_eq!(placed["planned"], json!(["-M7"]));
+    let hall = s.project().unwrap().preplanning.segments.iter().find(|x| x.name == "Hall").unwrap().clone();
+    assert_eq!(hall.devices.iter().map(|d| (d.tag.as_str(), d.kind.as_str())).collect::<Vec<_>>(), [("-M7", "motor")]);
+    assert!(run(&mut s, "insert_library_macro", json!({ "macros": path })).is_err(), "neither a page nor a segment");
+}
+
+/// The tool that reads a check scheme is held to the setting of the project like the commands, and recorded.
+#[test]
+fn an_imported_check_scheme_is_held_to_the_setting_for_programs() {
+    use openecraft_core::model::checks::AgentPolicy;
+    let mut s = session();
+    run(&mut s, "new_project", json!({ "demo": true })).unwrap();
+    let file = temp_dir("check-scheme-agents").join("scheme.json");
+    std::fs::write(&file, r#"{ "disabled": ["safety"] }"#).unwrap();
+    let import = json!({ "path": file.to_str().unwrap() });
+    for origin in [openecraft_core::engine::Origin::Cli, openecraft_core::engine::Origin::Mcp] {
+        for policy in [AgentPolicy::SuggestSafety, AgentPolicy::None] {
+            s.origin = openecraft_core::engine::Origin::Editor;
+            s.edit("", |p| p.check_settings.agents = policy).unwrap();
+            s.origin = origin;
+            assert!(run(&mut s, "import_check_scheme", import.clone()).is_err(), "{origin:?} {policy:?}");
+            assert!(s.project().unwrap().checks().is_enabled("safety"));
+        }
+    }
+    s.origin = openecraft_core::engine::Origin::Editor;
+    s.edit("", |p| p.check_settings.agents = AgentPolicy::All).unwrap();
+    s.origin = openecraft_core::engine::Origin::Cli;
+    run(&mut s, "import_check_scheme", import).unwrap();
+    let c = &s.project().unwrap().check_settings.agent_changes;
+    assert!(c.iter().any(|c| c.setting == "check" && c.by.starts_with("command line")), "{c:?}");
+}
+
+/// Who signs at the terminal is who the settings of the computer name: no program names itself as that person.
+#[test]
+fn a_program_does_not_set_the_name_a_person_signs_with() {
+    use openecraft_core::engine::Origin;
+    let mut s = session();
+    // By its short name and with blanks too, as the settings take them.
+    for key in ["project.identity", "identity", " identity "] {
+        for (origin, terminal) in [(Origin::Mcp, false), (Origin::Mcp, true), (Origin::Cli, false)] {
+            s.origin = origin;
+            s.plugins.ask_sign_off = terminal.then_some(|_: &str| true);
+            let e = run(&mut s, "set_setting_level", json!({ "key": key, "value": "Anna", "level": "user" })).unwrap_err();
+            assert_eq!(openecraft_api::kind_of(&e), openecraft_api::ErrorKind::Refused, "{key} {origin:?} {terminal}: {e}");
+        }
+    }
+}
+
+#[test]
+fn settings_are_taken_without_the_checks_a_standard_sets() {
+    let mut s = session();
+    run(&mut s, "new_project", json!({ "demo": true })).unwrap();
+    let mut other = s.project().unwrap().clone();
+    other.wire_colors = !other.wire_colors;
+    other.check_settings.disabled.push("cables".into());
+    let dir = temp_dir("settings-of-a-standard");
+    let (all, checks) = (dir.join("settings.json"), dir.join("checks.json"));
+    std::fs::write(&all, openecraft_core::settings_scheme::export(&other)).unwrap();
+    std::fs::write(&checks, r#"{ "checks_off": ["cables"] }"#).unwrap();
+    s.edit("", |p| {
+        p.standards.order = vec!["acme".into()];
+        p.standards.libraries.entry("acme".into()).or_default().put("check_scheme", "House", Some(json!({ "name": "House" }))).unwrap();
+    })
+    .unwrap();
+    // The item has its ID after the edit that brought it.
+    s.edit("", |p| {
+        p.check_settings.scheme_id = p.id_of_key("check_scheme", "House").unwrap();
+    })
+    .unwrap();
+    let before = s.project().unwrap().check_settings.clone();
+    let r = run(&mut s, "import_settings", json!({ "path": all.to_str().unwrap() })).unwrap();
+    assert_eq!(s.project().unwrap().wire_colors, other.wire_colors);
+    assert_eq!(s.project().unwrap().check_settings, before);
+    let taken = r["taken"].as_array().unwrap();
+    assert!(!taken.contains(&json!("Checks")) && !taken.contains(&json!("Message levels")), "{r}");
+    let why = r["left_out"].as_str().unwrap();
+    assert!(why.contains("House") && why.contains("acme"), "{why}");
+    // A file with nothing else changes nothing and says why.
+    let e = run(&mut s, "import_settings", json!({ "path": checks.to_str().unwrap() })).unwrap_err();
+    assert!(e.contains("House") && e.contains("acme"), "{e}");
 }

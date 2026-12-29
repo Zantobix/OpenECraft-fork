@@ -1,9 +1,6 @@
 use super::*;
+use crate::test_steps::project;
 use openecraft_core::model::{Page, PageKind, Project, Wire};
-
-fn project(session: &Session) -> Project {
-    Project::clone(&session.prj)
-}
 
 /// A project with the class `Safety` and two wires of it.
 fn session() -> Session {

@@ -6,13 +6,13 @@ use crate::model::{Page, PageKind, Project};
 use crate::schema::path;
 
 fn user_symbol(labels: &[&str]) -> UserSymbol {
-    let pins = labels.iter().enumerate().map(|(i, l)| UserPin { pos: p(0.0, i as f32 * 4.0), label: l.to_string(), internal: false }).collect();
+    let pins = labels.iter().enumerate().map(|(i, l)| UserPin { pos: p(0.0, i as f32 * 4.0), label: l.to_string(), internal: false, ..Default::default() }).collect();
     UserSymbol { key: "user:box".into(), name: "Box".into(), pins, ..Default::default() }
 }
 
 /// A project with the user symbol `user:box` of three points placed as -A1 (id 10).
 fn project() -> Project {
-    let mut prj = Project { pages: vec![Page::new(1, "1", "Schematic", PageKind::Schematic)], ..Project::default() };
+    let mut prj = Project { pages: vec![Page::new(1, "1", "Schematic", PageKind::Schematic)].into(), ..Project::default() };
     prj.symbols.push(user_symbol(&["1", "2", "3"]));
     let mut s = SymbolInst { id: 10, sym: "user:box".into(), pins: vec!["1".into(), "2".into(), "3".into()], ..Default::default() };
     s.set_tag("-A1");

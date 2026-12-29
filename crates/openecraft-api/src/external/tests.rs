@@ -71,7 +71,7 @@ fn fake(log: Arc<Mutex<Vec<Value>>>) -> External {
             Ok(match (req["method"].as_str().unwrap(), req["name"].as_str()) {
                 ("describe", _) => json!({
                     "commands": [{ "name": "set_title", "help": "Sets the title", "params": [{ "name": "title", "kind": "str" }] }, { "name": "fail", "effect": "read" }],
-                    "checks": [{ "name": "titled", "title": "Title set", "scope": "local" }, { "name": "global_one" }],
+                    "checks": [{ "name": "titled", "title": "Title set", "explanation": "Give the project a title.", "scope": "local", "trade": "fluid" }, { "name": "global_one" }],
                     "reports": [{ "name": "titles", "title": "Titles", "keywords": ["ISO 7200"] }],
                     "exporters": [{ "name": "title_txt", "title": "Title", "extension": "txt" }],
                     "importers": [
@@ -92,10 +92,10 @@ fn fake(log: Arc<Mutex<Vec<Value>>>) -> External {
                 }
                 ("check", _) => json!({ "issues": [
                     { "severity": "error", "message": "no title", "page": 0, "item": 7 },
-                    { "message": "hint" },
+                    { "message": "hint", "parts": ["ACME.1"] },
                     { "message": "page only", "page": 1 },
                     { "message": "no such page", "page": 999 },
-                    { "message": "pair 12", "page": 0, "item": 7, "objects": [3], "discriminator": "pair" },
+                    { "message": "pair 12", "page": 0, "item": 7, "objects": [3], "discriminator": "pair", "fix": { "title": "Name it", "command": "set_title", "args": { "title": "T" } } },
                 ] }),
                 ("report", _) => json!({ "headers": ["Title"], "rows": [[req["project"]["info"]["name"].clone()]] }),
                 ("export", _) => json!({ "content": "title" }),
@@ -134,6 +134,8 @@ fn external_plugins_answer_json_requests() {
 
     let scope = |name: &str| p.checks().find(|c| c.name == name).unwrap().scope;
     assert_eq!((scope("titled"), scope("global_one")), (crate::Scope::Local, crate::Scope::Global));
+    let trade = |name: &str| p.checks().find(|c| c.name == name).unwrap().trade.clone();
+    assert_eq!((trade("titled"), trade("global_one")), ("fluid".to_string(), String::new()), "a check without a trade is of every trade");
     let titles = p.report("titles").unwrap();
     assert_eq!(titles.keywords, ["ISO 7200"]);
     assert!(titles.matches("Titles", "iso 7200"));
@@ -142,12 +144,20 @@ fn external_plugins_answer_json_requests() {
     assert_eq!(issues[0].severity, Severity::Error);
     assert_eq!(issues[0].target, Some((0, 7)));
     assert_eq!((issues[1].severity, issues[1].target), (Severity::Warning, None));
+    assert_eq!(issues[1].parts, ["ACME.1"]);
     // A page without item points at the page; a page the project lacks at nothing.
     assert_eq!(issues[2].target, Some((1, 0)));
     assert_eq!(issues[3].target, None);
     // Further objects and a discriminator make the key: the text does not.
     assert_eq!((issues[4].object_ids(), issues[4].discriminator.as_deref()), (vec![3, 7], Some("pair")));
     assert!(issues[4].finding_key().ends_with(":3+7"), "{}", issues[4].finding_key());
+    // A quick fix: a command with its arguments.
+    let fix = issues[4].fix.as_ref().unwrap();
+    assert_eq!((fix.title(), fix.command.as_str(), &fix.args), ("Name it".to_string(), "set_title", &json!({ "title": "T" })));
+    assert!(issues[0].fix.is_none());
+    // The explanation of the check goes with each of its messages; a check without one has none.
+    assert_eq!(p.explanation(&issues[0]).as_deref(), Some("Give the project a title."));
+    assert_eq!(p.explanation(&Issue { check: "global_one".into(), ..issues[0].clone() }), None);
     assert_eq!(issues[4].finding_key(), Issue { text: openecraft_core::issue::IssueText::Plain("pair 13".into()), ..issues[4].clone() }.finding_key());
 
     let table = (p.report("titles").unwrap().run)(&prj, &Analysis::default()).unwrap();
@@ -160,11 +170,21 @@ fn manifests_are_read_from_the_plugin_folder() {
     let dir = std::env::temp_dir().join(format!("openecraft-api-manifest-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join(MANIFEST), r#"{ "id": "x", "name": "X", "api": 99, "run": ["x"] }"#).unwrap();
-    assert!(External::open(&dir).err().unwrap().contains("API 99"));
+    assert!(External::open(&dir, may_change()).err().unwrap().contains("API 99"));
+    // A range that ends before the version of the host, or starts after it, is refused and named.
+    std::fs::write(dir.join(MANIFEST), r#"{ "id": "x", "name": "X", "api": 1, "api_max": 1, "run": ["x"] }"#).unwrap();
+    let mut plugins = Plugins::default();
+    plugins.load_dir(&dir, &|_: &crate::trust::Candidate| crate::trust::Verdict::Load(may_change()));
+    assert!(plugins.errors[0].contains("API 1 to 1") && plugins.errors[0].contains(&format!("has API {API_VERSION}")), "{:?}", plugins.errors);
+    std::fs::write(dir.join(MANIFEST), r#"{ "id": "x", "name": "X", "api": 98, "api_max": 99, "run": ["x"] }"#).unwrap();
+    let e = External::open(&dir, may_change()).err().unwrap();
+    assert!(e.contains("API 98 to 99") && crate::kind_of(&e) == crate::ErrorKind::NeedsUpgrade, "{e}");
+    std::fs::write(dir.join(MANIFEST), format!(r#"{{ "id": "x", "name": "X", "api_max": {API_VERSION}, "run": ["x"] }}"#)).unwrap();
+    assert!(External::open(&dir, may_change()).is_ok());
     std::fs::write(dir.join(MANIFEST), r#"{ "id": "x", "name": "X", "run": [] }"#).unwrap();
-    assert!(External::open(&dir).is_err());
+    assert!(External::open(&dir, may_change()).is_err());
     std::fs::write(dir.join(MANIFEST), r#"{ "id": "x", "name": "X", "run": ["openecraft-no-such-program"] }"#).unwrap();
-    let plugin = External::open(&dir).unwrap();
+    let plugin = External::open(&dir, may_change()).unwrap();
     assert_eq!(plugin.info().id, "x");
     assert!(Plugins::default().add(&plugin, Origin::External(dir.clone())).unwrap_err().contains("openecraft-no-such-program"));
     std::fs::remove_dir_all(&dir).unwrap();
@@ -192,11 +212,11 @@ fn plugin_programs_that_hang_are_stopped() {
     // This test binary, running the test above, is a program that does not answer.
     let exe = std::env::current_exe().unwrap();
     let run = vec![exe.display().to_string(), "--ignored".into(), "--exact".into(), "external::tests::hanging_plugin_program".into()];
-    let transport = process(std::env::temp_dir(), run, Duration::from_millis(500));
+    let transport = process(std::env::temp_dir(), run, Duration::from_millis(500), may_change());
     let start = Instant::now();
     let err = transport(&json!({ "method": "describe" })).unwrap_err();
     assert!(err.contains("did not answer"), "{err}");
-    assert!(start.elapsed() < Duration::from_secs(20));
+    assert!(start.elapsed() < openecraft_base::timing::limit(Duration::from_secs(20)));
 }
 
 #[test]
@@ -290,7 +310,7 @@ fn rows_of_plugin_reports_lead_to_their_pages_in_the_pdf() {
     // The export asks the plugin like the editor does: its rows are in the PDF, with
     // a link for each row that leads somewhere.
     let args = json!({ "format": "pdf" }).as_object().unwrap().clone();
-    let pdf = openecraft_pdf::pdf::decoded::contents(&crate::output::export_content(&p, &prj, &Args(&args), None).unwrap().text().unwrap());
+    let pdf = openecraft_pdf::pdf::decoded::contents(&crate::output::export_content(&p, Some(&openecraft_core::fsys::MemoryFs::default()), &prj, &Args(&args), None).unwrap().text().unwrap());
     assert!(pdf.contains("(Cover sheet) Tj") && pdf.contains("(Gone) Tj"));
     assert_eq!(pdf.matches("/Subtype /Link").count(), 2);
     assert_eq!(log.lock().unwrap().last().unwrap()["method"], "report");
@@ -627,7 +647,8 @@ fn external_plugins_import_into_the_open_project() {
     let merger = p.merger_for("list.ERP").unwrap();
     assert_eq!(merger.name, "erp_list");
     let options = json!({ "system": "sap" }).as_object().unwrap().clone();
-    let incoming = (merger.run)(b"-K1", &Args(&options)).unwrap();
+    let crate::Merge::Records(read) = &merger.run else { panic!("a plugin reads records") };
+    let incoming = read(b"-K1", &Args(&options)).unwrap();
     assert_eq!(log.lock().unwrap().last().unwrap()["method"], "merge");
     assert_eq!((incoming.system.as_str(), incoming.records[0].key.as_str(), incoming.records[0].fields["part"].as_str()), ("sap", "-K1", "3RT2015"));
     let proposal = openecraft_core::interchange::propose(&demo_project(), &incoming).unwrap();
@@ -734,10 +755,186 @@ fn events_are_sent_with_the_ids_of_what_changed_and_without_the_project() {
 }
 
 #[test]
+fn an_external_plugin_is_told_only_of_the_areas_it_subscribed_to_with_the_steps() {
+    let info = Info { id: "layout_events".into(), name: Text::Owned("Layout events".into()), version: "1".into(), description: Text::Owned(String::new()) };
+    let sent = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let log = sent.clone();
+    let plugin = External::new(info, Arc::new(move |req: &Value| match req["method"].as_str() {
+        Some("describe") => Ok(json!({ "events": [{ "event": "changed", "areas": ["layout"] }] })),
+        Some("event") => {
+            log.lock().unwrap().push(req.clone());
+            Ok(json!({}))
+        }
+        m => Err(format!("unexpected {m:?}")),
+    }));
+    let mut p = Plugins::new(Vec::<String>::new());
+    p.add(&plugin, Origin::External("events".into())).unwrap();
+    let mut prj = openecraft_core::sample::demo_project();
+    let page = prj.pages.iter().find(|pg| pg.kind == openecraft_core::model::PageKind::Schematic).unwrap().name.clone();
+    let mut h = openecraft_core::history::History::new(&prj);
+    let args = |v: Value| v.as_object().unwrap().clone();
+    let told = crate::Told::at(&h);
+    let origin = openecraft_core::engine::Origin::Cli;
+    p.run_txn(p.command("place_symbol").unwrap(), &mut h, &mut prj, origin, false, &args(json!({ "page": page, "symbol": "coil", "x": 40, "y": 40 }))).unwrap();
+    assert!(p.project_changed(&prj, &h, told).is_empty());
+    assert!(sent.lock().unwrap().is_empty(), "a page is no area of the layout");
+    let told = crate::Told::at(&h);
+    p.run_txn(p.command("add_enclosure").unwrap(), &mut h, &mut prj, origin, false, &args(json!({ "name": "+E1" }))).unwrap();
+    assert!(p.project_changed(&prj, &h, told).is_empty());
+    let req = sent.lock().unwrap()[0].clone();
+    assert_eq!(req["pages"], json!([]));
+    assert!(!req["enclosures"].as_array().unwrap().is_empty(), "{req}");
+    assert_eq!(req["steps"], json!([{ "seq": req["steps"][0]["seq"], "kind": "do", "origin": "cli", "command": "add_enclosure" }]));
+    assert!(req["steps"][0]["seq"].as_u64().unwrap() > 0);
+}
+
+#[test]
+fn an_external_plugin_subscribes_to_kinds_of_objects_and_gets_their_ids() {
+    let plugin = |events: Value, log: Arc<std::sync::Mutex<Vec<Value>>>| {
+        let info = Info { id: "object_events".into(), name: Text::Owned("Object events".into()), version: "1".into(), description: Text::Owned(String::new()) };
+        External::new(info, Arc::new(move |req: &Value| match req["method"].as_str() {
+            Some("describe") => Ok(json!({ "events": events.clone() })),
+            Some("event") => {
+                log.lock().unwrap().push(req.clone());
+                Ok(json!({}))
+            }
+            m => Err(format!("unexpected {m:?}")),
+        }))
+    };
+    let sent = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let mut p = Plugins::new(Vec::<String>::new());
+    p.add(&plugin(json!([{ "event": "changed", "kinds": ["created"], "objects": ["symbol"] }]), sent.clone()), Origin::External("events".into())).unwrap();
+    let mut prj = openecraft_core::sample::demo_project();
+    let page = prj.pages.iter().find(|pg| pg.kind == openecraft_core::model::PageKind::Schematic).unwrap().name.clone();
+    let mut h = openecraft_core::history::History::new(&prj);
+    let args = |v: Value| v.as_object().unwrap().clone();
+    let told = crate::Told::at(&h);
+    p.run_txn(p.command("add_enclosure").unwrap(), &mut h, &mut prj, openecraft_core::engine::Origin::Cli, false, &args(json!({ "name": "+E1" }))).unwrap();
+    assert!(p.project_changed(&prj, &h, told).is_empty());
+    assert!(sent.lock().unwrap().is_empty(), "an enclosure is no symbol");
+    let told = crate::Told::at(&h);
+    let placed = p.run_txn(p.command("place_symbol").unwrap(), &mut h, &mut prj, openecraft_core::engine::Origin::Cli, false, &args(json!({ "page": page, "symbol": "coil", "x": 40, "y": 40 }))).unwrap().0;
+    assert!(p.project_changed(&prj, &h, told).is_empty());
+    let req = sent.lock().unwrap()[0].clone();
+    assert_eq!(req["objects"], json!({ "created": { "symbol": [placed["id"]] } }), "{req}");
+    assert_eq!(req["pages"], json!([]), "no areas asked for");
+    // Its undo deletes the symbol: nothing for a subscriber to created ones.
+    let told = crate::Told::at(&h);
+    assert_eq!(h.undo(&mut prj), None);
+    assert_eq!(p.change_event(&h, told).unwrap().objects["deleted"]["symbol"], vec![placed["id"].as_u64().unwrap()]);
+    assert!(p.project_changed(&prj, &h, told).is_empty());
+    assert_eq!(sent.lock().unwrap().len(), 1);
+    // A misspelled kind refuses the plugin.
+    let err = Plugins::default().add(&plugin(json!([{ "event": "changed", "objects": ["symbols"] }]), sent), Origin::External("events".into())).unwrap_err();
+    assert!(err.contains("symbols"), "{err}");
+}
+
+/// An event of the steps `seqs`.
+fn stepped(revision: u64, seqs: &[u64]) -> crate::ProjectEvent {
+    let steps = seqs.iter().map(|&seq| crate::EventStep { seq, kind: Default::default(), origin: Default::default(), command: "move".into(), cause: None, operation: None, made_here: true }).collect();
+    crate::ProjectEvent { revision, pages: vec![revision], steps, ..Default::default() }
+}
+
+#[test]
+fn a_plugin_with_an_interval_gets_quick_edits_as_one_request_in_order() {
+    let info = Info { id: "slow_events".into(), name: Text::Owned("Slow events".into()), version: "1".into(), description: Text::Owned(String::new()) };
+    let sent = Arc::new(Mutex::new(Vec::new()));
+    let log = sent.clone();
+    let plugin = External::new(info, Arc::new(move |req: &Value| match req["method"].as_str() {
+        Some("describe") => Ok(json!({ "events": [{ "event": "changed", "interval": 1 }] })),
+        Some(m) if m.starts_with("event") => {
+            log.lock().unwrap().push(req.clone());
+            Ok(json!({}))
+        }
+        m => Err(format!("unexpected {m:?}")),
+    }));
+    let mut p = Plugins::default();
+    p.add(&plugin, Origin::External("events".into())).unwrap();
+    let handler = p.list()[0].registry.events[0].clone();
+    let prj = openecraft_core::sample::demo_project();
+    for n in 1..=10 {
+        (handler.run)(&prj, &stepped(n, &[n])).unwrap();
+    }
+    assert!(sent.lock().unwrap().is_empty());
+    let deadline = std::time::Instant::now() + Duration::from_secs(20);
+    while sent.lock().unwrap().is_empty() && std::time::Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let requests = std::mem::take(&mut *sent.lock().unwrap());
+    assert_eq!(requests.len(), 1, "{requests:?}");
+    let revisions: Vec<u64> = requests[0]["events"].as_array().unwrap().iter().map(|e| e["revision"].as_u64().unwrap()).collect();
+    assert_eq!((requests[0]["method"].clone(), requests[0]["since"].clone(), revisions), (json!("events"), json!(0), (1..=10).collect()));
+    assert_eq!(requests[0]["events"][9]["steps"][0]["seq"], json!(10));
+    // The next request starts after the last step sent; a plugin dropped sends what it gathered.
+    (handler.run)(&prj, &stepped(11, &[11])).unwrap();
+    drop((handler, p));
+    let requests = sent.lock().unwrap().clone();
+    assert_eq!((requests.len(), requests[0]["since"].clone(), requests[0]["events"][0]["revision"].clone()), (1, json!(10), json!(11)));
+}
+
+#[test]
+fn events_a_plugin_failed_to_take_are_sent_again_with_the_next() {
+    let fail = Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let sent = Arc::new(Mutex::new(Vec::new()));
+    let (log, failing) = (sent.clone(), fail.clone());
+    let outbox = Outbox::new(
+        Arc::new(move |req: &Value| match failing.load(std::sync::atomic::Ordering::SeqCst) {
+            true => Err("busy".to_string()),
+            false => {
+                log.lock().unwrap().push(req.clone());
+                Ok(json!({}))
+            }
+        }),
+        Duration::from_secs(3600),
+    );
+    outbox.push(&stepped(1, &[1, 2])).unwrap();
+    outbox.flush();
+    // The error comes with the next event, which is sent with the one that failed.
+    assert_eq!(outbox.push(&stepped(2, &[3])), Err("busy".to_string()));
+    fail.store(false, std::sync::atomic::Ordering::SeqCst);
+    outbox.flush();
+    outbox.push(&stepped(3, &[4])).unwrap();
+    outbox.flush();
+    let requests = sent.lock().unwrap().clone();
+    let revisions = |r: &Value| r["events"].as_array().unwrap().iter().map(|e| e["revision"].as_u64().unwrap()).collect::<Vec<_>>();
+    assert_eq!((revisions(&requests[0]), requests[0]["since"].clone()), (vec![1, 2], json!(0)));
+    assert_eq!((revisions(&requests[1]), requests[1]["since"].clone()), (vec![3], json!(3)));
+    // More events than the log holds steps become one of everything.
+    for n in 0..=MAX_PENDING as u64 {
+        outbox.push(&stepped(10 + n, &[10 + n])).unwrap();
+    }
+    outbox.flush();
+    let last = sent.lock().unwrap().last().unwrap().clone();
+    assert_eq!((revisions(&last), last["events"][0]["everything"].clone()), (vec![10 + MAX_PENDING as u64], json!(true)));
+}
+
+#[test]
+fn since_is_the_last_step_sent_also_after_the_log_started_again() {
+    let sent = Arc::new(Mutex::new(Vec::new()));
+    let log = sent.clone();
+    let outbox = Outbox::new(
+        Arc::new(move |req: &Value| {
+            log.lock().unwrap().push(req["since"].clone());
+            Ok(json!({}))
+        }),
+        Duration::from_secs(3600),
+    );
+    outbox.push(&stepped(1, &[5, 6])).unwrap();
+    outbox.flush();
+    // Another project: its log counts from 1 again.
+    outbox.push(&stepped(2, &[1])).unwrap();
+    outbox.flush();
+    outbox.push(&stepped(3, &[2])).unwrap();
+    outbox.flush();
+    assert_eq!(*sent.lock().unwrap(), [json!(0), json!(6), json!(1)]);
+}
+
+#[test]
 fn an_event_gets_less_time_than_a_command() {
     assert_eq!(time_for(&json!({ "method": "command" }), TIMEOUT), TIMEOUT);
     assert_eq!(time_for(&json!({ "method": "event" }), TIMEOUT), EVENT_TIMEOUT);
     assert_eq!(time_for(&json!({ "method": "event" }), Duration::from_secs(1)), Duration::from_secs(1));
+    assert_eq!(time_for(&json!({ "method": "events" }), TIMEOUT), EVENT_TIMEOUT);
 }
 
 #[test]
@@ -870,9 +1067,9 @@ fn an_old_plugin_without_the_field_gets_the_whole_project() {
     let dir = std::env::temp_dir().join(format!("openecraft-api-graphics-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join(MANIFEST), r#"{ "id": "x", "name": "X", "run": ["x"], "graphics": false }"#).unwrap();
-    assert!(!External::open(&dir).unwrap().graphics);
+    assert!(!External::open(&dir, may_change()).unwrap().graphics);
     std::fs::write(dir.join(MANIFEST), r#"{ "id": "x", "name": "X", "run": ["x"] }"#).unwrap();
-    assert!(External::open(&dir).unwrap().graphics);
+    assert!(External::open(&dir, may_change()).unwrap().graphics);
     std::fs::remove_dir_all(&dir).unwrap();
     let log = Arc::new(Mutex::new(Vec::new()));
     let mut p = Plugins::new(Vec::<String>::new());
@@ -975,38 +1172,31 @@ fn drawn_with_snapshots(source: Option<Arc<dyn openecraft_core::model::page_grap
     let mut page = prj.pages.last().unwrap().clone();
     page.id = prj.new_id();
     page.name = "Parked".into();
-    prj.model_options.options.push(ModelOption { name: "Off".into(), active: false, parked: vec![Parked { page: 0, index: 0, item: Item::Page(Box::new(page)), order: Vec::new() }], ..Default::default() });
+    prj.model_options.options.push(ModelOption { name: "Off".into(), active: false, members: [page.id].into(), ..Default::default() });
+    prj.model_options.hold(vec![Parked { page: 0, index: 0, item: Item::Page(Box::new(page)), order: Vec::new() }]);
     if let Some(source) = &source {
-        for pg in prj.pages.iter_mut().chain(parked_pages(&mut prj.model_options)) {
+        for pg in prj.whole_pages_mut() {
             let summary = pg.graphics().summary();
             pg.put_on_disk(source.clone(), "hash".into(), summary);
         }
     }
     openecraft_core::revision::create(&mut prj, "A", "", "", "", false);
-    openecraft_core::compare::add_baseline(&mut prj, "B", "", "", "");
+    openecraft_core::revision::add_checkpoint(&mut prj, "B", "", "", "").unwrap();
     prj
 }
 
-fn parked_pages(options: &mut openecraft_core::model::options::ModelOptions) -> impl Iterator<Item = &mut openecraft_core::model::Page> {
-    options.options.iter_mut().flat_map(|o| o.parked.iter_mut()).filter_map(|p| match &mut p.item {
-        openecraft_core::model::options::Item::Page(pg) => Some(&mut **pg),
-        _ => None,
-    })
-}
-
-/// The shapes of every page of the project: its pages, the parked ones, those of its revisions and baselines.
+/// The shapes of every page of the project: its pages, the parked ones, those of its revisions and their projects.
 fn all_shapes(prj: &Project) -> Vec<usize> {
-    let mut prj = prj.clone();
-    let mut n: Vec<usize> = prj.pages.iter_mut().chain(parked_pages(&mut prj.model_options)).map(|pg| pg.graphics().shapes().len()).collect();
+    let mut n: Vec<usize> = prj.whole_pages().map(|pg| pg.graphics().shapes().len()).collect();
     n.extend(prj.revisions.iter().flat_map(|r| r.pages.0.iter()).map(|pg| pg.graphics().shapes().len()));
-    n.extend(prj.baselines.iter().flat_map(|b| b.project.0.pages.iter()).map(|pg| pg.graphics().shapes().len()));
+    n.extend(prj.revisions.iter().flat_map(|r| r.project.0.pages.iter()).map(|pg| pg.graphics().shapes().len()));
     n
 }
 
-/// Review of PR 10: the pages of revisions and baselines made in the session share the disk cells
+/// Review of PR 10: the pages of revisions and their projects made in the session share the disk cells
 /// of the pages, and pages parked by an option keep theirs: the engineering form loads none.
 #[test]
-fn the_engineering_form_loads_no_drawing_of_revisions_baselines_or_parked_pages() {
+fn the_engineering_form_loads_no_drawing_of_revisions_or_parked_pages() {
     let log = Arc::new(Mutex::new(Vec::new()));
     let mut p = Plugins::new(Vec::<String>::new());
     p.add(&drawing_plugin(Some(false), log.clone()), Origin::External("drawn".into())).unwrap();
@@ -1017,13 +1207,16 @@ fn the_engineering_form_loads_no_drawing_of_revisions_baselines_or_parked_pages(
     assert_eq!(edited.pages[1].description, "Second");
     let mut expected = prj.clone();
     expected.pages[1].description = "Second".into();
+    expected.format = expected.file_format();
     assert!(edited == expected, "the drawings on disk stay there");
     let sent = &log.lock().unwrap()[1]["project"];
-    assert!(sent["revisions"][0]["pages"][0].get("shapes").is_none() && sent["baselines"][0]["project"]["pages"][0].get("shapes").is_none());
+    let revisions = sent["revisions"].as_array().unwrap();
+    assert_eq!(revisions.len(), 2);
+    assert!(revisions.iter().all(|r| r["pages"][0].get("shapes").is_none() && r["project"]["pages"][0].get("shapes").is_none()));
 }
 
 /// Review of PR 10: a command without graphics keeps the drawings of the pages parked by an option
-/// and of those of revisions and baselines, which it was sent without.
+/// and of those of revisions and their projects, which it was sent without.
 #[test]
 fn a_command_without_graphics_keeps_the_drawings_of_parked_and_snapshot_pages() {
     let mut p = Plugins::new(Vec::<String>::new());
@@ -1035,7 +1228,7 @@ fn a_command_without_graphics_keeps_the_drawings_of_parked_and_snapshot_pages() 
     p.run(p.command("describe_second").unwrap(), &mut edited, &Map::new()).unwrap();
     assert_eq!(edited.pages[1].description, "Second");
     assert_eq!(all_shapes(&edited), shapes);
-    assert!(edited.model_options == prj.model_options && edited.revisions == prj.revisions && edited.baselines == prj.baselines);
+    assert!(edited.model_options == prj.model_options && edited.revisions == prj.revisions);
 }
 
 /// Review of PR 10: a command without graphics that answers a drawing for a page it was sent
@@ -1214,6 +1407,11 @@ fn a_plugin_is_not_sent_a_project_with_a_drawing_that_cannot_be_read() {
     assert!(project_value(&prj, true).is_err_and(|e| e.contains("damaged")), "it would get null");
 }
 
+/// The code steps of the plugins without those of the built-in reports.
+fn plugin_steps(p: &Plugins) -> impl Iterator<Item = &crate::ReportStep> {
+    p.report_steps().filter(|s| !openecraft_analysis::reports::steps().contains_key(&s.name))
+}
+
 #[test]
 fn a_report_step_of_a_plugin_gets_the_table_of_a_definition_and_answers_the_table_shown() {
     let info = Info { id: "stepper".into(), name: Text::Owned("Stepper".into()), version: "1".into(), description: Text::Owned(String::new()) };
@@ -1235,8 +1433,8 @@ fn a_report_step_of_a_plugin_gets_the_table_of_a_definition_and_answers_the_tabl
     );
     let mut p = Plugins::new(Vec::<String>::new());
     p.add(&plugin, Origin::External("stepper".into())).unwrap();
-    assert_eq!(p.report_steps().map(|s| s.name.as_str()).collect::<Vec<_>>(), ["upper"]);
-    assert!(p.report_steps().all(|s| s.reads.is_none()), "a description without reads: the step reads everything");
+    assert_eq!(plugin_steps(&p).map(|s| s.name.as_str()).collect::<Vec<_>>(), ["upper"]);
+    assert!(plugin_steps(&p).all(|s| s.reads.is_none()), "a description without reads: the step reads everything");
     let mut prj = demo_project();
     prj.forms.report_defs.push(openecraft_core::forms::ReportDef {
         name: "pages_upper".into(),
@@ -1328,7 +1526,7 @@ fn a_report_step_of_a_plugin_that_declares_its_reads_gets_only_those_and_keeps_t
     );
     let mut p = Plugins::new(Vec::<String>::new());
     p.add(&plugin, Origin::External("stepper".into())).unwrap();
-    let reads: Vec<Option<Vec<Area>>> = p.report_steps().map(|s| s.reads.as_ref().map(|r| r.areas.clone())).collect();
+    let reads: Vec<Option<Vec<Area>>> = plugin_steps(&p).map(|s| s.reads.as_ref().map(|r| r.areas.clone())).collect();
     assert_eq!(reads, [Some(vec![Area::Parts]), None], "a name the host does not send to plugins reads everything");
 
     let mut prj = demo_project();
@@ -1407,4 +1605,387 @@ fn an_external_plugin_with_a_broken_view_is_refused() {
     let e = p.add(&viewer("device.tag &"), Origin::External("viewer".into())).unwrap_err();
     assert!(e.contains("viewer") && e.contains("The formula ends too early"), "{e}");
     assert!(p.list().is_empty() && p.views().next().is_none());
+}
+
+#[test]
+fn a_plugin_adds_premade_properties_to_the_gallery() {
+    let plugin = |entry: Value| {
+        let info = Info { id: "shop".into(), name: Text::Owned("Shop".into()), version: "1".into(), description: Text::Owned(String::new()) };
+        External::new(info, Arc::new(move |req: &Value| match req["method"].as_str() {
+            Some("describe") => Ok(json!({ "gallery": [entry] })),
+            m => Err(format!("unexpected {m:?}")),
+        }))
+    };
+    let good = json!({ "key": "shop_tag", "name": "Shop tag", "description": "The tag of the shop", "class": "device", "format": "\"S \" & device.tag" });
+    let mut p = Plugins::new(Vec::<String>::new());
+    let shipped = p.gallery().count();
+    p.add(&plugin(good.clone()), Origin::External("shop".into())).unwrap();
+    assert_eq!(p.gallery().count(), shipped + 1);
+    let mut prj = demo_project();
+    let mut run = |name: &str, args: Value| {
+        let c = p.command(name).unwrap().clone();
+        p.run(&c, &mut prj, args.as_object().unwrap())
+    };
+    let listed = run("list_property_gallery", json!({ "filter": "shop" })).unwrap();
+    assert_eq!((listed["count"].as_u64(), listed["entries"][0]["class"].as_str()), (Some(1), Some("device")));
+    assert!(listed["entries"][0]["preview"]["text"].as_str().unwrap().starts_with("S "));
+    let added = run("add_gallery_property", json!({ "entry": "shop_tag" })).unwrap();
+    assert_eq!((added["key"].as_str(), added["name"].as_str()), (Some("user.shop_tag"), Some("Shop tag")));
+    assert!(run("add_gallery_property", json!({ "entry": "none" })).is_err());
+    // What a project could not take, and a key that is there already, refuse the plugin.
+    for (field, value) in [("format", "join("), ("class", "planet"), ("key", "wiring_list"), ("name", "")] {
+        let mut bad = good.clone();
+        bad[field] = json!(value);
+        assert!(Plugins::new(Vec::<String>::new()).add(&plugin(bad), Origin::External("shop".into())).is_err(), "{field}");
+    }
+}
+
+#[test]
+fn a_numbering_scheme_of_a_plugin_is_offered_and_copied_into_the_project() {
+    let plugin = |scheme: Value| {
+        let info = Info { id: "shop".into(), name: Text::Owned("Shop".into()), version: "1".into(), description: Text::Owned(String::new()) };
+        External::new(info, Arc::new(move |req: &Value| match req["method"].as_str() {
+            Some("describe") => Ok(json!({ "numbering_schemes": [scheme] })),
+            m => Err(format!("unexpected {m:?}")),
+        }))
+    };
+    let good = json!({ "name": "shop_symbols", "title": "Shop symbols", "kind": "symbol", "segments": [{ "key": "plant", "name": "Plant", "step": 10 }, { "key": "points" }] });
+    let mut p = Plugins::new(Vec::<String>::new());
+    p.add(&plugin(good.clone()), Origin::External("shop".into())).unwrap();
+    let mut prj = demo_project();
+    let run = |p: &Plugins, prj: &mut Project, name: &str, args: Value| {
+        let c = p.command(name).unwrap().clone();
+        p.run(&c, prj, args.as_object().unwrap())
+    };
+    let segments = json!([{ "key": "plant", "name": "Plant", "step": 10 }, { "key": "points", "name": "Connection points", "step": 1 }]);
+    let listed = run(&p, &mut prj, "list_numbering_schemes", json!({})).unwrap();
+    assert_eq!(listed["offered"], json!([{ "name": "shop_symbols", "title": "Shop symbols", "description": "", "kind": "symbol", "segments": segments }]));
+    assert!(prj.numbering_schemes.is_empty(), "offered, not taken");
+    for bad in [json!({ "kind": "symbol", "scheme": "none" }), json!({ "kind": "function_definition", "scheme": "shop_symbols" }), json!({ "kind": "symbol", "scheme": "shop_symbols", "segments": [{ "key": "a" }] })] {
+        assert!(run(&p, &mut prj, "set_numbering_scheme", bad.clone()).is_err(), "{bad}");
+        assert!(prj.numbering_schemes.is_empty(), "{bad}");
+    }
+    let set = run(&p, &mut prj, "set_numbering_scheme", json!({ "kind": "symbol", "scheme": "shop_symbols" })).unwrap();
+    assert_eq!((&set["segments"], &set["standard"]), (&segments, &json!("general")));
+    // The project keeps the scheme when the plugin is switched off, which offers it no longer.
+    p.set_enabled("shop", false);
+    let listed = run(&p, &mut prj, "list_numbering_schemes", json!({})).unwrap();
+    assert_eq!(listed["offered"], json!([]));
+    assert_eq!(listed["schemes"].as_array().unwrap().iter().find(|s| s["kind"] == "symbol").unwrap()["segments"], segments);
+    // Blanks around the kind are no part of it, and segments given as null are none.
+    let mut blanks = good.clone();
+    blanks["kind"] = json!(" symbol ");
+    let mut p = Plugins::new(Vec::<String>::new());
+    p.add(&plugin(blanks), Origin::External("shop".into())).unwrap();
+    run(&p, &mut demo_project(), "set_numbering_scheme", json!({ "kind": "symbol", "scheme": "shop_symbols", "segments": null })).unwrap();
+    // A kind that keeps no numbers, segments that number nothing and a bad name refuse the plugin.
+    for (field, value) in [("kind", json!("part")), ("segments", json!([])), ("name", json!("Shop symbols"))] {
+        let mut bad = good.clone();
+        bad[field] = value;
+        assert!(Plugins::new(Vec::<String>::new()).add(&plugin(bad), Origin::External("shop".into())).is_err(), "{field}");
+    }
+}
+
+#[test]
+fn translators_are_read_from_describe_and_answered_by_translate() {
+    let info = Info { id: "translate".into(), name: Text::Owned("Translate".into()), version: "1".into(), description: Text::Owned(String::new()) };
+    let plugin = External::new(info, Arc::new(|req: &Value| match req["method"].as_str() {
+        Some("describe") => Ok(json!({ "translators": [{ "name": "upper", "title": "Upper case", "help": "Capitals" }] })),
+        Some("translate") => {
+            assert_eq!((req["name"].as_str(), req["source"].as_str(), req["target"].as_str()), (Some("upper"), Some("en"), Some("de")));
+            assert!(req.get("project").is_none(), "only the lines leave the host");
+            let lines: Vec<Value> = req["lines"].as_array().unwrap().iter().map(|l| l.as_str().map_or(Value::Null, |l| l.to_uppercase().into())).collect();
+            Ok(json!({ "translations": lines }))
+        }
+        m => Err(format!("unexpected {m:?}")),
+    }));
+    let mut p = Plugins::new(Vec::<String>::new());
+    p.add(&plugin, Origin::External("translate".into())).unwrap();
+    let t = p.translators().next().unwrap();
+    assert_eq!((crate::params::text(&t.title), crate::params::text(&t.help)), ("Upper case", "Capitals"));
+    let mut prj = demo_project();
+    prj.languages.source = "en".into();
+    prj.languages.targets = vec!["de".into()];
+    let missing = openecraft_core::translation::missing(&prj, "de");
+    let c = p.command("machine_translate").unwrap().clone();
+    let v = p.run(&c, &mut prj, json!({ "language": "de" }).as_object().unwrap()).unwrap();
+    assert_eq!(v["filled"].as_u64(), Some(missing.len() as u64));
+    assert_eq!(prj.languages.lookup(&missing[0], "de").as_deref(), Some(missing[0].to_uppercase().as_str()));
+}
+
+#[test]
+fn the_commands_an_external_plugin_answers_run_only_when_it_says_that_it_edits() {
+    let plugin = |entry: Value, answer: Value| {
+        let info = Info { id: "editing".into(), name: Text::Owned("Editing".into()), version: "1".into(), description: Text::Owned(String::new()) };
+        External::new(info, Arc::new(move |req: &Value| match req["method"].as_str() {
+            Some("describe") => Ok(json!({ "events": [entry] })),
+            _ => Ok(answer.clone()),
+        }))
+    };
+    let steps = json!([{ "command": "list_pages" }]);
+    let ask = |entry: Value, answer: Value| {
+        let mut p = Plugins::default();
+        p.add(&plugin(entry, answer), Origin::External("editing".into())).unwrap();
+        (p.list()[0].registry.events[0].run)(&demo_project(), &crate::ProjectEvent::default())
+    };
+    let edits = json!({ "event": "changed", "edits": true });
+    assert_eq!(ask(edits.clone(), json!({ "commands": steps })).unwrap(), *steps.as_array().unwrap());
+    assert!(ask(edits.clone(), json!({})).unwrap().is_empty());
+    assert!(ask(edits, json!({ "commands": "list_pages" })).unwrap_err().contains("commands"));
+    // Any answer was allowed before: it stays without effect.
+    assert!(ask(json!("changed"), json!({ "commands": steps })).unwrap().is_empty());
+    let both = plugin(json!({ "event": "changed", "edits": true, "interval": 2 }), json!({}));
+    assert!(Plugins::default().add(&both, Origin::External("editing".into())).unwrap_err().contains("interval"));
+}
+
+/// Roadmap 2.47: every hook is open to external plugins too. A new field of the registry fails to compile here until it
+/// has its key of `describe`, documented, or its reason in `docs/roadmap/plans/2-47-plugin-operations.md`.
+#[test]
+fn every_kind_of_extension_is_open_to_external_plugins() {
+    let openecraft_core::ext::Registry {
+        commands: _,
+        checks: _,
+        reports: _,
+        report_sources: _,
+        report_steps: _,
+        exporters: _,
+        importers: _,
+        mergers: _,
+        letter_schemes: _,
+        numbering_schemes: _,
+        views: _,
+        prompts: _,
+        device_models: _,
+        plc_backends: _,
+        ribbon: _,
+        panes: _,
+        symbols: _,
+        events: _,
+        translators: _,
+        gallery: _,
+        record_kinds: _,
+        removal_checks: _,
+    } = Default::default();
+    let keys = [
+        "commands", "operations", "checks", "reports", "report_source", "report_steps", "exporters", "importers", "mergers", "letter_schemes", "numbering_schemes", "views", "prompts",
+        "device_models", "plc_gateways", "ribbon", "panes", "symbols", "events", "translators", "gallery", "record_kinds", "before_removal",
+    ];
+    let docs = include_str!("../../../../docs/plugins.md");
+    for key in keys {
+        // A value of the wrong type is refused only for a key the description has.
+        assert!(serde_json::from_value::<Description>(json!({ key: "x" })).is_err(), "describe does not take {key}");
+        assert!(docs.contains(&format!("`{key}`")) || docs.contains(&format!("\"{key}\"")), "{key} is missing in docs/plugins.md");
+    }
+}
+
+/// Plugins read and write the report block of a page by its name, as before the IDs (roadmap 2.33).
+#[test]
+fn a_plugin_names_the_report_block_of_a_page() {
+    use openecraft_core::model::report_blocks::{ReportBlock, ReportPart};
+    let mut sent = demo_project();
+    for (id, name) in [(501, "A"), (502, "B")] {
+        sent.report_blocks.push(ReportBlock { id, name: name.into(), ..Default::default() });
+    }
+    let kind = openecraft_core::model::PageKind::Report(sent.report_blocks[0].kind);
+    let mut page = openecraft_core::model::Page::new(sent.new_id(), "R", "", kind);
+    page.report = Some(ReportPart { block: "A".into(), block_id: 501, ..Default::default() });
+    sent.pages.push(page);
+    // The block the page belongs to after the plugin changed the project it was sent.
+    let answer = |change: &dyn Fn(&mut Value)| {
+        let mut json: Value = serde_json::from_str(&sent.to_json()).unwrap();
+        change(&mut json);
+        let prj = answered_project(&sent, json, true).unwrap();
+        let ids: Vec<u64> = prj.report_blocks.iter().map(|b| b.id).collect();
+        let part = prj.pages.last().unwrap().report.clone().unwrap();
+        (ids, part.block_id, part.block)
+    };
+    let part = |json: &mut Value, name: &str| json["pages"].as_array_mut().unwrap().last_mut().unwrap()["report"]["block"] = name.into();
+    let both = vec![501, 502];
+    assert_eq!(answer(&|_| {}), (both.clone(), 501, "A".into()));
+    assert_eq!(answer(&|j| part(j, "B")), (both.clone(), 502, "B".into()), "the page given to another block");
+    assert_eq!(answer(&|j| part(j, "")), (both.clone(), 0, String::new()), "taken from its block");
+    // The block renamed, with and without its page.
+    assert_eq!(answer(&|j| j["report_blocks"][0]["name"] = "C".into()), (both.clone(), 501, "C".into()));
+    assert_eq!(
+        answer(&|j| {
+            j["report_blocks"][0]["name"] = "C".into();
+            part(j, "C");
+        }),
+        (both.clone(), 501, "C".into())
+    );
+    // A plugin that writes the blocks from its own type, without the ID it does not know.
+    let without = |j: &mut Value| {
+        j["report_blocks"].as_array_mut().unwrap().iter_mut().for_each(|b| {
+            b.as_object_mut().unwrap().remove("id");
+        });
+        j["pages"].as_array_mut().unwrap().last_mut().unwrap()["report"].as_object_mut().unwrap().remove("block_id");
+    };
+    assert_eq!(answer(&without), (both, 501, "A".into()));
+}
+
+/// A plugin with a check, a report and a step that read `reads`. The check points at the first page and at one the
+/// project does not have. Records the requests.
+fn analyst(reads: &'static [&'static str], log: Arc<Mutex<Vec<Value>>>) -> Plugins {
+    let info = Info { id: "analyst".into(), name: Text::Owned("Analyst".into()), version: "1".into(), description: Text::Owned(String::new()) };
+    let plugin = External::new(
+        info,
+        Arc::new(move |req: &Value| {
+            log.lock().unwrap().push(req.clone());
+            let entry = json!([{ "name": "wiring_seen", "reads": reads }]);
+            Ok(match req["method"].as_str().unwrap() {
+                "describe" => json!({ "checks": entry, "reports": entry, "report_steps": entry }),
+                "check" => json!({ "issues": [{ "message": "seen", "page": 0 }, { "message": "nowhere", "page": 100_000 }] }),
+                "report" => json!({ "headers": ["Count"], "rows": [["1"]], "targets": [{ "page": 0 }] }),
+                "report_step" => {
+                    // A row for the last page the connections name, and one for a page the project does not have.
+                    let rows = req["analysis"]["connections"].as_array().into_iter().flatten();
+                    let last = rows.filter_map(|c| c["to"]["page"].as_u64()).max();
+                    json!({ "headers": ["Count"], "rows": [["1"], ["2"]], "targets": [last.map(|page| json!({ "page": page })), { "page": 100_000 }] })
+                }
+                _ => json!({}),
+            })
+        }),
+    );
+    let mut p = Plugins::new(Vec::<String>::new());
+    p.add(&plugin, Origin::External("analyst".into())).unwrap();
+    p
+}
+
+/// Adds a symbol without a wire, away from all others (the sample has none): its page and index. Its place changes
+/// neither the connections nor the nets.
+pub(super) fn loose_symbol(prj: &mut Project) -> (usize, usize) {
+    use openecraft_core::analysis::QueryDb;
+    let end = QueryDb::default().analyse(prj).connections[0].a;
+    let mut loose = prj.pages[end.page].symbols[end.sym].clone();
+    loose.id = prj.new_id();
+    loose.tag = "-Z999".into();
+    (loose.pos.x, loose.pos.y) = (10_003.0, 10_007.0);
+    prj.pages[end.page].symbols.push(loose);
+    let at = (end.page, prj.pages[end.page].symbols.len() - 1);
+    let mut moved = prj.clone();
+    moved.pages[at.0].symbols[at.1].pos.x += 1.0;
+    let (an, now) = (QueryDb::default().analyse(prj), QueryDb::default().analyse(&moved));
+    assert!(now.connections == an.connections && now.netlist.nets == an.netlist.nets, "the symbol is on no net");
+    at
+}
+
+/// Plan 2.13, PR 4: what a plugin reads of the analysis is sent, and only a change of it asks again.
+#[test]
+fn a_plugin_that_reads_connections_or_nets_is_asked_again_only_when_they_change() {
+    use openecraft_core::analysis::QueryDb;
+    for (reads, key) in [(&["connections"][..], "connections"), (&["nets"][..], "nets")] {
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let p = analyst(reads, log.clone());
+        let check = p.checks().find(|c| c.name == "wiring_seen").unwrap().clone();
+        let (mut prj, mut cache) = (demo_project(), QueryDb::default());
+        let (page, sym) = loose_symbol(&mut prj);
+        let mut ask = |prj: &Project| {
+            let an = cache.analyse(prj);
+            let issues = cache.checks_mut().issues(&check, prj, &an).unwrap();
+            assert!(cache.checks_mut().undeclared().is_empty(), "{:?}", cache.checks_mut().undeclared());
+            let log = log.lock().unwrap();
+            let asked: Vec<&Value> = log.iter().filter(|r| r["method"] == "check").collect();
+            (issues, asked.len(), asked.last().unwrap()["analysis"].clone(), asked.last().unwrap()["project"].clone())
+        };
+        let (issues, asked, analysis, project) = ask(&prj);
+        assert_eq!(asked, 1);
+        assert_eq!(analysis.as_object().unwrap().keys().collect::<Vec<_>>(), [key], "no more than it declared");
+        assert!(!analysis[key].as_array().unwrap().is_empty());
+        let symbols: usize = project["pages"].as_array().into_iter().flatten().map(|p| p["symbols"].as_array().map_or(0, Vec::len)).sum();
+        assert_eq!(symbols, 0, "the pages are not sent");
+        assert_eq!(issues.iter().map(|i| i.target).collect::<Vec<_>>(), [Some((0, 0)), None], "a page the rows name, and none the project does not have");
+
+        // A symbol moved without a change of the wiring, and what neither shows.
+        prj.pages[page].symbols[sym].pos.x += 1.0;
+        prj.info.name = "Other plant".into();
+        prj.pages[0].name.push_str(" (new)");
+        assert_eq!(ask(&prj).1, 1, "{key}: kept after an edit that changes none");
+
+        // A renamed device keeps its places in the analysis, but not the names sent.
+        let an = QueryDb::default().analyse(&prj);
+        let end = an.connections.iter().map(|c| c.a).find(|a| !prj.pages[a.page].symbols[a.sym].tag.is_empty()).unwrap();
+        prj.pages[end.page].symbols[end.sym].tag = "-K987".into();
+        let (_, asked, analysis, _) = ask(&prj);
+        assert_eq!(asked, 2, "{key}: asked again after a device was renamed");
+        assert!(analysis[key].to_string().contains("\"-K987\""));
+
+        let drawn = an.connections.iter().find(|c| !c.wires.is_empty()).unwrap();
+        for (page, id) in drawn.wires.iter() {
+            prj.pages[*page].wires.retain(|w| w.id != *id);
+        }
+        assert_eq!(ask(&prj).1, 3, "{key}: asked again after a wire was deleted");
+    }
+}
+
+/// A definition that is only a step declares what the step reads: counting the pages for the targets is no read of them.
+#[test]
+fn a_definition_of_one_step_that_reads_connections_is_kept_until_they_change() {
+    use openecraft_core::analysis::QueryDb;
+    use openecraft_core::model::ReportId;
+    let log = Arc::new(Mutex::new(Vec::new()));
+    let p = analyst(&["connections"], log.clone());
+    let mut prj = demo_project();
+    prj.forms.report_defs.push(openecraft_core::forms::ReportDef { name: "wired".into(), code: "wiring_seen".into(), ..Default::default() });
+    assert!(prj.forms.report_defs.last().unwrap().is_step());
+    let (page, sym) = loose_symbol(&mut prj);
+    let mut cache = QueryDb::default();
+    let mut table = |prj: &Project| {
+        let mut an = cache.analyse(prj);
+        an.set_reports(p.reports_of(prj));
+        let table = an.report(prj, ReportId::new("wired")).unwrap();
+        assert!(an.reports_undeclared().is_empty(), "{:?}", an.reports_undeclared());
+        (table, log.lock().unwrap().iter().filter(|r| r["method"] == "report_step").count())
+    };
+    let an = QueryDb::default().analyse(&prj);
+    let last = an.connections.iter().map(|c| c.b.page).max().unwrap();
+    assert!(last > 0, "a page beyond the one an empty project has");
+    let (first, asked) = table(&prj);
+    assert_eq!((first.targets.clone(), asked), (vec![Some((last, 0)), None], 1));
+
+    prj.pages[page].symbols[sym].pos.x += 1.0;
+    let (kept, asked) = table(&prj);
+    assert!(Arc::ptr_eq(&first, &kept) && asked == 1, "kept after an edit that changes no connection");
+    for (page, id) in an.connections.iter().find(|c| !c.wires.is_empty()).unwrap().wires.iter() {
+        prj.pages[*page].wires.retain(|w| w.id != *id);
+    }
+    assert_eq!(table(&prj).1, 2);
+}
+
+#[test]
+fn the_analysis_is_sent_to_reports_steps_and_runs_outside_the_queries_and_only_when_declared() {
+    use openecraft_core::analysis::QueryDb;
+    use openecraft_core::report_queries::{Area, Reader};
+    let prj = demo_project();
+    let an = QueryDb::default().analyse(&prj);
+    let log = Arc::new(Mutex::new(Vec::new()));
+    let p = analyst(&["parts", "connections", "nets"], log.clone());
+    let last = || log.lock().unwrap().last().unwrap().clone();
+    let full = |req: &Value| {
+        assert_eq!(req["analysis"]["connections"].as_array().unwrap().len(), an.connections.len(), "{}", req["method"]);
+        assert_eq!(req["analysis"]["nets"].as_array().unwrap().len(), an.netlist.nets.len(), "{}", req["method"]);
+    };
+    let step = plugin_steps(&p).next().unwrap().clone();
+    assert_eq!(step.reads.as_ref().unwrap().areas, [Area::Parts, Area::SentConnections, Area::SentNets]);
+    assert_eq!(crate::output::step_reads(&step), Some(json!(["parts", "connections", "nets"])), "by the names of the protocol");
+
+    let report = p.report("wiring_seen").unwrap();
+    let table = report.reads.as_ref().unwrap()(&Reader::plain(&prj, &an)).unwrap();
+    assert_eq!(table.targets, [Some((0, 0))]);
+    full(&last());
+    (report.run)(&prj, &an).unwrap();
+    full(&last());
+    // A program gets the whole project outside the queries, as without the analysis.
+    assert_eq!(last()["project"]["pages"].as_array().unwrap().len(), prj.pages.len());
+    (p.checks().find(|c| c.name == "wiring_seen").unwrap().run)(&prj, &an).unwrap();
+    full(&last());
+
+    let first = last()["analysis"]["connections"][0].clone();
+    let c = &an.connections[0];
+    let from = &prj.pages[c.a.page].symbols[c.a.sym];
+    assert_eq!((&first["key"], &first["potential"]), (&json!(c.key.to_string()), &json!(c.potential)));
+    assert_eq!(first["from"], json!({ "page": c.a.page, "symbol": from.id, "pin": c.a.pin, "device": from.tag, "designation": openecraft_core::netlist::pin_designation(&prj, c.a) }));
+
+    let p = analyst(&["parts"], log.clone());
+    (p.report("wiring_seen").unwrap().run)(&prj, &an).unwrap();
+    assert!(last().get("analysis").is_none(), "a plugin that names neither gets the request as before");
 }

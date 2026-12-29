@@ -150,7 +150,7 @@ pub fn category_card(category: Category) -> String {
 /// The card of an example project: `sheet` is a page of it as the SVG export draws it.
 pub fn example_card(example: &Example, sheet: &str) -> String {
     let (x, y, w, h) = SHEET;
-    let title = english(|| examples::plain_title(openecraft_i18n::tr(example.title)).to_string());
+    let title = english(|| openecraft_core::sample::plain_title(openecraft_i18n::tr(example.title)).to_string());
     card(&title, &format!("Example project, level {}", example.level), &[(sheet.to_string(), (x + 8.0, y + 8.0, w - 16.0, h - 16.0))])
 }
 

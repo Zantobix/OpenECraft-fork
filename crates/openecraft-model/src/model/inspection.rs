@@ -72,6 +72,10 @@ pub struct Header {
     pub signed_by: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub signed_on: String,
+    /// What the report came to when it was signed: the verdicts and the limits they rest on, which the project gives and
+    /// may change later. Empty for a report signed by an earlier build.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub sealed: BTreeMap<String, String>,
     /// The visual inspection: `ok`, `failed` or `n/a` by item (`crate::inspection::CHECKS`).
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub checks: BTreeMap<String, String>,
@@ -105,7 +109,7 @@ impl Header {
 #[serde(default)]
 pub struct TestResult {
     /// Device tag of the protective device of the circuit.
-    pub circuit: String,
+    pub circuit: super::device_ref::DeviceText,
     /// Number of edits: merging keeps the record with more.
     pub rev: u64,
     /// Continuity of the protective conductor, Ω.
@@ -169,7 +173,7 @@ pub struct TestResult {
 #[serde(default)]
 pub struct SourceResult {
     /// Device tag of the power supply or transformer.
-    pub device: String,
+    pub device: super::device_ref::DeviceText,
     /// Number of edits: merging keeps the record with more.
     pub rev: u64,
     /// `selv`, `pelv`, `separation` or `n/a` (no protective measure of its own).

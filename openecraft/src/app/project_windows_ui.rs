@@ -1,4 +1,5 @@
 use super::*;
+use super::after_files::Need;
 use super::pane_windows_ui::viewport_id;
 use crate::projects::MAIN;
 pub(crate) use openecraft_panes::app::project_windows_ui::*;
@@ -30,6 +31,12 @@ impl App {
         std::mem::swap(&mut self.session, &mut p.session);
         std::mem::swap(&mut self.editor, &mut p.editor);
         std::mem::swap(&mut self.review_ui, &mut p.review_ui);
+        std::mem::swap(&mut self.compare_ui, &mut p.compare_ui);
+        // Whether the pane is open is not one of the project.
+        std::mem::swap(&mut self.compare_ui.open, &mut p.compare_ui.open);
+        std::mem::swap(&mut self.languages_ui, &mut p.languages_ui);
+        // A pane asked for opens whichever project is in front.
+        self.languages_ui.open |= std::mem::take(&mut p.languages_ui.open);
         p.project = std::mem::replace(&mut self.current, project);
         self.lighting.follow_project();
         // Keys and gestures are settings of the user, not of a project: they go along.
@@ -38,6 +45,7 @@ impl App {
         // What the Review pane lists and the markup the tools draw are the user's choices too.
         let (shown, parked) = (&mut self.review_ui, &p.review_ui);
         (shown.all_pages, shown.show_done, shown.pen, shown.markup_text) = (parked.all_pages, parked.show_done, parked.pen, parked.markup_text.clone());
+        self.follow_rights();
     }
 
     /// Runs `f` with the main project in `session`: the project server and the vault
@@ -61,15 +69,18 @@ impl App {
     /// The projects with unsaved changes, the one in front first; with `all` the parked
     /// ones too (closing the application), else only the one in front.
     pub(super) fn unsaved_projects(&self, all: bool) -> Vec<u32> {
-        let front = self.session.dirty().then_some(self.current);
-        let parked = self.parked.iter().filter(|p| all && p.session.dirty()).map(|p| p.project);
+        let front = self.session.leaves_unsaved().then_some(self.current);
+        let parked = self.parked.iter().filter(|p| all && p.session.leaves_unsaved()).map(|p| p.project);
         front.into_iter().chain(parked).collect()
     }
 
-    /// The name of a project for its window and its tab, with a star for unsaved changes.
+    /// The name of a project for its window and its tab, with the branch of it that is shown and a star for unsaved changes.
     pub(super) fn project_label(&self, project: u32) -> String {
         match self.session_of(project) {
-            Some(s) => format!("{}{}", s.prj.info.name, if s.dirty() { " *" } else { "" }),
+            Some(s) => {
+                let name = s.branch_name().map_or_else(|| s.prj.info.name.clone(), |b| tr_fmt!("{} (branch {})", s.prj.info.name, b));
+                format!("{}{}", name, if s.dirty() { " *" } else { "" })
+            }
             None => String::new(),
         }
     }
@@ -77,6 +88,7 @@ impl App {
     /// The window with the focus puts its project in front, and its state in `session`
     /// for the frame: ribbon, keys and commands act on the project in front.
     pub(super) fn follow_front_window(&mut self, ctx: &egui::Context) {
+        let before = self.projects.front;
         if self.projects.ids().len() > 1 {
             let focused = ctx.input(|i| i.raw.viewports.iter().find(|(_, v)| v.focused == Some(true)).map(|(id, _)| *id));
             match focused {
@@ -90,24 +102,60 @@ impl App {
             }
         }
         self.close_orphans(ctx);
+        if self.projects.front != before {
+            // A pane without a project of its own shows the one in front.
+            openecraft_ui::row_menu::close_all();
+        }
         self.activate(self.projects.front);
     }
 
     /// A project whose window was closed is closed; with unsaved changes its window
     /// comes back instead, with a note.
-    fn close_orphans(&mut self, ctx: &egui::Context) {
+    pub(super) fn close_orphans(&mut self, ctx: &egui::Context) {
         let orphans = self.projects.orphans(&self.shell.windows);
-        if !orphans.is_empty() {
-            self.fold_projects();
+        // Its folder is written beside the other windows first, which go on as ever: it is closed in a later frame.
+        let goes = |project: u32| orphans.contains(&project);
+        if !orphans.is_empty() && self.drop_for_closing(ctx, goes) {
+            // Its saves and copies come first ([`App::go_on_leaving`]).
+            return ctx.request_repaint();
         }
+        if !orphans.is_empty() && !self.settle_folders(ctx, goes, goes) {
+            return;
+        }
+        // A Save as that is not over, or failed, is told in the window that comes back: whether it is over.
+        let mut copies = Vec::new();
+        if !orphans.is_empty() {
+            // The one whose window was in front is not parked yet.
+            let parked = self.parked.iter_mut().map(|p| (p.project, &mut p.session));
+            for (project, session) in std::iter::once((self.current, &mut self.session)).chain(parked).filter(|(project, _)| orphans.contains(project)) {
+                session.fold_committed();
+                let over = session.finish_save_as();
+                if !over || session.save_as_failed() {
+                    copies.push((project, over));
+                }
+            }
+            self.send_to_browser();
+            self.tell_saves(ctx, true);
+        }
+        let waits_on = self.is_leaving();
         for n in orphans {
             self.activate(MAIN);
-            let dirty = self.session_of(n).is_some_and(|s| s.dirty());
-            if dirty {
+            let dirty = self.session_of(n).is_some_and(|s| s.leaves_unsaved());
+            let copy = copies.iter().find(|(project, _)| *project == n).map(|(_, over)| *over);
+            if dirty || copy.is_some() {
                 let name = self.project_label(n);
                 self.shell.windows.open(&mut self.dock, Pane::Project(n));
-                self.notify_warning(ctx, tr_fmt!("Save {} before closing its window.", name));
+                if let Some(p) = self.parked.iter_mut().find(|p| p.project == n && !waits_on) {
+                    p.session.stop_settling();
+                }
+                if copy == Some(false) {
+                    self.notify_warning(ctx, tr("The project is being saved."));
+                } else if dirty {
+                    self.notify_warning(ctx, tr_fmt!("Save {} before closing its window.", name));
+                }
             } else {
+                // They go with its session.
+                self.with_project(n, |app| app.tell_notes(ctx));
                 // The write of its open cache its last commits left due goes on without it.
                 if let Some(p) = self.parked.iter_mut().find(|p| p.project == n) {
                     p.session.close_cache();
@@ -115,7 +163,10 @@ impl App {
                 self.parked.retain(|p| p.project != n);
                 self.forms_ui.forget_typed(n);
                 self.plugins_ui.forget_project(n);
+                self.assistant.programs.forget_project(n);
                 self.report_designer_ui.forget_project(n);
+                self.working_sections_ui.forget_project(n);
+                self.forget_library_sync(n);
                 self.projects.close(n);
             }
         }
@@ -123,23 +174,38 @@ impl App {
 
     /// Opens a project in a window of its own beside the others.
     pub(super) fn open_project_window(&mut self, mut prj: Project, file_name: Option<String>) {
-        parts::link_unassigned_plc_parts(&mut prj, &self.parts_db, None);
-        if let Some(p) = &file_name {
-            self.remember_recent(p);
+        // The window of a file has no Discard: opened only to look, it closes again. A folder gets the links as a step.
+        if !file_name.as_deref().is_some_and(|f| openecraft_core::store::layout::is_manifest(std::path::Path::new(f))) {
+            parts::link_unassigned_plc_parts(&mut prj, &self.parts_db, None);
         }
-        let mut session = Session::new(prj, file_name);
-        // The files of a split project as they were just read.
-        if let Some(t) = self.opened.take() {
-            session.tracked = Some(t);
-        }
+        let session = Session::new(Project::new_default(), None);
         let mut editor = Editor::default();
         editor.shortcuts = self.editor.shortcuts.clone();
         editor.gestures = self.editor.gestures.clone();
-        editor.fit_pending = true;
+        editor.share_graphics_card(&self.editor);
         let n = self.projects.add();
-        self.parked.push(Parked { project: n, session, editor, review_ui: Default::default() });
+        self.parked.push(Parked { project: n, session, editor, review_ui: Default::default(), compare_ui: Default::default(), languages_ui: Default::default() });
         if let Some(id) = self.shell.windows.open(&mut self.dock, Pane::Project(n)) {
             self.raise_window = Some(id);
+        }
+        self.with_project(n, |app| app.take_project(None, false, prj, file_name));
+    }
+
+    /// The project, but `except`, whose session writes the project folder of the file
+    /// `file` already ([`Session::has_folder_of`]).
+    pub(super) fn project_with_folder(&self, file: &str, except: Option<u32>) -> Option<u32> {
+        let file = std::path::Path::new(file);
+        let sessions = std::iter::once((self.current, &self.session)).chain(self.parked.iter().map(|p| (p.project, &p.session)));
+        sessions.filter(|(n, _)| Some(*n) != except).find(|(_, s)| s.has_folder_of(file)).map(|(n, _)| n)
+    }
+
+    /// Puts the project `project` in front and raises its window.
+    pub(super) fn show_project(&mut self, ctx: &egui::Context, project: u32) {
+        self.bring_to_front(project);
+        if project == MAIN {
+            ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Focus);
+        } else {
+            self.raise_window = self.shell.windows.find(Pane::Project(project));
         }
     }
 
@@ -148,10 +214,45 @@ impl App {
     pub(super) fn project_in_new_window(&mut self, ctx: &egui::Context, open: bool) {
         if open {
             // The folder chosen may be open here: it is read with the last edits.
-            self.fold_projects();
-            self.io.open(ctx, Purpose::ProjectInWindow);
+            self.after_files(ctx, Need::Read, |app, ctx| {
+                app.fold_projects();
+                app.io.open(ctx, Purpose::ProjectInWindow);
+            });
         } else {
             self.open_project_window(self.signed(Project::new_with_id()), None);
+        }
+    }
+
+    /// Answers the other programs on this computer that joined the project folder of a
+    /// session (a command line run, an agent): the main project's and those of the projects
+    /// in windows of their own. From `logic`, which runs also while the window is minimized
+    /// (`ui` does not), woken by a request; there nobody edits, and the input is that of the
+    /// last frame shown.
+    pub(super) fn serve_other_programs(&mut self, ctx: &egui::Context) {
+        let hidden = ctx.input(|i| i.viewport().minimized == Some(true));
+        let can_commit = hidden || !self.input_busy(ctx);
+        // The files are of another branch: its project is shown before anything else reads or writes them.
+        let switched = std::iter::once((self.current, &self.session)).chain(self.parked.iter().map(|p| (p.project, &p.session)));
+        let switched: Vec<u32> = switched.filter(|(_, session)| can_commit && session.has_switched()).map(|(project, _)| project).collect();
+        for project in switched {
+            self.with_project(project, |app| app.follow_git_switch(ctx));
+        }
+        let plugins = &self.plugins;
+        let sessions = std::iter::once((&mut self.session, &mut self.editor)).chain(self.parked.iter_mut().map(|p| (&mut p.session, &mut p.editor)));
+        for (session, editor) in sessions {
+            if !session.has_wake() {
+                let ctx = ctx.clone();
+                session.set_wake(std::sync::Arc::new(move || ctx.request_repaint()));
+            }
+            if session.serve_clients(can_commit) {
+                editor.cancel();
+                session.refresh_analysis(plugins);
+                ctx.request_repaint();
+            }
+            // Kept for the end of an edit: asked again soon, also when no input comes.
+            if session.has_requests() {
+                ctx.request_repaint_after(std::time::Duration::from_millis(100));
+            }
         }
     }
 
@@ -165,6 +266,7 @@ impl App {
         let ctx = ui.ctx().clone();
         let before = self.current;
         self.activate(want);
+        openecraft_ui::links::offer(&ctx, want);
         let busy = self.input_busy(&ctx);
         self.checks_beside(&ctx);
         // The worker of the page checks the project in front only.
@@ -180,8 +282,12 @@ impl App {
             self.pane_content(ui, pane, &own);
             self.session.index = own;
             self.session.commit(!busy);
+            if self.session.drawings_wanted() {
+                ctx.request_repaint();
+            }
         }
         self.activate(before);
+        openecraft_ui::links::offer(&ctx, before);
     }
 }
 

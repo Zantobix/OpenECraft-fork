@@ -9,6 +9,7 @@ use crate::panel::Face;
 use crate::strips::{self, ElementKind};
 use crate::structure::marked_tag;
 use openecraft_i18n::tr_fmt;
+use std::collections::BTreeSet;
 pub use crate::model::marking::{Category, Column, Scheme, Settings, WireText};
 
 /// A label (or several equal ones) to print.
@@ -41,13 +42,16 @@ fn placement(prj: &Project, tag: &str) -> (String, bool) {
 pub fn markers(prj: &Project, idx: &Index, conns: &[Connection]) -> Vec<Marker> {
     let s = &prj.marking;
     let strip_tags = strips::strip_tags(prj);
+    let strip_set: BTreeSet<&str> = strip_tags.iter().map(String::as_str).collect();
+    // Their terminals are read from the pages once, not for every strip.
+    let _kept = strips::keep_strips(prj, &strip_set);
     let mut out = Vec::new();
     let mut push = |category, material: &str, text: String, count, enclosure: &str, group: &str| {
         if !text.is_empty() {
             out.push(Marker { category, material: material.into(), text, count, enclosure: enclosure.into(), group: group.into() });
         }
     };
-    for tag in idx.sorted_tags().into_iter().filter(|t| !strip_tags.contains(t)) {
+    for tag in idx.sorted_tags().into_iter().filter(|t| !strip_set.contains(t.as_str())) {
         let (enclosure, door) = placement(prj, tag);
         let material = if door { &s.door_material } else { &s.device_material };
         push(Category::Device, material, marked_tag(tag, &enclosure), 1, &enclosure, tag);
@@ -61,7 +65,7 @@ pub fn markers(prj: &Project, idx: &Index, conns: &[Connection]) -> Vec<Marker> 
             }
         }
     }
-    for c in conns.iter().filter(|c| c.cable.is_empty()) {
+    for c in conns.iter().filter(|c| c.cable.is_empty() && c.joint.is_empty()) {
         let (from, to) = (pin_designation(prj, c.a), pin_designation(prj, c.b));
         let tag = &prj.pages[c.a.page].symbols[c.a.sym].tag;
         let (enclosure, _) = placement(prj, tag);
@@ -118,11 +122,11 @@ pub fn builtin_schemes() -> Vec<Scheme> {
     ]
 }
 
-/// The schemes available in the project: the built-in ones (replaced by project schemes
-/// of the same name), then the other project schemes.
-pub fn schemes(s: &Settings) -> Vec<Scheme> {
+/// The schemes available in the project: the built-in ones (replaced by schemes of the project or
+/// of its standards of the same name), then the others, as the standards have them.
+pub fn schemes(prj: &Project) -> Vec<Scheme> {
     let mut v = builtin_schemes();
-    for own in &s.schemes {
+    for own in prj.resolved_items("labeling_scheme", |s| s.labeling_scheme) {
         match v.iter_mut().find(|b| b.name == own.name) {
             Some(b) => *b = own.clone(),
             None => v.push(own.clone()),
@@ -144,9 +148,9 @@ pub fn move_column(s: &mut Scheme, column: Column, before: Option<Column>) -> Re
 
 /// The scheme of that name (the selected one with `None`; the standard scheme if none
 /// is selected).
-pub fn scheme(s: &Settings, name: Option<&str>) -> Option<Scheme> {
-    let name = name.unwrap_or(&s.scheme);
-    let all = schemes(s);
+pub fn scheme(prj: &Project, name: Option<&str>) -> Option<Scheme> {
+    let name = name.unwrap_or(&prj.marking.scheme);
+    let all = schemes(prj);
     if name.is_empty() {
         return all.into_iter().next();
     }

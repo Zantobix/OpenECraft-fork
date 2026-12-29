@@ -7,23 +7,27 @@
 //! built-in tools. The project check, reports, exports and prompts are shared with the
 //! editor's AI assistant (`openecraft_api::output`).
 
+pub mod branches;
+mod collected_files;
 mod config;
 mod devices;
 mod files;
+mod git;
 mod integration;
 mod languages;
 mod library;
 mod lighting;
-mod management;
+pub(crate) mod management;
 pub(crate) use management::today;
 mod output;
 mod pages;
 mod panel;
 mod parts;
 mod plc;
-mod plugins;
+pub(crate) mod plugins;
 mod reports;
 pub(crate) mod project;
+mod pull_request;
 mod properties;
 mod sheets;
 mod simulation;
@@ -40,7 +44,7 @@ use openecraft_api::builtin::common;
 use openecraft_api::params;
 pub use openecraft_api::params::{optional, param, Args, Kind, Param};
 use openecraft_api::{Command, Effect, Origin};
-use openecraft_i18n::tr;
+use openecraft_i18n::{tr, tr_fmt};
 use serde_json::{Map, Value};
 
 pub type Run = fn(&mut Session, &Args) -> Result<Value, String>;
@@ -55,7 +59,7 @@ pub struct Tool {
 }
 
 pub fn all() -> impl Iterator<Item = &'static Tool> {
-    [project::TOOLS, management::TOOLS, pages::TOOLS, sheets::TOOLS, devices::TOOLS, plc::TOOLS, tables::TOOLS, panel::TOOLS, lighting::TOOLS, integration::TOOLS, languages::TOOLS, library::TOOLS, structure::TOOLS, templates::TOOLS, properties::TOOLS, files::TOOLS, config::TOOLS, reports::TOOLS, simulation::TOOLS, parts::TOOLS, vault::TOOLS, plugins::TOOLS, workspaces::TOOLS].into_iter().flatten()
+    [project::TOOLS, branches::TOOLS, management::TOOLS, collected_files::TOOLS, pull_request::TOOLS, git::TOOLS, pages::TOOLS, sheets::TOOLS, devices::TOOLS, plc::TOOLS, tables::TOOLS, panel::TOOLS, lighting::TOOLS, integration::TOOLS, languages::TOOLS, library::TOOLS, structure::TOOLS, templates::TOOLS, properties::TOOLS, files::TOOLS, config::TOOLS, reports::TOOLS, simulation::TOOLS, parts::TOOLS, vault::TOOLS, plugins::TOOLS, workspaces::TOOLS].into_iter().flatten()
 }
 
 /// Names of the tools of the command line, which plugins must not take.
@@ -66,10 +70,27 @@ pub fn names() -> impl Iterator<Item = &'static str> {
 /// Tools of this crate that only read (the project, files, the parts server, the
 /// vault) and whose name does not start with `list_` or `get_`. A tool that can write
 /// a file (`report`, `table_get`) is not one of them.
-const READ: &[&str] = &["plugin_pane", "project_info", "check_files", "show_file", "find_device", "template_values", "archive_info", "library_history", "enclosure_systems", "integration_connectors", "parts_search", "parts_history", "parts_catalogs", "parts_users", "parts_get", "vault_browse", "vault_items", "simulation_step", "stop_simulation"];
+const READ: &[&str] = &["plugin_pane", "plugin_list", "branch_list", "branch_changes", "project_info", "check_files", "merge_check", "check_merged", "git_status", "check_parts", "show_file", "find_device", "template_values", "archive_info", "library_history", "project_history", "replay_conflicts", "enclosure_systems", "integration_connectors", "parts_search", "parts_history", "parts_catalogs", "parts_users", "parts_get", "vault_browse", "vault_items", "simulation_step", "stop_simulation"];
 
-/// Tools outside the areas `parts_…` and `vault_…` that ask the parts server.
-const SERVER: &[&str] = &["assign_part"];
+/// Tools outside the areas `parts_…` and `vault_…` that ask the parts server or the project server, or the sources of
+/// installed plugins.
+const SERVER: &[&str] = &["assign_part", "open_shared_project", "plugin_install", "plugin_list", "plugin_update"];
+
+/// Writes a file a tool gives out: an export, a report, a library. Never over a project or one of its own files, where a wrong
+/// path would destroy it; a project is written by the tools that save one.
+pub(crate) fn write_output(path: impl AsRef<std::path::Path>, bytes: impl AsRef<[u8]>) -> Result<(), String> {
+    let path = path.as_ref();
+    refuse_project(path)?;
+    std::fs::write(path, bytes).map_err(|e| tr_fmt!("Cannot write {}: {}", openecraft_core::fsys::display_path(path), openecraft_i18n::io_error(&e)))
+}
+
+/// Refuses `path` as the place of an output when a project is there or it belongs to one.
+pub(crate) fn refuse_project(path: &std::path::Path) -> Result<(), String> {
+    if openecraft_core::projects::holds_project(&crate::mcp::resolve(path)) {
+        return Err(openecraft_api::coded(openecraft_api::ErrorKind::Refused, tr_fmt!("{} belongs to a project: choose another file", openecraft_core::fsys::display_path(path))));
+    }
+    Ok(())
+}
 
 /// Runs `f` on a copy of the open project and makes what it changed one undo step named `command`
 /// ([`Session::edit_typed`]); a failure changes nothing.
@@ -92,7 +113,7 @@ pub enum Entry {
     Tool(&'static Tool),
     /// Check, reports, exports and prompts (shared with the editor).
     Output(&'static openecraft_api::output::Tool),
-    Plugin(Command),
+    Plugin(Box<Command>),
 }
 
 impl From<&'static Tool> for Entry {
@@ -154,7 +175,7 @@ impl Entry {
             Entry::Tool(t) if t.name == openecraft_api::output::BATCH.name => session.plugins.list().iter().any(|l| l.origin != Origin::BuiltIn),
             Entry::Tool(t) => t.name.starts_with("parts_") || t.name.starts_with("vault_") || SERVER.contains(&t.name),
             Entry::Output(_) => false,
-            Entry::Plugin(c) => !session.plugins.list().iter().any(|l| l.origin == Origin::BuiltIn && l.registry.commands.iter().any(|b| b.name == c.name)),
+            Entry::Plugin(c) => session.plugins.runs_external(c),
         }
     }
 
@@ -167,17 +188,32 @@ impl Entry {
     }
 }
 
-/// The built-in tools followed by the commands of the enabled plugins.
+/// The built-in tools followed by the commands of the enabled plugins and the stored scripts of the open project.
 pub fn entries(session: &Session) -> Vec<Entry> {
     let output = openecraft_api::output::TOOLS.iter().map(Entry::Output);
-    all().map(Entry::Tool).chain(output).chain(session.plugins.commands().cloned().map(Entry::Plugin)).collect()
+    let scripts = session.project().ok().into_iter().flat_map(|prj| session.plugins.script_commands(prj));
+    all().map(Entry::Tool).chain(output).chain(session.plugins.commands().cloned().chain(scripts).map(|c| Entry::Plugin(Box::new(c)))).collect()
+}
+
+/// Whether `name` is a stored script of the open project: its parameters are named by its author, so none is a file by its
+/// name, and the commands it calls are held to the limits of the MCP server one by one (`Plugins::step_guard`).
+pub fn is_script(session: &Session, name: &str) -> bool {
+    matches!(lookup(session, name), Some(Entry::Plugin(c)) if c.script.is_some())
+}
+
+/// The parameters of the tool or command `name` as [`lookup`] finds it, none for an unknown one: a built-in tool comes
+/// before a plugin command of its name, whose declarations say nothing about the tool.
+pub fn params_of(plugins: &openecraft_api::Plugins, name: &str) -> Vec<Param> {
+    let output = || openecraft_api::output::find(name).map(|t| t.params);
+    let builtin = find(name).map(|t| t.params).or_else(output).map(<[Param]>::to_vec);
+    builtin.or_else(|| plugins.command(name).map(|c| c.params.clone())).unwrap_or_default()
 }
 
 pub fn lookup(session: &Session, name: &str) -> Option<Entry> {
     find(name)
         .map(Entry::Tool)
         .or_else(|| openecraft_api::output::find(name).map(Entry::Output))
-        .or_else(|| session.plugins.command(name).cloned().map(Entry::Plugin))
+        .or_else(|| session.plugins.command(name).cloned().or_else(|| session.plugins.command_of(session.project().ok()?, name)).map(|c| Entry::Plugin(Box::new(c))))
 }
 
 /// Checks the parameters against the tool and runs it. Changes of the project become
@@ -198,12 +234,19 @@ fn run_entry(session: &mut Session, entry: Entry, values: &Map<String, Value>) -
     let values = &openecraft_api::builtin::current_names(entry.name(), values);
     params::check(entry.params(), values)?;
     session.take_warnings();
+    session.name_program();
     let before = match &entry {
         Entry::Tool(t) if t.needs_project => Some((session.state(), session.project()?.clone())),
         _ => None,
     };
     let result = match &entry {
-        Entry::Tool(t) => (t.run)(session, &Args(values)),
+        // What a tool changes is checked with its step ([`Session::edit_typed`]), its right per function here.
+        Entry::Tool(t) => openecraft_api::builtin::right(t.name).map_or(Ok(()), |r| session.plugins.may(r)).and_then(|()| (t.run)(session, &Args(values))),
+        Entry::Output(t) if t.name == "export" => {
+            let a = Args(values);
+            output::may_read_profile(session, &a)?;
+            session.run_output(t, &a, &mut output::Disk)
+        }
         Entry::Output(t) => session.run_output(t, &Args(values), &mut output::Disk),
         // A transaction of the history: undone together with the fixups after it.
         Entry::Plugin(c) => session.run_command(c, values),
@@ -213,6 +256,8 @@ fn run_entry(session: &mut Session, entry: Entry, values: &Map<String, Value>) -
         session.take_back(state, prj);
     }
     session.commit();
+    // The steps the host of the project folder refused.
+    session.host_refused()?;
     // The check of a project folder reads its history too: lines skipped, library items changed outside it.
     if entry.name() == "check" && result.is_ok() {
         for note in session.history_check() {

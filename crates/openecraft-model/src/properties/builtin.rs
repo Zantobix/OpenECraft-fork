@@ -61,7 +61,10 @@ impl Row {
 const AC_DC: &[&str] = &["AC", "DC", "AC/DC"];
 const IP: &[&str] = &["IP00", "IP20", "IP40", "IP44", "IP54", "IP55", "IP65", "IP66", "IP67", "IP68", "IP69K"];
 const POLLUTION: &[&str] = &["1", "2", "3", "4"];
-const FIELDBUS: &[&str] = &["PROFINET", "PROFIBUS DP", "EtherCAT", "EtherNet/IP", "Modbus TCP", "Modbus RTU", "CANopen", "DeviceNet", "IO-Link", "AS-Interface"];
+const SEARCH_DIRECTIONS: &[&str] = &["Left", "Right", "Up", "Down"];
+/// Sides of the lead; beside a horizontal one left is above it and right below it.
+const PIN_LABEL_SIDES: &[&str] = &["Left", "Right"];
+const FIELDBUS: &[&str] = &["PROFINET", "PROFIBUS DP", "EtherCAT", "EtherNet/IP", "Modbus TCP", "Modbus RTU", "CANopen", "DeviceNet", "IO-Link", "AS-Interface", "KNX"];
 
 pub(super) const ROWS: &[Row] = &[
     // ------------------------------------------------------------------ project
@@ -198,7 +201,7 @@ pub(super) const ROWS: &[Row] = &[
     r("device.breaking_capacity", tr_const!("Rated short-circuit breaking capacity"), Device, Electrical, Real, "kA"),
     r("device.conditional_current", tr_const!("Rated conditional short-circuit current"), Device, Electrical, Real, "kA"),
     r("device.utilization", tr_const!("Utilization category"), Device, Electrical, Choice, "").of(&["AC-1", "AC-3", "AC-4", "AC-15", "DC-1", "DC-3", "DC-13"]),
-    r("device.power_loss", tr_const!("Power loss"), Device, Electrical, Real, "W"),
+    r("device.power_loss", tr_const!("Power loss"), Device, Electrical, Real, "W").or("device.parts_power_loss"),
     r("device.inrush_current", tr_const!("Inrush current"), Device, Electrical, Real, "A"),
     r("device.leakage_current", tr_const!("Leakage current"), Device, Electrical, Real, "mA"),
     r("device.overvoltage_category", tr_const!("Overvoltage category"), Device, Electrical, Choice, "").of(&["I", "II", "III", "IV"]),
@@ -484,7 +487,7 @@ pub(super) const ROWS: &[Row] = &[
     r("plc.address", tr_const!("Address"), PlcPoint, Plc, Text, "").field(),
     r("plc.symbolic", tr_const!("Symbolic address"), PlcPoint, Plc, Text, ""),
     r("plc.data_type", tr_const!("Data type"), PlcPoint, Plc, Choice, "").of(&["BOOL", "BYTE", "WORD", "DWORD", "INT", "DINT", "REAL"]),
-    r("plc.signal_type", tr_const!("Signal type"), PlcPoint, Plc, Choice, "").of(&["DI", "DO", "AI", "AO", "F-DI", "F-DO"]),
+    r("plc.signal_type", tr_const!("Signal type"), PlcPoint, Plc, Choice, "").of(&["DI", "DO", "AI", "AO", "DI/DO", "AI/AO", "F-DI", "F-DO"]),
     r("plc.signal_range", tr_const!("Signal range"), PlcPoint, Plc, Choice, "").of(&["24 V DC", "0-10 V", "-10..10 V", "4-20 mA", "0-20 mA", "PT100", "Thermocouple"]),
     r("plc.channel", tr_const!("Channel"), PlcPoint, Plc, Integer, ""),
     r("plc.comment", tr_const!("Comment"), PlcPoint, Plc, Text, ""),
@@ -606,4 +609,41 @@ pub(super) const ROWS: &[Row] = &[
     r("project.text_clearance", tr_const!("Clearance between the texts on the pages"), Project, General, Real, "mm").setting(),
     r("project.min_text_height_floor", tr_const!("Least height of the texts on the pages"), Project, General, Real, "mm").setting(),
     r("project.iso_text_heights", tr_const!("Text sizes are heights of the capitals (ISO 3098)"), Project, General, Bool, "").ro(),
+    // Where a new terminal or a function without a tag of its own looks for the strip or tag it adopts (F08.10, F04.4).
+    r("project.search_direction", tr_const!("Search direction of strip and tag adoption"), Project, General, Choice, "").of(SEARCH_DIRECTIONS).setting(),
+    r("page.search_direction", tr_const!("Search direction of strip and tag adoption"), Page, General, Choice, "").of(SEARCH_DIRECTIONS),
+    r("project.skip_required_accessories", tr_const!("Do not add the required accessories of a part selected for a device"), Project, General, Bool, "").setting(),
+    r("project.max_planning_level", tr_const!("Highest level of detail of a planning object"), Project, General, Integer, "").setting(),
+    r("project.units", tr_const!("Units of measurement"), Project, Documentation, Choice, "").of(&["mm", "in"]),
+    r("page.cover_layout", tr_const!("Cover sheet layout"), Page, General, Choice, "").of(&["built_in", "own"]),
+    r("device.parts_power_loss", tr_const!("Power loss of the parts"), Device, Electrical, Real, "W").ro(),
+    // Where the connection point designations placed automatically stand (#1544).
+    r("project.pin_label_side", tr_const!("Side of the connection point designations"), Project, General, Choice, "").of(PIN_LABEL_SIDES).setting(),
+    r("project.pin_label_offset_x", tr_const!("Rightward shift of the connection point designations"), Project, General, Real, "mm").setting(),
+    r("project.pin_label_offset_y", tr_const!("Downward shift of the connection point designations"), Project, General, Real, "mm").setting(),
+    r("page.pin_label_side", tr_const!("Side of the connection point designations"), Page, General, Choice, "").of(PIN_LABEL_SIDES),
+    r("page.pin_label_offset_x", tr_const!("Rightward shift of the connection point designations"), Page, General, Real, "mm"),
+    r("page.pin_label_offset_y", tr_const!("Downward shift of the connection point designations"), Page, General, Real, "mm"),
+    // The function definition group and the subdevice of a PLC point, the drives of a function and the device type of
+    // its part, which the function takes while it has none of its own (F10.1: E-10-006, E-10-008, E-10-157).
+    r("plc.function_group", tr_const!("Function definition group"), PlcPoint, Plc, Choice, "").of(&crate::model::plc_hw::PointGroup::VALUES),
+    r("plc.subdevice", tr_const!("PLC subdevice: index"), PlcPoint, Plc, Integer, ""),
+    r("function.drive", tr_const!("Drive"), Function, Plc, Text, "").idx(crate::model::plc_hw::MAX_DRIVES),
+    r("function.drive_device_type", tr_const!("Drive: device type"), Function, Plc, Text, "").or("part.drive_device_type"),
+    r("part.drive_device_type", tr_const!("Drive: device type"), Part, Plc, Text, "").ro(),
+    r("function.io_address", tr_const!("I/O point address"), Function, General, Text, "").idx(128).ro(),
+    r("function.io_description", tr_const!("I/O point description"), Function, General, MultiLine, "").idx(128).ro(),
+    r("function.io_location", tr_const!("I/O point location"), Function, General, Text, "").idx(128).ro(),
+    // The function text entered, else what the format of the function, its definition or the project gives (#1813).
+    r("function.automatic_text", tr_const!("Automatic function text"), Function, General, MultiLine, "").ro(),
+    r("function.automatic_text_format", tr_const!("Format of the automatic function text"), Function, General, MultiLine, ""),
+    // The location as a cross reference shows it on the page it is drawn on (#1813).
+    r("function.short_position", tr_const!("Position as a cross reference"), Function, General, Text, "").ro(),
+    r("project.regenerate_report_blocks", tr_const!("Generate report blocks that are out of date again after a batch"), Project, General, Bool, "").setting(),
+    // The channel designation of a PLC point (F10.2, E-10-011); without one the point shows that of its template.
+    r("plc.channel_designation", tr_const!("Channel designation"), PlcPoint, Plc, Text, ""),
+    // The prices are never converted: a part without one in this currency has none (roadmap 4.4).
+    r("project.part_currency", tr_const!("Currency of the part prices"), Project, Commercial, Text, "").setting(),
+    r("part.erp_number", tr_const!("ERP number"), Part, Commercial, Text, "").ro(),
+    r("part.pdm_number", tr_const!("PDM number"), Part, Commercial, Text, "").ro(),
 ];

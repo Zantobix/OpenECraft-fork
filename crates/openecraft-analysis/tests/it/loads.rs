@@ -4,32 +4,7 @@ use openecraft_core::testkit::Kit;
 use openecraft_core::model::*;
 use openecraft_core::netlist::Netlist;
 use openecraft_core::parts::FnKind;
-
-/// L1 L2 L3 → -Q1 → motor -M1 (1.9 A); L1 → -F1 → heater -E1 (1 kW) → N.
-fn machine(heater: &str) -> Kit {
-    let mut k = Kit::new();
-    let pots: Vec<u64> = ["L1", "L2", "L3"].iter().enumerate().map(|(i, l)| k.sym(&format!("pot_{}", l.to_lowercase()), 100.0 + 8.0 * i as f32, 20.0, "", l)).collect();
-    let q1 = k.sym("mps3", 100.0, 40.0, "-Q1", "");
-    let m1 = k.sym("motor3", 100.0, 70.0, "-M1", "");
-    for (i, (a, b)) in [("1", "2"), ("3", "4"), ("5", "6")].iter().enumerate() {
-        k.wire((pots[i], ""), (q1, a));
-        k.wire((q1, b), (m1, ["U1", "V1", "W1"][i]));
-    }
-    k.part("-Q1", FnKind::MotorProtection, "1 2 3 4 5 6", |p| p.current = "2.5 - 4 A".into());
-    k.part("-M1", FnKind::Motor3, "U1 V1 W1 PE", |p| {
-        p.current = "1.9 A".into();
-        p.power = "0.75 kW".into();
-    });
-    let f1 = k.sym("cb1", 200.0, 40.0, "-F1", "");
-    let e1 = k.sym("heater", 200.0, 70.0, "-E1", "");
-    let n = k.sym("pot_n", 200.0, 100.0, "", "N");
-    k.wire((pots[0], ""), (f1, "1"));
-    k.wire((f1, "2"), (e1, "1"));
-    k.wire((e1, "2"), (n, ""));
-    k.part("-F1", FnKind::Breaker1, "1 2", |p| p.current = "16 A".into());
-    k.part("-E1", FnKind::Heater, "1 2", |p| p.power = heater.into());
-    k
-}
+use crate::design_crate::loads::machine;
 
 /// +24V of -T1 → -S1 (NO) → coil -K1 → 0V; lamp -P1 on +24V.
 #[test]

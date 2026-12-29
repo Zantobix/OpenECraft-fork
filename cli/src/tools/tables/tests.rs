@@ -92,3 +92,50 @@ fn a_price_that_is_not_a_number_is_reported_not_stored() {
         assert!(*s.project().unwrap() == before && s.steps() == steps, "{bad}: nothing stored, no step");
     }
 }
+
+#[test]
+fn a_table_goes_through_an_excel_workbook() {
+    use openecraft_core::xlsx;
+    let mut s = demo();
+    let dir = temp_dir("table-xlsx");
+    let file = dir.join("devices.XLSX");
+    let path = file.to_str().unwrap();
+    let r = run(&mut s, "table_get", json!({ "table": "devices", "filter": "-K1", "path": path })).unwrap();
+    assert_eq!(r["path"], path);
+    let mut sheets = xlsx::read(&std::fs::read(&file).unwrap()).unwrap();
+    assert_eq!(sheets[0].1.len() as u64, r["rows"].as_u64().unwrap() + 1);
+    let before = s.project().unwrap().clone();
+    let import = json!({ "table": "devices", "path": path });
+    assert_eq!(run(&mut s, "table_import", import.clone()).unwrap(), json!({ "changed": 0, "problems": [] }));
+    assert!(*s.project().unwrap() == before);
+
+    let k1 = sheets[0].1.iter_mut().find(|r| r[0] == "-K1").unwrap();
+    k1[3] = "Main contactor".into();
+    // Told apart by its content, whatever the name.
+    let renamed = dir.join("devices.csv");
+    std::fs::write(&renamed, xlsx::write(&sheets)).unwrap();
+    let r = one_step(&mut s, "table_import", json!({ "table": "devices", "path": renamed.to_str().unwrap() }), "table_import");
+    assert_eq!(r, json!({ "changed": 1, "problems": [] }));
+    assert_eq!(s.project().unwrap().devices["-K1"].description, "Main contactor");
+    std::fs::write(&file, b"\xd0\xcf\x11\xe0").unwrap();
+    refused(&mut s, "table_import", import);
+}
+
+#[test]
+fn a_table_import_leaves_out_what_a_working_section_keeps() {
+    use openecraft_core::forms::{ReportRoot, ViewDef};
+    let mut s = demo();
+    let mut prj = Project::clone(s.project().unwrap());
+    prj.forms.view_defs.push(ViewDef { name: "Kept".into(), root: ReportRoot::Device, filter: "device.tag = \"-K1\"".into(), working_section: true, ..Default::default() });
+    let limit = held::take(&prj, "sub", "Kept").unwrap();
+    held::hold(&mut prj.subprojects, limit);
+    s.replace(prj, None);
+    let kept = s.project().unwrap().devices["-K1"].description.clone();
+    let file = temp_dir("table-kept").join("devices.csv");
+    std::fs::write(&file, "Key;Description\n-K1;New text\n-M1;New text\n").unwrap();
+    let r = run(&mut s, "table_import", json!({ "table": "devices", "path": file.to_str().unwrap() })).unwrap();
+    assert_eq!((&r["changed"], &r["kept_by_working_sections"]), (&json!(1), &json!(1)), "{r}");
+    assert!(r["kept_because"].as_str().unwrap().contains("Kept (sub)"), "{r}");
+    let devices = &s.project().unwrap().devices;
+    assert_eq!((devices["-K1"].description.as_str(), devices["-M1"].description.as_str()), (kept.as_str(), "New text"));
+}

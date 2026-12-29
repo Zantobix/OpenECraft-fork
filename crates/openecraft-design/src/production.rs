@@ -139,6 +139,35 @@ pub fn item_holes(it: &PanelItem, parts: &[Part]) -> Vec<Hole> {
         .collect()
 }
 
+/// The drill holes the data of an item's part gives it: those of the drilling pattern it is
+/// fitted with (which may have none), otherwise the part's own, with their thread and their
+/// places on the face, turned with the item. `None` for a part without such data.
+pub fn part_hole_places(it: &PanelItem, parts: &[Part]) -> Option<(String, Vec<P>)> {
+    let part = part_of(it, parts)?;
+    let (thread, places) = match part.drilling_pattern(&it.pattern) {
+        Some(dp) => {
+            let thread = if dp.hole_thread.is_empty() { &part.mounting_data.hole_thread } else { &dp.hole_thread };
+            (thread.clone(), dp.holes.iter().map(|[x, y]| p(*x, *y)).collect())
+        }
+        None => part_holes(part)?,
+    };
+    Some((thread, places.into_iter().map(|q| turned_with(it, part, q)).collect()))
+}
+
+/// The part of an item: one of `parts`, else of the catalog.
+pub fn part_of<'a>(it: &PanelItem, parts: &'a [Part]) -> Option<&'a Part> {
+    parts.iter().find(|x| x.number == it.part).or_else(|| crate::parts::catalog().iter().find(|x| x.number == it.part))
+}
+
+/// The place on the face of a point of the front view of the item's part, turned with the item.
+pub fn turned_with(it: &PanelItem, part: &Part, q: P) -> P {
+    // Turned devices (width and height swapped) turn their pattern.
+    let swapped = (part.width - part.height).abs() > 0.5 && (it.w - part.height).abs() < 0.5 && (it.h - part.width).abs() < 0.5;
+    let rotation = it.rotation.unwrap_or(if swapped { PanelRotation::Deg90 } else { PanelRotation::Deg0 });
+    let [x, y] = rotation.map([q.x, q.y], [part.width, part.height]);
+    p(it.x + x, it.y + y)
+}
+
 /// Fixing points of an item as tapped holes (the pattern, independent of the
 /// fastening).
 fn pattern_holes(it: &PanelItem, parts: &[Part]) -> Vec<Hole> {
@@ -169,27 +198,8 @@ fn pattern_holes(it: &PanelItem, parts: &[Part]) -> Vec<Hole> {
             v
         }
         ItemKind::Device | ItemKind::Accessory | ItemKind::MountingPlate => {
-            let part = parts.iter().find(|x| x.number == it.part).or_else(|| crate::parts::catalog().iter().find(|x| x.number == it.part));
-            // The drilling pattern the device is fitted with (it may have no holes),
-            // otherwise the part's own.
-            let spec = match part.and_then(|pd| pd.drilling_pattern(&it.pattern).map(|dp| (pd, dp))) {
-                Some((pd, dp)) => {
-                    let thread = if dp.hole_thread.is_empty() { &pd.mounting_data.hole_thread } else { &dp.hole_thread };
-                    Some((thread.clone(), dp.holes.iter().map(|[x, y]| p(*x, *y)).collect()))
-                }
-                None => part.and_then(part_holes),
-            };
-            match spec {
-                Some((thread, pts)) => {
-                    // Turned devices (width and height swapped) turn their pattern.
-                    let pd = part.unwrap();
-                    let inferred=if (pd.width - pd.height).abs() > 0.5 && (it.w - pd.height).abs() < 0.5 && (it.h - pd.width).abs() < 0.5 {crate::panel::PanelRotation::Deg90} else {crate::panel::PanelRotation::Deg0};
-                    let rotation=it.rotation.unwrap_or(inferred);
-                    pts.into_iter()
-                        .map(|q| {let [x,y]=rotation.map([q.x,q.y],[pd.width,pd.height]);p(it.x+x,it.y+y)})
-                        .map(|q| hole(it.id, q, &thread))
-                        .collect()
-                }
+            match part_hole_places(it, parts) {
+                Some((thread, places)) => places.into_iter().map(|q| hole(it.id, q, &thread)).collect(),
                 None if it.kind!=ItemKind::MountingPlate && it.w > 2.0 * DEVICE_HOLE_INSET && it.h > 2.0 * DEVICE_HOLE_INSET => {
                     let i = DEVICE_HOLE_INSET;
                     vec![hole(it.id, p(it.x + i, it.y + i), "M4"), hole(it.id, p(it.x + it.w - i, it.y + it.h - i), "M4")]
@@ -264,11 +274,8 @@ pub fn busbar_holders(e: &Enclosure) -> usize {
 
 /// Number of parallel bars of a busbar system (part data `Bars: 3`).
 pub fn bar_count(parts: &[Part], part: &str) -> usize {
-    parts
-        .iter()
-        .find(|x| x.number == part)
-        .and_then(|x| x.tech_value("Bars"))
-        .and_then(|v| v.parse().ok())
+    crate::parts::part_in(parts, part)
+        .and_then(|x| x.tech_value("Bars").and_then(|v| v.parse().ok()))
         .unwrap_or(3)
         .clamp(1, 8)
 }
@@ -278,11 +285,8 @@ pub fn bar_count(parts: &[Part], part: &str) -> usize {
 /// otherwise evenly spaced.
 pub fn bar_centres(parts: &[Part], part: &str, across: f32) -> Vec<f32> {
     let n = bar_count(parts, part);
-    let distance = parts
-        .iter()
-        .find(|x| x.number == part)
-        .and_then(|x| x.tech_value("Centre distance"))
-        .and_then(|v| v.trim().trim_end_matches("mm").trim().parse::<f32>().ok())
+    let distance = crate::parts::part_in(parts, part)
+        .and_then(|x| x.tech_value("Centre distance").and_then(|v| v.trim().trim_end_matches("mm").trim().parse::<f32>().ok()))
         .filter(|c| n > 1 && *c > 0.0 && (n - 1) as f32 * c < across);
     match distance {
         Some(c) => {
@@ -395,6 +399,27 @@ fn item_cutouts(part: Option<&Part>, it: &PanelItem) -> Vec<PlacedCutout> {
     }
 }
 
+/// How much larger an accessory was made than its part (width, height of the front view):
+/// its cutout grows and shrinks with it.
+fn accessory_scale(part: Option<&Part>, it: &PanelItem) -> [f32; 2] {
+    let Some([w, h, _]) = part.and_then(|p| p.size()).filter(|[w, h, _]| it.kind == ItemKind::Accessory && *w > 0.0 && *h > 0.0) else {
+        return [1.0, 1.0];
+    };
+    let (iw, ih) = if crate::panel::item_rotation(it, h).is_quarter() { (it.h, it.w) } else { (it.w, it.h) };
+    let factor = |is: f32, was: f32| if is <= 0.0 || (is - was).abs() < 0.5 { 1.0 } else { is / was };
+    [factor(iw, w), factor(ih, h)]
+}
+
+/// The cutout `c` in a front `sx` times as wide and `sy` times as high; a round one stays
+/// round and within the smaller of both.
+fn scaled(c: &PlacedCutout, [sx, sy]: [f32; 2]) -> PlacedCutout {
+    let shape = match c.shape {
+        Cutout::Round { d } => Cutout::Round { d: d * sx.min(sy) },
+        Cutout::Rect { w, h } => Cutout::Rect { w: w * sx, h: h * sy },
+    };
+    PlacedCutout { shape, offset: [c.offset[0] * sx, c.offset[1] * sy], ..*c }
+}
+
 /// The cutouts in the door in front of a device on the mounting plate: the front cutouts
 /// of its part (typed, otherwise `Front cutout` of the technical data), none for most.
 /// Not its door cutouts: those are its cutout when it is mounted in the door.
@@ -424,7 +449,8 @@ pub fn openings(e: &Enclosure, parts: &[Part], face: Face) -> Vec<Opening> {
             continue;
         }
         let part = parts.iter().chain(crate::parts::catalog()).find(|p| p.number == it.part);
-        v.extend(item_cutouts(part, it).iter().map(|c| place_cutout(it, part, c)));
+        let scale = accessory_scale(part, it);
+        v.extend(item_cutouts(part, it).iter().map(|c| place_cutout(it, part, &scaled(c, scale))));
     }
     // An assembly has no door.
     if face == Face::Door && e.faces().contains(&Face::Door) {
@@ -773,7 +799,18 @@ pub fn cross_section_mm2(s: &str) -> Option<f32> {
         let g = i.checked_sub(1).and_then(|j| gauge(words[j])).or_else(|| words.get(i + 1).and_then(|w| gauge(w)))?;
         return Some(crate::parts::awg_mm2(g));
     }
-    let num: String = lower.chars().take_while(|c| c.is_ascii_digit() || *c == '.' || *c == ',').collect();
+    // The conductors of a cable before the cross-section of one: "5G1.5", "3x1.5 mm²", "2 x 35". Conductors of
+    // different cross-sections ("3x120+70") have no single one.
+    let digits = |s: &str| s.chars().take_while(|c| c.is_ascii_digit() || *c == '.' || *c == ',').collect::<String>();
+    let mut num = digits(&lower);
+    let mut rest = lower[num.len()..].trim_start();
+    if let Some(one) = rest.strip_prefix(['g', 'x', '×']) {
+        num = digits(one.trim_start());
+        rest = one.trim_start()[num.len()..].trim_start();
+    }
+    if rest.contains('+') || rest.starts_with(['g', 'x', '×']) {
+        return None;
+    }
     let v: f32 = num.replace(',', ".").parse().ok()?;
     let v = if lower.contains("kcmil") || lower.contains("mcm") { v * 0.506_707 } else { v };
     (v > 0.0).then_some(v)
@@ -795,15 +832,19 @@ fn awg_gauge(s: &str) -> Option<f32> {
 pub struct Ferrule {
     pub cross_section: f32,
     pub color: &'static str,
-    /// Sleeve length = stripping length.
+    /// Length of its metal sleeve = stripping length: `whole`, or what is left where it is
+    /// shortened.
     pub length: f32,
+    /// Length of its metal sleeve as sold.
+    pub whole: f32,
+    /// Part number of the ferrule of the size, of the length for an opening of unknown depth.
     pub part: &'static str,
     /// Part number of the twin ferrule of the size; empty where there is none.
     pub twin: &'static str,
 }
 
 const fn fer(cross_section: f32, color: &'static str, length: f32, part: &'static str, twin: &'static str) -> Ferrule {
-    Ferrule { cross_section, color, length, part, twin }
+    Ferrule { cross_section, color, length, whole: length, part, twin }
 }
 
 /// The ferrules of DIN 46228-4 (0.14 to 0.34 mm² not in the standard).
@@ -885,6 +926,23 @@ impl Ferrule {
             "olive" => [120, 125, 45],
             _ => [128, 128, 128],
         }
+    }
+
+    /// The lengths of metal sleeve it is sold in; a twin ferrule in one.
+    pub fn lengths(&self, twin: bool) -> Vec<f32> {
+        if twin { vec![self.whole] } else { crate::parts::ferrule_lengths(self.cross_section).iter().map(|l| *l as f32).collect() }
+    }
+
+    /// The length of ferrule for an opening `depth` mm deep (0: not known): the longest one
+    /// that goes in, otherwise the shortest there is.
+    pub fn fitting(&self, twin: bool, depth: f32) -> f32 {
+        let (lengths, depth) = (self.lengths(twin), crate::parts::opening_depth(depth));
+        lengths.iter().copied().filter(|l| *l <= depth + 0.05).reduce(f32::max).or_else(|| lengths.iter().copied().reduce(f32::min)).unwrap_or(self.whole)
+    }
+
+    /// It is shortened.
+    pub fn cut(&self) -> bool {
+        self.length < self.whole
     }
 
     /// Length of its plastic collar over the insulation (DIN 46228-4).
@@ -1034,7 +1092,8 @@ impl EndTreatment {
     pub fn part(&self) -> String {
         match (self.kind, self.ferrule, self.crimp) {
             (Termination::TwinFerrule, Some(f), _) => f.twin.to_string(),
-            (_, Some(f), _) => f.part.to_string(),
+            (_, Some(f), _) if f.whole == f.fitting(false, 0.0) => f.part.to_string(),
+            (_, Some(f), _) => format!("{}-{}", f.part, f.whole),
             (_, _, Some(c)) => c.part(),
             _ => String::new(),
         }
@@ -1043,13 +1102,33 @@ impl EndTreatment {
     /// What the end gets, translated: "Ferrule 1.5 mm² black", "Ring terminal red", …
     pub fn describe(&self) -> String {
         match (self.kind, self.ferrule, self.crimp) {
+            (Termination::TwinFerrule, Some(f), _) if f.cut() => tr_fmt!("Twin ferrule {} mm² {}, {} mm, shortened to {} mm", f.cross_section, tr(f.color), f.whole, f.length),
+            (_, Some(f), _) if f.cut() => tr_fmt!("Ferrule {} mm² {}, {} mm, shortened to {} mm", f.cross_section, tr(f.color), f.whole, f.length),
             (Termination::TwinFerrule, Some(f), _) => tr_fmt!("Twin ferrule {} mm² {}", f.cross_section, tr(f.color)),
+            (_, Some(f), _) if f.whole != f.fitting(false, 0.0) => tr_fmt!("Ferrule {} mm² {}, {} mm", f.cross_section, tr(f.color), f.whole),
             (_, Some(f), _) => tr_fmt!("Ferrule {} mm² {}", f.cross_section, tr(f.color)),
             (_, _, Some(c)) if c.band == Band::Uninsulated => self.kind.title().to_string(),
             (_, _, Some(c)) => format!("{} {}", self.kind.title(), tr(c.color())),
             (Termination::Bare, ..) => self.kind.title().to_string(),
             _ => tr_fmt!("{}: none for this cross-section", self.kind.title()),
         }
+    }
+
+    /// With the ferrule for an opening `depth` mm deep (0: not known), or the length `chosen`
+    /// for this end, shortened where that says so. The wire is stripped as long.
+    fn for_opening(self, depth: f32, chosen: Option<&WireTermination>) -> EndTreatment {
+        let Some(f) = self.ferrule else { return self };
+        let twin = self.kind == Termination::TwinFerrule;
+        let (sleeve, cut) = chosen.map_or((0.0, 0.0), |t| (t.sleeve, t.cut));
+        let whole = if f.lengths(twin).contains(&sleeve) { sleeve } else { f.fitting(twin, depth) };
+        let length = if cut > 0.0 { cut.min(whole) } else { whole };
+        EndTreatment { strip: length, ferrule: Some(Ferrule { length, whole, ..f }), ..self }
+    }
+
+    /// How far the metal sleeve of the ferrule looks out of an opening `depth` mm deep
+    /// (0: not known, [`crate::parts::opening_depth`]).
+    pub fn looks_out(&self, depth: f32) -> f32 {
+        self.ferrule.map_or(0.0, |f| (f.length - crate::parts::opening_depth(depth)).max(0.0))
     }
 
     /// It should have a ferrule or terminal but none fits its cross-section.
@@ -1218,6 +1297,10 @@ pub fn treatment(cross_section: &str, kind: Termination, code: FerruleCode) -> O
 /// The termination chosen for the end `at` of the wire from `at` to `to`: for that
 /// wire, for every wire at `at`, at the terminal of a point such as `-X1:3:a`, or at its device.
 pub fn termination_of(prj: &Project, at: &str, to: &str) -> Option<Termination> {
+    chosen_for(prj, at, to).map(|t| t.kind)
+}
+
+fn chosen_for<'a>(prj: &'a Project, at: &str, to: &str) -> Option<&'a WireTermination> {
     let chosen = &prj.layout.terminations;
     chosen
         .iter()
@@ -1227,18 +1310,6 @@ pub fn termination_of(prj: &Project, at: &str, to: &str) -> Option<Termination> 
             let mut wider = std::iter::successors(at.rsplit_once(':'), |(d, _)| d.rsplit_once(':')).map(|(d, _)| d);
             wider.find_map(|d| chosen.iter().find(|t| t.at == d && t.to.is_empty()))
         })
-        .map(|t| t.kind)
-}
-
-/// End treatment of the end `at` of the wire of `cross_section` from `at` to `to`: as
-/// chosen ([`termination_of`]), otherwise ferrules or the bare conductor as the layout
-/// sets; without the other wires at `at` (twin ferrules are not paired, see [`Ends`]).
-pub fn end_at(prj: &Project, at: &str, to: &str, cross_section: &str) -> Option<EndTreatment> {
-    let code = prj.layout.ferrule_code;
-    match termination_of(prj, at, to) {
-        Some(kind) => treatment(cross_section, kind, code),
-        None => end_treatment(cross_section, prj.layout.ferrules, code),
-    }
 }
 
 /// Chooses the termination of the wire ends at `at` (a connection point or a device),
@@ -1247,9 +1318,43 @@ pub fn set_termination(prj: &mut Project, at: &str, to: &str, kind: Option<Termi
     let (at, to) = (at.trim(), to.trim());
     prj.layout.terminations.retain(|t| !(t.at == at && t.to == to));
     if let Some(kind) = kind {
-        prj.layout.terminations.push(WireTermination { at: at.into(), to: to.into(), kind });
+        prj.layout.terminations.push(WireTermination { at: at.into(), to: to.into(), kind, sleeve: 0.0, cut: 0.0 });
     }
 }
+
+/// Chooses the length of the ferrule at the end `at` of the wire of `cross_section` to `to`,
+/// for both wires of a twin ferrule: `sleeve` mm of metal as sold (0: the one that fits the
+/// opening), shortened to `cut` mm (0: whole).
+pub fn set_sleeve(prj: &mut Project, ends: &Ends, at: &str, to: &str, cross_section: &str, sleeve: f32, cut: f32) -> Result<(), String> {
+    let kind = ends.kind(prj, at, to);
+    let twin = kind == Termination::TwinFerrule;
+    let Some(now) = ends.end(prj, at, to, cross_section).and_then(|e| e.ferrule) else {
+        return Err(tr_fmt!("{} has no ferrule", at));
+    };
+    let lengths = now.lengths(twin);
+    if sleeve != 0.0 && !lengths.contains(&sleeve) {
+        let there = lengths.iter().map(f32::to_string).collect::<Vec<_>>().join(", ");
+        return Err(tr_fmt!("No ferrule of {} mm for {} mm²; there are: {}", sleeve, now.cross_section, there));
+    }
+    if !cut.is_finite() || (cut != 0.0 && cut < SHORTEST_SLEEVE) {
+        return Err(tr_fmt!("A ferrule keeps at least {} mm of its sleeve", SHORTEST_SLEEVE));
+    }
+    // What is shortened is a ferrule of a certain length.
+    let whole = if sleeve > 0.0 { sleeve } else { now.fitting(twin, ends.depth(at)) };
+    let cut = if cut < whole { cut } else { 0.0 };
+    let sleeve = if cut > 0.0 { whole } else { sleeve };
+    let other = ends.twin(prj, at, to).filter(|_| twin);
+    for to in [Some(to.to_string()), other.map(|t| t.with)].into_iter().flatten() {
+        set_termination(prj, at, &to, None);
+        if sleeve > 0.0 || ends.kind(prj, at, &to) != kind {
+            prj.layout.terminations.push(WireTermination { at: at.into(), to: to.into(), kind, sleeve, cut });
+        }
+    }
+    Ok(())
+}
+
+/// The least of its metal sleeve a shortened ferrule keeps, mm.
+pub const SHORTEST_SLEEVE: f32 = 3.0;
 
 /// A twin ferrule the wire end shares with another wire at its connection point
 /// ([`Ends::twin`]).
@@ -1270,6 +1375,9 @@ pub struct Twin {
 pub struct Ends {
     /// Connection point → (far end, cross-section) of each wire ending there.
     at: HashMap<String, Vec<(String, String)>>,
+    /// Depth of the openings of the connection points where known, mm
+    /// ([`crate::panel::opening_depths`]).
+    depths: HashMap<String, f32>,
 }
 
 impl Ends {
@@ -1286,12 +1394,18 @@ impl Ends {
         for v in at.values_mut() {
             v.sort_by(|a, b| natural_cmp(&a.0, &b.0));
         }
-        Ends { at }
+        Ends { at, depths: HashMap::new() }
     }
 
     /// The ends of the connections of a project, cable cores included.
     pub fn new(prj: &Project, conns: &[crate::netlist::Connection]) -> Ends {
-        Ends::of(conns.iter().map(|c| (crate::netlist::pin_designation(prj, c.a), crate::netlist::pin_designation(prj, c.b), c.cross_section.clone())))
+        let ends = Ends::of(conns.iter().filter(|c| c.joint.is_empty()).map(|c| (crate::netlist::pin_designation(prj, c.a), crate::netlist::pin_designation(prj, c.b), c.cross_section.clone())));
+        Ends { depths: crate::panel::opening_depths(prj, conns), ..ends }
+    }
+
+    /// Depth of the opening of the connection point `at`, mm (0: not known).
+    pub fn depth(&self, at: &str) -> f32 {
+        self.depths.get(at).copied().unwrap_or(0.0)
     }
 
     /// The far ends and cross-sections of the wires at the connection point `at`.
@@ -1343,10 +1457,11 @@ impl Ends {
         let kind = self.kind(prj, at, to);
         let twin = if kind == Termination::TwinFerrule { self.twin(prj, at, to) } else { None };
         let code = prj.layout.ferrule_code;
-        let Some(t) = twin else { return treatment(cross_section, kind, code) };
+        let fitted = |e: EndTreatment| e.for_opening(self.depth(at), chosen_for(prj, at, to));
+        let Some(t) = twin else { return treatment(cross_section, kind, code).map(fitted) };
         let mm2 = |cs: &str| cross_section_mm2(cs).unwrap_or(0.0);
         let larger = if mm2(&t.cross_section) > mm2(cross_section) { t.cross_section.as_str() } else { cross_section };
-        treatment(larger, kind, code).map(|e| EndTreatment { shared: !t.first, ..e })
+        treatment(larger, kind, code).map(|e| EndTreatment { shared: !t.first, ..fitted(e) })
     }
 }
 
@@ -1510,6 +1625,12 @@ impl FerruleCodeExt for FerruleCode {
     }
 
     fn of_part(part: &str) -> Option<(FerruleCode, Ferrule)> {
-        FerruleCode::ALL.into_iter().find_map(|c| c.ferrules().iter().find(|f| f.part == part || f.twin == part).map(|f| (c, *f)))
+        FerruleCode::ALL.into_iter().find_map(|c| c.ferrules().iter().find_map(|f| {
+            if f.part == part || f.twin == part {
+                return Some((c, *f));
+            }
+            let length: f32 = part.strip_prefix(f.part)?.strip_prefix('-')?.parse().ok()?;
+            f.lengths(false).contains(&length).then_some((c, Ferrule { length, whole: length, ..*f }))
+        }))
     }
 }

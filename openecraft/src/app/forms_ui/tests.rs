@@ -1,11 +1,11 @@
 use super::*;
 // uses of the module
-use openecraft_core::forms::{FormItem, Stamp};
+use openecraft_core::forms::{self, Form, FormItem, ReportForm, Stamp};
 use openecraft_core::geom::p;
-use openecraft_core::model::ReportId;
+use openecraft_core::model::{Project, ReportId, ReportKind};
 use openecraft_core::symbols::Anchor;
 use egui::{Context, RawInput};
-use openecraft_i18n::tr;
+use openecraft_i18n::{tr, tr_fmt};
 
 /// The elements after their properties were shown for a few frames with the element
 /// `i` selected and nothing typed: no edit is reported.
@@ -80,7 +80,7 @@ fn one_step(app: &mut App, step: Step) {
     let before = project(app);
     let rev = app.session.history.rev;
     let name = format!("{step:?}");
-    assert_eq!(app.forms_step(step), Ok(()), "{name}");
+    assert_eq!(forms_step(&mut app.session, &mut app.forms_ui, step), Ok(()), "{name}");
     let after = project(app);
     assert_ne!(after, before, "{name} changed the project");
     assert_eq!(app.session.history.rev, rev + 1, "{name} is one undo step");
@@ -126,10 +126,18 @@ fn opened(app: &mut App) {
     app.session.commit(true);
 }
 
+/// Draws the pane as the dock does.
+fn pane(app: &mut App, ui: &mut egui::Ui) {
+    let reports = super::super::windows::report_list(&app.session, "");
+    let env = FormsEnv { project: app.current, reports: &reports, server_ok: false };
+    let out = forms_pane(&mut app.session, &app.plugins, &mut app.forms_ui, &mut app.pages_ui, &env, &mut app.shell.drawing_export, ui);
+    app.forms_asked(ui.ctx(), out);
+}
+
 /// Draws the pane for a frame, as `App` does.
 fn frame(app: &mut App, ctx: &Context, n: u32) {
     let input = egui::RawInput { time: Some(f64::from(n) * 0.1), screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400., 1000.))), ..Default::default() };
-    ctx.run_ui(input, |ui| app.forms_pane(ui)).drop_without_applying_deltas();
+    ctx.run_ui(input, |ui| pane(app, ui)).drop_without_applying_deltas();
     app.forms_typed_left(ctx);
 }
 
@@ -187,11 +195,11 @@ fn typing_over_several_frames_is_one_undo_step() {
     let (start, rev) = (project(&app), app.session.history.rev);
     for typed in ["D", "DR", "DRAFT"] {
         let stamp = Stamp { draft: typed.into(), ..app.session.prj.forms.stamp.clone() };
-        assert_eq!(app.forms_edit(Edit::Open, Put::Stamp(stamp)), Ok(()));
+        assert_eq!(forms_edit(&mut app.session, &mut app.forms_ui, Edit::Open, Put::Stamp(stamp)), Ok(()));
     }
     assert_eq!(app.session.history.rev, rev, "open while typing");
     // A button before the commit: the typing becomes a step of its own first.
-    assert_eq!(app.forms_step(Step::NewTitleBlock), Ok(()));
+    assert_eq!(forms_step(&mut app.session, &mut app.forms_ui, Step::NewTitleBlock), Ok(()));
     assert_eq!(app.session.history.rev, rev + 2);
     app.session.undo();
     assert_eq!(app.session.prj.forms.stamp.draft, "DRAFT");
@@ -203,9 +211,9 @@ fn typing_over_several_frames_is_one_undo_step() {
 fn refused_names_change_nothing_and_are_told_when_the_field_is_left() {
     let (ctx, mut app) = app(openecraft_core::sample::demo_project());
     let kind: ReportId = ReportKind::DeviceList.into();
-    app.forms_step(Step::CopyTitleBlock(forms::STANDARD.into())).unwrap();
-    app.forms_step(Step::NewScheme(kind, String::new())).unwrap();
-    app.forms_step(Step::NewScheme(kind, String::new())).unwrap();
+    forms_step(&mut app.session, &mut app.forms_ui, Step::CopyTitleBlock(forms::STANDARD.into())).unwrap();
+    forms_step(&mut app.session, &mut app.forms_ui, Step::NewScheme(kind, String::new())).unwrap();
+    forms_step(&mut app.session, &mut app.forms_ui, Step::NewScheme(kind, String::new())).unwrap();
     let (copy, one, two) = (format!("{} (copy)", forms::STANDARD), tr_fmt!("Scheme {}", 1), tr_fmt!("Scheme {}", 2));
     let (before, rev) = (project(&app), app.session.history.rev);
     let refused = [
@@ -221,7 +229,7 @@ fn refused_names_change_nothing_and_are_told_when_the_field_is_left() {
         assert_eq!(app.messages.len(), told + 1, "{typed}");
         assert_eq!(app.messages.last().map(|m| m.text.as_str()), Some(why.as_str()));
     }
-    assert_eq!(app.forms_step(Step::DeleteTitleBlock(forms::COMPACT.into())), Err(tr_fmt!("No title block of the project named {}", forms::COMPACT)));
+    assert_eq!(forms_step(&mut app.session, &mut app.forms_ui, Step::DeleteTitleBlock(forms::COMPACT.into())), Err(tr_fmt!("No title block of the project named {}", forms::COMPACT)));
     app.session.commit(true);
     assert_eq!((project(&app), app.session.history.rev), (before, rev));
 }
@@ -296,8 +304,8 @@ fn saving_while_typing_saves_the_typed_name() {
 fn renaming_a_scheme_through_the_name_of_a_deleted_one_takes_none_of_its_blocks() {
     let (ctx, mut app) = app(openecraft_core::sample::demo_project());
     let kind: ReportId = ReportKind::DeviceList.into();
-    app.forms_step(Step::NewScheme(kind, String::new())).unwrap();
-    app.forms_step(Step::NewScheme(kind, String::new())).unwrap();
+    forms_step(&mut app.session, &mut app.forms_ui, Step::NewScheme(kind, String::new())).unwrap();
+    forms_step(&mut app.session, &mut app.forms_ui, Step::NewScheme(kind, String::new())).unwrap();
     let (one, two, ten) = (tr_fmt!("Scheme {}", 1), tr_fmt!("Scheme {}", 2), tr_fmt!("Scheme {}", 10));
     let block = openecraft_core::model::report_blocks::ReportBlock { name: "B".into(), kind, scheme: one.clone(), ..Default::default() };
     super::super::edit_copy(&mut app.session, "add_report_block", |prj| {
@@ -339,7 +347,7 @@ fn renamed_and_new_forms_keep_their_ids_in_the_project_folder() {
     app.session.replace(loaded.project, Some(manifest.display().to_string()), None);
     app.forms_ui.form = "TB".into();
     leave(&mut app, &ctx, Named::TitleBlock("TB".into()), "TB new");
-    app.forms_step(Step::NewScheme(ReportKind::DeviceList.into(), String::new())).unwrap();
+    forms_step(&mut app.session, &mut app.forms_ui, Step::NewScheme(ReportKind::DeviceList.into(), String::new())).unwrap();
     // The operation journal's transactions reach the files with a fold.
     app.session.fold_now();
     let stored = openecraft_core::store::ProjectFolder::open(&manifest).unwrap().load().unwrap().project;
@@ -367,7 +375,7 @@ fn showing_the_pane_over_odd_values_writes_nothing() {
         (app.forms_ui.tab, app.forms_ui.report, app.forms_ui.scheme) = (tab, Some(kind), scheme.into());
         for n in 0..3 {
             let input = egui::RawInput { time: Some(f64::from(n) * 0.1), screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400., 1000.))), ..Default::default() };
-            ctx.run_ui(input, |ui| app.forms_pane(ui)).drop_without_applying_deltas();
+            ctx.run_ui(input, |ui| pane(&mut app, ui)).drop_without_applying_deltas();
             app.session.commit(true);
         }
         assert_eq!(app.forms_ui.scheme, scheme, "the scheme stays chosen");
@@ -381,4 +389,153 @@ fn the_buttons_work_with_the_sheets_plugin_switched_off() {
     app.plugins.set_enabled("sheets", false);
     one_step(&mut app, Step::NewTitleBlock);
     one_step(&mut app, Step::DefaultTitleBlock("My title block".into()));
+}
+
+#[test]
+fn the_pane_runs_its_clicks_without_the_app_and_gives_back_the_rest() {
+    use super::super::test_steps::{click, one_step, project};
+    let ctx = Context::default();
+    let plugins = openecraft_api::Plugins::new(Vec::<String>::new());
+    let mut session = crate::session::Session::new(openecraft_core::sample::demo_project(), None);
+    let (mut fu, mut pu) = (FormsUi::default(), openecraft_panes::app::pages_ui::PagesUi::default());
+    let env = FormsEnv { project: 0, reports: &[], server_ok: true };
+    let out = one_step(&mut session, "new_title_block", |s| click(&ctx, tr("New empty"), |ui| forms_pane(s, &plugins, &mut fu, &mut pu, &env, &mut Default::default(), ui)));
+    assert!(out.errors.is_empty() && out.action.is_none());
+    assert_eq!(fu.form, "My title block");
+    let (before, rev) = (project(&session), session.history.rev);
+    let out = click(&ctx, tr("Load"), |ui| forms_pane(&mut session, &plugins, &mut fu, &mut pu, &env, &mut Default::default(), ui));
+    assert!(matches!(out.action, Some(Action::LoadCompany)));
+    fu.tab = Tab::PageTemplates;
+    let out = click(&ctx, tr("Insert page"), |ui| forms_pane(&mut session, &plugins, &mut fu, &mut pu, &env, &mut Default::default(), ui));
+    assert!(out.templates.insert.is_some());
+    assert_eq!((project(&session), session.history.rev), (before, rev), "the window inserts the page");
+    fu.tab = Tab::Frames;
+    let frames = session.prj.forms.frames.len();
+    click(&ctx, tr("Copy as new"), |ui| forms_pane(&mut session, &plugins, &mut fu, &mut pu, &env, &mut Default::default(), ui));
+    assert_eq!((session.prj.forms.frames.len(), session.history.rev), (frames + 1, rev + 1));
+}
+
+#[test]
+fn a_title_block_of_a_standard_is_shown_read_only_and_copied_to_change_it() {
+    let mut prj = openecraft_core::sample::demo_project();
+    let block = |text: &str| Form { name: "Client".into(), items: vec![FormItem::text(p(5.0, 9.0), text, 4.0, Anchor::Left)] };
+    prj.forms.title_blocks.push(block("general"));
+    prj.standards.libraries.entry("acme".into()).or_default().title_block.push(block("acme"));
+    prj.standards.order = vec!["acme".into()];
+    let (ctx, mut app) = app(prj);
+    opened(&mut app);
+    app.forms_ui.form = "Client".into();
+    let before = project(&app);
+    let put = || Put::TitleBlock("Client".into(), block("edited"));
+    for refused in [forms_edit(&mut app.session, &mut app.forms_ui, Edit::Open, put()), forms_edit(&mut app.session, &mut app.forms_ui, Edit::Step("add_form_element"), put()), forms_step(&mut app.session, &mut app.forms_ui, Step::DeleteTitleBlock("Client".into())), forms_rename(&mut app.session, &mut app.forms_ui, Named::TitleBlock("Client".into()), "Ours")] {
+        assert!(refused.as_ref().is_err_and(|e| e.contains("acme")), "{refused:?}");
+    }
+    for n in 0..3 {
+        frame(&mut app, &ctx, n);
+    }
+    assert_eq!(project(&app), before, "showing it writes nothing");
+    // The copy is General's own, drawn as ACME has it.
+    one_step(&mut app, Step::CopyTitleBlock("Client".into()));
+    let name = app.forms_ui.form.clone();
+    assert_eq!(app.session.prj.forms.title_blocks.iter().find(|f| f.name == name).unwrap().items, block("acme").items);
+    assert!(app.session.prj.refuse_shadowed("title_block", &name).is_ok());
+}
+
+#[test]
+fn a_report_scheme_of_a_standard_is_shown_read_only_and_a_new_scheme_changes_it() {
+    let mut prj = openecraft_core::sample::demo_project();
+    let kind: ReportId = ReportKind::DeviceList.into();
+    let form = |title: &str| ReportForm { title: title.into(), ..Default::default() };
+    let scheme = |title: &str| forms::ReportScheme { name: "Compact".into(), kind, form: form(title) };
+    prj.forms.schemes.push(scheme("general"));
+    let acme = prj.standards.libraries.entry("acme".into()).or_default();
+    acme.report_scheme.push(scheme("acme"));
+    acme.report_form.insert(kind, form("acme form"));
+    prj.standards.order = vec!["acme".into()];
+    let (ctx, mut app) = app(prj);
+    opened(&mut app);
+    (app.forms_ui.tab, app.forms_ui.report, app.forms_ui.scheme) = (Tab::Reports, Some(kind), "Compact".into());
+    let before = project(&app);
+    let put = |scheme: &str| Put::Report(kind, scheme.into(), form("edited"));
+    for refused in [forms_edit(&mut app.session, &mut app.forms_ui, Edit::Open, put("Compact")), forms_edit(&mut app.session, &mut app.forms_ui, Edit::Open, put("")), forms_step(&mut app.session, &mut app.forms_ui, Step::DeleteScheme(kind, "Compact".into())), forms_rename(&mut app.session, &mut app.forms_ui, Named::Scheme(kind, "Compact".into()), "Ours")] {
+        assert!(refused.as_ref().is_err_and(|e| e.contains("acme")), "{refused:?}");
+    }
+    for n in 0..3 {
+        frame(&mut app, &ctx, n);
+    }
+    assert_eq!(project(&app), before, "showing it writes nothing");
+    one_step(&mut app, Step::NewScheme(kind, "Compact".into()));
+    let name = app.forms_ui.scheme.clone();
+    assert_eq!(app.session.prj.forms.schemes.iter().find(|s| s.name == name).unwrap().form, form("acme"));
+}
+
+#[test]
+fn an_imported_drawing_replaces_the_title_block_shown_or_is_a_new_one() {
+    let mut prj = openecraft_core::sample::demo_project();
+    prj.forms.title_blocks = vec![openecraft_core::forms::Form { name: "Firm".into(), items: vec![FormItem::line(p(0.0, 5.0), p(50.0, 5.0), 0.25)] }];
+    let (ctx, mut app) = app(prj);
+    let drawing = [FormItem::line(p(0.0, 9.0), p(70.0, 9.0), 0.25)];
+    let dxf = openecraft_core::dxf::title_block_dxf(&drawing, &[], None);
+    let names = |app: &App| app.session.prj.forms.title_blocks.iter().map(|f| f.name.clone()).collect::<Vec<_>>();
+
+    // A built-in one is shown: nothing is asked.
+    app.forms_ui.form = openecraft_core::forms::STANDARD.into();
+    app.import_title_block_drawing(&ctx, "cad.dxf", dxf.as_bytes());
+    assert!(app.forms_ui.import_ask.is_none());
+    assert_eq!((names(&app), app.forms_ui.form.as_str()), (vec!["Firm".to_string(), "cad".into()], "cad"));
+
+    app.forms_ui.form = "Firm".into();
+    app.import_title_block_drawing(&ctx, "cad.dxf", dxf.as_bytes());
+    let drawn = app.forms_ui.import_ask.take().expect("asks");
+    app.add_drawn_title_block(&ctx, drawn, true);
+    assert_eq!(names(&app), ["Firm", "cad"]);
+    assert_eq!(app.session.prj.forms.title_blocks[0].items, drawing);
+    app.session.undo();
+    assert_ne!(app.session.prj.forms.title_blocks[0].items, drawing, "one step");
+
+    app.import_title_block_drawing(&ctx, "cad.dxf", dxf.as_bytes());
+    let drawn = app.forms_ui.import_ask.take().expect("asks");
+    app.add_drawn_title_block(&ctx, drawn, false);
+    assert_eq!(names(&app).len(), 3);
+
+    // Any other drawing is refused.
+    app.import_title_block_drawing(&ctx, "other.dxf", dxf.replace("OEC_TITLE_BLOCK", "OTHER").as_bytes());
+    assert!(app.forms_ui.import_ask.is_none() && names(&app).len() == 3);
+
+    // An SVG drawing goes the same way.
+    let svg = title_block_svg::title_block_svg("Firm", &drawing);
+    app.import_title_block_drawing(&ctx, "draw.svg", b"<svg><line x2=\"9\"/></svg>");
+    assert!(app.forms_ui.import_ask.is_none());
+    app.import_title_block_drawing(&ctx, "draw.svg", svg.as_bytes());
+    let drawn = app.forms_ui.import_ask.take().expect("asks");
+    assert_eq!(drawn.name, "draw");
+    assert_eq!(drawn.items, drawing);
+}
+
+/// Another user deletes an element above the selected one while its menu is open: the selection is a place in the list.
+#[test]
+fn the_menu_of_an_element_closes_when_another_one_takes_its_place() {
+    use super::super::test_steps::{choose, row_menu, shown_now};
+    let texts = ["first", "second", "third"].map(|t| FormItem::text(p(0.0, 0.0), t, 2.5, Anchor::Left));
+    let items = std::cell::RefCell::new(texts.to_vec());
+    let mut fu = FormsUi::default();
+    let mut pane = |ui: &mut egui::Ui| {
+        let mut items = items.borrow_mut();
+        if let Some(i) = item_list(ui, "items", &items, fu.item) {
+            fu.item = Some(i);
+        }
+        _ = item_properties(ui, &mut fu, &mut items);
+        items.clone()
+    };
+    let ctx = Context::default();
+    let row = format!("{}: second", texts[1].kind_name());
+    let shown = row_menu(&ctx, &row, 0, &mut pane);
+    assert!(shown.iter().any(|t| t == tr("Delete")), "{shown:?}");
+    items.borrow_mut().remove(0);
+    let left = items.borrow().clone();
+    assert_eq!(shown_now(&ctx, &mut pane).iter().filter(|t| *t == tr("Delete")).count(), 1, "the button of the pane only");
+    assert_eq!(*items.borrow(), left);
+    let row = format!("{}: third", texts[2].kind_name());
+    row_menu(&ctx, &row, 0, &mut pane);
+    assert_eq!(choose(&ctx, tr("Delete"), &mut pane).last(), Some(&left[..1].to_vec()));
 }

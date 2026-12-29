@@ -9,16 +9,21 @@ A separate model of the mounting plate (such as the CAD_MPL file of Rittal's CAD
 A short title for the problem (optional)	Sorun için kısa bir başlık (isteğe bağlı)
 Accessories of this part	Bu parçanın aksesuarları
 Accessories only work together with the parts they fit. A part lists its accessories, an accessory the parts it fits; either side is enough.	Aksesuarlar yalnızca uydukları parçalarla birlikte çalışır. Bir parça aksesuarlarını, bir aksesuar uyduğu parçaları listeler; tek taraf yeterlidir.
+Accessory list: {}	Aksesuar listesi: {}
+Accessory lists	Aksesuar listeleri
 Accessory, mounted: {}	Aksesuar, montaj: {}
 Add connection point	Bağlantı noktası ekle
+Add currency	Para birimi ekle
 Add cutout	Kesim ekle
 Add function	Fonksiyon ekle
+Add language	Dil ekle
 Add marked parts to the parts database ({})	İşaretli parçaları parça veritabanına ekle ({})
 Add restricted area	Yasak alan ekle
 Add to the parts database	Parça veritabanına ekle
 Adds the macros of the file to the macro library	Dosyadaki makroları makro kütüphanesine ekler
 All parts are up to date	Tüm parçalar güncel
 Already in the parts database	Zaten parça veritabanında
+An accessory cannot have accessories of its own.	Bir aksesuarın kendi aksesuarları olamaz.
 Apply {} updates	{} güncellemeyi uygula
 Areas of the enclosure kept free of devices (placing) or of cutouts and holes (cut-out); place and size in the coordinates of the face, as its items have them.	Panoda cihaz (yerleştirme) ya da kesim ve delik (kesim) bulunmayan alanlar; konum ve boyut, öğelerindeki gibi yüzeyin koordinatlarında.
 Check the parts database for updates	Parça veritabanında güncellemeleri kontrol et
@@ -61,6 +66,7 @@ Floor mounting	Zemine montaj
 Front cutout	Ön kesim
 Front cutouts	Ön kesimler
 Functions the part provides. Used for device selection, the contact image (reserve contacts), the project check and to assign connection designations. Designations are listed in symbol connection order, separated by blanks.	Parçanın sağladığı fonksiyonlar. Cihaz seçimi, kontak görüntüsü (yedek kontaklar), proje kontrolü ve bağlantı tanımlarının atanması için kullanılır. Tanımlar sembolün bağlantı sırasına göre, boşlukla ayrılarak listelenir.
+Further prices	Diğer fiyatlar
 Generate from function template	Fonksiyon şablonundan oluştur
 Group by	Gruplama ölçütü
 Hides this form and takes a screenshot of the window as it is now	Bu formu gizler ve pencerenin şimdiki halinin ekran görüntüsünü alır
@@ -71,6 +77,7 @@ Import SVG…	SVG içe aktar…
 Import its model…	Modelini içe aktar…
 In the door in front of the part when it is mounted on the mounting plate	Montaj plakasına monte edildiğinde parçanın önündeki kapıda
 In the door, when they differ from the cutouts	Kapıda, kesimlerden farklı olduklarında
+Insert the list complete	Listeyi tümüyle ekle
 Internal values of the EPLAN part exchange (0: undefined)	EPLAN parça değişiminin dahili değerleri (0: tanımsız)
 Isometric view, everything shown	İzometrik görünüm, her şey görünür
 It connects only to the parts server you name, which receives your requests, your sign-in and the parts you save. Its operator has a privacy notice of their own.	Yalnızca sizin belirttiğiniz parça sunucusuna bağlanır; bu sunucu isteklerinizi, oturum açma bilgilerinizi ve kaydettiğiniz parçaları alır. İşletmecisinin kendi gizlilik bildirimi vardır.
@@ -104,6 +111,7 @@ Open in the browser	Tarayıcıda aç
 OpenECraft uses no tracking and no analytics. Your projects stay where you save them; nothing is sent to the makers of OpenECraft.	OpenECraft izleme ve analiz kullanmaz. Projeleriniz kaydettiğiniz yerde kalır; OpenECraft geliştiricilerine hiçbir şey gönderilmez.
 Opens your browser and copies the report for you to paste into the GitHub issue form.	Tarayıcıyı açar ve raporu GitHub issue formuna yapıştırmanız için kopyalar.
 Opens your browser with the report filled in and copies it. Review and submit it on GitHub.	Tarayıcıyı doldurulmuş raporla açar ve raporu kopyalar. GitHub'da gözden geçirip gönderin.
+Other languages	Diğer diller
 Outside the face	Yüzeyin dışında
 Pan and zoom together	Birlikte kaydır ve yakınlaştır
 Pan only	Yalnızca kaydır
@@ -118,13 +126,14 @@ Remember sign-in	Oturumu hatırla
 Remove all	Tümünü kaldır
 Remove picture	Resmi kaldır
 Remove screenshot	Ekran görüntüsünü kaldır
+Remove the price	Fiyatı kaldır
+Remove the texts of this language	Bu dilin metinlerini kaldır
 Removing the file…	Dosya kaldırılıyor…
 Replaces the connection points by the IEC convention: odd designations at the top, even ones at the bottom	Bağlantı noktalarını IEC kuralına göre değiştirir: tek tanımlar üstte, çift olanlar altta
 Report copied. Keep it to submit on GitHub when you are online.	Rapor kopyalandı. Çevrimiçi olduğunuzda GitHub'da göndermek için saklayın.
 Report copied. Paste it into the GitHub issue form and submit it there.	Rapor kopyalandı. GitHub issue formuna yapıştırın ve orada gönderin.
 Reporting a bug opens GitHub in your browser with the details the form shows; nothing is sent before.	Hata bildirmek, GitHub'ı tarayıcınızda formun gösterdiği ayrıntılarla açar; öncesinde hiçbir şey gönderilmez.
 Reports are public. A GitHub account is needed to submit them.	Raporlar herkese açıktır. Göndermek için bir GitHub hesabı gerekir.
-Reset filter	Filtreyi sıfırla
 Restricted areas: {}	Yasak alanlar: {}
 Retake screenshot	Ekran görüntüsünü yeniden al
 Review your report on GitHub and submit it there.	Raporunuzu GitHub'da gözden geçirin ve orada gönderin.
@@ -163,7 +172,6 @@ The one exception is the preset parts server: the public parts server of the Ope
 The parts manager sets no cookies. It keeps the address of the server and your settings in the storage of your browser; clearing the site data of the browser removes them. The access token and your password are not stored.	Parça yöneticisi çerez yerleştirmez. Sunucunun adresini ve ayarlarınızı tarayıcınızın depolama alanında tutar; tarayıcının site verilerini temizlemek bunları kaldırır. Erişim belirteci ve parolanız saklanmaz.
 The parts manager uses no tracking and no analytics; nothing is sent to the makers of OpenECraft.	Parça yöneticisi izleme ve analiz kullanmaz; OpenECraft geliştiricilerine hiçbir şey gönderilmez.
 The parts server has no library {} yet	Parça sunucusunda henüz {} kütüphanesi yok
-The price refers to this many units	Fiyat bu sayıda birim için geçerlidir
 The report includes the version, the system and counts of what the open project holds, but no project contents. Review the details before sharing them.	Rapor sürümü, sistemi ve açık projenin içerdiklerinin sayılarını içerir, ancak proje içeriği içermez. Paylaşmadan önce ayrıntıları gözden geçirin.
 The screenshot is not attached by itself: copy or save it, then add it to the GitHub issue form.	Ekran görüntüsü kendiliğinden eklenmez: kopyalayın veya kaydedin, ardından GitHub issue formuna ekleyin.
 The successor is not in this parts list	Halef bu parça listesinde yok
@@ -181,6 +189,7 @@ Uploading {} parts…	{} parça karşıya yükleniyor…
 Use generated connection points again	Yeniden oluşturulan bağlantı noktalarını kullan
 Use macros	Makroları kullan
 Use model size as mounting data	Model boyutunu montaj verisi olarak kullan
+Variant rule	Varyant kuralı
 Voltage / current	Gerilim / akım
 WALL	DUVAR
 Wall mounting	Duvara montaj

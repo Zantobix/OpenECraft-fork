@@ -80,25 +80,8 @@ pub(super) fn cables(prj: &mut Project, db: &PartsDb) {
     }
 }
 
-fn profile(prj: &mut Project, enc: usize, kind: ItemKind, part: &str, a: (f32, f32), b: (f32, f32)) -> u64 {
-    let item = panel::new_profile(prj, kind, part, p(a.0, a.1), p(b.0, b.1));
-    let id = item.id;
-    prj.layout.enclosures[enc].items.push(item);
-    id
-}
-
 /// Height of the middle bar of the busbar system of the main distribution.
 const BARS: f32 = 410.0;
-
-/// Devices side by side from `x` on the rail at height `rail_y`.
-fn on_rail(prj: &mut Project, enc: usize, rail_y: f32, x: f32, tags: &[&str]) {
-    let mut x = x;
-    for tag in tags {
-        let (w, h) = panel::device_size(prj, tag).map(|d| (d.w, d.h)).unwrap_or((40.0, 40.0));
-        panel::place_device(prj, enc, tag, p(x, rail_y - h / 2.0));
-        x += panel::snap(w + 10.0);
-    }
-}
 
 /// A floor-standing enclosure with a frame of ducts `d`, horizontal ducts and rails.
 fn cabinet(prj: &mut Project, part: &str, name: &str, d: &str, rails: &[f32], ducts: &[f32]) -> usize {
@@ -171,7 +154,7 @@ pub(super) fn rooms(prj: &mut Project, db: &PartsDb, section: u64) {
     // Mounting layout pages of the enclosures and rooms.
     let ids: Vec<(u64, String)> = prj.layout.enclosures.iter().map(|e| (e.id, e.name.clone())).collect();
     for (n, (id, name)) in ids.iter().enumerate() {
-        sec_page(prj, section, &(n + 1).to_string(), &format!("Mounting layout {name}"), PageKind::Mounting(*id), "", "");
+        section_page(prj, section, &(n + 1).to_string(), &format!("Mounting layout {name}"), PageKind::Mounting(*id), "", "");
     }
 }
 

@@ -1,25 +1,17 @@
-#![allow(unused_imports)]
-use openecraft_core::netlist::queries::*;
 // uses of the parents
 use openecraft_core::netlist::*;
-use openecraft_core::netlist::paths::LocalRoutes;
 use openecraft_core::netlist::queries::NetQueries;
-use openecraft_core::netlist::landing::landings;
 use openecraft_core::geom::P;
-use openecraft_core::device_boxes;
 use openecraft_core::model::{Page, PageKind, Project, SymbolInst};
-use openecraft_core::symbols::{Func, SymbolDef};
-use std::collections::{HashMap, HashSet};
-use std::hash::Hash;
+use openecraft_core::symbols::Func;
+use std::collections::HashSet;
 use std::sync::Arc;
 // uses of the module
-use openecraft_core::netlist::*;
-use openecraft_core::changes::ChangeSet;
-use openecraft_query::{Db, Durability, Error, Query};
+use openecraft_core::changes::ChangeSet;
 use openecraft_core::geom::p;
 
 /// What the queries give for `prj`.
-fn queried(q: &mut NetQueries, prj: &Project) -> (Netlist, Netlist, Vec<Connection>) {
+fn queried(q: &mut NetQueries, prj: &Project) -> (Arc<Netlist>, Arc<Netlist>, Vec<Connection>) {
     q.sync(prj);
     let (nl, open) = q.netlists(prj);
     let conns = Vec::clone(&q.connections(prj, &nl, &open));
@@ -35,8 +27,8 @@ fn legacy(prj: &Project) -> (Netlist, Netlist, Vec<Connection>) {
 
 fn assert_same(prj: &Project, q: &mut NetQueries, what: &str) {
     let (a, b) = (queried(q, prj), legacy(prj));
-    assert!(a.0 == b.0, "{what}: bridged netlist");
-    assert!(a.1 == b.1, "{what}: open netlist");
+    assert!(*a.0 == b.0, "{what}: bridged netlist");
+    assert!(*a.1 == b.1, "{what}: open netlist");
     assert!(a.2 == b.2, "{what}: connections");
 }
 
@@ -189,6 +181,28 @@ fn a_changed_symbol_library_scans_every_page_again() {
 }
 
 #[test]
+fn a_changed_symbol_of_a_standard_scans_every_page_again() {
+    use openecraft_core::symlib::{from_def, UserSymbol};
+    let mut prj = openecraft_core::sample::demo_project();
+    let mut q = NetQueries::default();
+    assert_same(&prj, &mut q, "before");
+    let shipped = legacy(&prj);
+    // A coil of the company that joins its two points: the nets on both sides become one.
+    let coil = UserSymbol { key: "coil".into(), bridges: vec![(0, 1)], ..from_def(openecraft_core::symbols::builtin("coil").unwrap(), &[]) };
+    prj.standards.order = vec!["acme".into()];
+    prj.standards.libraries.entry("acme".into()).or_default().symbol.push(coil);
+    assert!(legacy(&prj).0 != shipped.0, "the coil changes the nets");
+    assert_same(&prj, &mut q, "a symbol of a standard");
+    prj.standards.libraries.get_mut("acme").unwrap().symbol[0].bridges.clear();
+    assert_same(&prj, &mut q, "the symbol changed");
+    prj.standards.libraries.get_mut("acme").unwrap().symbol[0].bridges.push((0, 1));
+    assert_same(&prj, &mut q, "and back");
+    prj.standards.order.clear();
+    assert_same(&prj, &mut q, "taken off the list");
+    assert!(*queried(&mut q, &prj).0 == shipped.0);
+}
+
+#[test]
 fn a_project_without_its_pages_is_the_project_with_none() {
     let prj = openecraft_core::sample::demo_project();
     let mut bare = prj.clone();
@@ -298,7 +312,8 @@ fn bench_evict_removed_pages() {
     println!("1500 pages: netlist {:?}, index {:?}", q.entries(), idx.entries());
     assert_eq!(q.entries(), fresh_entries(&prj));
 }
-
+
+
 fn keys(prj: &Project) -> Vec<ConnectionKey> {
     let mut keys: Vec<ConnectionKey> = legacy(prj).2.iter().map(|c| c.key).collect();
     keys.sort();
@@ -433,4 +448,755 @@ fn a_flag_of_a_page_type_reaches_the_incremental_netlist_without_a_page_edit() {
     let changes = ChangeSet::of_patch(&Patch::between(&off, &prj).unwrap());
     q.sync_changed(&prj, Some(&changes));
     assert_eq!(on_page(&q.netlists(&prj).0), on_page(&before));
+}
+
+/// A jumper on an upper level of a block: the queries scan a page alone, and keyed `1+` of the
+/// block `1` as `1+@2`, which no jumper names, so the jumper joined nothing there. Also when the
+/// bottom terminal of the block is on another page, moved there, renamed and deleted in one
+/// database, each scanning only the edited page and the page standing on the block.
+#[test]
+fn a_jumper_on_an_upper_level_of_a_block_joins_as_in_a_whole_build() {
+    use openecraft_core::strips::{set_level, terminals};
+    let mut prj = openecraft_core::sample::demo_project();
+    for (old, new) in [("2", "1+"), ("3", "1-")] {
+        let t = terminals(&prj, "-X1").into_iter().find(|t| t.label == old).unwrap();
+        prj.pages[t.page].symbols[t.sym].label = new.into();
+    }
+    prj.parts.iter_mut().find(|p| p.number == "GEN.TB-2.5").unwrap().tech_data.push_str("\nLevels: 3");
+    for (label, level) in [("1+", 2), ("1-", 3)] {
+        let t = terminals(&prj, "-X1").into_iter().find(|t| t.label == label).unwrap();
+        set_level(&mut prj, "-X1", &t, level).unwrap();
+    }
+    let data = prj.strips.entry("-X1".into()).or_default();
+    data.jumpers.insert("1+".into(), 4);
+    data.jumpers.insert("PE".into(), 4);
+    // As a file holds them (a jumper by the keys of its terminals), read the way a file is.
+    prj.normalize();
+    fn node(prj: &Project, nl: &Netlist, label: &str) -> Option<usize> {
+        let t = terminals(prj, "-X1").into_iter().find(|t| t.label == label).unwrap();
+        nl.pin_net.get(&(prj.pages[t.page].symbols[t.sym].id, 0)).copied()
+    }
+    let mut q = NetQueries::default();
+    assert_same(&prj, &mut q, "one page");
+    let (nl, _, _) = queried(&mut q, &prj);
+    assert_eq!(node(&prj, &nl, "1+"), node(&prj, &nl, "PE"), "the jumper joins 1+ and PE");
+    // The bottom terminal on a page of its own.
+    let bottom = terminals(&prj, "-X1").into_iter().find(|t| t.label == "1").unwrap();
+    let sym = prj.pages[bottom.page].symbols.remove(bottom.sym);
+    let mut page = Page::default();
+    (page.id, page.name, page.kind) = (prj.new_id(), "9".into(), PageKind::Schematic);
+    page.symbols.push(sym);
+    prj.pages.push(page);
+    assert_eq!(terminals(&prj, "-X1").into_iter().find(|t| t.label == "1+").unwrap().key, "1+");
+    assert_same(&prj, &mut q, "the bottom terminal on another page");
+    assert_eq!(q.scanned(), 4, "the page it left and its new page");
+    let (nl, _, _) = queried(&mut q, &prj);
+    assert_eq!(node(&prj, &nl, "1+"), node(&prj, &nl, "PE"), "the jumper joins 1+ and PE across pages");
+    let last = prj.pages.len() - 1;
+    prj.pages[last].symbols[0].label = "B".into();
+    assert_same(&prj, &mut q, "the bottom terminal renamed");
+    assert_eq!(q.scanned(), 4, "its page and the page standing on its block, not every page");
+    prj.pages[last].symbols.clear();
+    assert_same(&prj, &mut q, "the bottom terminal deleted");
+    assert_eq!(q.scanned(), 4, "its page and the page standing on its block, not every page");
+    assert_eq!(q.entries(), fresh_entries(&prj));
+}
+
+/// What `device_reads` keeps of a row (its parts) gives the connections of the whole row: the
+/// description, the values and the fields kept unread are not read.
+#[test]
+fn the_parts_are_all_the_connections_read_of_a_device() {
+    let mut k1 = k1_of_two_parts();
+    k1.devices.get_mut("-K1").unwrap().parts.push(openecraft_core::parts::PartRef { number: "SECOND.PART".into(), count: 1, ..Default::default() });
+    let mut all = vec![openecraft_core::sample::demo_project(), k1];
+    all.extend(openecraft_core::sample::EXAMPLES.iter().map(|e| (e.build)()));
+    for prj in &all {
+        let (nl, open, conns) = legacy(prj);
+        let mut parts = prj.clone();
+        for d in parts.devices.values_mut() {
+            *d = openecraft_core::model::DeviceData { parts: d.parts.clone(), description: "unread".into(), ..Default::default() };
+        }
+        assert!(connections(&parts, &nl, &open) == conns);
+    }
+}
+
+/// The queries synced with the change set of `ops` applied to `prj`, against the legacy build.
+fn apply_same(prj: &mut Project, q: &mut NetQueries, ops: Vec<openecraft_core::engine::TypedOp>, what: &str) {
+    for op in &ops {
+        op.apply(prj).unwrap();
+    }
+    let ops: Vec<openecraft_core::engine::Op> = ops.into_iter().map(openecraft_core::engine::Op::Typed).collect();
+    let changes = ChangeSet::of_ops_in(&ops, prj);
+    q.sync_changed(prj, Some(&changes));
+    let (nl, open) = q.netlists(prj);
+    let conns = Vec::clone(&q.connections(prj, &nl, &open));
+    let b = legacy(prj);
+    assert!(*nl == b.0 && *open == b.1, "{what}: netlists");
+    assert!(conns == b.2, "{what}: connections");
+}
+
+/// The op that sets the row of `tag` to what `f` makes of it.
+fn device_op(prj: &Project, tag: &str, f: impl FnOnce(&mut openecraft_core::model::DeviceData)) -> openecraft_core::engine::TypedOp {
+    let before = prj.devices.get(tag).cloned().unwrap();
+    let mut after = before.clone();
+    f(&mut after);
+    openecraft_core::engine::TypedOp::Device { tag: tag.into(), id: None, before: Some(Box::new(before)), after: Some(Box::new(after)) }
+}
+
+/// A device of the demo with parts and a symbol on a page.
+fn placed_device(prj: &Project) -> String {
+    prj.devices.iter().find(|(tag, d)| !d.parts.is_empty() && prj.pages.iter().any(|pg| pg.symbols.iter().any(|s| s.tag == **tag))).map(|(tag, _)| tag.clone()).unwrap()
+}
+
+#[test]
+fn a_device_edit_the_connections_do_not_read_computes_no_connections() {
+    // Placed part by part: its row is read.
+    let mut prj = k1_of_two_parts();
+    let tag = "-K1";
+    let mut q = NetQueries::default();
+    assert_same(&prj, &mut q, "before");
+    let (reads, conns) = (q.recomputed("device_reads"), q.recomputed("connections"));
+    let op = device_op(&prj, tag, |d| {
+        d.description.push_str(" (changed)");
+        d.values.insert("device.note".into(), "x".into());
+    });
+    apply_same(&mut prj, &mut q, vec![op], "description");
+    assert_eq!(q.recomputed("device_reads"), reads + 1, "the row is read again");
+    assert_eq!(q.recomputed("connections"), conns, "the connections are not computed again");
+    // The parts of a device placed whole beside it.
+    let places = q.recomputed("places");
+    let other = prj.layout.enclosures.iter().flat_map(|e| &e.items).find(|i| !i.single_part && prj.devices.get(&i.tag).is_some_and(|d| !d.parts.is_empty())).unwrap().tag.clone();
+    let op = device_op(&prj, &other, |d| d.parts[0].count += 1);
+    apply_same(&mut prj, &mut q, vec![op], "parts of another device");
+    assert_eq!((q.recomputed("places"), q.recomputed("connections")), (places, conns), "no place is looked up again");
+    assert_eq!(q.scanned(), 0);
+}
+
+/// The parts are read for the places of the devices placed part by part only: those of another place nothing.
+#[test]
+fn a_parts_edit_that_places_no_device_computes_no_connections() {
+    let mut prj = openecraft_core::sample::demo_project();
+    let tag = placed_device(&prj);
+    let mut q = NetQueries::default();
+    assert_same(&prj, &mut q, "before");
+    let (places, owned, conns) = (q.recomputed("places"), q.recomputed("page_conns"), q.recomputed("connections"));
+    let op = device_op(&prj, &tag, |d| {
+        let mut extra = d.parts[0].clone();
+        extra.number = "END-BRACKET-1".into();
+        d.parts.push(extra);
+    });
+    apply_same(&mut prj, &mut q, vec![op], "accessory");
+    assert_eq!(q.recomputed("places"), places, "no place is looked up again");
+    assert_eq!((q.recomputed("page_conns"), q.recomputed("connections")), (owned, conns));
+    assert_eq!(q.scanned(), 0);
+}
+
+#[test]
+fn a_renamed_device_reaches_the_connections() {
+    let mut prj = openecraft_core::sample::demo_project();
+    let tag = placed_device(&prj);
+    let id = *prj.names.get(tag.as_str()).unwrap();
+    let mut q = NetQueries::default();
+    assert_same(&prj, &mut q, "before");
+    let conns = q.recomputed("connections");
+    let op = openecraft_core::engine::TypedOp::RenameDevice { id, before: tag.clone(), after: format!("{tag}9") };
+    apply_same(&mut prj, &mut q, vec![op], "renamed");
+    assert!(prj.devices.contains_key(format!("{tag}9").as_str()));
+    assert_eq!(q.recomputed("connections"), conns, "the row under another tag places no device elsewhere");
+    // Every row compared gives the same.
+    assert_same(&prj, &mut q, "all compared");
+}
+
+/// The demo with `-K1` placed twice as single parts, the second of another part that its symbols select and its
+/// row does not hold yet: the panel layout finds the symbols nowhere until the row gets that part.
+fn k1_of_two_parts() -> Project {
+    let mut prj = openecraft_core::sample::demo_project();
+    let (ei, base) = prj.layout.find_device("-K1").map(|(ei, it)| (ei, it.clone())).unwrap();
+    prj.layout.enclosures[ei].items.retain(|i| i.id != base.id);
+    let mut first = base.clone();
+    first.id = prj.new_id();
+    first.single_part = true;
+    let mut second = first.clone();
+    second.id = prj.new_id();
+    second.x += 100.0;
+    second.part = "SECOND.PART".into();
+    prj.layout.enclosures[ei].items.extend([first, second]);
+    let mut part = openecraft_core::panel::part_by_number(&prj, &base.part).unwrap().into_owned();
+    part.number = "SECOND.PART".into();
+    prj.parts.push(part);
+    for s in prj.pages.iter_mut().flat_map(|p| &mut p.symbols).filter(|s| s.tag == "-K1") {
+        s.values.insert("function.part_number".into(), "SECOND.PART".into());
+    }
+    prj
+}
+
+#[test]
+fn a_part_of_a_device_that_places_its_symbols_reaches_the_connections() {
+    let mut prj = k1_of_two_parts();
+    let mut q = NetQueries::default();
+    assert_same(&prj, &mut q, "before");
+    let before = legacy(&prj).2;
+    let conns = q.recomputed("connections");
+    let op = device_op(&prj, "-K1", |d| d.parts.push(openecraft_core::parts::PartRef { number: "SECOND.PART".into(), count: 1, ..Default::default() }));
+    apply_same(&mut prj, &mut q, vec![op], "part added");
+    assert_eq!(q.recomputed("connections"), conns + 1);
+    assert_ne!(legacy(&prj).2, before, "the part read places -K1 and changes its connections");
+}
+
+/// A parts edit of a device on 500 pages against the connections of the whole build (what the one query of
+/// all connections ran before 2.4 E4 part 2). The project has no panel layout, so the edit moves no device and computes
+/// no page again: the time of finding that out. `cargo test -p openecraft-analysis --release --test it bench_parts_edit -- --ignored --nocapture`
+#[test]
+#[ignore = "timing, run by hand"]
+fn bench_parts_edit_against_the_legacy_build() {
+    use std::time::Instant;
+    let mut prj = openecraft_core::sample::bench_project(500, 1);
+    let tag = placed_device(&prj);
+    let mut q = NetQueries::default();
+    queried(&mut q, &prj);
+    let (nl, open, _) = legacy(&prj);
+    let t = Instant::now();
+    connections(&prj, &nl, &open);
+    println!("legacy connections: {:?}", t.elapsed());
+    let owned = q.recomputed("page_conns");
+    let op = device_op(&prj, &tag, |d| d.parts[0].count += 1);
+    let t = Instant::now();
+    apply_same(&mut prj, &mut q, vec![op], "parts edit");
+    println!("queries and legacy check, parts edit: {:?} ({} pages computed again)", t.elapsed(), q.recomputed("page_conns") - owned);
+    let op = device_op(&prj, &tag, |d| d.parts[0].count += 1);
+    op.apply(&mut prj).unwrap();
+    let changes = ChangeSet::of_ops_in(&[openecraft_core::engine::Op::Typed(op)], &prj);
+    let t = Instant::now();
+    q.sync_changed(&prj, Some(&changes));
+    let (nl, open) = q.netlists(&prj);
+    q.connections(&prj, &nl, &open);
+    println!("queries, parts edit: {:?}", t.elapsed());
+}
+
+/// The page owning a net: the first page it runs over.
+fn owner(net: &Net) -> usize {
+    net.pins.iter().map(|p| p.page).chain(net.wires.iter().map(|w| w.0)).min().unwrap_or(0)
+}
+
+/// The pages owning a net with a connection point of a symbol tagged `tag`.
+fn owners_of(prj: &Project, tag: &str) -> HashSet<usize> {
+    let open = Netlist::build(prj, false);
+    open.nets.iter().filter(|n| !n.fluid && n.pins.iter().any(|p| prj.pages[p.page].symbols[p.sym].tag == tag)).map(owner).collect()
+}
+
+#[test]
+fn a_parts_edit_computes_the_connections_of_the_pages_owning_the_nets_of_its_device_only() {
+    let mut prj = k1_of_two_parts();
+    let shown: HashSet<usize> = prj.pages.iter().enumerate().filter(|(_, pg)| pg.symbols.iter().any(|s| s.tag == "-K1")).map(|(pi, _)| pi).collect();
+    let all: HashSet<usize> = Netlist::build(&prj, false).nets.iter().filter(|n| !n.fluid).map(owner).collect();
+    let expected = owners_of(&prj, "-K1");
+    assert!(shown.len() > 1 && expected.len() < all.len(), "-K1 on {shown:?}, owners {expected:?} of {all:?}");
+    let mut q = NetQueries::default();
+    assert_same(&prj, &mut q, "before");
+    let owned = q.recomputed("page_conns");
+    let op = device_op(&prj, "-K1", |d| d.parts.push(openecraft_core::parts::PartRef { number: "SECOND.PART".into(), count: 1, ..Default::default() }));
+    apply_same(&mut prj, &mut q, vec![op], "part added");
+    assert_eq!(q.recomputed("page_conns") - owned, expected.len(), "the owners {expected:?}");
+    assert_eq!(q.scanned(), 0);
+    assert_eq!(q.entries(), fresh_entries(&prj));
+}
+
+#[test]
+fn a_page_edit_computes_the_connections_of_its_owners_again() {
+    let mut prj = openecraft_core::sample::bench_project(12, 3);
+    let mut q = NetQueries::default();
+    assert_same(&prj, &mut q, "before");
+    let open = Netlist::build(&prj, false);
+    let at = 6;
+    let (net, pin) = open.nets.iter().filter(|n| !n.fluid && n.pins.len() > 1).find_map(|n| n.pins.iter().find(|p| p.page == at).map(|p| (n, *p))).expect("a net on the page");
+    let owners: HashSet<usize> = open.nets.iter().filter(|n| !n.fluid && n.pins.iter().any(|p| p.page == at)).map(owner).collect();
+    assert!(owners.contains(&owner(net)));
+    let owned = q.recomputed("page_conns");
+    prj.pages[at].symbols[pin.sym].pos.x += 40.0;
+    assert_same(&prj, &mut q, "moved");
+    assert!(q.recomputed("page_conns") - owned >= owners.len());
+    assert_eq!(q.entries(), fresh_entries(&prj));
+}
+
+/// A device that is only drawn gets its row with its first part or value, and loses it with the last.
+#[test]
+fn a_new_or_deleted_device_row_that_places_no_device_computes_no_connections() {
+    let mut prj = openecraft_core::sample::demo_project();
+    let tag = placed_device(&prj);
+    let row = prj.devices.remove(tag.as_str()).unwrap();
+    let mut q = NetQueries::default();
+    assert_same(&prj, &mut q, "before");
+    let (places, owned, conns) = (q.recomputed("places"), q.recomputed("page_conns"), q.recomputed("connections"));
+    let create = openecraft_core::engine::TypedOp::Device { tag, id: None, before: None, after: Some(Box::new(row)) };
+    let delete = create.inverse();
+    apply_same(&mut prj, &mut q, vec![create], "row created");
+    assert_eq!(q.recomputed("places"), places, "no place is looked up again");
+    assert_eq!((q.recomputed("page_conns"), q.recomputed("connections")), (owned, conns));
+    assert_eq!(q.entries(), fresh_entries(&prj));
+    apply_same(&mut prj, &mut q, vec![delete], "row deleted");
+    assert_eq!((q.recomputed("page_conns"), q.recomputed("connections")), (owned, conns));
+    assert_eq!(q.entries(), fresh_entries(&prj));
+}
+
+/// A net over several pages is owned by the first of them: another one when that page is removed or moved.
+#[test]
+fn a_net_whose_first_page_is_removed_or_moved_gets_another_owner() {
+    let mut prj = openecraft_core::sample::demo_project();
+    let open = Netlist::build(&prj, false);
+    let first = open.nets.iter().filter(|n| !n.fluid).find(|n| n.pins.iter().any(|p| p.page != owner(n))).map(owner).expect("a net over several pages");
+    let mut q = NetQueries::default();
+    assert_same(&prj, &mut q, "before");
+    let before = legacy(&prj).2;
+    let page = prj.pages.remove(first);
+    assert_same(&prj, &mut q, "its first page removed");
+    prj.pages.push(page);
+    assert_same(&prj, &mut q, "its first page put at the end");
+    let page = prj.pages.pop().unwrap();
+    prj.pages.insert(first, page);
+    assert_same(&prj, &mut q, "its first page back");
+    assert!(legacy(&prj).2 == before);
+}
+
+/// A jumper from the first terminal of the strip `tag` to the last.
+fn link_terminals(prj: &mut Project, tag: &str) {
+    let on = openecraft_core::strips::terminals(prj, tag);
+    let link = openecraft_core::model::jumper_links::JumperLink::new(on[0].id, on.last().unwrap().id, Default::default());
+    prj.strips.entry(tag.into()).or_default().links.push(link);
+}
+
+/// The pages that own the nets of `prj` for which `f` holds.
+fn owners_where(prj: &Project, f: impl Fn(&Net) -> bool) -> HashSet<usize> {
+    Netlist::build(prj, false).nets.iter().filter(|n| !n.fluid && f(n)).map(owner).collect()
+}
+
+/// A symbol off its wires splits nets, which shifts the index and the made up name of every net after them: the other
+/// pages are not computed again.
+#[test]
+fn a_symbol_off_its_wires_computes_the_connections_of_its_nets_again() {
+    let mut prj = openecraft_core::sample::bench_project(40, 3);
+    let mut q = NetQueries::default();
+    assert_same(&prj, &mut q, "before");
+    let at = 21;
+    let si = prj.pages[at].symbols.iter().position(|s| s.tag.starts_with("-P")).unwrap();
+    let id = prj.pages[at].symbols[si].id;
+    let wires: HashSet<u64> = Netlist::build(&prj, false).nets.iter().filter(|n| n.pins.iter().any(|p| prj.pages[p.page].symbols[p.sym].id == id)).flat_map(|n| n.wires.iter().map(|w| w.1)).collect();
+    let touched = |prj: &Project| owners_where(prj, |n| n.wires.iter().any(|w| wires.contains(&w.1)) || n.pins.iter().any(|p| prj.pages[p.page].symbols[p.sym].id == id));
+    let before = legacy(&prj);
+    let mut owners = touched(&prj);
+    for (what, dx) in [("off its wires", 7.0), ("back", -7.0)] {
+        prj.pages[at].symbols[si].pos.x += dx;
+        owners.extend(touched(&prj));
+        let ran = q.recomputed("page_conns");
+        assert_same(&prj, &mut q, what);
+        let ran = q.recomputed("page_conns") - ran;
+        assert!(ran > 0 && ran <= owners.len(), "{what}: {ran} pages, the nets are on {owners:?}");
+        assert_eq!(q.entries(), fresh_entries(&prj), "{what}");
+    }
+    assert!(owners.len() < 5 && legacy(&prj) == before);
+}
+
+/// Another tag of a symbol changes its page only: what the connections read of the nets is taken again for the pages owning
+/// a net on it, not for every page.
+#[test]
+fn a_retagged_symbol_reads_the_nets_of_the_owners_on_its_page_again_only() {
+    let mut prj = openecraft_core::sample::bench_project(40, 3);
+    let mut q = NetQueries::default();
+    assert_same(&prj, &mut q, "before");
+    let at = 21;
+    let si = prj.pages[at].symbols.iter().position(|s| s.tag.starts_with("-P")).unwrap();
+    let owners = owners_where(&prj, |n| n.pins.iter().any(|p| p.page == at) || n.wires.iter().any(|w| w.0 == at));
+    assert!(owners.contains(&at) && owners.len() < 5, "{owners:?}");
+    let names = ["page_nets", "page_paths", "page_joints", "page_cables", "page_conns"];
+    let ran = names.map(|n| q.recomputed(n));
+    prj.pages[at].symbols[si].set_tag("-P987".to_string());
+    assert_same(&prj, &mut q, "retagged");
+    for (name, ran) in names.into_iter().zip(ran) {
+        let again = q.recomputed(name) - ran;
+        assert!(again <= owners.len(), "{name}: {again} pages, the nets are on {owners:?}");
+    }
+    assert!(q.recomputed("page_nets") > ran[0], "the owners are read again");
+    assert_eq!(q.entries(), fresh_entries(&prj));
+}
+
+#[test]
+fn an_edit_of_a_cable_or_strip_computes_the_connections_that_read_it_again() {
+    let mut prj = openecraft_core::sample::bench_project(40, 3);
+    let mut q = NetQueries::default();
+    assert_same(&prj, &mut q, "before");
+    let tag = prj.cables.iter().map(|c| c.tag.clone()).find(|t| prj.pages.iter().any(|p| p.wires.iter().any(|w| w.cable == *t))).expect("a cable drawn on wires");
+    let drawn: HashSet<u64> = prj.pages.iter().flat_map(|p| &p.wires).filter(|w| w.cable == tag).map(|w| w.id).collect();
+    let owners = owners_where(&prj, |n| n.wires.iter().any(|w| drawn.contains(&w.1)));
+    let ran = q.recomputed("page_conns");
+    let mut after = prj.clone();
+    after.cables.iter_mut().find(|c| c.tag == tag).unwrap().cross_section = "50".into();
+    becomes_same(&mut prj, after, &mut q, "cross section");
+    let again = q.recomputed("page_conns") - ran;
+    assert!(again > 0 && again <= owners.len() && owners.len() < 5, "{again} pages, {tag} is on {owners:?}");
+
+    // Strips of several terminals, the one on the fewest pages of nets first.
+    let strips_of = |prj: &Project| {
+        let on = |tag: &str| -> HashSet<usize> {
+            let ids: HashSet<u64> = openecraft_core::strips::terminals(prj, tag).iter().map(|t| t.id).collect();
+            owners_where(prj, |n| n.pins.iter().any(|p| ids.contains(&prj.pages[p.page].symbols[p.sym].id)))
+        };
+        let tags: std::collections::BTreeSet<String> = prj.pages.iter().flat_map(|p| &p.symbols).map(|s| s.tag.clone()).filter(|t| openecraft_core::strips::terminals(prj, t).len() > 1).collect();
+        let mut strips: Vec<(HashSet<usize>, String)> = tags.into_iter().map(|t| (on(&t), t)).collect();
+        strips.sort_by_key(|(on, _)| on.len());
+        strips
+    };
+    let several = |prj: &Project| strips_of(prj).first().is_some_and(|(on, _)| on.len() < owners_where(prj, |_| true).len()) && strips_of(prj).len() > 1;
+    let mut prj = openecraft_core::sample::EXAMPLES.iter().map(|e| (e.build)()).find(several).expect("an example with two strips");
+    prj.strips.values_mut().for_each(|s| s.links.clear());
+    let mut q = NetQueries::default();
+    assert_same(&prj, &mut q, "strips");
+    let strips = strips_of(&prj);
+    let [(owners, strip), .., (_, other)] = &strips[..] else { panic!("two strips") };
+    let mut after = prj.clone();
+    let row = after.strips.entry(strip.clone()).or_default();
+    row.same_number = !row.same_number;
+    row.spares += 1;
+    let ran = q.recomputed("page_conns");
+    becomes_same(&mut prj, after, &mut q, "strip option");
+    assert_eq!(q.recomputed("page_conns"), ran, "strip option");
+    // The first joint of a project changes how the wires of every net are chained; the next one only those on it.
+    let mut after = prj.clone();
+    link_terminals(&mut after, other);
+    becomes_same(&mut prj, after, &mut q, "first jumper");
+    let ran = q.recomputed("page_conns");
+    let mut after = prj.clone();
+    link_terminals(&mut after, strip);
+    becomes_same(&mut prj, after, &mut q, "second jumper");
+    let again = q.recomputed("page_conns") - ran;
+    assert!(again > 0 && again <= owners.len() && owners.len() < owners_where(&prj, |_| true).len(), "{again} pages, {strip} is on {owners:?}");
+}
+
+/// Edits of what the queries of the nets of a page read, each synced with its change set, some taken back.
+#[test]
+fn random_edits_of_pages_cables_and_strips_give_what_the_legacy_build_gives() {
+    let samples = openecraft_core::sample::EXAMPLES.iter().take(5).map(|e| (e.build)());
+    for (n, mut prj) in [k1_of_two_parts(), openecraft_core::sample::layout_bench_project(14, 5)].into_iter().chain(samples).enumerate() {
+        let mut q = NetQueries::default();
+        assert_same(&prj, &mut q, "before");
+        let mut seed: u64 = 23 + n as u64;
+        let mut next = |n: usize| {
+            seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (seed >> 33) as usize % n.max(1)
+        };
+        let mut back = prj.clone();
+        for step in 0..40 {
+            let mut after = prj.clone();
+            let pi = next(after.pages.len());
+            let kind = next(16);
+            match kind {
+                0 | 1 if !after.pages[pi].symbols.is_empty() => {
+                    let si = next(after.pages[pi].symbols.len());
+                    after.pages[pi].symbols[si].pos.x += [7.0, 10.0, -20.0][next(3)];
+                }
+                2 if !after.pages[pi].wires.is_empty() => drop(after.pages[pi].wires.remove(next(prj.pages[pi].wires.len()))),
+                3 if !after.pages[pi].wires.is_empty() && !after.cables.is_empty() => {
+                    let (wi, tag) = (next(after.pages[pi].wires.len()), after.cables[next(prj.cables.len())].tag.clone());
+                    (after.pages[pi].wires[wi].cable, after.pages[pi].wires[wi].core) = (tag, "1".into());
+                }
+                4 if after.pages.iter().filter(|p| p.kind == PageKind::Schematic).count() > 2 => drop(after.pages.remove(pi)),
+                5 if after.pages.len() > 1 => {
+                    let page = after.pages.remove(pi);
+                    after.pages.insert(next(after.pages.len() + 1), page);
+                }
+                6 => {
+                    let mut page = Page::clone(&after.pages[pi]);
+                    page.id = after.new_id();
+                    page.symbols.iter_mut().for_each(|s| s.id = after.new_id());
+                    page.wires.iter_mut().for_each(|w| w.id = after.new_id());
+                    after.pages.insert(pi, page);
+                }
+                7 if !after.cables.is_empty() => {
+                    let ci = next(after.cables.len());
+                    match next(3) {
+                        0 => after.cables[ci].cross_section = "2.5".into(),
+                        1 => drop(after.cables.remove(ci)),
+                        _ => after.cables[ci].tag.push('x'),
+                    }
+                }
+                8 => {
+                    let strips: Vec<String> = after.pages[pi].symbols.iter().map(|s| s.tag.clone()).filter(|t| openecraft_core::strips::terminals(&after, t).len() > 1).collect();
+                    match strips.get(next(strips.len())) {
+                        Some(tag) => link_terminals(&mut after, tag),
+                        None => after.strips.values_mut().for_each(|s| s.links.clear()),
+                    }
+                }
+                9 if !after.layout.enclosures.is_empty() => {
+                    let ei = next(after.layout.enclosures.len());
+                    after.layout.enclosures[ei].items.pop();
+                }
+                // What makes the nets of a page read the whole project.
+                12 | 13 => {
+                    let flag = ["page.cable_per_connection", "page.use_drawn_wire_targets"][kind - 12];
+                    let on = after.pages[pi].values.get(flag).is_some_and(|v| v == "true");
+                    after.pages[pi].values.insert(flag.into(), if on { "false" } else { "true" }.into());
+                }
+                14 => {
+                    let terminals: Vec<(usize, usize)> = after.pages.iter().enumerate().flat_map(|(p, pg)| pg.symbols.iter().enumerate().map(move |(s, sym)| (p, s, sym))).filter(|(.., s)| after.symbol(&s.sym).is_some_and(|d| d.func == Func::Terminal)).map(|(p, s, _)| (p, s)).collect();
+                    if !terminals.is_empty() {
+                        let ((p, s), (on, bottom)) = (terminals[next(terminals.len())], terminals[next(terminals.len())]);
+                        let (id, tag) = (after.pages[on].symbols[bottom].id, after.pages[on].symbols[bottom].tag.clone());
+                        let s = &mut after.pages[p].symbols[s];
+                        (s.block, s.level, s.tag) = (id, Some(2), tag);
+                    }
+                }
+                15 if !after.pages[pi].symbols.is_empty() => {
+                    // An id used twice, as old files have it.
+                    let other = next(after.pages.len());
+                    if let Some(id) = after.pages[other].symbols.first().map(|s| s.id) {
+                        let si = next(after.pages[pi].symbols.len());
+                        after.pages[pi].symbols[si].id = id;
+                    }
+                }
+                _ => after = back.clone(),
+            }
+            back = prj.clone();
+            if after != prj {
+                becomes_same(&mut prj, after, &mut q, &format!("sample {n}, step {step}, kind {kind}, page {pi}"));
+            }
+        }
+        assert_eq!(q.entries(), fresh_entries(&prj), "sample {n}");
+    }
+}
+
+/// The bottom terminal of a block names the terminals on it, on whatever page it is drawn: its label decides here
+/// whether an exchanged source and target is that of the connection.
+#[test]
+fn a_connection_follows_the_bottom_terminal_of_a_block_on_another_page() {
+    let mut prj = openecraft_core::sample::demo_project();
+    let mut q = NetQueries::default();
+    let terminal = |p: PinRef| prj.symbol(&prj.pages[p.page].symbols[p.sym].sym).is_some_and(|d| d.func == Func::Terminal);
+    let c = legacy(&prj).2.into_iter().find(|c| terminal(c.b) && !terminal(c.a)).expect("a connection to a terminal");
+    let mut bottom = prj.pages[c.b.page].symbols[c.b.sym].clone();
+    bottom.id = prj.new_id();
+    let mut page = Page::default();
+    (page.id, page.name, page.kind) = (prj.new_id(), "99".into(), PageKind::Schematic);
+    let top = &mut prj.pages[c.b.page].symbols[c.b.sym];
+    (top.block, top.level) = (bottom.id, Some(2));
+    page.symbols.push(bottom);
+    prj.pages.push(page);
+    let source = openecraft_core::model::panel::ConnectionSource { source: pin_designation(&prj, c.b).into(), target: pin_designation(&prj, c.a).into() };
+    prj.layout.connection_sources.push(source);
+    let ends = |prj: &Project| legacy(prj).2.iter().find(|x| x.key == c.key).map(|x| (x.a, x.b));
+    assert_same(&prj, &mut q, "on a block");
+    assert_eq!(ends(&prj), Some((c.b, c.a)));
+    prj.pages.last_mut().unwrap().symbols[0].label = "other".into();
+    assert_same(&prj, &mut q, "bottom terminal renamed");
+    assert_eq!(ends(&prj), Some((c.a, c.b)));
+}
+
+/// On a page with a cable of each connection, a core on a connection counts for its net where no wire of any page
+/// shows the core.
+#[test]
+fn a_connection_on_a_page_with_a_cable_of_each_follows_the_cores_drawn_on_other_pages() {
+    let mut prj = openecraft_core::sample::demo_project();
+    let mut q = NetQueries::default();
+    let tag = |prj: &Project, p: PinRef| prj.pages[p.page].symbols[p.sym].tag.clone();
+    let (nl, open, conns) = legacy(&prj);
+    drop(nl);
+    let alone = |c: &Connection| open.nets.iter().any(|n| n.pins.len() == 2 && !n.wires.is_empty() && n.pins.contains(&c.a) && n.pins.contains(&c.b));
+    let c = conns.iter().find(|c| c.cable.is_empty() && alone(c) && tag(&prj, c.a) != tag(&prj, c.b)).expect("a net of two points").clone();
+    prj.pages[c.a.page].values.insert("page.cable_per_connection".into(), "true".into());
+    let (id, core) = (prj.new_id(), prj.new_id());
+    let row = openecraft_core::model::line::Core { id: core, name: "1".into(), connection: Some(c.key), ..Default::default() };
+    prj.cables.push(openecraft_core::model::Cable { id, tag: "-W77".into(), cores: "2".into(), core_rows: vec![row], ..Default::default() });
+    // The cable runs the other way than the connection is drawn.
+    let (from, to) = (tag(&prj, c.b), tag(&prj, c.a));
+    prj.put_cable_value("-W77", "cable.source", &from);
+    prj.put_cable_value("-W77", "cable.target", &to);
+    let ends = |prj: &Project| legacy(prj).2.iter().find(|x| x.key == c.key).map(|x| (x.a, x.b));
+    assert_same(&prj, &mut q, "a core no wire shows");
+    assert_eq!(ends(&prj), Some((c.b, c.a)));
+    let mut page = Page::default();
+    (page.id, page.name, page.kind) = (prj.new_id(), "99".into(), PageKind::Schematic);
+    page.wires.push(openecraft_core::model::Wire { id: prj.new_id(), a: p(10.0, 10.0), b: p(50.0, 10.0), cable: "-W77".into(), core: "1".into(), ..Default::default() });
+    prj.pages.push(page);
+    assert_same(&prj, &mut q, "the core on a wire of another page");
+    assert_eq!(ends(&prj), Some((c.a, c.b)));
+    prj.pages.last_mut().unwrap().wires[0].core = "2".into();
+    assert_same(&prj, &mut q, "another core on that wire");
+    assert_eq!(ends(&prj), Some((c.b, c.a)));
+}
+
+/// Two jumpers that meet at a terminal connect the outer ones too: also where the terminal between them is on another net.
+#[test]
+fn the_joints_of_some_terminals_are_those_of_the_whole_project() {
+    use openecraft_core::model::{jumper_links::JumperLink, JumperKind};
+    let mut prj = openecraft_core::sample::demo_project();
+    let on = openecraft_core::strips::terminals(&prj, "-X1");
+    prj.strips.entry("-X1".into()).or_default().links = vec![JumperLink::new(on[0].id, on[1].id, JumperKind::PlugIn), JumperLink::new(on[1].id, on[2].id, JumperKind::Saddle)];
+    let whole = openecraft_core::strips::Joints::new(&prj);
+    let pin = |i: usize| PinRef { page: on[i].page, sym: on[i].sym, pin: 0 };
+    assert!(whole.between(&prj, pin(0), pin(2)).is_some());
+    for (a, b) in [(0, 1), (1, 2), (0, 2), (0, 3)] {
+        let part = whole.of_pins(&prj, [pin(a), pin(b)].into_iter());
+        assert_eq!(part.between(&prj, pin(a), pin(b)), whole.between(&prj, pin(a), pin(b)), "{a} and {b}");
+    }
+}
+
+/// Parts added and removed, symbols moved and wires deleted at random, on several pages: the connections stay
+/// those of the whole build.
+#[test]
+fn random_edits_give_what_the_legacy_build_gives() {
+    let mut prj = k1_of_two_parts();
+    let mut q = NetQueries::default();
+    assert_same(&prj, &mut q, "before");
+    let mut seed: u64 = 7;
+    let mut next = |n: usize| {
+        seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        (seed >> 33) as usize % n.max(1)
+    };
+    let tags: Vec<String> = prj.devices.keys().cloned().collect();
+    for step in 0..40 {
+        match next(4) {
+            0 | 1 => {
+                let tag = tags[next(tags.len())].clone();
+                let op = device_op(&prj, &tag, |d| if d.parts.len() > 1 || tag != "-K1" && !d.parts.is_empty() { d.parts.pop(); } else { d.parts.push(openecraft_core::parts::PartRef { number: "SECOND.PART".into(), count: 1, ..Default::default() }); });
+                apply_same(&mut prj, &mut q, vec![op], &format!("step {step}: parts of {tag}"));
+            }
+            2 => {
+                let pi = next(prj.pages.len());
+                if let Some(s) = prj.pages[pi].symbols.get_mut(next(8)) {
+                    s.pos.x += 20.0;
+                }
+                assert_same(&prj, &mut q, &format!("step {step}: symbol moved on page {pi}"));
+            }
+            _ => {
+                let pi = next(prj.pages.len());
+                if !prj.pages[pi].wires.is_empty() {
+                    let wi = next(prj.pages[pi].wires.len());
+                    prj.pages[pi].wires.remove(wi);
+                }
+                assert_same(&prj, &mut q, &format!("step {step}: wire deleted on page {pi}"));
+            }
+        }
+    }
+}
+
+#[test]
+fn a_core_row_changed_alone_reaches_the_connections() {
+    let mut prj = openecraft_core::sample::demo_project();
+    let mut q = NetQueries::default();
+    assert_same(&prj, &mut q, "before");
+    let before = legacy(&prj).2;
+    let alone = |c: &&Connection| c.cable.is_empty() && c.joint.is_empty() && before.iter().filter(|o| o.key == c.key).count() == 1;
+    // On wires without a colour of their own: the core gives it.
+    let plain = |c: &&Connection| !c.wires.is_empty() && c.wires.iter().all(|w| prj.pages[w.0].wires.iter().any(|x| x.id == w.1 && x.color.is_empty()));
+    let free: Vec<ConnectionKey> = before.iter().filter(alone).filter(plain).map(|c| c.key).take(2).collect();
+    let id = prj.new_id();
+    // A core no wire names: assigned to a connection, then to another one, then without its row.
+    for (what, carried) in [("assigned", Some(free[0])), ("another connection", Some(free[1])), ("row removed", None)] {
+        let mut after = prj.clone();
+        let cable = &mut after.cables[0];
+        match carried {
+            Some(key) => {
+                cable.cores = format!("{} X9", cable.cores.trim_end_matches(" X9"));
+                let row = cable.core_row_mut("X9", || id).unwrap();
+                (row.connection, row.color) = (Some(key), "VT".into());
+            }
+            None => cable.core_rows.retain(|r| r.name != "X9"),
+        }
+        let ran = q.recomputed("connections");
+        let ops = openecraft_core::engine::diff(&prj, &after);
+        apply_same(&mut prj, &mut q, ops, what);
+        assert_eq!(q.recomputed("connections"), ran + 1, "{what}");
+        assert_eq!(q.scanned(), 0, "{what}");
+        let (nl, open) = q.netlists(&prj);
+        let on: Vec<ConnectionKey> = q.connections(&prj, &nl, &open).iter().filter(|c| c.core == "X9" && c.cable == prj.cables[0].tag && c.color == "VT").map(|c| c.key).collect();
+        assert_eq!(on, carried.into_iter().collect::<Vec<_>>(), "{what}");
+    }
+    assert!(legacy(&prj).2 == before);
+}
+
+#[test]
+fn a_deleted_device_row_and_its_undo_reach_the_connections() {
+    let mut prj = k1_of_two_parts();
+    prj.devices.get_mut("-K1").unwrap().parts.push(openecraft_core::parts::PartRef { number: "SECOND.PART".into(), count: 1, ..Default::default() });
+    let mut q = NetQueries::default();
+    assert_same(&prj, &mut q, "before");
+    let placed = legacy(&prj).2;
+    let row = prj.devices.get("-K1").cloned().unwrap();
+    let delete = openecraft_core::engine::TypedOp::Device { tag: "-K1".into(), id: None, before: Some(Box::new(row)), after: None };
+    let undo = delete.inverse();
+    apply_same(&mut prj, &mut q, vec![delete], "row deleted");
+    assert_ne!(legacy(&prj).2, placed, "without its row -K1 is placed nowhere");
+    apply_same(&mut prj, &mut q, vec![undo], "deleted row back");
+    assert!(legacy(&prj).2 == placed);
+}
+
+/// The queries synced with what differs between `prj` and `after`, against the legacy build.
+fn becomes_same(prj: &mut Project, after: Project, q: &mut NetQueries, what: &str) {
+    let changes = ChangeSet::of_patch(&openecraft_core::engine::Patch::between(prj, &after).unwrap());
+    *prj = after;
+    q.sync_changed(prj, Some(&changes));
+    let (nl, open) = q.netlists(prj);
+    let conns = Vec::clone(&q.connections(prj, &nl, &open));
+    let b = legacy(prj);
+    assert!(*nl == b.0 && *open == b.1, "{what}: netlists");
+    assert!(conns == b.2, "{what}: connections");
+}
+
+/// An edit with what it is.
+type Edit = (&'static str, fn(&mut Project));
+
+#[test]
+fn an_edit_of_what_the_connections_do_not_read_computes_no_connections() {
+    let mut prj = openecraft_core::sample::demo_project();
+    prj.strips.entry("-X1".into()).or_default();
+    let mut q = NetQueries::default();
+    assert_same(&prj, &mut q, "before");
+    let names = ["conn_project", "places", "assigned", "joints", "page_conns", "connections"];
+    let ran = names.map(|n| q.recomputed(n));
+    let edits: [Edit; 7] = [
+        ("cable length", |p| p.cables[0].length += 5.0),
+        ("cable description", |p| p.cables[0].description.push('x')),
+        ("cable diameter", |p| p.cables[0].diameter += 1.0),
+        ("spare terminals", |p| p.strips.get_mut("-X1").unwrap().spares += 1),
+        ("project description", |p| p.info.description.push('x')),
+        ("wire colours shown", |p| p.wire_colors = !p.wire_colors),
+        ("new id", |p| p.next_id += 1),
+    ];
+    for (what, edit) in edits {
+        let mut after = prj.clone();
+        edit(&mut after);
+        assert!(after != prj, "{what}");
+        becomes_same(&mut prj, after, &mut q, what);
+        assert_eq!(names.map(|n| q.recomputed(n)), ran, "{what}");
+    }
+    // What they do read of a cable and a strip.
+    let mut after = prj.clone();
+    after.cables[0].cross_section = "50".into();
+    becomes_same(&mut prj, after, &mut q, "cross section");
+    assert!(q.recomputed("page_conns") > ran[4], "cross section");
+    let ran = q.recomputed("page_conns");
+    let mut after = prj.clone();
+    link_terminals(&mut after, "-X1");
+    becomes_same(&mut prj, after, &mut q, "strip link");
+    assert!(q.recomputed("page_conns") > ran, "strip link");
+}
+
+/// Which rows are read follows the layout: a device placed part by part from now on has its parts read, and an edit of
+/// them before that is not missed.
+#[test]
+fn a_device_placed_part_by_part_later_has_its_parts_read() {
+    let by_parts = k1_of_two_parts();
+    let mut prj = by_parts.clone();
+    prj.layout.enclosures.iter_mut().flat_map(|e| &mut e.items).for_each(|i| i.single_part = false);
+    let mut q = NetQueries::default();
+    assert_same(&prj, &mut q, "placed whole");
+    let op = device_op(&prj, "-K1", |d| d.parts.push(openecraft_core::parts::PartRef { number: "SECOND.PART".into(), count: 1, ..Default::default() }));
+    apply_same(&mut prj, &mut q, vec![op], "part added");
+    let whole = prj.layout.clone();
+    let mut after = prj.clone();
+    after.layout = by_parts.layout.clone();
+    becomes_same(&mut prj, after, &mut q, "placed part by part");
+    let op = device_op(&prj, "-K1", |d| drop(d.parts.pop()));
+    apply_same(&mut prj, &mut q, vec![op], "part removed");
+    let mut after = prj.clone();
+    after.layout = whole;
+    becomes_same(&mut prj, after, &mut q, "placed whole again");
+    assert_eq!(q.entries(), fresh_entries(&prj));
 }

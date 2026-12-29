@@ -8,7 +8,7 @@ use crate::model::fluid::{HoseConfig, LineType, Medium};
 
 /// Supply of the heat pump and the two circulating pumps through terminals -X1.
 pub(super) fn power(prj: &mut Project, section: u64) {
-    let page = sec_page(prj, section, "1", "Power heat pump and circulating pumps", PageKind::Schematic, "HEAT", "CC2");
+    let page = section_page(prj, section, "1", "Power heat pump and circulating pumps", PageKind::Schematic, "HEAT", "CC2");
     let mut g = Pg { prj, page };
     super::power::rails_from(&mut g, "CC2");
     g.sym("cb3", 140.0, 128.0, 0, "-Q1", "", "Heat pump");
@@ -48,7 +48,7 @@ pub(super) fn power(prj: &mut Project, section: u64) {
 /// The relays of the circulating pumps and of the heat pump's enable, its fault
 /// contact and its 0 - 10 V setpoint.
 pub(super) fn control(prj: &mut Project, section: u64) {
-    let page = sec_page(prj, section, "2", "Control heat pump", PageKind::Schematic, "HEAT", "CC2");
+    let page = section_page(prj, section, "2", "Control heat pump", PageKind::Schematic, "HEAT", "CC2");
     let mut g = Pg { prj, page };
     g.dc_rails();
     for (x, ch, tag, text) in [(40.0, "DO4", "-K2", "Circulating pump heat pump"), (80.0, "DO5", "-K3", "Hot water circulation"), (120.0, "DO6", "-K1", "Heat pump enable")] {
@@ -72,7 +72,7 @@ pub(super) fn control(prj: &mut Project, section: u64) {
 /// Temperatures of the buffer tank, the hot water and outside, the pressure of the hot
 /// water, the high level of the storage tank.
 pub(super) fn measurements(prj: &mut Project, section: u64) {
-    let page = sec_page(prj, section, "3", "Measurements heating and hot water", PageKind::Schematic, "HEAT", "CC2");
+    let page = section_page(prj, section, "3", "Measurements heating and hot water", PageKind::Schematic, "HEAT", "CC2");
     let mut g = Pg { prj, page };
     g.dc_rails();
     for (x, tag, card, addr, text) in [
@@ -94,7 +94,7 @@ pub(super) fn measurements(prj: &mut Project, section: u64) {
 /// P&ID: heat pump and buffer tank, cold water from the distribution manifold of the
 /// water supply, hot water to the house and its circulation.
 pub(super) fn pid(prj: &mut Project, section: u64) {
-    let page = sec_page(prj, section, "4", "Heating and hot water P&ID", PageKind::Schematic, "HEAT", "TR");
+    let page = section_page(prj, section, "4", "Heating and hot water P&ID", PageKind::Schematic, "HEAT", "TR");
     let mut g = Pg { prj, page };
     // Heating circuit: heat pump, buffer tank, circulating pump.
     g.sym("pid_heat_pump", 60.0, 120.0, 0, "-EQ1", "", "Heat pump 12 kW");

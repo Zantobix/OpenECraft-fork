@@ -176,6 +176,9 @@ impl PanelUi {
             return self.move_buildings(ui, resp, prj, &frame);
         }
         if self.site_tool == SiteTool::Select {
+            if self.shut.is_some() {
+                return false;
+            }
             if resp.drag_started() {
                 if let Some(k) = ui.input(|i| i.pointer.press_origin()).and_then(|p| Self::corner_at(prj, &frame, p)) {
                     self.site_drag = Some((k, prj.layout.plot.outline.clone()));

@@ -43,6 +43,13 @@ pub fn machine_data_dir(app: &str) -> Option<PathBuf> {
     Some(base.join(app).join("data"))
 }
 
+/// Working folder of the agent programs of the AI assistant (`openecraft_assistant::program`),
+/// in the data folder of this computer: their files hold a token, so never a folder that
+/// other users share.
+pub fn agent_dir() -> Option<PathBuf> {
+    machine_data_dir("OpenECraft").map(|d| d.join("agent"))
+}
+
 /// Folder of the project templates: [`TEMPLATES_VAR`], otherwise `templates` in the
 /// data folder of the editor.
 pub fn templates_dir() -> Option<PathBuf> {
@@ -51,6 +58,40 @@ pub fn templates_dir() -> Option<PathBuf> {
 
 fn templates_dir_from(var: Option<PathBuf>, data: Option<PathBuf>) -> Option<PathBuf> {
     var.or_else(|| data.map(|d| d.join("templates")))
+}
+
+/// Environment variable naming the folder of the installed plugins.
+pub const INSTALLED_PLUGINS_VAR: &str = "OPENECRAFT_INSTALLED_PLUGINS";
+
+/// Folder external plugins are installed in, loaded by the editor and the command line: [`INSTALLED_PLUGINS_VAR`],
+/// otherwise `plugins` in the data folder of this computer.
+pub fn plugins_dir() -> Option<PathBuf> {
+    env(INSTALLED_PLUGINS_VAR).or_else(|| machine_data_dir("OpenECraft").map(|d| d.join("plugins")))
+}
+
+/// The file of the plugins the user trusts on this computer, or not (`openecraft_plugin_trust::answers`): in the data
+/// folder of this computer, which [`INSTALLED_PLUGINS_VAR`] does not move, since nothing in a folder of plugins may answer.
+pub fn trusted_plugins_file() -> Option<PathBuf> {
+    machine_data_dir("OpenECraft").map(|d| d.join("trusted-plugins.json"))
+}
+
+/// Key of the plugins loaded from files in the store of the editor (`openecraft_ui::io::Store`).
+pub const KEPT_PLUGINS: &str = "wasm_plugins";
+
+/// The file of [`KEPT_PLUGINS`] on the desktop: it also says which of them the user trusts.
+pub fn kept_plugins_file() -> Option<PathBuf> {
+    data_dir("OpenECraft").map(|d| d.join("store").join(KEPT_PLUGINS))
+}
+
+/// The file of the plugins the company chose (`openecraft_plugin_trust::company`), beside the company's settings file;
+/// `None` without one, and for a relative path, of which [`install_settings`] gives a note.
+pub fn company_plugins_file() -> Option<PathBuf> {
+    company_plugins_beside(&settings_file(SettingLevel::Company)?)
+}
+
+fn company_plugins_beside(settings: &Path) -> Option<PathBuf> {
+    usable(SettingLevel::Company, settings).ok()?;
+    Some(settings.parent()?.join("plugins.json"))
 }
 
 /// Environment variable naming the file of the system dictionary (a company's, shared).

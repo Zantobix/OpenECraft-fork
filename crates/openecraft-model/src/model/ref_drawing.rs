@@ -100,14 +100,6 @@ impl RefDrawing {
         p(self.at.x + (q.x * cos - q.y * sin) / k, self.at.y - (q.x * sin + q.y * cos) / k)
     }
 
-    /// The point of the drawing under the point `q` of the page or the level.
-    pub fn unplace(&self, q: P) -> P {
-        let (sin, cos) = self.angle.to_radians().sin_cos();
-        let k = self.factor();
-        let (x, y) = ((q.x - self.at.x) * k, (self.at.y - q.y) * k);
-        p(x * cos + y * sin, -x * sin + y * cos)
-    }
-
     /// The state of the layer `name` (any case), if the drawing has it.
     pub fn layer(&self, name: &str) -> Option<&RefLayer> {
         self.layers.iter().find(|l| l.name.eq_ignore_ascii_case(name))

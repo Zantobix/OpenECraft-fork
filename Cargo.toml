@@ -1,11 +1,50 @@
 [workspace]
-members = ["openecraft", "crates/openecraft-i18n", "crates/openecraft-fonts", "crates/openecraft-base", "crates/openecraft-model", "crates/openecraft-design", "crates/openecraft-core", "crates/openecraft-integration", "crates/openecraft-harness-formats", "crates/openecraft-dxf", "crates/openecraft-epr", "crates/openecraft-epj", "crates/openecraft-aml", "crates/openecraft-freecad", "crates/openecraft-kicad", "crates/openecraft-analysis", "crates/openecraft-formats", "crates/openecraft-dwg", "crates/openecraft-pdf", "crates/openecraft-client", "crates/openecraft-step", "crates/openecraft-edz", "crates/openecraft-scan", "crates/openecraft-jt", "crates/openecraft-xt", "crates/openecraft-query", "crates/openecraft-jobs", "crates/openecraft-parts", "crates/openecraft-ui", "crates/openecraft-api", "crates/openecraft-auth", "crates/openecraft-view", "crates/openecraft-web", "crates/openecraft-shell", "crates/openecraft-session", "crates/openecraft-canvas", "crates/openecraft-assistant", "crates/openecraft-remote", "crates/openecraft-panes", "crates/openecraft-site", "parts-server", "project-server", "parts-manager", "cli", "website"]
+members = ["openecraft", "crates/openecraft-i18n", "crates/openecraft-fonts", "crates/openecraft-base", "crates/openecraft-model", "crates/openecraft-design", "crates/openecraft-core", "crates/openecraft-integration", "crates/openecraft-harness-formats", "crates/openecraft-dxf", "crates/openecraft-visio", "crates/openecraft-epr", "crates/openecraft-epj", "crates/openecraft-aml", "crates/openecraft-freecad", "crates/openecraft-kicad", "crates/openecraft-analysis", "crates/openecraft-formats", "crates/openecraft-dwg", "crates/openecraft-git", "crates/openecraft-pdf", "crates/openecraft-client", "crates/openecraft-step", "crates/openecraft-edz", "crates/openecraft-scan", "crates/openecraft-jt", "crates/openecraft-xt", "crates/openecraft-query", "crates/openecraft-jobs", "crates/openecraft-parts", "crates/openecraft-ui", "crates/openecraft-api", "crates/openecraft-plugin-trust", "crates/openecraft-auth", "crates/openecraft-view", "crates/openecraft-web", "crates/openecraft-shell", "crates/openecraft-session", "crates/openecraft-canvas", "crates/openecraft-codemode", "crates/openecraft-wasm", "crates/openecraft-assistant", "crates/openecraft-remote", "crates/openecraft-panes", "crates/openecraft-site", "parts-server", "project-server", "parts-manager", "cli", "website"]
 exclude = ["vendor"]
 resolver = "2"
 
 # The version of every crate and of the installers (installer/*/build.*).
 [workspace.package]
-version = "0.1.6"
+version = "0.1.8"
+
+# The dependencies several crates take, each with its version once: a crate names them with
+# `{ workspace = true }` and the features only it needs. A dependency of one crate stays in its manifest.
+[workspace.dependencies]
+axum = "0.8"
+base64 = "0.23"
+blake3 = "1"
+clap = { version = "4", features = ["derive", "env"] }
+ed25519-dalek = { version = "3", default-features = false, features = ["zeroize"] }
+eframe = { version = "0.38", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "glow", "links", "persistence", "wayland", "x11"] }
+egui = { version = "0.38", features = ["monochrome_emoji_fonts"] }
+egui_tiles = { version = "0.19", features = ["serde"] }
+ehttp = "0.7"
+env_logger = "0.11"
+epaint_default_fonts = "0.38"
+getrandom = "0.4"
+http-body-util = "0.1"
+image = { version = "0.25", default-features = false }
+log = "0.4"
+miniz_oxide = "0.9"
+parasolid-core = "0.3.7"
+png = "0.18"
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "pem", "ring"] }
+resvg = { version = "0.50", default-features = false, features = ["text", "raster-images"] }
+ring = "0.17"
+ron = "0.12"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+serde = "1"
+serde_json = "1"
+sevenz-rust2 = { version = "0.24", default-features = false }
+sha2 = "0.11"
+tokio = "1"
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.7", features = ["cors"] }
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+wat = "1"
+web-sys = "0.3"
+windows-sys = "0.61"
 
 [profile.release]
 opt-level = 2
@@ -30,6 +69,24 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 opt-level = 2
 
+# The readers and writers of STEP, IGES and DWG files take long to optimise and little of
+# them runs in a test: measurements in docs/agents/packaging.md. The tests take these
+# profiles too (`test` inherits `dev`).
+[profile.dev.package.cadmpeg-ir]
+opt-level = 0
+
+[profile.dev.package.cadmpeg-codec-iges]
+opt-level = 0
+
+[profile.dev.package.cadmpeg-codec-step]
+opt-level = 0
+
+[profile.dev.package.monstertruck-io]
+opt-level = 0
+
+[profile.dev.package.acadrust]
+opt-level = 0
+
 # The tests run the workspace crates optimised a little; debug assertions and overflow
 # checks stay. `cargo test --workspace`: 36 min instead of 94 min, the rebuild of the
 # tests after an edit of openecraft-model 125 s instead of 148 s (2026-12-18, 32 cores,
@@ -38,7 +95,8 @@ opt-level = 2
 [profile.test]
 opt-level = 1
 
-# Patched dependency without the future incompatibility of the released version,
-# see vendor/proc-macro-error2/PATCHED.md.
+# Patched dependencies: proc-macro-error2 without the future incompatibility of the released
+# version, snow with keys overwritten when they go (see PATCHED.md of each in vendor/).
 [patch.crates-io]
+snow = { path = "vendor/snow" }
 proc-macro-error2 = { path = "vendor/proc-macro-error2" }

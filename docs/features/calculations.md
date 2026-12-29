@@ -7,8 +7,8 @@ Conductor sizing, short circuit and protection coordination, load calculation, E
 **Electrical sizing** (IEC 60204-1): the wires behind a protective device – from its
 load side through main contacts and overload relays – must carry its rated current
 (part `Current`, the upper value of a setting range; current-carrying capacity per
-table 6, method B2); cables get their voltage drop to the load with the highest rated
-current at their ends (√3 for three cores, copper at operating temperature), report
+table 6, method B2); cables get their voltage drop to the loads behind
+them (√3 for three cores, copper at operating temperature), report
 *Cable sizing*; the check reports too thin wires and cables (errors) and voltage
 drops above 5 %. The capacity is corrected for ambient temperature, bunched
 circuits (IEC 60364-5-52, B.52.17), aluminium and XLPE insulation. A fuse switch
@@ -22,12 +22,95 @@ connection points their function definition declares (*Current passes
 through*, `1:2 3:4 5:6 N:N'`); a transformer-operated meter declares none.
 The line side of a device is the one facing the supply: the odd
 designations (1, 3, 5), the even ones (2, 4, 6) of a device fed at them, such as a
-fuse switch turned over. A conductor that ends at a smaller protective device – a tap
+fuse switch turned over; `L1` / `T1` and `1/L1` / `2/T1` count as 1 and 2. A device whose
+designations tell no side is *Not verified*. A conductor that ends at a smaller protective device – a tap
 from a
 busbar to a circuit breaker – is protected against overload by that device
-(IEC 60364-4-43, 433.2.2), unless it feeds a contact or a switch too.
+(IEC 60364-4-43, 433.2.2), unless it feeds a contact or a switch too that no overload
+relay follows.
+
+**Ratings set for a device**: *Rated current* and *Rated power* in the properties of a
+device come before the data of its part – in the electrical sizing, the load
+calculation, the short circuit calculation, the temperature rise, the KNX bus and the
+simulation. With only one of them set for a motor, a drive, a heater, a valve, a brake,
+a signal device or a power supply, the other one follows in proportion to that of the
+part. They are the ratings of the leading function of the device (the circuit breaker,
+not its motor operator; the push button, not the lamp in it). The check reports a value
+that is no number above 0; the calculations then take that of the part. Of a device
+whose parts have no function templates its main part protects; the check reports a
+device drawn as a protective device none of whose parts is one with a rated current.
+
+**A protective device or overload relay counts with what its part can be set to**, whatever
+is entered at the device as *Current setting* or *Rated current*: a fuse and a circuit
+breaker of characteristic B, C, D, K or Z keep the current of the part, a setting range
+limits the value to its ends, and the check says so. Where the part does not tell
+whether it can be set (no characteristic, no range), the larger of the two currents counts. Where the part states one current
+only that may be the top of a range (an electronic release, a relay) and less is entered,
+the result is *Not verified*: enter the setting range at the part, for example
+`100 - 250 A`. A relay whose range ends below the current of its motor is a warning.
+Results that rest on the example values of an invented part (`GEN.…`) name the part.
+A current of the part is read as `63 A`, `3 x 63 A` or a range such as `10 - 16 A`, `10...16 A`
+or `10 to 16 A`; another text is reported.
+
+**The loads behind a cable are added**, per conductor and taken as running together, over
+terminals, further cables, contacts and contactors; an information names them, and no
+diversity factor is applied. A motor reached twice (reversing, star-delta) counts once.
+Contactors that lock each other out are not recognised: their motors are added. Of socket
+outlets the largest counts, at most with what the protective device in front leaves beside
+the other loads. Every device the walk reaches is judged:
+it is counted, passes the current on, is known to draw nothing (a surge arrester, a PLC input, a
+voltmeter) or is named as *Not verified*. A current that is only an upper limit – what contacts
+carry, what a power supply gives – is added too. A device that states only what its contacts carry, or a load that does not
+state what it draws, never fails a cable: the result is *Not verified*, and so it is where
+the drawing does not tell from which side a cable is fed. What a PLC card or another device
+feeds at its other connection points is added to its own consumption; where the card has a
+second supply over another way, the cable is *Not verified*. A power supply, a transformer and a
+converter count with their rating alone. The voltage of a load is
+what lies between its own connection points, over protective devices and contacts: phase and neutral as the neutral
+states it, two phases, plus and minus, or the secondary of a transformer. With the voltage its data state, the lower
+one counts; a load at more than its rated voltage is *Not verified*, and so is a power without any voltage.
+Soft starters count with the current of the motor behind them.
+
+**An overload relay in the windings of a star-delta motor**, between the main contactor and
+the motor, carries the rated current divided by 1.73 and is compared with it; one ahead of
+the contactors carries the whole current.
 
 ## Electrical calculations and verification
+
+The checks of short circuit, of the sizing of wires and cables, of the overload protection
+of motors and of functional safety have one of three results: *OK*, *Not OK* or *Not
+verified*. *Not verified* names the device and what is missing (`-Q3: not verified, breaking
+capacity missing`). It is an error for functional safety and for short circuit (breaking
+capacity, let-through energy, busbar withstand data, length and cross-section of the cables)
+and a warning for the sizing. The load calculation, the budget of the power supplies and the
+assembly ratings do not have it yet: they leave out what lacks data, such as a motor without
+a power and a current.
+
+Defaults a result rests on are listed as assumptions (a message of the level information):
+characteristic C, a rated residual current of 30 mA, a making capacity derived from the
+breaking capacity, the preset 10 kA and R/X at the supply point, a lowest fault current
+derived from the highest, protective conductors as thick as the phase conductors, 40 °C and
+one circuit alone.
+
+Each wire counts with its own cross-section, a core of a cable with the one its row in the
+cable states, else with that of the cable; a cross-section above 120 mm² counts with the
+current of 120 mm² and is not verified where that is too little. Conductors in parallel
+between the same two connection points count together when they are alike, otherwise they
+are not verified. Cables in series behind a protective device add up, and each has to
+withstand the energy let through at its start; where the drawing does not tell the order (in
+parallel, in a ring) they are not verified. Behind an overload relay its setting counts; the
+wires in front of it may be sized for the setting too, but have to withstand the energy the
+device in front of them lets through. A relay or motor protection switch that can only be
+set to more than 1.2 times the current of its motors is an error (a limit of OpenECraft, not
+of a standard), from 1.05 times on a warning. The current of a motor is that of its part or
+the *Rated current* entered at the device. The command `size_wires` replaces a
+cross-section that is too small, one typed by hand too, and does not say which wires it
+cannot size.
+
+A redundant safety subsystem (category 3 or 4) names the devices of its second channel or
+states with *Identical* that its devices are installed twice; a new subsystem starts without
+a category, a DCavg and the measures against common cause failure. The test equipment of
+category 2 is not checked.
 
 **Electrical calculations and verification** (*Tools › Electrical calculations…*):
 - *Supply*: voltage, earthing system (TN-S, TN-C, TN-C-S, TT, IT), highest and lowest
@@ -83,7 +166,8 @@ busbar to a circuit breaker – is protected against overload by that device
 - *Temperature-rise verification* (IEC 61439-1, 10.10.4), per enclosure of the panel
   layout and apart from its cooling estimate: every circuit is loaded to 80 % of the
   rated current of its devices, so a device whose part has a `Rated current` counts
-  0.8² = 64 % of its `Power loss` (losses grow with I²), other devices their whole loss,
+  0.8² = 64 % of its `Power loss` (losses grow with I²), other devices and a
+  *Power loss* set for the single device their whole loss,
   the additional loss of the enclosure in full. A single compartment up to 630 A whose
   enclosure part gives its permissible power loss (`Permissible power loss: 250 W` or
   `Power loss at 20 K: 87.2 W`) is verified when the loss stays within it and the
@@ -134,8 +218,13 @@ busbar to a circuit breaker – is protected against overload by that device
   limits (voltage drop, disconnection times, minimum cross-sections, load reserve,
   phase unbalance, total selectivity, shielding, surge protection) and add checks
   "every item of a scope (project, pages, devices, parts, cables, connections,
-  potentials) that meets these conditions must meet this one"; report *Rule set
-  verification*; all results are part of the project check.
+  potentials, enclosures) that meets these conditions must meet this one"; report *Rule set
+  verification*; all results are part of the project check. An enclosure offers its
+  size, its part with the technical data, the field grid of its panels (meter places,
+  meter mountings, reserve and control places, module spaces, connection point zone,
+  room for additional devices, network systems) and the grid operator of the project,
+  so that the rules a grid operator adds for meter cabinets are a rule set file too
+  (example: `examples/rule-sets/grid-operator-meter-cabinets.json`).
 
 ## Inspection and test report
 

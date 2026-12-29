@@ -6,16 +6,30 @@ description = "Requests to the OpenECraft parts and project servers and the deco
 license = "MIT OR Apache-2.0"
 
 [dependencies]
-ehttp = { version = "0.7", features = ["streaming"] }
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-sha2 = "0.10"
+ehttp = { workspace = true, features = ["streaming"] }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
 url = "2"
 openecraft-parts = { path = "../openecraft-parts" }
 openecraft-core = { path = "../openecraft-core" }
 openecraft-i18n = { path = "../openecraft-i18n" }
 openecraft-integration = { path = "../openecraft-integration" }
+# `pinning`: the native transport of https:// requests with pinned certificates.
+ureq = { version = "3", optional = true }
+rustls = { workspace = true, optional = true }
+webpki-roots = { version = "1", optional = true }
+rustls-webpki = { version = "0.103", default-features = false, optional = true }
+
+[dev-dependencies]
+openecraft-auth = { path = "../openecraft-auth", features = ["test-support"] }
+openecraft-client = { path = ".", features = ["pinning"] }
+axum = { workspace = true }
+rcgen = { workspace = true }
+
+[features]
+pinning = ["dep:ureq", "dep:rustls", "dep:webpki-roots", "dep:rustls-webpki"]
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Credentials", "Win32_Security_Cryptography", "Win32_System_Threading"] }
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Security_Credentials", "Win32_Security_Cryptography", "Win32_System_Threading"] }
 zeroize = "1"

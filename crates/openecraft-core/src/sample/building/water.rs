@@ -6,7 +6,7 @@ use super::*;
 use crate::model::fluid::{HoseConfig, LineType, Medium};
 
 pub(super) fn pid(prj: &mut Project, section: u64) {
-    let page = sec_page(prj, section, "3", "Water supply P&ID", PageKind::Schematic, "WAT", "TR");
+    let page = section_page(prj, section, "3", "Water supply P&ID", PageKind::Schematic, "WAT", "TR");
     let mut g = Pg { prj, page };
     // House connection room: main shut-off, water meter, check valve, motor valve.
     g.sym("pid_connection", 20.0, 100.0, 0, "+HR-UM1", "", "Water main").tag_at(-4.5, -10.5);

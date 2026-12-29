@@ -84,35 +84,56 @@ pub fn exchange(prj: &mut Project, a: &str, b: &str) -> Result<[String; 2], Stri
         return Err(openecraft_i18n::tr_fmt!("{} and {} join more than one connection", a, b));
     }
     prj.layout.connection_sources.retain(|c| !c.joins(a, b) && all.iter().any(|[s, t]| c.joins(s, t)));
+    // The routes of the cores of a stripped cable are keyed by their end, whichever is the source.
+    let cabled = connections(prj, &nl, &open).iter().any(|c| !c.cable.is_empty() && pin_designation(prj, c.a) == source && pin_designation(prj, c.b) == target);
     let (before, after) = (format!("{source}|{target}"), format!("{target}|{source}"));
     let wanted = [target, source];
     if !ends(prj).contains(&wanted) {
         let [source, target] = wanted.clone();
-        prj.layout.connection_sources.push(ConnectionSource { source, target });
+        prj.layout.connection_sources.push(ConnectionSource { source: source.into(), target: target.into() });
     }
-    turn_route(&mut prj.layout, &before, &after);
+    if !cabled {
+        turn_route(&mut prj.layout, &before, &after);
+    }
     Ok(wanted)
 }
 
 /// Keeps the panel layout data of every connection that turned round by another edit (the
 /// source rule, a preset, a renamed device): data keyed `target|source` (see
 /// `routing3d::wire_key`) moves to the key `source|target` of the connection now, its
-/// points turned round. Data already under the key of the connection stays.
+/// points turned round. Data already under the key of the connection stays, and so does that of the
+/// cores of a stripped cable: their keys end at the device the core runs to.
 pub fn align_routes(prj: &mut Project) {
     let l = &prj.layout;
-    if l.frozen.is_empty() && l.controls.is_empty() && l.laying.is_empty() {
+    if l.frozen.is_empty() && l.controls.is_empty() && !l.lays_by_hand() && l.laying.is_empty() {
         return;
     }
     let (nl, open) = (Netlist::build(prj, true), Netlist::build(prj, false));
-    let keys: Vec<[String; 2]> = connections(prj, &nl, &open).iter().map(|c| {
+    let keys: Vec<[String; 2]> = connections(prj, &nl, &open).iter().filter(|c| c.cable.is_empty()).map(|c| {
         let (s, t) = (pin_designation(prj, c.a), pin_designation(prj, c.b));
         [format!("{s}|{t}"), format!("{t}|{s}")]
     }).collect();
     let now: std::collections::HashSet<&str> = keys.iter().map(|[k, _]| k.as_str()).collect();
-    let held = |l: &crate::model::Layout, k: &str| l.frozen.iter().any(|f| f.key == k) || l.controls.iter().any(|c| c.key == k) || l.laying.contains_key(k);
+    let held = |l: &crate::model::Layout, k: &str| l.frozen.iter().any(|f| f.key == k) || l.controls.iter().any(|c| c.key == *k) || l.laying_rule(k).is_some() || l.laying.contains_key(k);
     for [key, turned] in &keys {
-        if !now.contains(turned.as_str()) && held(&prj.layout, turned) && !held(&prj.layout, key) {
+        if now.contains(turned.as_str()) {
+            continue;
+        }
+        if held(&prj.layout, turned) && !held(&prj.layout, key) {
             turn_route(&mut prj.layout, turned, key);
+        }
+        // Also of a route that has no data of its own but is followed by others.
+        beside(&mut prj.layout, turned, key);
+    }
+}
+
+/// The routes laid beside the one keyed `before` run beside the one keyed `after`.
+fn beside(layout: &mut crate::model::Layout, before: &str, after: &str) {
+    for s in layout.route_rules.iter_mut().flat_map(|r| &mut r.steps) {
+        if let crate::model::routing3d::RouteStep::Beside { beside } = s {
+            if beside.route == before {
+                beside.route = after.into();
+            }
         }
     }
 }
@@ -122,17 +143,27 @@ pub fn align_routes(prj: &mut Project) {
 /// the other way round: frozen route, control points and laying.
 fn turn_route(layout: &mut crate::model::Layout, before: &str, after: &str) {
     for f in layout.frozen.iter_mut().filter(|f| f.key == before) {
-        f.key = after.to_string();
+        f.key = after.into();
         f.points.reverse();
         f.legs.reverse();
         f.legs.iter_mut().for_each(|l| l.points.reverse());
     }
     for c in layout.controls.iter_mut().filter(|c| c.key == before) {
-        c.key = after.to_string();
-        c.points.reverse();
+        c.key = after.into();
+        c.strip.swap(0, 1);
     }
+    for r in layout.route_rules.iter_mut().filter(|r| r.lays() && r.route().is_some_and(|k| *k == before)) {
+        let (points, slant_end, follow) = r.laid();
+        let then = r.leaders().skip(1).cloned().collect();
+        let mut c = crate::model::routing3d::RouteControl { points, slant_end, auto_end: r.auto_end, follow, then, ..Default::default() };
+        c.turn();
+        r.lay(c.points, c.slant_end, c.follow, c.then);
+        r.auto_end = c.auto_end;
+        r.applies_to = crate::model::routing3d::RuleTarget::Route(after.into());
+    }
+    beside(layout, before, after);
     if let Some(l) = layout.laying.remove(before) {
-        layout.laying.insert(after.to_string(), l);
+        layout.laying.insert(after.into(), l);
     }
 }
 

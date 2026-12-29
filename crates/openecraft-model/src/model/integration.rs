@@ -1,7 +1,7 @@
 //! Data of `crate::integration` that the project file holds (see `docs/architecture.md`).
 
 
-use super::Page;
+use super::{Page, PageList};
 use openecraft_i18n::tr;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -81,14 +81,21 @@ pub struct ImportScheme {
     pub missing: Missing,
 }
 
-/// A column of the file and the conversion of its values (steps separated by `|`, see
-/// `openecraft_design::interchange::convert`).
+/// A column of the file and the conversion of its values: an expression of the format language
+/// over `value` (`openecraft_base::import_conversion`). The steps of older versions
+/// (`trim|prefix:-`) are read as the expression that gives the same values.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ColumnMap {
     pub column: String,
-    #[serde(skip_serializing_if = "String::is_empty")]
+    #[serde(skip_serializing_if = "String::is_empty", deserialize_with = "conversion")]
     pub convert: String,
+}
+
+/// A conversion as it is read: steps of older versions become the expression.
+fn conversion<'de, D: serde::Deserializer<'de>>(d: D) -> Result<String, D::Error> {
+    let s = String::deserialize(d)?;
+    Ok(openecraft_base::import_conversion::upgrade(&s).unwrap_or(s))
 }
 
 impl ColumnMap {
@@ -134,7 +141,7 @@ pub enum Unplaced {
 impl Integration {
     /// The link of every page, in their order: by page id, otherwise the link an older
     /// file keeps by the page name if no other page has that name.
-    pub fn links_of_pages<'a>(&'a self, pages: &[Page]) -> Vec<Option<&'a DocLink>> {
+    pub fn links_of_pages<'a>(&'a self, pages: &PageList) -> Vec<Option<&'a DocLink>> {
         let mut count: BTreeMap<&str, usize> = BTreeMap::new();
         if !self.documents.is_empty() {
             for p in pages {
@@ -148,7 +155,7 @@ impl Integration {
     }
 
     /// The link of one page of `pages` (see [`Integration::links_of_pages`]).
-    pub fn page_link<'a>(&'a self, page: &Page, pages: &[Page]) -> Option<&'a DocLink> {
+    pub fn page_link<'a>(&'a self, page: &Page, pages: &PageList) -> Option<&'a DocLink> {
         self.page_links.get(&page.id).or_else(|| {
             let old = self.documents.get(&page.name)?;
             (pages.iter().filter(|p| p.name == page.name).count() == 1).then_some(old)
@@ -157,7 +164,7 @@ impl Integration {
 
     /// The link of a page to change: a link an older file keeps by its name moves to
     /// the page id first.
-    pub fn page_link_mut(&mut self, page: &Page, pages: &[Page]) -> &mut DocLink {
+    pub fn page_link_mut(&mut self, page: &Page, pages: &PageList) -> &mut DocLink {
         if !self.page_links.contains_key(&page.id) && self.page_link(page, pages).is_some() {
             if let Some(old) = self.documents.remove(&page.name) {
                 self.page_links.insert(page.id, old);
@@ -167,7 +174,7 @@ impl Integration {
     }
 
     /// Links older files keep by page name that belong to no page, and why.
-    pub fn unplaced_links<'a>(&'a self, pages: &[Page]) -> Vec<(&'a str, &'a DocLink, Unplaced)> {
+    pub fn unplaced_links<'a>(&'a self, pages: &PageList) -> Vec<(&'a str, &'a DocLink, Unplaced)> {
         self.documents
             .iter()
             .filter_map(|(name, link)| {
@@ -194,7 +201,7 @@ impl Integration {
     }
 
     /// Drops the links of pages the project does not have any more.
-    pub fn drop_deleted_pages(&mut self, pages: &[Page]) {
+    pub fn drop_deleted_pages(&mut self, pages: &PageList) {
         if !self.page_links.is_empty() {
             let ids: std::collections::BTreeSet<u64> = pages.iter().map(|p| p.id).collect();
             self.page_links.retain(|id, _| ids.contains(id));
@@ -320,6 +327,9 @@ pub enum Field {
     Document,
     DocumentNumber,
     State,
+    /// The GUID of the object in exchange files (`Project::guid`), by which an import
+    /// finds it again after a rename.
+    Guid,
 }
 
 /// Number, revision and state of a document (the project or a page) in the PDM system.
@@ -335,7 +345,7 @@ pub struct DocLink {
 }
 
 impl Field {
-    pub const ALL: [Field; 52] = [
+    pub const ALL: [Field; 53] = [
         Field::PartNumber,
         Field::ErpNumber,
         Field::ItemId,
@@ -388,6 +398,7 @@ impl Field {
         Field::Document,
         Field::DocumentNumber,
         Field::State,
+        Field::Guid,
     ];
 
     pub fn code(self) -> &'static str {
@@ -444,6 +455,7 @@ impl Field {
             Field::Document => "document",
             Field::DocumentNumber => "document_number",
             Field::State => "state",
+            Field::Guid => "guid",
         }
     }
 
@@ -505,6 +517,7 @@ impl Field {
             Field::Document => tr("Document"),
             Field::DocumentNumber => tr("Document number"),
             Field::State => tr("State"),
+            Field::Guid => "GUID",
         }
     }
 
@@ -564,6 +577,7 @@ impl Field {
             Field::Document => &["page", "sheet", "blatt", "documentname"],
             Field::DocumentNumber => &["docno", "documentno", "dokumentnummer", "drawingnumber", "zeichnungsnummer"],
             Field::State => &["documentstate", "status", "dokumentstatus", "workflowstate"],
+            Field::Guid => &["uuid", "globalid", "objectguid"],
         }
     }
 }
@@ -583,3 +597,6 @@ impl Integration {
         self.profiles.iter().find(|p| p.name == name)
     }
 }
+
+#[cfg(test)]
+mod tests;

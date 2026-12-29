@@ -128,8 +128,12 @@ OAuth, so the server takes the user from that token:
   sends it tokens.
 - Behind cloudflared every request comes from `127.0.0.1`: start either server with
   `--trusted-proxy 127.0.0.1` (`trusted_proxies` in the configuration file) so that
-  failed sign-ins are counted for the client in `CF-Connecting-IP` (or the last address
-  of `X-Forwarded-For`).
+  failed sign-ins are counted for the client, the last address of `X-Forwarded-For`,
+  which Cloudflare adds. With another proxy between cloudflared and the server that
+  address is cloudflared's: name the header of Cloudflare there with
+  `--client-ip-header CF-Connecting-IP` (`client_ip_header`), but only if every request
+  comes through Cloudflare. nginx and Caddy pass a `CF-Connecting-IP` on as the client
+  sent it, so a client that reaches them directly could choose the address it is counted for.
 - Web pages of other sites cannot change anything for a user of Access: their requests
   (`Sec-Fetch-Site` or `Origin` of another origin) are refused, so that the cookie of
   Access does not act for the user. A proxy that rewrites `Host` (cloudflared's
@@ -307,6 +311,80 @@ right of the whole server.
 
 Server-wide rights (`administer`, and `read` on the parts server) only come from
 grants on `*`. The server token (`--token`) keeps full access.
+
+## Rights per operation
+
+The editor, the command line and MCP check every change against the rights of the user on the open project, not only
+the server's routes: a change of a page needs *Edit pages*, a change of the project data *Edit project data*. Five
+rights per function guard the commands of their area: *Edit the library* (`edit_library`: symbols, macros, schemes,
+title blocks), *Edit parts* (`edit_parts`), *Generate* (`generate`: report definitions, generated pages), *Release*
+(`release`: protection, revision marking, page locks, approval workflow) and *Export* (`export`). Viewers and reviewers have *Export*, editors all but
+*Release*, project managers and administrators all. A refused change leaves the project as it was and says which right
+is missing (error kind `refused`). A project opened from a file keeps every right; the command line and MCP take the
+rights of a role with `--as-role viewer` (it never adds rights).
+
+Everything that leaves the project needs *Export*: exports, prints, previews, reports written to a file, share links,
+copies and templates of the project, files put into the vault and libraries published on the parts server, in the
+editor, on the command line and in MCP alike. The editor greys out the commands whose right is missing and names the
+right in their tooltip.
+
+The command line and MCP open a shared project with the rights the project server grants on it:
+
+```bash
+openecraft-cli --project-server http://127.0.0.1:8091 --project-token <token> --project "Plant 1" list_pages
+```
+
+`OPENECRAFT_PROJECT_SERVER` and `OPENECRAFT_PROJECT_TOKEN` name the server and the token too, also for the MCP tool
+`open_shared_project`. `--as-role` only takes away from what the server grants. Changes are not sent back to the server:
+a command that changes the shared project fails, and `save_project` with a path writes a copy.
+
+These checks tell the user early; the project server is what refuses. It checks the rights on the project (view, review,
+edit pages, edit project data) with every request, whatever the client does. It does not know the rights per function:
+they follow from the rights on the project (who manages its access has all, who edits its pages or data those of an
+editor, everybody else *Export*). Nor can it prevent what somebody makes of a project they may view: an export, a print
+or a copy comes from the copy on their computer.
+
+## Rights on a working section
+
+On the project server the scope `project/section` limits a grant to a working section of the project
+(`define_working_section`): the project takes wildcards, the name of the section does not. Such a grant gives the edit
+rights of its role, `edit_pages` and `edit_project`, on the objects of the section; every other right needs a grant on
+the project, `view` too. Users without a grant on a section keep the rights they had.
+
+```json
+"grants": [
+  { "subject": { "group": "corp:Contractors" }, "role": "viewer", "scope": "Plant 1" },
+  { "subject": { "group": "corp:Contractors" }, "role": "editor", "scope": "Plant 1/cabinet_a" }
+]
+```
+
+The name of the section is the one of `define_working_section` (`cabinet_a`), not the title the editor shows.
+
+The server compares every save with the stored project and judges each change by the objects it touches. All of them
+have to be in a section of the user's grants before and after the change; otherwise the whole save is refused with the
+reason, and nothing of it is stored.
+
+- **Pages:** a page belongs to the section with all it holds. Adding and deleting a page needs `edit_project`.
+- **Devices and cables:** a section of pages holds the devices whose main function is on them and the cables first drawn
+  on them. Their data needs `edit_project`. A device on no page is in no section.
+- **Across the border:** what is drawn on a page of the section may be moved and connected there, also the contact of a
+  device outside, but not added, deleted or renamed. On a page outside only the texts of the section's own devices and
+  cables may change, so that renaming a device reaches all its symbols.
+- **New objects** have to be in the section once they are there.
+- **Moves:** nothing that exists may come into the sections or leave them, whatever change does it.
+- **Data of the whole project** (parts, settings, forms, panel layout, the order of the pages) is refused. Only the
+  tag of a device of the section follows there when a user with both edit rights renames it, and the cable glands the
+  editor adds by itself for the cables of the section are taken. Taking such a gland away again is refused.
+- **The working sections themselves** cannot be changed by a user with a grant on one, not even with the right to edit
+  the whole project data: a wider filter would widen the grant.
+- A section that does not exist holds nothing, and one whose filter fails refuses the save.
+
+Administrators set these grants in the settings file or in *Administration › Access rights*. A grant on a section cannot
+deny, and its role needs one of the two edit rights: the page refuses other settings, and
+the server warns of them in its log when it starts with a file that has them. The editor marks the pages
+outside the section, and what is kept in the lists of devices, cables, parts and the panel layout, with 🔒 and shows it read only with the reason, before a save is refused
+([Project branches](features/revisions-and-review.md#project-branches)). Grants changed while the project is open show there
+once it is opened again.
 
 ## The settings file
 

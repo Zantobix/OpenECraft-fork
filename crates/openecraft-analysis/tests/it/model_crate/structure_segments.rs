@@ -1,11 +1,8 @@
-#![allow(unused_imports)]
 use openecraft_core::structure::segments::*;
 // uses of the module
-use openecraft_core::structure::{is_designation, Aspect, Dt, FURTHER_DESIGNATIONS};
-use openecraft_core::model::options::Item;
+use openecraft_core::structure::{Aspect, Dt};
 use openecraft_core::model::structure::{split_level, StructureSegment, Structures};
-use openecraft_core::model::{natural_cmp, Page, Project};
-use std::collections::{HashMap, HashSet};
+use openecraft_core::model::{Page, Project};
 use openecraft_core::collab::{changes, merge, Owned, Target};
 use openecraft_core::model::structure::Aspect::{Function as F, Location as L, Product as P};
 use openecraft_core::model::PageKind;
@@ -653,6 +650,15 @@ fn a_page_with_a_new_location_needs_no_project_lock() {
     }
     assert!(other.structures.same_content(&base.structures));
     assert!(!defined.structures.same_content(&base.structures));
+}
+
+#[test]
+fn a_change_of_only_the_notation_is_project_wide_data() {
+    let base = project();
+    let mut noted = base.clone();
+    noted.structures.notation.set(F, None, Some("="));
+    assert!(!noted.structures.same_content(&base.structures));
+    assert!(changes(&base, &noted).contains(&Target::Project));
 }
 
 #[test]

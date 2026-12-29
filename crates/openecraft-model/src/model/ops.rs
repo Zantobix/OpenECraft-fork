@@ -65,6 +65,9 @@ pub struct Clip {
     pub conn_defs: Vec<ConnDef>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub cable_defs: Vec<CableDef>,
+    /// Layers of an inserted drawing: those the project lacks are added when it is placed.
+    #[serde(skip)]
+    pub layers: Vec<super::graphics::Layer>,
     #[serde(skip)]
     pub symbol_cache: crate::symlib::SymbolCache,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -76,6 +79,18 @@ pub struct Clip {
 }
 
 impl Clip {
+    /// Scales the shapes and texts of a drawing around the origin.
+    pub fn scale_drawing(&mut self, scale: f32) {
+        self.anchor = self.anchor.map(|q| q * scale);
+        for s in &mut self.shapes {
+            crate::graphics::map_shape(s, |q| q * scale);
+        }
+        for t in &mut self.texts {
+            t.pos = t.pos * scale;
+            t.size *= scale;
+        }
+    }
+
     /// Turns the content by `rot` quarter turns clockwise around its origin after
     /// mirroring it at the vertical axis through the origin (as [`P::transform`]); the
     /// turns of symbols and connection symbols add to their own.
@@ -153,13 +168,16 @@ impl Clip {
 
     /// Resolve a portable definition before consulting the destination project.
     pub fn symbol(&self, project: &Project, key: &str) -> Option<crate::symbols::SymbolRef> {
-        self.symbol_cache.table(&self.symbol_defs).get(key).or_else(|| project.symbol(key))
+        if !key.starts_with(crate::symlib::PREFIX) {
+            return project.symbol(key);
+        }
+        self.symbol_cache.table(&self.symbol_defs, &project.standards).get(key).or_else(|| project.symbol(key))
     }
 
     /// Full visible extent for previews; insertion still uses the clip's anchor.
     pub fn drawing_bounds(&self) -> R {
         let mut bounds = self.bounds();
-        let symbols = self.symbol_cache.table(&self.symbol_defs);
+        let symbols = self.symbol_cache.table(&self.symbol_defs, &Default::default());
         for instance in &self.symbols {
             if let Some(definition) = symbols.get(&instance.sym) {
                 let b = definition.bounds;
@@ -174,9 +192,9 @@ impl Clip {
     pub fn include_project_data(&mut self, project: &Project) {
         crate::placements::detach_lone(&mut self.symbols.iter_mut().collect::<Vec<_>>(), project, crate::properties::row_texts);
         for instance in &self.symbols {
-            let key = crate::symlib::scale_of(&instance.sym).0;
+            let key = crate::symlib::library_key(&instance.sym);
             if !self.symbol_defs.iter().any(|s| s.key == key) {
-                if let Some(definition) = project.symbols.iter().find(|s| s.key == key) {
+                if let Some(definition) = crate::symlib::project_symbol(project, key).filter(|s| s.key.starts_with(crate::symlib::PREFIX)) {
                     self.symbol_defs.push(definition.clone());
                 }
             }
@@ -188,7 +206,7 @@ impl Clip {
             }
         }
         let cable_tags:BTreeSet<_>=self.symbols.iter().map(|s|s.tag.as_str())
-            .chain(self.symbols.iter().filter_map(|s|s.values.get("function.cable").map(String::as_str)))
+            .chain(self.symbols.iter().map(|s|s.values.cable()))
             .chain(self.wires.iter().map(|w|w.cable.as_str()))
             .chain(self.conn_defs.iter().map(|x|x.cable.as_str()))
             .chain(self.cable_defs.iter().map(|x|x.cable.as_str())).filter(|t|!t.is_empty()).collect();
@@ -199,18 +217,15 @@ impl Clip {
         }
         for number in self.devices.values().flat_map(|d|d.parts.iter().map(|p|p.number.as_str()))
             .chain(self.cables.iter().map(|c|c.part.as_str())).filter(|n|!n.is_empty()) {
-            if !self.parts.iter().any(|p| p.number == number) {
-                if let Some(part) = project.parts.iter().find(|p| p.number == number) {
-                    self.parts.push(part.clone());
-                }
-            }
+            // A variant comes with its bases, or it would lose what it takes from them (roadmap 2.22).
+            openecraft_parts::variant::push_with_bases(&mut self.parts, number, &|n| project.parts.iter().find(|p| p.number == n).cloned());
         }
         // The rows of the copied objects travel as text in their values (a pasted object has
         // new ids); the text is read like a row and becomes one again when it is changed.
         if !project.property_rows.is_empty() {
             for s in &mut self.symbols {
                 for (key, text) in crate::properties::row_texts(project, s.id) {
-                    s.values.entry(key).or_insert(text);
+                    s.values.insert_missing(key, text);
                 }
             }
             for (tag, device) in &mut self.devices {
@@ -228,37 +243,41 @@ impl Clip {
     }
 
     /// Turns the orders by designation of the strips and plugs of an older clip or macro into
-    /// keys on its terminals and pins ([`terminal_order::upgrade`]).
+    /// keys on its terminals and pins ([`terminal_order::upgrade`]), the levels by designation
+    /// of its strips into levels and blocks ([`terminal_blocks::upgrade`]), then its jumpers by number
+    /// into links ([`jumper_links::upgrade`]).
     pub fn upgrade_terminal_order(&mut self, project: &Project) {
         let kinds: BTreeMap<u64, bool> = self.symbols.iter().filter_map(|s| Some((s.id, terminal_order::kind_of(s, &*self.symbol(project, &s.sym)?)?))).collect();
         let mut all: Vec<&mut SymbolInst> = self.symbols.iter_mut().collect();
         terminal_order::upgrade(&mut all, self.strips.iter_mut(), self.plugs.iter_mut(), |s| kinds.get(&s.id).copied());
+        let mut all: Vec<(bool, &mut SymbolInst)> = self.symbols.iter_mut().map(|s| (true, s)).collect();
+        terminal_blocks::upgrade(&mut all, self.strips.iter_mut(), |s| kinds.get(&s.id).copied());
+        let all: Vec<&SymbolInst> = self.symbols.iter().collect();
+        // A terminal on the block of another designation is named by its designation alone, as
+        // [`Project::terminal_key`] names it: the base of the block is a symbol of the clip.
+        let base = |s: &SymbolInst| (s.block != 0).then(|| all.iter().find(|b| b.id == s.block && b.id != s.id && b.tag == s.tag)).flatten().map(|b| b.label.as_str());
+        jumper_links::upgrade(&all, self.strips.iter_mut(), |s| kinds.get(&s.id) == Some(&true), |s| terminal_blocks::key(s, base(s)));
     }
 
-    /// Whether the clip holds an order by designations of a strip or plug of an older clip or
-    /// macro ([`Clip::upgrade_terminal_order`]).
+    /// Whether the clip holds an order by designations of a strip or plug, or jumpers by number,
+    /// of an older clip or macro ([`Clip::upgrade_terminal_order`]).
     pub fn has_legacy_order(&self) -> bool {
-        self.strips.values().any(|d| !d.order.is_empty()) || self.plugs.values().any(|d| !d.order.is_empty())
+        self.strips.values().any(|d| !d.order.is_empty() || !d.levels.is_empty() || jumper_links::is_legacy(d)) || self.plugs.values().any(|d| !d.order.is_empty())
     }
 
     /// The strip, plug and PLC card data of the copied terminals, pins and PLC points;
-    /// a jumper keeps only its copied terminals and is left out with fewer than two.
+    /// a jumper keeps the links between its copied terminals, joined over those not copied
+    /// ([`jumper_links::copied`]).
     fn include_strip_plug_and_plc_data(&mut self, project: &Project) {
-        let labels = |tag: &str| -> BTreeSet<String> { self.symbols.iter().filter(|s| s.tag == tag).map(|s| s.label.clone()).collect() };
         let tags: BTreeSet<&str> = self.symbols.iter().map(|s| s.tag.as_str()).filter(|t| !t.is_empty()).collect();
         let mut strips = BTreeMap::new();
         let mut plugs = BTreeMap::new();
         for &tag in &tags {
             if let (Some(data), false) = (project.strips.get(tag), self.strips.contains_key(tag)) {
-                let own = labels(tag);
-                let mut jumpers: BTreeMap<String, u32> = data.jumpers.iter().filter(|(l, _)| own.contains(*l)).map(|(l, n)| (l.clone(), *n)).collect();
-                let count = |n: u32, jumpers: &BTreeMap<String, u32>| jumpers.values().filter(|m| **m == n).count();
-                let single: Vec<u32> = jumpers.values().copied().filter(|n| count(*n, &jumpers) < 2).collect();
-                jumpers.retain(|_, n| !single.contains(n));
+                let ids: BTreeSet<u64> = self.symbols.iter().filter(|s| s.tag == tag).map(|s| s.id).collect();
+                let all: Vec<&SymbolInst> = project.pages.iter().flat_map(|p| &p.symbols).filter(|s| s.tag == tag).collect();
                 strips.insert(tag.to_string(), StripData {
-                    jumper_kinds: data.jumper_kinds.iter().filter(|(n, _)| jumpers.values().any(|m| m == *n)).map(|(n, k)| (*n, *k)).collect(),
-                    jumpers,
-                    levels: data.levels.iter().filter(|(l, _)| own.contains(*l)).map(|(l, v)| (l.clone(), *v)).collect(),
+                    links: jumper_links::copied(&data.links, &ids, &all, tag),
                     ..data.clone()
                 });
             }
@@ -269,13 +288,14 @@ impl Clip {
         let cards: Vec<(String, PlcCard)> = tags.iter().filter_map(|t| project.plc_cards.get(*t).map(|c| (t.to_string(), c.clone()))).collect();
         self.strips.extend(strips);
         self.plugs.extend(plugs);
+        // The clip names stations and bus systems: their IDs mean nothing in the project it is pasted into.
         for (tag, card) in cards {
-            if let Some(station) = project.plc.stations.iter().find(|s| !card.station.is_empty() && s.name == card.station) {
+            if let Some(station) = project.plc.station_by_id(card.station) {
                 if !self.plc_stations.iter().any(|s| s.name == station.name) {
-                    self.plc_stations.push(station.clone());
+                    self.plc_stations.push(project.plc.named(station));
                 }
             }
-            self.plc_cards.entry(tag).or_insert(card);
+            self.plc_cards.entry(tag).or_insert_with(|| project.plc.card_named(&card));
         }
     }
 

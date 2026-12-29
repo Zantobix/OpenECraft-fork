@@ -7,6 +7,7 @@
 use super::{buildings, cabinets_in, lineup_of, room_of, set_room, Enclosure};
 use crate::model::Project;
 use openecraft_i18n::{tr, tr_fmt};
+use std::sync::Arc;
 
 /// Gives every enclosure an id, so that it can be found again after a move.
 fn ensure_ids(prj: &mut Project) {
@@ -20,18 +21,18 @@ fn ensure_ids(prj: &mut Project) {
 /// Moves the enclosures of `block` (in its order) right before index `at` of the
 /// enclosures as they stand (`at` past the end: to the end).
 fn move_block(prj: &mut Project, block: &[usize], at: usize) {
-    let mut moved: Vec<Option<Enclosure>> = vec![None; block.len()];
+    let mut moved: Vec<Option<Arc<Enclosure>>> = vec![None; block.len()];
     let mut rest = Vec::new();
-    for (i, e) in std::mem::take(&mut prj.layout.enclosures).into_iter().enumerate() {
+    for (i, e) in prj.layout.enclosures.drain(..).enumerate() {
         match block.iter().position(|&b| b == i) {
             Some(k) => moved[k] = Some(e),
             None => rest.push((i, e)),
         }
     }
     let pos = rest.iter().position(|(i, _)| *i >= at).unwrap_or(rest.len());
-    let mut out: Vec<Enclosure> = rest.into_iter().map(|(_, e)| e).collect();
+    let mut out: Vec<Arc<Enclosure>> = rest.into_iter().map(|(_, e)| e).collect();
     out.splice(pos..pos, moved.into_iter().flatten());
-    prj.layout.enclosures = out;
+    prj.layout.enclosures = out.into_iter().collect();
 }
 
 /// Bays the enclosures of line-up `old` (from left to right) again in `order`: the room

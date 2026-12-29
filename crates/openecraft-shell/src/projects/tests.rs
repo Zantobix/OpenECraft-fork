@@ -90,9 +90,12 @@ fn windows_of_projects_stay_when_the_workspace_changes_and_do_not_come_back_at_s
     assert!(restored.of_project(a).is_none());
     assert_eq!(restored.list.len(), 1);
     // Reset pane layout closes the windows of panes only.
-    next.close_all(&mut main);
-    assert_eq!(next.list.len(), 1);
-    assert_eq!(next.list[0].project(), Some(a));
+    let carried = next.take_projects();
+    let mut side = crate::dock::Side { windows: next, ..Default::default() };
+    crate::dock::reset(Workspace::Schematic, &mut main, &mut side);
+    side.windows.adopt(carried);
+    assert_eq!(side.windows.list.len(), 1);
+    assert_eq!(side.windows.list[0].project(), Some(a));
 }
 
 #[test]

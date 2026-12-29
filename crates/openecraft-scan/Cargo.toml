@@ -8,6 +8,6 @@ license = "MIT OR Apache-2.0"
 [dependencies]
 openecraft-core = { path = "../openecraft-core" }
 openecraft-i18n = { path = "../openecraft-i18n" }
-image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "tiff", "bmp"] }
-miniz_oxide = "0.8"
+image = { workspace = true, features = ["png", "jpeg", "gif", "webp", "tiff", "bmp"] }
+miniz_oxide = { workspace = true }
 fax = "0.2"

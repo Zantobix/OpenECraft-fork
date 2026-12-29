@@ -9,7 +9,7 @@ use openecraft_i18n::{tr_const, tr_fmt};
 /// Wire list for production (wire processing machines): one row per connection
 /// with wire number, ends, colour, cross-section, the routed length if the devices
 /// are placed in the panel layout, end treatment of both ends (stripping length,
-/// ferrule or terminal, see [`crate::production::end_at`]) and
+/// ferrule or terminal, see [`crate::production::Ends::end`]) and
 /// cable core. Panel wires come first, sorted by cross-section, colour and length
 /// (machine batches).
 pub fn production_wire_list(prj: &Project, an: &Analysis) -> Table {
@@ -32,7 +32,8 @@ pub fn production_wire_list(prj: &Project, an: &Analysis) -> Table {
     type Row = (Option<f32>, Vec<String>, Option<(usize, u64)>);
     let mut rows: Vec<Row> = Vec::new();
     let wire_ends = &an.ends;
-    for c in an.connections.iter() {
+    // A jumper between terminals is no wire to cut.
+    for c in an.connections.iter().filter(|c| c.joint.is_empty()) {
         let (from, to) = (pin_designation(prj, c.a), pin_designation(prj, c.b));
         let length = an.wiring.iter().find(|w| (w.from == from && w.to == to) || (w.from == to && w.to == from)).map(|w| w.length);
         // Cable cores are processed with their cable, not as single wires.

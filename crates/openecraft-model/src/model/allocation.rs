@@ -16,6 +16,10 @@ use serde::{Deserialize, Serialize};
 /// The group of device tags.
 pub const DEVICE: &str = "device";
 
+/// The group of page numbers. They have no counter: the next one is found among the pages (`crate::sections`), and the
+/// scope of a mark is the id of its page, as several pages can have one name.
+pub const PAGE: &str = "page";
+
 /// Whether a freed value is given again.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -115,15 +119,18 @@ impl Numbering {
 
     /// Files the counters kept under the text of a structure (`=A1-K{n}`, as written before) under the ids of its rows
     /// (`@=12-K{n}`) where every level has one, keeping the further of two that meet. Changes nothing when all are.
-    pub fn key_by_ids(&mut self, structures: &Structures) {
+    pub fn key_by_ids(&mut self, structures: &Structures) -> bool {
+        let mut any = false;
         for scopes in self.counters.values_mut() {
             let moved: Vec<(String, String)> = scopes.keys().filter_map(|s| scope_by_ids(structures, s).map(|k| (s.clone(), k))).collect();
+            any |= !moved.is_empty();
             for (old, new) in moved {
                 let Some(next) = scopes.remove(&old) else { continue };
                 let n = scopes.entry(new).or_insert(next);
                 *n = (*n).max(next);
             }
         }
+        any
     }
 
     /// The ids of the structure rows the counters are kept under: the rows stay while a counter names them, so that
@@ -164,6 +171,24 @@ impl Numbering {
             self.set_counter(group, scope, Some(n));
         }
         self.given.push(Given { group: group.into(), scope: scope.into(), value: value.into(), next: self.counter(group, scope) });
+    }
+
+    /// Marks the name `name` of the page `id` as given automatically, in place of a mark this step gave it before.
+    pub(crate) fn mark_page(&mut self, id: u64, name: &str) {
+        self.unmark_page(id);
+        self.record(PAGE, &id.to_string(), name, None);
+    }
+
+    /// Takes back the mark this step gave the page `id`; whether there was one.
+    pub(crate) fn unmark_page(&mut self, id: u64) -> bool {
+        let (scope, n) = (id.to_string(), self.given.len());
+        self.given.retain(|g| g.group != PAGE || g.scope != scope);
+        self.given.len() < n
+    }
+
+    /// Marks the tag `tag`, found without a counter, as given automatically; no counter moves.
+    pub fn mark_tag(&mut self, tag: &str) {
+        self.record(DEVICE, tag, tag, None);
     }
 }
 

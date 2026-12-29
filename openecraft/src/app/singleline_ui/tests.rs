@@ -1,4 +1,5 @@
 use super::*;
+use super::super::test_steps::{no_step, one_step, project};
 // uses of the module
 use crate::session::Session;
 
@@ -32,7 +33,7 @@ fn wire(id: u64, a: openecraft_core::geom::P, b: openecraft_core::geom::P) -> Wi
 
 /// Single-line diagram -Q1, -K1, -M1 on an overview page.
 fn single_line_project() -> Project {
-    let mut prj = Project { pages: vec![Page::new(1, "1", "Feeder", PageKind::Overview)], next_id: 100, ..Default::default() };
+    let mut prj = Project { pages: vec![Page::new(1, "1", "Feeder", PageKind::Overview)].into(), next_id: 100, ..Default::default() };
     let pg = &mut prj.pages[0];
     pg.symbols.push(inst(2, "sl_cb", 40.0, 40.0, "-Q1"));
     pg.symbols.push(inst(3, "sl_contactor", 40.0, 64.0, "-K1"));
@@ -42,34 +43,6 @@ fn single_line_project() -> Project {
     pg.wires.push(wire(7, p(40.0, 80.0), p(60.0, 80.0)));
     pg.wires.push(wire(8, p(60.0, 80.0), p(60.0, 88.0)));
     prj
-}
-
-fn project_of(session: &Session) -> Project {
-    Project::clone(&session.prj)
-}
-
-/// Runs `f`, checks that it wrote the one undo step `name` that takes the project back exactly, and redoes it.
-fn one_step<R>(session: &mut Session, name: &str, f: impl FnOnce(&mut Session) -> R) -> R {
-    let (before, rev) = (project_of(session), session.history.rev);
-    let r = f(session);
-    let after = project_of(session);
-    assert_ne!(after, before, "the step changed the project");
-    assert_eq!(session.history.rev, rev + 1, "one undo step");
-    assert_eq!(session.history.log().entries().last().map(|e| e.txn.command.as_str()), Some(name));
-    session.undo();
-    assert_eq!(project_of(session), before);
-    session.redo();
-    assert_eq!(project_of(session), after);
-    r
-}
-
-/// Runs `f`, checks that nothing changed and no step was recorded.
-fn no_step<R>(session: &mut Session, f: impl FnOnce(&mut Session) -> R) -> R {
-    let (before, rev) = (project_of(session), session.history.rev);
-    let r = f(session);
-    assert_eq!(project_of(session), before);
-    assert_eq!(session.history.rev, rev);
-    r
 }
 
 fn draw(session: &mut Session, st: &mut SingleLineUi) {
@@ -83,11 +56,11 @@ fn draw(session: &mut Session, st: &mut SingleLineUi) {
 #[test]
 fn drawing_the_pane_twice_writes_nothing() {
     let mut session = Session::new(single_line_project(), None);
-    let (before, rev, writes) = (project_of(&session), session.history.rev, session.prj.writes());
+    let (before, rev, writes) = (project(&session), session.history.rev, session.prj.writes());
     let mut st = SingleLineUi::default();
     draw(&mut session, &mut st);
     draw(&mut session, &mut st);
-    assert_eq!(project_of(&session), before);
+    assert_eq!(project(&session), before);
     assert_eq!((session.history.rev, session.prj.writes()), (rev, writes));
 }
 

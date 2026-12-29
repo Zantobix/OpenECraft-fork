@@ -46,8 +46,8 @@ pub enum Codec {
     /// JSON without spaces.
     Json,
     /// MessagePack with structs as maps by field name (`rmp_serde::to_vec_named`), measured
-    /// against JSON.
-    #[cfg(test)]
+    /// against JSON; only with the feature `msgpack`.
+    #[cfg(feature = "msgpack")]
     MessagePack,
 }
 
@@ -55,7 +55,7 @@ impl Codec {
     pub fn encode<T: Serialize + ?Sized>(self, value: &T) -> Result<Vec<u8>, String> {
         match self {
             Codec::Json => serde_json::to_vec(value).map_err(|e| e.to_string()),
-            #[cfg(test)]
+            #[cfg(feature = "msgpack")]
             Codec::MessagePack => rmp_serde::to_vec_named(value).map_err(|e| e.to_string()),
         }
     }
@@ -63,7 +63,7 @@ impl Codec {
     pub fn decode<T: DeserializeOwned>(self, bytes: &[u8]) -> Result<T, String> {
         match self {
             Codec::Json => serde_json::from_slice(bytes).map_err(|e| e.to_string()),
-            #[cfg(test)]
+            #[cfg(feature = "msgpack")]
             Codec::MessagePack => rmp_serde::from_slice(bytes).map_err(|e| e.to_string()),
         }
     }
@@ -122,11 +122,11 @@ pub fn encode(prj: &mut Project, codec: Codec) -> Result<Option<Encoded>, String
     }
     let rest = encode_part(&rows, || codec.encode(&*prj));
     prj.next_id = next_id;
-    let chunks: Vec<&[Page]> = pages.chunks(pages.len().div_ceil(threads()).max(1)).collect();
+    let chunks: Vec<&[Arc<Page>]> = pages.as_arcs().chunks(pages.len().div_ceil(threads()).max(1)).collect();
     let structures = &prj.structures;
     let encoded = par_map(&chunks, |chunk| {
         let rows = Rows::of(structures);
-        chunk.iter().map(|pg| encode_part(&rows, || structure_refs::pages_scope(|| graphics_apart(|| codec.encode(pg))))).collect::<Vec<_>>()
+        chunk.iter().map(|pg| encode_part(&rows, || structure_refs::pages_scope(|| graphics_apart(|| codec.encode(&**pg))))).collect::<Vec<_>>()
     });
     prj.pages = pages;
     let (rest, mut documents) = rest?;
@@ -185,7 +185,7 @@ pub fn decode(sections: &[(&str, &[u8])], codec: Codec, drawn: &BTreeMap<String,
 pub fn decode_resolved(sections: &[(&str, &[u8])], codec: Codec, drawn: &BTreeMap<String, Vec<u8>>, documents: &BTreeMap<String, Vec<u8>>) -> Result<Project, String> {
     let content: Arc<BTreeMap<String, Shared<String>>> = Arc::new(documents.iter().map(|(path, bytes)| (path.clone(), Shared::from(base64_encode(bytes)))).collect());
     let missing = Arc::new(Mutex::new(None::<String>));
-    let parts = crate::phases::time("decode", || par_map(sections, |(name, bytes)| -> Result<(Part, usize), String> {
+    let parts = crate::phases::time("decode", || par_map(sections, |(name, bytes)| -> Result<(Part, usize, bool), String> {
         let (content, missing) = (content.clone(), missing.clone());
         let reader = Box::new(move |stored: &str| {
             let path = stored.strip_prefix(FILE_REF)?;
@@ -199,7 +199,7 @@ pub fn decode_resolved(sections: &[(&str, &[u8])], codec: Codec, drawn: &BTreeMa
         });
         with_reader(reader, || {
             if *name == REST {
-                return structure_refs::reading_part(|| codec.decode::<Project>(bytes)).map(|(prj, n)| (Part::Rest(Box::new(prj)), n));
+                return structure_refs::reading_part(|| codec.decode::<Project>(bytes)).map(|(prj, n, ids)| (Part::Rest(Box::new(prj)), n, ids));
             }
             structure_refs::reading_part(|| {
                 structure_refs::pages_scope(|| {
@@ -210,13 +210,14 @@ pub fn decode_resolved(sections: &[(&str, &[u8])], codec: Codec, drawn: &BTreeMa
                     Ok(pg)
                 })
             })
-            .map(|(pg, n)| (Part::Page(Box::new(pg)), n))
+            .map(|(pg, n, ids)| (Part::Page(Box::new(pg)), n, ids))
         })
     }));
-    let (mut prj, mut pages, mut waiting) = (None, Vec::new(), 0);
+    let (mut prj, mut pages, mut waiting, mut ids) = (None, Vec::new(), 0, false);
     for part in parts {
-        let (part, n) = part?;
+        let (part, n, by_id) = part?;
         waiting += n;
+        ids |= by_id;
         match part {
             Part::Rest(rest) => prj = Some(*rest),
             Part::Page(pg) => pages.push(*pg),
@@ -226,8 +227,8 @@ pub fn decode_resolved(sections: &[(&str, &[u8])], codec: Codec, drawn: &BTreeMa
         return Err(tr_fmt!("The project file {} is missing", path));
     }
     let mut prj = prj.ok_or_else(|| tr_fmt!("The project file {} is missing", REST))?;
-    prj.pages = pages;
-    crate::phases::time("resolve", || prj.resolve_parts(waiting));
+    prj.pages = pages.into();
+    crate::phases::time("resolve", || prj.resolve_parts(waiting, ids));
     Ok(prj)
 }
 

@@ -28,7 +28,7 @@ fn the_pinout_and_flat_cables_are_commands() {
         run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "plug_pair", "x": x, "y": 100, "tag": "-X20", "label": label })).unwrap();
         run(&mut s, "add_wire", json!({ "page": "1", "points": [[x, 80], [x, 96]] })).unwrap();
     }
-    s.project_mut().unwrap().devices.entry("-X20".into()).or_default().parts.push(openecraft_core::parts::PartRef { number: "GEN.CON-IDC-10F".into(), count: 1, total:false });
+    s.project_mut().unwrap().devices.entry("-X20".into()).or_default().parts.push(openecraft_core::parts::PartRef { number: "GEN.CON-IDC-10F".into(), count: 1, total:false, ..Default::default() });
     s.project_mut().unwrap().cables.push(openecraft_core::model::Cable { id: 77, tag: "-W20".into(), cores: "1 2 3 4 5 6 7 8 9 10".into(), part: "GEN.CBL-FLAT-10".into(), ..Default::default() });
 
     let po = run(&mut s, "get_pinout", json!({ "plug": "-X20" })).unwrap();
@@ -54,7 +54,7 @@ fn connecting_a_flat_cable_is_a_typed_step_that_undoes() {
         run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "plug_pair", "x": x, "y": 100, "tag": "-X20", "label": label })).unwrap();
         run(&mut s, "add_wire", json!({ "page": "1", "points": [[x, 80], [x, 96]] })).unwrap();
     }
-    s.project_mut().unwrap().devices.entry("-X20".into()).or_default().parts.push(openecraft_core::parts::PartRef { number: "GEN.CON-IDC-10F".into(), count: 1, total: false });
+    s.project_mut().unwrap().devices.entry("-X20".into()).or_default().parts.push(openecraft_core::parts::PartRef { number: "GEN.CON-IDC-10F".into(), count: 1, total: false, ..Default::default() });
     s.project_mut().unwrap().cables.push(openecraft_core::model::Cable { id: 77, tag: "-W20".into(), cores: "1 2 3 4 5 6 7 8 9 10".into(), part: "GEN.CBL-FLAT-10".into(), ..Default::default() });
     let (p, _) = setup();
     step(&p, s.project().unwrap(), "connect_flat_cable", json!({ "cable": "-W20", "plug": "-X20" }), true, &[]);
@@ -149,7 +149,7 @@ fn plugs_are_coupled_and_uncoupled_by_commands() {
     assert_eq!(plug["counterpart"], json!({ "id": s.project().unwrap().device_id("-X2"), "plug": "-X2" }));
     assert_eq!((plug["pins"][0]["socket_side"].as_str(), plug["pins"][0]["potential"].as_str()), (Some("=+24V"), Some("+24V")));
     assert_eq!(run(&mut s, "get_plug", json!({ "plug": "-X2" })).unwrap()["counterpart"]["plug"], "-X3");
-    assert!(s.project().unwrap().file_format() == openecraft_core::model::NEWEST_FORMAT);
+    assert!(s.project().unwrap().file_format() == openecraft_core::model::FORMAT);
 
     assert!(run(&mut s, "couple_plugs", json!({ "plug": "-X2", "counterpart": "-X1" })).unwrap_err().contains("No plug -X1"));
     assert!(run(&mut s, "couple_plugs", json!({ "plug": "-X2", "counterpart": "-X2" })).unwrap_err().contains("own counterpart"));
@@ -160,6 +160,31 @@ fn plugs_are_coupled_and_uncoupled_by_commands() {
     assert_eq!(run(&mut s, "get_plug", json!({ "plug": "-X3" })).unwrap()["counterpart"], Value::Null);
     assert!(run(&mut s, "uncouple_plugs", json!({ "plug": "-X2" })).unwrap_err().contains("has no counterpart"));
     assert!(run(&mut s, "uncouple_plugs", json!({ "plug": "-X99" })).unwrap_err().contains("No plug"));
+}
+
+/// F08.16: the plug `-A1-X1` of the device `-A1` mates the connector `-X5` on another page.
+#[test]
+fn the_plug_of_a_device_mates_a_connector_of_another_tag() {
+    let mut s = new_session();
+    let prj = s.project_mut().unwrap();
+    let id = prj.new_id();
+    prj.pages.push(openecraft_core::model::Page::new(id, "2", "", openecraft_core::model::PageKind::Schematic));
+    let mut place = |page: &str, symbol: &str, y: i32, tag: &str, label: &str| run(&mut s, "place_symbol", json!({ "page": page, "symbol": symbol, "x": 100, "y": y, "tag": tag, "label": label })).unwrap()["id"].as_u64().unwrap();
+    place("1", "box2", 60, "-A1", "");
+    place("1", "pot_24", 92, "", "+24V");
+    let socket = place("1", "plug_f", 100, "-A1-X1", "1");
+    let pin = place("2", "plug_m", 100, "-X5", "1");
+    let references = |s: &mut _, page: &str, id: u64| run(s, "list_cross_references", json!({ "page": page, "id": id })).unwrap()[0]["references"].clone();
+    assert_eq!((references(&mut s, "1", socket), references(&mut s, "2", pin)), (json!([]), json!([])));
+    run(&mut s, "couple_plugs", json!({ "plug": "-A1-X1", "counterpart": "-X5" })).unwrap();
+    assert_eq!(run(&mut s, "get_plug", json!({ "plug": "-X5" })).unwrap()["pins"][0]["potential"], "+24V");
+    let (there, back) = (references(&mut s, "1", socket), references(&mut s, "2", pin));
+    assert_eq!((&there[0]["page"], &there[0]["id"], &back[0]["page"], &back[0]["id"]), (&json!("2"), &json!(pin), &json!("1"), &json!(socket)));
+    assert!(there[0]["text"].as_str().unwrap().starts_with("-X5 /2.") && back[0]["text"].as_str().unwrap().starts_with("-A1-X1 /1."), "{there} {back}");
+    run(&mut s, "rename_device", json!({ "tag": "-A1-X1", "new_tag": "-A2-X1" })).unwrap();
+    assert!(references(&mut s, "2", pin)[0]["text"].as_str().unwrap().starts_with("-A2-X1 "), "a new tag keeps the coupling");
+    run(&mut s, "uncouple_plugs", json!({ "plug": "-X5" })).unwrap();
+    assert_eq!(references(&mut s, "2", pin), json!([]));
 }
 
 #[test]
@@ -183,4 +208,90 @@ fn coupling_and_uncoupling_are_typed_steps_that_undo() {
     }
     let coupled = step(&p, s.project().unwrap(), "couple_plugs", json!({ "plug": "-X2", "counterpart": "-X3" }), true, &[]);
     step(&p, &coupled, "uncouple_plugs", json!({ "plug": "-X3" }), true, &[]);
+}
+
+#[test]
+fn a_plug_is_defined_without_a_placed_pin() {
+    let mut s = new_session();
+    let plug = run(&mut s, "define_plug", json!({ "plug": "-X20", "part": "GEN.CON-IDC-10F", "kind": "coupling", "function_text": "Panel" })).unwrap();
+    assert_eq!(plug["definition"], json!({ "kind": "coupling", "side": "female", "function_text": "Panel" }));
+    assert_eq!(plug["pins"].as_array().map(Vec::len), Some(10));
+    assert_eq!((plug["pins"][0]["not_placed"].as_str(), plug["pins"][0]["spare"].as_bool()), (Some("female"), Some(true)));
+    // Asked for again it changes nothing twice.
+    run(&mut s, "define_plug", json!({ "plug": "-X20", "part": "GEN.CON-IDC-10F" })).unwrap();
+    let list = run(&mut s, "list_plugs", json!({})).unwrap();
+    assert_eq!((list[0]["pins_used"].as_i64(), list[0]["pins_defined"].as_i64(), list[0]["parts"].as_array().map(Vec::len)), (Some(0), Some(10), Some(1)));
+    // Its pins are unplaced functions; one placed with the tag alone takes the first.
+    let open = |s: &mut _| run(s, "list_unplaced", json!({})).unwrap().to_string().matches("plug_f").count();
+    let before = open(&mut s);
+    let pin = run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "plug_f", "x": 100, "y": 100, "tag": "-X20" })).unwrap();
+    assert_eq!((pin["label"].as_str(), before - open(&mut s)), (Some("1"), 1));
+    // The designation given to its symbol goes to the pin of the definition and its contact.
+    run(&mut s, "set_plug_contacts", json!({ "plug": "-X20", "pins": "1, 2", "parts": "GEN.FERRULE-0.5" })).unwrap_err();
+    let part = s.project().unwrap().parts[0].number.clone();
+    let plug = run(&mut s, "set_plug_contacts", json!({ "plug": "-X20", "pins": "1, 2", "parts": part })).unwrap();
+    assert_eq!(plug["pins"][1]["contacts"], json!([part]));
+    run(&mut s, "update_symbol", json!({ "page": "1", "id": pin["id"], "label": "A" })).unwrap();
+    let plug = run(&mut s, "get_plug", json!({ "plug": "-X20" })).unwrap();
+    let a = plug["pins"].as_array().unwrap().iter().find(|p| p["pin"] == "A").unwrap();
+    assert_eq!((a["defined"].as_str(), a["not_placed"].is_null(), &a["contacts"]), (Some("female"), true, &json!([part])));
+    let devices = run(&mut s, "list_devices", json!({})).unwrap().to_string();
+    assert!(devices.contains(r#""pins":["A","2"]"#), "{devices}");
+    run(&mut s, "delete_device", json!({ "tag": "-X20" })).unwrap();
+    assert_eq!(run(&mut s, "list_plugs", json!({})).unwrap(), json!([]));
+}
+
+#[test]
+fn the_commands_of_a_definition_refuse_what_does_not_fit() {
+    let mut s = new_session();
+    for (name, args, error) in [
+        ("define_plug", json!({ "plug": "-X1", "kind": "socket" }), "Unknown kind"),
+        ("define_plug", json!({ "plug": "-X1", "side": "left" }), "Unknown side"),
+        ("define_plug", json!({ "plug": "-X1", "part": "NONE" }), "Unknown part"),
+        ("add_plug_pins", json!({ "plug": "-X1", "pins": "1" }), "No plug"),
+    ] {
+        assert!(run(&mut s, name, args).unwrap_err().contains(error), "{name}");
+    }
+    assert!(s.project().unwrap().plugs.is_empty());
+    run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "plug_m", "x": 100, "y": 100, "tag": "-X1" })).unwrap();
+    assert!(run(&mut s, "add_plug_pins", json!({ "plug": "-X1", "pins": "2" })).unwrap_err().contains("has no definition"));
+    run(&mut s, "define_plug", json!({ "plug": "-X1" })).unwrap();
+    assert!(run(&mut s, "add_plug_pins", json!({ "plug": "-X1", "pins": "1" })).unwrap_err().contains("already has a pin 1"));
+    assert!(run(&mut s, "remove_plug_pins", json!({ "plug": "-X1", "pins": "7" })).unwrap_err().contains("no defined pin 7"));
+}
+
+#[test]
+fn the_steps_of_a_definition_are_typed_and_undo() {
+    use crate::builtin::step_testing::{setup, step};
+    let (p, prj) = setup();
+    let part = prj.parts[0].number.clone();
+    let prj = step(&p, &prj, "define_plug", json!({ "plug": "-X90", "part": "GEN.CON-IDC-10F" }), true, &[]);
+    let prj = step(&p, &prj, "add_plug_pins", json!({ "plug": "-X90", "pins": "11,12", "side": "male" }), true, &[]);
+    let prj = step(&p, &prj, "set_plug_contacts", json!({ "plug": "-X90", "pins": "11", "parts": part }), true, &[]);
+    let prj = step(&p, &prj, "add_plug_pins", json!({ "plug": "-X90", "pins": "13", "side": "both" }), true, &[]);
+    let prj = step(&p, &prj, "set_plug_contacts", json!({ "plug": "-X90", "pins": "13", "parts": part, "side": "female" }), true, &[]);
+    let prj = step(&p, &prj, "rename_plug_pin", json!({ "plug": "-X90", "pin": "11", "new": "PE" }), true, &[]);
+    let prj = step(&p, &prj, "remove_plug_pins", json!({ "plug": "-X90", "pins": "PE" }), true, &[]);
+    let prj = step(&p, &prj, "rename_device", json!({ "tag": "-X90", "new_tag": "-X91" }), true, &[]);
+    step(&p, &prj, "delete_device", json!({ "tag": "-X91" }), true, &[]);
+}
+
+/// Each side of a pin has contacts of its own, shown with the parts of the device.
+#[test]
+fn a_contact_is_put_on_one_side_of_a_pin() {
+    let mut s = new_session();
+    run(&mut s, "define_plug", json!({ "plug": "-X1", "side": "both" })).unwrap();
+    run(&mut s, "add_plug_pins", json!({ "plug": "-X1", "pins": "1" })).unwrap();
+    run(&mut s, "place_symbol", json!({ "page": "1", "symbol": "plug_pair", "x": 100, "y": 100, "tag": "-X1" })).unwrap();
+    // A second plug brings a part into the project.
+    run(&mut s, "define_plug", json!({ "plug": "-X2", "part": "GEN.CON-IDC-10F" })).unwrap();
+    let part = s.project().unwrap().parts[0].number.clone();
+    for side in ["male", "female"] {
+        run(&mut s, "set_plug_contacts", json!({ "plug": "-X1", "pins": "1", "parts": part, "side": side })).unwrap();
+    }
+    let devices = run(&mut s, "list_devices", json!({})).unwrap();
+    let plug = devices.as_array().unwrap().iter().find(|d| d["tag"] == "-X1").unwrap();
+    let sides: Vec<(&str, &str)> = plug["parts"].as_array().unwrap().iter().map(|p| (p["number"].as_str().unwrap(), p["side"].as_str().unwrap())).collect();
+    assert_eq!(sides, [(part.as_str(), "male"), (part.as_str(), "female")]);
+    assert!(run(&mut s, "set_plug_contacts", json!({ "plug": "-X1", "pins": "1", "side": "left" })).unwrap_err().contains("Unknown side"));
 }

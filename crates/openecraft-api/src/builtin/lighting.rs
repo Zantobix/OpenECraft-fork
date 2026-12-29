@@ -12,6 +12,7 @@ use super::{add_ctx_commands, info, CtxSpec};
 use crate::builtin::common::{int_in, num_in, NO_LIMIT, NO_MAX};
 use crate::params::{optional, param, Args, Kind, Param};
 use crate::{Ctx, Info, Plugin, Registry};
+use openecraft_analysis::checks::unfixed;
 use openecraft_core::lighting::arrange::{self, Field};
 use openecraft_core::lighting::daylight;
 use openecraft_core::lighting::emergency::{self, EscapeRoute};
@@ -36,9 +37,9 @@ impl Plugin for Lighting {
     }
 
     fn register(&self, reg: &mut Registry) -> Result<(), String> {
-        reg.check("lighting", tr_const!("Lighting: rooms and luminaires"), |prj, _| Ok(lighting::problems(prj))).check_reads(READS, |rd| Ok(lighting::problems(&rd.view(READS))));
-        reg.check("emergency_lighting", tr_const!("Emergency lighting: escape routes, open areas and high-risk task areas"), |prj, _| Ok(emergency::problems(prj))).check_reads(READS, |rd| Ok(emergency::problems(&rd.view(READS))));
-        reg.check("daylight", tr_const!("Daylight: rooms that ask for a daylight factor"), |prj, _| Ok(daylight::problems(prj))).check_reads(READS, |rd| Ok(daylight::problems(&rd.view(READS))));
+        reg.check("lighting", tr_const!("Lighting: rooms and luminaires"), |prj, _| Ok(lighting::problems(prj))).check_reads(READS, |rd| Ok(lighting::problems(&rd.view(READS)))).check_trade("installation").check_stored().explain(tr_const!("The lighting calculation of a room cannot run as meant: the use or the required illuminance is missing or unknown, a luminaire has no light data, or furniture, a task area, an observer or a luminaire lies outside the room. Fix: enter the use of the room, give the luminaire a light distribution or a luminous flux, or move the object into the room.")).without_fix(unfixed::of("lighting"));
+        reg.check("emergency_lighting", tr_const!("Emergency lighting: escape routes, open areas and high-risk task areas"), |prj, _| Ok(emergency::problems(prj))).check_reads(READS, |rd| Ok(emergency::problems(&rd.view(READS)))).check_trade("installation").check_stored().explain(tr_const!("In emergency operation an escape route, an open area or a high-risk task area gets too little or too uneven light, or an exit, a bend or a door of the route has no emergency luminaire near it. Fix: add or move emergency luminaires, choose brighter ones, or lead the route through the rooms of its level.")).without_fix(unfixed::of("emergency_lighting"));
+        reg.check("daylight", tr_const!("Daylight: rooms that ask for a daylight factor"), |prj, _| Ok(daylight::problems(prj))).check_reads(READS, |rd| Ok(daylight::problems(&rd.view(READS)))).check_trade("installation").check_stored().explain(tr_const!("A room asks for a daylight factor it does not reach or has no window to the sky, or the place of the plot is missing for a calculation at a set moment. Fix: add or enlarge windows, lower the daylight factor asked for if the use of the room allows it, or enter latitude and longitude of the reference point.")).without_fix(unfixed::of("daylight"));
         add_ctx_commands(reg, CTX_COMMANDS)
     }
 }
@@ -316,8 +317,8 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         name: "set_weather",
         help: tr_const!("Gives the plot a year of weather for the daylight of the rooms over a year (calculate_daylight_year): the text of a weather file (EPW) with the radiation of the sun and of the sky in each of the 8760 hours of a year, or, where no file of the place is at hand, a year made up of clear, partly cloudy and overcast days at a latitude and a longitude, which is no weather of any place. The illuminance that half of the daylight hours of the year reach becomes that of the plot (set_daylight). Gives the daylight of the plot with the place of the year, its hours of sunshine and what it sends a plane on the ground"),
         params: &[
-            optional("content", Kind::Str, tr_const!("Text of the file")),
-            optional("file", Kind::Str, tr_const!("The name of that file")),
+            optional("content", Kind::Str, tr_const!("Text of the file")).no_file(),
+            optional("file", Kind::Str, tr_const!("The name of that file")).no_file(),
             optional("synthetic", Kind::Bool, tr_const!("A year without a file, made up of clear, partly cloudy and overcast days")),
             optional("latitude", Kind::Num, tr_const!("Latitude of the year without a file in degrees, north positive; without: that of the plot (with the longitude)")),
             optional("longitude", Kind::Num, tr_const!("Longitude of the year without a file in degrees, east positive")),
@@ -346,8 +347,8 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         help: tr_const!("Gives a part of the project the light distribution of its manufacturer from the text of an EULUMDAT (.ldt) or IES (.ies) file, or takes it away; the lighting calculation uses it for every luminaire with this part"),
         params: &[
             param("part", Kind::Str, tr_const!("Part number of the luminaire")),
-            optional("name", Kind::Str, tr_const!("Name of the file with its extension (.ldt or .ies)")),
-            optional("content", Kind::Str, tr_const!("Text of the file")),
+            optional("name", Kind::Str, tr_const!("Name of the file with its extension (.ldt or .ies)")).no_file(),
+            optional("content", Kind::Str, tr_const!("Text of the file")).no_file(),
             optional("remove", Kind::Bool, tr_const!("Take the light distribution away")),
         ],
         run: set_part_photometry,
@@ -1393,8 +1394,8 @@ fn set_part_photometry(ctx: &mut Ctx, a: &Args) -> Result<Value, String> {
 
 /// The light of part `number` of the project, as the commands answer.
 pub fn part_json(prj: &Project, number: &str) -> Value {
-    let Some(part) = prj.parts.iter().find(|p| p.number == number) else { return Value::Null };
-    let (light, source) = lighting::light_of(part);
+    let Some(part) = openecraft_core::parts::project_part(prj, number) else { return Value::Null };
+    let (light, source) = lighting::light_of(&part);
     let file = part.photometry.as_ref().map(|p| json!({ "name": p.name, "planes": p.c.len(), "angles": p.gamma.len(), "peak": p.max_intensity().round(), "power": p.power }));
     json!({ "part": part.number, "light": source.key(), "flux": light.map(|l| l.flux().round()), "photometry": file })
 }

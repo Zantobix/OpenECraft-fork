@@ -39,7 +39,7 @@ fn mounting_marks_follow_their_edits_and_ignore_the_rest() {
 #[test]
 fn translations_skips_the_source_language_and_follows_the_dictionary() {
     let (check, mut q) = (declared("translations"), CheckQueries::default());
-    let mut prj = Project { pages: Vec::new(), ..Project::default() };
+    let mut prj = Project { pages: Default::default(), ..Project::default() };
     prj.info.description = "Motor".into();
     // The source changed to a language that is still a target (the Languages pane allows it).
     prj.languages.source = "de".into();
@@ -55,7 +55,7 @@ fn translations_skips_the_source_language_and_follows_the_dictionary() {
 #[test]
 fn integration_reports_a_blocked_part_until_it_is_released() {
     let (check, mut q, mut prj) = (declared("integration"), CheckQueries::default(), Project::default());
-    prj.devices.insert("-K1".into(), DeviceData { parts: vec![PartRef { number: "P1".into(), count: 1, total: false }], ..Default::default() });
+    prj.devices.insert("-K1".into(), DeviceData { parts: vec![PartRef { number: "P1".into(), count: 1, total: false, ..Default::default() }], ..Default::default() });
     assert!(q.issues(&check, &prj, &Analysis::default()).unwrap().is_empty());
     let first = q.recomputed();
     prj.integration.items.entry("P1".into()).or_default().lifecycle = "obsolete".into();
@@ -104,9 +104,9 @@ fn a_changed_language_recomputes_the_texts() {
 
 #[test]
 fn a_check_of_a_plain_function_is_not_asked_and_is_global_unless_said() {
-    let mut q = CheckQueries::default();
-    let all = openecraft_analysis::checks::builtin();
-    let wrapped = all.iter().find(|c| c.name == "clamp_wires").unwrap();
+    let (mut q, mut reg) = (CheckQueries::default(), openecraft_core::ext::Registry::default());
+    reg.check("plain", "Plain", |_, _| Ok(Vec::new()));
+    let wrapped = &reg.checks[0];
     assert!(matches!(wrapped.reads, Reads::Everything) && q.issues(wrapped, &Project::default(), &Analysis::default()).is_none());
     assert_eq!(wrapped.scope, Scope::Global);
     assert_eq!(declared("climate").scope, Scope::Local);
@@ -133,6 +133,8 @@ fn the_standards_check_gives_its_issues_declared_and_follows_the_list_and_the_pa
     prj.standards.libraries.insert("nfpa".into(), frame("NFPA sheet"));
     prj.standards.libraries.insert("iec".into(), frame(&used));
     prj.standards.order = vec!["nfpa".into(), "iec".into()];
+    // The symbols keep General alone, so that only the frames are named.
+    prj.standards.kinds.insert("symbol".into(), Vec::new());
     let (check, mut q) = (declared("standards"), CheckQueries::default());
     let direct = (check.run)(&prj, &Analysis::default()).unwrap();
     assert_eq!(direct.len(), 1, "{direct:?}");
@@ -148,6 +150,57 @@ fn the_standards_check_gives_its_issues_declared_and_follows_the_list_and_the_pa
         page.frame = "NFPA sheet".into();
     }
     assert!(q.issues(&check, &prj, &Analysis::default()).unwrap().is_empty());
+}
+
+#[test]
+fn a_symbol_of_a_standard_that_changes_more_than_the_drawing_is_reported() {
+    use openecraft_core::symlib::{from_def, UserSymbol};
+    let mut prj = example("conveyor");
+    prj.standards.order = vec!["acme".into()];
+    let key = prj.pages.iter().flat_map(|p| &p.symbols).map(|s| s.library_key().to_string()).find(|k| openecraft_core::symbols::builtin(k).is_some_and(|d| d.pins.len() > 1 && d.bridges.is_empty())).unwrap();
+    let own = UserSymbol { key: key.clone(), ..from_def(openecraft_core::symbols::builtin(&key).unwrap(), &[]) };
+    prj.standards.libraries.entry("acme".into()).or_default().symbol.push(own.clone());
+    let (check, mut q) = (declared("standards"), CheckQueries::default());
+    let mut of_symbol = |prj: &Project| -> Vec<String> {
+        let found = q.issues(&check, prj, &Analysis::default()).unwrap();
+        found.iter().map(|i| i.message()).filter(|t| t.contains("it replaces")).collect()
+    };
+    assert!(of_symbol(&prj).is_empty(), "another drawing alone");
+    let changed = &mut prj.standards.libraries.get_mut("acme").unwrap().symbol[0];
+    changed.pins[0].pos.x += 2.5;
+    let texts = of_symbol(&prj);
+    assert!(texts.len() == 1 && texts[0].contains(&key) && texts[0].contains("acme") && texts[0].contains("connection points"), "{texts:?}");
+    prj.standards.libraries.get_mut("acme").unwrap().symbol[0] = UserSymbol { bridges: vec![(0, 1)], ..own };
+    let texts = of_symbol(&prj);
+    assert!(texts.len() == 1 && texts[0].contains("in another way"), "{texts:?}");
+}
+
+#[test]
+fn a_choice_whose_item_is_gone_from_every_standard_is_reported() {
+    let mut prj = example("conveyor");
+    prj.standards.kinds.insert("symbol".into(), Vec::new());
+    prj.standards.order = vec!["acme".into()];
+    let library = prj.standards.libraries.entry("acme".into()).or_default();
+    for kind in ["property_scheme", "check_scheme", "revision_style"] {
+        library.put(kind, "A", Some(serde_json::json!({ "name": "A" }))).unwrap();
+    }
+    library.put("revision_index_scheme", "A", Some(serde_json::json!({ "name": "A", "elements": [{ "kind": "counter", "width": 2 }] }))).unwrap();
+    let id = |prj: &Project, kind: &str| prj.id_of_key(kind, "A").unwrap();
+    prj.check_settings.scheme_id = id(&prj, "check_scheme");
+    prj.revision_marking.style = id(&prj, "revision_style");
+    prj.revision_marking.index_scheme = id(&prj, "revision_index_scheme");
+    let arrangement = id(&prj, "property_scheme");
+    prj.pages.iter_mut().flat_map(|p| p.symbols.iter_mut()).take(2).for_each(|s| s.scheme = arrangement.clone());
+    let (check, mut q) = (declared("standards"), CheckQueries::default());
+    assert!(q.issues(&check, &prj, &Analysis::default()).unwrap().is_empty());
+    // The folder of the standard is deleted by hand: nothing refuses it, so the check says it.
+    prj.standards.libraries.remove("acme");
+    let found = q.issues(&check, &prj, &Analysis::default()).unwrap();
+    let texts: Vec<String> = found.iter().map(|i| i.message()).collect();
+    assert_eq!(texts.len(), 4, "{texts:?}");
+    for part in ["2 symbols", "check scheme", "revision style", "revision index"] {
+        assert!(texts.iter().any(|t| t.contains(part)), "{part}: {texts:?}");
+    }
 }
 
 fn example(key: &str) -> Project {
@@ -203,9 +256,10 @@ fn the_cache_of_the_analysis_keeps_the_declared_checks_through_the_host() {
     let ran = cache.checks_mut().recomputed();
     prj.info.name.push('x');
     assert_eq!(run(&mut cache, &prj), first);
-    // Only the readability reads the project information: texts print it through their
-    // placeholders, so a new name can move a text onto another.
-    assert_eq!(cache.checks_mut().recomputed(), ran + 1, "only the readability ran again");
+    // Only four read the project information: texts print it through their placeholders, so a
+    // new name can move a text onto another (readability), rules of the scope Project check it
+    // (rule sets, grid operator), and it holds the settings of the project (pre-planning).
+    assert_eq!(cache.checks_mut().recomputed(), ran + 4, "only the checks that read the information ran again");
     prj.pages[0].description.push('x');
     run(&mut cache, &prj);
     assert!(cache.checks_mut().recomputed() > ran, "the checks that read the pages ran again");
@@ -299,7 +353,8 @@ fn the_fluid_and_process_check_is_kept_by_what_it_does_not_read_and_runs_again_a
 #[test]
 fn open_wire_ends_is_kept_by_an_unrelated_edit_and_runs_again_after_an_edit_of_a_page_or_a_frame() {
     let check = declared("open_wire_ends");
-    assert!(matches!(&check.reads, Reads::Declared(d) if d.areas == [Area::Pages, Area::Rest]));
+    // The connections of the pages tell whether a line belongs to nothing, so that its quick fix may delete it.
+    assert!(matches!(&check.reads, Reads::Declared(d) if d.areas == [Area::Pages, Area::Rest, Area::Open]));
     let mut prj = example("conveyor");
     let mut cache = QueryDb::default();
     let first = ask(&mut cache, &check, &prj);

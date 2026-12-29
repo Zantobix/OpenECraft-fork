@@ -38,7 +38,7 @@ pub fn structured_bench_project(pages: usize, seed: u64) -> Project {
 }
 
 fn bench(pages: usize, seed: u64, structured: bool) -> Project {
-    let mut prj = Project { pages: Vec::new(), ..Default::default() };
+    let mut prj = Project { pages: Default::default(), ..Default::default() };
     prj.info = ProjectInfo { name: format!("Benchmark {pages} pages"), company: "OpenECraft".into(), creator: "OpenECraft".into(), date: "2026-11-30".into(), revision: "A".into(), ..Default::default() };
     prj.apply_preset(crate::potentials::Preset::Iec60204);
     prj.wire_colors = true;
@@ -95,7 +95,7 @@ fn bench(pages: usize, seed: u64, structured: bool) -> Project {
         }
     }
     for (tag, part) in &parts {
-        prj.devices.insert(tag.clone(), DeviceData { parts: vec![PartRef { number: part.to_string(), count: 1, total: false }], ..Default::default() });
+        prj.devices.insert(tag.clone(), DeviceData { parts: vec![PartRef { number: part.to_string(), count: 1, total: false, ..Default::default() }], ..Default::default() });
     }
     for (tag, designation) in further {
         prj.devices.entry(tag).or_default().values.insert(crate::structure::FURTHER_DESIGNATIONS.into(), designation);
@@ -120,9 +120,40 @@ fn bench(pages: usize, seed: u64, structured: bool) -> Project {
             ..Default::default()
         });
         let wires = prj.pages[page].wires.iter().filter(|w| w.a == p(260.0, 104.0) && w.b == p(260.0, 176.0)).map(|w| w.id).collect();
-        crate::ops::assign_cores(&mut prj, page, &wires, &tag);
+        let cores = crate::ops::cores_for(&mut prj, page, &wires, &tag);
+        crate::line::put_cores(&mut prj, &cores);
     }
     number_wires(&mut prj);
+    crate::line::migrate(&mut prj);
+    prj
+}
+
+/// The demo project with its schematic pages copied until it has at least `pages` pages (whole
+/// copies of all of them); every copy gets new ids and device tags of its own (`=C1-K1`, not
+/// placed in the panel). The benchmark projects of the speed budgets (roadmap 1.1) and of the
+/// `scale` example of `openecraft-api`, the reference by decision 0.12.
+pub fn scale_project(pages: usize) -> Project {
+    let mut prj = demo_project();
+    let templates: Vec<_> = prj.pages.iter().filter(|p| p.kind == PageKind::Schematic).cloned().collect();
+    let mut n = 0;
+    while prj.pages.len() < pages {
+        n += 1;
+        for t in &templates {
+            let mut p = t.clone();
+            p.id = prj.new_id();
+            p.name = format!("{}.{n}", t.name);
+            p.function = format!("C{n}");
+            // Everything on it, as with any copied page: an edit of an object whose id is there twice is refused.
+            crate::options::item_ids_mut(&mut p, |id| *id = prj.new_id());
+            for s in &mut p.symbols {
+                if s.tag.starts_with('-') {
+                    s.set_tag(format!("=C{n}{}", s.tag));
+                }
+            }
+            prj.pages.push(p);
+        }
+    }
+    prj.normalize();
     prj
 }
 
@@ -139,7 +170,7 @@ const BIG_CELLS: usize = 100;
 /// texts and a reference drawing of 20,000 lines and circles on a black layer, in a grid
 /// of [`BIG_CELLS`] × [`BIG_CELLS`] cells. `seed` varies the symbols.
 pub fn big_page_project(seed: u64) -> Project {
-    let mut prj = Project { pages: Vec::new(), ..Default::default() };
+    let mut prj = Project { pages: Default::default(), ..Default::default() };
     prj.info = ProjectInfo { name: "Benchmark page of 100,000 entities".into(), company: "OpenECraft".into(), creator: "OpenECraft".into(), date: "2026-12-07".into(), revision: "A".into(), ..Default::default() };
     prj.apply_preset(crate::potentials::Preset::Iec60204);
     let page = add_page(&mut prj, "1", "Dense page", PageKind::Schematic);
@@ -167,6 +198,61 @@ pub fn big_page_project(seed: u64) -> Project {
     let mut r = RefDrawing { id: prj.new_id(), name: "Floor plan".into(), at: p(20.0, 810.0), fade: 60, ..Default::default() };
     crate::ref_drawing::load(&mut r, "floor plan.dxf", &dxf.join("\n")).expect("the generated drawing reads");
     prj.pages[page].graphics_mut().ref_drawings_mut().push(r);
+    prj
+}
+
+/// Pages of the project of [`layout_bench_project`]: the large panel layout of the 3D view
+/// benchmark (roadmap 1.18).
+pub const LAYOUT_BENCH_PAGES: usize = 500;
+
+/// Enclosures of the panel layout of [`layout_bench_project`]: their part, the width of their
+/// mounting plate inside the duct frame, the heights of the rails and of the ducts between them.
+const LAYOUT_CABINET: &str = "GEN.TS-1200X2000X600";
+const LAYOUT_PLATE: f32 = 1150.0;
+const LAYOUT_RAILS: [f32; 6] = [300.0, 560.0, 820.0, 1080.0, 1340.0, 1600.0];
+const LAYOUT_DUCTS: [f32; 7] = [170.0, 430.0, 690.0, 950.0, 1210.0, 1470.0, 1730.0];
+/// Enclosures bayed side by side to a line-up.
+const LAYOUT_LINEUP: usize = 5;
+
+/// [`bench_project`] of `pages` pages with a panel layout: all of its devices side by side on
+/// the rails of enclosures of 1200 × 2000 mm with a duct frame and ducts between the rails,
+/// in the order of the pages (so that the wires of a page stay in one enclosure), a new
+/// enclosure where one is full, five of them bayed to a line-up. The large panel layout of
+/// the 3D view benchmark (`benches/view3d.rs` of `openecraft-canvas`, roadmap 1.18).
+pub fn layout_bench_project(pages: usize, seed: u64) -> Project {
+    let mut prj = bench_project(pages, seed);
+    prj.info.name = format!("Benchmark panel layout of {pages} pages");
+    let db = PartsDb::default();
+    for part in [LAYOUT_CABINET, crate::panel::RAIL_PART, crate::panel::DUCT_PART] {
+        crate::parts::ensure_in_project(&mut prj, &db, part);
+    }
+    let mut tags: Vec<String> = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for sym in prj.pages.iter().flat_map(|pg| &pg.symbols) {
+        if prj.devices.contains_key(&sym.tag) && seen.insert(sym.tag.clone()) {
+            tags.push(sym.tag.clone());
+        }
+    }
+    let mut enc: Option<usize> = None;
+    let (mut rail, mut x) = (LAYOUT_RAILS.len(), 0.0);
+    for tag in &tags {
+        let (w, h) = crate::panel::device_size(&prj, tag).map_or((40.0, 40.0), |d| (d.w, d.h));
+        if x + w > LAYOUT_PLATE - 60.0 {
+            (rail, x) = (rail + 1, 70.0);
+        }
+        if enc.is_none() || rail >= LAYOUT_RAILS.len() {
+            let n = prj.layout.enclosures.len();
+            let e = super::cabinets::enclosure(&mut prj, LAYOUT_CABINET, &format!("+L{}", n + 1));
+            super::cabinets::ducts_and_rails(&mut prj, e, LAYOUT_PLATE, &LAYOUT_RAILS, &LAYOUT_DUCTS);
+            if !n.is_multiple_of(LAYOUT_LINEUP) {
+                prj.layout.enclosures[e].bayed_to = prj.layout.enclosures[e - 1].id;
+            }
+            (enc, rail, x) = (Some(e), 0, 70.0);
+        }
+        let e = enc.expect("an enclosure");
+        crate::panel::place_device(&mut prj, e, tag, p(x, LAYOUT_RAILS[rail] - h / 2.0));
+        x += crate::panel::snap(w + 10.0);
+    }
     prj
 }
 

@@ -1,27 +1,9 @@
 use super::*;
+use super::super::test_steps::{one_step_of_any_name, project};
 use crate::session::Session;
 use openecraft_api::Plugins;
-use openecraft_core::model::Project;
+use openecraft_integration::integration::Profile;
 use serde_json::Value;
-
-fn project(session: &Session) -> Project {
-    Project::clone(&session.prj)
-}
-
-/// Runs `f`, checks that it wrote one undo step that takes the project back exactly, and redoes it.
-fn one_step<R>(session: &mut Session, f: impl FnOnce(&mut Session) -> R) -> R {
-    let before = project(session);
-    let rev = session.history.rev;
-    let r = f(session);
-    let after = project(session);
-    assert_ne!(after, before, "the step changed the project");
-    assert_eq!(session.history.rev, rev + 1, "one undo step");
-    session.undo();
-    assert_eq!(project(session), before);
-    session.redo();
-    assert_eq!(project(session), after);
-    r
-}
 
 fn plugins() -> Plugins {
     Plugins::new(Vec::<String>::new())
@@ -54,35 +36,43 @@ fn changed_file(session: &mut Session) -> String {
 }
 
 #[test]
-fn drawing_the_pane_writes_nothing() {
-    let ctx = egui::Context::default();
-    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+fn drawing_the_pane_writes_nothing_and_needs_no_app() {
     let mut prj = openecraft_core::sample::demo_project();
     prj.integration.profiles.push(profile("SAP"));
-    app.replace_project(prj, None);
-    let text = changed_file(&mut app.session);
-    app.integration_review("pdm", "file.json", text);
-    let (before, rev) = (project(&app.session), app.session.history.rev);
+    let mut session = Session::new(prj, None);
+    let text = changed_file(&mut session);
+    let connector = CONNECTORS.iter().position(|c| c.id == "pdm").unwrap();
+    let mut st = IntegrationUi { connector, ..Default::default() };
+    st.import = Some(Import { connector, name: "file.json".into(), text, mapping: Default::default(), preview: Ok(Preview::default()), rev: u64::MAX, checked: Default::default() });
+    let (before, rev) = (project(&session), session.history.rev);
+    let ctx = egui::Context::default();
     for tab in [Tab::Exchange, Tab::Profiles, Tab::Linked, Tab::Log] {
-        app.integration_ui.tab = tab;
+        st.tab = tab;
         for _ in 0..2 {
-            ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200., 900.))), ..Default::default() }, |ui| app.integration_pane(ui)).drop_without_applying_deltas();
-            app.session.commit(true);
+            let mut out = None;
+            ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200., 900.))), ..Default::default() }, |ui| out = Some(integration_pane(&mut session, &plugins(), &mut st, ui))).drop_without_applying_deltas();
+            let out = out.unwrap();
+            assert!(out.actions.is_empty() && out.error.is_none());
+            session.commit(true);
         }
     }
-    assert_eq!(app.session.history.rev, rev);
-    assert_eq!(project(&app.session), before);
+    // The review read the file: the changed document number is one change to take over.
+    let imp = st.import.as_ref().unwrap();
+    assert_eq!(imp.rev, session.history.rev);
+    assert!(!imp.preview.as_ref().unwrap().changes.is_empty());
+    assert_eq!(session.history.rev, rev);
+    assert_eq!(project(&session), before);
 }
 
 #[test]
 fn every_click_is_one_step() {
     let mut session = session();
-    one_step(&mut session, |s| step(s, Step::AddProfile(" SAP ".into(), "erp"))).unwrap();
+    one_step_of_any_name(&mut session, |s| step(s, Step::AddProfile(" SAP ".into(), "erp"))).unwrap();
     assert_eq!(session.prj.integration.profiles, [profile("SAP")]);
-    one_step(&mut session, |s| step(s, Step::AddProfile("Other".into(), "pdm"))).unwrap();
-    one_step(&mut session, |s| step(s, Step::RemoveProfile(0, "SAP".into()))).unwrap();
+    one_step_of_any_name(&mut session, |s| step(s, Step::AddProfile("Other".into(), "pdm"))).unwrap();
+    one_step_of_any_name(&mut session, |s| step(s, Step::RemoveProfile(0, "SAP".into()))).unwrap();
     assert_eq!(session.prj.integration.profiles.len(), 1);
-    let text = one_step(&mut session, |s| step(s, Step::Export(pdm(), "2026-12-07".into()))).unwrap();
+    let text = one_step_of_any_name(&mut session, |s| step(s, Step::Export(pdm(), "2026-12-07".into()))).unwrap();
     let Done::Text(text) = text else { panic!("the text of the file") };
     assert!(text.contains("documents"));
     assert_eq!(session.prj.integration.log.len(), 1);
@@ -110,7 +100,7 @@ fn a_profile_with_an_odd_name_of_an_old_file_is_removed_by_its_row() {
     let mut prj = project(&session);
     prj.integration.profiles = vec![profile(" SAP"), profile(" SAP")];
     session = Session::new(prj, None);
-    one_step(&mut session, |s| step(s, Step::RemoveProfile(1, " SAP".into()))).unwrap();
+    one_step_of_any_name(&mut session, |s| step(s, Step::RemoveProfile(1, " SAP".into()))).unwrap();
     assert_eq!(session.prj.integration.profiles, [profile(" SAP")]);
 }
 
@@ -160,7 +150,7 @@ fn an_import_is_one_step() {
     session.analysis_now(&plugins());
     let preview = integration::import(&session.prj, &session.analysis, pdm(), &text, &Default::default()).unwrap();
     assert_eq!(preview.changes.len(), 1, "{:?}", preview.changes);
-    let n = one_step(&mut session, |s| step(s, Step::Apply(pdm(), preview.changes.clone(), "2026-12-07".into()))).unwrap();
+    let n = one_step_of_any_name(&mut session, |s| step(s, Step::Apply(pdm(), preview.changes.clone(), "2026-12-07".into()))).unwrap();
     assert_eq!(n, Done::Count(1));
     assert_eq!(session.prj.integration.project.number, "DOC-100");
     assert_eq!(session.prj.integration.log.last().map(|e| e.count), Some(1));

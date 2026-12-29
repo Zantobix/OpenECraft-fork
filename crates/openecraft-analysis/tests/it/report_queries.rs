@@ -67,7 +67,7 @@ fn a_change_of_the_layout_changes_the_table() {
 }
 
 #[test]
-fn wrapped_reports_equal_the_direct_run_on_the_examples() {
+fn every_report_equals_its_direct_run_on_the_examples() {
     let reports = builtin();
     for e in openecraft_core::sample::EXAMPLES {
         let prj = (e.build)();
@@ -76,18 +76,23 @@ fn wrapped_reports_equal_the_direct_run_on_the_examples() {
             let direct = (r.run)(&prj, &an).unwrap_or_default();
             assert_eq!(*an.report(&prj, ReportId::new(&r.name)).unwrap(), direct, "{} in {}", r.name, e.key);
         }
+        assert!(an.reports_undeclared().is_empty(), "{}: {:?}", e.key, an.reports_undeclared());
     }
 }
 
 #[test]
 fn a_wrapped_report_is_computed_again_with_every_analysis() {
-    let reports = builtin();
+    let mut reports = builtin();
+    // As a plugin gives one that does not declare its reads.
+    for r in reports.iter_mut().filter(|r| r.name == ReportKind::HoseList.name()) {
+        (r.reads, r.areas, r.stamp, r.key) = (None, Vec::new(), None, None);
+    }
     let prj = example("conveyor");
     let mut cache = QueryDb::default();
     let (first, second) = (analysis(&prj, &mut cache, &reports), analysis(&prj, &mut cache, &reports));
-    let revisions = ReportId::new(ReportKind::RevisionOverview.name());
-    let a = first.report(&prj, revisions).unwrap();
-    let b = second.report(&prj, revisions).unwrap();
+    let hoses = ReportId::new(ReportKind::HoseList.name());
+    let a = first.report(&prj, hoses).unwrap();
+    let b = second.report(&prj, hoses).unwrap();
     assert_eq!(a, b);
     // Computed again, but an equal table stays the same one (early cut-off).
     assert!(Arc::ptr_eq(&a, &b));
@@ -442,7 +447,7 @@ fn report_blocks_generated_with_one_analysis_take_the_tables_of_the_project_it_w
     assert!(dc.len() > 1, "a page for every device, {}", dc.len());
     prj.pages.retain(|p| !of(p, "DC"));
     dc.remove(0);
-    prj.pages.splice(0..0, dc);
+    dc.into_iter().rev().for_each(|pg| prj.pages.insert(0, pg));
     let mut cache = QueryDb::default();
     let an = analysis(&prj, &mut cache, &reports);
     let before = prj.clone();
@@ -468,16 +473,36 @@ fn two_blocks_of_one_report_compute_its_table_once() {
     assert_eq!(an.reports_computed(), 1);
 }
 
-/// The reports of the third batch of E3 that declare their reads (`reads_everything.txt`).
-const E3_REPORTS: [ReportKind; 2] = [ReportKind::ElectroFluid, ReportKind::PotentialList];
+/// The reports of the third batch of E3 that declare their reads.
+const E3_REPORTS: [ReportKind; 13] = [
+    ReportKind::ElectroFluid,
+    ReportKind::PotentialList,
+    ReportKind::Marking,
+    ReportKind::BillOfMaterials,
+    ReportKind::BoardOverview,
+    ReportKind::CableDiagram,
+    ReportKind::CableOverview,
+    ReportKind::Selectivity,
+    ReportKind::TemperatureRise,
+    ReportKind::ShortCircuit,
+    ReportKind::PanelWiring,
+    ReportKind::InstallationCircuits,
+    ReportKind::PlugDiagram,
+];
 
 /// The first example in which the table of `k` has rows.
 fn example_with_rows(k: ReportKind) -> Project {
+    // No example has final circuits of an installation in its schematic.
+    if k == ReportKind::InstallationCircuits {
+        return crate::design_crate::installation::with_schematic().0;
+    }
     let e = openecraft_core::sample::EXAMPLES
         .iter()
         .find(|e| {
             let prj = (e.build)();
-            !analysis(&prj, &mut QueryDb::default(), &builtin()).report(&prj, k).unwrap().rows.is_empty()
+            let table = analysis(&prj, &mut QueryDb::default(), &builtin()).report(&prj, k).unwrap();
+            // The panel wiring needs a routed wire, which names its enclosure.
+            if k == ReportKind::PanelWiring { table.rows.iter().any(|r| !r[0].is_empty()) } else { !table.rows.is_empty() }
         })
         .unwrap_or_else(|| panic!("an example with rows in {k:?}"));
     (e.build)()
@@ -512,13 +537,43 @@ fn the_fluid_and_potential_reports_equal_their_full_computation() {
 /// An edit of what `k` reads outside the pages (the project without them) that changes its table.
 fn edit_own_area(k: ReportKind, prj: &mut Project, table: &openecraft_core::table::Table) {
     match k {
-        ReportKind::ElectroFluid => prj.fluid.links.entry(table.rows[0][0].clone()).or_default().push("-X999".into()),
+        ReportKind::ElectroFluid => prj.fluid.links.entry(table.rows[0][0].as_str().into()).or_default().push("-X999".into()),
         ReportKind::PotentialList => {
             let name = table.rows[0][0].clone();
             match prj.potentials.iter_mut().find(|p| p.name == name) {
                 Some(p) => p.voltage = "999 V".into(),
                 None => prj.potentials.push(openecraft_core::model::potentials::PotentialDef { name, voltage: "999 V".into(), ..Default::default() }),
             }
+        }
+        ReportKind::Marking => prj.marking.device_material = "X999".into(),
+        ReportKind::BillOfMaterials => prj.parts.iter_mut().for_each(|p| p.description.push('x')),
+        ReportKind::CableDiagram | ReportKind::CableOverview => prj.cables.iter_mut().for_each(|c| c.tag.push('9')),
+        ReportKind::TemperatureRise => prj.layout.enclosures.iter_mut().for_each(|e| e.name.push('x')),
+        // The parts leave their devices out of the overview.
+        ReportKind::BoardOverview => prj.parts.iter_mut().for_each(|p| p.tech_data.push_str("\nDistribution board overview: Hide")),
+        // The rated current of a circuit is that of the part of its protective device.
+        ReportKind::InstallationCircuits => prj.devices.get_mut(&table.rows[0][1]).unwrap().parts.clear(),
+        // A diversity factor of the project instead of the rated one.
+        ReportKind::LoadCalculation => prj.electrical.diversity = 0.5,
+        // The currents and the capacity come from the parts of the devices.
+        ReportKind::PowerSupplyBudget => prj.devices.values_mut().for_each(|d| d.parts.clear()),
+        ReportKind::PanelWiring => prj.layout.enclosures.iter_mut().for_each(|e| e.name.push('x')),
+        ReportKind::Inspection => assert!(openecraft_core::inspection::set(prj, &table.rows[0][0], openecraft_core::inspection::Field::Remark, "checked twice").unwrap()),
+        ReportKind::InspectionSources => assert!(openecraft_core::inspection::set_source(prj, &table.rows[0][0], openecraft_core::inspection::SourceField::Remark, "checked twice").unwrap()),
+        // The cross references of the pins take the columns of the default frame.
+        ReportKind::PlugDiagram => {
+            let mut frame = openecraft_core::frame::find(prj, openecraft_core::frame::DEFAULT);
+            (frame.name, frame.columns, frame.rows) = ("Plant 3x2".into(), 3, 2);
+            prj.forms.frames.push(frame);
+            prj.forms.default_frame = "Plant 3x2".into();
+            prj.pages.iter_mut().for_each(|pg| pg.frame.clear());
+        }
+        ReportKind::ShortCircuit
+        | ReportKind::Selectivity
+        | ReportKind::AssemblyRatings
+        | ReportKind::InspectionSummary => {
+            let s = &mut prj.electrical.supply;
+            (s.voltage, s.ik_max, s.ik_min) = (s.voltage + 10.0, s.ik_max * 0.5, s.ik_min * 0.5);
         }
         _ => unreachable!(),
     }
@@ -583,8 +638,171 @@ fn the_device_list_declares_its_reads_and_gives_the_table_of_its_function() {
     }
 }
 
+/// The built-in reports that were the last to read everything, each with an edit
+/// of what it reads that changes its table.
+type LastReport = (ReportKind, fn(&mut Project));
+const LAST_REPORTS: [LastReport; 10] = [
+    (ReportKind::HoseList, |prj| prj.pages.iter_mut().flat_map(|p| p.wires.iter_mut()).for_each(|w| w.cross_section = "99 mm".into())),
+    (ReportKind::HarnessData, |prj| prj.harnesses.iter_mut().for_each(|h| h.description.push('x'))),
+    (ReportKind::FluidNetlist, |prj| prj.pages.iter_mut().flat_map(|p| p.wires.iter_mut()).for_each(|w| w.cross_section = "99 mm".into())),
+    (ReportKind::Bonding, |prj| prj.field.bonds.push(openecraft_core::model::field::Bond { a: "MET".into(), b: "+ZZ".into(), ..Default::default() })),
+    (ReportKind::RevisionOverview, |prj| prj.pages[0].description.push_str(" changed")),
+    (ReportKind::Climate, |prj| prj.layout.enclosures.iter_mut().for_each(|e| e.name.push('x'))),
+    (ReportKind::DrillingPattern, |prj| prj.layout.enclosures.iter_mut().for_each(|e| e.name.push('x'))),
+    (ReportKind::DuctsRailsTotals, |prj| prj.layout.enclosures.iter_mut().flat_map(|e| e.items.iter_mut()).for_each(|i| i.part.push('9'))),
+    (ReportKind::FieldRouting, |prj| prj.cables.iter_mut().for_each(|c| c.tag.push('9'))),
+    (ReportKind::DuctFill, |prj| prj.layout.duct_fill_limit += 5.0),
+];
+
+#[test]
+fn the_last_reports_that_read_everything_are_kept_by_what_they_do_not_read_and_follow_what_they_read() {
+    let reports = builtin();
+    for (k, edit) in LAST_REPORTS {
+        assert!(reports.iter().find(|r| r.name == k.name()).unwrap().reads.is_some(), "{k:?} declares its reads");
+        let mut prj = match k {
+            ReportKind::Bonding | ReportKind::FieldRouting => with_a_plant(),
+            ReportKind::HarnessData => openecraft_core::sample::demo_project(),
+            ReportKind::RevisionOverview => with_a_released_revision(),
+            _ => example_with_rows(k),
+        };
+        let mut cache = QueryDb::default();
+        let first = analysis(&prj, &mut cache, &reports);
+        let before = first.report(&prj, k).unwrap();
+        assert!(k == ReportKind::RevisionOverview || !before.rows.is_empty(), "{k:?}");
+
+        // The information, the report blocks and the counter of ids are not read, nor are the pages by the reports of
+        // the layout and the field.
+        prj.info.name.push('x');
+        prj.report_blocks.push(Default::default());
+        prj.next_id += 10;
+        if matches!(k, ReportKind::Bonding | ReportKind::DuctsRailsTotals | ReportKind::FieldRouting | ReportKind::DuctFill) {
+            prj.pages[0].description.push('x');
+        }
+        let an = analysis(&prj, &mut cache, &reports);
+        assert!(Arc::ptr_eq(&before, &an.report(&prj, k).unwrap()), "{k:?}");
+        assert_eq!(an.reports_computed(), 1, "{k:?}");
+
+        edit(&mut prj);
+        let an = analysis(&prj, &mut cache, &reports);
+        assert_ne!(before.rows, an.report(&prj, k).unwrap().rows, "{k:?}");
+        assert_eq!(an.reports_computed(), 2, "{k:?}");
+        same_as_the_function(&prj, &an, &reports, &[k], "its edited example");
+    }
+}
+
+#[test]
+fn the_harness_data_shows_what_the_harness_sets_and_otherwise_what_the_panel_wiring_has() {
+    use openecraft_core::model::harness::End;
+    use openecraft_core::model::panel::{Termination, WireTermination};
+    let reports = builtin();
+    let mut prj = openecraft_core::sample::demo_project();
+    let mut cache = QueryDb::default();
+    let mut before = analysis(&prj, &mut cache, &reports).report(&prj, ReportKind::HarnessData).unwrap();
+    let row = before.rows.iter().position(|r| r[2].starts_with("-S1:")).unwrap();
+    let (at, to) = (before.rows[row][2].clone(), before.rows[row][3].clone());
+    let ring = |strip: &str| format!("strip {strip} mm, Ring terminal red / ");
+    let end = |terminal: &str, strip: f32| End { device: "-S1".into(), terminal: terminal.into(), strip, ..Default::default() };
+    // A termination chosen for this wire alone, and what the harness sets for its device, each value on its own.
+    let chosen = WireTermination { at: at.as_str().into(), to: to.as_str().into(), kind: Termination::Ring, sleeve: 0.0, cut: 0.0 };
+    prj.layout.terminations.retain(|t| !(t.at == chosen.at && t.to == chosen.to));
+    prj.layout.terminations.push(chosen);
+    let mut shown = |prj: &Project| {
+        let an = analysis(prj, &mut cache, &reports);
+        let after = an.report(prj, ReportKind::HarnessData).unwrap();
+        assert_ne!(before.rows, after.rows);
+        same_as_the_function(prj, &an, &reports, &[ReportKind::HarnessData], "the end treatment");
+        before = after;
+        before.rows[row][7].clone()
+    };
+    let text = shown(&prj);
+    let strip = text.strip_prefix("strip ").and_then(|t| t.split_once(' ')).unwrap().0.to_string();
+    assert!(text.starts_with(&ring(&strip)) && strip != "4", "{text}");
+    prj.harnesses[0].ends = vec![end("", 4.0)];
+    let text = shown(&prj);
+    assert!(text.starts_with(&ring("4")), "{text}");
+    prj.harnesses[0].ends = vec![end("RING-M4", 0.0)];
+    let text = shown(&prj);
+    assert!(text.starts_with(&format!("strip {strip} mm, RING-M4 / ")), "{text}");
+    prj.harnesses[0].ends = vec![end("RING-M4", 4.0)];
+    let text = shown(&prj);
+    assert!(text.starts_with("strip 4 mm, RING-M4 / "), "{text}");
+    // The other end follows the ferrules of the layout.
+    prj.layout.ferrules = !prj.layout.ferrules;
+    shown(&prj);
+}
+
+/// The demo with its cabinet and its motor placed in a plant, joined by a tray.
+fn with_a_plant() -> Project {
+    use openecraft_core::model::field::{Node, Place, Segment, SegmentKind};
+    let mut prj = openecraft_core::sample::demo_project();
+    let (cab, motor, tray) = (prj.new_id(), prj.new_id(), prj.new_id());
+    prj.field.nodes = vec![Node { id: cab, name: "CAB".into(), x: 0.0, y: 0.0, z: 0.0 }, Node { id: motor, name: "M".into(), x: 10.0, y: 0.0, z: 0.0 }];
+    prj.field.segments.push(Segment { id: tray, name: "T1".into(), a: cab, b: motor, kind: SegmentKind::Tray, ..Default::default() });
+    prj.field.places = vec![Place { tag: "+CAB1".into(), node: cab, ..Default::default() }, Place { tag: "-M1".into(), node: motor, ..Default::default() }];
+    prj
+}
+
+/// The demo with two released revisions, a page changed after each.
+fn with_a_released_revision() -> Project {
+    let mut prj = openecraft_core::sample::demo_project();
+    for name in ["A", "B"] {
+        openecraft_core::revision::create(&mut prj, name, "2026-12-23", "", "", false);
+        prj.pages[1].description.push_str(name);
+    }
+    prj
+}
+
+#[test]
+fn the_revision_overview_follows_the_revision_the_changes_are_marked_since() {
+    let reports = builtin();
+    let k = ReportKind::RevisionOverview;
+    let mut prj = with_a_released_revision();
+    let mut cache = QueryDb::default();
+    let before = analysis(&prj, &mut cache, &reports).report(&prj, k).unwrap();
+    assert!(!before.rows.is_empty());
+    openecraft_core::revision::set_marking(&mut prj, None, Some("A")).unwrap();
+    let an = analysis(&prj, &mut cache, &reports);
+    assert_ne!(before.rows, an.report(&prj, k).unwrap().rows, "both changes of the page since A");
+    same_as_the_function(&prj, &an, &reports, &[k], "the demo marked since A");
+}
+
+/// The host sets the issues of an analysis after it was built: a report that reads them follows also on one analysis.
+#[test]
+fn a_report_that_reads_the_issues_follows_those_set_on_an_analysis_asked_before() {
+    use openecraft_core::table::Table;
+    let mut reports = builtin();
+    let rows = |issues: &[openecraft_core::issue::Issue]| Table { rows: issues.iter().map(|i| vec![i.message()]).collect(), ..Default::default() };
+    reports.push(Report {
+        name: "found".into(),
+        title: openecraft_core::params::Text::Borrowed("Found"),
+        keywords: Vec::new(),
+        run: Arc::new(move |_, an| Ok(rows(&an.issues))),
+        reads: Some(Arc::new(move |rd| Ok(rows(rd.issues())))),
+        areas: vec![Area::Issues],
+        stamp: None,
+        key: None,
+    });
+    let mut prj = example("conveyor");
+    let mut cache = QueryDb::default();
+    let id = ReportId::new("found");
+    let mut an = analysis(&prj, &mut cache, &reports);
+    assert!(an.report(&prj, id).unwrap().rows.is_empty());
+    let found = vec![openecraft_core::issue::Issue::plain(openecraft_core::issue::Severity::Error, "Found".to_string(), None)];
+    an.issues = found.clone();
+    let table = an.report(&prj, id).unwrap();
+    assert_eq!(table.rows, [["Found"]]);
+    assert_eq!(an.reports_computed(), 2);
+    // Another analysis whose checks find the same keeps the table.
+    prj.pages[0].description.push('x');
+    let mut an = analysis(&prj, &mut cache, &reports);
+    an.issues = found;
+    assert!(Arc::ptr_eq(&table, &an.report(&prj, id).unwrap()));
+    assert_eq!(an.reports_computed(), 2);
+    assert!(an.reports_undeclared().is_empty());
+}
+
 /// The reports that run from a definition shipped with the program (`report_def::shipped`).
-const SHIPPED: [ReportKind; 11] = [
+const SHIPPED: [ReportKind; 17] = [
     ReportKind::PlcAssignment,
     ReportKind::TubingList,
     ReportKind::PctLoops,
@@ -596,6 +814,12 @@ const SHIPPED: [ReportKind; 11] = [
     ReportKind::TerminalLineup,
     ReportKind::RoutingList,
     ReportKind::BundleList,
+    ReportKind::AssemblyRatings,
+    ReportKind::Inspection,
+    ReportKind::InspectionSummary,
+    ReportKind::InspectionSources,
+    ReportKind::LoadCalculation,
+    ReportKind::PowerSupplyBudget,
 ];
 
 #[test]
@@ -628,6 +852,9 @@ fn the_shipped_definitions_are_kept_by_what_they_do_not_read_and_follow_what_the
             ReportKind::RoutingList => prj.layout.enclosures.iter_mut().for_each(|e| e.name.push('9')),
             // The devices are no longer placed: their routes and bundles are gone.
             ReportKind::BundleList => prj.pages.iter_mut().flat_map(|p| p.symbols.iter_mut()).for_each(|s| s.tag.push('9')),
+            ReportKind::AssemblyRatings | ReportKind::Inspection | ReportKind::InspectionSummary | ReportKind::InspectionSources | ReportKind::LoadCalculation | ReportKind::PowerSupplyBudget => {
+                edit_own_area(k, &mut prj, &before)
+            }
             _ => prj.pct_loops.push(openecraft_core::process::PctLoop { name: "E5".into(), ..Default::default() }),
         }
         let an = analysis(&prj, &mut cache, &reports);
@@ -810,6 +1037,14 @@ fn defs() -> Vec<openecraft_core::forms::ReportDef> {
         def("bundles", ReportRoot::Bundle, &["name", "items", "contents"]),
         def("field_cables", ReportRoot::FieldCable, &["cable", "route", "length"]),
         def("bonding", ReportRoot::Bonding, &["from", "kind", "if(point, state, part)"]),
+        def("safety", ReportRoot::Safety, &["function", "kind", "pl", "met"]),
+        def("rule_checks", ReportRoot::RuleCheck, &["set", "rule", "violations"]),
+        def("inspected_circuits", ReportRoot::InspectionCircuit, &["circuit", "rated", "continuity", "verdict"]),
+        def("inspected_sources", ReportRoot::InspectionSource, &["source", "voltage", "verdict"]),
+        def("inspection_items", ReportRoot::InspectionItem, &["item", "kind", "value"]),
+        def("loads", ReportRoot::Load, &["device", "kind", "power", "current"]),
+        def("power_supply_loads", ReportRoot::PowerSupplyLoad, &["supply", "device", "kind", "utilisation"]),
+        def("assemblies", ReportRoot::Assembly, &["name", "voltage", "load", "ik"]),
     ]
 }
 
@@ -893,6 +1128,14 @@ fn what_the_formats_of_a_definition_read_is_in_its_areas() {
                             "bundle" => root_areas(&ReportRoot::Bundle).to_vec(),
                             "field_cable" => root_areas(&ReportRoot::FieldCable).to_vec(),
                             "bonding" => root_areas(&ReportRoot::Bonding).to_vec(),
+                            "safety" => root_areas(&ReportRoot::Safety).to_vec(),
+                            "rule_check" => root_areas(&ReportRoot::RuleCheck).to_vec(),
+                            "inspection_circuit" => root_areas(&ReportRoot::InspectionCircuit).to_vec(),
+                            "inspection_source" => root_areas(&ReportRoot::InspectionSource).to_vec(),
+                            "inspection_item" => root_areas(&ReportRoot::InspectionItem).to_vec(),
+                            "load" => root_areas(&ReportRoot::Load).to_vec(),
+                            "power_supply_load" => root_areas(&ReportRoot::PowerSupplyLoad).to_vec(),
+                            "assembly" => root_areas(&ReportRoot::Assembly).to_vec(),
                             other => panic!("{}: a read of an unknown kind {other:?} ({read:?}) on {on}", d.name),
                         };
                         if read.key.starts_with("project.") {
@@ -923,13 +1166,16 @@ fn a_definition_is_kept_by_an_unrelated_edit_and_computed_again_by_its_own() {
     let before = first.report(&prj, id).unwrap();
     assert_eq!(first.reports_computed(), 1);
 
-    let unrelated: [Edit; 6] = [
+    let unrelated: [Edit; 9] = [
         ("a revision", |p| p.revisions.push(Default::default())),
         ("a report block", |p| p.report_blocks.push(Default::default())),
         ("a layer", |p| p.layers.push(Default::default())),
         ("the counter of ids", |p| p.next_id += 10),
         ("another definition", |p| p.forms.report_defs.push(openecraft_core::forms::ReportDef { name: "def_more".into(), ..Default::default() })),
         ("a title block", |p| p.forms.title_blocks.push(Default::default())),
+        ("a title block of a standard", |p| p.standards.libraries.entry("acme".into()).or_default().title_block.push(Default::default())),
+        ("a report scheme of a standard", |p| p.standards.libraries.entry("acme".into()).or_default().report_scheme.push(Default::default())),
+        ("a report definition of a standard", |p| p.standards.libraries.entry("acme".into()).or_default().report_definition.push(openecraft_core::forms::ReportDef { name: "def_other".into(), ..Default::default() })),
     ];
     for (what, edit) in unrelated {
         edit(&mut prj);
@@ -1164,4 +1410,39 @@ fn the_reports_kept_as_functions_are_kept_by_what_they_do_not_read_and_follow_wh
         assert_ne!(before.rows, after.rows, "{k:?}");
         same_as_the_function(&prj, &an, &reports, &[k], "its edited example");
     }
+}
+
+/// Roadmap 4.4: a report that reads the parts, alone or with the rest of the project, follows the language and the
+/// currency chosen for the project.
+#[test]
+fn a_report_of_the_parts_follows_the_language_and_the_currency() {
+    use openecraft_core::parts::{shown_part, ListPrice, Part};
+    use openecraft_core::table::Table;
+    let rows = |prj: &Project| Table { rows: shown_part(prj, "T.K").map(|p| vec![p.description.clone(), p.price.to_string()]).into_iter().collect(), ..Default::default() };
+    let mut prj = example("conveyor");
+    prj.parts.push(Part { number: "T.K".into(), description: "Contactor".into(), descriptions: [("de".to_string(), "Schütz".to_string())].into(), price: 5.0, prices: [("CHF".to_string(), ListPrice { price: 6.5, price_unit: 1 })].into(), ..Default::default() });
+    prj.languages.source = "en".into();
+    let report = |name: &str, area: Area| Report {
+        name: name.into(),
+        title: openecraft_core::params::Text::Borrowed("Parts"),
+        keywords: Vec::new(),
+        run: Arc::new(move |prj, _| Ok(rows(prj))),
+        reads: Some(Arc::new(move |rd| Ok(rows(&rd.view(&[area]))))),
+        areas: vec![area],
+        stamp: None,
+        key: None,
+    };
+    let reports = [report("of_parts", Area::Parts), report("of_rest", Area::Rest)];
+    let mut cache = QueryDb::default();
+    let mut expect = |prj: &Project, row: [&str; 2]| {
+        let an = analysis(prj, &mut cache, &reports);
+        for name in ["of_parts", "of_rest"] {
+            assert_eq!(an.report(prj, ReportId::new(name)).unwrap().rows, [row], "{name}");
+        }
+    };
+    expect(&prj, ["Contactor", "5"]);
+    prj.info.properties.insert(openecraft_core::settings::PART_CURRENCY.into(), "CHF".into());
+    expect(&prj, ["Contactor", "6.5"]);
+    prj.languages.source = "de".into();
+    expect(&prj, ["Schütz", "6.5"]);
 }

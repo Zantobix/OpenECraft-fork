@@ -78,6 +78,7 @@ pub fn copy_items(e: &Enclosure, ids: &[u64]) -> PanelClip {
             it.mounted_on = local.get(&it.mounted_on).copied().unwrap_or(0);
             it.mounting_explicit = true;
         }
+        it.unpair_loose();
         clip.items.push(it);
     }
     clip
@@ -105,6 +106,7 @@ pub fn paste_items(prj: &mut Project, enc: usize, clip: &PanelClip, face: Face, 
         if it.mounted_on != 0 {
             it.mounted_on = mapping.get(&it.mounted_on).copied().unwrap_or(0);
         }
+        it.unpair_loose();
         e.items.push(it);
         ids.push(id);
     }

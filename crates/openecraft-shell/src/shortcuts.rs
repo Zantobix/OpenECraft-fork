@@ -29,6 +29,7 @@ pub enum Action {
     JumpUp,
     JumpDown,
     NextRouting,
+    NextHandle,
     FlyForward,
     FlyBack,
     FlyLeft,
@@ -46,10 +47,13 @@ pub enum Scope {
     Page,
     /// The panel layout, its plans and its 3D view.
     Layout,
+    /// The panel layout while an item is dragged or placed: its key goes before the same one
+    /// of the layout then.
+    Moving,
 }
 
 impl Action {
-    pub const ALL: [Action; 20] = [
+    pub const ALL: [Action; 21] = [
         Action::WireCorner,
         Action::Autoroute,
         Action::FinishPolyline,
@@ -62,6 +66,7 @@ impl Action {
         Action::JumpUp,
         Action::JumpDown,
         Action::NextRouting,
+        Action::NextHandle,
         Action::FlyForward,
         Action::FlyBack,
         Action::FlyLeft,
@@ -78,6 +83,7 @@ impl Action {
     pub fn scopes(self) -> &'static [Scope] {
         match self {
             Action::FinishPolyline => &[Scope::Page, Scope::Layout],
+            Action::NextHandle => &[Scope::Moving],
             Action::FlyForward | Action::FlyBack | Action::FlyLeft | Action::FlyRight | Action::FlyUp | Action::FlyDown | Action::FlyCloser | Action::FlyAway => &[Scope::Layout],
             _ => &[Scope::Page],
         }
@@ -98,6 +104,7 @@ impl Action {
             Action::JumpUp => "jump_up",
             Action::JumpDown => "jump_down",
             Action::NextRouting => "next_routing",
+            Action::NextHandle => "next_handle",
             Action::FlyForward => "fly_forward",
             Action::FlyBack => "fly_back",
             Action::FlyLeft => "fly_left",
@@ -124,6 +131,7 @@ impl Action {
             Action::JumpUp => tr_const!("Keyboard cursor to the next point above"),
             Action::JumpDown => tr_const!("Keyboard cursor to the next point below"),
             Action::NextRouting => tr_const!("Next routing of the connection symbol to place"),
+            Action::NextHandle => tr_const!("Next handle of the layout item being moved or placed"),
             Action::FlyForward => tr_const!("Move ahead in the 3D view (held)"),
             Action::FlyBack => tr_const!("Move back in the 3D view (held)"),
             Action::FlyLeft => tr_const!("Move left in the 3D view (held)"),
@@ -151,6 +159,7 @@ impl Action {
             Action::JumpUp => vec![shift(Key::ArrowUp)],
             Action::JumpDown => vec![shift(Key::ArrowDown)],
             Action::NextRouting => vec![plain(Key::Tab)],
+            Action::NextHandle => vec![plain(Key::A)],
             Action::FlyForward => vec![plain(Key::W), plain(Key::ArrowUp)],
             Action::FlyBack => vec![plain(Key::S), plain(Key::ArrowDown)],
             Action::FlyLeft => vec![plain(Key::A), plain(Key::ArrowLeft)],
@@ -188,9 +197,9 @@ pub fn groups() -> Vec<(&'static str, Vec<&'static str>)> {
     }
     let other: Vec<&'static str> = commands::ALL.iter().filter(|d| !seen.contains(&d.cmd)).map(|d| d.id).collect();
     out.push((tr_const!("File and further commands"), other));
-    let (layout, page): (Vec<Action>, Vec<Action>) = Action::ALL.iter().partition(|a| a.scopes() == [Scope::Layout]);
+    let (layout, page): (Vec<Action>, Vec<Action>) = Action::ALL.iter().partition(|a| !a.scopes().contains(&Scope::Page));
     out.push((tr_const!("Keys of the page editor"), page.iter().map(|a| a.id()).collect()));
-    out.push((tr_const!("Keys of the 3D view"), layout.iter().map(|a| a.id()).collect()));
+    out.push((tr_const!("Keys of the panel layout"), layout.iter().map(|a| a.id()).collect()));
     out
 }
 
@@ -358,6 +367,11 @@ impl Shortcuts {
         self.text(commands::def(cmd).id)
     }
 
+    /// A command or a key of the page editor has `key` without modifier keys; those of the 3D view do not count.
+    pub fn uses_key(&self, key: Key) -> bool {
+        binding_ids().into_iter().any(|id| self.keys(id).iter().any(|s| s.key == key && s.modifiers().is_none() && scopes(id, s).contains(&Scope::Page)))
+    }
+
     pub fn pressed(&self, i: &InputState, id: &str) -> bool {
         self.keys(id).iter().any(|s| s.pressed(i))
     }
@@ -402,7 +416,7 @@ impl Shortcuts {
     /// Shortcuts used by more than one binding where they act.
     pub fn conflicts(&self) -> Vec<(Shortcut, Vec<&'static str>)> {
         let mut out: Vec<(Shortcut, Vec<&'static str>)> = Vec::new();
-        for scope in [Scope::Page, Scope::Layout] {
+        for scope in [Scope::Page, Scope::Layout, Scope::Moving] {
             let mut by_key: Vec<(Shortcut, Vec<&'static str>)> = Vec::new();
             for id in binding_ids() {
                 for s in self.keys(id).into_iter().filter(|s| scopes(id, s).contains(&scope)) {

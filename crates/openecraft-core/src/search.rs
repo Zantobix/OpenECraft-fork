@@ -229,9 +229,11 @@ fn find_properties(prj: &Project, q: &Query, out: &mut Vec<Hit>) {
         if class_defs.is_empty() {
             continue;
         }
+        // What a list counts at an object is found once for all its entries.
+        let _kept = class_defs.iter().any(|d| d.is_list()).then(|| properties::keep_device_symbols(prj));
         for obj in path::objects(prj, class) {
             for d in &class_defs {
-                for key in d.value_keys() {
+                for key in properties::keys_at(prj, &obj, d) {
                     let text = properties::display(prj, &obj, &key);
                     let hit = match &compare {
                         Some(c) => Path::parse(&key).and_then(|p| path::resolve_with_unit(prj, &obj, &p)).and_then(|(v, u)| c.matches(&v, u)).unwrap_or(false),
@@ -263,7 +265,7 @@ pub fn find(prj: &Project, q: &Query) -> Vec<Hit> {
         for s in &pg.symbols {
             let func = prj.symbol(&s.sym).map(|d| s.func(&d));
             if func == Some(Func::Terminal) || matches!(func, Some(Func::Plug(_))) {
-                let t = format!("{}:{}", s.tag, if func == Some(Func::Terminal) { s.terminal_key() } else { s.label.clone() });
+                let t = format!("{}:{}", s.tag, if func == Some(Func::Terminal) { prj.terminal_key(s) } else { s.label.clone() });
                 if q.wants(Kind::Terminal) && q.matches(&t) {
                     out.push(Hit { kind: Kind::Terminal, page: Some(pi), item: s.id, text: t });
                 }
@@ -313,6 +315,34 @@ pub fn find(prj: &Project, q: &Query) -> Vec<Hit> {
     out
 }
 
+/// A hit among what inactive options switch off.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SwitchedOffHit {
+    pub kind: Kind,
+    /// The name of its page, which is switched off itself or holds the item.
+    pub page: String,
+    /// Id of the item; 0 for a page.
+    pub item: u64,
+    pub text: String,
+    pub option: String,
+}
+
+/// What matches on the pages and items that inactive options switch off, by the rules of [`find`].
+pub fn find_switched_off(prj: &Project, q: &Query) -> Vec<SwitchedOffHit> {
+    let mut apart = prj.switched_off_apart();
+    // The data of a device that is in effect too is found there.
+    let placed: BTreeSet<&str> = prj.pages.iter().flat_map(|pg| &pg.symbols).map(|s| s.tag.as_str()).collect();
+    apart.devices.retain(|tag, _| !placed.contains(tag.as_str()));
+    let hits = find(&apart, q).into_iter();
+    hits.filter_map(|h| {
+        let page = &apart.pages[h.page?];
+        // A page in effect stands here only for its switched-off items.
+        let option = prj.switched_off_by(if h.item == 0 { page.id } else { h.item })?;
+        Some(SwitchedOffHit { kind: h.kind, page: page.name.clone(), item: h.item, text: h.text, option: option.name.clone() })
+    })
+    .collect()
+}
+
 /// First place of a device (page, symbol id).
 fn first_location(prj: &Project, tag: &str) -> Option<(usize, u64)> {
     prj.pages.iter().enumerate().find_map(|(pi, pg)| pg.symbols.iter().find(|s| s.tag == tag).map(|s| (pi, s.id)))
@@ -328,7 +358,10 @@ pub fn replace(prj: &mut Project, q: &Query, with: &str) -> usize {
             n += 1;
         }
     };
-    for pg in prj.pages.iter_mut().filter(|pg| !pg.locked) {
+    prj.pages.update(|pg| {
+        if pg.locked {
+            return;
+        }
         if q.wants(Kind::Page) {
             swap(&mut pg.description);
         }
@@ -338,9 +371,9 @@ pub fn replace(prj: &mut Project, q: &Query, with: &str) -> usize {
         if q.wants(Kind::Text) {
             pg.texts.iter_mut().for_each(|t| swap(&mut t.text));
         }
-    }
+    });
     if q.wants(Kind::Description) {
-        prj.devices.values_mut().for_each(|d| swap(&mut d.description));
+        prj.devices.update(|_, d| swap(&mut d.description));
         prj.cables.iter_mut().for_each(|c| swap(&mut c.description));
     }
     n
