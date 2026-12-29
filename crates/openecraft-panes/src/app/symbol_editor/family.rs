@@ -3413,7 +3413,7 @@ fn connections_section(ui: &mut egui::Ui, prj: &Project, k: &str, f: &mut Device
                         return;
                     }
                     let mut v = text(&s, key).unwrap_or_default();
-                    if props_ui::field(ui, p, &[], 0, &mut v) && p.value.accepts(&v) {
+                    if ui.push_id((i, key), |ui| props_ui::field(ui, p, &[], 0, &mut v)).inner && p.value.accepts(&v) {
                         match key {
                             pr::POTENTIAL => c.potential = v,
                             pr::DIRECTION => c.direction = v,
