@@ -225,6 +225,34 @@ library.
 
 **Rules, further views, problems and the window frame.** In *Expert* every setting of a body, element or connection has *when* at its right; a click opens the window of its rules. In *Advanced* the same *when* opens the same window for rules of one condition (one value of one parameter); a rule that says more is read there only. The mark of the rules of a setting is a yellow box with their number, in the properties and in *Structure*. A rule says: while its condition holds, the setting has its value. A condition is clicked together or written as text (`&&`, `||`, `!`, brackets, `==`, `!=`, `<`, `<=`, `>`, `>=`, the names of the parameters and variables such as `count`, `width`, `height`, `depth` and `piece`). The base value is at the bottom (*otherwise*); of the rules that hold the most exact one wins (the one that restricts more parameters), of two as exact ones the upper one, and the grip changes the order. A rule that never holds, or never takes effect because a more exact one always holds with it, is marked, and *Overview of the rules* (*Help › Rules*) lists all rules of the family as a table (a column per value of a parameter, a value set by a rule in its colour; a click on a line goes to its setting) with these hints. *Make rules of the layers* turns the layers of Advanced into rules; in Advanced what only Expert can say is read only. A connection point of the plan symbol (*Line stub*) can have rules like any connection, the zero point of a drawing like the zero point of the model. *Parameters* has the list *Shown values* with a search field: it chooses the values the drawing area and the preview show and changes nothing in the family; *Further views* lists only the views that are not shown yet. The tab *Problems ({})* and the hints on the drawing area name what keeps a family from being defined (rules that cannot be read, conditions naming no value, a connection outside the 3D model) and what is only a hint (a value without effect). Every window of the editor has the same frame: closing it with entries not yet taken asks *Apply*, *Discard* or *Keep editing* (Enter applies, Esc keeps editing). In the drawing, in 2D and in 3D, a *Step (mm)* and the grid set how far a click or the arrow keys move what is chosen (Shift: ten steps; connection points stay on the 4 mm grid), and *Snap to the grid* in the grid menu of a drawing switches the snapping off and on; the tool *Zero point* (O) works the same in both. Commands: `set_family_rule` (a rule on `body`, `connection`, `group`, `zero`, `line_stub` or an element of a drawing, `which` `zero` its zero point), `family_rules`, `check_family_expression`, `set_family_level` and `family_problems`, which lists what the editor and the project check show; `make_family_rules` (*Make rules of the layers*), `leave_out_family_drawing` (a drawing or the 3D model left out) and `take_builtin_family` (back to the built-in family, or `keep` the own version). The mark of the rules is a small fork sign beside each field (in Advanced and Expert, in 2D and 3D): filled with the number of its rules when the field has some; a click makes a rule for exactly that setting or shows its rules; settings without a field of their own are listed under *Depends on the parameters*. The properties of an element or a body say under *Hidden in* in which values or variants it is hidden, each with a link there and *Show there again*; such a hiding is not shown once more as a condition. The steps of a condition in the window of the rules are undone with Ctrl+Z and done again with Ctrl+Y, then the rules applied, as every other change. An element of another layer chosen in 2D is marked in *Structure*, which scrolls to it. The legend stands inside the drawing area at its lower left, in 2D and 3D alike; a switch of the display that cannot do anything there is not shown, and *Fill in variables* is a switch of the drawing area too where a text has variables, the same setting as in *Further views*. The handles of a turned text turn with it; switching the tool *Zero point* on ends every other choice. What is drawn here and hidden in another variant or value is orange on the drawing area, in 2D and 3D alike, with a line of the legend that switches it like the other colours; *Result* switches it off too. The choices of the editor are the fields of the one set: a choice of a list, several values of a list (what a device is mounted on), a condition written over several lines.
 
+### The family editor in pictures
+
+![The symbol editor with the family Socket outlet in 3D: Structure at the left, the model in the middle, Parameters at the right](../images/symbol-editor-family.png)
+
+1. The **ribbon** has the groups of the family (save, import, export), the view of the family
+   (overview, 2D, 3D), editing and help; the tabs *2D* and *3D* add the tools of the view.
+2. **Structure** lists the bodies or elements of the view, grouped by their condition;
+   **Properties** below it shows the settings of what is chosen.
+3. The **drawing area** in the middle, with the path of the family above it.
+4. **Parameters** shows a card for every value with its pictures; a click on a card edits
+   that value.
+
+![A value of the socket outlet edited: the layer above the model, an element hidden with the value and the button to show it again, the legend at the bottom](../images/symbol-editor-value.png)
+
+While a value is edited, new elements and changes belong to it alone. The legend at the
+bottom of the drawing area names the colours: taken over, changed by the value, repeated
+per piece and hidden by the value; a click on a colour switches it off. The line above the
+drawing says what the value hides and offers *Show them again*, in 2D as in 3D. A message
+after deleting stands above the legend. *Ctrl+Z* in a field takes back the whole edit of
+the field.
+
+![The NEOZED fuse base D02 of the family Fuse in 3D: base, collar, screw cap and indicator a pole](../images/symbol-editor-fuse.png)
+
+Every built-in family has a 3D model of its own device: the fuse is a NEOZED fuse base D02
+with a screw cap a pole (three for 3 poles), the circuit breaker has its lever, the
+residual current device its test button. *Help* in the ribbon, or the *?* of a pane, opens
+the help of the editor with a search over its topics.
+
 ## Symbol editor and libraries
 
 Besides the IEC symbols there are NFPA / JIC

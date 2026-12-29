@@ -10,7 +10,7 @@ Schließer-/Öffner-/Wechslerkontakte (voreilend / nacheilend, Wischer, anzugs- 
 abfallverzögert), Druck- / Zug- / Schlüssel- / Fuß- / Wahlschalter mit Rückstellung oder
 Rastung und Schaltstellungsdiagrammen, Not-Halt mit Dreh- / Zug- / Schlüsselentriegelung,
 Nocken- / Rollen- / Druck- / Strömungs- / Füllstand- / Bimetallschalter, induktive,
-kapazitive, magnetische und optoelektronische Sensoren, Sicherungen (NH),
+kapazitive, magnetische und optoelektronische Sensoren, Schmelzsicherungen (NH),
 Sicherungsschalter und -trennschalter, Trennschalter und Lasttrennschalter,
 Leistungsschalter, Fehlerstromschutzschalter, Motorschutzschalter, Überlastrelais, AC- /
 DC- / EC-Motoren und Lüfter, Meldeleuchten, Leuchten (L, N, PE), Signalleuchten, Sirenen,
@@ -55,7 +55,7 @@ in dem es vorkommt: eine *Schutzkontakt-Steckdose*, einen *Installationsschalter
 Eine Familie kann auf einer Basisfamilie aufbauen und übernimmt deren Varianten,
 Optionen und vorgeschlagene Texte. Die eingebauten Familien decken die generischen
 Installationsartikel ab (Steckdosen, CEE, Schalter, Leuchten, Anschlussdosen,
-Leitungsschutzschalter, Sicherungen, Fehlerstromschutzschalter); eigene werden in der
+Leitungsschutzschalter, Schmelzsicherungen, Fehlerstromschutzschalter); eigene werden in der
 Bibliothek des Benutzers und, wenn sie benutzt werden, im Projekt gehalten
 (Eigenschaftsdatenbank, Dateien von Eigenschaftsbibliotheken). Ein aus einer Familie
 platziertes Betriebsmittel ist eines ihrer ersten Variante; seine Variante und Optionen
@@ -240,13 +240,43 @@ Schutzkontaktbügel, in 3D und in der Bibliothek.
 
 **Regeln, weitere Ansichten, Probleme und Fensterrahmen.** In *Experte* hat jede Einstellung eines Körpers, Elements oder Anschlusses rechts *wenn*; ein Klick öffnet das Fenster ihrer Regeln. In *Fortgeschritten* öffnet dasselbe *wenn* dasselbe Fenster für Regeln mit einer Bedingung (ein Wert eines Parameters); eine Regel, die mehr sagt, ist dort nur lesbar. Die Marke der Regeln einer Einstellung ist ein gelbes Kästchen mit ihrer Zahl, in den Eigenschaften und in *Struktur*. Eine Regel sagt: solange ihre Bedingung zutrifft, hat die Einstellung ihren Wert. Eine Bedingung wird zusammengeklickt oder als Text geschrieben (`&&`, `||`, `!`, Klammern, `==`, `!=`, `<`, `<=`, `>`, `>=`, die Namen der Parameter und Variablen wie `count`, `width`, `height`, `depth` und `piece`). Unten steht der Grundwert (*sonst*); von den zutreffenden Regeln gilt die genaueste (die mehr Parameter einschränkt), von zwei gleich genauen die obere, und der Griff ändert die Reihenfolge. Eine Regel, die nie zutrifft oder nie wirkt, weil eine genauere immer mit ihr gilt, ist markiert, und die *Übersicht der Regeln* (*Hilfe › Regeln*) listet alle Regeln der Familie als Tabelle (eine Spalte je Wert eines Parameters, ein von einer Regel gesetzter Wert in ihrer Farbe; ein Klick auf eine Zeile führt zu ihrer Einstellung) mit diesen Hinweisen. *Ebenen in Regeln umwandeln* macht aus den Ebenen von Fortgeschritten Regeln; in Fortgeschritten ist, was nur Experte ausdrücken kann, schreibgeschützt. Ein Anschlusspunkt des Installationssymbols (*Leitungsansatz*) kann wie jeder Anschluss Regeln haben, der Nullpunkt einer Zeichnung wie der Nullpunkt des Modells. *Parameter* hat die Liste *Angezeigte Werte* mit Suchfeld: sie wählt die Werte, die Zeichenfläche und Vorschau zeigen, und ändert nichts an der Familie; *Weitere Ansichten* listet nur die Ansichten, die noch nicht gezeigt werden. Der Reiter *Probleme ({})* und die Hinweise auf der Zeichenfläche nennen, was eine Familie daran hindert, festgelegt zu sein (nicht lesbare Regeln, Bedingungen ohne Wert, ein Anschluss außerhalb des 3D-Modells) und was nur ein Hinweis ist (ein Wert ohne Wirkung). Jedes Fenster des Editors hat denselben Rahmen: Schließen mit noch nicht übernommenen Eingaben fragt *Übernehmen*, *Verwerfen* oder *Weiter bearbeiten* (Enter übernimmt, Esc bearbeitet weiter). In der Zeichnung, in 2D und in 3D, legen ein *Schritt (mm)* und das Raster fest, wie weit ein Klick oder die Pfeiltasten das Gewählte verschieben (Umschalt: zehn Schritte; Anschlusspunkte bleiben im 4-mm-Raster), und *Am Raster fangen* im Rastermenü einer Zeichnung schaltet das Fangen aus und ein; das Werkzeug *Nullpunkt* (O) arbeitet in beiden gleich. Befehle: `set_family_rule` (eine Regel an `body`, `connection`, `group`, `zero`, `line_stub` oder einem Element einer Zeichnung, `which` `zero` ihr Nullpunkt), `family_rules`, `check_family_expression`, `set_family_level` und `family_problems`, das auflistet, was Editor und Projektprüfung zeigen; `make_family_rules` (*Ebenen in Regeln umwandeln*), `leave_out_family_drawing` (eine Zeichnung oder das 3D-Modell weggelassen) und `take_builtin_family` (zurück zur eingebauten Familie, oder mit `keep` die eigene Fassung behalten). Das Zeichen der Regeln ist ein kleines Verzweigungszeichen neben jedem Feld (in Fortgeschritten und Experte, in 2D und 3D): gefüllt mit der Zahl seiner Regeln, wenn das Feld welche hat; ein Klick legt eine Regel für genau diese Einstellung an oder zeigt ihre Regeln; Einstellungen ohne eigenes Feld stehen unter *Hängt von den Parametern ab*. Die Eigenschaften eines Elements oder Körpers nennen unter *Ausgeblendet in*, in welchen Werten oder Varianten es ausgeblendet ist, jeweils mit einem Verweis dorthin und *Dort wieder zeigen*; ein solches Ausblenden erscheint nicht noch einmal als Bedingung. Die Schritte einer Bedingung im Fenster der Regeln werden mit Strg+Z rückgängig gemacht und mit Strg+Y wiederholt, danach die übernommenen Regeln, wie jede andere Änderung. Ein Element einer anderen Ebene, in 2D gewählt, wird in *Struktur* markiert, die dorthin rollt. Die Legende steht in 2D und 3D gleich in der Zeichenfläche unten links; ein Schalter der Anzeige, der dort nichts bewirken kann, wird nicht gezeigt, und *Variablen ersetzen* ist auch ein Schalter der Zeichenfläche, wo ein Text Variablen hat, dieselbe Einstellung wie in *Weitere Ansichten*. Die Griffe eines gedrehten Textes drehen sich mit; das Werkzeug *Nullpunkt* beendet beim Einschalten jede andere Wahl. Was hier gezeichnet und in einer anderen Variante oder einem anderen Wert ausgeblendet ist, ist auf der Zeichenfläche orange, in 2D und 3D gleich, mit einer Zeile der Legende, die es wie die anderen Farben schaltet; auch *Ergebnis* schaltet es aus. Die Auswahlen des Editors sind die Felder des einen Satzes: eine Auswahl aus einer Liste, mehrere Werte einer Liste (worauf ein Gerät montiert ist), eine Bedingung über mehrere Zeilen.
 
+### Der Familieneditor in Bildern
+
+![Der Symboleditor mit der Familie Steckdose in 3D: links Struktur, in der Mitte das Modell, rechts Parameter](../../images/symbol-editor-family.png)
+
+1. Das **Menüband** hat die Gruppen der Familie (Speichern, Import, Export), die Ansicht der
+   Familie (Übersicht, 2D, 3D), Bearbeiten und Hilfe; die Reiter *2D* und *3D* bringen die
+   Werkzeuge der Ansicht.
+2. **Struktur** listet die Körper oder Elemente der Ansicht, nach ihrer Bedingung gruppiert;
+   **Eigenschaften** darunter zeigt die Einstellungen des Gewählten.
+3. Die **Zeichenfläche** in der Mitte, darüber der Pfad der Familie.
+4. **Parameter** zeigt für jeden Wert eine Karte mit ihren Bildern; ein Klick auf eine Karte
+   bearbeitet diesen Wert.
+
+![Ein Wert der Steckdose in Bearbeitung: über dem Modell die Ebene, ein mit dem Wert ausgeblendetes Element und der Knopf zum Wieder-Zeigen, unten die Legende](../../images/symbol-editor-value.png)
+
+Während ein Wert bearbeitet wird, gehören neue Elemente und Änderungen nur ihm. Die Legende
+unten auf der Zeichenfläche nennt die Farben: übernommen, vom Wert geändert, je Stück
+wiederholt und vom Wert ausgeblendet; ein Klick auf eine Farbe schaltet sie aus. Die Zeile
+über der Zeichnung sagt, was der Wert ausblendet, und bietet *Wieder zeigen*, in 2D wie in
+3D. Eine Meldung nach dem Löschen steht über der Legende. *Strg+Z* in einem Feld nimmt die
+ganze Eingabe des Felds zurück.
+
+![Der NEOZED-Sicherungssockel D02 der Familie Schmelzsicherung in 3D: Sockel, Kragen, Schraubkappe und Kennmelder je Pol](../../images/symbol-editor-fuse.png)
+
+Jede eingebaute Familie hat ein 3D-Modell ihres eigenen Geräts: die Schmelzsicherung ist ein
+NEOZED-Sicherungssockel D02 mit einer Schraubkappe je Pol (drei bei 3 Polen), der
+Leitungsschutzschalter hat seinen Hebel, der Fehlerstromschutzschalter seine Prüftaste.
+*Hilfe* im Menüband oder das *?* eines Bereichs öffnet die Hilfe des Editors mit einer Suche
+über ihre Themen.
+
 ## Symboleditor und Bibliotheken
 
 Neben den IEC-Symbolen gibt es NFPA- / JIC-Symbole
 (40: Spulen, Zeitrelaisspulen, Kontakte, verzögert schließende und öffnende Kontakte,
 Überlastkontakte, Hauptkontakte, Taster, Not-Halt, Wahl-, Fuß-, Grenz-, Schwimmer-, Druck-,
 Temperatur-, Strömungs- und Näherungsschalter als Schließer und Öffner, Leistungsschalter,
-Trennschalter, Sicherungen, Meldeleuchten,
+Trennschalter, Schmelzsicherungen, Meldeleuchten,
 Hupen, Magnetspulen, Steuertransformatoren, Motoren, Widerstände mit der Zickzacklinie und
 Kondensatoren mit der gebogenen Platte), Fluidtechnik-Symbole (ISO 1219: Pumpen, Kompressor, Hydraulikmotor, einfach und
 doppelt wirkende Zylinder, 3/2-, 4/2- und 5/2-Wegeventile, Rückschlag-, Druckbegrenzungs-,
@@ -281,7 +311,7 @@ von Symbolen* listet Eingaben ohne Wert.
 Die Liste der Normen des Projekts entscheidet, wie die mitgelieferten Symbole gezeichnet
 werden (Befehl `set_standards`, mit `--kind symbol` auch nur für Symbole): mit `ch` vorn
 wird jede Klemme quadratisch gezeichnet, mit `nfpa` erhalten Spulen, Kontakte, Taster,
-Schalter, Leistungsschalter, Sicherungen, Leuchten, Ventile, Widerstände und Kondensatoren
+Schalter, Leistungsschalter, Schmelzsicherungen, Leuchten, Ventile, Widerstände und Kondensatoren
 ihre NFPA-Zeichnungen. Die
 platzierten Symbole bleiben, wie sie sind, und ihre Anschlusspunkte verschieben sich nicht.
 Ein Symbol, das die Liste nicht zeichnet, wird gezeichnet, wie IEC es zeichnet, und die

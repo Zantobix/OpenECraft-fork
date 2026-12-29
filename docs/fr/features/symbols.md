@@ -250,6 +250,35 @@ terre et le type F ses contacts de terre latéraux, en 3D et dans la bibliothèq
 
 **Règles, autres vues, problèmes et cadre des fenêtres.** En *Expert*, chaque réglage d’un corps, d’un objet ou d’une connexion a *quand* à sa droite ; un clic ouvre la fenêtre de ses règles. En *Avancé*, le même *quand* ouvre la même fenêtre pour les règles d’une seule condition (une valeur d’un paramètre) ; une règle qui en dit plus y est seulement lisible. La marque des règles d’un réglage est une case jaune avec leur nombre, dans les propriétés et dans *Structure*. Une règle dit : tant que sa condition est remplie, le réglage a sa valeur. Une condition se compose par clics ou s’écrit en texte (`&&`, `||`, `!`, parenthèses, `==`, `!=`, `<`, `<=`, `>`, `>=`, les noms des paramètres et des variables telles que `count`, `width`, `height`, `depth` et `piece`). La valeur de base est en bas (*sinon*) ; parmi les règles remplies, la plus précise s’applique (celle qui restreint le plus de paramètres), entre deux aussi précises celle du haut, et la poignée change l’ordre. Une règle jamais remplie, ou sans effet parce qu’une plus précise s’applique toujours avec elle, est marquée, et la *Vue d'ensemble des règles* (*Aide › Règles*) liste toutes les règles de la famille en tableau (une colonne par valeur d’un paramètre, une valeur fixée par une règle dans sa couleur ; un clic sur une ligne mène à son réglage) avec ces indications. *Convertir les calques en règles* transforme les calques d’Avancé en règles ; en Avancé, ce que seul Expert peut exprimer est en lecture seule. Un point de connexion du symbole du plan (*Amorce de ligne*) peut avoir des règles comme toute connexion, le point zéro d’un dessin comme le point zéro du modèle. *Paramètres* a la liste *Valeurs affichées* avec un champ de recherche : elle choisit les valeurs que la zone de dessin et l’aperçu montrent et ne change rien à la famille ; *Autres vues* ne liste que les vues pas encore affichées. L’onglet *Problèmes ({})* et les indications sur la zone de dessin disent ce qui empêche de définir une famille (règles illisibles, conditions sans valeur, une connexion hors du modèle 3D) et ce qui n’est qu’une indication (une valeur sans effet). Toutes les fenêtres de l’éditeur ont le même cadre : fermer avec des saisies non appliquées demande *Appliquer*, *Abandonner* ou *Continuer la modification* (Entrée applique, Échap continue). Dans le dessin, en 2D et en 3D, un *Pas (mm)* et la grille fixent de combien un clic ou les touches fléchées déplacent la sélection (Maj : dix pas ; les points de connexion restent sur la grille de 4 mm), et *Accrocher à la grille* dans le menu de la grille d’un dessin active ou désactive l’accrochage ; l’outil *Point zéro* (O) fonctionne de même dans les deux. Commandes : `set_family_rule` (une règle sur `body`, `connection`, `group`, `zero`, `line_stub` ou un objet d’un dessin, `which` `zero` son point zéro), `family_rules`, `check_family_expression`, `set_family_level` et `family_problems`, qui liste ce que l’éditeur et la vérification du projet montrent ; `make_family_rules` (*Convertir les calques en règles*), `leave_out_family_drawing` (un dessin ou le modèle 3D omis) et `take_builtin_family` (retour à la famille intégrée, ou avec `keep` garder la version propre). La marque des règles est un petit signe d'embranchement à côté de chaque champ (en Avancé et Expert, en 2D et 3D) : rempli du nombre de ses règles quand le champ en a ; un clic crée une règle pour exactement ce réglage ou montre ses règles ; les réglages sans champ propre sont listés sous *Dépend des paramètres*. Les propriétés d'un élément ou d'un corps disent sous *Masqué dans* dans quelles valeurs ou variantes il est masqué, chacune avec un lien vers elle et *Y montrer à nouveau* ; un tel masquage n'apparaît pas une seconde fois comme condition. Les étapes d'une condition dans la fenêtre des règles s'annulent avec Ctrl+Z et se refont avec Ctrl+Y, puis les règles appliquées, comme toute autre modification. Un élément d'un autre calque choisi en 2D est marqué dans *Structure*, qui défile jusqu'à lui. La légende se trouve dans la zone de dessin en bas à gauche, en 2D comme en 3D ; un interrupteur de l'affichage qui ne peut rien y faire n'est pas montré, et *Remplacer les variables* est aussi un interrupteur de la zone de dessin là où un texte a des variables, le même réglage que dans *Autres vues*. Les poignées d'un texte tourné tournent avec lui ; activer l'outil *Point zéro* met fin à tout autre choix. Ce qui est dessiné ici et masqué dans une autre variante ou valeur est orange sur la zone de dessin, en 2D comme en 3D, avec une ligne de la légende qui l'active comme les autres couleurs ; *Résultat* le désactive aussi. Les choix de l'éditeur sont les champs de l'unique jeu : un choix dans une liste, plusieurs valeurs d'une liste (ce sur quoi un appareil est monté), une condition écrite sur plusieurs lignes.
 
+### L'éditeur de familles en images
+
+![L'éditeur de symboles avec la famille Prise de courant en 3D : Structure à gauche, le modèle au milieu, Paramètres à droite](../../images/symbol-editor-family.png)
+
+1. Le **ruban** a les groupes de la famille (enregistrer, importer, exporter), la vue de la
+   famille (aperçu, 2D, 3D), l'édition et l'aide ; les onglets *2D* et *3D* ajoutent les
+   outils de la vue.
+2. **Structure** liste les corps ou les éléments de la vue, groupés par leur condition ;
+   **Propriétés** en dessous montre les réglages de ce qui est choisi.
+3. La **zone de dessin** au milieu, avec le chemin de la famille au-dessus.
+4. **Paramètres** montre une carte par valeur avec ses images ; un clic sur une carte
+   édite cette valeur.
+
+![Une valeur de la prise de courant éditée : le calque au-dessus du modèle, un élément masqué avec la valeur et le bouton pour le montrer à nouveau, la légende en bas](../../images/symbol-editor-value.png)
+
+Pendant qu'une valeur est éditée, les nouveaux éléments et les modifications n'appartiennent
+qu'à elle. La légende en bas de la zone de dessin nomme les couleurs : repris, modifié par la
+valeur, répété par pièce et masqué par la valeur ; un clic sur une couleur l'éteint. La ligne
+au-dessus du dessin dit ce que la valeur masque et propose *Les montrer à nouveau*, en 2D comme
+en 3D. Un message après une suppression se place au-dessus de la légende. *Ctrl+Z* dans un
+champ annule toute la saisie du champ.
+
+![Le socle à fusibles NEOZED D02 de la famille Fusible en 3D : socle, collerette, capuchon à vis et indicateur par pôle](../../images/symbol-editor-fuse.png)
+
+Chaque famille intégrée a un modèle 3D de son propre appareil : le fusible est un socle à
+fusibles NEOZED D02 avec un capuchon à vis par pôle (trois pour 3 pôles), le disjoncteur a sa
+manette, le disjoncteur différentiel son bouton de test. *Aide* dans le ruban, ou le *?* d'un
+volet, ouvre l'aide de l'éditeur avec une recherche dans ses sujets.
+
 ## Éditeur de symboles et bibliothèques
 
 Outre les symboles IEC, il existe des symboles NFPA / JIC

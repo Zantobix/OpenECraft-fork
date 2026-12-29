@@ -246,6 +246,34 @@ biblioteca.
 
 **Reglas, otras vistas, problemas y marco de las ventanas.** En *Experto*, cada ajuste de un cuerpo, elemento o conexión tiene *cuando* a su derecha; un clic abre la ventana de sus reglas. En *Avanzado*, el mismo *cuando* abre la misma ventana para reglas de una sola condición (un valor de un parámetro); una regla que dice más solo se lee allí. La marca de las reglas de un ajuste es una casilla amarilla con su número, en las propiedades y en *Estructura*. Una regla dice: mientras se cumple su condición, el ajuste tiene su valor. Una condición se compone con clics o se escribe como texto (`&&`, `||`, `!`, paréntesis, `==`, `!=`, `<`, `<=`, `>`, `>=`, los nombres de los parámetros y variables como `count`, `width`, `height`, `depth` y `piece`). Abajo está el valor base (*si no*); de las reglas que se cumplen vale la más precisa (la que restringe más parámetros), de dos igual de precisas la de arriba, y el asa cambia el orden. Una regla que nunca se cumple, o que nunca surte efecto porque una más precisa siempre vale con ella, está marcada, y el *Resumen de las reglas* (*Ayuda › Reglas*) lista todas las reglas de la familia como tabla (una columna por valor de un parámetro, un valor fijado por una regla en su color; un clic en una línea lleva a su ajuste) con estas indicaciones. *Convertir las capas en reglas* convierte las capas de Avanzado en reglas; en Avanzado lo que solo Experto puede expresar es de solo lectura. Un punto de conexión del símbolo del plano (*Arranque de línea*) puede tener reglas como cualquier conexión, el punto cero de un dibujo como el punto cero del modelo. *Parámetros* tiene la lista *Valores mostrados* con un campo de búsqueda: elige los valores que muestran el área de dibujo y la vista previa y no cambia nada en la familia; *Otras vistas* lista solo las vistas que aún no se muestran. La pestaña *Problemas ({})* y las indicaciones sobre el área de dibujo dicen qué impide que una familia esté definida (reglas ilegibles, condiciones sin valor, una conexión fuera del modelo 3D) y qué es solo una indicación (un valor sin efecto). Todas las ventanas del editor tienen el mismo marco: cerrar con entradas aún no aplicadas pregunta *Aplicar*, *Descartar* o *Seguir editando* (Intro aplica, Esc sigue editando). En el dibujo, en 2D y en 3D, un *Paso (mm)* y la cuadrícula fijan cuánto mueven un clic o las teclas de flecha lo elegido (Mayús: diez pasos; los puntos de conexión se quedan en la cuadrícula de 4 mm), y *Ajustar a la cuadrícula* en el menú de la cuadrícula de un dibujo activa o desactiva el ajuste; la herramienta *Punto cero* (O) funciona igual en ambos. Comandos: `set_family_rule` (una regla en `body`, `connection`, `group`, `zero`, `line_stub` o un elemento de un dibujo, `which` `zero` su punto cero), `family_rules`, `check_family_expression`, `set_family_level` y `family_problems`, que lista lo que muestran el editor y la comprobación del proyecto; `make_family_rules` (*Convertir las capas en reglas*), `leave_out_family_drawing` (un dibujo o el modelo 3D omitido) y `take_builtin_family` (de vuelta a la familia integrada, o con `keep` conservar la versión propia). La marca de las reglas es un pequeño signo de bifurcación junto a cada campo (en Avanzado y Experto, en 2D y 3D): relleno con el número de sus reglas cuando el campo tiene alguna; un clic crea una regla para exactamente ese ajuste o muestra sus reglas; los ajustes sin campo propio se listan bajo *Depende de los parámetros*. Las propiedades de un elemento o de un cuerpo dicen bajo *Oculto en* en qué valores o variantes está oculto, cada uno con un enlace allí y *Volver a mostrar allí*; tal ocultación no aparece otra vez como condición. Los pasos de una condición en la ventana de las reglas se deshacen con Ctrl+Z y se rehacen con Ctrl+Y, después las reglas aplicadas, como cualquier otro cambio. Un elemento de otra capa elegido en 2D se marca en *Estructura*, que se desplaza hasta él. La leyenda está dentro del área de dibujo abajo a la izquierda, igual en 2D y 3D; un interruptor de la vista que no puede hacer nada allí no se muestra, y *Sustituir variables* también es un interruptor del área de dibujo donde un texto tiene variables, el mismo ajuste que en *Otras vistas*. Los tiradores de un texto girado giran con él; activar la herramienta *Punto cero* termina cualquier otra elección. Lo que se dibuja aquí y está oculto en otra variante o valor es naranja en el área de dibujo, igual en 2D y 3D, con una línea de la leyenda que lo activa como los demás colores; *Resultado* también lo desactiva. Las elecciones del editor son los campos del único conjunto: una elección de una lista, varios valores de una lista (sobre qué se monta un aparato), una condición escrita en varias líneas.
 
+### El editor de familias en imágenes
+
+![El editor de símbolos con la familia Toma de corriente en 3D: Estructura a la izquierda, el modelo en el centro, Parámetros a la derecha](../../images/symbol-editor-family.png)
+
+1. La **cinta** tiene los grupos de la familia (guardar, importar, exportar), la vista de la
+   familia (resumen, 2D, 3D), la edición y la ayuda; las pestañas *2D* y *3D* añaden las
+   herramientas de la vista.
+2. **Estructura** lista los cuerpos o los elementos de la vista, agrupados por su condición;
+   **Propiedades** debajo muestra los ajustes de lo elegido.
+3. El **área de dibujo** en el centro, con la ruta de la familia encima.
+4. **Parámetros** muestra una tarjeta por valor con sus imágenes; un clic en una tarjeta
+   edita ese valor.
+
+![Un valor de la toma de corriente en edición: la capa sobre el modelo, un elemento oculto con el valor y el botón para mostrarlo de nuevo, la leyenda abajo](../../images/symbol-editor-value.png)
+
+Mientras se edita un valor, los elementos nuevos y los cambios solo le pertenecen a él. La
+leyenda abajo del área de dibujo nombra los colores: tomado, cambiado por el valor, repetido
+por pieza y ocultado por el valor; un clic en un color lo apaga. La línea sobre el dibujo
+dice lo que el valor oculta y ofrece *Mostrarlos de nuevo*, en 2D como en 3D. Un mensaje tras
+borrar queda sobre la leyenda. *Ctrl+Z* en un campo deshace toda la edición del campo.
+
+![La base portafusibles NEOZED D02 de la familia Fusible en 3D: base, collar, tapón roscado e indicador por polo](../../images/symbol-editor-fuse.png)
+
+Cada familia incorporada tiene un modelo 3D de su propio dispositivo: el fusible es una base
+portafusibles NEOZED D02 con un tapón roscado por polo (tres para 3 polos), el interruptor
+automático tiene su palanca, el interruptor diferencial su botón de prueba. *Ayuda* en la
+cinta, o el *?* de un panel, abre la ayuda del editor con una búsqueda en sus temas.
+
 ## Editor de símbolos y bibliotecas
 
 Además de los símbolos IEC hay símbolos NFPA / JIC
