@@ -12,6 +12,9 @@ fn a_symbol_made_from_a_picture_is_shown_whole() {
     (app.symed.zoom, app.symed.pan) = (40.0, vec2(300.0, -200.0));
     let svg = r#"<svg viewBox="0 0 20 10"><rect x="0" y="0" width="20" height="10" fill="none" stroke="black"/></svg>"#;
     app.symbol_image_loaded(&ctx, "board.svg", svg.as_bytes());
+    // G13: asked for its size first (a drawing that is no symbol), then a new symbol.
+    let ask = app.symed.drawing_ask.take().expect("the size is asked");
+    app.put_drawing(ask, true);
     let se = &app.symed;
     // Made in the library of the user and opened in the editor.
     let Doc::Symbol(key) = &se.doc else { panic!("no symbol opened") };
@@ -304,4 +307,40 @@ fn ctrl_z_in_a_field_takes_back_the_whole_edit_of_it_as_one_step() {
     assert_eq!(app.library.prj.property_db.families[0].name, "Name", "the whole edit of the field is taken back");
     assert_eq!(app.library.can_undo(), steps_before);
     assert!(!ctx.text_edit_focused(), "the field is left");
+}
+
+#[test]
+fn a_drawing_is_appended_to_the_open_symbol_when_asked() {
+    // G13 (upstream #2417): the open symbol has elements: the drawing goes into it.
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    let svg = r#"<svg viewBox="0 0 20 10"><rect x="0" y="0" width="20" height="10" fill="none" stroke="black"/></svg>"#;
+    app.symbol_image_loaded(&ctx, "board.svg", svg.as_bytes());
+    let ask = app.symed.drawing_ask.take().expect("asked");
+    app.put_drawing(ask, true);
+    let Doc::Symbol(key) = app.symed.doc.clone() else { panic!("no symbol opened") };
+    let before = app.library.prj.symbols.iter().find(|u| u.key == key).map(|u| u.prims.len()).unwrap_or_default();
+    let n = app.library.prj.symbols.len();
+    app.symbol_image_loaded(&ctx, "board.svg", svg.as_bytes());
+    let ask = app.symed.drawing_ask.take().expect("asked again");
+    assert_eq!(ask.open.as_deref(), Some(key.as_str()), "the open symbol is offered");
+    app.put_drawing(ask, false);
+    let after = app.library.prj.symbols.iter().find(|u| u.key == key).map(|u| u.prims.len()).unwrap_or_default();
+    assert!(after > before, "appended");
+    assert_eq!(app.library.prj.symbols.len(), n, "no new symbol");
+}
+
+#[test]
+fn a_built_in_symbol_is_copied_into_the_project_for_all_its_placements_and_opened() {
+    // G22 (upstream #1223, `edit_builtin_symbol`).
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    app.session = crate::session::Session::new(openecraft_core::sample::demo_project(), None);
+    let (key, _, n) = parity::placed_builtins(&app.session.prj).into_iter().next().expect("a placed built-in symbol");
+    app.edit_builtin_for_all(&ctx, &key);
+    let Doc::Symbol(copy) = app.symed.doc.clone() else { panic!("the copy is opened") };
+    assert!(app.session.prj.symbols.iter().any(|u| u.key == copy), "in the project");
+    assert!(app.library.prj.symbols.iter().any(|u| u.key == copy), "and in the editor");
+    assert!(app.symed.from_project.contains(&copy), "its changes go back into the project");
+    assert_eq!(openecraft_core::symlib::usage(&app.session.prj, &copy), n, "all placements drawn with the copy");
 }

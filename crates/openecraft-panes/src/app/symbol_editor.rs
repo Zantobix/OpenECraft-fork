@@ -30,6 +30,7 @@ pub use grid::grid_menu;
 pub mod text_mode;
 pub mod attrs;
 pub mod io_points;
+pub mod parity;
 pub use super::drawing_export::{drawing_ask, drawing_size_rows, drawing_stem, picture_source_edit, symbol_dxf_files, DrawingExport};
 pub use family::{Doc, Row, View};
 
@@ -348,6 +349,17 @@ pub struct SymbolEditor {
     pub pen: attrs::Pen,
     /// G17: the number of I/O points and their distance the texts of one are repeated with.
     pub io_repeat: io_points::Repeat,
+    /// G24: the choices of *Export as shipped symbol…*.
+    pub ship: parity::ShipForm,
+    /// G14, G15: the drawing to export, asked how (pictures, grid), and the choices.
+    pub export_ask: Option<(UserSymbol, parity::DrawingFormat)>,
+    pub drawing: DrawingExport,
+    /// G13: a drawing or picture waiting for its size and where it goes.
+    pub drawing_ask: Option<parity::DrawingAsk>,
+    /// G16: a change of the conditions of the elements over the inputs of the symbol, for the library.
+    pub inputs_change: Option<openecraft_core::symbol_inputs::Definition>,
+    /// G23: which families and symbols the start page lists.
+    pub filter: parity::UsageFilter,
 }
 
 /// Size of the drawing canvas in pixels a symbol is fitted into before it is drawn.
@@ -364,7 +376,7 @@ pub fn zoomed(zoom: f32, factor: f32) -> f32 {
 
 impl Default for SymbolEditor {
     fn default() -> Self {
-        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: true, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, bodies: Default::default(), body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, drawn: Default::default(), drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, reveal: None, band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, place_after: None, from_project: Default::default(), windowed: false, placed: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, expert: Default::default(), rule_target: None, help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, quit_after: None, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, hidden_2d: Vec::new(), elsewhere_2d: Vec::new(), count_under: Vec::new(), peer_from: None, further_under: 0..0, under_states: Vec::new(), first_piece: false, canvas_size: CANVAS, count_pick: None, connection: None, body_drag: None, drag_starts: Vec::new(), reveal_body: false, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_own: Vec::new(), hidden_asked: Vec::new(), unseen: 0, unruled_2d: Vec::new(), variables: Default::default(), zero_ruled: None, grid_snap: true, texts: Default::default(), pen: Default::default(), io_repeat: Default::default() }
+        SymbolEditor { open: false, level: Level::Advanced, level_for: String::new(), orthographic: true, connection_tool: false, new_pin: None, pick_picture: false, edit_format: None, pick_image: false, bodies: Default::default(), body_op: None, picture: None, doc: Doc::None, view: View::Schematic, row: Row::Base, look: String::new(), shown: Vec::new(), props: false, key_buf: None, tool: SymTool::Select, start: None, drawn: Default::default(), drag: None, grip: None, turning: None, zoom: 12.0, pan: egui::Vec2::ZERO, reveal: None, band: None, clip: Default::default(), points: Vec::new(), handles: Vec::new(), pulling: false, pulling_out: false, snap: None, guides: true, guide: (None, None), into_library: false, place_after: None, from_project: Default::default(), windowed: false, placed: false, focus_text: false, group_turn: None, scaling: None, renaming: None, union: false, help: false, new_parameter: None, new_entry: None, expert: Default::default(), rule_target: None, help_topic: family::HelpTopic::Families, ghost_pick: None, ghost_ask: None, closing: false, quit_after: None, side_tree: family::side_tree(), side_float: Vec::new(), side_width: 340.0, left_tree: family::left_tree(), left_float: false, left_closed: false, left_width: 340.0, preview: family::Preview::default(), canvas: family::Canvas::default(), preview_dock: family::PreviewDock::Float, moving: false, preview_window: false, preview_linked: false, preview_values: None, hidden_2d: Vec::new(), elsewhere_2d: Vec::new(), count_under: Vec::new(), peer_from: None, further_under: 0..0, under_states: Vec::new(), first_piece: false, canvas_size: CANVAS, count_pick: None, connection: None, body_drag: None, drag_starts: Vec::new(), reveal_body: false, zero_pick: false, group_request: false, do_request: None, fit_request: false, zero_chosen: false, row_name: None, conditions_offered: Vec::new(), condition_ask: None, values_offered: Vec::new(), value_ask: None, on_wall: true, zero_layer: None, drag_origin: None, deleted: Vec::new(), changed_own: Vec::new(), hidden_asked: Vec::new(), unseen: 0, unruled_2d: Vec::new(), variables: Default::default(), zero_ruled: None, grid_snap: true, texts: Default::default(), pen: Default::default(), io_repeat: Default::default(), ship: Default::default(), export_ask: None, drawing: Default::default(), drawing_ask: None, inputs_change: None, filter: Default::default() }
     }
 }
 
@@ -680,6 +692,7 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
     let sel = se.selection();
     if sel.len() > 1 {
         several_properties(ui, u, &sel);
+        parity::condition_row(ui, se, u, &sel);
         io_points::card(ui, se, u, &sel);
         if icons::text_button(ui, Icon::Delete, tr("Delete elements")).clicked() {
             delete_hit(se, u);
@@ -716,6 +729,7 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
                 openecraft_ui::fields::row(ui, tr("Port function"), "", |ui| openecraft_ui::fields::choice(ui, "symed_port_function", &mut kind, &list));
                 if let Some(kind) = kind { u.fluid_ports.insert(i, kind); } else { u.fluid_ports.remove(&i); }
             }
+            parity::condition_row(ui, se, u, &sel);
             delete = icons::text_button(ui, Icon::Delete, tr("Delete connection point")).clicked();
         }
         Some(Hit::Prim(i)) if i < u.prims.len() => {
@@ -788,6 +802,7 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
                 Prim::PropertyBlock(block) => colour_row(ui, &mut block.color),
                 _ => (),
             }
+            parity::condition_row(ui, se, u, &sel);
             io_points::card(ui, se, u, &sel);
             delete = icons::text_button(ui, Icon::Delete, tr("Delete element")).clicked();
         }

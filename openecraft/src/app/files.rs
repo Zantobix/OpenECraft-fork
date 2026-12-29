@@ -1553,8 +1553,8 @@ impl App {
         }
     }
 
-    /// Imports a drawing (DXF, DWG, SVG) as a new symbol of the library at its own size and
-    /// opens it; a drawing that cannot be read changes nothing and says why.
+    /// Imports a drawing (DXF, DWG) into the library, asked for its size and whether it goes
+    /// into the open symbol (G13); a drawing that cannot be read changes nothing and says why.
     pub(super) fn import_drawing_symbol(&mut self, ctx: &egui::Context, file: &str, bytes: &[u8]) {
         let name = openecraft_ui::io::short_name(file);
         let name = name.rsplit_once('.').map_or(name, |(stem, _)| stem);
@@ -1565,20 +1565,8 @@ impl App {
                 if parts.skipped > 0 {
                     self.notify(ctx, tr_fmt!("Not imported: {} objects", parts.skipped));
                 }
-                let symbols = &self.library.prj.symbols;
-                let mut u = openecraft_core::symlib::UserSymbol { name: name.to_string(), ..Default::default() };
-                parts.apply_to(&mut u);
-                u.name = openecraft_core::symlib::unique_name(symbols, &u.library, &u.name);
-                u.key = openecraft_core::symlib::new_key(symbols, &u.name);
-                u.sort_key.clear();
-                u.number.clear();
-                self.symed.open = true;
-                self.symed.doc = openecraft_panes::app::symbol_editor::Doc::Symbol(u.key.clone());
-                self.symed.row = openecraft_panes::app::symbol_editor::Row::Base;
-                self.symed.fit(&u, &[]);
-                self.library.prj.symbols.push(u);
-                self.library.name_step("import_dxf_symbol");
-                self.library.note_change(false);
+                // G13: in the size asked for, as a new symbol or into the open one.
+                self.ask_drawing(name, parts, "import_dxf_symbol");
             }
             Err(e) => self.notify_error(ctx, tr_fmt!("DWG import failed: {}", e)),
         }

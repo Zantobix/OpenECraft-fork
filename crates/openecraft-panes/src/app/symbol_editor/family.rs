@@ -546,6 +546,12 @@ pub enum Action {
     Redo,
     /// The answer to the question when saving: replace (`true`) or keep as copies.
     Answer(bool),
+    /// The drawing shown as a DXF or SVG drawing (G14, G15).
+    ExportDrawing(crate::app::symbol_editor::parity::DrawingFormat),
+    /// The symbol shown as a shipped symbol file (G24).
+    Ship,
+    /// The built-in symbol (key) copied into the project for all its placements and opened (G22).
+    EditBuiltin(String),
 }
 
 /// A change of the family or the symbol made after the frame is drawn.
@@ -644,6 +650,10 @@ pub enum Edit {
     /// All rules of a target put in place of its rules (an order changed by dragging, a
     /// rule turned round, the base value of visible; review R49).
     Rules(openecraft_core::families::rules::Target, Vec<openecraft_parts::rules::Rule>),
+    /// The item number of the symbol shown (G19; empty: taken back).
+    Number(String),
+    /// The inputs of the symbol shown and the conditions of its elements (G16).
+    Inputs(openecraft_core::symbol_inputs::Definition),
 }
 
 /// The kinds of parameter the pane Parameters adds (R33.11).
@@ -2740,6 +2750,7 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
         ui.add_space(8.0);
         ui.collapsing(tr("Symbol"), |ui| {
             symbol_properties(ui, prj, u);
+            crate::app::symbol_editor::parity::symbol_rows(ui, prj, u, edits);
             for msg in symlib::problems(u) {
                 ui.colored_label(crate::style::lock(), format!("⚠ {msg}"));
             }
@@ -3556,14 +3567,18 @@ pub fn library_page(ui: &mut egui::Ui, prj: &Project, project: &Project, se: &mu
                 }
             });
         });
-        if icons::text_button(ui, Icon::Image, tr("From image…")).on_hover_text(tr("New symbol showing a picture (PNG, JPEG) or an SVG drawing, named after the file; its connection points are added afterwards")).clicked() {
+        // G13: a drawing (DXF, DWG, SVG) or a picture, in the size asked for, new or into the open symbol.
+        if icons::text_button(ui, Icon::Image, tr("Drawing or image (DXF, DWG, SVG, PNG, JPEG)…")).on_hover_text(tr("Imports a drawing (DXF, DWG, SVG) or a picture (PNG, JPEG) in the size you choose, as a new symbol or into the open one; its connection points are added afterwards")).clicked() {
             se.pick_image = true;
         }
     });
     ui.separator();
+    // G23 (upstream #1880): the library by its placements in the open project.
+    openecraft_ui::ui_kit::segmented_tabs(ui, "symed_library_filter", &crate::app::symbol_editor::parity::UsageFilter::ALL.map(|(f, t)| (f, tr(t))), &mut se.filter);
+    let filter = se.filter;
     let mut open = None;
     egui::ScrollArea::vertical().id_salt("symed_library").auto_shrink([false, false]).show(ui, |ui| {
-        for f in families::tree_order(&families::all(prj)) {
+        for f in families::tree_order(&families::all(prj)).into_iter().filter(|f| filter.shows(families::library::placed(project, &f.key))) {
             let depth = families::lineage(prj, &f.key).len().saturating_sub(1);
             ui.horizontal(|ui| {
                 ui.add_space(18.0 * depth as f32);
@@ -3598,14 +3613,15 @@ pub fn library_page(ui: &mut egui::Ui, prj: &Project, project: &Project, se: &mu
                 }
             });
         }
-        let own: Vec<&UserSymbol> = prj.symbols.iter().filter(|u| !drawings::is_drawing(&u.key)).collect();
+        let own: Vec<&UserSymbol> = prj.symbols.iter().filter(|u| !drawings::is_drawing(&u.key) && filter.shows(symlib::usage(project, &u.key))).collect();
         if !own.is_empty() {
             ui.separator();
             ui.label(RichText::new(tr("Symbols")).weak());
         }
         for u in own {
             ui.horizontal(|ui| {
-                if ui.selectable_label(false, &u.name).clicked() {
+                let name = if u.retired { tr_fmt!("{} (retired)", u.name) } else { u.name.clone() };
+                if ui.selectable_label(false, name).clicked() {
                     open = Some((Doc::Symbol(u.key.clone()), None));
                 }
                 if ui.small_button(tr("Duplicate")).clicked() {
@@ -4189,6 +4205,8 @@ pub fn step_name(doc: &Doc, e: &Edit) -> Option<&'static str> {
         Edit::AddVariant => "add_variant",
         Edit::AddOption => "add_option",
         Edit::Remove(_) => "remove_family_element",
+        Edit::Number(_) => "set_item_number",
+        Edit::Inputs(_) => "define_symbol_inputs",
         _ => return None,
     })
 }
@@ -4493,6 +4511,8 @@ pub fn apply_symbol(prj: &mut Project, se: &mut SymbolEditor, k: &str, e: Edit) 
             se.drawn.first = None;
             return Ok(());
         }
+        Edit::Number(n) => return crate::app::symbol_editor::parity::apply_number(prj, k, &n),
+        Edit::Inputs(change) => return crate::app::symbol_editor::parity::apply_inputs(prj, k, &change),
         _ => {}
     }
     let layers = &mut prj.symbols[si].layers;
