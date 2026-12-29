@@ -82,8 +82,8 @@
     "category": "installation",
     "layers": [
       {
+        "name": "Count mark",
         "key": "count>1 mark",
-        "name": "count mark",
         "role": "option",
         "prims": [
           {
@@ -104,8 +104,8 @@
         ]
       },
       {
+        "name": "Hinged lid",
         "key": "lid",
-        "name": "",
         "role": "option",
         "prims": [
           {
@@ -118,8 +118,8 @@
         ]
       },
       {
+        "name": "IP44 mark",
         "key": "ip44",
-        "name": "",
         "role": "option",
         "prims": [
           {
@@ -140,8 +140,8 @@
         ]
       },
       {
+        "name": "IP55 mark",
         "key": "ip55",
-        "name": "",
         "role": "option",
         "prims": [
           {
@@ -162,8 +162,8 @@
         ]
       },
       {
+        "name": "USB mark",
         "key": "usb",
-        "name": "",
         "role": "option",
         "prims": [
           {
@@ -189,8 +189,8 @@
         ]
       },
       {
+        "name": "SPD mark",
         "key": "spd",
-        "name": "",
         "role": "option",
         "prims": [
           {

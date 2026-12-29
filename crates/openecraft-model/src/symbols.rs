@@ -308,16 +308,6 @@ pub enum VAlign {
     Bottom,
 }
 
-impl From<VAlign> for crate::model::VAnchor {
-    fn from(v: VAlign) -> Self {
-        match v {
-            VAlign::Middle => crate::model::VAnchor::Middle,
-            VAlign::Top => crate::model::VAnchor::Top,
-            VAlign::Bottom => crate::model::VAnchor::Bottom,
-        }
-    }
-}
-
 impl VAlign {
     pub fn is_middle(&self) -> bool {
         *self == VAlign::Middle

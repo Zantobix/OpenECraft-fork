@@ -1553,6 +1553,37 @@ impl App {
         }
     }
 
+    /// Imports a drawing (DXF, DWG, SVG) as a new symbol of the library at its own size and
+    /// opens it; a drawing that cannot be read changes nothing and says why.
+    pub(super) fn import_drawing_symbol(&mut self, ctx: &egui::Context, file: &str, bytes: &[u8]) {
+        let name = openecraft_ui::io::short_name(file);
+        let name = name.rsplit_once('.').map_or(name, |(stem, _)| stem);
+        let beside = |picture: &str| openecraft_ui::io::read_beside(file, picture, openecraft_core::symbol_image::MAX_BYTES);
+        let parts = openecraft_dwg::dwg::drawing_dxf(bytes).and_then(|dxf| openecraft_core::dxf_geometry::symbol_parts_beside(&dxf, beside));
+        match parts {
+            Ok(parts) => {
+                if parts.skipped > 0 {
+                    self.notify(ctx, tr_fmt!("Not imported: {} objects", parts.skipped));
+                }
+                let symbols = &self.library.prj.symbols;
+                let mut u = openecraft_core::symlib::UserSymbol { name: name.to_string(), ..Default::default() };
+                parts.apply_to(&mut u);
+                u.name = openecraft_core::symlib::unique_name(symbols, &u.library, &u.name);
+                u.key = openecraft_core::symlib::new_key(symbols, &u.name);
+                u.sort_key.clear();
+                u.number.clear();
+                self.symed.open = true;
+                self.symed.doc = openecraft_panes::app::symbol_editor::Doc::Symbol(u.key.clone());
+                self.symed.row = openecraft_panes::app::symbol_editor::Row::Base;
+                self.symed.fit(&u, &[]);
+                self.library.prj.symbols.push(u);
+                self.library.name_step("import_dxf_symbol");
+                self.library.note_change(false);
+            }
+            Err(e) => self.notify_error(ctx, tr_fmt!("DWG import failed: {}", e)),
+        }
+    }
+
     /// Writes a file made from the open project: every export of the editor ends here, checked against the rights.
     pub(super) fn export_bytes(&mut self, ctx: &egui::Context, name: String, filter: (&str, &str), content: &[u8]) {
         if self.may_export(ctx) {

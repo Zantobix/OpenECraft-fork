@@ -1508,6 +1508,7 @@ The standard {} has no {} {}	規格 {} に {} {} はありません
 The standard {} is not in the list of {}: {}	規格 {} は {} のリストにありません: {}
 The standard; empty takes the pin back	規格。空なら固定を解除します
 The straight line of a crossing: vertical or horizontal (default vertical)	交差の直線：vertical または horizontal（既定 vertical）
+The symbol is placed in the project	シンボルはプロジェクト内で使用されています
 The symbol {} is used by the pages {}: after this change no standard of the project would have it	シンボル {} はページ {} で使われています。この変更後はプロジェクトのどの規格にもなくなります
 The symbol {} of the standard {} is shipped with the program: copy it into the project (copy_symbol_to_project), change the copy and copy that into the standard with as = {}	シンボル {}（規格 {}）はプログラムに付属しています。プロジェクトにコピーし (copy_symbol_to_project)、コピーを変更してから as = {} で規格にコピーしてください
 The text height must be at least 0.5 mm	文字の高さは 0.5 mm 以上である必要があります

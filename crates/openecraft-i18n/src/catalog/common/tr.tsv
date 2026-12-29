@@ -42,6 +42,7 @@ Approve	Onayla
 Approvers	Onaylayıcılar
 Archive	Arşiv
 Area	Alan
+As in the project	Projedeki gibi
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Her web sitesinde olduğu gibi, bu sayfayı sunan sunucu yanıt verebilmek için cihazınızın IP adresini alır.
 Aspect	Yön
 At rest	Durağan durumda
@@ -125,6 +126,7 @@ Coding: {}	Kodlama: {}
 Coil voltage	Bobin gerilimi
 Collision class	Çakışma sınıfı
 Colour	Renk
+Combination	Birleştir
 Comment	Açıklama
 Commercial data	Ticari veriler
 Compacting the database…	Veritabanı sıkıştırılıyor…
@@ -376,7 +378,6 @@ Item ids (default: the whole page)	Öğe kimlikleri (varsayılan: sayfanın tama
 Items	Öğeler
 Its MPP tracker (input), from 1	MPP izleyicisi (giriş), 1'den itibaren
 Job	İş emri
-Join	Birleştir
 Join the Discord server	Discord sunucusuna katıl
 Jumper	Köprü
 Key	Anahtar
@@ -599,6 +600,7 @@ OpenECraft	OpenECraft
 OpenECraft comes without warranty. Its calculations and checks support the planning; a qualified person has to verify the results against the standards and regulations that apply.	OpenECraft garantisiz sunulur. Hesapları ve kontrolleri planlamayı destekler; sonuçları geçerli standartlara ve yönetmeliklere göre yetkin bir kişinin doğrulaması gerekir.
 Opening	Açıklık
 Operating pressure	Çalışma basıncı
+Option {}	Seçenek {}
 Option {}: {} is not one of its choices	Seçenek {}: {} geçerli bir seçim değil
 Order number	Sipariş numarası
 Orientation	Yön
@@ -789,7 +791,6 @@ Required	Gerekli
 Required illuminance	Gerekli aydınlık şiddeti
 Required uniformity	Gerekli düzgünlük
 Reserve	Yedek
-Reset filter	Filtreyi sıfırla
 Resistor	Direnç
 Resolution	Çözünürlük
 Responsible for the content	İçerikten sorumlu
@@ -873,11 +874,9 @@ Site	Arsa
 Site plan	Vaziyet planı
 Size	Boyut
 Size (mm)	Boyut (mm)
-Smallest illuminance	En küçük aydınlık şiddeti
-Socket outlet	Priz
-Socket side	Soket tarafı
 Slot	Yuva
 Smallest illuminance	En küçük aydınlık şiddeti
+Socket outlet	Priz
 Solenoid not linked	Solenoid ilişkilendirilmemiş
 Solid	Düz
 Sort by	Sıralama ölçütü
@@ -934,8 +933,8 @@ Test instrument	Ölçü aleti
 Test instruments (IEC 61557)	Ölçü aletleri (IEC 61557)
 Tested by	Test eden
 Text	Metin
-Text size	Metin boyutu
 Text height in mm	mm cinsinden metin yüksekliği
+Text size	Metin boyutu
 Text to find	Aranacak metin
 Texts	Metinler
 The PLC plugin is switched off	PLC eklentisi kapalı
@@ -969,7 +968,6 @@ The reference point of the plot has no latitude and longitude: the sun cannot be
 The required values are not reached	Gerekli değerlere ulaşılmadı
 The required values are reached	Gerekli değerlere ulaşıldı
 The sign-in was cancelled	Oturum açma iptal edildi
-The symbol is placed in the project	Sembol projede kullanılıyor
 The template has no parameter {}	Şablonda {} parametresi yok
 There is a connection symbol at this point already	Bu noktada zaten bir bağlantı sembolü var
 Thermal	Termik
@@ -1040,6 +1038,7 @@ Value	Değer
 Variant	Varyant
 Variant of the macro (default: its first)	Makronun varyantı (varsayılan: ilki)
 Version	Sürüm
+Vertical alignment	Dikey hizalama
 View	Görünüm
 Viewer	Görüntüleyici
 Visible	Görünür
@@ -1079,12 +1078,11 @@ always	her zaman
 approved	onaylandı
 bonded	kuşaklandı
 built-in	yerleşik
-file or folder not found	dosya veya klasör bulunamadı
-is none of	şunların hiçbiri değildir
-is one of	şunlardan biridir
 female	dişi
 file or folder not found	dosya veya klasör bulunamadı
 git {} failed: {}	git {} başarısız oldu: {}
+is none of	şunların hiçbiri değildir
+is one of	şunlardan biridir
 landscape	yatay
 left	sola
 male	erkek

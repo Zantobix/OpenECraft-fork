@@ -1532,6 +1532,7 @@ The standard {} has no {} {}	Standardul {} nu are {} {}
 The standard {} is not in the list of {}: {}	Standardul {} nu este în lista pentru {}: {}
 The standard; empty takes the pin back	Standardul; gol anulează fixarea
 The straight line of a crossing: vertical or horizontal (default vertical)	Linia dreaptă a unei încrucișări: vertical sau horizontal (implicit vertical)
+The symbol is placed in the project	Simbolul este plasat în proiect
 The symbol {} is used by the pages {}: after this change no standard of the project would have it	Simbolul {} este folosit de paginile {}: după această modificare niciun standard al proiectului nu l-ar avea
 The symbol {} of the standard {} is shipped with the program: copy it into the project (copy_symbol_to_project), change the copy and copy that into the standard with as = {}	Simbolul {} al standardului {} este livrat cu programul: copiați-l în proiect (copy_symbol_to_project), modificați copia și copiați-o în standard cu as = {}
 The text height must be at least 0.5 mm	Înălțimea textului trebuie să fie de cel puțin 0,5 mm

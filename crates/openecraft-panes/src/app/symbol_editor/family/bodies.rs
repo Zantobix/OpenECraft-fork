@@ -66,14 +66,15 @@ pub enum BodyOp {
     When(usize, Vec<String>),
     /// Not seen while this value is chosen.
     HideWith(usize, String),
+    /// Every body hidden with this value seen again with it (TV7 a: "Show them again" in 3D as in 2D).
+    ShowAgainWith(String),
     /// Changed with this value: the body stays, the value is edited (`ROW_REQUEST`).
     ChangeWith(usize, String),
     /// Every body of the group of this key repeated so (its menu, O43).
     RepeatGroup(String, Repeat),
     /// The group of this key as a block one place up (`true`) or down in the stack (B7.2).
     MoveGroup(String, bool),
-    /// The bodies at these places (a section by condition, review R55.2) moved as a block up
-    /// (`true`) or down, as a group.
+    /// The bodies at these places (a section by condition, R55.2) moved as a block up (`true`) or down.
     MoveBlock(Vec<usize>, bool),
     /// A body (by its place) or a group (by its key) dragged onto the body at this place: it
     /// lands over it, or under it (`true`, review R56.3), a body in its group (B7.2, B11.5).
@@ -905,7 +906,7 @@ pub fn body_menu(ui: &mut egui::Ui, (i, b): (usize, &Body), groups: &[(String, S
             }
         }
     });
-    ui.menu_button(tr("Join"), |ui| {
+    ui.menu_button(tr("Combination"), |ui| {
         for (j, name) in families::schema::JOINS.iter().map(|(k, n)| (serde_json::from_value(serde_json::Value::String((*k).into())).unwrap_or_default(), n)) {
             if ui.selectable_label(b.join == j, tr(name)).clicked() {
                 out = Some(BodyOp::Join(i, j));
@@ -1830,7 +1831,6 @@ pub fn connection_settings(ui: &mut egui::Ui, prj: &Project, key: &str, i: usize
     }
     ui.add(egui::Label::new(RichText::new(tr("Name, number and condition are set on the page of the family. Set it on the model: drag the point itself over the faces (it snaps to corners and middles), drag one of its arrows along an axis or type its place.")).weak()).wrap());
 }
-
 
 /// The settings of the zero point of family `key` below Expert (B10): the rows of the
 /// description of a zero point in the context of condition `when` (always, the layer of a

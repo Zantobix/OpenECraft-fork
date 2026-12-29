@@ -1,4 +1,5 @@
-//! What the card of a value, a variant or the base form counts (Mock 28, 44; review R60.10).
+//! What the card of a value, a variant or the base form counts (Mock 28, 44; review R60.10), and
+//! where the pictures of the cards start and the arrows of a parameter (R36.1).
 use super::*;
 
 /// What layer `key` of what is edited holds (Mock 44): its elements (bodies of the 3D model
@@ -73,4 +74,28 @@ pub fn counts_text((elements, changes): (usize, usize)) -> String {
 /// drawing edited keeps its tile, so that it can be drawn in).
 pub fn empty_picture((ghost, own, changed): (&[Prim], &[Prim], &[Prim]), pins: &[(P, String)]) -> bool {
     ghost.is_empty() && own.is_empty() && changed.is_empty() && pins.is_empty()
+}
+
+/// Where the pictures of the cards of the parameters start (R36.1), kept for the frame.
+pub const PICTURES_LEFT: &str = "symed_pictures_left";
+
+/// Puts the next pictures of a card where those of all cards start (R36.1).
+pub fn align_pictures(ui: &mut egui::Ui) {
+    if let Some(x) = ui.data(|d| d.get_temp::<f32>(egui::Id::unique(PICTURES_LEFT))) {
+        let gap = x - ui.cursor().min.x;
+        if gap > 0.0 {
+            ui.add_space(gap);
+        }
+    }
+}
+
+/// The arrows of the parameter of value `n` (`key`) of `os`: up and down among the
+/// parameters with all its values (R36.1), in a layout from right to left.
+pub fn parameter_arrows(ui: &mut egui::Ui, os: &[Member], n: usize, key: &str, edits: &mut Vec<Edit>) {
+    if ui.add_enabled(can_move_parameter(os, n, false), egui::Button::new("⏷")).on_hover_text(tr("Move the parameter down with all its values")).clicked() {
+        edits.push(Edit::MoveParameter(key.to_string(), false));
+    }
+    if ui.add_enabled(can_move_parameter(os, n, true), egui::Button::new("⏶")).on_hover_text(tr("Move the parameter up with all its values: it wins over those below where they change the same")).clicked() {
+        edits.push(Edit::MoveParameter(key.to_string(), true));
+    }
 }

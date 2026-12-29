@@ -153,7 +153,6 @@ Approvals	Homologações
 Approved by	Liberado por
 Areas filled with a colour of their own are filled in the colour of their line.	Áreas preenchidas com uma cor própria são preenchidas com a cor da sua linha.
 Arms {} and {}	Braços {} e {}
-As in the project	Como no projeto
 Assemblies that contain themselves	Conjuntos que contêm a si mesmos
 Asset number	Número do ativo
 Assumed	Presumido
@@ -885,7 +884,6 @@ Generic digital output module 16 channels	Módulo de saída digital genérico 16
 Generic digital output module 8 channels	Módulo de saída digital genérico 8 canais
 Generic function	Função genérica
 Generic range	Linha genérica
-Geometry	Geometria
 Glare is not rated: a luminaire has a luminous area above 1.5 m², larger than the rating is made for	O ofuscamento não é avaliado: uma luminária tem uma área luminosa acima de 1,5 m², maior do que aquela para a qual a avaliação foi feita
 Glare is not rated: a luminaire has a luminous area below 0.005 m², smaller than the rating is made for	O ofuscamento não é avaliado: uma luminária tem uma área luminosa abaixo de 0,005 m², menor do que aquela para a qual a avaliação foi feita
 Glare is not rated: a luminaire lights the room by way of the ceiling	O ofuscamento não é avaliado: uma luminária ilumina a sala por meio do teto
@@ -1140,9 +1138,9 @@ Letters (A, B, C)	Letras (A, B, C)
 Letters before IEC 81346: -K1 relay and contactor, -H1 signal lamp, -V1 diode, -Y1 solenoid valve	Letras anteriores à IEC 81346: -K1 relé e contator, -H1 sinaleiro, -V1 diodo, -Y1 válvula solenoide
 Level sensor	Sensor de nível
 Level switch	Chave de nível
+Library items of the master library could not be put back: their former contents are in {}	Não foi possível repor itens da biblioteca mestre: os conteúdos anteriores estão em {}
 Lid grip	Puxador da tampa
 Lid hinge	Dobradiça da tampa
-Library items of the master library could not be put back: their former contents are in {}	Não foi possível repor itens da biblioteca mestre: os conteúdos anteriores estão em {}
 Lifecycle state	Estado do ciclo de vida
 Light source	Fonte de luz
 Lighting of the rooms (illuminance)	Iluminação das salas (iluminância)
@@ -1405,7 +1403,6 @@ No report block at or below {}	Nenhum bloco de relatório em ou abaixo de {}
 No revision style with the ID {}	Nenhum estilo de revisão com o ID {}
 No revision style {}	Nenhum estilo de revisão {}
 No room has luminaires or asks for light	Nenhuma sala tem luminárias ou exige luz
-No routed wire, cable or tube {}	Nenhum fio, cabo ou tubo roteado {}
 No rule can be put on {}	Nenhuma regra pode ser colocada em {}
 No segment template named {}	Nenhum modelo de segmento com o nome {}
 No subproject {}	Nenhum subprojeto {}
@@ -1431,7 +1428,6 @@ Not a SolidCraft design (.sc)	Não é um projeto do SolidCraft (.sc)
 Not a change request file: the column \"Number\" is missing	Não é um arquivo de solicitações de alteração: a coluna \"Number\" está ausente
 Not a change request file: {}	Não é um arquivo de solicitações de alteração: {}
 Not a git revision: {}	Não é uma revisão git: {}
-Not a number: {}	Não é um número: {}
 Not a packed project	Não é um projeto empacotado
 Not a project database: {}	Não é um banco de dados de projetos: {}
 Not a project of Elektroplanung (.epr)	Não é um projeto do Elektroplanung (.epr)
@@ -1459,10 +1455,10 @@ Nothing can be sent: the master library cannot be read whole, and what is missin
 Nothing can be sent: the master library {} has an older file format, and older programs that still read it would misread the items. Open it with this version and save it first	Nada pode ser enviado: a biblioteca mestre {} tem um formato de arquivo mais antigo, e programas mais antigos que ainda a leem leriam os itens de forma errada. Abra-a e salve-a primeiro com esta versão
 Nothing can be sent: the master library {} was written by a newer version	Nada pode ser enviado: a biblioteca mestre {} foi escrita por uma versão mais recente
 Nothing required	Nada exigido
-Nothing written	Nada escrito
 Nothing was sent: another program changed {} in the master library meanwhile. Try again	Nada foi enviado: outro programa alterou {} na biblioteca mestre nesse meio-tempo. Tente novamente
 Nothing was sent: {} cannot be written ({})	Nada foi enviado: não é possível gravar {} ({})
 Nothing was sent: {} is sending library items to this master library right now ({}). Try again in a moment	Nada foi enviado: {} está enviando itens para esta biblioteca mestre neste momento ({}). Tente novamente em instantes
+Nothing written	Nada escrito
 Number of NC contacts	Número de contatos NF
 Number of NO contacts	Número de contatos NA
 Number of auxiliary functions	Número de funções auxiliares
@@ -2681,7 +2677,6 @@ Varmeter	Varímetro
 Vector group	Grupo de ligação
 Venetian blind, 25 mm slats	Persiana veneziana, lamelas de 25 mm
 Ventilation clearance	Distância de ventilação
-Vertical alignment	Alinhamento vertical
 Vertical, beside the corners	Vertical, junto aos cantos
 Vertical, beside the doors	Vertical, junto às portas
 Vertical, beside the windows	Vertical, junto às janelas
@@ -2903,7 +2898,6 @@ violet	violeta
 visible	visível
 visible when {}	visível quando {}
 voltage	tensão
-white	branco
 wire {} on page {}	fio {} na página {}
 working	trabalho
 yellow	amarelo

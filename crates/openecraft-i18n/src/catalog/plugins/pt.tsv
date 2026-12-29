@@ -317,8 +317,8 @@ Device tag, e.g. -K1; missing structure identifiers come from the page or a stru
 Device tag: the accessories that can still be added to its parts	Identificação do dispositivo: os acessórios que ainda podem ser adicionados às suas peças
 Device tags (text)	Identificadores de dispositivo (texto)
 Device tags of the members in slot order, separated by commas or blanks	Identificadores de dispositivo dos membros na ordem das posições, separados por vírgulas ou espaços
-Device {} is in no room	O equipamento {} não está em nenhum cômodo
 Device {} already exists; with merge, {} joins it	O dispositivo {} já existe; com merge, {} é unido a ele
+Device {} is in no room	O equipamento {} não está em nenhum cômodo
 Devices with parts that are phased out or discontinued, and their change to the successors	Dispositivos com peças em descontinuação ou descontinuadas e sua mudança para as sucessoras
 Devices, wires, potentials, cables, terminal strips, PLC, panel, fluid, electrical calculations, structure and translations	Dispositivos, fios, potenciais, cabos, réguas de bornes, CLP, painel, fluidos, cálculos elétricos, estrutura e traduções
 Diameter in mm	Diâmetro em mm
@@ -1539,6 +1539,7 @@ The standard {} has no {} {}	A norma {} não tem {} {}
 The standard {} is not in the list of {}: {}	A norma {} não está na lista de {}: {}
 The standard; empty takes the pin back	A norma; vazio retira a fixação
 The straight line of a crossing: vertical or horizontal (default vertical)	A linha reta de um cruzamento: vertical ou horizontal (padrão vertical)
+The symbol is placed in the project	O símbolo está posicionado no projeto
 The symbol {} is used by the pages {}: after this change no standard of the project would have it	O símbolo {} é usado pelas páginas {}: após esta alteração nenhuma norma do projeto o teria
 The symbol {} of the standard {} is shipped with the program: copy it into the project (copy_symbol_to_project), change the copy and copy that into the standard with as = {}	O símbolo {} da norma {} é fornecido com o programa: copie-o para o projeto (copy_symbol_to_project), altere a cópia e copie-a para a norma com as = {}
 The text height must be at least 0.5 mm	A altura do texto deve ser de pelo menos 0,5 mm

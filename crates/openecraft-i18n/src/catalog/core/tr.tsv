@@ -151,7 +151,6 @@ Approvals	Tip onayları
 Approved by	Onaylayan
 Areas filled with a colour of their own are filled in the colour of their line.	Kendi rengiyle doldurulmuş alanlar çizgilerinin rengiyle doldurulur.
 Arms {} and {}	Kollar {} ve {}
-As in the project	Projedeki gibi
 Asset number	Demirbaş numarası
 Assumed	Varsayım
 At the bottom	Altta
@@ -879,7 +878,6 @@ Generic digital output module 16 channels	Genel dijital çıkış modülü 16 ka
 Generic digital output module 8 channels	Genel dijital çıkış modülü 8 kanal
 Generic function	Genel fonksiyon
 Generic range	Genel çizgi
-Geometry	Geometri
 Glare is not rated: a luminaire has a luminous area above 1.5 m², larger than the rating is made for	Kamaşma değerlendirilmez: bir armatürün ışıklı yüzeyi 1,5 m²'nin üzerindedir, değerlendirmenin öngördüğünden büyüktür
 Glare is not rated: a luminaire has a luminous area below 0.005 m², smaller than the rating is made for	Kamaşma değerlendirilmez: bir armatürün ışıklı yüzeyi 0,005 m²'nin altındadır, değerlendirmenin öngördüğünden küçüktür
 Glare is not rated: a luminaire lights the room by way of the ceiling	Kamaşma değerlendirilmez: bir armatür odayı tavan üzerinden aydınlatır
@@ -1414,7 +1412,6 @@ Not a SolidCraft design (.sc)	SolidCraft tasarımı değil (.sc)
 Not a change request file: the column \"Number\" is missing	Değişiklik talebi dosyası değil: \"Number\" sütunu eksik
 Not a change request file: {}	Değişiklik talebi dosyası değil: {}
 Not a git revision: {}	Bir git revizyonu değil: {}
-Not a number: {}	Sayı değil: {}
 Not a packed project	Paketlenmiş proje değil
 Not a project database: {}	Proje veritabanı değil: {}
 Not a project of Elektroplanung (.epr)	Elektroplanung projesi değil (.epr)
@@ -1441,10 +1438,10 @@ Nothing can be sent: the master library cannot be read whole, and what is missin
 Nothing can be sent: the master library {} has an older file format, and older programs that still read it would misread the items. Open it with this version and save it first	Hiçbir şey gönderilemez: ana kitaplık {} daha eski bir dosya biçiminde ve onu hâlâ okuyan eski programlar öğeleri yanlış okur. Önce bu sürümle açıp kaydedin
 Nothing can be sent: the master library {} was written by a newer version	Hiçbir şey gönderilemez: ana kitaplık {} daha yeni bir sürümle yazılmış
 Nothing required	Gerekli bir şey yok
-Nothing written	Hiçbir şey yazılmadı
 Nothing was sent: another program changed {} in the master library meanwhile. Try again	Hiçbir şey gönderilmedi: bu sırada başka bir program ana kütüphanede şunu değiştirdi: {}. Yeniden deneyin
 Nothing was sent: {} cannot be written ({})	Hiçbir şey gönderilmedi: {} yazılamıyor ({})
 Nothing was sent: {} is sending library items to this master library right now ({}). Try again in a moment	Hiçbir şey gönderilmedi: {} şu anda bu ana kütüphaneye kütüphane öğeleri gönderiyor ({}). Birazdan yeniden deneyin
+Nothing written	Hiçbir şey yazılmadı
 Number of NC contacts	NK kontak sayısı
 Number of NO contacts	NA kontak sayısı
 Number of auxiliary functions	Yardımcı işlev sayısı
@@ -2655,7 +2652,6 @@ Varmeter	Varmetre
 Vector group	Bağlantı grubu
 Venetian blind, 25 mm slats	Jaluzi, 25 mm lamel
 Ventilation clearance	Havalandırma mesafesi
-Vertical alignment	Dikey hizalama
 Vertical, beside the corners	Dikey, köşelerin yanında
 Vertical, beside the doors	Dikey, kapıların yanında
 Vertical, beside the windows	Dikey, pencerelerin yanında
@@ -2853,7 +2849,6 @@ unlimited	sınırsız
 used: colour of the wire or core	kullanılan: telin veya damarın rengi
 via cable ducts	kablo kanalları üzerinden
 violet	mor
-white	beyaz
 wire {} on page {}	{} teli, {} sayfasında
 working	çalışma
 yellow	sarı

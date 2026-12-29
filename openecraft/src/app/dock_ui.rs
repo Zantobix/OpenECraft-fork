@@ -832,7 +832,8 @@ impl App {
                     self.property_db_action(&ctx, a);
                 }
             }
-            T::SymbolEditor => self.symbol_editor_pane(ui),
+            // The symbol editor takes the whole window ([`App::symbol_editor_window`]).
+            T::SymbolEditor => self.symed.open = true,
             T::BulkReplace => {
                 let can_replace = !self.view_only() && self.plugins.command("update_symbol").is_some();
                 let sections = self.sections();

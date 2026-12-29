@@ -1813,72 +1813,72 @@ connection_box 400v
 rcd 2p
   part GEN.RCCB-2P-40A-30MA [] marks [] number 
   plan -
-  schematic 10 a5ba5669fa33 [1@0,-4 3@8,-4 2@0,4 4@8,4]
+  schematic 10 0b3d9e751df4 [1@0,-4 3@8,-4 2@0,4 4@8,4]
   zero 0,0,0 points [1@9,84,30 2@9,6,30 3@27,84,30 4@27,6,30]
-  model box 0 0 0 .. 36 90 75 vol 178600 area 3c4046:664,e2e4e6:24188
+  model box 0 0 0 .. 36 90 75 vol 178708 area 3c4046:664,e2e4e6:24188,e6be28:144
 rcd 4p
   part GEN.RCCB-4P-40A-30MA [] marks [] number 
   plan -
-  schematic 16 b02d815d76f8 [1@0,-4 3@8,-4 2@0,4 4@8,4 5@16,-4 N@24,-4 6@16,4 N'@24,4]
+  schematic 16 fea9a95df995 [1@0,-4 3@8,-4 2@0,4 4@8,4 5@16,-4 N@24,-4 6@16,4 N'@24,4]
   zero 0,0,0 points [1@9,84,30 2@9,6,30 3@27,84,30 4@27,6,30 5@45,84,30 6@45,6,30 N@63,84,30 N'@63,6,30]
-  model box 0 0 0 .. 72 90 75 vol 356080 area 3c4046:664,e2e4e6:38516
+  model box 0 0 0 .. 72 90 75 vol 356188 area 3c4046:664,e2e4e6:38516,e6be28:144
 mcb 1p
   part GEN.MCB-1P-B16 [] marks [] number 
   plan -
-  schematic 8 989b1844eeef [1@0,-4 2@0,4]
+  schematic 8 ca03826ce915 [1@0,-4 2@0,4]
   zero 0,0,0 points [1@9,84,30 2@9,6,30]
   model box 0 0 0 .. 18 90 75 vol 89860 area 3c4046:664,e2e4e6:17024
 mcb 1p +aux
   part GEN.MCB-1P-B16 ["GEN.MCB-AUX-1CO"] marks [] number 
   plan -
-  schematic 8 989b1844eeef [1@0,-4 2@0,4]
+  schematic 8 ca03826ce915 [1@0,-4 2@0,4]
   zero 0,0,0 points [1@9,84,30 2@9,6,30]
   model box -9 0 0 .. 18 90 75 vol 118660 area 3c4046:664,c4c8ce:8560,e2e4e6:17024
 mcb 2p
   part GEN.MCB-2P-C16 [] marks [] number 
   plan -
-  schematic 14 b5b4c471e7c9 [1@0,-4 2@0,4 3@8,-4 4@8,4]
+  schematic 14 1516d5fcdd24 [1@0,-4 2@0,4 3@8,-4 4@8,4]
   zero 0,0,0 points [1@9,84,30 2@9,6,30 3@27,84,30 4@27,6,30]
   model box 0 0 0 .. 36 90 75 vol 178600 area 3c4046:664,e2e4e6:24188
 mcb 2p +aux
   part GEN.MCB-2P-C16 ["GEN.MCB-AUX-1CO"] marks [] number 
   plan -
-  schematic 14 b5b4c471e7c9 [1@0,-4 2@0,4 3@8,-4 4@8,4]
+  schematic 14 1516d5fcdd24 [1@0,-4 2@0,4 3@8,-4 4@8,4]
   zero 0,0,0 points [1@9,84,30 2@9,6,30 3@27,84,30 4@27,6,30]
   model box -9 0 0 .. 36 90 75 vol 207400 area 3c4046:664,c4c8ce:8560,e2e4e6:24188
 mcb 3p
   part GEN.MCB-3P-B16 [] marks [] number 
   plan -
-  schematic 20 7e0a499151b1 [1@0,-4 2@0,4 3@8,-4 4@8,4 5@16,-4 6@16,4]
+  schematic 20 be783d9f14fa [1@0,-4 2@0,4 3@8,-4 4@8,4 5@16,-4 6@16,4]
   zero 0,0,0 points [1@9,84,30 2@9,6,30 3@27,84,30 4@27,6,30 5@45,84,30 6@45,6,30]
   model box 0 0 0 .. 54 90 75 vol 267340 area 3c4046:664,e2e4e6:31352
 mcb 3p +aux
   part GEN.MCB-3P-B16 ["GEN.MCB-AUX-1CO"] marks [] number 
   plan -
-  schematic 20 7e0a499151b1 [1@0,-4 2@0,4 3@8,-4 4@8,4 5@16,-4 6@16,4]
+  schematic 20 be783d9f14fa [1@0,-4 2@0,4 3@8,-4 4@8,4 5@16,-4 6@16,4]
   zero 0,0,0 points [1@9,84,30 2@9,6,30 3@27,84,30 4@27,6,30 5@45,84,30 6@45,6,30]
   model box -9 0 0 .. 54 90 75 vol 296140 area 3c4046:664,c4c8ce:8560,e2e4e6:31352
 mcb 4p
   part GEN.MCB-4P-C32 [] marks [] number 
   plan -
-  schematic 26 a5115ec854e7 [1@0,-4 2@0,4 3@8,-4 4@8,4 5@16,-4 6@16,4 7@24,-4 8@24,4]
+  schematic 26 ec57806dadc9 [1@0,-4 2@0,4 3@8,-4 4@8,4 5@16,-4 6@16,4 7@24,-4 8@24,4]
   zero 0,0,0 points [1@9,84,30 2@9,6,30 3@27,84,30 4@27,6,30 5@45,84,30 6@45,6,30 7@63,84,30 8@63,6,30]
   model box 0 0 0 .. 72 90 75 vol 356080 area 3c4046:664,e2e4e6:38516
 mcb 4p +aux
   part GEN.MCB-4P-C32 ["GEN.MCB-AUX-1CO"] marks [] number 
   plan -
-  schematic 26 a5115ec854e7 [1@0,-4 2@0,4 3@8,-4 4@8,4 5@16,-4 6@16,4 7@24,-4 8@24,4]
+  schematic 26 ec57806dadc9 [1@0,-4 2@0,4 3@8,-4 4@8,4 5@16,-4 6@16,4 7@24,-4 8@24,4]
   zero 0,0,0 points [1@9,84,30 2@9,6,30 3@27,84,30 4@27,6,30 5@45,84,30 6@45,6,30 7@63,84,30 8@63,6,30]
   model box -9 0 0 .. 72 90 75 vol 384880 area 3c4046:664,c4c8ce:8560,e2e4e6:38516
 fuse 1p
-  part GEN.FUSE-5X20-2A [] marks [] number 
+  part GEN.FUSE-D02-1P-16A [] marks [] number 
   plan -
   schematic 2 52676a63d1ba [1@0,-4 2@0,4]
-  zero 0,0,0 points [1@9,84,30 2@9,6,30]
-  model box 0 0 0 .. 18 90 75 vol 89860 area 3c4046:664,e2e4e6:17024
+  zero 0,0,0 points [1@13.5,84,30 2@13.5,6,30]
+  model box 0 0 0 .. 27 90 79 vol 134181 area 46484c:1854,96989c:75,c8cace:1127,e2e4e6:19896
 fuse 3p
-  part GEN.FUSE-3P-10X38-32A [] marks [] number 
+  part GEN.FUSE-D02-3P-63A [] marks [] number 
   plan -
   schematic 6 b769df9f4867 [1@0,-4 2@0,4 3@8,-4 5@16,-4 4@8,4 6@16,4]
-  zero 0,0,0 points [1@9,84,30 2@9,6,30 3@27,84,30 4@27,6,30 5@45,84,30 6@45,6,30]
-  model box 0 0 0 .. 54 90 75 vol 267340 area 3c4046:664,e2e4e6:31352
+  zero 0,0,0 points [1@13.5,84,30 2@13.5,6,30 3@40.5,84,30 4@40.5,6,30 5@67.5,84,30 6@67.5,6,30]
+  model box 0 0 0 .. 81 90 79 vol 402544 area 46484c:5563,b87333:224,c8cace:3382,e2e4e6:40848

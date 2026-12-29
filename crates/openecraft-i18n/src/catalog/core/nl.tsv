@@ -153,7 +153,6 @@ Approvals	Keuringen
 Approved by	Goedgekeurd door
 Areas filled with a colour of their own are filled in the colour of their line.	Vlakken met een eigen vulkleur worden gevuld in de kleur van hun lijn.
 Arms {} and {}	Armen {} en {}
-As in the project	Zoals in het project
 Assemblies that contain themselves	Samenstellingen die zichzelf bevatten
 Asset number	Assetnummer
 Assumed	Aangenomen
@@ -885,7 +884,6 @@ Generic digital output module 16 channels	Generieke digitale uitgangsmodule 16 k
 Generic digital output module 8 channels	Generieke digitale uitgangsmodule 8 kanalen
 Generic function	Generieke functie
 Generic range	Algemene lijn
-Geometry	Geometrie
 Glare is not rated: a luminaire has a luminous area above 1.5 m², larger than the rating is made for	Verblinding wordt niet beoordeeld: een armatuur heeft een lichtgevend oppervlak boven 1,5 m², groter dan waarvoor de beoordeling is gemaakt
 Glare is not rated: a luminaire has a luminous area below 0.005 m², smaller than the rating is made for	Verblinding wordt niet beoordeeld: een armatuur heeft een lichtgevend oppervlak onder 0,005 m², kleiner dan waarvoor de beoordeling is gemaakt
 Glare is not rated: a luminaire lights the room by way of the ceiling	Verblinding wordt niet beoordeeld: een armatuur verlicht de ruimte via het plafond
@@ -1140,9 +1138,9 @@ Letters (A, B, C)	Letters (A, B, C)
 Letters before IEC 81346: -K1 relay and contactor, -H1 signal lamp, -V1 diode, -Y1 solenoid valve	Letters van vóór IEC 81346: -K1 relais en magneetschakelaar, -H1 signaallamp, -V1 diode, -Y1 magneetventiel
 Level sensor	Niveausensor
 Level switch	Niveauschakelaar
+Library items of the master library could not be put back: their former contents are in {}	Items van de hoofdbibliotheek konden niet worden teruggezet: hun eerdere inhoud staat in {}
 Lid grip	Handgreep van het deksel
 Lid hinge	Scharnier van het deksel
-Library items of the master library could not be put back: their former contents are in {}	Items van de hoofdbibliotheek konden niet worden teruggezet: hun eerdere inhoud staat in {}
 Lifecycle state	Levenscyclusstatus
 Light source	Lichtbron
 Lighting of the rooms (illuminance)	Verlichting van de ruimtes (verlichtingssterkte)
@@ -1404,7 +1402,6 @@ No report block at or below {}	Geen rapportblok op of onder {}
 No revision style with the ID {}	Geen revisiestijl met ID {}
 No revision style {}	Geen revisiestijl {}
 No room has luminaires or asks for light	Geen enkele ruimte heeft armaturen of vraagt licht
-No routed wire, cable or tube {}	Geen gelegde draad, kabel of buis {}
 No rule can be put on {}	Op {} kan geen regel staan
 No segment template named {}	Geen segmentsjabloon met de naam {}
 No subproject {}	Geen deelproject {}
@@ -1431,7 +1428,6 @@ Not a change request file: the column \"Number\" is missing	Geen bestand met wij
 Not a change request file: {}	Geen bestand met wijzigingsverzoeken: {}
 Not a current in A: {}	Geen stroom in A: {}
 Not a git revision: {}	Geen git-revisie: {}
-Not a number: {}	Geen getal: {}
 Not a packed project	Geen verpakt project
 Not a project database: {}	Geen projectdatabase: {}
 Not a project of Elektroplanung (.epr)	Geen project van Elektroplanung (.epr)
@@ -1460,10 +1456,10 @@ Nothing can be sent: the master library cannot be read whole, and what is missin
 Nothing can be sent: the master library {} has an older file format, and older programs that still read it would misread the items. Open it with this version and save it first	Er kan niets worden verzonden: de hoofdbibliotheek {} heeft een ouder bestandsformaat, en oudere programma's die haar nog lezen zouden de items verkeerd lezen. Open en bewaar haar eerst met deze versie
 Nothing can be sent: the master library {} was written by a newer version	Er kan niets worden verzonden: de hoofdbibliotheek {} is door een nieuwere versie geschreven
 Nothing required	Niets vereist
-Nothing written	Niets geschreven
 Nothing was sent: another program changed {} in the master library meanwhile. Try again	Er is niets verzonden: een ander programma heeft {} intussen in de hoofdbibliotheek gewijzigd. Probeer het opnieuw
 Nothing was sent: {} cannot be written ({})	Er is niets verzonden: kan {} niet schrijven ({})
 Nothing was sent: {} is sending library items to this master library right now ({}). Try again in a moment	Er is niets verzonden: {} verzendt op dit moment bibliotheekitems naar deze hoofdbibliotheek ({}). Probeer het zo weer
+Nothing written	Niets geschreven
 Number of NC contacts	Aantal verbreekcontacten
 Number of NO contacts	Aantal maakcontacten
 Number of auxiliary functions	Aantal hulpfuncties
@@ -2682,7 +2678,6 @@ Varmeter	Blindvermogensmeter
 Vector group	Schakelgroep
 Venetian blind, 25 mm slats	Lamellenjaloezie, lamellen van 25 mm
 Ventilation clearance	Ventilatieafstand
-Vertical alignment	Verticale uitlijning
 Vertical, beside the corners	Verticaal, naast de hoeken
 Vertical, beside the doors	Verticaal, naast de deuren
 Vertical, beside the windows	Verticaal, naast de ramen
@@ -2882,7 +2877,6 @@ unlimited	onbeperkt
 used: colour of the wire or core	bezet: kleur van de draad of ader
 via cable ducts	via kabelgoten
 violet	violet
-white	wit
 wire {} on page {}	draad {} op pagina {}
 working	werk
 yellow	geel

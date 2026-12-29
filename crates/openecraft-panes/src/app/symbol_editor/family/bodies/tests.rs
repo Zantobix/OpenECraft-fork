@@ -622,7 +622,7 @@ fn the_menu_of_a_body_names_it_and_sets_when_it_is_seen() {
         out.shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = &s.shape { Some(t.galley.text().to_string()) } else { None }).collect::<Vec<_>>()
     };
     let all = texts(true);
-    for t in ["Frame", "Visible when", "Change with", "Hide with", "Repeat", "Join", "Into group"] {
+    for t in ["Frame", "Visible when", "Change with", "Hide with", "Repeat", "Combination", "Into group"] {
         assert!(all.iter().any(|s| s == t), "{t}: {all:?}");
     }
     assert!(!texts(false).iter().any(|s| s == "Visible when" || s == "Belongs to"));
@@ -1032,9 +1032,9 @@ fn the_body_window_shows_the_rows_of_the_description_by_level() {
     let i = layered(&prj, k).iter().position(|b| b.name == "Frame").expect("the frame");
     let texts = |level: Level| texts_of(|ui| body_settings(ui, &prj, (k, &Row::Base), i, ("1", &[]), level, &mut Vec::new()));
     let basic = texts(Level::Basic);
-    assert!(basic.iter().any(|t| t == "Name") && !basic.iter().any(|t| t == "Join"), "{basic:?}");
+    assert!(basic.iter().any(|t| t == "Name") && !basic.iter().any(|t| t == "Combination"), "{basic:?}");
     let advanced = texts(Level::Advanced);
-    assert!(advanced.iter().any(|t| t == "Join") && advanced.iter().any(|t| t == "Repeat"), "{advanced:?}");
+    assert!(advanced.iter().any(|t| t == "Combination") && advanced.iter().any(|t| t == "Repeat"), "{advanced:?}");
     let german = openecraft_i18n::with_lang(openecraft_i18n::Lang::De, || texts(Level::Advanced));
     assert!(german.iter().any(|t| t == "Rahmen"), "{german:?}");
 }
@@ -1920,4 +1920,14 @@ fn a_body_taken_over_moved_or_turned_in_a_variant_is_changed_in_that_variant_onl
         let changed = list[0].changed_by_value("on_off");
         assert_eq!((changed.shape, changed.at), (alone[0].shape.clone(), alone[0].at), "{op:?}: changed in the variant");
     }
+}
+
+#[test]
+fn show_them_again_in_3d_takes_the_hiding_of_a_value_off_every_body() {
+    // TV7 a: the line over the 3D drawing area shows the bodies a value hides again, as in 2D.
+    let body = |when: &[&str]| Body { when: when.iter().map(|t| t.to_string()).collect(), ..Body::new(Shape::Box { size: [2.0; 3] }) };
+    let mut list = vec![body(&["!ip55"]), body(&["!ip55", "count>1"]), body(&["!usb"])];
+    assert_eq!(apply_in(&mut list, &BodyOp::ShowAgainWith("ip55".into()), None, &Row::Option("ip55".into())), None);
+    let left: Vec<Vec<String>> = list.iter().map(|b| b.when.clone()).collect();
+    assert_eq!(left, vec![vec![], vec!["count>1".to_string()], vec!["!usb".to_string()]]);
 }

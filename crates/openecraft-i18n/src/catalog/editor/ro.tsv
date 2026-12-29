@@ -270,7 +270,6 @@ Answer the open question first, then drop the project again	Răspundeți mai în
 Any project file: its settings, forms, structure, potentials and pages start the new project	Orice fișier de proiect: setările, formularele, structura, potențialele și paginile sale stau la baza noului proiect
 Any variant	Orice variantă
 Anywhere along the rail	Oriunde pe șină
-Appearance	Aspect
 Append to the open symbol	Adaugă la simbolul deschis
 Applies to all wires of this connection; automatic numbering keeps manual numbers	Se aplică tuturor conductoarelor acestei conexiuni; numerotarea automată păstrează numerele manuale
 Applies to report pages, the PDF and the print export.	Se aplică paginilor de raport, PDF-ului și exportului de tipărire.
@@ -296,7 +295,6 @@ As a click on the page: a switch changes over, a push button is pressed for a mo
 As default	Ca implicit
 As defined by the check	Așa cum este definit de verificare
 As files beside the drawing	Ca fișiere lângă desen
-As in the project	Ca în proiect
 As set all year	Așa cum sunt setate, tot anul
 As set for the device	Conform dispozitivului
 As set for the project	Conform setării proiectului
@@ -453,7 +451,6 @@ Cancel / select tool / clear selection	Anulare / selectare instrument / golire s
 Cannot be recovered	Nu poate fi recuperat
 Cards without station: {}	Carduri fără stație: {}
 Cell temperatures of the strings	Temperaturile celulelor șirurilor
-Centre	Centru
 Centre on horizontal axis	Centrează pe axa orizontală
 Centre on vertical axis	Centrează pe axa verticală
 Chain: outgoing points to the next page, incoming points to the previous one	Lanț: punctele de ieșire spre pagina următoare, cele de intrare spre cea anterioară
@@ -788,8 +785,6 @@ DXF / DWG…	DXF / DWG…
 DXF import failed: {}	Importul DXF nu a reușit: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF importat ca pagina {}: {} elemente de desen, {} texte
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF importat ca pagina {}: {} elemente de desen, {} texte (neimportate: {})
-Dash-dot	Linie-punct
-Dashed	Întrerupt
 Data of the project: {}	Datele proiectului: {}
 Day	Zi
 Daylight	Lumină naturală
@@ -820,7 +815,6 @@ Delete device family	Șterge familia de aparate
 Delete earth electrode	Șterge priza de pământ
 Delete element	Ștergere element
 Delete elements	Șterge elementele
-Delete earth electrode	Șterge priza de pământ
 Delete enclosure	Ștergere carcasă
 Delete enclosure {} with everything placed in it?	Ștergeți carcasa {} cu tot ce este plasat în ea?
 Delete entirely	Șterge complet
@@ -873,9 +867,8 @@ Deselect	Deselectare
 Designation side	Latura denumirii
 Designations separated by blanks; empty: those of the symbol	Denumiri separate prin spații; gol: cele ale simbolului
 Destination: each end shows the connection point at the other end	Destinație: fiecare capăt afișează punctul de conexiune de la celălalt capăt
-Device box	Casetă de dispozitiv
-Device connections	Conexiunile aparatului
 Device box with corners	Casetă de dispozitiv cu colțuri
+Device connections	Conexiunile aparatului
 Device description (GSDML, ESI)	Descriere de dispozitiv (GSDML, ESI)
 Device descriptions	Descrieri de dispozitiv
 Device descriptions of PROFINET (GSDML) and EtherCAT (ESI) devices	Descrieri de dispozitiv pentru dispozitive PROFINET (GSDML) și EtherCAT (ESI)
@@ -1178,9 +1171,8 @@ File name	Nume fișier
 File of another system (connector)	Fișier al unui alt sistem (conector)
 File {}	Fișierul {}
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Fișiere ale altor sisteme (CSV, JSON, KiCad, FreeCAD)
-Fill colour	Culoare de umplere
-Fill	Completare
 Fill and stroke	Umplere și contur
+Fill colour	Culoare de umplere
 Fill:	Umplere:
 Filled	Umplut
 Filled arrow	Săgeată plină
@@ -1644,8 +1636,8 @@ Level {} added to building {}; new rooms go onto it	Nivelul {} adăugat la clăd
 Level {} of building {}	Nivelul {} al clădirii {}
 Levels	Niveluri
 Library	Bibliotecă
-Library saved	Biblioteca salvată
 Library files changed by another program were applied ({}): {}	Au fost aplicate fișiere de bibliotecă modificate de alt program ({}): {}
+Library saved	Biblioteca salvată
 Lighting calculation: the rooms of a level with their luminaires and the calculated illuminance as a map	Calcul de iluminat: încăperile unui nivel cu corpurile lor de iluminat și iluminarea calculată sub formă de hartă
 Lighting data	Date de iluminat
 Lighting results	Rezultatele iluminatului
@@ -1857,8 +1849,8 @@ Name the inspector in the report data first.	Indicați mai întâi inspectorul �
 Name, parameters, formulas and page conditions of the project as a template	Numele, parametrii, formulele și condițiile de pagină ale proiectului ca șablon
 Name; Data Type; Logical Address; Comment – for PLC programming tools	Name; Data Type; Logical Address; Comment – pentru instrumentele de programare PLC
 Named copy of this form, for report blocks	Copie denumită a acestui formular, pentru blocuri de raport
-Names:	Nume:
 Names as its author	Indică drept autor
+Names:	Nume:
 Names: letter (identifying letters), n (counter), page, column and row (where the device is placed), joined with &; pad_digits(page, 2) writes page 9 as 09. Without n, a second device in the same place gets .2.	Nume: letter (litere de identificare), n (contor), page, column și row (unde este plasat dispozitivul), unite cu &; pad_digits(page, 2) scrie pagina 9 ca 09. Fără n, un al doilea dispozitiv în același loc primește .2.
 Names: letter (identifying letters), n (counter), page, column and row (where the main function stands), joined with &	Nume: letter (litere de identificare), n (contor), page, column și row (unde se află funcția principală), unite cu &
 Navigators	Navigatoare
@@ -2056,8 +2048,8 @@ Not taken: the left button alone selects, draws and moves; hold a modifier or us
 Not the shared project: changes are saved locally until it is opened on the project server again	Nu este proiectul partajat: modificările sunt salvate local până când este redeschis pe serverul de proiecte
 Not this time	Nu de data aceasta
 Not working	Nu funcționează
-Nothing drawn yet.	Încă nu s-a desenat nimic.
 Nothing can be written to the project folder: the changes are only in the memory of this program. Keep it open and free space on the drive, allow writing to the folder or restore the connection to it: the program tries again by itself. Or save the project in another place with Save as; if a drawing cannot be read for that, keep the program open until the folder is back.	Nu se poate scrie nimic în dosarul proiectului: modificările sunt doar în memoria acestui program. Lăsați-l deschis și eliberați spațiu pe unitate, permiteți scrierea în dosar sau restabiliți conexiunea cu el: programul încearcă din nou singur. Sau salvați proiectul în alt loc cu Salvare ca; dacă un desen nu poate fi citit pentru aceasta, lăsați programul deschis până când dosarul este din nou disponibil.
+Nothing drawn yet.	Încă nu s-a desenat nimic.
 Nothing exchanged yet.	Încă nu s-a schimbat nimic.
 Nothing has changed yet. Operate a device, or Alt+click a wire or a symbol on the page to follow its voltage or current.	Încă nu s-a schimbat nimic. Acționați un dispozitiv sau faceți Alt+clic pe un conductor sau pe un simbol din pagină pentru a-i urmări tensiunea sau curentul.
 Nothing in the project refers to these items, but they are used by hand or take the place of a built-in item.	Nimic din proiect nu face referire la aceste elemente, dar sunt folosite manual sau înlocuiesc un element încorporat.
@@ -2187,7 +2179,6 @@ Open…	Deschidere…
 Operate	Acționare
 Operations / year	Manevre / an
 Option	Opțiune
-Option {}	Opțiune {}
 Optional	Opțională
 Options	Opțiuni
 Orbit direction	Direcția de rotire
@@ -2503,7 +2494,6 @@ Quick fix: one undo step	Corecție rapidă: un pas de anulare
 Quick guide	Ghid rapid
 Quit	Ieșire
 R/X of the supply	R/X al alimentării
-Radius	Rază
 Rail clip, left or top edge	Clemă de șină, marginea stângă sau de sus
 Rail clip, middle	Clemă de șină, mijloc
 Rail clip, right or bottom edge	Clemă de șină, marginea dreaptă sau de jos
@@ -2619,10 +2609,9 @@ Renumber pages…	Renumerotare pagini…
 Reopen last project	Redeschide ultimul proiect
 Repair project folder	Repară dosarul proiectului
 Repair {} findings	Reparare {} constatări
+Repairing the project folder	Se repară dosarul proiectului
 Repeat for the group	Repetă pentru grup
 Repeat per piece	Repetă pe piesă
-Repairing the project folder	Se repară dosarul proiectului
-Repeat	Repetă
 Replace	Înlocuire
 Replace all	Înlocuire totală
 Replace part…	Înlocuire articol…
@@ -3154,10 +3143,10 @@ Swing the enclosure door open or shut (door devices and their wires move with it
 Swing the swing frames out of the open cabinet or back in: what is mounted on a frame turns with it, its wires up to the hinge	Rabatează cadrele rabatabile în afara dulapului deschis sau înapoi: ce este montat pe un cadru se rotește cu el, firele lui până la balama
 Switch off the check \"{}\"	Dezactivare verificare \"{}\"
 Switch over	Comută
+Switch the option on	Activează opțiunea
 Switch to Advanced	Comută la Avansat
 Switch to Basic	Comută la De bază
 Switch ⏷	Comută ⏷
-Switch the option on	Activează opțiunea
 Switched off for this installation ({})	Dezactivat pentru această instalare ({})
 Switched off on this computer ({})	Dezactivat pe acest computer ({})
 Switched-off option	Opțiune dezactivată
@@ -3239,7 +3228,6 @@ Text (2D, label)	Text (2D, etichetă)
 Text at the symbol	Text la simbol
 Text contrast	Contrastul textului
 Text offset	Decalaj text
-Text size	Dimensiune text
 Texts in the page scale	Texte la scara paginii
 That project was changed while this question was open.	Acel proiect a fost modificat în timp ce această întrebare era deschisă.
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal oferă numai căutarea și citirea articolelor: deschideți fereastra portalului de date pentru a adăuga articolele sale.
@@ -3564,8 +3552,8 @@ Title blocks, report schemes and plot frames shared by all projects on the parts
 Title or standard, e.g. VDE 0100-600	Titlu sau standard, de ex. VDE 0100-600
 To do	De făcut
 To the base form	La forma de bază
-To the rule	La regulă
 To the element selected first	Față de primul element selectat
+To the rule	La regulă
 Toggle corner direction while drawing wires	Comutare direcție colț la desenarea conductoarelor
 Toggle routing around symbols (wire tool)	Comutare pozare în jurul simbolurilor (instrument conductor)
 Too bright	Prea luminos
@@ -3689,9 +3677,8 @@ View buttons	Butoane de vizualizare
 View forward	Vizualizarea următoare
 View of the family	Vederea familiei
 View {}	Vedere {}
-Visible when	Vizibil când
 Violated planning rules: {}	Reguli de proiectare încălcate: {}
-Visible	Vizibil
+Visible when	Vizibil când
 Voltage (line to line)	Tensiune (între faze)
 Voltage at maximum power	Tensiune la putere maximă
 Voltage drop: {} V ({} %)	Cădere de tensiune: {} V ({} %)
@@ -3845,7 +3832,6 @@ all lines	toate rândurile
 all, or e.g. -X*, -W1	toate, sau de ex. -X*, -W1
 all, or e.g. K, Q	toate sau de ex. K, Q
 along z	de-a lungul z
-always	întotdeauna
 always last	mereu ultimul
 any	oricât
 both ends	ambele capete

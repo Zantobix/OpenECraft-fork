@@ -34,7 +34,7 @@ fn looking_at_a_family_with_a_number_changes_nothing() {
         app.symed.doc = Doc::Family("socket.schuko".into());
         (app.symed.row, app.symed.view) = (row.clone(), view);
         for _ in 0..3 {
-            ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1600.0, 1000.0))), ..Default::default() }, |ui| app.symbol_editor_pane(ui)).drop_without_applying_deltas();
+            ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1600.0, 1000.0))), ..Default::default() }, |ui| app.symbol_editor_body(ui)).drop_without_applying_deltas();
         }
         assert!(!app.library.unsaved(), "{row:?} {view:?}");
     }
@@ -186,7 +186,7 @@ fn the_tool_keys_p_and_o_do_what_the_table_says_in_2d_and_3d() {
         // Pressed and let go, as a hand types (a key held down repeats, and a repeat picks no tool).
         let events = keys.iter().flat_map(|k| [true, false].map(|pressed| egui::Event::Key { key: *k, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE })).collect();
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1600.0, 1000.0))), events, time: Some(time), ..Default::default() };
-        ctx.run_ui(input, |ui| app.symbol_editor_pane(ui)).drop_without_applying_deltas();
+        ctx.run_ui(input, |ui| app.symbol_editor_body(ui)).drop_without_applying_deltas();
     };
     for _ in 0..3 {
         frame(&mut app, &[]);
@@ -224,7 +224,7 @@ fn the_buttons_of_the_ribbon_keep_their_place_whatever_is_open_or_changed() {
         let mut out = Vec::new();
         for _ in 0..3 {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1900.0, 1000.0))), ..Default::default() };
-            let mut full = ctx.run_ui(input, |ui| app.symbol_editor_pane(ui));
+            let mut full = ctx.run_ui(input, |ui| app.symbol_editor_body(ui));
             full.textures_delta.clear();
             out = full.shapes;
         }
@@ -255,7 +255,7 @@ fn the_switches_of_the_display_are_not_in_the_ribbon_but_at_the_drawing_area() {
     let mut shapes = Vec::new();
     for _ in 0..3 {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1900.0, 1000.0))), ..Default::default() };
-        let mut full = ctx.run_ui(input, |ui| app.symbol_editor_pane(ui));
+        let mut full = ctx.run_ui(input, |ui| app.symbol_editor_body(ui));
         full.textures_delta.clear();
         shapes = full.shapes;
     }
@@ -283,7 +283,7 @@ fn ctrl_z_in_a_field_takes_back_the_whole_edit_of_it_as_one_step() {
         time += 0.1;
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1600.0, 1000.0))), events, time: Some(time), ..Default::default() };
         ctx.run_ui(input, |ui| {
-            app.symbol_editor_pane(ui);
+            app.symbol_editor_body(ui);
             // A field of the properties, typed into (drawn after the pane, as a field is drawn
             // after the keys of the pane are read).
             let r = ui.add(egui::TextEdit::singleline(&mut text).id(field));

@@ -958,8 +958,9 @@ fn copy_symbol_to_project_copies_a_built_in_symbol_and_opens_the_copy() {
     let key = app.session.prj.pages[0].symbols[0].sym.clone();
     assert!(key.starts_with("user:"));
     assert!(app.symed.doc == openecraft_panes::app::symbol_editor::Doc::Symbol(key.clone()));
-    assert!(app.pane_shown(Pane::Tool(ToolPane::SymbolEditor)));
-    // A project symbol is edited, not copied.
+    assert!(app.symed.open, "the symbol editor takes the window");
+    // Back in the project, a project symbol is edited, not copied.
+    app.symed.open = false;
     assert!(!app.cmd_enabled(Cmd::CopySymbolToProject));
     assert!(app.cmd_enabled(Cmd::EditSymbol));
 }

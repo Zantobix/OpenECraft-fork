@@ -3348,6 +3348,16 @@ pub enum VAnchor {
     Bottom,
 }
 
+impl From<crate::symbols::VAlign> for VAnchor {
+    fn from(v: crate::symbols::VAlign) -> Self {
+        match v {
+            crate::symbols::VAlign::Middle => VAnchor::Middle,
+            crate::symbols::VAlign::Top => VAnchor::Top,
+            crate::symbols::VAlign::Bottom => VAnchor::Bottom,
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct TextItem {

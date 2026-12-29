@@ -579,7 +579,7 @@ pub fn canvas_legend(ui: &mut egui::Ui, area: egui::Rect, se: &mut super::Symbol
         let back = egui::Rect::from_min_max(first.left_top(), egui::pos2(rects.iter().map(|r| r.right()).fold(last.right(), f32::max), last.bottom()));
         ui.painter().rect_filled(back.expand(3.0), 4.0, ui.visuals().window_fill.gamma_multiply(0.85));
         let frame = ui.ctx().cumulative_frame_nr();
-        ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique(super::family::LEGEND_RECT), (back.expand(3.0), frame)));
+        ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique(LEGEND_RECT), (back.expand(3.0), frame)));
     }
     let dark = ui.visuals().dark_mode;
     for (line, r) in lines.into_iter().zip(rects) {
@@ -671,6 +671,27 @@ pub fn swatch(painter: &egui::Painter, rect: egui::Rect, mark: Mark) {
     } else {
         painter.rect_filled(rect.shrink2(egui::vec2(0.0, 2.0)), 2.0, colour);
     }
+}
+
+/// Where a message stands: at the bottom in the middle of the drawing area `canvas` (else of
+/// the window `screen`), a little above the edge; above the legend of the drawing area
+/// (`legend`) where that is drawn (TV7 b: it covered the orange line of the legend).
+pub fn message_place(canvas: Option<egui::Rect>, legend: Option<egui::Rect>, screen: egui::Rect) -> egui::Pos2 {
+    let at = canvas.unwrap_or(screen).center_bottom() - egui::vec2(0.0, 16.0);
+    match legend {
+        Some(l) if l.bottom() > at.y - 1.0 && l.top() < at.y => egui::pos2(at.x, at.y.min(l.top() - 8.0)),
+        _ => at,
+    }
+}
+
+/// Where the legend of the drawing area was drawn in the frame before ([`marks::canvas_legend`]),
+/// with the number of that frame.
+pub const LEGEND_RECT: &str = "symed_legend_rect";
+
+/// The legend of the drawing area drawn in this frame or the one before.
+pub fn legend_rect(ctx: &egui::Context) -> Option<egui::Rect> {
+    let now = ctx.cumulative_frame_nr();
+    ctx.data(|d| d.get_temp::<(egui::Rect, u64)>(egui::Id::unique(LEGEND_RECT))).filter(|(_, n)| *n + 1 >= now).map(|(r, _)| r)
 }
 
 #[cfg(test)]

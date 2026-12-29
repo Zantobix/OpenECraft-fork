@@ -317,8 +317,8 @@ Device tag, e.g. -K1; missing structure identifiers come from the page or a stru
 Device tag: the accessories that can still be added to its parts	Apparaataanduiding: het toebehoren dat nog aan zijn artikelen kan worden toegevoegd
 Device tags (text)	Apparaataanduidingen (tekst)
 Device tags of the members in slot order, separated by commas or blanks	Apparaataanduidingen van de leden in plaatsvolgorde, gescheiden door komma's of spaties
-Device {} is in no room	Apparaat {} staat in geen enkele ruimte
 Device {} already exists; with merge, {} joins it	Apparaat {} bestaat al; met merge wordt {} ermee samengevoegd
+Device {} is in no room	Apparaat {} staat in geen enkele ruimte
 Devices with parts that are phased out or discontinued, and their change to the successors	Apparaten met artikelen die uitlopen of niet meer leverbaar zijn, en hun omzetting naar de opvolgers
 Devices, wires, potentials, cables, terminal strips, PLC, panel, fluid, electrical calculations, structure and translations	Apparaten, draden, potentialen, kabels, klemmenstroken, PLC, kast, fluïdtechniek, elektrische berekeningen, structuur en vertalingen
 Diameter in mm	Diameter in mm
@@ -1539,6 +1539,7 @@ The standard {} has no {} {}	Norm {} heeft geen {} {}
 The standard {} is not in the list of {}: {}	Norm {} staat niet in de lijst van {}: {}
 The standard; empty takes the pin back	De norm; leeg haalt het vastzetten terug
 The straight line of a crossing: vertical or horizontal (default vertical)	De rechte lijn van een kruising: vertical of horizontal (standaard vertical)
+The symbol is placed in the project	Het symbool wordt in het project gebruikt
 The symbol {} is used by the pages {}: after this change no standard of the project would have it	Symbool {} wordt gebruikt door de pagina's {}: na deze wijziging zou geen norm van het project het hebben
 The symbol {} of the standard {} is shipped with the program: copy it into the project (copy_symbol_to_project), change the copy and copy that into the standard with as = {}	Symbool {} van norm {} wordt met het programma meegeleverd: kopieer het naar het project (copy_symbol_to_project), wijzig de kopie en kopieer die naar de norm met as = {}
 The text height must be at least 0.5 mm	De teksthoogte moet minstens 0,5 mm zijn

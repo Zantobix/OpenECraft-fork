@@ -923,7 +923,7 @@ pub fn hidden_line_ui(ui: &mut egui::Ui, at: &HiddenIn, n: usize) -> bool {
 
 /// The line over the 3D drawing area of family `k` with row `row`: the bodies the value or variant
 /// edited hides, or those of the base the family hides (review P21, as in 2D).
-pub fn hidden_line_3d(ui: &mut egui::Ui, prj: &Project, k: Option<&str>, row: &Row) -> Option<DeviceFamily> {
+pub fn hidden_line_3d(ui: &mut egui::Ui, prj: &Project, k: Option<&str>, row: &Row) -> Option<bodies::BodyOp> {
     let f = k.and_then(|k| families::get(prj, k))?;
     let name = match row {
         Row::Variant(v) => families::variants(prj, &f.key).into_iter().find(|x| &x.1.key == v).map_or_else(|| v.clone(), |x| families::translated(&x.1.name)),
@@ -936,26 +936,9 @@ pub fn hidden_line_3d(ui: &mut egui::Ui, prj: &Project, k: Option<&str>, row: &R
     };
     let n = hidden_3d(prj, f, row);
     match row {
-        Row::Option(v) | Row::Variant(v) if hidden_line_ui(ui, &at, n) => shown_again_3d(prj, &f.key, v),
+        Row::Option(v) | Row::Variant(v) if hidden_line_ui(ui, &at, n) => Some(bodies::BodyOp::ShowAgainWith(v.clone())),
         _ => None,
     }
-}
-
-/// Family `key` with the bodies value or variant `v` hides shown again there (TV7 a: as in 2D).
-pub fn shown_again_3d(prj: &Project, key: &str, v: &str) -> Option<DeviceFamily> {
-    let mut own = families::editable(families::get(prj, key)?);
-    let hide = format!("!{v}");
-    let list: Vec<openecraft_parts::bodies::Body> = bodies::layered(prj, key)
-        .into_iter()
-        .map(|mut b| {
-            if bodies::hidden_by(&b, v) {
-                b.when.retain(|t| !t.split('|').all(|x| x == hide));
-            }
-            b
-        })
-        .collect();
-    families::put_bodies(prj, &mut own, list);
-    Some(own)
 }
 
 /// How many bodies of family `f` are hidden in what row `row` edits (mouse proof P21: read as

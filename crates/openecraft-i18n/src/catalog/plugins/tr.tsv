@@ -1564,6 +1564,7 @@ The standard {} has no {} {}	{} standardında {} {} yok
 The standard {} is not in the list of {}: {}	{} standardı {} listesinde değil: {}
 The standard; empty takes the pin back	Standart; boş, sabitlemeyi geri alır
 The straight line of a crossing: vertical or horizontal (default vertical)	Bir kesişmenin düz çizgisi: vertical veya horizontal (varsayılan vertical)
+The symbol is placed in the project	Sembol projede kullanılıyor
 The symbol {} is used by the pages {}: after this change no standard of the project would have it	Sembol {}, {} sayfaları tarafından kullanılıyor: bu değişiklikten sonra projenin hiçbir standardında olmazdı
 The symbol {} of the standard {} is shipped with the program: copy it into the project (copy_symbol_to_project), change the copy and copy that into the standard with as = {}	Sembol {} ({} standardı) programla birlikte gelir: onu projeye kopyalayın (copy_symbol_to_project), kopyayı değiştirin ve as = {} ile standarda kopyalayın
 The text height must be at least 0.5 mm	Metin yüksekliği en az 0,5 mm olmalıdır

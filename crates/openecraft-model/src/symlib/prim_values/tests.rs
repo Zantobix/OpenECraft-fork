@@ -22,10 +22,10 @@ fn the_geometry_of_an_element_is_read_and_written_as_values_of_the_description()
 fn a_line_width_of_zero_is_the_usual_width_and_a_line_keeps_what_it_can() {
     let mut l = Prim::Line { a: P { x: 0.0, y: 0.0 }, b: P { x: 5.0, y: 0.0 }, dashed: Default::default(), color: None, width: 0.0 };
     assert_eq!(get(&l, "line_width").as_deref(), Some("0"));
-    // Dashed: still a line; another width: a curve with that width.
+    // Dashed or another width: still a line, with that style (lines have a width and a dash of their own).
     assert!(set(&mut l, "line_style", "dashed") && matches!(l, Prim::Line { dashed: crate::symbols::Dash::Dashed, .. }));
     assert!(set(&mut l, "line_width", "0.5"));
-    assert!(matches!(&l, Prim::Curve { style, .. } if style.width == 0.5 && style.dash == Dash::Dashed));
+    assert!(matches!(&l, Prim::Line { width, dashed, .. } if *width == 0.5 && *dashed == Dash::Dashed));
     assert_eq!(get(&l, "line_width").as_deref(), Some("0.5"));
     assert!(set(&mut l, "line_width", "0") && get(&l, "line_width").as_deref() == Some("0"));
 }

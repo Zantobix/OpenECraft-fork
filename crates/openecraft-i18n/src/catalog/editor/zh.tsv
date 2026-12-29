@@ -263,7 +263,6 @@ Answer the open question first, then drop the project again	请先回答未决�
 Any project file: its settings, forms, structure, potentials and pages start the new project	任何项目文件：其设置、表格、结构、电位和页将作为新项目的起点
 Any variant	任意变体
 Anywhere along the rail	导轨上任意位置
-Appearance	外观
 Applies to all wires of this connection; automatic numbering keeps manual numbers	适用于此连接的所有导线；自动编号会保留手动编号
 Applies to report pages, the PDF and the print export.	适用于报表页、PDF 和打印导出。
 Apply conditions	应用条件
@@ -286,7 +285,6 @@ As a click on the page: a switch changes over, a push button is pressed for a mo
 As default	作为默认值
 As defined by the check	按检查的定义
 As files beside the drawing	作为图纸旁的文件
-As in the project	与项目相同
 As set all year	全年按设定
 As set for the device	按设备设置
 As set for the project	按项目设置
@@ -440,7 +438,6 @@ Cancel / select tool / clear selection	取消 / 选择工具 / 清除所选内�
 Cannot be recovered	无法恢复
 Cards without station: {}	没有站的卡件：{}
 Cell temperatures of the strings	组串的电池温度
-Centre	中心
 Centre on horizontal axis	在水平轴上居中
 Centre on vertical axis	在垂直轴上居中
 Change project properties of the selected projects	更改所选项目的项目属性
@@ -766,8 +763,6 @@ DXF / DWG…	DXF / DWG…
 DXF import failed: {}	DXF 导入失败：{}
 DXF imported as page {}: {} drawing elements, {} texts	已将 DXF 导入为页 {}：{} 个图形元素，{} 个文本
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	已将 DXF 导入为页 {}：{} 个图形元素，{} 个文本（未导入：{}）
-Dash-dot	点划线
-Dashed	虚线
 Data of the project: {}	项目数据：{}
 Day	日
 Daylight	日光
@@ -797,7 +792,6 @@ Delete device family	删除设备族
 Delete earth electrode	删除接地极
 Delete element	删除元素
 Delete elements	删除元素
-Delete earth electrode	删除接地极
 Delete enclosure	删除机柜
 Delete enclosure {} with everything placed in it?	删除机柜 {} 及其中放置的所有内容？
 Delete entirely	完全删除
@@ -848,7 +842,6 @@ Deselect	取消选择
 Designation side	标识侧
 Designations separated by blanks; empty: those of the symbol	以空格分隔的代号；留空：使用符号的代号
 Destination: each end shows the connection point at the other end	目标：每一端显示另一端的连接点
-Device box	设备框
 Device connections	设备连接
 Device description (GSDML, ESI)	设备描述（GSDML、ESI）
 Device descriptions	设备描述
@@ -1146,9 +1139,8 @@ File name	文件名
 File of another system (connector)	其他系统的文件（接口）
 File {}	文件 {}
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	其他系统的文件 (CSV, JSON, KiCad, FreeCAD)
-Fill colour	填充颜色
-Fill	填充
 Fill and stroke	填充与描边
+Fill colour	填充颜色
 Fill:	填充:
 Filled	已填充
 Filter by kind, key or standard	按类型、键或标准筛选
@@ -1808,8 +1800,8 @@ Name the inspector in the report data first.	请先在报告数据中填写检�
 Name, parameters, formulas and page conditions of the project as a template	项目作为模板的名称、参数、公式和页条件
 Name; Data Type; Logical Address; Comment – for PLC programming tools	名称; 数据类型; 逻辑地址; 注释 – 用于 PLC 编程工具
 Named copy of this form, for report blocks	此表单的命名副本，用于报表块
-Names:	名称：
 Names as its author	自称的作者
+Names:	名称：
 Names: letter (identifying letters), n (counter), page, column and row (where the device is placed), joined with &; pad_digits(page, 2) writes page 9 as 09. Without n, a second device in the same place gets .2.	名称：letter（标识字母）、n（计数器）、page、column 和 row（设备放置的位置），用 & 连接；pad_digits(page, 2) 将第 9 页写为 09。没有 n 时，同一位置的第二个设备得到 .2。
 Names: letter (identifying letters), n (counter), page, column and row (where the main function stands), joined with &	名称：letter（标识字母）、n（计数器）、page、column 和 row（主功能所在位置），用 & 连接
 Navigators	导航器
@@ -1994,8 +1986,8 @@ Not taken: the left button alone selects, draws and moves; hold a modifier or us
 Not the shared project: changes are saved locally until it is opened on the project server again	不是共享项目：在项目服务器上重新打开之前，更改将保存在本地
 Not this time	这次不安装
 Not working	未工作
-Nothing drawn yet.	尚未绘制任何内容。
 Nothing can be written to the project folder: the changes are only in the memory of this program. Keep it open and free space on the drive, allow writing to the folder or restore the connection to it: the program tries again by itself. Or save the project in another place with Save as; if a drawing cannot be read for that, keep the program open until the folder is back.	无法向项目文件夹写入任何内容：更改仅保存在本程序的内存中。请保持程序打开，并释放驱动器上的空间、允许写入该文件夹或恢复与它的连接：程序会自动重试。或者用“另存为”将项目保存到其他位置；如果为此无法读取某个图纸，请保持程序打开，直到该文件夹恢复可用。
+Nothing drawn yet.	尚未绘制任何内容。
 Nothing exchanged yet.	尚未进行任何交换。
 Nothing has changed yet. Operate a device, or Alt+click a wire or a symbol on the page to follow its voltage or current.	尚无任何变化。操作一个设备，或在页上的导线或符号上按 Alt+单击，以跟踪其电压或电流。
 Nothing in the project refers to these items, but they are used by hand or take the place of a built-in item.	项目中没有任何内容引用这些项目，但它们由人工使用或替换了内置项目。
@@ -2120,7 +2112,6 @@ Open…	打开…
 Operate	操作
 Operations / year	操作次数 / 年
 Option	选项
-Option {}	选项 {}
 Optional	可选
 Options	选项
 Orbit direction	旋转方向
@@ -2425,7 +2416,6 @@ Quick fix: one undo step	快速修复：一个撤销步骤
 Quick guide	快速指南
 Quit	退出
 R/X of the supply	电源 R/X
-Radius	半径
 Rail clip, left or top edge	导轨卡扣，左边或上边
 Rail clip, middle	导轨卡扣，中间
 Rail clip, right or bottom edge	导轨卡扣，右边或下边
@@ -2536,10 +2526,9 @@ Renumber pages…	页重新编号…
 Reopen last project	重新打开上一个项目
 Repair project folder	修复项目文件夹
 Repair {} findings	修复 {} 个问题
+Repairing the project folder	正在修复项目文件夹
 Repeat for the group	对组重复
 Repeat per piece	每件重复
-Repairing the project folder	正在修复项目文件夹
-Repeat	重复
 Replace	替换
 Replace all	全部替换
 Replace part…	替换部件…
@@ -3054,10 +3043,10 @@ Swing the enclosure door open or shut (door devices and their wires move with it
 Swing the swing frames out of the open cabinet or back in: what is mounted on a frame turns with it, its wires up to the hinge	将旋转框架从打开的机柜中转出或转回：安装在框架上的内容随之转动，其导线到铰链为止
 Switch off the check \"{}\"	关闭检查 \"{}\"
 Switch over	切换
+Switch the option on	激活选项
 Switch to Advanced	切换到高级
 Switch to Basic	切换到基础
 Switch ⏷	切换 ⏷
-Switch the option on	激活选项
 Switched off for this installation ({})	已为此安装关闭（{}）
 Switched off on this computer ({})	已在此计算机上关闭（{}）
 Switched-off option	未激活的选项
@@ -3137,7 +3126,6 @@ Text (2D, label)	文本（2D，标签）
 Text at the symbol	符号旁的文本
 Text contrast	文字对比度
 Text offset	文本偏移
-Text size	文本大小
 That project was changed while this question was open.	此问题打开期间，该项目已被更改。
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal 仅支持搜索和读取部件：请打开“数据门户”窗口以添加其部件。
 The Insert center finds symbols, macros, devices and unplaced functions; favorites and recently used ones come first.	插入中心可查找符号、宏、设备和未放置的功能；收藏和最近使用的排在前面。
@@ -3450,8 +3438,8 @@ Title blocks, report schemes and plot frames shared by all projects on the parts
 Title or standard, e.g. VDE 0100-600	标题或标准，例如 VDE 0100-600
 To do	待完成
 To the base form	到基本形状
-To the rule	到规则
 To the element selected first	以最先选择的元素为准
+To the rule	到规则
 Toggle corner direction while drawing wires	绘制导线时切换拐角方向
 Toggle routing around symbols (wire tool)	切换绕开符号布线（导线工具）
 Too bright	过亮
@@ -3573,9 +3561,8 @@ View buttons	视图按钮
 View forward	下一视图
 View of the family	族的视图
 View {}	视图 {}
-Visible when	可见条件
 Violated planning rules: {}	违反的设计规则：{}
-Visible	可见
+Visible when	可见条件
 Voltage (line to line)	电压（线电压）
 Voltage at maximum power	最大功率点电压
 Voltage drop: {} V ({} %)	电压降：{} V（{} %）
@@ -3723,7 +3710,6 @@ all lines	所有行
 all, or e.g. -X*, -W1	全部，或例如 -X*、-W1
 all, or e.g. K, Q	全部，或例如 K, Q
 along z	沿 z
-always	始终
 always last	始终在最后
 any	任意
 both ends	两端

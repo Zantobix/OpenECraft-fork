@@ -42,6 +42,7 @@ Approve	Godkänn
 Approvers	Godkännare
 Archive	Arkiv
 Area	Område
+As in the project	Som i projektet
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Som på alla webbplatser får servern som levererar sidan din enhets IP-adress för att kunna svara.
 Aspect	Aspekt
 At rest	I vila
@@ -125,6 +126,7 @@ Coding: {}	Kodning: {}
 Coil voltage	Spolspänning
 Collision class	Kollisionsklass
 Colour	Färg
+Combination	Sammanfoga
 Comment	Kommentar
 Commercial data	Kommersiella data
 Compacting the database…	Komprimerar databasen…
@@ -377,7 +379,6 @@ Item ids (default: the whole page)	Objekt-ID:n (standard: hela sidan)
 Items	Objekt
 Its MPP tracker (input), from 1	Dess MPP-spårare (ingång), från 1
 Job	Order
-Join	Sammanfoga
 Join the Discord server	Gå med i Discord-servern
 Jumper	Bygel
 Key	Nyckel
@@ -600,6 +601,7 @@ OpenECraft	OpenECraft
 OpenECraft comes without warranty. Its calculations and checks support the planning; a qualified person has to verify the results against the standards and regulations that apply.	OpenECraft levereras utan garanti. Dess beräkningar och kontroller stöder projekteringen; en kvalificerad person måste kontrollera resultaten mot gällande standarder och föreskrifter.
 Opening	Öppning
 Operating pressure	Drifttryck
+Option {}	Alternativ {}
 Option {}: {} is not one of its choices	Alternativ {}: {} är inte ett av dess val
 Order number	Beställningsnummer
 Orientation	Orientering
@@ -790,7 +792,6 @@ Required	Krävs
 Required illuminance	Krävd belysningsstyrka
 Required uniformity	Krävd jämnhet
 Reserve	Reserv
-Reset filter	Återställ filter
 Resistor	Motstånd
 Resolution	Upplösning
 Responsible for the content	Ansvarig för innehållet
@@ -874,11 +875,9 @@ Site	Tomt
 Site plan	Situationsplan
 Size	Storlek
 Size (mm)	Storlek (mm)
-Smallest illuminance	Minsta belysningsstyrka
-Socket outlet	Vägguttag
-Socket side	Hylssida
 Slot	Kortplats
 Smallest illuminance	Minsta belysningsstyrka
+Socket outlet	Vägguttag
 Solenoid not linked	Magnetspole inte länkad
 Solid	Heldragen
 Sort by	Sortera efter
@@ -935,8 +934,8 @@ Test instrument	Mätinstrument
 Test instruments (IEC 61557)	Mätinstrument (IEC 61557)
 Tested by	Provad av
 Text	Text
-Text size	Textstorlek
 Text height in mm	Texthöjd i mm
+Text size	Textstorlek
 Text to find	Text att söka efter
 Texts	Texter
 The PLC plugin is switched off	PLC-pluginet är avstängt
@@ -970,7 +969,6 @@ The reference point of the plot has no latitude and longitude: the sun cannot be
 The required values are not reached	De krävda värdena uppnås inte
 The required values are reached	De krävda värdena uppnås
 The sign-in was cancelled	Inloggningen avbröts
-The symbol is placed in the project	Symbolen är placerad i projektet
 The template has no parameter {}	Mallen har ingen parameter {}
 There is a connection symbol at this point already	Det finns redan en förbindelsesymbol i den här punkten
 Thermal	Termik
@@ -1041,6 +1039,7 @@ Value	Värde
 Variant	Variant
 Variant of the macro (default: its first)	Makrots variant (standard: den första)
 Version	Version
+Vertical alignment	Vertikal justering
 View	Visa
 Viewer	Visare
 Visible	Synligt
@@ -1080,12 +1079,11 @@ always	alltid
 approved	godkänd
 bonded	ansluten
 built-in	inbyggd
-file or folder not found	filen eller mappen hittades inte
-is none of	är ingen av
-is one of	är en av
 female	hona
 file or folder not found	filen eller mappen hittades inte
 git {} failed: {}	git {} misslyckades: {}
+is none of	är ingen av
+is one of	är en av
 landscape	liggande
 left	vänster
 male	hane

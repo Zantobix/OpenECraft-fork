@@ -270,7 +270,6 @@ Answer the open question first, then drop the project again	Спочатку д�
 Any project file: its settings, forms, structure, potentials and pages start the new project	Будь-який файл проєкту: його параметри, форми, структура, потенціали та сторінки стають основою нового проєкту
 Any variant	Будь-який варіант
 Anywhere along the rail	Будь-яке місце рейки
-Appearance	Вигляд інтерфейсу
 Append to the open symbol	Додати до відкритого символу
 Applies to all wires of this connection; automatic numbering keeps manual numbers	Стосується всіх проводів цього з’єднання; автоматична нумерація зберігає ручні номери
 Applies to report pages, the PDF and the print export.	Стосується сторінок звітів, PDF і експорту для друку.
@@ -296,7 +295,6 @@ As a click on the page: a switch changes over, a push button is pressed for a mo
 As default	Як за замовчуванням
 As defined by the check	Як визначено перевіркою
 As files beside the drawing	Файлами поруч із кресленням
-As in the project	Як у проєкті
 As set all year	Як задано протягом усього року
 As set for the device	Як задано для пристрою
 As set for the project	Як задано для проєкту
@@ -453,7 +451,6 @@ Cancel / select tool / clear selection	Скасувати / вибрати ін�
 Cannot be recovered	Неможливо відновити
 Cards without station: {}	Плати без станції: {}
 Cell temperatures of the strings	Температури елементів ланцюжків
-Centre	Центр
 Centre on horizontal axis	Центрувати на горизонтальній осі
 Centre on vertical axis	Центрувати на вертикальній осі
 Chain: outgoing points to the next page, incoming points to the previous one	Ланцюжок: вихідні точки на наступну сторінку, вхідні на попередню
@@ -787,8 +784,6 @@ DXF / DWG…	DXF / DWG…
 DXF import failed: {}	Помилка імпорту DXF: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF імпортовано як сторінку {}: елементів креслення – {}, текстів – {}
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF імпортовано як сторінку {}: елементів креслення – {}, текстів – {} (не імпортовано: {})
-Dash-dot	Штрихпунктирна
-Dashed	Штрихова
 Data of the project: {}	Дані проєкту: {}
 Day	День
 Daylight	Денне світло
@@ -819,7 +814,6 @@ Delete device family	Видалити родину апаратів
 Delete earth electrode	Видалити заземлювач
 Delete element	Видалити елемент
 Delete elements	Видалити елементи
-Delete earth electrode	Видалити заземлювач
 Delete enclosure	Видалити корпус
 Delete enclosure {} with everything placed in it?	Видалити корпус {} з усім, що в ньому розміщено?
 Delete entirely	Видалити повністю
@@ -872,9 +866,8 @@ Deselect	Скасувати вибір
 Designation side	Сторона позначення
 Designations separated by blanks; empty: those of the symbol	Позначення через пробіл; порожньо: позначення символу
 Destination: each end shows the connection point at the other end	Призначення: кожен кінець показує точку підключення на іншому кінці
-Device box	Блок пристрою
-Device connections	Підключення апарата
 Device box with corners	Блок пристрою з кутами
+Device connections	Підключення апарата
 Device description (GSDML, ESI)	Опис пристрою (GSDML, ESI)
 Device descriptions	Описи пристроїв
 Device descriptions of PROFINET (GSDML) and EtherCAT (ESI) devices	Описи пристроїв PROFINET (GSDML) і EtherCAT (ESI)
@@ -1177,9 +1170,8 @@ File name	Назва файлу
 File of another system (connector)	Файл іншої системи (конектор)
 File {}	Файл {}
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Файли інших систем (CSV, JSON, KiCad, FreeCAD)
-Fill colour	Колір заливки
-Fill	Заповнити
 Fill and stroke	Заповнення та штрих
+Fill colour	Колір заливки
 Fill:	Заповнення:
 Filled	Заповнений
 Filled arrow	Залита стрілка
@@ -1643,8 +1635,8 @@ Level {} added to building {}; new rooms go onto it	Поверх {} додано
 Level {} of building {}	Поверх {} будівлі {}
 Levels	Поверхи
 Library	Бібліотека
-Library saved	Бібліотеку збережено
 Library files changed by another program were applied ({}): {}	Застосовано файли бібліотеки, змінені іншою програмою ({}): {}
+Library saved	Бібліотеку збережено
 Lighting calculation: the rooms of a level with their luminaires and the calculated illuminance as a map	Розрахунок освітлення: приміщення рівня з їхніми світильниками та розрахована освітленість у вигляді карти
 Lighting data	Дані освітлення
 Lighting results	Результати освітлення
@@ -1856,8 +1848,8 @@ Name the inspector in the report data first.	Спочатку вкажіть п�
 Name, parameters, formulas and page conditions of the project as a template	Назва, параметри, формули та умови сторінок проєкту як шаблону
 Name; Data Type; Logical Address; Comment – for PLC programming tools	Ім’я; тип даних; логічна адреса; коментар – для засобів програмування ПЛК
 Named copy of this form, for report blocks	Іменована копія цієї форми для блоків звітів
-Names:	Імена:
 Names as its author	Вказує автором
+Names:	Імена:
 Names: letter (identifying letters), n (counter), page, column and row (where the device is placed), joined with &; pad_digits(page, 2) writes page 9 as 09. Without n, a second device in the same place gets .2.	Імена: letter (літерний код), n (лічильник), page, column і row (місце розміщення пристрою), з'єднані знаком &; pad_digits(page, 2) записує сторінку 9 як 09. Без n другий пристрій у тому самому місці отримує .2.
 Names: letter (identifying letters), n (counter), page, column and row (where the main function stands), joined with &	Імена: letter (літерний код), n (лічильник), page, column і row (місце головної функції), з'єднані знаком &
 Navigators	Навігатори
@@ -2055,8 +2047,8 @@ Not taken: the left button alone selects, draws and moves; hold a modifier or us
 Not the shared project: changes are saved locally until it is opened on the project server again	Це не спільний проєкт: зміни зберігаються локально, доки його знову не відкрито на сервері проєктів
 Not this time	Не зараз
 Not working	Не працює
-Nothing drawn yet.	Ще нічого не намальовано.
 Nothing can be written to the project folder: the changes are only in the memory of this program. Keep it open and free space on the drive, allow writing to the folder or restore the connection to it: the program tries again by itself. Or save the project in another place with Save as; if a drawing cannot be read for that, keep the program open until the folder is back.	До папки проєкту нічого не можна записати: зміни є лише в пам'яті цієї програми. Не закривайте її та звільніть місце на диску, дозвольте запис у папку або відновіть з'єднання з нею: програма сама повторює спроби. Або збережіть проєкт в іншому місці командою «Зберегти як»; якщо для цього не вдається прочитати креслення, не закривайте програму, доки папка знову не стане доступною.
+Nothing drawn yet.	Ще нічого не намальовано.
 Nothing exchanged yet.	Обміну ще не було.
 Nothing has changed yet. Operate a device, or Alt+click a wire or a symbol on the page to follow its voltage or current.	Поки що нічого не змінилося. Приведіть пристрій у дію або клацніть з Alt по проводу чи символу на сторінці, щоб відстежувати його напругу або струм.
 Nothing in the project refers to these items, but they are used by hand or take the place of a built-in item.	Ніщо в проєкті не посилається на ці елементи, але вони використовуються вручну або замінюють вбудований елемент.
@@ -2186,7 +2178,6 @@ Open…	Відкрити…
 Operate	Привести в дію
 Operations / year	Циклів комутації / рік
 Option	Параметр
-Option {}	Параметр {}
 Optional	Необов'язковий
 Options	Параметри
 Orbit direction	Напрямок обертання
@@ -2502,7 +2493,6 @@ Quick fix: one undo step	Швидке виправлення: один крок 
 Quick guide	Короткий посібник
 Quit	Вийти
 R/X of the supply	R/X живлення
-Radius	Радіус
 Rail clip, left or top edge	Рейкове кріплення, лівий або верхній край
 Rail clip, middle	Рейкове кріплення, середина
 Rail clip, right or bottom edge	Рейкове кріплення, правий або нижній край
@@ -2618,10 +2608,9 @@ Renumber pages…	Перенумерувати сторінки…
 Reopen last project	Знову відкрити останній проєкт
 Repair project folder	Виправити папку проєкту
 Repair {} findings	Виправити результати ({})
+Repairing the project folder	Виправлення папки проєкту
 Repeat for the group	Повторювати для групи
 Repeat per piece	Повторювати на частину
-Repairing the project folder	Виправлення папки проєкту
-Repeat	Повторити
 Replace	Замінити
 Replace all	Замінити все
 Replace part…	Замінити виріб…
@@ -3153,10 +3142,10 @@ Swing the enclosure door open or shut (door devices and their wires move with it
 Swing the swing frames out of the open cabinet or back in: what is mounted on a frame turns with it, its wires up to the hinge	Повернути поворотні рами з відкритої шафи або назад: усе, що змонтовано на рамі, повертається з нею, її проводи — до петлі
 Switch off the check \"{}\"	Вимкнути перевірку «{}»
 Switch over	Перемкнути
+Switch the option on	Увімкнути опцію
 Switch to Advanced	Перемкнути на «Розширений»
 Switch to Basic	Перемкнути на «Базовий»
 Switch ⏷	Перемкнути ⏷
-Switch the option on	Увімкнути опцію
 Switched off for this installation ({})	Вимкнено для цієї інсталяції ({})
 Switched off on this computer ({})	Вимкнено на цьому комп'ютері ({})
 Switched-off option	Вимкнена опція
@@ -3238,7 +3227,6 @@ Text (2D, label)	Текст (2D, мітка)
 Text at the symbol	Текст біля символу
 Text contrast	Контраст тексту
 Text offset	Зміщення тексту
-Text size	Розмір тексту
 Texts in the page scale	Тексти в масштабі сторінки
 That project was changed while this question was open.	Той проєкт було змінено, поки це запитання було відкрите.
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal пропонує лише пошук і читання виробів: відкрийте вікно порталу даних, щоб додати його вироби.
@@ -3564,8 +3552,8 @@ Title blocks, report schemes and plot frames shared by all projects on the parts
 Title or standard, e.g. VDE 0100-600	Назва або стандарт, наприклад VDE 0100-600
 To do	До виконання
 To the base form	До базової форми
-To the rule	До правила
 To the element selected first	За елементом, вибраним першим
+To the rule	До правила
 Toggle corner direction while drawing wires	Перемикати напрямок кута під час малювання проводів
 Toggle routing around symbols (wire tool)	Увімкнути / вимкнути обхід символів (інструмент «Провід»)
 Too bright	Занадто яскраво
@@ -3689,9 +3677,8 @@ View buttons	Кнопки вигляду
 View forward	Наступний вигляд
 View of the family	Вигляд родини
 View {}	Вигляд {}
-Visible when	Видно, коли
 Violated planning rules: {}	Порушені правила проєктування: {}
-Visible	Видимий
+Visible when	Видно, коли
 Voltage (line to line)	Напруга (лінійна)
 Voltage at maximum power	Напруга за максимальної потужності
 Voltage drop: {} V ({} %)	Спад напруги: {} V ({} %)
@@ -3845,7 +3832,6 @@ all lines	усі рядки
 all, or e.g. -X*, -W1	усі або напр. -X*, -W1
 all, or e.g. K, Q	усі або напр. K, Q
 along z	уздовж z
-always	завжди
 always last	завжди останній
 any	будь-яке
 both ends	обидва кінці

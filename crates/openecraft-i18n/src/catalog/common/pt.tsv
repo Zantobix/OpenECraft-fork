@@ -42,6 +42,7 @@ Approve	Aprovar
 Approvers	Aprovadores
 Archive	Arquivo compactado
 Area	Área
+As in the project	Como no projeto
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Como em todo site, o servidor que entrega esta página recebe o endereço IP do seu dispositivo para poder responder.
 Aspect	Aspecto
 At rest	Em repouso
@@ -125,6 +126,7 @@ Coding: {}	Codificação: {}
 Coil voltage	Tensão da bobina
 Collision class	Classe de colisão
 Colour	Cor
+Combination	Unir
 Comment	Comentário
 Commercial data	Dados comerciais
 Compacting the database…	Compactando o banco de dados…
@@ -378,7 +380,6 @@ Item ids (default: the whole page)	IDs dos itens (padrão: a página inteira)
 Items	Itens
 Its MPP tracker (input), from 1	O seu rastreador MPP (entrada), a partir de 1
 Job	Ordem de serviço
-Join	Unir
 Join the Discord server	Entrar no servidor Discord
 Jumper	Ponte
 Key	Chave
@@ -601,6 +602,7 @@ OpenECraft	OpenECraft
 OpenECraft comes without warranty. Its calculations and checks support the planning; a qualified person has to verify the results against the standards and regulations that apply.	O OpenECraft é fornecido sem garantia. Seus cálculos e verificações apoiam o projeto; uma pessoa qualificada precisa conferir os resultados com as normas e os regulamentos aplicáveis.
 Opening	Abertura
 Operating pressure	Pressão de operação
+Option {}	Opção {}
 Option {}: {} is not one of its choices	Opção {}: {} não é uma de suas opções
 Order number	Número de pedido
 Orientation	Orientação
@@ -791,7 +793,6 @@ Required	Exigido
 Required illuminance	Iluminância exigida
 Required uniformity	Uniformidade exigida
 Reserve	Reserva
-Reset filter	Redefinir filtro
 Resistor	Resistor
 Resolution	Resolução
 Responsible for the content	Responsável pelo conteúdo
@@ -875,11 +876,9 @@ Site	Terreno
 Site plan	Planta de situação
 Size	Tamanho
 Size (mm)	Tamanho (mm)
-Smallest illuminance	Menor iluminância
-Socket outlet	Tomada
-Socket side	Lado do soquete
 Slot	Ranhura
 Smallest illuminance	Menor iluminância
+Socket outlet	Tomada
 Solenoid not linked	Solenoide não vinculado
 Solid	Contínuo
 Sort by	Classificar por
@@ -936,8 +935,8 @@ Test instrument	Instrumento de medição
 Test instruments (IEC 61557)	Instrumentos de medição (IEC 61557)
 Tested by	Verificado por
 Text	Texto
-Text size	Tamanho do texto
 Text height in mm	Altura do texto em mm
+Text size	Tamanho do texto
 Text to find	Texto a localizar
 Texts	Textos
 The PLC plugin is switched off	O plug-in CLP está desativado
@@ -971,7 +970,6 @@ The reference point of the plot has no latitude and longitude: the sun cannot be
 The required values are not reached	Os valores exigidos não são atingidos
 The required values are reached	Os valores exigidos são atingidos
 The sign-in was cancelled	O login foi cancelado
-The symbol is placed in the project	O símbolo está posicionado no projeto
 The template has no parameter {}	O modelo não tem o parâmetro {}
 There is a connection symbol at this point already	Já existe um símbolo de conexão neste ponto
 Thermal	Térmica
@@ -1042,6 +1040,7 @@ Value	Valor
 Variant	Variante
 Variant of the macro (default: its first)	Variante da macro (padrão: a primeira)
 Version	Versão
+Vertical alignment	Alinhamento vertical
 View	Exibir
 Viewer	Visualizador
 Visible	Visível
@@ -1082,13 +1081,12 @@ approved	aprovado
 bonded	equipotencializado
 built-in	integrado
 colour	cor
-file or folder not found	arquivo ou pasta não encontrado
-free	livre
-is none of	não é nenhum de
-is one of	é um de
 female	fêmea
 file or folder not found	arquivo ou pasta não encontrado
+free	livre
 git {} failed: {}	git {} falhou: {}
+is none of	não é nenhum de
+is one of	é um de
 landscape	paisagem
 left	para a esquerda
 male	macho

@@ -1060,6 +1060,8 @@ fn texts_of_the_program_cannot_be_marked_anywhere() {
     for path in all_rust_files().into_iter().filter(|p| !is_test_file(p)) {
         let text = std::fs::read_to_string(&path).unwrap_or_default();
         let compact: String = text.chars().filter(|c| !c.is_whitespace()).collect();
+        // Data to copy, not a text of the program: the key of this computer, for others to compare.
+        let compact = compact.replace("egui::Label::new(RichText::new(device.public()).monospace()).selectable(true)", "");
         if compact.contains("selectable_labels=true") || compact.contains(".selectable(true)") {
             bad.push(display(&path));
         }
@@ -2553,12 +2555,13 @@ fn the_guard_of_switched_off_content_finds_every_way_to_it() {
 /// calls there are and how it asks the gate or why it need not.
 #[test]
 fn every_way_of_changing_a_project_asks_the_gate_of_the_sign_offs() {
-    const WAYS: [(&str, usize, &str); 10] = [
+    const WAYS: [(&str, usize, &str); 11] = [
         ("cli/src/session.rs", 5, "edit_typed asks `settle_step`; the others take what the files or the journal of the project say, its working copy or its ID"),
         ("cli/src/session/hosting.rs", 2, "a step of another program of this computer, which asked the gate before it sent it; what the journal and the files hold"),
         ("crates/openecraft-api/src/host.rs", 2, "a command and a batch ask `settle_step`"),
         ("crates/openecraft-model/src/engine.rs", 1, "the engine itself"),
         ("crates/openecraft-model/src/history.rs", 4, "the undo history itself"),
+        ("crates/openecraft-panes/src/app/symbol_editor/library.rs", 1, "the user's library of families and symbols, no project: it has no sign-offs"),
         ("crates/openecraft-remote/src/remote.rs", 3, "states of the project server, whose steps asked the gate where they were made"),
         ("crates/openecraft-session/src/session.rs", 8, "commit_checked asks `settle_step`; the pages of report blocks follow a step; the others take what the files or a server say, the working copy or the ID"),
         ("crates/openecraft-session/src/session/local.rs", 3, "states of the program that has the project open, whose steps asked the gate where they were made; the files another program changed"),

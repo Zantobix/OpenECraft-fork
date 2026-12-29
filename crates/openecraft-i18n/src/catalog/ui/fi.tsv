@@ -131,7 +131,6 @@ Parts this part is assembled from; the bill of materials lists them under it	Osa
 Personal access token	Henkilökohtainen käyttöoikeustokeni
 Place by clicking into the view	Sijoita napsauttamalla näkymää
 Placing	Sijoittelu
-Plan symbol	Tasopiirrossymboli
 Prices / other	Hinnat / muut
 Remember sign-in	Muista kirjautuminen
 Remember token on this computer	Muista tunniste tällä tietokoneella
@@ -146,6 +145,7 @@ Report copied. Keep it to submit on GitHub when you are online.	Raportti kopioit
 Report copied. Paste it into the GitHub issue form and submit it there.	Raportti kopioitu. Liitä se GitHubin issue-lomakkeeseen ja lähetä se siellä.
 Reporting a bug opens GitHub in your browser with the details the form shows; nothing is sent before.	Virheestä ilmoittaminen avaa GitHubin selaimessasi lomakkeessa näkyvillä tiedoilla; sitä ennen ei lähetetä mitään.
 Reports are public. A GitHub account is needed to submit them.	Raportit ovat julkisia. Niiden lähettämiseen tarvitaan GitHub-tili.
+Reset filter	Nollaa suodatin
 Restricted areas: {}	Kielletyt alueet: {}
 Retake screenshot	Ota kuvakaappaus uudelleen
 Review your report on GitHub and submit it there.	Tarkista raporttisi GitHubissa ja lähetä se siellä.

@@ -151,7 +151,6 @@ Approvals	Certifikace
 Approved by	Schválil
 Areas filled with a colour of their own are filled in the colour of their line.	Plochy vyplněné vlastní barvou se vyplní barvou své čáry.
 Arms {} and {}	Ramena {} a {}
-As in the project	Jako v projektu
 Assemblies that contain themselves	Sestavy, které obsahují samy sebe
 Asset number	Inventární číslo
 Assumed	Předpokládáno
@@ -876,7 +875,6 @@ Generic digital output module 16 channels	Obecný modul digitálních výstupů 
 Generic digital output module 8 channels	Obecný modul digitálních výstupů 8 kanálů
 Generic function	Obecná funkce
 Generic range	Obecná čára
-Geometry	Geometrie
 Glare is not rated: a luminaire has a luminous area above 1.5 m², larger than the rating is made for	Oslnění se nehodnotí: svítidlo má svítivou plochu nad 1,5 m², větší, než pro jakou je hodnocení určeno
 Glare is not rated: a luminaire has a luminous area below 0.005 m², smaller than the rating is made for	Oslnění se nehodnotí: svítidlo má svítivou plochu pod 0,005 m², menší, než pro jakou je hodnocení určeno
 Glare is not rated: a luminaire lights the room by way of the ceiling	Oslnění se nehodnotí: svítidlo osvětluje místnost přes strop
@@ -1411,7 +1409,6 @@ Not a SolidCraft design (.sc)	Není návrh SolidCraft (.sc)
 Not a change request file: the column \"Number\" is missing	Nejde o soubor požadavků na změnu: chybí sloupec \"Number\"
 Not a change request file: {}	Nejde o soubor požadavků na změnu: {}
 Not a git revision: {}	Není revize gitu: {}
-Not a number: {}	Není číslo: {}
 Not a packed project	Není zabalený projekt
 Not a project database: {}	Není databáze projektů: {}
 Not a project of Elektroplanung (.epr)	Nejde o projekt programu Elektroplanung (.epr)
@@ -1438,10 +1435,10 @@ Nothing can be sent: the master library cannot be read whole, and what is missin
 Nothing can be sent: the master library {} has an older file format, and older programs that still read it would misread the items. Open it with this version and save it first	Nic nelze odeslat: hlavní knihovna {} má starší formát souboru a starší programy, které ji ještě čtou, by položky četly chybně. Nejprve ji otevřete a uložte v této verzi
 Nothing can be sent: the master library {} was written by a newer version	Nic nelze odeslat: hlavní knihovnu {} zapsala novější verze
 Nothing required	Nic nepožadováno
-Nothing written	Nic nenapsáno
 Nothing was sent: another program changed {} in the master library meanwhile. Try again	Nic nebylo odesláno: jiný program mezitím změnil {} v hlavní knihovně. Zkuste to znovu
 Nothing was sent: {} cannot be written ({})	Nic nebylo odesláno: nelze zapsat {} ({})
 Nothing was sent: {} is sending library items to this master library right now ({}). Try again in a moment	Nic nebylo odesláno: {} právě odesílá položky do této hlavní knihovny ({}). Zkuste to za chvíli znovu
+Nothing written	Nic nenapsáno
 Number of NC contacts	Počet rozpínacích kontaktů
 Number of NO contacts	Počet spínacích kontaktů
 Number of auxiliary functions	Počet pomocných funkcí
@@ -2645,7 +2642,6 @@ Varmeter	Varmetr
 Vector group	Hodinový úhel
 Venetian blind, 25 mm slats	Žaluzie s lamelami 25 mm
 Ventilation clearance	Větrací odstup
-Vertical alignment	Svislé zarovnání
 Vertical, beside the corners	Svisle, vedle rohů
 Vertical, beside the doors	Svisle, vedle dveří
 Vertical, beside the windows	Svisle, vedle oken
@@ -2842,7 +2838,6 @@ unlimited	neomezeno
 used: colour of the wire or core	obsazeno: barva vodiče nebo žíly
 via cable ducts	přes kabelové kanály
 violet	fialová
-white	bílá
 wire {} on page {}	vodič {} na stránce {}
 working	pracovní
 yellow	žlutá

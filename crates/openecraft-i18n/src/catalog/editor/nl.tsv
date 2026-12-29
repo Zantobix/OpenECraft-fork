@@ -79,8 +79,8 @@ A cable gland for every cable that leaves an enclosure and finds no free gland t
 A cable of the bus type for every connection without cable	Een kabel van het bustype voor elke verbinding zonder kabel
 A cable that leaves an enclosure and finds no free gland gets one of its size: in the roof for a device in the room, in the bottom for the field or a cabinet hanging on the wall	Een kabel die een kast verlaat en geen vrije wartel vindt, krijgt er een van zijn maat: in het dak voor een apparaat in de ruimte, in de bodem voor het veld of een aan de wand hangende kast
 A changed code makes the scheme the project's own; a project template passes it on. Devices keep their tags until they are renamed.	Een gewijzigde code maakt het schema tot het eigen schema van het project; een projectsjabloon geeft het door. Apparaten behouden hun aanduiding tot ze worden hernoemd.
-A click opens the family	Een klik opent de familie
 A checkpoint keeps the whole project (pages, devices, parts, settings) without releasing a revision. Releasing a revision keeps it too.	Een controlepunt bewaart het hele project (pagina's, apparaten, artikelen, instellingen) zonder een revisie vrij te geven. Bij het vrijgeven van een revisie wordt het ook bewaard.
+A click opens the family	Een klik opent de familie
 A comparison scheme pairs the objects of projects without a common history by their names and properties. Nothing can be taken over then.	Een vergelijkingsschema koppelt de objecten van projecten zonder gemeenschappelijke geschiedenis op naam en eigenschappen. Er kan dan niets worden overgenomen.
 A connection point set as source or target is that end of each of its connections, whatever the project option says	Een aansluitpunt dat als bron of doel is ingesteld, is dat uiteinde van elk van zijn verbindingen, wat de projectoptie ook zegt
 A connection point set as source or target wins; Exchange source and target on a wire turns one connection round.	Een aansluitpunt dat als bron of doel is ingesteld wint; Bron en doel verwisselen op een draad keert één verbinding om.
@@ -157,8 +157,8 @@ Accepted messages ({})	Geaccepteerde meldingen ({})
 Accepted messages that are no longer found disappear; the other messages stay as they are	Geaccepteerde meldingen die niet meer gevonden worden verdwijnen; de andere meldingen blijven zoals ze zijn
 Active	Actief
 Actuators on the door	Bedieningselementen in de deur
-Add a change by a value	Een wijziging door een waarde toevoegen
 Add I/O point texts	Teksten van een I/O-punt toevoegen
+Add a change by a value	Een wijziging door een waarde toevoegen
 Add a command	Een opdracht toevoegen
 Add a level	Niveau toevoegen
 Add a property …	Een eigenschap toevoegen …
@@ -280,7 +280,6 @@ Answer the open question first, then drop the project again	Beantwoord eerst de 
 Any project file: its settings, forms, structure, potentials and pages start the new project	Elk projectbestand: de instellingen, formulieren, structuur, potentialen en pagina's ervan vormen het begin van het nieuwe project
 Any variant	Elke variant
 Anywhere along the rail	Overal op de rail
-Appearance	Weergave
 Append to the open symbol	Aan het geopende symbool toevoegen
 Applies to all wires of this connection; automatic numbering keeps manual numbers	Geldt voor alle draden van deze verbinding; automatische nummering behoudt handmatige nummers
 Applies to report pages, the PDF and the print export.	Geldt voor rapportpagina's, de PDF en de afdrukexport.
@@ -306,7 +305,6 @@ As a click on the page: a switch changes over, a push button is pressed for a mo
 As default	Als standaard
 As defined by the check	Zoals gedefinieerd door de controle
 As files beside the drawing	Als bestanden naast de tekening
-As in the project	Zoals in het project
 As set all year	Zoals het hele jaar ingesteld
 As set for the device	Zoals ingesteld voor het apparaat
 As set for the project	Zoals ingesteld voor het project
@@ -467,13 +465,9 @@ Calculations	Berekeningen
 Calling {}…	{} wordt aangeroepen…
 Cancel / select tool / clear selection	Annuleren / gereedschap kiezen / selectie opheffen
 Cannot be read: {}	Kan niet worden gelezen: {}
-Card	Kaart
-Cards without station: {}	Kaarten zonder station: {}
-Cell temperatures of the strings	Celtemperaturen van de strings
 Cannot be recovered	Kan niet worden hersteld
 Cards without station: {}	Kaarten zonder station: {}
 Cell temperatures of the strings	Celtemperaturen van de strings
-Centre	Midden
 Centre on horizontal axis	Centreren op horizontale as
 Centre on vertical axis	Centreren op verticale as
 Chain: outgoing points to the next page, incoming points to the previous one	Keten: uitgaande punten naar de volgende pagina, inkomende naar de vorige
@@ -816,8 +810,6 @@ DXF / DWG…	DXF / DWG…
 DXF import failed: {}	DXF importeren mislukt: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF geïmporteerd als pagina {}: {} tekenelementen, {} teksten
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF geïmporteerd als pagina {}: {} tekenelementen, {} teksten (niet geïmporteerd: {})
-Dash-dot	Streep-punt
-Dashed	Gestreept
 Data of the project: {}	Gegevens van het project: {}
 Day	Dag
 Daylight	Daglicht
@@ -848,7 +840,6 @@ Delete device family	Apparaatfamilie verwijderen
 Delete earth electrode	Aardelektrode verwijderen
 Delete element	Element verwijderen
 Delete elements	Elementen verwijderen
-Delete earth electrode	Aardelektrode verwijderen
 Delete enclosure	Behuizing verwijderen
 Delete enclosure {} with everything placed in it?	Behuizing {} verwijderen met alles wat erin geplaatst is?
 Delete entirely	Helemaal verwijderen
@@ -903,9 +894,8 @@ Deselect	Selectie opheffen
 Designation side	Zijde van de benaming
 Designations separated by blanks; empty: those of the symbol	Aanduidingen gescheiden door spaties; leeg: die van het symbool
 Destination: each end shows the connection point at the other end	Bestemming: elk uiteinde toont het aansluitpunt aan het andere uiteinde
-Device box	Apparaatbox
-Device connections	Aansluitingen van het apparaat
 Device box with corners	Apparaatbox met hoeken
+Device connections	Aansluitingen van het apparaat
 Device description (GSDML, ESI)	Apparaatbeschrijving (GSDML, ESI)
 Device descriptions	Apparaatbeschrijvingen
 Device descriptions of PROFINET (GSDML) and EtherCAT (ESI) devices	Apparaatbeschrijvingen van PROFINET-apparaten (GSDML) en EtherCAT-apparaten (ESI)
@@ -1213,10 +1203,9 @@ File name	Bestandsnaam
 File of another system (connector)	Bestand van een ander systeem (connector)
 File {}	Bestand {}
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Bestanden van andere systemen (CSV, JSON, KiCad, FreeCAD)
+Fill and stroke	Vulling en streek
 Fill colour	Vulkleur
 Fill in variables	Variabelen invullen
-Fill	Vullen
-Fill and stroke	Vulling en streek
 Fill:	Vulling:
 Filled	Gevuld
 Filled arrow	Gevulde pijl
@@ -1686,8 +1675,8 @@ Level {} added to building {}; new rooms go onto it	Verdieping {} toegevoegd aan
 Level {} of building {}	Verdieping {} van gebouw {}
 Levels	Verdiepingen
 Library	Bibliotheek
-Library saved	Bibliotheek opgeslagen
 Library files changed by another program were applied ({}): {}	Door een ander programma gewijzigde bibliotheekbestanden zijn toegepast ({}): {}
+Library saved	Bibliotheek opgeslagen
 Lighting calculation: the rooms of a level with their luminaires and the calculated illuminance as a map	Verlichtingsberekening: de ruimtes van een niveau met hun armaturen en de berekende verlichtingssterkte als kaart
 Lighting data	Verlichtingsgegevens
 Lighting results	Verlichtingsresultaten
@@ -1900,8 +1889,8 @@ Name the inspector in the report data first.	Vul eerst de inspecteur in bij de r
 Name, parameters, formulas and page conditions of the project as a template	Naam, parameters, formules en paginavoorwaarden van het project als sjabloon
 Name; Data Type; Logical Address; Comment – for PLC programming tools	Naam; gegevenstype; logisch adres; commentaar – voor PLC-programmeertools
 Named copy of this form, for report blocks	Benoemde kopie van dit formulier, voor rapportblokken
-Names:	Namen:
 Names as its author	Noemt als auteur
+Names:	Namen:
 Names: letter (identifying letters), n (counter), page, column and row (where the device is placed), joined with &; pad_digits(page, 2) writes page 9 as 09. Without n, a second device in the same place gets .2.	Namen: letter (kenletters), n (teller), page, column en row (waar het apparaat geplaatst wordt), verbonden met &; pad_digits(page, 2) schrijft pagina 9 als 09. Zonder n krijgt een tweede apparaat op dezelfde plek .2.
 Names: letter (identifying letters), n (counter), page, column and row (where the main function stands), joined with &	Namen: letter (kenletters), n (teller), page, column en row (waar de hoofdfunctie staat), verbonden met &
 Navigators	Navigators
@@ -2100,8 +2089,8 @@ Not taken: the left button alone selects, draws and moves; hold a modifier or us
 Not the shared project: changes are saved locally until it is opened on the project server again	Niet het gedeelde project: wijzigingen worden lokaal opgeslagen tot het opnieuw op de projectserver wordt geopend
 Not this time	Deze keer niet
 Not working	Niet in bedrijf
-Nothing drawn yet.	Nog niets getekend.
 Nothing can be written to the project folder: the changes are only in the memory of this program. Keep it open and free space on the drive, allow writing to the folder or restore the connection to it: the program tries again by itself. Or save the project in another place with Save as; if a drawing cannot be read for that, keep the program open until the folder is back.	Er kan niets in de projectmap worden geschreven: de wijzigingen staan alleen in het geheugen van dit programma. Houd het open en maak ruimte vrij op het station, sta schrijven in de map toe of herstel de verbinding ermee: het programma probeert het vanzelf opnieuw. Of sla het project op een andere plaats op met Opslaan als; kan een tekening daarvoor niet worden gelezen, houd het programma dan open tot de map er weer is.
+Nothing drawn yet.	Nog niets getekend.
 Nothing exchanged yet.	Nog niets uitgewisseld.
 Nothing has changed yet. Operate a device, or Alt+click a wire or a symbol on the page to follow its voltage or current.	Er is nog niets veranderd. Bedien een apparaat, of Alt+klik op een draad of een symbool op de pagina om de spanning of stroom ervan te volgen.
 Nothing in the project refers to these items, but they are used by hand or take the place of a built-in item.	Niets in het project verwijst naar deze items, maar ze worden met de hand gebruikt of vervangen een ingebouwd item.
@@ -2163,8 +2152,8 @@ Only the largest body	Alleen het grootste lichaam
 Only when filled	Alleen indien ingevuld
 Only while the messages are of an earlier state and the project as it is now is analysed	Alleen zolang de meldingen van een eerdere staat zijn en het project zoals het nu is geanalyseerd is
 Only with this value	Alleen met deze waarde
-Only without this value	Alleen zonder deze waarde
 Only within the structure	Alleen binnen de structuur
+Only without this value	Alleen zonder deze waarde
 Open a specific project	Een bepaald project openen
 Open and save shared projects, lock pages	Gedeelde projecten openen en opslaan, pagina's vergrendelen
 Open archive…	Archief openen…
@@ -2233,13 +2222,12 @@ Open…	Openen…
 Operate	Bedienen
 Operations / year	Schakelcycli / jaar
 Option	Optie
-Option {}	Optie {}
 Optional	Optioneel
 Options	Opties
 Orbit direction	Draairichting
 Orbit the 3D view	De 3D-weergave draaien
-Order number pattern	Patroon van het bestelnummer
 Order	Volgorde
+Order number pattern	Patroon van het bestelnummer
 Ordinary cable	Gewone kabel
 Origin	Herkomst
 Origin of the plant	Oorsprong van de installatie
@@ -2558,7 +2546,6 @@ Quick fix: one undo step	Snelle correctie: één ongedaan-maakstap
 Quick guide	Snelgids
 Quit	Afsluiten
 R/X of the supply	R/X van de voeding
-Radius	Straal
 Rail clip, left or top edge	Railclip, linker- of bovenrand
 Rail clip, middle	Railclip, midden
 Rail clip, right or bottom edge	Railclip, rechter- of onderrand
@@ -2678,15 +2665,12 @@ Renumber pages…	Pagina's opnieuw nummeren…
 Reopen last project	Laatste project opnieuw openen
 Repair project folder	Projectmap repareren
 Repair {} findings	{} bevindingen herstellen
+Repairing the project folder	Projectmap wordt gerepareerd
 Repeat for the group	Herhalen voor de groep
 Repeat per piece	Herhalen per stuk
 Replace	Vervangen
 Replace all	Alles vervangen
 Replace in the project	In het project vervangen
-Repairing the project folder	Projectmap wordt gerepareerd
-Repeat	Herhalen
-Replace	Vervangen
-Replace all	Alles vervangen
 Replace part…	Artikel vervangen…
 Replace text	Tekst vervangen
 Replace with	Vervangen door
@@ -2816,9 +2800,9 @@ Rule set {}	Regelset {}
 Rule sets and verification	Regelsets en verificatie
 Rules	Regels
 Rules (read only here)	Regels (hier alleen lezen)
+Rules insert macros when their condition holds. Generating replaces the generated pages whose rule gives something else now; option values fill {OPTION} placeholders.	Regels voegen macro's in als aan hun voorwaarde is voldaan. Genereren vervangt de gegenereerde pagina's waarvan de regel nu iets anders oplevert; optiewaarden vullen tijdelijke aanduidingen {OPTION} in.
 Rules insert page macros when their condition holds. Generating replaces the pages generated before; option values fill {OPTION} placeholders.	Regels voegen paginamacro's in als aan hun voorwaarde is voldaan. Genereren vervangt de eerder gegenereerde pagina's; optiewaarden vullen tijdelijke aanduidingen {OPTION} in.
 Rules of the fields above:	Regels van de velden hierboven:
-Rules insert macros when their condition holds. Generating replaces the generated pages whose rule gives something else now; option values fill {OPTION} placeholders.	Regels voegen macro's in als aan hun voorwaarde is voldaan. Genereren vervangt de gegenereerde pagina's waarvan de regel nu iets anders oplevert; optiewaarden vullen tijdelijke aanduidingen {OPTION} in.
 Run	Uitvoeren
 Run every change of the assistant without asking	Elke wijziging van de assistent zonder vragen uitvoeren
 Run the simulation first	Start eerst de simulatie
@@ -3222,10 +3206,10 @@ Swing the enclosure door open or shut (door devices and their wires move with it
 Swing the swing frames out of the open cabinet or back in: what is mounted on a frame turns with it, its wires up to the hinge	De zwenkframes uit de open kast zwenken of weer terug: wat op een frame gemonteerd is, draait mee, de draden tot aan het scharnier
 Switch off the check \"{}\"	De controle \"{}\" uitschakelen
 Switch over	Omschakelen
+Switch the option on	Optie inschakelen
 Switch to Advanced	Naar Gevorderd schakelen
 Switch to Basic	Naar Basis schakelen
 Switch ⏷	Omschakelen ⏷
-Switch the option on	Optie inschakelen
 Switched off for this installation ({})	Uitgeschakeld voor deze installatie ({})
 Switched off on this computer ({})	Uitgeschakeld op deze computer ({})
 Switched-off option	Uitgeschakelde optie
@@ -3312,7 +3296,6 @@ Text at the symbol	Tekst bij het symbool
 Text at the symbol changed	Tekst bij het symbool gewijzigd
 Text contrast	Tekstcontrast
 Text offset	Tekstverschuiving
-Text size	Tekstgrootte
 Texts in the page scale	Teksten in de schaal van de pagina
 That project was changed while this question was open.	Dat project is gewijzigd terwijl deze vraag openstond.
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	Het EPLAN Data Portal biedt alleen het zoeken en lezen van artikelen: open het venster Dataportaal om de artikelen ervan toe te voegen.
@@ -3638,8 +3621,8 @@ Title blocks, report schemes and plot frames shared by all projects on the parts
 Title or standard, e.g. VDE 0100-600	Titel of norm, bijv. VDE 0100-600
 To do	Te doen
 To the base form	Naar de basisvorm
-To the rule	Naar de regel
 To the element selected first	Ten opzichte van het eerst gekozen element
+To the rule	Naar de regel
 Toggle corner direction while drawing wires	Hoekrichting wisselen bij het tekenen van draden
 Toggle routing around symbols (wire tool)	Routering om symbolen aan / uit (draadgereedschap)
 Too bright	Te helder
@@ -3763,9 +3746,8 @@ View buttons	Weergaveknoppen
 View forward	Volgende weergave
 View of the family	Weergave van de familie
 View {}	Aanzicht {}
-Visible when	Zichtbaar wanneer
 Violated planning rules: {}	Overtreden ontwerpregels: {}
-Visible	Zichtbaar
+Visible when	Zichtbaar wanneer
 Voltage (line to line)	Spanning (fase-fase)
 Voltage at maximum power	Spanning bij maximaal vermogen
 Voltage drop: {} V ({} %)	Spanningsval: {} V ({} %)
@@ -3922,7 +3904,6 @@ all lines	alle regels
 all, or e.g. -X*, -W1	alle, of bijv. -X*, -W1
 all, or e.g. K, Q	alle, of bijv. K, Q
 along z	langs z
-always	altijd
 always last	altijd als laatste
 any	willekeurig
 both ends	beide einden

@@ -272,7 +272,6 @@ Answer the open question first, then drop the project again	Önce açık soruyu 
 Any project file: its settings, forms, structure, potentials and pages start the new project	Herhangi bir proje dosyası: ayarları, formları, yapısı, potansiyelleri ve sayfaları yeni projenin başlangıcını oluşturur
 Any variant	Herhangi bir varyant
 Anywhere along the rail	Ray üzerinde herhangi bir yer
-Appearance	Görünüş
 Append to the open symbol	Açık sembole ekle
 Applies to all wires of this connection; automatic numbering keeps manual numbers	Bu bağlantının tüm tellerine uygulanır; otomatik numaralandırma manuel numaraları korur
 Applies to report pages, the PDF and the print export.	Rapor sayfalarına, PDF'ye ve yazdırma dışa aktarımına uygulanır.
@@ -298,7 +297,6 @@ As a click on the page: a switch changes over, a push button is pressed for a mo
 As default	Varsayılan olarak
 As defined by the check	Kontrolün tanımladığı gibi
 As files beside the drawing	Çizimin yanında dosyalar olarak
-As in the project	Projedeki gibi
 As set all year	Yıl boyunca ayarlandığı gibi
 As set for the device	Cihaz için ayarlandığı gibi
 As set for the project	Projede ayarlandığı gibi
@@ -459,7 +457,6 @@ Cancel / select tool / clear selection	İptal / araç seç / seçimi temizle
 Cannot be recovered	Kurtarılamıyor
 Cards without station: {}	İstasyonsuz kartlar: {}
 Cell temperatures of the strings	Dizilerin hücre sıcaklıkları
-Centre	Merkez
 Centre on horizontal axis	Yatay eksende ortala
 Centre on vertical axis	Dikey eksende ortala
 Chain: outgoing points to the next page, incoming points to the previous one	Zincir: çıkan noktalar sonraki sayfaya, gelen noktalar öncekine
@@ -797,8 +794,6 @@ DXF / DWG…	DXF / DWG…
 DXF import failed: {}	DXF içe aktarma başarısız oldu: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF, {} sayfası olarak içe aktarıldı: {} çizim öğesi, {} metin
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF, {} sayfası olarak içe aktarıldı: {} çizim öğesi, {} metin (içe aktarılmayan: {})
-Dash-dot	Çizgi-nokta
-Dashed	Kesik çizgili
 Data of the project: {}	Projenin verileri: {}
 Day	Gün
 Daylight	Gün ışığı
@@ -829,7 +824,6 @@ Delete device family	Cihaz ailesini sil
 Delete earth electrode	Topraklama elektrodunu sil
 Delete element	Öğeyi sil
 Delete elements	Öğeleri sil
-Delete earth electrode	Topraklama elektrodunu sil
 Delete enclosure	Panoyu sil
 Delete enclosure {} with everything placed in it?	{} panosu içine yerleştirilen her şeyle birlikte silinsin mi?
 Delete entirely	Tamamen sil
@@ -882,9 +876,8 @@ Deselect	Seçimi kaldır
 Designation side	Tanım tarafı
 Designations separated by blanks; empty: those of the symbol	Boşlukla ayrılmış tanımlamalar; boş: sembolünkiler
 Destination: each end shows the connection point at the other end	Hedef: her uç, diğer uçtaki bağlantı noktasını gösterir
-Device box	Cihaz kutusu
-Device connections	Cihaz bağlantıları
 Device box with corners	Köşeli cihaz kutusu
+Device connections	Cihaz bağlantıları
 Device description (GSDML, ESI)	Cihaz tanımı (GSDML, ESI)
 Device descriptions	Cihaz tanımları
 Device descriptions of PROFINET (GSDML) and EtherCAT (ESI) devices	PROFINET (GSDML) ve EtherCAT (ESI) cihazlarının cihaz tanımları
@@ -1190,9 +1183,8 @@ File name	Dosya adı
 File of another system (connector)	Başka bir sistemin dosyası (bağlayıcı)
 File {}	Dosya {}
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Diğer sistemlerin dosyaları (CSV, JSON, KiCad, FreeCAD)
-Fill colour	Dolgu rengi
-Fill	Doldur
 Fill and stroke	Dolgu ve kontur
+Fill colour	Dolgu rengi
 Fill:	Dolgu:
 Filled	Dolu
 Filled arrow	Dolu ok
@@ -1659,8 +1651,8 @@ Level {} added to building {}; new rooms go onto it	{1} binasına {0} katı ekle
 Level {} of building {}	{1} binasının {0} katı
 Levels	Katlar
 Library	Kütüphane
-Library saved	Kütüphane kaydedildi
 Library files changed by another program were applied ({}): {}	Başka bir program tarafından değiştirilen kütüphane dosyaları uygulandı ({}): {}
+Library saved	Kütüphane kaydedildi
 Lighting calculation: the rooms of a level with their luminaires and the calculated illuminance as a map	Aydınlatma hesaplaması: bir seviyenin odaları, armatürleri ve hesaplanan aydınlık şiddeti harita olarak
 Lighting data	Aydınlatma verileri
 Lighting results	Aydınlatma sonuçları
@@ -1872,8 +1864,8 @@ Name the inspector in the report data first.	Önce rapor verilerinde denetçiyi 
 Name, parameters, formulas and page conditions of the project as a template	Projenin şablon olarak adı, parametreleri, formülleri ve sayfa koşulları
 Name; Data Type; Logical Address; Comment – for PLC programming tools	Ad; Veri tipi; Mantıksal adres; Açıklama – PLC programlama araçları için
 Named copy of this form, for report blocks	Rapor blokları için bu formun adlandırılmış kopyası
-Names:	Adlar:
 Names as its author	Yazarı olarak belirttiği
+Names:	Adlar:
 Names: letter (identifying letters), n (counter), page, column and row (where the device is placed), joined with &; pad_digits(page, 2) writes page 9 as 09. Without n, a second device in the same place gets .2.	Adlar: letter (tanım harfleri), n (sayaç), page, column ve row (cihazın yerleştirildiği yer), & ile birleştirilir; pad_digits(page, 2) sayfa 9'u 09 olarak yazar. n olmadan aynı yerdeki ikinci cihaz .2 alır.
 Names: letter (identifying letters), n (counter), page, column and row (where the main function stands), joined with &	Adlar: letter (tanım harfleri), n (sayaç), page, column ve row (ana işlevin bulunduğu yer), & ile birleştirilir
 Navigators	Gezginler
@@ -2071,8 +2063,8 @@ Not taken: the left button alone selects, draws and moves; hold a modifier or us
 Not the shared project: changes are saved locally until it is opened on the project server again	Paylaşılan proje değil: proje sunucusunda yeniden açılana kadar değişiklikler yerel olarak kaydedilir
 Not this time	Bu sefer değil
 Not working	Çalışmıyor
-Nothing drawn yet.	Henüz bir şey çizilmedi.
 Nothing can be written to the project folder: the changes are only in the memory of this program. Keep it open and free space on the drive, allow writing to the folder or restore the connection to it: the program tries again by itself. Or save the project in another place with Save as; if a drawing cannot be read for that, keep the program open until the folder is back.	Proje klasörüne hiçbir şey yazılamıyor: değişiklikler yalnızca bu programın belleğinde. Programı açık tutun ve sürücüde yer açın, klasöre yazmaya izin verin ya da bağlantıyı yeniden kurun: program kendiliğinden yeniden dener. Veya projeyi Farklı kaydet ile başka bir yere kaydedin; bunun için bir çizim okunamıyorsa klasör yeniden kullanılabilir olana kadar programı açık tutun.
+Nothing drawn yet.	Henüz bir şey çizilmedi.
 Nothing exchanged yet.	Henüz hiçbir şey değiş tokuş edilmedi.
 Nothing has changed yet. Operate a device, or Alt+click a wire or a symbol on the page to follow its voltage or current.	Henüz hiçbir şey değişmedi. Bir cihaza kumanda edin veya gerilimini ya da akımını izlemek için sayfadaki bir tele veya sembole Alt+tıklayın.
 Nothing in the project refers to these items, but they are used by hand or take the place of a built-in item.	Projede hiçbir şey bu öğelere başvurmuyor, ancak elle kullanılıyorlar veya yerleşik bir öğenin yerini alıyorlar.
@@ -2202,7 +2194,6 @@ Open…	Aç…
 Operate	Kumanda et
 Operations / year	Çalışma / yıl
 Option	Seçenek
-Option {}	Seçenek {}
 Optional	İsteğe bağlı
 Options	Seçenekler
 Orbit direction	Döndürme yönü
@@ -2522,7 +2513,6 @@ Quick fix: one undo step	Hızlı düzeltme: bir geri alma adımı
 Quick guide	Hızlı kılavuz
 Quit	Çıkış
 R/X of the supply	Beslemenin R/X oranı
-Radius	Yarıçap
 Rail clip, left or top edge	Ray klipsi, sol veya üst kenar
 Rail clip, middle	Ray klipsi, orta
 Rail clip, right or bottom edge	Ray klipsi, sağ veya alt kenar
@@ -2638,10 +2628,9 @@ Renumber pages…	Sayfaları yeniden numaralandır…
 Reopen last project	Son projeyi yeniden aç
 Repair project folder	Proje klasörünü onar
 Repair {} findings	{} bulguyu onar
+Repairing the project folder	Proje klasörü onarılıyor
 Repeat for the group	Grup için tekrarla
 Repeat per piece	Parça başına tekrarla
-Repairing the project folder	Proje klasörü onarılıyor
-Repeat	Tekrarla
 Replace	Değiştir
 Replace all	Tümünü değiştir
 Replace part…	Parçayı değiştir…
@@ -3176,10 +3165,10 @@ Swing the enclosure door open or shut (door devices and their wires move with it
 Swing the swing frames out of the open cabinet or back in: what is mounted on a frame turns with it, its wires up to the hinge	Döner çerçeveleri açık panodan dışarı veya geri döndür: çerçeveye monte edilenler onunla, telleri menteşeye kadar döner
 Switch off the check \"{}\"	\"{}\" kontrolünü kapat
 Switch over	Geçiş yap
+Switch the option on	Seçeneği aç
 Switch to Advanced	Gelişmiş düzeyine geç
 Switch to Basic	Temel düzeyine geç
 Switch ⏷	Geçiş yap ⏷
-Switch the option on	Seçeneği aç
 Switched off for this installation ({})	Bu kurulum için kapatıldı ({})
 Switched off on this computer ({})	Bu bilgisayarda kapatıldı ({})
 Switched-off option	Kapalı seçenek
@@ -3262,7 +3251,6 @@ Text (2D, label)	Metin (2D, etiket)
 Text at the symbol	Sembolün yanındaki metin
 Text contrast	Metin kontrastı
 Text offset	Metin kaydırması
-Text size	Metin boyutu
 Texts in UTF-8 (AutoCAD 2007)	UTF-8 metinler (AutoCAD 2007)
 Texts in the page scale	Metinler sayfa ölçeğinde
 That project was changed while this question was open.	Bu soru açıkken o proje değiştirildi.
@@ -3595,8 +3583,8 @@ Title blocks, report schemes and plot frames shared by all projects on the parts
 Title or standard, e.g. VDE 0100-600	Başlık veya standart, ör. VDE 0100-600
 To do	Yapılacak
 To the base form	Temel biçime
-To the rule	Kurala
 To the element selected first	İlk seçilen öğeye göre
+To the rule	Kurala
 Toggle corner direction while drawing wires	Tel çizerken köşe yönünü değiştir
 Toggle routing around symbols (wire tool)	Sembollerin etrafından yönlendirmeyi aç / kapat (tel aracı)
 Too bright	Çok parlak
@@ -3652,8 +3640,8 @@ Unknown harness	Bilinmeyen kablo demeti
 Unlock all	Tümünün kilidini aç
 Unpin from the top of the list	Listenin en üstünden sabitlemeyi kaldır
 Unplaced ({})	Yerleştirilmemiş ({})
-Up: wins a tie	Yukarıda: eşitlikte kazanır
 Unused	Kullanılmayan
+Up: wins a tie	Yukarıda: eşitlikte kazanır
 Update all	Tümünü güncelle
 Update part links from Vault items	Parça bağlantılarını Vault öğelerinden güncelle
 Update report blocks	Rapor bloklarını güncelle
@@ -3712,7 +3700,6 @@ Version history	Sürüm geçmişi
 Version {}	Sürüm {}
 Vertical	Dikey
 Vertical (mm, downwards)	Dikey (mm, aşağı doğru)
-Vertical alignment	Dikey hizalama
 Vertical centres	Dikey merkezler
 Vertical position	Dikey konum
 Vertically	Dikey
@@ -3722,9 +3709,8 @@ View buttons	Görünüm düğmeleri
 View forward	Sonraki görünüm
 View of the family	Ailenin görünümü
 View {}	Görünüş {}
-Visible when	Şu durumda görünür
 Violated planning rules: {}	İhlal edilen tasarım kuralları: {}
-Visible	Görünür
+Visible when	Şu durumda görünür
 Voltage (line to line)	Gerilim (fazlar arası)
 Voltage at maximum power	Maksimum güçteki gerilim
 Voltage drop: {} V ({} %)	Gerilim düşümü: {} V ({} %)
@@ -3879,7 +3865,6 @@ all lines	tüm satırlar
 all, or e.g. -X*, -W1	tümü veya ör. -X*, -W1
 all, or e.g. K, Q	tümü veya ör. K, Q
 along z	z boyunca
-always	her zaman
 always last	her zaman son
 any	herhangi
 both ends	her iki uç

@@ -1765,7 +1765,7 @@ pub fn zero_value(prj: &Project, key: &str, row: &Row) -> Option<String> {
 }
 
 pub use super::zero::{set_zero, zero_row_chosen, zero_shown, zero_tool};
-pub use super::marks::{marks_of, preview_icons, preview_switches};
+pub use super::marks::{legend_rect, marks_of, message_place, preview_icons, preview_switches, LEGEND_RECT};
 
 /// What element `q` of a drawing is, with its icon.
 pub fn element_kind(q: &Prim) -> (Icon, &'static str) {
@@ -4148,27 +4148,6 @@ pub fn toast(ctx: &egui::Context, text: String, undo: bool) {
 pub fn message(ctx: &egui::Context, level: Severity, text: String, undo: bool) {
     let since = ctx.input(|i| i.time);
     ctx.data_mut(|d| d.insert_temp(toast_id(), Toast { text, level, undo, since, whole: None }));
-}
-
-/// Where a message stands: at the bottom in the middle of the drawing area `canvas` (else of
-/// the window `screen`), a little above the edge; above the legend of the drawing area
-/// (`legend`) where that is drawn (TV7 b: it covered the orange line of the legend).
-pub fn message_place(canvas: Option<egui::Rect>, legend: Option<egui::Rect>, screen: egui::Rect) -> egui::Pos2 {
-    let at = canvas.unwrap_or(screen).center_bottom() - vec2(0.0, 16.0);
-    match legend {
-        Some(l) if l.bottom() > at.y - 1.0 && l.top() < at.y => egui::pos2(at.x, at.y.min(l.top() - 8.0)),
-        _ => at,
-    }
-}
-
-/// Where the legend of the drawing area was drawn in the frame before ([`marks::canvas_legend`]),
-/// with the number of that frame.
-pub const LEGEND_RECT: &str = "symed_legend_rect";
-
-/// The legend of the drawing area drawn in this frame or the one before.
-pub fn legend_rect(ctx: &egui::Context) -> Option<egui::Rect> {
-    let now = ctx.cumulative_frame_nr();
-    ctx.data(|d| d.get_temp::<(egui::Rect, u64)>(egui::Id::unique(LEGEND_RECT))).filter(|(_, n)| *n + 1 >= now).map(|(r, _)| r)
 }
 
 /// The message of edit `e` of family or symbol `doc`, before it is applied: deleting a value,

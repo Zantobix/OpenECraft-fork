@@ -42,6 +42,7 @@ Approve	Goedkeuren
 Approvers	Goedkeurders
 Archive	Archief
 Area	Gebied
+As in the project	Zoals in het project
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Zoals bij elke website ontvangt de server die deze pagina levert het IP-adres van uw apparaat om te kunnen antwoorden.
 Aspect	Aspect
 At rest	In rust
@@ -125,6 +126,7 @@ Coding: {}	Codering: {}
 Coil voltage	Spoelspanning
 Collision class	Botsingsklasse
 Colour	Kleur
+Combination	Samenvoegen
 Comment	Commentaar
 Commercial data	Commerciële gegevens
 Compacting the database…	Database wordt gecomprimeerd…
@@ -378,7 +380,6 @@ Item ids (default: the whole page)	Element-id's (standaard: de hele pagina)
 Items	Elementen
 Its MPP tracker (input), from 1	Zijn MPP-tracker (ingang), vanaf 1
 Job	Opdracht
-Join	Samenvoegen
 Join the Discord server	Word lid van de Discord-server
 Jumper	Brug
 Key	Sleutel
@@ -601,6 +602,7 @@ OpenECraft	OpenECraft
 OpenECraft comes without warranty. Its calculations and checks support the planning; a qualified person has to verify the results against the standards and regulations that apply.	OpenECraft wordt zonder garantie geleverd. De berekeningen en controles ondersteunen het ontwerp; een gekwalificeerd persoon moet de resultaten toetsen aan de geldende normen en voorschriften.
 Opening	Opening
 Operating pressure	Werkdruk
+Option {}	Optie {}
 Option {}: {} is not one of its choices	Optie {}: {} is geen van de keuzes
 Order number	Bestelnummer
 Orientation	Oriëntatie
@@ -791,7 +793,6 @@ Required	Vereist
 Required illuminance	Vereiste verlichtingssterkte
 Required uniformity	Vereiste gelijkmatigheid
 Reserve	Reserve
-Reset filter	Filter herstellen
 Resistor	Weerstand
 Resolution	Resolutie
 Responsible for the content	Verantwoordelijk voor de inhoud
@@ -875,11 +876,9 @@ Site	Terrein
 Site plan	Situatietekening
 Size	Grootte
 Size (mm)	Grootte (mm)
-Smallest illuminance	Kleinste verlichtingssterkte
-Socket outlet	Wandcontactdoos
-Socket side	Buszijde
 Slot	Sleuf
 Smallest illuminance	Kleinste verlichtingssterkte
+Socket outlet	Wandcontactdoos
 Solenoid not linked	Magneetspoel niet gekoppeld
 Solid	Doorgetrokken
 Sort by	Sorteren op
@@ -936,8 +935,8 @@ Test instrument	Meetinstrument
 Test instruments (IEC 61557)	Meetinstrumenten (IEC 61557)
 Tested by	Getest door
 Text	Tekst
-Text size	Tekstgrootte
 Text height in mm	Teksthoogte in mm
+Text size	Tekstgrootte
 Text to find	Te zoeken tekst
 Texts	Teksten
 The PLC plugin is switched off	De PLC-plugin is uitgeschakeld
@@ -971,7 +970,6 @@ The reference point of the plot has no latitude and longitude: the sun cannot be
 The required values are not reached	De vereiste waarden worden niet gehaald
 The required values are reached	De vereiste waarden worden gehaald
 The sign-in was cancelled	De aanmelding is geannuleerd
-The symbol is placed in the project	Het symbool wordt in het project gebruikt
 The template has no parameter {}	De sjabloon heeft geen parameter {}
 There is a connection symbol at this point already	Op dit punt is al een verbindingssymbool
 Thermal	Thermisch
@@ -1041,6 +1039,7 @@ Value	Waarde
 Variant	Variant
 Variant of the macro (default: its first)	Variant van de macro (standaard: de eerste)
 Version	Versie
+Vertical alignment	Verticale uitlijning
 View	Beeld
 Viewer	Kijker
 Visible	Zichtbaar
@@ -1080,12 +1079,11 @@ always	altijd
 approved	goedgekeurd
 bonded	aangesloten
 built-in	ingebouwd
-file or folder not found	bestand of map niet gevonden
-is none of	is geen van
-is one of	is een van
 female	bus
 file or folder not found	bestand of map niet gevonden
 git {} failed: {}	git {} mislukt: {}
+is none of	is geen van
+is one of	is een van
 landscape	liggend
 left	naar links
 male	pen

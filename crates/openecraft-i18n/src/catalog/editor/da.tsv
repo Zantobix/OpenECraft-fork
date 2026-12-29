@@ -150,8 +150,8 @@ Accepted messages ({})	Accepterede meddelelser ({})
 Accepted messages that are no longer found disappear; the other messages stay as they are	Accepterede meddelelser, der ikke længere findes, forsvinder; de andre meddelelser forbliver, som de er
 Active	Aktiv
 Actuators on the door	Betjeningselementer på døren
-Add a change by a value	Tilføj en ændring med en værdi
 Add I/O point texts	Tilføj tekster for et I/O-punkt
+Add a change by a value	Tilføj en ændring med en værdi
 Add a command	Tilføj en kommando
 Add a level	Tilføj niveau
 Add a property …	Tilføj en egenskab …
@@ -273,7 +273,6 @@ Answer the open question first, then drop the project again	Besvar først det å
 Any project file: its settings, forms, structure, potentials and pages start the new project	Enhver projektfil: dens indstillinger, formularer, struktur, potentialer og sider danner udgangspunkt for det nye projekt
 Any variant	Enhver variant
 Anywhere along the rail	Hvor som helst på skinnen
-Appearance	Udseende
 Append to the open symbol	Føj til det åbne symbol
 Applies to all wires of this connection; automatic numbering keeps manual numbers	Gælder for alle ledninger i denne forbindelse; automatisk nummerering bevarer manuelle numre
 Applies to report pages, the PDF and the print export.	Gælder for rapportsider, PDF-filen og udskriftseksporten.
@@ -299,7 +298,6 @@ As a click on the page: a switch changes over, a push button is pressed for a mo
 As default	Som standard
 As defined by the check	Som defineret af kontrollen
 As files beside the drawing	Som filer ved siden af tegningen
-As in the project	Som i projektet
 As set all year	Som indstillet hele året
 As set for the device	Som indstillet for enheden
 As set for the project	Som angivet for projektet
@@ -459,7 +457,6 @@ Cancel / select tool / clear selection	Annuller / vælg værktøj / ryd markerin
 Cannot be recovered	Kan ikke gendannes
 Cards without station: {}	Kort uden station: {}
 Cell temperatures of the strings	Celletemperaturer for strengene
-Centre	Midte
 Centre on horizontal axis	Centrér på vandret akse
 Centre on vertical axis	Centrér på lodret akse
 Chain: outgoing points to the next page, incoming points to the previous one	Kæde: udgående punkter til næste side, indgående til forrige
@@ -800,8 +797,6 @@ DXF / DWG…	DXF / DWG…
 DXF import failed: {}	DXF-importen mislykkedes: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF importeret som side {}: {} tegneelementer, {} tekster
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF importeret som side {}: {} tegneelementer, {} tekster (ikke importeret: {})
-Dash-dot	Streg-punkt
-Dashed	Stiplet
 Data of the project: {}	Projektets data: {}
 Day	Dag
 Daylight	Dagslys
@@ -832,7 +827,6 @@ Delete device family	Slet enhedsfamilie
 Delete earth electrode	Slet jordelektrode
 Delete element	Slet element
 Delete elements	Slet elementer
-Delete earth electrode	Slet jordelektrode
 Delete enclosure	Slet kapsling
 Delete enclosure {} with everything placed in it?	Slet kapslingen {} med alt, der er placeret i den?
 Delete entirely	Slet helt
@@ -886,9 +880,8 @@ Deselect	Fravælg
 Designation side	Betegnelsens side
 Designations separated by blanks; empty: those of the symbol	Betegnelser adskilt af mellemrum; tom: symbolets
 Destination: each end shows the connection point at the other end	Destination: Hver ende viser tilslutningspunktet i den anden ende
-Device box	Enhedsboks
-Device connections	Enhedens tilslutninger
 Device box with corners	Enhedsboks med hjørner
+Device connections	Enhedens tilslutninger
 Device description (GSDML, ESI)	Enhedsbeskrivelse (GSDML, ESI)
 Device descriptions	Enhedsbeskrivelser
 Device descriptions of PROFINET (GSDML) and EtherCAT (ESI) devices	Enhedsbeskrivelser for PROFINET-enheder (GSDML) og EtherCAT-enheder (ESI)
@@ -1195,9 +1188,8 @@ File name	Filnavn
 File of another system (connector)	Fil fra et andet system (connector)
 File {}	Fil {}
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Filer fra andre systemer (CSV, JSON, KiCad, FreeCAD)
-Fill colour	Udfyldningsfarve
-Fill	Udfyld
 Fill and stroke	Udfyldning og streg
+Fill colour	Udfyldningsfarve
 Fill:	Udfyldning:
 Filled	Udfyldt
 Filled arrow	Udfyldt pil
@@ -1665,8 +1657,8 @@ Level {} added to building {}; new rooms go onto it	Etage {} tilføjet til bygni
 Level {} of building {}	Etage {} i bygning {}
 Levels	Etager
 Library	Bibliotek
-Library saved	Biblioteket gemt
 Library files changed by another program were applied ({}): {}	Biblioteksfiler ændret af et andet program blev anvendt ({}): {}
+Library saved	Biblioteket gemt
 Lighting calculation: the rooms of a level with their luminaires and the calculated illuminance as a map	Belysningsberegning: et niveaus rum med deres armaturer og den beregnede belysningsstyrke som kort
 Lighting data	Belysningsdata
 Lighting results	Belysningsresultater
@@ -1879,8 +1871,8 @@ Name the inspector in the report data first.	Angiv først kontrolløren i rappor
 Name, parameters, formulas and page conditions of the project as a template	Projektets navn, parametre, formler og sidebetingelser som skabelon
 Name; Data Type; Logical Address; Comment – for PLC programming tools	Navn; datatype; logisk adresse; kommentar – til PLC-programmeringsværktøjer
 Named copy of this form, for report blocks	Navngiven kopi af denne formular til rapportblokke
-Names:	Navne:
 Names as its author	Angiver som sin forfatter
+Names:	Navne:
 Names: letter (identifying letters), n (counter), page, column and row (where the device is placed), joined with &; pad_digits(page, 2) writes page 9 as 09. Without n, a second device in the same place gets .2.	Navne: letter (kendingsbogstaver), n (tæller), page, column og row (hvor enheden placeres), forbundet med &; pad_digits(page, 2) skriver side 9 som 09. Uden n får en anden enhed på samme sted .2.
 Names: letter (identifying letters), n (counter), page, column and row (where the main function stands), joined with &	Navne: letter (kendingsbogstaver), n (tæller), page, column og row (hvor hovedfunktionen står), forbundet med &
 Navigators	Navigatorer
@@ -2079,8 +2071,8 @@ Not taken: the left button alone selects, draws and moves; hold a modifier or us
 Not the shared project: changes are saved locally until it is opened on the project server again	Ikke det delte projekt: ændringer gemmes lokalt, indtil det åbnes på projektserveren igen
 Not this time	Ikke denne gang
 Not working	Ikke i drift
-Nothing drawn yet.	Intet tegnet endnu.
 Nothing can be written to the project folder: the changes are only in the memory of this program. Keep it open and free space on the drive, allow writing to the folder or restore the connection to it: the program tries again by itself. Or save the project in another place with Save as; if a drawing cannot be read for that, keep the program open until the folder is back.	Der kan ikke skrives noget i projektmappen: ændringerne findes kun i dette programs hukommelse. Lad det være åbent, og frigør plads på drevet, tillad skrivning i mappen, eller genopret forbindelsen til den: programmet prøver igen af sig selv. Eller gem projektet et andet sted med Gem som; hvis en tegning ikke kan læses til det, så lad programmet være åbent, indtil mappen er tilbage.
+Nothing drawn yet.	Intet tegnet endnu.
 Nothing exchanged yet.	Der er endnu ikke udvekslet noget.
 Nothing has changed yet. Operate a device, or Alt+click a wire or a symbol on the page to follow its voltage or current.	Intet har ændret sig endnu. Betjen en enhed, eller Alt+klik på en ledning eller et symbol på siden for at følge dens spænding eller strøm.
 Nothing in the project refers to these items, but they are used by hand or take the place of a built-in item.	Intet i projektet henviser til disse elementer, men de bruges manuelt eller erstatter et indbygget element.
@@ -2142,8 +2134,8 @@ Only the largest body	Kun det største legeme
 Only when filled	Kun hvis udfyldt
 Only while the messages are of an earlier state and the project as it is now is analysed	Kun mens meddelelserne hører til en tidligere tilstand, og projektet, som det er nu, er analyseret
 Only with this value	Kun med denne værdi
-Only without this value	Kun uden denne værdi
 Only within the structure	Kun inden for strukturen
+Only without this value	Kun uden denne værdi
 Open a specific project	Åbn et bestemt projekt
 Open and save shared projects, lock pages	Åbn og gem delte projekter, lås sider
 Open archive…	Åbn arkiv…
@@ -2212,7 +2204,6 @@ Open…	Åbn…
 Operate	Betjen
 Operations / year	Koblinger / år
 Option	Indstilling
-Option {}	Indstilling {}
 Optional	Valgfri
 Options	Indstillinger
 Orbit direction	Rotationsretning
@@ -2532,7 +2523,6 @@ Quick fix: one undo step	Hurtig rettelse: ét fortryd-trin
 Quick guide	Hurtigvejledning
 Quit	Afslut
 R/X of the supply	Forsyningens R/X
-Radius	Radius
 Rail clip, left or top edge	Skinneclips, venstre eller øverste kant
 Rail clip, middle	Skinneclips, midten
 Rail clip, right or bottom edge	Skinneclips, højre eller nederste kant
@@ -2652,15 +2642,12 @@ Renumber pages…	Omnummerér sider…
 Reopen last project	Genåbn seneste projekt
 Repair project folder	Reparer projektmappen
 Repair {} findings	Reparér {} fund
+Repairing the project folder	Reparerer projektmappen
 Repeat for the group	Gentag for gruppen
 Repeat per piece	Gentag pr. del
 Replace	Erstat
 Replace all	Erstat alle
 Replace in the project	Erstat i projektet
-Repairing the project folder	Reparerer projektmappen
-Repeat	Gentag
-Replace	Erstat
-Replace all	Erstat alle
 Replace part…	Erstat artikel…
 Replace text	Erstat tekst
 Replace with	Erstat med
@@ -2790,9 +2777,9 @@ Rule set {}	Regelsæt {}
 Rule sets and verification	Regelsæt og verifikation
 Rules	Regler
 Rules (read only here)	Regler (her skrivebeskyttet)
+Rules insert macros when their condition holds. Generating replaces the generated pages whose rule gives something else now; option values fill {OPTION} placeholders.	Regler indsætter makroer, når deres betingelse er opfyldt. Generering erstatter de genererede sider, hvis regel nu giver noget andet; indstillingsværdier udfylder {OPTION}-pladsholdere.
 Rules insert page macros when their condition holds. Generating replaces the pages generated before; option values fill {OPTION} placeholders.	Regler indsætter sidemakroer, når deres betingelse er opfyldt. Generering erstatter de tidligere genererede sider; indstillingsværdier udfylder {OPTION}-pladsholdere.
 Rules of the fields above:	Reglerne for felterne ovenfor:
-Rules insert macros when their condition holds. Generating replaces the generated pages whose rule gives something else now; option values fill {OPTION} placeholders.	Regler indsætter makroer, når deres betingelse er opfyldt. Generering erstatter de genererede sider, hvis regel nu giver noget andet; indstillingsværdier udfylder {OPTION}-pladsholdere.
 Run	Kør
 Run every change of the assistant without asking	Udfør hver ændring fra assistenten uden at spørge
 Run the simulation first	Start simuleringen først
@@ -3194,10 +3181,10 @@ Swing the enclosure door open or shut (door devices and their wires move with it
 Swing the swing frames out of the open cabinet or back in: what is mounted on a frame turns with it, its wires up to the hinge	Sving svingrammerne ud af det åbne skab eller ind igen: det, der er monteret på en ramme, drejer med den, dens ledninger hen til hængslet
 Switch off the check \"{}\"	Slå kontrollen \"{}\" fra
 Switch over	Skift
+Switch the option on	Tænd optionen
 Switch to Advanced	Skift til Avanceret
 Switch to Basic	Skift til Grundlæggende
 Switch ⏷	Skift ⏷
-Switch the option on	Tænd optionen
 Switched off for this installation ({})	Slået fra for denne installation ({})
 Switched off on this computer ({})	Slået fra på denne computer ({})
 Switched-off option	Slukket option
@@ -3283,7 +3270,6 @@ Text at the symbol	Tekst ved symbolet
 Text at the symbol changed	Tekst ved symbolet ændret
 Text contrast	Tekstkontrast
 Text offset	Tekstforskydning
-Text size	Tekststørrelse
 Texts in the page scale	Tekster i sidens målestok
 That project was changed while this question was open.	Det projekt blev ændret, mens dette spørgsmål var åbent.
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal giver kun mulighed for at søge efter og læse artikler: åbn dataportalvinduet for at tilføje dets artikler.
@@ -3609,8 +3595,8 @@ Title blocks, report schemes and plot frames shared by all projects on the parts
 Title or standard, e.g. VDE 0100-600	Titel eller standard, f.eks. VDE 0100-600
 To do	Mangler
 To the base form	Til grundformen
-To the rule	Til reglen
 To the element selected first	Efter det først valgte element
+To the rule	Til reglen
 Toggle corner direction while drawing wires	Skift hjørneretning, mens der tegnes ledninger
 Toggle routing around symbols (wire tool)	Slå føring uden om symboler til/fra (ledningsværktøj)
 Too bright	For lyst
@@ -3734,9 +3720,8 @@ View buttons	Visningsknapper
 View forward	Næste visning
 View of the family	Familiens visning
 View {}	Visning {}
-Visible when	Synlig når
 Violated planning rules: {}	Overtrådte planlægningsregler: {}
-Visible	Synlig
+Visible when	Synlig når
 Voltage (line to line)	Spænding (mellem faser)
 Voltage at maximum power	Spænding ved maksimal effekt
 Voltage drop: {} V ({} %)	Spændingsfald: {} V ({} %)
@@ -3891,7 +3876,6 @@ all lines	alle linjer
 all, or e.g. -X*, -W1	alle, eller f.eks. -X*, -W1
 all, or e.g. K, Q	alle, eller f.eks. K, Q
 along z	langs z
-always	altid
 always last	altid sidst
 any	vilkårligt
 both ends	begge ender

@@ -42,6 +42,7 @@ Approve	Zatwierdź
 Approvers	Zatwierdzający
 Archive	Archiwum
 Area	Obszar
+As in the project	Jak w projekcie
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Jak w przypadku każdej witryny, serwer dostarczający tę stronę otrzymuje adres IP Twojego urządzenia, aby móc odpowiedzieć.
 Aspect	Aspekt
 At rest	W spoczynku
@@ -125,6 +126,7 @@ Coding: {}	Kodowanie: {}
 Coil voltage	Napięcie cewki
 Collision class	Klasa kolizji
 Colour	Kolor
+Combination	Połącz
 Comment	Komentarz
 Commercial data	Dane handlowe
 Compacting the database…	Kompaktowanie bazy danych…
@@ -382,7 +384,6 @@ Item ids (default: the whole page)	Identyfikatory elementów (domyślnie: cała 
 Items	Elementy
 Its MPP tracker (input), from 1	Jego tracker MPP (wejście), od 1
 Job	Zlecenie
-Join	Połącz
 Join the Discord server	Dołącz do serwera Discord
 Jumper	Mostek
 Key	Klucz
@@ -605,6 +606,7 @@ OpenECraft	OpenECraft
 OpenECraft comes without warranty. Its calculations and checks support the planning; a qualified person has to verify the results against the standards and regulations that apply.	OpenECraft jest dostarczany bez gwarancji. Jego obliczenia i kontrole wspomagają projektowanie; wykwalifikowana osoba musi sprawdzić wyniki pod kątem obowiązujących norm i przepisów.
 Opening	Otwór
 Operating pressure	Ciśnienie robocze
+Option {}	Opcja {}
 Option {}: {} is not one of its choices	Opcja {}: {} nie jest jedną z jej wartości do wyboru
 Order number	Numer zamówieniowy
 Orientation	Orientacja
@@ -795,7 +797,6 @@ Required	Wymagany
 Required illuminance	Wymagane natężenie oświetlenia
 Required uniformity	Wymagana równomierność
 Reserve	Rezerwa
-Reset filter	Resetuj filtr
 Resistor	Rezystor
 Resolution	Rozdzielczość
 Responsible for the content	Odpowiedzialny za treść
@@ -879,11 +880,9 @@ Site	Działka
 Site plan	Plan sytuacyjny
 Size	Rozmiar
 Size (mm)	Rozmiar (mm)
-Smallest illuminance	Najmniejsze natężenie oświetlenia
-Socket outlet	Gniazdo wtyczkowe
-Socket side	Strona gniazda
 Slot	Szczelina
 Smallest illuminance	Najmniejsze natężenie oświetlenia
+Socket outlet	Gniazdo wtyczkowe
 Solenoid not linked	Cewka niepowiązana
 Solid	Ciągła
 Sort by	Sortuj według
@@ -940,8 +939,8 @@ Test instrument	Przyrząd pomiarowy
 Test instruments (IEC 61557)	Przyrządy pomiarowe (IEC 61557)
 Tested by	Badał
 Text	Tekst
-Text size	Rozmiar tekstu
 Text height in mm	Wysokość tekstu w mm
+Text size	Rozmiar tekstu
 Text to find	Tekst do znalezienia
 Texts	Teksty
 The PLC plugin is switched off	Wtyczka PLC jest wyłączona
@@ -975,7 +974,6 @@ The reference point of the plot has no latitude and longitude: the sun cannot be
 The required values are not reached	Wymagane wartości nie są osiągnięte
 The required values are reached	Wymagane wartości są osiągnięte
 The sign-in was cancelled	Logowanie zostało anulowane
-The symbol is placed in the project	Symbol jest używany w projekcie
 The template has no parameter {}	Szablon nie ma parametru {}
 There is a connection symbol at this point already	W tym punkcie jest już symbol połączenia
 Thermal	Termika
@@ -1046,6 +1044,7 @@ Value	Wartość
 Variant	Wariant
 Variant of the macro (default: its first)	Wariant makra (domyślnie: pierwszy)
 Version	Wersja
+Vertical alignment	Wyrównanie w pionie
 View	Widok
 Viewer	Przeglądający
 Visible	Widoczna
@@ -1085,12 +1084,11 @@ always	zawsze
 approved	zatwierdzona
 bonded	przyłączone
 built-in	wbudowany
-file or folder not found	nie znaleziono pliku ani folderu
-is none of	nie jest żadnym z
-is one of	jest jednym z
 female	żeński
 file or folder not found	nie znaleziono pliku ani folderu
 git {} failed: {}	git {} nie powiódł się: {}
+is none of	nie jest żadnym z
+is one of	jest jednym z
 landscape	poziomo
 left	w lewo
 male	męski

@@ -150,7 +150,6 @@ Approvals	Omologări
 Approved by	Aprobat de
 Areas filled with a colour of their own are filled in the colour of their line.	Zonele umplute cu o culoare proprie sunt umplute cu culoarea liniei lor.
 Arms {} and {}	Brațe {} și {}
-As in the project	Ca în proiect
 Assemblies that contain themselves	Ansambluri care se conțin pe ele însele
 Asset number	Număr de inventar
 Assumed	Presupus
@@ -875,7 +874,6 @@ Generic digital output module 16 channels	Modul de ieșiri digitale generic, 16 
 Generic digital output module 8 channels	Modul de ieșiri digitale generic, 8 canale
 Generic function	Funcție generică
 Generic range	Linie generică
-Geometry	Geometrie
 Glare is not rated: a luminaire has a luminous area above 1.5 m², larger than the rating is made for	Orbirea nu este evaluată: un corp de iluminat are o suprafață luminoasă de peste 1,5 m², mai mare decât cele pentru care este făcut indicele
 Glare is not rated: a luminaire has a luminous area below 0.005 m², smaller than the rating is made for	Orbirea nu este evaluată: un corp de iluminat are o suprafață luminoasă sub 0,005 m², mai mică decât cele pentru care este făcut indicele
 Glare is not rated: a luminaire lights the room by way of the ceiling	Orbirea nu este evaluată: un corp de iluminat luminează încăperea prin intermediul tavanului
@@ -1410,7 +1408,6 @@ Not a SolidCraft design (.sc)	Nu este un proiect SolidCraft (.sc)
 Not a change request file: the column \"Number\" is missing	Nu este un fișier de cereri de modificare: lipsește coloana \"Number\"
 Not a change request file: {}	Nu este un fișier de cereri de modificare: {}
 Not a git revision: {}	Nu este o revizie git: {}
-Not a number: {}	Nu este un număr: {}
 Not a packed project	Nu este un proiect împachetat
 Not a project database: {}	Nu este o bază de date de proiecte: {}
 Not a project of Elektroplanung (.epr)	Nu este un proiect Elektroplanung (.epr)
@@ -1437,10 +1434,10 @@ Nothing can be sent: the master library cannot be read whole, and what is missin
 Nothing can be sent: the master library {} has an older file format, and older programs that still read it would misread the items. Open it with this version and save it first	Nu se poate trimite nimic: biblioteca principală {} are un format de fișier mai vechi, iar programele mai vechi care încă o citesc ar citi greșit elementele. Deschideți-o și salvați-o întâi cu această versiune
 Nothing can be sent: the master library {} was written by a newer version	Nu se poate trimite nimic: biblioteca principală {} a fost scrisă de o versiune mai nouă
 Nothing required	Nimic necesar
-Nothing written	Nimic scris
 Nothing was sent: another program changed {} in the master library meanwhile. Try again	Nu s-a trimis nimic: între timp alt program a modificat {} în biblioteca principală. Încercați din nou
 Nothing was sent: {} cannot be written ({})	Nu s-a trimis nimic: {} nu poate fi scris ({})
 Nothing was sent: {} is sending library items to this master library right now ({}). Try again in a moment	Nu s-a trimis nimic: {} trimite chiar acum elemente în această bibliotecă principală ({}). Încercați din nou peste o clipă
+Nothing written	Nimic scris
 Number of NC contacts	Număr de contacte NÎ
 Number of NO contacts	Număr de contacte ND
 Number of auxiliary functions	Număr de funcții auxiliare
@@ -2644,7 +2641,6 @@ Varmeter	Varmetru
 Vector group	Grupă de conexiuni
 Venetian blind, 25 mm slats	Jaluzea venețiană, lamele de 25 mm
 Ventilation clearance	Distanță de ventilație
-Vertical alignment	Aliniere verticală
 Vertical, beside the corners	Verticală, lângă colțuri
 Vertical, beside the doors	Verticală, lângă uși
 Vertical, beside the windows	Verticală, lângă ferestre
@@ -2841,7 +2837,6 @@ unlimited	nelimitat
 used: colour of the wire or core	folosit: culoarea firului sau conductorului
 via cable ducts	prin canale de cablu
 violet	violet
-white	alb
 wire {} on page {}	conductorul {} pe pagina {}
 working	lucru
 yellow	galben

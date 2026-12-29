@@ -22,13 +22,12 @@
 2 · Relay with self-holding contact	2 · Itsepitävä rele
 2-pole	2-napainen
 3 · Star-delta motor starter	3 · Tähti-kolmiokäynnistin
-3-pole	3-napainen
-3/2 directional valve	3/2-suuntaventtiili
-3D body	3D-kappale
 3-point mounting	3-pistekiinnitys
+3-pole	3-napainen
 3/2 directional valve	3/2-suuntaventtiili
 3/N/PE AC 400 V 50 Hz, TN-S	3/N/PE AC 400 V 50 Hz, TN-S
 3/N/PE AC 400 V 50 Hz, {}; service fuse {} A	3/N/PE AC 400 V 50 Hz, {}; pääsulake {} A
+3D body	3D-kappale
 3D macros	3D-makrot
 4 · Conveyor with PLC and control cabinet	4 · Kuljetin, ohjelmoitava logiikka ja ohjauskeskus
 4-pole	4-napainen
@@ -136,11 +135,11 @@ A value expected at the end of the program	Ohjelman lopussa odotetaan arvoa
 A value expected instead of {}	Odotetaan arvoa eikä {}
 A variable needs a name	Muuttuja tarvitsee nimen
 A view cannot list this kind of object yet	Näkymä ei voi vielä luetella tällaisia kohteita
-A whole number	Kokonaisluku
 A view of PLC channels or plug pins needs the analysis of the project	PLC-kanavien tai liittimen nastojen näkymä edellyttää projektin analysointia
 A view of messages needs the check of the project	Ilmoitusten näkymä edellyttää projektin tarkistusta
 A view of numbering units needs the analysis of the project	Numerointiyksiköiden näkymä edellyttää projektin analysointia
 A whole building in two rooms: the supply cable and the water main come in through building entries to the house connection box and the remote controlled valve; main distribution with busbars, Hager NH fuse switch disconnectors of three sizes and energy meters; cables and the water pipe pass a wall penetration into the technical room with PLC and pump cabinets, tanks and booster pumps, a compressor with air receiver and dryers and oilers at the outlets, a heat pump with buffer tank and hot water circulation, temperature, pressure and level sensors, a PV system with generator junction box, Victron MultiPlus-II and Inverter RS on the wall, Cerbo GX and Pylontech batteries in a 19-inch rack.	Koko rakennus kahdessa tilassa: syöttökaapeli ja päävesijohto tulevat rakennuksen läpivientien kautta liittymiskaappiin ja kauko-ohjattuun venttiiliin; pääkeskus virtakiskoilla, kolmen kokoisilla Hager NH -varokekuormaerottimilla ja energiamittareilla; kaapelit ja vesiputki kulkevat seinäläpiviennin kautta tekniseen tilaan, jossa on PLC- ja pumppukeskuskaapit, säiliöt ja paineenkorotuspumput, kompressori paineilmasäiliöineen sekä kuivaimet ja voitelulaitteet ulosotoissa, lämpöpumppu puskurisäiliöllä ja lämpimän käyttöveden kierrolla, lämpötila-, paine- ja pinta-anturit, aurinkosähköjärjestelmä generaattorikytkentäkoteloineen, Victron MultiPlus-II ja Inverter RS seinällä sekä Cerbo GX ja Pylontech-akut 19 tuuman räkissä.
+A whole number	Kokonaisluku
 A whole number expected instead of {}	Odotetaan kokonaislukua eikä {}
 A wire ends inside the drawing area without reaching a connection point, another wire or an interruption point, so that end connects nothing. Ends near the left and right border are not reported. Fix: extend the wire to the connection point it is meant for, or delete the loose end.	Johdin päättyy piirtoalueen sisällä saavuttamatta liitäntäpistettä, toista johdinta tai katkospistettä, joten tämä pää ei yhdistä mitään. Vasemman ja oikean reunan lähellä olevia päitä ei ilmoiteta. Korjaus: jatka johdinta sille tarkoitettuun liitäntäpisteeseen tai poista irrallinen pää.
 A wire, cable symbol, connection definition, cable definition, bus connection or field cable shows a tag other than the name of its cable	Johto, kaapelisymboli, yhteysmäärittely, kaapelimäärittely, väyläyhteys tai kenttäkaapeli näyttää muun tunnuksen kuin kaapelinsa nimen
@@ -225,7 +224,6 @@ Approved by	Hyväksynyt
 Arc fault detection device	Valokaarisuoja (AFDD)
 Areas filled with a colour of their own are filled in the colour of their line.	Omalla värillään täytetyt alueet täytetään viivansa värillä.
 Arms {} and {}	Haarat {} ja {}
-As in the project	Kuten projektissa
 Assemblies that contain themselves	Kokoonpanot, jotka sisältävät itsensä
 Assembly	Kojeisto
 Asset number	Omaisuusnumero
@@ -273,7 +271,6 @@ Baying kit	Rivitysliitin
 Beacon, rotating	Pyörivä majakkavalo
 Bedroom	Makuuhuone
 Bell	Soittokello
-Belongs to	Kuuluu kohteeseen
 Bending order: {}	Taivutusjärjestys: {}
 Bends	Taivutukset
 Between section and page number: nothing or one character that is no letter, digit, blank or /	Osion ja sivunumeron välissä: ei mitään tai yksi merkki, joka ei ole kirjain, numero, välilyönti eikä /
@@ -772,9 +769,8 @@ Door handle and document holder	Oven kahva ja piirustustasku
 Door intercom	Ovipuhelin
 Door leaf {}	Ovilehti {}
 Door leaf {} (front view)	Ovilehti {} (etunäkymä)
-Double	Kaksinkertainen
-Double socket outlet with PE	Kaksoispistorasia suojakoskettimella
 Doors and windows go into walls	Ovet ja ikkunat sijoitetaan seiniin
+Double	Kaksinkertainen
 Double socket outlet with PE	Maadoitettu 2-osainen pistorasia
 Downstream	Jälkeinen
 Downward shift of the connection point designations	Liitäntäpisteiden merkintöjen siirto alaspäin
@@ -898,8 +894,8 @@ Exports the positions and sizes of the devices in the panel layout; imports posi
 Exports the project and page metadata with the revisions; imports document numbers, revisions and states	Vie projektin ja sivujen metatiedot revisioineen; tuo asiakirjanumerot, revisiot ja tilat
 Exports the wires with cut length, stripping and ferrules for wire processing machines; imports the processing feedback as wiring marks	Vie johdot katkaisupituuksineen, kuorintoineen ja pääteholkkeineen johdinkäsittelykoneille; tuo käsittelyn palautteen johdotusmerkintöinä
 External target	Ulkoinen kohde
-Extrusion	Puristus
 External wired	Ulkoinen johdotus
+Extrusion	Puristus
 Fabric	Kangas
 Fail-safe	Vikaturvallinen
 Fan 1-phase	Puhallin, 1-vaiheinen
@@ -995,9 +991,9 @@ Frequency (Hz)	Taajuus (Hz)
 Frequency meter	Taajuusmittari
 From end	Lopusta
 From start	Alusta
-From the zero point	Nollapisteestä
 From the house connection box, service fuse {} A, {}	Liittymiskaapista, pääsulake {} A, {}
 From the supply (%)	Syötöstä (%)
+From the zero point	Nollapisteestä
 Frozen route of {} is no longer possible and was routed again	Kohteen {} lukittu reitti ei ole enää mahdollinen, ja se reititettiin uudelleen
 Full page name (=A1+CAB1&EFS/3)	Sivun koko nimi (=A1+CAB1&EFS/3)
 Full tag	Täydellinen laitetunnus
@@ -1076,9 +1072,8 @@ Generic digital module 8 inputs / 8 outputs	Yleinen digitaalimoduuli 8 tuloa / 8
 Generic digital output module 16 channels	Yleinen digitaalilähtömoduuli 16 kanavaa
 Generic digital output module 8 channels	Yleinen digitaalilähtömoduuli 8 kanavaa
 Generic function	Yleinen toiminto
-Generic range	Yleinen viiva
-Geometry	Geometria
 Generic parts where the chosen manufacturer has none: {}	Yleisosat kohteissa, joille valitulla valmistajalla ei ole osaa: {}
+Generic range	Yleinen viiva
 Give the property to compare	Anna verrattava ominaisuus
 Glare is not rated: a luminaire has a luminous area above 1.5 m², larger than the rating is made for	Häikäisyä ei arvioida: valaisimen valoalue on yli 1,5 m², suurempi kuin mitä arviointi on tehty
 Glare is not rated: a luminaire has a luminous area below 0.005 m², smaller than the rating is made for	Häikäisyä ei arvioida: valaisimen valoalue on alle 0,005 m², pienempi kuin mitä arviointi on tehty
@@ -1746,7 +1741,6 @@ Not a connection point: {}	Ei ole liitäntäpiste: {}
 Not a current in A: {}	Ei ole virta ampeereina (A): {}
 Not a git revision: {}	Ei git-revisio: {}
 Not a number	Ei ole luku
-Not a number: {}	Ei luku: {}
 Not a packed project	Ei pakattu projekti
 Not a plot style table	Ei ole piirtotyylitaulukko
 Not a project database: {}	Ei projektitietokanta: {}
@@ -1783,11 +1777,11 @@ Nothing can be sent: the master library cannot be read whole, and what is missin
 Nothing can be sent: the master library {} has an older file format, and older programs that still read it would misread the items. Open it with this version and save it first	Mitään ei voi lähettää: pääkirjastolla {} on vanhempi tiedostomuoto, ja sitä yhä lukevat vanhemmat ohjelmat lukisivat kohteet väärin. Avaa ja tallenna se ensin tällä versiolla
 Nothing can be sent: the master library {} was written by a newer version	Mitään ei voi lähettää: pääkirjaston {} on kirjoittanut uudempi versio
 Nothing required	Ei vaadittu
-Nothing written	Mitään ei kirjoitettu
 Nothing to show in this model view	Tässä mallinäkymässä ei ole näytettävää
 Nothing was sent: another program changed {} in the master library meanwhile. Try again	Mitään ei lähetetty: toinen ohjelma muutti sillä välin tiedostoa {} pääkirjastossa. Yritä uudelleen
 Nothing was sent: {} cannot be written ({})	Mitään ei lähetetty: {} ei ole kirjoitettavissa ({})
 Nothing was sent: {} is sending library items to this master library right now ({}). Try again in a moment	Mitään ei lähetetty: {} lähettää juuri nyt kirjastokohteita tähän pääkirjastoon ({}). Yritä hetken kuluttua uudelleen
+Nothing written	Mitään ei kirjoitettu
 Number of NC contacts	Avautuvien koskettimien määrä
 Number of NO contacts	Sulkeutuvien koskettimien määrä
 Number of auxiliary functions	Aputoimintojen määrä
@@ -3227,8 +3221,8 @@ Two pages have the same name, so a cross reference or an interruption point that
 Two pages would get the same name	Kaksi sivua saisi saman nimen
 Two part numbers differ only in upper and lower case. Most parts databases and ERP systems take them for one part, the project for two. Fix: write the part number the same way everywhere.	Kaksi osanumeroa eroaa vain kirjainkooltaan. Useimmat osatietokannat ja ERP-järjestelmät pitävät niitä samana osana, mutta projekti pitää niitä kahtena eri osana. Korjaus: kirjoita osanumero samalla tavalla kaikkialle.
 Two points of an escape route lie on each other	Kaksi poistumisreitin pistettä on päällekkäin
-Two-way	Vaihtokytkin
 Two-family house	Paritalo
+Two-way	Vaihtokytkin
 Two-way switch (installation)	Vaihtokytkin (asennus)
 Type designation (%)	Tyyppimerkintä (%)
 Type numbers	Tyyppinumerot
@@ -3303,7 +3297,6 @@ Varmeter	Loistehomittari
 Vector group	Kytkentäryhmä
 Venetian blind, 25 mm slats	Sälekaihdin, 25 mm lamellit
 Ventilation clearance	Tuuletusetäisyys
-Vertical alignment	Pystysuuntainen tasaus
 Vertical, beside the corners	Pystysuora, kulmien vieressä
 Vertical, beside the doors	Pystysuora, ovien vieressä
 Vertical, beside the windows	Pystysuora, ikkunoiden vieressä
@@ -3448,7 +3441,6 @@ exhaust	poisto
 exploded	räjäytyskuva
 file format version added	tiedostomuodon versio lisätty
 filter fan {} m³/h	suodatintuuletin {} m³/h
-free	vapaa
 free on the rear	vapaana takana
 frozen	lukittu
 gold	kulta
@@ -3479,7 +3471,6 @@ is at most	on enintään
 is empty	on tyhjä
 is not	ei ole
 is not empty	ei ole tyhjä
-is one of	on jokin seuraavista
 ivory	norsunluu
 leakage	vuoto
 light blue	vaaleansininen
@@ -3553,7 +3544,6 @@ unlimited	rajoittamaton
 used: colour of the wire or core	käytössä: johtimen tai kaapelijohtimen väri
 via cable ducts	johtokourujen kautta
 violet	violetti
-white	valkoinen
 wire {} on page {}	johto {} sivulla {}
 working	työ
 yellow	keltainen

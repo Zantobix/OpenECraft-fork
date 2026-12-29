@@ -513,21 +513,18 @@ fn a_page_tab_dragged_in_its_window_opens_a_window_with_ctrl_only() {
 #[test]
 fn a_page_tab_is_not_dragged_out_by_escape_a_finger_or_without_windows_of_their_own() {
     let outside = egui::pos2(700.0, 1000.0);
-    let (ctx, mut app, _) = app_with_window();
     let escape = egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE };
-    drag_page_tab(&mut app, &ctx, outside, egui::Modifiers::NONE, &[escape]);
-    assert_eq!(app.shell.windows.list.len(), 1);
-
-    let (ctx, mut app, _) = app_with_window();
     let finger = egui::Event::Touch { device_id: egui::TouchDeviceId(0), id: egui::TouchId(0), phase: egui::TouchPhase::End, pos: outside, force: None };
-    drag_page_tab(&mut app, &ctx, outside, egui::Modifiers::NONE, &[finger]);
-    assert_eq!(app.shell.windows.list.len(), 1);
-
-    let (ctx, mut app, _) = app_with_window();
-    app.own_windows = false;
-    drag_page_tab(&mut app, &ctx, outside, egui::Modifiers::NONE, &[]);
-    assert_eq!(app.shell.windows.list.len(), 1);
-    assert!(dock::find(&app.dock, Pane::PageView(1)).is_none());
+    // One app at a time (a function each), so that the stack of the test holds one.
+    fn dragged(outside: egui::Pos2, own_windows: bool, events: &[egui::Event]) -> (usize, bool) {
+        let (ctx, mut app, _) = app_with_window();
+        app.own_windows = own_windows;
+        drag_page_tab(&mut app, &ctx, outside, egui::Modifiers::NONE, events);
+        (app.shell.windows.list.len(), dock::find(&app.dock, Pane::PageView(1)).is_some())
+    }
+    assert_eq!(dragged(outside, true, &[escape]).0, 1);
+    assert_eq!(dragged(outside, true, &[finger]).0, 1);
+    assert_eq!(dragged(outside, false, &[]), (1, false));
 }
 
 /// Where a page tab of the window `from` (`None`: the main window) let go at `at` (points of
@@ -836,6 +833,8 @@ fn no_menu(pane: Pane) -> Option<&'static str> {
         T::ImportPreview => Some("rows (with a menu) only once a file is read"),
         T::ReplayConflicts => Some("rows (with a menu) only for conflicts of the operation journal"),
         T::Branches => Some("rows (with a menu) only in a project folder"),
+        T::History => Some("rows (with a menu) only in a project folder"),
+        T::SymbolEditor => Some("it opens the symbol editor in the whole window, whose panes have the menus of their rows"),
         T::Git => Some("rows (with a menu) only in a project folder under git"),
         T::DataPortal | T::ProjectServer | T::Vault => Some("rows (with a menu) only once signed in to a server"),
         _ => None,

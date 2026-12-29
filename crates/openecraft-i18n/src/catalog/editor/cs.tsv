@@ -270,7 +270,6 @@ Answer the open question first, then drop the project again	Nejprve odpovězte n
 Any project file: its settings, forms, structure, potentials and pages start the new project	Libovolný projektový soubor: jeho nastavení, formuláře, struktura, potenciály a stránky tvoří základ nového projektu
 Any variant	Libovolná varianta
 Anywhere along the rail	Kdekoli na liště
-Appearance	Vzhled
 Append to the open symbol	Připojit k otevřenému symbolu
 Applies to all wires of this connection; automatic numbering keeps manual numbers	Platí pro všechny vodiče tohoto spojení; automatické číslování zachová ruční čísla
 Applies to report pages, the PDF and the print export.	Platí pro stránky výkazů, PDF a export pro tisk.
@@ -296,7 +295,6 @@ As a click on the page: a switch changes over, a push button is pressed for a mo
 As default	Jako výchozí
 As defined by the check	Podle definice kontroly
 As files beside the drawing	Jako soubory vedle výkresu
-As in the project	Jako v projektu
 As set all year	Celoročně podle nastavení
 As set for the device	Podle nastavení zařízení
 As set for the project	Podle nastavení projektu
@@ -453,7 +451,6 @@ Cancel / select tool / clear selection	Zrušit / vybrat nástroj / zrušit výb�
 Cannot be recovered	Nelze obnovit
 Cards without station: {}	Karty bez stanice: {}
 Cell temperatures of the strings	Teploty článků stringů
-Centre	Střed
 Centre on horizontal axis	Zarovnat středy na vodorovnou osu
 Centre on vertical axis	Zarovnat středy na svislou osu
 Chain: outgoing points to the next page, incoming points to the previous one	Řetěz: odchozí body na další stránku, příchozí na předchozí
@@ -788,8 +785,6 @@ DXF / DWG…	DXF / DWG…
 DXF import failed: {}	Import DXF se nezdařil: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF importováno jako stránka {}: prvky výkresu: {}, texty: {}
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF importováno jako stránka {}: prvky výkresu: {}, texty: {} (neimportováno: {})
-Dash-dot	Čerchovaná
-Dashed	Čárkovaná
 Data of the project: {}	Data projektu: {}
 Day	Den
 Daylight	Denní světlo
@@ -820,7 +815,6 @@ Delete device family	Smazat rodinu přístrojů
 Delete earth electrode	Smazat zemnič
 Delete element	Odstranit prvek
 Delete elements	Smazat prvky
-Delete earth electrode	Smazat zemnič
 Delete enclosure	Odstranit skříň
 Delete enclosure {} with everything placed in it?	Odstranit skříň {} se vším, co je v ní umístěno?
 Delete entirely	Smazat úplně
@@ -873,9 +867,8 @@ Deselect	Zrušit výběr
 Designation side	Strana označení
 Designations separated by blanks; empty: those of the symbol	Označení oddělená mezerami; prázdné: označení symbolu
 Destination: each end shows the connection point at the other end	Cíl: každý konec ukazuje přípojný bod na druhém konci
-Device box	Box zařízení
-Device connections	Přípojky přístroje
 Device box with corners	Box zařízení s rohy
+Device connections	Přípojky přístroje
 Device description (GSDML, ESI)	Popis zařízení (GSDML, ESI)
 Device descriptions	Popisy zařízení
 Device descriptions of PROFINET (GSDML) and EtherCAT (ESI) devices	Popisy zařízení PROFINET (GSDML) a EtherCAT (ESI)
@@ -1178,9 +1171,8 @@ File name	Název souboru
 File of another system (connector)	Soubor jiného systému (konektor)
 File {}	Soubor {}
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Soubory jiných systémů (CSV, JSON, KiCad, FreeCAD)
-Fill colour	Barva výplně
-Fill	Vyplnit
 Fill and stroke	Výplň a tah
+Fill colour	Barva výplně
 Fill:	Výplň:
 Filled	Vyplněné
 Filled arrow	Vyplněná šipka
@@ -1644,8 +1636,8 @@ Level {} added to building {}; new rooms go onto it	Podlaží {} přidáno do bu
 Level {} of building {}	Podlaží {} budovy {}
 Levels	Podlaží
 Library	Knihovna
-Library saved	Knihovna uložena
 Library files changed by another program were applied ({}): {}	Byly použity soubory knihovny změněné jiným programem ({}): {}
+Library saved	Knihovna uložena
 Lighting calculation: the rooms of a level with their luminaires and the calculated illuminance as a map	Výpočet osvětlení: místnosti podlaží s jejich svítidly a vypočtená osvětlenost jako mapa
 Lighting data	Data osvětlení
 Lighting results	Výsledky osvětlení
@@ -1857,8 +1849,8 @@ Name the inspector in the report data first.	Nejprve uveďte revizního technika
 Name, parameters, formulas and page conditions of the project as a template	Název, parametry, vzorce a podmínky stránek projektu jako šablony
 Name; Data Type; Logical Address; Comment – for PLC programming tools	Název; datový typ; logická adresa; komentář – pro programovací nástroje PLC
 Named copy of this form, for report blocks	Pojmenovaná kopie tohoto formuláře pro bloky výkazů
-Names:	Názvy:
 Names as its author	Jako autora uvádí
+Names:	Názvy:
 Names: letter (identifying letters), n (counter), page, column and row (where the device is placed), joined with &; pad_digits(page, 2) writes page 9 as 09. Without n, a second device in the same place gets .2.	Názvy: letter (identifikační písmena), n (čítač), page, column a row (kde je zařízení umístěno), spojené znakem &; pad_digits(page, 2) zapíše stranu 9 jako 09. Bez n dostane druhé zařízení na stejném místě .2.
 Names: letter (identifying letters), n (counter), page, column and row (where the main function stands), joined with &	Názvy: letter (identifikační písmena), n (čítač), page, column a row (kde je hlavní funkce), spojené znakem &
 Navigators	Navigátory
@@ -2056,8 +2048,8 @@ Not taken: the left button alone selects, draws and moves; hold a modifier or us
 Not the shared project: changes are saved locally until it is opened on the project server again	Nejde o sdílený projekt: změny se ukládají místně, dokud nebude znovu otevřen na serveru projektů
 Not this time	Tentokrát ne
 Not working	Nepracuje
-Nothing drawn yet.	Zatím nic nenakresleno.
 Nothing can be written to the project folder: the changes are only in the memory of this program. Keep it open and free space on the drive, allow writing to the folder or restore the connection to it: the program tries again by itself. Or save the project in another place with Save as; if a drawing cannot be read for that, keep the program open until the folder is back.	Do složky projektu nelze nic zapsat: změny jsou jen v paměti tohoto programu. Nechte jej otevřený a uvolněte místo na jednotce, povolte zápis do složky nebo obnovte připojení k ní: program to zkouší znovu sám. Nebo uložte projekt na jiné místo pomocí Uložit jako; pokud k tomu nelze načíst některý výkres, nechte program otevřený, dokud nebude složka opět dostupná.
+Nothing drawn yet.	Zatím nic nenakresleno.
 Nothing exchanged yet.	Zatím nebylo nic vyměněno.
 Nothing has changed yet. Operate a device, or Alt+click a wire or a symbol on the page to follow its voltage or current.	Zatím se nic nezměnilo. Ovládejte přístroj nebo klikněte s klávesou Alt na vodič či symbol na stránce a sledujte jeho napětí nebo proud.
 Nothing in the project refers to these items, but they are used by hand or take the place of a built-in item.	Nic v projektu na tyto položky neodkazuje, ale používají se ručně nebo nahrazují vestavěnou položku.
@@ -2187,7 +2179,6 @@ Open…	Otevřít…
 Operate	Ovládat
 Operations / year	Operace / rok
 Option	Volba
-Option {}	Volba {}
 Optional	Volitelný
 Options	Volby
 Orbit direction	Směr otáčení
@@ -2503,7 +2494,6 @@ Quick fix: one undo step	Rychlá oprava: jeden krok zpět
 Quick guide	Stručný průvodce
 Quit	Ukončit
 R/X of the supply	R/X napájení
-Radius	Poloměr
 Rail clip, left or top edge	Lištový úchyt, levý nebo horní okraj
 Rail clip, middle	Lištový úchyt, střed
 Rail clip, right or bottom edge	Lištový úchyt, pravý nebo dolní okraj
@@ -2619,10 +2609,9 @@ Renumber pages…	Přečíslovat stránky…
 Reopen last project	Znovu otevřít poslední projekt
 Repair project folder	Opravit složku projektu
 Repair {} findings	Opravit nálezy ({})
+Repairing the project folder	Oprava složky projektu
 Repeat for the group	Opakovat pro skupinu
 Repeat per piece	Opakovat na kus
-Repairing the project folder	Oprava složky projektu
-Repeat	Opakovat
 Replace	Nahradit
 Replace all	Nahradit vše
 Replace part…	Nahradit artikl…
@@ -3154,10 +3143,10 @@ Swing the enclosure door open or shut (door devices and their wires move with it
 Swing the swing frames out of the open cabinet or back in: what is mounted on a frame turns with it, its wires up to the hinge	Vyklopit výklopné rámy z otevřeného rozváděče nebo zpět: co je na rámu namontováno, otáčí se s ním, jeho vodiče až k závěsu
 Switch off the check \"{}\"	Vypnout kontrolu \"{}\"
 Switch over	Přepnout
+Switch the option on	Zapnout volbu
 Switch to Advanced	Přepnout na Pokročilý
 Switch to Basic	Přepnout na Základní
 Switch ⏷	Přepnout ⏷
-Switch the option on	Zapnout volbu
 Switched off for this installation ({})	Vypnuto pro tuto instalaci ({})
 Switched off on this computer ({})	Vypnuto na tomto počítači ({})
 Switched-off option	Vypnutá volba
@@ -3239,7 +3228,6 @@ Text (2D, label)	Text (2D, popisek)
 Text at the symbol	Text u symbolu
 Text contrast	Kontrast textu
 Text offset	Posun textu
-Text size	Velikost textu
 Texts in the page scale	Texty v měřítku stránky
 That project was changed while this question was open.	Tento projekt byl změněn, zatímco byla tato otázka otevřená.
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal nabízí pouze vyhledávání a čtení artiklů: chcete-li jeho artikly přidat, otevřete okno datového portálu.
@@ -3565,8 +3553,8 @@ Title blocks, report schemes and plot frames shared by all projects on the parts
 Title or standard, e.g. VDE 0100-600	Název nebo norma, např. VDE 0100-600
 To do	K provedení
 To the base form	K základnímu tvaru
-To the rule	K pravidlu
 To the element selected first	Podle prvku vybraného jako první
+To the rule	K pravidlu
 Toggle corner direction while drawing wires	Přepnout směr rohu při kreslení vodičů
 Toggle routing around symbols (wire tool)	Přepnout vedení kolem symbolů (nástroj pro vodiče)
 Too bright	Příliš světlé
@@ -3690,9 +3678,8 @@ View buttons	Tlačítka zobrazení
 View forward	Další pohled
 View of the family	Pohled na rodinu
 View {}	Pohled {}
-Visible when	Viditelné, když
 Violated planning rules: {}	Porušená pravidla projektování: {}
-Visible	Viditelná
+Visible when	Viditelné, když
 Voltage (line to line)	Napětí (sdružené)
 Voltage at maximum power	Napětí při maximálním výkonu
 Voltage drop: {} V ({} %)	Úbytek napětí: {} V ({} %)
@@ -3846,7 +3833,6 @@ all lines	všechny řádky
 all, or e.g. -X*, -W1	vše, nebo např. -X*, -W1
 all, or e.g. K, Q	všechna, nebo např. K, Q
 along z	podél z
-always	vždy
 always last	vždy poslední
 any	libovolně
 both ends	oba konce

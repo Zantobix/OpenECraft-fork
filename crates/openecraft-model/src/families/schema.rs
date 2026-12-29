@@ -400,7 +400,7 @@ const BODY: &[Prop] = &[
     Prop::new("shape", tr_const!("Shape"), tr_const!("Box, cylinder, extrusion or pyramid"), ValueType::Choice(SHAPES), Section::Identity).fixed(),
     GROUP,
     VISIBLE,
-    Prop::new(r::JOIN, tr_const!("Join"), tr_const!("Add the body, cut it away from the bodies below it, or keep the common part"), ValueType::Choice(JOINS), Section::Presence).level(ADVANCED),
+    Prop::new(r::JOIN, tr_const!("Combination"), tr_const!("Add the body, cut it away from the bodies below it, or keep the common part"), ValueType::Choice(JOINS), Section::Presence).level(ADVANCED),
     Prop::new(r::UNCUT, tr_const!("not cut away"), tr_const!("No body cuts this body, e.g. the insert in an opening"), ValueType::Bool, Section::Presence).level(ADVANCED).when(r::JOIN, &["union"]).kept(),
     Prop::new(r::SIZE, tr_const!("Size (mm)"), tr_const!("The size along x, y and z"), SIZE, Section::Geometry).expression(EXPERT).when("shape", &["box", "pyramid"]),
     Prop::new("radius", tr_const!("Radius"), tr_const!("The radius of the cylinder"), LENGTH, Section::Geometry).expression(EXPERT).when("shape", &["cylinder"]),

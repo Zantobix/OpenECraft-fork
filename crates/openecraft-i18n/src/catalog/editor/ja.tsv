@@ -263,7 +263,6 @@ Answer the open question first, then drop the project again	先に未回答の�
 Any project file: its settings, forms, structure, potentials and pages start the new project	任意のプロジェクトファイル: その設定、フォーム、構造、電位、ページが新しいプロジェクトの初期内容になります
 Any variant	任意のバリアント
 Anywhere along the rail	レールの任意の位置
-Appearance	外観
 Applies to all wires of this connection; automatic numbering keeps manual numbers	この接続のすべての電線に適用されます。自動番号付けでは手動の番号が保持されます
 Applies to report pages, the PDF and the print export.	レポートページ、PDF、印刷エクスポートに適用されます。
 Apply conditions	条件を適用
@@ -288,7 +287,6 @@ As a click on the page: a switch changes over, a push button is pressed for a mo
 As default	既定として
 As defined by the check	チェックの定義どおり
 As files beside the drawing	図面と同じフォルダーのファイルとして
-As in the project	プロジェクトと同じ
 As set all year	年間を通して設定どおり
 As set for the device	機器の設定どおり
 As set for the project	プロジェクトの設定どおり
@@ -442,7 +440,6 @@ Cancel / select tool / clear selection	キャンセル / ツールの選択 / �
 Cannot be recovered	復元できません
 Cards without station: {}	ステーションのないカード: {}
 Cell temperatures of the strings	ストリングのセル温度
-Centre	中央
 Centre on horizontal axis	中心を水平軸に合わせます
 Centre on vertical axis	中心を垂直軸に合わせます
 Change project properties of the selected projects	選択したプロジェクトのプロジェクトプロパティを変更
@@ -769,7 +766,6 @@ DXF / DWG…	DXF / DWG…
 DXF import failed: {}	DXF のインポートに失敗しました: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF をページ {} としてインポートしました: 図形要素 {} 個、テキスト {} 個
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF をページ {} としてインポートしました: 図形要素 {} 個、テキスト {} 個 (インポートされなかったもの: {})
-Dashed	破線
 Data of the project: {}	プロジェクトのデータ: {}
 Day	日
 Daylight	昼光
@@ -799,7 +795,6 @@ Delete device family	機器ファミリを削除
 Delete earth electrode	接地極を削除
 Delete element	要素を削除
 Delete elements	要素を削除
-Delete earth electrode	接地極を削除
 Delete enclosure	エンクロージャーを削除
 Delete enclosure {} with everything placed in it?	エンクロージャー {} を配置済みの内容ごと削除しますか?
 Delete entirely	完全に削除
@@ -850,7 +845,6 @@ Deselect	選択解除
 Designation side	名称の側
 Designations separated by blanks; empty: those of the symbol	スペース区切りの名称。空欄: シンボルの名称
 Destination: each end shows the connection point at the other end	接続先表示: 各端部に反対側の接続ポイントを表示
-Device box	機器ボックス
 Device connections	機器の接続
 Device description (GSDML, ESI)	デバイス記述 (GSDML、ESI)
 Device descriptions	デバイス記述
@@ -1148,9 +1142,8 @@ File name	ファイル名
 File of another system (connector)	他のシステムのファイル (コネクター)
 File {}	ファイル {}
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	他のシステムのファイル (CSV、JSON, KiCad, FreeCAD)
-Fill colour	塗りつぶしの色
-Fill	入力
 Fill and stroke	フィルとストローク
+Fill colour	塗りつぶしの色
 Fill:	フィル:
 Filled	塗りつぶし
 Filled arrow	塗りつぶし矢印
@@ -1811,8 +1804,8 @@ Name the inspector in the report data first.	先にレポートのデータに�
 Name, parameters, formulas and page conditions of the project as a template	テンプレートとしてのプロジェクトの名前、パラメーター、数式、ページ条件
 Name; Data Type; Logical Address; Comment – for PLC programming tools	名前; データ型; 論理アドレス; コメント – PLC プログラミングツール用
 Named copy of this form, for report blocks	このフォームの名前付きコピー (レポートブロック用)
-Names:	名前:
 Names as its author	作成者として記載
+Names:	名前:
 Names: letter (identifying letters), n (counter), page, column and row (where the device is placed), joined with &; pad_digits(page, 2) writes page 9 as 09. Without n, a second device in the same place gets .2.	名前：letter（識別文字）、n（カウンター）、page、column と row（デバイスを配置する位置）を & で連結。pad_digits(page, 2) はページ 9 を 09 と書きます。n がない場合、同じ位置の 2 つ目のデバイスは .2 になります。
 Names: letter (identifying letters), n (counter), page, column and row (where the main function stands), joined with &	名前：letter（識別文字）、n（カウンター）、page、column と row（メイン機能の位置）を & で連結
 Navigators	ナビゲーター
@@ -1998,8 +1991,8 @@ Not taken: the left button alone selects, draws and moves; hold a modifier or us
 Not the shared project: changes are saved locally until it is opened on the project server again	共有プロジェクトではありません：プロジェクトサーバーで再度開くまで変更はローカルに保存されます
 Not this time	今回はしない
 Not working	非動作
-Nothing drawn yet.	まだ何も描かれていません。
 Nothing can be written to the project folder: the changes are only in the memory of this program. Keep it open and free space on the drive, allow writing to the folder or restore the connection to it: the program tries again by itself. Or save the project in another place with Save as; if a drawing cannot be read for that, keep the program open until the folder is back.	プロジェクトフォルダーに何も書き込めません。変更はこのプログラムのメモリにのみあります。プログラムを開いたままにして、ドライブの空き容量を増やすか、フォルダーへの書き込みを許可するか、接続を回復してください。プログラムは自動的に再試行します。または「名前を付けて保存」でプロジェクトを別の場所に保存してください。そのための図面を読み込めない場合は、フォルダーが使えるようになるまでプログラムを開いたままにしてください。
+Nothing drawn yet.	まだ何も描かれていません。
 Nothing exchanged yet.	まだ何も交換されていません。
 Nothing has changed yet. Operate a device, or Alt+click a wire or a symbol on the page to follow its voltage or current.	まだ何も変化していません。デバイスを操作するか、ページ上の電線またはシンボルを Alt+クリックして電圧や電流を追跡してください。
 Nothing in the project refers to these items, but they are used by hand or take the place of a built-in item.	プロジェクト内でこれらの項目を参照するものはありませんが、手動で使用されるか、組み込みの項目を置き換えています。
@@ -2125,7 +2118,6 @@ Open…	開く…
 Operate	操作
 Operations / year	動作回数 / 年
 Option	オプション
-Option {}	オプション {}
 Optional	任意
 Options	オプション
 Orbit direction	回転方向
@@ -2430,7 +2422,6 @@ Quick fix: one undo step	クイック修正: 元に戻す 1 ステップ
 Quick guide	クイックガイド
 Quit	終了
 R/X of the supply	電源の R/X
-Radius	半径
 Rail clip, left or top edge	レール取付部、左端または上端
 Rail clip, middle	レール取付部、中央
 Rail clip, right or bottom edge	レール取付部、右端または下端
@@ -2541,10 +2532,9 @@ Renumber pages…	ページの再番号付け…
 Reopen last project	前回のプロジェクトを再度開く
 Repair project folder	プロジェクトフォルダーを修復
 Repair {} findings	検出事項 {} 件を修復
+Repairing the project folder	プロジェクトフォルダーを修復しています
 Repeat for the group	グループに繰り返す
 Repeat per piece	部品ごとに繰り返す
-Repairing the project folder	プロジェクトフォルダーを修復しています
-Repeat	繰り返す
 Replace	置換
 Replace all	すべて置換
 Replace part…	部品を置換…
@@ -3060,10 +3050,10 @@ Swing the enclosure door open or shut (door devices and their wires move with it
 Swing the swing frames out of the open cabinet or back in: what is mounted on a frame turns with it, its wires up to the hinge	スイングフレームを開いたエンクロージャーから外へ出すか戻します: フレームに取り付けたものは一緒に回り、電線はヒンジまで回ります
 Switch off the check \"{}\"	チェック「{}」をオフにする
 Switch over	切り替え
+Switch the option on	オプションを有効にする
 Switch to Advanced	上級に切り替え
 Switch to Basic	基本に切り替え
 Switch ⏷	切り替え ⏷
-Switch the option on	オプションを有効にする
 Switched off for this installation ({})	このインストールではオフになっています（{}）
 Switched off on this computer ({})	このコンピューターではオフになっています（{}）
 Switched-off option	無効なオプション
@@ -3143,7 +3133,6 @@ Text (2D, label)	テキスト (2D、ラベル)
 Text at the symbol	記号のテキスト
 Text contrast	文字のコントラスト
 Text offset	テキストのオフセット
-Text size	テキストサイズ
 That project was changed while this question was open.	この確認を表示している間に、そのプロジェクトが変更されました。
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal では部品の検索と読み取りのみ可能です。部品を追加するには、データポータルのウィンドウを開いてください。
 The Insert center finds symbols, macros, devices and unplaced functions; favorites and recently used ones come first.	挿入センターはシンボル、マクロ、デバイス、未配置の機能を検索します。お気に入りと最近使用したものが先頭に来ます。
@@ -3456,8 +3445,8 @@ Title blocks, report schemes and plot frames shared by all projects on the parts
 Title or standard, e.g. VDE 0100-600	タイトルまたは規格 (例: VDE 0100-600)
 To do	未完了
 To the base form	基本形状へ
-To the rule	ルールへ
 To the element selected first	最初に選択した要素を基準
+To the rule	ルールへ
 Toggle corner direction while drawing wires	電線描画中にコーナーの向きを切り替え
 Toggle routing around symbols (wire tool)	シンボル回避ルーティングの切り替え (電線ツール)
 Too bright	明るすぎる
@@ -3579,9 +3568,8 @@ View buttons	表示ボタン
 View forward	次のビュー
 View of the family	ファミリのビュー
 View {}	ビュー {}
-Visible when	表示条件
 Violated planning rules: {}	違反している設計ルール: {}
-Visible	表示
+Visible when	表示条件
 Voltage (line to line)	電圧 (線間)
 Voltage at maximum power	最大出力時の電圧
 Voltage drop: {} V ({} %)	電圧降下: {} V ({} %)
@@ -3730,7 +3718,6 @@ all lines	すべての行
 all, or e.g. -X*, -W1	すべて、または例: -X*、-W1
 all, or e.g. K, Q	すべて、または K, Q など
 along z	z 方向
-always	常に
 always last	常に最後
 any	任意
 both ends	両端

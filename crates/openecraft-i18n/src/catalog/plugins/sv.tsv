@@ -1537,6 +1537,7 @@ The standard {} has no {} {}	Standarden {} har inget {} {}
 The standard {} is not in the list of {}: {}	Standarden {} finns inte i listan för {}: {}
 The standard; empty takes the pin back	Standarden; tomt tar bort fästningen
 The straight line of a crossing: vertical or horizontal (default vertical)	En korsnings raka linje: vertical eller horizontal (standard vertical)
+The symbol is placed in the project	Symbolen är placerad i projektet
 The symbol {} is used by the pages {}: after this change no standard of the project would have it	Symbolen {} används av sidorna {}: efter denna ändring skulle ingen standard i projektet ha den
 The symbol {} of the standard {} is shipped with the program: copy it into the project (copy_symbol_to_project), change the copy and copy that into the standard with as = {}	Symbolen {} i standarden {} följer med programmet: kopiera den till projektet (copy_symbol_to_project), ändra kopian och kopiera den till standarden med as = {}
 The text height must be at least 0.5 mm	Texthöjden måste vara minst 0,5 mm

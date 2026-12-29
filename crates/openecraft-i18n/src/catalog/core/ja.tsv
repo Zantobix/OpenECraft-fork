@@ -139,7 +139,6 @@ Approvals	認証
 Approved by	承認者
 Areas filled with a colour of their own are filled in the colour of their line.	独自の色で塗りつぶされた領域は、線の色で塗りつぶされます。
 Arms {} and {}	側{}と{}
-As in the project	プロジェクトと同じ
 Asset number	資産番号
 Assumed	推定
 At the bottom	下
@@ -839,7 +838,6 @@ Generic digital output module 16 channels	汎用デジタル出力モジュー�
 Generic digital output module 8 channels	汎用デジタル出力モジュール 8 チャンネル
 Generic function	汎用機能
 Generic range	汎用線
-Geometry	ジオメトリ
 Glare is not rated: a luminaire has a luminous area above 1.5 m², larger than the rating is made for	グレアは評価されません: 照明器具の発光面が1.5 m²を超えており、評価の対象より大きいです
 Glare is not rated: a luminaire has a luminous area below 0.005 m², smaller than the rating is made for	グレアは評価されません: 照明器具の発光面が0.005 m²未満で、評価の対象より小さいです
 Glare is not rated: a luminaire lights the room by way of the ceiling	グレアは評価されません: 照明器具が天井を介して部屋を照らしています
@@ -1373,10 +1371,10 @@ Nothing can be sent: the master library cannot be read whole, and what is missin
 Nothing can be sent: the master library {} has an older file format, and older programs that still read it would misread the items. Open it with this version and save it first	何も送信できません。マスターライブラリ {} は古いファイル形式で、それを読み取る古いプログラムは項目を正しく読み取れません。先にこのバージョンで開いて保存してください
 Nothing can be sent: the master library {} was written by a newer version	何も送信できません。マスターライブラリ {} は新しいバージョンで書き込まれています
 Nothing required	必要値なし
-Nothing written	何も書かれていません
 Nothing was sent: another program changed {} in the master library meanwhile. Try again	何も送信されませんでした: その間に別のプログラムがマスターライブラリの {} を変更しました。もう一度実行してください
 Nothing was sent: {} cannot be written ({})	何も送信されませんでした: {} に書き込めません ({})
 Nothing was sent: {} is sending library items to this master library right now ({}). Try again in a moment	何も送信されませんでした: {} が現在このマスターライブラリにライブラリ項目を送信しています ({})。しばらくしてからもう一度実行してください
+Nothing written	何も書かれていません
 Number of NC contacts	b接点の数
 Number of NO contacts	a接点の数
 Number of auxiliary functions	補助機能の数
@@ -2540,7 +2538,6 @@ Varmeter	無効電力計
 Vector group	結線記号
 Venetian blind, 25 mm slats	ベネシャンブラインド、スラット25 mm
 Ventilation clearance	換気クリアランス
-Vertical alignment	垂直方向の整列
 Vertical, beside the corners	垂直、角の横
 Vertical, beside the doors	垂直、ドアの横
 Vertical, beside the windows	垂直、窓の横
@@ -2736,7 +2733,6 @@ unlimited	制限なし
 used: colour of the wire or core	使用中: 電線または心線の色
 via cable ducts	配線ダクト経由
 violet	紫
-white	白
 wire {} on page {}	ページ {1} 上の電線 {0}
 working	作動
 yellow	黄

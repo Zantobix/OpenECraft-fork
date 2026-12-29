@@ -468,7 +468,7 @@ pub fn settings_of(t: &Target, repeated: bool) -> Vec<Setting> {
             let _ = repeated;
             vec![
                 s(pr::VISIBLE, tr_const!("Visible"), Kind::Flag),
-                s(pr::JOIN, tr_const!("Join"), Kind::Choice(openecraft_core::families::schema::JOINS)),
+                s(pr::JOIN, tr_const!("Combination"), Kind::Choice(openecraft_core::families::schema::JOINS)),
                 s(pr::UNCUT, tr_const!("not cut away"), Kind::Flag),
                 s(pr::COLOR, tr_const!("Colour"), Kind::Colour),
                 s(pr::SIZE, tr_const!("Size (mm)"), Kind::Triple(["x", "y", "z"])),

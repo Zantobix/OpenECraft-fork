@@ -150,7 +150,6 @@ Approvals	Допуски
 Approved by	Затвердив
 Areas filled with a colour of their own are filled in the colour of their line.	Області, залиті власним кольором, заливаються кольором своєї лінії.
 Arms {} and {}	Плечі {} і {}
-As in the project	Як у проєкті
 Asset number	Інвентарний номер
 Assumed	Прийнято
 At the bottom	Внизу
@@ -874,7 +873,6 @@ Generic digital output module 16 channels	Універсальний модул�
 Generic digital output module 8 channels	Універсальний модуль дискретних виходів, 8 каналів
 Generic function	Загальна функція
 Generic range	Загальна лінія
-Geometry	Геометрія
 Glare is not rated: a luminaire has a luminous area above 1.5 m², larger than the rating is made for	Засліплення не оцінюється: світильник має світну поверхню понад 1,5 m², більшу, ніж та, для якої призначена оцінка
 Glare is not rated: a luminaire has a luminous area below 0.005 m², smaller than the rating is made for	Засліплення не оцінюється: світильник має світну поверхню менше 0,005 m², меншу, ніж та, для якої призначена оцінка
 Glare is not rated: a luminaire lights the room by way of the ceiling	Засліплення не оцінюється: світильник освітлює приміщення через стелю
@@ -1409,7 +1407,6 @@ Not a SolidCraft design (.sc)	Не проєкт SolidCraft (.sc)
 Not a change request file: the column \"Number\" is missing	Не файл запитів на зміни: відсутній стовпець «Number»
 Not a change request file: {}	Не файл запитів на зміни: {}
 Not a git revision: {}	Не ревізія git: {}
-Not a number: {}	Не число: {}
 Not a packed project	Не є запакованим проєктом
 Not a project database: {}	Не є базою даних проєктів: {}
 Not a project of Elektroplanung (.epr)	Не проєкт Elektroplanung (.epr)
@@ -1436,10 +1433,10 @@ Nothing can be sent: the master library cannot be read whole, and what is missin
 Nothing can be sent: the master library {} has an older file format, and older programs that still read it would misread the items. Open it with this version and save it first	Нічого не можна надіслати: головна бібліотека {} має старіший формат файлу, і старіші програми, які її ще читають, прочитали б елементи неправильно. Спершу відкрийте та збережіть її в цій версії
 Nothing can be sent: the master library {} was written by a newer version	Нічого не можна надіслати: головну бібліотеку {} записала новіша версія
 Nothing required	Нічого не потрібно
-Nothing written	Нічого не написано
 Nothing was sent: another program changed {} in the master library meanwhile. Try again	Нічого не надіслано: інша програма тим часом змінила {} в основній бібліотеці. Спробуйте ще раз
 Nothing was sent: {} cannot be written ({})	Нічого не надіслано: не вдалося записати {} ({})
 Nothing was sent: {} is sending library items to this master library right now ({}). Try again in a moment	Нічого не надіслано: {} саме зараз надсилає елементи до цієї основної бібліотеки ({}). Спробуйте ще раз трохи згодом
+Nothing written	Нічого не написано
 Number of NC contacts	Кількість розмикальних контактів
 Number of NO contacts	Кількість замикальних контактів
 Number of auxiliary functions	Кількість допоміжних функцій
@@ -2642,7 +2639,6 @@ Varmeter	Варметр
 Vector group	Група з’єднань обмоток
 Venetian blind, 25 mm slats	Жалюзі, ламелі 25 mm
 Ventilation clearance	Відстань для вентиляції
-Vertical alignment	Вирівнювання по вертикалі
 Vertical, beside the corners	Вертикальна, біля кутів
 Vertical, beside the doors	Вертикальна, біля дверей
 Vertical, beside the windows	Вертикальна, біля вікон
@@ -2839,7 +2835,6 @@ unlimited	необмежено
 used: colour of the wire or core	зайнятий: колір проводу або жили
 via cable ducts	через кабельні канали
 violet	фіолетовий
-white	білий
 wire {} on page {}	провід {} на сторінці {}
 working	робоча
 yellow	жовтий

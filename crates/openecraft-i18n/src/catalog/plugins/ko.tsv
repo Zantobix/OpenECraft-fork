@@ -1508,6 +1508,7 @@ The standard {} has no {} {}	표준 {}에 {} {}이(가) 없습니다
 The standard {} is not in the list of {}: {}	표준 {}은(는) {}의 목록에 없습니다: {}
 The standard; empty takes the pin back	표준. 비우면 고정을 해제합니다
 The straight line of a crossing: vertical or horizontal (default vertical)	교차의 직선: vertical 또는 horizontal (기본 vertical)
+The symbol is placed in the project	심볼이 프로젝트에 배치되어 있습니다
 The symbol {} is used by the pages {}: after this change no standard of the project would have it	심볼 {}은(는) 페이지 {}에서 사용됩니다. 이 변경 후에는 프로젝트의 어느 표준에도 없게 됩니다
 The symbol {} of the standard {} is shipped with the program: copy it into the project (copy_symbol_to_project), change the copy and copy that into the standard with as = {}	심볼 {}(표준 {})은(는) 프로그램과 함께 제공됩니다. 프로젝트로 복사하고(copy_symbol_to_project) 복사본을 변경한 다음 as = {}로 표준에 복사하십시오
 The text height must be at least 0.5 mm	텍스트 높이는 0.5 mm 이상이어야 합니다

@@ -42,6 +42,7 @@ Approve	Godkend
 Approvers	Godkendere
 Archive	Arkiv
 Area	Område
+As in the project	Som i projektet
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Som på alle websteder modtager serveren, der leverer denne side, din enheds IP-adresse for at kunne svare.
 Aspect	Aspekt
 At rest	I hvile
@@ -125,6 +126,7 @@ Coding: {}	Kodning: {}
 Coil voltage	Spolespænding
 Collision class	Kollisionsklasse
 Colour	Farve
+Combination	Sammenføj
 Comment	Kommentar
 Commercial data	Kommercielle data
 Compacting the database…	Komprimerer databasen…
@@ -377,7 +379,6 @@ Item ids (default: the whole page)	Element-id'er (standard: hele siden)
 Items	Elementer
 Its MPP tracker (input), from 1	Dens MPP-tracker (indgang), fra 1
 Job	Ordre
-Join	Sammenføj
 Join the Discord server	Bliv medlem af Discord-serveren
 Jumper	Bro
 Key	Nøgle
@@ -600,6 +601,7 @@ OpenECraft	OpenECraft
 OpenECraft comes without warranty. Its calculations and checks support the planning; a qualified person has to verify the results against the standards and regulations that apply.	OpenECraft leveres uden garanti. Dets beregninger og kontroller understøtter projekteringen; en kvalificeret person skal kontrollere resultaterne mod de gældende standarder og forskrifter.
 Opening	Åbning
 Operating pressure	Driftstryk
+Option {}	Indstilling {}
 Option {}: {} is not one of its choices	Indstillingen {}: {} er ikke en af dens valgmuligheder
 Order number	Bestillingsnummer
 Orientation	Retning
@@ -790,7 +792,6 @@ Required	Påkrævet
 Required illuminance	Krævet belysningsstyrke
 Required uniformity	Krævet jævnhed
 Reserve	Reserve
-Reset filter	Nulstil filter
 Resistor	Modstand
 Resolution	Opløsning
 Responsible for the content	Ansvarlig for indholdet
@@ -874,11 +875,9 @@ Site	Grund
 Site plan	Situationsplan
 Size	Størrelse
 Size (mm)	Størrelse (mm)
-Smallest illuminance	Mindste belysningsstyrke
-Socket outlet	Stikkontakt
-Socket side	Bøsningsside
 Slot	Slot
 Smallest illuminance	Mindste belysningsstyrke
+Socket outlet	Stikkontakt
 Solenoid not linked	Magnetspole ikke tilknyttet
 Solid	Fuldt optrukket
 Sort by	Sortér efter
@@ -935,8 +934,8 @@ Test instrument	Måleinstrument
 Test instruments (IEC 61557)	Måleinstrumenter (IEC 61557)
 Tested by	Afprøvet af
 Text	Tekst
-Text size	Tekststørrelse
 Text height in mm	Teksthøjde i mm
+Text size	Tekststørrelse
 Text to find	Tekst, der skal søges efter
 Texts	Tekster
 The PLC plugin is switched off	PLC-pluginet er slået fra
@@ -970,7 +969,6 @@ The reference point of the plot has no latitude and longitude: the sun cannot be
 The required values are not reached	De krævede værdier nås ikke
 The required values are reached	De krævede værdier nås
 The sign-in was cancelled	Login blev annulleret
-The symbol is placed in the project	Symbolet bruges i projektet
 The template has no parameter {}	Skabelonen har ingen parameter {}
 There is a connection symbol at this point already	Der er allerede et forbindelsessymbol i dette punkt
 Thermal	Termik
@@ -1040,6 +1038,7 @@ Value	Værdi
 Variant	Variant
 Variant of the macro (default: its first)	Makroens variant (standard: den første)
 Version	Version
+Vertical alignment	Lodret justering
 View	Vis
 Viewer	Fremviser
 Visible	Synlig
@@ -1079,12 +1078,11 @@ always	altid
 approved	godkendt
 bonded	tilsluttet
 built-in	indbygget
-file or folder not found	filen eller mappen blev ikke fundet
-is none of	er ingen af
-is one of	er en af
 female	hun
 file or folder not found	filen eller mappen blev ikke fundet
 git {} failed: {}	git {} mislykkedes: {}
+is none of	er ingen af
+is one of	er en af
 landscape	liggende
 left	venstre
 male	han

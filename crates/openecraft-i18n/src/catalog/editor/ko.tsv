@@ -263,7 +263,6 @@ Answer the open question first, then drop the project again	먼저 열린 질문
 Any project file: its settings, forms, structure, potentials and pages start the new project	모든 프로젝트 파일: 해당 설정, 양식, 구조, 전위 및 페이지로 새 프로젝트를 시작합니다
 Any variant	모든 변형
 Anywhere along the rail	레일의 임의의 위치
-Appearance	모양
 Applies to all wires of this connection; automatic numbering keeps manual numbers	이 연결의 모든 전선에 적용됩니다. 자동 번호 지정은 수동 번호를 유지합니다
 Applies to report pages, the PDF and the print export.	보고서 페이지, PDF 및 인쇄 내보내기에 적용됩니다.
 Apply conditions	조건 적용
@@ -288,7 +287,6 @@ As a click on the page: a switch changes over, a push button is pressed for a mo
 As default	기본값으로
 As defined by the check	검사에서 정의한 대로
 As files beside the drawing	도면 옆의 파일로
-As in the project	프로젝트와 동일
 As set all year	연중 설정대로
 As set for the device	장치 설정대로
 As set for the project	프로젝트 설정대로
@@ -441,7 +439,6 @@ Cancel / select tool / clear selection	취소 / 도구 선택 / 선택 해제
 Cannot be recovered	복원할 수 없음
 Cards without station: {}	스테이션 없는 카드: {}
 Cell temperatures of the strings	스트링의 셀 온도
-Centre	중앙
 Centre on horizontal axis	수평축 중심 맞추기
 Centre on vertical axis	수직축 중심 맞추기
 Change project properties of the selected projects	선택한 프로젝트의 프로젝트 속성 변경
@@ -767,8 +764,6 @@ DXF / DWG…	DXF / DWG…
 DXF import failed: {}	DXF 가져오기 실패: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF를 페이지 {}(으)로 가져옴: 도면 요소 {}개, 텍스트 {}개
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF를 페이지 {}(으)로 가져옴: 도면 요소 {}개, 텍스트 {}개(가져오지 않음: {})
-Dash-dot	일점쇄선
-Dashed	파선
 Data of the project: {}	프로젝트 데이터: {}
 Day	일
 Daylight	주광
@@ -798,7 +793,6 @@ Delete device family	장치 패밀리 삭제
 Delete earth electrode	접지극 삭제
 Delete element	요소 삭제
 Delete elements	요소 삭제
-Delete earth electrode	접지극 삭제
 Delete enclosure	외함 삭제
 Delete enclosure {} with everything placed in it?	외함 {}을(를) 그 안에 배치된 모든 것과 함께 삭제하시겠습니까?
 Delete entirely	완전히 삭제
@@ -849,7 +843,6 @@ Deselect	선택 해제
 Designation side	명칭 쪽
 Designations separated by blanks; empty: those of the symbol	공백으로 구분된 명칭, 비워 두면 심볼의 명칭
 Destination: each end shows the connection point at the other end	목적지: 각 끝에 반대쪽 끝의 연결 지점 표시
-Device box	장치 박스
 Device connections	장치 연결
 Device description (GSDML, ESI)	장치 설명(GSDML, ESI)
 Device descriptions	장치 설명
@@ -1146,9 +1139,8 @@ File name	파일 이름
 File of another system (connector)	다른 시스템의 파일(커넥터)
 File {}	파일 {}
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	다른 시스템의 파일(CSV, JSON, KiCad, FreeCAD)
-Fill colour	채우기 색
-Fill	채우기
 Fill and stroke	채움 및 자획
+Fill colour	채우기 색
 Fill:	채움:
 Filled	채움
 Filled arrow	채운 화살표
@@ -1809,8 +1801,8 @@ Name the inspector in the report data first.	먼저 보고서 데이터에 검�
 Name, parameters, formulas and page conditions of the project as a template	템플릿으로서 프로젝트의 이름, 매개 변수, 수식 및 페이지 조건
 Name; Data Type; Logical Address; Comment – for PLC programming tools	이름; 데이터 유형; 논리 주소; 주석 – PLC 프로그래밍 도구용
 Named copy of this form, for report blocks	보고서 블록용으로 이 양식에 이름을 지정한 복사본
-Names:	이름:
 Names as its author	작성자로 표시된 이름
+Names:	이름:
 Names: letter (identifying letters), n (counter), page, column and row (where the device is placed), joined with &; pad_digits(page, 2) writes page 9 as 09. Without n, a second device in the same place gets .2.	이름: letter(식별 문자), n(카운터), page, column 및 row(장치가 배치되는 위치)를 &로 연결; pad_digits(page, 2)는 페이지 9를 09로 씁니다. n이 없으면 같은 위치의 두 번째 장치는 .2를 받습니다.
 Names: letter (identifying letters), n (counter), page, column and row (where the main function stands), joined with &	이름: letter(식별 문자), n(카운터), page, column 및 row(주 기능의 위치)를 &로 연결
 Navigators	탐색기
@@ -1996,8 +1988,8 @@ Not taken: the left button alone selects, draws and moves; hold a modifier or us
 Not the shared project: changes are saved locally until it is opened on the project server again	공유 프로젝트가 아닙니다: 프로젝트 서버에서 다시 열 때까지 변경 사항은 로컬에 저장됩니다
 Not this time	이번에는 안 함
 Not working	동작 안 함
-Nothing drawn yet.	아직 그려진 것이 없습니다.
 Nothing can be written to the project folder: the changes are only in the memory of this program. Keep it open and free space on the drive, allow writing to the folder or restore the connection to it: the program tries again by itself. Or save the project in another place with Save as; if a drawing cannot be read for that, keep the program open until the folder is back.	프로젝트 폴더에 아무것도 쓸 수 없습니다. 변경 내용은 이 프로그램의 메모리에만 있습니다. 프로그램을 열어 두고 드라이브의 공간을 확보하거나 폴더에 쓰기를 허용하거나 연결을 복원하십시오. 프로그램이 자동으로 다시 시도합니다. 또는 다른 이름으로 저장을 사용하여 프로젝트를 다른 위치에 저장하십시오. 이때 도면을 읽을 수 없으면 폴더를 다시 사용할 수 있을 때까지 프로그램을 열어 두십시오.
+Nothing drawn yet.	아직 그려진 것이 없습니다.
 Nothing exchanged yet.	아직 교환된 내용이 없습니다.
 Nothing has changed yet. Operate a device, or Alt+click a wire or a symbol on the page to follow its voltage or current.	아직 변경된 것이 없습니다. 장치를 조작하거나, 페이지의 전선 또는 심볼을 Alt+클릭하여 전압이나 전류를 추적하세요.
 Nothing in the project refers to these items, but they are used by hand or take the place of a built-in item.	프로젝트에서 이 항목을 참조하는 것은 없지만 수동으로 사용되거나 기본 제공 항목을 대신합니다.
@@ -2123,7 +2115,6 @@ Open…	열기…
 Operate	조작
 Operations / year	동작 횟수 / 년
 Option	옵션
-Option {}	옵션 {}
 Optional	선택 사항
 Options	옵션
 Orbit direction	회전 방향
@@ -2427,7 +2418,6 @@ Quick fix: one undo step	빠른 수정: 실행 취소 1단계
 Quick guide	빠른 안내
 Quit	종료
 R/X of the supply	전원의 R/X
-Radius	반지름
 Rail clip, left or top edge	레일 장착부, 왼쪽 또는 위쪽 끝
 Rail clip, middle	레일 장착부, 가운데
 Rail clip, right or bottom edge	레일 장착부, 오른쪽 또는 아래쪽 끝
@@ -2538,10 +2528,9 @@ Renumber pages…	페이지 번호 다시 매기기…
 Reopen last project	마지막 프로젝트 다시 열기
 Repair project folder	프로젝트 폴더 복구
 Repair {} findings	결과 {}개 복구
+Repairing the project folder	프로젝트 폴더를 복구하는 중
 Repeat for the group	그룹에 반복
 Repeat per piece	부품당 반복
-Repairing the project folder	프로젝트 폴더를 복구하는 중
-Repeat	반복
 Replace	바꾸기
 Replace all	모두 바꾸기
 Replace part…	부품 바꾸기…
@@ -3057,10 +3046,10 @@ Swing the enclosure door open or shut (door devices and their wires move with it
 Swing the swing frames out of the open cabinet or back in: what is mounted on a frame turns with it, its wires up to the hinge	회전 프레임을 열린 외함 밖으로 회전하거나 되돌립니다: 프레임에 장착된 것은 함께 회전하고, 전선은 힌지까지 회전합니다
 Switch off the check \"{}\"	\"{}\" 검사 끄기
 Switch over	전환
+Switch the option on	옵션 활성화
 Switch to Advanced	고급으로 전환
 Switch to Basic	기본으로 전환
 Switch ⏷	전환 ⏷
-Switch the option on	옵션 활성화
 Switched off for this installation ({})	이 설치에서 꺼져 있습니다({})
 Switched off on this computer ({})	이 PC에서 꺼져 있습니다({})
 Switched-off option	비활성 옵션
@@ -3140,7 +3129,6 @@ Text (2D, label)	텍스트 (2D, 레이블)
 Text at the symbol	기호의 텍스트
 Text contrast	텍스트 대비
 Text offset	텍스트 오프셋
-Text size	텍스트 크기
 That project was changed while this question was open.	이 질문이 열려 있는 동안 해당 프로젝트가 변경되었습니다.
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal은 부품 검색 및 읽기만 제공합니다. 부품을 추가하려면 데이터 포털 창을 여세요.
 The Insert center finds symbols, macros, devices and unplaced functions; favorites and recently used ones come first.	삽입 센터는 심볼, 매크로, 장치, 배치되지 않은 기능을 찾습니다. 즐겨찾기와 최근 사용한 항목이 먼저 표시됩니다.
@@ -3452,8 +3440,8 @@ Title blocks, report schemes and plot frames shared by all projects on the parts
 Title or standard, e.g. VDE 0100-600	제목 또는 표준 (예: VDE 0100-600)
 To do	할 일
 To the base form	기본 형태로
-To the rule	규칙으로
 To the element selected first	먼저 선택한 요소 기준
+To the rule	규칙으로
 Toggle corner direction while drawing wires	전선을 그리는 동안 꺾임 방향 전환
 Toggle routing around symbols (wire tool)	심볼 우회 경로 설정 켜기/끄기(전선 도구)
 Too bright	너무 밝음
@@ -3575,9 +3563,8 @@ View buttons	보기 버튼
 View forward	다음 보기
 View of the family	패밀리 보기
 View {}	뷰 {}
-Visible when	표시 조건
 Violated planning rules: {}	위반한 설계 규칙: {}
-Visible	표시
+Visible when	표시 조건
 Voltage (line to line)	전압(선간)
 Voltage at maximum power	최대 전력 시 전압
 Voltage drop: {} V ({} %)	전압 강하: {} V ({} %)
@@ -3726,7 +3713,6 @@ all lines	모든 줄
 all, or e.g. -X*, -W1	모두, 또는 예: -X*, -W1
 all, or e.g. K, Q	모두 또는 예: K, Q
 along z	z 방향
-always	항상
 always last	항상 마지막
 any	제한 없음
 both ends	양쪽 끝

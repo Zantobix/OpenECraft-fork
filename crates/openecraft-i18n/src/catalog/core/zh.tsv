@@ -138,7 +138,6 @@ Approvals	认证
 Approved by	批准人
 Areas filled with a colour of their own are filled in the colour of their line.	以自身颜色填充的区域将以其线条颜色填充。
 Arms {} and {}	分支{}和{}
-As in the project	与项目中相同
 Asset number	资产编号
 Assumed	假定
 At the bottom	底部
@@ -834,7 +833,6 @@ Generic digital output module 16 channels	通用数字量输出模块 16 通道
 Generic digital output module 8 channels	通用数字量输出模块 8 通道
 Generic function	通用功能
 Generic range	通用线
-Geometry	几何
 Glare is not rated: a luminaire has a luminous area above 1.5 m², larger than the rating is made for	不评定眩光：灯具的发光面积大于 1.5 m²，超出评级适用范围
 Glare is not rated: a luminaire has a luminous area below 0.005 m², smaller than the rating is made for	不评定眩光：灯具的发光面积小于 0.005 m²，小于评级适用范围
 Glare is not rated: a luminaire lights the room by way of the ceiling	不评定眩光：灯具通过天花板照亮房间
@@ -1351,10 +1349,10 @@ Nothing can be sent: the master library cannot be read whole, and what is missin
 Nothing can be sent: the master library {} has an older file format, and older programs that still read it would misread the items. Open it with this version and save it first	无法发送任何内容：主库 {} 的文件格式较旧，仍在读取它的旧程序会错误地读取条目。请先用此版本打开并保存
 Nothing can be sent: the master library {} was written by a newer version	无法发送任何内容：主库 {} 由较新的版本写入
 Nothing required	无要求
-Nothing written	未写入任何内容
 Nothing was sent: another program changed {} in the master library meanwhile. Try again	未发送任何内容：其间另一个程序更改了主库中的 {}。请重试
 Nothing was sent: {} cannot be written ({})	未发送任何内容：无法写入 {} ({})
 Nothing was sent: {} is sending library items to this master library right now ({}). Try again in a moment	未发送任何内容：{} 正在向此主库发送库条目 ({})。请稍后重试
+Nothing written	未写入任何内容
 Number of NC contacts	常闭触点数
 Number of NO contacts	常开触点数
 Number of auxiliary functions	辅助功能数
@@ -2513,7 +2511,6 @@ Varmeter	无功功率表
 Vector group	联结组别
 Venetian blind, 25 mm slats	威尼斯百叶帘，25 mm 叶片
 Ventilation clearance	通风间距
-Vertical alignment	垂直对齐
 Vertical, beside the corners	垂直，墙角旁
 Vertical, beside the doors	垂直，门旁
 Vertical, beside the windows	垂直，窗旁
@@ -2707,7 +2704,6 @@ unlimited	不受限
 used: colour of the wire or core	已用：导线或芯线颜色
 via cable ducts	经由线槽
 violet	紫色
-white	白色
 wire {} on page {}	页 {1} 上的导线 {0}
 working	工作
 yellow	黄色

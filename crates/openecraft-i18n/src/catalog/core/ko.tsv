@@ -139,7 +139,6 @@ Approvals	인증
 Approved by	승인자
 Areas filled with a colour of their own are filled in the colour of their line.	자체 색으로 채워진 영역은 선의 색으로 채워집니다.
 Arms {} and {}	가지 {}과(와) {}
-As in the project	프로젝트와 동일
 Asset number	자산 번호
 Assumed	가정됨
 At the bottom	아래
@@ -837,7 +836,6 @@ Generic digital output module 16 channels	일반 디지털 출력 모듈 16채�
 Generic digital output module 8 channels	일반 디지털 출력 모듈 8채널
 Generic function	일반 기능
 Generic range	일반 선
-Geometry	형상
 Glare is not rated: a luminaire has a luminous area above 1.5 m², larger than the rating is made for	눈부심을 평가하지 않음: 조명기구의 발광면이 1.5 m²를 넘어 평가 대상 크기보다 큽니다
 Glare is not rated: a luminaire has a luminous area below 0.005 m², smaller than the rating is made for	눈부심을 평가하지 않음: 조명기구의 발광면이 0.005 m² 미만으로 평가 대상 크기보다 작습니다
 Glare is not rated: a luminaire lights the room by way of the ceiling	눈부심을 평가하지 않음: 조명기구가 천장을 거쳐 방을 비춥니다
@@ -1359,10 +1357,10 @@ Nothing can be sent: the master library cannot be read whole, and what is missin
 Nothing can be sent: the master library {} has an older file format, and older programs that still read it would misread the items. Open it with this version and save it first	아무것도 전송할 수 없습니다. 마스터 라이브러리 {}의 파일 형식이 이전 형식이라 이를 읽는 이전 프로그램이 항목을 잘못 읽게 됩니다. 먼저 이 버전으로 열고 저장하십시오
 Nothing can be sent: the master library {} was written by a newer version	아무것도 전송할 수 없습니다. 마스터 라이브러리 {}은(는) 더 새로운 버전에서 작성되었습니다
 Nothing required	요구 없음
-Nothing written	쓴 내용 없음
 Nothing was sent: another program changed {} in the master library meanwhile. Try again	아무것도 보내지 않았습니다: 그동안 다른 프로그램이 마스터 라이브러리의 {}을(를) 변경했습니다. 다시 시도하세요
 Nothing was sent: {} cannot be written ({})	아무것도 보내지 않았습니다: {0}을(를) 쓸 수 없음 ({1})
 Nothing was sent: {} is sending library items to this master library right now ({}). Try again in a moment	아무것도 보내지 않았습니다: {}이(가) 지금 이 마스터 라이브러리에 라이브러리 항목을 보내고 있습니다 ({}). 잠시 후 다시 시도하세요
+Nothing written	쓴 내용 없음
 Number of NC contacts	b접점 수
 Number of NO contacts	a접점 수
 Number of auxiliary functions	보조 기능 수
@@ -2521,7 +2519,6 @@ Varmeter	무효 전력계
 Vector group	벡터 그룹
 Venetian blind, 25 mm slats	베네시안 블라인드, 25 mm 슬랫
 Ventilation clearance	환기 이격 거리
-Vertical alignment	세로 정렬
 Vertical, beside the corners	수직, 모서리 옆
 Vertical, beside the doors	수직, 문 옆
 Vertical, beside the windows	수직, 창문 옆
@@ -2717,7 +2714,6 @@ unlimited	무제한
 used: colour of the wire or core	사용: 전선 또는 심선 색상
 via cable ducts	케이블 덕트 경유
 violet	보라
-white	흰색
 wire {} on page {}	페이지 {1}의 전선 {0}
 working	작동
 yellow	노랑

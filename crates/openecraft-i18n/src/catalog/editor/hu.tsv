@@ -271,7 +271,6 @@ Answer the open question first, then drop the project again	Először válaszolj
 Any project file: its settings, forms, structure, potentials and pages start the new project	Bármely projektfájl: a beállításai, űrlapjai, struktúrája, potenciáljai és oldalai képezik az új projekt kiindulópontját
 Any variant	Bármely változat
 Anywhere along the rail	Bárhol a sínen
-Appearance	Megjelenés
 Append to the open symbol	Hozzáfűzés a megnyitott szimbólumhoz
 Applies to all wires of this connection; automatic numbering keeps manual numbers	Az összeköttetés összes vezetékére vonatkozik; az automatikus számozás megtartja a kézi számokat
 Applies to report pages, the PDF and the print export.	A kimutatásoldalakra, a PDF-re és a nyomtatási exportra vonatkozik.
@@ -297,7 +296,6 @@ As a click on the page: a switch changes over, a push button is pressed for a mo
 As default	Alapértelmezettként
 As defined by the check	Ahogy az ellenőrzés meghatározza
 As files beside the drawing	Fájlokként a rajz mellett
-As in the project	Ahogy a projektben
 As set all year	Egész évben a beállítás szerint
 As set for the device	Az eszköz beállítása szerint
 As set for the project	A projekt beállítása szerint
@@ -454,7 +452,6 @@ Cancel / select tool / clear selection	Mégse / eszköz kiválasztása / kijelö
 Cannot be recovered	Nem állítható helyre
 Cards without station: {}	Állomás nélküli kártyák: {}
 Cell temperatures of the strings	A stringek cellahőmérsékletei
-Centre	Közép
 Centre on horizontal axis	Középre igazítás a vízszintes tengelyhez
 Centre on vertical axis	Középre igazítás a függőleges tengelyhez
 Chain: outgoing points to the next page, incoming points to the previous one	Lánc: kimenő pontok a következő oldalra, bejövők az előzőre
@@ -789,8 +786,6 @@ DXF / DWG…	DXF / DWG…
 DXF import failed: {}	Sikertelen DXF-importálás: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF importálva {}. oldalként: {} rajzelem, {} szöveg
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF importálva {}. oldalként: {} rajzelem, {} szöveg (nem importált: {})
-Dash-dot	Pontvonalas
-Dashed	Szaggatott
 Data of the project: {}	A projekt adatai: {}
 Day	Nap
 Daylight	Nappali fény
@@ -821,7 +816,6 @@ Delete device family	Készülékcsalád törlése
 Delete earth electrode	Földelő törlése
 Delete element	Elem törlése
 Delete elements	Elemek törlése
-Delete earth electrode	Földelő törlése
 Delete enclosure	Szekrény törlése
 Delete enclosure {} with everything placed in it?	Törli a(z) {} szekrényt mindennel, ami benne van?
 Delete entirely	Teljes törlés
@@ -874,9 +868,8 @@ Deselect	Kijelölés megszüntetése
 Designation side	Megnevezés oldala
 Designations separated by blanks; empty: those of the symbol	Szóközzel elválasztott megnevezések; üres: a szimbólum megnevezései
 Destination: each end shows the connection point at the other end	Cél: mindkét vég a másik végen lévő csatlakozási pontot mutatja
-Device box	Eszközdoboz
-Device connections	A készülék csatlakozói
 Device box with corners	Eszközdoboz sarkokkal
+Device connections	A készülék csatlakozói
 Device description (GSDML, ESI)	Eszközleírás (GSDML, ESI)
 Device descriptions	Eszközleírások
 Device descriptions of PROFINET (GSDML) and EtherCAT (ESI) devices	PROFINET- (GSDML) és EtherCAT- (ESI) eszközök eszközleírásai
@@ -1181,9 +1174,8 @@ File name	Fájlnév
 File of another system (connector)	Más rendszer fájlja (összekötő)
 File {}	{} fájl
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Más rendszerek fájljai (CSV, JSON, KiCad, FreeCAD)
-Fill colour	Kitöltőszín
-Fill	Kitöltés
 Fill and stroke	Kitöltés és körvonal
+Fill colour	Kitöltőszín
 Fill:	Kitöltés:
 Filled	Kitöltött
 Filled arrow	Kitöltött nyíl
@@ -1647,8 +1639,8 @@ Level {} added to building {}; new rooms go onto it	A(z) {0} szint hozzáadva a(
 Level {} of building {}	{1} épület {0} szintje
 Levels	Szintek
 Library	Könyvtár
-Library saved	A könyvtár mentve
 Library files changed by another program were applied ({}): {}	Egy másik program által módosított könyvtárfájlok alkalmazva ({}): {}
+Library saved	A könyvtár mentve
 Lighting calculation: the rooms of a level with their luminaires and the calculated illuminance as a map	Világításszámítás: egy szint helyiségei a lámpatesteikkel és a számított megvilágítás térképként
 Lighting data	Világítási adatok
 Lighting results	Világítási eredmények
@@ -1860,8 +1852,8 @@ Name the inspector in the report data first.	Először adja meg az ellenőrt a j
 Name, parameters, formulas and page conditions of the project as a template	A projekt neve, paraméterei, képletei és oldalfeltételei sablonként
 Name; Data Type; Logical Address; Comment – for PLC programming tools	Név; Adattípus; Logikai cím; Megjegyzés – PLC-programozó eszközökhöz
 Named copy of this form, for report blocks	Az űrlap elnevezett másolata kimutatásblokkokhoz
-Names:	Nevek:
 Names as its author	Szerzőjeként megadva
+Names:	Nevek:
 Names: letter (identifying letters), n (counter), page, column and row (where the device is placed), joined with &; pad_digits(page, 2) writes page 9 as 09. Without n, a second device in the same place gets .2.	Nevek: letter (azonosító betűk), n (számláló), page, column és row (ahová az eszköz kerül), & jellel összefűzve; pad_digits(page, 2) a 9. oldalt 09-ként írja. n nélkül egy második eszköz ugyanazon a helyen .2-t kap.
 Names: letter (identifying letters), n (counter), page, column and row (where the main function stands), joined with &	Nevek: letter (azonosító betűk), n (számláló), page, column és row (a fő funkció helye), & jellel összefűzve
 Navigators	Navigátorok
@@ -2061,8 +2053,8 @@ Not taken: the left button alone selects, draws and moves; hold a modifier or us
 Not the shared project: changes are saved locally until it is opened on the project server again	Nem a megosztott projekt: a módosítások helyben mentődnek, amíg újra meg nem nyitják a projektkiszolgálón
 Not this time	Most nem
 Not working	Nem üzemel
-Nothing drawn yet.	Még nincs semmi lerajzolva.
 Nothing can be written to the project folder: the changes are only in the memory of this program. Keep it open and free space on the drive, allow writing to the folder or restore the connection to it: the program tries again by itself. Or save the project in another place with Save as; if a drawing cannot be read for that, keep the program open until the folder is back.	A projektmappába semmi sem írható: a módosítások csak ennek a programnak a memóriájában vannak. Hagyja nyitva, és szabadítson fel helyet a meghajtón, engedélyezze az írást a mappába, vagy állítsa helyre a kapcsolatot vele: a program magától újra próbálkozik. Vagy mentse a projektet máshová a Mentés másként paranccsal; ha ehhez egy rajz nem olvasható, hagyja nyitva a programot, amíg a mappa újra elérhető nem lesz.
+Nothing drawn yet.	Még nincs semmi lerajzolva.
 Nothing exchanged yet.	Még nem történt adatcsere.
 Nothing has changed yet. Operate a device, or Alt+click a wire or a symbol on the page to follow its voltage or current.	Még semmi sem változott. Működtessen egy készüléket, vagy Alt+kattintással válasszon egy vezetéket vagy szimbólumot az oldalon a feszültsége vagy árama követéséhez.
 Nothing in the project refers to these items, but they are used by hand or take the place of a built-in item.	A projektben semmi sem hivatkozik ezekre az elemekre, de kézzel használják őket, vagy beépített elemet helyettesítenek.
@@ -2192,7 +2184,6 @@ Open…	Megnyitás…
 Operate	Működtetés
 Operations / year	Kapcsolások / év
 Option	Opció
-Option {}	Opció {}
 Optional	Választható
 Options	Opciók
 Orbit direction	Forgatási irány
@@ -2508,7 +2499,6 @@ Quick fix: one undo step	Gyorsjavítás: egy visszavonási lépés
 Quick guide	Gyors útmutató
 Quit	Kilépés
 R/X of the supply	A betáplálás R/X aránya
-Radius	Sugár
 Rail clip, left or top edge	Sínrögzítő, bal vagy felső él
 Rail clip, middle	Sínrögzítő, közép
 Rail clip, right or bottom edge	Sínrögzítő, jobb vagy alsó él
@@ -2624,10 +2614,9 @@ Renumber pages…	Oldalak újraszámozása…
 Reopen last project	Utolsó projekt újbóli megnyitása
 Repair project folder	Projektmappa javítása
 Repair {} findings	{} eltérés javítása
+Repairing the project folder	A projektmappa javítása folyamatban
 Repeat for the group	Ismétlés a csoportra
 Repeat per piece	Ismétlés darabonként
-Repairing the project folder	A projektmappa javítása folyamatban
-Repeat	Ismétlés
 Replace	Csere
 Replace all	Az összes cseréje
 Replace part…	Alkatrész cseréje…
@@ -3159,10 +3148,10 @@ Swing the enclosure door open or shut (door devices and their wires move with it
 Swing the swing frames out of the open cabinet or back in: what is mounted on a frame turns with it, its wires up to the hinge	A lengőkeretek kifordítása a nyitott szekrényből vagy vissza: ami a keretre van szerelve, vele fordul, vezetékei a zsanérig
 Switch off the check \"{}\"	A(z) \"{}\" ellenőrzés kikapcsolása
 Switch over	Átváltás
+Switch the option on	Opció bekapcsolása
 Switch to Advanced	Váltás Haladóra
 Switch to Basic	Váltás Alapra
 Switch ⏷	Váltás ⏷
-Switch the option on	Opció bekapcsolása
 Switched off for this installation ({})	Ennél a telepítésnél kikapcsolva ({})
 Switched off on this computer ({})	Ezen a számítógépen kikapcsolva ({})
 Switched-off option	Kikapcsolt opció
@@ -3244,7 +3233,6 @@ Text (2D, label)	Szöveg (2D, felirat)
 Text at the symbol	Szöveg a jelnél
 Text contrast	Szövegkontraszt
 Text offset	Szöveg eltolása
-Text size	Szövegméret
 Texts in the page scale	Szövegek az oldal méretarányában
 That project was changed while this question was open.	Az a projekt megváltozott, amíg ez a kérdés nyitva volt.
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	Az EPLAN Data Portal csak alkatrészek keresését és olvasását kínálja: alkatrészeinek hozzáadásához nyissa meg az adatportál ablakát.
@@ -3570,8 +3558,8 @@ Title blocks, report schemes and plot frames shared by all projects on the parts
 Title or standard, e.g. VDE 0100-600	Cím vagy szabvány, pl. VDE 0100-600
 To do	Teendő
 To the base form	Az alapformához
-To the rule	A szabályhoz
 To the element selected first	Az elsőként kijelölt elemhez
+To the rule	A szabályhoz
 Toggle corner direction while drawing wires	Sarokirány váltása vezetékrajzolás közben
 Toggle routing around symbols (wire tool)	Szimbólumok kikerülésének be- és kikapcsolása (vezetékeszköz)
 Too bright	Túl világos
@@ -3695,9 +3683,8 @@ View buttons	Nézetgombok
 View forward	Következő nézet
 View of the family	A család nézete
 View {}	{}. nézet
-Visible when	Látható, ha
 Violated planning rules: {}	Megsértett tervezési szabályok: {}
-Visible	Látható
+Visible when	Látható, ha
 Voltage (line to line)	Feszültség (vonali)
 Voltage at maximum power	Feszültség maximális teljesítménynél
 Voltage drop: {} V ({} %)	Feszültségesés: {} V ({} %)
@@ -3851,7 +3838,6 @@ all lines	összes sor
 all, or e.g. -X*, -W1	összes, vagy pl. -X*, -W1
 all, or e.g. K, Q	mind, vagy pl. K, Q
 along z	z mentén
-always	mindig
 always last	mindig az utolsó
 any	bármennyi
 both ends	mindkét vég

@@ -150,7 +150,6 @@ Approvals	Engedélyek
 Approved by	Jóváhagyta
 Areas filled with a colour of their own are filled in the colour of their line.	A saját színnel kitöltött területek a vonaluk színével lesznek kitöltve.
 Arms {} and {}	Karok {} és {}
-As in the project	Mint a projektben
 Asset number	Eszköznyilvántartási szám
 Assumed	Feltételezett
 At the bottom	Alul
@@ -874,7 +873,6 @@ Generic digital output module 16 channels	Általános digitális kimeneti modul,
 Generic digital output module 8 channels	Általános digitális kimeneti modul, 8 csatorna
 Generic function	Általános funkció
 Generic range	Általános vonal
-Geometry	Geometria
 Glare is not rated: a luminaire has a luminous area above 1.5 m², larger than the rating is made for	A káprázás nincs értékelve: egy lámpatest fényes felülete 1,5 m² fölött van, nagyobb annál, amelyre az értékelés készült
 Glare is not rated: a luminaire has a luminous area below 0.005 m², smaller than the rating is made for	A káprázás nincs értékelve: egy lámpatest fényes felülete 0,005 m² alatt van, kisebb annál, amelyre az értékelés készült
 Glare is not rated: a luminaire lights the room by way of the ceiling	A káprázás nincs értékelve: egy lámpatest a mennyezeten át világítja meg a helyiséget
@@ -1409,7 +1407,6 @@ Not a SolidCraft design (.sc)	Nem SolidCraft-terv (.sc)
 Not a change request file: the column \"Number\" is missing	Nem módosításikérelem-fájl: hiányzik a \"Number\" oszlop
 Not a change request file: {}	Nem módosításikérelem-fájl: {}
 Not a git revision: {}	Nem git-revízió: {}
-Not a number: {}	Nem szám: {}
 Not a packed project	Nem csomagolt projekt
 Not a project database: {}	Nem projektadatbázis: {}
 Not a project of Elektroplanung (.epr)	Nem Elektroplanung-projekt (.epr)
@@ -1436,10 +1433,10 @@ Nothing can be sent: the master library cannot be read whole, and what is missin
 Nothing can be sent: the master library {} has an older file format, and older programs that still read it would misread the items. Open it with this version and save it first	Semmi sem küldhető: a(z) {} törzskönyvtár régebbi fájlformátumú, és a még azt olvasó régebbi programok hibásan olvasnák az elemeket. Előbb nyissa meg és mentse el ezzel a verzióval
 Nothing can be sent: the master library {} was written by a newer version	Semmi sem küldhető: a(z) {} törzskönyvtárat újabb verzió írta
 Nothing required	Semmi sincs előírva
-Nothing written	Semmi sincs megírva
 Nothing was sent: another program changed {} in the master library meanwhile. Try again	Semmi sem lett elküldve: egy másik program közben módosította a törzskönyvtárban: {}. Próbálja újra
 Nothing was sent: {} cannot be written ({})	Semmi sem lett elküldve: {} nem írható ({})
 Nothing was sent: {} is sending library items to this master library right now ({}). Try again in a moment	Semmi sem lett elküldve: {} éppen könyvtárelemeket küld ebbe a törzskönyvtárba ({}). Próbálja újra egy pillanat múlva
+Nothing written	Semmi sincs megírva
 Number of NC contacts	Nyitóérintkezők száma
 Number of NO contacts	Záróérintkezők száma
 Number of auxiliary functions	Segédfunkciók száma
@@ -2642,7 +2639,6 @@ Varmeter	Meddőteljesítmény-mérő
 Vector group	Kapcsolási csoport
 Venetian blind, 25 mm slats	Zsalugáter, 25 mm-es lamellák
 Ventilation clearance	Szellőzési szabad tér
-Vertical alignment	Függőleges igazítás
 Vertical, beside the corners	Függőleges, a sarkok mellett
 Vertical, beside the doors	Függőleges, az ajtók mellett
 Vertical, beside the windows	Függőleges, az ablakok mellett
@@ -2839,7 +2835,6 @@ unlimited	korlátlan
 used: colour of the wire or core	foglalt: a vezeték vagy ér színe
 via cable ducts	kábelcsatornákon át
 violet	ibolya
-white	fehér
 wire {} on page {}	{} vezeték a(z) {}. oldalon
 working	munka
 yellow	sárga

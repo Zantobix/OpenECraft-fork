@@ -270,7 +270,6 @@ Answer the open question first, then drop the project again	Сначала от�
 Any project file: its settings, forms, structure, potentials and pages start the new project	Любой файл проекта: его настройки, формы, структура, потенциалы и листы становятся основой нового проекта
 Any variant	Любой вариант
 Anywhere along the rail	Любое место рейки
-Appearance	Оформление
 Append to the open symbol	Добавить к открытому символу
 Applies to all wires of this connection; automatic numbering keeps manual numbers	Применяется ко всем проводам этого соединения; автоматическая нумерация сохраняет ручные номера
 Applies to report pages, the PDF and the print export.	Применяется к листам отчётов, PDF и экспорту для печати.
@@ -296,7 +295,6 @@ As a click on the page: a switch changes over, a push button is pressed for a mo
 As default	Как по умолчанию
 As defined by the check	Как задано проверкой
 As files beside the drawing	Файлами рядом с чертежом
-As in the project	Как в проекте
 As set all year	Как задано, весь год
 As set for the device	Как задано для устройства
 As set for the project	Как задано для проекта
@@ -453,7 +451,6 @@ Cancel / select tool / clear selection	Отмена / выбрать инстр�
 Cannot be recovered	Невозможно восстановить
 Cards without station: {}	Платы без станции: {}
 Cell temperatures of the strings	Температуры элементов цепочек
-Centre	По центру
 Centre on horizontal axis	Центрировать на горизонтальной оси
 Centre on vertical axis	Центрировать на вертикальной оси
 Chain: outgoing points to the next page, incoming points to the previous one	Цепочка: исходящие точки на следующую страницу, входящие на предыдущую
@@ -787,8 +784,6 @@ DXF / DWG…	DXF / DWG…
 DXF import failed: {}	Ошибка импорта DXF: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF импортирован как лист {}: элементов чертежа – {}, текстов – {}
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF импортирован как лист {}: элементов чертежа – {}, текстов – {} (не импортировано: {})
-Dash-dot	Штрихпунктирная
-Dashed	Штриховая
 Data of the project: {}	Данные проекта: {}
 Day	День
 Daylight	Дневной свет
@@ -819,7 +814,6 @@ Delete device family	Удалить семейство аппаратов
 Delete earth electrode	Удалить заземлитель
 Delete element	Удалить элемент
 Delete elements	Удалить элементы
-Delete earth electrode	Удалить заземлитель
 Delete enclosure	Удалить корпус
 Delete enclosure {} with everything placed in it?	Удалить корпус {} со всем, что в нём размещено?
 Delete entirely	Удалить полностью
@@ -872,9 +866,8 @@ Deselect	Снять выбор
 Designation side	Сторона обозначения
 Designations separated by blanks; empty: those of the symbol	Обозначения через пробел; пусто: обозначения символа
 Destination: each end shows the connection point at the other end	Адресная: каждый конец показывает точку подключения на другом конце
-Device box	Блок устройства
-Device connections	Подключения аппарата
 Device box with corners	Блок устройства с углами
+Device connections	Подключения аппарата
 Device description (GSDML, ESI)	Описание устройства (GSDML, ESI)
 Device descriptions	Описания устройств
 Device descriptions of PROFINET (GSDML) and EtherCAT (ESI) devices	Описания устройств PROFINET (GSDML) и EtherCAT (ESI)
@@ -1177,9 +1170,8 @@ File name	Имя файла
 File of another system (connector)	Файл другой системы (коннектор)
 File {}	Файл {}
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Файлы других систем (CSV, JSON, KiCad, FreeCAD)
-Fill colour	Цвет заливки
-Fill	Заполнить
 Fill and stroke	Заливка и обводка
+Fill colour	Цвет заливки
 Fill:	Заливка:
 Filled	С заливкой
 Filled arrow	Залитая стрелка
@@ -1643,8 +1635,8 @@ Level {} added to building {}; new rooms go onto it	Этаж {} добавлен
 Level {} of building {}	Этаж {} здания {}
 Levels	Уровни
 Library	Библиотека
-Library saved	Библиотека сохранена
 Library files changed by another program were applied ({}): {}	Применены файлы библиотеки, изменённые другой программой ({}): {}
+Library saved	Библиотека сохранена
 Lighting calculation: the rooms of a level with their luminaires and the calculated illuminance as a map	Расчёт освещения: помещения уровня с их светильниками и рассчитанная освещённость в виде карты
 Lighting data	Данные освещения
 Lighting results	Результаты освещения
@@ -1856,8 +1848,8 @@ Name the inspector in the report data first.	Сначала укажите пр�
 Name, parameters, formulas and page conditions of the project as a template	Имя, параметры, формулы и условия листов проекта как шаблона
 Name; Data Type; Logical Address; Comment – for PLC programming tools	Имя; тип данных; логический адрес; комментарий – для средств программирования ПЛК
 Named copy of this form, for report blocks	Именованная копия этой формы для блоков отчётов
-Names:	Имена:
 Names as its author	Указывает автором
+Names:	Имена:
 Names: letter (identifying letters), n (counter), page, column and row (where the device is placed), joined with &; pad_digits(page, 2) writes page 9 as 09. Without n, a second device in the same place gets .2.	Имена: letter (буквенный код), n (счётчик), page, column и row (место размещения устройства), соединённые знаком &; pad_digits(page, 2) записывает страницу 9 как 09. Без n второе устройство в том же месте получает .2.
 Names: letter (identifying letters), n (counter), page, column and row (where the main function stands), joined with &	Имена: letter (буквенный код), n (счётчик), page, column и row (место главной функции), соединённые знаком &
 Navigators	Навигаторы
@@ -2055,8 +2047,8 @@ Not taken: the left button alone selects, draws and moves; hold a modifier or us
 Not the shared project: changes are saved locally until it is opened on the project server again	Это не общий проект: изменения сохраняются локально, пока он снова не будет открыт на сервере проектов
 Not this time	Не сейчас
 Not working	Не работает
-Nothing drawn yet.	Пока ничего не нарисовано.
 Nothing can be written to the project folder: the changes are only in the memory of this program. Keep it open and free space on the drive, allow writing to the folder or restore the connection to it: the program tries again by itself. Or save the project in another place with Save as; if a drawing cannot be read for that, keep the program open until the folder is back.	В папку проекта ничего нельзя записать: изменения есть только в памяти этой программы. Не закрывайте её и освободите место на диске, разрешите запись в папку или восстановите соединение с ней: программа сама повторяет попытки. Или сохраните проект в другом месте командой «Сохранить как»; если для этого не удаётся прочитать чертёж, не закрывайте программу, пока папка снова не станет доступна.
+Nothing drawn yet.	Пока ничего не нарисовано.
 Nothing exchanged yet.	Обмена ещё не было.
 Nothing has changed yet. Operate a device, or Alt+click a wire or a symbol on the page to follow its voltage or current.	Пока ничего не изменилось. Приведите устройство в действие или щёлкните с Alt по проводу или символу на листе, чтобы отслеживать его напряжение или ток.
 Nothing in the project refers to these items, but they are used by hand or take the place of a built-in item.	Ничто в проекте не ссылается на эти элементы, но они используются вручную или заменяют встроенный элемент.
@@ -2186,7 +2178,6 @@ Open…	Открыть…
 Operate	Привести в действие
 Operations / year	Срабатываний / год
 Option	Параметр
-Option {}	Параметр {}
 Optional	Необязательный
 Options	Параметры
 Orbit direction	Направление вращения
@@ -2502,7 +2493,6 @@ Quick fix: one undo step	Быстрое исправление: один шаг 
 Quick guide	Краткое руководство
 Quit	Выход
 R/X of the supply	R/X питающей сети
-Radius	Радиус
 Rail clip, left or top edge	Реечное крепление, левый или верхний край
 Rail clip, middle	Реечное крепление, середина
 Rail clip, right or bottom edge	Реечное крепление, правый или нижний край
@@ -2618,10 +2608,9 @@ Renumber pages…	Перенумеровать листы…
 Reopen last project	Открыть последний проект снова
 Repair project folder	Исправить папку проекта
 Repair {} findings	Исправить замечания ({})
+Repairing the project folder	Исправление папки проекта
 Repeat for the group	Повторять для группы
 Repeat per piece	Повторять на часть
-Repairing the project folder	Исправление папки проекта
-Repeat	Повторить
 Replace	Заменить
 Replace all	Заменить все
 Replace part…	Заменить изделие…
@@ -3153,10 +3142,10 @@ Swing the enclosure door open or shut (door devices and their wires move with it
 Swing the swing frames out of the open cabinet or back in: what is mounted on a frame turns with it, its wires up to the hinge	Повернуть поворотные рамы из открытого шкафа или обратно: всё, что смонтировано на раме, поворачивается с ней, её провода — до петли
 Switch off the check \"{}\"	Отключить проверку «{}»
 Switch over	Переключить
+Switch the option on	Включить опцию
 Switch to Advanced	Переключить на «Расширенный»
 Switch to Basic	Переключить на «Базовый»
 Switch ⏷	Переключить ⏷
-Switch the option on	Включить опцию
 Switched off for this installation ({})	Отключено для этой установки ({})
 Switched off on this computer ({})	Отключено на этом компьютере ({})
 Switched-off option	Отключённая опция
@@ -3238,7 +3227,6 @@ Text (2D, label)	Текст (2D, метка)
 Text at the symbol	Текст у символа
 Text contrast	Контраст текста
 Text offset	Смещение текста
-Text size	Размер текста
 Texts in the page scale	Тексты в масштабе страницы
 That project was changed while this question was open.	Тот проект был изменён, пока этот вопрос был открыт.
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal позволяет только искать и читать изделия: откройте окно портала данных, чтобы добавить его изделия.
@@ -3564,8 +3552,8 @@ Title blocks, report schemes and plot frames shared by all projects on the parts
 Title or standard, e.g. VDE 0100-600	Название или стандарт, например VDE 0100-600
 To do	Осталось
 To the base form	К базовой форме
-To the rule	К правилу
 To the element selected first	По элементу, выбранному первым
+To the rule	К правилу
 Toggle corner direction while drawing wires	Переключать направление угла при рисовании проводов
 Toggle routing around symbols (wire tool)	Обход символов вкл. / выкл. (инструмент «Соединение»)
 Too bright	Слишком ярко
@@ -3689,9 +3677,8 @@ View buttons	Кнопки вида
 View forward	Следующий вид
 View of the family	Вид семейства
 View {}	Вид {}
-Visible when	Видно, когда
 Violated planning rules: {}	Нарушенные правила проектирования: {}
-Visible	Видимый
+Visible when	Видно, когда
 Voltage (line to line)	Напряжение (линейное)
 Voltage at maximum power	Напряжение при максимальной мощности
 Voltage drop: {} V ({} %)	Падение напряжения: {} V ({} %)
@@ -3845,7 +3832,6 @@ all lines	все строки
 all, or e.g. -X*, -W1	все или, например, -X*, -W1
 all, or e.g. K, Q	все или, например, K, Q
 along z	вдоль z
-always	всегда
 always last	всегда последний
 any	любое
 both ends	оба конца

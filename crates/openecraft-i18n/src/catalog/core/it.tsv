@@ -153,7 +153,6 @@ Approvals	Omologazioni
 Approved by	Approvato da
 Areas filled with a colour of their own are filled in the colour of their line.	Le aree riempite con un colore proprio vengono riempite con il colore della loro linea.
 Arms {} and {}	Bracci {} e {}
-As in the project	Come nel progetto
 Assemblies that contain themselves	Assiemi che contengono se stessi
 Asset number	Numero cespite
 Assumed	Ipotizzato
@@ -885,7 +884,6 @@ Generic digital output module 16 channels	Modulo di uscite digitali generico 16 
 Generic digital output module 8 channels	Modulo di uscite digitali generico 8 canali
 Generic function	Funzione generica
 Generic range	Linea generica
-Geometry	Geometria
 Glare is not rated: a luminaire has a luminous area above 1.5 m², larger than the rating is made for	L'abbagliamento non viene valutato: un apparecchio di illuminazione ha una superficie luminosa superiore a 1,5 m², più grande di quelle per cui è previsto l'indice
 Glare is not rated: a luminaire has a luminous area below 0.005 m², smaller than the rating is made for	L'abbagliamento non viene valutato: un apparecchio di illuminazione ha una superficie luminosa inferiore a 0,005 m², più piccola di quelle per cui è previsto l'indice
 Glare is not rated: a luminaire lights the room by way of the ceiling	L'abbagliamento non viene valutato: un apparecchio di illuminazione illumina il locale tramite il soffitto
@@ -1140,9 +1138,9 @@ Letters (A, B, C)	Lettere (A, B, C)
 Letters before IEC 81346: -K1 relay and contactor, -H1 signal lamp, -V1 diode, -Y1 solenoid valve	Lettere precedenti alla IEC 81346: -K1 relè e contattore, -H1 lampada di segnalazione, -V1 diodo, -Y1 elettrovalvola
 Level sensor	Sensore di livello
 Level switch	Interruttore di livello
+Library items of the master library could not be put back: their former contents are in {}	Non è stato possibile ripristinare elementi della libreria master: i loro contenuti precedenti sono in {}
 Lid grip	Presa del coperchio
 Lid hinge	Cerniera del coperchio
-Library items of the master library could not be put back: their former contents are in {}	Non è stato possibile ripristinare elementi della libreria master: i loro contenuti precedenti sono in {}
 Lifecycle state	Stato del ciclo di vita
 Light source	Sorgente luminosa
 Lighting of the rooms (illuminance)	Illuminazione dei locali (illuminamento)
@@ -1405,7 +1403,6 @@ No report block at or below {}	Nessun blocco di report in o sotto {}
 No revision style with the ID {}	Nessuno stile di revisione con ID {}
 No revision style {}	Nessuno stile di revisione {}
 No room has luminaires or asks for light	Nessun locale ha apparecchi di illuminazione o richiede luce
-No routed wire, cable or tube {}	Nessun conduttore, cavo o tubo posato {}
 No rule can be put on {}	Non si può mettere una regola su {}
 No segment template named {}	Nessun modello di segmento denominato {}
 No subproject {}	Nessun sottoprogetto {}
@@ -1431,7 +1428,6 @@ Not a SolidCraft design (.sc)	Non è un progetto SolidCraft (.sc)
 Not a change request file: the column \"Number\" is missing	Non è un file di richieste di modifica: manca la colonna \"Number\"
 Not a change request file: {}	Non è un file di richieste di modifica: {}
 Not a git revision: {}	Non è una revisione git: {}
-Not a number: {}	Non è un numero: {}
 Not a packed project	Non è un progetto compresso
 Not a project database: {}	Non è un database di progetti: {}
 Not a project of Elektroplanung (.epr)	Non è un progetto di Elektroplanung (.epr)
@@ -1459,10 +1455,10 @@ Nothing can be sent: the master library cannot be read whole, and what is missin
 Nothing can be sent: the master library {} has an older file format, and older programs that still read it would misread the items. Open it with this version and save it first	Non si può inviare nulla: la libreria master {} ha un formato di file meno recente e i programmi meno recenti che ancora la leggono leggerebbero male gli elementi. Apritela e salvatela prima con questa versione
 Nothing can be sent: the master library {} was written by a newer version	Non si può inviare nulla: la libreria master {} è stata scritta da una versione più recente
 Nothing required	Nulla di richiesto
-Nothing written	Nulla scritto
 Nothing was sent: another program changed {} in the master library meanwhile. Try again	Non è stato inviato nulla: nel frattempo un altro programma ha modificato {} nella libreria principale. Riprovare
 Nothing was sent: {} cannot be written ({})	Non è stato inviato nulla: impossibile scrivere {} ({})
 Nothing was sent: {} is sending library items to this master library right now ({}). Try again in a moment	Non è stato inviato nulla: {} sta inviando elementi a questa libreria principale proprio ora ({}). Riprovare tra un momento
+Nothing written	Nulla scritto
 Number of NC contacts	Numero di contatti NC
 Number of NO contacts	Numero di contatti NA
 Number of auxiliary functions	Numero di funzioni ausiliarie
@@ -2681,7 +2677,6 @@ Varmeter	Varmetro
 Vector group	Gruppo vettoriale
 Venetian blind, 25 mm slats	Veneziana, lamelle da 25 mm
 Ventilation clearance	Distanza di ventilazione
-Vertical alignment	Allineamento verticale
 Vertical, beside the corners	Verticale, accanto agli angoli
 Vertical, beside the doors	Verticale, accanto alle porte
 Vertical, beside the windows	Verticale, accanto alle finestre
@@ -2903,7 +2898,6 @@ violet	viola
 visible	visibile
 visible when {}	visibile quando {}
 voltage	tensione
-white	bianco
 wire {} on page {}	conduttore {} nella pagina {}
 working	lavoro
 yellow	giallo

@@ -40,7 +40,7 @@ impl App {
     }
 
     #[allow(clippy::too_many_lines)]
-    pub(super) fn symbol_editor_pane(&mut self, ui: &mut egui::Ui) {
+    pub(super) fn symbol_editor_body(&mut self, ui: &mut egui::Ui) {
         let ctx = &ui.ctx().clone();
         let mut action = None;
         let mut edits: Vec<Edit> = Vec::new();
@@ -981,8 +981,8 @@ impl App {
                         let editing = row_title(&se.row, (&vs, &os)).unwrap_or_else(|| tr("Base form").to_string());
                         se.unseen = family_key.as_deref().map_or(0, |k| bodies::unseen(prj, k, (&look, &active)));
                         bodies::unseen_line(ui, se.unseen, &mut se.expert.faded);
-                        if let Some(own) = family::hidden_line_3d(ui, prj, family_key.as_deref(), &se.row) {
-                            edits.push(Edit::Family(Box::new(own)));
+                        if let Some(op) = family::hidden_line_3d(ui, prj, family_key.as_deref(), &se.row) {
+                            se.body_op = Some(op);
                         }
                         // A family's own model (R37.1): all its bodies, the one chosen marked, those
                         // of other rows as context or left out (Start › Drawing area).
@@ -2272,30 +2272,6 @@ impl App {
     }
 }
 
-/// Where the pictures of the cards of the parameters start (R36.1), kept for the frame.
-const PICTURES_LEFT: &str = "symed_pictures_left";
-
-/// Puts the next pictures of a card where those of all cards start (R36.1).
-fn align_pictures(ui: &mut egui::Ui) {
-    if let Some(x) = ui.data(|d| d.get_temp::<f32>(egui::Id::unique(PICTURES_LEFT))) {
-        let gap = x - ui.cursor().min.x;
-        if gap > 0.0 {
-            ui.add_space(gap);
-        }
-    }
-}
-
-/// The arrows of the parameter of value `n` (`key`) of `os`: up and down among the
-/// parameters with all its values (R36.1), in a layout from right to left.
-fn parameter_arrows(ui: &mut egui::Ui, os: &[Member], n: usize, key: &str, edits: &mut Vec<Edit>) {
-    if ui.add_enabled(can_move_parameter(os, n, false), egui::Button::new("⏷")).on_hover_text(tr("Move the parameter down with all its values")).clicked() {
-        edits.push(Edit::MoveParameter(key.to_string(), false));
-    }
-    if ui.add_enabled(can_move_parameter(os, n, true), egui::Button::new("⏶")).on_hover_text(tr("Move the parameter up with all its values: it wins over those below where they change the same")).clicked() {
-        edits.push(Edit::MoveParameter(key.to_string(), true));
-    }
-}
-
 /// A drawing as `family::drawing` gives it, with whether the project has it already.
 /// What a folder head says of its parameter in grey (kind, default; R33.11), on a line of
 /// its own under the name, wrapped and never cut (review R38.19).
@@ -2672,37 +2648,6 @@ impl App {
                 self.library.note_change(false);
             }
             Err(e) => self.notify_error(ctx, e),
-        }
-    }
-
-    /// Imports a drawing (DXF, DWG, SVG) as a new symbol of the library at its own size and
-    /// opens it; a drawing that cannot be read changes nothing and says why.
-    pub(super) fn import_drawing_symbol(&mut self, ctx: &egui::Context, file: &str, bytes: &[u8]) {
-        let name = openecraft_ui::io::short_name(file);
-        let name = name.rsplit_once('.').map_or(name, |(stem, _)| stem);
-        let beside = |picture: &str| openecraft_ui::io::read_beside(file, picture, openecraft_core::symbol_image::MAX_BYTES);
-        let parts = openecraft_dwg::dwg::drawing_dxf(bytes).and_then(|dxf| openecraft_core::dxf_geometry::symbol_parts_beside(&dxf, beside));
-        match parts {
-            Ok(parts) => {
-                if parts.skipped > 0 {
-                    self.notify(ctx, tr_fmt!("Not imported: {} objects", parts.skipped));
-                }
-                let symbols = &self.library.prj.symbols;
-                let mut u = UserSymbol { name: name.to_string(), ..Default::default() };
-                parts.apply_to(&mut u);
-                u.name = openecraft_core::symlib::unique_name(symbols, &u.library, &u.name);
-                u.key = openecraft_core::symlib::new_key(symbols, &u.name);
-                u.sort_key.clear();
-                u.number.clear();
-                self.symed.open = true;
-                self.symed.doc = Doc::Symbol(u.key.clone());
-                self.symed.row = Row::Base;
-                self.symed.fit(&u, &[]);
-                self.library.prj.symbols.push(u);
-                self.library.name_step("import_dxf_symbol");
-                self.library.note_change(false);
-            }
-            Err(e) => self.notify_error(ctx, tr_fmt!("DWG import failed: {}", e)),
         }
     }
 }

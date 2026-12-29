@@ -1532,6 +1532,7 @@ The standard {} has no {} {}	Стандарт {} не має {} {}
 The standard {} is not in the list of {}: {}	Стандарту {} немає у списку {}: {}
 The standard; empty takes the pin back	Стандарт; порожньо знімає закріплення
 The straight line of a crossing: vertical or horizontal (default vertical)	Пряма лінія перехрестя: vertical або horizontal (типово vertical)
+The symbol is placed in the project	Символ використовується в проєкті
 The symbol {} is used by the pages {}: after this change no standard of the project would have it	Символ {} використовують сторінки {}: після цієї зміни його не мав би жоден стандарт проєкту
 The symbol {} of the standard {} is shipped with the program: copy it into the project (copy_symbol_to_project), change the copy and copy that into the standard with as = {}	Символ {} стандарту {} постачається з програмою: скопіюйте його до проєкту (copy_symbol_to_project), змініть копію та скопіюйте її до стандарту з as = {}
 The text height must be at least 0.5 mm	Висота тексту має бути щонайменше 0,5 мм

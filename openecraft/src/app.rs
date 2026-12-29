@@ -343,9 +343,9 @@ pub struct App {
     /// Macros, terminal strips, PLC overview, revisions.
     eng: engineering::EngineeringUi,
     macro_lib: openecraft_core::macros::MacroLibrary,
-    symed: symbol_editor::SymbolEditor,
+    symed: Box<symbol_editor::SymbolEditor>,
     /// The user's library of device families, edited by the family editor.
-    library: symbol_editor::Library,
+    library: Box<symbol_editor::Library>,
     forms_ui: forms_ui::FormsUi,
     report_blocks_ui: report_blocks_ui::ReportBlocksUi,
     report_designer_ui: report_designer_ui::ReportDesignerUi,
@@ -836,7 +836,7 @@ impl App {
             eng: Default::default(),
             macro_lib: macro_lib.unwrap_or_default(),
             symed: Default::default(),
-            library: symbol_editor::Library::start(openecraft_ui::io::Store::new("OpenECraft"), &cc.egui_ctx),
+            library: Box::new(symbol_editor::Library::start(openecraft_ui::io::Store::new("OpenECraft"), &cc.egui_ctx)),
             forms_ui: Default::default(),
             report_blocks_ui: Default::default(),
             report_designer_ui: Default::default(),
@@ -2445,7 +2445,7 @@ impl App {
                 });
             });
         });
-        egui::CentralPanel::default().show(ui, |ui| self.symbol_editor_pane(ui));
+        egui::CentralPanel::default().show(ui, |ui| self.symbol_editor_body(ui));
         self.symbol_editor_closing(ctx);
     }
 }

@@ -151,7 +151,6 @@ Approvals	Godkännanden
 Approved by	Godkänd av
 Areas filled with a colour of their own are filled in the colour of their line.	Ytor fyllda med en egen färg fylls med färgen på sin linje.
 Arms {} and {}	Armar {} och {}
-As in the project	Som i projektet
 Assemblies that contain themselves	Sammansättningar som innehåller sig själva
 Asset number	Inventarienummer
 Assumed	Antaget
@@ -876,7 +875,6 @@ Generic digital output module 16 channels	Generisk digital utgångsmodul 16 kana
 Generic digital output module 8 channels	Generisk digital utgångsmodul 8 kanaler
 Generic function	Allmän funktion
 Generic range	Allmän linje
-Geometry	Geometri
 Glare is not rated: a luminaire has a luminous area above 1.5 m², larger than the rating is made for	Bländning värderas inte: en armatur har en ljusyta över 1,5 m², större än värderingen är avsedd för
 Glare is not rated: a luminaire has a luminous area below 0.005 m², smaller than the rating is made for	Bländning värderas inte: en armatur har en ljusyta under 0,005 m², mindre än värderingen är avsedd för
 Glare is not rated: a luminaire lights the room by way of the ceiling	Bländning värderas inte: en armatur belyser rummet via taket
@@ -1413,7 +1411,6 @@ Not a SolidCraft design (.sc)	Inte en SolidCraft-design (.sc)
 Not a change request file: the column \"Number\" is missing	Inte en fil med ändringsbegäranden: kolumnen \"Number\" saknas
 Not a change request file: {}	Inte en fil med ändringsbegäranden: {}
 Not a git revision: {}	Inte en git-revision: {}
-Not a number: {}	Inte ett tal: {}
 Not a packed project	Inte ett packat projekt
 Not a project database: {}	Ingen projektdatabas: {}
 Not a project of Elektroplanung (.epr)	Inget projekt från Elektroplanung (.epr)
@@ -1440,10 +1437,10 @@ Nothing can be sent: the master library cannot be read whole, and what is missin
 Nothing can be sent: the master library {} has an older file format, and older programs that still read it would misread the items. Open it with this version and save it first	Inget kan skickas: huvudbiblioteket {} har ett äldre filformat, och äldre program som ännu läser det skulle läsa objekten fel. Öppna och spara det först med den här versionen
 Nothing can be sent: the master library {} was written by a newer version	Inget kan skickas: huvudbiblioteket {} skrevs av en nyare version
 Nothing required	Inget krävs
-Nothing written	Inget skrivet
 Nothing was sent: another program changed {} in the master library meanwhile. Try again	Inget skickades: ett annat program har under tiden ändrat {} i huvudbiblioteket. Försök igen
 Nothing was sent: {} cannot be written ({})	Inget skickades: det går inte att skriva {} ({})
 Nothing was sent: {} is sending library items to this master library right now ({}). Try again in a moment	Inget skickades: {} skickar biblioteksobjekt till detta huvudbibliotek just nu ({}). Försök igen om en stund
+Nothing written	Inget skrivet
 Number of NC contacts	Antal brytande kontakter
 Number of NO contacts	Antal slutande kontakter
 Number of auxiliary functions	Antal hjälpfunktioner
@@ -2649,7 +2646,6 @@ Varmeter	Varmeter
 Vector group	Kopplingsgrupp
 Venetian blind, 25 mm slats	Persienn, 25 mm lameller
 Ventilation clearance	Ventilationsavstånd
-Vertical alignment	Vertikal justering
 Vertical, beside the corners	Vertikal, intill hörnen
 Vertical, beside the doors	Vertikal, intill dörrarna
 Vertical, beside the windows	Vertikal, intill fönstren
@@ -2846,7 +2842,6 @@ unlimited	obegränsad
 used: colour of the wire or core	använd: ledarens eller kabelledarens färg
 via cable ducts	via kabelkanaler
 violet	violett
-white	vit
 wire {} on page {}	ledning {} på sida {}
 working	arbete
 yellow	gul

@@ -146,7 +146,6 @@ Personal access token	Persönliches Zugriffstoken	Jeton d'accès personnel	Token
 Place by clicking into the view	Durch Klick in die Ansicht platzieren	Placer en cliquant dans la vue	Colocar haciendo clic en la vista
 Placing	Platzierung	Placement	Colocación
 Plain http:// goes only to this computer; every other server is reached over https://	Einfaches http:// geht nur an diesen Computer; jeder andere Server wird über https:// erreicht	Le http:// simple ne va qu'à cet ordinateur ; tout autre serveur est joint par https://	El http:// sin cifrar solo va a este equipo; cualquier otro servidor se alcanza por https://
-Plan symbol	Plansymbol	Symbole de plan	Símbolo de plano
 Prices / other	Preise / Sonstiges	Prix / divers	Precios / otros
 Prices of the lists in other currencies. No price is converted: a project shows a part without a price in its currency as not priced.	Preise der Listen in anderen Währungen. Kein Preis wird umgerechnet: Ein Projekt zeigt einen Artikel ohne Preis in seiner Währung als ohne Preis.	Prix des listes dans d'autres devises. Aucun prix n'est converti : un projet affiche un article sans prix dans sa devise comme sans prix.	Precios de las listas en otras monedas. Ningún precio se convierte: un proyecto muestra un artículo sin precio en su moneda como sin precio.
 Remember sign-in	Anmeldung speichern	Mémoriser la connexion	Recordar el inicio de sesión
@@ -163,6 +162,7 @@ Report copied. Paste it into the GitHub issue form and submit it there.	Bericht 
 Reporting a bug opens GitHub in your browser with the details the form shows; nothing is sent before.	Das Melden eines Fehlers öffnet GitHub in Ihrem Browser mit den Angaben, die das Formular zeigt; vorher wird nichts gesendet.	Signaler un bogue ouvre GitHub dans votre navigateur avec les détails affichés par le formulaire ; rien n'est envoyé auparavant.	Informar de un error abre GitHub en su navegador con los detalles que muestra el formulario; antes no se envía nada.
 Reports are public. A GitHub account is needed to submit them.	Berichte sind öffentlich. Zum Absenden ist ein GitHub-Konto nötig.	Les rapports sont publics. Un compte GitHub est nécessaire pour les envoyer.	Los informes son públicos. Se necesita una cuenta de GitHub para enviarlos.
 Require encryption	Verschlüsselung erzwingen	Exiger le chiffrement	Exigir cifrado
+Reset filter	Filter zurücksetzen	Réinitialiser le filtre	Restablecer el filtro
 Restricted areas: {}	Sperrflächen: {}	Zones interdites : {}	Zonas restringidas: {}
 Retake screenshot	Bildschirmfoto neu aufnehmen	Reprendre la capture d'écran	Repetir la captura de pantalla
 Review your report on GitHub and submit it there.	Prüfen Sie Ihren Bericht auf GitHub und senden Sie ihn dort ab.	Vérifiez votre rapport sur GitHub et envoyez-le là-bas.	Revise su informe en GitHub y envíelo allí.

@@ -128,9 +128,11 @@ fn one_socket_outlet_draws_every_combination() {
     drawings.sort();
     drawings.dedup();
     assert_eq!(drawings.len(), 16);
-    // Each number of outlets is as wide as the fixed symbol of it.
+    // Each number of outlets is as wide as the fixed symbol of it (its cups: the layers of the
+    // options of its device family lie beyond them).
     for (key, twin) in [("inst_socket_outlet", "inst_socket"), ("inst_socket_outlet?outlets=3", "inst_socket3")] {
-        let (a, b) = (prj.symbol(key).unwrap().bounds, prj.symbol(twin).unwrap().bounds);
+        let twin = prj.symbol(twin).unwrap();
+        let (a, b) = (prj.symbol(key).unwrap().bounds, openecraft_core::symbols::bounds_of(&twin.prims, twin.pins.iter().map(|x| x.pos)));
         assert!(a.min.dist(b.min) < 0.01 && a.max.dist(b.max) < 0.01, "{key}");
     }
 }

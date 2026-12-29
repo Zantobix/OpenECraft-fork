@@ -150,8 +150,8 @@ Accepted messages ({})	Godkända meddelanden ({})
 Accepted messages that are no longer found disappear; the other messages stay as they are	Godkända meddelanden som inte längre hittas försvinner; de andra meddelandena förblir som de är
 Active	Aktiv
 Actuators on the door	Manöverdon i dörren
-Add a change by a value	Lägg till en ändring med ett värde
 Add I/O point texts	Lägg till texter för en I/O-punkt
+Add a change by a value	Lägg till en ändring med ett värde
 Add a command	Lägg till ett kommando
 Add a level	Lägg till nivå
 Add a property …	Lägg till en egenskap …
@@ -273,7 +273,6 @@ Answer the open question first, then drop the project again	Besvara den öppna f
 Any project file: its settings, forms, structure, potentials and pages start the new project	Valfri projektfil: dess inställningar, formulär, struktur, potentialer och sidor blir början på det nya projektet
 Any variant	Valfri variant
 Anywhere along the rail	Var som helst på skenan
-Appearance	Utseende
 Append to the open symbol	Lägg till i den öppna symbolen
 Applies to all wires of this connection; automatic numbering keeps manual numbers	Gäller alla ledningar i den här förbindelsen; automatisk numrering behåller manuella nummer
 Applies to report pages, the PDF and the print export.	Gäller rapportsidor, PDF:en och utskriftsexporten.
@@ -299,7 +298,6 @@ As a click on the page: a switch changes over, a push button is pressed for a mo
 As default	Som standard
 As defined by the check	Som kontrollen definierar
 As files beside the drawing	Som filer bredvid ritningen
-As in the project	Som i projektet
 As set all year	Som inställt hela året
 As set for the device	Som inställt för enheten
 As set for the project	Enligt projektets inställning
@@ -460,7 +458,6 @@ Cancel / select tool / clear selection	Avbryt / välj verktyg / rensa markering
 Cannot be recovered	Kan inte återställas
 Cards without station: {}	Kort utan station: {}
 Cell temperatures of the strings	Celltemperaturer för strängarna
-Centre	Mitten
 Centre on horizontal axis	Centrera på den horisontella axeln
 Centre on vertical axis	Centrera på den vertikala axeln
 Chain: outgoing points to the next page, incoming points to the previous one	Kedja: utgående punkter till nästa sida, inkommande till föregående
@@ -801,8 +798,6 @@ DXF / DWG…	DXF / DWG…
 DXF import failed: {}	DXF-importen misslyckades: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF importerad som sida {}: {} ritelement, {} texter
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF importerad som sida {}: {} ritelement, {} texter (inte importerat: {})
-Dash-dot	Streckprickad
-Dashed	Streckad
 Data of the project: {}	Projektets data: {}
 Day	Dag
 Daylight	Dagsljus
@@ -833,7 +828,6 @@ Delete device family	Ta bort enhetsfamilj
 Delete earth electrode	Ta bort jordtag
 Delete element	Ta bort element
 Delete elements	Ta bort element
-Delete earth electrode	Ta bort jordtag
 Delete enclosure	Ta bort kapsling
 Delete enclosure {} with everything placed in it?	Ta bort kapslingen {} med allt som är placerat i den?
 Delete entirely	Ta bort helt
@@ -887,9 +881,8 @@ Deselect	Avmarkera
 Designation side	Beteckningens sida
 Designations separated by blanks; empty: those of the symbol	Beteckningar åtskilda med blanksteg; tomt: symbolens beteckningar
 Destination: each end shows the connection point at the other end	Destination: varje ände visar anslutningspunkten i den andra änden
-Device box	Apparatbox
-Device connections	Enhetens anslutningar
 Device box with corners	Apparatbox med hörn
+Device connections	Enhetens anslutningar
 Device description (GSDML, ESI)	Enhetsbeskrivning (GSDML, ESI)
 Device descriptions	Enhetsbeskrivningar
 Device descriptions of PROFINET (GSDML) and EtherCAT (ESI) devices	Enhetsbeskrivningar för PROFINET-enheter (GSDML) och EtherCAT-enheter (ESI)
@@ -1196,9 +1189,8 @@ File name	Filnamn
 File of another system (connector)	Fil från ett annat system (anslutning)
 File {}	Fil {}
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Filer från andra system (CSV, JSON, KiCad, FreeCAD)
-Fill colour	Fyllnadsfärg
-Fill	Fyll
 Fill and stroke	Fyllning och linje
+Fill colour	Fyllnadsfärg
 Fill:	Fyllning:
 Filled	Fylld
 Filled arrow	Fylld pil
@@ -1666,8 +1658,8 @@ Level {} added to building {}; new rooms go onto it	Våning {} tillagd i byggnad
 Level {} of building {}	Plan {} i byggnad {}
 Levels	Våningar
 Library	Bibliotek
-Library saved	Biblioteket sparat
 Library files changed by another program were applied ({}): {}	Biblioteksfiler som ändrats av ett annat program har tillämpats ({}): {}
+Library saved	Biblioteket sparat
 Lighting calculation: the rooms of a level with their luminaires and the calculated illuminance as a map	Belysningsberäkning: rummen på en nivå med sina armaturer och den beräknade belysningsstyrkan som karta
 Lighting data	Belysningsdata
 Lighting results	Belysningsresultat
@@ -1880,8 +1872,8 @@ Name the inspector in the report data first.	Ange först kontrollanten i rapport
 Name, parameters, formulas and page conditions of the project as a template	Projektets namn, parametrar, formler och sidvillkor som mall
 Name; Data Type; Logical Address; Comment – for PLC programming tools	Namn; datatyp; logisk adress; kommentar – för PLC-programmeringsverktyg
 Named copy of this form, for report blocks	Namngiven kopia av det här formuläret, för rapportblock
-Names:	Namn:
 Names as its author	Anger som sin upphovsman
+Names:	Namn:
 Names: letter (identifying letters), n (counter), page, column and row (where the device is placed), joined with &; pad_digits(page, 2) writes page 9 as 09. Without n, a second device in the same place gets .2.	Namn: letter (identifieringsbokstäver), n (räknare), page, column och row (där enheten placeras), sammanfogade med &; pad_digits(page, 2) skriver sida 9 som 09. Utan n får en andra enhet på samma plats .2.
 Names: letter (identifying letters), n (counter), page, column and row (where the main function stands), joined with &	Namn: letter (identifieringsbokstäver), n (räknare), page, column och row (där huvudfunktionen står), sammanfogade med &
 Navigators	Navigatorer
@@ -2080,8 +2072,8 @@ Not taken: the left button alone selects, draws and moves; hold a modifier or us
 Not the shared project: changes are saved locally until it is opened on the project server again	Inte det delade projektet: ändringar sparas lokalt tills det öppnas på projektservern igen
 Not this time	Inte den här gången
 Not working	Inte i drift
-Nothing drawn yet.	Inget ritat ännu.
 Nothing can be written to the project folder: the changes are only in the memory of this program. Keep it open and free space on the drive, allow writing to the folder or restore the connection to it: the program tries again by itself. Or save the project in another place with Save as; if a drawing cannot be read for that, keep the program open until the folder is back.	Inget kan skrivas i projektmappen: ändringarna finns bara i det här programmets minne. Låt det vara öppet och frigör utrymme på enheten, tillåt skrivning i mappen eller återställ anslutningen till den: programmet försöker igen av sig självt. Eller spara projektet på en annan plats med Spara som; om en ritning inte kan läsas för det, låt programmet vara öppet tills mappen är tillbaka.
+Nothing drawn yet.	Inget ritat ännu.
 Nothing exchanged yet.	Inget har utbytts ännu.
 Nothing has changed yet. Operate a device, or Alt+click a wire or a symbol on the page to follow its voltage or current.	Ingenting har ändrats ännu. Manövrera en apparat, eller Alt+klicka på en ledning eller en symbol på sidan för att följa dess spänning eller ström.
 Nothing in the project refers to these items, but they are used by hand or take the place of a built-in item.	Inget i projektet hänvisar till dessa objekt, men de används för hand eller ersätter ett inbyggt objekt.
@@ -2143,8 +2135,8 @@ Only the largest body	Endast den största kroppen
 Only when filled	Endast om ifylld
 Only while the messages are of an earlier state and the project as it is now is analysed	Endast medan meddelandena hör till ett tidigare tillstånd och projektet som det är nu är analyserat
 Only with this value	Endast med detta värde
-Only without this value	Endast utan detta värde
 Only within the structure	Endast inom strukturen
+Only without this value	Endast utan detta värde
 Open a specific project	Öppna ett visst projekt
 Open and save shared projects, lock pages	Öppna och spara delade projekt, lås sidor
 Open archive…	Öppna arkiv…
@@ -2213,7 +2205,6 @@ Open…	Öppna…
 Operate	Manövrera
 Operations / year	Manövrer / år
 Option	Alternativ
-Option {}	Alternativ {}
 Optional	Valfri
 Options	Alternativ
 Orbit direction	Rotationsriktning
@@ -2533,7 +2524,6 @@ Quick fix: one undo step	Snabbkorrigering: ett ångra-steg
 Quick guide	Snabbguide
 Quit	Avsluta
 R/X of the supply	Matningens R/X
-Radius	Radie
 Rail clip, left or top edge	Skenfäste, vänster eller övre kant
 Rail clip, middle	Skenfäste, mitten
 Rail clip, right or bottom edge	Skenfäste, höger eller nedre kant
@@ -2653,15 +2643,12 @@ Renumber pages…	Numrera om sidor…
 Reopen last project	Öppna senaste projektet igen
 Repair project folder	Reparera projektmappen
 Repair {} findings	Reparera {} avvikelser
+Repairing the project folder	Reparerar projektmappen
 Repeat for the group	Upprepa för gruppen
 Repeat per piece	Upprepa per del
 Replace	Ersätt
 Replace all	Ersätt alla
 Replace in the project	Ersätt i projektet
-Repairing the project folder	Reparerar projektmappen
-Repeat	Upprepa
-Replace	Ersätt
-Replace all	Ersätt alla
 Replace part…	Ersätt artikel…
 Replace text	Ersätt text
 Replace with	Ersätt med
@@ -2791,9 +2778,9 @@ Rule set {}	Regelverk {}
 Rule sets and verification	Regelverk och verifiering
 Rules	Regler
 Rules (read only here)	Regler (här skrivskyddade)
+Rules insert macros when their condition holds. Generating replaces the generated pages whose rule gives something else now; option values fill {OPTION} placeholders.	Regler infogar makron när deras villkor är uppfyllt. Generering ersätter de genererade sidor vars regel nu ger något annat; alternativvärden fyller i {OPTION}-platshållare.
 Rules insert page macros when their condition holds. Generating replaces the pages generated before; option values fill {OPTION} placeholders.	Regler infogar sidmakron när deras villkor är uppfyllt. Generering ersätter de tidigare genererade sidorna; alternativvärden fyller i {OPTION}-platshållare.
 Rules of the fields above:	Reglerna för fälten ovan:
-Rules insert macros when their condition holds. Generating replaces the generated pages whose rule gives something else now; option values fill {OPTION} placeholders.	Regler infogar makron när deras villkor är uppfyllt. Generering ersätter de genererade sidor vars regel nu ger något annat; alternativvärden fyller i {OPTION}-platshållare.
 Run	Kör
 Run every change of the assistant without asking	Utför varje ändring från assistenten utan att fråga
 Run the simulation first	Starta simuleringen först
@@ -3195,10 +3182,10 @@ Swing the enclosure door open or shut (door devices and their wires move with it
 Swing the swing frames out of the open cabinet or back in: what is mounted on a frame turns with it, its wires up to the hinge	Sväng ut svängramarna ur det öppna skåpet eller in igen: det som är monterat på en ram vrids med den, dess ledare fram till gångjärnet
 Switch off the check \"{}\"	Stäng av kontrollen \"{}\"
 Switch over	Växla
+Switch the option on	Slå på alternativet
 Switch to Advanced	Växla till Avancerad
 Switch to Basic	Växla till Grundläggande
 Switch ⏷	Växla ⏷
-Switch the option on	Slå på alternativet
 Switched off for this installation ({})	Avstängt för den här installationen ({})
 Switched off on this computer ({})	Avstängt på den här datorn ({})
 Switched-off option	Avstängt alternativ
@@ -3284,7 +3271,6 @@ Text at the symbol	Text vid symbolen
 Text at the symbol changed	Text vid symbolen ändrad
 Text contrast	Textkontrast
 Text offset	Textförskjutning
-Text size	Textstorlek
 Texts in the page scale	Texter i sidans skala
 That project was changed while this question was open.	Det projektet ändrades medan den här frågan var öppen.
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	EPLAN Data Portal erbjuder endast sökning och läsning av artiklar: öppna dataportalfönstret för att lägga till dess artiklar.
@@ -3610,8 +3596,8 @@ Title blocks, report schemes and plot frames shared by all projects on the parts
 Title or standard, e.g. VDE 0100-600	Titel eller standard, t.ex. VDE 0100-600
 To do	Att göra
 To the base form	Till grundformen
-To the rule	Till regeln
 To the element selected first	Efter det först valda elementet
+To the rule	Till regeln
 Toggle corner direction while drawing wires	Växla hörnriktning när ledningar ritas
 Toggle routing around symbols (wire tool)	Växla dragning runt symboler (ledningsverktyg)
 Too bright	För ljust
@@ -3735,9 +3721,8 @@ View buttons	Visningsknappar
 View forward	Nästa vy
 View of the family	Familjens vy
 View {}	Vy {}
-Visible when	Synlig när
 Violated planning rules: {}	Överträdda konstruktionsregler: {}
-Visible	Synligt
+Visible when	Synlig när
 Voltage (line to line)	Spänning (huvudspänning)
 Voltage at maximum power	Spänning vid maximal effekt
 Voltage drop: {} V ({} %)	Spänningsfall: {} V ({} %)
@@ -3892,7 +3877,6 @@ all lines	alla rader
 all, or e.g. -X*, -W1	alla, eller t.ex. -X*, -W1
 all, or e.g. K, Q	alla, eller t.ex. K, Q
 along z	längs z
-always	alltid
 always last	alltid sist
 any	valfritt
 both ends	båda ändarna

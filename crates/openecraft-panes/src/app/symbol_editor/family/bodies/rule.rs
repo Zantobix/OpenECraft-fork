@@ -289,6 +289,12 @@ pub fn changed_in<'a>(b: &Body, row: &'a Row) -> Option<&'a str> {
 /// value or variant only, whatever its shape (TV7 e: a cylinder or an outline turned in one
 /// variant turned it in all); the base form stays.
 pub fn apply_in(bodies: &mut Vec<Body>, op: &BodyOp, chosen: Option<usize>, row: &Row) -> Option<usize> {
+    // TV7 a: every body hidden with the value seen again with it.
+    if let BodyOp::ShowAgainWith(v) = op {
+        let not = format!("!{v}");
+        bodies.iter_mut().for_each(|b| b.when.retain(|t| !t.split('|').all(|x| x == not)));
+        return None;
+    }
     if let BodyOp::Turn(i) | BodyOp::Mirror(i) = *op {
         let turn = matches!(op, BodyOp::Turn(_));
         if let Some((b, v)) = bodies.get_mut(i).and_then(|b| changed_in(b, row).map(|v| (b, v))) {

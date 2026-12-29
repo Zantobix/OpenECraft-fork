@@ -27,8 +27,7 @@ mod drawn;
 pub use drawn::{boxed, filled, hit_seen, previews, seen_prims};
 mod grid;
 pub use grid::grid_menu;
-mod drawing_export;
-pub use drawing_export::{drawing_ask, drawing_size_rows, drawing_stem, picture_source_edit, symbol_dxf_files, DrawingExport};
+pub use super::drawing_export::{drawing_ask, drawing_size_rows, drawing_stem, picture_source_edit, symbol_dxf_files, DrawingExport};
 pub use family::{Doc, Row, View};
 
 /// A connection point with its name (review R38.18): the ring in `ring` (red), the name in

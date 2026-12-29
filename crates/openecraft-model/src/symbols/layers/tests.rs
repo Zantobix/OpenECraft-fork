@@ -209,7 +209,7 @@ fn an_option_gives_a_line_of_a_variant_another_kind_of_line() {
     use super::super::{Dash, LineStyle};
     let original = line(2.0);
     let dotted = LineStyle { width: 0.0, dash: Dash::Dotted };
-    let edited = Prim::Curve { pts: vec![p(2.0, 0.0), p(2.0, 1.0)], handles: vec![[p(2.0, 0.0); 2], [p(2.0, 1.0); 2]], closed: false, fill: false, style: dotted };
+    let edited = Prim::Line { a: p(2.0, 0.0), b: p(2.0, 1.0), dashed: Dash::Dotted, color: None, width: 0.0 };
     let ch = fit(&original, &edited).unwrap();
     assert!(!ch.moves() && ch.style == Some(dotted));
     assert_eq!(apply(&original, &ch), edited);

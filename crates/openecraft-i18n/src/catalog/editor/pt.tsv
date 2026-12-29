@@ -79,8 +79,8 @@ A cable gland for every cable that leaves an enclosure and finds no free gland t
 A cable of the bus type for every connection without cable	Um cabo do tipo do barramento para cada conexão sem cabo
 A cable that leaves an enclosure and finds no free gland gets one of its size: in the roof for a device in the room, in the bottom for the field or a cabinet hanging on the wall	Um cabo que sai de um invólucro e não encontra prensa-cabo livre recebe um do seu tamanho: no teto para um dispositivo na sala, no fundo para o campo ou um invólucro pendurado na parede
 A changed code makes the scheme the project's own; a project template passes it on. Devices keep their tags until they are renamed.	Um código alterado torna o esquema o próprio do projeto; um modelo de projeto o transmite. Os dispositivos mantêm a sua identificação até serem renomeados.
-A click opens the family	Um clique abre a família
 A checkpoint keeps the whole project (pages, devices, parts, settings) without releasing a revision. Releasing a revision keeps it too.	Um ponto de verificação guarda o projeto inteiro (páginas, dispositivos, peças, configurações) sem liberar uma revisão. A liberação de uma revisão também o guarda.
+A click opens the family	Um clique abre a família
 A comparison scheme pairs the objects of projects without a common history by their names and properties. Nothing can be taken over then.	Um esquema de comparação associa os objetos de projetos sem histórico comum pelos nomes e propriedades. Nesse caso, nada pode ser adotado.
 A connection point set as source or target is that end of each of its connections, whatever the project option says	Um ponto de conexão definido como origem ou destino é essa extremidade de cada uma das suas conexões, seja qual for a opção do projeto
 A connection point set as source or target wins; Exchange source and target on a wire turns one connection round.	Um ponto de conexão definido como origem ou destino prevalece; Trocar origem e destino num fio inverte uma conexão.
@@ -157,8 +157,8 @@ Accepted messages ({})	Mensagens aceitas ({})
 Accepted messages that are no longer found disappear; the other messages stay as they are	As mensagens aceitas que não são mais encontradas desaparecem; as outras mensagens ficam como estão
 Active	Ativa
 Actuators on the door	Atuadores na porta
-Add a change by a value	Adicionar uma alteração por um valor
 Add I/O point texts	Adicionar textos de um ponto de E/S
+Add a change by a value	Adicionar uma alteração por um valor
 Add a command	Adicionar um comando
 Add a level	Adicionar nível
 Add a property …	Adicionar uma propriedade …
@@ -280,7 +280,6 @@ Answer the open question first, then drop the project again	Responda primeiro à
 Any project file: its settings, forms, structure, potentials and pages start the new project	Qualquer arquivo de projeto: suas configurações, formulários, estrutura, potenciais e páginas iniciam o novo projeto
 Any variant	Qualquer variante
 Anywhere along the rail	Em qualquer lugar do trilho
-Appearance	Aparência
 Append to the open symbol	Anexar ao símbolo aberto
 Applies to all wires of this connection; automatic numbering keeps manual numbers	Aplica-se a todos os fios desta conexão; a numeração automática mantém os números manuais
 Applies to report pages, the PDF and the print export.	Aplica-se às páginas de relatório, ao PDF e à exportação para impressão.
@@ -306,7 +305,6 @@ As a click on the page: a switch changes over, a push button is pressed for a mo
 As default	Como padrão
 As defined by the check	Conforme definido pela verificação
 As files beside the drawing	Como arquivos ao lado do desenho
-As in the project	Como no projeto
 As set all year	Como definido o ano todo
 As set for the device	Conforme o dispositivo
 As set for the project	Conforme definido no projeto
@@ -467,13 +465,9 @@ Calculations	Cálculos
 Calling {}…	Chamando {}…
 Cancel / select tool / clear selection	Cancelar / selecionar ferramenta / limpar seleção
 Cannot be read: {}	Não pode ser lido: {}
-Card	Cartão
-Cards without station: {}	Cartões sem estação: {}
-Cell temperatures of the strings	Temperaturas de célula das strings
 Cannot be recovered	Não pode ser recuperado
 Cards without station: {}	Cartões sem estação: {}
 Cell temperatures of the strings	Temperaturas de célula das strings
-Centre	Centro
 Centre on horizontal axis	Centralizar no eixo horizontal
 Centre on vertical axis	Centralizar no eixo vertical
 Chain: outgoing points to the next page, incoming points to the previous one	Cadeia: pontos de saída para a página seguinte, pontos de entrada para a anterior
@@ -816,8 +810,6 @@ DXF / DWG…	DXF / DWG…
 DXF import failed: {}	Falha na importação do DXF: {}
 DXF imported as page {}: {} drawing elements, {} texts	DXF importado como página {}: {} elementos de desenho, {} textos
 DXF imported as page {}: {} drawing elements, {} texts (not imported: {})	DXF importado como página {}: {} elementos de desenho, {} textos (não importado: {})
-Dash-dot	Traço-ponto
-Dashed	Tracejado
 Data of the project: {}	Dados do projeto: {}
 Day	Dia
 Daylight	Luz do dia
@@ -848,7 +840,6 @@ Delete device family	Excluir família de equipamentos
 Delete earth electrode	Excluir eletrodo de aterramento
 Delete element	Excluir elemento
 Delete elements	Excluir elementos
-Delete earth electrode	Excluir eletrodo de aterramento
 Delete enclosure	Excluir gabinete
 Delete enclosure {} with everything placed in it?	Excluir o gabinete {} com tudo o que está colocado nele?
 Delete entirely	Excluir por completo
@@ -903,9 +894,8 @@ Deselect	Desmarcar
 Designation side	Lado da designação
 Designations separated by blanks; empty: those of the symbol	Designações separadas por espaços; vazio: as do símbolo
 Destination: each end shows the connection point at the other end	Destino: cada extremidade mostra o ponto de conexão da outra extremidade
-Device box	Caixa de dispositivo
-Device connections	Conexões do equipamento
 Device box with corners	Caixa de dispositivo com cantos
+Device connections	Conexões do equipamento
 Device description (GSDML, ESI)	Descrição de dispositivo (GSDML, ESI)
 Device descriptions	Descrições de dispositivo
 Device descriptions of PROFINET (GSDML) and EtherCAT (ESI) devices	Descrições de dispositivos PROFINET (GSDML) e EtherCAT (ESI)
@@ -1213,10 +1203,9 @@ File name	Nome do arquivo
 File of another system (connector)	Arquivo de outro sistema (conector)
 File {}	Arquivo {}
 Files of other systems (CSV, JSON, KiCad, FreeCAD)	Arquivos de outros sistemas (CSV, JSON, KiCad, FreeCAD)
+Fill and stroke	Preenchimento e contorno
 Fill colour	Cor de preenchimento
 Fill in variables	Preencher variáveis
-Fill	Preencher
-Fill and stroke	Preenchimento e contorno
 Fill:	Preenchimento:
 Filled	Preenchido
 Filled arrow	Seta preenchida
@@ -1686,8 +1675,8 @@ Level {} added to building {}; new rooms go onto it	Piso {} adicionado ao edifí
 Level {} of building {}	Pavimento {} do edifício {}
 Levels	Pavimentos
 Library	Biblioteca
-Library saved	Biblioteca salva
 Library files changed by another program were applied ({}): {}	Arquivos de biblioteca alterados por outro programa foram aplicados ({}): {}
+Library saved	Biblioteca salva
 Lighting calculation: the rooms of a level with their luminaires and the calculated illuminance as a map	Cálculo de iluminação: as salas de um nível com suas luminárias e a iluminância calculada como um mapa
 Lighting data	Dados de iluminação
 Lighting results	Resultados de iluminação
@@ -1900,8 +1889,8 @@ Name the inspector in the report data first.	Indique primeiro o inspetor nos dad
 Name, parameters, formulas and page conditions of the project as a template	Nome, parâmetros, fórmulas e condições de página do projeto como modelo
 Name; Data Type; Logical Address; Comment – for PLC programming tools	Nome; tipo de dados; endereço lógico; comentário – para ferramentas de programação de CLP
 Named copy of this form, for report blocks	Cópia nomeada deste formulário, para blocos de relatório
-Names:	Nomes:
 Names as its author	Indica como autor
+Names:	Nomes:
 Names: letter (identifying letters), n (counter), page, column and row (where the device is placed), joined with &; pad_digits(page, 2) writes page 9 as 09. Without n, a second device in the same place gets .2.	Nomes: letter (letras de identificação), n (contador), page, column e row (onde o dispositivo é colocado), unidos com &; pad_digits(page, 2) escreve a página 9 como 09. Sem n, um segundo dispositivo no mesmo lugar recebe .2.
 Names: letter (identifying letters), n (counter), page, column and row (where the main function stands), joined with &	Nomes: letter (letras de identificação), n (contador), page, column e row (onde está a função principal), unidos com &
 Navigators	Navegadores
@@ -2100,8 +2089,8 @@ Not taken: the left button alone selects, draws and moves; hold a modifier or us
 Not the shared project: changes are saved locally until it is opened on the project server again	Não é o projeto compartilhado: as alterações são salvas localmente até ele ser aberto novamente no servidor de projetos
 Not this time	Agora não
 Not working	Sem funcionar
-Nothing drawn yet.	Nada desenhado ainda.
 Nothing can be written to the project folder: the changes are only in the memory of this program. Keep it open and free space on the drive, allow writing to the folder or restore the connection to it: the program tries again by itself. Or save the project in another place with Save as; if a drawing cannot be read for that, keep the program open until the folder is back.	Não é possível gravar nada na pasta do projeto: as alterações estão apenas na memória deste programa. Mantenha-o aberto e libere espaço na unidade, permita a gravação na pasta ou restabeleça a conexão com ela: o programa tenta novamente por conta própria. Ou salve o projeto em outro lugar com Salvar como; se um desenho não puder ser lido para isso, mantenha o programa aberto até a pasta voltar.
+Nothing drawn yet.	Nada desenhado ainda.
 Nothing exchanged yet.	Nada foi trocado ainda.
 Nothing has changed yet. Operate a device, or Alt+click a wire or a symbol on the page to follow its voltage or current.	Nada mudou ainda. Acione um dispositivo ou use Alt+clique em um fio ou símbolo da página para acompanhar sua tensão ou corrente.
 Nothing in the project refers to these items, but they are used by hand or take the place of a built-in item.	Nada no projeto se refere a estes itens, mas eles são usados manualmente ou substituem um item integrado.
@@ -2163,8 +2152,8 @@ Only the largest body	Somente o maior corpo
 Only when filled	Somente se preenchido
 Only while the messages are of an earlier state and the project as it is now is analysed	Somente enquanto as mensagens forem de um estado anterior e o projeto como está agora estiver analisado
 Only with this value	Somente com este valor
-Only without this value	Somente sem este valor
 Only within the structure	Apenas dentro da estrutura
+Only without this value	Somente sem este valor
 Open a specific project	Abrir um projeto específico
 Open and save shared projects, lock pages	Abrir e salvar projetos compartilhados, bloquear páginas
 Open archive…	Abrir arquivo compactado…
@@ -2233,13 +2222,12 @@ Open…	Abrir…
 Operate	Acionar
 Operations / year	Manobras / ano
 Option	Opção
-Option {}	Opção {}
 Optional	Opcional
 Options	Opções
 Orbit direction	Direção de rotação
 Orbit the 3D view	Orbitar a vista 3D
-Order number pattern	Padrão do número de pedido
 Order	Ordem
+Order number pattern	Padrão do número de pedido
 Ordinary cable	Cabo comum
 Origin	Origem
 Origin of the plant	Origem da instalação
@@ -2558,7 +2546,6 @@ Quick fix: one undo step	Correção rápida: um passo de desfazer
 Quick guide	Guia rápido
 Quit	Sair
 R/X of the supply	R/X da alimentação
-Radius	Raio
 Rail clip, left or top edge	Clipe de trilho, borda esquerda ou superior
 Rail clip, middle	Clipe de trilho, centro
 Rail clip, right or bottom edge	Clipe de trilho, borda direita ou inferior
@@ -2678,15 +2665,12 @@ Renumber pages…	Renumerar páginas…
 Reopen last project	Reabrir o último projeto
 Repair project folder	Reparar a pasta do projeto
 Repair {} findings	Reparar {} constatações
+Repairing the project folder	Reparando a pasta do projeto
 Repeat for the group	Repetir para o grupo
 Repeat per piece	Repetir por peça
 Replace	Substituir
 Replace all	Substituir tudo
 Replace in the project	Substituir no projeto
-Repairing the project folder	Reparando a pasta do projeto
-Repeat	Repetir
-Replace	Substituir
-Replace all	Substituir tudo
 Replace part…	Substituir peça…
 Replace text	Substituir texto
 Replace with	Substituir por
@@ -2816,9 +2800,9 @@ Rule set {}	Conjunto de regras {}
 Rule sets and verification	Conjuntos de regras e verificação
 Rules	Regras
 Rules (read only here)	Regras (somente leitura aqui)
+Rules insert macros when their condition holds. Generating replaces the generated pages whose rule gives something else now; option values fill {OPTION} placeholders.	As regras inserem macros quando sua condição é atendida. A geração substitui as páginas geradas cuja regra agora dá outro resultado; os valores das opções preenchem os espaços reservados {OPTION}.
 Rules insert page macros when their condition holds. Generating replaces the pages generated before; option values fill {OPTION} placeholders.	As regras inserem macros de página quando sua condição é atendida. A geração substitui as páginas geradas anteriormente; os valores das opções preenchem os espaços reservados {OPTION}.
 Rules of the fields above:	Regras dos campos acima:
-Rules insert macros when their condition holds. Generating replaces the generated pages whose rule gives something else now; option values fill {OPTION} placeholders.	As regras inserem macros quando sua condição é atendida. A geração substitui as páginas geradas cuja regra agora dá outro resultado; os valores das opções preenchem os espaços reservados {OPTION}.
 Run	Executar
 Run every change of the assistant without asking	Executar todas as alterações do assistente sem perguntar
 Run the simulation first	Inicie a simulação primeiro
@@ -3222,10 +3206,10 @@ Swing the enclosure door open or shut (door devices and their wires move with it
 Swing the swing frames out of the open cabinet or back in: what is mounted on a frame turns with it, its wires up to the hinge	Girar os quadros basculantes para fora do armário aberto ou de volta: o que está montado num quadro gira com ele, seus fios até a dobradiça
 Switch off the check \"{}\"	Desativar a verificação \"{}\"
 Switch over	Alternar
+Switch the option on	Ativar a opção
 Switch to Advanced	Mudar para Avançado
 Switch to Basic	Mudar para Básico
 Switch ⏷	Alternar ⏷
-Switch the option on	Ativar a opção
 Switched off for this installation ({})	Desativado para esta instalação ({})
 Switched off on this computer ({})	Desativado neste computador ({})
 Switched-off option	Opção desativada
@@ -3312,7 +3296,6 @@ Text at the symbol	Texto no símbolo
 Text at the symbol changed	Texto no símbolo alterado
 Text contrast	Contraste do texto
 Text offset	Deslocamento do texto
-Text size	Tamanho do texto
 Texts in the page scale	Textos na escala da página
 That project was changed while this question was open.	Esse projeto foi alterado enquanto esta pergunta estava aberta.
 The EPLAN Data Portal only offers searching and reading parts: open the data portal window to add its parts.	O EPLAN Data Portal oferece somente pesquisa e leitura de peças: abra a janela do portal de dados para adicionar suas peças.
@@ -3638,8 +3621,8 @@ Title blocks, report schemes and plot frames shared by all projects on the parts
 Title or standard, e.g. VDE 0100-600	Título ou norma, p. ex. VDE 0100-600
 To do	A fazer
 To the base form	Para a forma base
-To the rule	Para a regra
 To the element selected first	Pelo primeiro elemento selecionado
+To the rule	Para a regra
 Toggle corner direction while drawing wires	Alternar a direção do canto ao desenhar fios
 Toggle routing around symbols (wire tool)	Alternar roteamento em volta dos símbolos (ferramenta de fio)
 Too bright	Claro demais
@@ -3763,9 +3746,8 @@ View buttons	Botões de visualização
 View forward	Próxima visualização
 View of the family	Vista da família
 View {}	Vista {}
-Visible when	Visível quando
 Violated planning rules: {}	Regras de projeto violadas: {}
-Visible	Visível
+Visible when	Visível quando
 Voltage (line to line)	Tensão (entre fases)
 Voltage at maximum power	Tensão na potência máxima
 Voltage drop: {} V ({} %)	Queda de tensão: {} V ({} %)
@@ -3924,7 +3906,6 @@ all lines	todas as linhas
 all, or e.g. -X*, -W1	todos, ou por exemplo, -X*, -W1
 all, or e.g. K, Q	todas ou, por exemplo, K, Q
 along z	ao longo de z
-always	sempre
 always last	sempre a última
 any	qualquer
 applies always	vale sempre
@@ -3985,7 +3966,6 @@ equal	igual
 exactly one	exatamente um
 exactly one / at most one	exatamente um / no máximo um
 exactly one · default: {}	exatamente um · padrão: {}
-female	fêmea
 from	de
 from the definition point on page {}	do ponto de definição na página {}
 from the parts	das peças
@@ -4034,8 +4014,8 @@ no electrical data of the module	sem dados elétricos do módulo
 no rooms	nenhuma sala
 no valid levels	sem pavimentos válidos
 no wires	sem fios
-not applied yet	ainda não aplicado
 none (pinned to {})	nenhuma (fixado em {})
+not applied yet	ainda não aplicado
 not defined	não definido
 not equal	diferente
 not in the P&ID	não está no P&ID
@@ -4043,8 +4023,8 @@ not in the library	não está na biblioteca
 not in the schematic	não está no esquema elétrico
 not numbered	não numerado
 not of this layer	não desta camada
-not saved	não salvo
 not on it any more	não está mais nele
+not saved	não salvo
 not translated into {}	não traduzido para {}
 not {}	não {}
 nothing (new family)	nada (nova família)
@@ -4142,9 +4122,8 @@ yes/no	sim/não
 {} (standard {})	{} (norma {})
 {} (subproject of {})	{} (subprojeto de {})
 {} (template of the user)	{} (modelo do usuário)
-{} (unknown)	{} (desconhecido)
-{} (unused)	{} (não usado)
 {} (uncertain)	{} (incerto)
+{} (unknown)	{} (desconhecido)
 {} ({} open)	{} ({} abertos)
 {} / {} mm  (column {})	{} / {} mm  (coluna {})
 {} PLC function texts updated	{} textos de função de CLP atualizados

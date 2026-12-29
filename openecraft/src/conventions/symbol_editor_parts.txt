@@ -23,6 +23,5 @@ crates/openecraft-panes/src/app/symbol_editor/family/expert.rs Target:: 22
 crates/openecraft-panes/src/app/symbol_editor/family/expert.rs View:: 1
 crates/openecraft-panes/src/app/symbol_editor/family/overview.rs Color32:: 1
 crates/openecraft-panes/src/app/symbol_editor/family/overview.rs View:: 2
-openecraft/src/app/insert_center_ui.rs View:: 2
 openecraft/src/app/symbol_editor.rs Level:: 16
 openecraft/src/app/symbol_editor.rs View:: 36

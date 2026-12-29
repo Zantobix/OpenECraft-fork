@@ -43,6 +43,7 @@ Approve	Jóváhagyás
 Approvers	Jóváhagyók
 Archive	Archívum
 Area	Terület
+As in the project	Ahogy a projektben
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Mint minden webhelynél, az oldalt kiszolgáló szerver megkapja az Ön eszközének IP-címét, hogy válaszolni tudjon.
 Aspect	Aspektus
 At rest	Nyugalomban
@@ -126,6 +127,7 @@ Coding: {}	Kódolás: {}
 Coil voltage	Tekercsfeszültség
 Collision class	Ütközési osztály
 Colour	Szín
+Combination	Egyesítés
 Comment	Megjegyzés
 Commercial data	Kereskedelmi adatok
 Compacting the database…	Az adatbázis tömörítése…
@@ -378,7 +380,6 @@ Item ids (default: the whole page)	Elemazonosítók (alapértelmezés: a teljes 
 Items	Elemek
 Its MPP tracker (input), from 1	Az MPP-követője (bemenet), 1-től
 Job	Megbízás
-Join	Egyesítés
 Join the Discord server	Csatlakozz a Discord-szerverhez
 Jumper	Áthidalás
 Key	Kulcs
@@ -601,6 +602,7 @@ OpenECraft	OpenECraft
 OpenECraft comes without warranty. Its calculations and checks support the planning; a qualified person has to verify the results against the standards and regulations that apply.	Az OpenECraft garancia nélkül érhető el. Számításai és ellenőrzései a tervezést segítik; az eredményeket szakképzett személynek kell ellenőriznie a vonatkozó szabványok és előírások szerint.
 Opening	Nyílás
 Operating pressure	Üzemi nyomás
+Option {}	Opció {}
 Option {}: {} is not one of its choices	{} opció: a(z) {} nem tartozik a választható értékei közé
 Order number	Rendelési szám
 Orientation	Tájolás
@@ -791,7 +793,6 @@ Required	Előírt
 Required illuminance	Előírt megvilágítás
 Required uniformity	Előírt egyenletesség
 Reserve	Tartalék
-Reset filter	Szűrő alaphelyzetbe állítása
 Resistor	Ellenállás
 Resolution	Felbontás
 Responsible for the content	A tartalomért felelős
@@ -876,11 +877,9 @@ Site	Telek
 Site plan	Helyszínrajz
 Size	Méret
 Size (mm)	Méret (mm)
-Smallest illuminance	Legkisebb megvilágítás
-Socket outlet	Csatlakozóaljzat
-Socket side	Hüvelyoldal
 Slot	Hasíték
 Smallest illuminance	Legkisebb megvilágítás
+Socket outlet	Csatlakozóaljzat
 Solenoid not linked	A mágnestekercs nincs kapcsolva
 Solid	Folytonos
 Sort by	Rendezés
@@ -937,8 +936,8 @@ Test instrument	Mérőműszer
 Test instruments (IEC 61557)	Mérőműszerek (IEC 61557)
 Tested by	Vizsgálta
 Text	Szöveg
-Text size	Szövegméret
 Text height in mm	Szövegmagasság mm-ben
+Text size	Szövegméret
 Text to find	Keresendő szöveg
 Texts	Szövegek
 The PLC plugin is switched off	A PLC-bővítmény ki van kapcsolva
@@ -972,7 +971,6 @@ The reference point of the plot has no latitude and longitude: the sun cannot be
 The required values are not reached	Az előírt értékek nincsenek elérve
 The required values are reached	Az előírt értékek el vannak érve
 The sign-in was cancelled	A bejelentkezés megszakadt
-The symbol is placed in the project	A szimbólum használatban van a projektben
 The template has no parameter {}	A sablonnak nincs {} paramétere
 There is a connection symbol at this point already	Ezen a ponton már van kapcsolati szimbólum
 Thermal	Hőtechnika
@@ -1043,6 +1041,7 @@ Value	Érték
 Variant	Változat
 Variant of the macro (default: its first)	A makró változata (alapértelmezés: az első)
 Version	Verzió
+Vertical alignment	Függőleges igazítás
 View	Nézet
 Viewer	Megtekintő
 Visible	Látható
@@ -1082,12 +1081,11 @@ always	mindig
 approved	jóváhagyva
 bonded	bekötve
 built-in	beépített
-file or folder not found	a fájl vagy mappa nem található
-is none of	egyike sem ezeknek
-is one of	ezek egyike
 female	hüvely
 file or folder not found	a fájl vagy mappa nem található
 git {} failed: {}	A git {} sikertelen: {}
+is none of	egyike sem ezeknek
+is one of	ezek egyike
 landscape	fekvő
 left	balra
 male	tű
