@@ -113,30 +113,13 @@ fn list_stored(prj: &Project, a: &Args) -> Result<Value, String> {
 fn set_stored(prj: &mut Project, a: &Args) -> Result<Value, String> {
     let kind = stored_kind(a.req("kind"))?;
     let key = a.req("key").trim();
-    let Some(mut me) = item_numbers::item(prj, kind, key) else {
+    let Some(me) = item_numbers::item(prj, kind, key) else {
         return Err(crate::coded(crate::ErrorKind::NotFound, match kind {
             "symbol" => tr_fmt!("No project symbol {}", key),
             _ => tr_fmt!("No project function definition {}", key),
         }));
     };
-    let text = a.req("number").trim();
-    let schemes = item_numbers::schemes(prj);
-    let number = if text.is_empty() { String::new() } else { item_numbers::parse_stored(&schemes, kind, text)?.to_string() };
-    if !number.is_empty() {
-        // The problems the number adds to those of the others: with it last, they come last.
-        let mut items = item_numbers::stored(prj);
-        items.retain(|i| !(i.kind == me.kind && i.key == me.key));
-        let before = item_numbers::problems(&schemes, &items).len();
-        me.number.clone_from(&number);
-        items.push(me);
-        if let Some(problem) = item_numbers::problems(&schemes, &items).get(before) {
-            return Err(problem.message());
-        }
-    }
-    match kind {
-        "symbol" => prj.symbols.iter_mut().filter(|u| u.key == key).for_each(|u| u.number.clone_from(&number)),
-        _ => prj.property_db.functions.iter_mut().filter(|d| d.key == key).for_each(|d| d.number.clone_from(&number)),
-    }
+    let number = item_numbers::set_stored(prj, &me, a.req("number"))?;
     Ok(json!({ "kind": kind, "key": key, "number": (!number.is_empty()).then_some(number) }))
 }
 

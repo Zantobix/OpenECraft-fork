@@ -368,6 +368,7 @@ Additional power loss	Zusätzliche Verlustleistung	Puissance dissipée suppléme
 Address of the repository	Adresse des Repositorys	Adresse du dépôt	Dirección del repositorio
 Address or path of the plugin	Adresse oder Pfad des Plugins	Adresse ou chemin du plugin	Dirección o ruta del plugin
 Address scheme	Adressschema	Schéma d'adressage	Esquema de direcciones
+Address, description and location of the next I/O point of the card, side by side	Adresse, Beschreibung und Ort des nächsten E/A-Punkts der Karte nebeneinander	Adresse, description et emplacement du point d’E/S suivant de la carte, côte à côte	Dirección, descripción y ubicación del siguiente punto de E/S de la tarjeta, uno al lado del otro
 Addresses and sign-in of the servers are set in their panes:	Adressen und Anmeldung der Server werden in ihren Fenstern eingestellt:	Les adresses et la connexion des serveurs se règlent dans leurs panneaux :	Las direcciones y el inicio de sesión de los servidores se ajustan en sus paneles:
 Adds / replaces all parts of the local database on the server	Fügt alle Artikel der lokalen Datenbank auf dem Server hinzu / ersetzt sie	Ajoute / remplace tous les articles de la base locale sur le serveur	Añade / reemplaza en el servidor todos los artículos de la base de datos local
 Adds a line type to the line-type table of the project	Fügt der Linientyptabelle des Projekts einen Linientyp hinzu	Ajoute un type de trait à la table des types de trait du projet	Añade un tipo de línea a la tabla de tipos de línea del proyecto
@@ -5998,6 +5999,7 @@ What the elements are placed from	Wovon aus die Elemente platziert werden	Ce à 
 What the family holds itself instead of taking it over from its base family; the arrow takes one back	Was die Familie selbst festlegt, statt es von der Basisfamilie zu übernehmen; der Pfeil nimmt es zurück	Ce que la famille définit elle-même au lieu de le reprendre de sa famille de base ; la flèche l'annule	Lo que la familia define ella misma en lugar de tomarlo de su familia base; la flecha lo deshace
 What the merge would find cannot be told. Nothing was changed yet	Was der Merge finden würde, lässt sich nicht sagen. Noch wurde nichts geändert	Impossible de dire ce que la fusion trouverait. Rien n'a encore été modifié	No se puede saber qué encontraría la fusión. Aún no se ha cambiado nada
 What the rules hide with these values stays on the drawing area, pale and dashed, so that it can be chosen	Was die Regeln mit diesen Werten ausblenden, bleibt blass auf der Zeichenfläche, damit man es wählen kann	Ce que les règles masquent avec ces valeurs reste pâle sur la zone de dessin, pour pouvoir le choisir	Lo que las reglas ocultan con estos valores queda pálido en el área de dibujo, para poder elegirlo
+What the tool draws next	Was das Werkzeug als Nächstes zeichnet	Ce que l’outil dessine ensuite	Lo que la herramienta dibuja a continuación
 What the values hide stays on the drawing area, pale and dashed, so that it can be chosen	Was die Werte ausblenden, bleibt blass und gestrichelt auf der Zeichenfläche, damit man es wählen kann	Ce que les valeurs masquent reste pâle et en tirets sur la zone de dessin, pour pouvoir le choisir	Lo que ocultan los valores queda pálido y discontinuo en el área de dibujo, para poder elegirlo
 What this family does differently from its base	Was diese Familie anders macht als die Basis	Ce que cette famille fait autrement que sa base	Lo que esta familia hace distinto de su base
 What this family does differently from its base, each with an arrow back.	Was diese Familie anders macht als ihre Basis, jeweils mit einem Pfeil zurück.	Ce que cette famille fait autrement que sa base, chaque fois avec une flèche de retour.	Lo que esta familia hace distinto de su base, cada cosa con una flecha de vuelta.
@@ -6225,6 +6227,7 @@ click on the model where the connection goes	auf das Modell klicken, wo der Ansc
 click the first point	den ersten Punkt anklicken	cliquer le premier point	hacer clic en el primer punto
 click the next point; double click or Enter ends it	den nächsten Punkt anklicken; Doppelklick oder Eingabe beendet	cliquer le point suivant ; double-clic ou Entrée termine	hacer clic en el punto siguiente; doble clic o Intro termina
 click the second point (right click: cancel)	den zweiten Punkt anklicken (Rechtsklick: abbrechen)	cliquer le deuxième point (clic droit : annuler)	hacer clic en el segundo punto (clic derecho: cancelar)
+click the side of the semicircle	die Seite des Halbkreises anklicken	cliquer sur le côté du demi-cercle	hacer clic en el lado del semicírculo
 click where it goes	dort klicken, wo es hinkommt	cliquer à l'endroit voulu	hacer clic donde va
 click: go to this view; drag: turn it, wheel: zoom	Klick: zu dieser Ansicht wechseln; ziehen: drehen, Rad: zoomen	clic : aller à cette vue ; glisser : tourner, molette : zoomer	clic: ir a esta vista; arrastrar: girar, rueda: ampliar
 colour picker	Farbwähler	sélecteur de couleur	selector de color
@@ -6241,6 +6244,7 @@ description	Beschreibung	description	descripción
 device centre	Gerätemitte	centre de l'appareil	centro del equipo
 different symbols	verschiedenen Symbolen	des symboles différents	símbolos distintos
 different: taking over replaces it	verschieden: Übernehmen ersetzt es	différent : la reprise le remplace	diferente: adoptar lo reemplaza
+drag a text to move it, its round handle to turn it; Esc ends	einen Text ziehen, um ihn zu verschieben, seinen runden Griff, um ihn zu drehen; Esc beendet	faire glisser un texte pour le déplacer, sa poignée ronde pour le tourner ; Échap termine	arrastrar un texto para moverlo, su asa redonda para girarlo; Esc termina
 drag an arrow or the body to move it	einen Pfeil oder den Körper ziehen, um ihn zu verschieben	glisser une flèche ou le corps pour le déplacer	arrastrar una flecha o el cuerpo para moverlo
 drag it to move it or change it in the properties; Esc chooses nothing	ziehen, um es zu verschieben, oder in den Eigenschaften ändern; Esc wählt nichts	faire glisser pour le déplacer ou le modifier dans les propriétés ; Échap ne choisit rien	arrastrar para moverlo o cambiarlo en las propiedades; Esc no elige nada
 e.g. 1.5 mm²	z. B. 1,5 mm²	p. ex. 1,5 mm²	p. ej. 1,5 mm²
