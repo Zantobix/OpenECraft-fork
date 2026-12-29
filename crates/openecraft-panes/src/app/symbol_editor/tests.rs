@@ -685,3 +685,17 @@ fn several_elements_are_aligned_to_the_first_chosen_and_distributed_evenly() {
     // Distribute needs three, Align two: the rows are offered from then on (menu `align_menus`).
     assert_eq!((ALIGNS.len(), DISTRIBUTES.len()), (6, 4));
 }
+
+#[test]
+fn an_arrow_at_the_edge_points_to_a_selection_outside_the_view() {
+    // O12 (concept 0.7, R45.1).
+    let rect = egui::Rect::from_min_size(pos2(0.0, 0.0), vec2(400.0, 300.0));
+    let inside = egui::Rect::from_min_size(pos2(100.0, 100.0), vec2(20.0, 20.0));
+    assert!(edge_arrow(rect, inside).is_none(), "seen: no arrow");
+    let right = egui::Rect::from_min_size(pos2(900.0, 140.0), vec2(20.0, 20.0));
+    let (at, dir) = edge_arrow(rect, right).expect("an arrow");
+    assert!((at.x - 386.0).abs() < 0.5 && dir.x > 0.9, "{at:?} {dir:?}");
+    let above = egui::Rect::from_min_size(pos2(190.0, -500.0), vec2(20.0, 20.0));
+    let (at, dir) = edge_arrow(rect, above).expect("an arrow");
+    assert!((at.y - 14.0).abs() < 0.5 && dir.y < -0.9, "{at:?} {dir:?}");
+}

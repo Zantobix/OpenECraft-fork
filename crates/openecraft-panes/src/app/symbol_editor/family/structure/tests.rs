@@ -124,3 +124,21 @@ fn a_grey_element_picked_is_marked_in_the_structure_too() {
     assert!(ghost_at(Some(&on_variant), &u, Some(0), Some(2)));
     assert!(!ghost_at(None, &u, None, Some(2)));
 }
+
+#[test]
+fn a_list_with_groups_is_arranged_by_its_groups_or_by_condition() {
+    // O22 (Mock e41): by groups at first; the choice is kept for the list.
+    let ctx = egui::Context::default();
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+        assert!(by_groups(ui, "list"), "by groups at first");
+        filter_bar(ui, "list", &[Filter::All], Some((true, "tip")));
+    });
+    out.textures_delta.clear();
+    ctx.data_mut(|d| d.insert_temp(arrange_id("list"), false));
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+        filter_bar(ui, "list", &[Filter::All], Some((true, "tip")));
+        assert!(!by_groups(ui, "list"), "by condition, kept");
+        assert!(by_groups(ui, "other"), "another list keeps its own");
+    });
+    out.textures_delta.clear();
+}

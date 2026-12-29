@@ -520,3 +520,37 @@ fn a_number_that_takes_a_formula_is_a_field_for_a_formula_from_its_level_on() {
         assert_eq!(value, "1.5*count", "the formula with its point is kept");
     }
 }
+
+#[test]
+fn a_right_click_on_a_field_opens_its_menu_and_a_click_elsewhere_closes_it() {
+    // O41 (Mock e38): "Add at a value ›" on the field of a property.
+    let ctx = egui::Context::default();
+    let schema = Schema::builtin();
+    let (l, v) = (*schema.level("expert").unwrap(), *schema.view("model").unwrap());
+    let get = |_: &str| "1; 2; 3".to_string();
+    let frame = |events: Vec<egui::Event>, opened: &mut bool| {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(600.0, 400.0))), events, ..Default::default() };
+        let mut out = ctx.run_ui(input, |ui| {
+            let mut menu = |ui: &mut egui::Ui, p: &Prop, _: &str| {
+                *opened = true;
+                ui.label(p.key);
+            };
+            rows(ui, (&schema, ElementKind::Body, &l, &v), &[openecraft_parts::rules::AT], &get, (&|_| None, &|_| None), Extra { menu: Some(&mut menu), ..Default::default() });
+        });
+        out.textures_delta.clear();
+    };
+    let mut opened = false;
+    frame(Vec::new(), &mut opened);
+    assert!(!opened, "closed at first");
+    let at = egui::pos2(20.0, 12.0);
+    let click = |button, pressed| egui::Event::PointerButton { pos: at, button, pressed, modifiers: Default::default() };
+    frame(vec![egui::Event::PointerMoved(at), click(egui::PointerButton::Secondary, true), click(egui::PointerButton::Secondary, false)], &mut opened);
+    frame(Vec::new(), &mut opened);
+    assert!(opened, "opened by a right click on the row");
+    let away = egui::pos2(500.0, 380.0);
+    let press = |pressed| egui::Event::PointerButton { pos: away, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
+    frame(vec![egui::Event::PointerMoved(away), press(true), press(false)], &mut opened);
+    opened = false;
+    frame(Vec::new(), &mut opened);
+    assert!(!opened, "closed by a click elsewhere");
+}

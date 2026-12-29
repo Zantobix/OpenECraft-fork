@@ -344,3 +344,41 @@ fn a_built_in_symbol_is_copied_into_the_project_for_all_its_placements_and_opene
     assert!(app.symed.from_project.contains(&copy), "its changes go back into the project");
     assert_eq!(openecraft_core::symlib::usage(&app.session.prj, &copy), n, "all placements drawn with the copy");
 }
+
+/// The texts of `shapes`, nested ones too.
+fn texts_of(shapes: &[egui::epaint::ClippedShape]) -> Vec<String> {
+    fn walk(s: &egui::Shape, out: &mut Vec<String>) {
+        match s {
+            egui::Shape::Text(t) => out.push(t.galley.text().to_string()),
+            egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, out)),
+            _ => {}
+        }
+    }
+    let mut out = Vec::new();
+    shapes.iter().for_each(|c| walk(&c.shape, &mut out));
+    out
+}
+
+#[test]
+fn no_two_fields_of_the_family_editor_share_an_id() {
+    // Mouse finding P26: the lists Potential and Direction of all connections had one id (the
+    // key of the property), egui marked them red. In general: every family, every row and view
+    // of the editor is drawn without a clash of widget ids.
+    let ctx = egui::Context::default();
+    ctx.options_mut(|o| o.warn_on_id_clash = true);
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    let keys: Vec<String> = openecraft_core::families::all(&app.library.prj).iter().map(|f| f.key.clone()).collect();
+    assert!(keys.len() >= 5);
+    for key in keys {
+        for (row, view) in [(Row::Family, View::Schematic), (Row::Base, View::Schematic), (Row::Base, View::Plan), (Row::Base, View::Model)] {
+            app.symed.doc = Doc::Family(key.clone());
+            (app.symed.row, app.symed.view, app.symed.props) = (row.clone(), view, true);
+            for _ in 0..3 {
+                let out = ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1600.0, 1400.0))), ..Default::default() }, |ui| app.symbol_editor_body(ui));
+                let clash: Vec<String> = texts_of(&out.shapes).into_iter().filter(|t| t.contains(" use of ") && t.contains(" ID ")).collect();
+                assert!(clash.is_empty(), "{key} {row:?} {view:?}: {clash:?}");
+                out.drop_without_applying_deltas();
+            }
+        }
+    }
+}

@@ -163,6 +163,7 @@ Connection point index {} is out of range	Liitäntäpisteen indeksi {} on sallit
 Connection point {}	Liitäntäpiste {}
 Connection points	Liitäntäpisteet
 Connection points: {}	Liitäntäpisteet: {}
+Connection {}	Yhteys {}
 Connections	Yhteydet
 Connector	Liitin
 Contact image	Kosketinkuvio

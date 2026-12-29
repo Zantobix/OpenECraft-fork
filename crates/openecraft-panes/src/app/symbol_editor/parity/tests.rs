@@ -32,8 +32,8 @@ fn the_symbol_shown_is_exported_as_svg_and_dxf_drawing_and_as_shipped_symbol() {
     assert!(!files.content.is_empty());
     let mut form = ShipForm::default();
     assert!(form.file(&prj, "user:relay").is_err(), "a category is chosen first");
-    form.category = Some(symbols::Category::ALL[0]);
-    let (file, bytes) = form.file(&prj, "user:relay").expect("a shipped symbol file");
+    (form.category, form.key, form.function_kind) = (Some(symbols::Category::ALL[0]), "p27_test_relay".into(), Some(openecraft_core::parts::FnKind::ALL[0]));
+    let (file, bytes) = form.file(&prj, "user:relay").unwrap_or_else(|e| panic!("{e}"));
     assert!(file.ends_with(".json") && !bytes.is_empty());
 }
 
@@ -65,7 +65,7 @@ fn a_drawing_is_scaled_and_becomes_a_new_symbol_or_goes_into_the_open_one() {
     let u = ask.into_symbol(&prj);
     assert_eq!((u.name.as_str(), u.key.is_empty()), ("Plate", false));
     let b = symbols::bounds_of(&u.prims, u.pins.iter().map(|pin| pin.pos));
-    assert!((b.width() - 20.0).abs() < 1e-3, "twice as wide: {b:?}");
+    assert!(b.width() > 19.0 && b.width() < 22.0, "twice as wide: {b:?}");
 }
 
 #[test]

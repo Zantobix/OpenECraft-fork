@@ -316,6 +316,7 @@ Add a spare terminal	Reserveklemme hinzufügen	Ajouter une borne de réserve	Añ
 Add a standard	Norm hinzufügen	Ajouter une norme	Añadir una norma
 Add a target language to translate the project texts.	Fügen Sie eine Zielsprache hinzu, um die Projekttexte zu übersetzen.	Ajoutez une langue cible pour traduire les textes du projet.	Añada un idioma de destino para traducir los textos del proyecto.
 Add an AI service	KI-Dienst hinzufügen	Ajouter un service IA	Añadir un servicio de IA
+Add at a value	Wert bei … hinzufügen	Ajouter à une valeur	Añadir en un valor
 Add binding	Bindung hinzufügen	Ajouter une liaison	Añadir enlace
 Add column	Spalte hinzufügen	Ajouter une colonne	Añadir columna
 Add combination	Kombination hinzufügen	Ajouter une combinaison	Añadir combinación
@@ -388,6 +389,7 @@ Adds up the prices per currency in the total row below the last row of the repor
 Adds user defined properties, function definitions and schemes of a property library file	Fügt benutzerdefinierte Eigenschaften, Funktionsdefinitionen und Schemata einer Eigenschaftsbibliothek hinzu	Ajoute les propriétés utilisateur, définitions de fonction et schémas d'un fichier de bibliothèque de propriétés	Añade las propiedades de usuario, definiciones de función y esquemas de un archivo de biblioteca de propiedades
 Advanced shows the layers, Expert the conditions of each element.	Fortgeschritten zeigt die Ebenen, Experte die Bedingungen jedes Elements.	Avancé montre les calques, Expert les conditions de chaque élément.	Avanzado muestra las capas, Experto las condiciones de cada elemento.
 Affected pages ({})	Betroffene Seiten ({})	Pages concernées ({})	Páginas afectadas ({})
+Affected: {} elements	Betroffen: {} Elemente	Concernés : {} éléments	Afectados: {} elementos
 After	Nachher	Après	Después
 After the page (page 20: 2001)	Nach der Seite (Seite 20: 2001)	D'après la page (page 20 : 2001)	Según la página (página 20: 2001)
 After: {}	Nachher: {}	Après : {}	Después: {}
@@ -525,6 +527,7 @@ Arc	Bogen	Arc	Arco
 Archive and version	Archiv und Version	Archive et version	Archivo y versión
 Archive project…	Projekt archivieren…	Archiver le projet…	Archivar proyecto…
 Arrange	Anordnen	Disposer	Distribuir
+Arrange:	Ordnen:	Classer :	Ordenar:
 Arrangement of {}	Anordnung von {}	Disposition de {}	Disposición de {}
 Array	Feld	Champ	Campo
 Arrow at the end	Pfeil am Ende	Flèche à la fin	Flecha al final
@@ -740,6 +743,8 @@ Bus system	Bussystem	Système de bus	Sistema de bus
 Bus systems	Bussysteme	Systèmes de bus	Sistemas de bus
 Bus topology	Bustopologie	Topologie de bus	Topología de bus
 Busbar systems in the duct and rail totals	Sammelschienensysteme in den Summen der Kanäle und Schienen	Systèmes de barres dans les totaux des goulottes et rails	Sistemas de pletinas en los totales de canaletas y carriles
+By condition	Nach Bedingung	Par condition	Por condición
+By groups	Nach Gruppen	Par groupes	Por grupos
 By placement: the end placed first	Nach Platzierung: das zuerst platzierte Ende	Par placement : l'extrémité placée en premier	Por colocación: el extremo colocado primero
 By tag order: the end whose device tag comes first	Nach BMK-Reihenfolge: das Ende, dessen BMK zuerst kommt	Par ordre des repères : l'extrémité dont le repère vient en premier	Por orden de identificación: el extremo cuya identificación va primero
 Byte order mark	Byte-Order-Mark	Marque d'ordre des octets	Marca de orden de bytes
@@ -806,6 +811,7 @@ Changed by another user before you got the lock	Von einem anderen Benutzer geän
 Changed by another user in the meantime: {}. Your version is kept in the Project server pane.	Inzwischen von einem anderen Benutzer geändert: {}. Ihre Fassung bleibt im Bereich Projektserver erhalten.	Modifié entre-temps par un autre utilisateur : {}. Votre version est conservée dans le volet Serveur de projets.	Modificado mientras tanto por otro usuario: {}. Su versión se conserva en el panel Servidor de proyectos.
 Changed by this value	Durch diesen Wert geändert	Modifié par cette valeur	Cambiado por este valor
 Changed cells of a CSV or Excel file exported here (rows by their key)	Geänderte Zellen einer hier exportierten CSV- oder Excel-Datei (Zeilen über ihren Schlüssel)	Cellules modifiées d'un fichier CSV ou Excel exporté ici (lignes par leur clé)	Celdas cambiadas de un archivo CSV o Excel exportado aquí (filas por su clave)
+Changed in the value edited	Im bearbeiteten Wert geändert	Modifié dans la valeur éditée	Cambiado en el valor editado
 Changed message levels ({})	Geänderte Meldungsstufen ({})	Niveaux de message modifiés ({})	Niveles de mensaje cambiados ({})
 Changed on both sides	Auf beiden Seiten geändert	Modifié des deux côtés	Cambiado en ambos lados
 Changed on both sides, no history	Auf beiden Seiten geändert, ohne Historie	Modifié des deux côtés, sans historique	Cambiado en ambos lados, sin historial
@@ -1433,6 +1439,7 @@ Delete variant	Variante löschen	Supprimer la variante	Eliminar variante
 Delete what is chosen	Gewähltes löschen	Supprimer ce qui est choisi	Eliminar lo elegido
 Delete what is chosen; on macOS Backspace too	Löscht, was gewählt ist; unter macOS auch die Rücktaste	Supprimer ce qui est choisi ; sous macOS aussi la touche Retour arrière	Borrar lo elegido; en macOS también la tecla Retroceso
 Delete zone	Zone löschen	Supprimer la zone	Eliminar zona
+Delete {}?	{} löschen?	Supprimer {} ?	¿Eliminar {}?
 Deleted	Gelöscht	Supprimé	Eliminado
 Deleted by {} on {}	Gelöscht von {} am {}	Supprimé par {} le {}	Eliminado por {} el {}
 Deleted completely: {} items of the layout, {} functions on the pages	Vollständig gelöscht: {} Elemente des Aufbaus, {} Funktionen auf den Seiten	Supprimé entièrement : {} éléments de l'implantation, {} fonctions sur les pages	Eliminado por completo: {} elementos del diseño, {} funciones en las páginas
@@ -1840,6 +1847,7 @@ Evenness	Größte zu kleinste	Plus grand sur plus petit	Mayor entre menor
 Every change of the assistant is an undo step of its own	Jede Änderung des Assistenten ist ein eigener Rückgängig-Schritt	Chaque modification de l'assistant est une étape d'annulation à part	Cada cambio del asistente es un paso de deshacer propio
 Every command of the editor and of the plugins by name	Jeder Befehl des Editors und der Plugins nach Namen	Toutes les commandes de l'éditeur et des plugins par leur nom	Todos los comandos del editor y de los plugins por nombre
 Every connection gets one number for all its wires; the two sides of a terminal are separate connections.	Jede Verbindung erhält eine Nummer für alle ihre Leitungen; die beiden Seiten einer Klemme sind getrennte Verbindungen.	Chaque liaison reçoit un numéro pour tous ses fils ; les deux côtés d'une borne sont des liaisons distinctes.	Cada conexión recibe un número para todos sus hilos; los dos lados de un borne son conexiones distintas.
+Every element under its condition, its group only a mark	Jedes Element unter seiner Bedingung, seine Gruppe nur als Marke	Chaque élément sous sa condition, son groupe seulement comme repère	Cada elemento bajo su condición, su grupo solo como marca
 Every file the repair changes is copied beside the project folder first. All other files stay as they are.	Jede Datei, die die Reparatur ändert, wird zuerst neben den Projektordner kopiert. Alle anderen Dateien bleiben, wie sie sind.	Chaque fichier que la réparation modifie est d'abord copié à côté du dossier de projet. Tous les autres fichiers restent tels quels.	Cada archivo que cambia la reparación se copia antes junto a la carpeta del proyecto. Los demás archivos se quedan como están.
 Every group on pages of its own	Jede Gruppe auf eigenen Seiten	Chaque groupe sur ses propres pages	Cada grupo en sus propias páginas
 Every item of the scope that meets the conditions must meet the requirement.	Jedes Element des Bereichs, das die Bedingungen erfüllt, muss die Anforderung erfüllen.	Chaque élément de la portée qui remplit les conditions doit remplir l'exigence.	Cada elemento del ámbito que cumple las condiciones debe cumplir el requisito.
@@ -3257,6 +3265,7 @@ Nothing drawn yet.	Noch nichts gezeichnet.	Rien n'est encore dessiné.	Aún no h
 Nothing exchanged yet.	Noch nichts ausgetauscht.	Rien n'a encore été échangé.	Todavía no se ha intercambiado nada.
 Nothing has changed yet. Operate a device, or Alt+click a wire or a symbol on the page to follow its voltage or current.	Noch hat sich nichts geändert. Ein Betriebsmittel betätigen oder mit Alt+Klick auf einen Draht oder ein Symbol der Seite dessen Spannung oder Strom verfolgen.	Rien n'a encore changé. Actionnez un appareil, ou faites Alt+clic sur un fil ou un symbole de la page pour suivre sa tension ou son courant.	Todavía no ha cambiado nada. Accione un dispositivo, o haga Alt+clic en un cable o un símbolo de la página para seguir su tensión o su corriente.
 Nothing in the project refers to these items, but they are used by hand or take the place of a built-in item.	Nichts im Projekt verweist auf diese Elemente, aber sie werden von Hand verwendet oder ersetzen ein eingebautes Element.	Rien dans le projet ne fait référence à ces éléments, mais ils sont utilisés à la main ou remplacent un élément intégré.	Nada en el proyecto hace referencia a estos elementos, pero se usan a mano o sustituyen a un elemento integrado.
+Nothing is drawn or changed with it.	Damit ist nichts gezeichnet oder geändert.	Rien n'est dessiné ni modifié avec elle.	Con él no se dibuja ni se cambia nada.
 Nothing is drawn yet: the tools of the ribbon's tab 2D draw lines, shapes, texts and connection points.	Noch nichts gezeichnet: Die Werkzeuge im Reiter 2D des Menübands zeichnen Linien, Formen, Texte und Anschlusspunkte.	Rien n'est encore dessiné : les outils de l'onglet 2D du ruban dessinent lignes, formes, textes et points de connexion.	Aún no hay nada dibujado: las herramientas de la pestaña 2D de la cinta dibujan líneas, formas, textos y puntos de conexión.
 Nothing is measured here	Hier wird nichts gemessen	Rien n'est mesuré ici	Aquí no se mide nada
 Nothing is ticked or followed until the history of the project can be read whole again: {}	Nichts wird angehakt oder automatisch übernommen, bis die Historie des Projekts wieder vollständig lesbar ist: {}	Rien n'est coché ni repris automatiquement tant que l'historique du projet n'est pas de nouveau entièrement lisible : {}	Nada se marca ni se toma automáticamente hasta que el historial del proyecto se pueda leer de nuevo por completo: {}
@@ -4592,6 +4601,7 @@ Show connectors	Stecker anzeigen	Afficher les connecteurs	Mostrar conectores
 Show context	Kontext zeigen	Afficher le contexte	Mostrar el contexto
 Show device tag and cross references	Betriebsmittelkennzeichen und Querverweise anzeigen	Afficher le repère d'appareil et les renvois	Mostrar designación de dispositivo y referencias cruzadas
 Show frame artwork	Rahmenzeichnung anzeigen	Afficher le dessin du cadre	Mostrar el dibujo del marco
+Show from	Zeigen ab	Afficher à partir de	Mostrar a partir de
 Show generated frame	Erzeugten Rahmen anzeigen	Afficher le cadre généré	Mostrar el marco generado
 Show grid	Raster zeigen	Afficher la grille	Mostrar cuadrícula
 Show in 3D view	In der 3D-Ansicht anzeigen	Afficher dans la vue 3D	Mostrar en la vista 3D
@@ -5103,6 +5113,7 @@ The band of 500 mm around the task area, as far as it lies in the room	Der Strei
 The base form applies to all values. A click on a value in Parameters edits it: the violet bar over the drawing area and the violet frame say so, new elements and changes apply only with that value. What the base form or other values draw is grey and pale, what the value changes green. Back to the base form: the button in the violet bar.	Die Grundform gilt für alle Werte. Ein Klick auf einen Wert in Parameter bearbeitet ihn: der violette Balken über der Zeichenfläche und der violette Rahmen zeigen es, Neues und Änderungen gelten nur bei diesem Wert. Was die Grundform oder andere Werte zeichnen, ist grau und blass, was der Wert ändert, grün. Zurück zur Grundform: der Knopf im violetten Balken.	La forme de base vaut pour toutes les valeurs. Un clic sur une valeur dans Paramètres l'édite : la barre violette au-dessus de la zone de dessin et le cadre violet l'indiquent, les nouveautés et modifications ne valent qu'avec cette valeur. Ce que dessinent la forme de base ou d'autres valeurs est gris et pâle, ce que la valeur modifie vert. Retour à la forme de base : le bouton dans la barre violette.	La forma base vale para todos los valores. Un clic en un valor en Parámetros lo edita: la barra violeta sobre el área de dibujo y el marco violeta lo indican, lo nuevo y los cambios solo valen con ese valor. Lo que dibujan la forma base u otros valores es gris y pálido, lo que cambia el valor verde. Volver a la forma base: el botón en la barra violeta.
 The baselines changed meanwhile	Die Baselines wurden inzwischen geändert	Les références ont changé entre-temps	Las líneas base cambiaron entretanto
 The block is not generated again and its pages keep the content they show now	Der Block wird nicht neu erzeugt, und seine Seiten behalten den Inhalt, den sie jetzt zeigen	Le bloc n'est plus généré et ses pages gardent le contenu qu'elles montrent maintenant	El bloque no se vuelve a generar y sus páginas conservan el contenido que muestran ahora
+The body is there only from this number of pieces on (1: always)	Der Körper ist erst ab dieser Stückzahl da (1: immer)	Le corps n'est présent qu'à partir de ce nombre de pièces (1 : toujours)	El cuerpo solo está presente a partir de este número de piezas (1: siempre)
 The body is with this value as it is without it	Der Körper ist mit diesem Wert so wie ohne ihn	Le corps est avec cette valeur tel qu'il est sans elle	El cuerpo es con este valor igual que sin él
 The brackets must not hold („not“, !)	Die Klammer darf nicht gelten („nicht“, !)	Les parenthèses ne doivent pas être vraies (« non », !)	Los paréntesis no deben cumplirse («no», !)
 The branch at GitHub that gets the changes	Der Zweig bei GitHub, der die Änderungen bekommt	La branche chez GitHub qui reçoit les modifications	La rama en GitHub que recibe los cambios
@@ -5254,6 +5265,7 @@ The glare rating of the luminaires at the seat where they glare most	Die Blendun
 The graphic shows every column; choose the table to hide columns	Die Grafik zeigt alle Spalten; zum Ausblenden die Tabelle wählen	Le graphique montre toutes les colonnes ; choisir le tableau pour en masquer	El gráfico muestra todas las columnas; elegir la tabla para ocultarlas
 The grid operator decides the network system and the service fuse: ask for them.	Netzform und Hausanschlusssicherung legt der Netzbetreiber fest: dort erfragen.	Le gestionnaire de réseau fixe le schéma de liaison à la terre et le fusible de branchement : renseignez-vous auprès de lui.	La distribuidora decide el esquema de conexión a tierra y el fusible de acometida: consúltelos con ella.
 The grips are those of a selected item in the flat views and the control points of the 3D view; a key point is a point the object snap pulls the pointer onto. The colours paint the page editor, the panel layout and the 3D view; a new object is the preview of what is placed.	Griffe sind die eines ausgewählten Elements in den flachen Ansichten und die Stützpunkte der 3D-Ansicht; ein Fangpunkt ist ein Punkt, auf den der Objektfang den Zeiger zieht. Die Farben gelten im Seiteneditor, im Aufbau und in der 3D-Ansicht; ein neues Objekt ist die Vorschau dessen, was platziert wird.	Les poignées sont celles d'un élément sélectionné dans les vues planes et les points de contrôle de la vue 3D ; un point clé est un point sur lequel l'accrochage aux objets attire le pointeur. Les couleurs s'appliquent à l'éditeur de pages, à l'implantation et à la vue 3D ; un nouvel objet est l'aperçu de ce qui est placé.	Los tiradores son los de un elemento seleccionado en las vistas planas y los puntos de control de la vista 3D; un punto clave es un punto al que el ajuste a objetos lleva el puntero. Los colores se aplican al editor de páginas, a la disposición del armario y a la vista 3D; un objeto nuevo es la vista previa de lo que se coloca.
+The groups first, each with its elements, then the others by their condition	Erst die Gruppen, jede mit ihren Elementen, dann die übrigen nach ihrer Bedingung	D'abord les groupes, chacun avec ses éléments, puis les autres selon leur condition	Primero los grupos, cada uno con sus elementos, luego los demás según su condición
 The hidden elements are not drawn	Die ausgeblendeten Elemente werden nicht gezeichnet	Les éléments masqués ne sont pas dessinés	Los elementos ocultos no se dibujan
 The history before {} was cleaned up	Der Verlauf vor {} wurde bereinigt	L'historique antérieur au {} a été nettoyé	El historial anterior a {} se ha depurado
 The history could not be read: {}	Der Verlauf konnte nicht gelesen werden: {}	L'historique n'a pas pu être lu : {}	No se pudo leer el historial: {}
@@ -6398,6 +6410,7 @@ passed	bestanden	réussi	superada
 per designation (&EFS/1 and &EMA/1)	je Kennzeichnung (&EFS/1 und &EMA/1)	par désignation (&EFS/1 et &EMA/1)	por designación (&EFS/1 y &EMA/1)
 per piece	je Stück	par pièce	por pieza
 per section	je Abschnitt	par section	por sección
+pieces	Stück	pièces	piezas
 pin and socket	Stift und Buchse	broche et douille	macho y hembra
 placed / provided by the parts	platziert / von den Artikeln bereitgestellt	placé / fourni par les articles	colocado / proporcionado por los artículos
 placed by itself	von selbst platziert	placé automatiquement	colocado automáticamente
@@ -6898,6 +6911,7 @@ yes/no	ja/nein	oui/non	sí/no
 {}: {} changes in the open project (not saved yet)	{}: {} Änderungen im geöffneten Projekt (noch nicht gespeichert)	{} : {} modifications dans le projet ouvert (pas encore enregistrées)	{}: {} cambios en el proyecto abierto (aún sin guardar)
 {}: {} changes saved	{}: {} Änderungen gespeichert	{} : {} modifications enregistrées	{}: {} cambios guardados
 {}: {} circuits behind {} residual current devices	{}: {} Stromkreise hinter {} Fehlerstromschutzschaltern	{} : {} circuits derrière {} interrupteurs différentiels	{}: {} circuitos tras {} interruptores diferenciales
+{}: {} elements drawn with it	{}: {} Elemente damit gezeichnet	{} : {} éléments dessinés avec elle	{}: {} elementos dibujados con él
 {}: {} fields differ	{}: {} Felder unterscheiden sich	{} : {} champs diffèrent	{}: {} campos difieren
 {}: {} holes, {} cutouts	{}: {} Bohrungen, {} Ausschnitte	{} : {} perçages, {} découpes	{}: {} taladros, {} recortes
 {}: {} instead of {} connection points	{}: {} statt {} Anschlusspunkte	{} : {} au lieu de {} points de connexion	{}: {} en lugar de {} puntos de conexión

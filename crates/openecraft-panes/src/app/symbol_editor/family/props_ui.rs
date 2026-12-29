@@ -315,6 +315,49 @@ pub struct Extra<'a, 'b> {
     pub named: Option<(&'static str, &'static str)>,
     /// The properties left out (shown on rows of their own).
     pub left_out: Option<&'a dyn Fn(&str) -> bool>,
+    /// The menu of a field opened by a right click on its row (O41), given the property and
+    /// the value shown.
+    pub menu: Option<FieldMenu<'b>>,
+}
+
+/// The menu of the field of a property (O41, Mock e38: "Add at a value ›").
+pub type FieldMenu<'b> = &'b mut dyn FnMut(&mut egui::Ui, &Prop, &str);
+
+/// The field whose menu is open (O41): the list it is in, the property and where it opens.
+const FIELD_MENU: &str = "symed_field_menu";
+
+/// Opens the menu of the field of property `key` of list `list` where row `rect` was clicked
+/// with the right button, shows it while it is open (`menu` fills it) and closes it on a click
+/// elsewhere or a choice.
+fn field_menu(ui: &mut egui::Ui, list: egui::Id, key: &str, rect: egui::Rect, menu: &mut dyn FnMut(&mut egui::Ui)) {
+    let id = egui::Id::unique(FIELD_MENU);
+    let clicked = ui.input(|i| i.pointer.secondary_clicked().then(|| i.pointer.interact_pos()).flatten());
+    if let Some(at) = clicked.filter(|at| rect.contains(*at) && ui.is_rect_visible(rect)) {
+        ui.data_mut(|d| d.insert_temp(id, Some((list, key.to_string(), at))));
+    }
+    let Some((open_list, open_key, at)) = ui.data(|d| d.get_temp::<Option<(egui::Id, String, egui::Pos2)>>(id)).flatten() else { return };
+    if open_list != list || open_key != key {
+        return;
+    }
+    let area = egui::Area::new(id.with("area")).order(egui::Order::Foreground).fixed_pos(at).show(ui.ctx(), |ui| {
+        egui::Frame::menu(ui.style()).show(ui, |ui| {
+            ui.set_min_width(180.0);
+            menu(ui);
+        });
+    });
+    let chosen = ui.ctx().data(|d| d.get_temp::<bool>(id.with("chosen"))).unwrap_or(false);
+    let away = ui.input(|i| i.pointer.any_pressed() && !i.pointer.secondary_pressed()) && !area.response.contains_pointer() || ui.input(|i| i.key_pressed(egui::Key::Escape));
+    if chosen || (away && clicked.is_none()) {
+        ui.data_mut(|d| {
+            d.remove_temp::<Option<(egui::Id, String, egui::Pos2)>>(id);
+            d.remove_temp::<bool>(id.with("chosen"));
+        });
+    }
+}
+
+/// Closes the menu of a field (O41) after a choice in it.
+pub fn close_field_menu(ui: &egui::Ui) {
+    ui.ctx().data_mut(|d| d.insert_temp(egui::Id::unique(FIELD_MENU).with("chosen"), true));
 }
 
 /// The rows of the properties of an element of kind `kind` at level `level` in view `view`,
@@ -323,7 +366,8 @@ pub struct Extra<'a, 'b> {
 /// over one of a base family (`back`) has the button that takes it back (concept v2 0.6).
 /// Answers the properties changed with their new values, `None` for one taken back.
 pub fn rows(ui: &mut egui::Ui, (schema, kind, level, view): (&Schema, ElementKind, &Level, &View), keys: &[&str], get: &dyn Fn(&str) -> String, (note, back): Marks, extra: Extra) -> Vec<(&'static str, Option<String>)> {
-    let Extra { values, field: mut own_field, mark: mut own_mark, ruled, named, left_out } = extra;
+    let Extra { values, field: mut own_field, mark: mut own_mark, ruled, named, left_out, menu: mut own_menu } = extra;
+    let list = ui.scope_id();
     let none = Values::new();
     let values = values.unwrap_or(&none);
     let mut out = Vec::new();
@@ -347,10 +391,15 @@ pub fn rows(ui: &mut egui::Ui, (schema, kind, level, view): (&Schema, ElementKin
             changed
         };
         let (title, tip) = named.unwrap_or((p.title, p.tip));
+        let top = ui.next_widget_position().y;
         let changed = match own_mark.as_mut().filter(|_| p.ruled) {
             Some(m) => fields::row_marked(ui, tr(title), tr(tip), need, |ui| m(ui, p, &shown), |ui| add(ui, &mut value, &mut went_back, &mut own_field)),
             None => fields::row_needing(ui, tr(title), tr(tip), need, |ui| add(ui, &mut value, &mut went_back, &mut own_field)),
         };
+        if let Some(m) = own_menu.as_mut() {
+            let rect = egui::Rect::from_x_y_ranges(ui.max_rect().x_range(), top..=ui.min_rect().bottom());
+            field_menu(ui, list, p.key, rect, &mut |ui| m(ui, p, &shown));
+        }
         if went_back {
             out.push((p.key, None));
             continue;
@@ -504,6 +553,7 @@ fn view_rows(ui: &mut egui::Ui, e: &Element, (schema, level, view): (&Schema, &L
         _ => Some(tr("As without this value").to_string()),
     };
     let mut side = Vec::new();
+    let mut menu_edits = Vec::new();
     let vars = super::expert::variables(e.prj, e.key);
     let axes = schema.axes(view);
     let mut group = |ui: &mut egui::Ui, p: &Prop, value: &mut String| -> Option<bool> {
@@ -534,9 +584,26 @@ fn view_rows(ui: &mut egui::Ui, e: &Element, (schema, level, view): (&Schema, &L
         None if level.rank == openecraft_core::families::schema::ADVANCED => Some(&mut beside),
         None => None,
     };
-    let extra = Extra { values: Some(e.values), field: Some(&mut group), mark, ruled: Some(&ruled), named, left_out };
+    // O41 (Mock e38): a right click on a field adds a change of it at a value, starting from
+    // the value shown; outside the base values (a value edited) it is the context itself.
+    let mut add_at = |ui: &mut egui::Ui, p: &Prop, shown: &str| {
+        if e.ctx != values::Context::Always || !openecraft_core::families::rules::fields(&e.target).contains(&stored(p.key).as_str()) {
+            ui.weak(tr("Changed in the value edited"));
+            return;
+        }
+        ui.menu_button(tr("Add at a value"), |ui| {
+            if let Some(ctx) = super::bodies::condition_menu(ui, e.prj, e.key).and_then(|v| values::layer_context(e.prj, e.key, &v)) {
+                let at = Element { prj: e.prj, key: e.key, target: e.target.clone(), kind: e.kind, values: e.values, zero: e.zero, ctx };
+                menu_edits.push(at.change(&stored(p.key), shown.to_string()));
+                close_field_menu(ui);
+                ui.close();
+            }
+        });
+    };
+    let extra = Extra { values: Some(e.values), field: Some(&mut group), mark, ruled: Some(&ruled), named, left_out, menu: Some(&mut add_at) };
     let changed = rows(ui, (schema, e.kind, level, view), keys, &get, (&note, &back), extra);
     edits.append(&mut side);
+    edits.append(&mut menu_edits);
     for (k, v) in changed {
         edits.push(match v {
             Some(v) => e.change(&stored(k), v),

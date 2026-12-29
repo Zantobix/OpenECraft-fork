@@ -2433,3 +2433,17 @@ fn a_value_taken_over_from_above_is_shown_whole_where_there_is_room() {
     }
     assert!(texts.iter().any(|(t, cut)| t == "Schraube" && !cut), "{texts:?}");
 }
+
+#[test]
+fn deleting_a_value_lists_what_it_draws_and_changes() {
+    // O36 (Mock e31): "IP55 löschen? Betroffen: …" – the elements of its layers, the bodies it
+    // changes.
+    let prj = Project::default();
+    let affected = affected_by_value(&prj, "socket.schuko", "ip55");
+    assert!(!affected.is_empty(), "IP55 changes the socket outlet");
+    assert!(affected_by_value(&prj, "socket.schuko", "no_such_value").is_empty());
+    // Answered by its buttons only: the window stays without an answer.
+    let ctx = egui::Context::default();
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| assert_eq!(delete_value_ask(ui.ctx(), "IP55", &affected), None));
+    out.textures_delta.clear();
+}

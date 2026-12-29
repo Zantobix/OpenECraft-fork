@@ -165,11 +165,32 @@ pub fn filter_bar(ui: &mut egui::Ui, list: &str, offered: &[Filter], group: Opti
             made = r.on_hover_text(tip).on_disabled_hover_text(openecraft_i18n::tr("Choose elements first")).clicked();
         }
     });
+    // O22 (Mock e41): where the level shows groups, the list by its groups or only by the
+    // conditions of the elements.
+    if group.is_some() {
+        let id = arrange_id(list);
+        let mut by_groups = by_groups(ui, list);
+        ui.horizontal(|ui| {
+            ui.label(openecraft_i18n::tr("Arrange:"));
+            ui.selectable_value(&mut by_groups, true, openecraft_i18n::tr("By groups")).on_hover_text(openecraft_i18n::tr("The groups first, each with its elements, then the others by their condition"));
+            ui.selectable_value(&mut by_groups, false, openecraft_i18n::tr("By condition")).on_hover_text(openecraft_i18n::tr("Every element under its condition, its group only a mark"));
+        });
+        ui.data_mut(|d| d.insert_temp(id, by_groups));
+    }
     if !offered.contains(&filter) {
         filter = Filter::All;
     }
     ui.data_mut(|d| d.insert_temp(fid, (filter, search.clone())));
     (filter, search, made)
+}
+
+fn arrange_id(list: &str) -> egui::Id {
+    egui::Id::unique((list, "by_groups"))
+}
+
+/// O22: whether list `list` is arranged by its groups (the default) or only by condition.
+pub fn by_groups(ui: &egui::Ui, list: &str) -> bool {
+    ui.data(|d| d.get_temp(arrange_id(list))).unwrap_or(true)
 }
 
 /// What level `level` shows in the structure of elements of kind `kind`, read from the

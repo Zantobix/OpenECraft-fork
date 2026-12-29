@@ -1746,8 +1746,22 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
         }
     }
 
+    // O12 (concept 0.7): the selection lies outside the view: an arrow at the edge points to
+    // it, a click on it brings it into view.
+    let arrow = selection_frame(se, u).and_then(|r| edge_arrow(rect, egui::Rect::from_two_pos(to_screen(r.min), to_screen(r.max))).map(|a| (a, r)));
+    let on_arrow = arrow.is_some_and(|((at, _), _)| resp.clicked_by(PointerButton::Primary) && resp.interact_pointer_pos().is_some_and(|s| s.distance(at) < 16.0));
+    if let (true, Some((_, r))) = (on_arrow, arrow) {
+        se.pan = family::structure::pan_to(rect, se.zoom, se.pan, family::structure::Reveal { min: r.min, max: r.max });
+    }
+    if let Some(((at, dir), _)) = arrow.filter(|_| !on_arrow) {
+        let side = vec2(-dir.y, dir.x) * 7.0;
+        painter.add(egui::Shape::convex_polygon(vec![at + dir * 10.0, at - dir * 4.0 + side, at - dir * 4.0 - side], pal.selected, Stroke::NONE));
+        if resp.hover_pos().is_some_and(|s| s.distance(at) < 16.0) {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+        }
+    }
     // Mouse (not while fingers navigate)
-    let clicked = resp.clicked_by(PointerButton::Primary);
+    let clicked = resp.clicked_by(PointerButton::Primary) && !on_arrow;
     let modifiers = ui.input(|i| (i.modifiers.shift, i.modifiers.alt));
     match (se.tool, snapped) {
         _ if navigating => {}
@@ -1974,6 +1988,20 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     if let Some(q) = ptr {
         painter.text(rect.left_top() + vec2(6.0, 6.0), egui::Align2::LEFT_TOP, format!("x {:.1}  y {:.1} mm", q.x, q.y), egui::FontId::monospace(11.0), pal.frame);
     }
+}
+
+/// O12: where the selection (`frame`, on the screen) lies outside the canvas `rect`: the
+/// point at the edge of the canvas towards it and the direction it is in.
+pub fn edge_arrow(rect: egui::Rect, frame: egui::Rect) -> Option<(Pos2, egui::Vec2)> {
+    if rect.intersects(frame) {
+        return None;
+    }
+    let c = rect.center();
+    let dir = (frame.center() - c).normalized();
+    let inner = rect.shrink(14.0);
+    let t = |d: f32, lo: f32, hi: f32, at: f32| if d > 1e-6 { (hi - at) / d } else if d < -1e-6 { (lo - at) / d } else { f32::INFINITY };
+    let k = t(dir.x, inner.left(), inner.right(), c.x).min(t(dir.y, inner.top(), inner.bottom(), c.y));
+    k.is_finite().then(|| (c + dir * k, dir))
 }
 
 /// The frame of the selection (dashed); while it turns, turned with it.

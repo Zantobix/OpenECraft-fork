@@ -1920,7 +1920,7 @@ pub fn elements(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, u: &Use
                 None => tr("Base form").to_string(),
             };
             let here = section.contains(&edited);
-            let is_group = shown.groups && layer.is_some_and(|l| l.group);
+            let is_group = shown.groups && structure::by_groups(ui, "symed_elements") && layer.is_some_and(|l| l.group);
             // Review R55.2: every layer over the base form moves as a block like a group (the
             // base form is drawn first, under all layers: it stays at the bottom).
             let movable = family && section.len() == 1 && shown.conditions && layer.is_some_and(|l| !lay::base_like(l)) && !filtered;
@@ -2681,8 +2681,17 @@ pub fn properties_window(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor
                         });
                         // A value goes here (R34.4: the button of the pane Parameters deletes
                         // the whole parameter).
+                        // O36 (Mock e31): asked first, with what the value changes.
                         if icons::text_button(ui, Icon::Delete, tr("Delete value")).on_hover_text(tr("Deletes this value with its layers; the other values of the parameter stay")).clicked() {
-                            edits.push(Edit::Remove(Row::Option(o.clone())));
+                            ui.data_mut(|d| d.insert_temp(egui::Id::unique(DELETE_VALUE), o.clone()));
+                        }
+                        if ui.data(|d| d.get_temp::<String>(egui::Id::unique(DELETE_VALUE))).as_ref() == Some(o) {
+                            if let Some(yes) = delete_value_ask(ui.ctx(), &bodies::condition_text(prj, k, std::slice::from_ref(o)), &affected_by_value(prj, k, o)) {
+                                ui.data_mut(|d| d.remove_temp::<String>(egui::Id::unique(DELETE_VALUE)));
+                                if yes {
+                                    edits.push(Edit::Remove(Row::Option(o.clone())));
+                                }
+                            }
                         }
                         ui.add_space(8.0);
                         let above = families::values(prj, k, look, &[]);
@@ -3645,6 +3654,66 @@ pub fn library_page(ui: &mut egui::Ui, prj: &Project, project: &Project, se: &mu
         se.drawn.first = None;
         edits.extend(edit);
     }
+}
+
+/// The value whose deletion is asked about (O36).
+const DELETE_VALUE: &str = "symed_delete_value";
+
+/// O36 (Mock e31): what value `o` of family `key` changes: the elements of its layers in the
+/// drawings, the bodies and connections it shows, hides or changes; each a line.
+pub fn affected_by_value(prj: &Project, key: &str, o: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let doc = Doc::Family(key.to_string());
+    for view in [View::Schematic, View::Plan] {
+        let Some((u, _)) = drawing(prj, &doc, view) else { continue };
+        let n: usize = u.layers.iter().filter(|l| l.key == o).map(|l| l.prims.len() + l.pins.len()).sum();
+        if n > 0 {
+            out.push(tr_fmt!("{}: {} elements drawn with it", tr(view.row().2), n));
+        }
+    }
+    let mentions = |when: &[String]| when.iter().any(|t| t.trim_start_matches('!').split('|').any(|x| x.trim() == o));
+    for b in bodies::layered(prj, key) {
+        if mentions(&b.when) || b.changes.iter().any(|c| mentions(&c.when)) {
+            out.push(tr_fmt!("Body {}", families::translated(&b.name)));
+        }
+    }
+    let name = bodies::condition_text(prj, key, &[o.to_string()]);
+    for c in families::connections_of(prj, key) {
+        if c.rules.iter().any(|r| r.when.contains(o) || r.when.contains(&name)) {
+            out.push(tr_fmt!("Connection {}", c.name));
+        }
+    }
+    out
+}
+
+/// Asks whether value `name` is deleted, with the list `affected` of what it changes; `Some`
+/// once answered (`true`: delete).
+pub fn delete_value_ask(ctx: &egui::Context, name: &str, affected: &[String]) -> Option<bool> {
+    let mut answer = None;
+    egui::Modal::new(egui::Id::unique("symed_delete_value_ask")).show(ctx, |ui| {
+        ui.set_width(380.0);
+        ui.label(RichText::new(tr_fmt!("Delete {}?", name)).strong());
+        if affected.is_empty() {
+            ui.weak(tr("Nothing is drawn or changed with it."));
+        } else {
+            ui.label(tr_fmt!("Affected: {} elements", affected.len()));
+            egui::ScrollArea::vertical().max_height(220.0).show(ui, |ui| {
+                for a in affected {
+                    ui.label(format!("· {a}"));
+                }
+            });
+        }
+        ui.add_space(6.0);
+        ui.horizontal(|ui| {
+            if ui.button(tr("Delete")).clicked() {
+                answer = Some(true);
+            }
+            if ui.button(tr("Cancel")).clicked() || ui.input(|i| i.key_pressed(Key::Escape)) {
+                answer = Some(false);
+            }
+        });
+    });
+    answer
 }
 
 /// The tooltip of Delete in the library: what it does to the open project, where the

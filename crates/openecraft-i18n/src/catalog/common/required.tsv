@@ -177,6 +177,7 @@ Connection point index {} is out of range	Anschlussindex {} liegt außerhalb des
 Connection point {}	Anschlusspunkt {}	Point de connexion {}	Punto de conexión {}
 Connection points	Anschlusspunkte	Points de connexion	Puntos de conexión
 Connection points: {}	Anschlusspunkte: {}	Points de connexion : {}	Puntos de conexión: {}
+Connection {}	Verbindung {}	Liaison {}	Conexión {}
 Connections	Verbindungen	Liaisons	Conexiones
 Connector	Steckverbinder	Connecteur	Conector
 Contact image	Kontaktspiegel	Image de contacts	Imagen de contactos

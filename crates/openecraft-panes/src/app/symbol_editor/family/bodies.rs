@@ -1415,7 +1415,9 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
         let shown = super::structure::shown(openecraft_core::families::schema::ElementKind::Body, level);
         let all_groups = families::body_groups(prj, key);
         // A level without groups lists their bodies as the others (B10.2).
-        let family_groups: Vec<_> = all_groups.iter().filter(|_| shown.groups).cloned().collect();
+        // O22: arranged by condition, the groups are no sections of their own.
+        let arranged = super::structure::by_groups(ui, "symed_bodies");
+        let family_groups: Vec<_> = all_groups.iter().filter(|_| shown.groups && arranged).cloned().collect();
         let mut sections: Vec<Section> = family_groups
             .iter()
             .map(|(_, g)| {
@@ -1424,7 +1426,19 @@ pub fn structure(ui: &mut egui::Ui, prj: &Project, (key, row, level): (&str, &Ro
             })
             .collect();
         let grouped = |b: &Body| family_groups.iter().any(|(_, g)| g.key == b.group);
-        for (when, list) in groups(&bodies) {
+        // Arranged by condition, a body of a group is under its own and its group's condition.
+        let keyed: Vec<Body> = bodies
+            .iter()
+            .map(|b| {
+                let mut b = b.clone();
+                if let Some((_, g)) = all_groups.iter().find(|(_, g)| !arranged && g.key == b.group) {
+                    let more: Vec<String> = g.when.iter().filter(|t| !b.when.contains(t)).cloned().collect();
+                    b.when.extend(more);
+                }
+                b
+            })
+            .collect();
+        for (when, list) in groups(&keyed) {
             let list: Vec<usize> = list.into_iter().filter(|i| !grouped(&bodies[*i])).collect();
             let title = if when.is_empty() { tr("Base form").to_string() } else { condition_text(prj, key, &when) };
             sections.push((title, if when.is_empty() { tr("Bodies without a condition").to_string() } else { when.join(" ") }, list, None, Some(when)));
@@ -2131,6 +2145,22 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
             }
             if max <= 1 {
                 weak_note(ui, tr("The family has one piece only: set a number of pieces from–to in the pane Parameters to repeat bodies."));
+            } else {
+                // O30 (concept 0.2, Mock e43): the body is there from a number of pieces on (a
+                // term count>=n of its condition, as Expert writes it).
+                let mut from = shown_from(&b.when).max(1);
+                let r = row(ui, tr("Show from"), tr("The body is there only from this number of pieces on (1: always)"), |ui| {
+                    ui.horizontal(|ui| {
+                        let r = ui.add(egui::DragValue::new(&mut from).range(1..=max));
+                        ui.label(tr("pieces"));
+                        r.changed()
+                    })
+                    .inner
+                });
+                if r {
+                    set_shown_from(&mut b.when, from);
+                    changed = true;
+                }
             }
             if how != Repeat::Once {
                 // B10: the formula of the way it follows the number, of the description (one
@@ -2172,6 +2202,35 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
         changed |= changes_list(ui, prj, (key, prefill), b);
     }
     changed
+}
+
+/// O30: the number of pieces condition `when` shows a body from (a term `count>=n`, or
+/// `count>n` for n + 1); 0 where it has none.
+pub fn shown_from(when: &[String]) -> u32 {
+    let key = families::COUNT_PARAMETER;
+    when.iter().find_map(|t| {
+        let t = t.replace(' ', "");
+        let rest = t.strip_prefix(key)?;
+        if let Some(n) = rest.strip_prefix(">=") {
+            n.parse().ok()
+        } else {
+            rest.strip_prefix('>').and_then(|n| n.parse::<u32>().ok()).map(|n| n + 1)
+        }
+    })
+    .unwrap_or(0)
+}
+
+/// O30: condition `when` with the body shown from `n` pieces on (1 or less: always); the other
+/// terms stay.
+pub fn set_shown_from(when: &mut Vec<String>, n: u32) {
+    let key = families::COUNT_PARAMETER;
+    when.retain(|t| {
+        let t = t.replace(' ', "");
+        !(t.starts_with(&format!("{key}>=")) || t.strip_prefix(key).is_some_and(|r| r.starts_with('>') && r[1..].parse::<u32>().is_ok()))
+    });
+    if n > 1 {
+        when.push(format!("{key}>={n}"));
+    }
 }
 
 /// `add` in the column of the fields of the field set, under a row (notes, lists).

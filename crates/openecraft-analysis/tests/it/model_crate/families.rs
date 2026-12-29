@@ -1055,3 +1055,41 @@ fn every_built_in_family_has_a_model_of_its_own_device() {
         assert_eq!(p.width, width, "{part}");
     }
 }
+
+#[test]
+fn the_fuse_is_also_an_nh_fuse_base_with_knife_contacts_in_the_standard_sizes() {
+    // Review P27 (Schmelzsicherung): NH00 to NH3 are a choice of the fuse family. An NH fuse
+    // base has clips the knife blades of the fuse link sit in and terminal screws, no screw
+    // cap; the fuse link is as long as IEC 60269-2 has it (78.5 mm NH00, 135 mm NH1, 150 mm
+    // NH2 and NH3), its blades as wide (15, 20, 25, 32 mm); each size has its parts.
+    use openecraft_parts::bodies::Shape;
+    let prj = Project::default();
+    let fuse = bodies_of(&prj, "fuse");
+    let choice = |values: &[(&str, &str)]| FamilyChoice { family: "fuse".into(), values: values.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(), ..Default::default() };
+    let shown = |c: &FamilyChoice, name: &str| -> usize {
+        let v = body_values(&prj, c);
+        fuse.iter().filter(|b| b.name.starts_with(name) && openecraft_parts::bodies::present(b, &v)).count()
+    };
+    let neozed = choice(&[("type", "1p")]);
+    assert_eq!((shown(&neozed, "Screw cap"), shown(&neozed, "NH ")), (1, 0), "NEOZED stays the default");
+    for (size, length, blade, part1, part3) in [("nh00", 78.5, 15.0, "GEN.FUSE-NH00-1P-160A", "GEN.FUSE-NH00-3P-160A"), ("nh1", 135.0, 20.0, "GEN.FUSE-NH1-1P-250A", "GEN.FUSE-NH1-3P-250A"), ("nh2", 150.0, 25.0, "GEN.FUSE-NH2-1P-400A", "GEN.FUSE-NH2-3P-400A"), ("nh3", 150.0, 32.0, "GEN.FUSE-NH3-1P-630A", "GEN.FUSE-NH3-3P-630A")] {
+        let one = choice(&[("type", "1p"), ("system", size)]);
+        let three = choice(&[("type", "3p"), ("system", size)]);
+        assert_eq!(shown(&one, "Screw cap"), 0, "{size}: no screw cap");
+        assert_eq!((shown(&one, "NH upper blade"), shown(&three, "NH upper blade")), (1, 3), "{size}: a fuse link a pole");
+        assert_eq!(shown(&one, "NH upper terminal screw"), 1, "{size}: screwed on");
+        let v = body_values(&prj, &one);
+        let at = |name: &str| fuse.iter().find(|b| b.name == name).map(|b| b.applied(&v)).expect(name);
+        let (upper, lower, link) = (at("NH upper blade"), at("NH lower blade"), at("NH fuse link"));
+        let span = upper.at[1] + upper.size()[1] - lower.at[1];
+        assert!((span - length).abs() < 0.01, "{size}: fuse link {span} mm long");
+        assert!((upper.size()[0] - blade).abs() < 0.01, "{size}: blade {} mm wide", upper.size()[0]);
+        assert!(matches!(at("NH upper terminal screw").shape, Shape::Cylinder { axis: 2, .. }));
+        assert!(link.size()[1] < length);
+        for (c, part) in [(&one, part1), (&three, part3)] {
+            let r = resolve_choice(&prj, c).unwrap();
+            assert_eq!(r.part, part, "{size}");
+            assert!(installation::find_part(&prj, &r.part).is_some(), "{part}");
+        }
+    }
+}

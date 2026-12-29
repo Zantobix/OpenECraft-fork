@@ -525,7 +525,6 @@ Connection scope	Yhteysalue
 Connection symbol on page {} wires its connection in a loop: the symbols of the connection give it more wires than its devices need	Sivun {} liitossymboli johdottaa liitoksensa silmukaksi: liitoksen symbolit antavat sille enemmän johtimia kuin sen laitteet tarvitsevat
 Connection symbols	Liitossymbolit
 Connection type	Liitäntätyyppi
-Connection {}	Yhteys {}
 Connection {} has contradicting connection definition points	Yhteydellä {} on ristiriitaisia yhteyden määrityspisteitä
 Connection {} is carried by {} cores	Yhteys {} kulkee {} johtimessa
 Connection {} is drawn: its planned definition point on page {} is not read	Yhteys {} on piirretty: sen suunniteltua määrityspistettä sivulla {} ei lueta

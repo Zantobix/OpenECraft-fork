@@ -2252,6 +2252,93 @@
               }
             }
           ]
+        },
+        {
+          "key": "system",
+          "name": "Fuse system",
+          "kind": "choice",
+          "exactly_one": true,
+          "values": [
+            {
+              "key": "neozed",
+              "name": "NEOZED D02"
+            },
+            {
+              "key": "nh00",
+              "name": "NH00"
+            },
+            {
+              "key": "nh1",
+              "name": "NH1"
+            },
+            {
+              "key": "nh2",
+              "name": "NH2"
+            },
+            {
+              "key": "nh3",
+              "name": "NH3"
+            }
+          ],
+          "default": "neozed"
+        }
+      ],
+      "sets": [
+        {
+          "values": {
+            "type": "1p",
+            "system": "nh00"
+          },
+          "part": "GEN.FUSE-NH00-1P-160A"
+        },
+        {
+          "values": {
+            "type": "3p",
+            "system": "nh00"
+          },
+          "part": "GEN.FUSE-NH00-3P-160A"
+        },
+        {
+          "values": {
+            "type": "1p",
+            "system": "nh1"
+          },
+          "part": "GEN.FUSE-NH1-1P-250A"
+        },
+        {
+          "values": {
+            "type": "3p",
+            "system": "nh1"
+          },
+          "part": "GEN.FUSE-NH1-3P-250A"
+        },
+        {
+          "values": {
+            "type": "1p",
+            "system": "nh2"
+          },
+          "part": "GEN.FUSE-NH2-1P-400A"
+        },
+        {
+          "values": {
+            "type": "3p",
+            "system": "nh2"
+          },
+          "part": "GEN.FUSE-NH2-3P-400A"
+        },
+        {
+          "values": {
+            "type": "1p",
+            "system": "nh3"
+          },
+          "part": "GEN.FUSE-NH3-1P-630A"
+        },
+        {
+          "values": {
+            "type": "3p",
+            "system": "nh3"
+          },
+          "part": "GEN.FUSE-NH3-3P-630A"
         }
       ]
     },
@@ -2504,6 +2591,1483 @@
             "value": "#b87333"
           }
         ]
+      },
+      {
+        "name": "NH base",
+        "id": "NH base",
+        "color": [
+          66,
+          70,
+          76
+        ],
+        "group": "nh1",
+        "shape": "box",
+        "size": [
+          32.0,
+          115.0,
+          12.0
+        ],
+        "at": [
+          0.0,
+          0,
+          0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "52; 190; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "60; 205; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "72; 215; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH00\" && Variant == \"3-pole\"",
+            "value": "96; 115; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\" && Variant == \"3-pole\"",
+            "value": "156; 190; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\" && Variant == \"3-pole\"",
+            "value": "180; 205; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\" && Variant == \"3-pole\"",
+            "value": "216; 215; 12"
+          }
+        ]
+      },
+      {
+        "name": "NH upper clip",
+        "id": "NH upper clip",
+        "color": [
+          184,
+          115,
+          51
+        ],
+        "group": "nh1",
+        "shape": "box",
+        "size": [
+          21.0,
+          19.25,
+          14.0
+        ],
+        "at": [
+          5.5,
+          79.5,
+          12.0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "26; 40.5; 14"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "13; 124; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "31; 48; 14"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "14.5; 131.5; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "38; 48; 14"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "17; 136.5; 12"
+          }
+        ]
+      },
+      {
+        "name": "NH lower clip",
+        "id": "NH lower clip",
+        "color": [
+          184,
+          115,
+          51
+        ],
+        "group": "nh1",
+        "shape": "box",
+        "size": [
+          21.0,
+          19.25,
+          14.0
+        ],
+        "at": [
+          5.5,
+          16.25,
+          12.0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "26; 40.5; 14"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "13; 25.5; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "31; 48; 14"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "14.5; 25.5; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "38; 48; 14"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "17; 30.5; 12"
+          }
+        ]
+      },
+      {
+        "name": "NH upper blade",
+        "id": "NH upper blade",
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "group": "nh1",
+        "shape": "box",
+        "size": [
+          15.0,
+          15.25,
+          4.0
+        ],
+        "at": [
+          8.5,
+          81.5,
+          22.0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "20; 36.5; 4"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "16; 126; 22"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "25; 44; 4"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "17.5; 133.5; 22"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "32; 44; 4"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "20; 138.5; 22"
+          }
+        ]
+      },
+      {
+        "name": "NH lower blade",
+        "id": "NH lower blade",
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "group": "nh1",
+        "shape": "box",
+        "size": [
+          15.0,
+          15.25,
+          4.0
+        ],
+        "at": [
+          8.5,
+          18.25,
+          22.0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "20; 36.5; 4"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "16; 27.5; 22"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "25; 44; 4"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "17.5; 27.5; 22"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "32; 44; 4"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "20; 32.5; 22"
+          }
+        ]
+      },
+      {
+        "name": "NH fuse link",
+        "id": "NH fuse link",
+        "color": [
+          232,
+          226,
+          212
+        ],
+        "group": "nh1",
+        "shape": "box",
+        "size": [
+          30.0,
+          48.0,
+          50.0
+        ],
+        "at": [
+          1.0,
+          33.5,
+          20.0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "50; 62; 60"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "1; 64; 20"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "58; 62; 68"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "1; 71.5; 20"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "68; 62; 78"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "2; 76.5; 20"
+          }
+        ]
+      },
+      {
+        "name": "NH upper grip lug",
+        "id": "NH upper grip lug",
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "group": "nh1",
+        "shape": "box",
+        "size": [
+          8.0,
+          13.25,
+          10.0
+        ],
+        "at": [
+          12.0,
+          79.5,
+          68.0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "8; 34.5; 10"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "22; 124; 78"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "8; 42; 10"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "26; 131.5; 86"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "8; 42; 10"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "32; 136.5; 96"
+          }
+        ]
+      },
+      {
+        "name": "NH lower grip lug",
+        "id": "NH lower grip lug",
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "group": "nh1",
+        "shape": "box",
+        "size": [
+          8.0,
+          13.25,
+          10.0
+        ],
+        "at": [
+          12.0,
+          22.25,
+          68.0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "8; 34.5; 10"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "22; 31.5; 78"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "8; 42; 10"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "26; 31.5; 86"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "8; 42; 10"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "32; 36.5; 96"
+          }
+        ]
+      },
+      {
+        "name": "NH upper terminal screw",
+        "id": "NH upper terminal screw",
+        "color": [
+          170,
+          172,
+          176
+        ],
+        "group": "nh1",
+        "shape": "cylinder",
+        "r": 6.5,
+        "len": 6.0,
+        "axis": 2,
+        "at": [
+          16.0,
+          105.0,
+          12.0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "16; 16; 6"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "26; 180; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "16; 16; 6"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "30; 195; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "19; 19; 6"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "36; 205; 12"
+          }
+        ]
+      },
+      {
+        "name": "NH lower terminal screw",
+        "id": "NH lower terminal screw",
+        "color": [
+          170,
+          172,
+          176
+        ],
+        "group": "nh1",
+        "shape": "cylinder",
+        "r": 6.5,
+        "len": 6.0,
+        "axis": 2,
+        "at": [
+          16.0,
+          10.0,
+          12.0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "16; 16; 6"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "26; 10; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "16; 16; 6"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "30; 10; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "19; 19; 6"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "36; 10; 12"
+          }
+        ]
+      },
+      {
+        "name": "NH upper clip 2",
+        "id": "NH upper clip 2",
+        "color": [
+          184,
+          115,
+          51
+        ],
+        "group": "nh23",
+        "shape": "box",
+        "size": [
+          21.0,
+          19.25,
+          14.0
+        ],
+        "at": [
+          37.5,
+          79.5,
+          12.0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "26; 40.5; 14"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "65; 124; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "31; 48; 14"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "74.5; 131.5; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "38; 48; 14"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "89; 136.5; 12"
+          }
+        ]
+      },
+      {
+        "name": "NH lower clip 2",
+        "id": "NH lower clip 2",
+        "color": [
+          184,
+          115,
+          51
+        ],
+        "group": "nh23",
+        "shape": "box",
+        "size": [
+          21.0,
+          19.25,
+          14.0
+        ],
+        "at": [
+          37.5,
+          16.25,
+          12.0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "26; 40.5; 14"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "65; 25.5; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "31; 48; 14"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "74.5; 25.5; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "38; 48; 14"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "89; 30.5; 12"
+          }
+        ]
+      },
+      {
+        "name": "NH upper blade 2",
+        "id": "NH upper blade 2",
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "group": "nh23",
+        "shape": "box",
+        "size": [
+          15.0,
+          15.25,
+          4.0
+        ],
+        "at": [
+          40.5,
+          81.5,
+          22.0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "20; 36.5; 4"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "68; 126; 22"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "25; 44; 4"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "77.5; 133.5; 22"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "32; 44; 4"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "92; 138.5; 22"
+          }
+        ]
+      },
+      {
+        "name": "NH lower blade 2",
+        "id": "NH lower blade 2",
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "group": "nh23",
+        "shape": "box",
+        "size": [
+          15.0,
+          15.25,
+          4.0
+        ],
+        "at": [
+          40.5,
+          18.25,
+          22.0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "20; 36.5; 4"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "68; 27.5; 22"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "25; 44; 4"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "77.5; 27.5; 22"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "32; 44; 4"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "92; 32.5; 22"
+          }
+        ]
+      },
+      {
+        "name": "NH fuse link 2",
+        "id": "NH fuse link 2",
+        "color": [
+          232,
+          226,
+          212
+        ],
+        "group": "nh23",
+        "shape": "box",
+        "size": [
+          30.0,
+          48.0,
+          50.0
+        ],
+        "at": [
+          33.0,
+          33.5,
+          20.0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "50; 62; 60"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "53; 64; 20"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "58; 62; 68"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "61; 71.5; 20"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "68; 62; 78"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "74; 76.5; 20"
+          }
+        ]
+      },
+      {
+        "name": "NH upper grip lug 2",
+        "id": "NH upper grip lug 2",
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "group": "nh23",
+        "shape": "box",
+        "size": [
+          8.0,
+          13.25,
+          10.0
+        ],
+        "at": [
+          44.0,
+          79.5,
+          68.0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "8; 34.5; 10"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "74; 124; 78"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "8; 42; 10"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "86; 131.5; 86"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "8; 42; 10"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "104; 136.5; 96"
+          }
+        ]
+      },
+      {
+        "name": "NH lower grip lug 2",
+        "id": "NH lower grip lug 2",
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "group": "nh23",
+        "shape": "box",
+        "size": [
+          8.0,
+          13.25,
+          10.0
+        ],
+        "at": [
+          44.0,
+          22.25,
+          68.0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "8; 34.5; 10"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "74; 31.5; 78"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "8; 42; 10"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "86; 31.5; 86"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "8; 42; 10"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "104; 36.5; 96"
+          }
+        ]
+      },
+      {
+        "name": "NH upper terminal screw 2",
+        "id": "NH upper terminal screw 2",
+        "color": [
+          170,
+          172,
+          176
+        ],
+        "group": "nh23",
+        "shape": "cylinder",
+        "r": 6.5,
+        "len": 6.0,
+        "axis": 2,
+        "at": [
+          48.0,
+          105.0,
+          12.0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "16; 16; 6"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "78; 180; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "16; 16; 6"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "90; 195; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "19; 19; 6"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "108; 205; 12"
+          }
+        ]
+      },
+      {
+        "name": "NH lower terminal screw 2",
+        "id": "NH lower terminal screw 2",
+        "color": [
+          170,
+          172,
+          176
+        ],
+        "group": "nh23",
+        "shape": "cylinder",
+        "r": 6.5,
+        "len": 6.0,
+        "axis": 2,
+        "at": [
+          48.0,
+          10.0,
+          12.0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "16; 16; 6"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "78; 10; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "16; 16; 6"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "90; 10; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "19; 19; 6"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "108; 10; 12"
+          }
+        ]
+      },
+      {
+        "name": "NH upper clip 3",
+        "id": "NH upper clip 3",
+        "color": [
+          184,
+          115,
+          51
+        ],
+        "group": "nh23",
+        "shape": "box",
+        "size": [
+          21.0,
+          19.25,
+          14.0
+        ],
+        "at": [
+          69.5,
+          79.5,
+          12.0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "26; 40.5; 14"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "117; 124; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "31; 48; 14"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "134.5; 131.5; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "38; 48; 14"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "161; 136.5; 12"
+          }
+        ]
+      },
+      {
+        "name": "NH lower clip 3",
+        "id": "NH lower clip 3",
+        "color": [
+          184,
+          115,
+          51
+        ],
+        "group": "nh23",
+        "shape": "box",
+        "size": [
+          21.0,
+          19.25,
+          14.0
+        ],
+        "at": [
+          69.5,
+          16.25,
+          12.0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "26; 40.5; 14"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "117; 25.5; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "31; 48; 14"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "134.5; 25.5; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "38; 48; 14"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "161; 30.5; 12"
+          }
+        ]
+      },
+      {
+        "name": "NH upper blade 3",
+        "id": "NH upper blade 3",
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "group": "nh23",
+        "shape": "box",
+        "size": [
+          15.0,
+          15.25,
+          4.0
+        ],
+        "at": [
+          72.5,
+          81.5,
+          22.0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "20; 36.5; 4"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "120; 126; 22"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "25; 44; 4"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "137.5; 133.5; 22"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "32; 44; 4"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "164; 138.5; 22"
+          }
+        ]
+      },
+      {
+        "name": "NH lower blade 3",
+        "id": "NH lower blade 3",
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "group": "nh23",
+        "shape": "box",
+        "size": [
+          15.0,
+          15.25,
+          4.0
+        ],
+        "at": [
+          72.5,
+          18.25,
+          22.0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "20; 36.5; 4"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "120; 27.5; 22"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "25; 44; 4"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "137.5; 27.5; 22"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "32; 44; 4"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "164; 32.5; 22"
+          }
+        ]
+      },
+      {
+        "name": "NH fuse link 3",
+        "id": "NH fuse link 3",
+        "color": [
+          232,
+          226,
+          212
+        ],
+        "group": "nh23",
+        "shape": "box",
+        "size": [
+          30.0,
+          48.0,
+          50.0
+        ],
+        "at": [
+          65.0,
+          33.5,
+          20.0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "50; 62; 60"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "105; 64; 20"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "58; 62; 68"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "121; 71.5; 20"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "68; 62; 78"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "146; 76.5; 20"
+          }
+        ]
+      },
+      {
+        "name": "NH upper grip lug 3",
+        "id": "NH upper grip lug 3",
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "group": "nh23",
+        "shape": "box",
+        "size": [
+          8.0,
+          13.25,
+          10.0
+        ],
+        "at": [
+          76.0,
+          79.5,
+          68.0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "8; 34.5; 10"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "126; 124; 78"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "8; 42; 10"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "146; 131.5; 86"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "8; 42; 10"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "176; 136.5; 96"
+          }
+        ]
+      },
+      {
+        "name": "NH lower grip lug 3",
+        "id": "NH lower grip lug 3",
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "group": "nh23",
+        "shape": "box",
+        "size": [
+          8.0,
+          13.25,
+          10.0
+        ],
+        "at": [
+          76.0,
+          22.25,
+          68.0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "8; 34.5; 10"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "126; 31.5; 78"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "8; 42; 10"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "146; 31.5; 86"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "8; 42; 10"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "176; 36.5; 96"
+          }
+        ]
+      },
+      {
+        "name": "NH upper terminal screw 3",
+        "id": "NH upper terminal screw 3",
+        "color": [
+          170,
+          172,
+          176
+        ],
+        "group": "nh23",
+        "shape": "cylinder",
+        "r": 6.5,
+        "len": 6.0,
+        "axis": 2,
+        "at": [
+          80.0,
+          105.0,
+          12.0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "16; 16; 6"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "130; 180; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "16; 16; 6"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "150; 195; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "19; 19; 6"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "180; 205; 12"
+          }
+        ]
+      },
+      {
+        "name": "NH lower terminal screw 3",
+        "id": "NH lower terminal screw 3",
+        "color": [
+          170,
+          172,
+          176
+        ],
+        "group": "nh23",
+        "shape": "cylinder",
+        "r": 6.5,
+        "len": 6.0,
+        "axis": 2,
+        "at": [
+          80.0,
+          10.0,
+          12.0
+        ],
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "16; 16; 6"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "130; 10; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "16; 16; 6"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "150; 10; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "19; 19; 6"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "180; 10; 12"
+          }
+        ]
       }
     ],
     "connections": [
@@ -2514,7 +4078,29 @@
           84.0,
           30.0
         ],
-        "direction": "in"
+        "direction": "in",
+        "rules": [
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH00\"",
+            "value": "16; 105; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "26; 180; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "30; 195; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "36; 205; 18"
+          }
+        ]
       },
       {
         "name": "2",
@@ -2523,7 +4109,29 @@
           6.0,
           30.0
         ],
-        "direction": "out"
+        "direction": "out",
+        "rules": [
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH00\"",
+            "value": "16; 10; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "26; 10; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "30; 10; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "36; 10; 18"
+          }
+        ]
       },
       {
         "name": "3",
@@ -2543,6 +4151,26 @@
             "field": "visible",
             "when": "Variant == \"3-pole\"",
             "value": "ja"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH00\"",
+            "value": "48; 105; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "78; 180; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "90; 195; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "108; 205; 18"
           }
         ]
       },
@@ -2564,6 +4192,26 @@
             "field": "visible",
             "when": "Variant == \"3-pole\"",
             "value": "ja"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH00\"",
+            "value": "48; 10; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "78; 10; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "90; 10; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "108; 10; 18"
           }
         ]
       },
@@ -2585,6 +4233,26 @@
             "field": "visible",
             "when": "Variant == \"3-pole\"",
             "value": "ja"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH00\"",
+            "value": "80; 105; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "130; 180; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "150; 195; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "180; 205; 18"
           }
         ]
       },
@@ -2606,6 +4274,26 @@
             "field": "visible",
             "when": "Variant == \"3-pole\"",
             "value": "ja"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH00\"",
+            "value": "80; 10; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "130; 10; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "150; 10; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "180; 10; 18"
           }
         ]
       }
@@ -2614,7 +4302,14 @@
     "groups": [
       {
         "key": "g1",
-        "name": "Fuse base"
+        "name": "Fuse base",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "{Fuse system} != \"NEOZED D02\"",
+            "value": "nein"
+          }
+        ]
       },
       {
         "key": "g2",
@@ -2627,7 +4322,39 @@
           },
           {
             "field": "visible",
-            "when": "Variant == \"3-pole\"",
+            "when": "Variant == \"3-pole\" && {Fuse system} == \"NEOZED D02\"",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "key": "nh1",
+        "name": "NH fuse base",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "{Fuse system} != \"NEOZED D02\"",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "key": "nh23",
+        "name": "NH poles 2 and 3",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"3-pole\" && {Fuse system} != \"NEOZED D02\"",
             "value": "ja"
           }
         ]

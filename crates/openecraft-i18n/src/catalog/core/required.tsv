@@ -680,7 +680,6 @@ Connection scope	Verbindungsbereich	Portée de connexion	Ámbito de conexión
 Connection symbol on page {} wires its connection in a loop: the symbols of the connection give it more wires than its devices need	Verbindungssymbol auf Seite {} verdrahtet seine Verbindung in einer Schleife: die Symbole der Verbindung geben ihr mehr Drähte, als ihre Geräte brauchen	Le symbole de liaison en page {} câble sa liaison en boucle : les symboles de la liaison lui donnent plus de fils que ses appareils n'en ont besoin	El símbolo de conexión en la página {} cablea su conexión en bucle: los símbolos de la conexión le dan más hilos de los que necesitan sus dispositivos
 Connection symbols	Verbindungssymbole	Symboles de liaison	Símbolos de conexión
 Connection type	Anschlussart	Type de raccordement	Tipo de conexión
-Connection {}	Verbindung {}	Liaison {}	Conexión {}
 Connection {} has contradicting connection definition points	Verbindung {} hat widersprüchliche Verbindungsdefinitionspunkte	La liaison {} a des points de définition contradictoires	La conexión {} tiene puntos de definición contradictorios
 Connection {} is carried by {} cores	Verbindung {} wird von {} Adern geführt	La liaison {} est portée par {} conducteurs	La conexión {} la llevan {} conductores
 Connection {} is drawn: its planned definition point on page {} is not read	Verbindung {} ist gezeichnet: ihr geplanter Definitionspunkt auf Seite {} wird nicht gelesen	La liaison {} est dessinée : son point de définition planifié sur la page {} n'est pas lu	La conexión {} está dibujada: su punto de definición planificado en la página {} no se lee
@@ -1274,6 +1273,7 @@ Fuse switch-disconnector (single-line)	Sicherungs-Lasttrennschalter (einpolig)	I
 Fuse switch-disconnector 1-pole	Sicherungslasttrennschalter 1-polig	Interrupteur-sectionneur-fusible 1 pôle	Interruptor-seccionador-fusible 1 polo
 Fuse switch-disconnector 2-pole	Sicherungslasttrennschalter 2-polig	Interrupteur-sectionneur-fusible 2 pôles	Interruptor-seccionador-fusible 2 polos
 Fuse switch-disconnector 3-pole	Sicherungslasttrennschalter 3-polig	Interrupteur-sectionneur-fusible 3 pôles	Interruptor-seccionador-fusible 3 polos
+Fuse system	Sicherungssystem	Système de fusibles	Sistema de fusibles
 Fuse terminal	Sicherungsklemme	Borne à fusible	Borne portafusible
 Fuse, LV HBC, 1-pole	NH-Sicherung 1-polig	Fusible BT HPC, 1 pôle	Fusible BT APR, 1 polo
 Fuse, LV HBC, 2-pole	NH-Sicherung 2-polig	Fusible BT HPC, 2 pôles	Fusible BT APR, 2 polos
@@ -1917,6 +1917,36 @@ NC contact, timed closing (NFPA)	Öffner, verzögert schließend (NFPA)	Contact 
 NC contact, timed opening (NFPA)	Öffner, verzögert öffnend (NFPA)	Contact NF, ouverture temporisée (NFPA)	Contacto NC, apertura temporizada (NFPA)
 NF C 63-023 (French colour code)	NF C 63-023 (französischer Farbcode)	NF C 63-023 (code couleur français)	NF C 63-023 (código de colores francés)
 NFPA / JIC	NFPA / JIC	NFPA / JIC	NFPA / JIC
+NH base	NH-Unterteil	Socle NH	Base NH
+NH fuse base	NH-Sicherungsunterteil	Socle-fusible NH	Base portafusibles NH
+NH fuse link	NH-Sicherungseinsatz	Cartouche NH	Cartucho NH
+NH fuse link 2	NH-Sicherungseinsatz 2	Cartouche NH 2	Cartucho NH 2
+NH fuse link 3	NH-Sicherungseinsatz 3	Cartouche NH 3	Cartucho NH 3
+NH lower blade	NH-Messer unten	Couteau NH inférieur	Cuchilla NH inferior
+NH lower blade 2	NH-Messer unten 2	Couteau NH inférieur 2	Cuchilla NH inferior 2
+NH lower blade 3	NH-Messer unten 3	Couteau NH inférieur 3	Cuchilla NH inferior 3
+NH lower clip	NH-Kontakt unten	Pince NH inférieure	Pinza NH inferior
+NH lower clip 2	NH-Kontakt unten 2	Pince NH inférieure 2	Pinza NH inferior 2
+NH lower clip 3	NH-Kontakt unten 3	Pince NH inférieure 3	Pinza NH inferior 3
+NH lower grip lug	NH-Grifflasche unten	Languette de préhension NH inférieure	Lengüeta de agarre NH inferior
+NH lower grip lug 2	NH-Grifflasche unten 2	Languette de préhension NH inférieure 2	Lengüeta de agarre NH inferior 2
+NH lower grip lug 3	NH-Grifflasche unten 3	Languette de préhension NH inférieure 3	Lengüeta de agarre NH inferior 3
+NH lower terminal screw	NH-Anschlussschraube unten	Vis de raccordement NH inférieure	Tornillo de conexión NH inferior
+NH lower terminal screw 2	NH-Anschlussschraube unten 2	Vis de raccordement NH inférieure 2	Tornillo de conexión NH inferior 2
+NH lower terminal screw 3	NH-Anschlussschraube unten 3	Vis de raccordement NH inférieure 3	Tornillo de conexión NH inferior 3
+NH poles 2 and 3	NH-Pole 2 und 3	Pôles NH 2 et 3	Polos NH 2 y 3
+NH upper blade	NH-Messer oben	Couteau NH supérieur	Cuchilla NH superior
+NH upper blade 2	NH-Messer oben 2	Couteau NH supérieur 2	Cuchilla NH superior 2
+NH upper blade 3	NH-Messer oben 3	Couteau NH supérieur 3	Cuchilla NH superior 3
+NH upper clip	NH-Kontakt oben	Pince NH supérieure	Pinza NH superior
+NH upper clip 2	NH-Kontakt oben 2	Pince NH supérieure 2	Pinza NH superior 2
+NH upper clip 3	NH-Kontakt oben 3	Pince NH supérieure 3	Pinza NH superior 3
+NH upper grip lug	NH-Grifflasche oben	Languette de préhension NH supérieure	Lengüeta de agarre NH superior
+NH upper grip lug 2	NH-Grifflasche oben 2	Languette de préhension NH supérieure 2	Lengüeta de agarre NH superior 2
+NH upper grip lug 3	NH-Grifflasche oben 3	Languette de préhension NH supérieure 3	Lengüeta de agarre NH superior 3
+NH upper terminal screw	NH-Anschlussschraube oben	Vis de raccordement NH supérieure	Tornillo de conexión NH superior
+NH upper terminal screw 2	NH-Anschlussschraube oben 2	Vis de raccordement NH supérieure 2	Tornillo de conexión NH superior 2
+NH upper terminal screw 3	NH-Anschlussschraube oben 3	Vis de raccordement NH supérieure 3	Tornillo de conexión NH superior 3
 NO contact (NFPA)	Schließer (NFPA)	Contact NO (NFPA)	Contacto NA (NFPA)
 NO contact K (GOST)	Schließer K (GOST)	Contact NO K (GOST)	Contacto NA K (GOST)
 NO contact KA (GB)	Schließer KA (GB)	Contact NO KA (GB)	Contacto NA KA (GB)
