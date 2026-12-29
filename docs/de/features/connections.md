@@ -13,7 +13,7 @@ Verbindung (auch hinter Klemmen), sonst aus der Projektvorgabe für Verbindungen
 definiertes Potenzial; Kabeladern behalten die Werte des Kabels.
 Eine Verbindung ohne eigenes Potenzial übernimmt das vor den Polen eines Geräts (nie einen Schutzleiter), dessen
 Funktionsdefinition es weiterführt (*Potenzial wird durch die Pole weitergeführt*:
-standardmäßig Leitungsschutzschalter, Sicherungen, Fehlerstromschutzschalter,
+standardmäßig Leitungsschutzschalter, Schmelzsicherungen, Fehlerstromschutzschalter,
 Motorschutzschalter, Überlastrelais, Hauptschalter und Hauptkontakte, ein Zähler über die
 Anschlusspaare, durch die der Strom fließt), sodass die Leitung hinter einem
 Leitungsschutzschalter weiterhin L1 ist; dort von Hand gesetzte Werte gehören dem Abzweig

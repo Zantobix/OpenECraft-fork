@@ -181,7 +181,7 @@ Anreihungen, Räume des Gebäudes mit ihren bodenstehenden Geräten und Rohrtras
   Leiter verbinden, als es Schienen hat (Artikeldaten `Bars`), als Kurzschluss, etwa
   eine PEN-Klemme auf den Schienen der Außenleiter oder die Abgänge hinter einem
   Kuppelschalter auf der Sammelschiene davor. Sie nimmt die Einspeiseseite von
-  Schaltern und Sicherungen (die Abgangsseite, wo das diejenige ist, die die anderen
+  Schaltern und Schmelzsicherungen (die Abgangsseite, wo das diejenige ist, die die anderen
   Betriebsmittel gemeinsam haben: eine Einspeiseleiste), jede Klemme als einen Leiter,
   und folgt den Leitern durch die Primärseiten von Stromwandlern.
 - Gebogene und gebohrte **Kupferschienen** (`add_copper_bar`, siehe die Auswertung
@@ -1375,7 +1375,7 @@ ihrem Inhalt. Jeder Schrank einer Anreihung ist ein Feld mit eigener Form.
 | 4b | wie 3b, die Anschlüsse jeder Einheit in einem eigenen Abteil |
 
 Eine **Funktionseinheit** ergibt sich aus dem Schaltplan: die Leistungsschalter,
-Sicherungen, Lasttrennschalter, Fehlerstrom-Schutzschalter und Hauptkontakte, die die
+Schmelzsicherungen, Lasttrennschalter, Fehlerstrom-Schutzschalter und Hauptkontakte, die die
 Leiter ihres Hauptstromkreises (nicht die Schienen) verbinden, sofern einer von ihnen auf
 einem Sammelschienensystem sitzt oder an seinen Leitern liegt. Eine Klemme gehört zur
 Einheit, deren Leiter sie führt; Klemmen sind die Betriebsmittel, deren Funktionen alle

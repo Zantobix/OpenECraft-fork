@@ -80,7 +80,7 @@ ein im Gerät von Hand geänderter Wert ist ein Konflikt. `apply_refinement_upda
 
 **Einpolige / allpolige Projektierung** (*Betriebsmittel › Einpolig / allpolig…*):
 Geräte werden mit einpoligen Symbolen (Leistungsschalter, Lasttrennschalter,
-Motorschutzschalter, Sicherung, Überlastrelais, Schütz, Motor, Transformator) auf
+Motorschutzschalter, Schmelzsicherung, Überlastrelais, Schütz, Motor, Transformator) auf
 Übersichtsseiten geplant und im allpoligen Schaltplan projektiert; beide teilen sich
 das Betriebsmittelkennzeichen. Das Fenster listet jedes Gerät als geplant, projektiert,
 nicht im Übersichtsschaltplan oder nicht passend auf und erzeugt den Schaltplan einer
