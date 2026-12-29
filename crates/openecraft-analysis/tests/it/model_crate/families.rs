@@ -1018,3 +1018,40 @@ fn the_product_series_of_the_project_is_saved_with_it() {
     assert_eq!(chosen_series(&back, "socket.schuko").map(|s| s.key.as_str()), Some("generic"));
     assert!(prj.property_db.for_export().series.is_empty());
 }
+
+#[test]
+fn every_built_in_family_has_a_model_of_its_own_device() {
+    // Review R62.2: the fuse had the model of a circuit breaker (housing, front and lever). Every
+    // built-in family with bodies has a model of its own: no two have the same bodies.
+    use openecraft_parts::bodies::Shape;
+    let prj = Project::default();
+    let look = |k: &str| -> Vec<String> {
+        let mut list: Vec<String> = bodies_of(&prj, k).iter().map(|b| format!("{:?}", (&b.shape, b.at))).collect();
+        list.sort();
+        list
+    };
+    let with: Vec<&str> = builtin().iter().filter(|f| f.bodies.is_some()).map(|f| f.key.as_str()).collect();
+    assert!(with.len() >= 5, "{with:?}");
+    for (i, a) in with.iter().enumerate() {
+        for b in &with[i + 1..] {
+            assert_ne!(look(a), look(b), "{a} and {b} have the same model");
+        }
+    }
+    // The fuse is a NEOZED fuse base D02: a screw cap on a collar a pole, 27 mm wide; three of
+    // them for 3 poles, on the parts of NEOZED bases.
+    let fuse = bodies_of(&prj, "fuse");
+    let caps = |values: &[(&str, &str)]| -> usize {
+        let choice = FamilyChoice { family: "fuse".into(), values: values.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(), ..Default::default() };
+        let v = body_values(&prj, &choice);
+        fuse.iter().filter(|b| b.name.starts_with("Screw cap") && matches!(b.shape, Shape::Cylinder { axis: 2, .. }) && openecraft_parts::bodies::present(b, &v)).count()
+    };
+    assert_eq!((caps(&[("type", "1p")]), caps(&[("type", "3p")])), (1, 3));
+    assert!(!fuse.iter().any(|b| b.name.contains("lever")), "no switching lever");
+    for (v, part, width) in [("1p", "GEN.FUSE-D02-1P-16A", 27.0), ("3p", "GEN.FUSE-D02-3P-63A", 81.0)] {
+        let choice = FamilyChoice { family: "fuse".into(), values: [("type".to_string(), v.to_string())].into(), ..Default::default() };
+        let r = resolve_choice(&prj, &choice).unwrap();
+        assert_eq!(r.part, part);
+        let p = installation::find_part(&prj, &r.part).unwrap();
+        assert_eq!(p.width, width, "{part}");
+    }
+}

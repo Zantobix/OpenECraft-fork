@@ -614,6 +614,14 @@ Breaking capacity: 10 kA".into();
     p.tech_data = "Power loss: 9 W
 Utilisation category: gG
 Breaking capacity: 100 kA".into();
+    // NEOZED fuse bases D02 (IEC 60269-3) on the mounting rail: 27 mm a pole, the fuse link
+    // under a screw cap (the device family "fuse").
+    let p = c.add("GEN.FUSE-D02-1P-16A", "NEOZED fuse base D02 1-pole with screw cap and fuse link 16 A gG", sd, "Fuse", "F", 9.8, (27.0, 90.0, 78.0, 0.12), &[(Fuse, "1 2")]);
+    p.current = "16 A".into();
+    p.tech_data = "Fuse size: D02\nUtilisation category: gG\nPower loss: 2.5 W\nBreaking capacity: 50 kA".into();
+    let p = c.add("GEN.FUSE-D02-3P-63A", "NEOZED fuse base D02 3-pole with screw caps and fuse links 63 A gG", sd, "Fuse", "F", 29.5, (81.0, 90.0, 78.0, 0.36), &[(Fuse3, main3)]);
+    p.current = "63 A".into();
+    p.tech_data = "Fuse size: D02\nUtilisation category: gG\nPower loss: 15 W\nBreaking capacity: 50 kA".into();
     let p = c.add("GEN.AFDD-MCB-1PN-B16", "Arc fault detection device with circuit breaker 1P+N B16 (N not switched)", sd, "Arc fault detection device", "F", 98.0, (36.0, 90.0, 70.0, 0.22), &[(Breaker1, "1 2")]);
     p.current = "16 A".into();
     p.tech_data = "Characteristic: B\nBreaking capacity: 10 kA\nArc fault detection: yes".into();

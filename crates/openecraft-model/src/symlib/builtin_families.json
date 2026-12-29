@@ -1731,6 +1731,27 @@
           70
         ],
         "group": "g1"
+      },
+      {
+        "name": "Test button",
+        "id": "Test button",
+        "shape": "box",
+        "size": [
+          6.0,
+          6.0,
+          3.0
+        ],
+        "at": [
+          22.0,
+          52.0,
+          65.0
+        ],
+        "color": [
+          230,
+          190,
+          40
+        ],
+        "group": "g1"
       }
     ],
     "connections": [
@@ -2218,7 +2239,7 @@
               "key": "1p",
               "name": "1-pole",
               "brings": {
-                "part": "GEN.FUSE-5X20-2A",
+                "part": "GEN.FUSE-D02-1P-16A",
                 "schematic_symbol": "fuse"
               }
             },
@@ -2226,7 +2247,7 @@
               "key": "3p",
               "name": "3-pole",
               "brings": {
-                "part": "GEN.FUSE-3P-10X38-32A",
+                "part": "GEN.FUSE-D02-3P-63A",
                 "schematic_symbol": "fuse3"
               }
             }
@@ -2237,11 +2258,11 @@
     "schematic": "user:builtin:fuse:schematic",
     "bodies": [
       {
-        "name": "Module housing",
-        "id": "Module housing",
+        "name": "Fuse base",
+        "id": "Fuse base",
         "shape": "box",
         "size": [
-          18.0,
+          27.0,
           90.0,
           45.0
         ],
@@ -2260,18 +2281,18 @@
           {
             "field": "size",
             "when": "Variant == \"3-pole\"",
-            "value": "54; 90; 45"
+            "value": "81; 90; 45"
           }
         ]
       },
       {
-        "name": "Module front",
-        "id": "Module front",
+        "name": "Base front",
+        "id": "Base front",
         "shape": "box",
         "size": [
-          18.0,
+          27.0,
           44.0,
-          20.0
+          15.0
         ],
         "at": [
           0.0,
@@ -2288,37 +2309,208 @@
           {
             "field": "size",
             "when": "Variant == \"3-pole\"",
-            "value": "54; 44; 20"
+            "value": "81; 44; 15"
           }
         ]
       },
       {
-        "name": "Switching lever",
-        "id": "Switching lever",
-        "shape": "box",
-        "size": [
-          8.0,
-          14.0,
-          10.0
-        ],
+        "name": "Collar",
+        "id": "Collar",
+        "shape": "cylinder",
+        "r": 12.5,
+        "len": 2.0,
+        "axis": 2,
         "at": [
-          5.0,
-          38.0,
-          65.0
+          13.5,
+          45.0,
+          60.0
         ],
         "color": [
-          60,
-          64,
-          70
+          200,
+          202,
+          206
         ],
         "group": "g1"
+      },
+      {
+        "name": "Screw cap",
+        "id": "Screw cap",
+        "shape": "cylinder",
+        "r": 11.0,
+        "len": 16.0,
+        "axis": 2,
+        "at": [
+          13.5,
+          45.0,
+          62.0
+        ],
+        "color": [
+          70,
+          72,
+          76
+        ],
+        "group": "g1"
+      },
+      {
+        "name": "Indicator",
+        "id": "Indicator",
+        "shape": "cylinder",
+        "r": 3.0,
+        "len": 1.0,
+        "axis": 2,
+        "at": [
+          13.5,
+          45.0,
+          78.0
+        ],
+        "color": [
+          150,
+          152,
+          156
+        ],
+        "group": "g1",
+        "rules": [
+          {
+            "field": "color",
+            "when": "Variant == \"3-pole\"",
+            "value": "#b87333"
+          }
+        ]
+      },
+      {
+        "name": "Collar 2",
+        "id": "Collar 2",
+        "shape": "cylinder",
+        "r": 12.5,
+        "len": 2.0,
+        "axis": 2,
+        "at": [
+          40.5,
+          45.0,
+          60.0
+        ],
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "group": "g2"
+      },
+      {
+        "name": "Screw cap 2",
+        "id": "Screw cap 2",
+        "shape": "cylinder",
+        "r": 11.0,
+        "len": 16.0,
+        "axis": 2,
+        "at": [
+          40.5,
+          45.0,
+          62.0
+        ],
+        "color": [
+          70,
+          72,
+          76
+        ],
+        "group": "g2"
+      },
+      {
+        "name": "Indicator 2",
+        "id": "Indicator 2",
+        "shape": "cylinder",
+        "r": 3.0,
+        "len": 1.0,
+        "axis": 2,
+        "at": [
+          40.5,
+          45.0,
+          78.0
+        ],
+        "color": [
+          150,
+          152,
+          156
+        ],
+        "group": "g2",
+        "rules": [
+          {
+            "field": "color",
+            "when": "Variant == \"3-pole\"",
+            "value": "#b87333"
+          }
+        ]
+      },
+      {
+        "name": "Collar 3",
+        "id": "Collar 3",
+        "shape": "cylinder",
+        "r": 12.5,
+        "len": 2.0,
+        "axis": 2,
+        "at": [
+          67.5,
+          45.0,
+          60.0
+        ],
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "group": "g2"
+      },
+      {
+        "name": "Screw cap 3",
+        "id": "Screw cap 3",
+        "shape": "cylinder",
+        "r": 11.0,
+        "len": 16.0,
+        "axis": 2,
+        "at": [
+          67.5,
+          45.0,
+          62.0
+        ],
+        "color": [
+          70,
+          72,
+          76
+        ],
+        "group": "g2"
+      },
+      {
+        "name": "Indicator 3",
+        "id": "Indicator 3",
+        "shape": "cylinder",
+        "r": 3.0,
+        "len": 1.0,
+        "axis": 2,
+        "at": [
+          67.5,
+          45.0,
+          78.0
+        ],
+        "color": [
+          150,
+          152,
+          156
+        ],
+        "group": "g2",
+        "rules": [
+          {
+            "field": "color",
+            "when": "Variant == \"3-pole\"",
+            "value": "#b87333"
+          }
+        ]
       }
     ],
     "connections": [
       {
         "name": "1",
         "at": [
-          9.0,
+          13.5,
           84.0,
           30.0
         ],
@@ -2327,7 +2519,7 @@
       {
         "name": "2",
         "at": [
-          9.0,
+          13.5,
           6.0,
           30.0
         ],
@@ -2336,7 +2528,7 @@
       {
         "name": "3",
         "at": [
-          27.0,
+          40.5,
           84.0,
           30.0
         ],
@@ -2357,7 +2549,7 @@
       {
         "name": "4",
         "at": [
-          27.0,
+          40.5,
           6.0,
           30.0
         ],
@@ -2378,7 +2570,7 @@
       {
         "name": "5",
         "at": [
-          45.0,
+          67.5,
           84.0,
           30.0
         ],
@@ -2399,7 +2591,7 @@
       {
         "name": "6",
         "at": [
-          45.0,
+          67.5,
           6.0,
           30.0
         ],
@@ -2422,7 +2614,23 @@
     "groups": [
       {
         "key": "g1",
-        "name": "Module"
+        "name": "Fuse base"
+      },
+      {
+        "key": "g2",
+        "name": "Screw caps of poles 2 and 3",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"3-pole\"",
+            "value": "ja"
+          }
+        ]
       }
     ]
   }

@@ -597,7 +597,7 @@ Circuit breaker 3-pole, thermal-magnetic	Leistungsschalter 3-polig, thermisch-ma
 Circuit breaker 4-pole	Leistungsschalter 4-polig	Disjoncteur 4 pôles	Interruptor automático 4 polos
 Circuit breaker 4-pole, thermal-magnetic	Leistungsschalter 4-polig, thermisch-magnetisch	Disjoncteur 4 pôles, magnétothermique	Interruptor automático 4 polos, magnetotérmico
 Circuit breaker {}P {} A	Leitungsschutzschalter {}-polig {} A	Disjoncteur {}P {} A	Interruptor automático {}P {} A
-Circuit breakers, fuses, disconnectors and overload relays	Leitungsschutzschalter, Sicherungen, Trennschalter und Überlastrelais	Disjoncteurs, fusibles, sectionneurs et relais de surcharge	Interruptores automáticos, fusibles, seccionadores y relés de sobrecarga
+Circuit breakers, fuses, disconnectors and overload relays	Leitungsschutzschalter, Schmelzsicherungen, Trennschalter und Überlastrelais	Disjoncteurs, fusibles, sectionneurs et relais de surcharge	Interruptores automáticos, fusibles, seccionadores y relés de sobrecarga
 Circuit diagrams	Stromlaufpläne	Schémas des circuits	Esquemas de circuitos
 Circuit {}: protective device {} is in no distribution board of the layout	Stromkreis {}: Schutzorgan {} ist in keinem Verteiler des Aufbaus	Circuit {} : le dispositif de protection {} n'est dans aucun tableau de l'implantation	Circuito {}: el dispositivo de protección {} no está en ningún cuadro de la disposición
 Circuit {}: voltage drop {} % over the limit of {} % ({} m)	Stromkreis {}: Spannungsfall {} % über der Grenze von {} % ({} m)	Circuit {} : chute de tension de {} % au-dessus de la limite de {} % ({} m)	Circuito {}: caída de tensión de {} % por encima del límite de {} % ({} m)
@@ -1246,13 +1246,13 @@ Furniture stands between the floor and the ceiling at {} mm	Möbel stehen zwisch
 Further placement of	Weitere Platzierung von	Placement supplémentaire de	Colocación adicional de
 Further reference designations	Weitere Referenzkennzeichen	Autres désignations de référence	Otras designaciones de referencia
 Further values that do not fit the schema of the file: {}	Weitere Werte, die nicht zum Schema der Datei passen: {}	Autres valeurs qui ne correspondent pas au schéma du fichier : {}	Otros valores que no se ajustan al esquema del archivo: {}
-Fuse (NFPA)	Sicherung (NFPA)	Fusible (NFPA)	Fusible (NFPA)
-Fuse (single-line)	Sicherung (einpolig dargestellt)	Fusible (unifilaire)	Fusible (unifilar)
-Fuse 2-pole	Sicherung 2-polig	Fusible 2 pôles	Fusible 2 polos
-Fuse 3-pole	Sicherung 3-polig	Fusible 3 pôles	Fusible 3 polos
-Fuse F (JIS)	Sicherung F (JIS)	Fusible F (JIS)	Fusible F (JIS)
-Fuse FU (GB)	Sicherung FU (GB)	Fusible FU (GB)	Fusible FU (GB)
-Fuse FU (GOST)	Sicherung FU (GOST)	Fusible FU (GOST)	Fusible FU (GOST)
+Fuse (NFPA)	Schmelzsicherung (NFPA)	Fusible (NFPA)	Fusible (NFPA)
+Fuse (single-line)	Schmelzsicherung (einpolig dargestellt)	Fusible (unifilaire)	Fusible (unifilar)
+Fuse 2-pole	Schmelzsicherung 2-polig	Fusible 2 pôles	Fusible 2 polos
+Fuse 3-pole	Schmelzsicherung 3-polig	Fusible 3 pôles	Fusible 3 polos
+Fuse F (JIS)	Schmelzsicherung F (JIS)	Fusible F (JIS)	Fusible F (JIS)
+Fuse FU (GB)	Schmelzsicherung FU (GB)	Fusible FU (GB)	Fusible FU (GB)
+Fuse FU (GOST)	Schmelzsicherung FU (GOST)	Fusible FU (GOST)	Fusible FU (GOST)
 Fuse disconnector 1-pole	Sicherungstrennschalter 1-polig	Sectionneur-fusible 1 pôle	Seccionador-fusible 1 polo
 Fuse disconnector 2-pole	Sicherungstrennschalter 2-polig	Sectionneur-fusible 2 pôles	Seccionador-fusible 2 polos
 Fuse disconnector 3-pole	Sicherungstrennschalter 3-polig	Sectionneur-fusible 3 pôles	Seccionador-fusible 3 polos
@@ -2139,7 +2139,7 @@ One core cannot be two connections at once: the cable would be wired wrong. Fix:
 One number per connection (shared by its wires)	Eine Nummer je Verbindung (für alle ihre Leitungen)	Un numéro par liaison (commun à ses fils)	Un número por conexión (común a sus hilos)
 One number per wire (between two connection points)	Eine Nummer je Leitung (zwischen zwei Anschlüssen)	Un numéro par fil (entre deux points de raccordement)	Un número por hilo (entre dos puntos de conexión)
 One of the values offered	Einer der angebotenen Werte	Une des valeurs proposées	Uno de los valores ofrecidos
-One schematic page with +24V / 0V potentials, push buttons, a selector switch, lamps and a fuse; parts and the bill of materials.	Eine Schaltplanseite mit den Potentialen +24V / 0V, Tastern, einem Wahlschalter, Leuchten und einer Sicherung; Artikel und Stückliste.	Une page de schéma avec les potentiels +24V / 0V, des boutons-poussoirs, un commutateur, des voyants et un fusible ; articles et nomenclature.	Una página de esquema con los potenciales +24V / 0V, pulsadores, un selector, pilotos y un fusible; artículos y lista de materiales.
+One schematic page with +24V / 0V potentials, push buttons, a selector switch, lamps and a fuse; parts and the bill of materials.	Eine Schaltplanseite mit den Potentialen +24V / 0V, Tastern, einem Wahlschalter, Leuchten und einer Schmelzsicherung; Artikel und Stückliste.	Une page de schéma avec les potentiels +24V / 0V, des boutons-poussoirs, un commutateur, des voyants et un fusible ; articles et nomenclature.	Una página de esquema con los potenciales +24V / 0V, pulsadores, un selector, pilotos y un fusible; artículos y lista de materiales.
 One schematic page, the potentials of IEC 60204-1	Eine Schaltplanseite, die Potenziale nach IEC 60204-1	Une page de schéma, les potentiels de l'IEC 60204-1	Una página de esquema, los potenciales de IEC 60204-1
 One text with a line for each I/O point of a card: address, function text and linked location in columns	Ein Text mit einer Zeile je E/A-Punkt einer Karte: Adresse, Funktionstext und verlinkter Ort in Spalten	Un texte avec une ligne pour chaque point E/S d'une carte : adresse, texte de fonction et emplacement lié en colonnes	Un texto con una línea por cada punto de E/S de una tarjeta: dirección, texto de función y ubicación enlazada en columnas
 One-way flow control valve	Drosselrückschlagventil	Réducteur de débit unidirectionnel	Válvula reguladora de caudal unidireccional
@@ -5130,3 +5130,17 @@ yellow	gelb	jaune	amarillo
 Δt0.5 (K)	Δt0,5 (K)	Δt0,5 (K)	Δt0,5 (K)
 Δt1.0 (K)	Δt1,0 (K)	Δt1,0 (K)	Δt1,0 (K)
 … {} more rows: Page properties › Continue on following pages	… {} weitere Zeilen: Seiteneigenschaften › Auf Folgeseiten fortsetzen	… {} lignes de plus : Propriétés de la page › Continuer sur les pages suivantes	… {} filas más: Propiedades de la página › Continuar en las páginas siguientes
+Fuse base	Sicherungssockel	Socle de fusible	Base portafusible
+Base front	Sockelfront	Face avant du socle	Frente del zócalo
+Collar	Kragen	Collerette	Collarín
+Collar 2	Kragen 2	Collerette 2	Collarín 2
+Collar 3	Kragen 3	Collerette 3	Collarín 3
+Screw cap	Schraubkappe	Capuchon à vis	Tapón roscado
+Screw cap 2	Schraubkappe 2	Capuchon à vis 2	Tapón roscado 2
+Screw cap 3	Schraubkappe 3	Capuchon à vis 3	Tapón roscado 3
+Indicator	Kennmelder	Indicateur	Indicador
+Indicator 2	Kennmelder 2	Indicateur 2	Indicador 2
+Indicator 3	Kennmelder 3	Indicateur 3	Indicador 3
+Test button	Prüftaste	Bouton de test	Botón de prueba
+Screw caps of poles 2 and 3	Schraubkappen der Pole 2 und 3	Capuchons à vis des pôles 2 et 3	Tapones roscados de los polos 2 y 3
+A device family or one of its variants does not add up: a variant without a symbol or part, a rule that names a field the family does not have, or two variants with the same name. Fix: complete or rename the variant, or correct the rule in the family editor.	Eine Gerätefamilie oder eine ihrer Varianten geht nicht auf: eine Variante ohne Symbol oder Artikel, eine Regel, die ein Feld nennt, das die Familie nicht hat, oder zwei Varianten mit demselben Namen. Abhilfe: die Variante vervollständigen oder umbenennen oder die Regel im Familieneditor berichtigen.	Une famille d'appareils ou l'une de ses variantes ne tient pas : une variante sans symbole ni article, une règle qui nomme un champ que la famille n'a pas, ou deux variantes du même nom. Solution : compléter ou renommer la variante, ou corriger la règle dans l'éditeur de familles.	Una familia de aparatos o una de sus variantes no cuadra: una variante sin símbolo ni artículo, una regla que nombra un campo que la familia no tiene, o dos variantes con el mismo nombre. Solución: completar o renombrar la variante, o corregir la regla en el editor de familias.
