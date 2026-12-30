@@ -1043,6 +1043,7 @@ VAT ID	Partita IVA
 Value	Valore
 Variant	Variante
 Variant of the macro (default: its first)	Variante della macro (predefinito: la prima)
+Variant {}	Variante {}
 Version	Versione
 Vertical alignment	Allineamento verticale
 View	Visualizza

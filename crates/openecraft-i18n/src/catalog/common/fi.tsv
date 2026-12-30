@@ -1207,6 +1207,7 @@ Value set of the macro; values given too come first	Makron arvojoukko; lisäksi 
 Values of the macro's parameters and placeholders by name	Makron parametrien ja paikkamerkkien arvot nimen mukaan
 Variant	Muunnelma
 Variant of the macro (default: its first)	Makron muunnelma (oletus: ensimmäinen)
+Variant {}	Muunnelma {}
 Verified	Todennettu
 Version	Versio
 Vertical alignment	Pystytasaus

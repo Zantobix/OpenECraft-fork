@@ -1041,6 +1041,7 @@ VAT ID	DIČ
 Value	Hodnota
 Variant	Varianta
 Variant of the macro (default: its first)	Varianta makra (výchozí: první)
+Variant {}	Varianta {}
 Version	Verze
 Vertical alignment	Svislé zarovnání
 View	Zobrazení

@@ -71,6 +71,7 @@ pub mod quality;
 mod shared;
 pub mod stack;
 pub mod step;
+pub mod symbol_copies;
 mod text;
 pub mod tidy;
 pub mod variant;

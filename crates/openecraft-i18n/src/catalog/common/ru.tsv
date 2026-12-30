@@ -1041,6 +1041,7 @@ VAT ID	Номер плательщика НДС
 Value	Значение
 Variant	Вариант
 Variant of the macro (default: its first)	Вариант макроса (по умолчанию: первый)
+Variant {}	Вариант {}
 Version	Версия
 Vertical alignment	Выравнивание по вертикали
 View	Вид

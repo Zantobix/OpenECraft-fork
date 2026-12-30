@@ -1026,6 +1026,7 @@ VAT ID	增值税号
 Value	值
 Variant	变体
 Variant of the macro (default: its first)	宏的变体（默认：第一个）
+Variant {}	变体 {}
 Version	版本
 Vertical alignment	垂直对齐
 View	视图

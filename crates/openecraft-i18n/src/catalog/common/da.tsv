@@ -1041,6 +1041,7 @@ VAT ID	Momsnummer
 Value	Værdi
 Variant	Variant
 Variant of the macro (default: its first)	Makroens variant (standard: den første)
+Variant {}	Variant {}
 Version	Version
 Vertical alignment	Lodret justering
 View	Vis

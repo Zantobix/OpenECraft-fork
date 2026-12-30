@@ -1041,6 +1041,7 @@ VAT ID	Cod de TVA
 Value	Valoare
 Variant	Variantă
 Variant of the macro (default: its first)	Varianta macro-ului (implicit: prima)
+Variant {}	Varianta {}
 Version	Versiune
 Vertical alignment	Aliniere verticală
 View	Vizualizare

@@ -1044,6 +1044,7 @@ VAT ID	Közösségi adószám
 Value	Érték
 Variant	Változat
 Variant of the macro (default: its first)	A makró változata (alapértelmezés: az első)
+Variant {}	Változat {}
 Version	Verzió
 Vertical alignment	Függőleges igazítás
 View	Nézet

@@ -1027,6 +1027,7 @@ VAT ID	付加価値税番号
 Value	値
 Variant	バリアント
 Variant of the macro (default: its first)	マクロのバリアント (既定: 最初のバリアント)
+Variant {}	バリアント {}
 Version	バージョン
 Vertical alignment	垂直方向の整列
 View	表示

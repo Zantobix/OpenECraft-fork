@@ -1047,6 +1047,7 @@ VAT ID	NIP UE
 Value	Wartość
 Variant	Wariant
 Variant of the macro (default: its first)	Wariant makra (domyślnie: pierwszy)
+Variant {}	Wariant {}
 Version	Wersja
 Vertical alignment	Wyrównanie w pionie
 View	Widok
