@@ -2443,6 +2443,10 @@ fn deleting_a_value_lists_what_it_draws_and_changes() {
     let affected = affected_by_value(&prj, "socket.schuko", "ip55");
     assert!(!affected.is_empty(), "IP55 changes the socket outlet");
     assert!(affected_by_value(&prj, "socket.schuko", "no_such_value").is_empty());
+    // Found with the mouse (P27): the card of surge protection says "1 change", the question
+    // left the changed element out.
+    let spd = affected_by_value(&prj, "socket.schuko", "spd");
+    assert!(spd.iter().any(|a| a.starts_with("Body ")), "{spd:?}");
     // Answered by its buttons only: the window stays without an answer.
     let ctx = egui::Context::default();
     let mut out = ctx.run_ui(egui::RawInput::default(), |ui| assert_eq!(delete_value_ask(ui.ctx(), "IP55", &affected), None));

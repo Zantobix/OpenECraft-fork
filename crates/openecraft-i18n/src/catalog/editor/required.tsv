@@ -6910,6 +6910,7 @@ yes/no	ja/nein	oui/non	sí/no
 {}: {} changes in the open project (not saved yet)	{}: {} Änderungen im geöffneten Projekt (noch nicht gespeichert)	{} : {} modifications dans le projet ouvert (pas encore enregistrées)	{}: {} cambios en el proyecto abierto (aún sin guardar)
 {}: {} changes saved	{}: {} Änderungen gespeichert	{} : {} modifications enregistrées	{}: {} cambios guardados
 {}: {} circuits behind {} residual current devices	{}: {} Stromkreise hinter {} Fehlerstromschutzschaltern	{} : {} circuits derrière {} interrupteurs différentiels	{}: {} circuitos tras {} interruptores diferenciales
+{}: {} elements changed with it	{}: {} Elemente damit geändert	{} : {} éléments modifiés avec elle	{}: {} elementos cambiados con él
 {}: {} elements drawn with it	{}: {} Elemente damit gezeichnet	{} : {} éléments dessinés avec elle	{}: {} elementos dibujados con él
 {}: {} fields differ	{}: {} Felder unterscheiden sich	{} : {} champs diffèrent	{}: {} campos difieren
 {}: {} holes, {} cutouts	{}: {} Bohrungen, {} Ausschnitte	{} : {} perçages, {} découpes	{}: {} taladros, {} recortes

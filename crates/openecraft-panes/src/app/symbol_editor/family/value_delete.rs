@@ -35,10 +35,17 @@ pub fn affected_by_value(prj: &Project, key: &str, o: &str) -> Vec<String> {
         if n > 0 {
             out.push(tr_fmt!("{}: {} elements drawn with it", title, n));
         }
+        // Mouse finding P27: what the card of the value counts as changed is listed too.
+        let changed: usize = u.layers.iter().filter(|l| l.key == o).map(|l| l.changes.len()).sum();
+        if changed > 0 {
+            out.push(tr_fmt!("{}: {} elements changed with it", title, changed));
+        }
     }
     let mentions = |when: &[String]| when.iter().any(|t| t.trim_start_matches('!').split('|').any(|x| x.trim() == o));
-    for b in bodies::layered(prj, key) {
-        if mentions(&b.when) || b.changes.iter().any(|c| mentions(&c.when)) {
+    // Mouse finding P27: the bodies the card of the value counts (a rule, a group), not only those naming it.
+    let effects = bodies::effects(prj, key, ("", &[]), o);
+    for (i, b) in bodies::layered(prj, key).iter().enumerate() {
+        if mentions(&b.when) || b.changes.iter().any(|c| mentions(&c.when)) || effects.get(i).is_some_and(|e| *e != bodies::Effect::None) {
             out.push(tr_fmt!("Body {}", families::translated(&b.name)));
         }
     }
