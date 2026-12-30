@@ -2446,5 +2446,13 @@ fn deleting_a_value_lists_what_it_draws_and_changes() {
     // Answered by its buttons only: the window stays without an answer.
     let ctx = egui::Context::default();
     let mut out = ctx.run_ui(egui::RawInput::default(), |ui| assert_eq!(delete_value_ask(ui.ctx(), "IP55", &affected), None));
+    // The window is drawn from its second frame on (the first one measures it).
     out.textures_delta.clear();
+    out = ctx.run_ui(egui::RawInput::default(), |ui| assert_eq!(delete_value_ask(ui.ctx(), "IP55", &affected), None));
+    out.textures_delta.clear();
+    // Found with the mouse (P27): a count over the list said "1 elements" above a line of 2
+    // elements; the lines say what is affected, nothing counts them otherwise.
+    let shown: Vec<String> = out.shapes.iter().filter_map(|c| if let egui::epaint::Shape::Text(t) = &c.shape { Some(t.galley.text().to_string()) } else { None }).collect();
+    assert!(affected.iter().all(|a| shown.iter().any(|t| t.contains(a.as_str()))), "{shown:?}");
+    assert!(!shown.iter().any(|t| t.starts_with("Affected")), "{shown:?}");
 }

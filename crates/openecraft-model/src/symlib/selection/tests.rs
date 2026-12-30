@@ -312,3 +312,29 @@ fn a_turned_text_is_framed_along_its_letters() {
     assert!(r.min.y <= 10.0 - w + 1e-3 && r.max.y >= 10.0 - 1e-3 && r.width() < 3.0, "the frame stands upright: {r:?}");
     assert_eq!(inside(&u, R { min: p(18.0, 10.0 - w - 1.0), max: p(22.0, 11.0) }), [Hit::Prim(3)]);
 }
+
+#[test]
+fn the_frame_of_attribute_blocks_lies_around_their_texts() {
+    // Mouse finding P27 (G17): the texts of an I/O point were framed at the origin, not where
+    // they stand.
+    use crate::symbols::{Anchor, BlockAlign, BlockRow, PropertyBlock};
+    let mut u = UserSymbol::default();
+    let block = |x: f32| Prim::PropertyBlock(PropertyBlock { rows: vec![BlockRow::Property("io_address[1]".into())], pos: p(x, 20.0), step: p(0.0, 3.0), size: 2.5, anchor: Anchor::Left, angle: 0.0, align: BlockAlign::Start, color: None });
+    let hits = vec![put(&mut u, block(30.0)), put(&mut u, block(42.0))];
+    let r = frame(&u, &hits).expect("a frame");
+    assert!(r.min.x >= 29.0 && r.max.x > 42.0, "{r:?}");
+    assert!(r.min.y > 15.0 && r.max.y < 25.0, "{r:?}");
+}
+
+#[test]
+fn the_frame_of_a_narrowed_text_is_narrow_too() {
+    // Mouse finding P27 (G11): a text with width factor 0.5 was drawn half as wide, its frame
+    // kept the whole width.
+    let text = |w: f32| Prim::Text { pos: p(0.0, 0.0), text: "Text".into(), size: 5.0, anchor: crate::symbols::Anchor::Left, valign: Default::default(), angle: None, color: None, width_factor: w };
+    let width = |w: f32| {
+        let mut u = UserSymbol::default();
+        let h = put(&mut u, text(w));
+        frame(&u, &[h]).expect("a frame").width()
+    };
+    assert!((width(0.5) - width(1.0) / 2.0).abs() < 0.01, "{} {}", width(0.5), width(1.0));
+}

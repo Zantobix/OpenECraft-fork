@@ -44,9 +44,12 @@ pub fn inside(u: &UserSymbol, frame: R) -> Vec<Hit> {
     out
 }
 
-/// The space an element takes: texts and fields (which `bounds_of` leaves out) by
-/// their length and size; a turned one around its turned outline ([`outline`]).
+/// The space an element takes: texts, fields and attribute blocks (which `bounds_of` leaves
+/// out) by their length and size; a turned one around its turned outline ([`outline`]).
 fn extent(prim: &Prim) -> R {
+    if let Prim::PropertyBlock(_) = prim {
+        return super::prim_extent(prim);
+    }
     let Some(corners) = outline(prim) else { return bounds_of(std::slice::from_ref(prim), std::iter::empty()) };
     let mut r = R::nothing();
     for q in corners {
@@ -60,7 +63,7 @@ fn extent(prim: &Prim) -> R {
 pub fn outline(prim: &Prim) -> Option<[P; 4]> {
     use crate::symbols::Anchor;
     let (pos, w, size, anchor, angle) = match prim {
-        Prim::Text { pos, text, size, anchor, valign, angle, .. } => (*pos + crate::geom::p(0.0, valign.below(*size)).turned(angle.unwrap_or_default()), super::text_width(text, *size), *size, *anchor, angle.unwrap_or_default()),
+        Prim::Text { pos, text, size, anchor, valign, angle, width_factor, .. } => (*pos + crate::geom::p(0.0, valign.below(*size)).turned(angle.unwrap_or_default()), super::text_width(text, *size) * crate::model::width_factor(*width_factor), *size, *anchor, angle.unwrap_or_default()),
         Prim::Field { pos, size, anchor, angle, .. } => (*pos, super::text_width("-K1", *size), *size, *anchor, angle.unwrap_or_default()),
         _ => return None,
     };
@@ -383,8 +386,8 @@ pub fn clip_frame(c: &Clip) -> Option<R> {
     if c.is_empty() {
         return None;
     }
-    // Texts and fields by their length, the rest as `bounds_of` has it.
-    let is_text = |prim: &&Prim| matches!(prim, Prim::Text { .. } | Prim::Field { .. });
+    // Texts, fields and attribute blocks by their length, the rest as `bounds_of` has it.
+    let is_text = |prim: &&Prim| matches!(prim, Prim::Text { .. } | Prim::Field { .. } | Prim::PropertyBlock(_));
     let shapes: Vec<Prim> = c.prims.iter().filter(|prim| !is_text(prim)).cloned().collect();
     // The elements themselves (`bounds_of` leaves a margin): the frame lies on their
     // edges, so that what it moves or stretches lands on the grid, not the frame.

@@ -1257,7 +1257,7 @@ fn text_extent(pos: P, text: &str, size: f32, factor: f32, anchor: Anchor, angle
 }
 
 /// The extent of a graphic, and of a text, field or property block as the box of its texts.
-fn prim_extent(prim: &Prim) -> R {
+pub(crate) fn prim_extent(prim: &Prim) -> R {
     match prim {
         Prim::Text { pos, text, size, anchor, angle, width_factor, .. } => text_extent(*pos, text, *size, crate::model::width_factor(*width_factor), *anchor, angle.unwrap_or_default()),
         Prim::Field { pos, size, anchor, kind, angle } => text_extent(*pos, field_sample(kind), *size, 1.0, *anchor, angle.unwrap_or_default()),

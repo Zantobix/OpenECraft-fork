@@ -951,10 +951,15 @@ pub fn hidden_3d(prj: &Project, f: &DeviceFamily, row: &Row) -> usize {
     }
 }
 
-/// A grey element picked while a value or a variant is edited (review P21: a click only chooses
+/// Before the element chosen: the look of what the drawing tool draws next (G18) with nothing
+/// chosen; a grey element picked while a value or a variant is edited (review P21: a click only chooses
 /// it): where it comes from, what the value or variant can do with it and its fields; the first
 /// field changed makes it a change there, chosen (R47.21: edited at once, the base form stays).
 pub fn ghost_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor, (vs, os): (&[Member], &[Member]), edited: &mut Option<UserSymbol>, look: &str) {
+    // G18, mouse finding P27: nothing chosen, a drawing tool shows the look of what it draws next.
+    if se.drawn.first.is_none() && se.view.drawing().is_some() {
+        crate::app::symbol_editor::attrs::next_cards(ui, se);
+    }
     // Only on a drawing (mouse proof P21: it stayed shown after switching to 3D).
     let (Some(e), Row::Option(_) | Row::Variant(_), Some(_)) = (se.ghost_pick.clone(), &se.row, se.view.drawing()) else { return };
     let variant = vs.iter().find(|v| v.key == e.layer).map_or(e.layer.clone(), |v| families::translated(&v.name));

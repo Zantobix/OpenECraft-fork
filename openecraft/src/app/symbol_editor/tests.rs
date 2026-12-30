@@ -382,3 +382,26 @@ fn no_two_fields_of_the_family_editor_share_an_id() {
         }
     }
 }
+
+#[test]
+fn a_drawing_tool_shows_what_it_draws_next_with_nothing_chosen() {
+    // Mouse finding P27 (G18): the card "What the tool draws next" was only drawn by the
+    // properties of an element chosen, so the editor never showed it.
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    app.symed.doc = Doc::Family(openecraft_core::families::all(&app.library.prj)[0].key.clone());
+    (app.symed.row, app.symed.view, app.symed.props) = (Row::Base, View::Schematic, true);
+    let mut shown = |tool| {
+        app.symed.set_tool(tool);
+        app.symed.drawn.first = None;
+        let mut seen = false;
+        for _ in 0..3 {
+            let out = ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1600.0, 1400.0))), ..Default::default() }, |ui| app.symbol_editor_body(ui));
+            seen = texts_of(&out.shapes).iter().any(|t| t == "What the tool draws next");
+            out.drop_without_applying_deltas();
+        }
+        seen
+    };
+    assert!(shown(openecraft_panes::app::symbol_editor::SymTool::Line));
+    assert!(!shown(openecraft_panes::app::symbol_editor::SymTool::Select));
+}

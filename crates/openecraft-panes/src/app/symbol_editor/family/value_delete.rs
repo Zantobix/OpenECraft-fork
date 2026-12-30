@@ -61,7 +61,6 @@ pub fn delete_value_ask(ctx: &egui::Context, name: &str, affected: &[String]) ->
         if affected.is_empty() {
             ui.weak(tr("Nothing is drawn or changed with it."));
         } else {
-            ui.label(tr_fmt!("Affected: {} elements", affected.len()));
             egui::ScrollArea::vertical().max_height(crate::app::dialog::room_below(ui, 0.0)).show(ui, |ui| {
                 for a in affected {
                     ui.label(format!("· {a}"));
