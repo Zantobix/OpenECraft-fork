@@ -532,6 +532,30 @@ fn change_exactness(when: &[String], _values: &Values) -> usize {
     when.iter().filter(|t| !t.trim().is_empty()).count()
 }
 
+/// O30: the number of pieces condition `when` shows a body from (a term `<count>>=n`, or
+/// `<count>>n` for n + 1, of the number parameter `count`); 0 where it has none.
+pub fn shown_from(when: &[String], count: &str) -> u32 {
+    when.iter()
+        .find_map(|t| {
+            let t = t.replace(' ', "");
+            let rest = t.strip_prefix(count)?;
+            match rest.strip_prefix(">=") {
+                Some(n) => n.parse().ok(),
+                None => rest.strip_prefix('>').and_then(|n| n.parse::<u32>().ok()).map(|n| n + 1),
+            }
+        })
+        .unwrap_or(0)
+}
+
+/// O30: condition `when` with the body shown from `n` pieces of number parameter `count` on (1
+/// or less: always); the other terms stay.
+pub fn set_shown_from(when: &mut Vec<String>, count: &str, n: u32) {
+    when.retain(|t| shown_from(std::slice::from_ref(t), count) == 0);
+    if n > 1 {
+        when.push(format!("{count}>={n}"));
+    }
+}
+
 /// Whether condition `when` holds for `values` (a term `ip44|ip55`: one of them).
 pub fn holds(when: &[String], values: &Values) -> bool {
     when.iter().all(|t| t.split('|').any(|t| term(t, values)))

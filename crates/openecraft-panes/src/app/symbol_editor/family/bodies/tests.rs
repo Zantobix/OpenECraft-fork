@@ -1931,23 +1931,3 @@ fn show_them_again_in_3d_takes_the_hiding_of_a_value_off_every_body() {
     let left: Vec<Vec<String>> = list.iter().map(|b| b.when.clone()).collect();
     assert_eq!(left, vec![vec![], vec!["count>1".to_string()], vec!["!usb".to_string()]]);
 }
-
-#[test]
-fn a_body_is_shown_from_a_number_of_pieces_on() {
-    // O30 (concept 0.2, Mock e43): "Show from … pieces" writes the term count>=n of the condition.
-    let mut when = vec!["ip55".to_string()];
-    assert_eq!(shown_from(&when), 0);
-    set_shown_from(&mut when, 3);
-    assert_eq!(when, ["ip55", "count>=3"]);
-    assert_eq!(shown_from(&when), 3);
-    set_shown_from(&mut when, 2);
-    assert_eq!(when, ["ip55", "count>=2"], "one term, replaced");
-    assert_eq!(shown_from(&["count>1".to_string()]), 2, "as Expert writes it too");
-    set_shown_from(&mut when, 1);
-    assert_eq!(when, ["ip55"], "always");
-    let mut values = openecraft_parts::bodies::Values::new();
-    values.insert("count".into(), 2.0);
-    assert!(!openecraft_parts::bodies::holds(&["count>=3".to_string()], &values));
-    values.insert("count".into(), 3.0);
-    assert!(openecraft_parts::bodies::holds(&["count>=3".to_string()], &values));
-}

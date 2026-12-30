@@ -9,6 +9,22 @@ use super::*;
 use openecraft_core::symbol_inputs::Definition;
 use family::Edit;
 
+/// What the editor asks and keeps for the functions of the old symbol editor.
+#[derive(Default)]
+pub struct State {
+    /// G24: the choices of *Export as shipped symbol…*.
+    pub ship: ShipForm,
+    /// G14, G15: the drawing to export, asked how (pictures, grid), and the choices.
+    pub export_ask: Option<(UserSymbol, DrawingFormat)>,
+    pub drawing: DrawingExport,
+    /// G13: a drawing or picture waiting for its size and where it goes.
+    pub drawing_ask: Option<DrawingAsk>,
+    /// G16: a change of the conditions of the elements over the inputs of the symbol, for the library.
+    pub inputs_change: Option<Definition>,
+    /// G23: which families and symbols the start page lists.
+    pub filter: UsageFilter,
+}
+
 /// How *Export as shipped symbol…* saves a symbol of the library as a shipped symbol file
 /// (upstream roadmap 3.32): `symlib::shipped_symbol` and
 /// `openecraft_core::storage::library::shipped_symbol_file`.
@@ -63,15 +79,15 @@ pub fn ship_menu(ui: &mut egui::Ui, form: &mut ShipForm, key: &str) -> bool {
             }
         });
         ui.label(tr("Key"));
-        ui.add(egui::TextEdit::singleline(&mut form.key).hint_text(symlib::shipped_key_of(key)));
+        openecraft_ui::fields::line(ui, &mut form.key, 200.0, &symlib::shipped_key_of(key));
         ui.label(tr("Category"));
-        egui::ScrollArea::vertical().id_salt("symed_ship_category").max_height(160.0).show(ui, |ui| {
+        egui::ScrollArea::vertical().id_salt("symed_ship_category").max_height(crate::app::dialog::room_below(ui, 0.0) / 3.0).show(ui, |ui| {
             for category in symbols::Category::ALL {
                 ui.selectable_value(&mut form.category, Some(category), category.title());
             }
         });
         ui.label(tr("Function template"));
-        egui::ScrollArea::vertical().id_salt("symed_ship_kind").max_height(160.0).show(ui, |ui| {
+        egui::ScrollArea::vertical().id_salt("symed_ship_kind").max_height(crate::app::dialog::room_below(ui, 0.0) / 3.0).show(ui, |ui| {
             ui.selectable_value(&mut form.function_kind, None, tr("That of the symbol"));
             for kind in openecraft_core::parts::FnKind::ALL {
                 ui.selectable_value(&mut form.function_kind, Some(kind), tr(kind.title()));
@@ -108,6 +124,55 @@ impl UsageFilter {
             UsageFilter::Unused => count == 0,
         }
     }
+}
+
+/// The menus of the group Library of the ribbon for the exports of the old symbol editor: the
+/// library as a file, the drawing shown as a DXF or SVG drawing (G14, G15), the symbol shown as a
+/// shipped symbol file (G24); what was asked.
+pub fn export_menus(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEditor) -> Option<family::Action> {
+    use family::Action;
+    let mut action = None;
+    let shown = shown_drawing(prj, &se.doc, se.view).is_some();
+    ui.menu_button(tr("Export…"), |ui| {
+        for (on, label, asked) in [
+            (!prj.symbols.is_empty(), tr("All user symbols as library file"), Action::Export),
+            (shown, tr("The selected symbol as DXF drawing"), Action::ExportDrawing(DrawingFormat::Dxf)),
+            (shown, tr("The selected symbol as SVG drawing"), Action::ExportDrawing(DrawingFormat::Svg)),
+        ] {
+            if ui.add_enabled(on, egui::Button::new(label)).clicked() {
+                action = Some(asked);
+                ui.close();
+            }
+        }
+    });
+    if let Doc::Symbol(k) = &se.doc {
+        if ship_menu(ui, &mut se.parity.ship, k) {
+            action = Some(Action::Ship);
+        }
+    }
+    action
+}
+
+/// G22 (upstream #1223): the menu of the built-in symbols the pages of `project` place; the one
+/// chosen is copied into the project, drawn for all its placements and opened.
+pub fn builtins_menu(ui: &mut egui::Ui, project: &Project) -> Option<family::Action> {
+    let mut action = None;
+    let placed = placed_builtins(project);
+    ui.add_enabled_ui(!placed.is_empty(), |ui| ui.menu_button(tr("Edit a built-in symbol for all placements"), |ui| {
+        for (key, name, n) in placed {
+            if ui.button(format!("{name}  ({n}×)")).on_hover_text(tr("Copies the built-in symbol into the symbols of the project and draws all its placements with the copy, so that a change of the copy shows on them")).clicked() {
+                action = Some(family::Action::EditBuiltin(key));
+                ui.close();
+            }
+        }
+    }));
+    action
+}
+
+/// G23: the tabs of the filter of the library by its placements in the open project; the filter chosen.
+pub fn filter_tabs(ui: &mut egui::Ui, filter: &mut UsageFilter) -> UsageFilter {
+    openecraft_ui::ui_kit::segmented_tabs(ui, "symed_library_filter", &UsageFilter::ALL.map(|(f, t)| (f, tr(t))), filter);
+    *filter
 }
 
 /// The format a drawing of the editor is exported in (G14, G15).
@@ -176,7 +241,7 @@ pub enum ImportAnswer {
 /// appended to the open symbol (G13, as upstream's `drawing_import_ask`).
 pub fn drawing_import_ask(ctx: &egui::Context, ask: &mut DrawingAsk) -> Option<ImportAnswer> {
     let mut answer = None;
-    egui::Modal::new(egui::Id::unique("symed_drawing_import")).show(ctx, |ui| {
+    let modal = egui::Modal::new(egui::Id::unique("symed_drawing_import")).show(ctx, |ui| {
         ui.set_width(380.0);
         ui.label(RichText::new(&ask.name).strong());
         if ask.parts.scalable() {
@@ -195,11 +260,14 @@ pub fn drawing_import_ask(ctx: &egui::Context, ask: &mut DrawingAsk) -> Option<I
             if ask.open.is_some() && ui.button(tr("Append to the open symbol")).clicked() {
                 answer = Some(ImportAnswer::Append);
             }
-            if ui.button(tr("Cancel")).clicked() || ui.input(|i| i.key_pressed(Key::Escape)) {
+            if ui.button(tr("Cancel")).clicked() {
                 answer = Some(ImportAnswer::Cancel);
             }
         });
     });
+    if answer.is_none() && modal.should_close() {
+        answer = Some(ImportAnswer::Cancel);
+    }
     answer
 }
 
@@ -215,7 +283,7 @@ pub fn open_with_objects(prj: &Project, doc: &Doc) -> Option<String> {
 pub fn shown_drawing(prj: &Project, doc: &Doc, view: View) -> Option<UserSymbol> {
     match doc {
         Doc::Symbol(k) => prj.symbols.iter().find(|u| &u.key == k).cloned(),
-        Doc::Family(_) if view != View::Model => family::drawing(prj, doc, view).map(|(u, _)| u),
+        Doc::Family(_) if view.drawing().is_some() => family::drawing(prj, doc, view).map(|(u, _)| u),
         _ => None,
     }
 }
@@ -279,13 +347,13 @@ pub fn symbol_rows(ui: &mut egui::Ui, prj: &Project, u: &mut UserSymbol, edits: 
 }
 
 /// The condition of the elements `sel` of an own symbol over its inputs (G16), in their
-/// properties; a change is kept in `se.inputs_change` for the library.
+/// properties; a change is kept in `se.parity.inputs_change` for the library.
 pub fn condition_row(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &UserSymbol, sel: &[Hit]) {
     if !matches!(se.doc, Doc::Symbol(_)) {
         return;
     }
     if let Some(change) = super::super::symbol_inputs_ui::condition_field(ui, u, sel) {
-        se.inputs_change = Some(change);
+        se.parity.inputs_change = Some(change);
     }
 }
 

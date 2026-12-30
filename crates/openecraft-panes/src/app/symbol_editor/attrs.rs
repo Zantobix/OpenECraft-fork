@@ -215,5 +215,23 @@ pub fn edit(ui: &mut egui::Ui, u: &mut UserSymbol, group: &[Hit], place: impl Fn
     }
 }
 
+/// G18: a drawing tool without anything chosen shows the look of what it draws next.
+pub fn next_cards(ui: &mut egui::Ui, se: &mut super::SymbolEditor) {
+    if let Some(sample) = pen_sample(se.tool) {
+        ui.label(egui::RichText::new(openecraft_i18n::tr("What the tool draws next")).strong());
+        se.pen.cards(ui, sample);
+    }
+}
+
+/// G18 (upstream `attrs`): the attributes every element chosen of `u` has, whatever their kinds;
+/// a change goes to all of them.
+pub fn several(ui: &mut egui::Ui, u: &mut UserSymbol, sel: &[Hit]) {
+    if shared(u, sel).is_empty() {
+        ui.weak(openecraft_i18n::tr("The selected elements share no settings; select elements of one kind to change them together."));
+        return;
+    }
+    edit(ui, u, sel, |_, _| {});
+}
+
 #[cfg(test)]
 mod tests;

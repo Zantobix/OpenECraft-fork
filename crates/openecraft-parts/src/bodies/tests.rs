@@ -595,3 +595,23 @@ fn a_piece_steps_as_its_repeated_bodies_not_by_its_frame() {
     frame.grow.clear();
     assert_eq!(one_piece(&[frame], &values(&[])).step, [80.0, 0.0, 0.0]);
 }
+
+#[test]
+fn a_body_is_shown_from_a_number_of_pieces_on() {
+    // O30 (concept 0.2, Mock e43): "Show from … pieces" writes the term count>=n of the condition.
+    let mut when = vec!["ip55".to_string()];
+    assert_eq!(shown_from(&when, "count"), 0);
+    set_shown_from(&mut when, "count", 3);
+    assert_eq!(when, ["ip55", "count>=3"]);
+    assert_eq!(shown_from(&when, "count"), 3);
+    set_shown_from(&mut when, "count", 2);
+    assert_eq!(when, ["ip55", "count>=2"], "one term, replaced");
+    assert_eq!(shown_from(&["count>1".to_string()], "count"), 2, "as Expert writes it too");
+    set_shown_from(&mut when, "count", 1);
+    assert_eq!(when, ["ip55"], "always");
+    let mut values = Values::new();
+    values.insert("count".into(), 2.0);
+    assert!(!holds(&["count>=3".to_string()], &values));
+    values.insert("count".into(), 3.0);
+    assert!(holds(&["count>=3".to_string()], &values));
+}

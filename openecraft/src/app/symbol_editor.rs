@@ -197,28 +197,7 @@ impl App {
                     if icons::text_button(ui, Icon::Upload, tr("Import…")).on_hover_text(tr("Merge a symbol library file")).clicked() {
                         action = Some(Action::Import);
                     }
-                    // G14, G15, G24: the library as a file, the drawing shown as a DXF or SVG drawing,
-                    // the symbol shown as a shipped symbol file.
-                    let shown = parity::shown_drawing(prj, &se.doc, se.view).is_some();
-                    ui.menu_button(tr("Export…"), |ui| {
-                        if ui.add_enabled(!prj.symbols.is_empty(), egui::Button::new(tr("All user symbols as library file"))).clicked() {
-                            action = Some(Action::Export);
-                            ui.close();
-                        }
-                        if ui.add_enabled(shown, egui::Button::new(tr("The selected symbol as DXF drawing"))).clicked() {
-                            action = Some(Action::ExportDrawing(parity::DrawingFormat::Dxf));
-                            ui.close();
-                        }
-                        if ui.add_enabled(shown, egui::Button::new(tr("The selected symbol as SVG drawing"))).clicked() {
-                            action = Some(Action::ExportDrawing(parity::DrawingFormat::Svg));
-                            ui.close();
-                        }
-                    });
-                    if let Doc::Symbol(k) = &se.doc {
-                        if parity::ship_menu(ui, &mut se.ship, k) {
-                            action = Some(Action::Ship);
-                        }
-                    }
+                    action = parity::export_menus(ui, prj, se).or(action.take()); // G14, G15, G24
                     // Always the same row, so that the ribbon does not move when it changes.
                     ui.horizontal(|ui| {
                         // As wide as the longest of the three states (B12).
@@ -460,17 +439,7 @@ impl App {
                                 ui.weak(tr("The project has no families or symbols of its own."));
                             }
                         });
-                        // G22 (upstream #1223): a built-in symbol the pages place, copied into the
-                        // project and drawn for all its placements with the copy, which opens here.
-                        let placed = parity::placed_builtins(project);
-                        ui.add_enabled_ui(!placed.is_empty(), |ui| ui.menu_button(tr("Edit a built-in symbol for all placements"), |ui| {
-                            for (key, name, n) in placed {
-                                if ui.button(format!("{name}  ({n}×)")).on_hover_text(tr("Copies the built-in symbol into the symbols of the project and draws all its placements with the copy, so that a change of the copy shows on them")).clicked() {
-                                    action = Some(Action::EditBuiltin(key));
-                                    ui.close();
-                                }
-                            }
-                        }));
+                        action = parity::builtins_menu(ui, project).or(action.take()); // G22 (upstream #1223)
                     });
                 });
             });
@@ -2153,7 +2122,7 @@ impl App {
             edits.push(Edit::Family(Box::new(f)));
         }
         // G16: a condition of an element over the inputs, changed in its properties.
-        if let Some(change) = se.inputs_change.take() {
+        if let Some(change) = se.parity.inputs_change.take() {
             edits.push(Edit::Inputs(change));
         }
         let mut step = None;
@@ -2280,18 +2249,7 @@ impl App {
                 self.write_back_symbols(ctx);
                 family::toast(ctx, tr("Library saved").to_string(), false);
             }
-            Some(Action::ExportDrawing(format)) => {
-                self.symed.export_ask = parity::shown_drawing(&self.library.prj, &self.symed.doc, self.symed.view).map(|u| (u, format));
-            }
-            Some(Action::Ship) => {
-                if let Doc::Symbol(k) = self.symed.doc.clone() {
-                    match self.symed.ship.file(&self.library.prj, &k) {
-                        Ok((name, bytes)) => self.export_bytes(ctx, name, (tr("OpenECraft symbol file"), "json"), &bytes),
-                        Err(e) => family::message(ctx, openecraft_core::issue::Severity::Error, e, false),
-                    }
-                }
-            }
-            Some(Action::EditBuiltin(key)) => self.edit_builtin_for_all(ctx, &key),
+            Some(a @ (Action::ExportDrawing(_) | Action::Ship | Action::EditBuiltin(_))) => self.parity_action(ctx, a),
             Some(Action::Undo) => self.symed_undo(),
             Some(Action::Redo) => self.symed_redo(),
             Some(Action::Discard) => {
@@ -2678,133 +2636,6 @@ impl App {
         }
         self.show_pane(crate::dock::Pane::Tool(crate::dock::ToolPane::SymbolEditor));
     }
-
-    /// A symbol showing the picture or SVG drawing `file` for the library, named after it: asked
-    /// for its size and whether it goes into the open symbol (G13); an SVG drawing of a symbol is
-    /// the whole symbol in its size. Its connection points are added in the editor.
-    pub(super) fn symbol_image_loaded(&mut self, ctx: &egui::Context, file: &str, bytes: &[u8]) {
-        let name = file.rsplit_once('.').map_or(file, |(stem, _)| stem);
-        if openecraft_core::symbol_svg::is_svg(bytes) {
-            match openecraft_core::symbol_svg::symbol_parts(&String::from_utf8_lossy(bytes)) {
-                Ok(mut parts) => {
-                    if parts.skipped > 0 {
-                        self.notify(ctx, tr_fmt!("Not imported: {} objects", parts.skipped));
-                    }
-                    let width = parts.size().x;
-                    if parts.settings.is_empty() && width > 0.0 {
-                        parts.scale(openecraft_core::symbol_image::WIDTH / width);
-                    }
-                    self.ask_drawing(name, parts, "symbol_from_image");
-                }
-                Err(e) => self.notify_error(ctx, tr_fmt!("SVG import failed: {}", e)),
-            }
-            return;
-        }
-        match openecraft_core::symbol_image::symbol(&self.library.prj.symbols, name, file, bytes, openecraft_core::symbol_image::WIDTH, None, Vec::new()) {
-            Ok(u) => self.ask_drawing(name, openecraft_core::dxf_geometry::SymbolParts::of(u.prims), "symbol_from_image"),
-            Err(e) => self.notify_error(ctx, e),
-        }
-    }
-}
-
-impl App {
-    /// The questions of the editor that end in a file or the library (P27): how a drawing is
-    /// exported (G14, G15) and how a drawing or picture is imported (G13).
-    fn parity_dialogs(&mut self, ctx: &egui::Context) {
-        if let Some((u, format)) = self.symed.export_ask.clone() {
-            let svg = format == parity::DrawingFormat::Svg;
-            let pictures = !svg && !openecraft_core::dxf::symbol_pictures(&u, "symbol", |_, _| false).is_empty();
-            let title = if pictures { tr("Pictures of the symbol") } else { tr("Symbol") };
-            if let Some(export) = drawing_ask(ctx, title, pictures, false, !svg, &mut self.symed.drawing) {
-                self.symed.export_ask = None;
-                if export {
-                    let choice = self.symed.drawing;
-                    if svg {
-                        let (name, bytes) = parity::svg_file(&u, choice.grid);
-                        self.export_bytes(ctx, name, (tr("SVG drawing"), "svg"), &bytes);
-                    } else {
-                        let name = format!("{}.dxf", drawing_stem(&u.name));
-                        self.export_with_files(ctx, name, (tr("DXF drawing"), "dxf"), |stem, taken| symbol_dxf_files(&u, choice, stem, taken));
-                    }
-                }
-            }
-        }
-        let Some(ask) = self.symed.drawing_ask.as_mut() else { return };
-        match parity::drawing_import_ask(ctx, ask) {
-            None => {}
-            Some(parity::ImportAnswer::Cancel) => self.symed.drawing_ask = None,
-            Some(answer) => {
-                if let Some(ask) = self.symed.drawing_ask.take() {
-                    self.put_drawing(ask, answer == parity::ImportAnswer::New);
-                }
-            }
-        }
-    }
-
-    /// The drawing asked about into the library: a `new` symbol, opened and shown whole, else
-    /// appended to the open symbol (G13).
-    pub(super) fn put_drawing(&mut self, mut ask: parity::DrawingAsk, new: bool) {
-        self.symed.open = true;
-        let open = ask.open.take().filter(|_| !new);
-        let command = ask.command;
-        let key = match open {
-            Some(key) => {
-                let parts = ask.scaled();
-                if let Some(u) = self.library.prj.symbols.iter_mut().find(|u| u.key == key) {
-                    parts.append_to(u);
-                }
-                self.library.name_step("import_dxf_symbol_append");
-                key
-            }
-            None => {
-                let u = ask.into_symbol(&self.library.prj);
-                let key = u.key.clone();
-                self.library.prj.symbols.push(u);
-                self.library.name_step(command);
-                key
-            }
-        };
-        self.symed.doc = Doc::Symbol(key.clone());
-        self.symed.row = Row::Base;
-        if let Some(u) = self.library.prj.symbols.iter().find(|u| u.key == key).cloned() {
-            self.symed.fit(&u, &[]);
-        }
-        self.library.note_change(false);
-    }
-
-    /// A drawing read for the library (G13): asked for its size and where it goes when there is
-    /// something to ask, else a new symbol at once.
-    pub(super) fn ask_drawing(&mut self, name: &str, parts: openecraft_core::dxf_geometry::SymbolParts, command: &'static str) {
-        let ask = parity::DrawingAsk::new(name, parity::open_with_objects(&self.library.prj, &self.symed.doc), parts, command);
-        if ask.asks() {
-            self.symed.open = true;
-            self.symed.drawing_ask = Some(ask);
-        } else {
-            self.put_drawing(ask, true);
-        }
-    }
-
-    /// G22 (upstream `edit_builtin_symbol`): the built-in symbol `key` copied into the project,
-    /// every placement drawn with the copy (one undo step of the project), and the copy opened
-    /// in the editor; a change saved goes back to all of them.
-    fn edit_builtin_for_all(&mut self, ctx: &egui::Context, key: &str) {
-        let name = parity::builtin_def(key).map(|d| tr(d.name).to_string()).unwrap_or_else(|| key.to_string());
-        let sections = self.sections();
-        let (held, outside) = (self.pages_left_out(&sections), openecraft_panes::app::replace_symbol::Outside::of(&self.session.prj, key, &sections));
-        match super::edit_step(&mut self.session, "edit_builtin_symbol", |prj| openecraft_core::ops::copy_symbol_for_all(prj, key, &name, &held)) {
-            Ok(done) => {
-                if let Some(told) = parity::left_message(&done, outside.as_ref()) {
-                    family::toast(ctx, told, false);
-                }
-                self.library.name_step("take_from_project");
-                self.symbol_from_project(&done.key);
-                self.symed.doc = Doc::Symbol(done.key);
-                self.symed.row = Row::Base;
-                self.symed.set_selection(Vec::new());
-            }
-            Err(e) => family::message(ctx, openecraft_core::issue::Severity::Error, e, false),
-        }
-    }
 }
 
 /// The symbols of `keys` (opened from `project`) that `lib` holds otherwise than `project`.
@@ -2813,6 +2644,8 @@ fn changed_project_symbols(lib: &openecraft_core::model::Project, project: &open
 }
 
 mod undo;
+
+mod parity_app;
 
 #[cfg(test)]
 mod tests;

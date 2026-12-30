@@ -183,6 +183,19 @@ pub fn previews(se: &SymbolEditor, painter: &egui::Painter, pal: &Palette, (orig
 
 /// G9 (upstream's tool Semicircle): the arc over the diameter from `a` to `b` on the side of
 /// `q`; none for a diameter of no length.
+/// The semicircle tool: a click puts a point; after the two ends and the side the semicircle is
+/// drawn with the pen.
+pub fn half_circle_click(se: &mut SymbolEditor, u: &mut UserSymbol, q: P) {
+    se.points.push(q);
+    if se.points.len() == 3 {
+        if let Some(arc) = half_circle(se.points[0], se.points[1], se.points[2]) {
+            se.drawn.first = Some(symlib::selection::put(u, se.pen.draw(arc)));
+            se.drawn.more.clear();
+        }
+        se.points.clear();
+    }
+}
+
 pub fn half_circle(a: P, b: P, q: P) -> Option<Prim> {
     let (m, d) = ((a + b) * 0.5, b - a);
     let r = d.len() / 2.0;

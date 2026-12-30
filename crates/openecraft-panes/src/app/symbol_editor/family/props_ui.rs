@@ -346,7 +346,7 @@ fn field_menu(ui: &mut egui::Ui, list: egui::Id, key: &str, rect: egui::Rect, me
         });
     });
     let chosen = ui.ctx().data(|d| d.get_temp::<bool>(id.with("chosen"))).unwrap_or(false);
-    let away = ui.input(|i| i.pointer.any_pressed() && !i.pointer.secondary_pressed()) && !area.response.contains_pointer() || ui.input(|i| i.key_pressed(egui::Key::Escape));
+    let away = ui.input(|i| i.pointer.any_pressed() && !i.pointer.secondary_pressed()) && !area.response.contains_pointer();
     if chosen || (away && clicked.is_none()) {
         ui.data_mut(|d| {
             d.remove_temp::<Option<(egui::Id, String, egui::Pos2)>>(id);
