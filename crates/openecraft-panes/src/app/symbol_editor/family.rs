@@ -3627,9 +3627,7 @@ pub fn library_page(ui: &mut egui::Ui, prj: &Project, project: &Project, se: &mu
                 if value_delete::delete_symbol(ui, project, (&u.key, &u.name), clicked) {
                     open = Some((Doc::Symbol(u.key.clone()), Some(Edit::Delete)));
                 }
-                if placed > 0 {
-                    ui.weak(tr_fmt!("Placed {}× in the project", placed));
-                }
+                (placed > 0).then(|| ui.weak(tr_fmt!("Placed {}× in the project", placed)));
             });
         }
     });

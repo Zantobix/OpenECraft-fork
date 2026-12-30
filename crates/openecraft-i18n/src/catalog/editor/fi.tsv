@@ -1067,8 +1067,8 @@ Control point {}: the arrow keys move it, Del removes it	Ohjauspiste {}: nuolin�
 Control points: {}	Ohjauspisteet: {}
 Conventions	Käytännöt
 Conversion, e.g. upper(trim(value))	Muunnos, esim. upper(trim(value))
-Convert to curve	Muunna käyräksi
 Convert to a configuration	Muunna konfiguraatioksi
+Convert to curve	Muunna käyräksi
 Cooling estimate (IEC 60890)	Jäähdytysarvio (IEC 60890)
 Coordinate reference system	Koordinaattijärjestelmä
 Coordinates	Koordinaatit
@@ -3615,7 +3615,6 @@ Quit	Lopeta
 R/X of the supply	Syötön R/X
 Rack table	Kehikkotaulukko
 Rack {}	Kehikko {}
-Radius	Säde
 Rail clip, left or top edge	Kiskokiinnike, vasen tai yläreuna
 Rail clip, middle	Kiskokiinnike, keskikohta
 Rail clip, right or bottom edge	Kiskokiinnike, oikea tai alareuna
@@ -4232,8 +4231,8 @@ Show in panel layout ({})	Näytä kaappiasennuksessa ({})
 Show in parts management	Näytä osien hallinnassa
 Show in schematic	Näytä piirikaaviossa
 Show in the schematic	Näytä piirikaaviossa
-Show mounting	Näytä asennus
 Show it on its page	Näytä omalla sivullaan
+Show mounting	Näytä asennus
 Show on the page; the right mouse button puts a fault into the device	Näytä sivulla; hiiren oikea painike asettaa laitteeseen vian
 Show on the pages	Näytä sivuilla
 Show only the first cross reference to each representation type	Näytä vain ensimmäinen ristiviittaus kustakin esitystavasta
