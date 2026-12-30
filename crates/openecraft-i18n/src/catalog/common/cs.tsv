@@ -58,6 +58,7 @@ Basic	Základní
 Belongs to	Patří k
 Below	Pod
 Bill of materials	Kusovník
+Black	Černá
 Bold	Tučné
 Bottom	Dno
 Bottom with removable gland plate	Dno s odnímatelnou přírubovou deskou
@@ -347,6 +348,7 @@ Identifying letter	Kódové písmeno
 Illuminance of the ceiling	Osvětlenost stropu
 Illuminance of the walls	Osvětlenost stěn
 Image	Obrázek
+Images (PNG, JPEG)	Obrázky (PNG, JPEG)
 Import	Import
 Imports a PLC hardware configuration from AutomationML (e.g. exported from TIA Portal): stations, modules, addresses, subnets, port connections and tag comments	Importuje hardwarovou konfiguraci PLC z AutomationML (např. exportovanou z TIA Portal): stanice, moduly, adresy, podsítě, spojení portů a komentáře proměnných
 Inch	Palec
@@ -795,6 +797,7 @@ Reserve	Rezerva
 Resistor	Rezistor
 Resolution	Rozlišení
 Responsible for the content	Odpovědný za obsah
+Restore	Obnovit
 Result	Výsledek
 Reviewer	Kontrolor
 Revision	Revize
@@ -1054,6 +1057,7 @@ Warning	Upozornění
 Warnings	Upozornění
 Weather file (EPW)	Soubor počasí (EPW)
 Weight	Hmotnost
+White	Bílá
 Why the message is accepted	Proč je hlášení přijato
 Width	Šířka
 Width and height must be greater than 0	Šířka a výška musí být větší než 0
@@ -1077,6 +1081,7 @@ Zero point	Nulový bod
 Zs max (Ω)	Zs max (Ω)
 access denied	přístup odepřen
 always	vždy
+and {} more parts	a {} dalších artiklů
 approved	schváleno
 bonded	pospojeno
 built-in	vestavěné
@@ -1106,6 +1111,7 @@ strip {} mm, {}	odizolovat {} mm, {}
 the disk is full	disk je plný
 the file exists already	soubor již existuje
 this is a folder	toto je složka
+unknown	neznámá
 white	bílá
 yes	ano
 {} %	{} %

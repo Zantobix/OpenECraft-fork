@@ -1578,21 +1578,16 @@ pub fn canvas(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, unde
     let to_screen = move |q: P| pos2(origin.x + q.x * zoom, origin.y + q.y * zoom);
     // Grid: the step graphics snap to and the 4 mm connection grid.
     let painter = painter.with_clip_rect(rect);
-    let (lo, hi) = ((rect.min - origin) / se.zoom, (rect.max - origin) / se.zoom);
-    // Without the grid (B14.2) only the axes through the zero point stay.
-    let (step, shown) = (se.step(), se.canvas.grid);
-    let lines = |from: f32, to: f32| ((from / step).floor() as i64..=(to / step).ceil() as i64).map(move |i| i as f32 * step);
-    let major = |v: f32| (v / GRID).round() * GRID - v;
-    for x in lines(lo.x, hi.x).filter(|x| shown || x.abs() < 1e-4) {
-        let sx = origin.x + x * se.zoom;
-        let c = if x.abs() < 1e-4 { pal.frame } else if major(x).abs() < 1e-4 { pal.grid } else { pal.grid.gamma_multiply(0.35) };
-        painter.line_segment([pos2(sx, rect.top()), pos2(sx, rect.bottom())], Stroke::new(if x.abs() < 1e-4 { 1.0 } else { 0.5 }, c));
+    // Without the grid (B14.2) only the axes through the zero point stay; the grid looks as the
+    // settings say (upstream #2666): every step graphics snap to, each 4 mm in full.
+    let step = se.step();
+    if se.canvas.grid {
+        let (px, major) = if step * zoom >= 8.0 { (step * zoom, ((GRID / step).round() as i32).max(1)) } else { (GRID * zoom, 1) };
+        openecraft_canvas::grid::Grid { area: rect, origin, step: px, major }.draw(&painter, pal.paper, pal.line);
     }
-    for y in lines(lo.y, hi.y).filter(|y| shown || y.abs() < 1e-4) {
-        let sy = origin.y + y * se.zoom;
-        let c = if y.abs() < 1e-4 { pal.frame } else if major(y).abs() < 1e-4 { pal.grid } else { pal.grid.gamma_multiply(0.35) };
-        painter.line_segment([pos2(rect.left(), sy), pos2(rect.right(), sy)], Stroke::new(if y.abs() < 1e-4 { 1.0 } else { 0.5 }, c));
-    }
+    let axis = Stroke::new(1.0, pal.frame);
+    painter.vline(origin.x, rect.y_range(), axis);
+    painter.hline(rect.x_range(), origin.y, axis);
     // The wall of a plan symbol (review R40.1): at its zero point, of an older drawing
     // 4 mm above it; the wall is on the side of the top.
     // A value with a zero point of its own takes the wall along (review R48.10).

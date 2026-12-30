@@ -58,6 +58,7 @@ Basic	Базовий
 Belongs to	Належить до
 Below	Знизу
 Bill of materials	Специфікація
+Black	Чорний
 Bold	Жирний
 Bottom	Дно
 Bottom with removable gland plate	Дно зі знімною фланцевою панеллю
@@ -347,6 +348,7 @@ Identifying letter	Літерний код
 Illuminance of the ceiling	Освітленість стелі
 Illuminance of the walls	Освітленість стін
 Image	Зображення
+Images (PNG, JPEG)	Зображення (PNG, JPEG)
 Import	Імпорт
 Imports a PLC hardware configuration from AutomationML (e.g. exported from TIA Portal): stations, modules, addresses, subnets, port connections and tag comments	Імпортує апаратну конфігурацію ПЛК з AutomationML (напр. експортовану з TIA Portal): станції, модулі, адреси, підмережі, з’єднання портів і коментарі змінних
 Inch	Дюйм
@@ -795,6 +797,7 @@ Reserve	Резерв
 Resistor	Резистор
 Resolution	Роздільна здатність
 Responsible for the content	Відповідальний за зміст
+Restore	Відновити
 Result	Результат
 Reviewer	Рецензент
 Revision	Ревізія
@@ -1054,6 +1057,7 @@ Warning	Попередження
 Warnings	Попередження
 Weather file (EPW)	Файл погоди (EPW)
 Weight	Маса
+White	Білий
 Why the message is accepted	Чому повідомлення прийнято
 Width	Ширина
 Width and height must be greater than 0	Ширина і висота мають бути більшими за 0
@@ -1077,6 +1081,7 @@ Zero point	Нульова точка
 Zs max (Ω)	Zs макс. (Ом)
 access denied	доступ заборонено
 always	завжди
+and {} more parts	і ще {} виробів
 approved	погоджено
 bonded	підключено
 built-in	вбудований
@@ -1106,6 +1111,7 @@ strip {} mm, {}	зачистити {} мм, {}
 the disk is full	диск заповнено
 the file exists already	файл уже існує
 this is a folder	це папка
+unknown	невідома
 white	білий
 yes	так
 {} %	{} %

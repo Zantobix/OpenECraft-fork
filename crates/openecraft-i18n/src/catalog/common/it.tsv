@@ -58,6 +58,7 @@ Basic	Base
 Belongs to	Appartiene a
 Below	Sotto
 Bill of materials	Distinta base
+Black	Nero
 Bold	Grassetto
 Bottom	Fondo
 Bottom with removable gland plate	Fondo con piastra passacavi rimovibile
@@ -348,6 +349,7 @@ Identifying letter	Lettera identificativa
 Illuminance of the ceiling	Illuminamento del soffitto
 Illuminance of the walls	Illuminamento delle pareti
 Image	Immagine
+Images (PNG, JPEG)	Immagini (PNG, JPEG)
 Import	Importazione
 Imports a PLC hardware configuration from AutomationML (e.g. exported from TIA Portal): stations, modules, addresses, subnets, port connections and tag comments	Importa una configurazione hardware PLC da AutomationML (ad es. esportata da TIA Portal): stazioni, moduli, indirizzi, sottoreti, collegamenti delle porte e commenti delle variabili
 Inch	Pollice
@@ -797,6 +799,7 @@ Reserve	Riserva
 Resistor	Resistore
 Resolution	Risoluzione
 Responsible for the content	Responsabile dei contenuti
+Restore	Ripristina
 Result	Risultato
 Reviewer	Revisore
 Revision	Revisione
@@ -1056,6 +1059,7 @@ Warning	Avviso
 Warnings	Avvisi
 Weather file (EPW)	File meteo (EPW)
 Weight	Peso
+White	Bianco
 Why the message is accepted	Perché il messaggio viene accettato
 Width	Larghezza
 Width and height must be greater than 0	Larghezza e altezza devono essere maggiori di 0
@@ -1079,6 +1083,7 @@ Zero point	Punto zero
 Zs max (Ω)	Zs max (Ω)
 access denied	accesso negato
 always	sempre
+and {} more parts	e altri {} articoli
 approved	approvato
 bonded	collegato
 built-in	integrato
@@ -1114,6 +1119,7 @@ strip {} mm, {}	spelare {} mm, {}
 the disk is full	il disco è pieno
 the file exists already	il file esiste già
 this is a folder	è una cartella
+unknown	sconosciuta
 white	bianco
 yes	sì
 {} %	{} %

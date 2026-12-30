@@ -58,6 +58,7 @@ Basic	Basis
 Belongs to	Hoort bij
 Below	Onder
 Bill of materials	Stuklijst
+Black	Zwart
 Bold	Vet
 Bottom	Bodem
 Bottom with removable gland plate	Bodem met afneembare wartelplaat
@@ -348,6 +349,7 @@ Identifying letter	Kenletter
 Illuminance of the ceiling	Verlichtingssterkte van het plafond
 Illuminance of the walls	Verlichtingssterkte van de wanden
 Image	Afbeelding
+Images (PNG, JPEG)	Afbeeldingen (PNG, JPEG)
 Import	Importeren
 Imports a PLC hardware configuration from AutomationML (e.g. exported from TIA Portal): stations, modules, addresses, subnets, port connections and tag comments	Importeert een PLC-hardwareconfiguratie uit AutomationML (bijv. geëxporteerd uit TIA Portal): stations, modules, adressen, subnetten, poortverbindingen en variabelecommentaren
 Inch	Inch
@@ -797,6 +799,7 @@ Reserve	Reserve
 Resistor	Weerstand
 Resolution	Resolutie
 Responsible for the content	Verantwoordelijk voor de inhoud
+Restore	Herstellen
 Result	Resultaat
 Reviewer	Reviewer
 Revision	Revisie
@@ -1055,6 +1058,7 @@ Warning	Waarschuwing
 Warnings	Waarschuwingen
 Weather file (EPW)	Weerbestand (EPW)
 Weight	Gewicht
+White	Wit
 Why the message is accepted	Waarom de melding is geaccepteerd
 Width	Breedte
 Width and height must be greater than 0	Breedte en hoogte moeten groter zijn dan 0
@@ -1078,6 +1082,7 @@ Zero point	Nulpunt
 Zs max (Ω)	Zs max (Ω)
 access denied	toegang geweigerd
 always	altijd
+and {} more parts	en nog {} artikelen
 approved	goedgekeurd
 bonded	aangesloten
 built-in	ingebouwd
@@ -1107,6 +1112,7 @@ strip {} mm, {}	strippen {} mm, {}
 the disk is full	de schijf is vol
 the file exists already	het bestand bestaat al
 this is a folder	dit is een map
+unknown	onbekend
 white	wit
 yes	ja
 {} %	{} %

@@ -3623,7 +3623,8 @@ pub fn library_page(ui: &mut egui::Ui, prj: &Project, project: &Project, se: &mu
                     open = Some((Doc::Symbol(u.key.clone()), Some(Edit::Duplicate)));
                 }
                 let placed = symlib::usage(project, &u.key);
-                if ui.small_button(tr("Delete")).on_hover_text(placed_note(placed)).clicked() {
+                let clicked = ui.small_button(tr("Delete")).on_hover_text(placed_note(placed)).clicked();
+                if value_delete::delete_symbol(ui, project, (&u.key, &u.name), clicked) {
                     open = Some((Doc::Symbol(u.key.clone()), Some(Edit::Delete)));
                 }
                 if placed > 0 {

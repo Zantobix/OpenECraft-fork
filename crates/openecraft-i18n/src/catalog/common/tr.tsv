@@ -58,6 +58,7 @@ Basic	Temel
 Belongs to	Ait olduğu öğe
 Below	Altta
 Bill of materials	Malzeme listesi
+Black	Siyah
 Bold	Kalın
 Bottom	Taban
 Bottom with removable gland plate	Sökülebilir rakor plakalı taban
@@ -347,6 +348,7 @@ Identifying letter	Tanıtıcı harf
 Illuminance of the ceiling	Tavanın aydınlık şiddeti
 Illuminance of the walls	Duvarların aydınlık şiddeti
 Image	Görüntü
+Images (PNG, JPEG)	Görüntüler (PNG, JPEG)
 Import	İçe aktar
 Imports a PLC hardware configuration from AutomationML (e.g. exported from TIA Portal): stations, modules, addresses, subnets, port connections and tag comments	AutomationML'den (ör. TIA Portal'dan dışa aktarılmış) bir PLC donanım yapılandırmasını içe aktarır: istasyonlar, modüller, adresler, alt ağlar, port bağlantıları ve değişken açıklamaları
 Inch	İnç
@@ -795,6 +797,7 @@ Reserve	Yedek
 Resistor	Direnç
 Resolution	Çözünürlük
 Responsible for the content	İçerikten sorumlu
+Restore	Geri yükle
 Result	Sonuç
 Reviewer	İncelemeci
 Revision	Revizyon
@@ -1054,6 +1057,7 @@ Warning	Uyarı
 Warnings	Uyarılar
 Weather file (EPW)	Hava durumu dosyası (EPW)
 Weight	Ağırlık
+White	Beyaz
 Why the message is accepted	Mesajın neden kabul edildiği
 Width	Genişlik
 Width and height must be greater than 0	Genişlik ve yükseklik 0'dan büyük olmalıdır
@@ -1077,6 +1081,7 @@ Zero point	Sıfır noktası
 Zs max (Ω)	Zs maks. (Ω)
 access denied	erişim reddedildi
 always	her zaman
+and {} more parts	ve {} parça daha
 approved	onaylandı
 bonded	kuşaklandı
 built-in	yerleşik
@@ -1106,6 +1111,7 @@ strip {} mm, {}	soyma {} mm, {}
 the disk is full	disk dolu
 the file exists already	dosya zaten var
 this is a folder	bu bir klasör
+unknown	bilinmiyor
 white	beyaz
 yes	evet
 {} %	{} %

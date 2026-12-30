@@ -11,6 +11,7 @@ use openecraft_core::panel::EnclosureExt;
 use openecraft_i18n::{tr, tr_const, tr_fmt};
 use openecraft_ui::icons::{self, Icon};
 use openecraft_ui::part_editor::PartDrag;
+use openecraft_ui::portal::group_text;
 use openecraft_ui::ui_kit;
 use openecraft_ui::row_menu::{self, Offered};
 use crate::commands::Cmd;
@@ -936,7 +937,7 @@ pub fn installation_parts<'a>(prj: &'a Project, db: &'a PartsDb) -> Vec<(&'stati
                     list.push(p);
                 }
             }
-            list.sort_by(|a, b| a.manufacturer.cmp(&b.manufacturer).then(a.subgroup.cmp(&b.subgroup)).then(natural_cmp(&a.number, &b.number)));
+            list.sort_by(|a, b| db.manufacturers.shown(&a.manufacturer).cmp(db.manufacturers.shown(&b.manufacturer)).then(a.subgroup.cmp(&b.subgroup)).then(natural_cmp(&a.number, &b.number)));
             (*title, *long, family_rows(prj, list))
         })
         .collect()
@@ -4226,7 +4227,7 @@ impl PanelUi {
                 list.push(p);
             }
         }
-        list.sort_by(|a, b| a.manufacturer.cmp(&b.manufacturer).then(natural_cmp(&a.number, &b.number)));
+        list.sort_by(|a, b| db.manufacturers.shown(&a.manufacturer).cmp(db.manufacturers.shown(&b.manufacturer)).then(natural_cmp(&a.number, &b.number)));
         egui::ScrollArea::vertical().max_height(420.0).show(ui, |ui| {
             for p in &list {
                 let active = self.tool == Tool::Accessory(p.number.clone()) && self.face == Face::Bottom;
@@ -4259,7 +4260,7 @@ impl PanelUi {
                 list.push(p);
             }
         }
-        list.sort_by(|a, b| a.manufacturer.cmp(&b.manufacturer).then(natural_cmp(&a.number, &b.number)));
+        list.sort_by(|a, b| db.manufacturers.shown(&a.manufacturer).cmp(db.manufacturers.shown(&b.manufacturer)).then(natural_cmp(&a.number, &b.number)));
         egui::ScrollArea::vertical().max_height(420.0).show(ui, |ui| {
             for p in &list {
                 let active = self.tool == Tool::Accessory(p.number.clone());
@@ -4569,7 +4570,7 @@ impl PanelUi {
                 list.push(p.clone());
             }
         }
-        list.sort_by(|a, b| a.manufacturer.cmp(&b.manufacturer).then(natural_cmp(&a.number, &b.number)));
+        list.sort_by(|a, b| db.manufacturers.shown(&a.manufacturer).cmp(db.manufacturers.shown(&b.manufacturer)).then(natural_cmp(&a.number, &b.number)));
         let e = &prj.layout.enclosures[ei];
         let used: u32 = panel::rack::occupied(e).iter().map(|o| o.1).sum();
         let total = panel::rack_units(e);
@@ -4595,7 +4596,7 @@ impl PanelUi {
         let accessories: Vec<parts::Part> = accessory_parts(db, prj).into_iter().filter(|p| panel::allowed_faces(p).contains(&face)).collect();
         for p in &accessories {
             let active = self.tool == Tool::Accessory(p.number.clone());
-            if ui.selectable_label(active, format!("{} – {}", p.subgroup, p.number)).on_hover_text(&p.description).clicked() {
+            if ui.selectable_label(active, format!("{} – {}", group_text(&p.subgroup), p.number)).on_hover_text(&p.description).clicked() {
                 self.view = View::Front;
                 self.set_tool(Tool::Accessory(p.number.clone()));
                 ui.close();

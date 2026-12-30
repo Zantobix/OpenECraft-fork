@@ -1,4 +1,5 @@
-//! O36 (Mock e31): a value is deleted after a question that lists what it draws and changes.
+//! O36 (Mock e31): a value is deleted after a question that lists what it draws and changes; a
+//! symbol parts of the project name after one that lists them (upstream #1370, #2672).
 
 use super::*;
 
@@ -75,6 +76,64 @@ pub fn delete_value_ask(ctx: &egui::Context, name: &str, affected: &[String]) ->
             });
         }
         ui.add_space(6.0);
+        ui.horizontal(|ui| {
+            if ui.button(tr("Delete")).clicked() {
+                answer = Some(true);
+            }
+            if ui.button(tr("Cancel")).clicked() {
+                answer = Some(false);
+            }
+        });
+    });
+    if answer.is_none() && modal.should_close() {
+        answer = Some(false);
+    }
+    answer
+}
+
+/// The symbol whose deletion is asked about (upstream #1370).
+const DELETE_SYMBOL: &str = "symed_delete_symbol";
+
+/// *Delete* of own symbol `key` named `name` (`clicked`): at once when no part of the project names
+/// it, else after [`delete_symbol_ask`]; whether it is deleted now.
+pub fn delete_symbol(ui: &mut egui::Ui, prj: &Project, (key, name): (&str, &str), clicked: bool) -> bool {
+    let id = egui::Id::unique(DELETE_SYMBOL);
+    if clicked {
+        if openecraft_core::parts::symbol_users(prj, key).is_empty() {
+            return true;
+        }
+        ui.data_mut(|d| d.insert_temp(id, key.to_string()));
+    }
+    if ui.data(|d| d.get_temp::<String>(id)).as_deref() != Some(key) {
+        return false;
+    }
+    let Some(yes) = delete_symbol_ask(ui.ctx(), prj, key, name) else { return false };
+    ui.data_mut(|d| d.remove_temp::<String>(id));
+    yes
+}
+
+/// Asks whether symbol `key` named `name` is deleted, with the parts of `prj` that name it (the first
+/// ten and how many more); `Some` once answered (`true`: delete).
+pub fn delete_symbol_ask(ctx: &egui::Context, prj: &Project, key: &str, name: &str) -> Option<bool> {
+    const SHOWN: usize = 10;
+    let users = openecraft_core::parts::symbol_users(prj, key);
+    let mut answer = None;
+    let modal = egui::Modal::new(egui::Id::unique("symed_delete_symbol_ask")).show(ctx, |ui| {
+        ui.set_width(420.0);
+        ui.label(RichText::new(tr_fmt!("Delete the symbol {}?", name)).strong());
+        ui.label(tr("These parts of the project name the symbol. Without it the built-in symbol of the kind stands in:"));
+        egui::ScrollArea::vertical().max_height(crate::app::dialog::room_below(ui, 0.0)).show(ui, |ui| {
+            for u in users.iter().take(SHOWN) {
+                let mut uses: Vec<String> = u.functions.iter().map(|n| tr_fmt!("Function {}", n)).collect();
+                uses.extend(u.symbol.then(|| tr("Symbol").to_string()));
+                uses.extend(u.plan_symbol.then(|| tr("Plan symbol").to_string()));
+                ui.label(tr_fmt!("{}: {}", u.part, uses.join(", ")));
+            }
+            if users.len() > SHOWN {
+                ui.label(tr_fmt!("and {} more parts", users.len() - SHOWN));
+            }
+        });
+        ui.add_space(8.0);
         ui.horizontal(|ui| {
             if ui.button(tr("Delete")).clicked() {
                 answer = Some(true);

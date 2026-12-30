@@ -2460,3 +2460,31 @@ fn deleting_a_value_lists_what_it_draws_and_changes() {
     assert!(affected.iter().all(|a| shown.iter().any(|t| t.contains(a.as_str()))), "{shown:?}");
     assert!(!shown.iter().any(|t| t.starts_with("Affected")), "{shown:?}");
 }
+
+#[test]
+fn deleting_a_symbol_parts_name_lists_them_and_asks_first() {
+    // Upstream #1370 (#2672) in the library of the family editor: a symbol no part names goes at
+    // once; one parts name is deleted only after a question that lists them.
+    use openecraft_core::parts::{FunctionTemplate, Part};
+    let mut prj = Project::default();
+    prj.symbols.push(UserSymbol { key: "user:a".into(), name: "Pump".into(), ..Default::default() });
+    let ctx = egui::Context::default();
+    let frame = |prj: &Project, clicked: bool| {
+        let mut deleted = false;
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| deleted = value_delete::delete_symbol(ui, prj, ("user:a", "Pump"), clicked));
+        out.textures_delta.clear();
+        let texts: Vec<String> = out.shapes.iter().filter_map(|c| if let egui::epaint::Shape::Text(t) = &c.shape { Some(t.galley.text().to_string()) } else { None }).collect();
+        (deleted, texts)
+    };
+    assert!(frame(&prj, true).0, "no part names it");
+    for n in 1..=12 {
+        prj.parts.push(Part { number: format!("T.{n}"), functions: vec![FunctionTemplate { symbol: "user:a".into(), ..Default::default() }], ..Default::default() });
+    }
+    assert!(!frame(&prj, true).0, "asked first");
+    let (deleted, texts) = frame(&prj, false);
+    assert!(!deleted);
+    for text in ["T.1: Function 1", "T.10: Function 1", "and 2 more parts"] {
+        assert!(texts.iter().any(|t| t == text), "{text} in {texts:?}");
+    }
+    assert!(!texts.iter().any(|t| t.starts_with("T.11")), "{texts:?}");
+}

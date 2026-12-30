@@ -58,6 +58,7 @@ Basic	De bază
 Belongs to	Aparține de
 Below	Dedesubt
 Bill of materials	Listă de materiale
+Black	Negru
 Bold	Aldin
 Bottom	Bază
 Bottom with removable gland plate	Bază cu placă pentru presetupe detașabilă
@@ -347,6 +348,7 @@ Identifying letter	Literă de identificare
 Illuminance of the ceiling	Iluminarea tavanului
 Illuminance of the walls	Iluminarea pereților
 Image	Imagine
+Images (PNG, JPEG)	Imagini (PNG, JPEG)
 Import	Import
 Imports a PLC hardware configuration from AutomationML (e.g. exported from TIA Portal): stations, modules, addresses, subnets, port connections and tag comments	Importă o configurație hardware PLC din AutomationML (de ex. exportată din TIA Portal): stații, module, adrese, subrețele, conexiuni de porturi și comentarii ale variabilelor
 Inch	Țol
@@ -795,6 +797,7 @@ Reserve	Rezervă
 Resistor	Rezistor
 Resolution	Rezoluție
 Responsible for the content	Responsabil pentru conținut
+Restore	Restaurare
 Result	Rezultat
 Reviewer	Examinator
 Revision	Revizie
@@ -1054,6 +1057,7 @@ Warning	Avertisment
 Warnings	Avertismente
 Weather file (EPW)	Fișier meteo (EPW)
 Weight	Greutate
+White	Alb
 Why the message is accepted	De ce este acceptat mesajul
 Width	Lățime
 Width and height must be greater than 0	Lățimea și înălțimea trebuie să fie mai mari decât 0
@@ -1077,6 +1081,7 @@ Zero point	Punct zero
 Zs max (Ω)	Zs max (Ω)
 access denied	acces refuzat
 always	întotdeauna
+and {} more parts	și încă {} articole
 approved	avizat
 bonded	legat
 built-in	integrat
@@ -1106,6 +1111,7 @@ strip {} mm, {}	dezizolare {} mm, {}
 the disk is full	discul este plin
 the file exists already	fișierul există deja
 this is a folder	acesta este un folder
+unknown	necunoscută
 white	alb
 yes	da
 {} %	{} %

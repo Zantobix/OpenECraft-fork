@@ -4,6 +4,7 @@
 
 use crate::model::Project;
 use crate::symbols::{self, Func};
+pub use crate::model::part_symbols::{check_function_symbol, function_symbol, function_symbols, part_symbol_as, symbol_users, Mismatch, SymbolUser};
 pub use openecraft_parts::*;
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -86,6 +87,8 @@ pub fn refresh_in_project(prj: &mut Project, new: &Part) -> bool {
             }
         }
     }
+    old.eplan_choices = old.eplan_choices.over(&new.eplan_choices);
+    old.drop_removed_eplan_variants();
     true
 }
 
