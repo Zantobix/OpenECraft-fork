@@ -850,6 +850,12 @@ impl Layered for ZeroPoint {
 /// [`layer_condition`] writes them (or written otherwise to the same); `None` for any other
 /// condition.
 pub fn layer_terms(prj: &Project, key: &str, w: &str) -> Option<Vec<String>> {
+    terms_of(prj, key, w, false)
+}
+
+/// [`layer_terms`]; with `counts` also the terms "from n pieces on" (`count>=n`, O30), which a
+/// condition of a body keeps.
+fn terms_of(prj: &Project, key: &str, w: &str, counts: bool) -> Option<Vec<String>> {
     use openecraft_parts::expr::{parse, Cmp, Expr};
     let e = parse(w.trim()).ok()?;
     let mut names = names(prj, key);
@@ -868,6 +874,10 @@ pub fn layer_terms(prj: &Project, key: &str, w: &str) -> Option<Vec<String>> {
                     raw.borrow_mut().push(n.clone());
                     Some(n.clone())
                 }
+                _ => None,
+            },
+            Expr::Cmp(a, op @ (Cmp::Ge | Cmp::Gt), b) if counts => match (&**a, &**b) {
+                (Expr::Name(n), Expr::Num(z)) if n == super::COUNT_PARAMETER && z.fract() == 0.0 && *z >= 1.0 => Some(format!("{n}{}{z}", if *op == Cmp::Ge { ">=" } else { ">" })),
                 _ => None,
             },
             _ => None,
@@ -936,7 +946,7 @@ fn visible_layer(prj: &Project, key: &str, list: &[Rule]) -> Option<(Vec<String>
     let (base, cond) = if list[a].when.trim().is_empty() { (a, b) } else { (b, a) };
     let yes = |r: &Rule| openecraft_parts::expr::holds(&r.value, &Values::new());
     (list[base].when.trim().is_empty() && !yes(&list[base]) && yes(&list[cond]))
-        .then(|| layer_terms(prj, key, &list[cond].when).map(|k| (k, [base, cond])))
+        .then(|| terms_of(prj, key, &list[cond].when, true).map(|k| (k, [base, cond])))
         .flatten()
 }
 

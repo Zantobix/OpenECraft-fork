@@ -2507,3 +2507,25 @@ fn a_built_in_family_shows_and_resets_the_number_of_pieces_a_body_is_there_from(
         assert_eq!(pieces_from::shown(&prj, k, &families::bodies_of(&prj, k)[i]), n);
     }
 }
+
+#[test]
+fn a_body_of_its_own_without_a_group_shows_the_number_of_pieces_it_is_there_from() {
+    // O30 found with the mouse: a new body is in no group, so its condition is stored as rules
+    // on "visible"; they must be read back as "from n pieces on".
+    let mut prj = Project::default();
+    let mut se = SymbolEditor::default();
+    let k = "socket.schuko";
+    se.doc = Doc::Family(k.into());
+    let mut list = bodies::layered(&prj, k);
+    list.push(openecraft_parts::bodies::Body { id: "new".into(), ..openecraft_parts::bodies::Body::new(openecraft_parts::bodies::Shape::Box { size: [10.0; 3] }) });
+    let i = list.len() - 1;
+    for n in [2, 1, 3] {
+        pieces_from::set(&prj, k, &mut list[i], n);
+        let mut own = families::editable(families::get(&prj, k).unwrap());
+        families::put_bodies(&prj, &mut own, list);
+        apply(&mut prj, &mut se, Edit::Family(Box::new(own))).unwrap();
+        list = bodies::layered(&prj, k);
+        assert_eq!(pieces_from::shown(&prj, k, &list[i]), n);
+        assert_eq!(list[i].group, "");
+    }
+}
