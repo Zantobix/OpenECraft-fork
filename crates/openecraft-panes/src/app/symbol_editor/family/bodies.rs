@@ -2130,7 +2130,7 @@ pub fn settings(ui: &mut egui::Ui, prj: &Project, (key, prefill): (&str, &[Strin
                 super::props_ui::element_rows(ui, &e, (&schema, slevel, view), &[openecraft_parts::rules::MODE], edits);
             }
             if max <= 1 { weak_note(ui, tr("The family has one piece only: set a number of pieces from–to in the pane Parameters to repeat bodies.")); }
-            changed |= max > 1 && super::pieces_from::row(ui, &mut b.when, max); // O30
+            changed |= max > 1 && super::pieces_from::row(ui, prj, key, b, max); // O30
             if how != Repeat::Once {
                 // B10: the formula of the way it follows the number, of the description (one
                 // row "How many times" for each way, as a rule on it sets it).

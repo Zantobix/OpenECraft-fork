@@ -2488,3 +2488,22 @@ fn deleting_a_symbol_parts_name_lists_them_and_asks_first() {
     }
     assert!(!texts.iter().any(|t| t.starts_with("T.11")), "{texts:?}");
 }
+
+#[test]
+fn a_built_in_family_shows_and_resets_the_number_of_pieces_a_body_is_there_from() {
+    // O30: a family that keeps rules (a built-in one) stores "Show from" as a rule on
+    // "visible"; the field must read it from there and 1 must take it away again.
+    let mut prj = Project::default();
+    let mut se = SymbolEditor::default();
+    let k = "socket.schuko";
+    se.doc = Doc::Family(k.into());
+    let i = bodies::layered(&prj, k).iter().position(|b| openecraft_core::families::rules::view(&prj, k, b).when.is_empty()).unwrap();
+    for n in [2, 3, 1] {
+        let mut list = bodies::layered(&prj, k);
+        pieces_from::set(&prj, k, &mut list[i], n);
+        let mut own = families::editable(families::get(&prj, k).unwrap());
+        families::put_bodies(&prj, &mut own, list);
+        apply(&mut prj, &mut se, Edit::Family(Box::new(own))).unwrap();
+        assert_eq!(pieces_from::shown(&prj, k, &families::bodies_of(&prj, k)[i]), n);
+    }
+}
