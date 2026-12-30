@@ -2286,57 +2286,57 @@
       "sets": [
         {
           "values": {
-            "type": "1p",
-            "system": "nh00"
+            "system": "nh00",
+            "type": "1p"
           },
           "part": "GEN.FUSE-NH00-1P-160A"
         },
         {
           "values": {
-            "type": "3p",
-            "system": "nh00"
+            "system": "nh00",
+            "type": "3p"
           },
           "part": "GEN.FUSE-NH00-3P-160A"
         },
         {
           "values": {
-            "type": "1p",
-            "system": "nh1"
+            "system": "nh1",
+            "type": "1p"
           },
           "part": "GEN.FUSE-NH1-1P-250A"
         },
         {
           "values": {
-            "type": "3p",
-            "system": "nh1"
+            "system": "nh1",
+            "type": "3p"
           },
           "part": "GEN.FUSE-NH1-3P-250A"
         },
         {
           "values": {
-            "type": "1p",
-            "system": "nh2"
+            "system": "nh2",
+            "type": "1p"
           },
           "part": "GEN.FUSE-NH2-1P-400A"
         },
         {
           "values": {
-            "type": "3p",
-            "system": "nh2"
+            "system": "nh2",
+            "type": "3p"
           },
           "part": "GEN.FUSE-NH2-3P-400A"
         },
         {
           "values": {
-            "type": "1p",
-            "system": "nh3"
+            "system": "nh3",
+            "type": "1p"
           },
           "part": "GEN.FUSE-NH3-1P-630A"
         },
         {
           "values": {
-            "type": "3p",
-            "system": "nh3"
+            "system": "nh3",
+            "type": "3p"
           },
           "part": "GEN.FUSE-NH3-3P-630A"
         }
@@ -2595,12 +2595,6 @@
       {
         "name": "NH base",
         "id": "NH base",
-        "color": [
-          66,
-          70,
-          76
-        ],
-        "group": "nh1",
         "shape": "box",
         "size": [
           32.0,
@@ -2609,9 +2603,15 @@
         ],
         "at": [
           0.0,
-          0,
-          0
+          0.0,
+          0.0
         ],
+        "color": [
+          66,
+          70,
+          76
+        ],
+        "group": "nh1",
         "rules": [
           {
             "field": "size",
@@ -2653,12 +2653,6 @@
       {
         "name": "NH upper clip",
         "id": "NH upper clip",
-        "color": [
-          184,
-          115,
-          51
-        ],
-        "group": "nh1",
         "shape": "box",
         "size": [
           21.0,
@@ -2670,6 +2664,12 @@
           79.5,
           12.0
         ],
+        "color": [
+          184,
+          115,
+          51
+        ],
+        "group": "nh1",
         "rules": [
           {
             "field": "size",
@@ -2706,12 +2706,6 @@
       {
         "name": "NH lower clip",
         "id": "NH lower clip",
-        "color": [
-          184,
-          115,
-          51
-        ],
-        "group": "nh1",
         "shape": "box",
         "size": [
           21.0,
@@ -2723,6 +2717,12 @@
           16.25,
           12.0
         ],
+        "color": [
+          184,
+          115,
+          51
+        ],
+        "group": "nh1",
         "rules": [
           {
             "field": "size",
@@ -2759,12 +2759,6 @@
       {
         "name": "NH upper blade",
         "id": "NH upper blade",
-        "color": [
-          200,
-          202,
-          206
-        ],
-        "group": "nh1",
         "shape": "box",
         "size": [
           15.0,
@@ -2776,6 +2770,12 @@
           81.5,
           22.0
         ],
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "group": "nh1",
         "rules": [
           {
             "field": "size",
@@ -2812,12 +2812,6 @@
       {
         "name": "NH lower blade",
         "id": "NH lower blade",
-        "color": [
-          200,
-          202,
-          206
-        ],
-        "group": "nh1",
         "shape": "box",
         "size": [
           15.0,
@@ -2829,6 +2823,12 @@
           18.25,
           22.0
         ],
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "group": "nh1",
         "rules": [
           {
             "field": "size",
@@ -2865,12 +2865,6 @@
       {
         "name": "NH fuse link",
         "id": "NH fuse link",
-        "color": [
-          232,
-          226,
-          212
-        ],
-        "group": "nh1",
         "shape": "box",
         "size": [
           30.0,
@@ -2882,6 +2876,12 @@
           33.5,
           20.0
         ],
+        "color": [
+          232,
+          226,
+          212
+        ],
+        "group": "nh1",
         "rules": [
           {
             "field": "size",
@@ -2918,12 +2918,6 @@
       {
         "name": "NH upper grip lug",
         "id": "NH upper grip lug",
-        "color": [
-          200,
-          202,
-          206
-        ],
-        "group": "nh1",
         "shape": "box",
         "size": [
           8.0,
@@ -2935,6 +2929,12 @@
           79.5,
           68.0
         ],
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "group": "nh1",
         "rules": [
           {
             "field": "size",
@@ -2971,12 +2971,6 @@
       {
         "name": "NH lower grip lug",
         "id": "NH lower grip lug",
-        "color": [
-          200,
-          202,
-          206
-        ],
-        "group": "nh1",
         "shape": "box",
         "size": [
           8.0,
@@ -2988,6 +2982,12 @@
           22.25,
           68.0
         ],
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "group": "nh1",
         "rules": [
           {
             "field": "size",
@@ -3024,12 +3024,6 @@
       {
         "name": "NH upper terminal screw",
         "id": "NH upper terminal screw",
-        "color": [
-          170,
-          172,
-          176
-        ],
-        "group": "nh1",
         "shape": "cylinder",
         "r": 6.5,
         "len": 6.0,
@@ -3039,6 +3033,12 @@
           105.0,
           12.0
         ],
+        "color": [
+          170,
+          172,
+          176
+        ],
+        "group": "nh1",
         "rules": [
           {
             "field": "size",
@@ -3075,12 +3075,6 @@
       {
         "name": "NH lower terminal screw",
         "id": "NH lower terminal screw",
-        "color": [
-          170,
-          172,
-          176
-        ],
-        "group": "nh1",
         "shape": "cylinder",
         "r": 6.5,
         "len": 6.0,
@@ -3090,6 +3084,12 @@
           10.0,
           12.0
         ],
+        "color": [
+          170,
+          172,
+          176
+        ],
+        "group": "nh1",
         "rules": [
           {
             "field": "size",
@@ -3126,12 +3126,6 @@
       {
         "name": "NH upper clip 2",
         "id": "NH upper clip 2",
-        "color": [
-          184,
-          115,
-          51
-        ],
-        "group": "nh23",
         "shape": "box",
         "size": [
           21.0,
@@ -3143,6 +3137,12 @@
           79.5,
           12.0
         ],
+        "color": [
+          184,
+          115,
+          51
+        ],
+        "group": "nh23",
         "rules": [
           {
             "field": "size",
@@ -3179,12 +3179,6 @@
       {
         "name": "NH lower clip 2",
         "id": "NH lower clip 2",
-        "color": [
-          184,
-          115,
-          51
-        ],
-        "group": "nh23",
         "shape": "box",
         "size": [
           21.0,
@@ -3196,6 +3190,12 @@
           16.25,
           12.0
         ],
+        "color": [
+          184,
+          115,
+          51
+        ],
+        "group": "nh23",
         "rules": [
           {
             "field": "size",
@@ -3232,12 +3232,6 @@
       {
         "name": "NH upper blade 2",
         "id": "NH upper blade 2",
-        "color": [
-          200,
-          202,
-          206
-        ],
-        "group": "nh23",
         "shape": "box",
         "size": [
           15.0,
@@ -3249,6 +3243,12 @@
           81.5,
           22.0
         ],
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "group": "nh23",
         "rules": [
           {
             "field": "size",
@@ -3285,12 +3285,6 @@
       {
         "name": "NH lower blade 2",
         "id": "NH lower blade 2",
-        "color": [
-          200,
-          202,
-          206
-        ],
-        "group": "nh23",
         "shape": "box",
         "size": [
           15.0,
@@ -3302,6 +3296,12 @@
           18.25,
           22.0
         ],
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "group": "nh23",
         "rules": [
           {
             "field": "size",
@@ -3338,12 +3338,6 @@
       {
         "name": "NH fuse link 2",
         "id": "NH fuse link 2",
-        "color": [
-          232,
-          226,
-          212
-        ],
-        "group": "nh23",
         "shape": "box",
         "size": [
           30.0,
@@ -3355,6 +3349,12 @@
           33.5,
           20.0
         ],
+        "color": [
+          232,
+          226,
+          212
+        ],
+        "group": "nh23",
         "rules": [
           {
             "field": "size",
@@ -3391,12 +3391,6 @@
       {
         "name": "NH upper grip lug 2",
         "id": "NH upper grip lug 2",
-        "color": [
-          200,
-          202,
-          206
-        ],
-        "group": "nh23",
         "shape": "box",
         "size": [
           8.0,
@@ -3408,6 +3402,12 @@
           79.5,
           68.0
         ],
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "group": "nh23",
         "rules": [
           {
             "field": "size",
@@ -3444,12 +3444,6 @@
       {
         "name": "NH lower grip lug 2",
         "id": "NH lower grip lug 2",
-        "color": [
-          200,
-          202,
-          206
-        ],
-        "group": "nh23",
         "shape": "box",
         "size": [
           8.0,
@@ -3461,6 +3455,12 @@
           22.25,
           68.0
         ],
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "group": "nh23",
         "rules": [
           {
             "field": "size",
@@ -3497,12 +3497,6 @@
       {
         "name": "NH upper terminal screw 2",
         "id": "NH upper terminal screw 2",
-        "color": [
-          170,
-          172,
-          176
-        ],
-        "group": "nh23",
         "shape": "cylinder",
         "r": 6.5,
         "len": 6.0,
@@ -3512,6 +3506,12 @@
           105.0,
           12.0
         ],
+        "color": [
+          170,
+          172,
+          176
+        ],
+        "group": "nh23",
         "rules": [
           {
             "field": "size",
@@ -3548,12 +3548,6 @@
       {
         "name": "NH lower terminal screw 2",
         "id": "NH lower terminal screw 2",
-        "color": [
-          170,
-          172,
-          176
-        ],
-        "group": "nh23",
         "shape": "cylinder",
         "r": 6.5,
         "len": 6.0,
@@ -3563,6 +3557,12 @@
           10.0,
           12.0
         ],
+        "color": [
+          170,
+          172,
+          176
+        ],
+        "group": "nh23",
         "rules": [
           {
             "field": "size",
@@ -3599,12 +3599,6 @@
       {
         "name": "NH upper clip 3",
         "id": "NH upper clip 3",
-        "color": [
-          184,
-          115,
-          51
-        ],
-        "group": "nh23",
         "shape": "box",
         "size": [
           21.0,
@@ -3616,6 +3610,12 @@
           79.5,
           12.0
         ],
+        "color": [
+          184,
+          115,
+          51
+        ],
+        "group": "nh23",
         "rules": [
           {
             "field": "size",
@@ -3652,12 +3652,6 @@
       {
         "name": "NH lower clip 3",
         "id": "NH lower clip 3",
-        "color": [
-          184,
-          115,
-          51
-        ],
-        "group": "nh23",
         "shape": "box",
         "size": [
           21.0,
@@ -3669,6 +3663,12 @@
           16.25,
           12.0
         ],
+        "color": [
+          184,
+          115,
+          51
+        ],
+        "group": "nh23",
         "rules": [
           {
             "field": "size",
@@ -3705,12 +3705,6 @@
       {
         "name": "NH upper blade 3",
         "id": "NH upper blade 3",
-        "color": [
-          200,
-          202,
-          206
-        ],
-        "group": "nh23",
         "shape": "box",
         "size": [
           15.0,
@@ -3722,6 +3716,12 @@
           81.5,
           22.0
         ],
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "group": "nh23",
         "rules": [
           {
             "field": "size",
@@ -3758,12 +3758,6 @@
       {
         "name": "NH lower blade 3",
         "id": "NH lower blade 3",
-        "color": [
-          200,
-          202,
-          206
-        ],
-        "group": "nh23",
         "shape": "box",
         "size": [
           15.0,
@@ -3775,6 +3769,12 @@
           18.25,
           22.0
         ],
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "group": "nh23",
         "rules": [
           {
             "field": "size",
@@ -3811,12 +3811,6 @@
       {
         "name": "NH fuse link 3",
         "id": "NH fuse link 3",
-        "color": [
-          232,
-          226,
-          212
-        ],
-        "group": "nh23",
         "shape": "box",
         "size": [
           30.0,
@@ -3828,6 +3822,12 @@
           33.5,
           20.0
         ],
+        "color": [
+          232,
+          226,
+          212
+        ],
+        "group": "nh23",
         "rules": [
           {
             "field": "size",
@@ -3864,12 +3864,6 @@
       {
         "name": "NH upper grip lug 3",
         "id": "NH upper grip lug 3",
-        "color": [
-          200,
-          202,
-          206
-        ],
-        "group": "nh23",
         "shape": "box",
         "size": [
           8.0,
@@ -3881,6 +3875,12 @@
           79.5,
           68.0
         ],
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "group": "nh23",
         "rules": [
           {
             "field": "size",
@@ -3917,12 +3917,6 @@
       {
         "name": "NH lower grip lug 3",
         "id": "NH lower grip lug 3",
-        "color": [
-          200,
-          202,
-          206
-        ],
-        "group": "nh23",
         "shape": "box",
         "size": [
           8.0,
@@ -3934,6 +3928,12 @@
           22.25,
           68.0
         ],
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "group": "nh23",
         "rules": [
           {
             "field": "size",
@@ -3970,12 +3970,6 @@
       {
         "name": "NH upper terminal screw 3",
         "id": "NH upper terminal screw 3",
-        "color": [
-          170,
-          172,
-          176
-        ],
-        "group": "nh23",
         "shape": "cylinder",
         "r": 6.5,
         "len": 6.0,
@@ -3985,6 +3979,12 @@
           105.0,
           12.0
         ],
+        "color": [
+          170,
+          172,
+          176
+        ],
+        "group": "nh23",
         "rules": [
           {
             "field": "size",
@@ -4021,12 +4021,6 @@
       {
         "name": "NH lower terminal screw 3",
         "id": "NH lower terminal screw 3",
-        "color": [
-          170,
-          172,
-          176
-        ],
-        "group": "nh23",
         "shape": "cylinder",
         "r": 6.5,
         "len": 6.0,
@@ -4036,6 +4030,12 @@
           10.0,
           12.0
         ],
+        "color": [
+          170,
+          172,
+          176
+        ],
+        "group": "nh23",
         "rules": [
           {
             "field": "size",

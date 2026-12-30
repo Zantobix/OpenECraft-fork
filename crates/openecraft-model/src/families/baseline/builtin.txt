@@ -1876,9 +1876,69 @@ fuse 1p
   schematic 2 52676a63d1ba [1@0,-4 2@0,4]
   zero 0,0,0 points [1@13.5,84,30 2@13.5,6,30]
   model box 0 0 0 .. 27 90 79 vol 134181 area 46484c:1854,96989c:75,c8cace:1127,e2e4e6:19896
+fuse 1p +neozed
+  part GEN.FUSE-D02-1P-16A [] marks [] number 
+  plan -
+  schematic 2 52676a63d1ba [1@0,-4 2@0,4]
+  zero 0,0,0 points [1@13.5,84,30 2@13.5,6,30]
+  model box 0 0 0 .. 27 90 79 vol 134181 area 46484c:1854,96989c:75,c8cace:1127,e2e4e6:19896
+fuse 1p +nh00
+  part GEN.FUSE-NH00-1P-160A [] marks [] number 
+  plan -
+  schematic 2 52676a63d1ba [1@0,-4 2@0,4]
+  zero 0,0,0 points [1@16,105,18 2@16,10,18]
+  model box 0 0 0 .. 32 115 78 vol 133004 area 42464c:10888,aaacb0:1014,b87333:3871,c8cace:2673,e8e2d4:10680
+fuse 1p +nh1
+  part GEN.FUSE-NH1-1P-250A [] marks [] number 
+  plan -
+  schematic 2 52676a63d1ba [1@0,-4 2@0,4]
+  zero 0,0,0 points [1@26,180,18 2@26,10,18]
+  model box 0 0 0 .. 52 190 88 vol 347789 area 42464c:25568,aaacb0:1397,b87333:7936,c8cace:6628,e8e2d4:19640
+fuse 1p +nh2
+  part GEN.FUSE-NH2-1P-400A [] marks [] number 
+  plan -
+  schematic 2 52676a63d1ba [1@0,-4 2@0,4]
+  zero 0,0,0 points [1@30,195,18 2@30,10,18]
+  model box 0 0 0 .. 60 205 96 vol 451697 area 42464c:30960,aaacb0:1397,b87333:10376,c8cace:8848,e8e2d4:23512
+fuse 1p +nh3
+  part GEN.FUSE-NH3-1P-630A [] marks [] number 
+  plan -
+  schematic 2 52676a63d1ba [1@0,-4 2@0,4]
+  zero 0,0,0 points [1@36,205,18 2@36,10,18]
+  model box 0 0 0 .. 72 215 106 vol 587028 area 42464c:37848,aaacb0:1835,b87333:12112,c8cace:10192,e8e2d4:28712
 fuse 3p
   part GEN.FUSE-D02-3P-63A [] marks [] number 
   plan -
   schematic 6 b769df9f4867 [1@0,-4 2@0,4 3@8,-4 5@16,-4 4@8,4 6@16,4]
   zero 0,0,0 points [1@13.5,84,30 2@13.5,6,30 3@40.5,84,30 4@40.5,6,30 5@67.5,84,30 6@67.5,6,30]
   model box 0 0 0 .. 81 90 79 vol 402544 area 46484c:5563,b87333:224,c8cace:3382,e2e4e6:40848
+fuse 3p +neozed
+  part GEN.FUSE-D02-3P-63A [] marks [] number 
+  plan -
+  schematic 6 b769df9f4867 [1@0,-4 2@0,4 3@8,-4 5@16,-4 4@8,4 6@16,4]
+  zero 0,0,0 points [1@13.5,84,30 2@13.5,6,30 3@40.5,84,30 4@40.5,6,30 5@67.5,84,30 6@67.5,6,30]
+  model box 0 0 0 .. 81 90 79 vol 402544 area 46484c:5563,b87333:224,c8cace:3382,e2e4e6:40848
+fuse 3p +nh00
+  part GEN.FUSE-NH00-3P-160A [] marks [] number 
+  plan -
+  schematic 6 b769df9f4867 [1@0,-4 2@0,4 3@8,-4 5@16,-4 4@8,4 6@16,4]
+  zero 0,0,0 points [1@16,105,18 2@16,10,18 3@48,105,18 4@48,10,18 5@80,105,18 6@80,10,18]
+  model box 0 0 0 .. 96 115 78 vol 399011 area 42464c:27144,aaacb0:3041,b87333:11613,c8cace:8019,e8e2d4:32040
+fuse 3p +nh1
+  part GEN.FUSE-NH1-3P-250A [] marks [] number 
+  plan -
+  schematic 6 b769df9f4867 [1@0,-4 2@0,4 3@8,-4 5@16,-4 4@8,4 6@16,4]
+  zero 0,0,0 points [1@26,180,18 2@26,10,18 3@78,180,18 4@78,10,18 5@130,180,18 6@130,10,18]
+  model box 0 0 0 .. 156 190 88 vol 1043368 area 42464c:67584,aaacb0:4190,b87333:23808,c8cace:19884,e8e2d4:58920
+fuse 3p +nh2
+  part GEN.FUSE-NH2-3P-400A [] marks [] number 
+  plan -
+  schematic 6 b769df9f4867 [1@0,-4 2@0,4 3@8,-4 5@16,-4 4@8,4 6@16,4]
+  zero 0,0,0 points [1@30,195,18 2@30,10,18 3@90,195,18 4@90,10,18 5@150,195,18 6@150,10,18]
+  model box 0 0 0 .. 180 205 96 vol 1355092 area 42464c:83040,aaacb0:4190,b87333:31128,c8cace:26544,e8e2d4:70536
+fuse 3p +nh3
+  part GEN.FUSE-NH3-3P-630A [] marks [] number 
+  plan -
+  schematic 6 b769df9f4867 [1@0,-4 2@0,4 3@8,-4 5@16,-4 4@8,4 6@16,4]
+  zero 0,0,0 points [1@36,205,18 2@36,10,18 3@108,205,18 4@108,10,18 5@180,205,18 6@180,10,18]
+  model box 0 0 0 .. 216 215 106 vol 1761083 area 42464c:103224,aaacb0:5506,b87333:36336,c8cace:30576,e8e2d4:86136

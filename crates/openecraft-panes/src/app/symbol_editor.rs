@@ -784,7 +784,7 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
                 ui.label(RichText::new(tr("Appearance")).strong());
             }
             let prim = &mut u.prims[i];
-            prim_rows(ui, prim, &["line_width", "line_style", "fill", "fill_color", "outline"]);
+            prim_rows(ui, prim, &["line_width", "line_style", "fill", "fill_color", "stroked"]);
             let ruled = &se.rule_target;
             let colour_row = |ui: &mut egui::Ui, color: &mut Option<[u8; 3]>| {
                 let tip = family::props_ui::schema().prop(ElementKind::Drawn, openecraft_parts::rules::COLOR).map_or("", |p| tr(p.tip));

@@ -34,10 +34,10 @@ fn a_line_width_of_zero_is_the_usual_width_and_a_line_keeps_what_it_can() {
 fn a_filled_shape_has_a_fill_colour_and_an_outline_of_its_own_and_a_text_a_width_factor() {
     // G11, G12 of the parity with the symbol editor of upstream (`paint`, `width_factor`).
     let mut c = Prim::Circle { c: P { x: 0.0, y: 0.0 }, r: 2.0, fill: false, color: None, width: 0.0, dashed: Default::default(), paint: Default::default() };
-    assert!(get(&c, "fill_color").is_none() && get(&c, "outline").is_none(), "an open shape has no fill of its own");
+    assert!(get(&c, "fill_color").is_none() && get(&c, "stroked").is_none(), "an open shape has no fill of its own");
     assert!(set(&mut c, "fill", "true"));
     assert_eq!(get(&c, "fill_color").as_deref(), Some(""));
-    assert!(set(&mut c, "fill_color", "#ff0000") && set(&mut c, "outline", "false"));
+    assert!(set(&mut c, "fill_color", "#ff0000") && set(&mut c, "stroked", "false"));
     assert!(matches!(&c, Prim::Circle { paint, .. } if paint.fill_color == Some([255, 0, 0]) && paint.no_stroke));
     assert!(set(&mut c, "fill_color", "") && get(&c, "fill_color").as_deref() == Some(""));
     let mut t = Prim::Text { pos: P { x: 1.0, y: 2.0 }, text: "L".into(), size: 2.5, anchor: Anchor::Left, angle: None, color: None, valign: VAlign::Middle, width_factor: 1.0 };

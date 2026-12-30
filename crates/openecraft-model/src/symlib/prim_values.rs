@@ -153,7 +153,7 @@ pub fn get(prim: &Prim, key: &str) -> Option<String> {
         },
         // G12: the fill and the outline of their own, of a filled shape only.
         "fill_color" => paint(prim).map(|p| colour(p.fill_color)),
-        "outline" => paint(prim).map(|p| (!p.no_stroke).to_string()),
+        "stroked" => paint(prim).map(|p| (!p.no_stroke).to_string()),
         r::TEXT => match prim {
             Prim::Text { text, .. } => Some(text.clone()),
             _ => None,
@@ -238,7 +238,7 @@ pub fn set(prim: &mut Prim, key: &str, value: &str) -> bool {
             p.fill_color = c;
             true
         }
-        "outline" => {
+        "stroked" => {
             let (Some(on), Some(p)) = (openecraft_parts::expr::truth(v), paint_mut(prim)) else { return false };
             p.no_stroke = !on;
             true
