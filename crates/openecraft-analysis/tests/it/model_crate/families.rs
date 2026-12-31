@@ -1019,6 +1019,32 @@ fn the_product_series_of_the_project_is_saved_with_it() {
     assert!(prj.property_db.for_export().series.is_empty());
 }
 
+/// How many copies of body `b` the model has for `v` (one, or one a piece where it is repeated).
+fn copies(b: &openecraft_parts::bodies::Body, v: &openecraft_parts::bodies::Values) -> usize {
+    let a = b.applied(v);
+    let (mode, how) = a.repeat_spec();
+    if mode == openecraft_parts::repeat::Mode::PerPiece { openecraft_parts::repeat::instances(mode, how, v, [0.0; 3]).len() } else { 1 }
+}
+
+#[test]
+fn a_device_of_several_poles_repeats_its_pole_by_the_number() {
+    // R63.2: the number of poles a value brings (`device.poles`) is the number of pieces of a
+    // family without a number, as the outlets of a socket outlet: the bodies of one pole are
+    // repeated or grown by it. A circuit breaker and a residual current device are 18 mm a pole.
+    let prj = Project::default();
+    for (family, variant, poles, width) in [("fuse", "1p", 1.0, 27.0), ("fuse", "3p", 3.0, 81.0), ("mcb", "1p", 1.0, 18.0), ("mcb", "4p", 4.0, 72.0), ("rcd", "2p", 2.0, 36.0), ("rcd", "4p", 4.0, 72.0)] {
+        let choice = FamilyChoice { family: family.into(), values: [("type".to_string(), variant.to_string())].into(), ..Default::default() };
+        assert_eq!(openecraft_core::families::poles(&prj, &choice), Some(poles), "{family} {variant}");
+        let v = body_values(&prj, &choice);
+        assert_eq!(v.get("count").copied(), Some(poles), "{family} {variant}");
+        let (lo, hi) = openecraft_parts::bodies::drawn_bounds(&bodies_of(&prj, family), &v).unwrap();
+        assert!(((hi[0] - lo[0]) - width).abs() < 0.01, "{family} {variant}: {} mm wide", hi[0] - lo[0]);
+    }
+    // A family with a number keeps it: the number chosen, not poles.
+    let socket = FamilyChoice { family: "socket.schuko".into(), values: [("count".to_string(), "3".to_string())].into(), ..Default::default() };
+    assert_eq!(body_values(&prj, &socket).get("count").copied(), Some(3.0));
+}
+
 #[test]
 fn every_built_in_family_has_a_model_of_its_own_device() {
     // Review R62.2: the fuse had the model of a circuit breaker (housing, front and lever). Every
@@ -1038,13 +1064,15 @@ fn every_built_in_family_has_a_model_of_its_own_device() {
         }
     }
     // The fuse is a NEOZED fuse base D02: a screw cap on a collar a pole, 27 mm wide; three of
-    // them for 3 poles, on the parts of NEOZED bases.
+    // them for 3 poles, on the parts of NEOZED bases. R63.2: the pole is built once and
+    // repeated by the number of poles, as an outlet of a socket by the number of outlets.
     let fuse = bodies_of(&prj, "fuse");
     let caps = |values: &[(&str, &str)]| -> usize {
         let choice = FamilyChoice { family: "fuse".into(), values: values.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(), ..Default::default() };
         let v = body_values(&prj, &choice);
-        fuse.iter().filter(|b| b.name.starts_with("Screw cap") && matches!(b.shape, Shape::Cylinder { axis: 2, .. }) && openecraft_parts::bodies::present(b, &v)).count()
+        fuse.iter().filter(|b| b.name.starts_with("Screw cap") && matches!(b.shape, Shape::Cylinder { axis: 2, .. }) && openecraft_parts::bodies::present(b, &v)).map(|b| copies(b, &v)).sum()
     };
+    assert_eq!(fuse.iter().filter(|b| b.name.starts_with("Screw cap")).count(), 1, "one screw cap, repeated");
     assert_eq!((caps(&[("type", "1p")]), caps(&[("type", "3p")])), (1, 3));
     assert!(!fuse.iter().any(|b| b.name.contains("lever")), "no switching lever");
     for (v, part, width) in [("1p", "GEN.FUSE-D02-1P-16A", 27.0), ("3p", "GEN.FUSE-D02-3P-63A", 81.0)] {
@@ -1068,24 +1096,31 @@ fn the_fuse_is_also_an_nh_fuse_base_with_knife_contacts_in_the_standard_sizes() 
     let choice = |values: &[(&str, &str)]| FamilyChoice { family: "fuse".into(), values: values.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(), ..Default::default() };
     let shown = |c: &FamilyChoice, name: &str| -> usize {
         let v = body_values(&prj, c);
-        fuse.iter().filter(|b| b.name.starts_with(name) && openecraft_parts::bodies::present(b, &v)).count()
+        fuse.iter().filter(|b| b.name.starts_with(name) && openecraft_parts::bodies::present(b, &v)).map(|b| copies(b, &v)).sum()
     };
+    // R63.2: one family, a few bodies: the NEOZED pole and the NH pole (base, two contacts,
+    // fuse link, grip) each once, repeated by the number of poles; the sizes NH00 to NH3 are
+    // rules on the same bodies, no copies.
+    assert!(fuse.len() <= 10, "{} bodies", fuse.len());
+    assert!(fuse.iter().all(|b| !b.name.ends_with(" 2") && !b.name.ends_with(" 3")), "no copies of a pole");
     let neozed = choice(&[("type", "1p")]);
     assert_eq!((shown(&neozed, "Screw cap"), shown(&neozed, "NH ")), (1, 0), "NEOZED stays the default");
-    for (size, length, blade, part1, part3) in [("nh00", 78.5, 15.0, "GEN.FUSE-NH00-1P-160A", "GEN.FUSE-NH00-3P-160A"), ("nh1", 135.0, 20.0, "GEN.FUSE-NH1-1P-250A", "GEN.FUSE-NH1-3P-250A"), ("nh2", 150.0, 25.0, "GEN.FUSE-NH2-1P-400A", "GEN.FUSE-NH2-3P-400A"), ("nh3", 150.0, 32.0, "GEN.FUSE-NH3-1P-630A", "GEN.FUSE-NH3-3P-630A")] {
+    for (size, length, blade, width, part1, part3) in [("nh00", 78.5, 15.0, 32.0, "GEN.FUSE-NH00-1P-160A", "GEN.FUSE-NH00-3P-160A"), ("nh1", 135.0, 20.0, 52.0, "GEN.FUSE-NH1-1P-250A", "GEN.FUSE-NH1-3P-250A"), ("nh2", 150.0, 25.0, 60.0, "GEN.FUSE-NH2-1P-400A", "GEN.FUSE-NH2-3P-400A"), ("nh3", 150.0, 32.0, 72.0, "GEN.FUSE-NH3-1P-630A", "GEN.FUSE-NH3-3P-630A")] {
         let one = choice(&[("type", "1p"), ("system", size)]);
         let three = choice(&[("type", "3p"), ("system", size)]);
         assert_eq!(shown(&one, "Screw cap"), 0, "{size}: no screw cap");
-        assert_eq!((shown(&one, "NH upper blade"), shown(&three, "NH upper blade")), (1, 3), "{size}: a fuse link a pole");
-        assert_eq!(shown(&one, "NH upper terminal screw"), 1, "{size}: screwed on");
+        assert_eq!((shown(&one, "NH upper contact"), shown(&three, "NH upper contact")), (1, 3), "{size}: a fuse link a pole");
         let v = body_values(&prj, &one);
         let at = |name: &str| fuse.iter().find(|b| b.name == name).map(|b| b.applied(&v)).expect(name);
-        let (upper, lower, link) = (at("NH upper blade"), at("NH lower blade"), at("NH fuse link"));
+        let (upper, lower, link) = (at("NH upper contact"), at("NH lower contact"), at("NH fuse link"));
         let span = upper.at[1] + upper.size()[1] - lower.at[1];
         assert!((span - length).abs() < 0.01, "{size}: fuse link {span} mm long");
         assert!((upper.size()[0] - blade).abs() < 0.01, "{size}: blade {} mm wide", upper.size()[0]);
-        assert!(matches!(at("NH upper terminal screw").shape, Shape::Cylinder { axis: 2, .. }));
         assert!(link.size()[1] < length);
+        // Three poles side by side, a pole as wide as the base of one.
+        let model = |c: &FamilyChoice| openecraft_parts::bodies::drawn_bounds(&fuse, &body_values(&prj, c)).unwrap();
+        let ((lo1, hi1), (lo3, hi3)) = (model(&one), model(&three));
+        assert!(((hi1[0] - lo1[0]) - width).abs() < 0.01 && ((hi3[0] - lo3[0]) - 3.0 * width).abs() < 0.01, "{size}: {} and {} mm wide", hi1[0] - lo1[0], hi3[0] - lo3[0]);
         for (c, part) in [(&one, part1), (&three, part3)] {
             let r = resolve_choice(&prj, c).unwrap();
             assert_eq!(r.part, part, "{size}");

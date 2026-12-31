@@ -1671,8 +1671,9 @@ pub fn body_values(prj: &Project, choice: &FamilyChoice) -> openecraft_parts::bo
         out.extend(params::own(f).constants());
     }
     // The variant is the number only in a family with one (a CEE socket outlet of 16 A is
-    // one piece).
-    let n = if count_range(prj, &choice.family).is_some() { choice.variant().parse::<f32>().unwrap_or(1.0) } else { 1.0 };
+    // one piece); in another one the number of poles its values bring (R63.2: a pole of a
+    // fuse base is built once and repeated by the number, as an outlet of a socket).
+    let n = if count_range(prj, &choice.family).is_some() { choice.variant().parse::<f32>().unwrap_or(1.0) } else { poles(prj, choice).unwrap_or(1.0) };
     out.insert(COUNT_PARAMETER.into(), n);
     // The value of a choice always chosen a device keeps unnamed is chosen too.
     for o in shown_options(prj, &choice.family, &choice.options()) {
@@ -1687,6 +1688,17 @@ pub fn body_values(prj: &Project, choice: &FamilyChoice) -> openecraft_parts::bo
     group_values(prj, &choice.family, &mut out);
     values::complete(prj, &choice.family, &mut out);
     out
+}
+
+/// The property for the number of poles of a device.
+pub const POLES_PROPERTY: &str = "device.poles";
+
+/// The number of poles the values of `choice` bring (`device.poles`, R63.2): a device of
+/// n poles is n pieces side by side, its bodies repeated by the number as those of a socket
+/// outlet by its outlets; `None` where none is brought.
+pub fn poles(prj: &Project, choice: &FamilyChoice) -> Option<f32> {
+    let brought = values(prj, &choice.family, &choice.variant(), &choice.options());
+    brought.get(POLES_PROPERTY).and_then(|(v, _)| v.trim().parse::<f32>().ok()).filter(|n| *n >= 1.0)
 }
 
 /// Puts into `values` the parameters of `choice` by their names, for the expressions of the

@@ -275,8 +275,10 @@ champ annule toute la saisie du champ.
 ![Le socle à fusibles NEOZED D02 de la famille Fusible en 3D : socle, collerette, capuchon à vis et indicateur par pôle](../../images/symbol-editor-fuse.png)
 
 Chaque famille intégrée a un modèle 3D de son propre appareil : le fusible est un socle à
-fusibles NEOZED D02 avec un capuchon à vis par pôle (trois pour 3 pôles), le disjoncteur a sa
-manette, le disjoncteur différentiel son bouton de test. *Aide* dans le ruban, ou le *?* d'un
+fusibles NEOZED D02 avec un capuchon à vis par pôle, ou un socle NH NH00 à NH3 (socle, deux
+contacts, cartouche et poignée), le disjoncteur a sa manette, le disjoncteur différentiel son
+bouton de test. Un appareil de plusieurs pôles construit un pôle et le répète selon le nombre de
+pôles que sa variante apporte (*Nombre de pôles*), comme une prise répète ses prises. *Aide* dans le ruban, ou le *?* d'un
 volet, ouvre l'aide de l'éditeur avec une recherche dans ses sujets.
 
 ## Éditeur de symboles et bibliothèques

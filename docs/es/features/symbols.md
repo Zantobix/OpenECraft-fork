@@ -270,8 +270,11 @@ borrar queda sobre la leyenda. *Ctrl+Z* en un campo deshace toda la edición del
 ![La base portafusibles NEOZED D02 de la familia Fusible en 3D: base, collar, tapón roscado e indicador por polo](../../images/symbol-editor-fuse.png)
 
 Cada familia incorporada tiene un modelo 3D de su propio dispositivo: el fusible es una base
-portafusibles NEOZED D02 con un tapón roscado por polo (tres para 3 polos), el interruptor
-automático tiene su palanca, el interruptor diferencial su botón de prueba. *Ayuda* en la
+portafusibles NEOZED D02 con un tapón roscado por polo, o una base NH NH00 a NH3 (base, dos
+contactos, cartucho y empuñadura), el interruptor automático tiene su palanca, el interruptor
+diferencial su botón de prueba. Un dispositivo de varios polos construye un polo y lo repite
+según el número de polos que aporta su variante (*Número de polos*), como una toma de corriente
+repite sus tomas. *Ayuda* en la
 cinta, o el *?* de un panel, abre la ayuda del editor con una búsqueda en sus temas.
 
 ## Editor de símbolos y bibliotecas

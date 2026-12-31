@@ -249,8 +249,10 @@ the field.
 ![The NEOZED fuse base D02 of the family Fuse in 3D: base, collar, screw cap and indicator a pole](../images/symbol-editor-fuse.png)
 
 Every built-in family has a 3D model of its own device: the fuse is a NEOZED fuse base D02
-with a screw cap a pole (three for 3 poles), the circuit breaker has its lever, the
-residual current device its test button. *Help* in the ribbon, or the *?* of a pane, opens
+with a screw cap a pole, or an NH fuse base NH00 to NH3 (base, two contacts, fuse link and
+grip), the circuit breaker has its lever, the residual current device its test button. A
+device of several poles builds one pole and repeats it by the number of poles its variant
+brings (*Number of poles*), as a socket outlet repeats its outlets. *Help* in the ribbon, or the *?* of a pane, opens
 the help of the editor with a search over its topics.
 
 ## Symbol editor and libraries
