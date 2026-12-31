@@ -788,7 +788,7 @@ pub fn element_properties(ui: &mut egui::Ui, prj: &Project, se: &mut SymbolEdito
             let ruled = &se.rule_target;
             let colour_row = |ui: &mut egui::Ui, color: &mut Option<[u8; 3]>| {
                 let tip = family::props_ui::schema().prop(ElementKind::Drawn, openecraft_parts::rules::COLOR).map_or("", |p| tr(p.tip));
-                family::props_ui::row_ruled(ui, (prj, ruled), (tr("Colour"), tip, openecraft_parts::rules::COLOR, None), |ui| super::drawing_ui::color_field(ui, color, None));
+                family::props_ui::row_ruled(ui, (prj, ruled), (tr("Colour"), tip, openecraft_parts::rules::COLOR, None), |ui| super::drawing_ui::color_button(ui, color, None));
             };
             match prim {
                 Prim::Path { color, .. } | Prim::Text { color,.. } | Prim::Circle { color,.. } => colour_row(ui, color),

@@ -1133,6 +1133,8 @@ fn the_properties_of_a_drawn_element_come_in_sections_with_rotation_and_fill_col
     let text = texts(Prim::Text { pos: P { x: 0.0, y: 0.0 }, text: "X".into(), size: 2.5, anchor: openecraft_core::symbols::Anchor::Left, angle: None, color: None, valign: Default::default(), width_factor: 1.0 });
     assert!(text.iter().any(|s| s == "Rotation"), "{text:?}");
     assert!(!text.iter().any(|s| s == "Angle" || s == "Fill colour"), "{text:?}");
+    // R63.3 (mouse check): "Colour Colour Default", the field of a row without a label of its own.
+    assert_eq!(text.iter().filter(|s| *s == "Colour").count(), 1, "{text:?}");
 }
 
 #[test]
