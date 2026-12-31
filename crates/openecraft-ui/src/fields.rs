@@ -647,13 +647,20 @@ pub fn choice_of_width<T: PartialEq + Clone>(ui: &mut egui::Ui, id: impl std::ha
     choice_tipped(ui, id, value, &list, width).changed()
 }
 
+/// The width of a choice of `width` points where its row has the room (R63.3: beside a long
+/// label on a narrow card the field ran beyond the right edge and was cut): never wider than
+/// what is left of the row, its title then ends in "…".
+fn fitted(ui: &egui::Ui, width: f32) -> f32 {
+    width.min(ui.available_width()).max(2.0 * ui.spacing().icon_width)
+}
+
 /// [`choice_of_width`] whose values each say what they mean in a tip (`list`: value, title, tip;
 /// an empty tip: none). A title too long for its row ends in "…", never a second line (B9.1: the
 /// one field of a choice, wherever a value is chosen from a list). The field, changed when another was chosen.
 pub fn choice_tipped<T: PartialEq + Clone>(ui: &mut egui::Ui, id: impl std::hash::Hash + std::fmt::Debug, value: &mut T, list: &[(T, String, String)], width: f32) -> egui::Response {
     let before = value.clone();
     let shown = list.iter().find(|(v, _, _)| v == value).map(|(_, t, _)| t.clone()).unwrap_or_default();
-    let mut resp = egui::ComboBox::from_id_salt(id).width(width).truncate().selected_text(shown).show_ui(ui, |ui| {
+    let mut resp = egui::ComboBox::from_id_salt(id).width(fitted(ui, width)).truncate().selected_text(shown).show_ui(ui, |ui| {
         for (v, t, tip) in list {
             let r = ui.selectable_value(value, v.clone(), t);
             if !tip.is_empty() {
@@ -672,7 +679,7 @@ pub fn choice_tipped<T: PartialEq + Clone>(ui: &mut egui::Ui, id: impl std::hash
 /// on top `none` (none chosen). Whether the values chosen changed.
 pub fn several<T: PartialEq + Clone>(ui: &mut egui::Ui, id: impl std::hash::Hash + std::fmt::Debug, chosen: &mut Vec<T>, list: &[(T, String)], (none, shown): (&str, &str), width: f32) -> bool {
     let before = chosen.clone();
-    egui::ComboBox::from_id_salt(id).width(width).truncate().selected_text(shown).show_ui(ui, |ui| {
+    egui::ComboBox::from_id_salt(id).width(fitted(ui, width)).truncate().selected_text(shown).show_ui(ui, |ui| {
         if ui.selectable_label(chosen.is_empty(), none).clicked() {
             chosen.clear();
         }

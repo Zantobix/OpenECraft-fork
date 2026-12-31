@@ -599,3 +599,31 @@ fn a_formula_typed_into_an_empty_part_is_not_cut_at_its_first_number() {
     }
     assert_eq!(part, "1.5*2");
 }
+
+#[test]
+fn a_choice_never_reaches_beyond_its_column() {
+    // R63.3: on a narrow card the choice "Flow alignment" ran beyond the right edge and was cut.
+    let list: Vec<(u8, String)> = vec![(0, "Start".into()), (1, "Centre".into()), (2, "End".into())];
+    for width in [150.0, 230.0, 260.0, 600.0] {
+        let at = rows(width, |ui| {
+            row(ui, "Flow alignment", "", |ui| {
+                let mut v = 0u8;
+                choice(ui, "align", &mut v, &list);
+            });
+        });
+        assert!(at.iter().all(|r| r.right() <= width + 0.5), "{width}: {at:?}");
+    }
+}
+
+#[test]
+fn a_label_over_its_field_wraps_instead_of_being_cut() {
+    // R63.3: on a narrow card "Blockausrichtung" was cut to "Blockaus…".
+    let narrow = rows(80.0, |ui| {
+        row(ui, "Blockausrichtung der Zeilen", "", |ui| ui.label("x"));
+    });
+    let wide = rows(500.0, |ui| {
+        row(ui, "Blockausrichtung der Zeilen", "", |ui| ui.label("x"));
+    });
+    assert!(narrow[0].height() > wide[0].height() + 10.0, "the label takes more lines: {narrow:?} {wide:?}");
+    assert!(narrow.iter().all(|r| r.right() <= 80.5), "{narrow:?}");
+}
