@@ -1,4 +1,3 @@
- 
 - **Device families**: a socket outlet, switch, breaker or other device with its
   variants (the forms, each a part of its own), options (marks, accessories, values,
   available for some variants) and drawings (schematic and installation plan symbol
@@ -516,3 +515,107 @@
   a condition on a built-in value can be clicked in every language and is written back with
   the name the family stores; while the symbol editor is open the project behind it is shown
   as it is, not greyed, and takes no clicks; what is chosen in 2D is magenta as in 3D.
+- **Symbol editor: switches at the drawing area:** the switches of the display (*Show
+  context*, *Show mounting*, *Result*, *Display follows editing*, *Further views*) are small
+  icons at the bottom right of the drawing area, in 2D and 3D alike, no longer in the ribbon;
+  the colours are switched at their line of the legend. *Place without the rules* draws dashed
+  where an element would be without the rules that move or size it. Coupled further views
+  follow the direction of the 3D view, not its zoom. The line under the drawing area names
+  the tool, what is edited and the next step; the mouse, the keys and the lasting
+  explanations of the panes are in the help. Switching down from Expert shows as a picture
+  what becomes layer cards again and what stays read only. An element has the same name in
+  the structure, the properties and the menu; *Recently used* in the Insert center shows the
+  pictures of the device families.
+- **Symbol editor: one rule for the colours:** what belongs to the variant shown is drawn as
+  it is, taken over or not; what the value edited changes is green; grey (dark faces, light
+  edges) only the further pieces (dashed) and, with *Show the unseen pale*, what is hidden.
+  The same on the drawing area in 2D and 3D, the pictures of the cards and the further views;
+  *Mark changes* and *Mark repeated* switch the colours there too. Deleting a body taken over
+  while a variant is edited hides it in that variant, as for a value.
+- **Symbol editor: variants and views:** a new variant builds on the base form only (building
+  on another variant is set in its properties); the built-in drawings no longer stack whole
+  variants. The further views show every view, the one edited marked, and the 3D picture goes
+  to the model on a click; the divider between model and drawings is dragged. A family can be
+  set to have no installation plan symbol (automatic for a mounting rail or plate). Every level
+  says how many elements the values shown hide, with *Show them pale*. Further pieces and the
+  grey elements of the values shown are chosen with a click in 2D. A changed 2D step moves the
+  copies at once; a part with a name can be emptied fully; the axes of a vector line up; the
+  size of a 2D element is x and y; the tooltip of *when* names the rules; on macOS Backspace
+  deletes too.
+- **Symbol editor: drawing area as the device is:** the 2D drawing area fills in the variables
+  of the texts with the values shown (`{count}` as the number, the parameters by their values;
+  *Fill in variables*), the field keeps the expression. An element a rule moves or sizes is
+  drawn and chosen where the rule puts it, its own place dashed while chosen; the zero point is
+  marked where its rules put it. A turned text is framed along its letters. Choosing an element
+  ends the choice of the zero point. Where windows can be, the symbol editor opens in a window
+  of its own, and closing that window closes the editor. More fields of the editor are the one
+  field of their kind (texts, choices, colours, numbers).
+- **Symbol editor: rules beside the fields:** the mark of the rules is a small fork sign beside
+  every field that can have rules (Advanced and Expert, 2D and 3D), filled with their number;
+  a click makes a rule for that setting or shows its rules. The properties of an element or a
+  body say in which values or variants it is hidden, with *Show there again*. The steps of a
+  condition in the window of the rules are undone with Ctrl+Z. An element of another layer
+  chosen in 2D is marked and scrolled to in *Structure*. The legend stands inside the drawing
+  area at its lower left in 2D and 3D; switches of the display that cannot act are not shown,
+  and *Fill in variables* is a switch of the drawing area too. The handles of a turned text
+  turn with it; the tool *Zero point* ends every other choice; the text of a field with names
+  keeps clear of its strip.
+- **Symbol editor: hidden elsewhere marked:** what is drawn here and hidden in another variant
+  or value is orange on the drawing area, in 2D and 3D, with its line and eye switch in the
+  legend. The menus of the editor use the shared fields (a choice with tips, several values of a
+  list, a condition over several lines). The circuit breaker and the fuse draw what all their
+  poles share in the base form.
+- **Symbol editor fixes:** a new rule begun stays a draft when the mark of another field opens
+  its rules; what a value changes is taken back one property at a time; "Moved out by" takes a
+  formula; notes and arrows stay inside a narrow properties pane; a value taken over from the
+  family is shown whole; the kind of a body gives its symbol and name in one place (an extrusion
+  is no longer called "Profile" in its properties); the dialog of the level names a setting the
+  layers do not keep as the reason a rule stays a rule.
+- **Device families:** the fuse is a NEOZED fuse base D02 in 3D (base, collar, screw cap
+  and indicator a pole, three for 3 poles) and is called *Schmelzsicherung* in German; the
+  residual current device has its test button; the circuit breakers of 1 to 4 poles and the
+  socket outlets of 1 to 4 cups (new: quadruple socket outlet) are drawn so that more poles
+  or cups build on fewer, with the options lid, IP44, IP55, USB and SPD as layers.
+- **Symbol editor fixes:** the line of what a value hides has *Show them again* in 3D as in
+  2D; a message stands above the legend of the drawing area; Ctrl+Z in a field takes back
+  the whole edit of the field; the condition written as text in the rule window is in the
+  language shown; a cylinder or outline turned or mirrored in one variant changes only that
+  variant. DXF and DWG drawings are imported as new symbols of the library.
+- Family editor: everything of the old symbol editor – align and distribute, semicircle, text mode (Shift+T), fill colour, outline and width factor, attributes and I/O point texts, DXF and SVG export, export as shipped symbol, item number, retired, inputs and conditions, drawing import in a chosen size or into the open symbol, editing a built-in symbol for all placements, library filter by use.
+- Family editor: arrow at the edge of the canvas to a selection outside the view, structure by groups or by condition, bodies shown from a number of pieces, a question listing what a deleted value changes, right click on a field to add a change at a value.
+- The fuse family offers NH fuse bases NH00 to NH3 with knife contacts beside the NEOZED base.
+- **Symbol editor:** every view of the drawing area (schematic, plan, 3D and the pictures of the
+  values) has the background of the design, dark in the dark design, instead of the white sheet
+  of the pages.
+- **Device families with poles:** the number of poles a variant brings (*Number of poles*) is the
+  number of pieces of the device: the fuse, the circuit breaker and the residual current device
+  build one pole and repeat it, as a socket outlet its outlets. The fuse has ten bodies instead of
+  39 (a NEOZED pole; an NH pole of base, two contacts, fuse link and grip, sized NH00 to NH3 by
+  rules).
+- **Symbol editor texts:** a new symbol is named in the language of the user interface; the
+  number is listed with its name shown and `count`; "Visible when" no longer repeats what "Show
+  from … pieces" shows; a triangle drawn with *Free curve* is called a free curve, not an arc; in
+  German the level *Erweitert* has one name everywhere.
+- **Symbol editor: result, display and further pieces:** *Result* on the drawing area shows
+  only what the device has with the values shown (nothing grey, nothing pale, no colours) and
+  gives the switches back when switched off; *Display follows editing* can be switched off, a
+  note over the drawing area says so. Dragging a further piece in 2D or 3D changes the step of
+  what it repeats. A variant that builds on another says so on its card and in its settings.
+  A body of the base family deleted in a family built on it is hidden there only; the overview
+  lists each one with an arrow that shows it again.
+- **Symbol editor: small findings:** a text just set has its placeholder *Text* marked, so
+  typing replaces it. In *Advanced* an element, body or connection shows *when* beside its
+  settings and opens the same window of rules as *Expert*, for rules of one condition (one
+  value of one parameter); a rule that says more is read there only. The overview of the rules
+  is a table only, the values set by a rule in its colour, filtered by parameter and element;
+  a click on a line goes to its setting. The marks *USB* and *SPD* of a socket outlet stand
+  above its symbol in the installation plan, between the wall and the cups, beside the feed.
+  The zero point of a drawing has rules as the zero point of the model (`set_family_rule` with
+  `on` `plan` or `schematic` and `which` `zero`). The mark of the rules of a setting is a
+  yellow box with their number, in the properties and in the structure. The grid menu of a
+  drawing has *Snap to the grid*.
+- **Symbol editor fixes:** a body taken over that is dragged, moved by the arrow keys, turned
+  or mirrored while a variant is edited is changed in that variant only (green), not in the
+  base form; curved lines that are marked in a colour are drawn whole again.
+- **Symbol editor fix:** "Show from … pieces" of a body in a built-in device family now shows
+  the number set and can be set back to 1.
