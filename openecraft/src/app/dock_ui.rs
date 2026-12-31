@@ -293,6 +293,10 @@ impl App {
             ui.allocate_rect(rect, egui::Sense::hover());
             return;
         }
+        // The project is locked while the symbol editor is open (review B24.1): its panes are
+        // shown as they are, not greyed, and a cover over each takes the clicks.
+        let editor = Pane::Tool(ToolPane::SymbolEditor);
+        let locked = self.symed.open && pane != editor && self.shell.windows.find(editor).is_none();
         match pane {
             Pane::Page | Pane::PageView(_) => {
                 let back = self.enter_page_view(pane, pressed);
@@ -322,7 +326,10 @@ impl App {
                                 Tool::Place(k) => Some(k.to_string()),
                                 _ => None,
                             };
-                            let mut st = super::insert_center_ui::InsertState { center: &mut self.insert_center, catalog: &mut self.insert_catalog, unplaced: &mut self.unplaced_pane };
+                            let part = if placing.is_some() { self.editor.place_part.clone() } else { None };
+                            let family = super::insert_center_ui::family_being_placed(&self.session.prj, &self.insert_center, part.as_deref()).cloned();
+                            let room = (self.active_doc == Pane::LayoutView && self.panel_ui.in_room).then_some(&mut self.panel_ui);
+                            let mut st = super::insert_center_ui::InsertState { center: &mut self.insert_center, catalog: &mut self.insert_catalog, unplaced: &mut self.unplaced_pane, library: &self.library.prj, room, family: family.as_ref() };
                             let out = super::insert_center_ui::insert_center_pane(&self.session, &self.macro_lib, &self.parts_db, &mut st, placing.as_deref(), ui);
                             self.insert_center_asked(ui.ctx(), out);
                         }
@@ -342,6 +349,9 @@ impl App {
                     }
                 });
             }
+        }
+        if locked {
+            ui.interact(ui.max_rect(), ui.scope_id().with("locked_for_the_symbol_editor"), egui::Sense::click_and_drag()).on_hover_cursor(egui::CursorIcon::NotAllowed);
         }
     }
 
@@ -823,11 +833,8 @@ impl App {
                     self.property_db_action(&ctx, a);
                 }
             }
-            T::SymbolEditor => {
-                let sections = self.sections();
-                let out = super::symbol_editor::symbol_editor_pane(&mut self.session, &mut self.symed, &mut self.shell.drawing_export, &sections, ui);
-                self.symbols_asked(ui.ctx(), out);
-            }
+            // The symbol editor takes the whole window ([`App::symbol_editor_window`]).
+            T::SymbolEditor => self.symed.open = true,
             T::BulkReplace => {
                 let can_replace = !self.view_only() && self.plugins.command("update_symbol").is_some();
                 let sections = self.sections();
@@ -1221,9 +1228,22 @@ impl App {
                 self.cmd_button(ui, Cmd::RenameCable);
                 ui.separator();
             }
-            if self.selected_tag().is_some() {
+            if let Some(tag) = self.selected_tag() {
                 for c in [Cmd::RenameDevice, Cmd::PartSelection].into_iter().filter(|c| shown(*c)) {
                     self.cmd_button(ui, c);
+                }
+                // A socket outlet, switch, light or box in a room: its variant and text.
+                if let Some(id) = openecraft_canvas::panel_ui::family_ui::item_of_device(&self.session.prj, &tag).filter(|_| editable) {
+                    if let Some((target, choice)) = openecraft_canvas::panel_ui::family_ui::family_menu(ui, &self.session.prj, id) {
+                        let ctx = ui.ctx().clone();
+                        self.set_family_choice(&ctx, &target, &choice);
+                    }
+                } else if editable {
+                    // A device of a family elsewhere (a circuit breaker of a distribution board).
+                    if let Some((target, choice)) = openecraft_canvas::panel_ui::family_ui::device_family_menu(ui, &self.session.prj, &tag) {
+                        let ctx = ui.ctx().clone();
+                        self.set_family_choice(&ctx, &target, &choice);
+                    }
                 }
                 // A device placed in a cabinet or room: there in the layout or in 3D.
                 let placed: Vec<Cmd> = [Cmd::ShowInLayout, Cmd::ShowIn3d].into_iter().filter(|c| self.cmd_enabled(*c)).collect();

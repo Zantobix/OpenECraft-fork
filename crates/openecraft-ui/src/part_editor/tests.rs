@@ -200,6 +200,17 @@ fn the_preview_shows_the_front_cutouts() {
 }
 
 #[test]
+fn zooming_keeps_the_point_under_the_pointer() {
+    let at = vec2(30.0, -10.0);
+    // A point of the model under the pointer: at `at` before, still there after doubling.
+    let pan = zoom_pan(vec2(0.0, 0.0), at, 2.0);
+    let model = at; // offset of that point from the middle at zoom 1, no shift
+    assert_eq!(model * 2.0 + pan, at);
+    // Zooming out by the same factor brings the shift back.
+    assert_eq!(zoom_pan(pan, at, 0.5), vec2(0.0, 0.0));
+}
+
+#[test]
 fn a_light_distribution_is_assigned_to_the_part() {
     let ies = "IESNA:LM-63-2002\n[LUMINAIRE] Test downlight\nTILT=NONE\n1 1000 1 3 1 1 2 0.1 0.1 0\n1 1 10\n0 45 90\n0\n300 200 0\n";
     let mut part = Part { number: "NEW.LAMP".into(), ..Default::default() };

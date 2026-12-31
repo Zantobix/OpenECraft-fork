@@ -1,0 +1,3023 @@
+[
+  {
+    "key": "socket",
+    "name": "Socket outlet",
+    "texts": [
+      "Fridge",
+      "Freezer",
+      "Washing machine",
+      "Tumble dryer",
+      "Dishwasher",
+      "Microwave oven",
+      "Television",
+      "Outdoors"
+    ],
+    "connections": [
+      {
+        "name": "L",
+        "at": [
+          32.0,
+          40.0,
+          -8.0
+        ],
+        "potential": "L",
+        "direction": "in",
+        "voltage": 230.0,
+        "section": 2.5
+      },
+      {
+        "name": "N",
+        "at": [
+          48.0,
+          40.0,
+          -8.0
+        ],
+        "potential": "N",
+        "direction": "in",
+        "voltage": 230.0,
+        "section": 2.5
+      },
+      {
+        "name": "PE",
+        "at": [
+          40.0,
+          56.0,
+          -8.0
+        ],
+        "potential": "PE",
+        "direction": "in",
+        "section": 2.5
+      }
+    ],
+    "mounting": "wall"
+  },
+  {
+    "key": "socket.schuko",
+    "name": "Socket outlet type F",
+    "parent": "socket",
+    "parameters": {
+      "list": [
+        {
+          "key": "count",
+          "name": "Count",
+          "kind": "count",
+          "min": 0,
+          "max": 4,
+          "brings": {
+            "plan_symbol": "inst_socket"
+          }
+        },
+        {
+          "key": "degree_of_protection",
+          "name": "Degree of protection",
+          "kind": "choice",
+          "exactly_one": false,
+          "values": [
+            {
+              "key": "ip44",
+              "name": "IP44 with hinged lid",
+              "brings": {
+                "properties": {
+                  "device.ip": "IP44"
+                }
+              }
+            },
+            {
+              "key": "ip55",
+              "name": "IP55 with hinged lid",
+              "brings": {
+                "properties": {
+                  "device.housing_colour": "Grey",
+                  "device.ip": "IP55"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "key": "usb",
+          "name": "USB charger",
+          "kind": "yes_no",
+          "values": [
+            {
+              "key": "yes"
+            }
+          ]
+        },
+        {
+          "key": "spd",
+          "name": "Surge protection",
+          "kind": "yes_no",
+          "values": [
+            {
+              "key": "yes"
+            }
+          ]
+        },
+        {
+          "key": "mounting_style",
+          "name": "Mounting style",
+          "kind": "choice",
+          "exactly_one": true,
+          "values": [
+            {
+              "key": "flush",
+              "name": "Flush-mounted"
+            },
+            {
+              "key": "surface",
+              "name": "Surface-mounted"
+            }
+          ],
+          "default": "flush"
+        },
+        {
+          "key": "pin",
+          "kind": "number",
+          "role": "fixed",
+          "default": "0"
+        }
+      ],
+      "presets": [
+        {
+          "key": "outdoor",
+          "name": "Outdoor socket outlet",
+          "values": {
+            "degree_of_protection": "ip55",
+            "mounting_style": "surface"
+          }
+        }
+      ]
+    },
+    "plan": "user:builtin:socket.schuko:plan",
+    "pattern": "GEN.SOCKET-F-{ip44?=IP44-LID-}{ip55?=IP55-LID-}{usb?=USB-}{spd?=SPD-}{variant:1=,2=2X-,3=3X-,4=4X-}{surface?=AP|UP}",
+    "series": [
+      {
+        "key": "generic",
+        "name": "Generic range",
+        "pattern": "GEN.SOCKET-F-{ip44?=IP44-LID-}{ip55?=IP55-LID-}{usb?=USB-}{spd?=SPD-}{variant:1=,2=2X-,3=3X-,4=4X-}{surface?=AP|UP}"
+      }
+    ],
+    "body_overrides": [
+      {
+        "name": "Flush box",
+        "id": "Flush box",
+        "shape": "cylinder",
+        "r": 30.0,
+        "len": 45.0,
+        "axis": 2,
+        "at": [
+          40.0,
+          40.0,
+          -45.0
+        ],
+        "color": [
+          70,
+          110,
+          170
+        ],
+        "repeat": "count+spd",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "group": "g1"
+      },
+      {
+        "name": "Surface housing",
+        "id": "Surface housing",
+        "shape": "box",
+        "size": [
+          80.0,
+          80.0,
+          28.0
+        ],
+        "at": [
+          0.0,
+          0.0,
+          -28.0
+        ],
+        "color": [
+          240,
+          240,
+          238
+        ],
+        "grow": "count+spd-1",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "group": "g2",
+        "rules": [
+          {
+            "field": "color",
+            "when": "{Degree of protection} == \"IP55 with hinged lid\"",
+            "value": "#8e8f90"
+          }
+        ]
+      },
+      {
+        "name": "Frame",
+        "id": "Frame",
+        "shape": "box",
+        "size": [
+          80.0,
+          80.0,
+          8.0
+        ],
+        "at": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "color": [
+          240,
+          240,
+          238
+        ],
+        "grow": "count+spd-1",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "rules": [
+          {
+            "field": "color",
+            "when": "{Degree of protection} == \"IP55 with hinged lid\"",
+            "value": "#8e8f90"
+          }
+        ]
+      },
+      {
+        "name": "Cover plate",
+        "id": "Cover plate",
+        "shape": "box",
+        "size": [
+          56.0,
+          56.0,
+          4.0
+        ],
+        "at": [
+          12.0,
+          12.0,
+          8.0
+        ],
+        "color": [
+          240,
+          240,
+          238
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "group": "g3",
+        "rules": [
+          {
+            "field": "color",
+            "when": "{Degree of protection} == \"IP55 with hinged lid\"",
+            "value": "#8e8f90"
+          }
+        ]
+      },
+      {
+        "name": "Well",
+        "id": "Well",
+        "shape": "cylinder",
+        "r": 19.0,
+        "len": 10.0,
+        "axis": 2,
+        "at": [
+          40.0,
+          40.0,
+          4.0
+        ],
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "join": "difference",
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "group": "g3"
+      },
+      {
+        "name": "Contact L",
+        "id": "Contact L",
+        "shape": "cylinder",
+        "r": 2.0,
+        "len": 1.0,
+        "axis": 2,
+        "at": [
+          32.0,
+          40.0,
+          4.0
+        ],
+        "color": [
+          20,
+          20,
+          22
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "group": "g3"
+      },
+      {
+        "name": "Contact N",
+        "id": "Contact N",
+        "shape": "cylinder",
+        "r": 2.0,
+        "len": 1.0,
+        "axis": 2,
+        "at": [
+          48.0,
+          40.0,
+          4.0
+        ],
+        "color": [
+          20,
+          20,
+          22
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "group": "g3"
+      },
+      {
+        "name": "Earthing clip top",
+        "id": "Earthing clip top",
+        "shape": "box",
+        "size": [
+          8.0,
+          3.0,
+          4.0
+        ],
+        "at": [
+          36.0,
+          56.0,
+          4.0
+        ],
+        "color": [
+          176,
+          140,
+          60
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "group": "g4"
+      },
+      {
+        "name": "Earthing clip bottom",
+        "id": "Earthing clip bottom",
+        "shape": "box",
+        "size": [
+          8.0,
+          3.0,
+          4.0
+        ],
+        "at": [
+          36.0,
+          21.0,
+          4.0
+        ],
+        "color": [
+          176,
+          140,
+          60
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "group": "g4"
+      },
+      {
+        "name": "Earth pin",
+        "id": "Earth pin",
+        "shape": "cylinder",
+        "r": 2.5,
+        "len": 8.0,
+        "axis": 2,
+        "at": [
+          40.0,
+          52.0,
+          4.0
+        ],
+        "color": [
+          176,
+          140,
+          60
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "group": "g5"
+      },
+      {
+        "name": "Hinged lid",
+        "id": "Hinged lid",
+        "shape": "box",
+        "size": [
+          60.0,
+          60.0,
+          8.0
+        ],
+        "at": [
+          10.0,
+          10.0,
+          12.0
+        ],
+        "color": [
+          224,
+          226,
+          228
+        ],
+        "repeat": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "group": "g6",
+        "rules": [
+          {
+            "field": "color",
+            "when": "{Degree of protection} == \"IP55 with hinged lid\"",
+            "value": "#8e8f90"
+          }
+        ]
+      },
+      {
+        "name": "USB port",
+        "id": "USB port",
+        "shape": "box",
+        "size": [
+          14.0,
+          3.0,
+          2.0
+        ],
+        "at": [
+          33.0,
+          14.0,
+          12.0
+        ],
+        "color": [
+          20,
+          20,
+          22
+        ],
+        "group": "g7"
+      },
+      {
+        "name": "Surge protection module",
+        "id": "Surge protection module",
+        "shape": "box",
+        "size": [
+          56.0,
+          56.0,
+          4.0
+        ],
+        "at": [
+          12.0,
+          12.0,
+          8.0
+        ],
+        "color": [
+          240,
+          240,
+          238
+        ],
+        "shift": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "group": "g8",
+        "rules": [
+          {
+            "field": "color",
+            "when": "{Degree of protection} == \"IP55 with hinged lid\"",
+            "value": "#8e8f90"
+          }
+        ]
+      },
+      {
+        "name": "Indicator lamp",
+        "id": "Indicator lamp",
+        "shape": "cylinder",
+        "r": 3.0,
+        "len": 1.0,
+        "axis": 2,
+        "at": [
+          40.0,
+          40.0,
+          12.0
+        ],
+        "color": [
+          40,
+          170,
+          70
+        ],
+        "shift": "count",
+        "step": [
+          71.0,
+          0.0,
+          0.0
+        ],
+        "group": "g8"
+      }
+    ],
+    "zero_rules": [
+      {
+        "field": "at",
+        "when": "{Mounting style} == \"Surface-mounted\"",
+        "value": "0; 0; -28"
+      }
+    ],
+    "groups": [
+      {
+        "key": "g1",
+        "name": "Flush-mounted",
+        "when": [
+          "!surface"
+        ]
+      },
+      {
+        "key": "g2",
+        "name": "Surface-mounted",
+        "when": [
+          "surface"
+        ]
+      },
+      {
+        "key": "g3",
+        "name": "Socket insert"
+      },
+      {
+        "key": "g4",
+        "name": "Earthing clips",
+        "when": [
+          "!pin"
+        ],
+        "parent": "g3"
+      },
+      {
+        "key": "g5",
+        "name": "Earth pin",
+        "when": [
+          "pin"
+        ],
+        "parent": "g3"
+      },
+      {
+        "key": "g6",
+        "name": "Hinged lid",
+        "when": [
+          "ip44|ip55"
+        ]
+      },
+      {
+        "key": "g7",
+        "name": "USB charger",
+        "when": [
+          "usb"
+        ]
+      },
+      {
+        "key": "g8",
+        "name": "Surge protection",
+        "when": [
+          "spd"
+        ]
+      }
+    ]
+  },
+  {
+    "key": "socket.type_e",
+    "name": "Socket outlet type E (FR/BE)",
+    "parent": "socket.schuko",
+    "parameters": {
+      "list": [
+        {
+          "key": "pin",
+          "kind": "number",
+          "role": "fixed",
+          "default": "1"
+        },
+        {
+          "key": "spd",
+          "kind": "number",
+          "role": "fixed",
+          "default": "0"
+        },
+        {
+          "key": "usb",
+          "kind": "number",
+          "role": "fixed",
+          "default": "0"
+        }
+      ]
+    },
+    "pattern": "GEN.SOCKET-E-{ip44?=IP44-LID-}{ip55?=IP55-LID-}{variant:1=,2=2X-,3=3X-,4=4X-}{surface?=AP|UP}",
+    "series": [
+      {
+        "key": "generic",
+        "name": "Generic range",
+        "pattern": "GEN.SOCKET-E-{ip44?=IP44-LID-}{ip55?=IP55-LID-}{variant:1=,2=2X-,3=3X-,4=4X-}{surface?=AP|UP}"
+      }
+    ]
+  },
+  {
+    "key": "socket.cee",
+    "name": "CEE socket outlet, three-phase",
+    "parent": "socket",
+    "parameters": {
+      "list": [
+        {
+          "key": "type",
+          "kind": "choice",
+          "exactly_one": true,
+          "values": [
+            {
+              "key": "16a",
+              "name": "16 A",
+              "brings": {
+                "part": "GEN.SOCKET-CEE-16-5P"
+              }
+            },
+            {
+              "key": "32a",
+              "name": "32 A",
+              "brings": {
+                "part": "GEN.SOCKET-CEE-32-5P"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "plan": "user:builtin:socket.cee:plan",
+    "body_overrides": [
+      {
+        "name": "CEE housing",
+        "id": "CEE housing",
+        "shape": "box",
+        "size": [
+          90.0,
+          110.0,
+          60.0
+        ],
+        "at": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "color": [
+          214,
+          216,
+          220
+        ]
+      },
+      {
+        "name": "Socket collar",
+        "id": "Socket collar",
+        "shape": "cylinder",
+        "r": 27.0,
+        "len": 20.0,
+        "axis": 2,
+        "at": [
+          45.0,
+          50.0,
+          60.0
+        ],
+        "color": [
+          196,
+          40,
+          36
+        ]
+      },
+      {
+        "name": "Socket opening",
+        "id": "Socket opening",
+        "shape": "cylinder",
+        "r": 21.0,
+        "len": 20.0,
+        "axis": 2,
+        "at": [
+          45.0,
+          50.0,
+          62.0
+        ],
+        "color": [
+          60,
+          62,
+          66
+        ],
+        "join": "difference"
+      },
+      {
+        "name": "Hinged lid",
+        "id": "Hinged lid",
+        "shape": "cylinder",
+        "r": 28.0,
+        "len": 6.0,
+        "axis": 2,
+        "at": [
+          45.0,
+          50.0,
+          80.0
+        ],
+        "color": [
+          196,
+          40,
+          36
+        ],
+        "group": "g1"
+      },
+      {
+        "name": "Lid hinge",
+        "id": "Lid hinge",
+        "shape": "box",
+        "size": [
+          30.0,
+          8.0,
+          8.0
+        ],
+        "at": [
+          30.0,
+          76.0,
+          74.0
+        ],
+        "color": [
+          180,
+          36,
+          32
+        ],
+        "group": "g1"
+      }
+    ],
+    "connections": [
+      {
+        "name": "L1",
+        "base": "L",
+        "at": [
+          25.0,
+          40.0,
+          4.0
+        ],
+        "potential": "L1",
+        "direction": "in",
+        "voltage": 400.0,
+        "section": 6.0
+      },
+      {
+        "name": "L2",
+        "at": [
+          35.0,
+          40.0,
+          4.0
+        ],
+        "potential": "L2",
+        "direction": "in",
+        "voltage": 400.0,
+        "section": 6.0
+      },
+      {
+        "name": "L3",
+        "at": [
+          45.0,
+          40.0,
+          4.0
+        ],
+        "potential": "L3",
+        "direction": "in",
+        "voltage": 400.0,
+        "section": 6.0
+      },
+      {
+        "name": "N",
+        "at": [
+          55.0,
+          40.0,
+          4.0
+        ],
+        "direction": "in",
+        "voltage": 230.0,
+        "section": 6.0
+      },
+      {
+        "name": "PE",
+        "at": [
+          45.0,
+          70.0,
+          4.0
+        ],
+        "direction": "in",
+        "section": 6.0
+      }
+    ],
+    "groups": [
+      {
+        "key": "g1",
+        "name": "Hinged lid"
+      }
+    ]
+  },
+  {
+    "key": "switch",
+    "name": "Installation switch",
+    "parameters": {
+      "list": [
+        {
+          "key": "type",
+          "kind": "choice",
+          "exactly_one": true,
+          "values": [
+            {
+              "key": "on_off",
+              "name": "On / off",
+              "brings": {
+                "part": "GEN.SW-ONOFF-UP"
+              }
+            },
+            {
+              "key": "two_way",
+              "name": "Two-way",
+              "brings": {
+                "part": "GEN.SW-2WAY-UP"
+              }
+            },
+            {
+              "key": "intermediate",
+              "name": "Intermediate",
+              "brings": {
+                "part": "GEN.SW-INTER-UP"
+              }
+            },
+            {
+              "key": "series",
+              "name": "Series switch",
+              "brings": {
+                "part": "GEN.SW-SERIES-UP"
+              }
+            },
+            {
+              "key": "push",
+              "name": "Push button",
+              "brings": {
+                "part": "GEN.PB-NO-UP"
+              }
+            },
+            {
+              "key": "blind",
+              "name": "Blind",
+              "brings": {
+                "part": "GEN.SW-BLIND-UP"
+              }
+            },
+            {
+              "key": "dimmer",
+              "name": "Dimmer",
+              "brings": {
+                "part": "GEN.DIM-LED-UP"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "plan": "user:builtin:switch:plan",
+    "series": [
+      {
+        "key": "generic",
+        "name": "Generic range",
+        "pattern": "GEN.{variant:on_off=SW-ONOFF,two_way=SW-2WAY,intermediate=SW-INTER,series=SW-SERIES,push=PB-NO,blind=SW-BLIND,dimmer=DIM-LED}-UP"
+      }
+    ],
+    "bodies": [
+      {
+        "name": "Flush box",
+        "id": "Flush box",
+        "shape": "cylinder",
+        "r": 30.0,
+        "len": 45.0,
+        "axis": 2,
+        "at": [
+          40.0,
+          40.0,
+          -45.0
+        ],
+        "color": [
+          70,
+          110,
+          170
+        ]
+      },
+      {
+        "name": "Frame",
+        "id": "Frame",
+        "shape": "box",
+        "size": [
+          80.0,
+          80.0,
+          8.0
+        ],
+        "at": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "color": [
+          240,
+          240,
+          238
+        ]
+      },
+      {
+        "name": "Rocker",
+        "id": "Rocker",
+        "shape": "box",
+        "size": [
+          50.0,
+          50.0,
+          6.0
+        ],
+        "at": [
+          15.0,
+          15.0,
+          8.0
+        ],
+        "color": [
+          240,
+          240,
+          238
+        ],
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "! (Variant == Blind) && ! (Variant == Dimmer)",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "Rocker left",
+        "id": "Rocker left",
+        "shape": "box",
+        "size": [
+          24.0,
+          50.0,
+          6.0
+        ],
+        "at": [
+          15.0,
+          15.0,
+          8.0
+        ],
+        "color": [
+          240,
+          240,
+          238
+        ],
+        "group": "g1"
+      },
+      {
+        "name": "Rocker right",
+        "id": "Rocker right",
+        "shape": "box",
+        "size": [
+          24.0,
+          50.0,
+          6.0
+        ],
+        "at": [
+          41.0,
+          15.0,
+          8.0
+        ],
+        "color": [
+          240,
+          240,
+          238
+        ],
+        "group": "g1"
+      },
+      {
+        "name": "Rotary knob",
+        "id": "Rotary knob",
+        "shape": "cylinder",
+        "r": 15.0,
+        "len": 12.0,
+        "axis": 2,
+        "at": [
+          40.0,
+          40.0,
+          8.0
+        ],
+        "color": [
+          240,
+          240,
+          238
+        ],
+        "group": "g2"
+      }
+    ],
+    "connections": [
+      {
+        "name": "13",
+        "at": [
+          32.0,
+          40.0,
+          -20.0
+        ],
+        "direction": "through",
+        "voltage": 230.0,
+        "section": 1.5
+      },
+      {
+        "name": "14",
+        "at": [
+          48.0,
+          40.0,
+          -20.0
+        ],
+        "direction": "through",
+        "voltage": 230.0,
+        "section": 1.5
+      },
+      {
+        "name": "12",
+        "at": [
+          40.0,
+          52.0,
+          -20.0
+        ],
+        "direction": "through",
+        "voltage": 230.0,
+        "section": 1.5,
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "(Variant == \"Two-way\" || Variant == Blind)",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "2",
+        "at": [
+          32.0,
+          52.0,
+          -20.0
+        ],
+        "direction": "through",
+        "voltage": 230.0,
+        "section": 1.5,
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == Intermediate",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "4",
+        "at": [
+          48.0,
+          52.0,
+          -20.0
+        ],
+        "direction": "through",
+        "voltage": 230.0,
+        "section": 1.5,
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == Intermediate",
+            "value": "ja"
+          }
+        ]
+      }
+    ],
+    "mounting": "wall",
+    "groups": [
+      {
+        "key": "g1",
+        "name": "Blind",
+        "when": [
+          "blind"
+        ]
+      },
+      {
+        "key": "g2",
+        "name": "Dimmer",
+        "when": [
+          "dimmer"
+        ]
+      }
+    ]
+  },
+  {
+    "key": "light",
+    "name": "Luminaire",
+    "parameters": {
+      "list": [
+        {
+          "key": "type",
+          "kind": "choice",
+          "exactly_one": true,
+          "values": [
+            {
+              "key": "ceiling",
+              "name": "Ceiling",
+              "brings": {
+                "part": "GEN.LAMP-CEILING-LED"
+              }
+            },
+            {
+              "key": "recessed",
+              "name": "Recessed",
+              "brings": {
+                "part": "GEN.LAMP-DOWNLIGHT-LED"
+              }
+            },
+            {
+              "key": "wall",
+              "name": "Wall",
+              "brings": {
+                "part": "GEN.LAMP-WALL-LED"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "plan": "user:builtin:light:plan",
+    "bodies": [
+      {
+        "name": "Ceiling base",
+        "id": "Ceiling base",
+        "shape": "cylinder",
+        "r": 60.0,
+        "len": 15.0,
+        "axis": 2,
+        "at": [
+          60.0,
+          60.0,
+          0.0
+        ],
+        "color": [
+          240,
+          240,
+          238
+        ],
+        "group": "g1"
+      },
+      {
+        "name": "Diffuser",
+        "id": "Diffuser",
+        "shape": "cylinder",
+        "r": 55.0,
+        "len": 30.0,
+        "axis": 2,
+        "at": [
+          60.0,
+          60.0,
+          15.0
+        ],
+        "color": [
+          250,
+          246,
+          224
+        ],
+        "group": "g1"
+      },
+      {
+        "name": "Recessed housing",
+        "id": "Recessed housing",
+        "shape": "cylinder",
+        "r": 40.0,
+        "len": 60.0,
+        "axis": 2,
+        "at": [
+          60.0,
+          60.0,
+          -60.0
+        ],
+        "color": [
+          180,
+          182,
+          186
+        ],
+        "group": "g2"
+      },
+      {
+        "name": "Bezel",
+        "id": "Bezel",
+        "shape": "cylinder",
+        "r": 45.0,
+        "len": 4.0,
+        "axis": 2,
+        "at": [
+          60.0,
+          60.0,
+          0.0
+        ],
+        "color": [
+          240,
+          240,
+          238
+        ],
+        "group": "g2"
+      },
+      {
+        "name": "Lens",
+        "id": "Lens",
+        "shape": "cylinder",
+        "r": 35.0,
+        "len": 1.0,
+        "axis": 2,
+        "at": [
+          60.0,
+          60.0,
+          4.0
+        ],
+        "color": [
+          250,
+          246,
+          224
+        ],
+        "group": "g2"
+      },
+      {
+        "name": "Wall plate",
+        "id": "Wall plate",
+        "shape": "box",
+        "size": [
+          120.0,
+          60.0,
+          10.0
+        ],
+        "at": [
+          0.0,
+          30.0,
+          0.0
+        ],
+        "color": [
+          240,
+          240,
+          238
+        ],
+        "group": "g3"
+      },
+      {
+        "name": "Shade",
+        "id": "Shade",
+        "shape": "box",
+        "size": [
+          110.0,
+          50.0,
+          40.0
+        ],
+        "at": [
+          5.0,
+          35.0,
+          10.0
+        ],
+        "color": [
+          250,
+          246,
+          224
+        ],
+        "group": "g3"
+      }
+    ],
+    "connections": [
+      {
+        "name": "L",
+        "at": [
+          50.0,
+          60.0,
+          2.0
+        ],
+        "potential": "L",
+        "direction": "in",
+        "voltage": 230.0,
+        "section": 1.5
+      },
+      {
+        "name": "N",
+        "at": [
+          60.0,
+          60.0,
+          2.0
+        ],
+        "potential": "N",
+        "direction": "in",
+        "voltage": 230.0,
+        "section": 1.5
+      },
+      {
+        "name": "PE",
+        "at": [
+          70.0,
+          60.0,
+          2.0
+        ],
+        "potential": "PE",
+        "direction": "in",
+        "section": 1.5
+      }
+    ],
+    "mounting": "ceiling,wall",
+    "groups": [
+      {
+        "key": "g1",
+        "name": "Ceiling",
+        "when": [
+          "ceiling"
+        ]
+      },
+      {
+        "key": "g2",
+        "name": "Recessed",
+        "when": [
+          "recessed"
+        ]
+      },
+      {
+        "key": "g3",
+        "name": "Wall",
+        "when": [
+          "wall"
+        ]
+      }
+    ]
+  },
+  {
+    "key": "connection_box",
+    "name": "Device connection box",
+    "parameters": {
+      "list": [
+        {
+          "key": "type",
+          "kind": "choice",
+          "exactly_one": true,
+          "values": [
+            {
+              "key": "230v",
+              "name": "230 V",
+              "brings": {
+                "part": "GEN.CONN-BOX-UP"
+              }
+            },
+            {
+              "key": "400v",
+              "name": "400 V 3N",
+              "brings": {
+                "part": "GEN.CONN-BOX-COOKER-UP"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "texts": [
+      "Cooker",
+      "Hob",
+      "Oven",
+      "Dishwasher",
+      "Washing machine",
+      "Tumble dryer",
+      "Water heater",
+      "Extractor hood"
+    ],
+    "plan": "user:builtin:connection_box:plan",
+    "bodies": [
+      {
+        "name": "Flush box",
+        "id": "Flush box",
+        "shape": "cylinder",
+        "r": 30.0,
+        "len": 45.0,
+        "axis": 2,
+        "at": [
+          40.0,
+          40.0,
+          -45.0
+        ],
+        "color": [
+          70,
+          110,
+          170
+        ]
+      },
+      {
+        "name": "Cover plate",
+        "id": "Cover plate",
+        "shape": "box",
+        "size": [
+          80.0,
+          80.0,
+          10.0
+        ],
+        "at": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "color": [
+          240,
+          240,
+          238
+        ]
+      },
+      {
+        "name": "Cable outlet",
+        "id": "Cable outlet",
+        "shape": "cylinder",
+        "r": 6.0,
+        "len": 8.0,
+        "axis": 2,
+        "at": [
+          40.0,
+          40.0,
+          10.0
+        ],
+        "color": [
+          90,
+          92,
+          96
+        ]
+      }
+    ],
+    "connections": [
+      {
+        "name": "L",
+        "at": [
+          30.0,
+          40.0,
+          -20.0
+        ],
+        "potential": "L",
+        "direction": "in",
+        "voltage": 230.0,
+        "section": 2.5,
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"230 V\"",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "L1",
+        "at": [
+          30.0,
+          40.0,
+          -20.0
+        ],
+        "potential": "L1",
+        "direction": "in",
+        "voltage": 400.0,
+        "section": 2.5,
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"400 V 3N\"",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "L2",
+        "at": [
+          40.0,
+          40.0,
+          -20.0
+        ],
+        "potential": "L2",
+        "direction": "in",
+        "voltage": 400.0,
+        "section": 2.5,
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"400 V 3N\"",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "L3",
+        "at": [
+          50.0,
+          40.0,
+          -20.0
+        ],
+        "potential": "L3",
+        "direction": "in",
+        "voltage": 400.0,
+        "section": 2.5,
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"400 V 3N\"",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "N",
+        "at": [
+          40.0,
+          52.0,
+          -20.0
+        ],
+        "potential": "N",
+        "direction": "in",
+        "voltage": 230.0,
+        "section": 2.5
+      },
+      {
+        "name": "PE",
+        "at": [
+          40.0,
+          28.0,
+          -20.0
+        ],
+        "potential": "PE",
+        "direction": "in",
+        "section": 2.5
+      }
+    ],
+    "mounting": "wall"
+  },
+  {
+    "key": "rcd",
+    "name": "Residual current device",
+    "parameters": {
+      "list": [
+        {
+          "key": "type",
+          "kind": "choice",
+          "exactly_one": true,
+          "values": [
+            {
+              "key": "2p",
+              "name": "2-pole",
+              "brings": {
+                "part": "GEN.RCCB-2P-40A-30MA",
+                "properties": {
+                  "device.poles": "2"
+                },
+                "schematic_symbol": "rcd2"
+              }
+            },
+            {
+              "key": "4p",
+              "name": "4-pole",
+              "brings": {
+                "part": "GEN.RCCB-4P-40A-30MA",
+                "properties": {
+                  "device.poles": "4"
+                },
+                "schematic_symbol": "rcd4"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "schematic": "user:builtin:rcd:schematic",
+    "bodies": [
+      {
+        "name": "Module housing",
+        "id": "Module housing",
+        "shape": "box",
+        "size": [
+          18.0,
+          90.0,
+          45.0
+        ],
+        "at": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "color": [
+          226,
+          228,
+          230
+        ],
+        "grow": "count-1",
+        "step": [
+          18.0,
+          0.0,
+          0.0
+        ],
+        "group": "g1"
+      },
+      {
+        "name": "Module front",
+        "id": "Module front",
+        "shape": "box",
+        "size": [
+          18.0,
+          44.0,
+          20.0
+        ],
+        "at": [
+          0.0,
+          23.0,
+          45.0
+        ],
+        "color": [
+          226,
+          228,
+          230
+        ],
+        "grow": "count-1",
+        "step": [
+          18.0,
+          0.0,
+          0.0
+        ],
+        "group": "g1"
+      },
+      {
+        "name": "Switching lever",
+        "id": "Switching lever",
+        "shape": "box",
+        "size": [
+          8.0,
+          14.0,
+          10.0
+        ],
+        "at": [
+          5.0,
+          38.0,
+          65.0
+        ],
+        "color": [
+          60,
+          64,
+          70
+        ],
+        "group": "g1"
+      },
+      {
+        "name": "Test button",
+        "id": "Test button",
+        "shape": "box",
+        "size": [
+          6.0,
+          6.0,
+          3.0
+        ],
+        "at": [
+          22.0,
+          52.0,
+          65.0
+        ],
+        "color": [
+          230,
+          190,
+          40
+        ],
+        "group": "g1"
+      }
+    ],
+    "connections": [
+      {
+        "name": "1",
+        "at": [
+          9.0,
+          84.0,
+          30.0
+        ],
+        "direction": "in"
+      },
+      {
+        "name": "2",
+        "at": [
+          9.0,
+          6.0,
+          30.0
+        ],
+        "direction": "out"
+      },
+      {
+        "name": "3",
+        "at": [
+          27.0,
+          84.0,
+          30.0
+        ],
+        "direction": "in"
+      },
+      {
+        "name": "4",
+        "at": [
+          27.0,
+          6.0,
+          30.0
+        ],
+        "direction": "out"
+      },
+      {
+        "name": "5",
+        "at": [
+          45.0,
+          84.0,
+          30.0
+        ],
+        "direction": "in",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"4-pole\"",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "6",
+        "at": [
+          45.0,
+          6.0,
+          30.0
+        ],
+        "direction": "out",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"4-pole\"",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "N",
+        "at": [
+          63.0,
+          84.0,
+          30.0
+        ],
+        "direction": "in",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"4-pole\"",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "N'",
+        "at": [
+          63.0,
+          6.0,
+          30.0
+        ],
+        "direction": "out",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"4-pole\"",
+            "value": "ja"
+          }
+        ]
+      }
+    ],
+    "mounting": "rail",
+    "groups": [
+      {
+        "key": "g1",
+        "name": "Module"
+      }
+    ]
+  },
+  {
+    "key": "mcb",
+    "name": "Miniature circuit breaker",
+    "parameters": {
+      "list": [
+        {
+          "key": "type",
+          "kind": "choice",
+          "exactly_one": true,
+          "values": [
+            {
+              "key": "1p",
+              "name": "1-pole",
+              "brings": {
+                "part": "GEN.MCB-1P-B16",
+                "properties": {
+                  "device.poles": "1"
+                },
+                "schematic_symbol": "cb1"
+              }
+            },
+            {
+              "key": "2p",
+              "name": "2-pole",
+              "brings": {
+                "part": "GEN.MCB-2P-C16",
+                "properties": {
+                  "device.poles": "2"
+                },
+                "schematic_symbol": "cb2"
+              }
+            },
+            {
+              "key": "3p",
+              "name": "3-pole",
+              "brings": {
+                "part": "GEN.MCB-3P-B16",
+                "properties": {
+                  "device.poles": "3"
+                },
+                "schematic_symbol": "cb3"
+              }
+            },
+            {
+              "key": "4p",
+              "name": "4-pole",
+              "brings": {
+                "part": "GEN.MCB-4P-C32",
+                "properties": {
+                  "device.poles": "4"
+                },
+                "schematic_symbol": "cb4"
+              }
+            }
+          ]
+        },
+        {
+          "key": "aux",
+          "name": "Auxiliary switch",
+          "kind": "yes_no",
+          "values": [
+            {
+              "key": "yes",
+              "brings": {
+                "accessory": "GEN.MCB-AUX-1CO"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "schematic": "user:builtin:mcb:schematic",
+    "bodies": [
+      {
+        "name": "Module housing",
+        "id": "Module housing",
+        "shape": "box",
+        "size": [
+          18.0,
+          90.0,
+          45.0
+        ],
+        "at": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "color": [
+          226,
+          228,
+          230
+        ],
+        "grow": "count-1",
+        "step": [
+          18.0,
+          0.0,
+          0.0
+        ],
+        "group": "g1"
+      },
+      {
+        "name": "Module front",
+        "id": "Module front",
+        "shape": "box",
+        "size": [
+          18.0,
+          44.0,
+          20.0
+        ],
+        "at": [
+          0.0,
+          23.0,
+          45.0
+        ],
+        "color": [
+          226,
+          228,
+          230
+        ],
+        "grow": "count-1",
+        "step": [
+          18.0,
+          0.0,
+          0.0
+        ],
+        "group": "g1"
+      },
+      {
+        "name": "Switching lever",
+        "id": "Switching lever",
+        "shape": "box",
+        "size": [
+          8.0,
+          14.0,
+          10.0
+        ],
+        "at": [
+          5.0,
+          38.0,
+          65.0
+        ],
+        "color": [
+          60,
+          64,
+          70
+        ],
+        "group": "g1"
+      },
+      {
+        "name": "Auxiliary switch",
+        "id": "Auxiliary switch",
+        "shape": "box",
+        "size": [
+          9.0,
+          80.0,
+          40.0
+        ],
+        "at": [
+          -9.0,
+          5.0,
+          0.0
+        ],
+        "color": [
+          196,
+          200,
+          206
+        ],
+        "group": "g2"
+      }
+    ],
+    "connections": [
+      {
+        "name": "1",
+        "at": [
+          9.0,
+          84.0,
+          30.0
+        ],
+        "direction": "in"
+      },
+      {
+        "name": "2",
+        "at": [
+          9.0,
+          6.0,
+          30.0
+        ],
+        "direction": "out"
+      },
+      {
+        "name": "3",
+        "at": [
+          27.0,
+          84.0,
+          30.0
+        ],
+        "direction": "in",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "(Variant == \"2-pole\" || Variant == \"3-pole\" || Variant == \"4-pole\")",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "4",
+        "at": [
+          27.0,
+          6.0,
+          30.0
+        ],
+        "direction": "out",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "(Variant == \"2-pole\" || Variant == \"3-pole\" || Variant == \"4-pole\")",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "5",
+        "at": [
+          45.0,
+          84.0,
+          30.0
+        ],
+        "direction": "in",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "(Variant == \"3-pole\" || Variant == \"4-pole\")",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "6",
+        "at": [
+          45.0,
+          6.0,
+          30.0
+        ],
+        "direction": "out",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "(Variant == \"3-pole\" || Variant == \"4-pole\")",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "7",
+        "at": [
+          63.0,
+          84.0,
+          30.0
+        ],
+        "direction": "in",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"4-pole\"",
+            "value": "ja"
+          }
+        ]
+      },
+      {
+        "name": "8",
+        "at": [
+          63.0,
+          6.0,
+          30.0
+        ],
+        "direction": "out",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"4-pole\"",
+            "value": "ja"
+          }
+        ]
+      }
+    ],
+    "mounting": "rail",
+    "groups": [
+      {
+        "key": "g1",
+        "name": "Module"
+      },
+      {
+        "key": "g2",
+        "name": "Auxiliary switch",
+        "when": [
+          "aux"
+        ]
+      }
+    ]
+  },
+  {
+    "key": "fuse",
+    "name": "Fuse",
+    "parameters": {
+      "list": [
+        {
+          "key": "type",
+          "kind": "choice",
+          "exactly_one": true,
+          "values": [
+            {
+              "key": "1p",
+              "name": "1-pole",
+              "brings": {
+                "part": "GEN.FUSE-D02-1P-16A",
+                "properties": {
+                  "device.poles": "1"
+                },
+                "schematic_symbol": "fuse"
+              }
+            },
+            {
+              "key": "3p",
+              "name": "3-pole",
+              "brings": {
+                "part": "GEN.FUSE-D02-3P-63A",
+                "properties": {
+                  "device.poles": "3"
+                },
+                "schematic_symbol": "fuse3"
+              }
+            }
+          ]
+        },
+        {
+          "key": "system",
+          "name": "Fuse system",
+          "kind": "choice",
+          "exactly_one": true,
+          "values": [
+            {
+              "key": "neozed",
+              "name": "NEOZED D02"
+            },
+            {
+              "key": "nh00",
+              "name": "NH00"
+            },
+            {
+              "key": "nh1",
+              "name": "NH1"
+            },
+            {
+              "key": "nh2",
+              "name": "NH2"
+            },
+            {
+              "key": "nh3",
+              "name": "NH3"
+            }
+          ],
+          "default": "neozed"
+        }
+      ],
+      "sets": [
+        {
+          "values": {
+            "system": "nh00",
+            "type": "1p"
+          },
+          "part": "GEN.FUSE-NH00-1P-160A"
+        },
+        {
+          "values": {
+            "system": "nh00",
+            "type": "3p"
+          },
+          "part": "GEN.FUSE-NH00-3P-160A"
+        },
+        {
+          "values": {
+            "system": "nh1",
+            "type": "1p"
+          },
+          "part": "GEN.FUSE-NH1-1P-250A"
+        },
+        {
+          "values": {
+            "system": "nh1",
+            "type": "3p"
+          },
+          "part": "GEN.FUSE-NH1-3P-250A"
+        },
+        {
+          "values": {
+            "system": "nh2",
+            "type": "1p"
+          },
+          "part": "GEN.FUSE-NH2-1P-400A"
+        },
+        {
+          "values": {
+            "system": "nh2",
+            "type": "3p"
+          },
+          "part": "GEN.FUSE-NH2-3P-400A"
+        },
+        {
+          "values": {
+            "system": "nh3",
+            "type": "1p"
+          },
+          "part": "GEN.FUSE-NH3-1P-630A"
+        },
+        {
+          "values": {
+            "system": "nh3",
+            "type": "3p"
+          },
+          "part": "GEN.FUSE-NH3-3P-630A"
+        }
+      ]
+    },
+    "schematic": "user:builtin:fuse:schematic",
+    "bodies": [
+      {
+        "name": "Fuse base",
+        "id": "Fuse base",
+        "shape": "box",
+        "size": [
+          27.0,
+          90.0,
+          45.0
+        ],
+        "at": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "color": [
+          226,
+          228,
+          230
+        ],
+        "grow": "count-1",
+        "steps": [
+          "piece",
+          "",
+          ""
+        ],
+        "group": "g1"
+      },
+      {
+        "name": "Base front",
+        "id": "Base front",
+        "shape": "box",
+        "size": [
+          27.0,
+          44.0,
+          15.0
+        ],
+        "at": [
+          0.0,
+          23.0,
+          45.0
+        ],
+        "color": [
+          226,
+          228,
+          230
+        ],
+        "grow": "count-1",
+        "steps": [
+          "piece",
+          "",
+          ""
+        ],
+        "group": "g1"
+      },
+      {
+        "name": "Collar",
+        "id": "Collar",
+        "shape": "cylinder",
+        "r": 12.5,
+        "len": 2.0,
+        "axis": 2,
+        "at": [
+          13.5,
+          45.0,
+          60.0
+        ],
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "repeat": "count",
+        "steps": [
+          "piece",
+          "",
+          ""
+        ],
+        "group": "g1"
+      },
+      {
+        "name": "Screw cap",
+        "id": "Screw cap",
+        "shape": "cylinder",
+        "r": 11.0,
+        "len": 16.0,
+        "axis": 2,
+        "at": [
+          13.5,
+          45.0,
+          62.0
+        ],
+        "color": [
+          70,
+          72,
+          76
+        ],
+        "repeat": "count",
+        "steps": [
+          "piece",
+          "",
+          ""
+        ],
+        "group": "g1"
+      },
+      {
+        "name": "Indicator",
+        "id": "Indicator",
+        "shape": "cylinder",
+        "r": 3.0,
+        "len": 1.0,
+        "axis": 2,
+        "at": [
+          13.5,
+          45.0,
+          78.0
+        ],
+        "color": [
+          150,
+          152,
+          156
+        ],
+        "repeat": "count",
+        "steps": [
+          "piece",
+          "",
+          ""
+        ],
+        "group": "g1",
+        "rules": [
+          {
+            "field": "color",
+            "when": "Variant == \"3-pole\"",
+            "value": "#b87333"
+          }
+        ]
+      },
+      {
+        "name": "NH base",
+        "id": "NH base",
+        "shape": "box",
+        "size": [
+          32.0,
+          115.0,
+          12.0
+        ],
+        "at": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "color": [
+          66,
+          70,
+          76
+        ],
+        "grow": "count-1",
+        "steps": [
+          "piece",
+          "",
+          ""
+        ],
+        "group": "nh1",
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "52; 190; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "60; 205; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "72; 215; 12"
+          }
+        ]
+      },
+      {
+        "name": "NH lower contact",
+        "id": "NH lower contact",
+        "shape": "box",
+        "size": [
+          15.0,
+          20.0,
+          14.0
+        ],
+        "at": [
+          8.5,
+          18.25,
+          12.0
+        ],
+        "color": [
+          184,
+          115,
+          51
+        ],
+        "repeat": "count",
+        "steps": [
+          "piece",
+          "",
+          ""
+        ],
+        "group": "nh1",
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "20; 20; 14"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "16; 27.5; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "25; 20; 14"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "17.5; 27.5; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "32; 20; 14"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "20; 32.5; 12"
+          }
+        ]
+      },
+      {
+        "name": "NH upper contact",
+        "id": "NH upper contact",
+        "shape": "box",
+        "size": [
+          15.0,
+          20.0,
+          14.0
+        ],
+        "at": [
+          8.5,
+          76.75,
+          12.0
+        ],
+        "color": [
+          184,
+          115,
+          51
+        ],
+        "repeat": "count",
+        "steps": [
+          "piece",
+          "",
+          ""
+        ],
+        "group": "nh1",
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "20; 20; 14"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "16; 142.5; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "25; 20; 14"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "17.5; 157.5; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "32; 20; 14"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "20; 162.5; 12"
+          }
+        ]
+      },
+      {
+        "name": "NH fuse link",
+        "id": "NH fuse link",
+        "shape": "box",
+        "size": [
+          28.0,
+          38.5,
+          50.0
+        ],
+        "at": [
+          2.0,
+          38.25,
+          12.0
+        ],
+        "color": [
+          232,
+          226,
+          212
+        ],
+        "repeat": "count",
+        "steps": [
+          "piece",
+          "",
+          ""
+        ],
+        "group": "nh1",
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "48; 95; 60"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "2; 47.5; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "56; 110; 68"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "2; 47.5; 12"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "68; 110; 78"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "2; 52.5; 12"
+          }
+        ]
+      },
+      {
+        "name": "NH grip",
+        "id": "NH grip",
+        "shape": "box",
+        "size": [
+          8.0,
+          38.5,
+          8.0
+        ],
+        "at": [
+          12.0,
+          38.25,
+          62.0
+        ],
+        "color": [
+          200,
+          202,
+          206
+        ],
+        "repeat": "count",
+        "steps": [
+          "piece",
+          "",
+          ""
+        ],
+        "group": "nh1",
+        "rules": [
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "8; 95; 8"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "22; 47.5; 72"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "8; 110; 8"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "26; 47.5; 80"
+          },
+          {
+            "field": "size",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "8; 110; 8"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "32; 52.5; 90"
+          }
+        ]
+      }
+    ],
+    "connections": [
+      {
+        "name": "1",
+        "at": [
+          13.5,
+          84.0,
+          30.0
+        ],
+        "direction": "in",
+        "rules": [
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH00\"",
+            "value": "16; 105; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "26; 180; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "30; 195; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "36; 205; 18"
+          }
+        ]
+      },
+      {
+        "name": "2",
+        "at": [
+          13.5,
+          6.0,
+          30.0
+        ],
+        "direction": "out",
+        "rules": [
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH00\"",
+            "value": "16; 10; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "26; 10; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "30; 10; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "36; 10; 18"
+          }
+        ]
+      },
+      {
+        "name": "3",
+        "at": [
+          40.5,
+          84.0,
+          30.0
+        ],
+        "direction": "in",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"3-pole\"",
+            "value": "ja"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH00\"",
+            "value": "48; 105; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "78; 180; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "90; 195; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "108; 205; 18"
+          }
+        ]
+      },
+      {
+        "name": "4",
+        "at": [
+          40.5,
+          6.0,
+          30.0
+        ],
+        "direction": "out",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"3-pole\"",
+            "value": "ja"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH00\"",
+            "value": "48; 10; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "78; 10; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "90; 10; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "108; 10; 18"
+          }
+        ]
+      },
+      {
+        "name": "5",
+        "at": [
+          67.5,
+          84.0,
+          30.0
+        ],
+        "direction": "in",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"3-pole\"",
+            "value": "ja"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH00\"",
+            "value": "80; 105; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "130; 180; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "150; 195; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "180; 205; 18"
+          }
+        ]
+      },
+      {
+        "name": "6",
+        "at": [
+          67.5,
+          6.0,
+          30.0
+        ],
+        "direction": "out",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "Variant == \"3-pole\"",
+            "value": "ja"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH00\"",
+            "value": "80; 10; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH1\"",
+            "value": "130; 10; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH2\"",
+            "value": "150; 10; 18"
+          },
+          {
+            "field": "at",
+            "when": "{Fuse system} == \"NH3\"",
+            "value": "180; 10; 18"
+          }
+        ]
+      }
+    ],
+    "mounting": "rail",
+    "groups": [
+      {
+        "key": "g1",
+        "name": "Fuse base",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "{Fuse system} != \"NEOZED D02\"",
+            "value": "nein"
+          }
+        ]
+      },
+      {
+        "key": "nh1",
+        "name": "NH fuse base",
+        "rules": [
+          {
+            "field": "visible",
+            "when": "",
+            "value": "nein"
+          },
+          {
+            "field": "visible",
+            "when": "{Fuse system} != \"NEOZED D02\"",
+            "value": "ja"
+          }
+        ]
+      }
+    ]
+  }
+]

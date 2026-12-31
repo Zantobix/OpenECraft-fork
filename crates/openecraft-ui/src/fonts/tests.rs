@@ -20,9 +20,17 @@ fn bundled_and_system_fonts_follow_the_default_fonts() {
     let defs = definitions(Lang::Ja, &system);
     let family = &defs.families[&FontFamily::Proportional];
     let default = FontDefinitions::default().families[&FontFamily::Proportional].len();
-    assert_eq!(&family[default..], ["bundled:Noto Sans JP", "system:sys.ttf", "bundled:Noto Sans SC", "bundled:Noto Sans KR"]);
+    assert_eq!(&family[default..], ["bundled:Noto Sans JP", "system:sys.ttf", "bundled:Noto Sans SC", "bundled:Noto Sans KR", "Hack"]);
     assert!(defs.families[&FontFamily::Monospace].contains(&"bundled:Noto Sans KR".to_string()));
     assert_eq!(definitions(Lang::De, &system).families[&FontFamily::Proportional][default], "system:sys.ttf");
+}
+
+#[test]
+fn arrows_are_drawn_in_proportional_text() {
+    // The proportional default font lacks the arrow \u{2192}; the monospace font Hack has it.
+    let defs = definitions(Lang::De, &[]);
+    assert!(defs.families[&FontFamily::Proportional].contains(&"Hack".to_string()));
+    assert!(defs.font_data.contains_key("Hack"));
 }
 
 #[test]
@@ -30,4 +38,12 @@ fn installing_without_system_fonts_changes_nothing() {
     let ctx = egui::Context::default();
     // Whatever the machine has, the count stays within the limit.
     assert!(install_system_fallbacks(&ctx) <= MAX_FALLBACKS);
+}
+
+#[test]
+fn texts_of_the_program_cannot_be_marked() {
+    let ctx = egui::Context::default();
+    assert!(ctx.global_style().interaction.selectable_labels, "egui marks labels by default");
+    install(&ctx, &[]);
+    assert!(!ctx.global_style().interaction.selectable_labels);
 }

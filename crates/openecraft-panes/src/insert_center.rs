@@ -152,6 +152,8 @@ pub fn symbol_tree(prj: &Project, db: &PartsDb, center: &InsertCenter) -> Vec<Ca
     let searching = !center.query.trim().is_empty();
     let mut out = Vec::new();
     let user = listed_user_symbols(prj, db);
+    // Installation symbols of the device families are placed through the families.
+    let in_families = openecraft_core::installation::family_symbols(prj);
     let retired = openecraft_core::symlib::retired_keys(prj);
     // The item numbers the project's symbols keep, those that fit the scheme of the project.
     let schemes = openecraft_core::item_numbers::schemes(prj);
@@ -172,7 +174,10 @@ pub fn symbol_tree(prj: &Project, db: &PartsDb, center: &InsertCenter) -> Vec<Ca
             out.push(CatalogNode::new(format!("user:{lib}"), title, Vec::new(), items, initially_open));
         }
     }
-    out.extend(builtin_symbol_tree(center, &prj.symbols, &retired));
+    // The installation symbols of a device family are offered as the family.
+    let mut hidden = retired;
+    hidden.extend(in_families.iter().map(String::as_str).filter(|k| openecraft_core::symbols::builtin(k).is_some_and(|d| d.category == Category::Installation)));
+    out.extend(builtin_symbol_tree(center, &prj.symbols, &hidden));
     out
 }
 
@@ -316,6 +321,12 @@ pub enum Entry {
     /// A macro with the values of its preset (macro, preset).
     Preset(String, String),
     Part(String),
+    /// A device family (its key): placed as a device of its first variant, whose
+    /// variant and options are chosen in its properties.
+    Family(String),
+    /// A preset of a device family (family key, preset key): placed as a device of the
+    /// family with the variant and options of the preset.
+    FamilyPreset(String, String),
 }
 
 impl Entry {
@@ -325,6 +336,8 @@ impl Entry {
             Entry::Macro(n) => format!("macro:{n}"),
             Entry::Preset(m, p) => format!("preset:{m}\n{p}"),
             Entry::Part(n) => format!("part:{n}"),
+            Entry::Family(k) => format!("family:{k}"),
+            Entry::FamilyPreset(k, p) => format!("family_preset:{k}/{p}"),
         }
     }
 
@@ -338,6 +351,11 @@ impl Entry {
             "macro" => Entry::Macro(name.into()),
             "preset" => name.split_once('\n').map(|(m, p)| Entry::Preset(m.into(), p.into()))?,
             "part" => Entry::Part(name.into()),
+            "family" => Entry::Family(name.into()),
+            "family_preset" => {
+                let (k, p) = name.split_once('/')?;
+                Entry::FamilyPreset(k.into(), p.into())
+            }
             _ => return None,
         })
     }
@@ -359,6 +377,12 @@ pub struct InsertCenter {
     pub query: String,
     #[serde(skip)]
     pub variant_part: Option<String>,
+    /// The device family being placed in the schematic with its variant and options.
+    #[serde(skip)]
+    pub family: Option<openecraft_core::model::families::FamilyChoice>,
+    /// Why the entry chosen last could not be placed (review R48 M4), said once.
+    #[serde(skip)]
+    pub problem: Option<String>,
 }
 
 impl InsertCenter {
@@ -490,7 +514,8 @@ pub fn listed_user_symbols(prj: &Project, db: &PartsDb) -> Vec<SymbolRef> {
     let mut v: Vec<SymbolRef> = symbols
         .iter()
         .filter(|s| {
-            if represented.contains(s.key.as_str()) {
+            // The drawings of device families are placed through their family.
+            if represented.contains(s.key.as_str()) || openecraft_core::families::drawings::is_drawing(&s.key) {
                 return false;
             }
             let family = s.key.strip_prefix("user:ema:").and_then(|k| k.rsplit_once(':')).and_then(|(k, _)| k.rsplit_once(':')).map(|(f, _)| f);

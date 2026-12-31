@@ -94,6 +94,158 @@ pub fn colors(dark: bool) -> StateColors {
     }
 }
 
+/// The colours the drawings and models of a device are marked with in the symbol editor
+/// (building block B19 of its unification): the same in both themes, since they are drawn
+/// on the drawing area and the pictures, not on the panel. No part of the editor has colours
+/// of its own (review R53.5: no turquoise).
+pub mod mark {
+    /// What is not of the layer edited (the base form, other values): grey.
+    pub const CONTEXT: [u8; 3] = [110, 113, 120];
+    /// Changed by the value edited: green.
+    pub const CHANGED: [u8; 3] = [52, 178, 92];
+    /// Inherited unchanged (taken over from the base form, the variant built on or the base
+    /// family): blue.
+    pub const TAKEN: [u8; 3] = [64, 132, 222];
+    /// What is chosen, in 2D and 3D (B19.4): magenta, the highlight of the drawings.
+    pub const CHOSEN: [u8; 3] = [255, 80, 220];
+    /// The layer edited (its bar, the frame of the drawing area): violet.
+    pub const EDITED: [u8; 3] = [150, 92, 220];
+    /// The further pieces of what is repeated per piece: grey, dashed.
+    pub const REPEATED: [u8; 3] = [150, 153, 160];
+    /// The mark of a rule and the numbered marks of a help picture: yellow, with a dark rim.
+    pub const RULE: [u8; 3] = [250, 210, 70];
+    pub const RULE_RIM: [u8; 3] = [120, 90, 0];
+    /// Drawn here, hidden in another variant or value (review R61.8: a mark on the drawing
+    /// area after the legend): orange.
+    pub const ELSEWHERE: [u8; 3] = [236, 132, 36];
+    /// The edges of a 3D model: a grey line.
+    pub const EDGE: [u8; 3] = [105, 110, 120];
+    /// The fill of what is drawn grey (the further pieces, what is hidden in the variant):
+    /// dark grey (review R58.4: "so wie es schon mit dem Dunkelgrau war").
+    pub const GREY_FILL: [u8; 3] = [92, 96, 104];
+    /// The fill of the further pieces: the dark grey a shade darker, so that a model tells them
+    /// from what is hidden (its legend), the same grey to the eye.
+    pub const FURTHER_FILL: [u8; 3] = [84, 88, 96];
+    /// The lines and edges of what is drawn grey: light, lighter than its fill and than an
+    /// edge of what is drawn as it is (review R58.4: "nur eben helle Kanten").
+    pub const GREY_LINE: [u8; 3] = [178, 182, 190];
+
+    /// What an element of a drawing or a body of a model is to the variant shown (building
+    /// block B19, review R58.12): the one rule of the symbol editor for the drawing area in
+    /// 2D and 3D, the pictures of the cards, the further views and the legend, in every level.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub enum State {
+        /// Of the layer edited.
+        Own,
+        /// Of the variant shown, from the base form or from the variant it builds on.
+        Inherited,
+        /// Changed by the value edited.
+        Changed,
+        /// A further piece of what is repeated per piece (from the second piece on).
+        Further,
+        /// Not of the variant shown or hidden in it, seen only with "Show the unseen pale".
+        Hidden,
+        /// Of the layer edited and drawn, but hidden in another variant or value (review R61.8).
+        Elsewhere,
+    }
+
+    /// How an element of a [`State`] is drawn: in a colour of its own for its lines and
+    /// edges and for its faces (`None`: its own colours) and whether its lines are dashed.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub struct Look {
+        pub line: Option<[u8; 3]>,
+        pub fill: Option<[u8; 3]>,
+        pub dashed: bool,
+    }
+
+    /// The rule (B19, review R58.12): what is the layer's own is drawn as it is; what it
+    /// inherits unchanged is blue, "taken over" as the legend says (review R60.3); changed is
+    /// green; grey (dark faces, light lines) only the further pieces, dashed, and what is
+    /// hidden in the variant; orange what is drawn here and hidden in another variant or value
+    /// (review R61.8).
+    pub const RULE_TABLE: [(State, Look); 6] = [
+        (State::Own, Look { line: None, fill: None, dashed: false }),
+        (State::Inherited, Look { line: Some(TAKEN), fill: Some(TAKEN), dashed: false }),
+        (State::Changed, Look { line: Some(CHANGED), fill: Some(CHANGED), dashed: false }),
+        (State::Further, Look { line: Some(GREY_LINE), fill: Some(FURTHER_FILL), dashed: true }),
+        (State::Hidden, Look { line: Some(GREY_LINE), fill: Some(GREY_FILL), dashed: false }),
+        (State::Elsewhere, Look { line: Some(ELSEWHERE), fill: Some(ELSEWHERE), dashed: false }),
+    ];
+
+    /// How state `s` is drawn, from [`RULE_TABLE`].
+    pub fn look(s: State) -> Look {
+        RULE_TABLE.iter().find(|(x, _)| *x == s).map_or(RULE_TABLE[0].1, |(_, l)| *l)
+    }
+
+    /// The fills of what is drawn grey.
+    pub fn pale_fills() -> [[u8; 3]; 2] {
+        [GREY_FILL, FURTHER_FILL]
+    }
+
+    /// The contour of what is filled with the grey `fill`: its light lines (review R58.4), the
+    /// same in 2D and in 3D; other fills keep the edges of a model.
+    pub fn contour(fill: [u8; 3]) -> [u8; 3] {
+        if pale_fills().contains(&fill) { GREY_LINE } else { EDGE }
+    }
+}
+
+/// Colour `c` of [`mark`] or of an element (its own colour) for drawing on screen.
+pub fn rgb([r, g, b]: [u8; 3]) -> Color32 {
+    Color32::from_rgb(r, g, b)
+}
+
+/// The colours of the texts and tags of the symbol editor in a theme: names of parameters and
+/// properties are normal text (none of their own), the words of a rule stand out, notes
+/// take the colours of the states.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct EditorColors {
+    /// The words of a rule ("when", "otherwise", "and"): the warning colour.
+    pub keyword: Color32,
+    /// The rule in effect for the values shown: fill and text.
+    pub in_effect_fill: Color32,
+    pub in_effect: Color32,
+    /// The layer edited, as text.
+    pub edited: Color32,
+    /// What a value changes, as text.
+    pub changed: Color32,
+}
+
+/// The [`EditorColors`] of a light or a dark theme.
+pub fn editor_colors(dark: bool) -> EditorColors {
+    let c = colors(dark);
+    EditorColors { keyword: c.warning, in_effect_fill: tinted(c.ok, dark), in_effect: c.ok, edited: c.changed, changed: c.ok }
+}
+
+/// A fill of colour `line` faint enough to carry text in the theme (the background of a note
+/// or a tag): `line` over the panel at a fifth.
+pub fn tinted(line: Color32, dark: bool) -> Color32 {
+    let panel = if dark { egui::Visuals::dark().panel_fill } else { egui::Visuals::light().panel_fill };
+    lerp(panel, line, 0.2)
+}
+
+/// The fill, frame and text of a tag in colour `line` (a mark at a row: "with IP55").
+pub fn tag(line: Color32, dark: bool) -> [Color32; 3] {
+    let text = if dark { lerp(line, Color32::WHITE, 0.55) } else { lerp(line, Color32::BLACK, 0.45) };
+    [tinted(line, dark), line, text]
+}
+
+/// The fill and frame of a note of `level` (an explanation, a warning, an error).
+pub fn note(level: Level, dark: bool) -> (Color32, Color32) {
+    let c = colors(dark);
+    let line = match level {
+        Level::Info => c.info,
+        Level::Ok => c.ok,
+        Level::Warning => c.warning,
+        Level::Error => c.error,
+    };
+    (tinted(line, dark), line)
+}
+
+fn lerp(a: Color32, b: Color32, t: f32) -> Color32 {
+    let m = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * t).round() as u8;
+    Color32::from_rgb(m(a.r(), b.r()), m(a.g(), b.g()), m(a.b(), b.b()))
+}
+
 /// Severity of a status message.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Level {
@@ -104,6 +256,19 @@ pub enum Level {
     Warning,
     /// Something failed.
     Error,
+}
+
+impl From<openecraft_base::issue::Severity> for Level {
+    /// The level a problem of a check is shown with, so that messages and problems share
+    /// their colours.
+    fn from(s: openecraft_base::issue::Severity) -> Level {
+        use openecraft_base::issue::Severity;
+        match s {
+            Severity::Error => Level::Error,
+            Severity::Warning => Level::Warning,
+            Severity::Info => Level::Info,
+        }
+    }
 }
 
 impl Level {

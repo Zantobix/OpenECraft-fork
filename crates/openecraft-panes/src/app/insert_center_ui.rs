@@ -13,6 +13,7 @@ use openecraft_core::macros::{self, Macro, MacroKind, MacroLibrary};
 use openecraft_core::parts::PartsDb;
 use openecraft_core::properties::PropDef;
 use openecraft_core::symlib::ema;
+use openecraft_core::model::families::FamilyChoice;
 use std::collections::BTreeMap;
 
 mod representations;
@@ -87,6 +88,12 @@ pub enum Pick {
     MoveSymbol(String, Option<String>),
     Variant(String, String),
     Unplaced(openecraft_core::unplaced::Unplaced),
+    /// The device family of the key opens in the symbol editor.
+    EditFamily(String),
+    /// Another variant or options chosen for the family being placed in the schematic.
+    Family(FamilyChoice),
+    /// A device of the family choice is placed in the room shown.
+    Room(FamilyChoice),
 }
 
 /// A click of the Insert center that changes the project: one undo step each ([`insert_center_step`]).
@@ -218,6 +225,12 @@ pub struct InsertState<'a> {
     pub catalog: &'a mut CatalogCache,
     /// The rows of the Unplaced pane, listed here too.
     pub unplaced: &'a mut super::unplaced_pane::UnplacedPane,
+    /// The user's library: its device families are offered too.
+    pub library: &'a Project,
+    /// The building view with a room shown: the Insert center places into the room.
+    pub room: Option<&'a mut openecraft_canvas::panel_ui::PanelUi>,
+    /// The device family being placed in the schematic ([`family_being_placed`]).
+    pub family: Option<&'a FamilyChoice>,
 }
 
 /// What the Insert center asks of the window.
@@ -229,6 +242,8 @@ pub struct InsertOut {
     pub import: bool,
     /// What was clicked, but the favorites, which the pane keeps.
     pub pick: Option<Pick>,
+    /// The pane placed into a room of the building.
+    pub room: bool,
 }
 
 /// What the rows and tiles of the Insert center read.
@@ -239,6 +254,10 @@ struct Entries<'a> {
     center: &'a InsertCenter,
     /// The symbol being placed.
     placing: Option<&'a str>,
+    /// The user's library (its device families).
+    library: &'a Project,
+    /// The drawing of a family shown: its plan symbol on an installation plan.
+    view: super::symbol_editor::family::View,
 }
 
 impl Entries<'_> {
@@ -261,8 +280,53 @@ impl Entries<'_> {
             }),
             Entry::Macro(n) => macros::find(self.prj, self.macro_lib, n).map(|m| (m.name.clone(), format!("{} {}", m.category, m.description), Icon::Macro)),
             Entry::Preset(m, p) => self.preset(m, p).map(|_| (format!("{m}: {p}"), String::new(), Icon::Macro)),
-            Entry::Part(n) => parts::lookup(self.prj, Some(self.parts_db), n).map(|p| (p.number.clone(), format!("{} {} {}", p.description, p.manufacturer, p.group), Icon::Parts)),
+            Entry::Part(n) => parts::lookup(self.prj, Some(self.parts_db), n)
+                .or_else(|| openecraft_canvas::panel_ui::installation_part(self.prj, self.parts_db, n))
+                .map(|p| (p.number.clone(), format!("{} {} {}", p.description, p.manufacturer, p.group), Icon::Parts)),
+            Entry::Family(k) => openecraft_core::families::get(self.family_source(k), k).map(|f| {
+                let prj = self.family_source(k);
+                // Under the name: the parameters of the family (number, protection …).
+                let about = openecraft_core::families::summary(prj, k);
+                // A family built on another one under it, with the base's name.
+                let title = match openecraft_core::families::get(prj, &f.parent) {
+                    Some(base) if base.key != f.key => format!("{} › {}", openecraft_core::families::title(base), openecraft_core::families::title(f)),
+                    _ => openecraft_core::families::title(f),
+                };
+                // Where it comes from, unless it is built in as it is.
+                let origin = openecraft_core::families::library::origin(self.library, self.prj, k);
+                let title = if origin == (openecraft_core::families::library::Origin { builtin: true, ..Default::default() }) { title } else { format!("{title}  ({})", origin.short()) };
+                (title, about, Icon::Device)
+            }),
+            Entry::FamilyPreset(k, p) => {
+                let prj = self.family_source(k);
+                let f = openecraft_core::families::get(prj, k)?;
+                let (of, preset) = openecraft_core::families::presets(prj, k).into_iter().find(|(_, x)| x.key == *p)?;
+                let os = openecraft_core::families::options(prj, k);
+                let named: Vec<String> = preset.options.iter().filter_map(|o| os.iter().find(|(_, x)| x.key == *o).map(|(of, x)| openecraft_core::families::name_of(of, &x.name))).collect();
+                // Under its family: the family's name before it.
+                let title = format!("{} › {}", openecraft_core::families::title(f), openecraft_core::families::name_of(of, &preset.name));
+                Some((title, named.join(", "), Icon::Device))
+            }
         }
+    }
+
+    /// Where family `k` is defined: the project's own version, else the user's library
+    /// (which may change a built-in family), else the built-in one.
+    fn family_source(&self, k: &str) -> &Project {
+        family_source(self.prj, self.library, k)
+    }
+
+    /// The picture of family `k` of tile `e` (a family: its first variant, a preset: its variant
+    /// and options) as the Insert center shows it while it is placed: the plan symbol on an
+    /// installation plan, else the schematic symbol (P22c: "Recently used" showed an icon).
+    fn family_tile(&self, ui: &mut egui::Ui, e: &Entry, k: &str) -> Option<egui::Response> {
+        let prj = self.family_source(k);
+        let first = openecraft_core::families::choice(prj, k, &openecraft_core::families::variants(prj, k).first().map(|(_, v)| v.key.clone()).unwrap_or_default(), &[]);
+        let c = match e {
+            Entry::FamilyPreset(_, p) => openecraft_core::families::apply_preset(prj, k, p, &first)?,
+            _ => first,
+        };
+        super::symbol_editor::family::family_picture(ui, prj, k, self.view, c.variant(), &c.options(), egui::vec2(56.0, 40.0))
     }
 
     /// A node of the symbol or macro tree (its id is its prefix): the nodes below it, then its
@@ -326,6 +390,7 @@ impl Entries<'_> {
                         let values = self.preset(m, p).into_iter().flatten().filter(|(_, v)| !v.trim().is_empty());
                         (String::new(), values.map(|(name, v)| format!("{name}={v}")).collect::<Vec<_>>().join(", "))
                     }
+                    Entry::Family(_) | Entry::FamilyPreset(..) => (String::new(), self.entry_texts(e).map(|(_, v, _)| v).unwrap_or_default()),
                 };
                 let mut full = if about.is_empty() { title.clone() } else { format!("{title} – {about}") };
                 // The abbreviations and synonyms the search finds the entry by.
@@ -435,6 +500,8 @@ impl Entries<'_> {
                             None => symbol_icon(ui, self.prj, k, egui::vec2(56.0, 40.0)),
                         },
                         Entry::Part(n) => openecraft_ui::part_editor::drag_row(ui, true, n, |ui| icons::show(ui, icon, 40.0).interact(egui::Sense::click())),
+                        // A device family as it is placed: its real picture (P22c), not an icon.
+                        Entry::Family(k) | Entry::FamilyPreset(k, _) => self.family_tile(ui, e, k).unwrap_or_else(|| icons::show(ui, icon, 40.0).interact(egui::Sense::click())),
                         _ => icons::show(ui, icon, 40.0).interact(egui::Sense::click()),
                     };
                     // Bound the caption to two lines so scrolling can skip entire tile rows.
@@ -468,6 +535,62 @@ impl Entries<'_> {
             }
             });
         });
+    }
+}
+
+/// Title, further texts to search and icon of entry `e` as the Insert center shows it.
+pub fn entry_texts(prj: &Project, library: &Project, macro_lib: &MacroLibrary, parts_db: &PartsDb, e: &Entry) -> Option<(String, String, Icon)> {
+    let center = InsertCenter::default();
+    Entries { prj, macro_lib, parts_db, center: &center, placing: None, library, view: super::symbol_editor::family::View::Schematic }.entry_texts(e)
+}
+
+/// Where family `k` is defined: the project's own version, else the user's library `library`
+/// (which may change a built-in family), else the built-in one.
+pub fn family_source<'a>(prj: &'a Project, library: &'a Project, k: &str) -> &'a Project {
+    let own = |p: &Project| p.property_db.families.iter().any(|f| f.key == k);
+    if !own(prj) && (own(library) || openecraft_core::families::get(prj, k).is_none()) { library } else { prj }
+}
+
+/// The drawing of a family the Insert center shows: the plan symbol on an installation plan,
+/// else the schematic symbol (with the part beside it; the 3D model in the building).
+pub fn family_view(prj: &Project, page: usize) -> super::symbol_editor::family::View {
+    let plan = prj.pages.get(page).is_some_and(|pg| matches!(pg.kind, openecraft_core::model::PageKind::InstallationPlan(_)));
+    if plan { super::symbol_editor::family::View::Plan } else { super::symbol_editor::family::View::Schematic }
+}
+
+/// The family chosen in the Insert center while its part `placing_part` is being placed in
+/// the schematic.
+pub fn family_being_placed<'a>(prj: &Project, center: &'a InsertCenter, placing_part: Option<&str>) -> Option<&'a FamilyChoice> {
+    let c = center.family.as_ref()?;
+    let r = openecraft_core::families::resolve_choice(prj, c).ok()?;
+    (placing_part == Some(r.part.as_str())).then_some(c)
+}
+
+/// The device family being placed in the schematic, as in a room of the building: the
+/// family with its button to the symbol editor, the picture of the variant and options
+/// with the part beside it, the variant and the options (another choice places another part).
+fn family_being_placed_ui(ui: &mut egui::Ui, entries: &Entries<'_>, c: &FamilyChoice, pick: &mut Option<Pick>) {
+    let prj = entries.prj;
+    if openecraft_canvas::panel_ui::family_ui::family_header(ui, prj, entries.library, &c.family) {
+        *pick = Some(Pick::EditFamily(c.family.clone()));
+    }
+    let Ok(r) = openecraft_core::families::resolve_choice(prj, c) else { return };
+    let view = entries.view;
+    let tip = if super::symbol_editor::family::is_plan(view) { tr("Plan symbol of the variant with its options") } else { tr("Schematic symbol of the variant with its options") };
+    if let Some(p) = parts::lookup(prj, Some(entries.parts_db), &r.part) {
+        ui.horizontal_top(|ui| {
+            let w = (ui.available_width() * 0.45).clamp(120.0, 320.0);
+            if let Some(resp) = super::symbol_editor::family::family_picture(ui, prj, &c.family, view, &r.variant, &r.options, egui::vec2(w, 0.75 * w)) {
+                resp.on_hover_text(tip);
+            }
+            ui.vertical(|ui| {
+                ui.label(RichText::new(p.number.as_str()).strong());
+                ui.add(egui::Label::new(p.description.as_str()).wrap());
+            });
+        });
+    }
+    if let Some(next) = openecraft_canvas::panel_ui::family_ui::choice_buttons(ui, prj, c) {
+        *pick = Some(Pick::Family(next));
     }
 }
 
@@ -518,7 +641,28 @@ pub fn insert_center_pane(session: &Session, macro_lib: &MacroLibrary, parts_db:
             });
         });
     });
-    let entries = Entries { prj: &session.prj, macro_lib, parts_db, center: st.center, placing };
+    let view = family_view(&session.prj, session.page);
+    let entries = Entries { prj: &session.prj, macro_lib, parts_db, center: st.center, placing, library: st.library, view };
+    // In a room of the building the same Insert center places into the room: the
+    // device families and the parts that go on its walls.
+    let room = st.room.as_ref().is_some_and(|p| p.in_room);
+    out.room = room;
+    if room {
+        ui.label(RichText::new(tr("Into the room")).strong()).on_hover_text(tr("The building view is active: a device family or a part clicked goes on a wall of the room shown"));
+        if let Some(panel) = st.room.as_deref_mut() {
+            let (edit, next) = panel.insert_center_room(ui, &session.prj, parts_db, st.library);
+            if let Some(k) = edit {
+                pick = Some(Pick::EditFamily(k));
+            }
+            if let Some(c) = next {
+                pick = Some(Pick::Room(c));
+            }
+        }
+        ui.separator();
+    } else if let Some(c) = st.family {
+        family_being_placed_ui(ui, &entries, c, &mut pick);
+        ui.separator();
+    }
     let searching = !entries.center.query.trim().is_empty();
     // A search looks through all sections; a hidden one is shown while it has something found.
     let shows = |key: &str, found: usize| entries.center.shows(key) || searching && found > 0;
@@ -528,7 +672,10 @@ pub fn insert_center_pane(session: &Session, macro_lib: &MacroLibrary, parts_db:
             let resolves = |e: &Entry| entries.offered(e) && entries.entry_texts(e).is_some();
             let favorites = entries.center.shown_favorites(resolves);
             let recent: Vec<Entry> = entries.center.recent().into_iter().filter(resolves).take(entries.center.recent_shown()).collect();
-            for (key, title, list, moves) in [("favorites", tr("Favorites"), favorites, Moves::Favorites), ("recent", tr("Recently used"), recent, Moves::None)] {
+            for (key, title, mut list, moves) in [("favorites", tr("Favorites"), favorites, Moves::Favorites), ("recent", tr("Recently used"), recent, Moves::None)] {
+                if room {
+                    list.retain(|e| matches!(e, Entry::Family(_) | Entry::FamilyPreset(..) | Entry::Part(_)));
+                }
                 if list.is_empty() || !entries.center.shows(key) {
                     continue;
                 }
@@ -537,6 +684,70 @@ pub fn insert_center_pane(session: &Session, macro_lib: &MacroLibrary, parts_db:
                     entries.entry_tiles(ui, list.len(), |i| &list[i], moves, &mut pick);
                 });
             }
+        }
+        // Device families: a device with variant and options (chosen in its
+        // properties); the installation symbol and the 3D model come in the building.
+        // As a tree: each family, then those built on it; the families of the user's
+        // library too (taken into the project when placed).
+        let mut all = openecraft_core::families::all(&session.prj);
+        all.extend(st.library.property_db.families.iter().filter(|f| openecraft_core::families::get(&session.prj, &f.key).is_none()));
+        let order = openecraft_core::families::tree_order(&all);
+        // A base family without variants (the plain socket outlet) only groups the
+        // families built on it: it is not placed.
+        let fams: Vec<Entry> = order
+            .into_iter()
+            .filter(|f| openecraft_core::families::placeable(&session.prj, &f.key) || openecraft_core::families::placeable(st.library, &f.key))
+            .flat_map(|f| {
+                // Each family with its presets under it (the outdoor socket outlet).
+                let prj = entries.family_source(&f.key);
+                std::iter::once(Entry::Family(f.key.clone())).chain(openecraft_core::families::presets(prj, &f.key).into_iter().map(|(_, p)| Entry::FamilyPreset(f.key.clone(), p.key.clone())))
+            })
+            .filter(|e| !searching || entries.entry_texts(e).is_some_and(|(title, about, _)| entries.center.matches(&[&title, &about, &e.key()])))
+            .collect();
+        egui::CollapsingHeader::new(RichText::new(tr_fmt!("Device families ({})", fams.len())).strong()).id_salt("ic_families").default_open(true).open(searching.then_some(!fams.is_empty())).show(ui, |ui| {
+            if room {
+                ui.weak(tr("Placed in the room as the part of its first variant; variant and options above, before the click on the wall."));
+            } else {
+                ui.weak(tr("Placed as a device of its first variant; variant and options above, before the click into the page; the installation symbol in the building."));
+            }
+            entries.entry_rows(ui, &fams, &mut pick);
+        });
+        if room {
+            // The parts that go on the walls, by kind; those of a device family as
+            // the family.
+            let prj = &session.prj;
+            let kinds: Vec<(&str, &str, Vec<Entry>)> = openecraft_canvas::panel_ui::installation_parts(prj, parts_db)
+                .into_iter()
+                .map(|(title, long, parts)| {
+                    let mut list: Vec<Entry> = Vec::new();
+                    for p in parts {
+                        let family = openecraft_core::families::of_part(prj, &p.number).map(|c| c.family);
+                        let name = family.as_deref().and_then(|f| openecraft_core::families::get(prj, f)).map(openecraft_core::families::title).unwrap_or_default();
+                        if searching && !entries.center.matches(&[&p.number, &p.description, &p.manufacturer, &p.subgroup, &name]) {
+                            continue;
+                        }
+                        let e = family.map_or_else(|| Entry::Part(p.number.clone()), Entry::Family);
+                        if !list.contains(&e) {
+                            list.push(e);
+                        }
+                    }
+                    (title, long, list)
+                })
+                .collect();
+            for (title, long, list) in kinds {
+                let r = egui::CollapsingHeader::new(RichText::new(format!("{}  ({})", tr(title), list.len())).strong()).id_salt(("ic_room", title)).default_open(false).open(searching.then_some(!list.is_empty())).show(ui, |ui| {
+                    entries.entry_rows(ui, &list, &mut pick);
+                    if openecraft_canvas::panel_ui::is_heating_kind(title) {
+                        if let Some(n) = st.room.as_deref_mut().and_then(|p| p.generic_manifold(ui)) {
+                            pick = Some(Pick::Insert(Entry::Part(n)));
+                        }
+                    }
+                });
+                r.header_response.on_hover_text(tr(long));
+            }
+            ui.separator();
+            ui.weak(tr("Symbols, macros and devices go into the schematic: they are shown when a page is active."));
+            return;
         }
         // Symbols: the user's libraries, then the built-in symbols by their item numbers.
         if searching || entries.center.shows("symbols") {

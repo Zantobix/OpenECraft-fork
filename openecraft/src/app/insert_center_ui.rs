@@ -17,7 +17,11 @@ impl App {
             self.io.open(ctx, Purpose::Favorites);
         }
         match out.pick {
+            Some(Pick::Insert(e)) if out.room => self.insert_in_room(ctx, e),
             Some(Pick::Insert(e)) => self.insert_entry(ctx, e),
+            Some(Pick::EditFamily(k)) => self.symed.edit_family(&k),
+            Some(Pick::Family(c)) => self.arm_family(ctx, c),
+            Some(Pick::Room(c)) => self.place_in_room(Some(c), None),
             Some(Pick::MoveSymbol(key, before)) => {
                 self.named_step(ctx, "move_symbol", super::plugins_ui::move_args(serde_json::json!({ "symbol": key }), before));
             }
@@ -29,10 +33,23 @@ impl App {
             }
             Some(Pick::Favorite(_) | Pick::MoveFavorite(..)) | None => {}
         }
+        if let Some(m) = self.insert_center.problem.take() {
+            self.notify_warning(ctx, m);
+        }
+    }
+
+    /// The family chosen in the Insert center while its part is being placed in the schematic.
+    #[cfg(test)]
+    pub(super) fn family_being_placed(&self) -> Option<&openecraft_core::model::families::FamilyChoice> {
+        let part = match self.editor.tool {
+            Tool::Place(_) => self.editor.place_part.as_deref(),
+            _ => None,
+        };
+        family_being_placed(&self.session.prj, &self.insert_center, part)
     }
 
     /// Starts placing an entry.
-    fn insert_entry(&mut self, ctx: &egui::Context, e: Entry) {
+    pub(super) fn insert_entry(&mut self, ctx: &egui::Context, e: Entry) {
         match &e {
             Entry::Symbol(k) => {
                 let Some(key) = self.session.prj.next_picker_symbol(k) else { return };
@@ -86,8 +103,131 @@ impl App {
                 }
                 self.arm_part(ctx, n, None);
             }
+            Entry::Family(k) => {
+                // A family of the user's library goes into the project first (with its
+                // drawings), so the project keeps what it uses.
+                self.family_into_project(k);
+                // The defaults of its parameters (R33.11): the device placed belongs to the family.
+                let choice = openecraft_core::families::initial(&self.session.prj, k);
+                self.arm_family(ctx, choice);
+            }
+            Entry::FamilyPreset(k, p) => {
+                self.family_into_project(k);
+                let from = openecraft_core::families::initial(&self.session.prj, k);
+                let Some(choice) = openecraft_core::families::apply_preset(&self.session.prj, k, p, &from) else { return };
+                self.arm_family(ctx, choice);
+            }
         }
         self.insert_center.used(&e);
+    }
+
+    /// Sets the variant, options and text a user chose for a device of a family through the
+    /// command `set_device_variant` (one undo step); its answer in the status bar.
+    pub(super) fn set_family_choice(&mut self, ctx: &egui::Context, target: &openecraft_canvas::panel_ui::family_ui::ChoiceFor, choice: &openecraft_core::model::families::FamilyChoice) {
+        let Some(command) = self.plugins.command("set_device_variant") else { return };
+        let args = openecraft_canvas::panel_ui::family_ui::choice_args(target, choice);
+        let status = match self.session.run_command(&self.plugins, command, openecraft_core::engine::Origin::Editor, &args) {
+            Ok(answer) => openecraft_canvas::panel_ui::family_ui::choice_status(&answer),
+            Err(e) => e,
+        };
+        self.notify(ctx, status);
+    }
+
+    /// A family of the user's library (a built-in one changed there too, review R60.1) goes
+    /// into the project before it is placed, with its drawings, so that the project keeps
+    /// what it uses; the versions the project has already stay.
+    fn family_into_project(&mut self, k: &str) {
+        let (mut fams, mut symbols) = openecraft_core::families::library::to_adopt(&self.library.prj, k);
+        fams.retain(|f| !self.session.prj.property_db.families.iter().any(|x| x.key == f.key));
+        symbols.retain(|u| !self.session.prj.symbols.iter().any(|x| x.key == u.key));
+        if !fams.is_empty() {
+            let _ = self.use_in_project(fams, symbols);
+        }
+    }
+
+    /// Puts family `k` of the user's library (with its base families and drawings) into
+    /// the project through the command `use_device_families`: one undo step.
+    pub(super) fn use_library_family(&mut self, k: &str) -> Result<(), String> {
+        let (fams, symbols) = openecraft_core::families::library::to_adopt(&self.library.prj, k);
+        self.use_in_project(fams, symbols)
+    }
+
+    /// Puts families and user symbols into the project through the command
+    /// `use_device_families`: one undo step.
+    pub(super) fn use_in_project(&mut self, fams: Vec<openecraft_core::model::families::DeviceFamily>, symbols: Vec<openecraft_core::symlib::UserSymbol>) -> Result<(), String> {
+        let command = self.plugins.command("use_device_families").ok_or_else(|| tr("The plugin Installation is switched off").to_string())?;
+        let mut args = serde_json::Map::new();
+        args.insert("library".into(), serde_json::json!({ "families": fams, "symbols": symbols }));
+        self.session.run_command(&self.plugins, command, openecraft_core::engine::Origin::Editor, &args).map(|_| ())
+    }
+
+    /// Starts placing a device of a family in the schematic: the part of the variant and
+    /// options chosen (the device placed belongs to the family by it); the Insert center
+    /// shows its model and the choice above its lists.
+    pub(super) fn arm_family(&mut self, ctx: &egui::Context, choice: openecraft_core::model::families::FamilyChoice) {
+        let r = match openecraft_core::families::resolve_choice(&self.session.prj, &choice) {
+            Ok(r) => r,
+            Err(e) => return self.insert_center.problem = Some(e),
+        };
+        // A part of the catalog the project has not used yet goes into it (the surface-
+        // mounted socket outlet chosen by its option); a family of the user without
+        // products gets a generic one (review R48 M4).
+        if parts::lookup(&self.session.prj, Some(&self.parts_db), &r.part).is_none() {
+            if let Err(e) = super::edit_copy(&mut self.session, "add_family_part", |prj| {
+                openecraft_core::installation::family_part(prj, &choice.family, &r);
+                Ok(())
+            }) {
+                return self.insert_center.problem = Some(e);
+            }
+        }
+        self.arm_part(ctx, &r.part, None);
+        if self.editor.place_part.as_deref() != Some(r.part.as_str()) && self.editor.insert.is_none() {
+            self.insert_center.problem = Some(tr_fmt!("{} cannot be placed: its variant has no part and no schematic symbol", openecraft_core::families::get(&self.session.prj, &choice.family).map(openecraft_core::families::title).unwrap_or_default()));
+        }
+        self.insert_center.family = Some(openecraft_core::families::rechosen(&self.session.prj, &choice, &r.variant, &r.options));
+    }
+
+    /// Starts placing an entry in the room shown: a device family as the part of its
+    /// first variant, a part as it is; others as in the schematic.
+    fn insert_in_room(&mut self, ctx: &egui::Context, e: Entry) {
+        match &e {
+            Entry::Family(k) | Entry::FamilyPreset(k, _) => self.family_into_project(k),
+            Entry::Part(_) => {}
+            _ => return self.insert_entry(ctx, e),
+        }
+        // A family as the part of its choice (a preset's), a part as it is.
+        let choice = match &e {
+            Entry::Family(k) => Some(openecraft_core::families::initial(&self.session.prj, k)),
+            Entry::FamilyPreset(k, p) => {
+                let from = openecraft_core::families::initial(&self.session.prj, k);
+                let Some(c) = openecraft_core::families::apply_preset(&self.session.prj, k, p, &from) else { return };
+                Some(c)
+            }
+            _ => None,
+        };
+        let part = match &e {
+            Entry::Part(n) => Some(n.as_str()),
+            _ => None,
+        };
+        self.place_in_room(choice, part);
+        self.insert_center.used(&e);
+    }
+
+    /// Starts placing a device of family choice `choice`, else part `part`, in the room
+    /// shown; what it brings into the project (its part, accessories) is one undo step.
+    fn place_in_room(&mut self, choice: Option<openecraft_core::model::families::FamilyChoice>, part: Option<&str>) {
+        let (panel, db) = (&mut self.panel_ui, &self.parts_db);
+        let done = super::edit_copy(&mut self.session, "place_installation_part", |prj| {
+            match (choice, part) {
+                (Some(c), _) => panel.place_installation_family(prj, db, c),
+                (None, Some(n)) => panel.place_installation_part(prj, db, n),
+                _ => {}
+            }
+            Ok(())
+        });
+        if let Err(e) = done {
+            self.insert_center.problem = Some(e);
+        }
     }
 
     /// Puts a macro into the project or gets its window ready to be placed; `false` when it cannot be.

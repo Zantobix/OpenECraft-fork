@@ -82,6 +82,8 @@ pub struct PropertiesOut {
     pub part: Option<PartAsk>,
     /// Align core labels opens for the cable definition selected.
     pub align_core_labels: bool,
+    /// The variant and options chosen for a device of a family.
+    pub family_choice: Option<(openecraft_canvas::panel_ui::family_ui::ChoiceFor, openecraft_core::model::families::FamilyChoice)>,
 }
 
 impl PropertiesOut {
@@ -1118,6 +1120,10 @@ impl PropertiesState<'_> {
                 ui.data_mut(|d| d.insert_temp(rename_id, new_tag));
                 if focus_panel {
                     self.asked.focus_device = Some(edited.tag.clone());
+                }
+                // Variant and options of a device of a family, here as in the building.
+                if let Some(choice) = openecraft_canvas::panel_ui::family_ui::device_section(ui, &self.session.prj, &edited.tag) {
+                    self.asked.family_choice = Some(choice);
                 }
             }
             if tab == PropTab::Plc {

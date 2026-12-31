@@ -267,6 +267,32 @@ pub fn parse_stored(schemes: &[ItemScheme], kind: &str, text: &str) -> Result<It
     Ok(n)
 }
 
+/// Gives the item `me` (a symbol or function definition of `prj`, its kind one of [`STORED`]) the
+/// number `text` by the numbering scheme of its kind, or takes it back (empty); refuses a number
+/// that does not fit the scheme, that another item of the kind has, or whose connection points
+/// segment differs from the item's. Gives the number kept (empty: none). The command
+/// `set_item_number` and the family editor (G19) set it so.
+pub fn set_stored(prj: &mut Project, me: &Stored, text: &str) -> Result<String, String> {
+    let schemes = schemes(prj);
+    let text = text.trim();
+    let number = if text.is_empty() { String::new() } else { parse_stored(&schemes, me.kind, text)?.to_string() };
+    if !number.is_empty() {
+        // The problems the number adds to those of the others: with it last, they come last.
+        let mut items = stored(prj);
+        items.retain(|i| !(i.kind == me.kind && i.key == me.key));
+        let before = problems(&schemes, &items).len();
+        items.push(Stored { number: number.clone(), ..me.clone() });
+        if let Some(problem) = problems(&schemes, &items).get(before) {
+            return Err(problem.message());
+        }
+    }
+    match me.kind {
+        "symbol" => prj.symbols.iter_mut().filter(|u| u.key == me.key).for_each(|u| u.number.clone_from(&number)),
+        _ => prj.property_db.functions.iter_mut().filter(|d| d.key == me.key).for_each(|d| d.number.clone_from(&number)),
+    }
+    Ok(number)
+}
+
 /// What is wrong with the numbers of `items` ([`stored`]): a number that does not fit the
 /// scheme of its kind ([`schemes`]), one given to two items of a kind, a function definition's number that
 /// a built-in definition has, and a connection points segment that differs from the points of

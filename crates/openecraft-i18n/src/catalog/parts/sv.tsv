@@ -44,7 +44,6 @@ At least {} characters	Minst {} tecken
 Attachment nut	Instickstillsats
 Auxiliary block	Hjälpkontaktblock
 Auxiliary contact block	Hjälpkontaktblock
-Auxiliary switch	Hjälpbrytare
 Awaiting approval	Väntar på godkännande
 Awaiting approval: {}	Väntar på godkännande: {}
 Back to the part	Tillbaka till artikeln
@@ -56,7 +55,6 @@ Battery monitor	Batterimonitor
 Better kept in an environment variable of the server	Bättre i en miljövariabel på servern
 Bind name of a user without service account; {user} is replaced	Bindningsnamn för en användare utan tjänstekonto; {user} ersätts
 Block ball valves	Blockkulventiler
-Body	Stomme
 Brake motor	Bromsmotor
 Built into the part	Inbyggd i artikeln
 Built-in	Inbyggd
@@ -85,7 +83,6 @@ Check control valve	Backventil
 Check flap	Backspjäll
 Chimney	Skorsten
 Choose logo…	Välj logotyp…
-Closed	Stängd
 Cloudflare Access did not issue a token ({})	Cloudflare Access utfärdade ingen token ({})
 Cloudflare Access did not register OpenECraft ({})	Cloudflare Access registrerade inte OpenECraft ({})
 Cloudflare Access refused the sign-in: {}	Cloudflare Access avvisade inloggningen: {}
@@ -660,7 +657,6 @@ ldap:// or ldaps://, with the port if it is not the usual one	ldap:// eller ldap
 needed for changes	krävs för ändringar
 new part, not saved	ny artikel, inte sparad
 read-only server	skrivskyddad server
-saved	sparad
 separated by commas	åtskilda med kommatecken
 the address is not a valid URL (e.g. http://server:8090)	adressen är ingen giltig URL (t.ex. http://server:8090)
 the server does not answer in time	servern svarar inte i tid

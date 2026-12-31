@@ -6,7 +6,7 @@ use openecraft_core::symbols::{Anchor, Func, Prim};
 use openecraft_core::symlib::{inputs, InputKind, SymbolInput, UserPin, UserSymbol};
 
 fn socket(key: &str) -> UserSymbol {
-    let text = |t: &str| Prim::Text { pos: p(0.0, 0.0), text: t.into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, width_factor: 1.0 };
+    let text = |t: &str| Prim::Text { pos: p(0.0, 0.0), text: t.into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, width_factor: 1.0, valign: Default::default() };
     let pin = |x: f32, label: &str, when: &str| UserPin { pos: p(x, -8.0), label: label.into(), when: when.into(), ..Default::default() };
     UserSymbol {
         key: key.into(),
@@ -128,9 +128,11 @@ fn one_socket_outlet_draws_every_combination() {
     drawings.sort();
     drawings.dedup();
     assert_eq!(drawings.len(), 16);
-    // Each number of outlets is as wide as the fixed symbol of it.
+    // Each number of outlets is as wide as the fixed symbol of it (its cups: the layers of the
+    // options of its device family lie beyond them).
     for (key, twin) in [("inst_socket_outlet", "inst_socket"), ("inst_socket_outlet?outlets=3", "inst_socket3")] {
-        let (a, b) = (prj.symbol(key).unwrap().bounds, prj.symbol(twin).unwrap().bounds);
+        let twin = prj.symbol(twin).unwrap();
+        let (a, b) = (prj.symbol(key).unwrap().bounds, openecraft_core::symbols::bounds_of(&twin.prims, twin.pins.iter().map(|x| x.pos)));
         assert!(a.min.dist(b.min) < 0.01 && a.max.dist(b.max) < 0.01, "{key}");
     }
 }

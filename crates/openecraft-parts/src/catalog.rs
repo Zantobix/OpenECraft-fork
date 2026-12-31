@@ -84,16 +84,77 @@ fn room_installation(c: &mut C) {
         p.mounting_data.wall_mount = true;
         p.tech_data = if extra.is_empty() { format!("Mounting height: {height:.0} mm") } else { format!("Mounting height: {height:.0} mm\n{extra}") };
     };
-    for (number, desc, w, d, extra) in [
-        ("GEN.SOCKET-F-UP", "Socket outlet type F (Schuko) 16 A 250 V, flush-mounted, with child protection, with frame 80 x 80 mm", 80.0, 12.0, ""),
-        ("GEN.SOCKET-F-2X-UP", "Double socket outlet type F (Schuko) 16 A 250 V, flush-mounted, with child protection, with frame 151 x 80 mm", 151.0, 12.0, ""),
-        ("GEN.SOCKET-F-LID-UP", "Socket outlet type F (Schuko) 16 A 250 V with hinged lid, IP44, flush-mounted, with frame 80 x 80 mm", 80.0, 30.0, "Protection: IP44"),
-        ("GEN.SOCKET-F-USB-UP", "Socket outlet type F (Schuko) 16 A 250 V with USB charger A + C 3 A, flush-mounted, with frame 80 x 80 mm", 80.0, 12.0, "USB: A + C, 5 V, 3 A"),
-    ] {
-        let p = c.add(number, desc, inst, "Socket outlet", "XD", 9.5, (w, 80.0, d, 0.08), &[(SocketOutlet, "L N PE")]);
-        p.voltage = "250 V AC".into();
-        p.current = "16 A".into();
-        wall(p, 300.0, extra);
+    // Socket outlets type F, single to quadruple, each with or without a hinged lid on
+    // every outlet, IP44 or IP55 (grey) or neither, a USB charger and a surge protection
+    // module in a position of its own beside the outlets, flush- or surface-mounted;
+    // numbered by the pattern of the device family `socket.schuko`. Type E
+    // (`socket.type_e`) likewise without USB charger and surge protection.
+    #[derive(Clone, Copy, PartialEq)]
+    enum Kind {
+        F,
+        E,
+    }
+    let mut kinds: Vec<(Kind, &str, bool, bool, bool, bool)> = Vec::new();
+    for surface in [false, true] {
+        for ip in ["", "IP44", "IP55"] {
+            for (lid, usb, spd) in [(false, false, false), (true, false, false), (false, true, false), (false, false, true), (true, true, false), (true, false, true), (false, true, true), (true, true, true)] {
+                kinds.push((Kind::F, ip, lid, usb, spd, surface));
+            }
+            kinds.push((Kind::E, ip, false, false, false, surface));
+            kinds.push((Kind::E, ip, true, false, false, surface));
+        }
+    }
+    for (kind, ip, lid, usb, spd, surface) in kinds {
+        for gangs in 1..=4usize {
+            let positions = gangs + usize::from(spd);
+            let w = 80.0 + 71.0 * (positions - 1) as f32;
+            let size = ["", "2X-", "3X-", "4X-"][gangs - 1];
+            let mount = if surface { "AP" } else { "UP" };
+            let ip_part = if ip.is_empty() { String::new() } else { format!("{ip}-") };
+            let number = match kind {
+                Kind::F => format!("GEN.SOCKET-F-{ip_part}{}{}{}{size}{mount}", if lid { "LID-" } else { "" }, if usb { "USB-" } else { "" }, if spd { "SPD-" } else { "" }),
+                Kind::E => format!("GEN.SOCKET-E-{ip_part}{}{size}{mount}", if lid { "LID-" } else { "" }),
+            };
+            let count = ["", "Double ", "Triple ", "Quadruple "][gangs - 1];
+            let mut with: Vec<String> = Vec::new();
+            if lid {
+                with.push((if gangs == 1 { "hinged lid" } else { "hinged lids" }).to_string());
+            }
+            if usb {
+                with.push("USB charger A + C 3 A".into());
+            }
+            if spd {
+                with.push("surge protection module type 3".into());
+            }
+            let with = if with.is_empty() { String::new() } else { format!(" with {}", with.join(", ")) };
+            let child = if lid { "" } else { ", with child protection" };
+            let what = match kind {
+                Kind::E => "type E (earth pin) 16 A 250 V",
+                _ => "type F (Schuko) 16 A 250 V",
+            };
+            let colour = if ip == "IP55" { ", grey" } else { "" };
+            let protection = if ip.is_empty() { String::new() } else { format!(", {ip}") };
+            let mounted = if surface { format!("surface-mounted{colour}, with housing {w:.0} x 80 mm") } else { format!("flush-mounted{child}, with frame {w:.0} x 80 mm") };
+            let mounted = if surface { format!("{mounted}{child}") } else { mounted };
+            let desc = format!("{count}{}ocket outlet {what}{protection}{with}, {mounted}", if count.is_empty() { "S" } else { "s" });
+            let mut extra: Vec<String> = Vec::new();
+            if !ip.is_empty() {
+                extra.push(format!("Protection: {ip}"));
+            }
+            if usb {
+                extra.push("USB: A + C, 5 V, 3 A".into());
+            }
+            if spd {
+                extra.push("Surge protection: type 3, with indicator".into());
+            }
+            let price = 9.5 * gangs as f32 + if lid { 6.0 * gangs as f32 } else { 0.0 } + if ip == "IP55" { 5.0 * gangs as f32 } else { 0.0 } + if usb { 18.0 } else { 0.0 } + if spd { 35.0 } else { 0.0 } + if surface { 4.0 * gangs as f32 } else { 0.0 };
+            // A surface-mounted housing stands 40 mm off the wall, lids add to it.
+            let depth = if surface { 40.0 } else { 12.0 } + if lid { 18.0 } else { 0.0 };
+            let p = c.add(&number, &desc, inst, "Socket outlet", "XD", price, (w, 80.0, depth, 0.08 * positions as f32 + if surface { 0.05 } else { 0.0 }), &[(SocketOutlet, "L N PE")]);
+            p.voltage = "250 V AC".into();
+            p.current = "16 A".into();
+            wall(p, 300.0, &extra.join("\n"));
+        }
     }
     // Swiss socket outlets of SN 441011: types 13 and 23 single-phase, types 15 and 25
     // three-phase (ratings of the public information sheet of ESTI, the Swiss
@@ -542,6 +603,9 @@ Breaking capacity: 10 kA".into();
     p.tech_data = "Power loss: 12 W
 Characteristic: C
 Breaking capacity: 10 kA".into();
+    let p = c.add("GEN.RCCB-2P-40A-30MA", "Residual current circuit breaker 2P 40 A, 30 mA, type A", sd, "Residual current device", "F", 38.0, (36.0, 90.0, 70.0, 0.22), &[(ResidualCurrent, "1 N 2 N'")]);
+    p.current = "40 A".into();
+    p.tech_data = "Rated residual current: 30 mA\nPoles: 2\nPower loss: 3 W".into();
     let p = c.add("GEN.RCCB-4P-40A-30MA", "Residual current circuit breaker 4P 40 A, 30 mA, type A", sd, "Residual current device", "F", 64.0, (72.0, 90.0, 70.0, 0.4), &[(ResidualCurrent, "1 3 5 N 2 4 6 N'")]);
     p.current = "40 A".into();
     p.tech_data = "Rated residual current: 30 mA\nPower loss: 5 W".into();
@@ -550,6 +614,38 @@ Breaking capacity: 10 kA".into();
     p.tech_data = "Power loss: 9 W
 Utilisation category: gG
 Breaking capacity: 100 kA".into();
+    // NEOZED fuse bases D02 (IEC 60269-3) on the mounting rail: 27 mm a pole, the fuse link
+    // under a screw cap (the device family "fuse").
+    let p = c.add("GEN.FUSE-D02-1P-16A", "NEOZED fuse base D02 1-pole with screw cap and fuse link 16 A gG", sd, "Fuse", "F", 9.8, (27.0, 90.0, 78.0, 0.12), &[(Fuse, "1 2")]);
+    p.current = "16 A".into();
+    p.tech_data = "Fuse size: D02\nUtilisation category: gG\nPower loss: 2.5 W\nBreaking capacity: 50 kA".into();
+    let p = c.add("GEN.FUSE-D02-3P-63A", "NEOZED fuse base D02 3-pole with screw caps and fuse links 63 A gG", sd, "Fuse", "F", 29.5, (81.0, 90.0, 78.0, 0.36), &[(Fuse3, main3)]);
+    p.current = "63 A".into();
+    p.tech_data = "Fuse size: D02\nUtilisation category: gG\nPower loss: 15 W\nBreaking capacity: 50 kA".into();
+    let p = c.add("GEN.FUSE-NH00-1P-160A", "NH fuse base NH00 1-pole with fuse link 160 A gG", sd, "Fuse", "F", 14.0, (32.0, 115.0, 78.0, 0.35), &[(Fuse, "1 2")]);
+    p.current = "160 A".into();
+    p.tech_data = "Fuse size: NH00\nUtilisation category: gG\nBreaking capacity: 120 kA".into();
+    let p = c.add("GEN.FUSE-NH00-3P-160A", "NH fuse base NH00 3-pole with fuse links 160 A gG", sd, "Fuse", "F", 42.0, (96.0, 115.0, 78.0, 1.05), &[(Fuse3, main3)]);
+    p.current = "160 A".into();
+    p.tech_data = "Fuse size: NH00\nUtilisation category: gG\nBreaking capacity: 120 kA".into();
+    let p = c.add("GEN.FUSE-NH1-1P-250A", "NH fuse base NH1 1-pole with fuse link 250 A gG", sd, "Fuse", "F", 24.0, (52.0, 190.0, 100.0, 0.90), &[(Fuse, "1 2")]);
+    p.current = "250 A".into();
+    p.tech_data = "Fuse size: NH1\nUtilisation category: gG\nBreaking capacity: 120 kA".into();
+    let p = c.add("GEN.FUSE-NH1-3P-250A", "NH fuse base NH1 3-pole with fuse links 250 A gG", sd, "Fuse", "F", 72.0, (156.0, 190.0, 100.0, 2.70), &[(Fuse3, main3)]);
+    p.current = "250 A".into();
+    p.tech_data = "Fuse size: NH1\nUtilisation category: gG\nBreaking capacity: 120 kA".into();
+    let p = c.add("GEN.FUSE-NH2-1P-400A", "NH fuse base NH2 1-pole with fuse link 400 A gG", sd, "Fuse", "F", 36.0, (60.0, 205.0, 116.0, 1.30), &[(Fuse, "1 2")]);
+    p.current = "400 A".into();
+    p.tech_data = "Fuse size: NH2\nUtilisation category: gG\nBreaking capacity: 120 kA".into();
+    let p = c.add("GEN.FUSE-NH2-3P-400A", "NH fuse base NH2 3-pole with fuse links 400 A gG", sd, "Fuse", "F", 108.0, (180.0, 205.0, 116.0, 3.90), &[(Fuse3, main3)]);
+    p.current = "400 A".into();
+    p.tech_data = "Fuse size: NH2\nUtilisation category: gG\nBreaking capacity: 120 kA".into();
+    let p = c.add("GEN.FUSE-NH3-1P-630A", "NH fuse base NH3 1-pole with fuse link 630 A gG", sd, "Fuse", "F", 52.0, (72.0, 215.0, 128.0, 1.90), &[(Fuse, "1 2")]);
+    p.current = "630 A".into();
+    p.tech_data = "Fuse size: NH3\nUtilisation category: gG\nBreaking capacity: 120 kA".into();
+    let p = c.add("GEN.FUSE-NH3-3P-630A", "NH fuse base NH3 3-pole with fuse links 630 A gG", sd, "Fuse", "F", 156.0, (216.0, 215.0, 128.0, 5.70), &[(Fuse3, main3)]);
+    p.current = "630 A".into();
+    p.tech_data = "Fuse size: NH3\nUtilisation category: gG\nBreaking capacity: 120 kA".into();
     let p = c.add("GEN.AFDD-MCB-1PN-B16", "Arc fault detection device with circuit breaker 1P+N B16 (N not switched)", sd, "Arc fault detection device", "F", 98.0, (36.0, 90.0, 70.0, 0.22), &[(Breaker1, "1 2")]);
     p.current = "16 A".into();
     p.tech_data = "Characteristic: B\nBreaking capacity: 10 kA\nArc fault detection: yes".into();

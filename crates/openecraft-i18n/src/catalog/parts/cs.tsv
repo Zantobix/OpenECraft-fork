@@ -44,7 +44,6 @@ At least {} characters	Alespoň {} znaků
 Attachment nut	Nástrčný nástavec
 Auxiliary block	Pomocný blok
 Auxiliary contact block	Blok pomocných kontaktů
-Auxiliary switch	Pomocný spínač
 Awaiting approval	Čeká na schválení
 Awaiting approval: {}	Čeká na schválení: {}
 Back to the part	Zpět na artikl
@@ -56,7 +55,6 @@ Battery monitor	Monitor baterie
 Better kept in an environment variable of the server	Lépe v proměnné prostředí serveru
 Bind name of a user without service account; {user} is replaced	Název vazby uživatele bez servisního účtu; {user} se nahradí
 Block ball valves	Blokové kulové kohouty
-Body	Korpus
 Brake motor	Motor s brzdou
 Built into the part	Vestavěné do dílu
 Built-in	Vestavěná
@@ -85,7 +83,6 @@ Check control valve	Zpětná armatura
 Check flap	Zpětná klapka
 Chimney	Komín
 Choose logo…	Vybrat logo…
-Closed	Zavřena
 Cloudflare Access did not issue a token ({})	Cloudflare Access nevydal token ({})
 Cloudflare Access did not register OpenECraft ({})	Cloudflare Access nezaregistroval OpenECraft ({})
 Cloudflare Access refused the sign-in: {}	Cloudflare Access odmítl přihlášení: {}
@@ -660,7 +657,6 @@ ldap:// or ldaps://, with the port if it is not the usual one	ldap:// nebo ldaps
 needed for changes	potřebné pro změny
 new part, not saved	nový artikl, neuložen
 read-only server	server jen pro čtení
-saved	uloženo
 separated by commas	oddělené čárkami
 the address is not a valid URL (e.g. http://server:8090)	adresa není platná URL (např. http://server:8090)
 the server does not answer in time	server neodpovídá včas

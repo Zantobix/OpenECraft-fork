@@ -199,7 +199,12 @@ fn single_line_symbols_in_one_node() {
         let e = Entry::Symbol(d.key.to_string());
         assert_eq!(inside.contains(&e), d.category == openecraft_core::symbols::Category::SingleLine, "{}", d.key);
     }
-    assert_eq!(path_of(&nodes, &Entry::Symbol("inst_socket".into())).unwrap()[..3], ["set:iec", "1", "1.180.10"], "installation symbols under installation devices");
+    // The installation symbols of a device family are placed as the family, the others lie under installation devices.
+    let in_families = openecraft_core::installation::family_symbols(&Project::default());
+    assert!(in_families.iter().any(|k| k == "inst_socket"));
+    assert!(path_of(&nodes, &Entry::Symbol("inst_socket".into())).is_none());
+    let other = openecraft_core::symbols::library().iter().find(|d| d.category == openecraft_core::symbols::Category::Installation && !in_families.iter().any(|k| k == d.key)).expect("an installation symbol of no family");
+    assert_eq!(path_of(&nodes, &Entry::Symbol(other.key.into())).unwrap()[..2], ["set:iec", "1"], "{}", other.key);
 }
 
 #[test]
@@ -396,7 +401,7 @@ fn card_variants_form_one_loose_entry_or_one_catalog_device() {
 
 #[test]
 fn keys_round_trip() {
-    for e in [Entry::Symbol("coil".into()), Entry::Macro("Motor star-delta".into()), Entry::Preset("Pump: 2".into(), "1.5 kW: DOL".into()), Entry::Part("3RT2016:1BB41".into())] {
+    for e in [Entry::Symbol("coil".into()), Entry::Macro("Motor star-delta".into()), Entry::Preset("Pump: 2".into(), "1.5 kW: DOL".into()), Entry::Part("3RT2016:1BB41".into()), Entry::Family("socket.schuko".into()), Entry::FamilyPreset("socket.schuko".into(), "outdoor".into())] {
         assert_eq!(Entry::from_key(&e.key()), Some(e));
     }
     assert_eq!(Entry::from_key("symbol:"), None);
@@ -513,6 +518,14 @@ fn favorites_step_over_the_shown_ones_and_the_hidden_ones_keep_their_place() {
     assert!(ic.move_favorite(&key, before.as_deref()));
     assert_eq!(shown(&ic), ["symbol:A", "symbol:B"]);
     assert!(ic.favorites.contains(&"symbol:X".to_string()));
+}
+
+#[test]
+fn drawings_of_device_families_are_no_loose_symbols() {
+    let mut p = Project::default();
+    openecraft_core::families::drawings::ensure(&mut p, "socket.schuko", openecraft_core::families::drawings::Drawing::Schematic, &|_, _| None).unwrap();
+    assert!(!p.symbols.is_empty());
+    assert!(listed_user_symbols(&p, &no_parts()).is_empty());
 }
 
 #[test]

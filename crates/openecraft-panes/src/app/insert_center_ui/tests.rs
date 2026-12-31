@@ -8,7 +8,7 @@ fn a_preset_the_library_has_no_more_is_not_offered() {
     let macro_lib = MacroLibrary { macros: vec![Macro { name: "Socket".into(), value_sets, ..Default::default() }] };
     let (mut prj, parts_db, center) = (Project::default(), PartsDb::default(), InsertCenter::default());
     let title = |prj: &Project, preset: &str| {
-        let entries = Entries { prj, macro_lib: &macro_lib, parts_db: &parts_db, center: &center, placing: None };
+        let entries = Entries { prj, library: prj, macro_lib: &macro_lib, parts_db: &parts_db, center: &center, placing: None, view: Default::default() };
         entries.entry_texts(&Entry::Preset("Socket".into(), preset.into())).map(|t| t.0)
     };
     assert_eq!((title(&prj, "Triple").as_deref(), title(&prj, "Quad")), (Some("Socket: Triple"), None));
@@ -30,7 +30,7 @@ fn a_click_on_an_entry_is_asked_of_the_window_and_a_favorite_kept_by_the_pane() 
     let (mut catalog, mut unplaced) = (CatalogCache::default(), Default::default());
     let ctx = egui::Context::default();
     let mut draw = |ui: &mut egui::Ui| {
-        let mut st = InsertState { center: &mut center, catalog: &mut catalog, unplaced: &mut unplaced };
+        let mut st = InsertState { center: &mut center, catalog: &mut catalog, unplaced: &mut unplaced, library: &session.prj, room: None, family: None };
         insert_center_pane(&session, &macros, &db, &mut st, None, ui)
     };
     // The first text is the search.
@@ -51,11 +51,11 @@ fn a_favorite_that_is_retired_is_not_offered_until_it_is_taken_back() {
     prj.symbols.push(openecraft_core::symlib::UserSymbol { key: "user:old".into(), name: "Old lamp".into(), retired: true, ..Default::default() });
     let (macros, db, center) = (MacroLibrary::default(), PartsDb::default(), InsertCenter::default());
     let entry = Entry::Symbol("user:old".into());
-    let entries = Entries { prj: &prj, macro_lib: &macros, parts_db: &db, center: &center, placing: None };
+    let entries = Entries { prj: &prj, library: &prj, macro_lib: &macros, parts_db: &db, center: &center, placing: None, view: Default::default() };
     assert!(entries.entry_texts(&entry).is_some() && !entries.offered(&entry));
     assert!(entries.offered(&Entry::Symbol("coil".into())));
     prj.symbols[0].retired = false;
-    let entries = Entries { prj: &prj, macro_lib: &macros, parts_db: &db, center: &center, placing: None };
+    let entries = Entries { prj: &prj, library: &prj, macro_lib: &macros, parts_db: &db, center: &center, placing: None, view: Default::default() };
     assert!(entries.offered(&entry));
 }
 
@@ -75,7 +75,7 @@ impl Kit {
     }
 
     fn draw(&mut self, ui: &mut egui::Ui) -> InsertOut {
-        let mut st = InsertState { center: &mut self.center, catalog: &mut self.catalog, unplaced: &mut self.unplaced };
+        let mut st = InsertState { center: &mut self.center, catalog: &mut self.catalog, unplaced: &mut self.unplaced, library: &self.session.prj, room: None, family: None };
         insert_center_pane(&self.session, &MacroLibrary::default(), &PartsDb::new(Vec::new()), &mut st, None, ui)
     }
 

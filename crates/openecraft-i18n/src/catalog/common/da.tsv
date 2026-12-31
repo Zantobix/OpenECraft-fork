@@ -30,14 +30,19 @@ Add link	Tilføj link
 Add to favorites	Føj til favoritter
 Address	Adresse
 Administrator	Administrator
+Advanced	Avanceret
+After the pieces	Efter delene
+Alignment	Justering
 Aluminium	Aluminium
 Ambient temperature	Omgivelsestemperatur
 Angle	Vinkel
+Appearance	Udseende
 Apply	Anvend
 Approve	Godkend
 Approvers	Godkendere
 Archive	Arkiv
 Area	Område
+As in the project	Som i projektet
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Som på alle websteder modtager serveren, der leverer denne side, din enheds IP-adresse for at kunne svare.
 Aspect	Aspekt
 At rest	I hvile
@@ -47,7 +52,10 @@ Automation	Automatisering
 Aux	Hjælpe
 Average	Middel
 Average illuminance	Middelbelysningsstyrke
+Axis	Akse
 Barrier	Afskærmning
+Basic	Grundlæggende
+Belongs to	Hører til
 Below	Under
 Bill of materials	Stykliste
 Black	Sort
@@ -88,6 +96,7 @@ Catalog id	Katalog-id
 Category	Kategori
 Category; \" / \" separates its levels, e.g. Motors / Star-delta	Kategori; \" / \" adskiller dens niveauer, f.eks. Motorer / Stjerne-trekant
 Centimetre	Centimeter
+Centre	Midte
 Centre point	Centrum
 Centred	Centreret
 Certificates	Certifikater
@@ -112,6 +121,7 @@ Clearance top	Afstand øverst
 Clearances	Afstande
 Client	Bygherre
 Close	Luk
+Closed	Lukket
 Closed: nothing is routed along it	Spærret: intet føres ad den
 Cloudflare Access asks for a sign-in: use Sign in with Cloudflare Access	Cloudflare Access kræver login: brug Log ind med Cloudflare Access
 Code	Kode
@@ -119,6 +129,7 @@ Coding: {}	Kodning: {}
 Coil voltage	Spolespænding
 Collision class	Kollisionsklasse
 Colour	Farve
+Combination	Sammenføj
 Comment	Kommentar
 Commercial data	Kommercielle data
 Compacting the database…	Komprimerer databasen…
@@ -139,6 +150,7 @@ Connection point	Tilslutningspunkt
 Connection point {}	Tilslutningspunkt {}
 Connection points	Tilslutningspunkter
 Connection points: {}	Tilslutningspunkter: {}
+Connection {}	Forbindelse {}
 Connections	Forbindelser
 Connector	Stikforbinder
 Contact image	Kontaktspejl
@@ -163,10 +175,12 @@ Created by	Oprettet af
 Cross reference text	Krydsreferencetekst
 Cross references	Krydsreferencer
 Cross-section	Tværsnit
+Cross-section (mm²)	Tværsnit (mm²)
 Crossing	Krydsning
 Currency	Valuta
 Current	Strøm
 Current (A)	Strøm (A)
+Curve	Kurve
 Custom	Brugerdefineret
 Cutout	Udskæring
 Cutouts	Udskæringer
@@ -174,6 +188,8 @@ DCavg (%)	DCavg (%)
 DWG drawing	DWG-tegning
 DXF drawing	DXF-tegning
 Dark	Mørk
+Dash-dot	Streg-punkt
+Dashed	Stiplet
 Data	Data
 Data portal	Dataportal
 Data type	Datatype
@@ -197,6 +213,7 @@ Device (PV generator) the modules belong to; its parts then count them in the bi
 Device box	Enhedsboks
 Device connection point	Enhedstilslutningspunkt
 Device description	Enhedsbeskrivelse
+Device families	Enhedsfamilier
 Device tag	Enhedsmærkning
 Device tag of the board (default: the next free one)	Printkortets enhedsmærkning (standard: den næste ledige)
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	Apparat, som stativets jordleder går til (jord- eller potentialudligningsskinne); tom: ingen
@@ -218,6 +235,7 @@ Documents	Dokumenter
 Done	Udført
 Door	Dør
 Door cutout	Dørudskæring
+Dotted	Prikket
 Download	Download
 Download the report as an Excel workbook	Download rapporten som Excel-projektmappe
 Downloading {}…	Downloader {}…
@@ -233,9 +251,12 @@ Earth electrode resistance RA (Ω)	Jordelektrodemodstand RA (Ω)
 Edit	Rediger
 Edit cover sheet layout	Rediger forsidens layout
 Editor	Redaktør
+Electrical	Elektrisk
 Electrical engineering	Elektroteknik
 Electrical separation	Elektrisk adskillelse
 Electro-fluid cross reference	Elektro-fluid-krydsreference
+Element	Element
+Ellipse	Ellipse
 Email	E-mail
 Emergency stop	Nødstop
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Tom: standardværdien. Angiv andre værdier, hvor udgaven af standarden, som installationen kontrolleres efter, afviger.
@@ -248,6 +269,7 @@ Equipotential bonding	Potentialudligning
 Error	Fejl
 Errors	Fejl
 Escape route	Flugtvej
+Expert	Ekspert
 Export	Eksport
 Export as CSV…	Eksportér som CSV…
 Export as JSON…	Eksportér som JSON…
@@ -263,6 +285,7 @@ Field cables	Feltkabler
 Field wiring	Feltledningsføring
 File	Filer
 Files	Filer
+Fill	Udfyld
 Fill level	Fyldningsgrad
 Filter	Filter
 Filter circuits…	Filtrer kredse…
@@ -274,6 +297,7 @@ Fit	Tilpas
 Fits	Passer til
 Fitting at the end	Fitting i slutningen
 Fitting at the start	Fitting i starten
+Floor	Bund
 Floor plan	Plantegning
 Fluid device	Fluidenhed
 Fluid device groups	Fluidenhedsgrupper
@@ -307,6 +331,7 @@ Grid	Gitter
 Group	Gruppe
 Group the pages by structure	Gruppér siderne efter struktur
 Groups	Grupper
+Grows with	Vokser med
 Harness	Ledningsnet
 Harness data	Ledningsnetdata
 Harness tag, e.g. -WH1	Ledningsnettets betegnelse, f.eks. -WH1
@@ -320,6 +345,7 @@ Highest short-circuit current	Højeste kortslutningsstrøm
 History	Historik
 Hose no.	Slangenr.
 How faint it is drawn, per cent towards the paper (0: in its own colours)	Hvor svagt den tegnes, procent mod papiret (0: i sine egne farver)
+How many times	Hvor mange gange
 IT system	IT-system
 Identifier	Id
 Identifying letter	Kendebogstav
@@ -337,6 +363,7 @@ Inspection and test report	Eftersyns- og afprøvningsrapport
 Inspector	Kontrollant
 Install	Installér
 Installation	Opstilling
+Installation plan symbol	Installationsplanens symbol
 Installation site	Opstillingssted
 Installer	Installatør
 Insulating floors and walls (kΩ)	Isolerende gulve og vægge (kΩ)
@@ -395,6 +422,8 @@ Limit (%)	Grænse (%)
 Limit of the glare rating	Grænse for blændingsvurderingen
 Limits	Grænser
 Line	Linje
+Line type	Linjetype
+Line width	Linjebredde
 Linear motor	Lineærmotor
 Lines	Linjer
 Link	Link
@@ -459,6 +488,7 @@ Mounting layout	Monteringslayout
 Mounting layout {}	Monteringslayout {}
 Mounting plate	Monteringsplade
 Mounting rail	Monteringsskinne
+Moved out by	Forskudt udad med
 NC contact	Brydekontakt
 NO contact	Sluttekontakt
 Name	Navn
@@ -475,6 +505,7 @@ New group	Ny gruppe
 New installation	Ny installation
 New name	Nyt navn
 New part number	Nyt artikelnummer
+New symbol	Nyt symbol
 Next	Næste
 Next inspection	Næste inspektion
 Next page	Næste side
@@ -543,6 +574,7 @@ Not OK	Ikke OK
 Not a check scheme: {}	Ikke et kontrolskema: {}
 Not a language code: {}	Ikke en sprogkode: {}
 Not a macro file: {}	Ikke en makrofil: {}
+Not a number: {}	Ikke et tal: {}
 Not a settings file: {}	Ikke en indstillingsfil: {}
 Not a symbol id: {}	Ikke et symbol-id: {}
 Not a title block file: {}	Ikke en tegningshovedfil: {}
@@ -561,12 +593,14 @@ Notes	Noter
 Number	Nummer
 Number of cables	Antal kabler
 Number of down conductors (0: as many as the class needs for the walls)	Antal nedledere (0: så mange som klassen kræver for væggene)
+Number of pieces	Antal dele
 Number the sections 1, 2, 3 … on every level first	Nummerér først afsnittene 1, 2, 3 … på hvert niveau
 OK	OK
 Object	Objekt
 Off	Fra
 Older versions of OpenECraft, also those of colleagues, cannot open the upgraded project.	Ældre versioner af OpenECraft, også kollegers, kan ikke åbne det konverterede projekt.
 On	Til
+Once	Én gang
 Only rows containing this text	Kun rækker, der indeholder denne tekst
 Only web and e-mail addresses (http, https, mailto) are links	Kun web- og e-mailadresser (http, https, mailto) er links
 Open	Åben
@@ -576,6 +610,7 @@ OpenECraft	OpenECraft
 OpenECraft comes without warranty. Its calculations and checks support the planning; a qualified person has to verify the results against the standards and regulations that apply.	OpenECraft leveres uden garanti. Dets beregninger og kontroller understøtter projekteringen; en kvalificeret person skal kontrollere resultaterne mod de gældende standarder og forskrifter.
 Opening	Åbning
 Operating pressure	Driftstryk
+Option {}	Indstilling {}
 Option {}: {} is not one of its choices	Indstillingen {}: {} er ikke en af dens valgmuligheder
 Order number	Bestillingsnummer
 Orientation	Retning
@@ -635,6 +670,7 @@ Parts	Artikler
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Artikler (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
 Passed	Godkendt
 Password	Adgangskode
+Per piece	Pr. del
 Phase sequence	Faserækkefølge
 Phases	Faser
 Phone	Telefon
@@ -647,6 +683,7 @@ Place	Plads
 Placed	Placeret
 Placement	Placering
 Placement scheme	Placeringsskema
+Plan symbol	Plansymbol
 Plate on stand-offs	Plade på afstandsbolte
 Plate standoff	Pladeafstandsbolt
 Plinth	Sokkel
@@ -686,6 +723,7 @@ Problems in the files of the project ({}):\n{}	Problemer i projektets filer ({})
 Process engineering	Procesteknik
 Product	Produkt
 Product group	Produktgruppe
+Product series	Produktserie
 Product subgroup	Produktundergruppe
 Product top group	Produkthovedgruppe
 Profile	Profil
@@ -714,6 +752,7 @@ RCD trip current (mA)	HPFI-udløsestrøm (mA)
 RCD trip time (ms)	HPFI-udløsetid (ms)
 RCD trip time at 5 × IΔn (ms)	HPFI-udløsetid ved 5 × IΔn (ms)
 Rack	Rack
+Radius	Radius
 Rail	Skinne
 Range	Område
 Rated current	Mærkestrøm
@@ -753,6 +792,7 @@ Removes the point	Fjerner punktet
 Rename the devices whose letters do not fit the scheme	Omdøb de enheder, hvis bogstaver ikke passer til skemaet
 Renumbers the device tags per structure and identifying letter in schematic order	Nummererer enhedsmærkningerne pr. struktur og kendebogstav i diagramrækkefølge
 Repair	Reparation
+Repeat	Gentag
 Report	Rapport
 Report blocks	Rapportblokke
 Report data and visual inspection	Rapportdata og visuel kontrol
@@ -765,7 +805,6 @@ Required	Påkrævet
 Required illuminance	Krævet belysningsstyrke
 Required uniformity	Krævet jævnhed
 Reserve	Reserve
-Reset filter	Nulstil filter
 Resistor	Modstand
 Resolution	Opløsning
 Responsible for the content	Ansvarlig for indholdet
@@ -803,6 +842,7 @@ Scale	Skala
 Scale of the drawing: 20 for one at 1:20, whose title block is drawn 20 times its size (default: 1)	Tegningens målestok: 20 for en i 1:20, hvis tegningshoved er tegnet 20 gange så stort (standard: 1)
 Scenarios	Scenarier
 Schematic	Diagram
+Schematic symbol	Diagramsymbol
 Screw	Skrue
 Search	Søg
 Search parts	Søg efter artikler
@@ -849,9 +889,12 @@ Single-line diagram	Enstregsdiagram
 Site	Grund
 Site plan	Situationsplan
 Size	Størrelse
+Size (mm)	Størrelse (mm)
 Slot	Slot
 Smallest illuminance	Mindste belysningsstyrke
+Socket outlet	Stikkontakt
 Solenoid not linked	Magnetspole ikke tilknyttet
+Solid	Fuldt optrukket
 Sort by	Sortér efter
 Source	Kilde
 Spare	Reserve
@@ -864,6 +907,7 @@ Started	Startet
 State	Tilstand
 Station	Station
 Status	Status
+Step (mm)	Trin (mm)
 Step {} of the batch ({}) failed, the batch was taken back: {}	Trin {} i batchen ({}) mislykkedes, batchen blev taget tilbage: {}
 Stop	Stop
 Stored scripts	Gemte scripts
@@ -877,6 +921,7 @@ Summary	Resumé
 Supplier	Leverandør
 Supply	Forsyning
 Supply system	Forsyningsnet
+Surge protection	Overspændingsbeskyttelse
 Swing frame	Svingramme
 Symbol	Symbol
 Symbol key	Symbolnøgle
@@ -905,6 +950,7 @@ Test instruments (IEC 61557)	Måleinstrumenter (IEC 61557)
 Tested by	Afprøvet af
 Text	Tekst
 Text height in mm	Teksthøjde i mm
+Text size	Tekststørrelse
 Text to find	Tekst, der skal søges efter
 Texts	Tekster
 The PLC plugin is switched off	PLC-pluginet er slået fra
@@ -938,11 +984,11 @@ The reference point of the plot has no latitude and longitude: the sun cannot be
 The required values are not reached	De krævede værdier nås ikke
 The required values are reached	De krævede værdier nås
 The sign-in was cancelled	Login blev annulleret
-The symbol is placed in the project	Symbolet bruges i projektet
 The template has no parameter {}	Skabelonen har ingen parameter {}
 There is a connection symbol at this point already	Der er allerede et forbindelsessymbol i dette punkt
 Thermal	Termik
 This page sets no cookies, uses no tracking and loads nothing from other servers.	Denne side sætter ingen cookies, bruger ingen sporing og indlæser intet fra andre servere.
+Through	Gennemgående
 Time	Tid
 Title block	Tegningshoved
 Title blocks	Tegningshoveder
@@ -1007,9 +1053,12 @@ VAT ID	Momsnummer
 Value	Værdi
 Variant	Variant
 Variant of the macro (default: its first)	Makroens variant (standard: den første)
+Variant {}	Variant {}
 Version	Version
+Vertical alignment	Lodret justering
 View	Vis
 Viewer	Fremviser
+Visible	Synlig
 Visual inspection	Visuel kontrol
 Voltage	Spænding
 Voltage (V)	Spænding (V)
@@ -1025,6 +1074,7 @@ White	Hvid
 Why the message is accepted	Hvorfor meddelelsen er accepteret
 Width	Bredde
 Width and height must be greater than 0	Bredde og højde skal være større end 0
+Width factor	Breddefaktor
 Window	Vindue
 Wire	Ledning
 Wire colour code {} is used {} times (wires, potentials, wire default)	Ledningsfarvekoden {} bruges {} gange (ledninger, potentialer, standard)
@@ -1040,14 +1090,19 @@ X position in mm (not for a whole page)	X-position i mm (ikke for en hel side)
 Y position in mm, downwards (not for a whole page)	Y-position i mm, nedad (ikke for en hel side)
 Yes	Ja
 Yes / no	Ja / nej
+Zero point	Nulpunkt
 Zs max (Ω)	Zs maks. (Ω)
 access denied	adgang nægtet
+always	altid
 and {} more parts	og {} flere artikler
 approved	godkendt
 bonded	tilsluttet
+built-in	indbygget
 female	hun
 file or folder not found	filen eller mappen blev ikke fundet
 git {} failed: {}	git {} mislykkedes: {}
+is none of	er ingen af
+is one of	er en af
 landscape	liggende
 left	venstre
 male	han
@@ -1063,14 +1118,17 @@ portrait	stående
 rejected	afvist
 removed	fjernet
 right	højre
+saved	gemt
 spare	reserve
 strip {} mm, {}	afisoler {} mm, {}
 the disk is full	disken er fuld
 the file exists already	filen findes allerede
 this is a folder	dette er en mappe
 unknown	ukendt
+white	hvid
 yes	ja
 {} %	{} %
+{} (copy)	{} (kopi)
 {} (spare)	{} (reserve)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} har allerede et monteringsplan {}

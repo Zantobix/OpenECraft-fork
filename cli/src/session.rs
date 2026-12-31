@@ -563,6 +563,8 @@ impl Session {
         // The folder this run hosts takes what it lacks before the project goes.
         self.leave_hosting();
         prj.normalize();
+        // Families and drawings of earlier versions in the form of today (B7.3, B13.11, P22).
+        openecraft_core::families::upgrade::upgrade(&mut prj);
         // Files before the core rows of the cables (plan 2.29, PR 2) get them from their wires, as in the editor's session.
         openecraft_core::line::migrate(&mut prj);
         self.forget_parts_index();

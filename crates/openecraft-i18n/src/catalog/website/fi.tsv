@@ -177,7 +177,6 @@ Contactors, circuit breakers, disconnectors, soft starters, valves	Kontaktorit, 
 Continuous immersion in water, under conditions the manufacturer states	Jatkuva upotus veteen valmistajan määrittelemissä olosuhteissa
 Control cabinets and motors outdoors	Keskuskaapit ja moottorit ulkona
 Control cabinets in production halls	Keskuskaapit tuotantohalleissa
-Control circuit	Ohjausvirtapiiri
 Control circuit devices (IEC 60947-5-1)	Ohjausvirtapiirin kytkinlaitteet (IEC 60947-5-1)
 Control circuit of a star-delta starter with the timer -K4 and the interlocks	Tähti-kolmiokäynnistimen ohjausvirtapiiri aikareleellä -K4 ja lukituksilla
 Control circuit of the pump with the inputs and outputs of the PLC	Pumpun ohjausvirtapiiri PLC:n tuloilla ja lähdöillä
@@ -212,10 +211,8 @@ Create a terminal diagram from a schematic with OpenECraft, the free electrical 
 Create the bill of materials of a control cabinet with OpenECraft: assign parts to the devices and the list sums them, with terminals, cables and panel material.	Luo ohjauskaapin osaluettelo OpenECraftilla: määritä laitteille osat, ja luettelo laskee ne yhteen riviliittimien, kaapelien ja kaappimateriaalin kanssa.
 Cross section inside	Sisäpoikkipinta-ala
 Cross section of the wires and cables	Johtimien ja kaapelien poikkipinta-ala
-Cross-section (mm²)	Poikkipinta-ala (mm²)
 Current the protective device has to trip at	Virta, jolla suojalaitteen on lauettava
 Current-carrying capacity	Kuormitettavuus
-Curve	Käyrä
 Curves B, C and D	Käyrät B, C ja D
 Customers and countries have rules of their own: NFPA 79 in North America, for example, uses red for AC and blue for DC control circuits too, but white for the grounded conductor.	Asiakkailla ja mailla on omia sääntöjään: esimerkiksi Pohjois-Amerikan NFPA 79 käyttää punaista vaihtovirta- ja sinistä tasavirtaohjauspiireissä, mutta valkoista maadoitetulle johtimelle.
 Customers and mechanical designers often ask for drawings in their CAD format. OpenECraft writes its pages as DXF or DWG, and reads such drawings as well.	Asiakkaat ja mekaniikkasuunnittelijat pyytävät usein piirustuksia omassa CAD-muodossaan. OpenECraft kirjoittaa sivunsa DXF- tai DWG-muotoon ja myös lukee tällaisia piirustuksia.

@@ -1,0 +1,1992 @@
+//! The level Expert as the mocks of review R48 draw it (review R49: every mock built as
+//! drawn): each setting of an element with the button "when n" beside it and its rules
+//! "when … → value" opened right under it (Mock R48-2), the parameters as blue-green
+//! labels and the values in bold, the rule in effect green; a rule edited with its
+//! conditions as building blocks (R48-3); the values shown over the drawing
+//! area (R48-1; since P9 in every level: `family::shown_values`); the parameters as a list of variables (R48-1); one overview of the rules as
+//! program text or table with its hints (R48-5); the level asked with sketches when a
+//! family is made (R48-7) and what becomes of what when it is switched (R48-8).
+
+use super::*;
+use crate::app::symbol_editor::Level;
+use egui::Color32;
+use openecraft_core::families::rules::{self as fr, Target};
+use openecraft_parts::bodies::{Join, Values};
+use openecraft_parts::expr::{self, Cmp, Expr};
+use openecraft_parts::rules::{self as pr, Rule};
+use rule_text::{as_text, rule_help, shown_condition, when_tip, shown_formula, stored_condition, stored_formula, RULE_HELP_WIDTH};
+pub use vars::{condition_vars, var_of, variables, Var, VarKind};
+use vars::{stored_value, value_named, value_of};
+
+/// What the Expert parts of the editor keep between frames.
+#[derive(Clone, Debug, Default)]
+pub struct ExpertState {
+    /// The settings whose rules are opened under them (`target/field`).
+    pub open: std::collections::BTreeSet<String>,
+    /// The rule edited in its window (Mock R48-3).
+    pub draft: Option<Draft>,
+    /// What the preview hides is drawn pale on the drawing area (Mock R48-4).
+    pub faded: bool,
+    /// The overview of the rules is open (Mock R48-5).
+    pub overview: bool,
+    /// What the overview shows: the parameter and the element filtered.
+    pub overview_filter: (String, String),
+    /// The level is to be switched down from Expert to this one (Mock R48-8, review R51.16),
+    /// with what becomes of the rules that have no layer.
+    pub switching: Option<Level>,
+    pub drop_rules: bool,
+    /// The rules without a layer while the dialog is open (worked out once).
+    pub switch_list: Vec<(String, Target, Rule, String)>,
+    /// The group of bodies chosen in the structure: its rules are edited.
+    pub group: Option<String>,
+    /// New rules not applied yet that were left for another rule of the window (review
+    /// R52.10): they stay in its list until applied or deleted.
+    pub kept: Vec<Draft>,
+    /// The steps of the rule edited in its window, for Ctrl+Z and Ctrl+Y (review R61.7: a step
+    /// of a condition is undone like every other change): the drafts before and after.
+    pub steps: Vec<Draft>,
+    pub again: Vec<Draft>,
+    /// The condition is being typed: its keys are one step until the field is left.
+    pub typing: bool,
+}
+
+/// The colours of the rules and notes, all from the colour table of the program
+/// (`openecraft_ui::style`, building block B19): names of parameters in the normal text colour
+/// (review R53.5, R54.6: no turquoise), the words of a rule and the rule in effect in the
+/// colours of the states.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Colours {
+    /// A parameter used as a variable: the normal text, in a thin frame.
+    pub name: Color32,
+    /// The words of a rule ("when", "otherwise", "and").
+    pub when: Color32,
+    /// The rule in effect for the preview.
+    pub on_bg: Color32,
+    pub on_fg: Color32,
+    /// An explanation, a warning, an error.
+    pub info_bg: Color32,
+    pub info_line: Color32,
+    pub warn_bg: Color32,
+    pub warn_line: Color32,
+    pub error_bg: Color32,
+    pub error_line: Color32,
+    /// The layers of Advanced.
+    pub layer: Color32,
+}
+
+/// The colours for a dark (`true`) or light theme, with the text colours of egui's theme.
+pub fn colours(dark: bool) -> Colours {
+    let text = if dark { egui::Visuals::dark() } else { egui::Visuals::light() }.strong_text_color();
+    colours_with(dark, text)
+}
+
+fn colours_with(dark: bool, name: Color32) -> Colours {
+    use openecraft_ui::style::{self, Level as L};
+    let e = style::editor_colors(dark);
+    let (info_bg, info_line) = style::note(L::Info, dark);
+    let (warn_bg, warn_line) = style::note(L::Warning, dark);
+    let (error_bg, error_line) = style::note(L::Error, dark);
+    Colours { name, when: e.keyword, on_bg: e.in_effect_fill, on_fg: e.in_effect, info_bg, info_line, warn_bg, warn_line, error_bg, error_line, layer: style::rgb(style::mark::EDITED) }
+}
+
+pub fn cs(ui: &egui::Ui) -> Colours {
+    colours_with(ui.visuals().dark_mode, ui.visuals().strong_text_color())
+}
+
+/// A parameter as a variable: its name in normal text in a thin frame (the mocks' label).
+pub fn param_chip(ui: &mut egui::Ui, name: &str) -> egui::Response {
+    let c = cs(ui);
+    egui::Frame::new()
+        .stroke(Stroke::new(1.0, ui.visuals().widgets.inactive.bg_stroke.color))
+        .corner_radius(3.0)
+        .inner_margin(egui::Margin::symmetric(4, 0))
+        .show(ui, |ui| ui.label(RichText::new(name).monospace().color(c.name)))
+        .inner
+}
+
+/// A word of a rule ("when", "otherwise", "and", "or") in orange.
+pub fn rule_word(ui: &mut egui::Ui, word: &str) -> egui::Response {
+    let c = cs(ui).when;
+    ui.label(RichText::new(word).color(c))
+}
+
+/// The kinds of box of the mocks: an explanation (blue), a warning (yellow), an error (red).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Note {
+    Info,
+    Warn,
+    Error,
+}
+
+/// A box of kind `kind` round what `add` draws, over the width of the pane.
+pub fn note<R>(ui: &mut egui::Ui, kind: Note, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    let c = cs(ui);
+    let (bg, line) = match kind {
+        Note::Info => (c.info_bg, c.info_line),
+        Note::Warn => (c.warn_bg, c.warn_line),
+        Note::Error => (c.error_bg, c.error_line),
+    };
+    egui::Frame::new()
+        .fill(bg)
+        .stroke(Stroke::new(1.0, line))
+        .corner_radius(3.0)
+        .inner_margin(egui::Margin::symmetric(8, 5))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            add(ui)
+        })
+        .inner
+}
+
+/// A text in a box of kind `kind`.
+pub fn note_text(ui: &mut egui::Ui, kind: Note, text: &str) {
+    note(ui, kind, |ui| {
+        ui.add(egui::Label::new(text).wrap());
+    });
+}
+
+// ---------------------------------------------------------------- variables (the parameters: `vars`)
+
+/// What an expression `a op b` that compares a key with 0 tests, the way a key of an older
+/// condition is written (B23: `ip55 != 0` is "IP55 chosen", `ip55 == 0` not): the name of the
+/// parameter, the comparison and the value in words.
+fn key_test(vars: &[Var], a: &Expr, op: Cmp, b: &Expr) -> Option<(String, &'static str, String)> {
+    let (Expr::Name(n), Expr::Num(z)) = (a, b) else { return None };
+    let yes = match op {
+        Cmp::Ne if *z == 0.0 => true,
+        Cmp::Eq if *z == 0.0 => false,
+        _ => return None,
+    };
+    if let Some(v) = var_of(vars, n).filter(|v| v.kind == VarKind::Flag) {
+        return Some((v.shown.clone(), "=", if yes { tr("Yes") } else { tr("No") }.to_string()));
+    }
+    let (v, x) = value_of(vars, n)?;
+    Some((v.shown.clone(), if yes { "=" } else { "!=" }, families::translated(&x)))
+}
+
+/// How many rules of family `key` read variable `v` (the column "in" of Mock R48-1).
+pub fn used_in(prj: &Project, key: &str, v: &Var) -> usize {
+    let vars = std::slice::from_ref(v);
+    let mut n = 0;
+    for (t, _) in fr::targets(prj, key) {
+        for r in fr::of(prj, key, &t) {
+            let reads = |src: &str| expr::parse(src).is_ok_and(|e| e.names().iter().any(|x| var_of(vars, x).is_some() || value_of(vars, x).is_some()));
+            if reads(&r.when) || (r.field != pr::TEXT && r.field != pr::LABEL && r.field != pr::COLOR && reads(&r.value)) {
+                n += 1;
+            }
+        }
+    }
+    n
+}
+
+// ---------------------------------------------------------------- conditions as labels
+
+/// A word of the logic in the editor's language.
+/// And, or, not as written in a condition (`&&`, `||`, `!`, review R50.5).
+fn word(k: usize) -> &'static str {
+    let w = fr::logic_words();
+    [w.0, w.1, w.2][k]
+}
+
+/// And, or, not as words of the language shown (the building blocks, the sentence).
+fn said(k: usize) -> &'static str {
+    let w = fr::logic_names();
+    [w.0, w.1, w.2][k]
+}
+
+/// Condition `when` of family variables `vars` as the mocks show it: the parameters as
+/// labels, the comparison, the values in bold, "and" / "or" in orange; "always" when empty.
+pub fn condition(ui: &mut egui::Ui, vars: &[Var], when: &str) {
+    if when.trim().is_empty() {
+        ui.label(RichText::new(tr("always")).weak());
+        return;
+    }
+    match expr::parse(when) {
+        Ok(e) => show_expr(ui, vars, &e, 0),
+        Err(_) => {
+            let c = cs(ui).error_line;
+            ui.label(RichText::new(when).monospace().color(c));
+        }
+    }
+}
+
+fn op_text(op: Cmp) -> &'static str {
+    match op {
+        Cmp::Eq => "==",
+        Cmp::Ne => "!=",
+        Cmp::Lt => "<",
+        Cmp::Le => "<=",
+        Cmp::Gt => ">",
+        Cmp::Ge => ">=",
+    }
+}
+
+/// [`plain_value`] in the language shown (P14: a value of a built-in family stayed English).
+fn shown_value(e: &Expr) -> Option<String> {
+    plain_value(e).map(|v| families::translated(&v))
+}
+
+fn plain_value(e: &Expr) -> Option<String> {
+    match e {
+        Expr::Name(n) | Expr::Text(n) => Some(n.clone()),
+        Expr::Num(x) => Some(expr::Val::Num(*x).text()),
+        Expr::Neg(x) => match &**x {
+            Expr::Num(v) => Some(expr::Val::Num(-v).text()),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+fn bold(ui: &mut egui::Ui, t: &str) {
+    ui.label(RichText::new(t).strong());
+}
+
+/// `level`: 0 at the top, 1 inside "and", 2 inside "or" (brackets where needed).
+fn show_expr(ui: &mut egui::Ui, vars: &[Var], e: &Expr, level: u8) {
+    ui.spacing_mut().item_spacing.x = 4.0;
+    match e {
+        Expr::And(a, b) => {
+            let wrap = level == 2;
+            if wrap {
+                ui.label("(");
+            }
+            show_expr(ui, vars, a, 1);
+            rule_word(ui, word(0));
+            show_expr(ui, vars, b, 1);
+            if wrap {
+                ui.label(")");
+            }
+        }
+        Expr::Or(a, b) => {
+            let wrap = level == 1;
+            if wrap {
+                ui.label("(");
+            }
+            show_expr(ui, vars, a, 2);
+            rule_word(ui, word(1));
+            show_expr(ui, vars, b, 2);
+            if wrap {
+                ui.label(")");
+            }
+        }
+        Expr::Name(n) => match (var_of(vars, n), value_of(vars, n)) {
+            (Some(v), _) => {
+                param_chip(ui, &v.shown);
+                match v.kind {
+                    VarKind::Flag => {
+                        ui.label("=");
+                        bold(ui, tr("Yes"));
+                    }
+                    VarKind::Choice { .. } => {
+                        ui.label(tr("is set"));
+                    }
+                    VarKind::Number { .. } => {}
+                }
+            }
+            (None, Some((v, x))) => {
+                param_chip(ui, &v.shown);
+                ui.label("=");
+                bold(ui, &x);
+            }
+            _ => {
+                ui.label(RichText::new(n).monospace());
+            }
+        },
+        Expr::Not(x) => match &**x {
+            Expr::Name(n) if var_of(vars, n).is_some() => {
+                let v = var_of(vars, n).cloned().unwrap_or_else(|| vars[0].clone());
+                param_chip(ui, &v.shown);
+                if v.kind == VarKind::Flag {
+                    ui.label("=");
+                    bold(ui, tr("No"));
+                } else {
+                    ui.label(tr("is not set"));
+                }
+            }
+            Expr::Name(n) if value_of(vars, n).is_some() => {
+                let (v, x) = value_of(vars, n).unwrap_or_else(|| (&vars[0], String::new()));
+                param_chip(ui, &v.shown);
+                ui.label("!=");
+                bold(ui, &x);
+            }
+            Expr::In(a, list) => in_list(ui, vars, a, list, true),
+            Expr::Cmp(a, Cmp::Eq, b) => cmp(ui, vars, a, Cmp::Ne, b),
+            other => {
+                rule_word(ui, word(2));
+                ui.label("(");
+                show_expr(ui, vars, other, 0);
+                ui.label(")");
+            }
+        },
+        Expr::Cmp(a, op, b) => cmp(ui, vars, a, *op, b),
+        Expr::In(a, list) => in_list(ui, vars, a, list, false),
+        Expr::Num(_) | Expr::Text(_) | Expr::Neg(_) => {
+            bold(ui, &shown_value(e).unwrap_or_default());
+        }
+        Expr::Op(a, op, b) => {
+            show_expr(ui, vars, a, 1);
+            ui.label(match op {
+                '*' => "*",
+                '/' => "/",
+                '-' => "-",
+                _ => "+",
+            });
+            show_expr(ui, vars, b, 1);
+        }
+    }
+}
+
+fn side(ui: &mut egui::Ui, vars: &[Var], e: &Expr) {
+    match e {
+        Expr::Name(n) if var_of(vars, n).is_some() => {
+            let shown = var_of(vars, n).map(|v| v.shown.clone()).unwrap_or_default();
+            param_chip(ui, &shown);
+        }
+        other => match shown_value(other) {
+            Some(t) => bold(ui, &t),
+            None => show_expr(ui, vars, other, 1),
+        },
+    }
+}
+
+fn cmp(ui: &mut egui::Ui, vars: &[Var], a: &Expr, op: Cmp, b: &Expr) {
+    if let Some((name, op, value)) = key_test(vars, a, op, b) {
+        param_chip(ui, &name);
+        ui.label(op);
+        bold(ui, &value);
+        return;
+    }
+    side(ui, vars, a);
+    ui.label(op_text(op));
+    side(ui, vars, b);
+}
+
+fn in_list(ui: &mut egui::Ui, vars: &[Var], a: &Expr, list: &[Expr], not: bool) {
+    side(ui, vars, a);
+    ui.label(if not { tr("is none of") } else { tr("is one of") });
+    let names: Vec<String> = list.iter().map(|x| shown_value(x).unwrap_or_default()).collect();
+    bold(ui, &names.join(", "));
+}
+
+/// Condition `when` as one sentence in words (the reading aid of Mock R48-3).
+pub fn condition_words(vars: &[Var], when: &str) -> String {
+    if when.trim().is_empty() {
+        return tr("always").to_string();
+    }
+    let Ok(e) = expr::parse(when) else { return when.to_string() };
+    words_of(vars, &e, 0)
+}
+
+fn words_of(vars: &[Var], e: &Expr, level: u8) -> String {
+    let side = |x: &Expr| match x {
+        Expr::Name(n) if var_of(vars, n).is_some() => var_of(vars, n).map(|v| v.shown.clone()).unwrap_or_default(),
+        other => shown_value(other).unwrap_or_else(|| words_of(vars, other, 1)),
+    };
+    match e {
+        Expr::And(a, b) => {
+            let s = format!("{} {} {}", words_of(vars, a, 1), said(0), words_of(vars, b, 1));
+            if level == 2 { format!("({s})") } else { s }
+        }
+        Expr::Or(a, b) => {
+            let s = format!("{} {} {}", words_of(vars, a, 2), said(1), words_of(vars, b, 2));
+            if level == 1 { format!("({s})") } else { s }
+        }
+        Expr::Name(n) => match (var_of(vars, n), value_of(vars, n)) {
+            (Some(v), _) if v.kind == VarKind::Flag => format!("{} = {}", v.shown, tr("Yes")),
+            (Some(v), _) => format!("{} {}", v.shown, tr("is set")),
+            (None, Some((v, x))) => format!("{} = {}", v.shown, families::translated(&x)),
+            _ => families::translated(n),
+        },
+        Expr::Not(x) => match &**x {
+            Expr::Name(n) if var_of(vars, n).is_some_and(|v| v.kind == VarKind::Flag) => format!("{} = {}", side(x), tr("No")),
+            Expr::Name(n) if var_of(vars, n).is_some() => format!("{} {}", side(x), tr("is not set")),
+            Expr::In(a, list) => format!("{} {} {}", side(a), tr("is none of"), list.iter().map(|y| shown_value(y).unwrap_or_default()).collect::<Vec<_>>().join(", ")),
+            other => format!("{} ({})", said(2), words_of(vars, other, 0)),
+        },
+        Expr::Cmp(a, op, b) => match key_test(vars, a, *op, b) {
+            Some((name, op, value)) => format!("{name} {op} {value}"),
+            None => format!("{} {} {}", side(a), if *op == Cmp::Eq { "=" } else { op_text(*op) }, side(b)),
+        },
+        Expr::In(a, list) => format!("{} {} {}", side(a), tr("is one of"), list.iter().map(|y| shown_value(y).unwrap_or_default()).collect::<Vec<_>>().join(", ")),
+        Expr::Op(a, op, b) => format!("{} {op} {}", side(a), side(b)),
+        other => shown_value(other).unwrap_or_default(),
+    }
+}
+
+// ---------------------------------------------------------------- settings and values
+
+/// How the value of a setting is edited (the value field of Mock R48-3, "je nach Art").
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    /// Yes / no (visible).
+    Flag,
+    /// A colour picked.
+    Colour,
+    /// Three numbers, each part may be left out (size, place).
+    Triple([&'static str; 3]),
+    /// Two numbers (moved by, in a drawing).
+    Pair,
+    /// A number or an expression with the variables (how many times, moved out by).
+    Formula,
+    /// A text, `{…}` filled in (label, text).
+    Text,
+    /// One of a few values, each with its title (join, axis, how it repeats).
+    Choice(&'static [(&'static str, &'static str)]),
+}
+
+/// The ways a body is joined (review R50.7).
+/// The axes of a cylinder.
+pub const AXES: [(&str, &str); 3] = [("0", "x"), ("1", "y"), ("2", "z")];
+/// The directions of a connection.
+pub const DIRECTIONS: [(&str, &str); 4] = [("", tr_const!("free")), ("in", tr_const!("Input")), ("out", tr_const!("Output")), ("through", tr_const!("Through"))];
+/// The ways element `t` follows the number, as the element table offers them for its kind
+/// (review R55.5: a connection does not grow).
+pub fn modes_of(t: &Target) -> &'static [(&'static str, &'static str)] {
+    match openecraft_core::families::schema::Schema::builtin().prop(t.kind(), pr::MODE).map(|p| p.value) {
+        Some(openecraft_core::families::schema::ValueType::Choice(list)) => list,
+        _ => &[],
+    }
+}
+
+/// A setting a rule can be put on, with its title and how its value is edited.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Setting {
+    pub field: &'static str,
+    pub title: String,
+    pub kind: Kind,
+}
+
+/// The settings with rules of target `t` in the order of the properties.
+pub fn settings_of(t: &Target, repeated: bool) -> Vec<Setting> {
+    // The title of the description where it has the setting, so that every level names it
+    // the same (B10); its own title where the description has none.
+    let s = |field, title: &'static str, kind| Setting { field, title: tr(described(t, field).map_or(title, |p| p.title)).to_string(), kind };
+    match t {
+        Target::Body(_) => {
+            // Review R50.7: every setting of the body a line of its own, each with "when".
+            let _ = repeated;
+            vec![
+                s(pr::VISIBLE, tr_const!("Visible"), Kind::Flag),
+                s(pr::JOIN, tr_const!("Combination"), Kind::Choice(openecraft_core::families::schema::JOINS)),
+                s(pr::UNCUT, tr_const!("not cut away"), Kind::Flag),
+                s(pr::COLOR, tr_const!("Colour"), Kind::Colour),
+                s(pr::SIZE, tr_const!("Size (mm)"), Kind::Triple(["x", "y", "z"])),
+                s(pr::AXIS, tr_const!("Axis"), Kind::Choice(&AXES)),
+                s(pr::AT, tr_const!("Place (mm)"), Kind::Triple(["x", "y", "z"])),
+                s(pr::RAISE, tr_const!("Moved out by"), Kind::Formula),
+                s(pr::MODE, tr_const!("Repeat"), Kind::Choice(modes_of(t))),
+                s(pr::REPEAT, tr_const!("How many times"), Kind::Formula),
+                s(pr::STEP, tr_const!("Step (mm)"), Kind::Triple(["x", "y", "z"])),
+            ]
+        }
+        // Reviews R50.14, R50.15: every setting of a connection with "when", per piece and
+        // its label with {n} too.
+        Target::Connection(_) => vec![
+            s(pr::VISIBLE, tr_const!("Visible"), Kind::Flag),
+            s(pr::LABEL, tr_const!("Label"), Kind::Text),
+            s(pr::AT, tr_const!("Place (mm)"), Kind::Triple(["x", "y", "z"])),
+            s(pr::MODE, tr_const!("Repeat"), Kind::Choice(modes_of(t))),
+            s(pr::REPEAT, tr_const!("How many times"), Kind::Formula),
+            // Review R57.3: named as at the other levels; the step in the drawings follows it.
+            Setting { field: pr::STEP, title: tr(super::props_ui::VIEW_ROWS[0].1).to_string(), kind: Kind::Triple(["x", "y", "z"]) },
+            s(pr::POTENTIAL, tr_const!("Potential"), Kind::Choice(openecraft_core::families::schema::POTENTIALS)),
+            s(pr::DIRECTION, tr_const!("Direction"), Kind::Choice(&DIRECTIONS)),
+            s(pr::VOLTAGE, tr_const!("Voltage (V)"), Kind::Formula),
+            s(pr::SECTION, tr_const!("Cross-section (mm²)"), Kind::Formula),
+            s(pr::TERMINALS, tr_const!("Conductors per terminal"), Kind::Formula),
+        ],
+        Target::Group(_) => vec![s(pr::VISIBLE, tr_const!("Visible"), Kind::Flag)],
+        // B1.13: the line stub of the plan symbol, seen and where it is.
+        Target::LineStub(_) => vec![s(pr::VISIBLE, tr_const!("Visible"), Kind::Flag), s(pr::AT, tr_const!("Place (mm)"), Kind::Pair)],
+        Target::Element(..) => vec![s(pr::VISIBLE, tr_const!("Visible"), Kind::Flag), s(pr::TEXT, tr_const!("Text"), Kind::Text), s(pr::SHIFT, tr_const!("Moved by (mm)"), Kind::Pair), s(pr::SIZE, tr_const!("Size (factor)"), Kind::Pair), s(pr::COLOR, tr_const!("Colour"), Kind::Colour)],
+        // Review R50.13, B23.7: the zero point by rules, of the model and of a drawing.
+        _ => vec![s(pr::AT, tr_const!("Place (mm)"), if t.of_drawing().is_some() { Kind::Pair } else { Kind::Triple(["x", "y", "z"]) })],
+    }
+}
+
+/// The property of the description that setting `field` of `t` is; none where Expert has a
+/// setting of its own meaning (the size of an element of a drawing is a factor).
+pub fn described(t: &Target, field: &str) -> Option<openecraft_core::families::schema::Prop> {
+    use openecraft_core::families::schema::{ElementKind, Schema};
+    if matches!((t.kind(), field), (ElementKind::Drawn, pr::SIZE)) {
+        return None;
+    }
+    Schema::builtin().prop(t.kind(), field).copied()
+}
+
+/// Colour `c` as it is written and shown (review R51.1, R51.10: `#rrggbb`, no names).
+pub fn colour_name(c: [u8; 3]) -> String {
+    pr::color_text(c)
+}
+
+/// Value `value` of a rule on a setting of kind `kind` as a short text ("#787879", "T 8", "y −11", "Yes").
+pub fn value_text(kind: Kind, value: &str) -> String {
+    match kind {
+        Kind::Flag => if expr::holds(value, &Values::new()) { tr("Yes").to_string() } else { tr("No").to_string() },
+        Kind::Colour => pr::color(value).map(colour_name).unwrap_or_else(|| value.to_string()),
+        Kind::Triple(_) | Kind::Pair => {
+            let (names, parts) = axes(kind, value);
+            names.iter().zip(&parts).filter(|(_, p)| !p.is_empty()).map(|(n, p)| format!("{n} {}", number_text(p))).collect::<Vec<_>>().join(" ")
+        }
+        Kind::Formula => value.to_string(),
+        Kind::Text => format!("„{value}“"),
+        Kind::Choice(list) => list.iter().find(|(k, _)| *k == value.trim()).map_or_else(|| value.to_string(), |(_, t)| tr(t).to_string()),
+    }
+}
+
+/// A part of a value as the language writes it: a number with its decimal separator, a minus
+/// sign as such; a name or a formula as written.
+pub fn number_text(p: &str) -> String {
+    let p = p.trim();
+    let shown = match p.parse::<f64>() {
+        Ok(v) => openecraft_ui::fields::format_number(v, 2),
+        Err(_) => p.to_string(),
+    };
+    shown.replace('-', "−")
+}
+
+/// The value of a new rule on a setting of kind `kind` with the base value `base`.
+pub fn first_value(kind: Kind, base: &str) -> String {
+    match kind {
+        Kind::Flag => if expr::holds(base, &Values::new()) { "nein".into() } else { "ja".into() },
+        Kind::Triple(_) => ";;".into(),
+        Kind::Pair => ";".into(),
+        _ => base.to_string(),
+    }
+}
+
+/// The base value of setting `field` of target `t` of family `key` (what holds where no
+/// rule holds, "otherwise"), written as a rule's value: the one way of every level
+/// (`families::values::base`, B3), a place of the 3D model shown from the zero point.
+/// `prim`: the element of a drawing as it is being edited, read the same way.
+pub fn base_value(prj: &Project, key: &str, t: &Target, field: &str, prim: Option<&Prim>) -> String {
+    let v = match (t, prim) {
+        (Target::Element(..), Some(p)) if field != pr::VISIBLE && !fr::of(prj, key, t).iter().any(|r| r.field == field && r.when.trim().is_empty()) => openecraft_core::symlib::prim_values::get(p, field),
+        _ => families::values::base(prj, key, t, field),
+    }
+    .unwrap_or_default();
+    if field == pr::AT && from_zero(t) {
+        return shifted(prj, key, &v, -1.0);
+    }
+    v
+}
+
+/// Whether a place of target `t` is shown from the zero point of the 3D model.
+fn from_zero(t: &Target) -> bool {
+    matches!(t, Target::Body(_) | Target::Connection(_))
+}
+
+/// Place `v` moved by the zero point of family `key` times `sign`; a part left empty stays empty.
+fn shifted(prj: &Project, key: &str, v: &str, sign: f32) -> String {
+    let zero = families::zero_of(prj, key);
+    v.split(';')
+        .enumerate()
+        .map(|(k, x)| match x.trim().replace(',', ".").parse::<f32>() {
+            Ok(n) => fmt(n + sign * zero.get(k).copied().unwrap_or(0.0)),
+            Err(_) => x.trim().to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+fn fmt(v: f32) -> String {
+    let r = (v * 100.0).round() / 100.0;
+    if r == r.trunc() { format!("{}", r as i64) } else { format!("{r}") }
+}
+
+/// The rules of `rules` on `field` with their place among all of them.
+fn on_field<'a>(rules: &'a [Rule], field: &str) -> Vec<(usize, &'a Rule)> {
+    rules.iter().enumerate().filter(|(_, r)| r.field == field && !(field == pr::VISIBLE && r.when.trim().is_empty())).collect()
+}
+
+/// Of the rules on `field` the place (among all) of the one in effect for `values`.
+pub fn effect(rules: &[Rule], field: &str, values: &Values, domain: &Values) -> Option<usize> {
+    let mine = on_field(rules, field);
+    let whens: Vec<&str> = mine.iter().map(|(_, r)| r.when.as_str()).collect();
+    pr::winner(&whens, values, domain).map(|w| mine[w.index].0)
+}
+
+/// `rules` with the base value of visible set to `value` (a rule without condition, none for yes).
+pub fn with_visible_base(rules: &[Rule], value: &str) -> Vec<Rule> {
+    let mut out: Vec<Rule> = rules.iter().filter(|r| !(r.field == pr::VISIBLE && r.when.trim().is_empty())).cloned().collect();
+    if !expr::holds(value, &Values::new()) {
+        out.insert(0, Rule::new(pr::VISIBLE, "", "nein"));
+    }
+    out
+}
+
+/// `rules` with the one rule on visible turned the other way round (Mock R48-4,
+/// "umdrehen"): the base value becomes the value of the rule, the rule says the other value
+/// when its condition does not hold. `None` where there is not exactly one such rule.
+pub fn turned(rules: &[Rule]) -> Option<Vec<Rule>> {
+    let mine = on_field(rules, pr::VISIBLE);
+    let [(i, r)] = mine.as_slice() else { return None };
+    let base = rules.iter().find(|x| x.field == pr::VISIBLE && x.when.trim().is_empty()).map_or("ja", |x| x.value.as_str());
+    let negated = match expr::parse(&r.when) {
+        Ok(Expr::Not(inner)) => written(&inner),
+        _ => format!("{} ({})", word(2), r.when),
+    };
+    let mut out = rules.to_vec();
+    out[*i] = Rule::new(pr::VISIBLE, &negated, base);
+    Some(with_visible_base(&out, &r.value))
+}
+
+/// Expression `e` written again as text (the words of the editor's language).
+pub fn written(e: &Expr) -> String {
+    let w = |x: &Expr, top: bool| {
+        let s = written(x);
+        if !top && matches!(x, Expr::And(..) | Expr::Or(..)) { format!("({s})") } else { s }
+    };
+    match e {
+        Expr::Num(n) => expr::Val::Num(*n).text(),
+        Expr::Text(t) => format!("\"{t}\""),
+        Expr::Name(n) => fr::written_name(n),
+        Expr::Not(x) => format!("{} {}", word(2), w(x, false)),
+        Expr::Neg(x) => format!("-{}", w(x, false)),
+        Expr::And(a, b) => format!("{} {} {}", w(a, matches!(**a, Expr::And(..))), word(0), w(b, matches!(**b, Expr::And(..)))),
+        Expr::Or(a, b) => format!("{} {} {}", w(a, matches!(**a, Expr::Or(..))), word(1), w(b, matches!(**b, Expr::Or(..)))),
+        Expr::Cmp(a, op, b) => format!("{} {} {}", w(a, false), op_text(*op), w(b, false)),
+        Expr::In(a, list) => format!("{} in ({})", w(a, false), list.iter().map(written).collect::<Vec<_>>().join(", ")),
+        Expr::Op(a, op, b) => format!("{} {op} {}", w(a, false), w(b, false)),
+    }
+}
+
+// ---------------------------------------------------------------- the properties
+
+/// The key under which the rules of setting `field` of `t` are kept open.
+fn open_key(t: &Target, field: &str) -> String {
+    format!("{t:?}/{field}")
+}
+
+/// The properties of target `t` of family `key` at the level Expert (Mock R48-2, R48-4,
+/// R48-6): its heading, a warning where the preview hides it, then each setting with its
+/// base value, "now …" where a rule sets another, and "when n" opening its rules; at the
+/// bottom the explanation. `prim`: the element of a drawing (its text is its base value).
+/// `above`: the settings the window already shows above these rows (the label and position a
+/// connection point has in its drawing), drawn once only.
+#[allow(clippy::too_many_arguments)]
+pub fn properties(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, (heading, what): (&str, &str), values: &Values, prim: Option<&Prim>, above: &[&str], st: &mut ExpertState, edits: &mut Vec<Edit>) {
+    let c = cs(ui);
+    let vars = condition_vars(prj, key);
+    let domain = fr::domain(prj, key);
+    let rules = fr::of(prj, key, t);
+    let body = match t {
+        Target::Body(i) => families::bodies_of(prj, key).get(*i).cloned(),
+        _ => None,
+    };
+    // Review R52.5: an element of a drawing goes on in the list of its settings, without a
+    // heading of its own.
+    if !heading.is_empty() {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new(heading).strong());
+            ui.label(RichText::new(what).weak());
+        });
+    }
+    // Mock R48-4: which rule hides it in the preview; only of what can be hidden (P22d: not the zero point).
+    let visible_base = base_value(prj, key, t, pr::VISIBLE, None);
+    let hiding = effect(&rules, pr::VISIBLE, values, &domain);
+    let shown = hiding.map_or_else(|| expr::holds(&visible_base, values), |i| expr::holds(&rules[i].value, values));
+    if !shown && fr::fields(t).contains(&pr::VISIBLE) {
+        let why = match hiding {
+            Some(i) => {
+                let n = on_field(&rules, pr::VISIBLE).iter().position(|(j, _)| *j == i).map_or(1, |p| p + 1);
+                tr_fmt!("Not seen in this preview: rule {} ({})", n, condition_words(&vars, &rules[i].when))
+            }
+            None => tr("Not seen in this preview: its base value is No").to_string(),
+        };
+        note_text(ui, Note::Warn, &why);
+    }
+    let text_now = match prim {
+        Some(Prim::Text { text, .. }) => Some(text.clone()),
+        _ => None,
+    };
+    let repeated = body.as_ref().is_some_and(|b| bodies::repeat_of(b) == bodies::Repeat::PerCount);
+    // B1, B10: the settings the description has, drawn from it as at the other levels, with
+    // "when" at the right; what it lacks (what a cut cuts, moved out by) below them.
+    let described_rows = t.kind() == openecraft_core::families::schema::ElementKind::Body;
+    if described_rows {
+        body_rows(ui, prj, key, t, values, st, edits);
+    }
+    // What the head above shows is not shown again, but its rules stay at hand (P6): a
+    // button "when" per field of the head, in one line.
+    // Not a field of the drawing's own (P14, R56.9: the step opened the rules of the model).
+    let heads: Vec<_> = settings_of(t, repeated).into_iter().filter(|s| above.contains(&s.field) && openecraft_core::families::values::ruled_in_drawing(t, s.field)).collect();
+    if !heads.is_empty() {
+        ui.add_space(2.0);
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new(tr("Rules of the fields above:")).weak());
+            for s in heads {
+                let editing = st.draft.as_ref().is_some_and(|d| d.target == *t && d.field == s.field);
+                if when_button(ui, (&c, &vars), (&s.title, &on_field(&rules, s.field)), editing).clicked() {
+                    let base = base_value(prj, key, t, s.field, prim);
+                    st.open(Draft::of_field(prj, key, t, s.field, &base));
+                }
+            }
+        });
+    }
+    for s in settings_of(t, repeated) {
+        if above.contains(&s.field) || (s.field == pr::TEXT && text_now.is_none()) || (described_rows && described(t, s.field).is_some()) {
+            continue;
+        }
+        if s.field == pr::AXIS && base_value(prj, key, t, pr::AXIS, None).is_empty() {
+            continue;
+        }
+        // B7.3 (R53.13): the order alone decides what is cut; "not cut away" on a body that is
+        // added, only where older data set it.
+        let join = body.as_ref().map(|b| b.join);
+        let old_uncut = body.as_ref().is_some_and(|b| b.uncut || b.rules.iter().any(|r| r.field == pr::UNCUT));
+        if s.field == pr::UNCUT && (join != Some(Join::Union) || !old_uncut) {
+            continue;
+        }
+        // An element without a colour of its own (a line) has no line Colour.
+        if let (Target::Element(..), pr::COLOR) = (t, s.field) {
+            if base_value(prj, key, t, pr::COLOR, prim).is_empty() {
+                continue;
+            }
+        }
+        let base = match (s.field, &text_now) {
+            (pr::TEXT, Some(x)) => x.clone(),
+            _ => base_value(prj, key, t, s.field, prim),
+        };
+        let mine = on_field(&rules, s.field);
+        let won = effect(&rules, s.field, values, &domain);
+        let editing = st.draft.as_ref().is_some_and(|d| d.target == *t && d.field == s.field);
+        ui.add_space(2.0);
+        // Review R50.5: a line per setting – its title, the base value with its editor, what
+        // a rule makes of it now, "when n" at the right opening the window of its rules –
+        // and under it one short line of its rules, cut where the pane is narrow.
+        // A row of the field set (B9, B10): the title in the column of the labels as at the
+        // other levels, the field, "now", and "when n" at the right.
+        let tip = described(t, s.field).map_or("", |p| tr(p.tip));
+        // The room a row needs is that of what it shows: a value shown as a chip (the element
+        // of a drawing is changed above) is narrower than its field.
+        let chip = s.field == pr::TEXT || t.of_drawing().is_some();
+        let need = if chip { openecraft_ui::fields::FIELD_MIN_WIDTH } else { field_width(ui, t, s.field, s.kind) };
+        openecraft_ui::fields::row_marked(
+            ui,
+            &s.title,
+            tip,
+            need,
+            |ui| {
+                if when_button(ui, (&c, &vars), ("", &mine), editing).clicked() {
+                    st.open(Draft::of_field(prj, key, t, s.field, &base));
+                }
+            },
+            |ui| {
+                let now = won.map(|i| rules[i].value.clone()).filter(|v| *v != base);
+                // The element itself is changed above, with the element (the base values of a
+                // drawing are its own).
+                if chip {
+                    value_chip(ui, s.kind, &base);
+                } else {
+                    // The field takes the room of its column, leaving room for "now".
+                    let room = vec2((ui.available_width() - if now.is_some() { 80.0 } else { 0.0 }).max(need), openecraft_ui::fields::row_height(ui));
+                    if let Some(v) = ui.allocate_ui_with_layout(room, egui::Layout::left_to_right(egui::Align::Center), |ui| base_editor(ui, (t, s.field, s.kind), &base, ("base", 0), (&value_names(&variables(prj, key), t, s.field), &variables(prj, key)))).inner {
+                        set_base(prj, key, t, s.field, &v, edits);
+                    }
+                }
+                if let Some(v) = &now {
+                    ui.label(RichText::new(tr("now")).color(c.on_fg));
+                    value_chip(ui, s.kind, v);
+                }
+            },
+        );
+        // Review R57.3: a field kept per view has the row of the drawings under it, as at the other levels.
+        super::props_ui::drawing_row(ui, prj, key, t, s.field, edits);
+    }
+    // The rule on Visible written the other way round, while its rules are edited.
+    if st.draft.as_ref().is_some_and(|d| d.target == *t && d.field == pr::VISIBLE) {
+        if let Some(turned) = turned(&rules) {
+            ui.horizontal_wrapped(|ui| {
+                ui.add_space(30.0);
+                let other = turned.iter().find(|r| r.field == pr::VISIBLE && !r.when.trim().is_empty()).cloned().unwrap_or_default();
+                let base2 = turned.iter().find(|r| r.field == pr::VISIBLE && r.when.trim().is_empty()).map_or_else(|| tr("Yes").to_string(), |_| tr("No").to_string());
+                ui.label(RichText::new(tr_fmt!("the same: base value {}, „when {} → {}“", base2, condition_words(&vars, &other.when), value_text(Kind::Flag, &other.value))).weak());
+                if ui.link(tr("turn round")).on_hover_text(tr("The same written the other way round: the base value and the rule change places")).clicked() {
+                    edits.push(Edit::Rules(t.clone(), turned.clone()));
+                    st.draft = None;
+                }
+            });
+        }
+    }
+}
+
+/// How the mark of the rules of a setting looks (B10.3): with rules a yellow box with their
+/// number, dark text; without, a pale outline (`weak`); edited in the rule window, a thicker
+/// line in the colour of the rule in effect. Fill, text and line.
+pub fn mark_look(c: &Colours, n: usize, editing: bool, weak: Color32) -> (Color32, Color32, Stroke) {
+    let line = |colour| Stroke::new(if editing { 2.0 } else { 1.0 }, if editing { c.on_fg } else { colour });
+    if n == 0 {
+        (if editing { c.on_bg } else { Color32::TRANSPARENT }, weak, line(weak))
+    } else {
+        (c.when, egui::Visuals::light().strong_text_color(), line(c.when))
+    }
+}
+
+/// The rows of body `i` the description has (B1, B10: as Simple and Advanced draw them, from
+/// `schema` through the fields and `values`), each with rules with what a rule makes of it now
+/// and "when n" at the right (review R50.7); its name, form and group without rules (A-R50.1).
+fn body_rows(ui: &mut egui::Ui, prj: &Project, key: &str, t: &Target, values: &Values, st: &mut ExpertState, edits: &mut Vec<Edit>) {
+    use openecraft_core::families::schema::{ElementKind, Prop, Schema, EXPERT};
+    use openecraft_core::families::values as fv;
+    let schema = Schema::builtin();
+    let (Some(level), Some(view)) = (schema.levels.iter().find(|l| l.rank == EXPERT), schema.view("model")) else { return };
+    let Some(b) = t.index().and_then(|i| families::bodies_of(prj, key).get(i).cloned()) else { return };
+    let c = cs(ui);
+    let rules = fr::of(prj, key, t);
+    let domain = fr::domain(prj, key);
+    let e = super::props_ui::Element { prj, key, target: t.clone(), kind: ElementKind::Body, values, zero: families::zero_of(prj, key), ctx: fv::Context::Always };
+    let mut mark = |ui: &mut egui::Ui, p: &Prop, shown: &str| {
+        let editing = st.draft.as_ref().is_some_and(|d| d.target == *t && d.field == p.key);
+        let base = base_value(prj, key, t, p.key, None);
+        if when_button(ui, (&c, &condition_vars(prj, key)), ("", &on_field(&rules, p.key)), editing).clicked() {
+            st.open(Draft::of_field(prj, key, t, p.key, &base));
+        }
+        let now = effect(&rules, p.key, values, &domain).map(|k| rules[k].value.clone()).filter(|v| !expr::same(v, shown) && !expr::same(v, &base));
+        if let Some(v) = now {
+            let kind = settings_of(t, true).into_iter().find(|s| s.field == p.key).map_or(Kind::Text, |s| s.kind);
+            value_chip(ui, kind, &v);
+            ui.label(RichText::new(tr("now")).color(c.on_fg));
+        }
+    };
+    super::props_ui::element_rows_with(ui, &e, (&schema, level, view), &[fv::NAME], Some(&mut mark), edits);
+    openecraft_ui::fields::row(ui, tr("Form"), "", |ui| ui.label(RichText::new(bodies::kind_text(&openecraft_parts::bodies::Body { repeat: String::new(), grow: String::new(), shift: String::new(), ..b.clone() })).weak()));
+    let rest = [fv::GROUP, pr::VISIBLE, pr::JOIN, pr::UNCUT, pr::SIZE, fv::RADIUS, fv::LENGTH, fv::DEPTH, pr::AT, pr::RAISE, pr::AXIS, pr::COLOR, pr::MODE, pr::REPEAT, pr::STEP];
+    super::props_ui::element_rows_with(ui, &e, (&schema, level, view), &rest, Some(&mut mark), edits);
+}
+
+/// The width the field of setting `field` of `t` of kind `kind` takes in its row (a colour: its field and its #rrggbb).
+pub(super) fn field_width(ui: &egui::Ui, t: &Target, field: &str, kind: Kind) -> f32 {
+    use openecraft_ui::fields;
+    match kind {
+        Kind::Triple(_) => fields::vector_width(ui, 3, field == pr::STEP && t.kind() == openecraft_core::families::schema::ElementKind::Body),
+        Kind::Pair => fields::vector_width(ui, 2, false),
+        Kind::Choice(_) => fields::CHOICE_WIDTH + 10.0,
+        Kind::Colour => ui.spacing().interact_size.x + ui.spacing().item_spacing.x + ui.painter().layout_no_wrap("#000000".into(), egui::TextStyle::Body.resolve(ui.style()), ui.visuals().text_color()).size().x + 4.0,
+        Kind::Flag => 24.0,
+        Kind::Formula | Kind::Text => fields::FIELD_MIN_WIDTH,
+    }
+}
+
+/// The names of the axes of a vector of kind `kind` and the parts of `value` (in Expert and
+/// in the rule window alike).
+fn axes(kind: Kind, value: &str) -> ([&'static str; 3], Vec<String>) {
+    let (n, names) = if let Kind::Triple(x) = kind { (3, x) } else { (2, ["x", "y", ""]) };
+    let r = Rule::new("", "", value);
+    (names, (0..n).map(|k| r.part(k).unwrap_or("").trim().to_string()).collect())
+}
+
+/// The editor of a value of kind `kind` of setting `field` of `t` (a base value or the
+/// value of a rule): the colour picker, a choice yes / no, fields per axis (empty: kept), a
+/// field of a text or a formula; what it was changed to. Every field that takes a name or a
+/// formula offers `offer` below it while it is edited (R55.4: the label of a connection too).
+pub(super) fn base_editor(ui: &mut egui::Ui, (t, field, kind): (&Target, &str, Kind), value: &str, salt: (&str, usize), (offer, vars): (&[(String, String)], &[Var])) -> Option<String> {
+    if !vars.is_empty() {
+        return base_editor(ui, (t, field, kind), &shown_formula(vars, kind, value), salt, (offer, &[])).map(|v| stored_formula(vars, kind, &v));
+    }
+    use openecraft_ui::fields;
+    let id = ui.make_persistent_id(("symed_expert_value", format!("{t:?}"), field, salt));
+    // The fields of the field set (B9), the same as at the other levels.
+    match kind {
+        Kind::Flag => {
+            let mut on = expr::holds(value, &Values::new());
+            fields::yes_no(ui, &mut on).then(|| if on { "ja".to_string() } else { "nein".to_string() })
+        }
+        Kind::Colour => {
+            let mut c = pr::color(value).unwrap_or([255, 255, 255]);
+            fields::colour(ui, &mut c).then(|| pr::color_text(c))
+        }
+        Kind::Triple(_) | Kind::Pair => {
+            let (names, mut parts) = axes(kind, value);
+            let n = parts.len();
+            // Reviews R52.3, R55.5: a part also with names (width, piece …), as in Advanced.
+            let named: Vec<(String, String)> = offer.iter().filter(|(n, _)| n != "count").cloned().collect();
+            let spec = fields::Number { decimals: 2, step: 1.0, ..Default::default() };
+            fields::vector_parts(ui, id, &mut parts, &names[..n], &spec, &named).then(|| parts.join("; "))
+        }
+        // A plain number (or none yet) of a setting the description has as a number: its number
+        // field, as at the other levels; an expression stays a text.
+        Kind::Formula if value.trim().is_empty() || value.trim().parse::<f64>().is_ok() => match described(t, field).filter(|p| matches!(p.value, openecraft_core::families::schema::ValueType::Number { .. } | openecraft_core::families::schema::ValueType::Integer { .. })) {
+            // Not set yet: the number field shows the least or the standard of the description.
+            Some(p) if offer.is_empty() || value.trim().is_empty() => {
+                let mut v = value.trim().to_string();
+                super::props_ui::field(ui, &p, &[], openecraft_core::families::schema::EXPERT, &mut v).then_some(v)
+            }
+            // A number that may be a name or a formula too: typed or chosen below it.
+            Some(p) => {
+                let mut v = value.trim().to_string();
+                fields::named_part(ui, id, &mut v, &super::props_ui::spec_of(&p), offer, ui.available_width().max(80.0)).then_some(v)
+            }
+            None => text_field(ui, id, value, ui.available_width().max(80.0), offer, false),
+        },
+        Kind::Formula | Kind::Text => {
+            let w = ui.available_width().max(80.0);
+            text_field(ui, id, value, w, offer, kind == Kind::Text)
+        }
+        Kind::Choice(list) => {
+            let mut now = value.trim().to_string();
+            let shown: Vec<(String, String)> = list.iter().map(|(k, t)| (k.to_string(), tr(t).to_string())).collect();
+            fields::choice(ui, id, &mut now, &shown).then_some(now)
+        }
+    }
+}
+
+/// A text field kept while it is typed: what it was changed to when it loses the focus or a
+/// name offered below it (`names`, as `{name}` in a text that fills names in: `braces`) is
+/// chosen.
+fn text_field(ui: &mut egui::Ui, id: egui::Id, now: &str, width: f32, names: &[(String, String)], braces: bool) -> Option<String> {
+    let mut text = ui.data(|d| d.get_temp::<String>(id)).unwrap_or_else(|| now.to_string());
+    let typed = text.clone();
+    let (r, pick) = openecraft_ui::fields::listed(ui, id, names, openecraft_ui::fields::typed_name(&typed, braces), |ui| openecraft_ui::fields::line(ui, &mut text, width, ""));
+    if r.changed() {
+        ui.data_mut(|d| d.insert_temp(id, text.clone()));
+    }
+    if let Some(n) = pick {
+        ui.data_mut(|d| d.remove::<String>(id));
+        return Some(openecraft_ui::fields::with_name(&text, &n, braces));
+    }
+    let open: Option<egui::Rect> = ui.data(|d| d.get_temp(id.with("suggested")));
+    if r.lost_focus() && open.is_none() {
+        ui.data_mut(|d| d.remove::<String>(id));
+        if text != now {
+            return Some(text);
+        }
+    }
+    None
+}
+
+/// Sets the base value of setting `field` of target `t` to `value` the one way of every level
+/// (`Edit::Property` in the context always, B3); a part left empty keeps its value. The label
+/// of a connection is renamed with what refers to it (B8 `rename_connection`); the text of an
+/// element and the place of a line stub are changed where they are drawn (the caller).
+pub(super) fn set_base(prj: &Project, key: &str, t: &Target, field: &str, value: &str, edits: &mut Vec<Edit>) {
+    match (t, field) {
+        (Target::Connection(i), pr::LABEL) => {
+            if let Some(c) = families::connections_of(prj, key).get(*i) {
+                edits.push(Edit::RenameConnection(c.name.clone(), value.to_string()));
+            }
+        }
+        (Target::Element(..) | Target::LineStub(_), _) if field != pr::VISIBLE => {}
+        _ => {
+            let value = if field == pr::AT && from_zero(t) { shifted(prj, key, value, 1.0) } else { value.to_string() };
+            edits.push(Edit::Property(t.clone(), field.to_string(), value, families::values::Context::Always));
+        }
+    }
+}
+
+// ---------------------------------------------------------------- the rule window
+
+/// How a condition compares (Mock R48-3, per kind of parameter).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Compare {
+    Is,
+    IsNot,
+    Less,
+    AtMost,
+    More,
+    AtLeast,
+    OneOf,
+    NoneOf,
+    Set,
+    NotSet,
+}
+
+impl Compare {
+    pub fn title(self) -> String {
+        match self {
+            Compare::Is => format!("== {}", tr("equal")),
+            Compare::IsNot => format!("!= {}", tr("not equal")),
+            Compare::Less => format!("< {}", tr("less")),
+            Compare::AtMost => format!("<= {}", tr("at most")),
+            Compare::More => format!("> {}", tr("more")),
+            Compare::AtLeast => format!(">= {}", tr("at least")),
+            Compare::OneOf => tr("is one of").to_string(),
+            Compare::NoneOf => tr("is none of").to_string(),
+            Compare::Set => tr("is set").to_string(),
+            Compare::NotSet => tr("is not set").to_string(),
+        }
+    }
+
+    fn short(self) -> String {
+        match self {
+            Compare::Is => "==".into(),
+            Compare::IsNot => "!=".into(),
+            Compare::Less => "<".into(),
+            Compare::AtMost => "<=".into(),
+            Compare::More => ">".into(),
+            Compare::AtLeast => ">=".into(),
+            other => other.title(),
+        }
+    }
+}
+
+/// The comparisons a variable of kind `kind` offers (the help of Mock R48-3).
+pub fn compares(kind: &VarKind) -> Vec<Compare> {
+    match kind {
+        VarKind::Choice { at_most: true } => vec![Compare::Is, Compare::IsNot, Compare::OneOf, Compare::NoneOf, Compare::Set, Compare::NotSet],
+        VarKind::Choice { at_most: false } => vec![Compare::Is, Compare::IsNot, Compare::OneOf, Compare::NoneOf],
+        VarKind::Flag => vec![Compare::Is],
+        VarKind::Number { .. } => vec![Compare::Is, Compare::IsNot, Compare::Less, Compare::AtMost, Compare::More, Compare::AtLeast],
+    }
+}
+
+/// A condition as a building block: parameter, comparison, values (of a choice; yes / no
+/// as "ja" / "nein") or a number.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Block {
+    pub var: String,
+    pub cmp: Compare,
+    pub values: Vec<String>,
+    pub number: String,
+}
+
+/// A line of the conditions: a block, or a group of lines with "all" or "one" of its own,
+/// as deep as wanted (review R50.8: and / or nested freely, the brackets drawn as frames).
+#[derive(Clone, Debug, PartialEq)]
+pub enum Line {
+    One(Block),
+    Group(bool, Vec<Line>),
+    /// A group that must not hold, `!( … )` (review R52.2: what the text says can be clicked).
+    Not(bool, Vec<Line>),
+}
+
+/// Lines `lines` joined by "and" (`all`) or "or", written as a condition (`None`: they say
+/// nothing yet); `inner`: in brackets where it is more than one.
+pub fn lines_text(vars: &[Var], all: bool, lines: &[Line], inner: bool) -> Option<String> {
+    let parts: Vec<String> = lines
+        .iter()
+        .filter_map(|l| match l {
+            Line::One(b) => block_text(vars, b),
+            Line::Group(a, ls) => lines_text(vars, *a, ls, true),
+            Line::Not(a, ls) => lines_text(vars, *a, ls, false).map(|t| format!("{}({t})", word(2))),
+        })
+        .collect();
+    match parts.len() {
+        0 => None,
+        1 => parts.into_iter().next(),
+        _ if inner => Some(format!("({})", parts.join(&format!(" {} ", word(if all { 0 } else { 1 }))))),
+        _ => Some(parts.join(&format!(" {} ", word(if all { 0 } else { 1 })))),
+    }
+}
+
+/// The rule edited in its window (Mock R48-3; review R50.8: the window of all rules of a
+/// setting, opened by "when n").
+#[derive(Clone, Debug, PartialEq)]
+pub struct Draft {
+    pub target: Target,
+    /// The rule replaced (its place among all rules of the target); none: a new one.
+    pub index: Option<usize>,
+    pub field: String,
+    /// "all" (`true`) or "one" of the lines.
+    pub all: bool,
+    pub lines: Vec<Line>,
+    /// The condition as an expression: what the blocks write, or typed (then the blocks
+    /// are made from it where they can say it).
+    pub when: String,
+    pub value: String,
+    /// What the window is called ("Rules for Frame › Size").
+    pub title: String,
+    /// The condition is written as text, not clicked (review R51.5: one of the two shown).
+    pub text: bool,
+}
+
+impl Draft {
+    /// The draft of rule `r` (at place `index` of the rules of `t`) of family `key`.
+    pub fn of(prj: &Project, key: &str, t: &Target, index: Option<usize>, r: &Rule) -> Draft {
+        let vars = variables(prj, key);
+        let (all, lines) = blocks_of(&vars, &r.when).unwrap_or((true, Vec::new()));
+        let name = families::translated(&fr::target_name(prj, key, t));
+        let field = settings_of(t, true).into_iter().find(|s| s.field == r.field).map_or_else(|| fr::field_title(&r.field), |s| s.title);
+        Draft { target: t.clone(), index, field: r.field.clone(), all, lines, when: r.when.clone(), value: r.value.clone(), title: tr_fmt!("Rules for {} › {}", name, field), text: blocks_of(&vars, &r.when).is_none() }
+    }
+
+    /// The window of the rules of setting `field` of `t` (review R50.8): the first rule
+    /// edited, or a new one where there is none yet.
+    pub fn of_field(prj: &Project, key: &str, t: &Target, field: &str, base: &str) -> Draft {
+        let rules = fr::of(prj, key, t);
+        let kind = settings_of(t, true).into_iter().find(|s| s.field == field).map_or(Kind::Text, |s| s.kind);
+        match on_field(&rules, field).first() {
+            Some((i, r)) => Draft::of(prj, key, t, Some(*i), r),
+            None => Draft::of(prj, key, t, None, &Rule::new(field, "", &first_value(kind, base))),
+        }
+    }
+
+    /// The condition the blocks write.
+    pub fn written(&self, vars: &[Var]) -> String {
+        lines_text(vars, self.all, &self.lines, false).unwrap_or_default()
+    }
+}
+
+/// Whether draft `d` has at most one condition clicked as a block (B23.6: what Advanced edits
+/// in the rule window, one value of one parameter).
+pub fn one_condition(d: &Draft) -> bool {
+    !d.text && d.lines.len() <= 1 && d.lines.iter().all(|l| matches!(l, Line::One(_)))
+}
+
+/// Whether draft `d` says something else than the rule of `mine` (the rules of its setting
+/// with their places) it edits: a new rule, another value, or a condition of another meaning
+/// (the same condition written another way, `! (pin)` clicked as `!pin`, is no change).
+pub fn draft_changed(mine: &[(usize, Rule)], d: &Draft) -> bool {
+    d.index.is_none() || mine.iter().find(|(i, _)| Some(*i) == d.index).is_none_or(|(_, r)| !expr::same(&r.when, &d.when) || r.value != d.value)
+}
+
+/// Block `b` as a condition (`None`: it says nothing yet).
+pub fn block_text(vars: &[Var], b: &Block) -> Option<String> {
+    let v = vars.iter().find(|v| v.name == b.var)?;
+    // Review R51.8: the number of the device is `count` whatever the family calls it.
+    let name = if matches!(v.kind, VarKind::Number { .. }) { "count".to_string() } else { fr::written_name(&v.name) };
+    let vals = |list: &[String]| list.iter().map(|x| fr::written_text(stored_value(v, x))).collect::<Vec<_>>().join(", ");
+    Some(match (&v.kind, b.cmp) {
+        (VarKind::Flag, _) => if b.values.first().is_some_and(|x| x == "nein") { format!("{} {name}", word(2)) } else { name },
+        (VarKind::Choice { .. }, Compare::Set) => name,
+        (VarKind::Choice { .. }, Compare::NotSet) => format!("{} {name}", word(2)),
+        (VarKind::Choice { .. }, Compare::OneOf) if !b.values.is_empty() => format!("{name} in ({})", vals(&b.values)),
+        (VarKind::Choice { .. }, Compare::NoneOf) if !b.values.is_empty() => format!("{} ({name} in ({}))", word(2), vals(&b.values)),
+        (VarKind::Choice { .. }, Compare::Is | Compare::IsNot) => format!("{name} {} {}", if b.cmp == Compare::Is { "==" } else { "!=" }, fr::written_text(stored_value(v, b.values.first()?))),
+        (VarKind::Number { .. }, cmp) => {
+            let n = b.number.trim();
+            if n.is_empty() {
+                return None;
+            }
+            format!("{name} {} {n}", cmp.short())
+        }
+        _ => return None,
+    })
+}
+
+/// The blocks a condition is made of where it can be said so: lines joined by "and" or
+/// "or", each a comparison of a parameter or a group of lines joined the other way, as deep
+/// as the brackets go (review R50.8).
+pub fn blocks_of(vars: &[Var], when: &str) -> Option<(bool, Vec<Line>)> {
+    if when.trim().is_empty() {
+        return Some((true, Vec::new()));
+    }
+    let e = expr::parse(when).ok()?;
+    match line_of(vars, &e)? {
+        Line::Group(all, lines) => Some((all, lines)),
+        one => Some((true, vec![one])),
+    }
+}
+
+fn line_of(vars: &[Var], e: &Expr) -> Option<Line> {
+    if let Some(b) = block_of(vars, e) {
+        return Some(Line::One(b));
+    }
+    let all = match e {
+        Expr::And(..) => true,
+        Expr::Or(..) => false,
+        Expr::Not(x) => {
+            return Some(match line_of(vars, x)? {
+                Line::Group(all, lines) => Line::Not(all, lines),
+                one => Line::Not(true, vec![one]),
+            })
+        }
+        _ => return None,
+    };
+    let mut parts = Vec::new();
+    chain(e, all, &mut parts);
+    let lines: Option<Vec<Line>> = parts.into_iter().map(|x| line_of(vars, x)).collect();
+    Some(Line::Group(all, lines?))
+}
+
+fn chain<'a>(e: &'a Expr, and: bool, out: &mut Vec<&'a Expr>) {
+    match (e, and) {
+        (Expr::And(a, b), true) | (Expr::Or(a, b), false) => {
+            chain(a, and, out);
+            chain(b, and, out);
+        }
+        _ => out.push(e),
+    }
+}
+
+fn block_of(vars: &[Var], e: &Expr) -> Option<Block> {
+    let b = |v: &Var, cmp, values: Vec<String>, number: String| Some(Block { var: v.name.clone(), cmp, values, number });
+    match e {
+        Expr::Name(n) => match (var_of(vars, n), value_of(vars, n)) {
+            (Some(v), _) if v.kind == VarKind::Flag => b(v, Compare::Is, vec!["ja".into()], String::new()),
+            (Some(v), _) if matches!(v.kind, VarKind::Choice { .. }) => b(v, Compare::Set, Vec::new(), String::new()),
+            (None, Some((v, x))) => b(v, Compare::Is, vec![x], String::new()),
+            _ => None,
+        },
+        Expr::Not(x) => match &**x {
+            Expr::Name(n) => match (var_of(vars, n), value_of(vars, n)) {
+                (Some(v), _) if v.kind == VarKind::Flag => b(v, Compare::Is, vec!["nein".into()], String::new()),
+                (Some(v), _) if matches!(v.kind, VarKind::Choice { .. }) => b(v, Compare::NotSet, Vec::new(), String::new()),
+                (None, Some((v, x))) => b(v, Compare::IsNot, vec![x], String::new()),
+                _ => None,
+            },
+            Expr::In(a, list) => {
+                let mut out = block_of(vars, &Expr::In(a.clone(), list.clone()))?;
+                out.cmp = Compare::NoneOf;
+                Some(out)
+            }
+            _ => None,
+        },
+        Expr::Cmp(a, op, rhs) => {
+            let Expr::Name(n) = &**a else { return None };
+            let v = var_of(vars, n)?;
+            let val = plain_value(rhs)?;
+            match &v.kind {
+                VarKind::Choice { .. } => {
+                    let cmp = match op {
+                        Cmp::Eq => Compare::Is,
+                        Cmp::Ne => Compare::IsNot,
+                        _ => return None,
+                    };
+                    let x = value_named(v, &val)?;
+                    b(v, cmp, vec![x], String::new())
+                }
+                VarKind::Number { .. } => {
+                    let cmp = match op {
+                        Cmp::Eq => Compare::Is,
+                        Cmp::Ne => Compare::IsNot,
+                        Cmp::Lt => Compare::Less,
+                        Cmp::Le => Compare::AtMost,
+                        Cmp::Gt => Compare::More,
+                        Cmp::Ge => Compare::AtLeast,
+                    };
+                    b(v, cmp, Vec::new(), val)
+                }
+                VarKind::Flag => None,
+            }
+        }
+        Expr::In(a, list) => {
+            let Expr::Name(n) = &**a else { return None };
+            let v = var_of(vars, n)?;
+            let values: Option<Vec<String>> = list.iter().map(|x| plain_value(x).and_then(|y| value_named(v, &y))).collect();
+            b(v, Compare::OneOf, values?, String::new())
+        }
+        _ => None,
+    }
+}
+
+/// A new block of the first variable.
+fn new_block(vars: &[Var]) -> Block {
+    let v = vars.first();
+    Block {
+        var: v.map(|v| v.name.clone()).unwrap_or_default(),
+        cmp: Compare::Is,
+        values: match v.map(|v| &v.kind) {
+            Some(VarKind::Flag) => vec!["ja".into()],
+            Some(VarKind::Choice { .. }) => v.and_then(|v| v.values.first().cloned()).into_iter().collect(),
+            _ => Vec::new(),
+        },
+        number: match v.map(|v| &v.kind) {
+            Some(VarKind::Number { min, .. }) => format!("{min}"),
+            _ => String::new(),
+        },
+    }
+}
+
+/// The line of block `b` (its parameter, comparison and value) in the rule window; whether
+/// it is to be taken away.
+fn block_ui(ui: &mut egui::Ui, vars: &[Var], b: &mut Block, id: egui::Id) -> bool {
+    let mut gone = false;
+    // B9.1: the one field of a choice for the parameter, the comparison and the value.
+    let mut var = b.var.clone();
+    let list: Vec<(String, String)> = vars.iter().map(|v| (v.name.clone(), v.shown.clone())).collect();
+    if openecraft_ui::fields::choice(ui, id.with("var"), &mut var, &list) {
+        if let Some(v) = vars.iter().find(|v| v.name == var) {
+            *b = Block { var: v.name.clone(), ..new_block(std::slice::from_ref(v)) };
+        }
+    }
+    let Some(v) = vars.iter().find(|v| v.name == b.var).cloned() else { return true };
+    let offered = compares(&v.kind);
+    if !offered.contains(&b.cmp) {
+        b.cmp = offered[0];
+    }
+    if offered.len() > 1 {
+        let list: Vec<(Compare, String)> = offered.iter().map(|c| (*c, c.title().to_string())).collect();
+        openecraft_ui::fields::choice_of_width(ui, id.with("cmp"), &mut b.cmp, &list, 110.0);
+    } else {
+        ui.label("=");
+    }
+    match (&v.kind, b.cmp) {
+        (VarKind::Flag, _) => {
+            let yes = b.values.first().is_none_or(|x| x != "nein");
+            if ui.add(egui::Button::selectable(yes, tr("Yes"))).clicked() {
+                b.values = vec!["ja".into()];
+            }
+            if ui.add(egui::Button::selectable(!yes, tr("No"))).clicked() {
+                b.values = vec!["nein".into()];
+            }
+        }
+        (VarKind::Choice { .. }, Compare::Set | Compare::NotSet) => {}
+        (VarKind::Choice { .. }, Compare::OneOf | Compare::NoneOf) => {
+            // The values as small labels with a cross, a choice to add one more.
+            let mut drop = None;
+            for (k, x) in b.values.iter().enumerate() {
+                egui::Frame::new().stroke(Stroke::new(1.0, ui.visuals().widgets.inactive.bg_stroke.color)).corner_radius(8.0).inner_margin(egui::Margin::symmetric(6, 1)).show(ui, |ui| {
+                    ui.label(x);
+                    if ui.small_button("×").clicked() {
+                        drop = Some(k);
+                    }
+                });
+            }
+            if let Some(k) = drop {
+                b.values.remove(k);
+            }
+            let rest: Vec<(String, String)> = v.values.iter().filter(|x| !b.values.contains(x)).map(|x| (x.clone(), x.clone())).collect();
+            let mut more = String::new();
+            if !rest.is_empty() && openecraft_ui::fields::choice_of_width(ui, id.with("more"), &mut more, &rest, 28.0) {
+                b.values.push(more);
+            }
+        }
+        (VarKind::Choice { .. }, _) => {
+            let mut now = b.values.first().cloned().unwrap_or_default();
+            let list: Vec<(String, String)> = v.values.iter().map(|x| (x.clone(), x.clone())).collect();
+            if openecraft_ui::fields::choice(ui, id.with("val"), &mut now, &list) {
+                b.values = vec![now];
+            }
+        }
+        // Review R53.11: a number of pieces is a whole number in its range (B9.1: the field
+        // of its kind of value).
+        (VarKind::Number { min, max }, _) => {
+            let (lo, hi) = (i64::from(*min), i64::from((*max).max(*min)));
+            let mut n = openecraft_ui::fields::parse_number(&b.number).map_or(lo, |x| x.round() as i64).clamp(lo, hi);
+            if openecraft_ui::fields::integer(ui, &mut n, Some(lo), Some(hi)) || b.number.trim() != n.to_string() {
+                b.number = n.to_string();
+            }
+        }
+    }
+    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        if icons::button(ui, Icon::Close, tr("Take the condition away")).clicked() {
+            gone = true;
+        }
+    });
+    gone
+}
+
+/// The join between line `k - 1` and line `k` of lines joined by `all` switched (review
+/// R51.7): of two lines the whole join, else the two lines become a group in brackets joined
+/// the other way (`a && b && c` → `a && (b || c)`).
+pub fn switch_join(all: &mut bool, lines: &mut Vec<Line>, k: usize) {
+    if k == 0 || k >= lines.len() {
+        return;
+    }
+    if lines.len() == 2 {
+        *all = !*all;
+        return;
+    }
+    let b = lines.remove(k);
+    let a = lines.remove(k - 1);
+    lines.insert(k - 1, Line::Group(!*all, vec![a, b]));
+}
+
+/// Group `k` of lines joined by `all` without its brackets: its lines taken into the lines
+/// around it (review R51.7).
+pub fn unwrap_group(lines: &mut Vec<Line>, k: usize) {
+    if let Some(Line::Group(_, inner)) = lines.get(k).cloned() {
+        lines.splice(k..=k, inner);
+    }
+}
+
+/// The word joining a line to the one above as a button: a click switches it between
+/// `&&` and `||` (review R51.7).
+fn join_button(ui: &mut egui::Ui, all: bool, k: usize) -> bool {
+    if k == 0 {
+        ui.add_sized([44.0, 18.0], egui::Label::new(""));
+        return false;
+    }
+    let c = cs(ui).when;
+    let text = RichText::new(format!("{} {}", word(if all { 0 } else { 1 }), said(if all { 0 } else { 1 }))).color(c).strong();
+    ui.add_sized([44.0, 18.0], egui::Button::new(text)).on_hover_text(tr("Switch between „and“ (&&) and „or“ (||); with more lines these two get brackets")).clicked()
+}
+
+/// The lines `lines` joined by `all` in the rule window, a group as a frame with its
+/// brackets (reviews R50.8, R51.7), as deep as wanted; each join switches on its own.
+/// `single`: Advanced (B23.6), one line only, without joins and brackets.
+fn lines_ui(ui: &mut egui::Ui, vars: &[Var], (all, lines): (&mut bool, &mut Vec<Line>), id: egui::Id, single: bool) {
+    let c = cs(ui);
+    let joined = *all;
+    let mut drop: Option<usize> = None;
+    let mut switch: Option<usize> = None;
+    let mut unwrap: Option<usize> = None;
+    let mut wrap: Option<usize> = None;
+    let mut negate: Option<usize> = None;
+    for (k, line) in lines.iter_mut().enumerate() {
+        let id = id.with(k);
+        let neg = matches!(line, Line::Not(..));
+        match line {
+            Line::One(b) => {
+                ui.horizontal(|ui| {
+                    if single {
+                        // One condition: the block alone, it cannot be taken away.
+                        block_ui(ui, vars, b, id);
+                        return;
+                    }
+                    if join_button(ui, joined, k) {
+                        switch = Some(k);
+                    }
+                    if ui.small_button("( )").on_hover_text(tr("Put this condition in brackets with one more, joined the other way")).clicked() {
+                        wrap = Some(k);
+                    }
+                    if block_ui(ui, vars, b, id) {
+                        drop = Some(k);
+                    }
+                });
+            }
+            Line::Group(inner_all, inner) | Line::Not(inner_all, inner) => {
+                ui.horizontal_top(|ui| {
+                    if join_button(ui, joined, k) {
+                        switch = Some(k);
+                    }
+                    // Review R52.2: a group may be negated, `!( … )`.
+                    let text = RichText::new(format!("{} {}", word(2), said(2))).color(if neg { c.when } else { ui.visuals().weak_text_color() });
+                    if ui.add(egui::Button::selectable(neg, text)).on_hover_text(tr("The brackets must not hold („not“, !)")).clicked() {
+                        negate = Some(k);
+                    }
+                    // The bracket: a frame with brackets of the colour of the words of rules.
+                    egui::Frame::new().stroke(Stroke::new(1.0, ui.visuals().weak_text_color())).corner_radius(4.0).inner_margin(egui::Margin { left: 4, right: 6, top: 4, bottom: 4 }).show(ui, |ui| {
+                        ui.horizontal_top(|ui| {
+                            ui.label(RichText::new("(").size(20.0).color(c.when));
+                            ui.vertical(|ui| {
+                                lines_ui(ui, vars, (inner_all, inner), id, false);
+                                ui.horizontal(|ui| {
+                                    ui.label(RichText::new(")").size(20.0).color(c.when));
+                                    if !neg && ui.small_button(tr("Remove brackets")).on_hover_text(tr("The lines of the brackets join the lines around them")).clicked() {
+                                        unwrap = Some(k);
+                                    }
+                                    if icons::button(ui, Icon::Close, tr("Take the group away")).clicked() {
+                                        drop = Some(k);
+                                    }
+                                });
+                            });
+                        });
+                    });
+                });
+                if inner.is_empty() {
+                    drop = Some(k);
+                }
+            }
+        }
+    }
+    if let Some(k) = drop {
+        lines.remove(k);
+    } else if let Some(k) = switch {
+        switch_join(all, lines, k);
+    } else if let Some(k) = unwrap {
+        unwrap_group(lines, k);
+    } else if let Some(k) = negate {
+        lines[k] = match lines[k].clone() {
+            Line::Group(a, ls) => Line::Not(a, ls),
+            Line::Not(a, ls) => Line::Group(a, ls),
+            one => one,
+        };
+    } else if let Some(k) = wrap {
+        let one = lines.remove(k);
+        lines.insert(k, Line::Group(!joined, vec![one, Line::One(new_block(vars))]));
+    }
+    if single {
+        return;
+    }
+    ui.horizontal(|ui| {
+        ui.add_space(48.0);
+        if ui.link(tr("+ Condition")).on_hover_text(tr("One more line: parameter, comparison, value")).clicked() && !vars.is_empty() {
+            lines.push(Line::One(new_block(vars)));
+        }
+        ui.label("·");
+        if ui.link(tr("+ Group")).on_hover_text(tr("Lines in brackets, joined the other way inside: \"or\" inside \"and\", as deep as wanted")).clicked() && !vars.is_empty() {
+            lines.push(Line::Group(!joined, vec![Line::One(new_block(vars)), Line::One(new_block(vars))]));
+        }
+    });
+}
+
+/// The rules of family `key` that have no layer in Advanced (Mock R48-8, right), with why (R51.18:
+/// exactly those that stay rules when the rules become layers again).
+pub fn without_layer(prj: &Project, key: &str) -> Vec<(String, Target, Rule, String)> {
+    let dom = fr::domain(prj, key);
+    let mut down = prj.clone();
+    if fr::rules_to_layers(&mut down, key).is_err() {
+        down = prj.clone();
+    }
+    let prj = &down;
+    let mut out = Vec::new();
+    for (t, name) in fr::targets(prj, key) {
+        for r in fr::of(prj, key, &t) {
+            if r.when.trim().is_empty() {
+                continue;
+            }
+            let why = match expr::parse(&r.when) {
+                // P25: one value of one parameter, on a setting that the layers do not keep.
+                _ if fr::layer_terms(prj, key, &r.when).is_some() => tr("a setting the layers do not keep").to_string(),
+                Ok(e) => {
+                    let n = e.parameters(&dom).len();
+                    match e {
+                        Expr::And(..) if n > 1 => tr("two parameters with „and“").to_string(),
+                        Expr::Or(..) if n > 1 => tr("„or“ over two parameters").to_string(),
+                        Expr::Cmp(..) | Expr::Op(..) => tr("a comparison or an expression").to_string(),
+                        _ => tr("more than one value of one parameter").to_string(),
+                    }
+                }
+                Err(_) => tr("cannot be read").to_string(),
+            };
+            out.push((format!("{} › {}", families::translated(&name), fr::field_title(&r.field)), t.clone(), r, why));
+        }
+    }
+    out
+}
+
+/// Value `value` of a setting of kind `kind` as a small chip: a colour as its swatch (review
+/// R50.10), else its short text.
+pub fn value_chip(ui: &mut egui::Ui, kind: Kind, value: &str) {
+    match (kind, pr::color(value)) {
+        (Kind::Colour, Some([r, g, b])) => {
+            swatch(ui, openecraft_ui::style::rgb([r, g, b])).on_hover_text(colour_name([r, g, b]));
+        }
+        _ => {
+            ui.add(egui::Label::new(RichText::new(value_text(kind, value)).strong()).truncate());
+        }
+    }
+}
+
+/// A small field of colour `c`.
+pub fn swatch(ui: &mut egui::Ui, c: Color32) -> egui::Response {
+    let (rect, resp) = ui.allocate_exact_size(vec2(18.0, 12.0), Sense::hover());
+    ui.painter().rect(rect, 2.0, c, Stroke::new(1.0, ui.visuals().weak_text_color()), egui::StrokeKind::Inside);
+    resp
+}
+
+/// The value of a rule in the rule window: the colour picker, yes / no, a field per axis
+/// with a tick (only ticked parts are set), a text or a formula.
+fn draft_value(ui: &mut egui::Ui, kind: Kind, value: &str, known: &[(String, String)]) -> Option<String> {
+    match kind {
+        Kind::Flag => {
+            let yes = expr::holds(value, &Values::new());
+            let mut out = None;
+            if ui.add(egui::Button::selectable(yes, tr("Yes"))).clicked() {
+                out = Some("ja".to_string());
+            }
+            if ui.add(egui::Button::selectable(!yes, tr("No"))).clicked() {
+                out = Some("nein".to_string());
+            }
+            out
+        }
+        Kind::Colour => {
+            let mut c = pr::color(value).unwrap_or([255, 255, 255]);
+            // Review R50.10: the swatch, no name of the colour.
+            openecraft_ui::fields::swatch(ui, &mut c).on_hover_text(colour_name(c)).changed().then(|| pr::color_text(c))
+        }
+        Kind::Triple(_) | Kind::Pair => {
+            let (names, mut parts) = axes(kind, value);
+            let mut changed = false;
+            for k in 0..parts.len() {
+                let mut on = !parts[k].is_empty();
+                if ui.checkbox(&mut on, names[k]).changed() {
+                    parts[k] = if on { "0".into() } else { String::new() };
+                    changed = true;
+                }
+                if on {
+                    // A number, a name or a formula typed, the names offered below (R55.4).
+                    let spec = openecraft_ui::fields::Number { decimals: 2, step: 1.0, ..Default::default() };
+                    changed |= openecraft_ui::fields::named_part(ui, ui.make_persistent_id(("symed_draft_part", k)), &mut parts[k], &spec, known, 60.0);
+                }
+            }
+            ui.label(RichText::new(tr("only the ticked parts are set; a number or an expression, e.g. 5 * count")).weak());
+            changed.then(|| parts.join("; "))
+        }
+        Kind::Choice(list) => {
+            let mut out = None;
+            for (k, t) in list {
+                if ui.add(egui::Button::selectable(value.trim() == *k, tr(t))).clicked() {
+                    out = Some(k.to_string());
+                }
+            }
+            out
+        }
+        Kind::Formula | Kind::Text => {
+            let mut v = value.to_string();
+            let hint = if kind == Kind::Text { tr("a text, {Parameter} is filled in") } else { tr("a number or an expression, e.g. 5 * count") };
+            let typed = v.clone();
+            let named = ui.next_auto_id().with("draft_named");
+            let (field, pick) = openecraft_ui::fields::listed(ui, named, known, openecraft_ui::fields::typed_name(&typed, kind == Kind::Text), |ui| openecraft_ui::fields::line(ui, &mut v, 260.0, hint));
+            let mut changed = field.changed();
+            if let Some(n) = pick {
+                v = openecraft_ui::fields::with_name(&v, &n, kind == Kind::Text);
+                changed = true;
+            }
+            changed.then_some(v)
+        }
+    }
+}
+
+/// The names a value of setting `field` of `t` may use instead of a number (review R51.9),
+/// the one list of every level and every kind of element (review R55.5): the number of the
+/// device, how many times (one less for what follows the pieces), the number of the copy in
+/// a text that fills it in, the parameters with a number, the size of the body and of one
+/// piece where the setting knows them; each with what it stands for.
+pub fn value_names(vars: &[Var], t: &Target, field: &str) -> Vec<(String, String)> {
+    let text = described(t, field).is_some_and(|p| matches!(p.value, openecraft_core::families::schema::ValueType::Text { placeholders: true }));
+    super::props_ui::names_of(vars, t.kind(), field, text)
+}
+
+// ---------------------------------------------------------------- the parameters as variables
+
+/// The parameters of family `k` as variables (Mock R48-1): name as a label, kind and
+/// values, default and in how many rules it is read; a click chooses its row (to delete
+/// it with Delete parameter).
+pub fn parameter_table(ui: &mut egui::Ui, prj: &Project, k: &str, se: &mut SymbolEditor) {
+    let vars = variables(prj, k);
+    let c = cs(ui);
+    egui::ScrollArea::horizontal().id_salt(("symed_expert_vars_scroll", k)).show(ui, |ui| egui::Grid::new(("symed_expert_vars", k)).num_columns(4).spacing([6.0, 5.0]).striped(false).show(ui, |ui| {
+        for h in [tr("Name"), tr("Kind · values"), tr("Default"), tr("in")] {
+            ui.label(RichText::new(h).weak());
+        }
+        ui.end_row();
+        for v in &vars {
+            let row = v.keys.first().map(|x| Row::Option(x.clone()));
+            let on = row.as_ref().is_some_and(|r| *r == se.row) || matches!(&se.row, Row::Option(x) if v.keys.contains(x));
+            // Decision A-R52: the name in English, what it stands for translated.
+            let r = param_chip(ui, &v.label());
+            let r = match v.before.last() {
+                Some(what) => r.on_hover_text(what),
+                None => r,
+            };
+            let r = r.interact(Sense::click());
+            if on {
+                ui.painter().rect_stroke(r.rect.expand(2.0), 2.0, Stroke::new(1.5, ui.visuals().selection.stroke.color), egui::StrokeKind::Outside);
+            }
+            if r.on_hover_text(tr("A click chooses the parameter (Delete parameter deletes it)")).clicked() {
+                if let Some(row) = row {
+                    se.row = row;
+                }
+            }
+            let kind = match &v.kind {
+                VarKind::Choice { at_most: false } => tr("exactly one").to_string(),
+                VarKind::Choice { at_most: true } => tr("at most one").to_string(),
+                VarKind::Flag => tr("Yes/No").to_string(),
+                VarKind::Number { .. } => tr("A number").to_string(),
+            };
+            let values = match &v.kind {
+                VarKind::Choice { .. } => v.values.join(", "),
+                VarKind::Flag => format!("{}, {}", tr("Yes"), tr("No")),
+                VarKind::Number { min, max } => format!("{min} … {max}"),
+            };
+            ui.vertical(|ui| {
+                ui.set_max_width(96.0);
+                ui.label(RichText::new(kind).weak());
+                ui.add(egui::Label::new(values).wrap());
+            });
+            ui.vertical(|ui| {
+                ui.set_max_width(60.0);
+                ui.add(egui::Label::new(if v.default.is_empty() { "–".to_string() } else { v.default.clone() }).wrap());
+            });
+            ui.label(RichText::new(format!("{}", used_in(prj, k, v))).color(c.when));
+            ui.end_row();
+        }
+    }));
+}
+
+/// The base form at the bottom of the parameters (Mock R48-1): what it is.
+pub fn base_form_note(ui: &mut egui::Ui) {
+    ui.label(RichText::new(tr("Base form")).strong());
+    // What it is, is said in the help (B10.8).
+}
+
+// ---------------------------------------------------------------- the structure
+
+/// The number of rules on target `t` (the orange count of the structure, Mock R48-1).
+pub fn rule_count(prj: &Project, key: &str, t: &Target) -> usize {
+    fr::of(prj, key, t).iter().filter(|r| !(r.field == pr::VISIBLE && r.when.trim().is_empty())).count()
+}
+
+/// Whether target `t` is seen with `values` (else grey in the structure).
+pub fn seen_with(prj: &Project, key: &str, t: &Target, values: &Values) -> bool {
+    let rules = fr::of(prj, key, t);
+    let domain = fr::domain(prj, key);
+    match effect(&rules, pr::VISIBLE, values, &domain) {
+        Some(i) => expr::holds(&rules[i].value, values),
+        None => expr::holds(&base_value(prj, key, t, pr::VISIBLE, None), values),
+    }
+}
+
+/// The orange box with the number of rules of an element (Mock R48-1).
+pub fn count_box(ui: &mut egui::Ui, n: usize) {
+    if n == 0 {
+        return;
+    }
+    let (fill, text, line) = mark_look(&cs(ui), n, false, ui.visuals().weak_text_color());
+    egui::Frame::new().fill(fill).stroke(line).corner_radius(3.0).inner_margin(egui::Margin::symmetric(4, 0)).show(ui, |ui| {
+        ui.label(RichText::new(format!("{n}")).color(text));
+    });
+}
+
+// ---------------------------------------------------------------- the overview of the rules
+
+/// A line of the overview (Mock R48-5): the element it is on with its kind, the setting,
+/// the condition (none: "otherwise"), the value, and a hint on it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct OverviewLine {
+    pub target: Target,
+    pub element: String,
+    pub kind: String,
+    pub setting: String,
+    pub field: String,
+    pub when: Option<String>,
+    pub value: String,
+    pub hint: Option<(Note, String)>,
+}
+
+/// The overview of the rules of family `key` (Mock R48-5): per element and setting its
+/// rules in the order of the properties and "otherwise" last, with the hints.
+pub fn overview_lines(prj: &Project, key: &str) -> Vec<OverviewLine> {
+    let dom = fr::domain(prj, key);
+    let mut out = Vec::new();
+    let bodies = families::bodies_of(prj, key);
+    for (t, name) in fr::targets(prj, key) {
+        let rules = fr::of(prj, key, &t);
+        if rules.iter().all(|r| r.field == pr::VISIBLE && r.when.trim().is_empty()) {
+            continue;
+        }
+        let kind = match (&t, t.of_drawing()) {
+            (_, Some(Drawing::Schematic)) => tr("Schematic symbol").to_string(),
+            (Target::LineStub(_), _) | (_, Some(Drawing::Plan)) => tr("Plan symbol").to_string(),
+            (Target::Body(i), _) => bodies.get(*i).map(bodies::kind_text).unwrap_or_default(),
+            (Target::Connection(_), _) => tr("Connection").to_string(),
+            (Target::Group(_), _) => tr("Group").to_string(),
+            _ => tr("Zero point").to_string(),
+        };
+        let repeated = matches!(&t, Target::Body(i) if bodies.get(*i).is_some_and(|b| bodies::repeat_of(b) == bodies::Repeat::PerCount));
+        for s in settings_of(&t, repeated) {
+            let mine = on_field(&rules, s.field);
+            if mine.is_empty() {
+                continue;
+            }
+            let same: Vec<&Rule> = mine.iter().map(|(_, r)| *r).collect();
+            let hints = pr::hints(&same, &dom);
+            for (n, (_, r)) in mine.iter().enumerate() {
+                let hint = hints.iter().find_map(|h| {
+                    let text = fr::hint_text(h, n, &same)?;
+                    let kind = match h {
+                        pr::Hint::Invalid(..) | pr::Hint::NeverTrue(_) => Note::Error,
+                        _ => Note::Warn,
+                    };
+                    Some((kind, text))
+                });
+                out.push(OverviewLine { target: t.clone(), element: families::translated(&name), kind: kind.clone(), setting: s.title.clone(), field: s.field.to_string(), when: Some(r.when.clone()), value: value_text(s.kind, &r.value), hint });
+            }
+            let base = base_value(prj, key, &t, s.field, None);
+            out.push(OverviewLine { target: t.clone(), element: families::translated(&name), kind: kind.clone(), setting: s.title.clone(), field: s.field.to_string(), when: None, value: value_text(s.kind, &base), hint: None });
+        }
+    }
+    out
+}
+
+/// The window "Overview of the rules" (Mock R48-5): filter by parameter and element, text
+/// or table, per element its settings with their rules like program text; a click on a
+/// line opens its setting; at the right the hints and where a parameter acts.
+pub fn overview_window(ctx: &egui::Context, prj: &Project, key: &str, se: &mut SymbolEditor) {
+    if !se.expert.overview {
+        return;
+    }
+    let vars = condition_vars(prj, key);
+    let lines = overview_lines(prj, key);
+    // B18: the one frame (it only shows: Close, Esc, the cross).
+    let out = crate::app::dialog::Frame::new("symed_rules_overview", tr("Overview of the rules")).width(1100.0).resizable().show(ctx, |ui| {
+        let (param, element) = &mut se.expert.overview_filter;
+        ui.horizontal(|ui| {
+            ui.label(tr("Parameter"));
+            let all = || (String::new(), tr("all").to_string());
+            let list: Vec<(String, String)> = std::iter::once(all()).chain(vars.iter().map(|v| (v.name.clone(), v.label()))).collect();
+            openecraft_ui::fields::choice_of_width(ui, "symed_overview_param", param, &list, 180.0);
+            ui.label(tr("Element"));
+            let mut names: Vec<String> = lines.iter().map(|l| l.element.clone()).collect();
+            names.dedup();
+            let list: Vec<(String, String)> = std::iter::once(all()).chain(names.iter().map(|n| (n.clone(), n.clone()))).collect();
+            openecraft_ui::fields::choice_of_width(ui, "symed_overview_element", element, &list, 180.0);
+        });
+        ui.separator();
+        let reads = |l: &OverviewLine, p: &str| p.is_empty() || l.when.as_deref().is_some_and(|w| expr::parse(w).is_ok_and(|e| e.names().iter().any(|n| var_of(&vars, n).is_some_and(|v| v.name == p) || value_of(&vars, n).is_some_and(|(v, _)| v.name == p))));
+        let shown: Vec<&OverviewLine> = lines.iter().filter(|l| element.is_empty() || l.element == *element).filter(|l| param.is_empty() || lines.iter().any(|m| m.target == l.target && m.field == l.field && reads(m, param))).collect();
+        let mut jump: Option<(Target, String)> = None;
+        ui.horizontal_top(|ui| {
+            let width = (ui.available_width() - 360.0).max(400.0);
+            ui.vertical(|ui| {
+                ui.set_width(width);
+                egui::ScrollArea::vertical().id_salt("symed_overview_text").auto_shrink([false, false]).max_height(ui.available_height().max(200.0)).show(ui, |ui| {
+                    if shown.is_empty() {
+                        ui.weak(tr("No rules yet: a rule is put on a setting with \"when\" beside it in the properties."));
+                    }
+                    // B22.4, U16 (decision 25.12.2026): one form, the table; the rules in colour in its cells.
+                    overview_table(ui, prj, key, &vars, (param, element), &mut jump);
+                });
+            });
+            ui.separator();
+            ui.vertical(|ui| {
+                ui.set_width(340.0);
+                ui.label(RichText::new(tr("Hints")).strong());
+                let mut any = false;
+                for l in lines.iter().filter(|l| l.hint.is_some()) {
+                    let Some((kind, text)) = &l.hint else { continue };
+                    any = true;
+                    let w = l.when.as_deref().map(|w| condition_words(&vars, w)).unwrap_or_default();
+                    note(ui, *kind, |ui| {
+                        ui.add(egui::Label::new(format!("{} › {}: „{}“ – {}", l.element, l.setting, w, text)).wrap());
+                        if ui.link(tr("To the rule")).clicked() {
+                            jump = Some((l.target.clone(), l.field.clone()));
+                        }
+                    });
+                }
+                // Where each parameter acts (Mock R48-5: "Parameter USB: in 2 rules …").
+                for v in &vars {
+                    let at: Vec<String> = lines.iter().filter(|l| reads(l, &v.name) && !param.is_empty() && v.name == *param || reads(l, &v.name) && param.is_empty() && l.when.is_some()).map(|l| format!("{} › {}", l.element, l.setting)).collect();
+                    if !at.is_empty() && (param.is_empty() || v.name == *param) {
+                        any = true;
+                        let mut at = at;
+                        at.dedup();
+                        note_text(ui, Note::Info, &tr_fmt!("Parameter {}: in {} rules ({})", v.label(), at.len(), at.join(", ")));
+                    }
+                }
+                if !any {
+                    ui.weak(tr("No hints."));
+                }
+            });
+        });
+        if let Some((t, field)) = jump {
+            match &t {
+                Target::Body(i) => {
+                    se.set_bodies(vec![*i]);
+                    se.connection = None;
+                }
+                Target::Connection(i) => {
+                    se.connection = Some(*i);
+                    se.set_bodies(Vec::new());
+                }
+                Target::Group(g) => se.expert.group = Some(g.clone()),
+                Target::LineStub(i) => se.set_selection(vec![crate::app::symbol_editor::Hit::Pin(*i)]),
+                _ if t.kind() == openecraft_core::families::schema::ElementKind::Zero => {
+                    se.zero_chosen = true;
+                    se.set_bodies(Vec::new());
+                    se.connection = None;
+                }
+                _ => {}
+            }
+            // Where its kind is seen (B13): the model, the plan symbol for the line stub.
+            {
+                use openecraft_core::families::schema::ElementKind as K;
+                let drawing = match (t.of_drawing(), t.kind()) {
+                    (Some(d), _) => Some(Some(d)),
+                    (None, K::LineStub) => Some(Some(Drawing::Plan)),
+                    (None, K::Body | K::Connection | K::Zero) => Some(None),
+                    _ => None,
+                };
+                if let Some(d) = drawing {
+                    se.view = View::of(d);
+                }
+            }
+            se.expert.open.insert(open_key(&t, &field));
+            se.left_closed = false;
+            // Review R51.2: "To the rule" opens the window of its rules, the overview stays.
+            let base = base_value(prj, key, &t, &field, None);
+            se.expert.open(Draft::of_field(prj, key, &t, &field, &base));
+        }
+    });
+    se.expert.overview = out == crate::app::dialog::Framed::Open;
+}
+
+// ---------------------------------------------------------------- the levels
+
+/// The sketch of what level `l` gives (Mock R48-7): a symbol, the cards of layers, rules.
+fn level_sketch(ui: &mut egui::Ui, l: Level) {
+    let c = cs(ui);
+    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 104.0), Sense::hover());
+    let p = ui.painter_at(rect);
+    p.rect_filled(rect, 2.0, ui.visuals().extreme_bg_color);
+    let ink = ui.visuals().text_color();
+    match l {
+        Level::Basic => {
+            let m = rect.center();
+            let stroke = Stroke::new(2.0, ink);
+            let pts: Vec<egui::Pos2> = (0..=16).map(|k| { let a = std::f32::consts::PI * k as f32 / 16.0; egui::pos2(m.x + 22.0 * a.cos(), m.y + 6.0 + 22.0 * a.sin()) }).collect();
+            p.add(egui::Shape::line(pts, stroke));
+            p.line_segment([egui::pos2(m.x - 22.0, m.y + 6.0), egui::pos2(m.x - 22.0, m.y - 26.0)], stroke);
+            p.line_segment([egui::pos2(m.x + 22.0, m.y + 6.0), egui::pos2(m.x + 22.0, m.y - 26.0)], stroke);
+            p.line_segment([egui::pos2(m.x, m.y + 28.0), egui::pos2(m.x, m.y - 26.0)], stroke);
+        }
+        Level::Advanced => {
+            for (k, (text, violet)) in [("IP55", true), ("IP44", true), (tr("Base form"), false)].into_iter().enumerate() {
+                let r = egui::Rect::from_min_size(egui::pos2(rect.left() + 40.0 + 8.0 * k as f32, rect.top() + 10.0 + 30.0 * k as f32), vec2(rect.width() - 100.0, 24.0));
+                p.rect_stroke(r, 3.0, Stroke::new(if violet { 2.0 } else { 1.0 }, if violet { c.layer } else { ui.visuals().weak_text_color() }), egui::StrokeKind::Inside);
+                p.text(r.left_center() + vec2(8.0, 0.0), egui::Align2::LEFT_CENTER, text, egui::FontId::proportional(12.0), ink);
+            }
+        }
+        Level::Expert => {
+            let font = egui::FontId::monospace(12.0);
+            let lines = [
+                vec![(tr("when").to_string(), c.when, false), ("Schutzart".to_string(), c.name, true), (" == IP55 → ".to_string(), ink, false), (tr("dark grey").to_string(), ink, false)],
+                vec![(tr("when").to_string(), c.when, false), ("USB".to_string(), c.name, true), (format!(" == {} → ", tr("No")), ink, false), (tr("hidden").to_string(), ink, false)],
+                vec![(tr("otherwise").to_string(), c.when, false), (" → ".to_string(), ink, false), (tr("white").to_string(), ink, false)],
+            ];
+            for (k, line) in lines.iter().enumerate() {
+                let mut x = rect.left() + 12.0;
+                let y = rect.top() + 20.0 + 28.0 * k as f32;
+                for (text, colour, framed) in line {
+                    let g = p.layout_no_wrap(format!("{text} "), font.clone(), *colour);
+                    let w = g.size().x;
+                    if *framed {
+                        p.rect_stroke(egui::Rect::from_min_size(egui::pos2(x - 2.0, y - 9.0), vec2(w, 18.0)), 3.0, Stroke::new(1.0, ui.visuals().weak_text_color()), egui::StrokeKind::Inside);
+                    }
+                    p.galley(egui::pos2(x, y - 8.0), g, *colour);
+                    x += w + 2.0;
+                }
+            }
+        }
+    }
+}
+
+/// What level `l` gives in a sentence (Mock R48-7).
+pub fn level_sentence(l: Level) -> &'static str {
+    match l {
+        Level::Basic => tr_const!("A fixed symbol: draw it, done. No parameters."),
+        Level::Advanced => tr_const!("Parameters with values. A layer per value at the right: choose the value, draw what is different there; deleting hides it there."),
+        Level::Expert => tr_const!("Parameters as variables. Every setting of an element gets rules „when … → value“, as many as needed. No layers."),
+    }
+}
+
+/// The three cards of the levels (Mock R48-7): a radio, the title, a sketch and a sentence
+/// each; the one chosen framed.
+pub fn level_cards(ui: &mut egui::Ui, level: &mut Level) {
+    let c = cs(ui);
+    ui.columns(3, |cols| {
+        for (col, l) in cols.iter_mut().zip(Level::ALL) {
+            let on = *level == l;
+            let r = egui::Frame::new()
+                .fill(if on { c.info_bg } else { Color32::TRANSPARENT })
+                .stroke(Stroke::new(if on { 2.0 } else { 1.0 }, if on { c.info_line } else { col.visuals().widgets.noninteractive.bg_stroke.color }))
+                .corner_radius(4.0)
+                .inner_margin(10)
+                .show(col, |ui| {
+                    ui.set_min_height(230.0);
+                    if ui.radio(on, RichText::new(tr(l.title())).strong().size(16.0)).clicked() {
+                        *level = l;
+                    }
+                    ui.add_space(4.0);
+                    level_sketch(ui, l);
+                    ui.add_space(6.0);
+                    ui.add(egui::Label::new(RichText::new(tr(level_sentence(l))).weak()).wrap());
+                });
+            if r.response.interact(Sense::click()).clicked() {
+                *level = l;
+            }
+        }
+    });
+}
+
+pub(super) mod rule_text;
+mod vars;
+mod level;
+pub use level::{level_counts, level_dialog, level_picture};
+mod table;
+pub use table::{overview_rows, TableLine};
+mod field_marks;
+pub use field_marks::{field_mark, marks_frame, rule_request, rule_rows, RULE_EDITING, RULE_REQUEST};
+use field_marks::when_button;
+#[cfg(test)]
+use field_marks::{editing_field, MARKED};
+mod window;
+pub use window::rule_window;
+use table::overview_table;
+
+#[cfg(test)]
+mod tests;

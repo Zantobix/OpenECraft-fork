@@ -11,6 +11,7 @@ pub mod devdesc;
 pub mod document;
 pub mod draw;
 pub mod engine;
+pub mod families;
 pub mod frame;
 pub mod functions;
 pub mod graphics;

@@ -254,7 +254,9 @@ Layers, bottom up (a module may use its own layer and the layers below):
    `cross_select::placements`: the placements of a device, roadmap 2.19),
    `working_sections` (parts of the project as saved filters, which exports and reports are
    limited to, roadmap 2.39).
-7. Output and exchange formats: `render`, `svg`, `dxf`, `dxf_import`,
+7. Output and exchange formats: `render`, `svg`, `family_pictures` (every case of the device
+   families as plan, schematic and 3D pictures, and a page comparing two sets; example
+   `family_pictures`), `dxf`, `dxf_import`,
    `ref_drawing` (reference drawings: a DXF of another trade under a page or a level,
    its embedded copy, its decoded geometry cached per copy, its placement; drawn by
    `render::ref_drawing`, the DXF / DWG export in its coordinates by `dxf`),

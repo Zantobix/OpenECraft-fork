@@ -1,4 +1,4 @@
-//! The attributes of the elements of a symbol as sets: each element has the ones [`visit`] names for its kind, a selection
+//! G18: the attributes of the elements of a symbol as sets (upstream): each element has the ones [`visit`] names for its kind, a selection
 //! those that all of its elements have (`app::attrs`, which draws the cards of such a set).
 
 use super::symbol_grips;
@@ -115,6 +115,12 @@ fn visit_prim(prim: &mut Prim, f: &mut dyn FnMut(&mut Attr)) {
             field!(f, Flow, block.align);
             field!(f, Color, block.color);
         }
+        Prim::Curve { closed, fill, style, .. } => {
+            field!(f, Closed, *closed);
+            field!(f, LineWidth, style.width);
+            field!(f, LineType, style.dash);
+            field!(f, Fill, *fill);
+        }
         Prim::PartPicture { source, .. } => field!(f, Picture, *source),
         Prim::Image { .. } | Prim::When { .. } => {}
     }
@@ -158,6 +164,17 @@ pub fn set(u: &mut UserSymbol, group: &[Hit], values: &[Attr]) {
     }
 }
 
+/// A graphic with the attributes of those the tool `tool` draws with the pen (none: the tool
+/// draws no graphic, or a choosing tool).
+pub fn pen_sample(tool: super::SymTool) -> Option<Prim> {
+    use super::SymTool as T;
+    match tool {
+        T::Line | T::Arc | T::HalfCircle => Some(Prim::Line { a: Default::default(), b: Default::default(), dashed: Default::default(), color: None, width: 0.0 }),
+        T::Polyline | T::Rect | T::Ellipse => Some(Prim::Circle { c: Default::default(), r: 1.0, fill: false, color: None, width: 0.0, dashed: Default::default(), paint: Default::default() }),
+        _ => None,
+    }
+}
+
 /// The attributes the drawing tools give what they draw.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Pen(Vec<Attr>);
@@ -171,7 +188,7 @@ impl Default for Pen {
 impl Pen {
     /// The new graphic `prim` with the attributes of the pen it has; an open line is not filled.
     pub fn draw(&self, mut prim: Prim) -> Prim {
-        let open = matches!(prim, Prim::Poly { closed: false, .. });
+        let open = matches!(prim, Prim::Poly { closed: false, .. } | Prim::Curve { closed: false, .. });
         let values: Vec<Attr> = self.0.iter().filter(|a| !(open && matches!(a, Attr::Fill(_) | Attr::FillColor(_)))).cloned().collect();
         visit_prim(&mut prim, &mut take_from(&values));
         prim
@@ -196,6 +213,24 @@ pub fn edit(ui: &mut egui::Ui, u: &mut UserSymbol, group: &[Hit], place: impl Fn
     if !changed.is_empty() {
         set(u, group, &changed);
     }
+}
+
+/// G18: a drawing tool without anything chosen shows the look of what it draws next.
+pub fn next_cards(ui: &mut egui::Ui, se: &mut super::SymbolEditor) {
+    if let Some(sample) = pen_sample(se.tool) {
+        ui.label(egui::RichText::new(openecraft_i18n::tr("What the tool draws next")).strong());
+        se.pen.cards(ui, sample);
+    }
+}
+
+/// G18 (upstream `attrs`): the attributes every element chosen of `u` has, whatever their kinds;
+/// a change goes to all of them.
+pub fn several(ui: &mut egui::Ui, u: &mut UserSymbol, sel: &[Hit]) {
+    if shared(u, sel).is_empty() {
+        ui.weak(openecraft_i18n::tr("The selected elements share no settings; select elements of one kind to change them together."));
+        return;
+    }
+    edit(ui, u, sel, |_, _| {});
 }
 
 #[cfg(test)]

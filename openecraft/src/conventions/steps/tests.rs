@@ -8,14 +8,16 @@ const PARITY: &str = include_str!("../command_parity.txt");
 /// The most lines each state without a command may have. Lower a number when lines go; it is not to rise. It is no exact
 /// count, so that two pull requests that each remove a line do not fail together once both are merged. That can leave it
 /// above the lines there are: lower it to them with the next change, or the slack lets a new edit in.
-const MOST: [(State, usize); 3] = [(State::Gap, 128), (State::Person, 2), (State::Follows, 17)];
+const MOST: [(State, usize); 3] = [(State::Gap, 120), (State::Person, 2), (State::Follows, 17)];
 
 /// The crates that change the open project of an application, each after those it uses. The command line and
 /// `openecraft-api` are left out: what they change is a command or tool already.
 const FRONT_ENDS: [&str; 6] = ["crates/openecraft-session", "crates/openecraft-canvas", "crates/openecraft-remote", "crates/openecraft-panes", "openecraft", "website"];
 
-/// The one place that names a step it did not make: the host applies the steps of its clients under their names.
-const RELAY: &str = "crates/openecraft-session/src/session/local.rs::apply: `txn . command`";
+/// The places that name a step they did not make: the host applies the steps of its clients under their names; the
+/// user's library of families and symbols (no project: no sign-offs, not shared) notes its undo steps under the names
+/// its editor gives with `Library::name_step`.
+const RELAYS: [&str; 2] = ["crates/openecraft-session/src/session/local.rs::apply: `txn . command`", "crates/openecraft-panes/src/app/symbol_editor/library.rs::note_change: `self . step . take () . unwrap_or (EDIT_STEP)`"];
 
 fn rust_files(dir: &std::path::Path, out: &mut Vec<(String, String)>) {
     for entry in std::fs::read_dir(dir).unwrap() {
@@ -166,8 +168,8 @@ fn parity_problems(found: &Found, text: &str, commands: &BTreeSet<String>) -> Ve
 fn every_edit_of_the_editor_has_a_command() {
     let mut found = editor();
     let relays = found.unread.len();
-    found.unread.retain(|u| !u.starts_with(RELAY));
-    assert_eq!(relays - found.unread.len(), 1, "the relay is no longer found: {RELAY}");
+    found.unread.retain(|u| !RELAYS.iter().any(|r| u.starts_with(r)));
+    assert_eq!(relays - found.unread.len(), RELAYS.len(), "a relay is no longer found: {RELAYS:?}");
     assert!(found.named.len() > 200 && found.open.len() > 50, "the scan lost the steps of the editor: {} named, {} open", found.named.len(), found.open.len());
     let problems = parity_problems(&found, PARITY, &commands());
     assert!(problems.is_empty(), "{} change(s) of the editor without a command:\n- {}", problems.len(), problems.join("\n- "));

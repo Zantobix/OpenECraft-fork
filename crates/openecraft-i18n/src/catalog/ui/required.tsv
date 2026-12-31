@@ -130,6 +130,7 @@ Most wires the clamp takes (0: not known)	Höchste Anzahl Leiter, die die Klemms
 Mounted directly on the wall or ceiling of a room	Direkt an Wand oder Decke eines Raums montiert	Monté directement sur le mur ou le plafond d'une salle	Montado directamente en la pared o el techo de una sala
 Mounting points	Montagepunkte	Points de montage	Puntos de montaje
 Moves lines such as Power loss: 3 W into the typed fields	Verschiebt Zeilen wie Power loss: 3 W in die typisierten Felder	Déplace les lignes telles que Power loss: 3 W dans les champs typés	Mueve líneas como Power loss: 3 W a los campos tipados
+Names are offered below the field while it is edited	Namen werden unter dem Feld angeboten, während es bearbeitet wird	Les noms sont proposés sous le champ pendant sa saisie	Los nombres se ofrecen bajo el campo mientras se edita
 No own connection points – the generated ones are shown.	Keine eigenen Anschlüsse – die erzeugten werden angezeigt.	Aucun point de connexion propre – ceux générés sont affichés.	Sin puntos de conexión propios: se muestran los generados.
 No part of the database comes from the EPLAN Data Portal	Kein Artikel der Datenbank stammt aus dem EPLAN Data Portal	Aucun article de la base ne provient de l'EPLAN Data Portal	Ningún artículo de la base de datos procede del EPLAN Data Portal
 No parts found.	Keine Artikel gefunden.	Aucun article trouvé.	No se encontraron artículos.
@@ -177,6 +178,7 @@ Report copied. Paste it into the GitHub issue form and submit it there.	Bericht 
 Reporting a bug opens GitHub in your browser with the details the form shows; nothing is sent before.	Das Melden eines Fehlers öffnet GitHub in Ihrem Browser mit den Angaben, die das Formular zeigt; vorher wird nichts gesendet.	Signaler un bogue ouvre GitHub dans votre navigateur avec les détails affichés par le formulaire ; rien n'est envoyé auparavant.	Informar de un error abre GitHub en su navegador con los detalles que muestra el formulario; antes no se envía nada.
 Reports are public. A GitHub account is needed to submit them.	Berichte sind öffentlich. Zum Absenden ist ein GitHub-Konto nötig.	Les rapports sont publics. Un compte GitHub est nécessaire pour les envoyer.	Los informes son públicos. Se necesita una cuenta de GitHub para enviarlos.
 Require encryption	Verschlüsselung erzwingen	Exiger le chiffrement	Exigir cifrado
+Reset filter	Filter zurücksetzen	Réinitialiser le filtre	Restablecer el filtro
 Restore the built-in entries	Eingebaute Einträge wiederherstellen	Restaurer les entrées intégrées	Restaurar las entradas integradas
 Restricted areas: {}	Sperrflächen: {}	Zones interdites : {}	Zonas restringidas: {}
 Retake screenshot	Bildschirmfoto neu aufnehmen	Reprendre la capture d'écran	Repetir la captura de pantalla
@@ -203,6 +205,7 @@ Server revision	Server-Revision	Révision du serveur	Revisión del servidor
 Set as default	Als Vorgabe setzen	Définir par défaut	Establecer como predeterminada
 Short name	Kurzname	Nom court	Nombre corto
 Show everything (Home)	Alles zeigen (Pos1)	Tout afficher (Origine)	Mostrar todo (Inicio)
+Show the names that can be chosen	Die Namen zeigen, die gewählt werden können	Afficher les noms qui peuvent être choisis	Mostrar los nombres que se pueden elegir
 Signing out…	Abmeldung…	Déconnexion…	Cerrando sesión…
 Signs in with Cloudflare Access in the web browser and saves the sign-in for this user of the computer; OpenECraft, the command line and MCP use it. Signing out removes it.	Meldet sich im Webbrowser mit Cloudflare Access an und speichert die Anmeldung für diesen Benutzer des Computers; OpenECraft, die Kommandozeile und MCP verwenden sie. Abmelden entfernt sie.	Se connecte avec Cloudflare Access dans le navigateur web et enregistre la connexion pour cet utilisateur de l'ordinateur ; OpenECraft, la ligne de commande et MCP l'utilisent. La déconnexion la supprime.	Inicia sesión con Cloudflare Access en el navegador web y guarda el inicio de sesión para este usuario del equipo; OpenECraft, la línea de comandos y MCP lo usan. Cerrar sesión lo elimina.
 Smallest conductor the clamp takes (0: not known)	Kleinster Leiter, den die Klemmstelle aufnimmt (0: unbekannt)	Plus petit conducteur accepté par la borne (0 : inconnu)	Conductor más pequeño que admite el borne (0: desconocido)
@@ -312,6 +315,7 @@ none – the symbol of its function is placed	keines – das Symbol seiner Funkt
 only needed for uploads	nur für Uploads erforderlich	nécessaire uniquement pour les envois	necesario solo para las subidas
 read-only	schreibgeschützt	lecture seule	solo lectura
 signed in as {} ({})	angemeldet als {} ({})	connecté en tant que {} ({})	sesión iniciada como {} ({})
+standard	Standard	standard	estándar
 the part is an accessory and cannot have accessories of its own	der Artikel ist ein Zubehör und kann kein eigenes Zubehör haben	l'article est un accessoire et ne peut pas avoir ses propres accessoires	el artículo es un accesorio y no puede tener accesorios propios
 to the front	nach vorn	vers l'avant	hacia delante
 up	nach oben	vers le haut	hacia arriba

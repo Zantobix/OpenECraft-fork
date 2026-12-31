@@ -2,7 +2,7 @@
 #![cfg_attr(not(test), warn(clippy::too_many_lines))]
 
 use openecraft_base::{cancel, charset, geom, issue, parallel, raster, table, units, wallscan};
-use openecraft_model::{changes, devdesc, document, draw, engine, frame, functions, graphics, model, parts, placements, properties, props, representation, schema, sections, settings, structure, symbols, symlib, text};
+use openecraft_model::{changes, devdesc, document, draw, engine, families, frame, functions, graphics, model, parts, placements, properties, props, representation, schema, sections, settings, structure, symbols, symlib, text};
 
 pub mod beyond;
 pub mod bill;
@@ -14,6 +14,8 @@ pub mod device_boxes;
 pub mod dxf_header;
 pub mod electrical;
 pub mod electrofluid;
+pub mod family_checks;
+pub mod family_edits;
 pub mod flow;
 pub mod fluid;
 pub mod harness;

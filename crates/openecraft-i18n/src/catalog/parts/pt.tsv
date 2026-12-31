@@ -44,7 +44,6 @@ At least {} characters	Pelo menos {} caracteres
 Attachment nut	Porca de fixação
 Auxiliary block	Bloco auxiliar
 Auxiliary contact block	Bloco de contatos auxiliares
-Auxiliary switch	Chave auxiliar
 Awaiting approval	Aguardando aprovação
 Awaiting approval: {}	Aguardando aprovação: {}
 Back to the part	Voltar à peça
@@ -56,7 +55,6 @@ Battery monitor	Monitor de bateria
 Better kept in an environment variable of the server	Melhor em uma variável de ambiente do servidor
 Bind name of a user without service account; {user} is replaced	Nome de vínculo de um usuário sem conta de serviço; {user} é substituído
 Block ball valves	Válvulas de esfera em bloco
-Body	Corpo
 Brake motor	Motofreio
 Built into the part	Integrado no artigo
 Built-in	Integrada
@@ -85,7 +83,6 @@ Check control valve	Válvula de retenção
 Check flap	Válvula de retenção tipo portinhola
 Chimney	Chaminé
 Choose logo…	Escolher logotipo…
-Closed	Fechada
 Cloudflare Access did not issue a token ({})	O Cloudflare Access não emitiu um token ({})
 Cloudflare Access did not register OpenECraft ({})	O Cloudflare Access não registrou o OpenECraft ({})
 Cloudflare Access refused the sign-in: {}	O Cloudflare Access recusou o login: {}
@@ -660,7 +657,6 @@ ldap:// or ldaps://, with the port if it is not the usual one	ldap:// ou ldaps:/
 needed for changes	necessário para alterações
 new part, not saved	nova peça, não salva
 read-only server	servidor somente leitura
-saved	salvo
 separated by commas	separados por vírgulas
 the address is not a valid URL (e.g. http://server:8090)	o endereço não é uma URL válida (por exemplo, http://server:8090)
 the server does not answer in time	o servidor não responde a tempo

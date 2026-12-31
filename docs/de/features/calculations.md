@@ -54,7 +54,7 @@ gezeichnetes Gerät, von dem kein Artikel eines mit einem Bemessungsstrom ist.
 
 **Eine Schutzeinrichtung oder ein Überlastrelais zählt mit dem, worauf sich der Artikel
 einstellen lässt**, was auch immer am Gerät als *Stromeinstellung* oder *Bemessungsstrom*
-eingetragen ist: Eine Sicherung und ein Leitungsschutzschalter der Charakteristik B, C, D,
+eingetragen ist: Eine Schmelzsicherung und ein Leitungsschutzschalter der Charakteristik B, C, D,
 K oder Z behalten den Strom des Artikels, ein Einstellbereich begrenzt den Wert auf seine
 Enden, und die Prüfung sagt es. Sagt der Artikel nicht, ob er sich einstellen lässt
 (keine Charakteristik, kein Bereich), zählt der größere der beiden Ströme. Nennt der Artikel nur einen Strom, der das obere Ende eines
@@ -216,12 +216,12 @@ gemeinsamer Ursache. Die Testeinrichtung der Kategorie 2 wird nicht geprüft.
   IrM = 5 (oder `Locked rotor current`) bei, wenn
   sie 1 % des Stroms der Einspeisung überschreiten. Die Schutzeinrichtungen des Netzes
   mit ihren Zeit-Strom-Bändern (IEC 60898-1 B / C / D / K / Z, Motorschutz Klasse 10,
-  gG- / aM-Sicherungen, elektronische LSI-Auslöser mit `Long-time delay`, `Short-time
+  gG- / aM-Schmelzsicherungen, elektronische LSI-Auslöser mit `Long-time delay`, `Short-time
   pickup`, `Short-time delay`; technische Daten des Artikels `Characteristic`,
   `Breaking capacity`, `Making capacity`, `Instantaneous trip`, `Let-through energy`,
   `Pre-arcing energy`), ersetzt durch die Kennlinien des Herstellers, wo sie angegeben
   sind (`Trip curve min` / `Trip curve max`: `1.5: 600; 3: 20; 10: 0.01` in Vielfachen
-  von In, `Let-through energy: 1 kA: 8000; 6 kA: 25000`). Die Bänder der Sicherungen
+  von In, `Let-through energy: 1 kA: 8000; 6 kA: 25000`). Die Bänder der Schmelzsicherungen
   enden bei 4 ms, eine Herstellerkurve bei ihrer letzten Zeit: ein Fehlerstrom
   jenseits davon schaltet schneller ab (`< 0.004` s), die Durchlassenergie wird bei
   dieser Zeit angesetzt. Geprüft werden: Ausschaltvermögen gegen den Kurzschlussstrom
@@ -231,8 +231,8 @@ gemeinsamer Ursache. Die Testeinrichtung der Kategorie 2 wird nicht geprüft.
   1 s; TT: Fehlerstrom-Schutzeinrichtung erforderlich; IT: der zweite Fehler, bei U oder
   mit verteiltem Neutralleiter bei U0), k²S²-Festigkeit der Kabel, Selektivität zur
   vorgelagerten Einrichtung (voll / teilweise bis zu einem Strom) aus der
-  Koordinationstabelle des Herstellers, gG-Sicherungen im Verhältnis 1,6, der
-  Schmelzenergie einer vorgelagerten Sicherung oder den Zeit-Strom-Bändern;
+  Koordinationstabelle des Herstellers, gG-Schmelzsicherungen im Verhältnis 1,6, der
+  Schmelzenergie einer vorgelagerten Schmelzsicherung oder den Zeit-Strom-Bändern;
   Back-up-Schutz aus der Koordinationstabelle deckt ein zu geringes Ausschaltvermögen
   ab. Die Koordinationstabellen (Selektivitäts- und Back-up-Grenzen in kA nach
   Artikelnummer) werden im Fenster und mit `coordination_table` bearbeitet. Auswertungen

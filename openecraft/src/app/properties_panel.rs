@@ -129,6 +129,9 @@ impl App {
         if let Some(tag) = out.focus_device {
             self.focus_device(&tag, false);
         }
+        if let Some((target, choice)) = out.family_choice {
+            self.set_family_choice(ctx, &target, &choice);
+        }
         if let Some(cmd) = out.run {
             self.run(ctx, cmd);
         }

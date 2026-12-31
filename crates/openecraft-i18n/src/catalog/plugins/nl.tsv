@@ -180,6 +180,7 @@ Chosen value	Gekozen waarde
 Class name	Klassenaam
 Class name, e.g. Control 24 V	Klassenaam, bijv. Besturing 24 V
 Class of the lightning protection system, 1 … 4 (I … IV; default III)	Klasse van de bliksembeveiliging, 1 … 4 (I … IV; standaard III)
+Clear the layer first	Maak de laag eerst leeg
 Clearances, service space, heights, collision classes, thermal simulation and manufacturability of the panel layout	Afstanden, serviceruimte, hoogten, botsingsklassen, thermische simulatie en maakbaarheid van de kastlay-out
 Climate of the enclosures (IEC/TR 60890): power loss, inside temperature, fan or cooling unit and heating needed; optionally changes the settings of one	Klimaatbeheersing van de behuizingen (IEC/TR 60890): vermogensverlies, binnentemperatuur, benodigde ventilator of koelaggregaat en verwarming; wijzigt desgewenst de instellingen van een behuizing
 Code of a page aspect: name of the classification, e.g. IEC 61355-1 (DCC)	Code van een pagina-aspect: naam van de classificatie, bijv. IEC 61355-1 (DCC)
@@ -321,6 +322,7 @@ Device tag: the accessories that can still be added to its parts	Apparaataanduid
 Device tags (text)	Apparaataanduidingen (tekst)
 Device tags of the members in slot order, separated by commas or blanks	Apparaataanduidingen van de leden in plaatsvolgorde, gescheiden door komma's of spaties
 Device {} already exists; with merge, {} joins it	Apparaat {} bestaat al; met merge wordt {} ermee samengevoegd
+Device {} is in no room	Apparaat {} staat in geen enkele ruimte
 Device {} is not numbered: it is on a released page or not among the devices to number	Apparaat {} wordt niet genummerd: het staat op een vrijgegeven pagina of hoort niet bij de te nummeren apparaten
 Devices with parts that are phased out or discontinued, and their change to the successors	Apparaten met artikelen die uitlopen of niet meer leverbaar zijn, en hun omzetting naar de opvolgers
 Devices, wires, potentials, cables, terminal strips, PLC, panel, fluid, electrical calculations, structure and translations	Apparaten, draden, potentialen, kabels, klemmenstroken, PLC, kast, fluïdtechniek, elektrische berekeningen, structuur en vertalingen
@@ -629,6 +631,7 @@ Language of the project texts and reports (a project language, default the sourc
 Language the project texts are written in, e.g. en	Taal waarin de projectteksten zijn geschreven, bijv. en
 Larger round holes are milled, mm	Grotere ronde gaten worden gefreesd, mm
 Largest difference between hole and tool, mm	Grootste verschil tussen gat en gereedschap, mm
+Largest number of pieces	Grootste aantal stukken
 Latitude in degrees, north positive; give it with the longitude	Breedtegraad in graden, noord positief; geef die samen met de lengtegraad op
 Latitude of the year without a file in degrees, north positive; without: that of the plot (with the longitude)	Breedtegraad van het jaar zonder bestand in graden, noord positief; zonder: die van het perceel (met de lengtegraad)
 Layer name	Laagnaam
@@ -873,6 +876,8 @@ New device tag	Nieuwe apparaataanduiding
 New identifier	Nieuwe aanduiding
 New identifier of the pages at this aspect of the structure; empty: none; left out: it stays	Nieuwe aanduiding van de pagina's bij dit aspect van de structuur; leeg: geen; weggelaten: blijft
 New name (the wires of the class keep it)	Nieuwe naam (de draden van de klasse behouden die)
+New name of the group	Nieuwe naam van de groep
+New name of the parameter	Nieuwe naam van de parameter
 New name of the title block	Nieuwe naam van het titelblok
 New page name	Nieuwe paginanaam
 New pages for every value of the group column (default true)	Nieuwe pagina's voor elke waarde van de groeperingskolom (standaard true)
@@ -1404,6 +1409,7 @@ Smallest bend radius in mm	Kleinste buigradius in mm
 Smallest distance in mm	Kleinste afstand in mm
 Smallest distance of holes from the sheet edge	Kleinste afstand van boringen tot de plaatrand
 Smallest inner radius as a multiple of the thickness	Kleinste binnenradius als veelvoud van de dikte
+Smallest number of pieces	Kleinste aantal stukken
 Smallest room kept, m² (default 1; kept with the floor plan)	Kleinste ruimte die blijft, m² (standaard 1; opgeslagen met de plattegrond)
 Smallest web at cutouts	Kleinste brug bij uitsparingen
 Smallest web between holes	Kleinste brug tussen boringen
@@ -1578,6 +1584,7 @@ The standard {} has no {} {}	Norm {} heeft geen {} {}
 The standard {} is not in the list of {}: {}	Norm {} staat niet in de lijst van {}: {}
 The standard; empty takes the pin back	De norm; leeg haalt het vastzetten terug
 The straight line of a crossing: vertical or horizontal (default vertical)	De rechte lijn van een kruising: vertical of horizontal (standaard vertical)
+The symbol is placed in the project	Het symbool wordt in het project gebruikt
 The symbol {} is used by the pages {}: after this change no standard of the project would have it	Symbool {} wordt gebruikt door de pagina's {}: na deze wijziging zou geen norm van het project het hebben
 The symbol {} of the standard {} is shipped with the program: copy it into the project (copy_symbol_to_project), change the copy and copy that into the standard with as = {}	Symbool {} van norm {} wordt met het programma meegeleverd: kopieer het naar het project (copy_symbol_to_project), wijzig de kopie en kopieer die naar de norm met as = {}
 The text has no ladder rungs: give rungs	De tekst heeft geen ladderrungen: geef rungs op
@@ -1730,6 +1737,7 @@ Where the observer is in the floor plan of the room, mm along x (with z)	Waar de
 Where the observer is in the floor plan of the room, mm along z (with x)	Waar de waarnemer in de plattegrond van de ruimte is, mm langs z (met x)
 Where the point goes in the floor plan of the building, mm along x (with z)	Waar het punt in de plattegrond van het gebouw komt, mm langs x (met z)
 Where the point goes in the floor plan of the building, mm along z (with x)	Waar het punt in de plattegrond van het gebouw komt, mm langs z (met x)
+Where: at is missing	Waar: at ontbreekt
 Which line the position is on: top (first), middle or bottom (last)	Op welke regel de positie ligt: top (eerste), middle of bottom (laatste)
 Who accepted it	Wie de melding heeft geaccepteerd
 Whole words only	Alleen hele woorden

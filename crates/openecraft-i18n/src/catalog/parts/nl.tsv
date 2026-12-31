@@ -44,7 +44,6 @@ At least {} characters	Minstens {} tekens
 Attachment nut	Opsteekmoer
 Auxiliary block	Hulpcontactblok
 Auxiliary contact block	Hulpcontactblok
-Auxiliary switch	Hulpschakelaar
 Awaiting approval	Wacht op goedkeuring
 Awaiting approval: {}	Wachten op goedkeuring: {}
 Back to the part	Terug naar het artikel
@@ -56,7 +55,6 @@ Battery monitor	Accumonitor
 Better kept in an environment variable of the server	Beter in een omgevingsvariabele van de server
 Bind name of a user without service account; {user} is replaced	Bindnaam van een gebruiker zonder serviceaccount; {user} wordt vervangen
 Block ball valves	Blokkogelkranen
-Body	Romp
 Brake motor	Remmotor
 Built into the part	In het artikel ingebouwd
 Built-in	Ingebouwd
@@ -85,7 +83,6 @@ Check control valve	Terugslagarmatuur
 Check flap	Terugslagklep
 Chimney	Schoorsteen
 Choose logo…	Logo kiezen…
-Closed	Gesloten
 Cloudflare Access did not issue a token ({})	Cloudflare Access heeft geen token uitgegeven ({})
 Cloudflare Access did not register OpenECraft ({})	Cloudflare Access heeft OpenECraft niet geregistreerd ({})
 Cloudflare Access refused the sign-in: {}	Cloudflare Access heeft de aanmelding geweigerd: {}
@@ -660,7 +657,6 @@ ldap:// or ldaps://, with the port if it is not the usual one	ldap:// of ldaps:/
 needed for changes	nodig voor wijzigingen
 new part, not saved	nieuw artikel, niet opgeslagen
 read-only server	alleen-lezenserver
-saved	opgeslagen
 separated by commas	gescheiden door komma's
 the address is not a valid URL (e.g. http://server:8090)	het adres is geen geldige URL (bijv. http://server:8090)
 the server does not answer in time	de server antwoordt niet op tijd

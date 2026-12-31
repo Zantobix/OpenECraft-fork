@@ -586,10 +586,11 @@ const CORE_RULES: &[(&str, &[&str])] = &[
     ("planning", &["model", "structure"]),
     ("potentials", &["functions", "model", "netlist", "units", "wirenum"]),
     ("functions", &["model", "parts", "properties", "props", "symbols", "symlib"]),
+    ("families", &["model", "parts", "symbols", "symlib"]),
     ("item_schemes", &["functions", "item_number", "model", "symbols"]),
     // text: device.shown_function_text is the function text a page shows (3.20, E6).
     // geom: the place a position is shown from (`position_from`, #1813)
-    ("properties", &["block_format", "format_lang", "frame", "functions", "geom", "model", "parts", "placements", "props", "references", "schema", "sections", "settings", "sizing", "structure", "symbols", "text", "text_height", "units"]),
+    ("properties", &["block_format", "families", "format_lang", "frame", "functions", "geom", "model", "parts", "placements", "props", "references", "schema", "sections", "settings", "sizing", "structure", "symbols", "text", "text_height", "units"]),
     ("settings", &["history", "model", "properties", "representation", "text_height"]),
     ("text_sizes", &["forms", "model", "options", "settings", "symbols", "text_height"]),
     ("block_format", &["format_lang", "model", "properties", "schema"]),
@@ -640,7 +641,7 @@ const CORE_RULES: &[(&str, &[&str])] = &[
     ("plc_hw", &["devdesc", "issue", "model", "ops", "parts", "plc", "properties"]),
     ("devdesc", &["model", "parts", "xml"]),
     ("lighting", &["installation", "issue", "loads", "model", "panel", "parallel", "parts", "table"]),
-    ("installation", &["electrical", "frame", "functions", "geom", "issue", "letter_codes", "loads", "model", "netlist", "ops", "panel", "parts", "protection", "ratings", "rules", "shortcircuit", "sizing", "symbols"]),
+    ("installation", &["electrical", "families", "frame", "functions", "geom", "issue", "letter_codes", "loads", "model", "netlist", "ops", "panel", "parts", "protection", "ratings", "rules", "shortcircuit", "sizing", "symbols", "symlib"]),
     ("grid", &["issue", "model", "panel", "parts", "rules"]),
     ("electrical", &["functions", "model", "netlist", "parts", "potentials", "properties", "protection", "ratings", "sizing"]),
     ("protection", &["electrical", "model", "parts", "sizing"]),
@@ -713,6 +714,7 @@ const CORE_RULES: &[(&str, &[&str])] = &[
     ("plotstyle", &["analysis", "frame", "geom", "graphics", "model", "render", "symbols", "text"]),
     ("svg", &["analysis", "frame", "geom", "model", "ops", "plotstyle", "render", "symbols", "text", "text_height"]),
     ("pdf_comments", &["geom", "model", "pdf", "review"]),
+    ("family_pictures", &["draw", "families", "geom", "model", "render", "svg", "symbols"]),
     ("pdf", &["analysis", "document", "frame", "geom", "model", "page_tree", "plotstyle", "render", "structure", "symbols", "text", "text_height", "ttf"]),
     ("dwg", &["analysis", "dxf", "dxf_import", "frame", "interchange", "model", "panel", "production", "structure"]),
     ("page_select", &["model", "structure"]),
@@ -1051,6 +1053,29 @@ fn the_legal_notice_is_set_the_same_way_everywhere() {
     assert!(editor_image.contains("installer/docker/website-config.sh /docker-entrypoint.d/"));
     assert!(read("installer/docker/editor-web.conf").contains("location = /config.js {\n        alias /tmp/openecraft/config.js;"));
     assert!(read("installer/docker/website.conf").contains("location = /editor/config.js {\n        alias /tmp/openecraft/config.js;"));
+}
+
+/// Texts of the program cannot be marked like text of a web page: every app sets its
+/// fonts up through `openecraft_ui::fonts::install`, which turns marking off
+/// (`fonts::program_texts`), and no code turns it on again for its labels.
+#[test]
+fn texts_of_the_program_cannot_be_marked_anywhere() {
+    let read = |path: &str| std::fs::read_to_string(root().join(path)).unwrap_or_else(|e| panic!("{path}: {e}"));
+    for app in ["openecraft/src/app.rs", "parts-manager/src/app.rs", "website/src/views.rs"] {
+        let text = read(app);
+        assert!(text.contains("fonts::install"), "{app} sets up its fonts (and the style of its texts) without openecraft_ui::fonts::install");
+    }
+    let mut bad = Vec::new();
+    for path in all_rust_files().into_iter().filter(|p| !is_test_file(p)) {
+        let text = std::fs::read_to_string(&path).unwrap_or_default();
+        let compact: String = text.chars().filter(|c| !c.is_whitespace()).collect();
+        // Data to copy, not a text of the program: the key of this computer, for others to compare.
+        let compact = compact.replace("egui::Label::new(RichText::new(device.public()).monospace()).selectable(true)", "");
+        if compact.contains("selectable_labels=true") || compact.contains(".selectable(true)") {
+            bad.push(display(&path));
+        }
+    }
+    assert!(bad.is_empty(), "program texts made selectable in {bad:?}");
 }
 
 /// Real bypasses of an operation in a source text, not counting comments and the definitions of the functions
@@ -1921,6 +1946,338 @@ fn a_ratchet_list_names_its_file_and_takes_a_tab() {
     assert!(message.starts_with("graphics_fields.txt: "), "{message}");
 }
 
+/// What the ratchets S3 and S4 of the unification of the symbol editor count (concept of
+/// PR 02, part 10.2): loose widgets, fixed colours and keys of their own (S3), and branches by
+/// level, view and kind of element (S4). The building blocks (the field set, the windows built
+/// from the tables) are outside the files of the symbol editor.
+const LOOSE_PARTS: [&str; 13] = ["DragValue", "ComboBox", "TextEdit", "color_edit_button", "from_rgb(", "from_gray(", "Color32::", ".speed(", "ribbon_group(", "key_pressed(", "Level::", "View::", "Target::"];
+
+/// The files of the family editor beside those with `symbol_editor` in their path (drift check
+/// of review R55, finding 11): the views of a family the canvas and the Insert center draw.
+const FAMILY_FILES: [&str; 3] = ["openecraft/src/app/insert_center_ui.rs", "crates/openecraft-canvas/src/panel_ui/family_ui.rs", "crates/openecraft-canvas/src/panel_ui/mesh_view.rs"];
+
+/// The allowed counts of [`LOOSE_PARTS`] per file of the symbol editor (`<path> <part> <count>`);
+/// they may only fall, and at the end of the unification they are none.
+const SYMBOL_EDITOR_PARTS: &str = include_str!("symbol_editor_parts.txt");
+
+/// The counts of [`LOOSE_PARTS`] in `text`, without comments and string literals, keyed `<path> <part>`.
+fn loose_parts(path: &str, text: &str) -> BTreeMap<String, usize> {
+    let code: Vec<String> = text.lines().map(code_of).collect();
+    LOOSE_PARTS.iter().map(|p| (format!("{path} {p}"), code.iter().map(|l| l.matches(p).count()).sum())).filter(|(_, n)| *n > 0).collect()
+}
+
+/// Ratchets S3 and S4: no file of the symbol editor gains a loose widget or a branch by level,
+/// view or kind of element; a count that fell is lowered in the list.
+#[test]
+fn the_symbol_editor_gains_no_loose_parts() {
+    let mut found = BTreeMap::new();
+    for p in all_rust_files().into_iter().filter(|p| !is_test_file(p) && (display(p).contains("symbol_editor") || FAMILY_FILES.iter().any(|f| display(p).ends_with(f)))) {
+        found.extend(loose_parts(&display(&p), &std::fs::read_to_string(&p).unwrap()));
+    }
+    let listed = listed_writes(SYMBOL_EDITOR_PARTS, "symbol_editor_parts.txt");
+    let mut problems = Vec::new();
+    for (site, &n) in &found {
+        match listed.get(site) {
+            Some(&l) if n == l => {}
+            Some(&l) if n < l => problems.push(format!("{site}: only {n}, {l} listed: lower the count in the list to {n}")),
+            l => problems.push(format!("{site}: {n}, {} listed: build fields, keys and colours from the building blocks (field set, tables of the windows), not in the symbol editor", l.copied().unwrap_or(0))),
+        }
+    }
+    problems.extend(listed.iter().filter(|(s, _)| !found.contains_key(*s)).map(|(s, l)| format!("{s}: none left, {l} listed: remove the line from the list")));
+    assert!(problems.is_empty(), "symbol editor ratchet (S3, S4):\n{}", problems.join("\n"));
+}
+
+/// B9.6 (abgleich P22: 41 times): nothing of the symbol editor is written smaller than the
+/// standard text; what does not fit then belongs in a window or the help.
+#[test]
+fn nothing_of_the_symbol_editor_is_smaller_than_the_standard_text() {
+    let mut found = Vec::new();
+    for p in all_rust_files().into_iter().filter(|p| !is_test_file(p) && (display(p).contains("symbol_editor") || FAMILY_FILES.iter().any(|f| display(p).ends_with(f)))) {
+        for (n, l) in std::fs::read_to_string(&p).unwrap().lines().enumerate() {
+            if code_of(l).contains(".small()") {
+                found.push(format!("{}:{}", display(&p), n + 1));
+            }
+        }
+    }
+    assert!(found.is_empty(), "text smaller than the standard text (B9.6): {found:?}");
+}
+
+/// B18 (drift check after P16): a list in a window or a menu of the symbol editor is as long
+/// as its content down to the edge of the screen (`dialog::room_below`), or as high as the window
+/// is dragged; never a height of its own.
+#[test]
+fn the_lists_of_the_symbol_editor_take_the_room_they_have() {
+    let mut found = Vec::new();
+    for p in all_rust_files().into_iter().filter(|p| !is_test_file(p) && display(p).contains("symbol_editor")) {
+        for (n, l) in std::fs::read_to_string(&p).unwrap().lines().enumerate() {
+            if code_of(l).split("max_height(").skip(1).any(|r| r.trim_start().starts_with(|c: char| c.is_ascii_digit())) {
+                found.push(format!("{}:{}", display(&p), n + 1));
+            }
+        }
+    }
+    assert!(found.is_empty(), "a height of its own, use dialog::room_below or the room of the window: {found:?}");
+}
+
+/// Review R61.4: the legend of a drawing area of the symbol editor is drawn by one function
+/// (`marks::canvas_legend`, at the lower left inside the area) in 2D and in 3D, never by hand.
+#[test]
+fn the_legend_of_the_symbol_editor_stands_at_one_place_in_2d_and_3d() {
+    let app = std::fs::read_to_string(root().join("openecraft/src/app/symbol_editor.rs")).unwrap();
+    let calls = app.lines().filter(|l| code_of(l).contains("marks::canvas_legend(")).count();
+    assert_eq!(calls, 2, "the 2D and the 3D drawing area each call marks::canvas_legend once");
+    let mut by_hand = Vec::new();
+    for p in all_rust_files().into_iter().filter(|p| !is_test_file(p) && display(p).contains("symbol_editor") && !display(p).ends_with("symbol_editor/marks.rs")) {
+        for (n, l) in std::fs::read_to_string(&p).unwrap().lines().enumerate() {
+            if code_of(l).contains("legend_switch(") || code_of(l).contains("legend_rects(") {
+                by_hand.push(format!("{}:{}", display(&p), n + 1));
+            }
+        }
+    }
+    assert!(by_hand.is_empty(), "a legend drawn by hand, use marks::canvas_legend: {by_hand:?}");
+}
+
+/// The lines of the large files of the symbol editor (`<path> <lines>`); they may only fall.
+const SYMBOL_EDITOR_LINES: &str = include_str!("symbol_editor_lines.txt");
+
+/// Ratchet of size: the large files of the symbol editor never grow (their tests are files of
+/// their own); a file that shrank is lowered in the list.
+#[test]
+fn the_large_files_of_the_symbol_editor_only_shrink() {
+    let listed = listed_writes(SYMBOL_EDITOR_LINES, "symbol_editor_lines.txt");
+    let mut problems = Vec::new();
+    for (path, &l) in &listed {
+        let n = std::fs::read_to_string(root().join(path)).unwrap_or_else(|_| panic!("symbol_editor_lines.txt: no file {path}")).lines().count();
+        if n > l {
+            problems.push(format!("{path}: {n} lines, {l} listed (was {l}, now {n}): use the building blocks instead of adding code, delete old code"));
+        } else if n < l {
+            problems.push(format!("{path}: only {n} lines, {l} listed: lower the count in the list to {n}"));
+        }
+    }
+    assert!(problems.is_empty(), "symbol editor size ratchet:\n{}", problems.join("\n"));
+}
+
+/// T5 to T7 of the cross-check after R55: the few ways a family can be changed at all, counted
+/// where the editor and the command line touch them, instead of words of the surface (S3, S4
+/// count words; a second function computing the same contains none of them). T5: the narrow
+/// places through which a family is written; T6: values of a body or a connection assigned by
+/// hand beside the one way (`families::values`); T7: a stack put in another order or changed
+/// beside its rules (`openecraft_parts::stack`, `families::commands`; after P11d also the lists
+/// of a function, the layers, groups and connections). `(label, pattern)`.
+const FAMILY_WRITES: [(&str, &str); 35] = [
+    ("put_bodies(", "put_bodies("),
+    ("set_bodies(", "set_bodies("),
+    ("own_connections(", "own_connections("),
+    ("drawings::own(", "drawings::own("),
+    ("Edit::Family(", "Edit::Family("),
+    ("assign.at", ".at = "),
+    ("assign.color", ".color = "),
+    ("assign.join", ".join = "),
+    ("assign.step", ".step = "),
+    ("assign.repeat", ".repeat = "),
+    ("assign.grow", ".grow = "),
+    ("assign.shift", ".shift = "),
+    ("assign.group", ".group = "),
+    ("assign.uncut", ".uncut = "),
+    ("assign.cuts", ".cuts = "),
+    ("assign.potential", ".potential = "),
+    ("assign.terminals", ".terminals = "),
+    ("assign.label", ".label = "),
+    ("bodies.remove(", "bodies.remove("),
+    ("bodies.insert(", "bodies.insert("),
+    ("bodies.swap(", "bodies.swap("),
+    ("layers.remove(", "layers.remove("),
+    ("layers.insert(", "layers.insert("),
+    ("layers.swap(", "layers.swap("),
+    ("prims.remove(", "prims.remove("),
+    ("prims.insert(", "prims.insert("),
+    ("list.insert(", "list.insert("),
+    ("list.remove(", "list.remove("),
+    ("list.swap(", "list.swap("),
+    ("list.retain(", "list.retain("),
+    ("layers.retain(", "layers.retain("),
+    ("prims.push(", "prims.push("),
+    ("groups.remove(", "groups.remove("),
+    ("groups.retain(", "groups.retain("),
+    ("connections.retain(", "connections.retain("),
+];
+
+/// The allowed counts of [`FAMILY_WRITES`] per file (`<path> <label> <count>`); they may only fall.
+const FAMILY_WRITES_LIST: &str = include_str!("family_writes.txt");
+
+/// Whether file `path` is one where the editor or the command line changes a family.
+fn changes_families(path: &str) -> bool {
+    path.contains("symbol_editor") || path.ends_with("crates/openecraft-api/src/builtin/families.rs")
+}
+
+/// T5 to T7 (see [`FAMILY_WRITES`]): no file of the symbol editor or of the commands on
+/// families gains a way to write a family beside the one way; a count that fell is lowered.
+#[test]
+fn a_family_is_written_through_the_narrow_places_only() {
+    let mut found = BTreeMap::new();
+    for p in all_rust_files().into_iter().filter(|p| !is_test_file(p) && changes_families(&display(p))) {
+        let path = display(&p);
+        let code: Vec<String> = std::fs::read_to_string(&p).unwrap().lines().map(code_of).collect();
+        for (label, pattern) in FAMILY_WRITES {
+            let n: usize = code.iter().map(|l| l.matches(pattern).count()).sum();
+            if n > 0 {
+                found.insert(format!("{path} {label}"), n);
+            }
+        }
+    }
+    let listed = listed_writes(FAMILY_WRITES_LIST, "family_writes.txt");
+    let mut problems = Vec::new();
+    for (site, &n) in &found {
+        match listed.get(site) {
+            Some(&l) if n == l => {}
+            Some(&l) if n < l => problems.push(format!("{site}: only {n}, {l} listed: lower the count in the list to {n}")),
+            l => problems.push(format!("{site}: {n}, {} listed: write the family through `families::values` and `families::commands`", l.copied().unwrap_or(0))),
+        }
+    }
+    problems.extend(listed.iter().filter(|(s, _)| !found.contains_key(*s)).map(|(s, l)| format!("{s}: none left, {l} listed: remove the line from the list")));
+    assert!(problems.is_empty(), "family writes ratchet (T5 to T7):\n{}", problems.join("\n"));
+}
+
+/// The functions of the commands on elements outside the store of the stack, each with what it
+/// must call (the stack, `openecraft_parts::stack`, or a store of it) and what it must not do
+/// by hand (check of the evidence after P11d, finding (a): the key Delete in 3D, a body into a
+/// group, a connection deleted or placed by the command line, the order of the variants and
+/// options of a drawing, pasting in 2D). `(file, function, calls, writes by hand)`.
+const STACK_WAYS: [(&str, &str, &[&str], &[&str]); 13] = [
+    ("crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs", "deleted_all", &["run_on_bodies("], &["list.remove(", "list.insert("]),
+    ("crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs", "deleted_whole_all", &["run_on_bodies("], &["list.remove(", "list.insert("]),
+    ("crates/openecraft-panes/src/app/symbol_editor/family/bodies.rs", "apply", &["run_on_bodies(", "stack::into_group("], &["bodies.remove(", "bodies.insert(", "bodies.swap("]),
+    ("crates/openecraft-panes/src/app/symbol_editor/family.rs", "connections_section", &["Connections("], &["list.remove(", "list.retain(", "list.push("]),
+    ("crates/openecraft-panes/src/app/symbol_editor/family.rs", "apply_symbol", &["variant_moved(", "variant_put(", "option_moved(", "option_put("], &["layers.remove(", "layers.swap(", "layers.retain("]),
+    ("crates/openecraft-api/src/builtin/families.rs", "set_family_connection", &["Connections("], &["list.remove(", "list.insert(", "list.retain(", "list.push("]),
+    ("crates/openecraft-api/src/builtin/families.rs", "set_family_body", &["run_on_bodies("], &["list.remove(", "list.insert("]),
+    ("crates/openecraft-api/src/builtin/families.rs", "group_family_elements", &["stack::into_group("], &[".group.clone_from(", ".group = "]),
+    ("crates/openecraft-model/src/symlib/selection.rs", "paste", &["stack::run("], &["prims.push(", "prims.insert("]),
+    ("crates/openecraft-model/src/symlib/selection.rs", "delete", &["stack::run("], &["prims.remove("]),
+    // Dragged by its grip onto another (test version 2): one way for 2D and 3D.
+    ("crates/openecraft-panes/src/app/symbol_editor/family/bodies/drops.rs", "moved_in_stack", &["stack::dropped_onto("], &[".group = ", "bodies.insert("]),
+    ("crates/openecraft-model/src/symlib/selection.rs", "element_put", &["stack::dropped_onto("], &["prims.remove(", "prims.insert("]),
+    // A connection added at a point of a drawing (Altcode, BELEG_NACH_P11E): pasted as by the command line.
+    ("crates/openecraft-panes/src/app/symbol_editor/family.rs", "apply_family_edit", &["Connections("], &["list.push(", "list.insert(", "list.remove("]),
+];
+
+/// The code of function `name` in `text` (its first definition), from its name to its closing
+/// brace, without strings and comments.
+fn function_code(text: &str, name: &str) -> Option<String> {
+    let code: Vec<String> = text.lines().map(code_of).collect();
+    let start = code.iter().position(|l| l.contains(&format!("fn {name}(")) || l.contains(&format!("fn {name}<")))?;
+    let mut out = String::new();
+    let mut depth = 0i32;
+    let mut opened = false;
+    for l in &code[start..] {
+        out.push_str(l);
+        out.push('\n');
+        for c in l.chars() {
+            match c {
+                '{' => {
+                    depth += 1;
+                    opened = true;
+                }
+                '}' => depth -= 1,
+                _ => {}
+            }
+        }
+        if opened && depth <= 0 {
+            return Some(out);
+        }
+    }
+    None
+}
+
+/// B7 and B8 (rule: every command on elements takes the same way through the stack in 2D, in
+/// 3D and by the command line): the functions of [`STACK_WAYS`] call the stack and change no
+/// list of elements by hand (regel 11 (f): the structure, not only the result).
+#[test]
+fn the_commands_on_elements_take_the_stack() {
+    let mut problems = Vec::new();
+    for (path, name, calls, by_hand) in STACK_WAYS {
+        let text = std::fs::read_to_string(root().join(path)).unwrap_or_else(|_| panic!("no file {path}"));
+        let Some(code) = function_code(&text, name) else {
+            problems.push(format!("{path}: no function {name}"));
+            continue;
+        };
+        problems.extend(calls.iter().filter(|c| !code.contains(**c)).map(|c| format!("{path} {name}: does not call {c}")));
+        problems.extend(by_hand.iter().filter(|w| code.contains(**w)).map(|w| format!("{path} {name}: changes the stack by hand ({w})")));
+    }
+    assert!(problems.is_empty(), "commands beside the stack (B7, B8):\n{}", problems.join("\n"));
+}
+
+/// Drift check of review R55, finding 3 (B5, B9): the names a field of the family editor may
+/// use – in a 2D text, a label of a connection point, a step, Expert – come from one list,
+/// `props_ui::names_of`; the other places call it and make no list of their own.
+#[test]
+fn the_names_of_the_fields_come_from_one_list() {
+    let mut lists = Vec::new();
+    let mut callers = Vec::new();
+    for p in all_rust_files().into_iter().filter(|p| !is_test_file(p) && display(p).contains("symbol_editor")) {
+        let text = std::fs::read_to_string(&p).unwrap();
+        if text.contains("tr(\"the number of the device\")") {
+            lists.push(display(&p));
+        }
+        if text.contains("names_of(") {
+            callers.push(display(&p));
+        }
+    }
+    assert_eq!(lists, ["crates/openecraft-panes/src/app/symbol_editor/family/props_ui.rs"], "one list of the names");
+    for f in ["crates/openecraft-panes/src/app/symbol_editor.rs", "crates/openecraft-panes/src/app/symbol_editor/family/expert.rs"] {
+        assert!(callers.iter().any(|c| c == f), "{f} lists names without `names_of`");
+    }
+}
+
+/// The ways code still works on the parameters of a family in the form of variants and options
+/// (building block B4: the list is the stored form, `families::params::form` and the guards
+/// around it are the transition).
+const OLDER_FORM_PARTS: [&str; 6] = [".older_form()", ".older_form_mut()", "params::form(", "own_form(", "edit_form(", "FormMut::new("];
+
+/// The allowed counts of [`OLDER_FORM_PARTS`] per file (`<path> <part> <count>`); they may only
+/// fall, and at the end of the unification they are none.
+const OLDER_FORM_USES: &str = include_str!("older_form_uses.txt");
+
+/// Ratchet S11: no file gains a use of the older form of the parameters; a count that fell is
+/// lowered in the list.
+#[test]
+fn the_older_form_of_the_parameters_is_not_used_more() {
+    let mut found = BTreeMap::new();
+    for p in all_rust_files().into_iter().filter(|p| !is_test_file(p) && !display(p).ends_with("families/params.rs")) {
+        let text = std::fs::read_to_string(&p).unwrap();
+        let code: Vec<String> = text.lines().map(code_of).collect();
+        for part in OLDER_FORM_PARTS {
+            let n: usize = code.iter().map(|l| l.matches(part).count()).sum();
+            if n > 0 {
+                found.insert(format!("{} {part}", display(&p)), n);
+            }
+        }
+    }
+    let listed = listed_writes(OLDER_FORM_USES, "older_form_uses.txt");
+    let mut problems = Vec::new();
+    for (site, &n) in &found {
+        match listed.get(site) {
+            Some(&l) if n == l => {}
+            Some(&l) if n < l => problems.push(format!("{site}: only {n}, {l} listed: lower the count in the list to {n}")),
+            l => problems.push(format!("{site}: {n}, {} listed: read and write the parameter list (`DeviceFamily::parameters`, `families::params`) instead of the older form", l.copied().unwrap_or(0))),
+        }
+    }
+    problems.extend(listed.iter().filter(|(s, _)| !found.contains_key(*s)).map(|(s, l)| format!("{s}: none left, {l} listed: remove the line from the list")));
+    assert!(problems.is_empty(), "older form ratchet (S11):\n{}", problems.join("\n"));
+}
+
+#[test]
+fn the_symbol_editor_ratchet_counts_code_only() {
+    let text = "let a = egui::DragValue::new(&mut x).speed(0.1); // a DragValue\nui.label(\"ComboBox\");\nif lv == Level::Expert && view != View::Model {}\n";
+    let found = loose_parts("f.rs", text);
+    assert_eq!(found.get("f.rs DragValue"), Some(&1));
+    assert_eq!(found.get("f.rs .speed("), Some(&1));
+    assert_eq!(found.get("f.rs Level::"), Some(&1));
+    assert_eq!(found.get("f.rs View::"), Some(&1));
+    assert!(!found.contains_key("f.rs ComboBox"));
+    // A colour of its own under another name of the type counts too (B19.1).
+    assert_eq!(loose_parts("f.rs", "let c = C::from_rgb(1, 2, 3);")["f.rs from_rgb("], 1);
+}
+
 /// The ratchet of the function data read and written at a symbol (`function_fields.txt`, roadmap 2.19): a further placement
 /// keeps none, so a reader goes through `Project::function_of` and a writer through `editable_function`. Counted per file:
 /// `.function_text` and `.function_def` of any holder, `.values` of the holders [`SYMBOL_HOLDERS`].
@@ -2212,12 +2569,13 @@ fn the_guard_of_switched_off_content_finds_every_way_to_it() {
 /// calls there are and how it asks the gate or why it need not.
 #[test]
 fn every_way_of_changing_a_project_asks_the_gate_of_the_sign_offs() {
-    const WAYS: [(&str, usize, &str); 10] = [
+    const WAYS: [(&str, usize, &str); 11] = [
         ("cli/src/session.rs", 5, "edit_typed asks `settle_step`; the others take what the files or the journal of the project say, its working copy or its ID"),
         ("cli/src/session/hosting.rs", 2, "a step of another program of this computer, which asked the gate before it sent it; what the journal and the files hold"),
         ("crates/openecraft-api/src/host.rs", 2, "a command and a batch ask `settle_step`"),
         ("crates/openecraft-model/src/engine.rs", 1, "the engine itself"),
         ("crates/openecraft-model/src/history.rs", 4, "the undo history itself"),
+        ("crates/openecraft-panes/src/app/symbol_editor/library.rs", 1, "the user's library of families and symbols, no project: it has no sign-offs"),
         ("crates/openecraft-remote/src/remote.rs", 3, "states of the project server, whose steps asked the gate where they were made"),
         ("crates/openecraft-session/src/session.rs", 8, "commit_checked asks `settle_step`; the pages of report blocks follow a step; the others take what the files or a server say, the working copy or the ID"),
         ("crates/openecraft-session/src/session/local.rs", 3, "states of the program that has the project open, whose steps asked the gate where they were made; the files another program changed"),

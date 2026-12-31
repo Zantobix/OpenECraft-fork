@@ -75,6 +75,10 @@ impl App {
         if !self.may_change_page(cmd) {
             return false;
         }
+        // The project is locked while the family editor is open.
+        if self.symed.open && !runs_in_symbol_editor(cmd) {
+            return false;
+        }
         if self.closed && commands::needs_project(cmd) {
             return false;
         }
@@ -679,7 +683,11 @@ impl App {
             }
             Cmd::ImportParts => self.io.open(ctx, Purpose::Parts),
             Cmd::ImportMacros => self.io.open(ctx, Purpose::Macros),
-            Cmd::ImportSymbols => self.io.open(ctx, Purpose::Symbols),
+            Cmd::ImportSymbols => {
+                // Into the project, also after an import of the symbol editor was cancelled.
+                self.symed.into_library = false;
+                self.io.open(ctx, Purpose::Symbols);
+            }
             Cmd::ImportPageTemplates => self.io.open(ctx, Purpose::PageTemplates),
             Cmd::PrintAll | Cmd::PrintPage => {
                 if !self.may_export(ctx) {
@@ -1029,7 +1037,7 @@ impl App {
             }
             Cmd::EditSymbol => {
                 if let Some(key) = self.selected_symbol() {
-                    self.edit_symbol(key);
+                    self.edit_placed_symbol(&key);
                 }
             }
             Cmd::ReplaceSymbol => self.open_replace_symbol(ctx),
@@ -1226,6 +1234,11 @@ impl App {
                 }
             }
             Cmd::LayoutFit => self.panel_ui.fit(),
+            // The one Insert center, placing into the room shown.
+            Cmd::LayoutInstallation => {
+                self.active_doc = Pane::LayoutView;
+                self.show_pane(Pane::Library);
+            }
             Cmd::LayoutReports => {
                 self.report_kind = ReportKind::PanelWiring.into();
                 self.show_pane(Pane::Tool(ToolPane::Reports));
@@ -1696,10 +1709,6 @@ impl App {
                 self.layout_menu_write(&ctx, write);
             }
             Cmd::LayoutWallPart => self.panel_ui.wall_part_menu(ui, &self.session.prj, &self.parts_db),
-            Cmd::LayoutInstallation => {
-                let write = self.panel_ui.installation_menu(ui, &self.session.prj, &self.parts_db);
-                self.layout_menu_write(&ctx, write);
-            }
             Cmd::LayoutEarthing => {
                 self.set_workspace(Workspace::Panel);
                 let write = self.panel_ui.earthing_menu(ui, &self.session.prj);
@@ -1906,7 +1915,9 @@ impl App {
         let sc = self.editor.shortcuts.clone();
         let mut hit = Vec::new();
         ctx.input_mut(|i| {
-            for d in commands::ALL.iter().filter(|d| !d.canvas_keys) {
+            // While the symbol editor is open its own keys (Ctrl + Z, Ctrl + C …) act, not
+            // the project's: their presses stay for it.
+            for d in commands::ALL.iter().filter(|d| !d.canvas_keys && (!self.symed.open || runs_in_symbol_editor(d.cmd))) {
                 let keys = sc.keys(d.id);
                 if keys.is_empty() {
                     continue;
@@ -2036,6 +2047,12 @@ impl App {
             }
         }
     }
+}
+
+/// The commands of the application that run while the symbol editor takes the window;
+/// all others wait (the project is set aside), and their keys are left to the editor.
+fn runs_in_symbol_editor(cmd: Cmd) -> bool {
+    matches!(cmd, Cmd::SymbolEditor | Cmd::Save | Cmd::SaveAs | Cmd::Quit)
 }
 
 /// The tabs Ctrl+Tab switches in the editor.

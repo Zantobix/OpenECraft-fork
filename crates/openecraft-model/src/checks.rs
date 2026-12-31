@@ -201,8 +201,11 @@ pub fn follow(prj: &mut Project, before: &Project, pages: Option<&[u64]>) -> usi
         let ids = crate::issue::parse_key(key).map(|(_, _, ids)| ids).unwrap_or_default();
         ids.iter().any(|id| was.contains(id) && !is.contains(id)) && !ids.iter().any(|id| exists(*id))
     };
+    // Decided before the list is changed: `gone` reads the project.
+    let keep: Vec<bool> = prj.check_settings.accepted.iter().map(|a| !gone(&a.id)).collect();
     let n = prj.check_settings.accepted.len();
-    prj.check_settings.accepted.retain(|a| !gone(&a.id));
+    let mut keep = keep.into_iter();
+    prj.check_settings.accepted.retain(|_| keep.next().unwrap_or(true));
     n - prj.check_settings.accepted.len()
 }
 

@@ -34,11 +34,13 @@ use view3d::default_cam;
 
 mod accessory_drop;
 mod cross;
+pub mod family_ui;
 mod dimensions_ui;
 pub(crate) mod faces3d;
 mod gpu3d;
 mod instancing;
 mod grips_ui;
+pub mod mesh_view;
 mod follow_ui;
 mod hand_ui;
 mod text_mode;
@@ -928,24 +930,51 @@ const INSTALLATION: [(&str, &str, &[&str]); 5] = [
     (tr_const!("Boxes"), tr_const!("Junction boxes, device connection boxes for fixed equipment and smoke alarms"), &["Junction box", "Device connection box", "Smoke alarm"]),
 ];
 
-/// Width of the installation menu, of its list and of the part picked beside it, points.
-const INSTALLATION_WIDTH: f32 = 720.0;
-const INSTALLATION_PART: f32 = 250.0;
-const INSTALLATION_LIST: f32 = INSTALLATION_WIDTH - INSTALLATION_PART - 20.0;
+/// The parts that go on the walls of a room, by kind (title, what it holds, the
+/// parts): from the parts database, the project, the catalog and the manufacturer
+/// catalogs shipped with OpenECraft, the parts of a device family as one (that of its
+/// first variant). The Insert center shows them in a room.
+pub fn installation_parts<'a>(prj: &'a Project, db: &'a PartsDb) -> Vec<(&'static str, &'static str, Vec<&'a parts::Part>)> {
+    INSTALLATION
+        .iter()
+        .map(|(title, long, subgroups)| {
+            let mut list: Vec<&parts::Part> = Vec::new();
+            for p in db.matching(|p| p.wall_mountable() && subgroups.contains(&p.subgroup.as_str())).chain(prj.parts.iter()).chain(parts::catalog()).chain(bundled_parts()) {
+                if p.wall_mountable() && subgroups.contains(&p.subgroup.as_str()) && !list.iter().any(|x| x.number == p.number) {
+                    list.push(p);
+                }
+            }
+            list.sort_by(|a, b| db.manufacturers.shown(&a.manufacturer).cmp(db.manufacturers.shown(&b.manufacturer)).then(a.subgroup.cmp(&b.subgroup)).then(natural_cmp(&a.number, &b.number)));
+            (*title, *long, family_rows(prj, list))
+        })
+        .collect()
+}
 
-/// What the installation menu shows: its tab, the search, the maker and the type
-/// chosen, the part picked (its number), the protective device the socket outlets,
-/// switches, lights and heating elements placed go into the schematic for (empty:
-/// none; `None`: the first one) and the height of the part picked as shown last.
+/// Part `number` of the parts database, the project, the catalog or a manufacturer
+/// catalog shipped with OpenECraft.
+pub fn installation_part<'a>(prj: &'a Project, db: &'a PartsDb, number: &str) -> Option<&'a parts::Part> {
+    db.get(number).or_else(|| prj.parts.iter().chain(parts::catalog()).chain(bundled_parts()).find(|p| p.number == number))
+}
+
+/// The kind of [`installation_parts`] holding the heating circuit manifolds.
+pub fn is_heating_kind(title: &str) -> bool {
+    INSTALLATION.iter().any(|(t, _, subgroups)| *t == title && subgroups.contains(&"Heating circuit manifold"))
+}
+
+/// The room's part of the Insert center: the part being placed, the protective device
+/// the socket outlets, switches, lights and heating elements placed go into the
+/// schematic for (empty: none; `None`: the first one) and the text at their symbol.
 #[derive(Clone, Debug, Default)]
 struct InstallationPick {
-    tab: usize,
-    search: String,
-    maker: String,
-    subgroup: String,
+    /// The part being placed.
     focus: String,
     breaker: Option<String>,
-    part_height: f32,
+    /// Text at the symbol of the parts placed.
+    text: String,
+    /// The device family, variant and options the part was chosen by: a part can be in
+    /// several families (a family of the user built from the parts of another), so the
+    /// family is kept, not looked up from the part again.
+    family: Option<openecraft_core::model::families::FamilyChoice>,
 }
 
 /// The parts of the catalogs shipped with OpenECraft, read once.
@@ -1546,6 +1575,13 @@ impl PanelUi {
     }
 
     fn item_menu(&mut self, ui: &mut egui::Ui, prj: &mut CopyOnWrite<'_>, ei: usize, an: &Analysis) {
+        if let [id] = self.selection.iter().copied().collect::<Vec<_>>()[..] {
+            if prj.layout.enclosures.get(ei).is_some_and(|e| e.is_room()) {
+                if let Some((target, choice)) = family_ui::family_menu(ui, prj, id) {
+                    self.status = family_ui::set_choice(prj.write(), &target, choice);
+                }
+            }
+        }
         let open = self.shut.is_none();
         ui.add_enabled_ui(open, |ui| {
             self.control_menu(ui, prj, an);
@@ -2540,6 +2576,7 @@ impl PanelUi {
                 self.selection_tools(ui, prj, ei, &sel);
                 self.passage_tools(ui, prj, ei, id);
                 self.schematic_tools(ui, prj, ei, id);
+                self.family_tools(ui, prj, ei, id);
             }
             // Wires at this device
             if let Some(it) = prj.layout.enclosures[ei].items.iter().find(|i| i.id == id) {
@@ -4266,30 +4303,98 @@ impl PanelUi {
         }
     }
 
-    /// Outlets and switches of a room and heating circuit manifolds with their control
-    /// boxes, from the parts database, the project, the catalog and the manufacturer
-    /// catalogs shipped with OpenECraft: a tab per kind, a search, filters by maker and
-    /// type, the list and the part picked with its 3D model and data. Placed, a part of a
-    /// shipped catalog comes into the project, then a click on the wall places it at its
-    /// mounting height.
-    #[allow(clippy::too_many_lines)]
-    pub fn installation_menu(&mut self, ui: &mut egui::Ui, prj: &Project, db: &PartsDb) -> Option<MenuWrite> {
+    /// Starts placing part `number` (from the Insert center) in the room shown: a part of
+    /// the parts database or of a shipped catalog comes into the project (with its
+    /// accessories), then a click on the wall places it at its mounting height.
+    pub fn place_installation_part(&mut self, prj: &mut Project, db: &PartsDb, number: &str) {
+        let Some(p) = installation_part(prj, db, number).cloned() else { return };
+        if db.get(&p.number).is_some() {
+            parts::ensure_in_project(prj, db, &p.number);
+        }
+        let known = |prj: &Project, n: &str| prj.parts.iter().any(|x| x.number == n) || db.get(n).is_some() || parts::catalog().iter().any(|x| x.number == n);
+        if !known(prj, &p.number) {
+            // From a shipped catalog: into the project with its accessories.
+            for a in &p.accessories {
+                if !known(prj, a) {
+                    if let Some(acc) = bundled_parts().iter().find(|x| &x.number == a) {
+                        prj.parts.push(acc.clone());
+                    }
+                }
+            }
+            prj.parts.push(p.clone());
+        }
+        if self.installation.focus != p.number {
+            self.installation.family = None;
+        }
+        self.installation.focus.clone_from(&p.number);
+        self.set_tool(Tool::Accessory(p.number));
+        self.status = if self.view == View::ThreeD {
+            tr("Click on a wall or the ceiling of the room in the 3D view: the part goes there (on a wall at its mounting height) · Esc: stop").to_string()
+        } else {
+            self.view = View::Front;
+            tr("Click on the wall: the part goes there at its mounting height").to_string()
+        };
+    }
+
+    /// Starts placing a device of family `choice` (its variant and options; from the
+    /// Insert center) in the room shown, as [`Self::place_installation_part`] its part.
+    pub fn place_installation_family(&mut self, prj: &mut Project, db: &PartsDb, choice: openecraft_core::model::families::FamilyChoice) {
+        let Ok(r) = openecraft_core::families::resolve_choice(prj, &choice) else { return };
+        // A family of the user without products gets a generic part (review R48 M4).
+        if installation_part(prj, db, &r.part).is_none() {
+            openecraft_core::installation::family_part(prj, &choice.family, &r);
+        }
+        self.place_installation_part(prj, db, &r.part);
+        if self.installation.focus == r.part {
+            self.installation.family = Some(openecraft_core::model::families::FamilyChoice { text: String::new(), ..openecraft_core::families::rechosen(prj, &choice, &r.variant, &r.options) });
+        }
+    }
+
+    /// The family, variant and options of the part being placed: those it was chosen by,
+    /// else those of the part.
+    fn pick_family(&self, prj: &Project) -> Option<openecraft_core::model::families::FamilyChoice> {
+        let part = &self.installation.focus;
+        self.installation
+            .family
+            .clone()
+            .filter(|c| openecraft_core::families::resolve_choice(prj, c).is_ok_and(|r| &r.part == part))
+            .or_else(|| openecraft_core::families::of_part(prj, part))
+    }
+
+    /// The part of the Insert center for the room shown: the protective device the parts
+    /// placed go into the schematic for, the part being placed with its model and data,
+    /// the variant and options of its device family (another one places another part)
+    /// and the text at its symbol. Gives the family to edit and the choice of another
+    /// variant, which the caller places with [`Self::place_installation_family`].
+    pub fn insert_center_room(&mut self, ui: &mut egui::Ui, prj: &Project, db: &PartsDb, lib: &Project) -> (Option<String>, Option<openecraft_core::model::families::FamilyChoice>) {
         if !self.in_room {
             ui.weak(tr("Choose a room first: outlets, switches and heating circuit manifolds go on its walls."));
-            return None;
+            return (None, None);
         }
-        // Not justified like the other menus and of a fixed width, so that it does not
-        // grow with what it shows.
-        let chosen = ui
-            .allocate_ui_with_layout(vec2(INSTALLATION_WIDTH, 0.0), egui::Layout::top_down(egui::Align::Min), |ui| {
-                ui.set_width(INSTALLATION_WIDTH);
-                self.breaker_choice(ui, prj);
-                self.installation_picker(ui, prj, db)
-            })
-            .inner;
-        let p = chosen?;
-        ui.close();
-        Some(MenuWrite::Installation(Box::new(p)))
+        self.breaker_choice(ui, prj);
+        let placing = matches!(&self.tool, Tool::Accessory(n) if *n == self.installation.focus);
+        let Some(p) = installation_part(prj, db, &self.installation.focus).filter(|_| placing).cloned() else {
+            ui.weak(tr("Click an entry, then on the wall: it goes there at its mounting height."));
+            return (None, None);
+        };
+        let family = self.pick_family(prj);
+        let edit = family.as_ref().is_some_and(|c| family_ui::family_header(ui, prj, lib, &c.family));
+        family_ui::part_card(ui, prj, &p, family.as_ref());
+        // The variants of its device family: another value picks another part.
+        let next = family.as_ref().and_then(|c| family_ui::choice_buttons(ui, prj, c));
+        family_ui::text_field(ui, prj, family.as_ref().map_or("", |c| c.family.as_str()), &mut self.installation.text);
+        (family.filter(|_| edit).map(|c| c.family), next)
+    }
+
+    /// A generic heating circuit manifold of any number of circuits (Insert center in a
+    /// room): the number of the part chosen.
+    pub fn generic_manifold(&mut self, ui: &mut egui::Ui) -> Option<String> {
+        ui.horizontal(|ui| {
+            ui.label(tr("Circuits of a generic manifold"));
+            ui.add(egui::DragValue::new(&mut self.manifold_circuits).range(2..=12).clamp_existing_to_range(false));
+            ui.button(tr("Choose")).clicked().then(|| format!("GEN.HCM-{}", self.manifold_circuits))
+        })
+        .inner
     }
 
     /// The protective device of the schematic the socket outlets, switches, lights and
@@ -4371,170 +4476,12 @@ impl PanelUi {
         match openecraft_core::installation::place_at(prj, ri, part, at, height) {
             Ok(id) => {
                 self.status = tr("Placed").to_string();
+                self.apply_pick_text(prj, id);
                 self.put_into_schematic(prj, part, id);
                 self.select_item(id);
             }
             Err(e) => self.status = e,
         }
-    }
-
-    /// The tabs, filters, list and part of the installation menu; the part chosen.
-    #[allow(clippy::too_many_lines)]
-    fn installation_picker(&mut self, ui: &mut egui::Ui, prj: &Project, db: &PartsDb) -> Option<parts::Part> {
-        let all: Vec<Vec<&parts::Part>> = INSTALLATION
-            .iter()
-            .map(|(_, _, subgroups)| {
-                let mut list: Vec<&parts::Part> = Vec::new();
-                for p in db.matching(|p| p.wall_mountable() && subgroups.contains(&p.subgroup.as_str())).chain(prj.parts.iter()).chain(parts::catalog()).chain(bundled_parts()) {
-                    if p.wall_mountable() && subgroups.contains(&p.subgroup.as_str()) && !list.iter().any(|x| x.number == p.number) {
-                        list.push(p);
-                    }
-                }
-                list.sort_by(|a, b| db.manufacturers.shown(&a.manufacturer).cmp(db.manufacturers.shown(&b.manufacturer)).then(a.subgroup.cmp(&b.subgroup)).then(natural_cmp(&a.number, &b.number)));
-                list
-            })
-            .collect();
-        let pick = &mut self.installation;
-        pick.tab = pick.tab.min(INSTALLATION.len() - 1);
-        let mut chosen: Option<parts::Part> = None;
-        // The kinds, with how many parts each has.
-        ui.horizontal(|ui| {
-            for (k, (title, long, _)) in INSTALLATION.iter().enumerate() {
-                let text = format!("{}  ({})", tr(title), all[k].len());
-                if ui.add(egui::Button::selectable(pick.tab == k, RichText::new(text).strong())).on_hover_text(tr(long)).clicked() && pick.tab != k {
-                    pick.tab = k;
-                    pick.subgroup.clear();
-                    pick.maker.clear();
-                }
-            }
-        });
-        ui.separator();
-        ui.horizontal(|ui| {
-            ui.add(egui::TextEdit::singleline(&mut pick.search).hint_text(tr("Search number, description, maker")).desired_width(260.0));
-            if !pick.search.is_empty() && icons::button(ui, Icon::Close, tr("Clear the search")).clicked() {
-                pick.search.clear();
-            }
-        });
-        let list = &all[pick.tab];
-        // Filters: the makers and the types of the kind shown.
-        let mut makers: Vec<&str> = list.iter().map(|p| db.manufacturers.shown(&p.manufacturer)).collect();
-        makers.dedup();
-        makers.sort_unstable();
-        makers.dedup();
-        let subgroups: Vec<&str> = INSTALLATION[pick.tab].2.iter().copied().filter(|s| list.iter().any(|p| p.subgroup == *s)).collect();
-        let chips = |ui: &mut egui::Ui, label: &str, value: &mut String, options: &[&str], text: fn(&str) -> String| {
-            ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new(label).weak());
-                if ui.add(egui::Button::selectable(value.is_empty(), tr("All"))).clicked() {
-                    value.clear();
-                }
-                for o in options {
-                    let shown = if o.is_empty() { tr("Generic").to_string() } else { text(o) };
-                    if ui.add(egui::Button::selectable(value == o, shown)).clicked() {
-                        *value = o.to_string();
-                    }
-                }
-            });
-        };
-        if makers.len() > 1 {
-            chips(ui, tr("Maker"), &mut pick.maker, &makers, str::to_string);
-        }
-        if subgroups.len() > 1 {
-            chips(ui, tr("Type"), &mut pick.subgroup, &subgroups, group_text);
-        }
-        let needle = pick.search.trim().to_lowercase();
-        let shown: Vec<&parts::Part> = list
-            .iter()
-            .copied()
-            .filter(|p| pick.maker.is_empty() || db.manufacturers.shown(&p.manufacturer) == pick.maker)
-            .filter(|p| pick.subgroup.is_empty() || p.subgroup == pick.subgroup)
-            .filter(|p| needle.is_empty() || p.matches_text_with(&needle, &db.manufacturers) || group_text(&p.subgroup).to_lowercase().contains(&needle))
-            .collect();
-        if !shown.iter().any(|p| p.number == pick.focus) {
-            pick.focus = shown.first().map(|p| p.number.clone()).unwrap_or_default();
-        }
-        ui.separator();
-        // The list: as tall as its parts, at least as the part picked beside it, at most
-        // more than half the window.
-        let row = 22.0 + ui.spacing().item_spacing.y;
-        let limit = (ui.ctx().content_rect().height() * 0.55).max(320.0);
-        let beside = (pick.part_height - row).max(0.0);
-        let height = (shown.len().max(1) as f32 * row).max(beside).min(limit);
-        let mut part_height = pick.part_height;
-        ui.horizontal_top(|ui| {
-            // The list: the number and the description of each part over the whole width
-            // the part picked leaves.
-            ui.vertical(|ui| {
-                ui.set_width(INSTALLATION_LIST);
-                egui::ScrollArea::vertical().id_salt("installation_list").min_scrolled_height(height).max_height(height).auto_shrink([false, false]).show(ui, |ui| {
-                    if shown.is_empty() {
-                        ui.weak(tr("No part matches."));
-                    }
-                    for p in &shown {
-                        let active = self.tool == Tool::Accessory(p.number.clone());
-                        let focused = pick.focus == p.number;
-                        let text = egui::text::LayoutJob::simple_singleline(format!("{}  ", p.number), egui::FontId::proportional(13.0), ui.visuals().strong_text_color());
-                        let mut text = text;
-                        text.append(&p.description, 0.0, egui::TextFormat { color: ui.visuals().text_color(), font_id: egui::FontId::proportional(13.0), ..Default::default() });
-                        let r = ui.add_sized([ui.available_width(), 22.0], egui::Button::selectable(focused || active, text).truncate());
-                        let tip = match p.tech_value("Mounting height") {
-                            Some(h) => format!("{}\n{}\n{}", p.number, p.description, tr_fmt!("Mounting height: {}", h.trim())),
-                            None => format!("{}\n{}", p.number, p.description),
-                        };
-                        let r = r.on_hover_text(tip);
-                        if r.clicked() {
-                            pick.focus = p.number.clone();
-                        }
-                        if r.double_clicked() {
-                            chosen = Some((*p).clone());
-                        }
-                    }
-                });
-                ui.weak(tr_fmt!("{} of {} parts · double-click: place", shown.len(), list.len()));
-            });
-            ui.separator();
-            // The part picked: its model (drag to turn it) and its data.
-            let shown_part = ui.vertical(|ui| {
-                ui.set_width(INSTALLATION_PART);
-                let Some(p) = shown.iter().find(|p| p.number == pick.focus) else {
-                    ui.weak(tr("Pick a part in the list."));
-                    return;
-                };
-                let size = vec2(INSTALLATION_PART, 140.0);
-                match p.model_3d.as_ref() {
-                    Some(mesh) => openecraft_ui::part_editor::mesh_preview(ui, mesh, size),
-                    None => openecraft_ui::part_editor::model_2d_preview(ui, prj.symbol_cache.front_view(p).as_deref(), size),
-                }
-                ui.label(RichText::new(p.number.as_str()).strong());
-                if !p.manufacturer.is_empty() {
-                    ui.weak(format!("{} · {}", p.manufacturer, group_text(&p.subgroup)));
-                }
-                ui.add(egui::Label::new(p.description.as_str()).wrap());
-                ui.weak(format!("{:.0} × {:.0} × {:.0} mm", p.width, p.height, p.depth));
-                if let Some(h) = p.tech_value("Mounting height") {
-                    ui.label(tr_fmt!("Mounting height: {}", h.trim()));
-                }
-                ui.add_space(4.0);
-                if ui.add(egui::Button::new(RichText::new(tr("Place the part")).strong()).min_size(vec2(INSTALLATION_PART, 26.0))).clicked() {
-                    chosen = Some((*p).clone());
-                }
-            });
-            part_height = shown_part.response.rect.height();
-        });
-        pick.part_height = part_height;
-        // Heating: a generic manifold of any number of circuits.
-        if INSTALLATION[pick.tab].2.contains(&"Heating circuit manifold") {
-            ui.separator();
-            ui.horizontal(|ui| {
-                ui.label(tr("Circuits of a generic manifold"));
-                ui.add(egui::DragValue::new(&mut self.manifold_circuits).range(2..=12).clamp_existing_to_range(false));
-                if ui.button(tr("Choose")).clicked() {
-                    let number = format!("GEN.HCM-{}", self.manifold_circuits);
-                    chosen = parts::catalog().iter().find(|p| p.number == number).cloned();
-                }
-            });
-        }
-        chosen
     }
 
     /// The building the earthing menu and the rod tools work on: the one chosen in the
@@ -4987,6 +4934,7 @@ impl PanelUi {
                         }
                         openecraft_core::part_macros::place_panel_items(prj, ei, id);
                         if self.in_room {
+                            self.apply_pick_text(prj, id);
                             self.put_into_schematic(prj, &part, id);
                         }
                         self.select_item(id);
@@ -5558,6 +5506,28 @@ impl PanelUi {
 }
 
 /// The project has a site to show: buildings, rooms or a plot.
+/// The parts of a list with those of a device family in one row: the part of the
+/// family's first variant (or the first of its parts in the list) stands for it.
+fn family_rows<'a>(prj: &Project, list: Vec<&'a parts::Part>) -> Vec<&'a parts::Part> {
+    use openecraft_core::families;
+    let family_of = |p: &parts::Part| families::of_part(prj, &p.number).map(|c| c.family);
+    let mut out: Vec<&parts::Part> = Vec::new();
+    let mut seen: Vec<String> = Vec::new();
+    for p in &list {
+        let Some(f) = family_of(p) else {
+            out.push(p);
+            continue;
+        };
+        if seen.contains(&f) {
+            continue;
+        }
+        seen.push(f.clone());
+        let first = families::resolve(prj, &f, "", &[]).ok().map(|r| r.part);
+        out.push(list.iter().copied().find(|x| Some(&x.number) == first.as_ref()).unwrap_or(p));
+    }
+    out
+}
+
 pub fn has_site(layout: &panel::Layout) -> bool {
     !layout.buildings.is_empty() || !panel::rooms(layout).is_empty() || !layout.plot.is_default()
 }

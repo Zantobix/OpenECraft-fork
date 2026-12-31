@@ -19,7 +19,7 @@ fn rect() -> Prim {
 }
 
 fn text(text: &str, size: f32) -> Prim {
-    Prim::Text { pos: p(0.0, 0.0), text: text.into(), size, anchor: Anchor::Left, angle: None, color: None, width_factor: 1.0 }
+    Prim::Text { pos: p(0.0, 0.0), text: text.into(), size, anchor: Anchor::Left, angle: None, color: None, valign: Default::default(), width_factor: 1.0 }
 }
 
 fn symbol(prims: Vec<Prim>) -> UserSymbol {
@@ -60,7 +60,7 @@ fn a_change_goes_to_the_whole_selection_and_leaves_the_rest() {
     set(&mut u, &[Hit::Prim(0), Hit::Prim(1), Hit::Prim(2)], &[Attr::Color(BLUE)]);
     set(&mut u, &[Hit::Prim(0), Hit::Prim(1)], &[Attr::Angle(90.0), Attr::TextWidth(0.8)]);
     for (i, (name, height)) in [("A", 2.0), ("B", 3.0)].into_iter().enumerate() {
-        assert_eq!(u.prims[i], Prim::Text { pos: p(0.0, 0.0), text: name.into(), size: height, anchor: Anchor::Left, angle: Some(90.0), color: BLUE, width_factor: 0.8 });
+        assert_eq!(u.prims[i], Prim::Text { pos: p(0.0, 0.0), text: name.into(), size: height, anchor: Anchor::Left, angle: Some(90.0), color: BLUE, valign: Default::default(), width_factor: 0.8 });
     }
     assert_eq!(u.prims[2], Prim::Line { a: p(0.0, 0.0), b: p(3.0, 0.0), dashed: true.into(), color: BLUE, width: 0.0 });
 
@@ -143,16 +143,15 @@ fn the_panel_draws_every_kind_of_element_and_changes_nothing() {
     let single = all(&before).into_iter().chain([Hit::Pin(0)]).map(|hit| vec![hit]);
     for group in single.chain([all(&before), vec![Hit::Prim(1), Hit::Prim(2)]]) {
         let mut u = before.clone();
-        let mut se = super::super::SymbolEditor { hit: group.first().copied(), group: group.clone(), ..Default::default() };
-        assert!(se.shows_elements());
+        let mut se = super::super::SymbolEditor::default();
+        se.set_selection(group.clone());
         let ctx = egui::Context::default();
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
-            assert!(super::super::element_properties(ui, &prj, &mut se, &mut u).is_none());
+            assert!(!super::super::element_properties(ui, &prj, &mut se, &mut u), "no picture to choose");
         });
         out.textures_delta.clear();
         assert_eq!(u, before, "{group:?}");
     }
-    assert!(!super::super::SymbolEditor::default().shows_elements(), "nothing selected: the symbol");
 }
 
 #[test]

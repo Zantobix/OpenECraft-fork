@@ -80,7 +80,7 @@ fn a_frame_numbers_its_columns_over_a_structure_level_and_shows_its_special_text
     // Special texts of a frame drawing: project and page properties, frame properties and
     // the column and row at the text.
     prj.info.name = "Plant".into();
-    let text = |pos: P, text: &str| Prim::Text { pos, text: text.into(), size: 2.5, anchor: Anchor::Left, angle: None, color: None, width_factor: 1.0 };
+    let text = |pos: P, text: &str| Prim::Text { pos, text: text.into(), size: 2.5, anchor: Anchor::Left, angle: None, color: None, width_factor: 1.0, valign: Default::default() };
     prj.forms.frames[0].artwork = vec![
         text(p(20., 290.), "{project} {page}"),
         text(p(120., 290.), "{frame} {frame.paper} {frame.columns}x{frame.rows}"),
@@ -99,7 +99,7 @@ fn frame_texts_escape_and_trim_like_title_blocks_and_stay_empty_on_pages_without
     let mut prj = Project::default();
     let at = prj.pages.len();
     crate::ops::add_page(&mut prj, PageKind::Report(ReportId::new("plugin_contents")), at);
-    let text = |pos: P, text: &str| Prim::Text { pos, text: text.into(), size: 2.5, anchor: Anchor::Left, angle: None, color: None, width_factor: 1.0 };
+    let text = |pos: P, text: &str| Prim::Text { pos, text: text.into(), size: 2.5, anchor: Anchor::Left, angle: None, color: None, width_factor: 1.0, valign: Default::default() };
     let artwork = vec![text(p(16., 60.), "{{frame.column}} { frame.row }"), text(p(16., 290.), "[{frame.column}|{frame.column.first}]")];
     crate::frame::set(&mut prj, PlotFrame { name: "Paths".into(), column_numbering: ColumnNumbering::Project, artwork, ..Default::default() }).unwrap();
     prj.forms.default_frame = "Paths".into();
@@ -120,7 +120,7 @@ fn frame_texts_escape_and_trim_like_title_blocks_and_stay_empty_on_pages_without
 fn path_areas_fill_the_texts_of_a_free_frame_and_the_strips() {
     use crate::frame::PlotFrame;
     let mut prj = Project::default();
-    let text = |pos: P, text: &str| Prim::Text { pos, text: text.into(), size: 2.5, anchor: Anchor::Left, angle: None, color: None, width_factor: 1.0 };
+    let text = |pos: P, text: &str| Prim::Text { pos, text: text.into(), size: 2.5, anchor: Anchor::Left, angle: None, color: None, width_factor: 1.0, valign: Default::default() };
     let (column_areas, row_areas) = (vec![[20.0, 200.0], [220.0, 40.0], [260.0, 140.0]], vec![[20.0, 30.0], [50.0, 200.0]]);
     let artwork = vec![text(p(100., 15.), "{frame.column}"), text(p(230., 15.), "{frame.column}"), text(p(15., 100.), "{frame.row}")];
     crate::frame::set(&mut prj, PlotFrame { name: "Free".into(), column_areas: column_areas.clone(), row_areas: row_areas.clone(), artwork, ..Default::default() }).unwrap();
@@ -492,6 +492,7 @@ fn imported_pin_fields_follow_instance_designations_and_explicit_angles() {
 struct Rec {
     rects: Vec<(P, P)>,
     texts: Vec<(P, String, f32, Anchor)>,
+    vs: Vec<VAnchor>,
     styled: Vec<(P, String, TextStyle)>,
     polys: Vec<(Vec<P>, Ink, bool)>,
     urls: Vec<(P, P, String)>,
@@ -519,9 +520,10 @@ impl Draw for Rec {
     fn circle(&mut self, c: P, r: f32, _: f32, _: Ink, _: bool) {
         self.circles.push((c, r));
     }
-    fn text(&mut self, pos: P, text: &str, size: f32, h: Anchor, _: VAnchor, ink: Ink) {
+    fn text(&mut self, pos: P, text: &str, size: f32, h: Anchor, v: VAnchor, ink: Ink) {
         self.texts.push((pos, text.into(), size, h));
         self.inks.push(ink);
+        self.vs.push(v);
     }
     fn styled_text(&mut self, pos: P, text: &str, style: &TextStyle, ink: Ink) {
         self.styled.push((pos, text.into(), *style));
@@ -681,7 +683,7 @@ fn live_function_fields_match_source_text_layout_and_follow_edits() {
     for (rot, mirror) in [(0, false), (1, false), (0, true), (2, true)] {
         let mut s = SymbolInst { pos: p(40., 40.), rot, mirror, function_text: "First\nSecond".into(), ..Default::default() };
         let field = Prim::Field { kind: FieldKind::FunctionText, pos: p(2., 3.), size: 2., anchor: Anchor::Left, angle: Some(0.) };
-        let text = Prim::Text { pos: p(2., 3.), text: s.function_text.clone(), size: 2., anchor: Anchor::Left, angle: Some(0.), color: None, width_factor: 1.0 };
+        let text = Prim::Text { pos: p(2., 3.), text: s.function_text.clone(), size: 2., anchor: Anchor::Left, angle: Some(0.), color: None, width_factor: 1.0, valign: crate::symbols::VAlign::Middle };
         let mut live = Rec::default();
         let mut source = Rec::default();
         draw_prims(&mut live, std::slice::from_ref(&field), &s, Ink::Line);
@@ -718,7 +720,7 @@ fn explicit_function_field_avoids_a_second_automatic_annotation() {
 
 #[test]
 fn transformed_imported_labels_stay_upright_at_their_pin() {
-    let label = Prim::Text { pos: p(2., 0.), text: "U1".into(), size: 2., anchor: Anchor::Left, angle: Some(0.), color: None, width_factor: 1.0 };
+    let label = Prim::Text { pos: p(2., 0.), text: "U1".into(), size: 2., anchor: Anchor::Left, angle: Some(0.), color: None, width_factor: 1.0, valign: crate::symbols::VAlign::Middle };
     for (rot, mirror, anchor) in [(0, true, Anchor::Right), (2, false, Anchor::Right), (2, true, Anchor::Left)] {
         let s = SymbolInst { rot, mirror, ..Default::default() };
         let mut draw = Rec::default();
@@ -1692,7 +1694,7 @@ fn an_auxiliary_function_that_is_no_contact_has_its_own_symbol_in_the_contact_im
         key: "user:coil_block".into(),
         func: Func::Auxiliary,
         show_tag: true,
-        prims: vec![Prim::Circle { c: p(0.0, 0.0), r: 4.0, fill: false, color: None, width: 0.0, dashed: Default::default(), paint: Default::default() }, Prim::Text { pos: p(0.0, 0.0), text: "M".into(), size: 2.5, anchor: Anchor::Center, angle: None, color: None, width_factor: 1.0 }],
+        prims: vec![Prim::Circle { c: p(0.0, 0.0), r: 4.0, fill: false, color: None, width: 0.0, dashed: Default::default(), paint: Default::default() }, Prim::Text { pos: p(0.0, 0.0), text: "M".into(), size: 2.5, anchor: Anchor::Center, angle: None, color: None, width_factor: 1.0, valign: Default::default() }],
         ..Default::default()
     });
     prj.pages[0].symbols.push(SymbolInst {
@@ -2011,6 +2013,17 @@ fn turned_interruption_texts_are_drawn_upright_with_an_upright_link() {
     let mut d = Rec::default();
     draw_page(&mut d, &prj, &an.index, &an, 1, &Opts::default());
     assert!(d.styled.iter().all(|t| t.1 != "L1_OUT"));
+}
+
+#[test]
+fn a_text_of_a_symbol_stands_on_its_point_as_aligned() {
+    use crate::symbols::VAlign;
+    let text = |valign: VAlign, angle: Option<f32>| Prim::Text { pos: p(0., 0.), text: "A".into(), size: 2., anchor: Anchor::Left, angle, color: None, valign, width_factor: 1.0 };
+    for (a, v) in [(VAlign::Top, VAnchor::Top), (VAlign::Bottom, VAnchor::Bottom), (VAlign::Middle, VAnchor::Middle)] {
+        let mut d = Rec::default();
+        draw_prims(&mut d, &[text(a, None), text(a, Some(0.))], &SymbolInst::default(), Ink::Line);
+        assert_eq!(d.vs, [v, v], "{a:?}");
+    }
 }
 
 #[test]
@@ -3253,7 +3266,7 @@ fn the_fill_of_a_circle_is_a_circle() {
 #[test]
 fn a_symbol_text_is_drawn_with_its_width_factor_upright_and_turned() {
     let draw = |factor: f32, angle: Option<f32>, rot: u8| {
-        let text = Prim::Text { pos: p(2., 3.), text: "Motor".into(), size: 2., anchor: Anchor::Left, angle, color: None, width_factor: factor };
+        let text = Prim::Text { pos: p(2., 3.), text: "Motor".into(), size: 2., anchor: Anchor::Left, angle, color: None, width_factor: factor, valign: Default::default() };
         let mut d = Rec::default();
         draw_prims(&mut d, &[text], &SymbolInst { pos: p(40., 40.), rot, ..Default::default() }, Ink::Line);
         d

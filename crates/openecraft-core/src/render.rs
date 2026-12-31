@@ -949,14 +949,15 @@ fn draw_symbol_resolved(d: &mut dyn Draw, def: &SymbolDef, s: &SymbolInst, ink: 
     // The name of interruption points and of turned potential arrows has a place of its own.
     let potential = potential::label_at(def, s);
     let labels = def.func != Func::Interruption && potential.is_none();
+    let prims = def.visible_prims(&s.variant, &s.options);
     if s.pins.len() < def.pins.len() {
         let mut preview = s.clone();
         for pin in def.pins.iter().skip(preview.pins.len()) {
             preview.pins.push(pin.label.into());
         }
-        draw_prims_resolved(d, &def.prims, &preview, ink, resolve, labels);
+        draw_prims_resolved(d, &prims, &preview, ink, resolve, labels);
     } else {
-        draw_prims_resolved(d, &def.prims, s, ink, resolve, labels);
+        draw_prims_resolved(d, &prims, s, ink, resolve, labels);
     }
     if let Some(place) = potential {
         potential::draw_label(d, place, s, ink);
@@ -1034,7 +1035,21 @@ fn draw_prims_resolved(d: &mut dyn Draw, prims: &[Prim], s: &SymbolInst, ink: In
     let graphics = || *bounds.get_or_init(|| crate::symbols::bounds_of(prims, std::iter::empty()));
     let mut seen: Vec<String> = Vec::new();
     for prim in prims {
-        match prim {
+        // A curve with a width or kind of line of its own: its polyline in that line.
+        if let Prim::Curve { pts, handles, closed, fill: false, style } = prim {
+            if !style.is_default() {
+                let width = if style.width > 0.0 { style.width } else { SYMBOL_W };
+                let points: Vec<P> = crate::symbols::curve_points(pts, handles, *closed, 16).into_iter().map(tf).collect();
+                for piece in crate::symbols::dash_pieces(&points, *closed, style.dash) {
+                    d.poly(&piece, false, width, ink, false);
+                }
+                continue;
+            }
+        }
+        // A curve is drawn as the polyline of its pieces.
+        let flat = prim.flat();
+        match &*flat {
+            Prim::Curve { .. } => {}
             Prim::PropertyBlock(block) => draw_property_block(d, block, s, ink, property, refs, notation),
             // Only the symbol editor draws a symbol with its conditions.
             Prim::When { draw, .. } => draw_prims_resolved(d, std::slice::from_ref(draw), s, ink, (property, refs, pictures, notation), labels),
@@ -1090,10 +1105,11 @@ fn draw_prims_resolved(d: &mut dyn Draw, prims: &[Prim], s: &SymbolInst, ink: In
                 let fill = fill.then(|| own(&paint.fill_color.or(*color), ink));
                 draw_outlined(d, &points, *closed, *width, own(color, ink), fill, *dashed, *paint);
             }
-            Prim::Text { pos, text, size, anchor, angle, color, width_factor } => {
+            Prim::Text { pos, text, size, anchor, angle, color, width_factor, valign } => {
                 let text_ink = own(color, text_ink);
+                let v = VAnchor::from(*valign);
                 d.graphic(true);
-                let style = TextStyle { width: crate::model::width_factor(*width_factor), ..TextStyle::plain(*size, *anchor, VAnchor::Middle) };
+                let style = TextStyle { width: crate::model::width_factor(*width_factor), ..TextStyle::plain(*size, *anchor, v) };
                 draw_symbol_text(d, s, *pos, text, &style, *angle, text_ink, &graphics);
                 d.graphic(false);
             }
@@ -1202,6 +1218,7 @@ fn symbol_text_style(s: &SymbolInst, mut style: TextStyle, angle: f32) -> TextSt
     if style.angle > 90. || style.angle <= -90. {
         style.angle += if style.angle > 0. { -180. } else { 180. };
         style.h = match style.h { Anchor::Left => Anchor::Right, Anchor::Right => Anchor::Left, Anchor::Center => Anchor::Center };
+        style.v = match style.v { VAnchor::Top => VAnchor::Bottom, VAnchor::Bottom => VAnchor::Top, VAnchor::Middle => VAnchor::Middle };
     }
     style
 }
@@ -1221,7 +1238,7 @@ fn draw_symbol_text(d: &mut dyn Draw, s: &SymbolInst, pos: P, text: &str, plain:
         for (i, line) in text.lines().enumerate() {
             let at = tf(pos) + p(0.0, i as f32 * plain.size * text::LINE);
             if plain.width == 1.0 {
-                d.text(at, line, plain.size, h, VAnchor::Middle, ink);
+                d.text(at, line, plain.size, h, plain.v, ink);
             } else {
                 d.styled_text(at, line, &TextStyle { h, ..*plain }, ink);
             }

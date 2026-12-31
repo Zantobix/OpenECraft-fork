@@ -15,7 +15,7 @@ fn line(color: Option<[u8; 3]>, width: f32, dashed: Dash) -> Prim {
 fn full() -> UserSymbol {
     let pts = vec![p(0.0, 0.0), p(8.0, 0.0), p(8.0, 4.0)];
     let poly = |closed, fill, color, paint| Prim::Poly { pts: pts.clone(), closed, fill, color, width: 0.5, dashed: Dash::Solid, paint };
-    let text = |text: &str, angle, width_factor| Prim::Text { pos: p(1.6, 2.4), text: text.into(), size: 2.5, anchor: Anchor::Right, angle, color: Some([200, 0, 0]), width_factor };
+    let text = |text: &str, angle, width_factor| Prim::Text { pos: p(1.6, 2.4), text: text.into(), size: 2.5, anchor: Anchor::Right, angle, color: Some([200, 0, 0]), width_factor, valign: Default::default() };
     let mut prims: Vec<Prim> = Dash::ALL.into_iter().map(|d| line(None, 0.0, d)).collect();
     prims.extend([
         line(Some([255, 0, 0]), 0.7, Dash::DashDot),

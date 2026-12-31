@@ -138,7 +138,7 @@ fn graphics_turn_their_points_and_texts_take_an_angle() {
     let q = pts(&l);
     assert!(close(q[0], p(0.0, 2.0)) && close(q[1], p(0.0, -2.0)), "{q:?}");
 
-    let mut text = Prim::Text { pos: p(1.0, 1.0), text: "A".into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, width_factor: 1.0 };
+    let mut text = Prim::Text { pos: p(1.0, 1.0), text: "A".into(), size: 2.0, anchor: Anchor::Center, angle: None, color: None, width_factor: 1.0, valign: crate::symbols::VAlign::Middle };
     let (pivot, base) = turn_handle(&text).unwrap();
     assert_eq!((pivot, base), (p(1.0, 1.0), p(1.0, -2.0)));
     let t = start_turn(&text).unwrap();
@@ -149,50 +149,87 @@ fn graphics_turn_their_points_and_texts_take_an_angle() {
     assert!(grips(&text).is_empty());
 }
 
-fn open_line(pts: Vec<P>) -> Prim {
-    Prim::Poly { pts, closed: false, fill: false, color: None, width: 0.0, dashed: Default::default(), paint: Default::default() }
+#[test]
+fn a_text_turns_about_its_middle() {
+    use crate::symbols::Anchor;
+    let text = Prim::Text { pos: p(0.0, 0.0), text: "USB".into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: crate::symbols::VAlign::Middle, width_factor: 1.0 };
+    let (pivot, _) = turn_handle(&text).unwrap();
+    assert!(pivot.x > 0.0 && pivot.y.abs() < 1e-4, "the middle of the text, right of its start");
+    let t = start_turn(&text).unwrap();
+    let mut turned = text.clone();
+    turn(&mut turned, &t, 180.0);
+    let Prim::Text { pos, angle, .. } = turned else { panic!() };
+    // Half a turn: the start goes to the other side of the middle.
+    assert!((pos.x - 2.0 * pivot.x).abs() < 1e-3 && pos.y.abs() < 1e-3);
+    assert_eq!(angle, Some(180.0));
 }
 
 #[test]
-fn an_arc_runs_through_its_three_points_on_either_side() {
-    for via in [p(0.0, 5.0), p(0.0, -5.0), p(3.0, 4.0), p(-3.0, -4.0)] {
-        let arc = arc_through(p(-5.0, 0.0), via, p(5.0, 0.0)).unwrap();
-        assert_eq!((arc[0], arc[arc.len() - 1]), (p(-5.0, 0.0), p(5.0, 0.0)));
-        assert!(arc.iter().all(|q| (q.len() - 5.0).abs() < 1e-3), "{arc:?}");
-        assert!(arc[1..arc.len() - 1].iter().all(|q| q.y * via.y > 0.0), "{via:?}: {arc:?}");
-    }
-    // More than a half circle.
-    let most = arc_through(p(3.0, 4.0), p(-5.0, 0.0), p(3.0, -4.0)).unwrap();
-    assert!(most.iter().any(|q| q.x < -4.9) && most.iter().all(|q| q.x < 3.01));
-    assert!(arc_through(p(0.0, 0.0), p(1.0, 0.0), p(2.0, 0.0)).is_none());
-    assert!(arc_through(p(0.0, 0.0), p(1.0, 1.0), p(0.0, 0.0)).is_none());
+fn a_curve_has_its_points_and_handles_as_grips() {
+    let c = Prim::Curve { pts: vec![p(0.0, 0.0), p(10.0, 0.0)], handles: vec![[p(0.0, 0.0), p(0.0, 5.0)], [p(10.0, 5.0), p(10.0, -5.0)]], closed: false, fill: false, style: Default::default() };
+    let g = grips(&c);
+    // Two points, the handles standing off them (not the one on its point, not the one
+    // after the end of an open curve: it shapes nothing).
+    assert_eq!(g.len(), 2 + 2);
+    assert!(!handle_works(1, 1, 2, false) && !handle_works(0, 0, 2, false) && handle_works(0, 0, 2, true));
+    // A point takes its handles along.
+    let mut moved = c.clone();
+    drag(&mut moved, &grab(&c, Grip::Point(1)).unwrap(), p(12.0, 0.0));
+    assert!(matches!(&moved, Prim::Curve { handles, .. } if handles[1] == [p(12.0, 5.0), p(12.0, -5.0)]));
+    // A handle of a smooth point: the other one stays opposite at its length.
+    let mut bent = c.clone();
+    drag(&mut bent, &grab(&c, Grip::Point(HANDLE + 2)).unwrap(), p(13.0, 0.0));
+    let Prim::Curve { handles, .. } = &bent else { panic!() };
+    assert_eq!(handles[1][0], p(13.0, 0.0));
+    assert!(handles[1][1].dist(p(5.0, 0.0)) < 1e-4);
+    // The curve is drawn through its points.
+    let pts = crate::symbols::curve_points(&[p(0.0, 0.0), p(10.0, 0.0)], &[[p(0.0, 0.0), p(0.0, 5.0)], [p(10.0, 5.0), p(10.0, 5.0)]], false, 8);
+    assert_eq!((pts.len(), pts[0], pts[8]), (9, p(0.0, 0.0), p(10.0, 0.0)));
+    assert!(pts[4].y > 2.0, "bent towards the handles");
 }
 
 #[test]
-fn a_half_circle_lies_on_the_side_of_the_pointer() {
-    for x in [-0.1, -9.0, 0.1, 9.0] {
-        let arc = half_circle(p(0.0, -2.0), p(x, 1.0), p(0.0, 2.0)).unwrap();
-        assert!(close(arc[arc.len() / 2], p(2.0 * x.signum(), 0.0)), "{x}: {arc:?}");
-    }
-    assert!(half_circle(p(1.0, 1.0), p(3.0, 3.0), p(1.0, 1.0)).is_none());
+fn the_direct_selection_takes_the_corners_of_a_rectangle() {
+    let mut r = rect(p(0.0, 0.0), p(4.0, 2.0));
+    assert_eq!(points(&r).len(), 4);
+    // A corner pulled alone: no longer a rectangle.
+    pull(&mut r, Grip::Point(2), p(6.0, 3.0));
+    assert_eq!(pts(&r), vec![p(0.0, 0.0), p(4.0, 0.0), p(6.0, 3.0), p(0.0, 2.0)]);
 }
 
 #[test]
-fn an_arc_has_grips_at_its_ends_and_middle_and_stays_an_arc() {
-    let mut arc = open_line(half_circle(p(-2.0, 0.0), p(0.0, 1.0), p(2.0, 0.0)).unwrap());
-    let at: Vec<P> = grips(&arc).into_iter().map(|(_, q)| q).collect();
-    assert_eq!(at.len(), 3);
-    assert!(close(at[1], p(0.0, 2.0)));
-    pull(&mut arc, Grip::Point(1), p(0.0, 1.0));
-    let r = p(0.0, -1.5);
-    assert!(pts(&arc).iter().all(|q| (q.dist(r) - 2.5).abs() < 1e-3), "{arc:?}");
-    assert_eq!(grips(&arc).len(), 3);
-    // Onto the line between its ends: it stays as it was.
-    let before = arc.clone();
-    pull(&mut arc, Grip::Point(1), p(0.0, 0.0));
-    assert_eq!(arc, before);
-    // The arcs of the shipped symbols are such arcs, a polyline with corners is none.
-    let main = crate::symbols::builtin("main1").unwrap();
-    assert_eq!(main.prims.iter().filter(|prim| matches!(prim, Prim::Poly { .. })).map(|prim| grips(prim).len()).collect::<Vec<_>>(), [3]);
-    assert_eq!(grips(&open_line(vec![p(0.0, 0.0), p(4.0, 0.0), p(4.0, 4.0), p(0.0, 4.0), p(0.0, 1.0)])).len(), 5);
+fn a_frame_grip_stretches_from_the_other_side() {
+    let r = R::from_points(p(0.0, 0.0), p(4.0, 2.0));
+    assert_eq!(frame_of_selection(r).len(), 8);
+    // The right side pulled out by 4: twice as wide from the left side.
+    assert_eq!(stretch(r, (1, 0), p(8.0, 1.0), false, false), (p(0.0, 1.0), 2.0, 1.0));
+    // With Alt from the middle: the left side goes out as far.
+    assert_eq!(stretch(r, (1, 0), p(6.0, 1.0), false, true), (p(2.0, 1.0), 2.0, 1.0));
+    // A corner with Shift: evenly, by the larger change.
+    assert_eq!(stretch(r, (1, 1), p(8.0, 3.0), true, false), (p(0.0, 0.0), 2.0, 2.0));
+    // A side with Shift stretches the other way too.
+    assert_eq!(stretch(r, (0, 1), p(1.0, 6.0), true, false), (p(2.0, 0.0), 3.0, 3.0));
+    // Pulled onto the other side: flat at most to a twentieth, mirrored beyond.
+    assert_eq!(stretch(r, (1, 0), p(0.0, 1.0), false, false).1, 0.05);
+    assert_eq!(stretch(r, (1, 0), p(-4.0, 1.0), false, false).1, -1.0);
+}
+
+#[test]
+fn a_handle_moved_alone_leaves_the_opposite_one() {
+    let c = Prim::Curve { pts: vec![p(0.0, 0.0), p(10.0, 0.0), p(20.0, 0.0)], handles: vec![[p(0.0, 0.0), p(0.0, 0.0)], [p(8.0, -2.0), p(12.0, 2.0)], [p(20.0, 0.0), p(20.0, 0.0)]], closed: false, fill: false, style: Default::default() };
+    let mut moved = c.clone();
+    drag_alone(&mut moved, &grab(&c, Grip::Point(HANDLE + 3)).unwrap(), p(14.0, 5.0));
+    let Prim::Curve { handles, .. } = &moved else { panic!() };
+    assert_eq!(handles[1], [p(8.0, -2.0), p(14.0, 5.0)]);
+}
+
+#[test]
+fn handles_are_pulled_out_of_a_corner() {
+    let c = Prim::Curve { pts: vec![p(0.0, 0.0), p(10.0, 0.0), p(20.0, 0.0)], handles: vec![[p(0.0, 0.0); 2], [p(10.0, 0.0); 2], [p(20.0, 0.0); 2]], closed: false, fill: false, style: Default::default() };
+    let g = pull_handles(&c, 1).unwrap();
+    let mut round = c.clone();
+    drag(&mut round, &g, p(13.0, 2.0));
+    let Prim::Curve { handles, .. } = &round else { panic!() };
+    assert_eq!(handles[1], [p(7.0, -2.0), p(13.0, 2.0)]);
+    assert!(pull_handles(&Prim::Line { a: p(0.0, 0.0), b: p(1.0, 0.0), dashed: Default::default(), color: None, width: 0.0 }, 0).is_none());
 }

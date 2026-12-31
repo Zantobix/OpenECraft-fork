@@ -1577,6 +1577,7 @@ The standard {} has no {} {}	A(z) {} szabványban nincs {} {}
 The standard {} is not in the list of {}: {}	A(z) {} szabvány nincs a(z) {} listájában: {}
 The standard; empty takes the pin back	A szabvány; üres esetén megszűnik a rögzítés
 The straight line of a crossing: vertical or horizontal (default vertical)	A kereszteződés egyenes vonala: vertical vagy horizontal (alapértelmezés vertical)
+The symbol is placed in the project	A szimbólum használatban van a projektben
 The symbol {} is used by the pages {}: after this change no standard of the project would have it	A(z) {} szimbólumot a(z) {} oldalak használják: e módosítás után a projekt egyik szabványában sem lenne meg
 The symbol {} of the standard {} is shipped with the program: copy it into the project (copy_symbol_to_project), change the copy and copy that into the standard with as = {}	A(z) {} szimbólum a(z) {} szabványban a programmal érkezik: másolja a projektbe (copy_symbol_to_project), módosítsa a másolatot, és másolja azt a szabványba ezzel: as = {}
 The text has no ladder rungs: give rungs	A szövegnek nincsenek létrafokai: adja meg a rungs értékét

@@ -44,7 +44,6 @@ At least {} characters	Щонайменше {} символів
 Attachment nut	Насадка
 Auxiliary block	Блок допоміжних контактів
 Auxiliary contact block	Блок допоміжних контактів
-Auxiliary switch	Допоміжний вимикач
 Awaiting approval	Очікує схвалення
 Awaiting approval: {}	Очікують схвалення: {}
 Back to the part	Назад до виробу
@@ -56,7 +55,6 @@ Battery monitor	Монітор акумулятора
 Better kept in an environment variable of the server	Краще зберігати у змінній середовища сервера
 Bind name of a user without service account; {user} is replaced	Ім'я прив'язки користувача без службового облікового запису; {user} замінюється
 Block ball valves	Блокові кульові крани
-Body	Корпус-основа
 Brake motor	Двигун із гальмом
 Built into the part	Вбудовано у виріб
 Built-in	Вбудована
@@ -85,7 +83,6 @@ Check control valve	Зворотна арматура
 Check flap	Зворотна заслінка
 Chimney	Димова труба
 Choose logo…	Вибрати логотип…
-Closed	Закрито
 Cloudflare Access did not issue a token ({})	Cloudflare Access не видав токен ({})
 Cloudflare Access did not register OpenECraft ({})	Cloudflare Access не зареєстрував OpenECraft ({})
 Cloudflare Access refused the sign-in: {}	Cloudflare Access відхилив вхід: {}
@@ -660,7 +657,6 @@ ldap:// or ldaps://, with the port if it is not the usual one	ldap:// або lda
 needed for changes	потрібен для змін
 new part, not saved	новий виріб, не збережено
 read-only server	сервер лише для читання
-saved	збережено
 separated by commas	через кому
 the address is not a valid URL (e.g. http://server:8090)	адреса не є дійсною URL (напр. http://server:8090)
 the server does not answer in time	сервер не відповідає вчасно

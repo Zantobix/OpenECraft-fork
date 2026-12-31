@@ -180,7 +180,7 @@ das Beispiel-Plugin `examples/plugins/plc_gateway_twincat` bindet TwinCAT 3 übe
 
 ## Schutzgeräte und Fehler
 
-Ein Leitungsschutzschalter, eine Sicherung oder ein Motorschutzschalter mit einem
+Ein Leitungsschutzschalter, eine Schmelzsicherung oder ein Motorschutzschalter mit einem
 Artikel löst aus, wie seine Kennlinie es sagt: Er trägt eine Überlast eine Zeit lang
 und öffnet einen Kurzschluss sofort. Der Kurzschlussstrom des Einspeisepunkts
 ([elektrische Berechnungen](calculations.md#elektrische-berechnungen-und-nachweise))

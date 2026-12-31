@@ -1,646 +1,407 @@
 use super::*;
 // uses of the module
 use super::super::App;
-use openecraft_core::geom::p;
-use openecraft_core::symbols::{self, PictureSource, Prim};
-use openecraft_core::symlib::{self, UserPin, UserSymbol};
+use openecraft_core::symbols::{self};
 use egui::vec2;
-
-const BOARD: &str = r#"<svg viewBox="0 0 20 10"><rect x="0" y="0" width="20" height="10" fill="none" stroke="black"/></svg>"#;
-
-/// Draws the pane as the dock does.
-fn pane(app: &mut App, ui: &mut egui::Ui) {
-    let out = symbol_editor_pane(&mut app.session, &mut app.symed, &mut app.shell.drawing_export, &[], ui);
-    app.symbols_asked(ui.ctx(), out);
-}
-
-/// Answers the question about a drawing as the pane does.
-fn answer(app: &mut App, ctx: &egui::Context, new: bool) {
-    let told = import_asked_drawing(&mut app.session, &mut app.symed, new);
-    app.tell(ctx, told);
-}
-
-/// Loads `BOARD` as a symbol, draws the pane at `width` x `height` and checks the symbol fills most of the canvas.
-fn picture_is_fitted(ctx: &egui::Context, app: &mut App, width: f32, height: f32) {
-    // The canvas was zoomed in and panned elsewhere before.
-    (app.symed.zoom, app.symed.pan) = (40.0, vec2(300.0, -200.0));
-    app.symbol_image_loaded(ctx, "board.svg", BOARD.as_bytes());
-    answer(app, ctx, true);
-    ctx.run_ui(screen(width, height), |ui| pane(app, ui)).drop_without_applying_deltas();
-    let se = &app.symed;
-    let u = app.session.prj.symbols.iter().find(|u| se.sel.as_ref() == Some(&u.key)).expect("selected");
-    let b = symbols::bounds_of(&u.prims, u.pins.iter().map(|pin| pin.pos));
-    let view = se.view.size();
-    for q in [b.min, b.max] {
-        let s = view / 2.0 + se.pan + vec2(q.x, q.y) * se.zoom;
-        assert!((0.0..=view.x).contains(&s.x) && (0.0..=view.y).contains(&s.y), "{q:?} at {s:?} in {view:?}");
-    }
-    let (w, h) = ((b.max.x - b.min.x) * se.zoom, (b.max.y - b.min.y) * se.zoom);
-    assert!(w > view.x / 2.0 || h > view.y / 2.0, "{w}x{h} in {view:?}");
-}
 
 #[test]
 fn a_symbol_made_from_a_picture_is_shown_whole() {
-    let (ctx, mut app) = app_with_symbols();
-    picture_is_fitted(&ctx, &mut app, 1400.0, 1000.0);
-}
-
-#[test]
-fn the_first_symbol_of_a_project_is_fitted_to_the_canvas_drawn_after_it() {
     let ctx = egui::Context::default();
     let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
-    let mut prj = openecraft_core::sample::demo_project();
-    prj.symbols.clear();
-    app.replace_project(prj, None);
-    app.session.commit(true);
-    // No canvas was drawn yet: it is the large one of the window that counts, not the default.
-    picture_is_fitted(&ctx, &mut app, 1800.0, 1200.0);
-    assert!(app.symed.view.size().x > CANVAS.x * 2.0);
-}
-
-fn app_with_symbols() -> (egui::Context, App) {
-    let ctx = egui::Context::default();
-    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
-    let mut prj = openecraft_core::sample::demo_project();
-    prj.symbols.clear();
-    let def = symbols::library().first().expect("a built-in symbol");
-    let u = symlib::from_def(def, &prj.symbols);
-    prj.symbols.push(u);
-    let mut pic = prj.symbols[0].clone();
-    pic.key = "picture".into();
-    pic.prims.push(Prim::PartPicture { corners: [p(-4.0, -4.0), p(4.0, -4.0), p(4.0, 4.0), p(-4.0, 4.0)], source: PictureSource::Part(1), name: String::new(), data: Default::default() });
-    prj.symbols.push(pic);
-    app.replace_project(prj, None);
-    app.session.commit(true);
-    (ctx, app)
-}
-
-fn frame(app: &mut App, ctx: &egui::Context) {
-    let input = egui::RawInput { time: Some(0.0), screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400., 1000.))), ..Default::default() };
-    ctx.run_ui(input, |ui| pane(app, ui)).drop_without_applying_deltas();
-}
-
-/// Runs `act`, checks it was one undo step with the name `command` that undoes and redoes exactly.
-fn one_step(app: &mut App, command: &str, act: impl FnOnce(&mut App)) {
-    let (before, rev) = (app.session.prj.clone(), app.session.history.rev);
-    let told = app.messages.len();
-    act(app);
-    assert_eq!(app.messages.len(), told, "{command} refused");
-    assert_eq!(app.session.history.rev, rev + 1, "{command} is one undo step");
-    assert_eq!(app.session.history.log().entries().last().unwrap().txn.command, command);
-    let after = app.session.prj.clone();
-    assert_ne!(after, before);
-    app.session.undo();
-    assert_eq!(app.session.prj, before, "{command} undone");
-    app.session.redo();
-    assert_eq!(app.session.prj, after, "{command} redone");
-}
-
-#[test]
-fn drawing_the_pane_writes_nothing() {
-    let (ctx, mut app) = app_with_symbols();
-    let (prj, rev) = (app.session.prj.clone(), app.session.history.rev);
-    frame(&mut app, &ctx);
-    frame(&mut app, &ctx);
-    assert!(!app.session.has_open_ops());
-    assert_eq!((app.session.prj.clone(), app.session.history.rev), (prj, rev));
-}
-
-fn file() -> openecraft_core::document::Document {
-    openecraft_core::document::Document { name: "a.png".into(), data: "AAAA".to_string().into() }
-}
-
-#[test]
-fn each_library_action_is_one_named_undo_step() {
-    let (ctx, mut app) = app_with_symbols();
-    let key = app.session.prj.symbols[0].key.clone();
-    one_step(&mut app, "copy_user_symbol", |app| app.symbol_step(&ctx, Step::Copy { index: 0, key }));
-    assert_eq!(app.session.prj.symbols.len(), 3);
-    assert_eq!(app.symed.sel.as_ref(), Some(&app.session.prj.symbols[2].key));
-    let copy = app.session.prj.symbols[2].key.clone();
-    one_step(&mut app, "remove_user_symbol", |app| app.symbol_step(&ctx, Step::Remove { index: 2, key: copy }));
-    // New and Copy built-in: the symbols the pane builds while it is drawn.
-    for (command, name) in [("new_user_symbol", "Symbol"), ("copy_builtin_symbol", "Built-in")] {
-        let mut u = UserSymbol::default();
-        u.name = name.into();
-        u.key = symlib::new_key(&app.session.prj.symbols, &u.name);
-        let key = u.key.clone();
-        one_step(&mut app, command, |app| app.symbol_step(&ctx, Step::Add { command, symbol: Box::new(u) }));
-        assert_eq!(app.symed.sel, Some(key));
+    // The canvas was zoomed in and panned elsewhere before.
+    (app.symed.zoom, app.symed.pan) = (40.0, vec2(300.0, -200.0));
+    let svg = r#"<svg viewBox="0 0 20 10"><rect x="0" y="0" width="20" height="10" fill="none" stroke="black"/></svg>"#;
+    app.symbol_image_loaded(&ctx, "board.svg", svg.as_bytes());
+    // G13: asked for its size first (a drawing that is no symbol), then a new symbol.
+    let ask = app.symed.parity.drawing_ask.take().expect("the size is asked");
+    app.put_drawing(ask, true);
+    let se = &app.symed;
+    // Made in the library of the user and opened in the editor.
+    let Doc::Symbol(key) = &se.doc else { panic!("no symbol opened") };
+    let u = app.library.prj.symbols.iter().find(|u| &u.key == key).expect("in the library");
+    let b = symbols::bounds_of(&u.prims, u.pins.iter().map(|pin| pin.pos));
+    for q in [b.min, b.max] {
+        let s = CANVAS / 2.0 + se.pan + vec2(q.x, q.y) * se.zoom;
+        assert!((0.0..=CANVAS.x).contains(&s.x) && (0.0..=CANVAS.y).contains(&s.y), "{q:?} at {s:?}");
     }
-    let svg = r#"<svg viewBox="0 0 20 10"><rect x="0" y="0" width="20" height="10"/></svg>"#;
-    let u = openecraft_core::symbol_image::symbol(&app.session.prj.symbols, "board", "board.svg", svg.as_bytes(), openecraft_core::symbol_image::WIDTH, None, Vec::new()).unwrap();
-    one_step(&mut app, "create_symbol_from_image", |app| app.symbol_step(&ctx, Step::Add { command: "create_symbol_from_image", symbol: Box::new(u) }));
+    assert!((b.max.x - b.min.x) * se.zoom > CANVAS.x / 2.0);
 }
 
 #[test]
-fn the_fallback_image_goes_to_the_part_picture_chosen_when_the_dialog_opened() {
-    let (ctx, mut app) = app_with_symbols();
-    let prim = app.session.prj.symbols[1].prims.len() - 1;
-    app.symed.picture_target = Some(("picture".into(), prim));
-    one_step(&mut app, "set_part_picture", |app| app.symbol_picture_loaded(&ctx, file()));
-    let Prim::PartPicture { name, data, .. } = &app.session.prj.symbols[1].prims[prim] else { panic!("part picture") };
-    assert_eq!((name.as_str(), data.as_str()), ("a.png", "AAAA"));
-    assert!(app.symed.picture_target.is_none());
+fn looking_at_a_family_with_a_number_changes_nothing() {
+    // Review R33: opening the socket outlet showed "not saved" at once, the folder of the
+    // number wrote its range (left open in the data) every frame.
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    for (row, view) in [(Row::Family, View::Schematic), (Row::Base, View::Plan), (Row::Base, View::Schematic), (Row::Base, View::Model)] {
+        app.symed.doc = Doc::Family("socket.schuko".into());
+        (app.symed.row, app.symed.view) = (row.clone(), view);
+        for _ in 0..3 {
+            ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1600.0, 1000.0))), ..Default::default() }, |ui| app.symbol_editor_body(ui)).drop_without_applying_deltas();
+        }
+        assert!(!app.library.unsaved(), "{row:?} {view:?}");
+    }
 }
 
+/// Review R38.20: a click on a card picture changes the view within the frame; the
+/// drawings were taken for the view before, so they are shown for it, both of them.
 #[test]
-fn the_fallback_image_goes_to_a_part_picture_with_a_condition() {
-    let (ctx, mut app) = app_with_symbols();
-    let prim = app.session.prj.symbols[1].prims.len() - 1;
-    app.session.edit(openecraft_core::engine::Origin::Editor, "condition", |prj| {
-        let draw = Box::new(prj.symbols[1].prims[prim].clone());
-        prj.symbols[1].prims[prim] = Prim::When { when: "usb".into(), draw };
+fn both_drawings_stay_shown_for_the_view_they_were_taken_for() {
+    let named = |n: &str| UserSymbol { name: n.into(), ..Default::default() };
+    // Taken in the plan view: the plan is the one edited, the schematic the stored one.
+    let edited = Some(named("plan"));
+    let (plan, schematic): (StoredDrawing, StoredDrawing) = (None, Some((named("schematic"), false)));
+    let names = |view| shown_drawings((view, false), &edited, (&plan, &schematic)).map(|d| d.map(|u| u.name.clone()));
+    assert_eq!(names(View::Plan), [Some("plan".to_string()), Some("schematic".to_string())]);
+    // Asked with the view the click switched to, the plan was missing for one frame.
+    assert_eq!(names(View::Schematic)[0], None);
+}
+
+/// Review R38.19: the kind and the default of a parameter were cut off in a narrow pane.
+#[test]
+fn the_note_of_a_folder_head_is_wrapped_and_never_cut() {
+    let note = "exactly one · default: a socket outlet with a hinged lid";
+    let ctx = egui::Context::default();
+    let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+        ui.set_width(120.0);
+        head_note(ui, note);
     });
-    app.symed.picture_target = Some(("picture".into(), prim));
-    app.symbol_picture_loaded(&ctx, file());
-    let picture = &app.session.prj.symbols[1].prims[prim];
-    assert!(matches!(picture, Prim::When { when, .. } if when == "usb"));
-    let Prim::PartPicture { name, .. } = picture.plain() else { panic!("part picture") };
-    assert_eq!(name, "a.png");
+    out.textures_delta.clear();
+    let galleys: Vec<_> = out.shapes.iter().filter_map(|c| match &c.shape {
+        egui::Shape::Text(t) => Some(t.galley.clone()),
+        _ => None,
+    }).collect();
+    assert_eq!(galleys.len(), 1);
+    assert_eq!(galleys[0].text(), note);
+    assert!(galleys[0].rows.len() > 1, "wrapped");
 }
 
 #[test]
-fn a_part_picture_removed_while_the_dialog_was_open_is_refused() {
-    let (ctx, mut app) = app_with_symbols();
-    let prim = app.session.prj.symbols[1].prims.len() - 1;
-    app.symed.picture_target = Some(("picture".into(), prim));
-    app.session.edit(openecraft_core::engine::Origin::Editor, "remove_prim", |prj| { prj.symbols[1].prims.truncate(prim); });
-    let (prj, rev, told) = (app.session.prj.clone(), app.session.history.rev, app.messages.len());
-    app.symbol_picture_loaded(&ctx, file());
-    assert_eq!(app.messages.len(), told + 1, "an error is told");
-    assert_eq!((app.session.prj.clone(), app.session.history.rev), (prj, rev));
-    // No dialog was opened for it either: told, not silent.
-    app.symbol_picture_loaded(&ctx, file());
-    assert_eq!(app.messages.len(), told + 2);
-    assert_eq!(app.session.history.rev, rev);
+fn a_base_family_that_is_not_placed_shows_no_empty_drawings() {
+    // Review R38.21: the plain socket outlet showed two empty frames in its preview.
+    let empty = Some(UserSymbol::default());
+    let drawn = Some((UserSymbol { prims: vec![Prim::Circle { c: P { x: 0.0, y: 0.0 }, r: 1.0, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 }], ..Default::default() }, true));
+    let none: StoredDrawing = None;
+    assert_eq!(shown_drawings((View::Plan, true), &empty, (&none, &drawn)).map(|d| d.is_some()), [false, true]);
+    assert_eq!(shown_drawings((View::Plan, false), &empty, (&none, &drawn)).map(|d| d.is_some()), [true, true]);
 }
 
 #[test]
-fn a_symbol_still_placed_is_not_removed() {
-    let (ctx, mut app) = app_with_symbols();
-    let key = app.session.prj.symbols[0].key.clone();
-    app.session.edit(openecraft_core::engine::Origin::Editor, "place", |prj| prj.pages[0].symbols.push(openecraft_core::model::SymbolInst { sym: key.clone(), ..Default::default() }));
-    assert_eq!(symlib::usage(&app.session.prj, &key), 1);
-    let (prj, rev, told) = (app.session.prj.clone(), app.session.history.rev, app.messages.len());
-    app.symbol_step(&ctx, Step::Remove { index: 0, key });
-    assert_eq!(app.messages.len(), told + 1);
-    assert_eq!((app.session.prj.clone(), app.session.history.rev), (prj, rev));
+fn the_parameters_of_a_base_family_say_who_takes_them_over() {
+    // Review R38.21: the parameters of a base family are inherited (`families::options`
+    // goes through the base families), so the pane stays and says so.
+    let prj = openecraft_core::model::Project::default();
+    let note = base_note(&prj, &Doc::Family("socket".into())).expect("a base family");
+    let schuko = families::all(&prj).into_iter().find(|f| f.parent == "socket").map(families::title).unwrap();
+    assert!(note.contains(&schuko), "{note}");
+    assert_eq!(base_note(&prj, &Doc::Family("socket.schuko".into())), None);
 }
 
 #[test]
-fn a_stale_target_is_refused_and_changes_nothing() {
-    let (ctx, mut app) = app_with_symbols();
-    let file = file;
-    let stale = vec![
-        Step::Copy { index: 0, key: "other".into() },
-        Step::Copy { index: 9, key: "other".into() },
-        Step::Remove { index: 1, key: "other".into() },
-        Step::PartPicture { key: "gone".into(), prim: 0, file: file() },
-        Step::PartPicture { key: "picture".into(), prim: 0, file: file() },
-        Step::PartPicture { key: "picture".into(), prim: 99, file: file() },
-    ];
-    for step in stale {
-        let (prj, rev, told) = (app.session.prj.clone(), app.session.history.rev, app.messages.len());
-        app.symbol_step(&ctx, step);
-        assert_eq!(app.messages.len(), told + 1, "an error is told");
-        assert_eq!((app.session.prj.clone(), app.session.history.rev), (prj, rev));
+fn only_a_device_on_a_wall_gets_the_wall_in_its_plan_symbol() {
+    // Review R46.8: no mounting aid for a device on the ceiling.
+    use openecraft_core::families::Mounting;
+    assert!(on_wall(&[Mounting::Wall]));
+    assert!(on_wall(&[Mounting::Ceiling, Mounting::Wall]));
+    assert!(on_wall(&[]));
+    assert!(!on_wall(&[Mounting::Ceiling]));
+    assert!(!on_wall(&[Mounting::Floor]));
+}
+
+/// Review R52: while a connection point repeated per piece is chosen in Expert, the number
+/// of the list "Shown values" stays the one shown (it fell back to the default, ▲ did nothing).
+#[test]
+fn the_shown_number_stays_while_an_element_repeated_per_piece_is_chosen() {
+    let ctx = egui::Context::default();
+    let app = App::new(&eframe::CreationContext::_new_kittest(ctx));
+    let prj = &app.library.prj;
+    let mut se = SymbolEditor { doc: Doc::Family("socket.schuko".into()), level: Level::Expert, ..Default::default() };
+    se.preview.pieces = Some(3);
+    se.row = Row::Option(format!("{}piece", lay::WHEN_LAYER));
+    assert_eq!(shown_look(prj, &se, true, "1".into()), "3");
+    // An element of a layer that holds for some values only shows the values of its layer.
+    assert_eq!(shown_look(prj, &se, false, "1".into()), "1");
+    se.row = Row::Base;
+    assert_eq!(shown_look(prj, &se, false, "1".into()), "3");
+    // Every level shows the number of the list "Shown values" (review R54.2).
+    se.level = Level::Advanced;
+    assert_eq!(shown_look(prj, &se, true, "1".into()), "3");
+}
+
+/// Self-review: closing the window with unsaved changes of the library in the symbol
+/// editor asks about them first; discarded, the window closes.
+#[test]
+fn closing_the_window_asks_about_unsaved_changes_of_the_library_first() {
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    app.symed.open = true;
+    app.library.prj.symbols.push(openecraft_core::symlib::UserSymbol { key: "user:unsaved".into(), ..Default::default() });
+    assert!(app.library.unsaved());
+    app.request_replace(&ctx, super::super::Replace::Close { restart: false });
+    assert!(app.symed.closing && app.symed.quit_after == Some(false), "the editor asks first");
+    assert!(app.shutdown.is_none() && app.discard.pending().is_none(), "the window is not closed yet");
+    // Discarded: the editor closes and so does the window.
+    app.library.discard();
+    app.symbol_editor_closing(&ctx);
+    assert!(!app.symed.open && app.symed.quit_after.is_none());
+    assert!(app.shutdown.is_some(), "the window closes");
+}
+
+#[test]
+fn a_symbol_opened_from_the_project_goes_back_into_it_when_saved_and_one_is_placed_after_closing() {
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    let u = UserSymbol { key: "user:lamp".into(), name: "Lamp".into(), pins: vec![openecraft_core::symlib::UserPin { pos: P { x: 0.0, y: 0.0 }, label: "1".into(), internal: false, when: String::new() }], ..Default::default() };
+    super::super::edit_step(&mut app.session, "define_user_symbol", |prj| {
+        prj.symbols.push(u.clone());
+        Ok(())
+    })
+    .unwrap();
+    // Edit symbol on a placed one: from the project, changed in the library, saved.
+    app.edit_placed_symbol("user:lamp");
+    assert!(app.symed.open && app.symed.from_project.contains("user:lamp"));
+    app.library.prj.symbols.iter_mut().find(|x| x.key == "user:lamp").unwrap().name = "Ceiling lamp".into();
+    app.library.save(&app.session.prj);
+    app.write_back_symbols(&ctx);
+    assert_eq!(app.session.prj.symbols.iter().find(|x| x.key == "user:lamp").map(|x| x.name.as_str()), Some("Ceiling lamp"));
+    // Nothing changed since: nothing written again.
+    assert!(changed_project_symbols(&app.library.prj, &app.session.prj, &app.symed.from_project).is_empty());
+    // Place in schematic: into the project, and the tool waits in the page once the editor is closed.
+    app.symed.place_after = Some(Doc::Symbol("user:lamp".into()));
+    app.symed.open = false;
+    app.place_after_editor(&ctx);
+    assert!(app.symed.place_after.is_none());
+    assert!(matches!(app.editor.tool, super::super::Tool::Place(k) if k == "user:lamp"));
+}
+
+/// Seen in the tutorial of test version 2: P and O seemed to do nothing. The table of the shell
+/// (`symbol_commands::TOOL_KEYS`): P the free curve in 2D only, O the zero point in 2D and 3D.
+#[test]
+fn the_tool_keys_p_and_o_do_what_the_table_says_in_2d_and_3d() {
+    use openecraft_panes::app::symbol_editor::SymTool;
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    app.symed.doc = Doc::Family("socket.schuko".into());
+    (app.symed.row, app.symed.view) = (Row::Base, View::Schematic);
+    let mut time = 0.0;
+    let mut frame = |app: &mut App, keys: &[egui::Key]| {
+        time += 0.1;
+        // Pressed and let go, as a hand types (a key held down repeats, and a repeat picks no tool).
+        let events = keys.iter().flat_map(|k| [true, false].map(|pressed| egui::Event::Key { key: *k, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE })).collect();
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1600.0, 1000.0))), events, time: Some(time), ..Default::default() };
+        ctx.run_ui(input, |ui| app.symbol_editor_body(ui)).drop_without_applying_deltas();
+    };
+    for _ in 0..3 {
+        frame(&mut app, &[]);
     }
-}
+    frame(&mut app, &[egui::Key::P]);
+    assert_eq!(app.symed.tool, SymTool::Polyline, "2D: P takes the free curve");
+    frame(&mut app, &[egui::Key::O]);
+    assert!(app.symed.zero_pick, "2D: O picks the zero point");
+    frame(&mut app, &[egui::Key::O]);
 
-fn screen(width: f32, height: f32) -> egui::RawInput {
-    egui::RawInput { time: Some(0.0), screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(width, height))), ..Default::default() }
-}
-
-fn canvas_after_frame(width: f32, height: f32) -> egui::Rect {
-    let (ctx, mut app) = app_with_symbols();
-    ctx.run_ui(screen(width, height), |ui| pane(&mut app, ui)).drop_without_applying_deltas();
-    app.symed.view
-}
-
-#[test]
-fn the_canvas_grows_with_the_window() {
-    let (small, large) = (canvas_after_frame(900.0, 600.0).size(), canvas_after_frame(1800.0, 1200.0).size());
-    assert!(large.x > small.x + 500.0 && large.y > small.y + 300.0, "{small:?} -> {large:?}");
-    assert!(large.x > CANVAS.x && large.y > CANVAS.y);
-}
-
-#[test]
-fn the_canvas_leaves_the_properties_alone_in_a_narrow_pane() {
-    for width in [400.0, 435.0, 550.0, 700.0] {
-        let (ctx, mut app) = app_with_symbols();
-        ctx.run_ui(screen(width, 700.0), |ui| pane(&mut app, ui)).drop_without_applying_deltas();
-        let se = &app.symed;
-        assert!(se.list.max.x <= se.props.min.x + 0.5, "{width}: list {:?} over properties {:?}", se.list, se.props);
-        assert!(se.view.max.x <= se.props.min.x + 0.5, "{width}: canvas {:?} over properties {:?}", se.view, se.props);
-        assert!(se.view.width() > 20.0 || width < 500.0, "{width}: canvas {:?}", se.view);
+    assert!(!app.symed.zero_pick, "2D: O again leaves it");
+    app.symed.view = View::Model;
+    for _ in 0..3 {
+        frame(&mut app, &[]);
     }
+    let tool = app.symed.tool;
+    frame(&mut app, &[egui::Key::P]);
+    assert!(app.symed.tool == tool && !app.symed.moving && !app.symed.zero_pick, "3D: P is no key of a tool there");
+    frame(&mut app, &[egui::Key::O]);
+    assert!(app.symed.zero_pick, "3D: O picks the zero point");
+    frame(&mut app, &[egui::Key::O]);
+    assert!(!app.symed.zero_pick, "3D: O again leaves it");
 }
 
 #[test]
-fn a_floating_window_does_not_grow_by_itself() {
-    let (ctx, mut app) = app_with_symbols();
-    let mut sizes = Vec::new();
-    for i in 0..6 {
-        let mut input = screen(1400.0, 1000.0);
-        input.time = Some(f64::from(i) * 0.1);
-        let mut size = egui::Vec2::ZERO;
+fn the_buttons_of_the_ribbon_keep_their_place_whatever_is_open_or_changed() {
+    // Driftprüfung P16 (B12, B24): a button that came only once a built-in family was
+    // changed pushed the others to the right, a click meant for "Schematic" hit "Undo". A
+    // button is always in its place and only greyed; the first group is as wide for every
+    // family.
+    use openecraft_core::families::{rules::Target, values::{self, Context}};
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    let ribbon = |app: &mut App| {
+        let mut out = Vec::new();
+        for _ in 0..3 {
+            let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1900.0, 1000.0))), ..Default::default() };
+            let mut full = ctx.run_ui(input, |ui| app.symbol_editor_body(ui));
+            full.textures_delta.clear();
+            out = full.shapes;
+        }
+        let texts: Vec<(String, egui::Pos2)> = out.iter().filter_map(|c| if let egui::Shape::Text(t) = &c.shape { Some((t.galley.text().to_string(), t.pos)) } else { None }).filter(|(t, p)| p.y < 140.0 && ["Reset to built-in", "New", "Save library", "Undo", "Redo", "Overview", "Schematic", "Plan", "3D", "Show context", "Structure"].contains(&t.as_str())).collect();
+        texts
+    };
+    app.symed.doc = Doc::Family("socket.schuko".into());
+    (app.symed.row, app.symed.view) = (Row::Base, View::Schematic);
+    let before = ribbon(&mut app);
+    assert!(before.iter().any(|(t, _)| t == "Reset to built-in") && before.iter().any(|(t, _)| t == "Undo"), "{before:?}");
+    values::set(&mut app.library.prj, "socket.schuko", &Target::Connection(0), openecraft_core::parts::rules::POTENTIAL, "control", &Context::Always).unwrap();
+    assert!(families::overrides_builtin(&app.library.prj, "socket.schuko"));
+    assert_eq!(ribbon(&mut app), before, "changed");
+    // Another family, with a longer name.
+    let other = families::builtin().iter().map(|f| f.key.clone()).max_by_key(|k| families::title(families::get(&app.library.prj, k).unwrap()).len()).unwrap();
+    app.symed.doc = Doc::Family(other.clone());
+    assert_eq!(ribbon(&mut app), before, "{other}");
+}
+
+#[test]
+fn the_switches_of_the_display_are_not_in_the_ribbon_but_at_the_drawing_area() {
+    // B12.8, B15.3 (decision 25.12.2026): "nicht doppelt im Menüband"; the colours at their
+    // line of the legend, the other switches as small icons at the drawing area.
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    app.symed.doc = Doc::Family("socket.schuko".into());
+    (app.symed.row, app.symed.view) = (Row::Base, View::Schematic);
+    let mut shapes = Vec::new();
+    for _ in 0..3 {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1900.0, 1000.0))), ..Default::default() };
+        let mut full = ctx.run_ui(input, |ui| app.symbol_editor_body(ui));
+        full.textures_delta.clear();
+        shapes = full.shapes;
+    }
+    let ribbon: Vec<String> = shapes.iter().filter_map(|c| if let egui::Shape::Text(t) = &c.shape { (t.pos.y < 140.0).then(|| t.galley.text().to_string()) } else { None }).collect();
+    for gone in ["Show context", "Show mounting", "Mark changes", "Mark inherited", "Mark repeated", "Result", "Display follows editing", "Further views", "Drawing area"] {
+        assert!(!ribbon.iter().any(|t| t == gone), "{gone} in the ribbon: {ribbon:?}");
+    }
+    assert!(ribbon.iter().any(|t| t == "Structure"), "{ribbon:?}");
+}
+
+#[test]
+fn ctrl_z_in_a_field_takes_back_the_whole_edit_of_it_as_one_step() {
+    // TV7 c: Ctrl+Z in a field of the properties undid the edit character by character, as the
+    // library noted a step in every frame while typing.
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    app.library.prj.property_db.families.push(openecraft_core::model::families::DeviceFamily { key: "a".into(), name: "Name".into(), ..Default::default() });
+    app.library.note_change(false);
+    let steps_before = app.library.can_undo();
+    app.symed.doc = Doc::Family("a".into());
+    let field = egui::Id::unique("typed_field");
+    let mut text = String::new();
+    let mut time = 0.0;
+    let mut frame = |app: &mut App, events: Vec<egui::Event>, focus: bool| {
+        time += 0.1;
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1600.0, 1000.0))), events, time: Some(time), ..Default::default() };
         ctx.run_ui(input, |ui| {
-            let r = egui::Window::new("symbols").default_size([960.0, 640.0]).max_size([1300.0, 900.0]).show(ui.ctx(), |ui| pane(&mut app, ui));
-            size = r.map(|r| r.response.rect.size()).unwrap_or_default();
+            app.symbol_editor_body(ui);
+            // A field of the properties, typed into (drawn after the pane, as a field is drawn
+            // after the keys of the pane are read).
+            let r = ui.add(egui::TextEdit::singleline(&mut text).id(field));
+            if focus {
+                r.request_focus();
+            }
         })
         .drop_without_applying_deltas();
-        sizes.push(size);
-    }
-    assert!(sizes.windows(2).all(|w| (w[1] - w[0]).abs().max_elem() < 1.0), "{sizes:?}");
-}
-
-#[test]
-fn an_edit_in_the_symbol_stays_open_and_is_one_step_when_the_gesture_ends() {
-    let (ctx, mut app) = app_with_symbols();
-    let (before, rev) = (app.session.prj.clone(), app.session.history.rev);
-    // Two frames of typing the name: one open edit.
-    for name in ["M", "Motor"] {
-        let mut u = app.session.prj.symbols[0].clone();
-        u.name = name.into();
-        open_symbol(&mut app.session, 0, u).unwrap();
-        frame(&mut app, &ctx);
-    }
-    assert!(app.session.has_open_ops());
-    assert_eq!(app.session.history.rev, rev, "nothing committed while typing");
-    assert!(app.session.commit(true));
-    assert_eq!(app.session.history.rev, rev + 1);
-    let after = app.session.prj.clone();
-    assert_eq!(after.symbols[0].name, "Motor");
-    app.session.undo();
-    assert_eq!(app.session.prj, before);
-    app.session.redo();
-    assert_eq!(app.session.prj, after);
-}
-
-#[test]
-fn an_edit_of_a_symbol_a_standard_shadows_is_refused_and_changes_nothing() {
-    let (_, mut app) = app_with_symbols();
-    let mut prj = openecraft_panes::test_steps::project(&app.session);
-    let own = prj.symbols[0].clone();
-    prj.standards.libraries.entry("acme".into()).or_default().symbol.push(own.clone());
-    prj.standards.order = vec!["acme".into()];
-    app.replace_project(prj, None);
-    app.session.commit(true);
-    let before = app.session.prj.clone();
-    let edited = UserSymbol { name: "Motor".into(), ..own };
-    let e = open_symbol(&mut app.session, 0, edited).unwrap_err();
-    assert!(e.contains("acme"), "{e}");
-    assert!(!app.session.has_open_ops());
-    assert_eq!(app.session.prj, before);
-}
-
-#[test]
-fn an_edit_of_a_symbol_no_longer_there_is_refused_and_changes_nothing() {
-    let (_, mut app) = app_with_symbols();
-    let before = app.session.prj.clone();
-    let mut u = app.session.prj.symbols[0].clone();
-    u.key = "gone".into();
-    assert!(open_symbol(&mut app.session, 0, u).is_err());
-    let first = app.session.prj.symbols[0].clone();
-    assert!(open_symbol(&mut app.session, 7, first).is_err());
-    assert!(!app.session.has_open_ops());
-    assert_eq!(app.session.prj, before);
-}
-
-#[test]
-fn a_symbol_with_a_measure_that_is_not_a_number_is_drawn_without_writing() {
-    let (ctx, mut app) = app_with_symbols();
-    let mut prj = openecraft_core::model::Project::clone(&app.session.prj);
-    prj.symbols[0].prims.push(Prim::Line { a: p(f32::NAN, 0.0), b: p(1.0, 1.0), dashed: Default::default(), color: None, width: 0.0 });
-    app.replace_project(prj, None);
-    app.session.commit(true);
-    app.symed.sel = Some(app.session.prj.symbols[0].key.clone());
-    let (writes, rev) = (app.session.prj.writes(), app.session.history.rev);
-    frame(&mut app, &ctx);
-    frame(&mut app, &ctx);
-    assert!(!app.session.has_open_ops());
-    assert_eq!((app.session.prj.writes(), app.session.history.rev), (writes, rev));
-}
-
-#[test]
-fn selecting_a_field_or_text_does_not_overflow_the_properties_panel() {
-    use openecraft_core::symbols::{Anchor, BlockAlign, BlockRow, FieldKind, PropertyBlock};
-    use openecraft_core::symlib::Hit;
-
-    let cases: [(&str, Prim); 3] = [
-        ("field", Prim::Field { kind: FieldKind::Tag, pos: p(4.0, 4.0), size: 2.5, anchor: Anchor::Left, angle: None }),
-        ("text", Prim::Text { pos: p(0.0, 0.0), text: "Sample".into(), size: 2.5, anchor: Anchor::Left, angle: None, color: None, width_factor: 1.0 }),
-        ("block", Prim::PropertyBlock(PropertyBlock {
-            rows: vec![BlockRow::Field(FieldKind::FunctionText)],
-            pos: p(4.0, 4.0), step: p(0.0, 3.0), size: 2.5, anchor: Anchor::Left, angle: 0.0, align: BlockAlign::Start, color: None,
-        })),
-    ];
-
-    for width in [700.0, 960.0] {
-        for (name, prim) in cases.clone() {
-            let (ctx, mut app) = app_with_symbols();
-            let mut prj = openecraft_core::model::Project::clone(&app.session.prj);
-            let idx = prj.symbols[0].prims.len();
-            prj.symbols[0].prims.push(prim);
-            let key = prj.symbols[0].key.clone();
-            app.replace_project(prj, None);
-            app.session.commit(true);
-            app.symed.sel = Some(key);
-
-            // First two frames with nothing selected to establish baseline panel width.
-            for i in 0..2 {
-                let mut input = screen(width, 700.0);
-                input.time = Some(f64::from(i) * 0.1);
-                ctx.run_ui(input, |ui| pane(&mut app, ui)).drop_without_applying_deltas();
-            }
-            let baseline_props = app.symed.props;
-
-            // Now select the element and render three more frames.
-            app.symed.hit = Some(Hit::Prim(idx));
-            for i in 2..5 {
-                let mut input = screen(width, 700.0);
-                input.time = Some(f64::from(i) * 0.1);
-                ctx.run_ui(input, |ui| pane(&mut app, ui)).drop_without_applying_deltas();
-            }
-            let se = &app.symed;
-            assert!(se.view.max.x <= se.props.min.x + 0.5, "{width}/{name}: canvas {:?} overlaps props {:?}", se.view, se.props);
-            assert!(se.props.max.x <= width + 0.5, "{width}/{name}: props {:?} overflow right edge {width}", se.props);
-            assert!(
-                se.props.width() <= baseline_props.width() + 5.0,
-                "{width}/{name}: props widened from {:.1} to {:.1} (baseline={baseline_props:?}, now={:?})",
-                baseline_props.width(),
-                se.props.width(),
-                se.props,
-            );
-        }
-    }
-}
-
-#[test]
-fn a_copy_and_a_symbol_of_another_library_have_no_place_in_the_manual_order() {
-    let (ctx, mut app) = app_with_symbols();
-    let key = app.session.prj.symbols[0].key.clone();
-    app.session.edit(openecraft_core::engine::Origin::Editor, "order", |prj| prj.symbols[0].sort_key = "V".into());
-    app.symbol_step(&ctx, Step::Copy { index: 0, key });
-    assert!(app.session.prj.symbols.last().unwrap().sort_key.is_empty());
-    let mut u = app.session.prj.symbols[0].clone();
-    u.name = "Motor".into();
-    open_symbol(&mut app.session, 0, u.clone()).unwrap();
-    assert_eq!(app.session.prj.symbols[0].sort_key, "V", "another name keeps the place");
-    u.library = "Another library".into();
-    open_symbol(&mut app.session, 0, u).unwrap();
-    assert!(app.session.prj.symbols[0].sort_key.is_empty());
-}
-
-#[test]
-fn editing_a_built_in_symbol_puts_its_copy_in_the_place_of_all_its_placements() {
-    let (ctx, mut app) = app_with_symbols();
-    // The first page of the demo is its cover sheet, which takes no symbols.
-    let page = app.session.prj.pages.iter().find(|p| p.is_editable()).unwrap().id;
-    app.session.edit(openecraft_core::engine::Origin::Editor, "place", |prj| {
-        let pg = prj.pages.iter_mut().find(|p| p.id == page).unwrap();
-        for id in [901, 902] {
-            pg.symbols.push(openecraft_core::model::SymbolInst { id, sym: "heater".into(), pins: vec!["1".into(), "2".into()], ..Default::default() });
-        }
-    });
-    one_step(&mut app, "edit_builtin_symbol", |app| app.symbol_step(&ctx, Step::EditBuiltin { key: "heater".into(), name: "Heater 1 kW".into(), held: Default::default(), outside: None }));
-    let key = app.symed.sel.clone().unwrap();
-    assert_eq!(app.session.prj.symbols.iter().find(|u| u.key == key).map(|u| (u.name.as_str(), u.based_on.as_str())), Some(("Heater 1 kW", "heater")));
-    let pg = app.session.prj.pages.iter().find(|p| p.id == page).unwrap();
-    assert!(pg.symbols.iter().filter(|s| [901, 902].contains(&s.id)).all(|s| s.sym == key));
-    assert_eq!(symlib::usage(&app.session.prj, "heater"), 0);
-    assert_eq!(app.symed.sel.as_deref(), Some(key.as_str()));
-    app.undo(1);
-    assert_eq!(symlib::usage(&app.session.prj, "heater"), 2);
-    assert!(app.session.prj.symbols.iter().all(|u| u.key != key));
-}
-
-#[test]
-fn a_name_another_symbol_has_is_refused() {
-    let (_, mut app) = app_with_symbols();
-    let mut other = app.session.prj.symbols[1].clone();
-    other.name = "Heater 1 kW".into();
-    open_symbol(&mut app.session, 1, other).unwrap();
-    app.session.commit(true);
-    let before = app.session.prj.clone();
-    let mut u = app.session.prj.symbols[0].clone();
-    u.name = " Heater 1 kW ".into();
-    assert!(open_symbol(&mut app.session, 0, u.clone()).is_err());
-    assert_eq!(app.session.prj, before);
-    // The name in another library, and a change that keeps the name, are taken.
-    u.library = "Other".into();
-    open_symbol(&mut app.session, 0, u).unwrap();
-    let mut same = app.session.prj.symbols[1].clone();
-    same.letter = "E".into();
-    open_symbol(&mut app.session, 1, same).unwrap();
-}
-
-/// The symbols of [`app_with_symbols`], the first with an input `usb` on which a text and a connection point depend.
-fn app_with_inputs() -> (egui::Context, App) {
-    use openecraft_core::symlib::{InputKind, SymbolInput};
-    let (ctx, mut app) = app_with_symbols();
-    let mut prj = openecraft_core::model::Project::clone(&app.session.prj);
-    let u = &mut prj.symbols[0];
-    u.inputs = vec![
-        SymbolInput { name: "usb".into(), default: Some("false".into()), ..Default::default() },
-        SymbolInput { name: "outlets".into(), kind: InputKind::Number, default: Some("1".into()), values: ["1", "2", "3"].map(String::from).into() },
-        SymbolInput { name: "text".into(), kind: InputKind::Text, ..Default::default() },
-    ];
-    u.prims.push(Prim::When { when: "usb".into(), draw: Box::new(Prim::Line { a: p(40.0, 40.0), b: p(48.0, 40.0), dashed: Default::default(), color: None, width: 0.0 }) });
-    u.pins.push(UserPin { pos: p(40.0, 48.0), label: "D".into(), when: "usb".into(), ..Default::default() });
-    let key = u.key.clone();
-    app.replace_project(prj, None);
-    app.session.commit(true);
-    app.symed.show_symbol(Some(key));
-    (ctx, app)
-}
-
-#[test]
-fn a_symbol_with_inputs_is_drawn_without_writing_and_fits_its_panel() {
-    use openecraft_core::symlib::Hit;
-    for width in [700.0, 1400.0] {
-        let (ctx, mut app) = app_with_inputs();
-        let (writes, rev) = (app.session.prj.writes(), app.session.history.rev);
-        let last = app.session.prj.symbols[0].prims.len() - 1;
-        for hit in [None, Some(Hit::Prim(last)), Some(Hit::Pin(app.session.prj.symbols[0].pins.len() - 1))] {
-            app.symed.hit = hit;
-            for preview in ["true", "false"] {
-                app.symed.preview.insert("usb".into(), preview.into());
-                for _ in 0..3 {
-                    ctx.run_ui(screen(width, 900.0), |ui| pane(&mut app, ui)).drop_without_applying_deltas();
-                }
-                assert!(app.symed.props.max.x <= width + 0.5, "{width}, {hit:?}: {:?}", app.symed.props);
-            }
-        }
-        assert_eq!((app.session.prj.writes(), app.session.history.rev), (writes, rev));
-    }
-}
-
-#[test]
-fn a_hidden_element_can_still_be_selected_and_copied_with_its_condition() {
-    use openecraft_core::symlib::Hit;
-    let (_, mut app) = app_with_inputs();
-    let mut u = app.session.prj.symbols[0].clone();
-    let last = u.prims.len() - 1;
-    assert_eq!(symlib::hit(&u, p(44.0, 40.0), 0.5), Some(Hit::Prim(last)));
-    app.symed.group = vec![Hit::Prim(last), Hit::Pin(u.pins.len() - 1)];
-    duplicate_selection(&mut app.symed, &mut u);
-    assert!(matches!(u.prims.last(), Some(Prim::When { when, .. }) if when == "usb"), "{:?}", u.prims.last());
-    assert_eq!(u.pins.last().unwrap().when, "usb");
-    let text = clip_text(app.symed.clip.as_ref().unwrap());
-    assert_eq!(clip_from_text(&text).unwrap().pins[0].when, "usb");
-}
-
-#[test]
-fn conditions_and_inputs_are_one_undo_step_each_and_refused_with_a_reason() {
-    use openecraft_core::symbol_inputs::Definition;
-    let (ctx, mut app) = app_with_inputs();
-    let key = app.session.prj.symbols[0].key.clone();
-    let change = |pin: &str| Definition { pins: [(0, pin.to_string())].into(), ..Default::default() };
-    one_step(&mut app, "define_symbol_inputs", |app| app.symbol_step(&ctx, Step::Inputs { key: key.clone(), change: change("outlets >= 2") }));
-    assert_eq!(app.session.prj.symbols[0].pins[0].when, "outlets >= 2");
-    let (before, told) = (app.session.prj.clone(), app.messages.len());
-    app.symbol_step(&ctx, Step::Inputs { key, change: change("nothing_of_the_kind") });
-    assert_eq!((app.session.prj.clone(), app.messages.len()), (before, told + 1));
-}
-
-#[test]
-fn a_condition_is_taken_when_its_field_is_left() {
-    use openecraft_panes::app::symbol_inputs_ui::typed;
-    let ctx = egui::Context::default();
-    let id = egui::Id::unique("condition");
-    let mut taken = Vec::new();
-    ctx.memory_mut(|m| m.request_focus(id.with("field")));
-    let key = |key| egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE };
-    for events in [vec![], vec![egui::Event::Text("us".into())], vec![egui::Event::Text("b".into())], vec![key(egui::Key::Enter)], vec![]] {
-        let input = egui::RawInput { events, ..screen(400.0, 300.0) };
-        ctx.run_ui(input, |ui| taken.push(typed(ui, id, "", 100.0, ""))).drop_without_applying_deltas();
-    }
-    assert_eq!(taken.into_iter().flatten().collect::<Vec<_>>(), ["usb"]);
-}
-
-#[test]
-fn a_dxf_drawing_is_a_new_symbol_or_appended_in_one_step_and_refused_without_a_change() {
-    let (ctx, mut app) = app_with_inputs();
-    let mut prj = openecraft_core::model::Project::clone(&app.session.prj);
-    (prj.symbols[0].number, prj.symbols[0].sort_key) = ("100".into(), "5".into());
-    app.replace_project(prj, None);
-    app.session.commit(true);
-    let shown = app.session.prj.symbols[0].clone();
-    let dxf = openecraft_core::dxf::symbol_dxf(&shown);
-    app.symed.show_symbol(None);
-    one_step(&mut app, "import_dxf_symbol", |app| app.import_dxf_symbol(&ctx, "file", &dxf, |_| None));
-    let new = app.session.prj.symbols.last().unwrap().clone();
-    assert_eq!(app.symed.sel.as_ref(), Some(&new.key));
-    assert_eq!((&new.inputs, new.pins.len(), new.prims.len()), (&shown.inputs, shown.pins.len(), shown.prims.len()));
-    assert!(new.name != shown.name && new.number.is_empty() && new.sort_key.is_empty(), "beside the exported symbol");
-    // With a symbol open that has objects, the pane asks first.
-    let rev = app.session.history.rev;
-    app.import_dxf_symbol(&ctx, "file", &dxf, |_| None);
-    assert_eq!(app.session.history.rev, rev);
-    assert!(!app.symed.drawing_ask.as_ref().expect("asked").parts.scalable(), "connection points stay on their grid");
-    one_step(&mut app, "import_dxf_symbol_append", |app| answer(app, &ctx, false));
-    assert_eq!(app.session.prj.symbols.last().unwrap().pins.len(), 2 * shown.pins.len());
-    let (before, rev) = (app.session.prj.clone(), app.session.history.rev);
-    app.import_dxf_symbol(&ctx, "file", "no drawing", |_| None);
-    assert!(app.symed.drawing_ask.is_none());
-    assert_eq!((app.session.prj.clone(), app.session.history.rev), (before, rev));
-}
-
-#[test]
-fn a_plain_drawing_is_imported_at_the_scale_chosen_from_dxf_dwg_and_svg() {
-    let dxf = "0\nSECTION\n2\nENTITIES\n0\nLINE\n8\n0\n10\n0\n20\n0\n11\n100\n21\n50\n0\nENDSEC\n0\nEOF\n";
-    let dwg = openecraft_dwg::dwg::from_dxf(dxf).unwrap();
-    let size = |app: &App| {
-        let u = app.session.prj.symbols.last().unwrap();
-        openecraft_core::dxf_geometry::SymbolParts::of(u.prims.clone()).size()
     };
-    for (file, bytes) in [("part.dxf", dxf.as_bytes()), ("part.dwg", &dwg)] {
-        let (ctx, mut app) = app_with_symbols();
-        app.symed.show_symbol(None);
-        app.import_drawing_symbol(&ctx, file, bytes);
-        let ask = app.symed.drawing_ask.as_mut().expect("asks for the size");
-        assert!(ask.open.is_none() && (ask.size.x - 100.0).abs() < 0.01, "{file}: {:?}", ask.size);
-        ask.scale = 0.2;
-        // The dialog draws.
-        frame(&mut app, &ctx);
-        one_step(&mut app, "import_dxf_symbol", |app| answer(app, &ctx, true));
-        assert!(size(&app).dist(p(20.0, 10.0)) < 0.01, "{file}: {:?}", size(&app));
-        assert_eq!(app.session.prj.symbols.last().unwrap().name, "part");
+    frame(&mut app, Vec::new(), true);
+    for typed in ["Name1", "Name12", "Name123"] {
+        app.library.prj.property_db.families[0].name = typed.into();
+        frame(&mut app, Vec::new(), false);
     }
-    // An SVG drawing, and into the open symbol.
-    let (ctx, mut app) = app_with_symbols();
-    let key = app.session.prj.symbols[0].key.clone();
-    let before = app.session.prj.symbols[0].prims.len();
-    app.symed.show_symbol(Some(key));
-    app.symbol_image_loaded(&ctx, "board.svg", BOARD.as_bytes());
-    app.symed.drawing_ask.as_mut().unwrap().scale = 0.5;
-    one_step(&mut app, "import_dxf_symbol_append", |app| answer(app, &ctx, false));
-    let added = openecraft_core::dxf_geometry::SymbolParts::of(app.session.prj.symbols[0].prims[before..].to_vec());
-    assert!(added.size().dist(p(20.0, 10.0)) < 0.01, "{:?}", added.size());
+    assert!(ctx.text_edit_focused());
+    let z = egui::Event::Key { key: egui::Key::Z, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::COMMAND };
+    frame(&mut app, vec![z], false);
+    assert_eq!(app.library.prj.property_db.families[0].name, "Name", "the whole edit of the field is taken back");
+    assert_eq!(app.library.can_undo(), steps_before);
+    assert!(!ctx.text_edit_focused(), "the field is left");
 }
 
 #[test]
-fn the_pane_runs_its_clicks_without_the_app_and_gives_back_the_rest() {
-    use super::super::test_steps::{click, one_step, project};
-    use crate::io::Purpose;
+fn a_drawing_is_appended_to_the_open_symbol_when_asked() {
+    // G13 (upstream #2417): the open symbol has elements: the drawing goes into it.
     let ctx = egui::Context::default();
-    let mut session = crate::session::Session::new(openecraft_core::sample::demo_project(), None);
-    let mut se = SymbolEditor::default();
-    let out = one_step(&mut session, "new_user_symbol", |s| click(&ctx, tr("New"), |ui| symbol_editor_pane(s, &mut se, &mut Default::default(), &[], ui)));
-    assert!(out.told.is_empty() && out.open.is_none() && out.place.is_none());
-    let key = session.prj.symbols.last().unwrap().key.clone();
-    assert_eq!(se.sel.as_ref(), Some(&key));
-    let (before, rev) = (project(&session), session.history.rev);
-    let out = click(&ctx, tr("Place in schematic"), |ui| symbol_editor_pane(&mut session, &mut se, &mut Default::default(), &[], ui));
-    assert_eq!(out.place, Some(key.clone()));
-    for (entry, purpose) in [(tr("Symbol library file…"), Purpose::Symbols), (tr("Drawing or image (DXF, DWG, SVG, PNG, JPEG)…"), Purpose::SymbolImage)] {
-        let out = click(&ctx, tr("Import…"), |ui| symbol_editor_pane(&mut session, &mut se, &mut Default::default(), &[], ui));
-        assert_eq!(out.open, None, "a menu");
-        let out = click(&ctx, entry, |ui| symbol_editor_pane(&mut session, &mut se, &mut Default::default(), &[], ui));
-        assert_eq!(out.open, Some(purpose));
-    }
-    assert_eq!((project(&session), session.history.rev), (before, rev), "the window places and imports");
-    one_step(&mut session, "remove_user_symbol", |s| click(&ctx, tr("Delete"), |ui| symbol_editor_pane(s, &mut se, &mut Default::default(), &[], ui)));
-    assert!(session.prj.symbols.iter().all(|u| u.key != key));
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    let svg = r#"<svg viewBox="0 0 20 10"><rect x="0" y="0" width="20" height="10" fill="none" stroke="black"/></svg>"#;
+    app.symbol_image_loaded(&ctx, "board.svg", svg.as_bytes());
+    let ask = app.symed.parity.drawing_ask.take().expect("asked");
+    app.put_drawing(ask, true);
+    let Doc::Symbol(key) = app.symed.doc.clone() else { panic!("no symbol opened") };
+    let before = app.library.prj.symbols.iter().find(|u| u.key == key).map(|u| u.prims.len()).unwrap_or_default();
+    let n = app.library.prj.symbols.len();
+    app.symbol_image_loaded(&ctx, "board.svg", svg.as_bytes());
+    let ask = app.symed.parity.drawing_ask.take().expect("asked again");
+    assert_eq!(ask.open.as_deref(), Some(key.as_str()), "the open symbol is offered");
+    app.put_drawing(ask, false);
+    let after = app.library.prj.symbols.iter().find(|u| u.key == key).map(|u| u.prims.len()).unwrap_or_default();
+    assert!(after > before, "appended");
+    assert_eq!(app.library.prj.symbols.len(), n, "no new symbol");
 }
 
 #[test]
-fn the_dxf_of_a_symbol_holds_its_pictures_as_chosen() {
-    let mut bytes = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x03\0\0\0\x07".to_vec();
-    bytes.resize(600, 9);
-    let data = openecraft_core::document::Document::new("", &bytes).data;
-    let corners = [p(1.0, 1.0), p(7.0, 1.0), p(7.0, 5.0), p(1.0, 5.0)];
-    let u = symlib::UserSymbol { key: "png".into(), name: "Png".into(), prims: vec![symbols::Prim::Image { name: "logo.png".into(), data, corners }], ..Default::default() };
-    for (inside, images) in [(false, 1), (true, 0)] {
-        let set = super::symbol_dxf_files(&u, DrawingExport { pictures_inside: inside, ..Default::default() }, "part", &|_, _| false).unwrap();
-        let dxf = String::from_utf8(set.content).unwrap();
-        // The objects only: the classes of the drawing name IMAGE too.
-        let objects = openecraft_core::dxf_geometry::pairs(&dxf).unwrap().iter().filter(|(code, value)| *code == 0 && value == "IMAGE").count();
-        assert_eq!((objects, set.beside.len()), (images, images), "inside: {inside}");
-        // Either way the drawing alone gives the picture back.
-        assert_eq!(openecraft_core::dxf_geometry::symbol_parts(&dxf).unwrap().prims, u.prims, "inside: {inside}");
+fn a_built_in_symbol_is_copied_into_the_project_for_all_its_placements_and_opened() {
+    // G22 (upstream #1223, `edit_builtin_symbol`).
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    app.session = crate::session::Session::new(openecraft_core::sample::demo_project(), None);
+    let (key, _, n) = parity::placed_builtins(&app.session.prj).into_iter().next().expect("a placed built-in symbol");
+    app.edit_builtin_for_all(&ctx, &key);
+    let Doc::Symbol(copy) = app.symed.doc.clone() else { panic!("the copy is opened") };
+    assert!(app.session.prj.symbols.iter().any(|u| u.key == copy), "in the project");
+    assert!(app.library.prj.symbols.iter().any(|u| u.key == copy), "and in the editor");
+    assert!(app.symed.from_project.contains(&copy), "its changes go back into the project");
+    assert_eq!(openecraft_core::symlib::usage(&app.session.prj, &copy), n, "all placements drawn with the copy");
+}
+
+/// The texts of `shapes`, nested ones too.
+fn texts_of(shapes: &[egui::epaint::ClippedShape]) -> Vec<String> {
+    fn walk(s: &egui::Shape, out: &mut Vec<String>) {
+        match s {
+            egui::Shape::Text(t) => out.push(t.galley.text().to_string()),
+            egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, out)),
+            _ => {}
+        }
     }
-    // The dialog draws and waits for the answer.
-    let (ctx, mut app) = app_with_symbols();
-    app.symed.export_ask = Some("png".into());
-    frame(&mut app, &ctx);
-    assert!(app.symed.export_ask.is_some());
+    let mut out = Vec::new();
+    shapes.iter().for_each(|c| walk(&c.shape, &mut out));
+    out
 }
 
 #[test]
-fn an_item_number_typed_for_a_symbol_is_one_step_and_a_wrong_one_is_refused() {
-    let (ctx, mut app) = app_with_symbols();
-    let (key, points) = (app.session.prj.symbols[0].key.clone(), app.session.prj.symbols[0].pins.len());
-    app.symed.show_symbol(Some(key.clone()));
-    let asked = |number: &str| SymbolsOut { number: Some((key.clone(), number.into())), ..Default::default() };
-    let number = format!("1.10.20.10.{points}.0.1.A");
-    one_step(&mut app, "set_item_number", |app| app.symbols_asked(&ctx, asked(&number)));
-    assert_eq!(app.session.prj.symbols[0].number, number);
-    let (before, told) = (app.session.prj.clone(), app.messages.len());
-    app.symbols_asked(&ctx, asked("1.10"));
-    assert_eq!((app.session.prj.clone(), app.messages.len()), (before, told + 1), "it does not fit the scheme");
-    one_step(&mut app, "set_item_number", |app| app.symbols_asked(&ctx, asked("")));
-    assert!(app.session.prj.symbols[0].number.is_empty());
+fn no_two_fields_of_the_family_editor_share_an_id() {
+    // Mouse finding P26: the lists Potential and Direction of all connections had one id (the
+    // key of the property), egui marked them red. In general: every family, every row and view
+    // of the editor is drawn without a clash of widget ids.
+    let ctx = egui::Context::default();
+    ctx.options_mut(|o| o.warn_on_id_clash = true);
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    let keys: Vec<String> = openecraft_core::families::all(&app.library.prj).iter().map(|f| f.key.clone()).collect();
+    assert!(keys.len() >= 5);
+    for key in keys {
+        for (row, view) in [(Row::Family, View::Schematic), (Row::Base, View::Schematic), (Row::Base, View::Plan), (Row::Base, View::Model)] {
+            app.symed.doc = Doc::Family(key.clone());
+            (app.symed.row, app.symed.view, app.symed.props) = (row.clone(), view, true);
+            for _ in 0..3 {
+                let out = ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1600.0, 1400.0))), ..Default::default() }, |ui| app.symbol_editor_body(ui));
+                let clash: Vec<String> = texts_of(&out.shapes).into_iter().filter(|t| t.contains(" use of ") && t.contains(" ID ")).collect();
+                assert!(clash.is_empty(), "{key} {row:?} {view:?}: {clash:?}");
+                out.drop_without_applying_deltas();
+            }
+        }
+    }
+}
+
+#[test]
+fn a_drawing_tool_shows_what_it_draws_next_with_nothing_chosen() {
+    // Mouse finding P27 (G18): the card "What the tool draws next" was only drawn by the
+    // properties of an element chosen, so the editor never showed it.
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx.clone()));
+    app.symed.doc = Doc::Family(openecraft_core::families::all(&app.library.prj)[0].key.clone());
+    (app.symed.row, app.symed.view, app.symed.props) = (Row::Base, View::Schematic, true);
+    let mut shown = |tool| {
+        app.symed.set_tool(tool);
+        app.symed.drawn.first = None;
+        let mut seen = false;
+        for _ in 0..3 {
+            let out = ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1600.0, 1400.0))), ..Default::default() }, |ui| app.symbol_editor_body(ui));
+            seen = texts_of(&out.shapes).iter().any(|t| t == "What the tool draws next");
+            out.drop_without_applying_deltas();
+        }
+        seen
+    };
+    assert!(shown(openecraft_panes::app::symbol_editor::SymTool::Line));
+    assert!(!shown(openecraft_panes::app::symbol_editor::SymTool::Select));
 }

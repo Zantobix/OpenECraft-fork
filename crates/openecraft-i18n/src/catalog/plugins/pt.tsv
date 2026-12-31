@@ -180,6 +180,7 @@ Chosen value	Valor escolhido
 Class name	Nome da classe
 Class name, e.g. Control 24 V	Nome da classe, p. ex. Comando 24 V
 Class of the lightning protection system, 1 … 4 (I … IV; default III)	Classe do SPDA, 1 … 4 (I … IV; padrão III)
+Clear the layer first	Limpe primeiro a camada
 Clearances, service space, heights, collision classes, thermal simulation and manufacturability of the panel layout	Distâncias, espaço de serviço, alturas, classes de colisão, simulação térmica e fabricabilidade do layout do painel
 Climate of the enclosures (IEC/TR 60890): power loss, inside temperature, fan or cooling unit and heating needed; optionally changes the settings of one	Climatização dos gabinetes (IEC/TR 60890): perda de potência, temperatura interna, ventilador ou unidade de refrigeração e aquecimento necessários; opcionalmente altera as configurações de um gabinete
 Code of a page aspect: name of the classification, e.g. IEC 61355-1 (DCC)	Código de um aspecto de página: nome da classificação, por exemplo, IEC 61355-1 (DCC)
@@ -321,6 +322,7 @@ Device tag: the accessories that can still be added to its parts	Identificação
 Device tags (text)	Identificadores de dispositivo (texto)
 Device tags of the members in slot order, separated by commas or blanks	Identificadores de dispositivo dos membros na ordem das posições, separados por vírgulas ou espaços
 Device {} already exists; with merge, {} joins it	O dispositivo {} já existe; com merge, {} é unido a ele
+Device {} is in no room	O equipamento {} não está em nenhum cômodo
 Device {} is not numbered: it is on a released page or not among the devices to number	O dispositivo {} não é numerado: está em uma página liberada ou não está entre os dispositivos a numerar
 Devices with parts that are phased out or discontinued, and their change to the successors	Dispositivos com peças em descontinuação ou descontinuadas e sua mudança para as sucessoras
 Devices, wires, potentials, cables, terminal strips, PLC, panel, fluid, electrical calculations, structure and translations	Dispositivos, fios, potenciais, cabos, réguas de bornes, CLP, painel, fluidos, cálculos elétricos, estrutura e traduções
@@ -629,6 +631,7 @@ Language of the project texts and reports (a project language, default the sourc
 Language the project texts are written in, e.g. en	Idioma em que os textos do projeto são escritos, por exemplo, en
 Larger round holes are milled, mm	Furos redondos maiores são fresados, mm
 Largest difference between hole and tool, mm	Maior diferença entre furo e ferramenta, mm
+Largest number of pieces	Maior número de peças
 Latitude in degrees, north positive; give it with the longitude	Latitude em graus, norte positivo; informe-a com a longitude
 Latitude of the year without a file in degrees, north positive; without: that of the plot (with the longitude)	Latitude do ano sem arquivo em graus, norte positivo; sem: a do terreno (com a longitude)
 Layer name	Nome da camada
@@ -873,6 +876,8 @@ New device tag	Novo identificador de dispositivo
 New identifier	Novo identificador
 New identifier of the pages at this aspect of the structure; empty: none; left out: it stays	Novo identificador das páginas neste aspeto da estrutura; vazio: nenhum; omitido: mantém-se
 New name (the wires of the class keep it)	Novo nome (os fios da classe a mantêm)
+New name of the group	Novo nome do grupo
+New name of the parameter	Novo nome do parâmetro
 New name of the title block	Novo nome do selo
 New page name	Novo nome de página
 New pages for every value of the group column (default true)	Novas páginas para cada valor da coluna de agrupamento (padrão true)
@@ -1404,6 +1409,7 @@ Smallest bend radius in mm	Menor raio de curvatura em mm
 Smallest distance in mm	Menor distância em mm
 Smallest distance of holes from the sheet edge	Menor distância dos furos à borda da chapa
 Smallest inner radius as a multiple of the thickness	Menor raio interno como múltiplo da espessura
+Smallest number of pieces	Menor número de peças
 Smallest room kept, m² (default 1; kept with the floor plan)	Menor sala mantida, m² (padrão 1; guardado com a planta baixa)
 Smallest web at cutouts	Menor nervura em recortes
 Smallest web between holes	Menor nervura entre furos
@@ -1578,6 +1584,7 @@ The standard {} has no {} {}	A norma {} não tem {} {}
 The standard {} is not in the list of {}: {}	A norma {} não está na lista de {}: {}
 The standard; empty takes the pin back	A norma; vazio retira a fixação
 The straight line of a crossing: vertical or horizontal (default vertical)	A linha reta de um cruzamento: vertical ou horizontal (padrão vertical)
+The symbol is placed in the project	O símbolo está posicionado no projeto
 The symbol {} is used by the pages {}: after this change no standard of the project would have it	O símbolo {} é usado pelas páginas {}: após esta alteração nenhuma norma do projeto o teria
 The symbol {} of the standard {} is shipped with the program: copy it into the project (copy_symbol_to_project), change the copy and copy that into the standard with as = {}	O símbolo {} da norma {} é fornecido com o programa: copie-o para o projeto (copy_symbol_to_project), altere a cópia e copie-a para a norma com as = {}
 The text has no ladder rungs: give rungs	O texto não tem degraus de escada: indique rungs
@@ -1730,6 +1737,7 @@ Where the observer is in the floor plan of the room, mm along x (with z)	Onde o 
 Where the observer is in the floor plan of the room, mm along z (with x)	Onde o observador está na planta baixa da sala, mm ao longo de z (com x)
 Where the point goes in the floor plan of the building, mm along x (with z)	Para onde vai o ponto na planta baixa do edifício, mm ao longo de x (com z)
 Where the point goes in the floor plan of the building, mm along z (with x)	Para onde vai o ponto na planta baixa do edifício, mm ao longo de z (com x)
+Where: at is missing	Onde: falta at
 Which line the position is on: top (first), middle or bottom (last)	Em qual linha está a posição: top (primeira), middle ou bottom (última)
 Who accepted it	Quem a aceitou
 Whole words only	Somente palavras inteiras

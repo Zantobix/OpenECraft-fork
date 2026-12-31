@@ -123,6 +123,16 @@ fn eplan_representations_are_told_from_diagnostics() {
 }
 
 #[test]
+fn a_part_without_model_is_a_box_of_its_size() {
+    let mut p = Part { width: 18.0, height: 90.0, depth: 70.0, ..Default::default() };
+    let m = p.size_box().unwrap();
+    assert_eq!((m.vertices.len(), m.triangles.len()), (8, 12));
+    assert!(m.vertices.contains(&[18.0, 90.0, 70.0]));
+    p.depth = 0.0;
+    assert!(p.size_box().is_none());
+}
+
+#[test]
 fn the_text_fields_are_those_their_names_give_in_order() {
     // Changing the fields of the search changes their names, which rebuilds every index of them.
     let mut p = Part::default();

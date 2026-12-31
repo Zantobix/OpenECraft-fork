@@ -25,6 +25,7 @@ pub enum Tab {
     #[default]
     Definitions,
     Functions,
+    Families,
     Schemes,
     Values,
     Gallery,
@@ -137,6 +138,8 @@ pub struct Draft {
 pub enum Action {
     Import,
     Export,
+    /// Open device family of the key in the symbol editor.
+    EditFamily(String),
     /// Open the format dialog for a definition.
     EditFormat(String),
     /// Open the format dialog for the definition being edited.
@@ -180,6 +183,8 @@ pub enum Step {
     Project(String, String),
     /// Adds what a property library holds.
     Import(Box<Library>),
+    /// The product series of the second key for the device family of the key: its devices get the parts of it.
+    SetSeries(String, String),
     /// Adds the entry of the property gallery to the project.
     FromGallery(String),
 }
@@ -206,6 +211,48 @@ pub fn differ<T: PartialEq + std::fmt::Debug>(a: &T, b: &T) -> bool {
 }
 
 // ------------------------------------------------------------------ definitions
+
+/// Device families are edited in the symbol editor: the tab lists them, each with a
+/// button that opens it there, and the product series the project takes for it.
+pub fn families_tab(ui: &mut egui::Ui, prj: &Project, out: &mut Out) {
+    use openecraft_core::families;
+    ui.weak(tr("Device families with their variants, options, drawings, properties and products are edited in the symbol editor."));
+    ui.add_space(4.0);
+    let list: Vec<(String, String, bool)> = families::all(prj).into_iter().map(|f| (f.key.clone(), families::title(f), f.builtin)).collect();
+    egui::ScrollArea::vertical().id_salt("family_list").auto_shrink([false, false]).show(ui, |ui| {
+        egui::Grid::new("families").striped(true).num_columns(3).show(ui, |ui| {
+            for (key, title, builtin) in &list {
+                ui.label(if *builtin { RichText::new(title) } else { RichText::new(title).strong() }).on_hover_text(key);
+                if icons::text_button(ui, Icon::Symbol, tr("Edit in the symbol editor")).clicked() {
+                    out.action = Some(Action::EditFamily(key.clone()));
+                }
+                // The product series of the project: its devices get the parts of it.
+                let series = families::series_names(prj, key);
+                if series.is_empty() {
+                    ui.add_space(0.0);
+                } else {
+                    let current = families::chosen_series(prj, key).map(|s| s.key.clone()).unwrap_or_default();
+                    let shown = series.iter().find(|(k, _)| *k == current).map_or_else(|| tr("Generic").to_string(), |(_, n)| n.clone());
+                    let mut pick = None;
+                    egui::ComboBox::from_id_salt(("family_series", key)).selected_text(tr_fmt!("Series: {}", shown)).show_ui(ui, |ui| {
+                        if ui.selectable_label(current.is_empty(), tr("Generic")).clicked() {
+                            pick = Some(String::new());
+                        }
+                        for (k, n) in &series {
+                            if ui.selectable_label(*k == current, n).clicked() {
+                                pick = Some(k.clone());
+                            }
+                        }
+                    });
+                    if let Some(k) = pick.filter(|k| *k != current) {
+                        out.steps.push(Step::SetSeries(key.clone(), k));
+                    }
+                }
+                ui.end_row();
+            }
+        });
+    });
+}
 
 /// Draws the property definitions; `commands`: the commands of the properties plugin are there.
 pub fn definitions_tab(ui: &mut egui::Ui, prj: &Project, st: &mut PropertiesUi, out: &mut Out, commands: bool) {
@@ -1180,7 +1227,7 @@ pub fn property_row(ui: &mut egui::Ui, values: Reader<'_>, obj: &Object, st: &mu
                         ui.selectable_value(&mut v, value.clone(), title);
                     }
                 });
-                if let Some(hint) = origin_hint(origin) {
+                if let Some(hint) = origin_hint(prj, obj, k, origin) {
                     combo.response.on_hover_text(hint);
                 }
                 if v != own {
@@ -1203,7 +1250,7 @@ pub fn property_row(ui: &mut egui::Ui, values: Reader<'_>, obj: &Object, st: &mu
                     egui::TextEdit::singleline(&mut text)
                 };
                 let r = ui.add(edit.hint_text(hint).desired_width(150.0));
-                let r = match origin_hint(origin) {
+                let r = match origin_hint(prj, obj, k, origin) {
                     Some(hint) => r.on_hover_text(hint),
                     None => r,
                 };
@@ -1241,7 +1288,7 @@ pub fn property_row(ui: &mut egui::Ui, values: Reader<'_>, obj: &Object, st: &mu
             if properties::overridden(prj, obj, k) {
                 let (value, level) = properties::inherited_origin(prj, obj, k).unwrap_or((String::new(), Origin::None));
                 let mut text = tr_fmt!("Overridden: inherited value is {}", d.format(&value));
-                if let Some(level) = origin_hint(level) {
+                if let Some(level) = origin_hint(prj, obj, k, level) {
                     text = format!("{text}\n{level}");
                 }
                 ui.label(RichText::new("*").color(ui.visuals().warn_fg_color)).on_hover_text(text);
@@ -1280,10 +1327,14 @@ fn project_menu(values: Reader<'_>, obj: &Object, title: &egui::Response, k: &st
 }
 
 /// Where an inherited value comes from, as the hover text of its field.
-fn origin_hint(origin: Origin) -> Option<String> {
+fn origin_hint(prj: &Project, obj: &Object, k: &str, origin: Origin) -> Option<String> {
     use openecraft_core::settings::SettingLevel;
     let level = |l: SettingLevel| tr_fmt!("From: {}", tr(l.title()));
     Some(match origin {
+        Origin::Family => {
+            let from = properties::family_value(prj, obj, k).map(|(_, from, family)| from.describe(prj, &family)).unwrap_or_default();
+            tr_fmt!("From the device family: {}", from)
+        }
         Origin::FunctionDefinition => tr("From the function definition").into(),
         Origin::Part => tr("From the part data").into(),
         Origin::Region => tr("From a region that contains it").into(),
@@ -1565,6 +1616,11 @@ pub fn properties_step(session: &mut Session, plugins: &Plugins, st: &mut Proper
             s.entries.remove(row);
             Ok(())
         })?,
+        Step::SetSeries(key, series) => {
+            let mut n = 0;
+            edit_copy(session, "set_family_series", |prj| openecraft_core::installation::set_series(prj, &key, &series).map(|x| n = x))?;
+            return Ok(Some(tr_fmt!("{} devices got the parts of the series", n)));
+        }
         Step::Reapply(name) => {
             let answer = super::plugins_ui::run_named(session, plugins, "apply_property_scheme", serde_json::json!({ "name": name }))?;
             return Ok(Some(tr_fmt!("Scheme placed again at {} symbols", answer["symbols"].as_u64().unwrap_or(0))));
@@ -1689,6 +1745,7 @@ pub fn property_db_pane(session: &mut Session, plugins: &Plugins, st: &mut Prope
             &[
                 (Tab::Definitions, tr("Property definitions")),
                 (Tab::Functions, tr("Function definitions")),
+                (Tab::Families, tr("Device families")),
                 (Tab::Schemes, tr("Placement schemes")),
                 (Tab::Values, tr("Values")),
                 (Tab::Gallery, tr("Gallery")),
@@ -1711,6 +1768,7 @@ pub fn property_db_pane(session: &mut Session, plugins: &Plugins, st: &mut Prope
         match st.tab {
             Tab::Definitions => definitions_tab(ui, prj, st, &mut out, commands),
             Tab::Functions => functions_tab(ui, prj, st, &mut out, commands),
+            Tab::Families => families_tab(ui, prj, &mut out),
             Tab::Schemes => schemes_tab(ui, prj, st, &mut out, commands),
             Tab::Values => values_tab(ui, session.values(), st, &mut out),
             Tab::Gallery => gallery_tab(ui, prj, &plugins.gallery().collect::<Vec<_>>(), st, &mut out, commands),

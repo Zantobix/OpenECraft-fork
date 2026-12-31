@@ -250,6 +250,12 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
         run: |c, a| c.edit(|p| import_eplan_symbol_definitions(p, a)),
     },
     CtxSpec {
+        name: "define_user_symbol",
+        help: tr_const!("Defines a user symbol of the project or replaces the one with its key: graphics, connection points and the layers of the variants and options of a device family"),
+        params: &[param("symbol", Kind::Object, tr_const!("The symbol as JSON, as in a symbol library file: key, name, library, letter, func, prims (Curve with pts, handles, closed, style {width, dash}; Text with valign), pins, layers [{key, name, role (variant or option), base, more, variant, replaces, pins, prims, hides [{layer, index}]}]"))],
+        run: |c, a| c.edit(|p| define_user_symbol(p, a)),
+    },
+    CtxSpec {
         name: "list_symbols",
         help: tr_const!("Lists the symbols offered for placing, with their connection points relative to the insertion point; a retired one only when the query is its key or name"),
         params: &[
@@ -273,6 +279,8 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             LABEL,
             FUNCTION_TEXT,
             PINS,
+            LAYER_VARIANT,
+            LAYER_OPTIONS,
             optional("count", Kind::Int, tr_const!("Places a row of so many symbols, each with the next tag, terminal or contact number; a tag names the strip or the device of contacts. The answer lists them as symbols. Not with label or pins; autoconnect joins them")),
             optional("pitch", Kind::Num, tr_const!("Spacing of the row in mm, in steps of 4 mm; without it the width of the symbol in steps of 8 mm")),
             optional("down", Kind::Bool, tr_const!("The row runs down the page instead of to the right")),
@@ -427,6 +435,8 @@ pub static CTX_COMMANDS: &[CtxSpec] = &[
             PINS,
             optional("scale", Kind::Num, tr_const!("Size of a symbol of the symbol library as a factor (1 = as drawn); its texts keep their size and connected wire ends follow")),
             optional("symbol", Kind::Str, tr_const!("Another symbol for it (key from list_symbols): tag, label, function text, connection point designations, properties and parts stay, connected wire ends follow its connection points in their order")),
+            LAYER_VARIANT,
+            LAYER_OPTIONS,
         ],
         run: |c, a| c.edit(|p| update_symbol(p, a)),
     },
@@ -1283,6 +1293,56 @@ fn pin_list(text: &str) -> Vec<String> {
     text.split(',').map(|s| s.trim().to_string()).collect()
 }
 
+const LAYER_VARIANT: Param = optional("variant", Kind::Str, tr_const!("Variant of a symbol with layers (list_symbols: variants); empty = the first"));
+const LAYER_OPTIONS: Param = optional("options", Kind::Str, tr_const!("Options of a symbol with layers, separated by commas (list_symbols: options); empty = none"));
+
+/// The variant and options given for a symbol with layers.
+fn layer_choice(def: &symbols::SymbolDef, a: &Args) -> Result<(Option<String>, Option<Vec<String>>), String> {
+    use symbols::layers::{keys, LayerRole};
+    let variant = a.str("variant").map(|v| v.trim().to_string());
+    let options = a.str("options").map(|o| o.split(',').map(str::trim).filter(|k| !k.is_empty()).map(String::from).collect::<Vec<_>>());
+    if let Some(v) = variant.as_deref().filter(|v| !v.is_empty() && !keys(&def.layers, LayerRole::Variant).contains(v)) {
+        return Err(tr_fmt!("Symbol {} has no variant {}", def.key, v));
+    }
+    if let Some(o) = options.iter().flatten().find(|o| !keys(&def.layers, LayerRole::Option).contains(&o.as_str())) {
+        return Err(tr_fmt!("Symbol {} has no option {}", def.key, o));
+    }
+    Ok((variant, options))
+}
+
+/// A symbol whose layers add connection points is placed as its variant
+/// (`key#variant+options`) with as many connection point designations.
+fn variant_of_symbol(table: &Symbols, s: &mut SymbolInst) {
+    use symbols::layers;
+    if !table.get(openecraft_core::symlib::placed_base(&s.sym).0).is_some_and(|d| layers::has_pins(&d.layers)) {
+        return;
+    }
+    let key = openecraft_core::symlib::placed_key(&s.sym, &s.variant, &s.options, true);
+    if let (Some(old), Some(new)) = (table.get(&s.sym), table.get(&key)) {
+        s.pins = layers::repin(&old, &new, &s.pins);
+        s.sym = key;
+    }
+}
+
+fn define_user_symbol(prj: &mut Project, a: &Args) -> Result<Value, String> {
+    let v = a.value("symbol").cloned().unwrap_or(Value::Null);
+    let u: openecraft_core::symlib::UserSymbol = serde_json::from_value(v).map_err(|e| tr_fmt!("Not a valid symbol: {}", e))?;
+    let key = u.key.trim().to_string();
+    if key.is_empty() || symbols::library().iter().any(|d| d.key == key) {
+        return Err(tr_fmt!("Not a valid key for a user symbol: {}", key));
+    }
+    let problems = openecraft_core::symlib::problems(&u);
+    if let Some(p) = problems.first() {
+        return Err(p.to_string());
+    }
+    match prj.symbols.iter().position(|x| x.key == key) {
+        Some(k) => prj.symbols[k] = u,
+        None => prj.symbols.push(u),
+    }
+    let def = prj.symbol(&key).ok_or_else(|| tr_fmt!("Unknown symbol {}", key))?;
+    Ok(json!({ "key": key, "variants": symbols::layers::keys(&def.layers, symbols::LayerRole::Variant), "options": symbols::layers::keys(&def.layers, symbols::LayerRole::Option) }))
+}
+
 /// Applies the optional symbol parameters shared by `place_symbol` and `update_symbol`, besides
 /// those of [`apply_function_params`].
 fn apply_symbol_params(s: &mut SymbolInst, a: &Args) -> Result<(), String> {
@@ -1471,6 +1531,8 @@ fn list_symbols(prj: &Project, a: &Args) -> Result<Value, String> {
                 "pin_label_sides": d.pin_label_sides,
                 "directed_junction": d.directed_junction,
                 "bridges": d.bridges,
+                "variants": symbols::layers::keys(&d.layers, symbols::LayerRole::Variant),
+                "options": symbols::layers::keys(&d.layers, symbols::LayerRole::Option),
             });
             if let Some(inputs) = inputs.get(d.key) {
                 v["inputs"] = json!(inputs);
@@ -1599,6 +1661,10 @@ fn place_symbol_at(prj: &mut Project, a: &Args, pos: P) -> Result<Value, String>
     let terminal = def.func == Func::Terminal;
     apply_symbol_params(&mut sym, a)?;
     apply_function_params(&mut sym, a, terminal);
+    let (variant, options) = layer_choice(&def, a)?;
+    sym.variant = variant.unwrap_or_default();
+    sym.options = options.unwrap_or_default();
+    variant_of_symbol(&prj.symbol_table(), &mut sym);
     let plc_tag = def.plc_channel.as_ref().map(|_| sym.tag.clone());
     let (id, tag) = (sym.id, sym.tag.clone());
     prj.pages[i].symbols.push(sym);
@@ -2451,6 +2517,13 @@ fn update_symbol(prj: &mut Project, a: &Args) -> Result<Value, String> {
         Some(key) => routing::replace_symbol(prj, i, id, key)?,
         None => Vec::new(),
     };
+    // A variant of a symbol with layers is checked against the symbol itself.
+    let key = prj.pages[i].symbols.iter().find(|x| x.id == id).map(|x| x.sym.clone()).unwrap_or_default();
+    let def = symbols.get(symbols::layers::parse_variant_key(&key).map_or(key.as_str(), |(b, _, _)| b));
+    let (variant, options) = match &def {
+        Some(def) => layer_choice(def, a)?,
+        None => (None, None),
+    };
     // A terminal whose key is refused is left as it was; one with a level of its own moves
     // to another strip only where its level is free there.
     let at = prj.pages[i].symbols.iter().position(|x| x.id == id).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No symbol with id {}", id)))?;
@@ -2480,6 +2553,16 @@ fn update_symbol(prj: &mut Project, a: &Args) -> Result<Value, String> {
     };
     let sym = prj.pages[i].symbols.iter_mut().find(|x| x.id == id).ok_or_else(|| crate::coded(crate::ErrorKind::NotFound, tr_fmt!("No symbol with id {}", id)))?;
     apply_symbol_params(sym, a)?;
+    let layered = variant.is_some() || options.is_some();
+    if let Some(v) = variant {
+        sym.variant = v;
+    }
+    if let Some(o) = options {
+        sym.options = o;
+    }
+    if layered {
+        variant_of_symbol(&symbols, sym);
+    }
     if !placement {
         let label = sym.label.clone();
         apply_function_params(sym, a, terminal);

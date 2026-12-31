@@ -4,6 +4,7 @@
 (no part)	(parça yok)
 // branch not to scale	// dal ölçekli değil
 1 · First circuit: push buttons and lamps	1 · İlk devre: butonlar ve lambalar
+1-pole	1 kutuplu
 10 · Pump room	10 · Pompa odası
 12 · Connectors, pin-outs and ribbon cables	12 · Konnektörler, pin dizilimleri ve şerit kablolar
 13 · Transformer-rated metering with PV and grid protection	13 · PV ve şebeke korumalı akım trafolu ölçüm
@@ -14,10 +15,14 @@
 19 · Office lighting	19 · Ofis aydınlatması
 19-inch parts are mounted from the front or the rear of a rack, not on the {}	19 inç parçalar bir rack'e önden veya arkadan monte edilir, şuraya değil: {}
 2 · Relay with self-holding contact	2 · Mühürleme kontaklı röle
+2-pole	2 kutuplu
 3 · Star-delta motor starter	3 · Yıldız-üçgen yol verici
+3-pole	3 kutuplu
 3/2 directional valve	3/2 yön kontrol valfi
+3D body	3B gövde
 3D macros	3D makrolar
 4 · Conveyor with PLC and control cabinet	4 · PLC ve kumanda panolu konveyör
+4-pole	4 kutuplu
 4/2 directional valve	4/2 yön kontrol valfi
 5 · Electro-pneumatic press	5 · Elektropnömatik pres
 5/2 directional valve	5/2 yön kontrol valfi
@@ -80,6 +85,7 @@ A value expected at the end of the program	Programın sonunda bir değer bekleni
 A value expected instead of {}	{} yerine bir değer bekleniyor
 A variable needs a name	Bir değişkenin bir adı olmalıdır
 A view cannot list this kind of object yet	Bir görünüm bu tür nesneleri henüz listeleyemez
+A whole number	Bir tam sayı
 A whole number expected instead of {}	{} yerine bir tam sayı bekleniyor
 A wire, cable symbol, connection definition, cable definition, bus connection or field cable shows a tag other than the name of its cable	Bir tel, kablo sembolü, bağlantı tanımı, kablo tanımı, bus bağlantısı veya saha kablosu kablosunun adından farklı bir etiket gösteriyor
 A0 landscape	A0 yatay
@@ -149,6 +155,8 @@ Areas filled with a colour of their own are filled in the colour of their line.	
 Arms {} and {}	Kollar {} ve {}
 Asset number	Demirbaş numarası
 Assumed	Varsayım
+At the bottom	Altta
+At the top	Üstte
 Author of the last revision	Son revizyonun yazarı
 Autotransformer 1-phase	Ototransformatör 1 fazlı
 Autotransformer 1-phase, adjustable	Ototransformatör 1 fazlı, ayarlanabilir
@@ -164,6 +172,7 @@ Auxiliary function: NO contact, on-delay	Yardımcı fonksiyon: NA kontak, çekme
 Auxiliary function: changeover	Yardımcı fonksiyon: değiştirici kontak
 Auxiliary function: main contact	Yardımcı fonksiyon: ana kontak
 Auxiliary relay coil R (JIS)	Yardımcı röle bobini R (JIS)
+Auxiliary switch	Yardımcı şalter
 Average (lx)	Ortalama (lx)
 Axis of imported 3D models that points up	İçe aktarılan 3B modellerin yukarı bakan ekseni
 B10d	B10d
@@ -182,7 +191,6 @@ Baud rate	Baud hızı
 Baying kit	Yan yana bağlama kiti
 Beacon, rotating	Döner ikaz lambası
 Bedroom	Yatak odası
-Belongs to	Ait olduğu öğe
 Bends	Bükümler
 Between section and page number: nothing or one character that is no letter, digit, blank or /	Bölüm ile sayfa numarası arasında: hiçbir şey veya harf, rakam, boşluk ya da / olmayan tek bir karakter
 Bimetal switch NC	Bimetal şalter NK
@@ -201,6 +209,7 @@ Bonding conductor {} – {} has {} mm², at least {} mm² are required	Kuşaklam
 Bonding {}	Eşpotansiyel bağlantı {}
 Both ends	Her iki uç
 Bounce time	Sıçrama süresi
+Box	Kutu
 Brake (electromagnetic)	Fren (elektromanyetik)
 Brake torque	Fren torku
 Brake voltage	Fren gerilimi
@@ -306,6 +315,7 @@ Check schemes	Denetim şemaları
 Check valve	Çek valf
 Checked	Kontrol edilen
 Checked by	Kontrol eden
+Child protection	Çocuk koruması
 Choose the objects to copy	Kopyalanacak nesneleri seçin
 Choose the pages of the subproject	Alt projenin sayfalarını seçin
 Choose the pages to copy	Kopyalanacak sayfaları seçin
@@ -380,12 +390,12 @@ Connection point {} lies on another one.	Bağlantı noktası {} başka bir nokta
 Connection symbol on page {} wires its connection in a loop: the symbols of the connection give it more wires than its devices need	Sayfa {} üzerindeki bağlantı sembolü bağlantısını döngü halinde bağlıyor: bağlantının sembolleri ona cihazlarının gerektirdiğinden fazla tel veriyor
 Connection symbols	Bağlantı sembolleri
 Connection type	Bağlantı tipi
-Connection {}	Bağlantı {}
 Connection {} has contradicting connection definition points	{} bağlantısında çelişen bağlantı tanım noktaları var
 Connection {} is drawn: its planned definition point on page {} is not read	{} bağlantısı çizildi: {} sayfasındaki planlanan tanım noktası okunmuyor
 Connections of the conductors	İletken bağlantıları
 Connector pin-outs and flat cables	Konnektör pin dizilimleri ve yassı kablolar
 Connector pin-outs: mating faces and pin tables (SVG)	Konnektör pin dizilimleri: eşleşme yüzleri ve pin tabloları (SVG)
+Contact	Kontak
 Contact material	Kontak malzemesi
 Contactor (single-line)	Kontaktör (tek hat)
 Contactor at least (AC-3)	Kontaktör en az (AC-3)
@@ -475,6 +485,7 @@ Customer e-mail	Müşteri e-postası
 Customer number	Müşteri numarası
 Customer phone	Müşteri telefonu
 Customs tariff number	Gümrük tarife numarası
+Cut away	Kes
 Cut length (m)	Kesim uzunluğu (m)
 Cut length (mm)	Kesim uzunluğu (mm)
 Cylinder	Silindir
@@ -556,6 +567,7 @@ Digital input / output module	Dijital giriş / çıkış modülü
 Digital input module	Dijital giriş modülü
 Digital input/output module	Dijital giriş/çıkış modülü
 Digital output module	Dijital çıkış modülü
+Dimmer	Dimmer
 Dimmer (installation)	Dimmer (tesisat)
 Diodes and LEDs	Diyotlar ve LED'ler
 Directional valve	Yön kontrol valfi
@@ -596,6 +608,7 @@ Door and walls	Kapı ve duvarlar
 Door handle and document holder	Kapı kolu ve şema cebi
 Door leaf {}	Kapı kanadı {}
 Door leaf {} (front view)	Kapı kanadı {} (ön görünüm)
+Double	Çift
 Double socket outlet with PE	Topraklı çift priz
 Downstream	Alt kademe
 Downward shift of the connection point designations	Bağlantı noktası tanımlarının aşağı kaydırılması
@@ -623,7 +636,9 @@ ERP	ERP
 ERP item master and bill of materials (CSV)	ERP malzeme ana verileri ve malzeme listesi (CSV)
 ETIM class	ETIM sınıfı
 Earth electrode	Topraklama elektrodu
+Earth pin	Toprak pimi
 Earth rod	Topraklama kazığı
+Earthing clip	Topraklama kelepçesi
 East-west on a flat roof	Düz çatıda doğu-batı
 Edit pages	Sayfaları düzenle
 Edit parts	Parçaları düzenle
@@ -639,7 +654,6 @@ Electromagnetic compatibility: shielded drive and analogue cables, surge protect
 Electromagnetic contactor coil MC (JIS)	Elektromanyetik kontaktör bobini MC (JIS)
 Electronic (LSI)	Elektronik (LSI)
 Elektroplanung project (.epr)	Elektroplanung projesi (.epr)
-Element	Öğe
 Embedded document: attached to this page in the PDF export	Gömülü belge: PDF dışa aktarımında bu sayfaya eklenir
 Emergency lighting, {} ({}): {} lx at the darkest point, asked for {}: {}	Acil aydınlatma, {} ({}): en karanlık noktada {} lx, istenen {}: {}
 Emergency operation: no light	Acil durum işletimi: ışık yok
@@ -713,6 +727,7 @@ Exports the positions and sizes of the devices in the panel layout; imports posi
 Exports the project and page metadata with the revisions; imports document numbers, revisions and states	Proje ve sayfa meta verilerini revizyonlarla birlikte dışa aktarır; belge numaralarını, revizyonları ve durumları içe aktarır
 Exports the wires with cut length, stripping and ferrules for wire processing machines; imports the processing feedback as wiring marks	Kablo işleme makineleri için telleri kesim uzunluğu, soyma ve yüksüklerle birlikte dışa aktarır; işleme geri bildirimini kablolama işaretleri olarak içe aktarır
 External target	Harici hedef
+Extrusion	Ekstrüzyon
 Fabric	Kumaş
 Fail-safe	Arıza emniyetli
 Fan 1-phase	Fan 1 fazlı
@@ -737,6 +752,7 @@ Field segment {} refers to the missing node {}	Güzergâh segmenti {}, mevcut ol
 Fieldbus	Saha veri yolu
 File name written into the file header	Dosya başlığına yazılan dosya adı
 Files of a confirmed save were changed by another program before they took their place: its version is kept, the one of the save is not in the files: {}	Onaylanmış bir kaydın dosyaları, yerlerini almadan önce başka bir program tarafından değiştirildi: onun sürümü korunur, kaydın sürümü dosyalarda değil: {}
+Fill colour	Dolgu rengi
 Fill level (%)	Doluluk oranı (%)
 Filled area	Dolu alan
 Filter fan with outlet filter	Çıkış filtreli filtreli fan
@@ -774,6 +790,8 @@ Fluid power (ISO 1219)	Akışkan gücü (ISO 1219)
 Fluid power and electrics in one project: pneumatic circuit with service unit, valve terminal, 5/2 valves, flow control valves and cylinders; solenoid coils and position switches are linked to the valves and cylinders.	Akışkan gücü ve elektrik tek projede: şartlandırıcı, valf adası, 5/2 valfler, akış kontrol valfleri ve silindirlerle pnömatik devre; bobinler ve konum şalterleri valflere ve silindirlere bağlıdır.
 Fluid power and process	Akışkan gücü ve proses
 Fluid power settings	Akışkan gücü ayarları
+Flush box	Gömme kutu
+Flush-mounted	Gömme
 Flush-mounted in the floor	Zeminde sıva altı
 Flush-mounted in the wall	Duvarda sıva altı
 Foot switch NC	Ayak şalteri NK
@@ -793,6 +811,7 @@ Freestanding on posts	Direkler üzerinde arazi tipi
 Frequency meter	Frekansmetre
 From end	Sondan
 From start	Baştan
+From the zero point	Sıfır noktasından
 Frozen route of {} is no longer possible and was routed again	{} için dondurulmuş güzergâh artık mümkün değil ve yeniden yönlendirildi
 Full page name (=A1+CAB1&EFS/3)	Tam sayfa adı (=A1+CAB1&EFS/3)
 Fullest stretch (mm)	En dolu bölüm (mm)
@@ -862,6 +881,7 @@ Generic digital module 8 inputs / 8 outputs	Genel dijital modül 8 giriş / 8 ç
 Generic digital output module 16 channels	Genel dijital çıkış modülü 16 kanal
 Generic digital output module 8 channels	Genel dijital çıkış modülü 8 kanal
 Generic function	Genel fonksiyon
+Generic range	Genel çizgi
 Glare is not rated: a luminaire has a luminous area above 1.5 m², larger than the rating is made for	Kamaşma değerlendirilmez: bir armatürün ışıklı yüzeyi 1,5 m²'nin üzerindedir, değerlendirmenin öngördüğünden büyüktür
 Glare is not rated: a luminaire has a luminous area below 0.005 m², smaller than the rating is made for	Kamaşma değerlendirilmez: bir armatürün ışıklı yüzeyi 0,005 m²'nin altındadır, değerlendirmenin öngördüğünden küçüktür
 Glare is not rated: a luminaire lights the room by way of the ceiling	Kamaşma değerlendirilmez: bir armatür odayı tavan üzerinden aydınlatır
@@ -874,6 +894,7 @@ Graphics A4 portrait	Grafik A4 dikey
 Greenline	Greenline
 Grid and system protection relay (voltage and frequency)	Şebeke ve tesis koruma rölesi (gerilim ve frekans)
 Ground floor	Zemin kat
+Ground outdoors	Dışarıdaki zemin
 Grounded conductors must be white or grey (NFPA 79, 13.2.3)	Topraklanmış iletkenler beyaz veya gri olmalıdır (NFPA 79, 13.2.3)
 HMI	HMI
 HTML document for printing	Yazdırma için HTML belgesi
@@ -905,6 +926,7 @@ Higher-level product of the page	Sayfanın üst düzey ürünü
 Highest (°C)	En yüksek (°C)
 Hinged left, opens inwards	Menteşe solda, içe açılır
 Hinged left, opens outwards	Menteşe solda, dışa açılır
+Hinged lid	Menteşeli kapak
 Hinged right, opens inwards	Menteşe sağda, içe açılır
 Hinged right, opens outwards	Menteşe sağda, dışa açılır
 Hip roof	Kırma çatı
@@ -936,6 +958,7 @@ Hour	Saat
 Hour meter	Çalışma saati sayacı
 House connection box	Bina bağlantı kutusu
 Housing colour	Gövde rengi
+Housing front	Gövde ön yüzü
 Housing material	Gövde malzemesi
 Housing part	Gövde parçası
 Hydraulic motor	Hidrolik motor
@@ -969,6 +992,7 @@ In engineering	Projelendiriliyor
 In production	Üretimde
 In the ceiling, along the walls	Tavanda, duvarlar boyunca
 In the floor, along the walls	Zeminde, duvarlar boyunca
+In the middle	Ortada
 Inches, decimal	İnç, ondalık
 Inches, fractions	İnç, kesirli
 Incoming supply	Besleme girişi
@@ -1013,6 +1037,7 @@ Instrument {}: label '{}' has no function letters and loop number (e.g. TIC 101)
 Insulation class	Yalıtım sınıfı
 Integer	Tam sayı
 Integrated EMC filter	Entegre EMC filtresi
+Intermediate	Vaviyen anahtar
 Intermediate relay coil KA (GB)	Ara röle bobini KA (GB)
 Intermediate switch, manually operated	Ara anahtar, el ile kumandalı
 Internal	Dahili
@@ -1054,6 +1079,7 @@ Junction box with terminals	Klemensli buat
 Junction box with terminals three-phase	Üç fazlı klemensli buat
 Keep a backup of a project file when it is saved	Kaydederken proje dosyasının yedeğini sakla
 Keep free	Boş tut
+Keep the common part	Ortak kısmı koru
 Kelvin	Kelvin
 Key switch NC	Anahtarlı şalter NK
 Key switch NC, latching	Anahtarlı şalter NK, kalıcı
@@ -1119,6 +1145,7 @@ Lighting report: a sheet per room with the map of its illuminance (SVG)	Aydınla
 Limit switch NC (NFPA)	Limit şalteri NK (NFPA)
 Limit switch NO (NFPA)	Limit şalteri NA (NFPA)
 Line reactor	Şebeke reaktörü
+Line stub	Hat başlangıcı
 Linear motor 3-phase	Lineer motor 3 fazlı
 Lines of the type {} are drawn dashed.	{} türündeki çizgiler kesikli çizilir.
 List of values	Değer listesi
@@ -1294,6 +1321,7 @@ Mounting plane	Montaj düzlemi
 Mounting position	Montaj konumu
 Mounting rails go on the walls and the ceiling	Montaj rayları duvarlara ve tavana takılır
 Mounting site	Montaj alanı
+Mounting style	Montaj biçimi
 Mounting type	Sabitleme türü
 Multi-line text	Çok satırlı metin
 N terminal	N klemensi
@@ -1392,7 +1420,6 @@ Not a SolidCraft design (.sc)	SolidCraft tasarımı değil (.sc)
 Not a change request file: the column \"Number\" is missing	Değişiklik talebi dosyası değil: \"Number\" sütunu eksik
 Not a change request file: {}	Değişiklik talebi dosyası değil: {}
 Not a git revision: {}	Bir git revizyonu değil: {}
-Not a number: {}	Sayı değil: {}
 Not a packed project	Paketlenmiş proje değil
 Not a project database: {}	Proje veritabanı değil: {}
 Not a project of Elektroplanung (.epr)	Elektroplanung projesi değil (.epr)
@@ -1422,6 +1449,7 @@ Nothing required	Gerekli bir şey yok
 Nothing was sent: another program changed {} in the master library meanwhile. Try again	Hiçbir şey gönderilmedi: bu sırada başka bir program ana kütüphanede şunu değiştirdi: {}. Yeniden deneyin
 Nothing was sent: {} cannot be written ({})	Hiçbir şey gönderilmedi: {} yazılamıyor ({})
 Nothing was sent: {} is sending library items to this master library right now ({}). Try again in a moment	Hiçbir şey gönderilmedi: {} şu anda bu ana kütüphaneye kütüphane öğeleri gönderiyor ({}). Birazdan yeniden deneyin
+Nothing written	Hiçbir şey yazılmadı
 Number of NC contacts	NK kontak sayısı
 Number of NO contacts	NA kontak sayısı
 Number of auxiliary functions	Yardımcı işlev sayısı
@@ -1431,6 +1459,7 @@ Number of cores	Damar sayısı
 Number of devices	Cihaz sayısı
 Number of functions	Fonksiyon sayısı
 Number of motor poles	Motor kutup sayısı
+Number of outlets	Priz sayısı
 Number of pages	Sayfa sayısı
 Number of parts	Parça sayısı
 Number of phases	Faz sayısı
@@ -1450,6 +1479,7 @@ Office	Ofis
 Ohm	Ohm
 Ohmmeter	Ohmmetre
 Oil resistant	Yağa dayanıklı
+On / off	Açık / kapalı
 On another computer, not looked at	Başka bir bilgisayarda, bakılmadı
 One number per connection (shared by its wires)	Bağlantı başına bir numara (tellerinde ortak)
 One number per wire (between two connection points)	Tel başına bir numara (iki bağlantı noktası arasında)
@@ -1487,6 +1517,7 @@ Other bus device	Diğer bus cihazı
 Other module	Diğer modül
 Other properties	Diğer özellikler
 Outdoor area	Dış alan
+Outdoors	Dışarıda
 Outgoing circuits	Çıkış devreleri
 Output current	Çıkış akımı
 Output frequency range	Çıkış frekansı aralığı
@@ -1804,9 +1835,11 @@ Push button with key NO, latching	Anahtarlı buton NA, kalıcı
 Push buttons, switches and sensors	Butonlar, şalterler ve sensörler
 Pushbutton NC	Buton NK
 Pushbutton NO	Buton NA
+Pyramid	Piramit
 Pyramid roof	Piramit çatı
 QR code	QR kodu
 Qty	Miktar
+Quadruple	Dörtlü
 RCD {} mA	RCD {} mA
 Radian	Radyan
 Radiation	Radyasyon
@@ -2092,13 +2125,13 @@ Simulation {}, step {}: {} is {}, expected less than {}	Simülasyon {}, adım {}
 Simulation {}, step {}: {} is {}, expected more than {}	Simülasyon {}, adım {}: {} değeri {}, {} değerinden fazla olması bekleniyordu
 Simulation {}, step {}: {} is {}, expected {}	Simülasyon {}, adım {}: {} değeri {}, beklenen {}
 Simulation {}, step {}: {} works, expected not to work	Simülasyon {}, adım {}: {} çalışıyor, çalışmaması bekleniyordu
+Single	Tekli
 Single, free-standing	Tekli, serbest duran
 Single, wall mounted	Tekli, duvara monte
 Single-line / overview	Tek hat / genel bakış
 Single-pole switching devices in the line conductors	Faz iletkenlerinde tek kutuplu anahtarlama cihazları
 Siren	Siren
 Site address	Kurulum yeri adresi
-Size (mm)	Boyut (mm)
 Size of the grips of a selected item	Seçili bir öğenin tutamaçlarının boyutu
 Skipped	Atlandı
 Slats	Lameller
@@ -2110,7 +2143,6 @@ Sliding to the right	Sağa sürgülü
 Smallest (lx)	En küçük (lx)
 Smoke alarm	Duman dedektörü
 Smoke detector	Duman dedektörü
-Socket outlet	Priz
 Socket outlet three-phase	Üç fazlı priz
 Socket outlet, 1 to 4 outlets	Priz, 1 ila 4 çıkışlı
 Socket outlets and power	Prizler ve güç
@@ -2558,6 +2590,7 @@ Translation dictionary (CSV)	Çeviri sözlüğü (CSV)
 Translucent roller blind	Yarı saydam stor
 Triac	Triyak
 Trip class	Açma sınıfı
+Triple	Üçlü
 Tripping characteristic	Açma karakteristiği
 Trunking	Kablo kanalı
 Tube	Tüp
@@ -2580,6 +2613,7 @@ Two connection symbols on page {} lie on the same point	Sayfa {} üzerinde iki b
 Two devices of this run would get the tag {}	Bu numaralandırmanın iki cihazı {} etiketini alırdı
 Two pages would get the same name	İki sayfa aynı adı alırdı
 Two points of an escape route lie on each other	Bir kaçış yolunun iki noktası üst üste
+Two-way	Komütatör
 Two-way switch (installation)	Vaviyen anahtar (tesisat)
 Type designation (%)	Tip tanımı (%)
 Type numbers	Tip numaraları
@@ -2589,6 +2623,8 @@ U mean (V)	U ort. (V)
 U min (V)	U min. (V)
 UGR {} at assumed seats	Varsayılan oturma yerlerinde UGR {}
 UL listed	UL listeli
+USB charger	USB şarj cihazı
+USB port	USB bağlantı noktası
 UV resistant	UV dayanımlı
 Unbalance {} %	Dengesizlik %{}
 Undervoltage relay	Düşük gerilim rölesi
@@ -2779,10 +2815,8 @@ is	eşittir
 is at least	en az
 is at most	en fazla
 is empty	boştur
-is none of	şunların hiçbiri değildir
 is not	eşit değildir
 is not empty	boş değildir
-is one of	şunlardan biridir
 leakage	kaçak
 low	düşük
 measuring	ölçüm
@@ -2835,7 +2869,6 @@ unlimited	sınırsız
 used: colour of the wire or core	kullanılan: telin veya damarın rengi
 via cable ducts	kablo kanalları üzerinden
 violet	mor
-white	beyaz
 wire {} on page {}	{} teli, {} sayfasında
 working	çalışma
 yellow	sarı

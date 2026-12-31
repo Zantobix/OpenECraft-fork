@@ -4,6 +4,7 @@
 (no part)	(nincs alkatrész)
 // branch not to scale	// az elágazás nem méretarányos
 1 · First circuit: push buttons and lamps	1 · Első áramkör: nyomógombok és jelzőlámpák
+1-pole	1 pólusú
 10 · Pump room	10 · Szivattyúhelyiség
 12 · Connectors, pin-outs and ribbon cables	12 · Csatlakozók, lábkiosztások és szalagkábelek
 13 · Transformer-rated metering with PV and grid protection	13 · Áramváltós mérés napelemmel és hálózatvédelemmel
@@ -14,10 +15,14 @@
 19 · Office lighting	19 · Irodai világítás
 19-inch parts are mounted from the front or the rear of a rack, not on the {}	A 19 colos alkatrészeket a rackbe elölről vagy hátulról szerelik, nem ide: {}
 2 · Relay with self-holding contact	2 · Öntartó relé
+2-pole	2 pólusú
 3 · Star-delta motor starter	3 · Csillag-delta indító
+3-pole	3 pólusú
 3/2 directional valve	3/2-es útszelep
+3D body	3D test
 3D macros	3D makrók
 4 · Conveyor with PLC and control cabinet	4 · Szállítószalag PLC-vel és kapcsolószekrénnyel
+4-pole	4 pólusú
 4/2 directional valve	4/2-es útszelep
 5 · Electro-pneumatic press	5 · Elektropneumatikus prés
 5/2 directional valve	5/2-es útszelep
@@ -80,6 +85,7 @@ A value expected at the end of the program	A program végén érték várható
 A value expected instead of {}	{} helyett érték várható
 A variable needs a name	Egy változónak név kell
 A view cannot list this kind of object yet	Egy nézet még nem tud ilyen objektumokat felsorolni
+A whole number	Egész szám
 A whole number expected instead of {}	{} helyett egész szám várható
 A wire, cable symbol, connection definition, cable definition, bus connection or field cable shows a tag other than the name of its cable	Egy vezeték, kábelszimbólum, összeköttetés-definíció, kábeldefiníció, buszkapcsolat vagy terepi kábel kábele nevétől eltérő azonosítót mutat
 A0 landscape	A0 fekvő
@@ -148,6 +154,8 @@ Areas filled with a colour of their own are filled in the colour of their line.	
 Arms {} and {}	Karok {} és {}
 Asset number	Eszköznyilvántartási szám
 Assumed	Feltételezett
+At the bottom	Alul
+At the top	Felül
 Author of the last revision	Az utolsó revízió szerzője
 Autotransformer 1-phase	Takarékkapcsolású transzformátor, egyfázisú
 Autotransformer 1-phase, adjustable	Takarékkapcsolású transzformátor, egyfázisú, állítható
@@ -163,6 +171,7 @@ Auxiliary function: NO contact, on-delay	Segédfunkció: záróérintkező, megh
 Auxiliary function: changeover	Segédfunkció: váltóérintkező
 Auxiliary function: main contact	Segédfunkció: főérintkező
 Auxiliary relay coil R (JIS)	Segédrelé tekercse R (JIS)
+Auxiliary switch	Segédkapcsoló
 Average (lx)	Átlag (lx)
 Axis of imported 3D models that points up	Importált 3D-modellek felfelé mutató tengelye
 B10d	B10d
@@ -181,7 +190,6 @@ Baud rate	Átviteli sebesség (baud)
 Baying kit	Sorolókészlet
 Beacon, rotating	Forgófényes jelzőlámpa
 Bedroom	Hálószoba
-Belongs to	Hozzátartozik
 Bends	Hajlítások
 Between section and page number: nothing or one character that is no letter, digit, blank or /	A szakasz és az oldalszám között: semmi, vagy egy karakter, amely nem betű, számjegy, szóköz és nem /
 Bimetal switch NC	Bimetál kapcsoló, nyitóérintkező
@@ -200,6 +208,7 @@ Bonding conductor {} – {} has {} mm², at least {} mm² are required	A(z) {} �
 Bonding {}	Potenciálkiegyenlítés {}
 Both ends	Mindkét vég
 Bounce time	Pergési idő
+Box	Doboz
 Brake (electromagnetic)	Fék (elektromágneses)
 Brake torque	Fékezőnyomaték
 Brake voltage	Fékfeszültség
@@ -304,6 +313,7 @@ Check schemes	Ellenőrzési sémák
 Check valve	Visszacsapószelep
 Checked	Ellenőrizve
 Checked by	Ellenőrizte
+Child protection	Gyermekvédelem
 Choose the objects to copy	Válassza ki a másolandó objektumokat
 Choose the pages of the subproject	Válassza ki az alprojekt oldalait
 Choose the pages to copy	Válassza ki a másolandó oldalakat
@@ -378,12 +388,12 @@ Connection point {} lies on another one.	A(z) {} csatlakozási pont egy másikon
 Connection symbol on page {} wires its connection in a loop: the symbols of the connection give it more wires than its devices need	A(z) {}. lapon lévő kapcsolati szimbólum hurokban vezetékezi a kapcsolatát: a kapcsolat szimbólumai több vezetéket adnak neki, mint amennyire a készülékeinek szüksége van
 Connection symbols	Kapcsolati szimbólumok
 Connection type	Csatlakozás típusa
-Connection {}	{} összeköttetés
 Connection {} has contradicting connection definition points	A(z) {} összeköttetésnek ellentmondó összeköttetés-definíciós pontjai vannak
 Connection {} is drawn: its planned definition point on page {} is not read	A(z) {} összeköttetés meg van rajzolva: a(z) {} oldalon lévő tervezett definíciós pontját nem olvassa be
 Connections of the conductors	A vezetők csatlakozásai
 Connector pin-outs and flat cables	Csatlakozók lábkiosztása és szalagkábelek
 Connector pin-outs: mating faces and pin tables (SVG)	Csatlakozók lábkiosztása: csatlakozó felületek és lábtáblázatok (SVG)
+Contact	Érintkező
 Contact material	Érintkezőanyag
 Contactor (single-line)	Mágneskapcsoló (egyvonalas)
 Contactor at least (AC-3)	Mágneskapcsoló legalább (AC-3)
@@ -473,6 +483,7 @@ Customer e-mail	Ügyfél e-mail-címe
 Customer number	Ügyfélszám
 Customer phone	Ügyfél telefonszáma
 Customs tariff number	Vámtarifaszám
+Cut away	Kivágás
 Cut length (m)	Vágási hossz (m)
 Cut length (mm)	Vágási hossz (mm)
 Cylinder	Henger
@@ -551,6 +562,7 @@ Digital input / output module	Digitális be-/kimeneti modul
 Digital input module	Digitális bemeneti modul
 Digital input/output module	Digitális be-/kimeneti modul
 Digital output module	Digitális kimeneti modul
+Dimmer	Fényerőszabályzó
 Dimmer (installation)	Fényerő-szabályozó (installációs)
 Diodes and LEDs	Diódák és LED-ek
 Directional valve	Útszelep
@@ -591,6 +603,7 @@ Door and walls	Ajtó és falak
 Door handle and document holder	Ajtófogantyú és dokumentumtartó
 Door leaf {}	Ajtószárny {}
 Door leaf {} (front view)	Ajtószárny {} (elölnézet)
+Double	Dupla
 Double socket outlet with PE	Kettős dugaszolóaljzat védőérintkezővel
 Downstream	Utána kapcsolt
 Downward shift of the connection point designations	A csatlakozásmegnevezések eltolása lefelé
@@ -618,7 +631,9 @@ ERP	ERP
 ERP item master and bill of materials (CSV)	ERP-cikktörzs és anyagjegyzék (CSV)
 ETIM class	ETIM-osztály
 Earth electrode	Földelő
+Earth pin	Védőérintkező
 Earth rod	Rúdföldelő
+Earthing clip	Földelőbilincs
 East-west on a flat roof	Kelet-nyugat lapostetőn
 Edit pages	Oldalak szerkesztése
 Edit parts	Alkatrészek szerkesztése
@@ -634,7 +649,6 @@ Electromagnetic compatibility: shielded drive and analogue cables, surge protect
 Electromagnetic contactor coil MC (JIS)	Elektromágneses mágneskapcsoló tekercse MC (JIS)
 Electronic (LSI)	Elektronikus (LSI)
 Elektroplanung project (.epr)	Elektroplanung-projekt (.epr)
-Element	Elem
 Embedded document: attached to this page in the PDF export	Beágyazott dokumentum: a PDF-exportban ehhez az oldalhoz csatolva
 Emergency lighting, {} ({}): {} lx at the darkest point, asked for {}: {}	Biztonsági világítás, {} ({}): {} lx a legsötétebb ponton, előírt {}: {}
 Emergency operation: no light	Biztonsági üzem: nincs fény
@@ -708,6 +722,7 @@ Exports the positions and sizes of the devices in the panel layout; imports posi
 Exports the project and page metadata with the revisions; imports document numbers, revisions and states	Exportálja a projekt és az oldalak metaadatait a revíziókkal; importálja a dokumentumszámokat, revíziókat és állapotokat
 Exports the wires with cut length, stripping and ferrules for wire processing machines; imports the processing feedback as wiring marks	Exportálja a vezetékeket vágási hosszal, csupaszítással és érvéghüvelyekkel huzalfeldolgozó gépekhez; a feldolgozási visszajelzést huzalozási jelölésként importálja
 External target	Külső cél
+Extrusion	Kihúzás
 Fabric	Szövet
 Fail-safe	Hibabiztos
 Fan 1-phase	Ventilátor, egyfázisú
@@ -732,6 +747,7 @@ Field segment {} refers to the missing node {}	A(z) {} nyomvonalszakasz a hiány
 Fieldbus	Terepi busz
 File name written into the file header	A fájlfejlécbe írt fájlnév
 Files of a confirmed save were changed by another program before they took their place: its version is kept, the one of the save is not in the files: {}	Egy megerősített mentés fájljait egy másik program módosította, mielőtt a helyükre kerültek: az ő változata marad, a mentésé nincs a fájlokban: {}
+Fill colour	Kitöltőszín
 Fill level (%)	Töltöttség (%)
 Filled area	Kitöltött terület
 Filter fan with outlet filter	Szűrős ventilátor kilépő szűrővel
@@ -769,6 +785,8 @@ Fluid power (ISO 1219)	Fluidtechnika (ISO 1219)
 Fluid power and electrics in one project: pneumatic circuit with service unit, valve terminal, 5/2 valves, flow control valves and cylinders; solenoid coils and position switches are linked to the valves and cylinders.	Folyadék- és gáztechnika és villamosság egy projektben: pneumatikus kapcsolás tápegységgel, szelepszigettel, 5/2-es szelepekkel, fojtó-visszacsapó szelepekkel és hengerekkel; a mágnestekercsek és a helyzetkapcsolók a szelepekhez és hengerekhez kapcsolódnak.
 Fluid power and process	Fluidtechnika és folyamattechnika
 Fluid power settings	Fluidtechnikai beállítások
+Flush box	Süllyesztett doboz
+Flush-mounted	Süllyesztett
 Flush-mounted in the floor	Padlóba süllyesztett
 Flush-mounted in the wall	Falba süllyesztett
 Foot switch NC	Lábkapcsoló, nyitóérintkező
@@ -788,6 +806,7 @@ Freestanding on posts	Szabadföldi, oszlopokon
 Frequency meter	Frekvenciamérő
 From end	A végétől
 From start	Az elejétől
+From the zero point	A nullponttól
 Frozen route of {} is no longer possible and was routed again	{} rögzített nyomvonala már nem lehetséges, ezért újra lett fektetve
 Full page name (=A1+CAB1&EFS/3)	Teljes oldalnév (=A1+CAB1&EFS/3)
 Fullest stretch (mm)	Legtelibb szakasz (mm)
@@ -857,6 +876,7 @@ Generic digital module 8 inputs / 8 outputs	Általános digitális modul, 8 beme
 Generic digital output module 16 channels	Általános digitális kimeneti modul, 16 csatorna
 Generic digital output module 8 channels	Általános digitális kimeneti modul, 8 csatorna
 Generic function	Általános funkció
+Generic range	Általános vonal
 Glare is not rated: a luminaire has a luminous area above 1.5 m², larger than the rating is made for	A káprázás nincs értékelve: egy lámpatest fényes felülete 1,5 m² fölött van, nagyobb annál, amelyre az értékelés készült
 Glare is not rated: a luminaire has a luminous area below 0.005 m², smaller than the rating is made for	A káprázás nincs értékelve: egy lámpatest fényes felülete 0,005 m² alatt van, kisebb annál, amelyre az értékelés készült
 Glare is not rated: a luminaire lights the room by way of the ceiling	A káprázás nincs értékelve: egy lámpatest a mennyezeten át világítja meg a helyiséget
@@ -869,6 +889,7 @@ Graphics A4 portrait	Grafika, A4 álló
 Greenline	Greenline
 Grid and system protection relay (voltage and frequency)	Hálózat- és rendszervédelmi relé (feszültség és frekvencia)
 Ground floor	Földszint
+Ground outdoors	Talaj a szabadban
 Grounded conductors must be white or grey (NFPA 79, 13.2.3)	A földelt vezetőknek fehérnek vagy szürkének kell lenniük (NFPA 79, 13.2.3)
 HMI	HMI
 HTML document for printing	HTML-dokumentum nyomtatáshoz
@@ -900,6 +921,7 @@ Higher-level product of the page	Az oldal felettes terméke
 Highest (°C)	Legfeljebb (°C)
 Hinged left, opens inwards	Zsanér balra, befelé nyílik
 Hinged left, opens outwards	Zsanér balra, kifelé nyílik
+Hinged lid	Rugós fedél
 Hinged right, opens inwards	Zsanér jobbra, befelé nyílik
 Hinged right, opens outwards	Zsanér jobbra, kifelé nyílik
 Hip roof	Kontytető
@@ -931,6 +953,7 @@ Hour	Óra
 Hour meter	Üzemóra-számláló
 House connection box	Csatlakozószekrény
 Housing colour	Ház színe
+Housing front	A ház eleje
 Housing material	Ház anyaga
 Housing part	Ház alkatrésze
 Hydraulic motor	Hidromotor
@@ -964,6 +987,7 @@ In engineering	Tervezés alatt
 In production	Gyártás alatt
 In the ceiling, along the walls	A mennyezetben, a falak mentén
 In the floor, along the walls	A padlóban, a falak mentén
+In the middle	Középen
 Inches, decimal	Hüvelyk, tizedes
 Inches, fractions	Hüvelyk, törtek
 Incoming supply	Betáp
@@ -1008,6 +1032,7 @@ Instrument {}: label '{}' has no function letters and loop number (e.g. TIC 101)
 Insulation class	Szigetelési osztály
 Integer	Egész szám
 Integrated EMC filter	Beépített EMC-szűrő
+Intermediate	Váltókapcsoló
 Intermediate relay coil KA (GB)	Segédrelé tekercse KA (GB)
 Intermediate switch, manually operated	Keresztkapcsoló, kézi működtetésű
 Internal	Belső
@@ -1049,6 +1074,7 @@ Junction box with terminals	Kötődoboz kapcsokkal
 Junction box with terminals three-phase	Háromfázisú kötődoboz kapcsokkal
 Keep a backup of a project file when it is saved	Mentéskor a projektfájl biztonsági másolatának megtartása
 Keep free	Szabadon tartás
+Keep the common part	A közös rész megtartása
 Kelvin	Kelvin
 Key switch NC	Kulcsos kapcsoló, nyitóérintkező
 Key switch NC, latching	Kulcsos kapcsoló, nyitóérintkező, reteszelő
@@ -1114,6 +1140,7 @@ Lighting report: a sheet per room with the map of its illuminance (SVG)	Világí
 Limit switch NC (NFPA)	Végálláskapcsoló, nyitóérintkező (NFPA)
 Limit switch NO (NFPA)	Végálláskapcsoló, záróérintkező (NFPA)
 Line reactor	Hálózati fojtó
+Line stub	Vezetékkezdet
 Linear motor 3-phase	Lineáris motor, háromfázisú
 Lines of the type {} are drawn dashed.	A(z) {} típusú vonalak szaggatottan jelennek meg.
 List of values	Értékek listája
@@ -1289,6 +1316,7 @@ Mounting plane	Szerelősík
 Mounting position	Beépítési helyzet
 Mounting rails go on the walls and the ceiling	A szerelősínek a falakra és a mennyezetre kerülnek
 Mounting site	Beépítés helye
+Mounting style	Szerelési mód
 Mounting type	Rögzítés módja
 Multi-line text	Többsoros szöveg
 N terminal	N-sorkapocs
@@ -1387,7 +1415,6 @@ Not a SolidCraft design (.sc)	Nem SolidCraft-terv (.sc)
 Not a change request file: the column \"Number\" is missing	Nem módosításikérelem-fájl: hiányzik a \"Number\" oszlop
 Not a change request file: {}	Nem módosításikérelem-fájl: {}
 Not a git revision: {}	Nem git-revízió: {}
-Not a number: {}	Nem szám: {}
 Not a packed project	Nem csomagolt projekt
 Not a project database: {}	Nem projektadatbázis: {}
 Not a project of Elektroplanung (.epr)	Nem Elektroplanung-projekt (.epr)
@@ -1417,6 +1444,7 @@ Nothing required	Semmi sincs előírva
 Nothing was sent: another program changed {} in the master library meanwhile. Try again	Semmi sem lett elküldve: egy másik program közben módosította a törzskönyvtárban: {}. Próbálja újra
 Nothing was sent: {} cannot be written ({})	Semmi sem lett elküldve: {} nem írható ({})
 Nothing was sent: {} is sending library items to this master library right now ({}). Try again in a moment	Semmi sem lett elküldve: {} éppen könyvtárelemeket küld ebbe a törzskönyvtárba ({}). Próbálja újra egy pillanat múlva
+Nothing written	Semmi sincs megírva
 Number of NC contacts	Nyitóérintkezők száma
 Number of NO contacts	Záróérintkezők száma
 Number of auxiliary functions	Segédfunkciók száma
@@ -1426,6 +1454,7 @@ Number of cores	Erek száma
 Number of devices	Készülékek száma
 Number of functions	Funkciók száma
 Number of motor poles	Motor pólusszáma
+Number of outlets	A csatlakozóaljzatok száma
 Number of pages	Oldalak száma
 Number of parts	Alkatrészek száma
 Number of phases	Fázisok száma
@@ -1445,6 +1474,7 @@ Office	Iroda
 Ohm	Ohm
 Ohmmeter	Ellenállásmérő
 Oil resistant	Olajálló
+On / off	Be / ki
 On another computer, not looked at	Másik számítógépen, nem vizsgálva
 One number per connection (shared by its wires)	Összeköttetésenként egy szám (közös a vezetékeinek)
 One number per wire (between two connection points)	Vezetékenként egy szám (két csatlakozási pont között)
@@ -1482,6 +1512,7 @@ Other bus device	Egyéb buszrésztvevő
 Other module	Egyéb modul
 Other properties	Egyéb tulajdonságok
 Outdoor area	Kültéri terület
+Outdoors	Szabadban
 Outgoing circuits	Leágazások
 Output current	Kimeneti áram
 Output frequency range	Kimeneti frekvenciatartomány
@@ -1796,9 +1827,11 @@ Push button with key NO, latching	Kulcsos nyomógomb, záróérintkező, retesze
 Push buttons, switches and sensors	Nyomógombok, kapcsolók és érzékelők
 Pushbutton NC	Nyomógomb, nyitóérintkező
 Pushbutton NO	Nyomógomb, záróérintkező
+Pyramid	Gúla
 Pyramid roof	Sátortető
 QR code	QR-kód
 Qty	Menny.
+Quadruple	Négyes
 RCD {} mA	RCD {} mA
 Radian	Radián
 Radiation	Sugárzás
@@ -2083,13 +2116,13 @@ Simulation {}, step {}: {} is {}, expected less than {}	{} szimuláció, {}. lé
 Simulation {}, step {}: {} is {}, expected more than {}	{} szimuláció, {}. lépés: a(z) {} értéke {}, a várt érték nagyobb, mint {}
 Simulation {}, step {}: {} is {}, expected {}	{} szimuláció, {}. lépés: a(z) {} értéke {}, a várt érték {}
 Simulation {}, step {}: {} works, expected not to work	{} szimuláció, {}. lépés: a(z) {} üzemel, pedig nem kellene üzemelnie
+Single	Egyszeres
 Single, free-standing	Egyedi, szabadon álló
 Single, wall mounted	Egyedi, falra szerelt
 Single-line / overview	Egyvonalas / áttekintés
 Single-pole switching devices in the line conductors	Egypólusú kapcsolókészülékek a fázisvezetőkben
 Siren	Sziréna
 Site address	Telephely címe
-Size (mm)	Méret (mm)
 Size of the grips of a selected item	A kijelölt elem fogópontjainak mérete
 Skipped	Kihagyva
 Slats	Lamellák
@@ -2101,7 +2134,6 @@ Sliding to the right	Jobbra toló
 Smallest (lx)	Legkisebb (lx)
 Smoke alarm	Füstérzékelő
 Smoke detector	Füstérzékelő
-Socket outlet	Csatlakozóaljzat
 Socket outlet three-phase	Háromfázisú csatlakozóaljzat
 Socket outlet, 1 to 4 outlets	Dugaszolóaljzat, 1–4 aljzat
 Socket outlets and power	Dugaszolóaljzatok és erősáram
@@ -2545,6 +2577,7 @@ Translation dictionary (CSV)	Fordítási szótár (CSV)
 Translucent roller blind	Áttetsző roló
 Triac	Triac
 Trip class	Kioldási osztály
+Triple	Hármas
 Tripping characteristic	Kioldási jelleggörbe
 Trunking	Kábelcsatorna
 Tube	Cső
@@ -2567,6 +2600,7 @@ Two connection symbols on page {} lie on the same point	A(z) {}. lapon két kapc
 Two devices of this run would get the tag {}	A számozás két készüléke kapná a(z) {} azonosítót
 Two pages would get the same name	Két oldal ugyanazt a nevet kapná
 Two points of an escape route lie on each other	A menekülési útvonal két pontja egymáson fekszik
+Two-way	Váltókapcsoló
 Two-way switch (installation)	Váltókapcsoló (installációs)
 Type designation (%)	Típusjelölés (%)
 Type numbers	Típusszámok
@@ -2576,6 +2610,8 @@ U mean (V)	U átl. (V)
 U min (V)	U min. (V)
 UGR {} at assumed seats	UGR {} feltételezett üléseknél
 UL listed	UL-listás
+USB charger	USB-töltő
+USB port	USB-port
 UV resistant	UV-álló
 Unbalance {} %	Aszimmetria: {} %
 Undervoltage relay	Feszültségcsökkenési relé
@@ -2765,10 +2801,8 @@ is	egyenlő
 is at least	legalább
 is at most	legfeljebb
 is empty	üres
-is none of	egyike sem ezeknek
 is not	nem egyenlő
 is not empty	nem üres
-is one of	ezek egyike
 leakage	szivárgó
 low	alacsony
 measuring	mérő
@@ -2821,7 +2855,6 @@ unlimited	korlátlan
 used: colour of the wire or core	foglalt: a vezeték vagy ér színe
 via cable ducts	kábelcsatornákon át
 violet	ibolya
-white	fehér
 wire {} on page {}	{} vezeték a(z) {}. oldalon
 working	munka
 yellow	sárga

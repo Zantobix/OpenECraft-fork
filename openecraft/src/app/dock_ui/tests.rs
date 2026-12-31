@@ -187,6 +187,39 @@ fn objects_pasted_and_deleted_by_the_key_go_in_one_step() {
     assert_eq!(app.session.history.rev, rev + 1, "one undo step");
 }
 
+#[test]
+fn the_project_is_locked_but_not_greyed_while_the_symbol_editor_is_open() {
+    // B24.1 (mouse test P22b): the main window shows the project as it is behind the symbol
+    // editor in a window of its own; a cover over each pane takes the clicks.
+    let (ctx, mut app) = app(openecraft_core::sample::demo_project());
+    app.symed.open = true;
+    app.symed.windowed = true;
+    let mut seen = None;
+    let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400., 900.))), ..Default::default() };
+    ctx.run_ui(input, |ui| {
+        let idx = std::mem::take(&mut app.session.index);
+        app.pane_content(ui, Pane::Properties, &idx);
+        app.session.index = idx;
+        seen = Some((ui.is_enabled(), ui.scope_id()));
+    })
+    .drop_without_applying_deltas();
+    let (enabled, id) = seen.unwrap();
+    assert!(enabled, "not greyed");
+    assert!(ctx.read_response(id.with("locked_for_the_symbol_editor")).is_some(), "the cover takes the clicks");
+    // Closed, the panes take clicks again.
+    app.symed.open = false;
+    for _ in 0..2 {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400., 900.))), ..Default::default() };
+        ctx.run_ui(input, |ui| {
+            let idx = std::mem::take(&mut app.session.index);
+            app.pane_content(ui, Pane::Properties, &idx);
+            app.session.index = idx;
+        })
+        .drop_without_applying_deltas();
+    }
+    assert!(ctx.read_response(id.with("locked_for_the_symbol_editor")).is_none());
+}
+
 /// Drags the tab of the tabs of `pane` to `to` in whole frames of the application, with
 /// `modifiers` held, and lets go there.
 fn drag_tab(app: &mut App, ctx: &egui::Context, pane: Pane, to: impl Fn(&App) -> egui::Pos2, modifiers: egui::Modifiers) {
@@ -480,21 +513,18 @@ fn a_page_tab_dragged_in_its_window_opens_a_window_with_ctrl_only() {
 #[test]
 fn a_page_tab_is_not_dragged_out_by_escape_a_finger_or_without_windows_of_their_own() {
     let outside = egui::pos2(700.0, 1000.0);
-    let (ctx, mut app, _) = app_with_window();
     let escape = egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE };
-    drag_page_tab(&mut app, &ctx, outside, egui::Modifiers::NONE, &[escape]);
-    assert_eq!(app.shell.windows.list.len(), 1);
-
-    let (ctx, mut app, _) = app_with_window();
     let finger = egui::Event::Touch { device_id: egui::TouchDeviceId(0), id: egui::TouchId(0), phase: egui::TouchPhase::End, pos: outside, force: None };
-    drag_page_tab(&mut app, &ctx, outside, egui::Modifiers::NONE, &[finger]);
-    assert_eq!(app.shell.windows.list.len(), 1);
-
-    let (ctx, mut app, _) = app_with_window();
-    app.own_windows = false;
-    drag_page_tab(&mut app, &ctx, outside, egui::Modifiers::NONE, &[]);
-    assert_eq!(app.shell.windows.list.len(), 1);
-    assert!(dock::find(&app.dock, Pane::PageView(1)).is_none());
+    // One app at a time (a function each), so that the stack of the test holds one.
+    fn dragged(outside: egui::Pos2, own_windows: bool, events: &[egui::Event]) -> (usize, bool) {
+        let (ctx, mut app, _) = app_with_window();
+        app.own_windows = own_windows;
+        drag_page_tab(&mut app, &ctx, outside, egui::Modifiers::NONE, events);
+        (app.shell.windows.list.len(), dock::find(&app.dock, Pane::PageView(1)).is_some())
+    }
+    assert_eq!(dragged(outside, true, &[escape]).0, 1);
+    assert_eq!(dragged(outside, true, &[finger]).0, 1);
+    assert_eq!(dragged(outside, false, &[]), (1, false));
 }
 
 /// Where a page tab of the window `from` (`None`: the main window) let go at `at` (points of
@@ -809,6 +839,7 @@ fn no_menu(pane: Pane) -> Option<&'static str> {
         T::ImportPreview => Some("rows (with a menu) only once a file is read"),
         T::ReplayConflicts => Some("rows (with a menu) only for conflicts of the operation journal"),
         T::Branches | T::History => Some("rows (with a menu) only in a project folder"),
+        T::SymbolEditor => Some("it opens the symbol editor in the whole window, whose panes have the menus of their rows"),
         T::Git => Some("rows (with a menu) only in a project folder under git"),
         T::DataPortal | T::ProjectServer | T::Vault => Some("rows (with a menu) only once signed in to a server"),
         _ => None,

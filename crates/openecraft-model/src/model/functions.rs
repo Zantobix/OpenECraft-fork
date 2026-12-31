@@ -158,7 +158,7 @@ pub(crate) const ROWS: &[Row] = {
         ("fn.cb2", tr_const!("Circuit breaker 2-pole"), C::Protection, K::Breaker2, "F", &["cb2"], "1.30.10.40.4.0"),
         ("fn.cb3", tr_const!("Circuit breaker 3-pole"), C::Protection, K::Breaker3, "Q", &["cb3", "nfpa_cb3", "sl_cb"], "1.30.10.50.n.0"),
         ("fn.cb4", tr_const!("Circuit breaker 4-pole"), C::Protection, K::Breaker4, "Q", &["cb4"], "1.30.10.60.8.0"),
-        ("fn.rcd", tr_const!("Residual current device"), C::Protection, K::ResidualCurrent, "F", &["rcd4"], "1.30.10.70.n.0"),
+        ("fn.rcd", tr_const!("Residual current device"), C::Protection, K::ResidualCurrent, "F", &["rcd4", "rcd2"], "1.30.10.70.n.0"),
         ("fn.rcbo2", tr_const!("Residual current circuit breaker 2-pole (RCBO)"), C::Protection, K::Breaker2, "F", &["rcbo1n", "rcbo2"], "1.30.10.75.4.0"),
         ("fn.rcbo4", tr_const!("Residual current circuit breaker 4-pole (RCBO)"), C::Protection, K::Breaker4, "F", &["rcbo3n", "rcbo4"], "1.30.10.75.8.0"),
         ("fn.motor_protection", tr_const!("Motor protection switch"), C::Protection, K::MotorProtection, "Q", &["mps3"], "1.30.10.80.n.0"),

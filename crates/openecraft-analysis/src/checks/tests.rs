@@ -600,6 +600,7 @@ fn on_the_whole_project(name: &str, prj: &Project, an: &Analysis) -> Vec<Issue> 
             v.extend(openecraft_core::structure_boxes::problems(prj));
             v
         }
+        "device_families" => openecraft_core::family_checks::problems(prj),
         "wires" => check_wires(prj, &an.netlist, &an.open, &an.connections),
         "terminal_strips_and_plc" => check_strips_and_plc(prj, &an.netlist),
         "letter_codes" => openecraft_core::letter_codes::problems(prj),
@@ -638,7 +639,8 @@ fn on_the_whole_project(name: &str, prj: &Project, an: &Analysis) -> Vec<Issue> 
 /// terminal that is not placed, a device of a letter-code class that does not exist and a PLC station on a bus system
 /// that does not exist (so the PLC cards on the pages are not assigned to a station), a page with the name of
 /// another and interruption points running from page to page, the first of them set to incoming, a routing rule
-/// for a wire that does not exist and a crossing of a door leaf that does not exist.
+/// for a wire that does not exist, a crossing of a door leaf that does not exist and a device family whose element
+/// is visible with a value it does not have.
 fn odd_demo() -> Project {
     let mut odd = demo_project();
     odd.parts.push(openecraft_core::model::Part { number: "ODD.1".into(), width: -1.0, weight: f32::INFINITY, ..Default::default() });
@@ -699,6 +701,9 @@ fn odd_demo() -> Project {
         let id = odd.new_id();
         odd.pages[page].texts.push(openecraft_core::model::TextItem { id, pos: openecraft_core::geom::P { x: 150.0 + dx, y: 240.0 }, text: "Overlapping note".into(), ..Default::default() });
     }
+    let family = openecraft_core::model::families::DeviceFamily { key: "odd.socket".into(), name: "Odd socket".into(), parent: "socket.schuko".into(), ..Default::default() };
+    openecraft_core::families::define(&mut odd, family).unwrap();
+    openecraft_core::families::own_bodies(&mut odd, "odd.socket").unwrap()[0].when = vec!["lid".into()];
     // A placed symbol without the value one of its inputs needs.
     let input = openecraft_core::symlib::SymbolInput { name: "usb".into(), ..Default::default() };
     odd.symbols.push(openecraft_core::symlib::UserSymbol { key: "user:odd".into(), name: "Odd".into(), inputs: vec![input], ..Default::default() });

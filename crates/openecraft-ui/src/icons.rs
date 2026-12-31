@@ -147,6 +147,8 @@ pub enum Icon {
     RouteAutomatically,
     Reservation,
     Cube,
+    Cylinder,
+    Pyramid,
     Front,
     Door,
     Wall,
@@ -175,11 +177,15 @@ pub enum Icon {
     ChevronRight,
     ChevronUp,
     ChevronLeft,
+    /// To the top of a stack (two chevrons up).
     ToFront,
+    /// To the bottom of a stack.
     ToBack,
     Float,
     Dot,
     Dots,
+    /// Two columns of three dots: a handle to drag a card by (review R38.15).
+    Grip,
     Keyboard,
     Book,
     Unplaced,
@@ -194,6 +200,10 @@ pub enum Icon {
     Region,
     TurnLeft,
     TurnRight,
+    /// Taken over from the base family (concept v2 6.1: blue chain).
+    Chain,
+    /// Not shown (the eye of a layer switched off).
+    EyeOff,
     Bug,
     Assistant,
     SplitRight,
@@ -210,6 +220,12 @@ pub enum Icon {
     StepForward,
     Timing,
     Lighting,
+    /// Every group opened (the usual sign of trees: a box with a plus over a second box).
+    ExpandAll,
+    /// Every group folded away (a box with a minus over a second box).
+    CollapseAll,
+    /// A rule: a way that forks ("when … then …, otherwise …"), the mark at a field (review R61.5).
+    Branch,
     ReplaceSymbol,
     HalfCircle,
     ConnectionPoint,
@@ -219,7 +235,7 @@ pub enum Icon {
 
 impl Icon {
     /// Every icon, for the tests.
-    pub const ALL: [Icon; 201] = [
+    pub const ALL: [Icon; 209] = [
         Icon::File, Icon::FileNew, Icon::SchematicPage, Icon::FolderOpen, Icon::Save, Icon::SaveAs, Icon::Download, Icon::Upload, Icon::Print, Icon::Template,
         Icon::Info, Icon::Settings, Icon::Help, Icon::Quit, Icon::Home, Icon::Undo, Icon::Redo, Icon::Cut, Icon::Copy, Icon::Paste,
         Icon::Delete, Icon::Rotate, Icon::Mirror, Icon::Align, Icon::Distribute, Icon::Move, Icon::MultiCopy, Icon::Find, Icon::Select,
@@ -233,10 +249,10 @@ impl Icon {
         Icon::Field, Icon::Marking, Icon::CrossRef, Icon::Check, Icon::Warning, Icon::Error, Icon::Clock, Icon::Compare,
         Icon::ChangeRequest, Icon::Languages, Icon::Configurator, Icon::Management, Icon::Calculator, Icon::Fluid, Icon::Integration,
         Icon::Plugin, Icon::SymbolEditor, Icon::Forms, Icon::Enclosure, Icon::Rail, Icon::Duct, Icon::Busbar, Icon::Cutout,
-        Icon::RoutingPath, Icon::RouteByHand, Icon::FollowRoute, Icon::SlantRoute, Icon::RouteAutomatically, Icon::Reservation, Icon::Cube, Icon::Front, Icon::Door, Icon::Wall, Icon::Planes, Icon::PlatePlane, Icon::Partition, Icon::Barrier, Icon::SwingFrame, Icon::Accessory, Icon::Drill, Icon::Wiring,
+        Icon::RoutingPath, Icon::RouteByHand, Icon::FollowRoute, Icon::SlantRoute, Icon::RouteAutomatically, Icon::Reservation, Icon::Cube, Icon::Cylinder, Icon::Pyramid, Icon::Front, Icon::Door, Icon::Wall, Icon::Planes, Icon::PlatePlane, Icon::Partition, Icon::Barrier, Icon::SwingFrame, Icon::Accessory, Icon::Drill, Icon::Wiring,
         Icon::Mounting, Icon::Tablet, Icon::Star, Icon::StarFilled, Icon::Pin, Icon::Close, Icon::Filter, Icon::Tree, Icon::List,
         Icon::Lock, Icon::Unlock, Icon::Freeze, Icon::Plus, Icon::ChevronDown, Icon::ChevronRight, Icon::ChevronUp, Icon::ChevronLeft, Icon::ToFront, Icon::ToBack, Icon::Float,
-        Icon::Dot, Icon::Dots, Icon::Keyboard, Icon::Book, Icon::Unplaced, Icon::Heat, Icon::Eye, Icon::ZoomIn,
+        Icon::Dot, Icon::Dots, Icon::Grip, Icon::Keyboard, Icon::Book, Icon::Unplaced, Icon::Heat, Icon::Eye, Icon::ZoomIn,
         Icon::ZoomOut,
         Icon::Building,
         Icon::DeviceBox,
@@ -245,6 +261,8 @@ impl Icon {
         Icon::Region,
         Icon::TurnLeft,
         Icon::TurnRight,
+        Icon::Chain,
+        Icon::EyeOff,
         Icon::Bug,
         Icon::Assistant,
         Icon::SplitRight,
@@ -261,6 +279,9 @@ impl Icon {
         Icon::StepForward,
         Icon::Timing,
         Icon::Lighting,
+        Icon::ExpandAll,
+        Icon::CollapseAll,
+        Icon::Branch,
         Icon::ReplaceSymbol,
         Icon::HalfCircle,
         Icon::ConnectionPoint,
@@ -301,6 +322,9 @@ impl Icon {
             Icon::Timing => "M 1.5 6.5 5 6.5 5 3 9.5 3 9.5 6.5 14.5 6.5 ; M 1.5 13 8 13 8 9.5 12 9.5 12 13 14.5 13",
             Icon::ReplaceSymbol => "R 1.5 5 5 6 ; M 4 2 4 5 ; M 4 11 4 14 ; M 8.5 5 14 5 ; M 12 3 14 5 12 7 ; M 14 11 8.5 11 ; M 10.5 9 8.5 11 10.5 13",
             Icon::Lighting => "C 8 8 3 ; M 8 1.5 8 3.3 ; M 8 12.7 8 14.5 ; M 1.5 8 3.3 8 ; M 12.7 8 14.5 8 ; M 3.4 3.4 4.7 4.7 ; M 11.3 11.3 12.6 12.6 ; M 3.4 12.6 4.7 11.3 ; M 11.3 4.7 12.6 3.4",
+            Icon::ExpandAll => "R 4.5 4.5 10 10 ; M 1.5 11.5 1.5 1.5 11.5 1.5 ; M 9.5 6.8 9.5 12.2 ; M 6.8 9.5 12.2 9.5",
+            Icon::CollapseAll => "R 4.5 4.5 10 10 ; M 1.5 11.5 1.5 1.5 11.5 1.5 ; M 6.8 9.5 12.2 9.5",
+            Icon::Branch => "M 2 8 7 8 ; M 7 8 13 3.5 ; M 7 8 13 12.5 ; M 10.5 3 13 3.5 12.5 6 ; D 7 8 1.3",
             Icon::Help => "C 8 8 6.5 ; M 6 6.2 6 5.2 7 4.2 9 4.2 10 5.2 10 6.5 8 8 8 9.5 ; D 8 11.8 0.9",
             Icon::Quit => "M 9 2 3 2 3 14 9 14 ; M 7 8 14.5 8 ; M 12 5.5 14.5 8 12 10.5",
             Icon::Home => "M 1.5 8 8 2 14.5 8 ; M 3.5 6.5 3.5 14 12.5 14 12.5 6.5 ; R 6.5 9.5 3 4.5",
@@ -427,6 +451,8 @@ impl Icon {
             Icon::RouteAutomatically => "M 13.5 8 13 10.5 11 12.8 8 13.5 5 12.8 3 10.5 2.5 8 3 5.5 5 3.2 8 2.5 11 3.2 12.5 4.8 ; M 13 1.5 13 5 9.5 5 ; M 5.5 10 5.5 7 10.5 7 ; D 5.5 10 1.1 ; D 10.5 7 1.1",
             Icon::Reservation => "R 2 2 12 12 ; M 2 7 7 2 ; M 2 12 12 2 ; M 7 14 14 7 ; M 12 14 14 12",
             Icon::Cube => "P 8 1.5 14 4.5 14 11.5 8 14.5 2 11.5 2 4.5 ; M 2 4.5 8 7.5 14 4.5 ; M 8 7.5 8 14.5",
+            Icon::Cylinder => "E 8 4 5.5 2 ; M 2.5 4 2.5 12 ; M 13.5 4 13.5 12 ; M 2.5 12 3.5 13.2 5.5 13.8 8 14 10.5 13.8 12.5 13.2 13.5 12",
+            Icon::Pyramid => "P 8 1.5 14 12 8 14.5 2 12 ; M 8 1.5 8 14.5",
             Icon::Front => "R 2 2 12 12 ; R 4.5 4.5 3 3 ; R 9 4.5 3 3 ; M 4 11 12 11",
             Icon::Door => "R 3 1.5 10 13 ; M 13 1.5 8 3 8 15 13 14.5 ; D 9.5 8.5 0.8",
             Icon::Wall => "P 2 4 10 2 10 12 2 14 ; P 10 2 14 4 14 14 10 12",
@@ -460,6 +486,7 @@ impl Icon {
             Icon::Float => "R 2 4.5 9.5 9.5 ; M 8.5 1.5 14.5 1.5 14.5 7.5 ; M 14.5 1.5 7.5 8.5",
             Icon::Dot => "D 8 8 3.5",
             Icon::Dots => "D 3.5 8 1.1 ; D 8 8 1.1 ; D 12.5 8 1.1",
+            Icon::Grip => "D 6 3.5 1.2 ; D 10 3.5 1.2 ; D 6 8 1.2 ; D 10 8 1.2 ; D 6 12.5 1.2 ; D 10 12.5 1.2",
             Icon::Keyboard => "R 1.5 4 13 8 ; M 4 10 12 10 ; D 4 7 0.7 ; D 6.5 7 0.7 ; D 9 7 0.7 ; D 11.5 7 0.7",
             Icon::Book => "P 8 4 2 2.5 2 13 8 14.5 ; P 8 4 14 2.5 14 13 8 14.5",
             Icon::Unplaced => "M 1.5 4 1.5 1.5 4 1.5 ; M 6 1.5 8 1.5 9.5 1.5 9.5 4 ; M 9.5 6 9.5 9.5 6 9.5 ; M 4 9.5 1.5 9.5 1.5 6 ; M 12 8 12 14.5 ; M 8.5 11.5 15 11.5",
@@ -474,6 +501,8 @@ impl Icon {
             Icon::Region => "M 2 4.5 5.5 2.5 ; M 7 1.8 8 1.5 10 2.4 ; M 11.5 3 14 4.5 14 7 ; M 14 8.5 14 10.5 12.8 11.8 ; M 11.5 13 9.5 14.5 7 14 ; M 5.5 13.5 2 12 2 10 ; M 2 8.5 2 4.5 ; R 4.5 5.5 4 2.5",
             Icon::TurnLeft => "A 8 9 5.5 200 340 ; M 5.6 5.4 2.8 7.1 1.8 4",
             Icon::TurnRight => "A 8 9 5.5 200 340 ; M 10.4 5.4 13.2 7.1 14.2 4",
+            Icon::Chain => "B 5.5 8 4 2.5 0 360 ; B 10.5 8 4 2.5 0 360",
+            Icon::EyeOff => "B 8 8 6.5 4 180 360 ; B 8 8 6.5 4 0 180 ; C 8 8 2 ; M 2.5 13.5 13.5 2.5",
         }
     }
 }
@@ -629,9 +658,22 @@ pub fn before_text(ui: &Ui, resp: &Response, icon: Icon, on: bool) {
 
 /// A button with an icon and a text beside it.
 pub fn text_button(ui: &mut Ui, icon: Icon, text: &str) -> Response {
+    text_button_key(ui, icon, text, "")
+}
+
+/// A button with an icon, a text beside it and, at its right in a weak colour, its key (as the
+/// entries of a menu show it; empty: none).
+pub fn text_button_key(ui: &mut Ui, icon: Icon, text: &str, key: &str) -> Response {
     let h = ui.spacing().interact_size.y;
-    let galley = ui.painter().layout_no_wrap(text.to_string(), egui::TextStyle::Button.resolve(ui.style()), ui.visuals().text_color());
-    let w = h + galley.size().x + ui.spacing().button_padding.x * 2.0;
+    let font = egui::TextStyle::Button.resolve(ui.style());
+    let galley = ui.painter().layout_no_wrap(text.to_string(), font.clone(), ui.visuals().text_color());
+    let key_galley = (!key.is_empty()).then(|| ui.painter().layout_no_wrap(key.to_string(), font, ui.visuals().weak_text_color()));
+    let gap = ui.spacing().item_spacing.x * 2.0;
+    let key_w = key_galley.as_ref().map_or(0.0, |g| g.size().x + gap);
+    // With a key it fills the width of its menu, which the sizing pass of the menu takes from
+    // its longest entry (review R55.8), not the most a menu may have.
+    let fill = if key.is_empty() || ui.is_sizing_pass() { 0.0 } else { ui.available_width() };
+    let w = (h + galley.size().x + key_w + ui.spacing().button_padding.x * 2.0).max(fill);
     let (rect, resp) = ui.allocate_exact_size(vec2(w, h), Sense::click());
     let enabled = ui.is_enabled();
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, text));
@@ -644,6 +686,10 @@ pub fn text_button(ui: &mut Ui, icon: Icon, text: &str) -> Response {
     paint(ui.painter(), icon_rect, icon, color);
     let text_pos = pos2(rect.min.x + h + ui.spacing().button_padding.x * 0.5, rect.center().y - galley.size().y / 2.0);
     ui.painter().galley_with_override_text_color(text_pos, galley, color);
+    if let Some(g) = key_galley {
+        let pos = pos2(rect.max.x - ui.spacing().button_padding.x - g.size().x, rect.center().y - g.size().y / 2.0);
+        ui.painter().galley_with_override_text_color(pos, g, ui.visuals().weak_text_color());
+    }
     resp.offered(text)
 }
 

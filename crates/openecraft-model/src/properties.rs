@@ -475,9 +475,11 @@ impl Library {
         fn list<T: PartialEq + std::fmt::Debug>(a: &[T], b: &[T]) -> bool {
             a.len() == b.len() && a.iter().zip(b).all(|(x, y)| one(x, y))
         }
-        let Library { properties, functions, schemes, symbol_schemes, project_defaults, replacements, project_replacements } = self;
+        let Library { families, series, properties, functions, schemes, symbol_schemes, project_defaults, replacements, project_replacements } = self;
         self == other
-            || (list(properties, &other.properties)
+            || (list(families, &other.families)
+                && one(series, &other.series)
+                && list(properties, &other.properties)
                 && list(functions, &other.functions)
                 && list(schemes, &other.schemes)
                 && one(symbol_schemes, &other.symbol_schemes)
@@ -487,13 +489,14 @@ impl Library {
     }
 
     pub fn is_empty(&self) -> bool {
-        self.properties.is_empty() && self.functions.is_empty() && self.schemes.is_empty() && self.symbol_schemes.is_empty() && self.project_defaults.is_empty() && self.replacements.is_empty() && self.project_replacements.is_empty()
+        self.families.is_empty() && self.series.is_empty() && self.properties.is_empty() && self.functions.is_empty() && self.schemes.is_empty() && self.symbol_schemes.is_empty() && self.project_defaults.is_empty() && self.replacements.is_empty() && self.project_replacements.is_empty()
     }
 
     /// The library as a file shared between projects: what is the project's own (the
-    /// values set for the whole project, its replacement tables) is left out.
+    /// values set for the whole project, its replacement tables, the product series it
+    /// takes) is left out.
     pub fn for_export(&self) -> Library {
-        Library { project_defaults: Default::default(), project_replacements: Vec::new(), ..self.clone() }
+        Library { project_defaults: Default::default(), project_replacements: Vec::new(), series: Default::default(), ..self.clone() }
     }
 
     /// Gives every property without an id the next free one of `client` ([`PropId`]), in
@@ -607,6 +610,13 @@ impl Library {
             match self.functions.iter_mut().find(|x| x.key == f.key) {
                 Some(x) => *x = f,
                 None => self.functions.push(f),
+            }
+            n += 1;
+        }
+        for f in other.families {
+            match self.families.iter_mut().find(|x| x.key == f.key) {
+                Some(x) => *x = f,
+                None => self.families.push(f),
             }
             n += 1;
         }
@@ -1936,6 +1946,8 @@ pub enum Level {
     Model,
     /// Set for the object.
     Own,
+    /// The device family of the object's device: its own value, its variant's or an option's.
+    Family,
     /// The device of a function.
     Device,
     /// The innermost region containing the object that has a value (roadmap 2.37), for
@@ -1959,8 +1971,8 @@ pub enum Level {
 /// is placed by the user on the object's page, so it comes before the symbol and the part.
 /// The symbol stays before the part, as the function definition's defaults always were. No
 /// built-in property reads the device or the page level yet. Only a setting is asked at the
-/// outer levels.
-pub const CHAIN: [Level; 9] = [Level::Own, Level::Device, Level::Region, Level::Symbol, Level::Part, Level::Page, Level::Project, Level::Outer, Level::Default];
+/// outer levels. The family of a device (its default values) comes right after the object.
+pub const CHAIN: [Level; 10] = [Level::Own, Level::Family, Level::Device, Level::Region, Level::Symbol, Level::Part, Level::Page, Level::Project, Level::Outer, Level::Default];
 
 /// The value of `key` the innermost region containing the object gives: a function by the
 /// insertion point of its symbol, a device by that of its main function.
@@ -1980,6 +1992,7 @@ fn provide(level: Level, prj: &Project, obj: &Object, d: &PropDef, key: &str) ->
         Level::Own if d.setting => crate::settings::project_value(prj, key),
         Level::Own if !d.allows(OverrideLevel::Object) => None,
         Level::Own => stored(prj, obj, key).map(|v| v.into_owned()),
+        Level::Family => family_value(prj, obj, key).map(|(v, _, _)| v),
         Level::Region if d.inherit_from_region && d.allows(OverrideLevel::Object) => region_value(prj, obj, key).map(|v| from_map(d, &v).into_owned()),
         Level::Symbol if !d.allows(OverrideLevel::Function) => None,
         // Only a project definition has defaults: without one for the key no symbol is looked for.
@@ -2080,6 +2093,8 @@ pub enum Origin {
     Stored,
     /// From the model (computed or a field).
     Model,
+    /// From the device family: its own value, its variant's or an option's.
+    Family,
     /// From the default of the function definition (the symbol level).
     FunctionDefinition,
     /// From the device of the object.
@@ -2100,6 +2115,24 @@ pub enum Origin {
     Default,
 }
 
+/// The device a device or function object belongs to (its tag).
+fn device_tag<'a>(prj: &'a Project, obj: &'a Object) -> Option<&'a str> {
+    match obj {
+        Object::Device(tag) => Some(tag),
+        Object::Function(id) => find_symbol(prj, *id).map(|(_, s)| s.tag.as_str()).filter(|t| !t.is_empty()),
+        _ => None,
+    }
+}
+
+/// The value of `key` a device or function takes from the family of its device: the
+/// value, where it comes from and the family's key.
+pub fn family_value(prj: &Project, obj: &Object, key: &str) -> Option<(String, crate::families::ValueFrom, String)> {
+    if !crate::families::sets_value(prj, key) {
+        return None;
+    }
+    crate::families::device_value(prj, device_tag(prj, obj)?, key)
+}
+
 pub fn origin(prj: &Project, obj: &Object, key: &str) -> Origin {
     get_origin(prj, obj, key).1
 }
@@ -2118,6 +2151,7 @@ fn origin_of(key: &str, level: Level) -> Origin {
     match level {
         Level::Model => Origin::Model,
         Level::Own => Origin::Stored,
+        Level::Family => Origin::Family,
         Level::Device => Origin::Device,
         Level::Region => Origin::Region,
         Level::Symbol => Origin::FunctionDefinition,

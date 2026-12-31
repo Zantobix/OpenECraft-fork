@@ -192,7 +192,7 @@ oder eines Gebäudes mit Beispielkennzeichen.
 Buchstaben der Betriebsmittelkennzeichen geschrieben werden: IEC 81346-2:2009 mit einem
 Buchstaben (`-K1` Relais, `-Q1` Schütz) oder zwei Buchstaben (`-KF1`, `-QA1`), IEC
 81346-2:2019 (`-SJ1` Taster) oder die ältere DIN 40719-2 (`-H1` Meldeleuchte). Neue
-Betriebsmittel erhalten den Code ihrer Klasse (Relais, Schütz, Sicherung, Motor …): der
+Betriebsmittel erhalten den Code ihrer Klasse (Relais, Schütz, Schmelzsicherung, Motor …): der
 in der Eigenschaft *Kennbuchstabenklasse* des Betriebsmittels gewählten, sonst der des
 Symbols seiner Hauptfunktion (ein Relais mit Hauptkontakten ist ein Schütz; ein
 Benutzersymbol hat die im Symboleditor gewählte Klasse), sonst der der Produktgruppe

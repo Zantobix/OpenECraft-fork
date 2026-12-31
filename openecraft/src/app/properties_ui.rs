@@ -17,6 +17,7 @@ impl App {
             }
             Action::EditFormat(key) => self.open_format(&key),
             Action::FormatDraft => self.open_format_of_draft(),
+            Action::EditFamily(key) => self.symed.edit_family(&key),
         }
     }
 

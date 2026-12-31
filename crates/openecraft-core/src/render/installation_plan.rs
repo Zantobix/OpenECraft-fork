@@ -215,6 +215,7 @@ fn draw(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &Page, level: u64,
         Some(k) if view.circuit_colors => Ink::Color(circuit_color(k)),
         _ => Ink::Line,
     };
+    let sym = symbol_radius(page);
     if view.connections {
         for (k, c) in circuits.iter().enumerate().filter(|(k, _)| shown.contains(k)) {
             for l in &c.legs {
@@ -223,7 +224,12 @@ fn draw(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &Page, level: u64,
                     continue;
                 }
                 let (Some(f), Some(t)) = (installation::plan_point(prj, &poses, &l.from), installation::plan_point(prj, &poses, &l.to)) else { continue };
-                let (f, t) = (map.at(f), map.at(t));
+                // At the connection points of the symbols (review R40.1).
+                let end = |tag: &str, q: [f32; 2]| match items.iter().find(|i| i.tag == tag) {
+                    Some(i) => line_end(prj, i, map.at(i.at), i.facing.map(|f| p(-f[0], -f[1])), sym),
+                    None => map.at(q),
+                };
+                let (f, t) = (end(&l.from, f), end(&l.to, t));
                 // Along the walls: first along x, then along y.
                 let corner = p(t.x, f.y);
                 d.line(f, corner, THIN, ink_of(Some(k)), true);
@@ -231,21 +237,13 @@ fn draw(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &Page, level: u64,
             }
         }
     }
-    let sym = symbol_radius(page);
     for i in &items {
         let k = circuit_of(i.item);
         let c = map.at(i.at);
         let up = i.facing.map(|f| p(-f[0], -f[1]));
         // Devices of circuits the legend does not list (in neighbouring rooms) stay black.
-        symbol_sized(d, prj, &i.symbol, c, up, ink_of(k.filter(|k| shown.contains(k))), sym);
-        if view.tags && !i.tag.is_empty() {
-            let into = up.map_or(p(0.0, 1.0), |u| p(-u.x, -u.y));
-            let reach = if up.is_some() { 2.0 * sym + 1.8 } else { sym + 1.8 };
-            let at = p(c.x + into.x * reach, c.y + into.y * reach);
-            let h = if into.x > 0.5 { Anchor::Left } else if into.x < -0.5 { Anchor::Right } else { Anchor::Center };
-            let tag = prj.structures.notation.show(&view.tag_parts.apply(&i.tag));
-            d.text(at, &tag, pt_to_mm(view.tag_size), h, VAnchor::Middle, Ink::Text);
-        }
+        symbol_filled(d, prj, (&i.symbol, &i.variant, &i.options), &i.values, c, up, ink_of(k.filter(|k| shown.contains(k))), sym);
+        write_device_lines(d, prj, view, i, c, up, sym);
         if let Some(page) = k.and_then(|k| circuits[k].page) {
             d.link(p(c.x - sym, c.y - sym), p(c.x + sym, c.y + sym), page);
         }
@@ -259,6 +257,57 @@ fn draw(d: &mut dyn Draw, prj: &Project, an: &Analysis, page: &Page, level: u64,
     let caption = format!("{} {}  -  {}", building.name, lv.name, scale);
     d.text(p(a.min.x + 8.0, a.max.y - 7.0), &caption, 3.0, Anchor::Left, VAnchor::Middle, Ink::Text);
     Some(map)
+}
+
+/// The lines written beside a device: its tag (when the page shows tags), the marks of
+/// its option values and its text.
+pub(crate) fn device_lines(prj: &Project, view: &PlanView, i: &installation::Placed) -> Vec<String> {
+    let mut out = Vec::new();
+    if view.tags && !i.tag.is_empty() {
+        out.push(prj.structures.notation.show(&view.tag_parts.apply(&i.tag)));
+    }
+    if !i.marks.is_empty() {
+        out.push(i.marks.join(" "));
+    }
+    if !i.text.is_empty() {
+        out.push(i.text.clone());
+    }
+    out
+}
+
+/// Writes the [`device_lines`] of `i` beside its symbol of radius `sym` at `c` facing `up`.
+fn write_device_lines(d: &mut dyn Draw, prj: &Project, view: &PlanView, i: &installation::Placed, c: P, up: Option<P>, sym: f32) {
+    let lines = device_lines(prj, view, i);
+    if lines.is_empty() {
+        return;
+    }
+    let into = up.map_or(p(0.0, 1.0), |u| p(-u.x, -u.y));
+    let reach = if up.is_some() { 2.0 * sym + 1.8 } else { sym + 1.8 };
+    let at = p(c.x + into.x * reach, c.y + into.y * reach);
+    let h = if into.x > 0.5 { Anchor::Left } else if into.x < -0.5 { Anchor::Right } else { Anchor::Center };
+    let size = pt_to_mm(view.tag_size);
+    for (y, text) in line_offsets(lines.len(), size, into).into_iter().zip(&lines) {
+        d.text(p(at.x, at.y + y), text, size, h, VAnchor::Middle, Ink::Text);
+    }
+}
+
+/// Vertical offsets of `n` lines of height `size` written at a point on the side
+/// `into` of a symbol: away from the symbol below or above it, centred on the point
+/// beside it.
+fn line_offsets(n: usize, size: f32, into: P) -> Vec<f32> {
+    let step = size * 1.25;
+    (0..n)
+        .map(|k| {
+            let k = k as f32;
+            if into.y > 0.5 {
+                k * step
+            } else if into.y < -0.5 {
+                -((n as f32 - 1.0) - k) * step
+            } else {
+                (k - (n as f32 - 1.0) / 2.0) * step
+            }
+        })
+        .collect()
 }
 
 /// The text of the legend line of circuit `c`: its protective device and function text.
@@ -666,6 +715,31 @@ impl Draw for Scaled<'_> {
     }
 }
 
+/// Quarter turns clockwise that bring the top of a symbol (-y) to the wall side `up`.
+fn quarter_turns(up: Option<P>) -> u8 {
+    let u = up.unwrap_or(p(0.0, -1.0));
+    if u.y.abs() >= u.x.abs() { if u.y < 0.0 { 0 } else { 2 } } else if u.x > 0.0 { 1 } else { 3 }
+}
+
+/// Where the lines of the plan end at device `i` drawn at `c` facing `up` with symbols of
+/// radius `size` (review R40.1): at the connection point of its plan symbol.
+pub fn line_end(prj: &Project, i: &installation::Placed, c: P, up: Option<P>, size: f32) -> P {
+    let Some(def) = prj.symbol(&i.symbol) else { return c };
+    let def = as_chosen(&def, &i.variant, &i.options);
+    crate::symbols::plan_points(&def, c, up, quarter_turns(up), LIBRARY_TO_PLAN * size / SYMBOL).1
+}
+
+/// A drawing with layers or rules as the variant and options chosen: the graphics, the
+/// connection points (the line stub with its rules, B1.13) and the zero point of the value
+/// (R43.7), as the schematic draws it (`symlib::variant_def`).
+fn as_chosen<'a>(def: &'a crate::symbols::SymbolDef, variant: &str, options: &[String]) -> std::borrow::Cow<'a, crate::symbols::SymbolDef> {
+    if def.layers.is_empty() && def.rules.is_empty() {
+        std::borrow::Cow::Borrowed(def)
+    } else {
+        std::borrow::Cow::Owned(crate::symlib::variant_def(def, def.key, variant, options))
+    }
+}
+
 /// Size of the symbols of the library on a plan: their 4 mm from the connection
 /// point to the middle become [`SYMBOL`] mm.
 const LIBRARY_TO_PLAN: f32 = SYMBOL / 4.0;
@@ -679,16 +753,36 @@ pub fn symbol(d: &mut dyn Draw, prj: &Project, key: &str, c: P, up: Option<P>, i
 
 /// [`symbol`] at the size `size` mm (the plan symbol's 2.4 mm by default).
 pub fn symbol_sized(d: &mut dyn Draw, prj: &Project, key: &str, c: P, up: Option<P>, ink: Ink, size: f32) {
+    symbol_layered(d, prj, (key, "", &[]), c, up, ink, size);
+}
+
+/// [`symbol_sized`] with the layers of a variant and options of a device family.
+pub fn symbol_layered(d: &mut dyn Draw, prj: &Project, symbol: (&str, &str, &[String]), c: P, up: Option<P>, ink: Ink, size: f32) {
+    symbol_filled(d, prj, symbol, &Default::default(), c, up, ink, size);
+}
+
+/// [`symbol_layered`] with the placeholders of its texts filled in from `values`.
+#[allow(clippy::too_many_arguments)]
+pub fn symbol_filled(d: &mut dyn Draw, prj: &Project, (key, variant, options): (&str, &str, &[String]), values: &std::collections::BTreeMap<String, String>, c: P, up: Option<P>, ink: Ink, size: f32) {
     let Some(def) = prj.symbol(key).or_else(|| prj.symbol("inst_junction")) else { return };
-    let u = up.unwrap_or(p(0.0, -1.0));
-    // Quarter turns clockwise that bring the top of the symbol (-y) to `u`.
-    let rot = if u.y.abs() >= u.x.abs() { if u.y < 0.0 { 0 } else { 2 } } else if u.x > 0.0 { 1 } else { 3 };
-    let k = LIBRARY_TO_PLAN * size / SYMBOL;
-    let o = match up {
-        Some(u) => p(c.x - u.x * 4.0 * k, c.y - u.y * 4.0 * k),
-        None => c,
+    let filled;
+    let def: &crate::symbols::SymbolDef = if values.is_empty() {
+        &def
+    } else {
+        let mut x = (*def).clone();
+        crate::symbols::layers::fill_texts(&mut x.prims, values);
+        for l in &mut x.layers {
+            crate::symbols::layers::fill_texts(&mut l.prims, values);
+        }
+        filled = x;
+        &filled
     };
-    let inst = SymbolInst { sym: key.to_string(), pos: p(0.0, 0.0), rot, ..Default::default() };
+    let def = as_chosen(def, variant, options);
+    let rot = quarter_turns(up);
+    let k = LIBRARY_TO_PLAN * size / SYMBOL;
+    // The zero point on the wall, an older symbol 4 mm from it (review R40.1).
+    let (o, _) = crate::symbols::plan_points(&def, c, up, rot, k);
+    let inst = SymbolInst { sym: key.to_string(), pos: p(0.0, 0.0), rot, variant: variant.into(), options: options.to_vec(), ..Default::default() };
     draw_symbol(&mut Scaled { d, o, k }, &def, &inst, ink);
 }
 

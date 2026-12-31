@@ -1,513 +1,702 @@
 use super::*;
-use openecraft_core::symbols::LabelSide;
+use arrange::{align_selection, distribute_selection, ALIGNS, DISTRIBUTES};
+use family::bodies::{self, BodyOp};
+use openecraft_core::parts::bodies::{Body, Shape};
 
-#[test]
-fn the_canvas_takes_the_room_the_window_leaves() {
-    assert_eq!(canvas_size(vec2(900.0, 700.0), 20.0), vec2(900.0, 680.0));
+/// What a command left of a stack of three elements named 0, 1, 2 (bottom first): the names
+/// bottom first and the names of the elements chosen afterwards. The same abstract result for
+/// a drawing (2D) and a model (3D), so that both can be compared.
+#[derive(Debug, PartialEq)]
+struct Outcome {
+    names: Vec<String>,
+    chosen: Vec<String>,
 }
 
-#[test]
-fn the_canvas_shrinks_to_the_room_that_is_left() {
-    assert_eq!(canvas_size(vec2(50.0, 100.0), 20.0), vec2(50.0, 80.0));
-    assert_eq!(canvas_size(vec2(-10.0, 10.0), 20.0), vec2(1.0, 1.0));
-}
-
-#[test]
-fn the_properties_widen_only_as_far_as_the_list_and_the_canvas_leave() {
-    let (min, default, max) = PROPS_WIDTH;
-    assert!((min..=max).contains(&default));
-    // Wide pane: the upper bound.
-    assert_eq!(props_max(1400.0, 8.0), max);
-    // Middle pane: the room the list (180), two spacings (16) and a usable canvas (120) leave.
-    assert_eq!(props_max(700.0, 8.0), 384.0);
-    // Narrow pane: never below the least width.
-    assert_eq!(props_max(300.0, 8.0), min);
-}
-
-#[test]
-fn a_measure_that_is_not_a_number_is_the_same_but_not_an_infinite_one() {
-    let line = |x: f32| {
-        let mut u = UserSymbol::default();
-        u.prims.push(Prim::Line { a: openecraft_core::geom::p(x, 0.0), b: openecraft_core::geom::p(1.0, 1.0), dashed: Default::default(), color: None, width: 0.0 });
-        u
-    };
-    assert!(same_symbol(&line(f32::NAN), &line(f32::NAN)));
-    for (a, b) in [(f32::NAN, f32::INFINITY), (f32::INFINITY, f32::NEG_INFINITY), (f32::NAN, f32::NEG_INFINITY), (0.0, 1.0)] {
-        assert!(!same_symbol(&line(a), &line(b)), "{a} and {b}");
-    }
-}
-
-#[test]
-fn the_copy_tree_is_built_again_only_for_another_search() {
-    // An open *Copy built-in…* menu draws the tree in every frame; it is built once per search.
+/// A drawing of three texts named 0, 1, 2 with `chosen` chosen, the command `what` run on it
+/// as the 2D drawing area runs it (after `before`, e.g. Copy before Paste).
+fn in_2d(chosen: &[usize], before: &[Do], what: Do) -> Outcome {
+    let text = |k: usize| Prim::Text { pos: p(k as f32 * 10.0, 0.0), text: k.to_string(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: Default::default(), width_factor: 1.0 };
+    let mut u = UserSymbol { prims: (0..3).map(text).collect(), ..Default::default() };
     let mut se = SymbolEditor::default();
-    let all = se.copy_tree();
-    assert!(Arc::ptr_eq(&all, &se.copy_tree()));
-    se.copy_query = "heating".into();
-    let found = se.copy_tree();
-    assert!(!Arc::ptr_eq(&all, &found));
-    assert!(Arc::ptr_eq(&found, &se.copy_tree()));
-    let count = |nodes: &[CatalogNode]| nodes.iter().map(|n| n.count).sum::<usize>();
-    assert!(count(&found) > 0 && count(&found) < count(&all));
-    assert_eq!(count(&all), symbols::library().iter().filter(|d| symbols::alias(d.key).is_none()).count(), "every built-in symbol but the aliases");
-}
-
-#[test]
-fn the_index_finds_every_built_in_symbol_as_the_library_does() {
-    for d in symbols::library() {
-        assert!(builtin_def(d.key).is_some_and(|f| std::ptr::eq(f, symbols::builtin(d.key).unwrap())), "{}", d.key);
+    se.set_selection(chosen.iter().map(|i| Hit::Prim(*i)).collect());
+    for w in before.iter().chain([&what]) {
+        run(&mut se, &mut u, *w);
     }
-    assert!(builtin_def("no such symbol").is_none());
-}
-
-/// A project with the user symbols `user:used` (placed twice) and `user:spare`, and the built-in `heater` placed once.
-fn usage_project() -> Project {
-    let mut prj = Project::default();
-    for (key, name) in [("user:used", "Used one"), ("user:spare", "Spare one")] {
-        prj.symbols.push(UserSymbol { key: key.into(), name: name.into(), library: "Plant".into(), ..Default::default() });
-    }
-    for (id, sym) in [(1, "user:used"), (2, "user:used"), (3, "heater")] {
-        prj.pages[0].symbols.push(SymbolInst { id, sym: sym.into(), ..Default::default() });
-    }
-    prj
-}
-
-fn rows(groups: &[(String, Vec<ListRow>)]) -> Vec<(&str, usize, bool)> {
-    groups.iter().flat_map(|(_, rows)| rows.iter().map(|r| (r.key.as_str(), r.count, r.builtin))).collect()
-}
-
-#[test]
-fn the_list_shows_the_placed_built_in_symbols_with_their_count() {
-    let prj = usage_project();
-    let counts = symlib::usage_counts(&prj);
-    let all = list_groups(&prj, &counts, UsageFilter::All, "");
-    assert_eq!(rows(&all), [("user:used", 2, false), ("user:spare", 0, false), ("heater", 1, true)]);
-    assert_eq!(all.last().map(|(g, _)| g.as_str()), Some(tr("Built-in symbols")));
-    assert_eq!(rows(&list_groups(&prj, &counts, UsageFilter::Used, "")), [("user:used", 2, false), ("heater", 1, true)]);
-    assert_eq!(rows(&list_groups(&prj, &counts, UsageFilter::Unused, "")), [("user:spare", 0, false)]);
-}
-
-#[test]
-fn a_built_in_symbol_leaves_the_list_with_its_last_placement() {
-    let mut prj = usage_project();
-    prj.pages[0].symbols.retain(|s| s.sym != "heater");
-    let counts = symlib::usage_counts(&prj);
-    assert!(rows(&list_groups(&prj, &counts, UsageFilter::All, "")).iter().all(|(key, ..)| *key != "heater"));
-    assert!(rows(&list_groups(&prj, &counts, UsageFilter::Unused, "")).iter().all(|(key, ..)| *key != "heater"));
-}
-
-#[test]
-fn a_copy_of_a_built_in_symbol_is_based_on_it_and_listed_as_a_project_symbol() {
-    let mut prj = usage_project();
-    let def = openecraft_core::symbols::builtin("heater").unwrap();
-    let copy = symlib::from_def(def, &prj.symbols);
-    prj.symbols.push(copy);
-    let copy = prj.symbols.last().unwrap();
-    assert_eq!(copy.based_on, "heater");
-    assert!(copy.key.starts_with("user:") && copy.key != "heater");
-    let counts = symlib::usage_counts(&prj);
-    let all = list_groups(&prj, &counts, UsageFilter::All, "");
-    let row = all.iter().flat_map(|(_, rows)| rows).find(|r| r.key == copy.key).unwrap();
-    assert!(!row.builtin);
-    assert_eq!(row.based_on, "heater");
-}
-
-#[test]
-fn the_quick_filter_keeps_the_rows_its_words_match() {
-    let prj = usage_project();
-    let counts = symlib::usage_counts(&prj);
-    assert_eq!(rows(&list_groups(&prj, &counts, UsageFilter::All, "spare")), [("user:spare", 0, false)]);
-    assert_eq!(rows(&list_groups(&prj, &counts, UsageFilter::All, "heat*")), [("heater", 1, true)]);
-    assert_eq!(rows(&list_groups(&prj, &counts, UsageFilter::All, "plant used")), [("user:used", 2, false)]);
-    assert!(list_groups(&prj, &counts, UsageFilter::Used, "spare").is_empty());
-}
-
-#[test]
-fn the_quick_filter_and_a_refused_name_are_dropped_when_the_pane_was_not_shown() {
-    let mut se = SymbolEditor::default();
-    let ctx = egui::Context::default();
-    let draft = egui::Id::unique("draft");
-    ctx.data_mut(|d| d.insert_temp(draft, NameDraft { name: "Taken".into(), until: 9.0 }));
-    se.shown(&ctx, 10);
-    se.list_query = "heat".into();
-    se.shown(&ctx, 11);
-    assert_eq!(se.list_query, "heat", "kept while the pane is drawn in every frame");
-    se.shown(&ctx, 11);
-    assert_eq!(se.list_query, "heat", "kept when drawn twice in a frame");
-    se.shown(&ctx, 15);
-    assert!(se.list_query.is_empty(), "emptied after frames without the pane");
-    assert!(ctx.data_mut(|d| d.get_temp::<NameDraft>(draft)).is_none(), "a name not taken over is dropped with it");
-}
-
-#[test]
-fn a_name_another_symbol_has_is_told() {
-    let prj = usage_project();
-    let mut u = prj.symbols[1].clone();
-    assert!(!name_taken(&prj, &u), "its own name");
-    u.name = " Used one ".into();
-    assert!(name_taken(&prj, &u));
-}
-
-#[test]
-fn a_name_is_unique_in_its_library_only() {
-    let prj = usage_project();
-    let mut u = prj.symbols[1].clone();
-    u.name = "Used one".into();
-    assert!(name_taken(&prj, &u));
-    u.library = "Other".into();
-    assert!(!name_taken(&prj, &u), "another library may have the name");
-}
-
-#[test]
-fn what_stays_drawn_with_the_built_in_symbol_is_told() {
-    let mut done = openecraft_core::ops::CopiedForAll { key: "user:heater".into(), drawn: 2, ..Default::default() };
-    assert_eq!(left_message(&done, None), None);
-    done.locked = 1;
-    done.held = 3;
-    let told = left_message(&done, None).unwrap();
-    assert!(told.contains(&tr_fmt!("{} on released pages were left as they are", 1)), "{told}");
-    assert!(told.contains(&tr_fmt!("{} on pages locked by other users were left as they are", 3)), "{told}");
-}
-
-#[test]
-fn delete_removes_the_whole_group_and_else_the_element_under_the_pointer() {
-    let line = |x: f32| Prim::Line { a: openecraft_core::geom::p(x, 0.0), b: openecraft_core::geom::p(x + 1.0, 0.0), dashed: Default::default(), color: None, width: 0.0 };
-    let symbol = || UserSymbol {
-        prims: vec![line(0.0), line(2.0), line(4.0)],
-        pins: vec![UserPin { pos: openecraft_core::geom::p(9.0, 9.0), ..Default::default() }, UserPin { pos: openecraft_core::geom::p(8.0, 8.0), ..Default::default() }],
-        ..Default::default()
-    };
-    let mut u = symbol();
-    let mut se = SymbolEditor { group: vec![Hit::Prim(0), Hit::Prim(2), Hit::Pin(0)], hit: Some(Hit::Prim(0)), ..Default::default() };
-    delete_hit(&mut se, &mut u);
-    assert_eq!(u.prims.len(), 1);
-    assert_eq!(u.prims[0].clone(), line(2.0));
-    assert_eq!(u.pins.len(), 1);
-    assert!(se.group.is_empty() && se.hit.is_none());
-
-    let mut u = symbol();
-    let mut se = SymbolEditor { hit: Some(Hit::Prim(1)), ..Default::default() };
-    delete_hit(&mut se, &mut u);
-    assert_eq!(u.prims.len(), 2);
-    assert_eq!(u.pins.len(), 2);
-}
-
-#[test]
-fn paste_adds_the_copied_elements_centred_on_the_pointer_and_selects_them() {
-    let line = Prim::Line { a: openecraft_core::geom::p(0.0, 0.0), b: openecraft_core::geom::p(2.0, 0.0), dashed: Default::default(), color: None, width: 0.0 };
-    let mut u = UserSymbol { prims: vec![line.clone()], ..Default::default() };
-    let mut se = SymbolEditor { clip: Some(UserSymbol { prims: vec![line.clone()], ..Default::default() }), ..Default::default() };
-    paste(&mut se, &mut u, Some(openecraft_core::geom::p(50.0, 50.0)));
-    assert_eq!(u.prims.len(), 2);
-    assert_eq!(se.group, vec![Hit::Prim(1)]);
-    let c = symlib::hit_bounds(&u, Hit::Prim(1)).expect("pasted line").center();
-    assert_eq!((c.x, c.y), (50.0, 50.0));
-    assert_eq!(u.prims[0], line, "the original stays where it was");
-}
-
-#[test]
-fn copy_takes_the_selection_and_nothing_when_it_is_empty() {
-    let line = Prim::Line { a: openecraft_core::geom::p(0.0, 0.0), b: openecraft_core::geom::p(2.0, 0.0), dashed: Default::default(), color: None, width: 0.0 };
-    let u = UserSymbol { prims: vec![line.clone(), line], ..Default::default() };
-    let mut se = SymbolEditor::default();
-    copy_selection(&mut se, &u);
-    assert!(se.clip.is_none(), "nothing selected, nothing copied");
-    se.group = vec![Hit::Prim(1)];
-    copy_selection(&mut se, &u);
-    assert_eq!(se.clip.map(|c| c.prims.len()), Some(1));
-}
-
-#[test]
-fn the_snap_check_box_turns_snapping_off_for_the_editor() {
-    let q = openecraft_core::geom::p(1.3, 2.7);
-    let mut se = SymbolEditor::default();
-    assert_eq!(se.snapped(q, 1.0), openecraft_core::geom::p(1.0, 3.0));
-    se.snap = false;
-    assert_eq!(se.snapped(q, 1.0), q);
-}
-
-#[test]
-fn a_group_moves_as_one() {
-    let line = |x: f32| Prim::Line { a: openecraft_core::geom::p(x, 0.0), b: openecraft_core::geom::p(x + 1.0, 0.0), dashed: Default::default(), color: None, width: 0.0 };
-    let mut u = UserSymbol { prims: vec![line(0.0), line(10.0), line(20.0)], pins: vec![UserPin { pos: openecraft_core::geom::p(5.0, 5.0), ..Default::default() }], ..Default::default() };
-    let group = [Hit::Prim(0), Hit::Prim(1), Hit::Pin(0)];
-    translate_group(&mut u, &group, openecraft_core::geom::p(2.0, -1.0));
-    assert_eq!(symlib::hit_bounds(&u, Hit::Prim(0)).map(|b| b.min.x), Some(2.0));
-    assert_eq!(symlib::hit_bounds(&u, Hit::Prim(1)).map(|b| b.min.x), Some(12.0));
-    assert_eq!(u.pins[0].pos, openecraft_core::geom::p(7.0, 4.0));
-    assert_eq!(symlib::hit_bounds(&u, Hit::Prim(2)).map(|b| b.min.x), Some(20.0), "not selected: stays");
-}
-
-#[test]
-fn length_of_several_lines_is_set_on_each_and_keeps_its_start() {
-    let line = |x: f32, len: f32| Prim::Line { a: openecraft_core::geom::p(x, 0.0), b: openecraft_core::geom::p(x + len, 0.0), dashed: Default::default(), color: None, width: 0.0 };
-    let mut u = UserSymbol { prims: vec![line(0.0, 2.0), line(10.0, 5.0)], ..Default::default() };
-    for prim in &mut u.prims {
-        symbol_grips::set_length(prim, 4.0);
-    }
-    assert_eq!(u.prims[0], line(0.0, 4.0));
-    assert_eq!(u.prims[1], line(10.0, 4.0));
-}
-
-#[test]
-fn pasted_connection_points_get_free_designations_keep_their_settings_and_stay_on_the_grid() {
-    let p = openecraft_core::geom::p;
-    let mut u = UserSymbol {
-        pins: vec![UserPin { pos: p(0.0, 0.0), label: "1".into(), internal: false, ..Default::default() }, UserPin { pos: p(4.0, 0.0), label: "2".into(), internal: false, ..Default::default() }],
-        bridges: vec![(0, 1)],
-        ..Default::default()
-    };
-    u.pin_directions.insert(0, 5);
-    u.pin_label_sides.insert(1, LabelSide::Left);
-    let mut se = SymbolEditor { group: vec![Hit::Pin(0), Hit::Pin(1)], hit: Some(Hit::Pin(1)), ..Default::default() };
-    assert!(copy_selection(&mut se, &u));
-    paste(&mut se, &mut u, Some(p(21.0, 9.0)));
-    let labels: Vec<&str> = u.pins.iter().map(|x| x.label.as_str()).collect();
-    assert_eq!(labels, ["1", "2", "3", "4"], "no designation twice");
-    assert_eq!((u.pins[2].pos, u.pins[3].pos), (p(20.0, 8.0), p(24.0, 8.0)), "moved by whole steps of the 4 mm grid");
-    assert_eq!(u.pin_directions.get(&2), Some(&5));
-    assert_eq!(u.pin_label_sides.get(&3), Some(&LabelSide::Left));
-    assert!(u.bridges.contains(&(2, 3)), "{:?}", u.bridges);
-    assert_eq!(se.group, vec![Hit::Pin(2), Hit::Pin(3)]);
-}
-
-#[test]
-fn a_copy_goes_through_the_clipboard_text_and_other_texts_paste_nothing() {
-    let p = openecraft_core::geom::p;
-    let clip = UserSymbol {
-        prims: vec![Prim::Line { a: p(0.0, 0.0), b: p(2.0, 0.0), dashed: true.into(), color: None, width: 0.0 }],
-        pins: vec![UserPin { pos: p(4.0, 4.0), label: "7".into(), internal: false, ..Default::default() }],
-        ..Default::default()
-    };
-    let back = clip_from_text(&clip_text(&clip)).expect("own text");
-    assert_eq!((back.prims, back.pins), (clip.prims, clip.pins));
-    assert!(clip_from_text("hello").is_none());
-    assert!(clip_from_text("").is_none());
-}
-
-#[test]
-fn another_symbol_starts_without_a_selection_and_lost_elements_leave_it() {
-    let mut se = SymbolEditor { sel: Some("A".into()), group: vec![Hit::Prim(0), Hit::Prim(3), Hit::Pin(0)], hit: Some(Hit::Prim(3)), ..Default::default() };
-    se.show_symbol(Some("A".into()));
-    assert_eq!(se.group.len(), 3, "the same symbol keeps its selection");
-    let line = Prim::Line { a: openecraft_core::geom::p(0.0, 0.0), b: openecraft_core::geom::p(1.0, 0.0), dashed: Default::default(), color: None, width: 0.0 };
-    se.keep_valid(&UserSymbol { prims: vec![line], ..Default::default() });
-    assert_eq!((se.group.clone(), se.hit), (vec![Hit::Prim(0)], None), "an undo took the others away");
-    se.show_symbol(Some("B".into()));
-    assert!(se.group.is_empty() && se.hit.is_none());
-}
-
-#[test]
-fn a_group_with_a_connection_point_is_dragged_in_steps_of_their_grid() {
-    let mut se = SymbolEditor { hit: Some(Hit::Prim(0)), ..Default::default() };
-    assert_eq!(drag_step(&se), DRAW_SNAP);
-    se.group = vec![Hit::Prim(0), Hit::Pin(0)];
-    assert_eq!(drag_step(&se), GRID);
-}
-
-/// Clicks the points with the tool, the pointer exactly at each.
-fn draw(tool: SymTool, clicks: &[(f32, f32)]) -> (SymbolEditor, UserSymbol) {
-    let (mut se, mut u) = (SymbolEditor::default(), UserSymbol::default());
-    se.set_tool(tool);
-    for &(x, y) in clicks {
-        se.add_point(&mut u, p(x, y), p(x, y));
-    }
-    (se, u)
-}
-
-#[test]
-fn a_polyline_ends_open_or_closes_at_its_first_point() {
-    let corners = [(0.0, 0.0), (4.0, 0.0), (4.0, 0.0), (4.0, 3.0)];
-    let (mut se, mut u) = draw(SymTool::Polyline, &corners);
-    assert!(u.prims.is_empty());
-    se.finish_polyline(&mut u, false);
-    assert!(matches!(&u.prims[..], [Prim::Poly { pts, closed: false, fill: false, .. }] if pts.len() == 3), "{:?}", u.prims);
-    assert_eq!((se.hit, se.points.len()), (Some(Hit::Prim(0)), 0));
-    let (se, u) = draw(SymTool::Polyline, &[&corners[..], &[(0.0, 0.0)]].concat());
-    assert!(matches!(&u.prims[..], [Prim::Poly { pts, closed: true, .. }] if pts.len() == 3) && se.points.is_empty());
-    // Two points are a line, one is nothing.
-    let (mut se, mut u) = draw(SymTool::Polyline, &corners[..2]);
-    se.finish_polyline(&mut u, false);
-    assert!(matches!(&u.prims[..], [Prim::Line { .. }]));
-    let (mut se, mut u) = draw(SymTool::Polyline, &corners[..1]);
-    se.finish_polyline(&mut u, false);
-    assert!(u.prims.is_empty() && se.points.is_empty());
-}
-
-#[test]
-fn arcs_and_semicircles_take_three_clicks() {
-    let (se, u) = draw(SymTool::Arc, &[(-2.0, 0.0), (2.0, 0.0), (0.0, 1.0)]);
-    assert!(matches!(&u.prims[..], [Prim::Poly { pts, closed: false, .. }] if pts.iter().any(|q| q.dist(p(0.0, 1.0)) < 1e-3)) && se.points.is_empty());
-    let (_, u) = draw(SymTool::HalfCircle, &[(-2.0, 0.0), (2.0, 0.0), (1.0, 0.5)]);
-    assert!(matches!(&u.prims[..], [Prim::Poly { pts, .. }] if pts.iter().any(|q| q.dist(p(0.0, 2.0)) < 1e-3)));
-    // A third point on the line of the others gives no arc; the next click still does.
-    let (mut se, mut u) = draw(SymTool::Arc, &[(-2.0, 0.0), (2.0, 0.0), (1.0, 0.0)]);
-    assert_eq!((u.prims.len(), se.points.len()), (0, 2));
-    se.add_point(&mut u, p(0.0, -1.0), p(0.0, -1.0));
-    assert_eq!(u.prims.len(), 1);
-    // Esc drops the points first, then the tool.
-    let (mut se, _) = draw(SymTool::Arc, &[(0.0, 0.0)]);
-    se.cancel();
-    assert_eq!((se.points.len(), se.tool), (0, SymTool::Arc));
-    se.cancel();
-    assert_eq!(se.tool, SymTool::Select);
-}
-
-#[test]
-fn the_polygon_tool_closes_what_the_polyline_tool_leaves_open() {
-    let p = openecraft_core::geom::p;
-    for (tool, closes) in [(SymTool::Polyline, false), (SymTool::Polygon, true)] {
-        for on_first in [false, true] {
-            let mut se = SymbolEditor { tool, ..Default::default() };
-            let mut u = UserSymbol { prims: Vec::new(), ..Default::default() };
-            let corners = [p(0.0, 0.0), p(4.0, 0.0), p(4.0, 4.0)];
-            for q in corners {
-                se.add_point(&mut u, q, q);
-            }
-            if on_first {
-                se.add_point(&mut u, corners[0], corners[0]);
-            } else {
-                se.finish_polyline(&mut u, false);
-            }
-            assert!(matches!(u.prims.as_slice(), [Prim::Poly { pts, closed, .. }] if pts[..] == corners && *closed == (closes || on_first)), "{:?}", u.prims);
-            assert!(se.points.is_empty());
-        }
+    let name = |prim: &Prim| if let Prim::Text { text, .. } = prim { text.clone() } else { String::new() };
+    let mut sel: Vec<usize> = se.selection().iter().filter_map(|h| if let Hit::Prim(i) = h { Some(*i) } else { None }).collect();
+    sel.sort_unstable();
+    Outcome {
+        names: u.prims.iter().map(name).collect(),
+        chosen: sel.iter().filter_map(|i| u.prims.get(*i).map(name)).collect(),
     }
 }
 
-#[test]
-fn every_tool_has_an_icon_and_a_name_of_its_own() {
-    let tools: Vec<_> = SymTool::GROUPS.iter().copied().flatten().collect();
-    for (i, a) in tools.iter().enumerate() {
-        assert!(tools[i + 1..].iter().all(|b| a.0 != b.0 && a.1 != b.1 && a.2 != b.2), "{a:?}");
-    }
-    assert_eq!(tools.len(), 15);
+/// The same with a model of three bodies named 0, 1, 2, the command run as the 3D drawing area
+/// runs it: the change of the bodies the table gives (`None`: the command is not a change of
+/// the bodies there).
+fn in_3d(chosen: &[usize], before: &[Do], what: Do) -> Result<Outcome, String> {
+    let list: Vec<Body> = (0..3).map(|k| Body { name: k.to_string(), ..Body::new(Shape::Box { size: [10.0, 10.0, 10.0] }) }).collect();
+    let (list, now) = editor_3d(list, chosen, before, what)?;
+    Ok(Outcome { names: list.iter().map(|b| b.name.clone()).collect(), chosen: now.iter().filter_map(|i| list.get(*i).map(|b| b.name.clone())).collect() })
 }
 
-#[test]
-fn a_reordered_selection_stays_selected() {
-    let circle = |r: f32| Prim::Circle { c: P::default(), r, fill: true, color: None, width: 0.0, dashed: Default::default(), paint: Default::default() };
-    let mut u = UserSymbol { prims: vec![circle(1.0), circle(2.0), circle(3.0)], ..Default::default() };
-    let mut se = SymbolEditor { group: vec![Hit::Prim(1), Hit::Prim(0), Hit::Pin(0)], hit: Some(Hit::Prim(0)), ..Default::default() };
-    reorder_selection(&mut se, &mut u, symlib::Order::Front);
-    assert_eq!(u.prims, [circle(3.0), circle(1.0), circle(2.0)]);
-    assert_eq!((se.group, se.hit), (vec![Hit::Prim(2), Hit::Prim(1), Hit::Pin(0)], Some(Hit::Prim(1))));
-}
-
-#[test]
-fn a_selected_graphic_keeps_its_colour_and_its_place_in_the_order() {
-    fn circles(shape: &egui::Shape, out: &mut Vec<(egui::Color32, egui::Color32)>) {
-        match shape {
-            egui::Shape::Vec(all) => all.iter().for_each(|s| circles(s, out)),
-            // The grips are smaller.
-            egui::Shape::Circle(c) if c.radius > 20.0 => out.push((c.fill, c.stroke.color)),
-            _ => {}
-        }
-    }
-    let circle = |x: f32, color| Prim::Circle { c: P { x, y: 0.0 }, r: 4.0, fill: true, color: Some(color), width: 0.0, dashed: Default::default(), paint: Default::default() };
-    let drawn = |hit: Option<Hit>| {
-        let mut u = UserSymbol { prims: vec![circle(0.0, [200, 30, 30]), circle(2.0, [0, 80, 200])], ..Default::default() };
-        let mut se = SymbolEditor { hit, group: hit.into_iter().collect(), ..Default::default() };
-        let mut out = egui::Context::default().run_ui(egui::RawInput::default(), |ui| canvas(ui, &mut se, &mut u, vec2(600.0, 400.0)));
-        out.textures_delta.clear();
-        let mut all = Vec::new();
-        out.shapes.iter().for_each(|s| circles(&s.shape, &mut all));
-        all
-    };
-    let plain = drawn(None);
-    assert!(plain.len() >= 2, "{plain:?}");
-    assert_eq!(drawn(Some(Hit::Prim(0))), plain);
-}
-
-#[test]
-fn a_text_is_taken_anywhere_on_what_it_shows() {
-    let block = PropertyBlock {
-        rows: vec![BlockRow::Text("Main contactor".into()), BlockRow::Property("part.number".into())],
-        pos: p(0.0, 20.0), step: p(0.0, 3.0), size: 2.5, anchor: Anchor::Left, angle: 0.0, align: BlockAlign::Start, color: None,
-    };
-    let field = Prim::Field { pos: p(0.0, 0.0), size: 2.5, anchor: Anchor::Left, kind: FieldKind::FunctionText, angle: Some(90.0) };
-    let line = Prim::Line { a: p(-5.0, 20.0), b: p(40.0, 20.0), dashed: Default::default(), color: None, width: 0.0 };
-    let u = UserSymbol {
-        prims: vec![field, Prim::PropertyBlock(block), line],
-        pins: vec![UserPin { pos: p(12.0, 40.0), ..Default::default() }],
-        default_function_text: "Conveyor".into(),
-        ..Default::default()
-    };
-    for (owner, field) in text_fields::symbol::fields(&u.prims, &symbol_preview(&u)).iter().enumerate() {
-        let (start, end) = ((field.corners[0] + field.corners[3]) * 0.5, (field.corners[1] + field.corners[2]) * 0.5);
-        assert!(start.dist(end) > 8.0, "{field:?}");
-        // From its first to its last letter, also where a line runs through it.
-        for k in [0.05, 0.5, 0.95] {
-            assert_eq!(element_at(&u, start + (end - start) * k, 0.1), Some(Hit::Prim(owner)), "{k} {}", field.text);
-        }
-    }
-    assert_eq!(element_at(&u, p(38.0, 20.0), 0.1), Some(Hit::Prim(2)));
-    assert_eq!(element_at(&u, p(12.0, 40.0), 0.1), Some(Hit::Pin(0)));
-    assert_eq!(element_at(&u, p(80.0, 80.0), 0.1), None);
-}
-
-#[test]
-fn the_element_under_the_pointer_is_highlighted_until_it_is_selected() {
-    let frames = |group: Vec<Hit>, at: Option<P>| {
-        let line = Prim::Line { a: p(-8.0, 0.0), b: p(8.0, 0.0), dashed: Default::default(), color: None, width: 0.0 };
-        let mut u = UserSymbol { prims: vec![line], ..Default::default() };
-        let mut se = SymbolEditor { hit: group.last().copied(), group, ..Default::default() };
-        let ctx = egui::Context::default();
-        let mut frame = |events| {
-            let mut out = ctx.run_ui(egui::RawInput { events, ..Default::default() }, |ui| canvas(ui, &mut se, &mut u, vec2(600.0, 400.0)));
-            out.textures_delta.clear();
-            out.shapes.into_iter().map(|s| s.shape).collect::<Vec<_>>()
+/// The bodies `list` with `chosen` chosen after the commands `before` and `what` as the 3D
+/// drawing area runs them, and the bodies chosen afterwards (bottom first).
+fn editor_3d(mut list: Vec<Body>, chosen: &[usize], before: &[Do], what: Do) -> Result<(Vec<Body>, Vec<usize>), String> {
+    let mut now = chosen.to_vec();
+    let mut clip = Vec::new();
+    for w in before.iter().chain([&what]) {
+        let Some(op) = BodyOp::of_all_with(*w, &now, &list, &mut clip) else { return Err(format!("{w:?} is no command on the bodies in 3D")) };
+        let ops = match op {
+            BodyOp::Many(ops) => ops,
+            op => vec![op],
         };
-        // The line runs through the middle of the canvas.
-        let drawn = frame(Vec::new());
-        let middle = drawn.iter().filter_map(|s| if let egui::Shape::LineSegment { points: [a, b], .. } = s { Some((*a, *b)) } else { None }).next_back().map(|(a, b)| a + (b - a) * 0.5);
-        let pos = at.map_or(middle.unwrap(), |q| pos2(q.x, q.y));
-        frame(vec![egui::Event::PointerMoved(pos)]);
-        frame(Vec::new()).iter().filter(|s| matches!(s, egui::Shape::Path(path) if path.closed && path.points.len() == 4)).count()
-    };
-    let nothing = frames(Vec::new(), Some(p(20.0, 60.0)));
-    assert_eq!(frames(Vec::new(), None), nothing + 1);
-    assert_eq!(frames(vec![Hit::Prim(0)], None), frames(vec![Hit::Prim(0)], Some(p(20.0, 60.0))));
-}
-
-#[test]
-fn a_retired_symbol_stays_in_the_list_and_is_marked() {
-    let mut prj = usage_project();
-    prj.symbols.iter_mut().for_each(|u| u.retired = u.key == "user:used");
-    let counts = symlib::usage_counts(&prj);
-    let all = list_groups(&prj, &counts, UsageFilter::All, "");
-    let marked: Vec<_> = all.iter().flat_map(|(_, rows)| rows).map(|r| (r.key.as_str(), r.retired)).collect();
-    assert_eq!(marked, [("user:used", true), ("user:spare", false), ("heater", false)]);
-}
-
-#[test]
-fn deleting_a_symbol_parts_name_lists_them_and_asks_first() {
-    use crate::test_steps::{click, no_step, one_step};
-    use openecraft_core::parts::{FunctionTemplate, Part};
-    let ctx = egui::Context::default();
-    let mut prj = openecraft_core::sample::demo_project();
-    prj.symbols.clear();
-    prj.symbols.push(UserSymbol { key: "user:a".into(), name: "Pump".into(), ..Default::default() });
-    for n in 1..=12 {
-        let function = FunctionTemplate { symbol: "user:a".into(), ..Default::default() };
-        prj.parts.push(Part { number: format!("T.{n}"), functions: vec![function], ..Default::default() });
+        // What is put in goes after the highest body chosen.
+        now = bodies::apply_many(&mut list, &ops, now.iter().max().copied());
     }
-    let mut session = Session::new(prj, None);
-    let mut se = SymbolEditor::default();
-    let step = no_step(&mut session, |s| {
-        let mut pane = |text: &str| click(&ctx, text, |ui| symbol_editor_pane(s, &mut se, &mut Default::default(), &[], ui));
-        pane("Delete");
-        // `click` fails when the text is not drawn: the first part, the last one shown and the rest.
-        for text in ["T.1: Function 1", "T.10: Function 1", "and 2 more parts"] {
-            pane(text);
+    now.sort_unstable();
+    Ok((list, now))
+}
+
+/// T2 of the cross-check after R55 (B8.1, B13.1): every command of the table that both views
+/// offer does the same to the stack and the choice in 2D and in 3D. The loop runs over the
+/// table, so a new command is in it at once; the clipboard is run as it is used (Copy or Cut,
+/// then Paste).
+#[test]
+fn every_command_does_the_same_in_2d_and_3d() {
+    let mut failed = Vec::new();
+    for d in commands::COMMANDS.iter().filter(|d| d.missing(false).is_none() && d.missing(true).is_none()) {
+        let before: &[Do] = if d.cmd == Do::Paste { &[Do::Copy] } else { &[] };
+        for chosen in [vec![0], vec![1], vec![0, 1], vec![2]] {
+            let flat = in_2d(&chosen, before, d.cmd);
+            match in_3d(&chosen, before, d.cmd) {
+                Ok(spatial) if spatial == flat => {}
+                Ok(spatial) => failed.push(format!("{:?} on {chosen:?}: 2D {flat:?}, 3D {spatial:?}", d.cmd)),
+                Err(e) => failed.push(format!("{:?} on {chosen:?}: {e}", d.cmd)),
+            }
         }
-        pane("Cancel");
-        assert!(se.delete_ask.is_none());
-        click(&ctx, "Delete", |ui| symbol_editor_pane(s, &mut se, &mut Default::default(), &[], ui));
-        click(&ctx, "Delete", |ui| delete_ask(&s.prj, &mut se, ui.ctx())).expect("confirmed")
-    });
-    assert!(se.delete_ask.is_none());
-    let parts = session.prj.parts.clone();
-    one_step(&mut session, "remove_user_symbol", |s| symbol_step(s, &mut se, step));
-    assert!(session.prj.symbols.is_empty() && session.prj.parts == parts);
+    }
+    assert!(failed.is_empty(), "{} commands differ between 2D and 3D:\n{}", failed.len(), failed.join("\n"));
+}
+
+/// T2, the way (B7, B8 after the check of the evidence BELEG_DRIFT_TV2): every command of the
+/// table that is a command of the stack gives in 2D and in 3D exactly what
+/// `openecraft_parts::stack::run` gives on the store of the view (`Drawn`, `Bodies`), with the
+/// keys, the names and the groups – not only the same order. A model with a group of two in
+/// the middle, a drawing with named elements.
+#[test]
+fn every_command_of_the_stack_takes_the_way_of_the_stack() {
+    use openecraft_core::families::commands::Bodies;
+    use openecraft_core::symlib::selection::Drawn;
+    let model = || -> Vec<Body> { ["a", "b", "c", "d"].iter().enumerate().map(|(k, n)| Body { name: n.to_string(), id: format!("k{k}"), group: if (1..3).contains(&k) { "g".into() } else { String::new() }, ..Body::new(Shape::Box { size: [10.0, 10.0, 10.0] }) }).collect() };
+    let text = |k: usize| Prim::Text { pos: p(k as f32 * 10.0, 0.0), text: k.to_string(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: Default::default(), width_factor: 1.0 };
+    let drawing = || UserSymbol { prims: (0..4).map(text).collect(), ids: (0..4).map(|k| format!("e{k}")).collect(), ..Default::default() };
+    let mut failed = Vec::new();
+    let mut seen = 0;
+    for d in commands::COMMANDS.iter().filter(|d| d.missing(false).is_none() && d.missing(true).is_none()) {
+        let Some(op) = stack_op(d.cmd) else { continue };
+        seen += 1;
+        let before: &[Do] = if d.cmd == Do::Paste { &[Do::Copy] } else { &[] };
+        for chosen in [vec![0], vec![1], vec![2], vec![1, 2], vec![0, 1], vec![3]] {
+            let ops: Vec<_> = before.iter().filter_map(|w| stack_op(*w)).chain([op]).collect();
+            // 3D
+            let mut want = model();
+            let mut now = chosen.clone();
+            let mut clip = Vec::new();
+            for o in &ops {
+                now = openecraft_parts::stack::run(&mut Bodies(&mut want), *o, &now, &mut clip);
+            }
+            now.sort_unstable();
+            match editor_3d(model(), &chosen, before, d.cmd) {
+                Ok(got) if got == (want.clone(), now.clone()) => {}
+                Ok((list, sel)) => failed.push(format!("3D {:?} on {chosen:?}: editor {:?} {sel:?}, stack {:?} {now:?}", d.cmd, list.iter().map(|b| (&b.name, &b.id, &b.group)).collect::<Vec<_>>(), want.iter().map(|b| (&b.name, &b.id, &b.group)).collect::<Vec<_>>())),
+                Err(e) => failed.push(format!("3D {:?} on {chosen:?}: {e}", d.cmd)),
+            }
+            // 2D
+            let mut want = drawing();
+            let mut now = chosen.clone();
+            let mut clip = Vec::new();
+            for o in &ops {
+                now = openecraft_parts::stack::run(&mut Drawn(&mut want), *o, &now, &mut clip);
+            }
+            now.sort_unstable();
+            let mut got = drawing();
+            let mut se = SymbolEditor::default();
+            se.set_selection(chosen.iter().map(|i| Hit::Prim(*i)).collect());
+            for w in before.iter().chain([&d.cmd]) {
+                run(&mut se, &mut got, *w);
+            }
+            let mut sel: Vec<usize> = se.selection().iter().filter_map(|h| if let Hit::Prim(i) = h { Some(*i) } else { None }).collect();
+            sel.sort_unstable();
+            if (&got.prims, &got.ids, &sel) != (&want.prims, &want.ids, &now) {
+                failed.push(format!("2D {:?} on {chosen:?}: editor {:?} {sel:?}, stack {:?} {now:?}", d.cmd, got.ids, want.ids));
+            }
+        }
+    }
+    assert!(seen >= 8, "only {seen} commands of the stack in the table");
+    assert!(failed.is_empty(), "{} commands go another way than the stack:\n{}", failed.len(), failed.join("\n"));
+}
+
+/// T4 over the editor (B7.6): after every command of the table on the bodies of a stored family
+/// with a group of two in the middle, the family is in a valid state – a group lies together,
+/// every body has a key of its own (the command line has its part in the tests of the
+/// commands on families).
+#[test]
+fn every_command_of_the_editor_leaves_a_valid_state() {
+    use openecraft_core::families;
+    let mut prj = Project::default();
+    let k = families::new_from(&mut prj, "socket.schuko", false).unwrap();
+    let mut f = families::editable(families::get(&prj, &k).unwrap());
+    f.groups.push(openecraft_core::model::families::BodyGroup { key: "g".into(), name: "G".into(), ..Default::default() });
+    families::define(&mut prj, f).unwrap();
+    let mut list: Vec<Body> = ["a", "b", "c", "d"].iter().map(|n| Body { name: n.to_string(), ..Body::new(Shape::Box { size: [10.0, 10.0, 10.0] }) }).collect();
+    list[1].group = "g".into();
+    list[2].group = "g".into();
+    families::set_bodies(&mut prj, &k, list).unwrap();
+    assert!(families::commands::invariants(&prj, &k).is_empty(), "{:?}", families::commands::invariants(&prj, &k));
+    let mut failed = Vec::new();
+    for d in commands::COMMANDS.iter().filter(|d| d.missing(true).is_none()) {
+        let before: &[Do] = if d.cmd == Do::Paste { &[Do::Copy] } else { &[] };
+        for chosen in [vec![0], vec![1], vec![2], vec![1, 2], vec![0, 1], vec![3], vec![0, 3]] {
+            let Ok((list, _)) = editor_3d(families::bodies_of(&prj, &k), &chosen, before, d.cmd) else { continue };
+            let mut after = prj.clone();
+            families::set_bodies(&mut after, &k, list).unwrap();
+            let wrong = families::commands::invariants(&after, &k);
+            if !wrong.is_empty() {
+                failed.push(format!("{:?} on {chosen:?}: {wrong:?}", d.cmd));
+            }
+        }
+    }
+    assert!(failed.is_empty(), "{} commands leave an invalid state:\n{}", failed.len(), failed.join("\n"));
+}
+
+/// T2 and T4 over the other ways of the editor to change the stack of the bodies (check of the
+/// evidence after P11d, finding (a)): the key Delete in 3D (`deleted_all`, `deleted_whole_all`)
+/// gives what the command Delete of the stack gives on `Bodies`; putting a body into a group or
+/// out of it and adding a body leave a valid state (a group lies together, B7.6), and a body put
+/// into a group lies over the others of it (B7.2).
+#[test]
+fn every_way_of_the_editor_to_change_the_bodies_takes_the_stack() {
+    use openecraft_core::families;
+    let mut prj = Project::default();
+    let k = families::new_from(&mut prj, "socket.schuko", false).unwrap();
+    let mut f = families::editable(families::get(&prj, &k).unwrap());
+    for g in ["g", "h"] {
+        f.groups.push(openecraft_core::model::families::BodyGroup { key: g.into(), name: g.to_uppercase(), ..Default::default() });
+    }
+    families::define(&mut prj, f).unwrap();
+    // a, then b, c, d in group g, then e in group h.
+    let mut list: Vec<Body> = ["a", "b", "c", "d", "e"].iter().map(|n| Body { name: n.to_string(), ..Body::new(Shape::Box { size: [10.0, 10.0, 10.0] }) }).collect();
+    for b in &mut list[1..4] {
+        b.group = "g".into();
+    }
+    list[4].group = "h".into();
+    families::set_bodies(&mut prj, &k, list).unwrap();
+    let seen = |p: &Project| families::bodies_of(p, &k).iter().map(|b| (b.name.clone(), b.group.clone())).collect::<Vec<_>>();
+    let mut failed = Vec::new();
+    for chosen in [vec![0], vec![2], vec![1, 3], vec![4], vec![0, 2, 4]] {
+        let mut want = prj.clone();
+        let mut list = families::bodies_of(&prj, &k);
+        families::commands::run_on_bodies(&mut list, families::commands::Op::Delete, &chosen, &mut Vec::new());
+        families::set_bodies(&mut want, &k, list).unwrap();
+        for (way, own) in [("Del", bodies::deleted_all(&prj, &k, &Row::Base, &chosen)), ("Del entirely", bodies::deleted_whole_all(&prj, &k, &chosen))] {
+            let mut after = prj.clone();
+            family::apply_family(&mut after, &mut SymbolEditor::default(), &k, family::Edit::Family(Box::new(own.unwrap()))).unwrap();
+            if seen(&after) != seen(&want) {
+                failed.push(format!("{way} on {chosen:?}: editor {:?}, stack {:?}", seen(&after), seen(&want)));
+            }
+        }
+    }
+    for i in 0..5 {
+        let mut ops: Vec<BodyOp> = ["g", "h", ""].iter().map(|g| BodyOp::IntoGroup(i, g.to_string())).collect();
+        ops.push(BodyOp::Add(bodies::NewBody::Box));
+        for op in ops {
+            let mut list = families::bodies_of(&prj, &k);
+            let at = bodies::apply(&mut list, &op, Some(i));
+            if let (BodyOp::IntoGroup(_, g), Some(at)) = (&op, at) {
+                if !g.is_empty() && list.iter().rposition(|b| &b.group == g) != Some(at) {
+                    failed.push(format!("{op:?}: the body is not over the others of its group: {:?}", list.iter().map(|b| (&b.name, &b.group)).collect::<Vec<_>>()));
+                }
+            }
+            let mut after = prj.clone();
+            families::set_bodies(&mut after, &k, list).unwrap();
+            let wrong = families::commands::invariants(&after, &k);
+            if !wrong.is_empty() {
+                failed.push(format!("{op:?}: {wrong:?}"));
+            }
+        }
+    }
+    assert!(failed.is_empty(), "{} ways change the bodies beside the stack:\n{}", failed.len(), failed.join("\n"));
+}
+
+/// T3 of the cross-check after R55 (S6, S7): a property set in the window of the editor and
+/// the same property set by the command `set_family_property` of the command line and the MCP
+/// server give the same project, for every property of the description of a body, a
+/// connection, the zero point and a group.
+#[test]
+fn every_property_is_set_alike_in_the_editor_and_by_command() {
+    use openecraft_core::families::{self, rules::Target, schema::{ElementKind, Schema}, values};
+    let mut prj = Project::default();
+    let k = families::new_from(&mut prj, "socket.schuko", true).unwrap();
+    let mut list = families::bodies_of(&prj, &k);
+    list[0].group = "g1".into();
+    let mut f = families::editable(families::get(&prj, &k).unwrap());
+    f.groups.push(openecraft_core::model::families::BodyGroup { key: "g1".into(), name: "Frame".into(), ..Default::default() });
+    families::define(&mut prj, f).unwrap();
+    families::set_bodies(&mut prj, &k, list).unwrap();
+    let connection = families::connections_of(&prj, &k)[0].name.clone();
+    let plugins = openecraft_api::Plugins::new(Vec::<String>::new());
+    let cmd = plugins.command("set_family_property").cloned().unwrap();
+    let schema = Schema::builtin();
+    let mut failed = Vec::new();
+    for (kind, t, on, which) in [(ElementKind::Body, Target::Body(0), "body", "0".to_string()), (ElementKind::Connection, Target::Connection(0), "connection", connection), (ElementKind::Zero, Target::Zero, "zero", String::new()), (ElementKind::Group, Target::Group("g1".into()), "group", "g1".into())] {
+        for p in schema.props(kind) {
+            if p.depends.is_some_and(|d| !d.holds(&values::base(&prj, &k, &t, d.key).unwrap_or_default())) {
+                continue;
+            }
+            let value = p.value.example(&values::base(&prj, &k, &t, p.key).unwrap_or_default(), 3);
+            let mut by_editor = prj.clone();
+            let mut se = SymbolEditor::default();
+            let editor = family::apply_family(&mut by_editor, &mut se, &k, family::Edit::Property(t.clone(), p.key.to_string(), value.clone(), values::Context::Always));
+            let mut by_command = prj.clone();
+            let args = serde_json::json!({ "family": k, "on": on, "which": which, "field": p.key, "value": value });
+            let command = plugins.run(&cmd, &mut by_command, args.as_object().unwrap());
+            match (editor, command) {
+                (Ok(()), Ok(_)) if by_editor == by_command => {}
+                (Err(_), Err(_)) => {}
+                (e, c) => failed.push(format!("{kind:?} {} = {value}: editor {:?}, command {:?}, same project {}", p.key, e.err(), c.err(), by_editor == by_command)),
+            }
+        }
+    }
+    assert!(failed.is_empty(), "{} properties are set otherwise by command:\n{}", failed.len(), failed.join("\n"));
+}
+
+/// The structure pane of `se` drawn as the editor draws it, in a frame of the size of the pane
+/// with `events`; the edits applied as the editor applies them. Gives where each text was
+/// drawn (its middle).
+fn structure_frame(ctx: &egui::Context, prj: &mut Project, se: &mut SymbolEditor, edited: &mut Option<UserSymbol>, (events, time): (Vec<egui::Event>, f64)) -> Vec<(String, egui::Pos2)> {
+    let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(360.0, 900.0))), events, time: Some(time), ..Default::default() };
+    let mut edits = Vec::new();
+    let mut out = ctx.run_ui(input, |ui| family::structure_list(ui, prj, se, "1", edited, &mut edits));
+    out.textures_delta.clear();
+    for e in edits {
+        family::apply(prj, se, e).unwrap();
+    }
+    out.shapes.iter().filter_map(|c| match &c.shape {
+        egui::Shape::Text(t) => Some((t.galley.text().to_string(), t.pos + t.galley.rect.center().to_vec2())),
+        _ => None,
+    }).collect()
+}
+
+/// Drags the row of the structure drawn at `from` by its grip onto the row drawn at `to`, at
+/// the speed of a hand (`frame` draws a frame with the events given). The grip is found at the
+/// right of the row, where a press starts dragging. Gives whether a grip was found.
+fn drag_row(ctx: &egui::Context, frame: &mut dyn FnMut(Vec<egui::Event>), from: egui::Pos2, to: egui::Pos2) -> bool {
+    let button = |pos, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+    for x in (200..360).rev().step_by(2) {
+        let at = egui::pos2(x as f32, from.y);
+        frame(vec![egui::Event::PointerMoved(at)]);
+        frame(vec![button(at, true)]);
+        frame(vec![egui::Event::PointerMoved(at + vec2(0.0, 1.0))]);
+        frame(vec![egui::Event::PointerMoved(at + vec2(0.0, 6.0))]);
+        if egui::DragAndDrop::has_payload_of_type::<family::structure::Dragged>(ctx) {
+            let to = egui::pos2(x as f32 - 60.0, to.y);
+            for k in 1..=5 {
+                frame(vec![egui::Event::PointerMoved(at.lerp(to, k as f32 / 5.0))]);
+            }
+            frame(vec![button(to, false)]);
+            frame(Vec::new());
+            return true;
+        }
+        frame(vec![egui::Event::PointerMoved(at), button(at, false)]);
+        frame(Vec::new());
+    }
+    false
+}
+
+/// Seen in the tutorial of test version 2: in 2D the line where an element lands was drawn,
+/// released nothing moved. An element dragged by its grip onto another of its layer comes over
+/// it, as a body in 3D (`stack::dropped_onto`, one way for both).
+#[test]
+fn an_element_dragged_by_its_grip_in_the_structure_moves_in_the_stack_of_its_layer() {
+    use openecraft_core::families;
+    let mut prj = Project::default();
+    let k = families::new_from(&mut prj, "socket.schuko", false).unwrap();
+    // The drawing as the editor takes it.
+    let (mut u, _) = family::drawing(&prj, &Doc::Family(k.clone()), View::Schematic).expect("the schematic symbol");
+    // Three lines of the base form, the first at the bottom.
+    let line = |y: f32| Prim::Line { a: p(0.0, y), b: p(4.0, y), dashed: Default::default(), color: None, width: 0.0 };
+    u.prims = vec![line(0.0), line(4.0), line(8.0)];
+    u.ids = vec!["a".into(), "b".into(), "c".into()];
+    let mut edited = Some(u);
+    let mut se = SymbolEditor { doc: Doc::Family(k), view: View::Schematic, row: Row::Base, level: Level::Advanced, ..Default::default() };
+    let ctx = egui::Context::default();
+    let mut time = 0.0;
+    let texts = std::cell::RefCell::new(Vec::new());
+    let mut frame = |events: Vec<egui::Event>| {
+        time += 0.1;
+        *texts.borrow_mut() = structure_frame(&ctx, &mut prj, &mut se, &mut edited, (events, time));
+    };
+    for _ in 0..3 {
+        frame(Vec::new());
+    }
+    let row = |texts: &[(String, egui::Pos2)], name: &str| texts.iter().find(|(t, _)| t.ends_with(name)).map(|(_, p)| *p).unwrap_or_else(|| panic!("{name}: {texts:?}"));
+    let (a, c) = (row(&texts.borrow(), "Line a"), row(&texts.borrow(), "Line c"));
+    assert!(c.y < a.y, "the top of the stack first");
+    assert!(drag_row(&ctx, &mut frame, a, c), "the grip of a starts a drag");
+    let ids = edited.as_ref().unwrap().ids.clone();
+    assert_eq!(ids, ["b", "c", "a"], "dropped over c");
+}
+
+/// Seen in the tutorial of test version 2 (E14): in „Schutzkontakt-Steckdose (eigene)“ the
+/// arrows of „Überspannungsschutz“ did nothing. Its parameters are taken over from the base
+/// family: the arrows are greyed out, a click falls through to the card (it chooses the layer).
+/// In a family of its own the arrows move a parameter with the edit they send.
+#[test]
+fn the_arrows_of_a_parameter_move_it_only_in_the_family_it_is_made_in() {
+    use openecraft_core::families;
+    let mut prj = Project::default();
+    let child = families::new_from(&mut prj, "socket.schuko", true).unwrap();
+    let (_, os) = family::members(&prj, &Doc::Family(child));
+    assert!(!os.is_empty() && os.iter().all(|o| o.inherited), "taken over");
+    for n in 0..os.len() {
+        for up in [true, false] {
+            assert!(!family::can_move_parameter(&os, n, up) && !family::can_move(&os, n, up), "{} {up}", os[n].key);
+        }
+    }
+    let copy = families::new_from(&mut prj, "socket.schuko", false).unwrap();
+    let (_, os) = family::members(&prj, &Doc::Family(copy.clone()));
+    let n = (0..os.len()).find(|n| os[*n].group.is_empty() && family::can_move_parameter(&os, *n, true)).expect("a yes/no of its own that can go up");
+    let key = os[n].key.clone();
+    let mut se = SymbolEditor { doc: Doc::Family(copy.clone()), ..Default::default() };
+    family::apply(&mut prj, &mut se, family::Edit::MoveParameter(key.clone(), true)).unwrap();
+    let (_, after) = family::members(&prj, &Doc::Family(copy));
+    let place = |l: &[family::Member]| l.iter().position(|o| o.key == key).unwrap();
+    assert!(place(&after) > place(&os), "{key} moved up");
+}
+
+/// Seen in the tutorial of test version 2 (E10): a new body with a body of a group chosen
+/// landed at the very front and in no group (Kinderschutz was the top body of its group). The
+/// rule of the command Paste of the stack now: over the body chosen, in its group.
+#[test]
+fn a_new_body_from_the_ribbon_comes_into_the_group_of_the_one_chosen_over_it() {
+    // Decision of 22.12.2026 (review R56): a new body comes into the group of the body chosen,
+    // just over it, wherever that one lies in the group (also its top one).
+    use openecraft_core::families;
+    let mut prj = Project::default();
+    let k = families::new_from(&mut prj, "socket.schuko", false).unwrap();
+    let mut f = families::editable(families::get(&prj, &k).unwrap());
+    f.groups.push(openecraft_core::model::families::BodyGroup { key: "g".into(), name: "G".into(), ..Default::default() });
+    families::define(&mut prj, f).unwrap();
+    let mut list: Vec<Body> = ["a", "b", "c"].iter().map(|n| Body { name: n.to_string(), ..Body::new(Shape::Box { size: [10.0, 10.0, 10.0] }) }).collect();
+    list[1].group = "g".into();
+    list[2].group = "g".into();
+    families::set_bodies(&mut prj, &k, list).unwrap();
+    let ctx = egui::Context::default();
+    let mut seen = Vec::new();
+    for chosen in [1, 2] {
+        let mut prj = prj.clone();
+        // The ribbon (Box) asks the structure pane for the body, as the editor does.
+        let mut se = SymbolEditor { doc: Doc::Family(k.clone()), view: View::Model, row: Row::Base, body_op: Some(BodyOp::Add(bodies::NewBody::Box)), ..Default::default() };
+        se.set_bodies(vec![chosen]);
+        structure_frame(&ctx, &mut prj, &mut se, &mut None, (Vec::new(), 0.0));
+        seen.push(families::bodies_of(&prj, &k).iter().map(|b| format!("{}{}", if b.name.len() == 1 { b.name.as_str() } else { "new" }, if b.group.is_empty() { "" } else { "*" })).collect::<Vec<_>>().join(" "));
+    }
+    assert_eq!(seen, ["a b* new* c*", "a b* c* new*"], "over the body chosen, in its group");
+}
+
+#[test]
+fn fit_shows_what_is_drawn_under_the_symbol_too() {
+    // Mouse proof R57.5: the points of the further pieces lie beside the symbol; Fit shows them.
+    let u = UserSymbol { prims: vec![Prim::Line { a: P { x: -5.0, y: 0.0 }, b: P { x: 5.0, y: 0.0 }, dashed: Default::default(), color: None, width: 0.0 }], ..Default::default() };
+    let far = Prim::Circle { c: P { x: 60.0, y: 0.0 }, r: 0.7, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 };
+    let mut se = SymbolEditor::default();
+    se.fit(&u, &[]);
+    let alone = se.zoom;
+    se.fit(&u, std::slice::from_ref(&far));
+    assert!(se.zoom < alone, "{} {alone}", se.zoom);
+    // The far point is inside the canvas: its place on the screen from the middle.
+    let x = 60.0 * se.zoom + se.pan.x;
+    assert!(x.abs() <= CANVAS.x * 0.5, "{x}");
+}
+
+/// The drawing area of `se` with `u` and `under` drawn in a window of `size`: the shapes painted.
+fn canvas_frame(se: &mut SymbolEditor, u: &mut UserSymbol, under: &[Prim], size: egui::Vec2) -> Vec<egui::Shape> {
+    let ctx = egui::Context::default();
+    let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)), ..Default::default() };
+    let mut out = ctx.run_ui(input, |ui| canvas(ui, se, u, under, None));
+    out.textures_delta.clear();
+    out.shapes.into_iter().map(|c| c.shape).collect()
+}
+
+#[test]
+fn the_drawing_area_draws_the_further_pieces_as_such_and_names_the_first_piece() {
+    // Driftprüfung P16: the further pieces were grey as "not of this layer" on the 2D area
+    // (B19), and the first point of a layer per piece was named L where 3D says L1 (B6).
+    let ring = Prim::Circle { c: P { x: 8.0, y: 0.0 }, r: 0.7, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 };
+    let mut u = UserSymbol { pins: vec![UserPin { pos: P { x: 0.0, y: 0.0 }, label: "L".into(), internal: false, when: String::new() }], ..Default::default() };
+    let mut se = SymbolEditor { under_states: vec![marks::State::Further], first_piece: true, ..Default::default() };
+    let shapes = canvas_frame(&mut se, &mut u, std::slice::from_ref(&ring), vec2(800.0, 600.0));
+    let texts: Vec<String> = shapes.iter().filter_map(|s| if let egui::Shape::Text(t) = s { Some(t.galley.text().to_string()) } else { None }).collect();
+    assert!(texts.iter().any(|t| t == "L1") && !texts.iter().any(|t| t == "L"), "{texts:?}");
+    // The legend is the line under the drawing area, its colours switched there (B12.8): the area itself names no mark.
+    assert!(!texts.iter().any(|t| t == "further pieces" || t == "hidden in this variant"), "{texts:?}");
+    let repeated = marks::ink(marks::Mark::Repeated.line());
+    assert!(shapes.iter().any(|s| matches!(s, egui::Shape::LineSegment { stroke, .. } if stroke.color == repeated)
+        || matches!(s, egui::Shape::Path(path) if path.stroke.color == egui::epaint::ColorMode::Solid(repeated))));
+    assert!(!shapes.iter().any(|s| matches!(s, egui::Shape::LineSegment { stroke, .. } if stroke.color == marks::ink(marks::GREY))));
+}
+
+#[test]
+fn fit_fills_the_drawing_area_as_large_as_it_is() {
+    // Driftprüfung P16 (B13): Fit filled a fixed 400 × 340, a quarter of the area on screen.
+    let mut u = UserSymbol { prims: vec![Prim::Line { a: P { x: -20.0, y: -10.0 }, b: P { x: 20.0, y: 10.0 }, dashed: Default::default(), color: None, width: 0.0 }], ..Default::default() };
+    let mut se = SymbolEditor { fit_request: true, ..Default::default() };
+    canvas_frame(&mut se, &mut u, &[], vec2(1200.0, 900.0));
+    assert!(se.canvas_size.x > 1000.0, "{:?}", se.canvas_size);
+    // The line fills most of the width the area has.
+    assert!(40.0 * se.zoom > se.canvas_size.x * 0.7 && 40.0 * se.zoom <= se.canvas_size.x * 0.8 + 1e-3, "{} {:?}", se.zoom, se.canvas_size);
+}
+
+/// Records where the texts of a drawing come with their height.
+#[derive(Default)]
+struct Texts(Vec<(P, f32)>);
+
+impl openecraft_core::render::Draw for Texts {
+    fn line(&mut self, _: P, _: P, _: f32, _: Ink, _: bool) {}
+    fn poly(&mut self, _: &[P], _: bool, _: f32, _: Ink, _: bool) {}
+    fn circle(&mut self, _: P, _: f32, _: f32, _: Ink, _: bool) {}
+    fn text(&mut self, pos: P, _: &str, size: f32, _: Anchor, _: openecraft_core::render::VAnchor, _: Ink) {
+        self.0.push((pos, size));
+    }
+}
+
+#[test]
+fn the_name_of_the_plan_point_ends_above_the_number_of_pieces() {
+    // The picture of the plan symbol of a socket outlet with two pieces: "1" lay on the "2".
+    let prj = openecraft_core::model::Project::default();
+    let (u, _) = family::drawing(&prj, &Doc::Family("socket.schuko".into()), View::Plan).unwrap();
+    let (at, high) = u.layers.iter().flat_map(|l| &l.prims).find_map(|q| match q {
+        Prim::Text { pos, text, size, .. } if text == "{count}" => Some((*pos, *size)),
+        _ => None,
+    }).unwrap();
+    let mut label = Texts::default();
+    pin_drawn(&mut label, u.pins[0].pos, &u.pins[0].label, (0.6, 2.2), Ink::Pin);
+    let (name, size) = label.0[0];
+    assert!(name.y + size / 2.0 <= at.y - high / 2.0, "{name:?} {size} over {at:?} {high}");
+}
+
+/// Frames of the drawing area of `se` with the grey elements `under` (each of the base form) and
+/// the pointer events `events`, one per frame: what the editor was asked for them.
+fn ghost_frames(se: &mut SymbolEditor, under: &[Prim], events: &[egui::Event]) -> Option<(openecraft_core::symbols::layers::Element, bool)> {
+    let ctx = egui::Context::default();
+    let sources: Vec<Option<openecraft_core::symbols::layers::Element>> = (0..under.len()).map(|index| Some(openecraft_core::symbols::layers::Element { layer: String::new(), id: String::new(), index })).collect();
+    let mut u = UserSymbol::default();
+    let mut asked = None;
+    for (n, e) in std::iter::once(None).chain(events.iter().cloned().map(Some)).enumerate() {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(800.0, 600.0))), time: Some(n as f64 * 0.05), events: e.into_iter().collect(), ..Default::default() };
+        let mut out = ctx.run_ui(input, |ui| canvas(ui, se, &mut u, under, Some(Ghosts { sources: &sources, asked: &mut asked })));
+        out.textures_delta.clear();
+        if asked.is_some() {
+            return asked;
+        }
+    }
+    asked
+}
+
+#[test]
+fn a_click_on_a_grey_element_only_chooses_it_and_a_drag_changes_it() {
+    // Review P21 (R47.21, R58.14, R59.2): in a value or a variant a click on an element taken over
+    // chooses it there (for its fields, Del and the menu) and changes nothing; the first real edit
+    // – dragging it – makes it a change, moved at once.
+    let line = Prim::Line { a: P { x: -60.0, y: 0.0 }, b: P { x: 60.0, y: 0.0 }, dashed: Default::default(), color: None, width: 0.0 };
+    let mut se = SymbolEditor { row: family::Row::Variant("two_way".into()), ..Default::default() };
+    let shapes = canvas_frame(&mut se, &mut UserSymbol::default(), std::slice::from_ref(&line), vec2(800.0, 600.0));
+    // The zero point is the middle of the paper of the drawing area.
+    let at = shapes.iter().find_map(|s| if let egui::Shape::Rect(r) = s { Some(r.rect.center()) } else { None }).unwrap() + se.pan;
+    let button = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+    let asked = ghost_frames(&mut se, std::slice::from_ref(&line), &[egui::Event::PointerMoved(at), button(true), button(false)]);
+    assert_eq!(asked, None, "a click changes nothing");
+    assert_eq!(se.ghost_pick.as_ref().map(|e| e.index), Some(0), "chosen");
+    let mut se = SymbolEditor { row: family::Row::Variant("two_way".into()), ..Default::default() };
+    let moved: Vec<egui::Event> = (1..8).map(|k| egui::Event::PointerMoved(at + vec2(4.0 * k as f32, 0.0))).collect();
+    let events: Vec<egui::Event> = [egui::Event::PointerMoved(at), button(true)].into_iter().chain(moved).collect();
+    let asked = ghost_frames(&mut se, std::slice::from_ref(&line), &events);
+    assert_eq!(asked.map(|(e, change)| (e.index, change)), Some((0, true)), "a drag makes it a change");
+    assert!(se.drag.is_some(), "moved at once");
+}
+
+#[test]
+fn typing_into_a_new_text_replaces_its_placeholder() {
+    // Review B13.12, found with the mouse (P22c): a text just set showed "Text" and typing
+    // appended to it ("TextLampe") instead of replacing it.
+    let ctx = egui::Context::default();
+    let mut text = tr("Text").to_string();
+    for frame in 0..4 {
+        let events = if frame == 2 { vec![egui::Event::Text("Lampe".into())] } else { Vec::new() };
+        let mut out = ctx.run_ui(egui::RawInput { events, ..Default::default() }, |ui| {
+            text_with_variables(ui, &mut text, &[], frame == 0);
+        });
+        out.textures_delta.clear();
+    }
+    assert_eq!(text, "Lampe");
+}
+
+#[test]
+fn snapping_to_the_grid_is_switched_off_and_on() {
+    // B12.7: grid, snap and alignment lines are switches of the ribbon; without snapping a
+    // point goes where the mouse is.
+    let u = UserSymbol::default();
+    let mut se = SymbolEditor { guides: false, snap: Some(1.0), ..SymbolEditor::default() };
+    assert!(se.grid_snap, "on by default");
+    let q = p(1.3, 2.6);
+    assert_eq!(se.place(&u, q, &[]), p(1.0, 3.0));
+    se.grid_snap = false;
+    assert_eq!(se.place(&u, q, &[]), q);
+}
+
+#[test]
+fn the_drawing_area_shows_the_texts_filled_in_and_the_elements_as_the_rules_make_them() {
+    // B13.7: "2" instead of {count}, the element a rule moves where the rule puts it; a click meets it there.
+    let text = Prim::Text { pos: p(0.0, 0.0), text: "{count}x".into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: Default::default(), width_factor: 1.0 };
+    let line = Prim::Line { a: p(0.0, 10.0), b: p(4.0, 10.0), dashed: Default::default(), color: None, width: 0.0 };
+    let u = UserSymbol { prims: vec![text, line.clone()], ..Default::default() };
+    let mut se = SymbolEditor { variables: [("count".to_string(), "2".to_string())].into(), ..Default::default() };
+    se.unruled_2d = vec![(1, Prim::Line { a: p(20.0, 10.0), b: p(24.0, 10.0), dashed: Default::default(), color: None, width: 0.0 })];
+    let seen = seen_prims(&se, &u);
+    assert!(matches!(&seen[0], Prim::Text { text, .. } if text == "2x"), "{seen:?}");
+    assert!(matches!(&u.prims[0], Prim::Text { text, .. } if text == "{count}x"), "the element keeps its expression");
+    assert_eq!(hit_seen(&se, &u, p(22.0, 10.0), 0.5), Some(Hit::Prim(1)));
+    assert_eq!(hit_seen(&se, &u, p(2.0, 10.0), 0.5), None);
+    // Fill in variables off: the expression is drawn.
+    se.preview.filled = false;
+    assert!(matches!(&seen_prims(&se, &u)[0], Prim::Text { text, .. } if text == "{count}x"));
+}
+
+#[test]
+fn a_chosen_text_is_framed_as_wide_as_it_is_shown() {
+    // Mouse test P23: the frame of "{count}" shown as "2" was as wide as the expression.
+    let text = Prim::Text { pos: p(0.0, 0.0), text: "{count}".into(), size: 2.0, anchor: Anchor::Left, angle: None, color: None, valign: Default::default(), width_factor: 1.0 };
+    let u = UserSymbol { prims: vec![text], ..Default::default() };
+    let mut se = SymbolEditor { variables: [("count".to_string(), "2".to_string())].into(), ..Default::default() };
+    se.set_selection(vec![Hit::Prim(0)]);
+    let shown = selection_frame(&se, &u).unwrap().width();
+    se.preview.filled = false;
+    assert!(shown < selection_frame(&se, &u).unwrap().width() / 3.0, "{shown}");
+}
+
+#[test]
+fn choosing_an_element_ends_the_choice_of_the_zero_point() {
+    // P22d: the zero point stayed chosen when an element of another layer was clicked in the structure.
+    let mut se = SymbolEditor { zero_chosen: true, zero_pick: true, ..Default::default() };
+    se.set_selection(Vec::new());
+    assert!(se.zero_chosen);
+    se.set_selection(vec![Hit::Prim(0)]);
+    assert!(!se.zero_chosen && !se.zero_pick);
+    // Mouse proof P24: a text drawn after a grey element was picked showed both properties.
+    se.ghost_pick = Some(openecraft_core::symbols::layers::Element { layer: String::new(), id: String::new(), index: 4 });
+    se.set_selection(vec![Hit::Prim(1)]);
+    assert!(se.ghost_pick.is_none());
+}
+
+#[test]
+fn the_symbol_editor_opens_in_a_window_of_its_own_where_windows_can_be() {
+    // B24.1, U16: a window of its own as it opens; in the browser in the page; put back into the
+    // main window it stays there until it opens again.
+    let mut se = SymbolEditor { open: true, ..Default::default() };
+    se.place_window(false);
+    assert!(se.windowed);
+    se.windowed = false;
+    se.place_window(false);
+    assert!(!se.windowed, "put back into the main window it stays there");
+    se.open = false;
+    se.place_window(false);
+    se.open = true;
+    se.place_window(true);
+    assert!(!se.windowed, "the browser draws windows inside the page");
+}
+
+#[test]
+fn the_handles_of_a_turned_text_turn_with_it() {
+    // R61.9 (P23): the frame of a turned text turned with it, its grips stood at the corners of
+    // the box around it. Now they stand at its corners and the middles of its sides, the turning
+    // handle grows from the middle of its top side, and a grip pulled stretches it in its own box.
+    use openecraft_core::geom::p;
+    use openecraft_core::symbols::{Anchor, VAlign};
+    let mut u = UserSymbol::default();
+    u.prims.push(Prim::Text { pos: p(0.0, 0.0), text: "Lamp".into(), size: 3.0, anchor: Anchor::Center, angle: Some(30.0), color: None, valign: VAlign::Middle, width_factor: 1.0 });
+    let mut se = SymbolEditor::default();
+    se.set_selection(vec![Hit::Prim(0)]);
+    let c = symlib::selection::outline(&u.prims[0]).unwrap();
+    let h = handles(&se, &u, |q| pos2(q.x, q.y));
+    for corner in c {
+        assert!(h.grips.iter().any(|(_, s)| s.distance(pos2(corner.x, corner.y)) < 1e-3), "a grip at {corner:?}: {:?}", h.grips);
+    }
+    let top = (c[0] + c[1]) * 0.5;
+    assert!(h.turn.is_some_and(|(_, b)| b.distance(pos2(top.x, top.y)) < 1e-3), "{:?}", h.turn);
+    assert_eq!(h.grips.len(), 8, "every grip");
+    // Pulled, it stretches in its own box: the grip at the middle of the top side twice as far
+    // from the bottom side makes it twice as tall; it keeps its angle; pulled where it is, nothing.
+    let from = symlib::selection::copy(&u, &se.selection());
+    assert!(drawn::scale_turned(&mut u, &se.selection(), &from, ((0, -1), top), (false, false)));
+    assert!(matches!(&u.prims[0], Prim::Text { size, .. } if (*size - 3.0).abs() < 1e-3), "{:?}", u.prims[0]);
+    let bottom = (c[2] + c[3]) * 0.5;
+    drawn::scale_turned(&mut u, &se.selection(), &from, ((0, -1), bottom + (top - bottom) * 2.0), (false, false));
+    assert!(matches!(&u.prims[0], Prim::Text { size, angle: Some(a), .. } if (*size - 6.0).abs() < 1e-2 && (*a - 30.0).abs() < 1e-3), "{:?}", u.prims[0]);
+}
+
+#[test]
+fn what_a_value_changes_is_taken_back_one_property_at_a_time() {
+    // B3.10 (P25, found with the mouse): in the layer of a value a property changed had no way
+    // back of its own, only the button that takes back everything the value changes on the body.
+    use openecraft_core::families::{self, rules::Target, values};
+    use openecraft_parts::rules as r;
+    let mut prj = Project::default();
+    let k = families::new_from(&mut prj, "switch", true).unwrap();
+    let ctx = values::layer_context(&prj, &k, "push").expect("the layer of the push button");
+    let t = Target::Body(1);
+    let bodies = families::bodies_of(&prj, &k).len();
+    let mut se = SymbolEditor::default();
+    family::apply_family(&mut prj, &mut se, &k, family::Edit::Property(t.clone(), r::SIZE.into(), "95; 80; 8".into(), ctx.clone())).unwrap();
+    family::apply_family(&mut prj, &mut se, &k, family::Edit::Property(t.clone(), r::AT.into(), "0; 4; 0".into(), ctx.clone())).unwrap();
+    family::apply_family(&mut prj, &mut se, &k, family::Edit::Reset(t.clone(), r::SIZE.into(), ctx.clone())).unwrap();
+    assert_eq!(values::in_context(&prj, &k, &t, r::SIZE, &ctx), None, "the size is as without the value again");
+    assert!(values::in_context(&prj, &k, &t, r::AT, &ctx).is_some(), "the place stays changed");
+    assert_eq!(families::bodies_of(&prj, &k).len(), bodies, "no second body");
+}
+
+/// Three small squares at x 0, 7 and 20, one below the other.
+fn three_squares() -> UserSymbol {
+    let square = |x: f32, y: f32| Prim::Poly { pts: vec![p(x, y), p(x + 2.0, y), p(x + 2.0, y + 2.0), p(x, y + 2.0)], closed: true, fill: false, color: None, width: 0.0, dashed: Default::default(), paint: Default::default() };
+    UserSymbol { prims: vec![square(0.0, 0.0), square(7.0, 5.0), square(20.0, 10.0)], ..Default::default() }
+}
+
+#[test]
+fn several_elements_are_aligned_to_the_first_chosen_and_distributed_evenly() {
+    // G6 (upstream #1434): Align and Distribute of the menu of the drawing area.
+    let left = |u: &UserSymbol, i: usize| symlib::hit_bounds(u, Hit::Prim(i)).map(|b| b.min.x).unwrap_or_default();
+    let mut u = three_squares();
+    let mut se = SymbolEditor::default();
+    se.set_selection(vec![Hit::Prim(1), Hit::Prim(0), Hit::Prim(2)]);
+    align_selection(&se, &mut u, symlib::Align::Left);
+    assert_eq!([left(&u, 0), left(&u, 1), left(&u, 2)], [7.0, 7.0, 7.0], "all to the left edge of the one chosen first");
+    let mut u = three_squares();
+    distribute_selection(&se, &mut u, false, false);
+    assert_eq!([left(&u, 0), left(&u, 1), left(&u, 2)], [0.0, 10.0, 20.0], "the middle one in the middle, the outer ones stay");
+    // Distribute needs three, Align two: the rows are offered from then on (menu `align_menus`).
+    assert_eq!((ALIGNS.len(), DISTRIBUTES.len()), (6, 4));
+}
+
+#[test]
+fn an_arrow_at_the_edge_points_to_a_selection_outside_the_view() {
+    // O12 (concept 0.7, R45.1).
+    let rect = egui::Rect::from_min_size(pos2(0.0, 0.0), vec2(400.0, 300.0));
+    let inside = egui::Rect::from_min_size(pos2(100.0, 100.0), vec2(20.0, 20.0));
+    assert!(edge_arrow(rect, inside).is_none(), "seen: no arrow");
+    let right = egui::Rect::from_min_size(pos2(900.0, 140.0), vec2(20.0, 20.0));
+    let (at, dir) = edge_arrow(rect, right).expect("an arrow");
+    assert!((at.x - 386.0).abs() < 0.5 && dir.x > 0.9, "{at:?} {dir:?}");
+    let above = egui::Rect::from_min_size(pos2(190.0, -500.0), vec2(20.0, 20.0));
+    let (at, dir) = edge_arrow(rect, above).expect("an arrow");
+    assert!((at.y - 14.0).abs() < 0.5 && dir.y < -0.9, "{at:?} {dir:?}");
 }

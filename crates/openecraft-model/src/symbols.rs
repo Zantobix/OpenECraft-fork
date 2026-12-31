@@ -12,7 +12,10 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
 mod shipped;
+pub mod curves;
+pub mod layers;
 pub use shipped::{alias, aliases, drawing, has_inputs, holds, iec_equivalent, iec_kind, kind_of_class, read_file, shipped_class, source, source_of, standards_of, Alias, STANDARDS};
+pub use layers::{LayerRole, SymbolLayer};
 
 /// A hand-operated switch that stays in its position until it is operated again
 /// (detent, turning or a key to reset it); a push button returns when it is let go.
@@ -294,6 +297,88 @@ pub enum Anchor {
     Right,
 }
 
+/// Where a text stands from its point, up and down: its middle (as before), its top or
+/// its bottom on the point.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VAlign {
+    #[default]
+    Middle,
+    Top,
+    Bottom,
+}
+
+impl VAlign {
+    pub fn is_middle(&self) -> bool {
+        *self == VAlign::Middle
+    }
+
+    /// How far the middle of a text of `size` lies below its point (y down).
+    pub fn below(self, size: f32) -> f32 {
+        match self {
+            VAlign::Middle => 0.0,
+            VAlign::Top => size / 2.0,
+            VAlign::Bottom => -size / 2.0,
+        }
+    }
+}
+
+/// How a curve is drawn: its line width (0: the usual width of symbols) and kind.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LineStyle {
+    pub width: f32,
+    pub dash: Dash,
+}
+
+impl LineStyle {
+    pub fn is_default(&self) -> bool {
+        *self == LineStyle::default()
+    }
+}
+
+/// The pieces of the polyline `pts` that are drawn with the pattern of `dash` (solid:
+/// the polyline itself, as one piece).
+pub fn dash_pieces(pts: &[P], closed: bool, dash: Dash) -> Vec<Vec<P>> {
+    let mut line: Vec<P> = pts.to_vec();
+    if closed && pts.len() > 2 {
+        line.push(pts[0]);
+    }
+    let pattern = dash.pattern();
+    if pattern.is_empty() || line.len() < 2 {
+        return vec![line];
+    }
+    let (mut out, mut piece) = (Vec::new(), vec![line[0]]);
+    let (mut k, mut left, mut on) = (0usize, pattern[0], true);
+    for w in line.windows(2) {
+        let (mut a, b) = (w[0], w[1]);
+        let mut len = a.dist(b);
+        while len > 1e-6 {
+            let step = left.min(len);
+            let q = a + (b - a) * (step / len);
+            if on {
+                piece.push(q);
+            }
+            len -= step;
+            left -= step;
+            a = q;
+            if left <= 1e-6 {
+                if on && piece.len() > 1 {
+                    out.push(std::mem::take(&mut piece));
+                }
+                k = (k + 1) % pattern.len();
+                left = pattern[k];
+                on = k % 2 == 0;
+                piece = if on { vec![a] } else { Vec::new() };
+            }
+        }
+    }
+    if on && piece.len() > 1 {
+        out.push(piece);
+    }
+    out
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum FieldKind {
     Label,
@@ -404,6 +489,17 @@ impl Dash {
         *self == Dash::Solid
     }
 
+    /// Lengths of the strokes and gaps of the pattern, in mm (none: solid).
+    pub fn pattern(self) -> &'static [f32] {
+        match self {
+            Dash::Solid => &[],
+            Dash::Dashed => &[1.5, 0.8],
+            Dash::Dotted => &[0.2, 0.6],
+            Dash::DashDot => &[2.0, 0.6, 0.2, 0.6],
+            Dash::DashDotDot => &[2.0, 0.6, 0.2, 0.6, 0.2, 0.6],
+        }
+    }
+
     /// The name of the line type in a project.
     pub fn name(self) -> &'static str {
         ["solid", "dashed", "dash_dot", "dotted", "dash_dot_dot"][self as usize]
@@ -495,10 +591,13 @@ pub enum Prim {
     /// `color` none = the normal line colour; `width` 0 = the normal symbol line width (mm).
     Line { a: P, b: P, dashed: Dash, #[serde(default, skip_serializing_if = "Option::is_none")] color: Option<[u8;3]>, #[serde(default, skip_serializing_if = "is_zero")] width: f32 },
     Poly { pts: Vec<P>, closed: bool, fill: bool, #[serde(default, skip_serializing_if = "Option::is_none")] color: Option<[u8;3]>, #[serde(default, skip_serializing_if = "is_zero")] width: f32, #[serde(default, skip_serializing_if = "Dash::is_solid")] dashed: Dash, #[serde(default, skip_serializing_if = "Paint::is_plain")] paint: Paint },
+    /// Curve through the points `pts` (cubic Bézier): `handles[i]` are the handles of
+    /// point `i`, the one towards the point before and the one towards the next.
+    Curve { pts: Vec<P>, handles: Vec<[P; 2]>, closed: bool, fill: bool, #[serde(default, skip_serializing_if = "LineStyle::is_default")] style: LineStyle },
     /// Vector path with an explicit stroke from a symbol library.
     Path { pts: Vec<P>, closed: bool, fill: bool, color: Option<[u8;3]>, width: f32, dashed: Dash, #[serde(default, skip_serializing_if = "Paint::is_plain")] paint: Paint },
     Circle { c: P, r: f32, fill: bool, #[serde(default, skip_serializing_if = "Option::is_none")] color: Option<[u8;3]>, #[serde(default, skip_serializing_if = "is_zero")] width: f32, #[serde(default, skip_serializing_if = "Dash::is_solid")] dashed: Dash, #[serde(default, skip_serializing_if = "Paint::is_plain")] paint: Paint },
-    Text { pos: P, text: String, size: f32, anchor: Anchor, #[serde(default, skip_serializing_if = "Option::is_none")] angle: Option<f32>, #[serde(default, skip_serializing_if = "Option::is_none")] color: Option<[u8;3]>, #[serde(default = "usual_width", skip_serializing_if = "is_usual_width")] width_factor: f32 },
+    Text { pos: P, text: String, size: f32, anchor: Anchor, #[serde(default, skip_serializing_if = "Option::is_none")] angle: Option<f32>, #[serde(default, skip_serializing_if = "Option::is_none")] color: Option<[u8;3]>, #[serde(default = "usual_width", skip_serializing_if = "is_usual_width")] width_factor: f32, #[serde(default, skip_serializing_if = "VAlign::is_middle")] valign: VAlign },
     /// Instance property drawn at this position (stays horizontal when rotated).
     Field { kind: FieldKind, pos: P, size: f32, anchor: Anchor, #[serde(default, skip_serializing_if = "Option::is_none")] angle: Option<f32> },
     PropertyBlock(PropertyBlock),
@@ -749,9 +848,80 @@ pub struct SymbolDef {
     pub show_tag: bool,
     pub show_pin_labels: bool,
     pub bounds: R,
+    /// Graphics of the variants and options of a device family over `prims` ([`layers`]).
+    pub layers: Vec<SymbolLayer>,
+    /// Rules on its elements (review R48, level Expert).
+    pub rules: layers::ElementRules,
+    /// On an installation plan the origin is the point on the wall (review R40.1); without
+    /// it (the symbols of the library, older drawings) the symbol stands
+    /// [`WALL_SETBACK`] mm from the wall, its top towards it.
+    pub wall_origin: bool,
+}
+
+/// How far a plan symbol whose origin is not on the wall stands from it: the 4 mm from
+/// the connection point at the top of the library symbols to their middle.
+pub const WALL_SETBACK: f32 = 4.0;
+
+/// Where a plan symbol `def` is drawn and where its lines end (review R40.1): its zero
+/// point, the point on the wall `at` (none: on the ceiling, its middle there) and the
+/// first connection point in plan coordinates, the symbol scaled by `k`, turned by `rot`
+/// quarter turns with its top towards the wall `up`. Older symbols stand
+/// [`WALL_SETBACK`] mm from the wall; without connection points the lines
+/// end at `at`.
+pub fn plan_points(def: &SymbolDef, at: P, up: Option<P>, rot: u8, k: f32) -> (P, P) {
+    let back = if def.wall_origin { 0.0 } else { WALL_SETBACK * k };
+    let o = match up {
+        Some(u) => P { x: at.x - u.x * back, y: at.y - u.y * back },
+        None => at,
+    };
+    let pin = def.pins.first().map_or(at, |x| {
+        let q = x.pos.transform(rot, false);
+        P { x: o.x + q.x * k, y: o.y + q.y * k }
+    });
+    (o, pin)
+}
+
+/// The points of a Bézier curve (see `Prim::Curve`) as a polyline, `per` points a
+/// piece.
+pub fn curve_points(pts: &[P], handles: &[[P; 2]], closed: bool, per: usize) -> Vec<P> {
+    let n = pts.len();
+    if n < 2 {
+        return pts.to_vec();
+    }
+    let h = |i: usize, k: usize| handles.get(i).map_or(pts[i], |x| x[k]);
+    let pieces = if closed { n } else { n - 1 };
+    let mut out = vec![pts[0]];
+    for i in 0..pieces {
+        let j = (i + 1) % n;
+        let (a, b, c, d) = (pts[i], h(i, 1), h(j, 0), pts[j]);
+        for s in 1..=per {
+            let t = s as f32 / per as f32;
+            let u = 1.0 - t;
+            out.push(a * (u * u * u) + b * (3.0 * u * u * t) + c * (3.0 * u * t * t) + d * (t * t * t));
+        }
+    }
+    if closed {
+        out.pop();
+    }
+    out
+}
+
+impl Prim {
+    /// A curve as the polyline it is drawn with; other elements as they are.
+    pub fn flat(&self) -> std::borrow::Cow<'_, Prim> {
+        match self {
+            Prim::Curve { pts, handles, closed, fill, style } => std::borrow::Cow::Owned(Prim::Poly { pts: curve_points(pts, handles, *closed, 16), closed: *closed, fill: *fill, color: None, width: style.width, dashed: style.dash, paint: Default::default() }),
+            other => std::borrow::Cow::Borrowed(other),
+        }
+    }
 }
 
 impl SymbolDef {
+    /// The graphics drawn for a variant and options of a device family.
+    pub fn visible_prims(&self, variant: &str, options: &[String]) -> std::borrow::Cow<'_, [Prim]> {
+        layers::prims_ruled(&self.prims, &self.layers, variant, options, &self.rules)
+    }
+
     /// The connection points of a terminal on its external (top, `false`) or internal
     /// (bottom, `true`) side, by their place in the symbol: a terminal can have more
     /// than one on a side.
@@ -850,6 +1020,7 @@ impl SymbolDef {
 pub fn prim_bounds(prim: &Prim) -> R {
     let mut bounds = R::nothing();
     match prim {
+        Prim::Curve { pts, handles, closed, .. } => curve_points(pts, handles, *closed, 16).into_iter().for_each(|q| bounds.extend(q)),
         Prim::Line { a, b, .. } => {
             bounds.extend(*a);
             bounds.extend(*b);

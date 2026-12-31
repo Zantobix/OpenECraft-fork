@@ -30,14 +30,19 @@ Add link	Adicionar link
 Add to favorites	Adicionar aos favoritos
 Address	Endereço
 Administrator	Administrador
+Advanced	Avançado
+After the pieces	Após as peças
+Alignment	Alinhamento
 Aluminium	Alumínio
 Ambient temperature	Temperatura ambiente
 Angle	Ângulo
+Appearance	Aparência
 Apply	Aplicar
 Approve	Aprovar
 Approvers	Aprovadores
 Archive	Arquivo compactado
 Area	Área
+As in the project	Como no projeto
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Como em todo site, o servidor que entrega esta página recebe o endereço IP do seu dispositivo para poder responder.
 Aspect	Aspecto
 At rest	Em repouso
@@ -47,7 +52,10 @@ Automation	Automação
 Aux	Aux.
 Average	Média
 Average illuminance	Iluminância média
+Axis	Eixo
 Barrier	Barreira
+Basic	Básico
+Belongs to	Pertence a
 Below	Abaixo
 Bill of materials	Lista de materiais
 Black	Preto
@@ -88,6 +96,7 @@ Catalog id	ID do catálogo
 Category	Categoria
 Category; \" / \" separates its levels, e.g. Motors / Star-delta	Categoria; \" / \" separa seus níveis, ex.: Motores / Estrela-triângulo
 Centimetre	Centímetro
+Centre	Centro
 Centre point	Centro
 Centred	Centralizado
 Certificates	Certificados
@@ -112,6 +121,7 @@ Clearance top	Distância superior
 Clearances	Distâncias
 Client	Cliente
 Close	Fechar
+Closed	Fechada
 Closed: nothing is routed along it	Bloqueado: nada é roteado por ele
 Cloudflare Access asks for a sign-in: use Sign in with Cloudflare Access	O Cloudflare Access pede login: use Entrar com Cloudflare Access
 Code	Código
@@ -119,6 +129,7 @@ Coding: {}	Codificação: {}
 Coil voltage	Tensão da bobina
 Collision class	Classe de colisão
 Colour	Cor
+Combination	Unir
 Comment	Comentário
 Commercial data	Dados comerciais
 Compacting the database…	Compactando o banco de dados…
@@ -139,6 +150,7 @@ Connection point	Ponto de conexão
 Connection point {}	Ponto de conexão {}
 Connection points	Pontos de conexão
 Connection points: {}	Pontos de conexão: {}
+Connection {}	Conexão {}
 Connections	Conexões
 Connector	Conector
 Contact image	Espelho de contatos
@@ -147,6 +159,7 @@ Contactor	Contator
 Contacts bounce when they close	Os contatos repicam ao fechar
 Content	Conteúdo
 Control	Comando
+Control circuit	Circuito de comando
 Control voltage	Tensão de comando
 Controller	Controlador
 Cooling	Refrigeração
@@ -163,10 +176,12 @@ Created by	Criado por
 Cross reference text	Texto da referência cruzada
 Cross references	Referências cruzadas
 Cross-section	Seção transversal
+Cross-section (mm²)	Seção transversal (mm²)
 Crossing	Cruzamento
 Currency	Moeda
 Current	Corrente
 Current (A)	Corrente (A)
+Curve	Curva
 Custom	Personalizado
 Cutout	Recorte
 Cutouts	Recortes
@@ -174,6 +189,8 @@ DCavg (%)	DCavg (%)
 DWG drawing	Desenho DWG
 DXF drawing	Desenho DXF
 Dark	Escuro
+Dash-dot	Traço-ponto
+Dashed	Tracejado
 Data	Dados
 Data portal	Portal de dados
 Data type	Tipo de dados
@@ -197,6 +214,7 @@ Device (PV generator) the modules belong to; its parts then count them in the bi
 Device box	Caixa de dispositivo
 Device connection point	Ponto de conexão do dispositivo
 Device description	Descrição de dispositivo
+Device families	Famílias de equipamentos
 Device tag	Identificador de dispositivo
 Device tag of the board (default: the next free one)	Identificador de dispositivo da placa (padrão: o próximo livre)
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	Dispositivo ao qual vai o condutor de aterramento da estrutura (barramento de aterramento ou de equipotencialização); vazio: nenhum
@@ -218,6 +236,7 @@ Documents	Documentos
 Done	Concluído
 Door	Porta
 Door cutout	Recorte da porta
+Dotted	Pontilhado
 Download	Baixar
 Download the report as an Excel workbook	Baixar o relatório como pasta de trabalho do Excel
 Downloading {}…	Baixando {}…
@@ -233,9 +252,12 @@ Earth electrode resistance RA (Ω)	Resistência do eletrodo de aterramento RA (�
 Edit	Editar
 Edit cover sheet layout	Editar layout da folha de rosto
 Editor	Editor
+Electrical	Elétrico
 Electrical engineering	Engenharia elétrica
 Electrical separation	Separação elétrica
 Electro-fluid cross reference	Referência cruzada eletrofluídica
+Element	Elemento
+Ellipse	Elipse
 Email	E-mail
 Emergency stop	Parada de emergência
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Vazio: o padrão. Defina outros valores onde a edição da norma pela qual a instalação é verificada for diferente.
@@ -248,6 +270,7 @@ Equipotential bonding	Equipotencialização
 Error	Erro
 Errors	Erros
 Escape route	Rota de fuga
+Expert	Especialista
 Export	Exportação
 Export as CSV…	Exportar como CSV…
 Export as JSON…	Exportar como JSON…
@@ -263,6 +286,7 @@ Field cables	Cabos de campo
 Field wiring	Fiação de campo
 File	Arquivo
 Files	Arquivos
+Fill	Preencher
 Fill level	Grau de ocupação
 Filter	Filtro
 Filter circuits…	Filtrar circuitos…
@@ -274,6 +298,7 @@ Fit	Ajustar
 Fits	Compatível com
 Fitting at the end	Engate no fim
 Fitting at the start	Engate no início
+Floor	Piso
 Floor plan	Planta baixa
 Fluid device	Dispositivo de fluido
 Fluid device groups	Grupos de dispositivos de fluido
@@ -307,6 +332,7 @@ Grid	Grade
 Group	Grupo
 Group the pages by structure	Agrupar as páginas por estrutura
 Groups	Grupos
+Grows with	Cresce com
 Harness	Chicote
 Harness data	Dados do chicote
 Harness tag, e.g. -WH1	Identificador do chicote, por exemplo, -WH1
@@ -320,6 +346,7 @@ Highest short-circuit current	Maior corrente de curto-circuito
 History	Histórico
 Hose no.	Nº da mangueira
 How faint it is drawn, per cent towards the paper (0: in its own colours)	O quanto o desenho é esmaecido, em porcentagem em direção ao papel (0: nas suas próprias cores)
+How many times	Quantas vezes
 IT system	Esquema IT
 Identifier	Identificador
 Identifying letter	Letra de identificação
@@ -337,6 +364,7 @@ Inspection and test report	Relatório de inspeção e ensaio
 Inspector	Inspetor
 Install	Instalar
 Installation	Instalação
+Installation plan symbol	Símbolo da planta de instalação
 Installation site	Local de instalação
 Installer	Instalador
 Insulating floors and walls (kΩ)	Pisos e paredes isolantes (kΩ)
@@ -395,6 +423,8 @@ Limit (%)	Limite (%)
 Limit of the glare rating	Limite do índice de ofuscamento
 Limits	Limites
 Line	Linha
+Line type	Tipo de linha
+Line width	Espessura da linha
 Linear motor	Motor linear
 Lines	Linhas
 Link	Vínculo
@@ -459,6 +489,7 @@ Mounting layout	Layout de montagem
 Mounting layout {}	Layout de montagem {}
 Mounting plate	Placa de montagem
 Mounting rail	Trilho de montagem
+Moved out by	Deslocado para fora em
 NC contact	Contato NF
 NO contact	Contato NA
 Name	Nome
@@ -475,6 +506,7 @@ New group	Novo grupo
 New installation	Instalação nova
 New name	Novo nome
 New part number	Novo número de peça
+New symbol	Novo símbolo
 Next	Próximo
 Next inspection	Próxima inspeção
 Next page	Próxima página
@@ -543,6 +575,7 @@ Not OK	Não OK
 Not a check scheme: {}	Não é um esquema de verificação: {}
 Not a language code: {}	Não é um código de idioma: {}
 Not a macro file: {}	Não é um arquivo de macro: {}
+Not a number: {}	Não é um número: {}
 Not a settings file: {}	Não é um arquivo de configurações: {}
 Not a symbol id: {}	Não é um ID de símbolo: {}
 Not a title block file: {}	Não é um arquivo de selo: {}
@@ -561,12 +594,14 @@ Notes	Notas
 Number	Número
 Number of cables	Número de cabos
 Number of down conductors (0: as many as the class needs for the walls)	Número de descidas (0: tantas quanto a classe exige para as paredes)
+Number of pieces	Número de peças
 Number the sections 1, 2, 3 … on every level first	Numerar primeiro as seções 1, 2, 3 … em cada nível
 OK	OK
 Object	Objeto
 Off	Desativado
 Older versions of OpenECraft, also those of colleagues, cannot open the upgraded project.	Versões anteriores do OpenECraft, inclusive as dos colegas, não conseguem abrir o projeto convertido.
 On	Ativado
+Once	Uma vez
 Only rows containing this text	Apenas linhas que contêm este texto
 Only web and e-mail addresses (http, https, mailto) are links	Somente endereços web e de e-mail (http, https, mailto) são links
 Open	Aberto
@@ -576,6 +611,7 @@ OpenECraft	OpenECraft
 OpenECraft comes without warranty. Its calculations and checks support the planning; a qualified person has to verify the results against the standards and regulations that apply.	O OpenECraft é fornecido sem garantia. Seus cálculos e verificações apoiam o projeto; uma pessoa qualificada precisa conferir os resultados com as normas e os regulamentos aplicáveis.
 Opening	Abertura
 Operating pressure	Pressão de operação
+Option {}	Opção {}
 Option {}: {} is not one of its choices	Opção {}: {} não é uma de suas opções
 Order number	Número de pedido
 Orientation	Orientação
@@ -635,6 +671,7 @@ Parts	Peças
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Peças (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
 Passed	Aprovado
 Password	Senha
+Per piece	Por peça
 Phase sequence	Sequência de fases
 Phases	Fases
 Phone	Telefone
@@ -647,6 +684,7 @@ Place	Posição
 Placed	Posicionado
 Placement	Posicionamento
 Placement scheme	Esquema de posicionamento
+Plan symbol	Símbolo da planta
 Plate on stand-offs	Placa sobre espaçadores
 Plate standoff	Espaçador de placa
 Plinth	Base
@@ -686,6 +724,7 @@ Problems in the files of the project ({}):\n{}	Problemas nos arquivos do projeto
 Process engineering	Engenharia de processos
 Product	Produto
 Product group	Grupo de produtos
+Product series	Série de produtos
 Product subgroup	Subgrupo de produtos
 Product top group	Grupo principal de produtos
 Profile	Perfil
@@ -714,6 +753,7 @@ RCD trip current (mA)	Corrente de disparo do DR (mA)
 RCD trip time (ms)	Tempo de disparo do DR (ms)
 RCD trip time at 5 × IΔn (ms)	Tempo de disparo do DR a 5 × IΔn (ms)
 Rack	Rack
+Radius	Raio
 Rail	Trilho
 Range	Faixa
 Rated current	Corrente nominal
@@ -753,6 +793,7 @@ Removes the point	Remove o ponto
 Rename the devices whose letters do not fit the scheme	Renomear os dispositivos cujas letras não estão de acordo com o esquema
 Renumbers the device tags per structure and identifying letter in schematic order	Numera os identificadores de dispositivo por estrutura e letra de identificação na ordem do esquema elétrico
 Repair	Reparo
+Repeat	Repetir
 Report	Relatório
 Report blocks	Blocos de relatório
 Report data and visual inspection	Dados do relatório e inspeção visual
@@ -765,7 +806,6 @@ Required	Exigido
 Required illuminance	Iluminância exigida
 Required uniformity	Uniformidade exigida
 Reserve	Reserva
-Reset filter	Redefinir filtro
 Resistor	Resistor
 Resolution	Resolução
 Responsible for the content	Responsável pelo conteúdo
@@ -803,6 +843,7 @@ Scale	Escala
 Scale of the drawing: 20 for one at 1:20, whose title block is drawn 20 times its size (default: 1)	Escala do desenho: 20 para um a 1:20, cuja legenda é desenhada 20 vezes maior (padrão: 1)
 Scenarios	Cenários
 Schematic	Esquema elétrico
+Schematic symbol	Símbolo esquemático
 Screw	Parafuso
 Search	Pesquisar
 Search parts	Pesquisar peças
@@ -849,9 +890,12 @@ Single-line diagram	Diagrama unifilar
 Site	Terreno
 Site plan	Planta de situação
 Size	Tamanho
+Size (mm)	Tamanho (mm)
 Slot	Ranhura
 Smallest illuminance	Menor iluminância
+Socket outlet	Tomada
 Solenoid not linked	Solenoide não vinculado
+Solid	Contínuo
 Sort by	Classificar por
 Source	Origem
 Spare	Reserva
@@ -864,6 +908,7 @@ Started	Iniciado
 State	Estado
 Station	Estação
 Status	Status
+Step (mm)	Passo (mm)
 Step {} of the batch ({}) failed, the batch was taken back: {}	A etapa {} do lote ({}) falhou, o lote foi desfeito: {}
 Stop	Desligar
 Stored scripts	Scripts armazenados
@@ -877,6 +922,7 @@ Summary	Resumo
 Supplier	Fornecedor
 Supply	Abastecimento
 Supply system	Rede de alimentação
+Surge protection	Proteção contra surtos
 Swing frame	Quadro basculante
 Symbol	Símbolo
 Symbol key	Chave do símbolo
@@ -905,6 +951,7 @@ Test instruments (IEC 61557)	Instrumentos de medição (IEC 61557)
 Tested by	Verificado por
 Text	Texto
 Text height in mm	Altura do texto em mm
+Text size	Tamanho do texto
 Text to find	Texto a localizar
 Texts	Textos
 The PLC plugin is switched off	O plug-in CLP está desativado
@@ -938,11 +985,11 @@ The reference point of the plot has no latitude and longitude: the sun cannot be
 The required values are not reached	Os valores exigidos não são atingidos
 The required values are reached	Os valores exigidos são atingidos
 The sign-in was cancelled	O login foi cancelado
-The symbol is placed in the project	O símbolo está posicionado no projeto
 The template has no parameter {}	O modelo não tem o parâmetro {}
 There is a connection symbol at this point already	Já existe um símbolo de conexão neste ponto
 Thermal	Térmica
 This page sets no cookies, uses no tracking and loads nothing from other servers.	Esta página não define cookies, não usa rastreamento e não carrega nada de outros servidores.
+Through	Passante
 Thyristor, triac, transistor	Tiristor, triac, transistor
 Time	Tempo
 Title block	Selo
@@ -1008,9 +1055,12 @@ VAT ID	Número de IVA
 Value	Valor
 Variant	Variante
 Variant of the macro (default: its first)	Variante da macro (padrão: a primeira)
+Variant {}	Variante {}
 Version	Versão
+Vertical alignment	Alinhamento vertical
 View	Exibir
 Viewer	Visualizador
+Visible	Visível
 Visual inspection	Inspeção visual
 Voltage	Tensão
 Voltage (V)	Tensão (V)
@@ -1026,6 +1076,7 @@ White	Branco
 Why the message is accepted	Por que a mensagem foi aceita
 Width	Largura
 Width and height must be greater than 0	Largura e altura devem ser maiores que 0
+Width factor	Fator de largura
 Window	Janela
 Wire	Fio
 Wire colour code {} is used {} times (wires, potentials, wire default)	O código de cor de fio {} é usado {} vezes (fios, potenciais, padrão)
@@ -1041,14 +1092,21 @@ X position in mm (not for a whole page)	Posição X em mm (não para uma página
 Y position in mm, downwards (not for a whole page)	Posição Y em mm, para baixo (não para uma página inteira)
 Yes	Sim
 Yes / no	Sim / não
+Zero point	Ponto zero
 Zs max (Ω)	Zs máx (Ω)
 access denied	acesso negado
+always	sempre
 and {} more parts	e mais {} peças
 approved	aprovado
 bonded	equipotencializado
+built-in	integrado
+colour	cor
 female	fêmea
 file or folder not found	arquivo ou pasta não encontrado
+free	livre
 git {} failed: {}	git {} falhou: {}
+is none of	não é nenhum de
+is one of	é um de
 landscape	paisagem
 left	para a esquerda
 male	macho
@@ -1057,21 +1115,28 @@ mm	mm
 none	nenhum
 not bonded	não equipotencializado
 not connected	não conectado
+not cut away	não recortado
 open	aberto
 page {}	página {}
 pcs	un.
+place	posição
 portrait	retrato
 rejected	rejeitado
 removed	removido
 right	para a direita
+saved	salvo
+size	tamanho
 spare	reserva
+step	passo
 strip {} mm, {}	desencapar {} mm, {}
 the disk is full	o disco está cheio
 the file exists already	o arquivo já existe
 this is a folder	isto é uma pasta
 unknown	desconhecido
+white	branco
 yes	sim
 {} %	{} %
+{} (copy)	{} (cópia)
 {} (spare)	{} (reserva)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} já tem um plano de montagem {}

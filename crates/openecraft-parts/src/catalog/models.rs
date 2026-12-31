@@ -172,8 +172,10 @@ const OPAL: [u8; 3] = [248, 246, 236];
 /// What is in the frame of a room outlet.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Outlet {
-    /// Socket outlets side by side, with hinged lids, with USB ports.
-    Socket { gangs: usize, lid: bool, usb: bool },
+    /// Socket outlets side by side, with hinged lids, with USB ports; with a surge
+    /// protection module in the last of the `gangs` positions; in a housing on the wall
+    /// (`surface`), grey, with an earth pin (type E) instead of earthing clips.
+    Socket { gangs: usize, lid: bool, usb: bool, spd: bool, surface: bool, grey: bool, pin: bool },
     /// Data outlet with its ports.
     Data(usize),
     /// Antenna outlet with its coaxial sockets.
@@ -248,7 +250,15 @@ fn kind_of(p: &Part) -> Option<Kind> {
             conductors: p.tech_value("Conductors").and_then(|v| v.trim().parse().ok()).unwrap_or(2usize).clamp(1, 8),
             lever: has("lever"),
         },
-        "Socket outlet" if p.wall_mountable() => Kind::Outlet(Outlet::Socket { gangs: ((p.width / 75.0).round() as usize).max(1), lid: has("lid"), usb: has("usb") }),
+        "Socket outlet" if p.wall_mountable() => Kind::Outlet(Outlet::Socket {
+            gangs: ((p.width / 75.0).round() as usize).max(1),
+            lid: has("lid"),
+            usb: has("usb"),
+            spd: has("surge"),
+            surface: has("surface-mounted"),
+            grey: has("grey"),
+            pin: has("earth pin"),
+        }),
         "Socket outlet" => Kind::RailSocket,
         "Enclosure heater" => Kind::CabinetHeater { fan: has("fan") },
         "Temperature switch" => Kind::RailThermostat { cooling: !p.functions.iter().any(|f| f.kind == crate::FnKind::SensorNc) },
@@ -772,6 +782,26 @@ fn build(p: &Part) -> Option<(Model2d, Mesh3d, Option<Shaft>, Vec<Nozzle>)> {
             prims.push(Prim2d::Rect { min: [0.02 * w, 0.3 * h], max: [0.98 * w, 0.7 * h], fill: false });
             prims.push(Prim2d::Rect { min: [0.08 * w, 0.0], max: [0.2 * w, h], fill: false });
         }
+        Kind::Outlet(Outlet::Socket { gangs, lid, usb, spd, surface, grey, pin }) => {
+            // Socket outlets are data: the bodies of `bodies/socket_outlet.json`, as the
+            // device families of socket outlets have them (review R31.2).
+            let flag = |on: bool| if on { 1.0 } else { 0.0 };
+            let values: crate::bodies::Values = [
+                ("count", gangs.saturating_sub(usize::from(spd)).max(1) as f32),
+                ("lid", flag(lid && !grey)),
+                ("ip55", flag(grey)),
+                ("usb", flag(usb)),
+                ("spd", flag(spd)),
+                ("surface", flag(surface)),
+                ("pin", flag(pin)),
+            ]
+            .into_iter()
+            .map(|(k, v)| (k.to_string(), v))
+            .collect();
+            let (front, mesh) = crate::bodies::part_model(crate::bodies::socket_outlet(), &values, [w, h, d]);
+            m = mesh;
+            prims.extend(front.prims);
+        }
         Kind::Outlet(kind) => outlet(&mut m, &mut prims, kind, [w, h, d]),
         Kind::HeatingManifold(n) => {
             // The flow bar on top with a flow meter per circuit, the return bar below
@@ -1107,35 +1137,8 @@ fn outlet(m: &mut Mesh3d, prims: &mut Vec<Prim2d>, kind: Outlet, [w, h, d]: [f32
         let s = 0.94 * s;
         let inner = |m: &mut Mesh3d, z0: f32, z1: f32, c: [u8; 3]| m.add_painted_box([cx - s / 2.0, cy - s / 2.0, z0], [cx + s / 2.0, cy + s / 2.0, z1], c);
         match kind {
-            Outlet::Socket { lid, usb, .. } => {
-                // The central plate with the round socket in it: its white rim, the darker
-                // floor of the well with the two contact holes and the earthing clips at
-                // the top and bottom.
-                inner(m, 0.36 * d, 0.45 * d, [230, 232, 234]);
-                let r = 0.36 * s;
-                let top = if lid { 0.62 * d } else { 0.82 * d };
-                m.add_cylinder([cx, cy, 0.45 * d], 2, r, top - 0.45 * d, ROUND + 8, [238, 240, 242]);
-                m.add_cylinder([cx, cy, top], 2, 0.86 * r, 0.02 * d, ROUND + 8, [190, 193, 198]);
-                for dx in [-0.4 * r, 0.4 * r] {
-                    m.add_cylinder([cx + dx, cy, top], 2, 0.085 * r, 0.03 * d, 10, BLACK);
-                }
-                for sy in [-1.0, 1.0] {
-                    let y = cy + sy * 0.78 * r;
-                    m.add_painted_box([cx - 0.2 * r, y - 0.07 * r, top], [cx + 0.2 * r, y + 0.07 * r, top + 0.04 * d], STEEL);
-                }
-                if usb {
-                    m.add_painted_box([cx - 0.14 * s, cy - 0.47 * s, 0.45 * d], [cx + 0.14 * s, cy - 0.41 * s, 0.55 * d], BLACK);
-                }
-                if lid {
-                    // The hinged lid over it, with its grip at the bottom.
-                    m.add_painted_box([cx - 0.47 * s, cy - 0.47 * s, 0.7 * d], [cx + 0.47 * s, cy + 0.47 * s, 0.96 * d], [224, 226, 228]);
-                    m.add_painted_box([cx - 0.2 * s, cy - 0.47 * s, 0.96 * d], [cx + 0.2 * s, cy - 0.4 * s, d], [214, 216, 220]);
-                } else {
-                    // The child protection shutter and the fixing screw over the well.
-                    m.add_cylinder([cx, cy + 0.6 * r, 0.82 * d], 2, 0.05 * s, 0.18 * d, 8, [210, 212, 215]);
-                }
-                prims.push(Prim2d::Circle { c: [cx, cy], r, fill: false });
-            }
+            // Built from data in `build`.
+            Outlet::Socket { .. } => {}
             Outlet::Data(ports) => {
                 // The cover with the ports, their label fields above them.
                 inner(m, 0.36 * d, 0.85 * d, [230, 232, 234]);

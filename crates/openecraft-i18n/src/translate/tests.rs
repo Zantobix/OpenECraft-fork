@@ -212,6 +212,24 @@ fn file_errors_in_the_language_of_the_program() {
 }
 
 #[test]
+fn german_texts_of_the_programs_address_nobody() {
+    // Review R43.14 (PR symbol variants): what the editor says is impersonal, never "du"
+    // ("was geändert ist", not "was du änderst"). The website addresses its visitors; a
+    // word in brackets is a key or a parameter (`(dir)`).
+    const FORMS: [&str; 8] = ["du", "dein", "deine", "deinen", "deinem", "deiner", "dich", "dir"];
+    let mut found = Vec::new();
+    for (area, file) in catalog::required_files().filter(|(a, _)| *a != "website") {
+        for (en, de, _, _) in catalog::lines(file).filter_map(catalog::parse_required) {
+            let words = de.split(|c: char| !c.is_alphanumeric() && c != '(' && c != ')').filter(|w| !w.starts_with('('));
+            if words.map(|w| w.trim_end_matches(')').to_lowercase()).any(|w| FORMS.contains(&w.as_str())) {
+                found.push(format!("{area}: {en}"));
+            }
+        }
+    }
+    assert!(found.is_empty(), "German texts that say \"du\" (impersonal instead):\n{}", found.join("\n"));
+}
+
+#[test]
 fn a_text_that_came_as_data_is_found_in_the_catalog() {
     let en = catalog_entries()[0][0];
     let copy = en.to_string();

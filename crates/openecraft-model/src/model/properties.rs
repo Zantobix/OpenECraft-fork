@@ -52,6 +52,12 @@ pub struct Library {
     pub functions: Vec<FunctionDef>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub schemes: Vec<super::props::Scheme>,
+    /// Device families (see `crate::families`).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub families: Vec<super::families::DeviceFamily>,
+    /// The product series the project takes for a family (family key → series key).
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub series: std::collections::BTreeMap<String, String>,
     /// The scheme a symbol variant (library key) gets when it is placed without one.
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub symbol_schemes: std::collections::BTreeMap<String, String>,

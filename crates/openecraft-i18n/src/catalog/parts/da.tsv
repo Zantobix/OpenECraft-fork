@@ -44,7 +44,6 @@ At least {} characters	Mindst {} tegn
 Attachment nut	Påsætningsmøtrik
 Auxiliary block	Hjælpeblok
 Auxiliary contact block	Hjælpekontaktblok
-Auxiliary switch	Hjælpeafbryder
 Awaiting approval	Venter på godkendelse
 Awaiting approval: {}	Venter på godkendelse: {}
 Back to the part	Tilbage til artiklen
@@ -56,7 +55,6 @@ Battery monitor	Batterimonitor
 Better kept in an environment variable of the server	Bedre i en miljøvariabel på serveren
 Bind name of a user without service account; {user} is replaced	Bindingsnavn for en bruger uden tjenestekonto; {user} erstattes
 Block ball valves	Blokkugleventiler
-Body	Korpus
 Brake motor	Bremsemotor
 Built into the part	Indbygget i artiklen
 Built-in	Indbygget
@@ -85,7 +83,6 @@ Check control valve	Kontraventil
 Check flap	Kontraspjæld
 Chimney	Skorsten
 Choose logo…	Vælg logo…
-Closed	Lukket
 Cloudflare Access did not issue a token ({})	Cloudflare Access udstedte ikke et token ({})
 Cloudflare Access did not register OpenECraft ({})	Cloudflare Access registrerede ikke OpenECraft ({})
 Cloudflare Access refused the sign-in: {}	Cloudflare Access afviste login: {}
@@ -660,7 +657,6 @@ ldap:// or ldaps://, with the port if it is not the usual one	ldap:// eller ldap
 needed for changes	nødvendigt for ændringer
 new part, not saved	ny artikel, ikke gemt
 read-only server	skrivebeskyttet server
-saved	gemt
 separated by commas	adskilt af kommaer
 the address is not a valid URL (e.g. http://server:8090)	adressen er ikke en gyldig URL (f.eks. http://server:8090)
 the server does not answer in time	serveren svarer ikke i tide

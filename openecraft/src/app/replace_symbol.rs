@@ -1,5 +1,4 @@
 use super::App;
-use crate::dock::{Pane, ToolPane};
 use openecraft_core::symlib;
 use openecraft_i18n::{tr, tr_fmt};
 pub(crate) use openecraft_panes::app::bulk_replace::BulkReplace;
@@ -25,12 +24,7 @@ impl App {
 
     /// Opens the symbol editor on the user symbol `key`, shown whole.
     pub(super) fn edit_symbol(&mut self, key: String) {
-        self.symed.stop_drag();
-        self.symed.show_symbol(Some(key));
-        self.symed.start = None;
-        self.symed.points.clear();
-        self.symed.fit_pending = true;
-        self.show_pane(Pane::Tool(ToolPane::SymbolEditor));
+        self.edit_placed_symbol(&key);
     }
 
     /// Opens the picker of Replace symbol for the selected symbols; says why when none fits them.

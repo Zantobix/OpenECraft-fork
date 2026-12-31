@@ -93,6 +93,7 @@ pub mod routing3d;
 pub mod panel;
 pub mod ops;
 pub mod functions;
+pub mod families;
 pub mod safety;
 pub mod simulation;
 pub mod rules;
@@ -2521,6 +2522,12 @@ pub struct SymbolInst {
     /// Function definition; empty = the symbol's built-in one.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub function_def: String,
+    /// Variant of a device family whose layer of the symbol is drawn; empty = the first.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub variant: String,
+    /// Options of a device family whose layers of the symbol are drawn.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub options: Vec<String>,
     /// The hidden id of the symbol that is the function of this further placement (roadmap
     /// 2.19, [`crate::placements`]); 0: the symbol is a function itself.
     #[serde(skip_serializing_if = "is_zero")]
@@ -2793,6 +2800,8 @@ impl Default for SymbolInst {
             tag_text: None,
             user_defined: UserDefined::default(),
             function_def: String::new(),
+            variant: String::new(),
+            options: Vec::new(),
             function: 0,
             auxiliary: false,
             values: Default::default(),
@@ -3996,6 +4005,16 @@ pub enum VAnchor {
     Bottom,
 }
 
+impl From<crate::symbols::VAlign> for VAnchor {
+    fn from(v: crate::symbols::VAlign) -> Self {
+        match v {
+            crate::symbols::VAlign::Middle => VAnchor::Middle,
+            crate::symbols::VAlign::Top => VAnchor::Top,
+            crate::symbols::VAlign::Bottom => VAnchor::Bottom,
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct TextItem {
@@ -4978,6 +4997,10 @@ pub struct DeviceData {
     /// Device property values.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub values: properties::Values,
+    /// Device family, variant and options chosen for a device without an item in a room
+    /// (one in a room keeps them with the item, `PanelItem::family`).
+    #[serde(skip_serializing_if = "families::FamilyChoice::is_empty")]
+    pub family: families::FamilyChoice,
     /// Fields this version does not know, kept as they were read.
     #[serde(flatten, skip_serializing_if = "extra::Extra::is_empty")]
     pub extra: extra::Extra,

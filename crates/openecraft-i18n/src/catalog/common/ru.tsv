@@ -30,14 +30,19 @@ Add link	Добавить ссылку
 Add to favorites	Добавить в избранное
 Address	Адрес
 Administrator	Администратор
+Advanced	Расширенный
+After the pieces	После частей
+Alignment	Выравнивание
 Aluminium	Алюминий
 Ambient temperature	Температура окружающей среды
 Angle	Угол
+Appearance	Оформление
 Apply	Применить
 Approve	Утвердить
 Approvers	Утверждающие
 Archive	Архив
 Area	Область
+As in the project	Как в проекте
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Как и на любом сайте, сервер, отдающий эту страницу, получает IP-адрес вашего устройства, чтобы ответить.
 Aspect	Аспект
 At rest	В покое
@@ -47,7 +52,10 @@ Automation	Автоматизация
 Aux	Вспом.
 Average	Среднее
 Average illuminance	Средняя освещённость
+Axis	Ось
 Barrier	Ограждение
+Basic	Базовый
+Belongs to	Относится к
 Below	Снизу
 Bill of materials	Спецификация
 Black	Чёрный
@@ -88,6 +96,7 @@ Catalog id	ID каталога
 Category	Категория
 Category; \" / \" separates its levels, e.g. Motors / Star-delta	Категория; \" / \" разделяет её уровни, например, Двигатели / Звезда-треугольник
 Centimetre	Сантиметр
+Centre	По центру
 Centre point	Центр
 Centred	По центру
 Certificates	Сертификаты
@@ -112,6 +121,7 @@ Clearance top	Зазор сверху
 Clearances	Зазоры
 Client	Заказчик
 Close	Закрыть
+Closed	Закрыт
 Closed: nothing is routed along it	Закрыт: по нему ничего не прокладывается
 Cloudflare Access asks for a sign-in: use Sign in with Cloudflare Access	Cloudflare Access требует входа: используйте Войти через Cloudflare Access
 Code	Код
@@ -119,6 +129,7 @@ Coding: {}	Кодировка: {}
 Coil voltage	Напряжение катушки
 Collision class	Класс коллизий
 Colour	Цвет
+Combination	Объединить
 Comment	Комментарий
 Commercial data	Коммерческие данные
 Compacting the database…	Сжатие базы данных…
@@ -139,6 +150,7 @@ Connection point	Точка подключения
 Connection point {}	Точка подключения {}
 Connection points	Точки подключения
 Connection points: {}	Точки подключения: {}
+Connection {}	Соединение {}
 Connections	Соединения
 Connector	Разъём
 Contact image	Зеркало контактов
@@ -163,10 +175,12 @@ Created by	Создал
 Cross reference text	Текст перекрёстной ссылки
 Cross references	Перекрёстные ссылки
 Cross-section	Сечение
+Cross-section (mm²)	Сечение (мм²)
 Crossing	Пересечение
 Currency	Валюта
 Current	Ток
 Current (A)	Ток (A)
+Curve	Кривая
 Custom	Пользовательский
 Cutout	Вырез
 Cutouts	Вырезы
@@ -174,6 +188,8 @@ DCavg (%)	DCavg (%)
 DWG drawing	Чертёж DWG
 DXF drawing	Чертёж DXF
 Dark	Тёмная
+Dash-dot	Штрихпунктирная
+Dashed	Штриховая
 Data	Данные
 Data portal	Портал данных
 Data type	Тип данных
@@ -197,6 +213,7 @@ Device (PV generator) the modules belong to; its parts then count them in the bi
 Device box	Блок устройства
 Device connection point	Точка подключения устройства
 Device description	Описание устройства
+Device families	Семейства аппаратов
 Device tag	Обозначение устройства
 Device tag of the board (default: the next free one)	Обозначение устройства платы (по умолчанию: следующее свободное)
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	Устройство, к которому идёт заземляющий проводник конструкции (шина заземления или уравнивания потенциалов); пусто: нет
@@ -218,6 +235,7 @@ Documents	Документы
 Done	Выполнено
 Door	Дверь
 Door cutout	Вырез в двери
+Dotted	Пунктирная
 Download	Скачать
 Download the report as an Excel workbook	Скачать протокол как книгу Excel
 Downloading {}…	Скачивание {}…
@@ -233,9 +251,12 @@ Earth electrode resistance RA (Ω)	Сопротивление заземлите
 Edit	Правка
 Edit cover sheet layout	Изменить макет титульного листа
 Editor	Редактор
+Electrical	Электрический
 Electrical engineering	Электротехника
 Electrical separation	Электрическое разделение
 Electro-fluid cross reference	Перекрёстные ссылки электрика – гидропневматика
+Element	Элемент
+Ellipse	Эллипс
 Email	Эл. почта
 Emergency stop	Аварийный останов
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Пусто: значение по умолчанию. Задайте другие значения там, где издание стандарта, по которому проверяется установка, отличается.
@@ -248,6 +269,7 @@ Equipotential bonding	Уравнивание потенциалов
 Error	Ошибка
 Errors	Ошибки
 Escape route	Эвакуационный путь
+Expert	Эксперт
 Export	Экспорт
 Export as CSV…	Экспортировать в CSV…
 Export as JSON…	Экспортировать в JSON…
@@ -263,6 +285,7 @@ Field cables	Полевые кабели
 Field wiring	Полевой монтаж
 File	Файл
 Files	Файлы
+Fill	Заполнить
 Fill level	Степень заполнения
 Filter	Фильтр
 Filter circuits…	Фильтр цепей…
@@ -274,6 +297,7 @@ Fit	Вписать
 Fits	Подходит к
 Fitting at the end	Фитинг в конце
 Fitting at the start	Фитинг в начале
+Floor	Днище
 Floor plan	План помещения
 Fluid device	Устройство гидропневматики
 Fluid device groups	Группы устройств гидропневматики
@@ -307,6 +331,7 @@ Grid	Сетка
 Group	Группа
 Group the pages by structure	Группировать листы по структуре
 Groups	Группы
+Grows with	Растёт вместе с
 Harness	Жгут
 Harness data	Данные жгута
 Harness tag, e.g. -WH1	Обозначение жгута, например -WH1
@@ -320,6 +345,7 @@ Highest short-circuit current	Наибольший ток короткого з�
 History	История
 Hose no.	№ шланга
 How faint it is drawn, per cent towards the paper (0: in its own colours)	Насколько блёкло он рисуется, в процентах в сторону бумаги (0: в собственных цветах)
+How many times	Сколько раз
 IT system	Система IT
 Identifier	Идентификатор
 Identifying letter	Буквенный код
@@ -395,6 +421,8 @@ Limit (%)	Предел (%)
 Limit of the glare rating	Предел оценки блескости
 Limits	Пределы
 Line	Линия
+Line type	Тип линии
+Line width	Толщина линии
 Linear motor	Линейный двигатель
 Lines	Линии
 Link	Связь
@@ -459,6 +487,7 @@ Mounting layout	Монтажный план
 Mounting layout {}	Монтажный план {}
 Mounting plate	Монтажная панель
 Mounting rail	Монтажная рейка
+Moved out by	Смещено наружу на
 NC contact	Размыкающий контакт
 NO contact	Замыкающий контакт
 Name	Имя
@@ -475,6 +504,7 @@ New group	Новая группа
 New installation	Новая установка
 New name	Новое имя
 New part number	Новый номер изделия
+New symbol	Новый символ
 Next	Далее
 Next inspection	Следующая проверка
 Next page	Следующий лист
@@ -543,6 +573,7 @@ Not OK	Не OK
 Not a check scheme: {}	Не схема проверки: {}
 Not a language code: {}	Не код языка: {}
 Not a macro file: {}	Не файл макросов: {}
+Not a number: {}	Не число: {}
 Not a settings file: {}	Не файл настроек: {}
 Not a symbol id: {}	Не идентификатор символа: {}
 Not a title block file: {}	Не файл основных надписей: {}
@@ -561,12 +592,14 @@ Notes	Примечания
 Number	Номер
 Number of cables	Число кабелей
 Number of down conductors (0: as many as the class needs for the walls)	Число токоотводов (0: столько, сколько требует класс для стен)
+Number of pieces	Число частей
 Number the sections 1, 2, 3 … on every level first	Сначала пронумеровать разделы 1, 2, 3 … на каждом уровне
 OK	OK
 Object	Объект
 Off	Откл.
 Older versions of OpenECraft, also those of colleagues, cannot open the upgraded project.	Более старые версии OpenECraft, в том числе у коллег, не могут открыть преобразованный проект.
 On	Вкл.
+Once	Один раз
 Only rows containing this text	Только строки с этим текстом
 Only web and e-mail addresses (http, https, mailto) are links	Ссылками могут быть только веб- и почтовые адреса (http, https, mailto)
 Open	Открытые
@@ -576,6 +609,7 @@ OpenECraft	OpenECraft
 OpenECraft comes without warranty. Its calculations and checks support the planning; a qualified person has to verify the results against the standards and regulations that apply.	OpenECraft предоставляется без гарантий. Его расчёты и проверки помогают при проектировании; квалифицированный специалист должен проверить результаты на соответствие действующим стандартам и нормам.
 Opening	Проём
 Operating pressure	Рабочее давление
+Option {}	Параметр {}
 Option {}: {} is not one of its choices	Параметр {}: {} не входит в его варианты выбора
 Order number	Номер для заказа
 Orientation	Ориентация
@@ -635,6 +669,7 @@ Parts	Изделия
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Изделия (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
 Passed	Пройдено
 Password	Пароль
+Per piece	На часть
 Phase sequence	Чередование фаз
 Phases	Фазы
 Phone	Телефон
@@ -647,6 +682,7 @@ Place	Место
 Placed	Размещено
 Placement	Размещение
 Placement scheme	Схема размещения
+Plan symbol	Символ плана
 Plate on stand-offs	Панель на стойках
 Plate standoff	Стойка панели
 Plinth	Цоколь
@@ -686,6 +722,7 @@ Problems in the files of the project ({}):\n{}	Проблемы в файлах 
 Process engineering	Технология процессов
 Product	Продукт
 Product group	Группа продуктов
+Product series	Серия продуктов
 Product subgroup	Подгруппа продуктов
 Product top group	Основная группа продуктов
 Profile	Профиль
@@ -714,6 +751,7 @@ RCD trip current (mA)	Ток срабатывания УЗО (мА)
 RCD trip time (ms)	Время срабатывания УЗО (мс)
 RCD trip time at 5 × IΔn (ms)	Время срабатывания УЗО при 5 × IΔn (мс)
 Rack	Стойка
+Radius	Радиус
 Rail	Рейка
 Range	Диапазон
 Rated current	Номинальный ток
@@ -753,6 +791,7 @@ Removes the point	Удаляет точку
 Rename the devices whose letters do not fit the scheme	Переименовать устройства, буквы которых не соответствуют системе
 Renumbers the device tags per structure and identifying letter in schematic order	Нумерует обозначения устройств по структуре и буквенному коду в порядке схемы
 Repair	Ремонт
+Repeat	Повторить
 Report	Отчёт
 Report blocks	Блоки отчётов
 Report data and visual inspection	Данные протокола и визуальный осмотр
@@ -765,7 +804,6 @@ Required	Требуется
 Required illuminance	Требуемая освещённость
 Required uniformity	Требуемая равномерность
 Reserve	Резерв
-Reset filter	Сбросить фильтр
 Resistor	Резистор
 Resolution	Разрешение
 Responsible for the content	Ответственный за содержание
@@ -803,6 +841,7 @@ Scale	Масштаб
 Scale of the drawing: 20 for one at 1:20, whose title block is drawn 20 times its size (default: 1)	Масштаб чертежа: 20 для чертежа 1:20, основная надпись которого начерчена в 20 раз больше (по умолчанию: 1)
 Scenarios	Сценарии
 Schematic	Схема
+Schematic symbol	Символ схемы
 Screw	Винт
 Search	Поиск
 Search parts	Поиск изделий
@@ -849,9 +888,12 @@ Single-line diagram	Однолинейная схема
 Site	Участок
 Site plan	Генплан
 Size	Размер
+Size (mm)	Размер (мм)
 Slot	Паз
 Smallest illuminance	Наименьшая освещённость
+Socket outlet	Розетка
 Solenoid not linked	Катушка не связана
+Solid	Сплошная
 Sort by	Сортировать по
 Source	Источник
 Spare	Резерв
@@ -864,6 +906,7 @@ Started	Начато
 State	Состояние
 Station	Станция
 Status	Состояние
+Step (mm)	Шаг (мм)
 Step {} of the batch ({}) failed, the batch was taken back: {}	Шаг {} пакета ({}) не выполнен, пакет отменён: {}
 Stop	Стоп
 Stored scripts	Сохранённые скрипты
@@ -877,6 +920,7 @@ Summary	Краткое описание
 Supplier	Поставщик
 Supply	Снабжение
 Supply system	Питающая сеть
+Surge protection	Защита от перенапряжений
 Swing frame	Поворотная рама
 Symbol	Символ
 Symbol key	Ключ символа
@@ -905,6 +949,7 @@ Test instruments (IEC 61557)	Измерительные приборы (IEC 6155
 Tested by	Проверил
 Text	Текст
 Text height in mm	Высота текста в мм
+Text size	Размер текста
 Text to find	Искомый текст
 Texts	Тексты
 The PLC plugin is switched off	Плагин ПЛК отключён
@@ -938,11 +983,11 @@ The reference point of the plot has no latitude and longitude: the sun cannot be
 The required values are not reached	Требуемые значения не достигнуты
 The required values are reached	Требуемые значения достигнуты
 The sign-in was cancelled	Вход отменён
-The symbol is placed in the project	Символ используется в проекте
 The template has no parameter {}	У шаблона нет параметра {}
 There is a connection symbol at this point already	В этой точке уже есть символ соединения
 Thermal	Тепловой режим
 This page sets no cookies, uses no tracking and loads nothing from other servers.	Эта страница не устанавливает файлы cookie, не использует отслеживание и ничего не загружает с других серверов.
+Through	Проходной
 Thyristor, triac, transistor	Тиристор, симистор, транзистор
 Time	Время
 Title block	Основная надпись
@@ -1008,9 +1053,12 @@ VAT ID	Номер плательщика НДС
 Value	Значение
 Variant	Вариант
 Variant of the macro (default: its first)	Вариант макроса (по умолчанию: первый)
+Variant {}	Вариант {}
 Version	Версия
+Vertical alignment	Выравнивание по вертикали
 View	Вид
 Viewer	Наблюдатель
+Visible	Видимый
 Visual inspection	Визуальный осмотр
 Voltage	Напряжение
 Voltage (V)	Напряжение (V)
@@ -1026,6 +1074,7 @@ White	Белый
 Why the message is accepted	Причина принятия сообщения
 Width	Ширина
 Width and height must be greater than 0	Ширина и высота должны быть больше 0
+Width factor	Коэффициент ширины
 Window	Окно
 Wire	Провод
 Wire colour code {} is used {} times (wires, potentials, wire default)	Код цвета провода {} используется {} раз (провода, потенциалы, по умолчанию)
@@ -1041,14 +1090,19 @@ X position in mm (not for a whole page)	Положение по X в мм (не 
 Y position in mm, downwards (not for a whole page)	Положение по Y в мм, вниз (не для всего листа)
 Yes	Да
 Yes / no	Да / нет
+Zero point	Нулевая точка
 Zs max (Ω)	Zs макс. (Ом)
 access denied	доступ запрещён
+always	всегда
 and {} more parts	и ещё {} изделий
 approved	утверждено
 bonded	подключён
+built-in	встроенное
 female	гнездо
 file or folder not found	файл или папка не найдены
 git {} failed: {}	git {} завершился с ошибкой: {}
+is none of	ни одно из
+is one of	одно из
 landscape	альбомная
 left	влево
 male	штырь
@@ -1064,14 +1118,17 @@ portrait	книжная
 rejected	отклонено
 removed	удалено
 right	вправо
+saved	сохранено
 spare	резерв
 strip {} mm, {}	зачистить {} мм, {}
 the disk is full	диск заполнен
 the file exists already	файл уже существует
 this is a folder	это папка
 unknown	неизвестна
+white	белый
 yes	да
 {} %	{} %
+{} (copy)	{} (копия)
 {} (spare)	{} (резерв)
 {} ({})	{} ({})
 {} already has a mounting plane {}	У {} уже есть монтажная плоскость {}

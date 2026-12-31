@@ -143,6 +143,15 @@ fn undo_from_the_ribbon_leaves_the_device_index_to_the_next_frame() {
     assert_eq!(devices(&app), placed);
 }
 
+#[test]
+fn the_symbol_editor_keeps_undo_and_the_clipboard_keys() {
+    // Ctrl + Z, Y, C, X, V, A act in the editor, not on the set aside project.
+    for cmd in [Cmd::Undo, Cmd::Redo, Cmd::Copy, Cmd::Cut, Cmd::Paste, Cmd::SelectAll, Cmd::Delete] {
+        assert!(!runs_in_symbol_editor(cmd), "{cmd:?}");
+    }
+    assert!(runs_in_symbol_editor(Cmd::Save) && runs_in_symbol_editor(Cmd::Quit));
+}
+
 /// An app with the demo project whose page editor has a view to go back to.
 fn app_with_a_view_left() -> (App, egui::Context) {
     let ctx = egui::Context::default();
@@ -826,12 +835,12 @@ fn edit_symbol_opens_the_symbol_editor_on_the_selected_symbol() {
     assert!(!app.cmd_enabled(Cmd::EditSymbol));
     app.editor.selection = [7].into();
     assert!(app.cmd_enabled(Cmd::EditSymbol));
-    app.symed.hit = Some(Hit::Prim(0));
+    app.symed.drawn.first = Some(Hit::Prim(0));
     no_step(&mut app, "edit_symbol", |app| app.exec(&ctx, Cmd::EditSymbol));
-    assert_eq!(app.symed.sel.as_deref(), Some("user:b"));
-    assert!(app.symed.hit.is_none(), "an element of the symbol shown before is not selected");
-    assert!(app.symed.fit_pending, "the symbol is shown whole");
-    assert!(app.pane_shown(Pane::Tool(ToolPane::SymbolEditor)));
+    assert_eq!(app.symed.doc, openecraft_panes::app::symbol_editor::Doc::Symbol("user:b".into()));
+    assert!(app.symed.drawn.first.is_none(), "an element of the symbol shown before is not selected");
+    assert!(app.library.prj.symbols.iter().any(|u| u.key == "user:b"), "the symbol is taken into the library of the editor");
+    assert!(app.symed.open, "the editor takes the window");
 }
 
 #[test]
@@ -986,9 +995,10 @@ fn copy_symbol_to_project_copies_a_built_in_symbol_and_opens_the_copy() {
     one_named_step(&mut app, "copy_symbol_to_project", |app| app.exec(&ctx, Cmd::CopySymbolToProject));
     let key = app.session.prj.pages[0].symbols[0].sym.clone();
     assert!(key.starts_with("user:"));
-    assert_eq!(app.symed.sel.as_deref(), Some(key.as_str()));
-    assert!(app.pane_shown(Pane::Tool(ToolPane::SymbolEditor)));
-    // A project symbol is edited, not copied.
+    assert!(app.symed.doc == openecraft_panes::app::symbol_editor::Doc::Symbol(key.clone()));
+    assert!(app.symed.open, "the symbol editor takes the window");
+    // Back in the project, a project symbol is edited, not copied.
+    app.symed.open = false;
     assert!(!app.cmd_enabled(Cmd::CopySymbolToProject));
     assert!(app.cmd_enabled(Cmd::EditSymbol));
 }

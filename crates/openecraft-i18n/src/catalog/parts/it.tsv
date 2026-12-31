@@ -44,7 +44,6 @@ At least {} characters	Almeno {} caratteri
 Attachment nut	Elemento a innesto
 Auxiliary block	Blocco ausiliario
 Auxiliary contact block	Blocco di contatti ausiliari
-Auxiliary switch	Interruttore ausiliario
 Awaiting approval	In attesa di approvazione
 Awaiting approval: {}	In attesa di approvazione: {}
 Back to the part	Torna all'articolo
@@ -56,7 +55,6 @@ Battery monitor	Monitor batteria
 Better kept in an environment variable of the server	Meglio in una variabile d'ambiente del server
 Bind name of a user without service account; {user} is replaced	Nome di bind di un utente senza account di servizio; {user} viene sostituito
 Block ball valves	Valvole a sfera monoblocco
-Body	Corpo
 Brake motor	Motore autofrenante
 Built into the part	Integrato nell'articolo
 Built-in	Predefinito
@@ -85,7 +83,6 @@ Check control valve	Valvola di ritegno
 Check flap	Clapet di ritegno
 Chimney	Camino
 Choose logo…	Scegli logo…
-Closed	Chiusa
 Cloudflare Access did not issue a token ({})	Cloudflare Access non ha emesso un token ({})
 Cloudflare Access did not register OpenECraft ({})	Cloudflare Access non ha registrato OpenECraft ({})
 Cloudflare Access refused the sign-in: {}	Cloudflare Access ha rifiutato l'accesso: {}
@@ -660,7 +657,6 @@ ldap:// or ldaps://, with the port if it is not the usual one	ldap:// o ldaps://
 needed for changes	necessario per le modifiche
 new part, not saved	nuovo articolo, non salvato
 read-only server	server di sola lettura
-saved	salvato
 separated by commas	separati da virgole
 the address is not a valid URL (e.g. http://server:8090)	l'indirizzo non è un URL valido (ad es. http://server:8090)
 the server does not answer in time	il server non risponde in tempo

@@ -4,6 +4,7 @@
 (no part)	(部品なし)
 // branch not to scale	// 分岐は縮尺どおりではありません
 1 · First circuit: push buttons and lamps	1 · 最初の回路：押しボタンと表示灯
+1-pole	1極
 10 · Pump room	10 · ポンプ室
 12 · Connectors, pin-outs and ribbon cables	12 · コネクタ、ピン配置、フラットケーブル
 16 · Office building with roof, stair and installation	16 · 屋根、階段、設備のあるオフィスビル
@@ -11,10 +12,14 @@
 19 · Office lighting	19 · オフィスの照明
 19-inch parts are mounted from the front or the rear of a rack, not on the {}	19 インチ部品はラックの前または後ろから取り付けます。次の面には取り付けられません: {}
 2 · Relay with self-holding contact	2 · 保持回路付きリレー
+2-pole	2極
 3 · Star-delta motor starter	3 · スターデルタ始動器
+3-pole	3極
 3/2 directional valve	3/2 方向制御弁
+3D body	3D ボディ
 3D macros	3D マクロ
 4 · Conveyor with PLC and control cabinet	4 · PLC と制御盤を備えたコンベヤ
+4-pole	4極
 4/2 directional valve	4/2 方向切換弁
 5 · Electro-pneumatic press	5 · 電空プレス
 5/2 directional valve	5/2 方向切換弁
@@ -72,6 +77,7 @@ A value expected at the end of the program	プログラムの末尾に値が必�
 A value expected instead of {}	{} ではなく値が必要です
 A variable needs a name	変数には名前が必要です
 A view cannot list this kind of object yet	ビューはこの種類のオブジェクトをまだ一覧表示できません
+A whole number	整数
 A whole number expected instead of {}	{} ではなく整数が必要です
 A wire, cable symbol, connection definition, cable definition, bus connection or field cable shows a tag other than the name of its cable	電線、ケーブルシンボル、接続定義、ケーブル定義、バス接続またはフィールドケーブルに、そのケーブルの名前と異なるタグが表示されています
 A0 landscape	A0 横
@@ -136,6 +142,8 @@ Areas filled with a colour of their own are filled in the colour of their line.	
 Arms {} and {}	側{}と{}
 Asset number	資産番号
 Assumed	推定
+At the bottom	下
+At the top	上
 Author of the last revision	最終リビジョンの作成者
 Autotransformer 1-phase	単相単巻変圧器
 Autotransformer 1-phase, adjustable	単相単巻変圧器 (可変)
@@ -151,6 +159,7 @@ Auxiliary function: NO contact, on-delay	補助機能: a接点、オンディレ
 Auxiliary function: changeover	補助機能: c接点
 Auxiliary function: main contact	補助機能: 主接点
 Auxiliary relay coil R (JIS)	補助リレーコイル R (JIS)
+Auxiliary switch	補助スイッチ
 Average (lx)	平均 (lx)
 B10d	B10d
 Ball valve	ボールバルブ
@@ -167,7 +176,6 @@ Baud rate	ボーレート
 Baying kit	連結キット
 Beacon, rotating	回転灯
 Bedroom	寝室
-Belongs to	所属先
 Bends	曲げ
 Between section and page number: nothing or one character that is no letter, digit, blank or /	セクションとページ番号の間：なし、または英字、数字、空白、/ 以外の 1 文字
 Bimetal switch NC	バイメタルスイッチ b接点
@@ -185,6 +193,7 @@ Bonding conductor {} – {} has {} mm², at least {} mm² are required	ボンデ
 Bonding {}	等電位ボンディング {}
 Both ends	両端
 Bounce time	バウンス時間
+Box	直方体
 Brake (electromagnetic)	ブレーキ (電磁)
 Brake torque	ブレーキトルク
 Brake voltage	ブレーキ電圧
@@ -282,6 +291,7 @@ Check schemes	チェックスキーム
 Check valve	逆止弁
 Checked	チェック済み
 Checked by	チェック者
+Child protection	チャイルドプロテクション
 Choose the objects to copy	コピーするオブジェクトを選択してください
 Choose the pages of the subproject	サブプロジェクトのページを選択してください
 Choose the pages to copy	コピーするページを選択してください
@@ -353,12 +363,12 @@ Connection point {} lies on another one.	接続ポイント {} が別の接続�
 Connection symbol on page {} wires its connection in a loop: the symbols of the connection give it more wires than its devices need	ページ {} の接続シンボルがその接続をループ状に配線しています：接続のシンボルが機器に必要な数より多い電線を与えています
 Connection symbols	接続シンボル
 Connection type	接続タイプ
-Connection {}	接続 {}
 Connection {} has contradicting connection definition points	接続 {} に矛盾する接続定義ポイントがあります
 Connection {} is drawn: its planned definition point on page {} is not read	接続 {} は描画済みです: ページ {} の計画済み定義ポイントは読み取られません
 Connections of the conductors	導体の接続
 Connector pin-outs and flat cables	コネクタのピン配置とフラットケーブル
 Connector pin-outs: mating faces and pin tables (SVG)	コネクタのピン配置: 嵌合面とピン表 (SVG)
+Contact	接点
 Contact material	接点材質
 Contactor (single-line)	電磁接触器 (単線)
 Contactor at least (AC-3)	電磁接触器の最小定格 (AC-3)
@@ -447,6 +457,7 @@ Customer e-mail	顧客の電子メール
 Customer number	顧客番号
 Customer phone	顧客の電話番号
 Customs tariff number	関税番号
+Cut away	切り取り
 Cut length (m)	切断長 (m)
 Cut length (mm)	切断長 (mm)
 Cylinder	シリンダー
@@ -522,6 +533,7 @@ Digital input / output module	デジタル入出力モジュール
 Digital input module	デジタル入力モジュール
 Digital input/output module	デジタル入出力モジュール
 Digital output module	デジタル出力モジュール
+Dimmer	調光器
 Dimmer (installation)	調光器 (屋内配線)
 Diodes and LEDs	ダイオードと LED
 Directional valve	方向切換弁
@@ -562,6 +574,7 @@ Door and walls	扉と壁面
 Door handle and document holder	扉ハンドルと図面ポケット
 Door leaf {}	扉 {}
 Door leaf {} (front view)	扉 {} (正面図)
+Double	2連
 Double socket outlet with PE	接地極付き 2 口コンセント
 Downstream	下位
 Downward shift of the connection point designations	接続ポイントの名称の下への移動
@@ -589,7 +602,9 @@ ERP	ERP
 ERP item master and bill of materials (CSV)	ERP 品目マスターと部品表 (CSV)
 ETIM class	ETIM クラス
 Earth electrode	接地極
+Earth pin	アースピン
 Earth rod	接地棒
+Earthing clip	アースクリップ
 East-west on a flat roof	陸屋根に東西向き
 Edit pages	ページの編集
 Edit parts	部品の編集
@@ -605,7 +620,6 @@ Electromagnetic compatibility: shielded drive and analogue cables, surge protect
 Electromagnetic contactor coil MC (JIS)	電磁接触器コイル MC (JIS)
 Electronic (LSI)	電子式 (LSI)
 Elektroplanung project (.epr)	Elektroplanung プロジェクト (.epr)
-Element	要素
 Embedded document: attached to this page in the PDF export	埋め込みドキュメント: PDF エクスポートでこのページに添付されます
 Emergency lighting, {} ({}): {} lx at the darkest point, asked for {}: {}	非常用照明、{}({}): 最も暗い点で {} lx、求められた値 {}: {}
 Emergency operation: no light	非常時運転: 光なし
@@ -677,6 +691,7 @@ Exports the positions and sizes of the devices in the panel layout; imports posi
 Exports the project and page metadata with the revisions; imports document numbers, revisions and states	プロジェクトとページのメタデータをリビジョンとともにエクスポートし、ドキュメント番号、リビジョン、状態をインポートします
 Exports the wires with cut length, stripping and ferrules for wire processing machines; imports the processing feedback as wiring marks	電線加工機用に切断長、被覆剥き、フェルールを含む電線をエクスポートし、加工結果のフィードバックを配線マークとしてインポートします
 External target	外部ターゲット
+Extrusion	押し出し
 Fabric	生地
 Fail-safe	フェールセーフ
 Fan 1-phase	単相ファン
@@ -701,6 +716,7 @@ Field segment {} refers to the missing node {}	フィールド区間 {} が存�
 Fieldbus	フィールドバス
 File name written into the file header	ファイルヘッダーに書き込むファイル名
 Files of a confirmed save were changed by another program before they took their place: its version is kept, the one of the save is not in the files: {}	確定した保存のファイルが、置き換えられる前に他のプログラムで変更されました。その版が保持され、保存の版はファイルにありません: {}
+Fill colour	塗りつぶしの色
 Fill level (%)	充填率 (%)
 Filled area	塗りつぶし領域
 Filter fan with outlet filter	排気フィルター付きフィルターファン
@@ -737,6 +753,8 @@ Fluid power (ISO 1219)	流体動力 (ISO 1219)
 Fluid power and electrics in one project: pneumatic circuit with service unit, valve terminal, 5/2 valves, flow control valves and cylinders; solenoid coils and position switches are linked to the valves and cylinders.	流体と電気を1つのプロジェクトで：エアサービスユニット、バルブターミナル、5/2 弁、流量制御弁、シリンダを含む空圧回路。ソレノイドコイルと位置スイッチは弁とシリンダに関連付けられています。
 Fluid power and process	流体技術とプロセス
 Fluid power settings	流体動力の設定
+Flush box	埋込ボックス
+Flush-mounted	埋込形
 Flush-mounted in the floor	床内隠ぺい
 Flush-mounted in the wall	壁内隠ぺい
 Foot switch NC	フットスイッチ b接点
@@ -754,6 +772,7 @@ Freestanding on posts	杭の上の野立て
 Frequency meter	周波数計
 From end	終点から
 From start	始点から
+From the zero point	ゼロ点から
 Frozen route of {} is no longer possible and was routed again	{} の固定されたルートが使用できなくなったため、再配線しました
 Full page name (=A1+CAB1&EFS/3)	完全なページ名 (=A1+CAB1&EFS/3)
 Fullest stretch (mm)	最大充填区間 (mm)
@@ -821,6 +840,7 @@ Generic digital module 8 inputs / 8 outputs	汎用デジタルモジュール �
 Generic digital output module 16 channels	汎用デジタル出力モジュール 16 チャンネル
 Generic digital output module 8 channels	汎用デジタル出力モジュール 8 チャンネル
 Generic function	汎用機能
+Generic range	汎用線
 Glare is not rated: a luminaire has a luminous area above 1.5 m², larger than the rating is made for	グレアは評価されません: 照明器具の発光面が1.5 m²を超えており、評価の対象より大きいです
 Glare is not rated: a luminaire has a luminous area below 0.005 m², smaller than the rating is made for	グレアは評価されません: 照明器具の発光面が0.005 m²未満で、評価の対象より小さいです
 Glare is not rated: a luminaire lights the room by way of the ceiling	グレアは評価されません: 照明器具が天井を介して部屋を照らしています
@@ -832,6 +852,7 @@ Gram	グラム
 Graphics A4 portrait	図形 A4 縦
 Greenline	グリーンライン
 Ground floor	1 階
+Ground outdoors	屋外の地面
 Grounded conductors must be white or grey (NFPA 79, 13.2.3)	接地側導体は白または灰である必要があります (NFPA 79、13.2.3)
 HMI	HMI
 HTML document for printing	印刷用 HTML ドキュメント
@@ -862,6 +883,7 @@ Higher-level product of the page	ページの上位製品
 Highest (°C)	最高 (°C)
 Hinged left, opens inwards	左吊り元、内開き
 Hinged left, opens outwards	左吊り元、外開き
+Hinged lid	ヒンジ付きカバー
 Hinged right, opens inwards	右吊り元、内開き
 Hinged right, opens outwards	右吊り元、外開き
 Hip roof	寄棟屋根
@@ -892,6 +914,7 @@ Hour	時間
 Hour meter	稼働時間計
 House connection box	引込盤
 Housing colour	筐体の色
+Housing front	ハウジング前面
 Housing material	筐体の材質
 Housing part	筐体の部品
 Hydraulic motor	油圧モーター
@@ -925,6 +948,7 @@ In engineering	設計中
 In production	製造中
 In the ceiling, along the walls	天井内、壁沿い
 In the floor, along the walls	床内、壁沿い
+In the middle	中央
 Inches, decimal	インチ、小数
 Inches, fractions	インチ、分数
 Incoming supply	受電
@@ -968,6 +992,7 @@ Instrument {}: label '{}' has no function letters and loop number (e.g. TIC 101)
 Insulation class	絶縁クラス
 Integer	整数
 Integrated EMC filter	内蔵 EMC フィルター
+Intermediate	4路スイッチ
 Intermediate relay coil KA (GB)	補助リレーコイル KA (GB)
 Intermediate switch, manually operated	中間スイッチ (手動操作)
 Internal	内部
@@ -1001,6 +1026,7 @@ Junction box	ジャンクションボックス
 Junction box with terminals	端子付きジャンクションボックス
 Junction box with terminals three-phase	端子付き三相ジャンクションボックス
 Keep free	空けておく
+Keep the common part	共通部分を残す
 Kelvin	ケルビン
 Key switch NC	キースイッチ b接点
 Key switch NC, latching	キースイッチ b接点 (保持形)
@@ -1063,6 +1089,7 @@ Lighting report: a sheet per room with the map of its illuminance (SVG)	照明�
 Limit switch NC (NFPA)	リミットスイッチ b接点 (NFPA)
 Limit switch NO (NFPA)	リミットスイッチ a接点 (NFPA)
 Line reactor	入力リアクトル
+Line stub	線の起点
 Linear motor 3-phase	三相リニアモーター
 Lines of the type {} are drawn dashed.	種類 {} の線は破線で描かれます。
 List of values	値のリスト
@@ -1235,6 +1262,7 @@ Mounting plane	取付面
 Mounting position	取付姿勢
 Mounting rails go on the walls and the ceiling	取付レールは壁と天井に取り付けます
 Mounting site	取付位置
+Mounting style	取り付け方法
 Mounting type	固定方法
 Multi-line text	複数行テキスト
 N terminal	N 端子
@@ -1325,7 +1353,6 @@ Not a DXF file (binary DXF is not supported)	DXF ファイルではありませ�
 Not a PDF file	PDF ファイルではありません
 Not a change request file: the column \"Number\" is missing	変更依頼ファイルではありません: 列 \"Number\" がありません
 Not a change request file: {}	変更依頼ファイルではありません: {}
-Not a number: {}	数値ではありません: {}
 Not a packed project	パックされたプロジェクトではありません
 Not a project database: {}	プロジェクトデータベースではありません: {}
 Not a project of Elektroplanung (.epr)	Elektroplanung のプロジェクトではありません (.epr)
@@ -1354,6 +1381,7 @@ Nothing required	必要値なし
 Nothing was sent: another program changed {} in the master library meanwhile. Try again	何も送信されませんでした: その間に別のプログラムがマスターライブラリの {} を変更しました。もう一度実行してください
 Nothing was sent: {} cannot be written ({})	何も送信されませんでした: {} に書き込めません ({})
 Nothing was sent: {} is sending library items to this master library right now ({}). Try again in a moment	何も送信されませんでした: {} が現在このマスターライブラリにライブラリ項目を送信しています ({})。しばらくしてからもう一度実行してください
+Nothing written	何も書かれていません
 Number of NC contacts	b接点の数
 Number of NO contacts	a接点の数
 Number of auxiliary functions	補助機能の数
@@ -1363,6 +1391,7 @@ Number of cores	心線数
 Number of devices	デバイス数
 Number of functions	機能数
 Number of motor poles	モーターの極数
+Number of outlets	コンセントの数
 Number of pages	ページ数
 Number of parts	部品数
 Number of phases	相数
@@ -1382,6 +1411,7 @@ Office	オフィス
 Ohm	オーム
 Ohmmeter	抵抗計
 Oil resistant	耐油性
+On / off	オン / オフ
 On another computer, not looked at	別のコンピューター上、未確認
 One number per connection (shared by its wires)	接続ごとに 1 つの番号（その電線で共通）
 One number per wire (between two connection points)	電線ごとに 1 つの番号（2 つの接続ポイントの間）
@@ -1418,6 +1448,7 @@ Other bus device	その他のバス機器
 Other module	その他のモジュール
 Other properties	その他のプロパティ
 Outdoor area	屋外エリア
+Outdoors	屋外
 Outgoing circuits	分岐回路
 Output current	出力電流
 Output frequency range	出力周波数範囲
@@ -1728,9 +1759,11 @@ Push button with key NO, latching	キー付き押しボタン a接点 (保持形
 Push buttons, switches and sensors	押しボタン、スイッチ、センサー
 Pushbutton NC	押しボタン b接点
 Pushbutton NO	押しボタン a接点
+Pyramid	角錐
 Pyramid roof	方形屋根
 QR code	QR コード
 Qty	数量
+Quadruple	4連
 RCD {} mA	RCD {} mA
 Radian	ラジアン
 Radiation	放射線
@@ -2012,13 +2045,13 @@ Simulation {}, step {}: {} is {}, expected less than {}	シミュレーション
 Simulation {}, step {}: {} is {}, expected more than {}	シミュレーション {}、ステップ {}: {} は {} です (期待値: {} 超)
 Simulation {}, step {}: {} is {}, expected {}	シミュレーション {}、ステップ {}: {} は {} です (期待値: {})
 Simulation {}, step {}: {} works, expected not to work	シミュレーション {}、ステップ {}: {} は動作しています (期待: 非動作)
+Single	1連
 Single, free-standing	単独、自立型
 Single, wall mounted	単独、壁掛け型
 Single-line / overview	単線 / 概要
 Single-pole switching devices in the line conductors	相導体の単極開閉器
 Siren	サイレン
 Site address	設置場所の住所
-Size (mm)	サイズ (mm)
 Size of the grips of a selected item	選択した項目のグリップのサイズ
 Skipped	スキップ
 Slats	スラット
@@ -2030,7 +2063,6 @@ Sliding to the right	右引き（引き戸）
 Smallest (lx)	最小 (lx)
 Smoke alarm	煙感知器
 Smoke detector	煙感知器
-Socket outlet	コンセント
 Socket outlet three-phase	三相コンセント
 Socket outlets and power	コンセントと動力
 Socket side	ソケット側
@@ -2442,6 +2474,7 @@ Translation dictionary (CSV)	翻訳辞書 (CSV)
 Translucent roller blind	半透明ロールブラインド
 Triac	トライアック
 Trip class	トリップクラス
+Triple	3連
 Tripping characteristic	引き外し特性
 Trunking	配線ダクト
 Tube	チューブ
@@ -2464,6 +2497,7 @@ Two connection symbols on page {} lie on the same point	ページ {} の2つの�
 Two devices of this run would get the tag {}	この番号付けでは 2 つのデバイスがタグ {} になります
 Two pages would get the same name	2 つのページが同じ名前になります
 Two points of an escape route lie on each other	避難経路の2点が重なっています
+Two-way	3路スイッチ
 Two-way switch (installation)	3 路スイッチ (屋内配線)
 Type designation (%)	タイプ指定 (%)
 Type numbers	型番
@@ -2473,6 +2507,8 @@ U mean (V)	U 平均 (V)
 U min (V)	U 最小 (V)
 UGR {} at assumed seats	想定した席で UGR {}
 UL listed	UL 認定
+USB charger	USB 充電器
+USB port	USB ポート
 UV resistant	耐紫外線
 Unbalance {} %	不平衡 {} %
 Undervoltage relay	不足電圧継電器
@@ -2661,10 +2697,8 @@ is	と等しい
 is at least	以上
 is at most	以下
 is empty	が空
-is none of	のいずれでもない
 is not	と等しくない
 is not empty	が空でない
-is one of	のいずれか
 leakage	ドレン
 low	低
 measuring	測定
@@ -2716,7 +2750,6 @@ unlimited	制限なし
 used: colour of the wire or core	使用中: 電線または心線の色
 via cable ducts	配線ダクト経由
 violet	紫
-white	白
 wire {} on page {}	ページ {1} 上の電線 {0}
 working	作動
 yellow	黄

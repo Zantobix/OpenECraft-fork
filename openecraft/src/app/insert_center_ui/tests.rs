@@ -58,6 +58,49 @@ fn scrolling_preserves_widget_identity_and_row_pitch() {
     }
 }
 
+/// Title, texts to search and icon of entry `e` as the Insert center of `app` shows it.
+fn entry_texts(app: &App, e: &Entry) -> Option<(String, String, openecraft_ui::icons::Icon)> {
+    openecraft_panes::app::insert_center_ui::entry_texts(&app.session.prj, &app.library.prj, &app.macro_lib, &app.parts_db, e)
+}
+
+/// The editor with an empty project.
+fn app() -> App {
+    let ctx = egui::Context::default();
+    let mut app = App::new(&eframe::CreationContext::_new_kittest(ctx));
+    app.session = crate::session::Session::new(Project::default(), None);
+    app.closed = false;
+    app
+}
+
+#[test]
+fn every_variant_and_preset_of_a_family_is_placed_and_stays_shown() {
+    // R30.5: the fourth variant chosen, the family vanished from the Insert center.
+    let mut app = app();
+    app.insert_entry(&egui::Context::default(), Entry::Family("socket.schuko".into()));
+    for v in ["1", "2", "3", "4", "1"] {
+        let c = app.family_being_placed().cloned().unwrap_or_else(|| panic!("before variant {v}"));
+        app.arm_family(&egui::Context::default(), openecraft_core::families::rechosen(&app.session.prj, &c, v, &c.options()));
+        let now = app.family_being_placed().unwrap_or_else(|| panic!("variant {v} not shown"));
+        assert_eq!(now.variant(), v);
+    }
+    // With options, and from a preset.
+    let c = app.family_being_placed().cloned().unwrap();
+    app.arm_family(&egui::Context::default(), openecraft_core::families::rechosen(&app.session.prj, &c, "4", &["ip55".into(), "usb".into(), "surface".into()]));
+    assert_eq!(app.editor.place_part.as_deref(), Some("GEN.SOCKET-F-IP55-LID-USB-4X-AP"));
+    app.insert_entry(&egui::Context::default(), Entry::FamilyPreset("socket.schuko".into(), "outdoor".into()));
+    let c = app.family_being_placed().unwrap();
+    assert_eq!(c.options(), ["ip55", "surface"]);
+}
+
+#[test]
+fn a_family_in_the_list_shows_its_parameters_under_its_name() {
+    let app = app();
+    let (_, about, _) = entry_texts(&app, &Entry::Family("socket.schuko".into())).unwrap();
+    assert_eq!(about, openecraft_core::families::summary(&app.session.prj, "socket.schuko"));
+    // The parameters, not the names of the old variants.
+    assert!(about.contains(" · ") && about.contains("1–4") && !about.contains("Double"), "{about}");
+}
+
 fn session() -> Session {
     Session::new(openecraft_core::sample::demo_project(), None)
 }
@@ -217,6 +260,20 @@ fn a_part_whose_symbol_the_project_has_needs_no_step() {
     drop(variants);
 }
 
+#[test]
+fn a_built_in_family_changed_in_the_library_is_the_one_placed() {
+    // Found by mouse for test version 6 (review R60.1): the change stayed in the library,
+    // the Insert center showed and placed the built-in family.
+    let mut app = app();
+    let mut changed = openecraft_core::families::editable(openecraft_core::families::get(&app.session.prj, "socket.schuko").unwrap());
+    changed.name = "My socket".into();
+    app.library.prj.property_db.families.push(changed);
+    let (title, _, _) = entry_texts(&app, &Entry::Family("socket.schuko".into())).unwrap();
+    assert!(title.contains("My socket"), "{title}");
+    app.insert_entry(&egui::Context::default(), Entry::Family("socket.schuko".into()));
+    assert!(app.session.prj.property_db.families.iter().any(|f| f.key == "socket.schuko" && f.name == "My socket"));
+}
+
 /// An editor with the part of [`card`] in its project, nothing of it in the project's symbols.
 fn card_app() -> (App, egui::Context, String) {
     let ctx = egui::Context::default();
@@ -307,7 +364,7 @@ fn the_chosen_symbol_variant_of_a_part_is_placed_and_edited() {
     app.arm_part(&ctx, "Card", None);
     assert!(matches!(app.editor.tool, Tool::Place("user:ema:Card:4:0")));
     app.parts_actions(&ctx, vec![crate::parts_ui::PartsAction::EditSymbol("user:ema:Card:4:0".into())]);
-    assert_eq!(app.symed.sel.as_deref(), Some("user:ema:Card:4:0"));
+    assert_eq!(app.symed.doc, openecraft_panes::app::symbol_editor::Doc::Symbol("user:ema:Card:4:0".into()));
 }
 
 #[test]

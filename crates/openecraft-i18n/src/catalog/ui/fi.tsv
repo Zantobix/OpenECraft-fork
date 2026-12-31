@@ -177,6 +177,7 @@ Report copied. Paste it into the GitHub issue form and submit it there.	Raportti
 Reporting a bug opens GitHub in your browser with the details the form shows; nothing is sent before.	Virheestä ilmoittaminen avaa GitHubin selaimessasi lomakkeessa näkyvillä tiedoilla; sitä ennen ei lähetetä mitään.
 Reports are public. A GitHub account is needed to submit them.	Raportit ovat julkisia. Niiden lähettämiseen tarvitaan GitHub-tili.
 Require encryption	Vaadi salaus
+Reset filter	Nollaa suodatin
 Restore the built-in entries	Palauta sisäänrakennetut merkinnät
 Restricted areas: {}	Kielletyt alueet: {}
 Retake screenshot	Ota kuvakaappaus uudelleen

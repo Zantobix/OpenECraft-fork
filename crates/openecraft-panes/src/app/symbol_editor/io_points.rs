@@ -1,5 +1,5 @@
-//! The texts of the I/O points of a card in its symbol: address, description and location of the n-th one; and those of
-//! the entries of a list property, which are repeated the same way.
+//! G17 (upstream #1820): the texts of the I/O points of a card in its symbol: address, description and location of the
+//! n-th one; and those of the entries of a list property, which are repeated the same way.
 
 use super::SymbolEditor;
 use openecraft_core::block_format::lists::MAX_ENTRIES;
@@ -83,6 +83,19 @@ pub fn sample(key: &str) -> Option<String> {
     })
 }
 
+/// Where the menu of the drawing area was opened (drawing coordinates), for what it adds there.
+pub const MENU_AT: &str = "symed_menu_at";
+
+/// G17: the row of the menu of the drawing area that adds the texts of the next I/O point of a
+/// card where the menu was opened.
+pub fn menu_row(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol) {
+    if ui.button(tr("Add I/O point texts")).on_hover_text(tr("Address, description and location of the next I/O point of the card, side by side")).clicked() {
+        let at = ui.ctx().memory(|m| m.data.get_temp::<P>(egui::Id::unique(MENU_AT))).unwrap_or_default();
+        add(se, u, symlib::snap(at, se.step()));
+        ui.close();
+    }
+}
+
 /// Adds the three texts of the I/O point after the last one the symbol shows, side by side from `at`, and selects them.
 pub fn add(se: &mut SymbolEditor, u: &mut UserSymbol, at: P) {
     let shown = |prim: &Prim| rows(prim).iter().filter_map(|row| if let BlockRow::Property(key) = row { io_point(key).map(|(_, n)| n) } else { None }).max();
@@ -92,13 +105,12 @@ pub fn add(se: &mut SymbolEditor, u: &mut UserSymbol, at: P) {
     }
     let first = u.prims.len();
     for (key, x) in [(IO_ADDRESS, 0.0), (IO_DESCRIPTION, 12.0), (IO_LOCATION, 47.0)] {
-        u.prims.push(Prim::PropertyBlock(PropertyBlock {
+        symlib::selection::put(u, Prim::PropertyBlock(PropertyBlock {
             rows: vec![BlockRow::Property(format!("{key}[{n}]"))],
             pos: at + p(x, 0.0), step: p(0.0, 3.0), size: 2.5, anchor: Anchor::Left, angle: 0.0, align: BlockAlign::Start, color: None,
         }));
     }
-    se.group = (first..u.prims.len()).map(Hit::Prim).collect();
-    se.hit = se.group.last().copied();
+    se.set_selection((first..u.prims.len()).map(Hit::Prim).collect());
 }
 
 /// Copies the graphics of `group` for the following I/O points or entries of a list, `repeat.points` with the present one, each copy
@@ -126,8 +138,8 @@ pub fn repeat(u: &mut UserSymbol, group: &[Hit], repeat: Repeat) -> Vec<Hit> {
                     }
                 }
             }
-            u.prims.push(copy);
-            symlib::translate_hit(u, Hit::Prim(u.prims.len() - 1), repeat.distance * k as f32);
+            let h = symlib::selection::put(u, copy);
+            symlib::translate_hit(u, h, repeat.distance * k as f32);
         }
     }
     (first..u.prims.len()).map(Hit::Prim).collect()
@@ -144,19 +156,22 @@ pub fn card(ui: &mut egui::Ui, se: &mut SymbolEditor, u: &mut UserSymbol, group:
         let r = &mut se.io_repeat;
         crate::app::attrs::property_grid(ui, "io_repeat", |ui| {
             ui.label(if list { tr("Number of entries") } else { tr("Number of points") });
-            ui.add(egui::DragValue::new(&mut r.points).range(2..=MAX).clamp_existing_to_range(false));
+            let mut n = i64::try_from(r.points).unwrap_or(2);
+            if openecraft_ui::fields::integer(ui, &mut n, Some(2), i64::try_from(MAX).ok()) {
+                r.points = usize::try_from(n).unwrap_or(2);
+            }
             ui.end_row();
             ui.label(tr("Distance"));
-            ui.horizontal(|ui| {
-                ui.add(egui::DragValue::new(&mut r.distance.x).speed(0.5).prefix("X "));
-                ui.add(egui::DragValue::new(&mut r.distance.y).speed(0.5).prefix("Y "));
-            });
+            let mut d = [f64::from(r.distance.x), f64::from(r.distance.y)];
+            if openecraft_ui::fields::vector(ui, &mut d, &["X", "Y"], &openecraft_ui::fields::Number { step: 0.5, ..Default::default() }) {
+                r.distance = p(d[0] as f32, d[1] as f32);
+            }
             ui.end_row();
         });
         if ui.button(tr("Repeat")).on_hover_text(if list { tr("Copies the selection for the following entries of the list") } else { tr("Copies the selection for the following I/O points of the card") }).clicked() {
             let copies = repeat(u, group, *r);
             if !copies.is_empty() {
-                se.group = group.iter().copied().chain(copies).collect();
+                se.set_selection(group.iter().copied().chain(copies).collect());
             }
         }
     });

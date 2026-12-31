@@ -557,6 +557,57 @@ fn only_circuits_of_the_legend_are_coloured() {
 }
 
 #[test]
+fn devices_show_the_marks_of_their_options_and_their_text() {
+    let (mut prj, level) = office();
+    let poses = panel::site_poses(&prj);
+    let socket = installation::items(&prj, &poses).into_iter().find(|i| i.level == level && i.part == "GIRA.418803").expect("socket outlet");
+    let choice = crate::model::families::FamilyChoice { text: "Washing machine".into(), ..crate::families::choice(&prj, "socket.schuko", "1", &["ip44".into()]) };
+    let change = installation::set_family(&mut prj, socket.item, choice).unwrap();
+    assert_eq!((change.old_part.as_str(), change.part.as_str()), ("GIRA.418803", "GEN.SOCKET-F-IP44-LID-UP"));
+    let rec = draw(&prj);
+    assert!(rec.texts.iter().any(|t| t == "IP44"), "mark of the hinged lid");
+    assert!(rec.texts.iter().any(|t| t == "Washing machine"), "text at the symbol");
+    // The text is the function text of the device in the schematic too.
+    let tag = prj.layout.enclosures.iter().find_map(|e| e.item(socket.item)).map(|i| i.tag.clone()).unwrap();
+    if !tag.is_empty() {
+        let shown: Vec<&str> = prj.pages.iter().flat_map(|pg| &pg.symbols).filter(|s| s.tag == tag).map(|s| s.function_text.as_str()).collect();
+        assert!(!shown.is_empty() && shown.iter().all(|t| *t == "Washing machine"), "{shown:?}");
+    }
+    // A project family with its own plan symbol: its variants are made from the number,
+    // so the symbol is the number's.
+    let mut f = crate::families::derive(&prj, crate::families::builtin_family("socket.schuko").unwrap());
+    f.key = "user.sockets".into();
+    let mut count = crate::families::params::form(&f).count.or_else(|| crate::families::lineage(&prj, "socket.schuko").into_iter().find_map(|x| crate::families::params::form(x).count)).expect("a number");
+    count.plan_symbol = "inst_socket_cee".into();
+    crate::families::params::edit_form(&mut f, |o| o.count = Some(count));
+    crate::families::define(&mut prj, f).unwrap();
+    let choice = crate::model::families::FamilyChoice { family: "user.sockets".into(), ..Default::default() };
+    installation::set_family(&mut prj, socket.item, choice).unwrap();
+    let poses = panel::site_poses(&prj);
+    let item = installation::items(&prj, &poses).into_iter().find(|i| i.item == socket.item).unwrap();
+    assert_eq!((item.symbol.as_str(), item.part.as_str(), item.text.as_str()), ("inst_socket_cee", "GEN.SOCKET-F-UP", ""));
+}
+
+#[test]
+fn lines_beside_a_symbol_go_away_from_it_and_do_not_overlap() {
+    for into in [p(0.0, 1.0), p(0.0, -1.0), p(1.0, 0.0), p(-1.0, 0.0)] {
+        for n in 1..6 {
+            let ys = line_offsets(n, 2.5, into);
+            assert_eq!(ys.len(), n);
+            for w in ys.windows(2) {
+                assert!((w[1] - w[0] - 2.5 * 1.25).abs() < 1e-4, "{into:?} {ys:?}");
+            }
+            if into.y > 0.5 {
+                assert!(ys[0].abs() < 1e-4, "the first line next to the symbol");
+            }
+            if into.y < -0.5 {
+                assert!(ys[n - 1].abs() < 1e-4, "the last line next to the symbol");
+            }
+        }
+    }
+}
+
+#[test]
 fn a_point_of_the_page_is_a_point_of_the_plant() {
     let (prj, level) = office();
     let an = Analysis::build(&prj);
@@ -577,6 +628,123 @@ fn a_point_of_the_page_is_a_point_of_the_plant() {
     let mut empty = prj.clone();
     empty.layout.enclosures.retain(|e| e.level != level);
     assert!(page_map(&empty, &Analysis::build(&empty), i).is_none());
+}
+
+#[test]
+fn a_plan_symbol_lies_on_the_wall_at_its_zero_point_and_its_lines_end_at_its_connection_point() {
+    // Review R40.1: the zero point is the point on the wall, the connection point where
+    // the dashed lines end; an older symbol (the library's) stands 4 mm from the wall.
+    #[derive(Default)]
+    struct Pts(Vec<P>);
+    impl Draw for Pts {
+        fn line(&mut self, a: P, b: P, _: f32, _: Ink, _: bool) {
+            self.0.extend([a, b]);
+        }
+        fn poly(&mut self, pts: &[P], _: bool, _: f32, _: Ink, _: bool) {
+            self.0.extend_from_slice(pts);
+        }
+        fn circle(&mut self, c: P, _: f32, _: f32, _: Ink, _: bool) {
+            self.0.push(c);
+        }
+        fn text(&mut self, _: P, _: &str, _: f32, _: Anchor, _: VAnchor, _: Ink) {}
+    }
+    let mut prj = Project::default();
+    let mut old = Pts::default();
+    symbol(&mut old, &prj, "inst_socket", p(0.0, 0.0), Some(p(0.0, -1.0)), Ink::Line);
+    // The same symbol with its zero point moved onto the wall is drawn where it was.
+    let mut u = crate::symlib::from_def(&prj.symbol("inst_socket").unwrap(), &prj.symbols);
+    let key = u.key.clone();
+    assert!(crate::symlib::origin_to_wall(&mut u));
+    assert!(!crate::symlib::origin_to_wall(&mut u));
+    // A connection point 2 mm into the room, where the lines end.
+    u.pins[0].pos = p(0.0, 2.0);
+    prj.symbols.push(u);
+    let mut new = Pts::default();
+    symbol(&mut new, &prj, &key, p(0.0, 0.0), Some(p(0.0, -1.0)), Ink::Line);
+    assert_eq!(old.0.len(), new.0.len());
+    for (a, b) in old.0.iter().zip(&new.0) {
+        assert!((a.x - b.x).abs() < 1e-3 && (a.y - b.y).abs() < 1e-3, "{a:?} {b:?}");
+    }
+    let def = prj.symbol(&key).unwrap();
+    let k = LIBRARY_TO_PLAN;
+    let (o, pin) = crate::symbols::plan_points(&def, p(10.0, 0.0), Some(p(0.0, -1.0)), 0, k);
+    assert!(o.same(p(10.0, 0.0)) && pin.same(p(10.0, 2.0 * k)), "{o:?} {pin:?}");
+    // Turned to a wall on the right, the point 2 mm into the room lies left of the wall.
+    let (_, pin) = crate::symbols::plan_points(&def, p(10.0, 0.0), Some(p(1.0, 0.0)), 1, k);
+    assert!(pin.same(p(10.0 - 2.0 * k, 0.0)), "{pin:?}");
+    // The library symbol: its connection point is the point on the wall.
+    let lib = prj.symbol("inst_socket").unwrap();
+    let (o, pin) = crate::symbols::plan_points(&lib, p(10.0, 0.0), Some(p(0.0, -1.0)), 0, k);
+    assert!(o.same(p(10.0, 4.0 * k)) && pin.same(p(10.0, 0.0)), "{o:?} {pin:?}");
+}
+
+/// Self-review: a plan drawing of a family is drawn as the value chosen, with the zero
+/// point of that value (R43.7) and the line stub there, as the schematic draws it.
+#[test]
+fn a_plan_symbol_takes_the_zero_point_of_the_option_chosen() {
+    use crate::symbols::layers::{LayerRole, SymbolLayer};
+    use crate::symlib::{UserPin, UserSymbol};
+    #[derive(Default)]
+    struct Pts(Vec<P>);
+    impl Draw for Pts {
+        fn line(&mut self, a: P, b: P, _: f32, _: Ink, _: bool) {
+            self.0.extend([a, b]);
+        }
+        fn poly(&mut self, pts: &[P], _: bool, _: f32, _: Ink, _: bool) {
+            self.0.extend_from_slice(pts);
+        }
+        fn circle(&mut self, c: P, _: f32, _: f32, _: Ink, _: bool) {
+            self.0.push(c);
+        }
+        fn text(&mut self, _: P, _: &str, _: f32, _: Anchor, _: VAnchor, _: Ink) {}
+    }
+    let mut prj = Project::default();
+    prj.symbols.push(UserSymbol {
+        key: "user:plan_x".into(),
+        prims: vec![crate::symbols::Prim::Line { a: p(0.0, 0.0), b: p(4.0, 0.0), dashed: Default::default(), color: None, width: 0.0 }],
+        pins: vec![UserPin { pos: p(0.0, -4.0), label: "1".into(), internal: false, when: String::new() }],
+        layers: vec![SymbolLayer { key: "ap".into(), role: LayerRole::Option, origin: Some(p(2.0, 0.0)), ..Default::default() }],
+        wall_origin: true,
+        ..Default::default()
+    });
+    let draw = |options: &[String]| {
+        let mut d = Pts::default();
+        symbol_filled(&mut d, &prj, ("user:plan_x", "", options), &Default::default(), p(0.0, 0.0), None, Ink::Line, SYMBOL);
+        d.0
+    };
+    let (flush, surface) = (draw(&[]), draw(&["ap".to_string()]));
+    let k = LIBRARY_TO_PLAN;
+    assert_eq!(flush.len(), surface.len());
+    for (a, b) in flush.iter().zip(&surface) {
+        assert!((a.x - 2.0 * k - b.x).abs() < 1e-4 && (a.y - b.y).abs() < 1e-4, "{a:?} {b:?}");
+    }
+}
+
+/// Self-review: a product series chosen for the project changes the devices in rooms
+/// through their item (part, plan and parts list agree), and the family of such a device is
+/// the one chosen on its item.
+#[test]
+fn a_product_series_changes_a_device_in_a_room_through_its_item() {
+    let (mut prj, level) = office();
+    let poses = panel::site_poses(&prj);
+    let socket = installation::items(&prj, &poses).into_iter().find(|i| i.level == level && i.part == "GIRA.418803").expect("socket outlet");
+    // The socket outlet as a device of the schematic too.
+    for it in prj.layout.enclosures.iter_mut().flat_map(|e| e.items.iter_mut()).filter(|i| i.id == socket.item) {
+        it.tag = "-XD99".into();
+    }
+    prj.devices.insert("-XD99".into(), crate::model::DeviceData { parts: vec![crate::parts::PartRef { number: socket.part.clone(), ..Default::default() }], ..Default::default() });
+    let choice = crate::families::choice(&prj, "socket.schuko", "1", &[]);
+    installation::set_family(&mut prj, socket.item, choice).unwrap();
+    let item = |prj: &Project| prj.layout.enclosures.iter().find_map(|e| e.item(socket.item)).cloned().unwrap();
+    let tag = item(&prj).tag.clone();
+    assert!(!tag.is_empty());
+    assert_eq!(crate::families::of_device(&prj, &tag).family, "socket.schuko", "the choice on the item");
+    let mut f = crate::families::editable(crate::families::builtin_family("socket.schuko").unwrap());
+    f.series.push(crate::model::families::ProductSeries { key: "lid".into(), name: "Lid".into(), manufacturer: String::new(), pattern: "GEN.SOCKET-F-IP44-LID-UP".into() });
+    crate::families::define(&mut prj, f).unwrap();
+    assert!(installation::set_series(&mut prj, "socket.schuko", "lid").unwrap() >= 1);
+    assert_eq!(item(&prj).part, "GEN.SOCKET-F-IP44-LID-UP", "the item of the room");
+    assert!(prj.devices[&tag].parts.iter().any(|p| p.number == "GEN.SOCKET-F-IP44-LID-UP"), "the device");
 }
 
 /// The marks a wrapper passes on: items, symbols and the sizes of reference drawing items.

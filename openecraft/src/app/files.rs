@@ -1575,6 +1575,25 @@ impl App {
         }
     }
 
+    /// Imports a drawing (DXF, DWG) into the library, asked for its size and whether it goes
+    /// into the open symbol (G13); a drawing that cannot be read changes nothing and says why.
+    pub(super) fn import_drawing_symbol(&mut self, ctx: &egui::Context, file: &str, bytes: &[u8]) {
+        let name = openecraft_ui::io::short_name(file);
+        let name = name.rsplit_once('.').map_or(name, |(stem, _)| stem);
+        let beside = |picture: &str| openecraft_ui::io::read_beside(file, picture, openecraft_core::symbol_image::MAX_BYTES);
+        let parts = openecraft_dwg::dwg::drawing_dxf(bytes).and_then(|dxf| openecraft_core::dxf_geometry::symbol_parts_beside(&dxf, beside));
+        match parts {
+            Ok(parts) => {
+                if parts.skipped > 0 {
+                    self.notify(ctx, tr_fmt!("Not imported: {} objects", parts.skipped));
+                }
+                // G13: in the size asked for, as a new symbol or into the open one.
+                self.ask_drawing(name, parts, "import_dxf_symbol");
+            }
+            Err(e) => self.notify_error(ctx, tr_fmt!("DWG import failed: {}", e)),
+        }
+    }
+
     /// Writes a file made from the open project: every export of the editor ends here, checked against the rights.
     pub(super) fn export_bytes(&mut self, ctx: &egui::Context, name: String, filter: (&str, &str), content: &[u8]) {
         if self.may_export(ctx) {
@@ -1788,6 +1807,10 @@ impl App {
     }
 
     fn take_loaded(&mut self, ctx: &egui::Context, loaded: Loaded) {
+        // The symbol editor's import goes into the library for this file only (a JSON
+        // library, EMA and KiCad symbols; an EDZ archive into the parts database as
+        // before).
+        let into_library = matches!(loaded.purpose, Purpose::Symbols) && std::mem::take(&mut self.symed.into_library);
         match loaded.purpose {
             Purpose::Project | Purpose::ProjectInWindow | Purpose::Dropped(_) => {
                 let mut loaded = loaded;
@@ -1822,21 +1845,12 @@ impl App {
                 self.show_eplan_symbols(ctx, loaded);
             }
             Purpose::Symbols | Purpose::Macros if loaded.name.to_ascii_lowercase().ends_with(".ema") || openecraft_edz::is_macro(&loaded.bytes) => {
-                self.import_ema(ctx, &loaded);
+                self.import_ema(ctx, &loaded, into_library);
             }
             Purpose::Macros => self.import_macros(ctx, &loaded.text()),
-            Purpose::Symbols if openecraft_kicad::kicad::is_kind(&loaded.text(), "kicad_symbol_lib") => self.import_kicad_symbols(ctx, &loaded),
+            Purpose::Symbols if openecraft_kicad::kicad::is_kind(&loaded.text(), "kicad_symbol_lib") => self.import_kicad_symbols(ctx, &loaded, into_library),
             Purpose::Symbols | Purpose::SymbolImage if is_drawing(&loaded) => self.import_drawing_symbol(ctx, &loaded.name, &loaded.bytes),
-            Purpose::Symbols => match openecraft_core::symlib::SymbolLibrary::from_json(&loaded.text()) {
-                Ok(lib) => match step(&mut self.session, "import_symbols", |prj| Ok(openecraft_core::symlib::merge(&mut prj.symbols, lib))) {
-                    Ok((added, replaced)) => {
-                        self.symed.open = true;
-                        self.notify(ctx, tr_fmt!("{} symbols added, {} replaced", added, replaced));
-                    }
-                    Err(e) => self.notify_error(ctx, e),
-                },
-                Err(e) => self.notify_error(ctx, tr_fmt!("Not a symbol library: {}", e)),
-            },
+            Purpose::Symbols => self.merge_symbols(ctx, &loaded.text(), into_library),
             Purpose::Forms if ["dxf", "dwg", "svg"].iter().any(|ext| loaded.name.to_lowercase().ends_with(&format!(".{ext}"))) => self.import_title_block_drawing(ctx, &loaded.name, &loaded.bytes),
             Purpose::Forms => self.import_forms(ctx, &loaded.text()),
             Purpose::ImportProject => self.import_project(ctx, &loaded),
@@ -1957,7 +1971,7 @@ impl App {
                     self.notify_error(ctx, e);
                 }
             }
-            Some(pic) if loaded.purpose == Purpose::SymbolPicture => self.symbol_picture_loaded(ctx, pic.file),
+            Some(pic) if loaded.purpose == Purpose::SymbolPicture => self.symbol_picture_loaded(pic.file),
             Some(pic) => self.forms_ui.picture_loaded(pic),
             None => self.notify(ctx, tr_fmt!("{} is not a PNG or JPEG image", name)),
         }
@@ -2456,10 +2470,12 @@ impl App {
 
     /// The 2D window macro variants of an EPLAN file (.ema) as user symbols by the command `import_ema`, and its
     /// macros in the macro library.
-    fn import_ema(&mut self, ctx: &egui::Context, loaded: &Loaded) {
+    /// Asked by the symbol editor (`into_library`) they go into the user's library by the same command.
+    fn import_ema(&mut self, ctx: &egui::Context, loaded: &Loaded, into_library: bool) {
         let xml = openecraft_edz::decode_text(&loaded.bytes);
         // Read here for the macro library and the warnings; the command reads it again into the project.
-        let mut variants = match openecraft_core::symlib::ema::decode_with_library(&xml, &self.session.prj.symbols) {
+        let known = if into_library { &self.library.prj.symbols } else { &self.session.prj.symbols };
+        let mut variants = match openecraft_core::symlib::ema::decode_with_library(&xml, known) {
             Ok(variants) => variants,
             Err(e) => return self.notify_error(ctx, tr_fmt!("Not a symbol library: {}", e)),
         };
@@ -2475,7 +2491,7 @@ impl App {
                 self.notify_error(ctx, tr_fmt!("The EPLAN master data could not be read: {}", error));
             }
         }
-        let ran = self.command_on("import_ema", tr("Drawing")).and_then(|()| super::plugins_ui::run_named(&mut self.session, &self.plugins, "import_ema", serde_json::json!({ "xml": xml })));
+        let ran = self.command_on("import_ema", tr("Drawing")).and_then(|()| self.run_symbol_import(into_library, "import_ema", serde_json::json!({ "xml": xml })));
         let n = match ran {
             Ok(answer) => answer["added"].as_u64().unwrap_or_default(),
             Err(e) => return self.notify_error(ctx, e),
@@ -2490,6 +2506,16 @@ impl App {
         let issues = variants.iter().filter(|v| !v.warnings.is_empty()).count();
         self.symed.open = true;
         self.notify(ctx, tr_fmt!("Added {} symbols. {} variants have unresolved graphics or functions.", n, issues));
+    }
+
+    /// Runs the import command `name` on the open project, or on the user's library when the
+    /// symbol editor asked for it (one named undo step of the library, `Library::run_command`).
+    fn run_symbol_import(&mut self, into_library: bool, name: &str, args: serde_json::Value) -> Result<serde_json::Value, String> {
+        if into_library {
+            self.library.run_command(&self.plugins, name, args)
+        } else {
+            super::plugins_ui::run_named(&mut self.session, &self.plugins, name, args)
+        }
     }
 
     /// The symbols of the export of an EPLAN symbol library (`.esl`) or project in the import preview: a library holds
@@ -2540,9 +2566,31 @@ impl App {
         }
     }
 
+    /// A symbol library file into the project, or into the user's library when the symbol
+    /// editor asked for it.
+    fn merge_symbols(&mut self, ctx: &egui::Context, text: &str, into_library: bool) {
+        match openecraft_core::symlib::SymbolLibrary::from_json(text) {
+            Ok(lib) => {
+                let merged = if into_library {
+                    Ok(openecraft_core::symlib::merge(&mut self.library.prj.symbols, lib))
+                } else {
+                    step(&mut self.session, "import_symbols", |prj| Ok(openecraft_core::symlib::merge(&mut prj.symbols, lib)))
+                };
+                match merged {
+                    Ok((added, replaced)) => {
+                        self.symed.open = true;
+                        self.notify(ctx, tr_fmt!("{} symbols added, {} replaced", added, replaced));
+                    }
+                    Err(e) => self.notify_error(ctx, e),
+                }
+            }
+            Err(e) => self.notify_error(ctx, tr_fmt!("Not a symbol library: {}", e)),
+        }
+    }
+
     /// A KiCad symbol library as user symbols; the library is named after its file, as
     /// in KiCad.
-    fn import_kicad_symbols(&mut self, ctx: &egui::Context, loaded: &Loaded) {
+    fn import_kicad_symbols(&mut self, ctx: &egui::Context, loaded: &Loaded, into_library: bool) {
         let file = io::short_name(&loaded.name);
         let library = file.rsplit_once('.').map_or(file, |x| x.0);
         // Read here first, so that a file that is no symbol library is named as one.
@@ -2550,7 +2598,7 @@ impl App {
             return self.notify_error(ctx, tr_fmt!("Not a symbol library: {}", e));
         }
         let args = serde_json::json!({ "symbols": loaded.text(), "library": library });
-        match self.command_on("import_kicad_symbols", tr("Integration")).and_then(|()| super::plugins_ui::run_named(&mut self.session, &self.plugins, "import_kicad_symbols", args)) {
+        match self.command_on("import_kicad_symbols", tr("Integration")).and_then(|()| self.run_symbol_import(into_library, "import_kicad_symbols", args)) {
             Ok(answer) => {
                 let count = |key: &str| answer[key].as_u64().unwrap_or_default();
                 self.symed.open = true;

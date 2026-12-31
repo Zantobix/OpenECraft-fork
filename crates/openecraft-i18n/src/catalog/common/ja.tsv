@@ -30,14 +30,19 @@ Add link	リンクを追加
 Add to favorites	お気に入りに追加
 Address	アドレス
 Administrator	管理者
+Advanced	上級
+After the pieces	各部品の後
+Alignment	整列
 Aluminium	アルミニウム
 Ambient temperature	周囲温度
 Angle	角度
+Appearance	外観
 Apply	適用
 Approve	承認
 Approvers	承認者
 Archive	アーカイブ
 Area	領域
+As in the project	プロジェクトと同じ
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	すべてのウェブサイトと同様に、このページを配信するサーバーは、応答するためにお使いのデバイスの IP アドレスを受け取ります。
 Aspect	アスペクト
 At rest	初期状態
@@ -47,6 +52,9 @@ Automation	自動化
 Aux	補助
 Average	平均
 Average illuminance	平均照度
+Axis	軸
+Basic	基本
+Belongs to	所属先
 Below	下
 Bill of materials	部品表
 Black	黒
@@ -85,6 +93,7 @@ Catalog id	カタログ ID
 Category	カテゴリ
 Category; \" / \" separates its levels, e.g. Motors / Star-delta	カテゴリ。\" / \" でレベルを区切ります。例: モーター / スターデルタ
 Centimetre	センチメートル
+Centre	中央
 Centre point	中心
 Centred	中央
 Certificates	証明書
@@ -109,12 +118,14 @@ Clearance top	上のクリアランス
 Clearances	クリアランス
 Client	依頼者
 Close	閉じる
+Closed	クローズ済み
 Closed: nothing is routed along it	閉止: ここには何も配線されません
 Code	コード
 Coding: {}	コーディング: {}
 Coil voltage	コイル電圧
 Collision class	干渉クラス
 Colour	色
+Combination	結合
 Comment	コメント
 Commercial data	商用データ
 Compacting the database…	データベースを圧縮しています…
@@ -135,6 +146,7 @@ Connection point	接続ポイント
 Connection point {}	接続ポイント {}
 Connection points	接続ポイント
 Connection points: {}	接続ポイント: {}
+Connection {}	接続 {}
 Connections	接続
 Connector	コネクター
 Contact image	接点イメージ
@@ -158,10 +170,12 @@ Created by	作成者
 Cross reference text	相互参照テキスト
 Cross references	相互参照
 Cross-section	断面積
+Cross-section (mm²)	断面積 (mm²)
 Crossing	交差
 Currency	通貨
 Current	電流
 Current (A)	電流 (A)
+Curve	曲線
 Custom	カスタム
 Cutout	切り欠き
 Cutouts	切り欠き
@@ -169,6 +183,8 @@ DCavg (%)	DCavg (%)
 DWG drawing	DWG 図面
 DXF drawing	DXF 図面
 Dark	ダーク
+Dash-dot	一点鎖線
+Dashed	破線
 Data	データ
 Data portal	データポータル
 Data type	データ型
@@ -192,6 +208,7 @@ Device (PV generator) the modules belong to; its parts then count them in the bi
 Device box	機器ボックス
 Device connection point	機器接続ポイント
 Device description	デバイス記述
+Device families	機器ファミリ
 Device tag	デバイスタグ
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	架台の接地導体の接続先デバイス (接地ブスバーまたは等電位ボンディングブスバー)。空欄: なし
 Device {}	デバイス {}
@@ -212,6 +229,7 @@ Documents	ドキュメント
 Done	完了
 Door	扉
 Door cutout	扉の切り欠き
+Dotted	点線
 Download	ダウンロード
 Download the report as an Excel workbook	レポートを Excel ブックとしてダウンロード
 Downloading {}…	{} をダウンロードしています…
@@ -227,9 +245,12 @@ Earth electrode resistance RA (Ω)	接地極抵抗 RA (Ω)
 Edit	編集
 Edit cover sheet layout	表紙のレイアウトを編集
 Editor	編集者
+Electrical	電気
 Electrical engineering	電気工学
 Electrical separation	電気的分離
 Electro-fluid cross reference	電気-流体相互参照
+Element	要素
+Ellipse	楕円
 Email	メール
 Emergency stop	非常停止
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	空：既定値。設備の検証に用いる規格の版が異なる場合は、別の値を設定してください。
@@ -242,6 +263,7 @@ Equipotential bonding	等電位ボンディング
 Error	エラー
 Errors	エラー
 Escape route	避難経路
+Expert	エキスパート
 Export	エクスポート
 Export as CSV…	CSV としてエクスポート…
 Export as JSON…	JSON としてエクスポート…
@@ -257,6 +279,7 @@ Field cables	フィールドケーブル
 Field wiring	フィールド配線
 File	ファイル
 Files	ファイル
+Fill	入力
 Fill level	充填率
 Filter	フィルター
 Filter circuits…	回路を絞り込む…
@@ -268,6 +291,7 @@ Fit	全体表示
 Fits	適合先
 Fitting at the end	終端の継手
 Fitting at the start	始端の継手
+Floor	底板
 Floor plan	平面図
 Fluid device	流体デバイス
 Fluid device groups	流体デバイスグループ
@@ -301,6 +325,7 @@ Grid	グリッド
 Group	グループ
 Group the pages by structure	ページを構造でグループ化
 Groups	グループ
+Grows with	次に合わせて増える
 Harness	ハーネス
 Harness data	ハーネスデータ
 Harness tag, e.g. -WH1	ハーネスのタグ (例: -WH1)
@@ -314,6 +339,7 @@ Highest short-circuit current	最大短絡電流
 History	履歴
 Hose no.	ホース番号
 How faint it is drawn, per cent towards the paper (0: in its own colours)	描画の薄さ、用紙の色に向けたパーセント（0：本来の色）
+How many times	何回
 IT system	IT 系統
 Identifier	識別子
 Identifying letter	識別文字
@@ -388,6 +414,8 @@ Limit (%)	上限 (%)
 Limit of the glare rating	グレア評価の上限
 Limits	制限値
 Line	線
+Line type	線種
+Line width	線幅
 Linear motor	リニアモーター
 Lines	線
 Link	リンク
@@ -452,6 +480,7 @@ Mounting layout	取付図
 Mounting layout {}	取付図 {}
 Mounting plate	取付板
 Mounting rail	取付レール
+Moved out by	外側への移動量
 NC contact	b接点
 NO contact	a接点
 Name	名前
@@ -535,6 +564,7 @@ Not OK	NG
 Not a check scheme: {}	チェックスキームではありません: {}
 Not a language code: {}	言語コードではありません: {}
 Not a macro file: {}	マクロファイルではありません: {}
+Not a number: {}	数値ではありません: {}
 Not a settings file: {}	設定ファイルではありません: {}
 Not a symbol id: {}	シンボル ID ではありません: {}
 Not a title block file: {}	表題欄ファイルではありません: {}
@@ -553,12 +583,14 @@ Notes	メモ
 Number	番号
 Number of cables	ケーブル数
 Number of down conductors (0: as many as the class needs for the walls)	引下げ導線の数 (0: クラスが壁に必要とする数)
+Number of pieces	部品の数
 Number the sections 1, 2, 3 … on every level first	最初に各レベルのセクションを 1, 2, 3 … と番号付けする
 OK	OK
 Object	オブジェクト
 Off	オフ
 Older versions of OpenECraft, also those of colleagues, cannot open the upgraded project.	以前のバージョンの OpenECraft では、チームの他のメンバーが使用しているものも含め、変換後のプロジェクトを開けません。
 On	オン
+Once	1回
 Only rows containing this text	このテキストを含む行のみ
 Only web and e-mail addresses (http, https, mailto) are links	リンクにできるのは Web アドレスとメールアドレス（http、https、mailto）だけです
 Open	未完了
@@ -568,6 +600,7 @@ OpenECraft	OpenECraft
 OpenECraft comes without warranty. Its calculations and checks support the planning; a qualified person has to verify the results against the standards and regulations that apply.	OpenECraft は無保証で提供されます。計算とチェックは設計を支援するものであり、結果は有資格者が適用される規格と規制に照らして確認する必要があります。
 Opening	開口部
 Operating pressure	使用圧力
+Option {}	オプション {}
 Option {}: {} is not one of its choices	オプション {}: {} は選択肢にありません
 Order number	注文番号
 Orientation	向き
@@ -627,6 +660,7 @@ Parts	部品
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	部品 (CSV、JSON、BMEcat、EPLAN XML、EDZ、ZIP)
 Passed	合格
 Password	パスワード
+Per piece	部品ごと
 Phase sequence	相順
 Phases	相
 Phone	電話
@@ -639,6 +673,7 @@ Place	位置
 Placed	配置済み
 Placement	配置
 Placement scheme	配置スキーム
+Plan symbol	平面図記号
 Plate on stand-offs	スペーサー上の板
 Plate standoff	板用スペーサー
 Plinth	台座
@@ -678,6 +713,7 @@ Problems in the files of the project ({}):\n{}	プロジェクトのファイル
 Process engineering	プロセス工学
 Product	製品
 Product group	製品グループ
+Product series	製品シリーズ
 Product subgroup	製品サブグループ
 Product top group	製品トップグループ
 Profile	プロファイル
@@ -706,6 +742,7 @@ RCD trip current (mA)	RCD 動作電流 (mA)
 RCD trip time (ms)	RCD 動作時間 (ms)
 RCD trip time at 5 × IΔn (ms)	5 × IΔn での RCD 動作時間 (ms)
 Rack	ラック
+Radius	半径
 Rail	レール
 Range	範囲
 Rated current	定格電流
@@ -743,6 +780,7 @@ Removed {} history entries and {} files; the database has {} MB instead of {} MB
 Rename the devices whose letters do not fit the scheme	英字がスキームに適合しないデバイスの名前を変更
 Renumbers the device tags per structure and identifying letter in schematic order	デバイスタグを構造と識別文字ごとに回路図の順序で番号付けします
 Repair	修理
+Repeat	繰り返す
 Report	レポート
 Report blocks	レポートブロック
 Report data and visual inspection	報告書データと目視点検
@@ -755,7 +793,6 @@ Required	必要
 Required illuminance	必要照度
 Required uniformity	必要均斉度
 Reserve	予備
-Reset filter	フィルターをリセット
 Resistor	抵抗器
 Resolution	分解能
 Responsible for the content	コンテンツ担当者
@@ -793,6 +830,7 @@ Scale	尺度
 Scale of the drawing: 20 for one at 1:20, whose title block is drawn 20 times its size (default: 1)	図面の尺度：表題欄が 20 倍の大きさで描かれた 1:20 の図面では 20（既定：1）
 Scenarios	シナリオ
 Schematic	回路図
+Schematic symbol	回路図記号
 Screw	ねじ
 Search	検索
 Search parts	部品を検索
@@ -839,9 +877,12 @@ Single-line diagram	単線結線図
 Site	敷地
 Site plan	敷地図
 Size	サイズ
+Size (mm)	サイズ (mm)
 Slot	長穴
 Smallest illuminance	最小照度
+Socket outlet	コンセント
 Solenoid not linked	ソレノイド未リンク
+Solid	実線
 Sort by	並べ替え
 Source	ソース
 Spare	予備
@@ -854,6 +895,7 @@ Started	開始済み
 State	状態
 Station	ステーション
 Status	ステータス
+Step (mm)	ステップ (mm)
 Step {} of the batch ({}) failed, the batch was taken back: {}	バッチの手順 {} ({}) が失敗したため、バッチ全体を取り消しました: {}
 Stop	停止
 Stored scripts	保存済みスクリプト
@@ -867,6 +909,7 @@ Summary	概要
 Supplier	仕入先
 Supply	供給
 Supply system	電源系統
+Surge protection	サージ保護
 Swing frame	スイングフレーム
 Symbol	シンボル
 Symbol key	シンボルキー
@@ -895,6 +938,7 @@ Test instruments (IEC 61557)	測定器 (IEC 61557)
 Tested by	試験者
 Text	テキスト
 Text height in mm	テキストの高さ (mm)
+Text size	テキストサイズ
 Text to find	検索するテキスト
 Texts	テキスト
 The PLC plugin is switched off	PLCのプラグインがオフになっています
@@ -924,11 +968,11 @@ The reference point of the plot has no latitude and longitude: the sun cannot be
 The required values are not reached	求められた値に達していません
 The required values are reached	求められた値に達しています
 The sign-in was cancelled	サインインはキャンセルされました
-The symbol is placed in the project	シンボルはプロジェクト内で使用されています
 The template has no parameter {}	テンプレートにパラメーター {} はありません
 There is a connection symbol at this point already	この点にはすでに接続シンボルがあります
 Thermal	熱
 This page sets no cookies, uses no tracking and loads nothing from other servers.	このページは Cookie を設定せず、トラッキングを使わず、他のサーバーから何も読み込みません。
+Through	貫通
 Thyristor, triac, transistor	サイリスター、トライアック、トランジスター
 Time	時間
 Title block	表題欄
@@ -994,9 +1038,12 @@ VAT ID	付加価値税番号
 Value	値
 Variant	バリアント
 Variant of the macro (default: its first)	マクロのバリアント (既定: 最初のバリアント)
+Variant {}	バリアント {}
 Version	バージョン
+Vertical alignment	垂直方向の整列
 View	表示
 Viewer	ビューアー
+Visible	表示
 Visual inspection	目視点検
 Voltage	電圧
 Voltage (V)	電圧 (V)
@@ -1012,6 +1059,7 @@ White	白
 Why the message is accepted	メッセージを承認する理由
 Width	幅
 Width and height must be greater than 0	幅と高さは 0 より大きくなければなりません
+Width factor	幅係数
 Wire	電線
 Wire colour code {} is used {} times (wires, potentials, wire default)	電線色コード {} は {} 回使われています (電線、電位、既定値)
 Wire colours	電線色
@@ -1026,13 +1074,18 @@ X position in mm (not for a whole page)	X 位置 (mm、ページ全体には使�
 Y position in mm, downwards (not for a whole page)	Y 位置 (mm、下向き、ページ全体には使用しません)
 Yes	はい
 Yes / no	はい / いいえ
+Zero point	ゼロ点
 Zs max (Ω)	Zs 最大 (Ω)
 access denied	アクセスが拒否されました
+always	常に
 and {} more parts	ほか {} 個の部品
 approved	承認済み
 bonded	ボンディング済み
+built-in	組み込み
 female	メス
 file or folder not found	ファイルまたはフォルダーが見つかりません
+is none of	のいずれでもない
+is one of	のいずれか
 landscape	横
 left	左
 male	オス
@@ -1047,13 +1100,16 @@ portrait	縦
 rejected	却下
 removed	削除
 right	右
+saved	保存済み
 spare	予備
 strip {} mm, {}	被覆除去 {} mm、{}
 the disk is full	ディスクがいっぱいです
 the file exists already	ファイルは既に存在します
 this is a folder	これはフォルダーです
+white	白
 yes	はい
 {} %	{} %
+{} (copy)	{} (コピー)
 {} (spare)	{} (予備)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} にはすでに取付面 {} があります

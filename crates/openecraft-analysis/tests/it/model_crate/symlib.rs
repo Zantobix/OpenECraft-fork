@@ -1,6 +1,6 @@
 use openecraft_core::symlib::*;
 // uses of the module
-use openecraft_core::geom::p;
+use openecraft_core::geom::{p, P};
 use openecraft_core::model::Project;
 use openecraft_core::symbols::{self, Anchor, Category, Func, Prim, SymbolDomain};
 use std::sync::Arc;
@@ -176,7 +176,7 @@ fn hit_test_prefers_pins_and_moves_elements() {
     assert_eq!(hit(&u, p(20.0, 20.0), 0.5), None);
     translate(&mut u.prims[1], p(2.0, 0.0));
     assert_eq!(u.prims[1], Prim::Line { a: p(2.0, -8.0), b: p(2.0, -4.0), dashed: Default::default(), color: None, width: 0.0 });
-    let text = Prim::Text { pos: p(0.0, 0.0), text: "ABC".into(), size: 2.0, anchor: Anchor::Left, angle: None, color:None, width_factor: 1.0 };
+    let text = Prim::Text { pos: p(0.0, 0.0), text: "ABC".into(), size: 2.0, anchor: Anchor::Left, angle: None, color:None, width_factor: 1.0, valign: Default::default() };
     assert_eq!(prim_distance(&text, p(1.0, 0.0)), 0.0);
     assert!(prim_distance(&text, p(-3.0, 0.0)) > 2.9);
 }
@@ -286,7 +286,7 @@ fn scaled_project() -> Project {
         prims: vec![
             Prim::Line { a: p(0.0, -8.0), b: p(0.0, 8.0), dashed: Default::default(), color: None, width: 0.0 },
             Prim::Circle { c: p(0.0, 0.0), r: 4.0, fill: false, color: None, width: 0.0, dashed: Default::default(), paint: Default::default() },
-            Prim::Text { pos: p(6.0, 0.0), text: "M".into(), size: 2.5, anchor: Anchor::Left, angle: None, color: None, width_factor: 1.0 },
+            Prim::Text { pos: p(6.0, 0.0), text: "M".into(), size: 2.5, anchor: Anchor::Left, angle: None, color: None, width_factor: 1.0, valign: Default::default() },
         ],
         pins: vec![UserPin { pos: p(0.0, -8.0), label: "1".into(), internal: false, ..Default::default() }, UserPin { pos: p(0.0, 8.0), label: "2".into(), internal: false, ..Default::default() }],
         ..Default::default()
@@ -363,6 +363,68 @@ fn dragging_a_factor_keeps_few_scaled_symbols() {
 }
 
 #[test]
+fn layers_of_a_user_symbol_are_drawn_scaled_bounded_and_saved() {
+    use openecraft_core::symbols::{LayerRole, SymbolLayer};
+    let mut prj = openecraft_core::model::Project::default();
+    let mut u = box_symbol("user:layered");
+    let line = |x: f32| Prim::Line { a: p(x, -2.0), b: p(x, 2.0), dashed: Default::default(), color: None, width: 0.0 };
+    u.layers = vec![
+        SymbolLayer { key: "1".into(), name: "Single".into(), prims: vec![line(1.0)], ..Default::default() },
+        SymbolLayer { key: "2".into(), name: "Double".into(), base: "1".into(), prims: vec![line(12.0)], ..Default::default() },
+        SymbolLayer { key: "usb".into(), name: "USB".into(), role: LayerRole::Option, prims: vec![line(3.0)], ..Default::default() },
+    ];
+    prj.symbols.push(u.clone());
+    let before = prj.symbol_table();
+    let def = prj.symbol("user:layered").expect("found");
+    assert_eq!(def.visible_prims("", &[]).len(), 2);
+    assert_eq!(def.visible_prims("2", &["usb".into()]).len(), 4);
+    // The frame of the symbol holds every layer.
+    assert!(def.bounds.max.x >= 12.0);
+    let big = scale_def(&def, 2.0, "user:layered@2");
+    assert_eq!(big.layers[1].prims, vec![Prim::Line { a: p(24.0, -4.0), b: p(24.0, 4.0), dashed: Default::default(), color: None, width: 0.0 }]);
+    // Editing a layer is a new definition; layers survive saving.
+    prj.symbols[0].layers[2].prims.push(line(4.0));
+    assert!(!before.same_snapshot(&prj.symbol_table()));
+    let back: UserSymbol = serde_json::from_str(&serde_json::to_string(&u).unwrap()).unwrap();
+    assert_eq!(back.layers, u.layers);
+    let plain = serde_json::to_string(&box_symbol("user:plain")).unwrap();
+    assert!(!plain.contains("layers"));
+    // The instance remembers its variant and options.
+    let s = SymbolInst { sym: "user:layered".into(), variant: "2".into(), options: vec!["usb".into()], ..Default::default() };
+    let back: SymbolInst = serde_json::from_str(&serde_json::to_string(&s).unwrap()).unwrap();
+    assert_eq!((back.variant.as_str(), back.options.as_slice()), ("2", ["usb".to_string()].as_slice()));
+    assert!(!serde_json::to_string(&SymbolInst::default()).unwrap().contains("variant"));
+}
+
+#[test]
+fn a_filled_area_is_hit_inside_also_when_open() {
+    let square = vec![p(0.0, 0.0), p(10.0, 0.0), p(10.0, 10.0), p(0.0, 10.0)];
+    let open_filled = Prim::Poly { pts: square.clone(), closed: false, fill: true, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 };
+    assert_eq!(prim_distance(&open_filled, p(5.0, 5.0)), 0.0);
+    let curve = Prim::Curve { pts: square.clone(), handles: square.iter().map(|q| [*q; 2]).collect(), closed: true, fill: true, style: Default::default() };
+    assert_eq!(prim_distance(&curve, p(5.0, 5.0)), 0.0);
+    // Not filled: only the outline.
+    assert!(prim_distance(&Prim::Poly { pts: square, closed: true, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 }, p(5.0, 5.0)) > 4.0);
+}
+
+#[test]
+fn capitals_are_wider_than_small_letters() {
+    assert!(text_width("USB", 2.5) > text_width("usb", 2.5));
+    assert!(text_width("ill", 2.5) < text_width("mmm", 2.5));
+    // Three capitals of 2.5 mm take about three times their size, as the font draws them.
+    let w = text_width("USB", 2.5);
+    assert!((5.5..8.0).contains(&w), "{w}");
+}
+
+#[test]
+fn arcs_of_short_pieces_become_curves() {
+    let pts: Vec<P> = (0..=12).map(|k| { let a = std::f32::consts::PI * k as f32 / 12.0; p(10.0 * a.cos(), 10.0 * a.sin()) }).collect();
+    let mut syms = vec![UserSymbol { prims: vec![Prim::Poly { pts, closed: false, fill: false, color: None, dashed: Default::default(), paint: Default::default(), width: 0.0 }, Prim::Line { a: p(0.0, 0.0), b: p(1.0, 0.0), dashed: Default::default(), color: None, width: 0.0 }], ..Default::default() }];
+    assert_eq!(round_arcs(&mut syms), 1);
+    assert!(matches!(syms[0].prims[0], Prim::Curve { .. }) && matches!(syms[0].prims[1], Prim::Line { .. }));
+}
+
+#[test]
 fn preferred_designation_sides_are_saved_copied_and_follow_removed_pins() {
     use openecraft_core::symbols::LabelSide;
     let mut u = box_symbol("user:sides");
@@ -382,4 +444,28 @@ fn preferred_designation_sides_are_saved_copied_and_follow_removed_pins() {
     assert_eq!(u.pin_label_sides, [(0, LabelSide::Right), (1, LabelSide::Above)].into());
     remove_pin(&mut u, 1);
     assert_eq!(u.pin_label_sides, [(0, LabelSide::Right)].into());
+}
+
+/// Self-review: what a family drawing adds is part of the fingerprint (an EMA symbol edited
+/// only by a rule, a hidden element or its zero point counts as edited), and a symbol
+/// without it keeps its earlier fingerprint.
+#[test]
+fn the_fingerprint_follows_rules_layers_and_the_wall_origin() {
+    use openecraft_core::symbols::layers::{ElementRules, SymbolLayer};
+    let plain = UserSymbol { key: "user:fp".into(), layers: vec![SymbolLayer { key: "a".into(), ..Default::default() }], ..Default::default() };
+    let first = fingerprint(std::slice::from_ref(&plain));
+    let with_ids = UserSymbol { ids: vec!["e1".into()], ..plain.clone() };
+    assert_eq!(fingerprint(&[with_ids]), first, "stable ids are no edit");
+    let mut rules = ElementRules::default();
+    rules.names.insert("USB".into(), "usb".into());
+    let ruled = UserSymbol { rules, ..plain.clone() };
+    assert_ne!(fingerprint(&[ruled]), first);
+    let walled = UserSymbol { wall_origin: true, ..plain.clone() };
+    assert_ne!(fingerprint(&[walled]), first);
+    let mut moved = plain.clone();
+    moved.layers[0].origin = Some(p(2., 0.));
+    assert_ne!(fingerprint(&[moved]), first);
+    let mut conditioned = plain.clone();
+    conditioned.layers[0].when = vec!["USB".into()];
+    assert_ne!(fingerprint(&[conditioned]), first);
 }

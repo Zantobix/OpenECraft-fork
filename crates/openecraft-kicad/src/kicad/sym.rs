@@ -106,7 +106,9 @@ fn symbol(out: &mut String, def: &SymbolDef, name: &str) {
     property(out, 4, "ki_description", def.name, p(0.0, 0.0), Anchor::Center, false);
     let _ = writeln!(out, "    (symbol {}", quote(&format!("{name}_0_1")));
     for prim in def.prims.iter().flat_map(Prim::one_coloured) {
-        match &prim {
+        // A curve as the polyline it is drawn with.
+        let flat = prim.flat();
+        match &*flat {
             Prim::Line { a, b, dashed, color, width } => polyline(out, &[*a, *b], false, false, *width, *dashed, *color),
             Prim::Poly { pts, closed, fill, color, width, dashed, .. } => polyline(out, pts, *closed, *fill, *width, *dashed, *color),
             Prim::Path { pts, closed, fill, width, dashed, color, .. } => polyline(out, pts, *closed, *fill, *width, *dashed, *color),
@@ -333,7 +335,7 @@ fn text(k: f32, g: &Sexpr) -> Option<Prim> {
         _ => Anchor::Center,
     };
     let color = color(effects.and_then(|x| x.child("font")));
-    Some(Prim::Text { pos: point(k, at)?, text: g.arg(0)?.to_string(), size: text_size(g), anchor, angle, color, width_factor: 1.0 })
+    Some(Prim::Text { pos: point(k, at)?, text: g.arg(0)?.to_string(), size: text_size(g), anchor, angle, color, width_factor: 1.0, valign: Default::default() })
 }
 
 /// Unit and body style of a sub-symbol from its name (`LM358_2_1`: unit 2, style 1).
@@ -381,7 +383,7 @@ fn unit(u: &mut UserSymbol, sym: &Sexpr, wanted: u32, names_shown: bool, name_of
                 };
                 // KiCad centres the text on the pin; here the position is the base line.
                 let pos = if angle.is_none() { inside + p(0.0, size * 0.35) } else { inside + p(size * 0.35, 0.0) };
-                u.prims.push(Prim::Text { pos, text: name.replace(['{', '}'], "").replace('~', ""), size, anchor, angle, color: None, width_factor: 1.0 });
+                u.prims.push(Prim::Text { pos, text: name.replace(['{', '}'], "").replace('~', ""), size, anchor, angle, color: None, width_factor: 1.0, valign: Default::default() });
             }
             // Wires attach on the grid: a pin KiCad has between its grid lines gets a lead
             // to the next one.

@@ -58,7 +58,9 @@ fn fit(symbol: &UserSymbol, width: f32, height: f32) -> Option<Model2d> {
         r.max = p(r.max.x.max(q.x), r.max.y.max(q.y));
     };
     for g in &symbol.prims {
-        match g.plain() {
+        let flat = g.flat();
+        match flat.plain() {
+            Prim::Curve { .. } => {}
             Prim::Image { corners, .. } | Prim::PartPicture { corners, .. } => corners.iter().copied().for_each(&mut include),
             Prim::Line { a, b, .. } => {
                 include(*a);

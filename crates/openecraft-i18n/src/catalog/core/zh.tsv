@@ -4,6 +4,7 @@
 (no part)	（无部件）
 // branch not to scale	// 分支未按比例
 1 · First circuit: push buttons and lamps	1 · 第一个电路：按钮和指示灯
+1-pole	单极
 10 · Pump room	10 · 泵房
 12 · Connectors, pin-outs and ribbon cables	12 · 连接器、引脚分配和排线
 16 · Office building with roof, stair and installation	16 · 带屋顶、楼梯和安装的办公楼
@@ -11,10 +12,14 @@
 19 · Office lighting	19 · 办公室照明
 19-inch parts are mounted from the front or the rear of a rack, not on the {}	19 英寸部件从机架的正面或背面安装，不能安装在：{}
 2 · Relay with self-holding contact	2 · 带自锁触点的继电器
+2-pole	双极
 3 · Star-delta motor starter	3 · 星三角启动器
+3-pole	三极
 3/2 directional valve	3/2 换向阀
+3D body	3D 实体
 3D macros	3D 宏
 4 · Conveyor with PLC and control cabinet	4 · 带 PLC 和控制柜的输送机
+4-pole	四极
 4/2 directional valve	4/2 换向阀
 5 · Electro-pneumatic press	5 · 电气气动压力机
 5/2 directional valve	5/2 换向阀
@@ -71,6 +76,7 @@ A value expected at the end of the program	程序末尾应有一个值
 A value expected instead of {}	此处应为值，而不是 {}
 A variable needs a name	变量需要名称
 A view cannot list this kind of object yet	视图还不能列出此类对象
+A whole number	整数
 A whole number expected instead of {}	此处应为整数，而不是 {}
 A wire, cable symbol, connection definition, cable definition, bus connection or field cable shows a tag other than the name of its cable	导线、电缆符号、连接定义、电缆定义、总线连接或现场电缆显示的标识符与其电缆名称不同
 A0 landscape	A0 横向
@@ -135,6 +141,8 @@ Areas filled with a colour of their own are filled in the colour of their line.	
 Arms {} and {}	分支{}和{}
 Asset number	资产编号
 Assumed	假定
+At the bottom	底部
+At the top	顶部
 Author of the last revision	最新修订的作者
 Autotransformer 1-phase	单相自耦变压器
 Autotransformer 1-phase, adjustable	单相自耦变压器，可调
@@ -150,6 +158,7 @@ Auxiliary function: NO contact, on-delay	辅助功能：常开触点，通电延
 Auxiliary function: changeover	辅助功能：转换触点
 Auxiliary function: main contact	辅助功能：主触点
 Auxiliary relay coil R (JIS)	辅助继电器线圈 R (JIS)
+Auxiliary switch	辅助开关
 Average (lx)	平均值 (lx)
 B10d	B10d
 Ball valve	球阀
@@ -165,7 +174,6 @@ Baud rate	波特率
 Baying kit	并柜连接件
 Beacon, rotating	旋转警示灯
 Bedroom	卧室
-Belongs to	属于
 Bends	弯曲
 Between section and page number: nothing or one character that is no letter, digit, blank or /	分节与页码之间：无，或一个非字母、数字、空格且非 / 的字符
 Bimetal switch NC	双金属开关，常闭
@@ -183,6 +191,7 @@ Bonding conductor {} – {} has {} mm², at least {} mm² are required	等电位
 Bonding {}	等电位联结 {}
 Both ends	两端
 Bounce time	弹跳时间
+Box	长方体
 Brake (electromagnetic)	制动器（电磁）
 Brake torque	制动转矩
 Brake voltage	制动电压
@@ -279,6 +288,7 @@ Check schemes	检查方案
 Check valve	止回阀
 Checked	已检查
 Checked by	检查人
+Child protection	儿童保护
 Choose the objects to copy	选择要复制的对象
 Choose the pages of the subproject	选择子项目的页
 Choose the pages to copy	选择要复制的页
@@ -350,12 +360,12 @@ Connection point {} lies on another one.	连接点 {} 与另一个连接点重�
 Connection symbol on page {} wires its connection in a loop: the symbols of the connection give it more wires than its devices need	第 {} 页上的连接符号将其连接接成了环路：连接的符号给出的导线多于其设备所需
 Connection symbols	连接符号
 Connection type	连接类型
-Connection {}	连接 {}
 Connection {} has contradicting connection definition points	连接 {} 有相互矛盾的连接定义点
 Connection {} is drawn: its planned definition point on page {} is not read	连接 {} 已绘制：其在第 {} 页上的计划定义点不被读取
 Connections of the conductors	导体的连接
 Connector pin-outs and flat cables	连接器引脚分配和扁平电缆
 Connector pin-outs: mating faces and pin tables (SVG)	连接器引脚分配：插合面和引脚表 (SVG)
+Contact	触点
 Contact material	触点材料
 Contactor (single-line)	接触器（单线）
 Contactor at least (AC-3)	接触器最小规格 (AC-3)
@@ -444,6 +454,7 @@ Customer e-mail	客户电子邮件
 Customer number	客户编号
 Customer phone	客户电话
 Customs tariff number	海关税则号
+Cut away	切除
 Cut length (m)	下料长度 (m)
 Cut length (mm)	下料长度 (mm)
 Cylinder	气缸
@@ -517,6 +528,7 @@ Digital input / output module	数字量输入 / 输出模块
 Digital input module	数字量输入模块
 Digital input/output module	数字量输入/输出模块
 Digital output module	数字量输出模块
+Dimmer	调光器
 Dimmer (installation)	调光器（建筑安装）
 Diodes and LEDs	二极管和 LED
 Directional valve	换向阀
@@ -557,6 +569,7 @@ Door and walls	柜门和柜壁
 Door handle and document holder	门把手和图纸袋
 Door leaf {}	门扇 {}
 Door leaf {} (front view)	门扇 {}（正视图）
+Double	双联
 Double socket outlet with PE	带 PE 的双联插座
 Downstream	下级
 Downward shift of the connection point designations	连接点标识向下偏移
@@ -584,7 +597,9 @@ ERP	ERP
 ERP item master and bill of materials (CSV)	ERP 物料主数据和物料清单 (CSV)
 ETIM class	ETIM 类别
 Earth electrode	接地极
+Earth pin	接地插针
 Earth rod	垂直接地极
+Earthing clip	接地夹
 East-west on a flat roof	平屋顶上东西向
 Edit pages	编辑页
 Edit parts	编辑部件
@@ -600,7 +615,6 @@ Electromagnetic compatibility: shielded drive and analogue cables, surge protect
 Electromagnetic contactor coil MC (JIS)	电磁接触器线圈 MC (JIS)
 Electronic (LSI)	电子式 (LSI)
 Elektroplanung project (.epr)	Elektroplanung 项目 (.epr)
-Element	元素
 Embedded document: attached to this page in the PDF export	嵌入的文档：在 PDF 导出中附加到此页
 Emergency lighting, {} ({}): {} lx at the darkest point, asked for {}: {}	应急照明，{} ({})：最暗点 {} lx，要求 {}：{}
 Emergency operation: no light	应急运行：无光
@@ -672,6 +686,7 @@ Exports the positions and sizes of the devices in the panel layout; imports posi
 Exports the project and page metadata with the revisions; imports document numbers, revisions and states	导出带修订的项目和页元数据；导入文档编号、修订和状态
 Exports the wires with cut length, stripping and ferrules for wire processing machines; imports the processing feedback as wiring marks	导出导线及其下料长度、剥线和冷压端子数据，供导线加工机使用；将加工反馈作为接线标记导入
 External target	外部目标
+Extrusion	拉伸
 Fabric	织物
 Fail-safe	故障安全
 Fan 1-phase	单相风扇
@@ -696,6 +711,7 @@ Field segment {} refers to the missing node {}	布线段 {} 引用了不存在�
 Fieldbus	现场总线
 File name written into the file header	写入文件头的文件名
 Files of a confirmed save were changed by another program before they took their place: its version is kept, the one of the save is not in the files: {}	已确认保存的文件在就位之前被其他程序更改：保留其版本，保存的版本不在文件中：{}
+Fill colour	填充颜色
 Fill level (%)	填充率 (%)
 Filled area	填充区域
 Filter fan with outlet filter	带出风过滤器的过滤风扇
@@ -732,6 +748,8 @@ Fluid power (ISO 1219)	流体技术 (ISO 1219)
 Fluid power and electrics in one project: pneumatic circuit with service unit, valve terminal, 5/2 valves, flow control valves and cylinders; solenoid coils and position switches are linked to the valves and cylinders.	流体动力与电气同在一个项目中：带气源处理单元、阀岛、5/2 阀、流量控制阀和气缸的气动回路；电磁线圈和位置开关与阀和气缸相关联。
 Fluid power and process	流体动力和过程工程
 Fluid power settings	流体技术设置
+Flush box	暗盒
+Flush-mounted	嵌入式
 Flush-mounted in the floor	地面暗装
 Flush-mounted in the wall	墙内暗装
 Foot switch NC	脚踏开关，常闭
@@ -749,6 +767,7 @@ Freestanding on posts	立柱上的地面安装
 Frequency meter	频率表
 From end	从终点
 From start	从起点
+From the zero point	从零点起
 Frozen route of {} is no longer possible and was routed again	{} 的冻结布线已不可行，已重新布线
 Full page name (=A1+CAB1&EFS/3)	完整页名 (=A1+CAB1&EFS/3)
 Fullest stretch (mm)	最满段 (mm)
@@ -816,6 +835,7 @@ Generic digital module 8 inputs / 8 outputs	通用数字量模块 8 输入 / 8 �
 Generic digital output module 16 channels	通用数字量输出模块 16 通道
 Generic digital output module 8 channels	通用数字量输出模块 8 通道
 Generic function	通用功能
+Generic range	通用线
 Glare is not rated: a luminaire has a luminous area above 1.5 m², larger than the rating is made for	不评定眩光：灯具的发光面积大于 1.5 m²，超出评级适用范围
 Glare is not rated: a luminaire has a luminous area below 0.005 m², smaller than the rating is made for	不评定眩光：灯具的发光面积小于 0.005 m²，小于评级适用范围
 Glare is not rated: a luminaire lights the room by way of the ceiling	不评定眩光：灯具通过天花板照亮房间
@@ -827,6 +847,7 @@ Gram	克
 Graphics A4 portrait	图形 A4 纵向
 Greenline	绿线
 Ground floor	一层
+Ground outdoors	室外地面
 Grounded conductors must be white or grey (NFPA 79, 13.2.3)	接地导体必须为白色或灰色 (NFPA 79, 13.2.3)
 HMI	HMI
 HTML document for printing	用于打印的 HTML 文档
@@ -856,6 +877,7 @@ Higher-level product of the page	页的上级产品
 Highest (°C)	最高 (°C)
 Hinged left, opens inwards	左侧铰链，向内开
 Hinged left, opens outwards	左侧铰链，向外开
+Hinged lid	铰链盖
 Hinged right, opens inwards	右侧铰链，向内开
 Hinged right, opens outwards	右侧铰链，向外开
 Hip roof	四坡屋顶
@@ -887,6 +909,7 @@ Hour	小时
 Hour meter	运行小时计
 House connection box	进户箱
 Housing colour	外壳颜色
+Housing front	外壳正面
 Housing material	外壳材料
 Housing part	外壳部件
 Hydraulic motor	液压马达
@@ -920,6 +943,7 @@ In engineering	设计中
 In production	生产中
 In the ceiling, along the walls	顶棚内，沿墙
 In the floor, along the walls	地面内，沿墙
+In the middle	居中
 Inches, decimal	英寸，小数
 Inches, fractions	英寸，分数
 Incoming supply	进线电源
@@ -963,6 +987,7 @@ Instrument {}: label '{}' has no function letters and loop number (e.g. TIC 101)
 Insulation class	绝缘等级
 Integer	整数
 Integrated EMC filter	集成 EMC 滤波器
+Intermediate	双控中间开关
 Intermediate relay coil KA (GB)	中间继电器线圈 KA (GB)
 Intermediate switch, manually operated	交叉开关，手动操作
 Internal	内部
@@ -995,6 +1020,7 @@ Junction box	接线盒
 Junction box with terminals	带端子的接线盒
 Junction box with terminals three-phase	带端子的三相接线盒
 Keep free	保持空出
+Keep the common part	保留公共部分
 Kelvin	开
 Key switch NC	钥匙开关，常闭
 Key switch NC, latching	钥匙开关，常闭，自锁
@@ -1046,6 +1072,7 @@ Lighting report: a sheet per room with the map of its illuminance (SVG)	照明�
 Limit switch NC (NFPA)	限位开关 常闭触点 (NFPA)
 Limit switch NO (NFPA)	限位开关 常开触点 (NFPA)
 Line reactor	进线电抗器
+Line stub	线端头
 Linear motor 3-phase	三相直线电机
 Lines of the type {} are drawn dashed.	类型为 {} 的线条绘制为虚线。
 List of values	值列表
@@ -1213,6 +1240,7 @@ Mounting plane	安装平面
 Mounting position	安装方向
 Mounting rails go on the walls and the ceiling	安装导轨只能装在墙面和顶部上
 Mounting site	安装场所
+Mounting style	安装方式
 Mounting type	固定方式
 Multi-line text	多行文本
 N terminal	N 端子
@@ -1303,7 +1331,6 @@ Not a DXF file (binary DXF is not supported)	不是 DXF 文件（不支持二进
 Not a PDF file	不是 PDF 文件
 Not a change request file: the column \"Number\" is missing	不是变更请求文件：缺少列 \"Number\"
 Not a change request file: {}	不是变更请求文件：{}
-Not a number: {}	不是数字：{}
 Not a packed project	不是打包的项目
 Not a project database: {}	不是项目数据库：{}
 Not a project of Elektroplanung (.epr)	不是 Elektroplanung 项目 (.epr)
@@ -1332,6 +1359,7 @@ Nothing required	无要求
 Nothing was sent: another program changed {} in the master library meanwhile. Try again	未发送任何内容：其间另一个程序更改了主库中的 {}。请重试
 Nothing was sent: {} cannot be written ({})	未发送任何内容：无法写入 {} ({})
 Nothing was sent: {} is sending library items to this master library right now ({}). Try again in a moment	未发送任何内容：{} 正在向此主库发送库条目 ({})。请稍后重试
+Nothing written	未写入任何内容
 Number of NC contacts	常闭触点数
 Number of NO contacts	常开触点数
 Number of auxiliary functions	辅助功能数
@@ -1341,6 +1369,7 @@ Number of cores	芯线数
 Number of devices	设备数
 Number of functions	功能数
 Number of motor poles	电机极数
+Number of outlets	插座数量
 Number of pages	页数
 Number of parts	部件数
 Number of phases	相数
@@ -1360,6 +1389,7 @@ Office	办公室
 Ohm	欧姆
 Ohmmeter	欧姆表
 Oil resistant	耐油
+On / off	开 / 关
 On another computer, not looked at	在另一台计算机上，未查看
 One number per connection (shared by its wires)	每个连接一个编号（其导线共用）
 One number per wire (between two connection points)	每根导线一个编号（两个连接点之间）
@@ -1396,6 +1426,7 @@ Other bus device	其他总线设备
 Other module	其他模块
 Other properties	其他属性
 Outdoor area	室外区域
+Outdoors	室外
 Outgoing circuits	出线回路
 Output current	输出电流
 Output frequency range	输出频率范围
@@ -1703,9 +1734,11 @@ Push button with key NO, latching	带钥匙按钮，常开，自锁
 Push buttons, switches and sensors	按钮、开关和传感器
 Pushbutton NC	按钮 常闭触点
 Pushbutton NO	按钮 常开触点
+Pyramid	棱锥
 Pyramid roof	攒尖屋顶
 QR code	二维码
 Qty	数量
+Quadruple	四联
 RCD {} mA	RCD {} mA
 Radian	弧度
 Radiation	辐射
@@ -1987,13 +2020,13 @@ Simulation {}, step {}: {} is {}, expected less than {}	仿真 {}，步骤 {}：
 Simulation {}, step {}: {} is {}, expected more than {}	仿真 {}，步骤 {}：{} 为 {}，预期大于 {}
 Simulation {}, step {}: {} is {}, expected {}	仿真 {}，步骤 {}：{} 为 {}，预期为 {}
 Simulation {}, step {}: {} works, expected not to work	仿真 {}，步骤 {}：{} 在工作，预期不应工作
+Single	单联
 Single, free-standing	单柜，落地式
 Single, wall mounted	单柜，壁挂式
 Single-line / overview	单线 / 概览
 Single-pole switching devices in the line conductors	相线中的单极开关装置
 Siren	警报器
 Site address	安装场所地址
-Size (mm)	大小 (mm)
 Size of the grips of a selected item	所选项目的夹点大小
 Skipped	已跳过
 Slats	叶片
@@ -2005,7 +2038,6 @@ Sliding to the right	向右推拉
 Smallest (lx)	最小值 (lx)
 Smoke alarm	烟雾报警器
 Smoke detector	烟雾探测器
-Socket outlet	插座
 Socket outlet three-phase	三相插座
 Socket outlets and power	插座与动力
 Socket side	插孔侧
@@ -2415,6 +2447,7 @@ Translation dictionary (CSV)	翻译词典 (CSV)
 Translucent roller blind	半透明卷帘
 Triac	双向晶闸管
 Trip class	脱扣等级
+Triple	三联
 Tripping characteristic	脱扣特性
 Trunking	线槽
 Tube	管子
@@ -2437,6 +2470,7 @@ Two connection symbols on page {} lie on the same point	第 {} 页上有两个�
 Two devices of this run would get the tag {}	此次编号中有两个设备会得到标识符 {}
 Two pages would get the same name	两页将得到相同的名称
 Two points of an escape route lie on each other	疏散路线的两个点重合
+Two-way	双控开关
 Two-way switch (installation)	双控开关（建筑安装）
 Type designation (%)	类型代号 (%)
 Type numbers	型号
@@ -2446,6 +2480,8 @@ U mean (V)	U 平均 (V)
 U min (V)	U 最小 (V)
 UGR {} at assumed seats	假定座位处 UGR {}
 UL listed	UL 认证
+USB charger	USB 充电器
+USB port	USB 接口
 UV resistant	耐紫外线
 Unbalance {} %	不平衡度 {} %
 Undervoltage relay	欠电压继电器
@@ -2632,10 +2668,8 @@ is	等于
 is at least	至少为
 is at most	至多为
 is empty	为空
-is none of	不属于
 is not	不等于
 is not empty	不为空
-is one of	属于
 leakage	泄漏
 low	低
 measuring	测量
@@ -2687,7 +2721,6 @@ unlimited	不受限
 used: colour of the wire or core	已用：导线或芯线颜色
 via cable ducts	经由线槽
 violet	紫色
-white	白色
 wire {} on page {}	页 {1} 上的导线 {0}
 working	工作
 yellow	黄色

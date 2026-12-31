@@ -23,6 +23,7 @@ use std::collections::{BTreeMap, BTreeSet};
 const FILED: &[(&str, &str)] = &[
     ("inst_socket", "fn.socket"),
     ("inst_socket3", "fn.socket"),
+    ("inst_socket4", "fn.socket"),
     ("inst_socket_switched", "fn.socket"),
     ("inst_socket_ip44", "fn.socket"),
     ("inst_socket_cee", "fn.socket"),

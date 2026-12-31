@@ -1733,7 +1733,6 @@ No point {} (1 to {})	Pistettä {} ei ole (1–{})
 No potential definition {}	Ei potentiaalin määritystä {}
 No potential {}	Ei potentiaalia {}
 No project function definition {}	Projektin toimintomäärittelyä {} ei ole
-No project symbol {}	Projektisymbolia {} ei ole
 No rack {} in station {}	Telinettä {} ei ole asemassa {}
 No record {}	Ei tietuetta {}
 No reference drawing {}	Ei viitepiirustusta {}
@@ -3019,6 +3018,7 @@ The standard; empty takes the pin back	Standardi; tyhjä poistaa kiinnityksen
 The straight line of a crossing: vertical or horizontal (default vertical)	Risteyksen suora linja: vertical tai horizontal (oletus vertical)
 The stretch from the last point to the end runs straight at any angle	Osuus viimeisestä pisteestä loppuun kulkee suorana missä tahansa kulmassa
 The stretch to the point runs straight at any angle, not in right angles	Osuus pisteeseen kulkee suorana missä tahansa kulmassa suorakulmaisen sijaan
+The symbol is placed in the project	Symbolia käytetään projektissa
 The symbol {} is used by the pages {}: after this change no standard of the project would have it	Symbolia {} käyttävät sivut {}: tämän muutoksen jälkeen millään projektin standardilla ei olisi sitä
 The symbol {} of the standard {} is shipped with the program: copy it into the project (copy_symbol_to_project), change the copy and copy that into the standard with as = {}	Symboli {} standardissa {} tulee ohjelman mukana: kopioi se projektiin (copy_symbol_to_project), muuta kopiota ja kopioi se standardiin arvolla as = {}
 The temperatures must rise from t_min over t_mean to t_max	Lämpötilojen on noustava arvosta t_min arvon t_mean kautta arvoon t_max

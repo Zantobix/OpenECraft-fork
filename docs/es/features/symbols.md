@@ -37,6 +37,246 @@ cable arriba. Las páginas de plano de instalación dibujan un dispositivo con e
 plano de su artículo (*Símbolo de plano* en los datos de montaje del artículo, comando
 `set_plan_symbol`, lista `plan_symbols`) o con el de su tipo.
 
+## Familias de dispositivos
+
+Una **familia de dispositivos** mantiene juntos un dispositivo de una instalación y
+todas las formas en que se presenta: una *Toma tipo F*, un *Interruptor de
+instalación*, un *Interruptor magnetotérmico*. Tiene
+
+- **variantes**, las formas del dispositivo (toma simple, doble, triple; interruptor
+  magnetotérmico de 1 a 4 polos), exactamente una de ellas elegida, cada una un
+  artículo propio;
+- **opciones**, aquello con lo que puede equiparse (tapa abatible IP44, cargador USB,
+  contacto auxiliar), cualquiera de ellas: una marca junto al símbolo de plano, un
+  artículo de accesorio, valores de propiedades, disponibles para todas las variantes
+  o para algunas (*Disponible para*); las opciones de un mismo grupo se excluyen;
+- **dibujos**: un símbolo de esquema y un símbolo de plano de instalación con el
+  gráfico común y una capa por variante y opción, y el modelo 3D del artículo de cada
+  variante;
+- **series de productos** (fabricante, patrón de número de pedido como `{variant}` o
+  `{usb?=U|N}`) elegidas por proyecto, y valores de propiedades que toman sus
+  dispositivos.
+
+Una familia puede basarse en una familia base y toma sus variantes, opciones y textos
+propuestos. Las familias incorporadas cubren los artículos de instalación genéricos
+(tomas, CEE, interruptores, luminarias, cajas de conexión, interruptores
+magnetotérmicos, fusibles, interruptores diferenciales); las propias se guardan en la
+biblioteca del usuario y, cuando se usan, en el proyecto (base de propiedades, archivos
+de biblioteca de propiedades). Un dispositivo colocado desde una familia es un
+dispositivo de su primera variante; su variante y sus opciones se cambian en sus
+propiedades o en su menú contextual (*Familia de dispositivos*), en el esquema como en
+el edificio: el artículo, sus accesorios, los símbolos y los puntos de conexión siguen.
+Comandos: `list_device_families`, `device_family`, `define_device_family`,
+`remove_device_family`, `set_device_variant`, `set_product_series`; `place_installation`
+toma `family`, `variant`, `options` y `text`; `device_family` también da los campos
+propios de la familia (`own`), para rehacerla campo por campo.
+Una familia también se crea paso a paso, como en el editor de símbolos y sin campos ocultos
+(plugin `device_families`): `new_device_family`, `set_device_family`,
+`add_family_parameter`, `set_family_value` (también su clave, su elección, su lugar, el lugar
+de su parámetro y las variantes para las que está disponible), `set_family_variant` (nombre,
+clave, lugar y las variantes sobre las que se dibuja), `remove_family_parameter`,
+`family_drawing`, `draw_family`, `add_family_body`, `set_family_body` (con `value`: lo que
+el valor cambia de un cuerpo heredado), `set_family_connection` (las conexiones
+de la familia: nombres y condiciones; sus puntos se colocan solos y solo se mueven) y
+`set_family_element` (un elemento de un dibujo bajo una condición, oculto o movido con un
+valor, o un punto de conexión movido).
+
+La toma tipo F tiene su tapa abatible (IP44), su cargador USB y su protección contra
+sobretensiones (un módulo propio, una posición más) como opciones de cada variante,
+en el plano de instalación, en los dibujos del editor de símbolos y en 3D; en el plano de instalación, las marcas *USB* y *SPD* están encima del símbolo, entre la pared y la toma. Una familia base como *Toma de corriente* solo contiene lo que
+comparten las familias que se basan en ella: no tiene variante propia, no se ofrece en
+el Centro de inserción y aparece bajo *Familias base* en el editor de símbolos. Allí se
+crea una familia nueva vacía, como *Copia de esta familia de aparatos* o como
+*Familia de aparatos basada en esta*; *Eliminar* quita una familia propia tras
+preguntar, una incorporada se restablece a su estado incorporado. Si la familia
+incorporada es más reciente que la versión del usuario, el editor de símbolos lo indica
+y ofrece *Adoptar la integrada* o *Conservar la mía*.
+
+Las tomas son empotradas o en superficie (grupo de opciones *Tipo de instalación*), con
+o sin tapa abatible, IP44 o IP55 (grupo de opciones *Grado de protección*; las cajas IP55
+son grises). Un **preajuste** es una combinación con nombre de una variante y opciones de
+una familia: la *Toma de corriente exterior* de los tipos F y E es de superficie con tapa
+abatible, IP55. El centro de inserción lista cada preajuste bajo su familia, y las
+propiedades de un equipo ofrecen los preajustes de su familia; se crean en la *Página
+principal* de una familia en el editor de símbolos, junto a su nombre, familia base,
+textos sugeridos, valores, series de productos y productos. Los equipos de la antigua
+familia *Toma tipo F, exterior / local húmedo* se leen como tipo F con estas opciones. Un
+equipo puede tomar otra serie de productos que la que el proyecto eligió para su familia
+(*Serie de productos* en sus propiedades): su artículo y la lista de materiales la
+siguen. *Nuevo › Familia base* crea una familia sin variantes en la que otras se basan
+(elíjala como su *Familia base* en su página principal); una familia integrada forma
+parte del programa: no se puede eliminar, solo restablecer tras un cambio.
+La *Toma tipo E (FR/BE)* está junto al tipo F, con una espiga de tierra en
+lugar de los contactos laterales; los símbolos de plano de instalación de IEC 60617
+dibujan ambas igual. El editor de símbolos muestra de dónde viene una familia
+(integrada, su biblioteca, el proyecto abierto) y, en su vista 3D, sobre qué se monta
+la pieza con el origen de su modelo: el carril de montaje TS35 donde el diseño del
+armario la coloca, o la pared.
+
+**Parámetros.** Una familia tiene parámetros con tipo: un número (las tomas de una toma
+múltiple, 1 a 4: desde dos su símbolo del plano de instalación lleva un trazo y el número),
+elecciones de las que se toma un solo valor (*Tipo de instalación*: empotrado o de superficie,
+siempre uno; *Grado de protección*: ninguno, IP44 con tapa abatible, IP55 con tapa
+abatible), opciones de sí o no (cargador USB, protección contra sobretensiones) y, al
+final, la serie de productos. El centro de inserción y las propiedades los muestran en una
+lista desplazable (campo numérico, casilla, elección), el menú contextual *Familia de
+aparatos* tiene un submenú por parámetro. En el editor de símbolos las opciones de un
+parámetro son una carpeta de capas, ordenada arrastrando dentro de ella; una carpeta cuyas
+opciones se combinan tiene *Se excluyen entre sí* desactivado. Una capa puede repetirse por
+toma y crecer con el número, y los textos de un símbolo toman los valores del aparato:
+`{count}`, `{Degree of protection}`. El modelo 3D de una familia también son
+datos: cuerpos (prismas, cilindros, contornos) colocados desde la referencia de montaje,
+cada uno con una condición sobre los parámetros, repetido o creciendo con el número; las
+tomas se construyen con ellos, y la vista 3D del editor de símbolos lista los cuerpos de
+una familia con los ajustes del elegido. La pestaña *3D* de la cinta añade un prisma, un
+cilindro o una extrusión, elimina, duplica y ordena el cuerpo elegido y ajusta cómo se
+combina con los cuerpos anteriores (*Unir*, *Restar*, *Conservar la parte común*: exacto
+para toda forma, un cilindro cortado como el prisma de 24 lados con el que se dibuja) y
+cuántas veces está (*Una vez*, *Una vez por número*, *Crece con el número*). Los nombres de
+los cuerpos integrados se muestran en el idioma del programa, los del usuario tal como se
+escribieron. El editor se abre en su
+página de inicio *Biblioteca* con todas las familias como árbol; la ruta sobre el dibujo
+(*Biblioteca › Toma › Toma tipo F*) lleva de vuelta, *Vista de la familia* cambia entre
+*Vista general*, *2D* y *3D*, y las pestañas de la cinta se llaman igual: *2D* solo en un dibujo y *3D* solo en 3D.
+
+El **centro de inserción** lista las familias como árbol (cada familia y después las que
+se basan en ella, bajo su nombre sus parámetros: *Número de tomas 1–4 · Grado de
+protección · …*) y las coloca en el esquema; con la vista del edificio activa en una
+sala es también el centro de inserción de la sala: las familias y los artículos que van
+en sus paredes (tomas, interruptores, luminarias, calefacción, cajas), el dispositivo de
+protección para el que los artículos pasan al esquema, la variante y las opciones del
+artículo que se está colocando y el texto en su símbolo; un clic en la pared lo coloca a
+su altura de montaje (*Insertar › Tomas, interruptores, calefacción* lo abre). También en el esquema, una familia que se está colocando muestra el modelo 3D
+de su artículo, su variante y sus opciones antes del clic; *Edición* abre la familia en
+el editor de símbolos.
+
+El **editor de símbolos** (*Datos maestros › Editor de símbolos*, o *Editar en el editor
+de símbolos* en la base de propiedades) edita las familias y los símbolos de la
+biblioteca del usuario y ocupa toda la ventana mientras está abierto; el proyecto
+espera. Tiene una cinta como la ventana principal (*Familia de dispositivos*,
+*Biblioteca*, *Editar*, *Dibujar*, *Ver*), el dibujo en el centro, a la izquierda el
+panel *Estructura* y a la derecha el panel *Parámetros*. Los paneles son
+pestañas como las de la ventana principal: arrastrados a otro lugar, divididos,
+flotantes como ventana dentro del editor (menú del panel *…*) y acoplados de nuevo;
+*Estructura* se cierra con la cruz de su pestaña y se abre de nuevo desde
+la cinta. *Estructura* lista lo que muestra la vista: en la vista 3D los cuerpos del
+modelo, agrupados por su condición (*Siempre* primero), cada uno con su icono, nombre y
+tipo, en un dibujo sus elementos y puntos de conexión; debajo, una pestaña acoplada propia, el panel *Propiedades* muestra las propiedades de lo elegido. Un clic en la lista elige el elemento en la vista, un clic en un
+cuerpo en la vista 3D lo elige en la lista (marcado en magenta, como lo elegido en los dibujos).
+
+*Parámetros* muestra cada parámetro de la familia como una carpeta. Un **número** (las
+tomas de un bloque de enchufes) tiene un mínimo, un máximo, un valor predeterminado y el
+desplazamiento de cada pieza más en los dibujos y en el modelo 3D; las variantes de los
+números se crean de él, no se guardan una a una. Una **elección** es *exactamente uno*
+(siempre uno de sus valores, el predeterminado si no se elige ninguno, como empotrado o
+de superficie) o *como máximo uno* (ninguno o un valor, como el grado de protección);
+sus valores son las capas de la carpeta, arrastradas solo dentro de ella, añadidas,
+renombradas y eliminadas allí, y solo una se puede marcar. El tipo y el valor
+predeterminado se muestran en gris junto al nombre de la carpeta (*Tipo de montaje ·
+exactamente uno · predeterminado: empotrado*). Un **sí/no** es una capa (un cargador
+USB). *Nuevo parámetro* añade un número, una elección de exactamente uno, una elección
+de como máximo uno o un sí/no. La capa base *Gráfico común* es lo que muestra cada
+dispositivo de la familia. Cada tarjeta muestra su símbolo de plano de instalación, su
+símbolo de esquema y su modelo 3D con los valores mostrados; un clic en la imagen 3D lo
+muestra al instante. *Guardar biblioteca* conserva los cambios; cerrar con cambios sin
+guardar pregunta si guardar, descartar o seguir, y guardar familias que usa el proyecto
+abierto pregunta si reemplazarlas allí.
+
+La vista general de una familia ajusta sobre qué se **montan** sus dispositivos (pared,
+techo, suelo, terreno exterior, carril de montaje, placa de montaje de una envolvente;
+basada en una familia base toma el de esta) y el **punto cero** de su modelo 3D: el
+punto que queda en la referencia de montaje (para un dispositivo empotrado, la
+superficie de la pared en el centro de la caja; x a la derecha, y hacia arriba, z fuera
+de la pared). La vista 3D muestra el montaje; la herramienta *Elegir punto cero* muestra y fija el
+punto cero, con un clic en el modelo o escrito en su pequeño menú; la vista tiene un cubo
+de vista arriba a la derecha, sus ejes llamados x (rojo), y (verde) y z (azul). La vista
+general lista también las familias basadas en la familia, cada una como enlace.
+
+Como **parámetros**, una familia es su número (`count`), cada elección y cada opción
+sí/no: `device_family` los lista con sus valores y valores predeterminados,
+`set_device_variant` los toma como `values` (`{"count": 2, "usb": true}`); un
+dispositivo nuevo toma los valores predeterminados. La biblioteca del usuario guarda un
+archivo JSON legible por familia y por símbolo (`library/families/<key>.json`,
+`library/symbols/<key>.json`, su orden en `library/index.json`); una biblioteca de una
+versión anterior se adopta en el primer inicio, y sus variantes de números guardadas
+pasan a ser el número. Cada elemento dibujado de un símbolo tiene un nombre (`e1`,
+`e2`, …): lo que una opción oculta o cambia remite a él por ese nombre y sigue siendo
+correcto cuando se reordenan o eliminan elementos.
+
+**Editar una familia.** El panel *Estructura* a la izquierda lista en 3D los cuerpos
+del modelo y en un dibujo todos sus elementos, agrupados según cuándo se dibujan
+(*Siempre (gráfico común)*, cada valor, *Número > 1*; una capa dibujada una vez por pieza
+está marcada *por pieza*). Debajo, el panel *Propiedades*, una pestaña acoplada propia (la línea entre ambos se arrastra), muestra los ajustes de lo elegido: de un cuerpo, de un elemento, si no del valor editado y del
+símbolo. Allí un elemento recibe su *Condición*: siempre, a partir de un número de piezas
+o con un valor; pasa a esa capa. *Parámetros* a la derecha contiene solo los parámetros:
+cada carpeta está cerrada al principio y muestra el modelo 3D, el símbolo del plano de
+instalación y el del esquema de su valor predeterminado. El predeterminado de una
+elección es su valor de abajo (*como máximo uno*: o ninguno): los valores se construyen
+de abajo arriba. *Eliminar parámetro* elimina el parámetro del valor elegido; un solo
+valor se elimina con un clic derecho sobre él (*Eliminar valor*). La carpeta del número
+tiene el desplazamiento de cada pieza siguiente por dibujo con el menú *Capas por
+pieza*, que marca las capas dibujadas una vez por pieza. El área de dibujo edita, la vista previa muestra el resultado. El área de dibujo muestra los elementos de la capa o del valor editados en sus colores y, con *Mostrar el contexto* (el ojo entre los iconos abajo a la derecha del área de dibujo), el resto de la configuración básica rayado gris y amarillo, no seleccionable (lo que se repite por pieza rayado gris y turquesa en transversal); los cuerpos y elementos que cambia el valor editado (adelantados, crecidos, coloreados, elementos cambiados de otras capas) están rayados en gris y violeta y se pueden elegir; cada elemento de una capa se muestra sea cual sea el número, las variables sustituidas por los valores mostrados (con *Sustituir variables*; el campo del texto conserva `{count}`), sin copias. En 3D muestra los cuerpos igual, las piezas siguientes de un cuerpo repetido pálidas (un clic en una elige el cuerpo; un clic alcanza lo que se ve, también donde un cuerpo de otro valor lo recorta), y con *Mostrar el montaje* la pared o el carril de montaje, siempre transparente; las herramientas *Seleccionar*, *Mover* (M, las flechas del cuerpo elegido; de vuelta con V o Esc) y *Elegir punto cero* están en el grupo *Herramienta* de la cinta. *Vista previa* muestra el aparato tal como se inserta, la configuración básica con el valor editado: su modelo 3D en los dos tercios superiores, ambos dibujos uno junto a otro en el tercio inferior, también cuando el panel se reduce. Flota o se acopla a la izquierda o a la derecha con el menú de su pestaña, donde también se cierra; sus iconos activan *Marcar la herencia* (lo heredado rayado gris y amarillo, lo que cambia el valor rayado en gris y violeta; los mismos patrones en las imágenes de las tarjetas y en el área de dibujo), *Marcar las repeticiones* (rayado gris y turquesa en transversal), *Sustituir variables*, *Mostrar el montaje* y *Girar con la vista*, *Piezas* fija el número de piezas solo de la vista previa, el menú *Valores* muestra cualquier combinación de valores (*Todos los valores*: cada sí/no y el valor superior de cada elección; una elección de exactamente uno como elección, de como máximo uno con *Ninguno*, un sí/no marcado; *Como el área de dibujo* vuelve a la configuración básica), y la leyenda aparece solo mientras un color está activo. Su pequeño cubo de vista se pulsa como el grande. Las imágenes de las tarjetas en *Parámetros* son fijas: la configuración básica con solo ese valor; un clic en una tarjeta edita el valor. *Propiedades* muestra el elemento elegido, si no la capa editada con sus dibujos, si no una indicación; los ajustes de los símbolos de una familia están en su vista general. El trazo con el número de las tomas de corriente integradas es una capa propia (*Número > 1 (marca)*), que no se repite cuando *Número > 1* se repite por pieza. Un parámetro entero se mueve con las flechas de su cabecera o arrastrando su asa de seis puntos; los ajustes de un valor, una variante o el gráfico común están en el menú de un clic derecho sobre su tarjeta; el tipo y el valor predeterminado de un parámetro se escriben bajo su nombre; las imágenes de todas las tarjetas empiezan en el mismo lugar. El paso `piece` de un elemento repetido por pieza, en un dibujo como en el modelo 3D, desplaza cada pieza siguiente el ancho de una pieza en lugar de un paso propio; no hay un interruptor propio para ello. La cabecera de una carpeta es gris como los valores, sus valores solo suben y bajan dentro de ella, y una elección no se convierte en valores cada uno sí o no. El color que un valor da a un cuerpo (gris con IP55) se fija en las propiedades del cuerpo mientras se edita el valor (*Color con …*) y aparece allí bajo *Cambiado por valores*. Una familia base que no se coloca no muestra dibujos en sus imágenes; *Parámetros* indica que las familias basadas en ella toman sus parámetros y cuerpos. Un cuerpo o un elemento elegido en la vista 3D o en el dibujo se muestra en la lista de *Estructura*. Los campos de un tamaño, una posición y un paso se llaman x, y y z; los nombres de los puntos de conexión se escriben en el color del texto. El símbolo del plano de instalación se apoya en la pared en su punto cero, la parte superior hacia la pared, mostrado en el área de dibujo como una línea rayada *Pared*; las líneas discontinuas del plano terminan en su primer punto de conexión. Un dibujo anterior está a 4 mm de la pared hasta que *Punto cero en la pared* en la vista general lo mueve allí; *Mover el punto cero* lo mueve más (`draw_family` con `zero`). Con *Mostrar el contexto* el área de dibujo muestra también las capas del número que la configuración básica omite, cada una con el número a partir del cual se dibuja; un clic en un elemento así edita su capa (*Número > 1*) y lo elige. Un doble clic en un elemento rayado del área de dibujo lo cambia en el valor editado. La página de la familia define solo cuántas conexiones hay, sus nombres y condiciones; cada una recibe su punto sola, en el símbolo de esquema encima de su esquina superior izquierda y en el modelo 3D arriba a la izquierda de su frente. Los puntos aparecen en *Estructura* (*Puntos de conexión*), se eligen allí o con un clic en su anillo en 3D y se mueven con sus flechas o arrastrándolos en el dibujo; no se borran, *Volver a la posición automática* en *Propiedades* devuelve uno. Solo *Supr* borra, no la tecla de retroceso. Un cuerpo creado mientras se edita un valor pertenece solo a ese valor. Cada ajuste de un cuerpo puede depender de valores: *Cambiado por valores* en sus propiedades lista los cambios (color, posición, tamaño) cada uno bajo su condición, *Añadir un cambio por un valor* añade uno, rellenado con el valor editado; un cuerpo heredado muestra todos sus ajustes en *Todos los ajustes del cuerpo*. *Repetir* tiene también *Tras las piezas* (desplazado por el número, el módulo de protección contra sobretensiones). Mientras se edita un campo de texto del dibujo o un campo de expresión, las variables (`{count}`, los parámetros) se ofrecen en una lista debajo, las que contienen la palabra escrita; un clic inserta una. Lo heredado se marca como heredado (amarillo) aunque se repita por pieza; el turquesa solo marca las copias en la vista previa. Una copia cuyos cuerpos se han borrado todos tiene un modelo vacío; la pared alrededor de un modelo es tan grande como el modelo. En 3D las
+posiciones de los cuerpos cuentan desde el punto cero, cuyos ejes se muestran con el
+modelo mientras *Elegir punto cero* está activo, ocultos por sus cuerpos; la vista se mueve con el botón central del ratón y se amplía en el puntero; un cuerpo elegido tiene flechas según x, y y z que lo mueven al arrastrarlas,
+ajustándose a los puntos de los demás cuerpos, y *Elegir punto cero* se ajusta a las
+esquinas y a los centros de aristas y caras. Las medidas nunca son menores que cero, el
+paso de un cuerpo puede ser su propio ancho, altura o profundidad, *Desplazado hacia
+fuera* lo saca de la pared (delante de una caja de superficie), las condiciones y los
+números se comprueban al escribirlos (el menú *+* enumera los valores con su
+parámetro), y la caja de empotrar o de superficie es un cuerpo del aparato como
+cualquier otro: puede dibujarse u omitirse, y solo el punto cero fija dónde queda el
+aparato en la pared (la vista frontal omite lo que queda detrás de la superficie de la
+pared). El tipo E
+muestra su espiga de tierra y el tipo F sus contactos de tierra laterales, en 3D y en la
+biblioteca.
+
+**Colores (una regla).** Lo propio de la capa se dibuja tal cual; lo que toma sin cambios de la forma base, de la variante sobre la que se construye o de la familia base es azul (*adoptada*), y la leyenda lee la misma tabla que el dibujo. En la forma base nada es tomado: lo que los valores mostrados añaden o cambian es verde. El verde marca lo que está cambiado respecto a lo heredado: lo que cambia el valor o la variante editados (por su capa, una condición, su grupo o una regla por igual; en la forma base, lo que cambian los valores mostrados, como el marco que crece con el número) y lo que una familia construida sobre otra cambió de su base; *Estructura* marca tal elemento o cuerpo (*cambiado en esta familia*). La tarjeta de un valor cuenta todo lo que el valor añade, cambia u oculta. La línea sobre el área de dibujo dice *Ocultos por la opción: n*, *Ocultos en la variante X: n* u *Ocultos en esta familia: n*. Borrar sigue una regla en cada camino (Supr, menú, *Estructura*, en cada nivel, 2D y 3D): en la forma base, o lo que solo existe en el valor o la variante editados, se borra; todo lo demás solo se oculta allí (en Experto con *Visible: No*), con un mensaje que ofrece *Deshacer*, *Borrar por completo* y *Recordar la decisión*. El gris (caras oscuras, líneas y aristas claras) se usa solo dos veces: para las piezas siguientes de lo que se repite por pieza (desde la segunda pieza, discontinuo, también las líneas de los interruptores) y, con *Mostrar lo invisible pálido*, para lo que no pertenece a la variante mostrada o está oculto en ella. La primera pieza de una conexión por pieza (L1) pertenece a la forma base como N y PE. La regla es la misma en el área de dibujo en 2D y 3D, en las imágenes de las tarjetas, en *Otras vistas* y en la leyenda, en cada nivel; *Marcar cambios*, *Marcar lo heredado* y *Marcar las repeticiones* activan el verde, el azul y el gris de las piezas siguientes.
+
+**Resultado, vista y piezas siguientes.** *Resultado* (un icono abajo a la derecha del área de dibujo) muestra solo lo que tiene el dispositivo con los valores mostrados, tal cual: el contexto visible, sin colores, nada pálido; al desactivarlo, los interruptores quedan como antes. *La vista sigue la edición* está activado por defecto: el valor o la variante editada se muestra siempre. Desactivado, el área de dibujo conserva los valores elegidos en *Valores mostrados* mientras se edita otra cosa, y una nota encima lo indica, con *Seguir de nuevo la edición*. Arrastrar una pieza siguiente (2D o 3D) cambia el paso de lo que repite: la pieza n está a n − 1 pasos, así que el paso cambia en lo arrastrado dividido entre n − 1. Una variante que se basa en otra lo dice en su tarjeta y en su configuración (*se basa en …*); se ajusta en *Hereda de*. Borrar un cuerpo de la familia base en una familia que se basa en ella lo oculta solo en esta familia; el área de dibujo 3D lo indica, y *Lo que esta familia hace distinto de su base* lista cada cuerpo oculto con una flecha que lo muestra de nuevo. Los dibujos toman igual, elemento a elemento: una variante nueva empieza solo sobre la forma base (también cuando se crea el dibujo), y *Hereda de* es la única manera de basarla en otra. Borrar un elemento tomado mientras se edita una variante o un valor lo oculta allí (un mensaje ofrece *Eliminar por completo* y *Recordar la decisión*); en una familia que se basa en otra, solo en esta familia, el área de dibujo lo indica, la vista general lo lista con su flecha (`show_family_element`, `remove_family_element` con `on` `schematic` o `plan`), y cambiar un elemento solo hace propio de la familia ese (verde); el contador *n ocultos* los cuenta también. Un dibujo que una versión anterior guardó entero toma desde entonces elemento a elemento. Los interruptores de la vista son iconos pequeños abajo a la derecha del área de dibujo, igual en 2D y 3D, no en la cinta: *Mostrar el contexto*, *Mostrar el montaje*, *Posición sin las reglas* (donde una regla mueve o cambia el tamaño de un elemento con los valores mostrados, su posición sin la regla se dibuja a trazos), *Resultado*, *La vista sigue la edición* y *Otras vistas*; los colores se activan en su línea de la leyenda (el ojo delante; un color desactivado conserva su línea). Un elemento que una regla mueve o redimensiona con los valores mostrados se dibuja y se elige donde la regla lo pone; su propia posición, que editan sus campos y tiradores, aparece discontinua mientras está elegido. Un texto girado se enmarca a lo largo de sus letras. El punto cero de un dibujo se marca donde lo ponen sus reglas. Donde puede haber ventanas (no en el navegador), el editor de símbolos se abre en una ventana propia; cerrarla cierra el editor. Acoplada con el candado, la imagen 3D de *Otras vistas* sigue la dirección de la vista 3D, no su zoom: cada imagen se ajusta por sí misma. La línea bajo el área de dibujo nombra la herramienta, lo que se edita y el paso siguiente; el ratón y las teclas están en la ayuda (*Atajos*), como las explicaciones permanentes de los paneles. Al bajar de Experto se muestra en una imagen cuántas reglas vuelven a ser tarjetas de capas y cuántas siguen siendo reglas, solo lectura con un candado, cada regla en los colores de la vista general.
+
+**Niveles, condiciones y número de piezas.** El editor de símbolos tiene tres niveles, elegidos arriba a la derecha de su cinta: *Básico* (solo la forma básica, sin parámetros), *Avanzado* (por defecto: un valor de un parámetro es una capa que muestra, oculta, añade y cambia cosas) y *Experto* (una condición propia en cada cuerpo, elemento y conexión, `a|b`, `!a`, `count>1` y constantes; lo que Avanzado no puede expresar se muestra allí de solo lectura). Una familia se abre en el nivel que necesita. Mientras se edita un valor, una barra violeta sobre el área de dibujo dice *Capa: IP55 · Lo nuevo y los cambios solo se aplican con IP55* y un marco violeta rodea el área de dibujo; lo que dibujan otras capas es gris y pálido, lo que cambia el valor verde, las piezas siguientes grises y discontinuas. El número de piezas de–a es una propiedad de la familia arriba en *Parámetros* (`set_family_pieces`); un cuerpo o un elemento se repite *Una vez*, *Por pieza*, *Crece con* o *Después de las piezas*, elegido en sus propiedades, ordenadas según sus dependencias (el color solo para un cuerpo añadido). El paso de un cuerpo y de una conexión es un número o, elegido de la lista bajo el campo de cada parte mientras se edita, un nombre: `piece` (una pieza del aparato) y, para un cuerpo, `width`, `height` o `depth`; *Cuántas veces* ofrece `count` y `count-1`, una etiqueta o un texto `{n}`, el número de la copia; una conexión no crece. Una fórmula solo mostrada por debajo de su nivel (*calculado*) tiene el enlace *Editar en Avanzado* o *Editar en Experto*, que pasa allí con el elemento aún elegido. Una conexión tiene potencial, sentido, tensión y sección, tomados de la familia base hasta que se definen (*valor propio*, de vuelta con la flecha) (`set_family_connection`); sobre un carril las entradas quedan arriba y las salidas abajo. Un punto cero puede valer solo para un valor (`set_family_zero`), cuerpos y elementos pueden formar grupos con una condición (`set_family_group`), y `set_family_element` admite `when`, `repeat`, `offset` y `group`. Las herramientas *Seleccionar* (V), *Mover* (M), *Punto cero* (O) y *Conexión* (C) están en el mismo sitio en las pestañas *2D* y *3D*; las conexiones son un anillo rojo con su nombre en 2D y 3D, y *Perspectiva* u *Ortográfica* cambian la vista 3D, que conserva su sitio mientras cambian los valores.
+
+**Diálogos, mensajes y comprobaciones.** *Nuevo* pregunta en el diálogo *Nuevo en la biblioteca* el nombre de la familia y sobre qué se construye, nada o una familia de la biblioteca, de la que hereda parámetros, elementos y dibujos. *Nuevo parámetro* pregunta de una vez el tipo, el nombre, los valores (*+ Valor*) y el predeterminado (`add_family_parameter` con `values`, `keys` y `default`). Después de poner un elemento en otra capa o de eliminar o mover un valor, una variante, un parámetro o una familia, un mensaje breve abajo a la derecha ofrece *Deshacer*. La primera vez que aparecen las capas, el número de piezas o las condiciones, una tarjeta con la primera frase de su ayuda dice qué hacen; *Entendido* la oculta para siempre, *Más en la ayuda* abre el tema. La comprobación *Familias de dispositivos* (`device_families`) señala una condición que no nombra ningún valor de la familia, dos valores de una misma elección exigidos juntos y por tanto nunca ciertos, un valor sin elemento ni cambio, una elección de exactamente un valor sin predeterminado y una conexión colocada fuera del modelo 3D; el editor de símbolos los lista bajo la estructura como *Problemas* o *Indicaciones*. Una familia para pared o techo muestra la pared solo en la variante que nombra la pared. `set_family_connection` admite `at_with` (los valores con los que vale el punto dado por `at`: el punto solo se mueve con ellos) y `terminals` (cuántos conductores admite su borne).
+
+**Grupos, resumen y herencia.** Un elemento repetido por pieza sin condición queda en la forma base: sin capa propia, sin cambio de modo. *Nuevo grupo* sobre la lista de cuerpos (o *Nuevo grupo* como capa de un elemento) crea un grupo visible con el valor editado; un clic derecho en su título lo renombra, fija cuándo es visible o lo elimina, y un cuerpo se pone en un grupo en sus propiedades. La búsqueda y los filtros *Todos*, *Con el valor* (con lo que el valor oculta al final), *Con una condición*, *Heredado* y *Propios* acotan la lista. La página de la familia tiene un *Resumen de las condiciones* (cada cuerpo con la forma base y cada valor: ✔, –, verde si cambiado) y, para una familia basada en otra, *Lo que esta familia hace distinto de su base*, cada punto con una flecha que lo deshace. Mientras se edita un valor, la herramienta *Punto cero* fija el punto cero solo de ese valor (de superficie otro que empotrado), *Restablecer* le devuelve el de la forma base. La ayuda del editor (*Ayuda* en la cinta, o el *?* junto al nivel, a *Parámetros* y a *Estructura*) tiene un tema con imagen para cada uno de estos puntos.
+
+**Familias integradas, punto cero por valor y grupos compartidos.** Los dibujos de las familias de aparatos integradas son dibujos del editor de símbolos (redibujados elemento a elemento con sus operaciones); un aparato de una familia integrada se dibuja con ellos, y la edición de una familia parte de ellos. El interruptor de instalación conserva sus siete variantes. Con la herramienta *Punto cero* sobre la capa de un valor, el valor recibe también en el dibujo un punto cero propio (de superficie otro que empotrado), marcado con un anillo y retirado con *Restablecer*; `draw_family` lo fija con `layer_zero`. En *Experto* el campo *Visible si* muestra los valores por su nombre (un clic quita uno, *+* añade uno, *Claves* escribe la condición con las claves). El paso de un elemento repetido por pieza toma el nombre `piece` de la lista bajo su campo. El paso de una conexión se guarda aparte para el modelo 3D y para los dibujos; su fila dice para cuál vale y muestra el otro. Los ejes de un campo de posición, tamaño o paso siguen en la línea siguiente en un panel estrecho. En 3D la cuadrícula está detrás del modelo, sus líneas por el punto cero; las piezas adicionales dibujadas pálidas conservan su contorno. La ayuda tiene una búsqueda y lista cada tecla de las tablas de los comandos, las herramientas y las demás teclas; su ventana, como cada ventana del editor, conserva su lugar y tamaño y desplaza su contenido. En la estructura la búsqueda y los filtros están sobre una línea, los botones *Desplegar todos los grupos*, *Plegar todos los grupos* y *Nuevo grupo* debajo; una fila soltada en la mitad inferior de otra queda debajo de ella. Un grupo creado, renombrado o con otra condición en 3D o en un dibujo lo es también en los demás (*Nuevo grupo*, encontrado por su nombre). Las familias integradas se crean solo con los comandos del plugin, como las dibuja una persona: pocos cuerpos con nombre en grupos, la toma tipo E construida sobre la tipo F, un modelo 3D para cada familia. `add_family_variant` añade una variante con su clave y su artículo, `set_family_variant` fija también el artículo, `set_family_preset` toma la clave del preajuste y `draw_family` dibuja un arco por tres puntos (`{"Arc": {"a", "m", "b"}}`) como la herramienta arco; un parámetro creado con un nombre toma su clave del nombre. El paso de una conexión en un dibujo admite también `piece`. La ayuda lista cada variable en sus páginas *Condiciones* y *Número de piezas y repetición*.
+
+**Avanzado y Experto, valores y sus marcas.** En *Avanzado* los valores son capas a la derecha: lo que se dibuja, mueve o cambia mientras se edita un valor vale con ese valor, y *Supr* oculta un elemento o un cuerpo de la forma base con el valor (el mensaje *Elemento oculto con IP55* ofrece *Deshacer*). En *Experto* no hay capas a la derecha, solo *Parámetros* y el *Resumen de las condiciones*: una condición se pone en *Visible si* y con *con …* junto al color, la posición y el tamaño (un cambio de ese campo bajo el valor). La forma base es en todas partes la tarjeta de abajo; el campo *Vale en* y el ojo desaparecen. Un clic en un elemento gris de otra capa mientras se edita un valor o una variante solo lo elige allí (también un clic en él en *Estructura*: la fila se queda); la primera edición – un campo de sus propiedades, arrastrarlo o un doble clic – lo convierte en un cambio de ese valor o variante: entonces se mueve y edita como uno propio, y sus propiedades ofrecen *Quitar el cambio* y *Ocultar con IP55*. *Estructura* marca un elemento de la forma base que un valor cambia con el nombre del valor y uno que oculta con *oculto: IP55*. Un clic derecho en un cuerpo en la vista 3D abre el mismo menú que en *Estructura*; los menús del área de dibujo y de *Estructura* nombran el elemento y empiezan con los mismos botones (duplicar, eliminar, girar, reflejar, *Traer al frente* (Ctrl+Inicio) y *Enviar al fondo* (Ctrl+Fin) arriba o abajo del todo de la pila, *Subir* y *Bajar* un puesto). Un cuerpo que resta se dibuja muy transparente en rojo con aristas discontinuas en el área de dibujo. El resumen de las condiciones dice qué cambia un valor de un cuerpo (color, posición, tamaño). Una condición con dos valores de un mismo parámetro nunca se cumple: *Experto* lo dice y ofrece *Uno u otro* (a o b); la tarjeta de un valor que no dibuja, cambia ni oculta nada dice que aún no tiene efecto. El tamaño de una pieza se toma solo de la forma base.
+
+**Reglas, otras vistas, problemas y marco de las ventanas.** En *Experto*, cada ajuste de un cuerpo, elemento o conexión tiene *cuando* a su derecha; un clic abre la ventana de sus reglas. En *Avanzado*, el mismo *cuando* abre la misma ventana para reglas de una sola condición (un valor de un parámetro); una regla que dice más solo se lee allí. La marca de las reglas de un ajuste es una casilla amarilla con su número, en las propiedades y en *Estructura*. Una regla dice: mientras se cumple su condición, el ajuste tiene su valor. Una condición se compone con clics o se escribe como texto (`&&`, `||`, `!`, paréntesis, `==`, `!=`, `<`, `<=`, `>`, `>=`, los nombres de los parámetros y variables como `count`, `width`, `height`, `depth` y `piece`). Abajo está el valor base (*si no*); de las reglas que se cumplen vale la más precisa (la que restringe más parámetros), de dos igual de precisas la de arriba, y el asa cambia el orden. Una regla que nunca se cumple, o que nunca surte efecto porque una más precisa siempre vale con ella, está marcada, y el *Resumen de las reglas* (*Ayuda › Reglas*) lista todas las reglas de la familia como tabla (una columna por valor de un parámetro, un valor fijado por una regla en su color; un clic en una línea lleva a su ajuste) con estas indicaciones. *Convertir las capas en reglas* convierte las capas de Avanzado en reglas; en Avanzado lo que solo Experto puede expresar es de solo lectura. Un punto de conexión del símbolo del plano (*Arranque de línea*) puede tener reglas como cualquier conexión, el punto cero de un dibujo como el punto cero del modelo. *Parámetros* tiene la lista *Valores mostrados* con un campo de búsqueda: elige los valores que muestran el área de dibujo y la vista previa y no cambia nada en la familia; *Otras vistas* lista solo las vistas que aún no se muestran. La pestaña *Problemas ({})* y las indicaciones sobre el área de dibujo dicen qué impide que una familia esté definida (reglas ilegibles, condiciones sin valor, una conexión fuera del modelo 3D) y qué es solo una indicación (un valor sin efecto). Todas las ventanas del editor tienen el mismo marco: cerrar con entradas aún no aplicadas pregunta *Aplicar*, *Descartar* o *Seguir editando* (Intro aplica, Esc sigue editando). En el dibujo, en 2D y en 3D, un *Paso (mm)* y la cuadrícula fijan cuánto mueven un clic o las teclas de flecha lo elegido (Mayús: diez pasos; los puntos de conexión se quedan en la cuadrícula de 4 mm), y *Ajustar a la cuadrícula* en el menú de la cuadrícula de un dibujo activa o desactiva el ajuste; la herramienta *Punto cero* (O) funciona igual en ambos. Comandos: `set_family_rule` (una regla en `body`, `connection`, `group`, `zero`, `line_stub` o un elemento de un dibujo, `which` `zero` su punto cero), `family_rules`, `check_family_expression`, `set_family_level` y `family_problems`, que lista lo que muestran el editor y la comprobación del proyecto; `make_family_rules` (*Convertir las capas en reglas*), `leave_out_family_drawing` (un dibujo o el modelo 3D omitido) y `take_builtin_family` (de vuelta a la familia integrada, o con `keep` conservar la versión propia). La marca de las reglas es un pequeño signo de bifurcación junto a cada campo (en Avanzado y Experto, en 2D y 3D): relleno con el número de sus reglas cuando el campo tiene alguna; un clic crea una regla para exactamente ese ajuste o muestra sus reglas; los ajustes sin campo propio se listan bajo *Depende de los parámetros*. Las propiedades de un elemento o de un cuerpo dicen bajo *Oculto en* en qué valores o variantes está oculto, cada uno con un enlace allí y *Volver a mostrar allí*; tal ocultación no aparece otra vez como condición. Los pasos de una condición en la ventana de las reglas se deshacen con Ctrl+Z y se rehacen con Ctrl+Y, después las reglas aplicadas, como cualquier otro cambio. Un elemento de otra capa elegido en 2D se marca en *Estructura*, que se desplaza hasta él. La leyenda está dentro del área de dibujo abajo a la izquierda, igual en 2D y 3D; un interruptor de la vista que no puede hacer nada allí no se muestra, y *Sustituir variables* también es un interruptor del área de dibujo donde un texto tiene variables, el mismo ajuste que en *Otras vistas*. Los tiradores de un texto girado giran con él; activar la herramienta *Punto cero* termina cualquier otra elección. Lo que se dibuja aquí y está oculto en otra variante o valor es naranja en el área de dibujo, igual en 2D y 3D, con una línea de la leyenda que lo activa como los demás colores; *Resultado* también lo desactiva. Las elecciones del editor son los campos del único conjunto: una elección de una lista, varios valores de una lista (sobre qué se monta un aparato), una condición escrita en varias líneas.
+
+### El editor de familias en imágenes
+
+![El editor de símbolos con la familia Toma de corriente en 3D: Estructura a la izquierda, el modelo en el centro, Parámetros a la derecha](../../images/symbol-editor-family.png)
+
+1. La **cinta** tiene los grupos de la familia (guardar, importar, exportar), la vista de la
+   familia (resumen, 2D, 3D), la edición y la ayuda; las pestañas *2D* y *3D* añaden las
+   herramientas de la vista.
+2. **Estructura** lista los cuerpos o los elementos de la vista, agrupados por su condición;
+   **Propiedades** debajo muestra los ajustes de lo elegido.
+3. El **área de dibujo** en el centro, con la ruta de la familia encima.
+4. **Parámetros** muestra una tarjeta por valor con sus imágenes; un clic en una tarjeta
+   edita ese valor.
+
+![Un valor de la toma de corriente en edición: la capa sobre el modelo, un elemento oculto con el valor y el botón para mostrarlo de nuevo, la leyenda abajo](../../images/symbol-editor-value.png)
+
+Mientras se edita un valor, los elementos nuevos y los cambios solo le pertenecen a él. La
+leyenda abajo del área de dibujo nombra los colores: tomado, cambiado por el valor, repetido
+por pieza y ocultado por el valor; un clic en un color lo apaga. La línea sobre el dibujo
+dice lo que el valor oculta y ofrece *Mostrarlos de nuevo*, en 2D como en 3D. Un mensaje tras
+borrar queda sobre la leyenda. *Ctrl+Z* en un campo deshace toda la edición del campo.
+
+![La base portafusibles NEOZED D02 de la familia Fusible en 3D: base, collar, tapón roscado e indicador por polo](../../images/symbol-editor-fuse.png)
+
+Cada familia incorporada tiene un modelo 3D de su propio dispositivo: el fusible es una base
+portafusibles NEOZED D02 con un tapón roscado por polo, o una base NH NH00 a NH3 (base, dos
+contactos, cartucho y empuñadura), el interruptor automático tiene su palanca, el interruptor
+diferencial su botón de prueba. Un dispositivo de varios polos construye un polo y lo repite
+según el número de polos que aporta su variante (*Número de polos*), como una toma de corriente
+repite sus tomas. *Ayuda* en la
+cinta, o el *?* de un panel, abre la ayuda del editor con una búsqueda en sus temas.
+
 ## Editor de símbolos y bibliotecas
 
 Además de los símbolos IEC hay símbolos NFPA / JIC

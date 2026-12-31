@@ -70,7 +70,7 @@ fn elements(drawn: &str) -> Option<Vec<SvgElement>> {
 }
 
 fn text(pos: P, text: &str, size: f32, anchor: Anchor) -> Prim {
-    Prim::Text { pos, text: text.into(), size, anchor, angle: None, color: None, width_factor: 1.0 }
+    Prim::Text { pos, text: text.into(), size, anchor, angle: None, color: None, width_factor: 1.0, valign: Default::default() }
 }
 
 /// A rectangle with `text` in it, for what the drawing cannot show.
@@ -97,7 +97,7 @@ fn drawn(item: &FormItem) -> String {
         }
         FormItem::Text { pos, text, size, anchor, width_factor, bold, italic, angle, color, .. } => {
             let angle = Some(*angle).filter(|a| *a != 0.0);
-            let drawn = plain(&Prim::Text { pos: *pos, text: text.clone(), size: *size, anchor: *anchor, angle, color: *color, width_factor: crate::model::width_factor(*width_factor) });
+            let drawn = plain(&Prim::Text { pos: *pos, text: text.clone(), size: *size, anchor: *anchor, angle, color: *color, width_factor: crate::model::width_factor(*width_factor), valign: Default::default() });
             let weight = if *bold { " font-weight=\"bold\"" } else { "" };
             let slant = if *italic { " font-style=\"italic\"" } else { "" };
             drawn.replacen("<text", &format!("<text{weight}{slant}"), 1)
@@ -138,7 +138,7 @@ fn shown(e: &SvgElement) -> Vec<FormItem> {
             let area = FormItem::Area { pts, holes, color: paint.fill_color.or(color).filter(|c| *c != [0; 3]), show: always() };
             std::iter::once(area).chain(lines).collect()
         }
-        Some(Prim::Text { pos, text, size, anchor, angle, color, width_factor }) => vec![FormItem::Text {
+        Some(Prim::Text { pos, text, size, anchor, angle, color, width_factor, .. }) => vec![FormItem::Text {
             pos,
             text,
             size,

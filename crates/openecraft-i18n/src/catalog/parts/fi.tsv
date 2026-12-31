@@ -46,7 +46,6 @@ At least {} characters	Vähintään {} merkkiä
 Attachment nut	Pistosovite
 Auxiliary block	Apukosketinlohko
 Auxiliary contact block	Apukosketinlohko
-Auxiliary switch	Apukytkin
 Awaiting approval	Odottaa hyväksyntää
 Awaiting approval: {}	Odottaa hyväksyntää: {}
 Back to the part	Takaisin osaan
@@ -58,7 +57,6 @@ Battery monitor	Akkuvalvonta
 Better kept in an environment variable of the server	Parempi palvelimen ympäristömuuttujassa
 Bind name of a user without service account; {user} is replaced	Käyttäjän sidontanimi ilman palvelutiliä; {user} korvataan
 Block ball valves	Lohkopalloventtiilit
-Body	Runko
 Brake motor	Jarrumoottori
 Built into the part	Osaan sisäänrakennettu
 Built-in	Sisäänrakennettu
@@ -87,7 +85,6 @@ Check control valve	Takaiskuventtiili
 Check flap	Takaiskuläppä
 Chimney	Savupiippu
 Choose logo…	Valitse logo…
-Closed	Suljettu
 Cloudflare Access did not issue a token ({})	Cloudflare Access ei myöntänyt tunnusta ({})
 Cloudflare Access did not register OpenECraft ({})	Cloudflare Access ei rekisteröinyt OpenECraftia ({})
 Cloudflare Access refused the sign-in: {}	Cloudflare Access hylkäsi kirjautumisen: {}
@@ -720,7 +717,6 @@ ldap:// or ldaps://, with the port if it is not the usual one	ldap:// tai ldaps:
 needed for changes	tarvitaan muutoksiin
 new part, not saved	uusi osa, ei tallennettu
 read-only server	vain luku -palvelin
-saved	tallennettu
 separated by commas	pilkuilla erotettuina
 the address is not a valid URL (e.g. http://server:8090)	osoite ei ole kelvollinen URL (esim. http://server:8090)
 the server could not keep a copy of the files another program changed: {}	palvelin ei voinut säilyttää kopiota tiedostoista, joita toinen ohjelma muutti: {}

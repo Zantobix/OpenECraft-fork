@@ -40,12 +40,15 @@ Add to favorites	Lisää suosikkeihin
 Address	Osoite
 Administrator	Järjestelmänvalvoja
 Advanced	Lisäasetukset
+After the pieces	Kappaleiden jälkeen
+Alignment	Tasaus
 Aluminium	Alumiini
 Ambient temperature	Ympäristön lämpötila
 Angle	Kulma
 Another accessory list has the name {}	Toisella lisävarusteluettelolla on nimi {}
 Another program keeps changing the files of the project: the changes made here are in the operation journal and go into the files once it stops	Toinen ohjelma muuttaa jatkuvasti projektin tiedostoja: täällä tehdyt muutokset ovat toimintolokissa ja siirtyvät tiedostoihin, kun se lopettaa
 Another user has locked the page	Toinen käyttäjä on lukinnut sivun
+Appearance	Ulkoasu
 Applies to	Koskee kohdetta
 Apply	Käytä
 Approve	Hyväksy
@@ -53,6 +56,7 @@ Approvers	Hyväksyjät
 Archive	Arkisto
 Archived copy	Arkistoitu kopio
 Area	Alue
+As in the project	Kuten projektissa
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Kuten kaikilla verkkosivustoilla, tämän sivun toimittava palvelin saa laitteesi IP-osoitteen voidakseen vastata.
 Aspect	Aspekti
 Assembly ratings (IEC 61439)	Keskuksen mitoitusarvot (IEC 61439)
@@ -65,7 +69,10 @@ Automation	Automaatio
 Aux	Apu
 Average	Keskiarvo
 Average illuminance	Keskimääräinen valaistusvoimakkuus
+Axis	Akseli
 Barrier	Suojus
+Basic	Perus
+Belongs to	Kuuluu kohteeseen
 Below	Alapuolella
 Bill of materials	Osaluettelo
 Black	Musta
@@ -114,6 +121,7 @@ Catalog id	Luettelon ID
 Category	Luokka
 Category; \" / \" separates its levels, e.g. Motors / Star-delta	Luokka; \" / \" erottaa sen tasot, esim. Moottorit / Tähti-kolmio
 Centimetre	Senttimetri
+Centre	Keskikohta
 Centre point	Keskipiste
 Centred	Keskitetty
 Certificates	Sertifikaatit
@@ -141,6 +149,7 @@ Clearance top	Etäisyys ylhäällä
 Clearances	Etäisyydet
 Client	Tilaaja
 Close	Sulje
+Closed	Suljettu
 Closed: nothing is routed along it	Suljettu: mitään ei reititetä sitä pitkin
 Cloudflare Access asks for a sign-in: use Sign in with Cloudflare Access	Cloudflare Access vaatii kirjautumisen: käytä Kirjaudu Cloudflare Access-palvelulla
 Code	Koodi
@@ -148,6 +157,7 @@ Coding: {}	Koodaus: {}
 Coil voltage	Kelan jännite
 Collision class	Törmäysluokka
 Colour	Väri
+Combination	Liitä
 Comment	Kommentti
 Commercial data	Kaupalliset tiedot
 Compacting the database…	Tiivistetään tietokantaa…
@@ -169,6 +179,7 @@ Connection point index {} is out of range	Liitäntäpisteen indeksi {} on sallit
 Connection point {}	Liitäntäpiste {}
 Connection points	Liitäntäpisteet
 Connection points: {}	Liitäntäpisteet: {}
+Connection {}	Yhteys {}
 Connections	Yhteydet
 Connector	Liitin
 Contact image	Kosketinkuvio
@@ -177,6 +188,7 @@ Contactor	Kontaktori
 Contacts bounce when they close	Koskettimet värähtelevät sulkeutuessaan
 Content	Sisältö
 Control	Ohjaus
+Control circuit	Ohjausvirtapiiri
 Control voltage	Ohjausjännite
 Controller	Ohjain
 Cooling	Jäähdytys
@@ -194,10 +206,12 @@ Created by	Luonut
 Cross reference text	Ristiviittauksen teksti
 Cross references	Ristiviittaukset
 Cross-section	Poikkipinta-ala
+Cross-section (mm²)	Poikkipinta-ala (mm²)
 Crossing	Risteys
 Currency	Valuutta
 Current	Virta
 Current (A)	Virta (A)
+Curve	Käyrä
 Custom	Mukautettu
 Cutout	Aukko
 Cutouts	Aukot
@@ -205,6 +219,8 @@ DCavg (%)	DCavg (%)
 DWG drawing	DWG-piirustus
 DXF drawing	DXF-piirustus
 Dark	Tumma
+Dash-dot	Pistekatkoviiva
+Dashed	Katkoviiva
 Data	Tiedot
 Data portal	Dataportaali
 Data type	Tietotyyppi
@@ -229,6 +245,7 @@ Device (PV generator) the modules belong to; its parts then count them in the bi
 Device box	Laitelaatikko
 Device connection point	Laitteen liitäntäpiste
 Device description	Laitekuvaus
+Device families	Laiteperheet
 Device name only	Vain laitenimi
 Device tag	Laitetunnus
 Device tag of the board (default: the next free one)	Piirilevyn laitetunnus (oletus: seuraava vapaa)
@@ -253,6 +270,7 @@ Documents	Dokumentit
 Done	Valmis
 Door	Ovi
 Door cutout	Oven aukko
+Dotted	Pisteviiva
 Download	Lataa
 Download the report as an Excel workbook	Lataa pöytäkirja Excel-työkirjana
 Downloading {}…	Ladataan {}…
@@ -274,9 +292,12 @@ Edit	Muokkaa
 Edit cover sheet layout	Muokkaa kansilehden asettelua
 Edit symbol	Muokkaa symbolia
 Editor	Muokkaaja
+Electrical	Sähköinen
 Electrical engineering	Sähkötekniikka
 Electrical separation	Sähköinen erotus
 Electro-fluid cross reference	Sähkö-fluidi-ristiviittaukset
+Element	Elementti
+Ellipse	Ellipsi
 Email	Sähköposti
 Emergency stop	Hätäpysäytys
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Tyhjä: oletus. Anna muut arvot, jos standardin painos, jonka mukaan asennus tarkastetaan, poikkeaa.
@@ -291,6 +312,7 @@ Error	Virhe
 Errors	Virheet
 Escape route	Poistumisreitti
 Exclude from bill of materials	Jätä pois osaluettelosta
+Expert	Asiantuntija
 Export	Vienti
 Export as CSV…	Vie CSV-muodossa…
 Export as JSON…	Vie JSON-muodossa…
@@ -310,6 +332,7 @@ Field wiring	Kenttäjohdotus
 File	Tiedosto
 Files	Tiedostot
 Files are left that are not merged here: resolve them with git first	Jäljellä on tiedostoja, joita ei yhdistetä täällä: ratkaise ne ensin gitillä
+Fill	Täytä
 Fill level	Täyttöaste
 Filter	Suodatin
 Filter channels…	Suodata kanavia…
@@ -322,6 +345,7 @@ Fit	Sovita
 Fits	Sopii
 Fitting at the end	Putkiliitin lopussa
 Fitting at the start	Putkiliitin alussa
+Floor	Pohja
 Floor plan	Pohjapiirros
 Fluid device	Fluidilaite
 Fluid device groups	Fluidilaiteryhmät
@@ -359,6 +383,7 @@ Grid operator	Verkkoyhtiö
 Group	Ryhmä
 Group the pages by structure	Ryhmittele sivut rakenteen mukaan
 Groups	Ryhmät
+Grows with	Kasvaa arvon mukana
 Harness	Johtosarja
 Harness data	Johtosarjan tiedot
 Harness tag, e.g. -WH1	Johtosarjan tunnus, esim. -WH1
@@ -375,6 +400,7 @@ Highest short-circuit current	Suurin oikosulkuvirta
 History	Historia
 Hose no.	Letkunro
 How faint it is drawn, per cent towards the paper (0: in its own colours)	Kuinka vaaleana se piirretään, prosentteina kohti paperia (0: omilla väreillään)
+How many times	Kuinka monta kertaa
 IT system	IT-järjestelmä
 Identifier	Tunniste
 Identifying letter	Tunnuskirjain
@@ -464,7 +490,9 @@ Limit (%)	Raja (%)
 Limit of the glare rating	Häikäisyluvun raja
 Limits	Raja-arvot
 Line	Viiva
+Line type	Viivatyyppi
 Line types	Viivatyypit
+Line width	Viivan paksuus
 Linear motor	Lineaarimoottori
 Lines	Viivat
 Lines run in the zone	Johdot kulkevat asennusalueella
@@ -538,6 +566,7 @@ Mounting layout	Asennuskuva
 Mounting layout {}	Asennuskuva {}
 Mounting plate	Asennuslevy
 Mounting rail	Asennuskisko
+Moved out by	Siirretty ulospäin
 NC contact	Avautuva kosketin
 NO contact	Sulkeutuva kosketin
 Name	Nimi
@@ -557,6 +586,7 @@ New group	Uusi ryhmä
 New installation	Uusi asennus
 New name	Uusi nimi
 New part number	Uusi osanumero
+New symbol	Uusi symboli
 Next	Seuraava
 Next inspection	Seuraava tarkastus
 Next page	Seuraava sivu
@@ -602,6 +632,7 @@ No parts found	Osia ei löytynyt
 No planned device {}	Suunniteltua laitetta {} ei ole
 No plug {}	Ei pistoliitintä {}
 No project is open: use open_project or new_project first	Projektia ei ole avattu: käytä ensin komentoa open_project tai new_project
+No project symbol {}	Projektisymbolia {} ei ole
 No projects found	Projekteja ei löytynyt
 No protection {}	Ei suojausta {}
 No protective measure of its own	Ei omaa suojausta
@@ -640,6 +671,7 @@ Not a check scheme: {}	Ei tarkistusskeema: {}
 Not a language code: {}	Ei kielikoodi: {}
 Not a macro file: {}	Ei makrotiedosto: {}
 Not a number	Ei ole luku
+Not a number: {}	Ei luku: {}
 Not a settings file: {}	Ei asetustiedosto: {}
 Not a symbol id: {}	Ei symbolin tunnus: {}
 Not a title block file: {}	Ei nimiötiedosto: {}
@@ -662,6 +694,7 @@ Nothing changed since the last commit	Mitään ei ole muuttunut viimeisimmän co
 Number	Numero
 Number of cables	Kaapelien määrä
 Number of down conductors (0: as many as the class needs for the walls)	Alastulojohtimien määrä (0: niin monta kuin luokka seinille vaatii)
+Number of pieces	Kappaleiden määrä
 Number of slots (0: no limit)	Paikkojen määrä (0: ei rajoitusta)
 Number the sections 1, 2, 3 … on every level first	Numeroi ensin osiot 1, 2, 3 … jokaisella tasolla
 Numbers the slots of the cards of a rack in the order of its table	Numeroi kehikon korttien korttipaikat taulukkonsa järjestyksessä
@@ -671,6 +704,7 @@ Off	Pois
 Older versions of OpenECraft, also those of colleagues, cannot open the upgraded project.	OpenECraftin vanhemmat versiot, myös työtovereiden, eivät voi avata muunnettua projektia.
 On	Päällä
 On the head station	Pääasemalla
+Once	Kerran
 Only rows containing this text	Vain rivit, jotka sisältävät tämän tekstin
 Only web and e-mail addresses (http, https, mailto) are links	Vain verkko- ja sähköpostiosoitteet (http, https, mailto) ovat linkkejä
 Open	Avoin
@@ -680,6 +714,7 @@ OpenECraft	OpenECraft
 OpenECraft comes without warranty. Its calculations and checks support the planning; a qualified person has to verify the results against the standards and regulations that apply.	OpenECraft toimitetaan ilman takuuta. Sen laskelmat ja tarkistukset tukevat suunnittelua; pätevän henkilön on varmistettava tulokset sovellettavien standardien ja määräysten mukaan.
 Opening	Aukko
 Operating pressure	Käyttöpaine
+Option {}	Vaihtoehto {}
 Option {}: {} is not one of its choices	Vaihtoehto {}: {} ei ole sen valinnoissa
 Order number	Tilausnumero
 Orientation	Suunta
@@ -743,6 +778,7 @@ Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Osat (CSV, JSON, BMEcat, EPLAN XM
 Parts of the project as saved filters, which exports and reports can be limited to	Projektin osiot tallennettuina suodattimina, joihin viennit ja raportit voidaan rajata
 Passed	Hyväksytty
 Password	Salasana
+Per piece	Kappaletta kohden
 Perpendicular	Kohtisuora
 Phase sequence	Vaihejärjestys
 Phases	Vaiheet
@@ -799,6 +835,7 @@ Process engineering	Prosessitekniikka
 Product	Tuote
 Product designation levels	Tuotetunnuksen tasot
 Product group	Tuoteryhmä
+Product series	Tuotesarja
 Product subgroup	Tuotealaryhmä
 Product top group	Tuotepääryhmä
 Profile	Profiili
@@ -827,6 +864,7 @@ RCD trip current (mA)	Vikavirtasuojan laukaisuvirta (mA)
 RCD trip time (ms)	Vikavirtasuojan laukaisuaika (ms)
 RCD trip time at 5 × IΔn (ms)	Vikavirtasuojan laukaisuaika 5 × IΔn:llä (ms)
 Rack	Teline
+Radius	Säde
 Rail	Kisko
 Range	Alue
 Rated current	Mitoitusvirta
@@ -870,6 +908,7 @@ Removes the point	Poistaa pisteen
 Rename the devices whose letters do not fit the scheme	Nimeä uudelleen laitteet, joiden kirjaimet eivät sovi skeemaan
 Renumbers the device tags per structure and identifying letter in schematic order	Numeroi laitetunnukset rakenteittain ja tunnuskirjaimittain piirikaavion järjestyksessä
 Repair	Korjaus
+Repeat	Toista
 Report	Raportti
 Report blocks	Raporttilohkot
 Report data and visual inspection	Pöytäkirjan tiedot ja silmämääräinen tarkastus
@@ -882,7 +921,6 @@ Required	Vaadittu
 Required illuminance	Vaadittu valaistusvoimakkuus
 Required uniformity	Vaadittu tasaisuus
 Reserve	Varaus
-Reset filter	Nollaa suodatin
 Resistor	Vastus
 Resolution	Erottelukyky
 Resolution of the scan in dots per inch	Skannauksen tarkkuus pisteinä tuumaa kohden (DPI)
@@ -928,6 +966,7 @@ Scale of the drawing: 100 for 1:100	Piirustuksen mittakaava: 100 arvolle 1:100
 Scale of the drawing: 20 for one at 1:20, whose title block is drawn 20 times its size (default: 1)	Piirustuksen mittakaava: 20, kun se on 1:20 ja otsikkotaulu on piirretty 20 kertaa suurempana (oletus: 1)
 Scenarios	Skenaariot
 Schematic	Piirikaavio
+Schematic symbol	Kaavion symboli
 Screw	Ruuvi
 Search	Hae
 Search parts	Hae osia
@@ -977,9 +1016,12 @@ Single-line diagram	Yksinapainen kaavio
 Site	Tontti
 Site plan	Asemapiirros
 Size	Koko
+Size (mm)	Koko (mm)
 Slot	Ura
 Smallest illuminance	Pienin valaistusvoimakkuus
+Socket outlet	Pistorasia
 Solenoid not linked	Magneettikelaa ei linkitetty
+Solid	Yhtenäinen
 Sort by	Lajitteluperuste
 Source	Lähde
 Source discrepancies	Lähdepoikkeamat
@@ -995,6 +1037,7 @@ Starts the next revision when the change would edit released pages: they are unl
 State	Tila
 Station	Asema
 Status	Tila
+Step (mm)	Askel (mm)
 Step {} of the batch ({}) failed, the batch was taken back: {}	Erän vaihe {} ({}) epäonnistui, erä peruttiin: {}
 Stop	Seis
 Stored scripts	Tallennetut skriptit
@@ -1009,6 +1052,7 @@ Supplier	Toimittaja
 Supply	Syöttö
 Supply system	Syöttöverkko
 Surge arrester	Ylijännitesuoja
+Surge protection	Ylijännitesuojaus
 Swing frame	Kääntökehys
 Symbol	Symboli
 Symbol key	Symbolin avain
@@ -1038,6 +1082,7 @@ Test instruments (IEC 61557)	Mittalaitteet (IEC 61557)
 Tested by	Testaaja
 Text	Teksti
 Text height in mm	Tekstin korkeus (mm)
+Text size	Tekstin koko
 Text to find	Etsittävä teksti
 Texts	Tekstit
 The PE terminals contact the mounting rail: connected with each other and with those of the other such strips of the board	PE-riviliittimet kytkeytyvät asennuskiskoon: yhdistettyinä toisiinsa ja keskuksen muihin vastaaviin riviliitinrimoihin
@@ -1089,7 +1134,6 @@ The ridge (or the slope of a shed roof) runs along z instead of x	Harja (tai pul
 The selected symbols are drawn with different symbols	Valitut symbolit on piirretty eri symboleilla
 The sign-in was cancelled	Kirjautuminen peruttiin
 The source language changed meanwhile	Lähdekieli on muuttunut sillä välin
-The symbol is placed in the project	Symbolia käytetään projektissa
 The template has no parameter {}	Mallissa ei ole parametria {}
 The two sides have no common commit in this repository: fetch the whole history if it is shallow (git fetch --unshallow)	Molemmilla puolilla ei ole yhteistä committia tässä tietovarastossa: nouda koko historia, jos se on matala (git fetch --unshallow)
 The upstream branch {} is gone	Upstream-haara {} on kadonnut
@@ -1101,6 +1145,7 @@ Thermal	Lämpö
 This cannot be undone.	Tätä ei voi kumota.
 This page sets no cookies, uses no tracking and loads nothing from other servers.	Tämä sivu ei aseta evästeitä, ei käytä seurantaa eikä lataa mitään muilta palvelimilta.
 This text cannot be typed into	Tähän tekstiin ei voi kirjoittaa
+Through	Läpikulku
 Thyristor, triac, transistor	Tyristori, triac, transistori
 Time	Aika
 Title block	Nimiö
@@ -1175,10 +1220,13 @@ Value set of the macro; values given too come first	Makron arvojoukko; lisäksi 
 Values of the macro's parameters and placeholders by name	Makron parametrien ja paikkamerkkien arvot nimen mukaan
 Variant	Muunnelma
 Variant of the macro (default: its first)	Makron muunnelma (oletus: ensimmäinen)
+Variant {}	Muunnelma {}
 Verified	Todennettu
 Version	Versio
+Vertical alignment	Pystytasaus
 View	Näytä
 Viewer	Katselija
+Visible	Näkyvä
 Visual inspection	Silmämääräinen tarkastus
 Voltage	Jännite
 Voltage (V)	Jännite (V)
@@ -1196,6 +1244,7 @@ White	Valkoinen
 Why the message is accepted	Miksi ilmoitus on hyväksytty
 Width	Leveys
 Width and height must be greater than 0	Leveyden ja korkeuden on oltava suurempia kuin 0
+Width factor	Leveyskerroin
 Window	Ikkuna
 Wire	Johto
 Wire colour code {} is used {} times (wires, potentials, wire default)	Johtimen värikoodia {} käytetään {} kertaa (johtimet, potentiaalit, oletus)
@@ -1218,18 +1267,24 @@ Y position in mm, downwards (not for a whole page)	Y-sijainti millimetreinä, al
 Yes	Kyllä
 Yes / no	Kyllä / ei
 Your company decides about this plugin: your answer would change nothing	Yrityksesi päättää tästä lisäosasta: vastauksesi ei muuttaisi mitään
+Zero point	Nollapiste
 Zoom in	Lähennä
 Zoom out	Loitonna
 Zs max (Ω)	Zs maks. (Ω)
 access denied	pääsy estetty
+always	aina
 and {} more parts	ja {} osaa lisää
 another program changed it	toinen ohjelma muutti sitä
 approved	hyväksytty
 bonded	liitetty
+built-in	sisäinen
 deleted	poistettu
 female	naaras
 file or folder not found	tiedostoa tai kansiota ei löytynyt
+free	vapaa
 git {} failed: {}	git {} epäonnistui: {}
+is none of	ei ole mikään seuraavista
+is one of	on jokin seuraavista
 k / c / d / x	k / c / d / x
 landscape	vaaka
 left	vasemmalle
@@ -1246,14 +1301,17 @@ portrait	pysty
 rejected	hylätty
 removed	poistettu
 right	oikealle
+saved	tallennettu
 spare	vara
 strip {} mm, {}	kuori {} mm, {}
 the disk is full	levy on täynnä
 the file exists already	tiedosto on jo olemassa
 this is a folder	tämä on kansio
 unknown	tuntematon
+white	valkoinen
 yes	kyllä
 {} %	{} %
+{} (copy)	{} (kopio)
 {} (spare)	{} (vara)
 {} ({})	{} ({})
 {} already has a mounting plane {}	Kohteessa {} on jo asennustaso {}

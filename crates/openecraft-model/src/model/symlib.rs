@@ -1,7 +1,7 @@
 //! Data of `crate::symlib` that the project file holds (see `docs/architecture.md`).
 
 use crate::geom::P;
-use crate::symbols::{Func, LabelSide, Prim, SymbolDomain, PortKind};
+use crate::symbols::{Func, SymbolLayer, LabelSide, Prim, SymbolDomain, PortKind};
 use openecraft_parts::Shared;
 use serde::{Deserialize, Serialize};
 use std::ops::{Deref, DerefMut};
@@ -167,6 +167,12 @@ pub struct UserSymbol {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub inputs: Vec<SymbolInput>,
     pub prims: Vec<Prim>,
+    /// Names of the elements of `prims`, one each (`e1`, `e2`, …): an option of a device
+    /// family hides or changes an element by its name (`symbols::layers::Element`), so
+    /// that deleting or reordering elements keeps what it refers to. Empty: not named
+    /// yet (`UserSymbol::name_elements`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ids: Vec<String>,
     pub pins: Vec<UserPin>,
     /// Explicit fluid port functions by zero-based pin index; absent = infer from designation.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
@@ -183,6 +189,22 @@ pub struct UserSymbol {
     pub directed_junction: bool,
     /// Pins that are connected inside the symbol (terminals).
     pub bridges: Vec<(usize, usize)>,
+    /// Graphics of the variants and options of a device family over `prims`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub layers: Vec<SymbolLayer>,
+    /// Rules on its elements (review R48, level Expert).
+    #[serde(skip_serializing_if = "crate::symbols::layers::ElementRules::is_empty")]
+    pub rules: crate::symbols::layers::ElementRules,
+    /// An installation plan symbol whose origin (zero point) is the point on the wall
+    /// (review R40.1); its connection points are where the lines of the plan end. Older
+    /// drawings without it stand `symbols::WALL_SETBACK` mm from the wall.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub wall_origin: bool,
+    /// Of a drawing of a family built on another: what it holds itself, the rest taken over
+    /// from the drawing of the base family (review R59.2); `None`: a symbol of its own, or a
+    /// drawing of a file from before (taken as it is, `families::drawings::inherit::settle`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inherited: Option<crate::symbols::layers::Inherited>,
     /// Category of the Insert center; absent: from `domain` and `single_line` (shipped symbols
     /// name theirs, roadmap 3.32).
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -240,6 +262,19 @@ pub struct SymbolInput {
     pub values: Vec<String>,
 }
 
+impl UserSymbol {
+    /// Names the elements of the symbol and points its option layers at them by name
+    /// ([`crate::symbols::layers::name_elements`]).
+    pub fn name_elements(&mut self) {
+        crate::symbols::layers::name_elements(&mut self.ids, self.prims.len(), &mut self.layers);
+        // The steps written with names (`piece`) follow the drawing (review R55.14).
+        if self.layers.iter().any(|l| !openecraft_parts::repeat::no_steps(&l.steps)) {
+            let piece = crate::symbols::layers::piece_size(&self.prims, &self.layers, self.pins.iter().map(|x| x.pos));
+            crate::symbols::layers::follow_steps(&mut self.layers, piece);
+        }
+    }
+}
+
 impl super::Project {
     /// Resolve the single Insert center entry for a standalone channel macro.
     /// Its individual definitions still supply the distinct pin locations and graphics.
@@ -286,6 +321,20 @@ impl super::Project {
             self.symbol(&s.sym).is_some_and(|d| d.plc_channel.as_ref().is_some_and(|c| c.family == family && c.input == input && c.index == index))
         })
     }
+}
+
+/// The points `pins` (edited as the points of a symbol) as those of a layer that had `old`:
+/// each keeps the step of the point of its name, else of the one at its place in the list
+/// when only names changed (P18: an edit on the layer took the step of every point).
+pub fn layer_pins(old: &[crate::symbols::layers::LayerPin], pins: Vec<UserPin>) -> Vec<crate::symbols::layers::LayerPin> {
+    let same_count = old.len() == pins.len();
+    pins.into_iter()
+        .enumerate()
+        .map(|(i, x)| {
+            let step = old.iter().find(|o| o.label == x.label).or_else(|| old.get(i).filter(|_| same_count)).and_then(|o| o.step);
+            crate::symbols::layers::LayerPin { pos: x.pos, label: x.label, internal: x.internal, step }
+        })
+        .collect()
 }
 
 /// What the DXF drawing of a symbol says in its field `PROPERTIES`: the settings with no field of their own.

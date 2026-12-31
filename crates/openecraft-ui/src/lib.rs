@@ -11,6 +11,7 @@
 //! - [`manufacturers`] – the list of the manufacturers of a parts database
 //! - [`nav`] – zoom and pan of the views by mouse wheel, trackpad and touch screen
 //! - [`pictures`] – bitmaps as textures, shrunk to what the graphics card takes
+//! - [`stepper`] – a whole number with up and down arrows
 //! - [`theme`] – light or dark theme of the desktop where the window system does not report it
 //! - [`tabs`] – Ctrl+Tab and Ctrl+Shift+Tab switch the tabs of the dialog in front
 //! - [`style`] – state colours, tones and density of the surfaces (the one token set of the look)
@@ -21,6 +22,7 @@ pub mod bug_report;
 pub mod client;
 pub mod encryption;
 pub mod faces;
+pub mod fields;
 pub mod fonts;
 pub mod icons;
 pub mod io;
@@ -33,6 +35,7 @@ pub mod nav;
 pub mod part_editor;
 pub mod pictures;
 pub mod portal;
+pub mod stepper;
 pub mod row_menu;
 pub mod style;
 pub mod tabs;

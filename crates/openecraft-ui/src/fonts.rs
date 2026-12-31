@@ -56,6 +56,11 @@ pub fn definitions(lang: Lang, system: &[(String, Arc<FontData>)]) -> FontDefini
     for family in [FontFamily::Proportional, FontFamily::Monospace] {
         defs.families.entry(family).or_default().extend(names.iter().cloned());
     }
+    // Arrows such as → are missing in the proportional default font; the monospace one has them.
+    let proportional = defs.families.entry(FontFamily::Proportional).or_default();
+    if !proportional.iter().any(|n| n == "Hack") {
+        proportional.push("Hack".into());
+    }
     defs
 }
 
@@ -66,6 +71,14 @@ static SYSTEM: OnceLock<Vec<(String, Arc<FontData>)>> = OnceLock::new();
 pub fn install(ctx: &egui::Context, system: &[(String, Vec<u8>)]) {
     let system = SYSTEM.get_or_init(|| system.iter().map(|(p, b)| (p.clone(), Arc::new(FontData::from_owned(b.clone())))).collect());
     ctx.set_fonts(definitions(openecraft_i18n::lang(), system));
+    program_texts(ctx);
+}
+
+/// The texts of the program (labels, headings, hints) are not marked when the pointer is
+/// dragged over them or they are clicked, as in a desktop program; text fields stay
+/// editable. Every app sets it up through [`install`].
+pub fn program_texts(ctx: &egui::Context) {
+    ctx.all_styles_mut(|s| s.interaction.selectable_labels = false);
 }
 
 /// Puts the bundled font of the current language first (after a language change).

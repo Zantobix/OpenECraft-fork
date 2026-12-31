@@ -44,7 +44,6 @@ At least {} characters	{} 文字以上
 Attachment nut	アタッチメントナット
 Auxiliary block	補助ブロック
 Auxiliary contact block	補助接点ブロック
-Auxiliary switch	補助スイッチ
 Awaiting approval	承認待ち
 Awaiting approval: {}	承認待ち: {}
 Back to the part	部品に戻る
@@ -56,7 +55,6 @@ Battery monitor	バッテリーモニター
 Better kept in an environment variable of the server	サーバーの環境変数に保存するのが安全です
 Bind name of a user without service account; {user} is replaced	サービスアカウントがない場合のユーザーのバインド名。{user} は置き換えられます
 Block ball valves	ブロックボールバルブ
-Body	本体
 Brake motor	ブレーキ付きモーター
 Built-in	組み込み
 Bundled catalogs	付属のカタログ
@@ -84,7 +82,6 @@ Check control valve	逆止弁
 Check flap	逆止ダンパー
 Chimney	煙突
 Choose logo…	ロゴを選択…
-Closed	クローズ済み
 Cloudflare Access did not issue a token ({})	Cloudflare Access はトークンを発行しませんでした ({})
 Cloudflare Access did not register OpenECraft ({})	Cloudflare Access は OpenECraft を登録しませんでした ({})
 Cloudflare Access refused the sign-in: {}	Cloudflare Access がサインインを拒否しました: {}
@@ -655,7 +652,6 @@ ldap:// or ldaps://, with the port if it is not the usual one	ldap:// または 
 needed for changes	変更に必要
 new part, not saved	新しい部品、未保存
 read-only server	読み取り専用サーバー
-saved	保存済み
 separated by commas	カンマ区切り
 the address is not a valid URL (e.g. http://server:8090)	アドレスが有効な URL ではありません (例: http://server:8090)
 the server does not answer in time	サーバーが時間内に応答しません

@@ -30,14 +30,19 @@ Add link	Додати посилання
 Add to favorites	Додати до вибраного
 Address	Адреса
 Administrator	Адміністратор
+Advanced	Розширений
+After the pieces	Після частин
+Alignment	Вирівнювання
 Aluminium	Алюміній
 Ambient temperature	Температура навколишнього середовища
 Angle	Кут
+Appearance	Вигляд інтерфейсу
 Apply	Застосувати
 Approve	Погодити
 Approvers	Погоджувачі
 Archive	Архів
 Area	Область
+As in the project	Як у проєкті
 As with every website, the server that delivers this page receives the IP address of your device in order to answer.	Як і на будь-якому сайті, сервер, що віддає цю сторінку, отримує IP-адресу вашого пристрою, щоб відповісти.
 Aspect	Аспект
 At rest	У спокої
@@ -47,7 +52,10 @@ Automation	Автоматизація
 Aux	Доп.
 Average	Середнє
 Average illuminance	Середня освітленість
+Axis	Вісь
 Barrier	Огородження
+Basic	Базовий
+Belongs to	Належить до
 Below	Знизу
 Bill of materials	Специфікація
 Black	Чорний
@@ -88,6 +96,7 @@ Catalog id	Ідентифікатор каталогу
 Category	Категорія
 Category; \" / \" separates its levels, e.g. Motors / Star-delta	Категорія; \" / \" розділяє її рівні, напр. Двигуни / Зірка-трикутник
 Centimetre	Сантиметр
+Centre	Центр
 Centre point	Центр
 Centred	По центру
 Certificates	Сертифікати
@@ -112,6 +121,7 @@ Clearance top	Відстань згори
 Clearances	Відстані
 Client	Замовник
 Close	Закрити
+Closed	Закрито
 Closed: nothing is routed along it	Закрита: по ній нічого не прокладається
 Cloudflare Access asks for a sign-in: use Sign in with Cloudflare Access	Cloudflare Access вимагає входу: використайте Увійти через Cloudflare Access
 Code	Код
@@ -119,6 +129,7 @@ Coding: {}	Кодування: {}
 Coil voltage	Напруга котушки
 Collision class	Клас колізій
 Colour	Колір
+Combination	Об’єднати
 Comment	Коментар
 Commercial data	Комерційні дані
 Compacting the database…	Стискання бази даних…
@@ -139,6 +150,7 @@ Connection point	Точка підключення
 Connection point {}	Точка підключення {}
 Connection points	Точки підключення
 Connection points: {}	Точки підключення: {}
+Connection {}	З’єднання {}
 Connections	З’єднання
 Connector	Роз’єм
 Contact image	Відображення контактів
@@ -163,10 +175,12 @@ Created by	Створено
 Cross reference text	Текст перехресного посилання
 Cross references	Перехресні посилання
 Cross-section	Переріз
+Cross-section (mm²)	Переріз (мм²)
 Crossing	Перехрестя
 Currency	Валюта
 Current	Струм
 Current (A)	Струм (A)
+Curve	Крива
 Custom	Власний
 Cutout	Виріз
 Cutouts	Вирізи
@@ -174,6 +188,8 @@ DCavg (%)	DCavg (%)
 DWG drawing	Креслення DWG
 DXF drawing	Креслення DXF
 Dark	Темна
+Dash-dot	Штрихпунктирна
+Dashed	Штрихова
 Data	Дані
 Data portal	Портал даних
 Data type	Тип даних
@@ -197,6 +213,7 @@ Device (PV generator) the modules belong to; its parts then count them in the bi
 Device box	Блок пристрою
 Device connection point	Точка підключення пристрою
 Device description	Опис пристрою
+Device families	Родини апаратів
 Device tag	Позначення пристрою
 Device tag of the board (default: the next free one)	Позначення пристрою плати (за замовчуванням: наступне вільне)
 Device the earthing conductor of the mounting runs to (earthing or equipotential bonding busbar); empty: none	Пристрій, до якого йде заземлювальний провідник конструкції (шина заземлення або вирівнювання потенціалів); порожньо: немає
@@ -218,6 +235,7 @@ Documents	Документи
 Done	Виконано
 Door	Двері
 Door cutout	Виріз у дверцятах
+Dotted	Пунктирна
 Download	Завантажити
 Download the report as an Excel workbook	Завантажити протокол як книгу Excel
 Downloading {}…	Завантаження {}…
@@ -233,9 +251,12 @@ Earth electrode resistance RA (Ω)	Опір заземлювача RA (Ом)
 Edit	Редагувати
 Edit cover sheet layout	Редагувати макет титульного аркуша
 Editor	Редактор
+Electrical	Електричний
 Electrical engineering	Електротехніка
 Electrical separation	Електричне розділення
 Electro-fluid cross reference	Електро-гідропневматичні перехресні посилання
+Element	Елемент
+Ellipse	Еліпс
 Email	Ел. пошта
 Emergency stop	Аварійна зупинка
 Empty: the default. Set other values where the edition of the standard the installation is verified against differs.	Порожньо: типове значення. Задайте інші значення там, де видання стандарту, за яким перевіряють установку, відрізняється.
@@ -248,6 +269,7 @@ Equipotential bonding	Вирівнювання потенціалів
 Error	Помилка
 Errors	Помилки
 Escape route	Евакуаційний шлях
+Expert	Експерт
 Export	Експорт
 Export as CSV…	Експортувати як CSV…
 Export as JSON…	Експортувати як JSON…
@@ -263,6 +285,7 @@ Field cables	Польові кабелі
 Field wiring	Польовий монтаж
 File	Файл
 Files	Файли
+Fill	Заповнити
 Fill level	Ступінь заповнення
 Filter	Фільтр
 Filter circuits…	Фільтр кіл…
@@ -274,6 +297,7 @@ Fit	Умістити
 Fits	Підходить до
 Fitting at the end	Фітинг у кінці
 Fitting at the start	Фітинг на початку
+Floor	Днище
 Floor plan	План приміщення
 Fluid device	Гідропневматичний пристрій
 Fluid device groups	Групи гідропневматичних пристроїв
@@ -307,6 +331,7 @@ Grid	Сітка
 Group	Група
 Group the pages by structure	Групувати сторінки за структурою
 Groups	Групи
+Grows with	Зростає разом із
 Harness	Джгут
 Harness data	Дані джгута
 Harness tag, e.g. -WH1	Позначення джгута, напр. -WH1
@@ -320,6 +345,7 @@ Highest short-circuit current	Найбільший струм короткого
 History	Журнал
 Hose no.	№ шланга
 How faint it is drawn, per cent towards the paper (0: in its own colours)	Наскільки бліде воно малюється, у відсотках до паперу (0: у власних кольорах)
+How many times	Скільки разів
 IT system	Система IT
 Identifier	Ідентифікатор
 Identifying letter	Літерний код
@@ -395,6 +421,8 @@ Limit (%)	Межа (%)
 Limit of the glare rating	Межа оцінки засліплення
 Limits	Граничні значення
 Line	Лінія
+Line type	Тип лінії
+Line width	Товщина лінії
 Linear motor	Лінійний двигун
 Lines	Лінії
 Link	Зв’язок
@@ -459,6 +487,7 @@ Mounting layout	План монтажу
 Mounting layout {}	План монтажу {}
 Mounting plate	Монтажна панель
 Mounting rail	Монтажна рейка
+Moved out by	Зміщено назовні на
 NC contact	Розмикальний контакт
 NO contact	Замикальний контакт
 Name	Назва
@@ -475,6 +504,7 @@ New group	Нова група
 New installation	Нова установка
 New name	Нова назва
 New part number	Новий номер виробу
+New symbol	Новий символ
 Next	Далі
 Next inspection	Наступна перевірка
 Next page	Наступна сторінка
@@ -543,6 +573,7 @@ Not OK	Не OK
 Not a check scheme: {}	Не є схемою перевірки: {}
 Not a language code: {}	Не код мови: {}
 Not a macro file: {}	Не файл макросів: {}
+Not a number: {}	Не число: {}
 Not a settings file: {}	Не файл налаштувань: {}
 Not a symbol id: {}	Не є ідентифікатором символу: {}
 Not a title block file: {}	Не файл основних написів: {}
@@ -561,12 +592,14 @@ Notes	Примітки
 Number	Номер
 Number of cables	Кількість кабелів
 Number of down conductors (0: as many as the class needs for the walls)	Кількість струмовідводів (0: стільки, скільки потребує клас для стін)
+Number of pieces	Кількість частин
 Number the sections 1, 2, 3 … on every level first	Спочатку пронумерувати розділи 1, 2, 3 … на кожному рівні
 OK	OK
 Object	Об’єкт
 Off	Вимк.
 Older versions of OpenECraft, also those of colleagues, cannot open the upgraded project.	Старіші версії OpenECraft, зокрема й у колег, не можуть відкрити перетворений проєкт.
 On	Увімк.
+Once	Один раз
 Only rows containing this text	Лише рядки з цим текстом
 Only web and e-mail addresses (http, https, mailto) are links	Посиланнями можуть бути лише веб- і поштові адреси (http, https, mailto)
 Open	Відкрито
@@ -576,6 +609,7 @@ OpenECraft	OpenECraft
 OpenECraft comes without warranty. Its calculations and checks support the planning; a qualified person has to verify the results against the standards and regulations that apply.	OpenECraft надається без гарантій. Його розрахунки та перевірки допомагають у проєктуванні; кваліфікований фахівець має перевірити результати на відповідність чинним стандартам і нормам.
 Opening	Проріз
 Operating pressure	Робочий тиск
+Option {}	Параметр {}
 Option {}: {} is not one of its choices	Параметр {}: {} не є одним із його варіантів вибору
 Order number	Номер для замовлення
 Orientation	Орієнтація
@@ -635,6 +669,7 @@ Parts	Вироби
 Parts (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)	Вироби (CSV, JSON, BMEcat, EPLAN XML, EDZ, ZIP)
 Passed	Пройдено
 Password	Пароль
+Per piece	На частину
 Phase sequence	Чергування фаз
 Phases	Фази
 Phone	Телефон
@@ -647,6 +682,7 @@ Place	Місце
 Placed	Розміщено
 Placement	Розміщення
 Placement scheme	Схема розміщення
+Plan symbol	Символ плану
 Plate on stand-offs	Панель на стійках
 Plate standoff	Стійка панелі
 Plinth	Цоколь
@@ -686,6 +722,7 @@ Problems in the files of the project ({}):\n{}	Проблеми у файлах 
 Process engineering	Технологія процесів
 Product	Виріб
 Product group	Група продуктів
+Product series	Серія продуктів
 Product subgroup	Підгрупа продуктів
 Product top group	Основна група продуктів
 Profile	Профіль
@@ -714,6 +751,7 @@ RCD trip current (mA)	Струм спрацювання ПЗВ (мА)
 RCD trip time (ms)	Час спрацювання ПЗВ (мс)
 RCD trip time at 5 × IΔn (ms)	Час спрацювання ПЗВ при 5 × IΔn (мс)
 Rack	Монтажний каркас
+Radius	Радіус
 Rail	Рейка
 Range	Діапазон
 Rated current	Номінальний струм
@@ -753,6 +791,7 @@ Removes the point	Видаляє точку
 Rename the devices whose letters do not fit the scheme	Перейменувати пристрої, літери яких не відповідають системі
 Renumbers the device tags per structure and identifying letter in schematic order	Нумерує позначення пристроїв за структурою та літерним кодом у порядку схеми
 Repair	Ремонт
+Repeat	Повторити
 Report	Звіт
 Report blocks	Блоки звітів
 Report data and visual inspection	Дані протоколу та візуальний огляд
@@ -765,7 +804,6 @@ Required	Потрібно
 Required illuminance	Потрібна освітленість
 Required uniformity	Потрібна рівномірність
 Reserve	Резерв
-Reset filter	Скинути фільтр
 Resistor	Резистор
 Resolution	Роздільна здатність
 Responsible for the content	Відповідальний за зміст
@@ -803,6 +841,7 @@ Scale	Масштаб
 Scale of the drawing: 20 for one at 1:20, whose title block is drawn 20 times its size (default: 1)	Масштаб креслення: 20 для креслення 1:20, основний напис якого накреслено у 20 разів більшим (типово: 1)
 Scenarios	Сценарії
 Schematic	Схема
+Schematic symbol	Символ схеми
 Screw	Гвинт
 Search	Пошук
 Search parts	Пошук виробів
@@ -849,9 +888,12 @@ Single-line diagram	Однолінійна схема
 Site	Ділянка
 Site plan	Генплан
 Size	Розмір
+Size (mm)	Розмір (мм)
 Slot	Паз
 Smallest illuminance	Найменша освітленість
+Socket outlet	Штепсельна розетка
 Solenoid not linked	Котушку не пов’язано
+Solid	Суцільна
 Sort by	Сортувати за
 Source	Джерело
 Spare	Резерв
@@ -864,6 +906,7 @@ Started	Розпочато
 State	Стан
 Station	Станція
 Status	Стан
+Step (mm)	Крок (мм)
 Step {} of the batch ({}) failed, the batch was taken back: {}	Крок {} пакета ({}) не виконано, пакет скасовано: {}
 Stop	Стоп
 Stored scripts	Збережені скрипти
@@ -877,6 +920,7 @@ Summary	Короткий опис
 Supplier	Постачальник
 Supply	Постачання
 Supply system	Мережа живлення
+Surge protection	Захист від перенапруг
 Swing frame	Поворотна рама
 Symbol	Символ
 Symbol key	Ключ символу
@@ -905,6 +949,7 @@ Test instruments (IEC 61557)	Вимірювальні прилади (IEC 61557)
 Tested by	Перевірив
 Text	Текст
 Text height in mm	Висота тексту в мм
+Text size	Розмір тексту
 Text to find	Текст для пошуку
 Texts	Тексти
 The PLC plugin is switched off	Плагін ПЛК вимкнено
@@ -938,11 +983,11 @@ The reference point of the plot has no latitude and longitude: the sun cannot be
 The required values are not reached	Потрібні значення не досягаються
 The required values are reached	Потрібні значення досягаються
 The sign-in was cancelled	Вхід скасовано
-The symbol is placed in the project	Символ використовується в проєкті
 The template has no parameter {}	Шаблон не має параметра {}
 There is a connection symbol at this point already	У цій точці вже є символ з'єднання
 Thermal	Тепловий режим
 This page sets no cookies, uses no tracking and loads nothing from other servers.	Ця сторінка не встановлює файли cookie, не використовує відстеження й нічого не завантажує з інших серверів.
+Through	Прохідний
 Thyristor, triac, transistor	Тиристор, симістор, транзистор
 Time	Час
 Title block	Основний напис
@@ -1008,9 +1053,12 @@ VAT ID	Номер платника ПДВ
 Value	Значення
 Variant	Варіант
 Variant of the macro (default: its first)	Варіант макросу (за замовчуванням: перший)
+Variant {}	Варіант {}
 Version	Версія
+Vertical alignment	Вирівнювання по вертикалі
 View	Вигляд
 Viewer	Переглядач
+Visible	Видимий
 Visual inspection	Візуальний огляд
 Voltage	Напруга
 Voltage (V)	Напруга (V)
@@ -1026,6 +1074,7 @@ White	Білий
 Why the message is accepted	Чому повідомлення прийнято
 Width	Ширина
 Width and height must be greater than 0	Ширина і висота мають бути більшими за 0
+Width factor	Коефіцієнт ширини
 Window	Вікно
 Wire	Провід
 Wire colour code {} is used {} times (wires, potentials, wire default)	Код кольору проводу {} використано {} разів (проводи, потенціали, типовий)
@@ -1041,14 +1090,19 @@ X position in mm (not for a whole page)	Положення X у мм (не дл�
 Y position in mm, downwards (not for a whole page)	Положення Y у мм, донизу (не для всієї сторінки)
 Yes	Так
 Yes / no	Так / ні
+Zero point	Нульова точка
 Zs max (Ω)	Zs макс. (Ом)
 access denied	доступ заборонено
+always	завжди
 and {} more parts	і ще {} виробів
 approved	погоджено
 bonded	підключено
+built-in	вбудований
 female	гніздо
 file or folder not found	файл або папку не знайдено
 git {} failed: {}	git {} завершився з помилкою: {}
+is none of	не є жодним із
+is one of	є одним із
 landscape	альбомна
 left	ліворуч
 male	штир
@@ -1064,14 +1118,17 @@ portrait	книжкова
 rejected	відхилено
 removed	вилучено
 right	праворуч
+saved	збережено
 spare	резерв
 strip {} mm, {}	зачистити {} мм, {}
 the disk is full	диск заповнено
 the file exists already	файл уже існує
 this is a folder	це папка
 unknown	невідома
+white	білий
 yes	так
 {} %	{} %
+{} (copy)	{} (копія)
 {} (spare)	{} (резерв)
 {} ({})	{} ({})
 {} already has a mounting plane {}	{} вже має монтажну площину {}

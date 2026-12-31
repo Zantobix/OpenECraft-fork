@@ -180,6 +180,7 @@ Chosen value	Valore scelto
 Class name	Nome della classe
 Class name, e.g. Control 24 V	Nome della classe, ad es. Comando 24 V
 Class of the lightning protection system, 1 … 4 (I … IV; default III)	Classe del sistema di protezione contro i fulmini, 1 … 4 (I … IV; predefinita III)
+Clear the layer first	Svuotare prima il livello
 Clearances, service space, heights, collision classes, thermal simulation and manufacturability of the panel layout	Distanze, spazio di servizio, altezze, classi di collisione, simulazione termica e producibilità del layout del quadro
 Climate of the enclosures (IEC/TR 60890): power loss, inside temperature, fan or cooling unit and heating needed; optionally changes the settings of one	Climatizzazione degli armadi (IEC/TR 60890): potenza dissipata, temperatura interna, ventilatore o condizionatore e riscaldamento necessari; facoltativamente modifica le impostazioni di un armadio
 Code of a page aspect: name of the classification, e.g. IEC 61355-1 (DCC)	Codice di un aspetto di pagina: nome della classificazione, ad es. IEC 61355-1 (DCC)
@@ -321,6 +322,7 @@ Device tag: the accessories that can still be added to its parts	Sigla del dispo
 Device tags (text)	Sigle dispositivo (testo)
 Device tags of the members in slot order, separated by commas or blanks	Sigle dispositivo dei membri nell'ordine dei posti, separate da virgole o spazi
 Device {} already exists; with merge, {} joins it	Il dispositivo {} esiste già; con merge, {} viene unito ad esso
+Device {} is in no room	Il dispositivo {} non è in nessun locale
 Device {} is not numbered: it is on a released page or not among the devices to number	Il dispositivo {} non viene numerato: è su una pagina rilasciata o non è tra i dispositivi da numerare
 Devices with parts that are phased out or discontinued, and their change to the successors	Dispositivi con articoli in dismissione o fuori produzione e la loro conversione ai successori
 Devices, wires, potentials, cables, terminal strips, PLC, panel, fluid, electrical calculations, structure and translations	Dispositivi, conduttori, potenziali, cavi, morsettiere, PLC, quadro, fluidica, calcoli elettrici, struttura e traduzioni
@@ -629,6 +631,7 @@ Language of the project texts and reports (a project language, default the sourc
 Language the project texts are written in, e.g. en	Lingua in cui sono scritti i testi del progetto, ad es. en
 Larger round holes are milled, mm	I fori tondi più grandi vengono fresati, mm
 Largest difference between hole and tool, mm	Differenza massima tra foro e utensile, mm
+Largest number of pieces	Numero massimo di pezzi
 Latitude in degrees, north positive; give it with the longitude	Latitudine in gradi, positiva a nord; da indicare con la longitudine
 Latitude of the year without a file in degrees, north positive; without: that of the plot (with the longitude)	Latitudine dell'anno senza file in gradi, positiva a nord; senza: quella del lotto (con la longitudine)
 Layer name	Nome del livello
@@ -873,6 +876,8 @@ New device tag	Nuova sigla dispositivo
 New identifier	Nuovo identificatore
 New identifier of the pages at this aspect of the structure; empty: none; left out: it stays	Nuovo identificativo delle pagine per questo aspetto della struttura; vuoto: nessuno; omesso: resta
 New name (the wires of the class keep it)	Nuovo nome (i conduttori della classe la mantengono)
+New name of the group	Nuovo nome del gruppo
+New name of the parameter	Nuovo nome del parametro
 New name of the title block	Nuovo nome del cartiglio
 New page name	Nuovo nome pagina
 New pages for every value of the group column (default true)	Nuove pagine per ogni valore della colonna di raggruppamento (predefinito true)
@@ -1404,6 +1409,7 @@ Smallest bend radius in mm	Raggio di curvatura minimo in mm
 Smallest distance in mm	Distanza minima in mm
 Smallest distance of holes from the sheet edge	Distanza minima dei fori dal bordo della lamiera
 Smallest inner radius as a multiple of the thickness	Raggio interno minimo come multiplo dello spessore
+Smallest number of pieces	Numero minimo di pezzi
 Smallest room kept, m² (default 1; kept with the floor plan)	Locale più piccolo mantenuto, m² (predefinito 1; salvato con la pianta)
 Smallest web at cutouts	Nervatura minima alle forature
 Smallest web between holes	Nervatura minima tra i fori
@@ -1578,6 +1584,7 @@ The standard {} has no {} {}	La norma {} non ha {} {}
 The standard {} is not in the list of {}: {}	La norma {} non è nell'elenco di {}: {}
 The standard; empty takes the pin back	La norma; vuoto toglie il fissaggio
 The straight line of a crossing: vertical or horizontal (default vertical)	La linea dritta di un incrocio: vertical o horizontal (predefinito vertical)
+The symbol is placed in the project	Il simbolo è utilizzato nel progetto
 The symbol {} is used by the pages {}: after this change no standard of the project would have it	Il simbolo {} è usato dalle pagine {}: dopo questa modifica nessuna norma del progetto lo avrebbe
 The symbol {} of the standard {} is shipped with the program: copy it into the project (copy_symbol_to_project), change the copy and copy that into the standard with as = {}	Il simbolo {} della norma {} è fornito con il programma: copialo nel progetto (copy_symbol_to_project), modifica la copia e copiala nella norma con as = {}
 The text has no ladder rungs: give rungs	Il testo non ha pioli della scala: indicare rungs
@@ -1730,6 +1737,7 @@ Where the observer is in the floor plan of the room, mm along x (with z)	Dove si
 Where the observer is in the floor plan of the room, mm along z (with x)	Dove si trova l'osservatore nella pianta del locale, mm lungo z (con x)
 Where the point goes in the floor plan of the building, mm along x (with z)	Dove va il punto nella pianta dell'edificio, mm lungo x (con z)
 Where the point goes in the floor plan of the building, mm along z (with x)	Dove va il punto nella pianta dell'edificio, mm lungo z (con x)
+Where: at is missing	Dove: manca at
 Which line the position is on: top (first), middle or bottom (last)	Riga su cui si trova la posizione: top (prima), middle o bottom (ultima)
 Who accepted it	Chi lo ha accettato
 Whole words only	Solo parole intere

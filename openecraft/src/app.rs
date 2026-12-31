@@ -346,7 +346,9 @@ pub struct App {
     /// Macros, terminal strips, PLC overview, revisions.
     eng: engineering::EngineeringUi,
     macro_lib: openecraft_core::macros::MacroLibrary,
-    symed: symbol_editor::SymbolEditor,
+    symed: Box<symbol_editor::SymbolEditor>,
+    /// The user's library of device families, edited by the family editor.
+    library: Box<symbol_editor::Library>,
     forms_ui: forms_ui::FormsUi,
     report_blocks_ui: report_blocks_ui::ReportBlocksUi,
     report_designer_ui: report_designer_ui::ReportDesignerUi,
@@ -845,6 +847,7 @@ impl App {
             eng: Default::default(),
             macro_lib: macro_lib.unwrap_or_default(),
             symed: Default::default(),
+            library: Box::new(symbol_editor::Library::start(openecraft_ui::io::Store::new("OpenECraft"), &cc.egui_ctx)),
             forms_ui: Default::default(),
             report_blocks_ui: Default::default(),
             report_designer_ui: Default::default(),
@@ -1036,6 +1039,12 @@ impl App {
         // On the desktop the stored values are there at once.
         app.autosave.poll(&mut app.session, &mut app.parts_db);
         app.tell_refused_copy(&cc.egui_ctx);
+        // The symbol editor locks the project: it opens when asked for, not at start-up.
+        let editor = Pane::Tool(ToolPane::SymbolEditor);
+        app.shell.windows.remove(editor);
+        crate::dock::close(&mut app.dock, editor);
+        app.floating.retain(|p| *p != editor);
+        app.symed.open = false;
         let notes = openecraft_panes::io::take_settings_notes();
         if !notes.is_empty() {
             let text = tr("Not every setting of the settings files of this computer could be read").to_string();
@@ -1487,6 +1496,15 @@ impl App {
             self.activate(crate::projects::MAIN);
         }
         let close = matches!(r, Replace::Close { .. });
+        // Unsaved changes of the library in the symbol editor: its own question first, then
+        // the window closes (with the question about the project, if any).
+        if let Replace::Close { restart } = r {
+            if self.symed.open && self.library.unsaved() {
+                self.symed.closing = true;
+                self.symed.quit_after = Some(restart);
+                return;
+            }
+        }
         if !self.folders_settled() || !self.after_files.is_empty() {
             if close || !matches!(self.leaving, Some((_, Replace::Close { .. }))) {
                 self.leaving = Some((self.current, r));
@@ -2141,6 +2159,15 @@ impl App {
             self.deferred.push(Deferred::Show(pane));
             return;
         }
+        // The symbol editor takes the whole window while it is open (the project is set
+        // aside): never a tab, a floating pane or a window of its own.
+        if pane == Pane::Tool(ToolPane::SymbolEditor) {
+            self.symed.open = true;
+            self.shell.windows.remove(pane);
+            crate::dock::close(&mut self.dock, pane);
+            self.floating.retain(|p| *p != pane);
+            return;
+        }
         if self.closed {
             // The panes of the project stay empty in their places until one is open.
             if crate::commands::pane_needs_project(pane) {
@@ -2388,7 +2415,6 @@ impl App {
             (&mut self.projects_ui.open, Pane::Tool(T::Projects)),
             (&mut self.parts_ui.open, Pane::Tool(T::Parts)),
             (&mut self.parts_ui.show_portal, Pane::Tool(T::DataPortal)),
-            (&mut self.symed.open, Pane::Tool(T::SymbolEditor)),
             (&mut self.remote.window, Pane::Tool(T::ProjectServer)),
             (&mut self.vault.window, Pane::Tool(T::Vault)),
             (&mut self.plugins_ui.open, Pane::Tool(T::Plugins)),
@@ -2431,6 +2457,62 @@ impl App {
             crate::style::text_contrast(ctx, self.shell.text_contrast);
             self.contrast_applied = Some(self.shell.text_contrast);
         }
+    }
+}
+
+impl App {
+    /// The symbol editor in a window of its own (B24.1: as it opens, or Open in new window); the
+    /// main window shows the project locked meanwhile; closing the window closes the editor.
+    fn symbol_editor_window(&mut self, ctx: &egui::Context) {
+        let builder = egui::ViewportBuilder::default().with_title(format!("{} – OpenECraft", tr("Symbol editor"))).with_inner_size([1400.0, 900.0]).with_min_inner_size([640.0, 480.0]);
+        let mut back = false;
+        let id = egui::ViewportId::from_hash_of("symbol_editor_window");
+        // B24.1: the editor stays in front; a click into the main window brings it back to the front.
+        if ctx.input(|i| i.viewport().focused) == Some(true) {
+            ctx.send_viewport_cmd_to(id, egui::ViewportCommand::Focus);
+        }
+        ctx.show_viewport_immediate(id, builder, |ui, _| {
+            let vctx = ui.ctx().clone();
+            back = vctx.input(|i| i.viewport().close_requested());
+            self.drawing_window = Some(crate::pane_windows::MAIN_WINDOW);
+            self.symbol_editor_screen(ui, &vctx);
+            self.drawing_window = None;
+        });
+        // B24.1: closing its window closes the editor (unsaved changes asked first).
+        if back {
+            (self.symed.windowed, self.symed.closing) = (false, true);
+        }
+    }
+
+    /// The symbol editor in place of the project, with a bar of its own.
+    fn symbol_editor_screen(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        egui::Panel::top("symed_title").show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.heading(tr("Symbol editor"));
+                ui.weak(tr("Symbols and device families of your library; the project waits until the editor is closed."));
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    // Open in new window, as every pane can (not where windows are drawn
+                    // inside the page, as in the browser); back into the main window.
+                    if self.symed.windowed {
+                        if ui.button(tr("Back into the main window")).on_hover_text(tr("The symbol editor takes the main window again")).clicked() {
+                            self.symed.windowed = false;
+                        }
+                    } else if !ctx.embed_viewports() && ui.button(tr("Open in new window")).on_hover_text(tr("The symbol editor in a window of its own; the main window shows the project, locked until the editor is closed")).clicked() {
+                        self.symed.windowed = true;
+                    }
+                    if ui.button(tr("Close the symbol editor")).clicked() {
+                        // Unsaved changes: asked first whether they are kept.
+                        if self.library.unsaved() {
+                            self.symed.closing = true;
+                        } else {
+                            self.symed.open = false;
+                        }
+                    }
+                });
+            });
+        });
+        egui::CentralPanel::default().show(ui, |ui| self.symbol_editor_body(ui));
+        self.symbol_editor_closing(ctx);
     }
 }
 
@@ -2524,6 +2606,7 @@ impl eframe::App for App {
         self.poll_update(&ctx);
         self.autosave.poll(&mut self.session, &mut self.parts_db);
         self.tell_refused_copy(&ctx);
+        self.library.poll();
         openecraft_ui::encryption::trust_dialog(&ctx);
         self.tell_autosave(&ctx);
         self.parts_ui.in_folder = self.autosave.parts_folders().is_some_and(|f| f.in_folder());
@@ -2578,9 +2661,18 @@ impl eframe::App for App {
         self.layout_frame();
         // Show in panel layout and Show in 3D view in the ribbon follow the selection.
         self.page_pick();
+        self.symed.place_window(ctx.embed_viewports());
+        if self.symed.open && !self.symed.windowed {
+            self.drawing_window = Some(crate::pane_windows::MAIN_WINDOW);
+            self.symbol_editor_screen(ui, &ctx);
+        } else {
         self.main_panels(ui, &idx);
         if !self.closed {
             self.pane_windows(&ctx, &idx);
+        }
+        if self.symed.open {
+            self.symbol_editor_window(&ctx);
+        }
         }
         self.resize_edges(&ctx);
         self.forms_typed_left(&ctx);

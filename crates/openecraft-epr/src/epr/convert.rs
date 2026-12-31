@@ -380,6 +380,7 @@ fn reach(prim: &Prim) -> Vec<P> {
     match prim {
         Prim::Line { a, b, .. } => vec![*a, *b],
         Prim::Poly { pts, .. } | Prim::Path { pts, .. } => pts.clone(),
+        Prim::Curve { pts, handles, closed, .. } => crate::symbols::curve_points(pts, handles, *closed, 16),
         Prim::Circle { c, r, .. } => vec![*c - p(*r, *r), *c + p(*r, *r)],
         Prim::Text { pos, .. } => vec![*pos],
         _ => Vec::new(),
