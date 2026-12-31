@@ -2389,6 +2389,7 @@ The drawing refers to the block {}, which it does not define	Il disegno rimanda 
 The embedded copy of the reference drawing is damaged	La copia incorporata del disegno di riferimento è danneggiata
 The embedded document {} is damaged	Il documento incorporato {} è danneggiato
 The export profile {} comes from the standard {}: to change the project's own, remove it from the standard or take the standard out of the list	Il profilo di esportazione {} viene dalla norma {}: per modificare quello del progetto, rimuovilo dalla norma o togli la norma dall'elenco
+The expression is nested too deeply	L'espressione è annidata troppo in profondità
 The eyes of an observer are at least 300 mm above the floor and below the ceiling at {} mm	Gli occhi di un osservatore si trovano ad almeno 300 mm dal pavimento e sotto il soffitto a {} mm
 The file holds no symbols: export the symbol library itself in EPLAN	Il file non contiene simboli: esporta in EPLAN la libreria di simboli stessa
 The file is damaged or not a project of Elektroplanung	Il file è danneggiato o non è un progetto di Elektroplanung

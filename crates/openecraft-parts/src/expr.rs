@@ -148,7 +148,14 @@ pub enum ErrorKind {
     Unclosed,
     /// A text in quotes is not closed.
     UnclosedText,
+    /// More brackets, signs or operators inside each other than [`MAX_DEPTH`].
+    TooDeep,
 }
+
+/// How deep brackets, signs and operators may nest: reading and evaluating recurse once a
+/// level, so a longer chain (a rule field or an imported family of thousands of `(`) would
+/// overflow the stack.
+pub const MAX_DEPTH: usize = 64;
 
 impl Error {
     /// The message in English with its argument, for translation where it is shown
@@ -161,6 +168,7 @@ impl Error {
             ErrorKind::Unexpected(t) => ("{} does not fit here", t.clone()),
             ErrorKind::Unclosed => ("A bracket is not closed", String::new()),
             ErrorKind::UnclosedText => ("A text in quotes is not closed", String::new()),
+            ErrorKind::TooDeep => ("The expression is nested too deeply", String::new()),
         }
     }
 }
@@ -352,6 +360,9 @@ struct Parser {
     toks: Vec<(Tok, usize)>,
     i: usize,
     end: usize,
+    /// The levels entered: brackets, signs and the operators of a chain (each makes the tree
+    /// one deeper).
+    depth: usize,
 }
 
 impl Parser {
@@ -369,6 +380,15 @@ impl Parser {
 
     fn sym(&self, s: &str) -> bool {
         matches!(self.peek(), Some(Tok::Sym(x)) if *x == s)
+    }
+
+    /// Enters one level more, refused over [`MAX_DEPTH`].
+    fn deeper(&mut self) -> Result<(), Error> {
+        self.depth += 1;
+        if self.depth > MAX_DEPTH {
+            return Err(Error { kind: ErrorKind::TooDeep, at: self.at() });
+        }
+        Ok(())
     }
 
     fn unexpected(&self) -> Error {
@@ -389,26 +409,37 @@ impl Parser {
 
     fn or(&mut self) -> Result<Expr, Error> {
         let mut e = self.and()?;
+        let mut n = 0;
         while self.sym("||") || self.word(&OR) {
+            self.deeper()?;
+            n += 1;
             self.i += 1;
             e = Expr::Or(Box::new(e), Box::new(self.and()?));
         }
+        self.depth -= n;
         Ok(e)
     }
 
     fn and(&mut self) -> Result<Expr, Error> {
         let mut e = self.not()?;
+        let mut n = 0;
         while self.sym("&&") || self.word(&AND) {
+            self.deeper()?;
+            n += 1;
             self.i += 1;
             e = Expr::And(Box::new(e), Box::new(self.not()?));
         }
+        self.depth -= n;
         Ok(e)
     }
 
     fn not(&mut self) -> Result<Expr, Error> {
         if self.sym("!") || self.word(&NOT) {
+            self.deeper()?;
             self.i += 1;
-            return Ok(Expr::Not(Box::new(self.not()?)));
+            let e = Expr::Not(Box::new(self.not()?));
+            self.depth -= 1;
+            return Ok(e);
         }
         self.cmp()
     }
@@ -463,32 +494,46 @@ impl Parser {
 
     fn sum(&mut self) -> Result<Expr, Error> {
         let mut e = self.prod()?;
+        let mut n = 0;
         while self.sym("+") || self.sym("-") {
+            self.deeper()?;
+            n += 1;
             let op = if self.sym("+") { '+' } else { '-' };
             self.i += 1;
             e = Expr::Op(Box::new(e), op, Box::new(self.prod()?));
         }
+        self.depth -= n;
         Ok(e)
     }
 
     fn prod(&mut self) -> Result<Expr, Error> {
         let mut e = self.unary()?;
+        let mut n = 0;
         while self.sym("*") || self.sym("/") {
+            self.deeper()?;
+            n += 1;
             let op = if self.sym("*") { '*' } else { '/' };
             self.i += 1;
             e = Expr::Op(Box::new(e), op, Box::new(self.unary()?));
         }
+        self.depth -= n;
         Ok(e)
     }
 
     fn unary(&mut self) -> Result<Expr, Error> {
         if self.sym("-") {
+            self.deeper()?;
             self.i += 1;
-            return Ok(Expr::Neg(Box::new(self.unary()?)));
+            let e = Expr::Neg(Box::new(self.unary()?));
+            self.depth -= 1;
+            return Ok(e);
         }
         if self.sym("+") {
+            self.deeper()?;
             self.i += 1;
-            return self.unary();
+            let e = self.unary();
+            self.depth -= 1;
+            return e;
         }
         self.atom()
     }
@@ -503,8 +548,10 @@ impl Parser {
             Some(Tok::Name(s)) if NO.contains(&s.to_lowercase().as_str()) => Expr::Num(0.0),
             Some(Tok::Name(s)) if !AND.contains(&s.to_lowercase().as_str()) && !OR.contains(&s.to_lowercase().as_str()) => Expr::Name(s),
             Some(Tok::Sym("(")) => {
+                self.deeper()?;
                 self.i += 1;
                 let e = self.or()?;
+                self.depth -= 1;
                 if !self.sym(")") {
                     return Err(if self.peek().is_none() { Error { kind: ErrorKind::Unclosed, at: open } } else { self.unexpected() });
                 }
@@ -524,7 +571,7 @@ pub fn parse(src: &str) -> Result<Expr, Error> {
     if toks.is_empty() {
         return Err(Error { kind: ErrorKind::Empty, at: 0 });
     }
-    let mut p = Parser { toks, i: 0, end: src.chars().count() };
+    let mut p = Parser { toks, i: 0, end: src.chars().count(), depth: 0 };
     let e = p.or()?;
     if p.i < p.toks.len() {
         return Err(p.unexpected());

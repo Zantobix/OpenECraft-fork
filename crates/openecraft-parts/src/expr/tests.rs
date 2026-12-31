@@ -194,3 +194,17 @@ fn the_texts_of_a_condition_are_changed_and_the_rest_kept_as_written() {
     assert_eq!(retext_by("a == \"IP44\"", de), "a == \"IP44\"");
     assert_eq!(retext_by("a == \"open", de), "a == \"open");
 }
+
+#[test]
+fn an_expression_nested_too_deeply_is_refused_instead_of_overflowing_the_stack() {
+    let deep = |open: &str, close: &str| format!("{}1{}", open.repeat(50_000), close.repeat(50_000));
+    for src in [deep("(", ")"), deep("-", ""), deep("+", ""), deep("nicht ", ""), deep("!", ""), deep("1 + ", ""), deep("1 * ", ""), deep("1 und ", ""), deep("1 oder ", "")] {
+        assert_eq!(parse(&src).map_err(|e| e.kind), Err(ErrorKind::TooDeep), "{}", &src[..20]);
+        assert_eq!(check(&src, &[], true), vec![Problem::Syntax(parse(&src).unwrap_err())]);
+    }
+    let fine = format!("{}1{}", "(".repeat(MAX_DEPTH / 2), ")".repeat(MAX_DEPTH / 2));
+    assert_eq!(parse(&fine).map(|e| e.eval(&socket()).num()), Ok(1.0));
+    assert_eq!(parse(&format!("{}1", "-".repeat(MAX_DEPTH))).map(|e| e.eval(&socket()).num()), Ok(1.0));
+    assert!(parse(&format!("{}1", "-".repeat(MAX_DEPTH + 1))).is_err());
+    assert_eq!(Error { kind: ErrorKind::TooDeep, at: 0 }.template().0, "The expression is nested too deeply");
+}
