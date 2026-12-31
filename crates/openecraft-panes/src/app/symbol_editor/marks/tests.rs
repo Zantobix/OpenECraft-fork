@@ -236,6 +236,23 @@ fn what_is_chosen_is_magenta_in_2d_as_in_3d() {
 }
 
 #[test]
+fn every_view_of_the_symbol_editor_has_the_background_of_the_design() {
+    // R63.1: the plan symbol stood on the white sheet of the pages in the dark design, the 3D
+    // view beside it was dark. The sheet chosen for the pages changes nothing here.
+    use openecraft_canvas::env::{set_sheet, sheet, Sheet};
+    let before = sheet();
+    for s in Sheet::ALL {
+        set_sheet(s);
+        for dark in [false, true] {
+            let pal = palette(dark);
+            assert_eq!(pal.paper, openecraft_canvas::panel_ui::mesh_view::background(dark), "{s:?} dark {dark}");
+            assert_eq!(pal.dark, dark, "the lines are seen on the ground of the design");
+        }
+    }
+    set_sheet(before);
+}
+
+#[test]
 fn the_switches_of_the_display_are_small_icons_at_the_drawing_area() {
     // B12.8, B15.3 (decision 25.12.2026): Show context, Show mounting, Fill in variables (R61.3),
     // Place without the rules (B13.7), Result, Display follows editing and Further views are

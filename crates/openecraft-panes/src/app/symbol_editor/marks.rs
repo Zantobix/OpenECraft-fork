@@ -653,9 +653,13 @@ pub fn ink(c: [u8; 3]) -> egui::Color32 {
 }
 
 /// The colours of the 2D drawing area: what is chosen magenta, as in 3D (B19.4, mouse test
-/// P22b: it was the orange of the page editor).
+/// P22b: it was the orange of the page editor). A symbol here stands on no page: the colours of
+/// the design, not of the sheets the user chose for the pages, on the ground of the 3D view, so
+/// that every view of the editor (schematic, plan, 3D, the pictures of the values) has one
+/// background (R63.1: the plan drawn on a white sheet in the dark design).
 pub fn palette(dark: bool) -> crate::editor::Palette {
-    crate::editor::Palette { selected: ink(mark::CHOSEN), ..crate::editor::Palette::new(dark) }
+    let paper = crate::panel_ui::mesh_view::background(dark);
+    crate::editor::Palette { selected: ink(mark::CHOSEN), paper, ..crate::editor::Palette::on_ui(dark) }
 }
 
 /// A small field painted with the pattern of `mark` in `rect` (the legend).

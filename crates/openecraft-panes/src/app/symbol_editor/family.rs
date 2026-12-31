@@ -854,7 +854,7 @@ pub fn family_picture(ui: &mut egui::Ui, prj: &Project, family: &str, view: View
 
 pub fn thumb_sized(ui: &mut egui::Ui, (ghost, own, changed): (&[Prim], &[Prim], &[Prim]), pins: &[(P, String)], on: bool, size: egui::Vec2) -> egui::Response {
     let (resp, painter) = ui.allocate_painter(size, Sense::click());
-    let pal = Palette::new(ui.visuals().dark_mode);
+    let pal = marks::palette(ui.visuals().dark_mode);
     let stroke = if on { Stroke::new(2.0, ui.visuals().selection.stroke.color) } else { Stroke::new(1.0, ui.visuals().widgets.noninteractive.bg_stroke.color) };
     painter.rect(resp.rect, 3.0, pal.paper, stroke, egui::StrokeKind::Inside);
     let all: Vec<Prim> = ghost.iter().chain(own).chain(changed).cloned().collect();
@@ -955,7 +955,7 @@ pub fn own_and_changed(u: &UserSymbol, i: usize) -> (Vec<Prim>, Vec<Prim>) {
 /// the value changes with [`Preview::derived`], the copies with [`Preview::repeated`].
 pub fn result_picture(ui: &mut egui::Ui, [around, own, changed, copies, around_repeated]: &[Vec<Prim>; 5], pins: &[(P, String)], pv: Preview, size: egui::Vec2) -> egui::Response {
     let (resp, painter) = ui.allocate_painter(size, Sense::click());
-    let pal = Palette::new(ui.visuals().dark_mode);
+    let pal = marks::palette(ui.visuals().dark_mode);
     painter.rect(resp.rect, 3.0, pal.paper, Stroke::new(1.0, ui.visuals().widgets.noninteractive.bg_stroke.color), egui::StrokeKind::Inside);
     let all: Vec<Prim> = around.iter().chain(own).chain(changed).chain(copies).chain(around_repeated).cloned().collect();
     let clip = symlib::selection::Clip { prims: all, pins: pins.iter().map(|(q, _)| UserPin { pos: *q, label: String::new(), internal: false, when: String::new() }).collect() };
